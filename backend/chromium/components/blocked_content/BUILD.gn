@@ -29,7 +29,6 @@ source_set("blocked_content") {
     "//components/pref_registry",
     "//components/prefs",
     "//components/safe_browsing/core/browser/db:util",
-    "//components/ukm/content",
     "//components/user_prefs",
     "//content/public/browser",
     "//services/metrics/public/cpp:ukm_builders",

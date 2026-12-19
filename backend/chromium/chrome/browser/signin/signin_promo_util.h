@@ -12,22 +12,12 @@
 #include "components/signin/public/base/signin_prefs.h"
 #include "components/signin/public/identity_manager/account_info.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
-#include "extensions/buildflags/buildflags.h"
 
 class Profile;
 
 namespace signin_metrics {
 enum class AccessPoint;
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-namespace extensions {
-class Extension;
-}
-
-class PrefService;
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace signin {
 
@@ -37,12 +27,6 @@ enum class SignInPromoType;
 // Whether we should show the sync promo.
 bool ShouldShowSyncPromo(Profile& profile);
 #endif  // !BUILDFLAG(IS_ANDROID)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-// Whether we should show the sign in promo after an extension was installed.
-bool ShouldShowExtensionSignInPromo(Profile& profile,
-                                    const extensions::Extension& extension);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 // Whether we should show the sign in promo after a password was saved.
 bool ShouldShowPasswordSignInPromo(Profile& profile);

@@ -74,7 +74,6 @@ using content::RenderWidgetHostView;
 using content::SiteInstance;
 using content::WebContents;
 using custom_handlers::ProtocolHandler;
-using extensions::Extension;
 using input::NativeWebKeyboardEvent;
 using ui::WebDialogDelegate;
 using web_modal::WebContentsModalDialogManager;
@@ -474,8 +473,6 @@ void Browser::OnFindBarVisibilityChanged() {}
 
 ///////////////////////////////////////////////////////////////////////////////
 // Browser, Assorted browser commands:
-
-void Browser::ToggleFullscreenModeWithExtension(const GURL& extension_url) {}
 
 bool Browser::SupportsWindowFeature(WindowFeature feature) const {
   return {};
@@ -1076,25 +1073,6 @@ bool Browser::PictureInPictureBrowserSupportsWindowFeature(
 
 bool Browser::SupportsWindowFeatureImpl(WindowFeature feature,
                                         bool check_can_support) const {
-  return {};
-}
-
-bool Browser::ShouldCreateBackgroundContents(
-    content::SiteInstance* source_site_instance,
-    const GURL& opener_url,
-    const std::string& frame_name) {
-  return {};
-}
-
-BackgroundContents* Browser::CreateBackgroundContents(
-    content::SiteInstance* source_site_instance,
-    content::RenderFrameHost* opener,
-    const GURL& opener_url,
-    bool is_new_browsing_instance,
-    const std::string& frame_name,
-    const GURL& target_url,
-    const content::StoragePartitionConfig& partition_config,
-    content::SessionStorageNamespace* session_storage_namespace) {
   return {};
 }
 

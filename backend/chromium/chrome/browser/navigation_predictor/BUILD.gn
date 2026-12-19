@@ -2,34 +2,21 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/optimization_guide/features.gni")
 
 assert(is_win || is_mac || is_linux || is_chromeos)
 
 source_set("navigation_predictor") {
   sources = [
     "anchor_element_preloader.h",
-    "navigation_predictor.h",
     "navigation_predictor_features.h",
-    "navigation_predictor_keyed_service.h",
-    "navigation_predictor_keyed_service_factory.h",
-    "navigation_predictor_metrics_document_data.h",
     "navigation_predictor_preconnect_client.h",
-    "preloading_model_keyed_service.h",
-    "preloading_model_keyed_service_factory.h",
-    "search_engine_preconnector.h",
-    "search_engine_preconnector_keyed_service_factory.h",
   ]
   public_deps = [
     "//base",
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser/profiles:profile",
-    "//components/keyed_service/core",
-    "//components/optimization_guide:machine_learning_tflite_buildflags",
     "//content/public/browser",
-    "//mojo/public/cpp/bindings",
     "//services/metrics/public/cpp:metrics_cpp",
-    "//services/network/public/mojom",
     "//url",
   ]
 }
@@ -37,30 +24,17 @@ source_set("navigation_predictor") {
 source_set("impl") {
   sources = [
     "anchor_element_preloader.cc",
-    "navigation_predictor.cc",
     "navigation_predictor_features.cc",
-    "navigation_predictor_keyed_service.cc",
-    "navigation_predictor_keyed_service_factory.cc",
-    "navigation_predictor_metrics_document_data.cc",
     "navigation_predictor_preconnect_client.cc",
-    "preloading_model_keyed_service.cc",
-    "preloading_model_keyed_service_factory.cc",
-    "search_engine_preconnector.cc",
-    "search_engine_preconnector_keyed_service_factory.cc",
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
   deps = [
     ":navigation_predictor",
-    "//chrome/browser/battery",
     "//chrome/browser/predictors",
     "//chrome/browser/preloading",
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/search_engines",
-    "//chrome/common",
-    "//components/no_state_prefetch/browser",
     "//components/prefs",
-    "//components/search_engines",
     "//net",
     "//services/metrics/public/cpp:ukm_builders",
     "//third_party/blink/public/common:headers",

@@ -20,7 +20,6 @@ class CORE_EXPORT HTMLMediaElementControlsList final : public DOMTokenList {
   bool ShouldHideDownload() const;
   bool ShouldHideFullscreen() const;
   bool ShouldHidePlaybackRate() const;
-  bool ShouldHideRemotePlayback() const;
 
   bool CanShowAllControls() const;
 

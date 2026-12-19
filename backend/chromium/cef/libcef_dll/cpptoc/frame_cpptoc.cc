@@ -9,17 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=86cf35972b31ee16f7659cf504a3dde14094a983$
+// $hash=ab2188080cc4b0fcfafa066d760fa65b8ec96ed4$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
-#include "libcef_dll/cpptoc/process_message_cpptoc.h"
 #include "libcef_dll/cpptoc/request_cpptoc.h"
 #include "libcef_dll/cpptoc/urlrequest_cpptoc.h"
-#include "libcef_dll/cpptoc/v8_context_cpptoc.h"
-#include "libcef_dll/ctocpp/domvisitor_ctocpp.h"
-#include "libcef_dll/ctocpp/string_visitor_ctocpp.h"
 #include "libcef_dll/ctocpp/urlrequest_client_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
@@ -168,46 +164,6 @@ void CEF_CALLBACK frame_view_source(struct _cef_frame_t* self) {
 
   // Execute
   CefFrameCppToC::Get(self)->ViewSource();
-}
-
-void CEF_CALLBACK frame_get_source(struct _cef_frame_t* self, struct _cef_string_visitor_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrameCppToC::Get(self)->GetSource(
-      CefStringVisitorCToCpp_Wrap(visitor));
-}
-
-void CEF_CALLBACK frame_get_text(struct _cef_frame_t* self, struct _cef_string_visitor_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrameCppToC::Get(self)->GetText(
-      CefStringVisitorCToCpp_Wrap(visitor));
 }
 
 void CEF_CALLBACK frame_load_request(struct _cef_frame_t* self, struct _cef_request_t* request) {
@@ -392,43 +348,6 @@ struct _cef_browser_t* CEF_CALLBACK frame_get_browser(struct _cef_frame_t* self)
   return CefBrowserCppToC_Wrap(_retval);
 }
 
-struct _cef_v8_context_t* CEF_CALLBACK frame_get_v8_context(struct _cef_frame_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefV8Context> _retval = CefFrameCppToC::Get(self)->GetV8Context();
-
-  // Return type: refptr_same
-  return CefV8ContextCppToC_Wrap(_retval);
-}
-
-void CEF_CALLBACK frame_visit_dom(struct _cef_frame_t* self, struct _cef_domvisitor_t* visitor) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return;
-  }
-
-  // Execute
-  CefFrameCppToC::Get(self)->VisitDOM(
-      CefDOMVisitorCToCpp_Wrap(visitor));
-}
-
 struct _cef_urlrequest_t* CEF_CALLBACK frame_create_urlrequest(struct _cef_frame_t* self, struct _cef_request_t* request, struct _cef_urlrequest_client_t* client) {
   shutdown_checker::AssertNotShutdown();
 
@@ -458,27 +377,6 @@ struct _cef_urlrequest_t* CEF_CALLBACK frame_create_urlrequest(struct _cef_frame
   return CefURLRequestCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK frame_send_process_message(struct _cef_frame_t* self, cef_process_id_t target_process, struct _cef_process_message_t* message) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: message; type: refptr_same
-  DCHECK(message);
-  if (!message) {
-    return;
-  }
-
-  // Execute
-  CefFrameCppToC::Get(self)->SendProcessMessage(
-      target_process,
-      CefProcessMessageCppToC_Unwrap(message));
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -494,8 +392,6 @@ CefFrameCppToC::CefFrameCppToC() {
   GetStruct()->del = frame_del;
   GetStruct()->select_all = frame_select_all;
   GetStruct()->view_source = frame_view_source;
-  GetStruct()->get_source = frame_get_source;
-  GetStruct()->get_text = frame_get_text;
   GetStruct()->load_request = frame_load_request;
   GetStruct()->load_url = frame_load_url;
   GetStruct()->execute_java_script = frame_execute_java_script;
@@ -506,10 +402,7 @@ CefFrameCppToC::CefFrameCppToC() {
   GetStruct()->get_parent = frame_get_parent;
   GetStruct()->get_url = frame_get_url;
   GetStruct()->get_browser = frame_get_browser;
-  GetStruct()->get_v8_context = frame_get_v8_context;
-  GetStruct()->visit_dom = frame_visit_dom;
   GetStruct()->create_urlrequest = frame_create_urlrequest;
-  GetStruct()->send_process_message = frame_send_process_message;
 }
 
 // DESTRUCTOR - Do not edit by hand.

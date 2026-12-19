@@ -1530,14 +1530,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // reliable favicon-related state.
   virtual const std::vector<blink::mojom::FaviconURLPtr>& GetFaviconURLs() = 0;
 
-  // Intended for desktop PWAs with manifest entry of window-controls-overlay,
-  // This sends the available title bar area bounds to the renderer process.
-  virtual void UpdateWindowControlsOverlay(const gfx::Rect& bounding_rect) = 0;
-
-  // Returns the Window Control Overlay rectangle. Only applies to an
-  // outermost main frame's widget. Other widgets always returns an empty rect.
-  virtual gfx::Rect GetWindowsControlsOverlayRect() const = 0;
-
   // Whether the WebContents has an active player that is effectively
   // fullscreen. That means that the video is either fullscreen or it is the
   // content of a fullscreen page (in other words, a fullscreen video with
@@ -1567,11 +1559,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Indicates that the primary main frame should collect draggable regions set
   // using the app-region CSS property.
   virtual void SetSupportsDraggableRegions(bool supports_draggable_regions) = 0;
-
-  // Transmits data to V8CrowdsourcedCompileHintsConsumer in the renderer. The
-  // data is a model describing which JavaScript functions on the page should be
-  // eagerly parsed & compiled by the JS engine.
-  virtual void SetV8CompileHints(base::ReadOnlySharedMemoryRegion data) = 0;
 
   // Sets the last time a tab switch made this WebContents visible.
   // `start_time` is the timestamp of the input event that triggered the tab

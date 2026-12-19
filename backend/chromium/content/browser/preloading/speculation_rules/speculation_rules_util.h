@@ -23,9 +23,7 @@ inline constexpr bool IsImmediateSpeculationEagerness(
     // changed as ongoing improvements on `kEager` trigger strategies.
     case blink::mojom::SpeculationEagerness::kEager:
       return !base::FeatureList::IsEnabled(
-                 blink::features::kPreloadingEagerHoverHeuristics) &&
-             !base::FeatureList::IsEnabled(
-                 blink::features::kPreloadingEagerViewportHeuristics);
+                 blink::features::kPreloadingEagerHoverHeuristics);
     case blink::mojom::SpeculationEagerness::kModerate:
     case blink::mojom::SpeculationEagerness::kConservative:
       return false;

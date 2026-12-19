@@ -23,13 +23,29 @@
 
 #include "third_party/blink/renderer/core/page/plugin_data.h"
 
-#include "mojo/public/cpp/bindings/remote.h"
-#include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
-#include "third_party/blink/public/mojom/plugins/plugin_registry.mojom-blink.h"
-#include "third_party/blink/public/platform/file_path_conversion.h"
-#include "third_party/blink/public/platform/platform.h"
+#include "third_party/blink/renderer/core/exported/web_view_impl.h"
+#include "third_party/blink/renderer/core/frame/local_frame.h"
+#include "third_party/blink/renderer/core/loader/frame_loader.h"
+#include "third_party/blink/renderer/core/page/chrome_client.h"
+#include "third_party/blink/renderer/core/page/page.h"
 
 namespace blink {
+
+bool SupportsPdfMimeType(LocalFrame* frame, const String& mime_type) {
+  if (mime_type != "application/pdf" &&
+      mime_type != "application/x-google-chrome-pdf") {
+    return false;
+  }
+  if (!frame || !frame->GetPage() || !frame->Loader().AllowPlugins()) {
+    return false;
+  }
+  if (mime_type == "application/x-google-chrome-pdf") {
+    // PDFium still checks its process, remote parent and browser stream.
+    return true;
+  }
+  auto* view = frame->GetPage()->GetChromeClient().GetWebView();
+  return view && view->GetWebPreferences().pdf_viewer_enabled;
+}
 
 void MimeClassInfo::Trace(Visitor* visitor) const {
   visitor->Trace(plugin_);
@@ -50,14 +66,8 @@ void PluginInfo::Trace(Visitor* visitor) const {
 
 PluginInfo::PluginInfo(const String& name,
                        const String& filename,
-                       const String& description,
-                       Color background_color,
-                       bool may_use_external_handler)
-    : name_(name),
-      filename_(filename),
-      description_(description),
-      background_color_(background_color),
-      may_use_external_handler_(may_use_external_handler) {}
+                       const String& description)
+    : name_(name), filename_(filename), description_(description) {}
 
 void PluginInfo::AddMimeType(MimeClassInfo* info) {
   mimes_.push_back(info);
@@ -80,84 +90,6 @@ const MimeClassInfo* PluginInfo::GetMimeClassInfo(const String& type) const {
 
 wtf_size_t PluginInfo::GetMimeClassInfoSize() const {
   return mimes_.size();
-}
-
-void PluginData::Trace(Visitor* visitor) const {
-  visitor->Trace(plugins_);
-  visitor->Trace(mimes_);
-}
-
-void PluginData::UpdatePluginList() {
-  if (updated_) {
-    return;
-  }
-
-  ResetPluginData();
-  updated_ = true;
-
-  mojo::Remote<mojom::blink::PluginRegistry> registry;
-  Platform::Current()->GetBrowserInterfaceBroker()->GetInterface(
-      registry.BindNewPipeAndPassReceiver());
-  Vector<mojom::blink::PluginInfoPtr> plugins;
-  registry->GetPlugins(&plugins);
-  for (const auto& plugin : plugins) {
-    auto* plugin_info = MakeGarbageCollected<PluginInfo>(
-        std::move(plugin->name), FilePathToString(plugin->filename),
-        std::move(plugin->description),
-        Color::FromRGBA32(plugin->background_color),
-        plugin->may_use_external_handler);
-    plugins_.push_back(plugin_info);
-    for (const auto& mime : plugin->mime_types) {
-      auto* mime_info = MakeGarbageCollected<MimeClassInfo>(
-          std::move(mime->mime_type), std::move(mime->description),
-          *plugin_info, std::move(mime->file_extensions));
-      plugin_info->AddMimeType(mime_info);
-      mimes_.push_back(mime_info);
-    }
-  }
-
-  std::sort(
-      plugins_.begin(), plugins_.end(),
-      [](const Member<PluginInfo>& lhs, const Member<PluginInfo>& rhs) -> bool {
-        return CodeUnitCompareLessThan(lhs->Name(), rhs->Name());
-      });
-  std::sort(mimes_.begin(), mimes_.end(),
-            [](const Member<MimeClassInfo>& lhs,
-               const Member<MimeClassInfo>& rhs) -> bool {
-              return CodeUnitCompareLessThan(lhs->Type(), rhs->Type());
-            });
-}
-
-void PluginData::ResetPluginData() {
-  plugins_.clear();
-  mimes_.clear();
-  updated_ = false;
-}
-
-bool PluginData::SupportsMimeType(const String& mime_type) const {
-  for (const MimeClassInfo* info : mimes_) {
-    if (info->type_ == mime_type)
-      return true;
-  }
-
-  return false;
-}
-
-Color PluginData::PluginBackgroundColorForMimeType(
-    const String& mime_type) const {
-  for (const MimeClassInfo* info : mimes_) {
-    if (info->type_ == mime_type)
-      return info->Plugin()->BackgroundColor();
-  }
-  NOTREACHED();
-}
-
-bool PluginData::IsExternalPluginMimeType(const String& mime_type) const {
-  for (const MimeClassInfo* info : mimes_) {
-    if (info->type_ == mime_type)
-      return info->Plugin()->MayUseExternalHandler();
-  }
-  return false;
 }
 
 }  // namespace blink

@@ -1949,9 +1949,6 @@ RenderFrameImpl::RenderFrameImpl(CreateParams params)
 
   delayed_state_sync_timer_.SetTaskRunner(
       agent_scheduling_group_->agent_group_scheduler().DefaultTaskRunner());
-
-  // Must call after binding our own remote interfaces.
-  media_factory_.SetupMojo();
 }
 
 mojom::FrameHost* RenderFrameImpl::GetFrameHost() {
@@ -2046,20 +2043,6 @@ void RenderFrameImpl::OnAssociatedInterfaceRequest(
                                                         &handle)) {
         return;
       }
-    }
-  }
-}
-
-void RenderFrameImpl::SetUpSharedMemoryForDroppedFrames(
-    base::ReadOnlySharedMemoryRegion dropped_frames_memory) {
-  TRACE_EVENT("navigation",
-              "RenderFrameImpl::SetUpSharedMemoryForDroppedFrames",
-              perfetto::Flow::FromPointer(this));
-  DCHECK(dropped_frames_memory.IsValid());
-  for (auto& observer : observers_) {
-    DCHECK(dropped_frames_memory.IsValid());
-    if (observer.SetUpDroppedFramesReporting(dropped_frames_memory)) {
-      break;
     }
   }
 }
@@ -3453,13 +3436,6 @@ RenderFrameImpl::CreateWorkerContentSettingsClient() {
     return nullptr;
   return GetContentClient()->renderer()->CreateWorkerContentSettingsClient(
       this);
-}
-
-std::unique_ptr<media::SpeechRecognitionClient>
-RenderFrameImpl::CreateSpeechRecognitionClient() {
-  if (!frame_ || !frame_->View())
-    return nullptr;
-  return GetContentClient()->renderer()->CreateSpeechRecognitionClient(this);
 }
 
 scoped_refptr<blink::WebWorkerFetchContext>
@@ -6423,7 +6399,7 @@ RenderFrameImpl::MaybeSetUpLocalResourceLoader(
   return factory_bundle;
 }
 
-blink::WebURL RenderFrameImpl::LastCommittedUrlForUKM() {
+blink::WebURL RenderFrameImpl::LastCommittedUrlForCompositor() {
   return GetLoadingUrl();
 }
 

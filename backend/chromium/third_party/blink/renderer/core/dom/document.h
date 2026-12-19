@@ -103,11 +103,6 @@
 #include "third_party/blink/renderer/platform/wtf/hash_set.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "third_party/blink/public/mojom/facilitated_payments/payment_link_handler.mojom-blink.h"
-#include "third_party/blink/renderer/platform/mojo/heap_mojo_remote.h"
-#endif
-
 namespace base {
 class SingleThreadTaskRunner;
 class UnguessableToken;
@@ -126,10 +121,6 @@ namespace mojo {
 template <typename Interface>
 class PendingRemote;
 }  // namespace mojo
-
-namespace ukm {
-class UkmRecorder;
-}  // namespace ukm
 
 namespace net {
 class SiteForCookies;
@@ -150,7 +141,6 @@ namespace blink {
 class AXContext;
 class AXObjectCache;
 class Agent;
-class AnchorElementInteractionTracker;
 class AnimationClock;
 class AriaNotificationOptions;
 class Attr;
@@ -658,16 +648,6 @@ class CORE_EXPORT Document : public ContainerNode,
   }
 
   virtual bool IsJSONDocument() const { return false; }
-
-  // WebXR DOM Overlay support, cf https://immersive-web.github.io/dom-overlays/
-  // True if there's an ongoing "immersive-ar" WebXR session with a DOM Overlay
-  // element active. This is needed for applying the :xr-overlay pseudoclass
-  // and compositing/paint integration for this mode.
-  bool IsXrOverlay() const { return is_xr_overlay_; }
-  // Called from modules/xr's XRSystem when DOM Overlay mode starts and ends.
-  // This lazy-loads the UA stylesheet and updates the overlay element's
-  // pseudoclass.
-  void SetIsXrOverlay(bool enabled, Element* overlay_element);
 
   bool SawElementsInKnownNamespaces() const {
     return saw_elements_in_known_namespaces_;
@@ -1450,8 +1430,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool queryCommandSupported(const String& command, ExceptionState&);
   String queryCommandValue(const String& command, ExceptionState&);
 
-  KURL OpenSearchDescriptionURL();
-
   // designMode support
   bool InDesignMode() const { return design_mode_; }
   String designMode() const;
@@ -1869,10 +1847,6 @@ class CORE_EXPORT Document : public ContainerNode,
     return *root_scroller_controller_;
   }
 
-  AnchorElementInteractionTracker* GetAnchorElementInteractionTracker() const {
-    return anchor_element_interaction_tracker_.Get();
-  }
-
   // Returns true if this document has a frame and it is a main frame.
   // See `Frame::IsMainFrame`.
   bool IsInMainFrame() const;
@@ -1909,7 +1883,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   FontFaceSet* fonts();
 
-  ukm::UkmRecorder* UkmRecorder();
   ukm::SourceId UkmSourceID() const;
 
   void MaybeRecordSvgImageProcessingTime(
@@ -2063,10 +2036,6 @@ class CORE_EXPORT Document : public ContainerNode,
   }
 
   void ApplyScrollRestorationLogic();
-
-  void MarkHasFindInPageRequest();
-  void MarkHasFindInPageContentVisibilityActiveMatch();
-  void MarkHasFindInPageBeforematchExpandedHiddenMatchable();
 
   void CancelPendingJavaScriptUrls();
 
@@ -2276,12 +2245,6 @@ class CORE_EXPORT Document : public ContainerNode,
   };
   net::SchemefulSite GetCachedTopFrameSite(VisitedLinkPassKey);
 
-#if BUILDFLAG(IS_ANDROID)
-  // This method is invoked when a payment link element is encountered. It
-  // passes the payment link back to browser process through the mojo pipe.
-  void HandlePaymentLink(const KURL& href);
-#endif
-
   // WidgetCreationObserver implementation
   void OnLocalRootWidgetCreated() override;
 
@@ -2337,42 +2300,18 @@ class CORE_EXPORT Document : public ContainerNode,
   friend class NthIndexCache;
   friend class CheckPseudoHasCacheScope;
   friend class CanvasRenderingAPIUkmMetricsTest;
-  friend class MobileFriendlinessCheckerTest;
   friend class OffscreenCanvasRenderingAPIUkmMetricsTest;
-  friend class TapFriendlinessCheckerTest;
   friend class DocumentStorageAccess;
   friend class InvalidateNodeListCachesScope;
   FRIEND_TEST_ALL_PREFIXES(LazyLoadAutomaticImagesTest,
                            LoadAllImagesIfPrinting);
   FRIEND_TEST_ALL_PREFIXES(FrameFetchContextSubresourceFilterTest,
                            DuringOnFreeze);
-  FRIEND_TEST_ALL_PREFIXES(DocumentTest, FindInPageUkm);
-  FRIEND_TEST_ALL_PREFIXES(DocumentTest, FindInPageUkmInFrame);
-  FRIEND_TEST_ALL_PREFIXES(TextFinderSimTest,
-                           BeforeMatchExpandedHiddenMatchableUkm);
-  FRIEND_TEST_ALL_PREFIXES(TextFinderSimTest,
-                           BeforeMatchExpandedHiddenMatchableUkmNoHandler);
   FRIEND_TEST_ALL_PREFIXES(DictionaryLoadFromHeaderTest,
                            LoadDictionaryFromHeader);
   FRIEND_TEST_ALL_PREFIXES(
       RangeTest,
       ContainerNodeRemovalWithSequentialFocusNavigationStartingPoint);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementTest,
-                           PaymentLinkHandledWhenRelAndHrefSetBeforeAppend);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementTest,
-                           PaymentLinkHandledWhenHrefAndRelSetBeforeAppend);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementTest,
-                           PaymentLinkHandledWhenRelAndHrefSetAfterAppend);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementTest,
-                           PaymentLinkHandledWhenHrefAndRelSetAfterAppend);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementTest,
-                           PaymentLinkNotHandledWhenRelNotSet);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementTest,
-                           PaymentLinkNotHandledWhenHrefNotSet);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementTest,
-                           PaymentLinkNotHandledWhenNotAppended);
-  FRIEND_TEST_ALL_PREFIXES(HTMLLinkElementSimTest,
-                           PaymentLinkNotHandledWhenNotInTheMainFrame);
 
   // Listed elements that are not associated to a <form> element.
   class UnassociatedListedElementsList {
@@ -2769,7 +2708,6 @@ class CORE_EXPORT Document : public ContainerNode,
   Member<Element> document_element_;
   UserActionElementSet user_action_elements_;
   Member<RootScrollerController> root_scroller_controller_;
-  Member<AnchorElementInteractionTracker> anchor_element_interaction_tracker_;
 
   HeapHashSet<Member<FocusedElementChangeObserver>>
       focused_element_change_observers_;
@@ -2922,7 +2860,6 @@ class CORE_EXPORT Document : public ContainerNode,
   DocumentClassFlags document_classes_;
 
   bool is_view_source_ = false;
-  bool is_xr_overlay_ = false;
   bool saw_elements_in_known_namespaces_ = false;
   bool is_srcdoc_document_;
   bool is_mobile_document_ = false;
@@ -3057,9 +2994,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   TopLevelFormsList top_level_forms_;
 
-  // |ukm_recorder_| and |source_id_| will allow objects that are part of
-  // the document to record UKM.
-  std::unique_ptr<ukm::UkmRecorder> ukm_recorder_;
   const int64_t ukm_source_id_;
 
 #if DCHECK_IS_ON()
@@ -3128,11 +3062,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool in_forced_colors_mode_;
 
   bool applying_scroll_restoration_logic_ = false;
-
-  // Records find-in-page metrics, which are sent to UKM on shutdown.
-  bool had_find_in_page_request_ = false;
-  bool had_find_in_page_render_subtree_active_match_ = false;
-  bool had_find_in_page_beforematch_expanded_hidden_matchable_ = false;
 
   bool has_dir_attribute_ = false;
 
@@ -3211,14 +3140,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // See VisitedLinkPassKey class description.
   std::optional<net::SchemefulSite> cached_top_frame_site_for_visited_links_ =
       std::nullopt;
-
-#if BUILDFLAG(IS_ANDROID)
-  HeapMojoRemote<payments::facilitated::mojom::blink::PaymentLinkHandler>
-      payment_link_handler_{nullptr};
-
-  // If a payment link is handled before.
-  bool payment_link_handled_ = false;
-#endif
 
   bool responsive_embedded_sizing_ = false;
   bool text_scale_meta_tag_present_ = false;

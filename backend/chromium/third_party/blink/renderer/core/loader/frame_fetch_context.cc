@@ -422,7 +422,6 @@ void FrameFetchContext::PrepareRequest(
     return;
   }
 
-  request.SetUkmSourceId(document_->UkmSourceID());
   request.SetStorageAccessApiStatus(
       document_->GetExecutionContext()->GetStorageAccessApiStatus());
 

@@ -16,7 +16,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/https_upgrades_interceptor.h"
@@ -27,7 +26,6 @@
 #include "components/security_interstitials/content/https_only_mode_blocking_page.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
 #include "components/site_engagement/content/site_engagement_service.h"
-#include "components/variations/synthetic_trials.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/storage_partition.h"
 #include "net/base/url_util.h"
@@ -113,11 +111,6 @@ namespace {
 using security_interstitials::https_only_mode::SiteEngagementHeuristicState;
 
 const char kHttpsFirstModeServiceName[] = "HttpsFirstModeService";
-const char kHttpsFirstModeSyntheticFieldTrialName[] =
-    "HttpsFirstModeClientSetting";
-const char kHttpsFirstModeSyntheticFieldTrialEnabledGroup[] = "Enabled";
-const char kHttpsFirstModeSyntheticFieldTrialBalancedGroup[] = "Balanced";
-const char kHttpsFirstModeSyntheticFieldTrialDisabledGroup[] = "Disabled";
 
 // We don't need to protect this with a lock since it's only set while
 // single-threaded in tests.
@@ -172,19 +165,6 @@ base::Time GetTimestamp(const base::DictValue& dict, const char* key) {
   return base::Time();
 }
 
-std::string GetSyntheticFieldTrialGroupName(HttpsFirstModeSetting setting) {
-  switch (setting) {
-    case HttpsFirstModeSetting::kEnabledFull:
-      return kHttpsFirstModeSyntheticFieldTrialEnabledGroup;
-    case HttpsFirstModeSetting::kEnabledBalanced:
-      return kHttpsFirstModeSyntheticFieldTrialBalancedGroup;
-    case HttpsFirstModeSetting::kDisabled:
-      return kHttpsFirstModeSyntheticFieldTrialDisabledGroup;
-    default:
-      NOTREACHED();
-  }
-}
-
 }  // namespace
 
 HttpsFirstModeService::HttpsFirstModeService(Profile* profile,
@@ -202,14 +182,9 @@ HttpsFirstModeService::HttpsFirstModeService(Profile* profile,
       base::BindRepeating(&HttpsFirstModeService::OnHttpsFirstModePrefChanged,
                           base::Unretained(this)));
 
-  // Make sure the pref state is logged and the synthetic field trial state is
-  // created at startup (as the pref may never change over the session).
   HttpsFirstModeSetting setting = GetCurrentSetting();
   base::UmaHistogramEnumeration(
       "Security.HttpsFirstMode.SettingEnabledAtStartup2", setting);
-  ChromeMetricsServiceAccessor::RegisterSyntheticFieldTrial(
-      kHttpsFirstModeSyntheticFieldTrialName,
-      GetSyntheticFieldTrialGroupName(setting));
 
   // Restore navigation counts from the pref to be used in the Typically Secure
   // heuristic.
@@ -258,12 +233,6 @@ void HttpsFirstModeService::
 HttpsFirstModeService::~HttpsFirstModeService() = default;
 
 void HttpsFirstModeService::OnHttpsFirstModePrefChanged() {
-  HttpsFirstModeSetting setting = GetCurrentSetting();
-  // Update synthetic field trial group registration.
-  ChromeMetricsServiceAccessor::RegisterSyntheticFieldTrial(
-      kHttpsFirstModeSyntheticFieldTrialName,
-      GetSyntheticFieldTrialGroupName(setting));
-
   // Reset the HTTP allowlist and HTTPS enforcelist when the pref changes.
   // A user going from HTTPS-Upgrades to HTTPS-First Mode shouldn't inherit the
   // set of allowlisted sites (or vice versa).

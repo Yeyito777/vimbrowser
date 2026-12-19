@@ -12,8 +12,8 @@
 #include "content/browser/preloading/preloading_confidence.h"
 #include "content/browser/preloading/prerenderer.h"
 #include "content/public/browser/document_user_data.h"
-#include "third_party/blink/public/mojom/preloading/anchor_element_interaction_host.mojom-forward.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-forward.h"
+#include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-shared.h"
 
 namespace content {
 
@@ -53,17 +53,7 @@ class CONTENT_EXPORT PreloadingDecider
 
   // Receives and processes on pointer hover event for 'url' target link.
   void OnPointerHover(const GURL& url,
-                      blink::mojom::AnchorElementPointerDataPtr mouse_data,
                       blink::mojom::SpeculationEagerness target_eagerness);
-
-  //  Receives and processes ML model score for 'url' target link.
-  void OnPreloadingHeuristicsModelDone(const GURL& url, float score);
-
-  // Receives and processes `url` selected by "moderate" viewport heuristic.
-  void OnModerateViewportHeuristicTriggered(const GURL& url);
-
-  // Receives and processes `url` selected by "eager" viewport heuristic.
-  void OnEagerViewportHeuristicTriggered(const GURL& url);
 
   // Sets the new preloading decider observer for testing and returns the old
   // one.
@@ -123,7 +113,6 @@ class CONTENT_EXPORT PreloadingDecider
   GetMergedSpeculationTagsFromSuitableCandidates(
       const PreloadingDecider::SpeculationCandidateKey& lookup_key,
       const PreloadingPredictor& enacting_predictor,
-      PreloadingConfidence confidence,
       EagernessSet eagerness_to_exclude);
 
   // Prefetches the |url| if it is safe and eligible to be prefetched.
@@ -132,7 +121,6 @@ class CONTENT_EXPORT PreloadingDecider
   // accept the candidate.
   bool MaybePrefetch(const GURL& url,
                      const PreloadingPredictor& enacting_predictor,
-                     PreloadingConfidence confidence,
                      EagernessSet eagerness_to_exclude);
 
   // Returns true if a prefetch was attempted for the |url| and is not failed or
@@ -165,8 +153,6 @@ class CONTENT_EXPORT PreloadingDecider
   bool IsSuitableCandidate(
       const blink::mojom::SpeculationCandidatePtr& candidate,
       const PreloadingPredictor& predictor,
-      PreloadingConfidence confidence,
-      blink::mojom::SpeculationAction action,
       EagernessSet eagerness_to_exclude) const;
 
   // Helper functions to add/remove a preloading candidate to
@@ -184,7 +170,6 @@ class CONTENT_EXPORT PreloadingDecider
       std::pair<SpeculationCandidateKey, blink::mojom::SpeculationCandidatePtr>>
   GetMatchedPreloadingCandidate(const SpeculationCandidateKey& lookup_key,
                                 const PreloadingPredictor& enacting_predictor,
-                                PreloadingConfidence confidence,
                                 EagernessSet eagerness_to_exclude) const;
 
  private:
@@ -200,7 +185,6 @@ class CONTENT_EXPORT PreloadingDecider
       std::pair<SpeculationCandidateKey, blink::mojom::SpeculationCandidatePtr>>
   FindSuitableCandidates(const SpeculationCandidateKey& lookup_key,
                          const PreloadingPredictor& enacting_predictor,
-                         PreloadingConfidence confidence,
                          EagernessSet eagerness_to_exclude) const;
 
   // Enumerates all candidates that match the given `lookup_key` based on
@@ -211,7 +195,6 @@ class CONTENT_EXPORT PreloadingDecider
   void EnumerateNoVarySearchMatchedCandidates(
       const SpeculationCandidateKey& lookup_key,
       const PreloadingPredictor& enacting_predictor,
-      PreloadingConfidence confidence,
       EagernessSet eagerness_to_exclude,
       Visitor&& visitor) const;
 
@@ -240,17 +223,6 @@ class CONTENT_EXPORT PreloadingDecider
   std::map<SpeculationCandidateKey,
            std::vector<blink::mojom::SpeculationCandidatePtr>>
       processed_candidates_;
-
-  // Behavior determined dynamically. Stored on this object rather than globally
-  // so that it does not span unit tests.
-  class BehaviorConfig;
-  std::unique_ptr<const BehaviorConfig> behavior_config_;
-
-  // Whether this page has ever received an ML model prediction. Once it has,
-  // the model predictions supersede the hover heuristic. We store this here,
-  // rather than per-BrowserContext, since even if the model is loaded, it may
-  // not run for some pages (e.g. insecure http).
-  bool ml_model_available_ = false;
 
   raw_ptr<PreloadingDeciderObserverForTesting> observer_for_testing_;
   Preconnector preconnector_;

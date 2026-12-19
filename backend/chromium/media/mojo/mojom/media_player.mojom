@@ -52,10 +52,6 @@ interface MediaPlayer {
   // Suspends the media player when the host frame is closed.
   SuspendForFrameClosed();
 
-  // Request the media player to start Media Remoting when there are available
-  // sinks.
-  RequestMediaRemoting();
-
   // Request the media player to check if it has a video that meets the
   // visibility threshold defined by |HTMLVideoElement| (kVisibilityThreshold).
   // The answer is computed by the |MediaVideoVisibilityTracker|.
@@ -114,16 +110,9 @@ interface MediaPlayerObserver {
   // Notifies that the audio output sink has changed.
   OnAudioOutputSinkChanged(string hashed_device_id);
 
-  // Notifies that the playback starts/stops using AudioService.
-  OnUseAudioServiceChanged(bool uses_audio_service);
-
   // Notifies the browser process that the ability to switch audio output
   // devices for the associated media player has been disabled.
   OnAudioOutputSinkChangingDisabled();
-
-  // Notifies that the RemotePlayback metadata of the media player has changed.
-  OnRemotePlaybackMetadataChange(media_session.mojom.RemotePlaybackMetadata
-                             remote_playback_metadata);
 
   // Notifies that the video visibility has changed.
   OnVideoVisibilityChanged(bool meets_visibility_threshold);

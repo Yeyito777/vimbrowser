@@ -32,7 +32,6 @@
 #include "include/cef_parser.h"
 #include "include/cef_request.h"
 #include "include/cef_response.h"
-#include "include/cef_string_visitor.h"
 #include "include/cef_urlrequest.h"
 #include "include/cef_values.h"
 #include "include/internal/vimbrowser_private_api.h"
@@ -1124,25 +1123,6 @@ bool ParseSyntheticKeySpec(const std::string &spec, CefKeyEvent *event) {
   return true;
 }
 
-class IpcStringVisitor final : public CefStringVisitor {
-public:
-  explicit IpcStringVisitor(IpcReplyCallback reply)
-      : reply_(std::move(reply)) {}
-
-  void Visit(const CefString &string) override {
-    if (reply_) {
-      reply_(string.ToString());
-      reply_ = nullptr;
-    }
-  }
-
-private:
-  IpcReplyCallback reply_;
-
-  IMPLEMENT_REFCOUNTING(IpcStringVisitor);
-  DISALLOW_COPY_AND_ASSIGN(IpcStringVisitor);
-};
-
 class CookieListVisitor final : public CefCookieVisitor {
 public:
   explicit CookieListVisitor(IpcReplyCallback reply)
@@ -2130,17 +2110,6 @@ void BrowserWindow::FinishFileChooserUploadValidation(
   ReplyToAutomaticFileChooserUpload(true);
 }
 
-void BrowserWindow::CompleteJsIpcRequest(uint64_t request_id,
-                                         std::string response) {
-  auto it = pending_js_ipc_.find(request_id);
-  if (it == pending_js_ipc_.end()) {
-    return;
-  }
-  IpcReplyCallback reply = std::move(it->second);
-  pending_js_ipc_.erase(it);
-  reply(std::move(response));
-}
-
 std::string BrowserWindow::FrameTreeJson(uint64_t tab_id) const {
   std::string error;
   CefRefPtr<CefBrowser> browser = BrowserForTabId(tab_id, &error);
@@ -2264,66 +2233,32 @@ void BrowserWindow::HandleInspectControlsIpcCommand(
   }
 }
 
-void BrowserWindow::HandleHtmlIpcCommand(uint64_t tab_id,
-                                         std::string frame_id,
-                                         bool text,
-                                         IpcReplyCallback reply) {
+void BrowserWindow::RunDocumentCommand(
+    uint64_t tab_id,
+    const std::string& frame_id,
+    vimbrowser_document_command_t command,
+    const std::string& source,
+    IpcReplyCallback reply,
+    int timeout_ms) {
   std::string error;
   CefRefPtr<CefBrowser> browser = BrowserForTabId(tab_id, &error);
   if (!browser) {
     reply(error);
     return;
   }
-  CefRefPtr<CefFrame> frame = frame_id.empty()
-                                  ? browser->GetMainFrame()
-                                  : browser->GetFrameByIdentifier(frame_id);
-  if (!frame) {
-    reply("ERR tab has no requested frame\n");
-    return;
+  auto *pending = new IpcReplyCallback(std::move(reply));
+  if (!vimbrowser_run_document_command(
+          browser->GetIdentifier(), frame_id.data(), frame_id.size(),
+          command, source.data(), source.size(), timeout_ms,
+          [](void *data, const char *response, size_t size) {
+            std::unique_ptr<IpcReplyCallback> done(
+                static_cast<IpcReplyCallback *>(data));
+            (*done)(std::string(response, size));
+          },
+          pending)) {
+    std::unique_ptr<IpcReplyCallback> failed(pending);
+    (*failed)("ERR tab has no requested frame\n");
   }
-  CefRefPtr<IpcStringVisitor> visitor(new IpcStringVisitor(std::move(reply)));
-  if (text) {
-    frame->GetText(visitor);
-  } else {
-    frame->GetSource(visitor);
-  }
-}
-
-void BrowserWindow::HandleJsIpcCommand(uint64_t tab_id,
-                                       std::string frame_id,
-                                       std::string code,
-                                       IpcReplyCallback reply,
-                                       int timeout_ms) {
-  std::string error;
-  CefRefPtr<CefBrowser> browser = BrowserForTabId(tab_id, &error);
-  if (!browser) {
-    reply(error);
-    return;
-  }
-  CefRefPtr<CefFrame> frame = frame_id.empty()
-                                  ? browser->GetMainFrame()
-                                  : browser->GetFrameByIdentifier(frame_id);
-  if (!frame) {
-    reply("ERR tab has no requested frame\n");
-    return;
-  }
-
-  const uint64_t request_id = next_ipc_request_id_++;
-  pending_js_ipc_[request_id] = std::move(reply);
-
-  CefRefPtr<CefProcessMessage> message =
-      CefProcessMessage::Create(kJsEvalMessage);
-  CefRefPtr<CefListValue> args = message->GetArgumentList();
-  args->SetString(0, std::to_string(request_id));
-  args->SetString(1, code);
-  frame->SendProcessMessage(PID_RENDERER, message);
-
-  CefRefPtr<BrowserWindow> self = this;
-  CefPostDelayedTask(TID_UI,
-                     base::BindOnce(&BrowserWindow::CompleteJsIpcRequest, self,
-                                    request_id,
-                                    std::string("ERR js command timed out\n")),
-                     timeout_ms);
 }
 
 void BrowserWindow::ReadJsFileForIpc(uint64_t tab_id, std::string path,
@@ -2345,7 +2280,8 @@ void BrowserWindow::FinishJsFileForIpc(uint64_t tab_id, std::string code,
     reply(std::move(error));
     return;
   }
-  HandleJsIpcCommand(tab_id, {}, std::move(code), std::move(reply));
+  RunDocumentCommand(tab_id, {}, VIMBROWSER_DOCUMENT_EVALUATE, code,
+                     std::move(reply));
 }
 
 void BrowserWindow::HandleCookiesIpcCommand(uint64_t tab_id,
@@ -3683,7 +3619,11 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string& command_line,
         tabs_[*index].automation_popup_background = true;
       }
       const auto& tab = tabs_[*index];
-      const bool waking = !tab.client || !tab.client->browser();
+      const auto browser = tab.client ? tab.client->browser() : nullptr;
+      // Immediately after launch/open the browser may already exist but still
+      // point at its provisional empty document. Never send a command to that
+      // document or try to replay it against a later one.
+      const bool waking = !browser || !browser->HasDocument();
       SetTabActivity(target_id);
       if (waking) {
         if (pending_page_) {
@@ -3694,6 +3634,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string& command_line,
         const uint64_t sequence = ++page_sequence_;
         pending_page_.emplace(PendingPageCommand{
             target_id, sequence, std::chrono::steady_clock::now() + timeout,
+            /*wait_for_load=*/!browser,
             std::move(argv), std::move(reply)});
         CefPostDelayedTask(
             TID_UI, base::BindOnce(&BrowserWindow::ResumePageCommand,
@@ -3736,7 +3677,8 @@ void BrowserWindow::ResumePageCommand(uint64_t sequence, bool timeout) {
   }
   const auto& tab = tabs_[*index];
   const auto browser = tab.client ? tab.client->browser() : nullptr;
-  if (!browser || browser->IsLoading() || !browser->HasDocument()) return;
+  if (!browser || !browser->HasDocument() ||
+      (pending_page_->wait_for_load && browser->IsLoading())) return;
 
   auto pending = std::exchange(pending_page_, std::nullopt);
   DispatchIpcCommand(pending->argv, std::move(pending->reply));
@@ -3976,9 +3918,10 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
     if (!parse_tab_id(1, &tab_id)) {
       return;
     }
-    HandleHtmlIpcCommand(tab_id, frame_specific ? argv[2] : std::string(),
-                         command == "text" || command == "frame-text",
-                         std::move(reply));
+    RunDocumentCommand(tab_id, frame_specific ? argv[2] : std::string(),
+                       command.ends_with("text") ? VIMBROWSER_DOCUMENT_TEXT
+                                                 : VIMBROWSER_DOCUMENT_MARKUP,
+                       {}, std::move(reply), 25000);
     return;
   }
 
@@ -4005,9 +3948,9 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
     if (!parse_tab_id(1, &tab_id)) {
       return;
     }
-    HandleJsIpcCommand(tab_id, frame_specific ? argv[2] : std::string(),
-                       JoinArgs(argv, frame_specific ? 3 : 2),
-                       std::move(reply));
+    RunDocumentCommand(tab_id, frame_specific ? argv[2] : std::string(),
+                       VIMBROWSER_DOCUMENT_EVALUATE,
+                       JoinArgs(argv, frame_specific ? 3 : 2), std::move(reply));
     return;
   }
 
@@ -4028,8 +3971,8 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
       reply("ERR " + error + "\n");
       return;
     }
-    HandleJsIpcCommand(tab_id, frame_specific ? argv[2] : std::string(),
-                       std::move(code), std::move(reply));
+    RunDocumentCommand(tab_id, frame_specific ? argv[2] : std::string(),
+                       VIMBROWSER_DOCUMENT_EVALUATE, code, std::move(reply));
     return;
   }
 

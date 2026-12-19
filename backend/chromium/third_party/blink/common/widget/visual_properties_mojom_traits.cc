@@ -27,7 +27,6 @@ bool StructTraits<
       !data.ReadLocalSurfaceId(&out->local_surface_id) ||
       !data.ReadRootWidgetViewportSegments(
           &out->root_widget_viewport_segments) ||
-      !data.ReadWindowControlsOverlayRect(&out->window_controls_overlay_rect) ||
       !data.ReadWindowShowState(&out->window_show_state) ||
       data.page_scale_factor() <= 0 || data.compositing_scale_factor() <= 0 ||
       data.cursor_accessibility_scale_factor() < 1) {

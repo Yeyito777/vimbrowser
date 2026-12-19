@@ -23,7 +23,7 @@ namespace signin {
 class IdentityManager;
 }
 namespace variations {
-class VariationsService;
+struct CountryCodes;
 }
 namespace regional_capabilities {
 class RegionalCapabilitiesService;
@@ -99,7 +99,7 @@ class SearchEngineChoiceService : public KeyedService {
     // Helper for subclass to have the possibility to share some of the
     // implementation of `GetVariationsCountry()`.
     static country_codes::CountryId GetVariationsLatestCountry(
-        variations::VariationsService* variations_service);
+        const variations::CountryCodes* countries);
   };
 
   SearchEngineChoiceService(

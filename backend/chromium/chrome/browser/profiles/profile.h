@@ -21,15 +21,12 @@
 
 
 class ChromeZoomLevelPrefs;
-class ExtensionSpecialStoragePolicy;
 class GURL;
 class PrefService;
-class PrefStore;
 class ProfileDestroyer;
 class ProfileKey;
 class TestingProfile;
 class ThemeService;
-class InstantService;
 
 namespace base {
 class FilePath;
@@ -44,9 +41,6 @@ class WebUI;
 namespace policy {
 class SchemaRegistryService;
 class ProfilePolicyConnector;
-class ProfileCloudPolicyManager;
-class UserCloudPolicyManager;
-class CloudPolicyManager;
 
 }  // namespace policy
 
@@ -188,7 +182,6 @@ class Profile : public content::BrowserContext {
   bool IsOffTheRecord() const { return otr_profile_id_.has_value(); }
   const OTRProfileID& GetOTRProfileID() const;
 
-  variations::VariationsClient* GetVariationsClient() override;
 
   // Returns the creation time of this profile. This will either be the creation
   // time of the profile directory or, for ephemeral off-the-record profiles,
@@ -260,10 +253,6 @@ class Profile : public content::BrowserContext {
   // This condition is fixed for a given profile instance.
   bool AllowsBrowserWindows() const;
 
-  // Accessor. The instance is created upon first access.
-  virtual ExtensionSpecialStoragePolicy*
-      GetExtensionSpecialStoragePolicy() = 0;
-
   // Retrieves a pointer to the PrefService that manages the
   // preferences for this user profile.
   virtual PrefService* GetPrefs() = 0;
@@ -298,19 +287,6 @@ class Profile : public content::BrowserContext {
 
   // Returns the SchemaRegistryService.
   virtual policy::SchemaRegistryService* GetPolicySchemaRegistryService() = 0;
-
-  // Returns the UserCloudPolicyManager.
-  virtual policy::UserCloudPolicyManager* GetUserCloudPolicyManager() = 0;
-  virtual policy::ProfileCloudPolicyManager* GetProfileCloudPolicyManager() = 0;
-
-  // Returns CloudPolicyManager.
-  // This function combine three Get*CloudPolicyManager functions above and
-  // always returns the one that is currently activated.
-  //
-  // Returns UserCloudPolicyManagerAsh on ChromeOS.
-  // For others, returns UserCloudPolicyManager if it exists, otherwise use
-  // ProfileCloudPolicyManager.
-  virtual policy::CloudPolicyManager* GetCloudPolicyManager() = 0;
 
   virtual policy::ProfilePolicyConnector* GetProfilePolicyConnector() = 0;
   virtual const policy::ProfilePolicyConnector* GetProfilePolicyConnector()
@@ -421,12 +397,6 @@ class Profile : public content::BrowserContext {
   const std::optional<raw_ptr<ThemeService>>& theme_service() {
     return theme_service_;
   }
-  void set_instant_service(InstantService* instant_service) {
-    instant_service_ = instant_service;
-  }
-  const std::optional<raw_ptr<InstantService>>& instant_service() {
-    return instant_service_;
-  }
 
   // Returns a debug information in std::string.
   std::string ToDebugString() const;
@@ -439,12 +409,6 @@ class Profile : public content::BrowserContext {
   static std::unique_ptr<Profile> CreateOffTheRecordProfile(
       Profile* parent,
       const OTRProfileID& otr_profile_id);
-
-  // Returns a newly created ExtensionPrefStore suitable for the supplied
-  // Profile.
-  static scoped_refptr<PrefStore> CreateExtensionPrefStore(
-      Profile*,
-      bool incognito_pref_store);
 
   void NotifyProfileInitializationComplete();
 
@@ -478,18 +442,11 @@ class Profile : public content::BrowserContext {
   // Experimental objects to gauge the performance of caching frequently used
   // KeyedServices in a Profile pointer.
   std::optional<raw_ptr<ThemeService>> theme_service_;
-  std::optional<raw_ptr<InstantService>> instant_service_;
 
   base::ObserverList<ProfileObserver,
                      /*check_empty=*/true,
                      base::ObserverListReentrancyPolicy::kDisallowReentrancy>
       observers_;
-
-  class ChromeVariationsClient;
-
-  // This member is lazily created. Once it is is created its lifetime must
-  // match that of Profile itself.
-  std::unique_ptr<variations::VariationsClient> chrome_variations_client_;
 
   base::WeakPtrFactory<Profile> weak_factory_{this};
 };

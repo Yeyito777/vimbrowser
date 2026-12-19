@@ -6,16 +6,13 @@
 #define CHROME_BROWSER_CHROME_BROWSER_MAIN_H_
 
 #include <memory>
-#include <optional>
 #include <vector>
 
-#include "base/auto_reset.h"
 #include "base/memory/raw_ptr.h"
-#include "base/run_loop.h"
+#include "base/files/file_path.h"
+#include "base/functional/callback_forward.h"
 #include "build/build_config.h"
 #include "chrome/browser/buildflags.h"
-#include "chrome/browser/first_run/first_run.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
 #include "chrome/common/buildflags.h"
 #include "content/public/browser/browser_main_parts.h"
 #include "content/public/common/result_codes.h"
@@ -28,21 +25,8 @@ class BrowserProcessImpl;
 class ChromeBrowserMainExtraParts;
 class StartupData;
 class Profile;
-class StartupBrowserCreator;
 class ShutdownWatcherHelper;
 
-namespace apps {
-class PublisherHostFactory;
-}  // namespace apps
-
-namespace base {
-class CommandLine;
-class RunLoop;
-}  // namespace base
-
-namespace content {
-class SyntheticTrialSyncer;
-}
 
 namespace smart_restart {
 class SmartRestartMetricsObserver;
@@ -62,17 +46,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   // Add additional ChromeBrowserMainExtraParts.
   void AddParts(std::unique_ptr<ChromeBrowserMainExtraParts> parts);
 
-  // Returns the RunLoop that would be run by MainMessageLoopRun. This is used
-  // by InProcessBrowserTests to allow them to run until the BrowserProcess is
-  // ready for the browser to exit.
-  static std::unique_ptr<base::RunLoop> TakeRunLoopForTest();
-
-#if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
-  // See ProcessSingletonNotificationCallback() for details.
-  static bool ProcessSingletonNotificationForTesting(
-      base::CommandLine command_line);
-#endif  // BUILDFLAG(ENABLE_PROCESS_SINGLETON)
-
  protected:
   ChromeBrowserMainParts(bool is_integration_test, StartupData* startup_data);
 
@@ -89,8 +62,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   void PostCreateThreads() override;
   int PreMainMessageLoopRun() override;
   bool ShouldInterceptMainMessageLoopRun() override;
-  void WillRunMainMessageLoop(
-      std::unique_ptr<base::RunLoop>& run_loop) override;
   void OnFirstIdle() override;
   void PostMainMessageLoopRun() override;
   void PostDestroyThreads() override;
@@ -101,8 +72,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   // `PostProfileInit()` is called for each regular profile that is created. The
   // first call has `is_initial_profile`=true, and subsequent calls have
   // `is_initial_profile`=false.
-  // It may be called during startup if a profile is loaded immediately, or
-  // later if the profile picker is shown.
   virtual void PostProfileInit(Profile* profile, bool is_initial_profile);
   virtual void PreBrowserStart();
   virtual void PostBrowserStart();
@@ -124,13 +93,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   class ProfileInitManager;
   friend class ChromeBrowserMainPartsTestApi;
 
-  // Constructs the metrics service and initializes metrics recording.
-  void SetupMetrics();
-
-  // Starts recording of metrics. This can only be called after we have a file
-  // thread.
-  static void StartMetricsRecording();
-
   // Record time from process startup to present time in an UMA histogram.
   void RecordBrowserStartupTime();
 
@@ -140,11 +102,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   // RESULT_CODE_MISSING_DATA, then |failed_to_load_resource_bundle| indicates
   // if the ResourceBundle couldn't be loaded.
   int OnLocalStateLoaded(bool* failed_to_load_resource_bundle);
-
-  // Applies any preferences (to local state) needed for first run. This is
-  // always called and early outs if not first-run. Return value is an exit
-  // status, RESULT_CODE_NORMAL_EXIT indicates success.
-  int ApplyFirstRunPrefs();
 
   // Methods for Main Message Loop -------------------------------------------
 
@@ -170,29 +127,15 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   // Parts are deleted in the inverse order they are added.
   std::vector<std::unique_ptr<ChromeBrowserMainExtraParts>> chrome_extra_parts_;
 
-  std::unique_ptr<content::SyntheticTrialSyncer> synthetic_trial_syncer_;
-
   // Members initialized after / released before main_message_loop_ ------------
 
   std::unique_ptr<BrowserProcessImpl> browser_process_;
 
-  // Browser creation happens on the Java side in Android.
-  std::unique_ptr<StartupBrowserCreator> browser_creator_;
-
   // Members needed across shutdown methods.
   bool restart_last_session_ = false;
 
-  std::optional<base::AutoReset<std::unique_ptr<apps::PublisherHostFactory>>>
-      publisher_host_factory_resetter_;
-
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
   downgrade::DowngradeManager downgrade_manager_;
-#endif
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // Android's first run is done in Java instead of native. Chrome OS does not
-  // use master preferences.
-  std::unique_ptr<first_run::MasterPrefs> master_prefs_;
 #endif
 
   base::FilePath user_data_dir_;

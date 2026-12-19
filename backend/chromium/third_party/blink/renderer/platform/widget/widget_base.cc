@@ -922,18 +922,21 @@ void WidgetBase::DidCompletePageScaleAnimation() {
 }
 
 void WidgetBase::RecordStartOfFrameMetrics() {
+  input_dispatch_duration_ = {};
   client_->RecordStartOfFrameMetrics();
 }
 
-void WidgetBase::RecordEndOfFrameMetrics(
-    base::TimeTicks frame_begin_time,
-    cc::ActiveFrameSequenceTrackers trackers) {
-  client_->RecordEndOfFrameMetrics(frame_begin_time, trackers);
+void WidgetBase::RecordEndOfFrameMetrics() {
+  client_->RecordEndOfFrameMetrics();
 }
 
 std::unique_ptr<cc::BeginMainFrameMetrics>
 WidgetBase::GetBeginMainFrameMetrics() {
-  return client_->GetBeginMainFrameMetrics();
+  auto metrics = client_->GetBeginMainFrameMetrics();
+  if (metrics) {
+    metrics->handle_input_events = input_dispatch_duration_;
+  }
+  return metrics;
 }
 
 void WidgetBase::BeginUpdateLayers() {
@@ -995,41 +998,29 @@ void WidgetBase::WarmUpCompositor() {
 }
 
 void WidgetBase::UpdateVisualState() {
-  // When recording main frame metrics set the lifecycle reason to
-  // kBeginMainFrame, because this is the calller of UpdateLifecycle
-  // for the main frame. Otherwise, set the reason to kTests, which is
-  // the only other reason this method is called.
+  // Single-threaded test widgets advance the lifecycle directly.
   DocumentUpdateReason lifecycle_reason =
-      ShouldRecordBeginMainFrameMetrics()
-          ? DocumentUpdateReason::kBeginMainFrame
-          : DocumentUpdateReason::kTest;
+      Thread::CompositorThread() ? DocumentUpdateReason::kBeginMainFrame
+                                 : DocumentUpdateReason::kTest;
   client_->UpdateLifecycle(WebLifecycleUpdate::kAll, lifecycle_reason);
   client_->SetSuppressFrameRequestsWorkaroundFor704763Only(false);
 }
 
 void WidgetBase::BeginMainFrame(const viz::BeginFrameArgs& args) {
-  base::TimeTicks raf_aligned_input_start_time;
-  if (ShouldRecordBeginMainFrameMetrics()) {
-    raf_aligned_input_start_time = base::TimeTicks::Now();
-  }
-
   auto weak_this = weak_ptr_factory_.GetWeakPtr();
+  const auto input_start = Thread::CompositorThread()
+                               ? base::TimeTicks::Now()
+                               : base::TimeTicks();
   widget_input_handler_manager_->input_event_queue()->DispatchRafAlignedInput(
       args.frame_time);
   // DispatchRafAlignedInput could have detached the frame.
   if (!weak_this)
     return;
 
-  if (ShouldRecordBeginMainFrameMetrics()) {
-    client_->RecordDispatchRafAlignedInputTime(raf_aligned_input_start_time);
+  if (!input_start.is_null()) {
+    input_dispatch_duration_ = base::TimeTicks::Now() - input_start;
   }
   client_->BeginMainFrame(args);
-}
-
-bool WidgetBase::ShouldRecordBeginMainFrameMetrics() {
-  // We record metrics only when running in multi-threaded mode, not
-  // single-thread mode for testing.
-  return Thread::CompositorThread();
 }
 
 void WidgetBase::AddPresentationCallback(

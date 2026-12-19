@@ -112,35 +112,21 @@ class CacheStorageCacheEntryHandler {
   CacheStorageCacheEntryHandler& operator=(
       const CacheStorageCacheEntryHandler&) = delete;
 
-  virtual ~CacheStorageCacheEntryHandler();
+  explicit CacheStorageCacheEntryHandler(
+      scoped_refptr<BlobStorageContextWrapper> blob_storage_context);
+  ~CacheStorageCacheEntryHandler();
 
-  virtual std::unique_ptr<PutContext> CreatePutContext(
+  std::unique_ptr<PutContext> CreatePutContext(
       blink::mojom::FetchAPIRequestPtr request,
       blink::mojom::FetchAPIResponsePtr response,
-      int64_t trace_id) = 0;
-  virtual void PopulateResponseBody(
+      int64_t trace_id);
+  void PopulateResponseBody(
       scoped_refptr<DiskCacheBlobEntry> blob_entry,
-      blink::mojom::FetchAPIResponse* response) = 0;
-  virtual void PopulateRequestBody(scoped_refptr<DiskCacheBlobEntry> blob_entry,
-                                   blink::mojom::FetchAPIRequest* request) = 0;
-
-  static std::unique_ptr<CacheStorageCacheEntryHandler> CreateCacheEntryHandler(
-      storage::mojom::CacheStorageOwner owner,
-      scoped_refptr<BlobStorageContextWrapper> blob_storage_context);
-
+      blink::mojom::FetchAPIResponse* response);
   void InvalidateDiskCacheBlobEntrys();
   void EraseDiskCacheBlobEntry(DiskCacheBlobEntry* blob_entry);
 
- protected:
-  CacheStorageCacheEntryHandler(
-      scoped_refptr<BlobStorageContextWrapper> blob_storage_context);
-
-  // Create a serialized blob from the given entry and disk_cache index.  This
-  // blob will not have any side data.
-  blink::mojom::SerializedBlobPtr CreateBlob(
-      scoped_refptr<DiskCacheBlobEntry> blob_entry,
-      CacheStorageCache::EntryIndex disk_cache_index);
-
+ private:
   // Create a serialized blob from the given entry and disk_cache indices.
   blink::mojom::SerializedBlobPtr CreateBlobWithSideData(
       scoped_refptr<DiskCacheBlobEntry> blob_entry,
@@ -150,10 +136,6 @@ class CacheStorageCacheEntryHandler {
   // Wrapper for storage::mojom::BlobStorageContext bound to this sequence.
   scoped_refptr<BlobStorageContextWrapper> blob_storage_context_;
 
-  // Every subclass should provide its own implementation to avoid partial
-  // destruction.
-  virtual base::WeakPtr<CacheStorageCacheEntryHandler> GetWeakPtr() = 0;
-
   // We keep track of the DiskCacheBlobEntry instances to allow us to invalidate
   // them if the cache has to be deleted while there are still references to
   // data in it.  DiskCacheBlobEntries are owned by EntryReaderImpl, which
@@ -161,6 +143,7 @@ class CacheStorageCacheEntryHandler {
   std::set<raw_ptr<DiskCacheBlobEntry, SetExperimental>> blob_entries_;
 
   SEQUENCE_CHECKER(sequence_checker_);
+  base::WeakPtrFactory<CacheStorageCacheEntryHandler> weak_factory_{this};
 };
 
 }  // namespace content

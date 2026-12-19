@@ -9,7 +9,7 @@
 #include "chrome/browser/regional_capabilities/regional_capabilities_service_client.h"
 
 namespace variations {
-class VariationsService;
+struct CountryCodes;
 }
 
 namespace regional_capabilities {
@@ -21,7 +21,7 @@ class RegionalCapabilitiesServiceClientLinux
     : public RegionalCapabilitiesServiceClient {
  public:
   explicit RegionalCapabilitiesServiceClientLinux(
-      variations::VariationsService* variations_service);
+      const variations::CountryCodes* countries);
 
   ~RegionalCapabilitiesServiceClientLinux() override;
 

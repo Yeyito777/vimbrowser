@@ -12,7 +12,6 @@
 #include "base/strings/strcat.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/sessions/session_restore.h"
 #include "chrome/browser/ui/waap/waap_ui_metrics_recorder.h"
 #include "chrome/browser/ui/waap/waap_ui_metrics_service_factory.h"
 #include "components/startup_metric_utils/browser/startup_metric_utils.h"
@@ -134,8 +133,6 @@ void RecordStartupPaintMetric(std::string_view paint_metric_base,
   std::string scenario_suffix;
   if (startup_metric_utils::GetBrowser().IsFirstRun()) {
     scenario_suffix = ".FirstRun";
-  } else if (SessionRestore::IsAnySessionRestored()) {
-    scenario_suffix = ".SessionRestore";
   }
 
   std::string base_name = base::StrCat(

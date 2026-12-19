@@ -21,10 +21,6 @@ namespace content {
 class WebContents;
 }
 
-namespace extensions {
-class Extension;
-}
-
 // Base class for WebRTC browser tests with useful primitives for interacting
 // getUserMedia. We use inheritance here because it makes the test code look
 // as clean as it can be.
@@ -231,11 +227,6 @@ class WebRtcTestBase : public InProcessBrowserTest {
   // Add 'usedtx=1' to the offer SDP.
   void EnableOpusDtx(content::WebContents* tab) const;
 
-  // Try to open a dekstop media stream, and return the stream id.
-  // On failure, will return empty string.
-  std::string GetDesktopMediaStream(content::WebContents* tab);
-  std::optional<std::string> LoadDesktopCaptureExtension();
-
  private:
   void CloseInfoBarInTab(content::WebContents* tab_contents,
                          infobars::InfoBar* infobar) const;
@@ -257,7 +248,6 @@ class WebRtcTestBase : public InProcessBrowserTest {
       const std::string& constraints) const;
 
   bool detect_errors_in_javascript_;
-  scoped_refptr<const extensions::Extension> desktop_capture_extension_;
 };
 
 #endif  // CHROME_BROWSER_MEDIA_WEBRTC_WEBRTC_BROWSERTEST_BASE_H_

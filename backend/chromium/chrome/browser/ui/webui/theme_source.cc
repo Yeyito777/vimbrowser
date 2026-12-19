@@ -18,7 +18,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/resources_util.h"
-#include "chrome/browser/search/instant_service.h"
 #include "chrome/browser/themes/browser_theme_pack.h"
 #include "chrome/browser/themes/theme_properties.h"
 #include "chrome/browser/themes/theme_service.h"
@@ -162,15 +161,6 @@ bool ThemeSource::AllowCaching() {
   return false;
 }
 
-bool ThemeSource::ShouldServiceRequest(const GURL& url,
-                                       content::BrowserContext* browser_context,
-                                       int render_process_id) {
-  return url.SchemeIs(chrome::kChromeSearchScheme)
-             ? InstantService::ShouldServiceRequest(url, browser_context,
-                                                    render_process_id)
-             : URLDataSource::ShouldServiceRequest(url, browser_context,
-                                                   render_process_id);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 // ThemeSource, private:

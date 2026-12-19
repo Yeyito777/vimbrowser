@@ -9,10 +9,7 @@
 #include "build/build_config.h"
 #include "build/buildflag.h"
 #include "cef/libcef/features/features.h"
-#include "chrome/browser/autocomplete/aim_eligibility_refresh_navigation_throttle.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/custom_handlers/chrome_protocol_handler_navigation_throttle.h"
-#include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
 #include "chrome/browser/data_sharing/data_sharing_navigation_throttle.h"
 #include "chrome/browser/first_party_sets/first_party_sets_navigation_throttle.h"
 #include "chrome/browser/history/history_service_factory.h"
@@ -30,23 +27,19 @@
 #include "chrome/browser/ssl/typed_navigation_upgrade_throttle.h"
 #include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "components/captive_portal/content/captive_portal_service.h"
 #include "components/captive_portal/core/buildflags.h"
-#include "components/contextual_tasks/public/features.h"
 #include "components/custom_handlers/protocol_handler_navigation_throttle.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/error_page/content/browser/net_error_auto_reloader.h"
-#include "components/guest_view/buildflags/buildflags.h"
 #include "components/history/content/browser/visited_link_navigation_throttle.h"
 #include "components/lens/lens_features.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
-#include "components/page_load_metrics/browser/metrics_navigation_throttle.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
 #include "components/policy/content/safe_search_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
@@ -60,37 +53,18 @@
 #include "content/public/browser/navigation_throttle_registry.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_switches.h"
-#include "extensions/buildflags/buildflags.h"
-#include "extensions/common/extension_features.h"
 #include "pdf/buildflags.h"
 #include "services/network/public/mojom/referrer_policy.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/apps/link_capturing/link_capturing_navigation_throttle.h"
-#include "chrome/browser/apps/link_capturing/web_app_link_capturing_delegate.h"
-#include "chrome/browser/contextual_tasks/contextual_tasks_navigation_throttle.h"
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/page_info/web_view_side_panel_throttle.h"
 #include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
-#include "chrome/browser/ui/search/chrome_search_navigation_throttle.h"
-#include "chrome/browser/ui/search/new_tab_page_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/tabbed_web_app_navigation_throttle.h"
-#include "chrome/browser/ui/web_applications/webui_web_app_navigation_throttle.h"
-#include "chrome/browser/web_applications/isolated_web_apps/isolated_web_app_throttle.h"
 
-
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-#include "chrome/browser/apps/platform_apps/platform_app_navigation_redirector.h"
-#endif  // BUILDFLAG(ENABLE_PLATFORM_APPS)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/web_applications/app_browser_controller.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
@@ -106,8 +80,6 @@
 #include "chrome/browser/enterprise/profile_management/oidc_auth_response_capture_navigation_throttle.h"
 #include "chrome/browser/enterprise/profile_management/profile_management_navigation_throttle.h"
 #include "chrome/browser/enterprise/signin/managed_profile_required_navigation_throttle.h"
-#include "chrome/browser/enterprise/webstore/chrome_web_store_navigation_throttle.h"
-#include "chrome/browser/enterprise/webstore/features.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
 
@@ -122,13 +94,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #include "chrome/browser/enterprise/platform_auth/platform_auth_navigation_throttle.h"
 #endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
-#include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "extensions/browser/extension_navigation_throttle.h"
-#include "extensions/browser/extensions_browser_client.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 
 namespace {
 
@@ -168,14 +133,7 @@ void HandleSSLErrorWrapper(
 
 // Returns whether `web_contents` is within a hosted app.
 bool IsInHostedApp(content::WebContents* web_contents) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  tabs::TabInterface* tab =
-      tabs::TabInterface::MaybeGetFromContents(web_contents);
-  return tab && web_app::AppBrowserController::IsWebApp(
-                    tab->GetBrowserWindowInterface());
-#else
   return false;
-#endif
 }
 
 bool IsErrorPageAutoReloadEnabled() {
@@ -224,51 +182,10 @@ void MaybeCreateAndAddVisitedLinkNavigationThrottle(
 void CreateAndAddChromeThrottlesForNavigation(
     content::NavigationThrottleRegistry& registry) {
   content::NavigationHandle& handle = registry.GetNavigationHandle();
-  if (handle.IsInMainFrame()) {
-    // MetricsNavigationThrottle requires that it runs before
-    // NavigationThrottles that may delay or cancel navigations, so only
-    // NavigationThrottles that don't delay or cancel navigations (e.g.
-    // throttles that are only observing callbacks without affecting navigation
-    // behavior) should be added before MetricsNavigationThrottle.
-    // TODO(https://crbug.com/412524375): This assumption is fragile. This
-    // should be cared by adding an attribute flag to
-    // NavigationThrottleRegistry::AddThrottle().
-    page_load_metrics::MetricsNavigationThrottle::CreateAndAdd(registry);
-  }
-
-#if BUILDFLAG(ENABLE_PLATFORM_APPS)
-  // Redirect some navigations to apps that have registered matching URL
-  // handlers ('url_handlers' in the manifest).
-  PlatformAppNavigationRedirector::MaybeCreateAndAdd(registry);
-#endif  // BUILDFLAG(IS_ANDROID)
-
-
   Profile* profile =
       Profile::FromBrowserContext(handle.GetWebContents()->GetBrowserContext());
 
   // vimbrowser: no web-app link capturing (web apps are not built).
-
-  if (base::FeatureList::IsEnabled(
-          extensions_features::kExtensionProtocolHandlers)) {
-    // Could be null in some unit tests.
-    if (auto* protocol_handler_registry =
-            ProtocolHandlerRegistryFactory::GetForBrowserContext(profile)) {
-      custom_handlers::ChromeProtocolHandlerNavigationThrottle::
-          MaybeCreateAndAdd(protocol_handler_registry, registry);
-    }
-  }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!extensions::ChromeContentBrowserClientExtensionsPart::
-          AreExtensionsDisabledForProfile(profile)) {
-    registry.AddThrottle(
-        std::make_unique<extensions::ExtensionNavigationThrottle>(registry));
-    // vimbrowser: there are no content scripts to wait for, so there is no
-    // UserScriptListener throttle.
-  }
-
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-
 
   LookalikeUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 
@@ -305,46 +222,11 @@ void CreateAndAddChromeThrottlesForNavigation(
     TypedNavigationUpgradeThrottle::MaybeCreateAndAdd(registry);
   }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  // vimbrowser: no enterprise profile-management / OIDC sign-in throttles.
-
-  if (base::FeatureList::IsEnabled(
-          enterprise::webstore::kChromeWebStoreNavigationThrottle)) {
-    registry.AddThrottle(
-        std::make_unique<enterprise_webstore::ChromeWebStoreNavigationThrottle>(
-            registry));
-  }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-  // vimbrowser: no device-trust attestation (needs cloud management).
-
-  // AimEligibilityRefreshNavigationThrottle must be registered before
-  // ContextualTasksNavigationThrottle so it can detect AIM URL navigations
-  // before ContextualTasksNavigationThrottle intercepts them.
-  AimEligibilityRefreshNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasks) ||
-      base::FeatureList::IsEnabled(
-          contextual_tasks::kContextualTasksUrlRedirectToAimUrl)) {
-    contextual_tasks::ContextualTasksNavigationThrottle::MaybeCreateAndAdd(
-        registry);
-  }
 
 #if !BUILDFLAG(ENABLE_CEF)
   // vimbrowser: DevToolsWindow is not used (DevTools is docked by the client).
   DevToolsWindow::MaybeCreateAndAddNavigationThrottle(registry);
 #endif
-
-  if (base::FeatureList::IsEnabled(features::kInstantUsesSpareRenderer)) {
-    ChromeSearchNavigationThrottle::MaybeCreateAndAdd(registry);
-  }
-
-  NewTabPageNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::TabbedWebAppNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::WebUIWebAppNavigationThrottle::MaybeCreateAndAdd(registry);
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   browser_switcher::BrowserSwitcherNavigationThrottle::MaybeCreateAndAdd(
@@ -412,7 +294,4 @@ void CreateAndAddChromeThrottlesForNavigation(
   MaybeCreateAndAddVisitedLinkNavigationThrottle(registry);
 
   data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  web_app::IsolatedWebAppThrottle::MaybeCreateAndAdd(registry);
-
 }

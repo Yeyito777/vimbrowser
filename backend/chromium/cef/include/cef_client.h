@@ -47,14 +47,12 @@
 #include "include/cef_drag_handler.h"
 #include "include/cef_find_handler.h"
 #include "include/cef_focus_handler.h"
-#include "include/cef_frame_handler.h"
 #include "include/cef_jsdialog_handler.h"
 #include "include/cef_keyboard_handler.h"
 #include "include/cef_life_span_handler.h"
 #include "include/cef_load_handler.h"
 #include "include/cef_permission_handler.h"
 #include "include/cef_print_handler.h"
-#include "include/cef_process_message.h"
 #include "include/cef_render_handler.h"
 #include "include/cef_request_handler.h"
 
@@ -119,14 +117,6 @@ class CefClient : public virtual CefBaseRefCounted {
   virtual CefRefPtr<CefFocusHandler> GetFocusHandler() { return nullptr; }
 
   ///
-  /// Return the handler for events related to CefFrame lifespan. This method
-  /// will be called once during CefBrowser creation and the result will be
-  /// cached for performance reasons.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefFrameHandler> GetFrameHandler() { return nullptr; }
-
-  ///
   /// Return the handler for permission requests.
   ///
   /*--cef()--*/
@@ -177,19 +167,6 @@ class CefClient : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefRequestHandler> GetRequestHandler() { return nullptr; }
-
-  ///
-  /// Called when a new message is received from a different process. Return
-  /// true if the message was handled or false otherwise.  It is safe to keep a
-  /// reference to |message| outside of this callback.
-  ///
-  /*--cef()--*/
-  virtual bool OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
-                                        CefRefPtr<CefFrame> frame,
-                                        CefProcessId source_process,
-                                        CefRefPtr<CefProcessMessage> message) {
-    return false;
-  }
 };
 
 #endif  // CEF_INCLUDE_CEF_CLIENT_H_

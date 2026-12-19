@@ -8,13 +8,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/scoped_observation.h"
 #include "content/public/browser/browser_context.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/api/bookmarks/bookmarks_api_watcher.h"  // nogncheck
-
-class ExtensionFunction;
-#endif
 
 namespace syncer {
 class ExtensionsActivity;
@@ -22,15 +15,11 @@ class ExtensionsActivity;
 
 namespace browser_sync {
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-using BookmarksApiWatcherObserver = extensions::BookmarksApiWatcher::Observer;
-#else
 // Provides a stub class to inherit from to support overriding the destructor.
 class BookmarksApiWatcherObserver {
  public:
   virtual ~BookmarksApiWatcherObserver() = default;
 };
-#endif
 
 // Observe and record usage of extension bookmark API.
 class ExtensionsActivityMonitor : public BookmarksApiWatcherObserver {
@@ -43,21 +32,11 @@ class ExtensionsActivityMonitor : public BookmarksApiWatcherObserver {
 
   ~ExtensionsActivityMonitor() override;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // extensions::BookmarksApiWatcher:
-  void OnBookmarksApiInvoked(const ExtensionFunction* func) override;
-#endif
-
   const scoped_refptr<syncer::ExtensionsActivity>& GetExtensionsActivity();
 
  private:
   scoped_refptr<syncer::ExtensionsActivity> extensions_activity_;
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  base::ScopedObservation<extensions::BookmarksApiWatcher,
-                          extensions::BookmarksApiWatcher::Observer>
-      bookmarks_api_observation_{this};
-#endif
 };
 
 }  // namespace browser_sync

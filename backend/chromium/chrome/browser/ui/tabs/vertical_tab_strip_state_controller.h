@@ -8,18 +8,12 @@
 #include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/scoped_observation.h"
-#include "chrome/browser/sessions/session_service_base_observer.h"
-#include "chrome/browser/ui/browser_window/public/browser_collection_observer.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
 #include "components/prefs/pref_change_registrar.h"
-#include "components/sessions/core/session_id.h"
 #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
 
 class BrowserWindowInterface;
 class PrefService;
-class SessionService;
 
 namespace actions {
 class ActionItem;
@@ -27,8 +21,7 @@ class ActionItem;
 
 namespace tabs {
 
-class VerticalTabStripStateController : public SessionServiceBaseObserver,
-                                        public BrowserCollectionObserver {
+class VerticalTabStripStateController {
  public:
   DECLARE_USER_DATA(VerticalTabStripStateController);
 
@@ -47,16 +40,12 @@ class VerticalTabStripStateController : public SessionServiceBaseObserver,
   explicit VerticalTabStripStateController(
       BrowserWindowInterface* browser_window,
       PrefService* pref_service,
-      actions::ActionItem* root_action_item,
-      SessionService* session_service,
-      SessionID session_id,
-      std::optional<bool> restored_state_collapsed,
-      std::optional<int> restored_state_uncollapsed_width);
+      actions::ActionItem* root_action_item);
   VerticalTabStripStateController(const VerticalTabStripStateController&) =
       delete;
   VerticalTabStripStateController& operator=(
       const VerticalTabStripStateController&) = delete;
-  ~VerticalTabStripStateController() override;
+  ~VerticalTabStripStateController() = default;
 
   static const VerticalTabStripStateController* From(
       const BrowserWindowInterface* browser_window);
@@ -86,10 +75,6 @@ class VerticalTabStripStateController : public SessionServiceBaseObserver,
   base::CallbackListSubscription RegisterOnModeChanged(
       StateChangedCallback callback);
 
-  static constexpr char kCollapsedKey[] = "vertical_tab_strip_collapsed";
-  static constexpr char kUncollapsedWidthKey[] =
-      "vertical_tab_strip_uncollapsed_width";
-
  private:
   void NotifyCollapseChanged();
   void NotifyModeWillChange();
@@ -97,19 +82,9 @@ class VerticalTabStripStateController : public SessionServiceBaseObserver,
 
   void OnModeChanged();
 
-  // Updates the SessionService with the current state (collapsed status and
-  // uncollapsed width) for the associated session ID.
-  void UpdateSessionService();
-
   // Update the Collapse Button's Action Item (kActionToggleCollapseVertical)
   // based on the Vertical Tab Strip's Collapse State.
   void UpdateCollapseActionItem();
-
-  // SessionServiceBase::SessionServiceBaseObserver:
-  void OnDestroying(SessionServiceBase* service) override;
-
-  // BrowserCollectionObserver:
-  void OnBrowserCreated(BrowserWindowInterface* browser) override;
 
   void OnLockCreated();
   void OnLockDestroyed();
@@ -117,8 +92,6 @@ class VerticalTabStripStateController : public SessionServiceBaseObserver,
   const raw_ptr<PrefService> pref_service_;
   PrefChangeRegistrar pref_change_registrar_;
   raw_ptr<actions::ActionItem> root_action_item_;
-  raw_ptr<SessionService> session_service_;
-  const SessionID session_id_;
   raw_ptr<BrowserWindowInterface> browser_window_;
 
   VerticalTabStripState state_;
@@ -129,8 +102,6 @@ class VerticalTabStripStateController : public SessionServiceBaseObserver,
       on_mode_will_change_callback_list_;
   base::RepeatingCallbackList<void(VerticalTabStripStateController*)>
       on_mode_changed_callback_list_;
-  base::ScopedObservation<GlobalBrowserCollection, BrowserCollectionObserver>
-      browser_collection_observation_{this};
   ui::ScopedUnownedUserData<VerticalTabStripStateController>
       scoped_unowned_user_data_;
 

@@ -15,6 +15,7 @@
 
 #include "base/command_line.h"
 #include "base/functional/bind.h"
+#include "base/memory/ref_counted_memory.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_number_conversions.h"
@@ -27,14 +28,9 @@
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/open_search_description_document_handler.mojom.h"
 #include "chrome/common/webui_url_constants.h"
-#include "chrome/renderer/chrome_content_settings_agent_delegate.h"
 #include "chrome/renderer/media/media_feeds.h"
-#include "chrome/renderer/process_state.h"
 #include "components/crash/core/common/crash_key.h"
-#include "components/guest_view/buildflags/buildflags.h"
-#include "components/guest_view/renderer/slim_web_view/slim_web_view_bindings.h"
 #include "components/lens/lens_metadata.mojom.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
@@ -71,17 +67,8 @@
 #include "ui/gfx/geometry/size_f.h"
 #include "url/gurl.h"
 
-#if !BUILDFLAG(IS_ANDROID)
-#include "chrome/renderer/searchbox/searchbox_extension.h"
-#endif  // !BUILDFLAG(IS_ANDROID)
-
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/common/mhtml_page_notifier.mojom.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/renderer/plugins/chrome_plugin_placeholder.h"
 #endif
 
 using blink::WebDocumentLoader;
@@ -225,23 +212,6 @@ void ChromeRenderFrameObserver::ReadyToCommitNavigation(
 
 }
 
-void ChromeRenderFrameObserver::DidFinishLoad() {
-  WebLocalFrame* frame = render_frame()->GetWebFrame();
-  // Don't do anything for subframes.
-  if (frame->Parent() || frame->IsInFencedFrameTree())
-    return;
-
-  GURL osdd_url = frame->GetDocument().OpenSearchDescriptionURL();
-  if (!osdd_url.is_empty()) {
-    mojo::Remote<chrome::mojom::OpenSearchDescriptionDocumentHandler>
-        osdd_handler;
-    render_frame()->GetBrowserInterfaceBroker().GetInterface(
-        osdd_handler.BindNewPipeAndPassReceiver());
-    osdd_handler->PageHasOpenSearchDescriptionDocument(
-        frame->GetDocument().Url(), osdd_url);
-  }
-}
-
 void ChromeRenderFrameObserver::DidCreateNewDocument() {
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   DCHECK(render_frame());
@@ -295,15 +265,6 @@ void ChromeRenderFrameObserver::DidCommitProvisionalLoad(
 }
 
 void ChromeRenderFrameObserver::DidClearWindowObject() {
-#if !BUILDFLAG(IS_ANDROID)
-  if (process_state::IsInstantProcess()) {
-    SearchBoxExtension::Install(render_frame()->GetWebFrame());
-  }
-
-#endif  // !BUILDFLAG(IS_ANDROID)
-#if BUILDFLAG(ENABLE_GUEST_VIEW) && !BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  guest_view::SlimWebViewBindings::MaybeInstall(*render_frame());
-#endif  // BUILDFLAG(ENABLE_GUEST_VIEW) && !BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 }
 
 void ChromeRenderFrameObserver::DidMeaningfulLayout(
@@ -554,24 +515,6 @@ void ChromeRenderFrameObserver::SetCCTClientHeader(const std::string& header) {
 void ChromeRenderFrameObserver::GetMediaFeedURL(
     GetMediaFeedURLCallback callback) {
   std::move(callback).Run(MediaFeeds::GetMediaFeedURL(render_frame()));
-}
-
-void ChromeRenderFrameObserver::LoadBlockedPlugins(
-    const std::string& identifier) {
-  // Record that this plugin is temporarily allowed and notify all placeholders.
-
-  ChromeContentSettingsAgentDelegate::Get(render_frame())
-      ->AllowPluginTemporarily(identifier);
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  ChromePluginPlaceholder::ForEach(
-      render_frame(), base::BindRepeating(
-                          [](const std::string& identifier,
-                             ChromePluginPlaceholder* placeholder) {
-                            placeholder->MaybeLoadBlockedPlugin(identifier);
-                          },
-                          identifier));
-#endif  // BUILDFLAG(ENABLE_PLUGINS)
 }
 
 void ChromeRenderFrameObserver::SetShouldDeferMediaLoad(bool should_defer) {

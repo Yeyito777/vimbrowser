@@ -95,11 +95,6 @@ void MockMediaSessionPlayerObserver::OnSetMute(int player_id, bool mute) {
   EXPECT_GT(players_.size(), static_cast<size_t>(player_id));
 }
 
-void MockMediaSessionPlayerObserver::OnRequestMediaRemoting(int player_id) {
-  EXPECT_GE(player_id, 0);
-  EXPECT_GT(players_.size(), static_cast<size_t>(player_id));
-}
-
 void MockMediaSessionPlayerObserver::OnRequestVisibility(
     int player_id,
     RequestVisibilityCallback request_visibility_callback) {

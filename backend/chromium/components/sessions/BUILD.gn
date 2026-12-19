@@ -8,10 +8,6 @@ config("implementation") {
 
 component("sessions") {
   sources = [
-    "content/content_live_tab.cc",
-    "content/content_live_tab.h",
-    "content/content_platform_specific_tab_data.cc",
-    "content/content_platform_specific_tab_data.h",
     "content/content_record_password_state.cc",
     "content/content_record_password_state.h",
     "content/content_serialized_navigation_builder.cc",
@@ -23,7 +19,6 @@ component("sessions") {
     "content/navigation_task_id.h",
     "content/session_tab_helper.cc",
     "content/session_tab_helper.h",
-    "content/session_tab_helper_delegate.h",
   ]
 
   configs += [ ":implementation" ]
@@ -63,58 +58,28 @@ source_set("shared") {
   visibility = [ ":*" ]
 
   sources = [
-    "core/base_session_service_commands.cc",
-    "core/base_session_service_commands.h",
-    "core/command_storage_backend.cc",
-    "core/command_storage_backend.h",
-    "core/command_storage_manager.cc",
-    "core/command_storage_manager.h",
-    "core/command_storage_manager_delegate.h",
-    "core/live_tab.cc",
-    "core/live_tab.h",
-    "core/live_tab_context.h",
     "core/serialized_navigation_driver.h",
     "core/serialized_navigation_entry.cc",
     "core/serialized_navigation_entry.h",
     "core/serialized_user_agent_override.cc",
     "core/serialized_user_agent_override.h",
-    "core/session_command.cc",
-    "core/session_command.h",
     "core/session_constants.cc",
     "core/session_constants.h",
-    "core/session_service_commands.cc",
-    "core/session_service_commands.h",
     "core/session_types.cc",
     "core/session_types.h",
-    "core/tab_restore_service.h",
-    "core/tab_restore_service_client.cc",
-    "core/tab_restore_service_client.h",
-    "core/tab_restore_service_helper.cc",
-    "core/tab_restore_service_helper.h",
-    "core/tab_restore_service_impl.cc",
-    "core/tab_restore_service_impl.h",
-    "core/tab_restore_service_observer.h",
-    "core/tab_restore_types.cc",
-    "core/tab_restore_types.h",
   ]
 
   configs += [ ":implementation" ]
 
   public_deps = [
     ":session_id",
-    "//components/keyed_service/core",
     "//skia",
   ]
 
   deps = [
     "//base",
-    "//components/dom_distiller/core",
-    "//components/history/core/common",
-    "//components/keyed_service/core",
-    "//components/prefs",
     "//components/split_tabs",
     "//components/tab_groups",
-    "//components/variations",
     "//skia",
     "//ui/base",
     "//ui/gfx",

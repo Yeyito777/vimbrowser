@@ -32,13 +32,11 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_canvas_text_align.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_canvas_text_baseline.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_text_cluster_options.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_2d_gpu_transfer_option.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_direction.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_font_kerning.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_font_stretch.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_font_variant_caps.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_text_rendering.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_texture_format.h"
 #include "third_party/blink/renderer/core/css/properties/computed_style_utils.h"
 #include "third_party/blink/renderer/core/css/style_change_reason.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
@@ -59,11 +57,6 @@
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.h"
 #include "third_party/blink/renderer/modules/canvas/htmlcanvas/canvas_context_creation_attributes_helpers.h"
-#include "third_party/blink/renderer/modules/webgpu/dawn_conversions.h"
-#include "third_party/blink/renderer/modules/webgpu/dawn_enum_conversions.h"
-#include "third_party/blink/renderer/modules/webgpu/gpu.h"
-#include "third_party/blink/renderer/modules/webgpu/gpu_device.h"
-#include "third_party/blink/renderer/modules/webgpu/gpu_texture.h"
 #include "third_party/blink/renderer/platform/bindings/exception_code.h"
 #include "third_party/blink/renderer/platform/fonts/font.h"
 #include "third_party/blink/renderer/platform/fonts/font_selection_types.h"
@@ -76,8 +69,6 @@
 #include "third_party/blink/renderer/platform/graphics/canvas_deferred_paint_record.h"
 #include "third_party/blink/renderer/platform/graphics/flush_reason.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/shared_gpu_context.h"
-#include "third_party/blink/renderer/platform/graphics/gpu/webgpu_cpp.h"
-#include "third_party/blink/renderer/platform/graphics/gpu/webgpu_mailbox_texture.h"
 #include "third_party/blink/renderer/platform/graphics/image.h"
 #include "third_party/blink/renderer/platform/graphics/image_data_buffer.h"
 #include "third_party/blink/renderer/platform/graphics/paint/paint_image.h"
@@ -102,12 +93,25 @@
 // https://github.com/include-what-you-use/include-what-you-use/issues/1122
 // IWYU pragma: no_include "base/numerics/clamped_math.h"
 
+#if BUILDFLAG(USE_DAWN)
+#include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_2d_gpu_transfer_option.h"
+#include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_texture_format.h"
+#include "third_party/blink/renderer/modules/webgpu/dawn_conversions.h"
+#include "third_party/blink/renderer/modules/webgpu/dawn_enum_conversions.h"
+#include "third_party/blink/renderer/modules/webgpu/gpu.h"
+#include "third_party/blink/renderer/modules/webgpu/gpu_device.h"
+#include "third_party/blink/renderer/modules/webgpu/gpu_texture.h"
+#include "third_party/blink/renderer/platform/graphics/gpu/webgpu_cpp.h"
+#include "third_party/blink/renderer/platform/graphics/gpu/webgpu_mailbox_texture.h"
+#endif
+
 namespace blink {
 
 class MemoryManagedPaintCanvas;
 
 namespace {
 
+#if BUILDFLAG(USE_DAWN)
 wgpu::TextureFormat AsDawnType(const viz::SharedImageFormat& format) {
   // NOTE: Canvas2D can be only RGBA_8888, BGRA_8888, or F16.
   if (format == viz::SinglePlaneFormat::kRGBA_8888) {
@@ -120,6 +124,7 @@ wgpu::TextureFormat AsDawnType(const viz::SharedImageFormat& format) {
     return wgpu::TextureFormat::Undefined;
   }
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 bool IsContextProviderValid() {
   base::WeakPtr<WebGraphicsContext3DProviderWrapper> context_provider_wrapper =
@@ -155,6 +160,7 @@ BaseRenderingContext2D::BaseRenderingContext2D(
 void BaseRenderingContext2D::ResetInternal() {
   Canvas2DRecorderContext::ResetInternal();
 
+#if BUILDFLAG(USE_DAWN)
   // If a WebGPU transfer texture exists, we must destroy it immediately. We
   // can't allow it to continue to exist, as it would be subject to Javascript
   // garbage-collection and could vanish any time Oilpan runs a sweep. Normally
@@ -165,6 +171,7 @@ void BaseRenderingContext2D::ResetInternal() {
     webgpu_access_texture_->destroy();
     webgpu_access_texture_ = nullptr;
   }
+#endif  // BUILDFLAG(USE_DAWN)
 }
 
 CanvasRenderingContext2DSettings* BaseRenderingContext2D::getContextAttributes()
@@ -729,7 +736,10 @@ void BaseRenderingContext2D::Trace(Visitor* visitor) const {
   visitor->Trace(dispatch_context_lost_event_timer_);
   visitor->Trace(dispatch_context_restored_event_timer_);
   visitor->Trace(try_restore_context_event_timer_);
+#if BUILDFLAG(USE_DAWN)
   visitor->Trace(webgpu_access_texture_);
+#endif  // BUILDFLAG(USE_DAWN)
+
   CanvasRenderingContext::Trace(visitor);
   Canvas2DRecorderContext::Trace(visitor);
 }
@@ -1316,6 +1326,7 @@ UniqueFontSelector* BaseRenderingContext2D::GetFontSelector() const {
   return nullptr;
 }
 
+#if BUILDFLAG(USE_DAWN)
 V8GPUTextureFormat BaseRenderingContext2D::getTextureFormat() const {
   return FromDawnEnum(AsDawnType(GetSharedImageFormat()));
 }
@@ -1539,6 +1550,7 @@ void BaseRenderingContext2D::transferBackFromGPUTexture(
   WillDraw(SkIRect::MakeXYWH(0, 0, Width(), Height()),
            CanvasPerformanceMonitor::DrawType::kOther);
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 int BaseRenderingContext2D::LayerCount() const {
   return Canvas2DRecorderContext::LayerCount();

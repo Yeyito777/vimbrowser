@@ -128,16 +128,6 @@
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_finder.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/extension_management.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_system.h"
-#include "extensions/browser/extension_util.h"
-#include "extensions/common/constants.h"
-#include "extensions/common/manifest_handlers/devtools_page_handler.h"
-#include "extensions/common/permissions/permissions_data.h"
-#endif
-
 using content::BrowserThread;
 
 namespace content {
@@ -2287,7 +2277,6 @@ void DevToolsUIBindings::RecordKeyDown(const KeyDownEvent& event) {}
 void DevToolsUIBindings::RecordSettingAccess(const SettingAccessEvent& event) {}
 void DevToolsUIBindings::RecordFunctionCall(const FunctionCallEvent& event) {}
 
-
 void DevToolsUIBindings::FileSavedAs(const std::string& url,
                                      const std::string& file_system_path) {
   CallClientMethod("DevToolsAPI", "savedURL", base::Value(url),
@@ -2453,85 +2442,6 @@ void DevToolsUIBindings::OnPermissionDialogResult(
     DevToolsInfoBarDelegate::Callback callback,
     permissions::PermissionAction result) {
   std::move(callback).Run(result == permissions::PermissionAction::GRANTED);
-}
-
-void DevToolsUIBindings::AddDevToolsExtensionsToClient() {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const extensions::ExtensionRegistry* registry =
-      extensions::ExtensionRegistry::Get(profile_->GetOriginalProfile());
-  if (!registry) {
-    return;
-  }
-
-  base::ListValue results;
-  base::ListValue forbidden_origins;
-  extensions::ExtensionManagement* management =
-      extensions::ExtensionManagementFactory::GetForBrowserContext(
-          web_contents_->GetBrowserContext());
-
-  forbidden_origins.Append(
-      url::Origin::Create(search::GetNewTabPageURL(profile_)).Serialize());
-  for (const scoped_refptr<const extensions::Extension>& extension :
-       registry->enabled_extensions()) {
-    if (extensions::Manifest::IsComponentLocation(extension->location())) {
-      forbidden_origins.Append(extension->origin().Serialize());
-    }
-    if (extensions::chrome_manifest_urls::GetDevToolsPage(extension.get())
-            .is_empty()) {
-      continue;
-    }
-    GURL url =
-        extensions::chrome_manifest_urls::GetDevToolsPage(extension.get());
-    const bool is_extension_url = url.SchemeIs(extensions::kExtensionScheme) &&
-                                  url.host() == extension->id();
-    CHECK(is_extension_url || url.SchemeIsHTTPOrHTTPS());
-
-    // Each devtools extension will need to be able to run in the devtools
-    // process. Grant the devtools process the ability to request URLs from the
-    // extension.
-    content::ChildProcessSecurityPolicy::GetInstance()->GrantRequestOrigin(
-        web_contents_->GetPrimaryMainFrame()->GetProcess()->GetDeprecatedID(),
-        url::Origin::Create(extension->url()));
-
-    base::ListValue runtime_allowed_hosts;
-    std::vector<std::string> allowed_hosts =
-        management->GetPolicyAllowedHosts(extension.get()).ToStringVector();
-    for (auto& host : allowed_hosts) {
-      runtime_allowed_hosts.Append(std::move(host));
-    }
-    base::ListValue runtime_blocked_hosts;
-    std::vector<std::string> blocked_hosts =
-        management->GetPolicyBlockedHosts(extension.get()).ToStringVector();
-    for (auto& host : blocked_hosts) {
-      runtime_blocked_hosts.Append(std::move(host));
-    }
-
-    base::DictValue extension_info;
-    extension_info.Set("startPage", url.spec());
-    extension_info.Set("name", extension->name());
-    extension_info.Set("exposeExperimentalAPIs",
-                       extension->permissions_data()->HasAPIPermission(
-                           extensions::mojom::APIPermissionID::kExperimental));
-    extension_info.Set("allowFileAccess", extensions::util::AllowFileAccess(
-                                              extension->id(), profile_));
-    extension_info.Set(
-        "hostsPolicy",
-        base::DictValue()
-            .Set("runtimeAllowedHosts", std::move(runtime_allowed_hosts))
-            .Set("runtimeBlockedHosts", std::move(runtime_blocked_hosts)));
-    results.Append(std::move(extension_info));
-  }
-
-  CallClientMethod("DevToolsAPI", "setOriginsForbiddenForExtensions",
-                   base::Value(std::move(forbidden_origins)));
-  CallClientMethod("DevToolsAPI", "addExtensions",
-                   base::Value(std::move(results)));
-#endif
-}
-
-void DevToolsUIBindings::RegisterExtensionsAPI(const std::string& origin,
-                                               const std::string& script) {
-  extensions_api_[origin + "/"] = script;
 }
 
 namespace {
@@ -2743,17 +2653,6 @@ void DevToolsUIBindings::ReadyToCommitNavigation(
     return;
   }
 
-  content::RenderFrameHost* frame = navigation_handle->GetRenderFrameHost();
-  std::string origin =
-      navigation_handle->GetURL().DeprecatedGetOriginAsURL().spec();
-  auto it = extensions_api_.find(origin);
-  if (it == extensions_api_.end()) {
-    return;
-  }
-  std::string script = base::StringPrintf(
-      "%s(\"%s\")", it->second.c_str(),
-      base::Uuid::GenerateRandomV4().AsLowercaseString().c_str());
-  content::DevToolsFrontendHost::SetupExtensionsAPI(frame, script);
 }
 
 void DevToolsUIBindings::DocumentOnLoadCompletedInPrimaryMainFrame() {
@@ -2777,7 +2676,6 @@ void DevToolsUIBindings::FrontendLoaded() {
     CallClientMethod("DevToolsAPI", "setInitialTargetId",
                      base::Value(initial_target_id_));
   }
-  AddDevToolsExtensionsToClient();
 }
 
 DevToolsUIBindings::DevToolsUIBindingsList&

@@ -67,7 +67,6 @@ class CORE_EXPORT WorkletGlobalScope : public WorkerOrWorkletGlobalScope {
   FrameOrWorkerScheduler* GetScheduler() final;
   bool CrossOriginIsolatedCapability() const final;
   bool IsIsolatedContext() const final;
-  ukm::UkmRecorder* UkmRecorder() final;
   ukm::SourceId UkmSourceID() const final;
 
   // WorkerOrWorkletGlobalScope
@@ -193,8 +192,6 @@ class CORE_EXPORT WorkletGlobalScope : public WorkerOrWorkletGlobalScope {
 
   // The token identifying the LocalFrame that caused this scope to be created.
   const LocalFrameToken frame_token_;
-
-  std::unique_ptr<ukm::UkmRecorder> ukm_recorder_;
 
   // This is inherited at construction to make sure it is possible to used
   // restricted API between the document and the worklet (e.g.

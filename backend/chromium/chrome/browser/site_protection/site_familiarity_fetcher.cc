@@ -12,7 +12,6 @@
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/history_types.h"
 #include "components/site_engagement/content/site_engagement_service.h"
-#include "extensions/common/constants.h"
 #include "url/origin.h"
 
 namespace site_protection {
@@ -45,14 +44,6 @@ void SiteFamiliarityFetcher::Start(const GURL& url,
     // cases, such as browser-initiated top-level navigations to data: URLs.
     OnComputedVerdictWithoutFetches(/*is_site_familiar=*/false);
     return;
-  }
-
-  if (fetch_url_.scheme() == extensions::kExtensionScheme) {
-    // chrome-extension:// URLs are not recorded in chrome://history.
-    // Given that extensions were either explicitly installed by the user or
-    // installed via enterprise policy, consider chrome://extension URLs to be
-    // familiar.
-    OnComputedVerdictWithoutFetches(/*is_site_familiar=*/true);
   }
 
   if (!fetch_url_.SchemeIsHTTPOrHTTPS()) {

@@ -16,7 +16,6 @@ component("feature_constants") {
     "//base",
     "//build:branding_buildflags",
     "//components/webui/flags",
-    "//extensions/buildflags",
   ]
 }
 
@@ -51,7 +50,6 @@ static_library("public") {
     "//components/feed:feature_list",
     "//components/keyed_service/core",
     "//components/webui/flags",
-    "//extensions/buildflags",
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }

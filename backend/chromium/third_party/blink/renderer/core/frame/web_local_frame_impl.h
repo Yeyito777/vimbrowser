@@ -143,8 +143,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebFrame* FindFrameByName(const WebString& name) override;
   void SetEmbeddingToken(
       const base::UnguessableToken& embedding_token) override;
-  const std::optional<base::UnguessableToken>& GetEmbeddingToken()
-      const override;
   bool IsInFencedFrameTree() const override;
   void SendPings(const WebURL& destination_url) override;
   void SendAttributionSrc(const std::optional<Impression>&,

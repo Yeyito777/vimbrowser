@@ -10,7 +10,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/open_from_clipboard/clipboard_recent_content_features.h"
-#include "components/variations/variations_associated_data.h"
 #include "url/url_constants.h"
 
 namespace {

@@ -155,7 +155,6 @@
 #include "content/public/test/browser_test_utils.h"
 #include "content/public/test/test_navigation_observer.h"
 #include "content/public/test/test_web_ui.h"
-#include "extensions/browser/extension_dialog_auto_confirm.h"
 #include "net/dns/mock_host_resolver.h"
 #include "net/test/embedded_test_server/embedded_test_server.h"
 #include "services/network/public/cpp/network_switches.h"
@@ -2689,8 +2688,6 @@ void WebAppIntegrationTestDriver::UninstallFromList(Site site) {
       << "No app installed for site: " << static_cast<int>(site);
 
   UninstallCompleteWaiter uninstall_waiter(profile(), app_id);
-  extensions::ScopedTestDialogAutoConfirm auto_confirm(
-      extensions::ScopedTestDialogAutoConfirm::ACCEPT);
 
 #if BUILDFLAG(IS_CHROMEOS)
   apps::AppServiceProxy* app_service_proxy =
@@ -2742,8 +2739,6 @@ void WebAppIntegrationTestDriver::UninstallFromAppSettings(Site site) {
   web_contents = browser()->tab_strip_model()->GetActiveWebContents();
   content::WebContentsDestroyedWatcher destroyed_watcher(web_contents);
 
-  extensions::ScopedTestDialogAutoConfirm auto_confirm(
-      extensions::ScopedTestDialogAutoConfirm::ACCEPT);
   auto app_management_page_handler = CreateAppManagementPageHandler(profile());
   app_management_page_handler.Uninstall(app_id);
 
@@ -2767,8 +2762,6 @@ void WebAppIntegrationTestDriver::UninstallFromMenu(Site site) {
       << "No app installed for site: " << static_cast<int>(site);
 
   UninstallCompleteWaiter uninstall_waiter(profile(), app_id);
-  extensions::ScopedTestDialogAutoConfirm auto_confirm(
-      extensions::ScopedTestDialogAutoConfirm::ACCEPT);
   Browser* app_browser = GetAppBrowserForSite(site);
   ASSERT_TRUE(app_browser);
   auto app_menu_model =
@@ -2851,8 +2844,6 @@ void WebAppIntegrationTestDriver::UninstallFromOs(Site site) {
   UninstallCompleteWaiter uninstall_waiter(profile(), app_id);
 
   // Trigger app uninstall via command line.
-  extensions::ScopedTestDialogAutoConfirm auto_confirm(
-      extensions::ScopedTestDialogAutoConfirm::ACCEPT);
   base::CommandLine command_line(base::CommandLine::NO_PROGRAM);
   command_line.AppendSwitchASCII(switches::kUninstallAppId, app_id);
   StartupBrowserCreator::ProcessCommandLineAlreadyRunning(

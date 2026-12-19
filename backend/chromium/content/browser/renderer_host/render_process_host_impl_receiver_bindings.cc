@@ -14,13 +14,11 @@
 #include "components/viz/host/gpu_client.h"
 #include "content/browser/blob_storage/blob_registry_wrapper.h"
 #include "content/browser/compositor/surface_utils.h"
-#include "content/browser/field_trial_recorder.h"
 #include "content/browser/file_system/file_system_manager_impl.h"
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/media/media_internals.h"
 #include "content/browser/memory_coordinator/browser_memory_coordinator.h"
 #include "content/browser/mime_registry_impl.h"
-#include "content/browser/push_messaging/push_messaging_manager.h"
 #include "content/browser/renderer_host/embedded_frame_sink_provider_impl.h"
 #include "content/browser/renderer_host/media/media_stream_track_metrics_host.h"
 #include "content/browser/renderer_host/render_message_filter.h"
@@ -37,12 +35,8 @@
 #include "services/device/public/mojom/power_monitor.mojom.h"
 #include "services/device/public/mojom/screen_orientation.mojom.h"
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/mojom/ukm_interface.mojom.h"
-#include "services/metrics/ukm_recorder_factory_impl.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
-#include "third_party/blink/public/mojom/plugins/plugin_registry.mojom.h"
 #include "third_party/blink/public/public_buildflags.h"
 
 #if BUILDFLAG(IS_P2P_ENABLED)
@@ -66,10 +60,6 @@
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "components/services/font_data/font_data_service_impl.h"
-#endif
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "content/browser/renderer_host/plugin_registry_impl.h"
 #endif
 
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION)
@@ -224,9 +214,6 @@ void RenderProcessHostImpl::RegisterMojoInterfaces() {
       base::BindRepeating(&RenderProcessHostImpl::CreateMediaLogRecordHost,
                           instance_weak_factory_.GetWeakPtr()));
 
-  AddUIThreadInterface(registry.get(),
-                       base::BindRepeating(&FieldTrialRecorder::Create));
-
   associated_interfaces_ =
       std::make_unique<blink::AssociatedInterfaceRegistry>();
   blink::AssociatedInterfaceRegistry* associated_registry =
@@ -240,25 +227,6 @@ void RenderProcessHostImpl::RegisterMojoInterfaces() {
   registry->AddInterface(base::BindRepeating(
       &BlobRegistryWrapper::Bind, storage_partition_impl_->GetBlobRegistry(),
       GetDeprecatedID()));
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  // Initialization can happen more than once (in the case of a child process
-  // crash), but we don't want to lose the plugin registry in this case.
-  if (!plugin_registry_) {
-    plugin_registry_ = std::make_unique<PluginRegistryImpl>(GetDeprecatedID());
-  }
-  AddUIThreadInterface(
-      registry.get(),
-      base::BindRepeating(&RenderProcessHostImpl::BindPluginRegistry,
-                          instance_weak_factory_.GetWeakPtr()));
-#else
-  // On platforms where plugins are disabled, the PluginRegistry interface is
-  // never bound. This still results in posting a task on the UI thread to
-  // look for the interface which can be slow. Instead, drop the interface
-  // immediately on the IO thread by binding en empty interface handler.
-  registry->AddInterface(base::BindRepeating(
-      [](mojo::PendingReceiver<blink::mojom::PluginRegistry> receiver) {}));
-#endif
 
   AddUIThreadInterface(
       registry.get(),
@@ -362,12 +330,6 @@ void RenderProcessHostImpl::IOThreadHostImpl::BindHostReceiver(
       discardable_memory::DiscardableSharedMemoryManager::Get()->Bind(
           std::move(r));
     }
-    return;
-  }
-
-  if (auto r = receiver.As<ukm::mojom::UkmRecorderFactory>()) {
-    metrics::UkmRecorderFactoryImpl::Create(ukm::UkmRecorder::Get(),
-                                            std::move(r));
     return;
   }
 

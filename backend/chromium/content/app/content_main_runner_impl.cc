@@ -51,7 +51,6 @@
 #include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread.h"
 #include "base/threading/thread_restrictions.h"
-#include "base/time/default_clock.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "build/branding_buildflags.h"
@@ -59,8 +58,7 @@
 #include "components/discardable_memory/service/discardable_shared_memory_manager.h"
 #include "components/download/public/common/download_task_runner.h"
 #include "components/power_monitor/make_power_monitor_device_source.h"
-#include "components/variations/net/variations_command_line.h"
-#include "components/variations/variations_ids_provider.h"
+#include "components/variations/variations_command_line.h"
 #include "content/app/mojo_ipc_support.h"
 #include "content/browser/browser_main.h"
 #include "content/browser/browser_process_io_thread.h"
@@ -1036,13 +1034,6 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
       // it's only labeled as BrowserThread::UI in
       // BrowserMainLoop::CreateMainMessageLoop).
       BrowserTaskExecutor::Create();
-
-      auto* provider = delegate_->CreateVariationsIdsProvider();
-      if (!provider) {
-        variations::VariationsIdsProvider::CreateInstance(
-            variations::VariationsIdsProvider::Mode::kUseSignedInState,
-            std::make_unique<base::DefaultClock>());
-      }
     }
 
     std::optional<int> post_early_initialization_exit_code =

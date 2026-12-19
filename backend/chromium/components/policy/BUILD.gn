@@ -8,8 +8,6 @@ import("//build/timestamp.gni")
 import("//build/toolchain/toolchain.gni")
 import("//components/policy/resources/policy_templates.gni")
 import("//components/policy/tools/generate_policy_source.gni")
-import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
-import("//third_party/protobuf/proto_library.gni")
 import("//tools/grit/grit_args.gni")
 import("//tools/grit/grit_rule.gni")
 
@@ -64,15 +62,8 @@ config("component_implementation") {
   defines = [ "POLICY_COMPONENT_IMPLEMENTATION" ]
 }
 
-# This protobuf is equivalent to chrome_settings.proto but shares messages
-# for policies of the same type, so that less classes have to be generated
-# and compiled.
-cloud_policy_proto_path = "$target_gen_dir/proto/cloud_policy.proto"
-
 constants_header_path = "$target_gen_dir/policy_constants.h"
 constants_source_path = "$target_gen_dir/policy_constants.cc"
-if (is_chromeos || is_linux) {
-}
 risk_tag_header_path = "$target_gen_dir/risk_tag.h"
 
 policy_templates_deps_file = "$policy_templates_base_dir/policy_templates.d"
@@ -206,26 +197,6 @@ action("policy_templates") {
   }
 }
 
-# Run the proto compiler over the generated file and make it a component.
-component("cloud_policy_proto_generated_compile") {
-  public_deps = [ ":cloud_policy_proto_generated_compile_proto" ]
-}
-proto_library("cloud_policy_proto_generated_compile_proto") {
-  visibility = [ ":cloud_policy_proto_generated_compile" ]
-
-  sources = [ cloud_policy_proto_path ]
-
-  import_dirs = [ "//components/policy/proto" ]
-  proto_out_dir = "components/policy/proto"
-  cc_generator_options = "dllexport_decl=POLICY_PROTO_EXPORT:"
-  cc_include = "components/policy/proto/policy_proto_export.h"
-  component_build_force_source_set = true
-  defines = [ "POLICY_PROTO_COMPILATION" ]
-
-  deps = [ "//components/policy/proto:policy_common_definitions_compile_proto" ]
-  proto_deps = [ ":policy_code_generate" ]
-}
-
 static_library("generated") {
   sources = [
     constants_header_path,
@@ -235,13 +206,10 @@ static_library("generated") {
 
   defines = [ "POLICY_COMPONENT_IMPLEMENTATION" ]
   public_deps = [
-    ":cloud_policy_proto_generated_compile",
     ":policy_code_generate",
     "//base",
     "//cef/libcef/features:buildflags",
     "//components/policy/core/common:common_constants",
-    "//components/policy/proto:policy_common_definitions_compile_proto",
-    "//third_party/protobuf:protobuf_lite",
   ]
   deps = [ "//build:branding_buildflags" ]
 }

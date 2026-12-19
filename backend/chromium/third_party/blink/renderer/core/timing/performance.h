@@ -449,9 +449,6 @@ class CORE_EXPORT Performance : public EventTarget {
   // See crbug.com/1181774.
   Member<BackgroundTracingHelper> background_tracing_helper_;
 
-  // Running counter for LongTask observations.
-  size_t long_task_counter_ = 0;
-
   // Telling a document to pause/resume the parser for more optimized task
   // scheduling to priroitize key loading milestones. To explore this idea, the
   // user timing API is used as a signal to the document. crbug.com/425962649

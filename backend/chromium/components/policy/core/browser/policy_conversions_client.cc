@@ -9,6 +9,7 @@
 #include "base/containers/flat_map.h"
 #include "base/functional/bind.h"
 #include "base/json/json_writer.h"
+#include "base/logging.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/values.h"
@@ -16,14 +17,12 @@
 #include "components/policy/core/browser/configuration_policy_handler_list.h"
 #include "components/policy/core/browser/policy_error_map.h"
 #include "components/policy/core/common/policy_details.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/policy/core/common/policy_merger.h"
 #include "components/policy/core/common/policy_service.h"
 #include "components/policy/core/common/schema.h"
 #include "components/policy/core/common/schema_map.h"
 #include "components/policy/core/common/schema_registry.h"
 #include "components/policy/policy_constants.h"
-#include "components/policy/proto/device_management_backend.pb.h"
 #include "components/strings/grit/components_strings.h"
 #include "ui/base/l10n/l10n_util.h"
 
@@ -121,7 +120,7 @@ base::DictValue PolicyConversionsClient::GetChromePolicies() {
 base::DictValue PolicyConversionsClient::GetPrecedencePolicies() {
   DCHECK(HasUserPolicies());
 
-  VLOG_POLICY(3, POLICY_FETCHING) << "Client has user policies; getting "
+  VLOG(3) << "Client has user policies; getting "
                                      "precedence-related policies for Chrome";
   PolicyNamespace policy_namespace =
       PolicyNamespace(POLICY_DOMAIN_CHROME, std::string());
@@ -130,7 +129,7 @@ base::DictValue PolicyConversionsClient::GetPrecedencePolicies() {
 
   auto* schema_registry = GetPolicySchemaRegistry();
   if (!schema_registry) {
-    LOG_POLICY(ERROR, POLICY_PROCESSING)
+    LOG(ERROR)
         << "Cannot retrieve Chrome precedence policies, no schema registry";
     return base::DictValue();
   }
@@ -298,7 +297,7 @@ base::DictValue PolicyConversionsClient::GetPolicyValue(
                            errors, known_policy_schema);
       !error.empty()) {
     value.Set("error", error);
-    LOG_POLICY(ERROR, POLICY_PROCESSING)
+    LOG(ERROR)
         << policy_name << " has an error of type: " << error;
   }
 
@@ -366,7 +365,7 @@ base::DictValue PolicyConversionsClient::GetPolicyValues(
     const PoliciesSet& future_policies,
     const std::optional<PolicyConversions::PolicyToSchemaMap>&
         known_policy_schemas) const {
-  DVLOG_POLICY(2, POLICY_PROCESSING) << "Retrieving map of policy values";
+  DVLOG(2) << "Retrieving map of policy values";
 
   base::DictValue values;
   for (const auto& entry : map) {

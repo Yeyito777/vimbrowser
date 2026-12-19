@@ -151,7 +151,6 @@ class Node;
 class NodeTraversal;
 class PerformanceMonitor;
 class WebLinkPreviewTriggerer;
-class PluginData;
 class PolicyContainer;
 class PostLayoutSnapshotClient;
 class SpellChecker;
@@ -169,7 +168,6 @@ class WebPrescientNetworking;
 class URLLoader;
 struct BlinkTransferableMessage;
 struct WebScriptSource;
-class WindowControlsOverlayChangedDelegate;
 
 namespace v8_compile_hints {
 class V8LocalCompileHintsProducer;
@@ -530,8 +528,6 @@ class CORE_EXPORT LocalFrame final
 
   WebAutofillClient* GetAutofillClient();
 
-  PluginData* GetPluginData() const;
-
   PerformanceMonitor* GetPerformanceMonitor() {
     return performance_monitor_.Get();
   }
@@ -787,19 +783,6 @@ class CORE_EXPORT LocalFrame final
   uint32_t GetCharacterIndexAtPoint(const gfx::Point& point);
 #endif
 
-  void UpdateWindowControlsOverlay(const gfx::Rect& bounding_rect_in_dips);
-  void RegisterWindowControlsOverlayChangedDelegate(
-      WindowControlsOverlayChangedDelegate*);
-  // For PWAs with display_overrides, these getters are information about the
-  // titlebar bounds sent over from the browser via UpdateWindowControlsOverlay
-  // in LocalMainFrame that are needed to persist the lifetime of the frame.
-  const gfx::Rect& GetWindowControlsOverlayRect() const {
-    return window_controls_overlay_rect_;
-  }
-  bool IsWindowControlsOverlayVisible() const {
-    return is_window_controls_overlay_visible_;
-  }
-
   SystemClipboard* GetSystemClipboard();
 
   // Indicate that this frame was attached as a MainFrame.
@@ -1047,9 +1030,6 @@ class CORE_EXPORT LocalFrame final
                                     String& clip_html,
                                     gfx::Rect& clip_rect);
 
-  void SetTitlebarAreaDocumentStyleEnvironmentVariables() const;
-  void MaybeUpdateWindowControlsOverlayWithNewZoomLevel();
-
   void EnsureLinkPreviewTriggererInitialized();
 
   void OnStorageAccessCallback(base::OnceCallback<void(bool)> callback,
@@ -1176,17 +1156,6 @@ class CORE_EXPORT LocalFrame final
   // be registered at the actual elements as the references here are weak.
   HeapHashSet<WeakMember<PostLayoutSnapshotClient>>
       post_layout_snapshot_clients_;
-
-  bool is_window_controls_overlay_visible_ = false;
-  // |layout_zoom_factor_| is asynchronously set sometimes (most prominently
-  // seen on mac) in |LocalFrame| via |WebFrameWidgetImpl::SetZoomLevel| on
-  // navigation. We need to store the window_controls_overlay_rect sent from the
-  // browser in dips so we can convert the rect to blink space coordinates when
-  // |layout_zoom_factor_| gets updated this way.
-  gfx::Rect window_controls_overlay_rect_in_dips_;
-  gfx::Rect window_controls_overlay_rect_;
-  WeakMember<WindowControlsOverlayChangedDelegate>
-      window_controls_overlay_changed_delegate_;
 
   // The evidence for or against a frame being an ad frame. `std::nullopt` if
   // not yet set or if the frame is a subfiltering root frame. (Only non-root

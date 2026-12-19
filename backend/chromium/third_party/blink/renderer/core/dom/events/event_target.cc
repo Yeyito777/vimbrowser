@@ -66,7 +66,6 @@
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/scheduler/task_attribution_util.h"
 #include "third_party/blink/renderer/core/timing/event_timing.h"
-#include "third_party/blink/renderer/core/workers/worker_or_worklet_global_scope.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/bindings/source_location.h"
@@ -690,8 +689,6 @@ void EventTarget::AddedEventListener(
   if (document) {
     if (event_type == event_type_names::kAuxclick) {
       UseCounter::Count(*document, WebFeature::kAuxclickAddListenerCount);
-    } else if (event_type == event_type_names::kAppinstalled) {
-      UseCounter::Count(*document, WebFeature::kAppInstalledEventAddListener);
     } else if (event_util::IsPointerEventType(event_type)) {
       UseCounter::Count(*document, WebFeature::kPointerEventAddListenerCount);
     } else if (event_type == event_type_names::kSlotchange) {
@@ -711,17 +708,6 @@ void EventTarget::AddedEventListener(
                    DesktopPWAsAdditionalWindowingControlsEnabled() &&
                (event_type == event_type_names::kMove)) {
       UseCounter::Count(*document, WebFeature::kMoveEvent);
-    }
-  }
-
-  if (WorkerOrWorkletGlobalScope* worker =
-          DynamicTo<WorkerOrWorkletGlobalScope>(GetExecutionContext())) {
-    if (event_type == event_type_names::kPush) {
-      UseCounter::Count(*worker, WebFeature::kServiceWorkerPushEventListener);
-    } else if (event_type == event_type_names::kPushsubscriptionchange) {
-      UseCounter::Count(
-          *worker,
-          WebFeature::kServiceWorkerPushSubscriptionChangeEventListener);
     }
   }
 }

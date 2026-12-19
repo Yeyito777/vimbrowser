@@ -186,7 +186,6 @@ scoped_refptr<base::SingleThreadTaskRunner> WorkerSchedulerImpl::GetTaskRunner(
     case TaskType::kMiscPlatformAPI:
     case TaskType::kFontLoading:
     case TaskType::kApplicationLifeCycle:
-    case TaskType::kBackgroundFetch:
     case TaskType::kPermission:
     case TaskType::kInternalDefault:
     case TaskType::kInternalWebCrypto:

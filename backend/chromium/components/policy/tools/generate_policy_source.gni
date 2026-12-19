@@ -5,7 +5,7 @@
 import("//chrome/version.gni")
 import("//components/policy/resources/policy_templates.gni")
 
-# Generate .proto files and constants based on policy_templates.json.
+# Generate local policy schemas and constants, or traffic annotation metadata.
 #
 # Parameters:
 #
@@ -26,15 +26,6 @@ template("generate_policy_source") {
   }
 
   action(target_name) {
-    # This protobuf is equivalent to chrome_settings.proto but shares messages
-    # for policies of the same type, so that less classes have to be generated
-    # and compiled.
-    cloud_policy_proto_path = "$target_gen_dir/proto/cloud_policy.proto"
-
-    # This is the "full" protobuf, which defines one protobuf message per
-    # policy. It is also the format currently used by the server.
-    chrome_settings_proto_path = "$target_gen_dir/proto/chrome_settings.proto"
-
     policy_templates_generated_json_path =
         "$policy_templates_base_dir/policy_templates.json"
 
@@ -42,10 +33,6 @@ template("generate_policy_source") {
 
     deps = [ "//components/policy:generate_policy_templates" ]
     inputs = [ policy_templates_generated_json_path ]
-    outputs = [
-      chrome_settings_proto_path,
-      cloud_policy_proto_path,
-    ]
     args = [
       # Input information.
       "--chrome-version-major=" + chrome_version_major,
@@ -56,29 +43,15 @@ template("generate_policy_source") {
     if (!chunking) {
       args += [ "--no-chunking" ]
     }
-    args += [
-      # Output .proto files to be generated.
-      "--chrome-settings-protobuf=" +
-          rebase_path(chrome_settings_proto_path, root_build_dir),
-      "--cloud-policy-protobuf=" +
-          rebase_path(cloud_policy_proto_path, root_build_dir),
-    ]
-
     if (generate_cc) {
       # Generate C++ headers/sources.
       constants_header_path = "$target_gen_dir/policy_constants.h"
       constants_source_path = "$target_gen_dir/policy_constants.cc"
-      constants_mutable_header_path =
-          "$target_gen_dir/policy_constants_mutable.h"
-      constants_mutable_source_path =
-          "$target_gen_dir/policy_constants_mutable.cc"
       risk_tag_header_path = "$target_gen_dir/risk_tag.h"
 
-      outputs += [
+      outputs = [
         constants_header_path,
         constants_source_path,
-        constants_mutable_header_path,
-        constants_mutable_source_path,
         risk_tag_header_path,
       ]
       args += [
@@ -88,6 +61,14 @@ template("generate_policy_source") {
             rebase_path(constants_source_path, root_build_dir),
         "--risk-tag-header=" +
             rebase_path(risk_tag_header_path, root_build_dir),
+      ]
+    } else {
+      # Chrome's offline traffic annotation auditor uses the settings schema.
+      chrome_settings_proto_path = "$target_gen_dir/proto/chrome_settings.proto"
+      outputs = [ chrome_settings_proto_path ]
+      args += [
+        "--chrome-settings-protobuf=" +
+            rebase_path(chrome_settings_proto_path, root_build_dir),
       ]
     }
   }

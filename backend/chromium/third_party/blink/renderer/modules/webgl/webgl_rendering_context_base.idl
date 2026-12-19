@@ -742,7 +742,4 @@ interface mixin WebGLRenderingContextBase {
     [NoAllocDirectCall] void viewport(GLint x, GLint y, GLsizei width, GLsizei height);
 
     [RuntimeEnabled=WebGLDrawingBufferStorage] void drawingBufferStorage(GLenum sizedformat, GLsizei width, GLsizei height);
-
-    // WebXR Device API support
-    [RuntimeEnabled=WebXR, SecureContext, CallWith=ScriptState, RaisesException, MeasureAs=WebGLRenderingContextMakeXRCompatible] Promise<undefined> makeXRCompatible();
 };

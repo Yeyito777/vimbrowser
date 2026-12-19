@@ -10,11 +10,11 @@ import(
     "//third_party/blink/renderer/bindings/generated_in_extensions_chromeos.gni")
 import(
     "//third_party/blink/renderer/bindings/generated_in_extensions_webview.gni")
-import("//third_party/blink/renderer/bindings/generated_in_modules.gni")
 import("//third_party/blink/renderer/bindings/idl_in_core.gni")
 import("//third_party/blink/renderer/bindings/idl_in_extensions_chromeos.gni")
 import("//third_party/blink/renderer/bindings/idl_in_extensions_webview.gni")
-import("//third_party/blink/renderer/bindings/idl_in_modules.gni")
+import("//third_party/blink/renderer/bindings/module_bindings.gni")
+import("//third_party/blink/renderer/config.gni")
 
 visibility = [ "//third_party/blink/renderer/*" ]
 
@@ -285,11 +285,11 @@ action_with_pydeps("check_generated_file_list") {
     "//third_party/blink/renderer/bindings/generated_in_core.gni",
     "//third_party/blink/renderer/bindings/generated_in_extensions_chromeos.gni",
     "//third_party/blink/renderer/bindings/generated_in_extensions_webview.gni",
-    "//third_party/blink/renderer/bindings/generated_in_modules.gni",
+    "//third_party/blink/renderer/bindings/module_manifest.gni",
     "//third_party/blink/renderer/bindings/idl_in_core.gni",
     "//third_party/blink/renderer/bindings/idl_in_extensions_chromeos.gni",
     "//third_party/blink/renderer/bindings/idl_in_extensions_webview.gni",
-    "//third_party/blink/renderer/bindings/idl_in_modules.gni",
+    "//third_party/blink/renderer/bindings/module_bindings.gni",
   ]
   outputs = [ result_file ]
 

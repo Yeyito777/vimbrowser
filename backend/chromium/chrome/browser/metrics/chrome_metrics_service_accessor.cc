@@ -4,11 +4,8 @@
 
 #include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 
-#include <string_view>
-
+#include "base/logging.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/common/pref_names.h"
-#include "components/metrics/metrics_service.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/browser_thread.h"
 
@@ -55,15 +52,6 @@ bool ChromeMetricsServiceAccessor::IsMetricsAndCrashReportingEnabled(
   return IsMetricsReportingEnabled(local_state);
 }
 
-// static
-bool ChromeMetricsServiceAccessor::RegisterSyntheticFieldTrial(
-    std::string_view trial_name,
-    std::string_view group_name,
-    variations::SyntheticTrialAnnotationMode annotation_mode) {
-  return metrics::MetricsServiceAccessor::RegisterSyntheticFieldTrial(
-      g_browser_process->metrics_service(), trial_name, group_name,
-      annotation_mode);
-}
 
 void ChromeMetricsServiceAccessor::SetForceIsMetricsReportingEnabledPrefLookup(
     bool value) {

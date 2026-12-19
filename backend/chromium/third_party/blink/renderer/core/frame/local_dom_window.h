@@ -30,7 +30,6 @@
 #include <memory>
 
 #include "base/task/single_thread_task_runner.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/content_security_policy.mojom-blink.h"
 #include "services/network/public/mojom/storage_access_api.mojom-blink.h"
@@ -500,19 +499,12 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   bool IsIsolatedContext() const override;
 
   // These delegate to the document_.
-  ukm::UkmRecorder* UkmRecorder() override;
   ukm::SourceId UkmSourceID() const override;
 
   const BlinkStorageKey& GetStorageKey() const { return storage_key_; }
   void SetStorageKey(const BlinkStorageKey& storage_key);
 
   void DidReceiveUserActivation();
-
-  // Returns the state of the |payment_request_token_| in this document.
-  bool IsPaymentRequestTokenActive() const;
-
-  // Consumes the |payment_request_token_| if it was active in this document.
-  bool ConsumePaymentRequestToken();
 
   // Returns the state of the |fullscreen_request_token_| in this document.
   bool IsFullscreenRequestTokenActive() const;
@@ -647,7 +639,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   // Trackers for delegated payment, fullscreen, and display-capture requests.
   // These are related to |Frame::user_activation_state_|.
-  DelegatedCapabilityRequestToken payment_request_token_;
   DelegatedCapabilityRequestToken fullscreen_request_token_;
   DelegatedCapabilityRequestToken display_capture_request_token_;
 

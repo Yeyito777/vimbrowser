@@ -40,7 +40,6 @@ pausable. Some internal task queues are not.
 | WorkerAnimation                   | No          | No                      |  No        | Yes       | Yes      | Yes          |
 | FontLoading                       | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
 | ApplicationLifeCycle              | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
-| BackgroundFetch                   | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
 | Permission                        | No          | No                      |  Yes       | Yes       | Yes      | Yes          |
 | ServiceWorkerClientMessage        | No          | No                      |  No        | Yes       | Yes      | Yes          |
 | WebLocks                          | No          | No                      |  No        | No        | No       | Yes          |

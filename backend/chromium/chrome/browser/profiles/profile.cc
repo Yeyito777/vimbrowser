@@ -34,9 +34,6 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "components/profile_metrics/browser_profile_type.h"
-#include "components/variations/variations.mojom.h"
-#include "components/variations/variations_client.h"
-#include "components/variations/variations_ids_provider.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/host_zoom_map.h"
@@ -44,15 +41,8 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_ui.h"
-#include "extensions/buildflags/buildflags.h"
 
 
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/browser/extension_pref_store.h"              // nogncheck
-#include "extensions/browser/extension_pref_value_map_factory.h"  // nogncheck
-#include "extensions/browser/pref_names.h"                        // nogncheck
-#endif
 
 #if DCHECK_IS_ON()
 
@@ -251,12 +241,10 @@ void Profile::RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
       prefs::kSearchSuggestEnabled,
       true,
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterBooleanPref(
+      prefs::kPluginsAlwaysOpenPdfExternally, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   registry->RegisterStringPref(prefs::kSessionExitType, std::string());
-  registry->RegisterBooleanPref(prefs::kDisableExtensions, false);
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  registry->RegisterBooleanPref(extensions::pref_names::kAlertsInitialized,
-                                false);
-#endif
   base::FilePath home;
   base::PathService::Get(base::DIR_HOME, &home);
   registry->RegisterStringPref(prefs::kSelectFileLastDirectory,
@@ -356,20 +344,6 @@ void Profile::MaybeSendDestroyedNotification() {
   }
 }
 
-// static
-scoped_refptr<PrefStore> Profile::CreateExtensionPrefStore(
-    Profile* profile,
-    bool incognito_pref_store) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (ExtensionPrefValueMap* pref_value_map =
-          ExtensionPrefValueMapFactory::GetForBrowserContext(profile)) {
-    return base::MakeRefCounted<ExtensionPrefStore>(pref_value_map,
-                                                    incognito_pref_store);
-  }
-#endif
-  return nullptr;
-}
-
 bool ProfileCompare::operator()(Profile* a, Profile* b) const {
   DCHECK(a && b);
   if (a->IsSameOrParent(b))
@@ -434,32 +408,8 @@ bool Profile::AllowsBrowserWindows() const {
   return !IsSystemProfile();
 }
 
-class Profile::ChromeVariationsClient : public variations::VariationsClient {
- public:
-  explicit ChromeVariationsClient(Profile* profile) : profile_(profile) {}
-
-  ~ChromeVariationsClient() override = default;
-
-  bool IsOffTheRecord() const override { return profile_->IsOffTheRecord(); }
-
-  variations::mojom::VariationsHeadersPtr GetVariationsHeaders()
-      const override {
-    return variations::VariationsIdsProvider::GetInstance()
-        ->GetClientDataHeaders(profile_->IsSignedIn());
-  }
-
- private:
-  raw_ptr<Profile> profile_;
-};
-
 bool Profile::IsOffTheRecord() {
   return otr_profile_id_.has_value();
-}
-
-variations::VariationsClient* Profile::GetVariationsClient() {
-  if (!chrome_variations_client_)
-    chrome_variations_client_ = std::make_unique<ChromeVariationsClient>(this);
-  return chrome_variations_client_.get();
 }
 
 base::WeakPtr<Profile> Profile::GetWeakPtr() {

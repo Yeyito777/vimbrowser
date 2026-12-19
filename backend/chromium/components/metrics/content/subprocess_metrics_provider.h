@@ -15,7 +15,6 @@
 #include "base/scoped_multi_source_observation.h"
 #include "base/task/task_runner.h"
 #include "base/threading/thread_checker.h"
-#include "components/metrics/metrics_provider.h"
 #include "content/public/browser/browser_child_process_observer.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_process_host_creation_observer.h"
@@ -34,12 +33,9 @@ namespace metrics {
 
 // SubprocessMetricsProvider gathers and merges histograms stored in shared
 // memory segments between processes. Merging occurs when a process exits,
-// when metrics are being collected for upload, or when something else needs
-// combined metrics (such as the chrome://histograms page).
-// TODO(crbug.com/40213327): Do not inherit MetricsProvider.
+// or on demand for local diagnostics.
 class SubprocessMetricsProvider
-    : public MetricsProvider,
-      public base::StatisticsRecorder::HistogramProvider,
+    : public base::StatisticsRecorder::HistogramProvider,
       public content::BrowserChildProcessObserver,
       public content::RenderProcessHostCreationObserver,
       public content::RenderProcessHostObserver {

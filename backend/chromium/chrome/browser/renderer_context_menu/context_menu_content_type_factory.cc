@@ -12,17 +12,6 @@
 #include "components/renderer_context_menu/context_menu_content_type.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/app_mode/app_mode_utils.h"
-#include "chrome/browser/renderer_context_menu/context_menu_content_type_app_mode.h"
-#include "chrome/browser/renderer_context_menu/context_menu_content_type_extension_popup.h"
-#include "chrome/browser/renderer_context_menu/context_menu_content_type_platform_app.h"
-#include "extensions/browser/view_type_utils.h"
-#include "extensions/common/extension.h"
-#include "extensions/common/mojom/view_type.mojom.h"
-#endif
 
 
 namespace {
@@ -67,26 +56,5 @@ std::unique_ptr<ContextMenuContentType>
 ContextMenuContentTypeFactory::CreateInternal(
     content::RenderFrameHost* render_frame_host,
     const content::ContextMenuParams& params) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (IsRunningInForcedAppMode()) {
-    return base::WrapUnique(new ContextMenuContentTypeAppMode(params));
-  }
-
-  content::WebContents* web_contents =
-      content::WebContents::FromRenderFrameHost(render_frame_host);
-  const extensions::mojom::ViewType view_type =
-      extensions::GetViewType(web_contents);
-
-  if (view_type == extensions::mojom::ViewType::kAppWindow) {
-    return base::WrapUnique(
-        new ContextMenuContentTypePlatformApp(web_contents, params));
-  }
-
-  if (view_type == extensions::mojom::ViewType::kExtensionPopup) {
-    return base::WrapUnique(new ContextMenuContentTypeExtensionPopup(params));
-  }
-
-#endif
-
   return std::make_unique<ContextMenuContentType>(params, true);
 }

@@ -64,9 +64,8 @@ void OnCallbackTimeout(const std::string& uma_name,
 }  // namespace
 
 // A wrapper of Renderer that runs on the |media_task_runner|.
-// |default_renderer| in Start() and Resume() helps avoid a round trip to the
-// render main task runner for Renderer creation in most cases which could add
-// latency to start-to-play time.
+// Start and Resume transfer a renderer created on the main thread. Publishing
+// it here waits for metadata and, for encrypted streams, a CDM.
 class PipelineImpl::RendererWrapper final : public DemuxerHost,
                                             public RendererClient {
  public:
@@ -81,19 +80,17 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
 
   void Start(StartType start_type,
              Demuxer* demuxer,
-             std::unique_ptr<Renderer> default_renderer,
+             std::unique_ptr<Renderer> pending_renderer,
              base::WeakPtr<PipelineImpl> weak_pipeline);
   void Stop();
   void Seek(base::TimeDelta time);
   void Suspend();
-  void Resume(std::unique_ptr<Renderer> default_renderer, base::TimeDelta time);
+  void Resume(std::unique_ptr<Renderer> pending_renderer, base::TimeDelta time);
   void SetPlaybackRate(double playback_rate);
   void SetVolume(float volume);
   void SetLatencyHint(std::optional<base::TimeDelta> latency_hint);
   void SetPreservesPitch(bool preserves_pitch);
   void SetRenderMutedAudio(bool render_muted_audio);
-  void SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      bool was_played_with_user_activation_and_high_media_engagement);
   base::TimeDelta GetMediaTime() const;
   Ranges<base::TimeDelta> GetBufferedTimeRanges() const;
   bool DidLoadingProgress();
@@ -259,19 +256,12 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
   void CompleteSeek(base::TimeDelta seek_time, PipelineStatus status);
   void CompleteSuspend(PipelineStatus status);
   void InitializeDemuxer(PipelineStatusCallback done_cb);
-  void CreateRenderer(PipelineStatusCallback done_cb);
-  void OnRendererCreated(PipelineStatusCallback done_cb,
-                         std::unique_ptr<Renderer> renderer);
   void InitializeRenderer(PipelineStatusCallback done_cb);
   void DestroyRenderer();
   void ReportMetadata(StartType start_type);
 
   // Returns whether there's any encrypted stream in the demuxer.
   bool HasEncryptedStream();
-
-  // Uses |default_renderer_| as the Renderer or asynchronously creates a new
-  // one by calling back to PipelineImpl. Fires |done_cb| with the result.
-  void CreateRendererInternal(PipelineStatusCallback done_cb);
 
   const scoped_refptr<base::SequencedTaskRunner> media_task_runner_;
   const scoped_refptr<base::SingleThreadTaskRunner> main_task_runner_;
@@ -282,10 +272,8 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
 
   raw_ptr<Demuxer> demuxer_;
 
-  // Optional default renderer to be used during Start() and Resume(). If not
-  // available, or if a different Renderer is needed,
-  // PipelineImpl::AsyncCreateRenderer() will be called to create a new one.
-  std::unique_ptr<Renderer> default_renderer_;
+  // Empty for a metadata-only start, which suspends before initialization.
+  std::unique_ptr<Renderer> pending_renderer_;
 
   double playback_rate_;
   float volume_;
@@ -295,8 +283,6 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
 
   // By default, apply pitch adjustments.
   bool preserves_pitch_ = true;
-
-  bool was_played_with_user_activation_and_high_media_engagement_ = false;
 
   // State shared between main and media thread.
   SharedStateAccessor shared_state_;
@@ -316,9 +302,9 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
   // Series of tasks to Start(), Seek(), and Resume().
   std::unique_ptr<SerialRunner> pending_callbacks_;
 
-  // Callback to store the |done_cb| when CreateRenderer() needs to wait for a
+  // Stores |done_cb| when InitializeRenderer() needs to wait for a
   // CDM to be set. Should only be set in kStarting or kResuming states.
-  PipelineStatusCallback create_renderer_done_cb_;
+  PipelineStatusCallback waiting_for_cdm_cb_;
 
   // Called from non-media threads when an error occurs.
   PipelineStatusCB error_cb_;
@@ -362,7 +348,7 @@ PipelineImpl::RendererWrapper::~RendererWrapper() {
 void PipelineImpl::RendererWrapper::Start(
     StartType start_type,
     Demuxer* demuxer,
-    std::unique_ptr<Renderer> default_renderer,
+    std::unique_ptr<Renderer> pending_renderer,
     base::WeakPtr<PipelineImpl> weak_pipeline) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
   DCHECK(state_ == State::kCreated || state_ == State::kStopped)
@@ -372,7 +358,7 @@ void PipelineImpl::RendererWrapper::Start(
 
   SetState(State::kStarting);
   demuxer_ = demuxer;
-  default_renderer_ = std::move(default_renderer);
+  pending_renderer_ = std::move(pending_renderer);
   weak_pipeline_ = weak_pipeline;
 
   // Setup |error_cb_| on the media thread.
@@ -392,10 +378,6 @@ void PipelineImpl::RendererWrapper::Start(
   // we'll complete initialization at this point.
   fns.Push(base::BindOnce(&RendererWrapper::ReportMetadata,
                           weak_factory_.GetWeakPtr(), start_type));
-
-  // Create renderer.
-  fns.Push(base::BindOnce(&RendererWrapper::CreateRenderer,
-                          weak_factory_.GetWeakPtr()));
 
   // Initialize renderer.
   fns.Push(base::BindOnce(&RendererWrapper::InitializeRenderer,
@@ -516,7 +498,7 @@ void PipelineImpl::RendererWrapper::Suspend() {
 }
 
 void PipelineImpl::RendererWrapper::Resume(
-    std::unique_ptr<Renderer> default_renderer,
+    std::unique_ptr<Renderer> pending_renderer,
     base::TimeDelta timestamp) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
 
@@ -529,7 +511,7 @@ void PipelineImpl::RendererWrapper::Resume(
   }
   DCHECK(!pending_callbacks_.get());
 
-  if (!default_renderer) {
+  if (!pending_renderer) {
     OnPipelineError({PIPELINE_ERROR_INITIALIZATION_FAILED,
                      "Media Renderer creation failed during resume!"});
     return;
@@ -539,7 +521,7 @@ void PipelineImpl::RendererWrapper::Resume(
 
   DCHECK(!shared_state_.media().renderer);
 
-  default_renderer_ = std::move(default_renderer);
+  pending_renderer_ = std::move(pending_renderer);
   renderer_ended_ = false;
   base::TimeDelta start_timestamp =
       std::max(timestamp, demuxer_->GetStartTime());
@@ -555,9 +537,6 @@ void PipelineImpl::RendererWrapper::Resume(
     fns.Push(base::BindOnce(&Demuxer::Seek, base::Unretained(demuxer_),
                             start_timestamp));
   }
-
-  fns.Push(base::BindOnce(&RendererWrapper::CreateRenderer,
-                          weak_factory_.GetWeakPtr()));
 
   fns.Push(base::BindOnce(&RendererWrapper::InitializeRenderer,
                           weak_factory_.GetWeakPtr()));
@@ -631,20 +610,6 @@ void PipelineImpl::RendererWrapper::SetRenderMutedAudio(
   }
 }
 
-void PipelineImpl::RendererWrapper::
-    SetWasPlayedWithUserActivationAndHighMediaEngagement(
-        bool was_played_with_user_activation_and_high_media_engagement) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
-
-  was_played_with_user_activation_and_high_media_engagement_ =
-      was_played_with_user_activation_and_high_media_engagement;
-  if (shared_state_.media().renderer) {
-    shared_state_.media()
-        .renderer->SetWasPlayedWithUserActivationAndHighMediaEngagement(
-            was_played_with_user_activation_and_high_media_engagement_);
-  }
-}
-
 base::TimeDelta PipelineImpl::RendererWrapper::GetMediaTime() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.main_sequence_checker);
 
@@ -700,42 +665,9 @@ void PipelineImpl::RendererWrapper::SetCdm(CdmContext* cdm_context,
   cdm_context_ = cdm_context;
   std::move(cdm_attached_cb).Run(true);
 
-  // Continue Renderer creation if it's waiting for the CDM to be set.
-  if (create_renderer_done_cb_)
-    CreateRendererInternal(std::move(create_renderer_done_cb_));
-}
-
-void PipelineImpl::RendererWrapper::CreateRendererInternal(
-    PipelineStatusCallback done_cb) {
-  DVLOG(1) << __func__;
-
-  DCHECK(state_ == State::kStarting || state_ == State::kResuming);
-  DCHECK(cdm_context_ || !HasEncryptedStream())
-      << "CDM should be available now if has encrypted stream";
-
-  std::optional<RendererType> renderer_type;
-
-
-  // During Resume(), the |default_renderer_| might already match the
-  // |renderer_type|, in which case we shouldn't need to create a new one.
-  if (!default_renderer_ ||
-      (renderer_type &&
-       default_renderer_->GetRendererType() != renderer_type.value())) {
-    // Create the Renderer asynchronously on the main task runner. Use
-    // base::BindPostTaskToCurrentDefault to call OnRendererCreated() on the
-    // media task runner.
-    auto renderer_created_cb = base::BindPostTaskToCurrentDefault(
-        base::BindOnce(&RendererWrapper::OnRendererCreated,
-                       weak_factory_.GetWeakPtr(), std::move(done_cb)));
-    main_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&PipelineImpl::AsyncCreateRenderer, weak_pipeline_,
-                       renderer_type, std::move(renderer_created_cb)));
-    return;
-  }
-
-  // Just use the default one.
-  OnRendererCreated(std::move(done_cb), std::move(default_renderer_));
+  // Continue initialization if it was waiting for the CDM.
+  if (waiting_for_cdm_cb_)
+    InitializeRenderer(std::move(waiting_for_cdm_cb_));
 }
 
 void PipelineImpl::RendererWrapper::OnBufferedTimeRangesChanged(
@@ -1177,7 +1109,7 @@ void PipelineImpl::RendererWrapper::InitializeDemuxer(
   demuxer_->Initialize(this, std::move(done_cb));
 }
 
-void PipelineImpl::RendererWrapper::CreateRenderer(
+void PipelineImpl::RendererWrapper::InitializeRenderer(
     PipelineStatusCallback done_cb) {
   DVLOG(1) << __func__;
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
@@ -1185,21 +1117,12 @@ void PipelineImpl::RendererWrapper::CreateRenderer(
 
   if (HasEncryptedStream() && !cdm_context_) {
     DVLOG(1) << __func__ << ": Has encrypted stream but CDM is not set.";
-    create_renderer_done_cb_ = std::move(done_cb);
+    waiting_for_cdm_cb_ = std::move(done_cb);
     OnWaiting(WaitingReason::kNoCdm);
     return;
   }
 
-  CreateRendererInternal(std::move(done_cb));
-}
-
-void PipelineImpl::RendererWrapper::OnRendererCreated(
-    PipelineStatusCallback done_cb,
-    std::unique_ptr<Renderer> renderer) {
-  DVLOG(1) << __func__ << ": renderer=" << renderer.get();
-  DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
-
-  if (!renderer) {
+  if (!pending_renderer_) {
     std::move(done_cb).Run({PIPELINE_ERROR_INITIALIZATION_FAILED,
                             "Media Renderer creation failed!"});
     return;
@@ -1208,15 +1131,8 @@ void PipelineImpl::RendererWrapper::OnRendererCreated(
   {
     base::AutoLock auto_lock(shared_state_.lock());
     DCHECK(!shared_state_.media().renderer);
-    shared_state_.mutable_media().renderer = std::move(renderer);
+    shared_state_.mutable_media().renderer = std::move(pending_renderer_);
   }
-  std::move(done_cb).Run(PIPELINE_OK);
-}
-
-void PipelineImpl::RendererWrapper::InitializeRenderer(
-    PipelineStatusCallback done_cb) {
-  DVLOG(1) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
 
   if (demuxer_->GetAllStreams().empty()) {
     DVLOG(1) << "Error: demuxer does not have an audio or a video stream.";
@@ -1240,10 +1156,6 @@ void PipelineImpl::RendererWrapper::InitializeRenderer(
   // power by avoiding initialization of audio output until necessary.
   shared_state_.media().renderer->SetVolume(volume_);
 
-  shared_state_.media()
-      .renderer->SetWasPlayedWithUserActivationAndHighMediaEngagement(
-          was_played_with_user_activation_and_high_media_engagement_);
-
   // Initialize Renderer and report timeout UMA.
   std::string uma_name = "Media.InitializeRendererTimeout";
   base::UmaHistogramEnumeration(uma_name, CallbackTimeoutStatus::kCreate);
@@ -1256,6 +1168,9 @@ void PipelineImpl::RendererWrapper::InitializeRenderer(
 
 void PipelineImpl::RendererWrapper::DestroyRenderer() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
+
+  waiting_for_cdm_cb_.Reset();
+  pending_renderer_.reset();
 
   // Destroy the renderer outside the lock scope to avoid holding the lock
   // while renderer is being destroyed (in case Renderer destructor is costly).
@@ -1381,19 +1296,16 @@ void PipelineImpl::Start(StartType start_type,
   seek_time_ = kNoTimestamp;
   external_video_frame_request_signaled_ = false;
 
-  // By default, create a default renderer to avoid additional start-to-play
-  // latency caused by asynchronous Renderer creation. When |start_type| is
-  // kSuspendAfterMetadata, latency is not important and the video may never
-  // play. In this case, not creating a default renderer to reduce memory usage.
-  std::unique_ptr<Renderer> default_renderer;
+  // A metadata-only start cannot play until Resume supplies a renderer.
+  std::unique_ptr<Renderer> pending_renderer;
   if (start_type != StartType::kSuspendAfterMetadata)
-    default_renderer = create_renderer_cb_.Run(std::nullopt);
+    pending_renderer = create_renderer_cb_.Run();
 
   media_task_runner_->PostTask(
       FROM_HERE,
       base::BindOnce(&RendererWrapper::Start,
                      base::Unretained(renderer_wrapper_.get()), start_type,
-                     demuxer, std::move(default_renderer),
+                     demuxer, std::move(pending_renderer),
                      weak_factory_.GetWeakPtr()));
 }
 
@@ -1475,14 +1387,12 @@ void PipelineImpl::Resume(base::TimeDelta time,
   last_media_time_ = base::TimeDelta();
   external_video_frame_request_signaled_ = false;
 
-  // Always create a default renderer for Resume(). Creation error is handled in
-  // `RendererWrapper::Resume()`.
-  auto default_renderer = create_renderer_cb_.Run(std::nullopt);
+  auto pending_renderer = create_renderer_cb_.Run();
 
   media_task_runner_->PostTask(
       FROM_HERE, base::BindOnce(&RendererWrapper::Resume,
                                 base::Unretained(renderer_wrapper_.get()),
-                                std::move(default_renderer), time));
+                                std::move(pending_renderer), time));
 }
 
 bool PipelineImpl::IsRunning() const {
@@ -1576,19 +1486,6 @@ void PipelineImpl::SetRenderMutedAudio(bool render_muted_audio) {
                                 render_muted_audio));
 }
 
-void PipelineImpl::SetWasPlayedWithUserActivationAndHighMediaEngagement(
-    bool was_played_with_user_activation_and_high_media_engagement) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  media_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &RendererWrapper::
-              SetWasPlayedWithUserActivationAndHighMediaEngagement,
-          base::Unretained(renderer_wrapper_.get()),
-          was_played_with_user_activation_and_high_media_engagement));
-}
-
 base::TimeDelta PipelineImpl::GetMediaTime() const {
   DCHECK(thread_checker_.CalledOnValidThread());
 
@@ -1654,15 +1551,6 @@ void PipelineImpl::SetCdm(CdmContext* cdm_context,
           &RendererWrapper::SetCdm, base::Unretained(renderer_wrapper_.get()),
           cdm_context,
           base::BindPostTaskToCurrentDefault(std::move(cdm_attached_cb))));
-}
-
-void PipelineImpl::AsyncCreateRenderer(
-    std::optional<RendererType> renderer_type,
-    RendererCreatedCB renderer_created_cb) {
-  DVLOG(2) << __func__;
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  std::move(renderer_created_cb).Run(create_renderer_cb_.Run(renderer_type));
 }
 
 void PipelineImpl::OnError(PipelineStatus error) {

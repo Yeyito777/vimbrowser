@@ -8,7 +8,7 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "components/page_info/core/features.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 namespace page_info {
 
@@ -20,9 +20,9 @@ bool IsAboutThisSiteFeatureEnabled() {
 BASE_FEATURE(kPrivacyPolicyInsights, base::FEATURE_DISABLED_BY_DEFAULT);
 
 bool IsMerchantTrustFeatureEnabled() {
-  auto* variations_service = g_browser_process->variations_service();
+  auto* countries = g_browser_process->country_codes();
   auto country_code =
-      variations_service ? variations_service->GetStoredPermanentCountry() : "";
+      countries ? countries->permanent : "";
 
   return page_info::IsMerchantTrustFeatureEnabled(
       country_code, g_browser_process->GetApplicationLocale());

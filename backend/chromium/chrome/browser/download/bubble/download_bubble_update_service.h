@@ -486,11 +486,6 @@ class DownloadBubbleUpdateService
   std::vector<raw_ptr<download::DownloadItem, VectorExperimental>>
   GetAllDownloadItems();
 
-  // Called when a crx download has waited out its 2 second delay. Adds the
-  // item to the cache if it's not already done, and notifies window-level
-  // controllers.
-  void OnDelayedCrxDownloadCreated(const std::string& guid);
-
   // Profile corresponding to this object.
   const raw_ptr<Profile> profile_ = nullptr;
   // Null if the profile is not OTR.
@@ -517,11 +512,6 @@ class DownloadBubbleUpdateService
   // Whether Shutdown() has been called, or the download manager or offline
   // content provider have been shut down.
   bool is_shut_down_ = false;
-
-  // Set of GUIDs for extension/theme (crx) downloads that are pending notifying
-  // the UI. GUIDs are added here when the download begins, and are removed
-  // when the 2 second delay is up.
-  std::set<std::string> delayed_crx_guids_;
 
   // The cache for all regular Chrome windows. Note that offline items all go
   // here, whereas download items may end up in other CacheManagers depending

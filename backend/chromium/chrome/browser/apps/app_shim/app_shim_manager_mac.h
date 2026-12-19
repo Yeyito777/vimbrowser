@@ -13,14 +13,12 @@
 #include <string>
 #include <vector>
 
-#include "apps/app_lifetime_monitor.h"
 #include "base/apple/scoped_cftyperef.h"
 #include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "chrome/browser/apps/app_shim/app_shim_host_bootstrap_mac.h"
 #include "chrome/browser/apps/app_shim/app_shim_host_mac.h"
-#include "chrome/browser/badging/badge_manager.h"
 #include "chrome/browser/profiles/avatar_menu_observer.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
@@ -52,12 +50,9 @@ void SetMacShimStartupDoneCallbackForTesting(base::OnceClosure callback);
 // Returns the callback set with SetMacShimStartupDoneCallbackForTesting;
 base::OnceClosure TakeShimStartupDoneCallbackForTesting();
 
-// This app shim handler that handles events for app shims that correspond to an
-// extension.
 class AppShimManager
     : public AppShimHostBootstrap::Client,
       public AppShimHost::Client,
-      public AppLifetimeMonitor::Observer,
       public BrowserListObserver,
       public AvatarMenuObserver,
       public ProfileManagerObserver,
@@ -68,15 +63,6 @@ class AppShimManager
   class Delegate {
    public:
     virtual ~Delegate() = default;
-
-    // Show all app windows (for non-PWA apps). Return true if there existed any
-    // windows.
-    virtual bool ShowAppWindows(Profile* profile,
-                                const webapps::AppId& app_id) = 0;
-
-    // Close all app windows (for non-PWA apps).
-    virtual void CloseAppWindows(Profile* profile,
-                                 const webapps::AppId& app_id) = 0;
 
     // Return true iff |app_id| corresponds to an app that is installed for
     // |profile|. Note that |profile| may be nullptr (in which case it should
@@ -100,12 +86,6 @@ class AppShimManager
     virtual bool AppIsMultiProfile(Profile* profile,
                                    const webapps::AppId& app_id) = 0;
 
-    // Open a dialog to enable the specified extension. Call |callback| after
-    // the dialog is executed.
-    virtual void EnableExtension(Profile* profile,
-                                 const std::string& extension_id,
-                                 base::OnceCallback<void()> callback) = 0;
-
     // Launch the app in Chrome. This will (often) create a new window. It is
     // guaranteed that |app_id| is installed for |profile| when this method
     // is called.
@@ -126,10 +106,6 @@ class AppShimManager
                             web_app::ShimLaunchMode launch_mode,
                             ShimLaunchedCallback launched_callback,
                             ShimTerminatedCallback terminated_callback) = 0;
-
-    // Return true if any app windows are open. This is eventually invoked
-    // by MaybeTerminate. It does not apply to bookmark apps.
-    virtual bool HasNonBookmarkAppWindowsOpen() = 0;
 
     virtual std::vector<chrome::mojom::ApplicationDockMenuItemPtr>
     GetAppShortcutsMenuItemInfos(Profile* profile,
@@ -161,18 +137,10 @@ class AppShimManager
   // except that this method does not cause an AppShimHost to be created.
   bool BrowserUsesRemoteCocoa(Browser* browser);
 
-  // Return true if any non-bookmark app windows open.
-  bool HasNonBookmarkAppWindowsOpen();
-
   // Called when the launch of the app was cancelled by the user. For example,
   // if the user clicks cancel during a protocol launch.
   void OnAppLaunchCancelled(content::BrowserContext* context,
                             const std::string& app_id);
-
-  void UpdateAppBadge(
-      Profile* profile,
-      const webapps::AppId& app_id,
-      const std::optional<badging::BadgeManager::BadgeValue>& badge);
 
   // Called to connect to a MacNotificationProvider instance in the app shim
   // process for the given app_id. This is only supported for multi-profile
@@ -236,18 +204,11 @@ class AppShimManager
       AppShimHost* host,
       mac_notifications::mojom::PermissionStatus status) override;
 
-  // AppLifetimeMonitor::Observer overrides:
-  void OnAppStart(content::BrowserContext* context,
-                  const std::string& app_id) override;
   void OnAppActivated(content::BrowserContext* context,
-                      const std::string& app_id) override;
+                      const std::string& app_id);
   void OnAppDeactivated(content::BrowserContext* context,
-                        const std::string& app_id) override;
-  void OnAppStop(content::BrowserContext* context,
-                 const std::string& app_id) override;
-
+                        const std::string& app_id);
   // ProfileManagerObserver overrides:
-  void OnProfileAdded(Profile* profile) override;
   void OnProfileMarkedForPermanentDeletion(Profile* profile) override;
   void OnProfileManagerDestroying() override;
 
@@ -321,7 +282,7 @@ class AppShimManager
       bool use_remote_cocoa);
 
   // Open the specified URL in a new Chrome window. This is the fallback when
-  // an app shim exists, but there is no profile or extension for it. If
+  // an app shim exists, but there is no profile or app for it. If
   // |profile_path| is specified, then that profile is preferred, otherwise,
   // the last used profile is used.
   virtual void OpenAppURLInBrowserWindow(const base::FilePath& profile_path,
@@ -426,7 +387,7 @@ class AppShimManager
       base::WeakPtr<AppShimHost> host,
       bool is_acceptably_signed);
 
-  // Load the specified profile and extension, and run |callback| with
+  // Load the specified profile and app, and run |callback| with
   // the result. The callback's arguments may be nullptr on failure.
   using LoadProfileAndAppCallback = base::OnceCallback<void(Profile*)>;
   void LoadProfileAndApp(const base::FilePath& profile_path,
@@ -440,18 +401,12 @@ class AppShimManager
       const base::FilePath& profile_path,
       const webapps::AppId& app_id,
       LoadProfileAndAppCallback callback);
-  void LoadProfileAndApp_OnAppEnabled(const base::FilePath& profile_path,
-                                      const webapps::AppId& app_id,
-                                      LoadProfileAndAppCallback callback);
 
   // Update the profiles menu for the specified host.
   void UpdateAppProfileMenu(AppState* app_state);
 
   // Update the application dock menu for the specified host.
   void UpdateApplicationDockMenu(Profile* profile, ProfileState* profile_state);
-
-  // Updates the badge for the specified host.
-  void UpdateApplicationBadge(ProfileState* profile_state);
 
   // Retrieve the ProfileState for a given (Profile, AppId) pair. If one
   // does not exist, create one.
@@ -491,7 +446,7 @@ class AppShimManager
   // Weak, reset during OnProfileManagerDestroying.
   raw_ptr<ProfileManager> profile_manager_ = nullptr;
 
-  // Map from extension id to the state for that app.
+  // Map from app id to the state for that app.
   std::map<std::string, std::unique_ptr<AppState>> apps_;
 
   // The avatar menu instance used by all app shims.

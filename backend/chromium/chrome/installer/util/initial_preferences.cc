@@ -22,7 +22,6 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/installer/util/initial_preferences_constants.h"
 #include "chrome/installer/util/util_constants.h"
-#include "components/variations/pref_names.h"
 #include "rlz/buildflags/buildflags.h"
 
 namespace {
@@ -242,43 +241,8 @@ std::vector<std::string> InitialPreferences::GetFirstRunTabs() const {
   return GetNamedList(kFirstRunTabs, *initial_dictionary_);
 }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-std::string InitialPreferences::GetInitialExtensionsProviderName() const {
-  const std::string* provider_name =
-      initial_dictionary_->FindStringByDottedPath(
-          initial_preferences::kInitialExtensionsProviderName);
-  return provider_name ? *provider_name : std::string();
-}
-
-const base::ListValue* InitialPreferences::GetInitialExtensionsList() const {
-  return initial_dictionary_->FindListByDottedPath(
-      initial_preferences::kInitialExtensionsList);
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
 const base::DictValue* InitialPreferences::GetBookmarksBlock() const {
   return initial_dictionary_->FindDict(initial_preferences::kBookmarksBlock);
-}
-
-std::string InitialPreferences::GetCompressedVariationsSeed() {
-  return ExtractPrefString(variations::prefs::kVariationsCompressedSeed);
-}
-
-std::string InitialPreferences::GetVariationsSeedSignature() {
-  return ExtractPrefString(variations::prefs::kVariationsSeedSignature);
-}
-
-std::string InitialPreferences::ExtractPrefString(const std::string& name) {
-  std::string result;
-  std::optional<base::Value> pref_value = initial_dictionary_->Extract(name);
-  if (pref_value.has_value()) {
-    if (pref_value->is_string()) {
-      result = pref_value->GetString();
-    } else {
-      NOTREACHED();
-    }
-  }
-  return result;
 }
 
 // static

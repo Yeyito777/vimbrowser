@@ -25,7 +25,6 @@ static_library("common") {
     "//components/prefs",
     "//components/signin/public/identity_manager",
     "//components/url_matcher",
-    "//extensions/buildflags",
     "//ui/base",
   ]
 
@@ -41,6 +40,5 @@ source_set("features") {
   deps = [
     "//base",
     "//build:branding_buildflags",
-    "//extensions/buildflags",
   ]
 }

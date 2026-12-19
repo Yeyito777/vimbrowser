@@ -13,47 +13,8 @@
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/common/content_features.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/guest_view/web_view/web_view_renderer_state.h"
-#endif
 
 namespace {
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-void OnFileSystemAccessedInGuestViewContinuation(
-    const content::GlobalRenderFrameHostToken& frame_token,
-    const GURL& url,
-    base::OnceCallback<void(bool)> callback,
-    bool allowed) {
-  auto* rfh = content::RenderFrameHost::FromFrameToken(frame_token);
-  if (rfh) {
-    content_settings::PageSpecificContentSettings::StorageAccessed(
-        content_settings::mojom::ContentSettingsManager::StorageType::
-            FILE_SYSTEM,
-        frame_token, rfh->GetStorageKey(), !allowed);
-  }
-
-  std::move(callback).Run(allowed);
-}
-
-void OnFileSystemAccessedInGuestView(
-    const content::GlobalRenderFrameHostToken& frame_token,
-    const GURL& url,
-    bool allowed,
-    base::OnceCallback<void(bool)> callback) {
-  // vimbrowser: there are no <webview> guests to ask.
-  OnFileSystemAccessedInGuestViewContinuation(frame_token, url,
-                                              std::move(callback), allowed);
-}
-
-void PostTaskOnSequence(scoped_refptr<base::SequencedTaskRunner> task_runner,
-                        base::OnceCallback<void(bool)> callback,
-                        bool result) {
-  task_runner->PostTask(FROM_HERE, base::BindOnce(std::move(callback), result));
-}
-#endif
 
 }  // namespace
 
@@ -74,22 +35,6 @@ bool ContentSettingsManagerDelegate::AllowStorageAccess(
     const GURL& url,
     bool allowed,
     base::OnceCallback<void(bool)>* callback) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (storage_type == content_settings::mojom::ContentSettingsManager::
-                          StorageType::FILE_SYSTEM &&
-      extensions::WebViewRendererState::GetInstance()->IsGuest(
-          frame_token.child_id)) {
-    content::GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &OnFileSystemAccessedInGuestView, frame_token, url, allowed,
-            base::BindOnce(&PostTaskOnSequence,
-                           base::SequencedTaskRunner::GetCurrentDefault(),
-                           std::move(*callback))));
-
-    return true;
-  }
-#endif
   return false;
 }
 

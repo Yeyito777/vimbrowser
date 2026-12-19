@@ -151,75 +151,6 @@ SyncAndNotificationPermissions GetBackgroundSyncPermission(
   return {sync_permission, notification_permission};
 }
 
-void NotifyOneShotBackgroundSyncRegistered(
-    scoped_refptr<ServiceWorkerContextWrapper> sw_context_wrapper,
-    const url::Origin& origin,
-    bool can_fire,
-    bool is_reregistered) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  BackgroundSyncController* background_sync_controller =
-      GetBackgroundSyncController(std::move(sw_context_wrapper));
-
-  if (!background_sync_controller)
-    return;
-
-  background_sync_controller->NotifyOneShotBackgroundSyncRegistered(
-      origin, can_fire, is_reregistered);
-}
-
-void NotifyPeriodicBackgroundSyncRegistered(
-    scoped_refptr<ServiceWorkerContextWrapper> sw_context_wrapper,
-    const url::Origin& origin,
-    int min_interval,
-    bool is_reregistered) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  BackgroundSyncController* background_sync_controller =
-      GetBackgroundSyncController(std::move(sw_context_wrapper));
-
-  if (!background_sync_controller)
-    return;
-
-  background_sync_controller->NotifyPeriodicBackgroundSyncRegistered(
-      origin, min_interval, is_reregistered);
-}
-
-void NotifyOneShotBackgroundSyncCompleted(
-    scoped_refptr<ServiceWorkerContextWrapper> sw_context_wrapper,
-    const url::Origin& origin,
-    blink::ServiceWorkerStatusCode status_code,
-    int num_attempts,
-    int max_attempts) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  BackgroundSyncController* background_sync_controller =
-      GetBackgroundSyncController(std::move(sw_context_wrapper));
-
-  if (!background_sync_controller)
-    return;
-
-  background_sync_controller->NotifyOneShotBackgroundSyncCompleted(
-      origin, status_code, num_attempts, max_attempts);
-}
-
-void NotifyPeriodicBackgroundSyncCompleted(
-    scoped_refptr<ServiceWorkerContextWrapper> sw_context_wrapper,
-    const url::Origin& origin,
-    blink::ServiceWorkerStatusCode status_code,
-    int num_attempts,
-    int max_attempts) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  BackgroundSyncController* background_sync_controller =
-      GetBackgroundSyncController(std::move(sw_context_wrapper));
-
-  if (!background_sync_controller)
-    return;
-
-  background_sync_controller->NotifyPeriodicBackgroundSyncCompleted(
-      origin, status_code, num_attempts, max_attempts);
-}
-
 std::unique_ptr<BackgroundSyncParameters> GetControllerParameters(
     scoped_refptr<ServiceWorkerContextWrapper> sw_context_wrapper,
     std::unique_ptr<BackgroundSyncParameters> parameters) {
@@ -942,19 +873,6 @@ void BackgroundSyncManager::RegisterDidAskForPermission(
           sw_registration_id, options.tag, GetBackgroundSyncType(options)));
 
   const url::Origin& origin = sw_registration->key().origin();
-
-  if (GetBackgroundSyncType(options) ==
-      blink::mojom::BackgroundSyncType::ONE_SHOT) {
-    bool is_reregistered =
-        existing_registration && existing_registration->IsFiring();
-    NotifyOneShotBackgroundSyncRegistered(
-        service_worker_context_, origin,
-        /* can_fire= */ AreOptionConditionsMet(), is_reregistered);
-  } else {
-    NotifyPeriodicBackgroundSyncRegistered(
-        service_worker_context_, origin, options.min_interval,
-        /* is_reregistered= */ static_cast<bool>(existing_registration));
-  }
 
   if (existing_registration) {
     DCHECK_EQ(existing_registration->options()->tag, options.tag);
@@ -2258,17 +2176,6 @@ void BackgroundSyncManager::EventCompleteDidGetDelay(
           /* event_name= */ "Sync completed",
           /* instance_id= */ registration_info->tag,
           {{"Status", GetEventStatusString(status_code)}});
-    }
-
-    if (registration_info->sync_type ==
-        blink::mojom::BackgroundSyncType::ONE_SHOT) {
-      NotifyOneShotBackgroundSyncCompleted(
-          service_worker_context_, origin, status_code,
-          registration->num_attempts(), registration->max_attempts());
-    } else {
-      NotifyPeriodicBackgroundSyncCompleted(
-          service_worker_context_, origin, status_code,
-          registration->num_attempts(), registration->max_attempts());
     }
 
     RemoveActiveRegistration(*registration_info);

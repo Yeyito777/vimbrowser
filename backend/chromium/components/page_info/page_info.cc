@@ -47,7 +47,6 @@
 #include "components/permissions/permission_actions_history.h"
 #include "components/permissions/permission_decision_auto_blocker.h"
 #include "components/permissions/permission_manager.h"
-#include "components/permissions/permission_recovery_success_rate_tracker.h"
 #include "components/permissions/permission_request_manager.h"
 #include "components/permissions/permission_uma_util.h"
 #include "components/permissions/permission_util.h"
@@ -420,7 +419,6 @@ void PageInfo::InitializeUiState(PageInfoUI* ui, base::OnceClosure done) {
 
   PresentSitePermissions();
   PresentSiteIdentity();
-  PresentPageFeatureInfo();
   PresentSiteData(std::move(done));
   PresentAdPersonalizationData();
 }
@@ -781,15 +779,6 @@ void PageInfo::OnSitePermissionChanged(
       type != ContentSettingsType::SOUND &&
       type != ContentSettingsType::AUTO_PICTURE_IN_PICTURE) {
     show_info_bar_ = true;
-  }
-
-  if (permissions::IsRequestablePermissionType(type)) {
-    auto* permission_tracker =
-        permissions::PermissionRecoverySuccessRateTracker::FromWebContents(
-            web_contents_.get());
-
-    permission_tracker->PermissionStatusChanged(
-        type, ToContentSettingForMetrics(info, setting), show_info_bar_);
   }
 
   // Refresh the UI to reflect the new setting.
@@ -1495,14 +1484,6 @@ void PageInfo::PresentSiteIdentity() {
   info.show_ssl_decision_revoke_button = show_ssl_decision_revoke_button_;
   info.show_change_password_buttons = show_change_password_buttons_;
   ui_->SetIdentityInfo(info);
-}
-
-void PageInfo::PresentPageFeatureInfo() {
-  PageInfoUI::PageFeatureInfo info;
-  info.is_vr_presentation_in_headset =
-      delegate_->IsContentDisplayedInVrHeadset();
-
-  ui_->SetPageFeatureInfo(info);
 }
 
 void PageInfo::PresentAdPersonalizationData() {

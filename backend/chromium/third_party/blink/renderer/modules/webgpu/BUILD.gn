@@ -5,6 +5,8 @@
 import("//third_party/blink/renderer/modules/modules.gni")
 import("//ui/gl/features.gni")
 
+assert(use_dawn)
+
 blink_modules_sources("webgpu") {
   sources = [
     "dawn_conversions.cc",
@@ -112,13 +114,6 @@ blink_modules_sources("webgpu") {
     "//skia",
     "//skia:skcms",
     "//third_party/blink/renderer/modules/webcodecs",
+    "//third_party/dawn/src/dawn/wire",
   ]
-
-  if (use_dawn) {
-    deps += [ "//third_party/dawn/src/dawn/wire" ]
-  } else {
-    # If Dawn is not used, use the proc table. This gives the WebGPU implementation
-    # something to link to, though WebGPU won't be supported.
-    deps += [ "//third_party/dawn/src/dawn:proc" ]
-  }
 }

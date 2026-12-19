@@ -32,8 +32,7 @@
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/search_engine_type.h"
 #include "components/search_engines/template_url_service.h"
-#include "components/variations/service/variations_service.h"
-#include "components/variations/variations_associated_data.h"
+#include "components/variations/service/country_codes.h"
 #include "net/base/load_flags.h"
 #include "net/http/http_status_code.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
@@ -49,7 +48,6 @@
 #endif
 
 
-using variations::VariationsService;
 
 namespace ntp_tiles {
 
@@ -297,11 +295,11 @@ PopularSites::Site::~Site() = default;
 PopularSitesImpl::PopularSitesImpl(
     PrefService* prefs,
     const TemplateURLService* template_url_service,
-    VariationsService* variations_service,
+    const variations::CountryCodes* countries,
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory)
     : prefs_(prefs),
       template_url_service_(template_url_service),
-      variations_(variations_service),
+      countries_(countries),
       url_loader_factory_(std::move(url_loader_factory)),
       is_fallback_(false),
       sections_(
@@ -385,7 +383,7 @@ std::string PopularSitesImpl::GetDirectoryToFetch() {
 // - The country code from the field trial config (variation parameter).
 // - The Google country code if Google is the default search engine (and the
 //   "--enable-ntp-search-engine-country-detection" switch is present).
-// - The country provided by the VariationsService.
+// - The locally saved country.
 // - A default fallback.
 std::string PopularSitesImpl::GetCountryToFetch() {
   std::string country_code =
@@ -399,8 +397,8 @@ std::string PopularSitesImpl::GetCountryToFetch() {
     country_code = GetDefaultSearchEngineCountryCode(template_url_service_);
   }
 
-  if (country_code.empty() && variations_) {
-    country_code = variations_->GetStoredPermanentCountry();
+  if (country_code.empty() && countries_) {
+    country_code = countries_->permanent;
   }
 
 

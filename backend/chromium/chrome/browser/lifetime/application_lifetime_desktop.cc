@@ -95,14 +95,7 @@ void ShutdownIfNoBrowsers() {
 
   // Tell everyone that we are shutting down.
   browser_shutdown::SetTryingToQuit(true);
-
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  // If ShuttingDownWithoutClosingBrowsers() returns true, the session
-  // services may not get a chance to shut down normally, so explicitly shut
-  // them down here to ensure they have a chance to persist their data.
-  ProfileManager::ShutdownSessionServices();
-#endif  // BUILDFLAG(ENABLE_SESSION_SERVICE)
+  ProfileManager::StartSessionDataCleanup();
   browser_shutdown::NotifyAppTerminating();
   OnAppExiting();
 }

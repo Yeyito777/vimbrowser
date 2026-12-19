@@ -7,9 +7,8 @@
 
 #include <variant>
 
+#include "base/feature_list.h"
 #include "base/task/sequence_manager/task_time_observer.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/timing/animation_frame_timing_info.h"
@@ -44,8 +43,6 @@ class CORE_EXPORT AnimationFrameTimingMonitor final
                                       ExecutionContext* context) = 0;
     virtual bool ShouldReportLongAnimationFrameTiming() const = 0;
     virtual bool RequestedMainFramePending() = 0;
-    virtual ukm::UkmRecorder* MainFrameUkmRecorder() = 0;
-    virtual ukm::SourceId MainFrameUkmSourceId() = 0;
   };
   AnimationFrameTimingMonitor(Client&, CoreProbeSink*);
   AnimationFrameTimingMonitor(const AnimationFrameTimingMonitor&) = delete;
@@ -145,8 +142,6 @@ class CORE_EXPORT AnimationFrameTimingMonitor final
 
   bool PushScriptEntryPoint(ScriptState*);
 
-  void RecordLongAnimationFrameUKMAndTrace(const AnimationFrameTimingInfo&,
-                                           LocalDOMWindow& window);
   void RecordLongAnimationFrameTrace(const AnimationFrameTimingInfo& info,
                                      LocalDOMWindow& window);
   void RequestPresentationTimeForTracing(LocalFrame& frame);

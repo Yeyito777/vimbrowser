@@ -18,7 +18,6 @@
 #include "chrome/browser/ui/location_bar/location_bar.h"
 #include "chrome/browser/ui/page_info/page_info_dialog.h"
 #include "chrome/browser/ui/views/content_setting_bubble_contents.h"
-#include "chrome/browser/ui/views/omnibox/omnibox_view_views.h"
 #include "chrome/browser/ui/views/page_info/page_info_bubble_specification.h"
 #include "chrome/browser/ui/views/page_info/page_info_bubble_view.h"
 #include "chrome/browser/ui/views/permissions/chip/permission_dashboard_controller.h"
@@ -26,7 +25,6 @@
 #include "chrome/browser/ui/views/permissions/chip/permission_prompt_chip_model.h"
 #include "chrome/browser/ui/views/permissions/permission_prompt_bubble_view_factory.h"
 #include "chrome/browser/ui/views/permissions/permission_prompt_style.h"
-#include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/content_settings/core/common/features.h"
 #include "components/permissions/features.h"
@@ -444,26 +442,9 @@ void ChipController::ResetPermissionPromptChip() {
       // is holding. The typical update is for it to destruct the
       // PermissionPrompt instance and not to hold any PermissionPrompt instance
       // during the edit time.
-      //
-      // Keep the permission request active for WebUI pages (NTP, Omnibox Popup,
-      // Contextual Tasks) that should bypass the omnibox empty or editing state
-      // check.
-      const GURL visible_url = active_chip_permission_request_manager_.value()
-                                   ->web_contents()
-                                   ->GetVisibleURL();
-      const GURL committed_url =
-          active_chip_permission_request_manager_.value()
-              ->web_contents()
-              ->GetLastCommittedURL();
-      bool should_ignore_omnibox_state_check =
-          visible_url == GURL(chrome::kChromeUINewTabURL) ||
-          committed_url.host() == chrome::kChromeUIOmniboxPopupHost ||
-          committed_url.host() == chrome::kChromeUIContextualTasksHost;
-
       if (GetLocationBar()->IsEditingOrEmpty() &&
           active_chip_permission_request_manager_.value()
-              ->IsRequestInProgress() &&
-          !should_ignore_omnibox_state_check) {
+              ->IsRequestInProgress()) {
         active_chip_permission_request_manager_.value()->Ignore(
             /*prompt_options=*/std::monostate());
       }

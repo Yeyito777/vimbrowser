@@ -9,7 +9,7 @@
 #include "build/build_config.h"
 #include "media/base/cdm_factory.h"
 #include "media/base/demuxer.h"
-#include "media/base/renderer_factory_selector.h"
+#include "media/base/renderer.h"
 #include "media/base/svc_scalability_mode.h"
 #include "media/base/video_transformation.h"
 #include "media/cdm/cdm_document_service.h"

@@ -55,7 +55,6 @@
 #include "components/search_engines/util.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/url_formatter/url_fixer.h"
-#include "extensions/buildflags/buildflags.h"
 #include "omnibox_triggered_feature_service.h"
 #include "third_party/metrics_proto/omnibox_event.pb.h"
 #include "third_party/metrics_proto/omnibox_focus_type.pb.h"
@@ -64,10 +63,6 @@
 #include "third_party/omnibox_proto/groups.pb.h"
 #include "ui/base/device_form_factor.h"
 #include "ui/base/l10n/l10n_util.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/extension_features.h"  // nogncheck
-#endif
 
 using metrics::OmniboxEventProto;
 
@@ -505,15 +500,6 @@ void AutocompleteResult::SortAndCull(
             has_iph_match;
         sections.push_back(std::make_unique<DesktopNTPZpsSection>(
             suggestion_groups_map_, add_iph_section ? 7u : 8u, mia_enabled));
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-        // Show unscoped extension suggestions on NTP except in the realbox.
-        if (base::FeatureList::IsEnabled(
-                extensions_features::kExperimentalOmniboxLabs)) {
-          sections.push_back(
-              std::make_unique<DesktopZpsUnscopedExtensionSection>(
-                  suggestion_groups_map_));
-        }
-#endif
         if (add_iph_section) {
           sections.push_back(std::make_unique<DesktopNTPZpsIPHSection>(
               suggestion_groups_map_));
@@ -539,14 +525,6 @@ void AutocompleteResult::SortAndCull(
             suggestion_groups_map_, max_suggestions + contextual_action_limit,
             max_search_suggestions, max_url_suggestions,
             contextual_action_limit));
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-        if (base::FeatureList::IsEnabled(
-                extensions_features::kExperimentalOmniboxLabs)) {
-          sections.push_back(
-              std::make_unique<DesktopZpsUnscopedExtensionSection>(
-                  suggestion_groups_map_));
-        }
-#endif
       } else if (omnibox::IsComposebox(page_classification)) {
         auto composebox_suggestion_limit_config =
             omnibox_feature_configs::ComposeboxSuggestionLimit::Get();
@@ -605,14 +583,6 @@ void AutocompleteResult::SortAndCull(
               max_search_suggestions + contextual_action_limit,
               contextual_action_limit, contextual_zps_limit));
         }
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-        if (base::FeatureList::IsEnabled(
-                extensions_features::kExperimentalOmniboxLabs)) {
-          sections.push_back(
-              std::make_unique<DesktopZpsUnscopedExtensionSection>(
-                  suggestion_groups_map_));
-        }
-#endif
       }
       if (omnibox_feature_configs::Toolbelt::Get().enabled) {
         sections.push_back(

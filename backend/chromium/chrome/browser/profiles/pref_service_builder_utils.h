@@ -14,7 +14,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom-forward.h"
 
-class PrefStore;
 class SimpleFactoryKey;
 
 namespace base {
@@ -38,13 +37,6 @@ namespace os_crypt_async {
 class OSCryptAsync;
 }  // namespace os_crypt_async
 
-// This file includes multiple helper functions to create the Profile's
-// PrefService. Note: please update all of the callers if updating any helper
-// function. Currently, these code are called in both ProfileImpl and
-// StartupData.
-
-void CreateProfileReadme(const base::FilePath& profile_path);
-
 // Called to register all of the prefs before creating the PrefService.
 void RegisterProfilePrefs(bool is_signin_profile,
                           const std::string& locale,
@@ -53,7 +45,6 @@ void RegisterProfilePrefs(bool is_signin_profile,
 // Creates the PrefService.
 std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefService(
     scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
-    scoped_refptr<PrefStore> extension_pref_store,
     policy::PolicyService* policy_service,
     policy::ChromeBrowserPolicyConnector* browser_policy_connector,
     mojo::PendingRemote<prefs::mojom::TrackedPreferenceValidationDelegate>

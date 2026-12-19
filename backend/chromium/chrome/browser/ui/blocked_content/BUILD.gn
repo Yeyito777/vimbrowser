@@ -46,7 +46,6 @@ source_set("impl") {
     "//chrome/common:constants",
     "//chrome/common:mojo_bindings",
     "//components/content_settings/core/browser",
-    "//extensions/buildflags",
     "//services/metrics/public/cpp:ukm_builders",
   ]
 
@@ -61,7 +60,5 @@ source_set("impl") {
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/tabs:tab_strip",
-    "//components/guest_view/browser",
-    "//extensions/common:common_constants",
   ]
 }

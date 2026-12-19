@@ -7,12 +7,12 @@
 #include "base/check_is_test.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
+#include "base/logging.h"
 #include "base/strings/string_split.h"
 #include "components/policy/core/browser/configuration_policy_handler.h"
 #include "components/policy/core/browser/configuration_policy_handler_parameters.h"
 #include "components/policy/core/browser/policy_error_map.h"
 #include "components/policy/core/common/features.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/policy/core/common/values_util.h"
 #include "components/policy/policy_constants.h"
 #include "components/prefs/pref_value_map.h"
@@ -112,7 +112,7 @@ bool ConfigurationPolicyHandlerList::IsPolicySupported(
   if (!policy_details) {
     const std::string prefix(kPolicyCommentPrefix);
     if (entry.first.compare(0, prefix.length(), prefix) != 0) {
-      DVLOG_POLICY(1, POLICY_PROCESSING) << "Unknown policy: " << entry.first;
+      DVLOG(1) << "Unknown policy: " << entry.first;
     }
     return true;
   }
@@ -133,7 +133,7 @@ bool ConfigurationPolicyHandlerList::IsBlockedPlatformDevicePolicy(
   if (entry.second.source == POLICY_SOURCE_PLATFORM &&
       policy_details.scope == kDevice) {
     // Device Policy is only implemented as Cloud Policy (not Platform Policy).
-    LOG_POLICY(WARNING, POLICY_PROCESSING)
+    LOG(WARNING)
         << "Ignoring device platform policy: " << entry.first;
     return true;
   }

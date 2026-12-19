@@ -28,7 +28,6 @@
 #include "base/process/memory.h"
 #include "base/process/process.h"
 #include "base/process/process_handle.h"
-#include "base/profiler/thread_group_profiler.h"
 #include "base/rand_util.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
@@ -58,11 +57,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/crash_keys.h"
 #include "chrome/common/logging_chrome.h"
-#include "chrome/common/profiler/chrome_thread_group_profiler_client.h"
-#include "chrome/common/profiler/chrome_thread_profiler_client.h"
-#include "chrome/common/profiler/core_unwinders.h"
-#include "chrome/common/profiler/main_thread_stack_sampling_profiler.h"
-#include "chrome/common/profiler/process_type.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/gpu/chrome_content_gpu_client.h"
 #include "chrome/grit/generated_resources.h"
@@ -76,11 +70,7 @@
 #include "components/devtools/devtools_pipe/devtools_pipe.h"
 #include "components/memory_system/initializer.h"
 #include "components/memory_system/parameters.h"
-#include "components/metrics/persistent_histograms.h"
-#include "components/sampling_profiler/thread_profiler.h"
 #include "components/startup_metric_utils/common/startup_metric_utils.h"
-#include "components/variations/service/variations_network_clock.h"
-#include "components/variations/variations_ids_provider.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
 #include "content/public/app/initialize_mojo_core.h"
@@ -91,7 +81,6 @@
 #include "content/public/common/main_function_params.h"
 #include "content/public/common/profiling.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/http/http_cache.h"
 #include "net/url_request/url_request.h"
 #include "pdf/buildflags.h"
@@ -146,10 +135,6 @@
 #include "components/crash/core/app/crashpad.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "extensions/common/constants.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/child/pdf_child_init.h"
 #endif
@@ -169,9 +154,6 @@ base::LazyInstance<ChromeContentRendererClient>::DestructorAtExit
     g_chrome_content_renderer_client = LAZY_INSTANCE_INITIALIZER;
 
 const char* const ChromeMainDelegate::kNonWildcardDomainNonPortSchemes[] = {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-    extensions::kExtensionScheme,
-#endif
     chrome::kChromeSearchScheme,
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
     BUILDFLAG(IS_MAC)
@@ -333,16 +315,6 @@ void SetUpProfilingShutdownHandler() {
 // Returns true if the browser will exit before feature list initialization
 // happens in the browser process.
 bool WillExitBeforeBrowserFeatureListInitialization() {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-
-  // Note: empty value for --process-type indicates its the browser process.
-  CHECK_EQ("", command_line->GetSwitchValueASCII(switches::kProcessType))
-      << "This should only be invoked in the browser process.";
-
-  // vimbrowser: --pack-extension is ignored (no extension packing).
-#endif
-
   return false;
 }
 
@@ -569,11 +541,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
   // instance that handled the command-line.
   if (auto process_singleton_result = AcquireProcessSingleton(user_data_dir);
       process_singleton_result.has_value()) {
-    // To ensure that the histograms emitted in this process are reported in
-    // case of early exit, report the metrics accumulated this session with a
-    // future session's metrics.
-    DeferBrowserMetrics(user_data_dir);
-
 #if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
     // In the case the process is not the singleton process, the uninstall tasks
     // need to be executed here. A window will be displayed asking to close all
@@ -590,16 +557,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
     return process_singleton_result;
   }
 #endif
-
-
-  // Schedule the cleanup of persistent histogram files. These tasks must only
-  // be scheduled in the main browser after taking the process singleton. They
-  // cannot be scheduled immediately after InstantiatePersistentHistograms()
-  // because ThreadPool is not ready at that time yet.
-  base::FilePath metrics_dir;
-  if (base::PathService::Get(chrome::DIR_USER_DATA, &metrics_dir)) {
-    PersistentHistogramsCleanup(metrics_dir);
-  }
 
   // Chrome disallows cookies by default. All code paths that want to use
   // cookies need to go through one of Chrome's URLRequestContexts which have
@@ -641,25 +598,9 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
       invoked_in_browser->is_running_test);
   chrome_feature_list_creator->SetApplicationLocale(actual_locale);
 
-  // On Chrome OS, initialize D-Bus clients that depend on feature list.
-
-
-#if !BUILDFLAG(ENABLE_CEF)
-  // Avoid CEF crash with multi-threaded-message-loop.
-  bool record = true;
-  if (record) {
-    chrome_content_browser_client_->startup_data()->RecordCoreSystemProfile();
-  }
-#endif  // !BUILDFLAG(ENABLE_CEF)
-
-
 #if BUILDFLAG(IS_MAC)
   chrome::CacheChannelInfo();
 #endif
-
-  // TODO(crbug.com/40237627): Consider deferring this to run after
-  // startup.
-  RequestUnwindPrerequisitesInstallation(chrome::GetChannel());
 
   return std::nullopt;
 }
@@ -682,42 +623,10 @@ bool ChromeMainDelegate::ShouldInitializeMojo(InvokedIn invoked_in) {
   return ShouldCreateFeatureList(invoked_in);
 }
 
-::variations::VariationsIdsProvider*
-ChromeMainDelegate::CreateVariationsIdsProvider() {
-  // At the time this method is called, the global browser instance is not yet
-  // created. This means the `NetworkTimeTracker` is still owned by the
-  // 'ChromeFeatureListCreator', which is within the `startup_data` held by the
-  // `ChromeContentBrowserClient`. Once the global browser instance is
-  // created, it will take over ownership of the NetworkTimeTracker.
-
-  return ::variations::VariationsIdsProvider::CreateInstance(
-      ::variations::VariationsIdsProvider::Mode::kUseSignedInState,
-      std::make_unique<::variations::VariationsNetworkClock>(
-          chrome_content_browser_client_->startup_data()
-              ->chrome_feature_list_creator()
-              ->network_time_tracker()));
-}
-
 void ChromeMainDelegate::CreateThreadPool(std::string_view name) {
   if (!IsInitFeatureListEarly()) {
-    // The ThreadGroupProfiler client must be set before thread pool is created.
-    base::ThreadGroupProfiler::SetClient(
-        std::make_unique<ChromeThreadGroupProfilerClient>());
     base::ThreadPoolInstance::Create(name);
   }
-
-  // The ThreadProfiler client must be set before main thread profiling is
-  // started (below).
-  sampling_profiler::ThreadProfiler::SetClient(
-      std::make_unique<ChromeThreadProfilerClient>());
-
-// `ChromeMainDelegateAndroid::PreSandboxStartup` creates the profiler a little
-// later. Same with CEF.
-#if !BUILDFLAG(ENABLE_CEF)
-  // Start the sampling profiler as early as possible - namely, once the thread
-  // pool has been created.
-  sampling_profiler_ = std::make_unique<MainThreadStackSamplingProfiler>();
-#endif
 }
 
 void ChromeMainDelegate::CommonEarlyInitialization() {
@@ -781,19 +690,8 @@ void ChromeMainDelegate::SetupTracing() {
   }
 #endif  // #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
 
-  // We pass in CreateCoreUnwindersFactory here since it lives in the chrome/
-  // layer while TracingSamplerProfiler is outside of chrome/.
-  //
-  // When we're the browser on android, use only libunwindstack for the tracing
-  // sampler profiler because it can support java frames which is essential for
-  // the main thread.
-  base::RepeatingCallback tracing_factory =
-      base::BindRepeating(&CreateCoreUnwindersFactory);
-  tracing::TracingSamplerProfiler::UnwinderType unwinder_type =
-      tracing::TracingSamplerProfiler::UnwinderType::kCustomAndroid;
   tracing_sampler_profiler_ =
-      tracing::TracingSamplerProfiler::CreateOnMainThread(
-          std::move(tracing_factory), unwinder_type);
+      tracing::TracingSamplerProfiler::CreateOnMainThread();
 }
 
 std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
@@ -1026,26 +924,6 @@ void ChromeMainDelegate::SandboxInitialized(const std::string& process_type) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   AdjustLinuxOOMScore(process_type);
 #endif
-
-  // If this is a browser process, initialize the persistent histograms system
-  // unless headless mode is in effect. This is done as soon as possible to
-  // ensure metrics collection coverage. For Fuchsia, persistent histogram
-  // initialization is done after field trial initialization (so that it can be
-  // controlled from the serverside and experimented with). Note: this is done
-  // before field trial initialization, so the values of
-  // `kPersistentHistogramsFeature` and `kPersistentHistogramsStorage` will
-  // not be used. Persist histograms to a memory-mapped file.
-  if (process_type.empty() && !headless::IsHeadlessMode()) {
-    base::FilePath metrics_dir;
-    if (base::PathService::Get(chrome::DIR_USER_DATA, &metrics_dir)) {
-      InstantiatePersistentHistograms(
-          metrics_dir,
-          /*persistent_histograms_enabled=*/true,
-          /*storage=*/kPersistentHistogramStorageMappedFile);
-    } else {
-      DUMP_WILL_BE_NOTREACHED();
-    }
-  }
 }
 
 std::variant<int, content::MainFunctionParams> ChromeMainDelegate::RunProcess(
@@ -1130,10 +1008,6 @@ content::ContentBrowserClient*
 ChromeMainDelegate::CreateContentBrowserClient() {
   chrome_content_browser_client_ =
       std::make_unique<ChromeContentBrowserClient>();
-  // Android does this in `ChromeMainDelegateAndroid::PreSandboxStartup`.
-  CHECK(sampling_profiler_);
-  chrome_content_browser_client_->SetSamplingProfiler(
-      std::move(sampling_profiler_));
   return chrome_content_browser_client_.get();
 }
 
@@ -1203,11 +1077,7 @@ void ChromeMainDelegate::InitializeMemorySystem() {
   memory_system_ = std::make_unique<memory_system::MemorySystem>();
   memory_system::Initializer()
       .SetGwpAsanParameters(gwp_asan_boost_sampling, process_type)
-      .SetProfilingClientParameters(chrome::GetChannel(),
-                                    GetProfilerProcessType(*command_line))
-      .SetDispatcherParameters(memory_system::DispatcherParameters::
-                                   PoissonAllocationSamplerInclusion::kEnforce,
-                               allocation_recorder_inclusion, process_type)
+      .SetDispatcherParameters(allocation_recorder_inclusion, process_type)
       .Initialize(*memory_system_);
 }
 

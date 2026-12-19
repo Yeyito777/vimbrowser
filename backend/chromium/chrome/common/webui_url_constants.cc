@@ -12,7 +12,6 @@
 #include "components/commerce/core/commerce_constants.h"
 #include "components/safe_browsing/core/common/web_ui_constants.h"
 #include "device/vr/buildflags/buildflags.h"
-#include "extensions/buildflags/buildflags.h"
 #include "third_party/blink/public/common/chrome_debug_urls.h"
 
 
@@ -93,7 +92,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       content::kChromeUIProcessInternalsHost,
       content::kChromeUIServiceWorkerInternalsHost,
       content::kChromeUITracingHost,
-      content::kChromeUIUkmHost,
       content::kChromeUIWebRTCInternalsHost,
 #if BUILDFLAG(ENABLE_VR)
       content::kChromeUIWebXrInternalsHost,
@@ -117,10 +115,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
     BUILDFLAG(IS_ANDROID)
       kChromeUISandboxHost,
-#endif
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-      kChromeUIExtensionsHost,
-      kChromeUIExtensionsInternalsHost,
 #endif
       kChromeUIWebRtcLogsHost,
       kChromeUIWebNNInternalsHost,

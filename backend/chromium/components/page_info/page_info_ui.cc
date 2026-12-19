@@ -378,8 +378,6 @@ PageInfoUI::IdentityInfo::IdentityInfo()
 
 PageInfoUI::IdentityInfo::~IdentityInfo() = default;
 
-PageInfoUI::PageFeatureInfo::PageFeatureInfo()
-    : is_vr_presentation_in_headset(false) {}
 
 bool PageInfoUI::AdPersonalizationInfo::is_empty() const {
   return !has_joined_user_to_interest_group && accessed_topics.empty();

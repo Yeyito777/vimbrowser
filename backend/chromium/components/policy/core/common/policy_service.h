@@ -28,13 +28,8 @@ class PolicyServiceAndroid;
 }
 #endif
 
-// The PolicyService merges policies from all available sources, taking into
-// account their priorities. Policy clients can retrieve policy for their domain
-// and register for notifications on policy updates.
-//
-// The PolicyService is available from BrowserProcess as a global singleton.
-// There is also a PolicyService for browser-wide policies available from
-// BrowserProcess as a global singleton.
+// Browser and profile policy services expose the effective platform policies
+// and notify consumers when a domain changes.
 class POLICY_EXPORT PolicyService {
  public:
   class POLICY_EXPORT Observer : public base::CheckedObserver {
@@ -55,28 +50,8 @@ class POLICY_EXPORT PolicyService {
     // if the providers failed for example to load its policies cache.
     virtual void OnPolicyServiceInitialized(PolicyDomain domain) {}
 
-    // Invoked at most once for each |domain|, when the PolicyService becomes
-    // ready. If IsFirstPolicyLoadComplete() is false, then this will be invoked
-    // once all the policy providers have finished loading their policies for
-    // |domain|. The difference from |OnPolicyServiceInitialized| is that this
-    // will wait for cloud policies to be fetched when the local cache is not
-    // available, which may take some time depending on user's network.
+    // Invoked once the provider completes its first load for this domain.
     virtual void OnFirstPoliciesLoaded(PolicyDomain domain) {}
-  };
-
-  class POLICY_EXPORT ProviderUpdateObserver : public base::CheckedObserver {
-   public:
-    // Invoked when the contents of a policy update signaled by |provider| are
-    // available through PolicyService::GetPolicies.
-    // This is intentionally also called if the policy update signaled by
-    // |provider| did not change the effective policy values. Note that multiple
-    // policy updates by |provider| can result in a single call to this
-    // function, e.g. if a subsequent policy update is signaled before the
-    // previous one has been processed by the PolicyService.
-    // Also note that when this is called, PolicyService's Observers may not
-    // have been called with the update that triggered this call yet.
-    virtual void OnProviderUpdatePropagated(
-        ConfigurationPolicyProvider* provider) = 0;
   };
 
   virtual ~PolicyService() = default;
@@ -86,20 +61,9 @@ class POLICY_EXPORT PolicyService {
 
   virtual void RemoveObserver(PolicyDomain domain, Observer* observer) = 0;
 
-  // Observes propagation of policy updates by ConfigurationPolicyProviders.
-  virtual void AddProviderUpdateObserver(ProviderUpdateObserver* observer) = 0;
-  virtual void RemoveProviderUpdateObserver(
-      ProviderUpdateObserver* observer) = 0;
-
-  // Returns true if this PolicyService uses |provider| as one of its sources of
-  // policies.
-  virtual bool HasProvider(ConfigurationPolicyProvider* provider) const = 0;
-
   virtual const PolicyMap& GetPolicies(const PolicyNamespace& ns) const = 0;
 
-  // The PolicyService loads policy from several sources, and some require
-  // asynchronous loads. IsInitializationComplete() returns true once all
-  // sources have been initialized for the given |domain|.
+  // Platform policy initialization can be asynchronous.
   // It is safe to read policy from the PolicyService even if
   // IsInitializationComplete() is false; there will be an OnPolicyUpdated()
   // notification once new policies become available.
@@ -111,9 +75,7 @@ class POLICY_EXPORT PolicyService {
   // OnPolicyServiceInitialized() notification.
   virtual bool IsInitializationComplete(PolicyDomain domain) const = 0;
 
-  // The PolicyService loads policy from several sources, and some require
-  // asynchronous loads. IsFirstPolicyLoadComplete() returns true once all
-  // sources have loaded their initial policies for the given |domain|.
+  // True once the platform provider has loaded the initial policies.
   // It is safe to read policy from the PolicyService even if
   // IsFirstPolicyLoadComplete() is false; there will be an OnPolicyUpdated()
   // notification once new policies become available.
@@ -135,8 +97,6 @@ class POLICY_EXPORT PolicyService {
   // Get the PolicyService JNI bridge instance.
   virtual android::PolicyServiceAndroid* GetPolicyServiceAndroid() = 0;
 #endif
-  virtual void UseLocalTestPolicyProvider(
-      ConfigurationPolicyProvider* provider) = 0;
 };
 
 // A registrar that only observes changes to particular policies within the
@@ -177,24 +137,5 @@ class POLICY_EXPORT PolicyChangeRegistrar : public PolicyService::Observer {
 };
 
 }  // namespace policy
-
-namespace base {
-
-template <>
-struct ScopedObservationTraits<policy::PolicyService,
-                               policy::PolicyService::ProviderUpdateObserver> {
-  static void AddObserver(
-      policy::PolicyService* source,
-      policy::PolicyService::ProviderUpdateObserver* observer) {
-    source->AddProviderUpdateObserver(observer);
-  }
-  static void RemoveObserver(
-      policy::PolicyService* source,
-      policy::PolicyService::ProviderUpdateObserver* observer) {
-    source->RemoveProviderUpdateObserver(observer);
-  }
-};
-
-}  // namespace base
 
 #endif  // COMPONENTS_POLICY_CORE_COMMON_POLICY_SERVICE_H_

@@ -13,9 +13,7 @@
 #include "base/metrics/field_trial_list_including_low_anonymity.h"
 #include "base/strings/string_util.h"
 #include "components/variations/active_field_trials.h"
-#include "components/variations/net/variations_command_line.h"
-#include "components/variations/service/safe_seed_manager.h"
-#include "components/variations/synthetic_trials_active_group_id_provider.h"
+#include "components/variations/variations_command_line.h"
 
 namespace version_ui {
 namespace {
@@ -36,18 +34,6 @@ std::string GetActiveGroupNameAsString(
 
 }  // namespace
 
-std::string SeedTypeToUiString(variations::SeedType seed_type) {
-  switch (seed_type) {
-    case variations::SeedType::kRegularSeed:
-      // We only display if Safe or Null seed is used.
-      return std::string();
-    case variations::SeedType::kSafeSeed:
-      return "Safe";
-    case variations::SeedType::kNullSeed:
-      return "Null";
-  }
-}
-
 base::ListValue GetVariationsList() {
   std::vector<std::string> variations;
   base::FieldTrial::ActiveGroups active_groups;
@@ -60,23 +46,10 @@ base::ListValue GetVariationsList() {
   for (const auto& group : active_groups) {
     variations.push_back(GetActiveGroupNameAsString(group));
   }
-
-  // Synthetic field trials.
-  for (const variations::SyntheticTrialGroup& group :
-       variations::SyntheticTrialsActiveGroupIdProvider::GetInstance()
-           ->GetGroups()) {
-    variations.push_back(GetActiveGroupNameAsString(group.active_group()));
-  }
 #else
   // In release mode, display the hashes only.
   variations::GetFieldTrialActiveGroupIdsAsStrings(std::string_view(),
                                                    active_groups, &variations);
-
-  // Synthetic field trials.
-  std::vector<std::string> synthetic_field_trials;
-  variations::GetSyntheticTrialGroupIdsAsString(&synthetic_field_trials);
-  variations.insert(variations.end(), synthetic_field_trials.begin(),
-                    synthetic_field_trials.end());
 #endif
 
   base::ListValue variations_list;

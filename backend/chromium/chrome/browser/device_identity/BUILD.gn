@@ -19,7 +19,6 @@ source_set("device_identity") {
   ]
 
   deps = [
-    "//components/policy/proto",
     "//components/prefs",
     "//content/public/browser",
     "//services/network/public/cpp",

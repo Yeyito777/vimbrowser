@@ -17,7 +17,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/time/time.h"
-#include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/profiles/profile.h"
@@ -26,7 +25,6 @@
 #include "components/keyed_service/core/simple_factory_key.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "content/public/browser/host_zoom_map.h"
-#include "extensions/buildflags/buildflags.h"
 
 class PrefService;
 
@@ -36,9 +34,7 @@ class SequencedTaskRunner;
 }
 
 namespace policy {
-class ConfigurationPolicyProvider;
 class ProfilePolicyConnector;
-class ProfileCloudPolicyManager;
 }  // namespace policy
 
 namespace sync_preferences {
@@ -56,6 +52,9 @@ class ProfileImpl : public Profile {
   ProfileImpl& operator=(const ProfileImpl&) = delete;
   ~ProfileImpl() override;
 
+  // The configured parent may be relocated. Never follow a profile leaf.
+  static bool IsUsableProfileDirectory(const base::FilePath& path);
+
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
   // content::BrowserContext implementation:
@@ -66,7 +65,6 @@ class ProfileImpl : public Profile {
   storage::SpecialStoragePolicy* GetSpecialStoragePolicy() override;
   content::PlatformNotificationService* GetPlatformNotificationService()
       override;
-  content::PushMessagingService* GetPushMessagingService() override;
   content::StorageNotificationService* GetStorageNotificationService() override;
   content::SSLHostStateDelegate* GetSSLHostStateDelegate() override;
   content::BrowsingDataRemoverDelegate* GetBrowsingDataRemoverDelegate()
@@ -75,7 +73,6 @@ class ProfileImpl : public Profile {
       override;
   content::ClientHintsControllerDelegate* GetClientHintsControllerDelegate()
       override;
-  content::BackgroundFetchDelegate* GetBackgroundFetchDelegate() override;
   content::BackgroundSyncController* GetBackgroundSyncController() override;
   content::ReduceAcceptLanguageControllerDelegate*
   GetReduceAcceptLanguageControllerDelegate() override;
@@ -83,7 +80,6 @@ class ProfileImpl : public Profile {
   RetrieveInProgressDownloadManager() override;
   content::FileSystemAccessPermissionContext*
   GetFileSystemAccessPermissionContext() override;
-  content::ContentIndexProvider* GetContentIndexProvider() override;
   content::FederatedIdentityApiPermissionContextDelegate*
   GetFederatedIdentityApiPermissionContext() override;
   content::FederatedIdentityAutoReauthnPermissionContextDelegate*
@@ -111,15 +107,11 @@ class ProfileImpl : public Profile {
   Profile* GetOriginalProfile() override;
   const Profile* GetOriginalProfile() const override;
   bool IsChild() const override;
-  ExtensionSpecialStoragePolicy* GetExtensionSpecialStoragePolicy() override;
   PrefService* GetPrefs() override;
   const PrefService* GetPrefs() const override;
   ChromeZoomLevelPrefs* GetZoomLevelPrefs() override;
   PrefService* GetReadOnlyOffTheRecordPrefs() override;
   policy::SchemaRegistryService* GetPolicySchemaRegistryService() override;
-  policy::UserCloudPolicyManager* GetUserCloudPolicyManager() override;
-  policy::ProfileCloudPolicyManager* GetProfileCloudPolicyManager() override;
-  policy::CloudPolicyManager* GetCloudPolicyManager() override;
   policy::ProfilePolicyConnector* GetProfilePolicyConnector() override;
   const policy::ProfilePolicyConnector* GetProfilePolicyConnector()
       const override;
@@ -172,12 +164,6 @@ class ProfileImpl : public Profile {
   // Does final prefs initialization and calls Init().
   void OnLocaleReady(CreateMode create_mode);
 
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  void StopCreateSessionServiceTimer();
-
-  void EnsureSessionServiceCreated();
-#endif
-
   // Updates the ProfileAttributesStorage with the data from this profile.
   void UpdateSupervisedUserIdInStorage();
   void UpdateNameInStorage();
@@ -187,8 +173,6 @@ class ProfileImpl : public Profile {
   // Called after a profile is initialized, to record 'one per profile creation'
   // metrics relating to user prefs.
   void RecordPrefValuesAfterProfileInitialization();
-
-  policy::ConfigurationPolicyProvider* configuration_policy_provider();
 
   base::FilePath path_;
 
@@ -203,25 +187,9 @@ class ProfileImpl : public Profile {
   //  that the declaration occurs AFTER things it depends on as destruction
   //  happens in reverse order of declaration.
 
-  // TODO(mnissler, joaodasilva): The |profile_policy_connector_| provides the
-  // PolicyService that the |prefs_| depend on, and must outlive |prefs_|. This
-  // can be removed once |prefs_| becomes a KeyedService too.
-
-  // - |prefs_| depends on |profile_policy_connector_|
-  // - |profile_policy_connector_| depends on configuration_policy_provider(),
-  //   which can be:
-  //     - |user_cloud_policy_manager_|;
-  //     - |user_cloud_policy_manager_ash_|;
-  // - configuration_policy_provider() depends on |schema_registry_service_|
-
+  // Preferences depend on policy. The connector observes the schema registry,
+  // so it must be destroyed before that registry and after the preferences.
   std::unique_ptr<policy::SchemaRegistryService> schema_registry_service_;
-
-  // configuration_policy_provider() is either of these, or nullptr in some
-  // tests.
-  std::unique_ptr<policy::UserCloudPolicyManager> user_cloud_policy_manager_;
-  std::unique_ptr<policy::ProfileCloudPolicyManager>
-      profile_cloud_policy_manager_;
-
   std::unique_ptr<policy::ProfilePolicyConnector> profile_policy_connector_;
 
   // Keep `prefs_` on top for destruction order because `dummy_otr_prefs_`,
@@ -231,14 +199,6 @@ class ProfileImpl : public Profile {
   std::unique_ptr<sync_preferences::PrefServiceSyncable> prefs_;
   std::unique_ptr<sync_preferences::PrefServiceSyncable> dummy_otr_prefs_;
   PrefChangeRegistrar pref_change_registrar_;
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  scoped_refptr<ExtensionSpecialStoragePolicy>
-      extension_special_storage_policy_;
-#endif
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-  base::OneShotTimer create_session_service_timer_;
-#endif
 
   std::map<OTRProfileID, std::unique_ptr<Profile>> otr_profiles_;
 

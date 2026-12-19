@@ -39,8 +39,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/render_accessibility.mojom-blink.h"
@@ -981,75 +979,6 @@ void AXObjectCacheImpl::UpdateLifecycleIfNeeded(Document& document) {
   document.View()->UpdateAllLifecyclePhasesExceptPaint(
       DocumentUpdateReason::kAccessibility);
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void AXObjectCacheImpl::AddLayerXrHitTestEntries(
-    const cc::Layer* layer,
-    HashMap<DOMNodeId, int>& order_map) {
-  const std::vector<cc::ElementId>* hit_test_order = layer->xr_hit_test_order();
-  if (!hit_test_order) {
-    return;
-  }
-
-  for (cc::ElementId element_id : *hit_test_order) {
-    DOMNodeId dom_node_id = DOMNodeIdFromCompositorElementId(element_id);
-    if (dom_node_id != kInvalidDOMNodeId) {
-      int next_paint_order = order_map.size() + 1;
-      order_map.Set(dom_node_id, next_paint_order);
-    }
-  }
-}
-
-// TODO(435244283): This approach has some limitations, notably
-// that different widgets have independent and overlapping paint
-// orders (so multi-widget scenarios may fail), and that there
-// may be temporary inconsistency of paint order in the same widget
-// due to timing of serialization. May need follow-up fixes.
-void AXObjectCacheImpl::ComputeXrHitTestOrder(
-    HashMap<DOMNodeId, int>& dom_node_hit_test_order_map) {
-  CHECK(blink::features::IsXrDevice());
-
-  dom_node_hit_test_order_map.clear();
-  Document& document = GetDocument();
-  if (LocalFrameView* local_frame_view = document.View()) {
-    if (cc::Layer* root_layer = local_frame_view->RootCcLayer()) {
-      AXObject* root_ax_object = Root();
-      if (!root_ax_object) {
-        LOG(ERROR)
-            << "AXObjectCacheImpl::ComputeXrHitTestOrder() Root() is null";
-        return;
-      }
-
-      // Build the hit test order map by collecting entries from the root
-      // layer and its direct children.
-      AddLayerXrHitTestEntries(root_layer, dom_node_hit_test_order_map);
-      for (const auto& child : root_layer->children()) {
-        AddLayerXrHitTestEntries(child.get(), dom_node_hit_test_order_map);
-        CHECK(
-            child.get()->children().empty());  // Tree should have only 2 levels
-      }
-    }
-  }
-}
-
-void AXObjectCacheImpl::ApplyXrHitTestOrder(
-    const HashMap<DOMNodeId, int>& order_map) {
-  CHECK(blink::features::IsXrDevice());
-
-  AXObject* root_ax_object = Root();
-  if (!root_ax_object) {
-    LOG(ERROR) << "AXObjectCacheImpl::ApplyXrHitTestOrder() Root() is null";
-    return;
-  }
-
-  // Recursively traverse the AXObject tree to apply the computed hit test
-  // order.
-  Document& document = GetDocument();
-  root_ax_object->AnnotateXrHitTestOrder(document, order_map,
-                                         /*inherited_paint_order*/ 0);
-}
-
-#endif
 
 void AXObjectCacheImpl::UpdateAXForAllDocuments() {
 #if DCHECK_IS_ON()
@@ -6128,30 +6057,6 @@ void AXObjectCacheImpl::AddDirtyObjectToSerializationQueue(
   }
 }
 
-void AXObjectCacheImpl::MaybeSendCanvasHasNonTrivialFallbackUKM(
-    const AXObject* ax_canvas) {
-  if (!ax_canvas->ChildCountIncludingIgnored()) {
-    // Canvas does not have fallback.
-    return;
-  }
-
-  if (ax_canvas->ChildCountIncludingIgnored() == 1 &&
-      ui::IsText(ax_canvas->FirstChildIncludingIgnored()->RoleValue())) {
-    // Ignore a fallback if it's just a single piece of text, as we are
-    // looking for advanced uses of canvas fallbacks.
-    return;
-  }
-
-  has_emitted_canvas_fallback_ukm_ = true;  // Stop checking.
-
-  ukm::UkmRecorder* ukm_recorder = GetDocument().UkmRecorder();
-  DCHECK(ukm_recorder);
-  ukm::builders::Accessibility_CanvasHasNonTrivialFallback(
-      GetDocument().UkmSourceID())
-      .SetSeen(true)
-      .Record(ukm_recorder);
-}
-
 void AXObjectCacheImpl::GetUpdatesAndEventsForSerialization(
     std::vector<ui::AXTreeUpdate>& updates,
     std::vector<ui::AXEvent>& events,
@@ -6239,12 +6144,6 @@ void AXObjectCacheImpl::GetUpdatesAndEventsForSerialization(
       // node from changed_bounds_ids_ to avoid sending it in
       // SerializeLocationChanges() later.
       changed_bounds_ids_.erase(id);
-
-      // Record advanced uses of canvas fallbacks.
-      if (!has_emitted_canvas_fallback_ukm_ &&
-          node_data.role == ax::mojom::blink::Role::kCanvas) {
-        MaybeSendCanvasHasNonTrivialFallbackUKM(ObjectFromAXID(node_data.id));
-      }
     }
 
     DCHECK(already_serialized_ids.Contains(obj->AXObjectID()))

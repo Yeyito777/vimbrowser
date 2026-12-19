@@ -1,160 +1,131 @@
-// Copyright 2014 The Chromium Authors
+// Copyright 2015 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 #include "components/policy/core/browser/browser_policy_connector.h"
 
 #include <stddef.h>
-
-#include <algorithm>
-#include <memory>
-#include <string>
-#include <string_view>
 #include <utility>
+#include <vector>
 
+#include "base/check.h"
 #include "base/check_is_test.h"
-#include "base/command_line.h"
-#include "base/functional/bind.h"
-#include "base/logging.h"
-#include "base/strings/strcat.h"
-#include "base/task/single_thread_task_runner.h"
-#include "base/trace_event/trace_event.h"
-#include "components/policy/core/common/cloud/cloud_policy_refresh_scheduler.h"
-#include "components/policy/core/common/cloud/device_management_service.h"
+#include "components/policy/core/common/chrome_schema.h"
 #include "components/policy/core/common/configuration_policy_provider.h"
-#include "components/policy/core/common/policy_pref_names.h"
-#include "components/policy/core/common/policy_statistics_collector.h"
-#include "components/policy/core/common/policy_switches.h"
-#include "components/policy/policy_constants.h"
-#include "components/prefs/pref_registry_simple.h"
-#include "components/signin/public/identity_manager/account_managed_status_finder.h"
+#include "components/policy/core/common/policy_namespace.h"
+#include "components/policy/core/common/policy_service.h"
+#include "components/policy/core/common/policy_service_impl.h"
+#include "ui/base/resource/resource_bundle.h"
 
 namespace policy {
 
 namespace {
 
-// The URL for the device management server.
-const char kDefaultDeviceManagementServerUrl[] =
-    "https://m.google.com/devicemanagement/data/api";
-
-const char kDefaultEncryptedReportingServerUrl[] =
-    "https://chromereporting-pa.googleapis.com/v1/record";
-
-// The URL for the realtime reporting server.
-const char kDefaultRealtimeReportingServerUrl[] =
-    "https://chromereporting-pa.googleapis.com/v1/events";
-
-// The URL suffix for the File Storage Server endpoint in DMServer. File Storage
-// Server receives the requests on this URL.
-const char kFileStorageServerUploadUrlSuffixForDMServer[] = "/upload";
-
-DeviceManagementService* g_device_management_service_for_testing = nullptr;
+// Used in BrowserPolicyConnector::SetPolicyProviderForTesting.
+bool g_created_policy_service = false;
+ConfigurationPolicyProvider* g_testing_provider = nullptr;
+PolicyService* g_testing_policy_service = nullptr;
 
 }  // namespace
 
 BrowserPolicyConnector::BrowserPolicyConnector(
-    const HandlerListFactory& handler_list_factory)
-    : BrowserPolicyConnectorBase(handler_list_factory) {
+    const HandlerListFactory& handler_list_factory) {
+  // Initialize the SchemaRegistry with the Chrome schema before creating any
+  // of the policy providers in subclasses.
+  const Schema& chrome_schema = policy::GetChromeSchema();
+  handler_list_ = handler_list_factory.Run(chrome_schema);
+  schema_registry_.RegisterComponent(
+      PolicyNamespace(POLICY_DOMAIN_CHROME, std::string()), chrome_schema);
 }
 
-BrowserPolicyConnector::~BrowserPolicyConnector() = default;
-
-void BrowserPolicyConnector::InitInternal(
-    PrefService* local_state,
-    std::unique_ptr<DeviceManagementService> device_management_service) {
-  device_management_service_ = std::move(device_management_service);
-
-  policy_statistics_collector_ =
-      std::make_unique<policy::PolicyStatisticsCollector>(
-          base::BindRepeating(&GetChromePolicyDetails), GetChromeSchema(),
-          GetPolicyService(), local_state,
-          base::SingleThreadTaskRunner::GetCurrentDefault());
-  policy_statistics_collector_->Initialize();
+BrowserPolicyConnector::~BrowserPolicyConnector() {
+  if (is_initialized()) {
+    // Early startup failure may bypass BrowserProcessImpl::StartTearDown().
+    Shutdown();
+  }
 }
 
 void BrowserPolicyConnector::Shutdown() {
-  BrowserPolicyConnectorBase::Shutdown();
-  device_management_service_.reset();
-  policy_statistics_collector_.reset();
+  is_initialized_ = false;
+  if (auto* provider = GetPlatformProvider()) {
+    provider->Shutdown();
+  }
+  // Drop g_testing_provider so that tests executed with --single-process-tests
+  // can call SetPolicyProviderForTesting() again. It is still owned by the
+  // test.
+  g_testing_provider = nullptr;
+  g_created_policy_service = false;
 }
 
-void BrowserPolicyConnector::ScheduleServiceInitialization(
-    int64_t delay_milliseconds) {
-  // Skip device initialization if the BrowserPolicyConnector was never
-  // initialized (unit tests).
-  if (device_management_service_)
-    device_management_service_->ScheduleInitialization(delay_milliseconds);
-  else
+const Schema& BrowserPolicyConnector::GetChromeSchema() const {
+  return policy::GetChromeSchema();
+}
+
+CombinedSchemaRegistry* BrowserPolicyConnector::GetSchemaRegistry() {
+  return &schema_registry_;
+}
+
+PolicyService* BrowserPolicyConnector::GetPolicyService() {
+  if (g_testing_policy_service)
+    return g_testing_policy_service;
+
+  if (policy_service_)
+    return policy_service_.get();
+
+  DCHECK(!is_initialized_);
+  is_initialized_ = true;
+
+  if (!g_testing_provider) {
+    platform_provider_ = CreatePlatformProvider();
+  }
+  auto* provider = GetPlatformProvider();
+  if (provider) {
+    provider->Init(GetSchemaRegistry());
+  }
+  g_created_policy_service = true;
+  policy_service_ = std::make_unique<PolicyServiceImpl>(provider);
+  return policy_service_.get();
+}
+
+const ConfigurationPolicyHandlerList*
+BrowserPolicyConnector::GetHandlerList() const {
+  return handler_list_.get();
+}
+
+// static
+void BrowserPolicyConnector::SetPolicyProviderForTesting(
+    ConfigurationPolicyProvider* provider) {
+  // If this function is used by a test then it must be called before the
+  // browser is created, and GetPolicyService() gets called.
+  CHECK(!g_created_policy_service);
+  g_testing_provider = provider;
+}
+
+// static
+void BrowserPolicyConnector::SetPolicyServiceForTesting(
+    PolicyService* policy_service) {
+  g_testing_policy_service = policy_service;
+}
+
+void BrowserPolicyConnector::NotifyWhenResourceBundleReady(
+    base::OnceClosure closure) {
+  DCHECK(!ui::ResourceBundle::HasSharedInstance());
+  resource_bundle_callbacks_.push_back(std::move(closure));
+}
+
+ConfigurationPolicyProvider* BrowserPolicyConnector::GetPlatformProvider() {
+  if (g_testing_provider) {
     CHECK_IS_TEST();
-}
-
-bool BrowserPolicyConnector::ProviderHasPolicies(
-    const ConfigurationPolicyProvider* provider) const {
-  if (!provider || !provider->is_active()) {
-    return false;
+    return g_testing_provider;
   }
-  for (const auto& pair : provider->policies()) {
-    if (!pair.second.empty())
-      return true;
-  }
-  return false;
+  return platform_provider_.get();
 }
 
-std::string BrowserPolicyConnector::GetDeviceManagementUrl() const {
-  return GetUrlOverride(switches::kDeviceManagementUrl,
-                        kDefaultDeviceManagementServerUrl);
-}
-
-std::string BrowserPolicyConnector::GetRealtimeReportingUrl() const {
-  return GetUrlOverride(switches::kRealtimeReportingUrl,
-                        kDefaultRealtimeReportingServerUrl);
-}
-
-std::string BrowserPolicyConnector::GetEncryptedReportingUrl() const {
-  return GetUrlOverride(switches::kEncryptedReportingUrl,
-                        kDefaultEncryptedReportingServerUrl);
-}
-
-std::string BrowserPolicyConnector::GetFileStorageServerUploadUrl() const {
-  return GetUrlOverride(
-      switches::kFileStorageServerUploadUrl,
-      // The default URL for File Storage Server upload endpoint is
-      // extension of the DMServer URL.
-      base::StrCat({GetDeviceManagementUrl(),
-                    kFileStorageServerUploadUrlSuffixForDMServer}));
-}
-
-std::string BrowserPolicyConnector::GetUrlOverride(
-    const char* flag,
-    std::string_view default_value) const {
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  if (command_line->HasSwitch(flag)) {
-    if (IsCommandLineSwitchSupported())
-      return command_line->GetSwitchValueASCII(flag);
-    else
-      LOG(WARNING) << flag << " not supported on this channel";
-  }
-  return std::string(default_value);
-}
-
-DeviceManagementService*
-BrowserPolicyConnector::GetTestDeviceManagementService() {
-  return g_device_management_service_for_testing;
-}
-
-// static
-void BrowserPolicyConnector::SetDeviceManagementServiceForTesting(
-    DeviceManagementService* device_management_service) {
-  g_device_management_service_for_testing = device_management_service;
-}
-
-// static
-void BrowserPolicyConnector::RegisterPrefs(PrefRegistrySimple* registry) {
-  registry->RegisterIntegerPref(
-      policy_prefs::kUserPolicyRefreshRate,
-      CloudPolicyRefreshScheduler::kDefaultRefreshDelayMs);
-  registry->RegisterBooleanPref(
-      policy_prefs::kCloudManagementEnrollmentMandatory, false);
+void BrowserPolicyConnector::OnResourceBundleCreated() {
+  std::vector<base::OnceClosure> resource_bundle_callbacks;
+  std::swap(resource_bundle_callbacks, resource_bundle_callbacks_);
+  for (auto& closure : resource_bundle_callbacks)
+    std::move(closure).Run();
 }
 
 }  // namespace policy

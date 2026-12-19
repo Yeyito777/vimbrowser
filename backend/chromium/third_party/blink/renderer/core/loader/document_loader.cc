@@ -51,7 +51,6 @@
 #include "base/uuid.h"
 #include "build/build_config.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "services/network/public/cpp/header_util.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
@@ -130,7 +129,6 @@
 #include "third_party/blink/renderer/core/loader/preload_helper.h"
 #include "third_party/blink/renderer/core/loader/progress_tracker.h"
 #include "third_party/blink/renderer/core/loader/subresource_filter.h"
-#include "third_party/blink/renderer/core/mobile_metrics/mobile_friendliness_checker.h"
 #include "third_party/blink/renderer/core/navigation_api/navigation_api.h"
 #include "third_party/blink/renderer/core/origin_trials/origin_trial_context.h"
 #include "third_party/blink/renderer/core/page/focus_controller.h"
@@ -792,8 +790,6 @@ DocumentLoader::CreateWebNavigationParamsToCloneDocument() {
   if (RuntimeEnabledFeatures::GeolocationElementEnabled(
           frame_->DomWindow()->GetExecutionContext()) ||
       RuntimeEnabledFeatures::UserMediaElementEnabled(
-          frame_->DomWindow()->GetExecutionContext()) ||
-      RuntimeEnabledFeatures::InstallElementEnabled(
           frame_->DomWindow()->GetExecutionContext())) {
     params->initial_permission_statuses =
         ConvertPermissionStatusHashMapToFlatMap(
@@ -2783,8 +2779,6 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
       (RuntimeEnabledFeatures::GeolocationElementEnabled(
            frame_->DomWindow()->GetExecutionContext()) ||
        RuntimeEnabledFeatures::UserMediaElementEnabled(
-           frame_->DomWindow()->GetExecutionContext()) ||
-       RuntimeEnabledFeatures::InstallElementEnabled(
            frame_->DomWindow()->GetExecutionContext()))) {
     CachedPermissionStatus::From(frame_->DomWindow())
         ->SetPermissionStatusMap(
@@ -3499,10 +3493,6 @@ void DocumentLoader::RecordUseCountersForCommit() {
     CountUse(WebFeature::kZstdContentEncodingForNavigation);
     if (frame_->IsOutermostMainFrame()) {
       CountUse(WebFeature::kZstdContentEncodingForMainFrameNavigation);
-      ukm::builders::MainFrameNavigation_ZstdContentEncoding builder(
-          ukm_source_id_);
-      builder.SetUsedZstd(true);
-      builder.Record(frame_->GetDocument()->UkmRecorder());
     } else {
       CountUse(WebFeature::kZstdContentEncodingForSubFrameNavigation);
     }

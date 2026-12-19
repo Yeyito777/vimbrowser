@@ -13,7 +13,6 @@
 
 #include "base/byte_count.h"
 #include "base/memory/raw_ptr.h"
-#include "base/memory/read_only_shared_memory_region.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "content/common/buildflags.h"
@@ -379,12 +378,6 @@ class CONTENT_EXPORT RenderFrameObserver {
   virtual bool OnAssociatedInterfaceRequestForFrame(
       const std::string& interface_name,
       mojo::ScopedInterfaceEndpointHandle* handle);
-
-  // The dropped frames metrics is shared over shared-memory. The
-  // interested observer should invalidate |shared_memory| (by std::move()'ing
-  // it), and return true. All other observers should return false (default).
-  virtual bool SetUpDroppedFramesReporting(
-      base::ReadOnlySharedMemoryRegion& shared_memory_dropped_frames);
 
   RenderFrame* render_frame() const;
 

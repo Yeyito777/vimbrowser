@@ -16,7 +16,6 @@
 #include "components/services/app_service/public/cpp/icon_info.h"
 #include "components/sync/protocol/web_app_specifics.pb.h"
 #include "components/webapps/common/web_app_id.h"
-#include "content/browser/background_fetch/background_fetch.pb.h"
 #include "third_party/blink/public/common/manifest/manifest.h"
 #include "third_party/blink/public/common/safe_url_pattern.h"
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom-forward.h"
@@ -34,7 +33,7 @@ using RepeatedIconInfosProto =
     const ::google::protobuf::RepeatedPtrField<::sync_pb::WebAppIconInfo>;
 
 using RepeatedImageResourceProto =
-    const ::google::protobuf::RepeatedPtrField<content::proto::ImageResource>;
+    const ::google::protobuf::RepeatedPtrField<proto::ImageResource>;
 
 using RepeatedUrlPatternProto =
     ::google::protobuf::RepeatedPtrField<proto::UrlPattern>;
@@ -57,7 +56,7 @@ sync_pb::WebAppIconInfo_Purpose IconInfoPurposeToSyncPurpose(
 sync_pb::WebAppIconInfo AppIconInfoToSyncProto(const apps::IconInfo& icon_info);
 
 // Use the given |image_resource| to populate a |ImageResource| proto.
-content::proto::ImageResource AppImageResourceToProto(
+proto::ImageResource AppImageResourceToProto(
     const blink::Manifest::ImageResource& image_resource);
 
 RunOnOsLoginMode ToRunOnOsLoginMode(proto::WebApp::RunOnOsLoginMode mode);

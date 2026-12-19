@@ -290,12 +290,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual void SetEmbeddingToken(
       const base::UnguessableToken& embedding_token) = 0;
 
-  // Returns the embedding token for this frame or nullopt if the frame hasn't
-  // committed a navigation. This token changes when a new document is committed
-  // in this WebLocalFrame.
-  virtual const std::optional<base::UnguessableToken>& GetEmbeddingToken()
-      const = 0;
-
   // "Returns true if the frame the document belongs to, or any of its ancestor
   // nodes (within the frame tree) is a fenced frame. See
   // blink::Frame::IsInFencedFrameTree() for more details.

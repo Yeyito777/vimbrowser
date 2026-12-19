@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=f36f84ecd8c6d993663db5567a8a73c248a1fda6$
+// $hash=0cc0552b870d672cb188eb3aa6602c5ffd35829a$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_APP_CAPI_H_
@@ -43,7 +43,6 @@
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_browser_process_handler_capi.h"
 #include "include/capi/cef_command_line_capi.h"
-#include "include/capi/cef_render_process_handler_capi.h"
 #include "include/capi/cef_resource_bundle_handler_capi.h"
 #include "include/capi/cef_scheme_capi.h"
 
@@ -99,12 +98,6 @@ typedef struct _cef_app_t {
   /// function is called on multiple threads in the browser process.
   ///
   struct _cef_browser_process_handler_t* (CEF_CALLBACK *get_browser_process_handler)(struct _cef_app_t* self);
-
-  ///
-  /// Return the handler for functionality specific to the render process. This
-  /// function is called on the render process main thread.
-  ///
-  struct _cef_render_process_handler_t* (CEF_CALLBACK *get_render_process_handler)(struct _cef_app_t* self);
 } cef_app_t;
 
 

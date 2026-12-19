@@ -12,10 +12,8 @@ namespace memory_system {
 
 struct DispatcherParameters;
 struct GwpAsanParameters;
-struct ProfilingClientParameters;
 
-// The memory system. The memory system represents multiple memory components,
-// i.e. GWP-ASan or Profiling Client, and takes care of proper initialization.
+// Initializes GWP-ASan and allocation observers.
 class MemorySystem {
  public:
   MemorySystem();
@@ -25,8 +23,6 @@ class MemorySystem {
   // optional is given for a component, it will not be initialized.
   void Initialize(
       const std::optional<GwpAsanParameters>& gwp_asan_parameters,
-      const std::optional<ProfilingClientParameters>&
-          profiling_client_parameters,
       const std::optional<DispatcherParameters>& dispatcher_parameters);
 
  private:

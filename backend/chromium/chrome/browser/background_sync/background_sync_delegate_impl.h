@@ -27,10 +27,6 @@ class HostContentSettingsMap;
 class ScopedKeepAlive;
 class ScopedProfileKeepAlive;
 
-namespace ukm {
-class UkmBackgroundRecorderService;
-}  // namespace ukm
-
 // Chrome's customization of the logic in components/background_sync
 class BackgroundSyncDelegateImpl
     : public background_sync::BackgroundSyncDelegate,
@@ -64,9 +60,6 @@ class BackgroundSyncDelegateImpl
   CreateBackgroundSyncEventKeepAlive() override;
 #endif
 
-  void GetUkmSourceId(
-      const url::Origin& origin,
-      base::OnceCallback<void(std::optional<ukm::SourceId>)> callback) override;
   void Shutdown() override;
   HostContentSettingsMap* GetHostContentSettingsMap() override;
   bool IsProfileOffTheRecord() override;
@@ -93,8 +86,6 @@ class BackgroundSyncDelegateImpl
  private:
   raw_ptr<Profile, DanglingUntriaged> profile_;
   bool off_the_record_;
-  raw_ptr<ukm::UkmBackgroundRecorderService, DanglingUntriaged>
-      ukm_background_service_;
   // Same lifetime as |profile_|.
   raw_ptr<site_engagement::SiteEngagementService, DanglingUntriaged>
       site_engagement_service_;

@@ -545,7 +545,6 @@ QueueTraits FrameSchedulerImpl::CreateQueueTraitsForTaskType(TaskType type) {
     case TaskType::kMiscPlatformAPI:
     case TaskType::kFontLoading:
     case TaskType::kApplicationLifeCycle:
-    case TaskType::kBackgroundFetch:
     case TaskType::kPermission:
     case TaskType::kWakeLock:
     case TaskType::kStorage:

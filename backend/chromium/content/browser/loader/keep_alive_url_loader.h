@@ -27,7 +27,6 @@
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/url_request/url_request.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
@@ -46,7 +45,6 @@ class URLLoaderThrottle;
 
 namespace content {
 
-class KeepAliveRequestTracker;
 class KeepAliveRequestBrowserTestBase;
 class KeepAliveURLLoaderService;
 class PolicyContainerHost;
@@ -135,7 +133,6 @@ class CONTENT_EXPORT KeepAliveURLLoader
       scoped_refptr<PolicyContainerHost> policy_container_host,
       WeakDocumentPtr weak_document_ptr,
       net::NetworkIsolationKey network_isolation_key,
-      std::optional<ukm::SourceId> ukm_source_id,
       StoragePartitionImpl* storage_partition,
       URLLoaderThrottlesGetter throttles_getter,
       base::PassKey<KeepAliveURLLoaderService>);
@@ -454,12 +451,6 @@ class CONTENT_EXPORT KeepAliveURLLoader
 
   // The network isolation key of the document that initiates this loader.
   const net::NetworkIsolationKey network_isolation_key_;
-
-  // The UKM source ID used by `request_tracker_`.
-  std::optional<ukm::SourceId> ukm_source_id_;
-
-  // The trackers to record the browser-side UKM metrics for this request.
-  std::vector<std::unique_ptr<KeepAliveRequestTracker>> request_trackers_;
 
   // The StoragePartition that initiates this loader.
   // It is ensured to outlive this because it owns KeepAliveURLLoaderService

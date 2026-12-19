@@ -6,16 +6,11 @@
 #define CONTENT_BROWSER_MEDIA_WEBAUDIO_AUDIO_CONTEXT_MANAGER_IMPL_H_
 
 #include "base/gtest_prod_util.h"
-#include "base/memory/raw_ptr.h"
-#include "base/time/time.h"
+#include "base/containers/flat_set.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/document_service.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "third_party/blink/public/mojom/webaudio/audio_context_manager.mojom.h"
-
-namespace base {
-class TickClock;
-}
 
 namespace content {
 
@@ -51,8 +46,6 @@ class CONTENT_EXPORT AudioContextManagerImpl final
   void AudioContextCreated(uint32_t audio_context_id) final;
   void AudioContextClosed(uint32_t audio_context_id) final;
 
-  void set_clock_for_testing(base::TickClock* clock) { clock_ = clock; }
-
  private:
   explicit AudioContextManagerImpl(
       RenderFrameHost& render_frame_host,
@@ -63,18 +56,8 @@ class CONTENT_EXPORT AudioContextManagerImpl final
                            TracksMaxConcurrentContexts);
   FRIEND_TEST_ALL_PREFIXES(AudioContextManagerImplTest, NoContextsCreated);
 
-  // Send measured audible duration to UKM database.
-  void RecordAudibleTime(base::TimeDelta);
-
-  // To track pending audible time. Stores ID of AudioContext (uint32_t) and
-  // the start time of audible period (base::TimeTicks).
-  base::flat_map<uint32_t, base::TimeTicks> pending_audible_durations_;
-
-  // Clock used to calculate time between start and stop event. Can be override
-  // by tests.
-  // It is not owned by the implementation.
-  raw_ptr<const base::TickClock> clock_;
-
+  // Reject duplicate start notifications from the renderer.
+  base::flat_set<uint32_t> audible_context_ids_;
   // The set of currently active AudioContexts in the frame. Used to track the
   // maximum number of concurrent contexts.
   base::flat_set<uint32_t> concurrent_audio_context_ids_;

@@ -20,6 +20,7 @@
 #include "config.h"
 #include "include/base/cef_weak_ptr.h"
 #include "include/cef_request_context.h"
+#include "include/internal/vimbrowser_private_api.h"
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_browser_view.h"
 #include "include/views/cef_button_delegate.h"
@@ -65,6 +66,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void OnClientBeforeClose(BrowserClient* client);
   void OnClientLoadStart(BrowserClient* client, const std::string& url);
   void OnClientLoadEnd(BrowserClient* client);
+  void NotifyPageReady(uint64_t tab_id);
   void OnClientAddressChange(BrowserClient* client, const std::string& url);
   void OnClientAudioStateChanged(BrowserClient* client, bool audible);
   void OnClientTitleChange(BrowserClient* client, const std::string& title);
@@ -74,11 +76,8 @@ class BrowserWindow final : public CefWindowDelegate,
                                   bool can_go_forward);
   bool CanClientReceiveFocus(BrowserClient* client,
                              cef_focus_source_t source);
-  bool OnClientProcessMessage(BrowserClient* client,
-                              CefRefPtr<CefBrowser> browser,
-                              CefRefPtr<CefFrame> frame,
-                              CefProcessId source_process,
-                              CefRefPtr<CefProcessMessage> message);
+  void OnEditableFocusChanged(BrowserClient* client, CefRefPtr<CefFrame> frame,
+                              std::string purpose);
   bool OnClientDoClose(BrowserClient* client);
   bool OnClientBeforePopup(BrowserClient* client,
                            CefRefPtr<BrowserClient> popup_client,
@@ -446,16 +445,15 @@ class BrowserWindow final : public CefWindowDelegate,
     uint64_t tab_id;
     uint64_t sequence;
     std::chrono::steady_clock::time_point deadline;
+    bool wait_for_load;
     std::vector<std::string> argv;
     IpcReplyCallback reply;
   };
-  void NotifyPageReady(uint64_t tab_id);
   void ResumePageCommand(uint64_t sequence, bool timeout);
   void CancelPageCommand(uint64_t tab_id);
   void DispatchIpcCommand(const std::vector<std::string>& argv,
                           IpcReplyCallback reply);
   std::string HandleSyncIpcCommand(const std::vector<std::string>& argv);
-  void CompleteJsIpcRequest(uint64_t request_id, std::string response);
   std::string FrameTreeJson(uint64_t tab_id) const;
   void HandleInputIpcCommand(const std::string& command,
                              uint64_t tab_id,
@@ -464,13 +462,10 @@ class BrowserWindow final : public CefWindowDelegate,
   void HandleInspectControlsIpcCommand(uint64_t tab_id,
                                        std::string encoded_query,
                                        IpcReplyCallback reply);
-  void HandleHtmlIpcCommand(uint64_t tab_id,
-                            std::string frame_id,
-                            bool text,
-                            IpcReplyCallback reply);
-  void HandleJsIpcCommand(uint64_t tab_id,
-                          std::string frame_id,
-                          std::string code,
+  void RunDocumentCommand(uint64_t tab_id,
+                          const std::string& frame_id,
+                          vimbrowser_document_command_t command,
+                          const std::string& source,
                           IpcReplyCallback reply,
                           int timeout_ms = 10000);
   void ReadJsFileForIpc(uint64_t tab_id,
@@ -844,7 +839,6 @@ class BrowserWindow final : public CefWindowDelegate,
   uint64_t a26_page_focus_generation_ = 0;
   int a26_last_control_id_ = 0;
   uint64_t next_folder_id_ = 1;
-  uint64_t next_ipc_request_id_ = 1;
   int page_search_browser_id_ = 0;
   std::atomic<bool> sidebar_mouse_watcher_running_{false};
   std::atomic<int> sidebar_mouse_screen_x_{0};
@@ -872,7 +866,6 @@ class BrowserWindow final : public CefWindowDelegate,
   SidebarPromptContext sidebar_prompt_;
   std::optional<PendingPageCommand> pending_page_;
   uint64_t page_sequence_ = 0;
-  std::unordered_map<uint64_t, IpcReplyCallback> pending_js_ipc_;
   FileChooserUpload file_chooser_upload_;
 
   CefRefPtr<CefWindow> window_;

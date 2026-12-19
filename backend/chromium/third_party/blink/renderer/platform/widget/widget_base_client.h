@@ -42,10 +42,6 @@ class WidgetBaseClient {
   // Called when a compositing update is first requested.
   virtual void OnCommitRequested() {}
 
-  // Called to record the time taken to dispatch rAF aligned input.
-  virtual void RecordDispatchRafAlignedInputTime(
-      base::TimeTicks raf_aligned_input_start_time) {}
-
   // Called to update the document lifecycle, advance the state of animations
   // and dispatch rAF.
   virtual void BeginMainFrame(const viz::BeginFrameArgs& args) = 0;
@@ -57,39 +53,22 @@ class WidgetBaseClient {
   // TODO(crbug.com/704763): Remove the need for this.
   virtual void SetSuppressFrameRequestsWorkaroundFor704763Only(bool) {}
 
-  // Called when main frame metrics are desired. The local frame's UKM
-  // aggregator must be informed that collection is starting for the
-  // frame.
+  // Collect local stage durations for compositor latency traces.
   virtual void RecordStartOfFrameMetrics() {}
 
-  // Called when a main frame time metric should be emitted, along with
-  // any metrics that depend upon the main frame total time.
-  virtual void RecordEndOfFrameMetrics(
-      base::TimeTicks frame_begin_time,
-      cc::ActiveFrameSequenceTrackers trackers) {}
+  virtual void RecordEndOfFrameMetrics() {}
 
-  // Return metrics information for the stages of BeginMainFrame. This is
-  // ultimately implemented by Blink's LocalFrameUKMAggregator. It must be a
-  // distinct call from the FrameMetrics above because the BeginMainFrameMetrics
-  // for compositor latency must be gathered before the layer tree is
-  // committed to the compositor, which is before the call to
-  // RecordEndOfFrameMetrics.
+  // Transfer the completed Blink stages before the compositor commit.
   virtual std::unique_ptr<cc::BeginMainFrameMetrics>
   GetBeginMainFrameMetrics() {
     return nullptr;
   }
 
-  // Methods called to mark the beginning and end of the
-  // LayerTreeHost::UpdateLayers method. Only called when gathering main frame
-  // UMA and UKM. That is, when RecordStartOfFrameMetrics has been called, and
-  // before RecordEndOfFrameMetrics has been called.
+  // Layer tree update notifications.
   virtual void BeginUpdateLayers() {}
   virtual void EndUpdateLayers() {}
 
-  // Methods called to mark the beginning and end of a commit to the impl
-  // thread for a frame. Only called when gathering main frame
-  // UMA and UKM. That is, when RecordStartOfFrameMetrics has been called, and
-  // before RecordEndOfFrameMetrics has been called.
+  // Compositor commit notifications.
   virtual void BeginCommitCompositorFrame() {}
   virtual void EndCommitCompositorFrame(base::TimeTicks commit_start_time,
                                         base::TimeTicks commit_finish_time) {}
@@ -154,10 +133,6 @@ class WidgetBaseClient {
 
   // Call to request an animation frame from the compositor.
   virtual void ScheduleAnimation(bool urgent) {}
-
-  // TODO(bokan): Temporary to unblock synthetic gesture events running under
-  // VR. https://crbug.com/940063
-  virtual bool ShouldAckSyntheticInputImmediately() { return false; }
 
   // Apply the visual properties.
   virtual void UpdateVisualProperties(

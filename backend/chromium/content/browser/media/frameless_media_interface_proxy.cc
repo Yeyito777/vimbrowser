@@ -13,7 +13,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "media/base/cdm_context.h"
 #include "media/mojo/mojom/media_service.mojom.h"
-#include "media/mojo/mojom/renderer_extensions.mojom.h"
 
 #if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 #include "content/public/browser/oop_video_decoder_factory.h"
@@ -110,18 +109,6 @@ void FramelessMediaInterfaceProxy::CreateAudioEncoder(
   if (factory)
     factory->CreateAudioEncoder(std::move(receiver));
 }
-
-void FramelessMediaInterfaceProxy::CreateDefaultRenderer(
-    const std::string& audio_device_id,
-    mojo::PendingReceiver<media::mojom::Renderer> receiver) {}
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-void FramelessMediaInterfaceProxy::CreateCastRenderer(
-    const base::UnguessableToken& overlay_plane_id,
-    mojo::PendingReceiver<media::mojom::Renderer> receiver) {}
-#endif  // BUILDFLAG(ENABLE_CAST_RENDERER)
-
-
 
 void FramelessMediaInterfaceProxy::CreateCdm(const media::CdmConfig& cdm_config,
                                              CreateCdmCallback callback) {

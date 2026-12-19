@@ -19,7 +19,6 @@
 #include "components/policy/core/common/schema.h"
 #include "components/policy/policy_export.h"
 #include "components/strings/grit/components_strings.h"
-#include "extensions/buildflags/buildflags.h"
 #include "ui/base/webui/web_ui_util.h"
 
 namespace policy {
@@ -149,10 +148,6 @@ class POLICY_EXPORT DefaultPolicyConversions
   base::DictValue ToValueDict() override;
 
  private:
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  base::DictValue GetExtensionPolicies();
-  base::DictValue GetExtensionPolicies(PolicyDomain policy_domain);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 };
 

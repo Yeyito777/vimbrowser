@@ -7,9 +7,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/frame_timing_details.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/mojom/script/script_type.mojom-blink-forward.h"
 #include "third_party/blink/renderer/bindings/core/v8/js_based_event_listener.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
@@ -149,7 +146,7 @@ AnimationFrameTimingMonitor::RecordRenderingUpdateEndTime(
 
     current_frame_timing_info_->SetTotalBlockingDuration(blocking_duration);
   }
-  RecordLongAnimationFrameUKMAndTrace(*current_frame_timing_info_,
+  RecordLongAnimationFrameTrace(*current_frame_timing_info_,
                                       local_root_window);
 
   first_ui_event_timestamp_ = base::TimeTicks();
@@ -295,7 +292,7 @@ void AnimationFrameTimingMonitor::OnTaskCompleted(
 
   DOMWindowPerformance::performance(*frame->DomWindow())
       ->QueueLongAnimationFrameTiming(timing_info);
-  RecordLongAnimationFrameUKMAndTrace(*timing_info, *frame->DomWindow());
+  RecordLongAnimationFrameTrace(*timing_info, *frame->DomWindow());
 }
 
 namespace {
@@ -434,93 +431,6 @@ void AnimationFrameTimingMonitor::RecordLongAnimationFrameTrace(
   }
 
   TRACE_EVENT_END("devtools.timeline", track_id, info.RenderEndTime());
-}
-
-void AnimationFrameTimingMonitor::RecordLongAnimationFrameUKMAndTrace(
-    const AnimationFrameTimingInfo& info,
-    LocalDOMWindow& window) {
-  // Record all animation frames to traces, but only long ones to UKM.
-  RecordLongAnimationFrameTrace(info, window);
-  if (info.Duration() < kLongAnimationFrameDuration) {
-    return;
-  }
-
-  ukm::UkmRecorder* recorder = client_.MainFrameUkmRecorder();
-  ukm::SourceId source_id = client_.MainFrameUkmSourceId();
-  if (!recorder || source_id == ukm::kInvalidSourceId) {
-    return;
-  }
-
-  ukm::builders::PerformanceAPI_LongAnimationFrame builder(source_id);
-  builder.SetDuration_Total(info.Duration().InMilliseconds());
-  builder.SetDuration_EffectiveBlocking(
-      info.TotalBlockingDuration().InMilliseconds());
-  builder.SetDuration_StyleAndLayout_RenderPhase(
-      (info.RenderEndTime() - info.StyleAndLayoutStartTime()).InMilliseconds());
-  base::TimeDelta total_compilation_duration;
-  base::TimeDelta total_execution_duration;
-  base::TimeDelta total_forced_style_and_layout_duration;
-  base::TimeDelta script_type_duration_user_callback;
-  base::TimeDelta script_type_duration_event_listener;
-  base::TimeDelta script_type_duration_promise_handler;
-  base::TimeDelta script_type_duration_script_block;
-  uint64_t third_party_script_callback_contributors = 0;
-  uint64_t third_party_script_execution_contributors = 0;
-  for (const Member<ScriptTimingInfo>& script : info.Scripts()) {
-    total_compilation_duration +=
-        (script->ExecutionStartTime() - script->StartTime());
-    base::TimeDelta execution_duration =
-        (script->EndTime() - script->ExecutionStartTime());
-    total_execution_duration += execution_duration;
-    total_forced_style_and_layout_duration += script->StyleDuration();
-    total_forced_style_and_layout_duration += script->LayoutDuration();
-    ThirdPartyScriptDetector::Technology third_party_technology =
-        ThirdPartyScriptDetector::From(window).Detect(
-            script->GetSourceLocation().url);
-    uint64_t technology_bits = static_cast<uint64_t>(third_party_technology);
-    switch (script->GetInvokerType()) {
-      case ScriptTimingInfo::InvokerType::kClassicScript:
-      case ScriptTimingInfo::InvokerType::kModuleScript:
-        script_type_duration_script_block += execution_duration;
-        third_party_script_execution_contributors |= technology_bits;
-        break;
-      case ScriptTimingInfo::InvokerType::kEventHandler:
-        script_type_duration_event_listener += execution_duration;
-        third_party_script_callback_contributors |= technology_bits;
-        break;
-      case ScriptTimingInfo::InvokerType::kPromiseResolve:
-      case ScriptTimingInfo::InvokerType::kPromiseReject:
-        script_type_duration_promise_handler += execution_duration;
-        third_party_script_callback_contributors |= technology_bits;
-        break;
-      case ScriptTimingInfo::InvokerType::kUserCallback:
-        script_type_duration_user_callback += execution_duration;
-        third_party_script_callback_contributors |= technology_bits;
-        break;
-      case ScriptTimingInfo::InvokerType::kUserEntryPoint:
-        break;
-    }
-  }
-  builder.SetDuration_LongScript_JSCompilation(
-      total_compilation_duration.InMilliseconds());
-  builder.SetDuration_LongScript_JSExecution(
-      total_execution_duration.InMilliseconds());
-  builder.SetDuration_LongScript_JSExecution_ScriptBlocks(
-      script_type_duration_script_block.InMilliseconds());
-  builder.SetDuration_LongScript_JSExecution_EventListeners(
-      script_type_duration_event_listener.InMilliseconds());
-  builder.SetDuration_LongScript_JSExecution_PromiseHandlers(
-      script_type_duration_promise_handler.InMilliseconds());
-  builder.SetDuration_LongScript_JSExecution_UserCallbacks(
-      script_type_duration_user_callback.InMilliseconds());
-  builder.SetDuration_StyleAndLayout_Forced(
-      total_forced_style_and_layout_duration.InMilliseconds());
-  builder.SetDidPause(info.DidPause());
-  builder.SetCategorized3PScriptLongAnimationFrameCallbackContributors(
-      third_party_script_callback_contributors);
-  builder.SetCategorized3PScriptLongAnimationFrameScriptExecutionContributors(
-      third_party_script_execution_contributors);
-  builder.Record(recorder);
 }
 
 void AnimationFrameTimingMonitor::Trace(Visitor* visitor) const {

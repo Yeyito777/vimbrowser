@@ -77,24 +77,10 @@ class LayerTreeViewDelegate {
   // Called by the compositor when page scale animation completed.
   virtual void DidCompletePageScaleAnimation() = 0;
 
-  // Requests that a UMA and UKM metrics be recorded for the total frame time
-  // and the portion of frame time spent in various sub-systems.
-  // Call RecordStartOfFrameMetrics when a main frame is starting, and call
-  // RecordEndOfFrameMetrics as soon as the total frame time becomes known for
-  // a given frame. For example, ProxyMain::BeginMainFrame calls
-  // RecordStartOfFrameMetrics just be WillBeginMainFrame() and
-  // RecordEndOfFrameMetrics immediately before aborting or completing the
-  // BeginMainFrame method.
+  // Bracket main frame timing, including frames aborted before commit.
   virtual void RecordStartOfFrameMetrics() = 0;
-  virtual void RecordEndOfFrameMetrics(
-      base::TimeTicks frame_begin_time,
-      cc::ActiveFrameSequenceTrackers trackers) = 0;
-  // Return metrics information for the stages of BeginMainFrame. This is
-  // ultimately implemented by Blink's LocalFrameUKMAggregator. It must be a
-  // distinct call from the FrameMetrics above because the BeginMainFrameMetrics
-  // for compositor latency must be gathered before the layer tree is
-  // committed to the compositor, which is before the call to
-  // RecordEndOfFrameMetrics.
+  virtual void RecordEndOfFrameMetrics() = 0;
+  // Transfer the completed Blink stages before the compositor commit.
   virtual std::unique_ptr<cc::BeginMainFrameMetrics>
   GetBeginMainFrameMetrics() = 0;
 

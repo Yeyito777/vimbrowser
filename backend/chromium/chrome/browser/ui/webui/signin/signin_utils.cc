@@ -5,8 +5,6 @@
 #include "chrome/browser/ui/webui/signin/signin_utils.h"
 
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
-#include "chrome/browser/policy/cloud/user_policy_signin_service.h"
-#include "chrome/browser/policy/cloud/user_policy_signin_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ui/browser.h"
@@ -90,8 +88,6 @@ void SetInitializedModalHeight(Browser* browser,
 }
 
 void ClearProfileWithManagedAccounts(Profile* profile) {
-  policy::UserPolicySigninServiceFactory::GetForProfile(profile)
-      ->ShutdownCloudPolicyManager();
   enterprise_util::SetUserAcceptedAccountManagement(profile, false);
 
   auto* identity_manager = IdentityManagerFactory::GetForProfile(profile);

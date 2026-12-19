@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "cef/libcef/browser/browser_guest_util.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "components/javascript_dialogs/tab_modal_dialog_manager.h"
@@ -62,21 +61,7 @@ class CefJSDialogCallbackImpl : public CefJSDialogCallback {
 
 javascript_dialogs::TabModalDialogManager* GetTabModalDialogManager(
     content::WebContents* web_contents) {
-  if (auto* manager =
-          javascript_dialogs::TabModalDialogManager::FromWebContents(
-              web_contents)) {
-    return manager;
-  }
-
-  // Try the owner WebContents if the dialog originates from an excluded view
-  // such as the PDF viewer or Print Preview. This is safe to call even if Alloy
-  // extensions are disabled.
-  if (auto* owner_contents = GetOwnerForGuestContents(web_contents)) {
-    return javascript_dialogs::TabModalDialogManager::FromWebContents(
-        owner_contents);
-  }
-
-  return nullptr;
+  return javascript_dialogs::TabModalDialogManager::FromWebContents(web_contents);
 }
 
 }  // namespace

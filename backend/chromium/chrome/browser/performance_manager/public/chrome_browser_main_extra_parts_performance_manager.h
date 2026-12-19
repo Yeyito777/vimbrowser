@@ -13,7 +13,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profile_observer.h"
-#include "extensions/buildflags/buildflags.h"
 
 class Profile;
 
@@ -39,11 +38,6 @@ class PageLoadTrackerDecoratorHelper;
 class PerformanceManagerFeatureObserverClient;
 class PerformanceManagerLifetime;
 class ScopedGlobalScenarioMemory;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-class ExtensionWatcher;
-#endif
-
 
 }  // namespace performance_manager
 
@@ -78,7 +72,6 @@ class ChromeBrowserMainExtraPartsPerformanceManager
   // ChromeBrowserMainExtraParts overrides.
   void PostCreateThreads() override;
   void PostBrowserStart() override;
-  void PreMainMessageLoopRun() override;
   void PostMainMessageLoopRun() override;
 
   // ProfileManagerObserver:
@@ -114,10 +107,6 @@ class ChromeBrowserMainExtraPartsPerformanceManager
 
   std::unique_ptr<performance_manager::ScopedGlobalScenarioMemory>
       global_performance_scenario_memory_;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  std::unique_ptr<performance_manager::ExtensionWatcher> extension_watcher_;
-#endif
 
 #if !BUILDFLAG(IS_ANDROID)
   std::unique_ptr<base::BatteryStateSampler> battery_state_sampler_;

@@ -26,12 +26,10 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/lifetime/switch_utils.h"
-#include "chrome/browser/profiles/nuke_profile_directory_utils.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "components/crash/core/common/crash_key.h"
-#include "components/metrics/metrics_service.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/tracing/common/tracing_switches.h"
@@ -47,10 +45,6 @@
 #include "chrome/browser/first_run/upgrade_util.h"
 #endif
 
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-#include "chrome/browser/background/extensions/background_mode_manager.h"
-#endif
 
 #if BUILDFLAG(ENABLE_RLZ)
 #include "components/rlz/rlz_tracker.h"  // nogncheck crbug.com/1125897
@@ -161,17 +155,6 @@ ShutdownType GetShutdownType() {
 }
 
 bool ShutdownPreThreadsStop() {
-
-  // WARNING: During logoff/shutdown (WM_ENDSESSION) we may not have enough
-  // time to get here. If you have something that *must* happen on end session,
-  // consider putting it in BrowserProcessImpl::EndSession.
-  metrics::MetricsService* metrics = g_browser_process->metrics_service();
-  if (metrics) {
-    // TODO(crbug.com/40849295): LogCleanShutdown() is called earlier on in
-    // shutdown. See whether this call can be removed.
-    metrics->LogCleanShutdown();
-  }
-
   bool restart_last_session = RecordShutdownInfoPrefs();
   g_browser_process->local_state()->CommitPendingWrite();
 
@@ -238,12 +221,6 @@ void ShutdownPostThreadsStop(RestartMode restart_mode) {
   // At this point, no BrowserProcess instance should exist.
   CHECK(!g_browser_process);
 
-  // crbug.com/95079 - This needs to happen after the browser process object
-  // goes away.
-  NukeDeletedProfilesFromDisk();
-
-
-
   if (restart_mode != RestartMode::kNoRestart) {
     const base::CommandLine& old_cl(*base::CommandLine::ForCurrentProcess());
     base::CommandLine new_cl(old_cl.GetProgram());
@@ -304,10 +281,6 @@ void SetTryingToQuit(bool quitting) {
     pref_service->ClearPref(prefs::kWasRestarted);
     pref_service->ClearPref(prefs::kRestartLastSessionOnShutdown);
   }
-
-#if BUILDFLAG(ENABLE_BACKGROUND_MODE)
-  BackgroundModeManager::set_should_restart_in_background(false);
-#endif  // BUILDFLAG(ENABLE_BACKGROUND_MODE)
 }
 
 bool IsTryingToQuit() {

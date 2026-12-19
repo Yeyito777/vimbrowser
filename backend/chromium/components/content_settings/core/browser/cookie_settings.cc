@@ -31,7 +31,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/tpcd/metadata/browser/manager.h"
-#include "extensions/buildflags/buildflags.h"
 #include "net/base/schemeful_site.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/cookies/cookie_util.h"
@@ -281,15 +280,8 @@ bool CookieSettings::ShouldAlwaysAllowCookies(
     return true;
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  if (url.SchemeIs(extension_scheme_) &&
-      first_party_url.SchemeIs(extension_scheme_)) {
-    return true;
-  }
-#else
   // Suppress -Wunused-private-field warning.
   (void)extension_scheme_;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   return false;
 }

@@ -187,8 +187,7 @@ bool ShouldThemifyFavicon(GURL url) {
          url.host() != chrome::kChromeUIHelpHost &&
          url.host() != chrome::kChromeUIVersionHost &&
          url.host() != chrome::kChromeUINetExportHost &&
-         url.host() != chrome::kChromeUINewTabHost &&
-         url.host() != chrome::kChromeUIContextualTasksHost;
+         url.host() != chrome::kChromeUINewTabHost;
 }
 
 bool ShouldThemifyFaviconForEntry(content::NavigationEntry* entry) {

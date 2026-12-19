@@ -23,11 +23,6 @@
 #include "components/download/public/common/simple_download_manager_coordinator.h"
 #include "components/history/core/browser/history_service.h"
 #include "content/public/browser/download_manager.h"
-#include "extensions/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-#include "chrome/browser/extensions/api/downloads/downloads_api.h"
-#endif
 
 #if BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/download/android/download_utils.h"
@@ -62,12 +57,6 @@ DownloadCoreServiceImpl::GetDownloadManagerDelegate() {
 
   manager_delegate_->SetDownloadManager(manager);
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extension_event_router_ =
-      std::make_unique<extensions::ExtensionDownloadsEventRouter>(profile_,
-                                                                  manager);
-#endif
-
   if (!profile_->IsOffTheRecord()) {
     history::HistoryService* history = HistoryServiceFactory::GetForProfile(
         profile_, ServiceAccessType::EXPLICIT_ACCESS);
@@ -101,13 +90,6 @@ DownloadHistory* DownloadCoreServiceImpl::GetDownloadHistory() {
   DCHECK(download_manager_created_);
   return download_history_.get();
 }
-
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-extensions::ExtensionDownloadsEventRouter*
-DownloadCoreServiceImpl::GetExtensionEventRouter() {
-  return extension_event_router_.get();
-}
-#endif
 
 bool DownloadCoreServiceImpl::HasCreatedDownloadManager() {
   return download_manager_created_;
@@ -155,23 +137,10 @@ void DownloadCoreServiceImpl::SetDownloadHistoryForTesting(
   download_history_ = std::move(download_history);
 }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-void DownloadCoreServiceImpl::SetDownloadUiEnabledForTest(bool enabled) {
-  is_download_ui_enabled_for_test_ = enabled;
-}
-#endif
-
 bool DownloadCoreServiceImpl::IsDownloadUiEnabled() {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (is_download_ui_enabled_for_test_.has_value()) {
-    return *is_download_ui_enabled_for_test_;
-  }
-  return !extension_event_router_ || extension_event_router_->IsUiEnabled();
-#else
   // On platforms like non-desktop Android that don't support extensions, always
   // enable the downloads UI.
   return true;
-#endif
 }
 
 void DownloadCoreServiceImpl::Shutdown() {
@@ -183,9 +152,6 @@ void DownloadCoreServiceImpl::Shutdown() {
     // manually earlier. See http://crbug.com/40222377
     profile_->GetDownloadManager()->Shutdown();
   }
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  extension_event_router_.reset();
-#endif
   manager_delegate_.reset();
   download_history_.reset();
 }

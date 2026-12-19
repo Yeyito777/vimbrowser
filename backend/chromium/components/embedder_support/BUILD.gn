@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//device/vr/buildflags/buildflags.gni")
 
 static_library("embedder_support") {
   sources = [
@@ -39,14 +38,10 @@ static_library("permissions") {
     "//components/background_sync",
     "//components/content_settings/core/common",
     "//components/permissions",
-    "//device/vr/buildflags",
     "//services/device/public/cpp:device_features",
     "//services/device/public/cpp/geolocation:buildflags",
   ]
 
-  if (enable_vr) {
-    deps += [ "//device/vr/public/cpp:features" ]
-  }
 }
 
 static_library("user_agent") {
@@ -58,8 +53,6 @@ static_library("user_agent") {
   deps = [
     ":embedder_support",
     "//build:branding_buildflags",
-    "//components/policy/core/common",
-    "//components/prefs",
     "//components/version_info",
     "//net",
     "//third_party/blink/public/common:headers",

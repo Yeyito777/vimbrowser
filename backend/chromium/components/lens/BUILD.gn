@@ -47,7 +47,6 @@ static_library("lens") {
     "//components/sessions",
     "//components/signin/public/identity_manager",
     "//components/variations",
-    "//components/variations:variations_mojom",
     "//google_apis/common",
     "//net",
     "//pdf:buildflags",

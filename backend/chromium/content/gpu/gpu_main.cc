@@ -328,10 +328,6 @@ int GpuMain(MainFunctionParams parameters) {
   ChildProcess gpu_process(io_thread_type);
   DCHECK(base::ThreadPoolInstance::Get()->WasStarted());
 
-  if (client) {
-    client->PostIOThreadCreated(gpu_process.io_task_runner());
-  }
-
   base::RunLoop run_loop;
   GpuChildThread* child_thread =
       new GpuChildThread(run_loop.QuitClosure(), std::move(gpu_init));

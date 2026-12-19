@@ -34,6 +34,5 @@ source_set("prediction_service") {
   ]
   public_deps = [
     ":prediction_service_messages_proto",
-    "//components/optimization_guide/proto:optimization_guide_proto",
   ]
 }

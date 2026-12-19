@@ -37,12 +37,6 @@ using NavigationCallback = base::OnceCallback<void(
 using ClientCallback = base::OnceCallback<void(
     blink::mojom::ServiceWorkerClientInfoPtr client_info)>;
 
-// The type of an opened window.
-enum class WindowType {
-  NEW_TAB_WINDOW = 0,
-  PAYMENT_HANDLER_WINDOW,
-};
-
 // Focuses the window client associated with |service_worker_client|. |callback|
 // is called with the client information on completion.
 void FocusWindowClient(
@@ -50,18 +44,13 @@ void FocusWindowClient(
     blink::mojom::ServiceWorkerHost::FocusClientCallback callback);
 
 // Opens a new window and navigates it to `url`. `callback` is called with the
-// window's client information on completion. If `type` is NEW_TAB_WINDOW, we
-// will open a new app window, if there is an app installed that has `url` in
-// its scope. What an "installed app" is depends on the embedder of content. In
-// Chrome's case, it is an installed Progressive Web App. If there is no such
-// app, we will open a new foreground tab instead.
+// window's client information on completion.
 void OpenWindow(const GURL& url,
                 const GURL& script_url,
                 const blink::StorageKey& key,
                 int worker_id,
                 int worker_process_id,
                 const base::WeakPtr<ServiceWorkerContextCore>& context,
-                WindowType type,
                 NavigationCallback callback);
 
 // Navigates the client specified by `rfh_id` to `url`. `callback` is called

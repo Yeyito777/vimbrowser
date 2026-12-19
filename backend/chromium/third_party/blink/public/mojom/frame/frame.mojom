@@ -525,11 +525,13 @@ interface LocalFrameHost {
   // - bounds_in_frame_widget: The newly focused element's bounds
   //   relative to local root's view, and it will be an empty bounds
   //   if there is no focused element.
-  // - foucus_type: Focus type.
+  // - focus_type: Focus type.
+  // - purpose: Keyboard hint for an editable control, or kNone.
   FocusedElementChanged(bool is_editable_element,
                         bool is_richly_editable_element,
                         gfx.mojom.Rect bounds_in_frame_widget,
-                        blink.mojom.FocusType focus_type);
+                        blink.mojom.FocusType focus_type,
+                        blink.mojom.EditablePurpose purpose);
 
   // Notification that the text selection has changed.
   // Note: The second parameter is the character based offset of the
@@ -1448,11 +1450,6 @@ interface LocalMainFrame {
       cc.mojom.BrowserControlsState current,
       bool animate,
       cc.mojom.BrowserControlsOffsetTagModifications? offset_tag_modifications);
-
-  // Transmits data to V8CrowdsourcedCompileHintsConsumer in the renderer. The
-  // data is a Bloom filter describing which JavaScript functions on the page
-  // should be eagerly parsed & compiled by the JS engine.
-  SetV8CompileHints(mojo_base.mojom.ReadOnlySharedMemoryRegion data);
 
   // Replaces the active document with an empty document to free resources,
   // e.g. for supporting tab discard.

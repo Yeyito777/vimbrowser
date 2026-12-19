@@ -20,7 +20,6 @@
 #include "chrome/grit/generated_resources.h"
 #include "components/infobars/content/content_infobar_manager.h"
 #include "components/vector_icons/vector_icons.h"
-#include "extensions/common/constants.h"
 #include "media/capture/capture_switches.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/ui_base_features.h"
@@ -39,15 +38,6 @@ using InteractionWithControls = GetDisplayMediaUserInteractionWithControls;
 constexpr auto kCapturedSurfaceControlIndicatorButtonInsets =
     gfx::Insets::VH(4, 8);
 constexpr auto kRefreshButtonInsets = gfx::Insets::VH(6, 12);
-url::Origin GetOriginFromId(content::GlobalRenderFrameHostId rfh_id) {
-  content::RenderFrameHost* rfh = content::RenderFrameHost::FromID(rfh_id);
-  if (!rfh) {
-    return {};
-  }
-
-  return rfh->GetLastCommittedOrigin();
-}
-
 }  // namespace
 
 TabSharingInfoBar::TabSharingInfoBar(
@@ -342,8 +332,7 @@ std::unique_ptr<views::View> TabSharingInfoBar::CreateStatusMessageView(
       capturer_name,
       TabSharingStatusMessageView::EndpointInfo::TargetType::kCapturingTab,
       capturer_id);
-  if (base::FeatureList::IsEnabled(features::kTabCaptureInfobarLinks) &&
-      GetOriginFromId(capturer_id).scheme() != extensions::kExtensionScheme) {
+  if (base::FeatureList::IsEnabled(features::kTabCaptureInfobarLinks)) {
     return TabSharingStatusMessageView::Create(capturer_id, shared_tab_info,
                                                capturer_info, capturer_name,
                                                role, capture_type, uma_logger_);

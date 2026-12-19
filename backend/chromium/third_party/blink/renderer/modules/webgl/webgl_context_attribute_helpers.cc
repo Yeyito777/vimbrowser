@@ -33,7 +33,6 @@ WebGLContextAttributes* ToWebGLContextAttributes(
   result->setPowerPreference(ToGLPowerPreference(attrs.power_preference));
   result->setFailIfMajorPerformanceCaveat(
       attrs.fail_if_major_performance_caveat);
-  result->setXrCompatible(attrs.xr_compatible);
   result->setDesynchronized(attrs.desynchronized);
   return result;
 }

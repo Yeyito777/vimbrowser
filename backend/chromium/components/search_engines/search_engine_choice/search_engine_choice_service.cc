@@ -58,7 +58,7 @@
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/version_info/version_info.h"
 
-#include "components/variations/service/variations_service.h"  // nogncheck
+#include "components/variations/service/country_codes.h"  // nogncheck
 
 using ::country_codes::CountryId;
 using ::regional_capabilities::SearchEngineChoiceScreenConditions;
@@ -501,9 +501,9 @@ SearchEngineChoiceService::Client::~Client() = default;
 
 // static
 CountryId SearchEngineChoiceService::Client::GetVariationsLatestCountry(
-    variations::VariationsService* variations_service) {
-  return variations_service ? CountryId(base::ToUpperASCII(
-                                  variations_service->GetLatestCountry()))
+    const variations::CountryCodes* countries) {
+  return countries ? CountryId(base::ToUpperASCII(
+                                  countries->latest))
                             : CountryId();
 }
 

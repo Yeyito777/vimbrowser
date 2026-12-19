@@ -105,15 +105,6 @@ void VideoFrameCallbackRequesterImpl::OnWebMediaPlayerCleared() {
   consecutive_stale_frames_ = 0;
 }
 
-void VideoFrameCallbackRequesterImpl::ScheduleWindowRaf() {
-  GetSupplementable()
-      ->GetDocument()
-      .GetScriptedAnimationController()
-      .ScheduleVideoFrameCallbacksExecution(
-          BindOnce(&VideoFrameCallbackRequesterImpl::OnExecution,
-                   WrapPersistent(weak_factory_.GetWeakCell())));
-}
-
 void VideoFrameCallbackRequesterImpl::ScheduleExecution() {
   TRACE_EVENT1("blink", "VideoFrameCallbackRequesterImpl::ScheduleExecution",
                "did_schedule", !pending_execution_);
@@ -122,17 +113,12 @@ void VideoFrameCallbackRequesterImpl::ScheduleExecution() {
     return;
 
   pending_execution_ = true;
-
-  if (TryScheduleImmersiveXRSessionRaf())
-    return;
-
-  ScheduleWindowRaf();
-}
-
-// vimbrowser: WebXR is not built; there is never an immersive XR session, so
-// video.rVFC callbacks always run with window.rAF.
-bool VideoFrameCallbackRequesterImpl::TryScheduleImmersiveXRSessionRaf() {
-  return false;
+  GetSupplementable()
+      ->GetDocument()
+      .GetScriptedAnimationController()
+      .ScheduleVideoFrameCallbacksExecution(
+          BindOnce(&VideoFrameCallbackRequesterImpl::OnExecution,
+                   WrapPersistent(weak_factory_.GetWeakCell())));
 }
 
 void VideoFrameCallbackRequesterImpl::OnRequestVideoFrameCallback() {
@@ -213,8 +199,6 @@ void VideoFrameCallbackRequesterImpl::OnExecution(double high_res_now_ms) {
 
   // Callbacks could have been canceled from the time we scheduled their
   // execution.
-  // We could also be executing a leftover callback scheduled through the
-  // ScriptedAnimationController, right after exiting an immersive XR session.
   if (callback_collection_->IsEmpty())
     return;
 

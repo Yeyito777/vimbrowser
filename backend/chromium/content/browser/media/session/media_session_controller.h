@@ -68,7 +68,6 @@ class CONTENT_EXPORT MediaSessionController
   void OnSetAudioSinkId(int player_id,
                         const std::string& raw_device_id) override;
   void OnSetMute(int player_id, bool mute) override;
-  void OnRequestMediaRemoting(int player_id) override;
   void OnRequestVisibility(
       int player_id,
       RequestVisibilityCallback request_visibility_callback) override;
@@ -112,10 +111,6 @@ class CONTENT_EXPORT MediaSessionController
 
   // Called when the ability to switch audio output devices has been disabled.
   void OnAudioOutputSinkChangingDisabled();
-
-  // Called when the RemotePlayback metadata has changed.
-  void OnRemotePlaybackMetadataChanged(
-      media_session::mojom::RemotePlaybackMetadataPtr metadata);
 
   // Called when video visibility changes for the given media player.
   void OnVideoVisibilityChanged(bool meets_visibility_threshold);

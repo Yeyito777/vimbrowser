@@ -13,9 +13,9 @@ import {assertNotReached} from 'chrome://resources/js/assert.js';
 import {PromiseResolver} from 'chrome://resources/js/promise_resolver.js';
 import type {CrLitElement, PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
-const SaveRequestType = chrome.pdfViewerPrivate.SaveRequestType;
+import {SaveRequestType} from '../browser_api.js';
+
 type Constructor<T> = new (...args: any[]) => T;
-type SaveRequestType = chrome.pdfViewerPrivate.SaveRequestType;
 
 export const ViewerSaveControlsMixin = <T extends Constructor<CrLitElement>>(
     superClass: T): T&Constructor<ViewerSaveControlsMixinInterface> => {

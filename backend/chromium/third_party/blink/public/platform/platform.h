@@ -62,6 +62,7 @@
 #include "third_party/blink/public/platform/websocket_handshake_throttle_provider.h"
 #include "ui/base/resource/resource_scale_factor.h"
 #include "ui/gl/angle_implementation.h"
+#include "ui/gl/buildflags.h"
 #include "v8/include/v8-local-handle.h"
 
 class GURL;
@@ -298,12 +299,6 @@ class BLINK_PLATFORM_EXPORT Platform {
     return false;
   }
 
-  // Appends throttles if the browser has sent a variations header to the
-  // renderer.
-  virtual void AppendVariationsThrottles(
-      const url::Origin& top_origin,
-      std::vector<std::unique_ptr<blink::URLLoaderThrottle>>* throttles) {}
-
   // Allows the embedder to return a (possibly null)
   // blink::URLLoaderThrottleProvider for a worker.
   virtual std::unique_ptr<URLLoaderThrottleProvider>
@@ -525,6 +520,7 @@ class BLINK_PLATFORM_EXPORT Platform {
   virtual std::unique_ptr<WebGraphicsContext3DProvider>
   CreateSharedOffscreenGraphicsContext3DProvider();
 
+#if BUILDFLAG(USE_DAWN)
   // Returns a newly allocated and initialized WebGPU context provider,
   // backed by an independent context. Returns null if the context cannot be
   // created or initialized. The reply thread dictates which thread should be
@@ -543,6 +539,7 @@ class BLINK_PLATFORM_EXPORT Platform {
       WebGPUReplyThread reply_thread,
       base::OnceCallback<
           void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback);
+#endif  // BUILDFLAG(USE_DAWN)
 
   // When true, animations will run on a compositor thread independently from
   // the blink main thread.

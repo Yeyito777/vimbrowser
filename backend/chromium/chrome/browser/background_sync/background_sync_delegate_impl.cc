@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/metrics/ukm_background_recorder_service.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
@@ -27,13 +26,10 @@ BackgroundSyncDelegateImpl::BackgroundSyncDelegateImpl(Profile* profile)
     : SiteEngagementObserver(
           site_engagement::SiteEngagementService::Get(profile)),
       profile_(profile),
-      ukm_background_service_(
-          ukm::UkmBackgroundRecorderFactory::GetForProfile(profile)),
 
       site_engagement_service_(
           site_engagement::SiteEngagementService::Get(profile)) {
   DCHECK(profile_);
-  DCHECK(ukm_background_service_);
   DCHECK(site_engagement_service_);
   off_the_record_ = profile_->IsOffTheRecord();
 }
@@ -68,13 +64,6 @@ BackgroundSyncDelegateImpl::CreateBackgroundSyncEventKeepAlive() {
   return nullptr;
 }
 #endif  // !BUILDFLAG(IS_ANDROID)
-
-void BackgroundSyncDelegateImpl::GetUkmSourceId(
-    const url::Origin& origin,
-    base::OnceCallback<void(std::optional<ukm::SourceId>)> callback) {
-  ukm_background_service_->GetBackgroundSourceIdIfAllowed(origin,
-                                                          std::move(callback));
-}
 
 void BackgroundSyncDelegateImpl::Shutdown() {
   // Clear the profile as we're not supposed to use it anymore.

@@ -161,11 +161,6 @@ std::unique_ptr<WebMediaPlayer> EmptyLocalFrameClient::CreateWebMediaPlayer(
   return nullptr;
 }
 
-RemotePlaybackClient* EmptyLocalFrameClient::CreateRemotePlaybackClient(
-    HTMLMediaElement&) {
-  return nullptr;
-}
-
 WebTextCheckClient* EmptyLocalFrameClient::GetTextCheckerClient() const {
   return text_check_client_;
 }

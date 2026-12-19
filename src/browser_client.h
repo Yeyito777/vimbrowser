@@ -15,7 +15,6 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -109,7 +108,7 @@ public:
       CefLifeSpanHandler::WindowOpenDisposition target_disposition,
       bool user_gesture, const CefPopupFeatures &popupFeatures,
       CefWindowInfo &windowInfo, CefRefPtr<CefClient> &client,
-      CefBrowserSettings &settings, CefRefPtr<CefDictionaryValue> &extra_info,
+      CefBrowserSettings &settings,
       bool *no_javascript_access) override;
   bool
   OnOpenURLFromTab(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
@@ -119,10 +118,10 @@ public:
   bool OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level,
                         const CefString &message, const CefString &source,
                         int line) override;
-  bool OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
-                                CefRefPtr<CefFrame> frame,
-                                CefProcessId source_process,
-                                CefRefPtr<CefProcessMessage> message) override;
+  void OnEditableFocusChanged(CefRefPtr<CefBrowser> browser,
+                              CefRefPtr<CefFrame> frame,
+                              const CefString &purpose) override;
+  void OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) override;
   bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
                       CefRefPtr<CefRequest> request, bool user_gesture,
                       bool is_redirect) override;
@@ -157,10 +156,6 @@ public:
       CefRefPtr<CefRequest> request, bool is_navigation, bool is_download,
       const CefString &request_initiator,
       bool &disable_default_handling) override;
-  ReturnValue OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser,
-                                   CefRefPtr<CefFrame> frame,
-                                   CefRefPtr<CefRequest> request,
-                                   CefRefPtr<CefCallback> callback) override;
   bool OnResourceResponse(CefRefPtr<CefBrowser> browser,
                           CefRefPtr<CefFrame> frame,
                           CefRefPtr<CefRequest> request,
@@ -201,6 +196,9 @@ public:
 
 private:
   friend class BrowserWindow;
+  ~BrowserClient() override;
+  void UpdateRequestPolicy();
+  std::string NetworkCaptureJsonLocked() const;
   // Zero until a pending popup is adopted into the tab strip. Never an index.
   uint64_t tab_id_ = 0;
 
@@ -215,12 +213,11 @@ private:
   std::string pending_chatgpt_autosubmit_key_;
   uint64_t chatgpt_autosubmit_sequence_ = 0;
   mutable std::mutex network_mutex_;
-  uint64_t next_network_request_id_ = 1;
-  std::vector<std::shared_ptr<NetworkRequestRecord>> network_log_;
-  std::unordered_map<uint64_t, std::shared_ptr<NetworkRequestRecord>>
-      active_network_by_cef_id_;
-  bool dynamic_network_capture_enabled_ = false;
-  std::string dynamic_network_capture_url_prefix_;
+  struct NetworkLog;
+  std::unique_ptr<NetworkLog> network_log_;
+  uint64_t latest_network_request_id_ = 0;
+  uint64_t network_generation_ = 0;
+  std::optional<std::string> capture_prefix_;
   IMPLEMENT_REFCOUNTING(BrowserClient);
   DISALLOW_COPY_AND_ASSIGN(BrowserClient);
 };

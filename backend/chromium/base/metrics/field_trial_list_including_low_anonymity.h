@@ -11,22 +11,8 @@
 
 class AndroidFieldTrialListLogActiveTrialsFriendHelper;
 
-namespace content {
-class FieldTrialSynchronizer;
-}
-
 namespace variations {
-class ChildProcessFieldTrialSyncer;
-class EntropyProviders;
-class ProcessedStudy;
-struct SeedSimulationResult;
-class StickyActivationManager;
 class VariationsCrashKeys;
-class VariationsLayers;
-SeedSimulationResult ComputeDifferences(
-    const std::vector<ProcessedStudy>& processed_studies,
-    const VariationsLayers& layers,
-    const EntropyProviders& entropy_providers);
 }  // namespace variations
 
 namespace version_ui {
@@ -53,21 +39,6 @@ class BASE_EXPORT FieldTrialListIncludingLowAnonymity {
 
   // This is used only for local logging on Android.
   friend class ::AndroidFieldTrialListLogActiveTrialsFriendHelper;
-
-  // Used to synchronize field trial status between the browser and child
-  // processes.
-  // Access to these trials within each of these is then allowed only to the
-  // other friend classes / methods listed here.
-  friend class content::FieldTrialSynchronizer;
-  friend class variations::ChildProcessFieldTrialSyncer;
-
-  friend class variations::StickyActivationManager;
-
-  // This is only used to simulate seed changes, not sent to Google servers.
-  friend variations::SeedSimulationResult variations::ComputeDifferences(
-      const std::vector<variations::ProcessedStudy>& processed_studies,
-      const variations::VariationsLayers& layers,
-      const variations::EntropyProviders& entropy_providers);
 
   // Include all active field trials in crash reports, so that crashes are
   // reproducible: https://www.google.com/intl/en/chrome/privacy/.

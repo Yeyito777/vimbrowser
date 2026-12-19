@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ea288ad0549c552fa1e017d70315324c0c94d350$
+// $hash=42dedefa92574de40dad70cc90bcb8e717211685$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -32,7 +32,7 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT int cef_browser_host_create_browser(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context) {
+CEF_EXPORT int cef_browser_host_create_browser(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -55,7 +55,7 @@ CEF_EXPORT int cef_browser_host_create_browser(const cef_window_info_t* windowIn
     DCHECK(false) << "invalid settings->[base.]size";
     return 0;
   }
-  // Unverified params: client, url, extra_info, request_context
+  // Unverified params: client, url, request_context
 
   // Translate param: windowInfo; type: struct_byref_const
   CefWindowInfo windowInfoObj;
@@ -74,14 +74,13 @@ CEF_EXPORT int cef_browser_host_create_browser(const cef_window_info_t* windowIn
       CefClientCToCpp_Wrap(client),
       CefString(url),
       settingsObj,
-      CefDictionaryValueCppToC_Unwrap(extra_info),
       CefRequestContextCppToC_Unwrap(request_context));
 
   // Return type: bool
   return _retval;
 }
 
-CEF_EXPORT struct _cef_browser_t* cef_browser_host_create_browser_sync(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_dictionary_value_t* extra_info, struct _cef_request_context_t* request_context) {
+CEF_EXPORT struct _cef_browser_t* cef_browser_host_create_browser_sync(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -104,7 +103,7 @@ CEF_EXPORT struct _cef_browser_t* cef_browser_host_create_browser_sync(const cef
     DCHECK(false) << "invalid settings->[base.]size";
     return NULL;
   }
-  // Unverified params: client, url, extra_info, request_context
+  // Unverified params: client, url, request_context
 
   // Translate param: windowInfo; type: struct_byref_const
   CefWindowInfo windowInfoObj;
@@ -123,7 +122,6 @@ CEF_EXPORT struct _cef_browser_t* cef_browser_host_create_browser_sync(const cef
       CefClientCToCpp_Wrap(client),
       CefString(url),
       settingsObj,
-      CefDictionaryValueCppToC_Unwrap(extra_info),
       CefRequestContextCppToC_Unwrap(request_context));
 
   // Return type: refptr_same

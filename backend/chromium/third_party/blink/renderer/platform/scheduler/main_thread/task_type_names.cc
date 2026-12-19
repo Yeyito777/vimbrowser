@@ -75,8 +75,6 @@ perfetto::StaticString TaskTypeNames::TaskTypeToString(TaskType task_type) {
       return "FontLoading";
     case TaskType::kApplicationLifeCycle:
       return "ApplicationLifeCycle";
-    case TaskType::kBackgroundFetch:
-      return "BackgroundFetch";
     case TaskType::kPermission:
       return "Permission";
     case TaskType::kServiceWorkerClientMessage:

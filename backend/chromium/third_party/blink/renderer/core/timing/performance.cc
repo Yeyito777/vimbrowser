@@ -41,7 +41,6 @@
 #include "base/time/default_clock.h"
 #include "base/time/default_tick_clock.h"
 #include "base/time/time.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/permissions_policy/document_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -106,10 +105,6 @@ namespace blink {
 
 namespace {
 
-// LongTask API can be a source of many events. Filter on Performance object
-// level before reporting to UKM to smooth out recorded events over all pages.
-constexpr size_t kLongTaskUkmSampleInterval = 100;
-
 const char kSwapsPerInsertionHistogram[] =
     "Renderer.Core.Timing.Performance.SwapsPerPerformanceEntryInsertion";
 
@@ -132,27 +127,6 @@ base::TimeDelta GetUnixAtZeroMonotonic(const base::Clock* clock,
   base::TimeDelta unix_time_now = clock->Now() - base::Time::UnixEpoch();
   base::TimeDelta time_since_origin = tick_clock->NowTicks().since_origin();
   return unix_time_now - time_since_origin;
-}
-
-void RecordLongTaskUkm(ExecutionContext* execution_context,
-                       base::TimeDelta start_time,
-                       base::TimeDelta duration) {
-  v8::metrics::LongTaskStats stats =
-      v8::metrics::LongTaskStats::Get(execution_context->GetIsolate());
-  // TODO(cbruni, 1275056): Filter out stats without v8_execute_us.
-  ukm::builders::PerformanceAPI_LongTask(execution_context->UkmSourceID())
-      .SetStartTime(start_time.InMilliseconds())
-      .SetDuration(duration.InMicroseconds())
-      .SetDuration_V8_GC(stats.gc_full_atomic_wall_clock_duration_us +
-                         stats.gc_full_incremental_wall_clock_duration_us +
-                         stats.gc_young_wall_clock_duration_us)
-      .SetDuration_V8_GC_Full_Atomic(
-          stats.gc_full_atomic_wall_clock_duration_us)
-      .SetDuration_V8_GC_Full_Incremental(
-          stats.gc_full_incremental_wall_clock_duration_us)
-      .SetDuration_V8_GC_Young(stats.gc_young_wall_clock_duration_us)
-      .SetDuration_V8_Execute(stats.v8_execute_us)
-      .Record(execution_context->UkmRecorder());
 }
 
 PerformanceEntry::EntryType kDroppableEntryTypes[] = {
@@ -799,11 +773,6 @@ void Performance::AddLongTaskTiming(base::TimeTicks start_time,
   } else {
     ++(dropped_entries_count_map_.find(PerformanceEntry::kLongTask)->value);
     UseCounter::Count(execution_context, WebFeature::kLongTaskBufferFull);
-  }
-  if ((++long_task_counter_ % kLongTaskUkmSampleInterval) == 0) {
-    RecordLongTaskUkm(execution_context,
-                      base::Milliseconds(dom_high_res_start_time),
-                      end_time - start_time);
   }
   NotifyObserversOfEntry(*entry);
 }

@@ -159,7 +159,6 @@ if (use_blink) {
       "//components/signin/public/identity_manager",
       "//components/url_matcher",
       "//components/variations",
-      "//components/variations/net",
       "//components/version_info:channel",
       "//components/web_resource",
       "//net",

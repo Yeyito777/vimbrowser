@@ -36,7 +36,6 @@
 #include "chrome/common/google_url_loader_throttle.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "components/signin/public/base/signin_switches.h"
-#include "components/variations/synthetic_trials.h"
 #include "content/public/browser/storage_partition.h"
 #include "net/base/schemeful_site.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
@@ -194,14 +193,12 @@ BoundSessionCookieRefreshServiceImpl::BoundSessionCookieRefreshServiceImpl(
     std::unique_ptr<BoundSessionParamsStorage> session_params_storage,
     content::StoragePartition* storage_partition,
     network::NetworkConnectionTracker* network_connection_tracker,
-    const PrefService* profile_prefs,
-    bool is_off_the_record_profile)
+    const PrefService* profile_prefs)
     : key_service_(key_service),
       session_params_storage_(std::move(session_params_storage)),
       storage_partition_(storage_partition),
       network_connection_tracker_(network_connection_tracker),
-      profile_prefs_(profile_prefs),
-      is_off_the_record_profile_(is_off_the_record_profile) {
+      profile_prefs_(profile_prefs) {
   CHECK(session_params_storage_);
   CHECK(storage_partition_);
   CHECK(profile_prefs_);
@@ -407,7 +404,7 @@ void BoundSessionCookieRefreshServiceImpl::CreateRegistrationRequest(
           ? std::make_unique<BoundSessionRegistrationFetcherImpl>(
                 std::move(registration_params),
                 storage_partition_->GetURLLoaderFactoryForBrowserProcess(),
-                key_service_.get(), is_off_the_record_profile_)
+                key_service_.get())
           : registration_fetcher_factory_for_testing_.Run(
                 std::move(registration_params)));
 
@@ -543,13 +540,11 @@ void BoundSessionCookieRefreshServiceImpl::OnStorageKeyDataCleared(
 
 std::unique_ptr<BoundSessionCookieController>
 BoundSessionCookieRefreshServiceImpl::CreateBoundSessionCookieController(
-    const bound_session_credentials::BoundSessionParams& bound_session_params,
-    bool is_off_the_record_profile) {
+    const bound_session_credentials::BoundSessionParams& bound_session_params) {
   return controller_factory_for_testing_.is_null()
              ? std::make_unique<BoundSessionCookieControllerImpl>(
                    key_service_.get(), storage_partition_,
-                   network_connection_tracker_, bound_session_params, this,
-                   is_off_the_record_profile)
+                   network_connection_tracker_, bound_session_params, this)
              : controller_factory_for_testing_.Run(bound_session_params, this);
 }
 
@@ -558,8 +553,7 @@ void BoundSessionCookieRefreshServiceImpl::InitializeBoundSession(
     bool is_new_session) {
   CHECK(IsSessionInitializationEnabled(profile_prefs_));
   std::unique_ptr<BoundSessionCookieController> controller =
-      CreateBoundSessionCookieController(bound_session_params,
-                                         is_off_the_record_profile_);
+      CreateBoundSessionCookieController(bound_session_params);
   BoundSessionKey key = controller->GetBoundSessionKey();
   auto [it, inserted] =
       cookie_controllers_.emplace(std::move(key), std::move(controller));
@@ -628,10 +622,10 @@ void BoundSessionCookieRefreshServiceImpl::MaybeReportTerminationReason(
           ? std::make_unique<BoundSessionRefreshCookieDebugReportFetcher>(
                 storage_partition_->GetURLLoaderFactoryForBrowserProcess(),
                 controller->session_id(), controller->refresh_url(),
-                is_off_the_record_profile_, std::move(debug_info))
+                std::move(debug_info))
           : debug_report_fetcher_factory_for_testing_.Run(
                 controller->session_id(), controller->refresh_url(),
-                is_off_the_record_profile_, std::move(debug_info));
+                std::move(debug_info));
   CHECK(reporter);
   BoundSessionRefreshCookieFetcher* reporter_raw = reporter.get();
   termination_reason_reporters_.insert(std::move(reporter));

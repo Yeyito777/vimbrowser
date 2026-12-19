@@ -21,7 +21,6 @@
 
 class CefComponentUpdaterImpl;
 class ComponentsHandler;
-class PluginObserver;
 
 namespace ash {
 class SmartDimComponentIntegrationTest;
@@ -44,10 +43,6 @@ class Configurator;
 struct CrxComponent;
 struct CrxUpdateItem;
 }  // namespace update_client
-
-namespace extensions {
-class AutotestPrivateLoadSmartDimComponentFunction;
-}
 
 namespace component_updater {
 
@@ -224,12 +219,10 @@ class OnDemandUpdater {
   friend class policy::ComponentUpdaterPolicyTest;
   friend class ::ComponentsHandler;
   friend class OptimizationGuideOnDeviceModelInstallerPolicy;
-  friend class ::PluginObserver;
   friend class SwReporterOnDemandFetcher;
   friend class SodaComponentInstallerPolicy;
   friend class WasmTtsEngineComponentInstallerPolicy;
   friend class SodaLanguagePackComponentInstallerPolicy;
-  friend class ::extensions::AutotestPrivateLoadSmartDimComponentFunction;
   friend class ::CefComponentUpdaterImpl;
   friend class IwaKeyDistributionComponentInstallerPolicy;
 

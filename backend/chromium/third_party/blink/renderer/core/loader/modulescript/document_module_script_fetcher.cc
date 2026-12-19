@@ -45,15 +45,9 @@ void DocumentModuleScriptFetcher::Fetch(
   ScriptResource::StreamingAllowed streaming_allowed =
                         IsMainThread() ? ScriptResource::kAllowStreaming
                                        : ScriptResource::kNoStreaming;
-  // TODO(chromium:1406506): Compile hints for modules.
-  constexpr v8_compile_hints::V8CrowdsourcedCompileHintsProducer*
-      kNoCompileHintsProducer = nullptr;
-  constexpr v8_compile_hints::V8CrowdsourcedCompileHintsConsumer*
-      kNoCompileHintsConsumer = nullptr;
   ScriptResource::Fetch(
       fetch_params, fetch_client_settings_object_fetcher, this,
       GetExecutionContext()->GetIsolate(), streaming_allowed,
-      kNoCompileHintsProducer, kNoCompileHintsConsumer,
       v8_compile_hints::GetMagicCommentMode(GetExecutionContext()));
 }
 

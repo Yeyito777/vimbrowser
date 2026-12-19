@@ -21,7 +21,7 @@ class PrefValueMap;
 
 namespace policy {
 
-class BrowserPolicyConnectorBase;
+class BrowserPolicyConnector;
 class ConfigurationPolicyHandlerList;
 
 // An implementation of PrefStore that bridges policy settings as read from the
@@ -34,7 +34,7 @@ class POLICY_EXPORT ConfigurationPolicyPrefStore
   // Does not take ownership of |service| nor |handler_list|, which must outlive
   // the store. Only policies of the given |level| will be mapped.
   ConfigurationPolicyPrefStore(
-      BrowserPolicyConnectorBase* policy_connector,
+      BrowserPolicyConnector* policy_connector,
       PolicyService* service,
       const ConfigurationPolicyHandlerList* handler_list,
       PolicyLevel level);
@@ -69,7 +69,7 @@ class POLICY_EXPORT ConfigurationPolicyPrefStore
   std::unique_ptr<PrefValueMap> CreatePreferencesFromPolicies();
 
   // May be null in tests.
-  raw_ptr<BrowserPolicyConnectorBase> policy_connector_;
+  raw_ptr<BrowserPolicyConnector> policy_connector_;
 
   // The PolicyService from which policy settings are read.
   raw_ptr<PolicyService> policy_service_;

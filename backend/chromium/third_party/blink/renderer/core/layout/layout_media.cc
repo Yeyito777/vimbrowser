@@ -80,7 +80,6 @@ bool LayoutMedia::IsChildAllowed(LayoutObject* child,
   }
 
   if (child->GetNode()->IsTextTrackContainer() ||
-      child->GetNode()->IsMediaRemotingInterstitial() ||
       child->GetNode()->IsPictureInPictureInterstitial()) {
     // LayoutObject::IsInline() doesn't work at this timing.
     DCHECK(!To<Element>(child->GetNode())

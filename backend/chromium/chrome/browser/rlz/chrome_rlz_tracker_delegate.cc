@@ -18,7 +18,7 @@
 #include "chrome/browser/prefs/session_startup_pref.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/ui/startup/startup_browser_creator.h"
+#include "chrome/browser/ui/startup/session_startup.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "components/google/core/common/google_util.h"
@@ -97,7 +97,7 @@ bool ChromeRLZTrackerDelegate::IsGoogleHomepage(Profile* profile) {
 bool ChromeRLZTrackerDelegate::IsGoogleInStartpages(Profile* profile) {
   bool is_google_in_startpages = false;
   SessionStartupPref session_startup_prefs =
-      StartupBrowserCreator::GetSessionStartupPref(
+      startup::GetSessionStartupPref(
           *base::CommandLine::ForCurrentProcess(), profile);
   if (session_startup_prefs.type == SessionStartupPref::URLS) {
     is_google_in_startpages = std::ranges::contains(

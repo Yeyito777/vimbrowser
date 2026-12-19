@@ -8,17 +8,10 @@
 #include "base/no_destructor.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "chrome/browser/extensions/chrome_extension_system_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/search/background/ntp_custom_background_service_factory.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "components/keyed_service/content/browser_context_keyed_service_factory.h"
-#include "extensions/browser/extension_prefs_factory.h"
-#include "extensions/browser/extension_registrar_factory.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/browser/extension_registry_factory.h"
 #include "ui/base/mojom/themes.mojom.h"
-
 
 #if BUILDFLAG(IS_LINUX)
 #include "chrome/browser/themes/theme_service_aura_linux.h"
@@ -27,7 +20,6 @@
 namespace {
 
 const ThemeHelper& GetThemeHelper() {
-
   static base::NoDestructor<std::unique_ptr<ThemeHelper>> theme_helper(
       std::make_unique<ThemeHelper>());
   return **theme_helper;
@@ -50,19 +42,6 @@ ThemeService* ThemeServiceFactory::GetForProfileIfExists(Profile* profile) {
 }
 
 // static
-const extensions::Extension* ThemeServiceFactory::GetThemeForProfile(
-    Profile* profile) {
-  ThemeService* theme_service = GetForProfile(profile);
-  if (!theme_service->UsingExtensionTheme()) {
-    return nullptr;
-  }
-
-  return extensions::ExtensionRegistry::Get(profile)
-      ->enabled_extensions()
-      .GetByID(theme_service->GetThemeID());
-}
-
-// static
 ThemeServiceFactory* ThemeServiceFactory::GetInstance() {
   static base::NoDestructor<ThemeServiceFactory> instance;
   return instance.get();
@@ -79,13 +58,7 @@ ThemeServiceFactory::ThemeServiceFactory()
               // TODO(crbug.com/41488885): Check if this service is needed for
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kRedirectedToOriginal)
-              .Build()) {
-  DependsOn(extensions::ExtensionRegistrarFactory::GetInstance());
-  DependsOn(extensions::ExtensionRegistryFactory::GetInstance());
-  DependsOn(extensions::ExtensionPrefsFactory::GetInstance());
-  DependsOn(extensions::ChromeExtensionSystemFactory::GetInstance());
-  DependsOn(NtpCustomBackgroundServiceFactory::GetInstance());
-}
+              .Build()) {}
 
 ThemeServiceFactory::~ThemeServiceFactory() = default;
 

@@ -5,29 +5,6 @@
 import("//build/config/cronet/config.gni")
 import("//build/config/features.gni")
 import("//testing/test.gni")
-import("//tools/grit/grit_rule.gni")
-
-# Dependency for histogram manager users: cronet and ios/webview
-source_set("library_support") {
-  public = [
-    "histogram_encoder.h",
-    "library_support/histogram_manager.h",
-  ]
-  sources = [
-    "histogram_encoder.cc",
-    "library_support/histogram_manager.cc",
-  ]
-
-  configs += [
-    "//build/config/compiler:wexit_time_destructors",
-    "//build/config/compiler:wglobal_constructors",
-  ]
-
-  deps = [
-    "//base",
-    "//third_party/metrics_proto",
-  ]
-}
 
 # Used by the Chrome installer, which doesn't need the whole metrics library.
 source_set("client_info") {
@@ -76,114 +53,23 @@ if (!is_cronet_build || is_ios) {
     defines = [ "IS_METRICS_IMPL" ]
   }
 
+  # Local histogram diagnostics and browser preferences. No log store,
+  # reporting scheduler, upload transport or installation-wide metrics state.
   static_library("metrics") {
     sources = [
-      "call_stacks/call_stack_profile_metrics_provider.cc",
       "child_histogram_fetcher_impl.cc",
-      "clean_exit_beacon.cc",
       "cloned_install_detector.cc",
-      "cpu_metrics_provider.cc",
       "daily_event.cc",
-      "data_use_tracker.cc",
-      "delegating_provider.cc",
-      "enabled_state_provider.cc",
-      "entropy_state.cc",
-      "entropy_state_provider.cc",
-      "environment_recorder.cc",
-      "expired_histogram_util.cc",
-      "expired_histograms_checker.cc",
-      "field_trials_provider.cc",
-      "file_metrics_provider.cc",
-      "log_decoder.cc",
-      "metrics_data_validation.cc",
-      "metrics_features.cc",
-      "metrics_log.cc",
-      "metrics_log_store.cc",
-      "metrics_logs_event_manager.cc",
-      "metrics_provider.cc",
-      "metrics_reporting_default_state.cc",
-      "metrics_reporting_service.cc",
-      "metrics_rotation_scheduler.cc",
-      "metrics_scheduler.cc",
-      "metrics_service.cc",
+      "machine_id_provider_nonwin.cc",
       "metrics_service_accessor.cc",
-      "metrics_service_client.cc",
-      "metrics_service_observer.cc",
-      "metrics_shutdown.cc",
-      "metrics_state_manager.cc",
-      "metrics_switches.cc",
-      "metrics_upload_scheduler.cc",
-      "persistent_histograms.cc",
-      "persistent_synthetic_trial_observer.cc",
-      "persistent_system_profile.cc",
-      "reporting_service.cc",
-      "server_urls.cc",
-      "stability_metrics_helper.cc",
-      "stability_metrics_provider.cc",
-      "unsent_log_store.cc",
-      "unsent_log_store_metrics.cc",
-      "unsent_log_store_metrics_impl.cc",
-      "version_utils.cc",
     ]
-
-    # TODO(crbug.com/438235148): Refactor this component to have a smaller, more
-    # granular public API.
-    #
-    # Headers that are exposed to other targets. Headers used by tests should
-    # also be included here.
     public = [
-      "call_stacks/call_stack_profile_metrics_provider.h",
-      "call_stacks/stack_sampling_recorder.h",
       "child_histogram_fetcher_impl.h",
-      "clean_exit_beacon.h",
       "cloned_install_detector.h",
-      "cpu_metrics_provider.h",
       "daily_event.h",
-      "data_use_tracker.h",
       "date_changed_helper.h",
-      "delegating_provider.h",
-      "enabled_state_provider.h",
-      "entropy_state.h",
-      "entropy_state_provider.h",
-      "environment_recorder.h",
-      "expired_histogram_util.h",
-      "expired_histograms_checker.h",
-      "field_trials_provider.h",
-      "file_metrics_provider.h",
-      "log_decoder.h",
-      "log_store.h",
       "machine_id_provider.h",
-      "metrics_data_validation.h",
-      "metrics_features.h",
-      "metrics_log.h",
-      "metrics_log_store.h",
-      "metrics_log_uploader.h",
-      "metrics_logs_event_manager.h",
-      "metrics_provider.h",
-      "metrics_reporting_default_state.h",
-      "metrics_rotation_scheduler.h",
-      "metrics_scheduler.h",
-      "metrics_service.h",
       "metrics_service_accessor.h",
-      "metrics_service_client.h",
-      "metrics_service_observer.h",
-      "metrics_shutdown.h",
-      "metrics_state_manager.h",
-      "metrics_switches.h",
-      "metrics_upload_scheduler.h",
-      "persistent_histograms.h",
-      "persistent_synthetic_trial_observer.h",
-      "persistent_system_profile.h",
-      "profile_metrics_service.h",
-      "reporting_service.h",
-      "server_urls.h",
-      "stability_metrics_helper.h",
-      "stability_metrics_provider.h",
-      "ukm_demographic_metrics_provider.h",
-      "unsent_log_store.h",
-      "unsent_log_store_metrics.h",
-      "unsent_log_store_metrics_impl.h",
-      "version_utils.h",
     ]
 
     configs += [
@@ -192,81 +78,25 @@ if (!is_cronet_build || is_ios) {
     ]
 
     public_deps = [
+      ":client_info",
       ":metrics_component",
-      "//components/country_codes",
-      "//components/metrics:client_info",
-      "//components/metrics:metrics_pref_names",
-      "//components/regional_capabilities:country_id",
-      "//components/variations",
-      "//third_party/metrics_proto",
-      "//third_party/zlib/google:compression_utils",
+      ":metrics_pref_names",
     ]
 
     deps = [
-      ":library_support",
-      ":server_urls_grd",
       "//base",
-      "//base:base_static",
-      "//base:build_time",
-      "//base:i18n",
       "//build:branding_buildflags",
-      "//components/background_task_scheduler",
-      "//components/keyed_service/core",
-      "//components/metrics/public/mojom:call_stack_mojo_bindings",
       "//components/metrics/public/mojom:histogram_fetcher_mojo_bindings",
-      "//components/network_time",
       "//components/prefs",
-      "//components/variations",
-      "//components/variations/field_trial_config",
-      "//components/version_info",
-      "//components/webui/flags:switches",
-      "//crypto",
-      "//extensions/buildflags",
-      "//mojo/public/cpp/base:protobuf_support",
-      "//third_party/icu",
-      "//ui/base",
-      "//url",
     ]
-
-    deps += [ "//components/keep_alive_registry" ]
-
-    sources += [ "machine_id_provider_nonwin.cc" ]
-
-    if (is_win || is_linux) {
-      sources += [
-      ]
-    }
   }
 }
 
 if (!is_cronet_build) {
-  # The component metrics provider is a separate target because it depends upon
-  # (the large) component_updater code, and is not needed for some entities that
-  # depend on :metrics.
-  static_library("component_metrics") {
-    sources = [
-    ]
-
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-
-    public_deps = [ "//third_party/metrics_proto" ]
-
-    deps = [
-      ":metrics",
-      "//base",
-      "//components/component_updater",
-    ]
-  }
-
   if (use_blink) {
     static_library("content") {
       sources = [
         "content/extensions_helper.h",
-        "content/gpu_metrics_provider.cc",
-        "content/gpu_metrics_provider.h",
         "content/subprocess_metrics_provider.cc",
         "content/subprocess_metrics_provider.h",
       ]
@@ -279,62 +109,9 @@ if (!is_cronet_build) {
         "//base",
         "//components/metrics/mapping",
         "//content/public/browser",
-        "//extensions/buildflags",
         "//gpu/config",
       ]
     }
-  }
-
-  static_library("net") {
-    sources = [
-      "net/cellular_logic_helper.cc",
-      "net/cellular_logic_helper.h",
-      "net/net_metrics_log_uploader.cc",
-      "net/net_metrics_log_uploader.h",
-      "net/network_metrics_provider.cc",
-      "net/network_metrics_provider.h",
-    ]
-
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-
-    public_deps = [ ":metrics" ]
-    allow_circular_includes_from = [ ":metrics" ]
-
-    deps = [
-      "//base",
-      "//components/encrypted_messages",
-      "//components/encrypted_messages:encrypted_message_proto",
-      "//components/variations",
-      "//net",
-      "//services/network/public/cpp",
-      "//services/network/public/mojom",
-      "//third_party/metrics_proto",
-      "//third_party/zlib/google:compression_utils",
-      "//url",
-    ]
-  }
-
-  static_library("ui") {
-    sources = [
-    ]
-
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-
-    public_deps = [ ":metrics" ]
-    deps = [
-      "//base",
-      "//build/config/chromebox_for_meetings:buildflags",
-      "//ui/base",
-      "//ui/display",
-      "//ui/gfx",
-      "//ui/gfx/geometry",
-    ]
   }
 
   static_library("single_sample_metrics") {
@@ -356,75 +133,6 @@ if (!is_cronet_build) {
     ]
   }
 
-  source_set("call_stack_profile_encoding") {
-    public = [ "call_stacks/call_stack_profile_encoding.h" ]
-    sources = [ "call_stacks/call_stack_profile_encoding.cc" ]
-
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-
-    deps = [
-      "//base",
-      "//components/sampling_profiler:profile_params",
-      "//third_party/metrics_proto",
-    ]
-  }
-
-  # Dependency for child processes that use the CallStackProfileBuilder.
-  source_set("child_call_stack_profile_builder") {
-    public = [
-      "call_stacks/call_stack_profile_builder.h",
-      "call_stacks/call_stack_profile_metadata.h",
-      "call_stacks/child_call_stack_profile_collector.h",
-    ]
-    sources = [
-      "call_stacks/call_stack_profile_builder.cc",
-      "call_stacks/call_stack_profile_metadata.cc",
-      "call_stacks/child_call_stack_profile_collector.cc",
-    ]
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-    public_deps = [ ":call_stack_profile_encoding" ]
-    deps = [
-      "//base",
-      "//components/metrics/public/mojom:call_stack_mojo_bindings",
-      "//components/sampling_profiler:profile_params",
-      "//mojo/public/cpp/base:protobuf_support",
-      "//third_party/metrics_proto",
-    ]
-
-    # This target must not depend on :metrics because that code is intended solely
-    # for use in the browser process.
-    assert_no_deps = [ ":metrics" ]
-  }
-
-  # Dependency for browser process use of the CallStackProfileBuilder.
-  source_set("call_stack_profile_builder") {
-    deps = [ ":metrics" ]
-    public_deps = [ ":child_call_stack_profile_builder" ]
-  }
-
-  # The browser process mojo service for collecting profiles from child
-  # processes.
-  source_set("call_stack_profile_collector") {
-    sources = [
-      "call_stacks/call_stack_profile_collector.cc",
-      "call_stacks/call_stack_profile_collector.h",
-    ]
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-    deps = [
-      ":metrics",
-      "//components/metrics/public/mojom:call_stack_mojo_bindings",
-    ]
-  }
-
   if (is_linux || is_chromeos) {
     static_library("serialization") {
       sources = [
@@ -436,16 +144,4 @@ if (!is_cronet_build) {
       deps = [ "//base" ]
     }
   }
-}
-
-grit("server_urls_grd") {
-  if (is_internal_chrome_branded) {
-    source = "internal/server_urls.grd"
-  } else {
-    source = "server_urls.grd"
-  }
-  outputs = [
-    "grit/metrics_server_urls.h",
-    "metrics_server_urls.pak",
-  ]
 }

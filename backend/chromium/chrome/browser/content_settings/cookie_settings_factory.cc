@@ -17,12 +17,7 @@
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/common/content_features.h"
-#include "extensions/buildflags/buildflags.h"
 #include "third_party/blink/public/common/features_generated.h"
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/common/constants.h"
-#endif
 
 using content_settings::CookieControlsMode;
 
@@ -77,11 +72,7 @@ CookieSettingsFactory::BuildServiceInstanceFor(
   }
 
   const char* extension_scheme =
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-      extensions::kExtensionScheme;
-#else
       content_settings::kDummyExtensionScheme;
-#endif
 
   HostContentSettingsMap* host_content_settings_map =
       HostContentSettingsMapFactory::GetForProfile(profile);

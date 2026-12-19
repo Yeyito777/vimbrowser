@@ -57,6 +57,10 @@ void WebFrame::Detach() {
   ToCoreFrame(*this)->Detach(FrameDetachType::kRemove);
 }
 
+const std::optional<base::UnguessableToken>& WebFrame::GetEmbeddingToken() const {
+  return ToCoreFrame(*this)->GetEmbeddingToken();
+}
+
 WebSecurityOrigin WebFrame::GetSecurityOrigin() const {
   return WebSecurityOrigin(
       ToCoreFrame(*this)->GetSecurityContext()->GetSecurityOrigin());

@@ -111,7 +111,7 @@ std::vector<std::string> GetOriginsForSite(const base::DictValue& origin_dict,
 // disabled times. CDM pref service helper will create origin id mapping and
 // will initialize "Pref Service" entry.
 std::vector<base::Time> GetDisabledTimesPerSite(const GURL& site) {
-  Profile* profile = ProfileManager::GetLastUsedProfile();
+  Profile* profile = ProfileManager::GetPrimaryProfile();
   CHECK(profile);
   PrefService* user_prefs = profile->GetPrefs();
   CHECK(user_prefs);
@@ -145,7 +145,7 @@ std::vector<base::Time> GetDisabledTimesPerSite(const GURL& site) {
 
 // Sets the list of disabled times in "Pref Service" for a site.
 void SetDisabledTimesPerSite(const GURL& site, std::vector<base::Time> times) {
-  Profile* profile = ProfileManager::GetLastUsedProfile();
+  Profile* profile = ProfileManager::GetPrimaryProfile();
   CHECK(profile);
   PrefService* user_prefs = profile->GetPrefs();
   CHECK(user_prefs);

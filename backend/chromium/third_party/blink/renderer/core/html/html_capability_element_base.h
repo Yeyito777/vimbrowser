@@ -150,10 +150,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
     return pending_request_created_.has_value();
   }
 
-  // Called on activation of an <install> element with attributes that fail
-  // installability checks.
-  void HandleInstallDataError();
-
  private:
   // TODO(crbug.com/1315595): remove this friend class once migration
   // to blink_unittests_v2 completes.
@@ -161,7 +157,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
   friend class HTMLCapabilityElementBaseIntersectionTest;
   friend class HTMLCapabilityElementBaseLayoutChangeTest;
   friend class HTMLGeolocationElementIntersectionTest;
-  friend class HTMLInstallElementTestBase;
   friend class HTMLCapabilityElementBaseTestBase;
 
   FRIEND_TEST_ALL_PREFIXES(HTMLGeolocationElementTestBase, GetTypeAttribute);
@@ -193,11 +188,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
                            BadContrastDisablesElement);
   FRIEND_TEST_ALL_PREFIXES(HTMLGeolocationElementIntersectionTest,
                            IntersectionChanged);
-  FRIEND_TEST_ALL_PREFIXES(HTMLInstallElementTestBase, RenderedText);
-  FRIEND_TEST_ALL_PREFIXES(HTMLInstallElementTestBase,
-                           DataErrorMakesElementInvalid);
-  FRIEND_TEST_ALL_PREFIXES(HTMLInstallElementTestBase,
-                           InvalidUrlMakesElementInvalid);
   FRIEND_TEST_ALL_PREFIXES(HTMLCapabilityElementBaseClickingEnabledTest,
                            UnclickableBeforeRegistered);
   FRIEND_TEST_ALL_PREFIXES(HTMLCapabilityElementBaseIntersectionTest,
@@ -272,11 +262,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
 
     // The element's attribute changed.
     kAttributeChanged,
-
-    // The <install> element's install attempt failed due to data error.
-    // TODO(crbug.com/481519343): Move DataError out of invalidReason. Revisit
-    // how to best surface this for <install>.
-    kInstallDataError,
   };
 
   // Define the different states of visibility depending on IntersectionObserver

@@ -197,7 +197,6 @@ void GPU::ContextDestroyed() {
 
 void GPU::OnRequestAdapterCallback(
     ScriptState* script_state,
-    const GPURequestAdapterOptions* options,
     ScriptPromiseResolver<IDLNullable<GPUAdapter>>* resolver,
     wgpu::RequestAdapterStatus status,
     wgpu::Adapter adapter,
@@ -213,7 +212,7 @@ void GPU::OnRequestAdapterCallback(
   switch (status) {
     case wgpu::RequestAdapterStatus::Success:
       gpu_adapter = MakeGarbageCollected<GPUAdapter>(
-          this, std::move(adapter), dawn_control_client_, options);
+          this, std::move(adapter), dawn_control_client_);
       break;
 
     // Note: requestAdapter never rejects, but we print a console warning if
@@ -272,7 +271,7 @@ void GPU::RequestAdapterImpl(
   // added in the future.
   if (options->featureLevel() != "core" &&
       options->featureLevel() != "compatibility") {
-    OnRequestAdapterCallback(script_state, options, resolver,
+    OnRequestAdapterCallback(script_state, resolver,
                              wgpu::RequestAdapterStatus::Error, nullptr,
                              "Unknown feature level");
     return;
@@ -292,7 +291,7 @@ void GPU::RequestAdapterImpl(
             // TODO(crbug.com/973017): Collect GPU info and surface context
             // creation error.
             gpu->OnRequestAdapterCallback(
-                script_state, options, resolver,
+                script_state, resolver,
                 wgpu::RequestAdapterStatus::Error, nullptr,
                 "Failed to create WebGPU Context Provider");
           }
@@ -377,7 +376,7 @@ void GPU::RequestAdapterImpl(
 
   auto* callback = MakeWGPUOnceCallback(resolver->WrapCallbackInScriptScope(
       BindOnce(&GPU::OnRequestAdapterCallback, WrapPersistent(this),
-               WrapPersistent(script_state), WrapPersistent(options))));
+               WrapPersistent(script_state))));
   dawn_control_client_->GetWGPUInstance().RequestAdapter(
       &dawn_options, wgpu::CallbackMode::AllowProcessEvents,
       callback->UnboundCallback(), callback->AsUserdata());

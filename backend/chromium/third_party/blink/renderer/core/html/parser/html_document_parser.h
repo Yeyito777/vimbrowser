@@ -65,7 +65,6 @@ class Document;
 class DocumentFragment;
 class Element;
 class HTMLDocument;
-class HTMLParserMetrics;
 class HTMLParserScriptRunner;
 class HTMLPreloadScanner;
 class HTMLResourcePreloader;
@@ -120,7 +119,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
 
   bool DidPumpTokenizerForTesting() const { return did_pump_tokenizer_; }
 
-  unsigned GetChunkCountForTesting() const;
 
   TextPosition GetTextPosition() const final;
   OrdinalNumber LineNumber() const final;
@@ -215,9 +213,8 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   }
   bool PumpTokenizer();
   void PumpTokenizerIfPossible();
-  void DeferredPumpTokenizerIfPossible(bool from_finish_append,
-                                       base::TimeTicks schedule_time);
-  void SchedulePumpTokenizer(bool from_finish_append);
+  void DeferredPumpTokenizerIfPossible();
+  void SchedulePumpTokenizer();
   void ScheduleEndIfDelayed();
   void ConstructTreeFromToken(AtomicHTMLToken& atomic_token);
 
@@ -302,11 +299,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   Member<HTMLDocumentParserState> task_runner_state_;
   PreloadRequestStream queued_preloads_;
 
-  // Metrics gathering and reporting
-  std::unique_ptr<HTMLParserMetrics> metrics_reporter_;
-  // A timer for how long we are inactive after yielding
-  std::unique_ptr<base::ElapsedTimer> yield_timer_;
-
   // If ThreadedPreloadScanner is enabled, preload data will be added to
   // `pending_preloads_` from a background thread. The main thread will
   // take this preload data and send out the requests.
@@ -327,7 +319,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   bool is_waiting_for_user_timing_ = false;
   base::TimeTicks time_waiting_for_user_timing_;
 
-  base::MetricsSubSampler metrics_sub_sampler_;
 };
 
 }  // namespace blink

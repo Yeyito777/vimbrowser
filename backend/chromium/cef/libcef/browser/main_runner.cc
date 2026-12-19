@@ -22,11 +22,10 @@
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
 #include "chrome/browser/chrome_process_singleton.h"
+#include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_result_codes.h"
-#include "chrome/common/profiler/main_thread_stack_sampling_profiler.h"
 #include "components/crash/core/app/crash_switches.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
-#include "components/metrics/persistent_system_profile.h"
 #include "content/app/content_main_runner_impl.h"
 #include "content/browser/scheduler/browser_task_executor.h"
 #include "content/public/app/content_main.h"
@@ -225,13 +224,6 @@ int CefMainRunner::ContentMainInitialize(const CefMainArgs& args,
 
 int CefMainRunner::ContentMainRun(bool* initialized,
                                   base::OnceClosure context_initialized) {
-  if (multi_threaded_message_loop_) {
-    // Detach from the main thread so that these objects can be attached and
-    // modified from the UI thread going forward.
-    metrics::GlobalPersistentSystemProfile::GetInstance()
-        ->DetachFromCurrentThread();
-  }
-
   int exit_code = -1;
 
   if (multi_threaded_message_loop_) {
@@ -246,7 +238,6 @@ int CefMainRunner::ContentMainRun(bool* initialized,
     if (!CreateUIThread(base::BindOnce(
             [](CefMainRunner* runner, base::WaitableEvent* event,
                int* exit_code) {
-              runner->BeforeUIThreadInitialize();
               *exit_code = content::ContentMainRun(runner->main_runner_.get());
               event->Signal();
             },
@@ -261,7 +252,6 @@ int CefMainRunner::ContentMainRun(bool* initialized,
     uithread_startup_event.Wait();
   } else {
     *initialized = true;
-    BeforeUIThreadInitialize();
     exit_code = content::ContentMainRun(main_runner_.get());
   }
 
@@ -290,7 +280,12 @@ void CefMainRunner::BeforeMainInitialize(const CefMainArgs& args) {
 }
 
 bool CefMainRunner::HandleMainMessageLoopQuit() {
-  // May be called multiple times. See comments in RunMainMessageLoopBefore.
+  // No Chrome window closes for an Alloy tab. Start configured profile
+  // cleanup once, before dropping the keep-alive that lets the UI loop quit.
+  // The remover takes its own keep-alive until the asynchronous work finishes.
+  if (initialized_ && keep_alive_) {
+    g_browser_process->profile_manager()->ClearBrowsingDataOnExit();
+  }
   keep_alive_.reset();
 
   // If we're initialized it means that the BrowserProcessImpl was created and
@@ -381,13 +376,6 @@ void CefMainRunner::FinishShutdownOnUIThread() {
 
   static_cast<content::ContentMainRunnerImpl*>(main_runner_.get())
       ->ShutdownOnUIThread();
-}
-
-void CefMainRunner::BeforeUIThreadInitialize() {
-  static_cast<ChromeContentBrowserClient*>(
-      CefAppManager::Get()->GetContentClient()->browser())
-      ->SetSamplingProfiler(
-          std::make_unique<MainThreadStackSamplingProfiler>());
 }
 
 void CefMainRunner::BeforeUIThreadShutdown() {

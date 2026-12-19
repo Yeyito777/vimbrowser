@@ -98,7 +98,6 @@ class KURL;
 class LocalDOMWindow;
 class LocalFrame;
 class RemoteFrame;
-class RemotePlaybackClient;
 class ResourceError;
 class ResourceRequest;
 class ResourceResponse;
@@ -292,8 +291,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
       HTMLMediaElement&,
       const WebMediaPlayerSource&,
       WebMediaPlayerClient*) = 0;
-  virtual RemotePlaybackClient* CreateRemotePlaybackClient(
-      HTMLMediaElement&) = 0;
 
   virtual void DidCommitDocumentReplacementNavigation(DocumentLoader*) = 0;
   virtual void DispatchDidClearWindowObjectInMainWorld(LocalDOMWindow*) = 0;

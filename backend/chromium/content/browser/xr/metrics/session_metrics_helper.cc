@@ -138,7 +138,6 @@ void SessionMetricsHelper::StopAndRecordInlineSession(size_t session_id) {
   it->second->SetSessionEnd(base::Time::Now());
   it->second->ukm_entry()->SetDuration(
       it->second->GetRoundedDurationInSeconds());
-  it->second->RecordEntry();
 
   webxr_inline_session_trackers_.erase(it);
 }
@@ -200,7 +199,6 @@ void SessionMetricsHelper::StopAndRecordImmersiveSession() {
   webxr_immersive_session_tracker_->SetSessionEnd(stop_time);
   webxr_immersive_session_tracker_->ukm_entry()->SetDuration(
       webxr_immersive_session_tracker_->GetRoundedDurationInSeconds());
-  webxr_immersive_session_tracker_->RecordEntry();
   webxr_immersive_session_tracker_ = nullptr;
 
   // Destroying the timer will force the session to log metrics.
@@ -218,7 +216,6 @@ void SessionMetricsHelper::PrimaryPageChanged(content::Page& page) {
     inline_session_tracker.second->SetSessionEnd(base::Time::Now());
     inline_session_tracker.second->ukm_entry()->SetDuration(
         inline_session_tracker.second->GetRoundedDurationInSeconds());
-    inline_session_tracker.second->RecordEntry();
   }
 
   webxr_inline_session_trackers_.clear();

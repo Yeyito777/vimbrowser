@@ -59,9 +59,6 @@ class MediaSessionPlayerObserver {
   // The given |player_id| has been requested to mute or unmute.
   virtual void OnSetMute(int player_id, bool mute) = 0;
 
-  // The given |player_id| has been requested to start Media Remoting.
-  virtual void OnRequestMediaRemoting(int player_id) = 0;
-
   // `RequestVisibilityCallback` is used to enable computing video visibility
   // on-demand. The callback is passed to the MediaVideoVisibilityTracker, where
   // the on-demand visibility computation will take place.

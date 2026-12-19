@@ -7,9 +7,6 @@
 
 #include <optional>
 
-#include "chrome/browser/themes/theme_service.h"
-#include "components/sync/protocol/theme_specifics.pb.h"
-#include "components/sync/protocol/theme_types.pb.h"
 #include "third_party/skia/include/core/SkColor.h"
 
 class PrefService;
@@ -20,16 +17,6 @@ bool CurrentThemeIsGrayscale(const PrefService* pref_service);
 // Gets the pref service user color preference.
 std::optional<SkColor> CurrentThemeUserColor(const PrefService* pref_service);
 
-sync_pb::UserColorTheme::BrowserColorVariant BrowserColorVariantToProtoEnum(
-    ui::mojom::BrowserColorVariant color_variant);
-
-ui::mojom::BrowserColorVariant ProtoEnumToBrowserColorVariant(
-    sync_pb::UserColorTheme::BrowserColorVariant color_variant);
-
-sync_pb::ThemeSpecifics::BrowserColorScheme BrowserColorSchemeToProtoEnum(
-    ThemeService::BrowserColorScheme color_scheme);
-
-ThemeService::BrowserColorScheme ProtoEnumToBrowserColorScheme(
-    sync_pb::ThemeSpecifics::BrowserColorScheme color_scheme);
+void MigrateSyncingThemePrefsToNonSyncingIfNeeded(PrefService* prefs);
 
 #endif  // CHROME_BROWSER_THEMES_THEME_SERVICE_UTILS_H_

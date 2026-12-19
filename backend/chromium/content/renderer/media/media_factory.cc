@@ -24,7 +24,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "build/chromecast_buildflags.h"
 #include "cc/trees/layer_tree_settings.h"
 #include "components/viz/common/features.h"
 #include "content/public/common/content_client.h"
@@ -44,12 +43,10 @@
 #include "media/base/demuxer.h"
 #include "media/base/key_systems_impl.h"
 #include "media/base/media_switches.h"
-#include "media/base/renderer_factory_selector.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/buildflags.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
 #include "media/mojo/mojom/media_metrics_provider.mojom.h"
-#include "media/renderers/decrypting_renderer_factory.h"
 #include "media/renderers/default_decoder_factory.h"
 #include "media/renderers/renderer_impl_factory.h"
 #include "media/video/gpu_video_accelerator_factories.h"
@@ -75,17 +72,6 @@
 #include "url/origin.h"
 
 
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-#include "components/cast_streaming/common/public/cast_streaming_url.h"  // nogncheck
-#include "components/cast_streaming/common/public/features.h"  // nogncheck
-#include "components/cast_streaming/renderer/public/resource_provider.h"  // nogncheck
-#include "components/cast_streaming/renderer/public/wrapping_renderer_factory_selector.h"  // nogncheck
-#endif
-
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-#include "content/renderer/media/cast_renderer_client_factory.h"
-#endif
-
 #if BUILDFLAG(ENABLE_MOJO_CDM)
 #include "media/mojo/clients/mojo_cdm_factory.h"  // nogncheck
 #else
@@ -99,24 +85,6 @@
 #if BUILDFLAG(ENABLE_MOJO_AUDIO_DECODER) || BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
 #include "media/mojo/clients/mojo_decoder_factory.h"  // nogncheck
 #endif
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-// Enable remoting sender
-#include "media/remoting/courier_renderer_factory.h"  // nogncheck
-#include "media/remoting/renderer_controller.h"       // nogncheck
-#endif
-
-#if BUILDFLAG(ENABLE_CAST_AUDIO_RENDERER)
-#include "content/renderer/media/cast_renderer_factory.h"
-#endif  // BUILDFLAG(ENABLE_CAST_AUDIO_RENDERER)
-
-#if BUILDFLAG(IS_CASTOS) || BUILDFLAG(IS_CAST_ANDROID)
-// Enable remoting receiver
-#include "media/base/remoting_constants.h"             // nogncheck
-#include "media/remoting/receiver_controller.h"        // nogncheck
-#include "media/remoting/remoting_renderer_factory.h"  // nogncheck
-#endif  // BUILDFLAG(IS_CASTOS) || BUILDFLAG(IS_CAST_ANDROID)
-
 
 namespace {
 
@@ -219,20 +187,6 @@ void LogRoughness(
   }
 }
 
-std::unique_ptr<media::RendererImplFactory> CreateRendererImplFactory(
-    media::MediaPlayerLoggingID player_id,
-    media::MediaLog* media_log,
-    media::DecoderFactory* decoder_factory,
-    content::RenderThreadImpl* render_thread,
-    content::RenderFrameImpl* render_frame) {
-  auto factory = std::make_unique<media::RendererImplFactory>(
-      media_log, decoder_factory,
-      base::BindRepeating(&content::RenderThreadImpl::GetGpuFactories,
-                          base::Unretained(render_thread)),
-      player_id, render_frame->CreateSpeechRecognitionClient());
-  return factory;
-}
-
 enum class MediaPlayerType {
   kNormal,       // WebMediaPlayerImpl backed.
   kMediaStream,  // MediaStream backed.
@@ -309,23 +263,6 @@ MediaFactory::~MediaFactory() {
   }
 }
 
-void MediaFactory::SetupMojo() {
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-  // Add callbacks for cast_streaming to the AssociatedInterfaceRegistry to be
-  // populated upon browser-process binding.
-  cast_streaming_resource_provider_ =
-      GetContentClient()->renderer()->CreateCastStreamingResourceProvider();
-  if (cast_streaming_resource_provider_) {
-    render_frame_->GetAssociatedInterfaceRegistry()
-        ->AddInterface<cast_streaming::mojom::RendererController>(
-            cast_streaming_resource_provider_->GetRendererControllerBinder());
-    render_frame_->GetAssociatedInterfaceRegistry()
-        ->AddInterface<cast_streaming::mojom::DemuxerConnector>(
-            cast_streaming_resource_provider_->GetDemuxerConnectorBinder());
-  }
-#endif
-}
-
 std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
     const blink::WebMediaPlayerSource& source,
     blink::WebMediaPlayerClient* client,
@@ -399,16 +336,13 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
 
   EnsureDecoderFactory();
 
-  base::WeakPtr<media::MediaObserver> media_observer;
-  auto factory_selector = CreateRendererFactorySelector(
-      player_id, media_log.get(), url,
-      render_frame_->GetRenderFrameMediaPlaybackOptions(),
-      decoder_factory_.get(), client->RemotePlaybackClientWrapper(),
-      &media_observer, client->GetElementId());
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  DCHECK(media_observer);
-#endif
+  // RendererImpl handles both local and encrypted content. Decoder and CDM
+  // selection remain independent of the player's lifetime.
+  auto renderer_factory = std::make_unique<media::RendererImplFactory>(
+      media_log.get(), decoder_factory_.get(),
+      base::BindRepeating(&RenderThreadImpl::GetGpuFactories,
+                          base::Unretained(render_thread)),
+      player_id);
 
   mojo::PendingRemote<media::mojom::MediaMetricsProvider> metrics_provider;
   GetInterfaceBroker().GetInterface(
@@ -434,14 +368,6 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
       GetContentClient()->renderer()->OverrideDemuxerForUrl(render_frame_, url,
                                                             media_task_runner);
 
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-  if (!demuxer_override && cast_streaming_resource_provider_) {
-    demuxer_override =
-        cast_streaming_resource_provider_->MaybeGetDemuxerOverride(
-            url, media_task_runner);
-  }
-#endif
-
   if (!media_player_builder_) {
     media_player_builder_ = std::make_unique<blink::WebMediaPlayerBuilder>(
         *web_frame,
@@ -451,7 +377,7 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
 
   return media_player_builder_->Build(
       web_frame, client, encrypted_client, delegate,
-      std::move(factory_selector), std::move(submitter), std::move(media_log),
+      std::move(renderer_factory), std::move(submitter), std::move(media_log),
       player_id,
       base::BindRepeating(&RenderFrameImpl::DeferMediaLoad,
                           base::Unretained(render_frame_),
@@ -460,7 +386,7 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
       std::move(compositor_worker_task_runner),
       render_thread->compositor_task_runner(),
       blink::Platform::Current()->VideoFrameCompositorTaskRunner(), initial_cdm,
-      request_routing_token_cb_, media_observer,
+      request_routing_token_cb_,
       embedded_media_experience_enabled, std::move(metrics_provider),
       base::BindOnce(&blink::WebSurfaceLayerBridge::Create,
                      parent_frame_sink_id),
@@ -485,144 +411,6 @@ blink::WebEncryptedMediaClient* MediaFactory::EncryptedMediaClient() {
             std::make_unique<LocalFrameDelegate>(render_frame_->GetWebFrame()));
   }
   return web_encrypted_media_client_.get();
-}
-
-std::unique_ptr<media::RendererFactorySelector>
-MediaFactory::CreateRendererFactorySelector(
-    media::MediaPlayerLoggingID player_id,
-    media::MediaLog* media_log,
-    blink::WebURL url,
-    const RenderFrameMediaPlaybackOptions& renderer_media_playback_options,
-    media::DecoderFactory* decoder_factory,
-    media::RemotePlaybackClientWrapper* client_wrapper,
-    base::WeakPtr<media::MediaObserver>* out_media_observer,
-    int element_id) {
-  using media::RendererType;
-
-  RenderThreadImpl* render_thread = RenderThreadImpl::current();
-  // Render thread may not exist in tests, returning nullptr if it does not.
-  if (!render_thread)
-    return nullptr;
-
-  auto factory_selector = std::make_unique<media::RendererFactorySelector>();
-  bool is_base_renderer_factory_set = false;
-
-#if BUILDFLAG(ENABLE_CAST_RECEIVER)
-  if (cast_streaming::IsCastRemotingEnabled() &&
-      cast_streaming::IsCastStreamingMediaSourceUrl(url) &&
-      cast_streaming_resource_provider_) {
-    factory_selector =
-        std::make_unique<cast_streaming::WrappingRendererFactorySelector>(
-            cast_streaming_resource_provider_.get());
-  }
-#endif
-
-  auto factory = GetContentClient()->renderer()->GetBaseRendererFactory(
-      render_frame_, media_log, decoder_factory,
-      base::BindRepeating(&RenderThreadImpl::GetGpuFactories,
-                          base::Unretained(render_thread)),
-      element_id);
-  if (factory) {
-    is_base_renderer_factory_set = true;
-    factory_selector->AddBaseFactory(RendererType::kContentEmbedderDefined,
-                                     std::move(factory));
-  }
-
-
-#if BUILDFLAG(ENABLE_MOJO_RENDERER)
-  if (!is_base_renderer_factory_set &&
-      renderer_media_playback_options.is_mojo_renderer_enabled()) {
-    is_base_renderer_factory_set = true;
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-    factory_selector->AddBaseFactory(
-        RendererType::kCast, std::make_unique<CastRendererClientFactory>(
-                                 media_log, CreateMojoRendererFactory()));
-#else
-    // The "default" MojoRendererFactory can be wrapped by a
-    // DecryptingRendererFactory without changing any behavior.
-    factory_selector->AddBaseFactory(
-        RendererType::kMojo, std::make_unique<media::DecryptingRendererFactory>(
-                                 media_log, CreateMojoRendererFactory()));
-#endif  // BUILDFLAG(ENABLE_CAST_RENDERER)
-  }
-#endif  // BUILDFLAG(ENABLE_MOJO_RENDERER)
-
-#if BUILDFLAG(ENABLE_CAST_AUDIO_RENDERER)
-  DCHECK(!is_base_renderer_factory_set);
-  is_base_renderer_factory_set = true;
-  factory_selector->AddBaseFactory(
-      RendererType::kCast,
-      std::make_unique<CastRendererFactory>(
-          media_log, decoder_factory,
-          base::BindRepeating(&RenderThreadImpl::GetGpuFactories,
-                              base::Unretained(render_thread)),
-          render_frame_->GetBrowserInterfaceBroker()));
-#endif  // BUILDFLAG(ENABLE_CAST_AUDIO_RENDERER)
-
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-  mojo::PendingRemote<media::mojom::RemotingSource> remoting_source;
-  auto remoting_source_receiver =
-      remoting_source.InitWithNewPipeAndPassReceiver();
-  mojo::PendingRemote<media::mojom::Remoter> remoter;
-  GetRemoterFactory()->Create(std::move(remoting_source),
-                              remoter.InitWithNewPipeAndPassReceiver());
-  using RemotingController = media::remoting::RendererController;
-  auto remoting_controller = std::make_unique<RemotingController>(
-      std::move(remoting_source_receiver), std::move(remoter));
-  *out_media_observer = remoting_controller->GetWeakPtr();
-
-  auto courier_factory =
-      std::make_unique<media::remoting::CourierRendererFactory>(
-          std::move(remoting_controller));
-
-  // Must bind the callback first since |courier_factory| will be moved.
-  // base::Unretained is safe because |factory_selector| owns |courier_factory|.
-  auto is_remoting_cb = base::BindRepeating(
-      &media::remoting::CourierRendererFactory::IsRemotingActive,
-      base::Unretained(courier_factory.get()));
-  factory_selector->AddConditionalFactory(
-      RendererType::kCourier, std::move(courier_factory), is_remoting_cb);
-#endif
-
-
-#if BUILDFLAG(IS_CASTOS) || BUILDFLAG(IS_CAST_ANDROID)
-  if (renderer_media_playback_options.is_remoting_renderer_enabled()) {
-#if BUILDFLAG(ENABLE_CAST_RENDERER)
-    auto factory_remoting = std::make_unique<CastRendererClientFactory>(
-        media_log, CreateMojoRendererFactory());
-#else   // BUILDFLAG(ENABLE_CAST_RENDERER)
-    auto factory_remoting = CreateRendererImplFactory(
-        player_id, media_log, decoder_factory, render_thread, render_frame_);
-#endif  // BUILDFLAG(ENABLE_CAST_RENDERER)
-    mojo::PendingRemote<media::mojom::Remotee> remotee;
-    GetInterfaceBroker().GetInterface(remotee.InitWithNewPipeAndPassReceiver());
-    auto remoting_renderer_factory =
-        std::make_unique<media::remoting::RemotingRendererFactory>(
-            std::move(remotee), std::move(factory_remoting),
-            render_thread->GetMediaSequencedTaskRunner());
-    auto is_remoting_media = base::BindRepeating(
-        [](const GURL& url) -> bool {
-          return url.SchemeIs(media::remoting::kRemotingScheme);
-        },
-        url);
-    factory_selector->AddConditionalFactory(
-        RendererType::kRemoting, std::move(remoting_renderer_factory),
-        is_remoting_media);
-  }
-#endif  // BUILDFLAG(IS_CASTOS) || BUILDFLAG(IS_CAST_ANDROID)
-
-  if (!is_base_renderer_factory_set) {
-    // TODO(crbug.com/1265448): These sorts of checks shouldn't be necessary if
-    // this method were significantly refactored to split things up by
-    // Android/non-Android/Cast/etc...
-    is_base_renderer_factory_set = true;
-    auto renderer_impl_factory = CreateRendererImplFactory(
-        player_id, media_log, decoder_factory, render_thread, render_frame_);
-    factory_selector->AddBaseFactory(RendererType::kRendererImpl,
-                                     std::move(renderer_impl_factory));
-  }
-
-  return factory_selector;
 }
 
 std::unique_ptr<blink::WebMediaPlayer>
@@ -697,16 +485,6 @@ void MediaFactory::EnsureDecoderFactory() {
   }
 }
 
-#if BUILDFLAG(ENABLE_MEDIA_REMOTING)
-media::mojom::RemoterFactory* MediaFactory::GetRemoterFactory() {
-  if (!remoter_factory_) {
-    GetInterfaceBroker().GetInterface(
-        remoter_factory_.BindNewPipeAndPassReceiver());
-  }
-  return remoter_factory_.get();
-}
-#endif
-
 std::unique_ptr<media::KeySystemSupportRegistration>
 MediaFactory::GetSupportedKeySystems(media::GetSupportedKeySystemsCB cb) {
   return GetContentClient()->renderer()->GetSupportedKeySystems(render_frame_,
@@ -744,12 +522,6 @@ media::mojom::InterfaceFactory* MediaFactory::GetMediaInterfaceFactory() {
   }
 
   return media_interface_factory_.get();
-}
-
-std::unique_ptr<media::MojoRendererFactory>
-MediaFactory::CreateMojoRendererFactory() {
-  return std::make_unique<media::MojoRendererFactory>(
-      GetMediaInterfaceFactory());
 }
 
 const blink::BrowserInterfaceBrokerProxy& MediaFactory::GetInterfaceBroker()

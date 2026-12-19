@@ -21,7 +21,6 @@ class ActiveScriptWrappableCreationKey final {
   friend class Animation;
   friend class AudioScheduledSourceNode;
   friend class AudioWorkletNode;
-  friend class BackgroundFetchRegistration;
   friend class BaseAudioContext;
   friend class BatteryManager;
   friend class BeforeInstallPromptEvent;
@@ -102,7 +101,6 @@ class ActiveScriptWrappableCreationKey final {
   friend class SmartCardReader;
   friend class SmartCardReaderPresenceObserver;
   friend class SourceBuffer;
-  friend class SpeechRecognition;
   friend class SVGImageElement;
   friend class TCPSocket;
   friend class UDPSocket;

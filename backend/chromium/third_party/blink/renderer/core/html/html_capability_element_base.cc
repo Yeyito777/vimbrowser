@@ -36,7 +36,6 @@
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/geometry/dom_rect.h"
@@ -164,8 +163,6 @@ PermissionNameToPermissionsPolicyFeature(PermissionName permission_name) {
       return network::mojom::PermissionsPolicyFeature::kCamera;
     case PermissionName::GEOLOCATION:
       return network::mojom::PermissionsPolicyFeature::kGeolocation;
-    case PermissionName::WEB_APP_INSTALLATION:
-      return network::mojom::PermissionsPolicyFeature::kWebAppInstallation;
     default:
       NOTREACHED() << "Not supported permission " << permission_name;
   }
@@ -181,8 +178,6 @@ String PermissionNameToString(PermissionName permission_name) {
       return "audio_capture";
     case PermissionName::VIDEO_CAPTURE:
       return "video_capture";
-    case PermissionName::WEB_APP_INSTALLATION:
-      return "web_app_installation";
     default:
       NOTREACHED() << "Not supported permission " << permission_name;
   }
@@ -293,8 +288,6 @@ HTMLCapabilityElementBase::HTMLCapabilityElementBase(
   CHECK(RuntimeEnabledFeatures::GeolocationElementEnabled(
             document.GetExecutionContext()) ||
         RuntimeEnabledFeatures::UserMediaElementEnabled(
-            document.GetExecutionContext()) ||
-        RuntimeEnabledFeatures::InstallElementEnabled(
             document.GetExecutionContext()));
   SetHasCustomStyleCallbacks();
   EnsureUserAgentShadowRoot();
@@ -368,7 +361,6 @@ void HTMLCapabilityElementBase::AttachLayoutTree(AttachContext& context) {
         GetDocument(),
         BindRepeating(&HTMLCapabilityElementBase::OnIntersectionChanged,
                       WrapWeakPersistent(this)),
-        LocalFrameUkmAggregator::kPermissionElementIntersectionObserver,
         IntersectionObserver::Params{
             .margin = {Length::Fixed(kMarginVisibleContent)},
             .margin_target = IntersectionObserver::kApplyMarginToTarget,
@@ -584,15 +576,6 @@ void HTMLCapabilityElementBase::UpdatePermissionStatus() {
   }
 }
 
-void HTMLCapabilityElementBase::HandleInstallDataError() {
-  // TODO(crbug.com/481519343): ValidationChange is not what we normally expect
-  // after an interaction error. Revisit how to best surface this for <install>
-  // as a long-term solution (a separate error attribute linked to the install
-  // result, etc.).
-  DisableClickingIndefinitely(DisableReason::kInstallDataError);
-  return;
-}
-
 // static
 String HTMLCapabilityElementBase::DisableReasonToString(DisableReason reason) {
   switch (reason) {
@@ -608,8 +591,6 @@ String HTMLCapabilityElementBase::DisableReasonToString(DisableReason reason) {
       return "invalid style";
     case DisableReason::kAttributeChanged:
       return "an attribute changed";
-    case DisableReason::kInstallDataError:
-      return "web app installation data error";
     case DisableReason::kUnknown:
       NOTREACHED();
   }
@@ -634,8 +615,6 @@ HTMLCapabilityElementBase::DisableReasonToUserInteractionDeniedReason(
       return UserInteractionDeniedReason::kInvalidStyle;
     case DisableReason::kAttributeChanged:
       return UserInteractionDeniedReason::kAttributeChanged;
-    case DisableReason::kInstallDataError:
-      return UserInteractionDeniedReason::kInstallDataError;
     case DisableReason::kUnknown:
       NOTREACHED();
   }
@@ -657,8 +636,6 @@ AtomicString HTMLCapabilityElementBase::DisableReasonToInvalidReasonString(
       return AtomicString("style_invalid");
     case DisableReason::kAttributeChanged:
       return AtomicString("attribute_changed");
-    case DisableReason::kInstallDataError:
-      return AtomicString("install_data_invalid");
     case DisableReason::kUnknown:
       NOTREACHED();
   }

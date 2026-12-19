@@ -40,7 +40,6 @@
 #include "cc/trees/swap_promise.h"
 #include "cc/trees/trace_utils.h"
 #include "components/viz/common/view_transition_element_resource_id.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
@@ -271,12 +270,7 @@ void ProxyMain::BeginMainFrame(
     return;
   }
 
-  // This call winds through to the LocalFrameView to mark the beginning
-  // of a main frame for metrics purposes. Some metrics are only gathered
-  // between calls to RecordStartOfFrameMetrics and RecordEndOfFrameMetrics.
-  // This is not wrapped into layer_tree_host_->WillBeginMainFrame because
-  // it should only be called from the multi-threaded proxy (we do not want
-  // metrics gathering in tests).
+  // Only the threaded compositor requests a Blink latency breakdown.
   layer_tree_host_->RecordStartOfFrameMetrics();
 
   final_pipeline_stage_ =
@@ -359,9 +353,7 @@ void ProxyMain::BeginMainFrame(
                       perfetto::protos::pbzero::MainFramePipeline::
                           AbortedOnMainReason::DEFERRED_COMMIT_ABORTED);
                 });
-    layer_tree_host_->RecordEndOfFrameMetrics(
-        begin_main_frame_start_time,
-        begin_main_frame_state->active_sequence_trackers);
+    layer_tree_host_->RecordEndOfFrameMetrics();
 
     // In this case, since the commit is deferred to a later time, gathered
     // events metrics are not discarded so that they can be reported if the
@@ -475,9 +467,7 @@ void ProxyMain::BeginMainFrame(
     layer_tree_host_->CommitComplete(
         layer_tree_host_->SourceFrameNumber(),
         {base::TimeTicks(), base::TimeTicks::Now()});
-    layer_tree_host_->RecordEndOfFrameMetrics(
-        begin_main_frame_start_time,
-        begin_main_frame_state->active_sequence_trackers);
+    layer_tree_host_->RecordEndOfFrameMetrics();
     return;
   }
 
@@ -534,9 +524,7 @@ void ProxyMain::BeginMainFrame(
   layer_tree_host_->DidBeginMainFrame();
   if (blocking)
     layer_tree_host_->CommitComplete(source_frame_number, commit_timestamps);
-  layer_tree_host_->RecordEndOfFrameMetrics(
-      begin_main_frame_start_time,
-      begin_main_frame_state->active_sequence_trackers);
+  layer_tree_host_->RecordEndOfFrameMetrics();
 }
 
 void ProxyMain::DidChangeBeginFrameSourcePaused(bool paused) {
@@ -1072,21 +1060,12 @@ base::SingleThreadTaskRunner* ProxyMain::ImplThreadTaskRunner() {
   return task_runner_provider_->ImplThreadTaskRunner();
 }
 
-void ProxyMain::SetSourceURL(ukm::SourceId source_id, const GURL& url) {
+void ProxyMain::SetSourceURL(const GURL& url) {
   DCHECK(IsMainThread());
   ImplThreadTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&ProxyImpl::SetSourceURL,
                                 base::Unretained(proxy_impl_.get()),
-                                source_id, url));
-}
-
-void ProxyMain::SetUkmDroppedFramesDestination(
-    base::WritableSharedMemoryMapping ukm_dropped_frames_data) {
-  DCHECK(IsMainThread());
-  ImplThreadTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&ProxyImpl::SetUkmDroppedFramesDestination,
-                                base::Unretained(proxy_impl_.get()),
-                                std::move(ukm_dropped_frames_data)));
+                                url));
 }
 
 void ProxyMain::SetRenderFrameObserver(

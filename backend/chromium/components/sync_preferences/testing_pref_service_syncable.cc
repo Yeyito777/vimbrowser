@@ -18,7 +18,6 @@ TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
     TestingPrefServiceBase(
         scoped_refptr<TestingPrefStore> managed_prefs,
         scoped_refptr<TestingPrefStore> supervised_user_prefs,
-        scoped_refptr<TestingPrefStore> extension_prefs,
         scoped_refptr<TestingPrefStore> user_prefs,
         scoped_refptr<TestingPrefStore> recommended_prefs,
         scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
@@ -27,7 +26,6 @@ TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
           std::unique_ptr<PrefNotifierImpl>(pref_notifier),
           std::make_unique<PrefValueStore>(managed_prefs,
                                            supervised_user_prefs,
-                                           extension_prefs,
                                            /*command_line_prefs=*/nullptr,
                                            user_prefs,
                                            recommended_prefs,
@@ -43,7 +41,6 @@ TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
           false),
       managed_prefs_(managed_prefs),
       supervised_user_prefs_(supervised_user_prefs),
-      extension_prefs_(extension_prefs),
       user_prefs_(user_prefs),
       recommended_prefs_(recommended_prefs) {}
 
@@ -53,7 +50,6 @@ TestingPrefServiceSyncable::TestingPrefServiceSyncable()
     : TestingPrefServiceSyncable(
           /*managed_prefs=*/base::MakeRefCounted<TestingPrefStore>(),
           /*supervised_user_prefs=*/base::MakeRefCounted<TestingPrefStore>(),
-          /*extension_prefs=*/base::MakeRefCounted<TestingPrefStore>(),
           /*user_prefs=*/base::MakeRefCounted<TestingPrefStore>(),
           /*recommended_prefs=*/base::MakeRefCounted<TestingPrefStore>(),
           base::MakeRefCounted<user_prefs::PrefRegistrySyncable>(),
@@ -62,7 +58,6 @@ TestingPrefServiceSyncable::TestingPrefServiceSyncable()
 TestingPrefServiceSyncable::TestingPrefServiceSyncable(
     scoped_refptr<TestingPrefStore> managed_prefs,
     scoped_refptr<TestingPrefStore> supervised_user_prefs,
-    scoped_refptr<TestingPrefStore> extension_prefs,
     scoped_refptr<TestingPrefStore> user_prefs,
     scoped_refptr<TestingPrefStore> recommended_prefs,
     scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
@@ -71,7 +66,6 @@ TestingPrefServiceSyncable::TestingPrefServiceSyncable(
                              user_prefs::PrefRegistrySyncable>(
           managed_prefs,
           supervised_user_prefs,
-          extension_prefs,
           user_prefs,
           recommended_prefs,
           pref_registry,

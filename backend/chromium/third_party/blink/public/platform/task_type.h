@@ -159,8 +159,7 @@ enum class TaskType : unsigned char {
   // https://w3c.github.io/manifest/#dfn-application-life-cycle-task-source
   kApplicationLifeCycle = 57,
 
-  // https://wicg.github.io/background-fetch/#infrastructure
-  kBackgroundFetch = 58,
+  // 58 reserved for the retired Background Fetch task source.
 
   // https://www.w3.org/TR/permissions/
   kPermission = 59,

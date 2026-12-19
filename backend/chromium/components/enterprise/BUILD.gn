@@ -2,28 +2,12 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/enterprise/buildflags/buildflags.gni")
-
 static_library("enterprise") {
   sources = [
-    "browser/reporting/cloud_profile_reporting_policy_handler.cc",
-    "browser/reporting/cloud_profile_reporting_policy_handler.h",
-    "browser/reporting/cloud_reporting_frequency_policy_handler.cc",
-    "browser/reporting/cloud_reporting_frequency_policy_handler.h",
-    "browser/reporting/cloud_reporting_policy_handler.cc",
-    "browser/reporting/cloud_reporting_policy_handler.h",
     "browser/reporting/common_pref_names.cc",
     "browser/reporting/common_pref_names.h",
     "browser/reporting/reporting_features.cc",
     "browser/reporting/reporting_features.h",
-  ]
-
-  sources += [
-    "browser/controller/browser_dm_token_storage.cc",
-    "browser/controller/browser_dm_token_storage.h",
-  ]
-
-  sources += [
   ]
 
   configs += [
@@ -31,35 +15,5 @@ static_library("enterprise") {
     "//build/config/compiler:wglobal_constructors",
   ]
 
-  deps = [
-    "//base",
-    "//components/enterprise/common/proto:saas_usage_report_event",
-    "//components/enterprise/device_attestation",
-    "//components/enterprise/device_attestation:common",
-    "//components/policy/core/browser",
-    "//components/policy/core/common",
-    "//components/policy/proto",
-    "//components/prefs",
-    "//components/strings",
-    "//components/url_matcher",
-    "//components/version_info",
-    "//crypto",
-    "//google_apis",
-    "//net",
-    "//services/network/public/cpp",
-  ]
-
-  # Include certain intermediate targets as public deps so consumers
-  # can start using them as needed.
-  public_deps = [
-  ]
-
-  sources += [
-    "browser/controller/chrome_browser_cloud_management_controller_stub.cc",
-    "browser/controller/chrome_browser_cloud_management_controller.h",
-  ]
-
-  deps += [ "//third_party/abseil-cpp:absl" ]
-
-  deps += [ "//components/signin/public/identity_manager" ]
+  deps = [ "//base" ]
 }

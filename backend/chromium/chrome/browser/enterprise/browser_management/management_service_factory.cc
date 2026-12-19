@@ -11,7 +11,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "components/policy/core/common/management/platform_management_service.h"
 #include "content/public/browser/browser_context.h"
-#include "extensions/buildflags/buildflags.h"
 
 namespace policy {
 

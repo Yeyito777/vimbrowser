@@ -15,7 +15,6 @@
 #include "base/notimplemented.h"
 #include "cef/libcef/browser/alloy/browser_platform_delegate_alloy.h"
 #include "cef/libcef/browser/browser_context.h"
-#include "cef/libcef/browser/browser_guest_util.h"
 #include "cef/libcef/browser/browser_info.h"
 #include "cef/libcef/browser/browser_info_manager.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
@@ -48,7 +47,6 @@
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
-#include "extensions/common/constants.h"
 #include "net/base/net_errors.h"
 #include "ui/events/base_event_utils.h"
 
@@ -118,9 +116,7 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::Create(
   const bool is_devtools_popup = opener && create_params.is_devtools_popup;
 
   scoped_refptr<CefBrowserInfo> info =
-      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(
-          /*is_popup=*/!!opener, platform_delegate->GetBrowserConfig(),
-          create_params.extra_info);
+      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(!!opener);
 
   bool own_web_contents = false;
 
@@ -253,12 +249,6 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::GetBrowserForHost(
 CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::GetBrowserForContents(
     const content::WebContents* contents) {
   return FromBaseChecked(CefBrowserHostBase::GetBrowserForContents(contents));
-}
-
-// static
-CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::GetBrowserForGlobalId(
-    const content::GlobalRenderFrameHostId& global_id) {
-  return FromBaseChecked(CefBrowserHostBase::GetBrowserForGlobalId(global_id));
 }
 
 // AlloyBrowserHostImpl methods.
@@ -539,25 +529,7 @@ void AlloyBrowserHostImpl::CancelContextMenu() {
 bool AlloyBrowserHostImpl::MaybeAllowNavigation(
     content::RenderFrameHost* opener,
     const content::OpenURLParams& params) {
-  const bool is_guest_view =
-      IsBrowserPluginGuest(content::WebContents::FromRenderFrameHost(opener));
-  if (is_guest_view && !params.is_pdf &&
-      !params.url.SchemeIs(extensions::kExtensionScheme) &&
-      !params.url.SchemeIs(content::kChromeUIScheme)) {
-    // The PDF viewer will load the PDF extension in the guest view, and print
-    // preview will load chrome://print in the guest view. The PDF renderer
-    // used with PdfUnseasoned will set |params.is_pdf| when loading the PDF
-    // stream (see PdfNavigationThrottle::WillStartRequest). All other guest
-    // view navigations are passed to the owner browser.
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(
-                      base::IgnoreResult(&AlloyBrowserHostImpl::OpenURLFromTab),
-                      this, nullptr, params, base::NullCallback()));
-
-    return false;
-  }
-
-  if (!is_guest_view && params.url.SchemeIs(content::kChromeUIScheme) &&
+  if (params.url.SchemeIs(content::kChromeUIScheme) &&
       !IsAllowedWebUIHost(params.url.host())) {
     // Block navigation to non-allowlisted WebUI pages.
     LOG(WARNING) << "Navigation to " << params.url.spec()
@@ -1024,17 +996,15 @@ void AlloyBrowserHostImpl::WebContentsCreated(
   CefBrowserSettings settings;
   CefRefPtr<CefClient> client;
   std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate;
-  CefRefPtr<CefDictionaryValue> extra_info;
 
   CefBrowserInfoManager::GetInstance()->WebContentsCreated(
       target_url,
       frame_util::MakeGlobalId(opener_render_process_id,
                                opener_render_frame_id),
-      settings, client, platform_delegate, extra_info, new_contents);
+      settings, client, platform_delegate, new_contents);
 
   scoped_refptr<CefBrowserInfo> info =
-      CefBrowserInfoManager::GetInstance()->CreatePopupBrowserInfo(
-          new_contents, platform_delegate->GetBrowserConfig(), extra_info);
+      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(/*is_popup=*/true);
   CHECK(info.get());
   CHECK(info->is_popup());
 
@@ -1147,12 +1117,6 @@ content::PreloadingEligibility AlloyBrowserHostImpl::IsPrerender2Supported(
     content::PreloadingTriggerType trigger_type) {
   // Prerender is not supported in CEF. See issue #3664.
   return content::PreloadingEligibility::kPreloadingDisabled;
-}
-
-void AlloyBrowserHostImpl::DraggableRegionsChanged(
-    const std::vector<blink::mojom::DraggableRegionPtr>& regions,
-    content::WebContents* contents) {
-  contents_delegate_.DraggableRegionsChanged(regions, contents);
 }
 
 // content::WebContentsObserver methods.

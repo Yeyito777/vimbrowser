@@ -66,6 +66,8 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   bool loads_images_automatically = true;
   bool images_enabled = true;
   bool plugins_enabled = true;
+  // Public PDF handling. The internal PDFium renderer has separate checks.
+  bool pdf_viewer_enabled = false;
   bool dom_paste_enabled = false;
   bool shrinks_standalone_images_to_fit = true;
   bool text_areas_are_resizable = true;
@@ -200,8 +202,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   blink::mojom::ImageAnimationPolicy animation_policy =
       blink::mojom::ImageAnimationPolicy::kImageAnimationPolicyAllowed;
 
-  bool user_gesture_required_for_presentation = true;
-
   bool text_tracks_enabled = false;
 
   // These fields specify the foreground and background color for WebVTT text
@@ -230,8 +230,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // element height/width (for horizontal/vertical text respectively).
   // Cues will not be placed in this margin area.
   float text_track_margin_percentage = 0.0f;
-
-  bool immersive_mode_enabled = false;
 
   bool double_tap_to_zoom_enabled =
       BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE);
@@ -272,9 +270,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
 
   // Whether download UI should be hidden on this page.
   bool hide_download_ui = false;
-
-  // Whether it is a presentation receiver.
-  bool presentation_receiver = false;
 
   // If disabled, media controls should never be used.
   bool media_controls_enabled = true;
@@ -381,10 +376,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
 
-  // By default, WebXR's immersive-ar session creation is allowed, but this can
-  // change depending on the enterprise policy if the platform supports it.
-  bool webxr_immersive_ar_allowed = true;
-
   // Whether lookup of frames in the associated WebView (e.g. lookup via
   // window.open or via <a target=...>) should be renderer-wide (i.e. going
   // beyond the usual opener-relationship-based BrowsingInstance boundaries).
@@ -401,10 +392,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // Whether the safe-area-insets should be changed dynamically based on
   // browser controls shown ratio on Android.
   bool dynamic_safe_area_insets_enabled = false;
-
-  // Whether PaymentRequest is enabled. Controlled by WebView settings on
-  // WebView and by `kWebPayments` feature flag everywhere.
-  bool payment_request_enabled = false;
 
   // Enables the origin trial Built-in AI APIs, for use within DevTools and
   // devtools extension panels.

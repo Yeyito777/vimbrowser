@@ -6,6 +6,7 @@
 #define CEF_LIBCEF_BROWSER_BROWSER_HOST_BASE_H_
 #pragma once
 
+#include <atomic>
 #include <map>
 #include <string>
 
@@ -95,10 +96,6 @@ struct CefBrowserCreateParams {
   // Request context to use when creating the browser. If nullptr the global
   // request context will be used.
   CefRefPtr<CefRequestContext> request_context;
-
-  // Extra information that will be passed to
-  // CefRenderProcessHandler::OnBrowserCreated.
-  CefRefPtr<CefDictionaryValue> extra_info;
 };
 
 // Base class for CefBrowserHost implementations. Includes functionality that is
@@ -139,12 +136,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   // Returns the browser associated with the specified WebContents.
   static CefRefPtr<CefBrowserHostBase> GetBrowserForContents(
       const content::WebContents* contents);
-  // Returns the browser associated with the specified global ID.
-  static CefRefPtr<CefBrowserHostBase> GetBrowserForGlobalId(
-      const content::GlobalRenderFrameHostId& global_id);
-  // Returns the browser associated with the specified global token.
-  static CefRefPtr<CefBrowserHostBase> GetBrowserForGlobalToken(
-      const content::GlobalRenderFrameHostToken& global_token);
   // Returns the browser associated with the specified top-level window.
   static CefRefPtr<CefBrowserHostBase> GetBrowserForTopLevelNativeWindow(
       gfx::NativeWindow owning_window);
@@ -398,6 +389,21 @@ class CefBrowserHostBase : public CefBrowserHost,
   void OnBeforeClose();
   void OnBrowserDestroyed();
 
+  // Ordinary network traffic needs no client callbacks. Unconfigured CEF
+  // clients keep their original dispatch behavior.
+  struct RequestPolicy {
+    bool block_trackers = false;
+    bool capture = true;
+  };
+  static_assert(std::atomic<RequestPolicy>::is_always_lock_free);
+
+  void SetRequestPolicy(RequestPolicy policy) {
+    request_policy_.store(policy, std::memory_order_release);
+  }
+  RequestPolicy request_policy() const {
+    return request_policy_.load(std::memory_order_acquire);
+  }
+
   // Thread-safe accessors.
   const CefBrowserSettings& settings() const { return settings_; }
   CefRefPtr<CefClient> client() const { return client_; }
@@ -490,6 +496,7 @@ class CefBrowserHostBase : public CefBrowserHost,
   bool EnsureFileDialogManager();
 
   // Thread-safe members.
+  std::atomic<RequestPolicy> request_policy_{RequestPolicy{}};
   CefBrowserSettings settings_;
   CefRefPtr<CefClient> client_;
   std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate_;

@@ -40,9 +40,6 @@ namespace {
 
 // The list of prefs we want to observe.
 const char* const kWebPrefsToObserve[] = {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    prefs::kAnimationPolicy,
-#endif
     prefs::kDefaultCharset,
     prefs::kDisable3DAPIs,
     prefs::kEnableHyperlinkAuditing,
@@ -63,6 +60,7 @@ const char* const kWebPrefsToObserve[] = {
     prefs::kWebKitMinimumFontSize,
     prefs::kWebKitMinimumLogicalFontSize,
     prefs::kWebKitPluginsEnabled,
+    prefs::kPluginsAlwaysOpenPdfExternally,
     prefs::kWebkitTabsToLinks,
     prefs::kWebKitTextAreasAreResizable,
     prefs::kWebKitWebSecurityEnabled,

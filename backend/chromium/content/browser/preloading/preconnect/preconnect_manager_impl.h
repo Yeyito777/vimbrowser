@@ -48,7 +48,6 @@ struct CONTENT_EXPORT PreresolveInfo {
   size_t queued_count;
   size_t inflight_count = 0;
   bool was_canceled = false;
-  std::unique_ptr<PreconnectStats> stats;
 };
 
 // Stores all data need for running a preresolve and a subsequent optional

@@ -10,7 +10,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
 #include "components/leveldb_proto/public/proto_database_provider.h"
-#include "extensions/buildflags/buildflags.h"
 
 
 namespace user_prefs {
@@ -20,7 +19,6 @@ class PrefRegistrySyncable;
 namespace policy {
 class ProfilePolicyConnector;
 class SchemaRegistryService;
-class UserCloudPolicyManager;
 }  // namespace policy
 
 namespace sync_preferences {
@@ -44,13 +42,6 @@ class StartupData {
 
   ~StartupData();
 
-  // Records core profile settings into the SystemProfileProto. It is important
-  // when Chrome is running in the reduced mode, which doesn't start UMA
-  // recording but persists all of the UMA data into a memory mapped file. The
-  // file will be picked up by Chrome next time it is launched in the full
-  // browser mode.
-  void RecordCoreSystemProfile();
-
 #if BUILDFLAG(IS_ANDROID)
   // Early initialization of the profile key for reduced mode startup.
   void InitProfileKey();
@@ -68,9 +59,6 @@ class StartupData {
 
   // Passes ownership of the |schema_registry_service_| to the caller.
   std::unique_ptr<policy::SchemaRegistryService> TakeSchemaRegistryService();
-
-  // Passes ownership of the |user_cloud_policy_manager_| to the caller.
-  std::unique_ptr<policy::UserCloudPolicyManager> TakeUserCloudPolicyManager();
 
   // Passes ownership of the |profile_policy_connector_| to the caller.
   std::unique_ptr<policy::ProfilePolicyConnector> TakeProfilePolicyConnector();
@@ -100,7 +88,6 @@ class StartupData {
   std::unique_ptr<ProfileKey> key_;
 
   std::unique_ptr<policy::SchemaRegistryService> schema_registry_service_;
-  std::unique_ptr<policy::UserCloudPolicyManager> user_cloud_policy_manager_;
   std::unique_ptr<policy::ProfilePolicyConnector> profile_policy_connector_;
 
   scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry_;

@@ -19,7 +19,6 @@
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
 #include "chrome/browser/ui/url_identity.h"
-#include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
@@ -299,10 +298,6 @@ bool ChromePageInfoDelegate::HasAutoPictureInPictureBeenRegistered() {
       AutoPictureInPictureTabHelper::FromWebContents(web_contents_);
   return auto_pip_tab_helper &&
          auto_pip_tab_helper->HasAutoPictureInPictureBeenRegistered();
-}
-
-bool ChromePageInfoDelegate::IsContentDisplayedInVrHeadset() {
-  return vr::VrTabHelper::IsContentDisplayedInHeadset(web_contents_);
 }
 
 security_state::SecurityLevel ChromePageInfoDelegate::GetSecurityLevel() {

@@ -108,7 +108,6 @@ export class ViewerToolbarElement extends CrLitElement {
       fittingType_: {type: Number},
       viewportZoomPercent_: {type: Number},
 
-      pdfGlicSummarizeEnabled_: {type: Boolean},
 
       // <if expr="enable_pdf_ink2">
       annotationAvailable: {type: Boolean},
@@ -152,7 +151,6 @@ export class ViewerToolbarElement extends CrLitElement {
   protected accessor loading_: boolean = true;
   private accessor viewportZoomPercent_: number = 0;
 
-  protected accessor pdfGlicSummarizeEnabled_: boolean = false;
 
   // <if expr="enable_pdf_save_to_drive">
   accessor pdfSaveToDriveEnabled: boolean = false;
@@ -224,8 +222,6 @@ export class ViewerToolbarElement extends CrLitElement {
   }
 
   private updateLoadTimeData_() {
-    this.pdfGlicSummarizeEnabled_ =
-        loadTimeData.getBoolean('pdfGlicSummarizeEnabled');
     // <if expr="enable_pdf_ink2">
     this.pdfTextAnnotationsEnabled_ =
         loadTimeData.getBoolean('pdfTextAnnotationsEnabled');
@@ -251,10 +247,6 @@ export class ViewerToolbarElement extends CrLitElement {
     return loadTimeData.getString(
         this.fittingType_ === FittingType.FIT_TO_PAGE ? 'tooltipFitToPage' :
                                                         'tooltipFitToWidth');
-  }
-
-  protected onGlicSummarizeClick_() {
-    this.fire('glic-summarize');
   }
 
   // <if expr="enable_pdf_ink2">

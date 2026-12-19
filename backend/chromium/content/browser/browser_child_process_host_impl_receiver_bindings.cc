@@ -11,9 +11,7 @@
 #include "components/discardable_memory/public/mojom/discardable_shared_memory_manager.mojom.h"
 #include "components/discardable_memory/service/discardable_shared_memory_manager.h"
 #include "content/browser/browser_child_process_host_impl.h"
-#include "content/browser/field_trial_recorder.h"
 #include "content/common/features.h"
-#include "content/common/field_trial_recorder.mojom.h"
 #include "content/public/browser/browser_child_process_host_delegate.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -21,9 +19,6 @@
 #include "content/public/common/content_features.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "services/device/public/mojom/power_monitor.mojom.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/mojom/ukm_interface.mojom.h"
-#include "services/metrics/ukm_recorder_factory_impl.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/sandbox_support_impl.h"
@@ -97,11 +92,6 @@ void BrowserChildProcessHostImpl::BindHostReceiver(
   }
 #endif
 
-  if (auto r = receiver.As<mojom::FieldTrialRecorder>()) {
-    FieldTrialRecorder::Create(std::move(r));
-    return;
-  }
-
   if (auto r = receiver.As<
                discardable_memory::mojom::DiscardableSharedMemoryManager>()) {
     GetIOThreadTaskRunner({})->PostTask(
@@ -118,12 +108,6 @@ void BrowserChildProcessHostImpl::BindHostReceiver(
 
   if (auto r = receiver.As<device::mojom::PowerMonitor>()) {
     GetDeviceService().BindPowerMonitor(std::move(r));
-    return;
-  }
-
-  if (auto r = receiver.As<ukm::mojom::UkmRecorderFactory>()) {
-    metrics::UkmRecorderFactoryImpl::Create(ukm::UkmRecorder::Get(),
-                                            std::move(r));
     return;
   }
 

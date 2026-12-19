@@ -47,7 +47,6 @@
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
 #include "cc/layers/texture_layer.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
@@ -620,9 +619,7 @@ CanvasRenderingContext* HTMLCanvasElement::GetCanvasRenderingContextInternal(
   if (!context_)
     return nullptr;
 
-  context_->RecordUKMCanvasRenderingAPI();
   context_->RecordUMACanvasRenderingAPI();
-  context_->MaybeRecordUKMCanvasAccessibility();
 
   // Since the |context_| is created, free the transparent image,
   // |transparent_image_| created for this canvas if it exists.
@@ -1261,10 +1258,6 @@ bool HTMLCanvasElement::IsPrinting() const {
   return GetDocument().BeforePrintingOrPrinting();
 }
 
-UkmParameters HTMLCanvasElement::GetUkmParameters() {
-  return {GetDocument().UkmRecorder(), GetDocument().UkmSourceID()};
-}
-
 const AtomicString HTMLCanvasElement::ImageSourceURL() const {
   return AtomicString(ToDataURLInternal(
       ImageEncoderUtils::kDefaultRequestedMimeType, 0, kFrontBuffer));
@@ -1632,13 +1625,6 @@ void HTMLCanvasElement::SetIsDisplayed(bool displayed) {
       rate_limiter_->Reset();
       rate_limiter_.reset(nullptr);
     }
-  }
-
-  if (is_displayed_ && context_) {
-    // `MaybeRecordUKMCanvasAccessibility` records the metric only once. Since
-    // there is no specific order between creating the `context_` and setting
-    // `is_displayed_`, the function is called in both places.
-    context_->MaybeRecordUKMCanvasAccessibility();
   }
 }
 

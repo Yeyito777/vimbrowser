@@ -27,7 +27,6 @@
 
 #include "base/byte_size.h"
 #include "base/strings/stringprintf.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/animation_frame/worker_animation_frame_provider.h"
@@ -239,7 +238,6 @@ void CanvasRenderingContext::DidDraw(
   CanvasRenderingContextHost* const host = Host();
   host->DidDraw(dirty_rect);
 
-  did_draw_text_ |= (draw_type == CanvasPerformanceMonitor::DrawType::kText);
 
   auto& monitor = GetCanvasPerformanceMonitor();
   monitor.DidDraw(draw_type);
@@ -271,62 +269,6 @@ void CanvasRenderingContext::DidProcessTask(
     host->PostFinalizeFrame(reason);
   }
 
-  did_process_task_ = true;
-  MaybeRecordUKMCanvasAccessibility();
-}
-
-void CanvasRenderingContext::MaybeRecordUKMCanvasAccessibility() {
-  if (accessibility_ukm_recorded_ || !did_process_task_) {
-    return;
-  }
-
-  CanvasRenderingContextHost* const host = Host();
-  if (!host) {
-    return;
-  }
-
-  bool has_keyboard_listener = false;
-  bool has_mouse_listener = false;
-  bool is_offscreen = host->IsOffscreenCanvas();
-  if (is_offscreen) {
-    // Offscreen canvases are collected only if they push their rendered output
-    // to a placeholder element in DOM.
-    if (!static_cast<OffscreenCanvas*>(host)->HasPlaceholderCanvas()) {
-      return;
-    }
-  } else {
-    HTMLCanvasElement* canvas_element = static_cast<HTMLCanvasElement*>(host);
-    // Non offscreen canvases are only collected if they are visible.
-    if (!canvas_element->IsDisplayed()) {
-      return;
-    }
-
-    DEFINE_STATIC_LOCAL(
-        const Vector<AtomicString>, keyboard_event_types,
-        ({event_type_names::kKeydown, event_type_names::kKeypress,
-          event_type_names::kKeyup}));
-    DEFINE_STATIC_LOCAL(
-        const Vector<AtomicString>, mouse_event_types,
-        ({event_type_names::kClick, event_type_names::kMousedown,
-          event_type_names::kMouseup, event_type_names::kMousemove,
-          event_type_names::kMouseover, event_type_names::kMouseout}));
-
-    has_keyboard_listener =
-        canvas_element->HasAnyEventListeners(keyboard_event_types);
-    has_mouse_listener =
-        canvas_element->HasAnyEventListeners(mouse_event_types);
-  }
-
-  const auto& ukm_params = host->GetUkmParameters();
-  ukm::builders::Accessibility_Canvas(ukm_params.source_id)
-      .SetRenderingContext(static_cast<int>(canvas_rendering_type_))
-      .SetIsOffscreen(is_offscreen)
-      .SetHasKeyboardListener(has_keyboard_listener)
-      .SetHasMouseListener(has_mouse_listener)
-      .SetHasText(did_draw_text_)
-      .Record(ukm_params.ukm_recorder);
-
-  accessibility_ukm_recorded_ = true;
 }
 
 void CanvasRenderingContext::RecordUMACanvasRenderingAPI() {
@@ -376,39 +318,6 @@ void CanvasRenderingContext::RecordUMACanvasRenderingAPI() {
       }
     }
     UseCounter::Count(window->document(), feature);
-  }
-}
-
-void CanvasRenderingContext::RecordUKMCanvasRenderingAPI() {
-  CanvasRenderingContextHost* const host = Host();
-  DCHECK(host);
-  const auto& ukm_params = host->GetUkmParameters();
-  if (host->IsOffscreenCanvas()) {
-    ukm::builders::ClientRenderingAPI(ukm_params.source_id)
-        .SetOffscreenCanvas_RenderingContext(
-            static_cast<int>(canvas_rendering_type_))
-        .Record(ukm_params.ukm_recorder);
-  } else {
-    ukm::builders::ClientRenderingAPI(ukm_params.source_id)
-        .SetCanvas_RenderingContext(static_cast<int>(canvas_rendering_type_))
-        .Record(ukm_params.ukm_recorder);
-  }
-}
-
-void CanvasRenderingContext::RecordUKMCanvasDrawnToRenderingAPI() {
-  CanvasRenderingContextHost* const host = Host();
-  DCHECK(host);
-  const auto& ukm_params = host->GetUkmParameters();
-  if (host->IsOffscreenCanvas()) {
-    ukm::builders::ClientRenderingAPI(ukm_params.source_id)
-        .SetOffscreenCanvas_RenderingContextDrawnTo(
-            static_cast<int>(canvas_rendering_type_))
-        .Record(ukm_params.ukm_recorder);
-  } else {
-    ukm::builders::ClientRenderingAPI(ukm_params.source_id)
-        .SetCanvas_RenderingContextDrawnTo(
-            static_cast<int>(canvas_rendering_type_))
-        .Record(ukm_params.ukm_recorder);
   }
 }
 

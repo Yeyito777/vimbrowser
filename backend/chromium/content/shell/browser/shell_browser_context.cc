@@ -27,7 +27,6 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/content_switches.h"
 #include "content/shell/browser/shell_content_browser_client.h"
-#include "content/shell/browser/shell_content_index_provider.h"
 #include "content/shell/browser/shell_download_manager_delegate.h"
 #include "content/shell/browser/shell_permission_manager.h"
 #include "content/shell/common/shell_paths.h"
@@ -119,10 +118,6 @@ ShellBrowserContext::GetPlatformNotificationService() {
   return nullptr;
 }
 
-PushMessagingService* ShellBrowserContext::GetPushMessagingService() {
-  return nullptr;
-}
-
 StorageNotificationService*
 ShellBrowserContext::GetStorageNotificationService() {
   return nullptr;
@@ -144,10 +139,6 @@ ShellBrowserContext::GetClientHintsControllerDelegate() {
   return client_hints_controller_delegate_;
 }
 
-BackgroundFetchDelegate* ShellBrowserContext::GetBackgroundFetchDelegate() {
-  return nullptr;
-}
-
 BackgroundSyncController* ShellBrowserContext::GetBackgroundSyncController() {
   if (!background_sync_controller_) {
     background_sync_controller_ =
@@ -159,12 +150,6 @@ BackgroundSyncController* ShellBrowserContext::GetBackgroundSyncController() {
 BrowsingDataRemoverDelegate*
 ShellBrowserContext::GetBrowsingDataRemoverDelegate() {
   return nullptr;
-}
-
-ContentIndexProvider* ShellBrowserContext::GetContentIndexProvider() {
-  if (!content_index_provider_)
-    content_index_provider_ = std::make_unique<ShellContentIndexProvider>();
-  return content_index_provider_.get();
 }
 
 ReduceAcceptLanguageControllerDelegate*
