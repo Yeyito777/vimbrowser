@@ -115,7 +115,6 @@
 
 #include "chrome/browser/web_applications/isolated_web_apps/install/isolated_web_app_dev_install_manager.h"
 
-#include "chrome/browser/ui/startup/focus/focus_handler.h"
 
 using content::BrowserThread;
 using content::ChildProcessSecurityPolicy;
@@ -446,22 +445,8 @@ std::optional<bool> MaybeHandleFocusRequest(
     return std::nullopt;
   }
 
-  focus::FocusResult focus_result = focus::ProcessFocusRequestWithResultFile(
-      command_line, *profile_info.profile);
-
-  // Early return for successful focus, parse errors, or when there's no
-  // fallback URL. When focus succeeds or parsing fails, we're done. When no
-  // match is found but there are no command line args to fall back to
-  // (e.g., no URL to open), we also return to avoid opening an empty browser.
-  if (focus_result.status == focus::FocusStatus::kFocused ||
-      focus_result.status == focus::FocusStatus::kParseError ||
-      (focus_result.status == focus::FocusStatus::kNoMatch &&
-       command_line.GetArgs().empty())) {
-    return true;
-  }
-
-  // Focus request didn't match anything, but there are command line args
-  // to fall back to, so continue normal processing.
+  // vimbrowser: --focus (focus an existing Chrome window or tab) is not
+  // supported; vimbrowser has no Chrome browser windows.
   return std::nullopt;
 }
 

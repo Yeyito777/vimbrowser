@@ -24,7 +24,6 @@ class WMState;
 }
 #endif
 
-class RelaunchNotificationController;
 
 class ChromeBrowserMainExtraPartsViews : public ChromeBrowserMainExtraParts {
  public:
@@ -59,9 +58,6 @@ class ChromeBrowserMainExtraPartsViews : public ChromeBrowserMainExtraParts {
   std::unique_ptr<wm::WMState> wm_state_;
 #endif
 
-  // Manages the relaunch notification prompts.
-  std::unique_ptr<RelaunchNotificationController>
-      relaunch_notification_controller_;
 };
 
 #endif  // CHROME_BROWSER_UI_VIEWS_CHROME_BROWSER_MAIN_EXTRA_PARTS_VIEWS_H_

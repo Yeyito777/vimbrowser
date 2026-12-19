@@ -17,7 +17,6 @@
 #include "chrome/browser/ui/views/chrome_constrained_window_views_client.h"
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
 #include "chrome/browser/ui/views/chrome_views_delegate.h"
-#include "chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.h"
 #include "chrome/common/chrome_paths.h"
 #include "components/constrained_window/constrained_window_views.h"
 #include "components/ui_devtools/devtools_server.h"
@@ -160,15 +159,8 @@ void ChromeBrowserMainExtraPartsViews::PostProfileInit(
   }
 }
 
-void ChromeBrowserMainExtraPartsViews::PostBrowserStart() {
-  relaunch_notification_controller_ =
-      std::make_unique<RelaunchNotificationController>(
-          UpgradeDetector::GetInstance());
-}
+// vimbrowser: no relaunch (update) notifications; vimbrowser is updated by
+// its package, not by Chrome's upgrade detector.
+void ChromeBrowserMainExtraPartsViews::PostBrowserStart() {}
 
-void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {
-  // The relaunch notification controller acts on timer-based events. Tear it
-  // down explicitly here to avoid a case where such an event arrives during
-  // shutdown.
-  relaunch_notification_controller_.reset();
-}
+void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {}

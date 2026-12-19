@@ -44,20 +44,6 @@ source_set("organization") {
 
 source_set("impl") {
   sources = [
-    "logging_util.cc",
-    "prefs.cc",
-    "request_factory.cc",
-    "tab_data.cc",
-    "tab_organization.cc",
-    "tab_organization_request.cc",
-    "tab_organization_service.cc",
-    "tab_organization_service_factory.cc",
-    "tab_organization_session.cc",
-    "tab_organization_utils.cc",
-    "tab_sensitivity_cache.cc",
-    "trigger.cc",
-    "trigger_observer.cc",
-    "trigger_policies.cc",
   ]
   deps = [
     ":organization",
