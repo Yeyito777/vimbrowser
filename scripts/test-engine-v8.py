@@ -444,6 +444,60 @@ function verifyMixed() {
     check(fn() === 3*i + (i & 1 ? 9 : 15));
   }
 }
+// Trigger optimized handlers and OSR with more live values than one
+// machine word. Try both sides of the register operand width boundary.
+function liveness() {
+  for (const count of [62, 65, 270]) {
+    const regs = Array.from({length:count}, (_, i) => "v" + i);
+    const fn = new Function("x", "callback", `
+      let ${regs.map((v,i) => v + "=x+" + i).join(",")};
+      let total = 0;
+      for (let i = 0; i < 4; ++i) {
+        try {
+          total += callback(x, i);
+        } catch (e) {
+          return ${regs.join("+")} + total + e;
+        } finally {
+          total++;
+        }
+      }
+      return total + ${regs.join("+")};`);
+    const cb = (x,i) => {
+      if (x < 0 && i === 2) throw 42;
+      return i;
+    };
+    const base = count * (count - 1) / 2;
+    for (let i = 0; i < 18000; i++) {
+      const x = i === 14000 ? -1 : i;
+      check(fn(x, cb) === base + count*x + (x < 0 ? 45 : 10));
+    }
+  }
+  // More than four nested loops force the analysis stack to spill. Resume
+  // the generator inside each innermost loop and across a finally edge.
+  function* nested(seed) {
+    let n = seed;
+    try {
+      for (let i=0; i<2; i++)
+        for (let j=0; j<2; j++)
+          for (let k=0; k<2; k++)
+            for (let l=0; l<2; l++)
+              for (let m=0; m<2; m++)
+                yield n++;
+    } finally {
+      yield n;
+    }
+  }
+  for (let i=0; i<10000; i++) {
+    const iter = nested(i);
+    for (let n=0; n<32; n++) check(iter.next().value === i+n);
+    check(iter.next().value === i+32 && iter.next().done);
+    if (!(i&31)) {
+      const early = nested(i);
+      check(early.next().value === i && early.return(0).value === i+1);
+      check(early.next().done);
+    }
+  }
+}
 async function boundaries() {
   // Cross both constant-pool widths and the extra-wide forward jump.
   const n = 65550, parts = [];
@@ -537,6 +591,7 @@ def measure_ignition(client, browser):
     client.evaluate("loadMixed()")
     client.call("HeapProfiler.collectGarbage")
     client.evaluate("verifyMixed(); boundaries()")
+    client.evaluate("liveness()")
     return out
 
 
