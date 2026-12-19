@@ -64,23 +64,13 @@ class ConstOrV;
 class OpIndex {
  protected:
   // We make this constructor protected so that integers are not easily
-  // convertible to OpIndex. FromOffset should be used instead to create an
-  // OpIndex from an offset.
+  // convertible to OpIndex.
   explicit constexpr OpIndex(uint32_t offset) : offset_(offset) {
     SLOW_DCHECK(CheckInvariants());
   }
   friend class OperationBuffer;
 
  public:
-  static constexpr OpIndex FromOffset(uint32_t offset,
-                                      uint32_t generation_bit) {
-#ifdef DEBUG
-    DCHECK(generation_bit == 0 || generation_bit == 1);
-    DCHECK_EQ(offset & kGenerationMask, 0);
-    offset |= (generation_bit << kGenerationMaskShift);
-#endif
-    return OpIndex(offset);
-  }
   constexpr OpIndex() : offset_(std::numeric_limits<uint32_t>::max()) {}
   template <typename T, typename C>
   OpIndex(const ConstOrV<T, C>&) {  // NOLINT(runtime/explicit)
@@ -117,21 +107,6 @@ class OpIndex {
   constexpr bool valid() const { return *this != Invalid(); }
 
   static constexpr OpIndex Invalid() { return OpIndex(); }
-
-  // Encode a sea-of-nodes node id in the `OpIndex` type.
-  // Only used for node origins that actually point to sea-of-nodes graph nodes.
-  static OpIndex EncodeTurbofanNodeId(uint32_t id) {
-    OpIndex result = OpIndex(id * sizeof(OperationStorageSlot));
-    result.offset_ += kTurbofanNodeIdFlag;
-    return result;
-  }
-  uint32_t DecodeTurbofanNodeId() const {
-    DCHECK(IsTurbofanNodeId());
-    return offset_ / sizeof(OperationStorageSlot);
-  }
-  bool IsTurbofanNodeId() const {
-    return offset_ % sizeof(OperationStorageSlot) == kTurbofanNodeIdFlag;
-  }
 
   constexpr bool operator==(OpIndex other) const {
     return offset_ == other.offset_;
@@ -180,8 +155,6 @@ class OpIndex {
   // generation % 2, so one should keep this in mind when looking at the value
   // of the offset.
   uint32_t offset_;
-
-  static constexpr uint32_t kTurbofanNodeIdFlag = 1;
 
   template <typename H>
   friend H AbslHashValue(H h, const OpIndex& idx) {

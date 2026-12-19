@@ -126,26 +126,12 @@ class GraphVisitor : public OutputGraphAssembler<GraphVisitor<AfterNext>,
     // Visiting the graph.
     VisitAllBlocks<trace_reduction>();
 
-    Finalize();
+    input_graph_.SwapWithCompanion();
   }
 
   void Bind(Block* block) {
     Next::Bind(block);
     block->SetOrigin(current_input_block());
-  }
-
-  void Finalize() {
-    // Updating the source_positions.
-    if (!Asm().input_graph().source_positions().empty()) {
-      for (OpIndex index : Asm().output_graph().AllOperationIndices()) {
-        OpIndex origin = Asm().output_graph().operation_origins()[index];
-        Asm().output_graph().source_positions()[index] =
-            origin.valid() ? Asm().input_graph().source_positions()[origin]
-                           : SourcePosition::Unknown();
-      }
-    }
-
-    input_graph_.SwapWithCompanion();
   }
 
   const Block* current_input_block() { return current_input_block_; }

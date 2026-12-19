@@ -324,15 +324,6 @@ std::optional<BailoutReason> GraphBuilder::Run() {
         dominating_frame_state;
   }
 
-  if (source_positions && source_positions->IsEnabled()) {
-    for (OpIndex index : __ output_graph().AllOperationIndices()) {
-      compiler::NodeId origin =
-          __ output_graph().operation_origins()[index].DecodeTurbofanNodeId();
-      __ output_graph().source_positions()[index] =
-          source_positions->GetSourcePosition(origin);
-    }
-  }
-
   return std::nullopt;
 }
 
@@ -344,7 +335,9 @@ OpIndex GraphBuilder::Process(
   if (Asm().current_block() == nullptr) {
     return OpIndex::Invalid();
   }
-  __ SetCurrentOrigin(OpIndex::EncodeTurbofanNodeId(node->id()));
+  if (source_positions && source_positions->IsEnabled()) {
+    __ SetCurrentSourcePosition(source_positions->GetSourcePosition(node));
+  }
   const Operator* op = node->op();
   Operator::Opcode opcode = op->opcode();
   switch (opcode) {

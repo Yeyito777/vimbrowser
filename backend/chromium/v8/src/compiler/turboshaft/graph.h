@@ -591,11 +591,9 @@ class Graph {
         operations_(graph_zone, initial_capacity),
         bound_blocks_(graph_zone),
         all_blocks_(),
-        op_to_block_(graph_zone, this),
         block_permutation_(graph_zone),
         graph_zone_(graph_zone),
         source_positions_(graph_zone, this),
-        operation_origins_(graph_zone, this),
         operation_types_(graph_zone, this),
         stack_checks_to_remove_(graph_zone) {}
 
@@ -606,10 +604,8 @@ class Graph {
     // No need to explicitly reset `all_blocks_`, since we will placement-new
     // new blocks into it, reusing the already allocated backing storage.
     next_block_ = 0;
-    op_to_block_.Reset();
     block_permutation_.clear();
     source_positions_.Reset();
-    operation_origins_.Reset();
     operation_types_.Reset();
     dominator_tree_depth_ = 0;
     max_merge_pred_count_ = 0;
@@ -659,30 +655,22 @@ class Graph {
 #endif
     return result;
   }
+  // Blocks own consecutive ranges of operations. After reordering, search
+  // the original emission order. No per-operation block map is needed.
   BlockIndex BlockOf(OpIndex index) const {
-    ZoneVector<Block*>::const_iterator it;
-    if (block_permutation_.empty()) {
-      it = std::upper_bound(
-          bound_blocks_.begin(), bound_blocks_.end(), index,
-          [](OpIndex value, const Block* b) { return value < b->begin_; });
-      DCHECK_NE(it, bound_blocks_.begin());
-    } else {
-      it = std::upper_bound(
-          block_permutation_.begin(), block_permutation_.end(), index,
-          [](OpIndex value, const Block* b) { return value < b->begin_; });
-      DCHECK_NE(it, block_permutation_.begin());
-    }
-    it = std::prev(it);
-    DCHECK((*it)->Contains(index));
-    return (*it)->index();
+    const auto& blocks =
+        block_permutation_.empty() ? bound_blocks_ : block_permutation_;
+    auto it = std::upper_bound(
+        blocks.begin(), blocks.end(), index,
+        [](OpIndex value, const Block* b) { return value < b->begin_; });
+    DCHECK_NE(it, blocks.begin());
+    const Block* block = *std::prev(it);
+    DCHECK(block->Contains(index));
+    return block->index();
   }
 
-  void SetBlockOf(BlockIndex block, OpIndex op) { op_to_block_[op] = block; }
-
-  BlockIndex BlockIndexOf(OpIndex op) const { return op_to_block_[op]; }
-
-  BlockIndex BlockIndexOf(const Operation& op) const {
-    return op_to_block_[Index(op)];
+  bool InSameBlock(OpIndex a, OpIndex b) const {
+    return Get(BlockOf(a)).Contains(b);
   }
 
   OpIndex NextIndex(const OpIndex idx) const {
@@ -812,10 +800,6 @@ class Graph {
   void Finalize(Block* block) {
     DCHECK(!block->end_.valid());
     block->end_ = next_operation_index();
-    // Upading mapping from Operations to Blocks for the Operations in {block}.
-    for (const Operation& op : operations(*block)) {
-      SetBlockOf(block->index(), Index(op));
-    }
   }
 
   void TurnLoopIntoMerge(Block* loop) {
@@ -1009,11 +993,13 @@ class Graph {
     return source_positions_;
   }
 
-  const GrowingOpIndexSidetable<OpIndex>& operation_origins() const {
-    return operation_origins_;
-  }
-  GrowingOpIndexSidetable<OpIndex>& operation_origins() {
-    return operation_origins_;
+  // Emit positions directly. Unpositioned graphs (e.g. builtins) require
+  // no table. Once populated, write unknowns too, as an operation index can
+  // be reused after RemoveLast.
+  void RecordSourcePosition(OpIndex index, SourcePosition position) {
+    if (position.IsKnown() || !source_positions_.empty()) {
+      source_positions_[index] = position;
+    }
   }
 
   uint32_t DominatorTreeDepth() const { return dominator_tree_depth_; }
@@ -1061,9 +1047,7 @@ class Graph {
     std::swap(block_permutation_, companion.block_permutation_);
     std::swap(graph_zone_, companion.graph_zone_);
     std::swap(max_merge_pred_count_, companion.max_merge_pred_count_);
-    op_to_block_.SwapData(companion.op_to_block_);
     source_positions_.SwapData(companion.source_positions_);
-    operation_origins_.SwapData(companion.operation_origins_);
     operation_types_.SwapData(companion.operation_types_);
 #ifdef DEBUG
     // Update generation index.
@@ -1191,14 +1175,12 @@ class Graph {
   // are only properly value-initialized up to index `next_block_`.
   base::Vector<Block*> all_blocks_;
   size_t next_block_ = 0;
-  GrowingOpIndexSidetable<BlockIndex> op_to_block_;
   // When `ReorderBlocks` is called, `block_permutation_` contains the original
   // order of blocks in order to provide a proper OpIndex->Block mapping for
   // `BlockOf`. In non-reordered graphs, this vector is empty.
   ZoneVector<Block*> block_permutation_;
   Zone* graph_zone_;
   GrowingOpIndexSidetable<SourcePosition> source_positions_;
-  GrowingOpIndexSidetable<OpIndex> operation_origins_;
   uint32_t dominator_tree_depth_ = 0;
   // {max_merge_pred_count_} stores the maximum number of predecessors that any
   // Merge in the graph has.

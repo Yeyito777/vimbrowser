@@ -264,7 +264,7 @@ class TurboshaftGraphBuildingInterface
   void StartFunction(FullDecoder* decoder) {
     if (mode_ == kRegular) __ Bind(__ NewBlock());
     // Set 0 as the current source position (before locals declarations).
-    __ SetCurrentOrigin(WasmPositionToOpIndex(0, inlining_id_));
+    __ SetCurrentSourcePosition(SourcePosition(0, inlining_id_));
     ssa_env_.resize(decoder->num_locals());
     uint32_t index = 0;
     V<WasmTrustedInstanceData> trusted_instance_data;
@@ -381,8 +381,8 @@ class TurboshaftGraphBuildingInterface
     }
 
     if (v8_flags.trace_wasm) {
-      __ SetCurrentOrigin(
-          WasmPositionToOpIndex(decoder->position(), inlining_id_));
+      __ SetCurrentSourcePosition(
+          SourcePosition(decoder->position(), inlining_id_));
       __ WasmCallRuntime(decoder->zone(), Runtime::kWasmTraceEnter, {},
                          __ NoContextConstant());
     }
@@ -409,22 +409,9 @@ class TurboshaftGraphBuildingInterface
           feedback_slot_,
           static_cast<int>(inlining_decisions_->function_calls().size()) - 1);
     }
-    if (mode_ == kRegular) {
-      // Just accessing `source_positions` at the maximum `OpIndex` already
-      // pre-allocates the underlying storage such that we avoid repeatedly
-      // resizing/copying in the following loop.
-      __ output_graph().source_positions()[__ output_graph().EndIndex()];
-
-      for (OpIndex index : __ output_graph().AllOperationIndices()) {
-        SourcePosition position = OpIndexToSourcePosition(
-            __ output_graph().operation_origins()[index]);
-        __ output_graph().source_positions()[index] = position;
-      }
-      if (v8_flags.trace_wasm_inlining) {
-        uint32_t node_count =
-            __ output_graph().NumberOfOperationsForDebugging();
-        PrintF("[function %d: emitted %d nodes]\n", func_index_, node_count);
-      }
+    if (mode_ == kRegular && v8_flags.trace_wasm_inlining) {
+      uint32_t node_count = __ output_graph().NumberOfOperationsForDebugging();
+      PrintF("[function %d: emitted %d nodes]\n", func_index_, node_count);
     }
   }
 
@@ -439,8 +426,8 @@ class TurboshaftGraphBuildingInterface
   }
 
   void NextInstruction(FullDecoder* decoder, WasmOpcode opcode) {
-    __ SetCurrentOrigin(
-        WasmPositionToOpIndex(decoder->position(), inlining_id_));
+    __ SetCurrentSourcePosition(
+        SourcePosition(decoder->position(), inlining_id_));
 
     if (V8_UNLIKELY(v8_flags.wasm_code_coverage && (opcode != kExprLoop))) {
       EmitCoverageInstrumentationIfReachable(decoder, opcode);
@@ -8433,10 +8420,7 @@ class TurboshaftGraphBuildingInterface
     // call's position to that of the inlined call node to get correct stack
     // traces.
     if (check_for_exception == CheckForException::kCatchInParentFrame) {
-      __ output_graph().operation_origins()[call] = WasmPositionToOpIndex(
-          parent_position_.ScriptOffset(), parent_position_.InliningId() == -1
-                                               ? kNoInliningId
-                                               : parent_position_.InliningId());
+      __ output_graph().source_positions()[call] = parent_position_;
     }
   }
 
@@ -9201,14 +9185,11 @@ class TurboshaftGraphBuildingInterface
                         wire_bytes_, base::VectorOf(inlinee_args),
                         callee_return_block, inlinee_return_phis,
                         callee_catch_block, is_tail_call, frame_state);
-    SourcePosition call_position =
-        SourcePosition(decoder->position(), inlining_id_ == kNoInliningId
-                                                ? SourcePosition::kNotInlined
-                                                : inlining_id_);
+    SourcePosition call_position(decoder->position(), inlining_id_);
     inlining_positions_->push_back(
         {static_cast<int>(func_index), is_tail_call, call_position});
     inlinee_decoder.interface().set_inlining_id(
-        static_cast<uint8_t>(inlining_positions_->size() - 1));
+        static_cast<int>(inlining_positions_->size() - 1));
     inlinee_decoder.interface().set_parent_position(call_position);
     // Explicitly disable deopts if it has already been disabled for this
     // function.
@@ -9293,40 +9274,6 @@ class TurboshaftGraphBuildingInterface
                                                      : kNoWriteBarrier;
   }
 
-  // We need this shift so that resulting OpIndex offsets are multiples of
-  // `sizeof(OperationStorageSlot)`.
-  static constexpr int kPositionFieldShift = 3;
-  static_assert(sizeof(compiler::turboshaft::OperationStorageSlot) ==
-                1 << kPositionFieldShift);
-  static constexpr int kPositionFieldSize = 23;
-  static_assert(kV8MaxWasmFunctionSize < (1 << kPositionFieldSize));
-  static constexpr int kInliningIdFieldSize = 6;
-  static constexpr uint8_t kNoInliningId = 63;
-  static_assert((1 << kInliningIdFieldSize) - 1 == kNoInliningId);
-  // We need to assign inlining_ids to inlined nodes.
-  static_assert(kNoInliningId > InliningTree::kMaxInlinedCount);
-
-  // We encode the wasm code position and the inlining index in an OpIndex
-  // stored in the output graph's node origins.
-  using PositionField =
-      base::BitField<WasmCodePosition, kPositionFieldShift, kPositionFieldSize>;
-  using InliningIdField = PositionField::Next<uint8_t, kInliningIdFieldSize>;
-
-  OpIndex WasmPositionToOpIndex(WasmCodePosition position, int inlining_id) {
-    return OpIndex::FromOffset(
-        PositionField::encode(position) | InliningIdField::encode(inlining_id),
-        graph_generation_bit_);
-  }
-
-  SourcePosition OpIndexToSourcePosition(OpIndex index) {
-    DCHECK(index.valid());
-    uint8_t inlining_id = InliningIdField::decode(index.offset());
-    return SourcePosition(PositionField::decode(index.offset()),
-                          inlining_id == kNoInliningId
-                              ? SourcePosition::kNotInlined
-                              : inlining_id);
-  }
-
   BranchHint GetBranchHint(FullDecoder* decoder) {
     // Minimize overhead when branch hints aren't being used.
     if (branch_hinting_mode_ == BranchHintingMode::kNone) {
@@ -9400,8 +9347,9 @@ class TurboshaftGraphBuildingInterface
   }
 
   BlockPhis* return_phis() { return return_phis_; }
-  void set_inlining_id(uint8_t inlining_id) {
-    DCHECK_NE(inlining_id, kNoInliningId);
+  void set_inlining_id(int inlining_id) {
+    DCHECK_GE(inlining_id, 0);
+    DCHECK_LT(inlining_id, SourcePosition::MaxInliningId());
     inlining_id_ = inlining_id;
   }
   void set_parent_position(SourcePosition position) {
@@ -9480,7 +9428,7 @@ class TurboshaftGraphBuildingInterface
   // when adding the first assumption.
   std::unique_ptr<AssumptionsJournal>* assumptions_;
   ZoneVector<WasmInliningPosition>* inlining_positions_;
-  uint8_t inlining_id_ = kNoInliningId;
+  int inlining_id_ = SourcePosition::kNotInlined;
   ZoneVector<V<Any>> ssa_env_;
   compiler::NullCheckStrategy null_check_strategy_ =
       trap_handler::IsTrapHandlerEnabled() && V8_STATIC_ROOTS_BOOL
@@ -9517,11 +9465,6 @@ class TurboshaftGraphBuildingInterface
 
   std::optional<bool> deopts_enabled_;
   OptionalV<FrameState> parent_frame_state_;
-#ifdef DEBUG
-  const int graph_generation_bit_ = __ output_graph().generation_mod2();
-#else
-  const int graph_generation_bit_ = 0;
-#endif
   // Target block after returning normally from a resume. Saved temporarily here
   // so that we can bind it later after generating the handler branches.
   TSBlock* resume_return_block_ = nullptr;

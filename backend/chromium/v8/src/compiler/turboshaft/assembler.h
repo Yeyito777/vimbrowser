@@ -1197,8 +1197,8 @@ class GraphEmitter : public Next {
     DCHECK_NOT_NULL(Asm().current_block());
     OpIndex result = Asm().output_graph().next_operation_index();
     Op& op = Asm().output_graph().template Add<Op>(args...);
-    Asm().output_graph().operation_origins()[result] =
-        Asm().current_operation_origin();
+    Asm().output_graph().RecordSourcePosition(result,
+                                              Asm().current_source_position());
 #ifdef DEBUG
     if (v8_flags.turboshaft_trace_intermediate_reductions) {
       std::cout << std::setw(Asm().intermediate_tracing_depth()) << ' ' << "["
@@ -5781,8 +5781,22 @@ class Assembler : public AssemblerData,
     }
   }
 
+  void SetCurrentSourcePosition(SourcePosition position) {
+    current_source_position_ = position;
+  }
+  SourcePosition current_source_position() const {
+    return current_source_position_;
+  }
+
+  // During copying, keep only the current input operation for reducers
+  // that consult their analysis. Its source position flows to any number
+  // of output operations. Newly synthesized control flow has no origin.
   void SetCurrentOrigin(OpIndex operation_origin) {
     current_operation_origin_ = operation_origin;
+    const auto& positions = this->input_graph().source_positions();
+    SetCurrentSourcePosition(operation_origin.valid() && !positions.empty()
+                                 ? positions[operation_origin]
+                                 : SourcePosition::Unknown());
   }
 
 #ifdef DEBUG
@@ -6116,8 +6130,7 @@ class Assembler : public AssemblerData,
   // and those who forgot a Bind.
   bool conceptually_in_a_block_ = false;
 
-  // TODO(dmercadier,tebbi): remove {current_operation_origin_} and pass instead
-  // additional parameters to ReduceXXX methods.
+  SourcePosition current_source_position_;
   V<AnyOrNone> current_operation_origin_ = V<AnyOrNone>::Invalid();
 
 #ifdef DEBUG
