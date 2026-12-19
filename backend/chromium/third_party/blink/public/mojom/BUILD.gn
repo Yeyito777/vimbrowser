@@ -116,7 +116,6 @@ mojom("mojom_platform") {
     "geolocation/geolocation_service.mojom",
     "hid/hid.mojom",
     "hyphenation/hyphenation.mojom",
-    "idle/idle_manager.mojom",
     "image_downloader/image_downloader.mojom",
     "input/focus_type.mojom",
     "input/gesture_event.mojom",

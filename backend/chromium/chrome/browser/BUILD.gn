@@ -408,8 +408,6 @@ static_library("browser") {
     "icon_loader.h",
     "icon_manager.cc",
     "icon_manager.h",
-    "idle/idle_detection_permission_context.cc",
-    "idle/idle_detection_permission_context.h",
     "language/language_model_manager_factory.cc",
     "language/language_model_manager_factory.h",
     "language/url_language_histogram_factory.cc",

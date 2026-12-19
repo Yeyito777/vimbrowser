@@ -23,7 +23,6 @@
 #include "content/browser/devtools/devtools_agent_host_impl.h"
 #include "content/browser/devtools/protocol/emulation.h"
 #include "content/browser/generic_sensor/web_contents_sensor_provider_proxy.h"
-#include "content/browser/idle/idle_manager_impl.h"
 #include "content/browser/renderer_host/input/touch_emulator_impl.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
@@ -552,14 +551,14 @@ Response EmulationHandler::SetIdleOverride(bool is_user_active,
                                            bool is_screen_unlocked) {
   if (!host_)
     return Response::InternalError();
-  host_->GetIdleManager()->SetIdleOverride(is_user_active, is_screen_unlocked);
+  // vimbrowser: the Idle Detection API is gone, so there is nothing to
+  // override.
   return Response::Success();
 }
 
 Response EmulationHandler::ClearIdleOverride() {
   if (!host_)
     return Response::InternalError();
-  host_->GetIdleManager()->ClearIdleOverride();
   return Response::Success();
 }
 

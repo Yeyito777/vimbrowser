@@ -137,7 +137,6 @@
 #include "third_party/blink/public/mojom/font_access/font_access.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/geolocation/geolocation_service.mojom.h"
-#include "third_party/blink/public/mojom/idle/idle_manager.mojom.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom.h"
 #include "third_party/blink/public/mojom/input/input_host.mojom.h"
 #include "third_party/blink/public/mojom/keyboard_lock/keyboard_lock.mojom.h"
@@ -721,9 +720,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::GeolocationService>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetGeolocationService>);
 
-  map->Add<blink::mojom::IdleManager>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::BindIdleManager>);
-
 #if BUILDFLAG(ENABLE_MDNS)
   map->Add<network::mojom::MdnsResponder>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreateMdnsResponder>);
@@ -1091,8 +1087,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
   // worker host binders
   // base::Unretained(host) is safe because the map is owned by
   // |DedicatedWorkerHost::broker_|.
-  map->Add<blink::mojom::IdleManager>(base::BindRepeating(
-      &DedicatedWorkerHost::CreateIdleManager, base::Unretained(host)));
   map->Add<blink::mojom::DedicatedWorkerHostFactory>(
       base::BindRepeating(&DedicatedWorkerHost::CreateNestedDedicatedWorker,
                           base::Unretained(host)));

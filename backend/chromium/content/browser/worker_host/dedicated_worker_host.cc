@@ -811,20 +811,6 @@ void DedicatedWorkerHost::CreateNestedDedicatedWorker(
       std::move(receiver));
 }
 
-void DedicatedWorkerHost::CreateIdleManager(
-    mojo::PendingReceiver<blink::mojom::IdleManager> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHostImpl* ancestor_render_frame_host =
-      RenderFrameHostImpl::FromID(ancestor_render_frame_host_id_);
-  if (!ancestor_render_frame_host) {
-    // The ancestor frame may have already been closed. In that case, the worker
-    // will soon be terminated too, so abort the connection.
-    return;
-  }
-
-  ancestor_render_frame_host->BindIdleManager(std::move(receiver));
-}
-
 void DedicatedWorkerHost::CreateBroadcastChannelProvider(
     mojo::PendingReceiver<blink::mojom::BroadcastChannelProvider> receiver) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);

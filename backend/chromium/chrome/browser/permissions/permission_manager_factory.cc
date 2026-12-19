@@ -12,7 +12,6 @@
 #include "chrome/browser/display_capture/captured_surface_control_permission_context.h"
 #include "chrome/browser/display_capture/display_capture_permission_context.h"
 #include "chrome/browser/geolocation/geolocation_permission_context_delegate.h"
-#include "chrome/browser/idle/idle_detection_permission_context.h"
 #include "chrome/browser/media/webrtc/chrome_camera_pan_tilt_zoom_permission_context_delegate.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/media_stream_device_permission_context.h"
@@ -115,9 +114,6 @@ permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
   // installing PWAs.
   permission_contexts[ContentSettingsType::PERSISTENT_STORAGE] =
       std::make_unique<PersistentStoragePermissionContext>(profile);
-
-  permission_contexts[ContentSettingsType::IDLE_DETECTION] =
-      std::make_unique<IdleDetectionPermissionContext>(profile);
 
   permission_contexts[ContentSettingsType::KEYBOARD_LOCK] =
       std::make_unique<permissions::KeyboardLockPermissionContext>(profile);
