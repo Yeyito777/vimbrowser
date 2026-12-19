@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=6227ec1019357411bf4a404cbda4c4fecbfcd5b3$
+// $hash=0f90a5b880a7d075d0fc1bc6e624f5ada5f4610b$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_CLIENT_CAPI_H_
@@ -44,7 +44,6 @@
 #error This file cannot be included DLL-side
 #endif
 
-#include "include/capi/cef_audio_handler_capi.h"
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_command_handler_capi.h"
 #include "include/capi/cef_context_menu_handler_capi.h"
@@ -80,11 +79,6 @@ typedef struct _cef_client_t {
   /// Base structure.
   ///
   cef_base_ref_counted_t base;
-
-  ///
-  /// Return the handler for audio rendering events.
-  ///
-  struct _cef_audio_handler_t* (CEF_CALLBACK *get_audio_handler)(struct _cef_client_t* self);
 
   ///
   /// Return the handler for commands. If no handler is provided the default

@@ -38,7 +38,6 @@
 #define CEF_INCLUDE_CEF_CLIENT_H_
 #pragma once
 
-#include "include/cef_audio_handler.h"
 #include "include/cef_base.h"
 #include "include/cef_command_handler.h"
 #include "include/cef_context_menu_handler.h"
@@ -65,12 +64,6 @@
 /*--cef(source=client,no_debugct_check)--*/
 class CefClient : public virtual CefBaseRefCounted {
  public:
-  ///
-  /// Return the handler for audio rendering events.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefAudioHandler> GetAudioHandler() { return nullptr; }
-
   ///
   /// Return the handler for commands. If no handler is provided the default
   /// implementation will be used.

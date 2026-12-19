@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=03c042cc96459c016ae64f4cfcc628e823b74f9e$
+// $hash=9da1d865839fc95cfb3f6ad13b5c4168f4163f5c$
 //
 
-#include "libcef_dll/cpptoc/audio_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/client_cpptoc.h"
 #include "libcef_dll/cpptoc/command_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/context_menu_handler_cpptoc.h"
@@ -38,21 +37,6 @@
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-struct _cef_audio_handler_t* CEF_CALLBACK client_get_audio_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefAudioHandler> _retval = CefClientCppToC::Get(self)->GetAudioHandler();
-
-  // Return type: refptr_same
-  return CefAudioHandlerCppToC_Wrap(_retval);
-}
 
 struct _cef_command_handler_t* CEF_CALLBACK client_get_command_handler(struct _cef_client_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -348,7 +332,6 @@ int CEF_CALLBACK client_on_process_message_received(struct _cef_client_t* self, 
 // CONSTRUCTOR - Do not edit by hand.
 
 CefClientCppToC::CefClientCppToC() {
-  GetStruct()->get_audio_handler = client_get_audio_handler;
   GetStruct()->get_command_handler = client_get_command_handler;
   GetStruct()->get_context_menu_handler = client_get_context_menu_handler;
   GetStruct()->get_dialog_handler = client_get_dialog_handler;

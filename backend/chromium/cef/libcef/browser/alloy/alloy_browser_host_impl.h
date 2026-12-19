@@ -312,9 +312,6 @@ class AlloyBrowserHostImpl : public CefBrowserHostBase,
 
   // Used for creating and managing context menus.
   std::unique_ptr<CefMenuManager> menu_manager_;
-
-  // vimbrowser: CefAudioHandler capture is not supported (it needed the Cast
-  // mirroring service's audio input, which is not built).
 };
 
 #endif  // CEF_LIBCEF_BROWSER_ALLOY_ALLOY_BROWSER_HOST_IMPL_H_

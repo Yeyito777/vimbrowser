@@ -8,7 +8,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=e98fec5518ea919ee5fbfa58f307398aded4a51d$
+// $hash=c3d4652cb7ddf060301f9cef43f38777ed378799$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_CLIENT_CAPI_VERSIONS_H_
@@ -19,7 +19,6 @@
 #error This file can be included DLL-side only
 #endif
 
-#include "include/capi/cef_audio_handler_capi_versions.h"
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_command_handler_capi_versions.h"
 #include "include/capi/cef_context_menu_handler_capi_versions.h"
@@ -46,7 +45,6 @@ extern "C" {
 
 typedef struct _cef_client_0_t {
   cef_base_ref_counted_t base;
-  struct _cef_audio_handler_0_t* (CEF_CALLBACK *get_audio_handler)(struct _cef_client_0_t* self);
   struct _cef_command_handler_0_t* (CEF_CALLBACK *get_command_handler)(struct _cef_client_0_t* self);
   struct _cef_context_menu_handler_0_t* (CEF_CALLBACK *get_context_menu_handler)(struct _cef_client_0_t* self);
   struct _cef_dialog_handler_0_t* (CEF_CALLBACK *get_dialog_handler)(struct _cef_client_0_t* self);

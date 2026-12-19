@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=49890081d284e6eec1b6935b5ef3a88f7ae17d12$
+// $hash=01e2c23789b382aa63fbdea20652404f8d3af9e4$
 //
 
 
@@ -28,7 +28,6 @@
 #include "include/capi/cef_file_util_capi.h"
 #include "include/capi/cef_i18n_util_capi.h"
 #include "include/capi/cef_image_capi.h"
-#include "include/capi/cef_media_router_capi.h"
 #include "include/capi/cef_menu_model_capi.h"
 #include "include/capi/cef_origin_whitelist_capi.h"
 #include "include/capi/cef_parser_capi.h"
@@ -176,7 +175,6 @@ decltype(&cef_component_updater_get) cef_component_updater_get;
 decltype(&cef_cookie_manager_get_global_manager) cef_cookie_manager_get_global_manager;
 decltype(&cef_drag_data_create) cef_drag_data_create;
 decltype(&cef_image_create) cef_image_create;
-decltype(&cef_media_router_get_global) cef_media_router_get_global;
 decltype(&cef_menu_model_create) cef_menu_model_create;
 #if CEF_API_ADDED(13401)
 decltype(&cef_preference_manager_get_chrome_variations_as_switches) cef_preference_manager_get_chrome_variations_as_switches;
@@ -427,7 +425,6 @@ INIT_ENTRY(cef_component_updater_get);
 INIT_ENTRY(cef_cookie_manager_get_global_manager);
 INIT_ENTRY(cef_drag_data_create);
 INIT_ENTRY(cef_image_create);
-INIT_ENTRY(cef_media_router_get_global);
 INIT_ENTRY(cef_menu_model_create);
 #if CEF_API_ADDED(13401)
 INIT_ENTRY(cef_preference_manager_get_chrome_variations_as_switches);
@@ -903,10 +900,6 @@ NO_SANITIZE("cfi-icall") struct _cef_drag_data_t* cef_drag_data_create() {
 
 NO_SANITIZE("cfi-icall") struct _cef_image_t* cef_image_create() {
   return g_libcef_pointers.cef_image_create();
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_media_router_t* cef_media_router_get_global(struct _cef_completion_callback_t* callback) {
-  return g_libcef_pointers.cef_media_router_get_global(callback);
 }
 
 NO_SANITIZE("cfi-icall") struct _cef_menu_model_t* cef_menu_model_create(struct _cef_menu_model_delegate_t* delegate) {
@@ -1532,3 +1525,4 @@ NO_SANITIZE("cfi-icall") bool vimbrowser_inspect_frame_controls(int browser_id, 
 NO_SANITIZE("cfi-icall") bool vimbrowser_activate_element_handle(int browser_id, const char* handle, size_t handle_size, bool grant_user_activation, uint64_t* activation_nonce_high, uint64_t* activation_nonce_low, vimbrowser_element_activation_callback_t callback, void* user_data) {
   return g_libcef_pointers.vimbrowser_activate_element_handle(browser_id, handle, handle_size, grant_user_activation, activation_nonce_high, activation_nonce_low, callback, user_data);
 }
+

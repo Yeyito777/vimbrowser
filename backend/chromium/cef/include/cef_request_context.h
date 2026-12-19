@@ -42,7 +42,6 @@
 
 #include "include/cef_callback.h"
 #include "include/cef_cookie.h"
-#include "include/cef_media_router.h"
 #include "include/cef_preference.h"
 #include "include/cef_registration.h"
 #include "include/cef_values.h"
@@ -247,15 +246,6 @@ class CefRequestContext : public CefPreferenceManager {
   /*--cef()--*/
   virtual void ResolveHost(const CefString& origin,
                            CefRefPtr<CefResolveCallback> callback) = 0;
-
-  ///
-  /// Returns the MediaRouter object associated with this context.  If
-  /// |callback| is non-NULL it will be executed asnychronously on the UI thread
-  /// after the manager's context has been initialized.
-  ///
-  /*--cef(optional_param=callback)--*/
-  virtual CefRefPtr<CefMediaRouter> GetMediaRouter(
-      CefRefPtr<CefCompletionCallback> callback) = 0;
 
   ///
   /// Returns the current value for |content_type| that applies for the

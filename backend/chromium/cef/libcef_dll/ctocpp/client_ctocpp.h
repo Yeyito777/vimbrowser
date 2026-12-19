@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1d45a91b8ea9675876644d53b006358e1d3125b3$
+// $hash=8aea773d4261f098b25cd260824ec49798ca842f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_CLIENT_CTOCPP_H_
@@ -33,7 +33,6 @@ class CefClient_0_CToCpp
   virtual ~CefClient_0_CToCpp();
 
   // CefClient methods.
-  CefRefPtr<CefAudioHandler> GetAudioHandler() override;
   CefRefPtr<CefCommandHandler> GetCommandHandler() override;
   CefRefPtr<CefContextMenuHandler> GetContextMenuHandler() override;
   CefRefPtr<CefDialogHandler> GetDialogHandler() override;

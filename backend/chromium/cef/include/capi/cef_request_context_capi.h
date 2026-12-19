@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=22032394ed067849d95ef1b1832b6a1d3492c8b8$
+// $hash=c73cd4432e1a6a01ec994193d6fe6e84a8787cb2$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_REQUEST_CONTEXT_CAPI_H_
@@ -46,7 +46,6 @@
 
 #include "include/capi/cef_callback_capi.h"
 #include "include/capi/cef_cookie_capi.h"
-#include "include/capi/cef_media_router_capi.h"
 #include "include/capi/cef_preference_capi.h"
 #include "include/capi/cef_registration_capi.h"
 #include "include/capi/cef_values_capi.h"
@@ -216,13 +215,6 @@ typedef struct _cef_request_context_t {
   /// |callback| will be executed on the UI thread after completion.
   ///
   void (CEF_CALLBACK *resolve_host)(struct _cef_request_context_t* self, const cef_string_t* origin, struct _cef_resolve_callback_t* callback);
-
-  ///
-  /// Returns the MediaRouter object associated with this context.  If
-  /// |callback| is non-NULL it will be executed asnychronously on the UI thread
-  /// after the manager's context has been initialized.
-  ///
-  struct _cef_media_router_t* (CEF_CALLBACK *get_media_router)(struct _cef_request_context_t* self, struct _cef_completion_callback_t* callback);
 
   ///
   /// Returns the current value for |content_type| that applies for the

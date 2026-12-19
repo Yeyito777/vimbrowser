@@ -9,14 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=109103cd5be5c5f4cbf925bf359b676a1a9758b7$
+// $hash=668a9228353d9942beb58b9868ef2bf0a35c162a$
 //
 
 #include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/process_message_cpptoc.h"
-#include "libcef_dll/ctocpp/audio_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/client_ctocpp.h"
 #include "libcef_dll/ctocpp/command_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/context_menu_handler_ctocpp.h"
@@ -38,21 +37,6 @@
 
 
 // VIRTUAL METHODS FOR VERSION 0 - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefAudioHandler> CefClient_0_CToCpp::GetAudioHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_audio_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_audio_handler(_struct);
-
-  // Return type: refptr_same
-  return CefAudioHandlerCToCpp_Wrap(_retval);
-}
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandHandler> CefClient_0_CToCpp::GetCommandHandler() {
   auto* _struct = GetStruct();

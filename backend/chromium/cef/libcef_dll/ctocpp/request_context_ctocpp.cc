@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6700967c2931d9da661d948b3ff33df42437ec65$
+// $hash=d634951c04bff5f9b92c91370c064c6ab6e712de$
 //
 
 #include "libcef_dll/cpptoc/completion_callback_cpptoc.h"
@@ -20,7 +20,6 @@
 #include "libcef_dll/cpptoc/setting_observer_cpptoc.h"
 #include "libcef_dll/ctocpp/cookie_manager_ctocpp.h"
 #include "libcef_dll/ctocpp/dictionary_value_ctocpp.h"
-#include "libcef_dll/ctocpp/media_router_ctocpp.h"
 #include "libcef_dll/ctocpp/registration_ctocpp.h"
 #include "libcef_dll/ctocpp/request_context_ctocpp.h"
 #include "libcef_dll/ctocpp/value_ctocpp.h"
@@ -308,24 +307,6 @@ NO_SANITIZE("cfi-icall") void CefRequestContextCToCpp::ResolveHost(const CefStri
   _struct->resolve_host(_struct,
       origin.GetStruct(),
       CefResolveCallbackCppToC_Wrap(callback));
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefMediaRouter> CefRequestContextCToCpp::GetMediaRouter(CefRefPtr<CefCompletionCallback> callback) {
-  auto* _struct = GetStruct();
-  if (!_struct->get_media_router) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: callback
-
-  // Execute
-  auto* _retval = _struct->get_media_router(_struct,
-      CefCompletionCallbackCppToC_Wrap(callback));
-
-  // Return type: refptr_same
-  return CefMediaRouterCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefValue> CefRequestContextCToCpp::GetWebsiteSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) {

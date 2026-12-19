@@ -518,19 +518,6 @@ void CefRequestContextImpl::ResolveHost(
                                    this, origin, callback));
 }
 
-// vimbrowser: the Media Router (Cast/DIAL) is not built, so there is no
-// CefMediaRouter. Callers get nullptr and |callback| never runs.
-CefRefPtr<CefMediaRouter> CefRequestContextImpl::GetMediaRouter(
-    CefRefPtr<CefCompletionCallback> callback) {
-  return nullptr;
-}
-
-// static
-CefRefPtr<CefMediaRouter> CefMediaRouter::GetGlobalMediaRouter(
-    CefRefPtr<CefCompletionCallback> callback) {
-  return nullptr;
-}
-
 CefRefPtr<CefValue> CefRequestContextImpl::GetWebsiteSetting(
     const CefString& requesting_url,
     const CefString& top_level_url,

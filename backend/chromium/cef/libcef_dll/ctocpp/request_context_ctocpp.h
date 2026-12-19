@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2758ffc07a3dadbaa74a06c96cf76734fb270499$
+// $hash=96a1bbd0f6d5922ed8825bfc660e649f755cf4be$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_REQUEST_CONTEXT_CTOCPP_H_
@@ -52,7 +52,6 @@ class CefRequestContextCToCpp
   void ClearHttpAuthCredentials(CefRefPtr<CefCompletionCallback> callback) override;
   void CloseAllConnections(CefRefPtr<CefCompletionCallback> callback) override;
   void ResolveHost(const CefString& origin, CefRefPtr<CefResolveCallback> callback) override;
-  CefRefPtr<CefMediaRouter> GetMediaRouter(CefRefPtr<CefCompletionCallback> callback) override;
   CefRefPtr<CefValue> GetWebsiteSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) override;
   void SetWebsiteSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type, CefRefPtr<CefValue> value) override;
   cef_content_setting_values_t GetContentSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) override;

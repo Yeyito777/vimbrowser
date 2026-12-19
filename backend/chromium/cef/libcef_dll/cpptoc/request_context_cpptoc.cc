@@ -9,13 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=396d727c46e328733c3c0ac56bb76cc5a57d7bb7$
+// $hash=c7c99c0108402b20ec70cfb71198afbf428667ce$
 //
 
 #include "include/cef_api_hash.h"
 #include "libcef_dll/cpptoc/cookie_manager_cpptoc.h"
 #include "libcef_dll/cpptoc/dictionary_value_cpptoc.h"
-#include "libcef_dll/cpptoc/media_router_cpptoc.h"
 #include "libcef_dll/cpptoc/registration_cpptoc.h"
 #include "libcef_dll/cpptoc/request_context_cpptoc.h"
 #include "libcef_dll/cpptoc/value_cpptoc.h"
@@ -330,23 +329,6 @@ void CEF_CALLBACK request_context_resolve_host(struct _cef_request_context_0_t* 
       CefResolveCallbackCToCpp_Wrap(callback));
 }
 
-struct _cef_media_router_0_t* CEF_CALLBACK request_context_get_media_router(struct _cef_request_context_0_t* self, struct _cef_completion_callback_0_t* callback) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Unverified params: callback
-
-  // Execute
-  CefRefPtr<CefMediaRouter> _retval = CefRequestContext_0_CppToC::Get(self)->GetMediaRouter(
-      CefCompletionCallbackCToCpp_Wrap(callback));
-
-  // Return type: refptr_same
-  return CefMediaRouterCppToC_Wrap(_retval);
-}
-
 struct _cef_value_0_t* CEF_CALLBACK request_context_get_website_setting(struct _cef_request_context_0_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -609,7 +591,6 @@ CefRequestContext_0_CppToC::CefRequestContext_0_CppToC() {
   GetStruct()->clear_http_auth_credentials = request_context_clear_http_auth_credentials;
   GetStruct()->close_all_connections = request_context_close_all_connections;
   GetStruct()->resolve_host = request_context_resolve_host;
-  GetStruct()->get_media_router = request_context_get_media_router;
   GetStruct()->get_website_setting = request_context_get_website_setting;
   GetStruct()->set_website_setting = request_context_set_website_setting;
   GetStruct()->get_content_setting = request_context_get_content_setting;
@@ -847,23 +828,6 @@ void CEF_CALLBACK request_context_resolve_host_13401(struct _cef_request_context
   CefRequestContext_13401_CppToC::Get(self)->ResolveHost(
       CefString(origin),
       CefResolveCallbackCToCpp_Wrap(callback));
-}
-
-struct _cef_media_router_0_t* CEF_CALLBACK request_context_get_media_router_13401(struct _cef_request_context_13401_t* self, struct _cef_completion_callback_0_t* callback) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Unverified params: callback
-
-  // Execute
-  CefRefPtr<CefMediaRouter> _retval = CefRequestContext_13401_CppToC::Get(self)->GetMediaRouter(
-      CefCompletionCallbackCToCpp_Wrap(callback));
-
-  // Return type: refptr_same
-  return CefMediaRouterCppToC_Wrap(_retval);
 }
 
 struct _cef_value_0_t* CEF_CALLBACK request_context_get_website_setting_13401(struct _cef_request_context_13401_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type) {
@@ -1172,7 +1136,6 @@ CefRequestContext_13401_CppToC::CefRequestContext_13401_CppToC() {
   GetStruct()->clear_http_auth_credentials = request_context_clear_http_auth_credentials_13401;
   GetStruct()->close_all_connections = request_context_close_all_connections_13401;
   GetStruct()->resolve_host = request_context_resolve_host_13401;
-  GetStruct()->get_media_router = request_context_get_media_router_13401;
   GetStruct()->get_website_setting = request_context_get_website_setting_13401;
   GetStruct()->set_website_setting = request_context_set_website_setting_13401;
   GetStruct()->get_content_setting = request_context_get_content_setting_13401;
@@ -1426,23 +1389,6 @@ void CEF_CALLBACK request_context_resolve_host_14400(struct _cef_request_context
   CefRequestContext_14400_CppToC::Get(self)->ResolveHost(
       CefString(origin),
       CefResolveCallbackCToCpp_Wrap(callback));
-}
-
-struct _cef_media_router_0_t* CEF_CALLBACK request_context_get_media_router_14400(struct _cef_request_context_14400_t* self, struct _cef_completion_callback_0_t* callback) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Unverified params: callback
-
-  // Execute
-  CefRefPtr<CefMediaRouter> _retval = CefRequestContext_14400_CppToC::Get(self)->GetMediaRouter(
-      CefCompletionCallbackCToCpp_Wrap(callback));
-
-  // Return type: refptr_same
-  return CefMediaRouterCppToC_Wrap(_retval);
 }
 
 struct _cef_value_0_t* CEF_CALLBACK request_context_get_website_setting_14400(struct _cef_request_context_14400_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type) {
@@ -1751,7 +1697,6 @@ CefRequestContext_14400_CppToC::CefRequestContext_14400_CppToC() {
   GetStruct()->clear_http_auth_credentials = request_context_clear_http_auth_credentials_14400;
   GetStruct()->close_all_connections = request_context_close_all_connections_14400;
   GetStruct()->resolve_host = request_context_resolve_host_14400;
-  GetStruct()->get_media_router = request_context_get_media_router_14400;
   GetStruct()->get_website_setting = request_context_get_website_setting_14400;
   GetStruct()->set_website_setting = request_context_set_website_setting_14400;
   GetStruct()->get_content_setting = request_context_get_content_setting_14400;

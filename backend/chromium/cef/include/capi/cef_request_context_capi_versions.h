@@ -8,7 +8,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=3e4d77003a10967fe202fdfa274fd6500fa51dea$
+// $hash=5f620a2b6206363fd060f7a28a71fd6e22acf3f8$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_REQUEST_CONTEXT_CAPI_VERSIONS_H_
@@ -21,7 +21,6 @@
 
 #include "include/capi/cef_callback_capi_versions.h"
 #include "include/capi/cef_cookie_capi_versions.h"
-#include "include/capi/cef_media_router_capi_versions.h"
 #include "include/capi/cef_preference_capi_versions.h"
 #include "include/capi/cef_registration_capi_versions.h"
 #include "include/capi/cef_values_capi_versions.h"
@@ -57,7 +56,6 @@ typedef struct _cef_request_context_0_t {
   void (CEF_CALLBACK *clear_http_auth_credentials)(struct _cef_request_context_0_t* self, struct _cef_completion_callback_0_t* callback);
   void (CEF_CALLBACK *close_all_connections)(struct _cef_request_context_0_t* self, struct _cef_completion_callback_0_t* callback);
   void (CEF_CALLBACK *resolve_host)(struct _cef_request_context_0_t* self, const cef_string_t* origin, struct _cef_resolve_callback_0_t* callback);
-  struct _cef_media_router_0_t* (CEF_CALLBACK *get_media_router)(struct _cef_request_context_0_t* self, struct _cef_completion_callback_0_t* callback);
   struct _cef_value_0_t* (CEF_CALLBACK *get_website_setting)(struct _cef_request_context_0_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type);
   void (CEF_CALLBACK *set_website_setting)(struct _cef_request_context_0_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type, struct _cef_value_0_t* value);
   cef_content_setting_values_t (CEF_CALLBACK *get_content_setting)(struct _cef_request_context_0_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type);
@@ -82,7 +80,6 @@ typedef struct _cef_request_context_13401_t {
   void (CEF_CALLBACK *clear_http_auth_credentials)(struct _cef_request_context_13401_t* self, struct _cef_completion_callback_0_t* callback);
   void (CEF_CALLBACK *close_all_connections)(struct _cef_request_context_13401_t* self, struct _cef_completion_callback_0_t* callback);
   void (CEF_CALLBACK *resolve_host)(struct _cef_request_context_13401_t* self, const cef_string_t* origin, struct _cef_resolve_callback_0_t* callback);
-  struct _cef_media_router_0_t* (CEF_CALLBACK *get_media_router)(struct _cef_request_context_13401_t* self, struct _cef_completion_callback_0_t* callback);
   struct _cef_value_0_t* (CEF_CALLBACK *get_website_setting)(struct _cef_request_context_13401_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type);
   void (CEF_CALLBACK *set_website_setting)(struct _cef_request_context_13401_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type, struct _cef_value_0_t* value);
   cef_content_setting_values_t (CEF_CALLBACK *get_content_setting)(struct _cef_request_context_13401_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type);
@@ -108,7 +105,6 @@ typedef struct _cef_request_context_14400_t {
   void (CEF_CALLBACK *clear_http_auth_credentials)(struct _cef_request_context_14400_t* self, struct _cef_completion_callback_0_t* callback);
   void (CEF_CALLBACK *close_all_connections)(struct _cef_request_context_14400_t* self, struct _cef_completion_callback_0_t* callback);
   void (CEF_CALLBACK *resolve_host)(struct _cef_request_context_14400_t* self, const cef_string_t* origin, struct _cef_resolve_callback_0_t* callback);
-  struct _cef_media_router_0_t* (CEF_CALLBACK *get_media_router)(struct _cef_request_context_14400_t* self, struct _cef_completion_callback_0_t* callback);
   struct _cef_value_0_t* (CEF_CALLBACK *get_website_setting)(struct _cef_request_context_14400_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type);
   void (CEF_CALLBACK *set_website_setting)(struct _cef_request_context_14400_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type, struct _cef_value_0_t* value);
   cef_content_setting_values_t (CEF_CALLBACK *get_content_setting)(struct _cef_request_context_14400_t* self, const cef_string_t* requesting_url, const cef_string_t* top_level_url, cef_content_setting_types_t content_type);
