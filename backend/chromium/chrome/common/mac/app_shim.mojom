@@ -10,7 +10,7 @@ import "mojo/public/mojom/base/file_path.mojom";
 import "mojo/public/mojom/base/string16.mojom";
 import "ui/gfx/image/mojom/image.mojom";
 import "url/mojom/url.mojom";
-import "components/metrics/public/mojom/histogram_fetcher.mojom";
+import "mojo/public/mojom/base/byte_string.mojom";
 
 enum AppShimLaunchType {
   // Process the app shim's LaunchAppmessage and associate the shim with the
@@ -126,10 +126,8 @@ interface AppShim {
   RequestNotificationPermission()
       => (mac_notifications.mojom.RequestPermissionResult result);
 
-  // Called to connect to a ChildHistogramFetcherFactory, to allow chrome to
-  // fetch histogram data from the app shim.
-  BindChildHistogramFetcherFactory(
-      pending_receiver<metrics.mojom.ChildHistogramFetcherFactory> receiver);
+  // Sent only while inspecting histograms from live subprocesses.
+  GetHistogramDeltas() => (array<mojo_base.mojom.ByteString> deltas);
 };
 
 // Interface through which the a process communicates to the browser process.

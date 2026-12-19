@@ -97,8 +97,6 @@ class ChildProcessLauncherHelper
       mojo::OutgoingInvitation mojo_invitation,
       const mojo::ProcessErrorCallback& process_error_callback,
       std::unique_ptr<ChildProcessLauncherFileData> file_data,
-      scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
-          histogram_memory_region,
       scoped_refptr<base::RefCountedData<base::ReadOnlySharedMemoryRegion>>
           tracing_config_memory_region,
       scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
@@ -249,15 +247,6 @@ class ChildProcessLauncherHelper
   std::unique_ptr<base::MachPortRendezvousServerIOS> rendezvous_server_;
   std::unique_ptr<ProcessStorageBase> process_storage_;
 #endif
-
-
-
-
-
-  // Histogram shared memory region. Ownership of the memory region object is
-  // shared with the process host which runs, and is destroyed, asynchronously.
-  scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
-      histogram_memory_region_;
 
   // Startup tracing config shared memory region. Ownership of the memory region
   // object is shared with the process host which runs, and is destroyed,

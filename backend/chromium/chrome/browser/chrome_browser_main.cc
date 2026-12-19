@@ -88,7 +88,6 @@
 #include "components/language/core/browser/language_usage_metrics.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/language/core/common/language_util.h"
-#include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
@@ -725,11 +724,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
   // ChromeOS needs ui::ResourceBundle::InitSharedInstance to be called before
   // this.
   browser_process_->PreCreateThreads();
-
-#if BUILDFLAG(IS_MAC)
-  // App shims register their shared histogram memory with this provider.
-  CHECK(metrics::SubprocessMetricsProvider::CreateInstance());
-#endif
 
   return content::RESULT_CODE_NORMAL_EXIT;
 }

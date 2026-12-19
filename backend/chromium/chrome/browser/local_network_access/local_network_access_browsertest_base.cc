@@ -9,7 +9,6 @@
 #include "chrome/test/base/in_process_browser_test.h"
 #include "chrome/test/base/ui_test_utils.h"
 #include "components/embedder_support/switches.h"
-#include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/permissions/permission_request_manager.h"
 #include "components/permissions/test/mock_permission_prompt_factory.h"
@@ -59,7 +58,6 @@ void LocalNetworkAccessBrowserTestBase::CheckHistogramCount(
     int expected_count) {
   while (true) {
     content::FetchHistogramsFromChildProcesses();
-    metrics::SubprocessMetricsProvider::MergeHistogramDeltasForTesting();
 
     int count = histogram_.GetBucketCount(histogram, bucket);
     CHECK_LE(count, expected_count);

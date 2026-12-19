@@ -730,9 +730,6 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
              kMojoIPCChannel + base::GlobalDescriptors::kBaseDescriptor);
   g_fds->Set(kFieldTrialDescriptor,
              kFieldTrialDescriptor + base::GlobalDescriptors::kBaseDescriptor);
-  g_fds->Set(kHistogramSharedMemoryDescriptor,
-             kHistogramSharedMemoryDescriptor +
-                 base::GlobalDescriptors::kBaseDescriptor);
   g_fds->Set(kTraceConfigSharedMemoryDescriptor,
              kTraceConfigSharedMemoryDescriptor +
                  base::GlobalDescriptors::kBaseDescriptor);
