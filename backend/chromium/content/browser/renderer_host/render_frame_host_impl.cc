@@ -18581,14 +18581,6 @@ RenderFrameHostImpl::CreateSharedDictionaryAccessObserver() {
   return remote;
 }
 
-mojo::PendingRemote<device::mojom::VibrationManagerListener>
-RenderFrameHostImpl::CreateVibrationManagerListener() {
-  mojo::PendingRemote<device::mojom::VibrationManagerListener> remote;
-  vibration_manager_listeners_.Add(this,
-                                   remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
 mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
 RenderFrameHostImpl::CreateDeviceBoundSessionObserver() {
   mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver> remote;
@@ -18663,10 +18655,6 @@ void RenderFrameHostImpl::OnTrustTokensAccessed(
 void RenderFrameHostImpl::OnSharedDictionaryAccessed(
     network::mojom::SharedDictionaryAccessDetailsPtr details) {
   delegate_->OnSharedDictionaryAccessed(this, *details);
-}
-
-void RenderFrameHostImpl::OnVibrate() {
-  delegate_->OnVibrate(this);
 }
 
 void RenderFrameHostImpl::OnDeviceBoundSessionAccessed(

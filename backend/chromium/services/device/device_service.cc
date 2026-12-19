@@ -22,7 +22,6 @@
 #include "services/device/geolocation/public_ip_address_location_notifier.h"
 #include "services/device/power_monitor/power_monitor_message_broadcaster.h"
 #include "services/device/time_zone_monitor/time_zone_monitor.h"
-#include "services/device/vibration/vibration_manager_impl.h"
 #include "services/device/wake_lock/wake_lock_provider.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
@@ -111,12 +110,6 @@ void DeviceService::BindPressureManager(
 }
 #endif
 
-
-void DeviceService::BindVibrationManager(
-    mojo::PendingReceiver<mojom::VibrationManager> receiver,
-    mojo::PendingRemote<mojom::VibrationManagerListener> listener) {
-  VibrationManagerImpl::Create(std::move(receiver), std::move(listener));
-}
 
 void DeviceService::BindHidManager(
     mojo::PendingReceiver<mojom::HidManager> receiver) {

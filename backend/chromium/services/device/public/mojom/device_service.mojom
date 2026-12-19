@@ -14,7 +14,6 @@ import "services/device/public/mojom/screen_orientation.mojom";
 import "services/device/public/mojom/sensor_provider.mojom";
 import "services/device/public/mojom/serial.mojom";
 import "services/device/public/mojom/time_zone_monitor.mojom";
-import "services/device/public/mojom/vibration_manager.mojom";
 import "services/device/public/mojom/wake_lock_provider.mojom";
 
 [EnableIfNot=is_android]
@@ -60,9 +59,6 @@ interface DeviceService {
   [EnableIf=is_android]
   BindNFCProvider(pending_receiver<NFCProvider> receiver);
 
-  // Binds a VibrationManager endpoint and a VibrationManagerListener endpoint.
-  BindVibrationManager(pending_receiver<VibrationManager> receiver,
-                       pending_remote<VibrationManagerListener> listener);
 
   // Binds a HidManager endpoint.
   [EnableIfNot=is_android]

@@ -30,7 +30,6 @@
 #include "services/device/public/mojom/sensor_provider.mojom.h"
 #include "services/device/public/mojom/serial.mojom.h"
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
-#include "services/device/public/mojom/vibration_manager.mojom.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
 #include "services/device/wake_lock/wake_lock_context.h"
 #include "services/device/wake_lock/wake_lock_provider.h"
@@ -152,9 +151,6 @@ class DeviceService : public mojom::DeviceService {
 #endif
 
 
-  void BindVibrationManager(
-      mojo::PendingReceiver<mojom::VibrationManager> receiver,
-      mojo::PendingRemote<mojom::VibrationManagerListener> listener) override;
 
   void BindHidManager(
       mojo::PendingReceiver<mojom::HidManager> receiver) override;

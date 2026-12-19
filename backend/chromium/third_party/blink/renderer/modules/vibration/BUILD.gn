@@ -9,6 +9,4 @@ blink_modules_sources("vibration") {
     "vibration_controller.cc",
     "vibration_controller.h",
   ]
-
-  deps = [ "//services/service_manager/public/cpp" ]
 }

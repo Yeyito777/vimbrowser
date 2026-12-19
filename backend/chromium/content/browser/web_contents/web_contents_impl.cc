@@ -3708,12 +3708,6 @@ void WebContentsImpl::NotifyStorageAccessed(
                              storage_type, blocked);
 }
 
-void WebContentsImpl::OnVibrate(RenderFrameHostImpl* rfh) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::OnVibrate",
-                        "render_frame_host", rfh);
-  observers_.NotifyObservers(&WebContentsObserver::VibrationRequested);
-}
-
 void WebContentsImpl::Stop() {
   TRACE_EVENT0("content", "WebContentsImpl::Stop");
   ForEachFrameTree([](FrameTree& frame_tree) { frame_tree.StopLoading(); });
