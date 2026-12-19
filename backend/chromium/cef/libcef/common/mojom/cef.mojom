@@ -4,7 +4,9 @@
 
 module cef.mojom;
 
+import "mojo/public/mojom/base/big_string.mojom";
 import "mojo/public/mojom/base/shared_memory.mojom";
+import "mojo/public/mojom/base/time.mojom";
 import "mojo/public/mojom/base/string16.mojom";
 import "mojo/public/mojom/base/values.mojom";
 import "services/network/public/mojom/site_for_cookies.mojom";
@@ -68,6 +70,13 @@ interface RenderFrame {
   // an error occurred.
   SendCommandWithResponse(string command) =>
       (mojo_base.mojom.ReadOnlySharedMemoryRegion? response);
+
+  // Bound to a particular committed document. Large UTF-8 replies travel
+  // through shared memory without exposing V8 objects to the shell.
+  EvaluateForVimbrowser(blink.mojom.DocumentToken document,
+                        mojo_base.mojom.TimeTicks deadline,
+                        mojo_base.mojom.BigString source)
+      => (mojo_base.mojom.BigString json);
 
   // Send JavaScript for execution.
   SendJavaScript(mojo_base.mojom.String16 jsCode, string scriptUrl,

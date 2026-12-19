@@ -105,6 +105,12 @@ class CefFrameHostImpl : public CefFrame, public cef::mojom::BrowserFrame {
       cef::mojom::RenderFrame::SendCommandWithResponseCallback
           response_callback);
 
+  void EvaluateForVimbrowser(
+      const blink::DocumentToken& document,
+      base::TimeTicks deadline,
+      std::string source,
+      cef::mojom::RenderFrame::EvaluateForVimbrowserCallback callback);
+
   // Send JavaScript to the renderer for execution.
   void SendJavaScript(const std::u16string& jsCode,
                       const std::string& scriptUrl,

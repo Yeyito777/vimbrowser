@@ -2130,17 +2130,6 @@ void BrowserWindow::FinishFileChooserUploadValidation(
   ReplyToAutomaticFileChooserUpload(true);
 }
 
-void BrowserWindow::CompleteJsIpcRequest(uint64_t request_id,
-                                         std::string response) {
-  auto it = pending_js_ipc_.find(request_id);
-  if (it == pending_js_ipc_.end()) {
-    return;
-  }
-  IpcReplyCallback reply = std::move(it->second);
-  pending_js_ipc_.erase(it);
-  reply(std::move(response));
-}
-
 std::string BrowserWindow::FrameTreeJson(uint64_t tab_id) const {
   std::string error;
   CefRefPtr<CefBrowser> browser = BrowserForTabId(tab_id, &error);
@@ -2300,30 +2289,19 @@ void BrowserWindow::HandleJsIpcCommand(uint64_t tab_id,
     reply(error);
     return;
   }
-  CefRefPtr<CefFrame> frame = frame_id.empty()
-                                  ? browser->GetMainFrame()
-                                  : browser->GetFrameByIdentifier(frame_id);
-  if (!frame) {
-    reply("ERR tab has no requested frame\n");
-    return;
+  auto *pending = new IpcReplyCallback(std::move(reply));
+  if (!vimbrowser_evaluate_frame(
+          browser->GetIdentifier(), frame_id.data(), frame_id.size(),
+          code.data(), code.size(), timeout_ms,
+          [](void *data, const char *response, size_t size) {
+            std::unique_ptr<IpcReplyCallback> done(
+                static_cast<IpcReplyCallback *>(data));
+            (*done)(std::string(response, size));
+          },
+          pending)) {
+    std::unique_ptr<IpcReplyCallback> failed(pending);
+    (*failed)("ERR tab has no requested frame\n");
   }
-
-  const uint64_t request_id = next_ipc_request_id_++;
-  pending_js_ipc_[request_id] = std::move(reply);
-
-  CefRefPtr<CefProcessMessage> message =
-      CefProcessMessage::Create(kJsEvalMessage);
-  CefRefPtr<CefListValue> args = message->GetArgumentList();
-  args->SetString(0, std::to_string(request_id));
-  args->SetString(1, code);
-  frame->SendProcessMessage(PID_RENDERER, message);
-
-  CefRefPtr<BrowserWindow> self = this;
-  CefPostDelayedTask(TID_UI,
-                     base::BindOnce(&BrowserWindow::CompleteJsIpcRequest, self,
-                                    request_id,
-                                    std::string("ERR js command timed out\n")),
-                     timeout_ms);
 }
 
 void BrowserWindow::ReadJsFileForIpc(uint64_t tab_id, std::string path,

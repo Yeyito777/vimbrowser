@@ -455,7 +455,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void DispatchIpcCommand(const std::vector<std::string>& argv,
                           IpcReplyCallback reply);
   std::string HandleSyncIpcCommand(const std::vector<std::string>& argv);
-  void CompleteJsIpcRequest(uint64_t request_id, std::string response);
   std::string FrameTreeJson(uint64_t tab_id) const;
   void HandleInputIpcCommand(const std::string& command,
                              uint64_t tab_id,
@@ -845,7 +844,6 @@ class BrowserWindow final : public CefWindowDelegate,
   uint64_t a26_page_focus_generation_ = 0;
   int a26_last_control_id_ = 0;
   uint64_t next_folder_id_ = 1;
-  uint64_t next_ipc_request_id_ = 1;
   int page_search_browser_id_ = 0;
   std::atomic<bool> sidebar_mouse_watcher_running_{false};
   std::atomic<int> sidebar_mouse_screen_x_{0};
@@ -873,7 +871,6 @@ class BrowserWindow final : public CefWindowDelegate,
   SidebarPromptContext sidebar_prompt_;
   std::optional<PendingPageCommand> pending_page_;
   uint64_t page_sequence_ = 0;
-  std::unordered_map<uint64_t, IpcReplyCallback> pending_js_ipc_;
   FileChooserUpload file_chooser_upload_;
 
   CefRefPtr<CefWindow> window_;
