@@ -429,7 +429,7 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
   if (!config.cache_path.empty()) {
     // CEF requires cache_path to be a child of root_cache_path after path
     // canonicalization; on macOS /tmp is a symlink to /private/tmp, so resolve
-    // symlinks up front to keep the derived "<cache>/default" path consistent.
+    // symlinks up front to keep the derived "<cache>/Default" path consistent.
     std::error_code cache_ec;
     const std::filesystem::path canonical_cache =
         std::filesystem::weakly_canonical(config.cache_path, cache_ec);
@@ -460,7 +460,11 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
         "(KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36");
   }
   SetCefString(&settings.root_cache_path, config.cache_path);
-  SetCefString(&settings.cache_path, config.cache_path + "/default");
+  // Keep this identical to the primary Profile::GetPath(). CEF validates
+  // and may create this directory before installing its global context.
+  if (!config.cache_path.empty()) {
+    SetCefString(&settings.cache_path, config.cache_path + "/Default");
+  }
 
 #if !defined(__APPLE__)
   // On macOS the subprocess path and resource/locale directories are resolved
