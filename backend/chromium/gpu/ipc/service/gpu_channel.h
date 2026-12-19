@@ -23,7 +23,6 @@
 #include "build/build_config.h"
 #include "gpu/command_buffer/common/capabilities.h"
 #include "gpu/command_buffer/common/context_result.h"
-#include "gpu/command_buffer/service/isolation_key_provider.h"
 #include "gpu/ipc/common/gpu_channel.mojom.h"
 #include "gpu/ipc/common/gpu_disk_cache_type.h"
 #include "gpu/ipc/service/command_buffer_stub.h"
@@ -52,8 +51,7 @@ class SyncPointManager;
 
 // Encapsulates an IPC channel between the GPU process and one renderer
 // process. On the renderer side there's a corresponding GpuChannelHost.
-class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener,
-                                          public IsolationKeyProvider {
+class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
  public:
   GpuChannel(const GpuChannel&) = delete;
   GpuChannel& operator=(const GpuChannel&) = delete;
@@ -125,10 +123,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener,
 
   // IPC::Listener implementation:
   void OnChannelError() override;
-
-  // gpu::IsolationKeyProvider:
-  void GetIsolationKey(const blink::WebGPUExecutionContextToken& token,
-                       GetIsolationKeyCallback cb) override;
 
   void OnCommandBufferScheduled(CommandBufferStub* stub);
   void OnCommandBufferDescheduled(CommandBufferStub* stub);

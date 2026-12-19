@@ -24,12 +24,9 @@
 #include "gpu/command_buffer/client/webgpu_cmd_helper.h"
 #include "gpu/command_buffer/client/webgpu_export.h"
 #include "gpu/command_buffer/client/webgpu_interface.h"
-#include "ui/gl/buildflags.h"
 
 namespace gpu {
 namespace webgpu {
-
-#if BUILDFLAG(USE_DAWN)
 class DawnWireServices : public APIChannel {
  private:
   friend class base::RefCounted<DawnWireServices>;
@@ -72,7 +69,6 @@ class DawnWireServices : public APIChannel {
   WGPUInstance wgpu_instance_;
   base::WeakPtrFactory<DawnWireServices> weak_ptr_factory_{this};
 };
-#endif
 
 class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
                                                  public ImplementationBase {
@@ -169,9 +165,7 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
   // case.
   scoped_refptr<base::SequencedTaskRunner> main_task_runner_;
 
-#if BUILDFLAG(USE_DAWN)
   scoped_refptr<DawnWireServices> dawn_wire_;
-#endif
 
   LogSettings log_settings_;
 

@@ -6,12 +6,15 @@
 #define GPU_IPC_SERVICE_WEBGPU_COMMAND_BUFFER_STUB_H_
 
 #include "base/memory/weak_ptr.h"
+#include "gpu/command_buffer/service/isolation_key_provider.h"
 #include "gpu/ipc/service/command_buffer_stub.h"
 
 namespace gpu {
 
 class GPU_IPC_SERVICE_EXPORT WebGPUCommandBufferStub final
-    : public CommandBufferStub {
+    // The provider must outlive the decoder owned by CommandBufferStub.
+    : public IsolationKeyProvider,
+      public CommandBufferStub {
  public:
   WebGPUCommandBufferStub(GpuChannel* channel,
                           const mojom::CreateCommandBufferParams& init_params,
@@ -34,6 +37,9 @@ class GPU_IPC_SERVICE_EXPORT WebGPUCommandBufferStub final
   base::WeakPtr<CommandBufferStub> AsWeakPtr() override;
 
  private:
+  void GetIsolationKey(const blink::WebGPUExecutionContextToken& token,
+                       GetIsolationKeyCallback cb) override;
+
   base::WeakPtrFactory<WebGPUCommandBufferStub> weak_ptr_factory_{this};
 };
 

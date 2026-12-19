@@ -43,13 +43,18 @@ component("service") {
     "raster_command_buffer_stub.h",
     "shared_image_stub.cc",
     "shared_image_stub.h",
-    "webgpu_command_buffer_stub.cc",
-    "webgpu_command_buffer_stub.h",
   ]
   defines = [ "GPU_IPC_SERVICE_IMPLEMENTATION" ]
   if (subpixel_font_rendering_disabled) {
     defines += [ "SUBPIXEL_FONT_RENDERING_DISABLED" ]
   }
+  if (use_dawn) {
+    sources += [
+      "webgpu_command_buffer_stub.cc",
+      "webgpu_command_buffer_stub.h",
+    ]
+  }
+
   if (dawn_use_built_dxc) {
     defines += [ "DAWN_USE_BUILT_DXC" ]
   }

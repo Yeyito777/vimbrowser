@@ -395,10 +395,6 @@ gpu::GPUInfo GpuDataManagerImplPrivate::GetGPUInfoForHardwareGpu() const {
   return gpu_info_for_hardware_gpu_;
 }
 
-std::vector<std::string> GpuDataManagerImplPrivate::GetDawnInfoList() const {
-  return dawn_info_list_;
-}
-
 bool GpuDataManagerImplPrivate::GpuAccessAllowed(std::string* reason) const {
   switch (gpu_mode_) {
     case gpu::GpuMode::HARDWARE_GL:
@@ -440,68 +436,6 @@ bool GpuDataManagerImplPrivate::GpuAccessAllowedForHardwareGpu(
   if (reason)
     *reason = gpu_access_blocked_reason_for_hardware_gpu_;
   return gpu_access_allowed_for_hardware_gpu_;
-}
-
-void GpuDataManagerImplPrivate::RequestDx12VulkanVideoGpuInfoIfNeeded(
-    GpuDataManagerImpl::GpuInfoRequest request,
-    bool delayed) {
-  if (request & GpuDataManagerImpl::kGpuInfoRequestDirectX) {
-    RequestGpuSupportedDirectXVersion(delayed);
-  }
-
-  if (request & GpuDataManagerImpl::kGpuInfoRequestVulkan)
-    RequestGpuSupportedVulkanVersion(delayed);
-
-  if (request & GpuDataManagerImpl::kGpuInfoRequestDawnInfo)
-    RequestDawnInfo(delayed, /*collect_metrics=*/false);
-
-  if (request & GpuDataManagerImpl::kGpuInfoRequestVideo) {
-    DCHECK(!delayed) << "|delayed| is not supported for Mojo Media requests";
-    RequestMojoMediaVideoCapabilities();
-  }
-}
-
-void GpuDataManagerImplPrivate::RequestGpuSupportedDirectXVersion(
-    bool delayed) {
-}
-
-void GpuDataManagerImplPrivate::RequestGpuSupportedVulkanVersion(bool delayed) {
-}
-
-void GpuDataManagerImplPrivate::RequestDawnInfo(bool delayed,
-                                                bool collect_metrics) {
-  base::TimeDelta delta;
-  if (delayed) {
-    delta = base::Seconds(120);
-  }
-
-  base::OnceClosure task = base::BindOnce(
-      [](bool collect_metrics) {
-        GpuProcessHost* host = GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED,
-                                                   /*force_create=*/false);
-        if (!host) {
-          return;
-        }
-
-        host->gpu_service()->GetDawnInfo(
-            collect_metrics,
-            base::BindOnce(
-                [](bool collect_metrics,
-                   const std::vector<std::string>& dawn_info_list) {
-                  if (collect_metrics) {
-                    // Metrics collection does not populate the info list.
-                    return;
-                  }
-                  GpuDataManagerImpl* manager =
-                      GpuDataManagerImpl::GetInstance();
-                  manager->UpdateDawnInfo(dawn_info_list);
-                },
-                collect_metrics));
-      },
-      collect_metrics);
-
-  GetUIThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
-      ->PostDelayedTask(FROM_HERE, std::move(task), delta);
 }
 
 void GpuDataManagerImplPrivate::RequestMojoMediaVideoCapabilities() {
@@ -708,25 +642,6 @@ void GpuDataManagerImplPrivate::UpdateGpuInfo(
   NotifyGpuInfoUpdate();
 }
 
-
-void GpuDataManagerImplPrivate::PostCreateThreads() {
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  // Launch the info collection GPU process to collect Dawn info.
-  // Not to affect Chrome startup, this is done in a delayed mode, i.e., 120
-  // seconds after Chrome startup.
-  bool delay_dawn_collection =
-      !command_line->HasSwitch(switches::kCollectDawnInfoEagerly);
-  RequestDawnInfo(/*delayed=*/delay_dawn_collection,
-                  /*collect_metrics=*/true);
-
-}
-
-void GpuDataManagerImplPrivate::UpdateDawnInfo(
-    const std::vector<std::string>& dawn_info_list) {
-  dawn_info_list_ = dawn_info_list;
-
-  NotifyGpuInfoUpdate();
-}
 
 void GpuDataManagerImplPrivate::UpdateGpuFeatureInfo(
     const gpu::GpuFeatureInfo& gpu_feature_info,

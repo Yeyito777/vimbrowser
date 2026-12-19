@@ -1784,6 +1784,7 @@ component("platform") {
       "graphics/gpu/dawn_control_client_holder.cc",
       "graphics/gpu/dawn_control_client_holder.h",
       "graphics/gpu/webgpu_callback.h",
+      "graphics/gpu/webgpu_canvas_resource_provider.cc",
       "graphics/gpu/webgpu_cpp.h",
       "graphics/gpu/webgpu_mailbox_buffer.cc",
       "graphics/gpu/webgpu_mailbox_buffer.h",
@@ -1798,6 +1799,7 @@ component("platform") {
     ]
     public_deps += [ "//third_party/dawn/include/dawn:cpp_headers" ]
     deps += [
+      "//gpu/command_buffer/client:webgpu",
       "//gpu/command_buffer/client:webgpu_interface",
       "//gpu/webgpu:common",
       "//third_party/dawn/src/dawn/wire",

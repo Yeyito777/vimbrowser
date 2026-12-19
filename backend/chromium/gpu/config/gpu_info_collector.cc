@@ -299,175 +299,6 @@ void GetDawnTogglesForSkiaGraphite(
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-void ReportWebGPUAdapterMetrics(dawn::native::Instance* instance) {
-  WGPULimits max_limits{};
-  wgpu::AdapterType adapter_type = wgpu::AdapterType::Unknown;
-
-  wgpu::RequestAdapterOptions adapter_options = {};
-  // Search for the backend used for core WebGPU.
-#if BUILDFLAG(IS_MAC)
-  adapter_options.backendType = wgpu::BackendType::Metal;
-#else
-  adapter_options.backendType = wgpu::BackendType::Vulkan;
-#endif
-
-  for (dawn::native::Adapter& nativeAdapter :
-       instance->EnumerateAdapters(&adapter_options)) {
-    nativeAdapter.SetUseTieredLimits(false);
-    wgpu::Adapter adapter = wgpu::Adapter(nativeAdapter.Get());
-    wgpu::AdapterInfo info;
-    adapter.GetInfo(&info);
-    if (info.adapterType != wgpu::AdapterType::DiscreteGPU &&
-        info.adapterType != wgpu::AdapterType::IntegratedGPU) {
-      // We only care about GPU adapters and not CPU adapters.
-      continue;
-    }
-
-    wgpu::Limits limits = {};
-    if (adapter.GetLimits(&limits) != wgpu::Status::Success) {
-      continue;
-    }
-
-    // Prefer the adapter with larger buffer binding size.
-    if (limits.maxStorageBufferBindingSize >
-        max_limits.maxStorageBufferBindingSize) {
-      max_limits = limits;
-      adapter_type = info.adapterType;
-    }
-  }
-
-  bool has_gpu_adapter = adapter_type != wgpu::AdapterType::Unknown;
-  base::UmaHistogramBoolean("GPU.WebGPU.HasGpuAdapter", has_gpu_adapter);
-  if (has_gpu_adapter) {
-    std::string adapter_string = adapter_type == wgpu::AdapterType::DiscreteGPU
-                                     ? "Discrete"
-                                     : "Integrated";
-    base::UmaHistogramMemoryLargeMB(
-        "GPU.WebGPU.MaxStorageBufferBindingSize." + adapter_string,
-        max_limits.maxStorageBufferBindingSize / (1024 * 1024));
-    base::UmaHistogramCounts100000(
-        "GPU.WebGPU.MaxTextureDimension2D." + adapter_string,
-        max_limits.maxTextureDimension2D);
-  }
-}
-
-void ReportWebGPUSupportMetrics(dawn::native::Instance* instance) {
-  static BASE_FEATURE(kCollectWebGPUSupportMetrics,
-                      "CollectWebGPUSupportMetrics",
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
-                      base::FEATURE_DISABLED_BY_DEFAULT);
-#else
-                      base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
-  if (!base::FeatureList::IsEnabled(kCollectWebGPUSupportMetrics)) {
-    return;
-  }
-  // Note: These enum values should not change and should match those in
-  // //tools/metrics/histograms/enums.xml
-  enum class WebGPUSupport {
-    kNone = 0,
-    kCoreNone_CompatBlocklisted = 1,
-    kCoreNone_CompatSupported = 2,
-    kCoreBlocklisted_CompatNone = 3,
-    kCoreBlocklisted_CompatBlocklisted = 4,
-    kCoreBlocklisted_CompatSupported = 5,
-    kCoreSupported = 6,
-    kMaxValue = kCoreSupported,
-  };
-
-  bool has_core_blocklisted_adapter = false;
-  bool has_core_adapter = false;
-  bool has_compat_blocklisted_adapter = false;
-  bool has_compat_adapter = false;
-
-  wgpu::RequestAdapterOptions adapter_options = {};
-  // Search for the backend used for core WebGPU.
-#if BUILDFLAG(IS_MAC)
-  adapter_options.backendType = wgpu::BackendType::Metal;
-#else
-  adapter_options.backendType = wgpu::BackendType::Vulkan;
-#endif
-  // Check core adapters.
-  for (const dawn::native::Adapter& native_adapter :
-       instance->EnumerateAdapters(&adapter_options)) {
-    wgpu::Adapter adapter(native_adapter.Get());
-    wgpu::AdapterInfo info = {};
-    adapter.GetInfo(&info);
-
-    switch (info.adapterType) {
-      case wgpu::AdapterType::CPU:
-        // Skip CPU adapters.
-        break;
-      default:
-        if (gpu::IsWebGPUAdapterBlocklisted(adapter).blocked) {
-          has_core_blocklisted_adapter = true;
-        } else {
-          has_core_adapter = true;
-        }
-    }
-  }
-
-#if BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
-  // Check for compat adapters on GLES.
-  adapter_options.backendType = wgpu::BackendType::OpenGLES;
-  adapter_options.featureLevel = wgpu::FeatureLevel::Compatibility;
-
-  dawn::native::opengl::RequestAdapterOptionsGetGLProc
-      adapter_options_get_gl_proc = {};
-  adapter_options_get_gl_proc.getProc = gl::GetGLProcAddress;
-  gl::GLDisplayEGL* gl_display = gl::GLSurfaceEGL::GetGLDisplayEGL();
-  if (gl_display) {
-    adapter_options_get_gl_proc.display = gl_display->GetDisplay();
-  } else {
-    adapter_options_get_gl_proc.display = EGL_NO_DISPLAY;
-  }
-  adapter_options_get_gl_proc.nextInChain = adapter_options.nextInChain;
-  adapter_options.nextInChain = &adapter_options_get_gl_proc;
-
-  for (const dawn::native::Adapter& native_adapter :
-       instance->EnumerateAdapters(&adapter_options)) {
-    wgpu::Adapter adapter(native_adapter.Get());
-    wgpu::AdapterInfo info = {};
-    adapter.GetInfo(&info);
-
-    switch (info.adapterType) {
-      case wgpu::AdapterType::CPU:
-        // Skip CPU adapters.
-        break;
-      default:
-        if (gpu::IsWebGPUAdapterBlocklisted(adapter).blocked) {
-          has_compat_blocklisted_adapter = true;
-        } else {
-          has_compat_adapter = true;
-        }
-    }
-  }
-#endif
-
-  WebGPUSupport tier;
-  if (has_core_adapter) {
-    tier = WebGPUSupport::kCoreSupported;
-  } else if (has_core_blocklisted_adapter) {
-    if (has_compat_adapter) {
-      tier = WebGPUSupport::kCoreBlocklisted_CompatSupported;
-    } else if (has_compat_blocklisted_adapter) {
-      tier = WebGPUSupport::kCoreBlocklisted_CompatBlocklisted;
-    } else {
-      tier = WebGPUSupport::kCoreBlocklisted_CompatNone;
-    }
-  } else {
-    if (has_compat_adapter) {
-      tier = WebGPUSupport::kCoreNone_CompatSupported;
-    } else if (has_compat_blocklisted_adapter) {
-      tier = WebGPUSupport::kCoreNone_CompatBlocklisted;
-    } else {
-      tier = WebGPUSupport::kNone;
-    }
-  }
-
-  UMA_HISTOGRAM_ENUMERATION("GPU.WebGPU.Support", tier);
-  ReportWebGPUAdapterMetrics(instance);
-}
 #endif  // BUILDFLAG(USE_DAWN)
 
 }  // namespace
@@ -780,11 +611,10 @@ bool CollectGpuExtraInfo(gfx::GpuExtraInfo* gpu_extra_info,
 }
 
 // TODO(crbug.com/351564777): should be UNSAFE_BUFFER_USAGE
-void CollectDawnInfo(const gpu::GpuPreferences& gpu_preferences,
-                     bool collect_metrics,
-                     std::vector<std::string>* dawn_info_list) {
-  TRACE_EVENT("gpu,startup", "gpu_info_collector::CollectDawnInfo");
 #if BUILDFLAG(USE_DAWN)
+void CollectDawnInfo(const gpu::GpuPreferences& gpu_preferences,
+                     std::vector<std::string>* dawn_info_list) {
+  TRACE_EVENT("gpu", "gpu_info_collector::CollectDawnInfo");
   DawnProcTable procs = dawn::native::GetProcs();
   dawnProcSetProcs(&procs);
 
@@ -837,10 +667,6 @@ void CollectDawnInfo(const gpu::GpuPreferences& gpu_preferences,
 
   auto instance = std::make_unique<dawn::native::Instance>(
       reinterpret_cast<const WGPUInstanceDescriptor*>(&instance_desc));
-  if (collect_metrics) {
-    ReportWebGPUSupportMetrics(instance.get());
-    return;
-  }
 
   // Enumerate adapters with required toggles.
   wgpu::RequestAdapterOptions adapter_options = {};
@@ -979,7 +805,7 @@ void CollectDawnInfo(const gpu::GpuPreferences& gpu_preferences,
       }
     }
   }
-#endif  // BUILDFLAG(USE_DAWN)
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 }  // namespace gpu

@@ -132,13 +132,14 @@ async function check({dawn, requireGL}) {
   for (const key of ["GPU", "GPUDevice", "GPUCanvasContext", "GPUTexture", "GPUBufferUsage"]) {
     expect((key in self) === dawn, key);
   }
+  let device;
   if (dawn) {
     const adapter = await navigator.gpu.requestAdapter({
       get xrCompatible() { errors.push("obsolete XR adapter option"); return false; },
     });
     expect(adapter, "Mac WebGPU adapter");
     if (adapter) {
-      const device = await adapter.requestDevice();
+      device = await adapter.requestDevice();
       const buffer = device.createBuffer({
         size: 4, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
       });
@@ -147,7 +148,6 @@ async function check({dawn, requireGL}) {
       expect(new Uint32Array(buffer.getMappedRange())[0] === 42, "WebGPU readback");
       buffer.unmap();
       buffer.destroy();
-      device.destroy();
     }
   }
   const factories = {offscreen: () => new OffscreenCanvas(4, 4)};
@@ -156,6 +156,30 @@ async function check({dawn, requireGL}) {
     const surface = canvas();
     const gpu = surface.getContext("webgpu");
     expect(dawn ? gpu instanceof GPUCanvasContext : gpu === null, kind + " WebGPU");
+    if (gpu && device) {
+      // Force the canvas mailbox and Dawn wire paths in both Window and Worker.
+      gpu.configure({
+        device, format: navigator.gpu.getPreferredCanvasFormat(),
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+      });
+      const texture = gpu.getCurrentTexture();
+      const buffer = device.createBuffer({
+        size: 4, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      });
+      const encoder = device.createCommandEncoder();
+      encoder.beginRenderPass({colorAttachments: [{
+        view: texture.createView(), clearValue: [0, 1, 0, 1],
+        loadOp: "clear", storeOp: "store",
+      }]}).end();
+      encoder.copyTextureToBuffer({texture}, {buffer}, [1, 1]);
+      device.queue.submit([encoder.finish()]);
+      await buffer.mapAsync(GPUMapMode.READ);
+      expect(new Uint8Array(buffer.getMappedRange()).join() === "0,255,0,255",
+             kind + " WebGPU canvas readback");
+      buffer.unmap();
+      buffer.destroy();
+      gpu.unconfigure();
+    }
     const two = (gpu ? canvas() : surface).getContext("2d");
     if (!dawn) {
       for (const op of ["transferToGPUTexture", "transferBackFromGPUTexture", "getTextureFormat"]) {
@@ -185,6 +209,7 @@ async function check({dawn, requireGL}) {
       gl.push(kind + " " + id);
     }
   }
+  device?.destroy();
   return {errors, gl};
 }
 

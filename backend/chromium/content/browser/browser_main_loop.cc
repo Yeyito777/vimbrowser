@@ -1217,8 +1217,6 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
     GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED, true /* force_create */);
   }
 
-  GpuDataManagerImpl::GetInstance()->PostCreateThreads();
-
   if (MediaKeysListenerManager::IsMediaKeysListenerManagerEnabled()) {
     media_keys_listener_manager_ =
         std::make_unique<MediaKeysListenerManagerImpl>();

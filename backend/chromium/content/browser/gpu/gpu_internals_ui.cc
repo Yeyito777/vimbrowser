@@ -17,6 +17,7 @@
 #include "base/functional/callback_helpers.h"
 #include "base/i18n/time_formatting.h"
 #include "base/memory/raw_ref.h"
+#include "base/memory/weak_ptr.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringize_macros.h"
@@ -56,8 +57,8 @@
 #include "ui/display/util/gpu_info_util.h"
 #include "ui/gfx/buffer_usage_util.h"
 #include "ui/gfx/gpu_extra_info.h"
+#include "ui/gl/buildflags.h"
 #include "ui/gl/gpu_switching_manager.h"
-
 
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
@@ -471,18 +472,6 @@ base::Value GetANGLEFeatures() {
   return base::Value(std::move(angle_features_list));
 }
 
-base::Value GetDawnInfo() {
-  const std::vector<std::string> info_list_collected =
-      GpuDataManagerImpl::GetInstance()->GetDawnInfoList();
-  base::ListValue dawn_info_list;
-
-  for (const auto& info : info_list_collected) {
-    dawn_info_list.Append(info);
-  }
-
-  return base::Value(std::move(dawn_info_list));
-}
-
 // This class receives javascript messages from the renderer.
 // Note that the WebUI infrastructure runs on the UI thread, therefore all of
 // this class's methods are expected to run on the UI thread.
@@ -514,6 +503,14 @@ class GpuMessageHandler
   base::DictValue GetClientInfo();
   base::ListValue GetLogMessages();
   base::DictValue GetGpuInfoDict();
+
+#if BUILDFLAG(USE_DAWN)
+ private:
+  void OnDawnInfo(const std::vector<std::string>& info);
+
+  base::ListValue dawn_info_;
+  base::WeakPtrFactory<GpuMessageHandler> weak_ptr_factory_{this};
+#endif
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -550,6 +547,9 @@ void GpuMessageHandler::OnJavascriptAllowed() {
 }
 
 void GpuMessageHandler::OnJavascriptDisallowed() {
+#if BUILDFLAG(USE_DAWN)
+  weak_ptr_factory_.InvalidateWeakPtrs();
+#endif
   GpuDataManagerImpl::GetInstance()->RemoveObserver(this);
 }
 
@@ -572,11 +572,15 @@ void GpuMessageHandler::HandleGetGpuInfo(const base::ListValue& args) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   AllowJavascript();
 
-  // Tell GpuDataManager it should have full GpuInfo. If the
-  // Gpu process has not run yet, this will trigger its launch.
-  GpuDataManagerImpl::GetInstance()->RequestDx12VulkanVideoGpuInfoIfNeeded(
-      GpuDataManagerImpl::kGpuInfoRequestAll,
-      /*delayed=*/false);
+  GpuDataManagerImpl::GetInstance()->RequestVideoCapabilities();
+#if BUILDFLAG(USE_DAWN)
+  // Driver enumeration is expensive. Only request it for this diagnostics page.
+  if (auto* host = GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED,
+                                       /*force_create=*/false)) {
+    host->gpu_service()->GetDawnInfo(base::BindOnce(
+        &GpuMessageHandler::OnDawnInfo, weak_ptr_factory_.GetWeakPtr()));
+  }
+#endif
 
   // Send current snapshot of gpu info. Any future updates will be communicated
   // via the OnGpuInfoUpdate() callback.
@@ -655,10 +659,24 @@ base::DictValue GpuMessageHandler::GetGpuInfoDict() {
   gpu_info_val.Set("videoAcceleratorsInfo", GetVideoAcceleratorsInfo());
   gpu_info_val.Set("ANGLEFeatures", GetANGLEFeatures());
   gpu_info_val.Set("devicePerfInfo", GetDevicePerfInfo());
-  gpu_info_val.Set("dawnInfo", GetDawnInfo());
+#if BUILDFLAG(USE_DAWN)
+  gpu_info_val.Set("dawnInfo", dawn_info_.Clone());
+#else
+  gpu_info_val.Set("dawnInfo", base::ListValue());
+#endif
 
   return gpu_info_val;
 }
+
+#if BUILDFLAG(USE_DAWN)
+void GpuMessageHandler::OnDawnInfo(const std::vector<std::string>& info) {
+  dawn_info_.clear();
+  for (const auto& line : info) {
+    dawn_info_.Append(line);
+  }
+  OnGpuInfoUpdate();
+}
+#endif
 
 void GpuMessageHandler::OnGpuInfoUpdate() {
   FireWebUIListener("gpu-info-updated", GetGpuInfoDict());

@@ -30,6 +30,7 @@
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/geometry/size.h"
+#include "ui/gl/buildflags.h"
 
 class SkSurface;
 
@@ -232,7 +233,9 @@ class PLATFORM_EXPORT CanvasResourceSharedImage final : public CanvasResource {
   // Should be called only if the resource is using software raster.
   void UploadSoftwareRenderingResults(SkSurface* sk_surface);
 
+#if BUILDFLAG(USE_DAWN)
   void PrepareForWebGPUDummyMailbox();
+#endif
 
   const gpu::SyncToken& sync_token() const override {
     return owning_thread_data_.sync_token;

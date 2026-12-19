@@ -51,7 +51,7 @@
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "ui/gfx/gpu_extra_info.h"
 #include "ui/gfx/native_ui_types.h"
-
+#include "ui/gl/buildflags.h"
 
 namespace gpu {
 class DawnContextProvider;
@@ -210,11 +210,15 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void DidDestroyOffscreenContext(const GURL& active_url) override;
   void DidLoseContext(gpu::error::ContextLostReason reason,
                       const GURL& active_url) override;
-  void GetDawnInfo(bool collect_metrics, GetDawnInfoCallback callback) override;
+#if BUILDFLAG(USE_DAWN)
+  void GetDawnInfo(GetDawnInfoCallback callback) override;
+#endif
 
+#if BUILDFLAG(USE_DAWN)
   void GetIsolationKey(int client_id,
                        const blink::WebGPUExecutionContextToken& token,
                        GetIsolationKeyCallback cb) override;
+#endif
   void StoreBlobToDisk(const gpu::GpuDiskCacheHandle& handle,
                        const std::string& key,
                        const std::string& shader) override;
@@ -364,7 +368,9 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   // Update overlay info and HDR status on the GPU process and send the updated
   // info back to the browser process if there is a change.
 
-  void GetDawnInfoOnMain(bool collect_metrics, GetDawnInfoCallback callback);
+#if BUILDFLAG(USE_DAWN)
+  void GetDawnInfoOnMain(GetDawnInfoCallback callback);
+#endif
 
   std::string GetShaderPrefixKey();
 

@@ -36,6 +36,7 @@
 #include "base/functional/callback_forward.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "third_party/skia/include/core/SkColorType.h"
+#include "ui/gl/buildflags.h"
 
 namespace cc {
 class ImageDecodeCache;
@@ -89,7 +90,9 @@ class WebGraphicsContext3DProvider {
   virtual gpu::InterfaceBase* InterfaceBase() = 0;
   virtual gpu::gles2::GLES2Interface* ContextGL() = 0;
   virtual gpu::raster::RasterInterface* RasterInterface() = 0;
+#if BUILDFLAG(USE_DAWN)
   virtual gpu::webgpu::WebGPUInterface* WebGPUInterface() = 0;
+#endif
   virtual gpu::ContextSupport* ContextSupport() = 0;
   virtual bool IsContextLost() = 0;  // Has the GPU driver lost this context?
   virtual bool BindToCurrentSequence() = 0;

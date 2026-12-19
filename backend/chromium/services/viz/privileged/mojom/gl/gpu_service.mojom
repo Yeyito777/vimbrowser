@@ -204,7 +204,8 @@ interface GpuService {
   WriteClangProfilingProfile() => ();
 
   // Requests Dawn Info for about:gpu.
-  GetDawnInfo(bool collect_metrics) => (array<string> dawn_info_list);
+  [EnableIf=use_dawn]
+  GetDawnInfo() => (array<string> dawn_info_list);
 
   Crash();
 

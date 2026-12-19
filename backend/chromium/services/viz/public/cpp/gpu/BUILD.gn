@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
+import("//ui/gl/features.gni")
 
 source_set("gpu") {
   public = [
@@ -33,7 +34,6 @@ source_set("gpu") {
     "//gpu/command_buffer/client:gles2_implementation",
     "//gpu/command_buffer/client:raster",
     "//gpu/command_buffer/client:raster_interface",
-    "//gpu/command_buffer/client:webgpu",
     "//gpu/command_buffer/common:raster",
     "//gpu/config",
     "//mojo/public/cpp/system",
@@ -42,4 +42,7 @@ source_set("gpu") {
     "//skia:buildflags",
     "//ui/gl",
   ]
+  if (use_dawn) {
+    deps += [ "//gpu/command_buffer/client:webgpu" ]
+  }
 }

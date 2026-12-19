@@ -28,7 +28,6 @@ GPU_CONFIG_EXPORT extern const char kUseWebGPUPowerPreference[];
 GPU_CONFIG_EXPORT extern const char kForceWebGPUCompat[];
 GPU_CONFIG_EXPORT extern const char kEnableDawnFeatures[];
 GPU_CONFIG_EXPORT extern const char kDisableDawnFeatures[];
-GPU_CONFIG_EXPORT extern const char kCollectDawnInfoEagerly[];
 GPU_CONFIG_EXPORT extern const char kNoDelayForDX12VulkanInfoCollection[];
 GPU_CONFIG_EXPORT extern const char kEnableGpuBlockedTime[];
 GPU_CONFIG_EXPORT extern const char kGpuVendorId[];

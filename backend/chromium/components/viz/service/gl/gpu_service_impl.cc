@@ -665,12 +665,14 @@ void GpuServiceImpl::LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
   gpu_channel_manager_->PopulateCache(handle, no_prefix_key, data);
 }
 
+#if BUILDFLAG(USE_DAWN)
 void GpuServiceImpl::GetIsolationKey(
     int client_id,
     const blink::WebGPUExecutionContextToken& token,
     GetIsolationKeyCallback cb) {
   gpu_host_->GetIsolationKey(client_id, token, std::move(cb));
 }
+#endif
 
 void GpuServiceImpl::MaybeExitOnContextLost(
     gpu::error::ContextLostReason context_lost_reason) {
@@ -1137,18 +1139,17 @@ base::WaitableEvent* GpuServiceImpl::CreateShutdownEvent() {
   return owned_shutdown_event_.get();
 }
 
-void GpuServiceImpl::GetDawnInfo(bool collect_metrics,
-                                 GetDawnInfoCallback callback) {
+#if BUILDFLAG(USE_DAWN)
+void GpuServiceImpl::GetDawnInfo(GetDawnInfoCallback callback) {
   DCHECK(io_runner_->BelongsToCurrentThread());
 
   main_runner_->PostTask(
       FROM_HERE,
       base::BindOnce(&GpuServiceImpl::GetDawnInfoOnMain, base::Unretained(this),
-                     collect_metrics, std::move(callback)));
+                     std::move(callback)));
 }
 
-void GpuServiceImpl::GetDawnInfoOnMain(bool collect_metrics,
-                                       GetDawnInfoCallback callback) {
+void GpuServiceImpl::GetDawnInfoOnMain(GetDawnInfoCallback callback) {
   DCHECK(main_runner_->BelongsToCurrentThread());
 
   std::vector<std::string> dawn_info_list;
@@ -1158,13 +1159,7 @@ void GpuServiceImpl::GetDawnInfoOnMain(bool collect_metrics,
     watchdog_thread_->PauseWatchdog();
   }
 
-  // Don't collect metrics if gpu watchdog is still running. Otherwise fast
-  // timings will be recorded, and very-slow timings will crash and not
-  // record, skewing the results.
-  {
-    SCOPED_UMA_HISTOGRAM_TIMER("GPU.Dawn.InfoCollectionTimeMS");
-    gpu::CollectDawnInfo(gpu_preferences_, collect_metrics, &dawn_info_list);
-  }
+  gpu::CollectDawnInfo(gpu_preferences_, &dawn_info_list);
 
   if (watchdog_thread_) {
     watchdog_thread_->ResumeWatchdog();
@@ -1173,7 +1168,7 @@ void GpuServiceImpl::GetDawnInfoOnMain(bool collect_metrics,
   io_runner_->PostTask(FROM_HERE,
                        base::BindOnce(std::move(callback), dawn_info_list));
 }
-
+#endif
 
 GpuServiceImpl::InitParams::InitParams() = default;
 GpuServiceImpl::InitParams::InitParams(InitParams&& other) = default;

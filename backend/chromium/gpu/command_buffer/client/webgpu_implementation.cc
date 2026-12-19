@@ -25,8 +25,6 @@
 
 namespace gpu {
 namespace webgpu {
-
-#if BUILDFLAG(USE_DAWN)
 DawnWireServices::~DawnWireServices() {
   wgpuDawnWireClientInstanceRelease(wgpu_instance_);
 }
@@ -135,7 +133,6 @@ void DawnWireServices::FreeMappedResources(WebGPUCmdHelper* helper) {
   base::AutoLockMaybe lock(OptionalToPtr(lock_));
   memory_transfer_service_.FreeHandles(helper);
 }
-#endif
 
 // Include the auto-generated part of this file. We split this because it means
 // we can easily edit the non-auto generated parts right here in this file
@@ -162,11 +159,9 @@ WebGPUImplementation::~WebGPUImplementation() {
   // base class ImplementationBase) will assert on destruction that some
   // memory blocks are in use. Calling |FreeMappedResources| marks all
   // blocks that are no longer in use as free.
-#if BUILDFLAG(USE_DAWN)
   if (dawn_wire_) {
     dawn_wire_->FreeMappedResources(helper_);
   }
-#endif
 
   // Wait for commands to finish before we continue destruction.
   // WebGPUImplementation no longer owns the WebGPU transfer buffer, but still
@@ -177,11 +172,9 @@ WebGPUImplementation::~WebGPUImplementation() {
 
 void WebGPUImplementation::LoseContext() {
   lost_ = true;
-#if BUILDFLAG(USE_DAWN)
   if (dawn_wire_) {
     dawn_wire_->Disconnect();
   }
-#endif
 }
 
 gpu::ContextResult WebGPUImplementation::Initialize(
@@ -201,11 +194,9 @@ gpu::ContextResult WebGPUImplementation::Initialize(
     return gpu::ContextResult::kFatalFailure;
   }
 
-#if BUILDFLAG(USE_DAWN)
   dawn_wire_ = base::MakeRefCounted<DawnWireServices>(
       this, helper_, mapped_memory_.get(), std::move(transfer_buffer),
       main_task_runner_ != nullptr);
-#endif
 
   return gpu::ContextResult::kSuccess;
 }
@@ -247,17 +238,13 @@ unsigned int WebGPUImplementation::GetTransferBufferFreeSize() const {
 void WebGPUImplementation::GenSyncTokenCHROMIUM(GLbyte* sync_token) {
   // Need to commit the commands to the GPU command buffer first for SyncToken
   // to work.
-#if BUILDFLAG(USE_DAWN)
   dawn_wire_->Commit();
-#endif
   ImplementationBase::GenSyncToken(sync_token);
 }
 void WebGPUImplementation::GenUnverifiedSyncTokenCHROMIUM(GLbyte* sync_token) {
   // Need to commit the commands to the GPU command buffer first for SyncToken
   // to work.
-#if BUILDFLAG(USE_DAWN)
   dawn_wire_->Commit();
-#endif
   ImplementationBase::GenUnverifiedSyncToken(sync_token);
 }
 void WebGPUImplementation::VerifySyncTokensCHROMIUM(GLbyte** sync_tokens,
@@ -267,9 +254,7 @@ void WebGPUImplementation::VerifySyncTokensCHROMIUM(GLbyte** sync_tokens,
 void WebGPUImplementation::WaitSyncTokenCHROMIUM(const GLbyte* sync_token) {
   // Need to commit the commands to the GPU command buffer first for SyncToken
   // to work.
-#if BUILDFLAG(USE_DAWN)
   dawn_wire_->Commit();
-#endif
   ImplementationBase::WaitSyncToken(sync_token);
 }
 void WebGPUImplementation::ShallowFlushCHROMIUM() {
@@ -319,7 +304,6 @@ void WebGPUImplementation::OnGpuControlReturnData(
     return;
   }
 
-#if BUILDFLAG(USE_DAWN)
   TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("gpu.dawn"),
                "WebGPUImplementation::OnGpuControlReturnData", "bytes",
                data.size());
@@ -354,44 +338,30 @@ void WebGPUImplementation::OnGpuControlReturnData(
     default:
       NOTREACHED();
   }
-#endif
 }
 
 void WebGPUImplementation::FlushCommands() {
-#if BUILDFLAG(USE_DAWN)
   dawn_wire_->Commit();
   helper_->Flush();
-#endif
 }
 
 bool WebGPUImplementation::EnsureAwaitingFlush() {
-#if BUILDFLAG(USE_DAWN)
   return dawn_wire_->EnsureAwaitingFlush();
-#else
-  return false;
-#endif
 }
 
 void WebGPUImplementation::FlushAwaitingCommands() {
-#if BUILDFLAG(USE_DAWN)
   dawn_wire_->Commit();
   helper_->FlushLazy();
   dawn_wire_->SetAwaitingFlush(false);
-#endif
 }
 
 scoped_refptr<APIChannel> WebGPUImplementation::GetAPIChannel() const {
-#if BUILDFLAG(USE_DAWN)
   return dawn_wire_.get();
-#else
-  return nullptr;
-#endif
 }
 
 ReservedBuffer WebGPUImplementation::ReserveBuffer(
     WGPUDevice device,
     const WGPUBufferDescriptor* optionalDesc) {
-#if BUILDFLAG(USE_DAWN)
   // Commit because we need to make sure messages that free a previously used
   // buffer is seen first. ReserveBuffer may reuse an existing ID.
   dawn_wire_->Commit();
@@ -410,15 +380,11 @@ ReservedBuffer WebGPUImplementation::ReserveBuffer(
   result.deviceId = reserved.deviceHandle.id;
   result.deviceGeneration = reserved.deviceHandle.generation;
   return result;
-#else
-  return {};
-#endif
 }
 
 ReservedTexture WebGPUImplementation::ReserveTexture(
     WGPUDevice device,
     const WGPUTextureDescriptor* optionalDesc) {
-#if BUILDFLAG(USE_DAWN)
   // Commit because we need to make sure messages that free a previously used
   // texture are seen first. ReserveTexture may reuse an existing ID.
   dawn_wire_->Commit();
@@ -437,9 +403,6 @@ ReservedTexture WebGPUImplementation::ReserveTexture(
   result.deviceId = reserved.deviceHandle.id;
   result.deviceGeneration = reserved.deviceHandle.generation;
   return result;
-#else
-  NOTREACHED();
-#endif
 }
 
 WGPUDevice WebGPUImplementation::DeprecatedEnsureDefaultDeviceSync() {
@@ -458,7 +421,6 @@ void WebGPUImplementation::AssociateMailbox(
     GLuint view_format_count,
     MailboxFlags flags,
     const Mailbox& mailbox) {
-#if BUILDFLAG(USE_DAWN)
   // Commit previous Dawn commands as they may manipulate texture object IDs
   // and need to be resolved prior to the AssociateMailbox command. Otherwise
   // the service side might not know, for example that the previous texture
@@ -486,7 +448,6 @@ void WebGPUImplementation::AssociateMailbox(
       device_id, device_generation, texture_id, texture_generation, usage,
       internal_usage, flags, view_format_count, num_entries,
       UNSAFE_TODO(reinterpret_cast<GLuint*>(immediate_data.data())));
-#endif
 }
 
 void WebGPUImplementation::AssociateMailboxForBuffer(GLuint device_id,
@@ -495,7 +456,6 @@ void WebGPUImplementation::AssociateMailboxForBuffer(GLuint device_id,
                                                      GLuint buffer_generation,
                                                      uint64_t usage,
                                                      const Mailbox& mailbox) {
-#if BUILDFLAG(USE_DAWN)
   // Commit previous Dawn commands as they may manipulate buffer object IDs
   // and need to be resolved prior to the AssociateMailboxForBuffer command.
   // Otherwise the service side might not know, for example that the previous
@@ -510,28 +470,23 @@ void WebGPUImplementation::AssociateMailboxForBuffer(GLuint device_id,
   helper_->AssociateMailboxForBufferImmediate(
       device_id, device_generation, buffer_id, buffer_generation, usage,
       reinterpret_cast<const GLuint*>(mailbox.name));
-#endif
 }
 
 void WebGPUImplementation::DissociateMailbox(GLuint texture_id,
                                              GLuint texture_generation) {
-#if BUILDFLAG(USE_DAWN)
   // Commit previous Dawn commands that might be rendering to the texture, prior
   // to Dissociating the shared image from that texture.
   dawn_wire_->Commit();
   helper_->DissociateMailbox(texture_id, texture_generation);
-#endif
 }
 
 void WebGPUImplementation::DissociateMailboxForBuffer(
     GLuint buffer_id,
     GLuint buffer_generation) {
-#if BUILDFLAG(USE_DAWN)
   // Commit previous Dawn commands that might be rendering to the buffer, prior
   // to Dissociating the shared image from that buffer.
   dawn_wire_->Commit();
   helper_->DissociateMailboxForBuffer(buffer_id, buffer_generation);
-#endif
 }
 
 void WebGPUImplementation::DissociateMailboxForPresent(
@@ -539,13 +494,11 @@ void WebGPUImplementation::DissociateMailboxForPresent(
     GLuint device_generation,
     GLuint texture_id,
     GLuint texture_generation) {
-#if BUILDFLAG(USE_DAWN)
   // Commit previous Dawn commands that might be rendering to the texture, prior
   // to Dissociating the shared image from that texture.
   dawn_wire_->Commit();
   helper_->DissociateMailboxForPresent(device_id, device_generation, texture_id,
                                        texture_generation);
-#endif
 }
 
 void WebGPUImplementation::SetWebGPUExecutionContextToken(uint32_t type,
@@ -553,10 +506,8 @@ void WebGPUImplementation::SetWebGPUExecutionContextToken(uint32_t type,
                                                           uint32_t high_low,
                                                           uint32_t low_high,
                                                           uint32_t low_low) {
-#if BUILDFLAG(USE_DAWN)
   helper_->SetWebGPUExecutionContextToken(type, high_high, high_low, low_high,
                                           low_low);
-#endif
 }
 
 }  // namespace webgpu

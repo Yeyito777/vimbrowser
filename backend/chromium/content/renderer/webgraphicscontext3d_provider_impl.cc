@@ -4,6 +4,10 @@
 
 #include "content/renderer/webgraphicscontext3d_provider_impl.h"
 
+#if BUILDFLAG(USE_DAWN)
+#include "gpu/command_buffer/client/webgpu_interface.h"
+#endif
+
 #include "base/command_line.h"
 #include "base/strings/string_number_conversions.h"
 #include "build/build_config.h"
@@ -44,8 +48,10 @@ gpu::InterfaceBase* WebGraphicsContext3DProviderImpl::InterfaceBase() {
     return ContextGL();
   if (RasterInterface())
     return RasterInterface();
+#if BUILDFLAG(USE_DAWN)
   if (WebGPUInterface())
     return WebGPUInterface();
+#endif
   return nullptr;
 }
 
@@ -58,10 +64,12 @@ WebGraphicsContext3DProviderImpl::RasterInterface() {
   return provider_->RasterInterface();
 }
 
+#if BUILDFLAG(USE_DAWN)
 gpu::webgpu::WebGPUInterface*
 WebGraphicsContext3DProviderImpl::WebGPUInterface() {
   return provider_->WebGPUInterface();
 }
+#endif
 
 gpu::ContextSupport* WebGraphicsContext3DProviderImpl::ContextSupport() {
   return provider_->ContextSupport();

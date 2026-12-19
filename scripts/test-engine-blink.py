@@ -39,7 +39,7 @@ def check_graph(out, dawn):
                           stdout=subprocess.PIPE, text=True, errors="surrogateescape") as proc:
         for line in proc.stdout:
             if " -c " in line:
-                match = re.search(r" -c (\S+\.cc)\b", line)
+                match = re.search(r" -c (\S+\.(?:cc|cpp|mm))\b", line)
                 if match:
                     sources.add(match[1])
     if proc.returncode:
@@ -51,7 +51,10 @@ def check_graph(out, dawn):
                  "media/base/pipeline_impl.cc", "platform/media/web_media_player_impl.cc"]
     if dawn:
         required += ["webgpu/gpu.cc", "webgpu/gpu_canvas_context.cc", "v8/v8_gpu.cc",
-                     "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc"]
+                     "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc",
+                     "gpu/webgpu_canvas_resource_provider.cc", "wire/WireClient.cpp",
+                     "client/webgpu_shared_image_access.cc", "client/webgpu_implementation.cc",
+                     "service/webgpu_decoder_impl.cc", "service/webgpu_command_buffer_stub.cc"]
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
@@ -83,13 +86,14 @@ def check_graph(out, dawn):
         r"related_application|share_data|sub_apps|web_install|window_controls_overlay)",
     ]
     if not dawn:
-        forbidden += [r"/modules/webgpu/", r"/platform/graphics/gpu/(webgpu_|dawn_)",
+        forbidden += [r"/third_party/dawn/", r"/gpu/command_buffer/[^/]+/webgpu_",
+                      r"/gpu/ipc/service/webgpu_", r"/modules/webgpu/", r"/platform/graphics/gpu/(webgpu_|dawn_)",
                       r"/webgl/.*_webgpu", r"/bindings/[^/]+/v8/v8_.*(gpu|wgsl)",
                       r"/v8_union_undefined_unsignedlonglongenforcerange\.cc$"]
     leaks = sorted(s for s in sources if any(re.search(p, s) for p in forbidden))
     if missing or leaks:
         raise SystemExit(f"Missing units {missing}\nUnwanted units {leaks}")
-    print(f"PASS {target} compile graph ({len(sources)} unique .cc files, Dawn={dawn})")
+    print(f"PASS {target} compile graph ({len(sources)} unique C++/ObjC++ inputs, Dawn={dawn})")
 
 
 def check_browser(binary, dawn, require_gl, software_gl):

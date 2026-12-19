@@ -175,7 +175,6 @@ target(link_target_type, "gles2_sources") {
     "id_manager.h",
     "indexed_buffer_binding_host.cc",
     "indexed_buffer_binding_host.h",
-    "isolation_key_provider.h",
     "logger.cc",
     "logger.h",
     "memory_cache.cc",
@@ -296,11 +295,6 @@ target(link_target_type, "gles2_sources") {
     "vertex_array_manager.h",
     "vertex_attrib_manager.cc",
     "vertex_attrib_manager.h",
-    "webgpu_cmd_validation.h",
-    "webgpu_cmd_validation_autogen.h",
-    "webgpu_cmd_validation_implementation_autogen.h",
-    "webgpu_decoder.cc",
-    "webgpu_decoder.h",
   ]
 
   # vimbrowser: link-dead on Linux, but macOS composites through Dawn/Metal and Skia Graphite.
@@ -309,7 +303,6 @@ target(link_target_type, "gles2_sources") {
       "graphite_precompile.cc",
       "graphite_utils.cc",
       "shared_image/gl_texture_passthrough_fallback_image_representation.cc",
-      "webgpu_cmd_validation.cc",
     ]
   }
 
@@ -326,6 +319,7 @@ target(link_target_type, "gles2_sources") {
       "dawn_service_memory_transfer_service.h",
       "dawn_service_serializer.cc",
       "dawn_service_serializer.h",
+      "isolation_key_provider.h",
       "shared_image/dawn_copy_strategy.cc",
       "shared_image/dawn_copy_strategy.h",
       "shared_image/dawn_fallback_image_representation.cc",
@@ -334,6 +328,12 @@ target(link_target_type, "gles2_sources") {
       "shared_image/dawn_image_backing.h",
       "shared_image/dawn_image_backing_factory.cc",
       "shared_image/dawn_image_backing_factory.h",
+      "webgpu_cmd_validation.cc",
+      "webgpu_cmd_validation.h",
+      "webgpu_cmd_validation_autogen.h",
+      "webgpu_cmd_validation_implementation_autogen.h",
+      "webgpu_decoder.cc",
+      "webgpu_decoder.h",
       "webgpu_decoder_impl.cc",
       "webgpu_decoder_impl.h",
     ]
@@ -343,7 +343,6 @@ target(link_target_type, "gles2_sources") {
     "//build/config:precompiled_headers",
     "//gpu:gpu_gles2_implementation",
     "//gpu:raster_implementation",
-    "//gpu:webgpu_implementation",
     "//third_party/khronos:khronos_headers",
   ]
 
@@ -357,7 +356,6 @@ target(link_target_type, "gles2_sources") {
     "//gpu/command_buffer/common",
     "//gpu/command_buffer/common:gles2_sources",
     "//gpu/command_buffer/common:raster_sources",
-    "//gpu/command_buffer/common:webgpu_sources",
     "//gpu/ipc/common:surface_handle_type",
     "//skia",
     "//third_party/blink/public/common/tokens:tokens_headers",
@@ -382,7 +380,6 @@ target(link_target_type, "gles2_sources") {
     "//third_party/angle:angle_version_info",
     "//third_party/angle:translator",
     "//third_party/dawn/include/dawn:cpp_headers",
-    "//third_party/dawn/src/dawn:proc",
     "//third_party/libyuv",
     "//third_party/protobuf:protobuf_lite",
     "//third_party/re2",
@@ -470,6 +467,8 @@ target(link_target_type, "gles2_sources") {
   }
 
   if (use_dawn) {
+    configs += [ "//gpu:webgpu_implementation" ]
+    public_deps += [ "//gpu/command_buffer/common:webgpu_sources" ]
     deps += [
       "//net",
       "//third_party/dawn/src/dawn:proc",

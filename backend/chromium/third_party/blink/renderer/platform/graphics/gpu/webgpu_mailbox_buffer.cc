@@ -35,7 +35,6 @@ WebGPUMailboxBuffer::WebGPUMailboxBuffer(
       finished_access_callback_(std::move(finished_access_callback)) {
   DCHECK(dawn_control_client_->GetContextProviderWeakPtr());
 
-#if BUILDFLAG(USE_DAWN)
   gpu::webgpu::WebGPUInterface* webgpu =
       dawn_control_client_->GetContextProviderWeakPtr()
           ->ContextProvider()
@@ -43,17 +42,13 @@ WebGPUMailboxBuffer::WebGPUMailboxBuffer(
 
   uint64_t internal_usage = 0;
 
-  scoped_access_ = shared_image_->BeginWebGPUBufferAccess(
-      webgpu, sync_token, device, desc, internal_usage,
+  scoped_access_ = gpu::WebGPUBufferScopedAccess::BeginAccess(
+      *shared_image_, webgpu, sync_token, device, desc, internal_usage,
       gpu::webgpu::WEBGPU_MAILBOX_NONE);
-#else
-  NOTREACHED();
-#endif
 }
 
 gpu::SyncToken WebGPUMailboxBuffer::Dissociate() {
   gpu::SyncToken finished_access_token;
-#if BUILDFLAG(USE_DAWN)
   if (!dawn_control_client_->GetContextProviderWeakPtr()) {
     shared_image_.reset();
     return finished_access_token;
@@ -67,17 +62,10 @@ gpu::SyncToken WebGPUMailboxBuffer::Dissociate() {
   }
   shared_image_.reset();
   return finished_access_token;
-#else
-  NOTREACHED();
-#endif
 }
 
 const wgpu::Buffer& WebGPUMailboxBuffer::GetBuffer() {
-#if BUILDFLAG(USE_DAWN)
   return scoped_access_->buffer();
-#else
-  NOTREACHED();
-#endif
 }
 
 WebGPUMailboxBuffer::~WebGPUMailboxBuffer() {

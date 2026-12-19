@@ -50,12 +50,9 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   void StartUmaTimer();
   gpu::GPUInfo GetGPUInfo() const;
   gpu::GPUInfo GetGPUInfoForHardwareGpu() const;
-  std::vector<std::string> GetDawnInfoList() const;
   bool GpuAccessAllowed(std::string* reason) const;
   bool GpuAccessAllowedForHardwareGpu(std::string* reason) const;
-  void RequestDx12VulkanVideoGpuInfoIfNeeded(
-      GpuDataManagerImpl::GpuInfoRequest request,
-      bool delayed);
+  void RequestMojoMediaVideoCapabilities();
   bool IsEssentialGpuInfoAvailable() const;
   bool IsDx12VulkanVersionAvailable() const;
   bool IsGpuFeatureInfoAvailable() const;
@@ -72,8 +69,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   void UpdateGpuInfo(
       const gpu::GPUInfo& gpu_info,
       const std::optional<gpu::GPUInfo>& optional_gpu_info_for_hardware_gpu);
-  void PostCreateThreads();
-  void UpdateDawnInfo(const std::vector<std::string>& dawn_info_list);
 
   void UpdateGpuFeatureInfo(const gpu::GpuFeatureInfo& gpu_feature_info,
                             const std::optional<gpu::GpuFeatureInfo>&
@@ -225,11 +220,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   // Notify all observers whenever there is a GPU info update.
   void NotifyGpuInfoUpdate();
 
-  void RequestGpuSupportedDirectXVersion(bool delayed);
-  void RequestGpuSupportedVulkanVersion(bool delayed);
-  void RequestDawnInfo(bool delayed, bool collect_metrics);
-  void RequestMojoMediaVideoCapabilities();
-
   void RecordCompositingMode();
 
   const raw_ptr<GpuDataManagerImpl> owner_;
@@ -237,8 +227,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   gpu::GpuFeatureInfo gpu_feature_info_;
   FixedGpuInfo fixed_gpu_info_;
   gpu::GPUInfo gpu_info_;
-  // The Dawn info queried from the GPU process.
-  std::vector<std::string> dawn_info_list_;
 
   // What we would have gotten if we haven't fallen back to SwiftShader or
   // pure software (in the viz case).

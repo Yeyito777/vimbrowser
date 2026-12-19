@@ -102,11 +102,9 @@ bool GpuDataManagerImpl::GpuAccessAllowed(std::string* reason) {
   return private_->GpuAccessAllowed(reason);
 }
 
-void GpuDataManagerImpl::RequestDx12VulkanVideoGpuInfoIfNeeded(
-    GpuInfoRequest request,
-    bool delayed) {
+void GpuDataManagerImpl::RequestVideoCapabilities() {
   base::AutoLock auto_lock(lock_);
-  private_->RequestDx12VulkanVideoGpuInfoIfNeeded(request, delayed);
+  private_->RequestMojoMediaVideoCapabilities();
 }
 
 bool GpuDataManagerImpl::IsEssentialGpuInfoAvailable() {
@@ -174,17 +172,6 @@ void GpuDataManagerImpl::UpdateGpuInfo(
 }
 
 
-void GpuDataManagerImpl::PostCreateThreads() {
-  base::AutoLock auto_lock(lock_);
-  private_->PostCreateThreads();
-}
-
-void GpuDataManagerImpl::UpdateDawnInfo(
-    const std::vector<std::string>& dawn_info_list) {
-  base::AutoLock auto_lock(lock_);
-  private_->UpdateDawnInfo(dawn_info_list);
-}
-
 void GpuDataManagerImpl::UpdateGpuFeatureInfo(
     const gpu::GpuFeatureInfo& gpu_feature_info,
     const std::optional<gpu::GpuFeatureInfo>&
@@ -227,11 +214,6 @@ gpu::GpuFeatureInfo GpuDataManagerImpl::GetGpuFeatureInfoForHardwareGpu()
     const {
   base::AutoLock auto_lock(lock_);
   return private_->GetGpuFeatureInfoForHardwareGpu();
-}
-
-std::vector<std::string> GpuDataManagerImpl::GetDawnInfoList() const {
-  base::AutoLock auto_lock(lock_);
-  return private_->GetDawnInfoList();
 }
 
 bool GpuDataManagerImpl::GpuAccessAllowedForHardwareGpu(std::string* reason) {

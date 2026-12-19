@@ -12,7 +12,7 @@
 #include "gpu/config/gpu_info.h"
 #include "gpu/config/gpu_preferences.h"
 #include "ui/gfx/gpu_extra_info.h"
-
+#include "ui/gl/buildflags.h"
 
 namespace gl {
 class GLDisplay;
@@ -65,11 +65,12 @@ GPU_CONFIG_EXPORT void CollectGraphicsInfoForTesting(GPUInfo* gpu_info);
 GPU_CONFIG_EXPORT bool CollectGpuExtraInfo(gfx::GpuExtraInfo* gpu_extra_info,
                                            const GpuPreferences& prefs);
 
+#if BUILDFLAG(USE_DAWN)
 // Collect Dawn Toggle name info for about:gpu
 GPU_CONFIG_EXPORT void CollectDawnInfo(
     const gpu::GpuPreferences& gpu_preferences,
-    bool collect_metrics,
     std::vector<std::string>* dawn_info_list);
+#endif
 
 }  // namespace gpu
 

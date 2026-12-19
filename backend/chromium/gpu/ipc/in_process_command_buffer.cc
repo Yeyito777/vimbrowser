@@ -51,7 +51,9 @@
 #include "gpu/command_buffer/service/shared_image_interface_in_process.h"
 #include "gpu/command_buffer/service/single_task_sequence.h"
 #include "gpu/command_buffer/service/task_graph.h"
+#if BUILDFLAG(USE_DAWN)
 #include "gpu/command_buffer/service/webgpu_decoder.h"
+#endif
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/config/gpu_switches.h"
@@ -150,9 +152,11 @@ int InProcessCommandBuffer::GetRasterDecoderIdForTest() const {
       ->DecoderIdForTest();
 }
 
+#if BUILDFLAG(USE_DAWN)
 webgpu::WebGPUDecoder* InProcessCommandBuffer::GetWebGPUDecoderForTest() const {
   return static_cast<webgpu::WebGPUDecoder*>(decoder_.get());
 }
+#endif
 
 gpu::SharedImageInterface* InProcessCommandBuffer::GetSharedImageInterface()
     const {
@@ -319,6 +323,7 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
   }
 
   switch (params.attribs->which()) {
+#if BUILDFLAG(USE_DAWN)
     case mojom::ContextCreationAttribs::Tag::kWebgpu: {
       if (!task_executor_->gpu_preferences().enable_webgpu) {
         DLOG(ERROR) << "ContextResult::kFatalFailure: WebGPU not enabled";
@@ -340,6 +345,7 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
 
       decoder_ = std::move(webgpu_decoder);
     } break;
+#endif
     case mojom::ContextCreationAttribs::Tag::kRaster: {
       // RasterDecoder uses the shared context.
       use_virtualized_gl_context_ = false;

@@ -47,6 +47,7 @@ struct GLESCreationAttribs {
   ContextType context_type = kOpenGLES2;
 };
 
+[EnableIf=use_dawn]
 struct WebGPUCreationAttribs {
   // WebGPU doesn't have any configurable attributes on the command buffer
   // level.
@@ -55,6 +56,7 @@ struct WebGPUCreationAttribs {
 union ContextCreationAttribs {
   GLESCreationAttribs gles;
   RasterCreationAttribs raster;
+  [EnableIf=use_dawn]
   WebGPUCreationAttribs webgpu;
 };
 
@@ -260,9 +262,8 @@ interface CommandBufferClient {
   // destroyed for some reason.
   OnDestroyed(ContextLostReason reason, Error error);
 
-  // Returns a block of data from the GPU process to the client.
-  // This contains server->client messages produced by dawn_wire and is used to
-  // remote WebGPU.
+  // Returns decoder data, including GLES program information and (when
+  // enabled) Dawn wire messages.
   OnReturnData(array<uint8> data);
 
   // Signals the completion of an asynchronous wait initiated by SignalSyncToken

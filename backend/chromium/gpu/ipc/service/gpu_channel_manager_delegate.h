@@ -10,7 +10,11 @@
 #include "gpu/config/gpu_info.h"
 #include "gpu/ipc/common/gpu_disk_cache_type.h"
 #include "gpu/ipc/common/surface_handle.h"
+#include "ui/gl/buildflags.h"
+
+#if BUILDFLAG(USE_DAWN)
 #include "third_party/blink/public/common/tokens/tokens.h"
+#endif
 
 class GURL;
 
@@ -53,6 +57,7 @@ class GpuChannelManagerDelegate {
                                const std::string& key,
                                const std::string& shader) = 0;
 
+#if BUILDFLAG(USE_DAWN)
   // Tells the delegate to ask for a unique isolation key given a client id and
   // identifying token on the client.
   using GetIsolationKeyCallback =
@@ -60,6 +65,7 @@ class GpuChannelManagerDelegate {
   virtual void GetIsolationKey(int client_id,
                                const blink::WebGPUExecutionContextToken& token,
                                GetIsolationKeyCallback cb) = 0;
+#endif
 
   // Cleanly exits the GPU process in response to an error. This can only be
   // called from the GPU thread.

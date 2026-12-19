@@ -47,17 +47,6 @@ class GpuDataManagerImplPrivate;
 class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
                                           public display::DisplayObserver {
  public:
-  enum GpuInfoRequest {
-    kGpuInfoRequestDirectX = 1 << 0,
-    kGpuInfoRequestVulkan = 1 << 1,
-    kGpuInfoRequestDawnInfo = 1 << 2,
-    kGpuInfoRequestDirectXVulkan =
-        kGpuInfoRequestVulkan | kGpuInfoRequestDirectX,
-    kGpuInfoRequestVideo = 1 << 3,
-    kGpuInfoRequestAll = kGpuInfoRequestDirectX | kGpuInfoRequestVulkan |
-                         kGpuInfoRequestDawnInfo | kGpuInfoRequestVideo,
-  };
-
   // Getter for the singleton. This will return NULL on failure.
   static GpuDataManagerImpl* GetInstance();
 
@@ -95,10 +84,7 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   // to measure what tasks are in the queue or to move mock time forward.
   void StartUmaTimer();
 
-  // Requests complete GPU info if it has not already been requested
-  void RequestDx12VulkanVideoGpuInfoIfNeeded(
-      GpuDataManagerImpl::GpuInfoRequest request,
-      bool delayed);
+  void RequestVideoCapabilities();
 
   bool IsDx12VulkanVersionAvailable() const;
   bool IsGpuFeatureInfoAvailable() const;
@@ -106,12 +92,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   void UpdateGpuInfo(
       const gpu::GPUInfo& gpu_info,
       const std::optional<gpu::GPUInfo>& gpu_info_for_hardware_gpu);
-  // Called from BrowserMainLoop::PostCreateThreads().
-  // TODO(content/browser/gpu/OWNERS): This should probably use a
-  // BrowserMainParts override instead.
-  void PostCreateThreads();
-  void UpdateDawnInfo(const std::vector<std::string>& dawn_info_list);
-
   // Update the GPU feature info. This updates the blocklist and enabled status
   // of GPU rasterization. In the future this will be used for more features.
   void UpdateGpuFeatureInfo(const gpu::GpuFeatureInfo& gpu_feature_info,
@@ -131,7 +111,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   // Such info are displayed in about:gpu for diagostic purpose.
   gpu::GPUInfo GetGPUInfoForHardwareGpu() const;
   gpu::GpuFeatureInfo GetGpuFeatureInfoForHardwareGpu() const;
-  std::vector<std::string> GetDawnInfoList() const;
   bool GpuAccessAllowedForHardwareGpu(std::string* reason);
   bool IsGpuCompositingDisabledForHardwareGpu() const;
 
