@@ -523,6 +523,33 @@ function liveness() {
   }
 }
 async function boundaries() {
+  // Parser constants must have canonical identities in both source encodings.
+  const chars = Array.from({length: 128}, (_, i) => String.fromCharCode(i));
+  for (const suffix of ["", "漢"]) {
+    const src = JSON.stringify([...chars, "", suffix]);
+    check(JSON.stringify(new Function("return " + src)()) === src);
+    const method = new Function("p", String.raw`
+      const local = 13;
+      class Child extends Object {
+        constru\u0063tor() { super(); }
+        #v = argumentsValue();
+        async *values() { yield this.#v; }
+      }
+      function argumentsValue() { return ev\u0061l("local"); }
+      return [Object.getPrototypeOf({__pr\u006fto__:p}), new Child(), "${suffix}"];
+    `);
+    const proto = {}, [actual, child, value] = method(proto);
+    check(actual === proto && value === suffix);
+    check((await child.values().next()).value === 13);
+    for (const body of ['"use strict"; let arguments;', '"use strict"; let eval;',
+                        'return {__proto__:null, "__proto__":null};']) {
+      let failed = false;
+      try { new Function(body + "//" + suffix); }
+      catch (e) { failed = e instanceof SyntaxError; }
+      check(failed);
+    }
+  }
+
   // Cross both constant-pool widths and the extra-wide forward jump.
   const n = 65550, parts = [];
   for (let i = 0; i < n; i++) parts.push("a.push('item" + i + "');");

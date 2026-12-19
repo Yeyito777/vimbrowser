@@ -102,6 +102,9 @@ class AstRawString final : public ZoneObject {
   friend class AstValueFactory;
   friend Zone;
 
+  // Storage for the fixed table is initialized by AstStringConstants.
+  AstRawString() : AstRawString(true, {}, 0) {}
+
   // Members accessed only by the AstValueFactory & related classes:
   AstRawString(bool is_one_byte, base::Vector<const uint8_t> literal_bytes,
                uint32_t raw_hash_field)
@@ -132,7 +135,8 @@ class AstRawString final : public ZoneObject {
     IndirectHandle<InternalizedString> string_;
   };
 
-  base::Vector<const uint8_t> literal_bytes_;  // Memory owned by Zone.
+  // Backed by the parse zone or the static constant byte array.
+  base::Vector<const uint8_t> literal_bytes_;
   uint32_t raw_hash_field_;
   bool is_one_byte_;
 #ifdef DEBUG
@@ -305,36 +309,38 @@ class AstStringConstants final {
   AstStringConstants& operator=(const AstStringConstants&) = delete;
 
 #define F(name, str) \
-  const AstRawString* name() const { return name##_; }
+  const AstRawString* name() const { return &strings_[kIndex_##name]; }
   AST_STRING_CONSTANTS(F)
 #undef F
 
   const HashSeed hash_seed() const { return hash_seed_; }
-  const AstRawStringMap* string_table() const { return &string_table_; }
   const AstRawString* one_character_string(int c) const {
     DCHECK_GE(c, 0);
     DCHECK_LT(c, kMaxOneCharStringValue);
-
-    // Make sure we can access the one character strings via an offset
-    // from ascii_nul_string_.
-#define F(name, str)                                              \
-  static_assert(offsetof(AstStringConstants, name##_) ==          \
-                offsetof(AstStringConstants, ascii_nul_string_) + \
-                    str[0] * sizeof(AstRawString*));
-    SINGLE_CHARACTER_ASCII_AST_STRING_CONSTANTS(F)
-#undef F
-
-    return (&ascii_nul_string_)[c];
+    return &strings_[c];
   }
 
- private:
-  Zone zone_;
-  AstRawStringMap string_table_;
-  const HashSeed hash_seed_;
+  const AstRawString* Lookup(const AstRawString& key) const;
 
-#define F(name, str) AstRawString* name##_;
-  AST_STRING_CONSTANTS(F)
+ private:
+  enum Index {
+#define F(name, str) kIndex_##name,
+    AST_STRING_CONSTANTS(F)
 #undef F
+        kCount
+  };
+#define F(name, str) static_assert(kIndex_##name == str[0]);
+  SINGLE_CHARACTER_ASCII_AST_STRING_CONSTANTS(F)
+#undef F
+
+  const HashSeed hash_seed_;
+  AstRawString strings_[kCount];
+
+  // ASCII uses direct indexing. Only the remaining names participate in
+  // the hash chains, so zero (the NUL character's index) is a free sentinel.
+  static_assert(kCount <= 256 && kMaxOneCharStringValue > 0);
+  uint8_t heads_[256] = {};
+  uint8_t next_[kCount - kMaxOneCharStringValue] = {};
 };
 
 class AstValueFactory {
@@ -346,7 +352,7 @@ class AstValueFactory {
   AstValueFactory(Zone* ast_raw_string_zone, Zone* single_parse_zone,
                   const AstStringConstants* string_constants,
                   const HashSeed hash_seed)
-      : string_table_(string_constants->string_table()),
+      : string_table_(32),
         strings_(nullptr),
         strings_end_(&strings_),
         string_constants_(string_constants),
