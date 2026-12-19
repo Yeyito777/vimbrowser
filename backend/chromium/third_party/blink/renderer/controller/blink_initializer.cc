@@ -309,13 +309,12 @@ void BlinkInitializer::InitServiceWorkerGlobalScope(
 }
 
 void BlinkInitializer::OnClearWindowObjectInMainWorld(
-    Document& document,
-    const Settings& settings) const {
+    Document& document) const {
   if (DevToolsFrontendImpl* devtools_frontend =
           DevToolsFrontendImpl::From(document.GetFrame())) {
     devtools_frontend->DidClearWindowObject();
   }
-  ModulesInitializer::OnClearWindowObjectInMainWorld(document, settings);
+  ModulesInitializer::OnClearWindowObjectInMainWorld(document);
 }
 
 // Function defined in third_party/blink/public/web/blink.h.
