@@ -206,7 +206,7 @@ void PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse(
   pdf::PdfViewerStreamManager::Create(web_contents);
   pdf::PdfViewerStreamManager::FromWebContents(web_contents)
       ->AddStreamContainer(
-          frame_tree_node_id_, internal_id,
+          frame_tree_node_id_,
           std::make_unique<pdf::PdfStream>(
               embedded, std::move(transferrable_loader), response_url));
 }

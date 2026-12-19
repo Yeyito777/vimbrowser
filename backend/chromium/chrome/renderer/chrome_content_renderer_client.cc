@@ -192,11 +192,8 @@
 #include "third_party/blink/public/web/web_settings.h"
 #endif  // BUIDFLAG(ENABLE_EXTENSIONS_CORE)
 
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
-#include "extensions/renderer/guest_view/mime_handler_view/mime_handler_view_container_manager.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
-
 #if BUILDFLAG(ENABLE_PDF)
+#include "chrome/renderer/pdf_embeds.h"
 #include "components/pdf/renderer/internal_plugin_renderer_helpers.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
@@ -569,13 +566,10 @@ void ChromeContentRendererClient::RenderFrameCreated(
                                               associated_interfaces);
   }
 
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
-  associated_interfaces
-      ->AddInterface<extensions::mojom::MimeHandlerViewContainerManager>(
-          base::BindRepeating(
-              &extensions::MimeHandlerViewContainerManager::BindReceiver,
-              base::Unretained(render_frame)));
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_GUEST_VIEW)
+#if BUILDFLAG(ENABLE_PDF)
+  associated_interfaces->AddInterface<chrome::mojom::PdfEmbeds>(
+      base::BindRepeating(&pdf::PdfEmbeds::Bind, base::Unretained(render_frame)));
+#endif
 
   // Owned by |render_frame|.
   new page_load_metrics::MetricsRenderFrameObserver(render_frame);
@@ -629,7 +623,7 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
     const blink::WebElement& plugin_element,
     const GURL& original_url,
     const std::string& mime_type) {
-#if BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_PLUGINS)
+#if BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_PLUGINS)
   DCHECK(plugin_element.HasHTMLTagName("object") ||
          plugin_element.HasHTMLTagName("embed"));
 
@@ -650,10 +644,6 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
   // should take us to CreatePlugin after HTMLPlugInElement which is called
   // through HTMLPlugInElement::LoadPlugin code path.
   if (plugin_info->status != chrome::mojom::PluginStatus::kAllowed) {
-    // We could get here when a MimeHandlerView is loaded inside a <webview>
-    // which is using permissions API (see WebViewPluginTests).
-    ChromeExtensionsRendererClient::DidBlockMimeHandlerViewForDisallowedPlugin(
-        plugin_element);
     return false;
   }
 #if BUILDFLAG(ENABLE_PDF)
@@ -668,16 +658,19 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
     }
   }
 #endif  // BUILDFLAG(ENABLE_PDF)
-  return ChromeExtensionsRendererClient::MaybeCreateMimeHandlerView(
-      plugin_element, original_url, plugin_info->actual_mime_type,
-      plugin_info->plugin);
+  if (plugin_info->actual_mime_type != pdf::kPDFMimeType ||
+      plugin_info->plugin.type != WebPluginInfo::PLUGIN_TYPE_BROWSER_PLUGIN) {
+    return false;
+  }
+  pdf::PdfEmbeds::Track(render_frame, plugin_element, original_url);
+  return true;
 #else
   return false;
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS) && BUILDFLAG(ENABLE_PLUGINS)
+#endif  // BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_PLUGINS)
 }
 
 bool ChromeContentRendererClient::IsDomStorageDisabled() const {
-#if BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_EXTENSIONS)
+#if BUILDFLAG(ENABLE_PDF)
   // PDF renderers shouldn't need to access DOM storage interfaces. Note that
   // it's still possible to access localStorage or sessionStorage in a PDF
   // document's context via DevTools; returning false here ensures that these
@@ -694,10 +687,8 @@ bool ChromeContentRendererClient::IsDomStorageDisabled() const {
 v8::Local<v8::Object> ChromeContentRendererClient::GetScriptableObject(
     const blink::WebElement& plugin_element,
     v8::Isolate* isolate) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Used for plugins.
-  return extensions::ExtensionsRendererClient::Get()->GetScriptableObject(
-      plugin_element, isolate);
+#if BUILDFLAG(ENABLE_PDF)
+  return pdf::PdfEmbeds::GetScriptableObject(plugin_element, isolate);
 #else
   return v8::Local<v8::Object>();
 #endif
@@ -720,14 +711,6 @@ bool ChromeContentRendererClient::OverrideCreatePlugin(
     }
   }
 #endif  // BUILDFLAG(ENABLE_SURFACE_EMBED)
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // Used for plugins.
-  if (!extensions::ExtensionsRendererClient::Get()->OverrideCreatePlugin(
-          render_frame, params)) {
-    return false;
-  }
-#endif
 
   GURL url(params.url);
 #if BUILDFLAG(ENABLE_PLUGINS)

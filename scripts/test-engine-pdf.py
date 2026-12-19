@@ -153,6 +153,15 @@ def exercise(release, profile, base):
         for fid, _ in pair:
             assert js("viewer.browserApi.getStreamInfo().embedded", fid)
         assert js(PLAIN)
+        js("""window.loadedMessage = null;
+            window.addEventListener('message', e => {
+                if (e.origin === 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai'
+                    && e.data?.type === 'documentLoaded')
+                    window.loadedMessage = e.data.load_state;
+            });
+            document.getElementById('inline').postMessage({type: 'initialize'}); 0""")
+        wait("embed postMessage reaches PDF viewer",
+             lambda: js("window.loadedMessage === 'success'"))
         child = next(f for f in frames() if f["url"] == base + "/child")
         assert js(PLAIN, child["id"])
         assert js("document.querySelectorAll('iframe')[1].contentDocument?.URL !== " +

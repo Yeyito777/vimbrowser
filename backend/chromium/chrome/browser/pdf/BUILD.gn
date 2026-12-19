@@ -32,7 +32,7 @@ source_set("pdf") {
     "//components/pdf/common:constants",
     "//content/public/common",
     "//content/public/browser",
-    "//extensions/common/api",
+    "//chrome/common:mojo_bindings",
     "//mojo/public/cpp/bindings",
     "//pdf:buildflags",
   ]
@@ -52,7 +52,6 @@ source_set("pdf") {
     "//components/zoom",
     "//net",
     "//services/network/public/mojom",
-    "//extensions/common:mojom",
     "//pdf:features",
     "//third_party/blink/public/common:headers",
     "//ui/base",

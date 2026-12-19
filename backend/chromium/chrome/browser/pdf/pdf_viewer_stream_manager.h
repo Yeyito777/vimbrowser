@@ -13,11 +13,10 @@
 
 #include "base/gtest_prod_util.h"
 #include "base/memory/weak_ptr.h"
+#include "chrome/common/plugin.mojom.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
-#include "extensions/common/mojom/guest_view.mojom.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
-#include "mojo/public/cpp/bindings/pending_remote.h"
 
 namespace content {
 struct GlobalRenderFrameHostId;
@@ -26,12 +25,6 @@ class RenderFrameHost;
 class SiteInstance;
 class WebContents;
 }  // namespace content
-
-namespace extensions {
-namespace mime_handler {
-class BeforeUnloadControl;
-}
-}  // namespace extensions
 
 namespace pdf {
 
@@ -118,10 +111,8 @@ class PdfViewerStreamManager
   // Replaces existing unclaimed entries with the same `frame_tree_node_id`.
   // This can occur if an embedder frame navigating to a PDF starts navigating
   // to another PDF URL before the original `StreamContainer` is claimed.
-  void AddStreamContainer(
-      content::FrameTreeNodeId frame_tree_node_id,
-      const std::string& internal_id,
-      std::unique_ptr<PdfStream> stream_container);
+  void AddStreamContainer(content::FrameTreeNodeId frame_tree_node_id,
+                          std::unique_ptr<PdfStream> stream_container);
 
   // Returns a pointer to a stream container that `embedder_host` has claimed or
   // nullptr if `embedder_host` hasn't claimed any stream containers.
@@ -220,15 +211,12 @@ class PdfViewerStreamManager
   // Stream container stored for a single PDF navigation.
   class StreamInfo {
    public:
-    StreamInfo(const std::string& embed_internal_id,
-               std::unique_ptr<PdfStream> stream_container);
+    explicit StreamInfo(std::unique_ptr<PdfStream> stream_container);
 
     StreamInfo(const StreamInfo&) = delete;
     StreamInfo& operator=(const StreamInfo&) = delete;
 
     ~StreamInfo();
-
-    const std::string& internal_id() const { return internal_id_; }
 
     PdfStream* stream() { return stream_.get(); }
 
@@ -236,20 +224,7 @@ class PdfViewerStreamManager
       return did_extension_finish_navigation_;
     }
 
-    const mojo::AssociatedRemote<
-        extensions::mojom::MimeHandlerViewContainerManager>&
-    mime_handler_view_container_manager() const {
-      return container_manager_;
-    }
-
-    void set_mime_handler_view_container_manager(
-        mojo::AssociatedRemote<
-            extensions::mojom::MimeHandlerViewContainerManager>
-            container_manager) {
-      container_manager_ = std::move(container_manager);
-    }
-
-    int32_t instance_id() const { return instance_id_; }
+    void ContentDidLoad(content::RenderFrameHost* embedder);
 
     void SetDidExtensionFinishNavigation();
 
@@ -282,10 +257,6 @@ class PdfViewerStreamManager
     }
 
    private:
-    // A unique ID for the PDF viewer instance. Used to set up postMessage
-    // support for the full-page PDF viewer.
-    const std::string internal_id_;
-
     // A container for the PDF stream. Holds data needed to load the PDF in the
     // PDF viewer.
     const std::unique_ptr<PdfStream> stream_;
@@ -294,9 +265,8 @@ class PdfViewerStreamManager
     // URL.
     bool did_extension_finish_navigation_ = false;
 
-    // The container manager used to provide postMessage support.
-    mojo::AssociatedRemote<extensions::mojom::MimeHandlerViewContainerManager>
-        container_manager_;
+    bool did_content_navigate_ = false;
+    mojo::AssociatedRemote<chrome::mojom::PdfEmbeds> embeds_;
 
     // The frame tree node ID of the extension host. Initialized when the
     // initial about:blank navigation commits in the extension frame.
@@ -306,8 +276,7 @@ class PdfViewerStreamManager
     // navigation to the stream URL starts.
     content::FrameTreeNodeId content_host_frame_tree_node_id_;
 
-    // A unique ID for this instance. Used for postMessage support to identify
-    // `extensions::MimeHandlerViewFrameContainer` objects.
+    // Identifies this viewer to the document owning its plugin element.
     int32_t instance_id_;
 
     // True if the PDF plugin should handle save events.
@@ -389,17 +358,9 @@ class PdfViewerStreamManager
   void SetStreamContentHostFrameTreeNodeId(
       content::NavigationHandle* navigation_handle);
 
-  // Sets up beforeunload API support for full-page PDF viewers.
-  // TODO(crbug.com/40268279): Currently a no-op. Support the beforeunload API.
-  void SetUpBeforeUnloadControl(
-      mojo::PendingRemote<extensions::mime_handler::BeforeUnloadControl>
-          before_unload_control_remote);
-
   // Stores stream info by embedder host info.
   std::map<EmbedderHostInfo, std::unique_ptr<StreamInfo>> stream_infos_;
-
-  // Needed to avoid use-after-free when setting up beforeunload API support.
-  base::WeakPtrFactory<PdfViewerStreamManager> weak_factory_{this};
+};
 };
 
 }  // namespace pdf

@@ -59,3 +59,10 @@ interface PluginInfoHost {
                 url.mojom.Origin origin,
                 string mime_type) => (PluginInfo plugin_info);
 };
+
+// Browser-to-renderer lifecycle for the scriptable surface of <embed>/<object>.
+// Only the unprivileged embedding document receives these notifications.
+interface PdfEmbeds {
+  DidLoad(int32 instance_id, url.mojom.Url url);
+  Destroy(int32 instance_id);
+};

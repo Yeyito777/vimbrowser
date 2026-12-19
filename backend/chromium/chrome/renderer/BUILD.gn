@@ -231,6 +231,10 @@ static_library("renderer") {
   }
 
   if (enable_pdf) {
+    sources += [
+      "pdf_embeds.cc",
+      "pdf_embeds.h",
+    ]
     deps += [
       "//components/pdf/renderer",
       "//pdf:features",
