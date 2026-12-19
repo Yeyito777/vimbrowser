@@ -4,7 +4,8 @@
 Linux, python3-websocket and an X display are required. Example:
   xvfb-run -a python3 scripts/test-engine-v8.py build-source --baseline /path/to/old-build --runs 9 > v8.json
 Add --ignition for a generated controller bundle, first DOM events, debug
-coverage and large bytecode tests instead of worker scaling.
+coverage and large bytecode tests instead of worker scaling. Use --strings
+for worker property dictionaries and transient allocation pressure.
 Use the same host with no concurrent build for both revisions. Each run gets
 a new process and empty disk profile. The OS file cache is not flushed.
 With --baseline, run paired samples in alternating order. Times include CDP
@@ -249,7 +250,30 @@ function refresh(round) {
 }
 const workers = [];
 function workerMain() {
+  let records;
   onmessage = event => {
+    if (event.data === 3 || event.data === 4) {
+      if (event.data === 3) {
+        records = Object.create(null);
+        for (let i = 0; i < 16000; ++i) records["record_id_" + i] = i;
+      }
+      // Force many young allocations after growing the string table.
+      // Keep the original dictionary live while looking up equal keys
+      // from independently parsed strings after the collections.
+      for (let j = 0; j < 48; j++) {
+        const batch = Array.from({length: 2048}, (_, i) => ({i, j}));
+        if (batch[2047].j !== j) throw Error("lost batch");
+      }
+      const names = JSON.parse(JSON.stringify(Object.keys(records)));
+      if (names.length !== 16000) throw Error("missing property names");
+      for (let i = 0; i < names.length; i++) {
+        if (records[names[i]] !== i || records["record_id_" + i] !== i) {
+          throw Error("string table mismatch");
+        }
+      }
+      postMessage(event.data);
+      return;
+    }
     if (event.data === 2) {
       for (let i = 0; i < 16; ++i) {
         const f = new Function("let n=0; for(let j=0; j<65536; ++j)" +
@@ -272,7 +296,7 @@ function workerMain() {
 }
 function activate(mode=1) {
   return Promise.all(workers.map(w => new Promise((resolve,reject) => {
-    w.onmessage = e => e.data === (mode === 1 ? 49995000 : 2) ? resolve() : reject(Error());
+    w.onmessage = e => e.data === (mode === 1 ? 49995000 : mode) ? resolve() : reject(Error());
     w.onerror = e => reject(Error(e.message));
     w.postMessage(mode);
   }))).then(() => true);
@@ -727,7 +751,24 @@ def measure(client, browser, workers):
     return out
 
 
-def run(release, workers, ignition):
+def measure_strings(client, browser, workers):
+    client.evaluate(f"spawn({workers})")
+    start_kib = renderer_private_kib(browser)
+    out = {}
+    for mode in (3, 4):
+        duration = client.evaluate(f"""(async () => {{
+          const start = performance.now();
+          await activate({mode});
+          return performance.now() - start;
+        }})()""")
+        phase = "build" if mode == 3 else "reuse"
+        out[phase + "_ms"] = duration
+        out[phase + "_growth_KiB"] = renderer_private_kib(browser) - start_kib
+    client.evaluate("workers.forEach(w => w.terminate())")
+    return out
+
+
+def run(release, workers, ignition, strings=False):
     with tempfile.TemporaryDirectory(prefix="vb-v8-") as tmp:
         page = Path(tmp) / "bench.html"
         page.write_text(ignition_page() if ignition else PAGE)
@@ -751,8 +792,12 @@ def run(release, workers, ignition):
                                             timeout=2) as f:
                     browser = CDP(json.load(f)["webSocketDebuggerUrl"])
                 try:
-                    result = (measure_ignition(client, browser) if ignition else
-                              measure(client, browser, workers))
+                    if ignition:
+                        result = measure_ignition(client, browser)
+                    elif strings:
+                        result = measure_strings(client, browser, workers)
+                    else:
+                        result = measure(client, browser, workers)
                     return dict(page_ready_ms=startup, **result)
                 finally:
                     browser.ws.close()
@@ -786,7 +831,9 @@ if __name__ == "__main__":
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--workers", type=int, default=32)
-    parser.add_argument("--ignition", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--ignition", action="store_true")
+    mode.add_argument("--strings", action="store_true")
     args = parser.parse_args()
     if min(args.runs, args.workers) < 1:
         parser.error("runs and workers must be positive")
@@ -797,7 +844,8 @@ if __name__ == "__main__":
     for i in range(args.runs):
         order = list(releases) if i % 2 else reversed(releases)
         for name in order:
-            samples[name].append(run(releases[name], args.workers, args.ignition))
+            samples[name].append(run(releases[name], args.workers, args.ignition,
+                                     args.strings))
     result = {name: summarize(release, samples[name]) for name, release in releases.items()}
     if args.baseline:
         result["delta"] = {key: value-result["baseline"]["median"][key]

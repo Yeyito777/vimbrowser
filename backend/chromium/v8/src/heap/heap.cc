@@ -2706,6 +2706,7 @@ void Heap::MinorMarkSweep() {
   TRACE_GC(tracer(), GCTracer::Scope::MINOR_MS);
 
   SetGCState(MINOR_MARK_SWEEP);
+  if (!v8_flags.shared_string_table) isolate_->string_table()->DropOldData();
   minor_mark_sweep_collector_->CollectGarbage();
   SetGCState(NOT_IN_GC);
 }
@@ -2735,6 +2736,7 @@ void Heap::Scavenge() {
 
   TRACE_GC(tracer(), GCTracer::Scope::SCAVENGER_SCAVENGE);
   SetGCState(SCAVENGE);
+  if (!v8_flags.shared_string_table) isolate_->string_table()->DropOldData();
 
   // Implements Cheney's copying algorithm
   scavenger_collector_->CollectGarbage();
