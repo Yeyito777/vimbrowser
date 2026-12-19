@@ -9,7 +9,6 @@ component("interaction") {
   defines = [ "IS_UI_BASE_INTERACTION_IMPL" ]
 
   public = [
-    "element_events.h",
     "element_highlighter.h",
     "element_identifier.h",
     "element_specifier.h",
@@ -28,7 +27,6 @@ component("interaction") {
   ]
 
   sources = [
-    "element_events.cc",
     "element_highlighter.cc",
     "element_identifier.cc",
     "element_specifier.cc",
