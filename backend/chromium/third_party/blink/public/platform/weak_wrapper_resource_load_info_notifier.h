@@ -9,7 +9,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/threading/thread_checker.h"
 #include "build/build_config.h"
-#include "services/network/public/mojom/url_response_head.mojom-forward.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-forward.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info_notifier.mojom.h"
 #include "third_party/blink/public/platform/web_common.h"
@@ -30,21 +29,12 @@ class BLINK_PLATFORM_EXPORT WeakWrapperResourceLoadInfoNotifier
 #if BUILDFLAG(IS_ANDROID)
   void NotifyUpdateUserGestureCarryoverInfo() override;
 #endif
-  void NotifyResourceRedirectReceived(
-      const net::RedirectInfo& redirect_info,
-      network::mojom::URLResponseHeadPtr redirect_response) override;
   void NotifyResourceResponseReceived(
-      int64_t request_id,
       const url::SchemeHostPort& final_response_url,
-      network::mojom::URLResponseHeadPtr response_head,
-      network::mojom::RequestDestination request_destination,
-      bool is_ad_resource) override;
-  void NotifyResourceTransferSizeUpdated(int64_t request_id,
-                                         int32_t transfer_size_diff) override;
+      uint32_t cert_status,
+      network::mojom::RequestDestination request_destination) override;
   void NotifyResourceLoadCompleted(
-      blink::mojom::ResourceLoadInfoPtr resource_load_info,
-      const network::URLLoaderCompletionStatus& status) override;
-  void NotifyResourceLoadCanceled(int64_t request_id) override;
+      blink::mojom::ResourceLoadInfoPtr resource_load_info) override;
   void Clone(mojo::PendingReceiver<blink::mojom::ResourceLoadInfoNotifier>
                  pending_resource_load_info_notifier) override;
 

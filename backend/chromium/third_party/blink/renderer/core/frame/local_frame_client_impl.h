@@ -40,7 +40,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/mojom/devtools/devtools_agent.mojom-blink-forward.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
@@ -95,8 +94,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
       const net::SiteForCookies& site_for_cookies,
       bool has_redirect_info,
       const KURL& upstream_url) override;
-  void DispatchDidLoadResourceFromMemoryCache(const ResourceRequest&,
-                                              const ResourceResponse&) override;
   void DispatchDidHandleOnloadEvents() override;
   void DidFinishSameDocumentNavigation(
       WebHistoryCommitType,
@@ -159,23 +156,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
           soft_navigation_heuristics_task_id) const override;
   void DidDispatchPingLoader(const KURL&) override;
   void DidChangePerformanceTiming() override;
-  void DidObserveUserInteraction(base::TimeTicks max_event_start,
-                                 base::TimeTicks max_event_queued_main_thread,
-                                 base::TimeTicks max_event_commit_finish,
-                                 base::TimeTicks max_event_end,
-                                 uint64_t interaction_offset) override;
-  void DidChangeCpuTiming(base::TimeDelta) override;
-  void DidObserveLoadingBehavior(LoadingBehaviorFlag) override;
-  void DidObserveJavaScriptFrameworks(
-      const JavaScriptFrameworkDetectionResult&) override;
-  void DidObserveSubresourceLoad(
-      const SubresourceLoadMetrics& subresource_load_metrics) override;
-  void DidObserveNewFeatureUsage(const UseCounterFeature&) override;
-  void DidObserveSoftNavigation(
-      SoftNavigationMetricsForReporting metrics) override;
-  void DidObserveSoftLargestContentfulPaint(
-      const LargestContentfulPaintDetailsForReporting& lcp) override;
-  void DidObserveLayoutShift(double score, bool after_input_or_scroll) override;
   void SelectorMatchChanged(const Vector<String>& added_selectors,
                             const Vector<String>& removed_selectors) override;
 

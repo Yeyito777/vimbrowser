@@ -62,6 +62,26 @@ async function checkRenderer(registration) {
   }
   const data = await fetch('data:text/plain;base64,aGVsbG8=');
   require(await data.text() === 'hello', 'data URL response');
+  const response = await fetch('/bounce');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  require(response.redirected && response.url.endsWith('/body') &&
+          response.headers.get('X-Probe') === 'ok' && bytes.length === 131072 &&
+          bytes.every((value, i) => value === (i & 255)), 'redirected response');
+  const timed = performance.getEntriesByName(location.origin + '/bounce').at(-1);
+  require(timed && timed.encodedBodySize === bytes.length &&
+          timed.redirectStart > 0 && timed.redirectEnd >= timed.redirectStart,
+          'redirect resource timing');
+  const controller = new AbortController();
+  try {
+    const stream = (await fetch('/partial', {signal:controller.signal})).body.getReader();
+    require(!(await stream.read()).done, 'incomplete streaming response');
+    controller.abort();
+    let aborted = false;
+    try { await stream.read(); } catch (e) { aborted = e.name === 'AbortError'; }
+    require(aborted, 'stream cancellation');
+  } finally {
+    await fetch('/release');
+  }
   const script = document.createElement('script');
   script.src = '/classic.js';
   await new Promise((resolve, reject) => {
@@ -102,6 +122,30 @@ async function checkRenderer(registration) {
   const start = performance.mark('before-animation');
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   require(performance.measure('animation', start.name).duration > 0, 'frame timing');
+  const frame = document.createElement('iframe');
+  frame.width = 256;
+  frame.srcdoc = '<!doctype html><div style="height:2400px"></div>';
+  await new Promise(resolve => {
+    frame.onload = resolve;
+    document.body.append(frame);
+  });
+  const child = frame.contentWindow;
+  const query = child.matchMedia('(min-width: 300px)');
+  require(!query.matches, 'initial viewport');
+  const events = [];
+  child.addEventListener('scroll', () => events.push('scroll'), {once:true});
+  child.addEventListener('resize', () => events.push('resize'), {once:true});
+  query.addEventListener('change', () => events.push('media'), {once:true});
+  frame.width = 360;
+  child.scrollTo(0, 120);
+  await new Promise(resolve => child.requestAnimationFrame(() => {
+    events.push('raf');
+    child.requestAnimationFrame(resolve);
+  }));
+  require(child.scrollY === 120 && query.matches &&
+          ['resize','scroll','media','raf'].every(e => events.includes(e)),
+          'frame callbacks: ' + events);
+  frame.remove();
   history.pushState({ok: true}, '', '#platform');
   require(history.state.ok && location.hash === '#platform', 'history state');
 
@@ -215,6 +259,33 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
             body = body.replace('CHECK_RENDERER', json.dumps(self.server.renderer))
             mime = 'text/html'
+        elif self.path == '/bounce':
+            self.send_response(302)
+            self.send_header('Location', '/body')
+            self.end_headers()
+            return
+        elif self.path == '/body':
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', '131072')
+            self.send_header('X-Probe', 'ok')
+            self.end_headers()
+            self.wfile.write(bytes(range(256)) * 512)
+            return
+        elif self.path == '/partial':
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', '8192')
+            self.end_headers()
+            self.wfile.write(b'x' * 2048)
+            self.wfile.flush()
+            self.server.release.wait(timeout=10)
+            return
+        elif self.path == '/release':
+            self.server.release.set()
+            self.send_response(204)
+            self.end_headers()
+            return
         elif self.path.startswith('/train?'):
             body = f"""<!doctype html>
             <script src="http://static.test:{self.server.server_port}/classic.js"></script>
@@ -627,7 +698,8 @@ def run(release, profile, server):
                             if not server.sync_received.is_set():
                                 raise RuntimeError('No background sync event received')
                             print('PASS classic and module scripts, module worker, Wasm, data URLs')
-                            print('PASS intersection, frame timing, history and canvas')
+                            print('PASS redirected bytes, response headers, timing and stream cancellation')
+                            print('PASS intersection, frame resize, scroll, media query, history and canvas')
                             print('PASS Web Audio rendering, Clear Key CDM and background sync')
                         if server.policy:
                             print('PASS Linux image and cookie policy enforcement and live cookie reload')
@@ -689,6 +761,7 @@ if __name__ == '__main__':
         server.renderer = args.renderer
         server.sync_received = threading.Event()
         server.image_requests = 0
+        server.release = threading.Event()
         server.activation = queue.Queue()
         server.results = queue.Queue()
         server.other = other

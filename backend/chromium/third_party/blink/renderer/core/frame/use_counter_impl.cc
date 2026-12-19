@@ -27,7 +27,6 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/strings/strcat.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/common/scheme_registry.h"
 #include "third_party/blink/public/mojom/use_counter/use_counter_feature.mojom-blink.h"
@@ -40,7 +39,6 @@
 #include "third_party/blink/renderer/core/frame/frame.h"
 #include "third_party/blink/renderer/core/frame/frame_console.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/webdx_feature_tracing.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
@@ -167,19 +165,16 @@ void UseCounterImpl::DidCommitLoad(const LocalFrame* frame) {
   if (mute_count_)
     return;
 
-  // If any feature was recorded prior to navigation commits, flush to the
-  // browser side.
+  // Preserve feature traces and observers for pre-commit measurements.
   for (const UseCounterFeature& feature :
        feature_tracker_.GetRecordedFeatures()) {
-    if (ReportMeasurement(feature, frame))
+    if (NotifyAndShouldTrace(feature, frame))
       TraceMeasurement(feature);
   }
 
   if (context_ == kExtensionContext || context_ == kFileContext) {
     CountFeature(WebFeature::kPageVisits);
   }
-
-  ReportTotalTakenTime(frame, /*did_commit_load=*/true);
 }
 
 bool UseCounterImpl::IsCounted(CSSPropertyID unresolved_property,
@@ -218,7 +213,7 @@ void UseCounterImpl::Count(const UseCounterFeature& feature,
   }
 
   if (commit_state_ >= kCommited) {
-    if (ReportMeasurement(feature, source_frame))
+    if (NotifyAndShouldTrace(feature, source_frame))
       TraceMeasurement(feature);
   }
 
@@ -301,7 +296,7 @@ void UseCounterImpl::CountFeature(WebFeature feature) const {
   NOTREACHED();
 }
 
-bool UseCounterImpl::ReportMeasurement(const UseCounterFeature& feature,
+bool UseCounterImpl::NotifyAndShouldTrace(const UseCounterFeature& feature,
                                        const LocalFrame* frame) {
   if (context_ == kDisabledContext)
     return false;
@@ -309,21 +304,10 @@ bool UseCounterImpl::ReportMeasurement(const UseCounterFeature& feature,
   if (!frame || !frame->Client())
     return false;
 
-  base::ElapsedTimer timer;
-
-  auto* client = frame->Client();
-
   if (feature.type() == mojom::blink::UseCounterFeatureType::kWebFeature)
     NotifyFeatureCounted(static_cast<WebFeature>(feature.value()));
 
-  // Report to browser about observed event only when URL is HTTP/HTTPS or
-  // isolated-app://, as other URL schemes are filtered out in
-  // |MetricsWebContentsObserver::DoesTimingUpdateHaveError| anyway.
   if (context_ == kDefaultContext) {
-    client->DidObserveNewFeatureUsage(feature);
-    if (base::TimeTicks::IsHighResolution()) {
-      total_taken_time_for_reporting_ += timer.Elapsed();
-    }
     return true;
   }
 
@@ -334,30 +318,6 @@ bool UseCounterImpl::ReportMeasurement(const UseCounterFeature& feature,
   }
 
   return false;
-}
-
-void UseCounterImpl::ReportTotalTakenTime(const LocalFrame* frame,
-                                          bool did_commit_load) {
-  if (!frame->IsOutermostMainFrame()) {
-    return;
-  }
-  const auto* document = frame->GetDocument();
-  if (document->IsInitialEmptyDocument() ||
-      !document->Url().ProtocolIsInHttpFamily()) {
-    return;
-  }
-
-  String suffix;
-  if (did_commit_load) {
-    suffix = ".DidCommitLoad";
-  } else if (document->HasFinishedParsing()) {
-    suffix = ".FinishedParsing";
-  }
-
-  base::UmaHistogramMicrosecondsTimes(
-      base::StrCat(
-          {"Blink.UseCounter.TotalTakenTimeForReporting2", suffix.Ascii()}),
-      total_taken_time_for_reporting_);
 }
 
 // Note that HTTPArchive tooling looks specifically for this event - see

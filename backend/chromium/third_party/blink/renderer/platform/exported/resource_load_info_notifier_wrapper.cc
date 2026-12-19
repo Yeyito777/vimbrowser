@@ -9,9 +9,10 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "net/base/ip_endpoint.h"
+#include "net/http/http_response_headers.h"
 #include "net/url_request/redirect_info.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
-#include "services/network/public/mojom/url_loader_completion_status.mojom-blink.h"
+#include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/common/loader/network_utils.h"
 #include "third_party/blink/public/common/loader/record_load_histograms.h"
@@ -71,8 +72,7 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadInitiated(
     const std::string& http_method,
     const GURL& referrer,
     network::mojom::RequestDestination request_destination,
-    net::RequestPriority request_priority,
-    bool is_ad_resource) {
+    net::RequestPriority request_priority) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   DCHECK(!resource_load_info_);
@@ -85,7 +85,6 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadInitiated(
   resource_load_info_->referrer = referrer;
   resource_load_info_->network_info = mojom::CommonNetworkInfo::New();
   resource_load_info_->request_priority = request_priority;
-  is_ad_resource_ = is_ad_resource;
 }
 
 void ResourceLoadInfoNotifierWrapper::NotifyResourceRedirectReceived(
@@ -112,79 +111,60 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceRedirectReceived(
 
 void ResourceLoadInfoNotifierWrapper::NotifyResourceResponseReceived(
     network::mojom::URLResponseHeadPtr response_head) {
+  RecordResponse(*response_head);
+  NotifyResponseStarted(response_head->cert_status);
+}
+
+void ResourceLoadInfoNotifierWrapper::RecordResponse(
+    const network::mojom::URLResponseHead& response_head) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (response_head->network_accessed) {
+  if (response_head.network_accessed) {
     if (resource_load_info_->request_destination ==
         network::mojom::RequestDestination::kDocument) {
       UMA_HISTOGRAM_ENUMERATION("Net.ConnectionInfo.MainFrame",
-                                response_head->connection_info);
+                                response_head.connection_info);
     } else {
       UMA_HISTOGRAM_ENUMERATION("Net.ConnectionInfo.SubResource",
-                                response_head->connection_info);
+                                response_head.connection_info);
     }
   }
 
-  resource_load_info_->mime_type = response_head->mime_type;
-  resource_load_info_->load_timing_info = response_head->load_timing;
+  resource_load_info_->mime_type = response_head.mime_type;
+  resource_load_info_->load_timing_info = response_head.load_timing;
   resource_load_info_->network_info->network_accessed =
-      response_head->network_accessed;
+      response_head.network_accessed;
   resource_load_info_->network_info->always_access_network =
-      network_utils::AlwaysAccessNetwork(response_head->headers);
+      network_utils::AlwaysAccessNetwork(response_head.headers);
   resource_load_info_->network_info->remote_endpoint =
-      response_head->remote_endpoint;
+      response_head.remote_endpoint;
   // TODO: crbug.com/398226457 - Investigate request failure scenarios.
-  resource_load_info_->proxy_chain = response_head->proxy_chain;
+  resource_load_info_->proxy_chain = response_head.proxy_chain;
   resource_load_info_->did_use_server_http_auth =
-      response_head->did_use_server_http_auth;
-  if (response_head->headers) {
+      response_head.did_use_server_http_auth;
+  if (response_head.headers) {
     resource_load_info_->http_status_code =
-        response_head->headers->response_code();
+        response_head.headers->response_code();
   }
+}
 
+void ResourceLoadInfoNotifierWrapper::NotifyResponseStarted(uint32_t cert_status) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (task_runner_->BelongsToCurrentThread()) {
     if (weak_wrapper_resource_load_info_notifier_) {
       weak_wrapper_resource_load_info_notifier_->NotifyResourceResponseReceived(
-          resource_load_info_->request_id,
           url::SchemeHostPort(resource_load_info_->final_url),
-          std::move(response_head), resource_load_info_->request_destination,
-          is_ad_resource_);
+          cert_status, resource_load_info_->request_destination);
     }
     return;
   }
 
-  // Make a deep copy of URLResponseHead before passing it cross-thread.
-  if (response_head->headers) {
-    response_head->headers = base::MakeRefCounted<net::HttpResponseHeaders>(
-        response_head->headers->raw_headers());
-  }
   PostCrossThreadTask(
       *task_runner_, FROM_HERE,
       CrossThreadBindOnce(
           &mojom::ResourceLoadInfoNotifier::NotifyResourceResponseReceived,
           weak_wrapper_resource_load_info_notifier_,
-          resource_load_info_->request_id,
           url::SchemeHostPort(resource_load_info_->final_url),
-          std::move(response_head), resource_load_info_->request_destination,
-          is_ad_resource_));
-}
-
-void ResourceLoadInfoNotifierWrapper::NotifyResourceTransferSizeUpdated(
-    int32_t transfer_size_diff) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (task_runner_->BelongsToCurrentThread()) {
-    if (weak_wrapper_resource_load_info_notifier_) {
-      weak_wrapper_resource_load_info_notifier_
-          ->NotifyResourceTransferSizeUpdated(resource_load_info_->request_id,
-                                              transfer_size_diff);
-    }
-    return;
-  }
-  PostCrossThreadTask(
-      *task_runner_, FROM_HERE,
-      CrossThreadBindOnce(
-          &mojom::ResourceLoadInfoNotifier::NotifyResourceTransferSizeUpdated,
-          weak_wrapper_resource_load_info_notifier_,
-          resource_load_info_->request_id, transfer_size_diff));
+          cert_status, resource_load_info_->request_destination));
 }
 
 void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted(
@@ -204,7 +184,7 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted(
   if (task_runner_->BelongsToCurrentThread()) {
     if (weak_wrapper_resource_load_info_notifier_) {
       weak_wrapper_resource_load_info_notifier_->NotifyResourceLoadCompleted(
-          std::move(resource_load_info_), status);
+          std::move(resource_load_info_));
     }
     return;
   }
@@ -213,7 +193,7 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted(
       CrossThreadBindOnce(
           &mojom::ResourceLoadInfoNotifier::NotifyResourceLoadCompleted,
           weak_wrapper_resource_load_info_notifier_,
-          std::move(resource_load_info_), status));
+          std::move(resource_load_info_)));
 }
 
 void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCanceled(
@@ -221,20 +201,6 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCanceled(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   RecordLoadHistograms(url::Origin::Create(resource_load_info_->final_url),
                        resource_load_info_->request_destination, net_error);
-
-  if (task_runner_->BelongsToCurrentThread()) {
-    if (weak_wrapper_resource_load_info_notifier_) {
-      weak_wrapper_resource_load_info_notifier_->NotifyResourceLoadCanceled(
-          resource_load_info_->request_id);
-    }
-    return;
-  }
-  PostCrossThreadTask(
-      *task_runner_, FROM_HERE,
-      CrossThreadBindOnce(
-          &mojom::ResourceLoadInfoNotifier::NotifyResourceLoadCanceled,
-          weak_wrapper_resource_load_info_notifier_,
-          resource_load_info_->request_id));
 }
 
 }  // namespace blink

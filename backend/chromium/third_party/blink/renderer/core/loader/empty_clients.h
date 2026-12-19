@@ -322,10 +322,6 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
       const KURL& upstream_url) override {
     return std::nullopt;
   }
-  void DispatchDidLoadResourceFromMemoryCache(
-      const ResourceRequest&,
-      const ResourceResponse&) override {}
-
   void DispatchDidHandleOnloadEvents() override {}
   void DispatchDidReceiveTitle(const String&) override {}
   void DispatchDidCommitLoad(

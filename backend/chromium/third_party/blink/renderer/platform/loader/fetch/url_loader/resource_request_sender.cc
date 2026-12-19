@@ -263,7 +263,7 @@ int ResourceRequestSender::SendAsync(
         ->NotifyResourceLoadInitiated(request_id, request->url, request->method,
                                       request->referrer,
                                       request_info_->request_destination,
-                                      request->priority, request->is_ad_tagged);
+                                      request->priority);
   }
 
   auto url_loader_client = std::make_unique<MojoURLLoaderClient>(
@@ -412,11 +412,6 @@ void ResourceRequestSender::OnTransferSizeUpdated(int32_t transfer_size_diff) {
   // TODO(yhirano): Consider using int64_t in
   // ResourceRequestClient::OnTransferSizeUpdated.
   request_info_->client->OnTransferSizeUpdated(transfer_size_diff);
-  if (!request_info_) {
-    return;
-  }
-  request_info_->resource_load_info_notifier_wrapper
-      ->NotifyResourceTransferSizeUpdated(transfer_size_diff);
 }
 
 void ResourceRequestSender::OnUploadProgress(int64_t position, int64_t size) {
@@ -481,14 +476,19 @@ void ResourceRequestSender::OnReceivedResponse(
   CHECK(!response_sent_to_client_);
   response_sent_to_client_ = true;
 
-  request_info_->client->OnReceivedResponse(
-      response_head.Clone(), std::move(body), std::move(cached_metadata));
-  if (!request_info_) {
-    return;
+  // A response head may contain a large header block and TLS metadata. Keep
+  // the fields needed by the frame and give the client the original object.
+  const auto cert_status = response_head->cert_status;
+  if (request_info_->resource_load_info_notifier_wrapper) {
+    request_info_->resource_load_info_notifier_wrapper->RecordResponse(
+        *response_head);
   }
-
-  request_info_->resource_load_info_notifier_wrapper
-      ->NotifyResourceResponseReceived(std::move(response_head));
+  request_info_->client->OnReceivedResponse(
+      std::move(response_head), std::move(body), std::move(cached_metadata));
+  if (request_info_ && request_info_->resource_load_info_notifier_wrapper) {
+    request_info_->resource_load_info_notifier_wrapper->NotifyResponseStarted(
+        cert_status);
+  }
 }
 
 void ResourceRequestSender::OnReceivedRedirect(

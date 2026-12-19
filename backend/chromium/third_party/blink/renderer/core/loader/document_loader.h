@@ -44,10 +44,8 @@
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/frame/view_transition_state.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/scheduler/task_attribution_id.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/mojom/fenced_frame/fenced_frame.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/triggering_event_info.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/loader/content_security_notifier.mojom-blink.h"
@@ -237,7 +235,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       const;
 
   void DidChangePerformanceTiming();
-  void DidObserveLoadingBehavior(LoadingBehaviorFlag);
   void DidObserveJavaScriptFrameworks(
       const JavaScriptFrameworkDetectionResult&);
 
@@ -490,14 +487,8 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
     return navigation_delivery_type_;
   }
 
-  void UpdateSubresourceLoadMetrics(
-      const SubresourceLoadMetrics& subresource_load_metrics);
-
   // Gets the content settings for the current {frame, navigation commit} tuple.
   const mojom::RendererContentSettingsPtr& GetContentSettings();
-
-  void ReportTotalTakenTimeToUpdateSubresourceLoadMetrics();
-
  protected:
   // Based on its MIME type, if the main document's response corresponds to an
   // MHTML archive, then every resources will be loaded from this archive.
@@ -896,10 +887,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // the URL seems like a match. This matters for cross-origin navigations
   // (apart from error pages with the same precursor origin).
   bool force_new_document_sequence_number_ = false;
-
-  // Stores the total time taken by `UpdateSubresourceLoadMetrics()` for the
-  // measurement purpose.
-  base::TimeDelta total_taken_time_to_update_subresource_load_metrics_;
 
   // Special case for same-document navigations initiated by a cross-origin
   // frame: When a same-document navigation occurs in an iframe, we call

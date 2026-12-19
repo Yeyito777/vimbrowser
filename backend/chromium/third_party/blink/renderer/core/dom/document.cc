@@ -8002,15 +8002,6 @@ void Document::FinishedParsing() {
     base::UmaHistogramMicrosecondsTimes(
         "Blink.Layout.SVGImage.TotalTime.InOutermostMainFrame",
         data_->accumulated_svg_image_elapsed_time_);
-    // Record the total taken time by UseCounter.
-    Loader()->GetUseCounter().ReportTotalTakenTime(GetFrame(),
-                                                   /*did_commit_load=*/false);
-    // Record the total taken time by subresource load observer update.
-    Loader()->ReportTotalTakenTimeToUpdateSubresourceLoadMetrics();
-    // Record the total taken time by resource load from memory cache.
-    base::UmaHistogramMicrosecondsTimes(
-        "Blink.MemoryCache.TotalTakenTimeForDidLoadResourceFromMemoryCache",
-        fetcher_->total_taken_time_for_did_load_resource_from_memory_cache());
   }
 }
 

@@ -166,12 +166,6 @@ bool MaybeDisallowFetchForDocWrittenScript(FetchParameters& params,
     return false;
   }
 
-  // Add the metadata that this page has scripts inserted via document.write
-  // that are eligible for blocking. Note that if there are multiple scripts
-  // the flag will be conveyed to the browser process only once.
-  document.Loader()->DidObserveLoadingBehavior(
-      LoadingBehaviorFlag::kLoadingBehaviorDocumentWriteBlock);
-
   if (!ShouldDisallowFetch(settings, GetNetworkStateNotifier().ConnectionType(),
                            GetNetworkStateNotifier().EffectiveType())) {
     AddWarningHeader(&params);

@@ -32,9 +32,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
    public:
     ~Delegate() override = default;
 
-    // Called when a frame has exceeded a total task time threshold (100ms).
-    virtual void UpdateTaskTime(base::TimeDelta time) = 0;
-
     virtual const base::UnguessableToken& GetAgentClusterId() const = 0;
 
     virtual void OnTaskCompleted(base::TimeTicks start_time,
@@ -109,13 +106,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
 
   virtual void TraceUrlChange(const String&) = 0;
 
-  // Keep track of the amount of time spent running tasks for the frame.
-  // Forwards this tally to PageLoadMetrics and resets it each time it reaches
-  // 100ms.  The FrameScheduler will get this information primarily from the
-  // MainThreadTaskScheduler, but for tasks that are unattributable to a single
-  // frame (e.g. requestAnimationFrame), this method must be called explicitly.
-  virtual void AddTaskTime(base::TimeDelta time) = 0;
-
   // Returns the frame type, which currently determines whether this frame is
   // the top level frame, i.e. a main frame.
   virtual FrameType GetFrameType() const = 0;
@@ -137,19 +127,10 @@ class FrameScheduler : public FrameOrWorkerScheduler {
 
   // Tells the scheduler that a provisional load has committed, the scheduler
   // may reset the task cost estimators and the UserModel.
-  // `DidCommitProvisionalLoadParams` contains information from the old
-  // FrameScheduler that this one's replacing (if it exists) that the new one
-  // might carry over, e.g. the unreported task time, which is aggregated
-  // per-frame and thus needs to be carried over after cross-document
-  // navigations.
   // Must be called from the main thread.
-  struct DidCommitProvisionalLoadParams {
-    base::TimeDelta previous_document_unreported_task_time;
-  };
   virtual void DidCommitProvisionalLoad(
       bool is_web_history_inert_commit,
-      NavigationType navigation_type,
-      DidCommitProvisionalLoadParams params = {base::TimeDelta()}) = 0;
+      NavigationType navigation_type) = 0;
 
   // Tells the scheduler that the first contentful paint has occurred for this
   // frame. Only for main frames.
@@ -191,10 +172,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
   // Notifies the delegate the list of active features for this frame if they
   // have changed since the last notification.
   virtual void ReportActiveSchedulerTrackedFeatures() = 0;
-
-  // Returns the cumulative wall time spent in tasks for this frame not yet
-  // reported to the browser process via `Delegate::UpdateTaskTime()`.
-  virtual base::TimeDelta UnreportedTaskTime() const = 0;
 };
 
 }  // namespace blink

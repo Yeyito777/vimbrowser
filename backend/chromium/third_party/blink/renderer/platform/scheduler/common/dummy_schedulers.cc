@@ -97,7 +97,6 @@ class DummyFrameScheduler : public FrameScheduler {
   bool IsAdFrame() const override { return false; }
   bool IsInEmbeddedFrameTree() const override { return false; }
   void TraceUrlChange(const String&) override {}
-  void AddTaskTime(base::TimeDelta) override {}
   FrameType GetFrameType() const override { return FrameType::kMainFrame; }
   WebScopedVirtualTimePauser CreateWebScopedVirtualTimePauser(
       const String& name,
@@ -106,8 +105,7 @@ class DummyFrameScheduler : public FrameScheduler {
   }
   void DidStartProvisionalLoad() override {}
   void DidCommitProvisionalLoad(bool,
-                                FrameScheduler::NavigationType,
-                                DidCommitProvisionalLoadParams) override {}
+                                FrameScheduler::NavigationType) override {}
   void OnFirstContentfulPaintInMainFrame() override {}
   void OnFirstMeaningfulPaint() override {}
   void OnDidInstallNewDocument() override {}
@@ -146,9 +144,6 @@ class DummyFrameScheduler : public FrameScheduler {
   void ReportActiveSchedulerTrackedFeatures() override {}
   scoped_refptr<base::SingleThreadTaskRunner> CompositorTaskRunner() override {
     return base::SingleThreadTaskRunner::GetCurrentDefault();
-  }
-  base::TimeDelta UnreportedTaskTime() const override {
-    return base::TimeDelta();
   }
 
  private:
