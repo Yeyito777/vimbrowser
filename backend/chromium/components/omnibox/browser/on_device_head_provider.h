@@ -18,9 +18,6 @@
 #include "components/optimization_guide/machine_learning_tflite_buildflags.h"
 
 // TODO(crbug.com/40241602): clean up this build flag guard later if possible.
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-#include "components/omnibox/browser/on_device_tail_model_executor.h"
-#endif
 
 class AutocompleteProviderListener;
 
@@ -71,12 +68,6 @@ class OnDeviceHeadProvider : public AutocompleteProvider {
   // Helper function to be called when searches to the head model is done.
   void HeadModelSearchDone(std::unique_ptr<OnDeviceHeadProviderParams> params);
 
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  // Helper function to be called when searches to the tail model is done.
-  void TailModelSearchDone(
-      std::unique_ptr<OnDeviceHeadProviderParams> params,
-      std::vector<OnDeviceTailModelExecutor::Prediction> predictions);
-#endif
 
   // Helper functions to read head model filename from the static
   // OnDeviceModelUpdateListener instance.

@@ -6,17 +6,3 @@ import("//extensions/buildflags/buildflags.gni")
 
 assert(is_win || is_mac || is_linux || is_chromeos)
 
-source_set("chooser_controller") {
-  sources = [
-    "title_util.cc",
-    "title_util.h",
-  ]
-  deps = [
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui:url_identity",
-    "//content/public/browser",
-    "//ui/base",
-    "//url",
-  ]
-}

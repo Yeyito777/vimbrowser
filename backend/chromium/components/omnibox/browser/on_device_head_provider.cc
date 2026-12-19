@@ -30,10 +30,6 @@
 #include "third_party/metrics_proto/omnibox_focus_type.pb.h"
 #include "third_party/metrics_proto/omnibox_input_type.pb.h"
 
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-#include "components/omnibox/browser/on_device_tail_model_executor.h"
-#include "components/omnibox/browser/on_device_tail_model_service.h"
-#endif
 
 namespace {
 const int kBaseRelevanceForUrlInput = 99;
@@ -240,46 +236,9 @@ void OnDeviceHeadProvider::DoSearch(
 void OnDeviceHeadProvider::HeadModelSearchDone(
     std::unique_ptr<OnDeviceHeadProviderParams> params) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_sequence_checker_);
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  if (!ShouldFetchTailSuggestions(*params, client()->GetApplicationLocale()) ||
-      client()->GetOnDeviceTailModelService() == nullptr) {
-    AllSearchDone(std::move(params));
-    return;
-  }
-
-  // Extract search query from current URL.
-  std::string previous_query, query_str;
-  const GURL& current_url = params->input.current_url();
-  if (current_url.GetPath() == "/search" &&
-      net::GetValueForKeyInQuery(current_url, "q", &query_str)) {
-    previous_query = query_str;
-  }
-
-  OnDeviceTailModelExecutor::ModelInput input(
-      /*prefix=*/SanitizeInput(params->input.text()),
-      /*previous_query=*/previous_query,
-      /*max_num_suggestions=*/provider_max_matches_);
-
-  client()->GetOnDeviceTailModelService()->GetPredictionsForInput(
-      input, base::BindOnce(&OnDeviceHeadProvider::TailModelSearchDone,
-                            weak_ptr_factory_.GetWeakPtr(), std::move(params)));
-#else
-  AllSearchDone(std::move(params));
-#endif
-}
-
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-void OnDeviceHeadProvider::TailModelSearchDone(
-    std::unique_ptr<OnDeviceHeadProviderParams> params,
-    std::vector<OnDeviceTailModelExecutor::Prediction> predictions) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(main_sequence_checker_);
-  for (const auto& prediction : predictions) {
-    params->suggestions.emplace_back(
-        Suggestion(prediction.suggestion, SuggestionType::TAIL));
-  }
   AllSearchDone(std::move(params));
 }
-#endif
+
 
 void OnDeviceHeadProvider::AllSearchDone(
     std::unique_ptr<OnDeviceHeadProviderParams> params) {

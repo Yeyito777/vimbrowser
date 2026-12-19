@@ -34,31 +34,6 @@ source_set("prediction_service") {
   ]
   public_deps = [
     ":prediction_service_messages_proto",
-    "//components/optimization_guide/core",
     "//components/optimization_guide/proto:optimization_guide_proto",
   ]
-
-  if (build_with_tflite_lib) {
-    sources += [
-      "permissions_ai_encoder_base.cc",
-      "permissions_ai_encoder_base.h",
-      "permissions_aiv4_executor.cc",
-      "permissions_aiv4_executor.h",
-      "permissions_aiv4_handler.cc",
-      "permissions_aiv4_handler.h",
-      "prediction_model_executor.cc",
-      "prediction_model_executor.h",
-      "prediction_model_handler.cc",
-      "prediction_model_handler.h",
-      "prediction_signature_model_executor.cc",
-      "prediction_signature_model_executor.h",
-    ]
-
-    deps += [
-      "//skia",
-      "//third_party/tflite:tflite_public_headers",
-      "//third_party/tflite_support",
-      "//third_party/tflite_support:tflite_support_proto",
-    ]
-  }
 }

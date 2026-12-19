@@ -22,10 +22,6 @@
 #include "third_party/webrtc/modules/audio_processing/aec_dump/aec_dump_factory.h"
 #include "third_party/webrtc_overrides/environment.h"
 
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-#include "components/optimization_guide/core/tflite_op_resolver.h"
-#include "third_party/webrtc/api/audio/neural_residual_echo_estimator_creator.h"
-#endif
 
 namespace media {
 namespace {
@@ -154,20 +150,6 @@ CreateWebRtcAudioProcessingModule(
   // Fuchsia does not use the optimization guide.
   // Avoid linking the op resolver to keep Fuchsia binary size down.
   // TODO(crbug.com/450466837): Investigate if this build guard can be avoided.
-#if !BUILDFLAG(IS_FUCHSIA) && BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  if (residual_echo_estimator_model) {
-    optimization_guide::TFLiteOpResolver op_resolver;
-    echo_estimator = webrtc::CreateNeuralResidualEchoEstimator(
-        residual_echo_estimator_model, &op_resolver);
-    if (echo_estimator) {
-      aec3_config = echo_estimator->GetConfiguration(/*multi_channel=*/false);
-      multichannel_aec3_config =
-          echo_estimator->GetConfiguration(/*multi_channel=*/true);
-    } else {
-      LOG(ERROR) << "Failed to initialize neural residual echo estimator.";
-    }
-  }
-#endif  // !BUILDFLAG(IS_FUCHSIA) && BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 
 #if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
   if (settings.use_loopback_aec_reference) {

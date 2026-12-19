@@ -109,7 +109,6 @@ static_library("utility") {
   deps += [
     "//chrome/common:mojo_bindings",
     "//chrome/common/importer:interfaces",
-    "//components/private_ai/oak_session_service",
     "//components/user_data_importer/common",
     "//components/user_data_importer/content",
     "//components/user_data_importer/utility:bookmarks",

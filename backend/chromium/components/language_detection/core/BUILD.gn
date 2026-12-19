@@ -19,9 +19,7 @@ component("core") {
     "language_detection_model.h",
   ]
   if (use_blink) {
-    sources += [
-      "language_detection_provider.h",
-    ]
+    sources += [ "language_detection_provider.h" ]
   }
   public_deps =
       [ "//components/optimization_guide:machine_learning_tflite_buildflags" ]
@@ -29,14 +27,7 @@ component("core") {
     "//base",
     "//components/optimization_guide/core:features",
   ]
-  if (build_with_tflite_lib) {
-    deps += [
-      ":internals",
-      "//third_party/tflite",
-      "//third_party/tflite_support",
-      "//third_party/tflite_support:tflite_support_proto",
-    ]
-  }
+
   defines = [ "IS_LANGUAGE_DETECTION_IMPL" ]
 }
 

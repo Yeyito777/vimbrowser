@@ -14,7 +14,6 @@ static_library("hash_realtime_service") {
     "//base",
     "//components/keyed_service/core",
     "//components/prefs",
-    "//components/safe_browsing/core/browser:verdict_cache_manager",
     "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
     "//components/safe_browsing/core/browser/utils",
     "//components/safe_browsing/core/common",
@@ -27,17 +26,3 @@ static_library("hash_realtime_service") {
   ]
 }
 
-static_library("hash_realtime_cache") {
-  sources = [
-    "hash_realtime_cache.cc",
-    "hash_realtime_cache.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [
-    "//base",
-    "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
-    "//components/safe_browsing/core/common/proto:safebrowsingv5_proto",
-  ]
-}

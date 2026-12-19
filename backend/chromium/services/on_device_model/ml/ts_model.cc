@@ -27,9 +27,6 @@
 #include "services/on_device_model/public/mojom/on_device_model_service.mojom.h"
 #include "services/on_device_model/safety/safety_util.h"
 
-#if !BUILDFLAG(IS_FUCHSIA) && BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-#include "services/on_device_model/safety/bert_safety_model.h"
-#endif
 
 namespace ml {
 
@@ -99,17 +96,7 @@ std::unique_ptr<TsModel> TsModel::Create(
 
 bool TsModel::InitLanguageDetection(mojom::LanguageModelAssetsPtr assets) {
   TRACE_EVENT("optimization_guide", "TsModel::InitLanguageDetection");
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  auto tflite_model =
-      std::make_unique<language_detection::LanguageDetectionModel>();
-  tflite_model->UpdateWithFile(std::move(assets->model));
-
-  language_detector_ = std::make_unique<translate::LanguageDetectionModel>(
-      std::move(tflite_model));
-  return language_detector_->IsAvailable();
-#else
   return false;
-#endif
 }
 
 DISABLE_CFI_DLSYM
@@ -183,14 +170,7 @@ mojom::LanguageDetectionResultPtr TsModel::DetectLanguage(
   if (!language_detector_) {
     return nullptr;
   }
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  language_detection::Prediction prediction = on_device_model::PredictLanguage(
-      language_detector_->tflite_model(), text);
-  return mojom::LanguageDetectionResult::New(prediction.language,
-                                             prediction.score);
-#else
   return nullptr;
-#endif
 }
 
 TsHolder::TsHolder(raw_ref<const ChromeML> chrome_ml) : chrome_ml_(chrome_ml) {}
@@ -207,27 +187,12 @@ void TsHolder::Reset(mojom::TextSafetyModelParamsPtr params,
                      mojo::PendingReceiver<mojom::TextSafetyModel> model) {
   model_.Clear();
 
-#if !BUILDFLAG(IS_FUCHSIA) && BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  if (!params->safety_assets || params->safety_assets->which() ==
-                                    mojom::SafetyModelAssets::Tag::kTsAssets) {
-    auto impl = TsModel::Create(*chrome_ml_, std::move(params));
-    if (impl) {
-      model_.Add(std::move(impl), std::move(model));
-    }
-  } else {
-    auto impl = on_device_model::BertSafetyModel::Create(std::move(params));
-    if (impl) {
-      model_.Add(std::move(impl), std::move(model));
-    }
-  }
-#else
   CHECK(!params->safety_assets || params->safety_assets->which() ==
                                       mojom::SafetyModelAssets::Tag::kTsAssets);
   auto impl = TsModel::Create(*chrome_ml_, std::move(params));
   if (impl) {
     model_.Add(std::move(impl), std::move(model));
   }
-#endif
 }
 
 }  // namespace ml

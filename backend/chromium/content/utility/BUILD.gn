@@ -72,15 +72,9 @@ source_set("utility") {
     "//third_party/blink/public:blink_headers",
     "//url",
   ]
+
   # vimbrowser: the on-device model (Chrome's local Gemini runtime) and its
   # Dawn-native sandbox init are only built when the service is enabled.
-  if (use_on_device_model_service) {
-    deps += [
-      "//content/utility/on_device_model:on_device_model_sandbox_init",
-      "//services/on_device_model:on_device_model_service",
-    ]
-  }
-
 
   # When library CDMs are supported, we support running the CDM in the utility
   # process using mojo MediaService. On Windows, we use MediaFoundationService.

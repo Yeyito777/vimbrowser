@@ -16,9 +16,6 @@
 #include "build/build_config.h"
 #include "components/optimization_guide/machine_learning_tflite_buildflags.h"
 #include "services/audio/ml_model_manager.h"
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-#include "third_party/tflite/src/tensorflow/lite/model_builder.h"
-#endif
 
 namespace audio {
 
@@ -29,12 +26,8 @@ struct ModelWithBuffer {
   ~ModelWithBuffer() = default;
 
   std::vector<uint8_t> buffer;
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  std::unique_ptr<tflite::FlatBufferModel> model;
-#else
   // vimbrowser: built without TFLite, so no model is ever built.
   raw_ptr<tflite::FlatBufferModel> model;
-#endif
   int num_active_clients = 0;
 };
 
@@ -58,11 +51,6 @@ std::unique_ptr<ModelWithBuffer> ReadModelContents(base::File model_file) {
     LOG(ERROR) << "Failed to read model file contents.";
     return nullptr;
   }
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-  model_with_buffer->model = tflite::FlatBufferModel::BuildFromBuffer(
-      reinterpret_cast<const char*>(model_with_buffer->buffer.data()),
-      model_with_buffer->buffer.size());
-#endif
 
   if (!model_with_buffer->model) {
     LOG(ERROR) << "Failed to build FlatBufferModel from buffer.";

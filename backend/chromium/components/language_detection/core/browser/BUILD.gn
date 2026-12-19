@@ -8,14 +8,11 @@ static_library("language_detection_model_service") {
   sources = [
     "language_detection_model_provider.cc",
     "language_detection_model_provider.h",
-    "language_detection_model_service.cc",
-    "language_detection_model_service.h",
   ]
   deps = [
     "//base",
     "//components/keyed_service/core",
     "//components/language_detection/core",
-    "//components/optimization_guide/core",
     "//components/optimization_guide/proto:optimization_guide_proto",
     "//mojo/public/cpp/bindings",
   ]

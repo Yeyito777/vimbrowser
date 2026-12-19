@@ -39,7 +39,6 @@ source_set("configs") {
 
   deps = [
     ":webui",
-    "//chrome/browser/optimization_guide",
     "//chrome/browser/ui",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",

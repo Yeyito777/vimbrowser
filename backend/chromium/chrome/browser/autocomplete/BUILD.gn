@@ -48,13 +48,6 @@ source_set("autocomplete") {
     sources += [ "shortcuts_extensions_manager.h" ]
     public_deps += [ "//extensions/browser" ]
   }
-
-  if (build_with_tflite_lib) {
-    sources += [
-      "autocomplete_scoring_model_service_factory.h",
-      "on_device_tail_model_service_factory.h",
-    ]
-  }
 }
 
 source_set("impl") {
@@ -134,14 +127,6 @@ source_set("impl") {
 
   if (enable_extensions) {
     sources += [ "shortcuts_extensions_manager.cc" ]
-  }
-
-  if (build_with_tflite_lib) {
-    sources += [
-      "autocomplete_scoring_model_service_factory.cc",
-      "on_device_tail_model_service_factory.cc",
-    ]
-    deps += [ "//chrome/browser/optimization_guide" ]
   }
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

@@ -20,7 +20,6 @@
 #include "chrome/common/pref_names.h"
 #include "components/ntp_tiles/features.h"
 #include "components/ntp_tiles/pref_names.h"
-#include "components/optimization_guide/core/optimization_guide_logger.h"
 #include "components/page_content_annotations/core/page_content_annotations_features.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
@@ -243,37 +242,18 @@ std::string GetVariationsServiceCountryCode(
                               : country_code;
 }
 
+// vimbrowser: these logged to chrome://optimization-guide-internals, which is
+// gone with the optimization guide.
 void LogModuleEnablement(const base::Feature& feature,
                          bool enabled,
-                         const std::string& reason) {
-  OPTIMIZATION_GUIDE_LOGGER(
-      optimization_guide_common::mojom::LogSource::NTP_MODULE,
-      OptimizationGuideLogger::GetInstance())
-      << feature.name << (enabled ? " enabled: " : " disabled: ") << reason;
-}
+                         const std::string& reason) {}
 
 void LogModuleDismissed(const base::Feature& feature,
                         bool dismissed,
-                        const std::string& remaining_hours) {
-  std::string log = base::StrCat({feature.name, " dismissal: "});
-  if (dismissed) {
-    base::StrAppend(&log, {remaining_hours, " hours remaining"});
-  } else {
-    base::StrAppend(&log, {" not dismissed"});
-  }
-  OPTIMIZATION_GUIDE_LOGGER(
-      optimization_guide_common::mojom::LogSource::NTP_MODULE,
-      OptimizationGuideLogger::GetInstance())
-      << log;
-}
+                        const std::string& remaining_hours) {}
 
 void LogModuleError(const base::Feature& feature,
-                    const std::string& error_message) {
-  OPTIMIZATION_GUIDE_LOGGER(
-      optimization_guide_common::mojom::LogSource::NTP_MODULE,
-      OptimizationGuideLogger::GetInstance())
-      << feature.name << " error: " << error_message;
-}
+                    const std::string& error_message) {}
 
 bool IsTopSitesEnabled(Profile* profile) {
   return !IsCustomLinksEnabled(profile);

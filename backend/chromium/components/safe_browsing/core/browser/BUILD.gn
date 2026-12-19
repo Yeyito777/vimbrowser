@@ -51,32 +51,6 @@ source_set("browser") {
 # which :browser depends on, depends on this.
 # TODO(crbug.com/40770425): Consider folding all of three these together into
 # :browser, along with the rest of //components/safe_browsing/core/browser.
-source_set("verdict_cache_manager") {
-  sources = [
-    "verdict_cache_manager.cc",
-    "verdict_cache_manager.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-  deps = [
-    "//base",
-    "//components/content_settings/core/browser",
-    "//components/history/core/browser",
-    "//components/keyed_service/core",
-    "//components/prefs",
-    "//components/safe_browsing/core/browser:sync_observer",
-    "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
-    "//components/safe_browsing/core/browser/hashprefix_realtime:hash_realtime_cache",
-    "//components/safe_browsing/core/common",
-    "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
-    "//components/safe_browsing/core/common/proto:csd_proto",
-    "//components/safe_browsing/core/common/proto:realtimeapi_proto",
-    "//components/safe_browsing/core/common/proto:safebrowsingv5_proto",
-    "//url",
-  ]
-}
-
 source_set("referrer_chain_provider") {
   sources = [ "referrer_chain_provider.h" ]
 

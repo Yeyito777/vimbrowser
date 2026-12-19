@@ -45,7 +45,6 @@ ts_library("build_ts") {
     "//chrome/browser/resources/media_router/cast_feedback:build_ts",
     "//chrome/browser/resources/new_tab_shared:build_ts",
     "//chrome/browser/resources/omnibox_popup:build_ts",
-    "//chrome/browser/resources/on_device_internals:build_ts",
     "//chrome/browser/resources/pdf:build_ts",
     "//chrome/browser/resources/profile_internals:build_ts",
     "//chrome/browser/resources/side_panel/shared:build_ts",

@@ -21,10 +21,6 @@
 #include "components/language_detection/core/constants.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
 
-#if BUILDFLAG(BUILD_WITH_TFLITE_LIB)
-#include "components/language_detection/core/language_detection_resolver.h"
-#include "third_party/tflite_support/src/tensorflow_lite_support/cc/task/text/nlclassifier/nl_classifier.h"
-#endif
 
 namespace language_detection {
 namespace {
@@ -72,43 +68,7 @@ LanguageDetectionModel::LoadModelFromFile(base::File model_file,
 
   recorder.set_state(LanguageDetectionModelState::kModelFileValid);
 
-#if !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
   return std::nullopt;
-#else
-  tflite::task::text::NLClassifierOptions options;
-  options.set_input_tensor_index(0);
-  options.set_output_score_tensor_index(0);
-  options.set_output_label_tensor_index(2);
-
-  options.mutable_base_options()
-      ->mutable_compute_settings()
-      ->mutable_tflite_settings()
-      ->mutable_cpu_settings()
-      ->set_num_threads(num_threads);
-
-  base::ElapsedTimer timer;
-// Windows doesn't support using mmap for the language detection model.
-  options.mutable_base_options()
-      ->mutable_model_file()
-      ->mutable_file_descriptor_meta()
-      ->set_fd(model_file.GetPlatformFile());
-
-  auto statusor_classifier =
-      tflite::task::text::nlclassifier::NLClassifier::CreateFromOptions(
-          options, CreateLangIdResolver());
-  if (!statusor_classifier.ok()) {
-    LOCAL_HISTOGRAM_BOOLEAN("LanguageDetection.TFLiteModel.InvalidModelFile",
-                            true);
-    return std::nullopt;
-  }
-  base::UmaHistogramTimes("LanguageDetection.TFLiteModel.Create.Duration",
-                          timer.Elapsed());
-
-  recorder.set_state(LanguageDetectionModelState::kModelAvailable);
-
-  return std::make_pair(std::move(statusor_classifier).value(),
-                        model_file.GetLength());
-#endif  // !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 
 LanguageDetectionModel::LanguageDetectionModel()
@@ -126,45 +86,7 @@ std::vector<Prediction> LanguageDetectionModel::Predict(
   base::ElapsedTimer timer;
 
   CHECK(IsAvailable());
-#if !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
   return {Prediction(kUnknownLanguageCode, 0.0)};
-#else
-
-  size_t convert_length = std::min(kModelTruncationLength, contents.length());
-  std::string utf8_contents;
-  base::UTF16ToUTF8(contents.data(), convert_length, &utf8_contents);
-
-  // TFLite expects all strings to be aligned to 4 bytes.
-  constexpr size_t kAlignTo = sizeof(int32_t);
-  if (utf8_contents.size() % kAlignTo != 0) {
-    // Pad the input string to be aligned for TFLite
-    utf8_contents +=
-        std::string(kAlignTo - utf8_contents.size() % kAlignTo, ' ');
-  }
-
-  auto status_or_categories =
-      lang_detection_model_->ClassifyText(utf8_contents);
-  base::UmaHistogramTimes("LanguageDetection.TFLiteModel.ClassifyText.Duration",
-                          timer.Elapsed());
-  base::UmaHistogramCounts1M("LanguageDetection.TFLiteModel.ClassifyText.Size",
-                             utf8_contents.size());
-  base::UmaHistogramCounts1M(
-      "LanguageDetection.TFLiteModel.ClassifyText.Size.PreTruncation",
-      contents.size());
-  bool detected =
-      status_or_categories.ok() && !status_or_categories.value().empty();
-  base::UmaHistogramBoolean(
-      "LanguageDetection.TFLiteModel.ClassifyText.Detected", detected);
-  if (!detected) {
-    return {Prediction(kUnknownLanguageCode, 0.0)};
-  }
-  std::vector<Prediction> predictions;
-  predictions.reserve(status_or_categories.value().size());
-  for (const auto& category : status_or_categories.value()) {
-    predictions.emplace_back(category.class_name, category.score);
-  }
-  return predictions;
-#endif  // !BUILDFLAG(BUILD_WITH_TFLITE_LIB)
 }
 
 std::vector<Prediction> LanguageDetectionModel::PredictWithScan(

@@ -251,9 +251,9 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/history",
     "//chrome/browser/lookalikes",
     "//chrome/browser/media/webrtc",
+    "//chrome/browser/navigation_predictor",
     "//chrome/browser/notifications",
     "//chrome/browser/omnibox",
-    "//chrome/browser/optimization_guide",
     "//chrome/browser/origin_trials",
     "//chrome/browser/permissions",
     "//chrome/browser/persisted_state_db",
@@ -296,7 +296,6 @@ source_set("profiles_extra_parts_impl") {
     "//components/commerce/core:persisted_state_db_content_proto",
     "//components/enterprise/content",
     "//components/omnibox/browser",
-    "//components/optimization_guide/core",
     "//components/permissions:permissions_common",
     "//components/policy/content",
     "//components/policy/content:safe_sites_navigation_throttle",
@@ -320,7 +319,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/device_api",
     "//chrome/browser/devtools",
     "//chrome/browser/feedback",
-    "//chrome/browser/private_ai",
     "//chrome/browser/search",
     "//chrome/browser/search_engine_choice",
     "//chrome/browser/themes",
@@ -375,8 +373,7 @@ source_set("profiles_extra_parts_impl") {
     deps += [ "//chrome/browser/captive_portal" ]
   }
 
-  deps += [
-  ]
+  deps += []
 }
 
 source_set("profile_downloader") {
