@@ -2979,12 +2979,9 @@ Tagged<Object> Isolate::UnwindAndFindHandler() {
           // call is still stored in the isolate, so we can just load it from
           // there.
           Address fast_call_pc = isolate_data()->fast_c_call_caller_pc();
-          std::optional<Tagged<GcSafeCode>> result =
+          Tagged<GcSafeCode> caller_code =
               inner_pointer_to_code_cache()->GetCacheEntry(fast_call_pc)->code;
-
-          CHECK(!result->is_null());
-
-          Tagged<GcSafeCode> caller_code = result.value();
+          CHECK(!caller_code.is_null());
           int caller_offset =
               caller_code->GetOffsetFromInstructionStart(this, fast_call_pc);
           // Check if there is actually an exception handler registered at the

@@ -8,9 +8,12 @@
 #include "src/execution/frames.h"
 // Include the non-inl header before the rest of the headers.
 
+#include <memory>
 #include <optional>
+#include <variant>
 
 #include "src/base/memory.h"
+#include "src/codegen/maglev-safepoint-table.h"
 #include "src/execution/frame-constants.h"
 #include "src/execution/isolate.h"
 #include "src/execution/pointer-authentication.h"
@@ -21,60 +24,22 @@ namespace internal {
 
 class InnerPointerToCodeCache final {
  public:
+  // A profiler signal can interrupt a stack walk. Code lookups must not
+  // allocate or mutate the GC walker's decoded stack maps. Keep the latter
+  // independently keyed and only materialize them for visited optimized PCs.
+  struct StackMap {
+    Address pc = kNullAddress;
+    std::variant<SafepointEntry, MaglevSafepointEntry> entry;
+  };
+
   struct Entry {
-    enum Kind { kSafepoint, kMaglevSafepoint };
-    Address inner_pointer{kNullAddress};
-    // TODO(jkummerow): The std::optional needs 8 bytes to store presence of
-    // the value; we could just use Smi::zero() as sentinel instead.
-    std::optional<Tagged<GcSafeCode>> code;
-    Kind safepoint_kind{kSafepoint};
-    union {
-      SafepointEntry safepoint_entry = {};
-      MaglevSafepointEntry maglev_safepoint_entry;
-    };
+    Address inner_pointer = kNullAddress;
+    Tagged<GcSafeCode> code;
+    std::unique_ptr<StackMap> stack_map;
 
-    Entry() = default;
-    ~Entry() {
-      if (safepoint_kind == kSafepoint) {
-        safepoint_entry.~SafepointEntry();
-      } else {
-        DCHECK_EQ(safepoint_kind, kMaglevSafepoint);
-        maglev_safepoint_entry.~MaglevSafepointEntry();
-      }
-    }
-
-    bool safepoint_is_initialized() const {
-      if (safepoint_kind == kSafepoint) {
-        return safepoint_entry.is_initialized();
-      } else {
-        DCHECK_EQ(safepoint_kind, kMaglevSafepoint);
-        return maglev_safepoint_entry.is_initialized();
-      }
-    }
-
-    void ToSafepoint() {
-      if (safepoint_kind == kSafepoint) return;
-      DCHECK_EQ(safepoint_kind, kMaglevSafepoint);
-      maglev_safepoint_entry.~MaglevSafepointEntry();
-      new (&safepoint_entry) SafepointEntry();
-      safepoint_kind = kSafepoint;
-    }
-
-    void ToMaglevSafepoint() {
-      if (safepoint_kind == kMaglevSafepoint) return;
-      DCHECK_EQ(safepoint_kind, kSafepoint);
-      safepoint_entry.~SafepointEntry();
-      new (&maglev_safepoint_entry) MaglevSafepointEntry();
-      safepoint_kind = kMaglevSafepoint;
-    }
-
-    void ResetSafepoint() {
-      if (safepoint_kind == kSafepoint) {
-        safepoint_entry.Reset();
-      } else {
-        DCHECK_EQ(safepoint_kind, kMaglevSafepoint);
-        maglev_safepoint_entry.Reset();
-      }
+    StackMap& GetStackMap() {
+      if (!stack_map) stack_map = std::make_unique<StackMap>();
+      return *stack_map;
     }
   };
 
@@ -85,13 +50,7 @@ class InnerPointerToCodeCache final {
 
   void Flush() {
     for (Entry& slot : cache_) {
-      if (slot.safepoint_kind == Entry::kSafepoint) {
-        slot.safepoint_entry.ReleaseData();
-        slot.safepoint_entry.Reset();
-      } else {
-        DCHECK_EQ(slot.safepoint_kind, Entry::kMaglevSafepoint);
-        slot.maglev_safepoint_entry.Reset();
-      }
+      slot.stack_map.reset();
       slot.inner_pointer = kNullAddress;
     }
   }
