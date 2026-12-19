@@ -350,7 +350,7 @@ class MaglevGraphBuilder {
   // Return true if the given offset is a merge point, i.e. there are jumps
   // targetting it.
   bool IsOffsetAMergePoint(int offset) const {
-    return merge_states_[offset] != nullptr;
+    return target_at(offset).merge != nullptr;
   }
 
   ValueNode* GetContextAtDepth(ValueNode* context, size_t depth);
@@ -397,7 +397,7 @@ class MaglevGraphBuilder {
 
   MergePointInterpreterFrameState* GetCatchBlockFrameState() {
     DCHECK(IsInsideTryBlock());
-    return merge_states_[catch_block_stack_.top().handler];
+    return target_at(catch_block_stack_.top().handler).merge;
   }
   CatchBlockDetails GetCurrentTryCatchBlock();
 
@@ -1885,12 +1885,11 @@ class MaglevGraphBuilder {
   // finishing the peel. This is needed since in the next iteration the
   // predecessor might not be dead.
   void DecrementDeadPredecessorAndAccountForPeeling(uint32_t offset) {
-    DCHECK_LE(offset, bytecode().length());
-    DCHECK_GT(predecessor_count_[offset], 0);
-    DCHECK_IMPLIES(merge_states_[offset],
-                   merge_states_[offset]->predecessor_count() ==
-                       predecessor_count_[offset] - 1);
-    predecessor_count_[offset]--;
+    BlockTarget& site = target_at(offset);
+    DCHECK_GT(site.predecessors, 0);
+    DCHECK_IMPLIES(site.merge,
+                   site.merge->predecessor_count() == site.predecessors - 1);
+    site.predecessors--;
     if (in_peeled_iteration()) {
       decremented_predecessor_offsets_.push_back(offset);
     } else {
@@ -1899,33 +1898,30 @@ class MaglevGraphBuilder {
   }
   // Set the number of predecessors initially.
   void InitializePredecessorCount(uint32_t offset, int amount) {
-    DCHECK_LE(offset, bytecode().length());
-    DCHECK_NULL(merge_states_[offset]);
-    predecessor_count_[offset] = amount;
+    BlockTarget& site = target_at(offset);
+    DCHECK_NULL(site.merge);
+    site.predecessors = amount;
   }
   void UpdatePredecessorCount(uint32_t offset, int diff) {
-    DCHECK_LE(offset, bytecode().length());
-    DCHECK_LE(0, static_cast<int64_t>(predecessor_count_[offset]) + diff);
-    DCHECK_IMPLIES(merge_states_[offset],
-                   merge_states_[offset]->predecessor_count() ==
-                       predecessor_count_[offset] + diff);
-    uint32_t updated_pred_count = predecessor_count_[offset] + diff;
+    BlockTarget& site = target_at(offset);
+    DCHECK_LE(0, static_cast<int64_t>(site.predecessors) + diff);
+    DCHECK_IMPLIES(site.merge,
+                   site.merge->predecessor_count() == site.predecessors + diff);
+    uint32_t updated_pred_count = site.predecessors + diff;
     if (updated_pred_count > NodeBase::kMaxInputs) {
       should_abort_compilation_ = true;
       return;
     }
-    predecessor_count_[offset] = updated_pred_count;
+    site.predecessors = updated_pred_count;
   }
   uint32_t predecessor_count(uint32_t offset) {
-    DCHECK_LE(offset, bytecode().length());
+    BlockTarget& site = target_at(offset);
     DCHECK_IMPLIES(!decremented_predecessor_offsets_.empty(),
                    in_peeled_iteration());
-    uint32_t actual = predecessor_count_[offset];
-    DCHECK_IMPLIES(merge_states_[offset],
-                   merge_states_[offset]->predecessor_count() == actual);
+    uint32_t actual = site.predecessors;
+    DCHECK_IMPLIES(site.merge, site.merge->predecessor_count() == actual);
     return actual;
   }
-  uint32_t* predecessor_count_;
 
   int peeled_iteration_count_ = 0;
   bool any_peeled_loop_ = false;
@@ -1951,15 +1947,13 @@ class MaglevGraphBuilder {
   }
   bool is_loop_effect_tracking() { return loop_effects_; }
   LoopEffects* loop_effects_ = nullptr;
-  ZoneDeque<LoopEffects*> loop_effects_stack_;
+  SmallZoneVector<LoopEffects*, 4> loop_effects_stack_;
 
   // When processing the peeled iteration of a loop, we need to reset the
   // decremented predecessor counts inside of the loop before processing the
   // body again. For this, we record offsets where we decremented the
   // predecessor count.
   ZoneVector<int> decremented_predecessor_offsets_;
-  // The set of loop headers for which we decided to do loop peeling.
-  BitVector loop_headers_to_peel_;
 
   // Current block information.
   bool in_prologue_ = true;
@@ -1980,8 +1974,19 @@ class MaglevGraphBuilder {
 
   AllocationBlock* current_allocation_block_ = nullptr;
 
-  BasicBlockRef* jump_targets_;
-  MergePointInterpreterFrameState** merge_states_;
+  // A fixed site per instruction plus a final exit site. BasicBlockRef
+  // lists rely on these addresses remaining stable during graph building.
+  struct BlockTarget {
+    BasicBlockRef refs;
+    MergePointInterpreterFrameState* merge = nullptr;
+    uint32_t predecessors = 1;
+    bool peel = false;
+  };
+  base::Vector<BlockTarget> targets_;
+
+  BlockTarget& target_at(uint32_t offset) const {
+    return targets_[bytecode_analysis_.TargetIndex(offset)];
+  }
 
   InterpreterFrameState current_interpreter_frame_;
   SpeculationMode current_speculation_mode_ =
@@ -2011,7 +2016,7 @@ class MaglevGraphBuilder {
     int end;
     int handler;
   };
-  ZoneStack<HandlerTableEntry> catch_block_stack_;
+  SmallZoneVector<HandlerTableEntry, 4> catch_block_stack_;
 
 #ifdef DEBUG
   bool IsNodeCreatedForThisBytecode(ValueNode* node) const;
