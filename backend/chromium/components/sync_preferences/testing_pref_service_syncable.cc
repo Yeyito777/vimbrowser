@@ -13,7 +13,7 @@
 #include "testing/gtest/include/gtest/gtest.h"
 
 template <>
-TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
+TestingPrefServiceBase<PrefService,
                        user_prefs::PrefRegistrySyncable>::
     TestingPrefServiceBase(
         scoped_refptr<TestingPrefStore> managed_prefs,
@@ -22,7 +22,7 @@ TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
         scoped_refptr<TestingPrefStore> recommended_prefs,
         scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
         PrefNotifierImpl* pref_notifier)
-    : sync_preferences::PrefServiceSyncable(
+    : PrefService(
           std::unique_ptr<PrefNotifierImpl>(pref_notifier),
           std::make_unique<PrefValueStore>(managed_prefs,
                                            supervised_user_prefs,
@@ -33,10 +33,9 @@ TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
                                            pref_notifier),
           user_prefs,
           pref_registry,
-          /*pref_model_associator_client=*/nullptr,
           base::BindRepeating(
               &TestingPrefServiceBase<
-                  PrefServiceSyncable,
+                  PrefService,
                   user_prefs::PrefRegistrySyncable>::HandleReadError),
           false),
       managed_prefs_(managed_prefs),
@@ -62,7 +61,7 @@ TestingPrefServiceSyncable::TestingPrefServiceSyncable(
     scoped_refptr<TestingPrefStore> recommended_prefs,
     scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
     std::unique_ptr<PrefNotifierImpl> pref_notifier)
-    : TestingPrefServiceBase<PrefServiceSyncable,
+    : TestingPrefServiceBase<PrefService,
                              user_prefs::PrefRegistrySyncable>(
           managed_prefs,
           supervised_user_prefs,

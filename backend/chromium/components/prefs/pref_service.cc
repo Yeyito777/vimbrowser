@@ -28,6 +28,7 @@
 #include "base/values.h"
 #include "components/prefs/default_pref_store.h"
 #include "components/prefs/json_pref_store.h"
+#include "components/prefs/overlay_user_pref_store.h"
 #include "components/prefs/pref_notifier_impl.h"
 #include "components/prefs/pref_registry.h"
 
@@ -518,6 +519,25 @@ void PrefService::SetUserPrefValue(std::string_view path,
   }
 
   user_pref_store_->SetValue(path, std::move(new_value), GetWriteFlags(pref));
+}
+
+std::unique_ptr<PrefService> PrefService::CreateIncognitoOverlay(
+    const std::vector<const char*>& persistent_pref_names) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  auto overlay =
+      base::MakeRefCounted<OverlayUserPrefStore>(user_pref_store_.get());
+  for (const char* key : persistent_pref_names) {
+    overlay->RegisterPersistentPref(key);
+  }
+
+  // The registry no longer carries per-service observer callbacks. Share it,
+  // but give the overlay a separate notifier and preference value cache.
+  auto notifier = std::make_unique<PrefNotifierImpl>();
+  auto values = pref_value_store_->CloneForIncognito(
+      overlay, pref_registry_->defaults(), notifier.get());
+  return std::make_unique<PrefService>(
+      std::move(notifier), std::move(values), std::move(overlay), pref_registry_,
+      read_error_callback_, /*async=*/false);
 }
 
 void PrefService::UpdateCommandLinePrefStore(

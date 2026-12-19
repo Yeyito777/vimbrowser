@@ -17,9 +17,6 @@
 #include "base/strings/string_util.h"
 #include "base/values.h"
 #include "components/sync/base/features.h"
-#include "components/sync/service/sync_service.h"
-#include "components/sync/service/sync_user_settings.h"
-#include "components/sync_preferences/pref_model_associator_client.h"
 #include "components/sync_preferences/preferences_merge_helper.h"
 #include "components/sync_preferences/syncable_prefs_database.h"
 
@@ -65,7 +62,7 @@ void DualLayerUserPrefStore::UnderlyingPrefStoreObserver::OnPrefValueChanged(
   // Note: The effective value will not change if this is a write to the local
   // store, but the account store has a value that overrides it.
   if (!is_account_store_ &&
-      outer_->GetAccountPrefStore()->GetValue(key, nullptr) &&
+      outer_->account_pref_store_->GetValue(key, nullptr) &&
       !outer_->IsPrefKeyMergeable(key)) {
     return;
   }
@@ -108,12 +105,12 @@ bool DualLayerUserPrefStore::UnderlyingPrefStoreObserver::
 DualLayerUserPrefStore::DualLayerUserPrefStore(
     scoped_refptr<PersistentPrefStore> local_pref_store,
     scoped_refptr<PersistentPrefStore> account_pref_store,
-    scoped_refptr<PrefModelAssociatorClient> pref_model_associator_client)
+    const SyncablePrefsDatabase& database)
     : local_pref_store_(std::move(local_pref_store)),
       account_pref_store_(std::move(account_pref_store)),
       local_pref_store_observer_(this, /*is_account_store=*/false),
       account_pref_store_observer_(this, /*is_account_store=*/true),
-      pref_model_associator_client_(pref_model_associator_client) {
+      database_(database) {
   local_pref_store_->AddObserver(&local_pref_store_observer_);
   account_pref_store_->AddObserver(&account_pref_store_observer_);
 }
@@ -121,15 +118,6 @@ DualLayerUserPrefStore::DualLayerUserPrefStore(
 DualLayerUserPrefStore::~DualLayerUserPrefStore() {
   account_pref_store_->RemoveObserver(&account_pref_store_observer_);
   local_pref_store_->RemoveObserver(&local_pref_store_observer_);
-}
-
-scoped_refptr<PersistentPrefStore> DualLayerUserPrefStore::GetLocalPrefStore() {
-  return local_pref_store_;
-}
-
-scoped_refptr<WriteablePrefStore>
-DualLayerUserPrefStore::GetAccountPrefStore() {
-  return account_pref_store_;
 }
 
 void DualLayerUserPrefStore::AddObserver(Observer* observer) {
@@ -434,52 +422,20 @@ void DualLayerUserPrefStore::OnStoreDeletionFromDisk() {
 
 bool DualLayerUserPrefStore::ShouldSetValueInAccountStore(
     std::string_view key) const {
-  // A preference `key` is added to account store only if it is syncable,  the
-  // corresponding pref type is active, and falls under the current user
-  // consent, i.e. "privacy-sensitive" prefs require history opt-in.
-
-  // Never write to the account store if it's not read from the account store.
   if (!ShouldGetValueFromAccountStore(key)) {
     return false;
   }
-  auto metadata = pref_model_associator_client_->GetSyncablePrefsDatabase()
-                      .GetSyncablePrefMetadata(key);
-  bool is_pref_type_enabled = false;
-  if (base::FeatureList::IsEnabled(syncer::kSyncPreferencesUseSelectedTypes)) {
-    if (metadata->data_type() == syncer::PREFERENCES ||
-        metadata->data_type() == syncer::PRIORITY_PREFERENCES) {
-      is_pref_type_enabled = GetInterestingUserSelectedTypes().Has(
-          syncer::UserSelectableType::kPreferences);
-    }
-  } else {
-    is_pref_type_enabled = active_types_.contains(metadata->data_type());
-  }
-  if (!is_pref_type_enabled &&
-      // Checks if the pref already exists in the account store.
-      // This is to handle cases where a pref might pre-exist before
-      // `is_pref_type_enabled` can be correctly computed and the type is
-      // considered enabled.
-      !account_pref_store_->GetValue(key, nullptr)) {
-    return false;
-  }
-  return true;
+  // No type is actively syncing. Preserve the on-disk selection and
+  // continue updating pre-existing account overrides in either feature mode.
+  return account_pref_store_->GetValue(key, nullptr) ||
+         (base::FeatureList::IsEnabled(syncer::kSyncPreferencesUseSelectedTypes) &&
+          GetInterestingUserSelectedTypes().Has(
+              syncer::UserSelectableType::kPreferences));
 }
 
 bool DualLayerUserPrefStore::ShouldGetValueFromAccountStore(
     std::string_view key) const {
-  // A preference `key` is queried from account store only if it is syncable and
-  // falls under the current user consent, i.e. "privacy-sensitive" prefs
-  // require history opt-in.
-  // Note: There is no check if the pref type is active because they are
-  // determined only after the Sync machinery is initialized, but account-store
-  // values need to be applied even before that.
-
-  if (!pref_model_associator_client_) {
-    // Safer this way.
-    return false;
-  }
-  auto metadata = pref_model_associator_client_->GetSyncablePrefsDatabase()
-                      .GetSyncablePrefMetadata(key);
+  auto metadata = database_->GetSyncablePrefMetadata(key);
   // Checks if the pref is a syncable pref.
   if (!metadata.has_value()) {
     return false;
@@ -496,97 +452,15 @@ bool DualLayerUserPrefStore::ShouldGetValueFromAccountStore(
       metadata->data_type() == syncer::PRIORITY_PREFERENCES &&
       !GetInterestingUserSelectedTypes().Has(
           syncer::UserSelectableType::kPreferences) &&
-      !pref_model_associator_client_->GetSyncablePrefsDatabase()
-           .IsPreferenceAlwaysSyncing(key)) {
+      !database_->IsPreferenceAlwaysSyncing(key)) {
     return false;
   }
   return true;
 }
 
-void DualLayerUserPrefStore::EnableType(syncer::DataType data_type) {
-  CHECK(data_type == syncer::PREFERENCES ||
-        data_type == syncer::PRIORITY_PREFERENCES
-  );
-  active_types_.insert(data_type);
-}
-
-void DualLayerUserPrefStore::DisableTypeAndClearAccountStore(
-    syncer::DataType data_type) {
-  CHECK(data_type == syncer::PREFERENCES ||
-        data_type == syncer::PRIORITY_PREFERENCES
-  );
-  active_types_.erase(data_type);
-
-  if (!pref_model_associator_client_) {
-    // No pref is treated as syncable in this case. No need to clear the account
-    // store.
-    return;
-  }
-
-  // Clear all synced preferences from the account store.
-  for (const std::string& pref_name : GetPrefNamesInAccountStore()) {
-    std::optional<SyncablePrefMetadata> metadata =
-        pref_model_associator_client_->GetSyncablePrefsDatabase()
-            .GetSyncablePrefMetadata(pref_name);
-    CHECK(metadata.has_value());
-    if (metadata->data_type() != data_type) {
-      continue;
-    }
-    const base::Value* value = nullptr;
-    // Should only notify observers if the effective value changes.
-    // Note: A notification is still sent if a pref goes from an
-    // explicitly-set value to an equal default value.
-    // Note: If the pref requires history opt-in, but history sync is
-    // disabled, GetValue() will not return the account value, and in case
-    // no value for the pref exists in the local store, no notification should
-    // be sent out.
-    bool should_notify = GetValue(pref_name, &value);
-    if (const base::Value* local_value = nullptr;
-        value && local_pref_store_->GetValue(pref_name, &local_value)) {
-      should_notify = (*local_value != *value);
-    }
-    {
-      base::AutoReset<bool> setting_prefs(&is_setting_prefs_, true);
-      // The write flags only affect persistence, and the default flag is the
-      // safer choice.
-      account_pref_store_->RemoveValue(
-          pref_name, WriteablePrefStore::DEFAULT_PREF_WRITE_FLAGS);
-      merged_prefs_.RemoveValue(pref_name);
-    }
-    if (should_notify) {
-      observers_.NotifyAllowReentrancy(&PrefStore::Observer::OnPrefValueChanged,
-                                       pref_name);
-    }
-  }
-
-  if (active_types_.empty()) {
-    // Clear the account store of any garbage value without notifications. This
-    // can happen if a previously syncable pref was persisted to the account
-    // store but is no longer syncable.
-    // TODO(crbug.com/40067768): Look into if the garbage values can cleared on
-    // browser startup.
-
-    // Since there's no direct way to clear the pref store or get a list of all
-    // keys (because of the dotted paths) and `RemoveValuesByPrefixSilently("")`
-    // is disallowed, the following workaround is used to clear the store.
-    for (auto [key, value] : account_pref_store_->GetValues()) {
-      account_pref_store_->RemoveValuesByPrefixSilently(key);
-    }
-    // Clear the user selected types pref in the local store.
-    // TODO(crbug.com/464008640): Consider removing this, since the selected
-    // types should get cleared anyway when sync is disabled.
-    SetInterestingUserSelectedTypes(syncer::UserSelectableTypeSet());
-  }
-}
-
 bool DualLayerUserPrefStore::IsPrefKeyMergeable(std::string_view key) const {
-  if (!pref_model_associator_client_) {
-    return false;
-  }
-  const auto& syncable_prefs_database =
-      pref_model_associator_client_->GetSyncablePrefsDatabase();
-  return syncable_prefs_database.IsPreferenceSyncable(key) &&
-         syncable_prefs_database.IsPreferenceMergeable(key);
+  const auto metadata = database_->GetSyncablePrefMetadata(key);
+  return metadata && metadata->merge_behavior() != MergeBehavior::kNone;
 }
 
 const base::Value* DualLayerUserPrefStore::MaybeMerge(
@@ -594,7 +468,8 @@ const base::Value* DualLayerUserPrefStore::MaybeMerge(
     const base::Value& local_value,
     const base::Value& account_value) const {
   // Return the account value if `pref_name` is not mergeable.
-  if (!IsPrefKeyMergeable(pref_name)) {
+  const auto metadata = database_->GetSyncablePrefMetadata(pref_name);
+  if (!metadata || metadata->merge_behavior() == MergeBehavior::kNone) {
     return &account_value;
   }
 
@@ -606,7 +481,7 @@ const base::Value* DualLayerUserPrefStore::MaybeMerge(
   // 2. Avoid removing the entry from `merged_prefs_` every time pref is
   // updated.
   base::Value merged_value =
-      helper::MergePreference(pref_model_associator_client_.get(), pref_name,
+      helper::MergePreference(metadata->merge_behavior(),
                               local_value, account_value);
 
   // Add to `merged_prefs_` only if value doesn't already exist. This is done
@@ -642,8 +517,7 @@ std::pair<base::Value, base::Value> DualLayerUserPrefStore::UnmergeValue(
 
   // Note: There is no "standard" unmerging logic for list or scalar prefs.
   // TODO(crbug.com/40256874): Allow support for custom unmerge logic.
-  if (pref_model_associator_client_->GetSyncablePrefsDatabase()
-          .GetSyncablePrefMetadata(pref_name)
+  if (database_->GetSyncablePrefMetadata(pref_name)
           ->merge_behavior() == MergeBehavior::kMergeableDict) {
     // Per crbug.com/1430854, it is possible for the value to not be of dict
     // type. However, in this case, whatever is the type of `value` it's bound
@@ -694,10 +568,6 @@ std::vector<std::string> DualLayerUserPrefStore::GetPrefNamesInAccountStore()
     const {
   std::vector<std::string> keys;
 
-  if (!pref_model_associator_client_) {
-    return keys;
-  }
-
   // GetValues() returns a dict which is set using SetByDottedPaths(). That
   // means, a key "a.b.c" is presented as: `{'a': {'b': {'c': ... }}}`. This
   // util recurses over the nested dicts with keys being joined with a dot, till
@@ -709,8 +579,7 @@ std::vector<std::string> DualLayerUserPrefStore::GetPrefNamesInAccountStore()
     // Checks if `key` is a pref name using syncable pref database. This is
     // different from ShouldSetValueInAccountStore() which checks whether or not
     // a pref should synced right now based on enabled DataTypes.
-    if (pref_model_associator_client_->GetSyncablePrefsDatabase()
-            .IsPreferenceSyncable(key)) {
+    if (database_->IsPreferenceSyncable(key)) {
       keys.push_back(key);
     } else if (value.is_dict()) {
       for (auto [k, v] : value.GetDict()) {
@@ -726,54 +595,9 @@ std::vector<std::string> DualLayerUserPrefStore::GetPrefNamesInAccountStore()
   return keys;
 }
 
-base::flat_set<syncer::DataType> DualLayerUserPrefStore::GetActiveTypesForTest()
-    const {
-  return active_types_;
-}
-
 bool DualLayerUserPrefStore::IsHistorySyncEnabled() const {
   return GetInterestingUserSelectedTypes().Has(
       syncer::UserSelectableType::kHistory);
-}
-
-bool DualLayerUserPrefStore::IsHistorySyncEnabledForTest() const {
-  return IsHistorySyncEnabled();
-}
-
-void DualLayerUserPrefStore::SetIsHistorySyncEnabledForTest(
-    bool is_history_sync_enabled) {
-  syncer::UserSelectableTypeSet user_selected_types =
-      GetInterestingUserSelectedTypes();
-  if (is_history_sync_enabled) {
-    user_selected_types.Put(syncer::UserSelectableType::kHistory);
-  } else {
-    user_selected_types.Remove(syncer::UserSelectableType::kHistory);
-  }
-  SetUserSelectedTypesForTest(user_selected_types);
-}
-
-syncer::UserSelectableTypeSet
-DualLayerUserPrefStore::GetUserSelectedTypesForTest() const {
-  return GetInterestingUserSelectedTypes();
-}
-
-void DualLayerUserPrefStore::SetUserSelectedTypesForTest(
-    syncer::UserSelectableTypeSet user_selected_types) {
-  SetInterestingUserSelectedTypes(user_selected_types);
-}
-
-
-void DualLayerUserPrefStore::SetInterestingUserSelectedTypes(
-    syncer::UserSelectableTypeSet user_selected_types) {
-  // This is stored in the local pref store for early availability to be able to
-  // decide whether to expose values of account priority prefs and
-  // history-scoped prefs.
-  CHECK(kInterestingUserSelectableTypes.HasAll(user_selected_types));
-  local_pref_store_->SetValueSilently(
-      kUserSelectedTypesPrefName,
-      base::Value(
-          syncer::UserSelectableTypeSetToValueList(user_selected_types)),
-      WriteablePrefStore::DEFAULT_PREF_WRITE_FLAGS);
 }
 
 syncer::UserSelectableTypeSet
@@ -790,89 +614,6 @@ DualLayerUserPrefStore::GetInterestingUserSelectedTypes() const {
       kInterestingUserSelectableTypes);
 }
 
-
-void DualLayerUserPrefStore::OnSyncServiceInitialized(
-    syncer::SyncService* sync_service) {
-  sync_service->AddObserver(this);
-  // `sync_service` init should be considered as a state change.
-  OnStateChanged(sync_service);
-}
-
-void DualLayerUserPrefStore::OnStateChanged(syncer::SyncService* sync_service) {
-  syncer::UserSelectableTypeSet user_selected_types =
-      sync_service->GetUserSettings()->GetSelectedTypes();
-  // Only retain the concerning types.
-  user_selected_types.RetainAll(kInterestingUserSelectableTypes);
-
-
-  if (user_selected_types == GetInterestingUserSelectedTypes()
-  ) {
-    return;
-  }
-
-  if (!pref_model_associator_client_) {
-    SetInterestingUserSelectedTypes(user_selected_types);
-    return;
-  }
-
-  // Store the old values for account prefs in a map and only inform the
-  // observers if the effective values change.
-  // Note: std::optional is used as the value type since it makes the
-  // comparison with the new values easier.
-  std::map<std::string, std::optional<base::Value>> old_values;
-  for (const std::string& pref_name : GetPrefNamesInAccountStore()) {
-    auto metadata = pref_model_associator_client_->GetSyncablePrefsDatabase()
-                        .GetSyncablePrefMetadata(pref_name);
-    CHECK(metadata.has_value());
-    if (const base::Value* value = nullptr; GetValue(pref_name, &value)) {
-      old_values.emplace(pref_name, value->Clone());
-    } else {
-      // Put in std::nullopt to mark pref not existing in the store. This
-      // helps avoid an extra call to GetPrefNamesInAccount() later.
-      old_values.emplace(pref_name, std::nullopt);
-    }
-  }
-
-  SetInterestingUserSelectedTypes(user_selected_types);
-
-  // The sync state change might have changed the effective value. Compare the
-  // old and new values and notify the observers if they change.
-  for (const auto& [pref_name, old_value] : old_values) {
-    std::optional<base::Value> new_value;
-    if (const base::Value* value = nullptr; GetValue(pref_name, &value)) {
-      new_value = value->Clone();
-    }
-
-    // Only notify the observers if the effective value is changing.
-    if (old_value != new_value) {
-      observers_.NotifyAllowReentrancy(&PrefStore::Observer::OnPrefValueChanged,
-                                       pref_name);
-    }
-  }
-}
-
-void DualLayerUserPrefStore::OnSyncShutdown(syncer::SyncService* sync_service) {
-  // Pref service and hence the pref store outlives sync service.
-  sync_service->RemoveObserver(this);
-}
-
-void DualLayerUserPrefStore::SetValueInAccountStoreOnly(std::string_view key,
-                                                        base::Value value,
-                                                        uint32_t flags) {
-  const base::Value* initial_value = nullptr;
-  // Only notify if the effective value actually changes.
-  bool should_notify =
-      !GetValue(key, &initial_value) || (*initial_value != value);
-  {
-    base::AutoReset<bool> setting_prefs(&is_setting_prefs_, true);
-    account_pref_store_->SetValue(key, std::move(value), flags);
-  }
-
-  if (should_notify) {
-    observers_.NotifyAllowReentrancy(&PrefStore::Observer::OnPrefValueChanged,
-                                     key);
-  }
-}
 
 bool DualLayerUserPrefStore::HasReadErrorDelegate() const {
   return read_error_delegate_.has_value();

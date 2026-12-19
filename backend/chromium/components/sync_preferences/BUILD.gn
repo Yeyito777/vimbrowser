@@ -14,28 +14,18 @@ static_library("sync_preferences") {
   sources = [
     "dual_layer_user_pref_store.cc",
     "dual_layer_user_pref_store.h",
-    "pref_model_associator.cc",
-    "pref_model_associator.h",
-    "pref_model_associator_client.h",
-    "pref_service_syncable.cc",
-    "pref_service_syncable.h",
-    "pref_service_syncable_factory.cc",
-    "pref_service_syncable_factory.h",
-    "pref_service_syncable_observer.h",
     "preferences_merge_helper.cc",
     "preferences_merge_helper.h",
     "syncable_prefs_database.cc",
     "syncable_prefs_database.h",
-    "synced_pref_observer.h",
   ]
 
   deps = [
     "//base",
-    "//components/policy/core/browser",
     "//components/pref_registry",
     "//components/prefs",
     "//components/signin/public/base",
-    "//components/sync",
+    "//components/sync/base",
   ]
 }
 

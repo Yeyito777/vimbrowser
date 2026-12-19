@@ -37,10 +37,6 @@ namespace policy {
 class ProfilePolicyConnector;
 }  // namespace policy
 
-namespace sync_preferences {
-class PrefServiceSyncable;
-}
-
 namespace user_prefs {
 class PrefRegistrySyncable;
 }
@@ -192,8 +188,8 @@ class ProfileImpl : public Profile {
   // `pref_change_registrar_` and others store pointers to `prefs_` and shall be
   // destructed first.
   scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry_;
-  std::unique_ptr<sync_preferences::PrefServiceSyncable> prefs_;
-  std::unique_ptr<sync_preferences::PrefServiceSyncable> dummy_otr_prefs_;
+  std::unique_ptr<PrefService> prefs_;
+  std::unique_ptr<PrefService> dummy_otr_prefs_;
   PrefChangeRegistrar pref_change_registrar_;
 
   std::map<OTRProfileID, std::unique_ptr<Profile>> otr_profiles_;

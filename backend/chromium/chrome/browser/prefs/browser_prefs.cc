@@ -137,7 +137,6 @@
 #include "components/sync/service/sync_prefs.h"
 #include "components/sync_device_info/device_info_prefs.h"
 #include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_registry.h"
-#include "components/sync_preferences/pref_service_syncable.h"
 #include "components/sync_sessions/session_sync_prefs.h"
 #include "components/tpcd/metadata/browser/prefs.h"
 #include "components/tracing/common/pref_names.h"

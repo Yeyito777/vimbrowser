@@ -33,6 +33,8 @@ class Page(http.server.BaseHTTPRequestHandler):
             self.prefetched.set()
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
+        if self.path == "/clear":
+            self.send_header("Clear-Site-Data", '"cookies", "storage"')
         self.end_headers()
         if self.path == "/links":
             self.wfile.write(b"""<!doctype html><title>links</title>
@@ -51,6 +53,8 @@ class Page(http.server.BaseHTTPRequestHandler):
                   a.remove();
                 }
                 </script>""")
+        elif self.path == "/clear":
+            self.wfile.write(b"<title>host-cleared</title>")
         elif self.path.startswith("/contexts/"):
             # Echo only the token assigned by this test. The browser must send
             # it with the first network request, before any JavaScript runs.
@@ -273,6 +277,30 @@ def exercise(release, root, env, url, restart, contexts=0):
             if result != ("1" if name else "-"):
                 raise AssertionError(f"{value} did not honor its own account prefs: {result}")
 
+        return tab
+
+    def check_clear_site_data(primary):
+        # Navigate in the named context with real HTTP clearing semantics.
+        # Both profiles have account_values overrides for the same preference.
+        opened = ipc("open-focus-context-tab", "host-test", url + "clear")
+        named = str(json.loads(opened)["active_tabid"])
+        until(lambda: "host-cleared" in ipc("js", named, "document.title"))
+        for tab, expected in ((named, "-/-/false/false/1"),
+                              (primary, "primary/host=primary/true/true/-")):
+            ipc("js", tab, """(() => {
+              window.hostCleared = 'pending';
+              Promise.all([indexedDB.databases(), caches.keys()]).then(([dbs, keys]) => {
+                window.hostCleared = [localStorage.getItem('host') || '-',
+                  document.cookie || '-', dbs.some(db => db.name === 'host'),
+                  keys.includes('host'), navigator.doNotTrack || '-'].join('/');
+              }).catch(error => window.hostCleared = String(error));
+              return 'started';
+            })()""")
+            until(lambda: 'pending' not in ipc("js", tab, "window.hostCleared"))
+            result = json.loads(ipc("js", tab, "window.hostCleared"))["result"]
+            if result != expected:
+                raise AssertionError(f"Clear-Site-Data expected {expected}, got {result}")
+
     try:
         until(lambda: Path(env["VIMBROWSER_IPC"]).is_socket() and ipc("status"),
               interval=0.01 if contexts else 0.1)
@@ -281,11 +309,12 @@ def exercise(release, root, env, url, restart, contexts=0):
             measurements = context_wave(ipc, until, url, contexts, restart, process.pid)
             measurements["ipc_ready_ms"] = ready_ms
         else:
-            check_context(None, "primary")
+            primary = check_context(None, "primary")
             check_context("host-test", "isolated")
             if not restart:
                 check_links()
             else:
+                check_clear_site_data(primary)
                 for name in ("linked", "dormant", "invalid", "file"):
                     attempt = subprocess.run(
                         ["./vimbrowser-ipc", "open-focus-context-tab", name, url + name],
@@ -464,8 +493,9 @@ def main():
             if xvfb:
                 xvfb.terminate()
                 xvfb.wait()
-    print("PASS cookies, localStorage, IndexedDB, CacheStorage, history, link hover/click,"
-          " relaunch, shutdown, stale deletion lists, invalid profiles and symlinks")
+    print("PASS cookies, localStorage, IndexedDB, CacheStorage, account prefs, Clear-Site-Data,"
+          " history, link hover/click, relaunch, shutdown, stale deletion lists,"
+          " invalid profiles and symlinks")
 
 
 if __name__ == "__main__":
