@@ -502,7 +502,6 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
 #include "chrome/browser/extensions/chrome_extension_cookies.h"
-#include "extensions/browser/api/web_request/web_request_api.h"
 #include "extensions/browser/extension_protocols.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_util.h"
@@ -534,7 +533,6 @@
 #include "chrome/browser/speech/extension_api/tts_engine_extension_api.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
 #include "chrome/browser/web_applications/web_app_utils.h"
-#include "extensions/browser/api/web_request/web_request_proxying_webtransport.h"
 #include "extensions/common/user_script.h"
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
@@ -1946,17 +1944,8 @@ bool ChromeContentBrowserClient::HasCustomSchemeHandler(
 
 bool ChromeContentBrowserClient::HasWebRequestAPIProxy(
     content::BrowserContext* browser_context) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  const auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          browser_context);
-  if (!web_request_api) {
-    return false;
-  }
-  return web_request_api && web_request_api->MayHaveProxies();
-#else
+  // vimbrowser: no extension webRequest proxies.
   return false;
-#endif
 }
 
 bool ChromeContentBrowserClient::CanCommitURL(
@@ -5409,24 +5398,7 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
     bool* disable_secure_dns,
     network::mojom::URLLoaderFactoryOverridePtr* factory_override,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          browser_context);
-
-  // NOTE: Some unit test environments do not initialize
-  // BrowserContextKeyedAPI factories for e.g. WebRequest.
-  if (web_request_api) {
-    bool use_proxy_for_web_request =
-        web_request_api->MaybeProxyURLLoaderFactory(
-            browser_context, frame, render_process_id, type,
-            std::move(navigation_id), ukm_source_id, factory_builder,
-            header_client, navigation_response_task_runner, request_initiator);
-    if (bypass_redirect_checks) {
-      *bypass_redirect_checks = use_proxy_for_web_request;
-    }
-  }
-#endif
+  // vimbrowser: no extension webRequest proxies.
 
   // vimbrowser: no sign-in header proxying (no Google sign-in).
 
@@ -5521,25 +5493,8 @@ ChromeContentBrowserClient::
 
 bool ChromeContentBrowserClient::WillInterceptWebSocket(
     content::RenderFrameHost* frame) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (!frame) {
-    return false;
-  }
-  const auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          frame->GetBrowserContext());
-
-  // NOTE: Some unit test environments do not initialize
-  // BrowserContextKeyedAPI factories for e.g. WebRequest.
-  if (!web_request_api) {
-    return false;
-  }
-
-  return (web_request_api->MayHaveProxies() ||
-          web_request_api->IsAvailableToWebViewEmbedderFrame(frame));
-#else
+  // vimbrowser: no extension webRequest proxies.
   return false;
-#endif
 }
 
 void ChromeContentBrowserClient::CreateWebSocket(
@@ -5550,20 +5505,7 @@ void ChromeContentBrowserClient::CreateWebSocket(
     const std::optional<std::string>& user_agent,
     mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
         handshake_client) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // TODO(crbug.com/40195467): Request w/o a frame also should be proxied.
-  if (!frame) {
-    return;
-  }
-  auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          frame->GetBrowserContext());
-
-  DCHECK(web_request_api);
-  web_request_api->ProxyWebSocket(frame, std::move(factory), url,
-                                  site_for_cookies, user_agent,
-                                  std::move(handshake_client));
-#endif
+  // vimbrowser: never called; WillInterceptWebSocket() returns false.
 }
 
 void ChromeContentBrowserClient::WillCreateWebTransport(
@@ -5574,33 +5516,8 @@ void ChromeContentBrowserClient::WillCreateWebTransport(
     mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
         handshake_client,
     WillCreateWebTransportCallback callback) {
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  // TODO(crbug.com/40195467): Add a unit test which calls
-  // ChromeContentBrowserClient::WillCreateWebTransport() with invalid process
-  // id and routing id.
-  auto* render_process_host = content::RenderProcessHost::FromID(process_id);
-  if (!render_process_host) {
-    std::move(callback).Run(std::move(handshake_client), std::nullopt);
-    return;
-  }
-  content::BrowserContext* browser_context =
-      render_process_host->GetBrowserContext();
-  auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          browser_context);
-  // NOTE: Some unit test environments do not initialize BrowserContextKeyedAPI
-  // factories like WebRequestAPI.
-  if (!web_request_api) {
-    std::move(callback).Run(std::move(handshake_client), std::nullopt);
-    return;
-  }
-  web_request_api->ProxyWebTransport(
-      *render_process_host, frame_routing_id, url, initiator_origin,
-      std::move(handshake_client), std::move(callback));
-#else
+  // vimbrowser: no extension webRequest proxies.
   std::move(callback).Run(std::move(handshake_client), std::nullopt);
-#endif
 }
 
 bool ChromeContentBrowserClient::WillCreateRestrictedCookieManager(
@@ -7026,17 +6943,6 @@ bool ChromeContentBrowserClient::ShouldPreconnectNavigation(
     content::RenderFrameHost* render_frame_host) {
   content::BrowserContext* browser_context =
       render_frame_host->GetBrowserContext();
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // An extension could be blocking connections for privacy reasons, so skip
-  // optimization if there are any extensions with WebRequest permissions.
-  const auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          browser_context);
-  if (!web_request_api || web_request_api->MayHaveProxies() ||
-      web_request_api->IsAvailableToWebViewEmbedderFrame(render_frame_host)) {
-    return false;
-  }
-#endif
   return prefetch::IsSomePreloadingEnabled(
              *Profile::FromBrowserContext(browser_context)->GetPrefs()) ==
          content::PreloadingEligibility::kEligible;

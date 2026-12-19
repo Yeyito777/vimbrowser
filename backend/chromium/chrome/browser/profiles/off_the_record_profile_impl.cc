@@ -95,11 +95,9 @@
 
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
 #include "chrome/browser/extensions/extension_special_storage_policy.h"
-#include "chrome/browser/ui/webui/extensions/extension_icon_source.h"
 #endif
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/api/web_request/extension_web_request_event_router.h"
 #include "extensions/browser/extension_pref_store.h"
 #include "extensions/browser/extension_pref_value_map_factory.h"
 #include "extensions/common/extension.h"
@@ -198,16 +196,6 @@ void OffTheRecordProfileImpl::Init() {
   ChromePluginServiceFilter::GetInstance()->RegisterProfile(this);
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  // Make the chrome//extension-icon/ resource available.
-  content::URLDataSource::Add(
-      this, std::make_unique<extensions::ExtensionIconSource>(profile_));
-#endif
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::WebRequestEventRouter::OnOTRBrowserContextCreated(profile_, this);
-#endif
-
   // The DomDistillerViewerSource is not a normal WebUI so it must be registered
   // as a URLDataSource early.
   dom_distiller::RegisterViewerSource(this);
@@ -252,11 +240,6 @@ OffTheRecordProfileImpl::~OffTheRecordProfileImpl() {
       SimpleDependencyManager::GetInstance(), key_.get());
 
   SimpleKeyMap::GetInstance()->Dissociate(this);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::WebRequestEventRouter::OnOTRBrowserContextDestroyed(profile_,
-                                                                  this);
-#endif
 
   // This must be called before ProfileIOData::ShutdownOnUIThread but after
   // other profile-related destroy notifications are dispatched.

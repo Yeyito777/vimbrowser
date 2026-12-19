@@ -41,10 +41,6 @@
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/api/web_request/web_request_api.h"
-#include "extensions/browser/browser_context_keyed_api_factory.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace {
 
@@ -286,21 +282,6 @@ StreamingSearchPrefetchURLLoader::StreamingSearchPrefetchURLLoader(
   // Maybe proxies the prefetch URL loader via the Extension Web Request API, so
   // that extensions can be informed of any prefetches.
   network::URLLoaderFactoryBuilder factory_builder;
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          profile);
-  if (web_request_api) {
-    web_request_api->MaybeProxyURLLoaderFactory(
-        profile, /*frame=*/nullptr, /*render_process_id=*/0,
-        content::ContentBrowserClient::URLLoaderFactoryType::kPrefetch,
-        /*navigation_id=*/std::nullopt, ukm::kInvalidSourceIdObj,
-        factory_builder, /*header_client=*/nullptr,
-        /*navigation_response_task_runner=*/nullptr,
-        /*request_initiator=*/url::Origin());
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   url_loader_factory_ =
       std::move(factory_builder)

@@ -28,10 +28,6 @@
 #include "services/network/public/cpp/single_request_url_loader_factory.h"
 #include "services/network/public/cpp/url_loader_factory_builder.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/api/web_request/web_request_api.h"
-#include "extensions/browser/browser_context_keyed_api_factory.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace {
 
@@ -146,26 +142,7 @@ SearchPrefetchURLLoaderInterceptor::MaybeProxyRequestHandler(
   network::URLLoaderFactoryBuilder factory_builder;
   TRACE_EVENT("loading",
               "SearchPrefetchURLLoaderInterceptor::MaybeProxyRequestHandler");
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  content::WebContents* web_contents =
-      content::WebContents::FromFrameTreeNodeId(frame_tree_node_id_);
-  CHECK(web_contents);
-  content::RenderFrameHost* render_frame_host =
-      web_contents->GetPrimaryMainFrame();
-
-  auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          browser_context);
-  if (web_request_api) {
-    web_request_api->MaybeProxyURLLoaderFactory(
-        browser_context, render_frame_host,
-        render_frame_host->GetProcess()->GetDeprecatedID(),
-        content::ContentBrowserClient::URLLoaderFactoryType::kNavigation,
-        navigation_id_, ukm::kInvalidSourceIdObj, factory_builder,
-        /*header_client=*/nullptr, navigation_response_task_runner_,
-        /*request_initiator=*/url::Origin());
-  }
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
+  // vimbrowser: no extension webRequest proxies.
 
   return base::BindOnce(
       &SearchPrefetchRequestHandler,

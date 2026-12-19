@@ -15,7 +15,6 @@
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "content/public/browser/guest_page_holder.h"
-#include "extensions/browser/api/web_request/web_request_api.h"  // nogncheck
 #include "extensions/browser/guest_view/web_view/web_view_guest.h"
 #endif
 
@@ -109,35 +108,8 @@ void HttpAuthCoordinator::Flow::WrapperDestroyed() {
 bool HttpAuthCoordinator::Flow::ForwardToExtension(
     content::GuestPageHolder* guest,
     content::BrowserContext* browser_context) {
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  // If the WebRequest API wants to take a shot at intercepting this, we can
-  // return immediately. |continuation| will eventually be invoked if the
-  // request isn't cancelled.
-  auto* api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          browser_context);
-  auto continuation = base::BindOnce(&Flow::OnExtensionResponse, GetWeakPtr());
-
-  extensions::WebViewGuest* web_view_guest = nullptr;
-  if (base::FeatureList::IsEnabled(features::kGuestViewMPArch)) {
-    if (guest) {
-      web_view_guest = extensions::WebViewGuest::FromRenderFrameHost(
-          guest->GetGuestMainFrame());
-    }
-  } else {
-    web_view_guest =
-        extensions::WebViewGuest::FromWebContents(web_contents_.get());
-  }
-
-  if (api->MaybeProxyAuthRequest(browser_context, auth_info_, response_headers_,
-                                 request_id_, is_request_for_navigation_,
-                                 std::move(continuation), web_view_guest)) {
-    return true;
-  }
-#else
-  // Suppress -Wunused-private-field warning.
+  // vimbrowser: no extension webRequest handlers can answer auth requests.
   (void)is_request_for_navigation_;
-#endif
   return false;
 }
 

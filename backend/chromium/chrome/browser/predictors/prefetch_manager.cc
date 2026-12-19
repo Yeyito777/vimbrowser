@@ -39,10 +39,6 @@
 #include "third_party/blink/public/common/navigation/preloading_headers.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-shared.h"
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "extensions/browser/api/web_request/web_request_api.h"
-#include "extensions/browser/browser_context_keyed_api_factory.h"
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 namespace predictors {
 
@@ -280,23 +276,6 @@ void PrefetchManager::PrefetchUrl(
   request.trusted_params->isolation_info = net::IsolationInfo::Create(
       net::IsolationInfo::RequestType::kOther, top_frame_origin, frame_origin,
       net::SiteForCookies::FromUrl(info.url));
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  network::URLLoaderFactoryBuilder factory_builder;
-  auto* web_request_api =
-      extensions::BrowserContextKeyedAPIFactory<extensions::WebRequestAPI>::Get(
-          profile_);
-  if (web_request_api) {
-    web_request_api->MaybeProxyURLLoaderFactory(
-        profile_, /*frame=*/nullptr, /*render_process_id=*/0,
-        content::ContentBrowserClient::URLLoaderFactoryType::kPrefetch,
-        /*navigation_id=*/std::nullopt, ukm::kInvalidSourceIdObj,
-        factory_builder, /*header_client=*/nullptr,
-        /*navigation_response_task_runner=*/nullptr,
-        /*request_initiator=*/url::Origin());
-  }
-  factory = std::move(factory_builder).Finish(factory);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
   // Set up throttles. Use null values for frame/navigation-related params, for
   // now, since this is just the browser prefetching resources and the requests
