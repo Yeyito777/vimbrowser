@@ -4083,7 +4083,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/web_applications/mojom:mojom_web_apps_enum",
     "//chrome/common/request_header_integrity:buildflags",
     "//components/data_sharing/data_sharing_internals/webui:mojo_bindings",
-    "//components/enterprise/connectors:mojom",
     "//components/webui/chrome_urls/mojom:mojo_bindings",
   ]
 
