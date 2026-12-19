@@ -32,22 +32,15 @@
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/commerce/core/commerce_feature_list.h"
 #include "components/data_sharing/public/features.h"
 #include "components/omnibox/browser/vector_icons.h"
-#include "components/plus_addresses/core/browser/grit/plus_addresses_strings.h"
-#include "components/plus_addresses/core/common/features.h"
 #include "components/safe_browsing/core/common/features.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/tabs/public/tab_interface.h"
 #include "components/vector_icons/vector_icons.h"
 #include "ui/menus/simple_menu_model.h"
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-#include "components/plus_addresses/core/browser/resources/vector_icons.h"
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 
 namespace {
 const gfx::VectorIcon& GetTaskInProgressIcon() {
@@ -120,21 +113,6 @@ void ToastService::RegisterToasts(
                                   IDS_NON_MILESTONE_UPDATE_TOAST_BODY)
           .AddGlobalScoped()
           .Build());
-
-  if (base::FeatureList::IsEnabled(
-          plus_addresses::features::kPlusAddressesEnabled)) {
-    toast_registry_->RegisterToast(
-        ToastId::kPlusAddressOverride,
-        ToastSpecification::Builder(
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-            plus_addresses::kPlusAddressLogoSmallIcon,
-#else
-            vector_icons::kEmailIcon,
-#endif
-            IDS_PLUS_ADDRESS_FULL_FORM_FILL_TOAST_MESSAGE)
-            .AddMenu()
-            .Build());
-  }
 
   // ESB as a synced setting.
   if (base::FeatureList::IsEnabled(safe_browsing::kEsbAsASyncedSetting)) {
@@ -365,14 +343,4 @@ void ToastService::RegisterToasts(
                                   IDS_MANAGE_PASSWORDS_AUTO_SIGNIN_TOAST_BODY)
           .AddMenu()
           .Build());
-
-  if (base::FeatureList::IsEnabled(
-          autofill::features::kAutofillAiWalletPrivatePasses)) {
-    toast_registry_->RegisterToast(
-        ToastId::kAutofillAiWalletErrorMessage,
-        ToastSpecification::Builder(vector_icons::kPersonTextIcon)
-            .AddGlobalScoped()
-            .Build());
-  }
-
 }  // RegisterToasts() end.

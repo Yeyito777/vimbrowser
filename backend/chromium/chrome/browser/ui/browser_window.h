@@ -40,10 +40,6 @@ class GURL;
 class LocationBar;
 class StatusBubble;
 
-namespace autofill {
-class AutofillBubbleHandler;
-}  // namespace autofill
-
 namespace content {
 class WebContents;
 struct NativeWebKeyboardEvent;
@@ -271,10 +267,6 @@ class BrowserWindow : public ui::BaseWindow {
   // Updates the visual state of the specified page action icon if present on
   // the window.
   virtual void UpdatePageActionIcon(PageActionIconType type) = 0;
-
-  // Returns the AutofillBubbleHandler responsible for handling all
-  // Autofill-related bubbles.
-  virtual autofill::AutofillBubbleHandler* GetAutofillBubbleHandler() = 0;
 
   // Executes the action for the specified page action icon.
   virtual void ExecutePageActionIconForTesting(PageActionIconType type) = 0;

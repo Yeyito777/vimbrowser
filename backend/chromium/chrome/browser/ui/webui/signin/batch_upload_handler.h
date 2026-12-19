@@ -19,12 +19,6 @@ struct AccountInfo;
 
 class Browser;
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-namespace device_reauth {
-class DeviceAuthenticator;
-}  // namespace device_reauth
-#endif
-
 // WebUI message handler for the Batch Upload dialog bubble.
 class BatchUploadHandler : public batch_upload::mojom::PageHandler {
  public:
@@ -89,13 +83,6 @@ class BatchUploadHandler : public batch_upload::mojom::PageHandler {
   // result from Mojo in `SaveToAccount()`.
   std::vector<std::map<InternalId, syncer::LocalDataItemModel::DataId>>
       internal_data_item_id_mapping_list_;
-
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  // Allows to trigger the reauth, this needs to be a member field since the
-  // verification is asynchronous and the object needs to live until the
-  // response.
-  std::unique_ptr<device_reauth::DeviceAuthenticator> device_authenticator_;
-#endif
 
   // Allows handling received messages from the web ui page.
   mojo::Receiver<batch_upload::mojom::PageHandler> receiver_;

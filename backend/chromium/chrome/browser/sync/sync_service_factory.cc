@@ -13,10 +13,7 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "build/build_config.h"
-#include "chrome/browser/accessibility_annotator/accessibility_annotator_backend_factory.h"
 #include "chrome/browser/autocomplete/aim_eligibility_service_factory.h"
-#include "chrome/browser/autofill/account_setting_service_factory.h"
-#include "chrome/browser/autofill/personal_data_manager_factory.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/collaboration/collaboration_service_factory.h"
@@ -27,11 +24,6 @@
 #include "chrome/browser/gcm/gcm_profile_service_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/metrics/variations/google_groups_manager_factory.h"
-#include "chrome/browser/password_manager/account_password_store_factory.h"
-#include "chrome/browser/password_manager/factories/password_sender_service_factory.h"
-#include "chrome/browser/password_manager/password_receiver_service_factory.h"
-#include "chrome/browser/password_manager/profile_password_store_factory.h"
-#include "chrome/browser/plus_addresses/plus_address_setting_service_factory.h"
 #include "chrome/browser/prefs/pref_service_syncable_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_key.h"
@@ -64,13 +56,8 @@
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_paths.h"
-#include "components/autofill/core/browser/data_manager/addresses/address_data_manager.h"
-#include "components/autofill/core/browser/data_manager/personal_data_manager.h"
-#include "components/autofill/core/browser/webdata/autofill_webdata_service.h"
 #include "components/browser_sync/common_controller_builder.h"
 #include "components/collaboration/public/collaboration_service.h"
-#include "components/password_manager/core/browser/sharing/password_receiver_service.h"
-#include "components/plus_addresses/core/browser/webdata/plus_address_webdata_service.h"
 #include "components/saved_tab_groups/public/features.h"
 #include "components/saved_tab_groups/public/tab_group_sync_service.h"
 #include "components/sync/base/command_line_switches.h"
@@ -102,7 +89,6 @@
 
 #include "chrome/browser/contextual_tasks/contextual_tasks_service_factory.h"
 #include "chrome/browser/skills/skills_service_factory.h"
-#include "chrome/browser/webauthn/passkey_model_factory.h"
 
 namespace {
 
@@ -121,48 +107,10 @@ tab_groups::TabGroupSyncService* GetTabGroupSyncService(Profile* profile) {
         // BUILDFLAG(IS_WIN)
 }
 
-autofill::AddressDataManager* GetAddressDataManager(Profile* profile) {
-  auto* pdm =
-      autofill::PersonalDataManagerFactory::GetForBrowserContext(profile);
-  return pdm ? &pdm->address_data_manager() : nullptr;
-}
-
 syncer::DataTypeController::TypeVector CreateCommonControllers(
     Profile* profile,
     syncer::SyncService* sync_service) {
-  scoped_refptr<autofill::AutofillWebDataService> profile_web_data_service =
-      WebDataServiceFactory::GetAutofillWebDataForProfile(
-          profile, ServiceAccessType::IMPLICIT_ACCESS);
-  scoped_refptr<autofill::AutofillWebDataService> account_web_data_service =
-      WebDataServiceFactory::GetAutofillWebDataForAccount(
-          profile, ServiceAccessType::IMPLICIT_ACCESS);
-
-  // This class assumes that the tasks posted by the profile and account storage
-  // services will execute, in order, on the same sequence.
-  // This DCHECK makes that assumption explicit.
-#if DCHECK_IS_ON()
-  if (account_web_data_service && profile_web_data_service) {
-    profile_web_data_service->GetDBTaskRunner()->PostTask(
-        FROM_HERE, base::BindOnce(
-                       [](scoped_refptr<base::SequencedTaskRunner> ac_tr) {
-                         CHECK(ac_tr->RunsTasksInCurrentSequence());
-                       },
-                       account_web_data_service->GetDBTaskRunner()));
-  }
-#endif  // DCHECK_IS_ON()
-
   browser_sync::CommonControllerBuilder builder;
-  builder.SetAccessibilityAnnotatorBackend(
-      AccessibilityAnnotatorBackendFactory::GetForProfile(profile));
-  builder.SetAccountSettingService(
-      autofill::AccountSettingServiceFactory::GetForBrowserContext(profile));
-  // A callback is needed here because `autofill::PersonalDataManagerFactory`
-  // already depends on `SyncServiceFactory`.
-  builder.SetAddressDataManagerGetter(
-      base::BindRepeating(&GetAddressDataManager, profile));
-  builder.SetAutofillWebDataService(content::GetUIThreadTaskRunner({}),
-                                    profile_web_data_service,
-                                    account_web_data_service);
   builder.SetBookmarkModel(BookmarkModelFactory::GetForBrowserContext(profile));
   builder.SetBookmarkSyncService(
       LocalOrSyncableBookmarkSyncServiceFactory::GetForProfile(profile),
@@ -192,19 +140,6 @@ syncer::DataTypeController::TypeVector CreateCommonControllers(
   builder.SetIdentityManager(IdentityManagerFactory::GetForProfile(profile));
   builder.SetDataTypeStoreService(
       DataTypeStoreServiceFactory::GetForProfile(profile));
-  builder.SetPasskeyModel(PasskeyModelFactory::GetForProfile(profile));
-  builder.SetPasswordReceiverService(
-      PasswordReceiverServiceFactory::GetForProfile(profile));
-  builder.SetPasswordSenderService(
-      PasswordSenderServiceFactory::GetForProfile(profile));
-  builder.SetPasswordStore(ProfilePasswordStoreFactory::GetForProfile(
-                               profile, ServiceAccessType::IMPLICIT_ACCESS),
-                           AccountPasswordStoreFactory::GetForProfile(
-                               profile, ServiceAccessType::IMPLICIT_ACCESS));
-  builder.SetPlusAddressServices(
-      PlusAddressSettingServiceFactory::GetForBrowserContext(profile),
-      WebDataServiceFactory::GetPlusAddressWebDataForProfile(
-          profile, ServiceAccessType::IMPLICIT_ACCESS));
   builder.SetPrefService(profile->GetPrefs());
   builder.SetPrefServiceSyncable(PrefServiceSyncableFromProfile(profile));
   builder.SetTabGroupSyncService(GetTabGroupSyncService(profile));
@@ -331,10 +266,7 @@ SyncServiceFactory::SyncServiceFactory()
   // when it is shut down.  Specify those dependencies here to build the proper
   // destruction order. Note that some of the dependencies are listed here but
   // actually plumbed in ChromeSyncClient, which this factory constructs.
-  DependsOn(AccessibilityAnnotatorBackendFactory::GetInstance());
-  DependsOn(autofill::AccountSettingServiceFactory::GetInstance());
   DependsOn(AccountBookmarkSyncServiceFactory::GetInstance());
-  DependsOn(AccountPasswordStoreFactory::GetInstance());
   DependsOn(AimEligibilityServiceFactory::GetInstance());
   DependsOn(BookmarkModelFactory::GetInstance());
   DependsOn(BookmarkUndoServiceFactory::GetInstance());
@@ -352,11 +284,6 @@ SyncServiceFactory::SyncServiceFactory()
   DependsOn(HistoryServiceFactory::GetInstance());
   DependsOn(IdentityManagerFactory::GetInstance());
   DependsOn(LocalOrSyncableBookmarkSyncServiceFactory::GetInstance());
-  DependsOn(PasskeyModelFactory::GetInstance());
-  DependsOn(PasswordReceiverServiceFactory::GetInstance());
-  DependsOn(PasswordSenderServiceFactory::GetInstance());
-  DependsOn(PlusAddressSettingServiceFactory::GetInstance());
-  DependsOn(ProfilePasswordStoreFactory::GetInstance());
 
   DependsOn(SecurityEventRecorderFactory::GetInstance());
   DependsOn(skills::SkillsServiceFactory::GetInstance());

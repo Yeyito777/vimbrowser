@@ -35,8 +35,6 @@
 #include "chrome/browser/supervised_user/supervised_user_google_auth_navigation_throttle.h"
 #include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
-#include "chrome/browser/ui/passwords/password_manager_navigation_throttle.h"
-#include "chrome/browser/ui/passwords/well_known_change_password_navigation_throttle.h"
 #include "chrome/browser/ui/web_applications/navigation_capturing_redirection_throttle.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
@@ -56,7 +54,6 @@
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/page_load_metrics/browser/metrics_navigation_throttle.h"
-#include "components/payments/content/payment_handler_navigation_throttle.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
 #include "components/policy/content/safe_search_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
@@ -320,10 +317,6 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   TabUnderNavigationThrottle::MaybeCreateAndAdd(registry);
 
-  WellKnownChangePasswordNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  PasswordManagerNavigationThrottle::MaybeCreateAndAdd(registry);
-
   content::BrowserContext* context =
       handle.GetWebContents()->GetBrowserContext();
   registry.AddThrottle(std::make_unique<PolicyBlocklistNavigationThrottle>(
@@ -429,8 +422,6 @@ void CreateAndAddChromeThrottlesForNavigation(
     error_page::NetErrorAutoReloader::MaybeCreateAndAddNavigationThrottle(
         registry);
   }
-
-  payments::PaymentHandlerNavigationThrottle::MaybeCreateAndAdd(registry);
 
 
   if (lens::features::IsLensOverlayEnabled()) {

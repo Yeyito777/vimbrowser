@@ -26,7 +26,6 @@
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/browser/website_settings_registry.h"
 #include "components/content_settings/core/common/pref_names.h"
-#include "components/password_manager/core/common/password_manager_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/privacy_sandbox/privacy_sandbox_prefs.h"
 #include "components/safe_browsing/core/browser/db/v4_protocol_manager_util.h"
@@ -81,7 +80,6 @@ bool HasNonDefaultPrivacySetting(Profile* profile) {
       prefs::kSafeBrowsingEnhanced,
       prefs::kSafeBrowsingScoutReportingEnabled,
       prefs::kEnableDoNotTrack,
-      password_manager::prefs::kPasswordLeakDetectionEnabled,
       prefs::kCookieControlsMode,
   };
 

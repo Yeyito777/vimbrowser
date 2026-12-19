@@ -22,11 +22,6 @@
 #include "url/gurl.h"
 #include "url/url_constants.h"
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#include "chrome/browser/device_reauth/chrome_device_authenticator_factory.h"
-#include "components/device_reauth/device_authenticator.h"
-#endif
-
 namespace {
 
 constexpr char kFolderIconUrl[] =
@@ -215,41 +210,9 @@ void BatchUploadHandler::SaveToAccount(
                                      section_ids);
   }
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  // Only show reauth if passwords are selected to be saved. Passwords is the
-  // only data type that needs authentication.
-  auto it = ret_ids_to_move.find(syncer::PASSWORDS);
-  bool should_show_reauth = it != ret_ids_to_move.end() && !it->second.empty();
-#endif
-
   base::OnceCallback<void(bool)> on_save_to_account_ready =
       base::BindOnce(&BatchUploadHandler::OnSaveToAccountRequestReady,
                      base::Unretained(this), std::move(ret_ids_to_move));
-
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  if (should_show_reauth) {
-    // Disable all inputs in the view during reauth.
-    allow_web_view_input_callback_.Run(false);
-
-    device_reauth::DeviceAuthParams params(
-        base::Seconds(0),
-        device_reauth::DeviceAuthSource::kSettingsBatchUpload);
-
-    device_authenticator_ = ChromeDeviceAuthenticatorFactory::GetForProfile(
-        browser_->profile(),
-        browser_->tab_strip_model()
-            ->GetActiveWebContents()
-            ->GetTopLevelNativeWindow(),
-        params);
-
-    // Show authentication before proceeding with the save to account.
-    device_authenticator_->AuthenticateWithMessage(
-        l10n_util::GetStringUTF16(
-            IDS_PASSWORDS_PAGE_COPY_AUTHENTICATION_PROMPT_BIOMETRIC_SUFFIX),
-        std::move(on_save_to_account_ready));
-    return;
-  }
-#endif
 
   // Proceed directly without reauth and allowing data to be saved.
   std::move(on_save_to_account_ready).Run(true);

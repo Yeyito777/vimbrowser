@@ -49,10 +49,6 @@
                 "include": ["getFeatureState"]
             },
             {
-                "domain": "Autofill",
-                "async": [ "setAddresses", "trigger" ]
-            },
-            {
                 "domain": "PWA",
                 "async": [ "changeAppUserSettings", "getOsAppState", "install", "launch", "launchFilesInApp", "uninstall" ]
             }

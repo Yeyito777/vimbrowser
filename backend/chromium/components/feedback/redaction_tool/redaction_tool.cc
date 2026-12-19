@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "base/compiler_specific.h"
+#include "base/containers/adapters.h"
 #include "base/containers/span.h"
 #include "base/files/file_path.h"
 #include "base/no_destructor.h"
@@ -21,7 +22,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/threading/thread_restrictions.h"
-#include "components/autofill/core/common/credit_card_number_validation.h"
 #include "components/feedback/redaction_tool/ip_address.h"
 #include "components/feedback/redaction_tool/pii_types.h"
 #ifdef USE_SYSTEM_RE2
@@ -36,6 +36,36 @@ using redaction_internal::IPAddress;
 namespace redaction {
 
 namespace {
+
+// vimbrowser: autofill is removed; these mirror its card number helpers,
+// accepting any 12-19 digit number that passes the Luhn check.
+std::u16string StripCardNumberSeparators(std::u16string_view number) {
+  std::u16string stripped;
+  base::RemoveChars(number, u"- ", &stripped);
+  return stripped;
+}
+
+bool IsValidCreditCardNumber(std::u16string_view number) {
+  if (number.size() < 12 || number.size() > 19) {
+    return false;
+  }
+  int sum = 0;
+  bool odd = false;
+  for (char16_t c : base::Reversed(number)) {
+    if (!base::IsAsciiDigit(c)) {
+      return false;
+    }
+    int digit = c - '0';
+    if (odd) {
+      digit *= 2;
+      sum += digit / 10 + digit % 10;
+    } else {
+      sum += digit;
+    }
+    odd = !odd;
+  }
+  return sum % 10 == 0;
+}
 
 // Helper macro: Non capturing group
 #define NCG(x) "(?:" x ")"
@@ -855,7 +885,7 @@ std::string RedactionTool::RedactCreditCardNumbers(
     }
 
     const std::u16string stripped_number =
-        autofill::StripCardNumberSeparators(base::UTF8ToUTF16(sequence));
+        StripCardNumberSeparators(base::UTF8ToUTF16(sequence));
     const std::string u8number = base::UTF16ToUTF8(stripped_number);
 
     const auto cc_it = credit_cards_.find(u8number);
@@ -870,7 +900,7 @@ std::string RedactionTool::RedactCreditCardNumbers(
 
     const bool only_zeros =
         stripped_number.find_first_not_of(u'0', 0) == std::u16string::npos;
-    if (!only_zeros && autofill::IsValidCreditCardNumber(stripped_number)) {
+    if (!only_zeros && IsValidCreditCardNumber(stripped_number)) {
       metrics_recorder_->RecordCreditCardRedactionHistogram(
           CreditCardDetection::kValidated);
       const auto& [it, success] = credit_cards_.emplace(

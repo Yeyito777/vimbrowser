@@ -40,7 +40,6 @@ schema_sources_ = [
   "tab_capture.idl",
   "tab_groups.json",
   "tabs.json",
-  "web_authentication_proxy.webidl",
   "web_navigation.json",
 
   # Despite the name, these APIs do not rely on any WebRTC-specific bits and
@@ -81,7 +80,6 @@ if (enable_extensions) {
     "enterprise_reporting_private.idl",
     "proxy_override_rules_private.json",
     "image_writer_private.idl",
-    "passwords_private.idl",
     "resources_private.idl",
     "safe_browsing_private.idl",
     "settings_private.idl",

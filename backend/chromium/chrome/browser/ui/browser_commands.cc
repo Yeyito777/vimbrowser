@@ -48,13 +48,6 @@
 #include "chrome/browser/sessions/tab_restore_service_factory.h"
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/ui/accelerator_utils.h"
-#include "chrome/browser/ui/autofill/address_bubbles_controller.h"
-#include "chrome/browser/ui/autofill/payments/filled_card_information_bubble_controller_impl.h"
-#include "chrome/browser/ui/autofill/payments/iban_bubble_controller_impl.h"
-#include "chrome/browser/ui/autofill/payments/mandatory_reauth_bubble_controller_impl.h"
-#include "chrome/browser/ui/autofill/payments/offer_notification_bubble_controller_impl.h"
-#include "chrome/browser/ui/autofill/payments/save_card_bubble_controller_impl.h"
-#include "chrome/browser/ui/autofill/payments/virtual_card_enroll_bubble_controller_impl.h"
 #include "chrome/browser/ui/bookmarks/bookmark_bar_controller.h"
 #include "chrome/browser/ui/bookmarks/bookmark_stats.h"
 #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
@@ -77,7 +70,6 @@
 #include "chrome/browser/ui/intent_picker_tab_helper.h"
 #include "chrome/browser/ui/lens/lens_search_controller.h"
 #include "chrome/browser/ui/location_bar/location_bar.h"
-#include "chrome/browser/ui/passwords/manage_passwords_ui_controller.h"
 #include "chrome/browser/ui/scoped_tabbed_browser_displayer.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry.h"
 #include "chrome/browser/ui/side_panel/side_panel_entry_key.h"
@@ -1844,70 +1836,20 @@ bool IsCurrentTabUnreadInReadLater(Browser* browser) {
   return entry && !entry->IsRead();
 }
 
-void ShowOffersAndRewardsForPage(BrowserWindowInterface* bwi) {
-  WebContents* const web_contents =
-      bwi->GetTabStripModel()->GetActiveWebContents();
-  autofill::OfferNotificationBubbleControllerImpl* controller =
-      autofill::OfferNotificationBubbleControllerImpl::FromWebContents(
-          web_contents);
-  DCHECK(controller);
-  controller->ReshowBubble();
-}
+// vimbrowser: autofill and payments are removed.
+void ShowOffersAndRewardsForPage(BrowserWindowInterface* bwi) {}
 
-void SaveCreditCard(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  autofill::SaveCardBubbleControllerImpl* controller =
-      autofill::SaveCardBubbleControllerImpl::FromWebContents(web_contents);
-  controller->ReshowBubble(/*is_user_gesture=*/true);
-}
+void SaveCreditCard(Browser* browser) {}
 
-void SaveIban(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  autofill::IbanBubbleControllerImpl* controller =
-      autofill::IbanBubbleControllerImpl::FromWebContents(web_contents);
-  controller->ReshowBubble();
-}
+void SaveIban(Browser* browser) {}
 
-void ShowMandatoryReauthOptInPrompt(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  autofill::MandatoryReauthBubbleControllerImpl* controller =
-      autofill::MandatoryReauthBubbleControllerImpl::FromWebContents(
-          web_contents);
-  controller->ReshowBubble();
-}
+void ShowMandatoryReauthOptInPrompt(Browser* browser) {}
 
-void SaveAutofillAddress(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  autofill::AddressBubblesController* controller =
-      autofill::AddressBubblesController::FromWebContents(web_contents);
-  controller->OnIconClicked();
-}
+void SaveAutofillAddress(Browser* browser) {}
 
-void ShowFilledCardInformationBubble(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  auto* controller =
-      autofill::FilledCardInformationBubbleControllerImpl::FromWebContents(
-          web_contents);
-  if (controller) {
-    controller->ReshowBubble();
-  }
-}
+void ShowFilledCardInformationBubble(Browser* browser) {}
 
-void ShowVirtualCardEnrollBubble(Browser* browser) {
-  WebContents* web_contents =
-      browser->tab_strip_model()->GetActiveWebContents();
-  autofill::VirtualCardEnrollBubbleControllerImpl* controller =
-      autofill::VirtualCardEnrollBubbleControllerImpl::FromWebContents(
-          web_contents);
-  if (controller) {
-    controller->ReshowBubble();
-  }
-}
+void ShowVirtualCardEnrollBubble(Browser* browser) {}
 
 void StartTabOrganizationRequest(Browser* browser) {
   TabOrganizationService* service =
@@ -1916,24 +1858,8 @@ void StartTabOrganizationRequest(Browser* browser) {
   service->RestartSessionAndShowUI(browser);
 }
 
-void ManagePasswordsForPage(BrowserWindowInterface* bwi) {
-  auto* const user_education = BrowserUserEducationInterface::From(bwi);
-  user_education->NotifyFeaturePromoFeatureUsed(
-      feature_engagement::kIPHPasswordsManagementBubbleAfterSaveFeature,
-      FeaturePromoFeatureUsedAction::kClosePromoIfPresent);
-  user_education->NotifyFeaturePromoFeatureUsed(
-      feature_engagement::kIPHPasswordsManagementBubbleDuringSigninFeature,
-      FeaturePromoFeatureUsedAction::kClosePromoIfPresent);
-  user_education->NotifyFeaturePromoFeatureUsed(
-      feature_engagement::kIPHPasswordManagerShortcutFeature,
-      FeaturePromoFeatureUsedAction::kClosePromoIfPresent);
-  WebContents* const web_contents =
-      bwi->GetTabStripModel()->GetActiveWebContents();
-  ManagePasswordsUIController* controller =
-      ManagePasswordsUIController::FromWebContents(web_contents);
-  controller->QueueOrShowBubble(
-      /*user_action=*/!controller->IsAutomaticallyOpeningBubble());
-}
+// vimbrowser: the password manager is removed.
+void ManagePasswordsForPage(BrowserWindowInterface* bwi) {}
 
 // vimbrowser: send-tab-to-self, the QR code generator, the sharing hub and
 // its screenshot tool are not built.

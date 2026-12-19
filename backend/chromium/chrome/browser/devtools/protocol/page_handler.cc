@@ -11,7 +11,6 @@
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
 #include "chrome/browser/web_applications/web_app_helpers.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
-#include "components/payments/content/payment_request_web_contents_manager.h"
 #include "components/subresource_filter/content/browser/devtools_interaction_tracker.h"
 #include "third_party/blink/public/common/manifest/manifest_util.h"
 #include "ui/gfx/image/image.h"
@@ -89,27 +88,9 @@ protocol::Response PageHandler::SetSPCTransactionMode(
   if (!web_contents_)
     return protocol::Response::ServerError("No web contents to host a dialog.");
 
-  payments::SPCTransactionMode spc_mode = payments::SPCTransactionMode::kNone;
-  if (mode == protocol::Page::SetSPCTransactionMode::ModeEnum::AutoAccept) {
-    spc_mode = payments::SPCTransactionMode::kAutoAccept;
-  } else if (mode == protocol::Page::SetSPCTransactionMode::ModeEnum::
-                         AutoChooseToAuthAnotherWay) {
-    spc_mode = payments::SPCTransactionMode::kAutoAuthAnotherWay;
-  } else if (mode ==
-             protocol::Page::SetSPCTransactionMode::ModeEnum::AutoReject) {
-    spc_mode = payments::SPCTransactionMode::kAutoReject;
-  } else if (mode ==
-             protocol::Page::SetSPCTransactionMode::ModeEnum::AutoOptOut) {
-    spc_mode = payments::SPCTransactionMode::kAutoOptOut;
-  } else if (mode != protocol::Page::SetSPCTransactionMode::ModeEnum::None) {
-    return protocol::Response::ServerError("Unrecognized mode value");
-  }
-
-  auto* payment_request_manager =
-      payments::PaymentRequestWebContentsManager::GetOrCreateForWebContents(
-          web_contents_.get());
-  payment_request_manager->SetSPCTransactionMode(spc_mode);
-  return protocol::Response::Success();
+  // vimbrowser: Secure Payment Confirmation is removed.
+  return protocol::Response::ServerError(
+      "Secure Payment Confirmation is not supported.");
 }
 
 protocol::Response PageHandler::SetRPHRegistrationMode(

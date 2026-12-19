@@ -67,20 +67,12 @@
 #include "chrome/browser/unexpire_flags_gen.h"
 #include "chrome/browser/web_applications/isolated_web_apps/key_distribution/features.h"
 #include "chrome/browser/web_applications/link_capturing_features.h"
-#include "chrome/browser/webauthn/webauthn_switches.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_content_client.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "components/assist_ranker/predictor_config_definitions.h"
-#include "components/autofill/core/browser/manual_testing_import.h"
-#include "components/autofill/core/browser/studies/autofill_experiments.h"
-#include "components/autofill/core/common/autofill_debug_features.h"
-#include "components/autofill/core/common/autofill_features.h"
-#include "components/autofill/core/common/autofill_payments_features.h"
-#include "components/autofill/core/common/autofill_switches.h"
-#include "components/autofill/core/common/autofill_util.h"
 #include "components/browser_sync/browser_sync_switches.h"
 #include "components/browsing_data/core/features.h"
 #include "components/collaboration/public/features.h"
@@ -132,12 +124,8 @@
 #include "components/page_info/core/features.h"
 #include "components/paint_preview/buildflags/buildflags.h"
 #include "components/paint_preview/features/features.h"
-#include "components/password_manager/core/browser/features/password_features.h"
-#include "components/password_manager/core/common/password_manager_features.h"
-#include "components/payments/core/features.h"
 #include "components/performance_manager/public/features.h"
 #include "components/permissions/features.h"
-#include "components/plus_addresses/core/common/features.h"
 #include "components/policy/core/common/features.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/regional_capabilities/regional_capabilities_switches.h"
@@ -198,7 +186,6 @@
 #include "device/bluetooth/bluez/bluez_features.h"
 #include "device/bluetooth/chromeos_platform_features.h"
 #include "device/bluetooth/floss/floss_features.h"
-#include "device/fido/public/features.h"
 #include "device/gamepad/public/cpp/gamepad_features.h"
 #include "device/vr/buildflags/buildflags.h"
 #include "extensions/buildflags/buildflags.h"
@@ -2552,23 +2539,6 @@ const FeatureEntry::FeatureVariation
          kStandardBoundSessionCredentialsFederatedSessionsForDevelopers,
          nullptr}};
 
-// LINT.IfChange(AutofillVcnEnrollStrikeExpiryTime)
-const FeatureEntry::FeatureParam kAutofillVcnEnrollStrikeExpiryTime_120Days[] =
-    {{"autofill_vcn_strike_expiry_time_days", "120"}};
-
-const FeatureEntry::FeatureParam kAutofillVcnEnrollStrikeExpiryTime_60Days[] = {
-    {"autofill_vcn_strike_expiry_time_days", "60"}};
-
-const FeatureEntry::FeatureParam kAutofillVcnEnrollStrikeExpiryTime_30Days[] = {
-    {"autofill_vcn_strike_expiry_time_days", "30"}};
-
-const FeatureEntry::FeatureVariation
-    kAutofillVcnEnrollStrikeExpiryTimeOptions[] = {
-        {"120 days", kAutofillVcnEnrollStrikeExpiryTime_120Days, nullptr},
-        {"60 days", kAutofillVcnEnrollStrikeExpiryTime_60Days, nullptr},
-        {"30 days", kAutofillVcnEnrollStrikeExpiryTime_30Days, nullptr}};
-// LINT.ThenChange(//ios/chrome/browser/flags/about_flags.mm:AutofillVcnEnrollStrikeExpiryTime)
-
 // Variations of the glic panel reset for the top Chrome button.
 const FeatureEntry::FeatureParam kGlicPanelResetTopChromeButtonOnOpen_1s[] = {
     {"glic-panel-reset-delay-ms", "1000"}};
@@ -2743,11 +2713,6 @@ const FeatureEntry::FeatureVariation kGlicGuestUrlPresetTypes[] = {
     {"Pre-prod", kGlicGuestUrlPresetTypePreprod, nullptr},
     {"Prod", kGlicGuestUrlPresetTypeProd, nullptr}};
 
-const FeatureEntry::FeatureParam kAutofillShowTypePredictionsAsTitle[] = {
-    {"as-title", "true"}};
-const FeatureEntry::FeatureVariation kAutofillShowTypePredictionsVariations[] =
-    {{"- show predictions as title", kAutofillShowTypePredictionsAsTitle,
-      nullptr}};
 
 const FeatureEntry::FeatureParam
     kInvalidateChoiceOnRestoreIsRetroactiveOption[] = {
@@ -3261,33 +3226,9 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kWebRequestSecurityInfoDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(extensions_features::kWebRequestSecurityInfo)},
 #endif  // ENABLE_EXTENSIONS
-    {"show-autofill-type-predictions",
-     flag_descriptions::kShowAutofillTypePredictionsName,
-     flag_descriptions::kShowAutofillTypePredictionsDescription, kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         autofill::features::debug::kAutofillShowTypePredictions,
-         kAutofillShowTypePredictionsVariations,
-         "AutofillShowTypePredictions")},
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-    {"autofill-at-memory", flag_descriptions::kAutofillAtMemoryName,
-     flag_descriptions::kAutofillAtMemoryDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillAtMemory)},
 #endif
-    {"autofill-more-prominent-popup",
-     flag_descriptions::kAutofillMoreProminentPopupName,
-     flag_descriptions::kAutofillMoreProminentPopupDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillMoreProminentPopup)},
-    {"autofill-payments-field-swapping",
-     flag_descriptions::kAutofillPaymentsFieldSwappingName,
-     flag_descriptions::kAutofillPaymentsFieldSwappingDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillPaymentsFieldSwapping)},
-    {"autofill-show-bubbles-based-on-priorities",
-     flag_descriptions::kAutofillShowBubblesBasedOnPrioritiesName,
-     flag_descriptions::kAutofillShowBubblesBasedOnPrioritiesDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillShowBubblesBasedOnPriorities)},
     {"backdrop-filter-mirror-edge",
      flag_descriptions::kBackdropFilterMirrorEdgeName,
      flag_descriptions::kBackdropFilterMirrorEdgeDescription, kOsAll,
@@ -3405,19 +3346,6 @@ const FeatureEntry kFeatureEntries[] = {
         SINGLE_DISABLE_VALUE_TYPE(switches::kDisableAcceleratedVideoEncode),
     },
 
-    {"enable-show-autofill-signatures",
-     flag_descriptions::kShowAutofillSignaturesName,
-     flag_descriptions::kShowAutofillSignaturesDescription, kOsAll,
-     SINGLE_VALUE_TYPE(autofill::switches::kShowAutofillSignatures)},
-    {"wallet-service-use-sandbox",
-     flag_descriptions::kWalletServiceUseSandboxName,
-     flag_descriptions::kWalletServiceUseSandboxDescription,
-     kOsAndroid | kOsDesktop,
-     ENABLE_DISABLE_VALUE_TYPE_AND_VALUE(
-         autofill::switches::kWalletServiceUseSandbox,
-         "1",
-         autofill::switches::kWalletServiceUseSandbox,
-         "0")},
     {"enable-web-bluetooth", flag_descriptions::kWebBluetoothName,
      flag_descriptions::kWebBluetoothDescription, kOsLinux,
      FEATURE_VALUE_TYPE(features::kWebBluetooth)},
@@ -3674,10 +3602,6 @@ const FeatureEntry kFeatureEntries[] = {
          blink::switches::kBlinkSettings,
          "disallowFetchForDocWrittenScriptsInMainFrame=false")},
 #if defined(TOOLKIT_VIEWS)
-    {"enable-autofill-credit-card-upload",
-     flag_descriptions::kAutofillCreditCardUploadName,
-     flag_descriptions::kAutofillCreditCardUploadDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillUpstream)},
 #endif  // defined(TOOLKIT_VIEWS) || BUILDFLAG(IS_ANDROID)
     {"force-ui-direction", flag_descriptions::kForceUiDirectionName,
      flag_descriptions::kForceUiDirectionDescription, kOsAll,
@@ -3718,23 +3642,12 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kRetryGetVideoCaptureDeviceInfosDescription, kOsMac,
      FEATURE_VALUE_TYPE(features::kRetryGetVideoCaptureDeviceInfos)},
 #endif  // BUILDFLAG(IS_MAC)
-    {"enable-web-payments-experimental-features",
-     flag_descriptions::kWebPaymentsExperimentalFeaturesName,
-     flag_descriptions::kWebPaymentsExperimentalFeaturesDescription, kOsAll,
-     FEATURE_VALUE_TYPE(payments::features::kWebPaymentsExperimentalFeatures)},
-    {"enable-debug-for-store-billing",
-     flag_descriptions::kAppStoreBillingDebugName,
-     flag_descriptions::kAppStoreBillingDebugDescription, kOsAll,
-     FEATURE_VALUE_TYPE(payments::features::kAppStoreBillingDebug)},
     {"enable-secure-payment-confirmation-browser-bound-key",
      flag_descriptions::kSecurePaymentConfirmationBrowserBoundKeysName,
      flag_descriptions::kSecurePaymentConfirmationBrowserBoundKeysDescription,
      kOsAndroid | kOsMac | kOsWin,
      FEATURE_VALUE_TYPE(
          blink::features::kSecurePaymentConfirmationBrowserBoundKeys)},
-    {"fill-on-account-select", flag_descriptions::kFillOnAccountSelectName,
-     flag_descriptions::kFillOnAccountSelectDescription, kOsAll,
-     FEATURE_VALUE_TYPE(password_manager::features::kFillOnAccountSelect)},
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
     {"first-run-desktop-choice-screen-refresh",
@@ -4475,14 +4388,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kEnableNetworkLoggingToFileDescription, kOsAll,
      SINGLE_VALUE_TYPE(net::switches::kLogNetLog)},
 
-    {"web-authentication-permit-enterprise-attestation",
-     flag_descriptions::kWebAuthenticationPermitEnterpriseAttestationName,
-     flag_descriptions::
-         kWebAuthenticationPermitEnterpriseAttestationDescription,
-     kOsAll,
-     ORIGIN_LIST_VALUE_TYPE(
-         webauthn::switches::kPermitEnterpriseAttestationOriginList,
-         "")},
 
     {"exclude-pip-from-screen-capture",
      flag_descriptions::kExcludePipFromScreenCaptureName,
@@ -4946,9 +4851,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kFedCmIdPRegistrationDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(features::kFedCmIdPRegistration)},
 
-    {"fedcm-in-authenticator", flag_descriptions::kFedCmInAuthenticatorName,
-     flag_descriptions::kFedCmInAuthenticatorDescription, kOsAll,
-     FEATURE_VALUE_TYPE(device::kFedCmInAuthenticator)},
 
     {"fedcm-lightweight-mode", flag_descriptions::kFedCmLightweightModeName,
      flag_descriptions::kFedCmLightweightModeDescription, kOsDesktop,
@@ -5538,11 +5440,6 @@ const FeatureEntry kFeatureEntries[] = {
          extensions_features::kExtensionDisableUnsupportedDeveloper)},
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
-    {"autofill-enable-cvc-storage-and-filling",
-     flag_descriptions::kAutofillEnableCvcStorageAndFillingName,
-     flag_descriptions::kAutofillEnableCvcStorageAndFillingDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableCvcStorageAndFilling)},
 
 
     {"privacy-sandbox-enrollment-overrides",
@@ -5552,13 +5449,6 @@ const FeatureEntry kFeatureEntries[] = {
                             "")},
 
 
-    {"autofill-enable-prefetching-risk-data-for-retrieval",
-     flag_descriptions::kAutofillEnablePrefetchingRiskDataForRetrievalName,
-     flag_descriptions::
-         kAutofillEnablePrefetchingRiskDataForRetrievalDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnablePrefetchingRiskDataForRetrieval)},
 
     {"rcaps-dynamic-profile-country",
      flag_descriptions::kRcapsDynamicProfileCountryName,
@@ -5596,12 +5486,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kDeprecateUnloadDescription, kOsAll | kDeprecated,
      FEATURE_VALUE_TYPE(network::features::kDeprecateUnload)},
 
-    {"autofill-enable-fpan-risk-based-authentication",
-     flag_descriptions::kAutofillEnableFpanRiskBasedAuthenticationName,
-     flag_descriptions::kAutofillEnableFpanRiskBasedAuthenticationDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableFpanRiskBasedAuthentication)},
 
     {"ack-copy-output-request-early-for-view-transition",
      flag_descriptions::kAckCopyOutputRequestEarlyForViewTransitionName,
@@ -5678,12 +5562,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kEnableUnrestrictedUsbDescription, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kUnrestrictedUsb)},
 
-    {"autofill-enable-vcn-3ds-authentication",
-     flag_descriptions::kAutofillEnableVcn3dsAuthenticationName,
-     flag_descriptions::kAutofillEnableVcn3dsAuthenticationDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableVcn3dsAuthentication)},
 
 
     {"link-preview", flag_descriptions::kLinkPreviewName,
@@ -5703,27 +5581,11 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kDataSharingDebugLogsDescription, kOsAll,
      SINGLE_VALUE_TYPE(data_sharing::kDataSharingDebugLoggingEnabled)},
 
-    {"autofill-shared-storage-server-card-data",
-     flag_descriptions::kAutofillSharedStorageServerCardDataName,
-     flag_descriptions::kAutofillSharedStorageServerCardDataDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillSharedStorageServerCardData)},
 
 
 
 
-    {"autofill-enable-card-benefits-for-american-express",
-     flag_descriptions::kAutofillEnableCardBenefitsForAmericanExpressName,
-     flag_descriptions::
-         kAutofillEnableCardBenefitsForAmericanExpressDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableCardBenefitsForAmericanExpress)},
 
-    {"autofill-enable-card-benefits-sync",
-     flag_descriptions::kAutofillEnableCardBenefitsSyncName,
-     flag_descriptions::kAutofillEnableCardBenefitsSyncDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnableCardBenefitsSync)},
 
     {"enable-standard-device-bound-session-credentials",
      flag_descriptions::kEnableStandardBoundSessionCredentialsName,
@@ -5778,20 +5640,7 @@ const FeatureEntry kFeatureEntries[] = {
      kOsDesktop, MULTI_VALUE_TYPE(kReplaceSyncPromosWithSignInPromosChoices)},
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-    {"pwm-show-suggestions-on-autofocus",
-     flag_descriptions::kPasswordManagerShowSuggestionsOnAutofocusName,
-     flag_descriptions::kPasswordManagerShowSuggestionsOnAutofocusDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         password_manager::features::kShowSuggestionsOnAutofocus)},
 
-    {"password-save-in-context-error-resolution-on-desktop",
-     flag_descriptions::kPasswordSaveInContextErrorResolutionOnDesktopName,
-     flag_descriptions::
-         kPasswordSaveInContextErrorResolutionOnDesktopDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(password_manager::features::
-                            kPasswordSaveInContextErrorResolutionOnDesktop)},
 
 
     {"optimization-guide-enable-dogfood-logging",
@@ -5801,13 +5650,6 @@ const FeatureEntry kFeatureEntries[] = {
      SINGLE_VALUE_TYPE(
          optimization_guide::switches::kEnableModelQualityDogfoodLogging)},
 
-    {"hybrid-passkeys-in-context-menu",
-     flag_descriptions::kWebAuthnUsePasskeyFromAnotherDeviceInContextMenuName,
-     flag_descriptions::
-         kWebAuthnUsePasskeyFromAnotherDeviceInContextMenuDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(password_manager::features::
-                            kWebAuthnUsePasskeyFromAnotherDeviceInContextMenu)},
 
 
 
@@ -5895,10 +5737,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(visited_url_ranking::features::
                             kVisitedURLRankingHistoryVisibilityScoreFilter)},
 
-    {"autofill-unmask-card-request-timeout",
-     flag_descriptions::kAutofillUnmaskCardRequestTimeoutName,
-     flag_descriptions::kAutofillUnmaskCardRequestTimeoutDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillUnmaskCardRequestTimeout)},
 
     {"infinite-tabs-freezing", flag_descriptions::kInfiniteTabsFreezingName,
      flag_descriptions::kInfiniteTabsFreezingDescription, kOsDesktop,
@@ -5962,13 +5800,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(tab_groups::kUseAlternateHistorySyncIllustration)},
 
 
-    {"autofill-enable-cvc-storage-and-filling-enhancement",
-     flag_descriptions::kAutofillEnableCvcStorageAndFillingEnhancementName,
-     flag_descriptions::
-         kAutofillEnableCvcStorageAndFillingEnhancementDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableCvcStorageAndFillingEnhancement)},
 
 
     {"discount-on-navigation",
@@ -6040,30 +5871,10 @@ const FeatureEntry kFeatureEntries[] = {
          segmentation_platform::features::kSegmentationSurveyPage)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    {"autofill-enable-buy-now-pay-later",
-     flag_descriptions::kAutofillEnableBuyNowPayLaterName,
-     flag_descriptions::kAutofillEnableBuyNowPayLaterDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnableBuyNowPayLater)},
 
-    {"autofill-enable-buy-now-pay-later-syncing",
-     flag_descriptions::kAutofillEnableBuyNowPayLaterSyncingName,
-     flag_descriptions::kAutofillEnableBuyNowPayLaterSyncingDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableBuyNowPayLaterSyncing)},
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
-    {"autofill-enable-cvc-storage-and-filling-standalone-form-enhancement",
-     flag_descriptions::
-         kAutofillEnableCvcStorageAndFillingStandaloneFormEnhancementName,
-     flag_descriptions::
-         kAutofillEnableCvcStorageAndFillingStandaloneFormEnhancementDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::
-             kAutofillEnableCvcStorageAndFillingStandaloneFormEnhancement)},
 
     {"separate-local-and-account-themes",
      flag_descriptions::kSeparateLocalAndAccountThemesName,
@@ -6071,25 +5882,9 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(syncer::kSeparateLocalAndAccountThemes)},
 
 
-    {"autofill-enable-card-info-runtime-retrieval",
-     flag_descriptions::kAutofillEnableCardInfoRuntimeRetrievalName,
-     flag_descriptions::kAutofillEnableCardInfoRuntimeRetrievalDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableCardInfoRuntimeRetrieval)},
 
 
-    {"password-form-grouped-affiliations",
-     flag_descriptions::kPasswordFormGroupedAffiliationsName,
-     flag_descriptions::kPasswordFormGroupedAffiliationsDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         password_manager::features::kPasswordFormGroupedAffiliations)},
 
-    {"password-form-clientside-classifier",
-     flag_descriptions::kPasswordFormClientsideClassifierName,
-     flag_descriptions::kPasswordFormClientsideClassifierDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         password_manager::features::kPasswordFormClientsideClassifier)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     {"contextual-cueing", flag_descriptions::kContextualCueingName,
@@ -6308,10 +6103,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kSkillsEnabled)},
 
 
-    {"autofill-enable-save-and-fill",
-     flag_descriptions::kAutofillEnableSaveAndFillName,
-     flag_descriptions::kAutofillEnableSaveAndFillDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnableSaveAndFill)},
 
 
     {"happy-eyeballs-v3", flag_descriptions::kHappyEyeballsV3Name,
@@ -6377,10 +6168,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"autofill-enable-card-benefits-for-bmo",
-     flag_descriptions::kAutofillEnableCardBenefitsForBmoName,
-     flag_descriptions::kAutofillEnableCardBenefitsForBmoDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnableCardBenefitsForBmo)},
 
 
 
@@ -6401,11 +6188,6 @@ const FeatureEntry kFeatureEntries[] = {
      kOsDesktop,
      FEATURE_VALUE_TYPE(lens::features::kLensOverlaySidePanelOpenInNewTab)},
 
-    {"mark-all-credentials-as-leaked",
-     flag_descriptions::kMarkAllCredentialsAsLeakedName,
-     flag_descriptions::kMarkAllCredentialsAsLeakedDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         password_manager::features::kMarkAllCredentialsAsLeaked)},
 
     {"account-storage-prefs-themes-search-engines",
      flag_descriptions::kAccountStoragePrefsThemesAndSearchEnginesName,
@@ -6414,18 +6196,6 @@ const FeatureEntry kFeatureEntries[] = {
      MULTI_VALUE_TYPE(kAccountStoragePrefsThemesAndSearchEnginesChoices)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    {"autofill-enable-amount-extraction",
-     flag_descriptions::kAutofillEnableAmountExtractionName,
-     flag_descriptions::kAutofillEnableAmountExtractionDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnableAmountExtraction)},
-    {"autofill-enable-non-affiliated-loyalty-cards",
-     flag_descriptions::kAutofillEnableNonAffiliatedLoyaltyCardsFillingName,
-     flag_descriptions::
-         kAutofillEnableNonAffiliatedLoyaltyCardsFillingDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableNonAffiliatedLoyaltyCardsFilling)},
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
@@ -6530,12 +6300,6 @@ const FeatureEntry kFeatureEntries[] = {
          supervised_user::kSupervisedUserUseUrlFilteringService)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    {"autofill-enable-amount-extraction-testing",
-     flag_descriptions::kAutofillEnableAmountExtractionTestingName,
-     flag_descriptions::kAutofillEnableAmountExtractionTestingDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableAmountExtractionTesting)},
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
@@ -6596,22 +6360,8 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kLensSearchSidePanelNewFeedbackDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(lens::features::kLensSearchSidePanelNewFeedback)},
 
-    {"autofill-vcn-enroll-strike-expiry-time",
-     flag_descriptions::kAutofillVcnEnrollStrikeExpiryTimeName,
-     flag_descriptions::kAutofillVcnEnrollStrikeExpiryTimeDescription, kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         autofill::features::kAutofillVcnEnrollStrikeExpiryTime,
-         kAutofillVcnEnrollStrikeExpiryTimeOptions,
-         "AutofillVcnEnrollStrikeExpiryTime")},
 
 
-    {"autofill-enable-flat-rate-card-benefits-from-curinos",
-     flag_descriptions::kAutofillEnableFlatRateCardBenefitsFromCurinosName,
-     flag_descriptions::
-         kAutofillEnableFlatRateCardBenefitsFromCurinosDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableFlatRateCardBenefitsFromCurinos)},
 
 
     {"bundled-security-settings",
@@ -6636,10 +6386,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kBlockCrossPartitionBlobUrlFetching)},
 
 
-    {"web-authentication-immediate-get",
-     flag_descriptions::kWebAuthnImmediateGetName,
-     flag_descriptions::kWebAuthnImmediateGetDescription, kOsAll,
-     FEATURE_VALUE_TYPE(device::kWebAuthnImmediateGet)},
 
     {"media-playback-while-not-visible-permission-policy",
      flag_descriptions::kMediaPlaybackWhileNotVisiblePermissionPolicyName,
@@ -6655,11 +6401,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kOpenDraggedLinksSameTabDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(blink::features::kSupportOpeningDraggedLinksInSameTab)},
 
-    {"enable-secure-payment-confirmation-fallback-ux",
-     flag_descriptions::kSecurePaymentConfirmationFallbackName,
-     flag_descriptions::kSecurePaymentConfirmationFallbackDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         payments::features::kSecurePaymentConfirmationFallback)},
 
 
 
@@ -6712,10 +6453,6 @@ const FeatureEntry kFeatureEntries[] = {
                                     kPageActionsMigrationVariations,
                                     "PageActionsMigration")},
 
-    {"field-classification-model-caching",
-     flag_descriptions::kFieldClassificationModelCachingName,
-     flag_descriptions::kFieldClassificationModelCachingDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kFieldClassificationModelCaching)},
 
     {"disable-autofill-strike-system",
      flag_descriptions::kDisableAutofillStrikeSystemName,
@@ -6740,12 +6477,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    {"autofill-enable-buy-now-pay-later-for-klarna",
-     flag_descriptions::kAutofillEnableBuyNowPayLaterForKlarnaName,
-     flag_descriptions::kAutofillEnableBuyNowPayLaterForKlarnaDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableBuyNowPayLaterForKlarna)},
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
@@ -6759,12 +6490,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kLensOverlayPermissionBubbleAltDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(lens::features::kLensOverlayPermissionBubbleAlt)},
 
-    {"autofill-enable-downstream-card-awareness-iph",
-     flag_descriptions::kAutofillEnableDownstreamCardAwarenessIphName,
-     flag_descriptions::kAutofillEnableDownstreamCardAwarenessIphDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableDownstreamCardAwarenessIph)},
 
     {"enable-ntp-browser-promos",
      flag_descriptions::kEnableNtpBrowserPromosName,
@@ -6782,13 +6507,6 @@ const FeatureEntry kFeatureEntries[] = {
          blink::features::kEnableDevtoolsDeepLinkViaExtensibilityApi)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-    {"autofill-enable-buy-now-pay-later-for-externally-linked",
-     flag_descriptions::kAutofillEnableBuyNowPayLaterForExternallyLinkedName,
-     flag_descriptions::
-         kAutofillEnableBuyNowPayLaterForExternallyLinkedDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableBuyNowPayLaterForExternallyLinked)},
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
@@ -6857,13 +6575,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kDefaultSearchEnginePrewarmDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(features::kPrewarm)},
 
-    {"apply-clientside-model-predictions-for-password-types",
-     flag_descriptions::kApplyClientsideModelPredictionsForPasswordTypesName,
-     flag_descriptions::
-         kApplyClientsideModelPredictionsForPasswordTypesDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(password_manager::features::
-                            kApplyClientsideModelPredictionsForPasswordTypes)},
 
     {"canvas-draw-element", flag_descriptions::kCanvasDrawElementName,
      flag_descriptions::kCanvasDrawElementDescription, kOsAll,
@@ -6905,16 +6616,7 @@ const FeatureEntry kFeatureEntries[] = {
      kOsDesktop,
      FEATURE_VALUE_TYPE(history::kBrowsingHistorySimilarVisitsGrouping)},
 
-    {"autofill-manual-testing-data",
-     flag_descriptions::kAutofillManualTestingDataName,
-     flag_descriptions::kAutofillManualTestingDataDescription, kOsAll,
-     STRING_VALUE_TYPE(autofill::kManualContentImportForTestingFlag, "")},
 
-    {"autofill-enable-support-for-home-and-work",
-     flag_descriptions::kAutofillEnableSupportForHomeAndWorkName,
-     flag_descriptions::kAutofillEnableSupportForHomeAndWorkDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableSupportForHomeAndWork)},
 
     {"new-tab-adds-to-active-group",
      flag_descriptions::kNewTabAddsToActiveGroupName,
@@ -6922,19 +6624,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kNewTabAddsToActiveGroup)},
 
 
-    {"autofill-enable-support-for-name-and-email-profile",
-     flag_descriptions::kAutofillEnableSupportForNameAndEmailName,
-     flag_descriptions::kAutofillEnableSupportForNameAndEmailDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableSupportForNameAndEmail)},
-    {"reintroduce-hybrid-passkey-entry-point",
-     flag_descriptions::kAutofillReintroduceHybridPasskeyDropdownItemName,
-     flag_descriptions::
-         kAutofillReintroduceHybridPasskeyDropdownItemDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(password_manager::features::
-                            kAutofillReintroduceHybridPasskeyDropdownItem)},
     {"enable-lens-overlay-text-selection-context-menu-entrypoint",
      flag_descriptions::kLensOverlayTextSelectionContextMenuEntrypointName,
      flag_descriptions::
@@ -7006,19 +6695,7 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kVerifyQWACsDescription, kOsAll,
      FEATURE_VALUE_TYPE(net::features::kVerifyQWACs)},
 
-    {"autofill-prefer-buy-now-pay-later-blocklists",
-     flag_descriptions::kAutofillPreferBuyNowPayLaterBlocklistsName,
-     flag_descriptions::kAutofillPreferBuyNowPayLaterBlocklistsDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillPreferBuyNowPayLaterBlocklists)},
 
-    {"autofill-enable-ai-based-amount-extraction",
-     flag_descriptions::kAutofillEnableAiBasedAmountExtractionName,
-     flag_descriptions::kAutofillEnableAiBasedAmountExtractionDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillEnableAiBasedAmountExtraction)},
 
     {"contextual-tasks",
      contextual_tasks::flag_descriptions::kContextualTasksName,
@@ -7062,15 +6739,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kCreateNewTabGroupAppMenuTopLevel)},
 
 
-    {"autofill-enable-buy-now-pay-later-updated-suggestion-second-line-string",
-     flag_descriptions::
-         kAutofillEnableBuyNowPayLaterUpdatedSuggestionSecondLineStringName,
-     flag_descriptions::
-         kAutofillEnableBuyNowPayLaterUpdatedSuggestionSecondLineStringDescription,
-     kOsAll,
-     FEATURE_VALUE_TYPE(
-         autofill::features::
-             kAutofillEnableBuyNowPayLaterUpdatedSuggestionSecondLineString)},
 
     {"cryptography-compliance-cnsa",
      flag_descriptions::kCryptographyComplianceCnsaName,
@@ -7100,13 +6768,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(lens::features::kLensVideoCitations)},
 #endif
 
-    {"autofill-prioritize-save-card-over-mandatory-reauth",
-     flag_descriptions::kAutofillPrioritizeSaveCardOverMandatoryReauthName,
-     flag_descriptions::
-         kAutofillPrioritizeSaveCardOverMandatoryReauthDescription,
-     kOsMac | kOsWin | kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillPrioritizeSaveCardOverMandatoryReauth)},
 
 
 
@@ -7116,13 +6777,7 @@ const FeatureEntry kFeatureEntries[] = {
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-    {"passkey-unlock-manager", flag_descriptions::kPasskeyUnlockManagerName,
-     flag_descriptions::kPasskeyUnlockManagerDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(device::kPasskeyUnlockManager)},
 
-    {"passkey-unlock-error-ui", flag_descriptions::kPasskeyUnlockErrorUiName,
-     flag_descriptions::kPasskeyUnlockErrorUiDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(device::kPasskeyUnlockErrorUi)},
 #endif
 
 
@@ -7319,12 +6974,6 @@ const FeatureEntry kFeatureEntries[] = {
 #endif
 
 
-    {"autofill-disable-bnpl-country-check-for-testing",
-     flag_descriptions::kAutofillDisableBnplCountryCheckForTestingName,
-     flag_descriptions::kAutofillDisableBnplCountryCheckForTestingDescription,
-     kOsDesktop | kOsAndroid,
-     FEATURE_VALUE_TYPE(
-         autofill::features::kAutofillDisableBnplCountryCheckForTesting)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
@@ -7388,10 +7037,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-    {"enable-your-saved-info-settings-page",
-     flag_descriptions::kYourSavedInfoSettingsPageName,
-     flag_descriptions::kYourSavedInfoSettingsPageDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(autofill::features::kYourSavedInfoSettingsPage)},
 #endif
 
     {"cws-promotion-banner-flag",
@@ -7408,10 +7053,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(enterprise_auth::kOktaSSO)},
 #endif
 
-    {"autofill-enable-wallet-branding",
-     flag_descriptions::kAutofillEnableWalletBrandingName,
-     flag_descriptions::kAutofillEnableWalletBrandingDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnableWalletBranding)},
 
 
 
@@ -7426,15 +7067,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kPrivateMetricsEnablePumaRcDescription, kOsAll,
      FEATURE_VALUE_TYPE(metrics::private_metrics::kPrivateMetricsPumaRc)},
 
-    {"autofill-ai-based-amount-extraction-ignore-seen-terms-for-testing",
-     flag_descriptions::
-         kAutofillAiBasedAmountExtractionIgnoreSeenTermsForTestingName,
-     flag_descriptions::
-         kAutofillAiBasedAmountExtractionIgnoreSeenTermsForTestingDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         autofill::features::
-             kAutofillAiBasedAmountExtractionIgnoreSeenTermsForTesting)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
     {"updater-ui", flag_descriptions::kUpdaterUIName,
@@ -7473,16 +7105,7 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(enterprise_reporting::kSaasUsageReporting)},
 #endif
 
-    {"autofill-enable-pay-now-pay-later-tabs",
-     flag_descriptions::kAutofillEnablePayNowPayLaterTabsName,
-     flag_descriptions::kAutofillEnablePayNowPayLaterTabsDescription,
-     kOsDesktop,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnablePayNowPayLaterTabs)},
 
-    {"web-authentication-ambient-signin",
-     flag_descriptions::kWebAuthnAmbientSigninName,
-     flag_descriptions::kWebAuthnAmbientSigninDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(device::kWebAuthnAmbientSignin)},
 
     {"devtools-protocol-monitor",
      flag_descriptions::kDevToolsProtocolMonitorName,
@@ -7506,11 +7129,6 @@ const FeatureEntry kFeatureEntries[] = {
      kOsAll,
      FEATURE_VALUE_TYPE(webapps::features::kLaunchQueueStopSendingOnReload)},
 
-    {"credential-management-unified-ui",
-     flag_descriptions::kCredentialManagementUnifiedUiName,
-     flag_descriptions::kCredentialManagementUnifiedUiDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(
-         password_manager::features::kCredentialManagementUnifiedUi)},
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
     {"search-engine-explicit-choice-dialog",
@@ -7534,10 +7152,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(blink::features::kWebMCPTesting)},
 
 
-    {"autofill-enable-new-amex-network-art",
-     flag_descriptions::kAutofillEnableNewAmexNetworkArtName,
-     flag_descriptions::kAutofillEnableNewAmexNetworkArtDescription, kOsAll,
-     FEATURE_VALUE_TYPE(autofill::features::kAutofillEnableNewAmexNetworkArt)},
 
 
     {"chrome-finds-internals", flag_descriptions::kChromeFindsInternalsName,

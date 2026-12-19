@@ -224,7 +224,6 @@
 #include "chrome/browser/browser_features.h"
 #include "components/os_crypt/async/browser/freedesktop_secret_key_provider.h"
 #include "components/os_crypt/async/browser/secret_portal_key_provider.h"
-#include "components/password_manager/core/browser/password_manager_switches.h"
 #endif
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
@@ -1227,7 +1226,7 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
   base::CommandLine* cmd_line = base::CommandLine::ForCurrentProcess();
   const auto password_store =
-      cmd_line->GetSwitchValueASCII(password_manager::kPasswordStore);
+      cmd_line->GetSwitchValueASCII(switches::kPasswordStore);
   if (password_store != "basic") {
     if (base::FeatureList::IsEnabled(features::kDbusSecretPortal)) {
       // Use a higher priority than the FreedesktopSecretKeyProvider.

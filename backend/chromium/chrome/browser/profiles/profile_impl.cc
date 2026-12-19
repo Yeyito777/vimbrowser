@@ -65,8 +65,6 @@
 #include "chrome/browser/heavy_ad_intervention/heavy_ad_service_factory.h"
 #include "chrome/browser/k_anonymity_service/k_anonymity_service_factory.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
-#include "chrome/browser/password_manager/account_password_store_factory.h"
-#include "chrome/browser/password_manager/profile_password_store_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -138,7 +136,6 @@
 #include "components/language/core/common/locale_util.h"
 #include "components/metrics/metrics_service.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
-#include "components/payments/core/payment_request_metrics.h"
 #include "components/permissions/permission_manager.h"
 #include "components/policy/core/common/cloud/cloud_policy_manager.h"
 #include "components/policy/core/common/cloud/profile_cloud_policy_manager.h"
@@ -934,8 +931,6 @@ void ProfileImpl::OnLocaleReady(CreateMode create_mode) {
   CHECK(!IdentityManagerFactory::GetForProfileIfExists(this));
   CHECK(!SyncServiceFactory::HasSyncService(this));
   CHECK(!BookmarkModelFactory::GetForBrowserContextIfExists(this));
-  CHECK(!ProfilePasswordStoreFactory::HasStore(this));
-  CHECK(!AccountPasswordStoreFactory::HasStore(this));
   CHECK(!ReadingListModelFactory::HasModel(this));
   CHECK(!ThemeServiceFactory::GetForProfileIfExists(this));
   browser_sync::MaybeMigrateSyncingUserToSignedIn(GetPath(), GetPrefs());
@@ -1321,14 +1316,5 @@ void ProfileImpl::UpdateIsEphemeralInStorage() {
   }
 }
 
-void ProfileImpl::RecordPrefValuesAfterProfileInitialization() {
-  // Measure whether users have the "Allow sites to check if you have payment
-  // methods saved" toggle enabled or disabled in chrome://settings/payments
-  //
-  // This is only relevant for regular profiles, as guest and incognito profiles
-  // do not have access to this settings page nor will any changes to the pref
-  // in those profiles affect future browsing sessions.
-  if (IsRegularProfile()) {
-    payments::RecordCanMakePaymentPrefMetrics(*GetPrefs(), "Startup");
-  }
-}
+// vimbrowser: the only recorded value was the Payment Request pref.
+void ProfileImpl::RecordPrefValuesAfterProfileInitialization() {}

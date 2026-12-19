@@ -10,18 +10,9 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "chrome/browser/profiles/profile_statistics_common.h"
-#include "components/autofill/core/browser/webdata/autofill_webdata_service.h"
 #include "components/keyed_service/core/keyed_service.h"
-#include "components/password_manager/core/browser/password_store/password_store_interface.h"
-#include "device/fido/platform_credential_store.h"
 
-class PrefService;
 class ProfileStatisticsAggregator;
-
-namespace autofill {
-class EntityDataManager;
-class PersonalDataManager;
-}  // namespace autofill
 
 namespace bookmarks {
 class BookmarkModel;
@@ -38,16 +29,8 @@ class ProfileStatistics : public KeyedService {
   // Uses ProfileStatisticsFactory::BuildServiceInstanceForBrowserContext
   // instead.
   ProfileStatistics(
-      scoped_refptr<autofill::AutofillWebDataService> autofill_web_data_service,
-      autofill::PersonalDataManager* personal_data_manager,
-      const autofill::EntityDataManager* entity_data_manager,
       bookmarks::BookmarkModel* bookmark_model,
-      history::HistoryService* history_service,
-      scoped_refptr<password_manager::PasswordStoreInterface>
-          profile_password_store,
-      PrefService* pref_service,
-      std::unique_ptr<device::fido::PlatformCredentialStore>
-          platform_credential_store);
+      history::HistoryService* history_service);
   ~ProfileStatistics() override;
   // Profile Statistics --------------------------------------------------------
 
@@ -61,18 +44,9 @@ class ProfileStatistics : public KeyedService {
  private:
   void DeregisterAggregator();
 
-  const scoped_refptr<autofill::AutofillWebDataService>
-      autofill_web_data_service_;
-  const raw_ptr<autofill::PersonalDataManager> personal_data_manager_;
-  const raw_ptr<const autofill::EntityDataManager> entity_data_manager_;
   const raw_ptr<bookmarks::BookmarkModel> bookmark_model_;
   const raw_ptr<history::HistoryService> history_service_;
-  const scoped_refptr<password_manager::PasswordStoreInterface>
-      profile_password_store_;
-  const raw_ptr<PrefService> pref_service_;
 
-  std::unique_ptr<device::fido::PlatformCredentialStore>
-      platform_credential_store_;
   std::unique_ptr<ProfileStatisticsAggregator> aggregator_;
   base::WeakPtrFactory<ProfileStatistics> weak_ptr_factory_{this};
 };

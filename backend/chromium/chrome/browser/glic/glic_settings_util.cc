@@ -12,7 +12,6 @@
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/browser/ui/passwords/ui_utils.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/generated_resources.h"
@@ -95,11 +94,7 @@ void OpenGlicKeyboardShortcutSetting(Profile* profile) {
 #endif
 }
 
-void OpenPasswordManagerSettingsPage(Profile* profile) {
-  NavigateParams params(profile, GURL(GetGooglePasswordManagerSubPageURLStr()),
-                        ui::PAGE_TRANSITION_AUTO_TOPLEVEL);
-  params.disposition = WindowOpenDisposition::SINGLETON_TAB;
-  DoNavigate(&params);
-}
+// vimbrowser: the password manager is removed.
+void OpenPasswordManagerSettingsPage(Profile* profile) {}
 
 }  // namespace glic

@@ -103,7 +103,6 @@
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/grit/theme_resources.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/dom_distiller/content/browser/distillable_page_utils.h"
 #include "components/dom_distiller/content/browser/uma_helper.h"
@@ -113,9 +112,6 @@
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/lens/lens_features.h"
 #include "components/omnibox/browser/vector_icons.h"
-#include "components/password_manager/content/common/web_ui_constants.h"
-#include "components/password_manager/core/common/password_manager_features.h"
-#include "components/password_manager/core/common/password_manager_pref_names.h"
 #include "components/prefs/pref_member.h"
 #include "components/prefs/pref_service.h"
 #include "components/profile_metrics/browser_profile_type.h"
@@ -741,59 +737,6 @@ void ProfileSubMenuModel::BuildManageGoogleAccountRow(Profile* profile) {
   }
 }
 
-class PasswordsAndAutofillSubMenuModel : public ui::SimpleMenuModel {
- public:
-  explicit PasswordsAndAutofillSubMenuModel(
-      ui::SimpleMenuModel::Delegate* delegate);
-  PasswordsAndAutofillSubMenuModel(const PasswordsAndAutofillSubMenuModel&) =
-      delete;
-  PasswordsAndAutofillSubMenuModel& operator=(
-      const PasswordsAndAutofillSubMenuModel&) = delete;
-  ~PasswordsAndAutofillSubMenuModel() override = default;
-};
-
-PasswordsAndAutofillSubMenuModel::PasswordsAndAutofillSubMenuModel(
-    ui::SimpleMenuModel::Delegate* delegate)
-    : SimpleMenuModel(delegate) {
-  AddItemWithStringIdAndVectorIcon(this, IDC_SHOW_PASSWORD_MANAGER,
-                                   IDS_VIEW_PASSWORDS,
-                                   vector_icons::kPasswordManagerIcon);
-  SetElementIdentifierAt(GetIndexOfCommandId(IDC_SHOW_PASSWORD_MANAGER).value(),
-                         AppMenuModel::kPasswordManagerMenuItem);
-
-  AddItemWithStringIdAndVectorIcon(
-      this, IDC_SHOW_PAYMENT_METHODS,
-      base::FeatureList::IsEnabled(
-          autofill::features::kYourSavedInfoSettingsPage)
-          ? IDS_YOUR_SAVED_INFO_PAYMENTS_SUBMENU_OPTION
-          : IDS_PAYMENT_METHOD_SUBMENU_OPTION,
-      kCreditCardChromeRefreshIcon);
-
-  if (!base::FeatureList::IsEnabled(
-          autofill::features::kYourSavedInfoSettingsPage)) {
-    AddItemWithStringIdAndVectorIcon(
-        this, IDC_SHOW_ADDRESSES, IDS_ADDRESSES_AND_MORE_SUBMENU_OPTION,
-        vector_icons::kLocationOnChromeRefreshIcon);
-  } else {
-    AddItemWithStringIdAndVectorIcon(
-        this, IDC_SHOW_CONTACT_INFO,
-        IDS_YOUR_SAVED_INFO_CONTACT_INFO_SUBMENU_OPTION,
-        vector_icons::kLocationOnChromeRefreshIcon);
-    SetElementIdentifierAt(GetIndexOfCommandId(IDC_SHOW_CONTACT_INFO).value(),
-                           AppMenuModel::kContactInfoMenuItem);
-    AddItemWithStringIdAndVectorIcon(this, IDC_SHOW_IDENTITY_DOCS,
-                                     IDS_IDENTITY_DOCS_SUBMENU_OPTION,
-                                     vector_icons::kIdCardIcon);
-    SetElementIdentifierAt(GetIndexOfCommandId(IDC_SHOW_IDENTITY_DOCS).value(),
-                           AppMenuModel::kIdentityDocsMenuItem);
-    AddItemWithStringIdAndVectorIcon(this, IDC_SHOW_TRAVEL,
-                                     IDS_TRAVEL_SUBMENU_OPTION,
-                                     vector_icons::kTripIcon);
-    SetElementIdentifierAt(GetIndexOfCommandId(IDC_SHOW_TRAVEL).value(),
-                           AppMenuModel::kTravelMenuItem);
-  }
-}
-
 class FindAndEditSubMenuModel : public ui::SimpleMenuModel {
  public:
   explicit FindAndEditSubMenuModel(ui::SimpleMenuModel::Delegate* delegate);
@@ -1183,11 +1126,6 @@ void AppMenuModel::ExecuteCommand(int command_id, int event_flags) {
   if (error) {
     error->ExecuteMenuItem(browser_);
     return;
-  }
-
-  if (command_id == IDC_VIEW_PASSWORDS) {
-    browser()->profile()->GetPrefs()->SetBoolean(
-        password_manager::prefs::kPasswordsPrefWithNewLabelUsed, true);
   }
 
   LogMenuMetrics(command_id);
@@ -2014,17 +1952,7 @@ void AppMenuModel::Build() {
       kProfileMenuItem);
   AddSeparator(ui::SPACING_SEPARATOR);
 
-  if (!browser_->profile()->IsGuestSession()) {
-    sub_menus_.push_back(
-        std::make_unique<PasswordsAndAutofillSubMenuModel>(this));
-    AddSubMenuWithStringIdAndVectorIcon(this, IDC_PASSWORDS_AND_AUTOFILL_MENU,
-                                        IDS_PASSWORDS_AND_AUTOFILL_MENU, sub_menus_.back().get(),
-                                        vector_icons::kPasswordManagerIcon);
-    SetElementIdentifierAt(
-        GetIndexOfCommandId(IDC_PASSWORDS_AND_AUTOFILL_MENU).value(),
-        kPasswordAndAutofillMenuItem);
-  }
-
+  // vimbrowser: no passwords and autofill submenu.
   if (!browser_->profile()->IsOffTheRecord()) {
     auto recent_tabs_sub_menu =
         std::make_unique<RecentTabsSubMenuModel>(provider_, browser_);

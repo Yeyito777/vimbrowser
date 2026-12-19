@@ -30,12 +30,6 @@
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/ui/actions/chrome_action_id.h"
 #include "chrome/browser/ui/actions/chrome_actions.h"
-#include "chrome/browser/ui/autofill/address_bubbles_icon_controller.h"
-#include "chrome/browser/ui/autofill/autofill_bubble_base.h"
-#include "chrome/browser/ui/autofill/payments/filled_card_information_bubble_controller_impl.h"
-#include "chrome/browser/ui/autofill/payments/mandatory_reauth_bubble_controller_impl.h"
-#include "chrome/browser/ui/autofill/payments/save_payment_icon_controller.h"
-#include "chrome/browser/ui/autofill/payments/virtual_card_enroll_bubble_controller_impl.h"
 #include "chrome/browser/ui/bookmarks/bookmark_utils.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_action_prefs_listener.h"
@@ -51,8 +45,6 @@
 #include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
 #include "chrome/browser/ui/lens/lens_string_utils.h"
 #include "chrome/browser/ui/omnibox/ai_mode_page_action_controller.h"
-#include "chrome/browser/ui/passwords/manage_passwords_ui_controller.h"
-#include "chrome/browser/ui/passwords/passwords_model_delegate.h"
 #include "chrome/browser/ui/performance_controls/memory_saver_bubble_controller.h"
 #include "chrome/browser/ui/search/omnibox_utils.h"
 #include "chrome/browser/ui/side_panel/side_panel_action_callback.h"
@@ -77,7 +69,6 @@
 #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_page_action_controller.h"
 #include "chrome/browser/ui/views/location_bar/icon_label_bubble_view.h"
 #include "chrome/browser/ui/views/location_bar/lens_overlay_homework_page_action_controller.h"
-#include "chrome/browser/ui/views/location_bar/record_replay_page_action_controller.h"
 #include "chrome/browser/ui/views/page_action/page_action_triggers.h"
 #include "chrome/browser/ui/views/page_info/page_info_view_factory.h"
 #include "chrome/browser/ui/views/side_panel/comments/comments_side_panel_coordinator.h"
@@ -92,7 +83,6 @@
 #include "chrome/browser/ui/web_applications/web_app_dialog_utils.h"
 #include "chrome/browser/ui/webui/side_panel/customize_chrome/customize_chrome_section.h"
 #include "chrome/common/chrome_features.h"
-#include "chrome/common/record_replay/record_replay_features.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/collaboration/public/messaging/activity_log.h"
@@ -403,27 +393,6 @@ void BrowserActions::InitializeBrowserActions() {
             .Build());
   }
 
-  if (base::FeatureList::IsEnabled(
-          record_replay::features::kRecordReplayBase)) {
-    root_action_item_->AddChild(
-        actions::ActionItem::Builder(
-            base::BindRepeating(
-                [](BrowserWindowInterface* bwi, actions::ActionItem* item,
-                   actions::ActionInvocationContext context) {
-                  bwi->GetActiveTabInterface()
-                      ->GetTabFeatures()
-                      ->record_replay_page_action_controller()
-                      ->ExecuteAction(item);
-                },
-                bwi))
-            .SetActionId(kActionRecordReplay)
-            .SetImage(ui::ImageModel::FromVectorIcon(
-                vector_icons::kScreenRecordIcon, ui::kColorIcon,
-                ui::SimpleMenuModel::kDefaultIconSize))
-            .SetEnabled(true)
-            .Build());
-  }
-
   root_action_item_->AddChild(
       actions::ActionItem::Builder(
           base::BindRepeating(
@@ -458,20 +427,7 @@ void BrowserActions::InitializeBrowserActions() {
           base::BindRepeating(
               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                tabs::TabInterface* tab_interface =
-                    bwi->GetActiveTabInterface();
-                CHECK(tab_interface);
-
-                content::WebContents* web_contents =
-                    tab_interface->GetContents();
-                CHECK(web_contents);
-
-                autofill::VirtualCardEnrollBubbleControllerImpl* controller =
-                    autofill::VirtualCardEnrollBubbleControllerImpl::
-                        FromWebContents(web_contents);
-                CHECK(controller);
-
-                controller->ReshowBubble();
+                // vimbrowser: autofill, payments and passwords are removed.
               },
               bwi))
           .SetActionId(kActionVirtualCardEnroll)
@@ -486,21 +442,7 @@ void BrowserActions::InitializeBrowserActions() {
           base::BindRepeating(
               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                tabs::TabInterface* tab_interface =
-                    bwi->GetActiveTabInterface();
-                CHECK(tab_interface);
-
-                content::WebContents* web_contents =
-                    tab_interface->GetContents();
-                CHECK(web_contents);
-
-                autofill::FilledCardInformationBubbleControllerImpl*
-                    controller =
-                        autofill::FilledCardInformationBubbleControllerImpl::
-                            FromWebContents(web_contents);
-                CHECK(controller);
-
-                controller->ReshowBubble();
+                // vimbrowser: autofill, payments and passwords are removed.
               },
               bwi))
           .SetActionId(kActionFilledCardInformation)
@@ -546,12 +488,7 @@ void BrowserActions::InitializeBrowserActions() {
           base::BindRepeating(
               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                auto* tab_interface = bwi->GetActiveTabInterface();
-                CHECK(tab_interface);
-
-                autofill::MandatoryReauthBubbleControllerImpl::FromWebContents(
-                    tab_interface->GetContents())
-                    ->QueueOrShowBubble(/*force_show=*/true);
+                // vimbrowser: autofill, payments and passwords are removed.
               },
               bwi))
           .SetActionId(kActionAutofillMandatoryReauth)
@@ -806,21 +743,7 @@ void BrowserActions::InitializeBrowserActions() {
               [](BrowserWindowInterface* bwi, TabStripModel* tab_strip_model,
                  actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                auto page_action_trigger =
-                    context.GetProperty(page_actions::kPageActionTriggerKey);
-                // If triggered by omnibox page action, do nothing.
-                if (page_action_trigger !=
-                    page_actions::kInvalidPageActionTrigger) {
-                  return;
-                }
-
-                auto* controller = autofill::AddressBubblesIconController::Get(
-                    tab_strip_model->GetActiveWebContents());
-                if (controller && controller->GetBubbleView()) {
-                  controller->GetBubbleView()->Hide();
-                } else {
-                  chrome::ShowAddresses(bwi);
-                }
+                // vimbrowser: autofill, payments and passwords are removed.
               },
               bwi, tab_strip_model),
           kActionShowAddressesBubbleOrPage,
@@ -836,33 +759,7 @@ void BrowserActions::InitializeBrowserActions() {
               [](BrowserWindowInterface* bwi, TabStripModel* tab_strip_model,
                  actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                auto page_action_trigger =
-                    context.GetProperty(page_actions::kPageActionTriggerKey);
-                // When page action is migrated, clicking on the omnibox page
-                // should not close the bubble or navigate to `Payment Methods`
-                // settings page.
-                // Page action trigger is a valid value only when this action
-                // is triggered from the migrated page action icon.
-                if (page_action_trigger !=
-                    page_actions::kInvalidPageActionTrigger) {
-                  return;
-                }
-
-                auto hide_bubble = [tab_strip_model](int command_id) -> bool {
-                  auto* controller = autofill::SavePaymentIconController::Get(
-                      tab_strip_model->GetActiveWebContents(), command_id);
-                  if (controller && controller->GetPaymentBubbleView()) {
-                    controller->GetPaymentBubbleView()->Hide();
-                    return true;
-                  }
-                  return false;
-                };
-                const bool bubble_hidden =
-                    hide_bubble(IDC_SAVE_CREDIT_CARD_FOR_PAGE) ||
-                    hide_bubble(IDC_SAVE_IBAN_FOR_PAGE);
-                if (!bubble_hidden) {
-                  chrome::ShowPaymentMethods(bwi);
-                }
+                // vimbrowser: autofill, payments and passwords are removed.
               },
               bwi, tab_strip_model),
           kActionShowPaymentsBubbleOrPage, IDS_PAYMENT_METHOD_SUBMENU_OPTION,
@@ -892,22 +789,7 @@ void BrowserActions::InitializeBrowserActions() {
               [](BrowserWindowInterface* bwi, TabStripModel* tab_strip_model,
                  actions::ActionItem* item,
                  actions::ActionInvocationContext context) {
-                content::WebContents* const web_contents =
-                    tab_strip_model->GetActiveWebContents();
-                if (PasswordsModelDelegateFromWebContents(web_contents)
-                        ->GetState() == password_manager::ui::INACTIVE_STATE) {
-                  chrome::ShowPasswordManager(bwi);
-                } else {
-                  auto* const controller =
-                      ManagePasswordsUIController::FromWebContents(
-                          web_contents);
-                  if (controller->IsShowingBubble()) {
-                    controller->HideBubble(
-                        /*initiated_by_bubble_manager=*/false);
-                  } else {
-                    chrome::ManagePasswordsForPage(bwi);
-                  }
-                }
+                // vimbrowser: autofill, payments and passwords are removed.
               },
               bwi, tab_strip_model),
           kActionShowPasswordsBubbleOrPage, IDS_VIEW_PASSWORDS,

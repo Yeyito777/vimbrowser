@@ -87,7 +87,6 @@
 #include "third_party/blink/public/common/features.h"
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)
-#include "components/safe_browsing/content/browser/password_protection/password_protection_service.h"
 #include "components/safe_browsing/core/browser/password_protection/metrics_util.h"
 #endif  // BUILDFLAG(FULL_SAFE_BROWSING)
 
@@ -1554,17 +1553,8 @@ void PageInfo::PresentAdPersonalizationData() {
 }
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)
-void PageInfo::RecordPasswordReuseEvent() {
-  auto* password_protection_service = delegate_->GetPasswordProtectionService();
-  if (!password_protection_service) {
-    return;
-  }
-  safe_browsing::LogWarningAction(
-      safe_browsing::WarningUIType::PAGE_INFO,
-      safe_browsing::WarningAction::SHOWN,
-      password_protection_service
-          ->reused_password_account_type_for_last_shown_warning());
-}
+// vimbrowser: there is no password protection service to report to.
+void PageInfo::RecordPasswordReuseEvent() {}
 #endif
 
 HostContentSettingsMap* PageInfo::GetContentSettings() const {

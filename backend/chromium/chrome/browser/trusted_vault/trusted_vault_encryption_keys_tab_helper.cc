@@ -17,8 +17,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/signin/google_accounts_private_api_util.h"
 #include "chrome/browser/trusted_vault/trusted_vault_service_factory.h"
-#include "chrome/browser/webauthn/enclave_manager.h"
-#include "chrome/browser/webauthn/enclave_manager_factory.h"
 #include "chrome/common/trusted_vault_encryption_keys_extension.mojom.h"
 #include "components/trusted_vault/trusted_vault_client.h"
 #include "components/trusted_vault/trusted_vault_histograms.h"
@@ -34,22 +32,6 @@
 #include "url/origin.h"
 
 namespace {
-
-#if !BUILDFLAG(IS_ANDROID)
-// Convert a vector from TrustedVaultKey mojo structs to
-// TrustedVaultKeyAndVersion.
-std::vector<trusted_vault::TrustedVaultKeyAndVersion> ConvertFromMojomVaultKeys(
-    const std::vector<chrome::mojom::TrustedVaultKeyPtr>& keys) {
-  std::vector<trusted_vault::TrustedVaultKeyAndVersion> converted_keys;
-  converted_keys.reserve(keys.size());
-  std::ranges::transform(keys, std::back_inserter(converted_keys),
-                         [](const auto& key) {
-                           return trusted_vault::TrustedVaultKeyAndVersion(
-                               key->bytes, key->version);
-                         });
-  return converted_keys;
-}
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 // EncryptionKeyApi represents the actual exposure of the Mojo API (i.e.
 // chrome::mojom::TrustedVaultEncryptionKeysExtension) to the renderer.
@@ -163,11 +145,9 @@ class EncryptionKeyApi
         "Sync.TrustedVaultJavascriptSetEncryptionKeysIsIncognito",
         trusted_vault_service_ == nullptr);
 
+    // vimbrowser: passkeys are removed, so there is no enclave to store
+    // passkey keys in.
     if (security_domain == trusted_vault::SecurityDomainId::kPasskeys) {
-      if (enclave_manager_) {
-        enclave_manager_->StoreKeys(gaia_id, ConvertFromMojomVaultKeys(keys),
-                                    user_action_trigger_);
-      }
       return;
     }
 
@@ -236,10 +216,6 @@ void TrustedVaultEncryptionKeysTabHelper::CreateForWebContents(
   }
 
   EnclaveManager* enclave_manager = nullptr;
-#if !BUILDFLAG(IS_ANDROID)
-  enclave_manager =
-      EnclaveManagerFactory::GetAsEnclaveManagerForProfile(profile);
-#endif
 
   web_contents->SetUserData(
       UserDataKey(),

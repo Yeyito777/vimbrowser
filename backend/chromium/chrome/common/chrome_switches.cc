@@ -912,6 +912,13 @@ const char kUseSystemDefaultPrinter[] = "use-system-default-printer";
 const char kUserDataMigrated[] = "user-data-migrated";
 #endif
 
+#if BUILDFLAG(IS_LINUX)
+// Lets the user choose OSCrypt encryption in a settings file.
+const char kEnableEncryptionSelection[] = "enable-encryption-selection";
+// Selects the os_crypt key storage backend (e.g. "basic").
+const char kPasswordStore[] = "password-store";
+#endif
+
 // -----------------------------------------------------------------------------
 // DO NOT ADD YOUR VERY NICE FLAGS TO THE BOTTOM OF THIS FILE.
 //

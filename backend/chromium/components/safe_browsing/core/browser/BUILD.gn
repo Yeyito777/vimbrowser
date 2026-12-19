@@ -79,7 +79,6 @@ source_set("verdict_cache_manager") {
     "//components/content_settings/core/browser",
     "//components/history/core/browser",
     "//components/keyed_service/core",
-    "//components/password_manager/core/browser",
     "//components/prefs",
     "//components/safe_browsing/core/browser:sync_observer",
     "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
@@ -166,7 +165,6 @@ source_set("safe_browsing_metrics_collector") {
   deps = [
     "//base",
     "//components/keyed_service/core",
-    "//components/password_manager/core/common",
     "//components/prefs",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/safe_browsing/core/common:threat_enums",

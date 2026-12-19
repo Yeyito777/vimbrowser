@@ -400,13 +400,10 @@ AppBrowserController::GetTitleBarPageActionTypes() const {
 
   std::vector<PageActionIconType> types_enabled;
   types_enabled.push_back(PageActionIconType::kFind);
-  types_enabled.push_back(PageActionIconType::kManagePasswords);
   types_enabled.push_back(PageActionIconType::kTranslate);
   types_enabled.push_back(PageActionIconType::kZoom);
   types_enabled.push_back(PageActionIconType::kFileSystemAccess);
   types_enabled.push_back(PageActionIconType::kCookieControls);
-  types_enabled.push_back(PageActionIconType::kSaveCard);
-  types_enabled.push_back(PageActionIconType::kAutofillAddress);
 
   return types_enabled;
 }

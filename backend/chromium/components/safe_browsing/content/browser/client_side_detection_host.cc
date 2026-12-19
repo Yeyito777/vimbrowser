@@ -30,10 +30,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "base/uuid.h"
-#include "components/autofill/content/browser/content_autofill_client.h"
-#include "components/autofill/core/browser/field_types.h"
-#include "components/autofill/core/browser/foundations/autofill_client.h"
-#include "components/autofill/core/browser/foundations/scoped_autofill_managers_observation.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/history_types.h"
 #include "components/permissions/permission_request_manager.h"
@@ -844,7 +840,6 @@ ClientSideDetectionHost::ClientSideDetectionHost(
 
   RegisterPermissionRequestManager();
   RegisterAsyncCheckTracker();
-  RegisterAutofillManager();
 }
 
 ClientSideDetectionHost::~ClientSideDetectionHost() {
@@ -870,16 +865,6 @@ void ClientSideDetectionHost::RegisterAsyncCheckTracker() {
     CHECK(tracker);
     async_check_observation_.Observe(tracker);
   }
-}
-
-void ClientSideDetectionHost::RegisterAutofillManager() {
-  if (!IsEnhancedProtectionEnabled(*delegate_->GetPrefs())) {
-    return;
-  }
-  autofill_managers_observation_.Observe(
-      autofill::ContentAutofillClient::FromWebContents(web_contents()),
-      autofill::ScopedAutofillManagersObservation::InitializationPolicy::
-          kObservePreexistingManagers);
 }
 
 void ClientSideDetectionHost::ReportUnsafeSite(SkBitmap screenshot) {
@@ -1032,64 +1017,6 @@ void ClientSideDetectionHost::OnAsyncSafeBrowsingCheckCompleted() {
 
 void ClientSideDetectionHost::OnAsyncSafeBrowsingCheckTrackerDestructed() {
   async_check_observation_.Reset();
-}
-
-// OnAfterFocusOnFormField is an Autofill observer callback that triggers a CSD
-// ping when the user interacts with a credit card form field.
-void ClientSideDetectionHost::OnAfterFocusOnFormField(
-    autofill::AutofillManager& manager,
-    autofill::FormGlobalId form_id,
-    autofill::FieldGlobalId field_id) {
-  // Early exit if ESB is not enabled.
-  if (!IsEnhancedProtectionEnabled(*delegate_->GetPrefs())) {
-    return;
-  }
-
-  // Determine whether the field was detected as a credit card field using
-  // either server or local heuristics.
-  const autofill::FormStructure* form = manager.FindCachedFormById(form_id);
-  if (!form) {
-    return;
-  }
-  const autofill::AutofillField* field = form->GetFieldById(field_id);
-  if (!field) {
-    return;
-  }
-  credit_card_form::FieldDetectionHeuristic field_heuristic =
-      credit_card_form::kNoDetectionHeuristic;
-  if (autofill::GroupTypeOfFieldType(field->server_type()) ==
-      autofill::FieldTypeGroup::kCreditCard) {
-    field_heuristic = credit_card_form::kAutofillServer;
-  } else if (autofill::GroupTypeOfFieldType(field->heuristic_type()) ==
-             autofill::FieldTypeGroup::kCreditCard) {
-    field_heuristic = credit_card_form::kAutofillLocal;
-  } else {
-    // Do nothing if the field is not a credit card type.
-    return;
-  }
-
-  // Site visit count is needed as part of determining whether to send
-  // a CSD ping, so look that up via HistoryService and delegate
-  // handling the result to OnCreditCardFormVisitCount.
-  GURL url = tab_->GetPrimaryMainFrame()->GetLastCommittedURL();
-  std::optional<history::VisibleVisitCountToHostResult> cached_history_result;
-  if (url == last_history_url_) {
-    cached_history_result = last_history_result_;
-  }
-  if (history_service_ && !cached_history_result) {
-    last_history_url_ = url;
-    history_service_->GetVisibleVisitCountToHost(
-        url,
-        base::BindOnce(&ClientSideDetectionHost::OnCreditCardFormVisitCount,
-                       weak_factory_.GetWeakPtr(), base::TimeTicks::Now(),
-                       field_heuristic),
-        &task_tracker_);
-  } else {
-    history::VisibleVisitCountToHostResult history_result =
-        cached_history_result.value_or(
-            history::VisibleVisitCountToHostResult{/*success=*/false});
-    OnCreditCardFormVisitCount(std::nullopt, field_heuristic, history_result);
-  }
 }
 
 void ClientSideDetectionHost::OnCreditCardFormVisitCount(

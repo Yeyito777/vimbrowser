@@ -1722,35 +1722,6 @@ mojom_component("credentialmanagement_mojo_bindings") {
     "//url/mojom:url_mojom_scheme_host_port",
   ]
 
-  cpp_typemaps = [
-    {
-      types = [
-        {
-          mojom = "blink.mojom.CredentialType"
-          cpp = "::password_manager::CredentialType"
-        },
-        {
-          mojom = "blink.mojom.CredentialMediationRequirement"
-          cpp = "::password_manager::CredentialMediationRequirement"
-        },
-        {
-          mojom = "blink.mojom.CredentialInfo"
-          cpp = "::password_manager::CredentialInfo"
-        },
-        {
-          mojom = "blink.mojom.CredentialManagerError"
-          cpp = "::password_manager::CredentialManagerError"
-        },
-      ]
-      traits_headers = [ "//components/password_manager/content/common/credential_manager_mojom_traits.h" ]
-      traits_sources = [ "//components/password_manager/content/common/credential_manager_mojom_traits.cc" ]
-      traits_public_deps = [
-        "//base",
-        "//components/password_manager/core/common",
-      ]
-    },
-  ]
-
   macro_prefix = "CREDENTIALMANAGEMENT_MOJOM"
   output_prefix = "credentialmanagement_mojom"
 
@@ -1823,7 +1794,6 @@ mojom_component("authenticator_mojo_bindings") {
       traits_sources = [ "authenticator_mojom_traits.cc" ]
       traits_public_deps = [
         "//base",
-        "//components/password_manager/core/common",
         "//device/fido/public",
       ]
     },

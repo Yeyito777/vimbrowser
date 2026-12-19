@@ -18,8 +18,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/time/time.h"
 #include "base/unguessable_token.h"
-#include "components/autofill/core/browser/foundations/autofill_manager.h"
-#include "components/autofill/core/browser/foundations/scoped_autofill_managers_observation.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/history_service_observer.h"
 #include "components/permissions/permission_request_manager.h"
@@ -66,7 +64,6 @@ class ClientSideDetectionHost
     : public content::WebContentsObserver,
       public permissions::PermissionRequestManager::Observer,
       public AsyncCheckTracker::Observer,
-      public autofill::AutofillManager::Observer,
       public history::HistoryServiceObserver {
  public:
   // These values are persisted to logs. Entries should not be renumbered and
@@ -181,16 +178,9 @@ class ClientSideDetectionHost
 
   void RegisterAsyncCheckTracker();
 
-  // autofill::AutofillManager::Observer method:
-  void OnAfterFocusOnFormField(autofill::AutofillManager& manager,
-                               autofill::FormGlobalId form_id,
-                               autofill::FieldGlobalId field_id) override;
-
   // history::HistoryServiceObserver method:
   void HistoryServiceBeingDeleted(
       history::HistoryService* history_service) override;
-
-  void RegisterAutofillManager();
 
   // User requests to report a site as unsafe. The screenshot values come from
   // the report dialog view.
@@ -630,11 +620,6 @@ class ClientSideDetectionHost
 
   base::ScopedObservation<AsyncCheckTracker, AsyncCheckTracker::Observer>
       async_check_observation_{this};
-
-  // Manages lifetime registration of this instance as an
-  // AutofillManager::Observer.
-  autofill::ScopedAutofillManagersObservation autofill_managers_observation_{
-      this};
 
   // Callback settable by tests for verifying whether
   // MaybeStartPreClassification resulted in starting preclassification.

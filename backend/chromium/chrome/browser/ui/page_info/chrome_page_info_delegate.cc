@@ -19,7 +19,6 @@
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_service.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/safe_browsing/chrome_password_protection_service.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
 #include "chrome/browser/subresource_filter/subresource_filter_profile_context_factory.h"
@@ -123,42 +122,12 @@ ChromePageInfoDelegate::GetChooserContext(ContentSettingsType type) {
 }
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)
-safe_browsing::ChromePasswordProtectionService*
-ChromePageInfoDelegate::GetChromePasswordProtectionService() const {
-  return safe_browsing::ChromePasswordProtectionService::
-      GetPasswordProtectionService(GetProfile());
-}
-
-safe_browsing::PasswordProtectionService*
-ChromePageInfoDelegate::GetPasswordProtectionService() const {
-  return GetChromePasswordProtectionService();
-}
-
+// vimbrowser: there is no password protection service.
 void ChromePageInfoDelegate::OnUserActionOnPasswordUi(
-    safe_browsing::WarningAction action) {
-  auto* chrome_password_protection_service =
-      GetChromePasswordProtectionService();
-  DCHECK(chrome_password_protection_service);
-
-  chrome_password_protection_service->OnUserAction(
-      web_contents_,
-      chrome_password_protection_service
-          ->reused_password_account_type_for_last_shown_warning(),
-      safe_browsing::RequestOutcome::UNKNOWN,
-      safe_browsing::LoginReputationClientResponse::VERDICT_TYPE_UNSPECIFIED,
-      /*verdict_token=*/"", safe_browsing::WarningUIType::PAGE_INFO, action);
-}
+    safe_browsing::WarningAction action) {}
 
 std::u16string ChromePageInfoDelegate::GetWarningDetailText() {
-  auto* chrome_password_protection_service =
-      GetChromePasswordProtectionService();
-
-  // |password_protection_service| may be null in test.
-  return chrome_password_protection_service
-             ? chrome_password_protection_service->GetWarningDetailText(
-                   chrome_password_protection_service
-                       ->reused_password_account_type_for_last_shown_warning())
-             : std::u16string();
+  return std::u16string();
 }
 #endif
 

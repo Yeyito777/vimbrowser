@@ -16,7 +16,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/devtools/features.h"
-#include "chrome/browser/devtools/protocol/autofill_handler.h"
 #include "chrome/browser/devtools/protocol/browser_handler.h"
 #include "chrome/browser/devtools/protocol/emulation_handler.h"
 #include "chrome/browser/devtools/protocol/extensions_handler.h"
@@ -65,15 +64,6 @@ ChromeDevToolsSession::ChromeDevToolsSession(
         channel->GetClient()->IsTrusted()) {
       storage_handler_ = std::make_unique<StorageHandler>(
           agent_host->GetWebContents(), &dispatcher_);
-    }
-  }
-  if (agent_host->GetWebContents() &&
-      (agent_host->GetType() == content::DevToolsAgentHost::kTypePage ||
-       agent_host->GetType() == content::DevToolsAgentHost::kTypeFrame)) {
-    if (IsDomainAvailableToUntrustedClient<AutofillHandler>() ||
-        channel->GetClient()->IsTrusted()) {
-      autofill_handler_ =
-          std::make_unique<AutofillHandler>(&dispatcher_, agent_host->GetId());
     }
   }
   if (IsDomainAvailableToUntrustedClient<ExtensionsHandler>() ||

@@ -35,7 +35,6 @@
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/passwords/ui_utils.h"
 #include "chrome/browser/ui/scoped_tabbed_browser_displayer.h"
 #include "chrome/browser/ui/singleton_tabs.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -49,12 +48,10 @@
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_node.h"
 #include "components/commerce/core/commerce_constants.h"
 #include "components/data_sharing/public/features.h"
-#include "components/password_manager/core/common/password_manager_features.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/safe_browsing/core/common/safe_browsing_settings_metrics.h"
 #include "components/safe_browsing/core/common/safebrowsing_referral_methods.h"
@@ -494,46 +491,15 @@ void ShowClearBrowsingDataDialog(Browser* browser) {
   ShowSettingsSubPage(browser, kClearBrowserDataSubPage);
 }
 
-void ShowPasswordManager(BrowserWindowInterface* bwi) {
-  base::RecordAction(UserMetricsAction("Options_ShowPasswordManager"));
-  // This code is necessary to fix a bug (crbug.com/1448559) during Password
-  // Manager Shortcut tutorial flow.
-  auto* service =
-      UserEducationServiceFactory::GetForBrowserContext(bwi->GetProfile());
-  if (service) {
-    auto* tutorial_service = &service->tutorial_service();
-    if (tutorial_service &&
-        tutorial_service->IsRunningTutorial(kPasswordManagerTutorialId)) {
-      ShowSingletonTab(bwi->GetBrowserForMigrationOnly(),
-                       GURL(kChromeUIPasswordManagerSettingsURL));
-      return;
-    }
-  }
-  ShowSingletonTabIgnorePathOverwriteNTP(bwi->GetBrowserForMigrationOnly(),
-                                         GURL(kChromeUIPasswordManagerURL));
-}
+// vimbrowser: the password manager is removed.
+void ShowPasswordManager(BrowserWindowInterface* bwi) {}
 
-void ShowPasswordManagerSettings(BrowserWindowInterface* bwi) {
-  base::RecordAction(UserMetricsAction("Options_ShowPasswordManagerSettings"));
-  ShowSingletonTabIgnorePathOverwriteNTP(
-      bwi->GetBrowserForMigrationOnly(),
-      GURL(kChromeUIPasswordManagerSettingsURL));
-}
+void ShowPasswordManagerSettings(BrowserWindowInterface* bwi) {}
 
 void ShowPasswordDetailsPage(Browser* browser,
-                             const std::string& password_domain_name) {
-  base::RecordAction(
-      UserMetricsAction("Options_ShowPasswordDetailsInPasswordManager"));
-  std::string url = base::StrCat(
-      {GetGooglePasswordManagerSubPageURLStr(), "/", password_domain_name});
-  ShowSingletonTabIgnorePathOverwriteNTP(browser, GURL(url));
-}
+                             const std::string& password_domain_name) {}
 
-void ShowPasswordCheck(Browser* browser) {
-  base::RecordAction(UserMetricsAction("Options_ShowPasswordCheck"));
-  ShowSingletonTabIgnorePathOverwriteNTP(
-      browser, GURL(kChromeUIPasswordManagerCheckupURL));
-}
+void ShowPasswordCheck(Browser* browser) {}
 
 void ShowSafeBrowsingEnhancedProtection(Browser* browser) {
   safe_browsing::LogShowEnhancedProtectionAction();

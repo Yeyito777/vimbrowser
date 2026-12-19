@@ -46,12 +46,9 @@
 #endif  // BUILDFLAG(ENABLE_EXTENSIONS)
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-#include "chrome/browser/autofill/personal_data_manager_factory.h"
 #include "chrome/browser/signin/chrome_signin_pref_names.h"
 #include "chrome/browser/signin/signin_ui_util.h"
 #include "chrome/browser/signin/signin_util.h"
-#include "components/autofill/core/browser/data_manager/personal_data_manager.h"
-#include "components/autofill/core/browser/data_quality/addresses/profile_requirement_utils.h"
 #include "components/sync/base/data_type.h"
 #include "components/sync/base/user_selectable_type.h"
 #include "components/sync/service/sync_service.h"
@@ -617,24 +614,6 @@ bool ShouldShowExtensionSignInPromo(Profile& profile,
 bool ShouldShowPasswordSignInPromo(Profile& profile) {
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
   return ShouldShowSignInPromoCommon(profile, SignInPromoType::kPassword);
-#else
-  return false;
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
-}
-
-bool ShouldShowAddressSignInPromo(Profile& profile,
-                                  const autofill::AutofillProfile& address) {
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  // Don't show the promo if the new address is not eligible for account
-  // storage.
-  if (!autofill::IsProfileEligibleForMigrationToAccount(
-          autofill::PersonalDataManagerFactory::GetForBrowserContext(&profile)
-              ->address_data_manager(),
-          address)) {
-    return false;
-  }
-
-  return ShouldShowSignInPromoCommon(profile, SignInPromoType::kAddress);
 #else
   return false;
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)

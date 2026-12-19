@@ -28,9 +28,6 @@ class PermissionDecisionAutoBlocker;
 class PermissionActionsHistory;
 }  // namespace permissions
 
-namespace safe_browsing {
-class PasswordProtectionService;
-}  // namespace safe_browsing
 
 namespace ui {
 class Event;
@@ -55,9 +52,7 @@ class PageInfoDelegate {
       ContentSettingsType type) = 0;
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)
-  // Helper methods requiring access to PasswordProtectionService.
-  virtual safe_browsing::PasswordProtectionService*
-  GetPasswordProtectionService() const = 0;
+  // Helper methods for the password reuse warning UI.
   virtual void OnUserActionOnPasswordUi(
       safe_browsing::WarningAction action) = 0;
   virtual std::u16string GetWarningDetailText() = 0;

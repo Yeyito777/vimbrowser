@@ -123,7 +123,6 @@ class ChromeHidDelegate;
 class ChromeSerialDelegate;
 class ChromeBluetoothDelegate;
 class ChromeUsbDelegate;
-class ChromeWebAuthenticationDelegateBase;
 class HttpAuthCoordinator;
 class MainThreadStackSamplingProfiler;
 class WindowsSystemTracingClient;
@@ -731,10 +730,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   content::BluetoothDelegate* GetBluetoothDelegate() override;
   content::UsbDelegate* GetUsbDelegate() override;
   content::SerialDelegate* GetSerialDelegate() override;
-  bool IsSecurityLevelAcceptableForWebAuthn(
-      content::RenderFrameHost* rfh,
-      const url::Origin& caller_origin) override;
-  content::WebAuthenticationDelegate* GetWebAuthenticationDelegate() override;
   void CreateDeviceInfoService(
       content::RenderFrameHost* render_frame_host,
       mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) override;
@@ -744,17 +739,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       override;
   content::HidDelegate* GetHidDelegate() override;
   content::DirectSocketsDelegate* GetDirectSocketsDelegate() override;
-  std::unique_ptr<content::AuthenticatorRequestClientDelegate>
-  GetWebAuthenticationRequestDelegate(
-      content::RenderFrameHost* render_frame_host) override;
-  void CreateSecurePaymentConfirmationService(
-      content::RenderFrameHost* render_frame_host,
-      mojo::PendingReceiver<payments::mojom::SecurePaymentConfirmationService>
-          receiver) override;
-  bool ShowPaymentHandlerWindow(
-      content::BrowserContext* browser_context,
-      const GURL& url,
-      base::OnceCallback<void(bool, int, int)> callback) override;
   std::unique_ptr<net::ClientCertStore> CreateClientCertStore(
       content::BrowserContext* browser_context) override;
   std::unique_ptr<content::LoginDelegate> CreateLoginDelegate(
@@ -951,9 +935,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   CreateIdentityRequestDialogController(
       content::WebContents* web_contents) override;
 
-  std::unique_ptr<content::DigitalIdentityProvider>
-  CreateDigitalIdentityProvider() override;
-
   static base::TimeDelta GetKeepaliveTimerTimeout(
       content::BrowserContext* context);
 
@@ -1126,8 +1107,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool UsePrefetchPrerenderIntegration() override;
 
-  bool ShouldDisallowCredentialRequest(
-      content::WebContents* web_contents) override;
   void ModifyRequestHeadersForPrefetch(
       const GURL& url,
       std::vector<std::string>& removed_headers,
@@ -1135,9 +1114,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       net::HttpRequestHeaders& modified_cors_exempt_headers) override;
   void UpdateCorsExemptHeaderForPrefetch(
       network::mojom::NetworkContextParams* params) override;
-
-  void RecordAssistedLogin(
-      content::ContentBrowserClient::AssistedLoginType login_type) override;
 
   std::optional<bool> GetOverrideValueForStaticStorageQuota(
       content::BrowserContext* browser_context) override;
@@ -1293,8 +1269,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   StartupData startup_data_;
 
-  std::unique_ptr<ChromeWebAuthenticationDelegateBase>
-      web_authentication_delegate_;
   std::unique_ptr<ChromeHidDelegate> hid_delegate_;
   std::unique_ptr<ChromeDirectSocketsDelegate> direct_sockets_delegate_;
   std::unique_ptr<ChromeBluetoothDelegate> bluetooth_delegate_;

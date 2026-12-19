@@ -34,7 +34,6 @@ group("api_implementations") {
     "//chrome/browser/extensions/api/omnibox",
     "//chrome/browser/extensions/api/proxy",
     "//chrome/browser/extensions/api/runtime",
-    "//chrome/browser/extensions/api/web_authentication_proxy",
     "//chrome/browser/extensions/api/web_navigation",
   ]
 
@@ -83,7 +82,6 @@ function_registration("api_registration") {
     "//chrome/browser/ai",
     "//chrome/common",
     "//chrome/common:mojo_bindings",
-    "//components/autofill/core/common/mojom:mojo_types",
     "//components/omnibox/browser",
     "//components/zoom",
     "//content/public/browser",

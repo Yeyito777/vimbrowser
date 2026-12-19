@@ -17,11 +17,6 @@
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/page_action/page_action_icon_type.h"
 #include "chrome/browser/ui/ui_features.h"
-#include "chrome/browser/ui/views/autofill/address_bubbles_icon_view.h"
-#include "chrome/browser/ui/views/autofill/payments/filled_card_information_icon_view.h"
-#include "chrome/browser/ui/views/autofill/payments/mandatory_reauth_icon_view.h"
-#include "chrome/browser/ui/views/autofill/payments/save_payment_icon_view.h"
-#include "chrome/browser/ui/views/autofill/payments/virtual_card_enroll_icon_view.h"
 #include "chrome/browser/ui/views/file_system_access/file_system_access_icon_view.h"
 #include "chrome/browser/ui/views/location_bar/ai_mode_page_action_icon_view.h"
 #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_icon_view.h"
@@ -35,7 +30,6 @@
 #include "chrome/browser/ui/views/page_action/page_action_icon_container.h"
 #include "chrome/browser/ui/views/page_action/page_action_icon_params.h"
 #include "chrome/browser/ui/views/page_action/zoom_view.h"
-#include "chrome/browser/ui/views/passwords/manage_passwords_icon_views.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_icon_container_view.h"
 #include "chrome/common/chrome_features.h"
 #include "components/content_settings/core/common/features.h"
@@ -128,55 +122,10 @@ void PageActionIconController::Init(const PageActionIconParams& params,
                       params.browser, params.icon_label_bubble_delegate,
                       params.page_action_icon_delegate));
         break;
-      case PageActionIconType::kManagePasswords:
-        DCHECK(params.command_updater);
-        add_page_action_icon(
-            type, std::make_unique<ManagePasswordsIconViews>(
-                      params.command_updater, params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate, params.browser));
-        break;
-      case PageActionIconType::kMandatoryReauth:
-        add_page_action_icon(
-            type, std::make_unique<autofill::MandatoryReauthIconView>(
-                      params.command_updater, params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate));
-        break;
       case PageActionIconType::kFileSystemAccess:
         add_page_action_icon(type, std::make_unique<FileSystemAccessIconView>(
                                        params.icon_label_bubble_delegate,
                                        params.page_action_icon_delegate));
-        break;
-      case PageActionIconType::kAutofillAddress:
-        add_page_action_icon(
-            type, std::make_unique<autofill::AddressBubblesIconView>(
-                      params.command_updater, params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate));
-        break;
-      case PageActionIconType::kSaveCard:
-        add_page_action_icon(
-            type, std::make_unique<autofill::SavePaymentIconView>(
-                      params.command_updater, params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate,
-                      IDC_SAVE_CREDIT_CARD_FOR_PAGE));
-        break;
-      case PageActionIconType::kSaveIban:
-        add_page_action_icon(
-            type,
-            std::make_unique<autofill::SavePaymentIconView>(
-                params.command_updater, params.icon_label_bubble_delegate,
-                params.page_action_icon_delegate, IDC_SAVE_IBAN_FOR_PAGE));
-        break;
-      case PageActionIconType::kVirtualCardEnroll:
-        add_page_action_icon(
-            type, std::make_unique<autofill::VirtualCardEnrollIconView>(
-                      params.command_updater, params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate));
-        break;
-      case PageActionIconType::kFilledCardInformation:
-        add_page_action_icon(
-            type, std::make_unique<autofill::FilledCardInformationIconView>(
-                      params.command_updater, params.icon_label_bubble_delegate,
-                      params.page_action_icon_delegate));
         break;
       case PageActionIconType::kZoom:
         zoom_icon_ = add_page_action_icon(

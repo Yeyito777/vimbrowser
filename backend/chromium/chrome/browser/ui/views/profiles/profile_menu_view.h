@@ -13,7 +13,6 @@
 
 #include "base/functional/callback_forward.h"
 #include "build/build_config.h"
-#include "chrome/browser/password_manager/web_app_profile_switcher.h"
 #include "chrome/browser/profiles/avatar_menu.h"
 #include "chrome/browser/profiles/avatar_menu_observer.h"
 #include "chrome/browser/signin/signin_promo_util.h"
@@ -94,7 +93,6 @@ class ProfileMenuView : public ProfileMenuViewBase {
   void OnGoogleServicesSettingsButtonClicked();
   void OnAccountSettingsButtonClicked();
   void OnSyncErrorButtonClicked(syncer::SyncService::UserActionableError error);
-  void OnPasskeyUnlockButtonClicked();
   void OnSigninButtonClicked(CoreAccountInfo account,
                              ActionableItem button_type,
                              signin_metrics::AccessPoint access_point);
@@ -103,8 +101,6 @@ class ProfileMenuView : public ProfileMenuViewBase {
   void OnAddNewProfileButtonClicked();
   void OnManageProfilesButtonClicked();
   void OnEditProfileButtonClicked();
-  void OnAutofillSettingsButtonClicked();
-  void OnYourSavedInfoSettingsButtonClicked();
   void OnBatchUploadButtonClicked(ActionableItem button_type);
 
   // We normally close the bubble any time it becomes inactive but this can lead
@@ -121,7 +117,6 @@ class ProfileMenuView : public ProfileMenuViewBase {
   void SetMenuTitleForAccessibility();
   void BuildGuestIdentity();
   void MaybeBuildBatchUploadButton();
-  void BuildAutofillSettingsButton();
   void BuildCustomizeProfileButton();
   void MaybeBuildChromeAccountSettingsButtonWithSync();
   void MaybeBuildChromeAccountSettingsButton();
@@ -150,10 +145,6 @@ class ProfileMenuView : public ProfileMenuViewBase {
 
   std::u16string menu_title_;
   std::u16string menu_subtitle_;
-
-  // A profile switcher object needed if the user triggers opening other
-  // profile in a web app.
-  std::optional<WebAppProfileSwitcher> app_profile_switcher_;
 };
 
 #endif  // CHROME_BROWSER_UI_VIEWS_PROFILES_PROFILE_MENU_VIEW_H_

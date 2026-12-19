@@ -56,7 +56,6 @@
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/hats/survey_config.h"
 #include "chrome/browser/ui/managed_ui.h"
-#include "chrome/browser/ui/passwords/ui_utils.h"
 #include "chrome/browser/ui/profiles/profile_colors_util.h"
 #include "chrome/browser/ui/profiles/profile_picker.h"
 #include "chrome/browser/ui/profiles/profile_view_utils.h"
@@ -72,15 +71,11 @@
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
 #include "chrome/browser/ui/webui/signin/signin_ui_error.h"
 #include "chrome/browser/ui/webui/signin/signin_utils_desktop.h"
-#include "chrome/browser/webauthn/passkey_unlock_manager.h"
-#include "chrome/browser/webauthn/passkey_unlock_manager_factory.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/grit/theme_resources.h"
-#include "components/autofill/core/browser/metrics/autofill_settings_metrics.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/signin/core/browser/signin_error_controller.h"
 #include "components/signin/public/base/consent_level.h"
@@ -317,16 +312,6 @@ void ProfileMenuView::OnAccountSettingsButtonClicked() {
   chrome::ShowSettingsSubPage(&browser(), chrome::kPeopleSubPage);
 }
 
-void ProfileMenuView::OnPasskeyUnlockButtonClicked() {
-  OnActionableItemClicked(ActionableItem::kPasskeyUnlockButton);
-  if (!perform_menu_actions()) {
-    return;
-  }
-  webauthn::PasskeyUnlockManager::OpenTabWithPasskeyUnlockChallenge(
-      &browser(), trusted_vault::TrustedVaultUserActionTriggerForUMA::
-                      kPasskeyUnlockProfileMenu);
-}
-
 void ProfileMenuView::OnSyncErrorButtonClicked(
     syncer::SyncService::UserActionableError error) {
   OnActionableItemClicked(ActionableItem::kSyncErrorButton);
@@ -462,33 +447,13 @@ void ProfileMenuView::OnOtherProfileSelected(
               browser->GetProfile());
         }));
   } else {
-    // Open the same web app for another profile.
-    // On non-macOS the only allowlisted case is PasswordManager WebApp, which
-    // uses a different code path from other PWAs as it needs to not only
-    // support switching profiles, but also possibly installing the app into a
-    // different profile. Regular PWAs can only switch to profiles where the app
-    // is already installed.
-    const webapps::AppId& app_id = browser().app_controller()->app_id();
+    // Open the same web app for another profile. Regular PWAs can only switch
+    // to profiles where the app is already installed.
+    // vimbrowser: the password manager web app is removed.
 #if BUILDFLAG(IS_MAC)
-    if (app_id != ash::kPasswordManagerAppId) {
-      apps::AppShimManager::Get()->LaunchAppInProfile(app_id, profile_path);
-      return;
-    }
+    apps::AppShimManager::Get()->LaunchAppInProfile(
+        browser().app_controller()->app_id(), profile_path);
 #endif
-    CHECK_EQ(app_id, ash::kPasswordManagerAppId);
-
-    app_profile_switcher_.emplace(
-        app_id, profile(),
-        base::BindOnce(
-            [](views::Widget* widget) {
-              widget->CloseWithReason(
-                  views::Widget::ClosedReason::kUnspecified);
-            },
-            // It's safe to use base::Unretained, because the profile
-            // switcher is owned by ProfileMenuView and is destroyed
-            // before the widget is destroyed.
-            base::Unretained(GetWidget())));
-    app_profile_switcher_->SwitchToProfile(profile_path);
   }
 }
 
@@ -516,28 +481,6 @@ void ProfileMenuView::OnEditProfileButtonClicked() {
     return;
   }
   chrome::ShowSettingsSubPage(&browser(), chrome::kManageProfileSubPage);
-}
-
-void ProfileMenuView::OnAutofillSettingsButtonClicked() {
-  OnActionableItemClicked(ActionableItem::kAutofillSettingsButton);
-  if (!perform_menu_actions()) {
-    return;
-  }
-  base::UmaHistogramEnumeration(
-      "Autofill.AutofillAndPasswordsSettingsPage.VisitReferrer",
-      autofill::autofill_metrics::AutofillSettingsReferrer::kProfileMenu);
-  chrome::ShowSettingsSubPage(&browser(), chrome::kAutofillSubPage);
-}
-
-void ProfileMenuView::OnYourSavedInfoSettingsButtonClicked() {
-  OnActionableItemClicked(ActionableItem::kAutofillSettingsButton);
-  if (!perform_menu_actions()) {
-    return;
-  }
-  base::UmaHistogramEnumeration(
-      "Autofill.YourSavedInfoSettingsPage.VisitReferrer",
-      autofill::autofill_metrics::AutofillSettingsReferrer::kProfileMenu);
-  chrome::ShowSettingsSubPage(&browser(), chrome::kAutofillSubPage);
 }
 
 void ProfileMenuView::OnBatchUploadButtonClicked(ActionableItem button_type) {
@@ -716,25 +659,6 @@ ProfileMenuView::GetIdentitySectionParams(const ProfileAttributesEntry& entry) {
       params.button_action =
           base::BindRepeating(&ProfileMenuView::OnSyncErrorButtonClicked,
                               base::Unretained(this), error);
-      params.has_dotted_ring = true;
-      return params;
-    }
-  }
-
-  // If there are no sync user actionable errors, we can display passkey unlock
-  // card if needed:
-  if (error == syncer::SyncService::UserActionableError::kNone &&
-      webauthn::PasskeyUnlockManager::IsPasskeyUnlockErrorUiEnabled()) {
-    webauthn::PasskeyUnlockManager* passkey_unlock_manager =
-        webauthn::PasskeyUnlockManagerFactory::GetForProfile(&profile());
-    if (passkey_unlock_manager->ShouldDisplayErrorUi()) {
-      params.subtitle =
-          passkey_unlock_manager->GetPasskeyErrorProfileMenuDetails();
-      params.button_text =
-          passkey_unlock_manager->GetPasskeyErrorProfileMenuButtonLabel();
-      params.button_action =
-          base::BindRepeating(&ProfileMenuView::OnPasskeyUnlockButtonClicked,
-                              base::Unretained(this));
       params.has_dotted_ring = true;
       return params;
     }
@@ -961,20 +885,6 @@ void ProfileMenuView::MaybeBuildBatchUploadButton() {
       vector_icons::kSaveCloudIcon);
 }
 
-void ProfileMenuView::BuildAutofillSettingsButton() {
-  CHECK(!profile().IsGuestSession());
-
-  int message_id = IDS_PROFILE_MENU_AUTOFILL_SETTINGS_BUTTON;
-  const gfx::VectorIcon& icon = vector_icons::kPasswordManagerIcon;
-  auto action = base::FeatureList::IsEnabled(
-                    autofill::features::kYourSavedInfoSettingsPage)
-                    ? &ProfileMenuView::OnYourSavedInfoSettingsButtonClicked
-                    : &ProfileMenuView::OnAutofillSettingsButtonClicked;
-
-  AddFeatureButton(l10n_util::GetStringUTF16(message_id),
-                   base::BindRepeating(action, base::Unretained(this)), icon);
-}
-
 void ProfileMenuView::BuildCustomizeProfileButton() {
   CHECK(!profile().IsGuestSession());
   AddFeatureButton(
@@ -1187,7 +1097,6 @@ void ProfileMenuView::BuildFeatureButtons() {
       IdentityManagerFactory::GetForProfile(&profile());
   // May add the button asynchronously, order is not be guaranteed.
   MaybeBuildBatchUploadButton();
-  BuildAutofillSettingsButton();
   MaybeBuildManageGoogleAccountButton();
   BuildCustomizeProfileButton();
   (base::FeatureList::IsEnabled(syncer::kReplaceSyncPromosWithSignInPromos) &&

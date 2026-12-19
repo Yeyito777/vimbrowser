@@ -19,20 +19,6 @@ class KeywordWebDataService;
 class TokenWebData;
 class WebDatabaseService;
 
-#if BUILDFLAG(USE_BLINK)
-namespace payments {
-class WebPaymentsWebDataService;
-}  // namespace payments
-#endif
-
-namespace autofill {
-class AutofillWebDataService;
-}  // namespace autofill
-
-namespace plus_addresses {
-class PlusAddressWebDataService;
-}  // namespace plus_addresses
-
 namespace base {
 class FilePath;
 class SequencedTaskRunner;
@@ -86,17 +72,8 @@ class WebDataServiceWrapper : public KeyedService {
   void Shutdown() override;
 
   // Access the various types of service instances.
-  scoped_refptr<autofill::AutofillWebDataService> GetProfileAutofillWebData();
-  scoped_refptr<autofill::AutofillWebDataService> GetAccountAutofillWebData();
   scoped_refptr<KeywordWebDataService> GetKeywordWebData();
-  scoped_refptr<plus_addresses::PlusAddressWebDataService>
-  GetPlusAddressWebData();
   scoped_refptr<TokenWebData> GetTokenWebData();
-#if BUILDFLAG(USE_BLINK)
-  // Virtual for testing.
-  virtual scoped_refptr<payments::WebPaymentsWebDataService>
-  GetWebPaymentsWebData();
-#endif
 
  protected:
   // For testing.
@@ -104,18 +81,10 @@ class WebDataServiceWrapper : public KeyedService {
 
  private:
   scoped_refptr<WebDatabaseService> profile_database_;
-  scoped_refptr<WebDatabaseService> account_database_;
 
-  scoped_refptr<autofill::AutofillWebDataService> profile_autofill_web_data_;
-  scoped_refptr<autofill::AutofillWebDataService> account_autofill_web_data_;
   scoped_refptr<KeywordWebDataService> keyword_web_data_;
-  scoped_refptr<plus_addresses::PlusAddressWebDataService>
-      plus_address_web_data_;
   scoped_refptr<TokenWebData> token_web_data_;
 
-#if BUILDFLAG(USE_BLINK)
-  scoped_refptr<payments::WebPaymentsWebDataService> web_payments_web_data_;
-#endif
 };
 
 #endif  // COMPONENTS_WEBDATA_SERVICES_WEB_DATA_SERVICE_WRAPPER_H_

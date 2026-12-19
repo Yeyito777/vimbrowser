@@ -25,8 +25,6 @@
 #include "chrome/browser/ui/safety_hub/menu_notification_service_factory.h"
 #include "chrome/browser/ui/safety_hub/notification_permission_review_service.h"
 #include "chrome/browser/ui/safety_hub/notification_permission_review_service_factory.h"
-#include "chrome/browser/ui/safety_hub/password_status_check_service.h"
-#include "chrome/browser/ui/safety_hub/password_status_check_service_factory.h"
 #include "chrome/browser/ui/safety_hub/revoked_permissions_service.h"
 #include "chrome/browser/ui/safety_hub/revoked_permissions_service_factory.h"
 #include "chrome/browser/ui/safety_hub/safe_browsing_result.h"
@@ -46,7 +44,6 @@
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/features.h"
-#include "components/password_manager/core/common/password_manager_pref_names.h"
 #include "components/permissions/constants.h"
 #include "components/safe_browsing/core/common/features.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
@@ -462,12 +459,8 @@ void SafetyHubHandler::HandleGetPasswordCardData(const base::ListValue& args) {
   CHECK_EQ(1U, args.size());
   const base::Value& callback_id = args[0];
 
-  PasswordStatusCheckService* service =
-      PasswordStatusCheckServiceFactory::GetForProfile(profile_);
-  CHECK(service);
-
-  ResolveJavascriptCallback(callback_id,
-                            base::Value(service->GetPasswordCardData()));
+  // vimbrowser: the password manager is removed.
+  ResolveJavascriptCallback(callback_id, base::Value(base::DictValue()));
 }
 
 void SafetyHubHandler::HandleGetVersionCardData(const base::ListValue& args) {
@@ -551,13 +544,6 @@ std::set<SafetyHubHandler::SafetyHubModule>
 SafetyHubHandler::GetSafetyHubModulesWithRecommendations() {
   std::set<SafetyHubModule> modules;
 
-  // Passwords module
-  PasswordStatusCheckService* psc_service =
-      PasswordStatusCheckServiceFactory::GetForProfile(profile_);
-  CHECK(psc_service);
-  if (CardHasRecommendations(psc_service->GetPasswordCardData())) {
-    modules.insert(SafetyHubModule::kPasswords);
-  }
   // Version module
   if (CardHasRecommendations(safety_hub_util::GetVersionCardData())) {
     modules.insert(SafetyHubModule::kVersion);

@@ -207,7 +207,6 @@ source_set("impl") {
     "//chrome/common:buildflags",
     "//chrome/common:chrome_features",
     "//chrome/common:constants",
-    "//components/autofill/core/common:features",
     "//components/feature_engagement/public",
     "//components/omnibox/browser",
     "//components/performance_manager",

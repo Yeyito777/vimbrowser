@@ -27,7 +27,6 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/embedder_support/switches.h"
 #include "components/lens/lens_features.h"
 #include "components/variations/service/buildflags.h"
@@ -342,9 +341,6 @@ std::optional<int> ChromeMainDelegateCef::BasicStartupComplete() {
     // Disable features that crash during Chrome browser initialization.
     // -- "Gemini in Chrome" Actor UI support. See issue #3982.
     DisableFeatureByDefault(features::kGlicActorUi, disable_features);
-    // -- Autofill Actor mode requires ActorKeyedService (glic).
-    DisableFeatureByDefault(autofill::features::kAutofillActorMode,
-                            disable_features);
     // -- "Search with Google Lens" support.
     DisableFeatureByDefault(lens::features::kLensOverlay, disable_features);
 

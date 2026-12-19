@@ -49,13 +49,10 @@
 #include "chrome/browser/sessions/restore_on_startup_policy_handler.h"
 #include "chrome/browser/ssl/secure_origin_policy_handler.h"
 #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_prefs.h"
-#include "chrome/browser/webauthn/webauthn_pref_names.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
-#include "components/autofill/core/browser/permissions/autofill_policy_handler.h"
-#include "components/autofill/core/common/autofill_prefs.h"
 #include "components/blocked_content/pref_names.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/bookmarks/managed/managed_bookmarks_policy_handler.h"
@@ -97,8 +94,6 @@
 #include "components/optimization_guide/core/feature_registry/feature_registration.h"
 #include "components/optimization_guide/core/model_execution/model_execution_prefs.h"
 #include "components/optimization_guide/core/optimization_guide_prefs.h"
-#include "components/password_manager/core/common/password_manager_pref_names.h"
-#include "components/payments/core/payment_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/policy/core/browser/boolean_disabling_policy_handler.h"
 #include "components/policy/core/browser/configuration_policy_handler.h"
@@ -274,12 +269,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kNotificationsBlockedForUrls,
     prefs::kManagedNotificationsBlockedForUrls,
     base::Value::Type::LIST },
-  { key::kPasswordManagerEnabled,
-    password_manager::prefs::kCredentialsEnableService,
-    base::Value::Type::BOOLEAN },
-  { key::kPasswordSharingEnabled,
-    password_manager::prefs::kPasswordSharingEnabled,
-    base::Value::Type::BOOLEAN},
   { key::kPopupsAllowedForUrls,
     prefs::kManagedPopupsAllowedForUrls,
     base::Value::Type::LIST },
@@ -330,9 +319,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     base::Value::Type::LIST },
   { key::kHistoryClustersVisible,
     history_clusters::prefs::kVisible,
-    base::Value::Type::BOOLEAN },
-  { key::kAllowWebAuthnWithBrokenTlsCerts,
-    webauthn::pref_names::kAllowWithBrokenCerts,
     base::Value::Type::BOOLEAN },
   { key::kHttpAllowlist,
     prefs::kHttpAllowlist,
@@ -499,9 +485,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kManagedDefaultDirectSocketsSetting,
     base::Value::Type::INTEGER },
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  { key::kDeletingUndecryptablePasswordsEnabled,
-    password_manager::prefs::kDeletingUndecryptablePasswordsEnabled,
-    base::Value::Type::BOOLEAN },
 #endif
   { key::kDirectSocketsAllowedForUrls,
     prefs::kManagedDirectSocketsAllowedForUrls,
@@ -608,9 +591,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kOriginAgentClusterDefaultEnabled,
     prefs::kOriginAgentClusterDefaultEnabled,
     base::Value::Type::BOOLEAN},
-  { key::kPasswordDismissCompromisedAlertEnabled,
-    password_manager::prefs::kPasswordDismissCompromisedAlertEnabled,
-    base::Value::Type::BOOLEAN },
   { key::kPasswordProtectionChangePasswordURL,
     prefs::kPasswordProtectionChangePasswordURL,
     base::Value::Type::STRING },
@@ -724,9 +704,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kWPADQuickCheckEnabled,
     prefs::kQuickCheckEnabled,
     base::Value::Type::BOOLEAN },
-  { key::kWebAuthenticationRemoteProxiedRequestsAllowed,
-    webauthn::pref_names::kRemoteProxiedRequestsAllowed,
-    base::Value::Type::BOOLEAN },
   { key::kWebHidAllowAllDevicesForUrls,
     prefs::kManagedWebHidAllowAllDevicesForUrls,
     base::Value::Type::LIST },
@@ -753,12 +730,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     base::Value::Type::BOOLEAN },
   { key::kWebRtcDiagnosticLogCollectionAllowedForOrigins,
     prefs::kWebRTCDiagnosticLogCollectionAllowedForOrigins,
-    base::Value::Type::LIST },
-  { key::kPasswordManagerPasskeysEnabled,
-    password_manager::prefs::kCredentialsEnablePasskeys,
-    base::Value::Type::BOOLEAN },
-  { key::kWebAuthenticationRemoteDesktopAllowedOrigins,
-    webauthn::pref_names::kRemoteDesktopAllowedOrigins,
     base::Value::Type::LIST },
   { key::kAlternateErrorPagesEnabled,
     embedder_support::kAlternateErrorPagesEnabled,
@@ -836,9 +807,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kSafeBrowsingSurveysEnabled,
     prefs::kSafeBrowsingSurveysEnabled,
     base::Value::Type::BOOLEAN },
-  { key::kPasswordManagerBlocklist,
-    password_manager::prefs::kPasswordManagerBlocklist,
-    base::Value::Type::LIST },
 #endif  // #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
         // || BUILDFLAG(IS_WIN)  || BUILDFLAG(IS_MAC)
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
@@ -940,12 +908,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     base::Value::Type::LIST },
   { key::kEnterpriseHardwarePlatformAPIEnabled,
     prefs::kEnterpriseHardwarePlatformAPIEnabled,
-    base::Value::Type::BOOLEAN },
-  { key::kPasswordLeakDetectionEnabled,
-    password_manager::prefs::kPasswordLeakDetectionEnabled,
-    base::Value::Type::BOOLEAN },
-  { key::kPaymentMethodQueryEnabled,
-    payments::kCanMakePaymentEnabled,
     base::Value::Type::BOOLEAN },
   { key::kSafeSitesFilterBehavior,
     policy_prefs::kSafeSitesFilterBehavior,
@@ -1219,9 +1181,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kWarnBeforeQuittingEnabled,
     prefs::kConfirmToQuitEnabled,
     base::Value::Type::BOOLEAN },
-  { key::kCreatePasskeysInICloudKeychain,
-    prefs::kCreatePasskeysInICloudKeychain,
-    base::Value::Type::BOOLEAN },
 #endif
   { key::kAccessControlAllowMethodsInCORSPreflightSpecConformant,
     prefs::kAccessControlAllowMethodsInCORSPreflightSpecConformant,
@@ -1456,12 +1415,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
   }
 
   // Policies for all platforms - Start
-  handlers->AddHandler(std::make_unique<BooleanDisablingPolicyHandler>(
-      key::kAutofillAddressEnabled, autofill::prefs::kAutofillProfileEnabled));
-  handlers->AddHandler(std::make_unique<BooleanDisablingPolicyHandler>(
-      key::kAutofillCreditCardEnabled,
-      autofill::prefs::kAutofillCreditCardEnabled));
-  handlers->AddHandler(std::make_unique<autofill::AutofillPolicyHandler>());
   handlers->AddHandler(std::make_unique<ChromeIncognitoModePolicyHandler>());
   handlers->AddHandler(
       std::make_unique<enterprise_reporting::CloudReportingPolicyHandler>());

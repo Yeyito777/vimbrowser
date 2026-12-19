@@ -25,8 +25,6 @@
 #include "chrome/browser/history_embeddings/history_embeddings_utils.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
-#include "chrome/browser/password_manager/chrome_password_change_service.h"
-#include "chrome/browser/password_manager/password_change_service_factory.h"
 #include "chrome/browser/performance_manager/public/user_tuning/user_performance_tuning_manager.h"
 #include "chrome/browser/performance_manager/public/user_tuning/user_tuning_utils.h"
 #include "chrome/browser/preloading/preloading_features.h"
@@ -45,7 +43,6 @@
 #include "chrome/browser/ui/hats/hats_service.h"
 #include "chrome/browser/ui/hats/hats_service_factory.h"
 #include "chrome/browser/ui/managed_ui.h"
-#include "chrome/browser/ui/passwords/ui_utils.h"
 #include "chrome/browser/ui/tabs/organization/tab_organization_utils.h"
 #include "chrome/browser/ui/toasts/toast_features.h"
 #include "chrome/browser/ui/ui_features.h"
@@ -68,7 +65,6 @@
 #include "chrome/browser/ui/webui/settings/import_data_handler.h"
 #include "chrome/browser/ui/webui/settings/metrics_reporting_handler.h"
 #include "chrome/browser/ui/webui/settings/on_startup_handler.h"
-#include "chrome/browser/ui/webui/settings/password_manager_handler.h"
 #include "chrome/browser/ui/webui/settings/people_handler.h"
 #include "chrome/browser/ui/webui/settings/performance_handler.h"
 #include "chrome/browser/ui/webui/settings/privacy_sandbox_handler.h"
@@ -76,7 +72,6 @@
 #include "chrome/browser/ui/webui/settings/protocol_handlers_handler.h"
 #include "chrome/browser/ui/webui/settings/reset_settings_handler.h"
 #include "chrome/browser/ui/webui/settings/safety_hub_handler.h"
-#include "chrome/browser/ui/webui/settings/saved_info_handler.h"
 #include "chrome/browser/ui/webui/settings/search_engines_handler.h"
 #include "chrome/browser/ui/webui/settings/security_settings_provider.h"
 #include "chrome/browser/ui/webui/settings/settings_clear_browsing_data_handler.h"
@@ -84,7 +79,6 @@
 #include "chrome/browser/ui/webui/settings/settings_media_devices_selection_handler.h"
 #include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
 #include "chrome/browser/ui/webui/settings/settings_secure_dns_handler.h"
-#include "chrome/browser/ui/webui/settings/settings_security_key_handler.h"
 #include "chrome/browser/ui/webui/settings/settings_startup_pages_handler.h"
 #include "chrome/browser/ui/webui/settings/shared_settings_localized_strings_provider.h"
 #include "chrome/browser/ui/webui/settings/site_settings_handler.h"
@@ -97,12 +91,6 @@
 #include "chrome/grit/settings_resources.h"
 #include "chrome/grit/settings_resources_map.h"
 #include "components/account_manager_core/account_manager_facade.h"
-#include "components/autofill/content/browser/content_autofill_client.h"
-#include "components/autofill/core/browser/data_manager/payments/payments_data_manager.h"
-#include "components/autofill/core/browser/payments/bnpl_manager.h"
-#include "components/autofill/core/browser/payments/payments_autofill_client.h"
-#include "components/autofill/core/browser/permissions/autofill_ai/autofill_ai_permission_utils.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/browsing_data/core/features.h"
 #include "components/commerce/core/commerce_feature_list.h"
 #include "components/compose/buildflags.h"
@@ -111,7 +99,6 @@
 #include "components/favicon_base/favicon_url_parser.h"
 #include "components/history/core/browser/features.h"
 #include "components/optimization_guide/core/optimization_guide_features.h"
-#include "components/password_manager/core/common/password_manager_features.h"
 #include "components/performance_manager/public/features.h"
 #include "components/permissions/features.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -237,16 +224,6 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   AddSettingsPageUIHandler(std::make_unique<SecureDnsHandler>());
   AddSettingsPageUIHandler(std::make_unique<SiteSettingsHandler>(profile));
   AddSettingsPageUIHandler(std::make_unique<StartupPagesHandler>(web_ui));
-  AddSettingsPageUIHandler(std::make_unique<SecurityKeysPINHandler>());
-  AddSettingsPageUIHandler(std::make_unique<SecurityKeysResetHandler>());
-  AddSettingsPageUIHandler(std::make_unique<SecurityKeysCredentialHandler>());
-  AddSettingsPageUIHandler(
-      std::make_unique<SecurityKeysBioEnrollmentHandler>());
-  AddSettingsPageUIHandler(std::make_unique<PasswordManagerHandler>());
-  AddSettingsPageUIHandler(std::make_unique<SavedInfoHandler>(profile));
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  AddSettingsPageUIHandler(std::make_unique<PasskeysHandler>());
-#endif
 
   // vimbrowser: no CaptionsHandler; Live Caption and SODA are not built.
   AddSettingsPageUIHandler(std::make_unique<DefaultBrowserHandler>());
@@ -362,10 +339,7 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 
   html_source->AddBoolean(
       "shouldShowPayOverTimeSettings",
-      autofill::ContentAutofillClient::FromWebContents(web_ui->GetWebContents())
-          ->GetPaymentsAutofillClient()
-          ->GetPaymentsDataManager()
-          .ShouldShowBnplSettings());
+      /*vimbrowser: no autofill*/ false);
 
   html_source->AddBoolean("enableBlockV8OptimizerOnUnfamiliarSites",
                           base::FeatureList::IsEnabled(
@@ -374,23 +348,18 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 
   html_source->AddBoolean(
       "enableLoyaltyCardsFilling",
-      base::FeatureList::IsEnabled(
-          autofill::features::kAutofillEnableLoyaltyCardsFilling));
+      /*vimbrowser: no autofill*/ false);
 
   html_source->AddBoolean("enableYourSavedInfoSettingsPage",
-                          base::FeatureList::IsEnabled(
-                              autofill::features::kYourSavedInfoSettingsPage));
+                          /*vimbrowser: no autofill*/ false);
 
   html_source->AddBoolean(
       "enableYourSavedInfoBranding",
-      base::FeatureList::IsEnabled(
-          autofill::features::kYourSavedInfoBrandingInSettings));
+      /*vimbrowser: no autofill*/ false);
 
   html_source->AddBoolean(
       "enableYourSavedInfoPolicyAndExtentionToggleIndicators",
-      base::FeatureList::IsEnabled(
-          autofill::features::
-              kYourSavedInfoPolicyAndExtentionToggleIndicators));
+      /*vimbrowser: no autofill*/ false);
 
   AddSettingsPageUIHandler(std::make_unique<AboutHandler>(profile));
   AddSettingsPageUIHandler(std::make_unique<ResetSettingsHandler>(profile));
@@ -502,18 +471,15 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 
   html_source->AddBoolean(
       "autofillEnableWalletBranding",
-      base::FeatureList::IsEnabled(
-          autofill::features::kAutofillEnableWalletBranding));
+      /*vimbrowser: no autofill*/ false);
 
   html_source->AddBoolean(
       "enableAutofillAiWalletPrivatePasses",
-      base::FeatureList::IsEnabled(
-          autofill::features::kAutofillAiWalletPrivatePasses));
+      /*vimbrowser: no autofill*/ false);
 
   html_source->AddBoolean(
       "enableSaveToWalletFromSettings",
-      base::FeatureList::IsEnabled(
-          autofill::features::kAutofillEnableSaveToWalletFromSettings));
+      /*vimbrowser: no autofill*/ false);
 
   // AI
   bool show_glic_section = false;
@@ -540,24 +506,14 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
   html_source->AddBoolean("showGlicSettings", show_glic_section);
   html_source->AddBoolean("glicDisallowedByAdmin", glic_disallowed_by_admin);
 
-  const auto& autofill_client =
-      *autofill::ContentAutofillClient::FromWebContents(
-          web_ui->GetWebContents());
-  html_source->AddBoolean(
-      "showAutofillAiControl",
-      autofill::MayPerformAutofillAiAction(
-          autofill_client,
-          autofill::AutofillAiAction::kListEntityInstancesInSettings));
+  html_source->AddBoolean("showAutofillAiControl", false);
   std::pair<const std::string_view, bool> optimization_guide_features[] = {
       {"showTabOrganizationControl",
        TabOrganizationUtils::GetInstance()->IsSettingVisible(profile)},
       {"showComposeControl", compose_visible},
       {"showHistorySearchControl",
        history_embeddings::IsHistoryEmbeddingsSettingVisible(profile)},
-      {"showPasswordChangeControl",
-       PasswordChangeServiceFactory::GetForProfile(profile) &&
-           PasswordChangeServiceFactory::GetForProfile(profile)
-               ->UserIsActivePasswordChangeUser()},
+      {"showPasswordChangeControl", false},
   };
 
   const bool show_ai_settings_for_testing = base::FeatureList::IsEnabled(
@@ -581,8 +537,7 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
 
   html_source->AddBoolean(
       "enableSupportForHomeAndWork",
-      base::FeatureList::IsEnabled(
-          autofill::features::kAutofillEnableSupportForHomeAndWork));
+      /*vimbrowser: no autofill*/ false);
 
   html_source->AddBoolean(
       "replaceSyncPromosWithSignInPromos",

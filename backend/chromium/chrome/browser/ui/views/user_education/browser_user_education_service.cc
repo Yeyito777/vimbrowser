@@ -35,7 +35,6 @@
 #include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/browser/ui/feature_first_run/autofill_ai_first_run_dialog.h"
 #include "chrome/browser/ui/page_action/page_action_icon_type.h"
 #include "chrome/browser/ui/performance_controls/performance_controls_metrics.h"
 #include "chrome/browser/ui/singleton_tabs.h"
@@ -51,7 +50,6 @@
 #include "chrome/browser/ui/toolbar/reading_list_sub_menu_model.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/user_education/show_promo_in_page.h"
-#include "chrome/browser/ui/views/autofill/popup/popup_view_views.h"
 #include "chrome/browser/ui/views/bookmarks/bookmark_bar_view.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/contents_web_view.h"
@@ -59,7 +57,6 @@
 #include "chrome/browser/ui/views/page_action/page_action_view.h"
 #include "chrome/browser/ui/views/tabs/tab/tab_icon.h"
 #include "chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.h"
-#include "chrome/browser/ui/views/user_education/autofill_help_bubble_factory.h"
 #include "chrome/browser/ui/views/user_education/browser_help_bubble.h"
 #include "chrome/browser/ui/views/user_education/browser_ntp_promos.h"
 #include "chrome/browser/ui/views/user_education/custom_webui_help_bubble.h"
@@ -69,7 +66,6 @@
 #include "chrome/browser/ui/views/web_apps/web_app_install_dialog_delegate.h"
 #include "chrome/browser/ui/webui/customize_buttons/customize_buttons_handler.h"
 #include "chrome/browser/ui/webui/new_tab_page/new_tab_page_ui.h"
-#include "chrome/browser/ui/webui/password_manager/password_manager_ui.h"
 #include "chrome/browser/ui/webui/settings/settings_ui.h"
 #include "chrome/browser/ui/webui/side_panel/customize_chrome/customize_chrome_ui.h"
 #include "chrome/browser/user_education/ntp_promo_identifiers.h"
@@ -83,7 +79,6 @@
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/compose/buildflags.h"
 #include "components/compose/core/browser/compose_features.h"
 #include "components/data_sharing/public/features.h"
@@ -91,8 +86,6 @@
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/lens/lens_features.h"
 #include "components/pdf/browser/pdf_document_helper.h"
-#include "components/plus_addresses/core/browser/grit/plus_addresses_strings.h"
-#include "components/plus_addresses/core/common/features.h"
 #include "components/safe_browsing/core/common/safebrowsing_referral_methods.h"
 #include "components/saved_tab_groups/public/features.h"
 #include "components/strings/grit/components_strings.h"
@@ -128,11 +121,6 @@
 #include "ui/views/interaction/element_tracker_views.h"
 #include "ui/views/vector_icons.h"
 #include "ui/views/view_utils.h"
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-#include "components/plus_addresses/core/browser/resources/vector_icons.h"
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
 
 #if BUILDFLAG(IS_MAC)
 #include "components/user_education/views/help_bubble_factory_mac.h"
@@ -279,8 +267,6 @@ void RegisterChromeHelpBubbleFactories(
     user_education::HelpBubbleFactoryRegistry& registry) {
   const user_education::HelpBubbleDelegate* const delegate =
       GetHelpBubbleDelegate();
-  // Autofill bubbles require special handling.
-  registry.MaybeRegister<AutofillHelpBubbleFactory>(delegate);
   registry.MaybeRegister<user_education::HelpBubbleFactoryViews>(delegate);
   // Try to create a floating bubble first, if it's allowed.
   registry.MaybeRegister<FloatingWebUIHelpBubbleFactoryBrowser>(delegate);
@@ -313,250 +299,6 @@ void MaybeRegisterChromeFeaturePromos(
           feature_engagement::kIPHWebUiHelpBubbleTestFeature)) {
     return;
   }
-
-  // kIPHAutofillCreditCardBenefitFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillCreditCardBenefitFeature,
-          autofill::PopupViewViews::kAutofillCreditCardBenefitElementId,
-          IDS_AUTOFILL_CREDIT_CARD_BENEFIT_IPH_BUBBLE_LABEL,
-          IDS_AUTOFILL_CREDIT_CARD_BENEFIT_IPH_BUBBLE_LABEL_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(125, "alexandertekle@google.com",
-                       "Triggered after a credit card benefit is displayed for "
-                       "the first time.")));
-
-  // TODO(crbug.com/40264177): Use toast or snooze instead of legacy promo.
-  // kIPHAutofillExternalAccountProfileSuggestionFeature:
-  registry.RegisterFeature(
-      std::move(FeaturePromoSpecification::CreateForLegacyPromo(
-                    &feature_engagement::
-                        kIPHAutofillExternalAccountProfileSuggestionFeature,
-                    autofill::PopupViewViews::kAutofillSuggestionElementId,
-                    IDS_AUTOFILL_IPH_EXTERNAL_ACCOUNT_PROFILE_SUGGESTION)
-                    .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-                    .SetMetadata(115, "vykochko@chromium.org",
-                                 "Triggered after autofill popup appears.")));
-
-  // TODO(crbug.com/397940269): Check if
-  // `IDS_AUTOFILL_IPH_HOME_AND_WORK_ACCOUNT_PROFILE_SUGGESTION_SCREENREADER`
-  // should be same as
-  // `IDS_AUTOFILL_IPH_HOME_AND_WORK_ACCOUNT_PROFILE_SUGGESTION` once the
-  // strings are finalized. kIPHAutofillHomeWorkProfileSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillHomeWorkProfileSuggestionFeature,
-          autofill::PopupViewViews::kAutofillHomeWorkSuggestionElementId,
-          IDS_AUTOFILL_IPH_HOME_AND_WORK_ACCOUNT_PROFILE_SUGGESTION,
-          IDS_AUTOFILL_IPH_HOME_AND_WORK_ACCOUNT_PROFILE_SUGGESTION_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetBubbleTitleText(
-              IDS_AUTOFILL_IPH_HOME_AND_WORK_ACCOUNT_PROFILE_SUGGESTION_TITLE)
-          .SetMetadata(136, "vidhanj@google.com",
-                       "Triggered after a home/work suggestion is available to "
-                       "user for filling")));
-
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillAccountNameEmailSuggestionFeature,
-          autofill::PopupViewViews::
-              kAutofillAccountNameEmailSuggestionElementId,
-          IDS_AUTOFILL_IPH_ACCOUNT_NAME_EMAIL_SUGGESTION,
-          IDS_AUTOFILL_IPH_ACCOUNT_NAME_EMAIL_SUGGESTION_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetBubbleTitleText(
-              IDS_AUTOFILL_IPH_ACCOUNT_NAME_EMAIL_SUGGESTION_TITLE)
-          .SetMetadata(
-              143, "sygiet@google.com",
-              "Triggered after a name and email suggestion is available to "
-              "user for filling")));
-
-  // kIPHAutofillAiOptInFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForCustomAction(
-          feature_engagement::kIPHAutofillAiOptInFeature,
-          autofill::PopupViewViews::kAutofillAiOptInIphElementId,
-          IDS_AUTOFILL_AI_OPT_IN_IPH_BODY, IDS_AUTOFILL_AI_OPT_IN_IPH_TURN_ON,
-          base::BindRepeating(
-              [](ContextPtr ctx,
-                 user_education::FeaturePromoHandle promo_handle) {
-                Browser* const browser = GetBrowser(ctx);
-                TabStripModel* const tab_strip_model =
-                    browser->tab_strip_model();
-                if (!tab_strip_model) {
-                  return;
-                }
-                content::WebContents* const web_contents =
-                    tab_strip_model->GetActiveWebContents();
-                feature_first_run::ShowAutofillAiFirstRunDialog(web_contents);
-              }))
-          .SetCustomActionIsDefault(true)
-          .SetCustomActionDismissText(IDS_AUTOFILL_AI_OPT_IN_IPH_MAYBE_LATER)
-          .SetBubbleTitleText(IDS_AUTOFILL_AI_OPT_IN_IPH_TITLE)
-          .SetBubbleArrow(HelpBubbleArrow::kTopRight)
-          .AddPreconditionExemption(kUserNotActivePrecondition)
-          .SetMetadata(136, "brunobraga@google.com",
-                       "Displayed on input fields that are eligible for "
-                       "AutofillAI. These can be input fields on any website "
-                       "as long as the field has AutofillAI predictions. "
-                       "The IPH is displayed when the user clicks on such an "
-                       "input field and is anchored against it.")));
-
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillAiValuablesFeature,
-          autofill::PopupViewViews::kAutofillAiValuablesElementId,
-          IDS_AUTOFILL_AI_VALUABLES_IPH_BODY,
-          IDS_AUTOFILL_IPH_LOYALTY_CARD_SUGGESTION_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleTitleText(IDS_AUTOFILL_AI_VALUABLES_IPH_TITLE)
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(
-              143, "vizcay@google.com",
-              "Triggered after Wallet autofill suggestions are shown.")));
-
-  // kIPHAutofillVirtualCardCVCSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillVirtualCardCVCSuggestionFeature,
-          autofill::PopupViewViews::kAutofillStandaloneCvcSuggestionElementId,
-          IDS_AUTOFILL_VIRTUAL_CARD_STANDALONE_CVC_SUGGESTION_IPH_BUBBLE_LABEL,
-          IDS_AUTOFILL_VIRTUAL_CARD_STANDALONE_CVC_SUGGESTION_IPH_BUBBLE_LABEL_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(118, "alexandertekle@google.com",
-                       "Triggered after autofill popup appears.")));
-
-  // kIPHAutofillVirtualCardSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForLegacyPromo(
-          &feature_engagement::kIPHAutofillVirtualCardSuggestionFeature,
-          autofill::PopupViewViews::kAutofillCreditCardSuggestionEntryElementId,
-          IDS_AUTOFILL_VIRTUAL_CARD_SUGGESTION_IPH_BUBBLE_LABEL)
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(100, "siyua@chromium.org",
-                       "Triggered after autofill popup appears.")));
-
-  bool bnpl_second_line_string_experiment_enabled =
-      base::FeatureList::IsEnabled(
-          autofill::features::
-              kAutofillEnableBuyNowPayLaterUpdatedSuggestionSecondLineString);
-
-  // kIPHAutofillBnplAffirmOrZipSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillBnplAffirmOrZipSuggestionFeature,
-          autofill::PopupViewViews::kAutofillBnplAffirmOrZipSuggestionElementId,
-          bnpl_second_line_string_experiment_enabled
-              ? IDS_AUTOFILL_CARD_BNPL_SUGGESTION_WITH_GOOGLE_PAY_IPH_BUBBLE_LABEL_DESKTOP
-              : IDS_AUTOFILL_CARD_BNPL_AFFIRM_OR_ZIP_SUGGESTION_IPH_BUBBLE_LABEL_DESKTOP,
-          bnpl_second_line_string_experiment_enabled
-              ? IDS_AUTOFILL_CARD_BNPL_SUGGESTION_WITH_GOOGLE_PAY_IPH_BUBBLE_LABEL_DESKTOP_SCREENREADER
-              : IDS_AUTOFILL_CARD_BNPL_AFFIRM_OR_ZIP_SUGGESTION_IPH_BUBBLE_LABEL_DESKTOP_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(137, "yiwenqian@google.com",
-                       "Triggered when users see the BNPL chip. Used when the "
-                       "possible available BNPL issuers are Affirm and Zip.")));
-
-  // kIPHAutofillBnplAffirmZipOrKlarnaSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::
-              kIPHAutofillBnplAffirmZipOrKlarnaSuggestionFeature,
-          autofill::PopupViewViews::
-              kAutofillBnplAffirmZipOrKlarnaSuggestionElementId,
-          bnpl_second_line_string_experiment_enabled
-              ? IDS_AUTOFILL_CARD_BNPL_SUGGESTION_WITH_GOOGLE_PAY_IPH_BUBBLE_LABEL_DESKTOP
-              : IDS_AUTOFILL_CARD_BNPL_AFFIRM_ZIP_OR_KLARNA_SUGGESTION_IPH_BUBBLE_LABEL_DESKTOP,
-          bnpl_second_line_string_experiment_enabled
-              ? IDS_AUTOFILL_CARD_BNPL_SUGGESTION_WITH_GOOGLE_PAY_IPH_BUBBLE_LABEL_DESKTOP_SCREENREADER
-              : IDS_AUTOFILL_CARD_BNPL_AFFIRM_ZIP_OR_KLARNA_SUGGESTION_IPH_BUBBLE_LABEL_DESKTOP_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(
-              139, "wilsonlow@google.com",
-              "Triggered when users see the BNPL chip. Used when the possible "
-              "available BNPL issuers are Affirm, Zip, and Klarna.")));
-
-  // kIPHAutofillCardInfoRetrievalSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillCardInfoRetrievalSuggestionFeature,
-          autofill::PopupViewViews::kAutofillCreditCardSuggestionEntryElementId,
-          IDS_AUTOFILL_CARD_INFO_RETRIEVAL_SUGGESTION_IPH_BUBBLE_LABEL,
-          IDS_AUTOFILL_CARD_INFO_RETRIEVAL_SUGGESTION_IPH_BUBBLE_LABEL_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(135, "jialihuang@google.com",
-                       "Triggered after autofill popup appears for a card "
-                       "enrolled in card info retrieval.")));
-
-  // kIPHAutofillDisabledVirtualCardSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillDisabledVirtualCardSuggestionFeature,
-          autofill::PopupViewViews::kAutofillCreditCardSuggestionEntryElementId,
-          IDS_AUTOFILL_DISABLED_VIRTUAL_CARD_SUGGESTION_IPH_BUBBLE_LABEL_DESKTOP,
-          IDS_AUTOFILL_DISABLED_VIRTUAL_CARD_SUGGESTION_IPH_BUBBLE_LABEL_DESKTOP_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(130, "hvs@google.com",
-                       "Triggered after autofill popup appears for disabled "
-                       "virtual card.")));
-
-  // kIPHCreatePlusAddressSuggestionFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHPlusAddressCreateSuggestionFeature,
-          kPlusAddressCreateSuggestionElementId,
-          IDS_PLUS_ADDRESS_CREATE_SUGGESTION_IPH,
-          IDS_PLUS_ADDRESS_CREATE_SUGGESTION_IPH_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(128, "vidhanj@google.com",
-                       "Triggered after create plus address popup appears.")));
-
-  // kIPHPlusAddressFirstSaveFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForCustomAction(
-          feature_engagement::kIPHPlusAddressFirstSaveFeature,
-          kToolbarAvatarButtonElementId,
-          IDS_PLUS_ADDRESS_FIRST_SAVE_IPH_DESCRIPTION,
-          IDS_PLUS_ADDRESS_FIRST_SAVE_IPH_ACCEPT,
-          CreateNavigationAction(
-              GURL(plus_addresses::features::kPlusAddressManagementUrl.Get())))
-          .SetCustomActionIsDefault(true)
-          .SetBubbleIcon(
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-              &plus_addresses::kPlusAddressLogoSmallIcon
-#else
-              &vector_icons::kEmailIcon
-#endif
-              )
-          .SetBubbleArrow(HelpBubbleArrow::kTopRight)
-          .SetBubbleTitleText(IDS_PLUS_ADDRESS_FIRST_SAVE_IPH_TITLE)
-          .SetMetadata(
-              131, "jkeitel@google.com",
-              "Triggered after first creation of a plus address on Desktop.")));
-
-  // TODO(crbug.com/404437008): Update with final IPH strings.
-  // kIPHAutofillEnableLoyaltyCardsFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHAutofillEnableLoyaltyCardsFeature,
-          autofill::PopupViewViews::kAutofillEnableLoyaltyCardsElementId,
-          IDS_AUTOFILL_IPH_LOYALTY_CARD_SUGGESTION_BODY,
-          IDS_AUTOFILL_IPH_LOYALTY_CARD_SUGGESTION_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetBubbleTitleText(IDS_AUTOFILL_IPH_LOYALTY_CARD_SUGGESTION_TITLE)
-          .SetBubbleArrow(HelpBubbleArrow::kLeftCenter)
-          .SetMetadata(
-              137, "vizcay@google.com",
-              "Triggered after loyalty card autofill suggestions are shown.")));
 
   // kIPHDesktopPwaInstallFeature:
   registry.RegisterFeature(
@@ -824,61 +566,6 @@ void MaybeRegisterChromeFeaturePromos(
       IDS_GMC_LOCAL_MEDIA_CAST_START_PROMO,
       FeaturePromoSpecification::AcceleratorInfo()));
 
-  // kIPHPasswordsSavePrimingPromo:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHPasswordsSavePrimingPromoFeature,
-          kToolbarAvatarButtonElementId,
-          IDS_PASSWORDS_SAVE_PRIMING_PROMO_BODY_TEMPLATE,
-          IDS_PASSWORDS_SAVE_PRIMING_PROMO_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetMetadata(
-              137, "dfried@chromium.org",
-              "Triggered when the user navigates a page with an eligible login "
-              "form, and they have no saved passwords.")));
-
-  // kIPHPasswordsSavePrimingPromo:
-  registry.RegisterFeature(
-      std::move(FeaturePromoSpecification::CreateForToastPromo(
-                    feature_engagement::kIPHPasswordsSaveRecoveryPromoFeature,
-                    kPasswordsOmniboxKeyIconElementId,
-                    IDS_PASSWORDS_SAVE_RECOVERY_PROMO_BODY,
-                    IDS_PASSWORDS_SAVE_RECOVERY_PROMO_SCREENREADER,
-                    FeaturePromoSpecification::AcceleratorInfo())
-                    .SetMetadata(137, "dfried@chromium.org",
-                                 "Triggered when the user logs into a page "
-                                 "they have blocklisted")));
-
-  // kIPHPasswordsManagementBubbleAfterSaveFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForToastPromo(
-          feature_engagement::kIPHPasswordsManagementBubbleAfterSaveFeature,
-          kPasswordsOmniboxKeyIconElementId,
-          IDS_PASSWORD_MANAGER_IPH_MANAGEMENT_BUBBLE_AFTER_SAVE,
-          IDS_PASSWORD_MANAGER_IPH_MANAGEMENT_BUBBLE_AFTER_SAVE_SCREENREADER,
-          FeaturePromoSpecification::AcceleratorInfo())
-          .SetMetadata(113, "mamir@chromium.org",
-                       "Triggered once when user has saved a password.")));
-
-  // kIPHPasswordsManagementBubbleDuringSigninFeature:
-  registry.RegisterFeature(FeaturePromoSpecification::CreateForToastPromo(
-      feature_engagement::kIPHPasswordsManagementBubbleDuringSigninFeature,
-      kPasswordsOmniboxKeyIconElementId,
-      IDS_PASSWORD_MANAGER_IPH_MANAGEMENT_BUBBLE_DURING_SIGNIN,
-      IDS_PASSWORD_MANAGER_IPH_MANAGEMENT_BUBBLE_DURING_SIGNIN_SCREENREADER,
-      FeaturePromoSpecification::AcceleratorInfo()));
-
-  // kIPHPasswordManagerShortcutFeature:
-  registry.RegisterFeature(std::move(
-      FeaturePromoSpecification::CreateForTutorialPromo(
-          feature_engagement::kIPHPasswordManagerShortcutFeature,
-          kPasswordsOmniboxKeyIconElementId,
-          IDS_PASSWORD_MANAGER_IPH_CREATE_SHORTCUT_BODY,
-          kPasswordManagerTutorialId)
-          .SetBubbleArrow(HelpBubbleArrow::kBottomRight)
-          .SetBubbleIcon(kLightbulbOutlineIcon)
-          .SetBubbleTitleText(IDS_PASSWORD_MANAGER_IPH_CREATE_SHORTCUT_TITLE)));
-
 #if BUILDFLAG(ENABLE_PDF_INK2)
   // kIPHPdfInkSignaturesFeature:
   registry.RegisterFeature(std::move(
@@ -939,18 +626,6 @@ void MaybeRegisterChromeFeaturePromos(
                        "Triggered by certain URLs to start the Lens Overlay "
                        "tutorial.")));
 
-  // kIPHPasswordSharingFeature:
-  registry.RegisterFeature(
-      std::move(FeaturePromoSpecification::CreateForToastPromo(
-                    feature_engagement::kIPHPasswordSharingFeature,
-                    PasswordManagerUI::kSharePasswordElementId,
-                    IDS_PASSWORD_MANAGER_IPH_SHARE_PASSWORD_BUTTON,
-                    IDS_PASSWORD_MANAGER_IPH_SHARE_PASSWORD_BUTTON_SCREENREADER,
-                    FeaturePromoSpecification::AcceleratorInfo())
-                    .SetInAnyContext(true)
-                    .SetBubbleIcon(kLightbulbOutlineIcon)
-                    .SetBubbleArrow(HelpBubbleArrow::kTopRight)));
-
   // kIPHPowerBookmarksSidePanelFeature:
   registry.RegisterFeature(
       std::move(FeaturePromoSpecification::CreateForSnoozePromo(
@@ -969,14 +644,6 @@ void MaybeRegisterChromeFeaturePromos(
       kToolbarAvatarButtonElementId, IDS_PROFILE_SWITCH_PROMO,
       IDS_PROFILE_SWITCH_PROMO_SCREENREADER,
       FeaturePromoSpecification::AcceleratorInfo(IDC_SHOW_AVATAR_MENU)));
-
-  // kIPHPasswordsWebAppProfileSwitchFeature:
-  registry.RegisterFeature(FeaturePromoSpecification::CreateForToastPromo(
-      feature_engagement::kIPHPasswordsWebAppProfileSwitchFeature,
-      kToolbarAvatarButtonElementId,
-      IDS_PASSWORD_MANAGER_IPH_BODY_WEB_APP_PROFILE_SWITCH,
-      IDS_PROFILE_SWITCH_PROMO_SCREENREADER,
-      FeaturePromoSpecification::AcceleratorInfo()));
 
   // kIPHExplicitBrowserSigninPreferenceRememberedFeature:
   registry.RegisterFeature(std::move(
@@ -1870,71 +1537,6 @@ void MaybeRegisterChromeTutorials(
                                   std::move(customize_chrome_tutorial));
   }
 
-  {  // Password Manager tutorial
-    auto password_manager_tutorial =
-        TutorialDescription::Create<kPasswordManagerTutorialMetricPrefix>(
-            // Bubble step - Browser app menu
-            BubbleStep(kToolbarAppMenuButtonElementId)
-                .SetBubbleBodyText(IDS_TUTORIAL_PASSWORD_MANAGER_OPEN_APP_MENU)
-                .SetBubbleArrow(HelpBubbleArrow::kTopRight),
-
-            // Wait for one of the next elements so the If step can check
-            // for the optional element.
-            TutorialDescription::WaitForAnyOf(
-                AppMenuModel::kPasswordAndAutofillMenuItem)
-                .Or(AppMenuModel::kPasswordManagerMenuItem),
-
-            TutorialDescription::If(AppMenuModel::kPasswordAndAutofillMenuItem)
-                .Then(
-                    // Bubble step - Passwords and Autofill sub menu item
-                    BubbleStep(AppMenuModel::kPasswordAndAutofillMenuItem)
-                        .SetBubbleBodyText(
-                            IDS_TUTORIAL_PASSWORD_MANAGER_CLICK_PASSWORDS_MENU)
-                        .SetBubbleArrow(HelpBubbleArrow::kRightCenter)),
-
-            // Bubble step - "Password Manager" menu item
-            BubbleStep(AppMenuModel::kPasswordManagerMenuItem)
-                .SetBubbleBodyText(
-                    IDS_TUTORIAL_PASSWORD_MANAGER_CLICK_PASSWORD_MANAGER)
-                .SetBubbleArrow(HelpBubbleArrow::kRightCenter)
-                .AbortIfVisibilityLost(false),
-
-            // Bubble step - "Add shortcut" row
-            BubbleStep(PasswordManagerUI::kAddShortcutElementId)
-                .SetBubbleBodyText(IDS_TUTORIAL_PASSWORD_MANAGER_ADD_SHORTCUT)
-                .SetBubbleArrow(HelpBubbleArrow::kTopCenter)
-                .InAnyContext(),
-
-            // Event step - Click on "Add shortcut"
-            EventStep(PasswordManagerUI::kAddShortcutCustomEventId)
-                .InSameContext(),
-
-            // Bubble step - "Install" row
-            BubbleStep(web_app::WebAppInstallDialogDelegate::
-                           kPwaInstallDialogInstallButton)
-                .SetBubbleBodyText(IDS_TUTORIAL_PASSWORD_MANAGER_CLICK_INSTALL)
-                .SetBubbleArrow(HelpBubbleArrow::kTopRight),
-
-            // Event step - Click on "Install"
-            EventStep(
-                web_app::WebAppInstallDialogDelegate::kInstalledPWAEventId)
-                .InSameContext(),
-
-            // Completion of the tutorial.
-            BubbleStep(kTopContainerElementId)
-                .SetBubbleTitleText(IDS_TUTORIAL_GENERIC_SUCCESS_TITLE)
-                .SetBubbleBodyText(IDS_TUTORIAL_PASSWORD_MANAGER_SUCCESS_BODY)
-                .SetBubbleArrow(HelpBubbleArrow::kNone));
-
-    password_manager_tutorial.metadata.additional_description =
-        "Tutorial for installing password manager.";
-    password_manager_tutorial.metadata.launch_milestone = 116;
-    password_manager_tutorial.metadata.owners = "mickeyburks@chromium.org";
-
-    tutorial_registry.AddTutorial(kPasswordManagerTutorialId,
-                                  std::move(password_manager_tutorial));
-  }
-
   {  // Lens Overlay tutorial
     auto lens_overlay_tutorial =
         TutorialDescription::Create<kLensOverlayTutorialMetricPrefix>(
@@ -2104,19 +1706,6 @@ void MaybeRegisterChromeNewBadges(user_education::NewBadgeRegistry& registry) {
       lens::features::kLensOverlay,
       user_education::Metadata(126, "jdonnelly@google.com, dfried@google.com",
                                "Shown in app and web context menus.")));
-
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
-      plus_addresses::features::kPlusAddressFallbackFromContextMenu,
-      user_education::Metadata(
-          128, "jkeitel@google.com",
-          "Shown in the autofill section of the context menu where manual "
-          "fallback for plus addresses is offered.")));
-
-  registry.RegisterFeature(user_education::NewBadgeSpecification(
-      plus_addresses::features::kPlusAddressesEnabled,
-      user_education::Metadata(128, "jkeitel@google.com",
-                               "Shown in the autofill popup for suggestions to "
-                               "create a new plus address.")));
 
   // This is a custom UI new badge that uses a small help bubble to annotate the
   // element instead of a badge.

@@ -27,14 +27,12 @@ class LensSearchController;
 class MemorySaverChipTabHelper;
 class Profile;
 class PwaInstallPageActionController;
-class RecordReplayPageActionController;
 class JsOptimizationsPageActionController;
 class RollBackModeBInfoBarController;
 class SidePanelRegistry;
 class TabResourceUsageTabHelper;
 class TabUIHelper;
 class QwacWebContentsObserver;
-class ManagePasswordsPageActionController;
 class BookmarkBarPreloadPipelineManager;
 class NewTabPagePreloadPipelineManager;
 
@@ -45,10 +43,6 @@ class SkillsUiTabControllerInterface;
 namespace back_to_opener {
 class BackToOpenerController;
 }  // namespace back_to_opener
-
-namespace autofill {
-class BubbleManager;
-}  // namespace autofill
 
 namespace actor {
 class ActorTabData;
@@ -129,21 +123,9 @@ namespace tab_groups {
 class CollaborationMessagingTabData;
 }  // namespace tab_groups
 
-namespace record_replay {
-class RecordReplayClient;
-}  // namespace record_replay
-
 namespace lens {
 class TabContextualizationController;
 }  // namespace lens
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-namespace wallet {
-class ChromeWalletablePassClient;
-}  // namespace wallet
-#endif
-
 
 namespace indigo {
 class IndigoPageActionController;
@@ -244,11 +226,6 @@ class TabFeatures {
     return file_system_access_page_action_controller_.get();
   }
 
-  ManagePasswordsPageActionController*
-  manage_passwords_page_action_controller() {
-    return manage_passwords_page_action_controller_.get();
-  }
-
   tab_groups::CollaborationMessagingTabData*
   collaboration_messaging_tab_data() {
     return collaboration_messaging_tab_data_.get();
@@ -265,20 +242,12 @@ class TabFeatures {
   LensOverlayController* lens_overlay_controller();
   const LensOverlayController* lens_overlay_controller() const;
 
-  record_replay::RecordReplayClient* record_replay_client() {
-    return record_replay_client_.get();
-  }
-
   lens::TabContextualizationController* tab_contextualization_controller() {
     return tab_contextualization_controller_.get();
   }
 
   PwaInstallPageActionController* pwa_install_page_action_controller() {
     return pwa_install_page_action_controller_.get();
-  }
-
-  RecordReplayPageActionController* record_replay_page_action_controller() {
-    return record_replay_page_action_controller_.get();
   }
 
   InactiveWindowMouseEventController* inactive_window_mouse_event_controller() {
@@ -303,13 +272,6 @@ class TabFeatures {
   TabCreationMetricsController* tab_creation_metrics_controller() {
     return tab_creation_metrics_controller_.get();
   }
-
-  autofill::BubbleManager* autofill_bubble_manager() {
-    return autofill_bubble_manager_.get();
-  }
-
-  autofill::BubbleManager* SetBubbleManagerForTesting(
-      std::unique_ptr<autofill::BubbleManager> bubble_manager);
 
   AskBeforeHttpDialogController* ask_before_http_dialog_controller() {
     return ask_before_http_dialog_controller_.get();
@@ -374,7 +336,6 @@ class TabFeatures {
   std::unique_ptr<tab_groups::SavedTabGroupOnCloseHelper>
       saved_tab_group_on_close_helper_;
 
-
   // Manages various tab modal dialogs.
   std::unique_ptr<TabDialogManager> tab_dialog_manager_;
 
@@ -397,10 +358,6 @@ class TabFeatures {
   // interact with this to have their feature's page action shown.
   std::unique_ptr<page_actions::PageActionController> page_action_controller_;
 
-  // Responsible for managing the "Manage Passwords" page action.
-  std::unique_ptr<ManagePasswordsPageActionController>
-      manage_passwords_page_action_controller_;
-
   // Responsible for managing the "PWA Install" page action.
   std::unique_ptr<PwaInstallPageActionController>
       pwa_install_page_action_controller_;
@@ -409,8 +366,6 @@ class TabFeatures {
   std::unique_ptr<zoom::ZoomViewController> zoom_view_controller_;
 
   // Responsible for managing the "Record/Replay" page action.
-  std::unique_ptr<RecordReplayPageActionController>
-      record_replay_page_action_controller_;
 
   // Responsible for managing the "JS Optimizations" page action.
   std::unique_ptr<JsOptimizationsPageActionController>
@@ -479,14 +434,10 @@ class TabFeatures {
   std::unique_ptr<TabCreationMetricsController>
       tab_creation_metrics_controller_;
 
-  std::unique_ptr<autofill::BubbleManager> autofill_bubble_manager_;
-
   std::unique_ptr<AskBeforeHttpDialogController>
       ask_before_http_dialog_controller_;
 
   std::unique_ptr<actor::ActorTabData> actor_tab_data_;
-
-  std::unique_ptr<record_replay::RecordReplayClient> record_replay_client_;
 
   std::unique_ptr<lens::TabContextualizationController>
       tab_contextualization_controller_;
@@ -505,11 +456,6 @@ class TabFeatures {
 
   std::unique_ptr<skills::SkillsUiTabControllerInterface>
       skills_ui_tab_controller_;
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  std::unique_ptr<wallet::ChromeWalletablePassClient> walletable_pass_client_;
-#endif
 
   std::unique_ptr<contextual_tasks::ContextualTasksTabVisitTracker>
       contextual_tasks_tab_visit_tracker_;

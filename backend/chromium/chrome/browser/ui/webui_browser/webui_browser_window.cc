@@ -674,12 +674,6 @@ void WebUIBrowserWindow::UpdatePageActionIcon(PageActionIconType type) {
   NOTIMPLEMENTED_LOG_ONCE();
 }
 
-autofill::AutofillBubbleHandler*
-WebUIBrowserWindow::GetAutofillBubbleHandler() {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
-}
-
 void WebUIBrowserWindow::ExecutePageActionIconForTesting(
     PageActionIconType type) {
   NOTIMPLEMENTED_LOG_ONCE();

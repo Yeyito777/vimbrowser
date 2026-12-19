@@ -4,6 +4,8 @@
 
 import("//mojo/public/tools/bindings/mojom.gni")
 
+# vimbrowser: autofill is removed; only these enums remain because the
+# settings WebUI TypeScript still imports them.
 mojom("mojo_bindings") {
   sources = [ "autofill_ai_enums.mojom" ]
   webui_module_path = "/"

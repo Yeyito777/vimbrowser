@@ -98,7 +98,6 @@ class WebUIBrowserWindow : public BrowserWindow,
   gfx::Size GetContentsSize() const override;
   void SetContentsSize(const gfx::Size& size) override;
   void UpdatePageActionIcon(PageActionIconType type) override;
-  autofill::AutofillBubbleHandler* GetAutofillBubbleHandler() override;
   void ExecutePageActionIconForTesting(PageActionIconType type) override;
   LocationBar* GetLocationBar() const override;
   void SetFocusToLocationBar(bool is_user_initiated) override;

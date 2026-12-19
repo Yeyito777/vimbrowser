@@ -285,6 +285,13 @@ extern const char kUseSystemDefaultPrinter[];
 extern const char kUserDataMigrated[];
 #endif
 
+// debloat3 forms: moved from the removed password manager; they select the
+// Linux os_crypt backend.
+#if BUILDFLAG(IS_LINUX)
+extern const char kEnableEncryptionSelection[];
+extern const char kPasswordStore[];
+#endif
+
 // DON'T ADD RANDOM STUFF HERE. Put it in the main section above in
 // alphabetical order, or in one of the ifdefs (also in order in each section).
 

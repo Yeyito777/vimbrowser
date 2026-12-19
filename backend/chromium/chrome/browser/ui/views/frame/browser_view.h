@@ -559,7 +559,6 @@ class BrowserView : public BrowserWindow,
   bool IsForceFullscreen() const override;
   void SetForceFullscreen(bool force_fullscreen) override;
   void UpdatePageActionIcon(PageActionIconType type) override;
-  autofill::AutofillBubbleHandler* GetAutofillBubbleHandler() override;
   void ExecutePageActionIconForTesting(PageActionIconType type) override;
   LocationBar* GetLocationBar() const override;
   void SetFocusToLocationBar(bool is_user_initiated) override;
@@ -1285,8 +1284,6 @@ class BrowserView : public BrowserWindow,
   // appear in a hosted app frame or in a tabbed UI toolbar.
   raw_ptr<ToolbarButtonProvider> toolbar_button_provider_ = nullptr;
 
-  // The handler responsible for showing autofill bubbles.
-  std::unique_ptr<autofill::AutofillBubbleHandler> autofill_bubble_handler_;
 
   // The scrim view that covers the browser window when a window-modal dialog is
   // showing.

@@ -30,7 +30,6 @@ static_library("redaction_tool") {
   public_deps = [ "//base" ]
 
   deps = [
-    "//components/autofill/core/common:credit_card_number_validation",
     "//third_party/re2",
   ]
 

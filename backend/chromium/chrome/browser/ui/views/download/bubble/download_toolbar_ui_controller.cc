@@ -43,8 +43,6 @@
 #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/autofill/content/browser/content_autofill_client.h"
-#include "components/autofill/core/browser/suggestions/suggestion_hiding_reason.h"
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/safe_browsing/core/common/features.h"
 #include "components/safe_browsing/core/common/safe_browsing_policy_handler.h"
@@ -978,7 +976,6 @@ void DownloadToolbarUIController::CreateBubbleDialogDelegate() {
     button_click_time_ = base::TimeTicks();
   }
 
-  CloseAutofillPopup();
   if (ShouldShowBubbleAsInactive()) {
     CHECK(button);
     bubble_widget->ShowInactive();
@@ -1091,19 +1088,6 @@ bool DownloadToolbarUIController::ShouldShowBubbleAsInactive() const {
   // The partial view shows up without user interaction, so it should not
   // steal focus from the web contents.
   return is_primary_partial_view_;
-}
-
-void DownloadToolbarUIController::CloseAutofillPopup() {
-  content::WebContents* web_contents =
-      browser_view_->browser()->tab_strip_model()->GetActiveWebContents();
-  if (!web_contents) {
-    return;
-  }
-  if (auto* autofill_client =
-          autofill::ContentAutofillClient::FromWebContents(web_contents)) {
-    autofill_client->HideAutofillSuggestions(
-        autofill::SuggestionHidingReason::kOverlappingWithAnotherPrompt);
-  }
 }
 
 bool DownloadToolbarUIController::ShouldShowScanningAnimation() const {

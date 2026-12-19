@@ -20,10 +20,6 @@ namespace signin_metrics {
 enum class AccessPoint;
 }
 
-namespace autofill {
-class AutofillProfile;
-}
-
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 namespace extensions {
 class Extension;
@@ -50,10 +46,6 @@ bool ShouldShowExtensionSignInPromo(Profile& profile,
 
 // Whether we should show the sign in promo after a password was saved.
 bool ShouldShowPasswordSignInPromo(Profile& profile);
-
-// Whether we should show the sign in promo after `address` was saved.
-bool ShouldShowAddressSignInPromo(Profile& profile,
-                                  const autofill::AutofillProfile& address);
 
 // Whether we should show the sign in promo after a bookmark was saved.
 bool ShouldShowBookmarkSignInPromo(Profile& profile);

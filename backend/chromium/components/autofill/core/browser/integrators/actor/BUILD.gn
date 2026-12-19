@@ -1,3 +1,6 @@
+# vimbrowser: autofill and the password manager are removed; these actor
+# types stay until the actor code is cut.
+
 static_library("actor_form_filling_types") {
   sources = [
     "actor_form_filling_types.h",

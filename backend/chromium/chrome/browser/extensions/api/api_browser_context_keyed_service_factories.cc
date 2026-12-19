@@ -5,13 +5,9 @@
 #include "chrome/browser/extensions/api/api_browser_context_keyed_service_factories.h"
 
 #include "chrome/browser/extensions/api/tabs/tabs_windows_api.h"
-#include "chrome/browser/extensions/api/web_authentication_proxy/web_authentication_proxy_api.h"
-#include "chrome/browser/extensions/api/web_authentication_proxy/web_authentication_proxy_service.h"
 #include "extensions/buildflags/buildflags.h"
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/api/passwords_private/passwords_private_delegate_factory.h"
-#include "chrome/browser/extensions/api/passwords_private/passwords_private_event_router_factory.h"
 #include "components/safe_browsing/buildflags.h"
 
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
@@ -29,14 +25,8 @@ void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
   // enterprise reporting, networking and side panel services are not
   // registered.
   extensions::TabsWindowsAPI::GetFactoryInstance();
-  // TODO(vimbrowser): the forms and services lanes remove these with WebAuthn,
-  // the password manager and Safe Browsing.
-  extensions::WebAuthenticationProxyAPI::GetFactoryInstance();
-  extensions::WebAuthenticationProxyRegistrarFactory::GetInstance();
-  extensions::WebAuthenticationProxyServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_EXTENSIONS)
-  extensions::PasswordsPrivateDelegateFactory::GetInstance();
-  extensions::PasswordsPrivateEventRouterFactory::GetInstance();
+  // TODO(vimbrowser): the services lane removes this with Safe Browsing.
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   extensions::SafeBrowsingPrivateEventRouterFactory::GetInstance();
 #endif

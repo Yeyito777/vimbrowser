@@ -491,7 +491,6 @@ source_set("impl") {
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui:layout_constants",
     "//chrome/browser/ui:ui_features",
-    "//chrome/browser/ui/autofill",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/context_highlight",
     "//chrome/browser/ui/contextual_search",
@@ -555,17 +554,14 @@ source_set("impl") {
 
   deps += [
     "//chrome/browser/glic/selection",
-    "//chrome/browser/record_replay:impl",
     "//chrome/browser/ui/views/js_optimization:impl",
     "//chrome/browser/ui/views/zoom",
-    "//chrome/common/record_replay",
   ]
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     deps += [
       "//chrome/browser/multistep_filter",
       "//chrome/browser/multistep_filter/ui",
-      "//chrome/browser/wallet",
     ]
   }
 }

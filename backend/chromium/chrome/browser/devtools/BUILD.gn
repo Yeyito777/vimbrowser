@@ -24,8 +24,6 @@ _protocol_generated = [
 
 if (enable_devtools_frontend) {
   _protocol_generated += [
-    "protocol/autofill.cc",
-    "protocol/autofill.h",
     "protocol/extensions.cc",
     "protocol/extensions.h",
     "protocol/emulation.cc",
@@ -100,7 +98,6 @@ static_library("devtools") {
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
     "//chrome/browser/sync",
-    "//chrome/browser/ui/autofill",
     "//chrome/browser/ui/dialogs",
 
     # To prevent circular GN dependencies, this target does not depend on
@@ -115,11 +112,8 @@ static_library("devtools") {
     # Similar bandaid as the above. Since we cannot depend on
     # //chrome/browser:browser, we include indirect dependencies here.
     ":protocol_generated_sources",
-    "//chrome/browser/autofill",
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/ui:browser_navigator_params_headers",
-    "//components/autofill/content/browser",
-    "//components/autofill/core/browser",
     "//components/enterprise/buildflags",
     "//components/paint_preview/buildflags",
     "//components/variations/service",
@@ -310,7 +304,6 @@ static_library("devtools") {
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/startup",
     "//components/custom_handlers",
-    "//components/payments/content",
     "//components/privacy_sandbox/privacy_sandbox_attestations",
     "//components/security_state/content",
     "//components/subresource_filter/content/browser",
@@ -323,8 +316,6 @@ static_library("devtools") {
     "//ui/gfx/geometry",
   ]
   sources += [
-    "protocol/autofill_handler.cc",
-    "protocol/autofill_handler.h",
     "protocol/browser_handler.cc",
     "protocol/browser_handler.h",
     "protocol/emulation_handler.cc",

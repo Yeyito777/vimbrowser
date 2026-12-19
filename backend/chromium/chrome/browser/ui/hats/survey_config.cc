@@ -14,21 +14,16 @@
 #include "chrome/browser/metrics/variations/google_groups_manager_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/chrome_features.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/lens/lens_features.h"
 #include "components/omnibox/common/omnibox_feature_configs.h"
 #include "components/page_info/core/features.h"
 #include "components/permissions/features.h"
 #include "components/permissions/permission_hats_trigger_helper.h"
-#include "components/plus_addresses/core/browser/plus_address_hats_utils.h"
-#include "components/plus_addresses/core/common/features.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/signin/public/base/signin_switches.h"
 #include "components/variations/service/google_groups_manager.h"
 
 #include "chrome/browser/download/download_warning_desktop_hats_utils.h"
-#include "components/password_manager/core/browser/features/password_features.h"  // nogncheck
-#include "components/password_manager/core/browser/features/password_manager_features_util.h"  // nogncheck
 #include "components/performance_manager/public/features.h"  // nogncheck
 #include "components/permissions/constants.h"                // nogncheck
 #include "components/safe_browsing/core/common/features.h"   // nogncheck
@@ -157,7 +152,6 @@ constexpr char kHatsSurveyTriggerTrustSafetyV2PrivacyGuide[] =
 constexpr char kHatsSurveyTriggerTrustSafetyV2SafeBrowsingInterstitial[] =
     "ts-v2-safe-browsing-interstitial";
 constexpr char kHatsSurveyTriggerWallpaperSearch[] = "wallpaper-search";
-
 
 #if BUILDFLAG(ENABLE_COMPOSE)
 constexpr char kHatsSurveyTriggerComposeAcceptance[] = "compose-acceptance";
@@ -437,93 +431,12 @@ std::vector<hats::SurveyConfig> GetAllSurveyConfigs() {
           "Threat is phishing", "Threat is malware",
           "Threat is unwanted software", "Threat is billing"});
 
-  // Autofill surveys.
-  survey_configs.emplace_back(
-      &::autofill::features::kAutofillAddressUserPerceptionSurvey,
-      kHatsSurveyTriggerAutofillAddressUserPerception,
-      /*presupplied_trigger_id=*/std::nullopt, std::vector<std::string>{},
-      std::vector<std::string>{
-          "Accepted fields", "Corrected to same type",
-          "Corrected to a different type", "Corrected to an unknown type",
-          "Corrected to empty", "Manually filled to same type",
-          "Manually filled to a different type",
-          "Manually filled to an unknown type", "Total corrected",
-          "Total filled", "Total unfilled", "Total manually filled",
-          "Total number of fields"});
-
-  survey_configs.emplace_back(
-      &::autofill::features::kAutofillAiFillingSurvey,
-      kHatsSurveyTriggerAutofillAiFilling,
-      /*presupplied_trigger_id=*/std::nullopt,
-      std::vector<std::string>{"User accepted suggestion"},
-      std::vector<std::string>{"Entity type", "Triggering field types",
-                               "Saved entities"});
-
-  survey_configs.emplace_back(
-      &::autofill::features::kAutofillAiSavePromptSurvey,
-      kHatsSurveyTriggerAutofillAiSavePrompt,
-      /*presupplied_trigger_id=*/std::nullopt, std::vector<std::string>{},
-      std::vector<std::string>{"Entity type", "Saved entities"});
-
-  survey_configs.emplace_back(
-      &::autofill::features::kAutofillAddressUserDeclinedSuggestionSurvey,
-      kHatsSurveyTriggerAutofillAddressUserDeclinedSuggestion,
-      /*presupplied_trigger_id=*/std::nullopt);
-
-  survey_configs.emplace_back(
-      &::autofill::features::kAutofillAddressUserDeclinedSaveSurvey,
-      kHatsSurveyTriggerAutofillAddressUserDeclinedSave);
-
-  survey_configs.emplace_back(
-      &::autofill::features::kAutofillCreditCardUserPerceptionSurvey,
-      kHatsSurveyTriggerAutofillCreditCardUserPerception,
-      /*presupplied_trigger_id=*/std::nullopt, std::vector<std::string>{},
-      std::vector<std::string>{
-          "Accepted fields", "Corrected to same type",
-          "Corrected to a different type", "Corrected to an unknown type",
-          "Corrected to empty", "Manually filled to same type",
-          "Manually filled to a different type",
-          "Manually filled to an unknown type", "Total corrected",
-          "Total filled", "Total unfilled", "Total manually filled",
-          "Total number of fields"});
-  survey_configs.emplace_back(
-      &password_manager::features::kAutofillPasswordUserPerceptionSurvey,
-      kHatsSurveyTriggerAutofillPasswordUserPerception,
-      /*presupplied_trigger_id=*/std::nullopt, std::vector<std::string>{},
-      std::vector<std::string>{"Filling assistance"});
   survey_configs.emplace_back(&features::kAutofillAddressSurvey,
                               kHatsSurveyTriggerAutofillAddress);
   survey_configs.emplace_back(&features::kAutofillCardSurvey,
                               kHatsSurveyTriggerAutofillCard);
   survey_configs.emplace_back(&features::kAutofillPasswordSurvey,
                               kHatsSurveyTriggerAutofillPassword);
-
-  std::vector<std::string> data_management_psd_bits_fields{
-      "Visit from Your saved info"};
-  survey_configs.emplace_back(
-      &::autofill::features::kManageYourSavedInfoPerceptionSurvey,
-      kHatsSurveyTriggerManageYourSavedInfoPerception, std::nullopt,
-      data_management_psd_bits_fields);
-  survey_configs.emplace_back(
-      &::autofill::features::kManagePasswordsPerceptionSurvey,
-      kHatsSurveyTriggerManagePasswordsPerception, std::nullopt,
-      data_management_psd_bits_fields);
-  survey_configs.emplace_back(
-      &::autofill::features::kManagePaymentsPerceptionSurvey,
-      kHatsSurveyTriggerManagePaymentsPerception, std::nullopt,
-      data_management_psd_bits_fields);
-  survey_configs.emplace_back(
-      &::autofill::features::kManageContactInfoPerceptionSurvey,
-      kHatsSurveyTriggerManageContactInfoPerception, std::nullopt,
-      data_management_psd_bits_fields);
-  survey_configs.emplace_back(
-      &::autofill::features::kManageIdentityDocsPerceptionSurvey,
-      kHatsSurveyTriggerManageIdentityDocsPerception, std::nullopt,
-      data_management_psd_bits_fields);
-  survey_configs.emplace_back(
-      &::autofill::features::kManageTravelPerceptionSurvey,
-      kHatsSurveyTriggerManageTravelPerception, std::nullopt,
-      data_management_psd_bits_fields);
 
   // Wallpaper Search survey.
   survey_configs.emplace_back(
@@ -742,125 +655,6 @@ std::vector<hats::SurveyConfig> GetAllSurveyConfigs() {
       &lens::features::kLensOverlaySurvey, kHatsSurveyTriggerLensOverlayResults,
       /*presupplied_trigger_id=*/std::nullopt, std::vector<std::string>{},
       std::vector<std::string>{"ID that's tied to your Google Lens session"});
-
-
-  survey_configs.emplace_back(
-      &autofill::features::kPlusAddressAcceptedFirstTimeCreateSurvey,
-      kHatsSurveyTriggerPlusAddressAcceptedFirstTimeCreate,
-      /*presupplied_trigger_id=*/std::nullopt,
-      /*product_specific_bits_data_fields=*/std::vector<std::string>{},
-      /*product_specific_string_data_fields=*/
-      std::vector<std::string>{
-          plus_addresses::hats::kPlusAddressesCount,
-          plus_addresses::hats::kFirstPlusAddressCreationTime,
-          plus_addresses::hats::kLastPlusAddressFillingTime});
-  survey_configs.back().SetCooldownPeriodOverride(base::Days(
-      base::FeatureParam<int>(
-          &autofill::features::kPlusAddressAcceptedFirstTimeCreateSurvey,
-          plus_addresses::hats::kCooldownOverrideDays, 0)
-          .Get()));
-
-  survey_configs.emplace_back(
-      &autofill::features::kPlusAddressDeclinedFirstTimeCreateSurvey,
-      kHatsSurveyTriggerPlusAddressDeclinedFirstTimeCreate,
-      /*presupplied_trigger_id=*/std::nullopt,
-      /*product_specific_bits_data_fields=*/std::vector<std::string>{},
-      /*product_specific_string_data_fields=*/
-      std::vector<std::string>{
-          plus_addresses::hats::kPlusAddressesCount,
-          plus_addresses::hats::kFirstPlusAddressCreationTime,
-          plus_addresses::hats::kLastPlusAddressFillingTime});
-  survey_configs.back().SetCooldownPeriodOverride(base::Days(
-      base::FeatureParam<int>(
-          &autofill::features::kPlusAddressDeclinedFirstTimeCreateSurvey,
-          plus_addresses::hats::kCooldownOverrideDays, 0)
-          .Get()));
-
-  survey_configs.emplace_back(
-      &autofill::features::kPlusAddressUserCreatedMultiplePlusAddressesSurvey,
-      kHatsSurveyTriggerPlusAddressCreatedMultiplePlusAddresses,
-      /*presupplied_trigger_id=*/std::nullopt,
-      /*product_specific_bits_data_fields=*/std::vector<std::string>{},
-      /*product_specific_string_data_fields=*/
-      std::vector<std::string>{
-          plus_addresses::hats::kPlusAddressesCount,
-          plus_addresses::hats::kFirstPlusAddressCreationTime,
-          plus_addresses::hats::kLastPlusAddressFillingTime});
-  survey_configs.back().SetCooldownPeriodOverride(
-      base::Days(base::FeatureParam<int>(
-                     &autofill::features::
-                         kPlusAddressUserCreatedMultiplePlusAddressesSurvey,
-                     plus_addresses::hats::kCooldownOverrideDays, 0)
-                     .Get()));
-
-  survey_configs.emplace_back(
-      &autofill::features::
-          kPlusAddressUserCreatedPlusAddressViaManualFallbackSurvey,
-      kHatsSurveyTriggerPlusAddressCreatedPlusAddressViaManualFallback,
-      /*presupplied_trigger_id=*/std::nullopt,
-      /*product_specific_bits_data_fields=*/std::vector<std::string>{},
-      /*product_specific_string_data_fields=*/
-      std::vector<std::string>{
-          plus_addresses::hats::kPlusAddressesCount,
-          plus_addresses::hats::kFirstPlusAddressCreationTime,
-          plus_addresses::hats::kLastPlusAddressFillingTime});
-  survey_configs.back().SetCooldownPeriodOverride(base::Days(
-      base::FeatureParam<int>(
-          &autofill::features::
-              kPlusAddressUserCreatedPlusAddressViaManualFallbackSurvey,
-          plus_addresses::hats::kCooldownOverrideDays, 0)
-          .Get()));
-
-  survey_configs.emplace_back(
-      &autofill::features::kPlusAddressUserDidChoosePlusAddressOverEmailSurvey,
-      kHatsSurveyTriggerPlusAddressDidChoosePlusAddressOverEmailSurvey,
-      /*presupplied_trigger_id=*/std::nullopt,
-      /*product_specific_bits_data_fields=*/std::vector<std::string>{},
-      /*product_specific_string_data_fields=*/
-      std::vector<std::string>{
-          plus_addresses::hats::kPlusAddressesCount,
-          plus_addresses::hats::kFirstPlusAddressCreationTime,
-          plus_addresses::hats::kLastPlusAddressFillingTime});
-  survey_configs.back().SetCooldownPeriodOverride(
-      base::Days(base::FeatureParam<int>(
-                     &autofill::features::
-                         kPlusAddressUserDidChoosePlusAddressOverEmailSurvey,
-                     plus_addresses::hats::kCooldownOverrideDays, 0)
-                     .Get()));
-
-  survey_configs.emplace_back(
-      &autofill::features::kPlusAddressUserDidChooseEmailOverPlusAddressSurvey,
-      kHatsSurveyTriggerPlusAddressDidChooseEmailOverPlusAddressSurvey,
-      /*presupplied_trigger_id=*/std::nullopt,
-      /*product_specific_bits_data_fields=*/std::vector<std::string>{},
-      /*product_specific_string_data_fields=*/
-      std::vector<std::string>{
-          plus_addresses::hats::kPlusAddressesCount,
-          plus_addresses::hats::kFirstPlusAddressCreationTime,
-          plus_addresses::hats::kLastPlusAddressFillingTime});
-  survey_configs.back().SetCooldownPeriodOverride(
-      base::Days(base::FeatureParam<int>(
-                     &autofill::features::
-                         kPlusAddressUserDidChooseEmailOverPlusAddressSurvey,
-                     plus_addresses::hats::kCooldownOverrideDays, 0)
-                     .Get()));
-
-  survey_configs.emplace_back(
-      &autofill::features::kPlusAddressFilledPlusAddressViaManualFallbackSurvey,
-      kHatsSurveyTriggerPlusAddressFilledPlusAddressViaManualFallback,
-      /*presupplied_trigger_id=*/std::nullopt,
-      /*product_specific_bits_data_fields=*/std::vector<std::string>{},
-      /*product_specific_string_data_fields=*/
-      std::vector<std::string>{
-          plus_addresses::hats::kPlusAddressesCount,
-          plus_addresses::hats::kFirstPlusAddressCreationTime,
-          plus_addresses::hats::kLastPlusAddressFillingTime});
-  survey_configs.back().SetCooldownPeriodOverride(
-      base::Days(base::FeatureParam<int>(
-                     &autofill::features::
-                         kPlusAddressFilledPlusAddressViaManualFallbackSurvey,
-                     plus_addresses::hats::kCooldownOverrideDays, 0)
-                     .Get()));
 
   survey_configs.emplace_back(
       &omnibox_feature_configs::HappinessTrackingSurveyForOmniboxOnFocusZps::

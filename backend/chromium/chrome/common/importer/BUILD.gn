@@ -69,7 +69,6 @@ mojom("interfaces") {
       traits_sources = [ "profile_import_process_param_traits.cc" ]
       traits_public_deps = [
         "//chrome/common",
-        "//components/autofill/core/common",
         "//components/favicon_base",
         "//components/user_data_importer/common",
         "//ipc",

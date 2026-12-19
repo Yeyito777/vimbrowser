@@ -44,7 +44,6 @@
 #include "ui/native_theme/native_theme.h"  // nogncheck
 
 #if BUILDFLAG(FULL_SAFE_BROWSING)
-#include "components/safe_browsing/content/browser/password_protection/password_protection_service.h"
 #endif
 
 namespace {

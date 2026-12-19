@@ -20,7 +20,6 @@
 #include "build/build_config.h"
 #include "components/bookmarks/common/bookmark_constants.h"
 #include "components/browser_sync/browser_sync_switches.h"
-#include "components/password_manager/core/browser/password_manager_constants.h"
 #include "components/prefs/pref_service.h"
 #include "components/signin/public/base/gaia_id_hash.h"
 #include "components/signin/public/base/signin_pref_names.h"
@@ -439,127 +438,7 @@ void MaybeMigrateSyncingUserToSignedInInternal(
                     syncer::DataTypeToHistogramSuffix(syncer::BOOKMARKS)}),
       bookmarks_decision);
 
-  // On Android no password migration is required here, because other layers
-  // were responsible for migrating the user to the local+account model in the
-  // past.
-  const SyncToSigninMigrationDataTypeDecision passwords_decision =
-      GetSyncToSigninMigrationDataTypeDecision(
-          pref_service, syncer::PASSWORDS,
-          syncer::prefs::internal::kSyncPasswords);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sync.SyncToSigninMigrationDecision.",
-                    GetHistogramMigratingOrNotInfix(doing_migration),
-                    syncer::DataTypeToHistogramSuffix(syncer::PASSWORDS)}),
-      passwords_decision);
-
-  const SyncToSigninMigrationDataTypeDecision reading_list_decision =
-      GetSyncToSigninMigrationDataTypeDecision(
-          pref_service, syncer::READING_LIST,
-          syncer::prefs::internal::kSyncReadingList);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sync.SyncToSigninMigrationDecision.",
-                    GetHistogramMigratingOrNotInfix(doing_migration),
-                    syncer::DataTypeToHistogramSuffix(syncer::READING_LIST)}),
-      reading_list_decision);
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  const SyncToSigninMigrationDataTypeDecision extensions_decision =
-      GetSyncToSigninMigrationDataTypeDecision(
-          pref_service, syncer::EXTENSIONS,
-          syncer::prefs::internal::kSyncExtensions);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sync.SyncToSigninMigrationDecision.",
-                    GetHistogramMigratingOrNotInfix(doing_migration),
-                    syncer::DataTypeToHistogramSuffix(syncer::EXTENSIONS)}),
-      extensions_decision);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  const SyncToSigninMigrationDataTypeDecision themes_decision =
-      GetSyncToSigninMigrationDataTypeDecision(
-          pref_service, syncer::THEMES, syncer::prefs::internal::kSyncThemes);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sync.SyncToSigninMigrationDecision.",
-                    GetHistogramMigratingOrNotInfix(doing_migration),
-                    syncer::DataTypeToHistogramSuffix(syncer::THEMES)}),
-      themes_decision);
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
-  if (!doing_migration) {
-    return;
-  }
-
-  // =========================
-  // Global (prefs) migration.
-  // =========================
-
-  // The account identifier of an account is its Gaia ID. So
-  // `kGoogleServicesAccountId` stores the Gaia ID of the syncing account.
-  const GaiaId gaia_id =
-      GaiaId(pref_service->GetString(prefs::kGoogleServicesAccountId));
-  // Guaranteed to be non-empty by GetSyncToSigninMigrationDecision().
-  CHECK(!gaia_id.empty());
-
-  // Remove ConsentLevel::kSync. This also ensures that the whole migration will
-  // not run a second time.
-  // Note that it's important to explicitly set this pref to false (not just
-  // clear it), since the signin code treats "unset" differently.
-  pref_service->SetBoolean(prefs::kGoogleServicesConsentedToSync, false);
-  // Save the ID and username of the migrated account, to be able to revert the
-  // migration if necessary.
-  pref_service->SetString(prefs::kGoogleServicesSyncingGaiaIdMigratedToSignedIn,
-                          gaia_id.ToString());
-  pref_service->SetString(
-      prefs::kGoogleServicesSyncingUsernameMigratedToSignedIn,
-      pref_service->GetString(prefs::kGoogleServicesLastSyncingUsername));
-  pref_service->SetInteger(
-      prefs::kGoogleServicesSyncingUserMigrationType,
-      static_cast<int>(decision == SyncToSigninMigrationDecision::kMigrate
-                           ? SyncToSigninMigrationType::kMigrated
-                           : SyncToSigninMigrationType::kForceMigrated));
-  // Clear the "previously syncing user" prefs, to prevent accidental misuse.
-  pref_service->ClearPref(prefs::kGoogleServicesLastSyncingGaiaId);
-  pref_service->ClearPref(prefs::kGoogleServicesLastSyncingUsername);
-  // Also clear the "InitialSyncFeatureSetup" pref. It's not needed
-  // post-migration, and that pref being true without ConsentLevel::kSync would
-  // be an inconsistent state.
-  pref_service->ClearPref(
-      syncer::prefs::internal::kSyncInitialSyncFeatureSetupComplete);
-
-  // Migrate the global data type prefs (used for Sync-the-feature) over to the
-  // account-specific ones.
-  syncer::SyncPrefs::MigrateGlobalDataTypePrefsToAccount(pref_service, gaia_id);
-
-  // Ensure the prefs changes are persisted as soon as possible. (They get
-  // persisted on shutdown anyway, but better make sure.)
-  pref_service->CommitPendingWrite();
-
-  // ==============================
-  // Data-type-specific migrations.
-  // ==============================
-
-  bool migration_successful = true;
-  std::vector<BlockingOperation> blocking_operations;
-
-// On Android no password migration is required here, because other layers are
-// responsible for migrating the user to the local+account model, e.g.
-// SetUsesSplitStoresAndUPMForLocal(), PasswordStoreBackendMigrationDecorator.
-  // Move passwords DB file, if password sync is enabled.
-  if (passwords_decision == SyncToSigninMigrationDataTypeDecision::kMigrate) {
-    base::FilePath from_path =
-        profile_path.Append(password_manager::kLoginDataForProfileFileName);
-    base::FilePath to_path =
-        profile_path.Append(password_manager::kLoginDataForAccountFileName);
-    blocking_operations.push_back(
-        base::BindOnce(&RenameFileAndReportSuccess, from_path, to_path,
-                       "Sync.SyncToSigninMigrationOutcome.PasswordsFileMove"));
-    // Mark clearing of the stats table from the newly migrated password store.
-    pref_service->SetBoolean(
-        syncer::prefs::kCleanUpStatsTableFromAccountPasswordStore, true);
-    syncer::RecordSyncToSigninMigrationStatsTableCleanupStep(
-        syncer::SyncToSigninMigrationStatsTableCleanupStep::kCleanupRequested);
-  }
-
+    // vimbrowser: the password manager is removed; no passwords file to move.
   // Move bookmarks json file, if bookmark sync is enabled.
   if (bookmarks_decision == SyncToSigninMigrationDataTypeDecision::kMigrate) {
     base::FilePath from_path =

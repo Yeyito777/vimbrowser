@@ -24,7 +24,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/back_forward_cache/back_forward_cache_disable.h"
-#include "components/password_manager/content/common/web_ui_constants.h"
 #include "components/webapps/browser/banners/app_banner_metrics.h"
 #include "components/webapps/browser/banners/app_banner_settings_helper.h"
 #include "components/webapps/browser/banners/install_banner_config.h"
@@ -316,10 +315,8 @@ AppBannerManager::UrlType AppBannerManager::GetUrlType(
     return UrlType::kInvalidPrimaryFrameUrl;
   }
 
-  // There is never a need to trigger a banner for a WebUI page, except
-  // for PasswordManager WebUI.
-  if (content::HasWebUIScheme(url) &&
-      (url.GetHost() != password_manager::kChromeUIPasswordManagerHost)) {
+  // There is never a need to trigger a banner for a WebUI page.
+  if (content::HasWebUIScheme(url)) {
     return UrlType::kInvalidPrimaryFrameUrl;
   }
 

@@ -49,7 +49,6 @@ source_set("browser_dialogs") {
 
   deps = [
     "//chrome/browser/task_manager",
-    "//components/autofill/core/common",
     "//components/compose:buildflags",
     "//components/compose/core/browser",
     "//content/public/browser",

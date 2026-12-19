@@ -19,20 +19,14 @@
 #include "chrome/browser/favicon/favicon_service_factory.h"
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/password_manager/profile_password_store_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/webdata_services/web_data_service_factory.h"
 #include "chrome/common/pref_names.h"
-#include "components/autofill/core/browser/webdata/autofill_webdata_service.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_node.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/favicon/core/favicon_service.h"
 #include "components/history/core/browser/history_service.h"
-#include "components/password_manager/core/browser/password_form.h"
-#include "components/password_manager/core/browser/password_store/password_store_interface.h"
-#include "components/password_manager/core/common/password_manager_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/template_url.h"
 #include "components/search_engines/template_url_service.h"
@@ -85,18 +79,6 @@ bool ProfileWriter::BookmarkModelIsLoaded() const {
 
 bool ProfileWriter::TemplateURLServiceIsLoaded() const {
   return TemplateURLServiceFactory::GetForProfile(profile_)->loaded();
-}
-
-void ProfileWriter::AddPasswordForm(
-    const password_manager::PasswordForm& form) {
-  DCHECK(profile_);
-
-  if (profile_->GetPrefs()->GetBoolean(
-          password_manager::prefs::kCredentialsEnableService)) {
-    ProfilePasswordStoreFactory::GetForProfile(
-        profile_, ServiceAccessType::EXPLICIT_ACCESS)
-        ->AddLogin(form);
-  }
 }
 
 void ProfileWriter::AddHistoryPage(const history::URLRows& page,
@@ -326,15 +308,6 @@ void ProfileWriter::AddKeywords(
     if (turl->url_ref().IsValid(model->search_terms_data()))
       model->Add(std::move(turl));
   }
-}
-
-void ProfileWriter::AddAutocompleteFormDataEntries(
-    const std::vector<autofill::AutocompleteEntry>& autocomplete_entries) {
-  scoped_refptr<autofill::AutofillWebDataService> web_data_service =
-      WebDataServiceFactory::GetAutofillWebDataForProfile(
-          profile_, ServiceAccessType::EXPLICIT_ACCESS);
-  if (web_data_service.get())
-    web_data_service->UpdateAutocompleteEntries(autocomplete_entries);
 }
 
 ProfileWriter::~ProfileWriter() = default;

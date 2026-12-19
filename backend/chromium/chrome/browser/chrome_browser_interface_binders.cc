@@ -18,7 +18,6 @@
 #include "chrome/browser/navigation_predictor/navigation_predictor.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
-#include "chrome/browser/password_manager/chrome_password_manager_client.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_host.h"
 #include "chrome/browser/predictors/network_hints_handler_impl.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
@@ -29,8 +28,6 @@
 #include "chrome/browser/ui/search_engines/search_engine_tab_helper.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
-#include "components/autofill/content/browser/content_autofill_client.h"
-#include "components/credential_management/content_credential_manager.h"
 #include "components/dom_distiller/content/browser/distillability_driver.h"
 #include "components/dom_distiller/content/browser/distiller_javascript_service_impl.h"
 #include "components/dom_distiller/content/common/mojom/distillability_service.mojom.h"
@@ -61,12 +58,8 @@
 #include "services/image_annotation/public/mojom/image_annotation.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
-#include "third_party/blink/public/mojom/credentialmanagement/credential_manager.mojom.h"
-#include "third_party/blink/public/mojom/facilitated_payments/payment_link_handler.mojom.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
 #include "third_party/blink/public/mojom/loader/navigation_predictor.mojom.h"
-#include "third_party/blink/public/mojom/payments/payment_request.mojom.h"
-#include "third_party/blink/public/mojom/payments/secure_payment_confirmation_service.mojom.h"
 #include "third_party/blink/public/mojom/persistent_renderer_prefs.mojom.h"
 #include "third_party/blink/public/mojom/prerender/prerender.mojom.h"
 #include "third_party/blink/public/public_buildflags.h"
@@ -86,7 +79,6 @@
 #endif
 
 #include "chrome/browser/badging/badge_manager.h"
-#include "chrome/browser/payments/payment_request_factory.h"
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager.h"
 #include "chrome/browser/ui/views/side_panel/customize_chrome/customize_chrome_utils.h"
 #include "chrome/browser/web_applications/web_install_service_impl.h"
@@ -282,32 +274,6 @@ void BindModelBroker(
   }
 }
 
-void BindCredentialManager(
-    content::RenderFrameHost* frame_host,
-    mojo::PendingReceiver<blink::mojom::CredentialManager> receiver) {
-  content::WebContents* web_contents =
-      content::WebContents::FromRenderFrameHost(frame_host);
-  autofill::ContentAutofillClient* autofill_client =
-      autofill::ContentAutofillClient::FromWebContents(web_contents);
-  // Not every `WebContents` has a `ContentAutofillClient`.
-  if (!autofill_client) {
-    return;
-  }
-  credential_management::ContentCredentialManager* content_credential_manager =
-      autofill_client->GetContentCredentialManager();
-
-  // Try to bind to the credential manager, but if it's not available for this
-  // render frame host, the request will be just dropped. This will cause the
-  // message pipe to be closed, which will raise a connection error on the peer
-  // side.
-  if (!content_credential_manager) {
-    // TODO(crbug.com/406224744): Retry to bind the credential manager.
-    return;
-  }
-
-  content_credential_manager->BindRequest(frame_host, std::move(receiver));
-}
-
 }  // namespace
 
 void PopulateChromeFrameBinders(
@@ -344,8 +310,6 @@ void PopulateChromeFrameBinders(
 
   map->Add<optimization_guide::mojom::ModelBroker>(&BindModelBroker);
 
-  map->Add<blink::mojom::CredentialManager>(&BindCredentialManager);
-
   map->Add<chrome::mojom::OpenSearchDescriptionDocumentHandler>(
       base::BindRepeating(
           &SearchEngineTabHelper::BindOpenSearchDescriptionDocumentHandler));
@@ -354,9 +318,6 @@ void PopulateChromeFrameBinders(
       &badging::BadgeManager::BindFrameReceiverIfAllowed);
   map->Add<blink::mojom::PersistentRendererPrefsService>(
       &PersistentRendererPrefsManager::BindFrameReceiver);
-  if (base::FeatureList::IsEnabled(features::kWebPayments)) {
-    map->Add<payments::mojom::PaymentRequest>(&payments::CreatePaymentRequest);
-  }
   if ((base::FeatureList::IsEnabled(blink::features::kWebAppInstallation) ||
        base::FeatureList::IsEnabled(blink::features::kInstallElement)) &&
       !render_frame_host->GetParentOrOuterDocument()) {

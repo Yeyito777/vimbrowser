@@ -22,7 +22,6 @@
 #include "content/public/browser/browsing_data_remover.h"
 #include "content/public/browser/browsing_data_remover_delegate.h"
 #include "content/public/common/buildflags.h"
-#include "device/fido/platform_credential_store.h"
 #include "extensions/buildflags/buildflags.h"
 #include "media/media_buildflags.h"
 #include "services/network/public/mojom/network_context.mojom.h"
@@ -189,12 +188,6 @@ class ChromeBrowsingDataRemoverDelegate
                                base::WaitableEvent* waitable_event);
 #endif
 
-  std::unique_ptr<device::fido::PlatformCredentialStore> MakeCredentialStore();
-
-  // See `deferred_disable_passwords_auto_signin_cb_`.
-  void DisablePasswordsAutoSignin(
-      const base::RepeatingCallback<bool(const GURL&)>& url_filter);
-
   // The profile for which the data will be deleted.
   raw_ptr<Profile> profile_;
 
@@ -226,18 +219,6 @@ class ChromeBrowsingDataRemoverDelegate
   // Used if we need to clear history.
   base::CancelableTaskTracker history_task_tracker_;
 
-
-  // PasswordStore::DisableAutoSignInForOrigins() is required when wiping
-  // DATA_TYPE_COOKIES, but that must be deferred until any password deletions
-  // have completed, to avoid resurrecting passwords (c.f. crbug.com/325323180).
-  // This field serves that: it'll be executed in OnTasksComplete() when all
-  // other tasks are done. Executing it adds to `pending_sub_tasks_` again.
-  // OnBrowsingDataRemoverDone() is only called after the (async) auto-signin
-  // disabling has completed.
-  // Note disabling auto sign-in is asynchronous.
-  base::OnceClosure deferred_disable_passwords_auto_signin_cb_;
-
-  std::unique_ptr<device::fido::PlatformCredentialStore> credential_store_;
 
   base::WeakPtrFactory<ChromeBrowsingDataRemoverDelegate> weak_ptr_factory_{
       this};

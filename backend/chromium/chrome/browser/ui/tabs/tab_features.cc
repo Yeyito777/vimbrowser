@@ -40,7 +40,6 @@
 #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/task_manager/web_contents_tags.h"
 #include "chrome/browser/themes/theme_service_factory.h"
-#include "chrome/browser/ui/autofill/bubble_manager.h"
 #include "chrome/browser/ui/browser_actions.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/context_highlight/context_highlight_tab_feature.h"
@@ -78,7 +77,6 @@
 #include "chrome/browser/ui/views/page_action/action_ids.h"
 #include "chrome/browser/ui/views/page_action/page_action_controller.h"
 #include "chrome/browser/ui/views/page_action/page_action_properties_provider.h"
-#include "chrome/browser/ui/views/passwords/manage_passwords_page_action_controller.h"
 #include "chrome/browser/ui/views/side_panel/customize_chrome/side_panel_controller_views.h"
 #include "chrome/browser/ui/views/side_panel/extensions/extension_side_panel_manager.h"
 #include "chrome/browser/ui/views/zoom/zoom_view_controller.h"
@@ -92,10 +90,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
 #include "chrome/browser/contextual_tasks/contextual_tasks_tab_visit_tracker.h"
-#include "chrome/browser/record_replay/chrome_record_replay_client.h"
-#include "chrome/browser/ui/views/location_bar/record_replay_page_action_controller.h"
-#include "chrome/browser/wallet/chrome_walletable_pass_client.h"
-#include "chrome/common/record_replay/record_replay_features.h"
 #endif
 #include "chrome/browser/glic/browser_ui/glic_tab_indicator_helper.h"
 #include "chrome/browser/glic/glic_selection_observer.h"
@@ -111,7 +105,6 @@
 #include "chrome/browser/web_applications/web_app_tab_helper.h"
 #include "chrome/browser/web_applications/web_app_utils.h"
 #include "chrome/common/chrome_features.h"
-#include "components/autofill/core/common/autofill_features.h"
 #include "components/browsing_topics/browsing_topics_service.h"
 #include "components/favicon/content/content_favicon_driver.h"
 #include "components/image_fetcher/core/image_fetcher_service.h"
@@ -120,7 +113,6 @@
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/security_interstitials/core/features.h"
 #include "components/tabs/public/tab_interface.h"
-#include "components/wallet/core/common/wallet_features.h"
 #include "net/base/features.h"
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
@@ -203,12 +195,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
 
     // vimbrowser: no PWA install page action (web apps are not built).
 
-    if (IsPageActionMigrated(PageActionIconType::kManagePasswords)) {
-      manage_passwords_page_action_controller_ =
-          std::make_unique<ManagePasswordsPageActionController>(
-              *page_action_controller_);
-    }
-
     if (IsPageActionMigrated(PageActionIconType::kCookieControls)) {
       cookie_controls_page_action_controller_ =
           GetUserDataFactory()
@@ -232,13 +218,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
       bookmark_page_action_controller_ =
           GetUserDataFactory().CreateInstance<BookmarkPageActionController>(
               tab, tab, profile->GetPrefs(), *page_action_controller_);
-    }
-
-    if (base::FeatureList::IsEnabled(
-            record_replay::features::kRecordReplayBase)) {
-      record_replay_page_action_controller_ =
-          GetUserDataFactory().CreateInstance<RecordReplayPageActionController>(
-              tab, tab, *page_action_controller_);
     }
 
     js_optimizations_page_action_controller_ =
@@ -313,11 +292,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
 
   }  // IsInNormalWindow() end.
 
-  if (base::FeatureList::IsEnabled(
-          autofill::features::kAutofillShowBubblesBasedOnPriorities)) {
-    autofill_bubble_manager_ = autofill::BubbleManager::Create(&tab);
-  }
-
   customize_chrome_side_panel_controller_ =
       std::make_unique<customize_chrome::SidePanelControllerViews>(tab);
 
@@ -367,12 +341,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
   inactive_window_mouse_event_controller_ =
       std::make_unique<InactiveWindowMouseEventController>();
 
-  if (base::FeatureList::IsEnabled(
-          wallet::features::kWalletablePassDetection)) {
-    walletable_pass_client_ =
-        std::make_unique<wallet::ChromeWalletablePassClient>(&tab);
-  }
-
   if (base::FeatureList::IsEnabled(contextual_tasks::kContextualTasksContext)) {
     contextual_tasks_tab_visit_tracker_ =
         std::make_unique<contextual_tasks::ContextualTasksTabVisitTracker>(
@@ -402,12 +370,6 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
 
   tab_alert_controller_ =
       GetUserDataFactory().CreateInstance<TabAlertController>(tab, tab);
-
-  if (base::FeatureList::IsEnabled(
-          record_replay::features::kRecordReplayBase)) {
-    record_replay_client_ =
-        GetUserDataFactory().CreateInstance<ChromeRecordReplayClient>(tab, tab);
-  }
 
   tab_contextualization_controller_ =
       GetUserDataFactory().CreateInstance<lens::TabContextualizationController>(
@@ -460,12 +422,6 @@ TabFeatures::SetTabContextualizationControllerForTesting(
   tab_contextualization_controller_ =
       std::move(tab_contextualization_controller);
   return tab_contextualization_controller_.get();
-}
-
-autofill::BubbleManager* TabFeatures::SetBubbleManagerForTesting(
-    std::unique_ptr<autofill::BubbleManager> bubble_manager) {
-  autofill_bubble_manager_ = std::move(bubble_manager);
-  return autofill_bubble_manager_.get();
 }
 
 void TabFeatures::WillDiscardContents(tabs::TabInterface* tab,

@@ -24,16 +24,11 @@
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 
 #if BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/ui/safety_hub/password_status_check_result_android.h"
 #else  // BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/ui/safety_hub/extensions_result.h"
 #endif  // BUILDFLAG(IS_ANDROID)
 
 namespace {
-
-// Interval to show notification for compromised password in Safety Hub
-// notifications.
-const base::TimeDelta kPasswordCheckNotificationInterval = base::Days(0);
 
 // Interval to show notification for revoked permissions in Safety Hub
 // notifications.
@@ -66,9 +61,6 @@ SafetyHubMenuNotificationService::SafetyHubMenuNotificationService(
     PrefService* pref_service,
     RevokedPermissionsService* revoked_permissions_service,
     NotificationPermissionsReviewService* notification_permissions_service,
-#if !BUILDFLAG(IS_ANDROID)
-    PasswordStatusCheckService* password_check_service,
-#endif  // !BUILDFLAG(IS_ANDROID)
     Profile* profile) {
   pref_service_ = std::move(pref_service);
   const base::DictValue& stored_notifications =
@@ -119,28 +111,6 @@ SafetyHubMenuNotificationService::SafetyHubMenuNotificationService(
       safety_hub::SafetyHubModuleType::EXTENSIONS,
       MenuNotificationPriority::LOW, base::Days(10),
       base::BindRepeating(&SafetyHubExtensionsResult::GetResult, profile, true),
-      stored_notifications);
-
-  // PasswordStatusCheckService might be null for some profiles and testing. Add
-  // the info item only if the service is available.
-  if (password_check_service) {
-    pref_dict_key_map_.emplace(safety_hub::SafetyHubModuleType::PASSWORDS,
-                               "passwords");
-    SetInfoElement(
-        safety_hub::SafetyHubModuleType::PASSWORDS,
-        MenuNotificationPriority::HIGH, kPasswordCheckNotificationInterval,
-        base::BindRepeating(&PasswordStatusCheckService::GetCachedResult,
-                            base::Unretained(password_check_service)),
-        stored_notifications);
-  }
-#else   // !BUILDFLAG(IS_ANDROID)
-  pref_dict_key_map_.emplace(safety_hub::SafetyHubModuleType::PASSWORDS,
-                             "passwords");
-  SetInfoElement(
-      safety_hub::SafetyHubModuleType::PASSWORDS,
-      MenuNotificationPriority::HIGH, kPasswordCheckNotificationInterval,
-      base::BindRepeating(&PasswordStatusCheckResultAndroid::GetResult,
-                          base::Unretained(pref_service)),
       stored_notifications);
 #endif  // !BUILDFLAG(IS_ANDROID)
 

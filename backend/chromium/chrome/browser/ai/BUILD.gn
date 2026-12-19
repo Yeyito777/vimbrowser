@@ -13,8 +13,6 @@ source_set("ai") {
   sources = [
     "ai_context_bound_object.h",
     "ai_context_bound_object_set.h",
-    "ai_data_keyed_service.h",
-    "ai_data_keyed_service_factory.h",
     "ai_language_model.h",
     "ai_manager.h",
     "ai_on_device_session.h",
@@ -46,8 +44,6 @@ source_set("impl") {
   sources = [
     "ai_context_bound_object.cc",
     "ai_context_bound_object_set.cc",
-    "ai_data_keyed_service.cc",
-    "ai_data_keyed_service_factory.cc",
     "ai_language_model.cc",
     "ai_manager.cc",
     "ai_on_device_session.cc",
@@ -71,8 +67,6 @@ source_set("impl") {
     ":ai",
     "//chrome/browser/history_embeddings",
     "//chrome/browser/ui/tabs:tabs_public",
-    "//components/autofill/content/browser",
-    "//components/autofill/core/browser",
     "//components/history_embeddings/content",
     "//components/history_embeddings/core",
     "//components/language/core/common",

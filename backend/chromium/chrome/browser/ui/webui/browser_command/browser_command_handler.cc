@@ -36,7 +36,6 @@
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/webui_url_constants.h"
-#include "components/password_manager/core/common/password_manager_features.h"
 #include "components/performance_manager/public/features.h"
 #include "components/safe_browsing/content/browser/web_ui/safe_browsing_ui.h"
 #include "components/safe_browsing/core/common/safe_browsing_policy_handler.h"
@@ -115,8 +114,10 @@ void BrowserCommandHandler::CanExecuteCommand(
     case Command::kStartSavedTabGroupTutorial:
       can_execute = TutorialServiceExists() && BrowserSupportsTabGroups();
       break;
+    // vimbrowser: the password manager is removed.
     case Command::kOpenPasswordManager:
-      can_execute = true;
+    case Command::kStartPasswordManagerTutorial:
+      can_execute = false;
       break;
     case Command::kNoOpCommand:
       can_execute = true;
@@ -126,9 +127,6 @@ void BrowserCommandHandler::CanExecuteCommand(
       break;
     case Command::kOpenNTPAndStartCustomizeChromeTutorial:
       can_execute = TutorialServiceExists() && DefaultSearchProviderIsGoogle();
-      break;
-    case Command::kStartPasswordManagerTutorial:
-      can_execute = TutorialServiceExists();
       break;
     case Command::kOpenAutofillSettings:
       can_execute = true;

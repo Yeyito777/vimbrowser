@@ -47,13 +47,10 @@
 #include "chrome/browser/ui/views/toolbar/toolbar_button.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
-#include "chrome/browser/webauthn/passkey_unlock_manager.h"
-#include "chrome/browser/webauthn/passkey_unlock_manager_factory.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/feature_engagement/public/tracker.h"
-#include "components/password_manager/content/common/web_ui_constants.h"
 #include "components/signin/public/base/signin_pref_names.h"
 #include "components/signin/public/base/signin_prefs.h"
 #include "components/signin/public/base/signin_switches.h"
@@ -515,15 +512,6 @@ void AvatarToolbarButton::MaybeShowProfileSwitchIPH() {
   if (!web_app::AppBrowserController::IsWebApp(browser_)) {
     BrowserUserEducationInterface::From(browser_)->MaybeShowStartupFeaturePromo(
         feature_engagement::kIPHProfileSwitchFeature);
-  } else {
-    // Installable PasswordManager WebUI is the only web app that has an avatar
-    // toolbar button.
-    auto app_url = browser_->app_controller()->GetAppStartUrl();
-    CHECK(
-        content::HasWebUIScheme(app_url) &&
-        (app_url.GetHost() == password_manager::kChromeUIPasswordManagerHost));
-    BrowserUserEducationInterface::From(browser_)->MaybeShowStartupFeaturePromo(
-        feature_engagement::kIPHPasswordsWebAppProfileSwitchFeature);
   }
 }
 
@@ -679,18 +667,6 @@ void AvatarToolbarButton::ButtonPressed(bool is_source_accelerator) {
         ->NotifyFeaturePromoFeatureUsed(
             feature_engagement::kIPHPasswordsSavePrimingPromoFeature,
             FeaturePromoFeatureUsedAction::kClosePromoIfPresent);
-  }
-
-  if (webauthn::PasskeyUnlockManager::IsPasskeyUnlockErrorUiEnabled()) {
-    webauthn::PasskeyUnlockManager* passkey_unlock_manager =
-        webauthn::PasskeyUnlockManagerFactory::GetForProfile(
-            browser_->profile());
-    if (passkey_unlock_manager &&
-        passkey_unlock_manager->ShouldDisplayErrorUi()) {
-      webauthn::PasskeyUnlockManager::RecordErrorUIEventType(
-          webauthn::PasskeyUnlockManager::ErrorUIEventType::
-              kAvatarButtonPressed);
-    }
   }
 
   // Notify observers before the action is performed to allow them to close any

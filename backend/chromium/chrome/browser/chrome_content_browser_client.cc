@@ -111,7 +111,6 @@
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
 #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
-#include "chrome/browser/payments/payment_request_display_manager_factory.h"
 #include "chrome/browser/performance_manager/public/chrome_browser_main_extra_parts_performance_manager.h"
 #include "chrome/browser/performance_manager/public/chrome_content_browser_client_performance_manager_part.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
@@ -181,8 +180,6 @@
 #include "chrome/browser/usb/chrome_usb_delegate.h"
 #include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/browser/webapps/web_app_offline.h"
-#include "chrome/browser/webauthn/chrome_web_authentication_delegate_base.h"
-#include "chrome/browser/webauthn/webauthn_pref_names.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_constants.h"
@@ -207,8 +204,6 @@
 #include "chrome/common/webui_url_utils.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/installer/util/google_update_settings.h"
-#include "components/autofill/core/common/autofill_features.h"
-#include "components/autofill/core/common/autofill_switches.h"
 #include "components/blocked_content/popup_blocker.h"
 #include "components/browsing_topics/browsing_topics_service.h"
 #include "components/captive_portal/core/buildflags.h"
@@ -255,10 +250,6 @@
 #include "components/no_state_prefetch/common/no_state_prefetch_final_status.h"
 #include "components/no_state_prefetch/common/no_state_prefetch_url_loader_throttle.h"
 #include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
-#include "components/password_manager/core/browser/features/password_features.h"
-#include "components/password_manager/core/browser/password_manager_metrics_util.h"
-#include "components/payments/content/payment_request_display_manager.h"
-#include "components/payments/content/secure_payment_confirmation_service_factory.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/performance_manager.h"
@@ -276,7 +267,6 @@
 #include "components/privacy_sandbox/privacy_sandbox_settings.h"
 #include "components/safe_browsing/content/browser/async_check_tracker.h"
 #include "components/safe_browsing/content/browser/browser_url_loader_throttle.h"
-#include "components/safe_browsing/content/browser/password_protection/password_protection_commit_deferring_condition.h"
 #include "components/safe_browsing/content/browser/ui_manager.h"
 #include "components/safe_browsing/core/browser/hashprefix_realtime/hash_realtime_service.h"
 #include "components/safe_browsing/core/browser/realtime/policy_engine.h"
@@ -425,7 +415,6 @@
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
 #include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/devtools_window.h"
-#include "chrome/browser/digital_credentials/digital_identity_provider_desktop.h"
 #include "chrome/browser/direct_sockets/chrome_direct_sockets_delegate.h"
 #include "chrome/browser/metrics/usage_scenario/chrome_responsiveness_calculator_delegate.h"
 #include "chrome/browser/new_tab_page/new_tab_page_util.h"
@@ -457,14 +446,9 @@
 #include "chrome/browser/web_applications/web_app_provider.h"
 #include "chrome/browser/web_applications/web_app_registrar.h"
 #include "chrome/browser/web_applications/web_app_utils.h"
-#include "chrome/browser/webauthn/authenticator_request_scheduler.h"
-#include "chrome/browser/webauthn/chrome_authenticator_request_delegate.h"
-#include "chrome/browser/webauthn/chrome_web_authentication_delegate.h"
 #include "chrome/grit/chrome_unscaled_resources.h"  // nogncheck crbug.com/1125897
 #include "components/commerce/core/commerce_feature_list.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
-#include "components/password_manager/content/common/web_ui_constants.h"
-#include "components/password_manager/core/common/password_manager_features.h"
 #include "components/webapps/isolated_web_apps/types/iwa_origin.h"
 #include "components/webapps/isolated_web_apps/url_loading/url_loader_factory.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
@@ -539,7 +523,6 @@
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 #include "chrome/browser/enterprise/connectors/connectors_service.h"
 #include "chrome/browser/safe_browsing/chrome_enterprise_url_lookup_service_factory.h"
-#include "chrome/browser/safe_browsing/chrome_password_protection_service.h"
 #include "chrome/browser/safe_browsing/chrome_ping_manager_factory.h"
 #include "chrome/browser/safe_browsing/cloud_content_scanning/deep_scanning_utils.h"
 #include "chrome/browser/safe_browsing/safe_browsing_service.h"
@@ -623,12 +606,6 @@ using web_apps::ChromeContentBrowserClientIsolatedWebAppsPart;
 namespace {
 
 const char kAIManagerUserDataKey[] = "ai_manager";
-
-#if BUILDFLAG(IS_MAC)
-constexpr char kSecurePaymentConfirmationKeychainAccessGroup[] =
-    MAC_TEAM_IDENTIFIER_STRING "." MAC_BUNDLE_IDENTIFIER_STRING
-                               ".secure-payment-confirmation";
-#endif  // BUILDFLAG(IS_MAC)
 
 // Whether to disable caching of the advanced-protection state in
 // ShouldEnableStrictSiteIsolation().
@@ -1073,16 +1050,6 @@ base::FilePath GetModulePath(std::wstring_view module_name) {
 #endif  // BUILDFLAG(IS_WIN) && !defined(COMPONENT_BUILD) &&
         // !defined(ADDRESS_SANITIZER)
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-void MaybeAddCondition(
-    std::unique_ptr<content::CommitDeferringCondition> maybe_condition,
-    std::vector<std::unique_ptr<content::CommitDeferringCondition>>*
-        conditions) {
-  if (maybe_condition) {
-    conditions->push_back(std::move(maybe_condition));
-  }
-}
-#endif
 
 
 std::unique_ptr<blocked_content::PopupNavigationDelegate>
@@ -2618,20 +2585,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
       }
 
 
-      // Make the WebAuthenticationRemoteProxiedRequestsAllowed policy enable
-      // the experimental WebAuthenticationRemoteDesktopSupport Blink runtime
-      // feature.
-      if (prefs->GetBoolean(
-              webauthn::pref_names::kRemoteProxiedRequestsAllowed)) {
-        command_line->AppendSwitch(switches::kWebAuthRemoteDesktopSupport);
-      }
-      // Make the WebAuthenticationRemoteDesktopAllowedOrigins policy enable the
-      // experimental WebAuthenticationRemoteDesktopSupport Blink runtime
-      // feature.
-      if (!prefs->GetList(webauthn::pref_names::kRemoteDesktopAllowedOrigins)
-               .empty()) {
-        command_line->AppendSwitch(switches::kWebAuthRemoteDesktopSupport);
-      }
     }
 
     MaybeAppendBlinkSettingsSwitchForFieldTrial(browser_command_line,
@@ -2640,8 +2593,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
 
     // Please keep this in alphabetical order.
     static const char* const kSwitchNames[] = {
-        autofill::switches::kIgnoreAutocompleteOffForAutofill,
-        autofill::switches::kShowAutofillSignatures,
 #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
         extensions::switches::kAllowHTTPBackgroundPage,
         extensions::switches::kAllowLegacyExtensionManifests,
@@ -4529,16 +4480,8 @@ std::vector<std::unique_ptr<content::CommitDeferringCondition>>
 ChromeContentBrowserClient::CreateCommitDeferringConditionsForNavigation(
     content::NavigationHandle* navigation_handle,
     content::CommitDeferringCondition::NavigationType navigation_type) {
-  auto conditions =
-      std::vector<std::unique_ptr<content::CommitDeferringCondition>>();
-
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  MaybeAddCondition(
-      safe_browsing::MaybeCreateCommitDeferringCondition(*navigation_handle),
-      &conditions);
-#endif
-
-  return conditions;
+  // vimbrowser: the only condition was password protection.
+  return std::vector<std::unique_ptr<content::CommitDeferringCondition>>();
 }
 
 std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
@@ -5567,43 +5510,6 @@ content::SerialDelegate* ChromeContentBrowserClient::GetSerialDelegate() {
   return serial_delegate_.get();
 }
 
-bool ChromeContentBrowserClient::IsSecurityLevelAcceptableForWebAuthn(
-    content::RenderFrameHost* rfh,
-    const url::Origin& caller_origin) {
-  const Profile* profile =
-      Profile::FromBrowserContext(rfh->GetBrowserContext());
-  if (profile->GetPrefs()->GetBoolean(
-          webauthn::pref_names::kAllowWithBrokenCerts)) {
-    return true;
-  }
-#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
-  if (caller_origin.scheme() == extensions::kExtensionScheme) {
-    return true;
-  }
-#endif
-  if (net::IsLocalhost(caller_origin.GetURL())) {
-    return true;
-  }
-  content::WebContents* web_contents =
-      content::WebContents::FromRenderFrameHost(rfh);
-  ChromeSecurityStateTabHelper::CreateForWebContents(web_contents);
-  SecurityStateTabHelper* helper =
-      SecurityStateTabHelper::FromWebContents(web_contents);
-  security_state::SecurityLevel security_level = helper->GetSecurityLevel();
-  return security_level == security_state::SecurityLevel::SECURE ||
-         base::CommandLine::ForCurrentProcess()->HasSwitch(
-             switches::kIgnoreCertificateErrors);
-}
-
-content::WebAuthenticationDelegate*
-ChromeContentBrowserClient::GetWebAuthenticationDelegate() {
-  if (!web_authentication_delegate_) {
-    web_authentication_delegate_ =
-        std::make_unique<ChromeWebAuthenticationDelegate>();
-  }
-  return web_authentication_delegate_.get();
-}
-
 void ChromeContentBrowserClient::CreateDeviceInfoService(
     content::RenderFrameHost* render_frame_host,
     mojo::PendingReceiver<blink::mojom::DeviceAPIService> receiver) {
@@ -5632,26 +5538,6 @@ ChromeContentBrowserClient::GetDirectSocketsDelegate() {
     direct_sockets_delegate_ = std::make_unique<ChromeDirectSocketsDelegate>();
   }
   return direct_sockets_delegate_.get();
-}
-
-std::unique_ptr<content::AuthenticatorRequestClientDelegate>
-ChromeContentBrowserClient::GetWebAuthenticationRequestDelegate(
-    content::RenderFrameHost* render_frame_host) {
-  return AuthenticatorRequestScheduler::CreateRequestDelegate(
-      render_frame_host);
-}
-
-void ChromeContentBrowserClient::CreateSecurePaymentConfirmationService(
-    content::RenderFrameHost* render_frame_host,
-    mojo::PendingReceiver<payments::mojom::SecurePaymentConfirmationService>
-        receiver) {
-  std::string spc_keychain_access_group;
-#if BUILDFLAG(IS_MAC)
-  spc_keychain_access_group = kSecurePaymentConfirmationKeychainAccessGroup;
-#endif  // BUILDFLAG(IS_MAC)
-  payments::CreateSecurePaymentConfirmationService(
-      render_frame_host, std::move(receiver),
-      std::move(spc_keychain_access_group));
 }
 
 std::unique_ptr<net::ClientCertStore>
@@ -5817,27 +5703,6 @@ bool ChromeContentBrowserClient::HandleWebUI(
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
 
-  // Rewrite chrome://settings/enhancedAutofill to chrome://settings/autofill.
-  if (url->SchemeIs(content::kChromeUIScheme) &&
-      url->GetHost() == chrome::kChromeUISettingsHost &&
-      url->GetPath() == chrome::kChromeUIAutofillAiPath &&
-      base::FeatureList::IsEnabled(
-          autofill::features::kYourSavedInfoSettingsPage)) {
-    GURL::Replacements replacements;
-    replacements.SetPathStr(chrome::kChromeUIAutofillPath);
-    *url = url->ReplaceComponents(replacements);
-  }
-
-  // Rewrite chrome://settings/addresses to chrome://settings/contactInfo.
-  if (url->SchemeIs(content::kChromeUIScheme) &&
-      url->GetHost() == chrome::kChromeUISettingsHost &&
-      (url->GetPath() == chrome::kChromeUIAddressesPath) &&
-      base::FeatureList::IsEnabled(
-          autofill::features::kYourSavedInfoSettingsPage)) {
-    GURL::Replacements replacements;
-    replacements.SetPathStr(chrome::kChromeUIContactInfoPath);
-    *url = url->ReplaceComponents(replacements);
-  }
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
@@ -5869,16 +5734,6 @@ bool ChromeContentBrowserClient::HandleWebUI(
   return true;
 }
 
-
-bool ChromeContentBrowserClient::ShowPaymentHandlerWindow(
-    content::BrowserContext* browser_context,
-    const GURL& url,
-    base::OnceCallback<void(bool, int, int)> callback) {
-  payments::PaymentRequestDisplayManagerFactory::GetInstance()
-      ->GetForBrowserContext(browser_context)
-      ->ShowPaymentHandlerWindow(url, std::move(callback));
-  return true;
-}
 
 // static
 bool ChromeContentBrowserClient::HandleWebUIReverse(
@@ -6769,11 +6624,6 @@ ChromeContentBrowserClient::CreateIdentityRequestDialogController(
   return std::make_unique<IdentityDialogController>(web_contents);
 }
 
-std::unique_ptr<content::DigitalIdentityProvider>
-ChromeContentBrowserClient::CreateDigitalIdentityProvider() {
-  return std::make_unique<DigitalIdentityProviderDesktop>();
-}
-
 bool ChromeContentBrowserClient::SuppressDifferentOriginSubframeJSDialogs(
     content::BrowserContext* browser_context) {
   Profile* profile = Profile::FromBrowserContext(browser_context);
@@ -7367,14 +7217,6 @@ bool ChromeContentBrowserClient::UsePrefetchPrerenderIntegration() {
          base::FeatureList::IsEnabled(features::kNewTabPageTriggerForPrefetch);
 }
 
-bool ChromeContentBrowserClient::ShouldDisallowCredentialRequest(
-    content::WebContents* web_contents) {
-  if (!base::FeatureList::IsEnabled(password_manager::features::kActorLogin)) {
-    return false;
-  }
-  return IsActorActingOnWebContents(web_contents);
-}
-
 bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
     WebContents* web_contents) {
   if (base::FeatureList::IsEnabled(
@@ -7398,41 +7240,6 @@ bool ChromeContentBrowserClient::ShouldSkipBeforeUnloadDialog(
 
   return IsActorActingOnWebContents(web_contents);
 
-}
-
-void ChromeContentBrowserClient::RecordAssistedLogin(
-    content::ContentBrowserClient::AssistedLoginType login_type) {
-  using AssistedLoginType = content::ContentBrowserClient::AssistedLoginType;
-  using BrowserAssistedLoginType =
-      password_manager::metrics_util::BrowserAssistedLoginType;
-  BrowserAssistedLoginType pwm_login_type = BrowserAssistedLoginType::kUnknown;
-  switch (login_type) {
-    case AssistedLoginType::kFedCmPassive:
-      pwm_login_type = BrowserAssistedLoginType::kFedCmPassive;
-      break;
-    case AssistedLoginType::kFedCmActive:
-      pwm_login_type = BrowserAssistedLoginType::kFedCmActive;
-      break;
-    case AssistedLoginType::kPasskeyStoredInGPM:
-      pwm_login_type = BrowserAssistedLoginType::kPasskeyStoredInGPM;
-      break;
-    case AssistedLoginType::kPasskeyStoredInWindowsHello:
-      pwm_login_type = BrowserAssistedLoginType::kPasskeyStoredInWindowsHello;
-      break;
-    case AssistedLoginType::kPasskeyStoredInICloudKeychain:
-      pwm_login_type = BrowserAssistedLoginType::kPasskeyStoredInICloudKeychain;
-      break;
-    case AssistedLoginType::kPasskeyStoredInChromeProfile:
-      pwm_login_type = BrowserAssistedLoginType::kPasskeyStoredInChromeProfile;
-      break;
-    case AssistedLoginType::kPasskeyHybrid:
-      pwm_login_type = BrowserAssistedLoginType::kPasskeyHybrid;
-      break;
-    case AssistedLoginType::kPasskeySecurityKey:
-      pwm_login_type = BrowserAssistedLoginType::kPasskeySecurityKey;
-      break;
-  }
-  password_manager::metrics_util::RecordBrowserAssistedLogin(pwm_login_type);
 }
 
 std::optional<bool>

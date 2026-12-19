@@ -34,7 +34,6 @@ static_library("browser") {
     ":fetch_email_one_time_token_request_proto",
     ":fetch_email_one_time_token_response_proto",
     "//base",
-    "//components/autofill/core/common:features",
     "//components/keyed_service/core",
   ]
 }
