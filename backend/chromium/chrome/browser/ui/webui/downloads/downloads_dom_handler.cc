@@ -697,6 +697,11 @@ void DownloadsDOMHandler::OpenEsbSettings() {
 
 void DownloadsDOMHandler::IsEligibleForEsbPromo(
     IsEligibleForEsbPromoCallback callback) {
+#if !BUILDFLAG(SAFE_BROWSING_AVAILABLE)
+  // vimbrowser: no Safe Browsing, so no Enhanced Protection promo.
+  std::move(callback).Run(false);
+  return;
+#else
   content::DownloadManager* manager = GetMainNotifierManager();
   if (!manager) {
     std::move(callback).Run(false);
@@ -722,6 +727,7 @@ void DownloadsDOMHandler::IsEligibleForEsbPromo(
     tracker->Dismissed(feature_engagement::kEsbDownloadRowPromoFeature);
   }
   std::move(callback).Run(should_show_esb_promo);
+#endif  // !BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 }
 
 void DownloadsDOMHandler::LogEsbPromotionRowViewed() {

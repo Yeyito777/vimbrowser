@@ -354,12 +354,8 @@ static_library("browser") {
     "enterprise/connectors/interstitials/enterprise_warn_controller_client.h",
     "enterprise/connectors/interstitials/enterprise_warn_page.cc",
     "enterprise/connectors/interstitials/enterprise_warn_page.h",
-    "enterprise/connectors/referrer_cache_utils.cc",
-    "enterprise/connectors/referrer_cache_utils.h",
     "enterprise/core/dependency_factory_impl.cc",
     "enterprise/core/dependency_factory_impl.h",
-    "enterprise/data_protection/view_source_navigation_throttle.cc",
-    "enterprise/data_protection/view_source_navigation_throttle.h",
     "enterprise/encryption/cache_encryption_provider_impl.cc",
     "enterprise/encryption/cache_encryption_provider_impl.h",
     "enterprise/identifiers/profile_id_delegate_impl.cc",
@@ -4404,6 +4400,10 @@ static_library("browser") {
     sources += [
       "component_updater/file_type_policies_component_installer.cc",
       "component_updater/file_type_policies_component_installer.h",
+      "enterprise/connectors/referrer_cache_utils.cc",
+      "enterprise/connectors/referrer_cache_utils.h",
+      "enterprise/data_protection/view_source_navigation_throttle.cc",
+      "enterprise/data_protection/view_source_navigation_throttle.h",
     ]
     deps += [
       "//components/safe_browsing/content/browser:client_side_detection",
