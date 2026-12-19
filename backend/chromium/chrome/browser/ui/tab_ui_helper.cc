@@ -17,7 +17,6 @@
 #include "chrome/browser/favicon/favicon_utils.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/tabs/public/tab_features.h"
-#include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_web_contents_listener.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
 #include "chrome/browser/ui/tabs/tab_network_state.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
@@ -102,15 +101,6 @@ base::CallbackListSubscription TabUIHelper::AddTabUIChangeCallback(
 }
 
 std::u16string TabUIHelper::GetTitle() const {
-  const tab_groups::SavedTabGroupWebContentsListener* wc_listener =
-      tab().GetTabFeatures()->saved_tab_group_web_contents_listener();
-  if (wc_listener) {
-    if (const std::optional<tab_groups::DeferredTabState>& deferred_tab_state =
-            wc_listener->deferred_tab_state()) {
-      return deferred_tab_state.value().title();
-    }
-  }
-
   const std::u16string& contents_title = web_contents()->GetTitle();
   if (!contents_title.empty()) {
     return contents_title;
@@ -172,15 +162,6 @@ bool TabUIHelper::IsMonochromeFavicon() {
 }
 
 ui::ImageModel TabUIHelper::GetFavicon() {
-  const tab_groups::SavedTabGroupWebContentsListener* wc_listener =
-      tab().GetTabFeatures()->saved_tab_group_web_contents_listener();
-  if (wc_listener) {
-    if (const std::optional<tab_groups::DeferredTabState>& deferred_tab_state =
-            wc_listener->deferred_tab_state()) {
-      return deferred_tab_state.value().favicon();
-    }
-  }
-
   web_app::WebAppBrowserController* const web_app_browser_controller =
       GetWebAppBrowserController(&tab());
   if (ShouldShowAppIcon(web_app_browser_controller, &tab())) {

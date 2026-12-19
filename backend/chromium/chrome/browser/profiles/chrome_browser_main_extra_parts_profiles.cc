@@ -18,12 +18,9 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate_factory.h"
 #include "chrome/browser/btm/btm_browser_signin_detector_factory.h"
 #include "chrome/browser/client_hints/client_hints_factory.h"
-#include "chrome/browser/collaboration/collaboration_service_factory.h"
-#include "chrome/browser/collaboration/messaging/messaging_backend_service_factory.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
-#include "chrome/browser/data_sharing/data_sharing_service_factory.h"
 #include "chrome/browser/download/background_download_service_factory.h"
 #include "chrome/browser/download/download_core_service_factory.h"
 #include "chrome/browser/engagement/site_engagement_service_factory.h"
@@ -81,7 +78,6 @@
 #include "chrome/browser/storage_access_api/storage_access_api_service_factory.h"
 #include "chrome/browser/sync/data_type_store_service_factory.h"
 #include "chrome/browser/sync/sync_service_factory.h"
-#include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
@@ -242,8 +238,6 @@ void RegisterVimbrowserProfileServices() {
   ChromeSigninClientFactory::GetInstance();
   ClientHintsFactory::GetInstance();
   ClipboardRestrictionServiceFactory::GetInstance();
-  collaboration::CollaborationServiceFactory::GetInstance();
-  collaboration::messaging::MessagingBackendServiceFactory::GetInstance();
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
 #endif
@@ -251,7 +245,6 @@ void RegisterVimbrowserProfileServices() {
 #endif
   CookieSettingsFactory::GetInstance();
   DataTypeStoreServiceFactory::GetInstance();
-  data_sharing::DataSharingServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
   DiceWebSigninInterceptorFactory::GetInstance();
 #endif
@@ -346,7 +339,6 @@ void RegisterVimbrowserProfileServices() {
   StorageAccessAPIServiceFactory::GetInstance();
   StorageNotificationServiceFactory::GetInstance();
   SyncServiceFactory::GetInstance();
-  tab_groups::TabGroupSyncServiceFactory::GetInstance();
   TemplateURLPrepopulateData::ResolverFactory::GetInstance();
   TemplateURLServiceFactory::GetInstance();
   ThemeColorsSourceManagerFactory::GetInstance();

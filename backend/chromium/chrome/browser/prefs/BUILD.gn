@@ -86,7 +86,6 @@ source_set("impl") {
     "//components/breadcrumbs/core:status",
     "//components/browsing_data/core",
     "//components/certificate_transparency",
-    "//components/collaboration/public:prefs",
     "//components/commerce/core:prefs",
     "//components/content_settings/core/browser",
     "//components/contextual_search:prefs",
@@ -153,7 +152,6 @@ source_set("impl") {
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/tabs/projects:impl",
-    "//chrome/browser/ui/tabs/saved_tab_groups",
     "//chrome/browser/ui/views/side_panel",
     "//components/headless/policy",
   ]

@@ -51,20 +51,9 @@ namespace permissions {
 class PermissionIndicatorsTabData;
 }  // namespace permissions
 
-namespace tab_groups {
-class SavedTabGroupWebContentsListener;
-class SavedTabGroupOnCloseHelper;
-}  // namespace tab_groups
-
 namespace page_actions {
 class PageActionController;
 }  // namespace page_actions
-
-namespace tab_groups {
-class CollaborationMessagingTabData;
-}  // namespace tab_groups
-
-
 
 namespace tabs {
 
@@ -108,16 +97,6 @@ class TabFeatures {
     return nullptr;
   }
 
-  tab_groups::SavedTabGroupWebContentsListener*
-  saved_tab_group_web_contents_listener() const {
-    return nullptr;
-  }
-
-  tab_groups::SavedTabGroupOnCloseHelper* saved_tab_group_on_close_helper()
-      const {
-    return nullptr;
-  }
-
   TabDialogManager* tab_dialog_manager() { return nullptr; }
 
   page_actions::PageActionController* page_action_controller() {
@@ -136,11 +115,6 @@ class TabFeatures {
 
   FileSystemAccessPageActionController*
   file_system_access_page_action_controller() {
-    return nullptr;
-  }
-
-  tab_groups::CollaborationMessagingTabData*
-  collaboration_messaging_tab_data() {
     return nullptr;
   }
 

@@ -136,7 +136,6 @@ source_set("impl") {
     "//components/profile_metrics",
     "//components/resources:components_scaled_resources",
     "//components/resources:components_scaled_resources_grit",
-    "//components/saved_tab_groups/public:features",
     "//components/signin/public/base",
     "//components/signin/public/identity_manager",
     "//components/strings:components_strings",

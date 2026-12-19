@@ -9,7 +9,6 @@ import("//chrome/common/features.gni")
 source_set("side_panel") {
   sources = [
     "bookmarks/bookmarks_side_panel_coordinator.h",
-    "comments/comments_side_panel_coordinator.h",
     "customize_chrome/customize_chrome_utils.cc",
     "customize_chrome/customize_chrome_utils.h",
     "customize_chrome/side_panel_controller_views.h",
@@ -69,7 +68,6 @@ source_set("side_panel") {
     "//chrome/browser/profiles",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
-    "//chrome/browser/tab_group_sync:factories",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_element_identifiers",
     "//chrome/browser/ui:ui_features",
@@ -79,7 +77,6 @@ source_set("side_panel") {
     "//chrome/browser/ui/side_panel",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tabs_public",
-    "//chrome/browser/ui/tabs/saved_tab_groups",
     "//chrome/browser/ui/views/interaction",
     "//chrome/browser/ui/views/toolbar",
     "//chrome/browser/ui/webui:webui_util",

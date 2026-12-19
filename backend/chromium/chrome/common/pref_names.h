@@ -23,6 +23,9 @@
 
 namespace prefs {
 
+inline constexpr char kSharedTabGroupsManagedAccountSetting[] =
+    "shared_tab_groups.managed_account_setting";
+
 // *************** PROFILE PREFS ***************
 // These are attached to the user profile
 

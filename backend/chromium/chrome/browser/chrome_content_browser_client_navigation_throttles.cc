@@ -10,7 +10,6 @@
 #include "build/buildflag.h"
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/data_sharing/data_sharing_navigation_throttle.h"
 #include "chrome/browser/first_party_sets/first_party_sets_navigation_throttle.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/interstitials/enterprise_util.h"
@@ -280,5 +279,4 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   MaybeCreateAndAddVisitedLinkNavigationThrottle(registry);
 
-  data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
 }

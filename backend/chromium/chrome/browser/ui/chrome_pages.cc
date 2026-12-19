@@ -45,7 +45,6 @@
 #include "chrome/grit/generated_resources.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_node.h"
-#include "components/data_sharing/public/features.h"
 #include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/safe_browsing/core/common/safe_browsing_settings_metrics.h"
 #include "components/safe_browsing/core/common/safebrowsing_referral_methods.h"
@@ -553,13 +552,6 @@ void ShowEnterpriseManagementPageInTabbedBrowser(Browser* browser) {
   // user to the Chrome browser about page, which is part of browser settings.
   ShowSingletonTabIgnorePathOverwriteNTP(browser, GURL(kChromeUIManagementURL));
 }
-
-void ShowSharedTabGroupActivity(Profile* profile) {
-  Browser* browser = GetOrCreateBrowserForProfile(profile);
-  ShowSingletonTab(browser,
-                   GURL(data_sharing::features::kActivityLogsURL.Get()));
-}
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 void ShowWebAppSettingsImpl(Browser* browser,

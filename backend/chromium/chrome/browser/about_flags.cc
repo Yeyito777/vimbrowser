@@ -64,12 +64,9 @@
 #include "chrome/common/chrome_switches.h"
 #include "components/assist_ranker/predictor_config_definitions.h"
 #include "components/browsing_data/core/features.h"
-#include "components/collaboration/public/features.h"
 #include "components/component_updater/component_updater_command_line_config_policy.h"
 #include "components/component_updater/component_updater_switches.h"
 #include "components/content_settings/core/common/features.h"
-#include "components/data_sharing/public/features.h"
-#include "components/data_sharing/public/switches.h"
 #include "components/device_signals/core/common/signals_features.h"
 #include "components/dom_distiller/core/dom_distiller_features.h"
 #include "components/dom_distiller/core/dom_distiller_switches.h"
@@ -100,7 +97,6 @@
 #include "components/safe_browsing/core/common/features.h"
 #include "components/safe_browsing/core/common/safebrowsing_switches.h"
 #include "components/safety_check/features.h"
-#include "components/saved_tab_groups/public/features.h"
 #include "components/search/ntp_features.h"
 #include "components/search_engines/search_engines_switches.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
@@ -1507,15 +1503,6 @@ const FeatureEntry::FeatureVariation kNtpTabGroupsModuleVariations[] = {
     {"- Fake Zero State", kNtpTabGroupsModuleFakeZeroState, nullptr},
 };
 
-const FeatureEntry::FeatureParam kDataSharingShowSendFeedbackDisabled[] = {
-    {"show_send_feedback", "false"}};
-const FeatureEntry::FeatureParam kDataSharingShowSendFeedbackEnabled[] = {
-    {"show_send_feedback", "true"}};
-const FeatureEntry::FeatureVariation kDatasharingVariations[] = {
-    {"with feedback", kDataSharingShowSendFeedbackEnabled},
-    {"without feedback", kDataSharingShowSendFeedbackDisabled}};
-
-
 const FeatureEntry::FeatureParam
     kReportNotificationContentDetectionDataRate100[] = {
         {"ReportNotificationContentDetectionDataRate", "100"}};
@@ -2158,18 +2145,6 @@ const FeatureEntry::FeatureVariation
         {"(retroactive)", kInvalidateChoiceOnRestoreIsRetroactiveOption,
          nullptr}};
 
-// LINT.IfChange(DataSharingVersioningChoices)
-const FeatureEntry::Choice kDataSharingVersioningStateChoices[] = {
-    {"Default", "", ""},
-    {flag_descriptions::kDataSharingSharedDataTypesEnabled,
-     switches::kEnableFeatures, "SharedDataTypesKillSwitch"},
-    {flag_descriptions::kDataSharingSharedDataTypesEnabledWithUi,
-     switches::kEnableFeatures,
-     "SharedDataTypesKillSwitch,DataSharingEnableUpdateChromeUI"},
-    {"Disabled", switches::kDisableFeatures,
-     "SharedDataTypesKillSwitch, DataSharingEnableUpdateChromeUI"},
-};
-// LINT.ThenChange(//ios/chrome/browser/flags/about_flags.mm:DataSharingVersioningChoices)
 
 const FeatureEntry::FeatureParam
     kDiskCacheBackendExperimentVariations_Default[] = {{"backend", "default"}};
@@ -2279,20 +2254,6 @@ const FeatureEntry::FeatureVariation
          nullptr},
 };
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_CHROMEOS)
-const FeatureEntry::FeatureParam kProjectsPanelWithoutThreadsVariation[] = {
-    {"include_threads_in_projects_panel", "false"}};
-const FeatureEntry::FeatureParam kProjectsPanelWithThreadsVariation[] = {
-    {"include_threads_in_projects_panel", "true"}};
-
-const FeatureEntry::FeatureVariation kProjectsPanelVariations[] = {
-    {"without threads", kProjectsPanelWithoutThreadsVariation, nullptr},
-    {"with threads", kProjectsPanelWithThreadsVariation, nullptr}};
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
-        // BUILDFLAG(IS_CHROMEOS)
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 const FeatureEntry::FeatureParam kProfilePickerTextVariation1[] = {
@@ -4206,9 +4167,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kOriginKeyedProcessesByDefaultDescription, kOsAll,
      FEATURE_VALUE_TYPE(features::kOriginKeyedProcessesByDefault)},
 
-    {"collaboration-messaging", flag_descriptions::kCollaborationMessagingName,
-     flag_descriptions::kCollaborationMessagingDescription, kOsAll,
-     FEATURE_VALUE_TYPE(collaboration::features::kCollaborationMessaging)},
 
     {"enable-isolated-sandboxed-iframes",
      flag_descriptions::kIsolatedSandboxedIframesName,
@@ -4491,9 +4449,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"data-sharing-debug-logs", flag_descriptions::kDataSharingDebugLogsName,
-     flag_descriptions::kDataSharingDebugLogsDescription, kOsAll,
-     SINGLE_VALUE_TYPE(data_sharing::kDataSharingDebugLoggingEnabled)},
 
 
 
@@ -4578,43 +4533,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"data-sharing", flag_descriptions::kDataSharingName,
-     flag_descriptions::kDataSharingDescription, kOsAll,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(data_sharing::features::kDataSharingFeature,
-                                    kDatasharingVariations,
-                                    "Enabled")},
-
-    {"collaboration-entreprise-v2",
-     flag_descriptions::kCollaborationEntrepriseV2Name,
-     flag_descriptions::kCollaborationEntrepriseV2Description, kOsAll,
-     FEATURE_VALUE_TYPE(data_sharing::features::kCollaborationEntrepriseV2)},
-
-    {"collaboration-shared-tab-group-account-data",
-     flag_descriptions::kCollaborationSharedTabGroupAccountDataName,
-     flag_descriptions::kCollaborationSharedTabGroupAccountDataDescription,
-     kOsAll, FEATURE_VALUE_TYPE(syncer::kSyncSharedTabGroupAccountData)},
-
-    {"data-sharing-join-only", flag_descriptions::kDataSharingJoinOnlyName,
-     flag_descriptions::kDataSharingJoinOnlyDescription, kOsAll,
-     FEATURE_VALUE_TYPE(data_sharing::features::kDataSharingJoinOnly)},
-
-    {"data-sharing-non-production-environment",
-     flag_descriptions::kDataSharingNonProductionEnvironmentName,
-     flag_descriptions::kDataSharingNonProductionEnvironmentDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         data_sharing::features::kDataSharingNonProductionEnvironment)},
-
-    // LINT.IfChange(DataSharingVersioning)
-    {"shared-data-types-kill-switch",
-     flag_descriptions::kDataSharingVersioningStatesName,
-     flag_descriptions::kDataSharingVersioningStatesDescription, kOsAll,
-     MULTI_VALUE_TYPE(kDataSharingVersioningStateChoices)},
-    // LINT.ThenChange(//ios/chrome/browser/flags/about_flags.mm:DataSharingVersioning)
-
-    {"history-sync-alternative-illustration",
-     flag_descriptions::kHistorySyncAlternativeIllustrationName,
-     flag_descriptions::kHistorySyncAlternativeIllustrationDescription, kOsAll,
-     FEATURE_VALUE_TYPE(tab_groups::kUseAlternateHistorySyncIllustration)},
 
 
 
@@ -5512,11 +5430,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
-    {"projects-panel", flag_descriptions::kProjectsPanelName,
-     flag_descriptions::kProjectsPanelDescription, kOsDesktop,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(tab_groups::kProjectsPanel,
-                                    kProjectsPanelVariations,
-                                    "ProjectsPanel")},
     {"sync-ai-threads", flag_descriptions::kSyncAIThreadsName,
      flag_descriptions::kSyncAIThreadsDescription, kOsDesktop,
      FEATURE_VALUE_TYPE(syncer::kSyncAIThread)},

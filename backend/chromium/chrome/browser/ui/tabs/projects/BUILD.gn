@@ -35,7 +35,6 @@ source_set("impl") {
     "//components/omnibox/browser",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/saved_tab_groups/public:features",
     "//ui/views",
   ]
 }

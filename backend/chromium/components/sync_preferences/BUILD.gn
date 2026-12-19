@@ -58,7 +58,7 @@ source_set("common_syncable_prefs_database") {
     "//components/ntp_tiles:pref_names",
     "//components/omnibox/browser",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/saved_tab_groups/public",
+    "//components/saved_tab_groups/public:prefs",
     "//components/sharing_message",
     "//components/sync_preferences/cross_device_pref_tracker/prefs",
   ]

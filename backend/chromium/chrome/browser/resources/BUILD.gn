@@ -18,7 +18,6 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 group("resources") {
   public_deps = [
-    "saved_tab_groups_unsupported:resources",
   ]
 
   public_deps += [

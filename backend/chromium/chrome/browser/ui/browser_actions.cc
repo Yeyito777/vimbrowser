@@ -11,7 +11,6 @@
 
 #include "base/check_deref.h"
 #include "chrome/browser/ui/browser_action_prefs_listener.h"
-#include "chrome/browser/ui/views/tabs/recent_activity_bubble_dialog_view.h"
 
 
 
