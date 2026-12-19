@@ -3564,7 +3564,6 @@ filegroup(
         "src/compiler/turboshaft/graph.h",
         "src/compiler/turboshaft/graph-builder.cc",
         "src/compiler/turboshaft/graph-builder.h",
-        "src/compiler/turboshaft/js-generic-lowering-reducer.h",
         "src/compiler/turboshaft/if-else-cascade-to-switch-reducer.h",
         "src/compiler/turboshaft/index.h",
         "src/compiler/turboshaft/instruction-selection-normalization-reducer.h",

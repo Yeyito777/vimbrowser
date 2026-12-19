@@ -443,9 +443,8 @@ void CodeGenerator::AssembleCode() {
   if (!handlers_.empty()) {
     handler_table_offset_ = HandlerTable::EmitReturnTableStart(masm());
     for (size_t i = 0; i < handlers_.size(); ++i) {
-      int pos = handlers_[i].handler != nullptr ? handlers_[i].handler->pos()
-                                                : HandlerTable::kLazyDeopt;
-      HandlerTable::EmitReturnEntry(masm(), handlers_[i].pc_offset, pos);
+      HandlerTable::EmitReturnEntry(masm(), handlers_[i].pc_offset,
+                                    handlers_[i].handler->pos());
     }
   }
 
@@ -1178,17 +1177,10 @@ void CodeGenerator::RecordCallPosition(Instruction* instr) {
     index = index - 2 * num_handlers - 1;
   }
   if (instr->HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler)) {
-    Constant handler_input = i.ToConstant(instr->InputAt(index--));
-    if (handler_input.type() == Constant::Type::kRpoNumber) {
-      RpoNumber handler_rpo = handler_input.ToRpoNumber();
-      DCHECK(instructions()->InstructionBlockAt(handler_rpo)->IsHandler());
-      handlers_.push_back(
-          {GetLabel(handler_rpo), masm()->pc_offset_for_safepoint()});
-    } else {
-      // We should lazy deopt on throw.
-      DCHECK_EQ(handler_input.ToInt32(), kLazyDeoptOnThrowSentinel);
-      handlers_.push_back({nullptr, masm()->pc_offset_for_safepoint()});
-    }
+    RpoNumber handler_rpo = i.ToConstant(instr->InputAt(index--)).ToRpoNumber();
+    DCHECK(instructions()->InstructionBlockAt(handler_rpo)->IsHandler());
+    handlers_.push_back(
+        {GetLabel(handler_rpo), masm()->pc_offset_for_safepoint()});
   }
 
   if (needs_frame_state) {

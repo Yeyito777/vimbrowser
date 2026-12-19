@@ -40,8 +40,7 @@ const compiler::turboshaft::TSCallDescriptor* GetBuiltinCallDescriptor(
           compiler::Operator::kNoProperties,   // properties
           StubCallMode::kCallBuiltinPointer);  // stub call mode
   return compiler::turboshaft::TSCallDescriptor::Create(
-      call_desc, compiler::CanThrow::kNo, compiler::LazyDeoptOnThrow::kNo,
-      zone);
+      call_desc, compiler::CanThrow::kNo, zone);
 }
 
 void BuildWasmWrapper(compiler::turboshaft::PipelineData* data,

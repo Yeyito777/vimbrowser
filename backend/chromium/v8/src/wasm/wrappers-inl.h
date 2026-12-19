@@ -150,8 +150,7 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildCallWasmFromWrapper(
       compiler::GetWasmCallDescriptor(
           __ graph_zone(), sig_, compiler::WasmCallKind::kWasmIndirectFunction,
           /*needs_frame_state=*/false),
-      compiler::CanThrow::kYes, compiler::LazyDeoptOnThrow::kNo,
-      __ graph_zone());
+      compiler::CanThrow::kYes, __ graph_zone());
 
   OpIndex call = __ Call(callee, {}, args, descriptor);
 
@@ -365,8 +364,7 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildWasmToJSWrapper(
       auto call_descriptor = compiler::Linkage::GetJSCallDescriptor(
           __ graph_zone(), false, pushed_count + 1, CallDescriptor::kNoFlags);
       const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-          call_descriptor, compiler::CanThrow::kYes,
-          compiler::LazyDeoptOnThrow::kNo, __ graph_zone());
+          call_descriptor, compiler::CanThrow::kYes, __ graph_zone());
 
       // Determine receiver at runtime.
       args[0] =
@@ -400,8 +398,7 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildWasmToJSWrapper(
           CallDescriptor::kNoFlags, Operator::kNoProperties,
           StubCallMode::kCallBuiltinPointer);
       const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-          call_descriptor, compiler::CanThrow::kYes,
-          compiler::LazyDeoptOnThrow::kNo, __ graph_zone());
+          call_descriptor, compiler::CanThrow::kYes, __ graph_zone());
 
       // The native_context is sufficient here, because all kind of callables
       // which depend on the context provide their own context. The context
@@ -581,8 +578,7 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildCapiCallWrapper() {
         interface_descriptor.GetStackParameterCount(), CallDescriptor::kNoFlags,
         Operator::kNoProperties, StubCallMode::kCallBuiltinPointer);
     const TSCallDescriptor* ts_call_descriptor = TSCallDescriptor::Create(
-        call_descriptor, compiler::CanThrow::kYes,
-        compiler::LazyDeoptOnThrow::kNo, __ graph_zone());
+        call_descriptor, compiler::CanThrow::kYes, __ graph_zone());
     OpIndex rethrow_call_target =
         GetTargetForBuiltinCall(Builtin::kWasmRethrowExplicitContext);
     V<Context> context = __ Load(incoming_params[0], LoadOp::Kind::TaggedBase(),

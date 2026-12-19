@@ -2240,15 +2240,9 @@ void InstructionSelector::VisitCall(
   }
 
   // Pass label of exception handler block.
-  bool lazy_deopt_on_throw =
-      call_op.descriptor->lazy_deopt_on_throw == LazyDeoptOnThrow::kYes;
   if (exception_handler) {
     flags |= CallDescriptor::kHasExceptionHandler;
     buffer.instruction_args.push_back(g.Label(exception_handler));
-  } else if (lazy_deopt_on_throw) {
-    flags |= CallDescriptor::kHasExceptionHandler;
-    buffer.instruction_args.push_back(
-        g.UseImmediate(kLazyDeoptOnThrowSentinel));
   }
   if (!effect_handlers.empty()) {
     flags |= CallDescriptor::kHasEffectHandler;
@@ -3956,7 +3950,6 @@ void InstructionSelector::VisitNode(OpIndex node) {
 
 #endif  // V8_ENABLE_WEBASSEMBLY
 #define UNREACHABLE_CASE(op) case Opcode::k##op:
-      TURBOSHAFT_JS_OPERATION_LIST(UNREACHABLE_CASE)
       TURBOSHAFT_SIMPLIFIED_OPERATION_LIST(UNREACHABLE_CASE)
       TURBOSHAFT_WASM_OPERATION_LIST(UNREACHABLE_CASE)
       TURBOSHAFT_OTHER_OPERATION_LIST(UNREACHABLE_CASE)

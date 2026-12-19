@@ -278,7 +278,7 @@ using Variable = SnapshotTable<OpIndex, VariableData>::Key;
   V(TransitionElementsKindOrCheckMap)           \
   V(DebugPrint)                                 \
   V(CheckTurboshaftTypeOf)                      \
-  V(TypeHint)
+  IF_INTL(V, StringToCaseIntl)
 
 // These Operations are the lowest level handled by Turboshaft, and are
 // supported by the InstructionSelector.
@@ -333,18 +333,6 @@ using Variable = SnapshotTable<OpIndex, VariableData>::Key;
   V(Pause)                                   \
   IF_HARDWARE_SANDBOX(V, SwitchSandboxMode)
 
-// TODO(dmercadier): StringToCaseIntl is not a JS but rather a Simplified
-// operation. Consider creating a SIMPLIFIED_THROWING_OP_LIST for it, or
-// lowering it already during graph building.
-#define TURBOSHAFT_JS_THROWING_OPERATION_LIST(V) \
-  V(GenericBinop)                                \
-  V(GenericUnop)                                 \
-  IF_INTL(V, StringToCaseIntl)                   \
-  V(ToNumberOrNumeric)
-
-#define TURBOSHAFT_JS_OPERATION_LIST(V)        \
-  TURBOSHAFT_JS_THROWING_OPERATION_LIST(V)
-
 // These are operations that are not Machine operations and need to be lowered
 // before Instruction Selection, but they are not lowered during the
 // MachineLoweringPhase.
@@ -360,7 +348,6 @@ using Variable = SnapshotTable<OpIndex, VariableData>::Key;
   TURBOSHAFT_SIMD_OPERATION_LIST(V)                       \
   TURBOSHAFT_MACHINE_OPERATION_LIST(V)                    \
   TURBOSHAFT_SIMPLIFIED_OPERATION_LIST(V)                 \
-  TURBOSHAFT_JS_OPERATION_LIST(V)                         \
   TURBOSHAFT_OTHER_OPERATION_LIST(V)
 
 #define TURBOSHAFT_OPERATION_LIST(V)            \
@@ -423,7 +410,7 @@ inline constexpr bool IsBlockTerminator(Opcode opcode) {
 
 // Operations that can throw and that have static output representations.
 #define TURBOSHAFT_THROWING_STATIC_OUTPUTS_OPERATIONS_LIST(V) \
-  TURBOSHAFT_JS_THROWING_OPERATION_LIST(V)
+  IF_INTL(V, StringToCaseIntl)
 
 // This list repeats the operations that may throw and need to be followed by
 // `DidntThrow`.
@@ -443,31 +430,6 @@ inline constexpr bool MayThrow(Opcode opcode) {
   }
 #undef CASE
 }
-
-// For Throwing operations, outputs_rep() are empty, because the values are
-// produced by the subsequent DidntThrow. Nevertheless, the operation has to
-// define its output representations in an array that DidntThrow can then reuse
-// to know what its outputs are. Additionally, when using Maglev as a frontend,
-// catch handlers that have never been reach so far are not emitted, and instead
-// the throwing operations lazy deopt instead of throwing.
-//
-// That's where the THROWING_OP_BOILERPLATE macro comes in: it creates  an array
-// of representations that DidntThrow can use, and will define outputs_rep() to
-// be empty, and takes care of creating a LazyDeoptOnThrow member. For instance:
-//
-//    THROWING_OP_BOILERPLATE(RegisterRepresentation::Tagged(),
-//                            RegisterRepresentation::Word32())
-//
-// Warning: don't forget to add `lazy_deopt_on_throw` to the `options` of your
-// Operation (you'll get a compile-time error if you forget it).
-#define THROWING_OP_BOILERPLATE(...)                                         \
-  static constexpr RegisterRepresentation kOutputRepsStorage[]{__VA_ARGS__}; \
-  static constexpr base::Vector<const RegisterRepresentation> kOutReps =     \
-      base::VectorOf(kOutputRepsStorage, arraysize(kOutputRepsStorage));     \
-  base::Vector<const RegisterRepresentation> outputs_rep() const {           \
-    return {};                                                               \
-  }                                                                          \
-  LazyDeoptOnThrow lazy_deopt_on_throw;
 
 template <typename T>
 inline base::Vector<T> InitVectorOf(
@@ -1429,166 +1391,6 @@ struct AbortCSADcheckOp : FixedArityOperationT<1, AbortCSADcheckOp> {
 
   auto options() const { return std::tuple{}; }
 };
-
-struct GenericBinopOp : FixedArityOperationT<4, GenericBinopOp> {
-#define GENERIC_BINOP_LIST(V) \
-  V(Add)                      \
-  V(Multiply)                 \
-  V(Subtract)                 \
-  V(Divide)                   \
-  V(Modulus)                  \
-  V(Exponentiate)             \
-  V(BitwiseAnd)               \
-  V(BitwiseOr)                \
-  V(BitwiseXor)               \
-  V(ShiftLeft)                \
-  V(ShiftRight)               \
-  V(ShiftRightLogical)        \
-  V(Equal)                    \
-  V(StrictEqual)              \
-  V(LessThan)                 \
-  V(LessThanOrEqual)          \
-  V(GreaterThan)              \
-  V(GreaterThanOrEqual)
-  enum class Kind : uint8_t {
-#define DEFINE_KIND(Name) k##Name,
-    GENERIC_BINOP_LIST(DEFINE_KIND)
-#undef DEFINE_KIND
-  };
-  Kind kind;
-
-  static constexpr OpEffects effects = OpEffects().CanCallAnything();
-
-  THROWING_OP_BOILERPLATE(RegisterRepresentation::Tagged())
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    return MaybeRepVector<MaybeRegisterRepresentation::Tagged(),
-                          MaybeRegisterRepresentation::Tagged()>();
-  }
-
-  V<Object> left() const { return input<Object>(0); }
-  V<Object> right() const { return input<Object>(1); }
-  V<FrameState> frame_state() const { return input<FrameState>(2); }
-  V<Context> context() const { return input<Context>(3); }
-
-  GenericBinopOp(V<Object> left, V<Object> right, V<FrameState> frame_state,
-                 V<Context> context, Kind kind,
-                 LazyDeoptOnThrow lazy_deopt_on_throw)
-      : Base(left, right, frame_state, context),
-        kind(kind),
-        lazy_deopt_on_throw(lazy_deopt_on_throw) {}
-
-  auto options() const { return std::tuple{kind, lazy_deopt_on_throw}; }
-};
-V8_EXPORT_PRIVATE std::ostream& operator<<(std::ostream& os,
-                                           GenericBinopOp::Kind kind);
-
-struct GenericUnopOp : FixedArityOperationT<3, GenericUnopOp> {
-#define GENERIC_UNOP_LIST(V) \
-  V(BitwiseNot)              \
-  V(Negate)                  \
-  V(Increment)               \
-  V(Decrement)
-  enum class Kind : uint8_t {
-#define DEFINE_KIND(Name) k##Name,
-    GENERIC_UNOP_LIST(DEFINE_KIND)
-#undef DEFINE_KIND
-  };
-  Kind kind;
-
-  static constexpr OpEffects effects = OpEffects().CanCallAnything();
-
-  THROWING_OP_BOILERPLATE(RegisterRepresentation::Tagged())
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    return MaybeRepVector<MaybeRegisterRepresentation::Tagged()>();
-  }
-
-  V<Object> input() const { return Base::input<Object>(0); }
-  V<FrameState> frame_state() const { return Base::input<FrameState>(1); }
-  V<Context> context() const { return Base::input<Context>(2); }
-
-  GenericUnopOp(V<Object> input, V<FrameState> frame_state, V<Context> context,
-                Kind kind, LazyDeoptOnThrow lazy_deopt_on_throw)
-      : Base(input, frame_state, context),
-        kind(kind),
-        lazy_deopt_on_throw(lazy_deopt_on_throw) {}
-
-  auto options() const { return std::tuple{kind, lazy_deopt_on_throw}; }
-};
-V8_EXPORT_PRIVATE std::ostream& operator<<(std::ostream& os,
-                                           GenericUnopOp::Kind kind);
-
-struct ToNumberOrNumericOp : FixedArityOperationT<3, ToNumberOrNumericOp> {
-  Object::Conversion kind;
-
-  static constexpr OpEffects effects = OpEffects().CanCallAnything();
-
-  THROWING_OP_BOILERPLATE(RegisterRepresentation::Tagged())
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    return MaybeRepVector<MaybeRegisterRepresentation::Tagged()>();
-  }
-
-  V<Object> input() const { return Base::input<Object>(0); }
-  V<FrameState> frame_state() const { return Base::input<FrameState>(1); }
-  V<Context> context() const { return Base::input<Context>(2); }
-
-  ToNumberOrNumericOp(V<Object> input, V<FrameState> frame_state,
-                      V<Context> context, Object::Conversion kind,
-                      LazyDeoptOnThrow lazy_deopt_on_throw)
-      : Base(input, frame_state, context),
-        kind(kind),
-        lazy_deopt_on_throw(lazy_deopt_on_throw) {}
-
-  auto options() const { return std::tuple{kind, lazy_deopt_on_throw}; }
-};
-
-// TypeHint is a type-hint used during Maglev->Turboshaft
-// translation to avoid having multiple values being used as different types
-// (typically both as Int32/Uint32 or Float64/HoleyFloat64). Eventually,
-// TypeHint is just a nop in Turboshaft, since as far as Machine level
-// graph is concerned, both Int32 and Uint32 are just Word32 registers, and
-// Float64/HoleyFloat64 are just Float64 registers.
-struct TypeHintOp : FixedArityOperationT<1, TypeHintOp> {
-  enum class Type : uint8_t { kInt32, kUint32, kFloat64, kHoleyFloat64 };
-  Type type;
-
-  static constexpr OpEffects effects = OpEffects();
-  base::Vector<const RegisterRepresentation> outputs_rep() const {
-    switch (type) {
-      case Type::kInt32:
-      case Type::kUint32:
-        return RepVector<RegisterRepresentation::Word32()>();
-      case Type::kFloat64:
-      case Type::kHoleyFloat64:
-        return RepVector<RegisterRepresentation::Float64()>();
-    }
-  }
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    switch (type) {
-      case Type::kInt32:
-      case Type::kUint32:
-        return MaybeRepVector<MaybeRegisterRepresentation::Word32()>();
-      case Type::kFloat64:
-      case Type::kHoleyFloat64:
-        return MaybeRepVector<MaybeRegisterRepresentation::Float64()>();
-    }
-  }
-
-  V<Float64OrWord32> input() const { return Base::input<Float64OrWord32>(0); }
-
-  TypeHintOp(V<Float64OrWord32> input, Type type) : Base(input), type(type) {}
-
-  auto options() const { return std::tuple{type}; }
-};
-V8_EXPORT_PRIVATE std::ostream& operator<<(std::ostream& os,
-                                           TypeHintOp::Type type);
 
 struct WordBinopOp : FixedArityOperationT<2, WordBinopOp> {
   enum class Kind : uint8_t {
@@ -4288,24 +4090,18 @@ struct TSCallDescriptor : public NON_EXPORTED_BASE(ZoneObject) {
   base::Vector<const RegisterRepresentation> in_reps;
   base::Vector<const RegisterRepresentation> out_reps;
   CanThrow can_throw;
-  LazyDeoptOnThrow lazy_deopt_on_throw;
 
   TSCallDescriptor(const CallDescriptor* descriptor,
                    base::Vector<const RegisterRepresentation> in_reps,
                    base::Vector<const RegisterRepresentation> out_reps,
-                   CanThrow can_throw, LazyDeoptOnThrow lazy_deopt_on_throw)
+                   CanThrow can_throw)
       : descriptor(descriptor),
         in_reps(in_reps),
         out_reps(out_reps),
-        can_throw(can_throw),
-        lazy_deopt_on_throw(lazy_deopt_on_throw) {}
+        can_throw(can_throw) {}
 
   static const TSCallDescriptor* Create(const CallDescriptor* descriptor,
-                                        CanThrow can_throw,
-                                        LazyDeoptOnThrow lazy_deopt_on_throw,
-                                        Zone* graph_zone) {
-    DCHECK_IMPLIES(can_throw == CanThrow::kNo,
-                   lazy_deopt_on_throw == LazyDeoptOnThrow::kNo);
+                                        CanThrow can_throw, Zone* graph_zone) {
     base::Vector<RegisterRepresentation> in_reps =
         graph_zone->AllocateVector<RegisterRepresentation>(
             descriptor->ParameterCount());
@@ -4321,7 +4117,7 @@ struct TSCallDescriptor : public NON_EXPORTED_BASE(ZoneObject) {
           descriptor->GetReturnType(i).representation());
     }
     return graph_zone->New<TSCallDescriptor>(descriptor, in_reps, out_reps,
-                                             can_throw, lazy_deopt_on_throw);
+                                             can_throw);
   }
 };
 
@@ -5872,7 +5668,12 @@ struct StringToCaseIntlOp : FixedArityOperationT<3, StringToCaseIntlOp> {
           // We rely on the input being a string.
           .CanDependOnChecks();
 
-  THROWING_OP_BOILERPLATE(RegisterRepresentation::Tagged())
+  // The subsequent DidntThrow produces the actual value.
+  static constexpr RegisterRepresentation kOutputRepsStorage[] = {
+      RegisterRepresentation::Tagged()};
+  static constexpr base::Vector<const RegisterRepresentation> kOutReps =
+      base::VectorOf(kOutputRepsStorage, arraysize(kOutputRepsStorage));
+  base::Vector<const RegisterRepresentation> outputs_rep() const { return {}; }
 
   base::Vector<const MaybeRegisterRepresentation> inputs_rep(
       ZoneVector<MaybeRegisterRepresentation>& storage) const {
@@ -5884,13 +5685,10 @@ struct StringToCaseIntlOp : FixedArityOperationT<3, StringToCaseIntlOp> {
   V<Context> context() const { return Base::input<Context>(2); }
 
   StringToCaseIntlOp(V<String> string, V<FrameState> frame_state,
-                     V<Context> context, Kind kind,
-                     LazyDeoptOnThrow lazy_deopt_on_throw)
-      : Base(string, frame_state, context),
-        kind(kind),
-        lazy_deopt_on_throw(lazy_deopt_on_throw) {}
+                     V<Context> context, Kind kind)
+      : Base(string, frame_state, context), kind(kind) {}
 
-  auto options() const { return std::tuple{kind, lazy_deopt_on_throw}; }
+  auto options() const { return std::tuple{kind}; }
 };
 V8_EXPORT_PRIVATE std::ostream& operator<<(std::ostream& os,
                                            StringToCaseIntlOp::Kind kind);
@@ -6805,7 +6603,6 @@ struct FastApiCallOp : OperationT<FastApiCallOp> {
 
   const FastApiCallParameters* parameters;
   base::Vector<const RegisterRepresentation> out_reps;
-  LazyDeoptOnThrow lazy_deopt_on_throw;
 
   static constexpr OpEffects effects = OpEffects().CanCallAnything();
 
@@ -6881,8 +6678,7 @@ struct FastApiCallOp : OperationT<FastApiCallOp> {
                 base::Vector<const RegisterRepresentation> out_reps)
       : Base(kNumNonParamInputs + arguments.size()),
         parameters(parameters),
-        out_reps(out_reps),
-        lazy_deopt_on_throw(LazyDeoptOnThrow::kNo) {
+        out_reps(out_reps) {
     base::Vector<OpIndex> inputs = this->inputs();
     inputs[0] = frame_state;
     inputs[1] = data_argument;
@@ -6914,7 +6710,7 @@ struct FastApiCallOp : OperationT<FastApiCallOp> {
   // out_reps[0] is always word32.
   auto options() const {
     DCHECK_EQ(out_reps[0], RegisterRepresentation::Word32());
-    return std::tuple{parameters, out_reps[1], lazy_deopt_on_throw};
+    return std::tuple{parameters, out_reps[1]};
   }
 };
 
@@ -10091,51 +9887,6 @@ auto VisitOperation(const Operation& op, F&& f) {
 #undef CASE
   }
 }
-
-// Checking that throwing operations have the required members and options.
-namespace details {
-
-template <typename T, typename Tuple>
-struct TupleHasType;
-
-template <typename T, typename... Ts>
-struct TupleHasType<T, std::tuple<Ts...>> {
-  static constexpr bool value = (std::is_same_v<T, Ts> || ...);
-};
-
-template <typename Op, typename = void>
-struct ThrowingOpHasProperMembers : std::false_type {};
-template <typename Op>
-struct ThrowingOpHasProperMembers<
-    Op, std::void_t<std::conjunction<decltype(Op::kOutputRepsStorage),
-                                     decltype(Op::lazy_deopt_on_throw)>>>
-    : std::true_type {};
-
-template <typename Op, typename = void>
-struct ThrowingOpHasLazyDeoptOption : std::false_type {};
-
-template <typename Op>
-struct ThrowingOpHasLazyDeoptOption<
-    Op, std::enable_if_t<TupleHasType<
-            LazyDeoptOnThrow, decltype(std::declval<Op>().options())>::value>>
-    : std::true_type {};
-
-// CallOp has special handling because its outputs_rep are dynamic (and found on
-// its call descriptor).
-template <>
-struct ThrowingOpHasLazyDeoptOption<CallOp, void> : std::true_type {};
-template <>
-struct ThrowingOpHasProperMembers<CallOp, void> : std::true_type {};
-
-template <>
-struct ThrowingOpHasProperMembers<FastApiCallOp, void> : std::true_type {};
-}  // namespace details
-
-#define THROWING_OP_LOOKS_VALID(Name)                             \
-  static_assert(details::ThrowingOpHasProperMembers<Name##Op>()); \
-  static_assert(details::ThrowingOpHasLazyDeoptOption<Name##Op>());
-TURBOSHAFT_THROWING_OPERATIONS_LIST(THROWING_OP_LOOKS_VALID)
-#undef THROWING_OP_LOOKS_VALID
 
 // DecideObjectIsSmi tries to figure out if an OpIndex can be a Smi or not. For
 // instance, a SmiConstant is always a Smi, and a HeapObject constant is never a

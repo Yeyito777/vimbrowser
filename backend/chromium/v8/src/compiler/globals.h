@@ -24,17 +24,6 @@ enum class StackCheckKind : uint8_t {
 };
 
 enum class CanThrow : uint8_t { kNo, kYes };
-enum class LazyDeoptOnThrow : uint8_t { kNo, kYes };
-
-inline std::ostream& operator<<(std::ostream& os,
-                                LazyDeoptOnThrow lazy_deopt_on_throw) {
-  switch (lazy_deopt_on_throw) {
-    case LazyDeoptOnThrow::kYes:
-      return os << "LazyDeoptOnThrow";
-    case LazyDeoptOnThrow::kNo:
-      return os << "DoNOTLazyDeoptOnThrow";
-  }
-}
 
 inline std::ostream& operator<<(std::ostream& os, StackCheckKind kind) {
   switch (kind) {

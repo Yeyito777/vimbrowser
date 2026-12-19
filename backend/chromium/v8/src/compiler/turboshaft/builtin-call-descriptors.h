@@ -38,10 +38,8 @@ struct builtin : CallDescriptorBuilder {
 
   template <typename Derived>
   struct Descriptor {
-    static const TSCallDescriptor* Create(
-        StubCallMode call_mode, Zone* zone,
-        LazyDeoptOnThrow lazy_deopt_on_throw = LazyDeoptOnThrow::kNo,
-        bool caller_can_deopt = true) {
+    static const TSCallDescriptor* Create(StubCallMode call_mode, Zone* zone,
+                                          bool caller_can_deopt = true) {
       CallInterfaceDescriptor interface_descriptor =
           Builtins::CallInterfaceDescriptorFor(Derived::kFunction);
       auto descriptor = Linkage::GetStubCallDescriptor(
@@ -56,8 +54,7 @@ struct builtin : CallDescriptorBuilder {
 #endif  // DEBUG
       bool can_throw = !(Derived::kProperties & Operator::kNoThrow);
       return TSCallDescriptor::Create(
-          descriptor, can_throw ? CanThrow::kYes : CanThrow::kNo,
-          lazy_deopt_on_throw, zone);
+          descriptor, can_throw ? CanThrow::kYes : CanThrow::kNo, zone);
     }
 
 #ifdef DEBUG
@@ -137,64 +134,13 @@ struct builtin : CallDescriptorBuilder {
         base_effects.CanReadMemory().RequiredWhenUnused();
   };
 
-#define DECL_GENERIC_BINOP(Name)                                          \
-  struct Name : public Descriptor<Name> {                                 \
-    static constexpr auto kFunction = Builtin::k##Name;                   \
-    struct Arguments : ArgumentsBase {                                    \
-      ARG(V<Object>, left)                                                \
-      ARG(V<Object>, right)                                               \
-    };                                                                    \
-    using returns_t = std::tuple<V<Object>>;                              \
-                                                                          \
-    static constexpr bool kCanTriggerLazyDeopt = true;                    \
-    static constexpr bool kNeedsContext = true;                           \
-    static constexpr Operator::Properties kProperties =                   \
-        Operator::kNoProperties;                                          \
-    static constexpr OpEffects kEffects = base_effects.CanCallAnything(); \
-  };
-  GENERIC_BINOP_LIST(DECL_GENERIC_BINOP)
-#undef DECL_GENERIC_BINOP
-
-#define DECL_GENERIC_UNOP(Name)                                           \
-  struct Name : public Descriptor<Name> {                                 \
-    static constexpr auto kFunction = Builtin::k##Name;                   \
-    struct Arguments : ArgumentsBase {                                    \
-      ARG(V<Object>, input)                                               \
-    };                                                                    \
-    using returns_t = std::tuple<V<Object>>;                              \
-                                                                          \
-    static constexpr bool kCanTriggerLazyDeopt = true;                    \
-    static constexpr bool kNeedsContext = true;                           \
-    static constexpr Operator::Properties kProperties =                   \
-        Operator::kNoProperties;                                          \
-    static constexpr OpEffects kEffects = base_effects.CanCallAnything(); \
-  };
-  GENERIC_UNOP_LIST(DECL_GENERIC_UNOP)
-#undef DECL_GENERIC_UNOP
-
-  struct DetachContextCell : public Descriptor<DetachContextCell> {
-    static constexpr auto kFunction = Builtin::kDetachContextCell;
+  struct Add : public Descriptor<Add> {
+    static constexpr auto kFunction = Builtin::kAdd;
     struct Arguments : ArgumentsBase {
-      ARG(V<Context>, the_context)
-      ARG(V<Object>, new_value)
-      ARG(V<WordPtr>, i)
+      ARG(V<Object>, left)
+      ARG(V<Object>, right)
     };
     using returns_t = std::tuple<V<Object>>;
-
-    static constexpr bool kCanTriggerLazyDeopt = true;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kNoProperties;
-    static constexpr OpEffects kEffects =
-        base_effects.CanWriteHeapMemory().CanReadMemory();
-  };
-
-  struct ToNumber : public Descriptor<ToNumber> {
-    static constexpr auto kFunction = Builtin::kToNumber;
-    struct Arguments : ArgumentsBase {
-      ARG(V<Object>, input)
-    };
-    using returns_t = std::tuple<V<Number>>;
-
     static constexpr bool kCanTriggerLazyDeopt = true;
     static constexpr bool kNeedsContext = true;
     static constexpr Operator::Properties kProperties = Operator::kNoProperties;
@@ -207,19 +153,6 @@ struct builtin : CallDescriptorBuilder {
       ARG(V<JSAnyNotNumber>, input)
     };
     using returns_t = std::tuple<V<Number>>;
-
-    static constexpr bool kCanTriggerLazyDeopt = true;
-    static constexpr bool kNeedsContext = true;
-    static constexpr Operator::Properties kProperties = Operator::kNoProperties;
-    static constexpr OpEffects kEffects = base_effects.CanCallAnything();
-  };
-
-  struct ToNumeric : public Descriptor<ToNumeric> {
-    static constexpr auto kFunction = Builtin::kToNumeric;
-    struct Arguments : ArgumentsBase {
-      ARG(V<Object>, input)
-    };
-    using returns_t = std::tuple<V<Numeric>>;
 
     static constexpr bool kCanTriggerLazyDeopt = true;
     static constexpr bool kNeedsContext = true;
@@ -779,10 +712,8 @@ struct BuiltinCallDescriptor {
  private:
   template <typename Derived>
   struct Descriptor {
-    static const TSCallDescriptor* Create(
-        StubCallMode call_mode, Zone* zone,
-        LazyDeoptOnThrow lazy_deopt_on_throw = LazyDeoptOnThrow::kNo,
-        bool compiling_builtins = false) {
+    static const TSCallDescriptor* Create(StubCallMode call_mode, Zone* zone,
+                                          bool compiling_builtins = false) {
       CallInterfaceDescriptor interface_descriptor =
           Builtins::CallInterfaceDescriptorFor(Derived::kFunction);
       auto descriptor = Linkage::GetStubCallDescriptor(
@@ -797,8 +728,7 @@ struct BuiltinCallDescriptor {
 #endif  // DEBUG
       bool can_throw = !(Derived::kProperties & Operator::kNoThrow);
       return TSCallDescriptor::Create(
-          descriptor, can_throw ? CanThrow::kYes : CanThrow::kNo,
-          lazy_deopt_on_throw, zone);
+          descriptor, can_throw ? CanThrow::kYes : CanThrow::kNo, zone);
     }
 
 #ifdef DEBUG

@@ -164,39 +164,6 @@ std::ostream& operator<<(std::ostream& os, RootIndex index) {
   return os << static_cast<uint16_t>(index);
 }
 
-std::ostream& operator<<(std::ostream& os, GenericBinopOp::Kind kind) {
-  switch (kind) {
-#define PRINT_KIND(Name)              \
-  case GenericBinopOp::Kind::k##Name: \
-    return os << #Name;
-    GENERIC_BINOP_LIST(PRINT_KIND)
-#undef PRINT_KIND
-  }
-}
-
-std::ostream& operator<<(std::ostream& os, GenericUnopOp::Kind kind) {
-  switch (kind) {
-#define PRINT_KIND(Name)             \
-  case GenericUnopOp::Kind::k##Name: \
-    return os << #Name;
-    GENERIC_UNOP_LIST(PRINT_KIND)
-#undef PRINT_KIND
-  }
-}
-
-std::ostream& operator<<(std::ostream& os, TypeHintOp::Type type) {
-  switch (type) {
-    case TypeHintOp::Type::kInt32:
-      return os << "Int32";
-    case TypeHintOp::Type::kUint32:
-      return os << "Uint32";
-    case TypeHintOp::Type::kFloat64:
-      return os << "Float64";
-    case TypeHintOp::Type::kHoleyFloat64:
-      return os << "HoleyFloat64";
-  }
-}
-
 std::ostream& operator<<(std::ostream& os, WordUnaryOp::Kind kind) {
   switch (kind) {
     case WordUnaryOp::Kind::kReverseBytes:

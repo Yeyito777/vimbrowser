@@ -1402,8 +1402,8 @@ OpIndex GraphBuilder::Process(
       const CallDescriptor* call_descriptor = CallDescriptorOf(op);
       CanThrow can_throw =
           op->HasProperty(Operator::kNoThrow) ? CanThrow::kNo : CanThrow::kYes;
-      const TSCallDescriptor* ts_descriptor = TSCallDescriptor::Create(
-          call_descriptor, can_throw, LazyDeoptOnThrow::kNo, graph_zone);
+      const TSCallDescriptor* ts_descriptor =
+          TSCallDescriptor::Create(call_descriptor, can_throw, graph_zone);
 
       base::SmallVector<OpIndex, 16> arguments;
       // The input `0` is the callee, the following value inputs are the
@@ -1463,8 +1463,8 @@ OpIndex GraphBuilder::Process(
 
       CanThrow can_throw =
           op->HasProperty(Operator::kNoThrow) ? CanThrow::kNo : CanThrow::kYes;
-      const TSCallDescriptor* ts_descriptor = TSCallDescriptor::Create(
-          call_descriptor, can_throw, LazyDeoptOnThrow::kNo, graph_zone);
+      const TSCallDescriptor* ts_descriptor =
+          TSCallDescriptor::Create(call_descriptor, can_throw, graph_zone);
 
       __ TailCall(callee, base::VectorOf(arguments), ts_descriptor);
       return OpIndex::Invalid();
@@ -2336,7 +2336,7 @@ OpIndex GraphBuilder::Process(
         V<Object> fallback_result = V<Object>::Cast(__ Call(
             slow_call_callee, frame_state, base::VectorOf(slow_call_arguments),
             TSCallDescriptor::Create(params.descriptor(), CanThrow::kYes,
-                                     LazyDeoptOnThrow::kNo, __ graph_zone())));
+                                     __ graph_zone())));
 
         convert_fallback_return(
             result, parameters->c_signature()->GetInt64Representation(),
