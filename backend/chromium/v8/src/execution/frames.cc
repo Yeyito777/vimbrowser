@@ -1775,7 +1775,8 @@ void WasmFrame::Iterate(RootVisitor* v) const {
   SafepointEntry& safepoint_entry = pair.second;
 #else   // !V8_ENABLE_DRUMBRAKE
   std::unique_ptr<DrumBrakeWasmCode> interpreter_wasm_code;
-  SafepointEntry safepoint_entry;
+  SafepointEntry empty_safepoint;
+  SafepointEntry* compiled_safepoint = nullptr;
   bool is_wasm_interpreter_frame =
       v8_flags.wasm_jitless &&
       (type() == WASM_INTERPRETER_ENTRY || type() == C_WASM_ENTRY);
@@ -1785,10 +1786,12 @@ void WasmFrame::Iterate(RootVisitor* v) const {
     auto pair =
         wasm::GetWasmCodeManager()->LookupCodeAndSafepoint(isolate(), pc());
     wasm::WasmCode* wasm_code = pair.first;
-    safepoint_entry.CopyFrom(pair.second);
+    compiled_safepoint = &pair.second;
     DCHECK(wasm_code);
     interpreter_wasm_code = DrumBrakeWasmCode::Compiled(wasm_code);
   }
+  SafepointEntry& safepoint_entry =
+      compiled_safepoint ? *compiled_safepoint : empty_safepoint;
 
   // Reuse the same name "wasm_code" for this variable, to use the
   // DrumBrakeWasmCode adapter and minimize merge issues in the following code.
