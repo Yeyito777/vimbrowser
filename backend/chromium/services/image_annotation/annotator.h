@@ -19,7 +19,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
-#include "components/manta/anchovy/anchovy_provider.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
@@ -99,7 +98,6 @@ class Annotator : public mojom::Annotator {
             int batch_size,
             double min_ocr_confidence,
             scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
-            std::unique_ptr<manta::AnchovyProvider> anchovy_provider,
             std::unique_ptr<Client> client);
 
   Annotator(const Annotator&) = delete;
@@ -218,12 +216,6 @@ class Annotator : public mojom::Annotator {
   void OnServerResponseReceived(const std::set<RequestKey>& request_keys,
                                 UrlLoaderList::iterator server_request_it,
                                 std::optional<std::string> json_response);
-  // Called once a response comes back from anchovy_provider_.
-  void OnMantaResponseReceived(const RequestKey& request_key,
-                               base::Time request_time,
-                               base::DictValue dict,
-                               manta::MantaStatus status);
-
   // Called when the data decoder service provides parsed JSON data for a server
   // response.
   void OnResponseJsonParsed(const std::set<RequestKey>& request_keys,
@@ -247,7 +239,6 @@ class Annotator : public mojom::Annotator {
   // Handle the reply with the server languages.
   void OnServerLangsResponseReceived(std::optional<std::string> json_response);
 
-  const std::unique_ptr<manta::AnchovyProvider> anchovy_provider_;
   const std::unique_ptr<Client> client_;
 
   // Maps from request key to previously-obtained annotation results.

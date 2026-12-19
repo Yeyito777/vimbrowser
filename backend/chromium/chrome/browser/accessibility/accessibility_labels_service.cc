@@ -10,14 +10,12 @@
 #include "base/strings/string_split.h"
 #include "build/build_config.h"
 #include "chrome/browser/language/url_language_histogram_factory.h"
-#include "chrome/browser/manta/manta_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/pref_names.h"
 #include "components/language/core/browser/language_usage_metrics.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/language/core/browser/url_language_histogram.h"
-#include "components/manta/manta_service.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "components/sync_preferences/pref_service_syncable.h"
@@ -180,13 +178,10 @@ void AccessibilityLabelsService::BindImageAnnotator(
     if (binder) {
       binder.Run(std::move(service_receiver));
     } else {
-      auto* manta_service = manta::MantaServiceFactory::GetForProfile(profile_);
-      CHECK(manta_service);
       service_ = std::make_unique<image_annotation::ImageAnnotationService>(
           std::move(service_receiver),
           google_apis::GetAPIKey(chrome::GetChannel()),
           profile_->GetURLLoaderFactory(),
-          manta_service->CreateAnchovyProvider(),
           std::make_unique<ImageAnnotatorClient>(profile_));
     }
   }

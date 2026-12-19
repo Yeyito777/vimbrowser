@@ -1012,8 +1012,6 @@ static_library("ui") {
     "//components/history_embeddings/content",
     "//components/history_embeddings/core",
     "//components/keep_alive_registry",
-    "//components/manta",
-    "//components/manta/proto",
     "//components/media_effects",
     "//components/network_session_configurator/common",
     "//components/omnibox/browser:mojo_bindings",

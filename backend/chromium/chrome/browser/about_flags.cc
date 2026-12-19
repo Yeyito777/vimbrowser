@@ -100,7 +100,6 @@
 #include "components/language/core/common/language_experiments.h"
 #include "components/lens/buildflags.h"
 #include "components/lens/lens_features.h"
-#include "components/manta/features.h"
 #include "components/metrics/private_metrics/private_metrics_features.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/ntp_tiles/features.h"

@@ -317,7 +317,6 @@ source_set("profiles_extra_parts_impl") {
     "//components/commerce/core:feature_list",
     "//components/commerce/core:persisted_state_db_content_proto",
     "//components/enterprise/content",
-    "//components/manta",
     "//components/omnibox/browser",
     "//components/optimization_guide/core",
     "//components/permissions:permissions_common",
