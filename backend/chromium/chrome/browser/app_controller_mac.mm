@@ -1238,9 +1238,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
         // Profile-level items that affect how the profile's UI looks should
         // only be available while there is a Profile opened.
         case IDC_SHOW_FULL_URLS:
-        case IDC_SHOW_AI_MODE_OMNIBOX_BUTTON:
-        case IDC_SHOW_GOOGLE_LENS_SHORTCUT:
-        case IDC_SHOW_SEARCH_TOOLS:
           enable = hasLoadedProfile;
           break;
         // Browser-level items that open in new tabs or perform an action in a

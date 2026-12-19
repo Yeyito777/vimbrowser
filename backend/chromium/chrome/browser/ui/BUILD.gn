@@ -255,8 +255,6 @@ static_library("ui") {
     "//chrome/browser/ui/javascript_dialogs",
     "//chrome/browser/ui/javascript_dialogs:impl",
     "//chrome/browser/ui/login",
-    "//chrome/browser/ui/omnibox",
-    "//chrome/browser/ui/omnibox:impl",
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/page_info",
     "//chrome/browser/ui/page_info:impl",
@@ -515,7 +513,6 @@ static_library("ui") {
 
     "//chrome/browser/permissions",
     "//chrome/browser/search",
-    "//chrome/browser/ui/omnibox:impl",
 
     # TODO(crbug.com/344921703): Remove circular dependencies.
     "//chrome/browser/sync",
@@ -1552,20 +1549,6 @@ static_library("ui") {
       "views/media_picker_utils.h",
       "views/message_box_dialog.cc",
       "views/message_box_dialog.h",
-      "views/omnibox/omnibox_header_view.h",
-      "views/omnibox/omnibox_local_answer_header_view.h",
-      "views/omnibox/omnibox_match_cell_view.h",
-      "views/omnibox/omnibox_mouse_enter_exit_handler.h",
-      "views/omnibox/omnibox_popup_closer.cc",
-      "views/omnibox/omnibox_popup_closer.h",
-      "views/omnibox/omnibox_popup_view_views.h",
-      "views/omnibox/omnibox_result_view.h",
-      "views/omnibox/omnibox_row_grouped_view.h",
-      "views/omnibox/omnibox_row_view.h",
-      "views/omnibox/omnibox_suggestion_button_row_view.h",
-      "views/omnibox/omnibox_text_view.h",
-      "views/omnibox/omnibox_view_views.h",
-      "views/omnibox/rounded_omnibox_results_frame.h",
       "views/optimization_guide/optimization_guide_icon_view.h",
       "views/overlay/back_to_tab_button.cc",
       "views/overlay/back_to_tab_button.h",
@@ -1966,7 +1949,6 @@ static_library("ui") {
       # TODO(crbug.com/434882143): Remove this circular dependency when the following
       # headers get componentized:
       # c/b/ui/views/frame/browser_view.h
-      # c/b/ui/views/omnibox/omnibox_view_views.h
       # c/b/ui/webui/new_tab_page/new_tab_page_ui.h
       # c/b/ui/webui/new_tab_page_third_party/new_tab_page_third_party_ui.h
       # c/b/ui/webui/ntp/new_tab_ui.h

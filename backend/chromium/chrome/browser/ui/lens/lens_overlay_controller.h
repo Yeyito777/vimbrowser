@@ -34,7 +34,6 @@
 #include "chrome/browser/ui/lens/lens_overlay_translate_options.h"
 #include "chrome/browser/ui/lens/lens_query_flow_router.h"
 #include "chrome/browser/ui/lens/overlay_base_controller.h"
-#include "chrome/browser/ui/omnibox/omnibox_tab_helper.h"
 #include "chrome/browser/ui/lens/lens_searchbox_client.h"
 #include "components/content_extraction/content/browser/inner_text.h"
 #include "components/find_in_page/find_result_observer.h"
@@ -100,7 +99,6 @@ enum class SidePanelEntryHideReason;
 class LensOverlayController : public OverlayBaseController,
                               public lens::mojom::LensPageHandler,
                               public FullscreenObserver,
-                              public OmniboxTabHelper::Observer,
                               public find_in_page::FindResultObserver {
  public:
   LensOverlayController(tabs::TabInterface* tab,
@@ -620,13 +618,6 @@ class LensOverlayController : public OverlayBaseController,
   // FullscreenObserver:
   void OnFullscreenStateChanged() override;
 
-  // OmniboxTabHelper::Observer:
-  void OnOmniboxInputStateChanged() override {}
-  void OnOmniboxInputInProgress(bool in_progress) override {}
-  void OnOmniboxFocusChanged(OmniboxFocusState state,
-                             OmniboxFocusChangeReason reason) override;
-  void OnOmniboxPopupVisibilityChanged(bool popup_is_open) override {}
-
   // find_in_page::FindResultObserver:
   void OnFindEmptyText(content::WebContents* web_contents) override;
   void OnFindResultAvailable(content::WebContents* web_contents) override;
@@ -921,9 +912,6 @@ class LensOverlayController : public OverlayBaseController,
   base::ScopedObservation<find_in_page::FindTabHelper,
                           find_in_page::FindResultObserver>
       find_tab_observer_{this};
-
-  base::ScopedObservation<OmniboxTabHelper, OmniboxTabHelper::Observer>
-      omnibox_tab_helper_observer_{this};
 
   // The controller for sending gen204 pings. Owned by the overlay controller
   // so that the life cycle outlasts the query controller, allowing gen204
