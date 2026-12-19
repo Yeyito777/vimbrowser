@@ -4,7 +4,10 @@
 
 #include "src/interpreter/bytecode-register-optimizer.h"
 
-#include "src/interpreter/bytecode-generator.h"
+#include <memory>
+
+#include "src/interpreter/bytecode-array-builder.h"
+#include "src/interpreter/bytecode-register-allocator.h"
 
 namespace v8 {
 namespace internal {
@@ -16,7 +19,10 @@ using TypeHint = BytecodeRegisterOptimizer::TypeHint;
 
 // kDefinitelyHasVariable means that the variable is definitely in the register.
 // kMightHaveVariable means that the variable might be in the register.
-enum class VariableHintMode { kDefinitelyHasVariable, kMightHaveVariable };
+enum class VariableHintMode : uint8_t {
+  kDefinitelyHasVariable,
+  kMightHaveVariable
+};
 
 struct VariableHint {
   Variable* variable;
@@ -40,7 +46,6 @@ class BytecodeRegisterOptimizer::RegisterInfo final : public ZoneObject {
         allocated_(allocated),
         needs_flush_(false),
         type_hint_(TypeHint::kAny),
-        variable_hint_({nullptr, VariableHintMode::kDefinitelyHasVariable}),
         next_(this),
         prev_(this) {}
   RegisterInfo(const RegisterInfo&) = delete;
@@ -99,16 +104,21 @@ class BytecodeRegisterOptimizer::RegisterInfo final : public ZoneObject {
   TypeHint type_hint() const { return type_hint_; }
   void set_type_hint(TypeHint hint) { type_hint_ = hint; }
 
-  VariableHint variable_hint() const { return variable_hint_; }
-  void set_variable_hint(VariableHint hint) { variable_hint_ = hint; }
+  VariableHint variable_hint() const { return {variable_, variable_mode_}; }
+  void set_variable_hint(VariableHint hint) {
+    variable_ = hint.variable;
+    variable_mode_ = hint.mode;
+  }
   void flush_variable_hint(bool reset_variable_hint) {
     if (reset_variable_hint) {
-      variable_hint_ = {nullptr, VariableHintMode::kDefinitelyHasVariable};
-    } else if (variable_hint_.variable != nullptr) {
-      variable_hint_.mode = VariableHintMode::kMightHaveVariable;
+      set_variable_hint({nullptr, VariableHintMode::kDefinitelyHasVariable});
+    } else if (variable_ != nullptr) {
+      variable_mode_ = VariableHintMode::kMightHaveVariable;
     }
   }
 
+  RegisterInfo* next_to_flush() const { return next_to_flush_; }
+  void set_next_to_flush(RegisterInfo* reg) { next_to_flush_ = reg; }
   RegisterInfo* next() const { return next_; }
 
  private:
@@ -118,7 +128,9 @@ class BytecodeRegisterOptimizer::RegisterInfo final : public ZoneObject {
   bool allocated_;
   bool needs_flush_;
   TypeHint type_hint_;
-  VariableHint variable_hint_;
+  VariableHintMode variable_mode_ = VariableHintMode::kDefinitelyHasVariable;
+  Variable* variable_ = nullptr;
+  RegisterInfo* next_to_flush_ = nullptr;
 
   // Equivalence set pointers.
   RegisterInfo* next_;
@@ -191,8 +203,7 @@ TypeHint BytecodeRegisterOptimizer::GetTypeHint(Register reg) {
 }
 
 void BytecodeRegisterOptimizer::SetTypeHintForAccumulator(TypeHint hint) {
-  DCHECK(BytecodeGenerator::IsSameOrSubTypeHint(accumulator_info_->type_hint(),
-                                                hint));
+  DCHECK(IsSameOrSubTypeHint(accumulator_info_->type_hint(), hint));
   if (accumulator_info_->type_hint() != hint) {
     accumulator_info_->set_type_hint(hint);
   }
@@ -291,17 +302,15 @@ BytecodeRegisterOptimizer::RegisterInfo::GetEquivalent() {
 BytecodeRegisterOptimizer::BytecodeRegisterOptimizer(
     Zone* zone, BytecodeRegisterAllocator* register_allocator,
     int fixed_registers_count, int parameter_count,
-    BytecodeWriter* bytecode_writer)
+    BytecodeArrayBuilder* builder)
     : accumulator_(Register::virtual_accumulator()),
       temporary_base_(fixed_registers_count),
       max_register_index_(fixed_registers_count - 1),
       register_info_table_(zone),
-      registers_needing_flushed_(zone),
       equivalence_id_(0),
-      bytecode_writer_(bytecode_writer),
-      flush_required_(false),
+      builder_(builder),
       zone_(zone) {
-  register_allocator->set_observer(this);
+  register_allocator->set_optimizer(this);
 
   // Calculate offset so register index values can be mapped into
   // a vector of register metadata.
@@ -313,11 +322,14 @@ BytecodeRegisterOptimizer::BytecodeRegisterOptimizer(
 
   // Initialize register map for parameters, locals, and the
   // accumulator.
-  register_info_table_.resize(register_info_table_offset_ +
-                              static_cast<size_t>(temporary_base_.index()));
-  for (size_t i = 0; i < register_info_table_.size(); ++i) {
-    register_info_table_[i] = zone->New<RegisterInfo>(
-        RegisterFromRegisterInfoTableIndex(i), NextEquivalenceId(), true, true);
+  size_t count = register_info_table_offset_ +
+                 static_cast<size_t>(temporary_base_.index());
+  RegisterInfo* entries = zone->AllocateArray<RegisterInfo>(count);
+  register_info_table_.reserve(count);
+  for (size_t i = 0; i < count; ++i) {
+    register_info_table_.push_back(
+        std::construct_at(entries + i, RegisterFromRegisterInfoTableIndex(i),
+                          NextEquivalenceId(), true, true));
     DCHECK_EQ(register_info_table_[i]->register_value().index(),
               RegisterFromRegisterInfoTableIndex(i).index());
   }
@@ -329,11 +341,15 @@ void BytecodeRegisterOptimizer::PushToRegistersNeedingFlush(RegisterInfo* reg) {
   // Flushing is required in two cases:
   // 1) Two or more registers in the same equivalence set.
   // 2) Binding a variable to a register.
-  flush_required_ = true;
-  if (!reg->needs_flush()) {
-    reg->set_needs_flush(true);
-    registers_needing_flushed_.push_back(reg);
+  if (reg->needs_flush()) return;
+  reg->set_needs_flush(true);
+  DCHECK_NULL(reg->next_to_flush());
+  if (flush_tail_) {
+    flush_tail_->set_next_to_flush(reg);
+  } else {
+    flush_head_ = reg;
   }
+  flush_tail_ = reg;
 }
 
 bool BytecodeRegisterOptimizer::EnsureAllRegistersAreFlushed() const {
@@ -350,12 +366,14 @@ bool BytecodeRegisterOptimizer::EnsureAllRegistersAreFlushed() const {
 }
 
 void BytecodeRegisterOptimizer::Flush() {
-  if (!flush_required_) {
-    return;
-  }
-
-  // Materialize all live registers and break equivalences.
-  for (RegisterInfo* reg_info : registers_needing_flushed_) {
+  if (!flush_head_) return;
+  // Draining an equivalence set can finish later entries early. Their
+  // links remain live until we reach them, even when needs_flush is false.
+  while (flush_head_) {
+    RegisterInfo* reg_info = flush_head_;
+    flush_head_ = reg_info->next_to_flush();
+    if (!flush_head_) flush_tail_ = nullptr;
+    reg_info->set_next_to_flush(nullptr);
     if (!reg_info->needs_flush()) continue;
     reg_info->set_needs_flush(false);
     reg_info->flush_variable_hint(false);
@@ -388,10 +406,7 @@ void BytecodeRegisterOptimizer::Flush() {
     }
   }
 
-  registers_needing_flushed_.clear();
   DCHECK(EnsureAllRegistersAreFlushed());
-
-  flush_required_ = false;
 }
 
 void BytecodeRegisterOptimizer::OutputRegisterTransfer(
@@ -401,11 +416,11 @@ void BytecodeRegisterOptimizer::OutputRegisterTransfer(
   DCHECK_NE(input.index(), output.index());
 
   if (input == accumulator_) {
-    bytecode_writer_->EmitStar(output);
+    builder_->OutputStarRaw(output);
   } else if (output == accumulator_) {
-    bytecode_writer_->EmitLdar(input);
+    builder_->OutputLdarRaw(input);
   } else {
-    bytecode_writer_->EmitMov(input, output);
+    builder_->OutputMovRaw(input, output);
   }
   if (output != accumulator_) {
     max_register_index_ = std::max(max_register_index_, output.index());
