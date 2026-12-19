@@ -24,7 +24,6 @@
 #include "content/browser/permissions/permission_controller_impl.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
-#include "content/browser/speech/tts_controller_impl.h"
 #include "content/browser/storage_partition_impl.h"
 #include "content/browser/storage_partition_impl_map.h"
 #include "content/public/browser/back_forward_transition_animation_manager.h"
@@ -146,7 +145,6 @@ BrowserContextImpl::~BrowserContextImpl() {
     download_manager_->Shutdown();
   }
 
-  TtsControllerImpl::GetInstance()->OnBrowserContextDestroyed(self_);
 
   // Corresponds to the TRACE_EVENT_BEGIN in NotifyWillBeDestroyed.
   TRACE_EVENT_END("shutdown", perfetto::Track::FromPointer(this),

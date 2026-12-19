@@ -328,8 +328,6 @@
 #include "content/public/browser/site_isolation_mode.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/sms_fetcher.h"
-#include "content/public/browser/tts_controller.h"
-#include "content/public/browser/tts_platform.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
 #include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_contents.h"
@@ -521,7 +519,6 @@
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #include "chrome/browser/accessibility/animation_policy_prefs.h"
 #include "chrome/browser/extensions/extension_util.h"
-#include "chrome/browser/speech/extension_api/tts_engine_extension_api.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
 #include "chrome/browser/web_applications/web_app_utils.h"
 #include "extensions/common/user_script.h"
@@ -4010,12 +4007,6 @@ void ChromeContentBrowserClient::MaybeOverrideManifest(
     provider->policy_manager().MaybeOverrideManifest(render_frame_host,
                                                      manifest);
   }
-}
-
-content::TtsPlatform* ChromeContentBrowserClient::GetTtsPlatform() {
-  content::TtsController::GetInstance()->SetTtsEngineDelegate(
-      TtsExtensionEngine::GetInstance());
-  return nullptr;
 }
 
 void ChromeContentBrowserClient::OverrideWebPreferences(

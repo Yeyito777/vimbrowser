@@ -93,7 +93,6 @@
 #include "content/browser/screenlock_monitor/screenlock_monitor_device_source.h"
 #include "content/browser/service_host/utility_process_host.h"
 #include "content/browser/sms/sms_provider.h"
-#include "content/browser/speech/tts_controller_impl.h"
 #include "content/browser/startup_data_impl.h"
 #include "content/browser/startup_task_runner.h"
 #include "content/browser/tracing/background_tracing_manager_impl.h"
@@ -1005,7 +1004,6 @@ void BrowserMainLoop::ShutdownThreadsAndCleanUp() {
     midi_service_->Shutdown();
   }
 
-  TtsControllerImpl::GetInstance()->Shutdown();
 
   memory_pressure_monitor_.reset();
 

@@ -872,10 +872,6 @@ ContentBrowserClient::CreateModelBrokerClient(BrowserContext* browser_context) {
   return nullptr;
 }
 
-TtsPlatform* ContentBrowserClient::GetTtsPlatform() {
-  return nullptr;
-}
-
 DirectSocketsDelegate* ContentBrowserClient::GetDirectSocketsDelegate() {
   return nullptr;
 }

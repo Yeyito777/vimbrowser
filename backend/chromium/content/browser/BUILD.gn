@@ -2239,11 +2239,6 @@ source_set("browser") {
     "sms/webotp_service.h",
     "speech/speech_synthesis_impl.cc",
     "speech/speech_synthesis_impl.h",
-    "speech/tts_controller_impl.cc",
-    "speech/tts_platform_impl.cc",
-    "speech/tts_platform_impl.h",
-    "speech/tts_utterance_impl.cc",
-    "speech/tts_utterance_impl.h",
     "ssl/ssl_client_auth_handler.cc",
     "ssl/ssl_client_auth_handler.h",
     "ssl/ssl_error_handler.cc",
@@ -2653,11 +2648,7 @@ source_set("browser") {
   }
 
   if (is_linux) {
-    sources += [ "speech/tts_linux.cc" ]
-    deps += [
-      "//third_party/speech-dispatcher",
-      "//ui/linux:linux_ui",
-    ]
+    deps += [ "//ui/linux:linux_ui" ]
   }
 
   # ChromeOS also defines linux but their memory-monitors conflict.
@@ -2777,8 +2768,6 @@ source_set("browser") {
       "sandbox_support_mac_impl.mm",
       "scheduler/responsiveness/native_event_observer_mac.mm",
       "screenlock_monitor/screenlock_monitor_device_source_mac.mm",
-      "speech/tts_mac.h",
-      "speech/tts_mac.mm",
       "theme_helper_mac.h",
       "theme_helper_mac.mm",
       "web_contents/web_contents_view_mac.h",

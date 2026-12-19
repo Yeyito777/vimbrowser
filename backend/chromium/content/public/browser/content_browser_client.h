@@ -266,7 +266,6 @@ class ServiceWorkerContext;
 class SiteInstance;
 class StoragePartition;
 class TracingDelegate;
-class TtsPlatform;
 class URLLoaderRequestInterceptor;
 class UsbDelegate;
 class VideoOverlayWindow;
@@ -1468,9 +1467,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // provided render_frame_host.
   virtual void MaybeOverrideManifest(RenderFrameHost* render_frame_host,
                                      blink::mojom::ManifestPtr& manifest) {}
-
-  // Allows the embedder to return a TTS platform implementation.
-  virtual TtsPlatform* GetTtsPlatform();
 
   // Allows the embedder to return a DirectSocketsDelegate
   // implementation.

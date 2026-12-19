@@ -5,25 +5,17 @@
 #ifndef CONTENT_BROWSER_SPEECH_SPEECH_SYNTHESIS_IMPL_H_
 #define CONTENT_BROWSER_SPEECH_SPEECH_SYNTHESIS_IMPL_H_
 
-#include "base/memory/raw_ptr.h"
-#include "content/public/browser/global_routing_id.h"
-#include "content/public/browser/tts_controller.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
-#include "mojo/public/cpp/bindings/remote_set.h"
 #include "third_party/blink/public/mojom/speech/speech_synthesis.mojom.h"
 
 namespace content {
-class BrowserContext;
-class RenderFrameHostImpl;
 
-// Back-end for the web speech synthesis API; dispatches speech requests to
-// content::TtsController and forwards voice lists and events back to the
-// requesting renderer.
-class SpeechSynthesisImpl : public blink::mojom::SpeechSynthesis,
-                            public VoicesChangedDelegate {
+// vimbrowser: text-to-speech is not built. Back-end for the web speech
+// synthesis API that reports no voices and fails every utterance, so pages
+// see speechSynthesis with an empty voice list.
+class SpeechSynthesisImpl : public blink::mojom::SpeechSynthesis {
  public:
-  SpeechSynthesisImpl(BrowserContext* browser_context,
-                      RenderFrameHostImpl* rfh);
+  SpeechSynthesisImpl();
   ~SpeechSynthesisImpl() override;
 
   SpeechSynthesisImpl(const SpeechSynthesisImpl&) = delete;
@@ -43,16 +35,8 @@ class SpeechSynthesisImpl : public blink::mojom::SpeechSynthesis,
   void Resume() override;
   void Cancel() override;
 
-  // VoicesChangedDelegate methods:
-  void OnVoicesChanged() override;
-
  private:
-  raw_ptr<BrowserContext> browser_context_;
-  raw_ptr<WebContents> web_contents_;
-  GlobalRenderFrameHostId frame_id_;
-
   mojo::ReceiverSet<blink::mojom::SpeechSynthesis> receiver_set_;
-  mojo::RemoteSet<blink::mojom::SpeechSynthesisVoiceListObserver> observer_set_;
 };
 
 }  // namespace content
