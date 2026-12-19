@@ -27,12 +27,3 @@ source_set("constants") {
   deps = [ "//chrome/common:version_header" ]
 }
 
-source_set("util") {
-  public = [ "signing_key_util.h" ]
-  sources = [ "signing_key_util.cc" ]
-  deps = [
-    ":core",
-    "//base",
-    "//chrome/browser/enterprise/connectors/device_trust/key_management/core/persistence",
-  ]
-}

@@ -4,10 +4,6 @@
 
 static_library("health_module") {
   sources = [
-    "health_module.h",
-    "health_module_delegate.h",
-    "health_module_delegate_impl.h",
-    "health_module_files.h",
   ]
 
   deps = [

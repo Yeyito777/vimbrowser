@@ -42,7 +42,6 @@ static_library("report_queue_factory") {
 
 static_library("report_queue") {
   sources = [
-    "filtered_report_queue.h",
     "report_queue.cc",
     "report_queue.h",
     "report_queue_impl.cc",
