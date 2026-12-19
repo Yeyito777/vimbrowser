@@ -31,7 +31,6 @@ class ChromeBrowserMainPartsMac : public ChromeBrowserMainPartsPosix {
   void PreCreateMainMessageLoop() override;
   void PostCreateMainMessageLoop() override;
   void PreProfileInit() override;
-  void PostProfileInit(Profile* profile, bool is_initial_profile) override;
   void PostMainMessageLoopRun() override;
 
   // Perform platform-specific work that needs to be done after the main event

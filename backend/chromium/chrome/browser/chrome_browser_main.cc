@@ -5,7 +5,6 @@
 #include "chrome/browser/chrome_browser_main.h"
 
 #include <memory>
-#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -17,7 +16,7 @@
 #include "base/debug/leak_annotations.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
-#include "base/memory/raw_ptr.h"
+#include "base/functional/bind.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/path_service.h"
@@ -36,31 +35,26 @@
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browser_process_impl.h"
-#include "chrome/browser/chrome_browser_main_extra_parts.h"
+#include "chrome/browser/vimbrowser_host.h"
 #include "chrome/browser/component_updater/registration.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/first_run/first_run.h"
-#include "chrome/browser/gpu/chrome_browser_main_extra_parts_gpu.h"
-#include "chrome/browser/language/url_language_histogram_factory.h"
+#include "content/public/browser/gpu_data_manager.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/webrtc_log_util.h"
-#include "chrome/browser/memory/chrome_browser_main_extra_parts_memory.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/metrics/expired_histograms_array.h"
 #include "chrome/browser/metrics/shutdown_watcher_helper.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/performance_manager/public/chrome_browser_main_extra_parts_performance_manager.h"
-#include "chrome/browser/performance_monitor/chrome_browser_main_extra_parts_performance_monitor.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/sessions/chrome_serialized_navigation_driver.h"
-#include "chrome/browser/shell_integration.h"
 #include "chrome/browser/ui/actions/chrome_actions.h"
 #include "chrome/browser/ui/color/chrome_color_mixers.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
@@ -85,10 +79,6 @@
 #include "components/embedder_support/origin_trials/component_updater_utils.h"
 #include "components/embedder_support/origin_trials/origin_trials_settings_storage.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
-#include "components/language/content/browser/geo_language_provider.h"
-#include "components/language/core/browser/language_usage_metrics.h"
-#include "components/language/core/browser/pref_names.h"
-#include "components/language/core/common/language_util.h"
 #include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/metrics/expired_histogram_util.h"
 #include "components/offline_pages/buildflags/buildflags.h"
@@ -112,7 +102,6 @@
 #include "net/base/data_url.h"
 #include "net/base/net_module.h"
 #include "pdf/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
@@ -124,34 +113,20 @@
 
 // Per-platform #include blocks, in alphabetical order.
 
-#include <vector>
-
-#include "chrome/browser/headless/chrome_browser_main_extra_parts_headless.h"
-#include "chrome/browser/lifetime/smart_restart_metrics_observer.h"
+#include "components/headless/clipboard/headless_clipboard.h"
 #include "chrome/browser/resources_integrity.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
-
-#if !BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_RLZ)
-#include "base/time/time.h"
-#endif
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#endif
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 #include "base/check_op.h"
 #endif
 
-
 #if BUILDFLAG(IS_LINUX)
-#include "chrome/browser/first_run/upgrade_util_linux.h"
 #include "chrome/browser/ui/views/chrome_browser_main_extra_parts_views_linux.h"
 #endif
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#include "chrome/browser/headless/headless_mode_metrics.h"  // nogncheck
-#include "chrome/browser/headless/headless_mode_util.h"     // nogncheck
+#include "chrome/browser/headless/headless_mode_util.h"
 #include "chrome/browser/metrics/desktop_session_duration/desktop_session_duration_tracker.h"
 #include "chrome/browser/metrics/desktop_session_duration/touch_ui_controller_stats_tracker.h"
 #include "components/headless/select_file_dialog/headless_select_file_dialog.h"
@@ -159,14 +134,10 @@
 #include "ui/gfx/switches.h"
 #endif
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-#include "chrome/browser/first_run/upgrade_util.h"
-#endif
-
 #if BUILDFLAG(IS_MAC)
 #include <Security/Security.h>
 
-#include "chrome/browser/mac/chrome_browser_main_extra_parts_mac.h"
+#include "ui/display/screen.h"
 #include "chrome/browser/ui/cocoa/keystone_infobar_delegate.h"
 #include "chrome/browser/ui/ui_features.h"
 
@@ -180,7 +151,6 @@
     BUILDFLAG(CHROME_FOR_TESTING)
 #include "base/logging.h"
 #endif
-
 
 // Feature-specific #includes, in alphabetical order.
 
@@ -219,13 +189,6 @@
 #include "chrome/browser/chrome_process_singleton.h"
 #endif  // BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 
-#if BUILDFLAG(ENABLE_RLZ) && !BUILDFLAG(IS_CHROMEOS)
-#include <cmath>
-
-#include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
-#include "components/rlz/rlz_tracker.h"  // nogncheck crbug.com/1125897
-#endif
-
 #if defined(TOOLKIT_VIEWS)
 #include "chrome/browser/ui/views/chrome_browser_main_extra_parts_views.h"
 #endif
@@ -245,9 +208,8 @@
 #endif
 
 #if BUILDFLAG(IS_LINUX)
-#include "chrome/browser/chrome_browser_main_extra_parts_linux.h"
-#elif BUILDFLAG(IS_OZONE)
-#include "chrome/browser/chrome_browser_main_extra_parts_ozone.h"
+#include "chrome/browser/lifetime/application_lifetime_desktop.h"
+#include "ui/ozone/public/ozone_platform.h"
 #endif
 
 namespace {
@@ -288,16 +250,6 @@ OSStatus KeychainCallback(SecKeychainEvent keychain_event,
 }
 #endif
 
-void DisallowKeyedServiceFactoryRegistration() {
-  // From this point, do not allow KeyedServiceFactories to be registered, all
-  // factories should be registered in the main registration function
-  // `ChromeBrowserMainExtraPartsProfiles::EnsureBrowserContextKeyedServiceFactoriesBuilt()`.
-  BrowserContextDependencyManager::GetInstance()
-      ->DisallowKeyedServiceFactoryRegistration(
-          "ChromeBrowserMainExtraPartsProfiles::"
-          "EnsureBrowserContextKeyedServiceFactoriesBuilt()");
-}
-
 void StartWatchingForProcessShutdownHangs() {
   // This HangWatcher scope is covering the shutdown phase up to the end of the
   // process. Intentionally leak this instance so that it is not destroyed
@@ -308,155 +260,29 @@ void StartWatchingForProcessShutdownHangs() {
   std::ignore = watcher;
 }
 
-// A small ChromeBrowserMainExtraParts that invokes a callback when threads are
-// ready. Used to initialize ChromeContentBrowserClient data that needs the UI
-// thread.
-class ChromeBrowserMainExtraPartsThreadNotifier final
-    : public ChromeBrowserMainExtraParts {
- public:
-  explicit ChromeBrowserMainExtraPartsThreadNotifier(
-      base::OnceClosure threads_ready_closure)
-      : threads_ready_closure_(std::move(threads_ready_closure)) {}
-
-  // ChromeBrowserMainExtraParts:
-  void PostCreateThreads() final { std::move(threads_ready_closure_).Run(); }
-
- private:
-  base::OnceClosure threads_ready_closure_;
-};
-
 }  // namespace
-
-// ChromeBrowserMainParts::ProfileInitManager ----------------------------------
-
-// Runs `CallPostProfileInit()` on all existing and future profiles, the
-// primary profile is processed first.
-class ChromeBrowserMainParts::ProfileInitManager
-    : public ProfileManagerObserver {
- public:
-  ProfileInitManager(ChromeBrowserMainParts* browser_main,
-                     Profile* initial_profile);
-  ~ProfileInitManager() override;
-
-  ProfileInitManager(const ProfileInitManager&) = delete;
-  ProfileInitManager& operator=(const ProfileInitManager&) = delete;
-
-  // ProfileManagerObserver:
-  void OnProfileAdded(Profile* profile) override;
-  void OnProfileManagerDestroying() override;
-
- private:
-  base::ScopedObservation<ProfileManager, ProfileManagerObserver>
-      profile_manager_observer_{this};
-  // Raw pointer. This is safe because `ChromeBrowserMainParts` owns `this`.
-  const raw_ptr<ChromeBrowserMainParts> browser_main_;
-};
-
-ChromeBrowserMainParts::ProfileInitManager::ProfileInitManager(
-    ChromeBrowserMainParts* browser_main,
-    Profile* initial_profile)
-    : browser_main_(browser_main) {
-  browser_main_->CallPostProfileInit(initial_profile);
-
-  // Run `CallPostProfileInit()` on the other existing and future profiles.
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  // Register the observer first, in case `OnProfileAdded()` causes a creation.
-  profile_manager_observer_.Observe(profile_manager);
-  for (auto* profile : profile_manager->GetLoadedProfiles()) {
-    DCHECK(profile);
-    if (profile == initial_profile) {
-      continue;
-    }
-    OnProfileAdded(profile);
-  }
-}
-
-ChromeBrowserMainParts::ProfileInitManager::~ProfileInitManager() = default;
-
-void ChromeBrowserMainParts::ProfileInitManager::OnProfileAdded(
-    Profile* profile) {
-  if (profile->IsSystemProfile() || profile->IsGuestSession()) {
-    // Ignore the system profile that is used for displaying the profile picker,
-    // and the "parent" guest profile. `CallPostProfileInit()` should be called
-    // only for profiles that are used for browsing.
-    return;
-  }
-
-
-  browser_main_->CallPostProfileInit(profile);
-}
-
-void ChromeBrowserMainParts::ProfileInitManager::OnProfileManagerDestroying() {
-  profile_manager_observer_.Reset();
-}
-
-// BrowserMainParts ------------------------------------------------------------
 
 // static
 std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
+    std::unique_ptr<VimbrowserHost> host,
     base::OnceClosure threads_ready_closure) {
+  CHECK(host);
 #if BUILDFLAG(IS_MAC)
   auto main_parts = std::make_unique<ChromeBrowserMainPartsMac>();
+  main_parts->views_ = std::make_unique<ChromeBrowserMainExtraPartsViews>();
 #else
   auto main_parts = std::make_unique<ChromeBrowserMainPartsLinux>();
+  main_parts->views_ = std::make_unique<ChromeBrowserMainExtraPartsViewsLinux>();
 #endif
-
-  main_parts->AddParts(
-      std::make_unique<ChromeBrowserMainExtraPartsThreadNotifier>(
-          std::move(threads_ready_closure)));
-
-  AddProfilesExtraParts(main_parts.get());
-
-#if defined(TOOLKIT_VIEWS)
-#if BUILDFLAG(IS_LINUX)
-  main_parts->AddParts(
-      std::make_unique<ChromeBrowserMainExtraPartsViewsLinux>());
-#else
-  main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsViews>());
-#endif
-#endif
-
-#if BUILDFLAG(IS_MAC)
-  main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsMac>());
-#endif
-
-
-#if BUILDFLAG(IS_LINUX)
-  main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsLinux>());
-#elif BUILDFLAG(IS_OZONE)
-  main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsOzone>());
-#endif
-
-  main_parts->AddParts(
-      std::make_unique<ChromeBrowserMainExtraPartsPerformanceMonitor>());
-
-  main_parts->AddParts(
-      std::make_unique<ChromeBrowserMainExtraPartsPerformanceManager>());
-
-  main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsMemory>());
-
-  // vimbrowser: no ChromeBrowserMainExtraPartsMetrics (local-only power,
-  // memory, tab-stats and hardware histograms nothing reads).
-
-  main_parts->AddParts(
-      std::make_unique<headless::ChromeBrowserMainExtraPartsHeadless>());
-
-  // Always add ChromeBrowserMainExtraPartsGpu last to make sure
-  // GpuDataManager initialization could pick up about:flags settings.
-  main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsGpu>());
-
-
+  main_parts->performance_manager_ =
+      std::make_unique<ChromeBrowserMainExtraPartsPerformanceManager>();
+  main_parts->host_ = std::move(host);
+  main_parts->threads_ready_closure_ = std::move(threads_ready_closure);
   return main_parts;
 }
 
 ChromeBrowserMainParts::ChromeBrowserMainParts() = default;
-
-ChromeBrowserMainParts::~ChromeBrowserMainParts() {
-  // Delete parts in the reverse of the order they were added.
-  while (!chrome_extra_parts_.empty()) {
-    chrome_extra_parts_.pop_back();
-  }
-}
+ChromeBrowserMainParts::~ChromeBrowserMainParts() = default;
 
 void ChromeBrowserMainParts::RecordBrowserStartupTime() {
   // Don't record any metrics if UI was displayed before this point e.g.
@@ -479,18 +305,16 @@ void ChromeBrowserMainParts::RecordBrowserStartupTime() {
 // -----------------------------------------------------------------------------
 // TODO(viettrungluu): move more/rest of BrowserMain() into BrowserMainParts.
 
-
 // content::BrowserMainParts implementation ------------------------------------
 
 int ChromeBrowserMainParts::PreEarlyInitialization() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreEarlyInitialization");
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PreEarlyInitialization();
-  }
+#if BUILDFLAG(IS_MAC)
+  screen_ = std::make_unique<display::ScopedNativeScreen>();
+#endif
 
   browser_process_ = std::make_unique<BrowserProcessImpl>(
       *ChromeFeatureListCreator::GetInstance());
-
 
   bool failed_to_load_resource_bundle = false;
   const int load_local_state_result =
@@ -510,23 +334,14 @@ int ChromeBrowserMainParts::PreEarlyInitialization() {
   return load_local_state_result;
 }
 
-void ChromeBrowserMainParts::PostEarlyInitialization() {
-  TRACE_EVENT0("startup", "ChromeBrowserMainParts::PostEarlyInitialization");
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PostEarlyInitialization();
-  }
-}
-
 void ChromeBrowserMainParts::ToolkitInitialized() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::ToolkitInitialized");
 
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->ToolkitInitialized();
-  }
+  views_->ToolkitInitialized();
+  host_->ToolkitInitialized();
 
-  // Comes after the extra parts' calls since on GTK that builds the native
-  // theme that, in turn, adds the GTK core color mixer; core mixers should all
-  // be added before we add chrome mixers.
+  // GTK adds its core mixer while Views creates the native theme.
+  // Install browser mixers only after that has happened.
   ui::ColorProviderManager::Get().AppendColorProviderInitializer(
       base::BindRepeating(color::AddComponentsColorMixers));
   ui::ColorProviderManager::Get().AppendColorProviderInitializer(
@@ -537,10 +352,6 @@ void ChromeBrowserMainParts::ToolkitInitialized() {
 
 void ChromeBrowserMainParts::PreCreateMainMessageLoop() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreCreateMainMessageLoop");
-
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PreCreateMainMessageLoop();
-  }
 
   updater::SchedulePeriodicTasks(
 #if BUILDFLAG(IS_MAC) && BUILDFLAG(ENABLE_UPDATER)
@@ -568,9 +379,14 @@ void ChromeBrowserMainParts::PostCreateMainMessageLoop() {
     device_event_log::Initialize(0 /* default max entries */);
   }
 
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PostCreateMainMessageLoop();
-  }
+#if BUILDFLAG(IS_LINUX)
+  ui::OzonePlatform::GetInstance()->PostCreateMainMessageLoop(
+      base::BindOnce([] {
+        chrome::SessionEnding();
+        LOG(FATAL) << "Browser failed to shut down.";
+      }),
+      content::GetUIThreadTaskRunner({content::BrowserTaskType::kUserInput}));
+#endif
 }
 
 int ChromeBrowserMainParts::PreCreateThreads() {
@@ -583,9 +399,10 @@ int ChromeBrowserMainParts::PreCreateThreads() {
   result_code_ = PreCreateThreadsImpl();
 
   if (result_code_ == content::RESULT_CODE_NORMAL_EXIT) {
-    for (auto& chrome_extra_part : chrome_extra_parts_) {
-      chrome_extra_part->PreCreateThreads();
-    }
+    views_->PreCreateThreads();
+    // Settings that affect GPU startup must be in place before this point.
+    DCHECK(!content::GpuDataManager::Initialized());
+    content::GpuDataManager::GetInstance();
   }
 
   // Create an instance of GpuModeManager to watch gpu mode pref change.
@@ -644,14 +461,12 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
 
   PrefService* local_state = browser_process_->local_state();
 
-
   {
     TRACE_EVENT0(
         "startup",
         "ChromeBrowserMainParts::PreCreateThreadsImpl:InitBrowserProcessImpl");
     browser_process_->Init();
   }
-
 
   // Reset the command line in the crash report details, since we may have
   // just changed it to include experiments.
@@ -746,7 +561,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
         network::switches::kLocalNetworkAccessPermissionsPolicyDefaultEnabled);
   }
 
-
   // ChromeOS needs ui::ResourceBundle::InitSharedInstance to be called before
   // this.
   browser_process_->PreCreateThreads();
@@ -792,9 +606,8 @@ void ChromeBrowserMainParts::PostCreateThreads() {
   base::trace_event::EmitNamedTrigger(
       base::trace_event::kStartupTracingTriggerName);
 
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PostCreateThreads();
-  }
+  std::move(threads_ready_closure_).Run();
+  performance_manager_->PostCreateThreads();
 }
 
 int ChromeBrowserMainParts::PreMainMessageLoopRun() {
@@ -802,22 +615,12 @@ int ChromeBrowserMainParts::PreMainMessageLoopRun() {
 
   result_code_ = PreMainMessageLoopRunImpl();
 
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PreMainMessageLoopRun();
+  if (result_code_ == content::RESULT_CODE_NORMAL_EXIT) {
+    host_->PrepareMainLoop();
   }
 
   return result_code_;
 }
-
-// PreMainMessageLoopRun calls these extra stages in the following order:
-//  PreMainMessageLoopRunImpl()
-//   ... initial setup.
-//   PreProfileInit()
-//   ... additional setup, including CreateProfile()
-//   PostProfileInit()
-//   ... additional setup
-//   PreBrowserStart()
-//   PostBrowserStart()
 
 void ChromeBrowserMainParts::PreProfileInit() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreProfileInit");
@@ -825,11 +628,12 @@ void ChromeBrowserMainParts::PreProfileInit() {
   media::AudioManager::SetGlobalAppName(
       l10n_util::GetStringUTF8(IDS_SHORT_PRODUCT_NAME));
 
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PreProfileInit();
-  }
+  RegisterVimbrowserProfileServices();
+  views_->PreProfileInit();
 
-  DisallowKeyedServiceFactoryRegistration();
+  BrowserContextDependencyManager::GetInstance()
+      ->DisallowKeyedServiceFactoryRegistration(
+          "RegisterVimbrowserProfileServices()");
 
 #if BUILDFLAG(ENABLE_EXTENSIONS)
   javascript_dialog_extensions_client::InstallClient();
@@ -851,62 +655,10 @@ void ChromeBrowserMainParts::PreProfileInit() {
 #endif
 }
 
-void ChromeBrowserMainParts::CallPostProfileInit(Profile* profile) {
-  DCHECK(profile);
-  bool is_initial_profile = !initialized_initial_profile_;
-  initialized_initial_profile_ = true;
-
-  PostProfileInit(profile, is_initial_profile);
-}
-
-void ChromeBrowserMainParts::PostProfileInit(Profile* profile,
-                                             bool is_initial_profile) {
-  if (is_initial_profile) {
-    TRACE_EVENT0("startup", "ChromeBrowserMainParts::PostProfileInit");
-  }
-
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PostProfileInit(profile, is_initial_profile);
-  }
-
-
-#if BUILDFLAG(ENABLE_RLZ) && !BUILDFLAG(IS_CHROMEOS)
-  if (is_initial_profile) {
-    // Init the RLZ library. This just binds the dll and schedules a task on the
-    // file thread to be run sometime later. If this is the first run we record
-    // the installation event.
-    int ping_delay =
-        profile->GetPrefs()->GetInteger(prefs::kRlzPingDelaySeconds);
-    // Negative ping delay means to send ping immediately after a first search
-    // is recorded.
-    rlz::RLZTracker::SetRlzDelegate(
-        std::make_unique<ChromeRLZTrackerDelegate>());
-    rlz::RLZTracker::InitRlzDelayed(
-        first_run::IsChromeFirstRun(), ping_delay < 0,
-        base::Seconds(abs(ping_delay)),
-        ChromeRLZTrackerDelegate::IsGoogleDefaultSearch(profile),
-        ChromeRLZTrackerDelegate::IsGoogleHomepage(profile),
-        ChromeRLZTrackerDelegate::IsGoogleInStartpages(profile));
-  }
-#endif
-
-  language::LanguageUsageMetrics::RecordAcceptLanguages(
-      profile->GetPrefs()->GetString(language::prefs::kAcceptLanguages));
-// On ChromeOS results in a crash. https://crbug.com/1151558
-  language::LanguageUsageMetrics::RecordPageLanguages(
-      *UrlLanguageHistogramFactory::GetForBrowserContext(profile));
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  if (headless::IsHeadlessMode()) {
-    headless::ReportHeadlessActionMetrics();
-  }
-#endif
-}
-
 void ChromeBrowserMainParts::PreBrowserStart() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreBrowserStart");
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PreBrowserStart();
+  if (headless::IsHeadlessMode()) {
+    headless::SetHeadlessClipboardForCurrentThread();
   }
 
   if (base::FeatureList::IsEnabled(features::kReportPakFileIntegrity)) {
@@ -916,25 +668,16 @@ void ChromeBrowserMainParts::PreBrowserStart() {
 
 void ChromeBrowserMainParts::PostBrowserStart() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PostBrowserStart");
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PostBrowserStart();
-  }
+  performance_manager_->PostBrowserStart();
+  host_->StartAcceptingRelaunches();
 
-  // to reduce the impact on startup time.
+  // Delay WebRTC log expiry until the initial page has had time to start.
   content::GetUIThreadTaskRunner({})->PostDelayedTask(
       FROM_HERE,
       base::BindOnce(&WebRtcLogUtil::DeleteOldWebRtcLogFilesForLoadedProfiles),
       base::Minutes(1));
 
-
   AfterStartupTaskUtils::StartMonitoringStartup();
-
-  // Initialize the observer for smart restart metrics on desktop.
-  if (base::FeatureList::IsEnabled(features::kSmartRestartMetrics)) {
-    smart_restart_metrics_observer_ =
-        std::make_unique<smart_restart::SmartRestartMetricsObserver>(
-            UpgradeDetector::GetInstance());
-  }
 }
 
 int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
@@ -942,12 +685,9 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
 
   SCOPED_UMA_HISTOGRAM_LONG_TIMER("Startup.PreMainMessageLoopRunImplLongTime");
 
-
-
   // Do any initializing in the browser process that requires all threads
   // running.
   browser_process_->PreMainMessageLoopRun();
-
 
   // In headless mode provide alternate SelectFileDialog factory overriding
   // any platform specific SelectFileDialog implementation that may have been
@@ -966,58 +706,11 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   }
 #endif
 
-#if !BUILDFLAG(ENABLE_CEF)
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kMakeDefaultBrowser)) {
-    bool is_managed = g_browser_process->local_state()->IsManagedPreference(
-        prefs::kDefaultBrowserSettingEnabled);
-    if (is_managed && !g_browser_process->local_state()->GetBoolean(
-                          prefs::kDefaultBrowserSettingEnabled)) {
-      return static_cast<int>(CHROME_RESULT_CODE_ACTION_DISALLOWED_BY_POLICY);
-    }
-
-    return shell_integration::SetAsDefaultBrowser()
-               ? static_cast<int>(content::RESULT_CODE_NORMAL_EXIT)
-               : static_cast<int>(CHROME_RESULT_CODE_SHELL_INTEGRATION_FAILED);
-  }
-#endif  // !BUILDFLAG(ENABLE_CEF)
-
 #if defined(USE_AURA)
   // Make sure aura::Env has been initialized.
   CHECK(aura::Env::GetInstance());
 #endif
 
-#if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
-  // We must call DoUpgradeTasks now that we own the browser singleton to
-  // finish upgrade tasks (swap) and relaunch if necessary.
-  if (upgrade_util::DoUpgradeTasks(*base::CommandLine::ForCurrentProcess())) {
-    return CHROME_RESULT_CODE_NORMAL_EXIT_UPGRADE_RELAUNCHED;
-  }
-#endif
-
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING) && !BUILDFLAG(IS_ANDROID)
-  // Begin relaunch processing immediately if User Data migration is required
-  // to handle a version downgrade.
-  if (downgrade_manager_.PrepareUserDataDirectoryForCurrentVersion(
-          user_data_dir_)) {
-    return CHROME_RESULT_CODE_DOWNGRADE_AND_RELAUNCH;
-  }
-  downgrade_manager_.UpdateLastVersion(user_data_dir_);
-#endif
-
-#if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
-  // Check if there is any machine level Chrome installed on the current
-  // machine. If yes and the current Chrome process is user level, we do not
-  // allow the user level Chrome to run. So we notify the user and uninstall
-  // user level Chrome.
-  // Note this check needs to happen here (after the process singleton was
-  // obtained but before potentially creating the first run sentinel).
-  if (ChromeBrowserMainPartsWin::CheckMachineLevelInstall()) {
-    return CHROME_RESULT_CODE_MACHINE_LEVEL_INSTALL_EXISTS;
-  }
-#endif
-
-  // Desktop construction occurs here, (required before profile creation).
   PreProfileInit();
 
   Profile* profile = LoadPrimaryProfile(*browser_process_->profile_manager());
@@ -1029,43 +722,20 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   // grabbed (where enabled) and no early return paths were otherwise hit above.
   first_run::CreateSentinelIfNeeded();
 
-  // Post-profile init ---------------------------------------------------------
-
-  if (base::FeatureList::IsEnabled(features::kGeoLanguage) ||
-      language::GetOverrideLanguageModel() ==
-          language::OverrideLanguageModel::GEO) {
-    language::GeoLanguageProvider::GetInstance()->StartUp(
-        browser_process_->local_state());
-  }
-
-  // Needs to be done before PostProfileInit, since login manager on CrOS is
-  // called inside PostProfileInit.
+  // Make privileged routes and the debugger ready before exposing the
+  // primary request context to CEF.
   content::WebUIControllerFactory::RegisterFactory(
       ChromeWebUIControllerFactory::GetInstance());
   RegisterChromeWebUIConfigs();
   RegisterChromeUntrustedWebUIConfigs();
-
-
-  // Needs to be done before PostProfileInit, to allow connecting DevTools
-  // before WebUI for the CrOS login that can be called inside PostProfileInit
   g_browser_process->CreateDevToolsProtocolHandler();
-#if !BUILDFLAG(ENABLE_CEF)
-  // vimbrowser: DevTools only opens docked in the client, which the auto
-  // opener (a DevToolsWindow per new tab) can't do.
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          ::switches::kAutoOpenDevToolsForTabs)) {
-    g_browser_process->CreateDevToolsAutoOpener();
-  }
-#endif
 
-  // Needs to be done before PostProfileInit, since the SODA Installer setup is
-  // called inside PostProfileInit and depends on it.
   if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kDisableComponentUpdate)) {
     component_updater::RegisterComponentsForUpdate();
   }
 
-  profile_init_manager_ = std::make_unique<ProfileInitManager>(this, profile);
+  host_->OpenPrimaryContext(*profile);
 
   // Configure modules that need access to resources.
   net::NetModule::SetResourceProvider(ChromeNetResourceProvider);
@@ -1108,17 +778,10 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
 
   PreBrowserStart();
 
-  // We are in regular browser boot sequence. Open initial tabs and enter the
-  // main message loop.
   // Consume the restart flag after the primary storage partition has read
   // its cookie restoration settings. Later contexts start independently.
   browser_process_->local_state()->SetBoolean(prefs::kWasRestarted, false);
   PostBrowserStart();
-
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-  // Clean up old user data directory, snapshots and disk cache directory.
-  downgrade_manager_.DeleteMovedUserDataSoon(user_data_dir_);
-#endif
 
   // This should be invoked as close as possible to the start of the browser's
   // main loop, but before the end of PreMainMessageLoopRun in order for
@@ -1163,9 +826,7 @@ void ChromeBrowserMainParts::PostMainMessageLoopRun() {
     shutdown_watcher_->Arm(kShutdownHangDelay);
   }
 
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PostMainMessageLoopRun();
-  }
+  performance_manager_->PostMainMessageLoopRun();
 
 #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
   ChromeProcessSingleton::GetInstance()->Cleanup();
@@ -1176,9 +837,6 @@ void ChromeBrowserMainParts::PostMainMessageLoopRun() {
 }
 
 void ChromeBrowserMainParts::PostDestroyThreads() {
-  for (auto& chrome_extra_part : chrome_extra_parts_) {
-    chrome_extra_part->PostDestroyThreads();
-  }
 
   browser_shutdown::RestartMode restart_mode =
       browser_shutdown::RestartMode::kNoRestart;
@@ -1195,32 +853,10 @@ void ChromeBrowserMainParts::PostDestroyThreads() {
 
   browser_process_->PostDestroyThreads();
 
-  profile_init_manager_.reset();
-
-
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-  if (result_code_ == CHROME_RESULT_CODE_DOWNGRADE_AND_RELAUNCH) {
-    // Process a pending User Data downgrade before restarting.
-    downgrade_manager_.ProcessDowngrade(user_data_dir_);
-
-    // It's impossible for there to also be a user-driven relaunch since the
-    // browser never fully starts in this case.
-    DCHECK(!restart_last_session_);
-    restart_mode = browser_shutdown::RestartMode::kRestartThisSession;
-  }
-#endif
-
   // From this point, the BrowserProcess class is no longer alive.
   browser_process_.reset();
 
   browser_shutdown::ShutdownPostThreadsStop(restart_mode);
 
   device_event_log::Shutdown();
-}
-
-// Public members:
-
-void ChromeBrowserMainParts::AddParts(
-    std::unique_ptr<ChromeBrowserMainExtraParts> parts) {
-  chrome_extra_parts_.push_back(std::move(parts));
 }

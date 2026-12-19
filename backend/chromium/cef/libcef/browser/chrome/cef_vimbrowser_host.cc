@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "cef/libcef/browser/chrome/chrome_browser_main_extra_parts_cef.h"
+#include "cef/libcef/browser/chrome/cef_vimbrowser_host.h"
 
 #include <tuple>
 #include <utility>
@@ -72,35 +72,30 @@ bool OnRelaunch(base::CommandLine command_line, const base::FilePath& cwd) {
 }  // namespace
 #endif  // BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 
-ChromeBrowserMainExtraPartsCef::ChromeBrowserMainExtraPartsCef() = default;
+CefVimbrowserHost::CefVimbrowserHost() = default;
 
-ChromeBrowserMainExtraPartsCef::~ChromeBrowserMainExtraPartsCef() = default;
+CefVimbrowserHost::~CefVimbrowserHost() = default;
 
-void ChromeBrowserMainExtraPartsCef::PostProfileInit(Profile* profile,
-                                                     bool is_initial_profile) {
-  if (!is_initial_profile) {
-    return;
-  }
-
+void CefVimbrowserHost::OpenPrimaryContext(Profile& profile) {
   CefRequestContextSettings settings;
   CefContext::Get()->PopulateGlobalRequestContextSettings(&settings);
 
   // Use the existing path for the initial profile.
-  CefString(&settings.cache_path) = profile->GetPath().value();
+  CefString(&settings.cache_path) = profile.GetPath().value();
 
   // Create the global RequestContext.
   global_request_context_ =
       CefRequestContextImpl::CreateGlobalRequestContext(settings);
 }
 
-void ChromeBrowserMainExtraPartsCef::PostBrowserStart() {
+void CefVimbrowserHost::StartAcceptingRelaunches() {
 #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
   ChromeProcessSingleton::GetInstance()->Unlock(
       base::BindRepeating(&OnRelaunch));
 #endif
 }
 
-void ChromeBrowserMainExtraPartsCef::PreMainMessageLoopRun() {
+void CefVimbrowserHost::PrepareMainLoop() {
   // Register custom schemes with ChildProcessSecurityPolicy now that
   // FeatureList has been initialized.
   CefAppManager::Get()->RegisterCustomSchemesWithPolicy();
@@ -120,7 +115,7 @@ void ChromeBrowserMainExtraPartsCef::PreMainMessageLoopRun() {
   permission_prompt::RegisterCreateCallback();
 }
 
-void ChromeBrowserMainExtraPartsCef::ToolkitInitialized() {
+void CefVimbrowserHost::ToolkitInitialized() {
   // Override the default Chrome client.
   SetConstrainedWindowViewsClient(CreateAlloyConstrainedWindowViewsClient(
       CreateChromeConstrainedWindowViewsClient()));

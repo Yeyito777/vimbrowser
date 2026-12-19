@@ -51,6 +51,7 @@
 #include "ui/base/clipboard/clipboard_metadata.h"
 
 class ChromeContentBrowserClientParts;
+class VimbrowserHost;
 class PrefRegistrySimple;
 class ScopedKeepAlive;
 
@@ -157,8 +158,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   static void DisableAdvancedProtectionCachingForTests();
 
   // content::ContentBrowserClient:
-  std::unique_ptr<content::BrowserMainParts> CreateBrowserMainParts(
-      bool is_integration_test) override;
   void PostAfterStartupTask(
       const base::Location& from_here,
       const scoped_refptr<base::SequencedTaskRunner>& task_runner,
@@ -1007,6 +1006,9 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::string GetDnsTxtResolverUrlPrefix() override;
 
  protected:
+  std::unique_ptr<content::BrowserMainParts> BuildBrowserMainParts(
+      std::unique_ptr<VimbrowserHost> host);
+
   static bool HandleWebUI(GURL* url, content::BrowserContext* browser_context);
   static bool HandleWebUIReverse(GURL* url,
                                  content::BrowserContext* browser_context);

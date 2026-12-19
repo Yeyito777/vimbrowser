@@ -2,26 +2,24 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#ifndef CEF_LIBCEF_BROWSER_CHROME_CHROME_BROWSER_MAIN_EXTRA_PARTS_CEF_H_
-#define CEF_LIBCEF_BROWSER_CHROME_CHROME_BROWSER_MAIN_EXTRA_PARTS_CEF_H_
+#ifndef CEF_LIBCEF_BROWSER_CHROME_CEF_VIMBROWSER_HOST_H_
+#define CEF_LIBCEF_BROWSER_CHROME_CEF_VIMBROWSER_HOST_H_
 
 #include <memory>
 
 #include "base/task/single_thread_task_runner.h"
 #include "cef/libcef/browser/request_context_impl.h"
-#include "chrome/browser/chrome_browser_main_extra_parts.h"
+#include "chrome/browser/vimbrowser_host.h"
 
-// Wrapper that owns and initialize the browser memory-related extra parts.
-class ChromeBrowserMainExtraPartsCef : public ChromeBrowserMainExtraParts {
+// CEF state whose lifetime is bounded by the Content browser main loop.
+class CefVimbrowserHost final : public VimbrowserHost {
  public:
-  ChromeBrowserMainExtraPartsCef();
+  CefVimbrowserHost();
 
-  ChromeBrowserMainExtraPartsCef(const ChromeBrowserMainExtraPartsCef&) =
-      delete;
-  ChromeBrowserMainExtraPartsCef& operator=(
-      const ChromeBrowserMainExtraPartsCef&) = delete;
+  CefVimbrowserHost(const CefVimbrowserHost&) = delete;
+  CefVimbrowserHost& operator=(const CefVimbrowserHost&) = delete;
 
-  ~ChromeBrowserMainExtraPartsCef() override;
+  ~CefVimbrowserHost() override;
 
   CefRefPtr<CefRequestContextImpl> request_context() const {
     return global_request_context_;
@@ -39,10 +37,10 @@ class ChromeBrowserMainExtraPartsCef : public ChromeBrowserMainExtraParts {
   }
 
  private:
-  // ChromeBrowserMainExtraParts overrides.
-  void PostProfileInit(Profile* profile, bool is_initial_profile) override;
-  void PostBrowserStart() override;
-  void PreMainMessageLoopRun() override;
+  // VimbrowserHost:
+  void OpenPrimaryContext(Profile& profile) override;
+  void StartAcceptingRelaunches() override;
+  void PrepareMainLoop() override;
   void ToolkitInitialized() override;
 
   CefRefPtr<CefRequestContextImpl> global_request_context_;
@@ -55,4 +53,4 @@ class ChromeBrowserMainExtraPartsCef : public ChromeBrowserMainExtraParts {
   scoped_refptr<base::SingleThreadTaskRunner> user_blocking_task_runner_;
 };
 
-#endif  // CEF_LIBCEF_BROWSER_CHROME_CHROME_BROWSER_MAIN_EXTRA_PARTS_CEF_H_
+#endif  // CEF_LIBCEF_BROWSER_CHROME_CEF_VIMBROWSER_HOST_H_

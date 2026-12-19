@@ -90,8 +90,8 @@ source_set("browser_process") {
   ]
 }
 
-source_set("main_extra_parts") {
-  sources = [ "chrome_browser_main_extra_parts.h" ]
+source_set("vimbrowser_host") {
+  sources = [ "vimbrowser_host.h" ]
 }
 
 source_set("global_features") {
@@ -395,8 +395,6 @@ static_library("browser") {
     "media/output_protection_proxy.h",
     "media/unified_autoplay_config.cc",
     "media/unified_autoplay_config.h",
-    "memory/chrome_browser_main_extra_parts_memory.cc",
-    "memory/chrome_browser_main_extra_parts_memory.h",
     "memory/enterprise_memory_limit_evaluator.cc",
     "memory/enterprise_memory_limit_evaluator.h",
     "memory/enterprise_memory_limit_pref_observer.cc",
@@ -512,10 +510,6 @@ static_library("browser") {
     "performance_manager/policies/working_set_trimmer_policy.h",
     "performance_manager/public/chrome_browser_main_extra_parts_performance_manager.h",
     "performance_manager/public/chrome_content_browser_client_performance_manager_part.h",
-    "performance_monitor/chrome_browser_main_extra_parts_performance_monitor.cc",
-    "performance_monitor/chrome_browser_main_extra_parts_performance_monitor.h",
-    "performance_monitor/system_monitor.cc",
-    "performance_monitor/system_monitor.h",
     "platform_util_internal.cc",
     "platform_util_internal.h",
     "plugins/pdf_iframe_navigation_throttle.cc",
@@ -919,7 +913,7 @@ static_library("browser") {
     ":flags",
     ":font_pref",
     ":global_features",
-    ":main_extra_parts",
+    ":vimbrowser_host",
     ":shell_integration",
     ":unexpire_flags",
     "//base",
@@ -1563,16 +1557,12 @@ static_library("browser") {
     "first_run/first_run_features.cc",
     "first_run/first_run_features.h",
     "first_run/first_run_internal.h",
-    "headless/chrome_browser_main_extra_parts_headless.cc",
-    "headless/chrome_browser_main_extra_parts_headless.h",
     "lifetime/application_lifetime_desktop.cc",
     "lifetime/application_lifetime_desktop.h",
     "lifetime/browser_close_manager.cc",
     "lifetime/browser_close_manager.h",
     "lifetime/restartability_monitor.cc",
     "lifetime/restartability_monitor.h",
-    "lifetime/smart_restart_metrics_observer.cc",
-    "lifetime/smart_restart_metrics_observer.h",
     "media/audio_ducker.h",
     "memory/oom_memory_details.h",
     "metrics/browser_activity_watcher.cc",
@@ -2074,8 +2064,6 @@ static_library("browser") {
       "lifetime/application_lifetime_mac.mm",
       "mac/auth_session_request.h",
       "mac/auth_session_request.mm",
-      "mac/chrome_browser_main_extra_parts_mac.h",
-      "mac/chrome_browser_main_extra_parts_mac.mm",
       "mac/code_sign_clone_manager.h",
       "mac/code_sign_clone_manager.mm",
       "mac/dock.h",
@@ -2216,7 +2204,6 @@ static_library("browser") {
       "profiles/guest_mode_policy_handler.h",
     ]
     deps += [
-      "//chrome/browser/headless:metrics",
       "//chrome/browser/ui/views/session_restore_infobar",
       "//chrome/browser/ui/webui/updater:mojo_bindings",
       "//chrome/browser/updates:update_metrics",
@@ -2240,8 +2227,6 @@ static_library("browser") {
 
   if (is_linux) {
     sources += [
-      "chrome_browser_main_extra_parts_linux.cc",
-      "chrome_browser_main_extra_parts_linux.h",
       "download/download_status_updater_linux.cc",
       "first_run/first_run_internal_linux.cc",
       "first_run/upgrade_util_linux.cc",
@@ -2273,8 +2258,6 @@ static_library("browser") {
   if (is_posix) {
     sources += [
       "download/trusted_sources_manager_posix.cc",
-      "performance_monitor/metric_evaluator_helper_posix.cc",
-      "performance_monitor/metric_evaluator_helper_posix.h",
       "shutdown_signal_handlers_posix.cc",
       "shutdown_signal_handlers_posix.h",
     ]
@@ -2303,8 +2286,6 @@ static_library("browser") {
 
   if (enable_downgrade_processing) {
     sources += [
-      "downgrade/downgrade_manager.cc",
-      "downgrade/downgrade_manager.h",
       "downgrade/downgrade_prefs.cc",
       "downgrade/downgrade_prefs.h",
       "downgrade/downgrade_utils.cc",
@@ -2364,10 +2345,6 @@ static_library("browser") {
   }
 
   if (use_ozone) {
-    sources += [
-      "chrome_browser_main_extra_parts_ozone.cc",
-      "chrome_browser_main_extra_parts_ozone.h",
-    ]
     deps += [
       "//ui/events/ozone",
       "//ui/ozone",

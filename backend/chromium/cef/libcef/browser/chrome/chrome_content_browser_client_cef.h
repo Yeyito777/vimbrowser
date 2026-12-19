@@ -13,7 +13,7 @@
 #include "chrome/browser/chrome_content_browser_client.h"
 #include "content/public/browser/web_contents_view_delegate.h"
 
-class ChromeBrowserMainExtraPartsCef;
+class CefVimbrowserHost;
 
 // CEF override of ChromeContentBrowserClient.
 class ChromeContentBrowserClientCef : public ChromeContentBrowserClient {
@@ -155,7 +155,7 @@ class ChromeContentBrowserClientCef : public ChromeContentBrowserClient {
   static std::unique_ptr<content::WebContentsViewDelegate>
   CreateWebContentsViewDelegate(content::WebContents* web_contents);
 
-  raw_ptr<ChromeBrowserMainExtraPartsCef> browser_main_parts_ = nullptr;
+  raw_ptr<CefVimbrowserHost> host_services_ = nullptr;
 };
 
 #endif  // CEF_LIBCEF_BROWSER_CHROME_CHROME_CONTENT_BROWSER_CLIENT_CEF_

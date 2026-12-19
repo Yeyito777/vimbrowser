@@ -64,6 +64,7 @@
 #include "chrome/browser/btm/stateful_bounce_counter.h"
 #include "chrome/browser/child_process_host_flags.h"
 #include "chrome/browser/chrome_browser_main.h"
+#include "chrome/browser/vimbrowser_host.h"
 #include "chrome/browser/chrome_content_browser_client_binder_policies.h"
 #include "chrome/browser/chrome_content_browser_client_navigation_throttles.h"
 #include "chrome/browser/chrome_content_browser_client_parts.h"
@@ -1276,8 +1277,10 @@ void ChromeContentBrowserClient::MaybeProxyNetworkBoundRequest(
 }
 
 std::unique_ptr<content::BrowserMainParts>
-ChromeContentBrowserClient::CreateBrowserMainParts(bool is_integration_test) {
+ChromeContentBrowserClient::BuildBrowserMainParts(
+    std::unique_ptr<VimbrowserHost> host) {
   return ChromeBrowserMainParts::Create(
+      std::move(host),
       base::BindOnce(&ChromeContentBrowserClient::InitOnUIThread,
                      weak_factory_.GetWeakPtr()));
 }

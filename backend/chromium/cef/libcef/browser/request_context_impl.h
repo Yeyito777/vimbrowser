@@ -37,7 +37,7 @@ class CefRequestContextImpl : public CefRequestContext {
 
   // Creates the singleton global RequestContext. Called from
   // AlloyBrowserMainParts::PreMainMessageLoopRun and
-  // ChromeBrowserMainExtraPartsCef::PostProfileInit.
+  // CefVimbrowserHost::OpenPrimaryContext.
   static CefRefPtr<CefRequestContextImpl> CreateGlobalRequestContext(
       const CefRequestContextSettings& settings);
 

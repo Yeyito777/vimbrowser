@@ -175,11 +175,6 @@ void ChromeBrowserMainPartsMac::PreProfileInit() {
   }
 }
 
-void ChromeBrowserMainPartsMac::PostProfileInit(Profile* profile,
-                                                bool is_initial_profile) {
-  ChromeBrowserMainPartsPosix::PostProfileInit(profile, is_initial_profile);
-}
-
 void ChromeBrowserMainPartsMac::PostMainMessageLoopRun() {
   // The `ProfileManager` has been destroyed, so no new platform authentication
   // requests will be created.

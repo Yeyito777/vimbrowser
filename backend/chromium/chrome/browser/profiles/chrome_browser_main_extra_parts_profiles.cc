@@ -4,7 +4,6 @@
 
 #include "chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.h"
 
-#include <memory>
 #include <utility>
 
 #include "base/feature_list.h"
@@ -19,7 +18,6 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_lifetime_manager_factory.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate_factory.h"
 #include "chrome/browser/btm/btm_browser_signin_detector_factory.h"
-#include "chrome/browser/chrome_browser_main.h"
 #include "chrome/browser/client_hints/client_hints_factory.h"
 #include "chrome/browser/collaboration/collaboration_service_factory.h"
 #include "chrome/browser/collaboration/messaging/messaging_backend_service_factory.h"
@@ -226,32 +224,7 @@
 #include "chrome/browser/net/nss_service_factory.h"
 #endif
 
-void AddProfilesExtraParts(ChromeBrowserMainParts* main_parts) {
-  main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsProfiles>());
-}
-
-ChromeBrowserMainExtraPartsProfiles::ChromeBrowserMainExtraPartsProfiles() =
-    default;
-
-ChromeBrowserMainExtraPartsProfiles::~ChromeBrowserMainExtraPartsProfiles() =
-    default;
-
-// This method gets the instance of each ServiceFactory. We do this so that
-// each ServiceFactory initializes itself and registers its dependencies with
-// the global PreferenceDependencyManager. We need to have a complete
-// dependency graph when we create a profile so we can dispatch the profile
-// creation message to the services that want to create their services at
-// profile creation time.
-//
-// TODO(erg): This needs to be something else. I don't think putting every
-// FooServiceFactory here will scale or is desirable long term.
-//
-// TODO(crbug.com/40256109): Check how to simplify the approach of registering
-// every factory in this function.
-//
-// static
-void ChromeBrowserMainExtraPartsProfiles::
-    EnsureBrowserContextKeyedServiceFactoriesBuilt() {
+void RegisterVimbrowserProfileServices() {
   // ---------------------------------------------------------------------------
   // Redirect to those lists for factories that are part of those modules.
   // Module specific registration functions:
@@ -426,8 +399,4 @@ void ChromeBrowserMainExtraPartsProfiles::
 #if BUILDFLAG(ENABLE_EXTENSIONS)
 #endif
   WebDataServiceFactory::GetInstance();
-}
-
-void ChromeBrowserMainExtraPartsProfiles::PreProfileInit() {
-  EnsureBrowserContextKeyedServiceFactoriesBuilt();
 }

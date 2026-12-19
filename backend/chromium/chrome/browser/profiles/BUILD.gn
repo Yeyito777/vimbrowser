@@ -207,8 +207,6 @@ source_set("profile_util_impl") {
 
 source_set("profiles_extra_parts") {
   sources = [ "chrome_browser_main_extra_parts_profiles.h" ]
-
-  public_deps = [ "//chrome/browser:main_extra_parts" ]
 }
 
 source_set("profiles_extra_parts_impl") {
