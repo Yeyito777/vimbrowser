@@ -47,7 +47,15 @@ def check_graph(out, dawn):
         required += ["webgpu/gpu.cc", "webgpu/gpu_canvas_context.cc", "v8/v8_gpu.cc",
                      "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc"]
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
-    forbidden = []
+    # Do not infer capability absence from a disabled runtime flag alone.
+    forbidden = [
+        r"/renderer/modules/(app_banner|awc|badging|installation|installedapp|launch|"
+        r"subapps|web_install|webshare|window_controls_overlay)/",
+        r"/renderer/core/html/html_install_element\.cc$",
+        r"/content/browser/installedapp/|/installedapp/installed_app_provider\.mojom",
+        r"/v8/v8_(app_banner|before_install_prompt|html_install_element|launch_queue|"
+        r"related_application|share_data|sub_apps|web_install|window_controls_overlay)",
+    ]
     if not dawn:
         forbidden += [r"/modules/webgpu/", r"/platform/graphics/gpu/(webgpu_|dawn_)",
                       r"/webgl/.*_webgpu", r"/bindings/[^/]+/v8/v8_.*(gpu|wgsl)",

@@ -459,16 +459,6 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
           fullscreen_permission->allowWithoutGesture());
     }
 
-    case V8PermissionName::Enum::kWebAppInstallation: {
-      if (!RuntimeEnabledFeatures::WebAppInstallationEnabled(
-              ExecutionContext::From(script_state))) {
-        exception_state.ThrowTypeError(
-            "The Web App Install API is not enabled.");
-        return nullptr;
-      }
-      return CreatePermissionDescriptor(PermissionName::WEB_APP_INSTALLATION);
-    }
-
     case V8PermissionName::Enum::kLocalNetworkAccess:
       return CreatePermissionDescriptor(PermissionName::LOCAL_NETWORK_ACCESS);
 

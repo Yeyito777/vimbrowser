@@ -3,6 +3,22 @@ async function check({dawn, requireGL}) {
   const errors = [], gl = [];
   const expect = (ok, label) => { if (!ok) errors.push(label); };
   expect(isSecureContext, "insecure test origin");
+  for (const key of ["setAppBadge", "clearAppBadge", "share", "canShare", "getInstalledRelatedApps",
+                     "install", "subApps", "windowControlsOverlay"]) {
+    expect(!(key in navigator), "navigator." + key);
+  }
+  if ("document" in self) {
+    for (const key of ["onbeforeinstallprompt", "onappinstalled", "BeforeInstallPromptEvent",
+                       "SubApps", "LaunchQueue", "LaunchParams", "launchQueue", "WindowControlsOverlay",
+                       "HTMLInstallElement", "maximize", "minimize", "restore", "setResizable"]) {
+      expect(!(key in self), "window." + key);
+    }
+    expect(document.createElement("install") instanceof HTMLUnknownElement, "install tag");
+    expect("showPicker" in HTMLInputElement.prototype, "file picker");
+    expect("get" in navigator.credentials && "IdentityCredential" in self, "FedCM");
+    expect("documentPictureInPicture" in self, "document PiP");
+    expect("getUserMedia" in navigator.mediaDevices, "media devices");
+  }
   expect(("gpu" in navigator) === dawn, "navigator.gpu");
   for (const key of ["GPU", "GPUDevice", "GPUCanvasContext", "GPUTexture", "GPUBufferUsage"]) {
     expect((key in self) === dawn, key);

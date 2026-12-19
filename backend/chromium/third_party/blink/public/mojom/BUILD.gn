@@ -132,7 +132,6 @@ mojom("mojom_platform") {
     "input/stylus_writing_gesture.mojom",
     "input/touch_event.mojom",
     "installation/installation.mojom",
-    "installedapp/installed_app_provider.mojom",
     "installedapp/related_application.mojom",
     "interest_group/ad_auction_service.mojom",
     "interest_group/ad_display_size.mojom",

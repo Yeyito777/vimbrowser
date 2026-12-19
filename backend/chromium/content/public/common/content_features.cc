@@ -508,12 +508,6 @@ BASE_FEATURE_PARAM(bool,
 BASE_FEATURE(kInitialWebUISyncNavStartToCommit,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Kill switch for the GetInstalledRelatedApps API.
-BASE_FEATURE(kInstalledApp, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Allow Windows specific implementation for the GetInstalledRelatedApps API.
-BASE_FEATURE(kInstalledAppProvider, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // When enabled, derives isolate priority from the more granular process
 // priority (user-blocking, user-visible, best-effort) instead of renderer
 // visibility (visible, hidden).

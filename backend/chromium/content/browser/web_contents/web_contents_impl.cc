@@ -10186,26 +10186,6 @@ gfx::Size WebContentsImpl::GetSize() {
   return view_ ? view_->GetSize() : gfx::Size();
 }
 
-gfx::Rect WebContentsImpl::GetWindowsControlsOverlayRect() const {
-  return window_controls_overlay_rect_;
-}
-
-void WebContentsImpl::UpdateWindowControlsOverlay(
-    const gfx::Rect& bounding_rect) {
-  if (window_controls_overlay_rect_ == bounding_rect) {
-    return;
-  }
-
-  window_controls_overlay_rect_ = bounding_rect;
-
-  // Updates to the |window_controls_overlay_rect_| are sent via
-  // the VisualProperties message.
-  if (RenderWidgetHost* render_widget_host =
-          GetPrimaryMainFrame()->GetRenderWidgetHost()) {
-    render_widget_host->SynchronizeVisualProperties();
-  }
-}
-
 BrowserPluginEmbedder* WebContentsImpl::GetBrowserPluginEmbedder() const {
   return browser_plugin_embedder_.get();
 }

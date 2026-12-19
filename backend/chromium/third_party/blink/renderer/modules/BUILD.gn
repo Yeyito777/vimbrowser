@@ -50,11 +50,9 @@ component("modules") {
     "//third_party/blink/renderer/bindings/modules/v8",
     "//third_party/blink/renderer/modules/accessibility",
     "//third_party/blink/renderer/modules/animationworklet",
-    "//third_party/blink/renderer/modules/app_banner",
     "//third_party/blink/renderer/modules/audio_output_devices",
     "//third_party/blink/renderer/modules/background_fetch",
     "//third_party/blink/renderer/modules/background_sync",
-    "//third_party/blink/renderer/modules/badging",
     "//third_party/blink/renderer/modules/managed_device",
     "//third_party/blink/renderer/modules/beacon",
     "//third_party/blink/renderer/modules/broadcastchannel",
@@ -88,9 +86,7 @@ component("modules") {
     "//third_party/blink/renderer/modules/imagecapture",
     "//third_party/blink/renderer/modules/image_downloader",
     "//third_party/blink/renderer/modules/indexeddb",
-    "//third_party/blink/renderer/modules/installation",
     "//third_party/blink/renderer/modules/keyboard",
-    "//third_party/blink/renderer/modules/launch",
     "//third_party/blink/renderer/modules/locked_mode",
     "//third_party/blink/renderer/modules/locks",
     "//third_party/blink/renderer/modules/manifest",
@@ -121,40 +117,22 @@ component("modules") {
     "//third_party/blink/renderer/modules/srcobject",
     "//third_party/blink/renderer/modules/storage",
     "//third_party/blink/renderer/modules/storage_access",
-    "//third_party/blink/renderer/modules/subapps",
     "//third_party/blink/renderer/modules/vibration",
     "//third_party/blink/renderer/modules/video_rvfc",
     "//third_party/blink/renderer/modules/virtualkeyboard",
     "//third_party/blink/renderer/modules/wake_lock",
-    "//third_party/blink/renderer/modules/web_install",
     "//third_party/blink/renderer/modules/webaudio",
     "//third_party/blink/renderer/modules/webcodecs",
     "//third_party/blink/renderer/modules/webgl",
     "//third_party/blink/renderer/modules/webrtc",
-    "//third_party/blink/renderer/modules/webshare",
     "//third_party/blink/renderer/modules/websockets",
     "//third_party/blink/renderer/modules/webtransport",
-    "//third_party/blink/renderer/modules/window_controls_overlay",
     "//third_party/blink/renderer/modules/worklet",
   ]
 
   if (use_dawn) {
     sub_modules += [ "//third_party/blink/renderer/modules/webgpu" ]
   }
-
-  # This uses target_os rather than current_os (which is what is_android is set
-  # from) for the case of generating the v8 context snapshot for android. When
-  # generating the snapshot for android, blink is compiled with
-  # current_os="linux" and target_os="android". Using target_os is necessary as
-  # we need to compile in the same way as would happen when current_os="android".
-  sub_modules += [
-  ]
-
-  sub_modules += [ "//third_party/blink/renderer/modules/awc" ]
-
-  # Installed App (getInstalledRelatedApps) is excluded on iOS because the
-  # webapp infrastructure required for this API is not yet implemented.
-  sub_modules += [ "//third_party/blink/renderer/modules/installedapp" ]
 
   if (enable_compute_pressure) {
     sub_modules += [ "//third_party/blink/renderer/modules/compute_pressure" ]

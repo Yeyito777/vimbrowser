@@ -34,8 +34,6 @@ generated_callback_function_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_encoded_video_chunk_output_callback.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_file_system_observer_callback.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_file_system_observer_callback.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_launch_consumer.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_launch_consumer.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_lock_granted_callback.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_lock_granted_callback.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_media_session_action_handler.cc",
@@ -99,8 +97,6 @@ generated_dictionary_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_aac_encoder_config.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_analyser_options.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_analyser_options.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_app_banner_prompt_result.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_app_banner_prompt_result.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_audio_output_options.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_audio_output_options.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_audio_buffer_options.cc",
@@ -151,8 +147,6 @@ generated_dictionary_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_background_fetch_ui_options.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_background_sync_options.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_background_sync_options.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_before_install_prompt_event_init.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_before_install_prompt_event_init.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_begin_layer_options.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_begin_layer_options.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_biquad_filter_options.cc",
@@ -677,8 +671,6 @@ generated_dictionary_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sensor_error_event_init.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sensor_options.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sensor_options.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_share_data.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_share_data.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_source_buffer_config.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_source_buffer_config.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_spatial_sensor_options.cc",
@@ -705,10 +697,6 @@ generated_dictionary_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_event_init.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_usage_details.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_usage_details.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_add_params.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_add_params.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_list_result.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_list_result.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_subsample_entry.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_subsample_entry.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_svc_output_metadata.cc",
@@ -763,8 +751,6 @@ generated_dictionary_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_video_frame_init.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_wave_shaper_options.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_wave_shaper_options.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_web_install_result.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_web_install_result.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_web_transport_close_info.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_web_transport_close_info.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_web_transport_connection_stats.cc",
@@ -787,8 +773,6 @@ generated_dictionary_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_websocket_open_info.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_websocket_stream_options.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_websocket_stream_options.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_controls_overlay_geometry_change_event_init.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_controls_overlay_geometry_change_event_init.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_write_params.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_write_params.h",
 ]
@@ -807,8 +791,6 @@ generated_enumeration_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_availability_status.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_alpha_option.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_alpha_option.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_app_banner_prompt_outcome.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_app_banner_prompt_outcome.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_append_mode.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_append_mode.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_audio_context_latency_category.cc",
@@ -1091,8 +1073,6 @@ generated_enumeration_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_speech_synthesis_error_code.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_bucket_durability.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_bucket_durability.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_result_code.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_result_code.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_display_media_include_or_exclude.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_display_media_include_or_exclude.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_display_media_system_window_or_exclude.cc",
@@ -1199,8 +1179,6 @@ generated_interface_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_background_fetch_update_ui_event.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_base_audio_context.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_base_audio_context.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_before_install_prompt_event.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_before_install_prompt_event.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_biquad_filter_node.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_biquad_filter_node.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_blob_event.cc",
@@ -1483,10 +1461,6 @@ generated_interface_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_keyboard_layout_map.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_khr_parallel_shader_compile.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_khr_parallel_shader_compile.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_launch_params.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_launch_params.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_launch_queue.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_launch_queue.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_layout_worklet_global_scope.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_layout_worklet_global_scope.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_linear_acceleration_sensor.cc",
@@ -1817,8 +1791,6 @@ generated_interface_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_event.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_manager.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_manager.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_subtle_crypto.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_subtle_crypto.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sync_event.cc",
@@ -1969,10 +1941,6 @@ generated_interface_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_client.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_client.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_controls_overlay.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_controls_overlay.h",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_controls_overlay_geometry_change_event.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_window_controls_overlay_geometry_change_event.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_worker_global_scope.cc",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_worker_global_scope.h",
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_worker_navigator.cc",
@@ -2100,41 +2068,6 @@ generated_interface_sources_in_modules += webgpu_interface_sources
 generated_namespace_sources_in_modules += webgpu_namespace_sources
 generated_sync_iterator_sources_in_modules += webgpu_sync_iterator_sources
 generated_union_sources_in_modules += webgpu_union_sources
-
-# Installed App (getInstalledRelatedApps) is excluded on iOS because the
-# webapp infrastructure required for this API is not yet implemented.
-generated_dictionary_sources_in_modules += [
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_related_application.cc",
-  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_related_application.h",
-]
-
-# Direct Sockets
-# This uses target_os rather than current_os (which is what is_android is set
-# from) for the case of generating the v8 context snapshot for android. When
-# generating the snapshot for android, blink is compiled with
-# current_os="linux" and target_os="android". Using target_os is necessary as
-# we need to compile in the same way as would happen when current_os="android".
-generated_dictionary_sources_in_modules += [
-]
-generated_interface_sources_in_modules += [
-]
-generated_enumeration_sources_in_modules += [
-]
-
-# Smart Card
-# This uses target_os rather than current_os (which is what is_android is set
-# from) for the case of generating the v8 context snapshot for android. When
-# generating the snapshot for android, blink is compiled with
-# current_os="linux" and target_os="android". Using target_os is necessary as
-# we need to compile in the same way as would happen when current_os="android".
-generated_callback_function_sources_in_modules += [
-]
-generated_dictionary_sources_in_modules += [
-]
-generated_enumeration_sources_in_modules += [
-]
-generated_interface_sources_in_modules += [
-]
 
 generated_interface_extra_sources_in_modules = [
   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/init_idl_interfaces.cc",

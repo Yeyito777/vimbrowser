@@ -690,8 +690,6 @@ void EventTarget::AddedEventListener(
   if (document) {
     if (event_type == event_type_names::kAuxclick) {
       UseCounter::Count(*document, WebFeature::kAuxclickAddListenerCount);
-    } else if (event_type == event_type_names::kAppinstalled) {
-      UseCounter::Count(*document, WebFeature::kAppInstalledEventAddListener);
     } else if (event_util::IsPointerEventType(event_type)) {
       UseCounter::Count(*document, WebFeature::kPointerEventAddListenerCount);
     } else if (event_type == event_type_names::kSlotchange) {

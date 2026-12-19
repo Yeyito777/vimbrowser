@@ -41,7 +41,6 @@ enum PermissionName {
     "keyboard-lock",
     "pointer-lock",
     "fullscreen",
-    "web-app-installation",
     "local-network-access",
     "local-network",
     "loopback-network",
