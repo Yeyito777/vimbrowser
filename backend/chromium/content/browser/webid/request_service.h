@@ -55,7 +55,7 @@ using IdentityProviderDataPtr = scoped_refptr<content::IdentityProviderData>;
 using IdentityProviderGetInfo = AccountsFetcher::IdentityProviderGetInfo;
 using IdentityRequestAccountPtr =
     scoped_refptr<content::IdentityRequestAccount>;
-using MediationRequirement = ::password_manager::CredentialMediationRequirement;
+using MediationRequirement = ::blink::mojom::CredentialMediationRequirement;
 using RpMode = blink::mojom::RpMode;
 using TokenError = IdentityCredentialTokenError;
 

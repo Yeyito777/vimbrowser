@@ -38,7 +38,6 @@
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/renderer_host/back_forward_cache_can_store_document_result.h"
 #include "content/browser/renderer_host/local_network_access_util.h"
-#include "content/browser/service_worker/payment_handler_support.h"
 #include "content/browser/service_worker/service_worker_client.h"
 #include "content/browser/service_worker/service_worker_consts.h"
 #include "content/browser/service_worker/service_worker_container_host.h"
@@ -1792,14 +1791,11 @@ void ServiceWorkerVersion::OpenPaymentHandlerWindow(
     return;
   }
 
-  PaymentHandlerSupport::ShowPaymentHandlerWindow(
-      url, context_.get(),
-      base::BindOnce(&ServiceWorkerVersion::DidShowPaymentHandlerWindow,
-                     weak_factory_.GetWeakPtr(), url, key_, context_),
-      base::BindOnce(
-          &ServiceWorkerVersion::OpenWindow, weak_factory_.GetWeakPtr(), url,
-          service_worker_client_utils::WindowType::PAYMENT_HANDLER_WINDOW),
-      std::move(callback));
+  // vimbrowser: Payment Handler is not built, so there is no payment handler
+  // window to open.
+  std::move(callback).Run(false /* success */, nullptr /* client */,
+                          std::string("Payment handler windows are not "
+                                      "supported."));
 }
 
 void ServiceWorkerVersion::DidShowPaymentHandlerWindow(

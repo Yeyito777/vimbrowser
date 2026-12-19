@@ -70,7 +70,6 @@
 #include "components/input/utils.h"
 #include "components/tracing/common/tracing_switches.h"
 #include "components/viz/common/features.h"
-#include "components/webauthn/core/browser/remote_validation.h"
 #include "content/browser/about_url_loader_factory.h"
 #include "content/browser/accessibility/render_accessibility_host.h"
 #include "content/browser/bad_message.h"
@@ -172,8 +171,6 @@
 #include "content/browser/usb/web_usb_service_impl.h"
 #include "content/browser/web_exposed_isolation_info.h"
 #include "content/browser/web_package/prefetched_signed_exchange_cache.h"
-#include "content/browser/webauth/authenticator_impl.h"
-#include "content/browser/webauth/webauth_request_security_checker.h"
 #include "content/browser/webid/flags.h"
 #include "content/browser/webid/request_service.h"
 #include "content/browser/websockets/websocket_connector_impl.h"
@@ -211,7 +208,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
-#include "content/public/browser/secure_payment_confirmation_utils.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/sms_fetcher.h"
@@ -14201,31 +14197,6 @@ void RenderFrameHostImpl::CopyAXTreeUpdate(const ui::AXTreeUpdate& snapshot,
   }
 }
 
-void RenderFrameHostImpl::CreatePaymentManager(
-    mojo::PendingReceiver<payments::mojom::PaymentManager> receiver) {
-  if (!IsFeatureEnabled(network::mojom::PermissionsPolicyFeature::kPayment)) {
-    mojo::ReportBadMessage("Permissions policy blocks Payment");
-    return;
-  }
-  GetProcess()->CreatePaymentManagerForOrigin(GetLastCommittedOrigin(),
-                                              std::move(receiver));
-
-  // Blocklist PaymentManager from the back-forward cache as at the moment we
-  // don't cancel pending payment requests when the RenderFrameHost is stored
-  // in back-forward cache.
-  OnBackForwardCacheDisablingStickyFeatureUsed(
-      BackForwardCacheDisablingFeature::kPaymentManager);
-}
-
-void RenderFrameHostImpl::CreateSecurePaymentConfirmationService(
-    mojo::PendingReceiver<payments::mojom::SecurePaymentConfirmationService>
-        receiver) {
-  if (IsFrameAllowedToUseSecurePaymentConfirmation(this)) {
-    GetContentClient()->browser()->CreateSecurePaymentConfirmationService(
-        this, std::move(receiver));
-  }
-}
-
 void RenderFrameHostImpl::CreateWebUsbService(
     mojo::PendingReceiver<blink::mojom::WebUsbService> receiver) {
   if (!base::FeatureList::IsEnabled(features::kWebUsb)) {
@@ -14918,11 +14889,6 @@ void RenderFrameHostImpl::CreatePermissionService(
     mojo::PendingReceiver<blink::mojom::PermissionService> receiver) {
   PermissionServiceContext::GetOrCreateForCurrentDocument(this)->CreateService(
       std::move(receiver));
-}
-
-void RenderFrameHostImpl::GetWebAuthenticationService(
-    mojo::PendingReceiver<blink::mojom::Authenticator> receiver) {
-  AuthenticatorImpl::Create(this, std::move(receiver));
 }
 
 void RenderFrameHostImpl::GetPushMessaging(
@@ -18375,16 +18341,6 @@ RenderFrameHostImpl* RenderFrameHostImpl::
     current = parent;
   }
   return current;
-}
-
-scoped_refptr<WebAuthRequestSecurityChecker>
-RenderFrameHostImpl::GetWebAuthRequestSecurityChecker() {
-  if (!webauth_request_security_checker_) {
-    webauth_request_security_checker_ =
-        base::MakeRefCounted<WebAuthRequestSecurityChecker>(this);
-  }
-
-  return webauth_request_security_checker_;
 }
 
 bool RenderFrameHostImpl::IsInBackForwardCache() const {

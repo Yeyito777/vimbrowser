@@ -247,7 +247,7 @@ void NavigationInterceptor::OnHeaderParsed(
 
   service_builder_.Run(rfh)->RequestToken(
       std::move(*idp_get_params_vector),
-      password_manager::CredentialMediationRequirement::kOptional,
+      blink::mojom::CredentialMediationRequirement::kOptional,
       navigation_handle(),
       base::BindOnce(&NavigationInterceptor::OnTokenResponse,
                      weak_ptr_factory_.GetWeakPtr()));

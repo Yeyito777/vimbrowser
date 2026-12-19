@@ -92,7 +92,6 @@
 #include "third_party/blink/public/mojom/manifest/manifest.mojom-forward.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom-forward.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trials_settings.mojom-forward.h"
-#include "third_party/blink/public/mojom/payments/secure_payment_confirmation_service.mojom-forward.h"
 #include "third_party/blink/public/mojom/worker/shared_worker_info.mojom.h"
 #include "ui/base/clipboard/clipboard_metadata.h"
 #include "ui/base/page_transition_types.h"
@@ -270,7 +269,6 @@ class URLLoaderRequestInterceptor;
 class UsbDelegate;
 class VideoOverlayWindow;
 class VideoPictureInPictureWindowController;
-class WebAuthenticationDelegate;
 class WebContents;
 class WebContentsViewDelegate;
 class WebUIBrowserInterfaceBrokerRegistry;
@@ -281,7 +279,6 @@ struct OpenURLParams;
 struct Referrer;
 struct ServiceWorkerVersionBaseInfo;
 
-class AuthenticatorRequestClientDelegate;
 
 
 // Embedder API (or SPI) for participating in browser logic, to be implemented
@@ -2292,11 +2289,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       mojo::PendingReceiver<blink::mojom::ManagedConfigurationService>
           receiver);
 
-  virtual void CreateSecurePaymentConfirmationService(
-      RenderFrameHost* render_frame_host,
-      mojo::PendingReceiver<payments::mojom::SecurePaymentConfirmationService>
-          receiver);
-
   // Allows the embedder to provide an implementation of the Serial API.
   virtual SerialDelegate* GetSerialDelegate();
 
@@ -2313,40 +2305,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // API.
   virtual FontAccessDelegate* GetFontAccessDelegate();
 
-
-  // Attempt to open the Payment Handler window inside its corresponding
-  // PaymentRequest UI surface. Returns true if the ContentBrowserClient
-  // implementation supports this operation (desktop Chrome) or false otherwise.
-  // |callback| is invoked with true if the window opened successfully, false if
-  // the attempt failed. Both the render process and frame IDs are also passed
-  // to |callback|.
-  virtual bool ShowPaymentHandlerWindow(
-      content::BrowserContext* browser_context,
-      const GURL& url,
-      base::OnceCallback<void(bool /* success */,
-                              int /* render_process_id */,
-                              int /* render_frame_id */)> callback);
-
-  // Returns true if the tab security level is acceptable to allow WebAuthn
-  // requests, false otherwise. This is not attached to
-  // WebAuthenticationDelegate so it can be available on Android as well.
-  virtual bool IsSecurityLevelAcceptableForWebAuthn(
-      content::RenderFrameHost* rfh,
-      const url::Origin& caller_origin);
-
-  // Returns an embedder-provided subclass of WebAuthenticationDelegate. This
-  // allows the embedder to customize the implementation of the Web
-  // Authentication API.
-  virtual WebAuthenticationDelegate* GetWebAuthenticationDelegate();
-
-  // Returns an AuthenticatorRequestClientDelegate subclass instance to provide
-  // embedder-specific configuration for a single Web Authentication API request
-  // being serviced in a given RenderFrame. The instance is guaranteed to be
-  // destroyed before the RenderFrame goes out of scope. The embedder may choose
-  // to return nullptr to indicate that the request cannot be serviced right
-  // now.
-  virtual std::unique_ptr<AuthenticatorRequestClientDelegate>
-  GetWebAuthenticationRequestDelegate(RenderFrameHost* render_frame_host);
 
   // Get platform ClientCertStore. May return nullptr. Called on the UI thread.
   virtual std::unique_ptr<net::ClientCertStore> CreateClientCertStore(

@@ -22,7 +22,7 @@ namespace content {
 namespace webid {
 
 using IdentityProviderDataPtr = scoped_refptr<IdentityProviderData>;
-using MediationRequirement = ::password_manager::CredentialMediationRequirement;
+using MediationRequirement = ::blink::mojom::CredentialMediationRequirement;
 using RpMode = blink::mojom::RpMode;
 
 // This enum describes the status of a request id token call to the FedCM API.

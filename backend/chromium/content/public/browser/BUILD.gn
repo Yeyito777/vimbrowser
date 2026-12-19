@@ -37,7 +37,6 @@ source_set("browser_sources") {
     "audio_service_info.h",
     "audio_stream_broker.cc",
     "audio_stream_broker.h",
-    "authenticator_common.h",
     "ax_inspect_factory.cc",
     "ax_inspect_factory.h",
     "back_forward_cache.h",
@@ -122,7 +121,6 @@ source_set("browser_sources") {
     "cookie_store_factory.h",
     "cors_origin_pattern_setter.cc",
     "cors_origin_pattern_setter.h",
-    "cross_device_request_info.h",
     "dedicated_worker_creator.h",
     "dedicated_worker_service.h",
     "desktop_capture.cc",
@@ -145,7 +143,6 @@ source_set("browser_sources") {
     "devtools_manager_delegate.h",
     "devtools_network_transaction_factory.h",
     "devtools_socket_factory.h",
-    "digital_credentials_cross_device.h",
     "digital_identity_interstitial_type.h",
     "digital_identity_provider.cc",
     "digital_identity_provider.h",
@@ -207,7 +204,6 @@ source_set("browser_sources") {
     "host_zoom_map.h",
     "installability_error.cc",
     "installability_error.h",
-    "installed_payment_apps_finder.h",
     "interest_group_api_operation.h",
     "interest_group_manager.h",
     "internal_webui_config.cc",
@@ -282,8 +278,6 @@ source_set("browser_sources") {
     "page_navigator.cc",
     "page_navigator.h",
     "page_user_data.h",
-    "payment_app_provider.h",
-    "payment_app_provider_util.h",
     "peak_gpu_memory_tracker_factory.h",
     "peer_connection_tracker_host_observer.cc",
     "peer_connection_tracker_host_observer.h",
@@ -376,11 +370,8 @@ source_set("browser_sources") {
     "sandboxed_process_launcher_delegate.h",
     "save_page_type.h",
     "scoped_accessibility_mode.h",
-    "scoped_authenticator_environment_for_testing.h",
     "screen_orientation_delegate.h",
     "screenlock_observer.h",
-    "secure_payment_confirmation_utils.cc",
-    "secure_payment_confirmation_utils.h",
     "security_principal.h",
     "select_audio_output_request.cc",
     "select_audio_output_request.h",
@@ -428,8 +419,6 @@ source_set("browser_sources") {
     "storage_partition_config.cc",
     "storage_partition_config.h",
     "storage_usage_info.h",
-    "stored_payment_app.cc",
-    "stored_payment_app.h",
     "supported_delegations.cc",
     "supported_delegations.h",
     "surface_embed_connector.h",
@@ -463,9 +452,6 @@ source_set("browser_sources") {
     "visibility.h",
     "weak_document_ptr.cc",
     "weak_document_ptr.h",
-    "web_authentication_delegate.cc",
-    "web_authentication_delegate.h",
-    "web_authentication_request_proxy.h",
     "web_contents.cc",
     "web_contents.h",
     "web_contents_accessibility.cc",
@@ -579,7 +565,6 @@ source_set("browser_sources") {
     "//components/variations",
     "//components/viz/host",
     "//content/browser",  # Must not be public_deps!
-    "//device/fido",
     "//gpu/command_buffer/service:gles2",
     "//media",
     "//media/capture",
@@ -652,8 +637,6 @@ source_set("browser_sources") {
 
     # Some Web Authentication related targets only apply to desktop because
     # Android provides its own native implementation of that API.
-    "authenticator_request_client_delegate.cc",
-    "authenticator_request_client_delegate.h",
   ]
 
   if (enable_vr) {

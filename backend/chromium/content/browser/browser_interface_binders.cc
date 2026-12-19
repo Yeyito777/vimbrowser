@@ -172,8 +172,6 @@
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "third_party/blink/public/mojom/notifications/notification_service.mojom.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trial_state_host.mojom.h"
-#include "third_party/blink/public/mojom/payments/payment_app.mojom.h"
-#include "third_party/blink/public/mojom/payments/secure_payment_confirmation_service.mojom.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom.h"
 #include "third_party/blink/public/mojom/picture_in_picture/picture_in_picture.mojom.h"
@@ -192,7 +190,6 @@
 #include "third_party/blink/public/mojom/usb/web_usb_service.mojom.h"
 #include "third_party/blink/public/mojom/wake_lock/wake_lock.mojom.h"
 #include "third_party/blink/public/mojom/webaudio/audio_context_manager.mojom.h"
-#include "third_party/blink/public/mojom/webauthn/authenticator.mojom.h"
 #include "third_party/blink/public/mojom/webid/digital_identity_request.mojom.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom.h"
 #include "third_party/blink/public/mojom/websockets/websocket_connector.mojom.h"
@@ -702,8 +699,6 @@ void PopulateBinderMapWithContext(
   // production embedder (such as in tests).
   map->Add<blink::mojom::NoStatePrefetchProcessor>(
       &EmptyBinderForFrame<blink::mojom::NoStatePrefetchProcessor>);
-  map->Add<payments::mojom::PaymentRequest>(
-      &EmptyBinderForFrame<payments::mojom::PaymentRequest>);
   map->Add<blink::mojom::AnchorElementMetricsHost>(
       &EmptyBinderForFrame<blink::mojom::AnchorElementMetricsHost>);
   map->Add<blink::mojom::CredentialManager>(
@@ -884,8 +879,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::WebSensorProvider>(
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSensorProvider>);
 
-  map->Add<payments::mojom::PaymentManager>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreatePaymentManager>);
 
   map->Add<handwriting::mojom::HandwritingRecognitionService>(
       &CreateHandwritingRecognitionService);
@@ -1153,9 +1146,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::TextSuggestionHost>(
       &EmptyBinderForFrame<blink::mojom::TextSuggestionHost>);
 
-  map->Add<blink::mojom::Authenticator>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::GetWebAuthenticationService>);
   if (base::FeatureList::IsEnabled(features::kWebOTP)) {
     map->Add<blink::mojom::WebOTPService>(
         &BindRenderFrameHostImpl<
@@ -1167,9 +1157,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::FederatedAuthRequest>(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindFederatedAuthRequestReceiver>);
-  map->Add<payments::mojom::SecurePaymentConfirmationService>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::CreateSecurePaymentConfirmationService>);
 
   map->Add<blink::mojom::ClipboardHost>(&ClipboardHostImpl::Create);
   map->Add<blink::mojom::SpeculationHost>(&SpeculationHostImpl::Bind);
@@ -1336,8 +1323,6 @@ void PopulateBinderMapWithContext(
     DedicatedWorkerHost* host,
     mojo::BinderMapWithContext<const url::Origin&>* map) {
   // RenderProcessHost binders taking an origin
-  map->Add<payments::mojom::PaymentManager>(BindWorkerReceiverForOrigin(
-      &RenderProcessHostImpl::CreatePaymentManagerForOrigin, host));
   map->Add<blink::mojom::PermissionService>(BindWorkerReceiverForOrigin(
       &RenderProcessHostImpl::CreatePermissionService, host));
   map->Add<blink::mojom::FileBackedBlobFactory>(BindWorkerReceiverForOrigin(
@@ -1476,8 +1461,6 @@ void PopulateBinderMapWithContext(
     SharedWorkerHost* host,
     mojo::BinderMapWithContext<const url::Origin&>* map) {
   // RenderProcessHost binders taking an origin
-  map->Add<payments::mojom::PaymentManager>(BindWorkerReceiverForOrigin(
-      &RenderProcessHostImpl::CreatePaymentManagerForOrigin, host));
   map->Add<blink::mojom::PermissionService>(BindWorkerReceiverForOrigin(
       &RenderProcessHostImpl::CreatePermissionService, host));
   map->Add<blink::mojom::FileBackedBlobFactory>(BindWorkerReceiverForOrigin(
@@ -1627,8 +1610,6 @@ void PopulateBinderMapWithContext(
       &CookieStoreManager::BindReceiverForWorker);
 
   // RenderProcessHost binders taking an origin
-  map->Add<payments::mojom::PaymentManager>(BindServiceWorkerReceiverForOrigin(
-      &RenderProcessHostImpl::CreatePaymentManagerForOrigin, host));
   map->Add<blink::mojom::PermissionService>(BindServiceWorkerReceiverForOrigin(
       &RenderProcessHostImpl::CreatePermissionService, host));
   map->Add<network::mojom::RestrictedCookieManager>(

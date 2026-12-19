@@ -216,10 +216,6 @@
                 "async": ["enable", "continueRequest", "failRequest", "fulfillRequest", "continueWithAuth", "continueResponse", "getResponseBody", "takeResponseBodyAsStream"]
             },
             {
-                "domain": "WebAuthn",
-                "async": ["addCredential", "getCredential", "getCredentials"]
-            },
-            {
                 "domain": "DeviceAccess",
                 "include": ["enable", "disable", "selectPrompt", "cancelPrompt"],
                 "include_events": ["deviceRequestPrompted"]

@@ -126,7 +126,6 @@
 #include "content/public/common/result_codes.h"
 #include "content/public/common/zygote/zygote_buildflags.h"
 #include "crypto/crypto_buildflags.h"
-#include "device/fido/hid/fido_hid_discovery.h"
 #include "device/gamepad/gamepad_service.h"
 #include "media/audio/audio_manager.h"
 #include "media/audio/audio_system.h"
@@ -1185,8 +1184,6 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
   {
     TRACE_EVENT0("startup", "PostCreateThreads::Subsystem:Devices");
     device::GamepadService::GetInstance()->StartUp(
-        base::BindRepeating(&BindHidManager));
-    device::FidoHidDiscovery::SetHidManagerBinder(
         base::BindRepeating(&BindHidManager));
   }
 

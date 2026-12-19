@@ -156,8 +156,6 @@ inspector_protocol_generate("protocol_sources") {
     "protocol/tethering.h",
     "protocol/tracing.cc",
     "protocol/tracing.h",
-    "protocol/web_authn.cc",
-    "protocol/web_authn.h",
   ]
 
   if (use_viz_debugger) {

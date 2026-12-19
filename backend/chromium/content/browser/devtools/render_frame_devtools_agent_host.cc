@@ -78,7 +78,6 @@
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/mojom/devtools/devtools_agent.mojom.h"
 
-#include "content/browser/devtools/protocol/webauthn_handler.h"
 
 #ifdef ENABLE_SMART_CARD
 #include "content/browser/devtools/protocol/smart_card_emulation_handler.h"
@@ -425,7 +424,6 @@ bool RenderFrameDevToolsAgentHost::AttachSession(DevToolsSession* session) {
   }
   session->CreateAndAddHandler<protocol::LogHandler>();
   session->CreateAndAddHandler<protocol::FedCmHandler>();
-  session->CreateAndAddHandler<protocol::WebAuthnHandler>();
 
   if (sessions().empty()) {
     UpdateRawHeadersAccess(frame_host_);
