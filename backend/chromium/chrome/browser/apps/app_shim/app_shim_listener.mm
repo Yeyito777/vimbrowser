@@ -22,7 +22,7 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/mac/app_mode_common.h"
-#include "components/variations/net/variations_command_line.h"
+#include "components/variations/variations_command_line.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "crypto/hash.h"
 

@@ -7,6 +7,7 @@
 #include <string>
 
 #include "base/json/values_util.h"
+#include "base/logging.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
@@ -18,7 +19,6 @@
 #include "components/enterprise/idle/idle_pref_names.h"
 #include "components/policy/core/browser/configuration_policy_handler.h"
 #include "components/policy/core/browser/policy_error_map.h"
-#include "components/policy/core/common/policy_logger.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/schema.h"
 #include "components/policy/policy_constants.h"
@@ -134,7 +134,7 @@ void IdleTimeoutActionsPolicyHandler::ApplyPolicySettings(
   std::string log_message = browsing_data::DisableSyncTypes(
       forced_disabled_sync_types_, prefs, policy_name());
   if (!log_message.empty()) {
-    LOG_POLICY(INFO, POLICY_PROCESSING) << log_message;
+    LOG(INFO) << log_message;
   }
 
 }

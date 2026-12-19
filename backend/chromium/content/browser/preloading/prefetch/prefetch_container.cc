@@ -12,7 +12,6 @@
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/time/time.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "content/browser/devtools/devtools_agent_host_impl.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
@@ -232,14 +231,6 @@ bool CalculateIsLikelyAheadOfPrerender(
     case PreloadingType::kLinkPreview:
       NOTREACHED();
   }
-}
-
-bool IsFirstPartyContext(const network::ResourceRequest& resource_request) {
-  // TODO(crbug.com/40135370): Consider passing the Owner if we can get it.
-  // However, we really only care about having the owner for requests initiated
-  // on the renderer side.
-  return variations::IsFirstPartyContext(variations::Owner::kUnknown,
-                                         resource_request);
 }
 
 PrefetchContainer::PrefetchResponseCompletedCallbackForTesting&
@@ -903,28 +894,6 @@ void PrefetchContainer::UpdateResourceRequest(
   }
 
   resource_request_->UpdateOnRedirect(redirect_info);
-
-  // Remove `variations::kClientDataHeader` from `resource_request_->headers`,
-  // to keep the existing behavior. While `AddVariationsHeaderForPrefetch()`
-  // adds `variations::kClientDataHeader` to
-  // `resource_request->cors_exempt_headers`, it's also possible that
-  // `variations::kClientDataHeader` is added to `resource_request_->headers`
-  // via `request().additional_headers()`.
-  //
-  // TODO(crbug.com/467177773): The processing of
-  // `variations::kClientDataHeader` is separated from other headers, to keep
-  // the behavior of `variations::kClientDataHeader` during the main fixes for
-  // crbug.com/467177773. The behavior of `variations::kClientDataHeader` should
-  // be fixed together with other related bugs, by e.g. restructuring
-  // `variations::AppendVariationsHeader()` and plumbing the
-  // `variations::kClientDataHeader` removal and modification to
-  // `FollowRedirect()`.
-  // TODO(crbug.com/454082776): Remove `variations::kClientDataHeader` from
-  // `resource_request->cors_exempt_headers`.
-  resource_request_->headers.RemoveHeader(variations::kClientDataHeader);
-  AddVariationsHeaderForPrefetch(resource_request_->cors_exempt_headers,
-                                 resource_request_->url, request(),
-                                 IsFirstPartyContext(*resource_request_));
 }
 
 void PrefetchContainer::AddRedirectHop(const GURL& url) {
@@ -1590,14 +1559,6 @@ void PrefetchContainer::MakeInitialResourceRequest() {
   // ------------------------------------------------------------------------
   // [2] `Sec-Speculation-Tags`:
   AddSpeculationTagsHeader(resource_request->headers, url, request());
-
-  // ------------------------------------------------------------------------
-  // [2] `X-Client-Data`:
-  if (request().should_append_variations_header()) {
-    AddVariationsHeaderForPrefetch(resource_request->cors_exempt_headers, url,
-                                   request(),
-                                   IsFirstPartyContext(*resource_request));
-  }
 
   // ------------------------------------------------------------------------
   // [2] Embedder headers:

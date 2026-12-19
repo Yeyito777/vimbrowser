@@ -249,11 +249,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostBrowserStart() {
   }
 }
 
-void ChromeBrowserMainExtraPartsPerformanceManager::PreMainMessageLoopRun() {
-  // vimbrowser: no MetricsProviderDesktop to initialize here; the metrics
-  // service registers no providers (ChromeMetricsServiceClient::Initialize()).
-}
-
 void ChromeBrowserMainExtraPartsPerformanceManager::PostMainMessageLoopRun() {
   // |memory_limit_pref_observer_| must be destroyed before its |pref_service_|
   // is destroyed, as the observer's PrefChangeRegistrar's destructor uses the

@@ -147,12 +147,10 @@ BoundSessionCookieControllerImpl::BoundSessionCookieControllerImpl(
     content::StoragePartition* storage_partition,
     network::NetworkConnectionTracker* network_connection_tracker,
     const bound_session_credentials::BoundSessionParams& bound_session_params,
-    Delegate* delegate,
-    bool is_off_the_record_profile)
+    Delegate* delegate)
     : BoundSessionCookieController(bound_session_params, delegate),
       storage_partition_(storage_partition),
       network_connection_tracker_(network_connection_tracker),
-      is_off_the_record_profile_(is_off_the_record_profile),
       refresh_cookie_fetcher_backoff_(&kBackoffPolicy) {
   CHECK(!bound_session_params.wrapped_key().empty());
   base::span<const uint8_t> wrapped_key =
@@ -307,7 +305,7 @@ BoundSessionCookieControllerImpl::CreateRefreshCookieFetcher(
                    storage_partition_->GetURLLoaderFactoryForBrowserProcess(),
                    *session_binding_helper_, session_id_, refresh_url_,
                    scope_url_, session_origin_, bound_cookie_names(),
-                   is_off_the_record_profile_, trigger, debug_info_)
+                   trigger, debug_info_)
              : refresh_cookie_fetcher_factory_for_testing_.Run(
                    storage_partition_->GetCookieManagerForBrowserProcess(),
                    scope_url_, bound_cookie_names(), trigger);

@@ -105,7 +105,6 @@ class AgentSchedulingGroup;
 class RenderFrameImpl;
 class RenderThreadObserver;
 class RendererBlinkPlatformImpl;
-class VariationsRenderThreadObserver;
 
 
 // The RenderThreadImpl class represents the main thread, where `blink::WebView`
@@ -511,8 +510,6 @@ class CONTENT_EXPORT RenderThreadImpl
   BlinkIsolatesPressureListener blink_isolates_pressure_listener_;
 
   std::unique_ptr<viz::Gpu> gpu_;
-
-  std::unique_ptr<VariationsRenderThreadObserver> variations_observer_;
 
   // Compositor settings.
   bool is_lcd_text_enabled_;

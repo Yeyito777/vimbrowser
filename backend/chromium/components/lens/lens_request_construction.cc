@@ -6,9 +6,6 @@
 
 #include "base/strings/stringprintf.h"
 #include "components/signin/public/identity_manager/access_token_info.h"
-#include "components/variations/variations.mojom.h"
-#include "components/variations/variations_client.h"
-#include "components/variations/variations_ids_provider.h"
 #include "google_apis/common/api_error_codes.h"
 #include "google_apis/gaia/gaia_constants.h"
 #include "google_apis/gaia/gaia_urls.h"
@@ -18,7 +15,6 @@
 #include "net/http/http_request_headers.h"
 
 namespace lens {
-constexpr char kClientDataHeader[] = "X-Client-Data";
 constexpr char kDeveloperKey[] = "X-Developer-Key";
 
 std::vector<std::string> CreateOAuthHeader(
@@ -32,23 +28,6 @@ std::vector<std::string> CreateOAuthHeader(
     headers.push_back(
         base::StringPrintf("Bearer %s", access_token_info.token.c_str()));
   }
-  return headers;
-}
-
-std::vector<std::string> CreateVariationsHeaders(
-    variations::VariationsClient* variations_client) {
-  std::vector<std::string> headers;
-  variations::mojom::VariationsHeadersPtr variations =
-      variations_client->GetVariationsHeaders();
-  if (variations_client->IsOffTheRecord() || variations.is_null()) {
-    return headers;
-  }
-
-  headers.push_back(kClientDataHeader);
-  // The endpoint is always a Google property.
-  headers.push_back(variations->headers_map.at(
-      variations::mojom::GoogleWebVisibility::FIRST_PARTY));
-
   return headers;
 }
 

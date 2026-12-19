@@ -48,7 +48,6 @@
 #include "chrome/browser/media/webrtc/webrtc_log_util.h"
 #include "chrome/browser/memory/chrome_browser_main_extra_parts_memory.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
-#include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 #include "chrome/browser/metrics/expired_histograms_array.h"
 #include "chrome/browser/metrics/shutdown_watcher_helper.h"
 #include "chrome/browser/net/system_network_context_manager.h"
@@ -80,7 +79,6 @@
 #include "chrome/common/net/net_resource_provider.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/profiler/core_unwinders.h"
-#include "chrome/common/profiler/thread_profiler_configuration.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/installer/util/google_update_settings.h"
@@ -95,11 +93,7 @@
 #include "components/language/core/common/language_util.h"
 #include "components/metrics/content/subprocess_metrics_provider.h"
 #include "components/metrics/expired_histogram_util.h"
-#include "components/metrics/metrics_service.h"
-#include "components/metrics/metrics_shutdown.h"
 #include "components/offline_pages/buildflags/buildflags.h"
-#include "components/policy/core/browser/policy_data_utils.h"
-#include "components/policy/core/common/cloud/machine_level_user_cloud_policy_manager.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/sampling_profiler/process_type.h"
@@ -109,13 +103,9 @@
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/startup_metric_utils/browser/startup_metric_utils.h"
 #include "components/tracing/common/background_tracing_utils.h"
-#include "components/variations/service/variations_service.h"
-#include "components/variations/synthetic_trials_active_group_id_provider.h"
-#include "components/variations/variations_ids_provider.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/network_service_util.h"
-#include "content/public/browser/synthetic_trial_syncer.h"
 #include "content/public/browser/web_ui_controller_factory.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
@@ -127,7 +117,6 @@
 #include "rlz/buildflags/buildflags.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
-#include "services/on_device_model/public/cpp/buildflags.h"
 #include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
 #include "third_party/blink/public/common/origin_trials/origin_trials_settings_provider.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -162,7 +151,6 @@
 #include "base/check_op.h"
 #endif
 
-#include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
 
 #if BUILDFLAG(IS_LINUX)
 #include "chrome/browser/first_run/upgrade_util_linux.h"
@@ -258,9 +246,6 @@
 
 #if defined(USE_AURA)
 #include "ui/aura/env.h"
-#endif
-
-#if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
 #endif
 
 // Separate per-platform blocks specifically for chrome_browser_main code. Put
@@ -676,9 +661,6 @@ std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
   main_parts->AddParts(
       std::make_unique<headless::ChromeBrowserMainExtraPartsHeadless>());
 
-#if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
-#endif
-
   // Always add ChromeBrowserMainExtraPartsGpu last to make sure
   // GpuDataManager initialization could pick up about:flags settings.
   main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsGpu>());
@@ -703,44 +685,6 @@ ChromeBrowserMainParts::~ChromeBrowserMainParts() {
   while (!chrome_extra_parts_.empty()) {
     chrome_extra_parts_.pop_back();
   }
-}
-
-void ChromeBrowserMainParts::SetupMetrics() {
-  TRACE_EVENT0("startup", "ChromeBrowserMainParts::SetupMetrics");
-  CHECK(metrics::SubprocessMetricsProvider::CreateInstance());
-  metrics::MetricsService* metrics = browser_process_->metrics_service();
-  metrics->GetSyntheticTrialRegistry()->AddObserver(
-      variations::VariationsIdsProvider::GetInstance());
-  metrics->GetSyntheticTrialRegistry()->AddObserver(
-      variations::SyntheticTrialsActiveGroupIdProvider::GetInstance());
-  synthetic_trial_syncer_ = content::SyntheticTrialSyncer::Create(
-      metrics->GetSyntheticTrialRegistry());
-  // Now that field trials have been created, initializes metrics recording.
-  metrics->InitializeMetricsRecordingState();
-
-  startup_data_->chrome_feature_list_creator()
-      ->browser_field_trials()
-      ->RegisterSyntheticTrials();
-}
-
-// static
-void ChromeBrowserMainParts::StartMetricsRecording() {
-  TRACE_EVENT0("startup", "ChromeBrowserMainParts::StartMetricsRecording");
-
-  // Register synthetic field trials for the sampling profiler configurations
-  // that were already chosen.
-  std::string trial_name, group_name;
-  if (ThreadProfilerConfiguration::Get()->GetSyntheticFieldTrial(&trial_name,
-                                                                 &group_name)) {
-    ChromeMetricsServiceAccessor::RegisterSyntheticFieldTrial(trial_name,
-                                                              group_name);
-  }
-
-
-  g_browser_process->metrics_service()->CheckForClonedInstall();
-
-
-  g_browser_process->GetMetricsServicesManager()->UpdateUploadPermissions();
 }
 
 void ChromeBrowserMainParts::RecordBrowserStartupTime() {
@@ -773,23 +717,12 @@ int ChromeBrowserMainParts::PreEarlyInitialization() {
     chrome_extra_part->PreEarlyInitialization();
   }
 
-  // Create BrowserProcess in PreEarlyInitialization() so that we can load
-  // field trials (and all it depends upon).
   browser_process_ = std::make_unique<BrowserProcessImpl>(startup_data_);
 
 
   bool failed_to_load_resource_bundle = false;
   const int load_local_state_result =
       OnLocalStateLoaded(&failed_to_load_resource_bundle);
-
-  // Reuses the MetricsServicesManager and GetMetricsServicesManagerClient
-  // instances created in the FeatureListCreator so they won't be created
-  // again.
-  auto* chrome_feature_list_creator =
-      startup_data_->chrome_feature_list_creator();
-  browser_process_->SetMetricsServices(
-      chrome_feature_list_creator->TakeMetricsServicesManager(),
-      chrome_feature_list_creator->GetMetricsServicesManagerClient());
 
   if (load_local_state_result == CHROME_RESULT_CODE_MISSING_DATA &&
       failed_to_load_resource_bundle) {
@@ -906,21 +839,6 @@ int ChromeBrowserMainParts::OnLocalStateLoaded(
       browser_process_->local_state());
   platform_management_service->RefreshCache(base::NullCallback());
 
-#if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
-  if (first_run::IsChromeFirstRun()) {
-    bool stats_default;
-    if (GoogleUpdateSettings::GetCollectStatsConsentDefault(&stats_default)) {
-      // |stats_default| == true means that the default state of consent for the
-      // product at the time of install was to report usage statistics, meaning
-      // "opt-out".
-      metrics::RecordMetricsReportingDefaultState(
-          browser_process_->local_state(),
-          stats_default ? metrics::EnableMetricsDefault::OPT_OUT
-                        : metrics::EnableMetricsDefault::OPT_IN);
-    }
-  }
-#endif
-
   if (startup_data_->chrome_feature_list_creator()->actual_locale().empty()) {
     *failed_to_load_resource_bundle = true;
     return CHROME_RESULT_CODE_MISSING_DATA;
@@ -1016,15 +934,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
         "startup",
         "ChromeBrowserMainParts::PreCreateThreadsImpl:InitBrowserProcessImpl");
     browser_process_->Init();
-  }
-
-  std::optional<std::string> managed_by =
-      policy::GetManagedBy(browser_process_->browser_policy_connector()
-                               ->machine_level_user_cloud_policy_manager());
-  if (managed_by) {
-    static constexpr std::string_view kEnrollmentDomain = "enrollment-domain";
-    crash_keys::AllocateCrashKeyInBrowserAndChildren(kEnrollmentDomain,
-                                                     managed_by.value());
   }
 
   // These members must be initialized before returning from this function.
@@ -1144,11 +1053,10 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
   // this.
   browser_process_->PreCreateThreads();
 
-  // This must occur in PreCreateThreads() because it initializes global state
-  // which is then read by all threads without synchronization. It must be after
-  // browser_process_->PreCreateThreads() as that instantiates the IOThread
-  // which is used in SetupMetrics().
-  SetupMetrics();
+#if BUILDFLAG(IS_MAC)
+  // App shims register their shared histogram memory with this provider.
+  CHECK(metrics::SubprocessMetricsProvider::CreateInstance());
+#endif
 
   return content::RESULT_CODE_NORMAL_EXIT;
 }
@@ -1338,8 +1246,6 @@ void ChromeBrowserMainParts::PostBrowserStart() {
     chrome_extra_part->PostBrowserStart();
   }
 
-  browser_process_->browser_policy_connector()->OnBrowserStarted();
-
 #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
   // Allow ProcessSingleton to process messages.
   // This is done here instead of just relying on the main message loop's start
@@ -1377,7 +1283,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   SCOPED_UMA_HISTOGRAM_LONG_TIMER("Startup.PreMainMessageLoopRunImplLongTime");
 
 
-  // Should be done before starting metrics recording.
 #if BUILDFLAG(IS_LINUX)
   // On Linux, the EULA dialog requires Views, so it is shown here rather than
   // when applying the first-run prefs.
@@ -1387,8 +1292,8 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   }
 #endif
 
-  // Now that the file thread has been started, start metrics.
-  StartMetricsRecording();
+  browser_process_->cloned_install_detector().CheckForClonedInstall(
+      browser_process_->local_state());
 
   // Do any initializing in the browser process that requires all threads
   // running.
@@ -1449,31 +1354,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
     return CHROME_RESULT_CODE_DOWNGRADE_AND_RELAUNCH;
   }
   downgrade_manager_.UpdateLastVersion(user_data_dir_);
-#endif
-
-  // Initialize the chrome browser cloud management controller after
-  // the browser process singleton is acquired to remove race conditions where
-  // multiple browser processes start simultaneously.  The main
-  // initialization of browser_policy_connector is performed inside
-  // PreMainMessageLoopRun() so that policies can be applied as soon as
-  // possible.
-  //
-  // Note that this protects against multiple browser process starts in
-  // the same user data dir and not multiple starts across user data dirs.
-  browser_process_->browser_policy_connector()->InitCloudManagementController(
-      browser_process_->local_state(),
-      browser_process_->system_network_context_manager()
-          ->GetSharedURLLoaderFactory());
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // Wait for the chrome browser cloud management enrollment to finish.
-  // If enrollment is not mandatory, this function returns immediately.
-  // Abort the launch process if required enrollment fails.
-  if (!browser_process_->browser_policy_connector()
-           ->chrome_browser_cloud_management_controller()
-           ->WaitUntilPolicyEnrollmentFinished()) {
-    return CHROME_RESULT_CODE_CLOUD_POLICY_ENROLLMENT_FAILED;
-  }
 #endif
 
 #if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
@@ -1665,10 +1545,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
 
   PreBrowserStart();
 
-  variations::VariationsService* variations_service =
-      browser_process_->variations_service();
-  variations_service->PerformPreMainMessageLoopStartup();
-
   // We are in regular browser boot sequence. Open initial tabs and enter the
   // main message loop.
   std::vector<Profile*> last_opened_profiles;
@@ -1796,13 +1672,6 @@ void ChromeBrowserMainParts::PostMainMessageLoopRun() {
   ChromeProcessSingleton::GetInstance()->Cleanup();
 #endif
 
-  browser_process_->metrics_service()->Stop();
-
-  // BrowserProcessImpl::StartTearDown() makes SyntheticTrialRegistry
-  // unavailable. Since SyntheticTrialSyncer depends on SyntheticTrialRegistry,
-  // destroy before the tear-down.
-  synthetic_trial_syncer_.reset();
-
   restart_last_session_ = browser_shutdown::ShutdownPreThreadsStop();
   browser_process_->StartTearDown();
 
@@ -1828,16 +1697,6 @@ void ChromeBrowserMainParts::PostDestroyThreads() {
   }
 
   browser_process_->PostDestroyThreads();
-
-  // We need to do this call as late as possible, but due to modularity, this
-  // may be the last point in Chrome. This would be more effective if done at a
-  // higher level on the stack, so that it is impossible for an early return to
-  // bypass this code. Perhaps we need a *final* hook that is called on all
-  // paths from content/browser/browser_main.
-  //
-  // Since we use |browser_process_|'s local state for this call, it must be
-  // done before |browser_process_| is released.
-  metrics::Shutdown(browser_process_->local_state());
 
   profile_init_manager_.reset();
 

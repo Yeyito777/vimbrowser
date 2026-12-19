@@ -11,7 +11,6 @@
 #include "cef/libcef/browser/thread_util.h"
 #include "chrome/browser/about_flags.h"
 #include "chrome/browser/browser_process.h"
-#include "components/variations/synthetic_trials_active_group_id_provider.h"
 #include "components/webui/flags/pref_service_flags_storage.h"
 
 namespace {
@@ -113,13 +112,6 @@ void CefPreferenceManager::GetChromeVariationsAsStrings(
 
   for (const auto& group : active_groups) {
     strings.push_back(GetActiveGroupNameAsString(group));
-  }
-
-  // Synthetic field trials.
-  for (const auto& group :
-       variations::SyntheticTrialsActiveGroupIdProvider::GetInstance()
-           ->GetGroups()) {
-    strings.push_back(GetActiveGroupNameAsString(group.active_group()));
   }
 }
 

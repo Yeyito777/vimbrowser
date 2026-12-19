@@ -16,7 +16,7 @@
 #include "components/lens/lens_overlay_permission_utils.h"
 #include "components/omnibox/browser/aim_eligibility_service.h"
 #include "components/prefs/pref_service.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 namespace {
 constexpr char kUnitedStatesCountryCode[] = "us";
@@ -32,17 +32,17 @@ bool IsEnUs() {
     return false;
   }
 
-  // VariationsService and Features should exist.
-  auto* variations_service = g_browser_process->variations_service();
+  // Country codes and features should exist.
+  auto* countries = g_browser_process->country_codes();
   auto* features = g_browser_process->GetFeatures();
 
   // Safety check since this is a CP'd change.
-  if (!variations_service || !features) {
+  if (!countries || !features) {
     return false;
   }
 
   // Otherwise, enable it in the US to en-US locales via client-side code.
-  return variations_service->GetStoredPermanentCountry() ==
+  return countries->permanent ==
              kUnitedStatesCountryCode &&
          features->application_locale_storage() &&
          features->application_locale_storage()->Get() == kEnglishUSLocale;
@@ -54,11 +54,11 @@ bool IsEnExpansion() {
     return false;
   }
 
-  // VariationsService and Features should exist.
-  auto* variations_service = g_browser_process->variations_service();
+  // Country codes and features should exist.
+  auto* countries = g_browser_process->country_codes();
   auto* features = g_browser_process->GetFeatures();
 
-  if (!variations_service || !features) {
+  if (!countries || !features) {
     return false;
   }
 
@@ -66,7 +66,7 @@ bool IsEnExpansion() {
   // client-side code.
   return std::ranges::contains(
              kEnglishExpansionCountryCodes,
-             variations_service->GetStoredPermanentCountry()) &&
+             countries->permanent) &&
          features->application_locale_storage() &&
          features->application_locale_storage()->Get().starts_with(
              kEnglishLanguageCode);

@@ -25,7 +25,6 @@
 #include "components/sync/base/data_type.h"
 #include "components/sync/base/features.h"
 #include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_names.h"
-#include "components/variations/service/google_groups_manager_prefs.h"
 
 namespace sync_preferences {
 
@@ -93,7 +92,7 @@ enum {
   // IDs 50-61 were used by removed page-translation preferences.
   // kPrefNeverPromptSitesDeprecated = 51, (deprecated)
   // kPrefTranslateIgnoredCount = 56, (no longer synced)
-  kDogfoodGroupsSyncPrefName = 62,
+  // 62 was kDogfoodGroupsSyncPrefName.
   kSyncableMergeableDictPrefForTesting = 63,  // For tests.
   kAutofillPaymentCvcStorage = 64,
   // kDeleteTimePeriodV2 = 65, (no longer synced)
@@ -245,13 +244,6 @@ constexpr auto kCommonSyncablePrefsAllowlist =
         {tab_groups::prefs::kAutoPinNewTabGroups,
          {syncable_prefs_ids::kAutoPinNewTabGroups, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},
-// For Ash, the OS_PRIORITY_PREFERENCES equivalent is defined in
-// chrome/browser/sync/prefs/chrome_syncable_prefs_database.cc instead.
-        {variations::kDogfoodGroupsSyncPrefName,
-         {syncable_prefs_ids::kDogfoodGroupsSyncPrefName,
-          syncer::PRIORITY_PREFERENCES,
-          PrefSensitivity::kExemptFromUserControlWhileSignedIn,
-          MergeBehavior::kNone}},
         {kSyncablePrefForTesting,
          {syncable_prefs_ids::kSyncablePrefForTesting, syncer::PREFERENCES,
           PrefSensitivity::kNone, MergeBehavior::kNone}},

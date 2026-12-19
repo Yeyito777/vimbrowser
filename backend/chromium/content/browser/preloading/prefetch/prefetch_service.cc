@@ -17,8 +17,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "components/embedder_support/user_agent_utils.h"
-#include "components/variations/net/omnibox_autofocus_http_headers.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "content/browser/browser_context_impl.h"
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
 #include "content/browser/preloading/prefetch/no_vary_search_helper.h"
@@ -1526,11 +1524,6 @@ namespace {
 BASE_FEATURE(kZstdForCrossSiteSpeculationRulesPrefetch,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Allow the variations header to be treated as CORS exempted for cross-site
-// prefetch (crbug.com/444264052).
-BASE_FEATURE(kVariationsHeaderForCrossSiteSpeculationRulesPrefetch,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
 
 mojo::Remote<network::mojom::NetworkContext>
@@ -1564,11 +1557,6 @@ PrefetchService::CreateIsolatedNetworkContext(
   context_params->cert_verifier_params = GetCertVerifierParams(
       cert_verifier::mojom::CertVerifierCreationParams::New());
   context_params->cors_exempt_header_list = {blink::kPurposeHeaderName};
-  if (base::FeatureList::IsEnabled(
-          kVariationsHeaderForCrossSiteSpeculationRulesPrefetch)) {
-    variations::UpdateCorsExemptHeaderForVariations(context_params.get());
-    variations::UpdateCorsExemptHeaderForOmniboxAutofocus(context_params.get());
-  }
   GetContentClient()->browser()->UpdateCorsExemptHeaderForPrefetch(
       context_params.get());
 

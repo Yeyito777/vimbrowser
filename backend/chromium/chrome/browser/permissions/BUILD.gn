@@ -83,8 +83,6 @@ source_set("permissions") {
     "//components/google/core/common",
     "//components/infobars/content",
     "//components/keyed_service/content",
-    "//components/language_detection/core",
-    "//components/optimization_guide/proto:optimization_guide_proto",
     "//components/permissions",
     "//components/permissions/prediction_service",
     "//components/pref_registry",

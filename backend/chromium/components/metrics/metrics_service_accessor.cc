@@ -4,16 +4,10 @@
 
 #include "components/metrics/metrics_service_accessor.h"
 
-#include <string_view>
-
-#include "base/base_switches.h"
+#include "base/command_line.h"
 #include "build/branding_buildflags.h"
 #include "components/metrics/metrics_pref_names.h"
-#include "components/metrics/metrics_service.h"
-#include "components/metrics/metrics_switches.h"
 #include "components/prefs/pref_service.h"
-#include "components/variations/hashing.h"
-#include "components/variations/synthetic_trial_registry.h"
 
 namespace metrics {
 namespace {
@@ -29,9 +23,8 @@ bool IsMetricsReportingEnabledForOfficialBuild(PrefService* local_state) {
 // static
 bool MetricsServiceAccessor::IsMetricsReportingEnabled(
     PrefService* local_state) {
-  if (IsMetricsReportingForceEnabled()) {
-    LOG(WARNING) << "Metrics Reporting is force enabled, data will be sent to "
-                    "servers. Should not be used for tests.";
+  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
+          "force-enable-metrics-reporting")) {
     return true;
   }
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
@@ -41,23 +34,6 @@ bool MetricsServiceAccessor::IsMetricsReportingEnabled(
   return g_force_official_enabled_test &&
          IsMetricsReportingEnabledForOfficialBuild(local_state);
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-}
-
-// static
-bool MetricsServiceAccessor::RegisterSyntheticFieldTrial(
-    MetricsService* metrics_service,
-    std::string_view trial_name,
-    std::string_view group_name,
-    variations::SyntheticTrialAnnotationMode annotation_mode) {
-  if (!metrics_service) {
-    return false;
-  }
-
-  variations::SyntheticTrialGroup trial_group(trial_name, group_name,
-                                              annotation_mode);
-  metrics_service->GetSyntheticTrialRegistry()->RegisterSyntheticFieldTrial(
-      trial_group);
-  return true;
 }
 
 // static

@@ -184,7 +184,6 @@ class BackgroundURLLoader::Context
   }
 
   void Start(std::unique_ptr<network::ResourceRequest> request,
-             scoped_refptr<const SecurityOrigin> top_frame_origin,
              bool no_mime_sniffing,
              std::unique_ptr<ResourceLoadInfoNotifierWrapper>
                  resource_load_info_notifier_wrapper,
@@ -200,7 +199,6 @@ class BackgroundURLLoader::Context
         CrossThreadBindOnce(
             &Context::StartOnBackground, scoped_refptr(this),
             std::move(background_resource_fetch_context_), std::move(request),
-            top_frame_origin ? top_frame_origin->ToUrlOrigin() : url::Origin(),
             no_mime_sniffing, cors_exempt_header_list_,
             std::move(resource_load_info_notifier_wrapper),
             should_use_code_cache_host,
@@ -320,7 +318,6 @@ class BackgroundURLLoader::Context
   void StartOnBackground(scoped_refptr<WebBackgroundResourceFetchAssets>
                              background_resource_fetch_context,
                          std::unique_ptr<network::ResourceRequest> request,
-                         const url::Origin& top_frame_origin,
                          bool no_mime_sniffing,
                          const Vector<String>& cors_exempt_header_list,
                          std::unique_ptr<ResourceLoadInfoNotifierWrapper>
@@ -357,8 +354,6 @@ class BackgroundURLLoader::Context
     resource_request_sender_ = std::make_unique<ResourceRequestSender>();
     net::NetworkTrafficAnnotationTag tag =
         FetchUtils::GetTrafficAnnotationTag(*request);
-    Platform::Current()->AppendVariationsThrottles(top_frame_origin,
-                                                   &throttles);
 
     uint32_t loader_options = network::mojom::kURLLoadOptionNone;
     if (!no_mime_sniffing) {
@@ -709,7 +704,7 @@ void BackgroundURLLoader::LoadAsynchronously(
     CodeCacheHost* code_cache_host,
     URLLoaderClient* client) {
   bool should_use_code_cache_host = !!code_cache_host;
-  context_->Start(std::move(request), std::move(top_frame_origin),
+  context_->Start(std::move(request),
                   no_mime_sniffing,
                   std::move(resource_load_info_notifier_wrapper),
                   should_use_code_cache_host, client);

@@ -270,8 +270,6 @@ void CreateAndAddChromeThrottlesForNavigation(
     TypedNavigationUpgradeThrottle::MaybeCreateAndAdd(registry);
   }
 
-  // vimbrowser: no device-trust attestation (needs cloud management).
-
   // AimEligibilityRefreshNavigationThrottle must be registered before
   // ContextualTasksNavigationThrottle so it can detect AIM URL navigations
   // before ContextualTasksNavigationThrottle intercepts them.

@@ -13,13 +13,6 @@
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/prefs/profile_pref_store_manager.h"
 #include "chrome/common/channel_info.h"
-#include "components/metrics/delegating_provider.h"
-#include "components/metrics/entropy_state_provider.h"
-#include "components/metrics/field_trials_provider.h"
-#include "components/metrics/metrics_log.h"
-#include "components/metrics/persistent_system_profile.h"
-#include "components/metrics/version_utils.h"
-#include "third_party/metrics_proto/system_profile.pb.h"
 
 #if BUILDFLAG(IS_ANDROID)
 #include "base/files/file_util.h"
@@ -41,12 +34,8 @@
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
 #include "components/keyed_service/core/simple_factory_key.h"
-#include "components/policy/core/common/cloud/cloud_external_data_manager.h"
-#include "components/policy/core/common/cloud/user_cloud_policy_manager.h"
-#include "components/policy/core/common/cloud/user_cloud_policy_store.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/sync_preferences/pref_service_syncable.h"
-#include "components/variations/service/variations_service.h"
 #include "content/public/browser/network_service_instance.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
@@ -72,36 +61,6 @@ StartupData::~StartupData() = default;
 // ChromeFeatureListCreator::GetInstance()
 ChromeFeatureListCreator* StartupData::chrome_feature_list_creator() {
   return ChromeFeatureListCreator::GetInstance();
-}
-
-void StartupData::RecordCoreSystemProfile() {
-  metrics::SystemProfileProto system_profile;
-  metrics::MetricsLog::RecordCoreSystemProfile(
-      metrics::GetVersionString(),
-      metrics::AsProtobufChannel(chrome::GetChannel()),
-      chrome::IsExtendedStableChannel(),
-      chrome_feature_list_creator()->actual_locale(),
-      metrics::GetAppPackageName(), &system_profile);
-
-  metrics::DelegatingProvider delegating_provider;
-
-  // TODO(hanxi): Create SyntheticTrialRegistry and pass it to
-  // |field_trial_provider|.
-  delegating_provider.RegisterMetricsProvider(
-      std::make_unique<variations::FieldTrialsProvider>(nullptr,
-                                                        std::string_view()));
-
-  // Persists low entropy source values.
-  delegating_provider.RegisterMetricsProvider(
-      std::make_unique<metrics::EntropyStateProvider>(
-          chrome_feature_list_creator()->local_state()));
-
-  delegating_provider.ProvideSystemProfileMetricsWithLogCreationTime(
-      base::TimeTicks(), &system_profile);
-
-  // TODO(crbug.com/374999988): Records information from other providers.
-  metrics::GlobalPersistentSystemProfile::GetInstance()->SetSystemProfile(
-      system_profile, /* complete */ false);
 }
 
 #if BUILDFLAG(IS_ANDROID)
@@ -133,11 +92,6 @@ std::unique_ptr<ProfileKey> StartupData::TakeProfileKey() {
 std::unique_ptr<policy::SchemaRegistryService>
 StartupData::TakeSchemaRegistryService() {
   return std::move(schema_registry_service_);
-}
-
-std::unique_ptr<policy::UserCloudPolicyManager>
-StartupData::TakeUserCloudPolicyManager() {
-  return std::move(user_cloud_policy_manager_);
 }
 
 std::unique_ptr<policy::ProfilePolicyConnector>
@@ -203,18 +157,8 @@ void StartupData::CreateServicesInternal() {
       browser_policy_connector->GetExtensionInstallPolicySchema(),
       browser_policy_connector->GetSchemaRegistry());
 
-  user_cloud_policy_manager_ = policy::UserCloudPolicyManager::Create(
-      path, schema_registry_service_->registry(),
-      true /* force_immediate_policy_load */, io_task_runner,
-      base::BindRepeating(&content::GetNetworkConnectionTracker));
-
   profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
-      schema_registry_service_->registry(),
-      static_cast<policy::ChromeBrowserPolicyConnector*>(
-          browser_policy_connector),
-      user_cloud_policy_manager_.get(),
-      user_cloud_policy_manager_->core()->store(),
-      true /* force_immediate_policy_load*/, nullptr /* user */);
+      schema_registry_service_->registry(), browser_policy_connector);
 
   RegisterProfilePrefs(false /* is_signin_profile */,
                        chrome_feature_list_creator()->actual_locale(),

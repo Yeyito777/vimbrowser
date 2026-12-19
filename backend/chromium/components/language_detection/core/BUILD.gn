@@ -2,56 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/config/features.gni")
-import("//components/optimization_guide/features.gni")
-
-# We need a component because this gives access to a per-process
-# singleton instance of the model. Without a component, we end up an
-# instance in each component that uses the library.
-component("core") {
-  sources = [
-    "background_file.cc",
-    "background_file.h",
-    "constants.h",
-    "features.cc",
-    "features.h",
-    "language_detection_model.cc",
-    "language_detection_model.h",
-  ]
-  if (use_blink) {
-    sources += [ "language_detection_provider.h" ]
-  }
-  public_deps =
-      [ "//components/optimization_guide:machine_learning_tflite_buildflags" ]
-  deps = [
-    "//base",
-    "//components/optimization_guide/core:features",
-  ]
-
-  defines = [ "IS_LANGUAGE_DETECTION_IMPL" ]
-}
-
-static_library("internals") {
-  visibility = [
-    ":core",
-    ":unit_tests",
-  ]
-  sources = [
-    "embedding_lookup.cc",
-    "embedding_lookup.h",
-    "language_detection_resolver.h",
-    "ngram_hash.cc",
-    "ngram_hash.h",
-    "ngram_hash_ops_utils.cc",
-    "ngram_hash_ops_utils.h",
-    "quantization_utils.cc",
-    "quantization_utils.h",
-  ]
-
-  deps = [
-    "//base",
-    "//third_party/smhasher:murmurhash2",
-    "//third_party/tflite",
-    "//third_party/utf",
-  ]
+source_set("core") {
+  sources = [ "constants.h" ]
 }

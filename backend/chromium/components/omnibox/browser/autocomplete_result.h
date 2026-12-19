@@ -18,7 +18,7 @@
 #include "components/omnibox/browser/actions/omnibox_action.h"
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "components/omnibox/browser/match_compare.h"
-#include "components/omnibox/browser/omnibox_metrics_provider.h"
+#include "components/omnibox/browser/omnibox_logging_utils.h"
 #include "components/omnibox/browser/search_suggestion_parser.h"
 #include "components/omnibox/browser/suggestion_group_util.h"
 #include "third_party/omnibox_proto/groups.pb.h"
@@ -324,9 +324,9 @@ class AutocompleteResult {
 
   void set_suggestions_shown_in_session(bool is_zero_suggest,
                                         const AutocompleteMatch& match) {
-    bool is_search = OmniboxMetricsProvider::GetClientSummarizedResultType(
+    bool is_search = omnibox::GetClientSummarizedResultType(
                          match.GetOmniboxEventResultType()) ==
-                     ClientSummarizedResultType::kSearch;
+                     omnibox::ClientSummarizedResultType::kSearch;
 
     if (is_zero_suggest) {
       session_.zero_prefix_suggestions_shown_in_session |= true;

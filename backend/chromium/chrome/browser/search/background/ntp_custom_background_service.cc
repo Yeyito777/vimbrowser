@@ -26,21 +26,17 @@
 #include "chrome/browser/search/background/ntp_background_service_factory.h"
 #include "chrome/browser/search/background/ntp_custom_background_service_constants.h"
 #include "chrome/browser/search/background/ntp_custom_background_service_observer.h"
-#include "chrome/browser/search/background/wallpaper_search/wallpaper_search_background_manager.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/search/instant_types.h"
 #include "chrome/common/url_constants.h"
-#include "components/optimization_guide/core/optimization_guide_features.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
-#include "components/search/ntp_features.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/storage_partition.h"
 #include "net/http/http_status_code.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
-#include "skia/ext/image_operations.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "ui/base/mojom/themes.mojom.h"
 #include "ui/gfx/color_analysis.h"
@@ -117,25 +113,12 @@ void CopyFileToProfilePath(const base::FilePath& from_path,
                  profile_path.AppendASCII(
                      chrome::kChromeUIUntrustedNewTabPageBackgroundFilename));
 }
-
-std::string ReadFileToString(const base::FilePath& path) {
-  std::string image_data;
-  base::ReadFileToString(path, &image_data);
-  return image_data;
-}
 #endif  // !BUILDFLAG(IS_ANDROID)
 
 void RemoveLocalBackgroundImageCopy(Profile* profile) {
 #if !BUILDFLAG(IS_ANDROID)
   // TODO(crbug.com/456789190): Discuss about propagating the deletion request
   // to Java.
-  // Delete wallpaper search image.
-  if (base::FeatureList::IsEnabled(
-          ntp_features::kCustomizeChromeWallpaperSearch) &&
-      base::FeatureList::IsEnabled(
-          optimization_guide::features::kOptimizationGuideModelExecution)) {
-    WallpaperSearchBackgroundManager::RemoveWallpaperSearchBackground(profile);
-  }
   // Delete uploaded image.
   base::FilePath path = profile->GetPath().AppendASCII(
       chrome::kChromeUIUntrustedNewTabPageBackgroundFilename);
@@ -170,16 +153,6 @@ void NtpCustomBackgroundService::RegisterProfilePrefs(
                                 false);
   registry->RegisterStringPref(prefs::kNtpCustomBackgroundLocalToDeviceId, "");
   registry->RegisterBooleanPref(prefs::kNtpCustomBackgroundInspiration, false);
-
-#if !BUILDFLAG(IS_ANDROID)
-  // Register wallpaper search profile prefs.
-  if (base::FeatureList::IsEnabled(
-          ntp_features::kCustomizeChromeWallpaperSearch) &&
-      base::FeatureList::IsEnabled(
-          optimization_guide::features::kOptimizationGuideModelExecution)) {
-    WallpaperSearchBackgroundManager::RegisterProfilePrefs(registry);
-  }
-#endif  // !BUILDFLAG(IS_ANDROID)
 }
 
 // static
@@ -194,14 +167,6 @@ void NtpCustomBackgroundService::ResetNtpTheme(Profile* profile) {
 
 // static
 void NtpCustomBackgroundService::ResetProfilePrefs(Profile* profile) {
-  // Clear wallpaper search profile prefs.
-  if (base::FeatureList::IsEnabled(
-          ntp_features::kCustomizeChromeWallpaperSearch) &&
-      base::FeatureList::IsEnabled(
-          optimization_guide::features::kOptimizationGuideModelExecution)) {
-    WallpaperSearchBackgroundManager::ResetProfilePrefs(profile);
-  }
-  // Clear theme.
   ResetNtpTheme(profile);
 }
 
@@ -329,44 +294,6 @@ void NtpCustomBackgroundService::SetCustomBackgroundInfo(
     if (need_forced_refresh) {
       NotifyAboutBackgrounds();
     }
-  }
-}
-
-void NtpCustomBackgroundService::UpdateLocalCustomBackgroundPrefsWithColor(
-    SkColor color) {
-  // Make sure that local background is still set.
-  if (pref_service_->GetBoolean(prefs::kNtpCustomBackgroundLocalToDevice)) {
-    // Set background color.
-    if (theme_delegate_) {
-      theme_delegate_->OnBackgroundColorExtracted(color);
-    }
-  }
-}
-
-void NtpCustomBackgroundService::UpdateCustomLocalBackgroundColorAsync(
-    const gfx::Image& image) {
-  // If decoding fails, it will send an empty image to this callback,
-  // in which case, don't continue.
-  if (!image.IsEmpty()) {
-    auto resized_image = skia::ImageOperations::Resize(
-        *image.ToSkBitmap(), skia::ImageOperations::RESIZE_GOOD, 100, 100);
-
-    base::ThreadPool::PostTaskAndReplyWithResult(
-        FROM_HERE, {base::TaskPriority::BEST_EFFORT},
-        base::BindOnce(&GetBitmapMainColor, resized_image),
-        base::BindOnce(&NtpCustomBackgroundService::
-                           UpdateLocalCustomBackgroundPrefsWithColor,
-                       weak_ptr_factory_.GetWeakPtr()));
-  }
-}
-
-void NtpCustomBackgroundService::ProcessLocalImageData(std::string image_data) {
-  if (!image_data.empty()) {
-    image_fetcher_->GetImageDecoder()->DecodeImage(
-        image_data, gfx::Size(), nullptr,
-        base::BindOnce(
-            &NtpCustomBackgroundService::UpdateCustomLocalBackgroundColorAsync,
-            weak_ptr_factory_.GetWeakPtr()));
   }
 }
 
@@ -600,16 +527,6 @@ void NtpCustomBackgroundService::VerifyCustomBackgroundImageURL() {
 
 void NtpCustomBackgroundService::SetBackgroundToLocalResource() {
   background_updated_timestamp_ = base::TimeTicks::Now();
-#if !BUILDFLAG(IS_ANDROID)
-  // If these conditions are true, a wallpaper search image is set so it must
-  // be removed.
-  if (pref_service_->GetBoolean(prefs::kNtpCustomBackgroundLocalToDevice) &&
-      !pref_service_->GetString(prefs::kNtpCustomBackgroundLocalToDeviceId)
-           .empty()) {
-    WallpaperSearchBackgroundManager::RemoveWallpaperSearchBackground(profile_);
-  }
-#endif  // !BUILDFLAG(IS_ANDROID)
-
   pref_service_->SetBoolean(prefs::kNtpCustomBackgroundLocalToDevice, true);
   pref_service_->ClearPref(prefs::kNtpCustomBackgroundLocalToDeviceId);
 
@@ -617,32 +534,7 @@ void NtpCustomBackgroundService::SetBackgroundToLocalResource() {
   // TODO(crbug.com/456789190): Discuss notifying java through
   // NtpCustomBackgroundService.
   NotifyAboutBackgrounds();
-  if (base::FeatureList::IsEnabled(
-          ntp_features::kCustomizeChromeWallpaperSearch) &&
-      base::FeatureList::IsEnabled(
-          optimization_guide::features::kOptimizationGuideModelExecution)) {
-    base::FilePath path = profile_->GetPath().AppendASCII(
-        chrome::kChromeUIUntrustedNewTabPageBackgroundFilename);
-    base::ThreadPool::PostTaskAndReplyWithResult(
-        FROM_HERE, {base::TaskPriority::USER_VISIBLE, base::MayBlock()},
-        base::BindOnce(&ReadFileToString, path),
-        base::BindOnce(&NtpCustomBackgroundService::ProcessLocalImageData,
-                       weak_ptr_factory_.GetWeakPtr()));
-  }
 #endif  // !BUILDFLAG(IS_ANDROID)
-}
-
-void NtpCustomBackgroundService::SetBackgroundToLocalResourceWithId(
-    const base::Token& id,
-    bool is_inspiration_image) {
-  background_updated_timestamp_ = base::TimeTicks::Now();
-  RemoveLocalBackgroundImageCopy(profile_);
-  pref_service_->SetBoolean(prefs::kNtpCustomBackgroundLocalToDevice, true);
-  pref_service_->SetString(prefs::kNtpCustomBackgroundLocalToDeviceId,
-                           id.ToString());
-  pref_service_->SetBoolean(prefs::kNtpCustomBackgroundInspiration,
-                            is_inspiration_image);
-  NotifyAboutBackgrounds();
 }
 
 void NtpCustomBackgroundService::ForceRefreshBackground() {

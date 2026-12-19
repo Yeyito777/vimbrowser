@@ -6,15 +6,6 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
 import("//third_party/protobuf/proto_library.gni")
 
-fuzzable_proto_library("proto") {
-  sources = [
-    "layer.proto",
-    "stored_seed_info.proto",
-    "study.proto",
-    "variations_seed.proto",
-  ]
-}
-
 proto_library("client_variations_proto") {
   sources = [ "client_variations.proto" ]
 

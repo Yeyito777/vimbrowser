@@ -15,7 +15,7 @@
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/safe_browsing/core/common/utils.h"
 #include "components/variations/pref_names.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 namespace safe_browsing::hash_realtime_utils {
 // Used by tests so that more than just GOOGLE_CHROME_BRANDING bots are capable
@@ -87,8 +87,8 @@ bool IsHashRealTimeLookupEligibleInSessionAndLocation(
          IsHashRealTimeLookupEligibleInLocation(latest_country);
 }
 std::optional<std::string> GetCountryCode(
-    variations::VariationsService* variations_service) {
-  return variations_service ? variations_service->GetLatestCountry()
+    const variations::CountryCodes* countries) {
+  return countries ? countries->latest
                             : std::optional<std::string>();
 }
 HashRealTimeSelection DetermineHashRealTimeSelection(
@@ -156,7 +156,7 @@ GetHashRealTimeSelectionConfiguringPrefs() {
   std::vector<const char*> profile_prefs = {
       prefs::kSafeBrowsingEnabled, prefs::kSafeBrowsingEnhanced,
       prefs::kHashPrefixRealTimeChecksAllowedByPolicy};
-  // |kVariationsCountry| is used by |VariationsService::GetLatestCountry|.
+  // |kVariationsCountry| is used by the local country snapshot.
   std::vector<const char*> local_state_prefs = {
       variations::prefs::kVariationsCountry};
   return HashRealTimeSelectionConfiguringPrefs(

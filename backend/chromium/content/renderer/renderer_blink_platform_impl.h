@@ -93,10 +93,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
       const GURL& from_url,
       const GURL& to_url,
       const std::optional<url::Origin>& request_initiator) override;
-  void AppendVariationsThrottles(
-      const url::Origin& top_origin,
-      std::vector<std::unique_ptr<blink::URLLoaderThrottle>>* throttles)
-      override;
   std::unique_ptr<blink::URLLoaderThrottleProvider>
   CreateURLLoaderThrottleProviderForWorker(
       blink::URLLoaderThrottleProviderType provider_type) override;

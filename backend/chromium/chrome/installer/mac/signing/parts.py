@@ -139,8 +139,6 @@ def get_parts(config):
         'libGLESv2.dylib',
         'libvk_swiftshader.dylib',
     ]
-    if config.is_chrome_branded():
-        dylibs.append('liboptimization_guide_internal.dylib')
     for library in dylibs:
         library_basename = os.path.basename(library)
         parts[library_basename] = CodeSignedProduct(

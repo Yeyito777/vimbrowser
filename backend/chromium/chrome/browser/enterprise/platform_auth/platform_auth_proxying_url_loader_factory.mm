@@ -22,7 +22,7 @@
 #include "components/enterprise/platform_auth/platform_auth_features.h"
 #include "components/enterprise/platform_auth/url_session_helper.h"
 #include "components/enterprise/platform_auth/url_session_url_loader.h"
-#include "components/policy/core/common/policy_logger.h"
+#include "base/logging.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/network_service_instance.h"
@@ -160,7 +160,7 @@ bool ProxyingURLLoaderFactory::ShouldInterceptRequest(
   // Make sure the renderer process has set a correct request initiator.
   if (!request.request_initiator.has_value() ||
       !request.request_initiator.value().IsSameOriginWith(request_initiator_)) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] Okta SSO request "
            "skipped because the renderer |request.request_initiator| was empty "
            "or invalid.";
@@ -170,7 +170,7 @@ bool ProxyingURLLoaderFactory::ShouldInterceptRequest(
 
   // Only intercept same-origin requests.
   if (!request_initiator_.IsSameOriginWith(request.url)) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] Okta SSO request "
            "skipped because of origin mismatch. The initiator was: "
         << request_initiator_.Serialize() << " vs. "
@@ -181,7 +181,7 @@ bool ProxyingURLLoaderFactory::ShouldInterceptRequest(
 
   // Only supported mode is CORS.
   if (request.mode != network::mojom::RequestMode::kCors) {
-    LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+    LOG(ERROR)
         << "[OktaEnterpriseSSO] Okta SSO request skipped because mode != CORS.";
     RecordCorsViolationMetric();
     return false;
@@ -197,7 +197,7 @@ bool ProxyingURLLoaderFactory::ShouldInterceptRequest(
     // User-Agent will be accepted by IsSafeHeader.
     if (!base::StartsWith(lower_name, "sec-") && lower_name != "user-agent" &&
         !net::HttpUtil::IsSafeHeader(lower_name, header.value)) {
-      LOG_POLICY(ERROR, EXTENSIBLE_SSO)
+      LOG(ERROR)
           << "[OktaEnterpriseSSO] Okta SSO request skipped because "
           << header.key << ": " << header.value << " is a forbidden header.";
       RecordCorsViolationMetric();

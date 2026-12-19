@@ -26,7 +26,6 @@
 #include "chrome/browser/signin/bound_session_credentials/bound_session_switches.h"
 #include "chrome/browser/signin/bound_session_credentials/rotation_debug_info.pb.h"
 #include "chrome/browser/signin/bound_session_credentials/session_binding_helper.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "google_apis/gaia/gaia_urls.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/cookies/canonical_cookie.h"
@@ -128,7 +127,6 @@ BoundSessionRefreshCookieFetcherImpl::BoundSessionRefreshCookieFetcherImpl(
     const GURL& cookie_url,
     bound_session_credentials::SessionOrigin session_origin,
     base::flat_set<std::string> cookie_names,
-    bool is_off_the_record_profile,
     Trigger trigger,
     bound_session_credentials::RotationDebugInfo debug_info)
     : url_loader_factory_(std::move(url_loader_factory)),
@@ -138,7 +136,6 @@ BoundSessionRefreshCookieFetcherImpl::BoundSessionRefreshCookieFetcherImpl(
       session_origin_(session_origin),
       expected_cookie_domain_(cookie_url),
       expected_cookie_names_(std::move(cookie_names)),
-      is_off_the_record_profile_(is_off_the_record_profile),
       trigger_(trigger),
       non_refreshed_cookie_names_(expected_cookie_names_),
       debug_info_(std::move(debug_info)) {
@@ -236,12 +233,8 @@ void BoundSessionRefreshCookieFetcherImpl::StartRefreshRequest(
   cookie_observers_.Add(this, remote.InitWithNewPipeAndPassReceiver());
   request->trusted_params->cookie_observer = std::move(remote);
 
-  url_loader_ =
-      variations::CreateSimpleURLLoaderWithVariationsHeaderUnknownSignedIn(
-          std::move(request),
-          is_off_the_record_profile_ ? variations::InIncognito::kYes
-                                     : variations::InIncognito::kNo,
-          kTrafficAnnotation);
+  url_loader_ = network::SimpleURLLoader::Create(std::move(request),
+                                                  kTrafficAnnotation);
   url_loader_->SetRetryOptions(
       3, network::SimpleURLLoader::RETRY_ON_NETWORK_CHANGE);
   // TODO(b/273920907): Download the response body to support in refresh DBSC

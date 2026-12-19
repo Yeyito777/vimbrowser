@@ -119,7 +119,6 @@ source_set("profile_util") {
     "profile_attributes_storage.h",
     "profile_attributes_storage_observer.h",
     "profile_avatar_icon_util.h",
-    "reporting_util.h",
   ]
 
   public_deps = [
@@ -149,7 +148,6 @@ source_set("profile_util_impl") {
     "profile_attributes_init_params.cc",
     "profile_attributes_storage.cc",
     "profile_avatar_icon_util.cc",
-    "reporting_util.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Exercise the desktop browser and all worker types on a loopback origin.
+
+Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
+Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
+Add --check-policy to build a throwaway copy of the shell with CEF platform
+policy enabled and check initial policy enforcement and live config reload.
+This mode needs the original CMake cache, distribution, and build tools.
+"""
+
+import argparse
+import http.server
+import json
+import os
+from pathlib import Path
+import queue
+import selectors
+import shutil
+import signal
+import subprocess
+import tempfile
+import threading
+import time
+
+
+PROBE = """
+async function probe() {
+  const response = await fetch('/headers', {cache: 'no-store'});
+  const headers = await response.json();
+  const exposed = ['LanguageModel', 'LanguageDetector', 'Translator', 'Writer',
+                   'Rewriter', 'Summarizer', 'Proofreader'].filter(k => k in self);
+  return {headers, exposed, ua: navigator.userAgent, lang: navigator.language,
+          languages: navigator.languages, secure: isSecureContext,
+          brands: navigator.userAgentData?.brands.map(b => b.brand)};
+}
+"""
+WORKER = PROBE + """
+function reply(port) {
+  probe().then(data => port.postMessage(data), e => port.postMessage(String(e)));
+}
+if ('onconnect' in self) {
+  onconnect = e => reply(e.ports[0]);
+} else if ('clients' in self) {
+  onmessage = e => e.waitUntil(probe().then(data => e.ports[0].postMessage(data)));
+} else {
+  reply(self);
+}
+"""
+PAGE = """<!doctype html><title>platform probe</title><script>
+""" + PROBE + """
+async function imageLoads() {
+  const image = new Image();
+  const loaded = new Promise(resolve => {
+    image.onload = () => resolve(true);
+    image.onerror = () => resolve(false);
+  });
+  image.src = '/pixel.svg?' + performance.now();
+  // Content settings can suppress an image request without firing onerror.
+  return Promise.race([loaded, new Promise(resolve =>
+      setTimeout(() => resolve(false), 1000))]);
+}
+async function check() {
+  if (await imageLoads() === CHECK_POLICY) throw Error('unexpected initial image policy');
+  if (CHECK_POLICY) {
+    // The frame's image setting may be cached. Cookie access, in contrast,
+    // consults the browser's current content settings on each request.
+    document.cookie = 'policy_probe=blocked; Path=/';
+    if (document.cookie.includes('policy_probe')) throw Error('cookie allowed with policy');
+    const reply = await fetch('/unblock', {method: 'POST'});
+    if (!reply.ok) throw Error('could not update policy');
+    const limit = performance.now() + 30000;
+    while (!document.cookie.includes('policy_probe=allowed')) {
+      if (performance.now() > limit) throw Error('cookie policy reload timed out');
+      document.cookie = 'policy_probe=allowed; Path=/';
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+  }
+  document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
+  const win = await probe();
+  const otherOrigin = 'http://127.0.0.1:OTHER_PORT';
+  const headers = {'X-Client-Data': 'script-request'};
+  const echo = await fetch(otherOrigin + '/allowed', {headers});
+  if (await echo.text() !== 'script-request') throw Error('CORS allow failed');
+  let blocked = false;
+  try {
+    await fetch(otherOrigin + '/denied', {headers});
+  } catch (e) {
+    blocked = e.name === 'TypeError';
+  }
+  if (!blocked) throw Error('CORS did not enforce preflight');
+  const worker = new Worker('/worker.js');
+  const dedicated = await new Promise(resolve => worker.onmessage = e => resolve(e.data));
+  const sharedWorker = new SharedWorker('/worker.js');
+  const shared = await new Promise(resolve => sharedWorker.port.onmessage = e => resolve(e.data));
+  await navigator.serviceWorker.register('/service.js');
+  const registration = await navigator.serviceWorker.ready;
+  const channel = new MessageChannel();
+  const message = new Promise(resolve => channel.port1.onmessage = e => resolve(e.data));
+  registration.active.postMessage('probe', [channel.port2]);
+  const service = await message;
+  return {win, dedicated, shared, service};
+}
+check().catch(e => ({error: String(e)})).then(data =>
+    fetch('/result', {method: 'POST', body: JSON.stringify(data)}));
+</script>"""
+
+
+class OtherOrigin(http.server.BaseHTTPRequestHandler):
+    def do_OPTIONS(self):
+        if self.headers.get('Access-Control-Request-Headers') != 'x-client-data':
+            self.send_error(400)
+            return
+        self.server.preflights.add(self.path)
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        if self.path == '/allowed':
+            self.send_header('Access-Control-Allow-Headers', 'X-Client-Data')
+        self.end_headers()
+
+    def do_GET(self):
+        self.server.requests.add(self.path)
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(self.headers.get('X-Client-Data', '').encode())
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/':
+            body = PAGE.replace('OTHER_PORT', str(self.server.other.server_port))
+            body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
+            mime = 'text/html'
+        elif self.path.startswith('/pixel.svg?'):
+            self.server.image_requests += 1
+            body = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+            mime = 'image/svg+xml'
+        elif self.path in ('/worker.js', '/service.js'):
+            body, mime = WORKER, 'text/javascript'
+        elif self.path == '/headers':
+            body = json.dumps({k.lower(): v for k, v in self.headers.items()})
+            mime = 'application/json'
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', mime)
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body.encode())
+
+    def do_POST(self):
+        if self.path == '/unblock' and self.server.policy:
+            if self.server.image_requests or not self.server.policy.exists():
+                self.send_error(409, 'Image request reached server under policy')
+                return
+            self.server.policy.unlink()
+            self.send_response(204)
+            self.end_headers()
+            return
+        if self.path != '/result':
+            self.send_error(404)
+            return
+        data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        self.send_response(204)
+        self.end_headers()
+        self.server.results.put(data)
+
+
+def validate(data):
+    if 'error' in data:
+        raise RuntimeError(data['error'])
+    for name in ('win', 'dedicated', 'shared', 'service'):
+        result = data[name]
+        headers = result['headers']
+        if (result['exposed'] or not result['secure'] or not result.get('brands')
+                or result['ua'] != headers['user-agent'] or 'Chrome/' not in result['ua']
+                or result['lang'] != result['languages'][0]
+                or not headers['accept-language']
+                # The desktop baseline sends Sec-CH-UA on window requests.
+                # Worker fetches expose UAData but omit the network header.
+                or ('sec-ch-ua' in headers) != (name == 'win')
+                or (name == 'win' and 'Chromium' not in headers['sec-ch-ua'])
+                or 'platform_probe=yes' not in headers['cookie']
+                or 'x-client-data' in headers):
+            raise RuntimeError(f'{name} probe failed: {result}')
+        for key in ('ua', 'lang', 'brands'):
+            if result[key] != data['win'][key]:
+                raise RuntimeError(f'{name} disagrees with window on {key}')
+        print(f'PASS {name} user agent, languages, client hints, cookies, API exposure')
+
+
+def build_policy_shell(build, tmp):
+    # The production shell never accepts a policy path from the command line.
+    # Exercise the embedder API without adding such a switch or editing the tree.
+    cache = (build / 'CMakeCache.txt').read_text().splitlines()
+    cef = next(line.split('=', 1)[1] for line in cache if line.startswith('CEF_ROOT:'))
+    repo = Path(__file__).resolve().parents[1]
+    shutil.copy(repo / 'CMakeLists.txt', tmp)
+    shutil.copytree(repo / 'src', tmp / 'src')
+    main = tmp / 'src/main.cc'
+    source = main.read_text()
+    marker = '  CefSettings settings;'
+    if source.count(marker) != 1:
+        raise RuntimeError('Cannot locate CEF settings in the test shell')
+    main.write_text(source.replace(marker, marker +
+        '\n  SetCefString(&settings.chrome_policy_id, config.profile_dir + "/policies");'))
+    out = tmp / 'build'
+    subprocess.run(['cmake', '-S', tmp, '-B', out, '-GNinja', '-DBUILD_TESTING=OFF',
+                    f'-DCEF_ROOT={cef}'], check=True)
+    subprocess.run(['cmake', '--build', out, '--target', 'vimbrowser'], check=True)
+    return out / 'Release'
+
+
+def run(release, profile, server):
+    if server.policy:
+        server.policy.parent.mkdir(parents=True)
+        server.policy.write_text(json.dumps({
+            'DefaultImagesSetting': 2, 'DefaultCookiesSetting': 2,
+        }))
+        (server.policy.parents[1] / 'recommended').mkdir()
+    env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
+               VIMBROWSER_IPC=f'{profile}/ipc.sock')
+    with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
+                           '-screen', '0', '1280x900x24'], stdout=subprocess.PIPE) as x:
+        try:
+            with selectors.DefaultSelector() as ready:
+                ready.register(x.stdout, selectors.EVENT_READ)
+                if not ready.select(10):
+                    raise TimeoutError('Xvfb did not start')
+            env['DISPLAY'] = f':{int(x.stdout.readline())}'
+            url = f'http://127.0.0.1:{server.server_port}/'
+            with subprocess.Popen(['./vimbrowser', '--disable-gpu',
+                                   f'--profile-dir={profile}', url],
+                                  cwd=release, env=env, start_new_session=True) as browser:
+                try:
+                    deadline = time.monotonic() + 60
+                    while browser.poll() is None and time.monotonic() < deadline:
+                        try:
+                            result = server.results.get(timeout=0.25)
+                        except queue.Empty:
+                            continue
+                        validate(result)
+                        if server.policy:
+                            print('PASS Linux image and cookie policy enforcement and live cookie reload')
+                        else:
+                            print('PASS image loading with default policy')
+                        if (server.other.preflights != {'/allowed', '/denied'}
+                                or server.other.requests != {'/allowed'}):
+                            raise RuntimeError('Unexpected CORS request sequence')
+                        print('PASS cross-origin header preflight and denial')
+                        if list(Path(profile).rglob('BrowserMetrics*')):
+                            raise RuntimeError('Unexpected persistent UMA storage')
+                        print('PASS no persistent browser histogram files')
+                        return
+                    raise RuntimeError(f'No result, browser exit status {browser.poll()}')
+                finally:
+                    try:
+                        os.killpg(browser.pid, signal.SIGTERM)
+                        browser.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(browser.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+        finally:
+            x.terminate()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('build', type=Path)
+    parser.add_argument('--check-policy', action='store_true')
+    args = parser.parse_args()
+    address = ('127.0.0.1', 0)
+    with (tempfile.TemporaryDirectory() as profile,
+          tempfile.TemporaryDirectory() as tmp,
+          http.server.ThreadingHTTPServer(address, Handler) as server,
+          http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
+        server.policy = None
+        release = args.build.resolve() / 'Release'
+        if args.check_policy:
+            release = build_policy_shell(args.build.resolve(), Path(tmp))
+            server.policy = Path(profile) / 'policies/managed/test.json'
+        server.image_requests = 0
+        server.results = queue.Queue()
+        server.other = other
+        other.requests = set()
+        other.preflights = set()
+        for host in (server, other):
+            threading.Thread(target=host.serve_forever, daemon=True).start()
+        try:
+            run(release, profile, server)
+        finally:
+            server.shutdown()
+            other.shutdown()

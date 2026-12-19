@@ -114,18 +114,6 @@ class FlagsState {
   void GetSanitizedEnabledFlags(FlagsStorage* flags_storage,
                                 std::set<std::string>* result) const;
 
-  // Reads the state from |flags_storage| and fills |switches| with the set of
-  // switches corresponding to enabled entries and |features| with the set of
-  // strings corresponding to enabled/disabled base::Feature states. Feature
-  // names are suffixed with ":enabled" or ":disabled" depending on their state.
-  // Also fills |variation_ids| with variation IDs to force based on
-  // flags_storage, in the format of VariationsIdsProvider::ForceVariationIds().
-  void GetSwitchesAndFeaturesFromFlags(
-      FlagsStorage* flags_storage,
-      std::set<std::string>* switches,
-      std::set<std::string>* features,
-      std::set<std::string>* variation_ids) const;
-
   bool IsRestartNeededToCommitChanges();
   void SetFeatureEntryEnabled(FlagsStorage* flags_storage,
                               const std::string& internal_name,
@@ -155,10 +143,8 @@ class FlagsState {
   // Registers variations parameter values selected for features in about:flags.
   // The selected flags are retrieved from |flags_storage|, the registered
   // variation parameters are connected to their corresponding features in
-  // |feature_list|. Returns the (possibly empty) comma separated list of
-  // additional variation ids to register in the MetricsService that come from
-  // variations selected using chrome://flags.
-  std::vector<std::string> RegisterAllFeatureVariationParameters(
+  // |feature_list|.
+  void RegisterAllFeatureVariationParameters(
       FlagsStorage* flags_storage,
       base::FeatureList* feature_list);
 
@@ -168,7 +154,7 @@ class FlagsState {
   // |enabled_entries| is a set of string whose format is
   // feature_entry_internal_name@index_of_enabled_variation, refer to
   // FeatureEntry::NameForOption.
-  static std::vector<std::string> RegisterEnabledFeatureVariationParameters(
+  static void RegisterEnabledFeatureVariationParameters(
       const base::span<const FeatureEntry>& feature_entries,
       const std::set<std::string>& enabled_entries,
       const std::string& trial_group,
@@ -206,13 +192,11 @@ class FlagsState {
       std::map<std::string, SwitchEntry>* name_to_switch_map) const;
 
   // Adds mapping to |name_to_switch_map| to toggle base::Feature |feature_name|
-  // to state |feature_state|, along with the given |variation_id|, in the
-  // format of VariationsIdsProvider::ForceVariationIds().
+  // to state |feature_state|.
   void AddFeatureMapping(
       const std::string& key,
       const std::string& feature_name,
       bool feature_state,
-      const std::string& variation_id,
       std::map<std::string, SwitchEntry>* name_to_switch_map) const;
 
   // Updates the switches in |command_line| by applying the modifications
@@ -235,12 +219,6 @@ class FlagsState {
       const std::map<std::string, bool>& feature_switches,
       const char* switch_name,
       bool feature_state,
-      base::CommandLine* command_line);
-
-  // Updates |command_line| by merging the value of the --force-variation-ids
-  // list with corresponding entries in |variation_ids|.
-  void MergeVariationIdsCommandLineSwitch(
-      const std::vector<std::string>& variation_ids,
       base::CommandLine* command_line);
 
   // Sanitizes |enabled_entries| to only contain entries that are defined in the

@@ -10,27 +10,16 @@
 #include <string_view>
 #include <vector>
 
-#include "base/command_line.h"
 #include "base/metrics/field_trial.h"
-#include "base/no_destructor.h"
-#include "base/process/launch.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "components/variations/hashing.h"
-#include "components/variations/synthetic_trials_active_group_id_provider.h"
-#include "components/variations/variations_crash_keys.h"
-#include "components/variations/variations_switches.h"
 
 namespace variations {
 
 namespace {
-
-std::string& GetSeedVersionInternal() {
-  static base::NoDestructor<std::string> seed_version;
-  return *seed_version;
-}
 
 void AppendActiveGroupIdsAsStrings(
     const std::vector<ActiveGroupId> name_group_ids,
@@ -136,52 +125,6 @@ void GetFieldTrialActiveGroupIdsAsStrings(
   GetFieldTrialActiveGroupIds(suffix, active_groups, &name_group_ids);
   AppendActiveGroupIdsAsStrings(name_group_ids, output);
 }
-
-void GetSyntheticTrialGroupIdsAsString(std::vector<std::string>* output) {
-  std::vector<ActiveGroupId> name_group_ids =
-      SyntheticTrialsActiveGroupIdProvider::GetInstance()->GetActiveGroupIds();
-  AppendActiveGroupIdsAsStrings(name_group_ids, output);
-}
-
-bool HasSyntheticTrial(std::string_view trial_name) {
-  std::vector<std::string> synthetic_trials;
-  variations::GetSyntheticTrialGroupIdsAsString(&synthetic_trials);
-  std::string trial_hash = variations::HashNameAsHexString(trial_name);
-  return std::ranges::any_of(synthetic_trials, [&trial_hash](
-                                                   const auto& trial) {
-    return base::StartsWith(trial, trial_hash, base::CompareCase::SENSITIVE);
-  });
-}
-
-bool IsInSyntheticTrialGroup(std::string_view trial_name,
-                             std::string_view trial_group) {
-  std::vector<std::string> synthetic_trials;
-  GetSyntheticTrialGroupIdsAsString(&synthetic_trials);
-  return std::ranges::contains(
-      synthetic_trials,
-      base::StringPrintf("%x-%x", HashName(trial_name), HashName(trial_group)));
-}
-
-void SetSeedVersion(std::string_view seed_version) {
-  GetSeedVersionInternal() = seed_version;
-  SetVariationsSeedVersionCrashKey(seed_version);
-}
-
-const std::string& GetSeedVersion() {
-  return GetSeedVersionInternal();
-}
-
-#if BUILDFLAG(USE_BLINK)
-void PopulateLaunchOptionsWithVariationsInfo(
-    base::shared_memory::SharedMemorySwitch* shared_memory_switch,
-    base::CommandLine* command_line,
-    base::LaunchOptions* launch_options) {
-  base::FieldTrialList::PopulateLaunchOptionsWithFieldTrialState(
-      shared_memory_switch, command_line, launch_options);
-  command_line->AppendSwitchASCII(switches::kVariationsSeedVersion,
-                                  GetSeedVersion());
-}
-#endif  // !BUILDFLAG(USE_BLINK)
 
 namespace test {
 

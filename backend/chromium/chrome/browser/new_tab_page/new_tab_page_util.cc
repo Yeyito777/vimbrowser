@@ -29,7 +29,7 @@
 #include "components/sync/base/user_selectable_type.h"
 #include "components/sync/service/sync_service.h"
 #include "components/sync/service/sync_user_settings.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 
 namespace {
 
@@ -63,8 +63,8 @@ bool IsOsSupportedForDrive() {
 
 bool IsInUS() {
   return g_browser_process->GetApplicationLocale() == "en-US" &&
-         GetVariationsServiceCountryCode(
-             g_browser_process->variations_service()) == "us";
+         GetCountryCodeForNtp(
+             g_browser_process->country_codes()) == "us";
 }
 
 }  // namespace
@@ -231,14 +231,14 @@ bool IsProfileSignedIn(Profile* profile) {
                                       .size() > 0);
 }
 
-std::string GetVariationsServiceCountryCode(
-    variations::VariationsService* variations_service) {
+std::string GetCountryCodeForNtp(
+    const variations::CountryCodes* countries) {
   std::string country_code;
-  if (!variations_service) {
+  if (!countries) {
     return country_code;
   }
-  country_code = variations_service->GetStoredPermanentCountry();
-  return country_code.empty() ? variations_service->GetLatestCountry()
+  country_code = countries->permanent;
+  return country_code.empty() ? countries->latest
                               : country_code;
 }
 

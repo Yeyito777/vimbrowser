@@ -206,12 +206,6 @@ class InitialPreferences {
   // initial preferences file.
   const base::DictValue* GetBookmarksBlock() const;
 
-  // Returns the compressed variations seed entry from the initial prefs.
-  std::string GetCompressedVariationsSeed();
-
-  // Returns the variations seed signature entry from the initial prefs.
-  std::string GetVariationsSeedSignature();
-
   // Returns true iff the initial preferences were successfully read from a
   // file.
   bool read_from_file() const { return preferences_read_from_file_; }
@@ -238,11 +232,6 @@ class InitialPreferences {
   // Enforces legacy preferences that should no longer be used, but could be
   // found in older initial preferences files.
   void EnforceLegacyPreferences();
-
-  // Removes the specified string pref from the initial preferences and returns
-  // its value. Should be used for initial prefs that shouldn't be automatically
-  // copied over to profile preferences.
-  std::string ExtractPrefString(const std::string& name);
 
   std::optional<base::DictValue> initial_dictionary_;
   raw_ptr<base::DictValue> distribution_ = nullptr;

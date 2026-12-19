@@ -6,13 +6,11 @@
 #define COMPONENTS_VARIATIONS_VARIATIONS_CRASH_KEYS_H_
 
 #include <string>
-#include <vector>
 
 #include "base/component_export.h"
 
 namespace variations {
 
-class SyntheticTrialGroup;
 struct ActiveGroupId;
 
 // The key used in crash reports to indicate the number of active experiments.
@@ -24,29 +22,16 @@ COMPONENT_EXPORT(VARIATIONS) extern const char kNumExperimentsKey[];
 // a dash. The experiments are separated by a comma.
 COMPONENT_EXPORT(VARIATIONS) extern const char kExperimentListKey[];
 
-COMPONENT_EXPORT(VARIATIONS) extern const char kVariationsSeedVersionKey[];
-
 // Initializes crash keys that report the current set of active FieldTrial
 // groups (aka variations) for crash reports. After initialization, an observer
 // will be registered on FieldTrialList that will keep the crash keys up-to-date
-// with newly-activated trials. Synthetic trials must be manually updated using
-// the API below.
+// with newly-activated trials.
 COMPONENT_EXPORT(VARIATIONS) void InitCrashKeys();
 
 // Resets and reinitializes crash keys that report the current set of active
 // FieldTrial groups for crash reports. This is used in certain process types
 // where the FieldTrialList itself is recreated.
 COMPONENT_EXPORT(VARIATIONS) void RecreateCrashKeys();
-
-// Updates variations crash keys by replacing the list of synthetic trials with
-// the specified list. Does not affect non-synthetic trials.
-COMPONENT_EXPORT(VARIATIONS)
-void UpdateCrashKeysWithSyntheticTrials(
-    const std::vector<SyntheticTrialGroup>& synthetic_trials);
-
-// Sets the crash key for the variations seed version.
-COMPONENT_EXPORT(VARIATIONS)
-void SetVariationsSeedVersionCrashKey(std::string_view seed_version);
 
 // Clears the internal instance, for testing.
 COMPONENT_EXPORT(VARIATIONS) void ClearCrashKeysInstanceForTesting();
@@ -61,7 +46,7 @@ struct COMPONENT_EXPORT(VARIATIONS) ExperimentListInfo {
 
 // Gets the variation information that we encode in the crash keys.
 // Specifically, returns the string used for representing the active experiment
-// groups + the synthetic trials in |experiment_list| and the number of elements
+// groups in |experiment_list| and the number of elements
 // in that list in |num_experiments|. Must be called on the UI thread.
 COMPONENT_EXPORT(VARIATIONS) ExperimentListInfo GetExperimentListInfo();
 

@@ -175,7 +175,6 @@ class CONTENT_EXPORT PrefetchRequest final {
       std::unique_ptr<PrefetchRequestStatusListener> request_status_listener =
           nullptr,
       base::TimeDelta ttl = PrefetchContainerDefaultTtlInPrefetchService(),
-      bool should_append_variations_header = true,
       bool should_disable_block_until_head_timeout = false,
       bool should_bypass_http_cache = false);
 
@@ -197,7 +196,6 @@ class CONTENT_EXPORT PrefetchRequest final {
       const net::HttpRequestHeaders& additional_headers,
       base::TimeDelta ttl,
       PreloadingHoldbackStatus holdback_status_override,
-      bool should_append_variations_header,
       bool should_disable_block_until_head_timeout,
       bool should_bypass_http_cache,
       std::variant<PrefetchRendererInitiatorInfo, PrefetchBrowserInitiatorInfo>
@@ -237,9 +235,6 @@ class CONTENT_EXPORT PrefetchRequest final {
   const base::TimeDelta& ttl() const { return ttl_; }
   PreloadingHoldbackStatus holdback_status_override() const {
     return holdback_status_override_;
-  }
-  bool should_append_variations_header() const {
-    return should_append_variations_header_;
   }
   bool should_disable_block_until_head_timeout() const {
     return should_disable_block_until_head_timeout_;
@@ -355,12 +350,6 @@ class CONTENT_EXPORT PrefetchRequest final {
   // `attempt_` on PrefetchService::CheckAndSetPrefetchHoldbackStatus(). Default
   // value is `PreloadingHoldbackStatus::kUnspecified`.
   const PreloadingHoldbackStatus holdback_status_override_;
-
-  // Whether to add the X-Client-Data header with experiment IDs from field
-  // trials. This will not be applied to redirects. Currently, this is
-  // configured for browser-initiated prefetch that doesn't depend on web
-  // content. Default value is `true`.
-  const bool should_append_variations_header_;
 
   // Whether the caller of prefetches requests to disable
   // `BlockUntilHeadTimeout`, which is currently calculated by

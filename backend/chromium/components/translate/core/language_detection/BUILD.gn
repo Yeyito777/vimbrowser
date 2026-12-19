@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//components/optimization_guide/features.gni")
 import("//testing/test.gni")
 
 static_library("chinese_script_classifier") {
@@ -19,8 +18,6 @@ static_library("chinese_script_classifier") {
 
 static_library("language_detection") {
   sources = [
-    "language_detection_model.cc",
-    "language_detection_model.h",
     "language_detection_util.cc",
     "language_detection_util.h",
   ]

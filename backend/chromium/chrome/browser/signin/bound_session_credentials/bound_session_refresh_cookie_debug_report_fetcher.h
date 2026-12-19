@@ -34,7 +34,6 @@ class BoundSessionRefreshCookieDebugReportFetcher
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
       std::string_view session_id,
       const GURL& refresh_url,
-      bool is_off_the_record_profile,
       bound_session_credentials::RotationDebugInfo debug_info);
   ~BoundSessionRefreshCookieDebugReportFetcher() override;
 
@@ -53,9 +52,6 @@ class BoundSessionRefreshCookieDebugReportFetcher
   const scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
   const std::string session_id_;
   const GURL refresh_url_;
-  // Required to attach X-Client-Data header to cookie rotation request for
-  // GWS-visible Finch experiment.
-  const bool is_off_the_record_profile_;
   RefreshCookieCompleteCallback callback_;
 
   bound_session_credentials::RotationDebugInfo debug_info_;

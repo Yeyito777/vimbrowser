@@ -26,7 +26,6 @@ source_set("factories_impl") {
     "//components/collaboration/internal:collaboration_finder",
     "//components/data_sharing/public:features",
     "//components/keyed_service/content",
-    "//components/optimization_guide/proto:optimization_guide_proto",
     "//components/saved_tab_groups/delegate",
     "//components/saved_tab_groups/internal",
     "//components/saved_tab_groups/public",

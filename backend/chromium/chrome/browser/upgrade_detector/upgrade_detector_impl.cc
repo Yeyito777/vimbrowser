@@ -290,13 +290,6 @@ void UpgradeDetectorImpl::UpgradeDetected(UpgradeAvailable upgrade_available) {
   }
 }
 
-void UpgradeDetectorImpl::OnExperimentChangesDetected(Severity severity) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  set_best_effort_experiment_updates_available(severity == BEST_EFFORT);
-  set_critical_experiment_updates_available(severity == CRITICAL);
-  StartUpgradeNotificationTimer();
-}
-
 void UpgradeDetectorImpl::NotifyOnUpgradeWithTimePassed(
     base::TimeDelta time_passed) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -462,13 +455,6 @@ void UpgradeDetectorImpl::Init() {
     }
   }
 
-  // Register for experiment notifications.
-  variations::VariationsService* variations_service =
-      g_browser_process->variations_service();
-  if (variations_service) {
-    variations_service->AddObserver(this);
-  }
-
 #if BUILDFLAG(ENABLE_UPDATE_NOTIFICATIONS)
   // Start checking for outdated builds sometime after startup completes.
   content::GetUIThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
@@ -486,10 +472,6 @@ void UpgradeDetectorImpl::Init() {
 void UpgradeDetectorImpl::Shutdown() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   weak_factory_.InvalidateWeakPtrs();
-  variations::VariationsService* variations_service =
-      g_browser_process->variations_service();
-  if (variations_service)
-    variations_service->RemoveObserver(this);
   installed_version_poller_.reset();
   g_browser_process->GetBuildState()->RemoveObserver(this);
   outdated_build_timer_.Stop();

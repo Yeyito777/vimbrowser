@@ -18,7 +18,6 @@
 #include "components/language/core/browser/language_prefs.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/variations/net/variations_http_headers.h"
 #include "content/public/browser/global_request_id.h"
 #include "content/public/browser/reduce_accept_language_utils.h"
 #include "content/public/browser/storage_partition.h"
@@ -145,10 +144,6 @@ void PrefetchResource(
   headers.SetHeader(
       net::HttpRequestHeaders::kAccept,
       blink::network_utils::GetAcceptHeaderForDestination(destination));
-
-  // Add the X-Client-Data header for requests to Google properties.
-  variations::AppendVariationsHeaderUnknownSignedIn(
-      url, variations::InIncognito::kNo, &request);
 
   request.load_flags =
       net::LOAD_SUPPORT_ASYNC_REVALIDATION | net::LOAD_PREFETCH;

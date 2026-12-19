@@ -78,7 +78,6 @@ class ChromeBrowserMainExtraPartsPerformanceManager
   // ChromeBrowserMainExtraParts overrides.
   void PostCreateThreads() override;
   void PostBrowserStart() override;
-  void PreMainMessageLoopRun() override;
   void PostMainMessageLoopRun() override;
 
   // ProfileManagerObserver:

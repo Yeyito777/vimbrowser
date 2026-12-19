@@ -12,21 +12,16 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
-#include "chrome/browser/policy/chrome_browser_policy_connector.h"
-#include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/pref_names.h"
-#include "components/policy/core/browser/policy_data_utils.h"
-#include "components/policy/core/common/cloud/machine_level_user_cloud_policy_manager.h"
 #include "components/policy/core/common/management/management_service.h"
 #include "components/prefs/pref_service.h"
 #include "components/signin/public/identity_manager/account_managed_status_finder.h"
 
-#include "components/policy/core/common/cloud/user_cloud_policy_manager.h"
 
 namespace {
 
@@ -88,13 +83,8 @@ std::optional<std::string> GetDeviceManagerIdentity() {
     }
   }
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  // The device is managed as
-  // `policy::ManagementServiceFactory::GetForPlatform()->IsManaged()` returned
-  // true. `policy::GetManagedBy` might return `std::nullopt` if
-  // `policy::CloudPolicyStore` hasn't fully initialized yet.
-  return policy::GetManagedBy(g_browser_process->browser_policy_connector()
-                                  ->machine_level_user_cloud_policy_manager())
-      .value_or(std::string());
+  // Platform policy identifies a managed device without a cloud domain.
+  return std::string();
 }
 
 std::optional<std::string> GetAccountManagerIdentity(Profile* profile) {
@@ -114,16 +104,6 @@ std::optional<std::string> GetAccountManagerIdentity(Profile* profile) {
     }
   }
 #endif
-
-  const std::optional<std::string> managed_by =
-      policy::GetManagedBy(profile->GetCloudPolicyManager());
-  if (managed_by) {
-    return *managed_by;
-  }
-
-  if (profile->GetProfilePolicyConnector()->IsUsingLocalTestPolicyProvider()) {
-    return "Local Test Policies";
-  }
 
   return GetEnterpriseAccountDomain(*profile);
 }

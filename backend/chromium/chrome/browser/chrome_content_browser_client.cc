@@ -229,7 +229,6 @@
 #include "components/live_caption/caption_util.h"
 #include "components/media_device_salt/media_device_salt_service.h"
 #include "components/metrics/client_info.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
 #include "components/net_log/chrome_net_log.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
@@ -269,7 +268,6 @@
 #include "components/site_isolation/site_isolation_policy.h"
 #include "components/supervised_user/core/common/features.h"
 #include "components/user_prefs/user_prefs.h"
-#include "components/variations/variations_associated_data.h"
 #include "components/variations/variations_switches.h"
 #include "components/version_info/version_info.h"
 #include "components/webapps/common/web_app_id.h"
@@ -5852,10 +5850,6 @@ bool ChromeContentBrowserClient::DisallowV8FeatureFlagOverridesForSite(
          ::IsTopChromeWebUIURL(site_url);
 }
 
-ukm::UkmService* ChromeContentBrowserClient::GetUkmService() {
-  return g_browser_process->GetMetricsServicesManager()->GetUkmService();
-}
-
 blink::mojom::OriginTrialsSettingsPtr
 ChromeContentBrowserClient::GetOriginTrialsSettings() {
   return g_browser_process->GetOriginTrialsSettingsStorage()->GetSettings();
@@ -6397,23 +6391,6 @@ bool ChromeContentBrowserClient::ShouldSuppressAXLoadComplete(
   return url == GURL(chrome::kChromeUINewTabURL) ||
          url == GURL(chrome::kChromeUINewTabPageURL);
 }
-
-void ChromeContentBrowserClient::BindAIManager(
-    content::BrowserContext* browser_context,
-    base::SupportsUserData* context_user_data,
-    content::RenderFrameHost* rfh,
-    mojo::PendingReceiver<blink::mojom::AIManager> receiver) {
-  // vimbrowser: the built-in AI web APIs are removed (their Blink runtime
-  // features are off). Drop the receiver so content's EchoAIManagerImpl
-  // fallback can never answer.
-}
-
-
-void ChromeContentBrowserClient::BindLanguageDetectionDriver(
-    content::BrowserContext*,
-    base::SupportsUserData*,
-    mojo::PendingReceiver<
-        language_detection::mojom::ContentLanguageDetectionDriver>) {}
 
 void ChromeContentBrowserClient::QueryInstalledWebAppsByManifestId(
     const GURL& frame_url,

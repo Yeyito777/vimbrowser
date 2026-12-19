@@ -54,10 +54,8 @@ void ConvertFlagsToSwitches(flags_ui::FlagsStorage* flags_storage,
 // Registers variations parameter values selected for features in about:flags.
 // The selected flags are retrieved from |flags_storage|, the registered
 // variation parameters are connected to their corresponding features in
-// |feature_list|. Returns the (possibly empty) list of additional variation ids
-// to register in the MetricsService that come from variations selected using
-// chrome://flags.
-std::vector<std::string> RegisterAllFeatureVariationParameters(
+// |feature_list|.
+void RegisterAllFeatureVariationParameters(
     flags_ui::FlagsStorage* flags_storage,
     base::FeatureList* feature_list);
 
@@ -112,11 +110,6 @@ void RemoveFlagsSwitches(base::CommandLine::SwitchMap* switch_list);
 
 // Reset all flags to the default state by clearing all flags.
 void ResetAllFlags(flags_ui::FlagsStorage* flags_storage);
-
-// Sends UMA stats about experimental flag usage. This should be called once per
-// startup.
-void RecordUMAStatistics(flags_ui::FlagsStorage* flags_storage,
-                         const std::string& histogram_name);
 
 namespace testing {
 

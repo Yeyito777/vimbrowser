@@ -64,7 +64,6 @@
 #include "chrome/browser/media/webrtc/webrtc_log_uploader.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
-#include "chrome/browser/metrics/chrome_metrics_services_manager_client.h"
 #include "chrome/browser/metrics/metrics_reporting_state.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/notifications/system_notification_helper.h"
@@ -103,9 +102,6 @@
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/metrics/metrics_pref_names.h"
-#include "components/metrics/metrics_service.h"
-#include "components/metrics_services_manager/metrics_services_manager.h"
-#include "components/metrics_services_manager/metrics_services_manager_client.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/os_crypt/async/browser/os_crypt_async.h"
 #include "components/permissions/permissions_client.h"
@@ -116,10 +112,9 @@
 #include "components/safe_browsing/content/browser/safe_browsing_service_interface.h"
 #include "components/sessions/core/session_id_generator.h"
 #include "components/signin/core/browser/active_primary_accounts_metrics_recorder.h"
-#include "components/ukm/ukm_service.h"
 #include "components/update_client/net/network_chromium.h"
 #include "components/update_client/update_query_params.h"
-#include "components/variations/service/variations_service.h"
+#include "components/variations/service/country_codes.h"
 #include "components/web_resource/web_resource_pref_names.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -193,7 +188,6 @@
 #include "chrome/browser/notifications/notification_ui_manager.h"
 #endif
 
-#include "components/enterprise/browser/controller/chrome_browser_cloud_management_controller.h"
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
 #include "chrome/browser/browser_features.h"
@@ -233,6 +227,7 @@ BrowserProcessImpl::BrowserProcessImpl(StartupData* startup_data)
                                     ->TakeChromeBrowserPolicyConnector()),
       local_state_(
           startup_data->chrome_feature_list_creator()->TakePrefService()),
+      country_codes_(*local_state_),
       active_primary_accounts_metrics_recorder_(
           std::make_unique<signin::ActivePrimaryAccountsMetricsRecorder>(
               *local_state_)),
@@ -407,19 +402,8 @@ void BrowserProcessImpl::StartTearDown() {
   DCHECK(IsShuttingDown());
 
   features_->PostMainMessageLoopRun();
-  metrics_services_manager_client_ = nullptr;
-  metrics_services_manager_.reset();
   intranet_redirect_detector_.reset();
   network_time_tracker_.reset();
-
-  // Initial cleanup for ChromeBrowserCloudManagement, shutdown components that
-  // depend on profile and notification system. For example, ProfileManager
-  // observer and KeyServices observer need to be removed before profiles.
-  auto* cloud_management_controller =
-      browser_policy_connector_->chrome_browser_cloud_management_controller();
-  if (cloud_management_controller) {
-    cloud_management_controller->ShutDown();
-  }
 
   system_notification_helper_.reset();
 
@@ -502,14 +486,6 @@ void BrowserProcessImpl::PostDestroyThreads() {
   webrtc_log_uploader_.reset();
 
   features_->PostDestroyThreads();
-}
-
-void BrowserProcessImpl::SetMetricsServices(
-    std::unique_ptr<metrics_services_manager::MetricsServicesManager> manager,
-    metrics_services_manager::MetricsServicesManagerClient* client) {
-  metrics_services_manager_ = std::move(manager);
-  metrics_services_manager_client_ =
-      static_cast<ChromeMetricsServicesManagerClient*>(client);
 }
 
 namespace {
@@ -604,18 +580,8 @@ void BrowserProcessImpl::EndSession() {
     }
   }
 
-  // Tell the metrics service it was cleanly shutdown.
-  metrics::MetricsService* metrics = g_browser_process->metrics_service();
-  if (metrics) {
-    metrics->LogCleanShutdown();
-    // The MetricsService may update Local State prefs in memory without
-    // writing the updated prefs to disk, so schedule a Local State write now.
-    //
-    // Do not schedule a write on ChromeOS because writing to disk multiple
-    // times during shutdown was causing shutdown problems. See crbug/302578.
-    local_state_->CommitPendingWrite(base::OnceClosure(),
-                                     rundown_counter->GetRundownClosure());
-  }
+  local_state_->CommitPendingWrite(base::OnceClosure(),
+                                   rundown_counter->GetRundownClosure());
 
   // This wait is legitimate and necessary on Windows, since the process will
   // be terminated soon.
@@ -623,7 +589,7 @@ void BrowserProcessImpl::EndSession() {
   base::ScopedAllowBaseSyncPrimitivesOutsideBlockingScope allow_wait;
 
 
-  // We must write that the profile and metrics service shutdown cleanly,
+  // We must write that the profile shut down cleanly,
   // otherwise on startup we'll think we crashed. So we block until done and
   // then proceed with normal shutdown.
   //
@@ -647,31 +613,6 @@ void BrowserProcessImpl::EndSession() {
 #else
   NOTIMPLEMENTED();
 #endif
-}
-
-metrics_services_manager::MetricsServicesManager*
-BrowserProcessImpl::GetMetricsServicesManager() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Only create the objects if teardown hasn't started yet, as otherwise these
-  // may have already been destroyed.
-  if (!metrics_services_manager_ && !tearing_down_) {
-    auto client =
-        std::make_unique<ChromeMetricsServicesManagerClient>(local_state());
-    metrics_services_manager_client_ = client.get();
-    metrics_services_manager_ =
-        std::make_unique<metrics_services_manager::MetricsServicesManager>(
-            std::move(client));
-  }
-  return metrics_services_manager_.get();
-}
-
-metrics::MetricsService* BrowserProcessImpl::metrics_service() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto* metrics_services_manager = GetMetricsServicesManager();
-  if (metrics_services_manager) {
-    return metrics_services_manager->GetMetricsService();
-  }
-  return nullptr;
 }
 
 embedder_support::OriginTrialsSettingsStorage*
@@ -724,13 +665,9 @@ BrowserProcessImpl::active_primary_accounts_metrics_recorder() {
   return active_primary_accounts_metrics_recorder_.get();
 }
 
-variations::VariationsService* BrowserProcessImpl::variations_service() {
+const variations::CountryCodes* BrowserProcessImpl::country_codes() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto* metrics_services_manager = GetMetricsServicesManager();
-  if (metrics_services_manager) {
-    return metrics_services_manager->GetVariationsService();
-  }
-  return nullptr;
+  return &country_codes_;
 }
 
 BrowserProcessPlatformPart* BrowserProcessImpl::platform_part() {
@@ -1112,16 +1049,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
                                 base::TimeTicks::Now() - start_time);
       },
       base::TimeTicks::Now()));
-
-  // browser_policy_connector() is created very early because local_state()
-  // needs policy to be initialized with the managed preference values.
-  // However, policy fetches from the network and loading of disk caches
-  // requires that threads are running; this Init() call lets the connector
-  // resume its initialization now that the loops are spinning and the
-  // system request context is available for the fetchers.
-  browser_policy_connector()->Init(
-      local_state(),
-      system_network_context_manager()->GetSharedURLLoaderFactory());
 
   if (local_state_->IsManagedPreference(prefs::kDefaultBrowserSettingEnabled)) {
     ApplyDefaultBrowserPolicy();

@@ -10,7 +10,7 @@
 #include "components/regional_capabilities/regional_capabilities_service.h"
 
 namespace variations {
-class VariationsService;
+struct CountryCodes;
 }
 
 namespace regional_capabilities {
@@ -22,7 +22,7 @@ class RegionalCapabilitiesServiceClient
     : public RegionalCapabilitiesService::Client {
  public:
   explicit RegionalCapabilitiesServiceClient(
-      variations::VariationsService* variations_service);
+      const variations::CountryCodes* countries);
 
   ~RegionalCapabilitiesServiceClient() override;
 

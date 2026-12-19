@@ -33,7 +33,6 @@ source_set("upgrade_detector") {
   ]
   public_deps += [
     ":build_state_observer",
-    "//components/variations/service",
   ]
 
   if (is_mac) {

@@ -44,9 +44,6 @@ class WebUI;
 namespace policy {
 class SchemaRegistryService;
 class ProfilePolicyConnector;
-class ProfileCloudPolicyManager;
-class UserCloudPolicyManager;
-class CloudPolicyManager;
 
 }  // namespace policy
 
@@ -188,7 +185,6 @@ class Profile : public content::BrowserContext {
   bool IsOffTheRecord() const { return otr_profile_id_.has_value(); }
   const OTRProfileID& GetOTRProfileID() const;
 
-  variations::VariationsClient* GetVariationsClient() override;
 
   // Returns the creation time of this profile. This will either be the creation
   // time of the profile directory or, for ephemeral off-the-record profiles,
@@ -298,19 +294,6 @@ class Profile : public content::BrowserContext {
 
   // Returns the SchemaRegistryService.
   virtual policy::SchemaRegistryService* GetPolicySchemaRegistryService() = 0;
-
-  // Returns the UserCloudPolicyManager.
-  virtual policy::UserCloudPolicyManager* GetUserCloudPolicyManager() = 0;
-  virtual policy::ProfileCloudPolicyManager* GetProfileCloudPolicyManager() = 0;
-
-  // Returns CloudPolicyManager.
-  // This function combine three Get*CloudPolicyManager functions above and
-  // always returns the one that is currently activated.
-  //
-  // Returns UserCloudPolicyManagerAsh on ChromeOS.
-  // For others, returns UserCloudPolicyManager if it exists, otherwise use
-  // ProfileCloudPolicyManager.
-  virtual policy::CloudPolicyManager* GetCloudPolicyManager() = 0;
 
   virtual policy::ProfilePolicyConnector* GetProfilePolicyConnector() = 0;
   virtual const policy::ProfilePolicyConnector* GetProfilePolicyConnector()
@@ -484,12 +467,6 @@ class Profile : public content::BrowserContext {
                      /*check_empty=*/true,
                      base::ObserverListReentrancyPolicy::kDisallowReentrancy>
       observers_;
-
-  class ChromeVariationsClient;
-
-  // This member is lazily created. Once it is is created its lifetime must
-  // match that of Profile itself.
-  std::unique_ptr<variations::VariationsClient> chrome_variations_client_;
 
   base::WeakPtrFactory<Profile> weak_factory_{this};
 };

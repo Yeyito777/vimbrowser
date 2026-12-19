@@ -10,7 +10,6 @@ source_set("tracing") {
 
   public_deps = [
     "//base",
-    "//components/tracing:tracing_metrics",
     "//content/public/browser",
   ]
 
@@ -31,7 +30,6 @@ source_set("impl") {
     "//chrome/common:constants",
     "//components/metrics",
     "//components/metrics:metrics_pref_names",
-    "//components/metrics:net",
     "//components/prefs",
     "//components/tracing:background_tracing_utils",
     "//components/variations",
