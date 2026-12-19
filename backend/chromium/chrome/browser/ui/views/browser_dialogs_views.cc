@@ -27,10 +27,17 @@ void BookmarkEditor::Show(gfx::NativeWindow parent_window,
                           const EditDetails& details,
                           Configuration configuration,
                           OnSaveCallback on_save_callback) {
+#if BUILDFLAG(IS_MAC)
+  // vimbrowser: BookmarkEditorView is a link stub with no constructor. The
+  // Mac link still reaches this (Linux dead-strips it), but only Chrome
+  // browser windows open the editor and vimbrowser has none.
+  return;
+#else
   auto editor = std::make_unique<BookmarkEditorView>(
       profile, details, configuration, std::move(on_save_callback));
   editor->Show(parent_window);
   editor.release();  // BookmarkEditorView is self-deleting
+#endif
 }
 
 std::unique_ptr<SelectAudioOutputPicker> SelectAudioOutputPicker::Create(
