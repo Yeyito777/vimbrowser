@@ -122,6 +122,11 @@ void FragmentItems::FinalizeAfterLayout(
     wtf_size_t fragment_id;
     wtf_size_t total_item_index;
   };
+  // A label, cell or paragraph often consists of one LayoutText, even
+  // across several lines. Track that first object on the stack and allocate
+  // a hash table backing only when another distinct object appears.
+  const LayoutObject* first_object = nullptr;
+  LastItem first_last_item{};
   HeapHashMap<Member<const LayoutObject>, LastItem> last_items;
   ClearCollectionScope<HeapHashMap<Member<const LayoutObject>, LastItem>>
       clear_scope(&last_items);
@@ -217,20 +222,27 @@ void FragmentItems::FinalizeAfterLayout(
         item.SetIsLastForNode(true);
       }
 
-      // If this is the first fragment, associate with |layout_object|.
-      const auto last_item_result =
-          last_items.insert(layout_object, LastItem{{item, fragment, items},
-                                                    /*fragment_id*/ 0,
-                                                    total_item_index});
-      const bool is_first = last_item_result.is_new_entry;
-      if (is_first) {
+      LastItem* last = nullptr;
+      if (!first_object) {
+        first_object = layout_object;
+        first_last_item = {{item, fragment, items}, 0, total_item_index};
+      } else if (first_object == layout_object) {
+        last = &first_last_item;
+      } else {
+        auto entry = last_items.insert(
+            layout_object,
+            LastItem{{item, fragment, items}, 0, total_item_index});
+        if (!entry.is_new_entry) {
+          last = &entry.stored_value->value;
+        }
+      }
+      if (!last) {
         item.SetFragmentId(0);
         layout_object->SetFirstInlineFragmentItemIndex(total_item_index);
         continue;
       }
 
       // Update the last item for |layout_object|.
-      LastItem* last = &last_item_result.stored_value->value;
       const FragmentItem* last_item = last->item.Get();
       DCHECK_EQ(last_item->DeltaToNextForSameLayoutObject(), 0u);
       const wtf_size_t last_index = last->total_item_index;
@@ -265,6 +277,9 @@ void FragmentItems::FinalizeAfterLayout(
   container.SetMayBeNonContiguousIfc(may_be_non_contiguous_ifc);
 
 #if DCHECK_IS_ON()
+  if (first_object) {
+    CheckIsLast(*first_last_item.item);
+  }
   for (const auto& iter : last_items)
     CheckIsLast(*iter.value.item);
 #endif
