@@ -3688,8 +3688,7 @@ void BrowserWindow::HandleIpcCommandAsync(const std::string &command_line,
           command == "key-input" || command == "upload-file") {
         tabs_[*index].automation_popup_background = true;
       }
-      const bool was_dormant = tabs_[*index].deferred_load ||
-                               !tabs_[*index].view;
+      const bool was_dormant = !tabs_[*index].view;
       SetTabActivity(target_id);
       const auto browser = tabs_[*index].client
                                ? tabs_[*index].client->browser() : nullptr;

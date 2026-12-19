@@ -26,8 +26,9 @@ namespace {
 
 class NamedRequestContextHandler final : public CefRequestContextHandler {
  public:
-  NamedRequestContextHandler(BrowserWindow* owner, std::string context_name)
-      : owner_(owner), context_name_(std::move(context_name)) {}
+  NamedRequestContextHandler(base::WeakPtr<BrowserWindow> owner,
+                             std::string context_name)
+      : owner_(std::move(owner)), context_name_(std::move(context_name)) {}
 
   void OnRequestContextInitialized(
       CefRefPtr<CefRequestContext> request_context) override {
@@ -37,7 +38,7 @@ class NamedRequestContextHandler final : public CefRequestContextHandler {
   }
 
  private:
-  BrowserWindow* owner_;
+  base::WeakPtr<BrowserWindow> owner_;
   const std::string context_name_;
 
   IMPLEMENT_REFCOUNTING(NamedRequestContextHandler);
@@ -100,12 +101,9 @@ void BrowserWindow::InsertTab(SavedTab saved, size_t index, bool activate,
                               bool defer_load) {
   last_tab_close_placeholder_ = false;
   const size_t insert_index = std::min(index, tabs_.size());
-  const bool deferred_load = defer_load && !activate;
-  Tab tab = MakeTab(std::move(saved));
-  tab.deferred_load = deferred_load;
-  tabs_.Insert(insert_index, std::move(tab));
-  if (!deferred_load) {
-    EnsureTabBrowser(insert_index, false);
+  tabs_.Insert(insert_index, MakeTab(std::move(saved)));
+  if (!defer_load || activate) {
+    EnsureTabBrowser(insert_index);
   }
 
   if (activate && !bulk_tab_update_) {
@@ -157,7 +155,7 @@ CefRefPtr<CefRequestContext> BrowserWindow::RequestContextForName(
   }
   if (const auto existing = request_contexts_.find(context_name);
       existing != request_contexts_.end()) {
-    return existing->second;
+    return existing->second.context;
   }
   if (root_cache_path_.empty()) {
     if (error) {
@@ -185,14 +183,15 @@ CefRefPtr<CefRequestContext> BrowserWindow::RequestContextForName(
   settings.persist_session_cookies = true;
   CefRefPtr<CefRequestContext> context =
       CefRequestContext::CreateContext(
-          settings, new NamedRequestContextHandler(this, context_name));
+          settings, new NamedRequestContextHandler(weak_factory_.GetWeakPtr(),
+                                                    context_name));
   if (!context) {
     if (error) {
       *error = "ERR failed to create request context\n";
     }
     return nullptr;
   }
-  request_contexts_.emplace(context_name, context);
+  request_contexts_[context_name].context = context;
   return context;
 }
 
@@ -202,76 +201,54 @@ void BrowserWindow::OnNamedRequestContextInitialized(
   if (!request_context || !IsValidRequestContextName(context_name)) {
     return;
   }
-  request_contexts_.insert_or_assign(context_name, request_context);
-  initialized_request_contexts_.insert(context_name);
+  auto& entry = request_contexts_[context_name];
+  entry.context = request_context;
+  entry.ready = true;
 
-  // Disk-backed contexts initialize asynchronously. Materialize every tab that
-  // was queued while the profile loaded, then rerun active-view selection so an
-  // active context tab becomes visible and focused.
-  bool active_view_materialized = false;
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    if (tabs_[i].context == context_name && !tabs_[i].view &&
-        !tabs_[i].deferred_load) {
-      if (EnsureTabBrowser(i, false) && i == tabs_.active_index()) {
-        active_view_materialized = true;
-      }
+  // Only create surfaces for explicitly requested tabs. Capturing ids here
+  // tolerates reorders, closes and new tabs in the same context.
+  auto waiting = std::move(entry.waiting);
+  for (uint64_t id : waiting) {
+    const auto index = tabs_.Find(id);
+    if (index && tabs_[*index].context == context_name &&
+        EnsureTabBrowser(*index) && tabs_.active_id() == id) {
+      ScheduleActiveBrowserSync();
     }
-  }
-  if (active_view_materialized) {
-    ScheduleActiveBrowserSync();
   }
 }
 
-bool BrowserWindow::EnsureTabBrowser(size_t index, bool load_deferred_now) {
+bool BrowserWindow::EnsureTabBrowser(size_t index) {
   if (!content_inner_panel_ || index >= tabs_.size()) {
     return false;
   }
   Tab& tab = tabs_[index];
-  if (tab.view) {
-    if (load_deferred_now && tab.deferred_load && tab.client &&
-        tab.client->browser() && tab.client->browser()->GetMainFrame()) {
-      tab.deferred_load = false;
-      tab.client->browser()->GetMainFrame()->LoadURL(tab.url);
+  if (tab.view) return true;
+
+  CefRefPtr<CefRequestContext> request_context;
+  if (!tab.context.empty()) {
+    std::string error;
+    request_context = RequestContextForName(tab.context, &error);
+    if (!request_context) {
+      std::cerr << "vimbrowser: " << error;
+      return false;
     }
-    return true;
+    auto& entry = request_contexts_.at(tab.context);
+    if (!entry.ready) {
+      entry.waiting.insert(tab.id);
+      return false;
+    }
   }
 
-  // Remember an explicit background load while its named context initializes.
-  // Otherwise that callback would materialize about:blank instead of the URL.
-  if (load_deferred_now) {
-    tab.deferred_load = false;
-  }
-
+  // A dormant tab owns only its saved state. Don't allocate a client or
+  // navigate a placeholder document while a named profile is initializing.
   CefBrowserSettings browser_settings;
   browser_settings.background_color = theme::kAppBg;
   browser_settings.tab_to_links = STATE_ENABLED;
   ApplyBrowserFontSettings(browser_settings);
   ++tab_client_count_;
   tab.client = new BrowserClient(this);
-  std::string context_error;
-  CefRefPtr<CefRequestContext> request_context =
-      tab.context.empty() ? nullptr
-                          : RequestContextForName(tab.context, &context_error);
-  if (!tab.context.empty() && !request_context) {
-    std::cerr << "vimbrowser: " << context_error;
-    tab.client = nullptr;
-    --tab_client_count_;
-    return false;
-  }
-  if (!tab.context.empty() &&
-      !initialized_request_contexts_.contains(tab.context)) {
-    tab.client = nullptr;
-    --tab_client_count_;
-    return false;
-  }
-  const std::string browser_url = load_deferred_now && tab.deferred_load
-                                      ? tab.url
-                                      : (tab.deferred_load ? "about:blank"
-                                                           : tab.url);
-  if (load_deferred_now) {
-    tab.deferred_load = false;
-  }
-  tab.view = CefBrowserView::CreateBrowserView(tab.client, browser_url,
+  tab.client->tab_id_ = tab.id;
+  tab.view = CefBrowserView::CreateBrowserView(tab.client, tab.url,
                                                browser_settings, nullptr,
                                                request_context, this);
   if (!tab.view) {
@@ -304,7 +281,7 @@ bool BrowserWindow::SetTabActivity(uint64_t tab_id, int duration_ms,
                               : deadline;
   if (duration_ms > 0) {
     // Only the explicitly addressed tab may leave lazy/dormant state.
-    EnsureTabBrowser(*index, true);
+    EnsureTabBrowser(*index);
   }
   ApplyTabActivity(tab_id);
   if (duration_ms > 0 && !tab.activity_timer_pending) {
@@ -382,10 +359,11 @@ void BrowserWindow::InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
   tab.view = popup_browser_view;
   tab.view->SetPreferAccelerators(true);
   tab.view->SetVisible(false);
-  content_inner_panel_->AddChildView(tab.view);
 
   const size_t insert_index = std::min(index, tabs_.size());
   tabs_.Insert(insert_index, std::move(tab));
+  popup_client->tab_id_ = tabs_[insert_index].id;
+  content_inner_panel_->AddChildView(popup_browser_view);
   RefreshSidebar();
   Layout();
 
@@ -460,16 +438,11 @@ void BrowserWindow::ApplyActiveBrowserSelection(uint64_t generation) {
   }
 
   tabs_.ShowSelected();
-  EnsureTabBrowser(tabs_.active_index(), true);
+  EnsureTabBrowser(tabs_.active_index());
   Tab& tab = tabs_[tabs_.active_index()];
   if (tab.view) {
     tab.view->SetVisible(true);
     if (content_inner_panel_) content_inner_panel_->ReorderChildView(tab.view, -1);
-    if (tab.deferred_load && tab.client && tab.client->browser() &&
-        tab.client->browser()->GetMainFrame()) {
-      tab.deferred_load = false;
-      tab.client->browser()->GetMainFrame()->LoadURL(tab.url);
-    }
     if (content_inner_panel_ && content_inner_panel_->GetLayout()) {
       content_inner_panel_->Layout();
     }
@@ -717,7 +690,7 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
       tabs_.Hide();
       ScheduleActiveBrowserSync();
     } else {
-      EnsureTabBrowser(tabs_.active_index(), true);
+      EnsureTabBrowser(tabs_.active_index());
       if (tabs_[tabs_.active_index()].view) {
         tabs_[tabs_.active_index()].view->SetVisible(true);
         content_inner_panel_->ReorderChildView(tabs_[tabs_.active_index()].view, -1);
@@ -786,6 +759,9 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
 }
 
 void BrowserWindow::CloseTabBackend(Tab& tab) {
+  if (auto it = request_contexts_.find(tab.context); it != request_contexts_.end()) {
+    it->second.waiting.erase(tab.id);
+  }
   if (tab.id != 0 && tab.id == devtools_opener_tab_id_) {
     CloseDevTools();
   }

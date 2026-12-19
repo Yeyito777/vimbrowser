@@ -402,22 +402,22 @@ BrowserWindow::BrowserWindow(WindowSession session)
 
 void BrowserWindow::Create() { CefWindow::CreateTopLevelWindow(this); }
 
+std::optional<size_t> BrowserWindow::IndexOfClient(const BrowserClient* client) const {
+  if (!client) return std::nullopt;
+  const auto index = tabs_.Find(client->tab_id_);
+  if (!index || tabs_[*index].client.get() != client) return std::nullopt;
+  return index;
+}
+
 void BrowserWindow::OnClientBrowserCreated(BrowserClient *client) {
   RefreshSidebar();
-  if (client && client->browser()) {
-    for (size_t i = 0; i < tabs_.size(); ++i) {
-      if (tabs_[i].client.get() != client) {
-        continue;
-      }
-      tabs_[i].is_loading = client->browser()->IsLoading();
-      tabs_[i].can_go_back = client->browser()->CanGoBack();
-      tabs_[i].can_go_forward = client->browser()->CanGoForward();
-      ApplyTabActivity(tabs_[i].id);
-      if (i == tabs_.active_index()) {
-        UpdateA26Chrome();
-      }
-      break;
-    }
+  if (auto i = IndexOfClient(client); i && client->browser()) {
+    Tab& tab = tabs_[*i];
+    tab.is_loading = client->browser()->IsLoading();
+    tab.can_go_back = client->browser()->CanGoBack();
+    tab.can_go_forward = client->browser()->CanGoForward();
+    ApplyTabActivity(tab.id);
+    if (*i == tabs_.active_index()) UpdateA26Chrome();
   }
   if (client && client->browser() && client->browser()->GetHost()) {
     client->browser()->GetHost()->NotifyScreenInfoChanged();
@@ -430,16 +430,7 @@ bool BrowserWindow::GetRootWindowScreenRectForClient(BrowserClient *client,
     return false;
   }
 
-  bool owns_client = false;
-  for (const Tab &tab : tabs_) {
-    if (tab.client.get() == client) {
-      owns_client = true;
-      break;
-    }
-  }
-  if (!owns_client) {
-    return false;
-  }
+  if (!IndexOfClient(client)) return false;
 
   // Vimbrowser hosts its tab sidebar/status UI inside the same top-level
   // CefWindow as the page BrowserView. Reporting that whole root window to
@@ -481,11 +472,9 @@ bool BrowserWindow::OnClientDoClose(BrowserClient *client) {
     return false;
   }
 
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    if (tabs_[i].client.get() == client) {
-      CloseTabAtIndex(i, CloseFocus::kPreviousTab);
-      return true;
-    }
+  if (auto index = IndexOfClient(client)) {
+    CloseTabAtIndex(*index, CloseFocus::kPreviousTab);
+    return true;
   }
   return false;
 }
@@ -517,15 +506,9 @@ void BrowserWindow::OnClientAddressChange(BrowserClient *client,
 
 void BrowserWindow::OnClientTitleChange(BrowserClient* client,
                                         const std::string& title) {
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    if (tabs_[i].client.get() != client) {
-      continue;
-    }
-    tabs_[i].title = title;
-    if (i == tabs_.active_index()) {
-      UpdateA26Chrome();
-    }
-    return;
+  if (auto index = IndexOfClient(client)) {
+    tabs_[*index].title = title;
+    if (*index == tabs_.active_index()) UpdateA26Chrome();
   }
 }
 
@@ -533,17 +516,12 @@ void BrowserWindow::OnClientLoadingStateChange(BrowserClient* client,
                                                bool is_loading,
                                                bool can_go_back,
                                                bool can_go_forward) {
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    if (tabs_[i].client.get() != client) {
-      continue;
-    }
-    tabs_[i].is_loading = is_loading;
-    tabs_[i].can_go_back = can_go_back;
-    tabs_[i].can_go_forward = can_go_forward;
-    if (i == tabs_.active_index()) {
-      UpdateA26Chrome();
-    }
-    return;
+  if (auto index = IndexOfClient(client)) {
+    Tab& tab = tabs_[*index];
+    tab.is_loading = is_loading;
+    tab.can_go_back = can_go_back;
+    tab.can_go_forward = can_go_forward;
+    if (*index == tabs_.active_index()) UpdateA26Chrome();
   }
 }
 
@@ -566,37 +544,24 @@ bool BrowserWindow::CanClientReceiveFocus(BrowserClient* client,
 void BrowserWindow::UpdateClientUrl(BrowserClient* client,
                                     const std::string& url,
                                     bool force_update) {
-  for (size_t i = 0; i < tabs_.size(); ++i) {
-    Tab &tab = tabs_[i];
-    if (tab.client.get() == client) {
-      if (tab.deferred_load && url == "about:blank") {
-        return;
-      }
-      if (!force_update && tab.url == url) {
-        return;
-      }
-      tab.deferred_load = false;
-      tab.url = url;
-      if (force_update) {
-        tab.focused_editable_node = false;
-        tab.focused_editable_purpose = "text";
-      }
-      tab.has_scroll_target = false;
-      tab.scroll_target_is_pdf_viewport = false;
-      if (url != "about:blank") {
-        last_tab_close_placeholder_ = false;
-      }
-      if (i == tabs_.active_index()) {
-        UpdateStatusBar();
-        if (force_update) {
-          RequestA26Keyboard(A26KeyboardPurpose::kHide);
-        }
-      }
-      SaveState();
-      RefreshSidebar();
-      return;
-    }
+  const auto index = IndexOfClient(client);
+  if (!index) return;
+  Tab& tab = tabs_[*index];
+  if (!force_update && tab.url == url) return;
+  tab.url = url;
+  if (force_update) {
+    tab.focused_editable_node = false;
+    tab.focused_editable_purpose = "text";
   }
+  tab.has_scroll_target = false;
+  tab.scroll_target_is_pdf_viewport = false;
+  if (url != "about:blank") last_tab_close_placeholder_ = false;
+  if (*index == tabs_.active_index()) {
+    UpdateStatusBar();
+    if (force_update) RequestA26Keyboard(A26KeyboardPurpose::kHide);
+  }
+  SaveState();
+  RefreshSidebar();
 }
 
 bool BrowserWindow::OnClientProcessMessage(
@@ -616,17 +581,13 @@ bool BrowserWindow::OnClientProcessMessage(
         purpose != "number") {
       purpose = "text";
     }
-    bool active_tab_focused_editable = false;
-    bool message_for_active_tab = false;
-    for (Tab& tab : tabs_) {
-      if (tab.client.get() == client) {
-        tab.focused_editable_node = focused_editable;
-        tab.focused_editable_purpose = purpose;
-        message_for_active_tab = ActiveTab() == &tab;
-        active_tab_focused_editable = focused_editable && ActiveTab() == &tab;
-        break;
-      }
-    }
+    const auto index = IndexOfClient(client);
+    if (!index) return true;
+    Tab& tab = tabs_[*index];
+    tab.focused_editable_node = focused_editable;
+    tab.focused_editable_purpose = std::move(purpose);
+    const bool message_for_active_tab = *index == tabs_.active_index();
+    const bool active_tab_focused_editable = focused_editable && message_for_active_tab;
     if (active_tab_focused_editable &&
         ((native_hints_active_ && mode_ == Mode::kNormal &&
           focus_area_ == FocusArea::kWebView) ||
@@ -685,14 +646,12 @@ bool BrowserWindow::OnClientBeforePopup(BrowserClient *client,
                                         int popup_id,
                                         const std::string &target_url,
                                         bool activate) {
-  const auto source =
-      std::find_if(tabs_.begin(), tabs_.end(), [client](const Tab &tab) {
-        return tab.client.get() == client;
-      });
-  if (source == tabs_.end()) {
+  const auto source_index = IndexOfClient(client);
+  if (!source_index) {
     // Unknown popups should never escape into CEF-owned top-level windows.
     return true;
   }
+  const Tab* source = &tabs_[*source_index];
 
   const bool hint_open_tab = native_hints_active_ && ActiveTab() &&
                              ActiveTab()->client.get() == client;
@@ -731,13 +690,8 @@ bool BrowserWindow::OnClientBeforePopup(BrowserClient *client,
 
 void BrowserWindow::OnClientBeforePopupAborted(BrowserClient* client,
                                                int popup_id) {
-  uint64_t opener_tab_id = 0;
-  for (const Tab& tab : tabs_) {
-    if (tab.client.get() == client) {
-      opener_tab_id = tab.id;
-      break;
-    }
-  }
+  const auto index = IndexOfClient(client);
+  const uint64_t opener_tab_id = index ? tabs_[*index].id : 0;
   pending_popups_.erase(std::remove_if(pending_popups_.begin(),
                                        pending_popups_.end(),
                                        [popup_id, opener_tab_id](
@@ -1050,13 +1004,8 @@ void BrowserWindow::ShowDevToolsForClient(BrowserClient *client,
     return;
   }
 
-  uint64_t opener_tab_id = 0;
-  for (const Tab &tab : tabs_) {
-    if (tab.client.get() == client) {
-      opener_tab_id = tab.id;
-      break;
-    }
-  }
+  const auto index = IndexOfClient(client);
+  const uint64_t opener_tab_id = index ? tabs_[*index].id : 0;
 
   CefRefPtr<CefBrowser> browser = client->browser();
   if (!devtools_client_) {
@@ -1762,6 +1711,7 @@ void BrowserWindow::BuildA26Chrome() {
 }
 
 void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
+  weak_factory_.InvalidateWeakPtrs();
   CancelNativeContextMenu();
   RequestA26Keyboard(A26KeyboardPurpose::kHide);
   StopSidebarMouseWatcher();

@@ -18,7 +18,6 @@ struct Tab : SavedTab {
 
   CefRefPtr<BrowserClient> client;
   CefRefPtr<CefBrowserView> view;
-  bool deferred_load = false;
   // Trusted automation can create user-gesture popups too. Keep them in the
   // background until this tab is explicitly activated again by the user/IPC.
   bool automation_popup_background = false;

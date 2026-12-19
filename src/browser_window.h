@@ -17,6 +17,7 @@
 #include "a26_keyboard.h"
 #include "browser_client.h"
 #include "config.h"
+#include "include/base/cef_weak_ptr.h"
 #include "include/cef_request_context.h"
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_browser_view.h"
@@ -396,7 +397,8 @@ class BrowserWindow final : public CefWindowDelegate,
   CefRefPtr<CefRequestContext> RequestContextForName(
       const std::string& context_name,
       std::string* error = nullptr);
-  bool EnsureTabBrowser(size_t index, bool load_deferred_now);
+  bool EnsureTabBrowser(size_t index);
+  std::optional<size_t> IndexOfClient(const BrowserClient* client) const;
   bool SetTabActivity(uint64_t tab_id, int duration_ms = 60000,
                       bool extend_only = true);
   void ApplyTabActivity(uint64_t tab_id);
@@ -770,9 +772,12 @@ class BrowserWindow final : public CefWindowDelegate,
   std::map<std::string, std::vector<std::string>> search_history_;
   std::unordered_map<std::string, uint32_t> media_permission_grants_;
   std::unordered_map<std::string, uint32_t> media_permission_denials_;
-  std::unordered_map<std::string, CefRefPtr<CefRequestContext>>
-      request_contexts_;
-  std::unordered_set<std::string> initialized_request_contexts_;
+  struct NamedContext {
+    CefRefPtr<CefRequestContext> context;
+    bool ready = false;
+    std::unordered_set<uint64_t> waiting;
+  };
+  std::unordered_map<std::string, NamedContext> request_contexts_;
   std::string website_pending_keys_;
   std::string sidebar_pending_keys_;
   std::vector<ClosedTab> closed_tabs_;
@@ -941,6 +946,8 @@ class BrowserWindow final : public CefWindowDelegate,
   std::unique_ptr<IpcServer> ipc_server_;
   uint64_t devtools_opener_tab_id_ = 0;
   bool devtools_visible_ = false;
+
+  base::WeakPtrFactory<BrowserWindow> weak_factory_{this};
 
   IMPLEMENT_REFCOUNTING(BrowserWindow);
   DISALLOW_COPY_AND_ASSIGN(BrowserWindow);
