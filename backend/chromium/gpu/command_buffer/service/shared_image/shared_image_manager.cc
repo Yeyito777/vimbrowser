@@ -282,34 +282,6 @@ std::unique_ptr<DawnImageRepresentation> SharedImageManager::ProduceDawn(
   return representation;
 }
 
-std::unique_ptr<DawnBufferRepresentation> SharedImageManager::ProduceDawnBuffer(
-    const Mailbox& mailbox,
-    MemoryTypeTracker* tracker,
-    const wgpu::Device& device,
-    wgpu::BackendType backend_type,
-    scoped_refptr<SharedContextState> context_state) {
-  CALLED_ON_VALID_THREAD();
-
-  AutoLock autolock(this);
-  auto* backing = GetBacking(mailbox);
-  if (!backing) {
-    LOG(ERROR) << "SharedImageManager::ProduceDawnBuffer: Trying to produce a "
-                  "Dawn buffer representation from a non-existent mailbox.";
-    return nullptr;
-  }
-
-  auto representation = backing->ProduceDawnBuffer(this, tracker, device,
-                                                   backend_type, context_state);
-  if (!representation) {
-    LOG(ERROR) << "SharedImageManager::ProduceDawnBuffer: Trying to produce a "
-                  "Dawn buffer representation from an incompatible backing: "
-               << backing->GetName();
-    return nullptr;
-  }
-
-  return representation;
-}
-
 std::unique_ptr<OverlayImageRepresentation> SharedImageManager::ProduceOverlay(
     const gpu::Mailbox& mailbox,
     gpu::MemoryTypeTracker* tracker) {

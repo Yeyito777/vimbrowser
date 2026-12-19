@@ -364,7 +364,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ClientSharedImage
   friend class TestSharedImageInterface;
   friend class media::VideoFrame;
   friend class WebGPUTextureScopedAccess;
-  friend class WebGPUBufferScopedAccess;
 
   ClientSharedImage(const Mailbox& mailbox,
                     const SharedImageInfo& info,

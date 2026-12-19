@@ -82,9 +82,6 @@ enum SharedImageUsage : uint32_t {
   // display controller understands.
   SHARED_IMAGE_USAGE_PROTECTED_VIDEO = 1 << 20,
 
-  // Image will be used as a WebGPU shared buffer
-  SHARED_IMAGE_USAGE_WEBGPU_SHARED_BUFFER = 1 << 21,
-
   // Image will be used only by the CPU for Read and Writes by the client.
   // Note that this flag is a special case and will be used in cases where
   // clients wants a MappableSharedImage which needs to be mapped in the

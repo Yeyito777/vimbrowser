@@ -15,9 +15,7 @@
 namespace wgpu::dawn::wire::client {
 class Device;
 class Texture;
-class Buffer;
 struct TextureDescriptor;
-struct BufferDescriptor;
 }  // namespace wgpu::dawn::wire::client
 
 namespace gpu {
@@ -76,46 +74,6 @@ class WEBGPU_EXPORT WebGPUTextureScopedAccess {
   uint32_t texture_generation_ = 0;
   bool needs_present_ = false;
   bool readonly_;
-};
-
-class WEBGPU_EXPORT WebGPUBufferScopedAccess {
- public:
-  WebGPUBufferScopedAccess(const WebGPUBufferScopedAccess&) = delete;
-  WebGPUBufferScopedAccess& operator=(const WebGPUBufferScopedAccess&) = delete;
-  WebGPUBufferScopedAccess(WebGPUBufferScopedAccess&&) = delete;
-  WebGPUBufferScopedAccess& operator=(WebGPUBufferScopedAccess&&) = delete;
-
-  ~WebGPUBufferScopedAccess();
-
-  static std::unique_ptr<WebGPUBufferScopedAccess> BeginAccess(
-      ClientSharedImage& shared_image,
-      webgpu::WebGPUInterface* webgpu,
-      const SyncToken& sync_token,
-      const wgpu::dawn::wire::client::Device& device,
-      const wgpu::dawn::wire::client::BufferDescriptor& desc,
-      uint64_t usage,
-      webgpu::MailboxFlags mailbox_flags);
-
-  static SyncToken EndAccess(
-      std::unique_ptr<WebGPUBufferScopedAccess> scoped_access);
-
-  const wgpu::dawn::wire::client::Buffer& buffer();
-
- private:
-  WebGPUBufferScopedAccess(
-      webgpu::WebGPUInterface* webgpu,
-      ClientSharedImage* shared_image,
-      const SyncToken& sync_token,
-      const wgpu::dawn::wire::client::Device& device,
-      const wgpu::dawn::wire::client::BufferDescriptor& desc,
-      uint64_t usage,
-      webgpu::MailboxFlags mailbox_flags);
-
-  const raw_ptr<webgpu::WebGPUInterface> webgpu_;
-  std::unique_ptr<wgpu::dawn::wire::client::Buffer> buffer_;
-  raw_ptr<gpu::ClientSharedImage> shared_image_;
-  uint32_t buffer_id_ = 0;
-  uint32_t buffer_generation_ = 0;
 };
 
 }  // namespace gpu

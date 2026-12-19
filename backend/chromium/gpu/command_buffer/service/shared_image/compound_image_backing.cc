@@ -88,8 +88,6 @@ SharedImageUsageSet GetUsageFromAccessStream(SharedImageAccessStream stream) {
              SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE;
     case SharedImageAccessStream::kDawn:
       return SHARED_IMAGE_USAGE_WEBGPU_READ | SHARED_IMAGE_USAGE_WEBGPU_WRITE;
-    case SharedImageAccessStream::kDawnBuffer:
-      return SHARED_IMAGE_USAGE_WEBGPU_READ | SHARED_IMAGE_USAGE_WEBGPU_WRITE;
     case SharedImageAccessStream::kOverlay:
       return SHARED_IMAGE_USAGE_SCANOUT;
     case SharedImageAccessStream::kVaapi:
@@ -376,43 +374,6 @@ class WrappedDawnCompoundImageRepresentation : public DawnImageRepresentation {
 
  private:
   std::unique_ptr<DawnImageRepresentation> wrapped_;
-  AccessMode access_mode_ = AccessMode::kNone;
-};
-
-class WrappedDawnBufferCompoundImageRepresentation
-    : public DawnBufferRepresentation {
- public:
-  WrappedDawnBufferCompoundImageRepresentation(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::unique_ptr<DawnBufferRepresentation> wrapped)
-      : DawnBufferRepresentation(manager, backing, tracker),
-        wrapped_(std::move(wrapped)) {
-    DCHECK(wrapped_);
-  }
-
- private:
-  CompoundImageBacking* compound_backing() {
-    return static_cast<CompoundImageBacking*>(backing());
-  }
-
-  wgpu::Buffer BeginAccess(wgpu::BufferUsage usage) override {
-    AccessMode access_mode = usage & wgpu::BufferUsage::MapWrite
-                                 ? AccessMode::kWrite
-                                 : AccessMode::kRead;
-    compound_backing()->NotifyBeginAccess(wrapped_->backing(), access_mode,
-                                          SharedImageAccessStream::kDawnBuffer);
-    access_mode_ = access_mode;
-    return wrapped_->BeginAccess(usage);
-  }
-
-  void EndAccess() override {
-    wrapped_->EndAccess();
-    compound_backing()->NotifyEndAccess(wrapped_->backing(), access_mode_);
-  }
-
-  std::unique_ptr<DawnBufferRepresentation> wrapped_;
   AccessMode access_mode_ = AccessMode::kNone;
 };
 
@@ -1196,32 +1157,6 @@ std::unique_ptr<DawnImageRepresentation> CompoundImageBacking::ProduceDawn(
       manager, this, tracker, std::move(real_rep));
 }
 
-std::unique_ptr<DawnBufferRepresentation>
-CompoundImageBacking::ProduceDawnBuffer(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    const wgpu::Device& device,
-    wgpu::BackendType backend_type,
-    scoped_refptr<SharedContextState> context_state) {
-  AccessParams access_params;
-  access_params.wgpu_device = device;
-  access_params.context_state = context_state;
-  auto* backing =
-      GetOrAllocateBacking(SharedImageAccessStream::kDawnBuffer, access_params);
-  if (!backing) {
-    return nullptr;
-  }
-
-  auto real_rep = backing->ProduceDawnBuffer(manager, tracker, device,
-                                             backend_type, context_state);
-  if (!real_rep) {
-    return nullptr;
-  }
-
-  return std::make_unique<WrappedDawnBufferCompoundImageRepresentation>(
-      manager, this, tracker, std::move(real_rep));
-}
-
 std::unique_ptr<GLTextureImageRepresentation>
 CompoundImageBacking::ProduceGLTexture(SharedImageManager* manager,
                                        MemoryTypeTracker* tracker) {
@@ -1663,9 +1598,6 @@ GPU_GLES2_EXPORT std::ostream& operator<<(
       break;
     case gpu::SharedImageAccessStream::kDawn:
       os << "kDawn";
-      break;
-    case gpu::SharedImageAccessStream::kDawnBuffer:
-      os << "kDawnBuffer";
       break;
     case gpu::SharedImageAccessStream::kMemory:
       os << "kMemory";

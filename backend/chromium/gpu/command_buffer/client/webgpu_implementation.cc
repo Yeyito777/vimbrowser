@@ -91,13 +91,6 @@ void DawnWireServices::ProcessEvents() {
   wgpuDawnWireClientInstanceProcessEvents(wgpu_instance_);
 }
 
-dawn::wire::ReservedBuffer DawnWireServices::ReserveBuffer(
-    WGPUDevice device,
-    const WGPUBufferDescriptor* desc) {
-  base::AutoLockMaybe lock(OptionalToPtr(lock_));
-  return wire_client_.ReserveBuffer(device, desc);
-}
-
 dawn::wire::ReservedTexture DawnWireServices::ReserveTexture(
     WGPUDevice device,
     const WGPUTextureDescriptor* desc) {
@@ -359,29 +352,6 @@ scoped_refptr<APIChannel> WebGPUImplementation::GetAPIChannel() const {
   return dawn_wire_.get();
 }
 
-ReservedBuffer WebGPUImplementation::ReserveBuffer(
-    WGPUDevice device,
-    const WGPUBufferDescriptor* optionalDesc) {
-  // Commit because we need to make sure messages that free a previously used
-  // buffer is seen first. ReserveBuffer may reuse an existing ID.
-  dawn_wire_->Commit();
-
-  WGPUBufferDescriptor placeholderDesc;
-  if (optionalDesc == nullptr) {
-    placeholderDesc = {};  // Zero initialize.
-    optionalDesc = &placeholderDesc;
-  }
-
-  auto reserved = dawn_wire_->ReserveBuffer(device, optionalDesc);
-  ReservedBuffer result;
-  result.buffer = reserved.buffer;
-  result.id = reserved.handle.id;
-  result.generation = reserved.handle.generation;
-  result.deviceId = reserved.deviceHandle.id;
-  result.deviceGeneration = reserved.deviceHandle.generation;
-  return result;
-}
-
 ReservedTexture WebGPUImplementation::ReserveTexture(
     WGPUDevice device,
     const WGPUTextureDescriptor* optionalDesc) {
@@ -450,43 +420,12 @@ void WebGPUImplementation::AssociateMailbox(
       UNSAFE_TODO(reinterpret_cast<GLuint*>(immediate_data.data())));
 }
 
-void WebGPUImplementation::AssociateMailboxForBuffer(GLuint device_id,
-                                                     GLuint device_generation,
-                                                     GLuint buffer_id,
-                                                     GLuint buffer_generation,
-                                                     uint64_t usage,
-                                                     const Mailbox& mailbox) {
-  // Commit previous Dawn commands as they may manipulate buffer object IDs
-  // and need to be resolved prior to the AssociateMailboxForBuffer command.
-  // Otherwise the service side might not know, for example that the previous
-  // buffer using that ID has been released.
-  dawn_wire_->Commit();
-
-  // The command buffer transfer data in 4-byte "entries". So the array of data
-  // we pass must have a byte-length that's a multiple of 4.
-  constexpr size_t kEntrySize = 4u;
-  static_assert(sizeof(mailbox.name) % kEntrySize == 0u);
-
-  helper_->AssociateMailboxForBufferImmediate(
-      device_id, device_generation, buffer_id, buffer_generation, usage,
-      reinterpret_cast<const GLuint*>(mailbox.name));
-}
-
 void WebGPUImplementation::DissociateMailbox(GLuint texture_id,
                                              GLuint texture_generation) {
   // Commit previous Dawn commands that might be rendering to the texture, prior
   // to Dissociating the shared image from that texture.
   dawn_wire_->Commit();
   helper_->DissociateMailbox(texture_id, texture_generation);
-}
-
-void WebGPUImplementation::DissociateMailboxForBuffer(
-    GLuint buffer_id,
-    GLuint buffer_generation) {
-  // Commit previous Dawn commands that might be rendering to the buffer, prior
-  // to Dissociating the shared image from that buffer.
-  dawn_wire_->Commit();
-  helper_->DissociateMailboxForBuffer(buffer_id, buffer_generation);
 }
 
 void WebGPUImplementation::DissociateMailboxForPresent(

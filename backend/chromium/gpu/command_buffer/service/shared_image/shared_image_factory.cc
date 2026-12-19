@@ -929,16 +929,6 @@ SharedImageRepresentationFactory::ProduceDawn(
                                context_state);
 }
 
-std::unique_ptr<DawnBufferRepresentation>
-SharedImageRepresentationFactory::ProduceDawnBuffer(
-    const Mailbox& mailbox,
-    const wgpu::Device& device,
-    wgpu::BackendType backend_type,
-    scoped_refptr<SharedContextState> context_state) {
-  return manager_->ProduceDawnBuffer(mailbox, memory_type_tracker_.get(),
-                                     device, backend_type, context_state);
-}
-
 std::unique_ptr<OverlayImageRepresentation>
 SharedImageRepresentationFactory::ProduceOverlay(const gpu::Mailbox& mailbox) {
   return manager_->ProduceOverlay(mailbox, memory_type_tracker_.get());

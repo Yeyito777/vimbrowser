@@ -302,10 +302,6 @@ bool IOSurfaceImageBackingFactory::IsSupported(
     gfx::GpuMemoryBufferType gmb_type,
     GrContextType gr_context_type,
     base::span<const uint8_t> pixel_data) {
-  if (usage.Has(SHARED_IMAGE_USAGE_WEBGPU_SHARED_BUFFER)) {
-    return false;
-  }
-
   if (thread_safe &&
       !base::FeatureList::IsEnabled(features::kIOSurfaceMultiThreading)) {
     return false;

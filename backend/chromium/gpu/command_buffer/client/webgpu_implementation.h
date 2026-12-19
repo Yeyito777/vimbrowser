@@ -47,8 +47,6 @@ class DawnWireServices : public APIChannel {
 
   void HandleCommands(const cmds::DawnReturnCommandsInfo& info, size_t size);
   void ProcessEvents();
-  dawn::wire::ReservedBuffer ReserveBuffer(WGPUDevice device,
-                                           const WGPUBufferDescriptor* desc);
   dawn::wire::ReservedTexture ReserveTexture(WGPUDevice device,
                                              const WGPUTextureDescriptor* desc);
 
@@ -101,13 +99,6 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
                         MailboxFlags flags,
                         const Mailbox& mailbox) override;
 
-  void AssociateMailboxForBuffer(GLuint device_id,
-                                 GLuint device_generation,
-                                 GLuint id,
-                                 GLuint generation,
-                                 uint64_t usage,
-                                 const Mailbox& mailbox) override;
-
   // ContextSupport implementation.
   void SetAggressivelyFreeResources(bool aggressively_free_resources) override;
   void SetErrorMessageCallback(
@@ -144,9 +135,6 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
   bool EnsureAwaitingFlush() override;
   void FlushAwaitingCommands() override;
   scoped_refptr<APIChannel> GetAPIChannel() const override;
-  ReservedBuffer ReserveBuffer(
-      WGPUDevice device,
-      const WGPUBufferDescriptor* optionalDesc) override;
   ReservedTexture ReserveTexture(
       WGPUDevice device,
       const WGPUTextureDescriptor* optionalDesc = nullptr) override;
