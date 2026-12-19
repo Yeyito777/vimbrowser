@@ -676,7 +676,6 @@ void ChromeContentRendererClient::
   blink::WebRuntimeFeatures::EnablePerformanceManagerInstrumentation(true);
 }
 
-void ChromeContentRendererClient::
 GURL ChromeContentRendererClient::OverrideFlashEmbedWithHTML(const GURL& url) {
   if (!url.is_valid())
     return GURL();

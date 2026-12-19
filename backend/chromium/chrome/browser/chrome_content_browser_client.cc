@@ -4965,8 +4965,6 @@ bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
              switches::kDisableComponentUpdate);
 }
 
-}
-
 bool ChromeContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
     content::BrowserContext* browser_context,
     const GURL& destination_url,
