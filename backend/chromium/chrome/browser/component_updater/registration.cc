@@ -62,9 +62,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/component_updater/file_type_policies_component_installer.h"
-#endif
 
 namespace component_updater {
 
@@ -114,9 +111,6 @@ void RegisterComponentsForUpdate() {
   RegisterPrivacySandboxAttestationsComponent(cus);
   RegisterSSLErrorAssistantComponent(cus);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  RegisterFileTypePoliciesComponent(cus);
-#endif
 
   // CRLSetFetcher attempts to load a CRL set from either the local disk or
   // network.

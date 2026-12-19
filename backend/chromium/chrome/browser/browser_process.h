@@ -60,11 +60,6 @@ class NetworkQualityTracker;
 class SharedURLLoaderFactory;
 }  // namespace network
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-namespace safe_browsing {
-class SafeBrowsingService;
-}
-#endif
 
 namespace signin {
 class ActivePrimaryAccountsMetricsRecorder;
@@ -220,10 +215,6 @@ class BrowserProcess {
   // on this platform (or this is a unit test).
   virtual StatusTray* status_tray() = 0;
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  // Returns the SafeBrowsing service.
-  virtual safe_browsing::SafeBrowsingService* safe_browsing_service() = 0;
-#endif
 
   // Returns the StartupData which owns any pre-created objects in //chrome
   // before the full browser starts.

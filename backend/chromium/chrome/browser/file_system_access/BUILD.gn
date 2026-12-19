@@ -58,10 +58,6 @@ source_set("impl") {
 
   deps += [ "//chrome/browser/ui/browser_window" ]
 
-  if (safe_browsing_mode != 0) {
-    deps += [ "//components/safe_browsing/content/common:file_type_policies" ]
-  }
-
   if (enable_platform_apps) {
     deps += [
       "//extensions/browser",

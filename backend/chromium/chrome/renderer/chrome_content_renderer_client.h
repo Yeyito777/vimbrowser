@@ -38,9 +38,6 @@
 #include "chrome/common/plugin.mojom.h"
 #endif
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "components/safe_browsing/content/renderer/phishing_classifier/phishing_model_setter_impl.h"
-#endif
 
 class ChromeRenderThreadObserver;
 #if BUILDFLAG(ENABLE_SPELLCHECK)
@@ -246,10 +243,6 @@ class ChromeContentRendererClient
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   std::unique_ptr<SpellCheck> spellcheck_;
-#endif
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  std::unique_ptr<safe_browsing::PhishingModelSetterImpl>
-      phishing_model_setter_;
 #endif
 
   scoped_refptr<blink::ThreadSafeBrowserInterfaceBrokerProxy>

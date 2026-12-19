@@ -33,9 +33,6 @@
 #include "chrome/browser/picture_in_picture/auto_pip_setting_overlay_view.h"
 #endif  // !BUILDFLAG(IS_ANDROID)
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/safe_browsing/safe_browsing_service.h"
-#endif
 
 AutoPictureInPictureTabHelper::AutoPictureInPictureTabHelper(
     content::WebContents* web_contents)
@@ -720,32 +717,7 @@ void AutoPictureInPictureTabHelper::OnUrlSafetyResult(bool has_safe_url) {
 }
 
 void AutoPictureInPictureTabHelper::ScheduleUrlSafetyCheck() {
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  CHECK(!is_in_picture_in_picture_);
-  CHECK(g_browser_process);
-  CHECK(g_browser_process->safe_browsing_service());
-
-  std::optional<content::RenderFrameHost*> rfh = GetPrimaryMainRoutedFrame();
-  if (!rfh) {
-    return;
-  }
-
-  if (!safe_browsing_checker_client_) {
-    // Create the AutoPiP safe browsing checker client, which will be used for
-    // determining URL safety.
-    safe_browsing_checker_client_ = std::make_unique<
-        AutoPictureInPictureSafeBrowsingCheckerClient>(
-        g_browser_process->safe_browsing_service()->database_manager().get(),
-        kSafeBrowsingCheckDelay,
-        base::BindRepeating(&AutoPictureInPictureTabHelper::OnUrlSafetyResult,
-                            async_tasks_weak_factory_.GetWeakPtr()));
-  }
-
-  safe_browsing_checker_client_->CheckUrlSafety(
-      rfh.value()->GetLastCommittedURL());
-#else
   OnUrlSafetyResult(/*has_safe_url=*/true);
-#endif
 }
 
 void AutoPictureInPictureTabHelper::EnsureAutoPipSettingHelper() {

@@ -45,9 +45,6 @@
 #endif
 
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "components/safe_browsing/content/renderer/renderer_url_loader_throttle.h"
-#endif
 
 namespace {
 
@@ -175,22 +172,6 @@ URLLoaderThrottleProviderImpl::CreateThrottles(
   DCHECK(!is_frame_resource ||
          type_ == blink::URLLoaderThrottleProviderType::kFrame);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  if (!is_frame_resource) {
-    if (pending_safe_browsing_) {
-      safe_browsing_.Bind(std::move(pending_safe_browsing_));
-    }
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    auto throttle = std::make_unique<safe_browsing::RendererURLLoaderThrottle>(
-        safe_browsing_.get(), local_frame_token,
-        CloneExtensionWebRequestReporterPendingRemote());
-#else
-    auto throttle = std::make_unique<safe_browsing::RendererURLLoaderThrottle>(
-        safe_browsing_.get(), local_frame_token);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-    throttles.emplace_back(std::move(throttle));
-  }
-#endif
 
   if (type_ == blink::URLLoaderThrottleProviderType::kFrame &&
       !is_frame_resource && local_frame_token.has_value()) {

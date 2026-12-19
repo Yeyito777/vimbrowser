@@ -12,12 +12,13 @@
 #include "base/strings/escape.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/net/system_network_context_manager.h"
-#include "chrome/browser/safe_browsing/safe_browsing_service.h"
+#include "chrome/browser/profiles/profile.h"
 #include "components/safe_browsing/buildflags.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
+#include "content/public/browser/browser_thread.h"
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/storage_partition.h"
 #include "google_apis/google_api_keys.h"
@@ -197,11 +198,6 @@ SCTReportingService::SCTReportingService(
 
   // Subscribe to SafeBrowsing preference change notifications. The initial Safe
   // Browsing state gets emitted to subscribers during Profile creation.
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  safe_browsing_state_subscription_ =
-      safe_browsing_service_->RegisterStateCallback(base::BindRepeating(
-          &SCTReportingService::OnPreferenceChanged, base::Unretained(this)));
-#endif
 }
 
 SCTReportingService::~SCTReportingService() = default;

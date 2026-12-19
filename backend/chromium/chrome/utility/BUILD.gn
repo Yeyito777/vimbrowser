@@ -142,15 +142,7 @@ static_library("utility") {
     configs += [ "//build/config/linux/nss" ]
   }
 
-  if (safe_browsing_mode == 1) {
-    deps += [
-      "//chrome/services/file_util",
-      "//chrome/utility/safe_browsing",
-    ]
-  }
-
   if (enable_extensions) {
     deps += [ "//chrome/services/media_gallery_util:lib" ]
   }
-
 }

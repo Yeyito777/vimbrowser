@@ -37,17 +37,6 @@ void ChromeSettingsPageHelper::OpenEnhancedProtectionSettings(
 void ChromeSettingsPageHelper::OpenEnhancedProtectionSettingsWithIph(
     content::WebContents* web_contents,
     safe_browsing::SafeBrowsingSettingReferralMethod referral_method) const {
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-  // In rare circumstances, this happens outside of a Browser, better ignore
-  // than crash.
-  // TODO(crbug.com/40772284): Remove and find a better way, e.g. not showing
-  // the enhanced protection promo at all.
-  if (!chrome::FindBrowserWithTab(web_contents)) {
-    return;
-  }
-  chrome::ShowSafeBrowsingEnhancedProtectionWithIph(
-      chrome::FindBrowserWithTab(web_contents), referral_method);
-#endif
 }
 
 

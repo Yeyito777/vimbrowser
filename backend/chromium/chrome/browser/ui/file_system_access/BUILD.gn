@@ -14,10 +14,6 @@ source_set("file_system_access") {
     "file_system_access_ui_helpers.h",
   ]
 
-  if (safe_browsing_mode != 0) {
-    sources += [ "file_system_access_dangerous_file_dialog.h" ]
-  }
-
   public_deps = [
     "//base",
     "//chrome/browser/file_system_access",
@@ -37,11 +33,6 @@ source_set("impl") {
     "//chrome/browser/ui/dialogs",
     "//ui/base/interaction",
   ]
-
-  if (safe_browsing_mode != 0) {
-    sources += [ "file_system_access_dangerous_file_dialog.cc" ]
-    deps += [ "//components/safe_browsing/content/common:file_type_policies" ]
-  }
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }
