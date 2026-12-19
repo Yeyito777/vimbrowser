@@ -12,20 +12,10 @@ static_library("renderer") {
 
   public = [
     "internal_plugin_renderer_helpers.h",
-    "pdf_accessibility_tree.h",
-    "pdf_ax_action_target.h",
   ]
 
   sources = [
     "internal_plugin_renderer_helpers.cc",
-    "pdf_accessibility_tree.cc",
-    "pdf_accessibility_tree_builder.cc",
-    "pdf_accessibility_tree_builder.h",
-    "pdf_accessibility_tree_builder_heuristic.cc",
-    "pdf_accessibility_tree_builder_heuristic.h",
-    "pdf_accessibility_tree_builder_structure.cc",
-    "pdf_accessibility_tree_builder_structure.h",
-    "pdf_ax_action_target.cc",
     "pdf_view_web_plugin_client.cc",
     "pdf_view_web_plugin_client.h",
   ]
@@ -43,7 +33,6 @@ static_library("renderer") {
     "//pdf:accessibility",
     "//pdf:buildflags",
     "//pdf:features",
-    "//pdf:pdf_accessibility_constants_helper",
     "//pdf:pdf_view_web_plugin",
     "//services/screen_ai/buildflags",
     "//services/strings",

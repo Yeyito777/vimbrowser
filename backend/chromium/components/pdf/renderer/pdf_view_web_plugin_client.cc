@@ -11,7 +11,8 @@
 
 #include "base/check_op.h"
 #include "base/values.h"
-#include "components/pdf/renderer/pdf_accessibility_tree.h"
+#include "pdf/accessibility_structs.h"
+#include "pdf/pdf_accessibility_data_handler.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
 #include "content/public/renderer/v8_value_converter.h"
@@ -42,6 +43,29 @@
 #include "v8/include/v8-value.h"
 
 namespace pdf {
+
+namespace {
+
+// vimbrowser: PDF accessibility trees (for screen readers) are not built; the
+// plugin still needs a handler to hand its accessibility data to.
+class NoOpPdfAccessibilityDataHandler
+    : public chrome_pdf::PdfAccessibilityDataHandler {
+ public:
+  void SetAccessibilityViewportInfo(
+      chrome_pdf::AccessibilityViewportInfo viewport_info) override {}
+  void SetAccessibilityDocInfo(
+      std::unique_ptr<chrome_pdf::AccessibilityDocInfo> doc_info) override {}
+  void SetAccessibilityPageInfo(
+      chrome_pdf::AccessibilityPageInfo page_info,
+      std::vector<chrome_pdf::AccessibilityTextRunInfo> text_runs,
+      std::vector<chrome_pdf::AccessibilityCharInfo> chars,
+      chrome_pdf::AccessibilityPageObjects page_objects) override {}
+#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
+  void OnHasSearchifyText() override {}
+#endif
+};
+
+}  // namespace
 
 PdfViewWebPluginClient::PdfViewWebPluginClient(
     content::RenderFrame* render_frame)
@@ -298,8 +322,7 @@ std::unique_ptr<chrome_pdf::PdfAccessibilityDataHandler>
 PdfViewWebPluginClient::CreateAccessibilityDataHandler(
     chrome_pdf::PdfAccessibilityActionHandler* action_handler,
     blink::WebPluginContainer* plugin_container) {
-  return std::make_unique<PdfAccessibilityTree>(render_frame_, action_handler,
-                                                plugin_container);
+  return std::make_unique<NoOpPdfAccessibilityDataHandler>();
 }
 
 }  // namespace pdf
