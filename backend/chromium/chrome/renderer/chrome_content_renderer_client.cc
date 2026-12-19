@@ -110,9 +110,6 @@
 #include "components/sampling_profiler/thread_profiler.h"
 #include "components/security_interstitials/content/renderer/security_interstitial_page_controller_delegate_impl.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
-#include "components/subresource_filter/content/renderer/subresource_filter_agent.h"
-#include "components/subresource_filter/content/renderer/unverified_ruleset_dealer.h"
-#include "components/subresource_filter/core/common/common_features.h"
 #include "components/surface_embed/buildflags/buildflags.h"
 #include "components/variations/net/variations_http_headers.h"
 #include "components/variations/variations_switches.h"
@@ -384,16 +381,12 @@ void ChromeContentRendererClient::RenderThreadStarted() {
     InitSpellCheck();
 #endif
 
-  subresource_filter_ruleset_dealer_ =
-      std::make_unique<subresource_filter::UnverifiedRulesetDealer>();
-
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   phishing_model_setter_ =
       std::make_unique<safe_browsing::PhishingModelSetterImpl>();
 #endif
 
   thread->AddObserver(chrome_observer_.get());
-  thread->AddObserver(subresource_filter_ruleset_dealer_.get());
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   thread->AddObserver(phishing_model_setter_.get());
 #endif
@@ -640,15 +633,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
 
   // Owned by |render_frame|.
   new page_load_metrics::MetricsRenderFrameObserver(render_frame);
-  // There is no render thread, thus no UnverifiedRulesetDealer in
-  // ChromeRenderViewTests.
-  if (subresource_filter_ruleset_dealer_) {
-    auto* subresource_filter_agent =
-        new subresource_filter::SubresourceFilterAgent(
-            render_frame, subresource_filter_ruleset_dealer_.get());
-    subresource_filter_agent->Initialize();
-  }
-
   if (process_state::IsInstantProcess() && render_frame->IsMainFrame()) {
     new SearchBox(render_frame);
   }
@@ -1304,8 +1288,8 @@ void ChromeContentRendererClient::
   blink::WebRuntimeFeatures::EnableWebShare(true);
 #endif
 
-  if (base::FeatureList::IsEnabled(subresource_filter::kAdTagging))
-    blink::WebRuntimeFeatures::EnableAdTagging(true);
+  // vimbrowser: no ad tagging; the subresource filter and the ad metrics that
+  // consumed the tags are removed.
 
   if (IsStandaloneContentExtensionProcess()) {
     // These Web API features are exposed in extensions.

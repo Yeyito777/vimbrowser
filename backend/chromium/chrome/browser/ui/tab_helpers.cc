@@ -72,7 +72,6 @@
 #include "chrome/browser/storage_access_api/storage_access_api_service_factory.h"
 #include "chrome/browser/storage_access_api/storage_access_api_service_impl.h"
 #include "chrome/browser/storage_access_api/storage_access_api_tab_helper.h"
-#include "chrome/browser/subresource_filter/chrome_content_subresource_filter_web_contents_helper_factory.h"
 #include "chrome/browser/supervised_user/supervised_user_navigation_observer.h"
 #include "chrome/browser/sync/sessions/sync_sessions_router_tab_helper.h"
 #include "chrome/browser/sync/sessions/sync_sessions_web_contents_router_factory.h"
@@ -264,8 +263,7 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   // ZoomController comes before common tab helpers.
   zoom::ZoomController::CreateForWebContents(web_contents);
 
-  // infobars::ContentInfoBarManager comes before common tab helpers since
-  // ChromeSubresourceFilterClient has it as a dependency.
+  // infobars::ContentInfoBarManager comes before common tab helpers.
   infobars::ContentInfoBarManager::CreateForWebContents(web_contents);
 
   Profile* profile =
@@ -289,7 +287,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   }
   ChainedBackNavigationTracker::CreateForWebContents(web_contents);
   chrome_browser_net::NetErrorTabHelper::CreateForWebContents(web_contents);
-  CreateSubresourceFilterWebContentsHelper(web_contents);
 #if BUILDFLAG(ENABLE_RLZ)
   ChromeRLZTrackerWebContentsObserver::CreateForWebContentsIfNeeded(
       web_contents);
@@ -346,8 +343,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   permissions::PermissionRequestManager::CreateForWebContents(web_contents);
   permissions::PermissionRecoverySuccessRateTracker::CreateForWebContents(
       web_contents);
-  // The PopupBlockerTabHelper has an implicit dependency on
-  // ChromeSubresourceFilterClient being available in its constructor.
   blocked_content::PopupBlockerTabHelper::CreateForWebContents(web_contents);
   blocked_content::PopupOpenerTabHelper::CreateForWebContents(
       web_contents, base::DefaultTickClock::GetInstance(),

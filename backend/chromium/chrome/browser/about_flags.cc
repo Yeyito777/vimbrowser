@@ -91,7 +91,6 @@
 #include "components/feature_engagement/public/feature_constants.h"
 #include "components/feature_engagement/public/feature_list.h"
 #include "components/feed/feed_feature_list.h"
-#include "components/heavy_ad_intervention/heavy_ad_features.h"
 #include "components/history/core/browser/features.h"
 #include "components/history_clusters/core/config.h"
 #include "components/history_clusters/core/features.h"
@@ -4626,11 +4625,6 @@ const FeatureEntry kFeatureEntries[] = {
 #endif
 
 
-    {"heavy-ad-privacy-mitigations",
-     flag_descriptions::kHeavyAdPrivacyMitigationsName,
-     flag_descriptions::kHeavyAdPrivacyMitigationsDescription, kOsAll,
-     FEATURE_VALUE_TYPE(
-         heavy_ad_intervention::features::kHeavyAdPrivacyMitigations)},
 
 
 

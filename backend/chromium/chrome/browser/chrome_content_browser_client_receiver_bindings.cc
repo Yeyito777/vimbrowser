@@ -34,7 +34,6 @@
 #include "components/safe_browsing/core/common/features.h"
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
-#include "components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h"
 #include "content/public/browser/browser_child_process_host.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -501,15 +500,6 @@ void ChromeContentBrowserClient::
              security_interstitials::mojom::InterstitialCommands> receiver) {
         security_interstitials::SecurityInterstitialTabHelper::
             BindInterstitialCommands(std::move(receiver), render_frame_host);
-      },
-      &render_frame_host));
-  associated_registry.AddInterface<
-      subresource_filter::mojom::SubresourceFilterHost>(base::BindRepeating(
-      [](content::RenderFrameHost* render_frame_host,
-         mojo::PendingAssociatedReceiver<
-             subresource_filter::mojom::SubresourceFilterHost> receiver) {
-        subresource_filter::ContentSubresourceFilterThrottleManager::
-            BindReceiver(std::move(receiver), render_frame_host);
       },
       &render_frame_host));
 

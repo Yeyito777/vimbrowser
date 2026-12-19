@@ -45,7 +45,6 @@
 #include "chrome/browser/external_protocol/external_protocol_handler.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
-#include "chrome/browser/heavy_ad_intervention/heavy_ad_service_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/history/web_history_service_factory.h"
 #include "chrome/browser/language/url_language_histogram_factory.h"
@@ -88,8 +87,6 @@
 #include "components/crash/core/app/crashpad.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
 #include "components/device_event_log/device_event_log.h"
-#include "components/heavy_ad_intervention/heavy_ad_blocklist.h"
-#include "components/heavy_ad_intervention/heavy_ad_service.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/common/pref_names.h"
 #include "components/keyed_service/core/service_access_type.h"
@@ -419,13 +416,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
                        delete_begin_),
         CreateTaskCompletionClosure(TracingDataType::kWebrtcLogs));
 
-
-    heavy_ad_intervention::HeavyAdService* heavy_ad_service =
-        HeavyAdServiceFactory::GetForBrowserContext(profile_);
-    if (heavy_ad_service && heavy_ad_service->heavy_ad_blocklist()) {
-      heavy_ad_service->heavy_ad_blocklist()->ClearBlockList(delete_begin_,
-                                                             delete_end_);
-    }
 
     OptimizationGuideKeyedService* optimization_guide_keyed_service =
         OptimizationGuideKeyedServiceFactory::GetForProfile(profile_);

@@ -35,7 +35,6 @@
 #include "chrome/browser/download/download_core_service_factory.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
-#include "chrome/browser/heavy_ad_intervention/heavy_ad_service_factory.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/prefs/browser_prefs.h"
@@ -63,7 +62,6 @@
 #include "components/background_sync/background_sync_controller_impl.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/guest_view/buildflags/buildflags.h"
-#include "components/heavy_ad_intervention/heavy_ad_service.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
 #include "components/keyed_service/core/simple_key_map.h"
@@ -205,13 +203,6 @@ void OffTheRecordProfileImpl::Init() {
   // To avoid using any server-side tree fixing service, it is disabled in
   // Incognito profiles.
   tree_fixing::InitOffTheRecordPrefs(this);
-
-  // The ad service might not be available for some irregular profiles, like the
-  // System Profile.
-  if (heavy_ad_intervention::HeavyAdService* heavy_ad_service =
-          HeavyAdServiceFactory::GetForBrowserContext(this)) {
-    heavy_ad_service->InitializeOffTheRecord();
-  }
 
   key_->SetProtoDatabaseProvider(
       GetDefaultStoragePartition()->GetProtoDatabaseProvider());

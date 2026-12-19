@@ -822,10 +822,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   base::flat_set<std::string> GetPluginMimeTypesWithExternalHandlers(
       content::BrowserContext* browser_context) override;
 
-  void AugmentNavigationDownloadPolicy(
-      content::RenderFrameHost* frame_host,
-      bool user_gesture,
-      blink::NavigationDownloadPolicy* download_policy) override;
 
   bool HandleTopicsWebApi(
       const url::Origin& context_origin,

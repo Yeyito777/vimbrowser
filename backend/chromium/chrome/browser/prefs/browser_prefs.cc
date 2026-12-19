@@ -88,7 +88,7 @@
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/secure_origin_allowlist.h"
-#include "components/blocked_content/safe_browsing_triggered_popup_blocker.h"
+#include "components/blocked_content/pref_names.h"
 #include "components/breadcrumbs/core/breadcrumbs_status.h"
 #include "components/browsing_data/core/pref_names.h"
 #include "components/certificate_transparency/pref_names.h"
@@ -165,8 +165,6 @@
 #include "components/signin/public/base/signin_prefs.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/site_engagement/content/site_engagement_service.h"
-#include "components/subresource_filter/content/browser/ruleset_service.h"
-#include "components/subresource_filter/core/common/constants.h"
 #include "components/supervised_user/core/browser/supervised_user_preferences.h"
 #include "components/supervised_user/core/common/pref_names.h"
 #include "components/sync/base/pref_names.h"
@@ -917,8 +915,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   signin::ActivePrimaryAccountsMetricsRecorder::RegisterLocalStatePrefs(
       registry);
   SSLConfigServiceManager::RegisterPrefs(registry);
-  subresource_filter::IndexedRulesetVersion::RegisterPrefs(
-      registry, subresource_filter::kSafeBrowsingRulesetConfig.filter_tag);
   SystemNetworkContextManager::RegisterPrefs(registry);
   tpcd::metadata::RegisterLocalStatePrefs(registry);
   tracing::RegisterPrefs(registry);
@@ -1133,8 +1129,11 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   safe_browsing::RegisterProfilePrefs(registry);
   safety_check::prefs::RegisterProfilePrefs(registry);
   SearchPrefetchService::RegisterProfilePrefs(registry);
-  blocked_content::SafeBrowsingTriggeredPopupBlocker::RegisterProfilePrefs(
-      registry);
+  // vimbrowser: the Safe Browsing triggered popup blocker is removed; its pref
+  // stays registered because the AbusiveExperienceInterventionEnforce policy
+  // maps to it.
+  registry->RegisterBooleanPref(
+      blocked_content::prefs::kAbusiveExperienceInterventionEnforce, true);
   security_interstitials::InsecureFormBlockingPage::RegisterProfilePrefs(
       registry);
   segmentation_platform::SegmentationPlatformService::RegisterProfilePrefs(

@@ -59,7 +59,6 @@
 #include "components/security_interstitials/content/insecure_form_navigation_throttle.h"
 #include "components/security_interstitials/content/ssl_error_handler.h"
 #include "components/security_interstitials/content/ssl_error_navigation_throttle.h"
-#include "components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h"
 #include "components/tabs/public/tab_interface.h"
 #include "components/user_prefs/user_prefs.h"
 #include "content/public/browser/navigation_handle.h"
@@ -296,12 +295,6 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   SupervisedUserGoogleAuthNavigationThrottle::MaybeCreateAndAdd(registry);
   supervised_user::ClassifyUrlNavigationThrottle::MaybeCreateAndAdd(registry);
-
-  if (auto* throttle_manager =
-          subresource_filter::ContentSubresourceFilterThrottleManager::
-              FromNavigationHandle(handle)) {
-    throttle_manager->MaybeCreateAndAddNavigationThrottles(registry);
-  }
 
   LookalikeUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 

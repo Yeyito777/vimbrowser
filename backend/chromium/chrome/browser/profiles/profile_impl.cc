@@ -62,7 +62,6 @@
 #include "chrome/browser/download/download_manager_utils.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
-#include "chrome/browser/heavy_ad_intervention/heavy_ad_service_factory.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
@@ -125,7 +124,6 @@
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/download/public/common/in_progress_download_manager.h"
 #include "components/guest_view/buildflags/buildflags.h"
-#include "components/heavy_ad_intervention/heavy_ad_service.h"
 #include "components/history/core/common/pref_names.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
@@ -633,13 +631,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
     // `BookmarkModelLoadedObserver` destroys itself eventually, when loading
     // completes.
     new BookmarkModelLoadedObserver(this, model);
-  }
-
-  // The ad service might not be available for some irregular profiles, like the
-  // System Profile.
-  if (heavy_ad_intervention::HeavyAdService* heavy_ad_service =
-          HeavyAdServiceFactory::GetForBrowserContext(this)) {
-    heavy_ad_service->Initialize(GetPath());
   }
 
   PushMessagingServiceImpl::InitializeForProfile(this);

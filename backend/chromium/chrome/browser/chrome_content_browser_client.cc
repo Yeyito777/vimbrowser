@@ -279,7 +279,6 @@
 #include "components/site_isolation/pref_names.h"
 #include "components/site_isolation/preloaded_isolated_origins.h"
 #include "components/site_isolation/site_isolation_policy.h"
-#include "components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.h"
 #include "components/supervised_user/core/common/features.h"
 #include "components/user_prefs/user_prefs.h"
 #include "components/variations/variations_associated_data.h"
@@ -6009,23 +6008,6 @@ ChromeContentBrowserClient::GetPluginMimeTypesWithExternalHandlers(
   mime_types.insert(pdf::kInternalPluginMimeType);
 #endif
   return mime_types;
-}
-
-void ChromeContentBrowserClient::AugmentNavigationDownloadPolicy(
-    content::RenderFrameHost* frame_host,
-    bool user_gesture,
-    blink::NavigationDownloadPolicy* download_policy) {
-  const auto* throttle_manager =
-      subresource_filter::ContentSubresourceFilterThrottleManager::FromPage(
-          frame_host->GetPage());
-  if (throttle_manager &&
-      throttle_manager->IsRenderFrameHostTaggedAsAd(frame_host)) {
-    download_policy->SetAllowed(blink::NavigationDownloadType::kAdFrame);
-    if (!user_gesture) {
-      download_policy->SetDisallowed(
-          blink::NavigationDownloadType::kAdFrameNoGesture);
-    }
-  }
 }
 
 bool ChromeContentBrowserClient::HandleTopicsWebApi(

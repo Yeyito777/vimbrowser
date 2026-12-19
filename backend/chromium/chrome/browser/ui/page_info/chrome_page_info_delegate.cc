@@ -21,7 +21,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
-#include "chrome/browser/subresource_filter/subresource_filter_profile_context_factory.h"
 #include "chrome/browser/ui/url_identity.h"
 #include "chrome/browser/usb/usb_chooser_context.h"
 #include "chrome/browser/usb/usb_chooser_context_factory.h"
@@ -38,8 +37,6 @@
 #include "components/permissions/permission_manager.h"
 #include "components/prefs/pref_service.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
-#include "components/subresource_filter/content/browser/subresource_filter_content_settings_manager.h"
-#include "components/subresource_filter/content/browser/subresource_filter_profile_context.h"
 #include "content/public/browser/permission_controller.h"
 #include "content/public/browser/permission_descriptor_util.h"
 #include "content/public/browser/web_contents.h"
@@ -347,16 +344,6 @@ ChromePageInfoDelegate::GetStatefulSSLHostStateDelegate() {
 
 HostContentSettingsMap* ChromePageInfoDelegate::GetContentSettings() {
   return HostContentSettingsMapFactory::GetForProfile(GetProfile());
-}
-
-bool ChromePageInfoDelegate::IsSubresourceFilterActivated(
-    const GURL& site_url) {
-  subresource_filter::SubresourceFilterContentSettingsManager*
-      settings_manager =
-          SubresourceFilterProfileContextFactory::GetForProfile(GetProfile())
-              ->settings_manager();
-
-  return settings_manager->GetSiteActivationFromMetadata(site_url);
 }
 
 bool ChromePageInfoDelegate::HasAutoPictureInPictureBeenRegistered() {

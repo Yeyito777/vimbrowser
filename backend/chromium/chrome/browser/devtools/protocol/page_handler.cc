@@ -11,7 +11,6 @@
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
 #include "chrome/browser/web_applications/web_app_helpers.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
-#include "components/subresource_filter/content/browser/devtools_interaction_tracker.h"
 #include "third_party/blink/public/common/manifest/manifest_util.h"
 #include "ui/gfx/image/image.h"
 
@@ -45,20 +44,6 @@ PageHandler::~PageHandler() {
   Disable();
 }
 
-void PageHandler::ToggleAdBlocking(bool enabled) {
-  if (!web_contents_)
-    return;
-
-  // Create the DevtoolsInteractionTracker lazily (note that this call is a
-  // no-op if the object was already created).
-  subresource_filter::DevtoolsInteractionTracker::CreateForWebContents(
-      web_contents_.get());
-
-  subresource_filter::DevtoolsInteractionTracker::FromWebContents(
-      web_contents_.get())
-      ->ToggleForceActivation(enabled);
-}
-
 protocol::Response PageHandler::Enable(
     std::optional<bool> enable_file_chooser_opened_event) {
   enabled_ = true;
@@ -69,7 +54,6 @@ protocol::Response PageHandler::Enable(
 
 protocol::Response PageHandler::Disable() {
   enabled_ = false;
-  ToggleAdBlocking(false /* enable */);
   SetSPCTransactionMode(protocol::Page::SetSPCTransactionMode::ModeEnum::None);
   // Do not mark the command as handled. Let it fall through instead, so that
   // the handler in content gets a chance to process the command.
@@ -79,7 +63,8 @@ protocol::Response PageHandler::Disable() {
 protocol::Response PageHandler::SetAdBlockingEnabled(bool enabled) {
   if (!enabled_)
     return protocol::Response::ServerError("Page domain is disabled.");
-  ToggleAdBlocking(enabled);
+  // vimbrowser: there is no subresource (ad) filter to force on, so this is a
+  // successful no-op.
   return protocol::Response::Success();
 }
 
