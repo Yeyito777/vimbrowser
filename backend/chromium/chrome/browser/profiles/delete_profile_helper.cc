@@ -5,9 +5,10 @@
 #include "chrome/browser/profiles/delete_profile_helper.h"
 
 #include <memory>
+#include <optional>
+#include <vector>
 
 #include "base/check.h"
-#include "base/check_is_test.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
@@ -21,9 +22,6 @@
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/download/download_core_service.h"
-#include "chrome/browser/download/download_core_service_factory.h"
-#include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/nuke_profile_directory_utils.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
@@ -31,21 +29,11 @@
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
-#include "chrome/browser/sync/sync_service_factory.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/web_applications/os_integration/web_app_shortcut.h"
 #include "chrome/common/pref_names.h"
-#include "components/keep_alive_registry/keep_alive_types.h"
-#include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "components/prefs/scoped_user_pref_update.h"
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/signin/public/identity_manager/primary_account_mutator.h"
-#include "components/sync/service/sync_service.h"
-#include "content/public/browser/browser_task_traits.h"
-#include "content/public/browser/browser_thread.h"
 
 namespace {
 
@@ -57,17 +45,6 @@ void ProfileCleanedUp(base::Value profile_path_value) {
   ScopedListPrefUpdate deleted_profiles(g_browser_process->local_state(),
                                         prefs::kProfilesDeleted);
   deleted_profiles->EraseValue(profile_path_value);
-}
-
-// Helper function that deletes entries from the kProfilesLastActive pref list.
-// It is called when every ephemeral profile is handled.
-void RemoveFromLastActiveProfilesPrefList(const base::FilePath& path) {
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-  ScopedListPrefUpdate update(local_state, prefs::kProfilesLastActive);
-  base::ListValue& profile_list = update.Get();
-  base::Value entry_value = base::Value(path.BaseName().AsUTF8Unsafe());
-  profile_list.EraseValue(entry_value);
 }
 
 bool IsRegisteredAsEphemeral(ProfileAttributesStorage* storage,
@@ -100,96 +77,23 @@ DeleteProfileHelper::DeleteProfileHelper(ProfileManager& profile_manager)
 
 DeleteProfileHelper::~DeleteProfileHelper() = default;
 
-void DeleteProfileHelper::MaybeScheduleProfileForDeletion(
-    const base::FilePath& profile_dir,
-    ProfileLoadedCallback callback,
-    ProfileMetrics::ProfileDelete deletion_source) {
-  if (!ScheduleProfileDirectoryForDeletion(profile_dir))
-    return;
-
-  ProfileAttributesStorage& storage =
-      profile_manager_->GetProfileAttributesStorage();
-  ProfileAttributesEntry* entry =
-      storage.GetProfileAttributesWithPath(profile_dir);
-  if (entry) {
-    storage.RecordDeletedProfileState(entry);
-  }
-  ProfileMetrics::LogProfileDeleteUser(deletion_source);
-
-  DCHECK(profiles::IsMultipleProfilesEnabled());
-  DCHECK(!IsProfileDirectoryMarkedForDeletion(profile_dir));
-
-  // When this is called all browser windows may be about to be destroyed
-  // (but still exist in BrowserList), which means shutdown may be about to
-  // start. Use a KeepAlive to ensure shutdown doesn't start.
-  std::unique_ptr<ScopedKeepAlive> keep_alive =
-      std::make_unique<ScopedKeepAlive>(KeepAliveOrigin::PROFILE_MANAGER,
-                                        KeepAliveRestartOption::DISABLED);
-
-  Profile* profile = profile_manager_->GetProfileByPath(profile_dir);
-  if (profile) {
-    // Cancel all in-progress downloads before deleting the profile to prevent a
-    // "Do you want to exit Google Chrome and cancel the downloads?" prompt
-    // (crbug.com/40348586).
-    DownloadCoreService* service =
-        DownloadCoreServiceFactory::GetForBrowserContext(profile);
-    service->CancelDownloads(
-        DownloadCoreService::CancelDownloadsTrigger::kProfileDeletion);
-    DCHECK_EQ(0, service->BlockingShutdownCount());
-
-    // Take a ScopedProfileKeepAlive for the the deletion process to avoid the
-    // profile from being randomly unloaded.
-    std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive =
-        std::make_unique<ScopedProfileKeepAlive>(
-            profile, ProfileKeepAliveOrigin::kProfileDeletionProcess);
-
-    // Close all browser windows before deleting the profile. If the user
-    // cancels the closing of any tab in an OnBeforeUnload event, profile
-    // deletion is also cancelled. (crbug.com/40332478)
-    chrome::CloseAllBrowsersWithProfile(
-        profile,
-        /*skip_beforeunload=*/false,
-        base::BindRepeating(
-            &DeleteProfileHelper::EnsureActiveProfileExistsBeforeDeletion,
-            base::Unretained(this), base::Passed(std::move(keep_alive)),
-            base::Passed(std::move(profile_keep_alive)),
-            base::Passed(std::move(callback))),
-        base::BindRepeating(&CancelProfileDeletion));
-  } else {
-    EnsureActiveProfileExistsBeforeDeletion(std::move(keep_alive),
-                                            /*profile_keep_alive=*/nullptr,
-                                            std::move(callback), profile_dir);
-  }
-}
-
 void DeleteProfileHelper::ScheduleEphemeralProfileForDeletion(
     const base::FilePath& profile_dir,
     std::unique_ptr<ScopedProfileKeepAlive> keep_alive) {
   DCHECK(IsRegisteredAsEphemeral(
       &profile_manager_->GetProfileAttributesStorage(), profile_dir));
-  DCHECK_EQ(0u, chrome::GetBrowserCount(
-                    profile_manager_->GetProfileByPath(profile_dir)));
-  std::optional<base::FilePath> new_active_profile_dir =
-      profile_manager_->FindLastActiveProfile(base::BindRepeating(
-          [](const base::FilePath& profile_dir, ProfileAttributesEntry* entry) {
-            return entry->GetPath() != profile_dir;
-          },
-          profile_dir));
-  if (!new_active_profile_dir.has_value())
-    new_active_profile_dir =
-        profile_manager_->GenerateNextProfileDirectoryPath();
-  DCHECK(!new_active_profile_dir->empty());
-  RemoveFromLastActiveProfilesPrefList(profile_dir);
-
-  FinishDeletingProfile(profile_dir, new_active_profile_dir.value(),
-                        std::move(keep_alive));
+  // No replacement window or profile is needed. Retain the profile while
+  // signing out and clearing any storage outside its directory.
+  profile_manager_->LoadProfileByPath(
+      profile_dir, false,
+      base::BindOnce(&DeleteProfileHelper::OnLoadProfileForProfileDeletion,
+                     base::Unretained(this), profile_dir, std::move(keep_alive)));
+  if (!IsProfileDirectoryMarkedForDeletion(profile_dir)) {
+    MarkProfileDirectoryForDeletion(profile_dir);
+  }
 }
 
 void DeleteProfileHelper::CleanUpEphemeralProfiles() {
-  base::FilePath last_used_profile_base_name =
-      profile_manager_->GetLastUsedProfileBaseName();
-  bool last_active_profile_deleted = false;
-  base::FilePath new_profile_path;
   std::vector<base::FilePath> profiles_to_delete;
   ProfileAttributesStorage& storage =
       profile_manager_->GetProfileAttributesStorage();
@@ -199,23 +103,7 @@ void DeleteProfileHelper::CleanUpEphemeralProfiles() {
     base::FilePath profile_path = entry->GetPath();
     if (entry->IsEphemeral()) {
       profiles_to_delete.push_back(profile_path);
-      RemoveFromLastActiveProfilesPrefList(profile_path);
-      if (profile_path.BaseName() == last_used_profile_base_name)
-        last_active_profile_deleted = true;
-    } else if (new_profile_path.empty()) {
-      new_profile_path = profile_path;
     }
-  }
-
-  // If the last active profile was ephemeral or all profiles are deleted due to
-  // ephemeral, set a new one.
-  if (last_active_profile_deleted ||
-      (entries.size() == profiles_to_delete.size() &&
-       !profiles_to_delete.empty())) {
-    if (new_profile_path.empty())
-      new_profile_path = profile_manager_->GenerateNextProfileDirectoryPath();
-
-    profiles::SetLastUsedProfile(new_profile_path.BaseName());
   }
 
   for (const base::FilePath& profile_path : profiles_to_delete) {
@@ -285,102 +173,6 @@ void DeleteProfileHelper::CleanUpDeletedProfiles() {
   }
 }
 
-void DeleteProfileHelper::EnsureActiveProfileExistsBeforeDeletion(
-    std::unique_ptr<ScopedKeepAlive> keep_alive,
-    std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive,
-    ProfileLoadedCallback callback,
-    const base::FilePath& profile_dir) {
-  DCHECK(keep_alive);
-  // In case we delete non-active profile and current profile is valid, proceed.
-  const base::FilePath last_used_profile_path =
-      profile_manager_->GetLastUsedProfileDir();
-  const base::FilePath guest_profile_path =
-      profile_manager_->GetGuestProfilePath();
-  Profile* last_used_profile =
-      profile_manager_->GetProfileByPath(last_used_profile_path);
-  if (last_used_profile_path != profile_dir &&
-      last_used_profile_path != guest_profile_path && last_used_profile) {
-    FinishDeletingProfile(profile_dir, last_used_profile_path,
-                          std::move(profile_keep_alive));
-    return;
-  }
-
-  // Search for an active browser and use its profile as active if possible.
-  bool found = false;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [this, &profile_dir, &guest_profile_path, &callback, &keep_alive,
-       &profile_keep_alive, &found](BrowserWindowInterface* browser) {
-        Profile* const profile = browser->GetProfile();
-        const base::FilePath cur_path = profile->GetPath();
-        if (cur_path != profile_dir && cur_path != guest_profile_path &&
-            !IsProfileDirectoryMarkedForDeletion(cur_path)) {
-          OnNewActiveProfileInitialized(
-              profile_dir, cur_path, std::move(callback), std::move(keep_alive),
-              std::move(profile_keep_alive), profile);
-          found = true;
-        }
-        return !found;
-      });
-  if (found) {
-    return;
-  }
-
-  // There no valid browsers to fallback, search for any existing valid profile.
-  ProfileAttributesStorage& storage =
-      profile_manager_->GetProfileAttributesStorage();
-  base::FilePath fallback_profile_path;
-  std::vector<ProfileAttributesEntry*> entries =
-      storage.GetAllProfilesAttributes();
-  for (ProfileAttributesEntry* entry : entries) {
-    base::FilePath cur_path = entry->GetPath();
-    // Make sure that this profile is not pending deletion.
-    if (cur_path != profile_dir && cur_path != guest_profile_path &&
-        !IsProfileDirectoryMarkedForDeletion(cur_path)) {
-      fallback_profile_path = cur_path;
-      break;
-    }
-  }
-
-  // If we're deleting the last profile, then create a new profile in its place.
-  // Load existing profile otherwise.
-  if (fallback_profile_path.empty()) {
-    fallback_profile_path =
-        profile_manager_->GenerateNextProfileDirectoryPath();
-    // A new profile about to be created.
-    ProfileMetrics::LogProfileAddNewUser(
-        ProfileMetrics::ADD_NEW_USER_LAST_DELETED);
-  }
-
-  // Create and/or load fallback profile.
-  profile_manager_->CreateProfileAsync(
-      fallback_profile_path,
-      base::BindOnce(&DeleteProfileHelper::OnNewActiveProfileInitialized,
-                     base::Unretained(this), profile_dir, fallback_profile_path,
-                     std::move(callback), std::move(keep_alive),
-                     std::move(profile_keep_alive)));
-}
-
-void DeleteProfileHelper::FinishDeletingProfile(
-    const base::FilePath& profile_dir,
-    const base::FilePath& new_active_profile_dir,
-    std::unique_ptr<ScopedProfileKeepAlive> keep_alive) {
-  // Update the last used profile pref before closing browser windows. This
-  // way the correct last used profile is set for any notification observers.
-  profiles::SetLastUsedProfile(new_active_profile_dir.BaseName());
-
-  // Attempt to load the profile before deleting it to properly clean up
-  // profile-specific data stored outside the profile directory.
-  profile_manager_->LoadProfileByPath(
-      profile_dir, false,
-      base::BindOnce(&DeleteProfileHelper::OnLoadProfileForProfileDeletion,
-                     base::Unretained(this), profile_dir,
-                     std::move(keep_alive)));
-  if (!IsProfileDirectoryMarkedForDeletion(profile_dir)) {
-    // Prevents CreateProfileAsync from re-creating the profile.
-    MarkProfileDirectoryForDeletion(profile_dir);
-  }
-}
-
 void DeleteProfileHelper::OnLoadProfileForProfileDeletion(
     const base::FilePath& profile_dir,
     std::unique_ptr<ScopedProfileKeepAlive> keep_alive,
@@ -435,28 +227,4 @@ void DeleteProfileHelper::OnLoadProfileForProfileDeletion(
     // Allow the Profile* to be deleted, even if it had no browser windows.
     profile_manager_->ClearFirstBrowserWindowKeepAlive(profile);
   }
-}
-
-void DeleteProfileHelper::OnNewActiveProfileInitialized(
-    const base::FilePath& profile_to_delete_path,
-    const base::FilePath& new_active_profile_path,
-    ProfileLoadedCallback callback,
-    std::unique_ptr<ScopedKeepAlive> keep_alive,
-    std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive,
-    Profile* loaded_profile) {
-  DCHECK(keep_alive);
-  DCHECK(loaded_profile);
-  if (IsProfileDirectoryMarkedForDeletion(new_active_profile_path)) {
-    // If the profile we tried to load as the next active profile has been
-    // deleted, then retry deleting this profile to redo the logic to load
-    // the next available profile.
-    EnsureActiveProfileExistsBeforeDeletion(
-        std::move(keep_alive), std::move(profile_keep_alive),
-        std::move(callback), profile_to_delete_path);
-    return;
-  }
-
-  FinishDeletingProfile(profile_to_delete_path, new_active_profile_path,
-                        std::move(profile_keep_alive));
-  std::move(callback).Run(loaded_profile);
 }

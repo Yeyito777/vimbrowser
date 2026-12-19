@@ -560,7 +560,7 @@ void BackgroundModeManager::OnProfileNameChanged(
 BackgroundModeManager::BackgroundModeData*
 BackgroundModeManager::GetBackgroundModeDataForLastProfile() const {
   Profile* most_recent_profile =
-      g_browser_process->profile_manager()->GetLastUsedProfileAllowedByPolicy();
+      g_browser_process->profile_manager()->GetPrimaryProfileAllowedByPolicy();
   auto profile_background_data =
       background_mode_data_.find(most_recent_profile);
 

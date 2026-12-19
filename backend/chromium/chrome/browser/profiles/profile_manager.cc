@@ -20,7 +20,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/debug/stack_trace.h"
 #include "base/feature_list.h"
-#include "base/files/file_enumerator.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
@@ -28,8 +27,7 @@
 #include "base/functional/callback_helpers.h"
 #include "base/json/values_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
+#include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/run_loop.h"
 #include "base/strings/strcat.h"
@@ -37,7 +35,6 @@
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/thread_pool.h"
-#include "base/threading/scoped_blocking_call.h"
 #include "base/trace_event/trace_event.h"
 #include "base/version_info/version_info.h"
 #include "build/build_config.h"
@@ -47,7 +44,6 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_lifetime_manager.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_lifetime_manager_factory.h"
 #include "chrome/browser/buildflags.h"
-#include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/profiles/delete_profile_helper.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
@@ -81,9 +77,7 @@
 #include "components/crash/core/common/crash_key.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/prefs/scoped_user_pref_update.h"
 #include "components/search_engines/default_search_manager.h"
-#include "components/signin/core/browser/active_primary_accounts_metrics_recorder.h"
 #include "components/signin/public/base/consent_level.h"
 #include "components/signin/public/base/signin_buildflags.h"
 #include "components/signin/public/base/signin_metrics.h"
@@ -106,32 +100,15 @@
 #include "extensions/browser/extension_system.h"
 #endif
 
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-#include "chrome/browser/extensions/chrome_content_browser_client_extensions_part.h"
-#include "extensions/browser/api/management/management_api.h"
-#include "extensions/browser/extension_registry.h"
-#include "extensions/common/extension_set.h"
-#include "extensions/common/manifest.h"
-#endif
-
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/session_data_service.h"
 #include "chrome/browser/sessions/session_data_service_factory.h"
 #endif
 
-#include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/nuke_profile_directory_utils.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_list.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"  // nogncheck crbug.com/40147906
-#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
-#include "components/optimization_guide/core/model_execution/model_execution_features.h"
 
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-#endif
 
 #if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
 #include "chrome/browser/signin/signin_util_win.h"
@@ -182,100 +159,6 @@ void CaptureProfile(base::WeakPtr<Profile>* captured_profile,
   }
   std::move(closure).Run();
 }
-
-int64_t ComputeFilesSize(const base::FilePath& directory,
-                         const base::FilePath::StringType& pattern) {
-  int64_t running_size = 0;
-  base::FileEnumerator iter(directory, false, base::FileEnumerator::FILES,
-                            pattern);
-  while (!iter.Next().empty())
-    running_size += iter.GetInfo().GetSize();
-  return running_size;
-}
-
-// Simple task to log the size of the current profile.
-void ProfileSizeTask(const base::FilePath& path, int enabled_app_count) {
-  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
-                                                base::BlockingType::MAY_BLOCK);
-  const int64_t kBytesInOneMB = 1024 * 1024;
-
-  int64_t size = ComputeFilesSize(path, FILE_PATH_LITERAL("*"));
-  int size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.TotalSize", size_MB);
-
-  size = base::ComputeDirectorySize(path);
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_100000("Profile.TotalSizeRecursive", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("History"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.HistorySize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("History*"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.TotalHistorySize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("Cookies"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.CookiesSize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("Bookmarks"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.BookmarksSize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("Favicons"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.FaviconsSize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("Top Sites"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.TopSitesSize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("Visited Links"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.VisitedLinksSize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("Web Data"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.WebDataSize", size_MB);
-
-  size = ComputeFilesSize(path, FILE_PATH_LITERAL("Extension*"));
-  size_MB = static_cast<int>(size / kBytesInOneMB);
-  UMA_HISTOGRAM_COUNTS_10000("Profile.ExtensionSize", size_MB);
-
-  // Count number of enabled apps in this profile, if we know.
-  if (enabled_app_count != -1)
-    UMA_HISTOGRAM_COUNTS_10000("Profile.AppCount", enabled_app_count);
-}
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-
-// Returns the number of installed (and enabled) apps, excluding any component
-// apps.
-size_t GetEnabledAppCount(Profile* profile) {
-  if (extensions::ChromeContentBrowserClientExtensionsPart::
-          AreExtensionsDisabledForProfile(profile)) {
-    return 0u;
-  }
-
-  extensions::ExtensionRegistry* registry =
-      extensions::ExtensionRegistry::Get(profile);
-  DCHECK(registry);
-
-  size_t installed_apps = 0u;
-  const extensions::ExtensionSet& extensions = registry->enabled_extensions();
-  for (extensions::ExtensionSet::const_iterator iter = extensions.begin();
-       iter != extensions.end(); ++iter) {
-    if ((*iter)->is_app() &&
-        (*iter)->location() !=
-            extensions::mojom::ManifestLocation::kComponent) {
-      ++installed_apps;
-    }
-  }
-  return installed_apps;
-}
-
-#endif  // ENABLE_EXTENSIONS
 
 // Once a profile is initialized through LoadProfile this method is executed.
 // It will then run |client_callback| with the right profile.
@@ -367,51 +250,14 @@ bool ShouldGoOffTheRecord(Profile* profile) {
 
 }  // namespace
 
-BASE_FEATURE(kProfileManagerDeferAsyncLoading,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 ProfileManager::ProfileManager(const base::FilePath& user_data_dir)
-    : user_data_dir_(user_data_dir)
-      ,
-      delete_profile_helper_(std::make_unique<DeleteProfileHelper>(*this))
-{
-  closing_all_browsers_subscription_ = chrome::AddClosingAllBrowsersCallback(
-      base::BindRepeating(&ProfileManager::OnClosingAllBrowsersChanged,
-                          base::Unretained(this)));
-
-  if (ProfileShortcutManager::IsFeatureEnabled() && !user_data_dir_.empty())
-    profile_shortcut_manager_ = ProfileShortcutManager::Create(this);
-
-  zombie_metrics_timer_.Start(FROM_HERE, base::Minutes(30), this,
-                              &ProfileManager::RecordZombieMetrics);
-}
+    : user_data_dir_(user_data_dir),
+      delete_profile_helper_(std::make_unique<DeleteProfileHelper>(*this)) {}
 
 ProfileManager::~ProfileManager() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   for (auto& observer : observers_) {
     observer.OnProfileManagerDestroying();
-  }
-
-  base::UmaHistogramBoolean("Profile.DidDestroyProfileBeforeShutdown",
-                            could_have_destroyed_profile_);
-  if (base::FeatureList::IsEnabled(features::kDestroyProfileOnBrowserClose)) {
-    // Ideally, all the keepalives should've been cleared already. Report
-    // metrics for incorrect usage of ScopedProfileKeepAlive.
-    for (const auto& path_and_profile_info : profiles_info_) {
-      const ProfileInfo* profile_info = path_and_profile_info.second.get();
-
-      Profile* profile = profile_info->GetRawProfile();
-      if (profile && !profile->IsRegularProfile())
-        continue;
-
-      for (const auto& origin_and_count : profile_info->keep_alives) {
-        ProfileKeepAliveOrigin origin = origin_and_count.first;
-        int count = origin_and_count.second;
-        if (count > 0) {
-          UMA_HISTOGRAM_ENUMERATION("Profile.KeepAliveLeakAtShutdown", origin);
-        }
-      }
-    }
   }
 
   profiles_info_.clear();
@@ -432,27 +278,40 @@ void ProfileManager::StartSessionDataCleanup() {
 }
 #endif
 
-// static
-Profile* ProfileManager::GetLastUsedProfile() {
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  if (!profile_manager)  // Can be null in unit tests.
-    return nullptr;
-
-  return profile_manager->GetProfile(profile_manager->GetLastUsedProfileDir());
+void ProfileManager::ClearBrowsingDataOnExit() {
+  for (Profile* profile : GetLoadedProfiles()) {
+    if (profile->IsOffTheRecord() ||
+        IsProfileDirectoryMarkedForDeletion(profile->GetPath())) {
+      continue;
+    }
+    if (profile->IsGuestSession()) {
+      profiles::RemoveBrowsingDataForProfile(profile->GetPath());
+      continue;
+    }
+    if (auto* manager =
+            ChromeBrowsingDataLifetimeManagerFactory::GetForProfile(profile)) {
+      manager->ClearBrowsingDataForOnExitPolicy(/*keep_browser_alive=*/true);
+    }
+  }
 }
 
 // static
-Profile* ProfileManager::GetLastUsedProfileIfLoaded() {
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  if (!profile_manager)  // Can be null in unit tests.
-    return nullptr;
-  return profile_manager->GetProfileByPath(
-      profile_manager->GetLastUsedProfileDir());
+Profile* ProfileManager::GetPrimaryProfile() {
+  auto* manager = g_browser_process->profile_manager();
+  return manager ? manager->GetProfile(manager->GetPrimaryProfilePath())
+                 : nullptr;
 }
 
 // static
-Profile* ProfileManager::GetLastUsedProfileAllowedByPolicy() {
-  return MaybeForceOffTheRecordMode(GetLastUsedProfile());
+Profile* ProfileManager::GetPrimaryProfileIfLoaded() {
+  auto* manager = g_browser_process->profile_manager();
+  return manager ? manager->GetProfileByPath(manager->GetPrimaryProfilePath())
+                 : nullptr;
+}
+
+// static
+Profile* ProfileManager::GetPrimaryProfileAllowedByPolicy() {
+  return MaybeForceOffTheRecordMode(GetPrimaryProfile());
 }
 
 // static
@@ -466,88 +325,6 @@ Profile* ProfileManager::MaybeForceOffTheRecordMode(Profile* profile) {
   }
   return profile;
 }
-
-// static
-std::vector<Profile*> ProfileManager::GetLastOpenedProfiles() {
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(profile_manager);
-  DCHECK(local_state);
-
-  std::vector<Profile*> to_return;
-  if (local_state->HasPrefPath(prefs::kProfilesLastActive)) {
-    // Make a copy because the list might change in the calls to GetProfile.
-    const base::ListValue profile_list =
-        local_state->GetList(prefs::kProfilesLastActive).Clone();
-    for (const auto& entry : profile_list) {
-      const std::string* profile_base_name = entry.GetIfString();
-      if (!profile_base_name || profile_base_name->empty() ||
-          *profile_base_name ==
-              base::FilePath(chrome::kSystemProfileDir).AsUTF8Unsafe()) {
-        LOG(WARNING) << "Invalid entry in " << prefs::kProfilesLastActive;
-        continue;
-      }
-      Profile* profile =
-          profile_manager->GetProfile(profile_manager->user_data_dir().Append(
-              base::FilePath::FromUTF8Unsafe(*profile_base_name)));
-      if (profile) {
-        // crbug.com/41377418 -> CHECK that the profiles aren't guest or
-        // incognito, causing a crash during session restore.
-        CHECK(!profile->IsGuestSession())
-            << "Guest profiles shouldn't have been saved as active profiles";
-        CHECK(!profile->IsOffTheRecord())
-            << "OTR profiles shouldn't have been saved as active profiles";
-        // TODO(rsult): If this DCHECK is never hit, turn it into a CHECK.
-        DCHECK((!profile->IsSystemProfile()))
-            << "System profile shouldn't have been saved as active profiles.";
-
-        to_return.push_back(profile);
-      }
-    }
-  }
-  return to_return;
-}
-
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-// static
-Profile* ProfileManager::GetPrimaryUserProfile(
-) {
-
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  if (!profile_manager)  // Can be null in unit tests.
-    return nullptr;
-
-  return profile_manager->GetActiveUserOrOffTheRecordProfile();
-}
-
-// static
-Profile* ProfileManager::GetActiveUserProfile(
-) {
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-
-  Profile* profile = profile_manager->GetActiveUserOrOffTheRecordProfile();
-  // |profile| could be null if the user doesn't have a profile yet and the path
-  // is on a read-only volume (preventing Chrome from making a new one).
-  // However, most callers of this function immediately dereference the result
-  // which would lead to crashes in a variety of call sites. Assert here to
-  // figure out how common this is. http://crbug.com/40369785
-  CHECK(profile) << profile_manager->user_data_dir().AsUTF8Unsafe();
-  return profile;
-}
-
-// static
-Profile* ProfileManager::CreateInitialProfile() {
-  ProfileManager* const profile_manager = g_browser_process->profile_manager();
-  Profile* profile = profile_manager->GetProfile(
-      profile_manager->user_data_dir().Append(GetInitialProfileDir()));
-
-  if (ShouldGoOffTheRecord(profile)) {
-    return profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
-  }
-  return profile;
-}
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
 void ProfileManager::AddObserver(ProfileManagerObserver* observer) {
   observers_.AddObserver(observer);
@@ -607,15 +384,6 @@ void ProfileManager::CreateProfileAsync(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   TRACE_EVENT1("browser,startup", "ProfileManager::CreateProfileAsync",
                "profile_path", profile_path.AsUTF8Unsafe());
-
-  if (defer_async_loading_ &&
-      base::FeatureList::IsEnabled(kProfileManagerDeferAsyncLoading)) {
-    deferred_asynchronous_loads_.push_back(base::BindOnce(
-        &ProfileManager::CreateProfileAsync, base::Unretained(this),
-        profile_path, std::move(initialized_callback),
-        std::move(created_callback)));
-    return;
-  }
 
   if (!CanCreateProfileAtPath(profile_path)) {
     if (!initialized_callback.is_null())
@@ -677,40 +445,8 @@ bool ProfileManager::IsValidProfile(const void* profile) {
   return false;
 }
 
-// static
-base::FilePath ProfileManager::GetInitialProfileDir() {
-  base::FilePath relative_profile_dir;
-  // TODO(mirandac): should not automatically be default profile.
-  return relative_profile_dir.AppendASCII(chrome::kInitialProfile);
-}
-
-base::FilePath ProfileManager::GetLastUsedProfileDir() {
-  return user_data_dir_.Append(GetLastUsedProfileBaseName());
-}
-
-// static
-base::FilePath ProfileManager::GetLastUsedProfileBaseName() {
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-  base::FilePath last_used_profile_base_name =
-      local_state->GetFilePath(prefs::kProfileLastUsed);
-  // Make sure the system profile can't be the one marked as the last one used
-  // since it shouldn't get a browser.
-  if (!last_used_profile_base_name.empty() &&
-      last_used_profile_base_name.value() != chrome::kSystemProfileDir) {
-    return last_used_profile_base_name;
-  }
-
-  return base::FilePath::FromASCII(chrome::kInitialProfile);
-}
-
-base::FilePath ProfileManager::GetProfileDirForEmail(const std::string& email) {
-  for (const auto* entry :
-       GetProfileAttributesStorage().GetAllProfilesAttributes()) {
-    if (gaia::AreEmailsSame(base::UTF16ToUTF8(entry->GetUserName()), email))
-      return entry->GetPath();
-  }
-  return base::FilePath();
+base::FilePath ProfileManager::GetPrimaryProfilePath() const {
+  return profiles::GetDefaultProfileDir(user_data_dir_);
 }
 
 std::vector<Profile*> ProfileManager::GetLoadedProfiles() const {
@@ -776,71 +512,6 @@ std::map<ProfileKeepAliveOrigin, int> ProfileManager::GetKeepAlivesByPath(
 }
 
 // static
-void ProfileManager::CreateMultiProfileAsync(
-    const std::u16string& name,
-    size_t icon_index,
-    bool is_hidden,
-    base::OnceCallback<void(Profile*)> initialized_callback,
-    base::OnceCallback<void(Profile*)> created_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK(!name.empty());
-  DCHECK(profiles::IsDefaultAvatarIconIndex(icon_index));
-
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-
-  ProfileAttributesStorage& storage =
-      profile_manager->GetProfileAttributesStorage();
-  base::FilePath new_path;
-  ProfileAttributesEntry* entry = nullptr;
-  // In some crashes, it can happen that next profile dir (backed up by local
-  // pref) is out-of-sync with profiles dir. Keep generating next profile path
-  // until that path is _not_ present in `storage`.
-  do {
-    new_path = profile_manager->GenerateNextProfileDirectoryPath();
-    // The generated path should be unused and free to use.
-    DCHECK_EQ(profile_manager->GetProfileByPath(new_path), nullptr);
-    DCHECK(profile_manager->CanCreateProfileAtPath(new_path));
-
-    entry = storage.GetProfileAttributesWithPath(new_path);
-  } while (entry != nullptr);
-
-  // Add a storage entry early here to set up a new profile with user selected
-  // name and avatar.
-  // These parameters will be used to initialize profile's prefs in
-  // InitProfileUserPrefs(). AddProfileToStorage() will set any missing
-  // attributes after prefs are loaded.
-  // TODO(alexilin): consider using the user data to supply these parameters
-  // to profile.
-  ProfileAttributesInitParams init_params;
-  init_params.profile_path = new_path;
-  init_params.profile_name = name;
-  init_params.icon_index = icon_index;
-  init_params.is_ephemeral = is_hidden;
-  init_params.is_omitted = is_hidden;
-  storage.AddProfile(std::move(init_params));
-
-  // As another check, make sure the generated path is not present in the file
-  // system (there could be orphan profile dirs).
-  // TODO(crbug.com/40809920): There can be a theoretical race condition with a
-  // direct CreateProfileAsync() call that can create the directory before
-  // adding an entry to ProfileAttributesStorage. Creating a new
-  // ProfileAttributesEntry consistently before writing the profile folder to
-  // disk would resolve this.
-  // The TaskPriority should be `USER_BLOCKING` because `CreateProfileAsync`
-  // will eventually open a new browser window or navigates to the sign-in page,
-  // either of which will block the user's interaction.
-  base::ThreadPool::PostTask(
-      FROM_HERE,
-      {base::MayBlock(), base::TaskPriority::USER_BLOCKING,
-       base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN},
-      base::BindOnce(&NukeProfileFromDisk, new_path,
-                     base::BindOnce(&ProfileManager::CreateProfileAsync,
-                                    profile_manager->weak_factory_.GetWeakPtr(),
-                                    new_path, std::move(initialized_callback),
-                                    std::move(created_callback))));
-}
-
-// static
 base::FilePath ProfileManager::GetGuestProfilePath() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -894,32 +565,6 @@ ProfileAttributesStorage& ProfileManager::GetProfileAttributesStorage() {
         g_browser_process->local_state(), user_data_dir_);
   }
   return *profile_attributes_storage_.get();
-}
-
-ProfileShortcutManager* ProfileManager::profile_shortcut_manager() {
-  return profile_shortcut_manager_.get();
-}
-
-void ProfileManager::AutoloadProfiles() {
-  // If running in the background is disabled for the browser, do not autoload
-  // any profiles.
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-  if (!local_state->HasPrefPath(prefs::kBackgroundModeEnabled) ||
-      !local_state->GetBoolean(prefs::kBackgroundModeEnabled)) {
-    return;
-  }
-
-  std::vector<ProfileAttributesEntry*> entries =
-      GetProfileAttributesStorage().GetAllProfilesAttributes();
-  for (ProfileAttributesEntry* entry : entries) {
-    if (entry->GetBackgroundStatus()) {
-      // If status is true, that profile is running background apps. By calling
-      // GetProfile, we automatically cause the profile to be loaded which will
-      // register it with the BackgroundModeManager.
-      GetProfile(entry->GetPath());
-    }
-  }
 }
 
 void ProfileManager::InitProfileUserPrefs(Profile* profile) {
@@ -1005,27 +650,6 @@ bool ProfileManager::HasKeepAliveForTesting(Profile* profile,
   ProfileInfo* info = GetProfileInfoByPath(profile->GetPath());
   DCHECK(info);
   return info->keep_alives[origin] > 0;
-}
-
-void ProfileManager::DisableProfileMetricsForTesting() {
-  zombie_metrics_timer_.Stop();
-}
-
-size_t ProfileManager::GetZombieProfileCount() const {
-  size_t zombie_count = 0;
-  for (const base::FilePath& dir : ever_loaded_profiles_) {
-    const ProfileInfo* info = GetProfileInfoByPath(dir);
-    if (!info || GetTotalRefCount(info->keep_alives) == 0)
-      zombie_count++;
-  }
-  return zombie_count;
-}
-
-void ProfileManager::RecordZombieMetrics() {
-  size_t zombie_count = GetZombieProfileCount();
-  base::UmaHistogramCounts100("Profile.LiveProfileCount",
-                              ever_loaded_profiles_.size() - zombie_count);
-  base::UmaHistogramCounts100("Profile.ZombieProfileCount", zombie_count);
 }
 
 bool ProfileManager::AddKeepAlive(Profile* profile,
@@ -1169,10 +793,6 @@ void ProfileManager::UnloadProfileIfNoKeepAlive(const ProfileInfo* info) {
   if (GetTotalRefCount(info->keep_alives) != 0)
     return;
 
-  could_have_destroyed_profile_ = true;
-
-  // When DestroyProfileOnBrowserClose is disabled: record memory metrics, but
-  // don't actually unload the Profile.
   if (!base::FeatureList::IsEnabled(features::kDestroyProfileOnBrowserClose))
     return;
 
@@ -1194,7 +814,6 @@ void ProfileManager::DoFinalInit(ProfileInfo* profile_info,
   Profile* profile = profile_info->GetRawProfile();
   DoFinalInitForServices(profile, go_off_the_record);
   AddProfileToStorage(profile);
-  DoFinalInitLogging(profile);
 
   // Set the |created| flag now so that PROFILE_ADDED handlers can use
   // GetProfileByPath().
@@ -1260,32 +879,6 @@ void ProfileManager::DoFinalInitForServices(Profile* profile,
 
 }
 
-void ProfileManager::DoFinalInitLogging(Profile* profile) {
-  TRACE_EVENT0("browser", "ProfileManager::DoFinalInitLogging");
-  base::UmaHistogramCounts100("Profile.NumberOfProfilesAtProfileInit",
-                              GetNumberOfProfiles());
-
-  // Skip the rest of this function in tests as the extension service might be
-  // uninitialized.
-  if (!do_final_services_init_) {
-    return;
-  }
-
-  // Count number of extensions in this profile.
-  int enabled_app_count = -1;
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-  enabled_app_count = GetEnabledAppCount(profile);
-#endif
-
-  // Log the profile size after a reasonable startup delay.
-  base::ThreadPool::PostDelayedTask(
-      FROM_HERE,
-      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-       base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
-      base::BindOnce(&ProfileSizeTask, profile->GetPath(), enabled_app_count),
-      base::Seconds(112));
-}
-
 ProfileManager::ProfileInfo::ProfileInfo() {
   // The profile should have a refcount >=1 until AddKeepAlive() is called.
   keep_alives[ProfileKeepAliveOrigin::kWaitingForFirstBrowserWindow] = 1;
@@ -1333,14 +926,6 @@ Profile* ProfileManager::ProfileInfo::GetRawProfile() const {
   DCHECK(owned_profile_ == nullptr || owned_profile_.get() == unowned_profile_);
   return unowned_profile_;
 }
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-Profile* ProfileManager::GetActiveUserOrOffTheRecordProfile() {
-  base::FilePath default_profile_dir =
-      user_data_dir_.Append(GetInitialProfileDir());
-  return GetProfile(default_profile_dir);
-}
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 void ProfileManager::UnloadProfile(const base::FilePath& profile_dir) {
@@ -1511,44 +1096,6 @@ void ProfileManager::OnProfileCreationStarted(Profile* profile,
 }
 
 
-std::optional<base::FilePath> ProfileManager::FindLastActiveProfile(
-    base::RepeatingCallback<bool(ProfileAttributesEntry*)> predicate) {
-  bool found_entry_loaded = false;
-  ProfileAttributesEntry* found_entry = nullptr;
-  ProfileAttributesStorage& storage = GetProfileAttributesStorage();
-  for (ProfileAttributesEntry* entry : storage.GetAllProfilesAttributes()) {
-    // Skip all profiles forbidden to rollback.
-    base::FilePath entry_path = entry->GetPath();
-    if (!predicate.Run(entry) || entry_path == GetGuestProfilePath() ||
-        IsProfileDirectoryMarkedForDeletion(entry_path))
-      continue;
-    // Check if |entry| preferable over |found_entry|.
-    bool entry_loaded = !!GetProfileByPath(entry_path);
-    bool is_better = false;
-    if (!found_entry) {
-      is_better = true;
-    } else if (found_entry_loaded != entry_loaded) {
-      // Prefer loaded profiles over unloaded ones.
-      is_better = entry_loaded;
-    } else if (found_entry->GetActiveTime() != entry->GetActiveTime()) {
-      // Prefer profiles with more recent active time.
-      is_better = found_entry->GetActiveTime() < entry->GetActiveTime();
-    } else {
-      // Use the profile directory path as a tie-breaker, so that the function
-      // is deterministic, because the ordering of profiles in the container is
-      // unspecified.
-      is_better = entry_path.value() < found_entry->GetPath().value();
-    }
-
-    if (is_better) {
-      found_entry = entry;
-      found_entry_loaded = entry_loaded;
-    }
-  }
-  return found_entry ? std::optional<base::FilePath>(found_entry->GetPath())
-                     : std::nullopt;
-}
-
 DeleteProfileHelper& ProfileManager::GetDeleteProfileHelper() {
   return *delete_profile_helper_;
 }
@@ -1563,8 +1110,6 @@ ProfileManager::ProfileInfo* ProfileManager::RegisterOwnedProfile(
   ProfileInfo* info_raw = info.get();
   profiles_info_.insert(
       std::make_pair(profile_ptr->GetPath(), std::move(info)));
-  if (profile_ptr->IsRegularProfile())
-    ever_loaded_profiles_.insert(profile_ptr->GetPath());
   return info_raw;
 }
 
@@ -1575,8 +1120,6 @@ ProfileManager::ProfileInfo* ProfileManager::RegisterUnownedProfile(
   auto info = ProfileInfo::FromUnownedProfile(profile);
   ProfileInfo* info_raw = info.get();
   profiles_info_.insert(std::make_pair(path, std::move(info)));
-  if (profile->IsRegularProfile())
-    ever_loaded_profiles_.insert(path);
   return info_raw;
 }
 
@@ -1674,216 +1217,6 @@ void ProfileManager::SetNonPersonalProfilePrefs(Profile* profile) {
   prefs->SetBoolean(bookmarks::prefs::kEditBookmarksEnabled, false);
   prefs->SetBoolean(bookmarks::prefs::kShowBookmarkBar, false);
   prefs->ClearPref(DefaultSearchManager::kDefaultSearchProviderDataPrefName);
-}
-
-void ProfileManager::SaveActiveProfiles() {
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-  ScopedListPrefUpdate update(local_state, prefs::kProfilesLastActive);
-  base::ListValue& profile_list = update.Get();
-
-  profile_list.clear();
-  has_updated_last_opened_profiles_ = true;
-
-  // crbug.com/40178555 -> several non-off-the-record profiles might have the
-  // same GetBaseName(). In that case, we cannot restore both profiles. Include
-  // each base name only once in the last active profile list.
-  std::set<base::FilePath> profile_paths;
-  std::vector<raw_ptr<Profile, VectorExperimental>>::const_iterator it;
-  for (it = active_profiles_.begin(); it != active_profiles_.end(); ++it) {
-    // crbug.com/41377418 -> CHECK that the profiles aren't guest or incognito,
-    // causing a crash during session restore.
-    CHECK((!(*it)->IsGuestSession()))
-        << "Guest profiles shouldn't be saved as active profiles";
-    CHECK(!(*it)->IsOffTheRecord())
-        << "OTR profiles shouldn't be saved as active profiles";
-    // TODO(rsult): If this DCHECK is never hit, turn it into a CHECK and remove
-    // the test on `chrome::kSystemProfileDir` below.
-    DCHECK((!(*it)->IsSystemProfile()))
-        << "System profile shouldn't be saved as active profile";
-    base::FilePath profile_path = (*it)->GetBaseName();
-    // Some profiles might become ephemeral after they are created.
-    // Don't persist the System Profile as one of the last actives, it should
-    // never get a browser.
-    if (!IsRegisteredAsEphemeral(&GetProfileAttributesStorage(),
-                                 (*it)->GetPath()) &&
-        profile_paths.find(profile_path) == profile_paths.end() &&
-        profile_path != base::FilePath(chrome::kSystemProfileDir)) {
-      profile_paths.insert(profile_path);
-      profile_list.Append(profile_path.AsUTF8Unsafe());
-    }
-  }
-}
-
-void ProfileManager::SetProfileAsLastUsed(Profile* last_active) {
-  // The profile may incorrectly become "active" during its destruction, caused
-  // by the UI teardown. See https://crbug.com/1073451
-  if (IsProfileDirectoryMarkedForDeletion(last_active->GetPath())) {
-    return;
-  }
-
-  // If there is a primary account, mark it as used "just now".
-  signin::IdentityManager* identity_manager =
-      IdentityManagerFactory::GetForProfile(last_active);
-  signin::ActivePrimaryAccountsMetricsRecorder*
-      active_primary_accounts_metrics_recorder =
-          g_browser_process->active_primary_accounts_metrics_recorder();
-  // IdentityManager is null for incognito profiles.
-  if (active_primary_accounts_metrics_recorder && identity_manager &&
-      identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSignin)) {
-    CoreAccountInfo account_info =
-        identity_manager->GetPrimaryAccountInfo(signin::ConsentLevel::kSignin);
-    AccountInfo extended_info =
-        identity_manager->FindExtendedAccountInfo(account_info);
-    active_primary_accounts_metrics_recorder->MarkAccountAsActiveNow(
-        account_info.gaia, extended_info.IsManaged());
-  }
-
-  // Don't remember ephemeral profiles as last because they are not going to
-  // persist after restart.
-  if (IsRegisteredAsEphemeral(&GetProfileAttributesStorage(),
-                              last_active->GetPath())) {
-    return;
-  }
-
-  // Only keep track of profiles that we are managing; tests may create others.
-  // Also never consider the SystemProfile as "active".
-  if (profiles_info_.find(last_active->GetPath()) != profiles_info_.end() &&
-      !last_active->IsSystemProfile()) {
-    base::FilePath profile_path_base = last_active->GetBaseName();
-    if (profile_path_base != GetLastUsedProfileBaseName()) {
-      profiles::SetLastUsedProfile(profile_path_base);
-    }
-
-    ProfileAttributesEntry* entry =
-        GetProfileAttributesStorage().GetProfileAttributesWithPath(
-            last_active->GetPath());
-    if (entry) {
-      entry->SetActiveTimeToNow();
-    }
-  }
-}
-
-void ProfileManager::UnblockAsyncLoading() {
-  if (!defer_async_loading_) {
-    return;
-  }
-  defer_async_loading_ = false;
-  std::vector<base::OnceClosure> deferred_tasks;
-  deferred_tasks.swap(deferred_asynchronous_loads_);
-  for (auto& closure : deferred_tasks) {
-    std::move(closure).Run();
-  }
-}
-
-void ProfileManager::OnBrowserOpened(Browser* browser) {
-  DCHECK(browser);
-  Profile* profile = browser->profile();
-  DCHECK(profile);
-
-  if (!profile->IsOffTheRecord() &&
-      !IsRegisteredAsEphemeral(&GetProfileAttributesStorage(),
-                               profile->GetPath()) &&
-      !browser->is_type_app() && ++browser_counts_[profile] == 1) {
-    active_profiles_.push_back(profile);
-    SaveActiveProfiles();
-  }
-  // If browsers are opening, we can't be closing all the browsers. This
-  // can happen if the application was exited, but background mode or
-  // packaged apps prevented the process from shutting down, and then
-  // a new browser window was opened.
-  closing_all_browsers_ = false;
-}
-
-void ProfileManager::OnBrowserClosed(Browser* browser) {
-  Profile* profile = browser->profile();
-  DCHECK(profile);
-  if (!profile->IsOffTheRecord() && !browser->is_type_app() &&
-      --browser_counts_[profile] == 0) {
-    active_profiles_.erase(std::ranges::find(active_profiles_, profile));
-    if (!closing_all_browsers_)
-      SaveActiveProfiles();
-  }
-
-  Profile* const original_profile = profile->GetOriginalProfile();
-  // Do nothing if the closed window is not the last window of the same profile.
-  bool has_other_window = false;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [original_profile, &has_other_window](BrowserWindowInterface* browser) {
-        const Profile* const iter_profile = browser->GetProfile();
-        if (iter_profile->GetOriginalProfile() == original_profile) {
-          has_other_window = true;
-        }
-        return !has_other_window;
-      });
-  if (has_other_window) {
-    return;
-  }
-
-  if (profile->IsGuestSession()) {
-    auto duration = base::Time::Now() - profile->GetCreationTime();
-    base::UmaHistogramCustomCounts("Profile.Guest.OTR.Lifetime",
-                                   duration.InMinutes(), 1,
-                                   base::Days(28).InMinutes(), 100);
-    // ChromeOS handles guest data independently.
-    // Clear all browsing data once a Guest Session completes. The Guest profile
-    // has BrowserContextKeyedServices that the ProfileDestroyer can't delete
-    // properly.
-    profiles::RemoveBrowsingDataForProfile(profile->GetPath());
-  }
-
-  base::FilePath path = profile->GetPath();
-  if (IsProfileDirectoryMarkedForDeletion(path)) {
-    // Do nothing if the profile is already being deleted.
-  } else if (!profile->IsOffTheRecord()) {
-    auto* browsing_data_lifetime_manager =
-        ChromeBrowsingDataLifetimeManagerFactory::GetForProfile(
-            original_profile);
-    if (browsing_data_lifetime_manager) {
-      // Delete browsing data set by the ClearBrowsingDataOnExitList policy.
-      browsing_data_lifetime_manager->ClearBrowsingDataForOnExitPolicy(
-          /*keep_browser_alive=*/true);
-    }
-  }
-}
-
-ProfileManager::BrowserListObserver::BrowserListObserver(
-    ProfileManager* manager)
-    : profile_manager_(manager) {
-  BrowserList::AddObserver(this);
-}
-
-ProfileManager::BrowserListObserver::~BrowserListObserver() {
-  BrowserList::RemoveObserver(this);
-}
-
-void ProfileManager::BrowserListObserver::OnBrowserAdded(Browser* browser) {
-  profile_manager_->OnBrowserOpened(browser);
-}
-
-void ProfileManager::BrowserListObserver::OnBrowserRemoved(Browser* browser) {
-  profile_manager_->OnBrowserClosed(browser);
-}
-
-void ProfileManager::BrowserListObserver::OnBrowserSetLastActive(
-    Browser* browser) {
-  // If all browsers are being closed (e.g. the user is in the process of
-  // shutting down), this event will be fired after each browser is
-  // closed. This does not represent a user intention to change the active
-  // browser so is not handled here.
-  if (profile_manager_->closing_all_browsers_) {
-    return;
-  }
-
-  profile_manager_->SetProfileAsLastUsed(browser->profile());
-}
-
-void ProfileManager::OnClosingAllBrowsersChanged(bool closing) {
-  // Save active profiles when the browser begins shutting down, or if shutdown
-  // is cancelled. The active profiles won't be changed during the shutdown
-  // process as windows are closed.
-  closing_all_browsers_ = closing;
-  SaveActiveProfiles();
 }
 
 ProfileManagerWithoutInit::ProfileManagerWithoutInit(

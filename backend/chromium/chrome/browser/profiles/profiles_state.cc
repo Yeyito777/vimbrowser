@@ -51,17 +51,12 @@ bool IsMultipleProfilesEnabled() {
 }
 
 base::FilePath GetDefaultProfileDir(const base::FilePath& user_data_dir) {
-  base::FilePath default_profile_dir(user_data_dir);
-  default_profile_dir =
-      default_profile_dir.AppendASCII(chrome::kInitialProfile);
-  return default_profile_dir;
+  return user_data_dir.AppendASCII(chrome::kInitialProfile);
 }
 
 void RegisterPrefs(PrefRegistrySimple* registry) {
   // Preferences about global profile information.
-  registry->RegisterStringPref(prefs::kProfileLastUsed, std::string());
   registry->RegisterIntegerPref(prefs::kProfilesNumCreated, 1);
-  registry->RegisterListPref(prefs::kProfilesLastActive);
   registry->RegisterListPref(prefs::kProfilesDeleted);
 
   // Preferences about the user manager.
@@ -79,17 +74,6 @@ void RegisterPrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(
       prefs::kEnterpriseProfileCreationKeepBrowsingData, false);
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-}
-
-void SetLastUsedProfile(const base::FilePath& profile_dir) {
-  // We should never be saving the System Profile as the last one used since it
-  // shouldn't have a browser.
-  if (profile_dir == base::FilePath(chrome::kSystemProfileDir))
-    return;
-
-  PrefService* local_state = g_browser_process->local_state();
-  DCHECK(local_state);
-  local_state->SetFilePath(prefs::kProfileLastUsed, profile_dir);
 }
 
 bool IsRegularUserProfile(Profile* profile) {

@@ -296,8 +296,7 @@ void HandleTestParameters(const base::CommandLine& command_line) {
 // and are opened only by CefRequestContext. Never restore a previous Chrome
 // window's profile here or fall back to a different identity on failure.
 Profile* LoadPrimaryProfile(ProfileManager& manager) {
-  const auto path = manager.user_data_dir().Append(
-      ProfileManager::GetInitialProfileDir());
+  const auto path = manager.GetPrimaryProfilePath();
   auto* profile = manager.GetProfile(path);
   auto* entry = manager.GetProfileAttributesStorage().GetProfileAttributesWithPath(
       path);
@@ -1199,12 +1198,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   // The first run sentinel must be created after the process singleton was
   // grabbed (where enabled) and no early return paths were otherwise hit above.
   first_run::CreateSentinelIfNeeded();
-
-  // The initial profile load is complete. From this point, profiles are
-  // intended to be loaded asynchronously. Ideally, profiles should be loaded
-  // asynchronously even before this call, but this would require significant
-  // changes because there is no main loop yet.
-  browser_process_->profile_manager()->UnblockAsyncLoading();
 
   // Post-profile init ---------------------------------------------------------
 

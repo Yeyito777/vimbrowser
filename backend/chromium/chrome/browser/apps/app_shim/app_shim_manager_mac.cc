@@ -1393,7 +1393,7 @@ void AppShimManager::OpenAppURLInBrowserWindow(
   Profile* profile =
       profile_path.empty() ? nullptr : ProfileForPath(profile_path);
   if (!profile) {
-    profile = profile_manager_->GetLastUsedProfile();
+    profile = profile_manager_->GetPrimaryProfile();
   }
   if (!profile || Browser::GetCreationStatusForProfile(profile) !=
                       Browser::CreationStatus::kOk) {

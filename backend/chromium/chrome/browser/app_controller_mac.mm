@@ -317,8 +317,7 @@ void FocusWindowSetOnCurrentSpace(NSSet<NSWindow*>* windows) {
 
 // Returns the profile path to be used at startup.
 base::FilePath GetStartupProfilePathMac() {
-  return g_browser_process->profile_manager()->user_data_dir().Append(
-      ProfileManager::GetInitialProfileDir());
+  return g_browser_process->profile_manager()->GetPrimaryProfilePath();
 }
 
 }  // namespace
@@ -1175,7 +1174,7 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
     auto* profile_manager = g_browser_process->profile_manager();
     if (profile_manager) {
       // |profile_manager| is null in browser tests during shutdown.
-      last_used_profile = profile_manager->GetLastUsedProfileIfLoaded();
+      last_used_profile = profile_manager->GetPrimaryProfileIfLoaded();
     }
     [self setLastProfile:last_used_profile];
   }

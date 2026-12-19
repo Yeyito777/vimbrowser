@@ -151,7 +151,7 @@ protocol::Response TargetHandler::CreateTarget(
           "Failed to find browser context with id " + profile_id);
     }
   } else {
-    profile = ProfileManager::GetLastUsedProfile();
+    profile = ProfileManager::GetPrimaryProfile();
     DCHECK(profile);
   }
 

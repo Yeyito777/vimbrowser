@@ -27,7 +27,7 @@ Profile* ExtensionBrowserTestPlatformDelegate::GetProfile() {
     if (parent_->browser()) {
       profile_ = parent_->browser()->profile();
     } else {
-      profile_ = ProfileManager::GetLastUsedProfile();
+      profile_ = ProfileManager::GetPrimaryProfile();
     }
   }
   return profile_;

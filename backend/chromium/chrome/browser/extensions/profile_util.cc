@@ -23,7 +23,7 @@ bool ProfileCanUseNonComponentExtensions(const Profile* profile) {
 }
 
 Profile* GetLastUsedProfile() {
-  return ProfileManager::GetLastUsedProfile();
+  return ProfileManager::GetPrimaryProfile();
 }
 
 size_t GetNumberOfProfiles() {

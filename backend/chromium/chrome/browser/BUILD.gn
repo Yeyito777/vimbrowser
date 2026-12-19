@@ -1739,7 +1739,6 @@ static_library("browser") {
     "process_singleton_startup_lock.h",
     "profiles/delete_profile_helper.cc",
     "profiles/delete_profile_helper.h",
-    "profiles/profile_shortcut_manager.h",
     "profiles/profile_window.cc",
     "profiles/profile_window.h",
     "renderer_context_menu/link_to_text_menu_observer.cc",
@@ -2205,7 +2204,6 @@ static_library("browser") {
   }
 
   # Non - Windows.
-  sources += [ "profiles/profile_shortcut_manager_stub.cc" ]
   if (toolkit_views) {
     deps += [
       "//ui/views",

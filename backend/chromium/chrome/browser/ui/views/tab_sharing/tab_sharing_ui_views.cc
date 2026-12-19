@@ -163,7 +163,7 @@ TabSharingUIViews::TabSharingUIViews(
     TabSharingInfoBarDelegate::TabShareType capture_type,
     bool captured_surface_control_active)
     : capture_session_id_(next_capture_session_id_++),
-      profile_(ProfileManager::GetLastUsedProfileAllowedByPolicy()),
+      profile_(ProfileManager::GetPrimaryProfileAllowedByPolicy()),
       capturer_(capturer),
       capturer_origin_(GetOriginFromId(capturer)),
       can_focus_capturer_(GetOriginFromId(capturer).scheme() !=

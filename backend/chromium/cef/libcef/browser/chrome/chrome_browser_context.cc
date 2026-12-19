@@ -15,22 +15,8 @@
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/off_the_record_profile_impl.h"
+#include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/pref_names.h"
-
-namespace {
-
-// Match the default logic from ProfileManager::GetPrimaryUserProfile which was
-// restricted in https://crbug.com/1264436.
-Profile* GetPrimaryUserProfile() {
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-
-  // From ProfileManager::GetActiveUserOrOffTheRecordProfile.
-  base::FilePath default_profile_dir = profile_manager->user_data_dir().Append(
-      profile_manager->GetInitialProfileDir());
-  return profile_manager->GetProfile(default_profile_dir);
-}
-
-}  // namespace
 
 ChromeBrowserContext::ChromeBrowserContext(
     const CefRequestContextSettings& settings)
@@ -96,7 +82,7 @@ void ChromeBrowserContext::InitializeAsync(base::OnceClosure initialized_cb) {
 
     if (cache_path_ == user_data_dir) {
       // Use the default disk-based profile.
-      auto profile = GetPrimaryUserProfile();
+      auto profile = ProfileManager::GetPrimaryProfile();
       ProfileCreated(CreateStatus::kInitialized, profile);
       return;
     } else if (cache_path_.DirName() == user_data_dir) {
@@ -135,7 +121,7 @@ void ChromeBrowserContext::Shutdown() {
       net_service::ProxyURLLoaderFactory::ClearProxiesForBrowserContextAsync(
           profile_);
 
-      GetPrimaryUserProfile()->DestroyOffTheRecordProfile(
+      ProfileManager::GetPrimaryProfile()->DestroyOffTheRecordProfile(
           profile_.ExtractAsDangling());
     } else if (profile_) {
       OnProfileWillBeDestroyed(profile_);
@@ -159,7 +145,7 @@ void ChromeBrowserContext::ProfileCreated(CreateStatus status,
     // Creation of a disk-based profile failed for some reason. Create a
     // new/unique OffTheRecord profile instead.
     const auto& profile_id = Profile::OTRProfileID::CreateUniqueForCEF();
-    parent_profile = GetPrimaryUserProfile();
+    parent_profile = ProfileManager::GetPrimaryProfile();
     profile_ = parent_profile->GetOffTheRecordProfile(
         profile_id, /*create_if_needed=*/true);
     otr_profile = static_cast<OffTheRecordProfileImpl*>(profile_);

@@ -2,8 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// This class keeps track of the currently-active profiles in the runtime.
-
 #ifndef CHROME_BROWSER_PROFILES_PROFILE_MANAGER_H_
 #define CHROME_BROWSER_PROFILES_PROFILE_MANAGER_H_
 
@@ -11,30 +9,22 @@
 
 #include <map>
 #include <memory>
-#include <set>
 #include <string>
 #include <vector>
 
-#include "base/callback_list.h"
-#include "base/feature_list.h"
 #include "base/files/file_path.h"
+#include "base/functional/callback.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/threading/thread_checker.h"
-#include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_metrics.h"
-#include "chrome/browser/profiles/profile_shortcut_manager.h"
 #include "chrome/common/buildflags.h"
 
 #include "chrome/browser/profiles/delete_profile_helper.h"
-#include "chrome/browser/ui/browser_list_observer.h"
-
-
 
 class DeleteProfileHelper;
 class ProfileAttributesStorage;
@@ -42,12 +32,10 @@ enum class ProfileKeepAliveOrigin;
 class ProfileManagerObserver;
 class ScopedProfileKeepAlive;
 
-BASE_DECLARE_FEATURE(kProfileManagerDeferAsyncLoading);
-
 // Manages the lifecycle of Profile objects.
 //
-// Note that the Profile objects may be destroyed when their last browser window
-// is closed. The DestroyProfileOnBrowserClose flag controls this behavior.
+// Each disk-backed CEF request context holds its profile alive. The last
+// keep-alive release may unload the profile when the feature is enabled.
 class ProfileManager : public Profile::Delegate {
  public:
   using ProfileLoadedCallback = base::OnceCallback<void(Profile*)>;
@@ -62,94 +50,20 @@ class ProfileManager : public Profile::Delegate {
   static void StartSessionDataCleanup();
 #endif
 
-  // Get the `Profile` last used (the `Profile` which owns the most recently
-  // focused window) with this Chrome build. If no signed profile has been
-  // stored in Local State, hand back the Default profile.
-  // If the profile is going to be used to open a new window then consider using
-  // `GetLastUsedProfileAllowedByPolicy()` instead.
-  // Except in ChromeOS guest sessions, the returned profile is always a regular
-  // profile (non-OffTheRecord).
-  //
-  // WARNING: This function is unsafe and should not be used. If the profile is
-  // not loaded, this function loads it synchronously, causing blocking file
-  // I/O. Furthermore, it is not supported to call this function while the same
-  // profile is being loaded asynchronously.
-  // Use `GetLastUsedProfileIfLoaded()` to avoid loading the profile
-  // synchronously.
-  static Profile* GetLastUsedProfile();
+  // The default CEF context always uses the primary profile. Named request
+  // contexts are loaded explicitly by path and never change this selection.
+  // Only the first call can synchronously load a profile.
+  static Profile* GetPrimaryProfile();
+  static Profile* GetPrimaryProfileIfLoaded();
+  static Profile* GetPrimaryProfileAllowedByPolicy();
 
-  // Same as `GetLastUsedProfile()` but returns nullptr if the profile is not
-  // loaded. Does not block.
-  static Profile* GetLastUsedProfileIfLoaded();
-
-  // Same as `GetLastUsedProfile()` but returns the incognito `Profile` if
-  // incognito mode is forced. This should be used if the last used `Profile`
-  // will be used to open new browser windows.
-  //
-  // WARNING: This function is unsafe and should not be used. If the profile is
-  // not loaded, this function loads it synchronously, causing blocking file
-  // I/O. Furthermore, it is not supported to call this function while the same
-  // profile is being loaded asynchronously.
-  static Profile* GetLastUsedProfileAllowedByPolicy();
+  // Start any configured on-exit deletion while CEF still owns the UI loop.
+  void ClearBrowsingDataOnExit();
 
   // Helper function that returns the OffTheRecord profile if it is forced for
   // `profile` (normal mode is not available for browsing).
   // Returns nullptr if `profile` is nullptr.
   static Profile* MaybeForceOffTheRecordMode(Profile* profile);
-
-  // Get the Profiles which are currently open, i.e. have open browsers or were
-  // open the last time Chrome was running. Profiles that fail to initialize are
-  // skipped. The Profiles appear in the order they were opened. The last used
-  // profile will be on the list if it is initialized successfully, but its
-  // index on the list will depend on when it was opened (it is not necessarily
-  // the last one).
-  // Note: The list returned might contain on-the-record irregular profiles
-  // like the System profile.
-  static std::vector<Profile*> GetLastOpenedProfiles();
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-  // Get the profile for the user which created the current session.
-  // Note that in case of a guest account this will return a 'suitable' profile.
-  //
-  // DEPRECATED on ChromeOS because of known issues that it may return non User
-  // Profile instance. Please use:
-  //   ash::BrowserContextHelper::Get()->GetBrowserContextByUser(
-  //       user_manager::UserManager::Get()->GetPrimaryUser())
-  // or even simpler code if you need only limited parts of Profile.
-  // E.g., if you need only PrefService of the Profile, you can take it from
-  // user_manager::User::GetProfilePrefs(), e.g.:
-  //   user_manager::UserManager::Get()->GetPrimaryUser()->GetProfilePrefs().
-  // For the safer migration, we record the callers of unexpected use via
-  // location. It should be always called FROM_HERE as default value.
-  // TODO(crbug.com/40227502): Remove this.
-  static Profile* GetPrimaryUserProfile(
-  );
-
-  // Get the profile for the currently active user.
-  // Note that in case of a guest account this will return a 'suitable' profile.
-  //
-  // DEPRECATED on ChromeOS because of known issues that it may return non User
-  // Profile instance. Please use:
-  //   ash::BrowserContextHelper::Get()->GetBrowserContextByUser(
-  //       user_manager::UserManager::Get()->GetActiveUser())
-  // or simpler code if you need only limited parts of Profile.
-  // E.g., if you need only PrefService of the Profile, you can take it from
-  // user_manager::User::GetProfilePrefs(), e.g.:
-  //   user_manager::UserManager::Get()->GetActiveUser()->GetProfilePrefs().
-  // For the safer migration, we record the callers of unexpected use via
-  // location. It should be always called FROM_HERE as default value.
-  // TODO(crbug.com/40227502): Remove this.
-  static Profile* GetActiveUserProfile(
-  );
-#endif
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-  // Load and return the initial profile for browser. On ChromeOS, this returns
-  // either the sign-in profile or the active user profile depending on whether
-  // browser is started normally or is restarted after crash. On other
-  // platforms, this returns the default profile.
-  static Profile* CreateInitialProfile();
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 
   void AddObserver(ProfileManagerObserver* observer);
   void RemoveObserver(ProfileManagerObserver* observer);
@@ -206,18 +120,7 @@ class ProfileManager : public Profile::Delegate {
   // profile.
   bool IsValidProfile(const void* profile);
 
-  // Returns the directory where the first created profile is stored,
-  // relative to the user data directory currently in use.
-  static base::FilePath GetInitialProfileDir();
-
-  // Get the path of the last used profile, or if that's undefined, the default
-  // profile.
-  base::FilePath GetLastUsedProfileDir();
-  static base::FilePath GetLastUsedProfileBaseName();
-
-  // Returns the path of a profile with the requested account, or the empty
-  // path if none exists.
-  base::FilePath GetProfileDirForEmail(const std::string& email);
+  base::FilePath GetPrimaryProfilePath() const;
 
   // Returns loaded and fully initialized profiles. Notes:
   // - profiles order is NOT guaranteed to be related with the creation order.
@@ -232,28 +135,6 @@ class ProfileManager : public Profile::Delegate {
   // fully initialized, return a pointer to the corresponding Profile object;
   // otherwise return null.
   Profile* GetProfileByPath(const base::FilePath& path) const;
-
-  // Asynchronously creates a new profile in the next available multiprofile
-  // directory. Directories are named "profile_1", "profile_2", etc., in
-  // sequence of creation. (Because directories can be deleted, however, it may
-  // be the case that at some point the list of numbered profiles is not
-  // continuous.) If |is_hidden| is true, the new profile
-  // will be created as ephemeral (deleted on the next startup) and omitted (not
-  // visible in the list of profiles).
-  // Params:
-  // - `initialized_callback`: called when profile initialization is done, will
-  // return nullptr if failed. If the profile has already been fully loaded then
-  // this callback is called immediately.
-  // - `created_callback`: called when profile creation is done (default
-  // implementation to do nothing).
-  // Note: Refer to `Profile::CreateStatus` for the definition of CREATED and
-  // INITIALIZED profile creation status.
-  static void CreateMultiProfileAsync(
-      const std::u16string& name,
-      size_t icon_index,
-      bool is_hidden,
-      base::OnceCallback<void(Profile*)> initialized_callback,
-      base::OnceCallback<void(Profile*)> created_callback = {});
 
   // Returns the full path to be used for guest profiles.
   static base::FilePath GetGuestProfilePath();
@@ -281,20 +162,7 @@ class ProfileManager : public Profile::Delegate {
   // information about profiles without having to load them from disk.
   ProfileAttributesStorage& GetProfileAttributesStorage();
 
-  // Returns a ProfileShortcut Manager that enables the caller to create
-  // profile specfic desktop shortcuts.
-  ProfileShortcutManager* profile_shortcut_manager();
-
-  // Searches for the latest active profile that respects |predicate|, already
-  // loaded preferably. Returns nullopt if no existing profile respects all the
-  // conditions.
-  std::optional<base::FilePath> FindLastActiveProfile(
-      base::RepeatingCallback<bool(ProfileAttributesEntry*)> predicate);
-
   DeleteProfileHelper& GetDeleteProfileHelper();
-
-  // Autoloads profiles if they are running background apps.
-  void AutoloadProfiles();
 
   // Initializes user prefs of |profile|. This includes profile name and
   // avatar values.
@@ -321,23 +189,6 @@ class ProfileManager : public Profile::Delegate {
   // |origin|.
   bool HasKeepAliveForTesting(Profile* profile, ProfileKeepAliveOrigin origin);
 
-  // Disables the periodic reporting of profile metrics, as this is causing
-  // tests to time out.
-  void DisableProfileMetricsForTesting();
-
-  // Returns the number of profiles in a "zombie" state, which means either:
-  //
-  //   - this profile was destroyed from memory,
-  //   - this profile has a refcount of 0, meaning it's safe to destroy.
-  //
-  // Looks at the list of profiles that were loaded during this browsing
-  // session, to determine if they're all still loaded in memory and look at
-  // their refcount.
-  //
-  // This is used for an A/B test, that measures the impact of the
-  // DestroyProfileOnBrowserClose variation on memory usage.
-  size_t GetZombieProfileCount() const;
-
   // Returns ProfileKeepAliveOrigin map for the profile associated with given
   // |path|, if the profile is registered. Otherwise returns an empty map.
   std::map<ProfileKeepAliveOrigin, int> GetKeepAlivesByPath(
@@ -353,24 +204,6 @@ class ProfileManager : public Profile::Delegate {
 
   // Notifies `OnProfileMarkedForPermanentDeletion()` to the observers.
   void NotifyOnProfileMarkedForPermanentDeletion(Profile* profile);
-
-  bool has_updated_last_opened_profiles() const {
-    return has_updated_last_opened_profiles_;
-  }
-
-  // Sets the last-used profile to `last_active`, and also sets that profile's
-  // last-active time to now. If the profile has a primary account, this also
-  // sets its last-active time to now.
-  // Public so that `ProfileManagerAndroid` can call it.
-  void SetProfileAsLastUsed(Profile* last_active);
-
-  // Asynchronous loading is initially deferred until the application main loop
-  // is started. The goal is to ensure that the initial profile load can succeed
-  // without conflicting with an asynchronous load of the same profile, as the
-  // `ProfileManager` does not support that.
-  // Asynchronous loading functions should always be preferred, regardless of
-  // this detail.
-  void UnblockAsyncLoading();
 
  protected:
   // Creates a new profile by calling into the profile's profile creation
@@ -467,8 +300,6 @@ class ProfileManager : public Profile::Delegate {
   bool AddKeepAlive(Profile* profile, ProfileKeepAliveOrigin origin);
   void RemoveKeepAlive(Profile* profile, ProfileKeepAliveOrigin origin);
 
-  void RecordZombieMetrics();
-
   // Helper for `RemoveKeepAlive()` and `ClearFirstBrowserWindowFlag()`. If the
   // refcount to this `Profile` is zero, calls `UnloadProfile()`.
   void UnloadProfileIfNoKeepAlive(const ProfileInfo* info);
@@ -476,14 +307,6 @@ class ProfileManager : public Profile::Delegate {
   // Does final initial actions.
   void DoFinalInit(ProfileInfo* profile_info, bool go_off_the_record);
   void DoFinalInitForServices(Profile* profile, bool go_off_the_record);
-  void DoFinalInitLogging(Profile* profile);
-
-  // Returns the profile of the active user and / or the off the record profile
-  // if needed. This adds the profile to the ProfileManager if it doesn't
-  // already exist. The method will return NULL if the profile doesn't exist
-  // and we can't create it.
-  // The profile used can be overridden by using --login-profile on cros.
-  Profile* GetActiveUserOrOffTheRecordProfile();
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   // Unloads the `Profile` at `profile_dir` from the manager and destroys the
@@ -525,29 +348,6 @@ class ProfileManager : public Profile::Delegate {
   // (desktop) Guest User profile and (desktop) System Profile.
   void SetNonPersonalProfilePrefs(Profile* profile);
 
-  void SaveActiveProfiles();
-
-  void OnBrowserOpened(Browser* browser);
-  void OnBrowserClosed(Browser* browser);
-
-  class BrowserListObserver : public ::BrowserListObserver {
-   public:
-    explicit BrowserListObserver(ProfileManager* manager);
-    BrowserListObserver(const BrowserListObserver&) = delete;
-    BrowserListObserver& operator=(const BrowserListObserver&) = delete;
-    ~BrowserListObserver() override;
-
-    // ::BrowserListObserver implementation.
-    void OnBrowserAdded(Browser* browser) override;
-    void OnBrowserRemoved(Browser* browser) override;
-    void OnBrowserSetLastActive(Browser* browser) override;
-
-   private:
-    raw_ptr<ProfileManager> profile_manager_;
-  };
-
-  void OnClosingAllBrowsersChanged(bool closing);
-
   // Destroy after |profile_attributes_storage_| since Profile destruction may
   // trigger some observers to unregister themselves.
   // TODO(crbug.com/483557280, crbug.com/483559736): The observer is currently
@@ -565,18 +365,8 @@ class ProfileManager : public Profile::Delegate {
   // to an access to this member.
   std::unique_ptr<ProfileAttributesStorage> profile_attributes_storage_;
 
-
-  base::CallbackListSubscription closing_all_browsers_subscription_;
-
   // The path to the user data directory (DIR_USER_DATA).
   const base::FilePath user_data_dir_;
-
-  // Indicates that a user has logged in and that the profile specified
-  // in the --login-profile command line argument should be used as the
-  // default.
-  bool logged_in_ = false;
-
-  BrowserListObserver browser_list_observer_{this};
 
   std::unique_ptr<DeleteProfileHelper> delete_profile_helper_;
 
@@ -587,41 +377,8 @@ class ProfileManager : public Profile::Delegate {
       std::map<base::FilePath, std::unique_ptr<ProfileInfo>>;
   ProfilesInfoMap profiles_info_;
 
-  // Manages the process of creating, deleteing and updating Desktop shortcuts.
-  std::unique_ptr<ProfileShortcutManager> profile_shortcut_manager_;
-
-  // For keeping track of the last active profiles.
-  std::map<Profile*, int> browser_counts_;
-  // On startup we launch the active profiles in the order they became active
-  // during the last run. This is why they are kept in a list, not in a set.
-  std::vector<raw_ptr<Profile, VectorExperimental>> active_profiles_;
-  bool closing_all_browsers_ = false;
-
-  // Tracks whether the the list of last opened Profiles has been updated for
-  // the current session. If this is false `GetLastOpenedProfiles()` will return
-  // the list of Profiles that were open the last time Chrome was running.
-  bool has_updated_last_opened_profiles_ = false;
-
-  // Becomes true once the refcount for any profile hits 0. This is used to
-  // measure how often DestroyProfileOnBrowserClose logic triggers.
-  bool could_have_destroyed_profile_ = false;
-
-  // Set of profile dirs that were loaded during this browsing session at some
-  // point (or are currently loaded). This is used to measure memory savings
-  // from DestroyProfileOnBrowserClose.
-  //
-  // Doesn't include the System and Guest profile paths.
-  std::set<base::FilePath> ever_loaded_profiles_;
-
-  // Runs a task every 30 minutes to record the number of zombie & non-zombie
-  // profiles in memory.
-  base::RepeatingTimer zombie_metrics_timer_;
-
   // Controls whether to initialize some services. Only disabled for testing.
   bool do_final_services_init_ = true;
-
-  bool defer_async_loading_ = true;
-  std::vector<base::OnceClosure> deferred_asynchronous_loads_;
 
   // TODO(chrome/browser/profiles/OWNERS): Usage of this in profile_manager.cc
   // should likely be turned into DCHECK_CURRENTLY_ON(BrowserThread::UI) for
@@ -629,8 +386,6 @@ class ProfileManager : public Profile::Delegate {
   // enough to do as part of the mass refactor CL which introduced
   // |thread_checker_|, ref. https://codereview.chromium.org/2907253003/#msg37.
   THREAD_CHECKER(thread_checker_);
-
-  base::WeakPtrFactory<ProfileManager> weak_factory_{this};
 };
 
 // Same as the ProfileManager, but doesn't initialize some services of the

@@ -40,7 +40,7 @@ ChromeExtensionTestNotificationObserver::
 content::BrowserContext*
 ChromeExtensionTestNotificationObserver::GetBrowserContext() {
   if (!context_) {
-    context_ = ProfileManager::GetLastUsedProfileIfLoaded();
+    context_ = ProfileManager::GetPrimaryProfileIfLoaded();
   }
   return context_;
 }

@@ -43,7 +43,7 @@ DevToolsBrowserContextManager& DevToolsBrowserContextManager::GetInstance() {
 Profile* DevToolsBrowserContextManager::GetProfileById(
     const std::string& context_id) {
   Profile* default_profile =
-      ProfileManager::GetLastUsedProfile()->GetOriginalProfile();
+      ProfileManager::GetPrimaryProfile()->GetOriginalProfile();
   if (context_id == default_profile->UniqueId()) {
     return default_profile;
   }
@@ -55,7 +55,7 @@ Profile* DevToolsBrowserContextManager::GetProfileById(
 
 content::BrowserContext* DevToolsBrowserContextManager::CreateBrowserContext() {
   Profile* original_profile =
-      ProfileManager::GetLastUsedProfile()->GetOriginalProfile();
+      ProfileManager::GetPrimaryProfile()->GetOriginalProfile();
 
   Profile* otr_profile = original_profile->GetOffTheRecordProfile(
       Profile::OTRProfileID::CreateUniqueForDevTools(),
@@ -79,7 +79,7 @@ DevToolsBrowserContextManager::GetBrowserContexts() {
 content::BrowserContext*
 DevToolsBrowserContextManager::GetDefaultBrowserContext() {
   // Do not force profile loading (or it will blow up if called on shutdown).
-  auto* last_profile = ProfileManager::GetLastUsedProfileIfLoaded();
+  auto* last_profile = ProfileManager::GetPrimaryProfileIfLoaded();
   return last_profile ? last_profile->GetOriginalProfile() : nullptr;
 }
 
