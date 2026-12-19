@@ -510,8 +510,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                        bool user_gesture,
                        bool opener_suppressed,
                        bool* no_javascript_access) override;
-  std::unique_ptr<optimization_guide::ModelBrokerClient>
-  CreateModelBrokerClient(content::BrowserContext* browser_context) override;
   void MaybeOverrideManifest(content::RenderFrameHost* render_frame_host,
                              blink::mojom::ManifestPtr& manifest) override;
   void OverrideWebPreferences(content::WebContents* web_contents,

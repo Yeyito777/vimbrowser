@@ -22,21 +22,6 @@ source_set("access_handler_impl") {
   ]
 }
 
-source_set("audio_process_ml_model_forwarder") {
-  sources = [
-    "audio_process_ml_model_forwarder.cc",
-    "audio_process_ml_model_forwarder.h",
-  ]
-  public_deps = [
-    "//base",
-    "//components/optimization_guide/core:prediction",
-    "//components/optimization_guide/proto:optimization_guide_proto",
-    "//mojo/public/cpp/bindings",
-    "//services/audio/public/mojom",
-  ]
-  deps = [ "//content/public/browser" ]
-}
-
 mojom("mojo_bindings") {
   sources = [ "media_engagement_score_details.mojom" ]
 

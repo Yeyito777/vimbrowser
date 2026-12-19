@@ -26,10 +26,6 @@ namespace gfx {
 class Size;
 }
 
-namespace optimization_guide {
-class PageTextAgent;
-}
-
 namespace safe_browsing {
 class PhishingClassifierDelegate;
 class PhishingImageEmbedderDelegate;
@@ -149,8 +145,6 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
   // feature flag
   static bool IsAnimatedWebp(const std::vector<uint8_t>& image_data);
 
-  // Have the same lifetime as us.
-  raw_ptr<optimization_guide::PageTextAgent> page_text_agent_;
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   raw_ptr<safe_browsing::PhishingClassifierDelegate> phishing_classifier_ =
       nullptr;

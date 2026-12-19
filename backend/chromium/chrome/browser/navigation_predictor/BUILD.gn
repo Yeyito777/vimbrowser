@@ -67,12 +67,4 @@ source_set("impl") {
     "//third_party/blink/public/common:headers",
     "//ui/base",
   ]
-  if (build_with_tflite_lib) {
-    sources += [
-      "preloading_model_executor.cc",
-      "preloading_model_executor.h",
-      "preloading_model_handler.cc",
-      "preloading_model_handler.h",
-    ]
-  }
 }

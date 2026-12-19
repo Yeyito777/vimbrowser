@@ -220,7 +220,6 @@ class BrowserProcessImpl : public BrowserProcess,
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
   void CreateSafeBrowsingService();
 #endif
-  void CreateOptimizationGuideService();
   void CreateStatusTray();
   void CreateBackgroundModeManager();
   void CreateGCMDriver();

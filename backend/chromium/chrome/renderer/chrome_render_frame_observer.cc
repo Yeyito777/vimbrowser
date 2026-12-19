@@ -39,7 +39,6 @@
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
 #include "components/offline_pages/buildflags/buildflags.h"
-#include "components/optimization_guide/content/renderer/page_text_agent.h"
 #include "components/web_cache/renderer/web_cache_impl.h"
 #include "content/public/common/bindings_policy.h"
 #include "content/public/common/buildflags.h"
@@ -184,7 +183,6 @@ ChromeRenderFrameObserver::ChromeRenderFrameObserver(
     content::RenderFrame* render_frame,
     web_cache::WebCacheImpl* web_cache_impl)
     : content::RenderFrameObserver(render_frame),
-      page_text_agent_(new optimization_guide::PageTextAgent(render_frame)),
       web_cache_impl_(web_cache_impl) {
   render_frame->GetAssociatedInterfaceRegistry()
       ->AddInterface<chrome::mojom::ChromeRenderFrame>(base::BindRepeating(
@@ -655,17 +653,12 @@ bool ChromeRenderFrameObserver::ShouldCapturePageTextForPhishing(
 
 void ChromeRenderFrameObserver::CapturePageText(
     blink::WebMeaningfulLayout layout_type) {
-  bool capture_for_phishing = ShouldCapturePageTextForPhishing(layout_type);
-
-  uint32_t capture_max_size = capture_for_phishing ? kMaxIndexChars : 0;
-  auto text_callback = page_text_agent_->MaybeRequestTextDumpOnLayoutEvent(
-      layout_type, &capture_max_size);
-  bool capture_for_opt_guide = !!text_callback;
-
-  if (!capture_for_phishing && !capture_for_opt_guide) {
+  // vimbrowser: the optimization guide page-text consumer is removed; only
+  // the phishing classifier (when Safe Browsing is built) captures text.
+  if (!ShouldCapturePageTextForPhishing(layout_type)) {
     return;
   }
-  DCHECK_GT(capture_max_size, 0U);
+  uint32_t capture_max_size = kMaxIndexChars;
 
   scoped_refptr<const base::RefCountedString16> contents;
 
@@ -675,10 +668,6 @@ void ChromeRenderFrameObserver::CapturePageText(
         WebFrameContentDumper::DumpFrameTreeAsText(
             render_frame()->GetWebFrame(), capture_max_size)
             .Utf16());
-  }
-
-  if (text_callback) {
-    std::move(text_callback).Run(contents);
   }
 
 #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)

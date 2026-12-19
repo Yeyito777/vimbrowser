@@ -563,15 +563,6 @@ static_library("browser") {
     "ntp_tiles/chrome_popular_sites_factory.h",
     "page_image_service/image_service_factory.cc",
     "page_image_service/image_service_factory.h",
-    "page_info/about_this_site_service_factory.cc",
-    "page_info/about_this_site_service_factory.h",
-    "page_info/about_this_site_tab_helper.cc",
-    "page_info/about_this_site_tab_helper.h",
-    "page_info/merchant_trust_service_delegate.cc",
-    "page_info/merchant_trust_service_delegate.h",
-    "page_info/merchant_trust_service_factory.cc",
-    "page_info/merchant_trust_service_factory.h",
-    "page_info/privacy_policy_insights_service_factory.h",
     "page_load_metrics/observers/bookmark_bar_page_load_metrics_observer.cc",
     "page_load_metrics/observers/bookmark_bar_page_load_metrics_observer.h",
     "page_load_metrics/observers/captcha_metrics_observer.cc",
@@ -616,8 +607,6 @@ static_library("browser") {
     "page_load_metrics/observers/new_tab_page_page_load_metrics_observer.h",
     "page_load_metrics/observers/omnibox_suggestion_used_page_load_metrics_observer.cc",
     "page_load_metrics/observers/omnibox_suggestion_used_page_load_metrics_observer.h",
-    "page_load_metrics/observers/optimization_guide_page_load_metrics_observer.cc",
-    "page_load_metrics/observers/optimization_guide_page_load_metrics_observer.h",
     "page_load_metrics/observers/page_anchors_metrics_observer.cc",
     "page_load_metrics/observers/page_anchors_metrics_observer.h",
     "page_load_metrics/observers/prefetch_page_load_metrics_observer.cc",
@@ -990,8 +979,6 @@ static_library("browser") {
     "universal_web_contents_observers.h",
     "update_client/chrome_update_query_params_delegate.cc",
     "update_client/chrome_update_query_params_delegate.h",
-    "v8_compile_hints/v8_compile_hints_tab_helper.cc",
-    "v8_compile_hints/v8_compile_hints_tab_helper.h",
     "visibility_timer_tab_helper.cc",
     "visibility_timer_tab_helper.h",
     "visited_url_ranking/visited_url_ranking_service_factory.cc",
@@ -1339,7 +1326,6 @@ static_library("browser") {
     "//chrome/browser/lookalikes:impl",
     "//chrome/browser/media:access_handler",
     "//chrome/browser/media:access_handler_impl",
-    "//chrome/browser/media:audio_process_ml_model_forwarder",
     "//chrome/browser/media/prefs",
     "//chrome/browser/media/router:media_router_feature",
     "//chrome/browser/media/router/discovery/access_code:access_code_cast_feature",
@@ -2251,8 +2237,6 @@ static_library("browser") {
     "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/importer",
     "//chrome/browser/importer:impl",
-    "//chrome/browser/indigo",
-    "//chrome/browser/indigo:impl",
     "//chrome/browser/lens/region_search",
     "//chrome/browser/metrics/desktop_session_duration",
     "//chrome/browser/new_tab_page/chrome_colors",
@@ -2521,7 +2505,6 @@ static_library("browser") {
     # componentized:
     # - c/b/history_embeddings/history_embeddings_utils.h
     # - c/b/defaults.h"
-    # - c/b/page_info/merchant_trust_service_factory.h
     # - c/b/translate/translate_service.h
     "//chrome/browser/ui/views/location_bar:impl",
 
@@ -4115,7 +4098,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/ui/webui/suggest_internals:mojo_bindings",
     "//chrome/browser/ui/webui/user_education_internals:mojo_bindings",
     "//chrome/browser/ui/webui/webnn_internals:mojo_bindings",
-    "//chrome/browser/v8_compile_hints/proto",
     "//chrome/browser/web_applications/mojom:mojom_web_apps_enum",
     "//chrome/common/request_header_integrity:buildflags",
     "//components/data_sharing/data_sharing_internals/webui:mojo_bindings",

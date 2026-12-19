@@ -86,10 +86,6 @@ namespace lens {
 class TabContextualizationController;
 }  // namespace lens
 
-namespace indigo {
-class IndigoPageActionController;
-}  // namespace indigo
-
 namespace multistep_filter {
 class ChromeFilterNavigationObserver;
 class FilterUiController;
@@ -382,9 +378,6 @@ class TabFeatures {
 
   std::unique_ptr<contextual_tasks::ContextualTasksTabVisitTracker>
       contextual_tasks_tab_visit_tracker_;
-
-  std::unique_ptr<indigo::IndigoPageActionController>
-      indigo_page_action_controller_;
 
   std::unique_ptr<multistep_filter::FilterUiController> filter_ui_controller_;
   std::unique_ptr<multistep_filter::ChromeFilterNavigationObserver>

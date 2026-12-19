@@ -264,7 +264,6 @@
 #endif
 
 #if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
-#include "chrome/browser/optimization_guide/chrome_browser_main_extra_parts_optimization_guide.h"
 #endif
 
 // Separate per-platform blocks specifically for chrome_browser_main code. Put
@@ -685,8 +684,6 @@ std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
       std::make_unique<headless::ChromeBrowserMainExtraPartsHeadless>());
 
 #if BUILDFLAG(USE_ON_DEVICE_MODEL_SERVICE)
-  main_parts->AddParts(
-      std::make_unique<ChromeBrowserMainExtraPartsOptimizationGuide>());
 #endif
 
   // Always add ChromeBrowserMainExtraPartsGpu last to make sure

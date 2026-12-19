@@ -28,10 +28,6 @@ enum class FederatedLoginResult;
 }  // namespace webid
 }  // namespace content
 
-namespace optimization_guide {
-class OptimizationGuideDecider;
-}
-
 namespace segmentation_platform {
 class SegmentationPlatformService;
 }
@@ -55,8 +51,7 @@ class IdentityDialogController
  public:
   explicit IdentityDialogController(
       content::WebContents* rp_web_contents,
-      segmentation_platform::SegmentationPlatformService* service = nullptr,
-      optimization_guide::OptimizationGuideDecider* decider = nullptr);
+      segmentation_platform::SegmentationPlatformService* service = nullptr);
 
   IdentityDialogController(const IdentityDialogController&) = delete;
   IdentityDialogController& operator=(const IdentityDialogController&) = delete;
@@ -214,10 +209,6 @@ class IdentityDialogController
   raw_ptr<segmentation_platform::SegmentationPlatformService>
       segmentation_platform_service_{nullptr};
 
-  // Optimization guide decider for information about URLs that have recently
-  // been navigated to. e.g. Aggregated FedCM clickthrough rate.
-  raw_ptr<optimization_guide::OptimizationGuideDecider>
-      optimization_guide_decider_{nullptr};
 
   base::WeakPtrFactory<IdentityDialogController> weak_ptr_factory_{this};
 };

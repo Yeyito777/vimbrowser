@@ -32,7 +32,6 @@
 #include "chrome/browser/vr/vr_tab_helper.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/page_info/core/about_this_site_service.h"
 #include "components/page_info/core/features.h"
 #include "components/page_info/page_info_ui_delegate.h"
 #include "components/permissions/permission_util.h"
@@ -172,17 +171,8 @@ PageInfoMainView::PageInfoMainView(
   // Hide until at least one of the children buttons is visible.
   extended_site_info_section_->SetVisible(false);
 
-  if (allow_extended_site_info &&
-      page_info::IsAboutThisSiteFeatureEnabled(
-          g_browser_process->GetApplicationLocale())) {
-    about_this_site_section_ =
-        extended_site_info_section_->AddChildView(CreateContainerView());
-  }
-
-  if (allow_extended_site_info && page_info::IsMerchantTrustFeatureEnabled()) {
-    merchant_trust_section_ =
-        extended_site_info_section_->AddChildView(CreateContainerView());
-  }
+  // vimbrowser: no "About this page" or merchant trust rows (they need
+  // optimization guide data).
 
   presenter_->InitializeUiState(this, std::move(initialized_callback));
 }
@@ -673,8 +663,6 @@ std::unique_ptr<views::View> PageInfoMainView::CreateAboutThisSiteButton(
       base::BindRepeating(
           [](PageInfoMainView* view, GURL more_info_url, bool has_description,
              const ui::Event& event) {
-            page_info::AboutThisSiteService::OnAboutThisSiteRowClicked(
-                has_description);
             view->presenter_->RecordPageInfoAction(
                 page_info::PAGE_INFO_ABOUT_THIS_SITE_PAGE_OPENED);
             view->ui_delegate_->OpenMoreAboutThisPageUrl(more_info_url, event);

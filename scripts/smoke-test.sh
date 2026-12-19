@@ -258,6 +258,16 @@ builtin_ai_absent() {
   [[ "${r}" == *'"result":"absent"'* ]] || { echo "${r:-<none>}"; return 1; }
 }
 check "built-in AI web APIs absent" builtin_ai_absent
+# FedCM stays: the IdentityCredential interface and credentials.get are exposed.
+fedcm_present() {
+  local r
+  r=$(ipc js-base64 "${tab2}" "$(b64 "(()=>{if (!isSecureContext) return 'insecure';
+    const ok='IdentityCredential' in self && !!navigator.credentials &&
+      typeof navigator.credentials.get === 'function';
+    return ok ? 'present' : 'missing';})()")")
+  [[ "${r}" == *'"result":"present"'* ]] || { echo "${r:-<none>}"; return 1; }
+}
+check "FedCM API present (IdentityCredential)" fedcm_present
 # There is no push service (no GCM): the Push API is absent and feature-detects
 # so, while web Notifications and service workers stay.
 push_absent_notifications_kept() {

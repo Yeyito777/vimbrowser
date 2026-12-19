@@ -21,12 +21,6 @@ namespace content {
 class NavigationHandle;
 }  // namespace content
 
-namespace optimization_guide {
-class OptimizationGuideDecider;
-enum class OptimizationGuideDecision;
-class OptimizationMetadata;
-}  // namespace optimization_guide
-
 namespace predictors {
 using NavigationId = base::IdType64<content::NavigationHandle>;
 
@@ -152,16 +146,6 @@ class LoadingPredictorTabHelper
   explicit LoadingPredictorTabHelper(content::WebContents* web_contents);
   friend class content::WebContentsUserData<LoadingPredictorTabHelper>;
 
-  // Callback invoked when |optimization_guide_decider_| has the information
-  // required to decide if it has remote predictions for the page load.
-  void OnOptimizationGuideDecision(
-      scoped_refptr<PageData> page_helper,
-      const std::optional<url::Origin>& initiator_origin,
-      const GURL& main_frame_url,
-      bool should_add_preconnects_to_prediction,
-      optimization_guide::OptimizationGuideDecision decision,
-      const optimization_guide::OptimizationMetadata& metadata);
-
   // Calls LoadingPredictor::PrepareForPageLoad doing prefetch and/or
   // preconnect. This is called asynchronously after main resource fetching if
   // kLCPPPrefetchSubresourceAsync is enabled.
@@ -174,10 +158,6 @@ class LoadingPredictorTabHelper
 
   // Owned by profile.
   base::WeakPtr<LoadingPredictor> predictor_;
-
-  // The optimization guide decider to consult for remote predictions.
-  raw_ptr<optimization_guide::OptimizationGuideDecider>
-      optimization_guide_decider_ = nullptr;
 
   // Used to get a weak pointer to |this|.
   base::WeakPtrFactory<LoadingPredictorTabHelper> weak_ptr_factory_{this};

@@ -15,8 +15,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/local_network_access/ip_address_space_overrides_prefs_observer.h"
-#include "chrome/browser/media/audio_process_ml_model_forwarder.h"
-#include "chrome/browser/optimization_guide/model_execution/optimization_guide_global_state.h"
 #include "chrome/browser/permissions/system/platform_handle.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/safe_browsing/application_advanced_protection_status_detector.h"
@@ -147,13 +145,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
   }
 #endif
 
-  optimization_guide_global_feature_ =
-      std::make_unique<optimization_guide::OptimizationGuideGlobalFeature>();
-
-  if (media::IsAudioProcessMlModelUsageEnabled()) {
-    audio_process_ml_model_forwarder_ = AudioProcessMlModelForwarder::Create();
-  }
-
   if (base::FeatureList::IsEnabled(
           safe_browsing::kRelaunchNotificationForAdvancedProtection)) {
     application_advanced_protection_status_detector_ = std::make_unique<
@@ -165,8 +156,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
 void GlobalFeatures::PostMainMessageLoopRun() {
   profile_launch_observer_.reset();
 
-  audio_process_ml_model_forwarder_.reset();
-  optimization_guide_global_feature_.reset();
 
   application_advanced_protection_status_detector_.reset();
 

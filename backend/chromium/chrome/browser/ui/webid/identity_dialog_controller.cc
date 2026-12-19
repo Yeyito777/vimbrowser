@@ -10,8 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
-#include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
-#include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/segmentation_platform/segmentation_platform_service_factory.h"
 #include "chrome/browser/ui/webid/account_selection_view.h"
@@ -38,11 +36,9 @@
 
 IdentityDialogController::IdentityDialogController(
     content::WebContents* rp_web_contents,
-    segmentation_platform::SegmentationPlatformService* service,
-    optimization_guide::OptimizationGuideDecider* decider)
+    segmentation_platform::SegmentationPlatformService* service)
     : rp_web_contents_(rp_web_contents),
-      segmentation_platform_service_(service),
-      optimization_guide_decider_(decider) {
+      segmentation_platform_service_(service) {
   Profile* profile = Profile::FromBrowserContext(
       rp_web_contents_->GetPrimaryMainFrame()->GetBrowserContext());
   if (!base::FeatureList::IsEnabled(
@@ -56,15 +52,6 @@ IdentityDialogController::IdentityDialogController(
   if (!segmentation_platform_service_) {
     segmentation_platform_service_ = segmentation_platform::
         SegmentationPlatformServiceFactory::GetForProfile(profile);
-  }
-
-  if (!optimization_guide_decider_) {
-    optimization_guide_decider_ =
-        OptimizationGuideKeyedServiceFactory::GetForProfile(profile);
-  }
-  if (optimization_guide_decider_) {
-    optimization_guide_decider_->RegisterOptimizationTypes(
-        {optimization_guide::proto::OptimizationType::FEDCM_CLICKTHROUGH_RATE});
   }
 }
 
@@ -599,29 +586,8 @@ void IdentityDialogController::CollectTrainingData(UserAction user_action) {
 
 webid::FedCmClickthroughRateMetadata
 IdentityDialogController::GetFedCmClickthroughRateMetadata() {
-  if (!optimization_guide_decider_) {
-    return webid::FedCmClickthroughRateMetadata();
-  }
-
-  optimization_guide::OptimizationMetadata opt_guide_metadata;
-  auto opt_guide_has_hint = optimization_guide_decider_->CanApplyOptimization(
-      rp_web_contents_->GetPrimaryMainFrame()->GetLastCommittedURL(),
-      optimization_guide::proto::OptimizationType::FEDCM_CLICKTHROUGH_RATE,
-      &opt_guide_metadata);
-  if (opt_guide_has_hint !=
-          optimization_guide::OptimizationGuideDecision::kTrue ||
-      !opt_guide_metadata.any_metadata().has_value()) {
-    return webid::FedCmClickthroughRateMetadata();
-  }
-
-  std::optional<webid::FedCmClickthroughRateMetadata> parsed_metadata =
-      optimization_guide::ParsedAnyMetadata<
-          webid::FedCmClickthroughRateMetadata>(
-          opt_guide_metadata.any_metadata().value());
-  if (!parsed_metadata.has_value()) {
-    return webid::FedCmClickthroughRateMetadata();
-  }
-  return parsed_metadata.value();
+  // vimbrowser: no optimization guide hints; no clickthrough-rate data.
+  return webid::FedCmClickthroughRateMetadata();
 }
 
 

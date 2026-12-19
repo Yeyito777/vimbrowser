@@ -398,7 +398,6 @@ source_set("impl") {
     "//chrome/browser/contextual_tasks",
     "//chrome/browser/favicon",
     "//chrome/browser/image_fetcher",
-    "//chrome/browser/indigo",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",

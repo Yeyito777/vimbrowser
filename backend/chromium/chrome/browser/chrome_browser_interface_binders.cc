@@ -12,8 +12,6 @@
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/navigation_predictor/navigation_predictor.h"
-#include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
-#include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_host.h"
 #include "chrome/browser/predictors/network_hints_handler_impl.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
@@ -27,7 +25,6 @@
 #include "components/language_detection/content/common/language_detection.mojom.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_processor_impl.h"
-#include "components/optimization_guide/public/mojom/model_broker.mojom.h"
 #include "components/performance_manager/embedder/binders.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/prefs/pref_service.h"
@@ -185,18 +182,6 @@ void BindOnDeviceSpeechRecognitionHandler(
 }
 
 
-void BindModelBroker(
-    content::RenderFrameHost* frame_host,
-    mojo::PendingReceiver<optimization_guide::mojom::ModelBroker> receiver) {
-  content::BrowserContext* browser_context = frame_host->GetBrowserContext();
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  OptimizationGuideKeyedService* optimization_guide_service =
-      OptimizationGuideKeyedServiceFactory::GetForProfile(profile);
-  if (optimization_guide_service) {
-    optimization_guide_service->BindModelBroker(std::move(receiver));
-  }
-}
-
 }  // namespace
 
 void PopulateChromeFrameBinders(
@@ -227,8 +212,6 @@ void PopulateChromeFrameBinders(
   if (pm_registry) {
     pm_registry->GetBinders().ExposeInterfacesToRenderFrame(map);
   }
-
-  map->Add<optimization_guide::mojom::ModelBroker>(&BindModelBroker);
 
   map->Add<chrome::mojom::OpenSearchDescriptionDocumentHandler>(
       base::BindRepeating(

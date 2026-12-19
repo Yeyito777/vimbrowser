@@ -105,8 +105,6 @@
 #include "chrome/browser/net/profile_network_context_service.h"
 #include "chrome/browser/net/profile_network_context_service_factory.h"
 #include "chrome/browser/net/system_network_context_manager.h"
-#include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
-#include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
 #include "chrome/browser/performance_manager/public/chrome_browser_main_extra_parts_performance_manager.h"
 #include "chrome/browser/performance_manager/public/chrome_content_browser_client_performance_manager_part.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
@@ -3900,14 +3898,6 @@ bool ChromeContentBrowserClient::CanCreateWindow(
              (*g_popup_navigation_delegate_factory)(std::move(nav_params)),
              nullptr /*=open_url_params*/, blocked_params.features(),
              HostContentSettingsMapFactory::GetForProfile(profile)) != nullptr;
-}
-
-std::unique_ptr<optimization_guide::ModelBrokerClient>
-ChromeContentBrowserClient::CreateModelBrokerClient(
-    content::BrowserContext* browser_context) {
-  auto* service = OptimizationGuideKeyedServiceFactory::GetForProfile(
-      Profile::FromBrowserContext(browser_context));
-  return service ? service->CreateModelBrokerClient() : nullptr;
 }
 
 void ChromeContentBrowserClient::MaybeOverrideManifest(

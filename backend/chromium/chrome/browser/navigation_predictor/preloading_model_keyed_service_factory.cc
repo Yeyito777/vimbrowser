@@ -5,7 +5,6 @@
 #include "chrome/browser/navigation_predictor/preloading_model_keyed_service_factory.h"
 
 #include "chrome/browser/navigation_predictor/preloading_model_keyed_service.h"
-#include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "third_party/blink/public/common/features.h"
 
@@ -28,9 +27,7 @@ PreloadingModelKeyedServiceFactory::PreloadingModelKeyedServiceFactory()
               .WithRegular(ProfileSelection::kOriginalOnly)
               .WithGuest(ProfileSelection::kNone)
               .WithAshInternals(ProfileSelection::kNone)
-              .Build()) {
-  DependsOn(OptimizationGuideKeyedServiceFactory::GetInstance());
-}
+              .Build()) {}
 
 PreloadingModelKeyedServiceFactory::~PreloadingModelKeyedServiceFactory() =
     default;
@@ -38,11 +35,6 @@ PreloadingModelKeyedServiceFactory::~PreloadingModelKeyedServiceFactory() =
 std::unique_ptr<KeyedService>
   PreloadingModelKeyedServiceFactory::BuildServiceInstanceForBrowserContext(
     content::BrowserContext* context) const {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kPreloadingHeuristicsMLModel)) {
-    return nullptr;
-  }
-  auto* profile = Profile::FromBrowserContext(context);
-  return std::make_unique<PreloadingModelKeyedService>(
-      OptimizationGuideKeyedServiceFactory::GetForProfile(profile));
+  // vimbrowser: no preloading heuristics model (see the service).
+  return nullptr;
 }
