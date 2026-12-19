@@ -84,8 +84,6 @@ namespace indexed_db {
 class IndexedDBControlWrapper;
 }
 
-class AggregationService;
-class AttributionManager;
 class BackgroundFetchContext;
 class BlobRegistryWrapper;
 class BluetoothAllowedDevicesMap;
@@ -145,10 +143,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       BackgroundSyncContextImpl* background_sync_context);
   void OverrideSharedWorkerServiceForTesting(
       std::unique_ptr<SharedWorkerServiceImpl> shared_worker_service);
-  void OverrideAggregationServiceForTesting(
-      std::unique_ptr<AggregationService> aggregation_service);
-  void OverrideAttributionManagerForTesting(
-      std::unique_ptr<AttributionManager> attribution_manager);
   void OverrideDeviceBoundSessionManagerForTesting(
       std::unique_ptr<network::mojom::DeviceBoundSessionManager>
           device_bound_session_manager);
@@ -269,11 +263,9 @@ class CONTENT_EXPORT StoragePartitionImpl
   BucketManager* GetBucketManager();
   QuotaContext* GetQuotaContext();
   // Use inside content.
-  AttributionManager* GetAttributionManager();
   void SetFontAccessManagerForTesting(
       std::unique_ptr<FontAccessManager> font_access_manager);
   const std::string& GetPartitionDomain() const;
-  AggregationService* GetAggregationService();
   FontAccessManager* GetFontAccessManager();
 
   storage::SharedStorageManager* GetSharedStorageManager() override;
@@ -787,9 +779,7 @@ class CONTENT_EXPORT StoragePartitionImpl
   std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
       proto_database_provider_;
   scoped_refptr<ContentIndexContextImpl> content_index_context_;
-  std::unique_ptr<AttributionManager> attribution_manager_;
   std::unique_ptr<FontAccessManager> font_access_manager_;
-  std::unique_ptr<AggregationService> aggregation_service_;
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   std::unique_ptr<CdmStorageManager> cdm_storage_manager_;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)

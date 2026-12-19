@@ -34,7 +34,6 @@
 
 namespace content {
 
-class AttributionManager;
 class BrowserContext;
 class PrivateAggregationManager;
 class RenderFrameHostImpl;
@@ -421,10 +420,6 @@ class CONTENT_EXPORT FencedFrameReporter
                             bool is_queued);
 
   scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory_;
-
-  // Bound to the lifetime of the browser context. Could be null in Incognito
-  // mode or in test.
-  const raw_ptr<AttributionManager, DanglingUntriaged> attribution_manager_;
 
   const raw_ptr<BrowserContext> browser_context_;
 

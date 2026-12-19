@@ -13,7 +13,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
 #include "components/services/storage/shared_storage/shared_storage_manager.h"
-#include "content/browser/attribution_reporting/attribution_observer.h"
 #include "content/browser/devtools/protocol/devtools_domain_handler.h"
 #include "content/browser/devtools/protocol/storage.h"
 #include "content/public/browser/global_routing_id.h"
@@ -25,7 +24,6 @@ class QuotaOverrideHandle;
 }
 
 namespace content {
-class AttributionManager;
 class DevToolsAgentHostClient;
 class DevToolsAgentHostImpl;
 class RenderFrameHostImpl;
@@ -35,8 +33,7 @@ namespace protocol {
 
 class StorageHandler
     : public DevToolsDomainHandler,
-      public Storage::Backend,
-      public AttributionObserver {
+      public Storage::Backend {
  public:
   explicit StorageHandler(DevToolsAgentHostImpl* host,
                           DevToolsAgentHostClient* client);
@@ -175,22 +172,6 @@ class StorageHandler
   std::variant<protocol::Response, storage::SharedStorageManager*>
   GetSharedStorageManager();
   storage::QuotaManagerProxy* GetQuotaManagerProxy();
-  AttributionManager* GetAttributionManager();
-
-  // AttributionObserver
-  void OnSourceHandled(
-      const StorableSource&,
-      base::Time source_time,
-      std::optional<uint64_t> cleared_debug_key,
-      attribution_reporting::mojom::StoreSourceResult) override;
-  void OnTriggerHandled(std::optional<uint64_t> cleared_debug_key,
-                        const CreateReportResult&) override;
-  void OnReportSent(const AttributionReport&,
-                    bool is_debug_report,
-                    const SendResult&) override;
-  void OnDebugReportSent(const AttributionDebugReport&,
-                         int status,
-                         base::Time) override;
 
   void NotifyCacheStorageListChanged(
       const storage::BucketLocator& bucket_locator);
@@ -207,8 +188,6 @@ class StorageHandler
   Response FindStoragePartition(
       const std::optional<std::string>& browser_context_id,
       StoragePartition** storage_partition);
-
-  void ResetAttributionReporting();
 
   Response GetStorageKeyForFrameInternal(const std::string& frame_id,
                                          std::string* serialized_storage_key);
@@ -229,9 +208,6 @@ class StorageHandler
   // Exposes the API for managing storage quota overrides.
   std::unique_ptr<storage::QuotaOverrideHandle> quota_override_handle_;
   raw_ptr<DevToolsAgentHostClient> client_;
-
-  base::ScopedObservation<AttributionManager, AttributionObserver>
-      attribution_observation_{this};
 
   base::WeakPtrFactory<StorageHandler> weak_ptr_factory_{this};
 };
