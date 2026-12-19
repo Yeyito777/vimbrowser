@@ -2078,8 +2078,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/private_ai_internals:mojo_bindings",
     "//chrome/browser/ui/webui/searchbox",
     "//chrome/browser/ui/webui/signin",
-    "//chrome/browser/ui/webui/signin:login_ui_service",
-    "//chrome/browser/ui/webui/signin:login_ui_service_impl",
     "//chrome/browser/ui/webui/signin:signin_impl",
     "//chrome/browser/ui/webui/signin:signin_utils",
     "//chrome/browser/ui/webui/signin:signin_utils_impl",

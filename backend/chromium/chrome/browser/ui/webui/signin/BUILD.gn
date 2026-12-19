@@ -78,7 +78,7 @@ source_set("signin") {
   ]
 
   public_deps = [
-    ":login_ui_service",
+    ":signin_ui_error",
     "//base",
     "//chrome/browser/signin",
     "//chrome/browser/ui/browser_window",
@@ -156,7 +156,6 @@ source_set("signin_impl") {
   ]
 
   deps += [
-    ":login_ui_service",
     "//chrome/browser/new_tab_page/chrome_colors:selected_colors_info",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/sync",
@@ -168,34 +167,6 @@ source_set("signin_impl") {
     "//ui/webui",
   ]
 
-}
-
-source_set("login_ui_service") {
-  sources = [
-    "login_ui_service.h",
-    "login_ui_service_factory.h",
-  ]
-
-  public_deps = [
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//components/keyed_service/core",
-  ]
-
-  public_deps += [ ":signin_ui_error" ]
-}
-
-source_set("login_ui_service_impl") {
-  sources = [
-    "login_ui_service.cc",
-    "login_ui_service_factory.cc",
-  ]
-
-  deps = [
-    ":login_ui_service",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/signin",
-  ]
 }
 
 # "inline_login_*" code is only available on Windows and ChromeOS, since the
@@ -281,7 +252,6 @@ source_set("profile_impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 
   deps = [
-    ":login_ui_service",
     ":profile",
     ":signin_ui_error",
     ":signin_utils",

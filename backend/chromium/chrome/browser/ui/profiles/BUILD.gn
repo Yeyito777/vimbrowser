@@ -103,7 +103,6 @@ source_set("impl") {
 
       deps += [
         "//chrome/browser/ui/webui/signin",
-        "//chrome/browser/ui/webui/signin:login_ui_service",
 
         # TODO(crbug.com/430804948): This dependency is here because of
         # signin_intercept_first_run_experience_dialog.h listed above - see comment in
