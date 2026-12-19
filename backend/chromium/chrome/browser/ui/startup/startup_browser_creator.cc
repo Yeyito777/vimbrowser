@@ -98,7 +98,6 @@
 #include "chrome/browser/ui/profiles/profile_picker.h"
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-#include "chrome/browser/ui/startup/first_run_service.h"
 #endif
 
 #if BUILDFLAG(IS_MAC)
@@ -373,27 +372,6 @@ void RecordIncognitoForcedStart(bool should_launch_incognito,
   }
 }
 
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-// Launches a browser by using a dedicated `StartupBrowserCreator`, to avoid
-// having to rely on the current instance staying alive while this method is
-// bound as a callback.
-void OpenNewWindowForFirstRun(const base::CommandLine& command_line,
-                              Profile* profile,
-                              const base::FilePath& cur_dir,
-                              const std::vector<GURL>& first_run_urls,
-                              chrome::startup::IsProcessStartup process_startup,
-                              chrome::startup::IsFirstRun is_first_run,
-                              bool proceed) {
-  if (!proceed) {
-    return;
-  }
-
-  StartupBrowserCreator browser_creator;
-  browser_creator.AddFirstRunTabs(first_run_urls);
-  browser_creator.LaunchBrowser(command_line, profile, cur_dir, process_startup,
-                                is_first_run, /*restore_tabbed_browser=*/true);
-}
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 
 bool ShouldForceLaunchIntoNewProfileWithEmail(
@@ -587,19 +565,6 @@ void StartupBrowserCreator::LaunchBrowser(
       command_line, {profile, StartupProfileMode::kBrowserWindow});
 
   if (!IsSilentLaunchEnabled(command_line, profile)) {
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-    auto* fre_service = FirstRunServiceFactory::GetForBrowserContext(profile);
-    if (fre_service && fre_service->ShouldOpenFirstRun()) {
-      // Show the FRE and let `OpenNewWindowForFirstRun()` handle the browser
-      // launch. This `StartupBrowserCreator` will get destroyed when the method
-      // returns so the relevant data is copied over and passed to the callback.
-      fre_service->OpenFirstRunIfNeeded(base::BindOnce(
-          &OpenNewWindowForFirstRun, command_line, profile, cur_dir,
-          first_run_tabs_, process_startup, is_first_run));
-      return;
-    }
-#endif
-
     StartupBrowserCreatorImpl lwp(cur_dir, command_line, this, is_first_run);
     lwp.Launch(profile,
                in_synchronous_profile_launch_

@@ -68,7 +68,6 @@ source_set("impl") {
     "//chrome/browser/permissions",
     "//chrome/browser/platform_experience:prefs",
     "//chrome/browser/preloading:prefs",
-    "//chrome/browser/privacy_sandbox/notice:core",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles:profile_util",
@@ -220,8 +219,6 @@ source_set("impl") {
   if (is_mac) {
     deps += [ "//chrome/browser/web_applications" ]
   }
-
-  deps += [ "//chrome/browser/ui/startup/default_browser_prompt" ]
 }
 
 # There are users of this util such as //c/b/ash/app_restore. If it's part of

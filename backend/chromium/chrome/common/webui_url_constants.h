@@ -82,8 +82,6 @@ inline constexpr char kChromeUIColorPipelineInternalsURL[] =
 inline constexpr char kChromeUIComponentsHost[] = "components";
 inline constexpr char kChromeUIComponentsUrl[] = "chrome://components";
 inline constexpr char kChromeUIConflictsHost[] = "conflicts";
-inline constexpr char kChromeUIConnectorsInternalsHost[] =
-    "connectors-internals";
 inline constexpr char kChromeUIConstrainedHTMLTestHost[] = "constrained-test";
 inline constexpr char kChromeUIConstrainedHTMLTestURL[] =
     "chrome://constrained-test/";

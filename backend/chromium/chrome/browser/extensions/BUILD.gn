@@ -683,7 +683,6 @@ source_set("extensions") {
       "//components/browsing_data/content",
       "//components/browsing_data/core",
       "//components/device_signals/core/browser",
-      "//components/device_signals/core/common",
       "//components/dom_distiller/core",
       "//components/download/public/common:public",
       "//components/embedder_support:user_agent",

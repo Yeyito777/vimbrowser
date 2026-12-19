@@ -91,7 +91,6 @@
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/extensions/application_launch.h"
 #include "chrome/browser/ui/profiles/profile_picker.h"
-#include "chrome/browser/ui/startup/first_run_service.h"
 #include "chrome/browser/ui/startup/google_chrome_scheme_util.h"
 #include "chrome/browser/ui/startup/startup_browser_creator.h"
 #include "chrome/browser/ui/startup/startup_browser_creator_impl.h"
@@ -218,12 +217,6 @@ void LaunchBrowserStartup(Profile* profile) {
 // Creates an empty browser window with the given profile and returns a pointer
 // to the new |Browser|.
 Browser* CreateBrowser(Profile* profile) {
-  // Closes the first run if we open a new window.
-  if (auto* fre_service =
-          FirstRunServiceFactory::GetForBrowserContextIfExists(profile)) {
-    fre_service->FinishFirstRunWithoutResumeTask();
-  }
-
   {
     base::AutoReset<bool> auto_reset_in_run(&g_is_opening_new_window, true);
     chrome::NewEmptyWindow(profile);
@@ -891,15 +884,6 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
   // Reset this now that we've received the call to terminate.
   BOOL isPoweringOff = _isPoweringOff;
   _isPoweringOff = NO;
-
-  // Stop the browser from re-opening when we close Chrome while
-  // in the first run experience.
-  if (auto* profile = [self lastProfileIfLoaded]) {
-    if (auto* fre_service =
-            FirstRunServiceFactory::GetForBrowserContextIfExists(profile)) {
-      fre_service->FinishFirstRunWithoutResumeTask();
-    }
-  }
 
   // Check for in-process downloads, and prompt the user if they really want
   // to quit (and thus cancel downloads). Only check if we're not already

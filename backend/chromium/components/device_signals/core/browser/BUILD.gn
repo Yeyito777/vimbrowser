@@ -2,86 +2,15 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+# vimbrowser: device signals collection is gone; only the prefs it registered
+# remain so existing profiles and policy mappings keep loading.
 static_library("browser") {
-  public = [
-    "base_signals_collector.h",
-    "file_system_signals_collector.h",
-    "metrics_utils.h",
-    "pref_names.h",
-    "settings_client.h",
-    "settings_signals_collector.h",
-    "signals_aggregator.h",
-    "signals_aggregator_impl.h",
-    "signals_collector.h",
-    "signals_types.h",
-    "system_signals_service_host.h",
-    "user_context.h",
-    "user_delegate.h",
-    "user_permission_service.h",
-    "user_permission_service_impl.h",
-  ]
+  public = [ "pref_names.h" ]
 
-  sources = [
-    "base_signals_collector.cc",
-    "file_system_signals_collector.cc",
-    "metrics_utils.cc",
-    "pref_names.cc",
-    "signals_aggregator_impl.cc",
-    "signals_types.cc",
-    "user_permission_service_impl.cc",
-  ]
-
-  # vimbrowser: link-dead on Linux, but the macOS signals aggregator uses it.
-  if (is_mac) {
-    sources += [ "settings_signals_collector.cc" ]
-  }
-
-  public_deps = [
-    "//base",
-    "//components/device_signals/core/common/mojom",
-    "//components/keyed_service/core",
-    "//third_party/abseil-cpp:absl",
-  ]
+  sources = [ "pref_names.cc" ]
 
   deps = [
-    "//components/device_signals/core/common",
-    "//components/device_signals/core/common:features",
-    "//components/enterprise/connectors/core:constants",
-    "//components/policy/core/common",
+    "//base",
     "//components/prefs",
-    "//components/safe_browsing/core/common:safe_browsing_prefs",
-    "//components/signin/public/identity_manager",
-    "//components/version_info",
-    "//net",
   ]
-
-  public += [ "browser_utils.h" ]
-  sources += [ "browser_utils.cc" ]
-
-  deps += [
-    "//components/policy/core/browser",
-    "//content/public/browser",
-  ]
-
-  if (is_win || is_mac || is_linux) {
-    public += [
-      "agent_signals_collector.h",
-      "crowdstrike_client.h",
-      "desktop/desktop_os_signals_collector.h",
-    ]
-    sources += [
-      "agent_signals_collector.cc",
-      "crowdstrike_client.cc",
-      "desktop/desktop_os_signals_collector.cc",
-    ]
-    deps += [ "//services/data_decoder/public/cpp" ]
-  }
-
-  if (is_mac) {
-    sources += [ "mac/browser_utils_mac.cc" ]
-  }
-
-  if (is_linux) {
-    sources += [ "linux/browser_utils_linux.cc" ]
-  }
 }

@@ -92,16 +92,6 @@ void ChromeBrowserCloudManagementController::ShutDown() {
   }
 }
 
-enterprise_connectors::DeviceTrustKeyManager*
-ChromeBrowserCloudManagementController::GetDeviceTrustKeyManager() {
-  return nullptr;
-}
-
-client_certificates::CertificateProvisioningService*
-ChromeBrowserCloudManagementController::GetCertificateProvisioningService() {
-  return nullptr;
-}
-
 void ChromeBrowserCloudManagementController::SetGaiaURLLoaderFactory(
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory) {}
 

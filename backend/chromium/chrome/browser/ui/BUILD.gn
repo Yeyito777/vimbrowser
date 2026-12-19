@@ -88,12 +88,6 @@ static_library("ui") {
     "webui/chrome_web_ui_controller_factory.h",
     "webui/components/components_handler.h",
     "webui/components/components_ui.h",
-    "webui/connectors_internals/connectors_internals_page_handler.cc",
-    "webui/connectors_internals/connectors_internals_page_handler.h",
-    "webui/connectors_internals/connectors_internals_ui.cc",
-    "webui/connectors_internals/connectors_internals_ui.h",
-    "webui/connectors_internals/device_trust_utils.cc",
-    "webui/connectors_internals/device_trust_utils.h",
     "webui/crashes/crashes_ui.h",
     "webui/data_sharing_internals/data_sharing_internals_ui.h",
     "webui/engagement/site_engagement_ui.h",
@@ -822,7 +816,6 @@ static_library("ui") {
     "//chrome/browser/first_party_sets",
     "//chrome/browser/lifetime:termination_notification",
     "//chrome/browser/privacy_sandbox:countries",
-    "//chrome/browser/privacy_sandbox/notice:desktop_entrypoint_handlers_helper",
     "//chrome/browser/privacy_sandbox/notice:notice_mojom",
     "//chrome/browser/signin:signin_promo",
     "//chrome/browser/subscription_eligibility",
@@ -851,7 +844,6 @@ static_library("ui") {
     # No reason for this dependencies be out of alphabetical order.
     "//chrome/browser/content_extraction",
     "//chrome/browser/download",
-    "//chrome/browser/enterprise/watermark:watermark_view_lib",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/headless:command_processor",
     "//chrome/browser/image_editor",
@@ -1325,8 +1317,6 @@ static_library("ui") {
       "//chrome/browser/ui/download",
       "//chrome/browser/ui/download:impl",
       "//chrome/browser/ui/shortcuts",
-      "//chrome/browser/ui/startup/default_browser_prompt",
-      "//chrome/browser/ui/startup/default_browser_prompt:impl",
       "//chrome/browser/ui/webui/app_home",
       "//chrome/browser/ui/webui/app_home:impl",
       "//chrome/browser/ui/webui/app_settings",
@@ -1347,7 +1337,6 @@ static_library("ui") {
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     # Non-android and non-chromeos-ash circular deps.
     allow_circular_includes_from += [
-      "//chrome/browser/ui/startup/default_browser_prompt:impl",
       "//chrome/browser/ui/webui/signin:profile_impl",
 
       # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
@@ -1377,25 +1366,12 @@ static_library("ui") {
     }
   }
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    deps += [
-      "//chrome/browser/enterprise/connectors/device_trust:features",
-      "//chrome/browser/enterprise/connectors/device_trust/attestation/common:types",
-      "//chrome/browser/enterprise/connectors/device_trust/common",
-    ]
-
-    if (enterprise_client_certificates) {
-      deps += [ "//components/enterprise/client_certificates/core" ]
-    }
-  }
-
   if (is_win || is_mac || is_chromeos) {
   }
 
   if (is_win || is_mac) {
     deps += [
       "//chrome/browser/ui/pdf/infobar",
-      "//chrome/browser/ui/startup/default_browser_prompt/pin_infobar",
     ]
   }
 
@@ -1537,7 +1513,6 @@ static_library("ui") {
 
     deps += [
       "//chrome/browser/apps/app_shim",
-      "//chrome/browser/enterprise/connectors/device_trust/key_management/core/mac",
       "//chrome/browser/updater",
       "//chrome/browser/web_applications/extensions",
       "//chrome/updater:browser_sources",

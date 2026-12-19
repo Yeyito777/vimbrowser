@@ -3,21 +3,9 @@
 # found in the LICENSE file.
 
 static_library("identifiers") {
-  public = [
-    "identifiers_prefs.h",
-    "profile_id_delegate.h",
-    "profile_id_service.h",
-  ]
+  public = [ "identifiers_prefs.h" ]
 
-  sources = [
-    "identifiers_prefs.cc",
-    "profile_id_service.cc",
-  ]
-
-  public_deps = [
-    "//components/keyed_service/core",
-    "//third_party/abseil-cpp:absl",
-  ]
+  sources = [ "identifiers_prefs.cc" ]
 
   deps = [
     "//base",

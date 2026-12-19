@@ -59,14 +59,6 @@ BrowserManagementService::BrowserManagementService(Profile* profile)
   UpdateEnterpriseLabelForProfile(profile);
   StartListeningToPrefChanges(profile);
 
-  policy::CloudPolicyManager* cloud_policy_manager =
-      profile->GetCloudPolicyManager();
-  if (cloud_policy_manager) {
-    provider_ = std::make_unique<UserCloudPolicyStatusProvider>(
-        cloud_policy_manager->core(), profile);
-    policy_status_provider_observations_.Observe(provider_.get());
-  }
-
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 }
 

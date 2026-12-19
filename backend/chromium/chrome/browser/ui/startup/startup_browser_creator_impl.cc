@@ -24,8 +24,6 @@
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/headless/headless_command_processor.h"
 #include "chrome/browser/prefs/session_startup_pref.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_service.h"
-#include "chrome/browser/privacy_sandbox/privacy_sandbox_service_factory.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
@@ -457,23 +455,8 @@ void StartupBrowserCreatorImpl::DetermineURLsAndLaunch(
   const bool whats_new_enabled =
       whats_new::ShouldShowForState(local_state, promotions_enabled);
 
-  auto* privacy_sandbox_service =
-      PrivacySandboxServiceFactory::GetForProfile(profile_);
-
-  bool privacy_sandbox_dialog_required = false;
-  if (privacy_sandbox_service) {
-    switch (privacy_sandbox_service->GetRequiredPromptType(
-        PrivacySandboxService::SurfaceType::kDesktop)) {
-      case PrivacySandboxService::PromptType::kM1Consent:
-      case PrivacySandboxService::PromptType::kM1NoticeEEA:
-      case PrivacySandboxService::PromptType::kM1NoticeROW:
-      case PrivacySandboxService::PromptType::kM1NoticeRestricted:
-        privacy_sandbox_dialog_required = true;
-        break;
-      case PrivacySandboxService::PromptType::kNone:
-        break;
-    }
-  }
+  // vimbrowser: no Privacy Sandbox notice/consent prompt.
+  const bool privacy_sandbox_dialog_required = false;
 
   auto result = DetermineStartupTabs(
       StartupTabProviderImpl(), process_startup, is_incognito_or_guest,

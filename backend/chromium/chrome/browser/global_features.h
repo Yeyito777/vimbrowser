@@ -24,9 +24,6 @@ namespace whats_new {
 class WhatsNewRegistry;
 }  // namespace whats_new
 
-namespace default_browser {
-class DefaultBrowserManager;
-}  // namespace default_browser
 #endif
 
 class ApplicationLocaleStorage;
@@ -167,8 +164,6 @@ class GlobalFeatures {
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   std::unique_ptr<whats_new::WhatsNewRegistry> whats_new_registry_;
 
-  std::unique_ptr<default_browser::DefaultBrowserManager>
-      default_browser_manager_;
 #endif
 
   std::unique_ptr<ApplicationLocaleStorage> application_locale_storage_;
