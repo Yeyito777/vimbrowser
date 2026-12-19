@@ -376,14 +376,10 @@ source_set("extensions") {
     "updater/extension_updater_factory.h",
     "updater/extension_updater_switches.cc",
     "updater/extension_updater_switches.h",
-    "webstore_data_fetcher.cc",
     "webstore_data_fetcher.h",
     "webstore_data_fetcher_delegate.h",
-    "webstore_install_helper.cc",
     "webstore_install_helper.h",
-    "webstore_installer.cc",
     "webstore_installer.h",
-    "webstore_standalone_installer.cc",
     "webstore_standalone_installer.h",
     "window_controller.cc",
     "window_controller.h",
@@ -628,8 +624,6 @@ source_set("extensions") {
       "theme_installed_infobar_delegate.h",
       "warning_badge_service.h",
       "warning_badge_service_factory.h",
-      "webstore_install_with_prompt.cc",
-      "webstore_install_with_prompt.h",
     ]
 
     if (safe_browsing_mode != 0) {
