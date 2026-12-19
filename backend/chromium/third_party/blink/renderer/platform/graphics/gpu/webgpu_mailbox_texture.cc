@@ -15,7 +15,6 @@
 #include "third_party/blink/renderer/platform/graphics/gpu/webgpu_texture_alpha_clearer.h"
 #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
-#include "xr_webgl_drawing_buffer.h"
 
 namespace blink {
 namespace {
