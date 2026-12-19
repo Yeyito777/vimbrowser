@@ -27,8 +27,6 @@
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/ui/signin/signin_view_controller.h"
 #include "chrome/browser/ui/views/profiles/profile_picker_view.h"
-#include "chrome/browser/ui/webui/signin/history_sync_optin_service.h"
-#include "chrome/browser/ui/webui/signin/history_sync_optin_service_factory.h"
 #include "chrome/browser/ui/webui/signin/turn_sync_on_helper_policy_fetch_tracker.h"
 #include "components/signin/public/base/consent_level.h"
 #include "components/signin/public/base/signin_metrics.h"
@@ -787,16 +785,8 @@ void HistorySyncOptinHelperInBrowser::OnManagementAccepted(
     return;
   }
 
-  // Resume the flow in the new profile.
-  HistorySyncOptinService* history_sync_optin_service =
-      HistorySyncOptinServiceFactory::GetForProfile(chosen_profile);
-  CHECK(history_sync_optin_service);
-  history_sync_optin_service
-      ->ResumeShowHistorySyncOptinScreenFlowForManagedUser(
-          account_info().account_id,
-          std::make_unique<HistorySyncOptinServiceDefaultDelegate>(),
-          access_point());
-
+  // vimbrowser: no HistorySyncOptinService to resume the flow in the new
+  // profile (there is no Chrome Sync).
   NotifyFlowFinishedWithHistorySyncScreenSkipped(
       HistorySyncSkipReason::kResumeFlowInNewManagedProfile);
 }

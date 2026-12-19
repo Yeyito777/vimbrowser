@@ -97,8 +97,6 @@ source_set("signin") {
 
   sources += [
     "history_sync_optin_helper.h",
-    "history_sync_optin_service.h",
-    "history_sync_optin_service_factory.h",
     "signin_email_confirmation_dialog.h",
     "signin_email_confirmation_ui.h",
     "signin_error_handler.h",
@@ -163,8 +161,6 @@ source_set("signin_impl") {
 
   sources += [
     "history_sync_optin_helper.cc",
-    "history_sync_optin_service.cc",
-    "history_sync_optin_service_factory.cc",
     "turn_sync_on_helper_policy_fetch_tracker.cc",
   ]
 
