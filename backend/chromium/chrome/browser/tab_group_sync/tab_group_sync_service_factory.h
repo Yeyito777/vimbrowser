@@ -21,7 +21,6 @@ class BrowserContext;
 class Profile;
 
 namespace tab_groups {
-class SyntheticFieldTrialHelper;
 class TabGroupSyncService;
 
 // A factory to create a unique TabGroupSyncService.
@@ -48,7 +47,6 @@ class TabGroupSyncServiceFactory : public ProfileKeyedServiceFactory {
   std::unique_ptr<KeyedService> BuildServiceInstanceForBrowserContext(
       content::BrowserContext* context) const override;
 
-  std::unique_ptr<SyntheticFieldTrialHelper> synthetic_field_trial_helper_;
 };
 
 }  // namespace tab_groups

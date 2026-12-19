@@ -7,8 +7,6 @@ import("//mojo/public/tools/bindings/mojom.gni")
 source_set("public") {
   sources = [
     "client_version_info.h",
-    "data_sharing_network_loader.cc",
-    "data_sharing_network_loader.h",
     "data_sharing_network_utils.h",
     "data_sharing_sdk_delegate.h",
     "data_sharing_service.h",
@@ -43,7 +41,6 @@ source_set("personal_collaboration_data") {
 
 source_set("logger") {
   sources = [
-    "logger.cc",
     "logger.h",
     "logger_utils.h",
   ]

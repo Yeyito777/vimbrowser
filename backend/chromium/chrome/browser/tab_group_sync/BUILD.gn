@@ -42,7 +42,6 @@ source_set("factories_impl") {
 
 source_set("utils") {
   sources = [
-    "feature_utils.cc",
     "feature_utils.h",
   ]
 

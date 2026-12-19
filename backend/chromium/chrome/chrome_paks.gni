@@ -165,49 +165,30 @@ template("chrome_extra_paks") {
 
     # New paks should be added here by default.
     sources += [
-      "$root_gen_dir/chrome/about_sys_resources.pak",
       "$root_gen_dir/chrome/app_service_internals_resources.pak",
-      "$root_gen_dir/chrome/bookmarks_resources.pak",
-      "$root_gen_dir/chrome/certificate_manager_resources.pak",
       "$root_gen_dir/chrome/content_annotator_internals_resources.pak",
       "$root_gen_dir/chrome/contextual_tasks_resources.pak",
       "$root_gen_dir/chrome/data_sharing_resources.pak",
       "$root_gen_dir/chrome/dev_ui_resources.pak",
-      "$root_gen_dir/chrome/downloads_resources.pak",
       "$root_gen_dir/chrome/gaia_auth_host_resources.pak",
-      "$root_gen_dir/chrome/history_resources.pak",
-      "$root_gen_dir/chrome/inspect_resources.pak",
-      "$root_gen_dir/chrome/key_value_pair_viewer_shared_resources.pak",
       "$root_gen_dir/chrome/lens_shared_resources.pak",
       "$root_gen_dir/chrome/lens_untrusted_resources.pak",
-      "$root_gen_dir/chrome/management_resources.pak",
       "$root_gen_dir/chrome/new_tab_footer_resources.pak",
       "$root_gen_dir/chrome/new_tab_page_instant_resources.pak",
       "$root_gen_dir/chrome/new_tab_page_resources.pak",
       "$root_gen_dir/chrome/new_tab_page_third_party_resources.pak",
       "$root_gen_dir/chrome/new_tab_page_untrusted_resources.pak",
       "$root_gen_dir/chrome/new_tab_shared_resources.pak",
-      "$root_gen_dir/chrome/omnibox_popup_resources.pak",
       "$root_gen_dir/chrome/private_ai_internals_resources.pak",
       "$root_gen_dir/chrome/profile_internals_resources.pak",
-      "$root_gen_dir/chrome/search_engine_choice_resources.pak",
-      "$root_gen_dir/chrome/side_panel_bookmarks_resources.pak",
-      "$root_gen_dir/chrome/side_panel_comments_resources.pak",
       "$root_gen_dir/chrome/side_panel_commerce_resources.pak",
       "$root_gen_dir/chrome/side_panel_customize_chrome_resources.pak",
-      "$root_gen_dir/chrome/side_panel_history_clusters_resources.pak",
-      "$root_gen_dir/chrome/side_panel_history_resources.pak",
-      "$root_gen_dir/chrome/side_panel_reading_list_resources.pak",
       "$root_gen_dir/chrome/side_panel_shared_resources.pak",
       "$root_gen_dir/chrome/signin_resources.pak",
       "$root_gen_dir/chrome/suggest_internals_resources.pak",
       "$root_gen_dir/chrome/tab_group_home_resources.pak",
-      "$root_gen_dir/chrome/tab_search_resources.pak",
       "$root_gen_dir/chrome/tab_strip_api_resources.pak",
       "$root_gen_dir/chrome/web_app_internals_resources.pak",
-      "$root_gen_dir/chrome/webnn_internals_resources.pak",
-      "$root_gen_dir/chrome/webui_browser_resources.pak",
-      "$root_gen_dir/chrome/webui_toolbar_resources.pak",
       "$root_gen_dir/chrome/whats_new_resources.pak",
       "$root_gen_dir/content/browser/tracing/tracing_resources.pak",
       "$root_gen_dir/content/traces_internals_resources.pak",
@@ -218,11 +199,7 @@ template("chrome_extra_paks") {
       "//chrome/browser/resources/data_sharing:resources",
       "//chrome/browser/resources/lens/overlay:resources",
       "//chrome/browser/resources/lens/shared:resources",
-      "//chrome/browser/resources/search_engine_choice:resources",
-      "//chrome/browser/resources/side_panel/comments:resources",
       "//chrome/browser/resources/tab_group_home:resources",
-      "//chrome/browser/resources/webnn_internals:resources",
-      "//chrome/browser/resources/webui_toolbar:resources",
       "//content/browser/tracing:resources",
     ]
     if (is_chrome_branded) {
@@ -323,22 +300,17 @@ template("chrome_extra_paks") {
 
     if (enable_dice_support) {
       sources += [
-        "$root_gen_dir/chrome/batch_upload_resources.pak",
         "$root_gen_dir/chrome/signin_signout_confirmation_resources.pak",
       ]
       deps += [
-        "//chrome/browser/resources/signin/batch_upload:resources",
         "//chrome/browser/resources/signin/signout_confirmation:resources",
       ]
     }
 
     if (enable_webui_generate_code_cache) {
       sources += [
-        "$root_gen_dir/chrome/side_panel_bookmarks_code_cache_resources.pak",
         "$root_gen_dir/chrome/side_panel_customize_chrome_code_cache_resources.pak",
-        "$root_gen_dir/chrome/side_panel_reading_list_code_cache_resources.pak",
         "$root_gen_dir/chrome/side_panel_shared_code_cache_resources.pak",
-        "$root_gen_dir/chrome/webui_toolbar_code_cache_resources.pak",
         "$root_gen_dir/ui/webui/resources/webui_code_cache_resources.pak",
       ]
       deps += [
