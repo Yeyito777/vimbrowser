@@ -46,17 +46,11 @@
 
 
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "components/safe_browsing/content/common/file_type_policies.h"
-#endif
 
 using content::BrowserContext;
 using content::BrowserThread;
 using content::DownloadManager;
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-using safe_browsing::FileTypePolicies;
-#endif
 
 namespace {
 
@@ -196,16 +190,6 @@ DownloadPrefs::DownloadPrefs(Profile* profile) : profile_(profile) {
         base::FilePath::StringType(1, base::FilePath::kExtensionSeparator) +
         extension);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-    // Note that the list of file types that are not allowed to open
-    // automatically can change in the future. When the list is tightened, it is
-    // expected that some entries in the users' auto open list will get dropped
-    // permanently as a result.
-    if (!FileTypePolicies::GetInstance()->IsAllowedToOpenAutomatically(
-            filename_with_extension)) {
-      continue;
-    }
-#endif
     auto_open_by_user_.insert(extension);
   }
 }
@@ -354,18 +338,9 @@ bool DownloadPrefs::IsAutoOpenByPolicy(const GURL& url,
 bool DownloadPrefs::EnableAutoOpenByUserBasedOnExtension(
     const base::FilePath& file_name) {
   base::FilePath::StringType extension = file_name.Extension();
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  if (!FileTypePolicies::GetInstance()->IsAllowedToOpenAutomatically(
-          file_name)) {
-    return false;
-  }
-
-  DCHECK(extension[0] == base::FilePath::kExtensionSeparator);
-#else
   if (extension[0] != base::FilePath::kExtensionSeparator) {
     return false;
   }
-#endif
   extension.erase(0, 1);
 
   auto_open_by_user_.insert(extension);

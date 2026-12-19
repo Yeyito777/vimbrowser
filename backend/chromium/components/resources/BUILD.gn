@@ -79,12 +79,6 @@ grit("components_resources") {
   if (use_blink) {
     deps += [ "//components/resources/ssl/ssl_error_assistant:make_ssl_error_assistant_protobuf" ]
   }
-
-  if (safe_browsing_mode > 0) {
-    deps += [
-      "//components/safe_browsing/content/resources:make_file_types_protobuf",
-    ]
-  }
 }
 
 grit("dev_ui_components_resources") {

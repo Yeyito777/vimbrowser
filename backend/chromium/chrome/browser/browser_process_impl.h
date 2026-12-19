@@ -170,9 +170,6 @@ class BrowserProcessImpl : public BrowserProcess,
       std::unique_ptr<BackgroundModeManager> manager) override;
 #endif
   StatusTray* status_tray() override;
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  safe_browsing::SafeBrowsingService* safe_browsing_service() override;
-#endif
 
   StartupData* startup_data() override;
 
@@ -211,9 +208,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void CreateProfileManager();
   void CreateIconManager();
   void CreateNotificationUIManager();
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  void CreateSafeBrowsingService();
-#endif
   void CreateStatusTray();
   void CreateBackgroundModeManager();
   void InitializeNetworkTimeTracker();
@@ -299,10 +293,6 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<BackgroundModeManager> background_mode_manager_;
 #endif
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  bool created_safe_browsing_service_ = false;
-  scoped_refptr<safe_browsing::SafeBrowsingService> safe_browsing_service_;
-#endif
 
   bool shutting_down_ = false;
 

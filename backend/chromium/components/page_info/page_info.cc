@@ -85,9 +85,6 @@
 
 #include "third_party/blink/public/common/features.h"
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-#include "components/safe_browsing/core/browser/password_protection/metrics_util.h"
-#endif  // BUILDFLAG(FULL_SAFE_BROWSING)
 
 using base::ASCIIToUTF16;
 using base::UTF16ToUTF8;
@@ -907,19 +904,9 @@ void PageInfo::OpenContentSettingsExceptions(
 }
 
 void PageInfo::OnChangePasswordButtonPressed() {
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-  RecordPageInfoAction(page_info::PAGE_INFO_CHANGE_PASSWORD_PRESSED);
-  delegate_->OnUserActionOnPasswordUi(
-      safe_browsing::WarningAction::CHANGE_PASSWORD);
-#endif
 }
 
 void PageInfo::OnAllowlistPasswordReuseButtonPressed() {
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-  RecordPageInfoAction(page_info::PAGE_INFO_PASSWORD_REUSE_ALLOWED);
-  delegate_->OnUserActionOnPasswordUi(
-      safe_browsing::WarningAction::MARK_AS_LEGITIMATE);
-#endif
 }
 
 void PageInfo::OnCookiesPageOpened() {
@@ -1026,9 +1013,6 @@ void PageInfo::ComputeUIInputs(const GURL& url) {
         visible_security_state.malicious_content_status, &safe_browsing_status_,
         &safe_browsing_details_);
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-    bool old_show_change_pw_buttons = show_change_password_buttons_;
-#endif
     show_change_password_buttons_ =
         (visible_security_state.malicious_content_status ==
              security_state::
@@ -1041,12 +1025,6 @@ void PageInfo::ComputeUIInputs(const GURL& url) {
                  MALICIOUS_CONTENT_STATUS_ENTERPRISE_PASSWORD_REUSE ||
          visible_security_state.malicious_content_status ==
              security_state::MALICIOUS_CONTENT_STATUS_SAVED_PASSWORD_REUSE);
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-    // Only record password reuse when adding the button, not on updates.
-    if (show_change_password_buttons_ && !old_show_change_pw_buttons) {
-      RecordPasswordReuseEvent();
-    }
-#endif
   }
 
   safety_tip_info_ = visible_security_state.safety_tip_info;
@@ -1546,10 +1524,6 @@ void PageInfo::PresentAdPersonalizationData() {
   ui_->SetAdPersonalizationInfo(info);
 }
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-// vimbrowser: there is no password protection service to report to.
-void PageInfo::RecordPasswordReuseEvent() {}
-#endif
 
 HostContentSettingsMap* PageInfo::GetContentSettings() const {
   return delegate_->GetContentSettings();
@@ -1591,30 +1565,13 @@ void PageInfo::GetSafeBrowsingStatusByMaliciousContentStatus(
           l10n_util::GetStringUTF16(IDS_PAGE_INFO_UNWANTED_SOFTWARE_DETAILS);
       break;
     case security_state::MALICIOUS_CONTENT_STATUS_SAVED_PASSWORD_REUSE:
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-      *status = PageInfo::SAFE_BROWSING_STATUS_SAVED_PASSWORD_REUSE;
-      *details = delegate_->GetWarningDetailText();
-#endif
       break;
     case security_state::MALICIOUS_CONTENT_STATUS_SIGNED_IN_SYNC_PASSWORD_REUSE:
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-      *status = PageInfo::SAFE_BROWSING_STATUS_SIGNED_IN_SYNC_PASSWORD_REUSE;
-      *details = delegate_->GetWarningDetailText();
-#endif
       break;
     case security_state::
         MALICIOUS_CONTENT_STATUS_SIGNED_IN_NON_SYNC_PASSWORD_REUSE:
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-      *status =
-          PageInfo::SAFE_BROWSING_STATUS_SIGNED_IN_NON_SYNC_PASSWORD_REUSE;
-      *details = delegate_->GetWarningDetailText();
-#endif
       break;
     case security_state::MALICIOUS_CONTENT_STATUS_ENTERPRISE_PASSWORD_REUSE:
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-      *status = PageInfo::SAFE_BROWSING_STATUS_ENTERPRISE_PASSWORD_REUSE;
-      *details = delegate_->GetWarningDetailText();
-#endif
       break;
     case security_state::MALICIOUS_CONTENT_STATUS_BILLING:
       *status = PageInfo::SAFE_BROWSING_STATUS_BILLING;

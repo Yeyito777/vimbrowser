@@ -21,13 +21,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/safe_browsing/buildflags.h"
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-#include "chrome/browser/safe_browsing/safe_browsing_service.h"
-#include "components/safe_browsing/core/browser/db/database_manager.h"
-#include "components/safe_browsing/core/browser/safe_browsing_metrics_collector.h"
-#include "components/safe_browsing/core/common/features.h"
-#include "components/safe_browsing/core/common/safe_browsing_prefs.h"
-#endif
 
 namespace {
 constexpr char kExcludedKey[] = "exempted";
@@ -85,41 +78,6 @@ void SetOriginStatusFromHostContentSettingsMap(HostContentSettingsMap* hcsm,
       base::Value(std::move(dict)));
 }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-void SetOriginStatus(Profile* profile,
-                     const GURL& origin,
-                     const OriginStatus& status) {
-  SetOriginStatusFromHostContentSettingsMap(
-      permissions::PermissionsClient::Get()->GetSettingsMap(profile), origin,
-      status);
-}
-
-void RevokePermission(const GURL& origin, Profile* profile) {
-  if (base::FeatureList::IsEnabled(
-          safe_browsing::kShowManualNotificationRevocationsSafetyHub)) {
-    AbusiveNotificationPermissionsManager::
-        ExecuteAbusiveNotificationAutoRevocation(
-            HostContentSettingsMapFactory::GetForProfile(profile), origin,
-            safe_browsing::NotificationRevocationSource::
-                kSafeBrowsingUnwantedRevocation,
-            base::DefaultClock::GetInstance());
-  } else {
-    permissions::PermissionsClient::Get()
-        ->GetSettingsMap(profile)
-        ->SetContentSettingDefaultScope(
-            origin, GURL(), ContentSettingsType::NOTIFICATIONS,
-            ContentSetting::CONTENT_SETTING_DEFAULT);
-  }
-
-  OriginStatus status = GetOriginStatus(profile, origin);
-  status.has_been_previously_revoked = true;
-  SetOriginStatus(profile, origin, status);
-
-  permissions::PermissionUmaUtil::PermissionRevoked(
-      ContentSettingsType::NOTIFICATIONS,
-      permissions::PermissionSourceUI::AUTO_REVOCATION, origin, profile);
-}
-#endif
 }  // namespace
 
 PermissionRevocationRequest::PermissionRevocationRequest(
@@ -181,94 +139,9 @@ void PermissionRevocationRequest::CheckAndRevokeIfBlocklisted() {
   DCHECK(profile_);
   DCHECK(callback_);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  if (!safe_browsing::IsSafeBrowsingEnabled(*profile_->GetPrefs()) ||
-      IsOriginExemptedFromFutureRevocations(profile_, origin_)){
-    NotifyCallback(Outcome::PERMISSION_NOT_REVOKED);
-    return;
-  }
-
-  CrowdDenyPreloadData* crowd_deny = CrowdDenyPreloadData::GetInstance();
-  permissions::PermissionUmaUtil::RecordCrowdDenyVersionAtAbuseCheckTime(
-      crowd_deny->version_on_disk());
-
-  if (!crowd_deny->IsReadyToUse())
-    crowd_deny_request_start_time_ = base::TimeTicks::Now();
-
-  crowd_deny->GetReputationDataForSiteAsync(
-      url::Origin::Create(origin_),
-      base::BindOnce(&PermissionRevocationRequest::OnSiteReputationReady,
-                     weak_factory_.GetWeakPtr()));
-#else
-  NotifyCallback(Outcome::PERMISSION_NOT_REVOKED);
-#endif
-}
-
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-void PermissionRevocationRequest::OnSiteReputationReady(
-    const CrowdDenyPreloadData::SiteReputation* site_reputation) {
-  if (crowd_deny_request_start_time_.has_value()) {
-    crowd_deny_request_duration_ =
-        base::TimeTicks::Now() - crowd_deny_request_start_time_.value();
-  }
-
-  if (site_reputation && !site_reputation->warning_only()) {
-    bool should_revoke_permission = false;
-    switch (site_reputation->notification_ux_quality()) {
-      case CrowdDenyPreloadData::SiteReputation::ABUSIVE_PROMPTS:
-      case CrowdDenyPreloadData::SiteReputation::ABUSIVE_CONTENT:
-        should_revoke_permission = NotificationsPermissionRevocationConfig::
-            IsAbusiveOriginPermissionRevocationEnabled();
-        break;
-      case CrowdDenyPreloadData::SiteReputation::DISRUPTIVE_BEHAVIOR:
-        should_revoke_permission = true;
-        break;
-      default:
-        should_revoke_permission = false;
-    }
-    DCHECK(g_browser_process->safe_browsing_service());
-    if (should_revoke_permission &&
-        g_browser_process->safe_browsing_service()) {
-      safe_browsing_request_.emplace(
-          g_browser_process->safe_browsing_service()->database_manager(),
-          base::DefaultClock::GetInstance(), url::Origin::Create(origin_),
-          base::BindOnce(
-              &PermissionRevocationRequest::OnSafeBrowsingVerdictReceived,
-              weak_factory_.GetWeakPtr(), site_reputation));
-      return;
-    }
-  }
   NotifyCallback(Outcome::PERMISSION_NOT_REVOKED);
 }
 
-void PermissionRevocationRequest::OnSafeBrowsingVerdictReceived(
-    const CrowdDenyPreloadData::SiteReputation* site_reputation,
-    CrowdDenySafeBrowsingRequest::Verdict verdict) {
-  DCHECK(safe_browsing_request_);
-  DCHECK(profile_);
-  DCHECK(callback_);
-
-  if (verdict == CrowdDenySafeBrowsingRequest::Verdict::kUnacceptable) {
-    RevokePermission(origin_, profile_);
-    if (site_reputation->notification_ux_quality() ==
-            CrowdDenyPreloadData::SiteReputation::ABUSIVE_PROMPTS ||
-        site_reputation->notification_ux_quality() ==
-            CrowdDenyPreloadData::SiteReputation::ABUSIVE_CONTENT) {
-      NotifyCallback(Outcome::PERMISSION_REVOKED_DUE_TO_ABUSE);
-    } else if (site_reputation->notification_ux_quality() ==
-               CrowdDenyPreloadData::SiteReputation::DISRUPTIVE_BEHAVIOR) {
-      NotifyCallback(Outcome::PERMISSION_REVOKED_DUE_TO_DISRUPTIVE_BEHAVIOR);
-    }
-
-    safe_browsing::SafeBrowsingMetricsCollector::
-        LogSafeBrowsingNotificationRevocationSourceHistogram(
-            safe_browsing::NotificationRevocationSource::
-                kSafeBrowsingUnwantedRevocation);
-  } else {
-    NotifyCallback(Outcome::PERMISSION_NOT_REVOKED);
-  }
-}
-#endif
 
 void PermissionRevocationRequest::NotifyCallback(Outcome outcome) {
   if (outcome == Outcome::PERMISSION_NOT_REVOKED &&

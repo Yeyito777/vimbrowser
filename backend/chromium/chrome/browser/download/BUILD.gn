@@ -50,11 +50,6 @@ source_set("download") {
     "//chrome/browser/policy:path_parser",
     "//chrome/common:chrome_features",
   ]
-
-  if (safe_browsing_mode != 0) {
-    deps +=
-        [ "//components/safe_browsing/content/browser/download:download_stats" ]
-  }
 }
 
 source_set("status_text_builder_utils") {

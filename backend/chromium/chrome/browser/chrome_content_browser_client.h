@@ -97,9 +97,6 @@ class AsyncCheckTracker;
 class RealTimeUrlLookupServiceBase;
 class UrlCheckerDelegate;
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-class SafeBrowsingService;
-#endif
 
 namespace hash_realtime_utils {
 enum class HashRealTimeSelection;
@@ -1192,16 +1189,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       std::optional<content::LegacyTechCookieIssueDetails> cookie_issue_details)
       override;
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  std::unique_ptr<blink::URLLoaderThrottle>
-  MaybeCreateSafeBrowsingURLLoaderThrottle(
-      const network::ResourceRequest& request,
-      content::BrowserContext* browser_context,
-      const base::RepeatingCallback<content::WebContents*()>& wc_getter,
-      content::FrameTreeNodeId frame_tree_node_id,
-      std::optional<int64_t> navigation_id,
-      Profile* profile);
-#endif
 
   void OnKeepaliveTimerFired(
       std::unique_ptr<ScopedKeepAlive> keep_alive_handle);
@@ -1237,9 +1224,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Parts are deleted in the reverse order they are added.
   std::vector<std::unique_ptr<ChromeContentBrowserClientParts>> extra_parts_;
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  scoped_refptr<safe_browsing::SafeBrowsingService> safe_browsing_service_;
-#endif
   scoped_refptr<safe_browsing::UrlCheckerDelegate>
       safe_browsing_url_checker_delegate_;
 

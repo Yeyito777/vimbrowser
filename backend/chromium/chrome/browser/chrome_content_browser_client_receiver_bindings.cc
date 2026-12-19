@@ -19,7 +19,6 @@
 #include "chrome/browser/net_benchmarking.h"
 #include "chrome/browser/predictors/loading_predictor.h"
 #include "chrome/browser/predictors/loading_predictor_factory.h"
-#include "chrome/browser/safe_browsing/extension_telemetry/extension_web_request_reporter_impl.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_features.h"
 #include "components/content_capture/browser/onscreen_content_provider.h"
@@ -98,64 +97,6 @@
 
 namespace {
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-// Helper method for ExposeInterfacesToRenderer() that checks the latest
-// SafeBrowsing pref value on the UI thread before hopping over to the IO
-// thread.
-void MaybeCreateSafeBrowsingForRenderer(
-    int process_id,
-    base::RepeatingCallback<scoped_refptr<safe_browsing::UrlCheckerDelegate>(
-        bool safe_browsing_enabled,
-        bool should_check_on_sb_disabled,
-        const std::vector<std::string>& allowlist_domains)>
-        get_checker_delegate,
-    mojo::PendingReceiver<safe_browsing::mojom::SafeBrowsing> receiver) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  content::RenderProcessHost* render_process_host =
-      content::RenderProcessHost::FromID(process_id);
-  if (!render_process_host)
-    return;
-
-  PrefService* pref_service =
-      Profile::FromBrowserContext(render_process_host->GetBrowserContext())
-          ->GetPrefs();
-
-  std::vector<std::string> allowlist_domains =
-      safe_browsing::GetURLAllowlistByPolicy(pref_service);
-
-  bool safe_browsing_enabled =
-      safe_browsing::IsSafeBrowsingEnabled(*pref_service);
-
-  safe_browsing::MojoSafeBrowsingImpl::MaybeCreate(
-      process_id,
-      base::BindRepeating(get_checker_delegate, safe_browsing_enabled,
-                          // Navigation initiated from renderer should never
-                          // check when safe browsing is disabled, because
-                          // enterprise check only supports mainframe URL.
-                          /*should_check_on_sb_disabled=*/false,
-                          allowlist_domains),
-      std::move(receiver));
-}
-
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-void MaybeCreateExtensionWebRequestReporterForRenderer(
-    int process_id,
-    mojo::PendingReceiver<safe_browsing::mojom::ExtensionWebRequestReporter>
-        receiver) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  content::RenderProcessHost* render_process_host =
-      content::RenderProcessHost::FromID(process_id);
-  if (!render_process_host) {
-    return;
-  }
-
-  safe_browsing::ExtensionWebRequestReporterImpl::Create(render_process_host,
-                                                         std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-#endif  // BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 
 // BadgeManager is not used for Android.
 void BindBadgeServiceForServiceWorker(
@@ -196,24 +137,6 @@ void ChromeContentBrowserClient::ExposeInterfacesToRenderer(
         ui_task_runner);
   }
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  if (safe_browsing_service_) {
-    registry->AddInterface<safe_browsing::mojom::SafeBrowsing>(
-        base::BindRepeating(
-            &MaybeCreateSafeBrowsingForRenderer,
-            render_process_host->GetDeprecatedID(),
-            base::BindRepeating(
-                &ChromeContentBrowserClient::GetSafeBrowsingUrlCheckerDelegate,
-                base::Unretained(this))),
-        ui_task_runner);
-#if BUILDFLAG(ENABLE_EXTENSIONS)
-    registry->AddInterface<safe_browsing::mojom::ExtensionWebRequestReporter>(
-        base::BindRepeating(&MaybeCreateExtensionWebRequestReporterForRenderer,
-                            render_process_host->GetDeprecatedID()),
-        ui_task_runner);
-#endif  // BUILDFLAG(ENABLE_EXTENSIONS)
-  }
-#endif  // BUILDFLAG(SAFE_BROWSING_AVAILABLE)
 
 
   for (auto& ep : extra_parts_) {

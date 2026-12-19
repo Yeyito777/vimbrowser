@@ -51,12 +51,6 @@ class PageInfoDelegate {
   virtual permissions::ObjectPermissionContextBase* GetChooserContext(
       ContentSettingsType type) = 0;
 
-#if BUILDFLAG(FULL_SAFE_BROWSING)
-  // Helper methods for the password reuse warning UI.
-  virtual void OnUserActionOnPasswordUi(
-      safe_browsing::WarningAction action) = 0;
-  virtual std::u16string GetWarningDetailText() = 0;
-#endif
   // Get permission status for the permission associated with ContentSetting of
   // type |type|.
   virtual content::PermissionResult GetPermissionResult(

@@ -162,7 +162,6 @@ static_library("ui") {
   ]
 
   deps = [
-    "//components/search",
     ":browser_element_identifiers",
     ":ui_features",
     ":url_identity",
@@ -413,6 +412,7 @@ static_library("ui") {
     "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
     "//components/safe_browsing/core/common/proto:csd_proto",
     "//components/schema_org/common:improved_mojom",
+    "//components/search",
     "//components/search_engines",
     "//components/security_interstitials/content:security_interstitial_page",
     "//components/security_interstitials/core",
@@ -524,7 +524,6 @@ static_library("ui") {
     deps += [ "//chrome/browser/captive_portal" ]
   }
 
-
   if (enable_cef) {
     deps += [
       "//cef:cef_resources",
@@ -536,7 +535,6 @@ static_library("ui") {
   # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
   # These are all-platform circular includes.
   allow_circular_includes_from += [
-
     # TODO(crbug.com/40161499): Remove this circular dependency.
     "//chrome/browser/devtools",
     "//chrome/browser/favicon",
@@ -578,7 +576,6 @@ static_library("ui") {
 
     "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/prefs:impl",
-
 
     # TODO(crbug.com/364667551): includes //c/b/about_flags.h and other sources
     # from //chrome/browser/ui/webui, which are not modularized yet.
@@ -1043,7 +1040,6 @@ static_library("ui") {
     "//chrome/browser/ui/webui/webui_toolbar:impl",
     "//chrome/browser/ui/webui/webui_toolbar/adapters:impl",
 
-
     "//chrome/browser/ui:browser_list_impl",
     "//chrome/browser/ui/window_sizer:impl",
     "//chrome/browser/ui/search_engine_choice:impl",
@@ -1181,8 +1177,7 @@ static_library("ui") {
   }
 
   if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [
-    ]
+    sources += []
   }
 
   if (is_win || is_mac || is_linux) {
@@ -1239,8 +1234,8 @@ static_library("ui") {
       "views/profiles/profile_picker_feature_promo_controller.h",
       "views/profiles/profile_picker_flow_controller.h",
       "views/profiles/profile_picker_turn_sync_on_delegate.h",
-      "views/profiles/profile_picker_view_stubs.cc",
       "views/profiles/profile_picker_view.h",
+      "views/profiles/profile_picker_view_stubs.cc",
       "views/profiles/profile_picker_web_contents_host.h",
       "webui/intro/intro_handler.h",
       "webui/intro/intro_ui.h",
@@ -1303,9 +1298,7 @@ static_library("ui") {
   }
 
   if (is_win || is_mac) {
-    deps += [
-      "//chrome/browser/ui/pdf/infobar",
-    ]
+    deps += [ "//chrome/browser/ui/pdf/infobar" ]
   }
 
   if (is_mac) {
@@ -2391,11 +2384,8 @@ static_library("ui") {
       "//ui/views/window/vector_icons",
     ]
 
-
     if (enable_dice_support) {
-      sources += [
-        "views/bookmarks/bookmark_sign_in_promo_bubble_view.h",
-      ]
+      sources += [ "views/bookmarks/bookmark_sign_in_promo_bubble_view.h" ]
     }
   }
 
@@ -2431,9 +2421,7 @@ static_library("ui") {
       "//ui/wm",
     ]
 
-    sources += [
-      "views/frame/browser_native_widget_aura.h",
-    ]
+    sources += [ "views/frame/browser_native_widget_aura.h" ]
 
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     allow_circular_includes_from += [
@@ -2494,9 +2482,7 @@ static_library("ui") {
     ]
 
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
-    allow_circular_includes_from += [
-      "//chrome/browser/apps/platform_apps",
-    ]
+    allow_circular_includes_from += [ "//chrome/browser/apps/platform_apps" ]
 
     sources += [
       "views/chrome_javascript_app_modal_view_factory_views.cc",
@@ -2552,21 +2538,6 @@ static_library("ui") {
     }
   }
 
-  if (safe_browsing_mode > 0) {
-    deps += [
-      "//components/safe_browsing/content/browser:client_side_detection",
-      "//components/safe_browsing/content/browser:safe_browsing_blocking_page",
-    ]
-  }
-
-  if (safe_browsing_mode == 1) {
-    deps += [
-      "//components/safe_browsing/core/browser/password_protection:password_protection_metrics_util",
-      "//components/safe_browsing/core/common/proto:crx_info_proto",
-      "//components/safe_browsing/core/common/proto:csd_proto",
-    ]
-  }
-
   if (use_dbus) {
     deps += [ "//dbus" ]
   }
@@ -2587,11 +2558,8 @@ static_library("ui") {
   }
 
   if (chrome_root_store_cert_management_ui) {
-    sources += [
-      "webui/certificate_manager/certificate_manager_utils.h",
-    ]
-    sources += [
-    ]
+    sources += [ "webui/certificate_manager/certificate_manager_utils.h" ]
+    sources += []
 
     deps += [
       "//components/server_certificate_database",
@@ -2631,7 +2599,6 @@ static_library("ui") {
 
     deps += [ "//chrome/browser/ui/tabs/tab_strip_api" ]
   }
-
 
   if (enable_webui_generate_code_cache) {
     deps += [
@@ -2686,7 +2653,6 @@ static_library("ui_public_dependencies") {
     "//components/commerce/core:coupon_db_content_proto",
     "//components/feed/core/proto:proto_ios_shared_v2",
   ]
-
 }
 
 source_set("layout_constants") {
@@ -2838,9 +2804,7 @@ static_library("browser_element_identifiers") {
 
 if (use_aura) {
   source_set("overscroll_pref_manager") {
-    sources = [
-      "overscroll_pref_manager.h",
-    ]
+    sources = [ "overscroll_pref_manager.h" ]
     deps = [ "//base" ]
     public_deps = [
       "//chrome/browser:browser_process",

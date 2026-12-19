@@ -331,14 +331,8 @@ static_library("common_lib") {
     }
   }
 
-  if (safe_browsing_mode != 0) {
-    public_deps += [ "//chrome/common/safe_browsing" ]
-  }
-
   if (is_linux || is_chromeos) {
-    sources += [
-      "auto_start_linux.h",
-    ]
+    sources += [ "auto_start_linux.h" ]
     deps += [ "//sandbox/linux:sandbox_services" ]
   }
 
@@ -548,7 +542,6 @@ mojom("mojo_bindings") {
 
   cpp_typemaps = []
 
-
   if (is_mac) {
     sources += [ "mac/app_shim.mojom" ]
     deps +=
@@ -590,10 +583,6 @@ mojom("mojo_bindings") {
       "//chrome/services/mac_notifications/public/mojom",
       "//components/remote_cocoa/common:mojo",
     ]
-  }
-
-  if (safe_browsing_mode == 1) {
-    public_deps += [ "//chrome/services/file_util/public/mojom" ]
   }
 
   overridden_deps = [

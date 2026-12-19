@@ -145,12 +145,6 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
   // feature flag
   static bool IsAnimatedWebp(const std::vector<uint8_t>& image_data);
 
-#if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
-  raw_ptr<safe_browsing::PhishingClassifierDelegate> phishing_classifier_ =
-      nullptr;
-  raw_ptr<safe_browsing::PhishingImageEmbedderDelegate>
-      phishing_image_embedder_ = nullptr;
-#endif
 
   // Owned by ChromeContentRendererClient and outlive us.
   raw_ptr<web_cache::WebCacheImpl> web_cache_impl_;
