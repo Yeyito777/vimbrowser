@@ -5,8 +5,10 @@ drop what it references. vimbrowser never constructs Chrome's browser window
 those classes, so their files stay as stubs instead of being deleted.
 
   debloat-gut-stubs.py FILE.cc [--keep-anon] [--keep-fn NAME ...] > NEW.cc
-  debloat-gut-stubs.py --regen BASE_REV   # rewrite every file in GUTTED below
-                                          # from its BASE_REV original
+  debloat-gut-stubs.py --regen BASE_REV [FILE ...]
+      # rewrite FILEs (default: every file in GUTTED below) from their
+      # BASE_REV originals; BASE_REV must predate the stubbing (stubs are on
+      # main now, so for files stubbed earlier use the commit before them)
 
 * Top-level function definitions (signature at column 0, body closed by "}"
   at column 0) keep their signature; bodies become `{}` (void),
@@ -60,6 +62,12 @@ chrome/browser/ui/views/bookmarks/bookmark_account_storage_move_dialog.cc
 chrome/browser/ui/views/tabs/tab/tab_icon.cc
 chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.cc
 chrome/browser/ui/views/toolbar/toolbar_controller.cc
+chrome/browser/ui/views/profiles/profile_customization_bubble_sync_controller.cc
+chrome/browser/ui/views/profiles/batch_upload_dialog_view.cc
+chrome/browser/ui/views/profiles/dice_web_signin_interception_bubble_view.cc
+chrome/browser/ui/views/profiles/avatar_toolbar_button.cc
+chrome/browser/ui/views/profiles/avatar_toolbar_button_state_manager.cc
+chrome/browser/ui/views/search_engine_choice/search_engine_choice_dialog_view.cc
 """.split()
 # Members dropped from the headers; vimbrowser has no BackToOpenerController
 # (a TabFeatures feature).
@@ -88,7 +96,7 @@ POST = {
 
 if sys.argv[1:2] == ['--regen']:
     base = sys.argv[2]
-    for f in GUTTED:
+    for f in sys.argv[3:] or GUTTED:
         orig = subprocess.run(['git', 'show', f'{base}:./{f}'], cwd=CHROMIUM, check=True,
                               capture_output=True, text=True).stdout
         tmp = os.path.join(CHROMIUM, f + '.orig-tmp')

@@ -4,19 +4,15 @@
 
 #include "chrome/browser/ui/webui_browser/webui_browser.h"
 
-#include "base/feature_list.h"
-#include "chrome/browser/ui/webui_browser/webui_browser_window.h"
-#include "chrome/common/chrome_features.h"
-
 namespace webui_browser {
 
+// vimbrowser: the WebUI browser window ("Webium") is never created.
 bool IsWebUIBrowserEnabled() {
-  return base::FeatureList::IsEnabled(features::kWebium);
+  return false;
 }
 
 bool IsBrowserUIWebContents(content::WebContents* web_contents) {
-  return IsWebUIBrowserEnabled() &&
-         WebUIBrowserWindow::FromWebShellWebContents(web_contents);
+  return false;
 }
 
 }  // namespace webui_browser
