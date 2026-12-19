@@ -69,8 +69,6 @@
 #include "extensions/common/utils/extension_utils.h"
 #include "extensions/grit/extensions_renderer_resources.h"
 #include "extensions/renderer/api/messaging/native_renderer_messaging_service.h"
-#include "extensions/renderer/content_watcher.h"
-#include "extensions/renderer/dom_activity_logger.h"
 #include "extensions/renderer/extension_frame_helper.h"
 #include "extensions/renderer/extension_interaction_provider.h"
 #include "extensions/renderer/extensions_renderer_api_provider.h"
@@ -83,7 +81,6 @@
 #include "extensions/renderer/safe_builtins.h"
 #include "extensions/renderer/script_context.h"
 #include "extensions/renderer/script_context_set.h"
-#include "extensions/renderer/script_injection_manager.h"
 #include "extensions/renderer/service_worker_data.h"
 #include "extensions/renderer/shared_l10n_map.h"
 #include "extensions/renderer/static_v8_external_one_byte_string_resource.h"
@@ -292,7 +289,6 @@ Dispatcher::Dispatcher(
     std::vector<std::unique_ptr<const ExtensionsRendererAPIProvider>>
         api_providers)
     : api_providers_(std::move(api_providers)),
-      content_watcher_(new ContentWatcher()),
       source_map_(&ui::ResourceBundle::GetSharedInstance()),
       v8_schema_registry_(new V8SchemaRegistry),
       activity_logging_enabled_(false),
@@ -303,10 +299,8 @@ Dispatcher::Dispatcher(
 
   script_context_set_ =
       std::make_unique<ScriptContextSet>(&active_extension_ids_);
-  user_script_set_manager_ = std::make_unique<UserScriptSetManager>();
-  script_injection_manager_ =
-      std::make_unique<ScriptInjectionManager>(user_script_set_manager_.get());
-  user_script_set_manager_observation_.Observe(user_script_set_manager_.get());
+  // vimbrowser: only the built-in PDF viewer runs as an extension, so there
+  // are no content scripts, user scripts or declarative content watchers.
   PopulateSourceMap();
   // Ideally this should be done after checking
   // ExtensionAPIEnabledInExtensionServiceWorkers(), but the Dispatcher is
@@ -390,9 +384,6 @@ void Dispatcher::OnRenderThreadStarted(content::RenderThread* thread) {
 }
 
 void Dispatcher::OnRenderFrameCreated(content::RenderFrame* render_frame) {
-  script_injection_manager_->OnRenderFrameCreated(render_frame);
-  content_watcher_->OnRenderFrameCreated(render_frame);
-
   // The RenderFrame comes with the initial empty document already created.
   DidCreateDocumentElement(render_frame->GetWebFrame());
   // We run scripts on the empty document.
@@ -913,18 +904,15 @@ void Dispatcher::ExecuteDeclarativeScript(content::RenderFrame* render_frame,
                                           const ExtensionId& extension_id,
                                           const std::string& script_id,
                                           const GURL& url) {
-  TRACE_RENDERER_EXTENSION_EVENT("Dispatcher::ExecuteDeclarativeScript",
-                                 extension_id);
-  script_injection_manager_->ExecuteDeclarativeScript(
-      render_frame, tab_id, extension_id, script_id, url);
+  // vimbrowser: no declarative content scripts.
 }
 
 void Dispatcher::ExecuteCode(mojom::ExecuteCodeParamsPtr param,
                              mojom::LocalFrame::ExecuteCodeCallback callback,
                              content::RenderFrame* render_frame) {
-  TRACE_RENDERER_EXTENSION_EVENT("Dispatcher::ExecuteCode", param->host_id->id);
-  script_injection_manager_->HandleExecuteCode(
-      std::move(param), std::move(callback), render_frame);
+  // vimbrowser: no script injection (no extension can request it).
+  std::move(callback).Run("Script injection is not supported.", GURL(),
+                          std::nullopt);
 }
 
 void Dispatcher::RegisterMojoInterfaces(
@@ -989,9 +977,6 @@ void Dispatcher::ActivateExtension(const ExtensionId& extension_id) {
     return;
 
   active_extension_ids_.insert(extension_id);
-
-  DOMActivityLogger::AttachToWorldIfEnabled(DOMActivityLogger::kMainWorldId,
-                                            extension_id);
 
   InitOriginPermissions(extension);
 
@@ -1084,10 +1069,6 @@ void Dispatcher::UnloadExtension(const ExtensionId& extension_id) {
   bindings_system_->OnExtensionRemoved(extension_id);
 
   active_extension_ids_.erase(extension_id);
-
-  user_script_set_manager_->OnExtensionUnloaded(extension_id);
-
-  script_injection_manager_->OnExtensionUnloaded(extension_id);
 
   // If the extension is later reloaded with a different set of permissions,
   // we'd like it to get a new isolated world ID, so that it can pick up the
@@ -1233,9 +1214,7 @@ void Dispatcher::UpdateTabSpecificPermissions(const ExtensionId& extension_id,
 void Dispatcher::UpdateUserScripts(
     base::ReadOnlySharedMemoryRegion shared_memory,
     mojom::HostIDPtr host_id) {
-  TRACE_RENDERER_EXTENSION_EVENT("Dispatcher::UpdateUserScripts", host_id->id);
-  user_script_set_manager_->OnUpdateUserScripts(std::move(shared_memory),
-                                                *host_id);
+  // vimbrowser: no user scripts.
 }
 
 void Dispatcher::ClearTabSpecificPermissions(
@@ -1254,8 +1233,7 @@ void Dispatcher::ClearTabSpecificPermissions(
 }
 
 void Dispatcher::WatchPages(const std::vector<std::string>& css_selectors) {
-  DCHECK(content_watcher_);
-  content_watcher_->OnWatchPages(css_selectors);
+  // vimbrowser: no declarative content watchers.
 }
 
 void Dispatcher::DispatchEvent(mojom::DispatchEventParamsPtr params,
@@ -1359,22 +1337,8 @@ void Dispatcher::UpdatePermissions(const ExtensionId& extension_id,
 }
 
 void Dispatcher::SetActivityLoggingEnabled(bool enabled) {
+  // vimbrowser: no extension activity log.
   activity_logging_enabled_ = enabled;
-  if (enabled) {
-    for (const ExtensionId& id : active_extension_ids_) {
-      DOMActivityLogger::AttachToWorldIfEnabled(DOMActivityLogger::kMainWorldId,
-                                                id);
-    }
-  }
-  script_injection_manager_->set_activity_logging_enabled(enabled);
-  user_script_set_manager_->set_activity_logging_enabled(enabled);
-}
-
-void Dispatcher::OnUserScriptsUpdated(const mojom::HostID& changed_host) {
-  // Update the set of active extensions if `changed_host` is an extension and
-  // it has scripts.
-  if (changed_host.type == mojom::HostID::HostType::kExtensions)
-    UpdateActiveExtensions();
 }
 
 ScriptContextSetIterable* Dispatcher::GetScriptContextSet() {
@@ -1383,7 +1347,6 @@ ScriptContextSetIterable* Dispatcher::GetScriptContextSet() {
 
 void Dispatcher::UpdateActiveExtensions() {
   std::set<ExtensionId> active_extensions = active_extension_ids_;
-  user_script_set_manager_->GetAllActiveExtensionIds(&active_extensions);
 
   // In single-process mode, the browser process reports the active extensions.
   if (!base::CommandLine::ForCurrentProcess()->HasSwitch(

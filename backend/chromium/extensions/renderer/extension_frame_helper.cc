@@ -27,12 +27,12 @@
 #include "extensions/renderer/native_extension_bindings_system.h"
 #include "extensions/renderer/script_context.h"
 #include "extensions/renderer/script_context_set.h"
-#include "extensions/renderer/script_injection_manager.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/platform/scheduler/web_agent_group_scheduler.h"
 #include "third_party/blink/public/platform/web_isolated_world_info.h"
 #include "third_party/blink/public/platform/web_security_origin.h"
+#include "third_party/blink/public/web/extension_script_streamer.h"
 #include "third_party/blink/public/web/web_console_message.h"
 #include "third_party/blink/public/web/web_document.h"
 #include "third_party/blink/public/web/web_document_loader.h"
@@ -382,14 +382,6 @@ void ExtensionFrameHelper::ReadyToCommitNavigation(
       GURL(document_loader->GetUrl()).SchemeIs(kExtensionScheme) &&
       !ScriptContext::IsSandboxedPage(document_loader->GetUrl())) {
     document_loader->BlockParser();
-  }
-
-  if (base::FeatureList::IsEnabled(
-          extensions_features::kExtensionsBackgroundCompilation)) {
-    // There might be old script streamers still pending from a previous load.
-    extension_script_streamers_.clear();
-    extension_dispatcher_->script_injection_manager()->StartStreamingJSSources(
-        web_frame, document_loader->GetUrl(), this);
   }
 
   has_started_first_navigation_ = true;

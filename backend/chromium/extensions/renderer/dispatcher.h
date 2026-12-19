@@ -34,7 +34,6 @@
 #include "extensions/renderer/resource_bundle_source_map.h"
 #include "extensions/renderer/script_context.h"
 #include "extensions/renderer/script_context_set.h"
-#include "extensions/renderer/user_script_set_manager.h"
 #include "extensions/renderer/v8_schema_registry.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
@@ -77,7 +76,6 @@ class WorkerScriptContextSet;
 // Dispatches extension control messages sent to the renderer and stores
 // renderer extension related state.
 class Dispatcher : public content::RenderThreadObserver,
-                   public UserScriptSetManager::Observer,
                    public mojom::Renderer,
                    public mojom::EventDispatcher,
                    public NativeExtensionBindingsSystem::Delegate {
@@ -213,9 +211,6 @@ class Dispatcher : public content::RenderThreadObserver,
     return bindings_system_.get();
   }
 
-  ScriptInjectionManager* script_injection_manager() {
-    return script_injection_manager_.get();
-  }
 
  private:
   // The RendererPermissionsPolicyDelegateTest.CannotScriptWebstore test needs
@@ -290,9 +285,6 @@ class Dispatcher : public content::RenderThreadObserver,
                      base::ListValue event_args,
                      DispatchEventCallback callback) override;
 
-  // UserScriptSetManager::Observer implementation.
-  void OnUserScriptsUpdated(const mojom::HostID& changed_host) override;
-
   // NativeExtensionBindingsSystem::Delegate implementation.
   ScriptContextSetIterable* GetScriptContextSet() override;
 
@@ -366,12 +358,6 @@ class Dispatcher : public content::RenderThreadObserver,
   // There is zero or one for each v8 context.
   std::unique_ptr<ScriptContextSet> script_context_set_;
 
-  std::unique_ptr<ContentWatcher> content_watcher_;
-
-  std::unique_ptr<UserScriptSetManager> user_script_set_manager_;
-
-  std::unique_ptr<ScriptInjectionManager> script_injection_manager_;
-
   // The extensions and apps that are active in this process.
   ExtensionIdSet active_extension_ids_;
 
@@ -386,11 +372,6 @@ class Dispatcher : public content::RenderThreadObserver,
   // The platforms system font family and size;
   std::string system_font_family_;
   std::string system_font_size_;
-
-  // It is important for this to come after the ScriptInjectionManager, so that
-  // the observer is destroyed before the UserScriptSet.
-  base::ScopedObservation<UserScriptSetManager, UserScriptSetManager::Observer>
-      user_script_set_manager_observation_{this};
 
   // Whether or not extension activity is enabled.
   bool activity_logging_enabled_;
