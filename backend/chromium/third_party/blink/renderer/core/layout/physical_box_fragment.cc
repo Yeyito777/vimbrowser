@@ -215,15 +215,19 @@ const PhysicalBoxFragment* PhysicalBoxFragment::Create(
   FragmentItemsBuilder* items_builder = builder->ItemsBuilder();
   bool has_fragment_items = items_builder && items_builder->Size();
 
-  size_t byte_size =
-      AdditionalByteSize(builder->children_.size(),
-                         has_fragment_items ? items_builder->Size() : 0);
+  const uint32_t geometry_mask =
+      (borders.IsZero() ? 0u : kBorders) | (padding.IsZero() ? 0u : kPadding) |
+      (scrollbar.IsZero() ? 0u : kScrollbar) |
+      (builder->Style().MayHaveMargin() ? kMargins : 0u) |
+      (inflow_bounds ? kInflowBounds : 0u);
+  size_t byte_size = AdditionalByteSize(
+      builder->children_.size(), has_fragment_items ? items_builder->Size() : 0,
+      geometry_mask);
 
   return MakeGarbageCollected<PhysicalBoxFragment>(
-      AdditionalBytes(byte_size), PassKey(), builder, has_scrollable_overflow,
-      scrollable_overflow, borders.IsZero() ? nullptr : &borders,
-      scrollbar.IsZero() ? nullptr : &scrollbar,
-      padding.IsZero() ? nullptr : &padding, inflow_bounds, has_fragment_items,
+      AdditionalBytes(byte_size), PassKey(), builder,
+      has_scrollable_overflow ? &scrollable_overflow : nullptr, geometry_mask,
+      borders, scrollbar, padding, inflow_bounds, has_fragment_items,
       block_or_line_writing_mode);
 }
 
@@ -231,19 +235,13 @@ const PhysicalBoxFragment* PhysicalBoxFragment::Create(
 const PhysicalBoxFragment* PhysicalBoxFragment::Clone(
     const PhysicalBoxFragment& other) {
   return MakeGarbageCollected<PhysicalBoxFragment>(
-      AdditionalBytes(other.CloneByteSize()), PassKey(), other,
-      other.HasScrollableOverflow(), other.ScrollableOverflow());
+      AdditionalBytes(other.CloneByteSize()), PassKey(), other);
 }
 
 // static
 const PhysicalBoxFragment* PhysicalBoxFragment::CloneWithPostLayoutFragments(
     const PhysicalBoxFragment& other) {
-  PhysicalRect scrollable_overflow = other.ScrollableOverflow();
-  bool has_scrollable_overflow = other.HasScrollableOverflow();
-
-  const auto* cloned_fragment = MakeGarbageCollected<PhysicalBoxFragment>(
-      AdditionalBytes(other.CloneByteSize()), PassKey(), other,
-      has_scrollable_overflow, scrollable_overflow);
+  const auto* cloned_fragment = Clone(other);
 
   // To ensure the fragment tree is consistent, use the post-layout fragment.
 #if DCHECK_IS_ON()
@@ -296,33 +294,19 @@ const PhysicalBoxFragment* PhysicalBoxFragment::CloneWithPostLayoutFragments(
   return cloned_fragment;
 }
 
-// static
-size_t PhysicalBoxFragment::AdditionalByteSize(wtf_size_t child_count,
-                                               wtf_size_t item_count) {
-  static_assert(alignof(PhysicalBoxFragment) >= alignof(FragmentItems));
-  // Counts are 32-bit and both supported platforms use 64-bit size_t.
-  static_assert(sizeof(size_t) > sizeof(wtf_size_t));
-  size_t bytes = sizeof(PhysicalFragmentLink) * child_count;
-  if (item_count) {
-    bytes = base::bits::AlignUp(bytes, alignof(FragmentItems)) +
-            FragmentItems::ByteSize(item_count);
-  }
-  return bytes;
-}
-
 size_t PhysicalBoxFragment::CloneByteSize() const {
   return AdditionalByteSize(base::checked_cast<wtf_size_t>(ChildLinks().size()),
-                            HasItems() ? Items()->Size() : 0);
+                            HasItems() ? Items()->Size() : 0, GeometryMask());
 }
 
 PhysicalBoxFragment::PhysicalBoxFragment(
     PassKey key,
     BoxFragmentBuilder* builder,
-    bool has_scrollable_overflow,
-    const PhysicalRect& scrollable_overflow,
-    const PhysicalBoxStrut* borders,
-    const PhysicalBoxStrut* scrollbar,
-    const PhysicalBoxStrut* padding,
+    const PhysicalRect* scrollable_overflow,
+    uint32_t geometry_mask,
+    const PhysicalBoxStrut& borders,
+    const PhysicalBoxStrut& scrollbar,
+    const PhysicalBoxStrut& padding,
     const std::optional<PhysicalRect>& inflow_bounds,
     bool has_fragment_items,
     WritingMode block_or_line_writing_mode)
@@ -331,6 +315,7 @@ PhysicalBoxFragment::PhysicalBoxFragment(
                        kFragmentBox,
                        builder->GetBoxType()),
       bit_field_(ConstHasFragmentItemsFlag::encode(has_fragment_items) |
+                 GeometryMaskValue::encode(geometry_mask) |
                  IsFragmentationContextRootFlag::encode(
                      builder->is_fragmentation_context_root_) |
                  IsMonolithicFlag::encode(builder->is_monolithic_) |
@@ -368,21 +353,43 @@ PhysicalBoxFragment::PhysicalBoxFragment(
 
   SetInkOverflowType(InkOverflow::Type::kNotSet);
 
+  static_assert(std::is_trivially_copyable_v<GeometrySlot>);
+  if (geometry_mask) {
+    // Initialize slots in GeometryFlag order. Margins are resolved by the
+    // container after this fragment has been built.
+    auto slots = MutableGeometrySlots();
+    size_t i = 0;
+    if (geometry_mask & kBorders) {
+      new (&slots[i++]) GeometrySlot{.strut = borders};
+    }
+    if (geometry_mask & kPadding) {
+      new (&slots[i++]) GeometrySlot{.strut = padding};
+    }
+    if (geometry_mask & kScrollbar) {
+      new (&slots[i++]) GeometrySlot{.strut = scrollbar};
+    }
+    if (geometry_mask & kMargins) {
+      new (&slots[i++]) GeometrySlot{.strut = {}};
+    }
+    if (geometry_mask & kInflowBounds) {
+      new (&slots[i++]) GeometrySlot{.rect = *inflow_bounds};
+    }
+    DCHECK_EQ(i, slots.size());
+  }
+
   wtf_size_t rare_fields_size =
-      has_scrollable_overflow + !!builder->frame_set_layout_data_ +
+      !!scrollable_overflow + !!builder->frame_set_layout_data_ +
       !!builder->mathml_paint_info_ + !!builder->table_grid_rect_ +
       !!builder->table_collapsed_borders_ +
       !!builder->table_collapsed_borders_geometry_ +
       !!builder->table_cell_column_index_ +
       (builder->table_section_row_offsets_.empty() ? 0 : 2) +
-      !!builder->page_name_ + !!borders + !!scrollbar + !!padding +
-      inflow_bounds.has_value() + !!builder->Style().MayHaveMargin();
+      !!builder->page_name_;
 
   if (rare_fields_size > 0 || !builder->table_column_geometries_.empty() ||
       !builder->reading_flow_nodes_.empty() || builder->gap_geometry_) {
     rare_data_ = MakeGarbageCollected<PhysicalFragmentRareData>(
-        has_scrollable_overflow ? &scrollable_overflow : nullptr, borders,
-        scrollbar, padding, inflow_bounds, *builder, rare_fields_size);
+        scrollable_overflow, *builder, rare_fields_size);
   }
 
   bit_field_.set<IsFirstForNodeFlag>(builder->is_first_for_node_);
@@ -424,11 +431,8 @@ PhysicalBoxFragment::PhysicalBoxFragment(
 #endif
 }
 
-PhysicalBoxFragment::PhysicalBoxFragment(
-    PassKey key,
-    const PhysicalBoxFragment& other,
-    bool has_scrollable_overflow,
-    const PhysicalRect& scrollable_overflow)
+PhysicalBoxFragment::PhysicalBoxFragment(PassKey key,
+                                         const PhysicalBoxFragment& other)
     : PhysicalFragment(other),
       bit_field_(other.bit_field_),
       first_baseline_(other.first_baseline_),
@@ -443,6 +447,11 @@ PhysicalBoxFragment::PhysicalBoxFragment(
   if (HasItems()) {
     auto* items = const_cast<FragmentItems*>(ComputeItemsAddress());
     new (items) FragmentItems(*other.ComputeItemsAddress());
+  }
+  if (GeometryMask()) {
+    const auto slots = other.GeometrySlots();
+    std::uninitialized_copy(slots.begin(), slots.end(),
+                            MutableGeometrySlots().begin());
   }
   if (other.rare_data_) {
     rare_data_ =
@@ -844,7 +853,10 @@ PhysicalBoxFragment::MutableForContainerLayout::MutableForContainerLayout(
 
 void PhysicalBoxFragment::MutableForContainerLayout::SetMargins(
     const PhysicalBoxStrut& margins) {
-  // This can be called even without rare_data_.
+  if (fragment_.GeometryMask() & kMargins) {
+    const_cast<GeometrySlot&>(fragment_.GetGeometry(kMargins)).strut = margins;
+    return;
+  }
   fragment_.EnsureRareField(FieldId::kMargins).margins = margins;
 }
 

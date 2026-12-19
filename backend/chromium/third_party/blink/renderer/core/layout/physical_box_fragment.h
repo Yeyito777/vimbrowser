@@ -5,6 +5,7 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_LAYOUT_PHYSICAL_BOX_FRAGMENT_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_LAYOUT_PHYSICAL_BOX_FRAGMENT_H_
 
+#include <bit>
 #include <optional>
 
 #include "base/dcheck_is_on.h"
@@ -51,23 +52,17 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   using PassKey = base::PassKey<PhysicalBoxFragment>;
   PhysicalBoxFragment(PassKey,
                       BoxFragmentBuilder* builder,
-                      bool has_scrollable_overflow,
-                      const PhysicalRect& scrollable_overflow,
-                      const PhysicalBoxStrut* borders,
-                      const PhysicalBoxStrut* scrollbar,
-                      const PhysicalBoxStrut* padding,
+                      const PhysicalRect* scrollable_overflow,
+                      uint32_t geometry_mask,
+                      const PhysicalBoxStrut& borders,
+                      const PhysicalBoxStrut& scrollbar,
+                      const PhysicalBoxStrut& padding,
                       const std::optional<PhysicalRect>& inflow_bounds,
                       bool has_fragment_items,
                       WritingMode block_or_line_writing_mode);
 
-  // Make a shallow copy. The child fragment pointers are just shallowly
-  // copied. Fragment *items* are cloned (but not box fragments associated with
-  // items), though. Additionally, the copy will set new overflow information,
-  // based on the parameters, rather than copying it from the original fragment.
-  PhysicalBoxFragment(PassKey,
-                      const PhysicalBoxFragment& other,
-                      bool has_scrollable_overflow,
-                      const PhysicalRect& scrollable_overflow);
+  // Copy the fragment items and geometry, sharing the referenced fragments.
+  PhysicalBoxFragment(PassKey, const PhysicalBoxFragment& other);
 
   ~PhysicalBoxFragment();
 
@@ -240,28 +235,17 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
     return GetRareField(FieldId::kScrollableOverflow);
   }
 
-  const PhysicalBoxStrut Borders() const {
-    if (const auto* field = GetRareField(FieldId::kBorders)) {
-      return field->borders;
-    }
-    return PhysicalBoxStrut();
-  }
+  const PhysicalBoxStrut Borders() const { return GetStrut(kBorders); }
 
-  const PhysicalBoxStrut Scrollbar() const {
-    if (const auto* field = GetRareField(FieldId::kScrollbar)) {
-      return field->scrollbar;
-    }
-    return PhysicalBoxStrut();
-  }
+  const PhysicalBoxStrut Scrollbar() const { return GetStrut(kScrollbar); }
 
-  const PhysicalBoxStrut Padding() const {
-    if (const auto* field = GetRareField(FieldId::kPadding)) {
-      return field->padding;
-    }
-    return PhysicalBoxStrut();
-  }
+  const PhysicalBoxStrut Padding() const { return GetStrut(kPadding); }
 
   const PhysicalBoxStrut Margins() const {
+    if (GeometryMask() & kMargins) {
+      return GetStrut(kMargins);
+    }
+    // An enclosing layout may assign margins to a marginless box.
     if (const auto* field = GetRareField(FieldId::kMargins)) {
       return field->margins;
     }
@@ -269,14 +253,10 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   }
 
   PhysicalOffset ContentOffset() const {
-    if (!HasBorders() && !HasPadding())
+    if (!(GeometryMask() & (kBorders | kPadding))) {
       return PhysicalOffset();
-    PhysicalOffset offset;
-    if (HasBorders())
-      offset += Borders().Offset();
-    if (HasPadding())
-      offset += Padding().Offset();
-    return offset;
+    }
+    return Borders().Offset() + Padding().Offset();
   }
 
   PhysicalRect ContentRect() const;
@@ -290,8 +270,8 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   // size and position of the grid instead.
   // This is used for scrollable overflow calculations.
   const std::optional<PhysicalRect> InflowBounds() const {
-    if (const auto* field = GetRareField(FieldId::kInflowBounds)) {
-      return field->inflow_bounds;
+    if (GeometryMask() & kInflowBounds) {
+      return GetGeometry(kInflowBounds).rect;
     }
     return std::nullopt;
   }
@@ -661,14 +641,75 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   bool IncludeBorderLeft() const {
     return bit_field_.get<IncludeBorderLeftFlag>();
   }
-  bool HasBorders() const { return !!GetRareField(FieldId::kBorders); }
-  bool HasPadding() const { return !!GetRareField(FieldId::kPadding); }
-  bool HasInflowBounds() const {
-    return !!GetRareField(FieldId::kInflowBounds);
+
+  // Borders, padding, scrollbars and inflow bounds never change. Reserve
+  // a margin slot when the style calls for one. This avoids a separate
+  // RareData object and tagged vector for ordinary styled boxes.
+  enum GeometryFlag : uint32_t {
+    kBorders = 1,
+    kPadding = 2,
+    kScrollbar = 4,
+    kMargins = 8,
+    kInflowBounds = 16,
+  };
+  using GeometryMaskValue = HasMovedChildrenFlag::
+      DefineNextValue<uint32_t, 5, BitFieldValueConstness::kConst>;
+  uint32_t GeometryMask() const { return bit_field_.get<GeometryMaskValue>(); }
+
+  union GeometrySlot {
+    PhysicalBoxStrut strut;
+    PhysicalRect rect;
+  };
+
+  static size_t GeometryOffset(wtf_size_t child_count, wtf_size_t item_count) {
+    static_assert(alignof(PhysicalBoxFragment) >= alignof(FragmentItems));
+    static_assert(alignof(PhysicalFragmentLink) >= alignof(GeometrySlot));
+    static_assert(alignof(FragmentItems) >= alignof(GeometrySlot));
+    static_assert(alignof(FragmentItem) >= alignof(GeometrySlot));
+    // Both supported platforms have 32-bit counts and 64-bit sizes.
+    static_assert(sizeof(size_t) > sizeof(wtf_size_t));
+    size_t bytes = sizeof(PhysicalFragmentLink) * child_count;
+    if (item_count) {
+      bytes = base::bits::AlignUp(bytes, alignof(FragmentItems)) +
+              FragmentItems::ByteSize(item_count);
+    }
+    return bytes;
   }
 
   static size_t AdditionalByteSize(wtf_size_t child_count,
-                                   wtf_size_t item_count);
+                                   wtf_size_t item_count,
+                                   uint32_t geometry_mask) {
+    return GeometryOffset(child_count, item_count) +
+           std::popcount(geometry_mask) * sizeof(GeometrySlot);
+  }
+
+  base::span<const GeometrySlot> GeometrySlots() const {
+    const auto* items = Items();
+    const size_t offset =
+        GeometryOffset(inline_child_count_, items ? items->Size() : 0);
+    // SAFETY: AdditionalByteSize reserves one slot per bit after child
+    // links and fragment items. These counts and the mask never change.
+    return UNSAFE_BUFFERS(
+        base::span(reinterpret_cast<const GeometrySlot*>(
+                       reinterpret_cast<const uint8_t*>(this + 1) + offset),
+                   static_cast<size_t>(std::popcount(GeometryMask()))));
+  }
+  base::span<GeometrySlot> MutableGeometrySlots() {
+    auto slots = GeometrySlots();
+    // SAFETY: Same storage as GeometrySlots().
+    return UNSAFE_BUFFERS(
+        base::span(const_cast<GeometrySlot*>(slots.data()), slots.size()));
+  }
+  const GeometrySlot& GetGeometry(GeometryFlag flag) const {
+    DCHECK(GeometryMask() & flag);
+    const size_t index = std::popcount(GeometryMask() & (flag - 1u));
+    return GeometrySlots()[index];
+  }
+  PhysicalBoxStrut GetStrut(GeometryFlag flag) const {
+    DCHECK_NE(flag, kInflowBounds);
+    return GeometryMask() & flag ? GetGeometry(flag).strut : PhysicalBoxStrut();
+  }
+
   size_t CloneByteSize() const;
 
   // The original child links live directly after this object. Only a change
@@ -784,7 +825,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   InkOverflow ink_overflow_;
   Member<GCedHeapVector<PhysicalFragmentLink>> resized_children_;
   const wtf_size_t inline_child_count_;
-  // Trailing storage: child links, then optional aligned FragmentItems.
+  // Trailing storage: child links, optional FragmentItems, then geometry.
 };
 
 template <>
