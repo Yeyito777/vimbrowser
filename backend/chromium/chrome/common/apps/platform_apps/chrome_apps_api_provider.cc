@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include "chrome/common/apps/platform_apps/api/api_features.h"
-#include "chrome/common/apps/platform_apps/api/generated_schemas.h"
 #include "chrome/common/apps/platform_apps/api/permission_features.h"
 #include "chrome/common/apps/platform_apps/chrome_apps_api_permissions.h"
 #include "chrome/grit/common_resources.h"
@@ -45,12 +44,14 @@ void ChromeAppsAPIProvider::AddAPIJSONSources(
   json_source->LoadJSON(IDR_CHROME_APP_API_FEATURES);
 }
 
+// vimbrowser: no Chrome Apps API has a schema any more (chrome.syncFileSystem,
+// the last one, is removed).
 bool ChromeAppsAPIProvider::IsAPISchemaGenerated(const std::string& name) {
-  return api::ChromeAppsGeneratedSchemas::IsGenerated(name);
+  return false;
 }
 
 std::string_view ChromeAppsAPIProvider::GetAPISchema(const std::string& name) {
-  return api::ChromeAppsGeneratedSchemas::Get(name);
+  return {};
 }
 
 void ChromeAppsAPIProvider::RegisterPermissions(

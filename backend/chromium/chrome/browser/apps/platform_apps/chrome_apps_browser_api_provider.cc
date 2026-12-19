@@ -4,7 +4,6 @@
 
 #include "chrome/browser/apps/platform_apps/chrome_apps_browser_api_provider.h"
 
-#include "chrome/browser/apps/platform_apps/api/generated_api_registration.h"
 
 namespace chrome_apps {
 
@@ -13,7 +12,7 @@ ChromeAppsBrowserAPIProvider::~ChromeAppsBrowserAPIProvider() = default;
 
 void ChromeAppsBrowserAPIProvider::RegisterExtensionFunctions(
     ExtensionFunctionRegistry* registry) {
-  api::ChromeAppsGeneratedFunctionRegistry::RegisterAll(registry);
+  // vimbrowser: no Chrome Apps API functions are left to register.
 }
 
 }  // namespace chrome_apps

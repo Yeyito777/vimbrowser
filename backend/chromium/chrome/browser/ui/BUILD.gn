@@ -1244,7 +1244,6 @@ static_library("ui") {
     deps += [
       "//chrome/browser/web_applications/extensions",
       "//google_apis/common",
-      "//google_apis/drive",
     ]
   }
 
@@ -2660,7 +2659,6 @@ static_library("ui") {
       "//apps",
       "//chrome/browser/apps:icon_standardizer",
       "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/apps/platform_apps/api",
       "//chrome/browser/extensions/api/omnibox",
       "//chrome/browser/policy:policy_util",
       "//chrome/browser/profiles",
@@ -2672,7 +2670,6 @@ static_library("ui") {
       "//chrome/browser/web_applications/app_service",
       "//chrome/browser/web_share_target",
       "//chrome/common/extensions/api",
-      "//components/drive",
       "//components/guest_view/browser",
       "//extensions/browser",
       "//extensions/browser/api/management",
@@ -2687,7 +2684,6 @@ static_library("ui") {
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     allow_circular_includes_from += [
       "//chrome/browser/apps/platform_apps",
-      "//chrome/browser/apps/platform_apps/api",
     ]
 
     sources += [
