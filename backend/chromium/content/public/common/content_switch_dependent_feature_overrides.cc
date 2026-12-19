@@ -4,7 +4,6 @@
 
 #include "content/public/common/content_switch_dependent_feature_overrides.h"
 
-#include "components/attribution_reporting/features.h"
 #include "content/common/features.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
@@ -118,30 +117,8 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
       {switches::kEnablePrivacySandboxAdsApis,
        std::cref(features::kPrivacySandboxAdsAPIsOverride),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(network::features::kInterestGroupStorage),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(blink::features::kFledge),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(blink::features::kAllowURNsInIframes),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(network::features::kBrowsingTopics),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(attribution_reporting::features::kConversionMeasurement),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(blink::features::kFencedFrames),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(network::features::kSharedStorageAPI),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(blink::features::kPrivateAggregationApi),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
+      // vimbrowser: the Privacy Sandbox web APIs are removed, so the switch no
+      // longer turns them on.
   };
 
   std::vector<base::FeatureList::FeatureOverrideInfo> overrides;

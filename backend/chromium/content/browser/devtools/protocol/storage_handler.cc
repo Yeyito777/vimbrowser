@@ -70,9 +70,9 @@
 #include "content/browser/devtools/protocol/storage.h"
 #include "content/browser/devtools/service_worker_devtools_agent_host.h"
 #include "content/browser/devtools/shared_worker_devtools_agent_host.h"
-#include "content/browser/interest_group/interest_group_manager_impl.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
+#include "content/browser/storage_partition_impl.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -89,7 +89,6 @@
 #include "storage/browser/quota/quota_override_handle.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
-#include "third_party/blink/public/common/interest_group/devtools_serialization.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/buckets/bucket_manager_host.mojom-shared.h"
 #include "third_party/blink/public/mojom/quota/quota_types.mojom.h"
@@ -450,12 +449,6 @@ void StorageHandler::SetRenderer(int process_host_id,
   RenderProcessHost* process = RenderProcessHost::FromID(process_host_id);
   StoragePartition* new_storage_partition =
       process ? process->GetStoragePartition() : nullptr;
-  if (interest_group_tracking_enabled_) {
-    // Transfer observer registration from old frame's StoragePartition to new;
-    // SetInterestGroupTrackingInternal() will handle any nulls.
-    SetInterestGroupTrackingInternal(storage_partition_, false);
-    SetInterestGroupTrackingInternal(new_storage_partition, true);
-  }
   storage_partition_ = new_storage_partition;
   frame_host_ = frame_host;
 }
@@ -918,14 +911,6 @@ StorageHandler::IndexedDBObserver* StorageHandler::GetIndexedDBObserver() {
   return indexed_db_observer_.get();
 }
 
-SharedStorageRuntimeManager* StorageHandler::GetSharedStorageRuntimeManager() {
-  if (!storage_partition_) {
-    return nullptr;
-  }
-  return static_cast<StoragePartitionImpl*>(storage_partition_)
-      ->GetSharedStorageRuntimeManager();
-}
-
 std::variant<protocol::Response, storage::SharedStorageManager*>
 StorageHandler::GetSharedStorageManager() {
   if (!storage_partition_) {
@@ -1078,85 +1063,6 @@ void StorageHandler::ClearTrustTokens(
       base::BindOnce(&SendClearTrustTokensStatus, std::move(callback)));
 }
 
-void StorageHandler::OnInterestGroupAccessed(
-    base::optional_ref<const std::string> auction_id,
-    base::Time access_time,
-    InterestGroupManagerImpl::InterestGroupObserver::AccessType type,
-    const url::Origin& owner_origin,
-    const std::string& name,
-    base::optional_ref<const url::Origin> component_seller_origin,
-    std::optional<double> bid,
-    base::optional_ref<const std::string> bid_currency) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  using AccessType =
-      InterestGroupManagerImpl::InterestGroupObserver::AccessType;
-  std::string type_enum;
-  switch (type) {
-    case AccessType::kJoin:
-      type_enum = Storage::InterestGroupAccessTypeEnum::Join;
-      break;
-    case AccessType::kLeave:
-      type_enum = Storage::InterestGroupAccessTypeEnum::Leave;
-      break;
-    case AccessType::kUpdate:
-      type_enum = Storage::InterestGroupAccessTypeEnum::Update;
-      break;
-    case AccessType::kLoaded:
-      type_enum = Storage::InterestGroupAccessTypeEnum::Loaded;
-      break;
-    case AccessType::kBid:
-      type_enum = Storage::InterestGroupAccessTypeEnum::Bid;
-      break;
-    case AccessType::kAdditionalBid:
-      type_enum = Storage::InterestGroupAccessTypeEnum::AdditionalBid;
-      break;
-    case AccessType::kWin:
-      type_enum = Storage::InterestGroupAccessTypeEnum::Win;
-      break;
-    case AccessType::kAdditionalBidWin:
-      type_enum = Storage::InterestGroupAccessTypeEnum::AdditionalBidWin;
-      break;
-    case AccessType::kClear:
-      type_enum = Storage::InterestGroupAccessTypeEnum::Clear;
-      break;
-    case AccessType::kTopLevelBid:
-      type_enum = Storage::InterestGroupAccessTypeEnum::TopLevelBid;
-      break;
-    case AccessType::kTopLevelAdditionalBid:
-      type_enum = Storage::InterestGroupAccessTypeEnum::TopLevelAdditionalBid;
-      break;
-  };
-  frontend_->InterestGroupAccessed(
-      access_time.InSecondsFSinceUnixEpoch(), type_enum,
-      owner_origin.Serialize(), name,
-      component_seller_origin.has_value()
-          ? std::optional<String>(component_seller_origin->Serialize())
-          : std::nullopt,
-      bid, bid_currency.CopyAsOptional(), auction_id.CopyAsOptional());
-}
-
-namespace {
-void SendGetInterestGroup(
-    std::unique_ptr<StorageHandler::GetInterestGroupDetailsCallback> callback,
-    std::optional<SingleStorageInterestGroup> storage_group) {
-  if (!storage_group) {
-    callback->sendFailure(Response::ServerError("Interest group not found"));
-    return;
-  }
-
-  base::DictValue ig_serialization =
-      SerializeInterestGroupForDevtools(storage_group.value()->interest_group);
-
-  // "joiningOrigin" is in StorageInterestGroup, not InterestGroup, so it needs
-  // to be added in separately.
-  ig_serialization.Set("joiningOrigin",
-                       storage_group.value()->joining_origin.Serialize());
-  callback->sendSuccess(
-      std::make_unique<base::DictValue>(std::move(ig_serialization)));
-}
-
-}  // namespace
-
 void StorageHandler::GetInterestGroupDetails(
     const std::string& owner_origin_string,
     const std::string& name,
@@ -1165,62 +1071,20 @@ void StorageHandler::GetInterestGroupDetails(
     callback->sendFailure(Response::InternalError());
     return;
   }
-
-  InterestGroupManagerImpl* manager = static_cast<InterestGroupManagerImpl*>(
-      storage_partition_->GetInterestGroupManager());
-  if (!manager) {
-    callback->sendFailure(
-        Response::ServerError("Interest group storage is disabled"));
-    return;
-  }
-
-  GURL owner_origin_url(owner_origin_string);
-  if (!owner_origin_url.is_valid()) {
-    callback->sendFailure(Response::ServerError("Invalid Owner Origin"));
-    return;
-  }
-  url::Origin owner_origin = url::Origin::Create(GURL(owner_origin_string));
-  DCHECK(!owner_origin.opaque());
-
-  manager->GetInterestGroup(
-      owner_origin, name,
-      base::BindOnce(&SendGetInterestGroup, std::move(callback)));
+  // vimbrowser: Protected Audience is removed.
+  callback->sendFailure(
+      Response::ServerError("Interest group storage is disabled"));
 }
 
 Response StorageHandler::SetInterestGroupTracking(bool enable) {
-  interest_group_tracking_enabled_ = enable;
-  return SetInterestGroupTrackingInternal(storage_partition_, enable);
-}
-
-Response StorageHandler::SetInterestGroupTrackingInternal(
-    StoragePartition* storage_partition,
-    bool enable) {
-  if (!storage_partition) {
+  if (!storage_partition_) {
     return Response::InternalError();
   }
-
-  InterestGroupManagerImpl* manager = static_cast<InterestGroupManagerImpl*>(
-      storage_partition->GetInterestGroupManager());
-  if (!manager) {
-    return Response::ServerError("Interest group storage is disabled.");
-  }
-
-  if (enable) {
-    // Only add if we are not already registered as an observer. We only
-    // observe the interest group manager, so if we're observing anything then
-    // we are already registered.
-    if (!InterestGroupManagerImpl::InterestGroupObserver::IsInObserverList()) {
-      manager->AddInterestGroupObserver(this);
-    }
-  } else {
-    // Removal doesn't care if we are not registered.
-    manager->RemoveInterestGroupObserver(this);
-  }
-  return Response::Success();
+  // vimbrowser: Protected Audience is removed.
+  return Response::ServerError("Interest group storage is disabled.");
 }
 
 Response StorageHandler::SetInterestGroupAuctionTracking(bool enable) {
-  interest_group_auction_tracking_enabled_ = enable;
   return Response::Success();
 }
 
@@ -1477,21 +1341,9 @@ void StorageHandler::ClearSharedStorageEntries(
 }
 
 Response StorageHandler::SetSharedStorageTracking(bool enable) {
-  // FIXME: this should remember the state and restore it
-  // once the StorageRunTimeManager or the storage partition is available.
+  // vimbrowser: Shared Storage is removed.
   if (enable) {
-    auto* manager = GetSharedStorageRuntimeManager();
-    if (!manager) {
-      return Response::ServerError("Shared storage is disabled.");
-    }
-    // Only enable tracking if this handler is associated with a main render
-    // frame host, and if tracking isn't already enabled.
-    if (frame_host_ && frame_host_->IsOutermostMainFrame() &&
-        !shared_storage_observation_.IsObserving()) {
-      shared_storage_observation_.Observe(manager);
-    }
-  } else {
-    shared_storage_observation_.Reset();
+    return Response::ServerError("Shared storage is disabled.");
   }
   return Response::Success();
 }
@@ -1522,230 +1374,6 @@ void StorageHandler::ResetSharedStorageBudget(
       base::BindOnce(
           &DispatchSharedStorageCallback<ResetSharedStorageBudgetCallback>,
           std::move(callback)));
-}
-
-GlobalRenderFrameHostId StorageHandler::AssociatedFrameHostId() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return frame_host_ ? frame_host_->GetGlobalId() : GlobalRenderFrameHostId();
-}
-
-bool StorageHandler::ShouldReceiveAllSharedStorageReports() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return false;
-}
-
-namespace {
-
-std::string GetFrameTokenFromGlobalRenderFrameHostId(
-    GlobalRenderFrameHostId frame_id) {
-  auto* rfh = frame_id ? RenderFrameHostImpl::FromID(frame_id) : nullptr;
-  return rfh ? rfh->devtools_frame_token().ToString() : std::string();
-}
-
-const char* GetSharedStorageAccessMethodEnum(
-    SharedStorageRuntimeManager::SharedStorageObserverInterface::AccessMethod
-        method) {
-  using AccessMethod =
-      SharedStorageRuntimeManager::SharedStorageObserverInterface::AccessMethod;
-  switch (method) {
-    case AccessMethod::kAddModule:
-      return Storage::SharedStorageAccessMethodEnum::AddModule;
-    case AccessMethod::kCreateWorklet:
-      return Storage::SharedStorageAccessMethodEnum::CreateWorklet;
-    case AccessMethod::kSelectURL:
-      return Storage::SharedStorageAccessMethodEnum::SelectURL;
-    case AccessMethod::kRun:
-      return Storage::SharedStorageAccessMethodEnum::Run;
-    case AccessMethod::kBatchUpdate:
-      return Storage::SharedStorageAccessMethodEnum::BatchUpdate;
-    case AccessMethod::kSet:
-      return Storage::SharedStorageAccessMethodEnum::Set;
-    case AccessMethod::kAppend:
-      return Storage::SharedStorageAccessMethodEnum::Append;
-    case AccessMethod::kDelete:
-      return Storage::SharedStorageAccessMethodEnum::Delete;
-    case AccessMethod::kClear:
-      return Storage::SharedStorageAccessMethodEnum::Clear;
-    case AccessMethod::kGet:
-      return Storage::SharedStorageAccessMethodEnum::Get;
-    case AccessMethod::kKeys:
-      return Storage::SharedStorageAccessMethodEnum::Keys;
-    case AccessMethod::kValues:
-      return Storage::SharedStorageAccessMethodEnum::Values;
-    case AccessMethod::kEntries:
-      return Storage::SharedStorageAccessMethodEnum::Entries;
-    case AccessMethod::kLength:
-      return Storage::SharedStorageAccessMethodEnum::Length;
-    case AccessMethod::kRemainingBudget:
-      return Storage::SharedStorageAccessMethodEnum::RemainingBudget;
-  };
-  NOTREACHED();
-}
-
-}  // namespace
-
-void StorageHandler::OnSharedStorageAccessed(
-    base::Time access_time,
-    blink::SharedStorageAccessScope scope,
-    SharedStorageRuntimeManager::SharedStorageObserverInterface::AccessMethod
-        method,
-    GlobalRenderFrameHostId main_frame_id,
-    const std::string& owner_origin,
-    const SharedStorageEventParams& params) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  using AccessScope = blink::SharedStorageAccessScope;
-
-  std::string scope_enum;
-  switch (scope) {
-    case AccessScope::kWindow:
-      scope_enum = Storage::SharedStorageAccessScopeEnum::Window;
-      break;
-    case AccessScope::kSharedStorageWorklet:
-      scope_enum = Storage::SharedStorageAccessScopeEnum::SharedStorageWorklet;
-      break;
-    case AccessScope::kProtectedAudienceWorklet:
-      scope_enum =
-          Storage::SharedStorageAccessScopeEnum::ProtectedAudienceWorklet;
-      break;
-    case AccessScope::kHeader:
-      scope_enum = Storage::SharedStorageAccessScopeEnum::Header;
-      break;
-  };
-
-  auto protocol_params =
-      protocol::Storage::SharedStorageAccessParams::Create().Build();
-
-  if (params.script_source_url) {
-    protocol_params->SetScriptSourceUrl(*params.script_source_url);
-  }
-  if (params.data_origin) {
-    protocol_params->SetDataOrigin(*params.data_origin);
-  }
-  if (params.operation_name) {
-    protocol_params->SetOperationName(*params.operation_name);
-  }
-  if (params.operation_id) {
-    protocol_params->SetOperationId(base::NumberToString(*params.operation_id));
-  }
-  if (params.keep_alive) {
-    protocol_params->SetKeepAlive(*params.keep_alive);
-  }
-  if (params.serialized_data) {
-    protocol_params->SetSerializedData(*params.serialized_data);
-  }
-  if (params.urn_uuid) {
-    protocol_params->SetUrnUuid(*params.urn_uuid);
-  }
-  if (params.key) {
-    protocol_params->SetKey(*params.key);
-  }
-  if (params.value) {
-    protocol_params->SetValue(*params.value);
-  }
-  if (params.ignore_if_present) {
-    protocol_params->SetIgnoreIfPresent(*params.ignore_if_present);
-  }
-  if (params.worklet_ordinal) {
-    protocol_params->SetWorkletOrdinal(*params.worklet_ordinal);
-  }
-  if (!params.worklet_devtools_token.is_empty()) {
-    protocol_params->SetWorkletTargetId(
-        params.worklet_devtools_token.ToString());
-  }
-  if (params.with_lock) {
-    protocol_params->SetWithLock(*params.with_lock);
-  }
-  if (params.batch_update_id) {
-    protocol_params->SetBatchUpdateId(
-        base::NumberToString(*params.batch_update_id));
-  }
-  if (params.batch_size) {
-    protocol_params->SetBatchSize(*params.batch_size);
-  }
-
-  if (params.private_aggregation_config) {
-    auto protocol_private_aggregation_config =
-        protocol::Storage::SharedStoragePrivateAggregationConfig::Create()
-            .SetFilteringIdMaxBytes(params.private_aggregation_config->config
-                                        ->filtering_id_max_bytes)
-            .Build();
-    if (params.private_aggregation_config->config
-            ->aggregation_coordinator_origin) {
-      protocol_private_aggregation_config->SetAggregationCoordinatorOrigin(
-          params.private_aggregation_config->config
-              ->aggregation_coordinator_origin->Serialize());
-    }
-    if (params.private_aggregation_config->config->context_id) {
-      protocol_private_aggregation_config->SetContextId(
-          params.private_aggregation_config->config->context_id.value());
-    }
-    if (params.private_aggregation_config->config->max_contributions) {
-      protocol_private_aggregation_config->SetMaxContributions(
-          params.private_aggregation_config->config->max_contributions.value());
-    }
-
-    protocol_params->SetPrivateAggregationConfig(
-        std::move(protocol_private_aggregation_config));
-  }
-
-  if (params.urls_with_metadata) {
-    auto protocol_urls = std::make_unique<
-        protocol::Array<protocol::Storage::SharedStorageUrlWithMetadata>>();
-
-    for (const auto& url_with_metadata : *params.urls_with_metadata) {
-      auto reporting_metadata = std::make_unique<
-          protocol::Array<protocol::Storage::SharedStorageReportingMetadata>>();
-
-      for (const auto& metadata_pair : url_with_metadata.reporting_metadata) {
-        auto reporting_pair =
-            protocol::Storage::SharedStorageReportingMetadata::Create()
-                .SetEventType(metadata_pair.first)
-                .SetReportingUrl(metadata_pair.second)
-                .Build();
-        reporting_metadata->push_back(std::move(reporting_pair));
-      }
-
-      auto protocol_url =
-          protocol::Storage::SharedStorageUrlWithMetadata::Create()
-              .SetUrl(url_with_metadata.url)
-              .SetReportingMetadata(std::move(reporting_metadata))
-              .Build();
-      protocol_urls->push_back(std::move(protocol_url));
-    }
-
-    protocol_params->SetUrlsWithMetadata(std::move(protocol_urls));
-  }
-
-  frontend_->SharedStorageAccessed(
-      access_time.InSecondsFSinceUnixEpoch(), scope_enum,
-      GetSharedStorageAccessMethodEnum(method),
-      GetFrameTokenFromGlobalRenderFrameHostId(main_frame_id), owner_origin,
-      net::SchemefulSite(GURL(owner_origin)).Serialize(),
-      std::move(protocol_params));
-}
-
-void StorageHandler::OnSharedStorageSelectUrlUrnUuidGenerated(
-    const GURL& urn_uuid) {}
-void StorageHandler::OnSharedStorageSelectUrlConfigPopulated(
-    const std::optional<FencedFrameConfig>& config) {}
-
-void StorageHandler::OnSharedStorageWorkletOperationExecutionFinished(
-    base::Time finished_time,
-    base::TimeDelta execution_time,
-    SharedStorageRuntimeManager::SharedStorageObserverInterface::AccessMethod
-        method,
-    int operation_id,
-    const base::UnguessableToken& worklet_devtools_token,
-    GlobalRenderFrameHostId main_frame_id,
-    const std::string& owner_origin) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  frontend_->SharedStorageWorkletOperationExecutionFinished(
-      finished_time.InSecondsFSinceUnixEpoch(), execution_time.InMicroseconds(),
-      GetSharedStorageAccessMethodEnum(method),
-      base::NumberToString(operation_id), worklet_devtools_token.ToString(),
-      GetFrameTokenFromGlobalRenderFrameHostId(main_frame_id), owner_origin);
 }
 
 DispatchResponse StorageHandler::SetStorageBucketTracking(
@@ -2535,62 +2163,6 @@ Response StorageHandler::SetAttributionReportingTracking(bool enable) {
   return Response::Success();
 }
 
-void StorageHandler::NotifyInterestGroupAuctionEventOccurred(
-    base::Time event_time,
-    content::InterestGroupAuctionEventType type,
-    const std::string& unique_auction_id,
-    base::optional_ref<const std::string> parent_auction_id,
-    const base::DictValue& auction_config) {
-  if (!interest_group_auction_tracking_enabled_) {
-    return;
-  }
-  std::string type_enum;
-  switch (type) {
-    case content::InterestGroupAuctionEventType::kStarted:
-      type_enum = Storage::InterestGroupAuctionEventTypeEnum::Started;
-      break;
-    case content::InterestGroupAuctionEventType::kConfigResolved:
-      type_enum = Storage::InterestGroupAuctionEventTypeEnum::ConfigResolved;
-      break;
-  };
-  frontend_->InterestGroupAuctionEventOccurred(
-      event_time.InSecondsFSinceUnixEpoch(), type_enum, unique_auction_id,
-      parent_auction_id.CopyAsOptional(),
-      std::make_unique<base::DictValue>(auction_config.Clone()));
-}
-
-void StorageHandler::NotifyInterestGroupAuctionNetworkRequestCreated(
-    content::InterestGroupAuctionFetchType type,
-    const std::string& request_id,
-    const std::vector<std::string>& devtools_auction_ids) {
-  if (!interest_group_auction_tracking_enabled_) {
-    return;
-  }
-  std::string type_enum;
-  switch (type) {
-    case content::InterestGroupAuctionFetchType::kBidderJs:
-      type_enum = Storage::InterestGroupAuctionFetchTypeEnum::BidderJs;
-      break;
-    case content::InterestGroupAuctionFetchType::kBidderWasm:
-      type_enum = Storage::InterestGroupAuctionFetchTypeEnum::BidderWasm;
-      break;
-    case content::InterestGroupAuctionFetchType::kSellerJs:
-      type_enum = Storage::InterestGroupAuctionFetchTypeEnum::SellerJs;
-      break;
-    case content::InterestGroupAuctionFetchType::kBidderTrustedSignals:
-      type_enum =
-          Storage::InterestGroupAuctionFetchTypeEnum::BidderTrustedSignals;
-      break;
-    case content::InterestGroupAuctionFetchType::kSellerTrustedSignals:
-      type_enum =
-          Storage::InterestGroupAuctionFetchTypeEnum::SellerTrustedSignals;
-      break;
-  };
-  frontend_->InterestGroupAuctionNetworkRequestCreated(
-      type_enum, request_id,
-      std::make_unique<std::vector<std::string>>(devtools_auction_ids));
-}
-
 Response StorageHandler::SetProtectedAudienceKAnonymity(
     const std::string& in_owner_origin,
     const std::string& in_group_name,
@@ -2603,22 +2175,8 @@ Response StorageHandler::SetProtectedAudienceKAnonymity(
     return Response::ServerError("owner origin must be on a .test domain");
   }
 
-  std::vector<std::string> hashes;
-  for (const auto& in_hash : *in_hashes) {
-    hashes.emplace_back(base::as_string_view(in_hash));
-  }
-
-  InterestGroupManagerImpl* manager = static_cast<InterestGroupManagerImpl*>(
-      storage_partition_->GetInterestGroupManager());
-  if (!manager) {
-    return Response::ServerError("Protected Audience not enabled");
-  }
-  manager->UpdateKAnonymity(
-      blink::InterestGroupKey(std::move(owner_origin), in_group_name),
-      /*positive_hashed_keys=*/std::move(hashes),
-      /*update_time=*/base::Time::Now(),
-      /*replace_existing_values=*/true);
-  return Response::Success();
+  // vimbrowser: Protected Audience is removed.
+  return Response::ServerError("Protected Audience not enabled");
 }
 
 }  // namespace protocol

@@ -33,13 +33,13 @@
 #include "content/browser/devtools/devtools_manager.h"
 #include "content/browser/devtools/protocol/devtools_download_manager_delegate.h"
 #include "content/browser/gpu/gpu_process_host.h"
-#include "content/browser/interest_group/interest_group_manager_impl.h"
 #include "content/browser/permissions/permission_controller_impl.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/download_item_utils.h"
+#include "content/public/browser/interest_group_manager.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_switches.h"
 #include "net/base/filename_util.h"
@@ -735,22 +735,8 @@ void BrowserHandler::AddPrivacySandboxCoordinatorKeyConfig(
   }
 
   CHECK(api.has_value());
-  static_cast<InterestGroupManagerImpl*>(
-      browser_context->GetDefaultStoragePartition()->GetInterestGroupManager())
-      ->AddTrustedServerKeysDebugOverride(
-          *api, coordinator_origin, in_key_config,
-          base::BindOnce(
-              [](std::unique_ptr<AddPrivacySandboxCoordinatorKeyConfigCallback>
-                     callback,
-                 std::optional<std::string> maybe_error) {
-                if (maybe_error.has_value()) {
-                  callback->sendFailure(
-                      Response::InvalidParams(std::move(maybe_error).value()));
-                } else {
-                  callback->sendSuccess();
-                }
-              },
-              std::move(callback)));
+  // vimbrowser: Protected Audience is removed.
+  callback->sendFailure(Response::ServerError("Protected Audience is removed"));
 }
 
 void BrowserHandler::OnDownloadUpdated(download::DownloadItem* item) {

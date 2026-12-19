@@ -38,9 +38,6 @@
 #include "content/browser/devtools/protocol/network_handler.h"
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
 #include "content/browser/fenced_frame/fenced_frame_config.h"
-#include "content/browser/interest_group/interest_group_pa_report_util.h"
-#include "content/browser/private_aggregation/private_aggregation_budget_key.h"
-#include "content/browser/private_aggregation/private_aggregation_manager.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
@@ -907,11 +904,8 @@ void FencedFrameReporter::SendPrivateAggregationRequestsForEventInternal(
     return;
   }
 
-  SplitContributionsIntoBatchesThenSendToHost(
-      /*requests=*/std::move(it->second), *private_aggregation_manager_,
-      /*reporting_origin=*/winner_origin_.value(),
-      /*aggregation_coordinator_origin=*/winner_aggregation_coordinator_origin_,
-      main_frame_origin_);
+  // vimbrowser: Protected Audience and Private Aggregation are removed, so the
+  // requests are dropped.
 
   // Remove the entry of key `pa_event_type` from
   // `private_aggregation_event_map_` to avoid possibly sending the same

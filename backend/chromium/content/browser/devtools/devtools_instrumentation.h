@@ -18,7 +18,6 @@
 #include "content/browser/devtools/devtools_device_request_prompt_info.h"
 #include "content/browser/devtools/devtools_throttle_handle.h"
 #include "content/browser/devtools/protocol/emulation_handler.h"
-#include "content/browser/interest_group/devtools_enums.h"
 #include "content/browser/preloading/prefetch/prefetch_status.h"
 #include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/common/content_export.h"
@@ -108,13 +107,6 @@ struct DevtoolsOverriddenOutputParams {
   bool user_agent_overridden = false;
   bool accept_language_overridden = false;
 };
-
-// Applies network request overrides to the auction worklet's network
-// request. Will set `network_instrumentation_enabled` to true if there is a
-// network handler listening. Also handles whether cache is disabled or not.
-void ApplyAuctionNetworkRequestOverrides(FrameTreeNode* frame_tree_node,
-                                         network::ResourceRequest* request,
-                                         bool* network_instrumentation_enabled);
 
 // If this function overrides the `User-Agent` header value, it sets
 // `devtools_user_agent_overridden` to true; otherwise, false. If
@@ -246,38 +238,6 @@ void OnFetchKeepAliveRequestComplete(
     FrameTreeNode* frame_tree_node,
     const std::string& request_id,
     const network::URLLoaderCompletionStatus& status);
-
-void OnAuctionWorkletNetworkRequestWillBeSent(
-    FrameTreeNodeId frame_tree_node_id,
-    const network::ResourceRequest& request,
-    base::TimeTicks timestamp);
-
-void OnAuctionWorkletNetworkResponseReceived(
-    FrameTreeNodeId frame_tree_node_id,
-    const std::string& request_id,
-    const std::string& loader_id,
-    const GURL& request_url,
-    const network::mojom::URLResponseHead& headers);
-
-void OnAuctionWorkletNetworkRequestComplete(
-    FrameTreeNodeId frame_tree_node_id,
-    const std::string& request_id,
-    const network::URLLoaderCompletionStatus& status);
-
-bool NeedInterestGroupAuctionEvents(FrameTreeNodeId frame_tree_node_id);
-
-void OnInterestGroupAuctionEventOccurred(
-    FrameTreeNodeId frame_tree_node_id,
-    base::Time event_time,
-    InterestGroupAuctionEventType type,
-    const std::string& unique_auction_id,
-    base::optional_ref<const std::string> parent_auction_id,
-    const base::DictValue& auction_config);
-void OnInterestGroupAuctionNetworkRequestCreated(
-    FrameTreeNodeId frame_tree_node_id,
-    InterestGroupAuctionFetchType type,
-    const std::string& request_id,
-    const std::vector<std::string>& devtools_auction_ids);
 
 bool ShouldBypassCSP(const NavigationRequest& nav_request);
 bool ShouldBypassCertificateErrors();
