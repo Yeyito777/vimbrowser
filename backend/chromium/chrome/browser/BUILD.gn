@@ -1145,7 +1145,6 @@ static_library("browser") {
 
     # Circular dependency due to SystemNetworkContextManager.
     "//chrome/browser/image_fetcher",
-    "//chrome/browser/profiling_host",
 
     # TODO(crbug.com/417228688): Remove this circular dependency when c/b/profiles/profile_manager.h
     # gets modularized.
@@ -1368,8 +1367,6 @@ static_library("browser") {
     "//chrome/browser/devtools",
     "//chrome/browser/diagnostics",
     "//chrome/browser/diagnostics:impl",
-    "//chrome/browser/domain_reliability",
-    "//chrome/browser/domain_reliability:impl",
     "//chrome/browser/download",
     "//chrome/browser/download:status_text_builder_utils",
     "//chrome/browser/engagement",
@@ -1467,7 +1464,6 @@ static_library("browser") {
     "//chrome/browser/profiles:profiles_extra_parts_impl",
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/profiles/keep_alive:impl",
-    "//chrome/browser/profiling_host",
     "//chrome/browser/reading_list",
     "//chrome/browser/reduce_accept_language",
     "//chrome/browser/reduce_accept_language:impl",
@@ -1660,7 +1656,6 @@ static_library("browser") {
     "//components/data_sharing/public:personal_collaboration_data",
     "//components/device_event_log",
     "//components/device_signals/core/browser",
-    "//components/domain_reliability",
     "//components/domain_reliability:prefs",
     "//components/download/content/factory",
     "//components/download/content/public",
@@ -1697,8 +1692,6 @@ static_library("browser") {
     "//components/guest_view/buildflags",
     "//components/handoff",
     "//components/headless/select_file_dialog",
-    "//components/heap_profiling/in_process",
-    "//components/heap_profiling/in_process:mojom",
     "//components/history/content/browser",
     "//components/history/core/browser",
     "//components/history/core/common",
@@ -1856,15 +1849,11 @@ static_library("browser") {
     "//components/security_interstitials/core:unsafe_resource",
     "//components/security_state/content",
     "//components/security_state/core",
-    "//components/segmentation_platform/embedder",
-    "//components/segmentation_platform/embedder/default_model",
     "//components/segmentation_platform/embedder/home_modules:constants",
-    "//components/segmentation_platform/internal",
-    "//components/segmentation_platform/internal/proto",
+    "//components/segmentation_platform/internal:dummy",
     "//components/segmentation_platform/public",
     "//components/send_tab_to_self",
     "//components/services/app_service",
-    "//components/services/heap_profiling",
     "//components/services/patch/content",
     "//components/services/quarantine",
     "//components/services/quarantine/public/mojom",

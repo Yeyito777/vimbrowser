@@ -85,7 +85,6 @@
 #include "components/feed/feed_feature_list.h"
 #include "components/grit/components_scaled_resources.h"
 #include "components/guest_view/buildflags/buildflags.h"
-#include "components/heap_profiling/in_process/heap_profiler_controller.h"
 #include "components/history_clusters/core/config.h"
 #include "components/metrics/call_stacks/call_stack_profile_builder.h"
 #include "components/network_hints/renderer/web_prescient_networking_impl.h"
@@ -491,14 +490,8 @@ void ChromeContentRendererClient::RenderThreadStarted() {
   // This doesn't work in single-process mode.
   if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kSingleProcess)) {
-    const auto* heap_profiler_controller =
-        heap_profiling::HeapProfilerController::GetInstance();
-    // The HeapProfilerController should have been created in
-    // ChromeMainDelegate::PostEarlyInitialization.
-    CHECK(heap_profiler_controller);
     if (ThreadProfilerConfiguration::Get()
-            ->IsProfilerEnabledForCurrentProcess() ||
-        heap_profiler_controller->IsEnabled()) {
+            ->IsProfilerEnabledForCurrentProcess()) {
       sampling_profiler::ThreadProfiler::SetMainThreadTaskRunner(
           base::SingleThreadTaskRunner::GetCurrentDefault());
       mojo::PendingRemote<metrics::mojom::CallStackProfileCollector> collector;

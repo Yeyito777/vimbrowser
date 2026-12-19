@@ -14,7 +14,6 @@
 #include "chrome/browser/sync/session_sync_service_factory.h"
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "components/pref_registry/pref_registry_syncable.h"
-#include "components/segmentation_platform/embedder/home_modules/home_modules_card_registry.h"
 #include "components/segmentation_platform/internal/dummy_segmentation_platform_service.h"
 #include "content/public/browser/browser_context.h"
 
@@ -24,10 +23,6 @@
 // kSegmentationPlatformFeature is disabled.
 
 namespace segmentation_platform {
-namespace {
-const char kSegmentationHomeModulesCardRegistryDataKey[] =
-    "segmentation_home_modules_card_registry";
-}  // namespace
 
 SegmentationPlatformServiceFactory*
 SegmentationPlatformServiceFactory::GetInstance() {
@@ -64,11 +59,6 @@ SegmentationPlatformServiceFactory::SegmentationPlatformServiceFactory()
 SegmentationPlatformServiceFactory::~SegmentationPlatformServiceFactory() =
     default;
 
-void SegmentationPlatformServiceFactory::RegisterProfilePrefs(
-    user_prefs::PrefRegistrySyncable* registry) {
-  home_modules::HomeModulesCardRegistry::RegisterProfilePrefs(registry);
-}
-
 std::unique_ptr<KeyedService>
 SegmentationPlatformServiceFactory::BuildServiceInstanceForBrowserContext(
     content::BrowserContext* context) const {
@@ -76,21 +66,6 @@ SegmentationPlatformServiceFactory::BuildServiceInstanceForBrowserContext(
     return nullptr;
   }
   return std::make_unique<DummySegmentationPlatformService>();
-}
-
-// static
-home_modules::HomeModulesCardRegistry*
-SegmentationPlatformServiceFactory::GetHomeModulesCardRegistry(
-    content::BrowserContext* context) {
-  CHECK(!context->IsOffTheRecord());
-  Profile* profile = Profile::FromBrowserContext(context);
-  SegmentationPlatformService* service = GetForProfile(profile);
-  if (!service) {
-    return nullptr;
-  }
-  return static_cast<
-      segmentation_platform::home_modules::HomeModulesCardRegistry*>(
-      service->GetUserData(kSegmentationHomeModulesCardRegistryDataKey));
 }
 
 }  // namespace segmentation_platform

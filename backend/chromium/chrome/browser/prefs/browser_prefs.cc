@@ -151,8 +151,6 @@
 #include "components/search_engines/template_url_prepopulate_data.h"
 #include "components/security_interstitials/content/insecure_form_blocking_page.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
-#include "components/segmentation_platform/embedder/default_model/device_switcher_result_dispatcher.h"
-#include "components/segmentation_platform/public/segmentation_platform_service.h"
 #include "components/sessions/core/session_id_generator.h"
 #include "components/send_tab_to_self/pref_names.h"
 #include "components/sharing_message/pref_names.h"
@@ -900,8 +898,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   safe_browsing::RegisterLocalStatePrefs(registry);
   search_engines::SearchEngineChoiceService::RegisterLocalStatePrefs(registry);
   secure_origin_allowlist::RegisterPrefs(registry);
-  segmentation_platform::SegmentationPlatformService::RegisterLocalStatePrefs(
-      registry);
   SerialPolicyAllowedPorts::RegisterPrefs(registry);
   HidPolicyAllowedDevices::RegisterLocalStatePrefs(registry);
   sessions::SessionIdGenerator::RegisterPrefs(registry);
@@ -1125,10 +1121,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   registry->RegisterBooleanPref(
       blocked_content::prefs::kAbusiveExperienceInterventionEnforce, true);
   security_interstitials::InsecureFormBlockingPage::RegisterProfilePrefs(
-      registry);
-  segmentation_platform::SegmentationPlatformService::RegisterProfilePrefs(
-      registry);
-  segmentation_platform::DeviceSwitcherResultDispatcher::RegisterProfilePrefs(
       registry);
   SessionStartupPref::RegisterProfilePrefs(registry);
   // vimbrowser: SharingSyncPreference is not built; keep its prefs registered.

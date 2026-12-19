@@ -36,7 +36,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/domain_reliability/service_factory.h"
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service.h"
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service_factory.h"
 #include "chrome/browser/net/system_network_context_manager.h"
@@ -146,28 +145,8 @@
 #include "components/unexportable_keys/mojom/unexportable_key_service_proxy_impl.h"  // nogncheck
 #endif
 
-#include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
-#include "components/domain_reliability/domain_reliability_prefs.h"
-
-class ChromeDomainReliabilityDelegate
-    : public domain_reliability::DomainReliabilityServiceDelegate {
- public:
-  ChromeDomainReliabilityDelegate() = default;
-  ~ChromeDomainReliabilityDelegate() override = default;
-
-  bool IsDomainReliabilityAllowed() const override {
-    return g_browser_process->local_state()->GetBoolean(
-        domain_reliability::prefs::kDomainReliabilityAllowedByPolicy);
-  }
-
-  bool IsMetricsAndCrashReportingEnabled() const override {
-    return ChromeMetricsServiceAccessor::IsMetricsAndCrashReportingEnabled();
-  }
-};
 
 namespace {
-
-bool* g_discard_domain_reliability_uploads_for_testing = nullptr;
 
 const char kHttpCacheFinchExperimentGroups[] =
     "profile_network_context_service.http_cache_finch_experiment_groups";
@@ -1056,9 +1035,7 @@ void ProfileNetworkContextService::FlushProxyConfigMonitorForTesting() {
 }
 
 void ProfileNetworkContextService::SetDiscardDomainReliabilityUploadsForTesting(
-    bool value) {
-  g_discard_domain_reliability_uploads_for_testing = new bool(value);
-}
+    bool value) {}
 
 
 std::unique_ptr<net::ClientCertStore>
@@ -1263,17 +1240,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
   network_context_params->ct_policy = GetCTPolicy();
   cert_verifier_creation_params->ct_policy = GetCTPolicy();
 
-  ChromeDomainReliabilityDelegate delegate;
-  if (domain_reliability::ShouldCreateService(&delegate)) {
-    network_context_params->enable_domain_reliability = true;
-    network_context_params->domain_reliability_upload_reporter =
-        domain_reliability::kUploadReporterString;
-    network_context_params->discard_domain_reliablity_uploads =
-        g_discard_domain_reliability_uploads_for_testing
-            ? *g_discard_domain_reliability_uploads_for_testing
-            : !g_browser_process->local_state()->GetBoolean(
-                  metrics::prefs::kMetricsReportingEnabled);
-  }
 
 
   // TODO(crbug.com/40928765): check to see if IsManaged() ensures the pref

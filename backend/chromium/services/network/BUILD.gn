@@ -333,7 +333,6 @@ component("network_service") {
     "//build:chromecast_buildflags",
     "//components/content_settings/core/common",
     "//components/cookie_config",
-    "//components/domain_reliability",
     "//components/enterprise/buildflags",
     "//components/network_session_configurator/browser",
     "//components/network_session_configurator/common",

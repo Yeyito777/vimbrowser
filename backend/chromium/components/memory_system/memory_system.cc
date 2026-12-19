@@ -34,11 +34,6 @@
 #endif
 
 #if HEAP_PROFILING_SUPPORTED
-#include "components/heap_profiling/in_process/heap_profiler_controller.h"  // nogncheck
-#include "components/services/heap_profiling/public/cpp/profiling_client.h"  // nogncheck
-#endif
-
-#if HEAP_PROFILING_SUPPORTED
 // If profiling is not supported, the PoissonAllocationSampler is removed from
 // base, which causes linker errors. Since we need it only for the dispatcher,
 // we include it only if both, dispatcher and heap-profiling, are enabled.
@@ -120,9 +115,6 @@ struct MemorySystem::Impl {
   bool DispatcherIncludesAllocationTraceRecorder(
       const DispatcherParameters& dispatcher_parameters);
 #endif
-
-  std::unique_ptr<heap_profiling::HeapProfilerController>
-      heap_profiler_controller_;
 #endif
 
 #if BUILDFLAG(IS_IOS) && PA_BUILDFLAG(USE_ALLOCATOR_SHIM)
@@ -154,15 +146,6 @@ MemorySystem::Impl::Impl() {
   }
 #endif
 
-#if HEAP_PROFILING_SUPPORTED
-  // The TLS slot used by the memlog allocator shim needs to be initialized
-  // early to ensure that it gets assigned a low slot number. If it gets
-  // initialized too late, the glibc TLS system will require a malloc call in
-  // order to allocate storage for a higher slot number. Since malloc is hooked,
-  // this causes re-entrancy into the allocator shim, while the TLS object is
-  // partially-initialized, which the TLS object is supposed to protect again.
-  heap_profiling::InitTLSSlot();
-#endif
 }
 
 MemorySystem::Impl::~Impl() {
@@ -250,15 +233,8 @@ void MemorySystem::Impl::InitializeGwpASan(
 void MemorySystem::Impl::InitializeHeapProfiler(
     const ProfilingClientParameters& profiling_client_parameters,
     InitializationData& initialization_data) {
-#if HEAP_PROFILING_SUPPORTED
-  heap_profiler_controller_ =
-      std::make_unique<heap_profiling::HeapProfilerController>(
-          profiling_client_parameters.channel,
-          profiling_client_parameters.process_type);
-
-  initialization_data.has_profiling_client_started =
-      heap_profiler_controller_->StartIfEnabled();
-#endif
+  // vimbrowser: the heap profiler (components/heap_profiling) is removed; the
+  // PoissonAllocationSampler is still wired into the dispatcher below.
 }
 
 #if HEAP_PROFILING_SUPPORTED

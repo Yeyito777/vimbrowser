@@ -61,7 +61,6 @@
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/profiling_host/chrome_browser_main_extra_parts_profiling.h"
 #include "chrome/browser/sessions/chrome_serialized_navigation_driver.h"
 #include "chrome/browser/shell_integration.h"
 #include "chrome/browser/startup_data.h"
@@ -91,7 +90,6 @@
 #include "components/device_event_log/device_event_log.h"
 #include "components/embedder_support/origin_trials/component_updater_utils.h"
 #include "components/embedder_support/origin_trials/origin_trials_settings_storage.h"
-#include "components/heap_profiling/in_process/heap_profiler_controller.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/language/content/browser/geo_language_provider.h"
 #include "components/language/core/browser/language_usage_metrics.h"
@@ -675,9 +673,6 @@ std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
   main_parts->AddParts(
       std::make_unique<ChromeBrowserMainExtraPartsPerformanceManager>());
 
-  main_parts->AddParts(
-      std::make_unique<ChromeBrowserMainExtraPartsProfiling>());
-
   main_parts->AddParts(std::make_unique<ChromeBrowserMainExtraPartsMemory>());
 
   // vimbrowser: no ChromeBrowserMainExtraPartsMetrics (local-only power,
@@ -750,15 +745,6 @@ void ChromeBrowserMainParts::StartMetricsRecording() {
                                                                  &group_name)) {
     ChromeMetricsServiceAccessor::RegisterSyntheticFieldTrial(trial_name,
                                                               group_name);
-  }
-  auto* heap_profiler_controller =
-      heap_profiling::HeapProfilerController::GetInstance();
-  if (heap_profiler_controller &&
-      heap_profiler_controller->GetSyntheticFieldTrial(trial_name,
-                                                       group_name)) {
-    ChromeMetricsServiceAccessor::RegisterSyntheticFieldTrial(
-        trial_name, group_name,
-        variations::SyntheticTrialAnnotationMode::kCurrentLog);
   }
 
 

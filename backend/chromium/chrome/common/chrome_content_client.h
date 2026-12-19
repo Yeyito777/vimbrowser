@@ -67,9 +67,6 @@ class ChromeContentClient : public content::ContentClient {
 #if BUILDFLAG(IS_ANDROID)
   media::MediaDrmBridgeClient* GetMediaDrmBridgeClient() override;
 #endif  // BUILDFLAG(IS_ANDROID)
-  void ExposeInterfacesToBrowser(
-      scoped_refptr<base::SequencedTaskRunner> io_task_runner,
-      mojo::BinderMap* binders) override;
 
  private:
   // Used to lock when |origin_trial_policy_| is initialized.

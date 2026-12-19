@@ -106,9 +106,6 @@ namespace certificate_transparency {
 class ChromeRequireCTDelegate;
 }  // namespace certificate_transparency
 
-namespace domain_reliability {
-class DomainReliabilityMonitor;
-}  // namespace domain_reliability
 
 namespace url_matcher {
 class URLMatcher;
@@ -621,9 +618,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       mojo::PendingReceiver<mojom::URLLoaderFactory>
           url_loader_factory_pending_receiver);
 
-  domain_reliability::DomainReliabilityMonitor* domain_reliability_monitor() {
-    return domain_reliability_monitor_.get();
-  }
 
   // The http_auth_dynamic_params_ would be used to populate
   // the |http_auth_merged_preferences| of the given NetworkContext.
@@ -794,9 +788,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void DestroySocketManager(P2PSocketManager* socket_manager);
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 
-  void CanUploadDomainReliability(const url::Origin& origin,
-                                  base::OnceCallback<void(bool)> callback);
-
   void VerifyCertInternal(
       const scoped_refptr<net::X509Certificate>& certificate,
       const net::HostPortPair& host_port,
@@ -848,8 +839,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // needs to be defined after `shared_dictionary_manager_`.
   std::unique_ptr<SharedDictionaryManager> shared_dictionary_manager_;
 
-  std::unique_ptr<domain_reliability::DomainReliabilityMonitor>
-      domain_reliability_monitor_;
 
   // Holds owning pointer to |url_request_context_|. Will contain a nullptr for
   // |url_request_context| when the NetworkContextImpl doesn't own its own

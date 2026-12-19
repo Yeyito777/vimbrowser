@@ -134,7 +134,6 @@ source_set("impl") {
     "//components/safety_check:prefs",
     "//components/saved_tab_groups/public:prefs",
     "//components/security_interstitials/content:security_interstitial_page",
-    "//components/segmentation_platform/embedder/default_model",
     "//components/send_tab_to_self",
     "//components/signin/core/browser",
     "//components/site_engagement/content",

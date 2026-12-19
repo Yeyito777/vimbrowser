@@ -232,7 +232,6 @@
 #include "components/google/core/common/google_switches.h"
 #include "components/google/core/common/google_util.h"
 #include "components/guest_view/buildflags/buildflags.h"
-#include "components/heap_profiling/in_process/heap_profiler_controller.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "components/language/core/browser/pref_names.h"
@@ -2633,15 +2632,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
       command_line);
 
   if (process_type != switches::kZygoteProcess) {
-    // The switch value depends on the "HeapProfilerCentralControl" feature, and
-    // the zygote starts before the FeatureList is available.
-    if (const auto* heap_profiler_controller =
-            heap_profiling::HeapProfilerController::GetInstance()) {
-      heap_profiler_controller->AppendCommandLineSwitchForChildProcess(
-          command_line, GetProfilerProcessType(*command_line),
-          child_process_id);
-    }
-
     // Enterprise policies may set the local state. `g_browser_process` is only
     // available for non-zygote processes.
     if (!g_browser_process->local_state()->GetBoolean(

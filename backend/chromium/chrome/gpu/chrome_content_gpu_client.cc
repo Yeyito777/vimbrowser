@@ -19,7 +19,6 @@
 #include "chrome/common/profiler/core_unwinders.h"
 #include "chrome/common/profiler/thread_profiler_configuration.h"
 #include "chrome/gpu/browser_exposed_gpu_interfaces.h"
-#include "components/heap_profiling/in_process/heap_profiler_controller.h"
 #include "components/metrics/call_stacks/call_stack_profile_builder.h"
 #include "components/sampling_profiler/process_type.h"
 #include "components/sampling_profiler/thread_profiler.h"
@@ -51,14 +50,8 @@ void ChromeContentGpuClient::GpuServiceInitialized() {
           switches::kSingleProcess) &&
       !base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kInProcessGPU)) {
-    const auto* heap_profiler_controller =
-        heap_profiling::HeapProfilerController::GetInstance();
-    // The HeapProfilerController should have been created in
-    // ChromeMainDelegate::PostEarlyInitialization.
-    CHECK(heap_profiler_controller);
     if (ThreadProfilerConfiguration::Get()
-            ->IsProfilerEnabledForCurrentProcess() ||
-        heap_profiler_controller->IsEnabled()) {
+            ->IsProfilerEnabledForCurrentProcess()) {
       sampling_profiler::ThreadProfiler::SetMainThreadTaskRunner(
           base::SingleThreadTaskRunner::GetCurrentDefault());
 
