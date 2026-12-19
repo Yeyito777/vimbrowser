@@ -336,7 +336,8 @@ def test(ws, args):
         return out
 
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
-    js("new Promise(done=>document.readyState==='complete'?done(true):window.addEventListener('load',()=>done(true)))")
+    js("new Promise(done=>document.readyState==='complete'?done(true):"
+       "window.addEventListener('load',()=>done(true),{once:true}))")
     out = {'empty': snapshot()}
     create = js(f'rows({args.rows})')
     out['grid'] = snapshot(True)
