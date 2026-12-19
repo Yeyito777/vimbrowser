@@ -37,6 +37,7 @@
 #include "google_apis/gaia/gaia_id.h"
 #include "net/base/network_change_notifier.h"
 
+#include "chrome/browser/signin/signin_ui_util.h"
 #include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/ui/webui/signin/signin_utils_desktop.h"
 #include "components/sync/service/sync_prefs.h"
@@ -47,7 +48,6 @@
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 #include "chrome/browser/signin/chrome_signin_pref_names.h"
-#include "chrome/browser/signin/signin_ui_util.h"
 #include "chrome/browser/signin/signin_util.h"
 #include "components/sync/base/data_type.h"
 #include "components/sync/base/user_selectable_type.h"

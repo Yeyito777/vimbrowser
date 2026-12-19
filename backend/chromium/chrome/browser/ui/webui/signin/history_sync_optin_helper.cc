@@ -17,8 +17,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
-#include "chrome/browser/enterprise/signin/profile_management_disclaimer_service.h"
-#include "chrome/browser/enterprise/signin/profile_management_disclaimer_service_factory.h"
 #include "chrome/browser/enterprise/util/managed_browser_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
@@ -46,8 +44,6 @@ constexpr char kHistorySyncOptIntAccessPointHistogramPrefix[] =
     "Signin.HistorySyncOptIn.";
 constexpr char kHistorySyncOptIntAccessPointActionPrefix[] =
     "Signin_HistorySync_";
-constexpr char kOtherManagedProfileCreationHistogramName[] =
-    "Signin.ManagedUserProfileCreationConflict";
 constexpr char kSyncServiceStartupAwaitCompleteHistogramName[] =
     "Signin.HistorySyncOptin.SyncStartupAwaitTime.Complete";
 constexpr char kSyncServiceStartupAwaitTimeoutHistogramName[] =
@@ -123,19 +119,6 @@ void RecordMetricsForHistorySyncUserChoice(
 
   base::RecordAction(base::UserMetricsAction(action_name.c_str()));
   base::UmaHistogramEnumeration(histogram_name, access_point);
-
-  // Record successfully enabling history sync when originating from the
-  // AvatarPill promo.
-  if (user_choice == HistorySyncOptinHelper::ScreenChoiceResult::kAccepted &&
-      access_point == signin_metrics::AccessPoint::
-                          kHistorySyncOptinExpansionPillOnStartup) {
-    signin::RecordAvatarButtonPromoAcceptedAtPromoShownCount(
-        signin::ProfileMenuAvatarButtonPromoInfo::Type::kHistorySyncPromo,
-        IdentityManagerFactory::GetForProfile(profile)
-            ->GetPrimaryAccountInfo(signin::ConsentLevel::kSignin)
-            .gaia,
-        *profile->GetPrefs());
-  }
 }
 
 void RecordMetricsForSkippedHistoryScreen(
@@ -723,35 +706,9 @@ void HistorySyncOptinHelperInBrowser::
   CHECK(management_status_state_ ==
         HistorySyncOptinHelper::ManagementStatusState::
             kManagementDisclaimerNotStarted);
-  management_status_state_ = HistorySyncOptinHelper::ManagementStatusState::
-      kManagementDisclaimerInProgress;
-
-  profile_management_disclaimer_service_ =
-      ProfileManagementDisclaimerServiceFactory::GetForProfile(profile());
-  CHECK(profile_management_disclaimer_service_);
-  base::OnceCallback<void(Profile*, bool)>
-      profile_management_accepted_callback =
-          base::BindOnce(&HistorySyncOptinHelperInBrowser::OnManagementAccepted,
-                         weak_ptr_factory_.GetWeakPtr());
-
-  const CoreAccountId account_id_of_ongoing_management_flow =
-      profile_management_disclaimer_service_
-          ->GetAccountBeingConsideredForManagementIfAny();
-  // Abort the flow is we are in the process of creating a managed profile
-  // for another user.
-  bool has_managed_profile_created_conflict =
-      !account_id_of_ongoing_management_flow.empty() &&
-      account_id_of_ongoing_management_flow != account_info().account_id;
-  base::UmaHistogramBoolean(kOtherManagedProfileCreationHistogramName,
-                            has_managed_profile_created_conflict);
-  if (has_managed_profile_created_conflict) {
-    management_status_state_ =
-        HistorySyncOptinHelper::ManagementStatusState::kFlowAborted;
-    return;
-  }
-  profile_management_disclaimer_service_->EnsureManagedProfileForAccount(
-      account_info().account_id, access_point(),
-      std::move(profile_management_accepted_callback));
+  // vimbrowser: no managed-profile creation (no Chrome sign-in); abort.
+  management_status_state_ =
+      HistorySyncOptinHelper::ManagementStatusState::kFlowAborted;
 }
 
 base::TimeDelta HistorySyncOptinHelperInBrowser::GetSyncStartupDelay() {

@@ -659,6 +659,7 @@ void SignInAndEnableHistorySync(Browser* browser,
       return;
   }
 
+#if BUILDFLAG(ENABLE_DICE_SUPPORT)
   content::WebContents* sign_in_tab_contents =
       signin_ui_util::GetSignInTabWithAccessPoint(browser, access_point);
 
@@ -671,6 +672,7 @@ void SignInAndEnableHistorySync(Browser* browser,
   SigninPromoTabHelper::GetForWebContents(*sign_in_tab_contents)
       ->InitializeCallbackAfterSignIn(std::move(enable_history_sync),
                                       access_point);
+#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 }
 
 }  // namespace signin_ui_util

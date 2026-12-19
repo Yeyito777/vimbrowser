@@ -25,7 +25,6 @@
 class AccountStateFetcher;
 class Profile;
 class TurnSyncOnHelperPolicyFetchTracker;
-class ProfileManagementDisclaimerService;
 
 namespace signin {
 class IdentityManager;
@@ -294,8 +293,6 @@ class HistorySyncOptinHelperInBrowser : public HistorySyncOptinHelper {
   void OnManagementAccepted(Profile* chosen_profile,
                             bool management_required_by_policy);
 
-  raw_ptr<ProfileManagementDisclaimerService>
-      profile_management_disclaimer_service_;
 
   base::WeakPtrFactory<HistorySyncOptinHelperInBrowser> weak_ptr_factory_{this};
 };
