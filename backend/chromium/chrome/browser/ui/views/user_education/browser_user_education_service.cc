@@ -4,7 +4,6 @@
 
 #include "chrome/browser/ui/views/user_education/browser_user_education_service.h"
 
-#include "base/no_destructor.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/ui/tabs/features.h"
 #include "chrome/browser/ui/ui_features.h"
@@ -13,12 +12,7 @@
 #include "chrome/common/pref_names.h"
 #include "components/lens/lens_features.h"
 #include "components/prefs/pref_service.h"
-#include "components/user_education/common/feature_promo/feature_promo_registry.h"
-#include "components/user_education/common/feature_promo/impl/feature_promo_controller_impl.h"
-#include "components/user_education/common/new_badge/new_badge_controller.h"
-#include "components/user_education/common/new_badge/new_badge_specification.h"
 #include "components/user_education/common/user_education_features.h"
-#include "components/user_education/common/user_education_metadata.h"
 
 // vimbrowser: Chrome's browser window (where IPH promos, tutorials and help
 // bubbles are anchored) is never created, so no promos or tutorials are

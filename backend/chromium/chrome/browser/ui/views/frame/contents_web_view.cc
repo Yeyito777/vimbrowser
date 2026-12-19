@@ -4,21 +4,10 @@
 
 #include "chrome/browser/ui/views/frame/contents_web_view.h"
 
-#include "base/debug/dump_without_crashing.h"
-#include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/views/frame/web_contents_close_handler.h"
 #include "chrome/browser/ui/views/status_bubble_views.h"
-#include "components/search/ntp_features.h"
-#include "components/web_modal/web_contents_modal_dialog_manager.h"
-#include "content/public/browser/render_widget_host_view.h"
-#include "content/public/browser/web_contents.h"
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
-#include "ui/color/color_provider.h"
-#include "ui/compositor/layer.h"
 #include "ui/compositor/layer_tree_owner.h"
-#include "ui/compositor/layer_type.h"
-#include "ui/views/view_class_properties.h"
 
 #if defined(USE_AURA)
 #include "ui/aura/window.h"

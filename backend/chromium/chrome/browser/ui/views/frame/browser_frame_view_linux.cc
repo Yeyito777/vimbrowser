@@ -4,20 +4,9 @@
 
 #include "chrome/browser/ui/views/frame/browser_frame_view_linux.h"
 
-#include "base/notreached.h"
-#include "chrome/browser/ui/views/chrome_layout_provider.h"
-#include "chrome/browser/ui/views/frame/browser_frame_view_paint_utils_linux.h"
-#include "chrome/browser/ui/views/frame/browser_native_widget_aura_linux.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
-#include "ui/base/hit_test.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
-#include "ui/gfx/geometry/rounded_corners_f.h"
-#include "ui/gfx/geometry/skia_conversions.h"
-#include "ui/gfx/shadow_value.h"
 #include "ui/linux/linux_ui.h"
-#include "ui/ozone/public/ozone_platform.h"
-#include "ui/views/layout/layout_provider.h"
-#include "ui/views/window/window_button_order_provider.h"
 
 // vimbrowser: gutted (anonymous-namespace helpers dropped).
 
