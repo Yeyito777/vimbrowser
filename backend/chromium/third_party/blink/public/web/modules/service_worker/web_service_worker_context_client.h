@@ -126,10 +126,6 @@ class WebServiceWorkerContextClient {
   // |success| is true if the evaluation completed with no uncaught exception.
   virtual void DidEvaluateScript(bool success) {}
 
-  // Called when the worker context is going to be initialized. This is the
-  // initial method call after creating the worker scheduler.
-  virtual void WillInitializeWorkerContext() {}
-
   // WorkerGlobalScope is about to be destroyed. The client should clear
   // the WebServiceWorkerGlobalScopeProxy when this is called.
   virtual void WillDestroyWorkerContext(v8::Local<v8::Context> context) {}

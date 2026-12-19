@@ -23,7 +23,6 @@ source_set("memory_system") {
   ]
 
   public_deps = [
-    "//components/version_info",
     "//third_party/abseil-cpp:absl",
   ]
 
@@ -32,7 +31,6 @@ source_set("memory_system") {
     "//base/allocator:buildflags",
     "//build/config/compiler:compiler_buildflags",
     "//components/gwp_asan/buildflags",
-    "//components/sampling_profiler:profile_params",
   ]
 
   if (enable_gwp_asan) {

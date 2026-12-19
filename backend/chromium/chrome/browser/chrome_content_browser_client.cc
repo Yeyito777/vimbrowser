@@ -180,9 +180,6 @@
 #include "chrome/common/google_url_loader_throttle.h"
 #include "chrome/common/logging_chrome.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/common/profiler/main_thread_stack_sampling_profiler.h"
-#include "chrome/common/profiler/process_type.h"
-#include "chrome/common/profiler/thread_profiler_configuration.h"
 #include "chrome/common/renderer_configuration.mojom.h"
 #include "chrome/common/request_header_integrity/buildflags.h"
 #include "chrome/common/secure_origin_allowlist.h"
@@ -1362,10 +1359,6 @@ void ChromeContentBrowserClient::SetBrowserStartupIsCompleteForTesting() {
 
 bool ChromeContentBrowserClient::IsShuttingDown() {
   return browser_shutdown::HasShutdownStarted();
-}
-
-void ChromeContentBrowserClient::ThreadPoolWillTerminate() {
-  sampling_profiler_.reset();
 }
 
 content::StoragePartitionConfig
@@ -2579,11 +2572,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
       command_line->AppendSwitch(switches::kDisableBreakpad);
     }
   }
-
-
-
-  ThreadProfilerConfiguration::Get()->AppendCommandLineSwitchForChildProcess(
-      command_line);
 
   if (process_type != switches::kZygoteProcess) {
     // Enterprise policies may set the local state. `g_browser_process` is only
@@ -6668,11 +6656,6 @@ void ChromeContentBrowserClient::QueryInstalledWebAppsByManifestId(
         callback) {
   // vimbrowser: web apps are not built, so no related app is ever installed.
   std::move(callback).Run(std::nullopt);
-}
-
-void ChromeContentBrowserClient::SetSamplingProfiler(
-    std::unique_ptr<MainThreadStackSamplingProfiler> sampling_profiler) {
-  sampling_profiler_ = std::move(sampling_profiler);
 }
 
 void ChromeContentBrowserClient::AddExtraPartForTesting(

@@ -22,7 +22,6 @@
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_features.h"
 #include "components/content_capture/browser/onscreen_content_provider.h"
-#include "components/metrics/call_stacks/call_stack_profile_collector.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/page_load_metrics/browser/metrics_web_contents_observer.h"
 #include "components/safe_browsing/buildflags.h"
@@ -120,8 +119,6 @@ void ChromeContentBrowserClient::ExposeInterfacesToRenderer(
     content::RenderProcessHost* render_process_host) {
   scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner =
       content::GetUIThreadTaskRunner({});
-  registry->AddInterface<metrics::mojom::CallStackProfileCollector>(
-      base::BindRepeating(&metrics::CallStackProfileCollector::Create));
 
   if (NetBenchmarking::CheckBenchmarkingEnabled()) {
     Profile* profile =
@@ -393,23 +390,6 @@ void ChromeContentBrowserClient::
             BindInterstitialCommands(std::move(receiver), render_frame_host);
       },
       &render_frame_host));
-}
-
-void ChromeContentBrowserClient::BindGpuHostReceiver(
-    mojo::GenericPendingReceiver receiver) {
-  if (auto r = receiver.As<metrics::mojom::CallStackProfileCollector>()) {
-    metrics::CallStackProfileCollector::Create(std::move(r));
-    return;
-  }
-
-}
-
-void ChromeContentBrowserClient::BindUtilityHostReceiver(
-    mojo::GenericPendingReceiver receiver) {
-  if (auto r = receiver.As<metrics::mojom::CallStackProfileCollector>()) {
-    metrics::CallStackProfileCollector::Create(std::move(r));
-    return;
-  }
 }
 
 void ChromeContentBrowserClient::BindHostReceiverForRenderer(

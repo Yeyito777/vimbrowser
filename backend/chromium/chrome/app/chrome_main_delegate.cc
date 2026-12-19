@@ -28,7 +28,6 @@
 #include "base/process/memory.h"
 #include "base/process/process.h"
 #include "base/process/process_handle.h"
-#include "base/profiler/thread_group_profiler.h"
 #include "base/rand_util.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
@@ -58,11 +57,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/crash_keys.h"
 #include "chrome/common/logging_chrome.h"
-#include "chrome/common/profiler/chrome_thread_group_profiler_client.h"
-#include "chrome/common/profiler/chrome_thread_profiler_client.h"
-#include "chrome/common/profiler/core_unwinders.h"
-#include "chrome/common/profiler/main_thread_stack_sampling_profiler.h"
-#include "chrome/common/profiler/process_type.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/gpu/chrome_content_gpu_client.h"
 #include "chrome/grit/generated_resources.h"
@@ -76,7 +70,6 @@
 #include "components/devtools/devtools_pipe/devtools_pipe.h"
 #include "components/memory_system/initializer.h"
 #include "components/memory_system/parameters.h"
-#include "components/sampling_profiler/thread_profiler.h"
 #include "components/startup_metric_utils/common/startup_metric_utils.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
@@ -654,24 +647,8 @@ bool ChromeMainDelegate::ShouldInitializeMojo(InvokedIn invoked_in) {
 
 void ChromeMainDelegate::CreateThreadPool(std::string_view name) {
   if (!IsInitFeatureListEarly()) {
-    // The ThreadGroupProfiler client must be set before thread pool is created.
-    base::ThreadGroupProfiler::SetClient(
-        std::make_unique<ChromeThreadGroupProfilerClient>());
     base::ThreadPoolInstance::Create(name);
   }
-
-  // The ThreadProfiler client must be set before main thread profiling is
-  // started (below).
-  sampling_profiler::ThreadProfiler::SetClient(
-      std::make_unique<ChromeThreadProfilerClient>());
-
-// `ChromeMainDelegateAndroid::PreSandboxStartup` creates the profiler a little
-// later. Same with CEF.
-#if !BUILDFLAG(ENABLE_CEF)
-  // Start the sampling profiler as early as possible - namely, once the thread
-  // pool has been created.
-  sampling_profiler_ = std::make_unique<MainThreadStackSamplingProfiler>();
-#endif
 }
 
 void ChromeMainDelegate::CommonEarlyInitialization() {
@@ -735,19 +712,8 @@ void ChromeMainDelegate::SetupTracing() {
   }
 #endif  // #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
 
-  // We pass in CreateCoreUnwindersFactory here since it lives in the chrome/
-  // layer while TracingSamplerProfiler is outside of chrome/.
-  //
-  // When we're the browser on android, use only libunwindstack for the tracing
-  // sampler profiler because it can support java frames which is essential for
-  // the main thread.
-  base::RepeatingCallback tracing_factory =
-      base::BindRepeating(&CreateCoreUnwindersFactory);
-  tracing::TracingSamplerProfiler::UnwinderType unwinder_type =
-      tracing::TracingSamplerProfiler::UnwinderType::kCustomAndroid;
   tracing_sampler_profiler_ =
-      tracing::TracingSamplerProfiler::CreateOnMainThread(
-          std::move(tracing_factory), unwinder_type);
+      tracing::TracingSamplerProfiler::CreateOnMainThread();
 }
 
 std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
@@ -1064,10 +1030,6 @@ content::ContentBrowserClient*
 ChromeMainDelegate::CreateContentBrowserClient() {
   chrome_content_browser_client_ =
       std::make_unique<ChromeContentBrowserClient>();
-  // Android does this in `ChromeMainDelegateAndroid::PreSandboxStartup`.
-  CHECK(sampling_profiler_);
-  chrome_content_browser_client_->SetSamplingProfiler(
-      std::move(sampling_profiler_));
   return chrome_content_browser_client_.get();
 }
 
@@ -1137,11 +1099,7 @@ void ChromeMainDelegate::InitializeMemorySystem() {
   memory_system_ = std::make_unique<memory_system::MemorySystem>();
   memory_system::Initializer()
       .SetGwpAsanParameters(gwp_asan_boost_sampling, process_type)
-      .SetProfilingClientParameters(chrome::GetChannel(),
-                                    GetProfilerProcessType(*command_line))
-      .SetDispatcherParameters(memory_system::DispatcherParameters::
-                                   PoissonAllocationSamplerInclusion::kEnforce,
-                               allocation_recorder_inclusion, process_type)
+      .SetDispatcherParameters(allocation_recorder_inclusion, process_type)
       .Initialize(*memory_system_);
 }
 

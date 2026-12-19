@@ -362,9 +362,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // because of the user closing the browser or the OS is shutting down.
   virtual bool IsShuttingDown();
 
-  // Indicating that the thread pool will terminate shortly.
-  virtual void ThreadPoolWillTerminate();
-
   // If content creates the WebContentsView implementation, it will ask the
   // embedder to return an (optional) delegate to customize it.
   virtual std::unique_ptr<WebContentsViewDelegate> GetWebContentsViewDelegate(
@@ -1666,14 +1663,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void RegisterAssociatedInterfaceBindersForRenderFrameHost(
       RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry);
-
-  // Handles an unhandled incoming interface binding request from the GPU
-  // process. Called on the IO thread.
-  virtual void BindGpuHostReceiver(mojo::GenericPendingReceiver receiver) {}
-
-  // Handles an unhandled incoming interface binding request from a Utility
-  // process. Called on the IO thread.
-  virtual void BindUtilityHostReceiver(mojo::GenericPendingReceiver receiver) {}
 
   // Called on the main thread to handle an unhandled interface receiver binding
   // request from a render process. See |RenderThread::BindHostReceiver()|.

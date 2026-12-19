@@ -48,7 +48,6 @@
 #include "chrome/browser/media/webrtc/webrtc_log_util.h"
 #include "chrome/browser/memory/chrome_browser_main_extra_parts_memory.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
-#include "chrome/browser/metrics/expired_histograms_array.h"
 #include "chrome/browser/metrics/shutdown_watcher_helper.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/performance_manager/public/chrome_browser_main_extra_parts_performance_manager.h"
@@ -78,7 +77,6 @@
 #include "chrome/common/media/media_resource_provider.h"
 #include "chrome/common/net/net_resource_provider.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/common/profiler/core_unwinders.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/installer/util/google_update_settings.h"
@@ -92,12 +90,9 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/language/core/common/language_util.h"
 #include "components/metrics/content/subprocess_metrics_provider.h"
-#include "components/metrics/expired_histogram_util.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
-#include "components/sampling_profiler/process_type.h"
-#include "components/sampling_profiler/thread_profiler.h"
 #include "components/sessions/content/content_serialized_navigation_driver.h"
 #include "components/site_isolation/site_isolation_policy.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
@@ -161,9 +156,7 @@
 #include "chrome/browser/headless/headless_mode_metrics.h"  // nogncheck
 #include "chrome/browser/headless/headless_mode_util.h"     // nogncheck
 #include "chrome/browser/metrics/desktop_session_duration/desktop_session_duration_tracker.h"
-#include "chrome/browser/metrics/desktop_session_duration/touch_ui_controller_stats_tracker.h"
 #include "components/headless/select_file_dialog/headless_select_file_dialog.h"
-#include "ui/base/pointer/touch_ui_controller.h"
 #include "ui/gfx/switches.h"
 #endif
 
@@ -786,9 +779,6 @@ void ChromeBrowserMainParts::PostCreateMainMessageLoop() {
   // has had a chance to connect the DBus services.
   UpgradeDetector::GetInstance()->Init();
 
-  sampling_profiler::ThreadProfiler::SetMainThreadTaskRunner(
-      base::SingleThreadTaskRunner::GetCurrentDefault());
-
   // device_event_log must be initialized after the message loop. Calls to
   // {DEVICE}_LOG prior to here will only be logged with VLOG. Some
   // platforms (e.g. chromeos) may have already initialized this.
@@ -856,8 +846,6 @@ int ChromeBrowserMainParts::OnLocalStateLoaded(
       browser_process_->local_state(), origin_trials_settings_storage);
   blink::OriginTrialsSettingsProvider::Get()->SetSettings(
       origin_trials_settings_storage->GetSettings());
-
-  metrics::EnableExpiryChecker(chrome_metrics::kExpiredHistogramsHashes);
 
   return content::RESULT_CODE_NORMAL_EXIT;
 }
@@ -1010,9 +998,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   metrics::DesktopSessionDurationTracker::Initialize();
-  TouchUIControllerStatsTracker::Initialize(
-      metrics::DesktopSessionDurationTracker::Get(),
-      ui::TouchUiController::Get());
 #endif
 
   // Add Site Isolation switches as dictated by policy.
@@ -1063,26 +1048,10 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
 
 void ChromeBrowserMainParts::PostCreateThreads() {
   TRACE_EVENT("startup", "ChromeBrowserMainParts::PostCreateThreads");
-  // This task should be posted after the IO thread starts, and prior to the
-  // base version of the function being invoked. It is functionally okay to post
-  // this task in method ChromeBrowserMainParts::BrowserThreadsStarted() which
-  // we also need to add in this class, and call this method at the very top of
-  // BrowserMainLoop::InitializeMainThread(). PostCreateThreads is preferred to
-  // BrowserThreadsStarted as it matches the PreCreateThreads and CreateThreads
-  // stages.
+  // Enable on-demand tracing once the IO thread is running.
   content::GetIOThreadTaskRunner({})->PostTask(
       FROM_HERE,
-      base::BindOnce(&sampling_profiler::ThreadProfiler::StartOnChildThread,
-                     sampling_profiler::ProfilerThreadType::kIo));
-// Sampling multiple threads might cause overhead on Android and we don't want
-// to enable it unless the data is needed.
-  // We pass in CreateCoreUnwindersFactory here since it lives in the chrome/
-  // layer while TracingSamplerProfiler is outside of chrome/.
-  content::GetIOThreadTaskRunner({})->PostTask(
-      FROM_HERE,
-      base::BindOnce(&tracing::TracingSamplerProfiler::
-                         CreateOnChildThreadWithCustomUnwinders,
-                     base::BindRepeating(&CreateCoreUnwindersFactory)));
+      base::BindOnce(&tracing::TracingSamplerProfiler::CreateOnChildThread));
 
 #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
   ChromeProcessSingleton::GetInstance()->StartWatching();

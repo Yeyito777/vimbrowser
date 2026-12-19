@@ -19,7 +19,6 @@
 #include "base/metrics/histogram_snapshot_manager.h"
 #include "base/metrics/metrics_hashes.h"
 #include "base/metrics/persistent_histogram_allocator.h"
-#include "base/metrics/record_histogram_checker.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -514,24 +513,6 @@ StatisticsRecorder::CreateTemporaryForTesting() {
   temporary_recorder->ranges_manager_
       .DoNotReleaseRangesOnDestroyForTesting();  // IN-TEST
   return temporary_recorder;
-}
-
-// static
-void StatisticsRecorder::SetRecordChecker(
-    std::unique_ptr<RecordHistogramChecker> record_checker) {
-  const AutoLock auto_lock(GetLock());
-  EnsureGlobalRecorderWhileLocked();
-  top_->record_checker_ = std::move(record_checker);
-}
-
-// static
-bool StatisticsRecorder::ShouldRecordHistogram(uint32_t histogram_hash) {
-  const AutoLock auto_lock(GetLock());
-
-  // Manipulate |top_| through a const variable to ensure it is not mutated.
-  const auto* const_top = top_;
-  return !const_top || !const_top->record_checker_ ||
-         const_top->record_checker_->ShouldRecord(histogram_hash);
 }
 
 // static

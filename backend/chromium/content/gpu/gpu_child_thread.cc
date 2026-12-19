@@ -155,9 +155,6 @@ void GpuChildThread::OnGpuServiceConnection(viz::GpuServiceImpl* gpu_service) {
     BindServiceInterface(std::move(receiver));
   pending_service_receivers_.clear();
 
-  if (GetContentClient()->gpu())  // Null in tests.
-    GetContentClient()->gpu()->GpuServiceInitialized();
-
   // Start allowing browser-exposed interfaces to be bound.
   //
   // NOTE: Do not add new binders within this method. Instead modify

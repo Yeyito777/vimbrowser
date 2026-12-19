@@ -215,11 +215,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // RendererMain at about the same time.)
   virtual void PostSandboxInitialized() {}
 
-  // Called on the main-thread immediately after the io thread is
-  // created.
-  virtual void PostIOThreadCreated(
-      base::SingleThreadTaskRunner* io_thread_task_runner);
-
   // Called on the main-thread immediately after the compositor thread is
   // created.
   virtual void PostCompositorThreadCreated(
@@ -368,11 +363,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // service worker.
   virtual bool AllowScriptExtensionForServiceWorker(
       const url::Origin& script_origin);
-
-  // Notifies that a service worker context is going to be initialized. No
-  // meaningful task has run on the worker thread at this point. This
-  // function is called from the worker thread.
-  virtual void WillInitializeServiceWorkerContextOnWorkerThread() {}
 
   // Notifies that a service worker context has been created. This function is
   // called from the worker thread.
