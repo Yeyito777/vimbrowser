@@ -15,7 +15,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "chrome/browser/download/background_download_service_factory.h"
-#include "chrome/browser/metrics/ukm_background_recorder_service.h"
 #include "chrome/browser/offline_items_collection/offline_content_aggregator_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_key.h"
@@ -26,8 +25,6 @@
 #include "components/offline_items_collection/core/offline_item.h"
 #include "content/public/browser/background_fetch_description.h"
 #include "content/public/browser/browser_thread.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "url/origin.h"
 
@@ -63,10 +60,6 @@ BackgroundFetchDelegateImpl::~BackgroundFetchDelegateImpl() {
 
 void BackgroundFetchDelegateImpl::MarkJobComplete(const std::string& job_id) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  background_fetch::JobDetails* job_details = GetJobDetails(job_id);
-  RecordBackgroundFetchDeletingRegistrationUkmEvent(
-      job_details->fetch_description->origin, job_details->cancelled_from_ui);
-
   BackgroundFetchDelegateBase::MarkJobComplete(job_id);
 }
 
@@ -329,30 +322,6 @@ void BackgroundFetchDelegateImpl::UpdateOfflineItem(const std::string& job_id) {
     default:
       offline_item->state = OfflineItemState::IN_PROGRESS;
   }
-}
-
-void BackgroundFetchDelegateImpl::
-    RecordBackgroundFetchDeletingRegistrationUkmEvent(
-        const url::Origin& origin,
-        bool user_initiated_abort) {
-  auto* ukm_background_service =
-      ukm::UkmBackgroundRecorderFactory::GetForProfile(profile_);
-  ukm_background_service->GetBackgroundSourceIdIfAllowed(
-      origin,
-      base::BindOnce(&BackgroundFetchDelegateImpl::DidGetBackgroundSourceId,
-                     weak_ptr_factory_.GetWeakPtr(), user_initiated_abort));
-}
-
-void BackgroundFetchDelegateImpl::DidGetBackgroundSourceId(
-    bool user_initiated_abort,
-    std::optional<ukm::SourceId> source_id) {
-  // This background event did not meet the requirements for the UKM service.
-  if (!source_id)
-    return;
-
-  ukm::builders::BackgroundFetchDeletingRegistration(*source_id)
-      .SetUserInitiatedAbort(user_initiated_abort)
-      .Record(ukm::UkmRecorder::Get());
 }
 
 BackgroundFetchDelegateImpl::UiState::UiState() = default;

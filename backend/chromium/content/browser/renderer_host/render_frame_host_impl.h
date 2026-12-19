@@ -4149,12 +4149,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // RenderFrameHost.
   void SetEmbeddingToken(const base::UnguessableToken& embedding_token);
 
-  // Records a DocumentCreated UKM event. Called after the navigation has
-  // committed.
-  void RecordDocumentCreatedUkmEvent(const url::Origin& origin,
-                                     const ukm::SourceId document_ukm_source_id,
-                                     ukm::UkmRecorder* ukm_recorder);
-
   // Initializes |policy_container_host_|. Constructor helper.
   //
   // |renderer_initiated_creation_of_main_frame| specifies whether this render

@@ -113,14 +113,7 @@ MetricsPrivateRecordExtensionUsageUkmFunction::Run() {
     return RespondNow(Error("Invalid extension ID: " + params->extension_id));
   }
 
-  ukm::builders::Extensions_ExtensionUsage(
-      ukm::UkmRecorder::GetSourceIdForExtensionUrl(
-          base::PassKey<MetricsPrivateRecordExtensionUsageUkmFunction>(),
-          extensions::Extension::GetBaseURLFromExtensionId(
-              params->extension_id)))
-      .SetAction(static_cast<int64_t>(params->action))
-      .Record(ukm::UkmRecorder::Get());
-  return RespondNow(NoArguments());
+  return RespondNow(Error("UKM recording is unavailable."));
 }
 
 void MetricsHistogramHelperFunction::RecordValue(const std::string& name,

@@ -50,7 +50,6 @@ void LazyLoadMediaObserver::StartMonitoringNearViewport(Document* root_document,
         *root_document,
         BindRepeating(&LazyLoadMediaObserver::LoadIfNearViewport,
                       WrapWeakPersistent(this)),
-        LocalFrameUkmAggregator::kLazyLoadIntersectionObserver,
         std::move(params));
   }
 

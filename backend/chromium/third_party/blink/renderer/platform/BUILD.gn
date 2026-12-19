@@ -513,8 +513,6 @@ component("platform") {
     "bindings/v8_dom_wrapper.h",
     "bindings/v8_external_memory_accounter.h",
     "bindings/v8_global_value_map.h",
-    "bindings/v8_histogram_accumulator.cc",
-    "bindings/v8_histogram_accumulator.h",
     "bindings/v8_interface_bridge.h",
     "bindings/v8_interface_bridge_base.cc",
     "bindings/v8_interface_bridge_base.h",

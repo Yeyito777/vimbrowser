@@ -178,7 +178,7 @@ class XRSystem final : public EventTarget,
   class PendingRequestSessionQuery final
       : public GarbageCollected<PendingRequestSessionQuery> {
    public:
-    PendingRequestSessionQuery(int64_t ukm_source_id,
+    PendingRequestSessionQuery(
                                ScriptPromiseResolver<XRSession>* resolver,
                                device::mojom::blink::XRSessionMode mode,
                                RequestedXRSessionFeatureSet required_features,
@@ -297,7 +297,6 @@ class XRSystem final : public EventTarget,
     RequestedXRSessionFeatureSet optional_features_;
     SensorRequirement sensor_requirement_ = SensorRequirement::kNone;
 
-    const int64_t ukm_source_id_;
 
     // Used for trace calls in order to correlate this request across processes.
     const uint64_t trace_id_;
@@ -455,7 +454,6 @@ class XRSystem final : public EventTarget,
   bool did_log_supports_immersive_ = false;
 
   // Indicates whether we've already logged a request for an immersive session.
-  bool did_log_request_immersive_session_ = false;
 
   // The XR object owns outstanding pending session queries, these live until
   // the underlying promise is either resolved or rejected.

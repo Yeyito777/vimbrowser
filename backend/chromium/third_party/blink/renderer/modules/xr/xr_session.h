@@ -308,7 +308,6 @@ class XRSession final : public EventTarget,
 
   void SetDOMOverlayElement(Element* element);
 
-  void LogGetPose() const;
 
   // EventTarget overrides.
   ExecutionContext* GetExecutionContext() const override;
@@ -672,8 +671,6 @@ class XRSession final : public EventTarget,
 
   // Indicates that we've already logged a metric, so don't need to log it
   // again.
-  mutable bool did_log_getInputSources_ = false;
-  mutable bool did_log_getViewerPose_ = false;
 
   // Dimensions of the output canvas.
   int output_width_ = 1;

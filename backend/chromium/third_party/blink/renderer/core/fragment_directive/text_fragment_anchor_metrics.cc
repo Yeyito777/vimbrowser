@@ -58,11 +58,6 @@ void TextFragmentAnchorMetrics::ReportMetrics() {
     UseCounter::Count(document_, WebFeature::kTextFragmentAnchorMatchFound);
   }
 
-  shared_highlighting::LogLinkOpenedUkmEvent(
-      document_->UkmRecorder(), document_->UkmSourceID(),
-      GURL(document_->referrer().Utf8()),
-      /*success=*/matches_count_ == selector_count_);
-
   std::string uma_prefix = GetPrefixForHistograms();
 
   const int match_rate_percent =

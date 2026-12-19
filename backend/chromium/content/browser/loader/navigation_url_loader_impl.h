@@ -125,9 +125,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
   const network::ResourceRequest& GetResourceRequestForTesting() const;
 
  private:
-  FRIEND_TEST_ALL_PREFIXES(NavigationURLLoaderImplTest,
-                           OnAcceptCHFrameReceivedUKM);
-
   // Creates a terminal URLLoaderFactory only for a known non-network scheme.
   static mojo::PendingRemote<network::mojom::URLLoaderFactory>
   CreateTerminalNonNetworkLoaderFactory(BrowserContext* browser_context,
@@ -279,13 +276,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
       OnAcceptCHFrameReceivedCallback callback) override;
   void Clone(mojo::PendingReceiver<network::mojom::AcceptCHFrameObserver>
                  listener) override;
-
-  // Records UKM for the navigation load.
-  void RecordReceivedResponseUkmForOutermostMainFrame();
-
-  // Record ServiceWorker and the static routing API evaluation related results.
-  void MaybeRecordServiceWorkerMainResourceInfo(
-      const network::mojom::URLResponseHeadPtr& head);
 
   raw_ptr<NavigationURLLoaderDelegate, DanglingUntriaged> delegate_;
   raw_ptr<BrowserContext> browser_context_;
@@ -584,9 +574,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
 
   // The time this loader was created.
   base::TimeTicks loader_creation_time_;
-
-  // Whether the navigation processed an ACCEPT_CH frame in the TLS handshake.
-  bool received_accept_ch_frame_ = false;
 
   // UKM source id used for recording events associated with navigation loading.
   const ukm::SourceId ukm_source_id_;

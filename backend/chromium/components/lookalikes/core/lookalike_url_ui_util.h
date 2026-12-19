@@ -6,27 +6,12 @@
 #define COMPONENTS_LOOKALIKES_CORE_LOOKALIKE_URL_UI_UTIL_H_
 
 #include "components/lookalikes/core/lookalike_url_util.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 
 namespace base {
 class DictValue;
 }  // namespace base
 
 namespace lookalikes {
-
-// Allow easier reporting of UKM when no interstitial is shown.
-void RecordUkmForLookalikeUrlBlockingPage(
-    ukm::SourceId source_id,
-    LookalikeUrlMatchType match_type,
-    LookalikeUrlBlockingPageUserAction user_action,
-    bool triggered_by_initial_url);
-
-// Record UKM if not already reported for this page.
-void ReportUkmForLookalikeUrlBlockingPageIfNeeded(
-    ukm::SourceId& source_id,
-    LookalikeUrlMatchType match_type,
-    LookalikeUrlBlockingPageUserAction action,
-    bool triggered_by_initial_url);
 
 // Populates |load_time_data| for interstitial HTML.
 void PopulateLookalikeUrlBlockingPageStrings(base::DictValue& load_time_data,

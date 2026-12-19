@@ -630,7 +630,6 @@ class CONTENT_EXPORT WebContentsImpl
       const std::optional<cc::BrowserControlsOffsetTagModifications>&
           offset_tag_modifications) override;
   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
-  void SetV8CompileHints(base::ReadOnlySharedMemoryRegion data) override;
   void SetTabSwitchStartTime(base::TimeTicks start_time,
                              bool destination_is_loaded) override;
   bool IsInPreviewMode() const override;

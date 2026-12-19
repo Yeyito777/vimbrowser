@@ -19,7 +19,6 @@ class CollaborationMessagingPageActionController;
 class ContextualTasksPageActionController;
 class CookieControlsPageActionController;
 class FileSystemAccessPageActionController;
-class FromGWSNavigationAndKeepAliveRequestObserver;
 class IntentPickerViewPageActionController;
 class LensOverlayController;
 class LensSearchController;

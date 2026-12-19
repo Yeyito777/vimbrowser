@@ -44,7 +44,6 @@
 #include "content/public/browser/generated_code_cache_settings.h"
 #include "content/public/browser/interest_group_api_operation.h"
 #include "content/public/browser/interest_group_manager.h"
-#include "content/public/browser/keep_alive_request_tracker.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/mojo_binder_policy_map.h"
@@ -3099,21 +3098,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // adjusted depending on its visibility and other properties (i.e. audibility,
   // mirroring, etc). Defaults to returning true.
   virtual bool IsRendererProcessPriorityEnabled();
-
-  // Returns a list of `KeepAliveRequestTracker` instances if `request` is
-  // eligible to be tracked, or returns an empty list otherwise.
-  //
-  // `ukm_source_id` is the UKM ID to associate with the events logged by the
-  // returned tracker.
-  // `is_context_detached_callback` tells if the context of `request` is
-  // detached at the time running the callback.
-  virtual std::vector<std::unique_ptr<KeepAliveRequestTracker>>
-  MaybeCreateKeepAliveRequestTracker(
-      const network::ResourceRequest& request,
-      std::optional<ukm::SourceId> ukm_source_id,
-      content::BrowserContext* browser_context,
-      KeepAliveRequestTracker::IsContextDetachedCallback
-          is_context_detached_callback);
 
   // Allows embedder to override the clipboard types if a policy has inspected
   // or modified the clipboard content. This is called by the browser process

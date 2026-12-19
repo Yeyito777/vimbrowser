@@ -32,25 +32,8 @@ class RenderFrameHost;
 class RenderProcessHost;
 }  // namespace content
 
-namespace ukm {
-class UkmRecorder;
-}  // namespace ukm
-
 namespace badging {
 class BadgeManagerDelegate;
-
-// Records different types of update badge event.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum UpdateBadgeType {
-  // Set badge to a positive integer value.
-  kSetNumericBadge = 0,
-  // Set badge without value, display a plain dot.
-  kSetFlagBadge = 1,
-  // Clear badge with either navigator.setAppBadge(0)
-  // or navigator.clearAppBadge().
-  kClearBadge = 2,
-};
 
 // The maximum value of badge contents before saturation occurs.
 inline constexpr uint64_t kMaxBadgeContent = 99u;
@@ -100,11 +83,6 @@ class BadgeManager : public KeyedService, public blink::mojom::BadgeService {
 
   bool HasRecentApiUsage(const webapps::AppId& app_id) const;
 
-  void SetBadgeForTesting(const webapps::AppId& app_id,
-                          BadgeValue value,
-                          ukm::UkmRecorder* test_recorder);
-  void ClearBadgeForTesting(const webapps::AppId& app_id,
-                            ukm::UkmRecorder* test_recorder);
   const base::Clock* SetClockForTesting(const base::Clock* clock);
 
  private:

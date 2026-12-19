@@ -20,7 +20,6 @@
 #include "components/offline_items_collection/core/offline_content_provider.h"
 #include "components/offline_items_collection/core/offline_item.h"
 #include "components/offline_items_collection/core/update_delta.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/origin.h"
 
 class Profile;
@@ -79,7 +78,6 @@ class BackgroundFetchDelegateImpl
 
  private:
   FRIEND_TEST_ALL_PREFIXES(BackgroundFetchBrowserTest, ClickEventIsDispatched);
-  FRIEND_TEST_ALL_PREFIXES(BackgroundFetchDelegateImplTest, RecordUkmEvent);
   FRIEND_TEST_ALL_PREFIXES(BackgroundFetchDelegateImplTest,
                            HistoryServiceIntegration);
   FRIEND_TEST_ALL_PREFIXES(BackgroundFetchDelegateImplTest,
@@ -100,14 +98,6 @@ class BackgroundFetchDelegateImpl
   void UpdateOfflineItem(const std::string& job_id);
 
   // Helper methods for recording BackgroundFetchDeletingRegistration UKM event.
-  // We check with UkmBackgroundRecorderService whether this event for |origin|
-  // can be recorded.
-  void RecordBackgroundFetchDeletingRegistrationUkmEvent(
-      const url::Origin& origin,
-      bool user_initiated_abort);
-  void DidGetBackgroundSourceId(bool user_initiated_abort,
-                                std::optional<ukm::SourceId> source_id);
-
   // The profile this service is being created for.
   raw_ptr<Profile> profile_;
 

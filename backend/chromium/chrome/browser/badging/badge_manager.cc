@@ -20,13 +20,10 @@
 #include "chrome/browser/web_applications/web_app_provider.h"
 #include "chrome/browser/web_applications/web_app_registrar.h"
 #include "chrome/browser/web_applications/web_app_sync_bridge.h"
-#include "components/ukm/app_source_url_recorder.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
-#include "services/metrics/public/cpp/delegating_ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/strings/grit/ui_strings.h"
 
@@ -140,30 +137,6 @@ bool BadgeManager::HasRecentApiUsage(const webapps::AppId& app_id) const {
                                  profile_);
 }
 
-void BadgeManager::SetBadgeForTesting(const webapps::AppId& app_id,
-                                      BadgeValue value,
-                                      ukm::UkmRecorder* test_recorder) {
-  ukm::SourceId source_id = ukm::UkmRecorder::GetNewSourceID();
-  if (value == std::nullopt) {
-    ukm::builders::Badging(source_id)
-        .SetUpdateAppBadge(kSetFlagBadge)
-        .Record(test_recorder);
-  } else {
-    ukm::builders::Badging(source_id)
-        .SetUpdateAppBadge(kSetNumericBadge)
-        .Record(test_recorder);
-  }
-  UpdateBadge(app_id, value);
-}
-
-void BadgeManager::ClearBadgeForTesting(const webapps::AppId& app_id,
-                                        ukm::UkmRecorder* test_recorder) {
-  ukm::SourceId source_id = ukm::UkmRecorder::GetNewSourceID();
-  ukm::builders::Badging(source_id)
-      .SetUpdateAppBadge(kClearBadge)
-      .Record(test_recorder);
-  UpdateBadge(app_id, std::nullopt);
-}
 
 const base::Clock* BadgeManager::SetClockForTesting(const base::Clock* clock) {
   const base::Clock* previous = clock_;
@@ -208,24 +181,7 @@ void BadgeManager::SetBadge(blink::mojom::BadgeValuePtr mojo_value) {
                          ? std::nullopt
                          : std::make_optional(mojo_value->get_number());
 
-  // ukm::SourceId source_id = ukm::UkmRecorder::GetNewSourceID();
-  ukm::UkmRecorder* recorder = ukm::UkmRecorder::Get();
   for (const auto& app : app_ids_and_urls) {
-    GURL url = std::get<1>(app);
-    // The app's start_url is used to identify the app
-    // for recording badging usage per app.
-    ukm::SourceId source_id = ukm::AppSourceUrlRecorder::GetSourceIdForPWA(url);
-    if (value == std::nullopt) {
-      ukm::builders::Badging(source_id)
-          .SetUpdateAppBadge(kSetFlagBadge)
-          .Record(recorder);
-    } else {
-      ukm::builders::Badging(source_id)
-          .SetUpdateAppBadge(kSetNumericBadge)
-          .Record(recorder);
-    }
-    ukm::AppSourceUrlRecorder::MarkSourceForDeletion(source_id);
-
     UpdateBadge(/*app_id=*/std::get<0>(app), std::make_optional(value));
   }
 }
@@ -234,16 +190,7 @@ void BadgeManager::ClearBadge() {
   const std::vector<std::tuple<webapps::AppId, GURL>> app_ids_and_urls =
       receivers_.current_context()->GetAppIdsAndUrlsForBadging();
 
-  ukm::UkmRecorder* recorder = ukm::UkmRecorder::Get();
   for (const auto& app : app_ids_and_urls) {
-    // The app's start_url is used to identify the app
-    // for recording badging usage per app.
-    GURL url = std::get<1>(app);
-    ukm::SourceId source_id = ukm::AppSourceUrlRecorder::GetSourceIdForPWA(url);
-    ukm::builders::Badging(source_id)
-        .SetUpdateAppBadge(kClearBadge)
-        .Record(recorder);
-    ukm::AppSourceUrlRecorder::MarkSourceForDeletion(source_id);
     UpdateBadge(/*app_id=*/std::get<0>(app), std::nullopt);
   }
 }

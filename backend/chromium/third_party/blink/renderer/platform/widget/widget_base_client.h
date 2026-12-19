@@ -42,10 +42,6 @@ class WidgetBaseClient {
   // Called when a compositing update is first requested.
   virtual void OnCommitRequested() {}
 
-  // Called to record the time taken to dispatch rAF aligned input.
-  virtual void RecordDispatchRafAlignedInputTime(
-      base::TimeTicks raf_aligned_input_start_time) {}
-
   // Called to update the document lifecycle, advance the state of animations
   // and dispatch rAF.
   virtual void BeginMainFrame(const viz::BeginFrameArgs& args) = 0;

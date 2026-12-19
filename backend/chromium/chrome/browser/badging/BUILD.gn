@@ -36,7 +36,6 @@ source_set("impl") {
     "//chrome/browser/web_applications",
     "//chrome/browser/web_applications/proto",
     "//components/prefs",
-    "//components/ukm",
     "//services/metrics/public/cpp:gen_ukm_builders",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/metrics/public/cpp:ukm_builders",

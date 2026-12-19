@@ -56,7 +56,6 @@
 #include "third_party/blink/renderer/core/html/parser/atomic_html_token.h"
 #include "third_party/blink/renderer/core/html/parser/background_html_scanner.h"
 #include "third_party/blink/renderer/core/html/parser/html_element_stack.h"
-#include "third_party/blink/renderer/core/html/parser/html_parser_metrics.h"
 #include "third_party/blink/renderer/core/html/parser/html_preload_scanner.h"
 #include "third_party/blink/renderer/core/html/parser/html_resource_preloader.h"
 #include "third_party/blink/renderer/core/html/parser/html_tree_builder.h"
@@ -418,18 +417,6 @@ HTMLDocumentParser::HTMLDocumentParser(Document& document,
     GetPreloadScannerThread();
   }
 
-  // Report metrics for async document parsing or forced synchronous parsing.
-  // The document must be outermost main frame to meet UKM requirements, and
-  // must have a high resolution clock for high quality data. Additionally, only
-  // report metrics for http urls, which excludes things such as the ntp.
-  if (sync_policy == kAllowDeferredParsing &&
-      document.IsInOutermostMainFrame() &&
-      base::TimeTicks::IsHighResolution() &&
-      document.Url().ProtocolIsInHttpFamily()) {
-    metrics_reporter_ = std::make_unique<HTMLParserMetrics>(
-        document.UkmSourceID(), document.UkmRecorder());
-  }
-
   // Don't create preloader for parsing clipboard content.
   if (content_policy == kDisallowScriptingAndPluginContent) {
     return;
@@ -467,12 +454,6 @@ bool HTMLDocumentParser::HasPendingWorkScheduledForTesting() const {
   return task_runner_state_->IsScheduled();
 }
 
-unsigned HTMLDocumentParser::GetChunkCountForTesting() const {
-  // If `metrics_reporter_` is not set, chunk count is not tracked.
-  DCHECK(metrics_reporter_);
-  return metrics_reporter_->chunk_count();
-}
-
 void HTMLDocumentParser::Detach() {
   // Deschedule any pending tokenizer pumps.
   task_runner_state_->SetState(
@@ -504,7 +485,6 @@ void HTMLDocumentParser::StopParsing() {
 void HTMLDocumentParser::PrepareToStopParsing() {
   TRACE_EVENT("blink", "HTMLDocumentParser::PrepareToStopParsing",
               perfetto::Flow::FromPointer(this), "parser", (void*)this);
-  base::ElapsedTimer timer;
   DCHECK(!HasInsertionPoint());
 
   // If we've already been detached, e.g. in
@@ -551,23 +531,13 @@ void HTMLDocumentParser::PrepareToStopParsing() {
 
   AttemptToRunDeferredScriptsAndEnd();
 
-  base::TimeDelta elapsed_time = timer.Elapsed();
-  if (metrics_sub_sampler_.ShouldSample(0.01)) {
-    base::UmaHistogramTimes("Blink.PrepareToStopParsingTime", elapsed_time);
-  }
-  if (metrics_reporter_) {
-    metrics_reporter_->AddPrepareToStopParsingTime(
-        elapsed_time.InMicroseconds());
-  }
 }
 
 bool HTMLDocumentParser::IsParsingFragment() const {
   return tree_builder_->IsParsingFragment();
 }
 
-void HTMLDocumentParser::DeferredPumpTokenizerIfPossible(
-    bool from_finish_append,
-    base::TimeTicks schedule_time) {
+void HTMLDocumentParser::DeferredPumpTokenizerIfPossible() {
   // This method is called asynchronously, continues building the HTML document.
 
   // If we're scheduled for a tokenizer pump, then document should be attached
@@ -580,21 +550,6 @@ void HTMLDocumentParser::DeferredPumpTokenizerIfPossible(
   TRACE_EVENT("blink", "HTMLDocumentParser::DeferredPumpTokenizerIfPossible",
               perfetto::Flow::FromPointer(this), "parser", (void*)this, "state",
               task_runner_state_->GetStateAsString());
-
-  if (metrics_reporter_ && from_finish_append && !did_pump_tokenizer_) {
-    base::UmaHistogramCustomMicrosecondsTimes(
-        "Blink.HTMLParsing.TimeToDeferredPumpTokenizer4",
-        base::TimeTicks::Now() - schedule_time, base::Microseconds(1),
-        base::Seconds(1), 100);
-  }
-
-  // This method is called when the post task is executed, marking the end of
-  // a yield. Report the yielded time.
-  DCHECK(yield_timer_);
-  if (metrics_reporter_) {
-    metrics_reporter_->AddYieldInterval(yield_timer_->Elapsed());
-  }
-  yield_timer_.reset();
 
   bool should_call_delay_end =
       task_runner_state_->GetState() ==
@@ -627,21 +582,15 @@ void HTMLDocumentParser::PumpTokenizerIfPossible() {
 
   if (yielded) {
     DCHECK(!task_runner_state_->ShouldComplete());
-    SchedulePumpTokenizer(/*from_finish_append=*/false);
+    SchedulePumpTokenizer();
   } else if (task_runner_state_->ShouldAttemptToEndOnEOF()) {
     // Fall into this branch if ::Finish has been previously called and we've
     // just finished asynchronously parsing everything.
-    if (metrics_reporter_) {
-      metrics_reporter_->ReportMetricsAtParseEnd();
-    }
     AttemptToEnd();
   } else if (task_runner_state_->ShouldEndIfDelayed()) {
     // If we did not exceed the budget or parsed everything there was to
     // parse, check if we should complete the document.
     if (task_runner_state_->ShouldComplete() || IsStopped() || IsStopping()) {
-      if (metrics_reporter_) {
-        metrics_reporter_->ReportMetricsAtParseEnd();
-      }
       EndIfDelayed();
     } else {
       ScheduleEndIfDelayed();
@@ -690,7 +639,6 @@ bool HTMLDocumentParser::PumpTokenizer() {
                        "should_complete", should_run_until_completion,
                        "bytes_queued", starting_bytes);
   }
-  base::ElapsedTimer pump_tokenizer_timer;
 
   // We tell the InspectorInstrumentation about every pump, even if we end up
   // pumping nothing.  It can filter out empty pumps itself.
@@ -786,16 +734,6 @@ bool HTMLDocumentParser::PumpTokenizer() {
     }
   }
 
-  base::TimeDelta pump_tokenizer_elapsed_time = pump_tokenizer_timer.Elapsed();
-  if (metrics_sub_sampler_.ShouldSample(0.01)) {
-    base::UmaHistogramTimes("Blink.PumpTokenizerTime",
-                            pump_tokenizer_elapsed_time);
-  }
-  if (metrics_reporter_) {
-    metrics_reporter_->AddPumpTokenizerTime(
-        pump_tokenizer_elapsed_time.InMicroseconds());
-  }
-
   if (is_tracing) {
     TRACE_EVENT_END2("blink", "HTMLDocumentParser::PumpTokenizer",
                      "parsed_tokens", tokens_parsed, "parsed_bytes",
@@ -811,11 +749,6 @@ bool HTMLDocumentParser::PumpTokenizer() {
     // crash.
     tree_builder_->Flush();
     CHECK(!IsStopped());
-  }
-
-  if (tokens_parsed && metrics_reporter_) {
-    metrics_reporter_->AddChunk(
-        chunk_parsing_timer.Elapsed() - time_executing_script, tokens_parsed);
   }
 
   if (is_stopped_or_parsing_fragment) {
@@ -840,7 +773,7 @@ bool HTMLDocumentParser::PumpTokenizer() {
   return should_yield;
 }
 
-void HTMLDocumentParser::SchedulePumpTokenizer(bool from_finish_append) {
+void HTMLDocumentParser::SchedulePumpTokenizer() {
   TRACE_EVENT("blink", "HTMLDocumentParser::SchedulePumpTokenizer",
               perfetto::Flow::FromPointer(this));
   DCHECK(!IsStopped());
@@ -857,13 +790,10 @@ void HTMLDocumentParser::SchedulePumpTokenizer(bool from_finish_append) {
   loading_task_runner_->PostDelayedTask(
       FROM_HERE,
       blink::BindOnce(&HTMLDocumentParser::DeferredPumpTokenizerIfPossible,
-                      WrapPersistent(this), from_finish_append,
-                      base::TimeTicks::Now()),
+                      WrapPersistent(this)),
       delay);
   task_runner_state_->SetState(
       HTMLDocumentParserState::DeferredParserState::kScheduled);
-
-  yield_timer_ = std::make_unique<base::ElapsedTimer>();
 }
 
 void HTMLDocumentParser::ScheduleEndIfDelayed() {
@@ -878,9 +808,7 @@ void HTMLDocumentParser::ScheduleEndIfDelayed() {
     loading_task_runner_->PostTask(
         FROM_HERE,
         blink::BindOnce(&HTMLDocumentParser::DeferredPumpTokenizerIfPossible,
-                        WrapPersistent(this),
-                        /*from_finish_append=*/false, base::TimeTicks::Now()));
-    yield_timer_ = std::make_unique<base::ElapsedTimer>();
+                        WrapPersistent(this)));
   }
   // If a pump is already scheduled, it's OK to just upgrade it to one
   // which calls EndIfDelayed afterwards.
@@ -1000,11 +928,6 @@ void HTMLDocumentParser::Append(const String& input_source) {
   input_.AppendToEnd(source);
   task_runner_state_->MarkSeenFirstByte();
 
-  // Add input_source.length() to "file size" metric.
-  if (metrics_reporter_) {
-    metrics_reporter_->AddInput(input_source.length());
-  }
-
   if (task_runner_state_->InPumpSession()) {
     // We've gotten data off the network in a nested write. We don't want to
     // consume any more of the input stream now.  Do not worry.  We'll consume
@@ -1027,7 +950,7 @@ void HTMLDocumentParser::FinishAppend() {
   if (ShouldPumpTokenizerNowForFinishAppend()) {
     PumpTokenizerIfPossible();
   } else {
-    SchedulePumpTokenizer(/*from_finish_append=*/true);
+    SchedulePumpTokenizer();
   }
 }
 
@@ -1197,7 +1120,7 @@ void HTMLDocumentParser::ResumeParsingAfterPause() {
   if (task_runner_state_->GetMode() == kAllowDeferredParsing &&
       !task_runner_state_->ShouldComplete() &&
       !task_runner_state_->InPumpSession()) {
-    SchedulePumpTokenizer(/*from_finish_append=*/false);
+    SchedulePumpTokenizer();
   } else {
     ShouldCompleteScope should_complete(task_runner_state_);
     PumpTokenizerIfPossible();
@@ -1243,9 +1166,6 @@ void HTMLDocumentParser::NotifyParserPauseByUserTiming() {
     time_waiting_for_user_timing_ = base::TimeTicks::Now();
   }
   is_waiting_for_user_timing_ = true;
-  if (metrics_reporter_) {
-    metrics_reporter_->CountYieldByUserTiming();
-  }
 }
 
 void HTMLDocumentParser::NotifyParserResumeByUserTiming() {
@@ -1476,12 +1396,6 @@ void HTMLDocumentParser::ScanAndPreload(HTMLPreloadScanner* scanner) {
       base::StrCat({kHistogramScanAndPreloadTime, ".Preload",
                     GetPreloadHistogramSuffix()}),
       preload_time);
-  if (metrics_reporter_) {
-    metrics_reporter_->AddScanTime(scan_time.InMicroseconds());
-    metrics_reporter_->AddScanAndPreloadTime(
-        scan_and_preload_time.InMicroseconds());
-    metrics_reporter_->AddPreloadTime(preload_time.InMicroseconds());
-  }
 }
 
 void HTMLDocumentParser::ProcessPreloadData(
@@ -1546,10 +1460,6 @@ void HTMLDocumentParser::ProcessPreloadData(
     }
 
     queued_preloads_.push_back(std::move(request));
-
-    if (metrics_reporter_) {
-      metrics_reporter_->IncrementPreloadRequestCount();
-    }
   }
 
   if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
@@ -1597,10 +1507,6 @@ void HTMLDocumentParser::MaybeFetchQueuedPreloads() {
   base::UmaHistogramTimes(base::StrCat({"Blink.FetchQueuedPreloadsTime",
                                         GetPreloadHistogramSuffix()}),
                           elapsed_time);
-  if (metrics_reporter_) {
-    metrics_reporter_->AddFetchQueuedPreloadsTime(
-        elapsed_time.InMicroseconds());
-  }
 }
 
 std::string HTMLDocumentParser::GetPreloadHistogramSuffix() {

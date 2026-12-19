@@ -11381,11 +11381,6 @@ void WebContentsImpl::SetSupportsDraggableRegions(
       });
 }
 
-void WebContentsImpl::SetV8CompileHints(base::ReadOnlySharedMemoryRegion data) {
-  GetPrimaryMainFrame()->GetAssociatedLocalMainFrame()->SetV8CompileHints(
-      std::move(data));
-}
-
 void WebContentsImpl::SetTabSwitchStartTime(base::TimeTicks start_time,
                                             bool destination_is_loaded) {
   GetVisibleTimeRequestTrigger().UpdateRequest(

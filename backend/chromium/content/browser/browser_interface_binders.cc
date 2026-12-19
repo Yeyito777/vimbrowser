@@ -100,8 +100,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/base/features.h"
 #include "services/device/public/cpp/compute_pressure/buildflags.h"
-#include "services/metrics/public/mojom/ukm_interface.mojom.h"
-#include "services/metrics/ukm_recorder_factory_impl.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
@@ -260,12 +258,6 @@ void BindTextInputHost(
       base::BindOnce(&TextInputHostImpl::Create, std::move(receiver)));
 }
 #endif
-
-void BindUkmRecorderFactory(
-    mojo::PendingReceiver<ukm::mojom::UkmRecorderFactory> receiver) {
-  metrics::UkmRecorderFactoryImpl::Create(ukm::UkmRecorder::Get(),
-                                          std::move(receiver));
-}
 
 void BindColorChooserFactoryForFrame(
     RenderFrameHost* host,
@@ -1053,7 +1045,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
   map->Add<blink::mojom::FeatureObserver>(base::DoNothing());
 
   // static binders
-  map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
   // base::Unretained(host) is safe because the map is owned by
@@ -1176,7 +1167,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
   map->Add<blink::mojom::ContentSecurityNotifier>(base::DoNothing());
 
   // static binders
-  map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
   // base::Unretained(host) is safe because the map is owned by
@@ -1279,7 +1269,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
   // static binders
   map->Add<blink::mojom::FileUtilitiesHost>(
       base::BindRepeating(&BindFileUtilitiesHost, host));
-  map->Add<ukm::mojom::UkmRecorderFactory>(&BindUkmRecorderFactory);
 
   // worker host binders
   map->Add<blink::mojom::WebSocketConnector>(base::BindRepeating(

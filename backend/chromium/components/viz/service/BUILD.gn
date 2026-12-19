@@ -310,7 +310,6 @@ viz_component("service") {
     "//media:media_buildflags",
     "//media/capture:capture_lib",
     "//media/mojo/services",
-    "//services/metrics/public/mojom",
     "//services/tracing/public/cpp",
     "//services/viz/privileged/mojom",
     "//services/webnn:webnn_service",

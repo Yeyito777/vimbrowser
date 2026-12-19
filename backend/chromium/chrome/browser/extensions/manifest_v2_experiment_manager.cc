@@ -591,18 +591,6 @@ void ManifestV2ExperimentManager::EmitMetricsForProfileReady() {
 void ManifestV2ExperimentManager::RecordUkmForExtension(
     const GURL& extension_url,
     ExtensionMV2DeprecationAction action) {
-  if (experiment_stage_ != MV2ExperimentStage::kDisableWithReEnable) {
-    // The UKM is only emitted for the "disable with re-enable" phase. We do
-    // not need UKM for the "hard disable" phase (as the only action available
-    // to the user is to remove or find alternatives).
-    return;
-  }
-
-  ukm::builders::Extensions_MV2ExtensionHandledInSoftDisable(
-      ukm::UkmRecorder::GetSourceIdForExtensionUrl(
-          base::PassKey<ManifestV2ExperimentManager>(), extension_url))
-      .SetAction(static_cast<int64_t>(action))
-      .Record(ukm::UkmRecorder::Get());
 }
 
 void ManifestV2ExperimentManager::OnExtensionLoaded(

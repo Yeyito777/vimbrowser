@@ -623,8 +623,6 @@ void RemotePlayback::OnConnectionSuccess(
   presentation_connection_receiver_.Bind(
       std::move(result->connection_receiver),
       GetExecutionContext()->GetTaskRunner(TaskType::kMediaElementEvent));
-  RemotePlaybackMetrics::RecordRemotePlaybackStartSessionResult(
-      GetExecutionContext(), true);
 }
 
 void RemotePlayback::OnConnectionError(
@@ -644,8 +642,6 @@ void RemotePlayback::OnConnectionError(
   presentation_url_ = KURL();
 
   StateChanged(mojom::blink::PresentationConnectionState::CLOSED);
-  RemotePlaybackMetrics::RecordRemotePlaybackStartSessionResult(
-      GetExecutionContext(), false);
 }
 
 void RemotePlayback::HandlePresentationResponse(

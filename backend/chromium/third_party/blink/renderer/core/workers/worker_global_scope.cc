@@ -31,7 +31,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/trace_event/typed_macros.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/mojom/browser_interface_broker.mojom-blink.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
@@ -809,18 +808,6 @@ TrustedTypePolicyFactory* WorkerGlobalScope::GetTrustedTypes() const {
         MakeGarbageCollected<TrustedTypePolicyFactory>(GetExecutionContext());
   }
   return trusted_types_.Get();
-}
-
-ukm::UkmRecorder* WorkerGlobalScope::UkmRecorder() {
-  if (ukm_recorder_)
-    return ukm_recorder_.get();
-
-  mojo::Remote<ukm::mojom::UkmRecorderFactory> factory;
-  GetBrowserInterfaceBroker().GetInterface(
-      factory.BindNewPipeAndPassReceiver());
-  ukm_recorder_ = ukm::MojoUkmRecorder::Create(*factory);
-
-  return ukm_recorder_.get();
 }
 
 std::unique_ptr<WorkerMainScriptLoadParameters>

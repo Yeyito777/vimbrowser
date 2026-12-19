@@ -24,10 +24,6 @@ namespace extensions {
 class RendererPermissionsPolicyDelegate;
 }
 
-namespace ukm {
-class MojoUkmRecorder;
-}
-
 class ChromeExtensionsRendererClient
     : public extensions::ExtensionsRendererClient {
  public:
@@ -72,7 +68,6 @@ class ChromeExtensionsRendererClient
   void RecordMetricsForURLRequest(blink::WebLocalFrame* frame,
                                   const blink::WebURL& target_url) override;
 
-  std::unique_ptr<ukm::MojoUkmRecorder> ukm_recorder_;
   std::unique_ptr<extensions::RendererPermissionsPolicyDelegate>
       permissions_policy_delegate_;
 

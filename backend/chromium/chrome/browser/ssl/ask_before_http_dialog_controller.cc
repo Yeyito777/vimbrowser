@@ -150,8 +150,7 @@ AskBeforeHttpDialogController::~AskBeforeHttpDialogController() {
 
 void AskBeforeHttpDialogController::ShowDialog(
     content::WebContents* web_contents,
-    const GURL& request_url,
-    ukm::SourceId navigation_source_id) {
+    const GURL& request_url) {
   // If we are triggering a new dialog, that means another navigation
   // finished, so we should prefer to replace the dialog and cancel
   // the old one. TabDialogManager handles this for us.
@@ -184,7 +183,6 @@ void AskBeforeHttpDialogController::ShowDialog(
   tab_dialog_params->block_new_modal = false;
 
   // Track the source ID for the navigation that triggered the dialog.
-  navigation_source_id_ = navigation_source_id;
 
   metrics_helper_->RecordUserDecision(
       security_interstitials::MetricsHelper::SHOW);
@@ -216,22 +214,15 @@ void AskBeforeHttpDialogController::CloseDialogWidget(
   // does not cause the widget to be closed.
   if (reason == views::Widget::ClosedReason::kCancelButtonClicked) {
     // User pressed the "Continue to site" button.
-    RecordHttpsFirstModeUKM(navigation_source_id_,
-                            security_interstitials::https_only_mode::
-                                BlockingResult::kInterstitialProceed);
     metrics_helper_->RecordUserDecision(
         security_interstitials::MetricsHelper::PROCEED);
   } else {
     // All other cases are the user not proceeding (either actively clicking "Go
     // back", or dismissing the warning for some other reason like closing the
     // tab).
-    RecordHttpsFirstModeUKM(navigation_source_id_,
-                            security_interstitials::https_only_mode::
-                                BlockingResult::kInterstitialDontProceed);
     metrics_helper_->RecordUserDecision(
         security_interstitials::MetricsHelper::DONT_PROCEED);
   }
-  navigation_source_id_ = ukm::kInvalidSourceId;
   dialog_widget_.reset();
 }
 

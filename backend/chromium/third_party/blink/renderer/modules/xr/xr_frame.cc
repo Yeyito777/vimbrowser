@@ -90,7 +90,6 @@ XRViewerPose* XRFrame::getViewerPose(XRReferenceSpace* reference_space,
     return nullptr;
   }
 
-  session_->LogGetPose();
 
   std::optional<gfx::Transform> native_from_mojo =
       reference_space->NativeFromMojo();

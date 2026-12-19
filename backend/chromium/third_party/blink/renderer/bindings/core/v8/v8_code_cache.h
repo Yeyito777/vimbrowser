@@ -72,16 +72,12 @@ class CORE_EXPORT V8CodeCache final {
   static bool HasHotCompileHints(const CachedMetadata& data,
                                  const String& encoding);
 
-  // `can_use_crowdsourced_compile_hints` may be set to true only if we're
-  // compiling a script in a LocalMainFrame.
   static std::tuple<v8::ScriptCompiler::CompileOptions,
                     ProduceCacheOptions,
                     v8::ScriptCompiler::NoCacheReason>
   GetCompileOptions(
       mojom::blink::V8CacheOptions cache_options,
       const ClassicScript&,
-      bool might_generate_crowdsourced_compile_hints = false,
-      bool can_use_crowdsourced_compile_hints = false,
       v8_compile_hints::MagicCommentMode v8_compile_hints_magic_comment_mode =
           v8_compile_hints::MagicCommentMode::kNone);
   static std::tuple<v8::ScriptCompiler::CompileOptions,
@@ -93,8 +89,6 @@ class CORE_EXPORT V8CodeCache final {
       size_t source_text_length,
       ScriptSourceLocationType,
       const KURL& url,
-      bool might_generate_crowdsourced_compile_hints = false,
-      bool can_use_crowdsourced_compile_hints = false,
       v8_compile_hints::MagicCommentMode v8_compile_hints_magic_comment_mode =
           v8_compile_hints::MagicCommentMode::kNone);
 
@@ -173,9 +167,7 @@ class CORE_EXPORT V8CodeCache final {
                             const CachedMetadataHandler*,
                             size_t source_text_length,
                             ScriptSourceLocationType,
-                            const KURL& url,
-                            bool might_generate_crowdsourced_compile_hints,
-                            bool can_use_crowdsourced_compile_hints);
+                            const KURL& url);
 };
 
 inline base::span<const uint8_t> ToSpan(

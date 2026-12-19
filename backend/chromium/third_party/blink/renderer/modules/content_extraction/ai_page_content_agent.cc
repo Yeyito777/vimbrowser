@@ -11,7 +11,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/content_extraction/ai_page_content.mojom-blink.h"
 #include "third_party/blink/public/mojom/content_extraction/ai_page_content.mojom-forward.h"
@@ -1677,12 +1676,6 @@ mojom::blink::AIPageContentPtr AIPageContentAgent::ContentBuilder::Build(
   page_content->root_node = std::move(root_node);
   page_content->visible_bounding_boxes_for_password_redaction =
       std::move(visible_bounding_box_for_passwords_);
-
-  if (stack_depth_exceeded_) {
-    ukm::builders::OptimizationGuide_AIPageContentAgent(document.UkmSourceID())
-        .SetNodeDepthLimitExceeded(true)
-        .Record(document.UkmRecorder());
-  }
 
   return page_content;
 }

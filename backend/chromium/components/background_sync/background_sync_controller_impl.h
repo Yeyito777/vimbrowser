@@ -15,7 +15,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/background_sync/background_sync_delegate.h"
-#include "components/background_sync/background_sync_metrics.h"
 #include "components/content_settings/core/browser/content_settings_observer.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
@@ -63,22 +62,6 @@ class BackgroundSyncControllerImpl : public content::BackgroundSyncController,
   // content::BackgroundSyncController overrides.
   void GetParameterOverrides(
       content::BackgroundSyncParameters* parameters) override;
-  void NotifyOneShotBackgroundSyncRegistered(const url::Origin& origin,
-                                             bool can_fire,
-                                             bool is_reregistered) override;
-  void NotifyPeriodicBackgroundSyncRegistered(const url::Origin& origin,
-                                              int min_interval,
-                                              bool is_reregistered) override;
-  void NotifyOneShotBackgroundSyncCompleted(
-      const url::Origin& origin,
-      blink::ServiceWorkerStatusCode status_code,
-      int num_attempts,
-      int max_attempts) override;
-  void NotifyPeriodicBackgroundSyncCompleted(
-      const url::Origin& origin,
-      blink::ServiceWorkerStatusCode status_code,
-      int num_attempts,
-      int max_attempts) override;
   void ScheduleBrowserWakeUpWithDelay(
       blink::mojom::BackgroundSyncType sync_type,
       base::TimeDelta delay) override;
@@ -130,7 +113,6 @@ class BackgroundSyncControllerImpl : public content::BackgroundSyncController,
   raw_ptr<content::BrowserContext> browser_context_;
 
   std::unique_ptr<background_sync::BackgroundSyncDelegate> delegate_;
-  std::unique_ptr<BackgroundSyncMetrics> background_sync_metrics_;
 
   std::set<url::Origin> periodic_sync_origins_;
 };

@@ -1043,14 +1043,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& url) override;
 
-  std::vector<std::unique_ptr<content::KeepAliveRequestTracker>>
-  MaybeCreateKeepAliveRequestTracker(
-      const network::ResourceRequest& request,
-      std::optional<ukm::SourceId> ukm_source_id,
-      content::BrowserContext* browser_context,
-      content::KeepAliveRequestTracker::IsContextDetachedCallback
-          is_context_detached_callback) override;
-
   bool UsePrefetchPrerenderIntegration() override;
 
   void ModifyRequestHeadersForPrefetch(

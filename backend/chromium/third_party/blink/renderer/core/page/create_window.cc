@@ -29,7 +29,6 @@
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/feature_list.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/common/dom_storage/session_storage_namespace_id.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/widget/constants.h"
@@ -252,26 +251,6 @@ WebWindowFeatures GetWindowFeaturesFromString(const String& feature_string,
   return window_features;
 }
 
-static void MaybeLogWindowOpen(LocalFrame& opener_frame) {
-  AdTracker* ad_tracker = opener_frame.GetAdTracker();
-  if (!ad_tracker)
-    return;
-
-  bool is_ad_frame = opener_frame.IsAdFrame();
-  bool is_ad_script_in_stack =
-      ad_tracker->IsAdScriptInStack(AdTracker::StackType::kTopOnly);
-
-  // Log to UKM.
-  ukm::UkmRecorder* ukm_recorder = opener_frame.GetDocument()->UkmRecorder();
-  ukm::SourceId source_id = opener_frame.GetDocument()->UkmSourceID();
-  if (source_id != ukm::kInvalidSourceId) {
-    ukm::builders::AbusiveExperienceHeuristic_WindowOpen(source_id)
-        .SetFromAdSubframe(is_ad_frame)
-        .SetFromAdScript(is_ad_script_in_stack)
-        .Record(ukm_recorder);
-  }
-}
-
 Frame* CreateNewWindow(LocalFrame& opener_frame,
                        FrameLoadRequest& request,
                        const AtomicString& frame_name) {
@@ -403,7 +382,6 @@ Frame* CreateNewWindow(LocalFrame& opener_frame,
     }
   }
 
-  MaybeLogWindowOpen(opener_frame);
   return &frame;
 }
 

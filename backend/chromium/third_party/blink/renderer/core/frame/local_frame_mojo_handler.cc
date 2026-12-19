@@ -1788,24 +1788,6 @@ void LocalFrameMojoHandler::FinalizeNavigationConfidence(
   frame_->SetNavigationConfidence(randomized_trigger_rate, confidence);
 }
 
-void LocalFrameMojoHandler::SetV8CompileHints(
-    base::ReadOnlySharedMemoryRegion data) {
-  Page* page = GetPage();
-  if (page == nullptr) {
-    return;
-  }
-  base::ReadOnlySharedMemoryMapping mapping = data.Map();
-  if (!mapping.IsValid()) {
-    return;
-  }
-  base::span<const int64_t> memory = mapping.GetMemoryAsSpan<int64_t>();
-  if (memory.empty()) {
-    return;
-  }
-
-  page->GetV8CrowdsourcedCompileHintsConsumer().SetData(memory);
-}
-
 void LocalFrameMojoHandler::SnapshotDocumentForViewTransition(
     const blink::ViewTransitionToken& transition_token,
     mojom::blink::PageSwapEventParamsPtr params,

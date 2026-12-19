@@ -44,7 +44,6 @@
 #include "third_party/blink/renderer/core/dom/document_resize_options.h"
 #include "third_party/blink/renderer/core/frame/frame_view.h"
 #include "third_party/blink/renderer/core/frame/layout_subtree_root_list.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/overlay_interstitial_ad_detector.h"
 #include "third_party/blink/renderer/core/frame/sticky_ad_detector.h"
 #include "third_party/blink/renderer/core/layout/hit_test_request.h"
@@ -111,7 +110,6 @@ class LayoutShiftTracker;
 class LayoutSVGRoot;
 class LayoutView;
 class LocalFrame;
-class MobileFriendlinessChecker;
 class Page;
 class PaginationState;
 class PaintArtifact;
@@ -126,7 +124,6 @@ class RootFrameViewport;
 class ScrollableArea;
 class Scrollbar;
 class ScrollMarkerGroupPseudoElement;
-class TapFriendlinessChecker;
 class TransformState;
 class WebPluginContainerImpl;
 struct DraggableRegionValue;
@@ -201,10 +198,6 @@ class CORE_EXPORT LocalFrameView final
   void ScheduleRelayoutOfSubtree(LayoutObject*);
   bool LayoutPending() const;
   bool IsInPerformLayout() const;
-
-  // Methods to capture forced layout metrics.
-  void WillStartForcedLayout(DocumentUpdateReason);
-  void DidFinishForcedLayout();
 
   void ClearLayoutSubtreeRoot(const LayoutObject&);
 
@@ -544,8 +537,6 @@ class CORE_EXPORT LocalFrameView final
                          base::Location location = base::Location::Current(),
                          bool urgent = false);
 
-  void OnCommitRequested();
-
   // FIXME: This should probably be renamed as the 'inSubtreeLayout' parameter
   // passed around the LocalFrameView layout methods can be true while this
   // returns false.
@@ -784,19 +775,7 @@ class CORE_EXPORT LocalFrameView final
     return *paint_timing_detector_;
   }
 
-  MobileFriendlinessChecker* GetMobileFriendlinessChecker() const {
-    return mobile_friendliness_checker_.Get();
-  }
-  void RegisterTapEvent(Element* target);
-
-  // Returns the UKM aggregator for this frame's local root, creating it if
-  // necessary. Returns null if no aggregator is needed, such as for SVG images.
-  LocalFrameUkmAggregator* GetUkmAggregator();
-  void ResetUkmAggregatorForTesting();
-
   // Report the First Contentful Paint signal to the LocalFrameView.
-  // This causes Deferred Commits to be restarted and tells the UKM
-  // aggregator that FCP has been reached.
   void OnFirstContentfulPaint();
 
 #if DCHECK_IS_ON()
@@ -1297,22 +1276,12 @@ class CORE_EXPORT LocalFrameView final
 
   MainThreadScrollingReasons main_thread_scrolling_reasons_;
 
-  scoped_refptr<LocalFrameUkmAggregator> ukm_aggregator_;
-  unsigned forced_layout_stack_depth_;
-  std::optional<LocalFrameUkmAggregator::ScopedForcedLayoutTimer>
-      forced_layout_timer_;
-
   // From the beginning of the document, how many frames have painted.
   size_t paint_frame_count_;
 
   UniqueObjectId unique_id_;
   Member<LayoutShiftTracker> layout_shift_tracker_;
   Member<PaintTimingDetector> paint_timing_detector_;
-
-  // Non-null in the outermost main frame of an ordinary page only.
-  Member<MobileFriendlinessChecker> mobile_friendliness_checker_;
-
-  Member<TapFriendlinessChecker> tap_friendliness_checker_;
 
   HeapHashSet<WeakMember<LifecycleNotificationObserver>> lifecycle_observers_;
 

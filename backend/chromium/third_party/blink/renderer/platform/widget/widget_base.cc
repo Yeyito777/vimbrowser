@@ -1008,11 +1008,6 @@ void WidgetBase::UpdateVisualState() {
 }
 
 void WidgetBase::BeginMainFrame(const viz::BeginFrameArgs& args) {
-  base::TimeTicks raf_aligned_input_start_time;
-  if (ShouldRecordBeginMainFrameMetrics()) {
-    raf_aligned_input_start_time = base::TimeTicks::Now();
-  }
-
   auto weak_this = weak_ptr_factory_.GetWeakPtr();
   widget_input_handler_manager_->input_event_queue()->DispatchRafAlignedInput(
       args.frame_time);
@@ -1020,9 +1015,6 @@ void WidgetBase::BeginMainFrame(const viz::BeginFrameArgs& args) {
   if (!weak_this)
     return;
 
-  if (ShouldRecordBeginMainFrameMetrics()) {
-    client_->RecordDispatchRafAlignedInputTime(raf_aligned_input_start_time);
-  }
   client_->BeginMainFrame(args);
 }
 

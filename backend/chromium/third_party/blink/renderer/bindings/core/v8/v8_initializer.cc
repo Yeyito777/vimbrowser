@@ -57,7 +57,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_error_event.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_gc_controller.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_idle_task_runner.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_metrics.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_throw_dom_exception.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_trusted_script.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_string_trustedscript.h"
@@ -901,7 +900,6 @@ void V8Initializer::InitializeV8Common(v8::Isolate* isolate) {
   isolate->SetHostInitializeImportMetaObjectCallback(
       HostGetImportMetaProperties);
   isolate->SetIsJSApiWrapperNativeErrorCallback(IsDOMExceptionWrapper);
-  isolate->SetMetricsRecorder(std::make_shared<V8MetricsRecorder>(isolate));
 
 
   V8ContextSnapshot::EnsureInterfaceTemplates(isolate);
@@ -1027,17 +1025,9 @@ v8::Isolate* V8Initializer::InitializeMainThread() {
 
   V8PerIsolateData::V8ContextSnapshotMode snapshot_mode =
       GetV8ContextSnapshotMode();
-  v8::CreateHistogramCallback create_histogram_callback = nullptr;
-  v8::AddHistogramSampleCallback add_histogram_sample_callback = nullptr;
-  // We don't log histograms when taking a snapshot.
-  if (snapshot_mode != V8PerIsolateData::V8ContextSnapshotMode::kTakeSnapshot) {
-    create_histogram_callback = CreateHistogram;
-    add_histogram_sample_callback = AddHistogramSample;
-  }
   v8::Isolate* isolate = V8PerIsolateData::Initialize(
       scheduler->V8TaskRunner(), scheduler->V8UserVisibleTaskRunner(),
       scheduler->V8BestEffortTaskRunner(), snapshot_mode,
-      create_histogram_callback, add_histogram_sample_callback,
       ThreadState::Current()->ReleaseCppHeap());
   scheduler->SetV8Isolate(isolate);
 

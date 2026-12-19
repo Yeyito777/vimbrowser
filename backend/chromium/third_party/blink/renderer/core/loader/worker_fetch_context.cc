@@ -187,7 +187,6 @@ void WorkerFetchContext::PrepareRequest(
     ResourceType resource_type) {
   GetExecutionContext()->MaybeRecordNetworkRequestUrlForPushEvents(
       request.Url());
-  request.SetUkmSourceId(GetExecutionContext()->UkmSourceID());
 
   String user_agent = global_scope_->UserAgent();
   probe::ApplyUserAgentOverride(Probe(), &user_agent);

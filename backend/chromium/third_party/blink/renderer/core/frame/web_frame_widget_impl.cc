@@ -99,7 +99,6 @@
 #include "third_party/blink/renderer/core/exported/web_settings_impl.h"
 #include "third_party/blink/renderer/core/exported/web_view_impl.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/remote_frame_client.h"
 #include "third_party/blink/renderer/core/frame/screen.h"
@@ -438,31 +437,6 @@ WebLocalFrame* WebFrameWidgetImpl::LocalRoot() const {
 bool WebFrameWidgetImpl::RequestedMainFramePending() {
   return View() && View()->does_composite() && LayerTreeHost() &&
          LayerTreeHost()->RequestedMainFramePending();
-}
-
-ukm::UkmRecorder* WebFrameWidgetImpl::MainFrameUkmRecorder() {
-  DCHECK(local_root_);
-  if (!local_root_->IsOutermostMainFrame()) {
-    return nullptr;
-  }
-
-  if (!local_root_->GetFrame() || !local_root_->GetFrame()->DomWindow()) {
-    return nullptr;
-  }
-
-  return local_root_->GetFrame()->DomWindow()->UkmRecorder();
-}
-ukm::SourceId WebFrameWidgetImpl::MainFrameUkmSourceId() {
-  DCHECK(local_root_);
-  if (!local_root_->IsOutermostMainFrame()) {
-    return ukm::kInvalidSourceId;
-  }
-
-  if (!local_root_->GetFrame() || !local_root_->GetFrame()->DomWindow()) {
-    return ukm::kInvalidSourceId;
-  }
-
-  return local_root_->GetFrame()->DomWindow()->UkmSourceID();
 }
 
 gfx::Rect WebFrameWidgetImpl::ComputeBlockBound(
@@ -2540,16 +2514,6 @@ void WebFrameWidgetImpl::Resize(const gfx::Size& new_size) {
   view->Resize(*size_);
 }
 
-void WebFrameWidgetImpl::OnCommitRequested() {
-  // This can be called during shutdown, in which case local_root_ will be
-  // nullptr.
-  if (!LocalRootImpl() || !LocalRootImpl()->GetFrame()) {
-    return;
-  }
-  if (auto* view = LocalRootImpl()->GetFrame()->View())
-    view->OnCommitRequested();
-}
-
 void WebFrameWidgetImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {
   base::TimeTicks last_frame_time = args.frame_time;
   TRACE_EVENT1("blink", "WebFrameWidgetImpl::BeginMainFrame", "frameTime",
@@ -2568,13 +2532,6 @@ void WebFrameWidgetImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {
       ->GetFrame()
       ->GetEventHandler()
       .RecomputeMouseHoverStateIfNeeded();
-
-  std::optional<LocalFrameUkmAggregator::ScopedUkmHierarchicalTimer> ukm_timer;
-  if (WidgetBase::ShouldRecordBeginMainFrameMetrics()) {
-    ukm_timer.emplace(
-        LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->GetScopedTimer(
-            LocalFrameUkmAggregator::kAnimate));
-  }
 
   GetPage()->Animate(last_frame_time);
   // Animate can cause the local frame to detach.
@@ -2624,12 +2581,6 @@ void WebFrameWidgetImpl::EndCommitCompositorFrame(
     base::TimeTicks commit_start_time,
     base::TimeTicks commit_finish_time) {
   DCHECK(commit_compositor_frame_start_time_.has_value());
-  LocalRootImpl()
-      ->GetFrame()
-      ->View()
-      ->GetUkmAggregator()
-      ->RecordImplCompositorSample(commit_compositor_frame_start_time_.value(),
-                                   commit_start_time, commit_finish_time);
   WindowPerformance* performance = DOMWindowPerformance::performance(
       *LocalRootImpl()->GetFrame()->DomWindow());
   performance->SetCommitFinishTimeStampForPendingEvents(commit_finish_time);
@@ -2677,15 +2628,6 @@ void WebFrameWidgetImpl::RecordManipulationTypeCounts(
   }
 }
 
-void WebFrameWidgetImpl::RecordDispatchRafAlignedInputTime(
-    base::TimeTicks raf_aligned_input_start_time) {
-  if (LocalRootImpl()) {
-    LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->RecordTimerSample(
-        LocalFrameUkmAggregator::kHandleInputEvents,
-        raf_aligned_input_start_time, base::TimeTicks::Now());
-  }
-}
-
 void WebFrameWidgetImpl::SetSuppressFrameRequestsWorkaroundFor704763Only(
     bool suppress_frame_requests) {
   GetPage()->Animator().SetSuppressFrameRequestsWorkaroundFor704763Only(
@@ -2714,56 +2656,10 @@ void WebFrameWidgetImpl::CountDroppedPointerDownForEventTiming(unsigned count) {
                                                 count);
 }
 
-std::unique_ptr<cc::BeginMainFrameMetrics>
-WebFrameWidgetImpl::GetBeginMainFrameMetrics() {
-  if (!LocalRootImpl())
-    return nullptr;
-
-  return LocalRootImpl()
-      ->GetFrame()
-      ->View()
-      ->GetUkmAggregator()
-      ->GetBeginMainFrameMetrics();
-}
-
-
-void WebFrameWidgetImpl::BeginUpdateLayers() {
-  if (LocalRootImpl())
-    update_layers_start_time_.emplace(base::TimeTicks::Now());
-}
-
 void WebFrameWidgetImpl::EndUpdateLayers() {
   if (LocalRootImpl()) {
-    DCHECK(update_layers_start_time_);
-    LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->RecordTimerSample(
-        LocalFrameUkmAggregator::kUpdateLayers,
-        update_layers_start_time_.value(), base::TimeTicks::Now());
     probe::LayerTreeDidChange(LocalRootImpl()->GetFrame());
   }
-  update_layers_start_time_.reset();
-}
-
-void WebFrameWidgetImpl::RecordStartOfFrameMetrics() {
-  if (!LocalRootImpl())
-    return;
-
-  LocalRootImpl()->GetFrame()->View()->GetUkmAggregator()->BeginMainFrame();
-}
-
-void WebFrameWidgetImpl::RecordEndOfFrameMetrics(
-    base::TimeTicks frame_begin_time,
-    cc::ActiveFrameSequenceTrackers trackers) {
-  if (!LocalRootImpl())
-    return;
-  Document* document = LocalRootImpl()->GetFrame()->GetDocument();
-  DCHECK(document);
-  LocalRootImpl()
-      ->GetFrame()
-      ->View()
-      ->GetUkmAggregator()
-      ->RecordEndOfFrameMetrics(frame_begin_time, base::TimeTicks::Now(),
-                                trackers, document->UkmSourceID(),
-                                document->UkmRecorder());
 }
 
 void WebFrameWidgetImpl::WillHandleGestureEvent(const WebGestureEvent& event,

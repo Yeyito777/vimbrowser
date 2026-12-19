@@ -24,8 +24,6 @@
 #include "extensions/renderer/renderer_extension_registry.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/cookies/site_for_cookies.h"
-#include "services/metrics/public/cpp/mojo_ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/platform/web_url.h"
 #include "third_party/blink/public/web/web_document.h"
 #include "third_party/blink/public/web/web_local_frame.h"
@@ -121,18 +119,6 @@ void ChromeExtensionsRendererClient::RecordMetricsForURLRequest(
   GURL request_url(target_url);
   if (target_url.ProtocolIs(extensions::kExtensionScheme) &&
       request_url.host() == extension_misc::kDocsOfflineExtensionId) {
-    if (!ukm_recorder_) {
-      mojo::Remote<ukm::mojom::UkmRecorderFactory> factory;
-      content::RenderThread::Get()->BindHostReceiver(
-          factory.BindNewPipeAndPassReceiver());
-      ukm_recorder_ = ukm::MojoUkmRecorder::Create(*factory);
-    }
-
-    const ukm::SourceId source_id = frame->GetDocument().GetUkmSourceId();
-    ukm::builders::GoogleDocsOfflineExtension(source_id)
-        .SetResourceRequested(true)
-        .Record(ukm_recorder_.get());
-
     bool is_available = extensions::RendererExtensionRegistry::Get()->GetByID(
                             extension_misc::kDocsOfflineExtensionId) != nullptr;
     bool is_incognito = IsIncognitoProcess();

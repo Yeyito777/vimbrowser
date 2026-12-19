@@ -413,7 +413,6 @@ static_library("ui") {
     "//components/sync_sessions",
     "//components/tab_groups",
     "//components/tracing:tracing_config",
-    "//components/ukm/content",
     "//components/undo",
     "//components/unified_consent",
     "//components/update_client",

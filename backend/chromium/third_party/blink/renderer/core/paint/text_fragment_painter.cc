@@ -20,7 +20,6 @@
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_inline_text.h"
 #include "third_party/blink/renderer/core/layout/text_decoration_offset.h"
-#include "third_party/blink/renderer/core/mobile_metrics/mobile_friendliness_checker.h"
 #include "third_party/blink/renderer/core/paint/box_model_object_painter.h"
 #include "third_party/blink/renderer/core/paint/highlight_painter.h"
 #include "third_party/blink/renderer/core/paint/inline_paint_context.h"
@@ -433,19 +432,6 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
   HighlightPainter highlight_painter(
       fragment_paint_info, text_painter, decoration_painter, paint_info,
       cursor_, text_item, physical_box.offset, style, text_style, selection);
-  if (paint_info.phase == PaintPhase::kForeground) {
-    if (auto* mf_checker = MobileFriendlinessChecker::From(document)) {
-      if (auto* text = DynamicTo<LayoutText>(*layout_object)) {
-        PhysicalRect clipped_rect = PhysicalRect(visual_rect);
-        clipped_rect.Intersect(PhysicalRect(paint_info.GetCullRect().Rect()));
-        mf_checker->NotifyPaintTextFragment(
-            clipped_rect, text->StyleRef().FontSize(),
-            paint_info.context.GetPaintController()
-                .CurrentPaintChunkProperties()
-                .Transform());
-      }
-    }
-  }
 
   if (svg_inline_text) {
     TextPainter::SvgTextPaintState& svg_state = text_painter.SetSvgState(

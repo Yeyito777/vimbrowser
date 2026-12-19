@@ -22,9 +22,6 @@ class RemotePlaybackMetrics {
   static void RecordRemotePlaybackLocation(
       RemotePlaybackInitiationLocation location);
 
-  static void RecordRemotePlaybackStartSessionResult(
-      ExecutionContext* execution_context,
-      bool success);
 };
 
 }  // namespace blink

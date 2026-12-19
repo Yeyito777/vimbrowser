@@ -10,7 +10,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "chrome/browser/content_index/content_index_metrics.h"
 #include "components/keyed_service/core/keyed_service.h"
 #include "components/offline_items_collection/core/offline_content_provider.h"
 #include "components/offline_items_collection/core/offline_item.h"
@@ -100,7 +99,6 @@ class ContentIndexProviderImpl
       const content::ContentIndexEntry& entry);
 
   raw_ptr<Profile> profile_;
-  ContentIndexMetrics metrics_;
   raw_ptr<offline_items_collection::OfflineContentAggregator> aggregator_;
   raw_ptr<site_engagement::SiteEngagementService> site_engagement_service_;
   std::optional<std::vector<gfx::Size>> icon_sizes_for_testing_;

@@ -4,7 +4,6 @@
 
 source_set("content_index") {
   sources = [
-    "content_index_metrics.h",
     "content_index_provider_factory.h",
     "content_index_provider_impl.h",
   ]
@@ -21,7 +20,6 @@ source_set("content_index") {
 
 source_set("impl") {
   sources = [
-    "content_index_metrics.cc",
     "content_index_provider_factory.cc",
     "content_index_provider_impl.cc",
   ]

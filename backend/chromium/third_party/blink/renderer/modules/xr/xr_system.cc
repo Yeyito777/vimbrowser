@@ -13,7 +13,6 @@
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
 #include "device/vr/public/mojom/vr_service.mojom-blink.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
@@ -447,7 +446,6 @@ XRSystem::PendingSupportsSessionQuery::mode() const {
 }
 
 XRSystem::PendingRequestSessionQuery::PendingRequestSessionQuery(
-    int64_t ukm_source_id,
     ScriptPromiseResolver<XRSession>* resolver,
     device::mojom::blink::XRSessionMode session_mode,
     RequestedXRSessionFeatureSet required_features,
@@ -456,7 +454,6 @@ XRSystem::PendingRequestSessionQuery::PendingRequestSessionQuery(
       mode_(session_mode),
       required_features_(std::move(required_features)),
       optional_features_(std::move(optional_features)),
-      ukm_source_id_(ukm_source_id),
       trace_id_(base::trace_event::GetNextGlobalTraceId()) {
   TRACE_EVENT("xr", "PendingRequestSessionQuery::PendingRequestSessionQuery",
               "Session mode", session_mode, perfetto::Flow::Global(trace_id_));
@@ -565,16 +562,6 @@ void XRSystem::PendingRequestSessionQuery::ReportRequestSessionResult(
     return;
   }
 
-  auto feature_request_viewer =
-      GetFeatureRequestStatus(XRSessionFeature::REF_SPACE_VIEWER, session);
-  auto feature_request_local =
-      GetFeatureRequestStatus(XRSessionFeature::REF_SPACE_LOCAL, session);
-  auto feature_request_local_floor =
-      GetFeatureRequestStatus(XRSessionFeature::REF_SPACE_LOCAL_FLOOR, session);
-  auto feature_request_bounded_floor = GetFeatureRequestStatus(
-      XRSessionFeature::REF_SPACE_BOUNDED_FLOOR, session);
-  auto feature_request_unbounded =
-      GetFeatureRequestStatus(XRSessionFeature::REF_SPACE_UNBOUNDED, session);
   auto feature_request_dom_overlay =
       GetFeatureRequestStatus(XRSessionFeature::DOM_OVERLAY, session);
   auto feature_request_depth_sensing =
@@ -593,17 +580,6 @@ void XRSystem::PendingRequestSessionQuery::ReportRequestSessionResult(
       GetFeatureRequestStatus(XRSessionFeature::ANCHORS, session);
   auto feature_request_hit_test =
       GetFeatureRequestStatus(XRSessionFeature::HIT_TEST, session);
-
-  ukm::builders::XR_WebXR_SessionRequest(ukm_source_id_)
-      .SetMode(static_cast<int64_t>(mode_))
-      .SetStatus(static_cast<int64_t>(status))
-      .SetFeature_Viewer(static_cast<int64_t>(feature_request_viewer))
-      .SetFeature_Local(static_cast<int64_t>(feature_request_local))
-      .SetFeature_LocalFloor(static_cast<int64_t>(feature_request_local_floor))
-      .SetFeature_BoundedFloor(
-          static_cast<int64_t>(feature_request_bounded_floor))
-      .SetFeature_Unbounded(static_cast<int64_t>(feature_request_unbounded))
-      .Record(execution_context->UkmRecorder());
 
   // If the session was successfully created record use counters.
   if (session && status == SessionRequestStatus::kSuccess) {
@@ -801,10 +777,6 @@ XRSystem* XRSystem::xr(Navigator& navigator) {
   if (!xr) {
     xr = MakeGarbageCollected<XRSystem>(navigator);
     ProvideTo(navigator, xr);
-
-    ukm::builders::XR_WebXR(window->UkmSourceID())
-        .SetDidUseNavigatorXR(1)
-        .Record(window->UkmRecorder());
   }
   return xr;
 }
@@ -1037,14 +1009,6 @@ void XRSystem::RequestSessionInternal(
 void XRSystem::RequestImmersiveSession(PendingRequestSessionQuery* query,
                                        ExceptionState* exception_state) {
   DVLOG(2) << __func__;
-  // Log an immersive session request if we haven't already
-  if (!did_log_request_immersive_session_) {
-    ukm::builders::XR_WebXR(DomWindow()->UkmSourceID())
-        .SetDidRequestPresentation(1)
-        .Record(DomWindow()->UkmRecorder());
-    did_log_request_immersive_session_ = true;
-  }
-
   // Make sure the request is allowed
   auto* immersive_session_request_error =
       CheckImmersiveSessionRequestAllowed(DomWindow());
@@ -1258,14 +1222,6 @@ ScriptPromise<XRSession> XRSystem::requestSession(
     DVLOG(1) << __func__ << ": Immersive AR not allowed";
     exception_state.ThrowTypeError(UNSAFE_TODO(
         String::Format(kImmersiveArModeNotValid, "requestSession")));
-
-    // We haven't created the query yet, so we can't use it to implicitly log
-    // our metrics for us, so explicitly log it here, as the query requires the
-    // features to be parsed before it can be built.
-    ukm::builders::XR_WebXR_SessionRequest(DomWindow()->UkmSourceID())
-        .SetMode(static_cast<int64_t>(session_mode))
-        .SetStatus(static_cast<int64_t>(SessionRequestStatus::kOtherError))
-        .Record(DomWindow()->UkmRecorder());
     return EmptyPromise();
   }
 
@@ -1323,7 +1279,7 @@ ScriptPromise<XRSession> XRSystem::requestSession(
 
   PendingRequestSessionQuery* query =
       MakeGarbageCollected<PendingRequestSessionQuery>(
-          DomWindow()->UkmSourceID(), resolver, session_mode,
+          resolver, session_mode,
           std::move(required_features), std::move(optional_features));
 
   if (query->HasFeature(device::mojom::XRSessionFeature::DOM_OVERLAY)) {

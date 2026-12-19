@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/webgpu/gpu_adapter.h"
 
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_object_builder.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_gpu_device_descriptor.h"
@@ -211,11 +210,6 @@ void GPUAdapter::OnRequestDeviceCallback(
 
       device->Initialize(dawn_device, descriptor, /*lost_info=*/nullptr);
       resolver->Resolve(device);
-
-      ukm::builders::ClientRenderingAPI(
-          device->GetExecutionContext()->UkmSourceID())
-          .SetGPUDevice(static_cast<int>(true))
-          .Record(device->GetExecutionContext()->UkmRecorder());
       break;
     }
 

@@ -53,7 +53,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
-#include "third_party/blink/renderer/core/frame/local_frame_ukm_aggregator.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/frame/screen_metrics_emulator.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
@@ -746,13 +745,6 @@ WebInputEventResult WebPagePopupImpl::HandleKeyEvent(
 
 cc::LayerTreeHost* WebPagePopupImpl::LayerTreeHostForTesting() {
   return widget_base_->LayerTreeHost();
-}
-
-void WebPagePopupImpl::OnCommitRequested() {
-  if (page_ && page_->MainFrame()) {
-    if (auto* view = MainFrame().View())
-      view->OnCommitRequested();
-  }
 }
 
 void WebPagePopupImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {

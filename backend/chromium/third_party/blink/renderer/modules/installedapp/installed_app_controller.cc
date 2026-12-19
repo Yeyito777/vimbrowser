@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/mojom/installedapp/related_application.mojom-blink.h"
 #include "third_party/blink/public/mojom/manifest/manifest.mojom-blink.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
@@ -107,11 +106,6 @@ void InstalledAppController::OnFilterInstalledApps(
       app->setVersion(res->version);
     applications.push_back(app);
   }
-
-  LocalDOMWindow* window = GetSupplementable();
-  ukm::builders::InstalledRelatedApps(window->UkmSourceID())
-      .SetCalled(true)
-      .Record(window->UkmRecorder());
 
   resolver->Resolve(applications);
 }

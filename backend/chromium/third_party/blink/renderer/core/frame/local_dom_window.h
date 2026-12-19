@@ -30,7 +30,6 @@
 #include <memory>
 
 #include "base/task/single_thread_task_runner.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/content_security_policy.mojom-blink.h"
 #include "services/network/public/mojom/storage_access_api.mojom-blink.h"
@@ -500,7 +499,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   bool IsIsolatedContext() const override;
 
   // These delegate to the document_.
-  ukm::UkmRecorder* UkmRecorder() override;
   ukm::SourceId UkmSourceID() const override;
 
   const BlinkStorageKey& GetStorageKey() const { return storage_key_; }
