@@ -21,7 +21,7 @@
     Boston, MA 02110-1301, USA.
 */
 
-#include "third_party/blink/renderer/core/page/plugin_data.h"
+#include "third_party/blink/renderer/core/page/pdf_viewer.h"
 
 #include "third_party/blink/renderer/core/exported/web_view_impl.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -31,65 +31,20 @@
 
 namespace blink {
 
-bool SupportsPdfMimeType(LocalFrame* frame, const String& mime_type) {
-  if (mime_type != "application/pdf" &&
-      mime_type != "application/x-google-chrome-pdf") {
-    return false;
-  }
+bool IsPdfViewerEnabled(LocalFrame* frame) {
   if (!frame || !frame->GetPage() || !frame->Loader().AllowPlugins()) {
     return false;
-  }
-  if (mime_type == "application/x-google-chrome-pdf") {
-    // PDFium still checks its process, remote parent and browser stream.
-    return true;
   }
   auto* view = frame->GetPage()->GetChromeClient().GetWebView();
   return view && view->GetWebPreferences().pdf_viewer_enabled;
 }
 
-void MimeClassInfo::Trace(Visitor* visitor) const {
-  visitor->Trace(plugin_);
-}
-
-MimeClassInfo::MimeClassInfo(const String& type,
-                             const String& description,
-                             PluginInfo& plugin,
-                             const Vector<String> extensions)
-    : type_(type),
-      description_(description),
-      extensions_(std::move(extensions)),
-      plugin_(&plugin) {}
-
-void PluginInfo::Trace(Visitor* visitor) const {
-  visitor->Trace(mimes_);
-}
-
-PluginInfo::PluginInfo(const String& name,
-                       const String& filename,
-                       const String& description)
-    : name_(name), filename_(filename), description_(description) {}
-
-void PluginInfo::AddMimeType(MimeClassInfo* info) {
-  mimes_.push_back(info);
-}
-
-const MimeClassInfo* PluginInfo::GetMimeClassInfo(wtf_size_t index) const {
-  if (index >= mimes_.size())
-    return nullptr;
-  return mimes_[index].Get();
-}
-
-const MimeClassInfo* PluginInfo::GetMimeClassInfo(const String& type) const {
-  for (MimeClassInfo* mime : mimes_) {
-    if (mime->Type() == type)
-      return mime;
+bool SupportsPdfMimeType(LocalFrame* frame, const String& mime_type) {
+  if (mime_type == "application/x-google-chrome-pdf") {
+    // PDFium still checks its process, remote parent and browser stream.
+    return frame && frame->GetPage() && frame->Loader().AllowPlugins();
   }
-
-  return nullptr;
-}
-
-wtf_size_t PluginInfo::GetMimeClassInfoSize() const {
-  return mimes_.size();
+  return mime_type == "application/pdf" && IsPdfViewerEnabled(frame);
 }
 
 }  // namespace blink

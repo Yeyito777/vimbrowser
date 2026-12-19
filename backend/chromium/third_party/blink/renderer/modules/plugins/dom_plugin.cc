@@ -20,66 +20,68 @@
 #include "third_party/blink/renderer/modules/plugins/dom_plugin.h"
 
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
+#include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
 
-DOMPlugin::DOMPlugin(LocalDOMWindow* window, const PluginInfo& plugin_info)
-    : ExecutionContextClient(window), plugin_info_(&plugin_info) {}
+DOMPlugin::DOMPlugin(LocalDOMWindow* window, const String& name)
+    : ExecutionContextClient(window), name_(name) {}
 
 void DOMPlugin::Trace(Visitor* visitor) const {
-  visitor->Trace(plugin_info_);
   ScriptWrappable::Trace(visitor);
   ExecutionContextClient::Trace(visitor);
 }
 
 String DOMPlugin::name() const {
-  return plugin_info_->Name();
+  return name_;
 }
 
 String DOMPlugin::filename() const {
-  return plugin_info_->Filename();
+  return "internal-pdf-viewer";
 }
 
 String DOMPlugin::description() const {
-  return plugin_info_->Description();
+  return "Portable Document Format";
 }
 
 unsigned DOMPlugin::length() const {
-  return plugin_info_->GetMimeClassInfoSize();
+  return DOMMimeType::kTypes.size();
 }
 
 DOMMimeType* DOMPlugin::item(unsigned index) {
-  const MimeClassInfo* mime = plugin_info_->GetMimeClassInfo(index);
-
-  if (!mime)
+  if (index >= length()) {
     return nullptr;
-
-  return MakeGarbageCollected<DOMMimeType>(DomWindow(), *mime);
+  }
+  return MakeGarbageCollected<DOMMimeType>(this, DOMMimeType::kTypes[index]);
 }
 
 DOMMimeType* DOMPlugin::namedItem(const AtomicString& property_name) {
-  const MimeClassInfo* mime = plugin_info_->GetMimeClassInfo(property_name);
-
-  if (!mime)
-    return nullptr;
-
-  return MakeGarbageCollected<DOMMimeType>(DomWindow(), *mime);
+  for (unsigned i = 0; i < length(); ++i) {
+    if (property_name == DOMMimeType::kTypes[i]) {
+      return item(i);
+    }
+  }
+  return nullptr;
 }
 
 void DOMPlugin::NamedPropertyEnumerator(Vector<String>& property_names,
                                         ExceptionState&) const {
-  property_names.ReserveInitialCapacity(plugin_info_->GetMimeClassInfoSize());
-  for (const MimeClassInfo* mime_info : plugin_info_->Mimes()) {
-    property_names.UncheckedAppend(mime_info->Type());
+  property_names.ReserveInitialCapacity(length());
+  for (auto* type : DOMMimeType::kTypes) {
+    property_names.UncheckedAppend(String(type));
   }
 }
 
 bool DOMPlugin::NamedPropertyQuery(const AtomicString& property_name,
                                    ExceptionState&) const {
-  return plugin_info_->GetMimeClassInfo(property_name);
+  for (auto* type : DOMMimeType::kTypes) {
+    if (property_name == type) {
+      return true;
+    }
+  }
+  return false;
 }
 
 }  // namespace blink

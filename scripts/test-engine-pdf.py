@@ -26,6 +26,34 @@ READY = """window.viewer?.loadProgress_ === 100 &&
     !viewer.browserApi.getStreamInfo().allowLocalFiles &&
     !window.chrome?.tabs && !window.chrome?.pdfViewerPrivate"""
 
+# HTML exposes fixed compatibility aliases. A plugin's own MIME wrappers refer
+# back to that alias, while navigator.mimeTypes refers to the first plugin.
+PDF_ALIASES = """(() => {
+    const types = ['application/pdf', 'text/pdf'];
+    const names = ['PDF Viewer', 'Chrome PDF Viewer', 'Chromium PDF Viewer',
+                   'Microsoft Edge PDF Viewer', 'WebKit built-in PDF'];
+    const m = navigator.mimeTypes, p = navigator.plugins;
+    const valid = (mime, type, plugin) => mime?.type === type &&
+        mime.suffixes === 'pdf' && mime.description === 'Portable Document Format' &&
+        mime.enabledPlugin === plugin;
+    return navigator.pdfViewerEnabled && navigator.plugins === p &&
+        navigator.mimeTypes === m && p.length === 5 && m.length === 2 &&
+        Object.keys(p).join() === '0,1,2,3,4' && Object.keys(m).join() === '0,1' &&
+        p.item(5) === null && m.item(2) === null && p.namedItem('unknown') === null &&
+        !('application/x-google-chrome-pdf' in m) &&
+        m.namedItem('application/x-google-chrome-pdf') === null &&
+        names.every((name, i) => {
+            const plugin = p.item(i);
+            return plugin?.name === name && plugin === p[i] && plugin === p[name] &&
+                plugin === p.namedItem(name) && plugin.filename === 'internal-pdf-viewer' &&
+                plugin.description === 'Portable Document Format' && plugin.length === 2 &&
+                plugin.item(2) === null && plugin.namedItem('unknown') === null &&
+                types.every((type, j) => valid(plugin[j], type, plugin) &&
+                    valid(plugin.namedItem(type), type, plugin));
+        }) && types.every((type, j) => valid(m[j], type, p[0]) &&
+            m[j] === m.item(j) && m[j] === m[type] && m[j] === m.namedItem(type));
+})()"""
+
 
 def make_pdf():
     # The marker is assembled at runtime. Its presence in a serialized PDF
@@ -176,6 +204,10 @@ def exercise(release, profile, base, disabled=False):
                 "location.pathname === '/disabled' && document.readyState === 'complete'"))
             assert js("""!navigator.pdfViewerEnabled &&
                 !navigator.plugins.length && !navigator.mimeTypes.length &&
+                navigator.plugins.item(0) === null && navigator.mimeTypes.item(0) === null &&
+                !('PDF Viewer' in navigator.plugins) && !('application/pdf' in navigator.mimeTypes) &&
+                navigator.plugins.namedItem('Chrome PDF Viewer') === null &&
+                navigator.mimeTypes.namedItem('text/pdf') === null &&
                 typeof document.getElementById('inline').postMessage === 'undefined'""")
             assert not any(f["url"] == VIEWER for f in frames())
             # Click the actual download control in the placeholder. Its internal
@@ -223,9 +255,8 @@ def exercise(release, profile, base, disabled=False):
             return
 
         pair = wait("separate cross-origin iframe and embed viewers", lambda: viewers(2))
-        assert js("""navigator.pdfViewerEnabled && navigator.plugins.length === 5 &&
-            navigator.mimeTypes['application/pdf'] && navigator.mimeTypes['text/pdf'] &&
-            !navigator.mimeTypes['application/x-google-chrome-pdf']""")
+        assert js(PDF_ALIASES)
+        print("PASS PDF compatibility aliases, enumeration and identity")
         assert js("typeof document.getElementById('internal').postMessage === 'undefined'")
         assert all(f["url"] != base + "/direct.pdf" for f in frames())
         print("PASS browser PDF MIME exposure and direct internal plugin rejection")
@@ -296,6 +327,17 @@ def exercise(release, profile, base, disabled=False):
                   json.dumps(VIEWER))
         assert sum(f["url"] == VIEWER for f in frames()) == 2
         print("PASS ordinary top-level, iframe and direct viewer URL isolation")
+        assert js(PDF_ALIASES, child["id"])
+        assert js("""(() => {
+            const subframe = document.querySelector('iframe[src="/child"]');
+            const nav = subframe.contentWindow.navigator;
+            const mime = nav.mimeTypes[0];
+            if (mime.enabledPlugin !== nav.plugins[0] || mime === navigator.mimeTypes[0])
+                return false;
+            subframe.remove();
+            return mime.enabledPlugin === null && mime.type === 'application/pdf';
+        })()""")
+        print("PASS detached iframe MIME wrapper loses its enabled plugin")
         js("document.getElementById('frame').src='/after'; 0")
         wait("viewer detached on iframe navigation", lambda: viewers(1))
         after = next(f for f in frames() if f["url"] == base + "/after")
