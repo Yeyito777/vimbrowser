@@ -107,6 +107,51 @@ def exercise(release, root, env, url, restart):
         until(lambda: url + "destination" in ipc("tabs"))
         until(lambda: "destination" in ipc("js", tab, "document.title"))
 
+    def check_databases(tab, value):
+        # This async probe deliberately uses the same origin, database and
+        # cache keys in both profiles. Check the old values before overwriting.
+        script = """(() => {
+          window.hostStorage = "pending";
+          const request = indexedDB.open("host", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("records");
+          request.onerror = () => window.hostStorage = String(request.error);
+          request.onsuccess = async () => {
+            const db = request.result;
+            try {
+              const cache = await caches.open("host");
+              const response = await cache.match("/saved");
+              const cached = response ? await response.text() : "-";
+              const previous = await new Promise((resolve, reject) => {
+                const tx = db.transaction("records", "readwrite");
+                const records = tx.objectStore("records");
+                const prior = records.get("key");
+                records.put(VALUE, "key");
+                tx.oncomplete = () => resolve(prior.result || "-");
+                tx.onabort = () => reject(tx.error);
+              });
+              await cache.put("/saved", new Response(VALUE));
+              window.hostStorage = previous + "/" + cached;
+            } catch (e) {
+              window.hostStorage = String(e);
+            } finally {
+              db.close();
+            }
+          };
+          return "started";
+        })()""".replace("VALUE", json.dumps(value))
+        ipc("js", tab, script)
+        before = value if restart else "-"
+
+        def complete():
+            result = json.loads(ipc("js", tab, "window.hostStorage"))["result"]
+            if result == "pending":
+                return False
+            if result != f"{before}/{before}":
+                raise AssertionError(f"IndexedDB or cache crossed contexts: {value} got {result}")
+            return True
+
+        until(complete)
+
     def check_context(name, value):
         if name:
             response = ipc("open-focus-context-tab", name, url + value)
@@ -124,6 +169,7 @@ def exercise(release, root, env, url, restart):
         ipc("js", tab, f"localStorage.setItem('host','{value}');"
             f"document.cookie='host={value}; Max-Age=3600; Path=/'")
         until(lambda: expected in ipc("js", tab, read))
+        check_databases(tab, value)
 
     try:
         until(lambda: Path(env["VIMBROWSER_IPC"]).is_socket() and ipc("status"))
@@ -162,6 +208,8 @@ def exercise(release, root, env, url, restart):
 def check_history(cache, url):
     for profile, wanted, other in (("Default", "primary", "isolated"),
                                    ("contexts-host-test", "isolated", "primary")):
+        if (cache / profile / "Top Sites").exists():
+            raise AssertionError(f"unexpected Chrome ranking cache in {profile}")
         history = (cache / profile / "History").resolve(strict=True)
         with sqlite3.connect(history.as_uri() + "?mode=ro", uri=True) as db:
             visits = {row[0] for row in db.execute("SELECT url FROM urls")}
@@ -193,7 +241,8 @@ def check_recovery(release, root, env, url):
     sentinels = []
     for directory in (root, cache, primary, cache / "contexts-host-test",
                       cache / "contexts-dormant", cache / "contexts-invalid",
-                      cache / "unused", target):
+                      cache / "unused", cache / "Snapshots.CHROME_DELETE",
+                      cache.parent / (cache.name + ".CHROME_DELETE"), target):
         directory.mkdir(exist_ok=True)
         sentinel = directory / "must-survive"
         sentinel.write_text(directory.name)
@@ -290,7 +339,7 @@ def main():
             if xvfb:
                 xvfb.terminate()
                 xvfb.wait()
-    print("PASS context isolation, storage, history, trusted link hover and click,"
+    print("PASS cookies, localStorage, IndexedDB, CacheStorage, history, link hover/click,"
           " relaunch, shutdown, stale deletion lists, invalid profiles and symlinks")
 
 
