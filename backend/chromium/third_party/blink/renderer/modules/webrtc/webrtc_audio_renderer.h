@@ -38,7 +38,6 @@
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace media {
-class SpeechRecognitionClient;
 }  // namespace media
 
 namespace webrtc {
@@ -375,8 +374,6 @@ class MODULES_EXPORT WebRtcAudioRenderer
   std::optional<AudioStreamTracker> audio_stream_tracker_;
 
   base::RepeatingCallback<void()> on_render_error_callback_;
-
-  std::unique_ptr<media::SpeechRecognitionClient> speech_recognition_client_;
 
   // Accessed only on the rendering thread.
   media::AudioGlitchInfo::Accumulator glitch_info_accumulator_;

@@ -288,11 +288,6 @@ WebRtcAudioRenderer::WebRtcAudioRenderer(
       sink_params_(kFormat, media::ChannelLayoutConfig::Stereo(), 0, 0),
       output_device_id_(device_id),
       on_render_error_callback_(std::move(on_render_error_callback)) {
-  if (web_frame.Client()) {
-    speech_recognition_client_ =
-        web_frame.Client()->CreateSpeechRecognitionClient();
-  }
-
   SendLogMessage(UNSAFE_TODO(
       String::Format("%s({session_id=%s}, {device_id=%s})", __func__,
                      session_id.is_empty() ? "" : session_id.ToString().c_str(),
@@ -606,10 +601,6 @@ int WebRtcAudioRenderer::Render(base::TimeDelta delay,
     audio_stream_tracker_->MeasurePower(*audio_bus, audio_bus->frames());
   }
 
-  if (speech_recognition_client_) {
-    speech_recognition_client_->AddAudio(*audio_bus);
-  }
-
   return (state_ == kPlaying) ? audio_bus->frames() : 0;
 }
 
@@ -896,12 +887,6 @@ void WebRtcAudioRenderer::PrepareSink() {
   new_sink_params.set_latency_tag(
       Platform::Current()->GetAudioSourceLatencyType(
           WebAudioDeviceSourceType::kWebRtc));
-
-  // Reconfigure() is safe to call, since |sink_| has not started yet, so there
-  // are no AddAudio() calls coming from the rendering thread.
-  if (speech_recognition_client_) {
-    speech_recognition_client_->Reconfigure(new_sink_params);
-  }
 
   sink_->Initialize(new_sink_params, this);
 }

@@ -156,7 +156,6 @@
 #include "content/browser/security/coop/cross_origin_opener_policy_reporter.h"
 #include "content/browser/service_worker/service_worker_client.h"
 #include "content/browser/site_info.h"
-#include "content/browser/speech/speech_synthesis_impl.h"
 #include "content/browser/storage_access/storage_access_handle.h"
 #include "content/browser/storage_partition_impl.h"
 #include "content/browser/url_loader_factory_params_helper.h"
@@ -14530,14 +14529,6 @@ void RenderFrameHostImpl::BindNFCReceiver(
 }
 #endif
 
-
-void RenderFrameHostImpl::GetSpeechSynthesis(
-    mojo::PendingReceiver<blink::mojom::SpeechSynthesis> receiver) {
-  if (!speech_synthesis_impl_) {
-    speech_synthesis_impl_ = std::make_unique<SpeechSynthesisImpl>();
-  }
-  speech_synthesis_impl_->AddReceiver(std::move(receiver));
-}
 
 void RenderFrameHostImpl::GetSensorProvider(
     mojo::PendingReceiver<blink::mojom::WebSensorProvider> receiver) {

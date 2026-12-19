@@ -1151,39 +1151,6 @@ blink_module_manifest = [
     test_idls = [ "testing/internals_service_worker" ]
   },
   {
-    name = "speech"
-    interfaces = [
-      "speech_grammar",
-      "speech_grammar_list",
-      "speech_recognition",
-      "speech_recognition_alternative",
-      "speech_recognition_error_event",
-      "speech_recognition_event",
-      "speech_recognition_phrase",
-      "speech_recognition_result",
-      "speech_recognition_result_list",
-      "speech_synthesis",
-      "speech_synthesis_error_event",
-      "speech_synthesis_event",
-      "speech_synthesis_utterance",
-      "speech_synthesis_voice",
-    ]
-    dictionaries = [
-      "speech_recognition_error_event_init",
-      "speech_recognition_event_init",
-      "speech_synthesis_error_event_init",
-      "speech_synthesis_event_init",
-    ]
-    supplements = [ "window_speech_synthesis" ]
-    extra_dictionaries = [ "speech_recognition_options" ]
-    extra_enumerations = [
-      "availability_status",
-      "speech_synthesis_error_code",
-    ]
-    observable_arrays = [ "observable_array_speech_recognition_phrase" ]
-    test_idls = [ "testing/internals_speech_synthesis" ]
-  },
-  {
     name = "srcobject"
     supplements = [ "html_media_element_src_object" ]
     unions = [ "union_mediasourcehandle_mediastream" ]

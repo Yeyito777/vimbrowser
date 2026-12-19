@@ -14,6 +14,11 @@ async function check({dawn, requireGL}) {
                        "LockedMode", "NavigatorManagedData", "HTMLInstallElement", "maximize", "minimize", "restore", "setResizable"]) {
       expect(!(key in self), "window." + key);
     }
+    for (const key of ["speechSynthesis", "SpeechSynthesis", "SpeechSynthesisUtterance",
+                       "SpeechRecognition", "webkitSpeechRecognition", "SpeechGrammar",
+                       "webkitSpeechGrammarList", "SpeechRecognitionEvent", "SpeechRecognitionPhrase"]) {
+      expect(!(key in self), "window." + key);
+    }
     expect(document.createElement("install") instanceof HTMLUnknownElement, "install tag");
     expect(!("PaymentRequest" in self || "PaymentResponse" in self ||
              "paymentManager" in ServiceWorkerRegistration.prototype), "payment requests");
@@ -31,6 +36,10 @@ async function check({dawn, requireGL}) {
     expect("mediaSession" in navigator, "media session");
     video.controls = video.muted = true;
     document.body.append(video);
+    const captions = video.addTextTrack("captions", "English", "en");
+    captions.mode = "showing";
+    const cue = new VTTCue(0.125, 0.375, "caption");
+    captions.addCue(cue);
     video.preload = "metadata";
     const metadata = new Promise((resolve, reject) => {
       video.onloadedmetadata = resolve;
@@ -46,6 +55,7 @@ async function check({dawn, requireGL}) {
     video.currentTime = 0.25;
     await seek;
     expect(Math.abs(video.currentTime - 0.25) < 0.002, "media seek got " + video.currentTime);
+    expect(captions.activeCues?.[0]?.text === "caption", "WebVTT cue active after seek");
     video.onerror = null;
     video.removeAttribute("src");
     video.load();
@@ -64,6 +74,25 @@ async function check({dawn, requireGL}) {
     video.srcObject = null;
     video.remove();
     expect("getUserMedia" in navigator.mediaDevices, "media devices");
+    // Drive real Web Audio and WebRTC track plumbing without opening a device.
+    const offline = new OfflineAudioContext(1, 4096, 48000);
+    const tone = offline.createOscillator();
+    tone.connect(offline.destination);
+    tone.start();
+    const rendered = await offline.startRendering();
+    expect(rendered.getChannelData(0).some(v => v > 0.5), "Web Audio rendering");
+    const context = new AudioContext();
+    const dest = context.createMediaStreamDestination();
+    const [track] = dest.stream.getAudioTracks();
+    expect(track.readyState === "live", "audio capture track");
+    track.contentHint = "speech";
+    const peer = new RTCPeerConnection({iceServers: []});
+    const sender = peer.addTrack(track, dest.stream);
+    expect((await peer.createOffer()).sdp.includes("m=audio") && sender.track === track &&
+           track.contentHint === "speech", "WebRTC audio");
+    peer.close();
+    track.stop();
+    await context.close();
   }
   for (const key of ["PushManager", "PushSubscription", "PushEvent", "PushMessageData"]) {
     expect(!(key in self), key);

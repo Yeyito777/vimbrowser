@@ -182,7 +182,6 @@ source_set("browser") {
     "//media/mojo:buildflags",
     "//media/mojo/clients",
     "//media/mojo/mojom",
-    "//media/mojo/mojom:speech_recognition",
     "//media/mojo/services",
     "//media/webrtc",
     "//mojo/core/embedder",
@@ -1793,8 +1792,6 @@ source_set("browser") {
     "site_instance_group.h",
     "site_instance_impl.cc",
     "site_instance_impl.h",
-    "speech/speech_synthesis_impl.cc",
-    "speech/speech_synthesis_impl.h",
     "ssl/ssl_client_auth_handler.cc",
     "ssl/ssl_client_auth_handler.h",
     "ssl/ssl_error_handler.cc",
@@ -2506,7 +2503,6 @@ source_set("browser") {
 
   deps += [
     "//components/crash/content/browser/error_reporting",
-    "//media/mojo/mojom:web_speech_recognition",
   ]
 
   deps += [
@@ -2514,7 +2510,6 @@ source_set("browser") {
     "//components/soda:constants",
     "//components/vector_icons",
     "//content/browser/tracing:resources",
-    "//media/mojo/mojom:speech_recognition",
     "//ui/base",
   ]
 

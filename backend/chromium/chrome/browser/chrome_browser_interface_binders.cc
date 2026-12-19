@@ -38,7 +38,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_constants.h"
-#include "media/mojo/mojom/speech_recognizer.mojom.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
@@ -152,30 +151,6 @@ void BindNetworkHintsHandler(
   predictors::NetworkHintsHandlerImpl::Create(frame_host, std::move(receiver));
 }
 
-// vimbrowser: there is no on-device speech recognition (SODA is not built), so
-// report every language as unavailable and every install as failed.
-class UnavailableOnDeviceSpeechRecognition
-    : public media::mojom::OnDeviceSpeechRecognition {
- public:
-  void Available(const std::vector<std::string>& languages,
-                 AvailableCallback callback) override {
-    std::move(callback).Run(media::mojom::AvailabilityStatus::kUnavailable);
-  }
-  void Install(const std::vector<std::string>& languages,
-               InstallCallback callback) override {
-    std::move(callback).Run(false);
-  }
-};
-
-void BindOnDeviceSpeechRecognitionHandler(
-    content::RenderFrameHost* frame_host,
-    mojo::PendingReceiver<media::mojom::OnDeviceSpeechRecognition> receiver) {
-  mojo::MakeSelfOwnedReceiver(
-      std::make_unique<UnavailableOnDeviceSpeechRecognition>(),
-      std::move(receiver));
-}
-
-
 }  // namespace
 
 void PopulateChromeFrameBinders(
@@ -226,8 +201,6 @@ void PopulateChromeFrameBinders(
 #endif
 
   map->Add<network_hints::mojom::NetworkHintsHandler>(&BindNetworkHintsHandler);
-  map->Add<media::mojom::OnDeviceSpeechRecognition>(
-      &BindOnDeviceSpeechRecognitionHandler);
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \

@@ -46,7 +46,6 @@
 #include "third_party/blink/renderer/core/html/track/track_base.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/intersection_observer/intersection_observer.h"
-#include "third_party/blink/renderer/core/speech/speech_synthesis_base.h"
 #include "third_party/blink/renderer/platform/audio/audio_source_provider.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/disallow_new_wrapper.h"
@@ -129,7 +128,6 @@ class CORE_EXPORT HTMLMediaElement
     kPaused_PauseRequestedInternally,
     kPaused_FrameFrozen,
     kPaused_FrameHidden,
-    kPaused_LetAudioDescriptionFinish
   };
 
   bool IsMediaElement() const override { return true; }
@@ -257,9 +255,6 @@ class CORE_EXPORT HTMLMediaElement
   ScriptPromise<IDLUndefined> playForBindings(ScriptState*);
   std::optional<DOMExceptionCode> Play();
 
-  // Called when the video should pause to let audio descriptions finish.
-  void PauseToLetDescriptionFinish();
-
   void pause();
   double latencyHint() const;
   void setLatencyHint(double);
@@ -316,9 +311,6 @@ class CORE_EXPORT HTMLMediaElement
   void ConfigureTextTrackDisplay();
   void UpdateTextTrackDisplay();
 
-  // Get a SpeechSynthesis interface to use for generating speech for audio
-  // descriptions.
-  SpeechSynthesisBase* SpeechSynthesis();
   double LastSeekTime() const { return last_seek_time_; }
   void TextTrackReadyStateChanged(TextTrack*);
 
@@ -570,10 +562,6 @@ class CORE_EXPORT HTMLMediaElement
   // state is updated. This is typically handled during `UpdatePlayState`.
   virtual void UpdateVideoVisibilityTracker() {}
 
-  // Handles playing of media element when audio descriptions are finished
-  // speaking.
-  void OnSpeakingCompleted();
-
   void SetShowPosterFlag(bool value);
 
   void SetReadyState(ReadyState);
@@ -700,10 +688,8 @@ class CORE_EXPORT HTMLMediaElement
   void PlayInternal();
 
   // This does not stop autoplay visibility observation.
-  // By default, will pause the video and speech.
   void PauseInternal(WebMediaPlayer::PauseReason pause_reason);
 
-  // By default, will pause the video and speech.
   void UpdatePlayState(
       std::optional<WebMediaPlayer::PauseReason> pause_reason = std::nullopt);
 
@@ -933,7 +919,6 @@ class CORE_EXPORT HTMLMediaElement
 
   // Controls browser vocalization within the media element (e.g. to speak cues,
   // to pause utterance).
-  Member<SpeechSynthesisBase> speech_synthesis_;
 
   // AudioClientImpl wraps an AudioSourceProviderClient.
   // When the audio format is known, Chromium calls setFormat().

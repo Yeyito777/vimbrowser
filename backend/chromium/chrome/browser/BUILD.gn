@@ -1607,7 +1607,6 @@ static_library("browser") {
     "//media/capture:capture_switches",
     "//media/mojo:buildflags",
     "//media/mojo/common",
-    "//media/mojo/mojom:web_speech_recognition",
     "//media/mojo/services",
     "//media/webrtc",
     "//mojo/core/embedder",

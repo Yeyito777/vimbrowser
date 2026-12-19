@@ -36,10 +36,6 @@
 #include "ui/base/page_transition_types.h"
 #include "v8/include/v8-forward.h"
 
-#if !BUILDFLAG(IS_ANDROID)
-#include "media/base/speech_recognition_client.h"
-#endif
-
 class GURL;
 class SkBitmap;
 
@@ -325,12 +321,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // Creates a permission client for in-renderer worker.
   virtual std::unique_ptr<blink::WebContentSettingsClient>
   CreateWorkerContentSettingsClient(RenderFrame* render_frame);
-
-#if !BUILDFLAG(IS_ANDROID)
-  // Creates a speech recognition client used to transcribe audio into captions.
-  virtual std::unique_ptr<media::SpeechRecognitionClient>
-  CreateSpeechRecognitionClient(RenderFrame* render_frame);
-#endif
 
   // Notifies that a document element has been inserted in the frame's document.
   // This may be called multiple times for the same document. This method may

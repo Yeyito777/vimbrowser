@@ -211,9 +211,7 @@ void TextTrackContainer::UpdateDisplay(HTMLMediaElement& media_element,
     if (!cue->track() || !cue->track()->IsRendered() || !cue->IsActive())
       continue;
 
-    if (!cue->track()->IsSpokenKind()) {
-      cue->UpdateDisplay(*this);
-    }
+    cue->UpdateDisplay(*this);
 
     cue->UpdatePastAndFutureNodes(movie_time);
   }

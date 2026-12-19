@@ -1168,13 +1168,6 @@ void WebMediaPlayerImpl::SetPreservesPitch(bool preserves_pitch) {
   pipeline_controller_->SetPreservesPitch(preserves_pitch);
 }
 
-void WebMediaPlayerImpl::SetWasPlayedWithUserActivationAndHighMediaEngagement(
-    bool was_played_with_user_activation_and_high_media_engagement) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-  pipeline_controller_->SetWasPlayedWithUserActivationAndHighMediaEngagement(
-      was_played_with_user_activation_and_high_media_engagement);
-}
-
 void WebMediaPlayerImpl::SetShouldPauseWhenFrameIsHidden(
     bool should_pause_when_frame_is_hidden) {
   should_pause_when_frame_is_hidden_ = should_pause_when_frame_is_hidden;
