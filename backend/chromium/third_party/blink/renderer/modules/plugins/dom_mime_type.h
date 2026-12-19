@@ -20,32 +20,36 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_PLUGINS_DOM_MIME_TYPE_H_
 #define THIRD_PARTY_BLINK_RENDERER_MODULES_PLUGINS_DOM_MIME_TYPE_H_
 
-#include "third_party/blink/renderer/core/page/plugin_data.h"
+#include <array>
+
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/wtf/forward.h"
+#include "third_party/blink/renderer/platform/heap/member.h"
+#include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
 
 class DOMPlugin;
-class LocalDOMWindow;
 
 class DOMMimeType final : public ScriptWrappable {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  DOMMimeType(LocalDOMWindow*, const MimeClassInfo&);
+  static constexpr std::array<const char*, 2> kTypes = {
+      "application/pdf", "text/pdf"};
+
+  DOMMimeType(DOMPlugin*, const String& type);
 
   const String& type() const;
   String suffixes() const;
-  const String& description() const;
+  String description() const;
   DOMPlugin* enabledPlugin() const;
 
   void Trace(Visitor*) const override;
 
  private:
-  Member<LocalDOMWindow> window_;
-  Member<const MimeClassInfo> mime_class_info_;
+  Member<DOMPlugin> plugin_;
+  String type_;
 };
 
 }  // namespace blink

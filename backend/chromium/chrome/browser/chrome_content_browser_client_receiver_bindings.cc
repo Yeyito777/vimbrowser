@@ -72,7 +72,7 @@
 #endif  // BUILDFLAG(ENABLE_PRINT_PREVIEW)
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
-#if BUILDFLAG(ENABLE_PLUGINS)
+#if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/plugins/pdf_placeholder_host.h"
 #include "chrome/common/plugin.mojom.h"
 #endif
@@ -214,7 +214,7 @@ void ChromeContentBrowserClient::
                 std::move(receiver), render_frame_host);
           },
           &render_frame_host));
-#if BUILDFLAG(ENABLE_PLUGINS)
+#if BUILDFLAG(ENABLE_PDF)
   associated_registry.AddInterface<chrome::mojom::PdfPlaceholderHost>(
       base::BindRepeating(&PdfPlaceholderHost::Bind, &render_frame_host));
 #endif

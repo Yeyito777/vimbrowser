@@ -34,7 +34,7 @@ class DOMPlugin final : public ScriptWrappable, public ExecutionContextClient {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  DOMPlugin(LocalDOMWindow*, const PluginInfo&);
+  DOMPlugin(LocalDOMWindow*, const String& name);
 
   String name() const;
   String filename() const;
@@ -50,7 +50,7 @@ class DOMPlugin final : public ScriptWrappable, public ExecutionContextClient {
   void Trace(Visitor*) const override;
 
  private:
-  Member<const PluginInfo> plugin_info_;
+  String name_;
 };
 
 }  // namespace blink
