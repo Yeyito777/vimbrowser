@@ -48,18 +48,12 @@ source_set("data_controls") {
     "desktop_data_controls_dialog.h",
     "desktop_data_controls_dialog_factory.cc",
     "desktop_data_controls_dialog_factory.h",
-    "dlp_reporting_manager.cc",
-    "dlp_reporting_manager.h",
   ]
 
   deps += [
     "//components/constrained_window",
     "//components/guest_view/browser",
-    "//components/reporting/client:report_queue",
-    "//components/reporting/client:report_queue_configuration",
-    "//components/reporting/client:report_queue_factory",
     "//components/reporting/proto:record_constants",
-    "//components/reporting/util:status",
     "//ui/views",
   ]
 

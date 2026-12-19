@@ -334,8 +334,6 @@ static_library("browser") {
     "enterprise/connectors/connectors_manager.h",
     "enterprise/connectors/connectors_service.cc",
     "enterprise/connectors/connectors_service.h",
-    "enterprise/core/dependency_factory_impl.cc",
-    "enterprise/core/dependency_factory_impl.h",
     "enterprise/encryption/cache_encryption_provider_impl.cc",
     "enterprise/encryption/cache_encryption_provider_impl.h",
     "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.cc",
@@ -636,8 +634,6 @@ static_library("browser") {
     "policy/chrome_browser_policy_connector.h",
     "policy/chrome_policy_blocklist_service_factory.cc",
     "policy/chrome_policy_blocklist_service_factory.h",
-    "policy/chrome_policy_conversions_client.cc",
-    "policy/chrome_policy_conversions_client.h",
     "policy/configuration_policy_handler_list_factory.cc",
     "policy/configuration_policy_handler_list_factory.h",
     "policy/developer_tools_policy_checker.cc",
@@ -1564,7 +1560,6 @@ static_library("browser") {
     "//components/privacy_sandbox/privacy_sandbox_attestations",
     "//components/profile_metrics",
     "//components/proxy_config",
-    "//components/qr_code_generator:bitmap_generator",
     "//components/query_parser",
     "//components/reading_list/core",
     "//components/regional_capabilities",
@@ -1817,8 +1812,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "apps/intent_helper/intent_chip_display_prefs.cc",
-    "apps/intent_helper/intent_chip_display_prefs.h",
     "certificate_viewer.h",
     "chrome_process_singleton.cc",
     "chrome_process_singleton.h",
@@ -3548,7 +3541,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/resource_coordinator:mojo_bindings",
     "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
     "//chrome/browser/ui/webui/location_internals:mojo_bindings",
-    "//chrome/browser/ui/webui/omnibox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/segmentation_internals:mojo_bindings",
     "//chrome/browser/ui/webui/suggest_internals:mojo_bindings",

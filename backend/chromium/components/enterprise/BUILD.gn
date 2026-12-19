@@ -24,8 +24,6 @@ static_library("enterprise") {
   ]
 
   sources += [
-    "browser/promotion/promotion_eligibility_checker.cc",
-    "browser/promotion/promotion_eligibility_checker.h",
   ]
 
   configs += [
@@ -43,7 +41,6 @@ static_library("enterprise") {
     "//components/policy/core/common",
     "//components/policy/proto",
     "//components/prefs",
-    "//components/reporting/client:report_queue_provider",
     "//components/strings",
     "//components/url_matcher",
     "//components/version_info",
@@ -56,8 +53,6 @@ static_library("enterprise") {
   # Include certain intermediate targets as public deps so consumers
   # can start using them as needed.
   public_deps = [
-    "//components/reporting/client:report_queue_configuration",
-    "//components/reporting/util:status",
   ]
 
   sources += [
