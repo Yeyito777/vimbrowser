@@ -20,7 +20,6 @@
 #include "chrome/browser/memory/enterprise_memory_limit_pref_observer.h"
 #include "chrome/browser/performance_manager/decorators/helpers/page_live_state_decorator_helper.h"
 #include "chrome/browser/performance_manager/execution_context_priority/side_panel_loading_voter.h"
-#include "chrome/browser/performance_manager/metrics/metrics_provider_desktop.h"
 #include "chrome/browser/performance_manager/observers/page_load_metrics_observer.h"
 #include "chrome/browser/performance_manager/policies/background_tab_loading_policy.h"
 #include "chrome/browser/performance_manager/policies/best_effort_task_inhibiting_policy.h"
@@ -251,9 +250,8 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostBrowserStart() {
 }
 
 void ChromeBrowserMainExtraPartsPerformanceManager::PreMainMessageLoopRun() {
-  // This object is created by the metrics service before threads, but is
-  // initialized here.
-  performance_manager::MetricsProviderDesktop::GetInstance()->Initialize();
+  // vimbrowser: no MetricsProviderDesktop to initialize here; the metrics
+  // service registers no providers (ChromeMetricsServiceClient::Initialize()).
 }
 
 void ChromeBrowserMainExtraPartsPerformanceManager::PostMainMessageLoopRun() {
