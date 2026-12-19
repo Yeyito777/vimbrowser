@@ -2388,6 +2388,7 @@ void WebViewImpl::SetPageLifecycleStateFromNewPageCommit(
       GetPage()->GetPageLifecycleState().Clone();
   state->visibility = visibility;
   state->pagehide_dispatch = pagehide_dispatch;
+  state->vimbrowser_activity = false;
   SetPageLifecycleStateInternal(std::move(state),
                                 /*page_restore_params=*/nullptr);
 }
@@ -2463,6 +2464,12 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   bool eviction_changed =
       new_state->eviction_enabled != old_state->eviction_enabled;
 
+  // A focus change may dispatch script. Release before freezing and acquire
+  // only after the page has resumed, before its pageshow handlers run.
+  if (old_state->vimbrowser_activity && !new_state->vimbrowser_activity) {
+    page->GetFocusController().SetFocusEmulationEnabled(
+        false, FocusController::FocusSource::kVimbrowser);
+  }
   if (dispatching_pagehide) {
     RemoveFocusAndTextInputState();
   }
@@ -2513,6 +2520,10 @@ void WebViewImpl::SetPageLifecycleStateInternal(
   }
   if (showing_page) {
     SetVisibilityState(new_state->visibility, /*is_initial_state=*/false);
+  }
+  if (new_state->vimbrowser_activity && !old_state->vimbrowser_activity) {
+    page->GetFocusController().SetFocusEmulationEnabled(
+        true, FocusController::FocusSource::kVimbrowser);
   }
   if (restoring_from_bfcache) {
     DCHECK(dispatching_pageshow);

@@ -445,6 +445,17 @@ bool CefBrowserHost::VimbrowserActivateElementBySelector(
   return true;
 }
 
+extern "C" CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id,
+                                                        bool active) {
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  auto* contents = browser ? browser->GetWebContents() : nullptr;
+  if (!contents || contents->IsBeingDestroyed()) {
+    return false;
+  }
+  static_cast<content::WebContentsImpl*>(contents)->SetVimbrowserActivity(active);
+  return true;
+}
+
 extern "C" CEF_EXPORT bool vimbrowser_frame_is_out_of_process(
     int browser_id,
     const char* frame_identifier,

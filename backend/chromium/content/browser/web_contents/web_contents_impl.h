@@ -442,6 +442,10 @@ class CONTENT_EXPORT WebContentsImpl
       bool is_activity) override;
   const blink::mojom::CaptureHandleConfig& GetCaptureHandleConfig() override;
   bool IsBeingCaptured() override;
+
+  // Keep a background page interactive for a bounded IPC operation. Does not
+  // select the tab, capture media, or change the native window's focus.
+  void SetVimbrowserActivity(bool active);
   bool IsBeingVisiblyCaptured() override;
 #if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
   [[nodiscard]] base::ScopedClosureRunner ForbidExternalPopupMenus() override;

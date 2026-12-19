@@ -24,6 +24,10 @@ typedef void (*vimbrowser_control_inspection_callback_t)(
     const char* json,
     size_t json_size);
 
+// UI thread only. The browser rejects stale IDs and owns the lease until
+// disabled or the WebContents is destroyed.
+CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id, bool active);
+
 CEF_EXPORT bool vimbrowser_frame_is_out_of_process(
     int browser_id,
     const char* frame_identifier,

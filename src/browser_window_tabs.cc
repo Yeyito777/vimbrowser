@@ -17,6 +17,7 @@
 #include "include/base/cef_callback.h"
 #include "include/cef_browser.h"
 #include "include/cef_request_context_handler.h"
+#include "include/internal/vimbrowser_private_api.h"
 #include "include/views/cef_browser_view.h"
 #include "include/wrapper/cef_closure_task.h"
 #include "theme.h"
@@ -354,14 +355,8 @@ void BrowserWindow::ApplyTabActivity(uint64_t tab_id) {
   Tab& tab = tabs_[*index];
   const bool enabled = tab.activity_deadline > std::chrono::steady_clock::now();
   if (enabled == tab.activity_applied || !tab.client ||
-      !tab.client->browser() || !tab.client->browser()->GetHost()) return;
+      !tab.client->browser()) return;
 
-  // Chromium's focus emulation owns a visible-capturer lease. It keeps the
-  // page and its child frames visible to Blink, running rAF and compositing,
-  // even when occluded by the owner's native BrowserView. No real focus moves.
-  // Unlike global throttle switches this affects only this WebContents, and
-  // disabling it restores ordinary hidden-tab lifecycle/resource behavior.
-  auto params = CefDictionaryValue::Create();
   if (tab.view && content_inner_panel_) {
     // Views skips hidden children during layout/native widget sizing. Attach a
     // leased surface behind the currently displayed page so it has a real
@@ -372,9 +367,8 @@ void BrowserWindow::ApplyTabActivity(uint64_t tab_id) {
     }
     content_inner_panel_->Layout();
   }
-  params->SetBool("enabled", enabled);
-  if (tab.client->browser()->GetHost()->ExecuteDevToolsMethod(
-          0, "Emulation.setFocusEmulationEnabled", params) != 0) {
+  if (vimbrowser_set_tab_activity(tab.client->browser()->GetIdentifier(),
+                                  enabled)) {
     tab.activity_applied = enabled;
   }
 }
