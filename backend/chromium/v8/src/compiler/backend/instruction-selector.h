@@ -1087,20 +1087,7 @@ class V8_EXPORT_PRIVATE InstructionSelector final
                                          OperandGenerator* g,
                                          StateObjectDeduplicator* deduplicator,
                                          InstructionOperandVector* inputs,
-                                         FrameStateInputKind kind, Zone* zone);
-  size_t AddInputsToFrameStateDescriptor(StateValueList* values,
-                                         InstructionOperandVector* inputs,
-                                         OperandGenerator* g,
-                                         StateObjectDeduplicator* deduplicator,
-                                         turboshaft::OpIndex node,
-                                         FrameStateInputKind kind, Zone* zone);
-  size_t AddOperandToStateValueDescriptor(StateValueList* values,
-                                          InstructionOperandVector* inputs,
-                                          OperandGenerator* g,
-                                          StateObjectDeduplicator* deduplicator,
-                                          turboshaft::OpIndex input,
-                                          MachineType type,
-                                          FrameStateInputKind kind, Zone* zone);
+                                         FrameStateInputKind kind);
 
   // ===========================================================================
   // ============= Architecture-specific graph covering methods. ===============
@@ -1530,31 +1517,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
   };
 #endif  // V8_TARGET_ARCH_64_BIT
 
-  struct FrameStateInput {
-    FrameStateInput(turboshaft::OpIndex node_, FrameStateInputKind kind_)
-        : node(node_), kind(kind_) {}
-
-    turboshaft::OpIndex node;
-    FrameStateInputKind kind;
-
-    struct Hash {
-      size_t operator()(FrameStateInput const& source) const {
-        return base::hash_combine(source.node,
-                                  static_cast<size_t>(source.kind));
-      }
-    };
-
-    struct Equal {
-      bool operator()(FrameStateInput const& lhs,
-                      FrameStateInput const& rhs) const {
-        return lhs.node == rhs.node && lhs.kind == rhs.kind;
-      }
-    };
-  };
-
-  struct CachedStateValues;
-  class CachedStateValuesBuilder;
-
   // ===========================================================================
 
   Zone* const zone_;
@@ -1579,11 +1541,6 @@ class V8_EXPORT_PRIVATE InstructionSelector final
   EnableScheduling enable_scheduling_;
   EnableRootsRelativeAddressing enable_roots_relative_addressing_;
   EnableSwitchJumpTable enable_switch_jump_table_;
-  ZoneUnorderedMap<FrameStateInput, CachedStateValues*,
-                   typename FrameStateInput::Hash,
-                   typename FrameStateInput::Equal>
-      state_values_cache_;
-
   Frame* frame_;
   bool instruction_selection_failed_;
   EnsureDeterministicNan ensure_deterministic_nan_;

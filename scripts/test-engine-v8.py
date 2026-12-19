@@ -557,6 +557,25 @@ function registerPressure() {
     check(work(refs, callback, i) === sum + extra);
   }
 }
+// Escape analysis can represent a nested object or arguments backing
+// store entirely in deopt metadata. Materialize them on a cold edge.
+function deoptState() {
+  function escape(flag, x, ...tail) {
+    const item = {x, y: x + 0.5};
+    const label = "prefix-long-enough-" + x + "-suffix";
+    const box = {item, pair: {again: item, label}, tail};
+    if (flag) return {box, item, label, args: arguments, tail};
+    return box.item.x + box.pair.again.y + arguments.length + tail.length;
+  }
+  function caller(i, flag) { return escape(flag, i, i + 1, i + 2); }
+  for (let i = 0; i < 24000; ++i) check(caller(i, false) === 2*i + 6.5);
+  const out = caller(42, true);
+  check(out.box.item === out.item && out.box.pair.again === out.item);
+  check(out.item.x === 42 && out.item.y === 42.5);
+  check(out.label === "prefix-long-enough-42-suffix" && out.box.pair.label === out.label);
+  check(out.tail === out.box.tail && out.tail.length === 2 && out.tail[0] === 43);
+  check(out.args[0] && out.args[1] === 42 && out.args[3] === 44 && out.args.length === 4);
+}
 async function boundaries() {
   // Parser constants must have canonical identities in both source encodings.
   const chars = Array.from({length: 128}, (_, i) => String.fromCharCode(i));
@@ -677,7 +696,7 @@ def measure_ignition(client, browser):
     client.evaluate("loadMixed()")
     client.call("HeapProfiler.collectGarbage")
     client.evaluate("verifyMixed(); boundaries()")
-    client.evaluate("liveness(); registerPressure()")
+    client.evaluate("liveness(); registerPressure(); deoptState()")
     return out
 
 

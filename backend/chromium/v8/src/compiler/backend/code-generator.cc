@@ -1234,45 +1234,49 @@ DeoptimizationEntry const& CodeGenerator::GetDeoptimizationEntry(
   return instructions()->GetDeoptimizationEntry(state_id);
 }
 
-void CodeGenerator::TranslateStateValueDescriptor(
-    StateValueDescriptor* desc, StateValueList* nested,
-    InstructionOperandIterator* iter) {
-  if (desc->IsNestedObject()) {
-    translations_.BeginCapturedObject(static_cast<int>(nested->size()));
-    for (auto field : *nested) {
-      TranslateStateValueDescriptor(field.desc, field.nested, iter);
-    }
-  } else if (desc->IsArgumentsElements()) {
-    translations_.ArgumentsElements(desc->arguments_type());
-  } else if (desc->IsArgumentsLength()) {
-    translations_.ArgumentsLength();
-  } else if (desc->IsRestLength()) {
-    translations_.RestLength();
-  } else if (desc->IsDuplicate()) {
-    translations_.DuplicateObject(static_cast<int>(desc->id()));
-  } else if (desc->IsPlain()) {
-    InstructionOperand* op = iter->Advance();
-    AddTranslationForOperand(iter->instruction(), op, desc->type());
-  } else if (desc->IsStringConcat()) {
-    translations_.StringConcat();
-    for (auto field : *nested) {
-      TranslateStateValueDescriptor(field.desc, field.nested, iter);
-    }
-  } else {
-    DCHECK(desc->IsOptimizedOut());
-    translations_.StoreOptimizedOut();
-  }
-}
-
 void CodeGenerator::TranslateFrameStateDescriptorOperands(
     FrameStateDescriptor* desc, InstructionOperandIterator* iter) {
-  size_t index = 0;
-  StateValueList* values = desc->GetStateValueDescriptors();
-  for (StateValueList::iterator it = values->begin(); it != values->end();
-       ++it, ++index) {
-    TranslateStateValueDescriptor((*it).desc, (*it).nested, iter);
+  const StateValueList& values = *desc->GetStateValueDescriptors();
+  const auto& operands = values.operands();
+  size_t operand = 0;
+  size_t expected = desc->GetSize();
+  for (const auto& field : values.fields()) {
+    switch (field.kind) {
+      case StateValueKind::kPlain:
+        AddTranslationForOperand(iter->instruction(), iter->Advance(),
+                                 field.type);
+        break;
+      case StateValueKind::kOptimizedOut:
+        translations_.StoreOptimizedOut();
+        break;
+      case StateValueKind::kNestedObject: {
+        uint32_t count = operands[operand++];
+        translations_.BeginCapturedObject(static_cast<int>(count));
+        expected += count;
+        break;
+      }
+      case StateValueKind::kStringConcat:
+        translations_.StringConcat();
+        expected += 2;
+        break;
+      case StateValueKind::kDuplicate:
+        translations_.DuplicateObject(static_cast<int>(operands[operand++]));
+        break;
+      case StateValueKind::kArgumentsElements:
+        translations_.ArgumentsElements(
+            static_cast<ArgumentsStateType>(operands[operand++]));
+        break;
+      case StateValueKind::kArgumentsLength:
+        translations_.ArgumentsLength();
+        break;
+      case StateValueKind::kRestLength:
+        translations_.RestLength();
+        break;
+    }
   }
-  DCHECK_EQ(desc->GetSize(), index);
+  DCHECK_EQ(expected, values.fields().size());
+  DCHECK_EQ(operand, operands.size());
+  USE(expected);
 }
 
 void CodeGenerator::BuildTranslationForFrameStateDescriptor(
