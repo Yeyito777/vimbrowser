@@ -5,8 +5,6 @@
 #ifndef MOJO_PUBLIC_CPP_BINDINGS_LIB_MAY_AUTO_LOCK_H_
 #define MOJO_PUBLIC_CPP_BINDINGS_LIB_MAY_AUTO_LOCK_H_
 
-#include <optional>
-
 #include "base/component_export.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/synchronization/lock.h"
@@ -18,8 +16,7 @@ namespace internal {
 // the constructor is null.
 class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) MayAutoLock {
  public:
-  explicit MayAutoLock(std::optional<base::Lock>* lock)
-      : lock_(lock->has_value() ? &lock->value() : nullptr) {
+  explicit MayAutoLock(base::Lock* lock) : lock_(lock) {
     if (lock_) {
       lock_->Acquire();
     }
@@ -45,8 +42,7 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) MayAutoLock {
 // into the constructor is null.
 class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) MayAutoUnlock {
  public:
-  explicit MayAutoUnlock(std::optional<base::Lock>* lock)
-      : lock_(lock->has_value() ? &lock->value() : nullptr) {
+  explicit MayAutoUnlock(base::Lock* lock) : lock_(lock) {
     if (lock_) {
       lock_->AssertAcquired();
       lock_->Release();

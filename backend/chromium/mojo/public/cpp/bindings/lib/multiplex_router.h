@@ -324,7 +324,7 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) MultiplexRouter
 
   // Protects the following members.
   // Not set in Config::SINGLE_INTERFACE* mode.
-  mutable std::optional<base::Lock> lock_;
+  std::unique_ptr<base::Lock> lock_;
   PipeControlMessageHandler control_message_handler_;
 
   // NOTE: It is unsafe to call into this object while holding |lock_|.

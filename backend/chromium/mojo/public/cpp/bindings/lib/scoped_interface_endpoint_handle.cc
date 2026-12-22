@@ -4,6 +4,7 @@
 
 #include "mojo/public/cpp/bindings/scoped_interface_endpoint_handle.h"
 
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -35,7 +36,7 @@ class ScopedInterfaceEndpointHandle::State
     DCHECK(!lock_);
     DCHECK(!pending_association_);
 
-    lock_.emplace();
+    lock_ = std::make_unique<base::Lock>();
     pending_association_ = true;
     peer_state_ = std::move(peer);
   }
@@ -46,7 +47,7 @@ class ScopedInterfaceEndpointHandle::State
     scoped_refptr<State> cached_peer_state;
 
     {
-      internal::MayAutoLock locker(&lock_);
+      internal::MayAutoLock locker(lock_.get());
 
       if (!association_event_handler_.is_null()) {
         association_event_handler_.Reset();
@@ -99,7 +100,7 @@ class ScopedInterfaceEndpointHandle::State
   }
 
   void SetAssociationEventHandler(AssociationEventCallback handler) {
-    internal::MayAutoLock locker(&lock_);
+    internal::MayAutoLock locker(lock_.get());
 
     if (!pending_association_ && !IsValidInterfaceId(id_)) {
       return;
@@ -132,7 +133,7 @@ class ScopedInterfaceEndpointHandle::State
       scoped_refptr<AssociatedGroupController> peer_group_controller) {
     scoped_refptr<State> cached_peer_state;
     {
-      internal::MayAutoLock locker(&lock_);
+      internal::MayAutoLock locker(lock_.get());
 
       DCHECK(pending_association_);
       pending_association_ = false;
@@ -147,27 +148,27 @@ class ScopedInterfaceEndpointHandle::State
   }
 
   bool is_valid() const {
-    internal::MayAutoLock locker(&lock_);
+    internal::MayAutoLock locker(lock_.get());
     return pending_association_ || IsValidInterfaceId(id_);
   }
 
   bool pending_association() const {
-    internal::MayAutoLock locker(&lock_);
+    internal::MayAutoLock locker(lock_.get());
     return pending_association_;
   }
 
   InterfaceId id() const {
-    internal::MayAutoLock locker(&lock_);
+    internal::MayAutoLock locker(lock_.get());
     return id_;
   }
 
   AssociatedGroupController* group_controller() const {
-    internal::MayAutoLock locker(&lock_);
+    internal::MayAutoLock locker(lock_.get());
     return group_controller_.get();
   }
 
   const std::optional<DisconnectReason>& disconnect_reason() const {
-    internal::MayAutoLock locker(&lock_);
+    internal::MayAutoLock locker(lock_.get());
     return disconnect_reason_;
   }
 
@@ -184,7 +185,7 @@ class ScopedInterfaceEndpointHandle::State
                     scoped_refptr<AssociatedGroupController> group_controller) {
     AssociationEventCallback handler;
     {
-      internal::MayAutoLock locker(&lock_);
+      internal::MayAutoLock locker(lock_.get());
 
       // There may be race between Close() of endpoint A and
       // NotifyPeerAssociation() of endpoint A_peer on different sequences.
@@ -222,7 +223,7 @@ class ScopedInterfaceEndpointHandle::State
       const std::optional<DisconnectReason>& reason) {
     AssociationEventCallback handler;
     {
-      internal::MayAutoLock locker(&lock_);
+      internal::MayAutoLock locker(lock_.get());
 
       // There may be race between Close()/NotifyPeerAssociation() of endpoint
       // A and Close() of endpoint A_peer on different sequences.
@@ -262,7 +263,7 @@ class ScopedInterfaceEndpointHandle::State
     AssociationEventCallback handler;
 
     {
-      internal::MayAutoLock locker(&lock_);
+      internal::MayAutoLock locker(lock_.get());
       if (posted_to_runner == runner_) {
         runner_ = nullptr;
         handler = std::move(association_event_handler_);
@@ -276,7 +277,7 @@ class ScopedInterfaceEndpointHandle::State
 
   // Protects the following members if the handle is initially set to pending
   // association.
-  mutable std::optional<base::Lock> lock_;
+  std::unique_ptr<base::Lock> lock_;
 
   bool pending_association_ = false;
   std::optional<DisconnectReason> disconnect_reason_;
