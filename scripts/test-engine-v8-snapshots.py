@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Run the standalone SnapshotTable test on Linux after the Chromium build.
+
+python3 scripts/test-engine-v8-snapshots.py backend/chromium/out/Release_GN_x64
+
+Uses Ninja only to query the built mksnapshot target. Compile and link in
+temporary output paths with its exact C++ options, libraries and V8 objects.
+"""
+
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+
+
+def run(build):
+    main = "obj/v8/mksnapshot/mksnapshot.o"
+    commands = subprocess.check_output(
+        ["ninja", "-t", "commands", "-s", main, "mksnapshot"],
+        cwd=build, text=True).splitlines()
+    compile_cmd, wrapper = map(shlex.split, commands)
+    link_cmd = wrapper[wrapper.index("--") + 1:]
+    rules = (build / "obj/v8/mksnapshot.ninja").read_text().splitlines()
+    rule = next(line for line in rules if line.startswith("build ./mksnapshot: link "))
+    objects = rule.split(" link ")[1].split(" |")[0].split()
+    if (objects.count(main) != 1 or compile_cmd[compile_cmd.index("-o") + 1] != main
+            or link_cmd[link_cmd.index("-o") + 1] != "./mksnapshot"):
+        raise RuntimeError("Unsupported mksnapshot build rule")
+
+    with tempfile.TemporaryDirectory(prefix="vb-snapshot-") as tmp:
+        binary = str(Path(tmp).resolve() / "snapshot-test")
+        obj, rsp = binary + ".o", binary + ".rsp"
+        compile_cmd[compile_cmd.index("-MF") + 1] = obj + ".d"
+        compile_cmd[compile_cmd.index("-o") + 1] = obj
+        source = Path(__file__).resolve().with_suffix(".cc")
+        compile_cmd[compile_cmd.index("-c") + 1] = str(source)
+        objects[objects.index(main)] = obj
+        Path(rsp).write_text(shlex.join(objects))
+        link_cmd[link_cmd.index("-o") + 1] = binary
+        link_cmd[link_cmd.index("@./mksnapshot.rsp")] = "@" + rsp
+        subprocess.run(compile_cmd, cwd=build, check=True)
+        subprocess.run(link_cmd, cwd=build, check=True)
+        subprocess.run([binary], check=True)
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]))

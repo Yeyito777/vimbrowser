@@ -7,11 +7,13 @@
 
 #include <iostream>
 #include <limits>
+#include <type_traits>
 
 #include "src/base/iterator.h"
 #include "src/base/small-vector.h"
 #include "src/compiler/turboshaft/fast-hash.h"
 #include "src/zone/zone-containers.h"
+#include "src/zone/zone.h"
 
 // A `SnapshotTable` stores a mapping from keys to values and creates snapshots,
 // which capture the current state efficiently and allow us to return to a
@@ -111,7 +113,6 @@ class SnapshotTable {
     friend MaybeSnapshot;
 
     SnapshotData* data_;
-    explicit Snapshot(SnapshotData& data) : data_(&data) {}
     explicit Snapshot(SnapshotData* data) : data_(data) {}
   };
 
@@ -153,7 +154,7 @@ class SnapshotTable {
                         const ChangeCallback& change_callback = {})
     requires(std::is_invocable_v<ChangeCallback, Key, Value, Value>)
   {
-    DCHECK(current_snapshot_->IsSealed());
+    DCHECK(IsSealed());
     MoveToNewSnapshot(predecessors, change_callback);
 #ifdef DEBUG
     snapshot_was_created_with_merge = false;
@@ -197,8 +198,8 @@ class SnapshotTable {
   }
 
   Snapshot Seal() {
-    current_snapshot_->Seal(log_.size());
-    // Reseting the entries' `merge_offset` and `last_merged_predecessor`
+    DCHECK_WITH_MSG(!IsSealed(), "A Snapshot can only be sealed once");
+    // Resetting the entries' `merge_offset` and `last_merged_predecessor`
     // fields, so that they are cleared for the next Merge.
     for (TableEntry* entry : merging_entries_) {
       entry->last_merged_predecessor = kNoMergedPredecessor;
@@ -207,16 +208,14 @@ class SnapshotTable {
     merge_values_.clear();
     merging_entries_.clear();
 
-    // Optimization: If nothing changed in the new snapshot, we discard it and
-    // use its parent instead.
-    if (current_snapshot_->log_begin == current_snapshot_->log_end) {
-      SnapshotData* parent = current_snapshot_->parent;
-      DCHECK_EQ(current_snapshot_, &snapshots_.back());
-      snapshots_.pop_back();
-      current_snapshot_ = parent;
-      return Snapshot{*parent};
+    // Empty branches keep the identity of their parent. Only allocate a
+    // persistent node when the open part of the log actually has changes.
+    if (open_log_begin_ != log_.size()) {
+      base_snapshot_ = zone_->New<SnapshotData>(base_snapshot_, open_log_begin_,
+                                                log_.size());
     }
-    return Snapshot{*current_snapshot_};
+    open_log_begin_ = kNotOpen;
+    return Snapshot{base_snapshot_};
   }
 
   const Value& Get(Key key) const { return key.entry_->value; }
@@ -229,7 +228,7 @@ class SnapshotTable {
   // If {key} wasn't merged but was Set in the current snapshot, then
   // the newly set value will be returned rather than the predecessor value.
   const Value& GetPredecessorValue(Key key, int predecessor_index) {
-    DCHECK(!current_snapshot_->IsSealed());
+    DCHECK(!IsSealed());
     DCHECK(snapshot_was_created_with_merge);
     if (key.entry_->merge_offset == kNoMergeOffset) return Get(key);
     return merge_values_[key.entry_->merge_offset + predecessor_index];
@@ -237,44 +236,48 @@ class SnapshotTable {
 
   // {Set} returns whether the {new_value} is different from the previous value.
   bool Set(Key key, Value new_value) {
-    DCHECK(!current_snapshot_->IsSealed());
+    DCHECK(!IsSealed());
     if (key.entry_->value == new_value) return false;
     log_.push_back(LogEntry{*key.entry_, key.entry_->value, new_value});
     key.entry_->value = new_value;
     return true;
   }
 
-  explicit SnapshotTable(Zone* zone) : zone_(zone) {
-    root_snapshot_ = &NewSnapshot(nullptr);
-    root_snapshot_->Seal(0);
-    current_snapshot_ = root_snapshot_;
-  }
+  explicit SnapshotTable(Zone* zone)
+      : zone_(zone),
+        root_snapshot_(zone->New<SnapshotData>(nullptr, 0, 0)),
+        base_snapshot_(root_snapshot_) {}
 
   // The initial value is independent of the snapshot mechanism. Creating a key
   // with a certain initial value later has the same effect as creating the key
   // before all modifications to the table.
   // Keys have identity, and the data embedded in the key is mutable.
   Key NewKey(KeyData data, Value initial_value = Value{}) {
-    return Key{table_.emplace_back(
-        TableEntry{std::move(initial_value), std::move(data)})};
+    // Keys and log entries already point directly at the value. They need
+    // stable storage for the life of the phase, but no iteration order.
+    static_assert(std::is_trivially_destructible_v<TableEntry>);
+    return Key{
+        *zone_->New<TableEntry>(std::move(initial_value), std::move(data))};
   }
   Key NewKey(Value initial_value = Value{}) {
     return NewKey(KeyData{}, initial_value);
   }
 
-  // Returns true if {current_snapshot_} is sealed.
-  bool IsSealed() { return current_snapshot_->IsSealed(); }
+  bool IsSealed() const { return open_log_begin_ == kNotOpen; }
 
  private:
+  static constexpr size_t kNotOpen = std::numeric_limits<size_t>::max();
   Zone* zone_;
-  ZoneDeque<TableEntry> table_{zone_};
-  ZoneDeque<SnapshotData> snapshots_{zone_};
   // While logically each snapshot has its own log, we allocate the memory as a
   // single global log with each snapshot pointing to a section of it to reduce
   // the number of allocations.
   ZoneVector<LogEntry> log_{zone_};
   SnapshotData* root_snapshot_;
-  SnapshotData* current_snapshot_;
+  // Always points to a sealed snapshot. Between StartNewSnapshot and Seal,
+  // this is the common ancestor of the predecessors, with any merged or
+  // newly written values recorded in log_ starting at open_log_begin_.
+  SnapshotData* base_snapshot_;
+  size_t open_log_begin_ = kNotOpen;
 
   // The following members are only used temporarily during a merge operation
   // or when creating a new snapshot.
@@ -288,45 +291,41 @@ class SnapshotTable {
   bool snapshot_was_created_with_merge = false;
 #endif
 
-  SnapshotData& NewSnapshot(SnapshotData* parent) {
-    return snapshots_.emplace_back(parent, log_.size());
-  }
-
   base::Vector<LogEntry> LogEntries(SnapshotData* s) {
     return base::VectorOf(&log_[s->log_begin], s->log_end - s->log_begin);
   }
 
   template <class ChangeCallback = NoChangeCallback>
   void RevertCurrentSnapshot(ChangeCallback& change_callback) {
-    DCHECK(current_snapshot_->IsSealed());
-    base::Vector<LogEntry> log_entries = LogEntries(current_snapshot_);
+    DCHECK(IsSealed());
+    base::Vector<LogEntry> log_entries = LogEntries(base_snapshot_);
     for (const LogEntry& entry : base::Reversed(log_entries)) {
       DCHECK_EQ(entry.table_entry.value, entry.new_value);
       DCHECK_NE(entry.new_value, entry.old_value);
       change_callback(Key{entry.table_entry}, entry.new_value, entry.old_value);
       entry.table_entry.value = entry.old_value;
     }
-    current_snapshot_ = current_snapshot_->parent;
-    DCHECK_NOT_NULL(current_snapshot_);
+    base_snapshot_ = base_snapshot_->parent;
+    DCHECK_NOT_NULL(base_snapshot_);
   }
 
   template <class ChangeCallback = NoChangeCallback>
   void ReplaySnapshot(SnapshotData* snapshot, ChangeCallback& change_callback) {
-    DCHECK_EQ(snapshot->parent, current_snapshot_);
+    DCHECK_EQ(snapshot->parent, base_snapshot_);
     for (const LogEntry& entry : LogEntries(snapshot)) {
       DCHECK_EQ(entry.table_entry.value, entry.old_value);
       DCHECK_NE(entry.new_value, entry.old_value);
       change_callback(Key{entry.table_entry}, entry.old_value, entry.new_value);
       entry.table_entry.value = entry.new_value;
     }
-    current_snapshot_ = snapshot;
+    base_snapshot_ = snapshot;
   }
 
   void RecordMergeValue(TableEntry& entry, const Value& value,
                         uint32_t predecessor_index, uint32_t predecessor_count);
   template <class ChangeCallback>
-  SnapshotData& MoveToNewSnapshot(base::Vector<const Snapshot> predecessors,
-                                  const ChangeCallback& change_callback);
+  void MoveToNewSnapshot(base::Vector<const Snapshot> predecessors,
+                         const ChangeCallback& change_callback);
   template <class MergeFun, class ChangeCallback>
   void MergePredecessors(base::Vector<const Snapshot> predecessors,
                          const MergeFun& merge_fun,
@@ -347,16 +346,13 @@ struct SnapshotTable<Value, KeyData>::LogEntry {
 
 template <class Value, class KeyData>
 struct SnapshotTable<Value, KeyData>::SnapshotData {
-  SnapshotData* parent;
-
+  SnapshotData* const parent;
   const uint32_t depth = parent ? parent->depth + 1 : 0;
-  size_t log_begin;
-  size_t log_end = kInvalidOffset;
+  const size_t log_begin;
+  const size_t log_end;
 
-  static constexpr size_t kInvalidOffset = std::numeric_limits<size_t>::max();
-
-  SnapshotData(SnapshotData* parent, size_t log_begin)
-      : parent(parent), log_begin(log_begin) {}
+  SnapshotData(SnapshotData* parent, size_t begin, size_t end)
+      : parent(parent), log_begin(begin), log_end(end) {}
 
   SnapshotData* CommonAncestor(SnapshotData* other) {
     SnapshotData* self = this;
@@ -368,12 +364,6 @@ struct SnapshotTable<Value, KeyData>::SnapshotData {
     }
     return self;
   }
-  void Seal(size_t end) {
-    DCHECK_WITH_MSG(!IsSealed(), "A Snapshot can only be sealed once");
-    this->log_end = end;
-  }
-
-  bool IsSealed() const { return log_end != kInvalidOffset; }
 };
 
 template <class Value, class KeyData>
@@ -401,10 +391,8 @@ void SnapshotTable<Value, KeyData>::RecordMergeValue(
   entry.last_merged_predecessor = predecessor_index;
 }
 
-// This function prepares the SnapshotTable to start a new snapshot whose
-// predecessors are `predecessors`. To do this, it resets and replay snapshots
-// in between the `current_snapshot_` and the position of the new snapshot. For
-// instance:
+// To open a snapshot, roll back and replay the changes between `base_snapshot_`
+// and the common ancestor of `predecessors`. For example:
 //
 //        S0
 //      /    \
@@ -413,23 +401,21 @@ void SnapshotTable<Value, KeyData>::RecordMergeValue(
 //     S2         S4
 //               /  \
 //              S5   S6
-// If `predecessors` are S5 and S6, and `current_snapshot_` is S2, we:
+// If `predecessors` are S5 and S6, and `base_snapshot_` is S2, we:
 //
 // - First find the common ancestor of S5 and S6 (it's S4). This will be the
 //   parent snapshot of the new snapshot.
 // - Find the common ancestor of S4 and the current snapshot S2 (it's S0).
 // - Roll back S2 and S1 to reach S0
-// - Replay S3 and S4 go be in the state of S4 (the common ancestor of
-//   `predecessors`).
-// - Start creating a new snapshot with parent S4.
+// - Replay S3 and S4 to reach S4.
+// - Start the new log section with S4 as its base.
 template <class Value, class KeyData>
 template <class ChangeCallback>
-typename SnapshotTable<Value, KeyData>::SnapshotData&
-SnapshotTable<Value, KeyData>::MoveToNewSnapshot(
+void SnapshotTable<Value, KeyData>::MoveToNewSnapshot(
     base::Vector<const Snapshot> predecessors,
     const ChangeCallback& change_callback) {
   DCHECK_WITH_MSG(
-      current_snapshot_->IsSealed(),
+      IsSealed(),
       "A new Snapshot was opened before the previous Snapshot was sealed");
 
   SnapshotData* common_ancestor;
@@ -441,8 +427,8 @@ SnapshotTable<Value, KeyData>::MoveToNewSnapshot(
       common_ancestor = common_ancestor->CommonAncestor(s.data_);
     }
   }
-  SnapshotData* go_back_to = common_ancestor->CommonAncestor(current_snapshot_);
-  while (current_snapshot_ != go_back_to) {
+  SnapshotData* go_back_to = common_ancestor->CommonAncestor(base_snapshot_);
+  while (base_snapshot_ != go_back_to) {
     RevertCurrentSnapshot(change_callback);
   }
   {
@@ -456,10 +442,8 @@ SnapshotTable<Value, KeyData>::MoveToNewSnapshot(
     }
   }
 
-  DCHECK_EQ(current_snapshot_, common_ancestor);
-  SnapshotData& new_snapshot = NewSnapshot(common_ancestor);
-  current_snapshot_ = &new_snapshot;
-  return new_snapshot;
+  DCHECK_EQ(base_snapshot_, common_ancestor);
+  open_log_begin_ = log_.size();
 }
 
 // Merges all entries modified in `predecessors` since the last common ancestor
@@ -480,7 +464,7 @@ void SnapshotTable<Value, KeyData>::MergePredecessors(
   // `base::Vector` pointing to the collected values inside of `merge_values_`.
   DCHECK(merge_values_.empty());
   DCHECK(merging_entries_.empty());
-  SnapshotData* common_ancestor = current_snapshot_->parent;
+  SnapshotData* common_ancestor = base_snapshot_;
 
   // Collect all the entries that require merging. For this, we walk the logs of
   // the predecessors backwards until reaching the common ancestor.

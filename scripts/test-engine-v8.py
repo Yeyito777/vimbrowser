@@ -653,6 +653,40 @@ function literalSlots() {
   });
   check(result.length === names.length && result.every((value,i) => value === i+0.25));
 }
+// Nested joins with writes through a possible alias, repeated predecessors
+// with identical stores, and edges that do not modify either memory location.
+function snapshotBranches(a, b, u, v, mode) {
+  let sum = 0;
+  for (let i = 0; i < 6; ++i) {
+    const before = a.x;
+    for (let j = 0; j < 7; ++j) {
+      const slot = j & 1;
+      const saved = u[slot];
+      if ((mode + i + j) % 5 === 0) continue;
+      if ((mode & 4) && j === 4) break;
+      if ((mode + j) & 8) {
+        a.x = before + j;
+        v[slot] = saved + 3;
+      } else if ((mode + i) & 1) {
+        a.x = before + j;
+        v[slot] = saved + 3;
+      }
+      if (mode & 16) b.x += saved;
+      sum += a.x + u[slot] + b.x;
+    }
+    sum += a.x + u[0] + u[1];
+  }
+  return sum;
+}
+function snapshotChecks(expected) {
+  for (let i = 0; i < 20000; ++i) {
+    const mode = i & 31;
+    const a = {x: 1}, b = mode & 1 ? a : {x: 2};
+    const u = new Int32Array([3, 5]);
+    const v = mode & 2 ? new Int32Array(u.buffer) : new Int32Array(2);
+    check(snapshotBranches(a, b, u, v, mode) === expected[mode]);
+  }
+}
 async function boundaries() {
   // Parser constants must have canonical identities in both source encodings.
   const chars = Array.from({length: 128}, (_, i) => String.fromCharCode(i));
@@ -731,6 +765,34 @@ window.readyForV8 = true;
 """
 
 
+def check_snapshots(client):
+    # Independent scalar model of the potentially aliased JS loads and stores.
+    expected = []
+    for mode in range(32):
+        x, y, slots, total = 1, 2, [3, 5], 0
+        for i in range(6):
+            before = x
+            for j in range(7):
+                if (mode + i + j) % 5 == 0:
+                    continue
+                if mode & 4 and j == 4:
+                    break
+                saved = slots[j % 2]
+                if (mode + j) & 8 or (mode + i) & 1:
+                    x = before + j
+                    if mode & 2:
+                        slots[j % 2] += 3
+                if mode & 16:
+                    if mode & 1:
+                        x += saved
+                    else:
+                        y += saved
+                total += x + slots[j % 2] + (x if mode & 1 else y)
+            total += x + sum(slots)
+        expected.append(total)
+    client.evaluate(f"snapshotChecks({json.dumps(expected)})")
+
+
 def measure_ignition(client, browser):
     out = {"ready_private_KiB": renderer_private_kib(browser)}
     client.call("Performance.enable")
@@ -775,6 +837,7 @@ def measure_ignition(client, browser):
     client.evaluate("verifyMixed(); boundaries()")
     client.evaluate("liveness(); registerPressure(); deoptState()")
     client.evaluate("wasmTargets(); safepoints(); literalSlots()")
+    check_snapshots(client)
     return out
 
 
@@ -960,6 +1023,7 @@ def run(release, workers, ignition, strings=False, *, codegen=None, log=subproce
                     client.evaluate('check(typeof gc === "function"); safepoints()')
                     client.evaluate("literalSlots(); deoptState(); registerPressure()")
                     client.evaluate("liveness(); wasmTargets()")
+                    check_snapshots(client)
                     return {}
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version",
                                             timeout=2) as f:
