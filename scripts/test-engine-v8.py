@@ -5,7 +5,8 @@ Linux, python3-websocket and an X display are required. Example:
   xvfb-run -a python3 scripts/test-engine-v8.py build-source --baseline /path/to/old-build --runs 9 > v8.json
 Add --ignition for a generated controller bundle, first DOM events, debug
 coverage and large bytecode tests instead of worker scaling. Use --strings
-for worker property dictionaries and transient allocation pressure.
+for worker property dictionaries and transient allocation pressure. Use
+--jobs for concurrent Maglev, GC, dependency invalidation and worker shutdown.
 For a focused trace of synchronous JS tier-up, lazy deoptimization, forced
 GC and Wasm target changes, run --codegen turbofan or --codegen maglev.
 These runs report trace counts and peak bytes used in individual compiler
@@ -305,9 +306,9 @@ function activate(mode=1) {
     w.postMessage(mode);
   }))).then(() => true);
 }
-async function spawn(count) {
+async function spawn(count, entry=workerMain) {
   const start = performance.now();
-  const url = URL.createObjectURL(new Blob([workerMain.toString(),";workerMain()"],
+  const url = URL.createObjectURL(new Blob(["(", entry.toString(), ")()"],
                                          {type:"text/javascript"}));
   try {
     await Promise.all(Array.from({length:count}, () =>
@@ -973,6 +974,96 @@ def measure(client, browser, workers):
     return out
 
 
+JOBS_WORKER = r"""
+function jobWorker() {
+  "use strict";
+  const base = {delta: 3};
+  const obj = Object.create(base);
+  obj.x = 7;
+  const token = {expected: 1};
+  let change = false;
+  function interrupt() {
+    if (change) {
+      change = false;
+      base.delta = 0.25;
+      obj.x = "fresh";
+      gc();
+    }
+    return token;
+  }
+  function queuedKernel(input, i) {
+    const pair = {input, i};
+    const x = input.x, d = input.delta;
+    const out = interrupt();
+    if (pair.input !== input || pair.i !== i || out !== token)
+      throw Error("bad state on resume");
+    return x + d + i;
+  }
+  function checkWarm() {
+    for (let i = 0; i < 1200; ++i) {
+      if (queuedKernel(obj, i) !== 10 + i) throw Error("bad optimized value");
+    }
+  }
+  onmessage = ({data}) => {
+    if (data === 5) {
+      checkWarm();
+    } else if (data === 6) {
+      // The hot function may now be ready for installation. Invalidate
+      // dependencies and collect while the original frame is still live.
+      checkWarm();
+      change = true;
+      if (queuedKernel(obj, 4) !== 14 || queuedKernel(obj, 4) !== "fresh0.254")
+        throw Error("stale property or lost literal");
+      gc();
+    } else if (data === 7) {
+      // Return control to the owner while additional jobs are queued.
+      postMessage(data);
+      for (let i = 0; i < 64; ++i) {
+        const fn = new Function("o", "return o.x + " + i);
+        for (let j = 0; j < 1200; ++j)
+          if (fn(obj) !== 7+i) throw Error("bad worker job");
+      }
+      return;
+    }
+    postMessage(data);
+  };
+  postMessage(42);
+}
+"""
+
+
+def measure_jobs(client, browser, workers):
+    client.evaluate("check(typeof gc === 'function'); " + JOBS_WORKER)
+    # Warm the unrelated main-thread JS activity used below.
+    client.evaluate("access(256*8192)")
+    out = {"spawn_ms": client.evaluate(f"spawn({workers}, jobWorker)")}
+    start = renderer_private_kib(browser)
+    out["event_ms"] = client.evaluate(
+        "(async () => {const t=performance.now(); await activate(5);"
+        "return performance.now()-t})()")
+    # Workers stay idle while the main thread is busy. No worker messages
+    # or inspector connections to them until we have sampled retained memory.
+    client.evaluate("access(256*8192)")
+    idle = renderer_private_kib(browser)
+    out["idle_private_KiB"] = idle
+    out["idle_growth_KiB_per_worker"] = (idle-start)/workers
+    out["resume_ms"] = client.evaluate(
+        "(async () => {const t=performance.now(); await activate(6);"
+        "return performance.now()-t})()")
+    client.evaluate("workers.splice(0).forEach(w => w.terminate())")
+    # Exercise both races with shutdown: jobs still being executed and
+    # completed results that may not receive another JS interrupt.
+    client.evaluate(f"spawn({workers}, jobWorker)")
+    client.evaluate("activate(5)")
+    client.evaluate("access(256*8192)")
+    client.evaluate("workers.splice(0, workers.length >> 1).forEach(w => w.terminate())")
+    client.evaluate("activate(7)")
+    client.evaluate("workers.splice(0).forEach(w => w.terminate())")
+    client.call("HeapProfiler.collectGarbage")
+    client.evaluate("properties(); render(); check(workers.length === 0)")
+    return out
+
+
 def measure_strings(client, browser, workers):
     client.evaluate(f"spawn({workers})")
     start_kib = renderer_private_kib(browser)
@@ -990,7 +1081,8 @@ def measure_strings(client, browser, workers):
     return out
 
 
-def run(release, workers, ignition, strings=False, *, codegen=None, log=subprocess.DEVNULL):
+def run(release, workers, ignition, strings=False, *, codegen=None, jobs=False,
+        log=subprocess.DEVNULL):
     with tempfile.TemporaryDirectory(prefix="vb-v8-") as tmp:
         page = Path(tmp) / "bench.html"
         page.write_text(ignition_page() if ignition or codegen else PAGE)
@@ -1003,6 +1095,9 @@ def run(release, workers, ignition, strings=False, *, codegen=None, log=subproce
                    VIMBROWSER_IPC=tmp+"/ipc.sock")
         cmd = ["./vimbrowser", "--disable-gpu", "--profile-dir="+tmp,
                f"--remote-debugging-port={port}"]
+        if jobs:
+            cmd.append("--js-flags=--expose-gc --max-opt=2 "
+                       "--invocation-count-for-maglev=500")
         if codegen:
             tier = ("--no-maglev --invocation-count-for-turbofan=500"
                     if codegen == "turbofan" else
@@ -1031,6 +1126,8 @@ def run(release, workers, ignition, strings=False, *, codegen=None, log=subproce
                 try:
                     if ignition:
                         result = measure_ignition(client, browser)
+                    elif jobs:
+                        result = measure_jobs(client, browser, workers)
                     elif strings:
                         result = measure_strings(client, browser, workers)
                     else:
@@ -1111,6 +1208,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--ignition", action="store_true")
     mode.add_argument("--strings", action="store_true")
+    mode.add_argument("--jobs", action="store_true")
     mode.add_argument("--codegen", choices=("turbofan", "maglev"))
     args = parser.parse_args()
     if min(args.runs, args.workers) < 1:
@@ -1125,7 +1223,8 @@ if __name__ == "__main__":
             if args.codegen:
                 sample = verify_codegen(releases[name], args.codegen)
             else:
-                sample = run(releases[name], args.workers, args.ignition, args.strings)
+                sample = run(releases[name], args.workers, args.ignition,
+                             args.strings, jobs=args.jobs)
             samples[name].append(sample)
     result = {name: summarize(release, samples[name]) for name, release in releases.items()}
     if args.baseline:

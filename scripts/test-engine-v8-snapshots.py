@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Run the standalone SnapshotTable or root-index test on Linux after the Chromium build.
+"""Exercise built V8 objects on Linux x64.
 
-python3 scripts/test-engine-v8-snapshots.py backend/chromium/out/Release_GN_x64 [--roots]
+python3 scripts/test-engine-v8-snapshots.py backend/chromium/out/Release_GN_x64
+Add --roots for root-index GC and snapshot creation. Use --maglev-jobs for
+foreground/background code identity, GC and dependency invalidation.
 
-Uses Ninja only to query the built mksnapshot target. Compile and link in
-temporary output paths with its exact C++ options, libraries and V8 objects.
+Query Ninja for the built mksnapshot target and reuse its compile/link rules
+with temporary outputs. The jobs test needs a normal runtime isolate, so use
+the generated startup snapshot and embedded builtins in place of the stubs.
 """
 
 from pathlib import Path
@@ -14,7 +17,7 @@ import subprocess
 import tempfile
 
 
-def run(build, roots):
+def run(build, roots, jobs):
     main = "obj/v8/mksnapshot/mksnapshot.o"
     commands = subprocess.check_output(
         ["ninja", "-t", "commands", "-s", main, "mksnapshot"],
@@ -38,6 +41,16 @@ def run(build, roots):
         if roots:
             source = source.with_name("test-engine-v8-roots.cc")
             args = [str(build.resolve() / "icudtl.dat")]
+        if jobs:
+            source = source.with_name("test-engine-v8-jobs.cc")
+            args = [str(build.resolve() / name)
+                    for name in ("icudtl.dat", "snapshot_blob.bin")]
+            replacements = (("mksnapshot/embedded-empty", "embedded"),
+                            ("mksnapshot/snapshot-empty", "snapshot-external"),
+                            ("v8_init/setup-isolate-full", "setup-isolate-deserialize"))
+            for stub, runtime in replacements:
+                index = objects.index(f"obj/v8/{stub}.o")
+                objects[index] = f"obj/v8/v8_snapshot/{runtime}.o"
         compile_cmd[compile_cmd.index("-c") + 1] = str(source)
         objects[objects.index(main)] = obj
         Path(rsp).write_text(shlex.join(objects))
@@ -51,6 +64,8 @@ def run(build, roots):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
-    parser.add_argument("--roots", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--roots", action="store_true")
+    mode.add_argument("--maglev-jobs", action="store_true")
     options = parser.parse_args()
-    run(options.build, options.roots)
+    run(options.build, options.roots, options.maglev_jobs)

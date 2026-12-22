@@ -53,6 +53,26 @@ void JSHeapBroker::DetachLocalIsolateForMaglev(
 
 namespace maglev {
 
+// The broker, dependencies, canonical handles and top-level compilation unit
+// are bound to the job zone during preparation. They stay there, including
+// additional broker allocations made while building the graph. Only callers
+// of info->zone() during Execute borrow this shorter-lived zone.
+class MaglevCompilationInfo::GraphZoneScope final {
+ public:
+  explicit GraphZoneScope(MaglevCompilationInfo* info)
+      : info_(info),
+        graph_zone_(info->zone()->allocator(), "maglev-graph-zone") {
+    DCHECK_EQ(info_->active_zone_, &info_->zone_);
+    DCHECK_EQ(info_->broker()->zone(), &info_->zone_);
+    info_->active_zone_ = &graph_zone_;
+  }
+  ~GraphZoneScope() { info_->active_zone_ = &info_->zone_; }
+
+ private:
+  MaglevCompilationInfo* const info_;
+  Zone graph_zone_;
+};
+
 namespace {
 
 constexpr char kMaglevCompilerName[] = "Maglev";
@@ -129,6 +149,14 @@ CompilationJob::Status MaglevCompilationJob::ExecuteJobImpl(
     RuntimeCallStats* stats, LocalIsolate* local_isolate) {
   BeginPhaseKind("V8.MaglevExecuteJob");
   LocalIsolateScope scope{info(), local_isolate};
+  // Deferred assembly needs the graph on the foreground thread. Labelling
+  // retains node addresses and pipeline statistics track the original zone.
+  std::optional<MaglevCompilationInfo::GraphZoneScope> graph_zone;
+  if (!local_isolate->is_main_thread() &&
+      v8_flags.maglev_build_code_on_background && !pipeline_statistics_ &&
+      !info()->needs_graph_labeller()) {
+    graph_zone.emplace(info());
+  }
   if (!maglev::MaglevCompiler::Compile(local_isolate, info())) {
     EndPhaseKind();
     bailout_reason_ = BailoutReason::kMaglevGraphBuildingFailed;
