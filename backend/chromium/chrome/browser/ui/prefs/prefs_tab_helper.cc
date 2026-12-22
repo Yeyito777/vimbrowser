@@ -8,8 +8,6 @@
 #include <stdint.h>
 
 #include <array>
-#include <functional>
-#include <set>
 #include <string>
 
 #include "base/command_line.h"
@@ -296,7 +294,6 @@ void PrefsTabHelper::RegisterProfilePrefs(
                                user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
 
   // Register font prefs that have defaults.
-  std::set<std::string, std::less<>> fonts_with_defaults;
   UScriptCode browser_script = GetScriptOfBrowserLocale(locale);
   for (FontDefault pref : kFontDefaults) {
 
@@ -326,15 +323,11 @@ void PrefsTabHelper::RegisterProfilePrefs(
           << pref.pref_name << "=" << value;
 #endif  // PREFS_FONT_LIST
       registry->RegisterStringPref(pref.pref_name, value);
-      fonts_with_defaults.insert(pref.pref_name);
     }
   }
 
-  for (auto key : prefs::kFontFamilyPrefNames) {
-    if (!fonts_with_defaults.contains(key)) {
-      registry->RegisterStringPref(key, std::string());
-    }
-  }
+  // The remaining scripts use a shared, immutable empty-string default.
+  registry->RegisterSharedEmptyStringPrefs(prefs::kFontFamilyPrefNames);
 
   registry->RegisterIntegerPref(prefs::kWebKitDefaultFontSize, 16);
   registry->RegisterIntegerPref(prefs::kWebKitDefaultFixedFontSize, 13);

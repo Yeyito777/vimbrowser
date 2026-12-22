@@ -10,6 +10,7 @@
 #include <string>
 #include <string_view>
 
+#include "base/containers/span.h"
 #include "base/memory/ref_counted.h"
 #include "components/prefs/pref_value_map.h"
 #include "components/prefs/prefs_export.h"
@@ -81,6 +82,11 @@ class COMPONENTS_PREFS_EXPORT PrefRegistry
   // before Get/Set calls, then remove the std::optional from the return value.
   std::optional<RegisteredPrefType> GetRegisteredPrefType(
       std::string_view pref_name) const;
+
+  // Register a sorted, unique table of ordinary string prefs with an empty
+  // default and no flags. The table and strings must have static storage.
+  // Call once, after registering any locale-specific defaults for these keys.
+  void RegisterSharedEmptyStringPrefs(base::span<const std::string_view> names);
 
   // Gets the registered defaults.
   scoped_refptr<PrefStore> defaults();
