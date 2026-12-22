@@ -30,7 +30,6 @@ using namespace std::chrono_literals;
 constexpr size_t kMaxCommand = 1024 * 1024;
 constexpr int kCommandPeers = 16;
 constexpr int kHealthPeers = 4;
-constexpr short kClosed = POLLHUP | POLLERR | POLLNVAL;
 
 bool Nonblocking(int fd) {
   const int flags = fcntl(fd, F_GETFL);
@@ -150,6 +149,7 @@ struct Peer {
   const bool health;
   Phase phase = kRead;
   bool hangup = false;
+  bool input_closed = false;
   uint64_t order = 0;
   size_t written = 0;
   std::string data;
@@ -286,7 +286,7 @@ struct IpcServer::Transport {
         // The loop retires this operation before closing fd. A write half-close
         // signals EOF, not a full hangup, and must still receive its answer.
         pollfd peer{fd, 0, 0};
-        if (poll(&peer, 1, 0) > 0 && (peer.revents & kClosed)) {
+        if (poll(&peer, 1, 0) >= 0 && PeerClosed(fd, peer.revents)) {
           op->disconnected = true;
           channel->Notify();
           return;
@@ -366,7 +366,8 @@ struct IpcServer::Transport {
         ++(p.health ? diagnostics : clients);
         const short interest = p.phase == Peer::kRead    ? POLLIN
                                : p.phase == Peer::kWrite ? POLLOUT
-                                                         : 0;
+                               : p.input_closed          ? 0
+                                                         : kIdlePeerEvents;
         fds[n++] = {p.hangup ? -1 : p.fd, interest, 0};
         deadline = std::min(deadline, p.deadline);
       }
@@ -395,7 +396,9 @@ struct IpcServer::Transport {
       n = 3;
       for (auto& p : peers) {
         const short events = fds[n++].revents;
-        p.hangup |= (events & kClosed) != 0;
+        p.hangup |= PeerClosed(p.fd, events);
+        // Reported for as long as it is requested, so ask only once.
+        p.input_closed |= (events & POLLHUP) != 0;
         if (p.phase == Peer::kRead || p.phase == Peer::kWrite) {
           if (p.deadline <= Clock::now())
             p.phase = Peer::kDone;
