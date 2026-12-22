@@ -287,6 +287,11 @@ CORE_EXPORT std::ostream& operator<<(std::ostream& stream,
 // Unlike the fragment builder, children are mutable.
 // Callers can add to the fragment builder in a batch once finalized.
 class CORE_EXPORT LogicalLineItems : public GarbageCollected<LogicalLineItems> {
+  // Each inline formatting context gets a buffer, even a single text run in
+  // a grid cell. Keep short lines inline and reuse the backing store across
+  // lines when a paragraph needs more items.
+  using Children = HeapVector<LogicalLineItem, 4>;
+
  public:
   LogicalLineItems() = default;
   ~LogicalLineItems() { DCHECK(IsEmpty()); }
@@ -309,17 +314,16 @@ class CORE_EXPORT LogicalLineItems : public GarbageCollected<LogicalLineItems> {
   explicit operator base::span<LogicalLineItem>() {
     return base::span(children_);
   }
-  using iterator = HeapVector<LogicalLineItem, 16>::iterator;
+  using iterator = Children::iterator;
   iterator begin() { return children_.begin(); }
   iterator end() { return children_.end(); }
-  using const_iterator = HeapVector<LogicalLineItem, 16>::const_iterator;
+  using const_iterator = Children::const_iterator;
   const_iterator begin() const { return children_.begin(); }
   const_iterator end() const { return children_.end(); }
-  using reverse_iterator = HeapVector<LogicalLineItem, 16>::reverse_iterator;
+  using reverse_iterator = Children::reverse_iterator;
   reverse_iterator rbegin() { return children_.rbegin(); }
   reverse_iterator rend() { return children_.rend(); }
-  using const_reverse_iterator =
-      HeapVector<LogicalLineItem, 16>::const_reverse_iterator;
+  using const_reverse_iterator = Children::const_reverse_iterator;
   const_reverse_iterator rbegin() const { return children_.rbegin(); }
   const_reverse_iterator rend() const { return children_.rend(); }
 
@@ -362,7 +366,7 @@ class CORE_EXPORT LogicalLineItems : public GarbageCollected<LogicalLineItems> {
  private:
   void WillInsertChild(unsigned index);
 
-  HeapVector<LogicalLineItem, 16> children_;
+  Children children_;
   bool was_propagated_ = false;
 };
 
