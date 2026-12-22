@@ -220,8 +220,8 @@ void HistogramBase::WriteAscii(std::string* output) const {
 // static
 DurableStringView HistogramBase::GetPermanentName(std::string_view name) {
   // A set of histogram names that provides the "permanent" lifetime required by
-  // histogram objects for those strings that are not already code constants or
-  // held in persistent memory. The container used for `permanent_names` MUST
+  // histogram objects for strings that are not already code constants.
+  // The container used for `permanent_names` MUST
   // support pointer-stability for its keys, due to small-string-optimization
   // in std::string.
   static base::NoDestructor<std::set<std::string, std::less<>>> permanent_names;

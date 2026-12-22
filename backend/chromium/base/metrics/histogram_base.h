@@ -92,13 +92,6 @@ class BASE_EXPORT HistogramBase {
     // to shortcut looking up the callback if it doesn't exist.
     kCallbackExists = 0x20,
 
-    // Indicates that the histogram is held in "persistent" memory and may
-    // be accessible between processes. This is only possible if such a
-    // memory segment has been created/attached, used to create a Persistent-
-    // MemoryAllocator, and that loaded into the Histogram module before this
-    // histogram is created.
-    kIsPersistent = 0x40,
-
     // Indicates that the histogram should be collected by PUMA, and its type is
     // PUMA for Regional Capabilities.
     kPumaRcTargetedHistogramFlag = 0x80,
@@ -179,71 +172,14 @@ class BASE_EXPORT HistogramBase {
   // The returned value is a combination of Inconsistency enum.
   virtual uint32_t FindCorruption(const HistogramSamples& samples) const;
 
-  // Snapshot the current complete set of sample data.
-  // Note that histogram data is stored per-process. The browser process
-  // periodically ingests data from subprocesses. As such, the browser
-  // process can see histogram data from any process but other processes
-  // can only see histogram data recorded in the subprocess.
-  // Moreover, the data returned here may not be up to date:
-  // - this function does not use a lock so data might not be synced
-  //   (e.g., across cpu caches)
-  // - in the browser process, the data from subprocesses may not have
-  //   synced data from subprocesses via MergeHistogramDeltas() recently.
-  //
-  // Override with atomic/locked snapshot if needed.
-  // NOTE: this data can overflow for long-running sessions. It should be
-  // handled with care and this method is recommended to be used only
-  // in about:histograms and test code.
+  // Snapshot all samples, including previous exports. The browser imports
+  // child deltas on demand. Concurrent writes can temporarily put the sum
+  // and bucket counts out of sync.
   virtual std::unique_ptr<HistogramSamples> SnapshotSamples() const = 0;
 
-  // Returns a copy of the samples that have not yet been logged. To mark the
-  // returned samples as logged, see MarkSamplesAsLogged().
-  //
-  // See additional caveats by SnapshotSamples().
-  //
-  // WARNING: This may be called from a background thread by the metrics
-  // collection system. Do not make a call to this unless it was properly vetted
-  // by someone familiar with the system.
-  // TODO(crbug.com/466140649): Consider gating this behind a PassKey, so that
-  // eventually, only StatisticsRecorder can use this.
-  virtual std::unique_ptr<HistogramSamples> SnapshotUnloggedSamples() const = 0;
-
-  // Marks the passed |samples| as logged. More formally, the |samples| passed
-  // will not appear in the samples returned by a subsequent call to
-  // SnapshotDelta().
-  //
-  // See additional caveats by SnapshotSamples().
-  //
-  // WARNING: This may be called from a background thread by the metrics
-  // collection system. Do not make a call to this unless it was properly vetted
-  // by someone familiar with the system.
-  // TODO(crbug.com/466140649): Consider gating this behind a PassKey, so that
-  // eventually, only StatisticsRecorder can use this.
-  virtual void MarkSamplesAsLogged(const HistogramSamples& samples) = 0;
-
-  // Calculate the change (delta) in histogram counts since the previous call
-  // to this method. Each successive call will return only those counts changed
-  // since the last call. Calls to MarkSamplesAsLogged() will also affect the
-  // samples returned. Logically, this function is equivalent to a call to
-  // SnapshotUnloggedSamples() followed by a call to MarkSamplesAsLogged().
-  //
-  // See additional caveats by SnapshotSamples().
-  //
-  // WARNING: This may be called from a background thread by the metrics
-  // collection system. Do not make a call to this unless it was properly vetted
-  // by someone familiar with the system.
+  // Extract samples recorded since the previous export. This is independent
+  // of per-client delta tracking in DevTools and chrome://histograms.
   virtual std::unique_ptr<HistogramSamples> SnapshotDelta() = 0;
-
-  // Calculate the change (delta) in histogram counts since the previous call
-  // to SnapshotDelta() but do so without modifying any internal data as to
-  // what was previous logged. After such a call, no further calls to this
-  // method or to SnapshotDelta() should be done as the result would include
-  // data previously returned. Because no internal data is changed, this call
-  // can be made on "const" histograms such as those with data held in
-  // read-only memory.
-  //
-  // See additional caveats by SnapshotSamples().
-  virtual std::unique_ptr<HistogramSamples> SnapshotFinalDelta() const = 0;
 
   // The following method provides graphical histogram displays.
   virtual void WriteAscii(std::string* output) const;
@@ -305,8 +241,7 @@ class BASE_EXPORT HistogramBase {
   void FindAndRunCallbacks(Sample32 sample) const;
 
   // Gets a view to a permanent string that can be used for histogram objects
-  // when the original string is not a code constant or held in persistent
-  // memory.
+  // when the original string is not a code constant.
   static DurableStringView GetPermanentName(std::string_view name);
 
  private:

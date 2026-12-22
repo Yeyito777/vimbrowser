@@ -8,17 +8,13 @@
 #include <string_view>
 
 #include "base/at_exit.h"
-#include "base/barrier_closure.h"
 #include "base/debug/leak_annotations.h"
-#include "base/functional/callback_helpers.h"
 #include "base/json/string_escape.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram.h"
+#include "base/metrics/bucket_ranges.h"
 #include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_snapshot_manager.h"
 #include "base/metrics/metrics_hashes.h"
-#include "base/metrics/persistent_histogram_allocator.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -122,14 +118,6 @@ void StatisticsRecorder::EnsureGlobalRecorderWhileLocked() {
 }
 
 // static
-void StatisticsRecorder::RegisterHistogramProvider(
-    const WeakPtr<HistogramProvider>& provider) {
-  const AutoLock auto_lock(GetLock());
-  EnsureGlobalRecorderWhileLocked();
-  top_->providers_.push_back(provider);
-}
-
-// static
 HistogramBase* StatisticsRecorder::RegisterOrDeleteDuplicate(
     HistogramBase* histogram) {
   CHECK(histogram);
@@ -155,23 +143,13 @@ HistogramBase* StatisticsRecorder::RegisterOrDeleteDuplicate(
     // If there are callbacks for this histogram, we set the kCallbackExists
     // flag.
     if (top_->observers_.contains(hash)) {
-      // Note: SetFlags() does not write to persistent memory, it only writes to
-      // an in-memory version of the flags.
       histogram->SetFlags(HistogramBase::kCallbackExists);
     }
 
     return histogram;
   }
 
-  // Assert that there was no collision. Note that this is intentionally a
-  // DCHECK because 1) this is expensive to call repeatedly, and 2) this
-  // comparison may cause a read in persistent memory, which can cause I/O (this
-  // is bad because |lock_| is currently being held).
-  //
-  // If you are a developer adding a new histogram and this DCHECK is being hit,
-  // you are unluckily a victim of a hash collision. For now, the best solution
-  // is to rename the histogram. Reach out to chrome-metrics-team@google.com if
-  // you are unsure!
+  // A different name with the same hash indicates a collision.
   DCHECK_EQ(histogram->histogram_name(), registered->histogram_name())
       << "Histogram name hash collision between " << histogram->histogram_name()
       << " and " << registered->histogram_name() << " (hash = " << hash << ")";
@@ -259,11 +237,6 @@ HistogramBase* StatisticsRecorder::FindHistogram(std::string_view name) {
 HistogramBase* StatisticsRecorder::FindHistogram(uint64_t hash,
                                                  std::string_view name) {
   DCHECK_EQ(hash, HashMetricName(name)) << "Hash does not match name.";
-  // This must be called *before* the lock is acquired below because it may call
-  // back into StatisticsRecorder to register histograms. Those called methods
-  // will acquire the lock at that time.
-  ImportGlobalPersistentHistograms();
-
   const AutoLock auto_lock(GetLock());
 
   // Manipulate |top_| through a const variable to ensure it is not mutated.
@@ -273,54 +246,6 @@ HistogramBase* StatisticsRecorder::FindHistogram(uint64_t hash,
   }
 
   return const_top->FindHistogramByHashInternal(hash, name);
-}
-
-// static
-StatisticsRecorder::HistogramProviders
-StatisticsRecorder::GetHistogramProviders() {
-  const AutoLock auto_lock(GetLock());
-
-  // Manipulate |top_| through a const variable to ensure it is not mutated.
-  const auto* const_top = top_;
-  if (!const_top) {
-    return StatisticsRecorder::HistogramProviders();
-  }
-  return const_top->providers_;
-}
-
-// static
-void StatisticsRecorder::ImportProvidedHistograms(bool async,
-                                                  OnceClosure done_callback) {
-  // Merge histogram data from each provider in turn.
-  HistogramProviders providers = GetHistogramProviders();
-  auto barrier_callback =
-      BarrierClosure(providers.size(), std::move(done_callback));
-  for (const WeakPtr<HistogramProvider>& provider : providers) {
-    // Weak-pointer may be invalid if the provider was destructed, though they
-    // generally never are.
-    if (!provider) {
-      barrier_callback.Run();
-      continue;
-    }
-    provider->MergeHistogramDeltas(async, barrier_callback);
-  }
-}
-
-// static
-void StatisticsRecorder::ImportProvidedHistogramsSync() {
-  ImportProvidedHistograms(/*async=*/false, /*done_callback=*/DoNothing());
-}
-
-// static
-void StatisticsRecorder::PrepareDeltas(
-    bool include_persistent,
-    HistogramBase::Flags flags_to_set,
-    HistogramBase::Flags required_flags,
-    HistogramSnapshotManager* snapshot_manager) {
-  Histograms histograms =
-      Sort(GetHistograms(include_persistent, HistogramBase::Flags::kNoFlags));
-  snapshot_manager->PrepareDeltas(std::move(histograms), flags_to_set,
-                                  required_flags);
 }
 
 // static
@@ -348,15 +273,7 @@ HistogramBase* StatisticsRecorder::FindHistogramByHashInternal(
   if (it == histograms_.end()) {
     return nullptr;
   }
-  // Assert that there was no collision. Note that this is intentionally a
-  // DCHECK because 1) this is expensive to call repeatedly, and 2) this
-  // comparison may cause a read in persistent memory, which can cause I/O (this
-  // is bad because |lock_| is currently being held).
-  //
-  // If you are a developer adding a new histogram and this DCHECK is being hit,
-  // you are unluckily a victim of a hash collision. For now, the best solution
-  // is to rename the histogram. Reach out to chrome-metrics-team@google.com if
-  // you are unsure!
+  // A different name with the same hash indicates a collision.
   DCHECK_EQ(name, it->second->histogram_name())
       << "Histogram name hash collision between " << name << " and "
       << it->second->histogram_name() << " (hash = " << hash << ")";
@@ -384,8 +301,6 @@ void StatisticsRecorder::AddHistogramSampleObserver(
 
   HistogramBase* histogram = top_->FindHistogramByHashInternal(hash, name);
   if (histogram) {
-    // Note: SetFlags() does not write to persistent memory, it only writes to
-    // an in-memory version of the flags.
     histogram->SetFlags(HistogramBase::kCallbackExists);
   }
 
@@ -414,8 +329,6 @@ void StatisticsRecorder::RemoveHistogramSampleObserver(
     // We also clear the flag from the histogram (if it exists).
     HistogramBase* histogram = top_->FindHistogramByHashInternal(hash, name);
     if (histogram) {
-      // Note: ClearFlags() does not write to persistent memory, it only writes
-      // to an in-memory version of the flags.
       histogram->ClearFlags(HistogramBase::kCallbackExists);
     }
   }
@@ -481,30 +394,6 @@ size_t StatisticsRecorder::GetHistogramCount() {
 }
 
 // static
-void StatisticsRecorder::ForgetHistogramForTesting(std::string_view name) {
-  const AutoLock auto_lock(GetLock());
-  EnsureGlobalRecorderWhileLocked();
-
-  uint64_t hash = HashMetricName(name);
-  HistogramBase* base = top_->FindHistogramByHashInternal(hash, name);
-  if (!base) {
-    return;
-  }
-
-  if (base->GetHistogramType() != SPARSE_HISTOGRAM) {
-    // When forgetting a histogram, it's likely that other information is also
-    // becoming invalid. Clear the persistent reference that may no longer be
-    // valid. There's no danger in this as, at worst, duplicates will be created
-    // in persistent memory.
-    static_cast<Histogram*>(base)->bucket_ranges()->set_persistent_reference(0);
-  }
-
-  // This performs another lookup in the map, but this is fine since this is
-  // only used in tests.
-  top_->histograms_.erase(hash);
-}
-
-// static
 std::unique_ptr<StatisticsRecorder>
 StatisticsRecorder::CreateTemporaryForTesting() {
   const AutoLock auto_lock(GetLock());
@@ -517,13 +406,7 @@ StatisticsRecorder::CreateTemporaryForTesting() {
 
 // static
 StatisticsRecorder::Histograms StatisticsRecorder::GetHistograms(
-    bool include_persistent,
     int32_t exclude_flags) {
-  // This must be called *before* the lock is acquired below because it will
-  // call back into this object to register histograms. Those called methods
-  // will acquire the lock at that time.
-  ImportGlobalPersistentHistograms();
-
   Histograms out;
 
   const AutoLock auto_lock(GetLock());
@@ -536,13 +419,6 @@ StatisticsRecorder::Histograms StatisticsRecorder::GetHistograms(
 
   out.reserve(const_top->histograms_.size());
   for (const auto& entry : const_top->histograms_) {
-    // Note: HasFlags() does not read to persistent memory, it only reads an
-    // in-memory version of the flags.
-    bool is_persistent = entry.second->HasFlags(HistogramBase::kIsPersistent);
-    if (!include_persistent && is_persistent) {
-      continue;
-    }
-
     if (exclude_flags & entry.second->flags()) {
       // Skip the histogram if any flag from exclude_flags is set.
       continue;
@@ -582,17 +458,6 @@ StatisticsRecorder::Histograms StatisticsRecorder::WithName(
   // local instance.
   std::erase_if(histograms, histogram_name_does_not_contain_query);
   return histograms;
-}
-
-// static
-void StatisticsRecorder::ImportGlobalPersistentHistograms() {
-  // Import histograms from known persistent storage. Histograms could have been
-  // added by other processes and they must be fetched and recognized locally.
-  // If the persistent memory segment is not shared between processes, this call
-  // does nothing.
-  if (GlobalHistogramAllocator* allocator = GlobalHistogramAllocator::Get()) {
-    allocator->ImportHistogramsToStatisticsRecorder();
-  }
 }
 
 StatisticsRecorder::StatisticsRecorder() {

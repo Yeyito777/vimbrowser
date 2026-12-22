@@ -19,9 +19,7 @@
 
 namespace base {
 
-// The logic here is similar to that of PersistentSampleMap but with different
-// data structures. Changes here likely need to be duplicated there.
-class BASE_EXPORT SampleMap : public HistogramSamples {
+class BASE_EXPORT SampleMap final : public HistogramSamples {
  public:
   using SampleToCountMap =
       std::map<HistogramBase::Sample32, HistogramBase::Count32>;

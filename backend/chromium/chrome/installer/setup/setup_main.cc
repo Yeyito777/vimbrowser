@@ -34,7 +34,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/persistent_histogram_storage.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/path_service.h"
 #include "base/process/launch.h"
@@ -1381,13 +1380,6 @@ int SetupMain() {
     return installer::CPU_NOT_SUPPORTED;
   }
 
-  // Persist histograms so they can be uploaded later. The storage directory is
-  // created during installation when the main WorkItemList is evaluated so
-  // disable storage directory creation in PersistentHistogramStorage.
-  base::PersistentHistogramStorage persistent_histogram_storage(
-      installer::kSetupHistogramAllocatorName,
-      base::PersistentHistogramStorage::StorageDirManagement::kUseExisting);
-
   // The exit manager is in charge of calling the dtors of singletons.
   base::AtExitManager exit_manager;
   base::CommandLine::Init(0, nullptr);
@@ -1397,10 +1389,6 @@ int SetupMain() {
           switches::kProcessType);
 
   if (process_type == crash_reporter::switches::kCrashpadHandler) {
-    // Histogram storage is enabled at the very top of this wWinMain. Disable it
-    // when this process is decicated to crashpad as there is no directory in
-    // which to write them nor a browser to subsequently upload them.
-    persistent_histogram_storage.Disable();
     return crash_reporter::RunAsCrashpadHandler(
         *base::CommandLine::ForCurrentProcess(), base::FilePath(),
         switches::kProcessType, switches::kUserDataDir);
@@ -1427,9 +1415,6 @@ int SetupMain() {
   InstallerState installer_state;
   installer_state.Initialize(cmd_line, prefs, original_state);
 
-  persistent_histogram_storage.set_storage_base_dir(
-      installer_state.target_path());
-
   installer::ConfigureCrashReporting(prefs, installer_state);
   installer::SetInitialCrashKeys(installer_state);
   installer::SetCrashKeysFromCommandLine(cmd_line);
@@ -1455,13 +1440,6 @@ int SetupMain() {
 #endif  // !defined(COMPONENT_BUILD)
 
   const bool is_uninstall = cmd_line.HasSwitch(installer::switches::kUninstall);
-
-  // Histogram storage is enabled at the very top of this wWinMain. Disable it
-  // during uninstall since there's neither a directory in which to write them
-  // nor a browser to subsequently upload them.
-  if (is_uninstall) {
-    persistent_histogram_storage.Disable();
-  }
 
   // Check to make sure current system is Win10 or later. If not, log
   // error message and get out.
@@ -1527,16 +1505,6 @@ int SetupMain() {
       setup_exe,
       current_version,
   };
-
-  // Histogram storage is enabled at the very top of this function. We disable
-  // it for kConfigureBrowserInDirectory because this switch intended for use
-  // by Chrome for Testing, which does not perform any metrics processing. If it
-  // someday does, this should be changed to set the storage directory to the
-  // value of the kConfigureBrowserInDirectory switch (the path to the directory
-  // containing chrome.exe).
-  if (cmd_line.HasSwitch(installer::switches::kConfigureBrowserInDirectory)) {
-    persistent_histogram_storage.Disable();
-  }
 
   int exit_code = 0;
   if (HandleNonInstallCmdLineOptions(modify_params, cmd_line, prefs,

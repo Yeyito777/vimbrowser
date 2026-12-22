@@ -149,7 +149,6 @@ void HistogramsMessageHandler::HandleRequestHistograms(
   for (base::HistogramBase* histogram :
        base::StatisticsRecorder::Sort(base::StatisticsRecorder::WithName(
            base::StatisticsRecorder::GetHistograms(
-               /*include_persistent=*/true,
                /*exclude_flags=*/base::HistogramBase::Flags::kNoFlags),
            params.query,
            /*case_sensitive=*/false))) {

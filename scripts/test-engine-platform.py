@@ -642,7 +642,7 @@ def check_prediction_database(profile):
     print('PASS persisted resource origin and LCP element learning')
 
 
-def check_histogram_import(browser, page, evaluate, page_url):
+def check_histogram_import(browser, other, page, evaluate, page_url):
     # Only the renderer emits this sample. Reading CDP by itself must not
     # aggregate child histograms. The WebUI requests them asynchronously.
     name = 'Blink.ResourceRequest.CompletionTimeOutOfRange'
@@ -686,7 +686,13 @@ def check_histogram_import(browser, page, evaluate, page_url):
         time.sleep(0.1)
     else:
         raise RuntimeError('No live renderer histogram deltas')
+
+    def delta(client):
+        return client.send('Browser.getHistogram', name=name, delta=True)['histogram']['count']
+
     initial = count()
+    if delta(browser) != initial or delta(browser) != 0:
+        raise RuntimeError('CDP did not reset the first histogram snapshot')
     evaluate("document.getElementById('subprocess_checkbox').click()")
     evaluate("""(async () => {
         for (let i = 0; i < 5; ++i) {
@@ -714,6 +720,11 @@ def check_histogram_import(browser, page, evaluate, page_url):
     final = count()
     if final != initial + 5:
         raise RuntimeError(f'Duplicate samples: {initial} -> {final}')
+    histograms = browser.send('Browser.getHistograms', query=name, delta=True)['histograms']
+    if [h['count'] for h in histograms if h['name'] == name] != [5] or delta(browser):
+        raise RuntimeError('CDP single and bulk delta snapshots disagree')
+    if delta(other) != final or delta(other) != 0 or count() != final:
+        raise RuntimeError('CDP reset changed another session or the cumulative histogram')
     # Return to a regular tab before driving the shell's keyboard shortcuts.
     page.send('Page.navigate', url=page_url + 'activated')
     deadline = time.monotonic() + 15
@@ -974,7 +985,11 @@ def check_diagnostics(port, page_url, server, profile_dir):
             check_prediction(browser, page, evaluate, page_url, server)
             wait_for_prediction_database(profile_dir, learned=True)
         if server.histograms:
-            check_histogram_import(browser, page, evaluate, page_url)
+            other = CDP(endpoint('version')['webSocketDebuggerUrl'])
+            try:
+                check_histogram_import(browser, other, page, evaluate, page_url)
+            finally:
+                other.socket.close()
     finally:
         page.socket.close()
         browser.socket.close()

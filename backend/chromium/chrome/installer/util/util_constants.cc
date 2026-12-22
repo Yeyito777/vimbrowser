@@ -236,6 +236,4 @@ const wchar_t kChromeChannelStableExplicit[] = L"stable";
 
 const size_t kMaxAppModelIdLength = 64U;
 
-const char kSetupHistogramAllocatorName[] = "SetupMetrics";
-
 }  // namespace installer

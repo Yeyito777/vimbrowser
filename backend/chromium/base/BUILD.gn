@@ -417,16 +417,8 @@ component("base") {
     "metrics/histogram_macros_local.h",
     "metrics/histogram_samples.cc",
     "metrics/histogram_samples.h",
-    "metrics/histogram_snapshot_manager.cc",
-    "metrics/histogram_snapshot_manager.h",
     "metrics/metrics_hashes.cc",
     "metrics/metrics_hashes.h",
-    "metrics/persistent_histogram_allocator.cc",
-    "metrics/persistent_histogram_allocator.h",
-    "metrics/persistent_memory_allocator.cc",
-    "metrics/persistent_memory_allocator.h",
-    "metrics/persistent_sample_map.cc",
-    "metrics/persistent_sample_map.h",
     "metrics/puma_histogram_functions.cc",
     "metrics/puma_histogram_functions.h",
     "metrics/ranges_manager.cc",
@@ -1214,8 +1206,6 @@ component("base") {
     "memory/discardable_memory_allocator.cc",
     "memory/discardable_memory_allocator.h",
     "memory/discardable_memory_internal.h",
-    "metrics/persistent_histogram_storage.cc",
-    "metrics/persistent_histogram_storage.h",
     "native_library.h",
     "path_service.cc",
     "path_service.h",
@@ -2451,15 +2441,6 @@ if (is_linux || is_chromeos) {
       "//testing/libfuzzer:libfuzzer_base_wrappers",
     ]
   }
-}
-
-fuzzer_test("base_persistent_histogram_allocator_fuzzer") {
-  sources = [ "metrics/persistent_histogram_allocator_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  seed_corpus = "//base/test/data/pma_corpus"
 }
 
 fuzzer_test("string_number_conversions_fuzzer") {

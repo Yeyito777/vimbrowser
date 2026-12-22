@@ -954,30 +954,6 @@ void AddInstallWorkItems(const InstallParams& install_params,
   add_ac_acl_to_install->set_best_effort(true);
   add_ac_acl_to_install->set_rollback_enabled(false);
 
-  // Create the directory in which persistent metrics will be stored.
-  const base::FilePath histogram_storage_dir(
-      target_path.AppendASCII(kSetupHistogramAllocatorName));
-  install_list->AddCreateDirWorkItem(histogram_storage_dir);
-
-  if (installer_state.system_install()) {
-    WorkItem* add_acl_to_histogram_storage_dir_work_item =
-        install_list->AddCallbackWorkItem(
-            base::BindOnce(
-                [](const base::FilePath& histogram_storage_dir,
-                   const CallbackWorkItem& work_item) {
-                  return base::win::GrantAccessToPath(
-                      histogram_storage_dir,
-                      base::win::Sid::FromKnownSidVector(
-                          {base::win::WellKnownSid::kAuthenticatedUser}),
-                      FILE_GENERIC_READ | FILE_DELETE_CHILD,
-                      CONTAINER_INHERIT_ACE | OBJECT_INHERIT_ACE);
-                },
-                histogram_storage_dir),
-            base::DoNothing());
-    add_acl_to_histogram_storage_dir_work_item->set_best_effort(true);
-    add_acl_to_histogram_storage_dir_work_item->set_rollback_enabled(false);
-  }
-
   AddChromeWorkItems(install_params, install_list);
 
   // Copy installer in install directory

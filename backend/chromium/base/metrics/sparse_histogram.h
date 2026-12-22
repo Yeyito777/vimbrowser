@@ -15,13 +15,13 @@
 #include "base/base_export.h"
 #include "base/metrics/histogram_base.h"
 #include "base/metrics/histogram_samples.h"
+#include "base/metrics/sample_map.h"
 #include "base/synchronization/lock.h"
 #include "base/values.h"
 
 namespace base {
 
 class HistogramSamples;
-class PersistentHistogramAllocator;
 class Pickle;
 class PickleIterator;
 
@@ -30,15 +30,6 @@ class BASE_EXPORT SparseHistogram : public HistogramBase {
   // If there's one with same name, return the existing one. If not, create a
   // new one.
   static HistogramBase* FactoryGet(std::string_view name, int32_t flags);
-
-  // Create a histogram using data in persistent storage. The allocator must
-  // live longer than the created sparse histogram.
-  static std::unique_ptr<HistogramBase> PersistentCreate(
-      PersistentHistogramAllocator* allocator,
-      DurableStringView name,
-      uint64_t name_hash,
-      HistogramSamples::Metadata* meta,
-      HistogramSamples::Metadata* logged_meta);
 
   SparseHistogram(const SparseHistogram&) = delete;
   SparseHistogram& operator=(const SparseHistogram&) = delete;
@@ -56,10 +47,7 @@ class BASE_EXPORT SparseHistogram : public HistogramBase {
   bool AddSamples(const HistogramSamples& samples) override;
   bool AddSamplesFromPickle(base::PickleIterator* iter) override;
   std::unique_ptr<HistogramSamples> SnapshotSamples() const override;
-  std::unique_ptr<HistogramSamples> SnapshotUnloggedSamples() const override;
-  void MarkSamplesAsLogged(const HistogramSamples& samples) override;
   std::unique_ptr<HistogramSamples> SnapshotDelta() override;
-  std::unique_ptr<HistogramSamples> SnapshotFinalDelta() const override;
   base::DictValue ToGraphDict() const override;
 
  protected:
@@ -67,19 +55,7 @@ class BASE_EXPORT SparseHistogram : public HistogramBase {
   void SerializeInfoImpl(base::Pickle* pickle) const override;
 
  private:
-  // Clients should always use FactoryGet to create SparseHistogram.
-  explicit SparseHistogram(DurableStringView name);
-
-  // Same as above, but takes a pre-computed `name_hash`. This function is more
-  // efficient as it avoids recomputing the hash if it's already known. The
-  // `name_hash` must be the hash of `name`, this is enforced with a DCHECK.
   SparseHistogram(DurableStringView name, uint64_t name_hash);
-
-  SparseHistogram(PersistentHistogramAllocator* allocator,
-                  DurableStringView name,
-                  uint64_t name_hash,
-                  HistogramSamples::Metadata* meta,
-                  HistogramSamples::Metadata* logged_meta);
 
   friend BASE_EXPORT HistogramBase* DeserializeHistogramInfo(
       base::PickleIterator* iter,
@@ -94,14 +70,9 @@ class BASE_EXPORT SparseHistogram : public HistogramBase {
   friend class SparseHistogramTest;
   friend class HistogramThreadsafeTest;
 
-  // Protects access to |samples_|.
   mutable base::Lock lock_;
-
-  // Flag to indicate if PrepareFinalDelta has been previously called.
-  mutable bool final_delta_created_ = false;
-
-  std::unique_ptr<HistogramSamples> unlogged_samples_;
-  std::unique_ptr<HistogramSamples> logged_samples_;
+  SampleMap samples_;
+  std::unique_ptr<SampleMap> exported_ GUARDED_BY(lock_);
 };
 
 }  // namespace base
