@@ -41,11 +41,15 @@ lines. If two actions depend on each other, wait for the first response
 before sending the next command. The server can read new commands and deliver
 health probes while it waits for the UI or for a client to read its reply.
 
-Current command text is simple whitespace-tokenized UTF-8-ish text. This keeps the protocol scriptable; commands that need spaces in a URL/search query join the remaining arguments themselves.
+Commands use UTF-8 with whitespace between fields. For `js`, `frame-js` and
+`js-file`, the script or path starts at the first non-whitespace character
+after the IDs and runs to the end of the line. Spaces and tabs inside it
+are preserved. Commands that accept a URL or search query join the remaining
+words with single spaces.
 
 Opaque JavaScript is transported by automation clients through `js-base64` and
 `frame-js-base64`. Their final argument is standard base64 over the exact UTF-8
-source, avoiding command-line whitespace normalization and newline framing.
+source, including leading whitespace and newlines.
 Both versions of `vimbrowser-ipc` select these forms automatically when a
 `js` or `frame-js` argument spans multiple lines. Other commands must fit
 on one line. The 1 MiB limit applies after encoding.

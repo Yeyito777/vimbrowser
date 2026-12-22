@@ -97,12 +97,11 @@ bool DecodeBase64JsPayload(const std::string& encoded,
     *error = "JavaScript payload is not valid base64";
     return false;
   }
-  std::vector<char> bytes(decoded->GetSize());
-  if (decoded->GetData(bytes.data(), bytes.size(), 0) != bytes.size()) {
+  code->resize(decoded->GetSize());
+  if (decoded->GetData(code->data(), code->size(), 0) != code->size()) {
     *error = "JavaScript payload could not be decoded";
     return false;
   }
-  code->assign(bytes.data(), bytes.size());
   return true;
 }
 constexpr int kAutomaticUploadChooserTimeoutMs = 3000;
@@ -3532,13 +3531,12 @@ std::string BrowserWindow::HandleSyncIpcCommand(
 
 void BrowserWindow::HandleIpcCommandAsync(const std::string& command_line,
                                           IpcReplyCallback reply) {
-  auto argv = SplitArgs(command_line);
+  auto argv = SplitIpcCommand(command_line);
   if (argv.empty()) {
     reply("ERR empty command\n");
     return;
   }
 
-  argv.front() = ToLowerAscii(argv.front());
   const auto& command = argv.front();
   if (command == "tab-activity") {
     uint64_t tab_id = 0;
@@ -3898,7 +3896,7 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
 
   if (command == "js" || command == "frame-js") {
     const bool frame_specific = command == "frame-js";
-    if (argv.size() < (frame_specific ? 4U : 3U)) {
+    if (argv.size() != (frame_specific ? 4U : 3U)) {
       reply("ERR usage: js <tabid> <javascript> OR frame-js <tabid> <frameid> <javascript>\n");
       return;
     }
@@ -3908,7 +3906,7 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
     }
     RunDocumentCommand(tab_id, frame_specific ? argv[2] : std::string(),
                        VIMBROWSER_DOCUMENT_EVALUATE,
-                       JoinArgs(argv, frame_specific ? 3 : 2), std::move(reply));
+                       argv[frame_specific ? 3 : 2], std::move(reply));
     return;
   }
 

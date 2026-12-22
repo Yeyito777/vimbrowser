@@ -202,7 +202,8 @@ bool ShouldForwardFocusedEditableKey(const CefKeyEvent &event,
                                      bool focus_on_editable_field);
 std::string Trim(std::string value);
 std::string ToLowerAscii(std::string value);
-std::vector<std::string> SplitArgs(const std::string &value);
+std::vector<std::string> SplitArgs(std::string_view line);
+std::vector<std::string> SplitIpcCommand(std::string_view line);
 std::string JoinArgs(const std::vector<std::string> &args, size_t start);
 bool ParseUint64Arg(const std::string &text, uint64_t *out);
 bool ParseLongArg(const std::string &text, long *out);

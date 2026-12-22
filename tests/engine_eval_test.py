@@ -43,6 +43,17 @@ def run(args):
         assert value("top===self", child) is False
         assert value("document.querySelector('iframe').contentDocument") is None
         assert value("field.value", child) == "child"
+        if not args.baseline:
+            # The source is the rest of the line, including whitespace inside
+            # quoted strings. Exercise both the main and cross-site frames.
+            message = "answer  with   spaces\tand 日本語"
+            script = f"constWord = '{message}'; constWord"
+            assert b.json("js", tab, script)["result"] == message
+            assert b.json("FRAME-JS", tab, child, script)["result"] == message
+            path = b.profile / "input  script.js"
+            path.write_text(script, encoding="utf-8")
+            assert b.json("js-file", tab, path)["result"] == message
+            assert b.json("js", tab, "/* " + "x " * 450000 + "*/ 3")["result"] == 3
         for source, kind, expected in (
                 ("true", "boolean", True), ("false", "boolean", False),
                 ("undefined", "undefined", None), ("null", "null", None),

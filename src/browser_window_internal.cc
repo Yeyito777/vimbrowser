@@ -632,23 +632,57 @@ std::string ToLowerAscii(std::string value) {
   return value;
 }
 
-std::vector<std::string> SplitArgs(const std::string &value) {
+namespace {
+
+void SkipSpace(std::string_view &line) {
+  while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front()))) {
+    line.remove_prefix(1);
+  }
+}
+
+// The caller starts at the next word. Leave the cursor on the following one.
+std::string_view TakeWord(std::string_view &line) {
+  size_t length = 0;
+  while (length < line.size() &&
+         !std::isspace(static_cast<unsigned char>(line[length]))) {
+    ++length;
+  }
+  const auto word = line.substr(0, length);
+  line.remove_prefix(length);
+  SkipSpace(line);
+  return word;
+}
+
+} // namespace
+
+std::vector<std::string> SplitArgs(std::string_view line) {
   std::vector<std::string> args;
-  size_t pos = 0;
-  while (pos < value.size()) {
-    while (pos < value.size() &&
-           std::isspace(static_cast<unsigned char>(value[pos]))) {
-      ++pos;
-    }
-    if (pos >= value.size()) {
+  SkipSpace(line);
+  while (!line.empty()) {
+    args.emplace_back(TakeWord(line));
+  }
+  return args;
+}
+
+std::vector<std::string> SplitIpcCommand(std::string_view line) {
+  SkipSpace(line);
+  if (line.empty()) return {};
+
+  std::vector<std::string> args;
+  args.reserve(4);
+  args.push_back(ToLowerAscii(std::string(TakeWord(line))));
+
+  // Keep source text and paths opaque. Tokenizing and rejoining a script
+  // changes whitespace inside literals and allocates a string per word.
+  const auto &command = args.front();
+  const size_t tail = command == "frame-js" ? 3 :
+                      (command == "js" || command == "js-file") ? 2 : 0;
+  while (!line.empty()) {
+    if (args.size() == tail) {
+      args.emplace_back(line);
       break;
     }
-    const size_t start = pos;
-    while (pos < value.size() &&
-           !std::isspace(static_cast<unsigned char>(value[pos]))) {
-      ++pos;
-    }
-    args.push_back(value.substr(start, pos - start));
+    args.emplace_back(TakeWord(line));
   }
   return args;
 }
