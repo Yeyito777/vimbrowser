@@ -1501,7 +1501,17 @@ struct ActivateControlContext {
   IpcReplyCallback reply;
 };
 
+std::string VisibleTitle(const CefRefPtr<CefBrowser>& browser) {
+  const auto host = browser ? browser->GetHost() : nullptr;
+  const auto entry = host ? host->GetVisibleNavigationEntry() : nullptr;
+  return entry ? entry->GetTitle().ToString() : std::string();
+}
+
 void AppendFrameRate(std::string &out, const BrowserClient::FrameRate &rate) {
+  if (rate.fps == 0 && rate.refresh_rate == 0) {
+    out += R"(,"fps_has_sample":false,"fps":null,"refresh_rate":0)";
+    return;
+  }
   out += ",\"fps_has_sample\":";
   AppendJsonBool(out, rate.fps > 0);
   out += ",\"fps\":";
@@ -2507,38 +2517,13 @@ void BrowserWindow::HandleScreenshotIpcCommand(uint64_t tab_id,
 
 void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
                                   size_t index) const {
-  const auto activity_remaining_ms = std::max<int64_t>(0,
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          tab.activity_deadline - std::chrono::steady_clock::now()).count());
-  BrowserClient::FrameRate rate;
-  bool loading = false;
-  bool can_go_back = false;
-  bool can_go_forward = false;
-  std::string url;
-  std::string title;
-
-  CefRefPtr<CefBrowser> browser = tab.client ? tab.client->browser() : nullptr;
-  if (tab.client) {
-    rate = tab.client->frame_rate();
-  }
-  if (browser) {
-    loading = browser->IsLoading();
-    can_go_back = browser->CanGoBack();
-    can_go_forward = browser->CanGoForward();
-    if (tab.url.empty() && browser->GetMainFrame()) {
-      const std::string frame_url =
-          browser->GetMainFrame()->GetURL().ToString();
-      if (!frame_url.empty()) {
-        url = frame_url;
-      }
-    }
-    if (browser->GetHost()) {
-      CefRefPtr<CefNavigationEntry> entry =
-          browser->GetHost()->GetVisibleNavigationEntry();
-      if (entry) {
-        title = entry->GetTitle().ToString();
-      }
-    }
+  const auto browser = tab.client ? tab.client->browser() : nullptr;
+  const auto rate = tab.client ? tab.client->frame_rate() : BrowserClient::FrameRate{};
+  int64_t remaining_ms = 0;
+  if (tab.activity_deadline != ActivityTime{}) {
+    const auto remaining = tab.activity_deadline - std::chrono::steady_clock::now();
+    remaining_ms = std::max<int64_t>(0,
+        std::chrono::duration_cast<std::chrono::milliseconds>(remaining).count());
   }
 
   out += "{\"id\":";
@@ -2550,7 +2535,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   out += ",\"active\":";
   AppendJsonBool(out, index == tabs_.active_index());
   out += ",\"activity_remaining_ms\":";
-  AppendJsonNumber(out, activity_remaining_ms);
+  AppendJsonNumber(out, remaining_ms);
   out += ",\"audible\":";
   AppendJsonBool(out, tab.audible);
   out += ",\"folder_id\":";
@@ -2566,22 +2551,25 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
     AppendJsonString(out, tab.context);
   }
   out += ",\"url\":";
-  AppendJsonString(out, tab.url.empty() ? url : tab.url);
+  const auto frame = tab.url.empty() && browser ? browser->GetMainFrame() : nullptr;
+  if (frame) {
+    AppendJsonString(out, frame->GetURL().ToString());
+  } else {
+    AppendJsonString(out, tab.url);
+  }
   out += ",\"title\":";
-  AppendJsonString(out, title);
+  AppendJsonString(out, VisibleTitle(browser));
   out += ",\"loading\":";
-  AppendJsonBool(out, loading);
+  AppendJsonBool(out, browser && browser->IsLoading());
   out += ",\"can_go_back\":";
-  AppendJsonBool(out, can_go_back);
+  AppendJsonBool(out, browser && browser->CanGoBack());
   out += ",\"can_go_forward\":";
-  AppendJsonBool(out, can_go_forward);
+  AppendJsonBool(out, browser && browser->CanGoForward());
   AppendFrameRate(out, rate);
   out += "}";
 }
 
-std::string BrowserWindow::TabsJson() const {
-  std::string out;
-  out.reserve(96 + tabs_.size() * 240);
+void BrowserWindow::AppendIpcHeader(std::string& out, bool include_tab_count) const {
   out += "{\"ipc_protocol\":\"";
   out += kIpcProtocolName;
   out += "\",\"ipc_version\":";
@@ -2596,6 +2584,10 @@ std::string BrowserWindow::TabsJson() const {
   AppendJsonNumber(out, tabs_.active_index());
   out += ",\"active_tab\":";
   AppendJsonNumber(out, tabs_.active_index() + 1);
+  if (include_tab_count) {
+    out += ",\"tabs\":";
+    AppendJsonNumber(out, tabs_.size());
+  }
   out += ",\"current_folder_id\":";
   AppendJsonNumber(out, current_sidebar_folder_id_);
   out += ",\"sidebar_selected_type\":";
@@ -2615,6 +2607,17 @@ std::string BrowserWindow::TabsJson() const {
   }
   out += ",\"sidebar_selected_id\":";
   AppendJsonNumber(out, sidebar_selected_item_.id);
+}
+
+std::string BrowserWindow::TabsJson() const {
+  // An unloaded tab already has about 290 bytes of fields before its URL.
+  std::string out;
+  size_t capacity = 320 + tabs_.size() * 320;
+  for (const Tab& tab : tabs_) {
+    capacity += tab.url.size() + tab.title.size() + tab.context.size();
+  }
+  out.reserve(capacity);
+  AppendIpcHeader(out, /*include_tab_count=*/false);
   out += ",\"tabs\":[";
   for (size_t i = 0; i < tabs_.size(); ++i) {
     if (i > 0) {
@@ -4146,66 +4149,24 @@ void BrowserWindow::DispatchIpcCommand(const std::vector<std::string>& argv,
 
 std::string BrowserWindow::IpcStatusJson() const {
   BrowserClient::FrameRate rate;
-  std::string url;
+  std::string_view url = "";
+  std::string_view context;
   std::string title;
-  std::string context;
   bool audible = false;
-  if (!tabs_.empty() && tabs_.active_index() < tabs_.size()) {
+  if (tabs_.active_index() < tabs_.size()) {
     const Tab &tab = tabs_[tabs_.active_index()];
     url = tab.url;
     context = tab.context;
     audible = tab.audible;
     if (tab.client) {
       rate = tab.client->frame_rate();
-    }
-    if (CefRefPtr<CefBrowser> browser =
-            tab.client ? tab.client->browser() : nullptr;
-        browser && browser->GetHost()) {
-      CefRefPtr<CefNavigationEntry> entry =
-          browser->GetHost()->GetVisibleNavigationEntry();
-      if (entry) {
-        title = entry->GetTitle().ToString();
-      }
+      title = VisibleTitle(tab.client->browser());
     }
   }
 
   std::string out;
-  out.reserve(256 + url.size() + title.size());
-  out += "{\"ipc_protocol\":\"";
-  out += kIpcProtocolName;
-  out += "\",\"ipc_version\":";
-  AppendJsonNumber(out, kIpcProtocolVersion);
-  out += ",\"active_tabid\":";
-  AppendJsonNumber(out, tabs_.active_id());
-  out += ",\"visible_tabid\":";
-  AppendJsonNumber(out, tabs_.visible_id());
-  out += ",\"rejected_background_focus_requests\":";
-  AppendJsonNumber(out, rejected_background_focus_requests_);
-  out += ",\"active_index\":";
-  AppendJsonNumber(out, tabs_.active_index());
-  out += ",\"active_tab\":";
-  AppendJsonNumber(out, tabs_.active_index() + 1);
-  out += ",\"tabs\":";
-  AppendJsonNumber(out, tabs_.size());
-  out += ",\"current_folder_id\":";
-  AppendJsonNumber(out, current_sidebar_folder_id_);
-  out += ",\"sidebar_selected_type\":";
-  switch (sidebar_selected_item_.type) {
-  case SidebarItemType::kParent:
-    AppendJsonString(out, "parent");
-    break;
-  case SidebarItemType::kFolder:
-    AppendJsonString(out, "folder");
-    break;
-  case SidebarItemType::kTab:
-    AppendJsonString(out, "tab");
-    break;
-  case SidebarItemType::kNone:
-    AppendJsonString(out, "none");
-    break;
-  }
-  out += ",\"sidebar_selected_id\":";
-  AppendJsonNumber(out, sidebar_selected_item_.id);
+  out.reserve(512 + url.size() + title.size() + context.size());
+  AppendIpcHeader(out, /*include_tab_count=*/true);
   out += ",\"url\":";
   AppendJsonString(out, url);
   out += ",\"title\":";

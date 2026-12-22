@@ -39,6 +39,15 @@ def check(b, expected):
             assert got[key] == want[key], (key, want, got)
     assert not b.json("diagnose-tab", 500)["browser_present"]
     until(lambda: b.js(622, "document.readyState") == "complete", "named tab loaded")
+    status = b.json("status")
+    data = b.json("tabs")
+    for key, value in data.items():
+        if key != "tabs":
+            assert status[key] == value, (key, status[key], value)
+    assert status["tabs"] == len(data["tabs"])
+    active = data["tabs"][status["active_index"]]
+    for key in ("title", "url", "context", "audible"):
+        assert status[key] == active[key], (key, status[key], active[key])
 
 
 def run(binary):
@@ -47,6 +56,9 @@ def run(binary):
         state, expected = session(url)
         with launch(binary, state=state, fixture=fixture) as b:
             check(b, expected)
+            title = '日本語  "Title"\twith spaces'
+            assert b.js(622, f"document.title = '{title}'") == title
+            until(lambda: '"Title"' in b.json("status")["title"], "title update")
             assert b.js(622, 'localStorage.setItem("session", "mail"); "ok"') == "ok"
             assert b.js(400, 'localStorage.getItem("session") || "empty"') == "empty"
             assert b.js(400, 'localStorage.setItem("session", "default"); "ok"') == "ok"

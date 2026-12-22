@@ -401,6 +401,7 @@ class BrowserWindow final : public CefWindowDelegate,
       const std::unordered_set<uint64_t>& folder_ids);
   void QuitBrowser();
   void UndoCloseTab();
+  void AppendIpcHeader(std::string& out, bool include_tab_count) const;
   std::string TabsJson() const;
   void AppendTabJson(std::string& out, const Tab& tab, size_t index) const;
   // The socket transport serializes commands. Retain just one parsed command
