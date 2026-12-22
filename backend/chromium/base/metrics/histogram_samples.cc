@@ -8,7 +8,6 @@
 #include <string_view>
 #include <utility>
 
-#include "base/compiler_specific.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
@@ -218,29 +217,10 @@ bool HistogramSamples::AtomicSingleSample::IsDisabled() const {
   return subtle::Acquire_Load(&as_atomic) == kDisabledSingleSample;
 }
 
-HistogramSamples::LocalMetadata::LocalMetadata() {
-  // This is the same way it's done for persistent metadata since no ctor
-  // is called for the data members in that case.
-  UNSAFE_TODO(memset(this, 0, sizeof(*this)));
+HistogramSamples::HistogramSamples(uint64_t id) {
+  meta_.id = id;
 }
 
-HistogramSamples::HistogramSamples(uint64_t id, Metadata* meta) : meta_(meta) {
-  DCHECK(meta_->id == 0 || meta_->id == id);
-
-  // It's possible that |meta| is contained in initialized, read-only memory
-  // so it's essential that no write be done in that case.
-  if (!meta_->id) {
-    meta_->id = id;
-  }
-}
-
-HistogramSamples::HistogramSamples(uint64_t id, std::unique_ptr<Metadata> meta)
-    : HistogramSamples(id, meta.get()) {
-  meta_owned_ = std::move(meta);
-}
-
-// This mustn't do anything with |meta_|. It was passed to the ctor and may
-// be invalid by the time this dtor gets called.
 HistogramSamples::~HistogramSamples() = default;
 
 bool HistogramSamples::Add(const HistogramSamples& other) {
@@ -270,33 +250,33 @@ bool HistogramSamples::Subtract(const HistogramSamples& other) {
 }
 
 bool HistogramSamples::Extract(HistogramSamples& other) {
-  static_assert(sizeof(other.meta_->sum) == 8);
+  static_assert(sizeof(other.meta_.sum) == 8);
 
 #ifdef ARCH_CPU_64_BITS
   // NoBarrier_AtomicExchange() is only defined for 64-bit types if
   // the ARCH_CPU_64_BITS macro is set.
   subtle::Atomic64 other_sum =
-      subtle::NoBarrier_AtomicExchange(&other.meta_->sum, 0);
+      subtle::NoBarrier_AtomicExchange(&other.meta_.sum, 0);
 #else
   // |sum| is only atomic on 64 bit archs. Make |other_sum| volatile so that
   // the following code is not optimized or rearranged to be something like:
-  //     IncreaseSumAndCount(other.meta_->sum, ...);
-  //     other.meta_->sum = 0;
+  //     IncreaseSumAndCount(other.meta_.sum, ...);
+  //     other.meta_.sum = 0;
   // Or:
-  //     int64_t other_sum = other.meta_->sum;
-  //     other.meta_->sum = 0;
+  //     int64_t other_sum = other.meta_.sum;
+  //     other.meta_.sum = 0;
   //     IncreaseSumAndCount(other_sum, ...);
-  // Which do not guarantee eventual consistency anymore (other.meta_->sum may
+  // Which do not guarantee eventual consistency anymore (other.meta_.sum may
   // be modified concurrently at any time). However, despite this, eventual
   // consistency is still not guaranteed here because performing 64-bit
   // operations (loading, storing, adding, etc.) on a 32-bit machine cannot be
   // done atomically, but this at least reduces the odds of inconsistencies, at
   // the cost of a few extra instructions.
-  volatile int64_t other_sum = other.meta_->sum;
-  other.meta_->sum -= other_sum;
+  volatile int64_t other_sum = other.meta_.sum;
+  other.meta_.sum -= other_sum;
 #endif  // ARCH_CPU_64_BITS
   HistogramBase::AtomicCount other_redundant_count =
-      subtle::NoBarrier_AtomicExchange(&other.meta_->redundant_count, 0);
+      subtle::NoBarrier_AtomicExchange(&other.meta_.redundant_count, 0);
   IncreaseSumAndCount(other_sum, other_redundant_count);
   std::unique_ptr<SampleCountIterator> it = other.ExtractingIterator();
   return AddSubtractImpl(it.get(), ADD);
@@ -336,11 +316,11 @@ bool HistogramSamples::AccumulateSingleSample(HistogramBase::Sample32 value,
 void HistogramSamples::IncreaseSumAndCount(int64_t sum,
                                            HistogramBase::Count32 count) {
 #ifdef ARCH_CPU_64_BITS
-  subtle::NoBarrier_AtomicIncrement(&meta_->sum, sum);
+  subtle::NoBarrier_AtomicIncrement(&meta_.sum, sum);
 #else
-  meta_->sum += sum;
+  meta_.sum += sum;
 #endif
-  subtle::NoBarrier_AtomicIncrement(&meta_->redundant_count, count);
+  subtle::NoBarrier_AtomicIncrement(&meta_.redundant_count, count);
 }
 
 void HistogramSamples::RecordNegativeSample(NegativeSampleReason reason,

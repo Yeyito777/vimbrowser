@@ -44,17 +44,11 @@ bool FieldTrialParamAssociator::GetFieldTrialParams(FieldTrial* field_trial,
   if (!field_trial) {
     return false;
   }
-  // First try the local map, falling back to getting it from shared memory.
-  if (GetFieldTrialParamsWithoutFallback(field_trial->trial_name(),
-                                         field_trial->group_name(), params)) {
-    return true;
-  }
-
-  // TODO(lawrencewu): add the params to field_trial_params_ for next time.
-  return FieldTrialList::GetParamsFromSharedMemory(field_trial, params);
+  return GetFieldTrialParams(field_trial->trial_name(),
+                             field_trial->group_name(), params);
 }
 
-bool FieldTrialParamAssociator::GetFieldTrialParamsWithoutFallback(
+bool FieldTrialParamAssociator::GetFieldTrialParams(
     const std::string& trial_name,
     const std::string& group_name,
     FieldTrialParams* params) {
@@ -71,11 +65,8 @@ bool FieldTrialParamAssociator::GetFieldTrialParamsWithoutFallback(
 }
 
 void FieldTrialParamAssociator::ClearAllParamsForTesting() {
-  {
-    AutoLock scoped_lock(lock_);
-    field_trial_params_.clear();
-  }
-  FieldTrialList::ClearParamsFromSharedMemoryForTesting();
+  AutoLock scoped_lock(lock_);
+  field_trial_params_.clear();
 }
 
 void FieldTrialParamAssociator::ClearParamsForTesting(
@@ -87,11 +78,6 @@ void FieldTrialParamAssociator::ClearParamsForTesting(
   if (it != field_trial_params_.end()) {
     field_trial_params_.erase(it);
   }
-}
-
-void FieldTrialParamAssociator::ClearAllCachedParamsForTesting() {
-  AutoLock scoped_lock(lock_);
-  field_trial_params_.clear();
 }
 
 void FieldTrialParamAssociator::ClearAllCachedParams(

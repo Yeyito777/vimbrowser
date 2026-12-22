@@ -16,7 +16,6 @@
 #include "base/atomicops.h"
 #include "base/base_export.h"
 #include "base/gtest_prod_util.h"
-#include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_base.h"
 
 namespace base {
@@ -27,8 +26,6 @@ class SampleCountIterator;
 
 // HistogramSamples is a container storing all samples of a histogram. All
 // elements must be of a fixed width to ensure 32/64-bit interoperability.
-// If this structure changes, bump the version number for kTypeIdHistogram
-// in persistent_histogram_allocator.cc.
 //
 // Note that though these samples are individually consistent (through the use
 // of atomic operations on the counts), there is only "eventual consistency"
@@ -91,12 +88,7 @@ class BASE_EXPORT HistogramSamples {
   };
 
   // A structure of information about the data, common to all sample containers.
-  // Because of how this is used in persistent memory, it must be a POD object
-  // that makes sense when initialized to all zeros.
   struct Metadata {
-    // Expected size for 32/64-bit check.
-    static constexpr size_t kExpectedInstanceSize = 24;
-
     // Initialized when the sample-set is first created with a value provided
     // by the caller. It is generally used to identify the sample-set across
     // threads and processes, though not necessarily uniquely as it is possible
@@ -129,13 +121,6 @@ class BASE_EXPORT HistogramSamples {
     // that typically report only a single value to not require full storage
     // to be allocated.
     AtomicSingleSample single_sample;  // 32 bits
-  };
-
-  // Because structures held in persistent memory must be POD, there can be no
-  // default constructor to clear the fields. This derived class exists just
-  // to clear them when being allocated on the heap.
-  struct BASE_EXPORT LocalMetadata : Metadata {
-    LocalMetadata();
   };
 
   HistogramSamples(const HistogramSamples&) = delete;
@@ -193,16 +178,16 @@ class BASE_EXPORT HistogramSamples {
                               int32_t flags) const;
 
   // Accessor functions.
-  uint64_t id() const { return meta_->id; }
+  uint64_t id() const { return meta_.id; }
   int64_t sum() const {
 #ifdef ARCH_CPU_64_BITS
-    return subtle::NoBarrier_Load(&meta_->sum);
+    return subtle::NoBarrier_Load(&meta_.sum);
 #else
-    return meta_->sum;
+    return meta_.sum;
 #endif
   }
   HistogramBase::Count32 redundant_count() const {
-    return subtle::NoBarrier_Load(&meta_->redundant_count);
+    return subtle::NoBarrier_Load(&meta_.redundant_count);
   }
 
  protected:
@@ -219,8 +204,7 @@ class BASE_EXPORT HistogramSamples {
     MAX_NEGATIVE_SAMPLE_REASONS
   };
 
-  HistogramSamples(uint64_t id, Metadata* meta);
-  HistogramSamples(uint64_t id, std::unique_ptr<Metadata> meta);
+  explicit HistogramSamples(uint64_t id);
 
   // Based on |op| type, add or subtract sample counts data from the iterator.
   enum Operator { ADD, SUBTRACT };
@@ -240,9 +224,9 @@ class BASE_EXPORT HistogramSamples {
   void RecordNegativeSample(NegativeSampleReason reason,
                             HistogramBase::Count32 increment);
 
-  AtomicSingleSample& single_sample() { return meta_->single_sample; }
+  AtomicSingleSample& single_sample() { return meta_.single_sample; }
   const AtomicSingleSample& single_sample() const {
-    return meta_->single_sample;
+    return meta_.single_sample;
   }
 
   // Produces an actual graph (set of blank vs non blank char's) for a bucket.
@@ -267,18 +251,10 @@ class BASE_EXPORT HistogramSamples {
   const std::string GetSimpleAsciiBucketRange(
       HistogramBase::Sample32 sample) const;
 
-  Metadata* meta() { return meta_; }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(HistogramSamplesTest, WriteAsciiBucketGraph);
 
-  // Depending on derived class `meta_` can come from:
-  // - Local storage: Then `meta_owned_` is set and meta_ points to it.
-  // - External storage: Then `meta_owned_` is null, and `meta_` point toward an
-  //   external object. The callers guarantees the value will outlive this
-  //   instance.
-  std::unique_ptr<Metadata> meta_owned_;
-  raw_ptr<Metadata> meta_;
+  Metadata meta_{};
 };
 
 class BASE_EXPORT SampleCountIterator {

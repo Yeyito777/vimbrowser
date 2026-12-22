@@ -16,29 +16,24 @@
 #include <algorithm>
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
+#include <vector>
 
 #include "base/compiler_specific.h"
 #include "base/debug/alias.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/logging.h"
-#include "base/memory/ptr_util.h"
-#include "base/memory/raw_ptr.h"
-#include "base/memory/raw_ref.h"
 #include "base/metrics/dummy_histogram.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/metrics_hashes.h"
-#include "base/metrics/persistent_histogram_allocator.h"
-#include "base/metrics/persistent_memory_allocator.h"
 #include "base/metrics/sample_vector.h"
 #include "base/metrics/statistics_recorder.h"
 #include "base/notreached.h"
 #include "base/pickle.h"
 #include "base/strings/string_util.h"
-#include "base/strings/utf_string_conversions.h"
 #include "base/synchronization/lock.h"
 #include "base/values.h"
 #include "build/build_config.h"
@@ -81,7 +76,7 @@ bool ReadHistogramArguments(PickleIterator* iter,
   *bucket_count = bucket_count_u32;
 
   // Since these fields may have come from an untrusted renderer, do additional
-  // checks above and beyond those in Histogram::Initialize()
+  // checks before constructing a local histogram.
   if (*declared_max <= 0 || *declared_min <= 0 ||
       *declared_max < *declared_min ||
       INT_MAX / sizeof(HistogramBase::Count32) <= *bucket_count ||
@@ -115,139 +110,85 @@ bool ValidateRangeChecksum(const HistogramBase& histogram,
 typedef HistogramBase::Count32 Count32;
 typedef HistogramBase::Sample32 Sample32;
 
-class Histogram::Factory {
- public:
-  Factory(std::string_view name,
-          Sample32 minimum,
-          Sample32 maximum,
-          size_t bucket_count,
-          int32_t flags)
-      : Factory(name, HISTOGRAM, minimum, maximum, bucket_count, flags) {}
-
-  Factory(const Factory&) = delete;
-  Factory& operator=(const Factory&) = delete;
-
-  // Create histogram based on construction parameters. Caller takes
-  // ownership of the returned object.
-  HistogramBase* Build();
-
- protected:
-  Factory(std::string_view name,
-          HistogramType histogram_type,
-          Sample32 minimum,
-          Sample32 maximum,
-          size_t bucket_count,
-          int32_t flags)
-      : name_(name),
-        histogram_type_(histogram_type),
-        minimum_(minimum),
-        maximum_(maximum),
-        bucket_count_(bucket_count),
-        flags_(flags) {}
-
-  // Create a BucketRanges structure appropriate for this histogram.
-  virtual BucketRanges* CreateRanges() {
-    BucketRanges* ranges = new BucketRanges(bucket_count_ + 1);
-    Histogram::InitializeBucketRanges(minimum_, maximum_, ranges);
-    return ranges;
+// All four bucketed histogram types share lookup, validation, and ownership.
+// Build the bucket table and the concrete type only on a registry miss.
+HistogramBase* Histogram::FindOrCreate(std::string_view name,
+                                       HistogramType type,
+                                       Sample32 minimum,
+                                       Sample32 maximum,
+                                       size_t bucket_count,
+                                       int32_t flags,
+                                       span<const Sample32> custom_ranges) {
+  if (type == HISTOGRAM || type == LINEAR_HISTOGRAM) {
+    const auto validity =
+        InspectConstructionArguments(name, &minimum, &maximum, &bucket_count);
+    if (validity != kOK) {
+      SCOPED_CRASH_KEY_STRING256("BadHistogramArgs", "name", std::string(name));
+      SCOPED_CRASH_KEY_STRING256("BadHistogramArgs", "validity",
+                                 HistogramValidityToString(validity));
+      base::debug::DumpWithoutCrashing();
+      DLOG(ERROR) << "Histogram " << name << " dropped for invalid parameters.";
+      return DummyHistogram::GetInstance();
+    }
   }
 
-  // Allocate the correct Histogram object off the heap (in case persistent
-  // memory is not available).
-  virtual std::unique_ptr<HistogramBase> HeapAlloc(const BucketRanges* ranges) {
-    return WrapUnique(new Histogram(GetPermanentName(name_), ranges));
-  }
-
-  // Perform any required datafill on the just-created histogram.  If
-  // overridden, be sure to call the "super" version -- this method may not
-  // always remain empty.
-  virtual void FillHistogram(HistogramBase* histogram) {}
-
-  // These values are protected (instead of private) because they need to
-  // be accessible to methods of sub-classes in order to avoid passing
-  // unnecessary parameters everywhere.
-  const std::string_view name_;
-  const HistogramType histogram_type_;
-  Sample32 minimum_;
-  Sample32 maximum_;
-  size_t bucket_count_;
-  int32_t flags_;
-};
-
-HistogramBase* Histogram::Factory::Build() {
-  uint64_t name_hash = HashMetricName(name_);
-  HistogramBase* histogram =
-      StatisticsRecorder::FindHistogram(name_hash, name_);
+  const uint64_t name_hash = HashMetricName(name);
+  HistogramBase* histogram = StatisticsRecorder::FindHistogram(name_hash, name);
   if (!histogram) {
-    // To avoid racy destruction at shutdown, the following will be leaked.
-    const BucketRanges* created_ranges = CreateRanges();
-
-    const BucketRanges* registered_ranges =
-        StatisticsRecorder::RegisterOrDeleteDuplicateRanges(created_ranges);
-
-    // In most cases, the bucket-count, minimum, and maximum values are known
-    // when the code is written and so are passed in explicitly. In other
-    // cases (such as with a CustomHistogram), they are calculated dynamically
-    // at run-time. In the latter case, those ctor parameters are zero and
-    // the results extracted from the result of CreateRanges().
-    if (bucket_count_ == 0) {
-      bucket_count_ = registered_ranges->bucket_count();
-      minimum_ = registered_ranges->range(1);
-      maximum_ = registered_ranges->range(bucket_count_ - 1);
+    BucketRanges* ranges;
+    if (type == CUSTOM_HISTOGRAM) {
+      std::vector<Sample32> boundaries(custom_ranges.begin(),
+                                       custom_ranges.end());
+      boundaries.push_back(0);
+      boundaries.push_back(kSampleType_MAX);
+      std::ranges::sort(boundaries);
+      auto removed = std::ranges::unique(boundaries);
+      boundaries.erase(removed.begin(), removed.end());
+      ranges = new BucketRanges(boundaries.size());
+      for (size_t i = 0; i < boundaries.size(); ++i) {
+        ranges->set_range(i, boundaries[i]);
+      }
+      ranges->ResetChecksum();
+      bucket_count = ranges->bucket_count();
+      minimum = ranges->range(1);
+      maximum = ranges->range(bucket_count - 1);
+    } else {
+      ranges = new BucketRanges(bucket_count + 1);
+      if (type == HISTOGRAM) {
+        InitializeBucketRanges(minimum, maximum, ranges);
+      } else {
+        LinearHistogram::InitializeBucketRanges(minimum, maximum, ranges);
+      }
     }
-    DCHECK_EQ(minimum_, registered_ranges->range(1));
-    DCHECK_EQ(maximum_, registered_ranges->range(bucket_count_ - 1));
-
-    // Try to create the histogram using a "persistent" allocator. As of
-    // 2016-02-25, the availability of such is controlled by a base::Feature
-    // that is off by default. If the allocator doesn't exist or if
-    // allocating from it fails, code below will allocate the histogram from
-    // the process heap.
-    PersistentHistogramAllocator::Reference histogram_ref = 0;
-    std::unique_ptr<HistogramBase> tentative_histogram;
-    PersistentHistogramAllocator* allocator = GlobalHistogramAllocator::Get();
-    if (allocator) {
-      // TODO(crbug.com/394149163): AllocateHistogram ends up calling
-      // CreateHistogram, which calls HashMetricName. We already have the hash,
-      // so we could pass it in.
-      tentative_histogram = allocator->AllocateHistogram(
-          histogram_type_, name_, name_hash, minimum_, maximum_,
-          registered_ranges, flags_, &histogram_ref);
+    const auto* registered =
+        StatisticsRecorder::RegisterOrDeleteDuplicateRanges(ranges);
+    DCHECK_EQ(minimum, registered->range(1));
+    DCHECK_EQ(maximum, registered->range(bucket_count - 1));
+    auto durable = GetPermanentName(name);
+    Histogram* candidate;
+    switch (type) {
+      case HISTOGRAM:
+        candidate = new Histogram(durable, name_hash, registered);
+        break;
+      case LINEAR_HISTOGRAM:
+        candidate = new LinearHistogram(durable, name_hash, registered);
+        break;
+      case BOOLEAN_HISTOGRAM:
+        candidate = new BooleanHistogram(durable, name_hash, registered);
+        break;
+      case CUSTOM_HISTOGRAM:
+        candidate = new CustomHistogram(durable, name_hash, registered);
+        break;
+      default:
+        NOTREACHED();
     }
-
-    // Handle the case where no persistent allocator is present or the
-    // persistent allocation fails (perhaps because it is full).
-    if (!tentative_histogram) {
-      DCHECK(!histogram_ref);  // Should never have been set.
-      flags_ &= ~HistogramBase::kIsPersistent;
-      // TODO(crbug.com/394149163): HeapAlloc creates a new Histogram object,
-      // which calls HashMetricName. We already have the hash, so we could pass
-      // it in. We could also store it so we can use it directly in every
-      // HeapAlloc instead of passing it as a parameter.
-      tentative_histogram = HeapAlloc(registered_ranges);
-      tentative_histogram->SetFlags(flags_);
-    }
-
-    FillHistogram(tentative_histogram.get());
-
-    // Register this histogram with the StatisticsRecorder. Keep a copy of
-    // the pointer value to tell later whether the locally created histogram
-    // was registered or deleted. The type is "void" because it could point
-    // to released memory after the following line.
-    const void* tentative_histogram_ptr = tentative_histogram.get();
-    histogram = StatisticsRecorder::RegisterOrDeleteDuplicate(
-        tentative_histogram.release());
-
-    // Persistent histograms need some follow-up processing.
-    if (histogram_ref) {
-      allocator->FinalizeHistogram(histogram_ref,
-                                   histogram == tentative_histogram_ptr);
-    }
+    candidate->SetFlags(flags);
+    histogram = StatisticsRecorder::RegisterOrDeleteDuplicate(candidate);
   }
 
-  if (histogram_type_ != histogram->GetHistogramType() ||
-      (bucket_count_ != 0 && !histogram->HasConstructionArguments(
-                                 minimum_, maximum_, bucket_count_))) {
+  if (type != histogram->GetHistogramType() ||
+      (bucket_count != 0 &&
+       !histogram->HasConstructionArguments(minimum, maximum, bucket_count))) {
     // The construction arguments do not match the existing histogram.  This can
     // come about if an extension updates in the middle of a chrome run and has
     // changed one of them, or simply by bad code within Chrome itself.  A NULL
@@ -255,7 +196,7 @@ HistogramBase* Histogram::Factory::Build() {
     // analysis.
     UmaHistogramSparse("Histogram.MismatchedConstructionArguments",
                        static_cast<Sample32>(name_hash));
-    DLOG(ERROR) << "Histogram " << name_
+    DLOG(ERROR) << "Histogram " << name
                 << " has mismatched construction arguments";
 
     // TODO(crbug.com/477033836): Most histograms hitting this are unmapped.
@@ -268,8 +209,8 @@ HistogramBase* Histogram::Factory::Build() {
         "DevTools.ExperimentEnabledAtLaunch",
         "DevTools.PanelShown",
     };
-    if (std::ranges::contains(kKnownBadHistogramsHashes, name_)) {
-      DEBUG_ALIAS_FOR_CSTR(hist_name, std::string(name_).c_str(), 32);
+    if (std::ranges::contains(kKnownBadHistogramsHashes, name)) {
+      DEBUG_ALIAS_FOR_CSTR(hist_name, std::string(name).c_str(), 32);
       debug::DumpWithoutCrashing();
     }
 
@@ -353,17 +294,6 @@ HistogramBase* Histogram::FactoryMicrosecondsTimeGet(const char* name,
                                             bucket_count, flags);
 }
 
-std::unique_ptr<HistogramBase> Histogram::PersistentCreate(
-    DurableStringView durable_name,
-    const BucketRanges* ranges,
-    const DelayedPersistentAllocation& counts,
-    const DelayedPersistentAllocation& logged_counts,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta) {
-  return WrapUnique(new Histogram(durable_name, ranges, counts, logged_counts,
-                                  meta, logged_meta));
-}
-
 // Calculate what range of values are held in each bucket.
 // We have to be careful that we don't pick a ratio between starting points in
 // consecutive buckets that is sooo small, that the integer bounds are the same
@@ -445,7 +375,7 @@ uint32_t Histogram::FindCorruption(const HistogramSamples& samples) const {
 }
 
 const BucketRanges* Histogram::bucket_ranges() const {
-  return unlogged_samples_->bucket_ranges();
+  return samples_.bucket_ranges();
 }
 
 Sample32 Histogram::declared_min() const {
@@ -544,7 +474,7 @@ Histogram::InspectConstructionArguments(std::string_view name,
 }
 
 uint64_t Histogram::name_hash() const {
-  return unlogged_samples_->id();
+  return samples_.id();
 }
 
 HistogramType Histogram::GetHistogramType() const {
@@ -576,7 +506,7 @@ void Histogram::AddCount(int value, int count) {
   if (count <= 0) {
     NOTREACHED();
   }
-  unlogged_samples_->Accumulate(value, count);
+  samples_.Accumulate(value, count);
 
   if (StatisticsRecorder::have_active_callbacks()) [[unlikely]] {
     FindAndRunCallbacks(value);
@@ -584,70 +514,41 @@ void Histogram::AddCount(int value, int count) {
 }
 
 std::unique_ptr<HistogramSamples> Histogram::SnapshotSamples() const {
-  return SnapshotAllSamples();
-}
-
-std::unique_ptr<HistogramSamples> Histogram::SnapshotUnloggedSamples() const {
-  return SnapshotUnloggedSamplesImpl();
-}
-
-void Histogram::MarkSamplesAsLogged(const HistogramSamples& samples) {
-  // |final_delta_created_| only exists when DCHECK is on.
-#if DCHECK_IS_ON()
-  DCHECK(!final_delta_created_);
-#endif
-
-  unlogged_samples_->Subtract(samples);
-  logged_samples_->Add(samples);
-}
-
-std::unique_ptr<HistogramSamples> Histogram::SnapshotDelta() {
-  // |final_delta_created_| only exists when DCHECK is on.
-#if DCHECK_IS_ON()
-  DCHECK(!final_delta_created_);
-#endif
-
-  // The code below has subtle thread-safety guarantees! All changes to
-  // the underlying SampleVectors use atomic integer operations, which guarantee
-  // eventual consistency, but do not guarantee full synchronization between
-  // different entries in the SampleVector. In particular, this means that
-  // concurrent updates to the histogram might result in the reported sum not
-  // matching the individual bucket counts; or there being some buckets that are
-  // logically updated "together", but end up being only partially updated when
-  // a snapshot is captured. Note that this is why it's important to subtract
-  // exactly the snapshotted unlogged samples, rather than simply resetting the
-  // vector: this way, the next snapshot will include any concurrent updates
-  // missed by the current snapshot.
-
-  std::unique_ptr<HistogramSamples> snapshot =
-      std::make_unique<SampleVector>(unlogged_samples_->id(), bucket_ranges());
-  snapshot->Extract(*unlogged_samples_);
-  logged_samples_->Add(*snapshot);
-
+  auto snapshot = std::make_unique<SampleVector>(name_hash(), bucket_ranges());
+  AutoLock guard(snapshot_lock_);
+  snapshot->Add(samples_);
+  if (exported_) {
+    snapshot->Add(*exported_);
+  }
   return snapshot;
 }
 
-std::unique_ptr<HistogramSamples> Histogram::SnapshotFinalDelta() const {
-  // |final_delta_created_| only exists when DCHECK is on.
-#if DCHECK_IS_ON()
-  DCHECK(!final_delta_created_);
-  final_delta_created_ = true;
-#endif
-
-  return SnapshotUnloggedSamples();
+std::unique_ptr<HistogramSamples> Histogram::SnapshotDelta() {
+  auto snapshot = std::make_unique<SampleVector>(name_hash(), bucket_ranges());
+  AutoLock guard(snapshot_lock_);
+  // Exchange the counters atomically. Writers racing the exchange contribute
+  // to this export or the next one. A total snapshot cannot observe a sample
+  // in both vectors or in neither during the transfer.
+  snapshot->Extract(samples_);
+  if (!snapshot->IsDefinitelyEmpty()) {
+    if (!exported_) {
+      exported_ = std::make_unique<SampleVector>(name_hash(), bucket_ranges());
+    }
+    exported_->Add(*snapshot);
+  }
+  return snapshot;
 }
 
 bool Histogram::AddSamples(const HistogramSamples& samples) {
-  return unlogged_samples_->Add(samples);
+  return samples_.Add(samples);
 }
 
 bool Histogram::AddSamplesFromPickle(PickleIterator* iter) {
-  return unlogged_samples_->AddFromPickle(iter);
+  return samples_.AddFromPickle(iter);
 }
 
 base::DictValue Histogram::ToGraphDict() const {
-  std::unique_ptr<SampleVector> snapshot = SnapshotAllSamples();
-  return snapshot->ToGraphDict(histogram_name(), flags());
+  return SnapshotSamples()->ToGraphDict(histogram_name(), flags());
 }
 
 void Histogram::SerializeInfoImpl(Pickle* pickle) const {
@@ -661,30 +562,10 @@ void Histogram::SerializeInfoImpl(Pickle* pickle) const {
   pickle->WriteUInt32(bucket_ranges()->checksum());
 }
 
-Histogram::Histogram(DurableStringView durable_name, const BucketRanges* ranges)
-    : HistogramBase(durable_name) {
-  DCHECK(ranges) << histogram_name();
-  unlogged_samples_ =
-      std::make_unique<SampleVector>(HashMetricName(histogram_name()), ranges);
-  logged_samples_ =
-      std::make_unique<SampleVector>(unlogged_samples_->id(), ranges);
-}
-
 Histogram::Histogram(DurableStringView durable_name,
-                     const BucketRanges* ranges,
-                     const DelayedPersistentAllocation& counts,
-                     const DelayedPersistentAllocation& logged_counts,
-                     HistogramSamples::Metadata* meta,
-                     HistogramSamples::Metadata* logged_meta)
-    : HistogramBase(durable_name) {
-  const auto name = histogram_name();
-  const auto id = HashMetricName(name);
-  DCHECK(ranges) << name;
-  unlogged_samples_ =
-      std::make_unique<PersistentSampleVector>(name, id, ranges, meta, counts);
-  logged_samples_ = std::make_unique<PersistentSampleVector>(
-      name, id, ranges, logged_meta, logged_counts);
-}
+                     uint64_t name_hash,
+                     const BucketRanges* ranges)
+    : HistogramBase(durable_name), samples_(name_hash, ranges) {}
 
 Histogram::~Histogram() = default;
 
@@ -733,20 +614,7 @@ HistogramBase* Histogram::FactoryGetInternal(std::string_view name,
                                              Sample32 maximum,
                                              size_t bucket_count,
                                              int32_t flags) {
-  const auto validity =
-      InspectConstructionArguments(name, &minimum, &maximum, &bucket_count);
-  if (validity != kOK) {
-    // Produce a crash dump with the histogram name, so that we can detect cases
-    // where there is a coding error and a histogram is logged with bad params.
-    SCOPED_CRASH_KEY_STRING256("BadHistogramArgs", "name", std::string(name));
-    SCOPED_CRASH_KEY_STRING256("BadHistogramArgs", "validity",
-                               HistogramValidityToString(validity));
-    base::debug::DumpWithoutCrashing();
-    DLOG(ERROR) << "Histogram " << name << " dropped for invalid parameters.";
-    return DummyHistogram::GetInstance();
-  }
-
-  return Factory(name, minimum, maximum, bucket_count, flags).Build();
+  return FindOrCreate(name, HISTOGRAM, minimum, maximum, bucket_count, flags);
 }
 
 // static
@@ -776,19 +644,6 @@ HistogramBase* Histogram::FactoryMicrosecondsTimeGetInternal(
       static_cast<Sample32>(maximum.InMicroseconds()), bucket_count, flags);
 }
 
-std::unique_ptr<SampleVector> Histogram::SnapshotAllSamples() const {
-  std::unique_ptr<SampleVector> samples = SnapshotUnloggedSamplesImpl();
-  samples->Add(*logged_samples_);
-  return samples;
-}
-
-std::unique_ptr<SampleVector> Histogram::SnapshotUnloggedSamplesImpl() const {
-  std::unique_ptr<SampleVector> samples(
-      new SampleVector(unlogged_samples_->id(), bucket_ranges()));
-  samples->Add(*unlogged_samples_);
-  return samples;
-}
-
 DictValue Histogram::GetParameters() const {
   DictValue params;
   params.Set("type", HistogramTypeToString(GetHistogramType()));
@@ -802,38 +657,6 @@ DictValue Histogram::GetParameters() const {
 // LinearHistogram: This histogram uses a traditional set of evenly spaced
 // buckets.
 //------------------------------------------------------------------------------
-
-class LinearHistogram::Factory : public Histogram::Factory {
- public:
-  Factory(std::string_view name,
-          Sample32 minimum,
-          Sample32 maximum,
-          size_t bucket_count,
-          int32_t flags)
-      : Histogram::Factory(name,
-                           LINEAR_HISTOGRAM,
-                           minimum,
-                           maximum,
-                           bucket_count,
-                           flags) {}
-
-  Factory(const Factory&) = delete;
-  Factory& operator=(const Factory&) = delete;
-
- protected:
-  BucketRanges* CreateRanges() override {
-    BucketRanges* ranges = new BucketRanges(bucket_count_ + 1);
-    LinearHistogram::InitializeBucketRanges(minimum_, maximum_, ranges);
-    return ranges;
-  }
-
-  std::unique_ptr<HistogramBase> HeapAlloc(
-      const BucketRanges* ranges) override {
-    return WrapUnique(new LinearHistogram(GetPermanentName(name_), ranges));
-  }
-};
-
-LinearHistogram::~LinearHistogram() = default;
 
 HistogramBase* LinearHistogram::FactoryGet(std::string_view name,
                                            Sample32 minimum,
@@ -883,38 +706,16 @@ HistogramBase* LinearHistogram::FactoryTimeGet(const char* name,
   return FactoryTimeGetInternal(name, minimum, maximum, bucket_count, flags);
 }
 
-std::unique_ptr<HistogramBase> LinearHistogram::PersistentCreate(
-    DurableStringView durable_name,
-    const BucketRanges* ranges,
-    const DelayedPersistentAllocation& counts,
-    const DelayedPersistentAllocation& logged_counts,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta) {
-  return WrapUnique(new LinearHistogram(durable_name, ranges, counts,
-                                        logged_counts, meta, logged_meta));
-}
-
 HistogramType LinearHistogram::GetHistogramType() const {
   return LINEAR_HISTOGRAM;
 }
 
-LinearHistogram::LinearHistogram(DurableStringView durable_name,
-                                 const BucketRanges* ranges)
-    : Histogram(durable_name, ranges) {}
+LinearHistogram::~LinearHistogram() = default;
 
-LinearHistogram::LinearHistogram(
-    DurableStringView durable_name,
-    const BucketRanges* ranges,
-    const DelayedPersistentAllocation& counts,
-    const DelayedPersistentAllocation& logged_counts,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta)
-    : Histogram(durable_name,
-                ranges,
-                counts,
-                logged_counts,
-                meta,
-                logged_meta) {}
+LinearHistogram::LinearHistogram(DurableStringView durable_name,
+                                 uint64_t name_hash,
+                                 const BucketRanges* ranges)
+    : Histogram(durable_name, name_hash, ranges) {}
 
 // static
 void LinearHistogram::InitializeBucketRanges(Sample32 minimum,
@@ -952,20 +753,8 @@ HistogramBase* LinearHistogram::FactoryGetInternal(std::string_view name,
     bucket_count = 3;
   }
 
-  const auto validity = Histogram::InspectConstructionArguments(
-      name, &minimum, &maximum, &bucket_count);
-  if (validity != Histogram::kOK) {
-    // Produce a crash dump with the histogram name, so that we can detect cases
-    // where there is a coding error and a histogram is logged with bad params.
-    SCOPED_CRASH_KEY_STRING256("BadHistogramArgs", "name", std::string(name));
-    SCOPED_CRASH_KEY_STRING256("BadHistogramArgs", "validity",
-                               HistogramValidityToString(validity));
-    base::debug::DumpWithoutCrashing();
-    DLOG(ERROR) << "Histogram " << name << " dropped for invalid parameters.";
-    return DummyHistogram::GetInstance();
-  }
-
-  return Factory(name, minimum, maximum, bucket_count, flags).Build();
+  return FindOrCreate(name, LINEAR_HISTOGRAM, minimum, maximum, bucket_count,
+                      flags);
 }
 
 // static
@@ -1126,27 +915,6 @@ void ScaledLinearHistogram::AddScaledCount(Sample32 value, int64_t count) {
 // This section provides implementation for BooleanHistogram.
 //------------------------------------------------------------------------------
 
-class BooleanHistogram::Factory : public Histogram::Factory {
- public:
-  Factory(std::string_view name, int32_t flags)
-      : Histogram::Factory(name, BOOLEAN_HISTOGRAM, 1, 2, 3, flags) {}
-
-  Factory(const Factory&) = delete;
-  Factory& operator=(const Factory&) = delete;
-
- protected:
-  BucketRanges* CreateRanges() override {
-    BucketRanges* ranges = new BucketRanges(3 + 1);
-    LinearHistogram::InitializeBucketRanges(1, 2, ranges);
-    return ranges;
-  }
-
-  std::unique_ptr<HistogramBase> HeapAlloc(
-      const BucketRanges* ranges) override {
-    return WrapUnique(new BooleanHistogram(GetPermanentName(name_), ranges));
-  }
-};
-
 HistogramBase* BooleanHistogram::FactoryGet(std::string_view name,
                                             int32_t flags) {
   return FactoryGetInternal(name, flags);
@@ -1161,17 +929,6 @@ HistogramBase* BooleanHistogram::FactoryGet(const char* name, int32_t flags) {
   return FactoryGetInternal(name, flags);
 }
 
-std::unique_ptr<HistogramBase> BooleanHistogram::PersistentCreate(
-    DurableStringView durable_name,
-    const BucketRanges* ranges,
-    const DelayedPersistentAllocation& counts,
-    const DelayedPersistentAllocation& logged_counts,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta) {
-  return WrapUnique(new BooleanHistogram(durable_name, ranges, counts,
-                                         logged_counts, meta, logged_meta));
-}
-
 HistogramType BooleanHistogram::GetHistogramType() const {
   return BOOLEAN_HISTOGRAM;
 }
@@ -1179,26 +936,13 @@ HistogramType BooleanHistogram::GetHistogramType() const {
 // static
 HistogramBase* BooleanHistogram::FactoryGetInternal(std::string_view name,
                                                     int32_t flags) {
-  return Factory(name, flags).Build();
+  return FindOrCreate(name, BOOLEAN_HISTOGRAM, 1, 2, 3, flags);
 }
 
 BooleanHistogram::BooleanHistogram(DurableStringView durable_name,
+                                   uint64_t name_hash,
                                    const BucketRanges* ranges)
-    : LinearHistogram(durable_name, ranges) {}
-
-BooleanHistogram::BooleanHistogram(
-    DurableStringView durable_name,
-    const BucketRanges* ranges,
-    const DelayedPersistentAllocation& counts,
-    const DelayedPersistentAllocation& logged_counts,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta)
-    : LinearHistogram(durable_name,
-                      ranges,
-                      counts,
-                      logged_counts,
-                      meta,
-                      logged_meta) {}
+    : LinearHistogram(durable_name, name_hash, ranges) {}
 
 HistogramBase* BooleanHistogram::DeserializeInfoImpl(PickleIterator* iter,
                                                      NameMapper mapper) {
@@ -1236,45 +980,6 @@ HistogramBase* BooleanHistogram::DeserializeInfoImpl(PickleIterator* iter,
 // CustomHistogram:
 //------------------------------------------------------------------------------
 
-class CustomHistogram::Factory : public Histogram::Factory {
- public:
-  Factory(std::string_view name,
-          const std::vector<Sample32>* custom_ranges,
-          int32_t flags)
-      : Histogram::Factory(name, CUSTOM_HISTOGRAM, 0, 0, 0, flags) {
-    custom_ranges_ = custom_ranges;
-  }
-
-  Factory(const Factory&) = delete;
-  Factory& operator=(const Factory&) = delete;
-
- protected:
-  BucketRanges* CreateRanges() override {
-    // Remove the duplicates in the custom ranges array.
-    std::vector<int> ranges = *custom_ranges_;
-    ranges.push_back(0);  // Ensure we have a zero value.
-    ranges.push_back(HistogramBase::kSampleType_MAX);
-    std::ranges::sort(ranges);
-    auto removed = std::ranges::unique(ranges);
-    ranges.erase(removed.begin(), removed.end());
-
-    BucketRanges* bucket_ranges = new BucketRanges(ranges.size());
-    for (size_t i = 0; i < ranges.size(); i++) {
-      bucket_ranges->set_range(i, ranges[i]);
-    }
-    bucket_ranges->ResetChecksum();
-    return bucket_ranges;
-  }
-
-  std::unique_ptr<HistogramBase> HeapAlloc(
-      const BucketRanges* ranges) override {
-    return WrapUnique(new CustomHistogram(GetPermanentName(name_), ranges));
-  }
-
- private:
-  raw_ptr<const std::vector<Sample32>> custom_ranges_;
-};
-
 HistogramBase* CustomHistogram::FactoryGet(
     std::string_view name,
     const std::vector<Sample32>& custom_ranges,
@@ -1296,17 +1001,6 @@ HistogramBase* CustomHistogram::FactoryGet(
   return FactoryGetInternal(name, custom_ranges, flags);
 }
 
-std::unique_ptr<HistogramBase> CustomHistogram::PersistentCreate(
-    DurableStringView durable_name,
-    const BucketRanges* ranges,
-    const DelayedPersistentAllocation& counts,
-    const DelayedPersistentAllocation& logged_counts,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta) {
-  return WrapUnique(new CustomHistogram(durable_name, ranges, counts,
-                                        logged_counts, meta, logged_meta));
-}
-
 HistogramType CustomHistogram::GetHistogramType() const {
   return CUSTOM_HISTOGRAM;
 }
@@ -1326,22 +1020,9 @@ std::vector<Sample32> CustomHistogram::ArrayToCustomEnumRanges(
 }
 
 CustomHistogram::CustomHistogram(DurableStringView durable_name,
+                                 uint64_t name_hash,
                                  const BucketRanges* ranges)
-    : Histogram(durable_name, ranges) {}
-
-CustomHistogram::CustomHistogram(
-    DurableStringView durable_name,
-    const BucketRanges* ranges,
-    const DelayedPersistentAllocation& counts,
-    const DelayedPersistentAllocation& logged_counts,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta)
-    : Histogram(durable_name,
-                ranges,
-                counts,
-                logged_counts,
-                meta,
-                logged_meta) {}
+    : Histogram(durable_name, name_hash, ranges) {}
 
 void CustomHistogram::SerializeInfoImpl(Pickle* pickle) const {
   Histogram::SerializeInfoImpl(pickle);
@@ -1403,7 +1084,7 @@ HistogramBase* CustomHistogram::FactoryGetInternal(
     int32_t flags) {
   CHECK(ValidateCustomRanges(custom_ranges));
 
-  return Factory(name, &custom_ranges, flags).Build();
+  return FindOrCreate(name, CUSTOM_HISTOGRAM, 0, 0, 0, flags, custom_ranges);
 }
 
 // static

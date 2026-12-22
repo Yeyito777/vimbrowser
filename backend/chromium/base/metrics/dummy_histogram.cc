@@ -36,8 +36,7 @@ class DummySampleCountIterator : public SampleCountIterator {
 
 class DummyHistogramSamples : public HistogramSamples {
  public:
-  DummyHistogramSamples()
-      : HistogramSamples(0, std::make_unique<LocalMetadata>()) {}
+  DummyHistogramSamples() : HistogramSamples(0) {}
   DummyHistogramSamples(const DummyHistogramSamples&) = delete;
   DummyHistogramSamples& operator=(const DummyHistogramSamples&) = delete;
 
@@ -97,16 +96,7 @@ std::unique_ptr<HistogramSamples> DummyHistogram::SnapshotSamples() const {
   return std::make_unique<DummyHistogramSamples>();
 }
 
-std::unique_ptr<HistogramSamples> DummyHistogram::SnapshotUnloggedSamples()
-    const {
-  return std::make_unique<DummyHistogramSamples>();
-}
-
 std::unique_ptr<HistogramSamples> DummyHistogram::SnapshotDelta() {
-  return std::make_unique<DummyHistogramSamples>();
-}
-
-std::unique_ptr<HistogramSamples> DummyHistogram::SnapshotFinalDelta() const {
   return std::make_unique<DummyHistogramSamples>();
 }
 

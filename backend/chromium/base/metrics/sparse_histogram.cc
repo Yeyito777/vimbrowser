@@ -5,20 +5,15 @@
 #include "base/metrics/sparse_histogram.h"
 
 #include <memory>
-#include <utility>
 
 #include "base/logging.h"
-#include "base/memory/ptr_util.h"
 #include "base/metrics/dummy_histogram.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/metrics_hashes.h"
-#include "base/metrics/persistent_histogram_allocator.h"
-#include "base/metrics/persistent_sample_map.h"
 #include "base/metrics/sample_map.h"
 #include "base/metrics/statistics_recorder.h"
 #include "base/notreached.h"
 #include "base/pickle.h"
-#include "base/strings/utf_string_conversions.h"
 #include "base/synchronization/lock.h"
 #include "base/values.h"
 
@@ -32,41 +27,9 @@ HistogramBase* SparseHistogram::FactoryGet(std::string_view name,
   uint64_t name_hash = HashMetricName(name);
   HistogramBase* histogram = StatisticsRecorder::FindHistogram(name_hash, name);
   if (!histogram) {
-    // Try to create the histogram using a "persistent" allocator. If the
-    // allocator doesn't exist or if allocating from it fails, code below will
-    // allocate the histogram from the process heap.
-    PersistentMemoryAllocator::Reference histogram_ref = 0;
-    std::unique_ptr<HistogramBase> tentative_histogram;
-    PersistentHistogramAllocator* allocator = GlobalHistogramAllocator::Get();
-    if (allocator) {
-      tentative_histogram = allocator->AllocateHistogram(
-          SPARSE_HISTOGRAM, name, name_hash, /*minimum=*/0, /*maximum=*/0,
-          /*bucket_ranges=*/nullptr, flags, &histogram_ref);
-    }
-
-    // Handle the case where no persistent allocator is present or the
-    // persistent allocation fails (perhaps because it is full).
-    if (!tentative_histogram) {
-      DCHECK(!histogram_ref);  // Should never have been set.
-      flags &= ~HistogramBase::kIsPersistent;
-      tentative_histogram.reset(
-          new SparseHistogram(GetPermanentName(name), name_hash));
-      tentative_histogram->SetFlags(flags);
-    }
-
-    // Register this histogram with the StatisticsRecorder. Keep a copy of
-    // the pointer value to tell later whether the locally created histogram
-    // was registered or deleted. The type is "void" because it could point
-    // to released memory after the following line.
-    const void* tentative_histogram_ptr = tentative_histogram.get();
-    histogram = StatisticsRecorder::RegisterOrDeleteDuplicate(
-        tentative_histogram.release());
-
-    // Persistent histograms need some follow-up processing.
-    if (histogram_ref) {
-      allocator->FinalizeHistogram(histogram_ref,
-                                   histogram == tentative_histogram_ptr);
-    }
+    auto* candidate = new SparseHistogram(GetPermanentName(name), name_hash);
+    candidate->SetFlags(flags);
+    histogram = StatisticsRecorder::RegisterOrDeleteDuplicate(candidate);
   }
 
   if (histogram->GetHistogramType() != SPARSE_HISTOGRAM) {
@@ -85,21 +48,10 @@ HistogramBase* SparseHistogram::FactoryGet(std::string_view name,
   return histogram;
 }
 
-// static
-std::unique_ptr<HistogramBase> SparseHistogram::PersistentCreate(
-    PersistentHistogramAllocator* allocator,
-    DurableStringView durable_name,
-    uint64_t name_hash,
-    HistogramSamples::Metadata* meta,
-    HistogramSamples::Metadata* logged_meta) {
-  return WrapUnique(new SparseHistogram(allocator, durable_name, name_hash,
-                                        meta, logged_meta));
-}
-
 SparseHistogram::~SparseHistogram() = default;
 
 uint64_t SparseHistogram::name_hash() const {
-  return unlogged_samples_->id();
+  return samples_.id();
 }
 
 HistogramType SparseHistogram::GetHistogramType() const {
@@ -124,7 +76,7 @@ void SparseHistogram::AddCount(Sample32 value, int count) {
   }
   {
     base::AutoLock auto_lock(lock_);
-    unlogged_samples_->Accumulate(value, count);
+    samples_.Accumulate(value, count);
   }
 
   if (StatisticsRecorder::have_active_callbacks()) [[unlikely]] {
@@ -136,59 +88,34 @@ std::unique_ptr<HistogramSamples> SparseHistogram::SnapshotSamples() const {
   auto snapshot = std::make_unique<SampleMap>(name_hash());
 
   base::AutoLock auto_lock(lock_);
-  snapshot->Add(*unlogged_samples_);
-  snapshot->Add(*logged_samples_);
-  return std::move(snapshot);
-}
-
-std::unique_ptr<HistogramSamples> SparseHistogram::SnapshotUnloggedSamples()
-    const {
-  auto snapshot = std::make_unique<SampleMap>(name_hash());
-
-  base::AutoLock auto_lock(lock_);
-  snapshot->Add(*unlogged_samples_);
-
-  return std::move(snapshot);
-}
-
-void SparseHistogram::MarkSamplesAsLogged(const HistogramSamples& samples) {
-  DCHECK(!final_delta_created_);
-
-  base::AutoLock auto_lock(lock_);
-  unlogged_samples_->Subtract(samples);
-  logged_samples_->Add(samples);
+  snapshot->Add(samples_);
+  if (exported_) {
+    snapshot->Add(*exported_);
+  }
+  return snapshot;
 }
 
 std::unique_ptr<HistogramSamples> SparseHistogram::SnapshotDelta() {
-  DCHECK(!final_delta_created_);
-
-  std::unique_ptr<SampleMap> snapshot =
-      std::make_unique<SampleMap>(name_hash());
-  base::AutoLock auto_lock(lock_);
-  snapshot->Extract(*unlogged_samples_);
-  logged_samples_->Add(*snapshot);
-  return std::move(snapshot);
-}
-
-std::unique_ptr<HistogramSamples> SparseHistogram::SnapshotFinalDelta() const {
-  DCHECK(!final_delta_created_);
-  final_delta_created_ = true;
-
   auto snapshot = std::make_unique<SampleMap>(name_hash());
-  base::AutoLock auto_lock(lock_);
-  snapshot->Add(*unlogged_samples_);
-
-  return std::move(snapshot);
+  AutoLock guard(lock_);
+  snapshot->Extract(samples_);
+  if (!snapshot->IsDefinitelyEmpty()) {
+    if (!exported_) {
+      exported_ = std::make_unique<SampleMap>(name_hash());
+    }
+    exported_->Add(*snapshot);
+  }
+  return snapshot;
 }
 
 bool SparseHistogram::AddSamples(const HistogramSamples& samples) {
   base::AutoLock auto_lock(lock_);
-  return unlogged_samples_->Add(samples);
+  return samples_.Add(samples);
 }
 
 bool SparseHistogram::AddSamplesFromPickle(PickleIterator* iter) {
   base::AutoLock auto_lock(lock_);
-  return unlogged_samples_->AddFromPickle(iter);
+  return samples_.AddFromPickle(iter);
 }
 
 base::DictValue SparseHistogram::ToGraphDict() const {
@@ -201,37 +128,9 @@ void SparseHistogram::SerializeInfoImpl(Pickle* pickle) const {
   pickle->WriteInt(flags());
 }
 
-SparseHistogram::SparseHistogram(DurableStringView durable_name)
-    : SparseHistogram(durable_name, HashMetricName(*durable_name)) {}
-
 SparseHistogram::SparseHistogram(DurableStringView durable_name,
                                  uint64_t name_hash)
-    : HistogramBase(durable_name),
-      unlogged_samples_(new SampleMap(name_hash)),
-      logged_samples_(new SampleMap(unlogged_samples_->id())) {
-  DCHECK_EQ(name_hash, HashMetricName(*durable_name)) << "Name hash mismatch";
-}
-
-SparseHistogram::SparseHistogram(PersistentHistogramAllocator* allocator,
-                                 DurableStringView durable_name,
-                                 uint64_t name_hash,
-                                 HistogramSamples::Metadata* meta,
-                                 HistogramSamples::Metadata* logged_meta)
-    : HistogramBase(durable_name),
-      // While other histogram types maintain a static vector of values with
-      // sufficient space for both "active" and "logged" samples, with each
-      // SampleVector being given the appropriate half, sparse histograms
-      // have no such initial allocation. Each sample has its own record
-      // attached to a single PersistentSampleMap by a common 64-bit identifier.
-      // Since a sparse histogram has two sample maps (active and logged),
-      // there must be two sets of sample records with different IDs. The
-      // "active" samples use, for convenience purposes, an ID matching
-      // that of the histogram while the "logged" samples use that number
-      // plus 1.
-      unlogged_samples_(new PersistentSampleMap(name_hash, allocator, meta)),
-      logged_samples_(new PersistentSampleMap(unlogged_samples_->id() + 1,
-                                              allocator,
-                                              logged_meta)) {
+    : HistogramBase(durable_name), samples_(name_hash) {
   DCHECK_EQ(name_hash, HashMetricName(*durable_name)) << "Name hash mismatch";
 }
 

@@ -3,6 +3,8 @@
 
 Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
 Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
+Add --crash to deliberately crash a disposable renderer via CDP, navigate
+the same target and verify a new worker and local diagnostics. Includes --diagnostics.
 Add --renderer for scripts, layout, canvas, media and background sync.
 Add --diagnostics for CDP histograms, Perfetto, process lifecycle and clean
 shutdown. This requires websocket-client and the vimbrowser-ipc binary.
@@ -12,13 +14,18 @@ Run against each Release directory or its parent. Compare the five warmed
 samples, in microseconds of renderer main-thread CPU per callback or response.
 These are measurements, not pass thresholds.
 Add --prediction to verify local origin and LCP learning. Includes --diagnostics.
+Add --features plain, inline or forced to verify that worker features and
+parameters reach the renderer using a Perfetto event. Includes --diagnostics.
 Add --check-policy to build a throwaway copy of the shell with CEF platform
 policy enabled. Managed and recommended JSON files exercise enforcement,
 live reload, fallback and user override in the test profile.
+Add --stress-policy N for N pairs of fresh Linux profiles. Each removes the
+managed file as soon as CEF reads it, with a newer or older remaining file.
 This mode needs the original CMake cache, distribution, and build tools.
 """
 
 import argparse
+import contextlib
 import http.server
 import json
 import os
@@ -425,10 +432,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             return
         if self.path == '/unblock' and self.server.policy:
-            if self.server.image_requests or not self.server.policy.exists():
+            if self.server.image_requests:
                 self.send_error(409, 'Image request reached server under policy')
                 return
-            self.server.policy.unlink()
+            if self.server.handoff:
+                if self.server.policy.exists():
+                    self.send_error(409, 'Startup policy deletion did not run')
+                    return
+            else:
+                self.server.policy.unlink()
             self.send_response(204)
             self.end_headers()
             return
@@ -640,7 +652,7 @@ def check_prediction_database(profile):
     print('PASS persisted resource origin and LCP element learning')
 
 
-def check_histogram_import(browser, page, evaluate, page_url):
+def check_histogram_import(browser, other, page, evaluate, page_url):
     # Only the renderer emits this sample. Reading CDP by itself must not
     # aggregate child histograms. The WebUI requests them asynchronously.
     name = 'Blink.ResourceRequest.CompletionTimeOutOfRange'
@@ -684,7 +696,13 @@ def check_histogram_import(browser, page, evaluate, page_url):
         time.sleep(0.1)
     else:
         raise RuntimeError('No live renderer histogram deltas')
+
+    def delta(client):
+        return client.send('Browser.getHistogram', name=name, delta=True)['histogram']['count']
+
     initial = count()
+    if delta(browser) != initial or delta(browser) != 0:
+        raise RuntimeError('CDP did not reset the first histogram snapshot')
     evaluate("document.getElementById('subprocess_checkbox').click()")
     evaluate("""(async () => {
         for (let i = 0; i < 5; ++i) {
@@ -712,6 +730,11 @@ def check_histogram_import(browser, page, evaluate, page_url):
     final = count()
     if final != initial + 5:
         raise RuntimeError(f'Duplicate samples: {initial} -> {final}')
+    histograms = browser.send('Browser.getHistograms', query=name, delta=True)['histograms']
+    if [h['count'] for h in histograms if h['name'] == name] != [5] or delta(browser):
+        raise RuntimeError('CDP single and bulk delta snapshots disagree')
+    if delta(other) != final or delta(other) != 0 or count() != final:
+        raise RuntimeError('CDP reset changed another session or the cumulative histogram')
     # Return to a regular tab before driving the shell's keyboard shortcuts.
     page.send('Page.navigate', url=page_url + 'activated')
     deadline = time.monotonic() + 15
@@ -789,6 +812,36 @@ def measure_renderer(page, evaluate, server):
         page.send('Performance.disable')
 
 
+def report_feature_memory(browser):
+    # Sample stable processes only. The 256-KiB mapping on the old build is
+    # shared by the browser and its renderer children. PSS divides those pages
+    # between mappers, unlike RSS. Linux zygote argv may omit launch switches.
+    totals = {'Pss': 0, 'Pss_Anon': 0}
+    regions = {}
+    processes = browser.send('SystemInfo.getProcessInfo')['processInfo']
+    for p in processes:
+        root = Path(f"/proc/{p['id']}")
+        for line in (root / 'smaps_rollup').read_text().splitlines():
+            key, _, value = line.partition(':')
+            if key in totals:
+                totals[key] += int(value.split()[0])
+        inode = None
+        for line in (root / 'smaps').read_text().splitlines():
+            if '-' in line.split()[0]:
+                addr, perms, _, device, number, *_ = line.split()
+                lo, hi = (int(v, 16) for v in addr.split('-'))
+                inode = ((device, number) if perms.endswith('s') and
+                         number != '0' and hi - lo == 256 * 1024 else None)
+            elif inode and line.startswith('Rss:'):
+                rss = int(line.split()[1])
+            elif inode and line.startswith('Pss:'):
+                regions.setdefault(inode, []).append((p['type'], rss, int(line.split()[1])))
+    common = [v for v in regions.values()
+              if {'browser', 'renderer'} <= {name.lower() for name, _, _ in v}]
+    print(f'Process memory KiB ({len(processes)} processes): {totals}, '
+          f'common 256 KiB mappings (name, RSS, PSS): {common}')
+
+
 def check_diagnostics(port, page_url, server, profile_dir):
     import websocket
 
@@ -802,6 +855,7 @@ def check_diagnostics(port, page_url, server, profile_dir):
             self.serial = 0
             self.events = set()
             self.finished = False
+            self.worker_delays = []
             self.breakdowns = []
             self.prerender = None
 
@@ -812,6 +866,8 @@ def check_diagnostics(port, page_url, server, profile_dir):
             if message.get('method') == 'Tracing.dataCollected':
                 for item in message['params']['value']:
                     self.events.add(item.get('name'))
+                    if item.get('name') == 'DedicatedWorkerAblationStudyEnabled':
+                        self.worker_delays.append(item['args']['DedicatedWorkerStartDelayInMs'])
                     breakdown = item.get('args', {}).get('send_begin_mainframe_to_commit_breakdown')
                     if breakdown:
                         self.breakdowns.append(breakdown)
@@ -839,6 +895,46 @@ def check_diagnostics(port, page_url, server, profile_dir):
             raise RuntimeError(result['exceptionDetails'])
         return result['result'].get('value')
 
+    def recover_renderer():
+        page.send('Page.enable')
+        page.send('Inspector.enable')
+        # Page.crash intentionally has no successful command response.
+        page.serial += 1
+        page.socket.send(json.dumps(dict(id=page.serial, method='Page.crash')))
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            event = page.receive()
+            if event.get('method') == 'Inspector.targetCrashed':
+                break
+            if event.get('id') == page.serial:
+                raise RuntimeError(event)
+        else:
+            raise TimeoutError('Renderer crash was not observed')
+        result = page.send('Page.navigate', url=page_url + 'activated')
+        if 'errorText' in result:
+            raise RuntimeError(result)
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if page.receive().get('method') == 'Page.loadEventFired':
+                break
+        else:
+            raise TimeoutError('Failed to reload a crashed target')
+        if not evaluate("""(async () => {
+          if (document.querySelector('h1')?.textContent !== 'Next page') return false;
+          const worker = new Worker('/worker.js');
+          const ready = await new Promise(resolve => {
+            worker.onmessage = e => resolve(!!e.data.ua);
+            worker.onerror = () => resolve(false);
+          });
+          worker.terminate();
+          return ready;
+        })()"""):
+            raise RuntimeError('Page or worker failed after renderer crash')
+        current = browser.send('Browser.getHistogram', name=histogram['name'])['histogram']
+        if current['count'] < histogram['count']:
+            raise RuntimeError('Browser lost its local histogram across a renderer crash')
+        print('PASS renderer crash notification, recovery, new worker and local histograms')
+
     def renderers():
         processes = browser.send('SystemInfo.getProcessInfo')['processInfo']
         return {p['id'] for p in processes if p['type'].lower() == 'renderer'}
@@ -857,12 +953,18 @@ def check_diagnostics(port, page_url, server, profile_dir):
         before = renderers()
         if not before:
             raise RuntimeError('No renderer processes')
+        if server.features:
+            report_feature_memory(browser)
+            picker = evaluate("typeof showOpenFilePicker === 'function'")
+            if picker != (server.features == 'plain'):
+                raise RuntimeError(f'Unexpected file picker exposure: {picker}')
+            print(f'PASS normal renderer file picker override ({picker})')
         if server.perf:
             measure_renderer(page, evaluate, server)
         page.send('Profiler.enable')
         page.send('Profiler.start')
         browser.send('Tracing.start', transferMode='ReportEvents', categories=(
-            'devtools.timeline,benchmark,blink,cc,disabled-by-default-cpu_profiler'))
+            'devtools.timeline,benchmark,blink,blink.worker,cc,disabled-by-default-cpu_profiler'))
         if not evaluate("""(async () => {
           const box = document.body.appendChild(document.createElement('div'));
           box.textContent = 'trace';
@@ -875,6 +977,16 @@ def check_diagnostics(port, page_url, server, profile_dir):
           return performance.getEntriesByName('first-contentful-paint').length > 0;
         })()"""):
             raise RuntimeError('Layout or FCP failed under tracing')
+        if server.features and not evaluate("""(async () => {
+            const worker = new Worker('/worker.js');
+            const ok = await new Promise(resolve => {
+                worker.onmessage = e => resolve(!!e.data.ua);
+                worker.onerror = () => resolve(false);
+            });
+            worker.terminate();
+            return ok;
+        })()"""):
+            raise RuntimeError('Trial worker failed to start')
         profile = page.send('Profiler.stop')['profile']
         page.send('Profiler.disable')
         if not profile['nodes'] or not profile.get('samples'):
@@ -889,6 +1001,11 @@ def check_diagnostics(port, page_url, server, profile_dir):
             raise RuntimeError('No compositor paint durations in Perfetto trace')
         if any(b.get('begin_main_sent_to_started_us', 0) >= 2**63 for b in browser.breakdowns):
             raise RuntimeError('Compositor queued duration wrapped')
+        if server.features:
+            expected = {'plain': 0, 'inline': 23, 'forced': 41}[server.features]
+            if browser.worker_delays != [expected]:
+                raise RuntimeError(f'Expected worker delay {expected}, got {browser.worker_delays}')
+            print(f'PASS {server.features} feature override, renderer parameter {expected}')
         print('PASS V8 CPU profile, Perfetto animation, layout and compositor stage timings')
         if not evaluate("""(async () => {
           const target = new URL('/child-frame', location.href);
@@ -918,10 +1035,48 @@ def check_diagnostics(port, page_url, server, profile_dir):
             check_prediction(browser, page, evaluate, page_url, server)
             wait_for_prediction_database(profile_dir, learned=True)
         if server.histograms:
-            check_histogram_import(browser, page, evaluate, page_url)
+            other = CDP(endpoint('version')['webSocketDebuggerUrl'])
+            try:
+                check_histogram_import(browser, other, page, evaluate, page_url)
+            finally:
+                other.socket.close()
+        if server.crash:
+            recover_renderer()
     finally:
         page.socket.close()
         browser.socket.close()
+
+
+@contextlib.contextmanager
+def watch_initial_policy(server):
+    if not server.handoff:
+        yield None
+        return
+
+    # Watch the first synchronous read, before the provider posts watcher
+    # installation to the thread pool. No fixed startup delay is assumed.
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    fd = libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
+    if fd < 0:
+        raise OSError(ctypes.get_errno(), 'inotify_init1')
+    try:
+        close_nowrite = 0x10  # IN_CLOSE_NOWRITE
+        if libc.inotify_add_watch(fd, os.fsencode(server.policy), close_nowrite) < 0:
+            raise OSError(ctypes.get_errno(), 'inotify_add_watch')
+
+        def remove_after_read():
+            with selectors.DefaultSelector() as ready:
+                ready.register(fd, selectors.EVENT_READ)
+                if not ready.select(10):
+                    raise TimeoutError('CEF did not read the initial managed policy')
+            os.read(fd, 4096)
+            server.policy.unlink()
+            print(f'Removed managed policy after initial read ({server.handoff})', flush=True)
+
+        yield remove_after_read
+    finally:
+        os.close(fd)
 
 
 def run(release, profile, server):
@@ -936,6 +1091,11 @@ def run(release, profile, server):
         (recommended / 'test.json').write_text(json.dumps({
             'HomepageLocation': 'https://recommended.test/',
         }))
+        if server.handoff:
+            # Deleting the older of two files leaves max(mtime) unchanged.
+            older = server.policy if server.handoff == 'older' else recommended / 'test.json'
+            age = time.time() - 60
+            os.utime(older, (age, age))
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
                VIMBROWSER_IPC=f'{profile}/ipc.sock')
     with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
@@ -948,18 +1108,35 @@ def run(release, profile, server):
             env['DISPLAY'] = f':{int(x.stdout.readline())}'
             url = f'http://127.0.0.1:{server.server_port}/'
             flags = []
+            features = []
             if server.prediction:
-                flags += ['--enable-features=LCPCriticalPathPredictor',
-                          '--host-resolver-rules=MAP *.test 127.0.0.1']
+                features.append('LCPCriticalPathPredictor')
+                flags.append('--host-resolver-rules=MAP *.test 127.0.0.1')
+            if server.features:
+                name = 'DedicatedWorkerAblationStudyEnabled'
+                if server.features != 'plain':
+                    flags.append('--disable-features=FileSystemAccessLocal')
+                if server.features == 'inline':
+                    name += ':DedicatedWorkerStartDelayInMs/23'
+                elif server.features == 'forced':
+                    flags += ['--force-fieldtrials=*WorkerTrial/Group/',
+                              '--force-fieldtrial-params=WorkerTrial.Group:DedicatedWorkerStartDelayInMs/41']
+                    name += '<WorkerTrial'
+                features.append(name)
+            if features:
+                flags.append('--enable-features=' + ','.join(features))
             if server.diagnostics:
                 with socket.socket() as sock:
                     sock.bind(('127.0.0.1', 0))
                     port = sock.getsockname()[1]
                     flags.append(f'--remote-debugging-port={port}')
-            with subprocess.Popen(['./vimbrowser', '--disable-gpu', *flags,
-                                   f'--profile-dir={profile}', url],
-                                  cwd=release, env=env, start_new_session=True) as browser:
+            with watch_initial_policy(server) as remove_after_read, subprocess.Popen(
+                    ['./vimbrowser', '--disable-gpu', *flags,
+                     f'--profile-dir={profile}', url],
+                    cwd=release, env=env, start_new_session=True) as browser:
                 try:
+                    if remove_after_read:
+                        remove_after_read()
                     deadline = time.monotonic() + 60
                     while browser.poll() is None and time.monotonic() < deadline:
                         try:
@@ -1015,43 +1192,58 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path, help='CMake build directory or its Release directory')
     parser.add_argument('--diagnostics', action='store_true')
+    parser.add_argument('--crash', action='store_true')
     parser.add_argument('--renderer', action='store_true')
     parser.add_argument('--histograms', action='store_true')
     parser.add_argument('--perf', action='store_true')
+    parser.add_argument('--features', choices=('plain', 'inline', 'forced'))
     parser.add_argument('--check-policy', action='store_true')
+    parser.add_argument('--stress-policy', type=int, default=0, metavar='N')
     parser.add_argument('--prediction', action='store_true')
     args = parser.parse_args()
+    if args.stress_policy < 0:
+        parser.error('--stress-policy cannot be negative')
     address = ('127.0.0.1', 0)
-    with (tempfile.TemporaryDirectory() as profile,
-          tempfile.TemporaryDirectory() as tmp,
+    with (tempfile.TemporaryDirectory() as tmp,
           http.server.ThreadingHTTPServer(address, Handler) as server,
           http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
         server.policy = None
         release = args.build.resolve()
         if not (release / 'vimbrowser').is_file():
             release /= 'Release'
+        server.crash = args.crash
+        if server.crash:
+            import resource
+            resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
         server.prediction = args.prediction
         server.histograms = args.histograms
         server.perf = args.perf
-        server.diagnostics = args.diagnostics or args.prediction or args.perf or args.histograms
+        server.features = args.features
+        server.diagnostics = (args.diagnostics or args.prediction or args.perf
+                              or args.histograms or args.features or args.crash)
         server.ipc = release / 'vimbrowser-ipc'
-        if args.check_policy:
+        if args.check_policy or args.stress_policy:
             release = build_policy_shell(release.parent, Path(tmp))
-            server.policy = Path(profile) / 'policies/managed/test.json'
         server.renderer = args.renderer
-        server.sync_received = threading.Event()
-        server.image_requests = 0
-        server.wide_requests = 0
-        server.release = threading.Event()
-        server.activation = queue.Queue()
-        server.results = queue.Queue()
-        server.other = other
-        other.requests = set()
-        other.preflights = set()
         for host in (server, other):
             threading.Thread(target=host.serve_forever, daemon=True).start()
         try:
-            run(release, profile, server)
+            cases = ['older', 'newer'] * args.stress_policy if args.stress_policy else [None]
+            for handoff in cases:
+                with tempfile.TemporaryDirectory() as profile:
+                    server.handoff = handoff
+                    if args.check_policy or args.stress_policy:
+                        server.policy = Path(profile) / 'policies/managed/test.json'
+                    server.sync_received = threading.Event()
+                    server.image_requests = 0
+                    server.wide_requests = 0
+                    server.release = threading.Event()
+                    server.activation = queue.Queue()
+                    server.results = queue.Queue()
+                    server.other = other
+                    other.requests = set()
+                    other.preflights = set()
+                    run(release, profile, server)
         finally:
             server.shutdown()
             other.shutdown()

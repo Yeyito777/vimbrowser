@@ -14,7 +14,6 @@ namespace {
 
 base::StatisticsRecorder::Histograms GetAllHistograms() {
   return base::StatisticsRecorder::GetHistograms(
-      /*include_persistent=*/true,
       /*exclude_flags=*/base::HistogramBase::Flags::kNoFlags);
 }
 

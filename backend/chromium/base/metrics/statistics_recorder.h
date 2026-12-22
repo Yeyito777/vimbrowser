@@ -23,7 +23,6 @@
 #include "base/functional/callback.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/memory/weak_ptr.h"
 #include "base/metrics/histogram_base.h"
 #include "base/metrics/ranges_manager.h"
 #include "base/observer_list_threadsafe.h"
@@ -35,7 +34,6 @@
 namespace base {
 
 class BucketRanges;
-class HistogramSnapshotManager;
 
 // In-memory recorder of usage statistics (aka metrics, aka histograms).
 //
@@ -50,25 +48,6 @@ class HistogramSnapshotManager;
 // previous global one.
 class BASE_EXPORT StatisticsRecorder {
  public:
-  // An interface class that allows the StatisticsRecorder to forcibly merge
-  // histograms from providers when necessary.
-  class HistogramProvider {
-   public:
-    // Merges all histogram information into the global versions. If |async| is
-    // true, the work may be done asynchronously (though this is not mandatory).
-    // If false, the work must be done ASAP/synchronously (e.g., because the
-    // browser is shutting down). |done_callback| should be called on the
-    // calling thread when all work is finished, regardless of the value of
-    // |async|.
-    //
-    // NOTE: It is possible for this to be called with |async| set to false
-    // even before a previous call with |async| set to true has finished. Hence,
-    // if the implementation allows for asynchronous work, ensure that it is
-    // done in a thread-safe way.
-    virtual void MergeHistogramDeltas(bool async,
-                                      OnceClosure done_callback) = 0;
-  };
-
   // OnSampleCallback is a convenient callback type that provides information
   // about a histogram sample. This is used in conjunction with
   // ScopedHistogramSampleObserver to get notified when a sample is collected.
@@ -155,14 +134,6 @@ class BASE_EXPORT StatisticsRecorder {
   // Precondition: The recorder being deleted is the current global recorder.
   ~StatisticsRecorder();
 
-  // Registers a provider of histograms that can be called to merge those into
-  // the global recorder. Calls to ImportProvidedHistograms() will fetch from
-  // registered providers.
-  //
-  // This method is thread safe.
-  static void RegisterHistogramProvider(
-      const WeakPtr<HistogramProvider>& provider);
-
   // Registers or adds a new histogram to the collection of statistics. If an
   // identically named histogram is already registered, then the argument
   // |histogram| will be deleted. The returned value is always the registered
@@ -193,14 +164,8 @@ class BASE_EXPORT StatisticsRecorder {
   // This method is thread safe.
   static std::string ToJSON(JSONVerbosityLevel verbosity_level);
 
-  // Gets existing histograms. |include_persistent| determines whether
-  // histograms held in persistent storage are included. Histograms with flags
-  // that intersect with |exclude_flags| are excluded.
-  //
-  // The default value of the |exclude_flags| parameter is set to exclude all
-  // PUMA histograms as a safety measure. This is because PUMA uses a different
-  // system for uploading metrics than UMA, and we need to ensure PUMA
-  // histograms don't break any existing code and vice-versa.
+  // Gets existing histograms except those matching any of |exclude_flags|.
+  // Ordinary lookups exclude PUMA. Internal diagnostics can opt in.
   //
   // The order of returned histograms is not guaranteed.
   //
@@ -208,7 +173,6 @@ class BASE_EXPORT StatisticsRecorder {
   //
   // This method is thread safe.
   static Histograms GetHistograms(
-      bool include_persistent = true,
       int32_t exclude_flags =
           HistogramBase::Flags::kPumaRcTargetedHistogramFlag)
       LOCKS_EXCLUDED(GetLock());
@@ -230,31 +194,6 @@ class BASE_EXPORT StatisticsRecorder {
   //
   // This method is thread safe.
   static HistogramBase* FindHistogram(uint64_t hash, std::string_view name);
-
-  // Imports histograms from providers. If |async| is true, the providers may do
-  // the work asynchronously (though this is not guaranteed and it is up to the
-  // providers to decide). If false, the work will be done synchronously.
-  // |done_callback| is called on the calling thread when all providers have
-  // finished.
-  //
-  // This method must be called on the UI thread.
-  static void ImportProvidedHistograms(bool async, OnceClosure done_callback);
-
-  // Convenience function that calls ImportProvidedHistograms() with |async|
-  // set to false, and with a no-op |done_callback|.
-  static void ImportProvidedHistogramsSync();
-
-  // Snapshots all histogram deltas via |snapshot_manager|. This marks the
-  // deltas as logged. |include_persistent| determines whether histograms held
-  // in persistent storage are snapshotted. |flags_to_set| is used to set flags
-  // for each histogram. |required_flags| is used to select which histograms to
-  // record. Only histograms with all required flags are selected. If all
-  // histograms should be recorded, use |Histogram::kNoFlags| as the required
-  // flag. Thread-safe.
-  static void PrepareDeltas(bool include_persistent,
-                            HistogramBase::Flags flags_to_set,
-                            HistogramBase::Flags required_flags,
-                            HistogramSnapshotManager* snapshot_manager);
 
   // Retrieves and runs the list of callbacks for the histogram referred to by
   // |histogram_name|, if any.
@@ -278,13 +217,6 @@ class BASE_EXPORT StatisticsRecorder {
   //
   // This method is thread safe.
   static void InitLogOnShutdown();
-
-  // Removes a histogram from the internal set of known ones. This can be
-  // necessary during testing persistent histograms where the underlying
-  // memory is being released.
-  //
-  // This method is thread safe.
-  static void ForgetHistogramForTesting(std::string_view name);
 
   // Creates a temporary StatisticsRecorder object for testing purposes. All new
   // histograms will be registered in it until it is destructed or pushed aside
@@ -333,8 +265,6 @@ class BASE_EXPORT StatisticsRecorder {
 
  private:
   // Global lock for internal synchronization.
-  // Note: Care must be taken to not read or write anything to persistent memory
-  // while holding this lock, as that could cause a file I/O stall.
   static Lock& GetLock();
   static void AssertLockHeld();
 
@@ -364,8 +294,6 @@ class BASE_EXPORT StatisticsRecorder {
       const std::string& histogram_name,
       ScopedHistogramSampleObserver* observer);
 
-  typedef std::vector<WeakPtr<HistogramProvider>> HistogramProviders;
-
   // A map of histogram name hash (see HashMetricName()) to histogram object.
   typedef std::unordered_map<uint64_t, HistogramBase*> HistogramMap;
 
@@ -386,14 +314,6 @@ class BASE_EXPORT StatisticsRecorder {
   static void EnsureGlobalRecorderWhileLocked()
       EXCLUSIVE_LOCKS_REQUIRED(GetLock());
 
-  // Gets histogram providers.
-  //
-  // This method is thread safe.
-  static HistogramProviders GetHistogramProviders();
-
-  // Imports histograms from global persistent memory.
-  static void ImportGlobalPersistentHistograms() LOCKS_EXCLUDED(GetLock());
-
   // Constructs a new StatisticsRecorder and sets it as the current global
   // recorder.
   //
@@ -409,7 +329,6 @@ class BASE_EXPORT StatisticsRecorder {
 
   HistogramMap histograms_;
   ObserverMap observers_;
-  HistogramProviders providers_;
   RangesManager ranges_manager_;
 
   // Previous global recorder that existed when this one was created.

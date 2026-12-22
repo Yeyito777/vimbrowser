@@ -18,10 +18,7 @@ namespace content {
 // which allows the page to be updated with histograms logged since the
 // monitoring started.
 //
-// Note that this class does not handle merging histograms from any
-// |HistogramProvider| instances. It also does not handle synchronizing
-// histograms from subprocesses. The caller has the responsibility for these
-// beforehand.
+// The caller is responsible for importing subprocess samples beforehand.
 class CONTENT_EXPORT HistogramsMonitor {
  public:
   HistogramsMonitor();

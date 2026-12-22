@@ -107,6 +107,8 @@ bool ChromeBrowserPolicyConnector::GetDirPolicyFilesPath(base::FilePath* path) {
 
 std::unique_ptr<ConfigurationPolicyProvider>
 ChromeBrowserPolicyConnector::CreatePlatformProvider() {
+  // Opted-in policy affects live permissions and preferences. Do not defer
+  // watcher installation behind the browser startup best-effort fence.
 #if BUILDFLAG(IS_MAC)
   base::apple::ScopedCFTypeRef<CFStringRef> bundle_id_scoper(GetBundleId());
   CFStringRef bundle_id = bundle_id_scoper.get();
@@ -115,7 +117,7 @@ ChromeBrowserPolicyConnector::CreatePlatformProvider() {
   }
   auto loader = std::make_unique<PolicyLoaderMac>(
       base::ThreadPool::CreateSequencedTaskRunner(
-          {base::MayBlock(), base::TaskPriority::BEST_EFFORT}),
+          {base::MayBlock(), base::TaskPriority::USER_VISIBLE}),
       ManagementServiceFactory::GetForPlatform(),
       PolicyLoaderMac::GetManagedPolicyPath(bundle_id),
       std::make_unique<MacPreferences>(), bundle_id);
@@ -125,7 +127,7 @@ ChromeBrowserPolicyConnector::CreatePlatformProvider() {
   if (GetDirPolicyFilesPath(&config_dir_path)) {
     auto loader = std::make_unique<ConfigDirPolicyLoader>(
         base::ThreadPool::CreateSequencedTaskRunner(
-            {base::MayBlock(), base::TaskPriority::BEST_EFFORT}),
+            {base::MayBlock(), base::TaskPriority::USER_VISIBLE}),
         config_dir_path, POLICY_SCOPE_MACHINE);
     return std::make_unique<AsyncPolicyProvider>(std::move(loader));
   } else {

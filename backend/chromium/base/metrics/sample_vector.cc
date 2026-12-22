@@ -9,23 +9,13 @@
 #include <type_traits>
 
 #include "base/check_op.h"
-#include "base/compiler_specific.h"
-#include "base/containers/heap_array.h"
-#include "base/debug/crash_logging.h"
-#include "base/debug/dump_without_crashing.h"
-#include "base/debug/leak_annotations.h"
-#include "base/memory/ptr_util.h"
 #include "base/memory/raw_span.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/persistent_memory_allocator.h"
 #include "base/no_destructor.h"
-#include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/lock.h"
-#include "base/threading/platform_thread.h"
 
 // This SampleVector makes use of the single-sample embedded in the base
 // HistogramSamples class. If the count is non-zero then there is guaranteed
@@ -112,39 +102,23 @@ class SampleVectorIterator : public SampleCountIterator {
 
 }  // namespace
 
-SampleVectorBase::SampleVectorBase(uint64_t id,
-                                   Metadata* meta,
-                                   const BucketRanges* bucket_ranges)
-    : HistogramSamples(id, meta),
-      bucket_ranges_(bucket_ranges),
-      counts_size_(bucket_ranges_->bucket_count()) {
-  CHECK_GE(counts_size_, 1u);
+SampleVector::SampleVector(uint64_t id, const BucketRanges* bucket_ranges)
+    : HistogramSamples(id), bucket_ranges_(bucket_ranges) {
+  CHECK_GE(bucket_count(), 1u);
 }
 
-SampleVectorBase::SampleVectorBase(uint64_t id,
-                                   std::unique_ptr<Metadata> meta,
-                                   const BucketRanges* bucket_ranges)
-    : HistogramSamples(id, std::move(meta)),
-      bucket_ranges_(bucket_ranges),
-      counts_size_(bucket_ranges_->bucket_count()) {
-  CHECK_GE(counts_size_, 1u);
-}
+SampleVector::~SampleVector() = default;
 
-SampleVectorBase::~SampleVectorBase() = default;
-
-void SampleVectorBase::Accumulate(Sample32 value, Count32 count) {
+void SampleVector::Accumulate(Sample32 value, Count32 count) {
   const size_t bucket_index = GetBucketIndex(value);
 
   // Handle the single-sample case.
-  if (!counts().has_value()) {
+  if (!has_counts()) {
     // Try to accumulate the parameters into the single-count entry.
     if (AccumulateSingleSample(value, count, bucket_index)) {
-      // A race condition could lead to a new single-sample being accumulated
-      // above just after another thread executed the MountCountsStorage below.
-      // Since it is mounted, it could be mounted elsewhere and have values
-      // written to it. It's not allowed to have both a single-sample and
-      // entries in the counts array so move the single-sample.
-      if (counts().has_value()) {
+      // Another writer may have published the array during accumulation.
+      // ExtractAndDisable() lets exactly one writer transfer the sample.
+      if (has_counts()) {
         MoveSingleSampleToCounts();
       }
       return;
@@ -152,12 +126,12 @@ void SampleVectorBase::Accumulate(Sample32 value, Count32 count) {
 
     // Need real storage to store both what was in the single-sample plus the
     // parameter information.
-    MountCountsStorageAndMoveSingleSample();
+    EnsureCounts();
   }
 
   // Handle the multi-sample case.
   Count32 new_bucket_count =
-      subtle::NoBarrier_AtomicIncrement(&counts_at(bucket_index), count);
+      subtle::NoBarrier_AtomicIncrement(&counts_[bucket_index], count);
   IncreaseSumAndCount(strict_cast<int64_t>(count) * value, count);
 
   // TODO(bcwhite) Remove after crbug.com/682680.
@@ -169,11 +143,11 @@ void SampleVectorBase::Accumulate(Sample32 value, Count32 count) {
   }
 }
 
-Count32 SampleVectorBase::GetCount(Sample32 value) const {
+Count32 SampleVector::GetCount(Sample32 value) const {
   return GetCountAtIndex(GetBucketIndex(value));
 }
 
-Count32 SampleVectorBase::TotalCount() const {
+Count32 SampleVector::TotalCount() const {
   // Handle the single-sample case.
   SingleSample sample = single_sample().Load();
   if (sample.count != 0) {
@@ -181,9 +155,9 @@ Count32 SampleVectorBase::TotalCount() const {
   }
 
   // Handle the multi-sample case.
-  if (counts().has_value() || MountExistingCountsStorage()) {
+  if (has_counts()) {
     Count32 count = 0;
-    for (const HistogramBase::AtomicCount& c : counts().value()) {
+    for (const HistogramBase::AtomicCount& c : counts_) {
       count += subtle::NoBarrier_Load(&c);
     }
     return count;
@@ -193,8 +167,8 @@ Count32 SampleVectorBase::TotalCount() const {
   return 0;
 }
 
-Count32 SampleVectorBase::GetCountAtIndex(size_t bucket_index) const {
-  DCHECK(bucket_index < counts_size());
+Count32 SampleVector::GetCountAtIndex(size_t bucket_index) const {
+  DCHECK(bucket_index < bucket_count());
 
   // Handle the single-sample case.
   SingleSample sample = single_sample().Load();
@@ -203,15 +177,15 @@ Count32 SampleVectorBase::GetCountAtIndex(size_t bucket_index) const {
   }
 
   // Handle the multi-sample case.
-  if (counts().has_value() || MountExistingCountsStorage()) {
-    return subtle::NoBarrier_Load(&counts_at(bucket_index));
+  if (has_counts()) {
+    return subtle::NoBarrier_Load(&counts_[bucket_index]);
   }
 
   // And the no-value case.
   return 0;
 }
 
-std::unique_ptr<SampleCountIterator> SampleVectorBase::Iterator() const {
+std::unique_ptr<SampleCountIterator> SampleVector::Iterator() const {
   // Handle the single-sample case.
   SingleSample sample = single_sample().Load();
   if (sample.count != 0) {
@@ -232,8 +206,8 @@ std::unique_ptr<SampleCountIterator> SampleVectorBase::Iterator() const {
   }
 
   // Handle the multi-sample case.
-  if (counts().has_value() || MountExistingCountsStorage()) {
-    return std::make_unique<SampleVectorIterator<false>>(*counts(),
+  if (has_counts()) {
+    return std::make_unique<SampleVectorIterator<false>>(counts_.as_span(),
                                                          bucket_ranges_);
   }
 
@@ -242,7 +216,7 @@ std::unique_ptr<SampleCountIterator> SampleVectorBase::Iterator() const {
       base::span<const HistogramBase::AtomicCount>(), bucket_ranges_);
 }
 
-std::unique_ptr<SampleCountIterator> SampleVectorBase::ExtractingIterator() {
+std::unique_ptr<SampleCountIterator> SampleVector::ExtractingIterator() {
   // Handle the single-sample case.
   SingleSample sample = single_sample().Extract();
   if (sample.count != 0) {
@@ -271,8 +245,8 @@ std::unique_ptr<SampleCountIterator> SampleVectorBase::ExtractingIterator() {
   }
 
   // Handle the multi-sample case.
-  if (counts().has_value() || MountExistingCountsStorage()) {
-    return std::make_unique<SampleVectorIterator<true>>(*counts(),
+  if (has_counts()) {
+    return std::make_unique<SampleVectorIterator<true>>(counts_.as_span(),
                                                         bucket_ranges_);
   }
 
@@ -281,8 +255,8 @@ std::unique_ptr<SampleCountIterator> SampleVectorBase::ExtractingIterator() {
       base::span<HistogramBase::AtomicCount>(), bucket_ranges_);
 }
 
-bool SampleVectorBase::AddSubtractImpl(SampleCountIterator* iter,
-                                       HistogramSamples::Operator op) {
+bool SampleVector::AddSubtractImpl(SampleCountIterator* iter,
+                                   HistogramSamples::Operator op) {
   // Stop now if there's nothing to do.
   if (iter->Done()) {
     return true;
@@ -300,7 +274,7 @@ bool SampleVectorBase::AddSubtractImpl(SampleCountIterator* iter,
 
   // Single-value storage is possible if there is no counts storage and the
   // retrieved entry is the only one in the iterator.
-  if (!counts().has_value()) {
+  if (!has_counts()) {
     if (iter->Done()) {
       // Don't call AccumulateSingleSample because that updates sum and count
       // which was already done by the caller of this method.
@@ -308,7 +282,7 @@ bool SampleVectorBase::AddSubtractImpl(SampleCountIterator* iter,
               dest_index, op == HistogramSamples::ADD ? count : -count)) {
         // Handle race-condition that mounted counts storage between above and
         // here.
-        if (counts().has_value()) {
+        if (has_counts()) {
           MoveSingleSampleToCounts();
         }
         return true;
@@ -316,14 +290,14 @@ bool SampleVectorBase::AddSubtractImpl(SampleCountIterator* iter,
     }
 
     // The counts storage will be needed to hold the multiple incoming values.
-    MountCountsStorageAndMoveSingleSample();
+    EnsureCounts();
   }
 
   // Go through the iterator and add the counts into correct bucket.
   while (true) {
     // Sample's bucket matches exactly. Adjust count.
     subtle::NoBarrier_AtomicIncrement(
-        &counts_at(dest_index), op == HistogramSamples::ADD ? count : -count);
+        &counts_[dest_index], op == HistogramSamples::ADD ? count : -count);
     if (iter->Done()) {
       return true;
     }
@@ -336,7 +310,7 @@ bool SampleVectorBase::AddSubtractImpl(SampleCountIterator* iter,
   }
 }
 
-size_t SampleVectorBase::GetDestinationBucketIndexAndCount(
+size_t SampleVector::GetDestinationBucketIndexAndCount(
     SampleCountIterator& iter,
     HistogramBase::Count32* count) {
   Sample32 min;
@@ -350,15 +324,13 @@ size_t SampleVectorBase::GetDestinationBucketIndexAndCount(
     bucket_index = GetBucketIndex(min);
   }
 
-  // We expect buckets to match between source and destination. If they don't,
-  // we may be trying to merge a different version of a histogram (e.g. two
-  // .pma files from different versions of the code), which is not supported.
-  // We drop the data from the iter in that case.
+  // Reject incoming samples if the source and destination disagree about
+  // bucket boundaries.
   // Technically, this codepath could result in data being partially merged -
   // i.e. if the buckets at the beginning of iter match, but later ones don't.
   // As we expect this to be very rare, we intentionally don't handle it to
   // avoid having to do two iterations through the buckets in AddSubtractImpl().
-  if (bucket_index >= counts_size() ||
+  if (bucket_index >= bucket_count() ||
       min != bucket_ranges_->range(bucket_index) ||
       max != bucket_ranges_->range(bucket_index + 1)) {
     return SIZE_MAX;
@@ -369,7 +341,7 @@ size_t SampleVectorBase::GetDestinationBucketIndexAndCount(
 // Uses simple binary search or calculates the index directly if it's an "exact"
 // linear histogram. This is very general, but there are better approaches if we
 // knew that the buckets were linearly distributed.
-size_t SampleVectorBase::GetBucketIndex(Sample32 value) const {
+size_t SampleVector::GetBucketIndex(Sample32 value) const {
   size_t bucket_count = bucket_ranges_->bucket_count();
   CHECK_GE(value, bucket_ranges_->range(0));
   CHECK_LT(value, bucket_ranges_->range(bucket_count));
@@ -411,8 +383,8 @@ size_t SampleVectorBase::GetBucketIndex(Sample32 value) const {
   return mid;
 }
 
-void SampleVectorBase::MoveSingleSampleToCounts() {
-  DCHECK(counts().has_value());
+void SampleVector::MoveSingleSampleToCounts() {
+  DCHECK(has_counts());
 
   // Disable the single-sample since there is now counts storage for the data.
   SingleSample sample = single_sample().ExtractAndDisable();
@@ -425,47 +397,31 @@ void SampleVectorBase::MoveSingleSampleToCounts() {
 
   // Stop here if the sample bucket would be out of range for the AtomicCount
   // array.
-  if (sample.bucket >= counts_size()) {
+  if (sample.bucket >= bucket_count()) {
     return;
   }
 
   // Move the value into storage. Sum and redundant-count already account
   // for this entry so no need to call IncreaseSumAndCount().
-  subtle::NoBarrier_AtomicIncrement(&counts_at(sample.bucket), sample.count);
+  subtle::NoBarrier_AtomicIncrement(&counts_[sample.bucket], sample.count);
 }
 
-void SampleVectorBase::MountCountsStorageAndMoveSingleSample() {
-  if (counts_data_.load(std::memory_order_relaxed) == nullptr) {
-    // There are many SampleVector objects and the lock is needed very
-    // infrequently (just when advancing from single-sample to multi-sample) so
-    // define a single, global lock that all can use. This lock only prevents
-    // concurrent entry into the code below; access and updates to
-    // |counts_data_| still requires atomic operations.
-    static base::NoDestructor<Lock> counts_lock;
+void SampleVector::EnsureCounts() {
+  // Only promotion from the inline sample needs serialization. The lock is
+  // shared across histograms and never taken for subsequent accumulations.
+  static base::NoDestructor<Lock> counts_lock;
+  {
     AutoLock lock(*counts_lock);
-    if (counts_data_.load(std::memory_order_relaxed) == nullptr) {
-      // Create the actual counts storage while the above lock is acquired.
-      span<HistogramBase::Count32> counts = CreateCountsStorageWhileLocked();
-      // Point |counts()| to the newly created storage. This is done while
-      // locked to prevent possible concurrent calls to CreateCountsStorage
-      // but, between that call and here, other threads could notice the
-      // existence of the storage and race with this to set_counts(). That's
-      // okay because (a) it's atomic and (b) it always writes the same value.
-      set_counts(counts);
+    if (!has_counts_.load(std::memory_order_relaxed)) {
+      counts_ = HeapArray<HistogramBase::AtomicCount>::WithSize(bucket_count());
+      has_counts_.store(true, std::memory_order_release);
     }
   }
-
-  // Move any single-sample into the newly mounted storage.
   MoveSingleSampleToCounts();
 }
 
 SampleVector::SampleVector(const BucketRanges* bucket_ranges)
     : SampleVector(0, bucket_ranges) {}
-
-SampleVector::SampleVector(uint64_t id, const BucketRanges* bucket_ranges)
-    : SampleVectorBase(id, std::make_unique<LocalMetadata>(), bucket_ranges) {}
-
-SampleVector::~SampleVector() = default;
 
 bool SampleVector::IsDefinitelyEmpty() const {
   // If we are still using SingleSample, and it has a count of 0, then |this|
@@ -474,14 +430,9 @@ bool SampleVector::IsDefinitelyEmpty() const {
   // counts array and all the bucket counts are 0). If we are wrong, this will
   // just make the caller perform some extra work thinking that |this| is
   // non-empty.
-  AtomicSingleSample sample = single_sample();
+  const AtomicSingleSample& sample = single_sample();
   return HistogramSamples::IsDefinitelyEmpty() && !sample.IsDisabled() &&
          sample.Load().count == 0;
-}
-
-bool SampleVector::MountExistingCountsStorage() const {
-  // There is never any existing storage other than what is already in use.
-  return counts().has_value();
 }
 
 std::string SampleVector::GetAsciiHeader(std::string_view histogram_name,
@@ -579,156 +530,6 @@ void SampleVector::WriteAsciiBucketContext(int64_t past,
     double percentage = past / scaled_sum;
     StringAppendF(output, " {%3.1f%%}", percentage);
   }
-}
-
-span<HistogramBase::AtomicCount>
-SampleVector::CreateCountsStorageWhileLocked() {
-  local_counts_.resize(counts_size());
-  return local_counts_;
-}
-
-PersistentSampleVector::PersistentSampleVector(
-    std::string_view name,
-    uint64_t id,
-    const BucketRanges* bucket_ranges,
-    Metadata* meta,
-    const DelayedPersistentAllocation& counts)
-    : SampleVectorBase(id, meta, bucket_ranges), persistent_counts_(counts) {
-  // Only mount the full storage if the single-sample has been disabled.
-  // Otherwise, it is possible for this object instance to start using (empty)
-  // storage that was created incidentally while another instance continues to
-  // update to the single sample. This "incidental creation" can happen because
-  // the memory is a DelayedPersistentAllocation which allows multiple memory
-  // blocks within it and applies an all-or-nothing approach to the allocation.
-  // Thus, a request elsewhere for one of the _other_ blocks would make _this_
-  // block available even though nothing has explicitly requested it.
-  //
-  // Note that it's not possible for the ctor to mount existing storage and
-  // move any single-sample to it because sometimes the persistent memory is
-  // read-only. Only non-const methods (which assume that memory is read/write)
-  // can do that.
-  if (single_sample().IsDisabled()) {
-    const auto result = MountExistingCountsStorageImpl();
-
-    // Record the result of MountExistingCountsStorageImpl() to the
-    // kMountExistingCountsStorageResult histogram so that we can see how often
-    // the call to MountExistingCountsStorageImpl() fails.
-    //
-    // See crbug.com/410544723
-    //
-    // Recording a histogram here is safe for re-entrancy because the act of
-    // recording the histogram will either:
-    // * Create a new histogram with no pre-existing samples, so the above check
-    //   for `single_sample().IsDisabled()` will be `false` when reached; or,
-    // * Find the existing histogram, without calling this constructor.
-    RecordMountExistingCountsStorageResult(result);
-
-    // We're trying to understand how/why the call to MountExistingCountsStorage
-    // sometimes fails. We've seen enough examples of kNothingToRead to suggest
-    // that this specific failure is not strongly associated with any particular
-    // historam being recovered; so, we don't need to collect any further crash
-    // dumps for that outcome. We haven't seen many examples of kCorrupt, so we
-    // continue to collect those.
-    // TODO: crbug.com/410544723 - Remove crash keys and DumpWithoutCrashing
-    // once investigation is complete.
-    if (result != MountExistingCountsStorageResult::kSucceeded &&
-        result != MountExistingCountsStorageResult::kNothingToRead) {
-      SCOPED_CRASH_KEY_STRING64("PSV", "name", name);
-      SCOPED_CRASH_KEY_NUMBER("PSV", "counts_ref",
-                              persistent_counts_.reference());
-      debug::DumpWithoutCrashing();
-    }
-  }
-}
-
-PersistentSampleVector::~PersistentSampleVector() = default;
-
-bool PersistentSampleVector::IsDefinitelyEmpty() const {
-  // Not implemented.
-  NOTREACHED();
-}
-
-// static
-constinit std::atomic_uintptr_t
-    PersistentSampleVector::atomic_histogram_pointer{0};
-
-// static
-void PersistentSampleVector::ResetMountExistingCountsStorageResultForTesting() {
-  atomic_histogram_pointer.store(0, std::memory_order_release);
-}
-
-// static
-void PersistentSampleVector::RecordMountExistingCountsStorageResult(
-    MountExistingCountsStorageResult result) {
-  static constexpr auto boundary = static_cast<base::HistogramBase::Sample32>(
-      MountExistingCountsStorageResult::kMaxValue);
-  // This method is the functional and performance equivalent of:
-  //
-  //   UMA_HISTOGRAM_ENUMERATION(kMountExistingCountsStorageResult, result);
-  //
-  // The UMA_HISTOGRAM_ENUMERATION macro hides the static pointer used to cache
-  // the histogram pointer. We need to be able to reset the cached histogram
-  // pointer for testing so we have extracted the histogram pointer to a static
-  // member and used HISTOGRAM_POINTER_USE macro to complete the implementation,
-  // which is ultimately what UMA_HISTOGRAM_ENUMERATION macro does.
-  HISTOGRAM_POINTER_USE(
-      std::addressof(atomic_histogram_pointer),
-      kMountExistingCountsStorageResult,
-      Add(static_cast<base::HistogramBase::Sample32>(result)),
-      base::LinearHistogram::FactoryGet(
-          kMountExistingCountsStorageResult, 1, boundary, boundary + 1,
-          base::HistogramBase::kUmaTargetedHistogramFlag));
-}
-
-PersistentSampleVector::MountExistingCountsStorageResult
-PersistentSampleVector::MountExistingCountsStorageImpl() const {
-  // There is no early exit if counts is not yet mounted because, given that
-  // this is a virtual function, it's more efficient to do that at the call-
-  // site. There is no danger, however, should this get called anyway (perhaps
-  // because of a race condition) because at worst the `counts_data_` and
-  // `counts_size_` members would be over-written (in an atomic manner)
-  // with the exact same values.
-
-  if (!persistent_counts_.reference()) {
-    return MountExistingCountsStorageResult::kNothingToRead;
-  }
-
-  // Mount the counts array in position. This shouldn't fail but can if the
-  // data is corrupt or incomplete.
-  span<HistogramBase::AtomicCount> mem =
-      persistent_counts_.Get<HistogramBase::AtomicCount>();
-  if (mem.empty()) {
-    return MountExistingCountsStorageResult::kCorrupt;
-  }
-  // Uses a span that only covers the counts the SampleVector should have
-  // access to, which can be a subset of the entire persistent allocation.
-  set_counts(mem.first(counts_size()));
-  return MountExistingCountsStorageResult::kSucceeded;
-}
-
-bool PersistentSampleVector::MountExistingCountsStorage() const {
-  return MountExistingCountsStorageImpl() ==
-         MountExistingCountsStorageResult::kSucceeded;
-}
-
-span<HistogramBase::AtomicCount>
-PersistentSampleVector::CreateCountsStorageWhileLocked() {
-  span<HistogramBase::AtomicCount> mem =
-      persistent_counts_.Get<HistogramBase::AtomicCount>();
-  if (mem.empty()) {
-    // The above shouldn't fail but can if Bad Things(tm) are occurring in
-    // the persistent allocator. Crashing isn't a good option so instead
-    // just allocate something from the heap that we will leak and return that.
-    // There will be no sharing or persistence but worse things are already
-    // happening.
-    auto array = HeapArray<HistogramBase::AtomicCount>::WithSize(counts_size());
-    ANNOTATE_LEAKING_OBJECT_PTR(array.data());
-    return std::move(array).leak();
-  }
-
-  // Returns a span that only covers the counts the SampleVector should have
-  // access to, which can be a subset of the entire persistent allocation.
-  return mem.first(counts_size());
 }
 
 }  // namespace base

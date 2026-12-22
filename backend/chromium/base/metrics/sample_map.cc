@@ -11,6 +11,7 @@
 #include "base/metrics/histogram_base.h"
 #include "base/metrics/histogram_samples.h"
 #include "base/metrics/sample_map_iterator.h"
+#include "base/numerics/safe_conversions.h"
 #include "base/numerics/wrapping_math.h"
 
 namespace base {
@@ -18,17 +19,12 @@ namespace base {
 using Count32 = HistogramBase::Count32;
 using Sample32 = HistogramBase::Sample32;
 
-SampleMap::SampleMap(uint64_t id)
-    : HistogramSamples(id, std::make_unique<LocalMetadata>()) {}
+SampleMap::SampleMap(uint64_t id) : HistogramSamples(id) {}
 
 SampleMap::~SampleMap() = default;
 
 void SampleMap::Accumulate(Sample32 value, Count32 count) {
-  // We do not have to do the following atomically -- if the caller needs
-  // thread safety, they should use a lock. And since this is in local memory,
-  // if a lock is used, we know the value would not be concurrently modified
-  // by a different process (in contrast to PersistentSampleMap, where the
-  // value in shared memory may be modified concurrently by a subprocess).
+  // Shared maps are protected by the owning SparseHistogram lock.
   sample_counts_[value] += count;
   IncreaseSumAndCount(strict_cast<int64_t>(count) * value, count);
 }
@@ -78,11 +74,6 @@ bool SampleMap::AddSubtractImpl(SampleCountIterator* iter, Operator op) {
     // Note that we do not need to check that count != 0, since Next() above
     // will skip empty buckets.
 
-    // We do not have to do the following atomically -- if the caller needs
-    // thread safety, they should use a lock. And since this is in local memory,
-    // if a lock is used, we know the value would not be concurrently modified
-    // by a different process (in contrast to PersistentSampleMap, where the
-    // value in shared memory may be modified concurrently by a subprocess).
     Count32& sample_ref = sample_counts_[min];
     if (op == HistogramSamples::ADD) {
       sample_ref = base::WrappingAdd(sample_ref, count);

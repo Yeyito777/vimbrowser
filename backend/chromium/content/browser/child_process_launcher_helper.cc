@@ -69,9 +69,8 @@ void TransferSharedMemorySwitchDescriptor(
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
 }
 
-// Update the process launch parameters to transmit the field trial shared
-// memory handle to the child process via the command line.
-void PassFieldTrialSharedMemoryHandle(
+// Launch children with the browser's resolved feature overrides.
+void PassFeatureOverrides(
     base::CommandLine& command_line,
     base::LaunchOptions* launch_options,
     [[maybe_unused]] FileMappedForLaunch* files_to_register) {
@@ -247,8 +246,7 @@ void ChildProcessLauncherHelper::LaunchOnLauncherThread() {
     }
   }
 
-  PassFieldTrialSharedMemoryHandle(*command_line(), options_ptr,
-                                   files_to_register.get());
+  PassFeatureOverrides(*command_line(), options_ptr, files_to_register.get());
   PassStartupTracingConfigSharedMemoryHandle(
       tracing_config_memory_region_ ? &tracing_config_memory_region_->data
                                     : nullptr,

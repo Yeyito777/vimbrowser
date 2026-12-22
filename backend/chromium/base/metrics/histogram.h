@@ -82,6 +82,8 @@
 #include "base/metrics/bucket_ranges.h"
 #include "base/metrics/histogram_base.h"
 #include "base/metrics/histogram_samples.h"
+#include "base/metrics/sample_vector.h"
+#include "base/synchronization/lock.h"
 #include "base/time/time.h"
 #include "base/values.h"
 
@@ -89,14 +91,11 @@ namespace base {
 
 class BooleanHistogram;
 class CustomHistogram;
-class DelayedPersistentAllocation;
 class Histogram;
 class HistogramTest;
 class LinearHistogram;
 class Pickle;
 class PickleIterator;
-class SampleVector;
-class SampleVectorBase;
 
 class BASE_EXPORT Histogram : public HistogramBase {
  public:
@@ -174,15 +173,6 @@ class BASE_EXPORT Histogram : public HistogramBase {
                                                    size_t bucket_count,
                                                    int32_t flags);
 
-  // Create a histogram using data in persistent storage.
-  static std::unique_ptr<HistogramBase> PersistentCreate(
-      DurableStringView durable_name,
-      const BucketRanges* ranges,
-      const DelayedPersistentAllocation& counts,
-      const DelayedPersistentAllocation& logged_counts,
-      HistogramSamples::Metadata* meta,
-      HistogramSamples::Metadata* logged_meta);
-
   static void InitializeBucketRanges(Sample32 minimum,
                                      Sample32 maximum,
                                      BucketRanges* ranges);
@@ -240,38 +230,25 @@ class BASE_EXPORT Histogram : public HistogramBase {
   void Add(Sample32 value) override;
   void AddCount(Sample32 value, int count) override;
   std::unique_ptr<HistogramSamples> SnapshotSamples() const override;
-  std::unique_ptr<HistogramSamples> SnapshotUnloggedSamples() const override;
-  void MarkSamplesAsLogged(const HistogramSamples& samples) final;
   std::unique_ptr<HistogramSamples> SnapshotDelta() override;
-  std::unique_ptr<HistogramSamples> SnapshotFinalDelta() const override;
   bool AddSamples(const HistogramSamples& samples) override;
   bool AddSamplesFromPickle(base::PickleIterator* iter) override;
   base::DictValue ToGraphDict() const override;
 
  protected:
-  // This class, defined entirely within the .cc file, contains all the
-  // common logic for building a Histogram and can be overridden by more
-  // specific types to alter details of how the creation is done. It is
-  // defined as an embedded class (rather than an anonymous one) so it
-  // can access the protected constructors.
-  class Factory;
+  static HistogramBase* FindOrCreate(std::string_view name,
+                                     HistogramType type,
+                                     Sample32 minimum,
+                                     Sample32 maximum,
+                                     size_t bucket_count,
+                                     int32_t flags,
+                                     span<const Sample32> custom_ranges = {});
 
   // |ranges| should contain the underflow and overflow buckets. See top
   // comments for example.
-  Histogram(DurableStringView durable_name, const BucketRanges* ranges);
-
-  // Traditionally, histograms allocate their own memory for the bucket
-  // vector but "shared" histograms use memory regions allocated from a
-  // special memory segment that is passed in here.  It is assumed that
-  // the life of this memory is managed externally and exceeds the lifetime
-  // of this object. Practically, this memory is never released until the
-  // process exits and the OS cleans it up.
   Histogram(DurableStringView durable_name,
-            const BucketRanges* ranges,
-            const DelayedPersistentAllocation& counts,
-            const DelayedPersistentAllocation& logged_counts,
-            HistogramSamples::Metadata* meta,
-            HistogramSamples::Metadata* logged_meta);
+            uint64_t name_hash,
+            const BucketRanges* ranges);
 
   // HistogramBase implementation:
   void SerializeInfoImpl(base::Pickle* pickle) const override;
@@ -310,31 +287,16 @@ class BASE_EXPORT Histogram : public HistogramBase {
       size_t bucket_count,
       int32_t flags);
 
-  // Create a snapshot containing all samples (both logged and unlogged).
-  // Implementation of SnapshotSamples method with a more specific type for
-  // internal use.
-  std::unique_ptr<SampleVector> SnapshotAllSamples() const;
-
-  // Returns a copy of unlogged samples as the underlying SampleVector class,
-  // instead of the HistogramSamples base class. Used for tests and to avoid
-  // virtual dispatch from some callsites.
-  std::unique_ptr<SampleVector> SnapshotUnloggedSamplesImpl() const;
-
   // Writes the type, min, max, and bucket count information of the histogram in
   // |params|.
   DictValue GetParameters() const override;
 
-  // Samples that have not yet been logged with SnapshotDelta().
-  std::unique_ptr<SampleVectorBase> unlogged_samples_;
-
-  // Accumulation of all samples that have been logged with SnapshotDelta().
-  std::unique_ptr<SampleVectorBase> logged_samples_;
-
-#if DCHECK_IS_ON()  // Don't waste memory if it won't be used.
-  // Flag to indicate if PrepareFinalDelta has been previously called. It is
-  // used to DCHECK that a final delta is not created multiple times.
-  mutable bool final_delta_created_ = false;
-#endif
+  // Writers use the inline vector's atomic counters. Only readers need to
+  // serialize moving a delta into the exported total. Most histograms are
+  // never exported, so they never allocate a second vector.
+  SampleVector samples_;
+  mutable Lock snapshot_lock_;
+  std::unique_ptr<SampleVector> exported_ GUARDED_BY(snapshot_lock_);
 };
 
 //------------------------------------------------------------------------------
@@ -386,15 +348,6 @@ class BASE_EXPORT LinearHistogram : public Histogram {
                                        size_t bucket_count,
                                        int32_t flags);
 
-  // Create a histogram using data in persistent storage.
-  static std::unique_ptr<HistogramBase> PersistentCreate(
-      DurableStringView durable_name,
-      const BucketRanges* ranges,
-      const DelayedPersistentAllocation& counts,
-      const DelayedPersistentAllocation& logged_counts,
-      HistogramSamples::Metadata* meta,
-      HistogramSamples::Metadata* logged_meta);
-
   struct DescriptionPair {
     Sample32 sample;
     const char* description;  // Null means end of a list of pairs.
@@ -408,16 +361,11 @@ class BASE_EXPORT LinearHistogram : public Histogram {
   HistogramType GetHistogramType() const override;
 
  protected:
-  class Factory;
-
-  LinearHistogram(DurableStringView durable_name, const BucketRanges* ranges);
+  friend class Histogram;
 
   LinearHistogram(DurableStringView durable_name,
-                  const BucketRanges* ranges,
-                  const DelayedPersistentAllocation& counts,
-                  const DelayedPersistentAllocation& logged_counts,
-                  HistogramSamples::Metadata* meta,
-                  HistogramSamples::Metadata* logged_meta);
+                  uint64_t name_hash,
+                  const BucketRanges* ranges);
 
  private:
   friend BASE_EXPORT HistogramBase* DeserializeHistogramInfo(
@@ -522,31 +470,17 @@ class BASE_EXPORT BooleanHistogram : public LinearHistogram {
   BooleanHistogram(const BooleanHistogram&) = delete;
   BooleanHistogram& operator=(const BooleanHistogram&) = delete;
 
-  // Create a histogram using data in persistent storage.
-  static std::unique_ptr<HistogramBase> PersistentCreate(
-      DurableStringView durable_name,
-      const BucketRanges* ranges,
-      const DelayedPersistentAllocation& counts,
-      const DelayedPersistentAllocation& logged_counts,
-      HistogramSamples::Metadata* meta,
-      HistogramSamples::Metadata* logged_meta);
-
   HistogramType GetHistogramType() const override;
 
- protected:
-  class Factory;
-
  private:
+  friend class Histogram;
+
   static HistogramBase* FactoryGetInternal(std::string_view name,
                                            int32_t flags);
 
-  BooleanHistogram(DurableStringView durable_name, const BucketRanges* ranges);
   BooleanHistogram(DurableStringView durable_name,
-                   const BucketRanges* ranges,
-                   const DelayedPersistentAllocation& counts,
-                   const DelayedPersistentAllocation& logged_counts,
-                   HistogramSamples::Metadata* meta,
-                   HistogramSamples::Metadata* logged_meta);
+                   uint64_t name_hash,
+                   const BucketRanges* ranges);
 
   friend BASE_EXPORT HistogramBase* DeserializeHistogramInfo(
       base::PickleIterator* iter,
@@ -581,15 +515,6 @@ class BASE_EXPORT CustomHistogram : public Histogram {
   CustomHistogram(const CustomHistogram&) = delete;
   CustomHistogram& operator=(const CustomHistogram&) = delete;
 
-  // Create a histogram using data in persistent storage.
-  static std::unique_ptr<HistogramBase> PersistentCreate(
-      DurableStringView durable_name,
-      const BucketRanges* ranges,
-      const DelayedPersistentAllocation& counts,
-      const DelayedPersistentAllocation& logged_counts,
-      HistogramSamples::Metadata* meta,
-      HistogramSamples::Metadata* logged_meta);
-
   // Overridden from Histogram:
   HistogramType GetHistogramType() const override;
 
@@ -602,16 +527,11 @@ class BASE_EXPORT CustomHistogram : public Histogram {
       base::span<const Sample32> values);
 
  protected:
-  class Factory;
-
-  CustomHistogram(DurableStringView durable_name, const BucketRanges* ranges);
+  friend class Histogram;
 
   CustomHistogram(DurableStringView durable_name,
-                  const BucketRanges* ranges,
-                  const DelayedPersistentAllocation& counts,
-                  const DelayedPersistentAllocation& logged_counts,
-                  HistogramSamples::Metadata* meta,
-                  HistogramSamples::Metadata* logged_meta);
+                  uint64_t name_hash,
+                  const BucketRanges* ranges);
 
   // HistogramBase implementation:
   void SerializeInfoImpl(base::Pickle* pickle) const override;

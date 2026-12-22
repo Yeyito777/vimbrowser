@@ -7,22 +7,18 @@
 
 #include <stdint.h>
 
-#include <atomic>
 #include <type_traits>
 #include <utility>
 
 #include "base/check.h"
-#include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_base.h"
 #include "base/metrics/histogram_samples.h"
-#include "base/types/to_address.h"
 
 namespace base {
 
 // An iterator for going through a SampleMap. `MapT` is the underlying map type
 // that stores the counts. `support_extraction` should be true iff the caller
-// wants this iterator to support extracting the values. If the counts are
-// pointers, accesses to them will be atomic; see `kUseAtomicOps` below.
+// wants extraction to reset each visited count.
 template <typename MapT, bool support_extraction>
 class SampleMapIterator : public SampleCountIterator {
  private:
@@ -58,9 +54,9 @@ class SampleMapIterator : public SampleCountIterator {
     *min = iter_->first;
     *max = int64_t{iter_->first} + 1;
     if constexpr (support_extraction) {
-      *count = Exchange();
+      *count = std::exchange(iter_->second, 0);
     } else {
-      *count = Load();
+      *count = iter_->second;
     }
   }
 
@@ -69,36 +65,9 @@ class SampleMapIterator : public SampleCountIterator {
                                typename T::iterator,
                                typename T::const_iterator>;
 
-  // If the counts are pointers, assume they may live in shared memory, which
-  // means accesses to them must be atomic, since other processes may attempt to
-  // concurrently modify their values. (Note that a lock wouldn't help here,
-  // since said other processes would not be aware of our lock.) If they are
-  // values, we don't bother with atomic ops; callers who want thread-safety can
-  // use locking.
-  static constexpr bool kUseAtomicOps =
-      IsPointerOrRawPtr<typename T::mapped_type>;
-
   void SkipEmptyBuckets() {
-    while (!Done() && Load() == 0) {
+    while (!Done() && iter_->second == 0) {
       ++iter_;
-    }
-  }
-
-  HistogramBase::Count32 Load() const {
-    if constexpr (kUseAtomicOps) {
-      return iter_->second->load(std::memory_order_relaxed);
-    } else {
-      return iter_->second;
-    }
-  }
-
-  HistogramBase::Count32 Exchange() const
-    requires support_extraction
-  {
-    if constexpr (kUseAtomicOps) {
-      return iter_->second->exchange(0, std::memory_order_relaxed);
-    } else {
-      return std::exchange(iter_->second, 0);
     }
   }
 

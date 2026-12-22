@@ -39,10 +39,7 @@ class BASE_EXPORT DummyHistogram : public HistogramBase {
   bool AddSamples(const HistogramSamples& samples) override;
   bool AddSamplesFromPickle(PickleIterator* iter) override;
   std::unique_ptr<HistogramSamples> SnapshotSamples() const override;
-  std::unique_ptr<HistogramSamples> SnapshotUnloggedSamples() const override;
-  void MarkSamplesAsLogged(const HistogramSamples& samples) override {}
   std::unique_ptr<HistogramSamples> SnapshotDelta() override;
-  std::unique_ptr<HistogramSamples> SnapshotFinalDelta() const override;
   void WriteAscii(std::string* output) const override {}
   DictValue ToGraphDict() const override;
 
