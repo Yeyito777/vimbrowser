@@ -41,7 +41,6 @@
 #include "components/services/app_service/public/cpp/icon_info.h"
 #include "components/services/app_service/public/cpp/protocol_handler_info.h"
 #include "components/services/app_service/public/cpp/share_target.h"
-#include "components/sync/model/string_ordinal.h"
 #include "components/sync/protocol/web_app_specifics.pb.h"
 #include "components/webapps/common/web_app_id.h"
 #include "third_party/blink/public/common/manifest/manifest.h"
@@ -56,7 +55,6 @@ enum class WebappInstallSource;
 namespace web_app {
 class UrlPatternWithRegexMatcher;
 class WebAppScope;
-class WebAppSyncBridge;
 
 class InstalledByPassKey {
   friend std::unique_ptr<WebApp> ParseWebAppProto(
@@ -132,13 +130,6 @@ class WebApp {
 
   const std::vector<DisplayOverride>& display_mode_override() const {
     return display_mode_override_;
-  }
-
-  syncer::StringOrdinal user_page_ordinal() const {
-    return syncer::StringOrdinal(sync_proto().user_page_ordinal());
-  }
-  syncer::StringOrdinal user_launch_ordinal() const {
-    return syncer::StringOrdinal(sync_proto().user_launch_ordinal());
   }
 
   const std::optional<WebAppChromeOsData>& chromeos_data() const {
@@ -595,20 +586,6 @@ class WebApp {
       sync_pb::WebAppSpecifics::UserDisplayMode display_mode);
   void UpdateCrOsUserDisplayModeInSyncProto(
       sync_pb::WebAppSpecifics::UserDisplayMode display_mode);
-  void SetUserPageOrdinal(syncer::StringOrdinal page_ordinal);
-  void SetUserLaunchOrdinal(syncer::StringOrdinal launch_ordinal);
-
-  // Makes sure that the app being constructed from sync has valid data.
-  // This will not CHECK-fail if the resolved manifest id doesn't match this
-  // app, and instead output the WebApp.ApplySyncDataToApp.ManifestIdMatch
-  // metric.
-  // It will CHECK-fail if the incoming sync proto doesn't have the
-  // relative_manifest_id field set, as that is a true failure case, because the
-  // WebAppSyncBridge takes care of adding that to the sync proto.
-  void MergeDataFromSyncSystem(
-      const sync_pb::WebAppSpecifics& incoming_sync,
-      base::PassKey<WebAppSyncBridge> sync_bridge_pass_key);
-
   // For logging and debug purposes.
   bool operator==(const WebApp&) const;
 
@@ -619,11 +596,6 @@ class WebApp {
   base::Value AsDebugValue() const;
 
  private:
-  friend class WebAppDatabase;
-  friend std::unique_ptr<WebApp> ParseWebAppProto(
-      const proto::WebApp& proto,
-      const webapps::AppId& expected_app_id);
-  friend std::unique_ptr<proto::WebApp> WebAppToProto(const WebApp& web_app);
   friend std::ostream& operator<<(std::ostream&, const WebApp&);
 
   // This shouldn't be a public API. If the `manifest_id` needs to be set for a
@@ -749,8 +721,6 @@ class WebApp {
   // New fields must be added to:
   //  - |operator==|
   //  - AsDebugValue()
-  //  - WebAppDatabaseSerialization::ParseWebAppProto()
-  //  - WebAppDatabaseSerialization::WebAppToProto()
   //  - CreateRandomWebApp()
   //  - web_app.proto
   // If parsed from manifest, also add to:

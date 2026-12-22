@@ -17,7 +17,6 @@ class WebAppInstallFinalizer;
 class WebAppInstallManager;
 class WebAppLockManager;
 class WebAppRegistrar;
-class WebAppSyncBridge;
 class WebAppTranslationManager;
 class WebAppUiManager;
 
@@ -38,8 +37,6 @@ class WithAppResources {
   IsolatedWebAppDevInstallManager& isolated_web_app_dev_install_manager();
   // Will CHECK-fail if accessed before the lock is granted.
   WebAppRegistrar& registrar();
-  // Will CHECK-fail if accessed before the lock is granted.
-  WebAppSyncBridge& sync_bridge();
   // Will CHECK-fail if accessed before the lock is granted.
   WebAppInstallFinalizer& install_finalizer();
   // Will CHECK-fail if accessed before the lock is granted.

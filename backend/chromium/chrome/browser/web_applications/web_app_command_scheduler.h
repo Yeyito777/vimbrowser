@@ -92,9 +92,6 @@ struct WebAppIconDiagnosticResult;
 struct WebAppInstallInfo;
 
 
-#if BUILDFLAG(IS_MAC)
-enum class RewriteIconResult;
-#endif  // BUILDFLAG(IS_MAC)
 // The command scheduler is the main API to access the web app system. The
 // scheduler internally ensures:
 // * Operations occur after the WebAppProvider is ready (so you don't have to
@@ -357,13 +354,6 @@ class WebAppCommandScheduler {
           callback,
       const base::Location& location = FROM_HERE);
 
-  // Installs a web app using data from a sync update. It first tries to fetch a
-  // live manifest from the app's start URL. If that fails, it falls back to
-  // using the information from the sync data to ensure the app is installed.
-  void InstallFromSync(const WebApp& web_app,
-                       OnceInstallCallback callback,
-                       const base::Location& location = FROM_HERE);
-
   // Removes an `install_url` associated with a given `install_source` for an
   // app. If `app_id` is not provided, it will act on the first matching app.
   // If this is the last install URL for that source, the source is removed. If
@@ -415,21 +405,6 @@ class WebAppCommandScheduler {
   void UninstallAllUserInstalledWebApps(
       webapps::WebappUninstallSource uninstall_source,
       UninstallAllUserInstalledWebAppsCallback callback,
-      const base::Location& location = FROM_HERE);
-
-  // Completely removes the web app from the database by removing all management
-  // types. This is a destructive operation and should be used with caution.
-  // RemoveInstallUrlMaybeUninstall(), RemoveInstallManagementMaybeUninstall(),
-  // RemoveUserUninstallableManagements() or UninstallAllUserInstalledWebApps()
-  // instead.
-  // Currently, only the WebAppSyncBridge is allowed to invoke this for
-  // uninstalling web apps, since it is safe to assume that apps marked with
-  // `is_uninstalling` set to true can be fully removed from the registry.
-  void RemoveAllManagementTypesAndUninstall(
-      base::PassKey<WebAppSyncBridge>,
-      const webapps::AppId& app_id,
-      webapps::WebappUninstallSource uninstall_source,
-      UninstallCallback callback,
       const base::Location& location = FROM_HERE);
 
   // Sets whether the web app should run on OS login, according to `login_mode`.
@@ -577,16 +552,6 @@ class WebAppCommandScheduler {
                           mojom::UserDisplayMode user_display_mode,
                           base::OnceClosure callback,
                           const base::Location& location = FROM_HERE);
-
-#if BUILDFLAG(IS_MAC)
-  // Rewrites icons for an app if and only if it is a DIY app, where this
-  // operation has not yet occurred. This will set
-  // `WebApp::diy_app_icons_masked_on_mac()` to true when
-  // complete.
-  void RewriteDiyIcons(const webapps::AppId& app_id,
-                       base::OnceCallback<void(RewriteIconResult)> callback,
-                       const base::Location& location = FROM_HERE);
-#endif  // BUILDFLAG(IS_MAC)
 
   // Finds web apps that share the same install URLs (possibly across different
   // install sources) and dedupes the install URL configs into the most

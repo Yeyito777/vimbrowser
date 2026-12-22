@@ -36,8 +36,6 @@
 #include "chrome/browser/web_applications/os_integration/web_app_shortcut.h"  // nogncheck
 #include "chrome/browser/web_applications/os_integration/web_app_shortcut_linux.h"  // nogncheck
 #include "chrome/browser/web_applications/policy/web_app_policy_manager.h"  // nogncheck
-#include "chrome/browser/web_applications/preinstalled_web_app_manager.h"  // nogncheck
-#include "chrome/browser/web_applications/preinstalled_web_app_utils.h"  // nogncheck
 #include "chrome/browser/web_applications/sampling_metrics_provider.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_command_manager.h"  // nogncheck
@@ -48,8 +46,6 @@
 #include "chrome/browser/web_applications/web_app_provider.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_provider_factory.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_registrar.h"  // nogncheck
-#include "chrome/browser/web_applications/web_app_registry_update.h"  // nogncheck
-#include "chrome/browser/web_applications/web_app_sync_bridge.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_tab_helper.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_utils.h"  // nogncheck
 #include "build/build_config.h"
@@ -83,7 +79,6 @@ std::optional<webapps::AppId> web_app::GetWebAppForActiveTab(const Browser* brow
 bool web_app::HandleAppManagementLinkClickedInPageInfo(content::WebContents* web_contents) { return false; }
 bool web_app::IsNonLocallyInstalledAppWithUrlInScope(Profile* profile, const GURL& url) { return false; }
 bool web_app::IsRunOnOsLoginModeEnabledForAutostart(RunOnOsLoginMode login_mode) { return false; }
-void web_app::MarkAppAsMigratedToWebApp(Profile* profile, const std::string& app_id, bool was_migrated) {}
 void web_app::MaybeAddPinnedHomeTab(BrowserWindowInterface* browser, const std::string& app_id) {}
 std::unique_ptr<web_app::AppBrowserController> web_app::MaybeCreateAppBrowserController(BrowserWindowInterface* bwi) { return nullptr; }
 void web_app::OpenAppSettingsForInstalledRelatedApp(const webapps::AppId& app_id, Profile* profile) {}
@@ -92,7 +87,6 @@ void web_app::RemoveIsolatedWebAppBrowsingData(Profile* profile, const url::Orig
 BrowserWindowInterface* web_app::ReparentWebAppForActiveTab(Browser* browser) { return nullptr; }
 void web_app::ReparentWebContentsIntoBrowserImpl(Browser* source_browser, content::WebContents* contents, BrowserWindowInterface* target_browser, bool insert_as_pinned_home_tab) {}
 void web_app::ShowPwaInstallDialog(BrowserWindowInterface* bwi) {}
-bool web_app::WasAppMigratedToWebApp(Profile* profile, const std::string& app_id) { return false; }
 
 namespace apps {
 
@@ -135,8 +129,6 @@ void NavigationCapturingProcess::AfterWebContentsCreation(std::unique_ptr<Naviga
 NavigationCapturingProcess::MaybeNavigationCapturingOverride NavigationCapturingProcess::GetInitialNavigationParamsOverride(const NavigateParams& params) { return {}; }
 std::unique_ptr<NavigationCapturingProcess> NavigationCapturingProcess::MaybeHandleAppNavigation(const NavigateParams& navigate_params) { return {}; }
 void NavigationCapturingRedirectionThrottle::MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry) {}
-void PreinstalledWebAppManager::AddObserver(PreinstalledWebAppManager::Observer* observer) {}
-void PreinstalledWebAppManager::RemoveObserver(PreinstalledWebAppManager::Observer* observer) {}
 SamplingMetricsProvider::~SamplingMetricsProvider() = default;
 void SignedWebBundleMetadata::Create(Profile* profile, WebAppProvider* provider, const IsolatedWebAppUrlInfo& url_info, const IwaSourceBundleWithMode& source, SignedWebBundleMetadataCallback callback) {}
 SignedWebBundleMetadata::SignedWebBundleMetadata(const SignedWebBundleMetadata&) = default;
@@ -203,11 +195,6 @@ bool WebAppRegistrar::IsRegisteredLaunchProtocol(const webapps::AppId& app_id, c
 bool WebAppRegistrar::IsTabbedWindowModeEnabled(const webapps::AppId& app_id) const { return false; }
 bool WebAppRegistrar::IsUrlInAppScope(const GURL& url, const webapps::AppId& app_id) const { return false; }
 void WebAppRegistrar::RemoveObserver(WebAppRegistrarObserver* observer) {}
-WebApp* WebAppRegistryUpdate::UpdateApp(const webapps::AppId& app_id) { return nullptr; }
-ScopedRegistryUpdate WebAppSyncBridge::BeginUpdate(CommitCallback callback) { NOTREACHED(); }
-void WebAppSyncBridge::SetAppLastBadgingTime(const webapps::AppId& app_id, const base::Time& time) {}
-void WebAppSyncBridge::SetUserLaunchOrdinal(const webapps::AppId& app_id, syncer::StringOrdinal user_launch_ordinal) {}
-void WebAppSyncBridge::SetUserPageOrdinal(const webapps::AppId& app_id, syncer::StringOrdinal user_page_ordinal) {}
 void WebAppTabHelper::Create(tabs::TabInterface* tab, content::WebContents* contents) {}
 const webapps::AppId* WebAppTabHelper::GetAppId(const content::WebContents* web_contents) { return nullptr; }
 void internal::CommandBase::CompleteAndSelfDestructInternal(CommandResult result, base::OnceClosure after_destruction) {}
@@ -258,9 +245,6 @@ OsIntegrationManager& WebAppProvider::os_integration_manager() {
 WebAppPolicyManager& WebAppProvider::policy_manager() {
   NOTREACHED();
 }
-PreinstalledWebAppManager& WebAppProvider::preinstalled_web_app_manager() {
-  NOTREACHED();
-}
 WebAppRegistrar& WebAppProvider::registrar_unsafe() {
   NOTREACHED();
 }
@@ -268,9 +252,6 @@ const WebAppRegistrar& WebAppProvider::registrar_unsafe() const {
   NOTREACHED();
 }
 WebAppCommandScheduler& WebAppProvider::scheduler() {
-  NOTREACHED();
-}
-WebAppSyncBridge& WebAppProvider::sync_bridge_unsafe() {
   NOTREACHED();
 }
 WebAppUiManager& WebAppProvider::ui_manager() {
@@ -283,9 +264,6 @@ const GURL& WebAppRegistrar::GetAppStartUrl(const webapps::AppId& app_id) const 
   NOTREACHED();
 }
 WebAppRegistrar& WithAppResources::registrar() {
-  NOTREACHED();
-}
-WebAppSyncBridge& WithAppResources::sync_bridge() {
   NOTREACHED();
 }
 base::DictValue& internal::CommandBase::GetMutableDebugValue() {
@@ -304,7 +282,6 @@ base::DictValue& internal::CommandBase::GetMutableDebugValue() {
 #include "chrome/browser/web_applications/isolated_web_apps/commands/install_isolated_web_app_command.h"  // nogncheck
 #include "chrome/browser/web_applications/os_integration/web_app_shortcut.h"  // nogncheck
 #include "chrome/browser/web_applications/web_app_icon_manager.h"  // nogncheck
-#include "chrome/browser/web_applications/web_app_sync_bridge.h"  // nogncheck
 #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
 
 namespace web_app {
@@ -325,7 +302,6 @@ ShortcutLocations::ShortcutLocations() = default;
 ShortcutLocations::~ShortcutLocations() = default;
 IconMetadataFromDisk::IconMetadataFromDisk(IconMetadataFromDisk&&) = default;
 IconMetadataFromDisk::~IconMetadataFromDisk() = default;
-ScopedRegistryUpdate::~ScopedRegistryUpdate() = default;
 WebAppShortcutsMenuItemInfo::WebAppShortcutsMenuItemInfo(
     const WebAppShortcutsMenuItemInfo&) = default;
 WebAppShortcutsMenuItemInfo::~WebAppShortcutsMenuItemInfo() = default;
