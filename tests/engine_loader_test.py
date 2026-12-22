@@ -72,15 +72,22 @@ class Page(http.server.BaseHTTPRequestHandler):
             content = WORKER
         elif path == "/redirect":
             code = 302
+        elif path == "/referrer-redirect":
+            code = 302
+        elif path == "/referrer":
+            content = self.headers.get("Referer", "").encode()
         elif path == "/allowed":
             content = self.headers.get("X-Frame-Check", "absent").encode()
         self.send_response(code)
-        if path == "/allowed":
+        if path in ("/allowed", "/referrer"):
             self.send_header("Access-Control-Allow-Origin", self.server.origin)
             self.send_header("Access-Control-Allow-Headers", "X-Frame-Check")
             self.send_header("Access-Control-Allow-Methods", "GET")
         if path == "/redirect":
             self.send_header("Location", "/real")
+        if path == "/referrer-redirect":
+            self.send_header("Location", self.server.destination + "/referrer")
+            self.send_header("Referrer-Policy", "origin, no-referrer, unknown")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(content)))
@@ -111,7 +118,7 @@ def fetches(b, tab, origin):
         assert result == {"value": "real"}, (name, result)
 
 
-def devtools(b, tab, origin):
+def devtools(b, tab, origin, other):
     with urllib.request.urlopen(f"http://127.0.0.1:{b.port}/json/list", timeout=5) as r:
         address = next(t["webSocketDebuggerUrl"] for t in json.load(r)
                        if t["type"] == "page" and t["url"] == origin + "/scope/page")
@@ -139,7 +146,17 @@ def devtools(b, tab, origin):
             assert event["request"]["url"] == origin + path, event
             call(seq, "Fetch.continueRequest", requestId=event["requestId"])
             until(lambda: b.js(tab, "window.intercepted") == path[1:], "DevTools continuation")
-        call(5, "Fetch.disable")
+        # The original request is same-origin. Rewriting the destination to
+        # another port in DevTools must not leak the full page URL.
+        b.js(tab, """window.intercepted = null;
+            fetch('/intercept-referrer', {referrerPolicy:'same-origin'})
+                .then(r=>r.text()).then(t=>intercepted=t, e=>intercepted=e.name);1""")
+        event = receive("method", "Fetch.requestPaused")["params"]
+        assert event["request"]["url"] == origin + "/intercept-referrer"
+        call(5, "Fetch.continueRequest", requestId=event["requestId"], url=other + "/referrer")
+        until(lambda: b.js(tab, "window.intercepted!==null"), "DevTools URL change")
+        assert b.js(tab, "window.intercepted") == ""
+        call(6, "Fetch.disable")
         fetches(b, tab, origin)
     finally:
         sock.close()
@@ -195,6 +212,7 @@ def main():
     opts = parser.parse_args()
     with server() as (s, url), server() as (remote, other):
         remote.origin = url
+        s.destination = other
         with launch(opts.binary, url=url + "/scope/page") as b:
             tab = b.json("tabs")["active_tabid"]
             until(lambda: b.js(tab, "document.title") == "Loaded", "local page")
@@ -224,7 +242,19 @@ def main():
                 try { return await (await empty.contentWindow.fetch(u)).text(); }
                 finally { URL.revokeObjectURL(u); }
             })()""", "child blob")
-            devtools(b, tab, url)
+            for dest, policy, expected in (
+                (url, "same-origin", url + "/scope/page"),
+                (url, "no-referrer", ""),
+                (other, "same-origin", ""),
+                (other, "strict-origin-when-cross-origin", url + "/"),
+                (other, "unsafe-url", url + "/scope/page"),
+            ):
+                check(f"fetch('{dest}/referrer',{{referrerPolicy:'{policy}'}}).then(r=>r.text())",
+                      expected)
+            check("fetch('/referrer-redirect',{referrerPolicy:'unsafe-url'}).then(r=>r.text())", "")
+            check("""fetch('/referrer', {referrer: location.origin + '/long/' + 'x'.repeat(4100),
+                     referrerPolicy:'unsafe-url'}).then(r=>r.text())""", url + "/")
+            devtools(b, tab, url, other)
             check("""(async () => {
                 const sw = navigator.serviceWorker;
                 const claimed = new Promise(r => sw.oncontrollerchange = r);
@@ -265,7 +295,7 @@ def main():
                 const reg = await navigator.serviceWorker.getRegistration();
                 return reg.unregister();
             })()""", True)
-    print("PASS inherited frames, DevTools refresh, SW claim and fallback, CORS, redirects, "
+    print("PASS inherited frames, DevTools refresh, referrer policies, SW claim and fallback, CORS, redirects, "
           "data, blob, cancellation, concurrent redirects, pagehide beacon" + (", network service replacement" if opts.restart_network else ""))
 
 
