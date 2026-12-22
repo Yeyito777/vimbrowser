@@ -1,0 +1,7 @@
+# This target is reachable only from the standalone Mojo regression binary.
+import("//mojo/public/tools/bindings/mojom.gni")
+
+mojom("probe") {
+  testonly = true
+  sources = [ "probe.mojom" ]
+}
