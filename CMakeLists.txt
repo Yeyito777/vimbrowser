@@ -272,10 +272,13 @@ else()
       INSTALL_RPATH "$ORIGIN"
     )
     target_link_libraries(vimbrowser PRIVATE Xi)
-  endif()
 
-  COPY_FILES(vimbrowser "${CEF_BINARY_FILES}" "${CEF_BINARY_DIR}" "${CEF_TARGET_OUT_DIR}")
-  COPY_FILES(vimbrowser "${CEF_RESOURCE_FILES}" "${CEF_RESOURCE_DIR}" "${CEF_TARGET_OUT_DIR}")
+    include(scripts/cef-runtime.cmake)
+    vimbrowser_sync_runtime(vimbrowser)
+  else()
+    COPY_FILES(vimbrowser "${CEF_BINARY_FILES}" "${CEF_BINARY_DIR}" "${CEF_TARGET_OUT_DIR}")
+    COPY_FILES(vimbrowser "${CEF_RESOURCE_FILES}" "${CEF_RESOURCE_DIR}" "${CEF_TARGET_OUT_DIR}")
+  endif()
 endif()
 
 add_executable(vimbrowser-ipc

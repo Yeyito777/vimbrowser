@@ -47,6 +47,7 @@ resolve_cef_root() {
 shell_inputs_newer_than() {
   local output=$1
   [[ -e "${output}" ]] || return 0
+  cmp -s "${repo_dir}/scripts/vimbrowser-ipc" "${source_build_dir}/Release/vimbrowser-ipc-screenshot" || return 0
 
   local input
   for input in \
@@ -66,6 +67,7 @@ configure_needed() {
   [[ -f "${source_build_dir}/build.ninja" && -f "${source_build_dir}/CMakeCache.txt" ]] || return 0
   grep -qx "CEF_ROOT:PATH=${cef_root}" "${source_build_dir}/CMakeCache.txt" || return 0
   [[ "${repo_dir}/CMakeLists.txt" -nt "${source_build_dir}/build.ninja" ]] && return 0
+  [[ "${repo_dir}/scripts/cef-runtime.cmake" -nt "${source_build_dir}/build.ninja" ]] && return 0
   return 1
 }
 
@@ -96,7 +98,7 @@ if [[ "${need_shell_build}" == "0" ]]; then
   exit 0
 fi
 
-"${repo_dir}/scripts/sync-chromium-cef-distrib.sh"
+CEF_DIST_DIR="${cef_root}" "${repo_dir}/scripts/sync-chromium-cef-distrib.sh"
 
 if [[ "${need_configure}" == "1" ]]; then
   cmake -S "${repo_dir}" -B "${source_build_dir}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCEF_ROOT="${cef_root}"

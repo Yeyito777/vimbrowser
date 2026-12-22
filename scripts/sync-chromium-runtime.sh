@@ -3,29 +3,17 @@ set -euo pipefail
 
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-if [[ $# -ne 2 ]]; then
+usage() {
   cat >&2 <<'EOF'
 usage: scripts/sync-chromium-runtime.sh <chromium-out-dir> <runtime-dir>
-
-Incrementally sync Chromium/CEF build output directly into a vimbrowser runtime
-directory. ELF files are stripped while copying so backend-only edit loops can
-deploy the updated runtime without first refreshing the intermediate CEF binary
-distribution or relinking the vimbrowser shell.
+       scripts/sync-chromium-runtime.sh --to-distrib <chromium-out-dir> <cef-dist-root>
+       scripts/sync-chromium-runtime.sh --from-distrib <runtime-dir> <cef-input>...
 EOF
   exit 2
-fi
+}
 
-out_dir=$1
-runtime_dir=$2
 strip_tool=${STRIP:-strip}
 strip_enabled=${VIMBROWSER_STRIP_RELEASE:-1}
-
-if [[ ! -d "${out_dir}" ]]; then
-  echo "error: Chromium output dir missing: ${out_dir}" >&2
-  exit 1
-fi
-
-mkdir -p "${runtime_dir}"
 changed=0
 
 is_elf() {
@@ -38,7 +26,7 @@ is_elf() {
 
 elf_build_id() {
   local path=$1
-  readelf -n "${path}" 2>/dev/null | awk '/Build ID:/ { print $3; exit }'
+  readelf -n "${path}" 2>/dev/null | awk '/Build ID:/ && !found { print $3; found=1 }'
 }
 
 same_elf_build_id() {
@@ -60,7 +48,7 @@ copy_file() {
   # destination mtime. Timestamps therefore cannot prove backend identity.
   # Compare ELF build IDs (stripped/unstripped compatible), or exact payloads.
   if [[ -f "${dst}" ]]; then
-    if is_elf "${src}" && is_elf "${dst}" && same_elf_build_id "${src}" "${dst}"; then
+    if [[ "$strip_enabled" == 1 ]] && is_elf "$src" && is_elf "$dst" && same_elf_build_id "$src" "$dst"; then
       return 0
     fi
     if cmp -s "${src}" "${dst}"; then
@@ -68,22 +56,24 @@ copy_file() {
     fi
   fi
 
-  mkdir -p "$(dirname "${dst}")"
-  if [[ "${strip_enabled}" == "1" ]] && is_elf "${src}"; then
+  # Existing processes can still have these files mapped. This includes
+  # resources.pak, ICU and the V8 snapshot as well as shared libraries.
+  (
     local tmp
     tmp=$(mktemp "${dst}.XXXXXX")
-    if ! "${strip_tool}" --strip-unneeded -o "${tmp}" "${src}" 2>/dev/null; then
-      rm -f "${tmp}"
-      tmp=$(mktemp "${dst}.XXXXXX")
-      cp -a "${src}" "${tmp}"
-      "${strip_tool}" --strip-unneeded "${tmp}" 2>/dev/null || \
-        "${strip_tool}" "${tmp}"
+    trap 'rm -f -- "$tmp"' EXIT
+    if [[ "$strip_enabled" == 1 ]] && is_elf "$src"; then
+      if ! "$strip_tool" --strip-unneeded -o "$tmp" "$src" 2>/dev/null; then
+        cp -pL "$src" "$tmp"
+        "$strip_tool" --strip-unneeded "$tmp" 2>/dev/null || "$strip_tool" "$tmp"
+      fi
+      chmod --reference="$src" "$tmp"
+    else
+      cp -pL --reflink=auto "$src" "$tmp"
     fi
-    chmod --reference="${src}" "${tmp}" 2>/dev/null || true
-    mv "${tmp}" "${dst}"
-  else
-    cp -a "${src}" "${dst}"
-  fi
+    mv -fT -- "$tmp" "$dst"
+    trap - EXIT
+  )
 
   changed=1
   echo "synced ${src#${repo_dir}/} -> ${dst#${repo_dir}/}"
@@ -91,6 +81,7 @@ copy_file() {
 
 locale_is_kept() {
   local base=$1
+  [[ "${VIMBROWSER_PRUNE_LOCALES:-1}" == 1 ]] || return 0
   local keep_locales_csv=${VIMBROWSER_KEEP_LOCALES:-en-US,en-GB}
   local locale
   IFS=',' read -ra locales <<<"${keep_locales_csv}"
@@ -114,14 +105,14 @@ sync_locales() {
 
   local file base removed=0
   while IFS= read -r -d '' file; do
-    base=$(basename "${file}")
+    base=${file##*/}
     if locale_is_kept "${base}"; then
       copy_file "${file}" "${dst_dir}/${base}"
     fi
   done < <(find "${src_dir}" -type f \( -name '*.pak' -o -name '*.pak.info' \) -print0)
 
   while IFS= read -r -d '' file; do
-    base=$(basename "${file}")
+    base=${file##*/}
     if ! locale_is_kept "${base}" || [[ ! -f "${src_dir}/${base}" ]]; then
       rm -f "${file}"
       removed=$((removed + 1))
@@ -134,23 +125,58 @@ sync_locales() {
   fi
 }
 
-copy_file "${out_dir}/libcef.so" "${runtime_dir}/libcef.so"
-copy_file "${out_dir}/chrome_sandbox" "${runtime_dir}/chrome-sandbox"
-copy_file "${out_dir}/libEGL.so" "${runtime_dir}/libEGL.so"
-copy_file "${out_dir}/libGLESv2.so" "${runtime_dir}/libGLESv2.so"
-copy_file "${out_dir}/libvk_swiftshader.so" "${runtime_dir}/libvk_swiftshader.so"
-copy_file "${out_dir}/libvulkan.so.1" "${runtime_dir}/libvulkan.so.1"
-copy_file "${out_dir}/vk_swiftshader_icd.json" "${runtime_dir}/vk_swiftshader_icd.json"
-copy_file "${out_dir}/v8_context_snapshot.bin" "${runtime_dir}/v8_context_snapshot.bin"
-
-copy_file "${out_dir}/chrome_100_percent.pak" "${runtime_dir}/chrome_100_percent.pak"
-copy_file "${out_dir}/chrome_200_percent.pak" "${runtime_dir}/chrome_200_percent.pak"
-copy_file "${out_dir}/resources.pak" "${runtime_dir}/resources.pak"
-copy_file "${out_dir}/icudtl.dat" "${runtime_dir}/icudtl.dat"
-sync_locales "${out_dir}/locales" "${runtime_dir}/locales"
-
-if [[ "${changed}" == "1" ]]; then
-  echo "[+] Runtime refreshed directly from Chromium output: ${runtime_dir}"
+if [[ ${1:-} == --from-distrib ]]; then
+  (( $# >= 3 )) || usage
+  destination=$2
+  shift 2
+  # CMake supplies the complete file list from this CEF package. Validate it
+  # before modifying the runtime. Keep packaged files byte-for-byte identical.
+  for input in "$@"; do
+    if [[ ! -f "$input" && ! ( "${input##*/}" == locales && -d "$input" ) ]]; then
+      echo "error: required CEF input missing: $input" >&2
+      exit 1
+    fi
+  done
+  strip_enabled=0
+  mkdir -p "$destination"
+  for input in "$@"; do
+    if [[ -d "$input" ]]; then
+      sync_locales "$input" "$destination/locales"
+    else
+      copy_file "$input" "$destination/${input##*/}"
+    fi
+  done
 else
-  echo "[+] Runtime already up to date with Chromium output: ${runtime_dir}"
+  if [[ ${1:-} == --to-distrib ]]; then
+    shift
+    (( $# == 2 )) || usage
+    binaries=$2/Release
+    resources=$2/Resources
+  else
+    (( $# == 2 )) || usage
+    binaries=$2
+    resources=$2
+  fi
+  out_dir=$1
+  destination=$2
+  if [[ ! -d "$out_dir" ]]; then
+    echo "error: Chromium output dir missing: $out_dir" >&2
+    exit 1
+  fi
+  mkdir -p "$binaries" "$resources"
+  copy_file "$out_dir/chrome_sandbox" "$binaries/chrome-sandbox"
+  for name in libcef.so libEGL.so libGLESv2.so libvk_swiftshader.so libvulkan.so.1 \
+              vk_swiftshader_icd.json v8_context_snapshot.bin; do
+    copy_file "$out_dir/$name" "$binaries/$name"
+  done
+  for name in chrome_100_percent.pak chrome_200_percent.pak resources.pak icudtl.dat; do
+    copy_file "$out_dir/$name" "$resources/$name"
+  done
+  sync_locales "$out_dir/locales" "$resources/locales"
+fi
+
+if (( changed )); then
+  echo "[+] Updated CEF runtime: $destination"
+else
+  echo "[+] CEF runtime already up to date: $destination"
 fi

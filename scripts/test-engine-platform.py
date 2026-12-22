@@ -496,8 +496,7 @@ def build_policy_shell(build, tmp):
     repo = Path(__file__).resolve().parents[1]
     shutil.copy(repo / 'CMakeLists.txt', tmp)
     shutil.copytree(repo / 'src', tmp / 'src')
-    (tmp / 'scripts').mkdir()
-    shutil.copy2(repo / 'scripts/vimbrowser-ipc', tmp / 'scripts')
+    (tmp / 'scripts').symlink_to(repo / 'scripts', target_is_directory=True)
     main = tmp / 'src/main.cc'
     source = main.read_text()
     marker = '  CefSettings settings;'
