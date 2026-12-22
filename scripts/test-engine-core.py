@@ -17,6 +17,9 @@ Use --churn for repeated creation, editing, cloning and deletion of hidden
 DOM subtrees. For visible grid/text creation, editing and teardown, use
 --layout-churn --rows 500. Tracing records natural MinorGC and MajorGC events,
 excluding the forced collections used for the live heap measurements.
+Layout churn alternates grid and text passes. Use grid_build_ms and
+text_build_ms for separate medians after the first pair, and total_ms
+for all passes including the first pair.
 Both runs of a pair need identical options. The hidden probes isolate DOM
 storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
 older builds) are not included in these measurements.
@@ -436,6 +439,15 @@ def test(ws, args, env, port, initial_shader):
         sample['geometry'] = checksum
         for key, values in samples.items():
             sample[key + '_ms'] = statistics.median(values[2:])
+        if args.churn == 'layoutChurn':
+            sample['samples_ms'] = samples
+            # layoutChurn mounts a grid on even passes and text on odd ones.
+            # Exclude the first pass of each kind from the medians above and
+            # below, but keep them in total time and natural GC statistics.
+            for offset, kind in enumerate(('grid', 'text')):
+                for key, values in samples.items():
+                    sample[f'{kind}_{key}_ms'] = statistics.median(values[2 + offset::2])
+                sample[f'{kind}_total_ms'] = sum(sum(v[offset::2]) for v in samples.values())
         sample['total_ms'] = sum(sum(values) for values in samples.values())
         for name in ('MinorGC', 'MajorGC'):
             durations = [e['dur'] for e in events if e['name'] == name]
