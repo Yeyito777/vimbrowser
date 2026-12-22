@@ -9,7 +9,8 @@ off-the-record contexts through a loopback debugging endpoint.
 For a non-destructive comparison across builds, use --contexts 8 instead
 of the recovery suite. Each run opens two background tabs per named profile
 and reports JSON for fresh and reopened profiles. Times are wall-clock,
-including IPC. Memory is for the browser process alone on Linux.
+including IPC. Linux memory is for the browser process alone. PSS growth
+measures the change from a loaded control tab to the full context wave.
 """
 import argparse
 import base64
@@ -77,12 +78,27 @@ class Page(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def browser_pss(pid):
+    if not sys.platform.startswith("linux"):
+        return {}
+    rollup = Path(f"/proc/{pid}/smaps_rollup")
+    if not rollup.is_file():
+        return {}
+    result = {}
+    for line in rollup.read_text().splitlines():
+        if line.startswith(("Pss:", "Pss_Anon:")):
+            field, amount, _ = line.split()
+            result[field[:-1]] = int(amount)
+    return result
+
+
 def context_wave(ipc, until, url, count, restart, pid):
     """Queue two loads per identity without waiting for the profile between them."""
     primary = str(json.loads(ipc("open-focus-tab", url + "control"))["active_tabid"])
     until(lambda: "host-storage-test" in ipc("js", primary, "document.title"))
     phase = "reopen" if restart else "fresh"
     pairs = {}
+    baseline = browser_pss(pid)
     started = time.monotonic()
     for i in range(count):
         name = f"wave-{i}"
@@ -115,6 +131,9 @@ def context_wave(ipc, until, url, count, restart, pid):
     measurements = dict(phase=phase, contexts=count, tabs=len(ids),
                         background_load_ms=elapsed_ms)
     if sys.platform.startswith("linux"):
+        for field, value in browser_pss(pid).items():
+            measurements[f"browser_{field}_KiB"] = value
+            measurements[f"growth_{field}_KiB"] = value - baseline[field]
         for line in Path(f"/proc/{pid}/status").read_text().splitlines():
             if line.startswith(("VmRSS:", "RssAnon:")):
                 field, amount, _ = line.split()
@@ -265,9 +284,9 @@ def check_devtools_contexts(port, url, until):
 
 
 def exercise(release, root, env, url, restart, contexts=0, clear_history=False,
-             devtools_contexts=False):
+             devtools_contexts=False, probe=None, extra_args=()):
     log = root / "browser.log"
-    args = ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", url]
+    args = ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", *extra_args, url]
     if devtools_contexts:
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -440,6 +459,8 @@ def exercise(release, root, env, url, restart, contexts=0, clear_history=False,
             ready_ms = round(1000 * (time.monotonic() - started))
             measurements = context_wave(ipc, until, url, contexts, restart, process.pid)
             measurements["ipc_ready_ms"] = ready_ms
+        elif probe:
+            probe(ipc, until, url)
         elif clear_history:
             for cmd in (("open-focus-tab",), ("open-focus-context-tab", "host-test")):
                 tab = str(json.loads(ipc(*cmd, url + "policy"))["active_tabid"])
