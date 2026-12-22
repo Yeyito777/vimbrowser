@@ -119,7 +119,7 @@ std::string DisableSyncTypes(const syncer::UserSelectableTypeSet& types_set,
                              PrefValueMap* prefs,
                              const std::string& policy_name) {
   for (const syncer::UserSelectableType type : types_set) {
-    syncer::SyncPrefs::SetTypeDisabledByPolicy(prefs, type);
+    syncer::DisableSyncTypeByPolicy(prefs, type);
   }
   if (types_set.size() > 0) {
     return base::StringPrintf(kDisabledSyncTypesLogFormat, policy_name.c_str(),

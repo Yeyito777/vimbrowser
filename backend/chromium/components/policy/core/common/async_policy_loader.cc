@@ -92,10 +92,6 @@ void AsyncPolicyLoader::Reload(bool force) {
     return;
   }
 
-  // Filter out mismatching policies.
-  schema_map_->FilterBundle(bundle,
-                            /*drop_invalid_component_policies=*/true);
-
   update_callback_.Run(std::move(bundle));
   if (periodic_updates_) {
     // Note: it is important to schedule the next reload after calling Load()
@@ -129,13 +125,11 @@ bool AsyncPolicyLoader::NeedManagementBitBeforeLoad() {
          management_service_;
 }
 
-PolicyBundle AsyncPolicyLoader::InitialLoad(
-    const scoped_refptr<SchemaMap>& schema_map) {
+PolicyBundle AsyncPolicyLoader::InitialLoad() {
   // This is the first load, early during startup. Use this to record the
   // initial |last_modification_time_|, so that potential changes made before
   // installing the watches can be detected.
   last_modification_time_ = LastModificationTime();
-  schema_map_ = schema_map;
   if (management_service_) {
     DCHECK_EQ(management_service_, PlatformManagementService::GetInstance());
     platform_management_trustworthiness_ =
@@ -143,9 +137,6 @@ PolicyBundle AsyncPolicyLoader::InitialLoad(
   }
   PolicyBundle bundle = Load();
   platform_management_trustworthiness_.reset();
-  // Filter out mismatching policies.
-  schema_map_->FilterBundle(bundle,
-                            /*drop_invalid_component_policies=*/true);
   return bundle;
 }
 
@@ -169,12 +160,6 @@ void AsyncPolicyLoader::Init(
   if (periodic_updates_) {
     ScheduleNextReload(get_reload_interval());
   }
-}
-
-void AsyncPolicyLoader::RefreshPolicies(scoped_refptr<SchemaMap> schema_map) {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  schema_map_ = schema_map;
-  Reload(true);
 }
 
 void AsyncPolicyLoader::ScheduleNextReload(base::TimeDelta delay) {

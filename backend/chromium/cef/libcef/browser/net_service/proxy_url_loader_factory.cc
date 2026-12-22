@@ -244,8 +244,7 @@ class InterceptedRequest : public network::mojom::URLLoader,
       const network::ResourceRequest& request,
       const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
       mojo::PendingReceiver<network::mojom::URLLoader> loader_receiver,
-      mojo::PendingRemote<network::mojom::URLLoaderClient> client,
-      mojo::PendingRemote<network::mojom::URLLoaderFactory> target_factory);
+      mojo::PendingRemote<network::mojom::URLLoaderClient> client);
 
   InterceptedRequest(const InterceptedRequest&) = delete;
   InterceptedRequest& operator=(const InterceptedRequest&) = delete;
@@ -393,7 +392,6 @@ class InterceptedRequest : public network::mojom::URLLoader,
   mojo::Receiver<network::mojom::URLLoaderClient> proxied_client_receiver_{
       this};
   mojo::Remote<network::mojom::URLLoader> target_loader_;
-  mojo::Remote<network::mojom::URLLoaderFactory> target_factory_;
 
   bool current_request_uses_header_client_ = false;
   OnHeadersReceivedCallback on_headers_received_callback_;
@@ -445,8 +443,7 @@ InterceptedRequest::InterceptedRequest(
     const network::ResourceRequest& request,
     const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
     mojo::PendingReceiver<network::mojom::URLLoader> loader_receiver,
-    mojo::PendingRemote<network::mojom::URLLoaderClient> client,
-    mojo::PendingRemote<network::mojom::URLLoaderFactory> target_factory)
+    mojo::PendingRemote<network::mojom::URLLoaderClient> client)
     : factory_(factory),
       id_(id),
       options_(options),
@@ -454,7 +451,6 @@ InterceptedRequest::InterceptedRequest(
       traffic_annotation_(traffic_annotation),
       proxied_loader_receiver_(this, std::move(loader_receiver)),
       target_client_(std::move(client)),
-      target_factory_(std::move(target_factory)),
       weak_factory_(this) {
   status_ = network::URLLoaderCompletionStatus(net::OK);
 
@@ -877,22 +873,33 @@ void InterceptedRequest::InterceptResponseReceived(
 }
 
 void InterceptedRequest::ContinueAfterIntercept() {
-  if (!target_loader_ && target_factory_) {
-    // Even if this request does not use the header client, future redirects
-    // might, so we need to set the option on the loader.
-    uint32_t options = options_ | network::mojom::kURLLoadOptionUseHeaderClient;
-    target_factory_->CreateLoaderAndStart(
-        target_loader_.BindNewPipeAndPassReceiver(), id_, options, request_,
-        proxied_client_receiver_.BindNewPipeAndPassRemote(),
-        traffic_annotation_);
-    if (original_crendentials_mode_) {
-      // Restore the original |credentials_mode| value after calling
-      // CreateLoaderAndStart. This matches the logic in CorsURLLoader::
-      // StartNetworkRequest and allows InterceptedRequest::Restart to compute
-      // the correct |credentials_mode| during a fetch request redirect.
-      request_.credentials_mode = *original_crendentials_mode_;
-      original_crendentials_mode_.reset();
-    }
+  if (target_loader_) {
+    return;
+  }
+  // A pending intercept may finish after the network service disconnects.
+  // The proxy owns all of its requests on IO, so the original document's
+  // factory remains available until the last one finishes or the service dies.
+  if (!factory_->target_factory_) {
+    SendErrorAndCompleteImmediately(net::ERR_FAILED);
+    return;
+  }
+
+  // A redirect may need the header client even if this response does not.
+  const uint32_t options =
+      options_ | network::mojom::kURLLoadOptionUseHeaderClient;
+  auto client = proxied_client_receiver_.BindNewPipeAndPassRemote();
+  // If the service dies before OnComplete, settle the fetch. Normal completion
+  // and redirects both reset this receiver and cancel its disconnect handler.
+  proxied_client_receiver_.set_disconnect_handler(base::BindOnce(
+      &InterceptedRequest::SendErrorAndCompleteImmediately,
+      weak_factory_.GetWeakPtr(), net::ERR_FAILED));
+  factory_->target_factory_->CreateLoaderAndStart(
+      target_loader_.BindNewPipeAndPassReceiver(), id_, options, request_,
+      std::move(client), traffic_annotation_);
+  if (original_crendentials_mode_) {
+    // Restart recomputes credentials for the next hop after a redirect.
+    request_.credentials_mode = *original_crendentials_mode_;
+    original_crendentials_mode_.reset();
   }
 }
 
@@ -1350,7 +1357,7 @@ ProxyURLLoaderFactory::ProxyURLLoaderFactory(
   }
   proxy_receivers_.Add(this, std::move(factory_receiver));
   proxy_receivers_.set_disconnect_handler(base::BindRepeating(
-      &ProxyURLLoaderFactory::OnProxyBindingError, base::Unretained(this)));
+      &ProxyURLLoaderFactory::MaybeDestroySelf, base::Unretained(this)));
 
   if (header_client_receiver) {
     url_loader_header_client_receiver_.Bind(std::move(header_client_receiver));
@@ -1518,15 +1525,9 @@ void ProxyURLLoaderFactory::CreateLoaderAndStart(
     return;
   }
 
-  mojo::PendingRemote<network::mojom::URLLoaderFactory> target_factory_clone;
-  if (target_factory_) {
-    target_factory_->Clone(
-        target_factory_clone.InitWithNewPipeAndPassReceiver());
-  }
-
   InterceptedRequest* req = new InterceptedRequest(
       this, request_id, options, request, traffic_annotation,
-      std::move(receiver), std::move(client), std::move(target_factory_clone));
+      std::move(receiver), std::move(client));
   requests_.insert(std::make_pair(request_id, base::WrapUnique(req)));
   req->Restart();
 }
@@ -1562,14 +1563,6 @@ void ProxyURLLoaderFactory::OnTargetFactoryError() {
   MaybeDestroySelf();
 }
 
-void ProxyURLLoaderFactory::OnProxyBindingError() {
-  if (proxy_receivers_.empty()) {
-    target_factory_.reset();
-  }
-
-  MaybeDestroySelf();
-}
-
 void ProxyURLLoaderFactory::RemoveRequest(InterceptedRequest* request) {
   auto it = requests_.find(request->id());
   DCHECK(it != requests_.end());
@@ -1579,9 +1572,9 @@ void ProxyURLLoaderFactory::RemoveRequest(InterceptedRequest* request) {
 }
 
 void ProxyURLLoaderFactory::MaybeDestroySelf() {
-  // Even if all URLLoaderFactory pipes connected to this object have been
-  // closed it has to stay alive until all active requests have completed.
-  if (target_factory_.is_bound() || !requests_.empty()) {
+  // In-flight requests (including redirects and keepalive) may still need
+  // the downstream factory after the last upstream connection closes.
+  if (!proxy_receivers_.empty() || !requests_.empty()) {
     return;
   }
 

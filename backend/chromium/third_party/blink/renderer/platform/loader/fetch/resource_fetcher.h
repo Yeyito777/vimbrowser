@@ -36,7 +36,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/unguessable_token.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/mojom/blob/blob_registry.mojom-blink.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/service_worker/controller_service_worker_mode.mojom-blink-forward.h"
@@ -407,11 +406,6 @@ class PLATFORM_EXPORT ResourceFetcher
         excluded_resource_type;
   }
 
-  base::TimeDelta total_taken_time_for_did_load_resource_from_memory_cache()
-      const {
-    return total_taken_time_for_did_load_resource_from_memory_cache_;
-  }
-
  private:
   friend class ResourceCacheValidationSuppressor;
   class ResourcePrepareHelper;
@@ -598,11 +592,6 @@ class PLATFORM_EXPORT ResourceFetcher
                                         const PendingResourceTimingInfo& info,
                                         base::TimeTicks response_end);
   SubresourceWebBundle* GetMatchingBundle(const KURL& url) const;
-  void UpdateServiceWorkerSubresourceMetrics(
-      ResourceType resource_type,
-      bool handled_by_serviceworker,
-      const blink::ServiceWorkerRouterInfo* router_info);
-
   void RecordResourceHistogram(std::string_view prefix,
                                ResourceType type,
                                RevalidationPolicyForMetrics policy) const;
@@ -702,8 +691,6 @@ class PLATFORM_EXPORT ResourceFetcher
 
   static constexpr uint32_t kKeepaliveInflightBytesQuota = 64 * 1024;
 
-  SubresourceLoadMetrics subresource_load_metrics_;
-
   // Number of images that have had their priority boosted by heuristics.
   uint32_t boosted_image_count_ = 0;
 
@@ -716,9 +703,6 @@ class PLATFORM_EXPORT ResourceFetcher
       defer_unused_preload_preloaded_reason_for_testing_;
   features::LcppDeferUnusedPreloadExcludedResourceType
       defer_unused_preload_excluded_resource_type_for_testing_;
-
-  // The accumulated time taken by `DidLoadResourceFromMemoryCache()`.
-  base::TimeDelta total_taken_time_for_did_load_resource_from_memory_cache_;
 };
 
 class ResourceCacheValidationSuppressor {
@@ -786,7 +770,6 @@ struct PLATFORM_EXPORT ResourceFetcherInit final {
   FrameOrWorkerScheduler* frame_or_worker_scheduler = nullptr;
   ResourceLoadScheduler::ThrottleOptionOverride throttle_option_override =
       ResourceLoadScheduler::ThrottleOptionOverride::kNone;
-  LoadingBehaviorObserver* loading_behavior_observer = nullptr;
   BackForwardCacheLoaderHelper* back_forward_cache_loader_helper = nullptr;
 };
 

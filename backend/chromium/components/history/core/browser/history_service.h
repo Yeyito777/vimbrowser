@@ -28,7 +28,6 @@
 #include "base/memory/safe_ref.h"
 #include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
-#include "base/scoped_observation.h"
 #include "base/sequence_checker.h"
 #include "base/task/cancelable_task_tracker.h"
 #include "base/task/sequenced_task_runner.h"
@@ -41,10 +40,6 @@
 #include "components/history/core/browser/keyword_id.h"
 #include "components/history/core/browser/url_row.h"
 #include "components/keyed_service/core/keyed_service.h"
-#include "components/sync/service/sync_service.h"
-#include "components/sync_device_info/device_info.h"
-#include "components/sync_device_info/device_info_tracker.h"
-#include "components/sync_device_info/local_device_info_provider.h"
 #include "sql/init_status.h"
 #include "ui/base/page_transition_types.h"
 
@@ -57,22 +52,12 @@ namespace favicon {
 class FaviconServiceImpl;
 }
 
-namespace syncer {
-class DataTypeControllerDelegate;
-class SyncableService;
-}  // namespace syncer
-
-namespace sync_pb {
-class HistoryDeleteDirectiveSpecifics;
-}
-
 namespace url {
 class Origin;
 }  // namespace url
 
 namespace history {
 
-class DeleteDirectiveHandler;
 struct DownloadRow;
 struct HistoryAddPageArgs;
 class HistoryBackend;
@@ -85,24 +70,18 @@ class HistoryServiceTest;
 class InMemoryHistoryBackend;
 class URLDatabase;
 class VisitDelegate;
-class WebHistoryService;
 
 // The history service records page titles, visit times, and favicons, as well
 // as information about downloads.
-class HistoryService : public KeyedService,
-                       public syncer::DeviceInfoTracker::Observer {
+class HistoryService : public KeyedService {
  public:
   // Must call Init after construction. The empty constructor provided only for
   // unit tests. When using the full constructor, `history_client` may only be
-  // null during testing, while `visit_delegate` may be null if the embedder use
-  // another way to track visited links. `device_info_tracker` and
-  // `local_device_info_provider` may be null, but if non-null must outlive this
-  // class.
+  // null during testing, while `visit_delegate` may be null if the embedder uses
+  // another way to track visited links.
   HistoryService();
   HistoryService(std::unique_ptr<HistoryClient> history_client,
-                 std::unique_ptr<VisitDelegate> visit_delegate,
-                 syncer::DeviceInfoTracker* device_info_tracker,
-                 syncer::LocalDeviceInfoProvider* local_device_info_provider);
+                 std::unique_ptr<VisitDelegate> visit_delegate);
 
   HistoryService(const HistoryService&) = delete;
   HistoryService& operator=(const HistoryService&) = delete;
@@ -533,26 +512,6 @@ class HistoryService : public KeyedService,
                                    base::OnceClosure callback,
                                    base::CancelableTaskTracker* tracker);
 
-  // Removes all visits to the given URLs in the specified time range. Calls
-  // ExpireHistoryBetween() to delete local visits, and handles deletion of
-  // synced visits if appropriate. If app_id is present, restrict the visits
-  // to those matching the passed app_id only.
-  void DeleteLocalAndRemoteHistoryBetween(WebHistoryService* web_history,
-                                          base::Time begin_time,
-                                          base::Time end_time,
-                                          std::optional<std::string> app_id,
-                                          base::OnceClosure callback,
-                                          base::CancelableTaskTracker* tracker);
-
-  // Removes all visits to the given url. Calls DeleteUrl() to delete local
-  // visits and handles deletion of synced visits if appropriate.
-  void DeleteLocalAndRemoteUrl(WebHistoryService* web_history, const GURL& url);
-
-  // Processes the given `delete_directive` and sends it to the
-  // SyncChangeProcessor (if it exists).
-  void ProcessLocalDeleteDirective(
-      const sync_pb::HistoryDeleteDirectiveSpecifics& delete_directive);
-
   // Downloads -----------------------------------------------------------------
 
   // Implemented by the caller of 'CreateDownload' below, and is called when the
@@ -711,13 +670,6 @@ class HistoryService : public KeyedService,
 
   // Generic Stuff -------------------------------------------------------------
 
-  // Tells the `HistoryBackend` whether or not foreign history should be
-  // added to segments data.
-  void SetCanAddForeignVisitsToSegmentsOnBackend(bool add_foreign_visits);
-
-  // syncer::DeviceInfoTracker::Observer overrides.
-  void OnDeviceInfoChange() override;
-
   // Schedules a HistoryDBTask for running on the history backend. See
   // HistoryDBTask for details on what this does. Takes ownership of `task`.
   virtual base::CancelableTaskTracker::TaskId ScheduleDBTask(
@@ -790,19 +742,6 @@ class HistoryService : public KeyedService,
 
   base::WeakPtr<HistoryService> AsWeakPtr();
 
-  // For sync codebase only: returns the SyncableService API that implements
-  // sync datatype HISTORY_DELETE_DIRECTIVES.
-  base::WeakPtr<syncer::SyncableService> GetDeleteDirectivesSyncableService();
-
-  // For sync codebase only: instantiates a controller delegate to interact with
-  // HistorySyncBridge. Must be called from the UI thread.
-  std::unique_ptr<syncer::DataTypeControllerDelegate>
-  GetHistorySyncControllerDelegate();
-
-  // Sends the SyncService's TransportState `state` to the backend, which will
-  // pass it on to the HistorySyncBridge.
-  void SetSyncTransportState(syncer::SyncService::TransportState state);
-
   // Override `backend_task_runner_` for testing; needs to be called before
   // Init.
   void set_backend_task_runner_for_testing(
@@ -854,11 +793,6 @@ class HistoryService : public KeyedService,
   // Notification from the backend that it has finished loading. Sends
   // notification (NOTIFY_HISTORY_LOADED) and sets backend_loaded_ to true.
   void OnDBLoaded();
-
-  // Generic Stuff -------------------------------------------------------------
-
-  // Sets the history backend's local device Originator Cache GUID.
-  void SendLocalDeviceOriginatorCacheGuidToBackend();
 
   // Observers ----------------------------------------------------------------
 
@@ -1155,21 +1089,6 @@ class HistoryService : public KeyedService,
 
   base::ObserverList<HistoryServiceObserver>::Unchecked observers_;
   FaviconsChangedCallbackList favicons_changed_callback_list_;
-
-  std::unique_ptr<DeleteDirectiveHandler> delete_directive_handler_;
-
-  raw_ptr<syncer::DeviceInfoTracker> device_info_tracker_ = nullptr;
-
-  base::ScopedObservation<syncer::DeviceInfoTracker,
-                          syncer::DeviceInfoTracker::Observer>
-      device_info_tracker_observation_{this};
-
-  // Subscription for change notifications to local device information; notifies
-  // when local device information becomes available.
-  base::CallbackListSubscription local_device_info_available_subscription_;
-
-  raw_ptr<syncer::LocalDeviceInfoProvider> local_device_info_provider_ =
-      nullptr;
 
   // All vended weak pointers are invalidated in Cleanup().
   base::WeakPtrFactory<HistoryService> weak_ptr_factory_{this};

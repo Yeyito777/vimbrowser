@@ -29,14 +29,11 @@ class ProfileKey : public SimpleFactoryKey {
 
   ~ProfileKey() override;
 
-  // Profile-specific APIs needed in reduced mode:
   ProfileKey* GetOriginalKey();
   PrefService* GetPrefs();
   void SetPrefs(PrefService* prefs);
 
-  // Gets a pointer to a ProtoDatabaseProvider, this instance is owned by
-  // StartupData in Android's reduced mode, and by StoragePartition in all other
-  // cases. Virtual for testing.
+  // Owned by the profile's StoragePartition.
   virtual leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProvider();
   void SetProtoDatabaseProvider(
       leveldb_proto::ProtoDatabaseProvider* db_provider);

@@ -18,9 +18,7 @@
 #include "chrome/browser/ui/zoom/chrome_zoom_level_prefs.h"
 #include "content/public/browser/host_zoom_map.h"
 
-namespace sync_preferences {
-class PrefServiceSyncable;
-}
+class PrefService;
 
 class ScopedProfileKeepAlive;
 
@@ -55,7 +53,6 @@ class OffTheRecordProfileImpl : public Profile {
   bool IsChild() const override;
   PrefService* GetPrefs() override;
   const PrefService* GetPrefs() const override;
-  policy::SchemaRegistryService* GetPolicySchemaRegistryService() override;
   scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory() override;
   bool IsSameOrParent(Profile* profile) override;
   base::Time GetStartTime() const override;
@@ -126,7 +123,7 @@ class OffTheRecordProfileImpl : public Profile {
   // Prevent |profile_| from being destroyed first.
   std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive_;
 
-  std::unique_ptr<sync_preferences::PrefServiceSyncable> prefs_;
+  std::unique_ptr<PrefService> prefs_;
 
   base::CallbackListSubscription track_zoom_subscription_;
   base::CallbackListSubscription parent_default_zoom_level_subscription_;

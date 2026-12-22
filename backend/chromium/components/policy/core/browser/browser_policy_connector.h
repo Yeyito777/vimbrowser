@@ -9,10 +9,13 @@
 #include <vector>
 
 #include "base/functional/callback_forward.h"
+#include "base/memory/scoped_refptr.h"
 #include "components/policy/core/browser/configuration_policy_handler_list.h"
 #include "components/policy/core/common/schema.h"
-#include "components/policy/core/common/schema_registry.h"
 #include "components/policy/policy_export.h"
+
+class PrefServiceFactory;
+class PrefStore;
 
 namespace policy {
 
@@ -41,19 +44,13 @@ class POLICY_EXPORT BrowserPolicyConnector {
   // True between initial service creation and shutdown.
   bool is_initialized() const { return is_initialized_; }
 
-  // Returns a handle to the Chrome schema.
-  const Schema& GetChromeSchema() const;
-
-  // Returns the global CombinedSchemaRegistry. SchemaRegistries from Profiles
-  // should be tracked by the global registry, so that the global policy
-  // providers also load policies for the components of each Profile.
-  CombinedSchemaRegistry* GetSchemaRegistry();
-
   // Returns the browser-global PolicyService, that contains policies for the
   // whole browser.
   PolicyService* GetPolicyService();
 
-  const ConfigurationPolicyHandlerList* GetHandlerList() const;
+  // Local state and profiles consume the same platform preferences. Register
+  // both layers even when the policy directory is initially empty.
+  void AttachPolicyStores(PrefServiceFactory* factory, PolicyService* service);
 
   // Null if this embedder did not enable platform policies.
   ConfigurationPolicyProvider* GetPlatformProvider();
@@ -75,8 +72,7 @@ class POLICY_EXPORT BrowserPolicyConnector {
 
  protected:
   // Providers are constructed lazily on the first GetPolicyService() call.
-  explicit BrowserPolicyConnector(
-      const HandlerListFactory& handler_list_factory);
+  explicit BrowserPolicyConnector(HandlerListFactory handler_list_factory);
 
   virtual std::unique_ptr<ConfigurationPolicyProvider> CreatePlatformProvider() = 0;
 
@@ -94,14 +90,17 @@ class POLICY_EXPORT BrowserPolicyConnector {
   // may trigger policy updates during shutdown, which will result in
   // |handler_list_| being consulted for policy translation.
   // Therefore, it's important to destroy |handler_list_| after the providers.
+  const HandlerListFactory handler_list_factory_;
   std::unique_ptr<ConfigurationPolicyHandlerList> handler_list_;
-
-  // The global SchemaRegistry, which will track all the other registries.
-  CombinedSchemaRegistry schema_registry_;
 
   // The service observes the provider and must be destroyed first.
   std::unique_ptr<ConfigurationPolicyProvider> platform_provider_;
   std::unique_ptr<PolicyServiceImpl> policy_service_;
+
+  // Destroy these observers before the service. Per-profile user preferences,
+  // defaults and command-line overrides stay in their own PrefValueStore.
+  scoped_refptr<PrefStore> managed_prefs_;
+  scoped_refptr<PrefStore> recommended_prefs_;
 
   // Callbacks scheduled via NotifyWhenResourceBundleReady().
   std::vector<base::OnceClosure> resource_bundle_callbacks_;

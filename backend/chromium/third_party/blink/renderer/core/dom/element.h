@@ -2023,7 +2023,7 @@ class CORE_EXPORT Element : public ContainerNode {
  protected:
   bool HasElementData() const { return static_cast<bool>(element_data_); }
   const ElementData* GetElementData() const { return element_data_.Get(); }
-  UniqueElementData& EnsureUniqueElementData();
+  ElementData& EnsureUniqueElementData();
 
   bool IsViewportScrollElement();
 
@@ -2757,10 +2757,10 @@ inline bool Element::HasClass() const {
   return HasElementData() && GetElementData()->HasClass();
 }
 
-inline UniqueElementData& Element::EnsureUniqueElementData() {
+inline ElementData& Element::EnsureUniqueElementData() {
   if (!HasElementData() || !GetElementData()->IsUnique())
     CreateUniqueElementData();
-  return To<UniqueElementData>(*element_data_);
+  return *element_data_;
 }
 
 inline const CSSPropertyValueSet* Element::PresentationAttributeStyle() {
@@ -2769,7 +2769,7 @@ inline const CSSPropertyValueSet* Element::PresentationAttributeStyle() {
   if (GetElementData()->presentation_attribute_style_is_dirty())
     UpdatePresentationAttributeStyle();
   // Need to call elementData() again since updatePresentationAttributeStyle()
-  // might swap it with a UniqueElementData.
+  // might detach the shared attribute array.
   return GetElementData()->PresentationAttributeStyle();
 }
 

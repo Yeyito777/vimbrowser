@@ -7,14 +7,14 @@
 
 #include <memory>
 
+#include "base/memory/raw_ptr.h"
 #include "components/policy/core/common/policy_service.h"
 
 namespace policy {
-class ConfigurationPolicyProvider;
-class SchemaRegistry;
 class ChromeBrowserPolicyConnector;
 
-// Owns the profile policy service and tracks its extension policy schema.
+// A profile borrows the browser policy service. Only tests supply a separate
+// service.
 class ProfilePolicyConnector final {
  public:
   ProfilePolicyConnector();
@@ -22,13 +22,10 @@ class ProfilePolicyConnector final {
   ProfilePolicyConnector& operator=(const ProfilePolicyConnector&) = delete;
   ~ProfilePolicyConnector();
 
-  void Init(SchemaRegistry* schema_registry,
-            ChromeBrowserPolicyConnector* browser_policy_connector);
+  void Init(ChromeBrowserPolicyConnector* browser_policy_connector);
 
   void InitForTesting(std::unique_ptr<PolicyService> service);
   void OverrideIsManagedForTesting(bool is_managed);
-
-  void Shutdown();
 
   // This is never NULL.
   PolicyService* policy_service() const { return policy_service_.get(); }
@@ -41,8 +38,8 @@ class ProfilePolicyConnector final {
   bool IsProfilePolicy(const char* policy_key) const;
 
  private:
-  std::unique_ptr<ConfigurationPolicyProvider> platform_provider_;
-  std::unique_ptr<PolicyService> policy_service_;
+  std::unique_ptr<PolicyService> service_for_testing_;
+  raw_ptr<PolicyService> policy_service_ = nullptr;
 
   bool managed_for_testing_ = false;
 };

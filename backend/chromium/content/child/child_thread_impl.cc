@@ -28,7 +28,9 @@
 #include "base/memory/ptr_util.h"
 #include "base/message_loop/message_pump.h"
 #include "base/metrics/field_trial.h"
+#include "base/metrics/histogram_delta_serialization.h"
 #include "base/metrics/histogram_macros.h"
+#include "base/posix/global_descriptors.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/process/process.h"
 #include "base/process/process_handle.h"
@@ -53,6 +55,7 @@
 #include "content/common/in_process_child_thread_params.h"
 #include "content/public/child/child_thread.h"
 #include "content/public/common/content_client.h"
+#include "content/public/common/content_descriptors.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
 #include "ipc/ipc_channel_factory.h"
@@ -76,9 +79,6 @@
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
 #include "services/tracing/public/cpp/background_tracing/background_tracing_agent_impl.h"
 #include "services/tracing/public/cpp/background_tracing/background_tracing_agent_provider_impl.h"
-
-#include "base/posix/global_descriptors.h"
-#include "content/public/common/content_descriptors.h"
 #include "services/tracing/public/cpp/system_tracing_service.h"
 #include "services/tracing/public/cpp/traced_process.h"
 
@@ -292,6 +292,10 @@ class ChildThreadImpl::IOThreadState
   ~IOThreadState() override = default;
 
   // mojom::ChildProcess:
+  void GetHistogramDeltas(GetHistogramDeltasCallback callback) override {
+    std::move(callback).Run(base::SerializeHistogramDeltas());
+  }
+
   void ProcessShutdown() override {
     main_thread_task_runner_->PostTask(FROM_HERE,
                                        base::BindOnce(quit_closure_));

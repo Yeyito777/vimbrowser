@@ -27,7 +27,6 @@ namespace blink {
 
 class DetachableConsoleLogger;
 class DetachableResourceFetcherProperties;
-class LoadingBehaviorObserver;
 
 // Client interface to use the throttling/scheduling functionality that
 // ResourceLoadScheduler provides.
@@ -175,8 +174,7 @@ class PLATFORM_EXPORT ResourceLoadScheduler final
                         ThrottleOptionOverride throttle_option_override,
                         const DetachableResourceFetcherProperties&,
                         FrameOrWorkerScheduler*,
-                        DetachableConsoleLogger& console_logger,
-                        LoadingBehaviorObserver* loading_behavior_observer);
+                        DetachableConsoleLogger& console_logger);
   ResourceLoadScheduler(const ResourceLoadScheduler&) = delete;
   ResourceLoadScheduler& operator=(const ResourceLoadScheduler&) = delete;
   ~ResourceLoadScheduler();
@@ -376,8 +374,6 @@ class PLATFORM_EXPORT ResourceLoadScheduler final
   raw_ptr<const base::Clock> clock_;
 
   ThrottleOptionOverride throttle_option_override_;
-
-  Member<LoadingBehaviorObserver> loading_behavior_observer_;
 };
 
 }  // namespace blink

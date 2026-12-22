@@ -36,6 +36,11 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CEF_ROOT}/cmake")
 
 find_package(CEF REQUIRED)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # CEF defaults to looking in the caller's working directory.
+  list(REMOVE_ITEM CEF_LINKER_FLAGS "-Wl,-rpath,.")
+endif()
+
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MUSESCORE_NATIVE REQUIRED IMPORTED_TARGET
   libcurl
@@ -61,6 +66,7 @@ SET_CEF_TARGET_OUT_DIR()
 
 set(VIMBROWSER_COMMON_SRCS
   src/a26_keyboard.cc
+  src/a26_touch.cc
   src/a26_keyboard.h
   src/app.cc
   src/app.h
@@ -261,6 +267,10 @@ else()
   )
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_target_properties(vimbrowser PROPERTIES
+      BUILD_WITH_INSTALL_RPATH TRUE
+      INSTALL_RPATH "$ORIGIN"
+    )
     target_link_libraries(vimbrowser PRIVATE Xi)
   endif()
 
@@ -280,6 +290,14 @@ if(BUILD_TESTING)
   target_link_libraries(vimbrowser-ipc-server-test PRIVATE Threads::Threads)
   add_test(NAME vimbrowser-ipc-server COMMAND vimbrowser-ipc-server-test)
   set_tests_properties(vimbrowser-ipc-server PROPERTIES TIMEOUT 20)
+
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME vimbrowser-ipc-client
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ipc_client_test.py"
+              "$<TARGET_FILE:vimbrowser-ipc>" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/vimbrowser-ipc")
+    set_tests_properties(vimbrowser-ipc-client PROPERTIES TIMEOUT 30)
+  endif()
 
   add_library(vimbrowser-test-config STATIC src/config.cc src/config.h)
   target_include_directories(vimbrowser-test-config PUBLIC

@@ -110,7 +110,6 @@ class CORE_EXPORT SoftNavigationHeuristics
       base::FunctionRef<void(InteractionEffectsMonitor&)>);
 
   void OnContextDisposed(SoftNavigationContext*);
-  void UpdateSoftLcpMetricsForContext(SoftNavigationContext*);
 
  private:
   // For new Interactions, we unconditionally use the Interaction id to map to
@@ -131,7 +130,6 @@ class CORE_EXPORT SoftNavigationHeuristics
       std::optional<PerformanceTimelineEntryIdInfo> interaction_id =
           std::nullopt) const;
 
-  void ReportSoftNavigationToMetrics(SoftNavigationContext*) const;
   void SetIsTrackingSoftNavigationHeuristicsOnDocument(bool value) const;
 
   // Commits the navigation, assigning the context a new navigation ID, if the

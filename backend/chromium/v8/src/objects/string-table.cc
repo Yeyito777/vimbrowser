@@ -24,6 +24,7 @@
 #include "src/snapshot/deserializer.h"
 #include "src/utils/allocation.h"
 #include "src/utils/ostreams.h"
+#include "src/utils/utils.h"
 
 namespace v8 {
 namespace internal {
@@ -778,7 +779,21 @@ void StringTable::DropOldData() {
   // are paused, so the load can be relaxed.
   isolate_->heap()->safepoint()->AssertActive();
   DCHECK_NE(isolate_->heap()->gc_state(), Heap::NOT_IN_GC);
-  data_.load(std::memory_order_relaxed)->DropPreviousData();
+  // Resizing publishes a complete replacement. Only readers that entered
+  // before publication can still be using a retired table. For private
+  // tables a young GC already stops all such readers. Shared tables keep
+  // their existing owner-only, major-GC lifetime.
+  DCHECK(isolate_->OwnsStringTables());
+  DCHECK_IMPLIES(v8_flags.shared_string_table,
+                 isolate_->heap()->gc_state() == Heap::MARK_COMPACT);
+  Data* data = data_.load(std::memory_order_relaxed);
+  if (!data->PreviousData()) return;
+  if (v8_flags.trace_gc_verbose) {
+    PrintIsolate(isolate_, "String table, retired: %zu bytes, capacity: %d\n",
+                 data->PreviousData()->GetCurrentMemoryUsage(),
+                 data->table().capacity());
+  }
+  data->DropPreviousData();
 }
 
 void StringTable::NotifyElementsRemoved(int count) {

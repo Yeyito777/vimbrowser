@@ -80,11 +80,12 @@ LargestContentfulPaintCalculator::LargestContentfulPaintCalculator(
 }
 
 void LargestContentfulPaintCalculator::MaybeFlushCandidates() {
-  bool did_update_metrics = false;
-  did_update_metrics |= UpdateMetricsIfLargestImagePaintChanged();
-  did_update_metrics |= UpdateMetricsIfLargestTextPaintChanged();
-  if (did_update_metrics) {
-    delegate_->OnLcpMetricsForReportingChanged();
+  if (delegate_->IsHardNavigation()) {
+    bool updated = UpdateMetricsIfLargestImagePaintChanged();
+    updated |= UpdateMetricsIfLargestTextPaintChanged();
+    if (updated) {
+      delegate_->OnLcpMetricsForReportingChanged();
+    }
   }
   UpdateWebExposedLargestContentfulPaintIfNeeded();
 }

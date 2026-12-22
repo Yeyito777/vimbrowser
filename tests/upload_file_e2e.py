@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Isolated end-to-end coverage for trusted control and upload IPC.
 
-This test starts its own profile and browser process. It intentionally refuses
-to run unless the caller marks the display as a nested X11 environment; use the
-xenv command shown in docs/ipc.md and never run it on the host display.
+Use --xvfb to create a private X server, or pass the nested xenv instance
+as shown in docs/ipc.md. Never run native input tests on the host display.
 """
 
 from __future__ import annotations
@@ -27,6 +26,7 @@ import unittest
 BINARY: Path
 CLI: Path
 XENV_INSTANCE: str | None
+PRIVATE_X11 = None
 
 
 UPLOAD_FORM = """<!doctype html>
@@ -477,8 +477,15 @@ class UploadFileEndToEndTests(unittest.TestCase):
         return self.run_cli("activate-control", str(self.tabid), handle)
 
     def xenv_windows(self) -> list[dict]:
+        if PRIVATE_X11:
+            from Xlib import X
+            root = PRIVATE_X11.screen().root
+            close = PRIVATE_X11.intern_atom("WM_DELETE_WINDOW")
+            return [{"id": window.id} for window in root.query_tree().children
+                    if window.get_attributes().map_state == X.IsViewable and
+                    close in (window.get_wm_protocols() or [])]
         if not XENV_INSTANCE:
-            self.skipTest("--xenv-instance is required for native-window assertions")
+            self.skipTest("--xvfb or --xenv-instance required for native windows")
         result = subprocess.run(
             ["xenv", "window", "-e", XENV_INSTANCE, "list", "--json"],
             capture_output=True,
@@ -514,8 +521,8 @@ class UploadFileEndToEndTests(unittest.TestCase):
         return json.loads(result.stdout)["result"]
 
     def trusted_activation_point(self, selector: str) -> dict:
-        if not XENV_INSTANCE:
-            self.skipTest("--xenv-instance is required for trusted chooser tests")
+        if not (PRIVATE_X11 or XENV_INSTANCE):
+            self.skipTest("--xvfb or --xenv-instance required for trusted clicks")
         expression = f"""
 JSON.stringify((() => {{
   const rect = document.querySelector({json.dumps(selector)}).getBoundingClientRect();
@@ -526,8 +533,17 @@ JSON.stringify((() => {{
         return json.loads(self.js_result(expression))
 
     def trusted_click_point(self, point: dict) -> None:
-        if not XENV_INSTANCE:
-            self.skipTest("--xenv-instance is required for trusted chooser tests")
+        if PRIVATE_X11:
+            from Xlib import X
+            from Xlib.ext import xtest
+            xtest.fake_input(PRIVATE_X11, X.MotionNotify,
+                             x=round(point["x"]), y=round(point["y"]))
+            xtest.fake_input(PRIVATE_X11, X.ButtonPress, 1)
+            xtest.fake_input(PRIVATE_X11, X.ButtonRelease, 1)
+            PRIVATE_X11.sync()
+            return
+        if not (PRIVATE_X11 or XENV_INSTANCE):
+            self.skipTest("--xvfb or --xenv-instance required for trusted clicks")
         result = subprocess.run(
             [
                 "xenv", "click", "-e", XENV_INSTANCE,
@@ -997,8 +1013,8 @@ JSON.stringify((() => {{
             self.remove_atomic_picker_fixture(name)
 
     def test_atomic_activation_does_not_consume_unrelated_trusted_chooser(self) -> None:
-        if not XENV_INSTANCE:
-            self.skipTest("--xenv-instance is required for trusted chooser tests")
+        if not (PRIVATE_X11 or XENV_INSTANCE):
+            self.skipTest("--xvfb or --xenv-instance required for trusted clicks")
         self.js_result("document.querySelector('#dynamic-result').textContent = 'idle'")
         point = self.trusted_activation_point("#dynamic-button")
         holder: dict[str, subprocess.CompletedProcess[str]] = {}
@@ -1069,9 +1085,11 @@ JSON.stringify((() => {{
         self.assertEqual(json.loads(status.stdout)["chooser"]["state"], "consumed")
 
     def test_chooser_accept_mismatch_fails_without_selecting(self) -> None:
+        # Skip before arming a chooser if there is no native input provider.
+        point = self.trusted_activation_point("#dynamic-button")
         result = self.upload("chooser", self.first)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.trusted_activate("#dynamic-button")
+        self.trusted_click_point(point)
         status = self.run_cli("upload-file-status", str(self.tabid))
         chooser = json.loads(status.stdout)["chooser"]
         self.assertEqual(chooser["state"], "failed")
@@ -1190,13 +1208,28 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--cli", type=Path, required=True)
-    parser.add_argument("--xenv-instance")
+    display = parser.add_mutually_exclusive_group()
+    display.add_argument("--xenv-instance")
+    display.add_argument("--xvfb", action="store_true",
+                         help="Start an isolated Xvfb display with XTest input")
     args, unittest_args = parser.parse_known_args()
-    global BINARY, CLI, XENV_INSTANCE
+    global BINARY, CLI, XENV_INSTANCE, PRIVATE_X11
     BINARY = args.binary.resolve(strict=True)
     CLI = args.cli.resolve(strict=True)
     XENV_INSTANCE = args.xenv_instance
-    unittest.main(argv=["upload_file_e2e.py", *unittest_args], verbosity=2)
+    argv = ["upload_file_e2e.py", *unittest_args]
+    if args.xvfb:
+        from engine_harness import isolated_display
+        from Xlib.display import Display
+        with isolated_display() as name:
+            os.environ.update(DISPLAY=name, VIMBROWSER_E2E_NESTED_X11="1")
+            PRIVATE_X11 = Display(name)
+            try:
+                unittest.main(argv=argv, verbosity=2)
+            finally:
+                PRIVATE_X11.close()
+    else:
+        unittest.main(argv=argv, verbosity=2)
 
 
 if __name__ == "__main__":

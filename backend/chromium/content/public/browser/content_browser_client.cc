@@ -1062,6 +1062,7 @@ ContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
     content::NavigationUIData* navigation_ui_data,
     FrameTreeNodeId frame_tree_node_id,
     int64_t navigation_id,
+    bool is_pdf,
     bool force_no_https_upgrade,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
   return std::vector<std::unique_ptr<URLLoaderRequestInterceptor>>();
@@ -1293,10 +1294,12 @@ ContentBrowserClient::GetSpareRendererDelayForSiteURL(const GURL& site_url) {
 }
 
 
-bool ContentBrowserClient::CanHandlePdfResponse(BrowserContext* browser_context,
-                                                const GURL& url,
-                                                const std::string& mime_type) {
-  return false;
+ContentBrowserClient::PdfResponseAction ContentBrowserClient::HandlePdfResponse(
+    NavigationHandle& navigation,
+    network::mojom::URLResponseHead& head,
+    network::mojom::URLLoaderClientEndpoints& endpoints,
+    mojo::ScopedDataPipeConsumerHandle& body) {
+  return PdfResponseAction::kDownload;
 }
 
 void ContentBrowserClient::AugmentNavigationDownloadPolicy(

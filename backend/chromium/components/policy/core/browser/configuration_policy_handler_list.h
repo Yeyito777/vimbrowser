@@ -6,12 +6,12 @@
 #define COMPONENTS_POLICY_CORE_BROWSER_CONFIGURATION_POLICY_HANDLER_LIST_H_
 
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "base/containers/flat_set.h"
 #include "base/functional/callback.h"
-#include "components/policy/core/browser/policy_conversions_client.h"
 #include "components/policy/core/common/policy_details.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/policy_export.h"
@@ -19,6 +19,7 @@
 class PrefValueMap;
 
 namespace policy {
+using PoliciesSet = std::set<std::string>;
 
 class ConfigurationPolicyHandler;
 struct PolicyDetails;
@@ -60,9 +61,6 @@ class POLICY_EXPORT ConfigurationPolicyHandlerList {
                            PoliciesSet* deprecated_policies,
                            PoliciesSet* future_policies_blocked) const;
 
-  // Converts sensitive policy values to others more appropriate for displaying.
-  void PrepareForDisplaying(PolicyMap* policies) const;
-
  private:
   // Returns true if the policy |entry| shouldn't be passed to the |handlers_|.
   // On Stable and Beta channel, future policies that are not in the
@@ -91,8 +89,7 @@ class POLICY_EXPORT ConfigurationPolicyHandlerList {
 // Callback with signature of BuildHandlerList(), to be used in constructor of
 // BrowserPolicyConnector.
 using HandlerListFactory =
-    base::RepeatingCallback<std::unique_ptr<ConfigurationPolicyHandlerList>(
-        const Schema&)>;
+    std::unique_ptr<ConfigurationPolicyHandlerList> (*)(const Schema&);
 
 }  // namespace policy
 

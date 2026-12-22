@@ -18,8 +18,7 @@ class Metrics;
 
 class ChromeBrowserMainPartsMac : public ChromeBrowserMainPartsPosix {
  public:
-  ChromeBrowserMainPartsMac(bool is_integration_test,
-                            StartupData* startup_data);
+  ChromeBrowserMainPartsMac();
 
   ChromeBrowserMainPartsMac(const ChromeBrowserMainPartsMac&) = delete;
   ChromeBrowserMainPartsMac& operator=(const ChromeBrowserMainPartsMac&) =
@@ -32,7 +31,6 @@ class ChromeBrowserMainPartsMac : public ChromeBrowserMainPartsPosix {
   void PreCreateMainMessageLoop() override;
   void PostCreateMainMessageLoop() override;
   void PreProfileInit() override;
-  void PostProfileInit(Profile* profile, bool is_initial_profile) override;
   void PostMainMessageLoopRun() override;
 
   // Perform platform-specific work that needs to be done after the main event

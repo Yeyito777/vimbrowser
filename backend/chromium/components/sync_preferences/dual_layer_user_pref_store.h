@@ -6,28 +6,24 @@
 #define COMPONENTS_SYNC_PREFERENCES_DUAL_LAYER_USER_PREF_STORE_H_
 
 #include <memory>
-#include <set>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
-#include "base/containers/flat_set.h"
 #include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/raw_ref.h"
 #include "base/observer_list.h"
 #include "components/prefs/persistent_pref_store.h"
 #include "components/prefs/value_map_pref_store.h"
 #include "components/sync/base/data_type.h"
 #include "components/sync/base/user_selectable_type.h"
-#include "components/sync/service/sync_service_observer.h"
-
-namespace syncer {
-class SyncService;
-}  // namespace syncer
 
 namespace sync_preferences {
 
-class PrefModelAssociatorClient;
+class SyncablePrefsDatabase;
 
 // A two-layer user PrefStore that combines local preferences (scoped to this
 // profile) with account-scoped preferences (scoped to the user's signed-in
@@ -35,45 +31,17 @@ class PrefModelAssociatorClient;
 // * Account takes precedence: If a pref has a value in both stores, then
 //   typically the account-scoped one takes precedence. However, for some prefs,
 //   the two values may be merged.
-// * Dual writes: Any changes made to prefs *on this device* are written to both
-//   stores. However, incoming changes made on other devices only go into the
-//   account store.
-class DualLayerUserPrefStore : public PersistentPrefStore,
-                               public syncer::SyncServiceObserver {
+// * Existing account values and eligible local changes retain their original
+//   merge rules. This store never receives remote mutations.
+class DualLayerUserPrefStore final : public PersistentPrefStore {
  public:
   DualLayerUserPrefStore(
       scoped_refptr<PersistentPrefStore> local_pref_store,
       scoped_refptr<PersistentPrefStore> account_pref_store,
-      scoped_refptr<PrefModelAssociatorClient> pref_model_associator_client);
+      const SyncablePrefsDatabase& database);
 
   DualLayerUserPrefStore(const DualLayerUserPrefStore&) = delete;
   DualLayerUserPrefStore& operator=(const DualLayerUserPrefStore&) = delete;
-
-  // Marks `data_type` as enabled for account storage. This should be called
-  // when a data type starts syncing.
-  // TODO(crbug.com/464008640): Rename this to `MarkTypeActive` or similar.
-  void EnableType(syncer::DataType data_type);
-  // Unmarks `data_type` as enabled for account storage and removes all
-  // corresponding preference entries(belonging to this type) from account
-  // storage. This should be called when a data type stops syncing.
-  void DisableTypeAndClearAccountStore(syncer::DataType data_type);
-
-  // Sets value for preference `key` only in the account store. This is meant
-  // for use by sync components (specifically PrefModelAssociator) to insert
-  // value in the account store directly but only leads to notifications for
-  // DualLayerUserPrefStore observers if the effective value changes.
-  // Note: This does not do any merge/unmerge and does not check whether the
-  // pref `key` is syncable.
-  // TODO(crbug.com/40277783): Implement a better way to handle this usage by
-  // the sync components.
-  void SetValueInAccountStoreOnly(std::string_view key,
-                                  base::Value value,
-                                  uint32_t flags);
-
-  void OnSyncServiceInitialized(syncer::SyncService* sync_service);
-
-  scoped_refptr<PersistentPrefStore> GetLocalPrefStore();
-  scoped_refptr<WriteablePrefStore> GetAccountPrefStore();
 
   // PrefStore implementation.
   void AddObserver(Observer* observer) override;
@@ -108,20 +76,6 @@ class DualLayerUserPrefStore : public PersistentPrefStore,
   void SchedulePendingLossyWrites() override;
   void OnStoreDeletionFromDisk() override;
   bool HasReadErrorDelegate() const override;
-
-  // SyncServiceObserver implementation
-  void OnStateChanged(syncer::SyncService* sync_service) override;
-  void OnSyncShutdown(syncer::SyncService* sync_service) override;
-
-  // Return the set of active pref types.
-  base::flat_set<syncer::DataType> GetActiveTypesForTest() const;
-
-  bool IsHistorySyncEnabledForTest() const;
-  void SetIsHistorySyncEnabledForTest(bool is_history_sync_enabled);
-  syncer::UserSelectableTypeSet GetUserSelectedTypesForTest() const;
-  void SetUserSelectedTypesForTest(
-      syncer::UserSelectableTypeSet user_selected_types);
-
 
  protected:
   ~DualLayerUserPrefStore() override;
@@ -206,13 +160,6 @@ class DualLayerUserPrefStore : public PersistentPrefStore,
   // determining whether an account pref should be exposed. This is stored in
   // the local pref store for early availability.
   syncer::UserSelectableTypeSet GetInterestingUserSelectedTypes() const;
-  // Sets the subset of user selected types that are of relevance in determining
-  // whether an account pref should be exposed. These are set when the sync
-  // service is initialized and/or when sync service state changes.
-  void SetInterestingUserSelectedTypes(
-      syncer::UserSelectableTypeSet user_selected_types);
-
-
   // The two underlying pref stores, scoped to this device/profile and to the
   // user's signed-in account, respectively.
   const scoped_refptr<PersistentPrefStore> local_pref_store_;
@@ -235,16 +182,13 @@ class DualLayerUserPrefStore : public PersistentPrefStore,
   std::optional<std::unique_ptr<PersistentPrefStore::ReadErrorDelegate>>
       read_error_delegate_;
 
-  // List of preference types currently syncing.
-  base::flat_set<syncer::DataType> active_types_;
-
   // Set to true while this store is setting prefs in the underlying stores.
   // Used to avoid self-notifications.
   bool is_setting_prefs_ = false;
 
   base::ObserverList<PrefStore::Observer, true> observers_;
 
-  const scoped_refptr<PrefModelAssociatorClient> pref_model_associator_client_;
+  const raw_ref<const SyncablePrefsDatabase> database_;
 };
 
 }  // namespace sync_preferences

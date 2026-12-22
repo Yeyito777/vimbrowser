@@ -18,18 +18,18 @@
 #include "base/functional/callback_helpers.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/sys_string_conversions.h"
-#import "base/task/sequenced_task_runner.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/values.h"
 #include "build/build_config.h"
+#include "components/policy/core/common/chrome_schema.h"
 #include "components/policy/core/common/features.h"
 #include "components/policy/core/common/mac_util.h"
 #include "components/policy/core/common/policy_bundle.h"
 #include "components/policy/core/common/policy_loader_common.h"
 #include "components/policy/core/common/policy_map.h"
+#include "components/policy/core/common/policy_namespace.h"
 #include "components/policy/core/common/preferences_mac.h"
 #include "components/policy/core/common/schema.h"
-#include "components/policy/core/common/schema_map.h"
 
 namespace policy {
 
@@ -112,9 +112,8 @@ PolicyBundle PolicyLoaderMac::Load() {
   PolicyMap& chrome_policy =
       bundle.Get(PolicyNamespace(POLICY_DOMAIN_CHROME, std::string()));
 
-  const Schema* schema =
-      schema_map()->GetSchema(PolicyNamespace(POLICY_DOMAIN_CHROME, ""));
-  for (Schema::Iterator it = schema->GetPropertiesIterator(); !it.IsAtEnd();
+  const Schema& schema = GetChromeSchema();
+  for (Schema::Iterator it = schema.GetPropertiesIterator(); !it.IsAtEnd();
        it.Advance()) {
     base::apple::ScopedCFTypeRef<CFStringRef> name(
         base::SysUTF8ToCFStringRef(it.key()));
@@ -138,9 +137,6 @@ PolicyBundle PolicyLoaderMac::Load() {
                         std::move(*policy));
     }
   }
-
-  // Load policy for the registered components.
-  LoadPolicyForDomain(POLICY_DOMAIN_EXTENSIONS, "extensions", &bundle);
 
   // When the feature flag is enabled, use the new ManagementService-based
   // mechanism. When disabled, fall back to the original ShouldHonorPolicies()
@@ -194,66 +190,6 @@ base::FilePath PolicyLoaderMac::GetManagedPolicyPath(CFStringRef bundle_id) {
 }
 
 #endif
-
-void PolicyLoaderMac::LoadPolicyForDomain(PolicyDomain domain,
-                                          const std::string& domain_name,
-                                          PolicyBundle* bundle) {
-  std::string id_prefix(base::SysCFStringRefToUTF8(application_id_.get()));
-  id_prefix.append(".").append(domain_name).append(".");
-
-  const ComponentMap* components = schema_map()->GetComponents(domain);
-  if (!components)
-    return;
-
-  for (const auto& component : *components) {
-    PolicyMap policy;
-    LoadPolicyForComponent(id_prefix + component.first, component.second,
-                           &policy);
-    if (!policy.empty())
-      bundle->Get(PolicyNamespace(domain, component.first)).Swap(&policy);
-  }
-}
-
-void PolicyLoaderMac::LoadPolicyForComponent(
-    const std::string& bundle_id_string,
-    const Schema& schema,
-    PolicyMap* policy) {
-  // TODO(joaodasilva): Extensions may be registered in a ComponentMap
-  // without a schema, to allow a graceful update of the Legacy Browser Support
-  // extension on Windows. Remove this check once that support is removed.
-  if (!schema.valid())
-    return;
-
-  base::apple::ScopedCFTypeRef<CFStringRef> bundle_id =
-      base::SysUTF8ToCFStringRef(bundle_id_string);
-  preferences_->AppSynchronize(bundle_id.get());
-
-  for (Schema::Iterator it = schema.GetPropertiesIterator(); !it.IsAtEnd();
-       it.Advance()) {
-    base::apple::ScopedCFTypeRef<CFStringRef> pref_name =
-        base::SysUTF8ToCFStringRef(it.key());
-    base::apple::ScopedCFTypeRef<CFPropertyListRef> value(
-        preferences_->CopyAppValue(pref_name.get(), bundle_id.get()));
-    if (!value)
-      continue;
-    bool forced =
-        preferences_->AppValueIsForced(pref_name.get(), bundle_id.get());
-    PolicyLevel level =
-        forced ? POLICY_LEVEL_MANDATORY : POLICY_LEVEL_RECOMMENDED;
-    PolicyScope scope = POLICY_SCOPE_USER;
-    if (forced) {
-      scope =
-          preferences_->IsManagedPolicyAvailableForMachineScope(pref_name.get())
-              ? POLICY_SCOPE_MACHINE
-              : POLICY_SCOPE_USER;
-    }
-    std::unique_ptr<base::Value> policy_value = PropertyToValue(value.get());
-    if (policy_value) {
-      policy->Set(it.key(), level, scope, POLICY_SOURCE_PLATFORM,
-                  std::move(*policy_value));
-    }
-  }
-}
 
 void PolicyLoaderMac::OnFileUpdated(const base::FilePath& path, bool error) {
   if (!error)

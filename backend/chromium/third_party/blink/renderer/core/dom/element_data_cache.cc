@@ -38,12 +38,11 @@ inline unsigned AttributeHash(
 
 inline bool HasSameAttributes(
     const Vector<Attribute, kAttributePrealloc>& attributes,
-    ShareableElementData& element_data) {
+    const ElementData& element_data) {
   return std::ranges::equal(attributes, element_data.AttributesSpan());
 }
 
-ShareableElementData*
-ElementDataCache::CachedShareableElementDataWithAttributes(
+ElementData* ElementDataCache::CachedShareableElementDataWithAttributes(
     const StringImpl* tag_name,
     const Vector<Attribute, kAttributePrealloc>& attributes) {
   DCHECK(!attributes.empty());
@@ -57,7 +56,7 @@ ElementDataCache::CachedShareableElementDataWithAttributes(
   if (it->value.second == nullptr || it->value.first != tag_name ||
       !HasSameAttributes(attributes, *it->value.second)) {
     it->value.first = tag_name;
-    it->value.second = ShareableElementData::CreateWithAttributes(attributes);
+    it->value.second = ElementData::CreateWithAttributes(attributes);
   }
 
   return it->value.second.Get();

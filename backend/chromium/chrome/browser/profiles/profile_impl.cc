@@ -43,7 +43,6 @@
 #include "build/chromeos_buildflags.h"
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
-#include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browser_process_platform_part.h"
@@ -58,18 +57,16 @@
 #include "chrome/browser/download/download_manager_utils.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
+#include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector_builder.h"
-#include "chrome/browser/policy/schema_registry_service.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
-#include "chrome/browser/prefs/pref_service_syncable_util.h"
+#include "chrome/browser/prefs/pref_service_incognito_allowlist.h"
 #include "chrome/browser/prefs/profile_pref_store_manager.h"
-#include "chrome/browser/privacy/privacy_metrics_service_factory.h"
-#include "chrome/browser/profiles/bookmark_model_loaded_observer.h"
 #include "chrome/browser/profiles/chrome_version_service.h"
 #include "chrome/browser/profiles/pref_service_builder_utils.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
@@ -85,7 +82,6 @@
 #include "chrome/browser/signin/signin_ui_util.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
-#include "chrome/browser/startup_data.h"
 #include "chrome/browser/storage/storage_notification_service_factory.h"
 #include "chrome/browser/transition_manager/full_browser_transition_manager.h"
 #include "chrome/browser/ui/signin/dice_migration_service.h"
@@ -107,7 +103,6 @@
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/branded_strings.h"
 #include "components/background_sync/background_sync_controller_impl.h"
-#include "components/bookmarks/browser/bookmark_model.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
@@ -135,7 +130,6 @@
 #include "components/supervised_user/core/common/pref_names.h"
 #include "components/supervised_user/core/common/supervised_user_constants.h"
 #include "components/sync/base/features.h"
-#include "components/sync_preferences/pref_service_syncable.h"
 #include "components/url_formatter/url_fixer.h"
 #include "components/user_prefs/user_prefs.h"
 #include "components/version_info/channel.h"
@@ -152,6 +146,7 @@
 #include "content/public/browser/webid/federated_identity_auto_reauthn_permission_context_delegate.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_constants.h"
+#include "content/public/common/page_zoom.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "pdf/buildflags.h"
@@ -160,12 +155,8 @@
 #include "services/preferences/public/mojom/preferences.mojom.h"
 #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
 #include "services/service_manager/public/cpp/service.h"
-#include "ui/base/l10n/l10n_util.h"
-
-
-#include "chrome/browser/first_run/first_run.h"
-#include "content/public/common/page_zoom.h"
 #include "ui/accessibility/accessibility_features.h"
+#include "ui/base/l10n/l10n_util.h"
 
 #if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/prefs/pref_names.h"
@@ -174,7 +165,6 @@
 
 
 
-using bookmarks::BookmarkModel;
 using content::BrowserThread;
 using content::DownloadManagerDelegate;
 
@@ -380,11 +370,8 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
   policy::ChromeBrowserPolicyConnector* connector =
       g_browser_process->browser_policy_connector();
   DCHECK(!IsOffTheRecord());
-  schema_registry_service_ = std::make_unique<policy::SchemaRegistryService>(
-      connector->GetChromeSchema(), connector->GetSchemaRegistry());
-
-  profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
-      schema_registry_service_->registry(), connector);
+  profile_policy_connector_ =
+      policy::CreateAndInitProfilePolicyConnector(connector);
 
   bool is_signin_profile = false;
   ::RegisterProfilePrefs(is_signin_profile,
@@ -457,17 +444,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
   auto* db_provider = GetDefaultStoragePartition()->GetProtoDatabaseProvider();
   key_->SetProtoDatabaseProvider(db_provider);
 
-
-  // Listen for bookmark model load, to bootstrap the sync service.
-  // Not necessary for profiles that don't have a BookmarkModel.
-  // On CrOS sync service will be initialized after sign in.
-  BookmarkModel* model = BookmarkModelFactory::GetForBrowserContext(this);
-  if (model) {
-    // `BookmarkModelLoadedObserver` destroys itself eventually, when loading
-    // completes.
-    new BookmarkModelLoadedObserver(this, model);
-  }
-
   site_isolation::SiteIsolationPolicy::ApplyPersistedIsolatedOrigins(this);
 
   content::URLDataSource::Add(this,
@@ -503,13 +479,7 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
 
   NotifyProfileInitializationComplete();
 
-  RecordPrefValuesAfterProfileInitialization();
-
   HttpsFirstModeServiceFactory::GetForProfile(this);
-
-  // The Privacy Metrics service should start alongside each profile session.
-  PrivacyMetricsServiceFactory::GetForProfile(this);
-
 
   // Request an OriginTrialsControllerDelegate to ensure it is initialized.
   // OriginTrialsControllerDelegate needs to be explicitly created here instead
@@ -560,8 +530,6 @@ ProfileImpl::~ProfileImpl() {
       SimpleDependencyManager::GetInstance(), key_.get());
 
   SimpleKeyMap::GetInstance()->Dissociate(this);
-
-  profile_policy_connector_->Shutdown();
 
   // This must be called before ProfileIOData::ShutdownOnUIThread but after
   // other profile-related destroy notifications are dispatched.
@@ -749,13 +717,10 @@ ChromeZoomLevelPrefs* ProfileImpl::GetZoomLevelPrefs() {
 // TODO(crbug.com/40526371): Remove this function.
 PrefService* ProfileImpl::GetReadOnlyOffTheRecordPrefs() {
   if (!dummy_otr_prefs_) {
-    dummy_otr_prefs_ = CreateIncognitoPrefServiceSyncable(prefs_.get());
+    dummy_otr_prefs_ = prefs_->CreateIncognitoOverlay(
+        prefs::GetIncognitoPersistentPrefsAllowlist());
   }
   return dummy_otr_prefs_.get();
-}
-
-policy::SchemaRegistryService* ProfileImpl::GetPolicySchemaRegistryService() {
-  return schema_registry_service_.get();
 }
 
 policy::ProfilePolicyConnector* ProfileImpl::GetProfilePolicyConnector() {
@@ -981,6 +946,3 @@ void ProfileImpl::UpdateIsEphemeralInStorage() {
         GetPrefs()->GetBoolean(prefs::kForceEphemeralProfiles));
   }
 }
-
-// vimbrowser: the only recorded value was the Payment Request pref.
-void ProfileImpl::RecordPrefValuesAfterProfileInitialization() {}

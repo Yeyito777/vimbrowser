@@ -66,12 +66,12 @@ struct SameSizeAsHarfBuzzRunGlyphData {
 ASSERT_SIZE(HarfBuzzRunGlyphData, SameSizeAsHarfBuzzRunGlyphData);
 
 struct SameSizeAsRunInfo {
-  struct GlyphDataCollection {
-    Vector<int> glyphs;
-    Vector<int> offsets;
-  } glyph_data;
-  Member<void*> pointer2[2];
+  Member<void*> pointers[2];
   int integers[5];
+  struct GlyphStorage {
+    unsigned glyph_count;
+    Member<void*> offsets;
+  } glyphs;
 };
 
 ASSERT_SIZE(ShapeResultRun, SameSizeAsRunInfo);
@@ -422,7 +422,7 @@ ShapeResult::ShapeResult(const ShapeResult& other)
       is_applied_spacing_(other.is_applied_spacing_) {
   runs_.ReserveInitialCapacity(other.runs_.size());
   for (const auto& run : other.runs_)
-    runs_.push_back(MakeGarbageCollected<ShapeResultRun>(*run));
+    runs_.push_back(run->Clone());
 }
 
 ShapeResult::~ShapeResult() = default;
@@ -1606,7 +1606,7 @@ ShapeResultRun* ShapeResult::InsertRunForTesting(
     unsigned num_characters,
     TextDirection direction,
     Vector<uint16_t> safe_break_offsets) {
-  auto* run = MakeGarbageCollected<ShapeResultRun>(
+  auto* run = ShapeResultRun::Create(
       nullptr, blink::IsLtr(direction) ? HB_DIRECTION_LTR : HB_DIRECTION_RTL,
       CanvasRotationInVertical::kRegular, HB_SCRIPT_COMMON, start_index,
       num_characters, num_characters);
@@ -1880,7 +1880,7 @@ const ShapeResult* ShapeResult::CreateForTabulationCharacters(
       font->TabWidth(font_data, tab_size, position));
   do {
     unsigned run_length = std::min(length, HarfBuzzRunGlyphData::kMaxGlyphs);
-    ShapeResultRun* run = MakeGarbageCollected<ShapeResultRun>(
+    ShapeResultRun* run = ShapeResultRun::Create(
         font_data, hb_direction, CanvasRotationInVertical::kRegular,
         HB_SCRIPT_COMMON, start_index, run_length, run_length);
     InlineLayoutUnit run_width;
@@ -1919,7 +1919,7 @@ const ShapeResult* ShapeResult::CreateForSpaces(const Font* font,
       font_data->PlatformData().IsVerticalAnyUpright();
   hb_direction_t hb_direction =
       blink::IsLtr(direction) ? HB_DIRECTION_LTR : HB_DIRECTION_RTL;
-  ShapeResultRun* run = MakeGarbageCollected<ShapeResultRun>(
+  ShapeResultRun* run = ShapeResultRun::Create(
       font_data, hb_direction, CanvasRotationInVertical::kRegular,
       HB_SCRIPT_COMMON, start_index, length, length);
   result->width_ = run->width_ = width;
@@ -1947,7 +1947,7 @@ const ShapeResult* ShapeResult::CreateForStretchyMathOperator(
 
   hb_direction_t hb_direction = HB_DIRECTION_LTR;
   unsigned glyph_index = 0;
-  ShapeResultRun* run = MakeGarbageCollected<ShapeResultRun>(
+  ShapeResultRun* run = ShapeResultRun::Create(
       font->PrimaryFont(), hb_direction, CanvasRotationInVertical::kRegular,
       HB_SCRIPT_COMMON, start_index, 1 /* num_glyph */, num_characters);
   run->glyph_data_[glyph_index] = {
@@ -1978,7 +1978,7 @@ const ShapeResult* ShapeResult::CreateForStretchyMathOperator(
 
   hb_direction_t hb_direction =
       is_horizontal_assembly ? HB_DIRECTION_LTR : HB_DIRECTION_TTB;
-  ShapeResultRun* run = MakeGarbageCollected<ShapeResultRun>(
+  ShapeResultRun* run = ShapeResultRun::Create(
       font->PrimaryFont(), hb_direction, CanvasRotationInVertical::kRegular,
       HB_SCRIPT_COMMON, start_index, assembly_parameters.glyph_count,
       num_characters);

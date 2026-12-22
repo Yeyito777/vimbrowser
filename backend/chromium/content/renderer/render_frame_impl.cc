@@ -118,6 +118,7 @@
 #include "crypto/sha2.h"
 #include "ipc/constants.mojom.h"
 #include "media/mojo/mojom/audio_processing.mojom.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
@@ -143,7 +144,6 @@
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
-#include "services/service_manager/public/mojom/interface_provider.mojom.h"
 #include "services/tracing/public/cpp/perfetto/track_name_recorder.h"
 #include "services/viz/public/cpp/gpu/context_provider_command_buffer.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
@@ -2011,7 +2011,7 @@ void RenderFrameImpl::Initialize(blink::WebFrame* parent) {
       this, GetTaskRunner(blink::TaskType::kInternalNavigationAssociated));
 }
 
-void RenderFrameImpl::GetInterface(
+void RenderFrameImpl::BindLocalInterface(
     const std::string& interface_name,
     mojo::ScopedMessagePipeHandle interface_pipe) {
   if (registry_.TryBindInterface(interface_name, &interface_pipe))
@@ -2321,12 +2321,6 @@ void RenderFrameImpl::ExecuteJavaScript(const std::u16string& javascript) {
   frame_->ExecuteScript(WebScriptSource(WebString::FromUTF16(javascript)));
 }
 
-void RenderFrameImpl::BindLocalInterface(
-    const std::string& interface_name,
-    mojo::ScopedMessagePipeHandle interface_pipe) {
-  GetInterface(interface_name, std::move(interface_pipe));
-}
-
 blink::AssociatedInterfaceRegistry*
 RenderFrameImpl::GetAssociatedInterfaceRegistry() {
   return &associated_interfaces_;
@@ -2378,17 +2372,10 @@ void RenderFrameImpl::AddAutoplayFlags(const url::Origin& origin,
 // blink::mojom::ResourceLoadInfoNotifier implementation
 // --------------------------
 
-
-void RenderFrameImpl::NotifyResourceRedirectReceived(
-    const net::RedirectInfo& redirect_info,
-    network::mojom::URLResponseHeadPtr redirect_response) {}
-
 void RenderFrameImpl::NotifyResourceResponseReceived(
-    int64_t request_id,
     const url::SchemeHostPort& final_response_url,
-    network::mojom::URLResponseHeadPtr response_head,
-    network::mojom::RequestDestination request_destination,
-    bool is_ad_resource) {
+    uint32_t cert_status,
+    network::mojom::RequestDestination request_destination) {
   if (!blink::IsRequestDestinationFrame(request_destination)) {
     bool notify = ShouldNotifySubresourceResponseStarted(
         GetWebView()->GetRendererPreferences());
@@ -2396,28 +2383,14 @@ void RenderFrameImpl::NotifyResourceResponseReceived(
         "Renderer.ReduceSubresourceResponseIPC.DidNotifyBrowser", notify);
     if (notify) {
       GetFrameHost()->SubresourceResponseStarted(final_response_url,
-                                                 response_head->cert_status);
+                                                 cert_status);
     }
   }
-  DidStartResponse(final_response_url, request_id, std::move(response_head),
-                   request_destination, is_ad_resource);
-}
-
-void RenderFrameImpl::NotifyResourceTransferSizeUpdated(
-    int64_t request_id,
-    int32_t transfer_size_diff) {
-  DidReceiveTransferSizeUpdate(request_id, transfer_size_diff);
 }
 
 void RenderFrameImpl::NotifyResourceLoadCompleted(
-    blink::mojom::ResourceLoadInfoPtr resource_load_info,
-    const network::URLLoaderCompletionStatus& status) {
-  DidCompleteResponse(resource_load_info->request_id, status);
+    blink::mojom::ResourceLoadInfoPtr resource_load_info) {
   GetFrameHost()->ResourceLoadComplete(std::move(resource_load_info));
-}
-
-void RenderFrameImpl::NotifyResourceLoadCanceled(int64_t request_id) {
-  DidCancelResponse(request_id);
 }
 
 void RenderFrameImpl::Clone(
@@ -2428,11 +2401,10 @@ void RenderFrameImpl::Clone(
       agent_scheduling_group_->agent_group_scheduler().DefaultTaskRunner());
 }
 
-void RenderFrameImpl::GetInterfaceProvider(
-    mojo::PendingReceiver<service_manager::mojom::InterfaceProvider> receiver) {
-  auto task_runner = GetTaskRunner(blink::TaskType::kInternalDefault);
-  DCHECK(task_runner);
-  interface_provider_receivers_.Add(this, std::move(receiver), task_runner);
+void RenderFrameImpl::BindFrameReceiver(mojo::GenericPendingReceiver receiver) {
+  // PassPipe clears the interface name. Save it before consuming the pipe.
+  const std::string name = receiver.interface_name().value();
+  BindLocalInterface(name, receiver.PassPipe());
 }
 
 void RenderFrameImpl::AllowBindings(int64_t enabled_bindings_flags) {
@@ -2764,7 +2736,7 @@ void RenderFrameImpl::CommitNavigation(
         std::move(url_loader_client_endpoints),
         GetTaskRunner(blink::TaskType::kInternalLoading),
         CreateResourceLoadInfoNotifierWrapper(), !frame_->Parent(),
-        navigation_params.get(), frame_->IsAdFrame());
+        navigation_params.get());
   }
 
   // The MHTML mime type should be same as the one we check in the browser
@@ -2932,12 +2904,13 @@ void RenderFrameImpl::CommitNavigationWithParams(
     navigation_params->service_worker_network_provider =
         ServiceWorkerNetworkProviderForFrame::CreateInvalidInstance();
   } else {
+    // The provider holds a reference on this sequence until a controller
+    // needs a fallback. Its worker handoff clones the factories then,
+    // excluding one-shot overrides and including any factory updates.
     navigation_params->service_worker_network_provider =
         ServiceWorkerNetworkProviderForFrame::Create(
             this, std::move(container_info),
-            std::move(controller_service_worker_info),
-            network::SharedURLLoaderFactory::Create(
-                new_loader_factories->Clone()));
+            std::move(controller_service_worker_info), new_loader_factories);
   }
 
   DCHECK(!pending_loader_factories_);
@@ -3315,9 +3288,9 @@ void RenderFrameImpl::CommitSameDocumentNavigation(
 void RenderFrameImpl::UpdateSubresourceLoaderFactories(
     std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
         subresource_loader_factories) {
-  if (loader_factories_->IsHostChildURLLoaderFactoryBundle()) {
-    static_cast<blink::HostChildURLLoaderFactoryBundle*>(
-        loader_factories_.get())
+  auto* factories = GetLoaderFactoryBundle();
+  if (factories->IsHostChildURLLoaderFactoryBundle()) {
+    static_cast<blink::HostChildURLLoaderFactoryBundle*>(factories)
         ->UpdateThisAndAllClones(std::move(subresource_loader_factories));
   } else {
     // RFHI::recreate_default_url_loader_factory_after_network_service_crash_ is
@@ -3348,7 +3321,7 @@ void RenderFrameImpl::UpdateSubresourceLoaderFactories(
         base::MakeRefCounted<blink::ChildURLLoaderFactoryBundle>();
     static_cast<blink::URLLoaderFactoryBundle*>(partial_bundle.get())
         ->Update(std::move(subresource_loader_factories));
-    loader_factories_->Update(partial_bundle->PassInterface());
+    factories->Update(partial_bundle->PassInterface());
   }
 
   // Resetting `background_resource_fetch_context_` here so it will be recreated
@@ -3367,12 +3340,8 @@ bool RenderFrameImpl::IsPluginHandledExternally(
     const blink::WebElement& plugin_element,
     const blink::WebURL& url,
     const blink::WebString& suggested_mime_type) {
-#if BUILDFLAG(ENABLE_PLUGINS)
   return GetContentClient()->renderer()->IsPluginHandledExternally(
       this, plugin_element, GURL(url), suggested_mime_type.Utf8());
-#else
-  return false;
-#endif
 }
 
 bool RenderFrameImpl::IsDomStorageDisabled() const {
@@ -3382,13 +3351,8 @@ bool RenderFrameImpl::IsDomStorageDisabled() const {
 v8::Local<v8::Object> RenderFrameImpl::GetScriptableObject(
     const blink::WebElement& plugin_element,
     v8::Isolate* isolate) {
-#if BUILDFLAG(ENABLE_PLUGINS)
-
   return GetContentClient()->renderer()->GetScriptableObject(plugin_element,
                                                              isolate);
-#else
-  return v8::Local<v8::Object>();
-#endif
 }
 
 void RenderFrameImpl::BindToFrame(blink::WebNavigationControl* frame) {
@@ -3671,7 +3635,11 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
       std::move(pending_frame_receiver),
       std::move(associated_interface_provider), devtools_frame_token,
       /*is_for_nested_main_frame=*/false);
-  child_render_frame->SetLoaderFactoryBundle(CloneLoaderFactories());
+  // An iframe with a real navigation usually replaces its initial empty
+  // document without loading anything. Retain the bundle, not the parent
+  // frame, so a later parent commit cannot change which document we inherit.
+  child_render_frame->SetLoaderFactoryBundle(GetLoaderFactoryBundle());
+  child_render_frame->needs_loader_factory_clone_ = true;
   child_render_frame->unique_name_helper_.set_propagated_name(
       frame_unique_name);
   if (is_created_by_script)
@@ -4493,180 +4461,9 @@ void RenderFrameImpl::FinalizeRequestInternal(
   }
 }
 
-void RenderFrameImpl::DidLoadResourceFromMemoryCache(
-    const blink::WebURLRequest& request,
-    const blink::WebURLResponse& response) {
-  if (load_from_memory_cache_callback_) {
-    load_from_memory_cache_callback_.Run(
-        request.Url(), response.RequestId(),
-        base::ByteCount(response.EncodedBodyLength()),
-        response.MimeType().Utf8(), response.FromArchive());
-  } else {
-    for (auto& observer : observers_) {
-      observer.DidLoadResourceFromMemoryCache(
-          request.Url(), response.RequestId(),
-          base::ByteCount(response.EncodedBodyLength()),
-          response.MimeType().Utf8(), response.FromArchive());
-    }
-  }
-}
-
-void RenderFrameImpl::DidStartResponse(
-    const url::SchemeHostPort& final_response_url,
-    int request_id,
-    network::mojom::URLResponseHeadPtr response_head,
-    network::mojom::RequestDestination request_destination,
-    bool is_ad_resource) {
-  if (did_start_response_callback_) {
-    did_start_response_callback_.Run(final_response_url, request_id,
-                                     *response_head, request_destination,
-                                     is_ad_resource);
-  } else {
-    for (auto& observer : observers_) {
-      observer.DidStartResponse(final_response_url, request_id, *response_head,
-                                request_destination, is_ad_resource);
-    }
-  }
-}
-
-void RenderFrameImpl::DidCompleteResponse(
-    int request_id,
-    const network::URLLoaderCompletionStatus& status) {
-  if (did_complete_response_callback_) {
-    did_complete_response_callback_.Run(request_id, status);
-  } else {
-    for (auto& observer : observers_) {
-      observer.DidCompleteResponse(request_id, status);
-    }
-  }
-}
-
-void RenderFrameImpl::DidCancelResponse(int request_id) {
-  if (did_cancel_response_callback_) {
-    did_cancel_response_callback_.Run(request_id);
-  } else {
-    for (auto& observer : observers_) {
-      observer.DidCancelResponse(request_id);
-    }
-  }
-}
-
-void RenderFrameImpl::DidReceiveTransferSizeUpdate(int resource_id,
-                                                   int received_data_length) {
-  for (auto& observer : observers_) {
-    observer.DidReceiveTransferSizeUpdate(
-        resource_id, base::ByteCount(received_data_length));
-  }
-}
-
 void RenderFrameImpl::DidChangePerformanceTiming() {
   for (auto& observer : observers_)
     observer.DidChangePerformanceTiming();
-}
-
-void RenderFrameImpl::DidObserveUserInteraction(
-    base::TimeTicks max_event_start,
-    base::TimeTicks max_event_queued_main_thread,
-    base::TimeTicks max_event_commit_finish,
-    base::TimeTicks max_event_end,
-    uint64_t interaction_offset) {
-  for (auto& observer : observers_) {
-    observer.DidObserveUserInteraction(
-        max_event_start, max_event_queued_main_thread, max_event_commit_finish,
-        max_event_end, interaction_offset);
-  }
-}
-
-void RenderFrameImpl::DidChangeCpuTiming(base::TimeDelta time) {
-  for (auto& observer : observers_)
-    observer.DidChangeCpuTiming(time);
-}
-
-void RenderFrameImpl::DidObserveLoadingBehavior(
-    blink::LoadingBehaviorFlag behavior) {
-  for (auto& observer : observers_)
-    observer.DidObserveLoadingBehavior(behavior);
-}
-
-void RenderFrameImpl::DidObserveJavaScriptFrameworks(
-    const blink::JavaScriptFrameworkDetectionResult& result) {
-  for (auto& observer : observers_) {
-    observer.DidObserveJavaScriptFrameworks(result);
-  }
-}
-
-void RenderFrameImpl::DidObserveSubresourceLoad(
-    const blink::SubresourceLoadMetrics& subresource_load_metrics) {
-  if (subresource_load_callback_) {
-    subresource_load_callback_.Run(subresource_load_metrics);
-  } else {
-    for (auto& observer : observers_) {
-      observer.DidObserveSubresourceLoad(subresource_load_metrics);
-    }
-  }
-}
-
-void RenderFrameImpl::SetNewFeatureUsageCallback(
-    NewFeatureUsageCallback callback) {
-  new_feature_usage_callback_ = std::move(callback);
-}
-
-void RenderFrameImpl::SetSubresourceLoadCallback(
-    SubresourceLoadCallback callback) {
-  subresource_load_callback_ = std::move(callback);
-}
-
-void RenderFrameImpl::SetLoadFromMemoryCacheCallback(
-    LoadFromMemoryCacheCallback callback) {
-  load_from_memory_cache_callback_ = std::move(callback);
-}
-
-void RenderFrameImpl::SetDidStartResponseCallback(
-    DidStartResponseCallback callback) {
-  did_start_response_callback_ = std::move(callback);
-}
-
-void RenderFrameImpl::SetDidCompleteResponseCallback(
-    DidCompleteResponseCallback callback) {
-  did_complete_response_callback_ = std::move(callback);
-}
-
-void RenderFrameImpl::SetDidCancelResponseCallback(
-    DidCancelResponseCallback callback) {
-  did_cancel_response_callback_ = std::move(callback);
-}
-
-void RenderFrameImpl::DidObserveNewFeatureUsage(
-    const blink::UseCounterFeature& feature) {
-  TRACE_EVENT("navigation", "RenderFrameImpl::DidObserveNewFeatureUsage",
-              perfetto::Flow::FromPointer(this));
-  if (new_feature_usage_callback_) {
-    new_feature_usage_callback_.Run(feature);
-  } else {
-    for (auto& observer : observers_) {
-      observer.DidObserveNewFeatureUsage(feature);
-    }
-  }
-}
-
-void RenderFrameImpl::DidObserveSoftNavigation(
-    blink::SoftNavigationMetricsForReporting metrics) {
-  for (auto& observer : observers_) {
-    observer.DidObserveSoftNavigation(metrics);
-  }
-}
-
-void RenderFrameImpl::DidObserveSoftLargestContentfulPaint(
-    const blink::LargestContentfulPaintDetailsForReporting& lcp) {
-  for (auto& observer : observers_) {
-    observer.DidObserveSoftLargestContentfulPaint(lcp);
-  }
-}
-
-void RenderFrameImpl::DidObserveLayoutShift(double score,
-                                            bool after_input_or_scroll) {
-  for (auto& observer : observers_)
-    observer.DidObserveLayoutShift(score, after_input_or_scroll);
 }
 
 void RenderFrameImpl::DidCreateScriptContext(v8::Local<v8::Context> context,
@@ -5880,6 +5677,7 @@ void RenderFrameImpl::SetLoaderFactoryBundle(
   // BackgroundResourceFetch feature is enabled.
   background_resource_fetch_context_.reset();
   loader_factories_ = std::move(loader_factories);
+  needs_loader_factory_clone_ = false;
 }
 
 blink::ChildURLLoaderFactoryBundle* RenderFrameImpl::GetLoaderFactoryBundle() {
@@ -5889,7 +5687,16 @@ blink::ChildURLLoaderFactoryBundle* RenderFrameImpl::GetLoaderFactoryBundle() {
   // trigger subresource loads, or 2) trigger propagation of the factories into
   // a new frame.
   DCHECK(loader_factories_);
-
+  if (needs_loader_factory_clone_) {
+    // Clone excludes one-shot response overrides. Keep the normal host
+    // subscription so factory resets reach this frame after first use.
+    auto pending = base::WrapUnique(
+        static_cast<blink::TrackedChildPendingURLLoaderFactoryBundle*>(
+            loader_factories_->Clone().release()));
+    SetLoaderFactoryBundle(
+        base::MakeRefCounted<blink::TrackedChildURLLoaderFactoryBundle>(
+            std::move(pending)));
+  }
   return loader_factories_.get();
 }
 
@@ -6634,15 +6441,6 @@ void RenderFrameImpl::SetURLLoaderFactoryOverrideForTest(
   url_loader_factory_override_for_test_ = std::move(factory);
 }
 
-scoped_refptr<blink::ChildURLLoaderFactoryBundle>
-RenderFrameImpl::CloneLoaderFactories() {
-  auto pending_bundle = base::WrapUnique(
-      static_cast<blink::TrackedChildPendingURLLoaderFactoryBundle*>(
-          GetLoaderFactoryBundle()->Clone().release()));
-  return base::MakeRefCounted<blink::TrackedChildURLLoaderFactoryBundle>(
-      std::move(pending_bundle));
-}
-
 blink::scheduler::WebAgentGroupScheduler&
 RenderFrameImpl::GetAgentGroupScheduler() {
   return agent_scheduling_group_->agent_group_scheduler();
@@ -6899,7 +6697,7 @@ WebView* RenderFrameImpl::CreateNewWindow(
   main_frame_params->widget_params = std::move(widget_params);
   main_frame_params->subresource_loader_factories =
       base::WrapUnique(static_cast<blink::PendingURLLoaderFactoryBundle*>(
-          CloneLoaderFactories()->Clone().release()));
+          GetLoaderFactoryBundle()->Clone().release()));
 
   view_params->main_frame =
       mojom::CreateMainFrameUnion::NewLocalParams(std::move(main_frame_params));

@@ -14,7 +14,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
 #include "components/policy/core/common/async_policy_loader.h"
-#include "components/policy/core/common/policy_namespace.h"
 #include "components/policy/policy_export.h"
 
 class MacPreferences;
@@ -28,7 +27,6 @@ namespace policy {
 class ManagementService;
 class PolicyBundle;
 class PolicyMap;
-class Schema;
 
 // A policy loader that loads policies from the Mac preferences system, and
 // watches the managed preferences files for updates.
@@ -66,19 +64,6 @@ class POLICY_EXPORT PolicyLoaderMac : public AsyncPolicyLoader {
  private:
   // Callback for the FilePathWatcher.
   void OnFileUpdated(const base::FilePath& path, bool error);
-
-  // Loads policies for the components described in the current schema_map()
-  // which belong to the domain |domain_name|, and stores them in the |bundle|.
-  void LoadPolicyForDomain(
-      PolicyDomain domain,
-      const std::string& domain_name,
-      PolicyBundle* bundle);
-
-  // Loads the policies described in |schema| from the bundle identified by
-  // |bundle_id_string|, and stores them in |policy|.
-  void LoadPolicyForComponent(const std::string& bundle_id_string,
-                              const Schema& schema,
-                              PolicyMap* policy);
 
   const std::unique_ptr<MacPreferences> preferences_;
 

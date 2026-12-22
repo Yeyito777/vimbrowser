@@ -98,7 +98,6 @@ class ShellContentBrowserClient : public ContentBrowserClient {
       mojo::BinderMapWithContext<content::BrowserChildProcessHost*>* map)
       override;
   void RegisterBrowserInterfaceBindersForFrame(
-      RenderFrameHost* render_frame_host,
       mojo::BinderMapWithContext<RenderFrameHost*>* map) override;
   void OpenURL(SiteInstance* site_instance,
                const OpenURLParams& params,

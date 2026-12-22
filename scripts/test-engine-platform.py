@@ -6,9 +6,15 @@ Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
 Add --renderer for scripts, layout, canvas, media and background sync.
 Add --diagnostics for CDP histograms, Perfetto, process lifecycle and clean
 shutdown. This requires websocket-client and the vimbrowser-ipc binary.
+Add --histograms to check on-demand child histograms. Includes --diagnostics.
+Add --perf for a renderer CPU comparison on the same host. Includes --diagnostics.
+Run against each Release directory or its parent. Compare the five warmed
+samples, in microseconds of renderer main-thread CPU per callback or response.
+These are measurements, not pass thresholds.
 Add --prediction to verify local origin and LCP learning. Includes --diagnostics.
 Add --check-policy to build a throwaway copy of the shell with CEF platform
-policy enabled and check initial policy enforcement and live config reload.
+policy enabled. Managed and recommended JSON files exercise enforcement,
+live reload, fallback and user override in the test profile.
 This mode needs the original CMake cache, distribution, and build tools.
 """
 
@@ -22,6 +28,7 @@ import selectors
 import shutil
 import signal
 import socket
+import statistics
 import subprocess
 import tempfile
 import threading
@@ -62,6 +69,29 @@ async function checkRenderer(registration) {
   }
   const data = await fetch('data:text/plain;base64,aGVsbG8=');
   require(await data.text() === 'hello', 'data URL response');
+  const response = await fetch('/bounce');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  require(response.redirected && response.url.endsWith('/body') &&
+          response.headers.get('X-Probe') === 'ok' && bytes.length === 131072 &&
+          bytes.every((value, i) => value === (i & 255)), 'redirected response');
+  const timed = performance.getEntriesByName(location.origin + '/bounce').at(-1);
+  require(timed && timed.encodedBodySize === bytes.length &&
+          timed.redirectStart > 0 && timed.redirectEnd >= timed.redirectStart,
+          'redirect resource timing');
+  const manual = await fetch('/bounce', {redirect:'manual'});
+  require(manual.type === 'opaqueredirect' && manual.status === 0 &&
+          !manual.headers.has('Location'), 'manual redirect exposed the target');
+  const controller = new AbortController();
+  try {
+    const stream = (await fetch('/partial', {signal:controller.signal})).body.getReader();
+    require(!(await stream.read()).done, 'incomplete streaming response');
+    controller.abort();
+    let aborted = false;
+    try { await stream.read(); } catch (e) { aborted = e.name === 'AbortError'; }
+    require(aborted, 'stream cancellation');
+  } finally {
+    await fetch('/release');
+  }
   const script = document.createElement('script');
   script.src = '/classic.js';
   await new Promise((resolve, reject) => {
@@ -78,7 +108,10 @@ async function checkRenderer(registration) {
     worker.onerror = () => reject(Error('module worker failed'));
   });
   worker.terminate();
-  require(result === 42, 'module worker');
+  require(result.answer === 42, 'module worker');
+  require(result.redirected && result.path === '/body' && result.header === 'ok' &&
+          result.size === 131072 && result.last === 255,
+          'worker redirected response: ' + JSON.stringify(result));
   const {instance} = await WebAssembly.instantiate(
       Uint8Array.of(0,97,115,109,1,0,0,0));
   require(instance instanceof WebAssembly.Instance, 'Wasm instance');
@@ -102,6 +135,37 @@ async function checkRenderer(registration) {
   const start = performance.mark('before-animation');
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   require(performance.measure('animation', start.name).duration > 0, 'frame timing');
+  const frame = document.createElement('iframe');
+  frame.width = 256;
+  frame.srcdoc = '<!doctype html><div style="height:2400px"></div>';
+  await new Promise(resolve => {
+    frame.onload = resolve;
+    document.body.append(frame);
+  });
+  const child = frame.contentWindow;
+  const query = child.matchMedia('(min-width: 300px)');
+  require(!query.matches, 'initial viewport');
+  const events = [];
+  child.addEventListener('scroll', () => events.push('scroll'), {once:true});
+  child.addEventListener('resize', () => events.push('resize'), {once:true});
+  query.addEventListener('change', () => events.push('media'), {once:true});
+  frame.width = 360;
+  child.scrollTo(0, 120);
+  const timestamps = [];
+  await new Promise(resolve => child.requestAnimationFrame(first => {
+    events.push('raf');
+    timestamps.push([first, child.document.timeline.currentTime]);
+    child.requestAnimationFrame(second => {
+      timestamps.push([second, child.document.timeline.currentTime]);
+      resolve();
+    });
+  }));
+  require(timestamps.every(([raf, timeline]) => Number.isFinite(raf) && raf === timeline) &&
+          timestamps[1][0] > timestamps[0][0], 'child animation timeline: ' + timestamps);
+  require(child.scrollY === 120 && query.matches &&
+          ['resize','scroll','media','raf'].every(e => events.includes(e)),
+          'frame callbacks: ' + events);
+  frame.remove();
   history.pushState({ok: true}, '', '#platform');
   require(history.state.ok && location.hash === '#platform', 'history state');
 
@@ -141,11 +205,33 @@ async function imageLoads() {
   return Promise.race([loaded, new Promise(resolve =>
       setTimeout(() => resolve(false), 1000))]);
 }
+async function policyLayer() {
+  const frame = document.createElement('iframe');
+  frame.src = '/policy-layer';
+  const actual = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(Error('no policy layer response')), 5000);
+    const receive = event => {
+      if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+      removeEventListener('message', receive);
+      clearTimeout(timeout);
+      resolve(event.data);
+    };
+    addEventListener('message', receive);
+    document.body.append(frame);
+  });
+  frame.remove();
+  return actual;
+}
+async function expectPolicyLayer(expected) {
+  const actual = await policyLayer();
+  if (actual !== expected) throw Error('expected ' + expected + ', got ' + actual);
+}
 async function check() {
   if (await imageLoads() === CHECK_POLICY) throw Error('unexpected initial image policy');
   if (CHECK_POLICY) {
     // The frame's image setting may be cached. Cookie access, in contrast,
     // consults the browser's current content settings on each request.
+    await expectPolicyLayer('managed');
     document.cookie = 'policy_probe=blocked; Path=/';
     if (document.cookie.includes('policy_probe')) throw Error('cookie allowed with policy');
     const reply = await fetch('/unblock', {method: 'POST'});
@@ -155,6 +241,15 @@ async function check() {
       if (performance.now() > limit) throw Error('cookie policy reload timed out');
       document.cookie = 'policy_probe=allowed; Path=/';
       await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    await expectPolicyLayer('recommended');
+    // Adding the first file to the now-empty managed directory must work
+    // without recreating the profile or losing the recommended layer.
+    if (!(await fetch('/restore', {method: 'POST'})).ok) throw Error('restore failed');
+    const deadline = performance.now() + 20000;
+    while (await policyLayer() !== 'managed') {
+      if (performance.now() > deadline) throw Error('policy restore timed out');
+      await new Promise(resolve => setTimeout(resolve, 250));
     }
   }
   document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
@@ -215,6 +310,46 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = body.replace('CHECK_POLICY', json.dumps(bool(self.server.policy)))
             body = body.replace('CHECK_RENDERER', json.dumps(self.server.renderer))
             mime = 'text/html'
+        elif self.path == '/bounce':
+            self.send_response(302)
+            self.send_header('Location', '/body')
+            self.end_headers()
+            return
+        elif self.path == '/body':
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', '131072')
+            self.send_header('X-Probe', 'ok')
+            self.end_headers()
+            self.wfile.write(bytes(range(256)) * 512)
+            return
+        elif self.path == '/policy-layer' and self.server.policy:
+            body, mime = '<!doctype html><title>policy</title>', 'text/html'
+        elif self.path == '/wide':
+            self.server.wide_requests += 1
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Content-Length', '2')
+            self.send_header('Cache-Control', 'private, max-age=300')
+            for i in range(16):
+                self.send_header(f'X-Probe-{i}', 'a' * 1024)
+            self.end_headers()
+            self.wfile.write(b'ok')
+            return
+        elif self.path == '/partial':
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', '8192')
+            self.end_headers()
+            self.wfile.write(b'x' * 2048)
+            self.wfile.flush()
+            self.server.release.wait(timeout=10)
+            return
+        elif self.path == '/release':
+            self.server.release.set()
+            self.send_response(204)
+            self.end_headers()
+            return
         elif self.path.startswith('/train?'):
             body = f"""<!doctype html>
             <script src="http://static.test:{self.server.server_port}/classic.js"></script>
@@ -255,7 +390,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = name + ' x => 2*(x+1);' + ' ' * 18000
             mime = 'text/javascript'
         elif self.path == '/module-worker.js':
-            body = "import {answer} from './module.js'; postMessage(answer(20));"
+            body = """import {answer} from './module.js';
+              const response = await fetch('/bounce');
+              const body = new Uint8Array(await response.arrayBuffer());
+              postMessage({answer:answer(20), redirected:response.redirected,
+                path:new URL(response.url).pathname, header:response.headers.get('X-Probe'),
+                size:body.length, last:body.at(-1)});"""
             mime = 'text/javascript'
         elif self.path == '/sync':
             body = 'ok' if self.server.sync_received.is_set() else 'pending'
@@ -289,6 +429,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_error(409, 'Image request reached server under policy')
                 return
             self.server.policy.unlink()
+            self.send_response(204)
+            self.end_headers()
+            return
+        if self.path == '/restore' and self.server.policy:
+            self.server.policy.write_text(json.dumps({
+                'HomepageLocation': 'https://managed.test/',
+            }))
             self.send_response(204)
             self.end_headers()
             return
@@ -344,6 +491,45 @@ def build_policy_shell(build, tmp):
         raise RuntimeError('Cannot locate CEF settings in the test shell')
     main.write_text(source.replace(marker, marker +
         '\n  SetCefString(&settings.chrome_policy_id, config.profile_dir + "/policies");'))
+    # The throwaway shell probes the profile PrefService through CEF's real
+    # UI-thread request context. No production JS bridge or test switch.
+    client = tmp / 'src/browser_client.cc'
+    source = client.read_text()
+    marker = 'void BrowserClient::OnLoadEnd('
+    if source.count(marker) != 1:
+        raise RuntimeError('Cannot locate the test shell load callback')
+    pos = source.index('{', source.index(marker)) + 1
+    fixture = """
+  if (browser && frame && !frame->IsMain() &&
+      frame->GetURL().ToString().find("/policy-layer") != std::string::npos) {
+    auto context = browser->GetHost()->GetRequestContext();
+    auto homepage = [&] {
+      auto pref = context->GetPreference("homepage");
+      return pref ? pref->GetString().ToString() : std::string();
+    };
+    auto value = CefValue::Create();
+    value->SetString("https://user.test/");
+    CefString error;
+    std::string result = "invalid";
+    if (homepage() == "https://managed.test/" &&
+        !context->CanSetPreference("homepage") &&
+        !context->SetPreference("homepage", value, error) &&
+        homepage() == "https://managed.test/") {
+      result = "managed";
+    } else if (homepage() == "https://recommended.test/" &&
+               context->CanSetPreference("homepage") &&
+               context->SetPreference("homepage", value, error) &&
+               homepage() == "https://user.test/" &&
+               context->SetPreference("homepage", nullptr, error) &&
+               homepage() == "https://recommended.test/") {
+      result = "recommended";
+    }
+    frame->ExecuteJavaScript("parent.postMessage('" + result + "', location.origin)",
+                             frame->GetURL(), 0);
+  }
+"""
+    client.write_text('#include "include/cef_request_context.h"\n' +
+                      source[:pos] + fixture + source[pos:])
     out = tmp / 'build'
     subprocess.run(['cmake', '-S', tmp, '-B', out, '-GNinja', '-DBUILD_TESTING=OFF',
                     f'-DCEF_ROOT={cef}'], check=True)
@@ -454,6 +640,155 @@ def check_prediction_database(profile):
     print('PASS persisted resource origin and LCP element learning')
 
 
+def check_histogram_import(browser, page, evaluate, page_url):
+    # Only the renderer emits this sample. Reading CDP by itself must not
+    # aggregate child histograms. The WebUI requests them asynchronously.
+    name = 'Blink.ResourceRequest.CompletionTimeOutOfRange'
+
+    def count():
+        histograms = browser.send('Browser.getHistograms', query=name)['histograms']
+        return sum(h['count'] for h in histograms if h['name'] == name)
+
+    pings = browser.send('Browser.getHistograms', query='UMA.ChildProcess.Ping.')['histograms']
+    if any(h['count'] for h in pings):
+        raise RuntimeError('Unexpected UMA child startup or periodic ping')
+    if count():
+        raise RuntimeError('Renderer histograms were imported before a local request')
+    page.send('Page.enable')
+    address = 'chrome://histograms/#' + name
+    result = page.send('Page.navigate', url=address)
+    if 'errorText' in result:
+        raise RuntimeError(result)
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if page.receive().get('method') == 'Page.loadEventFired':
+            break
+    else:
+        raise TimeoutError(address)
+    if evaluate('location.href') != address:
+        raise RuntimeError('Histograms WebUI failed to load')
+    refresh = """(async () => {
+        const panel = document.getElementById('histograms');
+        const done = new Promise(resolve =>
+          panel.addEventListener('histograms-updated-for-test', () => resolve(), {once:true}));
+        document.getElementById('refresh').click();
+        await done;
+        return [...panel.querySelectorAll('[histogram-name]')].map(
+            item => item.getAttribute('histogram-name'));
+    })()"""
+    # The initial query and first refresh can race with renderer replies.
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if name in evaluate(refresh) and count():
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError('No live renderer histogram deltas')
+    initial = count()
+    evaluate("document.getElementById('subprocess_checkbox').click()")
+    evaluate("""(async () => {
+        for (let i = 0; i < 5; ++i) {
+            const sheet = document.createElement('link');
+            sheet.rel = 'stylesheet';
+            sheet.href = '/histograms_internals.css?' + i;
+            await new Promise((resolve, reject) => {
+                sheet.onload = resolve;
+                sheet.onerror = () => reject(Error('missing WebUI resource'));
+                document.head.append(sheet);
+            });
+            sheet.remove();
+        }
+    })()""")
+    evaluate(refresh)
+    if count() != initial:
+        raise RuntimeError('Renderer histogram changed with subprocesses excluded')
+    evaluate("document.getElementById('subprocess_checkbox').click()")
+    deadline = time.monotonic() + 10
+    while count() < initial + 5 and time.monotonic() < deadline:
+        evaluate(refresh)
+        time.sleep(0.1)
+    if count() < initial + 5:
+        raise RuntimeError('New samples were not imported on demand')
+    final = count()
+    if final != initial + 5:
+        raise RuntimeError(f'Duplicate samples: {initial} -> {final}')
+    # Return to a regular tab before driving the shell's keyboard shortcuts.
+    page.send('Page.navigate', url=page_url + 'activated')
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if page.receive().get('method') == 'Page.loadEventFired':
+            break
+    if evaluate('location.href') != page_url + 'activated':
+        raise RuntimeError('WebUI teardown did not return to the ordinary renderer')
+    print(f'PASS chrome://histograms live renderer imports {initial} -> {final}')
+
+
+def measure_renderer(page, evaluate, server):
+    """Compare fixed work counts without using wall time or assuming a refresh rate."""
+    def cpu():
+        return next(m['value'] for m in page.send('Performance.getMetrics')['metrics']
+                    if m['name'] == 'ThreadTime')
+
+    def measure(name, expression, count):
+        if evaluate(expression) != count:
+            raise RuntimeError(f'{name} warmup failed')
+        requests = server.wide_requests
+        samples = []
+        for _ in range(5):
+            start = cpu()
+            completed = evaluate(expression)
+            elapsed = cpu() - start
+            if completed != count or elapsed <= 0:
+                raise RuntimeError(f'{name}: {completed} operations in {elapsed}s CPU')
+            samples.append(round(1e6 * elapsed / completed, 3))
+        if server.wide_requests != requests:
+            raise RuntimeError('HTTP cache missed during warmed samples')
+        print(f'PERF renderer main thread us/{name} median={statistics.median(samples)} '
+              f'samples={samples}')
+
+    page.send('Performance.enable')
+    try:
+        # Warm the HTTP cache to exercise the response path without relying on
+        # Python server throughput. Read the last header and body every time.
+        measure('cached-response', """(async () => {
+          let completed = 0;
+          for (let i = 0; i < 64; ++i) {
+            const response = await fetch('/wide');
+            if (response.headers.get('X-Probe-15') !== 'a'.repeat(1024) ||
+                await response.text() !== 'ok') throw Error('cached response corrupted');
+            ++completed;
+          }
+          return completed;
+        })()""", 64)
+        # Lay out visible same-origin frames once, outside the timed region.
+        evaluate("""(async () => {
+          window.benchFrames = Array.from({length:32}, (_, i) => {
+            const frame = document.createElement('iframe');
+            frame.style.cssText = 'position:fixed;border:none;width:24px;height:24px;' +
+                'top:' + Math.floor(i / 8)*26 + 'px;left:' + (i % 8)*26 + 'px';
+            document.body.append(frame);
+            return frame;
+          });
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        })()""")
+        measure('iframe-raf', """(async () => {
+          let completed = 0;
+          await Promise.all(benchFrames.map(frame => new Promise(resolve => {
+            let remaining = 32;
+            function tick() {
+              ++completed;
+              if (--remaining) frame.contentWindow.requestAnimationFrame(tick);
+              else resolve();
+            }
+            frame.contentWindow.requestAnimationFrame(tick);
+          })));
+          return completed;
+        })()""", 32 * 32)
+        evaluate('benchFrames.forEach(frame => frame.remove()); delete window.benchFrames')
+    finally:
+        page.send('Performance.disable')
+
+
 def check_diagnostics(port, page_url, server, profile_dir):
     import websocket
 
@@ -522,6 +857,8 @@ def check_diagnostics(port, page_url, server, profile_dir):
         before = renderers()
         if not before:
             raise RuntimeError('No renderer processes')
+        if server.perf:
+            measure_renderer(page, evaluate, server)
         page.send('Profiler.enable')
         page.send('Profiler.start')
         browser.send('Tracing.start', transferMode='ReportEvents', categories=(
@@ -580,6 +917,8 @@ def check_diagnostics(port, page_url, server, profile_dir):
             wait_for_prediction_database(profile_dir)
             check_prediction(browser, page, evaluate, page_url, server)
             wait_for_prediction_database(profile_dir, learned=True)
+        if server.histograms:
+            check_histogram_import(browser, page, evaluate, page_url)
     finally:
         page.socket.close()
         browser.socket.close()
@@ -590,8 +929,13 @@ def run(release, profile, server):
         server.policy.parent.mkdir(parents=True)
         server.policy.write_text(json.dumps({
             'DefaultImagesSetting': 2, 'DefaultCookiesSetting': 2,
+            'HomepageLocation': 'https://managed.test/',
         }))
-        (server.policy.parents[1] / 'recommended').mkdir()
+        recommended = server.policy.parents[1] / 'recommended'
+        recommended.mkdir()
+        (recommended / 'test.json').write_text(json.dumps({
+            'HomepageLocation': 'https://recommended.test/',
+        }))
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
                VIMBROWSER_IPC=f'{profile}/ipc.sock')
     with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
@@ -627,10 +971,12 @@ def run(release, profile, server):
                             if not server.sync_received.is_set():
                                 raise RuntimeError('No background sync event received')
                             print('PASS classic and module scripts, module worker, Wasm, data URLs')
-                            print('PASS intersection, frame timing, history and canvas')
+                            print('PASS manual and worker redirects, response headers, timing and stream cancellation')
+                            print('PASS intersection, frame resize, scroll, media query, history and canvas')
                             print('PASS Web Audio rendering, Clear Key CDM and background sync')
                         if server.policy:
                             print('PASS Linux image and cookie policy enforcement and live cookie reload')
+                            print('PASS managed homepage lock, recommended fallback, user override, reset and live restore')
                         else:
                             print('PASS image loading with default policy')
                         if (server.other.preflights != {'/allowed', '/denied'}
@@ -667,9 +1013,11 @@ def run(release, profile, server):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('build', type=Path)
+    parser.add_argument('build', type=Path, help='CMake build directory or its Release directory')
     parser.add_argument('--diagnostics', action='store_true')
     parser.add_argument('--renderer', action='store_true')
+    parser.add_argument('--histograms', action='store_true')
+    parser.add_argument('--perf', action='store_true')
     parser.add_argument('--check-policy', action='store_true')
     parser.add_argument('--prediction', action='store_true')
     args = parser.parse_args()
@@ -679,16 +1027,22 @@ if __name__ == '__main__':
           http.server.ThreadingHTTPServer(address, Handler) as server,
           http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
         server.policy = None
-        release = args.build.resolve() / 'Release'
+        release = args.build.resolve()
+        if not (release / 'vimbrowser').is_file():
+            release /= 'Release'
         server.prediction = args.prediction
-        server.diagnostics = args.diagnostics or args.prediction
+        server.histograms = args.histograms
+        server.perf = args.perf
+        server.diagnostics = args.diagnostics or args.prediction or args.perf or args.histograms
         server.ipc = release / 'vimbrowser-ipc'
         if args.check_policy:
-            release = build_policy_shell(args.build.resolve(), Path(tmp))
+            release = build_policy_shell(release.parent, Path(tmp))
             server.policy = Path(profile) / 'policies/managed/test.json'
         server.renderer = args.renderer
         server.sync_received = threading.Event()
         server.image_requests = 0
+        server.wide_requests = 0
+        server.release = threading.Event()
         server.activation = queue.Queue()
         server.results = queue.Queue()
         server.other = other

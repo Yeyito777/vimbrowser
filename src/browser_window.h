@@ -181,6 +181,8 @@ class BrowserWindow final : public CefWindowDelegate,
 
   bool OnKeyEvent(CefRefPtr<CefTextfield> textfield,
                   const CefKeyEvent& event) override;
+  bool OnTextfieldPressed(CefRefPtr<CefTextfield> textfield) override;
+  bool OnTextfieldWheel(CefRefPtr<CefTextfield> textfield, int delta) override;
   void OnAfterUserAction(CefRefPtr<CefTextfield> textfield) override;
   void OnButtonPressed(CefRefPtr<CefButton> button) override;
   void OnButtonStateChanged(CefRefPtr<CefButton> button) override;
@@ -656,17 +658,15 @@ class BrowserWindow final : public CefWindowDelegate,
   void SyncA26KeyboardForActivePage();
   void RestoreA26PageFocus(uint64_t generation, uint64_t tab_id);
   void UpdateCommandView();
-  void StartSidebarMouseWatcher();
-  void StopSidebarMouseWatcher();
-  void RunSidebarMouseWatcher();
-  void UpdateSidebarMouseBounds();
+  void StartA26TouchWatcher();
+  void StopA26TouchWatcher();
+  void RunA26TouchWatcher();
   void UpdateA26MouseBounds();
   void HandleA26MouseControl(size_t control_index);
   void HandleA26TouchScroll(int x, int y, int dx, int dy);
   void HandleA26PinchZoom(bool zoom_in);
   void FocusA26UrlFromTouch();
   void ClearA26ControlDedup(int control_id, uint64_t generation);
-  void HandleSidebarMouseRowClick(size_t row_index);
   void HandleSidebarMouseWheel(int direction);
   void UpdateModeIndicator();
   void SetShowModeIndicator(bool visible);
@@ -710,8 +710,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void HideNativeContextMenuViews();
   int NativeContextMenuWidth() const;
   int NativeContextMenuHeight() const;
-  void UpdateContextMenuMouseBounds(int x, int y, int width, int height);
-  void ClearContextMenuMouseBounds();
   void CopyContextImageToClipboard(CefRefPtr<CefBrowser> browser,
                                    const std::string& image_url);
 
@@ -794,22 +792,14 @@ class BrowserWindow final : public CefWindowDelegate,
   int a26_last_control_id_ = 0;
   uint64_t next_folder_id_ = 1;
   int page_search_browser_id_ = 0;
-  std::atomic<bool> sidebar_mouse_watcher_running_{false};
-  std::atomic<int> sidebar_mouse_screen_x_{0};
-  std::atomic<int> sidebar_mouse_screen_y_{0};
-  std::atomic<int> sidebar_mouse_width_{0};
-  std::atomic<int> sidebar_mouse_height_{0};
-  std::atomic<int> sidebar_mouse_row_count_{0};
-  std::atomic<unsigned long> sidebar_mouse_window_{0};
+  std::atomic<bool> a26_touch_running_{false};
+  std::atomic<bool> a26_menu_visible_{false};
+#if defined(__linux__)
+  int a26_touch_shutdown_[2] = {-1, -1};
+#endif
   std::atomic<int> a26_layout_width_{0};
   std::atomic<int> a26_layout_height_{0};
   std::atomic<unsigned long> a26_mouse_window_{0};
-  std::atomic<int> context_menu_mouse_screen_x_{0};
-  std::atomic<int> context_menu_mouse_screen_y_{0};
-  std::atomic<int> context_menu_mouse_width_{0};
-  std::atomic<int> context_menu_mouse_height_{0};
-  std::atomic<int> context_menu_mouse_row_count_{0};
-  std::atomic<unsigned long> context_menu_mouse_window_{0};
   int laid_out_content_width_ = 0;
   int laid_out_content_height_ = 0;
   TabStrip<Tab> tabs_;
@@ -897,7 +887,7 @@ class BrowserWindow final : public CefWindowDelegate,
   CefRefPtr<CefPanel> context_menu_panel_;
   std::vector<CefRefPtr<CefLabelButton>> context_menu_rows_;
   CefRefPtr<CefOverlayController> context_menu_overlay_;
-  std::thread sidebar_mouse_thread_;
+  std::thread a26_touch_thread_;
   std::unique_ptr<A26KeyboardClient> a26_keyboard_;
   std::unique_ptr<IpcServer> ipc_server_;
   uint64_t network_wait_ticket_ = 0;

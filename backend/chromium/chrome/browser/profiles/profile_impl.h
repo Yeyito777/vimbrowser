@@ -37,10 +37,6 @@ namespace policy {
 class ProfilePolicyConnector;
 }  // namespace policy
 
-namespace sync_preferences {
-class PrefServiceSyncable;
-}
-
 namespace user_prefs {
 class PrefRegistrySyncable;
 }
@@ -111,7 +107,6 @@ class ProfileImpl : public Profile {
   const PrefService* GetPrefs() const override;
   ChromeZoomLevelPrefs* GetZoomLevelPrefs() override;
   PrefService* GetReadOnlyOffTheRecordPrefs() override;
-  policy::SchemaRegistryService* GetPolicySchemaRegistryService() override;
   policy::ProfilePolicyConnector* GetProfilePolicyConnector() override;
   const policy::ProfilePolicyConnector* GetProfilePolicyConnector()
       const override;
@@ -170,10 +165,6 @@ class ProfileImpl : public Profile {
   void UpdateAvatarInStorage();
   void UpdateIsEphemeralInStorage();
 
-  // Called after a profile is initialized, to record 'one per profile creation'
-  // metrics relating to user prefs.
-  void RecordPrefValuesAfterProfileInitialization();
-
   base::FilePath path_;
 
   base::Time path_creation_time_;
@@ -187,17 +178,15 @@ class ProfileImpl : public Profile {
   //  that the declaration occurs AFTER things it depends on as destruction
   //  happens in reverse order of declaration.
 
-  // Preferences depend on policy. The connector observes the schema registry,
-  // so it must be destroyed before that registry and after the preferences.
-  std::unique_ptr<policy::SchemaRegistryService> schema_registry_service_;
+  // The connector must outlive the preferences.
   std::unique_ptr<policy::ProfilePolicyConnector> profile_policy_connector_;
 
   // Keep `prefs_` on top for destruction order because `dummy_otr_prefs_`,
   // `pref_change_registrar_` and others store pointers to `prefs_` and shall be
   // destructed first.
   scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry_;
-  std::unique_ptr<sync_preferences::PrefServiceSyncable> prefs_;
-  std::unique_ptr<sync_preferences::PrefServiceSyncable> dummy_otr_prefs_;
+  std::unique_ptr<PrefService> prefs_;
+  std::unique_ptr<PrefService> dummy_otr_prefs_;
   PrefChangeRegistrar pref_change_registrar_;
 
   std::map<OTRProfileID, std::unique_ptr<Profile>> otr_profiles_;

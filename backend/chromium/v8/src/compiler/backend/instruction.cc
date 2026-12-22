@@ -1359,37 +1359,6 @@ std::ostream& operator<<(std::ostream& os, const InstructionSequence& code) {
   return os;
 }
 
-std::ostream& operator<<(std::ostream& os, StateValueKind kind) {
-  switch (kind) {
-    case StateValueKind::kArgumentsElements:
-      return os << "ArgumentsElements";
-    case StateValueKind::kArgumentsLength:
-      return os << "ArgumentsLength";
-    case StateValueKind::kRestLength:
-      return os << "RestLength";
-    case StateValueKind::kPlain:
-      return os << "Plain";
-    case StateValueKind::kOptimizedOut:
-      return os << "OptimizedOut";
-    case StateValueKind::kNestedObject:
-      return os << "NestedObject";
-    case StateValueKind::kDuplicate:
-      return os << "Duplicate";
-    case StateValueKind::kStringConcat:
-      return os << "StringConcat";
-  }
-}
-
-void StateValueDescriptor::Print(std::ostream& os) const {
-  os << "kind=" << kind_ << ", type=" << type_;
-  if (kind_ == StateValueKind::kDuplicate ||
-      kind_ == StateValueKind::kNestedObject) {
-    os << ", id=" << id_;
-  } else if (kind_ == StateValueKind::kArgumentsElements) {
-    os << ", args_type=" << args_type_;
-  }
-}
-
 }  // namespace compiler
 }  // namespace internal
 }  // namespace v8

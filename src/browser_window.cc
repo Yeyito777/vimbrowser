@@ -23,11 +23,8 @@
 #include <utility>
 
 #if defined(__linux__)
-#include <sys/select.h>
 
 #include <X11/Xlib.h>
-#include <X11/cursorfont.h>
-#include <X11/extensions/XInput2.h>
 #endif
 
 #include "config.h"
@@ -1109,7 +1106,7 @@ void BrowserWindow::OnWindowCreated(CefRefPtr<CefWindow> window) {
   RegisterDwmSaveArgv();
   Layout();
   SetFocusArea(FocusArea::kWebView);
-  StartSidebarMouseWatcher();
+  StartA26TouchWatcher();
   ScheduleFpsIndicatorUpdate();
 }
 
@@ -1617,7 +1614,7 @@ void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   pending_page_.reset();
   CancelNativeContextMenu();
   RequestA26Keyboard(A26KeyboardPurpose::kHide);
-  StopSidebarMouseWatcher();
+  StopA26TouchWatcher();
   SaveState();
   CancelAllMediaPermissionRequests();
   if (ipc_server_) {
@@ -1708,7 +1705,7 @@ bool BrowserWindow::CanClose(CefRefPtr<CefWindow> window) {
   RetireDevToolsBrowserView();
   if ((window_close_allowed_ || AllTabBrowsersClosed()) &&
       !DevToolsBrowsersOpen()) {
-    StopSidebarMouseWatcher();
+    StopA26TouchWatcher();
     window_close_allowed_ = true;
     return true;
   }
@@ -1717,7 +1714,7 @@ bool BrowserWindow::CanClose(CefRefPtr<CefWindow> window) {
     window_close_pending_ = true;
     pending_page_.reset();
     SaveState();
-    StopSidebarMouseWatcher();
+    StopA26TouchWatcher();
     if (file_chooser_upload_.phase == FileChooserUploadPhase::kArmed ||
         file_chooser_upload_.phase == FileChooserUploadPhase::kValidating) {
       CancelFileChooserUpload(file_chooser_upload_.tab_id);
@@ -2312,6 +2309,36 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
   return false;
 }
 
+bool BrowserWindow::OnTextfieldPressed(CefRefPtr<CefTextfield> field) {
+  const int id = field->GetID();
+  if (id != kSidebarSpacerId && !InIdRange(id, kSidebarRowBaseId, 1000))
+    return false;
+  // Capture identity before posting. A title, scroll or tab update may reuse
+  // the field before the press is delivered. Activating a folder can remove
+  // this very field, so never mutate the view tree during its event callback.
+  SidebarItemRef item;
+  const size_t i = static_cast<size_t>(id - kSidebarRowBaseId);
+  if (i < sidebar_rows_.size()) item = sidebar_rows_[i].item;
+  CefPostTask(TID_UI, base::BindOnce(
+      [](base::WeakPtr<BrowserWindow> owner, SidebarItemRef target) {
+        if (!owner || !owner->window_ || !owner->sidebar_visible_ ||
+            owner->native_context_menu_) return;
+        if (target.type != SidebarItemType::kNone)
+          owner->ActivateSidebarItem(target);
+        owner->SetFocusArea(FocusArea::kTabSidebar);
+      }, weak_factory_.GetWeakPtr(), item));
+  return true;
+}
+
+bool BrowserWindow::OnTextfieldWheel(CefRefPtr<CefTextfield> field, int delta) {
+  const int id = field->GetID();
+  if (id != kSidebarSpacerId && !InIdRange(id, kSidebarRowBaseId, 1000))
+    return false;
+  CefPostTask(TID_UI, base::BindOnce(&BrowserWindow::HandleSidebarMouseWheel,
+                                    weak_factory_.GetWeakPtr(), delta > 0 ? -1 : 1));
+  return true;
+}
+
 void BrowserWindow::OnAfterUserAction(CefRefPtr<CefTextfield> textfield) {
   if (a26_shell_ && textfield && textfield->GetID() == kA26UrlFieldId) {
     a26_url_editing_ = true;
@@ -2400,17 +2427,6 @@ void BrowserWindow::OnButtonPressed(CefRefPtr<CefButton> button) {
   if (InIdRange(id, kContextMenuRowBaseId, 1000)) {
     ActivateNativeContextMenuRow(
         static_cast<size_t>(id - kContextMenuRowBaseId));
-    return;
-  }
-  if (InIdRange(id, kSidebarRowBaseId, 1000)) {
-    const size_t row_index = static_cast<size_t>(id - kSidebarRowBaseId);
-    if (row_index < sidebar_rows_.size()) {
-      const SidebarRowViews &row = sidebar_rows_[row_index];
-      if (row.kind == SidebarRowKind::kEntry) {
-        ActivateSidebarItem(row.item);
-      }
-      SetFocusArea(FocusArea::kTabSidebar);
-    }
     return;
   }
   if (InIdRange(id, kAutocompleteRowBaseId, 1000)) {
@@ -3701,7 +3717,6 @@ void BrowserWindow::Layout() {
   UpdateStatusBar();
   laid_out_content_width_ = actual_content_width;
   laid_out_content_height_ = main_height;
-  UpdateSidebarMouseBounds();
   UpdateA26MouseBounds();
   if (mode_indicator_panel_ && mode_indicator_panel_->GetLayout()) {
     mode_indicator_panel_->Layout();
@@ -3796,7 +3811,6 @@ bool BrowserWindow::RefreshSidebar() {
     views.styled = true;
   }
   if (resized) sidebar_content_panel_->InvalidateLayout();
-  UpdateSidebarMouseBounds();
   return resized;
 }
 
@@ -4975,768 +4989,6 @@ void BrowserWindow::RestyleView(CefRefPtr<CefView> view) {
   }
 }
 
-void BrowserWindow::StartSidebarMouseWatcher() {
-#if defined(__linux__)
-  if (sidebar_mouse_watcher_running_.exchange(true)) {
-    return;
-  }
-  UpdateSidebarMouseBounds();
-  sidebar_mouse_thread_ =
-      std::thread(&BrowserWindow::RunSidebarMouseWatcher, this);
-#endif
-}
-
-void BrowserWindow::StopSidebarMouseWatcher() {
-#if defined(__linux__)
-  sidebar_mouse_watcher_running_.store(false);
-  sidebar_mouse_width_.store(0);
-  sidebar_mouse_height_.store(0);
-  sidebar_mouse_row_count_.store(0);
-  sidebar_mouse_window_.store(0);
-  a26_layout_width_.store(0);
-  a26_layout_height_.store(0);
-  a26_mouse_window_.store(0);
-  if (sidebar_mouse_thread_.joinable() &&
-      sidebar_mouse_thread_.get_id() != std::this_thread::get_id()) {
-    sidebar_mouse_thread_.join();
-  }
-#endif
-}
-
-void BrowserWindow::RunSidebarMouseWatcher() {
-#if defined(__linux__)
-  Display *display = XOpenDisplay(nullptr);
-  if (!display) {
-    sidebar_mouse_watcher_running_.store(false);
-    return;
-  }
-
-  int xi_opcode = 0;
-  int xi_event = 0;
-  int xi_error = 0;
-  if (!XQueryExtension(display, "XInputExtension", &xi_opcode, &xi_event,
-                       &xi_error)) {
-    XCloseDisplay(display);
-    sidebar_mouse_watcher_running_.store(false);
-    return;
-  }
-
-  int xi_major = 2;
-  int xi_minor = a26_shell_ ? 2 : 0;
-  if (XIQueryVersion(display, &xi_major, &xi_minor) != Success) {
-    XCloseDisplay(display);
-    sidebar_mouse_watcher_running_.store(false);
-    return;
-  }
-
-  Window root = DefaultRootWindow(display);
-  Cursor hand_cursor = XCreateFontCursor(display, XC_hand2);
-  Window hand_cursor_window = 0;
-
-  auto toplevel_for_window = [display, root](Window window) {
-    Window current = window;
-    while (current != 0 && current != root) {
-      Window query_root = 0;
-      Window parent = 0;
-      Window *children = nullptr;
-      unsigned int child_count = 0;
-      if (!XQueryTree(display, current, &query_root, &parent, &children,
-                      &child_count)) {
-        return Window{0};
-      }
-      if (children) {
-        XFree(children);
-      }
-      if (parent == root || parent == 0) {
-        return current;
-      }
-      current = parent;
-    }
-    return current;
-  };
-
-  struct SidebarMouseHit {
-    bool inside_sidebar = false;
-    bool over_clickable_row = false;
-    size_t row_index = 0;
-    Window browser_toplevel = 0;
-  };
-
-  struct ContextMenuMouseHit {
-    bool menu_visible = false;
-    bool inside_menu = false;
-    bool over_row = false;
-    size_t row_index = 0;
-    Window browser_toplevel = 0;
-  };
-
-  struct A26MouseHit {
-    int control_index = -1;
-    Window browser_toplevel = 0;
-    int root_x = 0;
-    int root_y = 0;
-  };
-
-  struct A26TouchHit {
-    bool inside_page = false;
-    int logical_x = 0;
-    int logical_y = 0;
-  };
-
-  struct ChromeMouseHits {
-    ContextMenuMouseHit context_menu;
-    A26MouseHit a26;
-    SidebarMouseHit sidebar;
-  };
-
-  auto sidebar_hit_test = [&]() {
-    SidebarMouseHit hit;
-    Window root_return = 0;
-    Window child_return = 0;
-    int root_x = 0;
-    int root_y = 0;
-    int win_x = 0;
-    int win_y = 0;
-    unsigned int buttons = 0;
-    if (!XQueryPointer(display, root, &root_return, &child_return, &root_x,
-                       &root_y, &win_x, &win_y, &buttons)) {
-      return hit;
-    }
-    const Window browser_window =
-        static_cast<Window>(sidebar_mouse_window_.load());
-    hit.browser_toplevel =
-        browser_window ? toplevel_for_window(browser_window) : Window{0};
-    const int sidebar_x = sidebar_mouse_screen_x_.load();
-    const int sidebar_y = sidebar_mouse_screen_y_.load();
-    const int sidebar_width = sidebar_mouse_width_.load();
-    const int sidebar_height = sidebar_mouse_height_.load();
-    if (hit.browser_toplevel == 0 || child_return != hit.browser_toplevel ||
-        sidebar_width <= 0 || sidebar_height <= 0 || root_x < sidebar_x ||
-        root_x >= sidebar_x + sidebar_width || root_y < sidebar_y ||
-        root_y >= sidebar_y + sidebar_height) {
-      hit.browser_toplevel = 0;
-      return hit;
-    }
-
-    hit.inside_sidebar = true;
-    hit.row_index =
-        static_cast<size_t>((root_y - sidebar_y) / kSidebarRowHeight);
-    const int row_count = sidebar_mouse_row_count_.load();
-    hit.over_clickable_row =
-        row_count > 0 && hit.row_index < static_cast<size_t>(row_count);
-    return hit;
-  };
-
-  auto context_menu_hit_test = [&]() {
-    ContextMenuMouseHit hit;
-    const Window browser_window =
-        static_cast<Window>(context_menu_mouse_window_.load());
-    const int menu_x = context_menu_mouse_screen_x_.load();
-    const int menu_y = context_menu_mouse_screen_y_.load();
-    const int menu_width = context_menu_mouse_width_.load();
-    const int menu_height = context_menu_mouse_height_.load();
-    const int row_count = context_menu_mouse_row_count_.load();
-    hit.menu_visible = browser_window != 0 && menu_width > 0 &&
-                       menu_height > 0 && row_count > 0;
-    if (!hit.menu_visible) {
-      return hit;
-    }
-
-    Window root_return = 0;
-    Window child_return = 0;
-    int root_x = 0;
-    int root_y = 0;
-    int win_x = 0;
-    int win_y = 0;
-    unsigned int buttons = 0;
-    if (!XQueryPointer(display, root, &root_return, &child_return, &root_x,
-                       &root_y, &win_x, &win_y, &buttons)) {
-      return hit;
-    }
-    hit.browser_toplevel = toplevel_for_window(browser_window);
-    if (hit.browser_toplevel == 0 || child_return != hit.browser_toplevel ||
-        root_x < menu_x || root_x >= menu_x + menu_width || root_y < menu_y ||
-        root_y >= menu_y + menu_height) {
-      return hit;
-    }
-
-    hit.inside_menu = true;
-    const int row_area_y = root_y - menu_y - kContextMenuBorderWidth;
-    if (row_area_y < 0) {
-      return hit;
-    }
-    hit.row_index = static_cast<size_t>(row_area_y / kContextMenuRowHeight);
-    hit.over_row = hit.row_index < static_cast<size_t>(row_count);
-    return hit;
-  };
-
-  auto a26_hit_test = [&]() {
-    A26MouseHit hit;
-    const Window browser_window =
-        static_cast<Window>(a26_mouse_window_.load());
-    if (browser_window == 0) {
-      return hit;
-    }
-
-    Window root_return = 0;
-    Window child_return = 0;
-    int root_x = 0;
-    int root_y = 0;
-    int win_x = 0;
-    int win_y = 0;
-    unsigned int buttons = 0;
-    if (!XQueryPointer(display, root, &root_return, &child_return, &root_x,
-                       &root_y, &win_x, &win_y, &buttons)) {
-      return hit;
-    }
-    hit.root_x = root_x;
-    hit.root_y = root_y;
-
-    hit.browser_toplevel = toplevel_for_window(browser_window);
-    if (hit.browser_toplevel == 0 || child_return != hit.browser_toplevel) {
-      hit.browser_toplevel = 0;
-      return hit;
-    }
-
-    const int layout_width = a26_layout_width_.load();
-    const int layout_height = a26_layout_height_.load();
-    XWindowAttributes attributes = {};
-    int window_root_x = 0;
-    int window_root_y = 0;
-    Window translated_child = 0;
-    if (layout_width <= 0 || layout_height <= 0 ||
-        !XGetWindowAttributes(display, hit.browser_toplevel, &attributes) ||
-        attributes.width <= 0 || attributes.height <= 0 ||
-        !XTranslateCoordinates(display, hit.browser_toplevel, root, 0, 0,
-                               &window_root_x, &window_root_y,
-                               &translated_child) ||
-        root_x < window_root_x || root_y < window_root_y ||
-        root_x >= window_root_x + attributes.width ||
-        root_y >= window_root_y + attributes.height) {
-      hit.browser_toplevel = 0;
-      return hit;
-    }
-
-    // XInput reports physical root pixels while CEF Views uses DIP. Derive the
-    // current scale from the actual X11 top-level size so forced/non-integer
-    // device scales hit the same logical rectangles that were laid out above.
-    const int logical_x =
-        (root_x - window_root_x) * layout_width / attributes.width;
-    const int logical_y =
-        (root_y - window_root_y) * layout_height / attributes.height;
-    const int control_top = layout_height - kA26ChromeHeight + 6;
-    if (logical_y < control_top ||
-        logical_y >= control_top + kA26TouchControlHeight) {
-      hit.browser_toplevel = 0;
-      return hit;
-    }
-
-    const int back_left = 6;
-    const int forward_left = back_left + kA26HistoryButtonWidth + 4;
-    const int tabs_right = layout_width - 6;
-    const int tabs_left = tabs_right - kA26TabsButtonWidth;
-    const int reload_right = tabs_left - 4;
-    const int reload_left = reload_right - kA26ReloadButtonWidth;
-    const int url_left = forward_left + kA26HistoryButtonWidth + 4;
-    const int url_right = reload_left - 4;
-    if (logical_x >= back_left &&
-        logical_x < back_left + kA26HistoryButtonWidth) {
-      hit.control_index = 0;
-    } else if (logical_x >= forward_left &&
-               logical_x < forward_left + kA26HistoryButtonWidth) {
-      hit.control_index = 1;
-    } else if (logical_x >= url_left && logical_x < url_right) {
-      hit.control_index = 2;
-    } else if (logical_x >= reload_left && logical_x < reload_right) {
-      hit.control_index = 3;
-    } else if (logical_x >= tabs_left && logical_x < tabs_right) {
-      hit.control_index = 4;
-    } else {
-      hit.browser_toplevel = 0;
-    }
-    return hit;
-  };
-
-  auto a26_touch_hit_test = [&](double raw_root_x, double raw_root_y) {
-    A26TouchHit hit;
-    const Window browser_window =
-        static_cast<Window>(a26_mouse_window_.load());
-    if (browser_window == 0 || !std::isfinite(raw_root_x) ||
-        !std::isfinite(raw_root_y)) {
-      return hit;
-    }
-
-    const Window browser_toplevel = toplevel_for_window(browser_window);
-    const int layout_width = a26_layout_width_.load();
-    const int layout_height = a26_layout_height_.load();
-    XWindowAttributes attributes = {};
-    int window_root_x = 0;
-    int window_root_y = 0;
-    Window translated_child = 0;
-    if (browser_toplevel == 0 || layout_width <= 0 || layout_height <= 0 ||
-        !XGetWindowAttributes(display, browser_toplevel, &attributes) ||
-        attributes.map_state != IsViewable || attributes.width <= 0 ||
-        attributes.height <= 0 ||
-        !XTranslateCoordinates(display, browser_toplevel, root, 0, 0,
-                               &window_root_x, &window_root_y,
-                               &translated_child)) {
-      return hit;
-    }
-
-    const int root_x = static_cast<int>(std::lround(raw_root_x));
-    const int root_y = static_cast<int>(std::lround(raw_root_y));
-    if (root_x < window_root_x || root_y < window_root_y ||
-        root_x >= window_root_x + attributes.width ||
-        root_y >= window_root_y + attributes.height) {
-      return hit;
-    }
-
-    hit.logical_x =
-        (root_x - window_root_x) * layout_width / attributes.width;
-    hit.logical_y =
-        (root_y - window_root_y) * layout_height / attributes.height;
-    const int page_height = std::max(0, layout_height - kA26ChromeHeight);
-    const int root_height = DisplayHeight(display, DefaultScreen(display));
-    // Moon owns the physical bottom-edge close gesture. Do not scroll the page
-    // for a contact that begins in its 180px reservation.
-    hit.inside_page = hit.logical_y >= 0 && hit.logical_y < page_height &&
-                      root_y < root_height - 180;
-    return hit;
-  };
-
-  auto raw_touch_axis = [](const XIRawEvent* event,
-                           int wanted) -> std::optional<double> {
-    if (!event || !event->valuators.mask || !event->raw_values || wanted < 0) {
-      return std::nullopt;
-    }
-    int value_index = 0;
-    for (int axis = 0; axis < event->valuators.mask_len * 8; ++axis) {
-      if (!XIMaskIsSet(event->valuators.mask, axis)) {
-        continue;
-      }
-      const double value = event->raw_values[value_index++];
-      if (axis == wanted) {
-        return std::isfinite(value) ? std::optional<double>(value)
-                                    : std::nullopt;
-      }
-    }
-    return std::nullopt;
-  };
-
-  auto clear_hand_cursor = [&]() {
-    if (hand_cursor_window != 0) {
-      XUndefineCursor(display, hand_cursor_window);
-      hand_cursor_window = 0;
-      XFlush(display);
-    }
-  };
-
-  auto update_hover_cursor = [&]() {
-    ChromeMouseHits hits;
-    hits.context_menu = context_menu_hit_test();
-
-    bool use_hand_cursor = false;
-    Window target_window = 0;
-    if (hits.context_menu.menu_visible) {
-      use_hand_cursor = hits.context_menu.over_row;
-      target_window = hits.context_menu.browser_toplevel;
-    } else {
-      hits.a26 = a26_hit_test();
-      if (hits.a26.control_index >= 0) {
-        use_hand_cursor = true;
-        target_window = hits.a26.browser_toplevel;
-      } else {
-        hits.sidebar = sidebar_hit_test();
-        use_hand_cursor = hits.sidebar.over_clickable_row;
-        target_window = hits.sidebar.browser_toplevel;
-      }
-    }
-
-    if (use_hand_cursor && target_window != 0 && hand_cursor != None) {
-      if (hand_cursor_window != target_window) {
-        clear_hand_cursor();
-        XDefineCursor(display, target_window, hand_cursor);
-        hand_cursor_window = target_window;
-        XFlush(display);
-      }
-    } else {
-      clear_hand_cursor();
-    }
-    return hits;
-  };
-
-  unsigned char mask[XIMaskLen(XI_LASTEVENT)] = {};
-  XISetMask(mask, XI_RawButtonPress);
-  XISetMask(mask, XI_RawButtonRelease);
-  XISetMask(mask, XI_RawMotion);
-  if (a26_shell_) {
-    // Synthetic XTEST clicks used by Moon/xenv may not surface as raw XI2
-    // events on every X server, so also observe their non-raw counterparts.
-    XISetMask(mask, XI_ButtonPress);
-    XISetMask(mask, XI_ButtonRelease);
-    XISetMask(mask, XI_Motion);
-  }
-  XIEventMask event_masks[2] = {};
-  event_masks[0].deviceid = XIAllMasterDevices;
-  event_masks[0].mask_len = sizeof(mask);
-  event_masks[0].mask = mask;
-  int event_mask_count = 1;
-  unsigned char touch_mask[XIMaskLen(XI_LASTEVENT)] = {};
-  const bool raw_touch_supported =
-      a26_shell_ && (xi_major > 2 || (xi_major == 2 && xi_minor >= 2));
-  if (raw_touch_supported) {
-    XISetMask(touch_mask, XI_RawTouchBegin);
-    XISetMask(touch_mask, XI_RawTouchUpdate);
-    XISetMask(touch_mask, XI_RawTouchEnd);
-    // Raw touch is reported through the attached master as well as the slave.
-    // Selecting all devices can duplicate a physical contact on some X servers.
-    event_masks[1].deviceid = XIAllMasterDevices;
-    event_masks[1].mask_len = sizeof(touch_mask);
-    event_masks[1].mask = touch_mask;
-    event_mask_count = 2;
-    std::cerr << "vimbrowser: A26 raw touch gestures ready (XI " << xi_major
-              << '.' << xi_minor << ")" << std::endl;
-  }
-  XISelectEvents(display, root, event_masks, event_mask_count);
-  XFlush(display);
-
-  const int fd = ConnectionNumber(display);
-  Time last_button_time = 0;
-  int last_button_detail = 0;
-  bool last_button_event_was_raw = false;
-  int a26_pressed_control = -1;
-  bool a26_page_pressed = false;
-  int a26_press_root_x = 0;
-  int a26_press_root_y = 0;
-  bool a26_press_moved = false;
-  struct A26TouchContact {
-    double start_root_x = 0.0;
-    double start_root_y = 0.0;
-    double root_x = 0.0;
-    double root_y = 0.0;
-    int start_logical_x = 0;
-    int start_logical_y = 0;
-    int logical_x = 0;
-    int logical_y = 0;
-    bool page_owned = false;
-    bool scrolling = false;
-  };
-  std::unordered_map<int, A26TouchContact> a26_touches;
-  double pinch_reference_distance = 0.0;
-  while (sidebar_mouse_watcher_running_.load()) {
-    fd_set readfds;
-    FD_ZERO(&readfds);
-    FD_SET(fd, &readfds);
-    timeval timeout = {};
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 250000;
-    const int ready = select(fd + 1, &readfds, nullptr, nullptr, &timeout);
-    if (ready <= 0) {
-      update_hover_cursor();
-      continue;
-    }
-
-    while (sidebar_mouse_watcher_running_.load() && XPending(display) > 0) {
-      XEvent xevent;
-      XNextEvent(display, &xevent);
-      if (xevent.xcookie.type != GenericEvent ||
-          xevent.xcookie.extension != xi_opcode ||
-          !XGetEventData(display, &xevent.xcookie)) {
-        continue;
-      }
-
-      if (xevent.xcookie.evtype == XI_RawTouchBegin ||
-          xevent.xcookie.evtype == XI_RawTouchUpdate ||
-          xevent.xcookie.evtype == XI_RawTouchEnd) {
-        auto* raw = static_cast<XIRawEvent*>(xevent.xcookie.data);
-        if (raw) {
-          if (xevent.xcookie.evtype == XI_RawTouchBegin) {
-            const std::optional<double> root_x = raw_touch_axis(raw, 0);
-            const std::optional<double> root_y = raw_touch_axis(raw, 1);
-            if (root_x && root_y) {
-              const A26TouchHit hit = a26_touch_hit_test(*root_x, *root_y);
-              A26TouchContact contact;
-              contact.start_root_x = contact.root_x = *root_x;
-              contact.start_root_y = contact.root_y = *root_y;
-              contact.start_logical_x = contact.logical_x = hit.logical_x;
-              contact.start_logical_y = contact.logical_y = hit.logical_y;
-              contact.page_owned = hit.inside_page;
-              a26_touches[raw->detail] = contact;
-            }
-          } else if (xevent.xcookie.evtype == XI_RawTouchUpdate) {
-            auto contact_it = a26_touches.find(raw->detail);
-            if (contact_it != a26_touches.end()) {
-              A26TouchContact& contact = contact_it->second;
-              const int previous_logical_x = contact.logical_x;
-              const int previous_logical_y = contact.logical_y;
-              if (const std::optional<double> root_x = raw_touch_axis(raw, 0)) {
-                contact.root_x = *root_x;
-              }
-              if (const std::optional<double> root_y = raw_touch_axis(raw, 1)) {
-                contact.root_y = *root_y;
-              }
-              const A26TouchHit hit =
-                  a26_touch_hit_test(contact.root_x, contact.root_y);
-              if (hit.logical_x || hit.logical_y || hit.inside_page) {
-                contact.logical_x = hit.logical_x;
-                contact.logical_y = hit.logical_y;
-              }
-
-              std::vector<A26TouchContact*> page_contacts;
-              for (auto& [id, candidate] : a26_touches) {
-                (void)id;
-                if (candidate.page_owned) {
-                  page_contacts.push_back(&candidate);
-                }
-              }
-              if (page_contacts.size() >= 2) {
-                for (A26TouchContact* candidate : page_contacts) {
-                  candidate->scrolling = true;
-                }
-                const double dx = page_contacts[0]->root_x -
-                                  page_contacts[1]->root_x;
-                const double dy = page_contacts[0]->root_y -
-                                  page_contacts[1]->root_y;
-                const double distance = std::hypot(dx, dy);
-                if (pinch_reference_distance <= 0.0) {
-                  pinch_reference_distance = distance;
-                } else if (distance >= pinch_reference_distance * 1.18) {
-                  CefRefPtr<BrowserWindow> self = this;
-                  CefPostTask(TID_UI,
-                              base::BindOnce(&BrowserWindow::HandleA26PinchZoom,
-                                             self, true));
-                  pinch_reference_distance = distance;
-                } else if (distance <= pinch_reference_distance / 1.18) {
-                  CefRefPtr<BrowserWindow> self = this;
-                  CefPostTask(TID_UI,
-                              base::BindOnce(&BrowserWindow::HandleA26PinchZoom,
-                                             self, false));
-                  pinch_reference_distance = distance;
-                }
-              } else {
-                pinch_reference_distance = 0.0;
-                if (contact.page_owned) {
-                  const double total_dx = contact.root_x - contact.start_root_x;
-                  const double total_dy = contact.root_y - contact.start_root_y;
-                  if (contact.scrolling || std::hypot(total_dx, total_dy) >= 18.0) {
-                    const int content_dx = contact.scrolling
-                                               ? previous_logical_x - contact.logical_x
-                                               : contact.start_logical_x -
-                                                     contact.logical_x;
-                    const int content_dy = contact.scrolling
-                                               ? previous_logical_y - contact.logical_y
-                                               : contact.start_logical_y -
-                                                     contact.logical_y;
-                    contact.scrolling = true;
-                    if (content_dx != 0 || content_dy != 0) {
-                      CefRefPtr<BrowserWindow> self = this;
-                      CefPostTask(
-                          TID_UI,
-                          base::BindOnce(&BrowserWindow::HandleA26TouchScroll,
-                                         self, contact.logical_x,
-                                         contact.logical_y, content_dx,
-                                         content_dy));
-                    }
-                  }
-                }
-              }
-            }
-          } else {
-            a26_touches.erase(raw->detail);
-            if (a26_touches.size() < 2) {
-              pinch_reference_distance = 0.0;
-            }
-          }
-        }
-      } else if (xevent.xcookie.evtype == XI_RawMotion ||
-          xevent.xcookie.evtype == XI_Motion) {
-        ChromeMouseHits hits = update_hover_cursor();
-        if (a26_pressed_control >= 0 || a26_page_pressed) {
-          const int dx = hits.a26.root_x - a26_press_root_x;
-          const int dy = hits.a26.root_y - a26_press_root_y;
-          if ((a26_pressed_control >= 0 &&
-               hits.a26.control_index != a26_pressed_control) ||
-              dx * dx + dy * dy > 35 * 35) {
-            a26_press_moved = true;
-          }
-        }
-        if (hits.context_menu.over_row) {
-          CefRefPtr<BrowserWindow> self = this;
-          CefPostTask(TID_UI,
-                      base::BindOnce(&BrowserWindow::HoverNativeContextMenuRow,
-                                     self, hits.context_menu.row_index));
-        }
-      } else if (xevent.xcookie.evtype == XI_RawButtonPress ||
-                 xevent.xcookie.evtype == XI_ButtonPress) {
-        int detail = 0;
-        Time event_time = 0;
-        if (xevent.xcookie.evtype == XI_RawButtonPress) {
-          auto* raw = static_cast<XIRawEvent*>(xevent.xcookie.data);
-          if (raw) {
-            detail = raw->detail;
-            event_time = raw->time;
-          }
-        } else {
-          auto* device = static_cast<XIDeviceEvent*>(xevent.xcookie.data);
-          if (device) {
-            detail = device->detail;
-            event_time = device->time;
-          }
-        }
-        const bool button_event_is_raw =
-            xevent.xcookie.evtype == XI_RawButtonPress;
-        const bool duplicate_button_event =
-            detail == last_button_detail && event_time == last_button_time &&
-            button_event_is_raw != last_button_event_was_raw;
-        if (!duplicate_button_event) {
-          last_button_detail = detail;
-          last_button_time = event_time;
-          last_button_event_was_raw = button_event_is_raw;
-        }
-        if ((detail == 4 || detail == 5) && !duplicate_button_event) {
-          ChromeMouseHits hits = update_hover_cursor();
-          if (!hits.context_menu.menu_visible &&
-              hits.sidebar.inside_sidebar) {
-            CefRefPtr<BrowserWindow> self = this;
-            CefPostTask(
-                TID_UI,
-                base::BindOnce(&BrowserWindow::HandleSidebarMouseWheel, self,
-                               detail == 5 ? 1 : -1));
-          }
-        } else if (detail == 1 && !duplicate_button_event) {
-          ChromeMouseHits hits = update_hover_cursor();
-          if (hits.context_menu.menu_visible) {
-            CefRefPtr<BrowserWindow> self = this;
-            if (hits.context_menu.over_row) {
-              CefPostTask(
-                  TID_UI,
-                  base::BindOnce(&BrowserWindow::ActivateNativeContextMenuRow,
-                                 self, hits.context_menu.row_index));
-            } else if (!hits.context_menu.inside_menu) {
-              CefPostTask(TID_UI,
-                          base::BindOnce(
-                              &BrowserWindow::CancelNativeContextMenu, self));
-            }
-          } else if (hits.a26.control_index >= 0) {
-            // Phone navigation activates on release after gesture
-            // classification. Acting on press races Moon's swipe-to-close
-            // recognizer and can execute again when Moon forwards the tap.
-            a26_pressed_control = hits.a26.control_index;
-            a26_press_root_x = hits.a26.root_x;
-            a26_press_root_y = hits.a26.root_y;
-            a26_press_moved = false;
-          } else if (a26_shell_ && hits.a26.browser_toplevel != 0) {
-            // A page field can remain focused after Moon's Hide key. Remember
-            // an ordinary page tap so the post-DOM-focus state can request the
-            // keyboard again even when no new focus-change notification fires.
-            a26_page_pressed = true;
-            a26_press_root_x = hits.a26.root_x;
-            a26_press_root_y = hits.a26.root_y;
-            a26_press_moved = false;
-          } else if (hits.sidebar.inside_sidebar) {
-            CefRefPtr<BrowserWindow> self = this;
-            CefPostTask(TID_UI, base::BindOnce(
-                                    &BrowserWindow::HandleSidebarMouseRowClick,
-                                    self, hits.sidebar.row_index));
-          }
-        }
-      } else if (xevent.xcookie.evtype == XI_RawButtonRelease ||
-                 xevent.xcookie.evtype == XI_ButtonRelease) {
-        int detail = 0;
-        if (xevent.xcookie.evtype == XI_RawButtonRelease) {
-          auto* raw = static_cast<XIRawEvent*>(xevent.xcookie.data);
-          if (raw) {
-            detail = raw->detail;
-          }
-        } else {
-          auto* device = static_cast<XIDeviceEvent*>(xevent.xcookie.data);
-          if (device) {
-            detail = device->detail;
-          }
-        }
-        if (detail == 1 && (a26_pressed_control >= 0 || a26_page_pressed)) {
-          const int pressed_control = a26_pressed_control;
-          const bool page_pressed = a26_page_pressed;
-          ChromeMouseHits hits = update_hover_cursor();
-          a26_pressed_control = -1;
-          a26_page_pressed = false;
-          if (!a26_press_moved && pressed_control >= 0 &&
-              hits.a26.control_index == pressed_control) {
-            CefRefPtr<BrowserWindow> self = this;
-            CefPostTask(
-                TID_UI,
-                base::BindOnce(&BrowserWindow::HandleA26MouseControl, self,
-                               static_cast<size_t>(pressed_control)));
-          } else if (!a26_press_moved && page_pressed &&
-                     hits.a26.browser_toplevel != 0 &&
-                     hits.a26.control_index < 0) {
-            CefRefPtr<BrowserWindow> self = this;
-            CefPostDelayedTask(
-                TID_UI,
-                base::BindOnce(&BrowserWindow::SyncA26KeyboardForActivePage,
-                               self),
-                180);
-          }
-        }
-      }
-      XFreeEventData(display, &xevent.xcookie);
-    }
-  }
-
-  clear_hand_cursor();
-  if (hand_cursor != None) {
-    XFreeCursor(display, hand_cursor);
-  }
-  XCloseDisplay(display);
-#endif
-}
-
-void BrowserWindow::UpdateSidebarMouseBounds() {
-  if (!window_ || !sidebar_visible_) {
-    sidebar_mouse_width_.store(0);
-    sidebar_mouse_height_.store(0);
-    sidebar_mouse_row_count_.store(0);
-    sidebar_mouse_window_.store(0);
-    return;
-  }
-
-  const CefRect bounds = window_->GetClientAreaBoundsInScreen();
-  const int main_height =
-      std::max(0, bounds.height - (show_statusline_ ? kStatusBarHeight : 0));
-  sidebar_mouse_screen_x_.store(bounds.x);
-  sidebar_mouse_screen_y_.store(bounds.y);
-  sidebar_mouse_width_.store(kSidebarContentWidth);
-  sidebar_mouse_height_.store(main_height);
-  sidebar_mouse_row_count_.store(static_cast<int>(sidebar_rows_.size()));
-#if defined(__linux__)
-  // Only the X11 sidebar mouse watcher consumes this window id; on other
-  // platforms the native handle is a pointer and the watcher never runs.
-  sidebar_mouse_window_.store(
-      static_cast<unsigned long>(window_->GetWindowHandle()));
-#else
-  sidebar_mouse_window_.store(0);
-#endif
-}
-
-void BrowserWindow::UpdateA26MouseBounds() {
-  if (!window_ || !a26_shell_ || !a26_navigation_panel_) {
-    a26_layout_width_.store(0);
-    a26_layout_height_.store(0);
-    a26_mouse_window_.store(0);
-    return;
-  }
-
-  const CefRect bounds = window_->GetBounds();
-  a26_layout_width_.store(std::max(1, bounds.width));
-  a26_layout_height_.store(std::max(1, bounds.height));
-#if defined(__linux__)
-  a26_mouse_window_.store(
-      static_cast<unsigned long>(window_->GetWindowHandle()));
-#else
-  a26_mouse_window_.store(0);
-#endif
-}
-
 void BrowserWindow::HandleA26MouseControl(size_t control_index) {
   if (!window_ || !a26_shell_) {
     return;
@@ -5786,22 +5038,8 @@ void BrowserWindow::ClearA26ControlDedup(int control_id,
   }
 }
 
-void BrowserWindow::HandleSidebarMouseRowClick(size_t row_index) {
-  if (!window_ || !sidebar_visible_) {
-    return;
-  }
-
-  if (row_index < sidebar_rows_.size()) {
-    const SidebarRowViews &row = sidebar_rows_[row_index];
-    if (row.kind == SidebarRowKind::kEntry) {
-      ActivateSidebarItem(row.item);
-    }
-  }
-  SetFocusArea(FocusArea::kTabSidebar);
-}
-
 void BrowserWindow::HandleSidebarMouseWheel(int direction) {
-  if (!window_ || !sidebar_visible_ || direction == 0) {
+  if (!window_ || !sidebar_visible_ || native_context_menu_ || direction == 0) {
     return;
   }
 

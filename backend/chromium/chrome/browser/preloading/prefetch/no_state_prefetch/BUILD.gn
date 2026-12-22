@@ -41,7 +41,6 @@ source_set("impl") {
     "//chrome/browser/predictors",
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/sync:factories",
     "//chrome/browser/ui",
     "//chrome/common",
     "//components/content_settings/core/browser:cookie_settings",

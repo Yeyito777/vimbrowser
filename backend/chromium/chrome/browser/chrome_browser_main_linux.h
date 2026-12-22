@@ -15,8 +15,7 @@
 
 class ChromeBrowserMainPartsLinux : public ChromeBrowserMainPartsPosix {
  public:
-  ChromeBrowserMainPartsLinux(bool is_integration_test,
-                              StartupData* startup_data);
+  ChromeBrowserMainPartsLinux();
 
   ChromeBrowserMainPartsLinux(const ChromeBrowserMainPartsLinux&) = delete;
   ChromeBrowserMainPartsLinux& operator=(const ChromeBrowserMainPartsLinux&) =

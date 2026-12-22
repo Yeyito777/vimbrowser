@@ -70,16 +70,13 @@
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom-forward.h"
 #include "services/service_manager/public/cpp/binder_registry.h"
-#include "services/service_manager/public/mojom/interface_provider.mojom.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
 #include "third_party/blink/public/common/loader/url_loader_factory_bundle.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/common/unique_name/unique_name_helper.h"
 #include "third_party/blink/public/mojom/autoplay/autoplay.mojom.h"
@@ -145,7 +142,6 @@ class WebMediaStreamDeviceObserver;
 class WebString;
 class WebURL;
 struct FramePolicy;
-struct JavaScriptFrameworkDetectionResult;
 }  // namespace blink
 
 namespace gfx {
@@ -181,8 +177,7 @@ class CONTENT_EXPORT RenderFrameImpl
       public mojom::Frame,
       mojom::FrameBindingsControl,
       mojom::MhtmlFileWriter,
-      public blink::WebLocalFrameClient,
-      service_manager::mojom::InterfaceProvider {
+      public blink::WebLocalFrameClient {
  public:
   // Creates a new RenderFrame as the main frame of `web_view`. Note that not
   // all main RenderFrame creation uses this function. `CreateMainFrame()`
@@ -390,21 +385,12 @@ class CONTENT_EXPORT RenderFrameImpl
 #if BUILDFLAG(IS_ANDROID)
   void NotifyUpdateUserGestureCarryoverInfo() override;
 #endif
-  void NotifyResourceRedirectReceived(
-      const net::RedirectInfo& redirect_info,
-      network::mojom::URLResponseHeadPtr redirect_response) override;
   void NotifyResourceResponseReceived(
-      int64_t request_id,
       const url::SchemeHostPort& final_response_url,
-      network::mojom::URLResponseHeadPtr head,
-      network::mojom::RequestDestination request_destination,
-      bool is_ad_resource) override;
-  void NotifyResourceTransferSizeUpdated(int64_t request_id,
-                                         int32_t transfer_size_diff) override;
+      uint32_t cert_status,
+      network::mojom::RequestDestination request_destination) override;
   void NotifyResourceLoadCompleted(
-      blink::mojom::ResourceLoadInfoPtr resource_load_info,
-      const ::network::URLLoaderCompletionStatus& status) override;
-  void NotifyResourceLoadCanceled(int64_t request_id) override;
+      blink::mojom::ResourceLoadInfoPtr resource_load_info) override;
   void Clone(mojo::PendingReceiver<blink::mojom::ResourceLoadInfoNotifier>
                  pending_resource_load_info_notifier) override;
 
@@ -577,28 +563,7 @@ class CONTENT_EXPORT RenderFrameImpl
       const blink::WebURL& upstream_url) override;
   void OnOverlayPopupAdDetected() override;
   void OnLargeStickyAdDetected() override;
-  void DidLoadResourceFromMemoryCache(
-      const blink::WebURLRequest& request,
-      const blink::WebURLResponse& response) override;
   void DidChangePerformanceTiming() override;
-  void DidObserveUserInteraction(base::TimeTicks max_event_start,
-                                 base::TimeTicks max_event_queued_main_thread,
-                                 base::TimeTicks max_event_commit_finish,
-                                 base::TimeTicks max_event_end,
-                                 uint64_t interaction_offset) override;
-  void DidChangeCpuTiming(base::TimeDelta time) override;
-  void DidObserveLoadingBehavior(blink::LoadingBehaviorFlag behavior) override;
-  void DidObserveJavaScriptFrameworks(
-      const blink::JavaScriptFrameworkDetectionResult&) override;
-  void DidObserveSubresourceLoad(
-      const blink::SubresourceLoadMetrics& subresource_load_metrics) override;
-  void DidObserveNewFeatureUsage(
-      const blink::UseCounterFeature& feature) override;
-  void DidObserveSoftNavigation(
-      blink::SoftNavigationMetricsForReporting metrics) override;
-  void DidObserveSoftLargestContentfulPaint(
-      const blink::LargestContentfulPaintDetailsForReporting& lcp) override;
-  void DidObserveLayoutShift(double score, bool after_input_or_scroll) override;
   void DidCreateScriptContext(v8::Local<v8::Context> context,
                               int world_id) override;
   void WillReleaseScriptContext(v8::Local<v8::Context> context,
@@ -739,23 +704,10 @@ class CONTENT_EXPORT RenderFrameImpl
   // browser.
   void OnDroppedNavigation();
 
-  void DidStartResponse(const url::SchemeHostPort& final_response_url,
-                        int request_id,
-                        network::mojom::URLResponseHeadPtr response_head,
-                        network::mojom::RequestDestination request_destination,
-                        bool is_ad_resource);
-  void DidCompleteResponse(int request_id,
-                           const network::URLLoaderCompletionStatus& status);
-  void DidCancelResponse(int request_id);
-  void DidReceiveTransferSizeUpdate(int request_id, int received_data_length);
-
   // Used in tests to install a fake URLLoaderFactory via
   // RenderViewTest::CreateFakeURLLoaderFactory().
   void SetURLLoaderFactoryOverrideForTest(
       scoped_refptr<network::SharedURLLoaderFactory> factory);
-
-  // Clones and returns `this` frame's blink::ChildURLLoaderFactoryBundle.
-  scoped_refptr<blink::ChildURLLoaderFactoryBundle> CloneLoaderFactories();
 
   url::Origin GetSecurityOriginOfTopFrame();
 
@@ -772,16 +724,6 @@ class CONTENT_EXPORT RenderFrameImpl
   // committing a navigation, but in some cases (about:srcdoc, initial empty
   // document) it may be inherited from the parent or opener.
   blink::ChildURLLoaderFactoryBundle* GetLoaderFactoryBundle() override;
-
-  void SetNewFeatureUsageCallback(NewFeatureUsageCallback callback) override;
-  void SetSubresourceLoadCallback(SubresourceLoadCallback callback) override;
-  void SetLoadFromMemoryCacheCallback(
-      LoadFromMemoryCacheCallback callback) override;
-  void SetDidStartResponseCallback(DidStartResponseCallback callback) override;
-  void SetDidCompleteResponseCallback(
-      DidCompleteResponseCallback callback) override;
-  void SetDidCancelResponseCallback(
-      DidCancelResponseCallback callback) override;
 
   std::unique_ptr<NavigationClient> TakeNavigationClient() {
     return std::move(navigation_client_impl_);
@@ -888,9 +830,7 @@ class CONTENT_EXPORT RenderFrameImpl
       blink::mojom::RemoteFrameInterfacesFromBrowserPtr remote_frame_interfaces,
       blink::mojom::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces)
       override;
-  void GetInterfaceProvider(
-      mojo::PendingReceiver<service_manager::mojom::InterfaceProvider> receiver)
-      override;
+  void BindFrameReceiver(mojo::GenericPendingReceiver receiver) override;
   void SnapshotAccessibilityTree(
       mojom::SnapshotAccessibilityTreeParamsPtr params,
       SnapshotAccessibilityTreeCallback callback) override;
@@ -1036,10 +976,6 @@ class CONTENT_EXPORT RenderFrameImpl
   GURL GetLoadingUrl() const;
 
   void RegisterMojoInterfaces();
-
-  // service_manager::mojom::InterfaceProvider:
-  void GetInterface(const std::string& interface_name,
-                    mojo::ScopedMessagePipeHandle interface_pipe) override;
 
   // Send |callback| our AndroidOverlay routing token.
   void RequestOverlayRoutingToken(media::RoutingTokenCallback callback);
@@ -1260,21 +1196,6 @@ class CONTENT_EXPORT RenderFrameImpl
       base::ObserverListReentrancyPolicy::kAllowReentrancyUntriaged>::Unchecked
       observers_;
 
-  // The callback to send the feature usage to the browser process through
-  // PageLoadMetrics.
-  NewFeatureUsageCallback new_feature_usage_callback_;
-  // The callback to send the loaded subresource info to the browser process
-  // through PageLoadMetrics.
-  SubresourceLoadCallback subresource_load_callback_;
-  // The callback to send the loaded resource info from memory cache to the
-  // browser process through PageLoadMetrics.
-  LoadFromMemoryCacheCallback load_from_memory_cache_callback_;
-  // The callback to handle response. These are used in `DidStartResponse()`,
-  // `DidCompleteResponse()`, and `DidCancelResponse()`, respectively.
-  DidStartResponseCallback did_start_response_callback_;
-  DidCompleteResponseCallback did_complete_response_callback_;
-  DidCancelResponseCallback did_cancel_response_callback_;
-
   // The text selection the last time DidChangeSelection got called. May contain
   // additional characters before and after the selected text, for IMEs. The
   // portion of this string that is the actual selected text starts at index
@@ -1445,8 +1366,6 @@ class CONTENT_EXPORT RenderFrameImpl
   content::mojom::ExtraMojoJsFeaturesPtr mojo_js_features_;
 
   mojo::AssociatedRemote<mojom::FrameHost> frame_host_remote_;
-  mojo::ReceiverSet<service_manager::mojom::InterfaceProvider>
-      interface_provider_receivers_;
 
   mojo::ReceiverSet<blink::mojom::ResourceLoadInfoNotifier>
       resource_load_info_notifier_receivers_;
@@ -1456,10 +1375,11 @@ class CONTENT_EXPORT RenderFrameImpl
   //   * |HostChildURLLoaderFactoryBundle| for standalone frames, or
   //   * |TrackedChildURLLoaderFactoryBundle| for frames opened by other frames.
   //
-  // This must be updated only via SetLoaderFactoryBundle, which is called at a
-  // certain timing - right before the new document is committed during
-  // FrameLoader::CommitNavigation.
+  // An initial empty iframe retains its creator's exact bundle until its
+  // first use. Never load through or update that bundle directly; use
+  // GetLoaderFactoryBundle() to materialize the frame's own tracked clone.
   scoped_refptr<blink::ChildURLLoaderFactoryBundle> loader_factories_;
+  bool needs_loader_factory_clone_ = false;
 
   // Loader factory bundle is stored here temporary between CommitNavigation
   // and DidCommitNavigation calls. These happen synchronously one after

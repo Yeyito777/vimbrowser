@@ -214,8 +214,6 @@ class CONTENT_EXPORT ChildProcessLauncher
       mojo::OutgoingInvitation mojo_invitation,
       const mojo::ProcessErrorCallback& process_error_callback,
       std::unique_ptr<ChildProcessLauncherFileData> file_data,
-      scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
-          histogram_memory_region = nullptr,
       scoped_refptr<base::RefCountedData<base::ReadOnlySharedMemoryRegion>>
           trace_config_memory_region = nullptr,
       scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>

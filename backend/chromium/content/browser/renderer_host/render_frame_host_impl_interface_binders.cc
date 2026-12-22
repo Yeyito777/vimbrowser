@@ -12,9 +12,7 @@
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/metrics_hashes.h"
-#include "base/task/single_thread_task_runner.h"
 #include "content/browser/accessibility/render_accessibility_host.h"
-#include "content/browser/blob_storage/chrome_blob_storage_context.h"
 #include "content/browser/file_system/file_system_manager_impl.h"
 #include "content/browser/geolocation/geolocation_service_impl.h"
 #include "content/browser/manifest/manifest_manager_host.h"
@@ -36,8 +34,6 @@
 #include "net/base/features.h"
 #include "services/device/public/mojom/screen_orientation.mojom.h"
 #include "services/network/public/cpp/features.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
-#include "services/service_manager/public/mojom/interface_provider.mojom.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/blob/blob_url_store.mojom.h"
@@ -248,12 +244,6 @@ void RenderFrameHostImpl::SetUpMojoConnection() {
           },
           base::Unretained(this)));
 
-  file_system_manager_.reset(new FileSystemManagerImpl(
-      ChildProcessSecurityPolicyImpl::GetInstance()->CreateHandle(
-          GetProcess()->GetID()),
-      GetProcess()->GetStoragePartition()->GetFileSystemContext(),
-      ChromeBlobStorageContext::GetFor(GetProcess()->GetBrowserContext())));
-
   associated_registry_->AddInterface<media::mojom::MediaPlayerHost>(
       base::BindRepeating(
           [](RenderFrameHostImpl* impl,
@@ -307,15 +297,6 @@ void RenderFrameHostImpl::SetUpMojoConnection() {
       ->browser()
       ->RegisterAssociatedInterfaceBindersForRenderFrameHost(
           *this, *associated_registry_);
-
-  mojo::PendingRemote<service_manager::mojom::InterfaceProvider>
-      remote_interfaces;
-  GetMojomFrameInRenderer()->GetInterfaceProvider(
-      remote_interfaces.InitWithNewPipeAndPassReceiver());
-
-  remote_interfaces_ = std::make_unique<service_manager::InterfaceProvider>(
-      base::SingleThreadTaskRunner::GetCurrentDefault());
-  remote_interfaces_->Bind(std::move(remote_interfaces));
 }
 
 void RenderFrameHostImpl::TearDownMojoConnection() {
@@ -324,6 +305,7 @@ void RenderFrameHostImpl::TearDownMojoConnection() {
   geolocation_service_.reset();
 
   associated_registry_.reset();
+  file_system_manager_.reset();
 
   mojo_image_downloader_.reset();
   find_in_page_.reset();

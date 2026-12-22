@@ -61,6 +61,7 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
+#include "mojo/public/cpp/system/data_pipe.h"
 #include "mojo/public/cpp/system/message_pipe.h"
 #include "net/base/schemeful_site.h"
 #include "net/cookies/cookie_partition_key.h"
@@ -73,7 +74,9 @@
 #include "services/network/public/mojom/network_context.mojom-forward.h"
 #include "services/network/public/mojom/proxy_config.mojom-forward.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom-forward.h"
+#include "services/network/public/mojom/url_loader.mojom-forward.h"
 #include "services/network/public/mojom/url_loader_factory.mojom-forward.h"
+#include "services/network/public/mojom/url_response_head.mojom-forward.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-forward.h"
 #include "services/network/public/mojom/web_transport.mojom-forward.h"
 #include "services/network/public/mojom/websocket.mojom-forward.h"
@@ -1582,11 +1585,10 @@ class CONTENT_EXPORT ContentBrowserClient {
                                         mojo::GenericPendingReceiver receiver) {
   }
 
-  // Allows to register browser interfaces exposed through the RenderFrameHost.
-  // This mechanism will replace interface registries and binders used for
-  // handling InterfaceProvider's GetInterface() calls (see crbug.com/718652).
+  // Register frame interfaces once per BrowserContext and capability set.
+  // Never capture a frame or process during registration. Every binder gets
+  // the actual requesting RenderFrameHost as its first argument at dispatch.
   virtual void RegisterBrowserInterfaceBindersForFrame(
-      RenderFrameHost* render_frame_host,
       mojo::BinderMapWithContext<RenderFrameHost*>* map) {}
 
   // Allows the embedder to control when Mojo interface binders are run for a
@@ -2074,16 +2076,15 @@ class CONTENT_EXPORT ContentBrowserClient {
       int routing_id,
       mojo::PendingReceiver<network::mojom::RestrictedCookieManager>* receiver);
 
-  // Allows the embedder to returns a list of request interceptors that can
-  // intercept a navigation request.
-  //
-  // Always called on the IO thread and only when the Network Service is
-  // enabled.
+  // Called on the UI thread to collect navigation request interceptors.
+  // |is_pdf| identifies the browser's internal PDF content navigation. It
+  // does not predict the MIME type of an incoming network response.
   virtual std::vector<std::unique_ptr<URLLoaderRequestInterceptor>>
   WillCreateURLLoaderRequestInterceptors(
       content::NavigationUIData* navigation_ui_data,
       FrameTreeNodeId frame_tree_node_id,
       int64_t navigation_id,
+      bool is_pdf,
       bool force_no_https_upgrade,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner);
 
@@ -2438,11 +2439,16 @@ class CONTENT_EXPORT ContentBrowserClient {
                                            BrowserContext* context,
                                            RenderFrameHost* render_frame_host);
 
-  // Called on the UI thread for otherwise unsupported responses. A positive
-  // result only affects download classification, not access to PDFium.
-  virtual bool CanHandlePdfResponse(BrowserContext* browser_context,
-                                    const GURL& url,
-                                    const std::string& mime_type);
+  // Called on the UI thread for an otherwise unsupported navigation response,
+  // after attachment checks and before commit. The embedder may substitute a
+  // PDF embedder document by swapping in its own endpoints and body. Neither
+  // the navigation nor references to these arguments may be retained.
+  enum class PdfResponseAction { kDownload, kContinue, kBlock };
+  virtual PdfResponseAction HandlePdfResponse(
+      NavigationHandle& navigation,
+      network::mojom::URLResponseHead& head,
+      network::mojom::URLLoaderClientEndpoints& endpoints,
+      mojo::ScopedDataPipeConsumerHandle& body);
 
   // Possibly augment |download_policy| based on the status of |frame_host| as
   // well as |user_gesture|.

@@ -222,6 +222,7 @@
 #include "media/media_buildflags.h"
 #include "media/mojo/services/media_metrics_provider.h"
 #include "media/mojo/services/video_decode_perf_history.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/bindings/struct_ptr.h"
@@ -249,7 +250,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
 #include "storage/browser/blob/blob_url_store_impl.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
@@ -3849,9 +3849,11 @@ RenderViewHost* RenderFrameHostImpl::GetRenderViewHost() const {
   return render_view_host_.get();
 }
 
-service_manager::InterfaceProvider* RenderFrameHostImpl::GetRemoteInterfaces() {
-  DCHECK(IsRenderFrameLive());
-  return remote_interfaces_.get();
+void RenderFrameHostImpl::BindRemoteInterface(
+    mojo::GenericPendingReceiver receiver) {
+  if (IsRenderFrameLive() && frame_) {
+    frame_->BindFrameReceiver(std::move(receiver));
+  }
 }
 
 blink::AssociatedInterfaceProvider*
@@ -7964,11 +7966,11 @@ void RenderFrameHostImpl::ViewSource() {
 void RenderFrameHostImpl::FlushNetworkAndNavigationInterfacesForTesting(
     bool do_nothing_if_no_network_service_connection) {
   if (do_nothing_if_no_network_service_connection &&
-      !network_service_disconnect_handler_holder_) {
+      !factory_reset_subscription_) {
     return;
   }
-  DCHECK(network_service_disconnect_handler_holder_);
-  network_service_disconnect_handler_holder_.FlushForTesting();  // IN-TEST
+  DCHECK(factory_reset_subscription_);
+  GetStoragePartition()->FlushNetworkInterfaceForTesting();  // IN-TEST
 
   DCHECK(IsRenderFrameLive());
   DCHECK(frame_);
@@ -8007,7 +8009,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   //    (exposed via //content/public) is called on a frame that doesn't
   //    actually use a NetworkService-backed URLLoaderFactory.  This means
   //    that CreateNetworkServiceDefaultFactoryAndObserve sets up
-  //    `network_service_disconnect_handler_holder_`, but
+  //    `factory_reset_subscription_`, but
   //    `recreate_default_url_loader_factory_after_network_service_crash_` is
   //    false.
   if (!recreate_default_url_loader_factory_after_network_service_crash_ &&
@@ -8028,8 +8030,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   mojo::PendingRemote<network::mojom::URLLoaderFactory> default_factory_remote;
   bool bypass_redirect_checks = false;
   if (recreate_default_url_loader_factory_after_network_service_crash_) {
-    DCHECK(!IsOutOfProcessNetworkService() ||
-           network_service_disconnect_handler_holder_.is_bound());
+    DCHECK(!IsOutOfProcessNetworkService() || factory_reset_subscription_);
     bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
         CreateURLLoaderFactoryParamsForMainWorld(
             subresource_loader_factories_config,
@@ -12790,13 +12791,13 @@ void RenderFrameHostImpl::CommitNavigation(
     scoped_refptr<network::SharedURLLoaderFactory>
         subresource_proxying_factory_bundle;
     if (subresource_loader_factories) {
-      // Clone the factory bundle for prefetch.
+      // Keep the bound bundle on this sequence for prefetch and keepalive.
+      // Only the renderer needs a separate set of endpoints.
       auto bundle = base::MakeRefCounted<blink::URLLoaderFactoryBundle>(
           std::move(subresource_loader_factories));
       subresource_loader_factories = CloneFactoryBundle(bundle);
 
-      subresource_proxying_factory_bundle =
-          network::SharedURLLoaderFactory::Create(CloneFactoryBundle(bundle));
+      subresource_proxying_factory_bundle = std::move(bundle);
     }
 
     // Set up the subresource loader factory to be passed to the renderer. It is
@@ -13279,8 +13280,8 @@ void RenderFrameHostImpl::ClearWebUI() {
 const mojo::Remote<blink::mojom::ImageDownloader>&
 RenderFrameHostImpl::GetMojoImageDownloader() {
   // TODO(crbug.com/40197801): Call AssertFrameWasCommitted() here.
-  if (!mojo_image_downloader_.is_bound() && GetRemoteInterfaces()) {
-    GetRemoteInterfaces()->GetInterface(
+  if (!mojo_image_downloader_.is_bound() && IsRenderFrameLive()) {
+    BindRemoteInterface(
         mojo_image_downloader_.BindNewPipeAndPassReceiver());
   }
   return mojo_image_downloader_;
@@ -13873,32 +13874,11 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
   bool bypass_redirect_checks = CreateNetworkServiceDefaultFactoryInternal(
       std::move(params), ukm_source_id, std::move(default_factory_receiver));
 
-  // Add a disconnect handler when Network Service is running
-  // out-of-process.
-  if (IsOutOfProcessNetworkService() &&
-      (!network_service_disconnect_handler_holder_ ||
-       !network_service_disconnect_handler_holder_.is_connected())) {
-    network_service_disconnect_handler_holder_.reset();
-    StoragePartition* storage_partition = GetStoragePartition();
-    network::mojom::URLLoaderFactoryParamsPtr monitoring_factory_params =
-        network::mojom::URLLoaderFactoryParams::New();
-    monitoring_factory_params->process_id =
-        ToOriginatingProcessId(GetProcess()->GetID());
-    monitoring_factory_params->debug_tag = "RFHI - monitoring_factory_params";
-
-    // This factory should never be used to issue actual requests (i.e. it
-    // should only be used to monitor for Network Service crashes).  Below is an
-    // attempt to enforce that the factory cannot be used in practice.
-    monitoring_factory_params->request_initiator_origin_lock =
-        url::Origin::Create(
-            GURL("https://monitoring.url.loader.factory.invalid"));
-
-    storage_partition->GetNetworkContext()->CreateURLLoaderFactory(
-        network_service_disconnect_handler_holder_.BindNewPipeAndPassReceiver(),
-        std::move(monitoring_factory_params));
-    network_service_disconnect_handler_holder_.set_disconnect_handler(
-        base::BindOnce(&RenderFrameHostImpl::UpdateSubresourceLoaderFactories,
-                       weak_ptr_factory_.GetWeakPtr()));
+  if (IsOutOfProcessNetworkService() && !factory_reset_subscription_) {
+    factory_reset_subscription_ =
+        GetStoragePartition()->OnURLLoaderFactoriesReset(base::BindRepeating(
+            &RenderFrameHostImpl::UpdateSubresourceLoaderFactories,
+            weak_ptr_factory_.GetWeakPtr()));
   }
   return bypass_redirect_checks;
 }
@@ -14631,7 +14611,17 @@ void RenderFrameHostImpl::GetAudioContextManager(
 
 void RenderFrameHostImpl::GetFileSystemManager(
     mojo::PendingReceiver<blink::mojom::FileSystemManager> receiver) {
-  // This is safe because file_system_manager_ is deleted on the IO thread
+  // Own the security handle only for frames that use the legacy filesystem.
+  // Capture the storage key independently for each receiver, as a new
+  // document may be committed in the same renderer.
+  if (!file_system_manager_) {
+    file_system_manager_.reset(new FileSystemManagerImpl(
+        ChildProcessSecurityPolicyImpl::GetInstance()->CreateHandle(
+            GetProcess()->GetID()),
+        GetProcess()->GetStoragePartition()->GetFileSystemContext(),
+        ChromeBlobStorageContext::GetFor(GetProcess()->GetBrowserContext())));
+  }
+  // Destruction is queued on IO after this task, including on renderer loss.
   GetIOThreadTaskRunner({})->PostTask(
       FROM_HERE, base::BindOnce(&FileSystemManagerImpl::BindReceiver,
                                 base::Unretained(file_system_manager_.get()),

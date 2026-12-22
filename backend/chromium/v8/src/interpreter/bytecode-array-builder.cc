@@ -24,26 +24,6 @@ namespace v8 {
 namespace internal {
 namespace interpreter {
 
-class RegisterTransferWriter final
-    : public NON_EXPORTED_BASE(BytecodeRegisterOptimizer::BytecodeWriter),
-      public NON_EXPORTED_BASE(ZoneObject) {
- public:
-  explicit RegisterTransferWriter(BytecodeArrayBuilder* builder)
-      : builder_(builder) {}
-  ~RegisterTransferWriter() override = default;
-
-  void EmitLdar(Register input) override { builder_->OutputLdarRaw(input); }
-
-  void EmitStar(Register output) override { builder_->OutputStarRaw(output); }
-
-  void EmitMov(Register input, Register output) override {
-    builder_->OutputMovRaw(input, output);
-  }
-
- private:
-  BytecodeArrayBuilder* builder_;
-};
-
 BytecodeArrayBuilder::BytecodeArrayBuilder(
     Zone* zone, int parameter_count, int locals_count,
     FeedbackVectorSpec* feedback_vector_spec,
@@ -67,7 +47,7 @@ BytecodeArrayBuilder::BytecodeArrayBuilder(
   if (v8_flags.ignition_reo) {
     register_optimizer_ = zone->New<BytecodeRegisterOptimizer>(
         zone, &register_allocator_, fixed_register_count(), parameter_count,
-        zone->New<RegisterTransferWriter>(this));
+        this);
   }
 }
 

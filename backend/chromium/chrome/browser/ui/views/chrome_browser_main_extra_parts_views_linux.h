@@ -40,7 +40,7 @@ class ChromeBrowserMainExtraPartsViewsLinux
 
   ~ChromeBrowserMainExtraPartsViewsLinux() override;
 
-  // Overridden from ChromeBrowserMainExtraParts:
+  // ChromeBrowserMainExtraPartsViews:
   void ToolkitInitialized() override;
   void PreCreateThreads() override;
 

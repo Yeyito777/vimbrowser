@@ -20,54 +20,35 @@
 #include "third_party/blink/renderer/modules/plugins/dom_mime_type.h"
 
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
-#include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/navigator.h"
-#include "third_party/blink/renderer/core/loader/frame_loader.h"
-#include "third_party/blink/renderer/core/page/page.h"
+#include "third_party/blink/renderer/core/page/pdf_viewer.h"
 #include "third_party/blink/renderer/modules/plugins/dom_plugin.h"
-#include "third_party/blink/renderer/modules/plugins/dom_plugin_array.h"
-#include "third_party/blink/renderer/modules/plugins/navigator_plugins.h"
-#include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 
 namespace blink {
 
-DOMMimeType::DOMMimeType(LocalDOMWindow* window,
-                         const MimeClassInfo& mime_class_info)
-    : window_(window), mime_class_info_(&mime_class_info) {}
+DOMMimeType::DOMMimeType(DOMPlugin* plugin, const String& type)
+    : plugin_(plugin), type_(type) {}
 
 void DOMMimeType::Trace(Visitor* visitor) const {
-  visitor->Trace(window_);
-  visitor->Trace(mime_class_info_);
+  visitor->Trace(plugin_);
   ScriptWrappable::Trace(visitor);
 }
 
 const String& DOMMimeType::type() const {
-  return mime_class_info_->Type();
+  return type_;
 }
 
 String DOMMimeType::suffixes() const {
-  const Vector<String>& extensions = mime_class_info_->Extensions();
-
-  StringBuilder builder;
-  builder.AppendRange(extensions, ",");
-  return builder.ReleaseString();
+  return "pdf";
 }
 
-const String& DOMMimeType::description() const {
-  return mime_class_info_->Description();
+String DOMMimeType::description() const {
+  return plugin_->description();
 }
 
 DOMPlugin* DOMMimeType::enabledPlugin() const {
-  // FIXME: allowPlugins is just a client call. We should not need
-  // to bounce through the loader to get there.
-  // Something like: frame()->page()->client()->allowPlugins().
-  if (!window_ || !window_->GetFrame() ||
-      !window_->GetFrame()->Loader().AllowPlugins()) {
-    return nullptr;
-  }
-
-  return NavigatorPlugins::plugins(*window_->navigator())
-      ->namedItem(AtomicString(mime_class_info_->Plugin()->Name()));
+  auto* window = plugin_->DomWindow();
+  return window && IsPdfViewerEnabled(window->GetFrame()) ? plugin_.Get()
+                                                         : nullptr;
 }
 
 }  // namespace blink

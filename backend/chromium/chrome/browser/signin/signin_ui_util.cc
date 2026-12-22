@@ -29,13 +29,11 @@
 #include "chrome/browser/signin/account_consistency_mode_manager.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/signin/signin_util.h"
-#include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
 #include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/browser/ui/signin/promos/signin_promo_tab_helper.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/pref_names.h"
 #include "components/feature_engagement/public/tracker.h"
@@ -50,7 +48,6 @@
 #include "components/signin/public/identity_manager/identity_utils.h"
 #include "components/signin/public/identity_manager/primary_account_mutator.h"
 #include "components/sync/base/features.h"
-#include "components/sync/service/sync_service.h"
 #include "third_party/re2/src/re2/re2.h"
 #include "ui/gfx/font_list.h"
 #include "ui/gfx/text_elider.h"
@@ -614,65 +611,6 @@ void RecordProfileMenuClick(const Profile& profile) {
     base::RecordAction(
         base::UserMetricsAction("ProfileMenu_ActionableItemClicked_Incognito"));
   }
-}
-
-void SignInAndEnableHistorySync(Browser* browser,
-                                Profile* profile,
-                                signin_metrics::AccessPoint access_point) {
-  syncer::SyncService* sync_service =
-      SyncServiceFactory::GetForProfile(profile);
-  if (!sync_service) {
-    return;
-  }
-
-  // Try to sign in or open a sign in tab if user input is needed. If the user
-  // is already signed in, this is a no-op. If the user is in auth error state,
-  // this opens a reauth tab.
-  const AccountInfo account_for_promos =
-      signin_ui_util::GetSingleAccountForPromos(
-          IdentityManagerFactory::GetForProfile(profile));
-  signin_ui_util::SignInFromSingleAccountPromo(profile, account_for_promos,
-                                               access_point);
-
-  // It is safe to pass a pointer to the sync service here because the callback
-  // is then owned by a tab helper, which is guaranteed to be destroyed before
-  // the sync service.
-  auto enable_history_sync = base::BindOnce(&signin_util::EnableHistorySync,
-                                            base::Unretained(sync_service));
-
-  switch (signin_util::GetSignedInState(
-      IdentityManagerFactory::GetForProfile(profile))) {
-    case signin_util::SignedInState::kSignInPending:
-    case signin_util::SignedInState::kSignedIn:
-      // If the sign in was already successful, enable history sync directly. In
-      // case of kSignInPending, the datatype is enabled immediately before the
-      // reauth completes.
-      std::move(enable_history_sync).Run();
-      return;
-    // These states require a sign in tab to be displayed. A tab helper attached
-    // to the tab will take care of turning on history sync once signed in.
-    case signin_util::SignedInState::kSignedOut:
-    case signin_util::SignedInState::kSyncPaused:
-      break;
-    case signin_util::SignedInState::kSyncing:
-    case signin_util::SignedInState::kWebOnlySignedIn:
-      return;
-  }
-
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  content::WebContents* sign_in_tab_contents =
-      signin_ui_util::GetSignInTabWithAccessPoint(browser, access_point);
-
-  // SignInFromSingleAccountPromo may fail to open a tab. Do not wait for a
-  // sign in event in that case.
-  if (!sign_in_tab_contents) {
-    return;
-  }
-
-  SigninPromoTabHelper::GetForWebContents(*sign_in_tab_contents)
-      ->InitializeCallbackAfterSignIn(std::move(enable_history_sync),
-                                      access_point);
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 }
 
 }  // namespace signin_ui_util

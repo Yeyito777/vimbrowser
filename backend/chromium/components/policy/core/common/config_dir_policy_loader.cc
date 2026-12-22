@@ -145,15 +145,8 @@ void ConfigDirPolicyLoader::LoadFromPath(const base::FilePath& path,
       continue;
     }
 
-    // Detach the "3rdparty" node.
-    std::optional<base::Value> third_party =
-        dictionary_value->Extract("3rdparty");
-    if (third_party.has_value()) {
-      Merge3rdPartyPolicy(&*third_party, level, bundle,
-                          /*signin_profile=*/true);
-      Merge3rdPartyPolicy(&*third_party, level, bundle,
-                          /*signin_profile=*/false);
-    }
+    // Extension settings are not Chrome policy keys.
+    dictionary_value->Remove("3rdparty");
 
     // Add chrome policy.
     PolicyMap policy_map;
@@ -161,60 +154,6 @@ void ConfigDirPolicyLoader::LoadFromPath(const base::FilePath& path,
                         POLICY_SOURCE_PLATFORM);
     bundle->Get(PolicyNamespace(POLICY_DOMAIN_CHROME, std::string()))
         .MergeFrom(policy_map);
-  }
-}
-
-void ConfigDirPolicyLoader::Merge3rdPartyPolicy(const base::Value* policies,
-                                                PolicyLevel level,
-                                                PolicyBundle* bundle,
-                                                bool signin_profile) {
-  // The first-level entries in |policies| are PolicyDomains. The second-level
-  // entries are component IDs, and the third-level entries are the policies
-  // for that domain/component namespace.
-
-  const base::DictValue* domains_dictionary = policies->GetIfDict();
-  if (!domains_dictionary) {
-    SYSLOG(WARNING) << "3rdparty value is not a dictionary!";
-    return;
-  }
-
-  // Helper to lookup a domain given its string name.
-  std::map<std::string, PolicyDomain> supported_domains;
-  supported_domains["extensions"] = signin_profile
-                                        ? POLICY_DOMAIN_SIGNIN_EXTENSIONS
-                                        : POLICY_DOMAIN_EXTENSIONS;
-
-  for (auto domains_it : *domains_dictionary) {
-    if (!supported_domains.contains(domains_it.first)) {
-      SYSLOG(WARNING) << "Unsupported 3rd party policy domain: "
-                      << domains_it.first;
-      continue;
-    }
-
-    const base::DictValue* components_dictionary =
-        domains_it.second.GetIfDict();
-    if (!components_dictionary) {
-      SYSLOG(WARNING) << "3rdparty/" << domains_it.first
-                      << " value is not a dictionary!";
-      continue;
-    }
-
-    PolicyDomain domain = supported_domains[domains_it.first];
-    for (auto components_it : *components_dictionary) {
-      const base::DictValue* policy_dictionary =
-          components_it.second.GetIfDict();
-      if (!policy_dictionary) {
-        SYSLOG(WARNING) << "3rdparty/" << domains_it.first << "/"
-                        << components_it.first << " value is not a dictionary!";
-        continue;
-      }
-
-      PolicyMap policy;
-      policy.LoadFrom(*policy_dictionary, level, scope_,
-                      POLICY_SOURCE_PLATFORM);
-      bundle->Get(PolicyNamespace(domain, components_it.first))
-          .MergeFrom(policy);
-    }
   }
 }
 

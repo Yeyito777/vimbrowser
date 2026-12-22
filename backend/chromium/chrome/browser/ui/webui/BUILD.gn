@@ -41,7 +41,6 @@ source_set("configs") {
     "//chrome/browser/ui",
     "//chrome/browser/ui/webui/about",
     "//chrome/browser/ui/webui/internal_debug_pages_disabled",
-    "//components/lens:buildflags",
     "//components/security_interstitials/content:security_interstitial_page",
     "//content/public/browser",
     "//printing/buildflags",
@@ -63,7 +62,6 @@ source_set("configs") {
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     deps += [
-      "//chrome/browser/ui/lens",
       "//chrome/browser/ui/views/side_panel",
       "//chrome/browser/ui/webui/signin",
     ]

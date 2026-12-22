@@ -75,8 +75,6 @@ source_set("tab_list_bridge") {
     "tab_list_bridge.h",
   ]
 
-  deps = [ "//chrome/browser/tab_group_sync:factories" ]
-
   public_deps = [
     ":tab_strip",
     "//base",
@@ -104,8 +102,6 @@ source_set("tab_menu_impl") {
     "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/views/frame:immersive_mode_controller",
     "//chrome/browser/ui/web_applications",
-    "//components/commerce/core:commerce_constants",
-    "//components/commerce/core:feature_list",
     "//components/feed:feature_list",
   ]
 
@@ -117,7 +113,6 @@ source_set("tab_menu_impl") {
 source_set("tab_group") {
   sources = [
     "tab_group_attention_indicator.h",
-    "tab_group_deletion_dialog_controller.h",
     "tab_group_desktop.h",
     "tab_group_features.h",
     "tab_group_model.h",
@@ -140,7 +135,6 @@ source_set("tab_group_impl") {
 
   sources = [
     "tab_group_attention_indicator.cc",
-    "tab_group_deletion_dialog_controller.cc",
     "tab_group_desktop.cc",
     "tab_group_features.cc",
     "tab_group_model.cc",
@@ -155,7 +149,6 @@ source_set("tab_group_impl") {
     "//chrome/browser/favicon",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/signin",
-    "//chrome/browser/tab_group_sync:factories",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_element_identifiers",
     "//chrome/browser/ui:browser_navigator_params_headers",
@@ -164,10 +157,8 @@ source_set("tab_group_impl") {
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/dialogs",
     "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/tabs/saved_tab_groups",
 
     # TODO(370883612): depends on //chrome/browser/ui/tabs instead.
-    "//components/saved_tab_groups/internal:tab_group_sync_bridge",
     "//components/tab_groups",
   ]
 }
@@ -175,7 +166,6 @@ source_set("tab_group_impl") {
 source_set("tab_model") {
   sources = [
     "existing_base_sub_menu_model.h",
-    "existing_tab_group_sub_menu_model.h",
     "existing_window_sub_menu_model.h",
     "split_tab_swap_menu_model.h",
     "tab_model.h",
@@ -192,7 +182,6 @@ source_set("tab_model") {
     "//components/constrained_window",
     "//components/favicon/core",
     "//components/sessions",
-    "//components/sync_sessions",
     "//components/tab_groups",
     "//components/web_modal",
     "//content/public/browser",
@@ -219,8 +208,6 @@ source_set("tab_model_impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/tabs/saved_tab_groups",
-    "//components/saved_tab_groups/public",
     "//components/tab_groups",
     "//components/tabs",
   ]
@@ -270,7 +257,6 @@ source_set("tab_strip_impl") {
     "//chrome/app:command_ids",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/reading_list",
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui:browser_tab_strip",
     "//chrome/browser/ui:tab_search_feature",
@@ -284,7 +270,6 @@ source_set("tab_strip_impl") {
     "//components/content_settings/core/browser",
     "//components/feature_engagement/public",
     "//components/pref_registry",
-    "//components/reading_list/core",
     "//components/tab_groups",
     "//components/web_modal",
     "//components/webapps/common",
@@ -335,7 +320,6 @@ source_set("tabs") {
     "//chrome/browser/ui/startup:startup_tab",
     "//chrome/browser/ui/tabs/alert:tab_alert_enum",
     "//chrome/browser/ui/views/permissions/chip",
-    "//components/collaboration/public",
     "//components/keyed_service/core",
     "//components/tabs:public",
     "//content/public/browser",
@@ -381,7 +365,6 @@ source_set("impl") {
     "//chrome/app:command_ids",
     "//chrome/app/vector_icons",
     "//chrome/browser/bookmarks",
-    "//chrome/browser/collaboration/messaging",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/favicon",
     "//chrome/browser/image_fetcher",
@@ -390,25 +373,19 @@ source_set("impl") {
     "//chrome/browser/profiles:profile",
     "//chrome/browser/search",
     "//chrome/browser/signin",
-    "//chrome/browser/sync",
-    "//chrome/browser/sync:factories",
-    "//chrome/browser/tab_group_sync:factories",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_list",
     "//chrome/browser/ui:layout_constants",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/context_highlight",
-    "//chrome/browser/ui/contextual_search",
     "//chrome/browser/ui/cookie_controls",
     "//chrome/browser/ui/interaction",
-    "//chrome/browser/ui/lens",
     "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/tabs/alert:tab_alert",
     "//chrome/browser/ui/tabs/back_to_opener",
     "//chrome/browser/ui/tabs/back_to_opener:impl",
     "//chrome/browser/ui/tabs/projects:impl",
-    "//chrome/browser/ui/tabs/saved_tab_groups",
     "//chrome/browser/ui/toolbar",
     "//chrome/browser/ui/toolbar/pinned_toolbar",
     "//chrome/browser/ui/views/intent_picker:intent_picker_page_action",
@@ -423,20 +400,16 @@ source_set("impl") {
     "//chrome/browser/ui/webui:webui_util",
     "//chrome/browser/web_applications",
     "//components/content_settings/core/browser",
-    "//components/contextual_tasks/public",
     "//components/enterprise",
     "//components/favicon/content",
     "//components/favicon/core",
     "//components/image_fetcher/core",
-    "//components/lens",
-    "//components/metrics:content",
     "//components/performance_manager",
     "//components/permissions",
     "//components/pref_registry",
     "//components/privacy_sandbox:features",
     "//components/security_interstitials/content:security_interstitial_page",
     "//components/sessions",
-    "//components/sync_sessions",
     "//components/tab_groups",
     "//components/tabs",
     "//components/wallet/core/common:features",

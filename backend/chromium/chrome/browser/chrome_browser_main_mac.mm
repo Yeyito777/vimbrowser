@@ -75,10 +75,8 @@ base::FilePath GetMainExecutableName() {
 
 }  // namespace
 
-ChromeBrowserMainPartsMac::ChromeBrowserMainPartsMac(bool is_integration_test,
-                                                     StartupData* startup_data)
-    : ChromeBrowserMainPartsPosix(is_integration_test, startup_data),
-      code_sign_clone_manager_(GetBundlePath(), GetMainExecutableName()) {}
+ChromeBrowserMainPartsMac::ChromeBrowserMainPartsMac()
+    : code_sign_clone_manager_(GetBundlePath(), GetMainExecutableName()) {}
 
 ChromeBrowserMainPartsMac::~ChromeBrowserMainPartsMac() = default;
 
@@ -176,11 +174,6 @@ void ChromeBrowserMainPartsMac::PreProfileInit() {
     platform_auth_policy_observer_ =
         std::make_unique<PlatformAuthPolicyObserver>(local_state);
   }
-}
-
-void ChromeBrowserMainPartsMac::PostProfileInit(Profile* profile,
-                                                bool is_initial_profile) {
-  ChromeBrowserMainPartsPosix::PostProfileInit(profile, is_initial_profile);
 }
 
 void ChromeBrowserMainPartsMac::PostMainMessageLoopRun() {

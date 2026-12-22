@@ -46,7 +46,7 @@ class PdfStream;
 // `PdfViewerStreamManager` is scoped to the `content::WebContents` it tracks,
 // but it may also delete itself if all PDF streams are no longer used.
 // `PdfStream` objects are stored from
-// `PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse()` until
+// `ChromeContentBrowserClient::HandlePdfResponse()` until
 // the PDF viewer is no longer in use.
 //
 // Use `PdfViewerStreamManager::Create()` to create an instance.
@@ -76,11 +76,8 @@ class PdfViewerStreamManager
     // `stream_infos_` map.
     bool operator<(const EmbedderHostInfo& other) const;
 
-    // Using the frame tree node ID to identify the embedder RFH is necessary
-    // because entries are added during
-    // `PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse()`,
-    // before the embedder's frame tree node has swapped from its previous RFH
-    // to the embedder RFH that will hold the PDF.
+    // Frame deletion notifications can carry just the node ID. The global
+    // ID additionally distinguishes the documents that claimed each stream.
     content::FrameTreeNodeId frame_tree_node_id;
     content::GlobalRenderFrameHostId global_id;
   };
@@ -105,15 +102,11 @@ class PdfViewerStreamManager
   // (non-test) environment.
   static void SetFactoryForTesting(Factory* factory);
 
-  // Starts tracking a `StreamContainer` in an embedder FrameTreeNode, before
-  // the embedder host commits. The `StreamContainer` is considered unclaimed
-  // until the embedder host commits, at which point the `StreamContainer` is
-  // tracked by both the frame tree node ID and the render frame host ID.
-  // Replaces existing unclaimed entries with the same `frame_tree_node_id`.
-  // This can occur if an embedder frame navigating to a PDF starts navigating
-  // to another PDF URL before the original `StreamContainer` is claimed.
-  void AddStreamContainer(content::FrameTreeNodeId frame_tree_node_id,
-                          std::unique_ptr<PdfStream> stream_container);
+  // Keep a response on the exact navigation until its embedder commits.
+  // No replacement navigation, even to the same URL, can inherit it.
+  void AttachStream(content::NavigationHandle& navigation,
+                    std::unique_ptr<PdfStream> stream);
+  static bool HasPendingStream(content::NavigationHandle& navigation);
 
   // Returns a pointer to a stream container that `embedder_host` has claimed or
   // nullptr if `embedder_host` hasn't claimed any stream containers.
@@ -167,16 +160,6 @@ class PdfViewerStreamManager
   void SetPluginCanSave(content::RenderFrameHost* embedder_host,
                         bool plugin_can_save);
 
-  // Returns whether there's an unclaimed stream info with the default embedder
-  // host info.
-  bool ContainsUnclaimedStreamInfo(
-      content::FrameTreeNodeId frame_tree_node_id) const;
-
-  // Deletes the unclaimed stream info associated with `frame_tree_node_id`, and
-  // deletes `this` if there are no remaining stream infos. Callers must ensure
-  // such a stream info exists before calling this, otherwise crashes.
-  void DeleteUnclaimedStreamInfo(content::FrameTreeNodeId frame_tree_node_id);
-
   // WebContentsObserver overrides.
   void RenderFrameDeleted(content::RenderFrameHost* render_frame_host) override;
   void RenderFrameHostChanged(content::RenderFrameHost* old_host,
@@ -188,11 +171,6 @@ class PdfViewerStreamManager
       content::NavigationHandle* navigation_handle) override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
-
-  // For testing only. Mark an unclaimed stream info with the same frame tree
-  // node ID as `embedder_host` as claimed by `embedder_host`. Callers must
-  // ensure such a stream info exists before calling this.
-  void ClaimStreamInfoForTesting(content::RenderFrameHost* embedder_host);
 
   // For testing only. Set `embedder_host`'s extension frame tree node ID as
   // `frame_tree_node_id`. This is needed to listen for extension host deletion.
@@ -321,12 +299,6 @@ class PdfViewerStreamManager
   friend class content::WebContentsUserData<PdfViewerStreamManager>;
   WEB_CONTENTS_USER_DATA_KEY_DECL();
 
-  // Mark an unclaimed stream info with the same frame tree node ID as
-  // `embedder_host` as claimed by `embedder_host`. Returns a pointer to the
-  // claimed stream info. Callers must ensure such a stream info exists with
-  // `ContainsUnclaimedStreamInfo()` before calling this.
-  StreamInfo* ClaimStreamInfo(content::RenderFrameHost* embedder_host);
-
   // Deletes the claimed stream info associated with `embedder_host`, and
   // deletes `this` if there are no remaining stream infos.
   void DeleteClaimedStreamInfo(content::RenderFrameHost* embedder_host);
@@ -344,12 +316,6 @@ class PdfViewerStreamManager
   [[nodiscard]] bool MaybeDeleteStreamOnPdfContentHostChanged(
       content::RenderFrameHost* old_host);
 
-  // Intended to be called during the PDF content frame's
-  // `ReadyToCommitNavigation()` event. Registers navigations occurring in a PDF
-  // content frame as a subresource.
-  bool MaybeRegisterPdfSubresourceOverride(
-      content::NavigationHandle* navigation_handle);
-
   // Intended to be called during the PDF content frame's 'DidFinishNavigation'.
   // Sets up postMessage communication between the embedder frame and the PDF
   // extension frame after the PDF has finished loading.
@@ -360,7 +326,9 @@ class PdfViewerStreamManager
   void SetStreamContentHostFrameTreeNodeId(
       content::NavigationHandle* navigation_handle);
 
-  // Stores stream info by embedder host info.
+  // Stay subscribed while any navigation owns a pending response. Only
+  // committed documents enter the map.
+  size_t pending_streams_ = 0;
   std::map<EmbedderHostInfo, std::unique_ptr<StreamInfo>> stream_infos_;
 };
 

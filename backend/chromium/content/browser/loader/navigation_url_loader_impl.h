@@ -247,6 +247,9 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
   void NotifyRequestRedirected(net::RedirectInfo redirect_info,
                                network::mojom::URLResponseHeadPtr response);
 
+  // Also used after detaching the endpoints, when resetting LoaderHolder is
+  // no longer valid.
+  void PostRequestFailed(const network::URLLoaderCompletionStatus& status);
   void NotifyRequestFailed(const network::URLLoaderCompletionStatus& status);
 
   // network::mojom::URLLoaderClient implementation:

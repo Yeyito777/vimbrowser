@@ -400,29 +400,11 @@ inline constexpr char kCustomizeTabGroupColorPaletteDescription[] =
     "manifest.json file, which allows customization of the tab group color "
     "palette. Disabling this flag will cause the key to be ignored.";
 
-inline constexpr char kDataSharingName[] = "Data Sharing";
-inline constexpr char kDataSharingDescription[] =
-    "Enabled all Data Sharing related UI and features.";
 
-inline constexpr char kDataSharingJoinOnlyName[] = "Data Sharing Join Only";
-inline constexpr char kDataSharingJoinOnlyDescription[] =
-    "Enabled Data Sharing Joining flow related UI and features.";
 
-inline constexpr char kDataSharingNonProductionEnvironmentName[] =
-    "Data Sharing server environment";
-inline constexpr char kDataSharingNonProductionEnvironmentDescription[] =
-    "Sets data sharing server environment.";
 
 // LINT.IfChange(DataSharingVersioning)
 // Data Sharing versioning test scenarios.
-inline constexpr char kDataSharingVersioningStatesName[] =
-    "Data Sharing Versioning Test Scenarios";
-inline constexpr char kDataSharingVersioningStatesDescription[] =
-    "Testing multiple scenarios for versioning.";
-inline constexpr char kDataSharingSharedDataTypesEnabled[] =
-    "Version out-of-date, no UI";
-inline constexpr char kDataSharingSharedDataTypesEnabledWithUi[] =
-    "Version out-of-date, show UI ";
 // LINT.ThenChange(//ios/chrome/browser/flags/ios_chrome_flag_descriptions.cc:DataSharingVersioning)
 
 inline constexpr char kDbdRevampDesktopName[] =
@@ -490,10 +472,6 @@ inline constexpr char kHorizontalTabStripComboButtonName[] =
 inline constexpr char kHorizontalTabStripComboButtonDescription[] =
     "Enables the combo button in the horizontal tab strip.";
 
-inline constexpr char kHistorySyncAlternativeIllustrationName[] =
-    "History Sync Alternative Illustration";
-inline constexpr char kHistorySyncAlternativeIllustrationDescription[] =
-    "Enables history sync alternative illustration.";
 
 inline constexpr char kDeprecateUnloadName[] = "Deprecate the unload event";
 inline constexpr char kDeprecateUnloadDescription[] =
@@ -1292,22 +1270,8 @@ inline constexpr char
         "https://github.com/MicrosoftEdge/MSEdgeExplainers/blob/main/"
         "IframeMediaPause/iframe_media_pausing.md for more information.";
 
-inline constexpr char kCollaborationEntrepriseV2Name[] =
-    "Collaboration Entreprise V2";
-inline constexpr char kCollaborationEntrepriseV2Description[] =
-    "Enables the collaboration feature for entreprise users within the same "
-    "domain.";
 
-inline constexpr char kCollaborationMessagingName[] = "Collaboration Messaging";
-inline constexpr char kCollaborationMessagingDescription[] =
-    "Enables the messaging framework within the collaboration feature, "
-    "including features such as recent activity, dirty dots, and description "
-    "action chips.";
 
-inline constexpr char kCollaborationSharedTabGroupAccountDataName[] =
-    "Shared Tab Group messaging sync";
-inline constexpr char kCollaborationSharedTabGroupAccountDataDescription[] =
-    "Enable the messaging sync backend for shared tab groups.";
 
 inline constexpr char kCompressionDictionaryTransportName[] =
     "Compression dictionary transport";
@@ -3524,9 +3488,6 @@ inline constexpr char kProfileSignalsReportingEnabledName[] =
 inline constexpr char kProfileSignalsReportingEnabledDescription[] =
     "Enables the profile signals reporting flow for Chrome Enterprise.";
 
-inline constexpr char kProjectsPanelName[] = "Projects Panel";
-inline constexpr char kProjectsPanelDescription[] =
-    "Enables the Projects Panel.";
 
 inline constexpr char kProtectedAudiencesConsentedDebugTokenName[] =
     "Protected Audiences Consented Debug Token";
@@ -3971,11 +3932,6 @@ inline constexpr char kChromeNativeUrlOverridingName[] =
 inline constexpr char kChromeNativeUrlOverridingDescription[] =
     "Allows for URL overriding for chrome-native:// pages";
 
-inline constexpr char kDataSharingDebugLogsName[] =
-    "Enable data sharing debug logs";
-inline constexpr char kDataSharingDebugLogsDescription[] =
-    "Enables the data sharing infrastructure to log and save debug messages "
-    "that can be shown in the internals page.";
 
 inline constexpr char kTabGroupMenuMoreEntryPointsName[] =
     "Make options menus to include more tab group actions";

@@ -809,39 +809,6 @@ CompilationJob::Status FinalizeSingleUnoptimizedCompilationJob(
   return status;
 }
 
-std::unique_ptr<UnoptimizedCompilationJob>
-ExecuteSingleUnoptimizedCompilationJob(
-    ParseInfo* parse_info, FunctionLiteral* literal, Handle<Script> script,
-    AccountingAllocator* allocator,
-    std::vector<FunctionLiteral*>* eager_inner_literals,
-    LocalIsolate* local_isolate) {
-#if V8_ENABLE_WEBASSEMBLY
-  if (UseAsmWasm(literal, parse_info->flags().is_asm_wasm_broken())) {
-    std::unique_ptr<UnoptimizedCompilationJob> asm_job(
-        AsmJs::NewCompilationJob(parse_info, literal, allocator));
-    if (asm_job->ExecuteJob() == CompilationJob::SUCCEEDED) {
-      return asm_job;
-    }
-    // asm.js validation failed, fall through to standard unoptimized compile.
-    // Note: we rely on the fact that AsmJs jobs have done all validation in the
-    // PrepareJob and ExecuteJob phases and can't fail in FinalizeJob with
-    // with a validation error or another error that could be solve by falling
-    // through to standard unoptimized compile.
-  }
-#endif
-  std::unique_ptr<UnoptimizedCompilationJob> job(
-      interpreter::Interpreter::NewCompilationJob(
-          parse_info, literal, script, allocator, eager_inner_literals,
-          local_isolate));
-
-  if (job->ExecuteJob() != CompilationJob::SUCCEEDED) {
-    // Compilation failed, return null.
-    return std::unique_ptr<UnoptimizedCompilationJob>();
-  }
-
-  return job;
-}
-
 template <typename IsolateT>
 bool IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs(
     IsolateT* isolate, Handle<Script> script, ParseInfo* parse_info,
@@ -855,6 +822,10 @@ bool IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs(
   std::vector<FunctionLiteral*> functions_to_compile;
   functions_to_compile.push_back(parse_info->literal());
 
+  // Only asm.js jobs can be deferred to the main thread. Each Ignition
+  // job, including its generator, dies before we reuse its scratch storage
+  // for the next eager literal. Parse data and handles live outside this zone.
+  Zone bytecode_zone(allocator, ZONE_NAME);
   bool compilation_succeeded = true;
   while (!functions_to_compile.empty()) {
     FunctionLiteral* literal = functions_to_compile.back();
@@ -866,12 +837,25 @@ bool IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs(
     if (shared_info.is_null()) continue;
     if (shared_info->is_compiled()) continue;
 
-    std::unique_ptr<UnoptimizedCompilationJob> job =
-        ExecuteSingleUnoptimizedCompilationJob(parse_info, literal, script,
-                                               allocator, &functions_to_compile,
-                                               isolate->AsLocalIsolate());
-
+    std::unique_ptr<UnoptimizedCompilationJob> asm_job;
+#if V8_ENABLE_WEBASSEMBLY
+    if (UseAsmWasm(literal, parse_info->flags().is_asm_wasm_broken())) {
+      asm_job = AsmJs::NewCompilationJob(parse_info, literal, allocator);
+      // Failed validation falls back to ordinary JavaScript.
+      if (asm_job->ExecuteJob() != CompilationJob::SUCCEEDED) asm_job.reset();
+    }
+#endif
+    interpreter::Interpreter::Job ignition_job;
+    UnoptimizedCompilationJob* job = asm_job.get();
     if (!job) {
+      bytecode_zone.Reset();
+      ignition_job = interpreter::Interpreter::NewCompilationJob(
+          parse_info, literal, script, &bytecode_zone, &functions_to_compile,
+          isolate->AsLocalIsolate());
+      job = ignition_job.get();
+    }
+
+    if (ignition_job && job->ExecuteJob() != CompilationJob::SUCCEEDED) {
       // Compilation failed presumably because of stack overflow, make sure
       // the shared function info contains uncompiled data for the next
       // compilation attempts.
@@ -887,8 +871,7 @@ bool IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs(
     UpdateSharedFunctionFlagsAfterCompilation(literal);
 
     auto finalization_status = FinalizeSingleUnoptimizedCompilationJob(
-        job.get(), shared_info, isolate,
-        finalize_unoptimized_compilation_data_list);
+        job, shared_info, isolate, finalize_unoptimized_compilation_data_list);
 
     switch (finalization_status) {
       case CompilationJob::SUCCEEDED:
@@ -910,12 +893,13 @@ bool IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs(
         DCHECK((!std::is_same_v<IsolateT, Isolate>));
         DCHECK_NOT_NULL(jobs_to_retry_finalization_on_main_thread);
 
+        CHECK(asm_job);
         // Clear the literal and ParseInfo to prevent further attempts to
         // access them.
         job->compilation_info()->ClearLiteral();
         job->ClearParseInfo();
         jobs_to_retry_finalization_on_main_thread->emplace_back(
-            isolate, shared_info, std::move(job));
+            isolate, shared_info, std::move(asm_job));
         break;
     }
   }
@@ -2957,18 +2941,15 @@ bool Compiler::CollectSourcePositions(
   // Generate the unoptimized bytecode.
   // TODO(v8:8510): Consider forcing preparsing of inner functions to avoid
   // wasting time fully parsing them when they won't ever be used.
-  std::unique_ptr<UnoptimizedCompilationJob> job;
-  {
-    job = interpreter::Interpreter::NewSourcePositionCollectionJob(
-        &parse_info, parse_info.literal(), bytecode, isolate->allocator(),
-        isolate->main_thread_local_isolate());
-
-    if (!job || job->ExecuteJob() != CompilationJob::SUCCEEDED ||
-        job->FinalizeJob(shared_info, isolate) != CompilationJob::SUCCEEDED) {
-      // Recompiling failed probably as a result of stack exhaustion.
-      bytecode->SetSourcePositionsFailedToCollect();
-      return FailAndClearException(isolate);
-    }
+  Zone bytecode_zone(isolate->allocator(), ZONE_NAME);
+  auto job = interpreter::Interpreter::NewCompilationJob(
+      &parse_info, parse_info.literal(), Handle<Script>(), &bytecode_zone,
+      nullptr, isolate->main_thread_local_isolate());
+  job->compilation_info()->SetBytecodeArray(bytecode);
+  if (job->ExecuteJob() != CompilationJob::SUCCEEDED ||
+      job->FinalizeJob(shared_info, isolate) != CompilationJob::SUCCEEDED) {
+    bytecode->SetSourcePositionsFailedToCollect();
+    return FailAndClearException(isolate);
   }
 
   DCHECK(job->compilation_info()->flags().collect_source_positions());

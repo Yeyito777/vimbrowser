@@ -26,8 +26,9 @@ declare_args() {
   vimbrowser_engine_pch = is_linux && target_cpu == "x64"
 }
 
+# The explicit libc++ modules are shared inputs to these prefixes. Only the
+# global compiler prefix would compete with the target-specific one.
 vimbrowser_use_engine_pch =
     vimbrowser_engine_pch && is_linux && is_clang && !is_official_build &&
-    !enable_precompiled_headers && !use_clang_modules &&
-    !use_remoteexec && cc_wrapper == "" &&
+    !enable_precompiled_headers && !use_remoteexec && cc_wrapper == "" &&
     current_toolchain == default_toolchain

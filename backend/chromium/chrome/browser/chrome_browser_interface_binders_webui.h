@@ -21,8 +21,7 @@ namespace chrome::internal {
 // GetInterface() handler callbacks for chrome-specific document-scoped
 // interfaces used from WebUI pages (e.g. chrome://bluetooth-internals).
 void PopulateChromeWebUIFrameBinders(
-    mojo::BinderMapWithContext<content::RenderFrameHost*>* map,
-    content::RenderFrameHost* render_frame_host);
+    mojo::BinderMapWithContext<content::RenderFrameHost*>* map);
 
 // PopulateTrustedChromeWebUIFrameInterfaceBrokers() registers
 // BrowserInterfaceBrokers for each trusted WebUI, these brokers are used to

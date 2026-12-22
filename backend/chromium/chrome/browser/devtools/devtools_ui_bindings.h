@@ -148,8 +148,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   void SetHttpServiceRegistryForTesting(
       std::unique_ptr<DevToolsHttpServiceRegistry> service_registry);
 
-  static base::DictValue GetSyncInformationForProfile(Profile* profile);
-
  protected:
   virtual void CallClientMethodImpl(
       const std::string& object_name,

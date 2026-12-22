@@ -81,6 +81,7 @@ class Size;
 }  // namespace gfx
 
 namespace mojo {
+class GenericPendingReceiver;
 template <typename T>
 class PendingReceiver;
 }  // namespace mojo
@@ -660,9 +661,9 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // RenderViewHost for this frame.
   virtual RenderViewHost* GetRenderViewHost() const = 0;
 
-  // Returns the InterfaceProvider that this process can use to bind
-  // interfaces exposed to it by the application running in this frame.
-  virtual service_manager::InterfaceProvider* GetRemoteInterfaces() = 0;
+  // Request a renderer service from this frame. The pending receiver is
+  // dropped if the frame has already gone away.
+  virtual void BindRemoteInterface(mojo::GenericPendingReceiver receiver) = 0;
 
   // Returns the AssociatedInterfaceProvider that this process can use to access
   // remote frame-specific Channel-associated interfaces for this frame.

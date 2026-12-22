@@ -1345,211 +1345,51 @@ enum class StateValueKind : uint8_t {
   kStringConcat
 };
 
-std::ostream& operator<<(std::ostream& os, StateValueKind kind);
-
-class StateValueDescriptor {
- public:
-  StateValueDescriptor()
-      : kind_(StateValueKind::kPlain), type_(MachineType::AnyTagged()) {}
-
-  static StateValueDescriptor ArgumentsElements(ArgumentsStateType type) {
-    StateValueDescriptor descr(StateValueKind::kArgumentsElements,
-                               MachineType::AnyTagged());
-    descr.args_type_ = type;
-    return descr;
-  }
-  static StateValueDescriptor ArgumentsLength() {
-    return StateValueDescriptor(StateValueKind::kArgumentsLength,
-                                MachineType::AnyTagged());
-  }
-  static StateValueDescriptor RestLength() {
-    return StateValueDescriptor(StateValueKind::kRestLength,
-                                MachineType::AnyTagged());
-  }
-  static StateValueDescriptor Plain(MachineType type) {
-    return StateValueDescriptor(StateValueKind::kPlain, type);
-  }
-  static StateValueDescriptor OptimizedOut() {
-    return StateValueDescriptor(StateValueKind::kOptimizedOut,
-                                MachineType::AnyTagged());
-  }
-  static StateValueDescriptor Recursive(size_t id) {
-    StateValueDescriptor descr(StateValueKind::kNestedObject,
-                               MachineType::AnyTagged());
-    descr.id_ = id;
-    return descr;
-  }
-  static StateValueDescriptor Duplicate(size_t id) {
-    StateValueDescriptor descr(StateValueKind::kDuplicate,
-                               MachineType::AnyTagged());
-    descr.id_ = id;
-    return descr;
-  }
-  static StateValueDescriptor StringConcat(size_t id) {
-    StateValueDescriptor descr(StateValueKind::kStringConcat,
-                               MachineType::AnyTagged());
-    descr.id_ = id;
-    return descr;
-  }
-
-  bool IsArgumentsElements() const {
-    return kind_ == StateValueKind::kArgumentsElements;
-  }
-  bool IsArgumentsLength() const {
-    return kind_ == StateValueKind::kArgumentsLength;
-  }
-  bool IsRestLength() const { return kind_ == StateValueKind::kRestLength; }
-  bool IsPlain() const { return kind_ == StateValueKind::kPlain; }
-  bool IsOptimizedOut() const { return kind_ == StateValueKind::kOptimizedOut; }
-  bool IsNestedObject() const { return kind_ == StateValueKind::kNestedObject; }
-  bool IsNested() const {
-    return kind_ == StateValueKind::kNestedObject ||
-           kind_ == StateValueKind::kStringConcat;
-  }
-  bool IsDuplicate() const { return kind_ == StateValueKind::kDuplicate; }
-  bool IsStringConcat() const { return kind_ == StateValueKind::kStringConcat; }
-  MachineType type() const { return type_; }
-  size_t id() const {
-    DCHECK(kind_ == StateValueKind::kDuplicate ||
-           kind_ == StateValueKind::kNestedObject ||
-           kind_ == StateValueKind::kStringConcat);
-    return id_;
-  }
-  ArgumentsStateType arguments_type() const {
-    DCHECK(kind_ == StateValueKind::kArgumentsElements);
-    return args_type_;
-  }
-
-  void Print(std::ostream& os) const;
-
- private:
-  StateValueDescriptor(StateValueKind kind, MachineType type)
-      : kind_(kind), type_(type) {}
-
-  StateValueKind kind_;
-  MachineType type_;
-  union {
-    size_t id_;
-    ArgumentsStateType args_type_;
-  };
-};
-
+// Instruction selection and translation use the same preorder as the
+// deoptimizer. Captured objects carry their immediate field count, followed
+// by their children. String concatenations always have two children.
+// Most values are plain or optimized out and need no auxiliary operand.
+// Keep all data here independent of the lifetime of the Turboshaft graph.
 class StateValueList {
  public:
-  explicit StateValueList(Zone* zone) : fields_(zone), nested_(zone) {}
-
-  size_t size() { return fields_.size(); }
-
-  size_t nested_count() { return nested_.size(); }
-
-  struct Value {
-    StateValueDescriptor* desc;
-    StateValueList* nested;
-
-    Value(StateValueDescriptor* desc, StateValueList* nested)
-        : desc(desc), nested(nested) {}
+  struct Field {
+    StateValueKind kind;
+    MachineType type;
   };
 
-  class iterator {
-   public:
-    // Bare minimum of operators needed for range iteration.
-    bool operator!=(const iterator& other) const {
-      return field_iterator != other.field_iterator;
-    }
-    bool operator==(const iterator& other) const {
-      return field_iterator == other.field_iterator;
-    }
-    iterator& operator++() {
-      if (field_iterator->IsNested()) {
-        nested_iterator++;
-      }
-      ++field_iterator;
-      return *this;
-    }
-    Value operator*() {
-      StateValueDescriptor* desc = &(*field_iterator);
-      StateValueList* nested = desc->IsNested() ? *nested_iterator : nullptr;
-      return Value(desc, nested);
-    }
-
-   private:
-    friend class StateValueList;
-
-    iterator(ZoneVector<StateValueDescriptor>::iterator it,
-             ZoneVector<StateValueList*>::iterator nested)
-        : field_iterator(it), nested_iterator(nested) {}
-
-    ZoneVector<StateValueDescriptor>::iterator field_iterator;
-    ZoneVector<StateValueList*>::iterator nested_iterator;
-  };
-
-  struct Slice {
-    Slice(ZoneVector<StateValueDescriptor>::iterator start, size_t fields)
-        : start_position(start), fields_count(fields) {}
-
-    ZoneVector<StateValueDescriptor>::iterator start_position;
-    size_t fields_count;
-  };
+  explicit StateValueList(Zone* zone) : fields_(zone), operands_(zone) {}
 
   void ReserveSize(size_t size) { fields_.reserve(size); }
 
-  StateValueList* PushRecursiveField(Zone* zone, size_t id) {
-    fields_.push_back(StateValueDescriptor::Recursive(id));
-    StateValueList* nested = zone->New<StateValueList>(zone);
-    nested_.push_back(nested);
-    return nested;
+  void PushPlain(MachineType type) {
+    fields_.push_back({StateValueKind::kPlain, type});
   }
-  StateValueList* PushStringConcat(Zone* zone, size_t id) {
-    fields_.push_back(StateValueDescriptor::StringConcat(id));
-    StateValueList* nested = zone->New<StateValueList>(zone);
-    nested_.push_back(nested);
-    return nested;
+  void PushOptimizedOut() { Push(StateValueKind::kOptimizedOut); }
+  void PushArgumentsLength() { Push(StateValueKind::kArgumentsLength); }
+  void PushRestLength() { Push(StateValueKind::kRestLength); }
+  void PushStringConcat() { Push(StateValueKind::kStringConcat); }
+
+  void PushCapturedObject(uint32_t fields) {
+    Push(StateValueKind::kNestedObject);
+    operands_.push_back(fields);
+  }
+  void PushDuplicate(uint32_t id) {
+    Push(StateValueKind::kDuplicate);
+    operands_.push_back(id);
   }
   void PushArgumentsElements(ArgumentsStateType type) {
-    fields_.push_back(StateValueDescriptor::ArgumentsElements(type));
-  }
-  void PushArgumentsLength() {
-    fields_.push_back(StateValueDescriptor::ArgumentsLength());
-  }
-  void PushRestLength() {
-    fields_.push_back(StateValueDescriptor::RestLength());
-  }
-  void PushDuplicate(size_t id) {
-    fields_.push_back(StateValueDescriptor::Duplicate(id));
-  }
-  void PushPlain(MachineType type) {
-    fields_.push_back(StateValueDescriptor::Plain(type));
-  }
-  void PushOptimizedOut(size_t num = 1) {
-    fields_.insert(fields_.end(), num, StateValueDescriptor::OptimizedOut());
-  }
-  void PushCachedSlice(const Slice& cached) {
-    fields_.insert(fields_.end(), cached.start_position,
-                   cached.start_position + cached.fields_count);
+    Push(StateValueKind::kArgumentsElements);
+    operands_.push_back(static_cast<uint32_t>(type));
   }
 
-  // Returns a Slice representing the (non-nested) fields in StateValueList from
-  // values_start to  the current end position.
-  Slice MakeSlice(size_t values_start) {
-    DCHECK(!HasNestedFieldsAfter(values_start));
-    size_t fields_count = fields_.size() - values_start;
-    return Slice(fields_.begin() + values_start, fields_count);
-  }
-
-  iterator begin() { return iterator(fields_.begin(), nested_.begin()); }
-  iterator end() { return iterator(fields_.end(), nested_.end()); }
+  const ZoneVector<Field>& fields() const { return fields_; }
+  const ZoneVector<uint32_t>& operands() const { return operands_; }
 
  private:
-  bool HasNestedFieldsAfter(size_t values_start) {
-    auto it = fields_.begin() + values_start;
-    for (; it != fields_.end(); it++) {
-      if (it->IsNested()) return true;
-    }
-    return false;
-  }
+  void Push(StateValueKind kind) { fields_.push_back({kind, {}}); }
 
-  ZoneVector<StateValueDescriptor> fields_;
-  ZoneVector<StateValueList*> nested_;
+  ZoneVector<Field> fields_;
+  ZoneVector<uint32_t> operands_;
 };
 
 class FrameStateDescriptor : public ZoneObject {

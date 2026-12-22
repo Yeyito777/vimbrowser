@@ -216,7 +216,6 @@ class ProxyURLLoaderFactory
       std::unique_ptr<InterceptedRequestHandler> request_handler);
 
   void OnTargetFactoryError();
-  void OnProxyBindingError();
   void RemoveRequest(InterceptedRequest* request);
   void MaybeDestroySelf();
 

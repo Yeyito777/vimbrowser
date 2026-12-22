@@ -40,6 +40,7 @@
 
 #include "base/check_op.h"
 #include "base/gtest_prod_util.h"
+#include "base/types/pass_key.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/glyph_data.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/glyph_data_range.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/glyph_index_result.h"
@@ -55,33 +56,58 @@ class SimpleFontData;
 struct PLATFORM_EXPORT ShapeResultRun final
     : public GarbageCollected<ShapeResultRun> {
  public:
-  ShapeResultRun(const SimpleFontData* font,
+  using PassKey = base::PassKey<ShapeResultRun>;
+
+  static ShapeResultRun* Create(const SimpleFontData* font,
+                                hb_direction_t dir,
+                                CanvasRotationInVertical rotation,
+                                hb_script_t script,
+                                unsigned start_index,
+                                unsigned num_glyphs,
+                                unsigned num_characters) {
+    // LimitNumGlyphs can shorten the run further at a cluster boundary.
+    num_glyphs = std::min(num_glyphs, HarfBuzzRunGlyphData::kMaxGlyphs);
+    return MakeGarbageCollected<ShapeResultRun>(
+        AdditionalBytes(num_glyphs * sizeof(HarfBuzzRunGlyphData)), PassKey(),
+        font, dir, rotation, script, start_index, num_glyphs, num_characters);
+  }
+
+  ShapeResultRun* Clone() const {
+    return MakeGarbageCollected<ShapeResultRun>(
+        AdditionalBytes(NumGlyphs() * sizeof(HarfBuzzRunGlyphData)), PassKey(),
+        *this);
+  }
+
+  ShapeResultRun(PassKey key,
+                 const SimpleFontData* font,
                  hb_direction_t dir,
                  CanvasRotationInVertical canvas_rotation,
                  hb_script_t script,
                  unsigned start_index,
                  unsigned num_glyphs,
                  unsigned num_characters)
-      : glyph_data_(
-            std::min(num_glyphs, HarfBuzzRunGlyphData::kMaxCharacterIndex + 1)),
-        font_data_(const_cast<SimpleFontData*>(font)),
+      : font_data_(const_cast<SimpleFontData*>(font)),
         start_index_(start_index),
         num_characters_(num_characters),
         width_(0.0f),
         script_(script),
         hb_direction_(dir),
-        canvas_rotation_(canvas_rotation) {}
+        canvas_rotation_(canvas_rotation),
+        glyph_data_(key, num_glyphs) {}
 
-  ShapeResultRun(const ShapeResultRun& other)
-      : glyph_data_(other.glyph_data_),
-        font_data_(other.font_data_),
+  ShapeResultRun(PassKey key, const ShapeResultRun& other)
+      : font_data_(other.font_data_),
         graphemes_(other.graphemes_),
         start_index_(other.start_index_),
         num_characters_(other.num_characters_),
         width_(other.width_),
         script_(other.script_),
         hb_direction_(other.hb_direction_),
-        canvas_rotation_(other.canvas_rotation_) {}
+        canvas_rotation_(other.canvas_rotation_),
+        glyph_data_(key, other.glyph_data_) {}
+
+  ShapeResultRun(const ShapeResultRun&) = delete;
+  ShapeResultRun& operator=(const ShapeResultRun&) = delete;
 
   void Trace(Visitor* visitor) const {
     visitor->Trace(glyph_data_);
@@ -123,7 +149,7 @@ struct PLATFORM_EXPORT ShapeResultRun final
   unsigned NumGraphemes(unsigned start, unsigned end) const;
 
   // For memory reporting.
-  size_t ByteSize() const { return sizeof(*this) + glyph_data_.ByteSize(); }
+  size_t ByteSize() const { return sizeof(*this) + glyph_data_.PayloadBytes(); }
 
   // Find the range of HarfBuzzRunGlyphData for the specified character index
   // range. This function uses binary search twice, hence O(2 log n).
@@ -145,7 +171,7 @@ struct PLATFORM_EXPORT ShapeResultRun final
       return nullptr;
     }
 
-    auto* run = MakeGarbageCollected<ShapeResultRun>(
+    auto* run = ShapeResultRun::Create(
         font_data_.Get(), HbDirection(), canvas_rotation_, script_,
         start_index_ + start, number_of_glyphs, number_of_characters);
 
@@ -170,7 +196,7 @@ struct PLATFORM_EXPORT ShapeResultRun final
       return nullptr;
     }
     DCHECK_LT(start_index_, other.start_index_);
-    auto* run = MakeGarbageCollected<ShapeResultRun>(
+    auto* run = ShapeResultRun::Create(
         font_data_.Get(), HbDirection(), canvas_rotation_, script_,
         start_index_, glyph_data_.size() + other.glyph_data_.size(),
         num_characters_ + other.num_characters_);
@@ -259,87 +285,90 @@ struct PLATFORM_EXPORT ShapeResultRun final
     DISALLOW_NEW();
 
    public:
-    explicit GlyphDataCollection(unsigned num_glyphs) : data_(num_glyphs) {}
-
-    GlyphDataCollection(const GlyphDataCollection& other)
-        : data_(other.data_), offsets_(other.offsets_) {}
-
-    unsigned size() const { return data_.size(); }
-    bool IsEmpty() const { return size() == 0; }
-
-    HarfBuzzRunGlyphData& operator[](unsigned index) {
-      return data_[index];
+    GlyphDataCollection(PassKey, unsigned size) : size_(size) {
+      std::uninitialized_value_construct_n(begin(), size_);
     }
+
+    GlyphDataCollection(PassKey, const GlyphDataCollection& other)
+        : size_(other.size_) {
+      std::uninitialized_copy_n(other.begin(), size_, begin());
+      if (other.HasNonZeroOffsets()) {
+        AllocateOffsets();
+        std::ranges::copy(other.Offsets(), offsets_->begin());
+      }
+    }
+
+    GlyphDataCollection(const GlyphDataCollection&) = delete;
+    GlyphDataCollection& operator=(const GlyphDataCollection&) = delete;
+
+    unsigned size() const { return size_; }
+    bool IsEmpty() const { return size_ == 0; }
+
+    HarfBuzzRunGlyphData& operator[](unsigned index) { return Glyphs()[index]; }
     const HarfBuzzRunGlyphData& operator[](unsigned index) const {
-      return data_[index];
+      return Glyphs()[index];
     }
-    const HarfBuzzRunGlyphData& front() const { return data_.front(); }
-    HarfBuzzRunGlyphData& back() { return data_.back(); }
-    const HarfBuzzRunGlyphData& back() const { return data_.back(); }
+    const HarfBuzzRunGlyphData& front() const { return Glyphs().front(); }
+    HarfBuzzRunGlyphData& back() { return Glyphs().back(); }
+    const HarfBuzzRunGlyphData& back() const { return Glyphs().back(); }
 
-    bool HasNonZeroOffsets() const { return !offsets_.empty(); }
+    bool HasNonZeroOffsets() const { return !!offsets_; }
 
-    size_t ByteSize() const {
-      return sizeof(*this) + size() * sizeof(HarfBuzzRunGlyphData) +
-             sizeof(GlyphOffset) * offsets_.size();
+    size_t PayloadBytes() const {
+      return size_ * sizeof(HarfBuzzRunGlyphData) +
+             (offsets_
+                  ? sizeof(*offsets_) + sizeof(GlyphOffset) * offsets_->size()
+                  : 0);
     }
 
-    // The `span` of `GlyphOffset` if `HasNonZeroOffsets()`, or an empty span.
     base::span<const GlyphOffset> Offsets() const {
-      return static_cast<base::span<const GlyphOffset>>(offsets_);
+      return offsets_ ? base::span<const GlyphOffset>(*offsets_)
+                      : base::span<const GlyphOffset>();
     }
 
     template <bool has_non_zero_glyph_offsets>
     GlyphOffsetIterator<has_non_zero_glyph_offsets> GetOffsets() const {
-      return GlyphOffsetIterator<has_non_zero_glyph_offsets>(offsets_);
+      return GlyphOffsetIterator<has_non_zero_glyph_offsets>(Offsets());
     }
 
-    // Note: Caller should be adjust |HarfBuzzRunGlyphData.character_index|.
-    void CopyFrom(const GlyphDataCollection& other1,
-                  const GlyphDataCollection& other2) {
-      SECURITY_CHECK(size() == other1.size() + other2.size());
-      DCHECK(!other1.IsEmpty());
-      DCHECK(!other2.IsEmpty());
-      static_assert(std::is_trivially_copyable_v<HarfBuzzRunGlyphData>);
-      std::ranges::copy(other1.data_, data_.data());
-      std::ranges::copy(other2.data_,
-                        UNSAFE_TODO(data_.data() + other1.size()));
-
-      if (other1.HasNonZeroOffsets()) {
-        AllocateOffsetsIfNeeded();
-        std::ranges::copy(other1.offsets_, offsets_.begin());
-      }
-      if (other2.HasNonZeroOffsets()) {
-        AllocateOffsetsIfNeeded();
-        std::ranges::copy(other2.offsets_,
-                          UNSAFE_TODO(offsets_.begin() + other1.size()));
+    // The caller adjusts each glyph's character index after merging.
+    void CopyFrom(const GlyphDataCollection& first,
+                  const GlyphDataCollection& second) {
+      CHECK_EQ(size(), first.size() + second.size());
+      Glyphs().first(first.size()).copy_from(first.Glyphs());
+      Glyphs().subspan(first.size()).copy_from(second.Glyphs());
+      if (first.offsets_ || second.offsets_) {
+        AllocateOffsets();
+        base::span<GlyphOffset> offsets(*offsets_);
+        if (first.offsets_) {
+          offsets.first(first.size()).copy_from(first.Offsets());
+        }
+        if (second.offsets_) {
+          offsets.subspan(first.size()).copy_from(second.Offsets());
+        }
       }
     }
 
-    // Note: Caller should be adjust |HarfBuzzRunGlyphData.character_index|.
     void CopyFromRange(const GlyphDataRange& range) {
-      CHECK_EQ(range.size(), size());
-      static_assert(std::is_trivially_copyable_v<HarfBuzzRunGlyphData>);
-      std::ranges::copy(range, data_.data());
-
+      Glyphs().copy_from(range.Glyphs());
       if (!range.HasOffsets() || range.IsEmpty()) {
-        offsets_.clear();
+        offsets_.Clear();
       } else {
         AllocateOffsets();
-        std::ranges::copy(range.Offsets(), offsets_.begin());
+        base::span<GlyphOffset>(*offsets_).copy_from(range.Offsets());
       }
     }
 
     void AddOffsetHeightAt(unsigned index, float delta) {
       DCHECK_NE(delta, 0.0f);
       AllocateOffsetsIfNeeded();
-      offsets_[index].set_y(offsets_[index].y() + delta);
+      (*offsets_)[index].set_y((*offsets_)[index].y() + delta);
     }
 
     void AddOffsetWidthAt(unsigned index, float delta) {
       DCHECK_NE(delta, 0.0f);
       AllocateOffsetsIfNeeded();
-      offsets_[index].set_x(offsets_[index].x() + delta);
+      (*offsets_)[index].set_x((*offsets_)[index].x() + delta);
     }
 
     void SetOffsetAt(unsigned index, GlyphOffset offset) {
@@ -349,16 +378,17 @@ struct PLATFORM_EXPORT ShapeResultRun final
         }
         AllocateOffsets();
       }
-      offsets_[index] = offset;
+      (*offsets_)[index] = offset;
     }
 
     // Vector<HarfBuzzRunGlyphData> like functions
     using iterator = HarfBuzzRunGlyphData*;
     using const_iterator = const HarfBuzzRunGlyphData*;
-    iterator begin() { return data_.data(); }
-    iterator end() { return UNSAFE_TODO(data_.data() + size()); }
-    const_iterator begin() const { return data_.data(); }
-    const_iterator end() const { return UNSAFE_TODO(data_.data() + size()); }
+    iterator begin() { return glyphs_; }
+    // SAFETY: size() is bounded by the allocation made in Create or Clone.
+    iterator end() { return UNSAFE_BUFFERS(glyphs_ + size()); }
+    const_iterator begin() const { return glyphs_; }
+    const_iterator end() const { return UNSAFE_BUFFERS(glyphs_ + size()); }
 
     using reverse_iterator = std::reverse_iterator<iterator>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
@@ -373,7 +403,9 @@ struct PLATFORM_EXPORT ShapeResultRun final
 
     void Reverse() {
       std::ranges::reverse(*this);
-      offsets_.Reverse();
+      if (offsets_) {
+        offsets_->Reverse();
+      }
     }
 
     void Shrink(unsigned new_size) {
@@ -382,29 +414,34 @@ struct PLATFORM_EXPORT ShapeResultRun final
       if (new_size == size()) {
         return;
       }
-      DCHECK_LT(new_size, size());
-      data_.Shrink(new_size);
-      if (HasNonZeroOffsets()) {
-        offsets_.Shrink(new_size);
+      CHECK_LT(new_size, size());
+      size_ = new_size;
+      if (offsets_) {
+        offsets_->Shrink(new_size);
       }
     }
 
 #if DCHECK_IS_ON()
     bool operator==(const GlyphDataCollection& other) const {
-      return data_ == other.data_ && offsets_ == other.offsets_;
+      return Offsets() == other.Offsets() &&
+             std::ranges::equal(
+                 Glyphs(), other.Glyphs(), [](const auto& a, const auto& b) {
+                   return a.glyph == b.glyph &&
+                          a.character_index == b.character_index &&
+                          a.unsafe_to_break_before ==
+                              b.unsafe_to_break_before &&
+                          a.advance == b.advance;
+                 });
     }
 #endif
 
-    void Trace(Visitor* visitor) const {
-      visitor->Trace(data_);
-      visitor->Trace(offsets_);
-    }
+    void Trace(Visitor* visitor) const { visitor->Trace(offsets_); }
 
    private:
     void AllocateOffsets() {
       DCHECK_GE(size(), 1u);
       DCHECK(!HasNonZeroOffsets());
-      offsets_.resize(size());
+      offsets_ = MakeGarbageCollected<GCedHeapVector<GlyphOffset>>(size());
     }
 
     void AllocateOffsetsIfNeeded() {
@@ -413,12 +450,19 @@ struct PLATFORM_EXPORT ShapeResultRun final
       }
     }
 
-    // Note: |offsets_| holds number of elements instead o here to reduce
-    // memory usage.
-    HeapVector<HarfBuzzRunGlyphData> data_;
-    // |offsets_| holds collection of offset for |data_[i]|.
-    // When all offsets are zero, we don't allocate for reducing memory usage.
-    HeapVector<GlyphOffset> offsets_;
+    base::span<HarfBuzzRunGlyphData> Glyphs() {
+      // SAFETY: Create and Clone allocate the initial size in trailing storage.
+      // Shrink only reduces the number of live glyphs.
+      return UNSAFE_BUFFERS(base::span(glyphs_, size_));
+    }
+    base::span<const HarfBuzzRunGlyphData> Glyphs() const {
+      return UNSAFE_BUFFERS(base::span(glyphs_, size_));
+    }
+
+    unsigned size_;
+    // Most horizontal runs have no per-glyph offsets.
+    Member<GCedHeapVector<GlyphOffset>> offsets_;
+    HarfBuzzRunGlyphData glyphs_[0];
   };
 
 #if DCHECK_IS_ON()
@@ -474,7 +518,6 @@ struct PLATFORM_EXPORT ShapeResultRun final
   FRIEND_TEST_ALL_PREFIXES(ShapeResultRunTest, GlyphDataSetAt);
   FRIEND_TEST_ALL_PREFIXES(ShapeResultRunTest, GlyphDataShrink);
 
-  GlyphDataCollection glyph_data_;
   Member<SimpleFontData> font_data_;
 
   // graphemes_[i] is the number of graphemes up to (and including) the ith
@@ -491,6 +534,9 @@ struct PLATFORM_EXPORT ShapeResultRun final
   // For upright-in-vertical we need to tell the ShapeResultBloberizer to rotate
   // the canvas back 90deg for this ShapeResultRun.
   CanvasRotationInVertical canvas_rotation_;
+
+  // Last: the glyphs are stored immediately after this header.
+  GlyphDataCollection glyph_data_;
 };
 
 static_assert(std::is_trivially_destructible_v<ShapeResultRun>);

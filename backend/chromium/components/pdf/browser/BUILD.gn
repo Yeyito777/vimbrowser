@@ -36,38 +36,23 @@ source_set("browser") {
   ]
 }
 
-source_set("interceptors") {
-  friend = [ ":unit_tests" ]
-
-  public = [
-    "pdf_navigation_throttle.h",
-    "pdf_stream_delegate.h",
-    "pdf_url_loader_request_interceptor.h",
-  ]
-
+source_set("plugin_response") {
   sources = [
-    "pdf_navigation_throttle.cc",
-    "pdf_stream_delegate.cc",
-    "pdf_url_loader_request_interceptor.cc",
     "plugin_response_writer.cc",
     "plugin_response_writer.h",
   ]
 
   public_deps = [
-    "//content/public/browser",
+    "//base",
+    "//mojo/public/cpp/bindings",
+    "//services/network/public/mojom",
     "//skia",
     "//url",
   ]
 
   deps = [
-    "//base",
-    "//components/pdf/common:constants",
-    "//mojo/public/cpp/bindings",
     "//mojo/public/cpp/system",
     "//net",
-    "//pdf:features",
     "//services/network/public/cpp:cpp_base",
-    "//services/network/public/mojom",
-    "//ui/base",
   ]
 }

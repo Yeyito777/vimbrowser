@@ -21,6 +21,7 @@
 #include <utility>
 #include <vector>
 
+#include "base/callback_list.h"
 #include "base/containers/flat_map.h"
 #include "base/containers/flat_set.h"
 #include "base/containers/unique_ptr_adapters.h"
@@ -507,7 +508,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void CopyImageAt(int x, int y) override;
   void SaveImageAt(int x, int y) override;
   RenderViewHost* GetRenderViewHost() const override;
-  service_manager::InterfaceProvider* GetRemoteInterfaces() override;
+  void BindRemoteInterface(mojo::GenericPendingReceiver receiver) override;
   blink::AssociatedInterfaceProvider* GetRemoteAssociatedInterfaces() override;
   content::PageVisibilityState GetVisibilityState() override;
   bool IsLastCommitIPAddressPubliclyRoutable() const override;
@@ -4676,8 +4677,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   std::unique_ptr<blink::AssociatedInterfaceRegistry> associated_registry_;
 
-  std::unique_ptr<service_manager::InterfaceProvider> remote_interfaces_;
-
   // The object managing the accessibility tree for this frame.
   std::unique_ptr<ui::BrowserAccessibilityManager>
       browser_accessibility_manager_;
@@ -4918,11 +4917,9 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   KeepAliveHandleFactory keep_alive_handle_factory_;
 
-  // For observing Network Service connection errors only. Will trigger
-  // `UpdateSubresourceLoaderFactories()` and push updated factories to
-  // `RenderFrame`.
-  mojo::Remote<network::mojom::URLLoaderFactory>
-      network_service_disconnect_handler_holder_;
+  // Watch the partition's existing NetworkContext rather than creating a
+  // second URLLoaderFactory for every frame just to observe disconnection.
+  base::CallbackListSubscription factory_reset_subscription_;
 
   // Whether UpdateSubresourceLoaderFactories should recreate the default
   // URLLoaderFactory when handling a NetworkService crash.

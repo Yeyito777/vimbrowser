@@ -8,7 +8,6 @@
 #include <string>
 #include <utility>
 
-#include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/no_destructor.h"
 #include "base/path_service.h"
@@ -45,7 +44,7 @@ std::string* PlatformPolicyId() {
 }  // namespace
 
 ChromeBrowserPolicyConnector::ChromeBrowserPolicyConnector()
-    : BrowserPolicyConnector(base::BindRepeating(&BuildHandlerList)) {}
+    : BrowserPolicyConnector(&BuildHandlerList) {}
 
 ChromeBrowserPolicyConnector::~ChromeBrowserPolicyConnector() = default;
 
@@ -134,8 +133,7 @@ ChromeBrowserPolicyConnector::CreatePlatformProvider() {
       ManagementServiceFactory::GetForPlatform(),
       PolicyLoaderMac::GetManagedPolicyPath(bundle_id),
       std::make_unique<MacPreferences>(), bundle_id);
-  return std::make_unique<AsyncPolicyProvider>(GetSchemaRegistry(),
-                                               std::move(loader));
+  return std::make_unique<AsyncPolicyProvider>(std::move(loader));
 #elif BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   base::FilePath config_dir_path;
   if (GetDirPolicyFilesPath(&config_dir_path)) {
@@ -143,8 +141,7 @@ ChromeBrowserPolicyConnector::CreatePlatformProvider() {
         base::ThreadPool::CreateSequencedTaskRunner(
             {base::MayBlock(), base::TaskPriority::BEST_EFFORT}),
         config_dir_path, POLICY_SCOPE_MACHINE);
-    return std::make_unique<AsyncPolicyProvider>(GetSchemaRegistry(),
-                                                 std::move(loader));
+    return std::make_unique<AsyncPolicyProvider>(std::move(loader));
   } else {
     return nullptr;
   }

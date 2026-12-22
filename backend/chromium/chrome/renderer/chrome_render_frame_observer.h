@@ -7,7 +7,6 @@
 
 #include <memory>
 #include <string>
-#include <vector>
 
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
@@ -20,7 +19,6 @@
 #include "services/service_manager/public/cpp/binder_registry.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 
-class SkBitmap;
 
 namespace gfx {
 class Size;
@@ -83,26 +81,10 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
   // chrome::mojom::ChromeRenderFrame:
   void SetWindowFeatures(
       blink::mojom::WindowFeaturesPtr window_features) override;
-  void ExecuteWebUIJavaScript(const std::u16string& javascript) override;
-  void RequestImageForContextNode(
-      int32_t thumbnail_min_area_pixels,
-      const gfx::Size& thumbnail_max_size_pixels,
-      chrome::mojom::ImageFormat image_format,
-      int32_t quality,
-      RequestImageForContextNodeCallback callback) override;
-  void RequestBitmapForContextNode(
-      RequestBitmapForContextNodeCallback callback) override;
-  void RequestBitmapForContextNodeWithBoundsHint(
-      RequestBitmapForContextNodeWithBoundsHintCallback callback) override;
-  void RequestBoundsHintForAllImages(
-      RequestBoundsHintForAllImagesCallback callback) override;
-  void FindImageElements(blink::WebElement element,
-                         std::vector<blink::WebElement>& images);
   void RequestReloadImageForContextNode() override;
 #if BUILDFLAG(IS_ANDROID)
   void SetCCTClientHeader(const std::string& header) override;
 #endif
-  void GetMediaFeedURL(GetMediaFeedURLCallback callback) override;
   void SetShouldDeferMediaLoad(bool should_defer) override;
 
   // Initialize a |phishing_classifier_delegate_|.
@@ -122,35 +104,8 @@ class ChromeRenderFrameObserver : public content::RenderFrameObserver,
   bool ShouldCapturePageTextForPhishing(
       blink::WebMeaningfulLayout layout_type) const;
 
-  // Check if the image need to downscale.
-  static bool NeedsDownscale(const gfx::Size& original_image_size,
-                             int32_t requested_image_min_area_pixels,
-                             const gfx::Size& requested_image_max_size);
-
-  // If the source image is null or occupies less area than
-  // |requested_image_min_area_pixels|, we return the image unmodified.
-  // Otherwise, we scale down the image so that the width and height do not
-  // exceed |requested_image_max_size|, preserving the original aspect ratio.
-  static SkBitmap Downscale(const SkBitmap& image,
-                            int requested_image_min_area_pixels,
-                            const gfx::Size& requested_image_max_size);
-
-  // Check if the image need to encode to fit requested image format.
-  static bool NeedsEncodeImage(const std::string& mime_type,
-                               chrome::mojom::ImageFormat image_format);
-
-  // Check if the image is an animated Webp image by looking for animation
-  // feature flag
-  static bool IsAnimatedWebp(const std::vector<uint8_t>& image_data);
-
-
   // Owned by ChromeContentRendererClient and outlive us.
   raw_ptr<web_cache::WebCacheImpl> web_cache_impl_;
-
-#if !BUILDFLAG(IS_ANDROID)
-  // Save the JavaScript to preload if ExecuteWebUIJavaScript is invoked.
-  std::vector<std::u16string> webui_javascript_;
-#endif
 
   mojo::AssociatedReceiverSet<chrome::mojom::ChromeRenderFrame> receivers_;
 

@@ -251,7 +251,6 @@ void FindPrevious(Browser* browser);
 void FindInPage(Browser* browser, bool find_next, bool forward_direction);
 void ShowTabSearch(BrowserWindowInterface* bwi);
 void CloseTabSearch(Browser* browser);
-void ToggleContextualTasksSidePanel(BrowserWindowInterface* browser);
 void ToggleVerticalTabs(Browser* browser);
 bool CanCloseFind(Browser* browser);
 void CloseFind(Browser* browser);
@@ -276,7 +275,6 @@ void OpenFeedbackDialog(BrowserWindowInterface* bwi,
 #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
 void ToggleBookmarkBar(Browser* browser);
 void ToggleShowFullURLs(Browser* browser);
-void ToggleShowGoogleLensShortcut(Browser* browser);
 void ToggleShowAiModeOmniboxButton(Browser* browser);
 void ToggleShowSearchTools(Browser* browser);
 void ShowAppMenu(Browser* browser);
@@ -314,8 +312,6 @@ bool ShouldInterceptChromeURLNavigationInIncognito(Browser* browser,
                                                    const GURL& url);
 void ProcessInterceptedChromeURLNavigationInIncognito(Browser* browser,
                                                       const GURL& url);
-void ExecLensOverlay(Browser* browser);
-void ExecLensRegionSearch(Browser* browser);
 
 }  // namespace chrome
 
