@@ -8,6 +8,7 @@
 // contain any header guards. Callers need to
 // #define EXPAND_SCRIPT_FONTS to their needs and call ALL_FONT_SCRIPTS.
 
+// Keep these sorted for lookup in pref_font_family_names.h.
 #define ALL_FONT_SCRIPTS(x)     \
   EXPAND_SCRIPT_FONT(x, "Afak") \
   EXPAND_SCRIPT_FONT(x, "Arab") \
@@ -43,8 +44,8 @@
   EXPAND_SCRIPT_FONT(x, "Egyp") \
   EXPAND_SCRIPT_FONT(x, "Elba") \
   EXPAND_SCRIPT_FONT(x, "Ethi") \
-  EXPAND_SCRIPT_FONT(x, "Geor") \
   EXPAND_SCRIPT_FONT(x, "Geok") \
+  EXPAND_SCRIPT_FONT(x, "Geor") \
   EXPAND_SCRIPT_FONT(x, "Glag") \
   EXPAND_SCRIPT_FONT(x, "Goth") \
   EXPAND_SCRIPT_FONT(x, "Gran") \
@@ -92,8 +93,8 @@
   EXPAND_SCRIPT_FONT(x, "Merc") \
   EXPAND_SCRIPT_FONT(x, "Mero") \
   EXPAND_SCRIPT_FONT(x, "Mlym") \
-  EXPAND_SCRIPT_FONT(x, "Moon") \
   EXPAND_SCRIPT_FONT(x, "Mong") \
+  EXPAND_SCRIPT_FONT(x, "Moon") \
   EXPAND_SCRIPT_FONT(x, "Mroo") \
   EXPAND_SCRIPT_FONT(x, "Mtei") \
   EXPAND_SCRIPT_FONT(x, "Mymr") \

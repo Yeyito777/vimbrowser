@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include <array>
+#include <functional>
 #include <set>
 #include <string>
 
@@ -25,7 +26,7 @@
 #include "chrome/browser/renderer_preferences_util.h"
 #include "chrome/browser/ui/prefs/pref_watcher.h"
 #include "chrome/common/chrome_features.h"
-#include "chrome/common/pref_font_webkit_names.h"
+#include "chrome/common/pref_font_family_names.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/pref_names_util.h"
 #include "chrome/grit/platform_locale_settings.h"
@@ -66,46 +67,6 @@ using blink::web_pref::WebPreferences;
 using content::WebContents;
 
 namespace {
-
-// Registers a preference under the path |pref_name| for each script used for
-// per-script font prefs.
-// For example, for WEBKIT_WEBPREFS_FONTS_SERIF ("fonts.serif"):
-// "fonts.serif.Arab", "fonts.serif.Hang", etc. are registered.
-// |fonts_with_defaults| contains all |pref_names| already registered since they
-// have a specified default value.
-// On non-desktop Android there are no default values for these properties and
-// there is no way to set them (because extensions are not supported so the
-// Font Settings API cannot be used), so we can avoid registering them.
-void RegisterFontFamilyPrefs(user_prefs::PrefRegistrySyncable* registry,
-                             const std::set<std::string>& fonts_with_defaults) {
-  // Expand the font concatenated with script name so this stays at RO memory
-  // rather than allocated in heap.
-  // clang-format off
-  static const auto kFontFamilyMap = std::to_array<const char *>({
-#define EXPAND_SCRIPT_FONT(map_name, script_name) map_name "." script_name,
-
-#include "chrome/common/pref_font_script_names-inl.h"
-ALL_FONT_SCRIPTS(WEBKIT_WEBPREFS_FONTS_CURSIVE)
-ALL_FONT_SCRIPTS(WEBKIT_WEBPREFS_FONTS_FANTASY)
-ALL_FONT_SCRIPTS(WEBKIT_WEBPREFS_FONTS_FIXED)
-ALL_FONT_SCRIPTS(WEBKIT_WEBPREFS_FONTS_MATH)
-ALL_FONT_SCRIPTS(WEBKIT_WEBPREFS_FONTS_SANSERIF)
-ALL_FONT_SCRIPTS(WEBKIT_WEBPREFS_FONTS_SERIF)
-ALL_FONT_SCRIPTS(WEBKIT_WEBPREFS_FONTS_STANDARD)
-
-#undef EXPAND_SCRIPT_FONT
-  });
-  // clang-format on
-
-  for (const char* const pref_name : kFontFamilyMap) {
-    if (fonts_with_defaults.find(pref_name) == fonts_with_defaults.end()) {
-      // We haven't already set a default value for this font preference, so set
-      // an empty string as the default.
-      registry->RegisterStringPref(pref_name, std::string());
-    }
-  }
-}
-
 
 struct FontDefault {
   const char* pref_name;
@@ -335,7 +296,7 @@ void PrefsTabHelper::RegisterProfilePrefs(
                                user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
 
   // Register font prefs that have defaults.
-  std::set<std::string> fonts_with_defaults;
+  std::set<std::string, std::less<>> fonts_with_defaults;
   UScriptCode browser_script = GetScriptOfBrowserLocale(locale);
   for (FontDefault pref : kFontDefaults) {
 
@@ -369,8 +330,11 @@ void PrefsTabHelper::RegisterProfilePrefs(
     }
   }
 
-// Register font prefs.  This is only configurable on desktop Chrome.
-  RegisterFontFamilyPrefs(registry, fonts_with_defaults);
+  for (auto key : prefs::kFontFamilyPrefNames) {
+    if (!fonts_with_defaults.contains(key)) {
+      registry->RegisterStringPref(key, std::string());
+    }
+  }
 
   registry->RegisterIntegerPref(prefs::kWebKitDefaultFontSize, 16);
   registry->RegisterIntegerPref(prefs::kWebKitDefaultFixedFontSize, 13);
