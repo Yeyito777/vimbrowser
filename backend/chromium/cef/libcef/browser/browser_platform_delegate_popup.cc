@@ -57,15 +57,14 @@ class PictureInPictureWindowDelegate : public CefWindowDelegate {
 
 }  // namespace
 
-void CefBrowserPlatformDelegate::PopupWebContentsCreated(
+CefRefPtr<CefBrowserView> CefBrowserPlatformDelegate::CreatePopupView(
     const CefBrowserSettings& settings,
     CefRefPtr<CefClient> client,
-    content::WebContents* new_web_contents,
     CefBrowserPlatformDelegate* new_platform_delegate,
     bool is_devtools) {
   // Default popup handling may not be Views-hosted.
   if (!new_platform_delegate->IsViewsHosted()) {
-    return;
+    return nullptr;
   }
 
   CefRefPtr<CefBrowserViewDelegate> new_delegate;
@@ -93,8 +92,7 @@ void CefBrowserPlatformDelegate::PopupWebContentsCreated(
   // Associate the PlatformDelegate with the new BrowserView.
   new_platform_delegate->SetBrowserView(new_browser_view);
 
-  // Keep the BrowserView alive until PopupBrowserCreated() is called.
-  new_browser_view->AddRef();
+  return new_browser_view.get();
 }
 
 void CefBrowserPlatformDelegate::PopupBrowserCreated(
@@ -149,9 +147,6 @@ void CefBrowserPlatformDelegate::PopupBrowserCreated(
               CefRefPtr<CefBrowserHostBase>(new_browser)));
     }
   }
-
-  // Release the reference added in PopupWebContentsCreated().
-  new_browser_view->Release();
 }
 
 CefRefPtr<CefBrowserViewDelegate>

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=bb0e00634ca715f712fe316bd6b3ea738d23148c$
+// $hash=240f575c3bfc730854e84c14fe73915fa405cee3$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_TEXTFIELD_DELEGATE_CAPI_H_
@@ -67,6 +67,18 @@ typedef struct _cef_textfield_delegate_t {
   /// event was handled or false (0) otherwise for default handling.
   ///
   int (CEF_CALLBACK *on_key_event)(struct _cef_textfield_delegate_t* self, struct _cef_textfield_t* textfield, const cef_key_event_t* event);
+
+  ///
+  /// Called on primary mouse press. Return true (1) to consume the press. Defer
+  /// changes to the view hierarchy until after this callback returns.
+  ///
+  int (CEF_CALLBACK *on_textfield_pressed)(struct _cef_textfield_delegate_t* self, struct _cef_textfield_t* textfield);
+
+  ///
+  /// Called on vertical wheel movement. Positive |delta| scrolls up. Return
+  /// true (1) to consume the event.
+  ///
+  int (CEF_CALLBACK *on_textfield_wheel)(struct _cef_textfield_delegate_t* self, struct _cef_textfield_t* textfield, int delta);
 
   ///
   /// Called after performing a user action that may change |textfield|.

@@ -11,9 +11,9 @@
 #include "base/path_service.h"
 #include "cef/include/wrapper/cef_library_loader.h"
 #include "cef/libcef/browser/browser_host_base.h"
-#include "cef/libcef/browser/browser_info_manager.h"
+#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/certificate_query.h"
-#include "cef/libcef/browser/chrome/chrome_browser_main_extra_parts_cef.h"
+#include "cef/libcef/browser/chrome/cef_vimbrowser_host.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/net/throttle_handler.h"
 #include "cef/libcef/browser/net_service/cookie_manager_impl.h"
@@ -26,7 +26,7 @@
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/command_line_impl.h"
-#include "chrome/browser/chrome_browser_main.h"
+#include "content/public/browser/browser_main_parts.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/chrome_paths.h"
@@ -167,20 +167,16 @@ ChromeContentBrowserClientCef::ChromeContentBrowserClientCef() = default;
 ChromeContentBrowserClientCef::~ChromeContentBrowserClientCef() = default;
 
 void ChromeContentBrowserClientCef::CleanupOnUIThread() {
-  browser_main_parts_ = nullptr;
+  host_services_ = nullptr;
   ChromeContentBrowserClient::CleanupOnUIThread();
 }
 
 std::unique_ptr<content::BrowserMainParts>
 ChromeContentBrowserClientCef::CreateBrowserMainParts(
     bool is_integration_test) {
-  auto main_parts =
-      ChromeContentBrowserClient::CreateBrowserMainParts(is_integration_test);
-  auto browser_main_parts = std::make_unique<ChromeBrowserMainExtraPartsCef>();
-  browser_main_parts_ = browser_main_parts.get();
-  static_cast<ChromeBrowserMainParts*>(main_parts.get())
-      ->AddParts(std::move(browser_main_parts));
-  return main_parts;
+  auto host = std::make_unique<CefVimbrowserHost>();
+  host_services_ = host.get();
+  return BuildBrowserMainParts(std::move(host));
 }
 
 void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
@@ -240,17 +236,6 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
       std::ignore = commandLinePtr->Detach(nullptr);
     }
   }
-}
-
-void ChromeContentBrowserClientCef::RenderProcessWillLaunch(
-    content::RenderProcessHost* host) {
-  ChromeContentBrowserClient::RenderProcessWillLaunch(host);
-
-  // If the renderer process crashes then the host may already have
-  // CefBrowserInfoManager as an observer. Try to remove it first before adding
-  // to avoid DCHECKs.
-  host->RemoveObserver(CefBrowserInfoManager::GetInstance());
-  host->AddObserver(CefBrowserInfoManager::GetInstance());
 }
 
 void ChromeContentBrowserClientCef::AllowCertificateError(
@@ -349,24 +334,20 @@ bool ChromeContentBrowserClientCef::CanCreateWindow(
     const blink::mojom::WindowFeatures& features,
     bool user_gesture,
     bool opener_suppressed,
-    bool* no_javascript_access) {
-  // The chrome layer has popup blocker, extensions, etc.
+    bool* no_javascript_access,
+    content::WindowCreatedCallback* on_created) {
+  // Apply popup policy before allocating a tab client.
   if (!ChromeContentBrowserClient::CanCreateWindow(
           opener, opener_url, opener_top_level_frame_url, source_origin,
           container_type, target_url, referrer, frame_name, disposition,
-          features, user_gesture, opener_suppressed, no_javascript_access)) {
+          features, user_gesture, opener_suppressed, no_javascript_access,
+          on_created)) {
     return false;
   }
 
-  return CefBrowserInfoManager::GetInstance()->CanCreateWindow(
+  return AlloyBrowserHostImpl::PreparePopup(
       opener, target_url, referrer, frame_name, disposition, features,
-      user_gesture, opener_suppressed, no_javascript_access);
-}
-
-void ChromeContentBrowserClientCef::CreateWindowResult(
-    content::RenderFrameHost* opener,
-    bool success) {
-  CefBrowserInfoManager::GetInstance()->CreateWindowResult(opener, success);
+      user_gesture, no_javascript_access, on_created);
 }
 
 void ChromeContentBrowserClientCef::OverrideWebPreferences(
@@ -392,10 +373,8 @@ void ChromeContentBrowserClientCef::OverrideWebPreferences(
     // Set the background color for the WebView.
     base_background_color = browser->GetBackgroundColor();
   } else {
-    // We don't know for sure that the browser will be windowless but assume
-    // that the global windowless state is likely to be accurate.
     base_background_color =
-        CefContext::Get()->GetBackgroundColor(nullptr, STATE_DEFAULT);
+        CefContext::Get()->GetBackgroundColor(nullptr);
   }
 
   web_contents->SetPageBaseBackgroundColor(base_background_color);
@@ -580,12 +559,10 @@ bool ChromeContentBrowserClientCef::ConfigureNetworkContextParams(
       cert_verifier_creation_params);
 
   auto cef_context = CefBrowserContext::FromBrowserContext(context);
-  if (!cef_context) {
-    // The Profile may not be associated with a CefBrowserContext yet if this
-    // method is called during profile initialization (before the
-    // ChromeBrowserContext::ProfileCreated callback sets |profile_|). Try to
-    // find the CefBrowserContext by cache path instead, as the path mapping is
-    // registered before profile creation begins.
+  if (!cef_context && !context->IsOffTheRecord()) {
+    // A named context registers its path before ProfileManager initializes
+    // the network service. An OTR profile shares its parent's filesystem
+    // path, but must never inherit the parent's context-specific settings.
     const auto& cache_path = Profile::FromBrowserContext(context)->GetPath();
     if (!cache_path.empty()) {
       cef_context = CefBrowserContext::FromCachePath(cache_path);
@@ -630,9 +607,6 @@ ChromeContentBrowserClientCef::CreateLoginDelegate(
 std::unique_ptr<content::WebContentsViewDelegate>
 ChromeContentBrowserClientCef::GetWebContentsViewDelegate(
     content::WebContents* web_contents) {
-  // From ChromeContentBrowserClient::GetWebContentsViewDelegate. Windowless
-  // browsers don't call this method and use
-  // CefBrowserPlatformDelegateAlloy::AttachHelpers instead.
   if (auto* registry =
           performance_manager::PerformanceManagerRegistry::GetInstance()) {
     registry->MaybeCreatePageNodeForWebContents(web_contents);
@@ -645,22 +619,22 @@ ChromeContentBrowserClientCef::GetWebContentsViewDelegate(
 
 CefRefPtr<CefRequestContextImpl>
 ChromeContentBrowserClientCef::request_context() const {
-  return browser_main_parts_->request_context();
+  return host_services_->request_context();
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>
 ChromeContentBrowserClientCef::background_task_runner() const {
-  return browser_main_parts_->background_task_runner();
+  return host_services_->background_task_runner();
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>
 ChromeContentBrowserClientCef::user_visible_task_runner() const {
-  return browser_main_parts_->user_visible_task_runner();
+  return host_services_->user_visible_task_runner();
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>
 ChromeContentBrowserClientCef::user_blocking_task_runner() const {
-  return browser_main_parts_->user_blocking_task_runner();
+  return host_services_->user_blocking_task_runner();
 }
 
 #if !BUILDFLAG(IS_MAC)

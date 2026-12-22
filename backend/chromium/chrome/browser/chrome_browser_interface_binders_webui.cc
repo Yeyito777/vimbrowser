@@ -54,8 +54,7 @@ void BindColorChangeListener(
 }  // namespace
 
 void PopulateChromeWebUIFrameBinders(
-    mojo::BinderMapWithContext<content::RenderFrameHost*>* map,
-    content::RenderFrameHost* render_frame_host) {
+    mojo::BinderMapWithContext<content::RenderFrameHost*>* map) {
   content::RegisterWebUIControllerInterfaceBinder<
       chrome_urls::mojom::PageHandlerFactory, chrome_urls::ChromeUrlsUI>(map);
 

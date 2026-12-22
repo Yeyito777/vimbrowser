@@ -11,7 +11,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/browsing_data/core/clear_browsing_data_tab.h"
-#include "components/browsing_data/core/counters/browsing_data_counter.h"
 #include "net/cookies/cookie_constants.h"
 
 namespace browsing_data {
@@ -142,12 +141,6 @@ void RecordTimePeriodChange(TimePeriod period);
 
 // Record Delete Browsing Data Action specified by |cbd_action|.
 void RecordDeleteBrowsingDataAction(DeleteBrowsingDataAction cbd_action);
-
-// Constructs the text to be displayed by a counter from the given |result|.
-// Currently this can only be used for counters for which the Result is
-// defined in components/browsing_data/core/counters.
-std::u16string GetCounterTextFromResult(
-    const BrowsingDataCounter::Result* result);
 
 // Returns the preference that stores the time period.
 const char* GetTimePeriodPreferenceName(

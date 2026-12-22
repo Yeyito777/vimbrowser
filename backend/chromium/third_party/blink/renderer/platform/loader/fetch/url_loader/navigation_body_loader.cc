@@ -411,8 +411,6 @@ void NavigationBodyLoader::OnUploadProgress(int64_t current_position,
 void NavigationBodyLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
   network::RecordOnTransferSizeUpdatedUMA(
       network::OnTransferSizeUpdatedFrom::kNavigationBodyLoader);
-  resource_load_info_notifier_wrapper_->NotifyResourceTransferSizeUpdated(
-      transfer_size_diff);
 }
 
 void NavigationBodyLoader::OnComplete(
@@ -618,8 +616,7 @@ void WebNavigationBodyLoader::FillNavigationParamsResponseAndBodyLoader(
     std::unique_ptr<ResourceLoadInfoNotifierWrapper>
         resource_load_info_notifier_wrapper,
     bool is_main_frame,
-    WebNavigationParams* navigation_params,
-    bool is_ad_frame) {
+    WebNavigationParams* navigation_params) {
   // Use the original navigation url to start with. We'll replay the
   // redirects afterwards and will eventually arrive to the final url.
   const KURL original_url = !commit_params->original_url.is_empty()
@@ -631,7 +628,7 @@ void WebNavigationBodyLoader::FillNavigationParamsResponseAndBodyLoader(
       !commit_params->original_method.empty() ? commit_params->original_method
                                               : common_params->method,
       common_params->referrer->url, common_params->request_destination,
-      is_main_frame ? net::HIGHEST : net::LOWEST, is_ad_frame);
+      is_main_frame ? net::HIGHEST : net::LOWEST);
   size_t redirect_count = commit_params->redirect_response.size();
 
   if (!base::FeatureList::IsEnabled(

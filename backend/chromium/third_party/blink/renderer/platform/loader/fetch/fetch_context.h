@@ -38,7 +38,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/optional_ref.h"
 #include "components/subresource_filter/core/common/scoped_rule.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/loader/request_context_frame_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-blink-forward.h"
@@ -246,10 +245,6 @@ class PLATFORM_EXPORT FetchContext : public GarbageCollected<FetchContext> {
 
   // Returns if the request context is for prerendering or not.
   virtual bool IsPrerendering() const { return false; }
-
-  // Update SubresourceLoad metrics.
-  virtual void UpdateSubresourceLoadMetrics(
-      const SubresourceLoadMetrics& subresource_load_metrics) {}
 
   // Returns true iff we have LCPP hint data for the fetch context.
   virtual bool DoesLCPPHaveAnyHintData() { return false; }

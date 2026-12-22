@@ -21,23 +21,23 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_PLUGINS_DOM_MIME_TYPE_ARRAY_H_
 #define THIRD_PARTY_BLINK_RENDERER_MODULES_PLUGINS_DOM_MIME_TYPE_ARRAY_H_
 
-#include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_observer.h"
+#include <array>
+
 #include "third_party/blink/renderer/modules/plugins/dom_mime_type.h"
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
-#include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 
 namespace blink {
 
+class DOMPluginArray;
 class ExceptionState;
-class LocalDOMWindow;
 
 class DOMMimeTypeArray final : public ScriptWrappable {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  explicit DOMMimeTypeArray(LocalDOMWindow*);
+  explicit DOMMimeTypeArray(DOMPluginArray*);
 
   unsigned length() const;
   DOMMimeType* item(unsigned index);
@@ -48,7 +48,8 @@ class DOMMimeTypeArray final : public ScriptWrappable {
   void Trace(Visitor*) const override;
 
  private:
-  HeapVector<Member<DOMMimeType>> dom_mime_types_;
+  Member<DOMPluginArray> plugins_;
+  std::array<Member<DOMMimeType>, DOMMimeType::kTypes.size()> types_;
 };
 
 }  // namespace blink

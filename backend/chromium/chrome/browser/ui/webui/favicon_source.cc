@@ -13,7 +13,6 @@
 #include "chrome/browser/favicon/favicon_service_factory.h"
 #include "chrome/browser/favicon/favicon_utils.h"
 #include "chrome/browser/favicon/history_ui_favicon_request_handler_factory.h"
-#include "chrome/browser/history/top_sites_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/common/url_constants.h"
@@ -21,7 +20,6 @@
 #include "components/favicon/core/history_ui_favicon_request_handler.h"
 #include "components/favicon_base/favicon_url_parser.h"
 #include "components/google/core/common/google_util.h"
-#include "components/history/core/browser/top_sites.h"
 #include "components/search_engines/search_terms_data.h"
 #include "components/search_engines/template_url_service.h"
 #include "content/public/browser/browser_thread.h"
@@ -159,24 +157,6 @@ void FaviconSource::StartDataRequest(
                        wc_getter),
         &cancelable_task_tracker_);
   } else {
-    // Intercept requests for prepopulated pages if TopSites exists.
-    scoped_refptr<history::TopSites> top_sites =
-        TopSitesFactory::GetForProfile(profile_);
-    if (top_sites) {
-      for (const auto& prepopulated_page : top_sites->GetPrepopulatedPages()) {
-        if (page_url == prepopulated_page.most_visited.url) {
-          base::UmaHistogramBoolean(kDefaultResponseHistogramName, false);
-          ui::ResourceScaleFactor resource_scale_factor =
-              ui::GetSupportedResourceScaleFactor(parsed.device_scale_factor);
-          std::move(callback).Run(
-              ui::ResourceBundle::GetSharedInstance()
-                  .LoadDataResourceBytesForScale(prepopulated_page.favicon_id,
-                                                 resource_scale_factor));
-          return;
-        }
-      }
-    }
-
     if (!(parsed.allow_favicon_server_fallback &&
           IsOriginAllowedServerFallback(GetUnsafeRequestOrigin(wc_getter)))) {
       base::UmaHistogramBoolean(kDefaultResponseHistogramName, false);

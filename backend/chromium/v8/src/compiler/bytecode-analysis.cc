@@ -88,7 +88,7 @@ ResumeJumpTarget ResumeJumpTarget::AtLoopHeader(int loop_header_offset,
 
 namespace {
 
-template <Bytecode bytecode, OperandType operand_type, size_t i>
+template <OperandType operand_type, size_t i>
 void UpdateInLivenessForOutOperand(
     BytecodeLivenessState* in_liveness,
     const interpreter::BytecodeArrayIterator& iterator) {
@@ -128,7 +128,7 @@ void UpdateInLivenessForOutOperand(
   }
 }
 
-template <Bytecode bytecode, OperandType operand_type, size_t i>
+template <OperandType operand_type, size_t i>
 void UpdateInLivenessForInOperand(
     BytecodeLivenessState* in_liveness,
     const interpreter::BytecodeArrayIterator& iterator) {
@@ -184,8 +184,8 @@ void UpdateInLiveness(BytecodeLivenessState* in_liveness,
   }
   DCHECK_IMPLIES(BytecodeOperands::ClobbersAccumulator(implicit_register_use),
                  !in_liveness->AccumulatorIsLive());
-  (UpdateInLivenessForOutOperand<bytecode, operand_types, operand_index>(
-       in_liveness, iterator),
+  (UpdateInLivenessForOutOperand<operand_types, operand_index>(in_liveness,
+                                                               iterator),
    ...);
 
   if constexpr (BytecodeOperands::WritesImplicitRegister(
@@ -196,8 +196,8 @@ void UpdateInLiveness(BytecodeLivenessState* in_liveness,
   if constexpr (BytecodeOperands::ReadsAccumulator(implicit_register_use)) {
     in_liveness->MarkAccumulatorLive();
   }
-  (UpdateInLivenessForInOperand<bytecode, operand_types, operand_index>(
-       in_liveness, iterator),
+  (UpdateInLivenessForInOperand<operand_types, operand_index>(in_liveness,
+                                                              iterator),
    ...);
 }
 
@@ -210,9 +210,11 @@ void UpdateInLiveness(BytecodeLivenessState* in_liveness,
       std::make_index_sequence<sizeof...(operand_types)>());
 }
 
-#ifdef DEBUG
-void UpdateInLiveness(Bytecode bytecode, BytecodeLivenessState* in_liveness,
-                      const interpreter::BytecodeArrayIterator& iterator) {
+// Keep one specialized operand dispatcher for both liveness passes. Control
+// flow and state allocation below need no per-opcode instantiations.
+V8_NOINLINE void UpdateInLiveness(
+    Bytecode bytecode, BytecodeLivenessState* in_liveness,
+    const interpreter::BytecodeArrayIterator& iterator) {
   switch (bytecode) {
 #define BYTECODE_UPDATE_IN_LIVENESS(Name, ...)                           \
   case Bytecode::k##Name:                                                \
@@ -222,44 +224,42 @@ void UpdateInLiveness(Bytecode bytecode, BytecodeLivenessState* in_liveness,
 #undef BYTECODE_UPDATE_IN_LIVENESS
   }
 }
-#endif  // DEBUG
 
-template <bool IsFirstUpdate = false>
+template <bool IsFirstUpdate>
 void EnsureOutLivenessIsNotAlias(
-    BytecodeLiveness& liveness,
+    BytecodeLivenessState*& out,
     BytecodeLivenessState* next_bytecode_in_liveness, Zone* zone) {
   if (!IsFirstUpdate) {
     // We should have copied the next bytecode's in liveness already in the
     // first pass, so on subsequent passes this should already not be an alias.
-    DCHECK_NE(liveness.out, next_bytecode_in_liveness);
+    DCHECK_NE(out, next_bytecode_in_liveness);
     return;
   }
-  if (liveness.out == next_bytecode_in_liveness) {
+  if (out == next_bytecode_in_liveness) {
     // If the out-liveness is aliasing the next bytecode's in-liveness,
     // reallocate it and copy the data to the newly allocated state.
-    liveness.out =
-        zone->New<BytecodeLivenessState>(*next_bytecode_in_liveness, zone);
+    out = zone->New<BytecodeLivenessState>(*next_bytecode_in_liveness, zone);
   }
 }
 
-template <bool IsFirstUpdate, Bytecode bytecode>
-void UpdateOutLiveness(BytecodeLiveness& liveness,
+template <bool IsFirstUpdate = false>
+void UpdateOutLiveness(Bytecode bytecode, BytecodeLivenessState*& out,
                        BytecodeLivenessState* next_bytecode_in_liveness,
                        const interpreter::BytecodeArrayIterator& iterator,
-                       DirectHandle<BytecodeArray> bytecode_array,
+                       bool has_handlers,
                        const BytecodeLivenessMap& liveness_map, Zone* zone) {
   // On subsequent updates, only update out-liveness manually if it isn't
   // already aliasing the next bytecode's in-liveness.
-  if (!IsFirstUpdate && liveness.out == next_bytecode_in_liveness) return;
+  if (!IsFirstUpdate && out == next_bytecode_in_liveness) return;
 
   // Special case Suspend and Resume to just pass through liveness.
   if (bytecode == Bytecode::kSuspendGenerator ||
       bytecode == Bytecode::kResumeGenerator) {
     DCHECK_NOT_NULL(next_bytecode_in_liveness);
     if (IsFirstUpdate) {
-      liveness.out = next_bytecode_in_liveness;
+      out = next_bytecode_in_liveness;
     } else {
-      liveness.out->Union(*next_bytecode_in_liveness);
+      out->Union(*next_bytecode_in_liveness);
     }
     return;
   }
@@ -274,11 +274,10 @@ void UpdateOutLiveness(BytecodeLiveness& liveness,
       // liveness and make it live here.
       int generator_reg_index = iterator.GetRegisterOperand(0).index();
       DCHECK(!next_bytecode_in_liveness->RegisterIsLive(generator_reg_index));
-      liveness.out =
-          zone->New<BytecodeLivenessState>(*next_bytecode_in_liveness, zone);
-      liveness.out->MarkRegisterLive(generator_reg_index);
+      out = zone->New<BytecodeLivenessState>(*next_bytecode_in_liveness, zone);
+      out->MarkRegisterLive(generator_reg_index);
     } else {
-      liveness.out->Union(*next_bytecode_in_liveness);
+      out->Union(*next_bytecode_in_liveness);
     }
     return;
   }
@@ -293,58 +292,57 @@ void UpdateOutLiveness(BytecodeLiveness& liveness,
       // On first update, we can assume that this out-liveness is the same as
       // the next liveness, and can directly alias it -- we'll allocate a new
       // one using EnsureOutLivenessIsNotAlias if it needs to be mutated.
-      DCHECK_NULL(liveness.out);
-      liveness.out = next_bytecode_in_liveness;
+      DCHECK_NULL(out);
+      out = next_bytecode_in_liveness;
     } else {
-      liveness.out->Union(*next_bytecode_in_liveness);
+      out->Union(*next_bytecode_in_liveness);
     }
   } else if (IsFirstUpdate) {
     // Otherwise, on the first allocation we need to make sure that there is an
     // allocated out liveness.
-    DCHECK_NULL(liveness.out);
-    liveness.out = zone->New<BytecodeLivenessState>(
-        bytecode_array->register_count(), zone);
+    DCHECK_NULL(out);
+    out = zone->New<BytecodeLivenessState>(
+        iterator.bytecode_array()->register_count(), zone);
   }
 
-  DCHECK_NOT_NULL(liveness.out);
+  DCHECK_NOT_NULL(out);
 
   // Update from jump target (if any). Skip loops, we update these manually in
   // the liveness iterations.
   if (Bytecodes::IsForwardJump(bytecode)) {
     int target_offset = iterator.GetJumpTargetOffset();
-    EnsureOutLivenessIsNotAlias<IsFirstUpdate>(liveness,
-                                               next_bytecode_in_liveness, zone);
-    liveness.out->Union(*liveness_map.GetInLiveness(target_offset));
+    EnsureOutLivenessIsNotAlias<IsFirstUpdate>(out, next_bytecode_in_liveness,
+                                               zone);
+    out->Union(*liveness_map.GetInLiveness(target_offset));
   } else if (Bytecodes::IsSwitch(bytecode)) {
-    EnsureOutLivenessIsNotAlias<IsFirstUpdate>(liveness,
-                                               next_bytecode_in_liveness, zone);
+    EnsureOutLivenessIsNotAlias<IsFirstUpdate>(out, next_bytecode_in_liveness,
+                                               zone);
     for (interpreter::JumpTableTargetOffset entry :
          iterator.GetJumpTableTargetOffsets()) {
-      liveness.out->Union(*liveness_map.GetInLiveness(entry.target_offset));
+      out->Union(*liveness_map.GetInLiveness(entry.target_offset));
     }
   }
 
   // Update from exception handler (if any).
-  if (!interpreter::Bytecodes::IsWithoutExternalSideEffects(bytecode)) {
+  if (has_handlers && !Bytecodes::IsWithoutExternalSideEffects(bytecode)) {
     // TODO(leszeks): We should look up this range only once per entry.
-    HandlerTable table(*bytecode_array);
+    HandlerTable table(*iterator.bytecode_array());
     int handler_index =
         table.LookupHandlerIndexForRange(iterator.current_offset());
 
     if (handler_index != HandlerTable::kNoHandlerFound) {
       uint32_t index = static_cast<uint32_t>(handler_index);
-      EnsureOutLivenessIsNotAlias<IsFirstUpdate>(
-          liveness, next_bytecode_in_liveness, zone);
-      bool was_accumulator_live = liveness.out->AccumulatorIsLive();
-      liveness.out->Union(
-          *liveness_map.GetInLiveness(table.GetRangeHandler(index)));
-      liveness.out->MarkRegisterLive(table.GetRangeData(index));
+      EnsureOutLivenessIsNotAlias<IsFirstUpdate>(out, next_bytecode_in_liveness,
+                                                 zone);
+      bool was_accumulator_live = out->AccumulatorIsLive();
+      out->Union(*liveness_map.GetInLiveness(table.GetRangeHandler(index)));
+      out->MarkRegisterLive(table.GetRangeData(index));
       if (!was_accumulator_live) {
         // The accumulator is reset to the exception on entry into a handler,
         // and so shouldn't be considered live coming out of this bytecode just
         // because it's live coming into the handler. So, kill the accumulator
         // if the handler is the only thing that made it live.
-        liveness.out->MarkAccumulatorDead();
+        out->MarkAccumulatorDead();
 
         // TODO(leszeks): Ideally the accumulator wouldn't be considered live at
         // the start of the handler, but looking up if the current bytecode is
@@ -352,68 +350,6 @@ void UpdateOutLiveness(BytecodeLiveness& liveness,
         // decide it's necessary.
       }
     }
-  }
-}
-
-template <bool IsFirstUpdate = false>
-void UpdateOutLiveness(Bytecode bytecode, BytecodeLiveness& liveness,
-                       BytecodeLivenessState* next_bytecode_in_liveness,
-                       const interpreter::BytecodeArrayIterator& iterator,
-                       DirectHandle<BytecodeArray> bytecode_array,
-                       const BytecodeLivenessMap& liveness_map, Zone* zone) {
-  switch (bytecode) {
-#define BYTECODE_UPDATE_OUT_LIVENESS(Name, ...)                        \
-  case Bytecode::k##Name:                                              \
-    return UpdateOutLiveness<IsFirstUpdate, Bytecode::k##Name>(        \
-        liveness, next_bytecode_in_liveness, iterator, bytecode_array, \
-        liveness_map, zone);
-    BYTECODE_LIST(BYTECODE_UPDATE_OUT_LIVENESS, BYTECODE_UPDATE_OUT_LIVENESS)
-#undef BYTECODE_UPDATE_OUT_LIVENESS
-  }
-}
-
-template <bool IsFirstUpdate, Bytecode bytecode,
-          ImplicitRegisterUse implicit_register_use,
-          OperandType... operand_types>
-void UpdateLiveness(BytecodeLiveness& liveness,
-                    BytecodeLivenessState** next_bytecode_in_liveness,
-                    const interpreter::BytecodeArrayIterator& iterator,
-                    DirectHandle<BytecodeArray> bytecode_array,
-                    const BytecodeLivenessMap& liveness_map, Zone* zone) {
-  UpdateOutLiveness<IsFirstUpdate, bytecode>(
-      liveness, *next_bytecode_in_liveness, iterator, bytecode_array,
-      liveness_map, zone);
-  if (IsFirstUpdate) {
-    // On the first update, allocate the in-liveness as a copy of the
-    // out-liveness.
-    DCHECK_NULL(liveness.in);
-    liveness.in = zone->New<BytecodeLivenessState>(*liveness.out, zone);
-  } else {
-    // On subsequent updates, copy liveness from the out vector.
-    // TODO(leszeks): If this copy doesn't change liveness, we could
-    // opportunistically terminate early.
-    liveness.in->CopyFrom(*liveness.out);
-  }
-  UpdateInLiveness<bytecode, implicit_register_use, operand_types...>(
-      liveness.in, iterator);
-
-  *next_bytecode_in_liveness = liveness.in;
-}
-
-template <bool IsFirstUpdate = false>
-void UpdateLiveness(Bytecode bytecode, BytecodeLiveness& liveness,
-                    BytecodeLivenessState** next_bytecode_in_liveness,
-                    const interpreter::BytecodeArrayIterator& iterator,
-                    DirectHandle<BytecodeArray> bytecode_array,
-                    const BytecodeLivenessMap& liveness_map, Zone* zone) {
-  switch (bytecode) {
-#define BYTECODE_UPDATE_LIVENESS(Name, ...)                               \
-  case Bytecode::k##Name:                                                 \
-    return UpdateLiveness<IsFirstUpdate, Bytecode::k##Name, __VA_ARGS__>( \
-        liveness, next_bytecode_in_liveness, iterator, bytecode_array,    \
-        liveness_map, zone);
-    BYTECODE_LIST(BYTECODE_UPDATE_LIVENESS, BYTECODE_UPDATE_LIVENESS)
-#undef BYTECODE_UPDATE_LIVENESS
   }
 }
 
@@ -473,29 +409,31 @@ class BytecodeAnalysis::BytecodeAnalysisImpl {
   void Analyze();
 
  private:
-  template <Bytecode BC>
-  inline void AnalyzeBCInLoop(int current_offset, LoopInfo* current_loop_info) {
+  ResumeJumpTarget SuspendTarget() const {
+    return ResumeJumpTarget::Leaf(iterator_.GetUnsignedImmediateOperand(3),
+                                  iterator_.next_offset());
   }
 
   void PushLoop(int loop_header, int loop_end) {
     DCHECK_LT(loop_header, loop_end);
-    DCHECK_LT(loop_stack_.top().header_offset, loop_header);
+    DCHECK_LT(loop_stack_.back().header_offset, loop_header);
     DCHECK_EQ(res_.end_to_header_.find(loop_end), res_.end_to_header_.end());
     DCHECK_EQ(
         std::ranges::find(loop_infos_, loop_header, &LoopInfo::loop_start),
         loop_infos_.end());
 
-    int parent_offset = loop_stack_.top().header_offset;
+    int parent_offset = loop_stack_.back().header_offset;
 
     res_.end_to_header_.insert({loop_end, loop_header});
     loop_infos_.emplace_back(parent_offset, loop_header, loop_end,
                              bytecode_array()->parameter_count(),
                              bytecode_array()->register_count(), zone());
 
-    if (loop_stack_.top().header_offset >= 0) {
-      loop_infos_[loop_stack_.top().loop_info_index].mark_not_innermost();
+    if (loop_stack_.back().header_offset >= 0) {
+      loop_infos_[loop_stack_.back().loop_info_index].mark_not_innermost();
     }
-    loop_stack_.push({loop_header, static_cast<int>(loop_infos_.size() - 1)});
+    loop_stack_.push_back(
+        {loop_header, static_cast<int>(loop_infos_.size() - 1)});
   }
 
 #if DEBUG
@@ -525,40 +463,27 @@ class BytecodeAnalysis::BytecodeAnalysisImpl {
   // re-sorted after analysis and passed to the BytecodeAnalysis in loop start
   // order.
   ZoneVector<LoopInfo> loop_infos_;
-  ZoneStack<LoopStackEntry> loop_stack_;
+  SmallZoneVector<LoopStackEntry, 4> loop_stack_;
   ZoneVector<int> loop_end_index_queue_;
   interpreter::BytecodeArrayRandomIterator iterator_;
 };
-
-template <>
-inline void BytecodeAnalysis::BytecodeAnalysisImpl::AnalyzeBCInLoop<
-    Bytecode::kSuspendGenerator>(int current_offset,
-                                 LoopInfo* current_loop_info) {
-  int suspend_id = iterator_.GetUnsignedImmediateOperand(3);
-  int resume_offset = current_offset + iterator_.current_bytecode_size();
-  current_loop_info->AddResumeTarget(
-      ResumeJumpTarget::Leaf(suspend_id, resume_offset));
-}
-
-template <>
-inline void BytecodeAnalysis::BytecodeAnalysisImpl::AnalyzeBCInLoop<
-    Bytecode::kResumeGenerator>(int current_offset,
-                                LoopInfo* current_loop_info) {
-  current_loop_info->mark_resumable();
-}
 
 void BytecodeAnalysis::BytecodeAnalysisImpl::Analyze() {
   DCHECK_EQ(res_.bytecode_count_, -1);
   res_.bytecode_count_ = iterator_.size();
 
-  loop_stack_.push({-1, -1});
+  loop_stack_.push_back({-1, -1});
 
   BytecodeLivenessState* next_bytecode_in_liveness = nullptr;
   int osr_loop_end_offset_ = res_.osr_bailout_id_.ToInt();
   DCHECK_EQ(osr_loop_end_offset_ < 0, res_.osr_bailout_id_.IsNone());
 
+  // Cache only the empty-table decision, never a raw pointer into the heap.
+  bool has_handlers = false;
   if (analyze_liveness()) {
-    res_.liveness_map_.emplace(bytecode_array()->length(), zone());
+    has_handlers = HandlerTable(*bytecode_array()).NumberOfRangeEntries() != 0;
+    res_.liveness_map_.emplace(bytecode_array()->length(), iterator_.size(),
+                               zone());
   }
 
   for (iterator_.GoToEnd(); iterator_.IsValid(); --iterator_) {
@@ -595,7 +520,7 @@ void BytecodeAnalysis::BytecodeAnalysisImpl::Analyze() {
                     iterator_.GetJumpTargetOffset() == current_offset);
 
     if (in_loop) {
-      LoopStackEntry& current_loop = loop_stack_.top();
+      LoopStackEntry& current_loop = loop_stack_.back();
       LoopInfo* current_loop_info = &loop_infos_[current_loop.loop_info_index];
 
       // TODO(leszeks): Ideally, we'd only set values that were assigned in
@@ -604,22 +529,19 @@ void BytecodeAnalysis::BytecodeAnalysisImpl::Analyze() {
       // information we currently have.
       UpdateAssignments(bytecode, &current_loop_info->assignments(), iterator_);
 
-      switch (bytecode) {
-#define CASE(BC, ...)                                                    \
-  case Bytecode::k##BC:                                                  \
-    AnalyzeBCInLoop<Bytecode::k##BC>(current_offset, current_loop_info); \
-    break;
-        BYTECODE_LIST(CASE, CASE)
-#undef CASE
+      if (bytecode == Bytecode::kSuspendGenerator) {
+        current_loop_info->AddResumeTarget(SuspendTarget());
+      } else if (bytecode == Bytecode::kResumeGenerator) {
+        current_loop_info->mark_resumable();
       }
 
       // If we've reached the header of the loop, pop it off the stack.
       if (current_offset == current_loop.header_offset) {
-        loop_stack_.pop();
+        loop_stack_.pop_back();
         if (loop_stack_.size() > 1) {
           // If there is still an outer loop, propagate inner loop assignments.
           LoopInfo* parent_loop_info =
-              &loop_infos_[loop_stack_.top().loop_info_index];
+              &loop_infos_[loop_stack_.back().loop_info_index];
 
           if (current_loop_info->resumable()) {
             parent_loop_info->mark_resumable();
@@ -666,20 +588,17 @@ void BytecodeAnalysis::BytecodeAnalysisImpl::Analyze() {
         }
       }
     } else if (bytecode == Bytecode::kSuspendGenerator) {
-      // If we're not in a loop, we still need to look for suspends.
-      // TODO(leszeks): It would be nice to de-duplicate this with the in-loop
-      // case
-      int suspend_id = iterator_.GetUnsignedImmediateOperand(3);
-      int resume_offset = current_offset + iterator_.current_bytecode_size();
-      res_.resume_jump_targets_.push_back(
-          ResumeJumpTarget::Leaf(suspend_id, resume_offset));
+      res_.resume_jump_targets_.push_back(SuspendTarget());
     }
 
     if (analyze_liveness()) {
-      BytecodeLiveness& liveness =
-          liveness_map().InsertNewLiveness(current_offset);
-      UpdateLiveness<true>(bytecode, liveness, &next_bytecode_in_liveness,
-                           iterator_, bytecode_array(), liveness_map(), zone());
+      BytecodeLivenessState* out = nullptr;
+      UpdateOutLiveness<true>(bytecode, out, next_bytecode_in_liveness,
+                              iterator_, has_handlers, liveness_map(), zone());
+      BytecodeLiveness& liveness = liveness_map().InsertNewLiveness(
+          current_offset, iterator_.current_index(), out, zone());
+      UpdateInLiveness(bytecode, &liveness.in, iterator_);
+      next_bytecode_in_liveness = &liveness.in;
     }
   }
 
@@ -689,7 +608,7 @@ void BytecodeAnalysis::BytecodeAnalysisImpl::Analyze() {
   res_.loop_infos_ = std::move(loop_infos_).Release();
 
   DCHECK_EQ(loop_stack_.size(), 1u);
-  DCHECK_EQ(loop_stack_.top().header_offset, -1);
+  DCHECK_EQ(loop_stack_.back().header_offset, -1);
 
   DCHECK(ResumeJumpTargetsAreValid());
 
@@ -732,26 +651,29 @@ void BytecodeAnalysis::BytecodeAnalysisImpl::Analyze() {
         liveness_map().GetLiveness(header_offset);
     BytecodeLiveness& end_liveness = liveness_map().GetLiveness(end_offset);
 
-    if (!end_liveness.out->UnionIsChanged(*header_liveness.in)) {
+    if (!end_liveness.out->UnionIsChanged(header_liveness.in)) {
       // Only update the loop body if the loop end liveness changed.
       continue;
     }
-    end_liveness.in->CopyFrom(*end_liveness.out);
-    next_bytecode_in_liveness = end_liveness.in;
+    end_liveness.in.CopyFrom(*end_liveness.out);
+    next_bytecode_in_liveness = &end_liveness.in;
 
     // Advance into the loop body.
     --iterator_;
     for (; iterator_.current_offset() > header_offset; --iterator_) {
       Bytecode bytecode = iterator_.current_bytecode();
-      int current_offset = iterator_.current_offset();
-      BytecodeLiveness& liveness = liveness_map().GetLiveness(current_offset);
-      UpdateLiveness(bytecode, liveness, &next_bytecode_in_liveness, iterator_,
-                     bytecode_array(), liveness_map(), zone());
+      BytecodeLiveness& liveness =
+          liveness_map().GetByIndex(iterator_.current_index());
+      UpdateOutLiveness(bytecode, liveness.out, next_bytecode_in_liveness,
+                        iterator_, has_handlers, liveness_map(), zone());
+      liveness.in.CopyFrom(*liveness.out);
+      UpdateInLiveness(bytecode, &liveness.in, iterator_);
+      next_bytecode_in_liveness = &liveness.in;
     }
     // Now we are at the loop header. Since the in-liveness of the header can't
     // change, we need only to update the out-liveness.
-    UpdateOutLiveness(iterator_.current_bytecode(), header_liveness,
-                      next_bytecode_in_liveness, iterator_, bytecode_array(),
+    UpdateOutLiveness(iterator_.current_bytecode(), header_liveness.out,
+                      next_bytecode_in_liveness, iterator_, has_handlers,
                       liveness_map(), zone());
   }
 
@@ -1035,8 +957,10 @@ bool BytecodeAnalysis::BytecodeAnalysisImpl::LivenessIsValid() {
 
     previous_liveness.CopyFrom(*liveness.out);
 
-    UpdateOutLiveness(bytecode, liveness, next_bytecode_in_liveness, iterator,
-                      bytecode_array_, liveness_map(), zone());
+    DCHECK_EQ(&liveness, &liveness_map().GetByIndex(iterator.current_index()));
+    UpdateOutLiveness(bytecode, liveness.out, next_bytecode_in_liveness,
+                      iterator,
+                      /*has_handlers=*/true, liveness_map(), zone());
     // UpdateOutLiveness skips kJumpLoop, so we update it manually.
     if (bytecode == Bytecode::kJumpLoop) {
       int target_offset = iterator.GetJumpTargetOffset();
@@ -1052,21 +976,21 @@ bool BytecodeAnalysis::BytecodeAnalysisImpl::LivenessIsValid() {
       break;
     }
 
-    previous_liveness.CopyFrom(*liveness.in);
+    previous_liveness.CopyFrom(liveness.in);
 
-    liveness.in->CopyFrom(*liveness.out);
-    UpdateInLiveness(bytecode, liveness.in, iterator);
+    liveness.in.CopyFrom(*liveness.out);
+    UpdateInLiveness(bytecode, &liveness.in, iterator);
 
-    if (!liveness.in->Equals(previous_liveness)) {
-      invalid_liveness.CopyFrom(*liveness.in);
+    if (!liveness.in.Equals(previous_liveness)) {
+      invalid_liveness.CopyFrom(liveness.in);
       // Reset the invalid liveness.
-      liveness.in->CopyFrom(previous_liveness);
+      liveness.in.CopyFrom(previous_liveness);
       invalid_offset = current_offset;
       which_invalid = 0;
       break;
     }
 
-    next_bytecode_in_liveness = liveness.in;
+    next_bytecode_in_liveness = &liveness.in;
   }
 
   // Ensure that the accumulator is not live when jumping out of a loop, or on
@@ -1092,7 +1016,7 @@ bool BytecodeAnalysis::BytecodeAnalysisImpl::LivenessIsValid() {
     }
 
     // The accumulator must be dead at the start of the target of the jump.
-    if (liveness_map().GetLiveness(jump_target).in->AccumulatorIsLive()) {
+    if (liveness_map().GetLiveness(jump_target).in.AccumulatorIsLive()) {
       invalid_offset = jump_target;
       which_invalid = 0;
       break;

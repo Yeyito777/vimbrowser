@@ -5,25 +5,12 @@
 #include "components/sync_preferences/preferences_merge_helper.h"
 
 #include <algorithm>
+#include <utility>
 
-#include "base/check_is_test.h"
 #include "base/notreached.h"
-#include "components/sync_preferences/pref_model_associator_client.h"
 #include "components/sync_preferences/syncable_prefs_database.h"
 
 namespace sync_preferences::helper {
-
-namespace {
-
-MergeBehavior GetMergeBehavior(const PrefModelAssociatorClient& client,
-                               std::string_view pref_name) {
-  std::optional<SyncablePrefMetadata> metadata =
-      client.GetSyncablePrefsDatabase().GetSyncablePrefMetadata(pref_name);
-  CHECK(metadata.has_value());
-  return metadata->merge_behavior();
-}
-
-}  // namespace
 
 base::ListValue MergeListValues(const base::ListValue& local_value,
                                 const base::ListValue& server_value) {
@@ -60,17 +47,10 @@ base::DictValue MergeDictionaryValues(const base::DictValue& local_value,
   return result;
 }
 
-base::Value MergePreference(const PrefModelAssociatorClient* client,
-                            std::string_view pref_name,
+base::Value MergePreference(MergeBehavior behavior,
                             const base::Value& local_value,
                             const base::Value& server_value) {
-  if (!client) {
-    CHECK_IS_TEST();
-    // No client was registered. Directly let server value win.
-    return server_value.Clone();
-  }
-
-  switch (GetMergeBehavior(*client, pref_name)) {
+  switch (behavior) {
     case MergeBehavior::kMergeableDict:
       if (!server_value.is_dict()) {
         // Server value is corrupt or missing, keep pref value unchanged.
@@ -99,11 +79,10 @@ base::Value MergePreference(const PrefModelAssociatorClient* client,
       }
       return base::Value(
           MergeListValues(local_value.GetList(), server_value.GetList()));
-    case MergeBehavior::kCustom:
-      if (base::Value merged_value = client->MaybeMergePreferenceValues(
-              pref_name, local_value, server_value);
-          !merged_value.is_none()) {
-        return merged_value;
+    case MergeBehavior::kMaximumInteger:
+      if (local_value.is_int() &&
+          (!server_value.is_int() || local_value.GetInt() > server_value.GetInt())) {
+        return local_value.Clone();
       }
       [[fallthrough]];
     case MergeBehavior::kNone:

@@ -51,15 +51,15 @@ enum class OAuthConsumerId {
   kFeedbackUploader = 30,
   kPasswordSharingRecipientsDownloader = 31,
   kWebHistoryService = 32,
-  kComposeboxQueryController = 33,
-  kDocumentSuggestionsService = 34,
-  kEnterpriseSearchAggregator = 35,
+  // 33 retired.
+  // 34 retired.
+  // 35 retired.
   kParentPermissionDialog = 36,
   kUserCloudSigninRestrictionPolicyFetcher = 37,
   kCloudPolicyClientRegistration = 38,
   kSafeBrowsing = 39,
   kTailoredSecurityService = 40,
-  kLensOverlayQueryController = 41,
+  // 41 retired.
   kTrustedVaultFrontend = 42,
   kFeedNetwork = 43,
   kAutofillPayments = 44,
@@ -96,7 +96,7 @@ enum class OAuthConsumerId {
   kAuthServiceGlanceablesClassroom = 75,
   kAuthServiceTasksClient = 76,
   kYouTubeMusic = 77,
-  kContextualTasks = 78,
+  // 78 retired.
   kEnterprisePlusAddress = 79,
   kGlicUserStatus = 80,
   kDevtoolsGdp = 81,
@@ -107,7 +107,7 @@ enum class OAuthConsumerId {
   kSyncDeviceStatisticsMetrics = 86,
   kPrivateAiService = 87,
   kWalletPasses = 88,
-  kAimEligibilityService = 89,
+  // 89 retired.
   kDevtoolsAiCode = 90,
   kMaxValue = kDevtoolsAiCode,
 };

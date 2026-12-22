@@ -55,9 +55,20 @@ struct BrowserClient::NetworkRequestRecord {
   std::chrono::steady_clock::time_point end = start;
 };
 
-// Materialized only on the first captured request. IDs are contiguous inside
+// Materialized on first capture or wait. IDs are contiguous inside
 // the live range, including after clearing the log or evicting older entries.
 struct BrowserClient::NetworkLog {
+  struct Wait {
+    std::string prefix;
+    uint64_t after;
+    uint64_t ticket;
+    std::function<void(std::string)> reply;
+    bool Matches(const NetworkRequestRecord& request) const {
+      return request.id > after && request.url.starts_with(prefix);
+    }
+    void Match(const NetworkRequestRecord& request);
+  };
+  std::unique_ptr<Wait> wait;
   std::deque<std::shared_ptr<NetworkRequestRecord>> records;
   std::unordered_map<uint64_t, std::shared_ptr<NetworkRequestRecord>> active;
 };
@@ -875,6 +886,11 @@ private:
 
 } // namespace
 
+void BrowserClient::NetworkLog::Wait::Match(const NetworkRequestRecord& request) {
+  reply("{\"matched\":true,\"timed_out\":false,\"request\":" +
+        RecordJson(request, false) + "}");
+}
+
 BrowserClient::BrowserClient(BrowserWindow *owner) : owner_(owner) {}
 BrowserClient::~BrowserClient() = default;
 
@@ -911,15 +927,9 @@ bool BrowserClient::DoClose(CefRefPtr<CefBrowser> browser) {
 void BrowserClient::OnBeforeClose(CefRefPtr<CefBrowser> browser) {
   CefRefPtr<BrowserClient> keep_alive(this);
   browser_ = nullptr;
+  EndNetworkWait(0, "ERR tab has no client\n");
   if (owner_) {
     owner_->OnClientBeforeClose(this);
-  }
-}
-
-void BrowserClient::OnBeforePopupAborted(CefRefPtr<CefBrowser> browser,
-                                         int popup_id) {
-  if (owner_) {
-    owner_->OnClientBeforePopupAborted(this, popup_id);
   }
 }
 
@@ -948,6 +958,7 @@ bool BrowserClient::OnFileDialog(
 
 void BrowserClient::DetachOwner() {
   owner_ = nullptr;
+  EndNetworkWait(0, "ERR tab has no client\n");
 }
 
 void BrowserClient::OnLoadStart(CefRefPtr<CefBrowser> browser,
@@ -1041,7 +1052,7 @@ void BrowserClient::OnLoadError(CefRefPtr<CefBrowser> browser,
 }
 
 bool BrowserClient::OnBeforePopup(
-    CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id,
+    CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
     const CefString &target_url, const CefString &target_frame_name,
     CefLifeSpanHandler::WindowOpenDisposition target_disposition,
     bool user_gesture, const CefPopupFeatures &popupFeatures,
@@ -1055,7 +1066,7 @@ bool BrowserClient::OnBeforePopup(
   // Document Picture-in-Picture is intentionally a distinct floating media
   // surface, not an ordinary web popup. Leave it on CEF's narrowly retained
   // native PIP path; every other popup keeps its real browsing context but is
-  // attached to the vimbrowser tab strip by OnPopupBrowserViewCreated().
+  // attached to the vimbrowser tab strip when its client gets OnAfterCreated.
   if (target_disposition == CEF_WOD_NEW_PICTURE_IN_PICTURE) {
     client = nullptr;
     return false;
@@ -1068,7 +1079,7 @@ bool BrowserClient::OnBeforePopup(
   client = popup_client;
   const bool activate = user_gesture &&
                         target_disposition != CEF_WOD_NEW_BACKGROUND_TAB;
-  return owner_->OnClientBeforePopup(this, popup_client, popup_id,
+  return owner_->OnClientBeforePopup(this, popup_client,
                                      target_url.ToString(), activate);
 }
 
@@ -1086,7 +1097,7 @@ bool BrowserClient::OnOpenURLFromTab(
 
   const bool activate = user_gesture &&
                         target_disposition != CEF_WOD_NEW_BACKGROUND_TAB;
-  return owner_->OnClientBeforePopup(this, nullptr, 0, target_url.ToString(),
+  return owner_->OnClientBeforePopup(this, nullptr, target_url.ToString(),
                                      activate);
 }
 
@@ -1315,6 +1326,7 @@ CefRefPtr<CefResourceRequestHandler> BrowserClient::GetResourceRequestHandler(
   record->start = std::chrono::steady_clock::now();
   record->end = record->start;
 
+  std::unique_ptr<NetworkLog::Wait> match;
   {
     std::lock_guard<std::mutex> lock(network_mutex_);
     // Clear or reconfiguration can race IO-thread header/body extraction.
@@ -1338,8 +1350,11 @@ CefRefPtr<CefResourceRequestHandler> BrowserClient::GetResourceRequestHandler(
     if (record->cef_request_id != 0) {
       log.active[record->cef_request_id] = record;
     }
+    if (log.wait && log.wait->Matches(*record)) {
+      match = std::move(log.wait);
+    }
   }
-
+  if (match) match->Match(*record);
   return this;
 }
 
@@ -1420,21 +1435,13 @@ void BrowserClient::ShowDevTools() {
   browser_->GetHost()->ShowDevTools(window_info, this, settings, CefPoint());
 }
 
-double BrowserClient::current_fps() const {
-  return browser_ ? CefBrowserHost::VimbrowserGetBrowserFps(
-                        browser_->GetIdentifier())
-                  : 0.0;
-}
-
-bool BrowserClient::fps_has_sample() const {
-  return browser_ && CefBrowserHost::VimbrowserBrowserHasFpsSample(
-                         browser_->GetIdentifier());
-}
-
-double BrowserClient::compositor_refresh_rate() const {
-  return browser_ ? CefBrowserHost::VimbrowserGetBrowserRefreshRate(
-                        browser_->GetIdentifier())
-                  : 0.0;
+BrowserClient::FrameRate BrowserClient::frame_rate() const {
+  FrameRate sample;
+  if (browser_) {
+    sample.fps = vimbrowser_frame_rate(browser_->GetIdentifier(),
+                                       &sample.refresh_rate);
+  }
+  return sample;
 }
 
 bool BrowserClient::is_currently_audible() const {
@@ -1562,31 +1569,51 @@ std::string BrowserClient::NetworkCaptureJsonLocked() const {
   return out.str();
 }
 
-std::optional<std::string>
-BrowserClient::NetworkMatchJson(const std::string &url_prefix,
-                                uint64_t after_request_id) const {
+bool BrowserClient::WaitForNetwork(std::string prefix, uint64_t after,
+                                   uint64_t ticket,
+                                   std::function<void(std::string)> reply) {
+  NetworkLog::Wait wait{std::move(prefix), after, ticket, std::move(reply)};
   std::shared_ptr<NetworkRequestRecord> match;
   {
-    std::lock_guard<std::mutex> lock(network_mutex_);
-    if (!network_log_) {
-      return std::nullopt;
-    }
-    const auto &records = network_log_->records;
+    // A request can arrive at any point between triggering a fetch and
+    // entering this command. Scan and subscribe in one critical section.
+    std::lock_guard lock(network_mutex_);
+    if (!network_log_) network_log_ = std::make_unique<NetworkLog>();
+    const auto& records = network_log_->records;
     for (auto it = records.rbegin(); it != records.rend(); ++it) {
-      // IDs and URLs are immutable after publication.
-      if ((*it)->id <= after_request_id) {
-        break;
-      }
-      if ((*it)->url.starts_with(url_prefix)) {
+      if ((*it)->id <= after) break;
+      if (wait.Matches(**it)) {
         match = *it;
         break;
       }
     }
+    if (!match && !network_log_->wait) {
+      network_log_->wait = std::make_unique<NetworkLog::Wait>(std::move(wait));
+      return true;
+    }
   }
-  if (!match) {
-    return std::nullopt;
+  if (match) {
+    wait.Match(*match);
+  } else {
+    wait.reply("ERR network wait already pending\n");
   }
-  return RecordJson(*match, false);
+  return false;
+}
+
+void BrowserClient::EndNetworkWait(uint64_t ticket, const char* error) {
+  std::unique_ptr<NetworkLog::Wait> wait;
+  {
+    std::lock_guard lock(network_mutex_);
+    if (!network_log_ || !network_log_->wait) return;
+    if (ticket && network_log_->wait->ticket != ticket) return;
+    wait = std::move(network_log_->wait);
+  }
+  if (error) {
+    wait->reply(error);
+  } else {
+    wait->reply("{\"matched\":false,\"timed_out\":true,\"after_request_id\":" +
+                std::to_string(wait->after) + "}");
+  }
 }
 
 void BrowserClient::ClearNetworkLog() {

@@ -45,7 +45,6 @@ source_set("app_shim") {
     "//chrome/common:mojo_bindings",
     "//chrome/common:non_code_constants",
     "//components/crx_file",
-    "//components/metrics:content",
     "//components/remote_cocoa/browser",
     "//components/services/app_service",
     "//components/version_info",

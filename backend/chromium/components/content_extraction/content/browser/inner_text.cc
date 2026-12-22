@@ -8,8 +8,8 @@
 #include "base/metrics/histogram_functions.h"
 #include "content/public/browser/render_frame_host.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
 #include "third_party/blink/public/mojom/content_extraction/inner_text.mojom.h"
 
 namespace content_extraction {
@@ -75,7 +75,7 @@ void GetInnerText(content::RenderFrameHost& host,
 
   const base::TimeTicks start_time = base::TimeTicks::Now();
   mojo::Remote<blink::mojom::InnerTextAgent> agent;
-  host.GetRemoteInterfaces()->GetInterface(agent.BindNewPipeAndPassReceiver());
+  host.BindRemoteInterface(agent.BindNewPipeAndPassReceiver());
   auto params = blink::mojom::InnerTextParams::New();
   if (node_id) {
     params->node_id = *node_id;

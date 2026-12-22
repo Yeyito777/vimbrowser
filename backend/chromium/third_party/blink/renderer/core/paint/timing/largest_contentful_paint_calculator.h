@@ -43,9 +43,8 @@ class CORE_EXPORT LargestContentfulPaintCalculator final
         const String& url,
         Element* element) = 0;
 
-    // Called when the `LatestLcpDetails()` have changed. The `Delegate` is
-    // responsible for pushing the updated metrics to UKM.
-    virtual void OnLcpMetricsForReportingChanged() = 0;
+    // Only hard navigations publish LCP candidates to the page predictor.
+    virtual void OnLcpMetricsForReportingChanged() {}
 
     // Returns true iff the calculator is associated with a hard navigation.
     //

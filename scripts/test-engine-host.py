@@ -3,8 +3,15 @@
 
 Linux requires Xvfb. The browser, IPC endpoint, HTTP origin and profiles
 are private to the test. Pass a build directory containing Release/.
+
+For a non-destructive comparison across builds, use --contexts 8 instead
+of the recovery suite. Each run opens two background tabs per named profile
+and reports JSON for fresh and reopened profiles. Times are wall-clock,
+including IPC. Memory is for the browser process alone on Linux.
 """
+import argparse
 import base64
+from http.cookies import SimpleCookie
 import http.server
 import json
 import os
@@ -26,6 +33,8 @@ class Page(http.server.BaseHTTPRequestHandler):
             self.prefetched.set()
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
+        if self.path == "/clear":
+            self.send_header("Clear-Site-Data", '"cookies", "storage"')
         self.end_headers()
         if self.path == "/links":
             self.wfile.write(b"""<!doctype html><title>links</title>
@@ -44,6 +53,14 @@ class Page(http.server.BaseHTTPRequestHandler):
                   a.remove();
                 }
                 </script>""")
+        elif self.path == "/clear":
+            self.wfile.write(b"<title>host-cleared</title>")
+        elif self.path.startswith("/contexts/"):
+            # Echo only the token assigned by this test. The browser must send
+            # it with the first network request, before any JavaScript runs.
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+            token = cookies["wave"].value if "wave" in cookies else "-"
+            self.wfile.write(f"<title>host-wave-{token}</title>".encode())
         elif self.path == "/destination":
             self.wfile.write(b"<title>destination</title>")
         else:
@@ -53,9 +70,94 @@ class Page(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def exercise(release, root, env, url, restart):
+def context_wave(ipc, until, url, count, restart, pid):
+    """Queue two loads per identity without waiting for the profile between them."""
+    primary = str(json.loads(ipc("open-focus-tab", url + "control"))["active_tabid"])
+    until(lambda: "host-storage-test" in ipc("js", primary, "document.title"))
+    phase = "reopen" if restart else "fresh"
+    pairs = {}
+    started = time.monotonic()
+    for i in range(count):
+        name = f"wave-{i}"
+        pair = []
+        for side in ("writer", "reader"):
+            address = f"{url}contexts/{phase}/{name}/{side}"
+            tab = json.loads(ipc("open-background-context-tab-brief", name, address))["tab"]
+            if tab["context"] != name:
+                raise AssertionError(f"incorrect context for {address}: {tab}")
+            pair.append(tab["id"])
+        pairs[name] = pair
+    ids = {item for pair in pairs.values() for item in pair}
+    if len(ids) != 2 * count:
+        raise AssertionError(f"duplicate tab ids: {pairs}")
+
+    def loaded():
+        tabs = {tab["id"]: tab for tab in json.loads(ipc("tabs"))["tabs"]}
+        for name, pair in pairs.items():
+            expected = "host-wave-" + (name if restart else "-")
+            for tab in pair:
+                title = tabs[tab]["title"]
+                if not title.startswith("host-wave-"):
+                    return False
+                if title != expected:
+                    raise AssertionError(f"{name}: expected {expected}, received {title}")
+        return True
+
+    until(loaded, interval=0.02)
+    elapsed_ms = round(1000 * (time.monotonic() - started))
+    measurements = dict(phase=phase, contexts=count, tabs=len(ids),
+                        background_load_ms=elapsed_ms)
+    if sys.platform.startswith("linux"):
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith(("VmRSS:", "RssAnon:")):
+                field, amount, _ = line.split()
+                measurements["browser_" + field[:-1] + "_KiB"] = int(amount)
+
+    def state(tab):
+        source = "[(localStorage.getItem('wave') || '-'), document.cookie].join('/')"
+        return json.loads(ipc("js", str(tab), source))["result"]
+
+    # Do all writes before inspecting peers. A shared profile would overwrite
+    # another context's record even when both initially appeared empty.
+    for name, (writer, _) in pairs.items():
+        old = state(writer)
+        expected = f"{name}/wave={name}" if restart else "-/"
+        if old != expected:
+            raise AssertionError(f"{name}: expected {expected}, got {old}")
+        ipc("js", str(writer), f"localStorage.setItem('wave', '{name}');"
+            f"document.cookie='wave={name}; Max-Age=3600; Path=/'")
+    for name, (_, reader) in pairs.items():
+        until(lambda: state(reader) == f"{name}/wave={name}")
+    if state(primary) != "-/":
+        raise AssertionError("named data escaped to the primary context")
+    return measurements
+
+
+def check_legacy_preferences(cache, seed=False):
+    # Existing account values can be read even before the old sync engine
+    # started. Preserve both layers and never copy either to another profile.
+    for profile in ("Default", "contexts-host-test"):
+        pref = cache / profile / "Preferences"
+        data = json.loads(pref.read_text())
+        local = profile == "Default"
+        expected_account = not local
+        key = "enable_do_not_track"
+        if seed:
+            data[key] = local
+            account = data.setdefault("account_values", {})
+            account[key] = expected_account
+            account["host_sentinel"] = profile
+            pref.write_text(json.dumps(data))
+        elif (data.get(key) is not local or
+              data.get("account_values", {}).get(key) is not expected_account or
+              data.get("account_values", {}).get("host_sentinel") != profile):
+            raise AssertionError(f"changed local or account preferences in {profile}")
+
+
+def exercise(release, root, env, url, restart, contexts=0, clear_history=False):
     log = root / "browser.log"
     args = ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", url]
+    started = time.monotonic()
     with log.open("w") as stdout:
         process = subprocess.Popen(args, env=env, cwd=release, stdout=stdout,
                                    stderr=subprocess.STDOUT, start_new_session=True)
@@ -65,7 +167,7 @@ def exercise(release, root, env, url, restart):
             ["./vimbrowser-ipc", *command], cwd=release, env=env,
             timeout=8, text=True, stderr=subprocess.PIPE)
 
-    def until(condition):
+    def until(condition, interval=0.1):
         deadline = time.monotonic() + 35
         while process.poll() is None and time.monotonic() < deadline:
             try:
@@ -73,7 +175,7 @@ def exercise(release, root, env, url, restart):
                     return
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 pass
-            time.sleep(0.1)
+            time.sleep(interval)
         raise AssertionError(f"browser unavailable or timed out ({process.poll()})")
 
     def check_links():
@@ -107,6 +209,51 @@ def exercise(release, root, env, url, restart):
         until(lambda: url + "destination" in ipc("tabs"))
         until(lambda: "destination" in ipc("js", tab, "document.title"))
 
+    def check_databases(tab, value):
+        # This async probe deliberately uses the same origin, database and
+        # cache keys in both profiles. Check the old values before overwriting.
+        script = """(() => {
+          window.hostStorage = "pending";
+          const request = indexedDB.open("host", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("records");
+          request.onerror = () => window.hostStorage = String(request.error);
+          request.onsuccess = async () => {
+            const db = request.result;
+            try {
+              const cache = await caches.open("host");
+              const response = await cache.match("/saved");
+              const cached = response ? await response.text() : "-";
+              const previous = await new Promise((resolve, reject) => {
+                const tx = db.transaction("records", "readwrite");
+                const records = tx.objectStore("records");
+                const prior = records.get("key");
+                records.put(VALUE, "key");
+                tx.oncomplete = () => resolve(prior.result || "-");
+                tx.onabort = () => reject(tx.error);
+              });
+              await cache.put("/saved", new Response(VALUE));
+              window.hostStorage = previous + "/" + cached;
+            } catch (e) {
+              window.hostStorage = String(e);
+            } finally {
+              db.close();
+            }
+          };
+          return "started";
+        })()""".replace("VALUE", json.dumps(value))
+        ipc("js", tab, script)
+        before = value if restart else "-"
+
+        def complete():
+            result = json.loads(ipc("js", tab, "window.hostStorage"))["result"]
+            if result == "pending":
+                return False
+            if result != f"{before}/{before}":
+                raise AssertionError(f"IndexedDB or cache crossed contexts: {value} got {result}")
+            return True
+
+        until(complete)
+
     def check_context(name, value):
         if name:
             response = ipc("open-focus-context-tab", name, url + value)
@@ -124,32 +271,76 @@ def exercise(release, root, env, url, restart):
         ipc("js", tab, f"localStorage.setItem('host','{value}');"
             f"document.cookie='host={value}; Max-Age=3600; Path=/'")
         until(lambda: expected in ipc("js", tab, read))
+        check_databases(tab, value)
+        if restart:
+            result = json.loads(ipc("js", tab, "navigator.doNotTrack || '-'"))["result"]
+            if result != ("1" if name else "-"):
+                raise AssertionError(f"{value} did not honor its own account prefs: {result}")
+
+        return tab
+
+    def check_clear_site_data(primary):
+        # Navigate in the named context with real HTTP clearing semantics.
+        # Both profiles have account_values overrides for the same preference.
+        opened = ipc("open-focus-context-tab", "host-test", url + "clear")
+        named = str(json.loads(opened)["active_tabid"])
+        until(lambda: "host-cleared" in ipc("js", named, "document.title"))
+        for tab, expected in ((named, "-/-/false/false/1"),
+                              (primary, "primary/host=primary/true/true/-")):
+            ipc("js", tab, """(() => {
+              window.hostCleared = 'pending';
+              Promise.all([indexedDB.databases(), caches.keys()]).then(([dbs, keys]) => {
+                window.hostCleared = [localStorage.getItem('host') || '-',
+                  document.cookie || '-', dbs.some(db => db.name === 'host'),
+                  keys.includes('host'), navigator.doNotTrack || '-'].join('/');
+              }).catch(error => window.hostCleared = String(error));
+              return 'started';
+            })()""")
+            until(lambda: 'pending' not in ipc("js", tab, "window.hostCleared"))
+            result = json.loads(ipc("js", tab, "window.hostCleared"))["result"]
+            if result != expected:
+                raise AssertionError(f"Clear-Site-Data expected {expected}, got {result}")
 
     try:
-        until(lambda: Path(env["VIMBROWSER_IPC"]).is_socket() and ipc("status"))
-        check_context(None, "primary")
-        check_context("host-test", "isolated")
-        if not restart:
-            check_links()
+        until(lambda: Path(env["VIMBROWSER_IPC"]).is_socket() and ipc("status"),
+              interval=0.01 if contexts else 0.1)
+        if contexts:
+            ready_ms = round(1000 * (time.monotonic() - started))
+            measurements = context_wave(ipc, until, url, contexts, restart, process.pid)
+            measurements["ipc_ready_ms"] = ready_ms
+        elif clear_history:
+            for cmd in (("open-focus-tab",), ("open-focus-context-tab", "host-test")):
+                tab = str(json.loads(ipc(*cmd, url + "policy"))["active_tabid"])
+                until(lambda: "host-storage-test" in ipc("js", tab, "document.title"))
         else:
-            for name in ("linked", "dormant", "invalid", "file"):
-                attempt = subprocess.run(
-                    ["./vimbrowser-ipc", "open-focus-context-tab", name, url + name],
-                    cwd=release, env=env, capture_output=True, text=True, timeout=8)
-                response = attempt.stdout + attempt.stderr
-                if "ERR" not in response or "context" not in response:
-                    raise AssertionError(f"{name} was not explicitly rejected: {response}")
-                if url + name in ipc("tabs"):
-                    raise AssertionError(f"opened invalid context {name}")
+            primary = check_context(None, "primary")
+            check_context("host-test", "isolated")
+            if not restart:
+                check_links()
+            else:
+                check_clear_site_data(primary)
+                for name in ("linked", "dormant", "invalid", "file"):
+                    attempt = subprocess.run(
+                        ["./vimbrowser-ipc", "open-focus-context-tab", name, url + name],
+                        cwd=release, env=env, capture_output=True, text=True, timeout=8)
+                    response = attempt.stdout + attempt.stderr
+                    if "ERR" not in response or "context" not in response:
+                        raise AssertionError(f"{name} was not explicitly rejected: {response}")
+                    if url + name in ipc("tabs"):
+                        raise AssertionError(f"opened invalid context {name}")
 
-        # The shell must forward a second launch to the existing owner.
-        subprocess.run(args[:-1] + [url + "relaunch"], cwd=release, env=env,
-                       timeout=12, check=True, stdout=subprocess.DEVNULL)
-        until(lambda: url + "relaunch" in ipc("tabs"))
+            # The shell must forward a second launch to the existing owner.
+            subprocess.run(args[:-1] + [url + "relaunch"], cwd=release, env=env,
+                           timeout=12, check=True, stdout=subprocess.DEVNULL)
+            until(lambda: url + "relaunch" in ipc("tabs"))
+        stopping = time.monotonic()
         for key in ("escape", ":", "q", "enter"):
             ipc("key", key)
         if process.wait(timeout=25):
             raise AssertionError("unclean browser exit")
+        if contexts:
+            measurements["shutdown_ms"] = round(1000 * (time.monotonic() - stopping))
+            print(json.dumps(measurements, sort_keys=True), flush=True)
     except BaseException:
         print(log.read_text(errors="replace")[-3000:], file=sys.stderr)
         raise
@@ -162,11 +353,46 @@ def exercise(release, root, env, url, restart):
 def check_history(cache, url):
     for profile, wanted, other in (("Default", "primary", "isolated"),
                                    ("contexts-host-test", "isolated", "primary")):
+        if (cache / profile / "Top Sites").exists():
+            raise AssertionError(f"unexpected Chrome ranking cache in {profile}")
         history = (cache / profile / "History").resolve(strict=True)
         with sqlite3.connect(history.as_uri() + "?mode=ro", uri=True) as db:
             visits = {row[0] for row in db.execute("SELECT url FROM urls")}
         if url + wanted not in visits or url + other in visits:
             raise AssertionError(f"unexpected visits in {profile}: {visits}")
+
+
+def check_history_cleanup(release, root, env, url):
+    # Simulate a pair of older profiles with pending visit metadata. Set
+    # the effective exit list only for the named one, leaving Default alone.
+    cache = (root / "cef").resolve(strict=True)
+    profiles = ("Default", "contexts-host-test")
+    saved = {}
+    for name in profiles:
+        with sqlite3.connect(cache / name / "History") as db:
+            db.execute("CREATE TABLE IF NOT EXISTS history_sync_metadata "
+                       "(storage_key INTEGER PRIMARY KEY NOT NULL, value BLOB)")
+            visit, = db.execute("SELECT visit_time FROM visits LIMIT 1").fetchone()
+            db.execute("INSERT INTO history_sync_metadata VALUES (?, ?)", (visit, b""))
+            saved[name] = visit
+
+    pref = cache / profiles[1] / "Preferences"
+    data = json.loads(pref.read_text())
+    cleanup = data.setdefault("browser", {}).setdefault("clear_data", {})
+    cleanup["clear_on_exit"] = ["browsing_history"]
+    pref.write_text(json.dumps(data))
+    exercise(release, root, env, url, restart=True, clear_history=True)
+    check_legacy_preferences(cache)
+
+    for name in profiles:
+        with sqlite3.connect((cache / name / "History").as_uri() + "?mode=ro", uri=True) as db:
+            visits = {row[0] for row in db.execute("SELECT visit_time FROM visits")}
+            pending = list(db.execute("SELECT storage_key, value FROM history_sync_metadata"))
+            if name == "Default":
+                if saved[name] not in visits or pending != [(saved[name], b"")]:
+                    raise AssertionError("named exit policy changed Default history")
+            elif visits or pending:
+                raise AssertionError("exit policy left named visits or pending metadata")
 
 
 def check_refusal(release, root, env, url):
@@ -193,7 +419,8 @@ def check_recovery(release, root, env, url):
     sentinels = []
     for directory in (root, cache, primary, cache / "contexts-host-test",
                       cache / "contexts-dormant", cache / "contexts-invalid",
-                      cache / "unused", target):
+                      cache / "unused", cache / "Snapshots.CHROME_DELETE",
+                      cache.parent / (cache.name + ".CHROME_DELETE"), target):
         directory.mkdir(exist_ok=True)
         sentinel = directory / "must-survive"
         sentinel.write_text(directory.name)
@@ -234,7 +461,9 @@ def check_recovery(release, root, env, url):
             "unused", ".", "../link-target", str(root), str(cache), None, 12],
     }
     state.write_text(json.dumps(data))
+    check_legacy_preferences(cache, seed=True)
     exercise(release, root, env, url, restart=True)
+    check_legacy_preferences(cache)
     intact()
     check_history(cache, url)
 
@@ -263,14 +492,21 @@ def check_recovery(release, root, env, url):
 
 
 def main():
-    release = Path(sys.argv[1] if len(sys.argv) > 1 else "build-source").resolve() / "Release"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", nargs="?", type=Path, default=Path("build-source"))
+    parser.add_argument("--contexts", type=int, help="measure 1–32 named profiles instead")
+    args = parser.parse_args()
+    if args.contexts is not None and not 1 <= args.contexts <= 32:
+        parser.error("--contexts requires a value between 1 and 32")
+    release = args.build.resolve() / "Release"
     with tempfile.TemporaryDirectory(prefix="vbhost-", dir="/tmp") as tmp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
         root = Path(tmp) / "profile"
         root.mkdir()
         relocated = Path(tmp) / "relocated"
-        relocated.mkdir()
-        (root / "cef").symlink_to(relocated, target_is_directory=True)
+        if not args.contexts:
+            relocated.mkdir()
+            (root / "cef").symlink_to(relocated, target_is_directory=True)
         env = dict(os.environ, VIMBROWSER_PROFILE_DIR=str(root),
                    VIMBROWSER_IPC=str(root / "ipc.sock"))
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -282,16 +518,22 @@ def main():
                     ["Xvfb", "-displayfd", "1", "-screen", "0", "1280x900x24",
                      "-nolisten", "tcp"], stdout=subprocess.PIPE, text=True)
                 env["DISPLAY"] = f":{int(xvfb.stdout.readline())}"
+            if args.contexts:
+                for restart in (False, True):
+                    exercise(release, root, env, url, restart, args.contexts)
+                return
             exercise(release, root, env, url, restart=False)
             check_history(relocated, url)
             check_recovery(release, root, env, url)
+            check_history_cleanup(release, root, env, url)
         finally:
             server.shutdown()
             if xvfb:
                 xvfb.terminate()
                 xvfb.wait()
-    print("PASS context isolation, storage, history, trusted link hover and click,"
-          " relaunch, shutdown, stale deletion lists, invalid profiles and symlinks")
+    print("PASS cookies, localStorage, IndexedDB, CacheStorage, account prefs, Clear-Site-Data,"
+          " history, per-context exit clearing, link hover/click, relaunch, shutdown, stale deletion lists,"
+          " invalid profiles and symlinks")
 
 
 if __name__ == "__main__":

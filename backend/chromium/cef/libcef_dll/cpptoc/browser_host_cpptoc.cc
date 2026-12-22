@@ -9,13 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=42dedefa92574de40dad70cc90bcb8e717211685$
+// $hash=aa3dac43de8f314cae668bdd015c99810129a5b9$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/browser_host_cpptoc.h"
 #include "libcef_dll/cpptoc/dictionary_value_cpptoc.h"
-#include "libcef_dll/cpptoc/drag_data_cpptoc.h"
 #include "libcef_dll/cpptoc/navigation_entry_cpptoc.h"
 #include "libcef_dll/cpptoc/registration_cpptoc.h"
 #include "libcef_dll/cpptoc/request_context_cpptoc.h"
@@ -32,102 +31,6 @@
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
 
-CEF_EXPORT int cef_browser_host_create_browser(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: windowInfo; type: struct_byref_const
-  DCHECK(windowInfo);
-  if (!windowInfo) {
-    return 0;
-  }
-  if (!template_util::has_valid_size(windowInfo)) {
-    DCHECK(false) << "invalid windowInfo->[base.]size";
-    return 0;
-  }
-  // Verify param: settings; type: struct_byref_const
-  DCHECK(settings);
-  if (!settings) {
-    return 0;
-  }
-  if (!template_util::has_valid_size(settings)) {
-    DCHECK(false) << "invalid settings->[base.]size";
-    return 0;
-  }
-  // Unverified params: client, url, request_context
-
-  // Translate param: windowInfo; type: struct_byref_const
-  CefWindowInfo windowInfoObj;
-  if (windowInfo) {
-    windowInfoObj.Set(*windowInfo, false);
-  }
-  // Translate param: settings; type: struct_byref_const
-  CefBrowserSettings settingsObj;
-  if (settings) {
-    settingsObj.Set(*settings, false);
-  }
-
-  // Execute
-  bool _retval = CefBrowserHost::CreateBrowser(
-      windowInfoObj,
-      CefClientCToCpp_Wrap(client),
-      CefString(url),
-      settingsObj,
-      CefRequestContextCppToC_Unwrap(request_context));
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT struct _cef_browser_t* cef_browser_host_create_browser_sync(const cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: windowInfo; type: struct_byref_const
-  DCHECK(windowInfo);
-  if (!windowInfo) {
-    return NULL;
-  }
-  if (!template_util::has_valid_size(windowInfo)) {
-    DCHECK(false) << "invalid windowInfo->[base.]size";
-    return NULL;
-  }
-  // Verify param: settings; type: struct_byref_const
-  DCHECK(settings);
-  if (!settings) {
-    return NULL;
-  }
-  if (!template_util::has_valid_size(settings)) {
-    DCHECK(false) << "invalid settings->[base.]size";
-    return NULL;
-  }
-  // Unverified params: client, url, request_context
-
-  // Translate param: windowInfo; type: struct_byref_const
-  CefWindowInfo windowInfoObj;
-  if (windowInfo) {
-    windowInfoObj.Set(*windowInfo, false);
-  }
-  // Translate param: settings; type: struct_byref_const
-  CefBrowserSettings settingsObj;
-  if (settings) {
-    settingsObj.Set(*settings, false);
-  }
-
-  // Execute
-  CefRefPtr<CefBrowser> _retval = CefBrowserHost::CreateBrowserSync(
-      windowInfoObj,
-      CefClientCToCpp_Wrap(client),
-      CefString(url),
-      settingsObj,
-      CefRequestContextCppToC_Unwrap(request_context));
-
-  // Return type: refptr_same
-  return CefBrowserCppToC_Wrap(_retval);
-}
-
 CEF_EXPORT struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id) {
   shutdown_checker::AssertNotShutdown();
 
@@ -140,51 +43,6 @@ CEF_EXPORT struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int
   // Return type: refptr_same
   return CefBrowserCppToC_Wrap(_retval);
 }
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-CEF_EXPORT int cef_browser_host_vimbrowser_browser_has_fps_sample(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  bool _retval = CefBrowserHost::VimbrowserBrowserHasFpsSample(
-      browser_id);
-
-  // Return type: bool
-  return _retval;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-CEF_EXPORT double cef_browser_host_vimbrowser_get_browser_fps(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  double _retval = CefBrowserHost::VimbrowserGetBrowserFps(
-      browser_id);
-
-  // Return type: simple
-  return _retval;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-CEF_EXPORT double cef_browser_host_vimbrowser_get_browser_refresh_rate(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  double _retval = CefBrowserHost::VimbrowserGetBrowserRefreshRate(
-      browser_id);
-
-  // Return type: simple
-  return _retval;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 CEF_EXPORT int cef_browser_host_vimbrowser_browser_is_currently_audible(int browser_id) {
@@ -953,95 +811,6 @@ void CEF_CALLBACK browser_host_add_word_to_dictionary(struct _cef_browser_host_t
       CefString(word));
 }
 
-int CEF_CALLBACK browser_host_is_window_rendering_disabled(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBrowserHostCppToC::Get(self)->IsWindowRenderingDisabled();
-
-  // Return type: bool
-  return _retval;
-}
-
-void CEF_CALLBACK browser_host_was_resized(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->WasResized();
-}
-
-void CEF_CALLBACK browser_host_was_hidden(struct _cef_browser_host_t* self, int hidden) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->WasHidden(
-      hidden?true:false);
-}
-
-void CEF_CALLBACK browser_host_notify_screen_info_changed(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->NotifyScreenInfoChanged();
-}
-
-void CEF_CALLBACK browser_host_invalidate(struct _cef_browser_host_t* self, cef_paint_element_type_t type) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->Invalidate(
-      type);
-}
-
-void CEF_CALLBACK browser_host_send_external_begin_frame(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->SendExternalBeginFrame();
-}
-
 void CEF_CALLBACK browser_host_send_key_event(struct _cef_browser_host_t* self, const cef_key_event_t* event) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1140,29 +909,6 @@ void CEF_CALLBACK browser_host_send_mouse_wheel_event(struct _cef_browser_host_t
       deltaY);
 }
 
-void CEF_CALLBACK browser_host_send_touch_event(struct _cef_browser_host_t* self, const cef_touch_event_t* event) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: event; type: simple_byref_const
-  DCHECK(event);
-  if (!event) {
-    return;
-  }
-
-  // Translate param: event; type: simple_byref_const
-  CefTouchEvent eventVal = event?*event:CefTouchEvent();
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->SendTouchEvent(
-      eventVal);
-}
-
 void CEF_CALLBACK browser_host_send_capture_lost_event(struct _cef_browser_host_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1189,257 +935,6 @@ void CEF_CALLBACK browser_host_notify_move_or_resize_started(struct _cef_browser
 
   // Execute
   CefBrowserHostCppToC::Get(self)->NotifyMoveOrResizeStarted();
-}
-
-int CEF_CALLBACK browser_host_get_windowless_frame_rate(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefBrowserHostCppToC::Get(self)->GetWindowlessFrameRate();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK browser_host_set_windowless_frame_rate(struct _cef_browser_host_t* self, int frame_rate) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->SetWindowlessFrameRate(
-      frame_rate);
-}
-
-void CEF_CALLBACK browser_host_ime_set_composition(struct _cef_browser_host_t* self, const cef_string_t* text, size_t underlinesCount, cef_composition_underline_t const* underlines, const cef_range_t* replacement_range, const cef_range_t* selection_range) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: replacement_range; type: simple_byref_const
-  DCHECK(replacement_range);
-  if (!replacement_range) {
-    return;
-  }
-  // Verify param: selection_range; type: simple_byref_const
-  DCHECK(selection_range);
-  if (!selection_range) {
-    return;
-  }
-  // Unverified params: text, underlines
-
-  // Translate param: underlines; type: simple_vec_byref_const
-  std::vector<CefCompositionUnderline > underlinesList;
-  if (underlinesCount > 0) {
-    for (size_t i = 0; i < underlinesCount; ++i) {
-      CefCompositionUnderline underlinesVal = underlines[i];
-      underlinesList.push_back(underlinesVal);
-    }
-  }
-  // Translate param: replacement_range; type: simple_byref_const
-  CefRange replacement_rangeVal = replacement_range?*replacement_range:CefRange();
-  // Translate param: selection_range; type: simple_byref_const
-  CefRange selection_rangeVal = selection_range?*selection_range:CefRange();
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->ImeSetComposition(
-      CefString(text),
-      underlinesList,
-      replacement_rangeVal,
-      selection_rangeVal);
-}
-
-void CEF_CALLBACK browser_host_ime_commit_text(struct _cef_browser_host_t* self, const cef_string_t* text, const cef_range_t* replacement_range, int relative_cursor_pos) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: replacement_range; type: simple_byref_const
-  DCHECK(replacement_range);
-  if (!replacement_range) {
-    return;
-  }
-  // Unverified params: text
-
-  // Translate param: replacement_range; type: simple_byref_const
-  CefRange replacement_rangeVal = replacement_range?*replacement_range:CefRange();
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->ImeCommitText(
-      CefString(text),
-      replacement_rangeVal,
-      relative_cursor_pos);
-}
-
-void CEF_CALLBACK browser_host_ime_finish_composing_text(struct _cef_browser_host_t* self, int keep_selection) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->ImeFinishComposingText(
-      keep_selection?true:false);
-}
-
-void CEF_CALLBACK browser_host_ime_cancel_composition(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->ImeCancelComposition();
-}
-
-void CEF_CALLBACK browser_host_drag_target_drag_enter(struct _cef_browser_host_t* self, struct _cef_drag_data_t* drag_data, const cef_mouse_event_t* event, cef_drag_operations_mask_t allowed_ops) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: drag_data; type: refptr_same
-  DCHECK(drag_data);
-  if (!drag_data) {
-    return;
-  }
-  // Verify param: event; type: simple_byref_const
-  DCHECK(event);
-  if (!event) {
-    return;
-  }
-
-  // Translate param: event; type: simple_byref_const
-  CefMouseEvent eventVal = event?*event:CefMouseEvent();
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->DragTargetDragEnter(
-      CefDragDataCppToC_Unwrap(drag_data),
-      eventVal,
-      allowed_ops);
-}
-
-void CEF_CALLBACK browser_host_drag_target_drag_over(struct _cef_browser_host_t* self, const cef_mouse_event_t* event, cef_drag_operations_mask_t allowed_ops) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: event; type: simple_byref_const
-  DCHECK(event);
-  if (!event) {
-    return;
-  }
-
-  // Translate param: event; type: simple_byref_const
-  CefMouseEvent eventVal = event?*event:CefMouseEvent();
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->DragTargetDragOver(
-      eventVal,
-      allowed_ops);
-}
-
-void CEF_CALLBACK browser_host_drag_target_drag_leave(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->DragTargetDragLeave();
-}
-
-void CEF_CALLBACK browser_host_drag_target_drop(struct _cef_browser_host_t* self, const cef_mouse_event_t* event) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: event; type: simple_byref_const
-  DCHECK(event);
-  if (!event) {
-    return;
-  }
-
-  // Translate param: event; type: simple_byref_const
-  CefMouseEvent eventVal = event?*event:CefMouseEvent();
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->DragTargetDrop(
-      eventVal);
-}
-
-void CEF_CALLBACK browser_host_drag_source_ended_at(struct _cef_browser_host_t* self, int x, int y, cef_drag_operations_mask_t op) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->DragSourceEndedAt(
-      x,
-      y,
-      op);
-}
-
-void CEF_CALLBACK browser_host_drag_source_system_drag_ended(struct _cef_browser_host_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->DragSourceSystemDragEnded();
 }
 
 struct _cef_navigation_entry_t* CEF_CALLBACK browser_host_get_visible_navigation_entry(struct _cef_browser_host_t* self) {
@@ -1692,31 +1187,12 @@ CefBrowserHostCppToC::CefBrowserHostCppToC() {
   GetStruct()->get_navigation_entries = browser_host_get_navigation_entries;
   GetStruct()->replace_misspelling = browser_host_replace_misspelling;
   GetStruct()->add_word_to_dictionary = browser_host_add_word_to_dictionary;
-  GetStruct()->is_window_rendering_disabled = browser_host_is_window_rendering_disabled;
-  GetStruct()->was_resized = browser_host_was_resized;
-  GetStruct()->was_hidden = browser_host_was_hidden;
-  GetStruct()->notify_screen_info_changed = browser_host_notify_screen_info_changed;
-  GetStruct()->invalidate = browser_host_invalidate;
-  GetStruct()->send_external_begin_frame = browser_host_send_external_begin_frame;
   GetStruct()->send_key_event = browser_host_send_key_event;
   GetStruct()->send_mouse_click_event = browser_host_send_mouse_click_event;
   GetStruct()->send_mouse_move_event = browser_host_send_mouse_move_event;
   GetStruct()->send_mouse_wheel_event = browser_host_send_mouse_wheel_event;
-  GetStruct()->send_touch_event = browser_host_send_touch_event;
   GetStruct()->send_capture_lost_event = browser_host_send_capture_lost_event;
   GetStruct()->notify_move_or_resize_started = browser_host_notify_move_or_resize_started;
-  GetStruct()->get_windowless_frame_rate = browser_host_get_windowless_frame_rate;
-  GetStruct()->set_windowless_frame_rate = browser_host_set_windowless_frame_rate;
-  GetStruct()->ime_set_composition = browser_host_ime_set_composition;
-  GetStruct()->ime_commit_text = browser_host_ime_commit_text;
-  GetStruct()->ime_finish_composing_text = browser_host_ime_finish_composing_text;
-  GetStruct()->ime_cancel_composition = browser_host_ime_cancel_composition;
-  GetStruct()->drag_target_drag_enter = browser_host_drag_target_drag_enter;
-  GetStruct()->drag_target_drag_over = browser_host_drag_target_drag_over;
-  GetStruct()->drag_target_drag_leave = browser_host_drag_target_drag_leave;
-  GetStruct()->drag_target_drop = browser_host_drag_target_drop;
-  GetStruct()->drag_source_ended_at = browser_host_drag_source_ended_at;
-  GetStruct()->drag_source_system_drag_ended = browser_host_drag_source_system_drag_ended;
   GetStruct()->get_visible_navigation_entry = browser_host_get_visible_navigation_entry;
   GetStruct()->set_accessibility_state = browser_host_set_accessibility_state;
   GetStruct()->set_auto_resize_enabled = browser_host_set_auto_resize_enabled;

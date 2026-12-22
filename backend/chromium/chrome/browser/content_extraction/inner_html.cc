@@ -11,7 +11,7 @@
 #include "base/time/time.h"
 #include "content/public/browser/render_frame_host.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "third_party/blink/public/mojom/content_extraction/inner_html.mojom.h"
 
 namespace content_extraction {
@@ -32,7 +32,7 @@ class MojoHandler {
                                InnerHtmlCallback callback) {
     std::unique_ptr<MojoHandler> handler =
         base::WrapUnique(new MojoHandler(std::move(callback)));
-    host.GetRemoteInterfaces()->GetInterface(
+    host.BindRemoteInterface(
         handler->agent_.BindNewPipeAndPassReceiver());
     MojoHandler* handler_ptr = handler.get();
     handler_ptr->agent_->GetInnerHtml(

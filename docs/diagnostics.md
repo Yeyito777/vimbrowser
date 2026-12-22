@@ -15,7 +15,8 @@ chain was followed, or authentication caused an earlier timeout.
   last 16 operation metadata snapshots. No command arguments or responses are
   retained in history. `completed` means callback returned, not semantic success.
   Older operations, including unresolved ones, may fall outside the bounded
-  history. Commands not yet accepted from the kernel backlog are not counted.
+  history. Commands enter history when they reach the front of the serial
+  queue. Partially read and waiting requests are excluded.
 * `diagnose-tab TAB` uses the normal serial IPC/UI queue and returns only the
   exact tab's metadata, browser/main-frame presence and backend build identity.
   It does not renew activity leases. A valid frame or `loading:false` is **not**
@@ -38,9 +39,11 @@ valid protocol. After dispatch, socket closure does not undo or reliably cancel
 an operation. The server continues tracking it up to its 35-second deadline;
 late callbacks can change `timeout_outcome_unknown` to `completed` in bounded
 history. Client deadlines can be much shorter. Never blindly retry mutations.
-A two-second socket read/write timeout bounds idle/slow peers; partial commands
-are not executed after a read timeout. No in-flight operation cancellation or
-rollback guarantee is introduced.
+The transport allows two seconds for a complete request and two seconds
+between successful writes. Incomplete input cannot trigger an action.
+Once outstanding response buffers reach 16 MiB, the server waits for a
+reader to finish or time out before starting more UI work. Health checks
+remain available.
 
 ## Exact controls
 

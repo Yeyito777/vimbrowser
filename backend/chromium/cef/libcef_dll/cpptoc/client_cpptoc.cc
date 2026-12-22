@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f60a697850f120c880ab293885342caa28313b65$
+// $hash=6119d4870a5e3b3f7f8739845e089cbd060da6c9$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -27,7 +27,6 @@
 #include "libcef_dll/cpptoc/load_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/permission_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/print_handler_cpptoc.h"
-#include "libcef_dll/cpptoc/render_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/request_handler_cpptoc.h"
 
 namespace {
@@ -244,21 +243,6 @@ struct _cef_print_handler_t* CEF_CALLBACK client_get_print_handler(struct _cef_c
   return CefPrintHandlerCppToC_Wrap(_retval);
 }
 
-struct _cef_render_handler_t* CEF_CALLBACK client_get_render_handler(struct _cef_client_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefRenderHandler> _retval = CefClientCppToC::Get(self)->GetRenderHandler();
-
-  // Return type: refptr_same
-  return CefRenderHandlerCppToC_Wrap(_retval);
-}
-
 struct _cef_request_handler_t* CEF_CALLBACK client_get_request_handler(struct _cef_client_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -293,7 +277,6 @@ CefClientCppToC::CefClientCppToC() {
   GetStruct()->get_life_span_handler = client_get_life_span_handler;
   GetStruct()->get_load_handler = client_get_load_handler;
   GetStruct()->get_print_handler = client_get_print_handler;
-  GetStruct()->get_render_handler = client_get_render_handler;
   GetStruct()->get_request_handler = client_get_request_handler;
 }
 

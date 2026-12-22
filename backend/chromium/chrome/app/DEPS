@@ -25,7 +25,6 @@ include_rules = [
   "+components/devtools/devtools_pipe/devtools_pipe.h",
   "+components/externalauth",
   "+components/memory_system",
-  "+components/metrics/persistent_histograms.h",
   "+components/policy",
   "+components/safe_browsing/android",
   "+components/safe_browsing/buildflags.h",
@@ -49,9 +48,3 @@ include_rules = [
   "+third_party/breakpad/breakpad",
   "+third_party/crashpad/crashpad",
 ]
-
-specific_include_rules = {
-    "chrome_main_delegate_browsertest.cc": [
-        "+components/metrics/content/subprocess_metrics_provider.h",
-    ]
-}

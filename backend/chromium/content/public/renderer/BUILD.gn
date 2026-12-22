@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//content/public/common/features.gni")
 import("//media/media_options.gni")
 
 # See //content/BUILD.gn for how this works.
@@ -31,6 +30,7 @@ target(link_target_type, "renderer_sources") {
     "chrome_object_extensions_utils.h",
     "content_renderer_client.cc",
     "content_renderer_client.h",
+    "plugin_ax_tree_action_target_adapter.h",
     "render_accessibility.h",
     "render_frame.h",
     "render_frame_observer.cc",
@@ -76,10 +76,6 @@ target(link_target_type, "renderer_sources") {
     # include headers from each other.
     "//content/renderer",
   ]
-
-  if (enable_plugins) {
-    sources += [ "plugin_ax_tree_action_target_adapter.h" ]
-  }
 
   if (enable_library_cdms || is_win) {
     sources += [

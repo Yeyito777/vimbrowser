@@ -13,6 +13,7 @@
 #include "ui/gfx/color_utils.h"
 #include "ui/views/animation/ink_drop.h"
 #include "ui/views/controls/button/button.h"
+#include "ui/views/view_tracker.h"
 
 // Helpers for template boiler-plate.
 #define CEF_BUTTON_VIEW_T CEF_VIEW_VIEW_T
@@ -74,7 +75,12 @@ CEF_BUTTON_VIEW_T void CEF_BUTTON_VIEW_D::ButtonPressed(
     const ui::Event& event) {
   // Callback may trigger new animation state.
   if (ParentClass::cef_delegate()) {
+    // An action can close its overlay and destroy the originating button.
+    views::ViewTracker tracker(this);
     ParentClass::cef_delegate()->OnButtonPressed(GetCefButton());
+    if (!tracker.view()) {
+      return;
+    }
   }
   if (views::InkDrop::Get(this)->ink_drop_mode() !=
           views::InkDropHost::InkDropMode::OFF &&

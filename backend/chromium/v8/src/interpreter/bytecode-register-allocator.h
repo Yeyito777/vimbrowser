@@ -5,6 +5,7 @@
 #ifndef V8_INTERPRETER_BYTECODE_REGISTER_ALLOCATOR_H_
 #define V8_INTERPRETER_BYTECODE_REGISTER_ALLOCATOR_H_
 
+#include "src/interpreter/bytecode-register-optimizer.h"
 #include "src/interpreter/bytecode-register.h"
 
 namespace v8 {
@@ -14,20 +15,10 @@ namespace interpreter {
 // A class that allows the allocation of contiguous temporary registers.
 class BytecodeRegisterAllocator final {
  public:
-  // Enables observation of register allocation and free events.
-  class Observer {
-   public:
-    virtual ~Observer() = default;
-    virtual void RegisterAllocateEvent(Register reg) = 0;
-    virtual void RegisterListAllocateEvent(RegisterList reg_list) = 0;
-    virtual void RegisterListFreeEvent(RegisterList reg_list) = 0;
-    virtual void RegisterFreeEvent(Register reg_list) = 0;
-  };
-
   explicit BytecodeRegisterAllocator(int start_index)
       : next_register_index_(start_index),
         max_register_count_(start_index),
-        observer_(nullptr) {}
+        optimizer_(nullptr) {}
   ~BytecodeRegisterAllocator() = default;
   BytecodeRegisterAllocator(const BytecodeRegisterAllocator&) = delete;
   BytecodeRegisterAllocator& operator=(const BytecodeRegisterAllocator&) =
@@ -37,8 +28,8 @@ class BytecodeRegisterAllocator final {
   Register NewRegister() {
     Register reg(next_register_index_++);
     max_register_count_ = std::max(next_register_index_, max_register_count_);
-    if (observer_) {
-      observer_->RegisterAllocateEvent(reg);
+    if (optimizer_) {
+      optimizer_->RegisterAllocateEvent(reg);
     }
     return reg;
   }
@@ -48,8 +39,8 @@ class BytecodeRegisterAllocator final {
     RegisterList reg_list(next_register_index_, count);
     next_register_index_ += count;
     max_register_count_ = std::max(next_register_index_, max_register_count_);
-    if (observer_) {
-      observer_->RegisterListAllocateEvent(reg_list);
+    if (optimizer_) {
+      optimizer_->RegisterListAllocateEvent(reg_list);
     }
     return reg_list;
   }
@@ -79,16 +70,16 @@ class BytecodeRegisterAllocator final {
   void ReleaseRegisters(int register_index) {
     int count = next_register_index_ - register_index;
     next_register_index_ = register_index;
-    if (observer_) {
-      observer_->RegisterListFreeEvent(RegisterList(register_index, count));
+    if (optimizer_ && count != 0) {
+      optimizer_->RegisterListFreeEvent(RegisterList(register_index, count));
     }
   }
 
   // Release last allocated register
   void ReleaseRegister(Register reg) {
     DCHECK_EQ(next_register_index_ - 1, reg.index());
-    if (observer_) {
-      observer_->RegisterFreeEvent(reg);
+    if (optimizer_) {
+      optimizer_->RegisterFreeEvent(reg);
     }
     next_register_index_--;
   }
@@ -103,7 +94,9 @@ class BytecodeRegisterAllocator final {
     return RegisterList(0, next_register_index());
   }
 
-  void set_observer(Observer* observer) { observer_ = observer; }
+  void set_optimizer(BytecodeRegisterOptimizer* optimizer) {
+    optimizer_ = optimizer;
+  }
 
   int next_register_index() const { return next_register_index_; }
   int maximum_register_count() const { return max_register_count_; }
@@ -111,7 +104,7 @@ class BytecodeRegisterAllocator final {
  private:
   int next_register_index_;
   int max_register_count_;
-  Observer* observer_;
+  BytecodeRegisterOptimizer* optimizer_;
 };
 
 }  // namespace interpreter

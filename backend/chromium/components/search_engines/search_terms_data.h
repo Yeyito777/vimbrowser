@@ -18,17 +18,6 @@
 // they can be overridden in different contexts (e.g., on different platforms).
 class SearchTermsData {
  public:
-  // Enumeration of the known search or suggest request sources. These values
-  // are not persisted or used in histograms; thus can be freely changed.
-  enum class RequestSource {
-    SEARCHBOX,         // Omnibox or the NTP realbox. The default.
-    CROS_APP_LIST,     // Chrome OS app list searchbox.
-    NTP_MODULE,        // NTP modules.
-    LENS_OVERLAY,      // Lens Overlay searchboxes.
-    NTP_COMPOSEBOX,    // NTP or Lens Side Panel composebox.
-    NTP_ACTION_CHIPS,  // Suggestions retrieval for action chips in NTP.
-  };
-
   // Utility function that takes a snapshot of a different SearchTermsData
   // instance. This is used to access SearchTermsData off the UI thread, or to
   // copy the SearchTermsData for lifetime reasons.

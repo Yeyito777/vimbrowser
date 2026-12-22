@@ -24,6 +24,9 @@ class TabModel;
 // before navigation, including for prerender and preview. The Alloy delegate
 // owns adoption into a real tab and adds the profile's history writer there.
 class TabHelpers {
+ public:
+  static bool AreAttached(content::WebContents* web_contents);
+
  private:
   friend class CefBrowserPlatformDelegateAlloy;
   friend class prerender::ChromeNoStatePrefetchContentsDelegate;

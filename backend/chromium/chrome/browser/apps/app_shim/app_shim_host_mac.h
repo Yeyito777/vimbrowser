@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "base/callback_list.h"
 #include "base/files/file_path.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
@@ -16,7 +17,6 @@
 #include "base/threading/thread_checker.h"
 #include "chrome/browser/web_applications/os_integration/mac/app_shim_launch.h"
 #include "chrome/common/mac/app_shim.mojom.h"
-#include "components/metrics/histogram_child_process.h"
 #include "content/public/browser/scoped_accessibility_mode.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
@@ -36,8 +36,7 @@ class AppShimHostBootstrap;
 // This is the counterpart to AppShimController in
 // chrome/app/chrome_main_app_mode_mac.mm. The AppShimHost is owned by the
 // AppShimManager, which implements its client interface.
-class AppShimHost : public chrome::mojom::AppShimHost,
-                    public metrics::HistogramChildProcess {
+class AppShimHost : public chrome::mojom::AppShimHost {
  public:
   // The interface through which the AppShimHost interacts with
   // AppShimManager.
@@ -172,12 +171,6 @@ class AppShimHost : public chrome::mojom::AppShimHost,
   void NotificationPermissionStatusChanged(
       mac_notifications::mojom::PermissionStatus status) override;
 
-  // content::HistogramChildProcess:
-  void BindChildHistogramFetcherFactory(
-      mojo::PendingReceiver<metrics::mojom::ChildHistogramFetcherFactory>
-          factory) override;
-  bool IsWebiumRenderer() const override;
-
   // Weak, owns |this|.
   const raw_ptr<Client> client_;
 
@@ -199,14 +192,7 @@ class AppShimHost : public chrome::mojom::AppShimHost,
   base::FilePath profile_path_;
   const bool uses_remote_views_;
 
-  // Not a system-level PID, rather an ID assigned by content::ChildProcessHost
-  // used to identify this process when registering with
-  // metrics::SubprocessMetricsProvider.
-  const int child_process_host_id_;
-
-  // This holds the histogram allocator to be used for this app shim before it
-  // gets passed to the remote host when it finished launching.
-  std::unique_ptr<base::PersistentMemoryAllocator> histogram_allocator_;
+  base::CallbackListSubscription histogram_subscription_;
 
   // This class is only ever to be used on the UI thread.
   THREAD_CHECKER(thread_checker_);

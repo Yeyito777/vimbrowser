@@ -41,8 +41,6 @@ leveldb_proto::ProtoDatabaseProvider* ProfileKey::GetProtoDatabaseProvider() {
 
 void ProfileKey::SetProtoDatabaseProvider(
     leveldb_proto::ProtoDatabaseProvider* db_provider) {
-  // If started from reduced mode on Android, the db provider is set by
-  // both StartupData and ProfileImpl.
   DCHECK(!db_provider_ || db_provider_ == db_provider);
   db_provider_ = db_provider;
 }

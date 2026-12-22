@@ -18,6 +18,7 @@
 #include "a26_keyboard.h"
 #include "browser_client.h"
 #include "config.h"
+#include "sidebar_model.h"
 #include "include/base/cef_weak_ptr.h"
 #include "include/cef_request_context.h"
 #include "include/internal/vimbrowser_private_api.h"
@@ -81,10 +82,8 @@ class BrowserWindow final : public CefWindowDelegate,
   bool OnClientDoClose(BrowserClient* client);
   bool OnClientBeforePopup(BrowserClient* client,
                            CefRefPtr<BrowserClient> popup_client,
-                           int popup_id,
                            const std::string& target_url,
                            bool activate);
-  void OnClientBeforePopupAborted(BrowserClient* client, int popup_id);
   void OnNamedRequestContextInitialized(
       std::string context_name,
       CefRefPtr<CefRequestContext> request_context);
@@ -182,6 +181,8 @@ class BrowserWindow final : public CefWindowDelegate,
 
   bool OnKeyEvent(CefRefPtr<CefTextfield> textfield,
                   const CefKeyEvent& event) override;
+  bool OnTextfieldPressed(CefRefPtr<CefTextfield> textfield) override;
+  bool OnTextfieldWheel(CefRefPtr<CefTextfield> textfield, int delta) override;
   void OnAfterUserAction(CefRefPtr<CefTextfield> textfield) override;
   void OnButtonPressed(CefRefPtr<CefButton> button) override;
   void OnButtonStateChanged(CefRefPtr<CefButton> button) override;
@@ -217,40 +218,10 @@ class BrowserWindow final : public CefWindowDelegate,
     std::vector<CompletionItem> matches;
   };
 
-  enum class SidebarItemType {
-    kNone,
-    kParent,
-    kFolder,
-    kTab,
-  };
-
-  struct SidebarItemRef {
-    SidebarItemType type = SidebarItemType::kNone;
-    uint64_t id = 0;
-
-    bool operator==(const SidebarItemRef& other) const {
-      return type == other.type && id == other.id;
-    }
-  };
-
-  enum class SidebarRowKind {
-    kFolderHeader,
-    kSectionLabel,
-    kSeparator,
-    kEntry,
-  };
-
-  struct SidebarDisplayRow {
-    SidebarRowKind kind = SidebarRowKind::kEntry;
-    SidebarItemRef item;
-    size_t tab_index = static_cast<size_t>(-1);
-    std::string text;
-    bool selected = false;
-    bool active = false;
-    bool audible = false;
-    uint32_t audible_utf16_offset = 0;
-  };
-
+  using SidebarItemType = sidebar::ItemType;
+  using SidebarItemRef = sidebar::Item;
+  using SidebarRowKind = sidebar::RowKind;
+  using SidebarDisplayRow = sidebar::Row;
   using SidebarFolder = SavedSidebarFolder;
 
   enum class SidebarPromptPurpose {
@@ -270,10 +241,12 @@ class BrowserWindow final : public CefWindowDelegate,
     CefRefPtr<CefTextfield> row;
     SidebarRowKind kind = SidebarRowKind::kEntry;
     SidebarItemRef item;
-    size_t tab_index = 0;
     std::string text;
     cef_color_t text_color = 0;
     cef_color_t background_color = 0;
+    bool accent = false;
+    bool audible = false;
+    bool styled = false;
   };
 
   struct ClosedTab {
@@ -282,16 +255,6 @@ class BrowserWindow final : public CefWindowDelegate,
     uint64_t folder_id = 0;
     uint64_t sidebar_sort_order = 0;
     bool pinned = false;
-  };
-
-  struct PendingPopup {
-    CefRefPtr<BrowserClient> client;
-    int popup_id = 0;
-    std::string target_url;
-    bool activate = true;
-    uint64_t opener_tab_id = 0;
-    bool insert_after_opener = false;
-    std::string context;
   };
 
   struct MediaPermissionRequest {
@@ -398,6 +361,7 @@ class BrowserWindow final : public CefWindowDelegate,
   using ActivityTime = std::chrono::steady_clock::time_point;
   void ScheduleActivityExpiry();
   void ExpireTabActivity(ActivityTime wakeup);
+  void AdoptPopup(BrowserClient* client);
   void InsertPopupTab(CefRefPtr<CefBrowserView> popup_browser_view,
                       CefRefPtr<BrowserClient> popup_client,
                       std::string url,
@@ -494,16 +458,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void HandleNetworkExecuteIpcCommand(uint64_t tab_id,
                                       std::string encoded_payload,
                                       IpcReplyCallback reply);
-  void HandleNetworkWaitIpcCommand(uint64_t tab_id,
-                                   std::string url_prefix,
-                                   int timeout_ms,
-                                   uint64_t after_request_id,
-                                   IpcReplyCallback reply);
-  void PollNetworkWait(uint64_t tab_id,
-                       std::string url_prefix,
-                       uint64_t after_request_id,
-                       std::chrono::steady_clock::time_point deadline,
-                       IpcReplyCallback reply);
+  void ExpireNetworkWait(uint64_t tab_id, uint64_t ticket);
   void HandleScreenshotIpcCommand(uint64_t tab_id, IpcReplyCallback reply);
   std::string ArmFileChooserUpload(uint64_t tab_id,
                                    std::vector<std::string> paths);
@@ -567,9 +522,11 @@ class BrowserWindow final : public CefWindowDelegate,
   void Layout();
   bool RefreshSidebar();
   void ScheduleSidebarRefresh();
-  void RefreshSidebarForGeneration(uint64_t generation);
   void RefreshSidebarRow(size_t index);
+  bool MatchesSidebarSearch(const sidebar::Entry& entry,
+                            const std::string& query) const;
   std::vector<SidebarDisplayRow> BuildSidebarDisplayRows() const;
+  void StyleSidebarRow(SidebarRowViews& views);
   void EnsureSidebarSelection();
   void RevealTabInSidebar(size_t index);
   void MoveSidebarSelection(int delta);
@@ -701,17 +658,15 @@ class BrowserWindow final : public CefWindowDelegate,
   void SyncA26KeyboardForActivePage();
   void RestoreA26PageFocus(uint64_t generation, uint64_t tab_id);
   void UpdateCommandView();
-  void StartSidebarMouseWatcher();
-  void StopSidebarMouseWatcher();
-  void RunSidebarMouseWatcher();
-  void UpdateSidebarMouseBounds();
+  void StartA26TouchWatcher();
+  void StopA26TouchWatcher();
+  void RunA26TouchWatcher();
   void UpdateA26MouseBounds();
   void HandleA26MouseControl(size_t control_index);
   void HandleA26TouchScroll(int x, int y, int dx, int dy);
   void HandleA26PinchZoom(bool zoom_in);
   void FocusA26UrlFromTouch();
   void ClearA26ControlDedup(int control_id, uint64_t generation);
-  void HandleSidebarMouseRowClick(size_t row_index);
   void HandleSidebarMouseWheel(int direction);
   void UpdateModeIndicator();
   void SetShowModeIndicator(bool visible);
@@ -755,8 +710,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void HideNativeContextMenuViews();
   int NativeContextMenuWidth() const;
   int NativeContextMenuHeight() const;
-  void UpdateContextMenuMouseBounds(int x, int y, int width, int height);
-  void ClearContextMenuMouseBounds();
   void CopyContextImageToClipboard(CefRefPtr<CefBrowser> browser,
                                    const std::string& image_url);
 
@@ -784,7 +737,6 @@ class BrowserWindow final : public CefWindowDelegate,
   std::vector<ClosedTab> closed_tabs_;
   vim::LineEditState command_vim_;
   CommandAutocompleteState command_autocomplete_;
-  std::vector<PendingPopup> pending_popups_;
   std::vector<MediaPermissionRequest> queued_media_permissions_;
   std::optional<MediaPermissionRequest> active_media_permission_;
   Mode mode_ = Mode::kNormal;
@@ -832,7 +784,7 @@ class BrowserWindow final : public CefWindowDelegate,
   bool selection_sync_pending_ = false;
   bool state_save_pending_ = false;
   bool state_dirty_ = false;
-  uint64_t sidebar_refresh_generation_ = 0;
+  bool sidebar_refresh_pending_ = false;
   uint64_t status_output_generation_ = 0;
   uint64_t sidebar_delete_generation_ = 0;
   uint64_t a26_control_dedup_generation_ = 0;
@@ -840,22 +792,14 @@ class BrowserWindow final : public CefWindowDelegate,
   int a26_last_control_id_ = 0;
   uint64_t next_folder_id_ = 1;
   int page_search_browser_id_ = 0;
-  std::atomic<bool> sidebar_mouse_watcher_running_{false};
-  std::atomic<int> sidebar_mouse_screen_x_{0};
-  std::atomic<int> sidebar_mouse_screen_y_{0};
-  std::atomic<int> sidebar_mouse_width_{0};
-  std::atomic<int> sidebar_mouse_height_{0};
-  std::atomic<int> sidebar_mouse_row_count_{0};
-  std::atomic<unsigned long> sidebar_mouse_window_{0};
+  std::atomic<bool> a26_touch_running_{false};
+  std::atomic<bool> a26_menu_visible_{false};
+#if defined(__linux__)
+  int a26_touch_shutdown_[2] = {-1, -1};
+#endif
   std::atomic<int> a26_layout_width_{0};
   std::atomic<int> a26_layout_height_{0};
   std::atomic<unsigned long> a26_mouse_window_{0};
-  std::atomic<int> context_menu_mouse_screen_x_{0};
-  std::atomic<int> context_menu_mouse_screen_y_{0};
-  std::atomic<int> context_menu_mouse_width_{0};
-  std::atomic<int> context_menu_mouse_height_{0};
-  std::atomic<int> context_menu_mouse_row_count_{0};
-  std::atomic<unsigned long> context_menu_mouse_window_{0};
   int laid_out_content_width_ = 0;
   int laid_out_content_height_ = 0;
   TabStrip<Tab> tabs_;
@@ -943,9 +887,10 @@ class BrowserWindow final : public CefWindowDelegate,
   CefRefPtr<CefPanel> context_menu_panel_;
   std::vector<CefRefPtr<CefLabelButton>> context_menu_rows_;
   CefRefPtr<CefOverlayController> context_menu_overlay_;
-  std::thread sidebar_mouse_thread_;
+  std::thread a26_touch_thread_;
   std::unique_ptr<A26KeyboardClient> a26_keyboard_;
   std::unique_ptr<IpcServer> ipc_server_;
+  uint64_t network_wait_ticket_ = 0;
   uint64_t devtools_opener_tab_id_ = 0;
   bool devtools_visible_ = false;
 

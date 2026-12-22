@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=607b759fa36c671453fc0c00c3e0b0820c7e4b1d$
+// $hash=98660c7b556494de7e769dd620da7b030bdc8866$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -21,7 +21,7 @@
 
 // VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id, const CefString& target_url, const CefString& target_frame_name, WindowOpenDisposition target_disposition, bool user_gesture, const CefPopupFeatures& popupFeatures, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, bool* no_javascript_access) {
+NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& target_url, const CefString& target_frame_name, WindowOpenDisposition target_disposition, bool user_gesture, const CefPopupFeatures& popupFeatures, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, bool* no_javascript_access) {
   shutdown_checker::AssertNotShutdown();
 
   auto* _struct = GetStruct();
@@ -61,7 +61,6 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<
   int _retval = _struct->on_before_popup(_struct,
       CefBrowserCppToC_Wrap(browser),
       CefFrameCppToC_Wrap(frame),
-      popup_id,
       target_url.GetStruct(),
       target_frame_name.GetStruct(),
       target_disposition,
@@ -87,28 +86,6 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<
 
   // Return type: bool
   return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popup_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_before_popup_aborted) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_before_popup_aborted(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      popup_id);
 }
 
 NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(CefRefPtr<CefBrowser> browser, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, bool* use_default_window) {

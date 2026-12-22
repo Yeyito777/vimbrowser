@@ -507,7 +507,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void CopyImageAt(int x, int y) override;
   void SaveImageAt(int x, int y) override;
   RenderViewHost* GetRenderViewHost() const override;
-  service_manager::InterfaceProvider* GetRemoteInterfaces() override;
+  void BindRemoteInterface(mojo::GenericPendingReceiver receiver) override;
   blink::AssociatedInterfaceProvider* GetRemoteAssociatedInterfaces() override;
   content::PageVisibilityState GetVisibilityState() override;
   bool IsLastCommitIPAddressPubliclyRoutable() const override;
@@ -4675,8 +4675,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
 
   std::unique_ptr<blink::AssociatedInterfaceRegistry> associated_registry_;
-
-  std::unique_ptr<service_manager::InterfaceProvider> remote_interfaces_;
 
   // The object managing the accessibility tree for this frame.
   std::unique_ptr<ui::BrowserAccessibilityManager>

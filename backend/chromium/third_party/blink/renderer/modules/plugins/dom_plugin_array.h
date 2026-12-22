@@ -21,11 +21,11 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_PLUGINS_DOM_PLUGIN_ARRAY_H_
 #define THIRD_PARTY_BLINK_RENDERER_MODULES_PLUGINS_DOM_PLUGIN_ARRAY_H_
 
+#include <array>
+
 #include "third_party/blink/renderer/modules/plugins/dom_plugin.h"
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
-#include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 
 namespace blink {
@@ -46,16 +46,15 @@ class DOMPluginArray final : public ScriptWrappable {
 
   void refresh(bool reload);
 
-  // This function returns the "fixed" list of mime types, for the PDF viewer
-  // only.
-  HeapVector<Member<DOMMimeType>> GetFixedMimeTypeArray();
-  bool IsPdfViewerAvailable();
-
   void Trace(Visitor*) const override;
 
  private:
   Member<LocalDOMWindow> window_;
-  HeapVector<Member<DOMPlugin>> dom_plugins_;
+  // The HTML standard specifies these aliases for every built-in PDF viewer.
+  static constexpr std::array<const char*, 5> kNames = {
+      "PDF Viewer", "Chrome PDF Viewer", "Chromium PDF Viewer",
+      "Microsoft Edge PDF Viewer", "WebKit built-in PDF"};
+  std::array<Member<DOMPlugin>, kNames.size()> plugins_;
 };
 
 }  // namespace blink

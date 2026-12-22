@@ -42,7 +42,6 @@
 
 #include "include/cef_base.h"
 #include "include/cef_devtools_message_observer.h"
-#include "include/cef_drag_data.h"
 #include "include/cef_frame.h"
 #include "include/cef_image.h"
 #include "include/cef_navigation_entry.h"
@@ -302,40 +301,8 @@ class CefDownloadImageCallback : public virtual CefBaseRefCounted {
 /*--cef(source=library)--*/
 class CefBrowserHost : public virtual CefBaseRefCounted {
  public:
-  typedef cef_drag_operations_mask_t DragOperationsMask;
   typedef cef_file_dialog_mode_t FileDialogMode;
   typedef cef_mouse_button_type_t MouseButtonType;
-  typedef cef_paint_element_type_t PaintElementType;
-
-  ///
-  /// Create a new browser using the window parameters specified by
-  /// |windowInfo|. All values will be copied internally and the actual window
-  /// (if any) will be created on the UI thread. If |request_context| is empty
-  /// the global request context will be used. This method can be called on any
-  /// browser process thread and will not block.
-  ///
-  /*--cef(optional_param=client,optional_param=url,
-          optional_param=request_context)--*/
-  static bool CreateBrowser(const CefWindowInfo& windowInfo,
-                            CefRefPtr<CefClient> client,
-                            const CefString& url,
-                            const CefBrowserSettings& settings,
-                            CefRefPtr<CefRequestContext> request_context);
-
-  ///
-  /// Create a new browser using the window parameters specified by
-  /// |windowInfo|. If |request_context| is empty the global request context
-  /// will be used. This method can only be called on the browser process UI
-  /// thread.
-  ///
-  /*--cef(optional_param=client,optional_param=url,
-          optional_param=request_context)--*/
-  static CefRefPtr<CefBrowser> CreateBrowserSync(
-      const CefWindowInfo& windowInfo,
-      CefRefPtr<CefClient> client,
-      const CefString& url,
-      const CefBrowserSettings& settings,
-      CefRefPtr<CefRequestContext> request_context);
 
   ///
   /// Returns the browser (if any) with the specified identifier.
@@ -344,24 +311,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   static CefRefPtr<CefBrowser> GetBrowserByIdentifier(int browser_id);
 
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
-  ///
-  /// Returns true if the browser compositor has produced an FPS sample.
-  ///
-  /*--cef(added=experimental,capi_name=vimbrowser_browser_has_fps_sample)--*/
-  static bool VimbrowserBrowserHasFpsSample(int browser_id);
-
-  ///
-  /// Returns the browser compositor's current FPS sample.
-  ///
-  /*--cef(added=experimental,capi_name=vimbrowser_get_browser_fps)--*/
-  static double VimbrowserGetBrowserFps(int browser_id);
-
-  ///
-  /// Returns the browser compositor's current display refresh rate.
-  ///
-  /*--cef(added=experimental,capi_name=vimbrowser_get_browser_refresh_rate)--*/
-  static double VimbrowserGetBrowserRefreshRate(int browser_id);
-
   ///
   /// Returns true if the browser is currently audible.
   ///
@@ -755,67 +704,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   virtual void AddWordToDictionary(const CefString& word) = 0;
 
   ///
-  /// Returns true if window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual bool IsWindowRenderingDisabled() = 0;
-
-  ///
-  /// Notify the browser that the widget has been resized. The browser will
-  /// first call CefRenderHandler::GetViewRect to get the new size and then call
-  /// CefRenderHandler::OnPaint asynchronously with the updated regions. This
-  /// method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void WasResized() = 0;
-
-  ///
-  /// Notify the browser that it has been hidden or shown. Layouting and
-  /// CefRenderHandler::OnPaint notification will stop when the browser is
-  /// hidden. This method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void WasHidden(bool hidden) = 0;
-
-  ///
-  /// Notify the browser that screen information has changed. Updated
-  /// information will be sent to the renderer process to configure screen size
-  /// and position values used by CSS and JavaScript (window.deviceScaleFactor,
-  /// window.screenX/Y, window.outerWidth/Height, etc.). For background see
-  /// https://chromiumembedded.github.io/cef/general_usage#coordinate-systems
-  ///
-  /// This method is used with (a) windowless rendering and (b) windowed
-  /// rendering with external (client-provided) root window.
-  ///
-  /// With windowless rendering the browser will call
-  /// CefRenderHandler::GetScreenInfo, CefRenderHandler::GetRootScreenRect and
-  /// CefRenderHandler::GetViewRect. This simulates moving or resizing the root
-  /// window in the current display, moving the root window from one display to
-  /// another, or changing the properties of the current display.
-  ///
-  /// With windowed rendering the browser will call
-  /// CefDisplayHandler::GetRootWindowScreenRect and use the associated
-  /// display properties.
-  ///
-  /*--cef()--*/
-  virtual void NotifyScreenInfoChanged() = 0;
-
-  ///
-  /// Invalidate the view. The browser will call CefRenderHandler::OnPaint
-  /// asynchronously. This method is only used when window rendering is
-  /// disabled.
-  ///
-  /*--cef()--*/
-  virtual void Invalidate(PaintElementType type) = 0;
-
-  ///
-  /// Issue a BeginFrame request to Chromium.  Only valid when
-  /// CefWindowInfo::external_begin_frame_enabled is set to true.
-  ///
-  /*--cef()--*/
-  virtual void SendExternalBeginFrame() = 0;
-
-  ///
   /// Send a key event to the browser.
   ///
   /*--cef()--*/
@@ -843,20 +731,12 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   /// Send a mouse wheel event to the browser. The |x| and |y| coordinates are
   /// relative to the upper-left corner of the view. The |deltaX| and |deltaY|
   /// values represent the movement delta in the X and Y directions
-  /// respectively. In order to scroll inside select popups with window
-  /// rendering disabled CefRenderHandler::GetScreenPoint should be implemented
-  /// properly.
+  /// respectively.
   ///
   /*--cef()--*/
   virtual void SendMouseWheelEvent(const CefMouseEvent& event,
                                    int deltaX,
                                    int deltaY) = 0;
-
-  ///
-  /// Send a touch event to the browser for a windowless browser.
-  ///
-  /*--cef()--*/
-  virtual void SendTouchEvent(const CefTouchEvent& event) = 0;
 
   ///
   /// Send a capture lost event to the browser.
@@ -870,156 +750,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual void NotifyMoveOrResizeStarted() = 0;
-
-  ///
-  /// Returns the maximum rate in frames per second (fps) that
-  /// CefRenderHandler::OnPaint will be called for a windowless browser. The
-  /// actual fps may be lower if the browser cannot generate frames at the
-  /// requested rate. The minimum value is 1 and the default value is 30. This
-  /// method can only be called on the UI thread.
-  ///
-  /*--cef()--*/
-  virtual int GetWindowlessFrameRate() = 0;
-
-  ///
-  /// Set the maximum rate in frames per second (fps) that CefRenderHandler::
-  /// OnPaint will be called for a windowless browser. The actual fps may be
-  /// lower if the browser cannot generate frames at the requested rate. The
-  /// minimum value is 1 and the default value is 30. Can also be set at browser
-  /// creation via CefBrowserSettings.windowless_frame_rate.
-  ///
-  /*--cef()--*/
-  virtual void SetWindowlessFrameRate(int frame_rate) = 0;
-
-  ///
-  /// Begins a new composition or updates the existing composition. Blink has a
-  /// special node (a composition node) that allows the input method to change
-  /// text without affecting other DOM nodes. |text| is the optional text that
-  /// will be inserted into the composition node. |underlines| is an optional
-  /// set of ranges that will be underlined in the resulting text.
-  /// |replacement_range| is an optional range of the existing text that will be
-  /// replaced. |selection_range| is an optional range of the resulting text
-  /// that will be selected after insertion or replacement. The
-  /// |replacement_range| value is only used on OS X.
-  ///
-  /// This method may be called multiple times as the composition changes. When
-  /// the client is done making changes the composition should either be
-  /// canceled or completed. To cancel the composition call
-  /// ImeCancelComposition. To complete the composition call either
-  /// ImeCommitText or ImeFinishComposingText. Completion is usually signaled
-  /// when:
-  ///
-  /// 1. The client receives a WM_IME_COMPOSITION message with a GCS_RESULTSTR
-  ///    flag (on Windows), or;
-  /// 2. The client receives a "commit" signal of GtkIMContext (on Linux), or;
-  /// 3. insertText of NSTextInput is called (on Mac).
-  ///
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef(optional_param=text, optional_param=underlines)--*/
-  virtual void ImeSetComposition(
-      const CefString& text,
-      const std::vector<CefCompositionUnderline>& underlines,
-      const CefRange& replacement_range,
-      const CefRange& selection_range) = 0;
-
-  ///
-  /// Completes the existing composition by optionally inserting the specified
-  /// |text| into the composition node. |replacement_range| is an optional range
-  /// of the existing text that will be replaced. |relative_cursor_pos| is where
-  /// the cursor will be positioned relative to the current cursor position. See
-  /// comments on ImeSetComposition for usage. The |replacement_range| and
-  /// |relative_cursor_pos| values are only used on OS X.
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef(optional_param=text)--*/
-  virtual void ImeCommitText(const CefString& text,
-                             const CefRange& replacement_range,
-                             int relative_cursor_pos) = 0;
-
-  ///
-  /// Completes the existing composition by applying the current composition
-  /// node contents. If |keep_selection| is false the current selection, if any,
-  /// will be discarded. See comments on ImeSetComposition for usage. This
-  /// method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void ImeFinishComposingText(bool keep_selection) = 0;
-
-  ///
-  /// Cancels the existing composition and discards the composition node
-  /// contents without applying them. See comments on ImeSetComposition for
-  /// usage.
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void ImeCancelComposition() = 0;
-
-  ///
-  /// Call this method when the user drags the mouse into the web view (before
-  /// calling DragTargetDragOver/DragTargetLeave/DragTargetDrop).
-  /// |drag_data| should not contain file contents as this type of data is not
-  /// allowed to be dragged into the web view. File contents can be removed
-  /// using CefDragData::ResetFileContents (for example, if |drag_data| comes
-  /// from CefRenderHandler::StartDragging). This method is only used when
-  /// window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void DragTargetDragEnter(CefRefPtr<CefDragData> drag_data,
-                                   const CefMouseEvent& event,
-                                   DragOperationsMask allowed_ops) = 0;
-
-  ///
-  /// Call this method each time the mouse is moved across the web view during
-  /// a drag operation (after calling DragTargetDragEnter and before calling
-  /// DragTargetDragLeave/DragTargetDrop).
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void DragTargetDragOver(const CefMouseEvent& event,
-                                  DragOperationsMask allowed_ops) = 0;
-
-  ///
-  /// Call this method when the user drags the mouse out of the web view (after
-  /// calling DragTargetDragEnter).
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void DragTargetDragLeave() = 0;
-
-  ///
-  /// Call this method when the user completes the drag operation by dropping
-  /// the object onto the web view (after calling DragTargetDragEnter).
-  /// The object being dropped is |drag_data|, given as an argument to
-  /// the previous DragTargetDragEnter call.
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void DragTargetDrop(const CefMouseEvent& event) = 0;
-
-  ///
-  /// Call this method when the drag operation started by a
-  /// CefRenderHandler::StartDragging call has ended either in a drop or
-  /// by being cancelled. |x| and |y| are mouse coordinates relative to the
-  /// upper-left corner of the view. If the web view is both the drag source
-  /// and the drag target then all DragTarget* methods should be called before
-  /// DragSource* mthods.
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void DragSourceEndedAt(int x, int y, DragOperationsMask op) = 0;
-
-  ///
-  /// Call this method when the drag operation started by a
-  /// CefRenderHandler::StartDragging call has completed. This method may be
-  /// called immediately without first calling DragSourceEndedAt to cancel a
-  /// drag operation. If the web view is both the drag source and the drag
-  /// target then all DragTarget* methods should be called before DragSource*
-  /// mthods.
-  /// This method is only used when window rendering is disabled.
-  ///
-  /*--cef()--*/
-  virtual void DragSourceSystemDragEnded() = 0;
 
   ///
   /// Returns the current visible navigation entry for this browser. This method
@@ -1046,13 +776,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   /// the client can handle the @"AXEnhancedUserInterface" accessibility
   /// attribute to detect VoiceOver state changes and on Windows the client can
   /// handle WM_GETOBJECT with OBJID_CLIENT to detect accessibility readers.
-  ///
-  /// For windowless browsers accessibility will be enabled in TreeOnly mode
-  /// (which corresponds to kAccessibilityModeWebContentsOnly in Chromium). In
-  /// this mode renderer accessibility is enabled, the full tree is computed,
-  /// and events are passed to CefAccessibiltyHandler, but platform
-  /// accessibility objects are not created. The client may implement platform
-  /// accessibility objects using CefAccessibiltyHandler callbacks if desired.
   ///
   /*--cef()--*/
   virtual void SetAccessibilityState(cef_state_t accessibility_state) = 0;

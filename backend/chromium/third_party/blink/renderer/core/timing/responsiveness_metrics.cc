@@ -573,7 +573,6 @@ void ResponsivenessMetrics::ReportToMetrics(PerformanceEventTiming* entry) {
           ? UserInteractionType::kTapOrClick
           : UserInteractionType::kKeyboard;
 
-  NotifyUserInteraction(window, *entry);
   RecordUserInteractionTracing(window, interaction_type, *entry);
 
   // For Histogram convenience, we only report "unique" interaction durations.
@@ -594,28 +593,6 @@ void ResponsivenessMetrics::ReportToMetrics(PerformanceEventTiming* entry) {
   if (!reported_interactions_in_frame_.Contains(key)) {
     reported_interactions_in_frame_.emplace_back(key);
     RecordUserInteractionHistograms(interaction_type, *entry);
-  }
-}
-
-void ResponsivenessMetrics::NotifyUserInteraction(
-    LocalDOMWindow* window,
-    const PerformanceEventTiming& entry) {
-  const auto* reporting_info = entry.GetEventTimingReportingInfo();
-  base::TimeTicks event_start = reporting_info->creation_time;
-  base::TimeTicks event_end = entry.GetEndTime();
-  base::TimeTicks event_queued_main_thread =
-      reporting_info->enqueued_to_main_thread_time;
-  base::TimeTicks event_commit_finish = reporting_info->commit_finish_time;
-  base::TimeDelta duration = event_end - event_start;
-
-  uint32_t interaction_offset = entry.GetInteractionIdInfo()->offset;
-
-  if (!event_start.is_null() && duration.InMilliseconds() >= 0) {
-    if (window->GetFrame()) {
-      window->GetFrame()->Client()->DidObserveUserInteraction(
-          event_start, event_queued_main_thread, event_commit_finish, event_end,
-          interaction_offset);
-    }
   }
 }
 

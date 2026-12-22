@@ -3798,12 +3798,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
       params.main_frame_name, GetOpener(), primary_main_frame_policy,
       base::UnguessableToken::Create());
 
-  if (params.view && params.delegate_view) {
-    view_.reset(params.view);
-    render_view_host_delegate_view_ = params.delegate_view;
-  }
-
-  if (!view_) {
   std::unique_ptr<WebContentsViewDelegate> delegate =
       GetContentClient()->browser()->GetWebContentsViewDelegate(this);
 
@@ -3813,7 +3807,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
   } else {
     view_ = CreateWebContentsView(this, std::move(delegate),
                                   &render_view_host_delegate_view_);
-  }
   }
   CHECK(render_view_host_delegate_view_);
   CHECK(view_.get());
@@ -4885,7 +4878,8 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     const mojom::CreateNewWindowParams& params,
     bool is_new_browsing_instance,
     bool has_user_gesture,
-    SessionStorageNamespace* session_storage_namespace) {
+    SessionStorageNamespace* session_storage_namespace,
+    WindowCreatedCallback on_created) {
   TRACE_EVENT2("browser,content,navigation", "WebContentsImpl::CreateNewWindow",
                "opener", opener, "params", params);
   DCHECK(opener);
@@ -4997,15 +4991,6 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     create_params.picture_in_picture_options = *(params.pip_options);
   }
 
-  if (delegate_) {
-    delegate_->GetCustomWebContentsView(this,
-                                        params.target_url,
-                                        render_process_id,
-                                        opener->GetRoutingID(),
-                                        &create_params.view,
-                                        &create_params.delegate_view);
-  }
-
   // Check whether there is an available prerendered page for this navigation if
   // this is not for guest. If it exists, take WebContents pre-created for
   // hosting the prerendered page instead of creating new WebContents.
@@ -5089,7 +5074,9 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     AddWebContentsDestructionObserver(new_contents_impl);
   }
 
-  if (delegate_) {
+  if (delegate_ && on_created) {
+    std::move(on_created).Run(this, new_contents_impl);
+  } else if (delegate_) {
     delegate_->WebContentsCreated(this, render_process_id,
                                   opener->GetRoutingID(), params.frame_name,
                                   params.target_url, new_contents_impl);

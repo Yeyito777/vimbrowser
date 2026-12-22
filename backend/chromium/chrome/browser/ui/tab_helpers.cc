@@ -47,7 +47,6 @@
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/recently_audible_helper.h"
 #include "chrome/browser/ui/sad_tab_helper.h"
-#include "chrome/browser/ui/tab_contents/core_tab_helper.h"
 #include "chrome/browser/ui/tab_dialogs.h"
 #include "chrome/browser/ui/views/tab_sharing/tab_capture_contents_border_helper.h"
 #include "chrome/browser/ui/webui_browser/webui_browser.h"
@@ -102,8 +101,13 @@ const char kTabContentsAttachedTabHelpersUserDataKey[] =
 }  // namespace
 
 // static
+bool TabHelpers::AreAttached(WebContents* web_contents) {
+  return web_contents->GetUserData(&kTabContentsAttachedTabHelpersUserDataKey);
+}
+
+// static
 void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
-  if (web_contents->GetUserData(&kTabContentsAttachedTabHelpersUserDataKey)) {
+  if (AreAttached(web_contents)) {
     return;
   }
   web_contents->SetUserData(&kTabContentsAttachedTabHelpersUserDataKey,
@@ -135,7 +139,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   content_settings::PageSpecificContentSettings::CreateForWebContents(
       web_contents,
       std::make_unique<PageSpecificContentSettingsDelegate>(web_contents));
-  CoreTabHelper::CreateForWebContents(web_contents);
   ExternalProtocolObserver::CreateForWebContents(web_contents);
   favicon::CreateContentFaviconDriverForWebContents(web_contents);
   FileSystemAccessPermissionRequestManager::CreateForWebContents(web_contents);

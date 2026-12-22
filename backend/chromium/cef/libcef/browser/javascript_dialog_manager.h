@@ -58,8 +58,6 @@ class CefJavaScriptDialogManager : public content::JavaScriptDialogManager {
 
   bool InitializeRunner();
 
-  bool CanUseChromeDialogs() const;
-
   // CefBrowserHostBase pointer is guaranteed to outlive this object.
   const raw_ptr<CefBrowserHostBase> browser_;
 

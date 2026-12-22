@@ -7,7 +7,7 @@
 #include <optional>
 
 #include "content/public/browser/render_frame_host.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 
 namespace content::webid {
 
@@ -123,7 +123,7 @@ std::optional<blink::mojom::IdentityProviderGetParametersPtr> Parse(
 }  // namespace
 
 DocumentMetadata::DocumentMetadata(RenderFrameHost* rfh) {
-  rfh->GetRemoteInterfaces()->GetInterface(
+  rfh->BindRemoteInterface(
       metadata_remote_.BindNewPipeAndPassReceiver());
 }
 

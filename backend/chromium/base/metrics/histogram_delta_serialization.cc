@@ -4,15 +4,16 @@
 
 #include "base/metrics/histogram_delta_serialization.h"
 
+#include <utility>
+
 #include "base/containers/span.h"
 #include "base/logging.h"
 #include "base/metrics/histogram.h"
 #include "base/metrics/histogram_base.h"
+#include "base/metrics/histogram_samples.h"
 #include "base/metrics/histogram_snapshot_manager.h"
 #include "base/metrics/statistics_recorder.h"
-#include "base/numerics/safe_conversions.h"
 #include "base/pickle.h"
-#include "base/values.h"
 
 namespace base {
 
@@ -20,9 +21,8 @@ namespace {
 
 // Create or find existing histogram and add the samples from pickle.
 // Silently returns when seeing any data problem in the pickle.
-void DeserializeHistogramAndAddSamples(PickleIterator* iter,
-                                       HistogramBase::NameMapper mapper) {
-  HistogramBase* histogram = DeserializeHistogramInfo(iter, std::move(mapper));
+void DeserializeHistogramAndAddSamples(PickleIterator* iter) {
+  HistogramBase* histogram = DeserializeHistogramInfo(iter, {});
   if (!histogram) {
     return;
   }
@@ -35,46 +35,37 @@ void DeserializeHistogramAndAddSamples(PickleIterator* iter,
   histogram->AddSamplesFromPickle(iter);
 }
 
+class DeltaWriter final : public HistogramSnapshotManager {
+ public:
+  std::vector<std::string> deltas;
+
+ private:
+  void RecordDelta(const HistogramBase& histogram,
+                   const HistogramSamples& snapshot) override {
+    DCHECK_NE(0, snapshot.TotalCount());
+    Pickle pickle;
+    histogram.SerializeInfo(&pickle);
+    snapshot.Serialize(&pickle);
+    deltas.emplace_back(pickle.AsStringView());
+  }
+};
+
 }  // namespace
 
-HistogramDeltaSerialization::~HistogramDeltaSerialization() = default;
-
-void HistogramDeltaSerialization::PrepareAndSerializeDeltas(
-    std::vector<std::string>* serialized_deltas,
-    bool include_persistent) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  serialized_deltas_ = serialized_deltas;
-  // Note: Before serializing, we set the kIPCSerializationSourceFlag for all
-  // the histograms, so that the receiving process can distinguish them from the
-  // local histograms.
-  StatisticsRecorder::PrepareDeltas(include_persistent,
+std::vector<std::string> SerializeHistogramDeltas() {
+  DeltaWriter writer;
+  // Mark sources so single-process mode never counts the same samples twice.
+  StatisticsRecorder::PrepareDeltas(/*include_persistent=*/false,
                                     Histogram::kIPCSerializationSourceFlag,
-                                    Histogram::kNoFlags, this);
-  serialized_deltas_ = nullptr;
+                                    Histogram::kNoFlags, &writer);
+  return std::move(writer.deltas);
 }
 
-// static
-void HistogramDeltaSerialization::DeserializeAndAddSamples(
-    const std::vector<std::string>& serialized_deltas,
-    HistogramBase::NameMapper mapper) {
-  for (const std::string& serialized_delta : serialized_deltas) {
-    PickleIterator iter =
-        PickleIterator::WithData(as_byte_span(serialized_delta));
-    DeserializeHistogramAndAddSamples(&iter, mapper);
+void MergeHistogramDeltas(const std::vector<std::string>& deltas) {
+  for (const auto& delta : deltas) {
+    auto iter = PickleIterator::WithData(as_byte_span(delta));
+    DeserializeHistogramAndAddSamples(&iter);
   }
-}
-
-void HistogramDeltaSerialization::RecordDelta(
-    const HistogramBase& histogram,
-    const HistogramSamples& snapshot) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  DCHECK_NE(0, snapshot.TotalCount());
-
-  Pickle pickle;
-  histogram.SerializeInfo(&pickle);
-  snapshot.Serialize(&pickle);
-  serialized_deltas_->emplace_back(pickle.AsStringView());
 }
 
 }  // namespace base

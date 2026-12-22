@@ -12,7 +12,7 @@
 
 namespace sync_preferences {
 
-class PrefModelAssociatorClient;
+enum class MergeBehavior;
 
 namespace helper {
 
@@ -31,10 +31,7 @@ base::DictValue MergeDictionaryValues(const base::DictValue& local_value,
 // the result. If there is a conflict, the server value takes precedence. Note
 // that only certain preferences will actually be merged, all others will
 // return a copy of the server value.
-// Note: `client` can NULL in some tests, in which case `server_value` is
-// returned.
-base::Value MergePreference(const PrefModelAssociatorClient* client,
-                            std::string_view pref_name,
+base::Value MergePreference(MergeBehavior behavior,
                             const base::Value& local_value,
                             const base::Value& server_value);
 

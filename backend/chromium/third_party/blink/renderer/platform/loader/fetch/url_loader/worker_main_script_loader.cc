@@ -64,8 +64,7 @@ void WorkerMainScriptLoader::Start(
       request_id_, GURL(initial_request_url_),
       initial_request_.HttpMethod().Latin1(),
       WebStringToGURL(WebString(initial_request_.ReferrerString())),
-      initial_request_.GetRequestDestination(), net::HIGHEST,
-      /*is_ad_resource=*/false);
+      initial_request_.GetRequestDestination(), net::HIGHEST);
 
   if (!worker_main_script_load_params->redirect_responses.empty()) {
     HandleRedirections(worker_main_script_load_params->redirect_infos,
