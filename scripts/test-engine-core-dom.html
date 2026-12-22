@@ -175,6 +175,40 @@ function reflow(cycles) {
   return [times, [metrics[0], metrics[1], app.offsetHeight]];
 }
 
+// Grow the line buffer through several reallocations, then reuse it for
+// short lines. Keep a live selection across ruby, bidi runs and atomic boxes.
+function complexLines() {
+  app.style.width = '800px';
+  app.innerHTML = '<div style="float:left;width:27px;height:34px"></div>' +
+    '<div style="font:14px/24px serif">' +
+    '<i>a</i><b>b</b>'.repeat(32) + '<br>z<br>' +
+    '<ruby>漢<rt>かん</rt>字<rt>じ</rt></ruby> <bdi>אבג ث</bdi> ' +
+    '<span style="display:inline-block">ok</span> '.repeat(6) + '</div>';
+  const row = app.lastChild;
+  const range = new Range();
+  range.setStart(row.firstChild.firstChild, 0);
+  range.setEndAfter(row.lastElementChild);
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  const selected = selection.toString();
+  const inspect = () => {
+    const rects = Array.from(range.getClientRects(), rect);
+    verify(rects.length > 64 && selection.toString() === selected, 'mixed inline selection');
+    return [row.offsetHeight, rects];
+  };
+  const wide = inspect();
+  app.style.width = '180px';
+  const narrow = inspect();
+  verify(narrow[0] > wide[0], 'mixed inline wrapping');
+  row.dir = 'rtl';
+  const rtl = inspect();
+  row.removeAttribute('dir');
+  app.style.width = '800px';
+  verify(JSON.stringify(inspect()) === JSON.stringify(wide), 'mixed inline restoration');
+  return [wide, narrow, rtl];
+}
+
 function shapedGraphics() {
   app.innerHTML = '<canvas width="560" height="180"></canvas>' +
     '<svg width="550" height="60"><text x="3" y="30" textLength="400" lengthAdjust="spacingAndGlyphs">' +
