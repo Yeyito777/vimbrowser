@@ -8,6 +8,7 @@
 #include <memory>
 #include <string_view>
 
+#include "base/memory/raw_span.h"
 #include "base/observer_list.h"
 #include "base/values.h"
 #include "components/prefs/pref_store.h"
@@ -44,9 +45,15 @@ class COMPONENTS_PREFS_EXPORT DefaultPrefStore : public PrefStore {
   const_iterator end() const;
 
  private:
+  friend class PrefRegistry;
+
   ~DefaultPrefStore() override;
 
-  PrefValueMap prefs_;
+  // Explicit defaults win over this sorted, process-lifetime table. Only
+  // enumeration needs an owning map entry for every registered preference.
+  void MaterializeForIteration() const;
+  mutable base::raw_span<const std::string_view> shared_empty_strings_;
+  mutable PrefValueMap prefs_;
 
   base::ObserverList<PrefStore::Observer, true> observers_;
 };

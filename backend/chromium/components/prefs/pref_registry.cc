@@ -4,11 +4,13 @@
 
 #include "components/prefs/pref_registry.h"
 
+#include <algorithm>
 #include <ostream>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include "base/check.h"
 #include "base/check_op.h"
 #include "base/values.h"
 #include "components/prefs/default_pref_store.h"
@@ -27,8 +29,21 @@ uint32_t PrefRegistry::GetRegistrationFlags(std::string_view pref_name) const {
 std::optional<PrefRegistry::RegisteredPrefType>
 PrefRegistry::GetRegisteredPrefType(std::string_view pref_name) const {
   const auto& it = registration_types_.find(pref_name);
-  return it != registration_types_.end() ? std::make_optional(it->second)
-                                         : std::nullopt;
+  if (it != registration_types_.end()) {
+    return it->second;
+  }
+  if (defaults_->GetValue(pref_name, nullptr)) {
+    return RegisteredPrefType::kOther;
+  }
+  return std::nullopt;
+}
+
+void PrefRegistry::RegisterSharedEmptyStringPrefs(
+    base::span<const std::string_view> names) {
+  CHECK(defaults_->shared_empty_strings_.empty());
+  DCHECK(std::ranges::is_sorted(names));
+  DCHECK(std::ranges::adjacent_find(names) == names.end());
+  defaults_->shared_empty_strings_ = names;
 }
 
 scoped_refptr<PrefStore> PrefRegistry::defaults() {
@@ -74,7 +89,10 @@ void PrefRegistry::RegisterPreference(std::string_view path,
     registration_flags_.insert_or_assign(path, flags);
   }
 
-  registration_types_.insert_or_assign(path, type);
+  // The defaults store already records registration for ordinary prefs.
+  if (type != RegisteredPrefType::kOther) {
+    registration_types_.insert_or_assign(path, type);
+  }
 
   OnPrefRegistered(path, flags);
 }

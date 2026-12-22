@@ -44,3 +44,13 @@ executable("vimbrowser_mojo_check") {
     "//mojo/public/mojom/base",
   ]
 }
+
+# Opt in with --root-pattern=//:vimbrowser_prefs_check.
+executable("vimbrowser_prefs_check") {
+  testonly = true
+  sources = [ "vimbrowser_prefs_check.cc" ]
+  deps = [
+    "//base",
+    "//components/prefs",
+  ]
+}
