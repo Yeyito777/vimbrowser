@@ -86,7 +86,10 @@ class MaglevCompilationInfo final {
   }
   V8_EXPORT_PRIVATE ~MaglevCompilationInfo();
 
-  Zone* zone() { return &zone_; }
+  // Graph allocations normally live with the job. A background job that
+  // finishes code creation in Execute can scope them to that call instead.
+  class GraphZoneScope;
+  Zone* zone() { return active_zone_; }
   compiler::JSHeapBroker* broker() const { return broker_; }
   MaglevCompilationUnit* toplevel_compilation_unit() const {
     return toplevel_compilation_unit_;
@@ -104,6 +107,13 @@ class MaglevCompilationInfo final {
 
   bool is_tracing_enabled() const { return is_tracing_enabled_; }
 
+  bool needs_graph_labeller() const {
+#ifdef ALWAYS_MAGLEV_GRAPH_LABELLER
+    return true;
+#else
+    return is_tracing_enabled() || collect_source_positions();
+#endif
+  }
   bool has_graph_labeller() const { return !!graph_labeller_; }
   void set_graph_labeller(MaglevGraphLabeller* graph_labeller);
   MaglevGraphLabeller* graph_labeller() const {
@@ -162,6 +172,7 @@ class MaglevCompilationInfo final {
   friend compiler::JSHeapBroker;
 
   Zone zone_;
+  Zone* active_zone_ = &zone_;
   compiler::JSHeapBroker* broker_;
   // Must be initialized late since it requires an initialized heap broker.
   MaglevCompilationUnit* toplevel_compilation_unit_ = nullptr;

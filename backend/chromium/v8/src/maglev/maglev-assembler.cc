@@ -9,7 +9,7 @@
 #include "src/codegen/register.h"
 #include "src/codegen/reglist.h"
 #include "src/maglev/maglev-assembler-inl.h"
-#include "src/maglev/maglev-code-generator.h"
+#include "src/maglev/maglev-compilation-info.h"
 #include "src/numbers/conversions.h"
 #include "src/objects/fixed-array.h"
 #include "src/objects/instance-type.h"

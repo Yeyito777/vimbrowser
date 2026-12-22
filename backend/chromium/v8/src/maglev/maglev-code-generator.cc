@@ -13,9 +13,11 @@
 #include "src/codegen/compiler.h"
 #include "src/codegen/interface-descriptors-inl.h"
 #include "src/codegen/interface-descriptors.h"
+#include "src/codegen/maglev-safepoint-table.h"
 #include "src/codegen/register.h"
 #include "src/codegen/reglist.h"
 #include "src/codegen/safepoint-table.h"
+#include "src/codegen/source-position-table.h"
 #include "src/codegen/source-position.h"
 #include "src/common/globals.h"
 #include "src/compiler/backend/instruction.h"
@@ -1714,10 +1716,77 @@ class MaglevFrameTranslationBuilder {
 
 }  // namespace
 
+class MaglevCodeGenerator::Assembly final {
+ public:
+  Assembly(MaglevCodeGenerator& result, LocalIsolate* isolate,
+           MaglevCompilationInfo* compilation_info, Graph* graph);
+
+  V8_NODISCARD bool Assemble();
+  MaybeHandle<Code> BuildCodeObject(LocalIsolate* local_isolate);
+
+ private:
+  V8_NODISCARD bool EmitCode();
+  void EmitDeferredCode();
+  V8_NODISCARD bool EmitDeopts();
+  void EmitExceptionHandlerTrampolines();
+  void EmitMetadata();
+  void RecordInlinedFunctions();
+
+  GlobalHandleVector<Map> CollectRetainedMaps(DirectHandle<Code> code);
+  Handle<DeoptimizationData> GenerateDeoptimizationData(
+      LocalIsolate* local_isolate);
+
+  int stack_slot_count() const { return code_gen_state_.stack_slots(); }
+  int stack_slot_count_with_fixed_frame() const {
+    return stack_slot_count() + StandardFrameConstants::kFixedSlotCount;
+  }
+  uint16_t parameter_count() const { return code_gen_state_.parameter_count(); }
+
+  MaglevAssembler* masm() { return &masm_; }
+
+  MaglevCodeGenerator& result_;
+  LocalIsolate* local_isolate_;
+  MaglevSafepointTableBuilder safepoint_table_builder_;
+  FrameTranslationBuilder frame_translation_builder_;
+  SourcePositionTableBuilder source_position_table_builder_;
+  MaglevCodeGenState code_gen_state_;
+  MaglevAssembler masm_;
+  Graph* const graph_;
+
+  int deopt_exit_start_offset_ = -1;
+  int handler_table_offset_ = 0;
+  int inlined_function_count_ = 0;
+
+  bool code_gen_succeeded_ = false;
+
+  IndirectHandle<DeoptimizationData> deopt_data_;
+  bool is_context_specialized_;
+  Zone* zone_;
+};
+
 MaglevCodeGenerator::MaglevCodeGenerator(
     LocalIsolate* isolate, MaglevCompilationInfo* compilation_info,
     Graph* graph)
-    : local_isolate_(isolate),
+    : protected_deopt_literals_(isolate->heap()->heap()),
+      deopt_literals_(isolate->heap()->heap()),
+      retained_maps_(isolate->heap()),
+      assembly_(std::make_unique<Assembly>(*this, isolate, compilation_info,
+                                           graph)) {}
+
+MaglevCodeGenerator::~MaglevCodeGenerator() = default;
+
+bool MaglevCodeGenerator::Assemble() {
+  if (!assembly_->Assemble()) return false;
+  if (v8_flags.maglev_build_code_on_background) assembly_.reset();
+  return true;
+}
+
+MaglevCodeGenerator::Assembly::Assembly(MaglevCodeGenerator& result,
+                                        LocalIsolate* isolate,
+                                        MaglevCompilationInfo* compilation_info,
+                                        Graph* graph)
+    : result_(result),
+      local_isolate_(isolate),
       safepoint_table_builder_(compilation_info->zone(),
                                graph->tagged_stack_slots()),
       frame_translation_builder_(compilation_info->zone()),
@@ -1727,9 +1796,6 @@ MaglevCodeGenerator::MaglevCodeGenerator(
       masm_(isolate->GetMainThreadIsolateUnsafe(), compilation_info->zone(),
             &code_gen_state_),
       graph_(graph),
-      protected_deopt_literals_(isolate->heap()->heap()),
-      deopt_literals_(isolate->heap()->heap()),
-      retained_maps_(isolate->heap()),
       is_context_specialized_(
           compilation_info->specialize_to_function_context()),
       zone_(compilation_info->zone()) {
@@ -1738,7 +1804,7 @@ MaglevCodeGenerator::MaglevCodeGenerator(
                  maglev::IsMaglevOsrEnabled());
 }
 
-bool MaglevCodeGenerator::Assemble() {
+bool MaglevCodeGenerator::Assembly::Assemble() {
   if (!EmitCode()) {
     __ ClearInternalState();
     return false;
@@ -1747,11 +1813,11 @@ bool MaglevCodeGenerator::Assemble() {
   EmitMetadata();
 
   if (v8_flags.maglev_build_code_on_background) {
-    code_ = local_isolate_->heap()->NewPersistentMaybeHandle(
+    result_.code_ = local_isolate_->heap()->NewPersistentMaybeHandle(
         BuildCodeObject(local_isolate_));
     Handle<Code> code;
-    if (code_.ToHandle(&code)) {
-      retained_maps_ = CollectRetainedMaps(code);
+    if (result_.code_.ToHandle(&code)) {
+      result_.retained_maps_ = CollectRetainedMaps(code);
     }
   } else if (v8_flags.maglev_deopt_data_on_background) {
     // Only do this if not --maglev-build-code-on-background, since that will do
@@ -1771,7 +1837,7 @@ MaybeHandle<Code> MaglevCodeGenerator::Generate(Isolate* isolate) {
     return kNullMaybeHandle;
   }
 
-  return BuildCodeObject(isolate->main_thread_local_isolate());
+  return assembly_->BuildCodeObject(isolate->main_thread_local_isolate());
 }
 
 GlobalHandleVector<Map> MaglevCodeGenerator::RetainedMaps(Isolate* isolate) {
@@ -1782,7 +1848,7 @@ GlobalHandleVector<Map> MaglevCodeGenerator::RetainedMaps(Isolate* isolate) {
   return maps;
 }
 
-bool MaglevCodeGenerator::EmitCode() {
+bool MaglevCodeGenerator::Assembly::EmitCode() {
   GraphProcessor<NodeMultiProcessor<SafepointingNodeProcessor,
                                     MaglevCodeGeneratingNodeProcessor>>
       processor(SafepointingNodeProcessor{local_isolate_},
@@ -1805,23 +1871,23 @@ bool MaglevCodeGenerator::EmitCode() {
   return true;
 }
 
-void MaglevCodeGenerator::RecordInlinedFunctions() {
+void MaglevCodeGenerator::Assembly::RecordInlinedFunctions() {
   // The inlined functions should be the first literals.
-  DCHECK_EQ(0u, deopt_literals_.size());
+  DCHECK_EQ(0u, result_.deopt_literals_.size());
   for (OptimizedCompilationInfo::InlinedFunctionHolder& inlined :
        graph_->inlined_functions()) {
     IdentityMapFindResult<int> res =
-        deopt_literals_.FindOrInsert(inlined.shared_info);
+        result_.deopt_literals_.FindOrInsert(inlined.shared_info);
     if (!res.already_exists) {
       DCHECK_EQ(0, *res.entry);
-      *res.entry = deopt_literals_.size() - 1;
+      *res.entry = result_.deopt_literals_.size() - 1;
     }
     inlined.RegisterInlinedFunctionId(*res.entry);
   }
-  inlined_function_count_ = static_cast<int>(deopt_literals_.size());
+  inlined_function_count_ = static_cast<int>(result_.deopt_literals_.size());
 }
 
-void MaglevCodeGenerator::EmitDeferredCode() {
+void MaglevCodeGenerator::Assembly::EmitDeferredCode() {
   // Loop over deferred_code() multiple times, clearing the vector on each
   // outer loop, so that deferred code can itself emit deferred code.
   while (!code_gen_state_.deferred_code().empty()) {
@@ -1834,7 +1900,7 @@ void MaglevCodeGenerator::EmitDeferredCode() {
   }
 }
 
-bool MaglevCodeGenerator::EmitDeopts() {
+bool MaglevCodeGenerator::Assembly::EmitDeopts() {
   const size_t num_deopts = code_gen_state_.eager_deopts().size() +
                             code_gen_state_.lazy_deopts().size();
   if (num_deopts > Deoptimizer::kMaxNumberOfEntries) {
@@ -1843,7 +1909,7 @@ bool MaglevCodeGenerator::EmitDeopts() {
 
   MaglevFrameTranslationBuilder translation_builder(
       local_isolate_, &masm_, &frame_translation_builder_,
-      &protected_deopt_literals_, &deopt_literals_);
+      &result_.protected_deopt_literals_, &result_.deopt_literals_);
 
   // Deoptimization exits must be as small as possible, since their count grows
   // with function size. These labels are an optimization which extracts the
@@ -1920,7 +1986,7 @@ bool MaglevCodeGenerator::EmitDeopts() {
   return true;
 }
 
-void MaglevCodeGenerator::EmitExceptionHandlerTrampolines() {
+void MaglevCodeGenerator::Assembly::EmitExceptionHandlerTrampolines() {
   if (code_gen_state_.handlers().empty()) return;
   __ RecordComment("-- Exception handler trampolines");
 
@@ -1943,7 +2009,7 @@ void MaglevCodeGenerator::EmitExceptionHandlerTrampolines() {
 #endif
 }
 
-void MaglevCodeGenerator::EmitMetadata() {
+void MaglevCodeGenerator::Assembly::EmitMetadata() {
   // Final alignment before starting on the metadata section.
   masm()->Align(InstructionStream::kMetadataAlignment);
 
@@ -1961,7 +2027,7 @@ void MaglevCodeGenerator::EmitMetadata() {
   }
 }
 
-MaybeHandle<Code> MaglevCodeGenerator::BuildCodeObject(
+MaybeHandle<Code> MaglevCodeGenerator::Assembly::BuildCodeObject(
     LocalIsolate* local_isolate) {
   if (!code_gen_succeeded_) return {};
 
@@ -1998,7 +2064,7 @@ MaybeHandle<Code> MaglevCodeGenerator::BuildCodeObject(
   return builder.TryBuild();
 }
 
-GlobalHandleVector<Map> MaglevCodeGenerator::CollectRetainedMaps(
+GlobalHandleVector<Map> MaglevCodeGenerator::Assembly::CollectRetainedMaps(
     DirectHandle<Code> code) {
   DCHECK(code->is_optimized_code());
 
@@ -2018,7 +2084,8 @@ GlobalHandleVector<Map> MaglevCodeGenerator::CollectRetainedMaps(
   return maps;
 }
 
-Handle<DeoptimizationData> MaglevCodeGenerator::GenerateDeoptimizationData(
+Handle<DeoptimizationData>
+MaglevCodeGenerator::Assembly::GenerateDeoptimizationData(
     LocalIsolate* local_isolate) {
   int eager_deopt_count =
       static_cast<int>(code_gen_state_.eager_deopts().size());
@@ -2060,10 +2127,10 @@ Handle<DeoptimizationData> MaglevCodeGenerator::GenerateDeoptimizationData(
       static_cast<int>(graph_->inlined_functions().size());
   DirectHandle<ProtectedDeoptimizationLiteralArray> protected_literals =
       local_isolate->factory()->NewProtectedFixedArray(
-          static_cast<uint32_t>(protected_deopt_literals_.size()));
+          static_cast<uint32_t>(result_.protected_deopt_literals_.size()));
   DirectHandle<DeoptimizationLiteralArray> literals =
       local_isolate->factory()->NewDeoptimizationLiteralArray(
-          static_cast<uint32_t>(deopt_literals_.size()));
+          static_cast<uint32_t>(result_.deopt_literals_.size()));
   DirectHandle<TrustedPodArray<InliningPosition>> inlining_positions =
       TrustedPodArray<InliningPosition>::New(local_isolate,
                                              inlined_functions_size);
@@ -2074,7 +2141,7 @@ Handle<DeoptimizationData> MaglevCodeGenerator::GenerateDeoptimizationData(
       *protected_literals;
   {
     IdentityMap<int, base::DefaultAllocationPolicy>::IteratableScope iterate(
-        &protected_deopt_literals_);
+        &result_.protected_deopt_literals_);
     for (auto it = iterate.begin(); it != iterate.end(); ++it) {
       raw_protected_literals->set(*it.entry(),
                                   TrustedCast<TrustedObject>(it.key()));
@@ -2084,7 +2151,7 @@ Handle<DeoptimizationData> MaglevCodeGenerator::GenerateDeoptimizationData(
   Tagged<DeoptimizationLiteralArray> raw_literals = *literals;
   {
     IdentityMap<int, base::DefaultAllocationPolicy>::IteratableScope iterate(
-        &deopt_literals_);
+        &result_.deopt_literals_);
     for (auto it = iterate.begin(); it != iterate.end(); ++it) {
       raw_literals->set(*it.entry(), it.key());
     }
