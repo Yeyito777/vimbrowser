@@ -50,6 +50,17 @@ class Page(http.server.BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         data = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         self.server.hits.append((self.command, path, data))
+        if path in ("/hold", "/quit"):
+            self.server.started.set()
+            # The client has sent its full request. Wait for the connection
+            # to go away so the test knows there was no successful response.
+            self.connection.settimeout(25)
+            try:
+                if not self.connection.recv(1):
+                    self.server.disconnected.set()
+            except ConnectionResetError:
+                self.server.disconnected.set()
+            return
         code = 200
         mime = "text/plain"
         content = path[1:].encode()
@@ -81,6 +92,8 @@ class Page(http.server.BaseHTTPRequestHandler):
 def server():
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as s:
         s.hits = []
+        s.started = threading.Event()
+        s.disconnected = threading.Event()
         s.origin = f"http://127.0.0.1:{s.server_port}"
         thread = threading.Thread(target=s.serve_forever, daemon=True)
         thread.start()
@@ -132,7 +145,21 @@ def devtools(b, tab, origin):
         sock.close()
 
 
-def restart(b, tab, origin):
+def begin_pending(browser, tab, s, path):
+    s.started.clear()
+    s.disconnected.clear()
+    browser.js(tab, f"""
+        window.pending = null;
+        window.stopPending = new AbortController();
+        real.contentWindow.fetch('/{path}', {{signal:stopPending.signal}})
+           .then(() => window.pending = 'unexpected success',
+                 e => window.pending = e.name);
+        true
+    """)
+    assert s.started.wait(timeout=12), path
+
+
+def restart(b, tab, origin, s):
     import psutil
     parent = psutil.Process(b.process.pid)
 
@@ -150,7 +177,11 @@ def restart(b, tab, origin):
     children = network()
     assert len(children) == 1, children
     old = children[0]
+    begin_pending(b, tab, s, 'quit')
     old.send_signal(signal.SIGKILL)
+    assert s.disconnected.wait(timeout=10)
+    failure = until(lambda: b.js(tab, "pending"), "pending request completion")
+    assert failure == 'TypeError', failure
     until(lambda: any(p.pid != old.pid for p in network()), "network service replacement")
     until(lambda: resolve(b, tab, f"fetch('{origin}/warm').then(r=>r.text())") ==
           {"value": "warm"}, "network recovery")
@@ -209,8 +240,17 @@ def main():
             denied = resolve(b, tab, f"fetch('{other}/denied').then(r=>r.text())")
             assert denied == {"error": "TypeError"}, denied
             assert ("GET", "/denied", b"") in remote.hits
+            begin_pending(b, tab, s, 'hold')
+            b.js(tab, "stopPending.abort();true")
+            assert until(lambda: b.js(tab, "pending"), "fetch aborted") == "AbortError"
+            assert s.disconnected.wait(timeout=12)
+            check("""Promise.all(Array.from({length:32}, async (_,i) => {
+                const text = await (await real.contentWindow.fetch(
+                    i%4===0 ? '/redirect' : '/many'+i)).text();
+                return text === (i%4===0 ? 'real' : 'many'+i);
+            })).then(values=>values.every(Boolean))""", True)
             if opts.restart_network:
-                restart(b, tab, url)
+                restart(b, tab, url, s)
                 check("fetch('/synthetic').then(r=>r.text())", "worker")
             check("""(async () => {
                 const doc = real.contentWindow;
@@ -226,7 +266,7 @@ def main():
                 return reg.unregister();
             })()""", True)
     print("PASS inherited frames, DevTools refresh, SW claim and fallback, CORS, redirects, "
-          "data, blob, pagehide beacon" + (", network service replacement" if opts.restart_network else ""))
+          "data, blob, cancellation, concurrent redirects, pagehide beacon" + (", network service replacement" if opts.restart_network else ""))
 
 
 if __name__ == "__main__":
