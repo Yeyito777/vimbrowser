@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise a large restored session and real, loaded documents on Linux.
+"""Exercise a large restored session and real, loaded documents on Linux or macOS.
 
 Uses a throwaway profile, a local HTTP fixture, and the browser's own IPC.
 Memory is read from the entire process tree, with no page debugger attached.
@@ -18,7 +18,24 @@ import urllib.parse
 
 import psutil
 
-from engine_harness import launch
+from engine_harness import MAC, launch
+
+if MAC:
+    import ctypes
+    import os
+
+    # sys/resource.h, RUSAGE_INFO_V0. Use the footprint charged by macOS.
+    # Summing RSS across processes also counts shared framework pages repeatedly.
+    class Usage(ctypes.Structure):
+        _fields_ = [("uuid", ctypes.c_uint8 * 16)] + [
+            (name, ctypes.c_uint64) for name in (
+                "user_time", "system_time", "pkg_idle_wkups", "interrupt_wkups",
+                "pageins", "wired_size", "resident_size", "phys_footprint",
+                "proc_start_abstime", "proc_exit_abstime")]
+
+    pid_usage = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True).proc_pid_rusage
+    pid_usage.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.POINTER(Usage))
+    pid_usage.restype = ctypes.c_int
 
 DOCUMENT = r"""<!doctype html><meta charset=utf-8><title>Folder __TAB__</title>
 <style>
@@ -122,6 +139,21 @@ def wait(server, tab, event):
         return log[-1]
 
 
+def process_memory(pid):
+    if MAC:
+        usage = Usage()
+        if pid_usage(pid, 0, ctypes.byref(usage)):
+            err = ctypes.get_errno()
+            raise OSError(err, os.strerror(err))
+        return {"footprint_kib": usage.phys_footprint // 1024,
+                "rss_kib": usage.resident_size // 1024}
+    rollup = Path(f"/proc/{pid}/smaps_rollup").read_text()
+    fields = {s.split(':')[0]: int(s.split()[1]) for s in rollup.splitlines()
+              if s.startswith(("Pss:", "Pss_Anon:", "Private_Clean:", "Private_Dirty:"))}
+    return {"pss_kib": fields["Pss"], "anon_kib": fields["Pss_Anon"],
+            "uss_kib": fields["Private_Clean"] + fields["Private_Dirty"]}
+
+
 def footprint(browser):
     processes = browser.browser_cdp("SystemInfo.getProcessInfo")["processInfo"]
     roles = {p["id"]: p["type"].lower() for p in processes}
@@ -129,20 +161,25 @@ def footprint(browser):
     totals = collections.Counter()
     for proc in [main, *main.children(recursive=True)]:
         try:
-            rollup = Path(f"/proc/{proc.pid}/smaps_rollup").read_text()
-            fields = {s.split(':')[0]: int(s.split()[1]) for s in rollup.splitlines()
-                      if s.startswith(("Pss:", "Pss_Anon:", "Private_Clean:", "Private_Dirty:"))}
+            memory = process_memory(proc.pid)
         except (FileNotFoundError, ProcessLookupError):
             continue
         group = "browser" if proc == main else (
             "renderer" if roles.get(proc.pid) == "renderer" else "aux")
         for prefix in ("all", group):
-            totals[prefix+"_pss_kib"] += fields["Pss"]
-            totals[prefix+"_anon_kib"] += fields["Pss_Anon"]
-            totals[prefix+"_uss_kib"] += fields["Private_Clean"] + fields["Private_Dirty"]
+            for key, value in memory.items():
+                totals[prefix+"_"+key] += value
             totals[prefix+"_processes"] += 1
     assert totals['browser_processes'] == 1 and totals['renderer_processes'], totals
     return dict(totals)
+
+
+def focus(browser, previous, selected):
+    browser.ipc("tab-focus", selected)
+    if MAC:
+        # Only the selected tab may animate in the never-shown test window.
+        browser.ipc("tab-activity", selected, 60000)
+        browser.ipc("tab-activity", previous, 0)
 
 
 def run(exe, args):
@@ -151,6 +188,8 @@ def run(exe, args):
         state = (f"active=0\nnext_tab_id=5000\nshader={args.shader}\n" + "".join(
             f"tab={url}/doc/{i}\ntab_id={100+i}\n" for i in range(args.restore)))
         with launch(exe, state=state, switches=[f"--vimbrowser-shader={args.shader}"]) as browser:
+            if MAC:
+                browser.ipc("tab-activity", 100, 60000)
             owner_height = wait(server, 0, "painted")
             assert owner_height > args.rows*20
             assert server.loads == {0: 1}, server.loads
@@ -158,7 +197,7 @@ def run(exe, args):
             start = time.monotonic()
             heights = [owner_height]
             for i in range(1, args.tabs):
-                browser.ipc("tab-focus", 100+i)
+                focus(browser, 100+i-1, 100+i)
                 heights.append(wait(server, i, "painted"))
                 wait(server, i-1, "hidden")
             results["load_ms"] = round(1000*(time.monotonic()-start), 2)
@@ -168,7 +207,7 @@ def run(exe, args):
             start = time.monotonic()
             for i in reversed(range(args.tabs)):
                 if i != args.tabs-1:
-                    browser.ipc("tab-focus", 100+i)
+                    focus(browser, 100+i+1, 100+i)
                 value = browser.js(100+i, "edit()")
                 assert value == f"Draft {i}|1|3|{args.rows}|{heights[i]}|{120+i}", value
             results["switch_edit_ms"] = round(1000*(time.monotonic()-start), 2)
