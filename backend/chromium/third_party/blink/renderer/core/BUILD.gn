@@ -227,6 +227,35 @@ rust_static_library("xml_ffi") {
   ]
 }
 
+# Layout and paint use the same document and layout declarations throughout.
+# Keep the rest of core independent of changes to these large headers.
+_rendering_sources = rebase_path(blink_core_sources_layout, "", "layout") +
+                     rebase_path(blink_core_sources_paint, "", "paint")
+if (vimbrowser_use_engine_pch) {
+  blink_core_sources("core_rendering") {
+    sources = filter_include(_rendering_sources, [ "*.cc" ])
+    precompiled_source = "//third_party/blink/renderer/core/precompile_core.h"
+    configs += [ "//v8:external_startup_data" ]
+    deps = [
+      ":buildflags",
+      "//base",
+      "//cc",
+      "//printing/mojom:mojom_blink",
+      "//services/metrics/public/cpp:ukm_builders",
+      "//third_party/blink/public:image_resources_grit",
+      "//third_party/blink/public/strings",
+      "//third_party/blink/renderer/bindings:buildflags",
+      "//third_party/blink/renderer/core/animation",
+      "//third_party/blink/renderer/core/exported",
+      "//third_party/blink/renderer/core/probe",
+      "//ui/base",
+      "//ui/gfx:gfx_skia",
+      "//ui/gfx/geometry",
+      "//ui/gfx/geometry:geometry_skia",
+    ]
+  }
+}
+
 component("core") {
   output_name = "blink_core"
 
@@ -286,7 +315,11 @@ component("core") {
   sources += rebase_path(blink_core_sources_intersection_observer,
                          "",
                          "intersection_observer")
-  sources += rebase_path(blink_core_sources_layout, "", "layout")
+  if (vimbrowser_use_engine_pch) {
+    sources += filter_exclude(_rendering_sources, [ "*.cc" ])
+  } else {
+    sources += _rendering_sources
+  }
   sources += rebase_path(blink_core_sources_lcp_critical_path_predictor,
                          "",
                          "lcp_critical_path_predictor")
@@ -301,7 +334,6 @@ component("core") {
   sources += rebase_path(blink_core_sources_origin_trials, "", "origin_trials")
   sources += rebase_path(blink_core_sources_overscroll, "", "overscroll")
   sources += rebase_path(blink_core_sources_page, "", "page")
-  sources += rebase_path(blink_core_sources_paint, "", "paint")
   sources +=
       rebase_path(blink_core_sources_resize_observer, "", "resize_observer")
   sources +=
@@ -426,6 +458,11 @@ component("core") {
     "//third_party/blink/renderer/core/url_pattern",
     "//third_party/blink/renderer/core/xml:xpath_generated",
   ]
+
+  if (vimbrowser_use_engine_pch) {
+    deps += [ ":core_rendering" ]
+    allow_circular_includes_from += [ ":core_rendering" ]
+  }
 
   public_configs = [ ":core_include_dirs" ]
 
