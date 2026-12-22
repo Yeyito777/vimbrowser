@@ -23,6 +23,7 @@
 #include "mojo/public/c/system/functions.h"
 #include "mojo/public/c/system/trap.h"
 #include "mojo/public/cpp/bindings/async_flusher.h"
+#include "mojo/public/cpp/bindings/lib/validation_context.h"
 #include "mojo/public/cpp/bindings/pending_flush.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -111,6 +112,21 @@ class Sink final : public mojo_base::mojom::Binder {
   std::vector<std::string> seen;
 };
 
+void CheckDescriptions() {
+  using Context = mojo::internal::ValidationContext;
+  std::array<uint8_t, 8> data{};
+  auto describe = [&data](const char* name, Context::ValidatorType type) {
+    return Context(data.data(), data.size(), 0, 0, nullptr, name, 0, type)
+        .GetFullDescription();
+  };
+  CHECK_EQ(describe("x.y", Context::kRequestValidator), "x.y");
+  CHECK_EQ(describe("x.y", Context::kResponseValidator), "x.y response");
+  CHECK_EQ(describe("x.y", Context::kMessageHeaderValidator),
+           "x.yMessageHeaderValidator");
+  CHECK_EQ(describe("x.y", Context::kPrimaryPipeValidator),
+           "x.y [primary] PipeControlMessageHandler");
+}
+
 void CheckFlushAndIdle() {
   Sink target;
   mojo::Remote<mojo_base::mojom::Binder> a;
@@ -164,7 +180,8 @@ int main(int argc, char** argv) {
   for (int i = 0; i < 20; ++i) {
     CheckCancellations(true);
     CheckCancellations(false);
-    CheckFlushAndIdle();
+    CheckDescriptions();
+  CheckFlushAndIdle();
   }
   base::RunLoop().RunUntilIdle();
   mojo::core::ShutDown();

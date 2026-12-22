@@ -14,17 +14,14 @@ namespace mojo {
 class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) MessageHeaderValidator
     : public MessageReceiver {
  public:
-  MessageHeaderValidator();
-  explicit MessageHeaderValidator(const std::string& description);
-
-  // Sets the description associated with this validator. Used for reporting
-  // more detailed validation errors.
-  void SetDescription(const std::string& description);
+  // The generated interface name is static. Format the full diagnostic
+  // only on a validation error.
+  explicit MessageHeaderValidator(const char* interface_name = "");
 
   bool Accept(Message* message) override;
 
  private:
-  std::string description_;
+  const char* const interface_name_;
 };
 
 }  // namespace mojo

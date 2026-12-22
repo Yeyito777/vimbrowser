@@ -16,14 +16,11 @@
 namespace mojo {
 
 PipeControlMessageHandler::PipeControlMessageHandler(
-    PipeControlMessageHandlerDelegate* delegate)
-    : delegate_(delegate) {}
+    PipeControlMessageHandlerDelegate* delegate,
+    const char* primary_interface_name)
+    : primary_interface_name_(primary_interface_name), delegate_(delegate) {}
 
 PipeControlMessageHandler::~PipeControlMessageHandler() {}
-
-void PipeControlMessageHandler::SetDescription(const std::string& description) {
-  description_ = description;
-}
 
 // static
 bool PipeControlMessageHandler::IsPipeControlMessage(const Message* message) {
@@ -76,7 +73,10 @@ bool PipeControlMessageHandler::Accept(Message* message) {
 bool PipeControlMessageHandler::Validate(Message* message) {
   internal::ValidationContext validation_context(
       message->payload(), message->payload_num_bytes(),
-      message->handles()->size(), 0, message, description_.c_str());
+      message->handles()->size(), 0, message,
+      primary_interface_name_ ? primary_interface_name_ : "", 0,
+      primary_interface_name_ ? internal::ValidationContext::kPrimaryPipeValidator
+                              : internal::ValidationContext::kUnspecifiedValidator);
 
   if (message->name() == pipe_control::kRunOrClosePipeMessageId) {
     if (!internal::ValidateMessageIsRequestWithoutResponse(

@@ -18,7 +18,6 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/strings/string_util.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/types/pass_key.h"
@@ -419,18 +418,13 @@ MultiplexRouter::MultiplexRouter(
                  config == MULTI_INTERFACE ? Connector::MULTI_THREADED_SEND
                                            : Connector::SINGLE_THREADED_SEND,
                  primary_interface_name),
-      control_message_handler_(this),
+      control_message_handler_(this, primary_interface_name),
       control_message_proxy_(&connector_) {
   if (config_ == MULTI_INTERFACE) {
     lock_ = std::make_unique<base::Lock>();
   }
 
   connector_.set_incoming_receiver(&dispatcher_);
-
-  if (primary_interface_name) {
-    control_message_handler_.SetDescription(base::JoinString(
-        {primary_interface_name, "[primary] PipeControlMessageHandler"}, " "));
-  }
 }
 
 void MultiplexRouter::StartReceiving() {

@@ -19,7 +19,6 @@
 #include "base/notreached.h"
 #include "base/run_loop.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_util.h"
 #include "base/synchronization/lock.h"
 #include "base/task/current_thread.h"
 #include "base/task/sequenced_task_runner.h"
@@ -152,10 +151,7 @@ Connector::Connector(ScopedMessagePipeHandle message_pipe,
       outgoing_serialization_mode_(g_default_outgoing_serialization_mode),
       incoming_serialization_mode_(g_default_incoming_serialization_mode),
       interface_name_(interface_name),
-      header_validator_(
-          base::JoinString({interface_name ? interface_name : "Generic",
-                            "MessageHeaderValidator"},
-                           "")) {
+      header_validator_(interface_name ? interface_name : "Generic") {
   if (config == MULTI_THREADED_SEND) {
     lock_ = std::make_unique<base::Lock>();
   }

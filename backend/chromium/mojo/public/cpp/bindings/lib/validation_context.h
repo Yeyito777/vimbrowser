@@ -29,7 +29,9 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) ValidationContext {
   enum ValidatorType {
     kUnspecifiedValidator,
     kRequestValidator,
-    kResponseValidator
+    kResponseValidator,
+    kMessageHeaderValidator,
+    kPrimaryPipeValidator,
   };
 
   // [data, data + data_num_bytes) specifies the initial valid memory range.

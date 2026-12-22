@@ -176,13 +176,11 @@ class ChannelAssociatedGroupController
         proxy_task_runner_(proxy_task_runner),
         set_interface_id_namespace_bit_(set_interface_id_namespace_bit),
         dispatcher_(this),
-        control_message_handler_(this),
+        control_message_handler_(this, "IPC::mojom::Bootstrap"),
         control_message_proxy_thunk_(this),
         control_message_proxy_(&control_message_proxy_thunk_) {
-    control_message_handler_.SetDescription(
-        "IPC::mojom::Bootstrap [primary] PipeControlMessageHandler");
     dispatcher_.SetValidator(std::make_unique<mojo::MessageHeaderValidator>(
-        "IPC::mojom::Bootstrap [primary] MessageHeaderValidator"));
+        "IPC::mojom::Bootstrap [primary] "));
 
     GetMemoryDumpProvider().AddController(this);
 

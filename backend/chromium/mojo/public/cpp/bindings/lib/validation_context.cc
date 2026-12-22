@@ -69,6 +69,12 @@ std::string ValidationContext::GetFullDescription() const {
     case kResponseValidator:
       full_description += " response";
       break;
+    case kMessageHeaderValidator:
+      full_description += "MessageHeaderValidator";
+      break;
+    case kPrimaryPipeValidator:
+      full_description += " [primary] PipeControlMessageHandler";
+      break;
   }
   return full_description;
 }
