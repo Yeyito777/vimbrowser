@@ -115,6 +115,12 @@ int main() {
         ++executed;
         if (line == "hold")
           held = std::move(reply);
+        else if (line == "empty")
+          reply({});
+        else if (line == "terminated")
+          reply(std::string("a\0b\n\n", 5));
+        else if (line.starts_with("size "))
+          reply(std::string(std::stoul(line.substr(5)), 'r'));
         else if (line == "large")
           reply(std::string(4 * 1024 * 1024, 'r'));
         else if (line.starts_with("max "))
@@ -142,6 +148,21 @@ int main() {
     partial.Write("ished\r\nignored\n");
     ui.Next()();
     assert(partial.Read() == "unfinished\n");
+  }
+  {
+    Client empty(path, "empty\n");
+    ui.Next()();
+    assert(empty.Read() == "\n");
+    Client terminated(path, "terminated\n");
+    ui.Next()();
+    assert(terminated.Read() == std::string("a\0b\n\n", 5));
+    for (int delta : {-1, 0, 1}) {
+      const int size = 256 * 1024 + delta;
+      Client boundary(path, "size " + std::to_string(size) + "\n");
+      boundary.FinishRequest();
+      ui.Next()();
+      assert(boundary.Read() == std::string(size, 'r') + '\n');
+    }
   }
   {
     Client large(path, "large\n");

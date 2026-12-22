@@ -1,7 +1,9 @@
 #include "ipc_server.h"
 
 #include <poll.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/uio.h>
 #include <sys/un.h>
 
 #include <algorithm>
@@ -150,15 +152,17 @@ struct Peer {
   Phase phase = kRead;
   bool hangup = false;
   bool input_closed = false;
+  bool append_lf = false;
   uint64_t order = 0;
   size_t written = 0;
   std::string data;
   Clock::time_point deadline = Clock::now() + Timeout();
 
   Clock::duration Timeout() const { return health ? 250ms : 2s; }
+  size_t ReplySize() const { return data.size() + append_lf; }
 
   void Send(std::string response) {
-    if (response.empty() || response.back() != '\n') response.push_back('\n');
+    append_lf = response.empty() || response.back() != '\n';
     data = std::move(response);
     deadline = Clock::now() + Timeout();
     phase = kWrite;
@@ -167,11 +171,19 @@ struct Peer {
   void Write() {
     // Limit a single turn so even a fast reader of a huge dump cannot starve
     // diagnostics or shutdown.
-    const size_t size = std::min(data.size() - written, size_t{256 * 1024});
+    constexpr size_t kTurn = 256 * 1024;
+    const size_t size = std::min(data.size() - written, kTurn);
+    // Keep an exact-size image or document in its original allocation.
+    // A partial write can leave only the terminator for the next turn.
+    char newline = '\n';
+    iovec parts[] = {{data.data() + written, size}, {&newline, 1}};
+    msghdr msg{};
+    msg.msg_iov = parts;
+    msg.msg_iovlen = append_lf && size < kTurn ? 2 : 1;
 #ifdef MSG_NOSIGNAL
-    const ssize_t n = send(fd, data.data() + written, size, MSG_NOSIGNAL);
+    const ssize_t n = sendmsg(fd, &msg, MSG_NOSIGNAL);
 #else
-    const ssize_t n = write(fd, data.data() + written, size);
+    const ssize_t n = sendmsg(fd, &msg, 0);
 #endif
     if (n <= 0) {
       if (!n || !Retry()) phase = kDone;
@@ -179,7 +191,7 @@ struct Peer {
     }
     written += n;
     deadline = Clock::now() + Timeout();
-    if (written == data.size()) phase = kDone;
+    if (written == ReplySize()) phase = kDone;
   }
 };
 
@@ -338,7 +350,7 @@ struct IpcServer::Transport {
     // Limit pending replies to this budget plus a single command response.
     size_t buffered = 0;
     for (const auto& p : peers) {
-      if (p.phase == Peer::kWrite) buffered += p.data.size();
+      if (p.phase == Peer::kWrite) buffered += p.ReplySize();
     }
     while (!active && !wake->stopping && buffered < 16 * 1024 * 1024) {
       Peer* next = nullptr;
