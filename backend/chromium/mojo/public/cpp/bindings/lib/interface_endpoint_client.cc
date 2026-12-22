@@ -6,6 +6,7 @@
 
 #include <stdint.h>
 
+#include <map>
 #include <optional>
 #include <string_view>
 #include <tuple>
@@ -20,12 +21,14 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/metrics/histogram_functions.h"
+#include "base/synchronization/lock.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
 #include "base/threading/thread_local.h"
+#include "base/timer/timer.h"
 #include "base/trace_event/interned_args_helper.h"
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
@@ -345,31 +348,80 @@ class ResponderThunk : public MessageReceiverWithStatus {
 
 // ----------------------------------------------------------------------------
 
-InterfaceEndpointClient::PendingAsyncResponse::PendingAsyncResponse(
-    uint32_t request_message_name,
-    std::unique_ptr<MessageReceiver> responder)
-    : request_message_name(request_message_name),
-      responder(std::move(responder)) {}
+// A receiver or one-way endpoint never needs a response map or its lock.
+// A SharedRemote sync request has an asynchronous binding-side callback.
+// Record the expected wire type with that callback, without a second index.
+struct InterfaceEndpointClient::AsyncReplies {
+  struct Pending {
+    uint32_t message_name;
+    bool is_sync;
+    std::unique_ptr<MessageReceiver> responder;
+  };
+  using Map = std::map<uint64_t, Pending>;
 
-InterfaceEndpointClient::PendingAsyncResponse::PendingAsyncResponse(
-    PendingAsyncResponse&&) = default;
+  void Add(uint64_t id, Pending reply) {
+    base::AutoLock guard(lock);
+    pending.emplace(id, std::move(reply));
+  }
 
-InterfaceEndpointClient::PendingAsyncResponse&
-InterfaceEndpointClient::PendingAsyncResponse::operator=(
-    PendingAsyncResponse&&) = default;
+  std::optional<Pending> Take(uint64_t id) {
+    base::AutoLock guard(lock);
+    auto it = pending.find(id);
+    if (it == pending.end()) {
+      return std::nullopt;
+    }
+    auto result = std::move(it->second);
+    pending.erase(it);
+    return result;
+  }
 
-InterfaceEndpointClient::PendingAsyncResponse::~PendingAsyncResponse() =
-    default;
+  bool empty() {
+    base::AutoLock guard(lock);
+    return pending.empty();
+  }
 
-InterfaceEndpointClient::SyncResponseInfo::SyncResponseInfo(
-    uint32_t request_message_name,
-    bool* in_response_received)
-    : request_message_name(request_message_name),
-      response_received(in_response_received) {}
+  void Drain(Map& out) {
+    base::AutoLock guard(lock);
+    out.swap(pending);
+  }
 
-InterfaceEndpointClient::SyncResponseInfo::~SyncResponseInfo() {}
+ private:
+  base::Lock lock;
+  Map pending GUARDED_BY(lock);
+};
 
-// ----------------------------------------------------------------------------
+// Each waiting call owns its response on the stack until its nested dispatch
+// ends. A reply may satisfy an outer call while an inner one is waiting.
+struct InterfaceEndpointClient::SyncWait {
+  uint64_t request_id;
+  uint32_t message_name;
+  raw_ptr<SyncWait> outer;
+  bool received = false;
+  Message response;
+};
+
+bool InterfaceEndpointClient::has_pending_responders() const {
+  CHECK(sequence_checker_.CalledOnValidSequence());
+  return sync_wait_ || (async_replies_ && !async_replies_->empty());
+}
+
+void InterfaceEndpointClient::set_connection_error_handler(
+    base::OnceClosure error_handler) {
+  CHECK(sequence_checker_.CalledOnValidSequence());
+  error_handler_ = std::move(error_handler);
+}
+
+void InterfaceEndpointClient::set_connection_error_with_reason_handler(
+    ConnectionErrorWithReasonCallback error_handler) {
+  CHECK(sequence_checker_.CalledOnValidSequence());
+  error_handler_ = std::move(error_handler);
+}
+
+void InterfaceEndpointClient::set_connection_error_with_reason_and_result_handler(
+    ConnectionErrorWithReasonAndResultCallback error_handler) {
+  CHECK(sequence_checker_.CalledOnValidSequence());
+  error_handler_ = std::move(error_handler);
+}
 
 InterfaceEndpointClient::HandleIncomingMessageThunk::HandleIncomingMessageThunk(
     InterfaceEndpointClient* owner)
@@ -698,49 +750,47 @@ bool InterfaceEndpointClient::SendMessageWithResponder(
     ++num_unacked_messages_;
   }
 
-  if (!is_sync || sync_send_mode == SyncSendMode::kForceAsync) {
-    if (is_sync) {
-      // This was forced to send async. Leave a placeholder in the map of
-      // expected sync responses so HandleValidatedMessage knows what to do.
-      sync_responses_.emplace(request_id, nullptr);
-      controller_->RegisterExternalSyncWaiter(request_id);
-    }
-    base::AutoLock lock(async_responders_lock_);
-    async_responders_.emplace(
-        request_id, PendingAsyncResponse{message_name, std::move(responder)});
+  if (is_sync && sync_send_mode != SyncSendMode::kForceAsync) {
+    WaitForSyncReply(request_id, message_name, exclusive_wait, *responder);
     return true;
   }
 
+  if (!async_replies_) {
+    async_replies_ = std::make_unique<AsyncReplies>();
+  }
+  async_replies_->Add(request_id, {message_name, is_sync, std::move(responder)});
+  if (is_sync) {
+    // Publish cancellation only after the callback can be removed. Avoid
+    // nesting the router lock and our reply lock in the send direction.
+    controller_->RegisterExternalSyncWaiter(request_id);
+  }
+  return true;
+}
+
+void InterfaceEndpointClient::WaitForSyncReply(uint64_t request_id,
+                                                uint32_t message_name,
+                                                bool exclusive,
+                                                MessageReceiver& responder) {
   SyncCallRestrictions::AssertSyncCallAllowed();
-
-  bool response_received = false;
-  sync_responses_.insert(std::make_pair(
-      request_id,
-      std::make_unique<SyncResponseInfo>(message_name, &response_received)));
-
-  base::WeakPtr<InterfaceEndpointClient> weak_self =
-      weak_ptr_factory_.GetWeakPtr();
-  if (exclusive_wait) {
+  SyncWait wait{request_id, message_name, sync_wait_, false, {}};
+  sync_wait_ = &wait;
+  auto weak_self = weak_ptr_factory_.GetWeakPtr();
+  if (exclusive) {
     controller_->SyncWatchExclusive(request_id);
   } else {
-    controller_->SyncWatch(response_received);
+    controller_->SyncWatch(wait.received);
   }
-  // Make sure that this instance hasn't been destroyed.
-  if (weak_self) {
-    DCHECK(sync_responses_.contains(request_id));
-    auto iter = sync_responses_.find(request_id);
-    DCHECK_EQ(&response_received, iter->second->response_received);
-    if (response_received) {
-      std::ignore = responder->Accept(&iter->second->response);
-    } else {
-      DVLOG(1) << "Mojo sync call returns without receiving a response. "
-               << "Typcially it is because the interface has been "
-               << "disconnected.";
-    }
-    sync_responses_.erase(iter);
+  if (!weak_self) {
+    return;
   }
-
-  return true;
+  DCHECK_EQ(sync_wait_, &wait);
+  sync_wait_ = wait.outer;
+  if (wait.received) {
+    // Responder dispatch may delete this endpoint.
+    std::ignore = responder.Accept(&wait.response);
+  } else {
+    DVLOG(1) << "Mojo sync call returned without a response.";
+  }
 }
 
 bool InterfaceEndpointClient::HandleIncomingMessage(Message* message) {
@@ -777,34 +827,37 @@ void InterfaceEndpointClient::NotifyError(
 
   DEBUG_ALIAS_FOR_CSTR(interface_name, interface_name_, 256);
 
-  // Response callbacks may hold on to resource, and there's no need to keep
-  // them alive any longer. Note that it's allowed that a pending response
-  // callback may own this endpoint, so we simply move the responders onto the
-  // stack here and let them be destroyed when the stack unwinds.
-  AsyncResponderMap responders;
-  {
-    base::AutoLock lock(async_responders_lock_);
-    std::swap(responders, async_responders_);
+  // A pending callback can own this endpoint. Destroy the drained replies
+  // after the disconnect handler and outside the reply lock.
+  AsyncReplies::Map responders;
+  if (async_replies_) {
+    async_replies_->Drain(responders);
   }
 
+  auto handler = std::move(error_handler_);
   control_message_proxy_.OnConnectionError();
-
-  if (error_handler_) {
-    std::move(error_handler_).Run();
-  } else if (error_with_reason_handler_) {
-    if (reason) {
-      std::move(error_with_reason_handler_)
-          .Run(reason->custom_reason, reason->description);
-    } else {
-      std::move(error_with_reason_handler_).Run(0, std::string());
+  if (auto* simple = std::get_if<base::OnceClosure>(&handler)) {
+    if (*simple) {
+      std::move(*simple).Run();
     }
-  } else if (error_with_reason_and_result_handler_) {
-    if (reason) {
-      std::move(error_with_reason_and_result_handler_)
-          .Run(reason->custom_reason, reason->description, error_result);
-    } else {
-      std::move(error_with_reason_and_result_handler_)
-          .Run(0, std::string(), error_result);
+  } else if (auto* with_reason =
+                 std::get_if<ConnectionErrorWithReasonCallback>(&handler)) {
+    if (*with_reason) {
+      if (reason) {
+        std::move(*with_reason).Run(reason->custom_reason, reason->description);
+      } else {
+        std::move(*with_reason).Run(0, std::string());
+      }
+    }
+  } else {
+    auto& with_result = std::get<ConnectionErrorWithReasonAndResultCallback>(handler);
+    if (with_result) {
+      if (reason) {
+        std::move(with_result).Run(reason->custom_reason, reason->description,
+                                   error_result);
+      } else {
+        std::move(with_result).Run(0, std::string(), error_result);
+      }
     }
   }
 }
@@ -911,16 +964,9 @@ void InterfaceEndpointClient::ResetFromAnotherSequenceUnsafe() {
 }
 
 void InterfaceEndpointClient::ForgetAsyncRequest(uint64_t request_id) {
-  std::optional<PendingAsyncResponse> response;
-  {
-    base::AutoLock lock(async_responders_lock_);
-    auto it = async_responders_.find(request_id);
-    if (it == async_responders_.end()) {
-      return;
-    }
-    response = std::move(it->second);
-    async_responders_.erase(it);
-  }
+  // The router only registers external waiters after Add(). Release the
+  // callback after Take() drops the reply lock.
+  std::ignore = async_replies_->Take(request_id);
 }
 
 void InterfaceEndpointClient::InitControllerIfNecessary() {
@@ -1050,39 +1096,27 @@ bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
   } else if (message->has_flag(Message::kFlagIsResponse)) {
     uint64_t request_id = message->request_id();
 
-    if (message->has_flag(Message::kFlagIsSync)) {
-      auto it = sync_responses_.find(request_id);
-      if (it == sync_responses_.end()) {
-        return false;
-      }
-
-      if (it->second) {
-        if (message->name() != it->second->request_message_name) {
+    const bool is_sync = message->has_flag(Message::kFlagIsSync);
+    if (is_sync) {
+      for (SyncWait* wait = sync_wait_; wait; wait = wait->outer) {
+        if (wait->request_id != request_id) {
+          continue;
+        }
+        if (wait->received || message->name() != wait->message_name) {
           return false;
         }
-
-        it->second->response = std::move(*message);
-        *it->second->response_received = true;
+        wait->response = std::move(*message);
+        wait->received = true;
         return true;
       }
-
-      // This was a sync message sent forcibly as async. Clean up and proceed as
-      // if the message were any other async message.
-      sync_responses_.erase(it);
     }
 
-    std::optional<PendingAsyncResponse> pending_response;
-    {
-      base::AutoLock lock(async_responders_lock_);
-      auto it = async_responders_.find(request_id);
-      if (it == async_responders_.end()) {
-        return false;
-      }
-      pending_response = std::move(it->second);
-      async_responders_.erase(it);
+    if (!async_replies_) {
+      return false;
     }
-
-    if (message->name() != pending_response->request_message_name) {
+    auto pending_response = async_replies_->Take(request_id);
+    if (!pending_response || pending_response->is_sync != is_sync ||
+        message->name() != pending_response->message_name) {
       return false;
     }
 

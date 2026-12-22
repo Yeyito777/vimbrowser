@@ -7,11 +7,11 @@
 
 #include <stdint.h>
 
-#include <map>
 #include <memory>
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 #include "base/component_export.h"
 #include "base/containers/span.h"
@@ -24,11 +24,10 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
-#include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/thread_annotations.h"
 #include "base/time/time.h"
-#include "base/timer/timer.h"
+#include "base/time/time.h"
 #include "mojo/public/cpp/bindings/connection_error_callback.h"
 #include "mojo/public/cpp/bindings/connection_group_ref.h"
 #include "mojo/public/cpp/bindings/disconnect_reason.h"
@@ -73,28 +72,11 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
 
   // Sets the error handler to receive notifications when an error is
   // encountered.
-  void set_connection_error_handler(base::OnceClosure error_handler) {
-    CHECK(sequence_checker_.CalledOnValidSequence());
-    error_handler_ = std::move(error_handler);
-    error_with_reason_handler_.Reset();
-    error_with_reason_and_result_handler_.Reset();
-  }
-
+  void set_connection_error_handler(base::OnceClosure error_handler);
   void set_connection_error_with_reason_handler(
-      ConnectionErrorWithReasonCallback error_handler) {
-    CHECK(sequence_checker_.CalledOnValidSequence());
-    error_with_reason_handler_ = std::move(error_handler);
-    error_handler_.Reset();
-    error_with_reason_and_result_handler_.Reset();
-  }
-
+      ConnectionErrorWithReasonCallback error_handler);
   void set_connection_error_with_reason_and_result_handler(
-      ConnectionErrorWithReasonAndResultCallback error_handler) {
-    CHECK(sequence_checker_.CalledOnValidSequence());
-    error_with_reason_and_result_handler_ = std::move(error_handler);
-    error_handler_.Reset();
-    error_with_reason_handler_.Reset();
-  }
+      ConnectionErrorWithReasonAndResultCallback error_handler);
 
   // Returns true if an error was encountered.
   bool encountered_error() const {
@@ -103,11 +85,7 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   }
 
   // Returns true if this endpoint has any pending callbacks.
-  bool has_pending_responders() const {
-    CHECK(sequence_checker_.CalledOnValidSequence());
-    base::AutoLock lock(async_responders_lock_);
-    return !async_responders_.empty() || !sync_responses_.empty();
-  }
+  bool has_pending_responders() const;
 
   AssociatedGroup* associated_group();
 
@@ -244,39 +222,12 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   static void SetThreadNameSuffixForMetrics(std::string thread_name);
 
  private:
-  struct PendingAsyncResponse {
-   public:
-    PendingAsyncResponse(uint32_t request_message_name,
-                         std::unique_ptr<MessageReceiver> responder);
-    PendingAsyncResponse(PendingAsyncResponse&&);
-    PendingAsyncResponse(const PendingAsyncResponse&) = delete;
-    PendingAsyncResponse& operator=(PendingAsyncResponse&&);
-    PendingAsyncResponse& operator=(const PendingAsyncResponse&) = delete;
-    ~PendingAsyncResponse();
-
-    uint32_t request_message_name;
-    std::unique_ptr<MessageReceiver> responder;
-  };
-
-  using AsyncResponderMap = std::map<uint64_t, PendingAsyncResponse>;
-
-  struct SyncResponseInfo {
-   public:
-    SyncResponseInfo(uint32_t request_message_name, bool* in_response_received);
-
-    SyncResponseInfo(const SyncResponseInfo&) = delete;
-    SyncResponseInfo& operator=(const SyncResponseInfo&) = delete;
-
-    ~SyncResponseInfo();
-
-    uint32_t request_message_name;
-    Message response;
-
-    // Points to a stack-allocated variable.
-    raw_ptr<bool> response_received;
-  };
-
-  using SyncResponseMap = std::map<uint64_t, std::unique_ptr<SyncResponseInfo>>;
+  struct AsyncReplies;
+  struct SyncWait;
+  void WaitForSyncReply(uint64_t request_id,
+                        uint32_t message_name,
+                        bool exclusive,
+                        MessageReceiver& responder);
 
   // Used as the sink for |payload_validator_| and forwards messages to
   // HandleValidatedMessage().
@@ -341,16 +292,19 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   HandleIncomingMessageThunk thunk_{this};
   MessageDispatcher dispatcher_;
 
-  mutable base::Lock async_responders_lock_;
-  AsyncResponderMap async_responders_ GUARDED_BY(async_responders_lock_);
-  SyncResponseMap sync_responses_;
-
+  // The owner sequence allocates this once, before registering the first
+  // external sync waiter with the router. Only the router's cancellation
+  // path accesses it off-sequence, under the same lock as registration
+  // and detachment. The pointer stays valid until after detachment.
+  std::unique_ptr<AsyncReplies> async_replies_;
+  // All synchronous waits are nested on the endpoint's owning sequence.
+  raw_ptr<SyncWait> sync_wait_ = nullptr;
   uint64_t next_request_id_ = 1;
 
-  base::OnceClosure error_handler_;
-  ConnectionErrorWithReasonCallback error_with_reason_handler_;
-  ConnectionErrorWithReasonAndResultCallback
-      error_with_reason_and_result_handler_;
+  // Exactly one handler can be installed, including an empty closure.
+  std::variant<base::OnceClosure,
+               ConnectionErrorWithReasonCallback,
+               ConnectionErrorWithReasonAndResultCallback> error_handler_;
   bool encountered_error_ = false;
 
   const scoped_refptr<base::SequencedTaskRunner> task_runner_;
