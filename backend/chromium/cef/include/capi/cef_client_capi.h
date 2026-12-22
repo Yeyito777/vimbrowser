@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=4996254eeb5ca538f3b8ff34b14e8689b6b75540$
+// $hash=5d042d0b96b0b1610d43ff145c8cd9d8c7ef6a2a$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_CLIENT_CAPI_H_
@@ -55,7 +55,6 @@
 #include "include/capi/cef_load_handler_capi.h"
 #include "include/capi/cef_permission_handler_capi.h"
 #include "include/capi/cef_print_handler_capi.h"
-#include "include/capi/cef_render_handler_capi.h"
 #include "include/capi/cef_request_handler_capi.h"
 
 #ifdef __cplusplus
@@ -149,11 +148,6 @@ typedef struct _cef_client_t {
   /// provided then printing will not be supported on the Linux platform.
   ///
   struct _cef_print_handler_t* (CEF_CALLBACK *get_print_handler)(struct _cef_client_t* self);
-
-  ///
-  /// Return the handler for off-screen rendering events.
-  ///
-  struct _cef_render_handler_t* (CEF_CALLBACK *get_render_handler)(struct _cef_client_t* self);
 
   ///
   /// Return the handler for browser request events.

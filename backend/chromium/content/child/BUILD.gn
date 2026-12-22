@@ -61,7 +61,6 @@ target(link_target_type, "child") {
     "//cc/paint",
     "//components/discardable_memory/client",
     "//components/discardable_memory/public/mojom",
-    "//components/metrics",
     "//components/performance_manager/public/mojom",
     "//components/performance_manager/scenario_api",
     "//components/permissions:permissions_common",

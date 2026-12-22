@@ -142,15 +142,6 @@ void SubresourceFilter::ReportLoad(
       }
       [[fallthrough]];
     case WebDocumentSubresourceFilter::kWouldDisallow:
-      // TODO(csharrison): Consider posting a task to the main thread from
-      // worker thread, or adding support for DidObserveLoadingBehavior to
-      // ExecutionContext.
-      if (auto* window = DynamicTo<LocalDOMWindow>(execution_context_.Get())) {
-        if (auto* frame = window->GetFrame()) {
-          frame->Loader().GetDocumentLoader()->DidObserveLoadingBehavior(
-              kLoadingBehaviorSubresourceFilterMatch);
-        }
-      }
       break;
   }
 }

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1cf36bfe516dfd263c8a0c0deaa1957e5e84bdf0$
+// $hash=d1ea0285121b81594ca4f7382529420db4de9904$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -22,7 +22,6 @@
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
 #include "libcef_dll/ctocpp/browser_host_ctocpp.h"
 #include "libcef_dll/ctocpp/dictionary_value_ctocpp.h"
-#include "libcef_dll/ctocpp/drag_data_ctocpp.h"
 #include "libcef_dll/ctocpp/navigation_entry_ctocpp.h"
 #include "libcef_dll/ctocpp/registration_ctocpp.h"
 #include "libcef_dll/ctocpp/request_context_ctocpp.h"
@@ -31,44 +30,6 @@
 
 
 // STATIC METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefBrowserHost::CreateBrowser(const CefWindowInfo& windowInfo, CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefRequestContext> request_context) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: client, url, request_context
-
-  // Execute
-  int _retval = cef_browser_host_create_browser(
-      &windowInfo,
-      CefClientCppToC_Wrap(client),
-      url.GetStruct(),
-      &settings,
-      CefRequestContextCToCpp_Unwrap(request_context));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::CreateBrowserSync(const CefWindowInfo& windowInfo, CefRefPtr<CefClient> client, const CefString& url, const CefBrowserSettings& settings, CefRefPtr<CefRequestContext> request_context) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: client, url, request_context
-
-  // Execute
-  auto* _retval = cef_browser_host_create_browser_sync(
-      &windowInfo,
-      CefClientCppToC_Wrap(client),
-      url.GetStruct(),
-      &settings,
-      CefRequestContextCToCpp_Unwrap(request_context));
-
-  // Return type: refptr_same
-  return CefBrowserCToCpp_Wrap(_retval);
-}
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdentifier(int browser_id) {
   shutdown_checker::AssertNotShutdown();
@@ -82,51 +43,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdent
   // Return type: refptr_same
   return CefBrowserCToCpp_Wrap(_retval);
 }
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserBrowserHasFpsSample(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = cef_browser_host_vimbrowser_browser_has_fps_sample(
-      browser_id);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") double CefBrowserHost::VimbrowserGetBrowserFps(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  double _retval = cef_browser_host_vimbrowser_get_browser_fps(
-      browser_id);
-
-  // Return type: simple
-  return _retval;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") double CefBrowserHost::VimbrowserGetBrowserRefreshRate(int browser_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  double _retval = cef_browser_host_vimbrowser_get_browser_refresh_rate(
-      browser_id);
-
-  // Return type: simple
-  return _retval;
-}
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") bool CefBrowserHost::VimbrowserBrowserIsCurrentlyAudible(int browser_id) {
@@ -828,95 +744,6 @@ NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::AddWordToDictionary(const Ce
       word.GetStruct());
 }
 
-NO_SANITIZE("cfi-icall") bool CefBrowserHostCToCpp::IsWindowRenderingDisabled() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_window_rendering_disabled) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_window_rendering_disabled(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::WasResized() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->was_resized) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->was_resized(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::WasHidden(bool hidden) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->was_hidden) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->was_hidden(_struct,
-      hidden);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::NotifyScreenInfoChanged() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->notify_screen_info_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->notify_screen_info_changed(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::Invalidate(PaintElementType type) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->invalidate) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->invalidate(_struct,
-      type);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SendExternalBeginFrame() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->send_external_begin_frame) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->send_external_begin_frame(_struct);
-}
-
 NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SendKeyEvent(const CefKeyEvent& event) {
   shutdown_checker::AssertNotShutdown();
 
@@ -983,21 +810,6 @@ NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SendMouseWheelEvent(const Ce
       deltaY);
 }
 
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SendTouchEvent(const CefTouchEvent& event) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->send_touch_event) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->send_touch_event(_struct,
-      &event);
-}
-
 NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SendCaptureLostEvent() {
   shutdown_checker::AssertNotShutdown();
 
@@ -1024,224 +836,6 @@ NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::NotifyMoveOrResizeStarted() 
 
   // Execute
   _struct->notify_move_or_resize_started(_struct);
-}
-
-NO_SANITIZE("cfi-icall") int CefBrowserHostCToCpp::GetWindowlessFrameRate() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_windowless_frame_rate) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->get_windowless_frame_rate(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SetWindowlessFrameRate(int frame_rate) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_windowless_frame_rate) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_windowless_frame_rate(_struct,
-      frame_rate);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::ImeSetComposition(const CefString& text, const std::vector<CefCompositionUnderline>& underlines, const CefRange& replacement_range, const CefRange& selection_range) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->ime_set_composition) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: text, underlines
-
-  // Translate param: underlines; type: simple_vec_byref_const
-  const size_t underlinesCount = underlines.size();
-  cef_composition_underline_t* underlinesList = NULL;
-  if (underlinesCount > 0) {
-    underlinesList = new cef_composition_underline_t[underlinesCount];
-    DCHECK(underlinesList);
-    if (underlinesList) {
-      for (size_t i = 0; i < underlinesCount; ++i) {
-        underlinesList[i] = underlines[i];
-      }
-    }
-  }
-
-  // Execute
-  _struct->ime_set_composition(_struct,
-      text.GetStruct(),
-      underlinesCount,
-      underlinesList,
-      &replacement_range,
-      &selection_range);
-
-  // Restore param:underlines; type: simple_vec_byref_const
-  if (underlinesList) {
-    delete [] underlinesList;
-  }
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::ImeCommitText(const CefString& text, const CefRange& replacement_range, int relative_cursor_pos) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->ime_commit_text) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: text
-
-  // Execute
-  _struct->ime_commit_text(_struct,
-      text.GetStruct(),
-      &replacement_range,
-      relative_cursor_pos);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::ImeFinishComposingText(bool keep_selection) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->ime_finish_composing_text) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->ime_finish_composing_text(_struct,
-      keep_selection);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::ImeCancelComposition() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->ime_cancel_composition) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->ime_cancel_composition(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::DragTargetDragEnter(CefRefPtr<CefDragData> drag_data, const CefMouseEvent& event, DragOperationsMask allowed_ops) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->drag_target_drag_enter) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: drag_data; type: refptr_same
-  DCHECK(drag_data.get());
-  if (!drag_data.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->drag_target_drag_enter(_struct,
-      CefDragDataCToCpp_Unwrap(drag_data),
-      &event,
-      allowed_ops);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::DragTargetDragOver(const CefMouseEvent& event, DragOperationsMask allowed_ops) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->drag_target_drag_over) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->drag_target_drag_over(_struct,
-      &event,
-      allowed_ops);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::DragTargetDragLeave() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->drag_target_drag_leave) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->drag_target_drag_leave(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::DragTargetDrop(const CefMouseEvent& event) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->drag_target_drop) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->drag_target_drop(_struct,
-      &event);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::DragSourceEndedAt(int x, int y, DragOperationsMask op) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->drag_source_ended_at) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->drag_source_ended_at(_struct,
-      x,
-      y,
-      op);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::DragSourceSystemDragEnded() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->drag_source_system_drag_ended) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->drag_source_system_drag_ended(_struct);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefNavigationEntry> CefBrowserHostCToCpp::GetVisibleNavigationEntry() {

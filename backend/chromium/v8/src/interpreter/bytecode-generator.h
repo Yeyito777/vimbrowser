@@ -10,6 +10,7 @@
 #include "src/execution/isolate.h"
 #include "src/interpreter/bytecode-array-builder.h"
 #include "src/interpreter/bytecode-label.h"
+#include "src/interpreter/bytecode-register-optimizer.h"
 #include "src/interpreter/bytecode-register.h"
 #include "src/interpreter/prototype-assignment-sequence-builder.h"
 #include "src/objects/feedback-vector.h"
@@ -40,13 +41,7 @@ struct PrototypeAssignments {
 
 class BytecodeGenerator final : public AstVisitor<BytecodeGenerator> {
  public:
-  enum TypeHint : uint8_t {
-    kBoolean = 1 << 0,
-    kInternalizedString = 1 << 1,
-    kString = kInternalizedString | (1 << 2),
-    kAny = kBoolean | kString,
-    kUnknown = 0xFFu
-  };
+  using TypeHint = BytecodeRegisterOptimizer::TypeHint;
 
   explicit BytecodeGenerator(
       LocalIsolate* local_isolate, Zone* zone, UnoptimizedCompilationInfo* info,
@@ -61,13 +56,9 @@ class BytecodeGenerator final : public AstVisitor<BytecodeGenerator> {
   template <typename IsolateT>
   DirectHandle<TrustedByteArray> FinalizeSourcePositionTable(IsolateT* isolate);
 
-  // Check if hint2 is same or the subtype of hint1.
-  static bool IsSameOrSubTypeHint(TypeHint hint1, TypeHint hint2) {
-    return hint1 == (hint1 | hint2);
-  }
-
   static bool IsStringTypeHint(TypeHint hint) {
-    return IsSameOrSubTypeHint(TypeHint::kString, hint);
+    return BytecodeRegisterOptimizer::IsSameOrSubTypeHint(TypeHint::kString,
+                                                          hint);
   }
 
 #ifdef DEBUG

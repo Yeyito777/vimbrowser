@@ -17,7 +17,7 @@
 namespace v8 {
 namespace internal {
 
-class AccountingAllocator;
+class Zone;
 class BytecodeArray;
 class Callable;
 class UnoptimizedCompilationJob;
@@ -54,23 +54,16 @@ class Interpreter {
   Interpreter(const Interpreter&) = delete;
   Interpreter& operator=(const Interpreter&) = delete;
 
-  // Creates a compilation job which will generate bytecode for |literal|.
-  // Additionally, if |eager_inner_literals| is not null, adds any eagerly
-  // compilable inner FunctionLiterals to this list.
-  static std::unique_ptr<UnoptimizedCompilationJob> NewCompilationJob(
+  // Ignition jobs never defer finalization. Their storage belongs to the
+  // current compilation batch and is reused only after the job is destroyed.
+  struct DestroyJob {
+    void operator()(UnoptimizedCompilationJob* job) const;
+  };
+  using Job = std::unique_ptr<UnoptimizedCompilationJob, DestroyJob>;
+  static Job NewCompilationJob(
       ParseInfo* parse_info, FunctionLiteral* literal, Handle<Script> script,
-      AccountingAllocator* allocator,
-      std::vector<FunctionLiteral*>* eager_inner_literals,
+      Zone* zone, std::vector<FunctionLiteral*>* eager_inner_literals,
       LocalIsolate* local_isolate);
-
-  // Creates a compilation job which will generate source positions for
-  // |literal| and when finalized, store the result into |existing_bytecode|.
-  static std::unique_ptr<UnoptimizedCompilationJob>
-  NewSourcePositionCollectionJob(ParseInfo* parse_info,
-                                 FunctionLiteral* literal,
-                                 Handle<BytecodeArray> existing_bytecode,
-                                 AccountingAllocator* allocator,
-                                 LocalIsolate* local_isolate);
 
   // If the bytecode handler for |bytecode| and |operand_scale| has not yet
   // been loaded, deserialize it. Then return the handler.

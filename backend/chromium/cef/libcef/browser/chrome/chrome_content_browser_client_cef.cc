@@ -11,7 +11,7 @@
 #include "base/path_service.h"
 #include "cef/include/wrapper/cef_library_loader.h"
 #include "cef/libcef/browser/browser_host_base.h"
-#include "cef/libcef/browser/browser_info_manager.h"
+#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/certificate_query.h"
 #include "cef/libcef/browser/chrome/cef_vimbrowser_host.h"
 #include "cef/libcef/browser/context.h"
@@ -238,17 +238,6 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
   }
 }
 
-void ChromeContentBrowserClientCef::RenderProcessWillLaunch(
-    content::RenderProcessHost* host) {
-  ChromeContentBrowserClient::RenderProcessWillLaunch(host);
-
-  // If the renderer process crashes then the host may already have
-  // CefBrowserInfoManager as an observer. Try to remove it first before adding
-  // to avoid DCHECKs.
-  host->RemoveObserver(CefBrowserInfoManager::GetInstance());
-  host->AddObserver(CefBrowserInfoManager::GetInstance());
-}
-
 void ChromeContentBrowserClientCef::AllowCertificateError(
     content::WebContents* web_contents,
     int cert_error,
@@ -345,24 +334,20 @@ bool ChromeContentBrowserClientCef::CanCreateWindow(
     const blink::mojom::WindowFeatures& features,
     bool user_gesture,
     bool opener_suppressed,
-    bool* no_javascript_access) {
-  // The chrome layer has popup blocker, extensions, etc.
+    bool* no_javascript_access,
+    content::WindowCreatedCallback* on_created) {
+  // Apply popup policy before allocating a tab client.
   if (!ChromeContentBrowserClient::CanCreateWindow(
           opener, opener_url, opener_top_level_frame_url, source_origin,
           container_type, target_url, referrer, frame_name, disposition,
-          features, user_gesture, opener_suppressed, no_javascript_access)) {
+          features, user_gesture, opener_suppressed, no_javascript_access,
+          on_created)) {
     return false;
   }
 
-  return CefBrowserInfoManager::GetInstance()->CanCreateWindow(
+  return AlloyBrowserHostImpl::PreparePopup(
       opener, target_url, referrer, frame_name, disposition, features,
-      user_gesture, opener_suppressed, no_javascript_access);
-}
-
-void ChromeContentBrowserClientCef::CreateWindowResult(
-    content::RenderFrameHost* opener,
-    bool success) {
-  CefBrowserInfoManager::GetInstance()->CreateWindowResult(opener, success);
+      user_gesture, no_javascript_access, on_created);
 }
 
 void ChromeContentBrowserClientCef::OverrideWebPreferences(
@@ -388,10 +373,8 @@ void ChromeContentBrowserClientCef::OverrideWebPreferences(
     // Set the background color for the WebView.
     base_background_color = browser->GetBackgroundColor();
   } else {
-    // We don't know for sure that the browser will be windowless but assume
-    // that the global windowless state is likely to be accurate.
     base_background_color =
-        CefContext::Get()->GetBackgroundColor(nullptr, STATE_DEFAULT);
+        CefContext::Get()->GetBackgroundColor(nullptr);
   }
 
   web_contents->SetPageBaseBackgroundColor(base_background_color);
@@ -624,9 +607,6 @@ ChromeContentBrowserClientCef::CreateLoginDelegate(
 std::unique_ptr<content::WebContentsViewDelegate>
 ChromeContentBrowserClientCef::GetWebContentsViewDelegate(
     content::WebContents* web_contents) {
-  // From ChromeContentBrowserClient::GetWebContentsViewDelegate. Windowless
-  // browsers don't call this method and use
-  // CefBrowserPlatformDelegateAlloy::AttachHelpers instead.
   if (auto* registry =
           performance_manager::PerformanceManagerRegistry::GetInstance()) {
     registry->MaybeCreatePageNodeForWebContents(web_contents);

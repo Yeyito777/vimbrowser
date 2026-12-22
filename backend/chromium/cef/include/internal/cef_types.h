@@ -265,13 +265,6 @@ typedef struct _cef_settings_t {
   int external_message_pump;
 
   ///
-  /// Set to true (1) to enable windowless (off-screen) rendering support. Do
-  /// not enable this value if the application does not use windowless rendering
-  /// as it may reduce rendering performance on some systems.
-  ///
-  int windowless_rendering_enabled;
-
-  ///
   /// Set to true (1) to disable configuration of browser process features using
   /// standard CEF and Chromium command-line arguments. Configuration can still
   /// be specified using CEF data structures or via the
@@ -427,14 +420,8 @@ typedef struct _cef_settings_t {
   int remote_debugging_port;
 
   ///
-  /// Background color used for the browser before a document is loaded and when
-  /// no document color is specified. The alpha component must be either fully
-  /// opaque (0xFF) or fully transparent (0x00). If the alpha component is fully
-  /// opaque then the RGB components will be used as the background color. If
-  /// the alpha component is fully transparent for a windowed browser then the
-  /// default value of opaque white be used. If the alpha component is fully
-  /// transparent for a windowless (off-screen) browser then transparent
-  /// painting will be enabled.
+  /// Background used before loading or when no document color is specified.
+  /// Supply an opaque color. Otherwise Vimbrowser uses opaque white.
   ///
   cef_color_t background_color;
 
@@ -570,15 +557,6 @@ typedef struct _cef_browser_settings_t {
   ///
   size_t size;
 
-  ///
-  /// The maximum rate in frames per second (fps) that CefRenderHandler::OnPaint
-  /// will be called for a windowless browser. The actual fps may be lower if
-  /// the browser cannot generate frames at the requested rate. The minimum
-  /// value is 1 and the default value is 30. This value can also be changed
-  /// dynamically via CefBrowserHost::SetWindowlessFrameRate.
-  ///
-  int windowless_frame_rate;
-
   /// BEGIN values that map to WebPreferences settings.
 
   ///
@@ -688,14 +666,8 @@ typedef struct _cef_browser_settings_t {
   /// END values that map to WebPreferences settings.
 
   ///
-  /// Background color used for the browser before a document is loaded and when
-  /// no document color is specified. The alpha component must be either fully
-  /// opaque (0xFF) or fully transparent (0x00). If the alpha component is fully
-  /// opaque then the RGB components will be used as the background color. If
-  /// the alpha component is fully transparent for a windowed browser then the
-  /// CefSettings.background_color value will be used. If the alpha component is
-  /// fully transparent for a windowless (off-screen) browser then transparent
-  /// painting will be enabled.
+  /// Background used before loading or when no document color is specified.
+  /// Supply an opaque color. Otherwise Vimbrowser uses CefSettings.background_color.
   ///
   cef_color_t background_color;
 
@@ -1873,67 +1845,6 @@ typedef enum {
 } cef_jsdialog_type_t;
 
 ///
-/// Screen information used when window rendering is disabled. This structure is
-/// passed as a parameter to CefRenderHandler::GetScreenInfo and should be
-/// filled in by the client.
-///
-typedef struct _cef_screen_info_t {
-  ///
-  /// Size of this structure.
-  ///
-  size_t size;
-
-  ///
-  /// Device scale factor. Specifies the ratio between physical and logical
-  /// pixels.
-  ///
-  float device_scale_factor;
-
-  ///
-  /// The screen depth in bits per pixel.
-  ///
-  int depth;
-
-  ///
-  /// The bits per color component. This assumes that the colors are balanced
-  /// equally.
-  ///
-  int depth_per_component;
-
-  ///
-  /// This can be true for black and white printers.
-  ///
-  int is_monochrome;
-
-  ///
-  /// This is set from the rcMonitor member of MONITORINFOEX, to whit:
-  ///   "A RECT structure that specifies the display monitor rectangle,
-  ///   expressed in virtual-screen coordinates. Note that if the monitor
-  ///   is not the primary display monitor, some of the rectangle's
-  ///   coordinates may be negative values."
-  //
-  /// The |rect| and |available_rect| properties are used to determine the
-  /// available surface for rendering popup views.
-  ///
-  cef_rect_t rect;
-
-  ///
-  /// This is set from the rcWork member of MONITORINFOEX, to whit:
-  ///   "A RECT structure that specifies the work area rectangle of the
-  ///   display monitor that can be used by applications, expressed in
-  ///   virtual-screen coordinates. Windows uses this rectangle to
-  ///   maximize an application on the monitor. The rest of the area in
-  ///   rcMonitor contains system windows such as the task bar and side
-  ///   bars. Note that if the monitor is not the primary display monitor,
-  ///   some of the rectangle's coordinates may be negative values".
-  //
-  /// The |rect| and |available_rect| properties are used to determine the
-  /// available surface for rendering popup views.
-  ///
-  cef_rect_t available_rect;
-} cef_screen_info_t;
-
-///
 /// Linux window properties, such as X11's WM_CLASS or Wayland's app_id.
 /// Those are passed to CefWindowDelegate, so the client can set them
 /// for the CefWindow's top-level. Thus, allowing window managers to correctly
@@ -2043,98 +1954,6 @@ typedef struct _cef_mouse_event_t {
   ///
   uint32_t modifiers;
 } cef_mouse_event_t;
-
-///
-/// Touch points states types.
-///
-typedef enum {
-  CEF_TET_RELEASED = 0,
-  CEF_TET_PRESSED,
-  CEF_TET_MOVED,
-  CEF_TET_CANCELLED
-} cef_touch_event_type_t;
-
-///
-/// The device type that caused the event.
-///
-typedef enum {
-  CEF_POINTER_TYPE_TOUCH = 0,
-  CEF_POINTER_TYPE_MOUSE,
-  CEF_POINTER_TYPE_PEN,
-  CEF_POINTER_TYPE_ERASER,
-  CEF_POINTER_TYPE_UNKNOWN
-} cef_pointer_type_t;
-
-///
-/// Structure representing touch event information.
-///
-typedef struct _cef_touch_event_t {
-  ///
-  /// Id of a touch point. Must be unique per touch, can be any number except
-  /// -1. Note that a maximum of 16 concurrent touches will be tracked; touches
-  /// beyond that will be ignored.
-  ///
-  int id;
-
-  ///
-  /// X coordinate relative to the left side of the view.
-  ///
-  float x;
-
-  ///
-  /// Y coordinate relative to the top side of the view.
-  ///
-  float y;
-
-  ///
-  /// X radius in pixels. Set to 0 if not applicable.
-  ///
-  float radius_x;
-
-  ///
-  /// Y radius in pixels. Set to 0 if not applicable.
-  ///
-  float radius_y;
-
-  ///
-  /// Rotation angle in radians. Set to 0 if not applicable.
-  ///
-  float rotation_angle;
-
-  ///
-  /// The normalized pressure of the pointer input in the range of [0,1].
-  /// Set to 0 if not applicable.
-  ///
-  float pressure;
-
-  ///
-  /// The state of the touch point. Touches begin with one CEF_TET_PRESSED event
-  /// followed by zero or more CEF_TET_MOVED events and finally one
-  /// CEF_TET_RELEASED or CEF_TET_CANCELLED event. Events not respecting this
-  /// order will be ignored.
-  ///
-  cef_touch_event_type_t type;
-
-  ///
-  /// Bit flags describing any pressed modifier keys. See
-  /// cef_event_flags_t for values.
-  ///
-  uint32_t modifiers;
-
-  ///
-  /// The device type that caused the event.
-  ///
-  cef_pointer_type_t pointer_type;
-
-} cef_touch_event_t;
-
-///
-/// Paint element types.
-///
-typedef enum {
-  PET_VIEW = 0,
-  PET_POPUP,
-} cef_paint_element_type_t;
 
 ///
 /// Supported event bit flags.
@@ -2282,17 +2101,6 @@ typedef enum {
   CM_EDITFLAG_CAN_TRANSLATE = 1 << 7,
   CM_EDITFLAG_CAN_EDIT_RICHLY = 1 << 8,
 } cef_context_menu_edit_state_flags_t;
-
-///
-/// Supported quick menu state bit flags.
-///
-typedef enum {
-  QM_EDITFLAG_NONE = 0,
-  QM_EDITFLAG_CAN_ELLIPSIS = 1 << 0,
-  QM_EDITFLAG_CAN_CUT = 1 << 1,
-  QM_EDITFLAG_CAN_COPY = 1 << 2,
-  QM_EDITFLAG_CAN_PASTE = 1 << 3,
-} cef_quick_menu_edit_state_flags_t;
 
 ///
 /// Key event types.
@@ -3219,54 +3027,6 @@ typedef struct _cef_range_t {
 } cef_range_t;
 
 ///
-/// Composition underline style.
-///
-typedef enum {
-  CEF_CUS_SOLID,
-  CEF_CUS_DOT,
-  CEF_CUS_DASH,
-  CEF_CUS_NONE,
-  CEF_CUS_NUM_VALUES,
-} cef_composition_underline_style_t;
-
-///
-/// Structure representing IME composition underline information. This is a thin
-/// wrapper around Blink's WebCompositionUnderline class and should be kept in
-/// sync with that.
-///
-typedef struct _cef_composition_underline_t {
-  ///
-  /// Size of this structure.
-  ///
-  size_t size;
-
-  ///
-  /// Underline character range.
-  ///
-  cef_range_t range;
-
-  ///
-  /// Text color.
-  ///
-  cef_color_t color;
-
-  ///
-  /// Background color.
-  ///
-  cef_color_t background_color;
-
-  ///
-  /// Set to true (1) for thick underline.
-  ///
-  int thick;
-
-  ///
-  /// Style.
-  ///
-  cef_composition_underline_style_t style;
-} cef_composition_underline_t;
-
-///
 /// Enumerates the various representations of the ordering of audio channels.
 /// Must be kept synchronized with media::ChannelLayout from Chromium.
 /// See media\base\channel_layout.h
@@ -3640,57 +3400,6 @@ typedef enum {
 
   CEF_SHOW_STATE_NUM_VALUES,
 } cef_show_state_t;
-
-///
-/// Values indicating what state of the touch handle is set.
-///
-typedef enum {
-  CEF_THS_FLAG_NONE = 0,
-  CEF_THS_FLAG_ENABLED = 1 << 0,
-  CEF_THS_FLAG_ORIENTATION = 1 << 1,
-  CEF_THS_FLAG_ORIGIN = 1 << 2,
-  CEF_THS_FLAG_ALPHA = 1 << 3,
-} cef_touch_handle_state_flags_t;
-
-typedef struct _cef_touch_handle_state_t {
-  ///
-  /// Size of this structure.
-  ///
-  size_t size;
-
-  ///
-  /// Touch handle id. Increments for each new touch handle.
-  ///
-  int touch_handle_id;
-
-  ///
-  /// Combination of cef_touch_handle_state_flags_t values indicating what state
-  /// is set.
-  ///
-  uint32_t flags;
-
-  ///
-  /// Enabled state. Only set if |flags| contains CEF_THS_FLAG_ENABLED.
-  ///
-  int enabled;
-
-  ///
-  /// Orientation state. Only set if |flags| contains CEF_THS_FLAG_ORIENTATION.
-  ///
-  cef_horizontal_alignment_t orientation;
-  int mirror_vertical;
-  int mirror_horizontal;
-
-  ///
-  /// Origin state. Only set if |flags| contains CEF_THS_FLAG_ORIGIN.
-  ///
-  cef_point_t origin;
-
-  ///
-  /// Alpha state. Only set if |flags| contains CEF_THS_FLAG_ALPHA.
-  ///
-  float alpha;
-} cef_touch_handle_state_t;
 
 ///
 /// Media access permissions used by OnRequestMediaAccessPermission.

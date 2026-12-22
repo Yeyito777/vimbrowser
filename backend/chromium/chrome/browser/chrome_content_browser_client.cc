@@ -320,6 +320,7 @@
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/cert_verifier_service.mojom.h"
+#include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/web_transport.mojom.h"
@@ -393,15 +394,11 @@
 #include "components/captive_portal/content/captive_portal_url_loader_throttle.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-#include "chrome/browser/plugins/plugin_response_interceptor_url_loader_throttle.h"
-#endif
-
 #if BUILDFLAG(ENABLE_PDF)
 #include "base/supports_user_data.h"
-#include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
+#include "chrome/browser/pdf/pdf_content_loader.h"
 #include "chrome/browser/pdf/pdf_viewer_loader.h"
-#include "components/pdf/browser/pdf_url_loader_request_interceptor.h"
+#include "chrome/browser/plugins/pdf_response_throttle.h"
 #include "components/pdf/common/constants.h"
 #include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
@@ -2990,7 +2987,8 @@ bool ChromeContentBrowserClient::CanCreateWindow(
     const blink::mojom::WindowFeatures& features,
     bool user_gesture,
     bool opener_suppressed,
-    bool* no_javascript_access) {
+    bool* no_javascript_access,
+    content::WindowCreatedCallback* on_created) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK(opener);
 
@@ -3750,9 +3748,13 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
     }
   }
 
-#if BUILDFLAG(ENABLE_PLUGINS)
-  result.push_back(std::make_unique<PluginResponseInterceptorURLLoaderThrottle>(
-      request.destination, frame_tree_node_id));
+#if BUILDFLAG(ENABLE_PDF)
+  // A fetch or worker response must never become a PDF embedder document.
+  if (request.mode == network::mojom::RequestMode::kNavigate) {
+    result.push_back(std::make_unique<PdfResponseThrottle>(
+        request.destination != network::mojom::RequestDestination::kDocument,
+        frame_tree_node_id));
+  }
 #endif
 
   // vimbrowser: no Google sign-in, so no Dice/Mirror sign-in header
@@ -3912,6 +3914,7 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
     content::NavigationUIData* navigation_ui_data,
     content::FrameTreeNodeId frame_tree_node_id,
     int64_t navigation_id,
+    bool is_pdf,
     bool force_no_https_upgrade,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
   std::vector<std::unique_ptr<content::URLLoaderRequestInterceptor>>
@@ -3923,13 +3926,10 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
 #endif
 
 #if BUILDFLAG(ENABLE_PDF)
-  {
-    std::unique_ptr<content::URLLoaderRequestInterceptor> pdf_interceptor =
-        pdf::PdfURLLoaderRequestInterceptor::MaybeCreateInterceptor(
-            frame_tree_node_id, std::make_unique<ChromePdfStreamDelegate>());
-    if (pdf_interceptor) {
-      interceptors.push_back(std::move(pdf_interceptor));
-    }
+  // The initial network response is classified by PdfResponseThrottle.
+  // Only the subsequent browser-initiated PDFium navigation needs a wrapper.
+  if (is_pdf) {
+    interceptors.push_back(pdf::CreatePdfContentInterceptor(frame_tree_node_id));
   }
 #endif
 

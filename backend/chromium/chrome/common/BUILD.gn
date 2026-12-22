@@ -469,8 +469,6 @@ mojom("mojo_bindings") {
 
   if (is_mac) {
     sources += [ "mac/app_shim.mojom" ]
-    deps +=
-        [ "//components/metrics/public/mojom:histogram_fetcher_mojo_bindings" ]
     cpp_typemaps += [
       {
         types = [
@@ -522,10 +520,6 @@ mojom("mojo_bindings") {
     sources += [ "mhtml_page_notifier.mojom" ]
     deps += [ "//third_party/blink/public/mojom:mojom_mhtml_load_result" ]
     enabled_features += [ "enable_offline_pages" ]
-  }
-
-  if (enable_plugins) {
-    enabled_features += [ "enable_plugins" ]
   }
 
   if (enable_bound_session_credentials) {

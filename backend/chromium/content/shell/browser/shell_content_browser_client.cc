@@ -583,7 +583,6 @@ void ShellContentBrowserClient::ExposeInterfacesToChild(
 }
 
 void ShellContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(
-    RenderFrameHost* render_frame_host,
     mojo::BinderMapWithContext<RenderFrameHost*>* map) {
   PerformanceManagerRegistry::GetInstance()
       ->GetBinders()

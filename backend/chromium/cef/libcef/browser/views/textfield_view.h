@@ -48,10 +48,13 @@ class CefTextfieldView
   // TextfieldController methods:
   bool HandleKeyEvent(views::Textfield* sender,
                       const ui::KeyEvent& key_event) override;
+  bool HandleMouseEvent(views::Textfield* sender,
+                        const ui::MouseEvent& event) override;
   void OnAfterUserAction(views::Textfield* sender) override;
 
   // views::Textfield methods:
   bool SkipDefaultKeyEventProcessing(const ui::KeyEvent& event) override;
+  ui::Cursor GetCursor(const ui::MouseEvent& event) override;
   void OnMouseEntered(const ui::MouseEvent& event) override;
   void OnMouseExited(const ui::MouseEvent& event) override;
 

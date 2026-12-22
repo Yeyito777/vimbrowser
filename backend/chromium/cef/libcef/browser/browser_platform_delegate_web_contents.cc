@@ -17,12 +17,6 @@ content::WebContents* CefBrowserPlatformDelegate::CreateWebContents(
   return nullptr;
 }
 
-void CefBrowserPlatformDelegate::CreateViewForWebContents(
-    raw_ptr<content::WebContentsView>* view,
-    raw_ptr<content::RenderViewHostDelegateView>* delegate_view) {
-  DCHECK(false);
-}
-
 void CefBrowserPlatformDelegate::WebContentsCreated(
     content::WebContents* web_contents,
     bool owned) {

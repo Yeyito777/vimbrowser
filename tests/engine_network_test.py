@@ -5,10 +5,13 @@ Linux: python3 tests/engine_network_test.py build-ci/Release/vimbrowser
 Pass --wrap to exercise eviction from the 1,000-record rolling log.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import http.server
 import json
+import socket
 import threading
+import time
 from urllib.parse import urlsplit
 
 from engine_harness import launch, until
@@ -32,6 +35,11 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         self.server.received.append((self.headers.get("Host"), path, body))
         kind = "text/plain"
         data = b"seen:" + body
+        if path == "/gate":
+            self.server.waiting.set()
+            if not self.server.release.wait(15):
+                self.send_error(504)
+                return
         if path == "/redirect":
             self.send_response(302)
             self.send_header("Location", self.server.tracker + "/after-redirect")
@@ -55,12 +63,15 @@ class Fixture(http.server.BaseHTTPRequestHandler):
 def fixture():
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
         server.received = []
+        server.waiting = threading.Event()
+        server.release = threading.Event()
         server.tracker = f"http://stats.tapad.com:{server.server_port}"
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
             yield server
         finally:
+            server.release.set()
             server.shutdown()
             thread.join()
 
@@ -70,6 +81,56 @@ def resolve(b, tab, expression):
         .then(x => window.out = {{value:x}}, e => window.out = {{error:e.name}}); 1""")
     return json.loads(until(lambda: b.js(tab, "out && JSON.stringify(out)"),
                             "fixture response", timeout=25))
+
+
+def waiting_for_network(b):
+    with socket.socket(socket.AF_UNIX) as client:
+        client.settimeout(1)
+        client.connect(str(b.profile / "ipc.sock.health"))
+        client.sendall(b"health\n")
+        with client.makefile("rb") as source:
+            op = json.load(source)["operation"]
+    return op and op["command"] == "network" and op["state"] == "in_flight"
+
+
+def verify_wait(b, tab, server, root, net):
+    prefix = root + "/echo/future"
+    cursor = net("capture", "status")["latest_request_id"]
+    b.js(tab, """fetch('/gate').then(() => fetch('/echo/other'))
+        .then(() => fetch('/echo/future')); true""")
+    assert server.waiting.wait(5)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(net, "wait", prefix, 900, cursor)
+        try:
+            until(lambda: waiting_for_network(b), "in-flight match")
+        finally:
+            server.release.set()
+        response = pending.result(timeout=5)
+        assert response["matched"] and not response["timed_out"], response
+        request = response["request"]
+        assert request["url"] == prefix and request["id"] > cursor, response
+        assert net("wait", root + "/echo", 100, cursor)["request"]["id"] == request["id"]
+        # The first wait's old deadline falls inside this new wait. A stale
+        # callback must not time out the new operation.
+        started = time.monotonic()
+        expired = net("wait", prefix, 1200, request["id"])
+        assert time.monotonic() - started >= 1.15
+        assert expired == {"matched": False, "timed_out": True,
+                           "after_request_id": request["id"]}, expired
+        other_url = root + "/page?closing-tab"
+        other = b.json("open-background-tab", other_url)["tabs"][-1]["id"]
+        until(lambda: b.js(other, "document.title") == "Loopback", "closing tab")
+        target = next(t for t in b.browser_cdp("Target.getTargets")["targetInfos"]
+                      if t["type"] == "page" and t["url"] == other_url)
+        pending = pool.submit(b.json, "network", other, "wait", prefix, 5000)
+        until(lambda: waiting_for_network(b), "wait before close")
+        b.browser_cdp("Target.closeTarget", targetId=target["targetId"])
+        try:
+            pending.result(timeout=3)
+        except RuntimeError as e:
+            assert "tab has no client" in str(e), e
+        else:
+            raise AssertionError("pending capture survived tab removal")
 
 
 def run(binary, wrap):
@@ -140,6 +201,7 @@ def run(binary, wrap):
             net("capture", "on", root + "/echo")
             assert get("/echo/new") == {"value": "seen:"}
             assert net("wait", root + "/echo", 2000, cursor)["request"]["id"] > cursor
+            verify_wait(b, tab, server, root, net)
             if wrap:
                 count = 1008
                 batch = resolve(b, tab, f"""(async () => {{
@@ -169,7 +231,7 @@ def run(binary, wrap):
             assert net("capture", "off")["global_enabled"]
             assert get(tracker + "/optout") == {"value":"seen:"} and hit("/optout")
             assert net("wait", tracker + "/optout", 2000)["matched"]
-    print("PASS network blocking, redirect, exemptions, per-tab capture, clear, global modes"
+    print("PASS network blocking, redirect, exemptions, per-tab capture, event wait, timeout, close, clear, global modes"
           + (", ring rollover" if wrap else ""))
 
 

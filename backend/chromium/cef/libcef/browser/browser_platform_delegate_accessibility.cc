@@ -21,10 +21,8 @@ void CefBrowserPlatformDelegate::SetAccessibilityState(
   }
 
   ui::AXMode accMode;
-  // In windowless mode set accessibility to TreeOnly mode. Else native
-  // accessibility APIs, specific to each platform, are also created.
   if (accessibility_state == STATE_ENABLED) {
-    accMode = IsWindowless() ? ui::kAXModeWebContentsOnly : ui::kAXModeComplete;
+    accMode = ui::kAXModeComplete;
   }
   content::SetWebContentsAccessibilityMode(web_contents_, accMode);
 }

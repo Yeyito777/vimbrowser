@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=497225500760758e25e91c4cb6c11b71e40a1852$
+// $hash=47bc8a78cf435ac81221639b3c0c5cbcbbedb68e$
 //
 
 #include "libcef_dll/cpptoc/views/textfield_delegate_cpptoc.h"
@@ -48,6 +48,53 @@ int CEF_CALLBACK textfield_delegate_on_key_event(struct _cef_textfield_delegate_
   bool _retval = CefTextfieldDelegateCppToC::Get(self)->OnKeyEvent(
       CefTextfieldCToCpp_Wrap(textfield),
       eventVal);
+
+  // Return type: bool
+  return _retval;
+}
+
+int CEF_CALLBACK textfield_delegate_on_textfield_pressed(struct _cef_textfield_delegate_t* self, struct _cef_textfield_t* textfield) {
+  shutdown_checker::AssertNotShutdown();
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return 0;
+  }
+  // Verify param: textfield; type: refptr_diff
+  DCHECK(textfield);
+  if (!textfield) {
+    return 0;
+  }
+
+  // Execute
+  bool _retval = CefTextfieldDelegateCppToC::Get(self)->OnTextfieldPressed(
+      CefTextfieldCToCpp_Wrap(textfield));
+
+  // Return type: bool
+  return _retval;
+}
+
+int CEF_CALLBACK textfield_delegate_on_textfield_wheel(struct _cef_textfield_delegate_t* self, struct _cef_textfield_t* textfield, int delta) {
+  shutdown_checker::AssertNotShutdown();
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  DCHECK(self);
+  if (!self) {
+    return 0;
+  }
+  // Verify param: textfield; type: refptr_diff
+  DCHECK(textfield);
+  if (!textfield) {
+    return 0;
+  }
+
+  // Execute
+  bool _retval = CefTextfieldDelegateCppToC::Get(self)->OnTextfieldWheel(
+      CefTextfieldCToCpp_Wrap(textfield),
+      delta);
 
   // Return type: bool
   return _retval;
@@ -336,6 +383,8 @@ void CEF_CALLBACK textfield_delegate_on_theme_changed(struct _cef_view_delegate_
 
 CefTextfieldDelegateCppToC::CefTextfieldDelegateCppToC() {
   GetStruct()->on_key_event = textfield_delegate_on_key_event;
+  GetStruct()->on_textfield_pressed = textfield_delegate_on_textfield_pressed;
+  GetStruct()->on_textfield_wheel = textfield_delegate_on_textfield_wheel;
   GetStruct()->on_after_user_action = textfield_delegate_on_after_user_action;
   GetStruct()->base.get_preferred_size = textfield_delegate_get_preferred_size;
   GetStruct()->base.get_minimum_size = textfield_delegate_get_minimum_size;

@@ -5,6 +5,7 @@
 module content.mojom;
 
 import "ipc/ipc.mojom";
+import "mojo/public/mojom/base/byte_string.mojom";
 import "mojo/public/mojom/base/file.mojom";
 import "mojo/public/mojom/base/generic_pending_receiver.mojom";
 import "mojo/public/mojom/base/memory_pressure_level.mojom";
@@ -40,6 +41,9 @@ interface ChildProcessHost {
 // A control interface the browser uses to drive the behavior of all types of
 // Content child processes.
 interface ChildProcess {
+  // On-demand local diagnostics. Send only samples since the last request.
+  GetHistogramDeltas() => (array<mojo_base.mojom.ByteString> deltas);
+
   // Tells the child process that it's safe to shutdown.
   ProcessShutdown();
 

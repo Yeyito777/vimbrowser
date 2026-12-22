@@ -11,6 +11,7 @@
 #include "include/cef_request_handler.h"
 #include "include/cef_resource_request_handler.h"
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -63,8 +64,6 @@ public:
   void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
   bool DoClose(CefRefPtr<CefBrowser> browser) override;
   void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
-  void OnBeforePopupAborted(CefRefPtr<CefBrowser> browser,
-                            int popup_id) override;
   bool OnFileDialog(
       CefRefPtr<CefBrowser> browser,
       FileDialogMode mode,
@@ -103,7 +102,7 @@ public:
                  CefRefPtr<CefFrame> frame,
                  int httpStatusCode) override;
   bool OnBeforePopup(
-      CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int popup_id,
+      CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
       const CefString &target_url, const CefString &target_frame_name,
       CefLifeSpanHandler::WindowOpenDisposition target_disposition,
       bool user_gesture, const CefPopupFeatures &popupFeatures,
@@ -173,9 +172,11 @@ public:
   CefRefPtr<CefBrowser> browser() const { return browser_; }
   void DetachOwner();
   void ShowDevTools();
-  double current_fps() const;
-  bool fps_has_sample() const;
-  double compositor_refresh_rate() const;
+  struct FrameRate {
+    double fps = 0.0;
+    double refresh_rate = 0.0;
+  };
+  FrameRate frame_rate() const;
   bool is_currently_audible() const;
   void SendBrowserCommandKeyEvent(const CefKeyEvent &event);
   std::string NetworkListJson() const;
@@ -184,8 +185,11 @@ public:
                    std::string *error) const;
   std::string SetNetworkCapture(bool enabled, std::string url_prefix);
   std::string NetworkCaptureJson() const;
-  std::optional<std::string> NetworkMatchJson(
-      const std::string& url_prefix, uint64_t after_request_id) const;
+  // Returns true when a future request needs a timeout. A successful match
+  // may reply from the network thread, after releasing the log lock.
+  bool WaitForNetwork(std::string prefix, uint64_t after, uint64_t ticket,
+                      std::function<void(std::string)> reply);
+  void EndNetworkWait(uint64_t ticket, const char* error = nullptr);
   void ClearNetworkLog();
   CefRefPtr<CefRequest> BuildReplayRequest(uint64_t request_id,
                                            std::string *error) const;
@@ -199,6 +203,14 @@ private:
   ~BrowserClient() override;
   void UpdateRequestPolicy();
   std::string NetworkCaptureJsonLocked() const;
+  // Only the client being created holds this state. A blocked popup drops
+  // the client without leaving an entry on the opener or the window.
+  struct Popup {
+    uint64_t opener_tab_id;
+    std::string url;
+    bool activate;
+  };
+  std::unique_ptr<Popup> popup_;
   // Zero until a pending popup is adopted into the tab strip. Never an index.
   uint64_t tab_id_ = 0;
 

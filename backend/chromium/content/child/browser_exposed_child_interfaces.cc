@@ -4,9 +4,7 @@
 
 #include "content/child/browser_exposed_child_interfaces.h"
 
-#include "base/functional/bind.h"
 #include "base/task/sequenced_task_runner.h"
-#include "components/metrics/child_histogram_fetcher_impl.h"
 #include "content/public/common/content_client.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "services/tracing/public/cpp/traced_process.h"
@@ -17,8 +15,6 @@ namespace content {
 void ExposeChildInterfacesToBrowser(
     scoped_refptr<base::SequencedTaskRunner> io_task_runner,
     mojo::BinderMap* binders) {
-  binders->Add<metrics::mojom::ChildHistogramFetcherFactory>(
-      &metrics::ChildHistogramFetcherFactoryImpl::Create, io_task_runner);
   binders->Add<tracing::mojom::TracedProcess>(
       &tracing::TracedProcess::OnTracedProcessRequest,
       base::SequencedTaskRunner::GetCurrentDefault());

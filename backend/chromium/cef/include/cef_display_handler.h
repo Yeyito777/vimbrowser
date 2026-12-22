@@ -174,9 +174,8 @@ class CefDisplayHandler : public virtual CefBaseRefCounted {
   /// CefWindow::SetBounds. With external (client-provided) parent on macOS and
   /// Windows |new_bounds| are the desired frame bounds for the containing root
   /// window. With other non-Views browsers |new_bounds| are the desired bounds
-  /// for the browser content only unless the client implements either
-  /// CefDisplayHandler::GetRootWindowScreenRect for windowed browsers or
-  /// CefRenderHandler::GetWindowScreenRect for windowless browsers. Clients may
+  /// for the browser content only unless the client implements
+  /// CefDisplayHandler::GetRootWindowScreenRect. Clients may
   /// expand browser content bounds to window bounds using OS-specific or
   /// CefDisplay methods.
   ///

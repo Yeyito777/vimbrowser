@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=63ab1220e816f533bf77868fa4b8d4bfa6a0d2e6$
+// $hash=6d9dc94412ab9a5432a4ea128f5667957d5f3b70$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_DELEGATE_CAPI_H_
@@ -90,13 +90,10 @@ typedef struct _cef_browser_view_delegate_t {
   struct _cef_browser_view_delegate_t* (CEF_CALLBACK *get_delegate_for_popup_browser_view)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view, const struct _cef_browser_settings_t* settings, struct _cef_client_t* client, int is_devtools);
 
   ///
-  /// Called after |popup_browser_view| is created. This function will be called
-  /// after cef_life_span_handler_t::on_after_created() and on_browser_created()
-  /// are called for the new popup browser. The popup originated from
-  /// |browser_view|. |is_devtools| will be true (1) if the popup is a DevTools
-  /// browser. Optionally add |popup_browser_view| to the views hierarchy
-  /// yourself and return true (1). Otherwise return false (0) and a default
-  /// cef_window_t will be created for the popup.
+  /// Called immediately after cef_life_span_handler_t::on_after_created() and
+  /// before on_browser_created(). Return true (1) if the client attached
+  /// |popup_browser_view| or the delegate attached it here. Unclaimed web
+  /// popups are closed.
   ///
   int (CEF_CALLBACK *on_popup_browser_view_created)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view, struct _cef_browser_view_t* popup_browser_view, int is_devtools);
 

@@ -33,7 +33,6 @@ class ChromeContentBrowserClientCef : public ChromeContentBrowserClient {
       bool is_integration_test) override;
   void AppendExtraCommandLineSwitches(base::CommandLine* command_line,
                                       int child_process_id) override;
-  void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
   void AllowCertificateError(
       content::WebContents* web_contents,
       int cert_error,
@@ -62,9 +61,8 @@ class ChromeContentBrowserClientCef : public ChromeContentBrowserClient {
                        const blink::mojom::WindowFeatures& features,
                        bool user_gesture,
                        bool opener_suppressed,
-                       bool* no_javascript_access) override;
-  void CreateWindowResult(content::RenderFrameHost* opener,
-                          bool success) override;
+                       bool* no_javascript_access,
+                       content::WindowCreatedCallback* on_created) override;
   void OverrideWebPreferences(content::WebContents* web_contents,
                               content::SiteInstance& main_frame_site,
                               blink::web_pref::WebPreferences* prefs) override;

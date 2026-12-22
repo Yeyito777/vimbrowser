@@ -67,9 +67,6 @@ struct CefWindowInfoTraits {
     target->bounds = src->bounds;
     target->hidden = src->hidden;
     target->parent_view = src->parent_view;
-    target->windowless_rendering_enabled = src->windowless_rendering_enabled;
-    target->shared_texture_enabled = src->shared_texture_enabled;
-    target->external_begin_frame_enabled = src->external_begin_frame_enabled;
     target->view = src->view;
     target->runtime_style = src->runtime_style;
   }
@@ -91,24 +88,6 @@ class CefWindowInfo : public CefStructBase<CefWindowInfoTraits> {
     parent_view = parent;
     this->bounds = bounds;
     hidden = false;
-  }
-
-  ///
-  /// Create the browser using windowless (off-screen) rendering. No view
-  /// will be created for the browser and all rendering will occur via the
-  /// CefRenderHandler interface. The |parent| value will be used to identify
-  /// monitor info and to act as the parent view for dialogs, context menus,
-  /// etc. If |parent| is not provided then the main screen monitor will be used
-  /// and some functionality that requires a parent view may not function
-  /// correctly. In order to create windowless browsers the
-  /// CefSettings.windowless_rendering_enabled value must be set to true.
-  /// Transparent painting is enabled by default but can be disabled by setting
-  /// CefBrowserSettings.background_color to an opaque value.
-  ///
-  void SetAsWindowless(CefWindowHandle parent) {
-    windowless_rendering_enabled = true;
-    parent_view = parent;
-    runtime_style = CEF_RUNTIME_STYLE_ALLOY;
   }
 };
 

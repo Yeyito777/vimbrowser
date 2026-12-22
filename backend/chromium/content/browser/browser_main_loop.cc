@@ -81,7 +81,6 @@
 #include "content/browser/gpu/gpu_process_host.h"
 #include "content/browser/media/media_internals.h"
 #include "content/browser/media/media_keys_listener_manager_impl.h"
-#include "content/browser/metrics/histogram_synchronizer.h"
 #include "content/browser/network/browser_online_state_observer.h"
 #include "content/browser/network_service_instance_impl.h"
 #include "content/browser/renderer_host/media/media_stream_manager.h"
@@ -1098,8 +1097,6 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
   InitializeMojo();
 
   data_decoder_service_provider_ = std::make_unique<OopDataDecoder>();
-
-  HistogramSynchronizer::GetInstance();
 
   // cc assumes a single client name for metrics in a process, which is
   // is inconsistent with single process mode where both the renderer and

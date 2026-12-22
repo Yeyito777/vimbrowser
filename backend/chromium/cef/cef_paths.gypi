@@ -8,13 +8,12 @@
 # by hand. See the translator.README.txt file in the tools directory for
 # more information.
 #
-# $hash=52cd09676f5340e712fc978c5ac421c89ffa91cb$
+# $hash=eae9efb2ba0a86d053a6e3466b840e5c36123326$
 #
 
 {
   'variables': {
     'autogen_cpp_includes': [
-      'include/cef_accessibility_handler.h',
       'include/cef_app.h',
       'include/cef_auth_callback.h',
       'include/cef_browser.h',
@@ -55,7 +54,6 @@
       'include/cef_print_settings.h',
       'include/cef_process_util.h',
       'include/cef_registration.h',
-      'include/cef_render_handler.h',
       'include/cef_request.h',
       'include/cef_request_context.h',
       'include/cef_request_context_handler.h',
@@ -104,7 +102,6 @@
       'include/views/cef_window_delegate.h',
     ],
     'autogen_capi_includes': [
-      'include/capi/cef_accessibility_handler_capi.h',
       'include/capi/cef_app_capi.h',
       'include/capi/cef_auth_callback_capi.h',
       'include/capi/cef_browser_capi.h',
@@ -145,7 +142,6 @@
       'include/capi/cef_print_settings_capi.h',
       'include/capi/cef_process_util_capi.h',
       'include/capi/cef_registration_capi.h',
-      'include/capi/cef_render_handler_capi.h',
       'include/capi/cef_request_capi.h',
       'include/capi/cef_request_context_capi.h',
       'include/capi/cef_request_context_handler_capi.h',
@@ -194,8 +190,6 @@
       'include/capi/views/cef_window_delegate_capi.h',
     ],
     'autogen_library_side': [
-      'libcef_dll/ctocpp/accessibility_handler_ctocpp.cc',
-      'libcef_dll/ctocpp/accessibility_handler_ctocpp.h',
       'libcef_dll/ctocpp/app_ctocpp.cc',
       'libcef_dll/ctocpp/app_ctocpp.h',
       'libcef_dll/cpptoc/auth_callback_cpptoc.cc',
@@ -350,8 +344,6 @@
       'libcef_dll/ctocpp/read_handler_ctocpp.h',
       'libcef_dll/cpptoc/registration_cpptoc.cc',
       'libcef_dll/cpptoc/registration_cpptoc.h',
-      'libcef_dll/ctocpp/render_handler_ctocpp.cc',
-      'libcef_dll/ctocpp/render_handler_ctocpp.h',
       'libcef_dll/cpptoc/request_cpptoc.cc',
       'libcef_dll/cpptoc/request_cpptoc.h',
       'libcef_dll/cpptoc/request_context_cpptoc.cc',
@@ -382,8 +374,6 @@
       'libcef_dll/cpptoc/run_context_menu_callback_cpptoc.h',
       'libcef_dll/ctocpp/run_file_dialog_callback_ctocpp.cc',
       'libcef_dll/ctocpp/run_file_dialog_callback_ctocpp.h',
-      'libcef_dll/cpptoc/run_quick_menu_callback_cpptoc.cc',
-      'libcef_dll/cpptoc/run_quick_menu_callback_cpptoc.h',
       'libcef_dll/cpptoc/sslinfo_cpptoc.cc',
       'libcef_dll/cpptoc/sslinfo_cpptoc.h',
       'libcef_dll/cpptoc/sslstatus_cpptoc.cc',
@@ -450,8 +440,6 @@
       'libcef_dll/cpptoc/zip_reader_cpptoc.h',
     ],
     'autogen_client_side': [
-      'libcef_dll/cpptoc/accessibility_handler_cpptoc.cc',
-      'libcef_dll/cpptoc/accessibility_handler_cpptoc.h',
       'libcef_dll/cpptoc/app_cpptoc.cc',
       'libcef_dll/cpptoc/app_cpptoc.h',
       'libcef_dll/ctocpp/auth_callback_ctocpp.cc',
@@ -606,8 +594,6 @@
       'libcef_dll/cpptoc/read_handler_cpptoc.h',
       'libcef_dll/ctocpp/registration_ctocpp.cc',
       'libcef_dll/ctocpp/registration_ctocpp.h',
-      'libcef_dll/cpptoc/render_handler_cpptoc.cc',
-      'libcef_dll/cpptoc/render_handler_cpptoc.h',
       'libcef_dll/ctocpp/request_ctocpp.cc',
       'libcef_dll/ctocpp/request_ctocpp.h',
       'libcef_dll/ctocpp/request_context_ctocpp.cc',
@@ -638,8 +624,6 @@
       'libcef_dll/ctocpp/run_context_menu_callback_ctocpp.h',
       'libcef_dll/cpptoc/run_file_dialog_callback_cpptoc.cc',
       'libcef_dll/cpptoc/run_file_dialog_callback_cpptoc.h',
-      'libcef_dll/ctocpp/run_quick_menu_callback_ctocpp.cc',
-      'libcef_dll/ctocpp/run_quick_menu_callback_ctocpp.h',
       'libcef_dll/ctocpp/sslinfo_ctocpp.cc',
       'libcef_dll/ctocpp/sslinfo_ctocpp.h',
       'libcef_dll/ctocpp/sslstatus_ctocpp.cc',

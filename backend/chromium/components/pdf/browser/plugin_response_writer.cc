@@ -15,7 +15,6 @@
 #include "base/strings/escape.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
-#include "components/pdf/browser/pdf_stream_delegate.h"
 #include "mojo/public/c/system/types.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/system/data_pipe.h"
@@ -23,7 +22,6 @@
 #include "mojo/public/cpp/system/string_data_source.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_response_headers.h"
-#include "pdf/pdf_features.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
@@ -39,7 +37,7 @@ namespace {
 // Note: This function is security sensitive since it defines the boundary of
 // HTML and the embedded PDF. Must limit information shared with the PDF plugin
 // process through this response.
-std::string GenerateResponse(const PdfStreamDelegate::StreamInfo& stream_info) {
+std::string GenerateResponse(const PluginResponseInfo& stream_info) {
   // TODO(crbug.com/40189769): This script in this response is never executed
   // when JavaScript is blocked throughout the browser (set in
   // chrome://settings/content/javascript). A permanent solution would likely
@@ -94,7 +92,7 @@ $3
 }  // namespace
 
 PluginResponseWriter::PluginResponseWriter(
-    const PdfStreamDelegate::StreamInfo& stream_info,
+    const PluginResponseInfo& stream_info,
     mojo::PendingRemote<network::mojom::URLLoaderClient> client)
     : body_(GenerateResponse(stream_info)),
       client_(std::move(client)),
