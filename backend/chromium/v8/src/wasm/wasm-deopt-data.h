@@ -8,10 +8,12 @@
 #error This header should only be included if WebAssembly is enabled.
 #endif  // !V8_ENABLE_WEBASSEMBLY
 
+#include <vector>
+
 #include "src/base/memory.h"
 #include "src/utils/utils.h"
 #include "src/wasm/baseline/liftoff-varstate.h"
-#include "src/zone/zone-containers.h"
+#include "src/zone/zone-chunk-list.h"
 
 namespace v8::internal {
 class DeoptimizationLiteral;
@@ -89,7 +91,7 @@ class WasmDeoptDataProcessor {
       int deopt_exit_start_offset, int eager_deopt_count,
       base::Vector<const uint8_t> translation_array,
       base::Vector<wasm::WasmDeoptEntry> deopt_entries,
-      const ZoneDeque<DeoptimizationLiteral>& deopt_literals);
+      const ZoneChunkList<DeoptimizationLiteral>& deopt_literals);
 };
 
 // All the information needed by the deoptimizer to know what the Liftoff frame

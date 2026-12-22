@@ -8,6 +8,7 @@
 
 #include "src/base/bounds.h"
 #include "src/base/iterator.h"
+#include "src/base/numerics/safe_conversions.h"
 #include "src/codegen/assembler-inl.h"
 #include "src/codegen/macro-assembler-inl.h"
 #include "src/codegen/optimized-compilation-info.h"
@@ -263,6 +264,8 @@ void CodeGenerator::AssembleCode() {
     }
   }
 
+  deoptimization_exits_.reserve(instructions()->GetDeoptimizationEntryCount());
+
   // Define deoptimization literals for all inlined functions.
   DCHECK_EQ(0u, deoptimization_literals_.size());
   for (OptimizedCompilationInfo::InlinedFunctionHolder& inlined :
@@ -357,12 +360,12 @@ void CodeGenerator::AssembleCode() {
 
   // For some targets, we must make sure that constant and veneer pools are
   // emitted before emitting the deoptimization exits.
-  PrepareForDeoptimizationExits(&deoptimization_exits_);
+  PrepareForDeoptimizationExits();
 
   deopt_exit_start_offset_ = masm()->pc_offset();
 
   // Assemble deoptimization exits.
-  int last_updated = 0;
+  auto update_deopt = safepoints()->GetDeoptUpdater();
   // We sort the deoptimization exits here so that the lazy ones will be visited
   // last. We need this as lazy deopts might need additional instructions.
   auto cmp = [](const DeoptimizationExit* a, const DeoptimizationExit* b) {
@@ -396,16 +399,15 @@ void CodeGenerator::AssembleCode() {
       result_ = AssembleDeoptimizerCall(exit);
       if (result_ != kSuccess) return;
 
-      // UpdateDeoptimizationInfo expects lazy deopts to be visited in pc_offset
+      // The patch cursor expects lazy deopts to be visited in pc_offset
       // order, which is always the case since they are added to
       // deoptimization_exits_ in that order, and the optional sort operation
       // above preserves that order.
       if (exit->kind() == DeoptimizeKind::kLazy ||
           exit->kind() == DeoptimizeKind::kLazyAfterFastCall) {
         int trampoline_pc = exit->label()->pos();
-        last_updated = safepoints()->UpdateDeoptimizationInfo(
-            exit->pc_offset(), trampoline_pc, last_updated,
-            exit->deoptimization_id());
+        update_deopt(exit->pc_offset(), trampoline_pc,
+                     exit->deoptimization_id());
       }
     }
   }
@@ -1017,14 +1019,17 @@ Handle<DeoptimizationData> CodeGenerator::GenerateDeoptimizationData() {
   }
   data->SetProtectedLiteralArray(*protected_literals);
 
-  const uint32_t deopt_literals_len =
-      static_cast<uint32_t>(deoptimization_literals_.size());
+  // This range walk visits the entire list. Check the count against the
+  // signed index type before allocating the destination array.
+  const int deopt_literals_len =
+      base::checked_cast<int>(deoptimization_literals_.size());
   DirectHandle<DeoptimizationLiteralArray> literals =
       isolate()->factory()->NewDeoptimizationLiteralArray(deopt_literals_len);
-  for (uint32_t i = 0; i < deopt_literals_len; i++) {
-    DirectHandle<Object> object = deoptimization_literals_[i].Reify(isolate());
+  int literal_index = 0;
+  for (const auto& literal : deoptimization_literals_) {
+    DirectHandle<Object> object = literal.Reify(isolate());
     CHECK(!object.is_null());
-    literals->set(i, *object);
+    literals->set(literal_index++, *object);
   }
   data->SetLiteralArray(*literals);
 
@@ -1107,8 +1112,10 @@ base::OwnedVector<uint8_t> CodeGenerator::GenerateWasmDeoptimizationData() {
   std::vector<DeoptimizationLiteral> literals =
       view.BuildDeoptimizationLiteralArray();
   DCHECK_EQ(literals.size(), deoptimization_literals_.size());
-  for (size_t i = 0; i < deoptimization_literals_.size(); ++i) {
-    DCHECK_EQ(literals[i], deoptimization_literals_[i]);
+  size_t literal_index = 0;
+  for (const auto& literal : deoptimization_literals_) {
+    DCHECK_EQ(literals[literal_index], literal);
+    ++literal_index;
   }
 #endif
   return result;
@@ -1210,10 +1217,11 @@ int CodeGenerator::DefineProtectedDeoptimizationLiteral(
 
 int CodeGenerator::DefineDeoptimizationLiteral(DeoptimizationLiteral literal) {
   literal.Validate();
-  unsigned i;
-  for (i = 0; i < deoptimization_literals_.size(); ++i) {
-    deoptimization_literals_[i].Validate();
-    if (deoptimization_literals_[i] == literal) return i;
+  unsigned i = 0;
+  for (const auto& existing : deoptimization_literals_) {
+    existing.Validate();
+    if (existing == literal) return i;
+    ++i;
   }
   deoptimization_literals_.push_back(literal);
   return i;

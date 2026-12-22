@@ -1889,7 +1889,7 @@ bool MaglevCodeGenerator::EmitDeopts() {
   }
 
   __ RecordComment("-- Lazy deopts");
-  int last_updated_safepoint = 0;
+  auto update_deopt = safepoint_table_builder_.GetDeoptUpdater();
   for (LazyDeoptInfo* deopt_info : code_gen_state_.lazy_deopts()) {
     local_isolate_->heap()->Safepoint();
     translation_builder.BuildLazyDeopt(deopt_info);
@@ -1908,10 +1908,8 @@ bool MaglevCodeGenerator::EmitDeopts() {
                            deopt_index);
     }
 
-    last_updated_safepoint = safepoint_table_builder_.UpdateDeoptimizationInfo(
-        deopt_info->deopting_call_return_pc(),
-        deopt_info->deopt_entry_label()->pos(), last_updated_safepoint,
-        deopt_index);
+    update_deopt(deopt_info->deopting_call_return_pc(),
+                 deopt_info->deopt_entry_label()->pos(), deopt_index);
     deopt_index++;
   }
 

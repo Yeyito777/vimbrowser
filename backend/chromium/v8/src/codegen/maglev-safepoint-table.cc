@@ -126,22 +126,6 @@ MaglevSafepointTableBuilder::DefineSafepoint(Assembler* assembler) {
   return MaglevSafepointTableBuilder::Safepoint(&entries_.back());
 }
 
-int MaglevSafepointTableBuilder::UpdateDeoptimizationInfo(int pc,
-                                                          int trampoline,
-                                                          int start,
-                                                          int deopt_index) {
-  DCHECK_NE(MaglevSafepointEntry::kNoTrampolinePC, trampoline);
-  DCHECK_NE(MaglevSafepointEntry::kNoDeoptIndex, deopt_index);
-  auto it = entries_.Find(start);
-  DCHECK(std::any_of(it, entries_.end(),
-                     [pc](auto& entry) { return entry.pc == pc; }));
-  int index = start;
-  while (it->pc != pc) ++it, ++index;
-  it->trampoline = trampoline;
-  it->deopt_index = deopt_index;
-  return index;
-}
-
 void MaglevSafepointTableBuilder::Emit(Assembler* assembler, int stack_slots) {
 #ifdef DEBUG
   int last_pc = -1;

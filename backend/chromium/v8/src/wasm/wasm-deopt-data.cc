@@ -4,6 +4,9 @@
 
 #include "src/wasm/wasm-deopt-data.h"
 
+#include <numeric>
+
+#include "src/base/numerics/safe_conversions.h"
 #include "src/base/sanitizer/msan.h"
 #include "src/objects/deoptimization-data.h"
 
@@ -28,12 +31,12 @@ base::OwnedVector<uint8_t> WasmDeoptDataProcessor::Serialize(
     int deopt_exit_start_offset, int eager_deopt_count,
     base::Vector<const uint8_t> translation_array,
     base::Vector<wasm::WasmDeoptEntry> deopt_entries,
-    const ZoneDeque<DeoptimizationLiteral>& deopt_literals) {
+    const ZoneChunkList<DeoptimizationLiteral>& deopt_literals) {
   wasm::WasmDeoptData data;
   data.entry_count = eager_deopt_count;
   data.deopt_exit_start_offset = deopt_exit_start_offset;
   data.eager_deopt_count = eager_deopt_count;
-  data.num_deopt_literals = static_cast<uint32_t>(deopt_literals.size());
+  data.num_deopt_literals = base::checked_cast<uint32_t>(deopt_literals.size());
 
   data.translation_array_size = static_cast<uint32_t>(translation_array.size());
 

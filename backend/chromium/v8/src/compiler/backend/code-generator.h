@@ -20,6 +20,8 @@
 #include "src/objects/code-kind.h"
 #include "src/objects/deoptimization-data.h"
 #include "src/wasm/effect-handler.h"
+#include "src/zone/zone-chunk-list.h"
+#include "src/zone/zone-containers.h"
 
 #if V8_ENABLE_WEBASSEMBLY
 #include "src/trap-handler/trap-handler.h"
@@ -356,7 +358,7 @@ class V8_EXPORT_PRIVATE CodeGenerator final : public GapResolver::Assembler {
   void AddTranslationForOperand(Instruction* instr, InstructionOperand* op,
                                 MachineType type);
 
-  void PrepareForDeoptimizationExits(ZoneDeque<DeoptimizationExit*>* exits);
+  void PrepareForDeoptimizationExits();
   DeoptimizationExit* AddDeoptimizationExit(Instruction* instr,
                                             size_t frame_state_offset,
                                             size_t immediate_args_count);
@@ -405,9 +407,11 @@ class V8_EXPORT_PRIVATE CodeGenerator final : public GapResolver::Assembler {
   int deopt_exit_start_offset_ = 0;
   int eager_deopt_count_ = 0;
   int lazy_deopt_count_ = 0;
-  ZoneDeque<DeoptimizationExit*> deoptimization_exits_;
-  ZoneDeque<IndirectHandle<TrustedObject>> protected_deoptimization_literals_;
-  ZoneDeque<DeoptimizationLiteral> deoptimization_literals_;
+  // Instruction selection already provides an exit count. Keep the pointer
+  // array contiguous for sorting, leaving the exits themselves in the zone.
+  ZoneVector<DeoptimizationExit*> deoptimization_exits_;
+  ZoneVector<IndirectHandle<TrustedObject>> protected_deoptimization_literals_;
+  ZoneChunkList<DeoptimizationLiteral> deoptimization_literals_;
   size_t inlined_function_count_ = 0;
   FrameTranslationBuilder translations_;
   int handler_table_offset_ = 0;

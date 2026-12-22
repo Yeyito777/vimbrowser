@@ -136,7 +136,6 @@ class EternalHandles;
 class GlobalHandles;
 class GlobalSafepoint;
 class HandleScopeImplementer;
-class HeapObjectToIndexHashMap;
 class HeapProfiler;
 class InnerPointerToCodeCache;
 class LazyCompileDispatcher;
@@ -151,6 +150,7 @@ class PersistentHandles;
 class PersistentHandlesList;
 class ReadOnlyArtifacts;
 class RegExpStack;
+class RootIndexTable;
 class RootVisitor;
 class SetupIsolateDelegate;
 class SharedStructTypeRegistry;
@@ -514,7 +514,7 @@ using DebugObjectCache = std::vector<Handle<HeapObject>>;
   V(Tagged<Object>, string_stream_current_security_token, Tagged<Object>()) \
   V(const intptr_t*, api_external_references, nullptr)                      \
   V(AddressToIndexHashMap*, external_reference_map, nullptr)                \
-  V(HeapObjectToIndexHashMap*, root_index_map, nullptr)                     \
+  V(RootIndexTable*, root_index_map, nullptr)                               \
   V(MicrotaskQueue*, default_microtask_queue, nullptr)                      \
   V(CodeTracer*, code_tracer, nullptr)                                      \
   V(PromiseRejectCallback, promise_reject_callback, nullptr)                \

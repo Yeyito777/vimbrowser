@@ -4214,8 +4214,7 @@ void CodeGenerator::AssembleReturn(InstructionOperand* additional_pop_count) {
 
 void CodeGenerator::FinishCode() { __ CheckConstPool(true, false); }
 
-void CodeGenerator::PrepareForDeoptimizationExits(
-    ZoneDeque<DeoptimizationExit*>* exits) {
+void CodeGenerator::PrepareForDeoptimizationExits() {
   __ CheckConstPool(true, false);
 }
 

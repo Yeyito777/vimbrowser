@@ -80,6 +80,23 @@ class SafepointTableBuilderBase {
   }
 
  protected:
+  // Called after all safepoints have been committed. Both tiers visit lazy
+  // exits in PC order, so a single forward cursor can patch every trampoline
+  // without seeking from the head of the list for each exit.
+  template <typename Entries>
+  static auto MakeDeoptUpdater(Entries& entries, bool* has_data = nullptr) {
+    return [it = entries.begin(), end = entries.end(), has_data](
+               int pc, int trampoline, int deopt_index) mutable {
+      DCHECK_NE(SafepointEntryBase::kNoTrampolinePC, trampoline);
+      DCHECK_NE(SafepointEntryBase::kNoDeoptIndex, deopt_index);
+      while (it != end && it->pc != pc) ++it;
+      CHECK(it != end);
+      it->trampoline = trampoline;
+      it->deopt_index = deopt_index;
+      if (has_data) *has_data = true;
+    };
+  }
+
   void set_safepoint_table_offset(int offset) {
     DCHECK(!emitted());
     safepoint_table_offset_ = offset;
