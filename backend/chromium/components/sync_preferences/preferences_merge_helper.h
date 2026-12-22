@@ -9,10 +9,9 @@
 #include <utility>
 
 #include "base/values.h"
+#include "components/sync_preferences/syncable_prefs_database.h"
 
 namespace sync_preferences {
-
-enum class MergeBehavior;
 
 namespace helper {
 
