@@ -19,10 +19,13 @@ parameters reach the renderer using a Perfetto event. Includes --diagnostics.
 Add --check-policy to build a throwaway copy of the shell with CEF platform
 policy enabled. Managed and recommended JSON files exercise enforcement,
 live reload, fallback and user override in the test profile.
+Add --stress-policy N for N pairs of fresh Linux profiles. Each removes the
+managed file as soon as CEF reads it, with a newer or older remaining file.
 This mode needs the original CMake cache, distribution, and build tools.
 """
 
 import argparse
+import contextlib
 import http.server
 import json
 import os
@@ -429,10 +432,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             return
         if self.path == '/unblock' and self.server.policy:
-            if self.server.image_requests or not self.server.policy.exists():
+            if self.server.image_requests:
                 self.send_error(409, 'Image request reached server under policy')
                 return
-            self.server.policy.unlink()
+            if self.server.handoff:
+                if self.server.policy.exists():
+                    self.send_error(409, 'Startup policy deletion did not run')
+                    return
+            else:
+                self.server.policy.unlink()
             self.send_response(204)
             self.end_headers()
             return
@@ -1039,6 +1047,38 @@ def check_diagnostics(port, page_url, server, profile_dir):
         browser.socket.close()
 
 
+@contextlib.contextmanager
+def watch_initial_policy(server):
+    if not server.handoff:
+        yield None
+        return
+
+    # Watch the first synchronous read, before the provider posts watcher
+    # installation to the thread pool. No fixed startup delay is assumed.
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    fd = libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
+    if fd < 0:
+        raise OSError(ctypes.get_errno(), 'inotify_init1')
+    try:
+        close_nowrite = 0x10  # IN_CLOSE_NOWRITE
+        if libc.inotify_add_watch(fd, os.fsencode(server.policy), close_nowrite) < 0:
+            raise OSError(ctypes.get_errno(), 'inotify_add_watch')
+
+        def remove_after_read():
+            with selectors.DefaultSelector() as ready:
+                ready.register(fd, selectors.EVENT_READ)
+                if not ready.select(10):
+                    raise TimeoutError('CEF did not read the initial managed policy')
+            os.read(fd, 4096)
+            server.policy.unlink()
+            print(f'Removed managed policy after initial read ({server.handoff})', flush=True)
+
+        yield remove_after_read
+    finally:
+        os.close(fd)
+
+
 def run(release, profile, server):
     if server.policy:
         server.policy.parent.mkdir(parents=True)
@@ -1051,6 +1091,11 @@ def run(release, profile, server):
         (recommended / 'test.json').write_text(json.dumps({
             'HomepageLocation': 'https://recommended.test/',
         }))
+        if server.handoff:
+            # Deleting the older of two files leaves max(mtime) unchanged.
+            older = server.policy if server.handoff == 'older' else recommended / 'test.json'
+            age = time.time() - 60
+            os.utime(older, (age, age))
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
                VIMBROWSER_IPC=f'{profile}/ipc.sock')
     with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
@@ -1085,10 +1130,13 @@ def run(release, profile, server):
                     sock.bind(('127.0.0.1', 0))
                     port = sock.getsockname()[1]
                     flags.append(f'--remote-debugging-port={port}')
-            with subprocess.Popen(['./vimbrowser', '--disable-gpu', *flags,
-                                   f'--profile-dir={profile}', url],
-                                  cwd=release, env=env, start_new_session=True) as browser:
+            with watch_initial_policy(server) as remove_after_read, subprocess.Popen(
+                    ['./vimbrowser', '--disable-gpu', *flags,
+                     f'--profile-dir={profile}', url],
+                    cwd=release, env=env, start_new_session=True) as browser:
                 try:
+                    if remove_after_read:
+                        remove_after_read()
                     deadline = time.monotonic() + 60
                     while browser.poll() is None and time.monotonic() < deadline:
                         try:
@@ -1150,11 +1198,13 @@ if __name__ == '__main__':
     parser.add_argument('--perf', action='store_true')
     parser.add_argument('--features', choices=('plain', 'inline', 'forced'))
     parser.add_argument('--check-policy', action='store_true')
+    parser.add_argument('--stress-policy', type=int, default=0, metavar='N')
     parser.add_argument('--prediction', action='store_true')
     args = parser.parse_args()
+    if args.stress_policy < 0:
+        parser.error('--stress-policy cannot be negative')
     address = ('127.0.0.1', 0)
-    with (tempfile.TemporaryDirectory() as profile,
-          tempfile.TemporaryDirectory() as tmp,
+    with (tempfile.TemporaryDirectory() as tmp,
           http.server.ThreadingHTTPServer(address, Handler) as server,
           http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
         server.policy = None
@@ -1172,23 +1222,28 @@ if __name__ == '__main__':
         server.diagnostics = (args.diagnostics or args.prediction or args.perf
                               or args.histograms or args.features or args.crash)
         server.ipc = release / 'vimbrowser-ipc'
-        if args.check_policy:
+        if args.check_policy or args.stress_policy:
             release = build_policy_shell(release.parent, Path(tmp))
-            server.policy = Path(profile) / 'policies/managed/test.json'
         server.renderer = args.renderer
-        server.sync_received = threading.Event()
-        server.image_requests = 0
-        server.wide_requests = 0
-        server.release = threading.Event()
-        server.activation = queue.Queue()
-        server.results = queue.Queue()
-        server.other = other
-        other.requests = set()
-        other.preflights = set()
         for host in (server, other):
             threading.Thread(target=host.serve_forever, daemon=True).start()
         try:
-            run(release, profile, server)
+            cases = ['older', 'newer'] * args.stress_policy if args.stress_policy else [None]
+            for handoff in cases:
+                with tempfile.TemporaryDirectory() as profile:
+                    server.handoff = handoff
+                    if args.check_policy or args.stress_policy:
+                        server.policy = Path(profile) / 'policies/managed/test.json'
+                    server.sync_received = threading.Event()
+                    server.image_requests = 0
+                    server.wide_requests = 0
+                    server.release = threading.Event()
+                    server.activation = queue.Queue()
+                    server.results = queue.Queue()
+                    server.other = other
+                    other.requests = set()
+                    other.preflights = set()
+                    run(release, profile, server)
         finally:
             server.shutdown()
             other.shutdown()

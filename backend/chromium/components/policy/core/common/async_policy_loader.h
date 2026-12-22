@@ -68,8 +68,8 @@ class POLICY_EXPORT AsyncPolicyLoader {
   // or base::Time() if it doesn't apply, which is the default.
   virtual base::Time LastModificationTime();
 
-  // Synchronously read the initial settings and snapshot modification time
-  // before the background watcher starts.
+  // Synchronously read settings before installing the background watches.
+  // Init() schedules a settled read to catch any intervening changes.
   PolicyBundle InitialLoad();
 
   // Implementations should invoke Reload() when a change is detected. This

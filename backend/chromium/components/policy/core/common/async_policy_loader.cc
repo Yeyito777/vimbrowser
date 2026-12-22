@@ -126,10 +126,6 @@ bool AsyncPolicyLoader::NeedManagementBitBeforeLoad() {
 }
 
 PolicyBundle AsyncPolicyLoader::InitialLoad() {
-  // This is the first load, early during startup. Use this to record the
-  // initial |last_modification_time_|, so that potential changes made before
-  // installing the watches can be detected.
-  last_modification_time_ = LastModificationTime();
   if (management_service_) {
     DCHECK_EQ(management_service_, PlatformManagementService::GetInstance());
     platform_management_trustworthiness_ =
@@ -151,15 +147,15 @@ void AsyncPolicyLoader::Init(
 
   InitOnBackgroundThread();
 
-  // There might have been changes to the underlying files since the initial
-  // load and before the watchers have been created.
-  if (LastModificationTime() != last_modification_time_)
-    Reload(false);
-
-  // Start periodic refreshes.
-  if (periodic_updates_) {
-    ScheduleNextReload(get_reload_interval());
-  }
+  // A file may have changed since InitialLoad(), before either watch was
+  // installed. Deleting an older managed file can leave the latest timestamp
+  // unchanged when a newer recommended file remains. Reconcile once after
+  // the files settle, even if the timestamp looks unchanged. Reload() schedules
+  // the periodic fallback itself. Scheduling it here too would invalidate
+  // this pending reload.
+  last_modification_time_ = LastModificationTime();
+  last_modification_clock_ = Time::Now();
+  ScheduleNextReload(kSettleInterval);
 }
 
 void AsyncPolicyLoader::ScheduleNextReload(base::TimeDelta delay) {
