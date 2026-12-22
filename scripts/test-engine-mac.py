@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Verify a staged arm64 build. Browser checks use hidden windows and temporary profiles."""
+
+import argparse
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+from engine_harness import MAC, check_test_binary, release_binary
+
+
+def run(*args):
+    print("==", *args, flush=True)
+    subprocess.run(args, check=True, cwd=ROOT)
+
+
+def check_helpers(app, scratch):
+    frameworks = app / "Contents/Frameworks"
+    names = {"vimbrowser Helper" + (f" ({role})" if role else "")
+             for role in ("", "Alerts", "GPU", "Plugin", "Renderer")}
+    found = {p.stem for p in frameworks.glob("vimbrowser Helper*.app")}
+    if found != names:
+        raise RuntimeError(f"Missing or unexpected helpers: {found ^ names}")
+    for name in sorted(names):
+        bundle = frameworks / (name + ".app") / "Contents"
+        with (bundle / "Info.plist").open("rb") as stream:
+            info = plistlib.load(stream)
+        for field in ("CFBundleExecutable", "CFBundleName", "CFBundleDisplayName"):
+            if info[field] != name:
+                raise RuntimeError(f"{name} has {field}={info[field]!r}")
+        # otool can parse the parentheses in helper names as archive members.
+        binary = scratch / "helper"
+        shutil.copyfile(bundle / "MacOS" / name, binary)
+        output = subprocess.check_output(["/usr/bin/otool", "-L", binary], text=True)
+        imports = [s.strip().split(" (", 1)[0] for s in output.splitlines()[1:]]
+        if not imports or any("libcurl" in lib or not lib.startswith(
+                ("/usr/lib/", "/System/Library/")) for lib in imports):
+            raise RuntimeError(f"Unexpected dependencies for {name}: {imports}")
+        print(f"PASS {name} ({binary.stat().st_size:,} bytes, {len(imports)} system libraries)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path, nargs="?", default=ROOT / "build-mac.noindex")
+    parser.add_argument("--bundle-only", action="store_true", help="only inspect the signed package")
+    parser.add_argument("--upgrade-from", type=Path, help="earlier staged Release directory")
+    parser.add_argument("--cli", type=Path, help="vimbrowser-cli for the two focus checks")
+    parser.add_argument("--crash", action="store_true", help="test disposable renderer crash recovery")
+    args = parser.parse_args()
+    if not MAC:
+        parser.error("This check needs macOS")
+    if args.bundle_only and (args.cli or args.upgrade_from or args.crash):
+        parser.error("--bundle-only excludes runtime checks")
+    build = args.build.resolve(strict=True)
+    release = build / "Release"
+    binary = check_test_binary(release_binary(release))
+    if args.upgrade_from:
+        previous = args.upgrade_from.resolve(strict=True)
+        check_test_binary(release_binary(previous))
+    if args.cli:
+        cli = args.cli.resolve(strict=True)
+    for key in ("VIMBROWSER_IPC", "VIMBROWSER_PROFILE_DIR", "VIMBROWSER_STATE_PATH"):
+        os.environ.pop(key, None)
+    os.environ.update(TMPDIR="/tmp", VIMBROWSER_TEST_NO_ACTIVATE="1")
+    python = sys.executable
+    with tempfile.TemporaryDirectory(prefix="vb-test-", dir="/tmp") as tmp:
+        scratch = Path(tmp)
+        # Use the installer's own signature and architecture checks against
+        # a disposable destination, even if the installed browser is running.
+        run(python, "scripts/install-mac-app-when-stopped.py", "--check",
+            "--staged-app", binary.parents[2], "--destination", scratch / "vimbrowser.app",
+            "--ipc-binary", release / "vimbrowser-ipc", "--ipc-destination", scratch / "ipc",
+            "--screenshot-destination", scratch / "screenshot")
+        check_helpers(binary.parents[2], scratch)
+        if args.bundle_only:
+            return
+        run("ctest", "--test-dir", build, "--output-on-failure", "--no-tests=error")
+        run(python, "tests/mac_install_test.py")
+        run(python, "tests/engine_offscreen_test.py", binary)
+        run(python, "tests/engine_lifecycle_test.py", binary)
+        run(python, "tests/engine_eval_test.py", binary, "--limit")
+        run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
+        run(python, "tests/engine_network_test.py", binary, "--wrap")
+        run(python, "tests/engine_session_test.py", binary)
+        if args.upgrade_from:
+            run(python, "tests/engine_session_test.py", binary, "--upgrade-from", previous)
+        platform = (python, "scripts/test-engine-platform.py", build)
+        run(*platform, "--renderer", "--features", "plain")
+        run(*platform, "--features", "inline")
+        run(*platform, "--histograms", "--features", "forced", *(["--crash"] if args.crash else []))
+        if args.cli:
+            monitor = scratch / "monitor"
+            run("swiftc", "tests/foreground_monitor.swift", "-o", monitor)
+            for test in ("background_focus", "folder_open"):
+                run(python, f"tests/{test}_e2e.py", "--binary", binary, "--cli", cli,
+                    "--foreground-monitor", monitor)
+    print("Engine checks passed.")
+
+
+if __name__ == "__main__":
+    main()

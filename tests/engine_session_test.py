@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 import tempfile
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, release_binary, until
 from engine_lifecycle_test import pages
 
 
@@ -53,7 +53,7 @@ def check(b, expected):
 def seed_upgrade(previous, fixture, state):
     # Exercise a real prior session save and both on-disk profile roots.
     # Both contexts use the same origin, cookie name and storage key.
-    with launch(previous / "vimbrowser", state=state, fixture=fixture) as b:
+    with launch(release_binary(previous), state=state, fixture=fixture) as b:
         for tab, label in ((622, "mail"), (400, "default")):
             until(lambda: b.js(tab, "document.title") == "Fixture", "prior page")
             assert b.js(tab, "document.cookie || localStorage.getItem('prior') || '-'") == "-"
@@ -69,7 +69,8 @@ def check_upgrade(b):
 
 
 def run(binary, previous=None):
-    with pages() as server, tempfile.TemporaryDirectory(prefix="vb-session-") as fixture:
+    with pages() as server, tempfile.TemporaryDirectory(
+            prefix="vb-session-", dir="/tmp" if MAC else None, ignore_cleanup_errors=MAC) as fixture:
         url = f"http://127.0.0.1:{server.server_port}"
         state, expected = session(url)
         if previous:

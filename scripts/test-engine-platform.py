@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Exercise the desktop browser and all worker types on a loopback origin.
 
-Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
-Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
+Run scripts/test-engine-platform.py build-ci after the CEF and shell build.
+Uses Python 3, a private profile and ephemeral ports. Linux uses Xvfb. On
+macOS use a staged bundle. Its window stays hidden during the test.
 Add --crash to deliberately crash a disposable renderer via CDP, navigate
 the same target and verify a new worker and local diagnostics. Includes --diagnostics.
 Add --renderer for scripts, layout, canvas, media and background sync.
@@ -16,7 +17,7 @@ These are measurements, not pass thresholds.
 Add --prediction to verify local origin and LCP learning. Includes --diagnostics.
 Add --features plain, inline or forced to verify that worker features and
 parameters reach the renderer using a Perfetto event. Includes --diagnostics.
-Add --check-policy to build a throwaway copy of the shell with CEF platform
+On Linux add --check-policy to build a throwaway copy of the shell with CEF platform
 policy enabled. Managed and recommended JSON files exercise enforcement,
 live reload, fallback and user override in the test profile.
 Add --stress-policy N for N pairs of fresh Linux profiles. Each removes the
@@ -33,14 +34,16 @@ from pathlib import Path
 import queue
 import selectors
 import shutil
-import signal
-import socket
 import statistics
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import urllib.request
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tests'))
+from engine_harness import MAC, launch, release_binary
 
 
 PROBE = """
@@ -1101,94 +1104,71 @@ def run(release, profile, server):
             os.utime(older, (age, age))
     env = dict(os.environ, VIMBROWSER_PROFILE_DIR=profile,
                VIMBROWSER_IPC=f'{profile}/ipc.sock')
-    with subprocess.Popen(['Xvfb', '-displayfd', '1', '-nolisten', 'tcp',
-                           '-screen', '0', '1280x900x24'], stdout=subprocess.PIPE) as x:
-        try:
-            with selectors.DefaultSelector() as ready:
-                ready.register(x.stdout, selectors.EVENT_READ)
-                if not ready.select(10):
-                    raise TimeoutError('Xvfb did not start')
-            env['DISPLAY'] = f':{int(x.stdout.readline())}'
-            url = f'http://127.0.0.1:{server.server_port}/'
-            flags = []
-            features = []
-            if server.prediction:
-                features.append('LCPCriticalPathPredictor')
-                flags.append('--host-resolver-rules=MAP *.test 127.0.0.1')
-            if server.features:
-                name = 'DedicatedWorkerAblationStudyEnabled'
-                if server.features != 'plain':
-                    flags.append('--disable-features=FileSystemAccessLocal')
-                if server.features == 'inline':
-                    name += ':DedicatedWorkerStartDelayInMs/23'
-                elif server.features == 'forced':
-                    flags += ['--force-fieldtrials=*WorkerTrial/Group/',
-                              '--force-fieldtrial-params=WorkerTrial.Group:DedicatedWorkerStartDelayInMs/41']
-                    name += '<WorkerTrial'
-                features.append(name)
-            if features:
-                flags.append('--enable-features=' + ','.join(features))
+    url = f'http://127.0.0.1:{server.server_port}/'
+    flags = []
+    features = []
+    if server.prediction:
+        features.append('LCPCriticalPathPredictor')
+        flags.append('--host-resolver-rules=MAP *.test 127.0.0.1')
+    if server.features:
+        name = 'DedicatedWorkerAblationStudyEnabled'
+        if server.features != 'plain':
+            flags.append('--disable-features=FileSystemAccessLocal')
+        if server.features == 'inline':
+            name += ':DedicatedWorkerStartDelayInMs/23'
+        elif server.features == 'forced':
+            flags += ['--force-fieldtrials=*WorkerTrial/Group/',
+                      '--force-fieldtrial-params=WorkerTrial.Group:DedicatedWorkerStartDelayInMs/41']
+            name += '<WorkerTrial'
+        features.append(name)
+    if features:
+        flags.append('--enable-features=' + ','.join(features))
+    with watch_initial_policy(server) as remove_after_read, launch(
+            release_binary(release), fixture=profile, url=url, switches=flags,
+            screen='1280x900x24', debugging=server.diagnostics,
+            after_spawn=remove_after_read) as app:
+        if MAC:
+            # Give the hidden renderer enough time for the full trace, including
+            # navigation and process replacement, without showing its window.
+            app.ipc('tab-activity', app.json('tabs')['active_tabid'], 300000)
+        deadline = time.monotonic() + 60
+        while app.process.poll() is None and time.monotonic() < deadline:
+            try:
+                result = server.results.get(timeout=0.25)
+            except queue.Empty:
+                continue
+            validate(result)
+            if server.renderer:
+                if not server.sync_received.is_set():
+                    raise RuntimeError('No background sync event received')
+                print('PASS classic and module scripts, module worker, Wasm, data URLs')
+                print('PASS manual and worker redirects, response headers, timing and stream cancellation')
+                print('PASS intersection, frame resize, scroll, media query, history and canvas')
+                print('PASS Web Audio rendering, Clear Key CDM and background sync')
+            if server.policy:
+                print('PASS Linux image and cookie policy enforcement and live cookie reload')
+                print('PASS managed homepage lock, recommended fallback, user override, reset and live restore')
+            else:
+                print('PASS image loading with default policy')
+            if (server.other.preflights != {'/allowed', '/denied'}
+                    or server.other.requests != {'/allowed'}):
+                raise RuntimeError('Unexpected CORS request sequence')
+            print('PASS cross-origin header preflight and denial')
+            if list(Path(profile).rglob('BrowserMetrics*')):
+                raise RuntimeError('Unexpected persistent UMA storage')
+            print('PASS no persistent browser histogram files')
             if server.diagnostics:
-                with socket.socket() as sock:
-                    sock.bind(('127.0.0.1', 0))
-                    port = sock.getsockname()[1]
-                    flags.append(f'--remote-debugging-port={port}')
-            with watch_initial_policy(server) as remove_after_read, subprocess.Popen(
-                    ['./vimbrowser', '--disable-gpu', *flags,
-                     f'--profile-dir={profile}', url],
-                    cwd=release, env=env, start_new_session=True) as browser:
-                try:
-                    if remove_after_read:
-                        remove_after_read()
-                    deadline = time.monotonic() + 60
-                    while browser.poll() is None and time.monotonic() < deadline:
-                        try:
-                            result = server.results.get(timeout=0.25)
-                        except queue.Empty:
-                            continue
-                        validate(result)
-                        if server.renderer:
-                            if not server.sync_received.is_set():
-                                raise RuntimeError('No background sync event received')
-                            print('PASS classic and module scripts, module worker, Wasm, data URLs')
-                            print('PASS manual and worker redirects, response headers, timing and stream cancellation')
-                            print('PASS intersection, frame resize, scroll, media query, history and canvas')
-                            print('PASS Web Audio rendering, Clear Key CDM and background sync')
-                        if server.policy:
-                            print('PASS Linux image and cookie policy enforcement and live cookie reload')
-                            print('PASS managed homepage lock, recommended fallback, user override, reset and live restore')
-                        else:
-                            print('PASS image loading with default policy')
-                        if (server.other.preflights != {'/allowed', '/denied'}
-                                or server.other.requests != {'/allowed'}):
-                            raise RuntimeError('Unexpected CORS request sequence')
-                        print('PASS cross-origin header preflight and denial')
-                        if list(Path(profile).rglob('BrowserMetrics*')):
-                            raise RuntimeError('Unexpected persistent UMA storage')
-                        print('PASS no persistent browser histogram files')
-                        if server.diagnostics:
-                            check_diagnostics(port, url, server, profile)
-                            for key in ('escape', ':', 'q', 'enter'):
-                                subprocess.run([server.ipc, 'key', key], env=env,
-                                               timeout=5, check=True, stdout=subprocess.DEVNULL)
-                            if browser.wait(timeout=15) != 0:
-                                raise RuntimeError('Browser did not shut down cleanly')
-                            print('PASS clean browser shutdown')
-                            if server.prediction:
-                                check_prediction_database(profile)
-                        return
-                    raise RuntimeError(f'No result, browser exit status {browser.poll()}')
-                finally:
-                    try:
-                        if browser.poll() is None:
-                            os.killpg(browser.pid, signal.SIGTERM)
-                            browser.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        os.killpg(browser.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-        finally:
-            x.terminate()
+                check_diagnostics(app.port, url, server, profile)
+                for key in ('escape', ':', 'q', 'enter'):
+                    subprocess.run([server.ipc, 'key', key], env=env,
+                                   timeout=5, check=True, stdout=subprocess.DEVNULL)
+                if app.process.wait(timeout=15) != 0:
+                    raise RuntimeError('Browser did not shut down cleanly')
+                print('PASS clean browser shutdown')
+                if server.prediction:
+                    check_prediction_database(profile)
+            return
+        raise RuntimeError(f'No result, browser exit status {app.process.poll()}')
 
 
 if __name__ == '__main__':
@@ -1204,6 +1184,8 @@ if __name__ == '__main__':
     parser.add_argument('--stress-policy', type=int, default=0, metavar='N')
     parser.add_argument('--prediction', action='store_true')
     args = parser.parse_args()
+    if MAC and (args.check_policy or args.stress_policy):
+        parser.error('The policy fixtures require Linux file providers and inotify')
     if args.stress_policy < 0:
         parser.error('--stress-policy cannot be negative')
     address = ('127.0.0.1', 0)
@@ -1212,12 +1194,9 @@ if __name__ == '__main__':
           http.server.ThreadingHTTPServer(address, OtherOrigin) as other):
         server.policy = None
         release = args.build.resolve()
-        if not (release / 'vimbrowser').is_file():
+        if not release_binary(release).is_file():
             release /= 'Release'
         server.crash = args.crash
-        if server.crash:
-            import resource
-            resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
         server.prediction = args.prediction
         server.histograms = args.histograms
         server.perf = args.perf
@@ -1233,7 +1212,8 @@ if __name__ == '__main__':
         try:
             cases = ['older', 'newer'] * args.stress_policy if args.stress_policy else [None]
             for handoff in cases:
-                with tempfile.TemporaryDirectory() as profile:
+                with tempfile.TemporaryDirectory(
+                        dir='/tmp' if MAC else None, ignore_cleanup_errors=MAC) as profile:
                     server.handoff = handoff
                     if args.check_policy or args.stress_policy:
                         server.policy = Path(profile) / 'policies/managed/test.json'

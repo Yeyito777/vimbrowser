@@ -18,7 +18,7 @@ import urllib.parse
 
 from PIL import Image, ImageCms
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, until
 
 
 class Pages(http.server.BaseHTTPRequestHandler):
@@ -101,6 +101,9 @@ def run(args):
                        "".join(f"tab={url}/lazy{i}\ntab_id={100+i}\n"
                                for i in range(300)))
         with launch(args.binary, state=owner_state) as b:
+            if MAC:
+                # A never-shown window also hides the selected tab on macOS.
+                b.ipc("tab-activity", 12, 60000)
             until(lambda: states.get("/owner", {}).get("n", 0) > 2, "initial frame")
             def check_owner():
                 info = b.json("tabs")

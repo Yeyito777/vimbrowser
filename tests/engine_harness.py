@@ -21,6 +21,26 @@ import urllib.request
 MAC = sys.platform == "darwin"
 
 
+def release_binary(release):
+    name = "vimbrowser.app/Contents/MacOS/vimbrowser" if MAC else "vimbrowser"
+    return Path(release) / name
+
+
+def check_test_binary(binary):
+    path = Path(binary).resolve(strict=True)
+    if MAC:
+        # Only a staged executable. Resolve symlinks and case-insensitive aliases
+        # before launching anything, including an earlier build for migration.
+        installed = (Path("/Applications"), Path("/System/Applications"),
+                     Path.home() / "Applications")
+        if any(root.exists() and any(p.samefile(root) for p in path.parents)
+               for root in installed):
+            raise ValueError(f"Refusing to test an installed app: {path}")
+        if path.parts[-4:] != ("vimbrowser.app", "Contents", "MacOS", "vimbrowser"):
+            raise ValueError(f"Expected the executable in a staged vimbrowser.app: {path}")
+    return path
+
+
 def until(probe, why, timeout=12):
     deadline = time.monotonic() + timeout
     while True:
@@ -33,7 +53,7 @@ def until(probe, why, timeout=12):
 
 
 @contextmanager
-def isolated_display():
+def isolated_display(screen="1280x800x24"):
     if MAC:
         yield None
         return
@@ -43,7 +63,7 @@ def isolated_display():
         with os.fdopen(read, "rb") as number, os.fdopen(write, "wb") as writer:
             server = subprocess.Popen(
                 ["Xvfb", "-displayfd", str(write), "-nolisten", "tcp",
-                 "-screen", "0", "1280x800x24"], pass_fds=(write,), stderr=log)
+                 "-screen", "0", screen], pass_fds=(write,), stderr=log)
             try:
                 writer.close()
                 if not select.select([number], [], [], 10)[0]:
@@ -168,23 +188,27 @@ class Browser:
 
 
 @contextmanager
-def launch(binary, *, state="", url=None, fixture=None, switches=()):
-    binary = Path(binary).resolve(strict=True)
+def launch(binary, *, state="", url=None, fixture=None, switches=(),
+           screen="1280x800x24", debugging=True, after_spawn=None):
+    binary = check_test_binary(binary)
     resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
     directory = (nullcontext(fixture) if fixture is not None else
                  tempfile.TemporaryDirectory(prefix="vb-engine-", dir="/tmp" if MAC else None,
                                              ignore_cleanup_errors=MAC))
-    with directory as tmp, isolated_display() as display:
+    with directory as tmp, isolated_display(screen) as display:
         profile = Path(tmp)
         if state:
             (profile / "state").write_text(state)
-        port = unused_port()
+        port = unused_port() if debugging else None
         shown = {"VIMBROWSER_TEST_NO_ACTIVATE": "1"} if MAC else {"DISPLAY": display}
         env = dict(os.environ, **shown, VIMBROWSER_PROFILE_DIR=tmp,
                    VIMBROWSER_IPC=f"{tmp}/ipc.sock", VIMBROWSER_STATE_PATH=f"{tmp}/state",
                    VIMBROWSER_DWM_SAVE_ARGV="off", XDG_CONFIG_HOME=f"{tmp}/xdg")
         args = [str(binary), f"--profile-dir={tmp}", "--disable-gpu",
-                "--vimbrowser-shader=off", f"--remote-debugging-port={port}", *switches]
+                "--vimbrowser-shader=off"]
+        if port is not None:
+            args.append(f"--remote-debugging-port={port}")
+        args.extend(switches)
         if url:
             args.append(url)
         with (profile / "browser.log").open("wb") as log:
@@ -193,6 +217,11 @@ def launch(binary, *, state="", url=None, fixture=None, switches=()):
                                     stdout=log, stderr=log)
             browser = Browser(profile, port, proc, display)
             try:
+                if after_spawn:
+                    # The policy handoff probe must observe the initial file
+                    # read before waiting for IPC, which comes up much later.
+                    after_spawn()
+
                 def ready():
                     try:
                         return browser.json("tabs")["active_tabid"]
