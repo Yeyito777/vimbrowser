@@ -17,6 +17,9 @@ class BackendBuildTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.scripts = self.root / "scripts"
         self.scripts.mkdir()
+        self.decoder = self.scripts / "vimbrowser-ipc"
+        self.decoder.write_text("#!/bin/sh\necho first\n")
+        self.decoder.chmod(0o755)
         for name in ("backend-cache.sh", "build-chromium-cef.sh", "backend-dev-build.sh",
                      "sync-chromium-cef-distrib.sh", "sync-chromium-runtime.sh",
                      "slim-cef-runtime.sh", "cef-runtime.cmake"):
@@ -95,6 +98,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CEF_TARGET_OUT_DIR}")
 add_executable(vimbrowser main.c)
 target_include_directories(vimbrowser PRIVATE "${CEF_ROOT}/include")
 vimbrowser_sync_runtime(vimbrowser)
+vimbrowser_stage_ipc_decoder(vimbrowser)
 ''')
         backend = [self.scripts / "backend-dev-build.sh", build, dist, "1"]
         for version in ("1", "2"):
@@ -103,13 +107,21 @@ vimbrowser_sync_runtime(vimbrowser)
             self.command(*backend)
             if version == "1":
                 first = binary.stat().st_mtime_ns
-                for path in (self.scripts / "vimbrowser-ipc",
-                             binary.with_name("vimbrowser-ipc-screenshot")):
-                    path.write_text("helper")
+                decoder = binary.with_name("vimbrowser-ipc-screenshot")
+                self.assertEqual(self.command(decoder).strip(), "first")
+                decoder.unlink()
             self.command("cmake", "--build", build)
+            self.assertEqual(self.command(decoder).strip(), "first")
             self.assertEqual(binary.stat().st_mtime_ns, first)
             for file in ("resources.pak", "v8_context_snapshot.bin"):
                 self.assertEqual(binary.with_name(file).read_text(), version)
+        self.decoder.write_text("#!/bin/sh\necho second\n")
+        self.command(*backend)
+        self.assertEqual(self.command(decoder).strip(), "second")
+        self.assertEqual(binary.stat().st_mtime_ns, first)
+        self.assertEqual((build / ".backend-dev-changed").read_text().strip(), "1")
+        self.command(*backend)
+        self.assertEqual((build / ".backend-dev-changed").read_text().strip(), "0")
         self.header.write_text("#define REV 2\n")
         os.utime(self.header, (1, 1))
         self.command(*backend)

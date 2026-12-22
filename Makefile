@@ -97,6 +97,10 @@ mac-install: mac-build
 	@echo 'installed $(INSTALL_BIN) and $(INSTALL_IPC_BIN)'
 
 install-wrapper:
+	@if [ -x "$(abspath $(BUILD_DIR))/Release/vimbrowser-ipc" ]; then \
+	  test -x "$(abspath $(BUILD_DIR))/Release/vimbrowser-ipc-screenshot" || \
+	    { echo "Missing screenshot decoder. Rebuild the IPC client before installing." >&2; exit 1; }; \
+	fi
 	mkdir -p $(dir $(INSTALL_BIN))
 	rm -f $(INSTALL_BIN)
 	printf '%s\n' '#!/usr/bin/env bash' \
@@ -110,10 +114,11 @@ install-wrapper:
 	  'exec env VIMBROWSER_LAUNCH_CWD="$$launch_cwd" ./vimbrowser --profile-dir="$(WRAPPER_PROFILE_DIR)" "$$@" >> "$$log_file" 2>&1' > $(INSTALL_BIN)
 	chmod +x $(INSTALL_BIN)
 	@if [ -x "$(abspath $(BUILD_DIR))/Release/vimbrowser-ipc" ]; then \
+	  set -e; \
 	  rm -f $(INSTALL_IPC_BIN); \
 	  cp "$(abspath $(BUILD_DIR))/Release/vimbrowser-ipc" $(INSTALL_IPC_BIN); \
 	  chmod +x $(INSTALL_IPC_BIN); \
-	  cp scripts/vimbrowser-ipc $(INSTALL_IPC_SCREENSHOT_BIN); \
+	  cp "$(abspath $(BUILD_DIR))/Release/vimbrowser-ipc-screenshot" $(INSTALL_IPC_SCREENSHOT_BIN); \
 	  chmod +x $(INSTALL_IPC_SCREENSHOT_BIN); \
 	fi
 	mkdir -p $(dir $(INSTALL_XDG_BIN)) $(dir $(INSTALL_DESKTOP)) $(dir $(INSTALL_ICON))

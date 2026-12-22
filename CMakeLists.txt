@@ -63,6 +63,7 @@ if(NOT OS_MAC)
   ADD_LOGICAL_TARGET(libcef_lib "${CEF_LIB_DEBUG}" "${CEF_LIB_RELEASE}")
 endif()
 SET_CEF_TARGET_OUT_DIR()
+include(scripts/cef-runtime.cmake)
 
 # Keep the downloader's native headers and compile options local to this file.
 add_library(vimbrowser_musescore STATIC
@@ -279,7 +280,6 @@ else()
     )
     target_link_libraries(vimbrowser PRIVATE Xi)
 
-    include(scripts/cef-runtime.cmake)
     vimbrowser_sync_runtime(vimbrowser)
   else()
     COPY_FILES(vimbrowser "${CEF_BINARY_FILES}" "${CEF_BINARY_DIR}" "${CEF_TARGET_OUT_DIR}")
@@ -290,10 +290,7 @@ endif()
 add_executable(vimbrowser-ipc
   src/ipc_client.c
 )
-# Keep the decoder next to the client even in a relocated build tree.
-file(GENERATE OUTPUT "$<TARGET_FILE_DIR:vimbrowser-ipc>/vimbrowser-ipc-screenshot"
-     INPUT "${CMAKE_CURRENT_SOURCE_DIR}/scripts/vimbrowser-ipc"
-     USE_SOURCE_PERMISSIONS)
+vimbrowser_stage_ipc_decoder(vimbrowser-ipc)
 
 if(BUILD_TESTING)
   find_package(Threads REQUIRED)
