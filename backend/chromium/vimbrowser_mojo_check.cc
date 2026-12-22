@@ -111,6 +111,8 @@ void CheckCancellations(bool nested) {
 }
 
 using Probe = vimbrowser::mojom::Probe;
+constexpr uint32_t kBatch = 4;
+constexpr uint32_t kBatchStart = 100000;
 class Sink final : public Probe {
  public:
   void Send(const std::string& name,
@@ -123,6 +125,17 @@ class Sink final : public Probe {
     if (self_owned && value == UINT32_MAX) {
       // Simulate a peer going away while the calling thread is blocked.
       self_owned->Close();
+      return;
+    }
+    if (self_owned && value >= kBatchStart) {
+      replies.push_back(base::BindOnce(std::move(reply), value));
+      if (replies.size() == kBatch) {
+        while (!replies.empty()) {
+          auto next = std::move(replies.back());
+          replies.pop_back();
+          std::move(next).Run();
+        }
+      }
       return;
     }
     if (reply_first) {
@@ -263,6 +276,24 @@ void CheckSharedRemote() {
   for (uint32_t i = 1; i <= 100; ++i) {
     CHECK(remote->Echo(i, &result));
     CHECK_EQ(result, i);
+  }
+  // All four sync callers must arrive before the first response. Their
+  // binding thread receives replies in reverse order on the same pipe.
+  std::array<std::thread, kBatch> callers;
+  for (uint32_t i = 0; i < kBatch; ++i) {
+    callers[i] = std::thread([caller = remote, i] {
+      base::SingleThreadTaskExecutor executor;
+      mojo::ScopedAllowSyncCallForTesting allow;
+      for (uint32_t round = 0; round < 50; ++round) {
+        uint32_t value = kBatchStart + round * kBatch + i;
+        uint32_t response = 0;
+        CHECK(caller->Echo(value, &response));
+        CHECK_EQ(response, value);
+      }
+    });
+  }
+  for (auto& caller : callers) {
+    caller.join();
   }
   CHECK(!remote->Echo(UINT32_MAX, &result));
   remote.reset();

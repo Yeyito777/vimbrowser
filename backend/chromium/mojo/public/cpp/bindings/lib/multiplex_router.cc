@@ -76,13 +76,15 @@ class MultiplexRouter::InterfaceEndpoint
     handle_created_ = true;
   }
 
-  const std::optional<DisconnectReason>& disconnect_reason() const {
-    return disconnect_reason_;
+  std::optional<DisconnectReason> disconnect_reason() const {
+    if (disconnect_reason_) {
+      return *disconnect_reason_;
+    }
+    return std::nullopt;
   }
-  void set_disconnect_reason(
-      const std::optional<DisconnectReason>& disconnect_reason) {
+  void set_disconnect_reason(const DisconnectReason& reason) {
     router_->AssertLockAcquired();
-    disconnect_reason_ = disconnect_reason;
+    disconnect_reason_ = std::make_unique<DisconnectReason>(reason);
   }
 
   MojoResult error_result() const { return error_result_; }
@@ -114,7 +116,7 @@ class MultiplexRouter::InterfaceEndpoint
 
     // These request IDs belong to this client, never to a subsequent
     // binding of the same endpoint. Detach under the registration lock.
-    requests_with_external_sync_waiter_.clear();
+    external_waiters_.reset();
     task_runner_ = nullptr;
     client_ = nullptr;
     sync_watcher_.reset();
@@ -122,14 +124,16 @@ class MultiplexRouter::InterfaceEndpoint
 
   bool UnregisterExternalSyncWaiter(uint64_t request_id) {
     router_->AssertLockAcquired();
-    return requests_with_external_sync_waiter_.erase(request_id) != 0;
+    return external_waiters_ && external_waiters_->erase(request_id) != 0;
   }
 
   base::flat_set<uint64_t> UnregisterAllExternalSyncWaiters() {
     router_->AssertLockAcquired();
-    base::flat_set<uint64_t> request_ids;
-    std::swap(request_ids, requests_with_external_sync_waiter_);
-    return request_ids;
+    if (!external_waiters_) {
+      return {};
+    }
+    auto waiters = std::move(external_waiters_);
+    return std::move(*waiters);
   }
 
   void SignalSyncMessageEvent() {
@@ -201,7 +205,10 @@ class MultiplexRouter::InterfaceEndpoint
   void RegisterExternalSyncWaiter(uint64_t request_id) override {
     DCHECK(task_runner_->RunsTasksInCurrentSequence());
     MayAutoLock locker(router_->lock_.get());
-    requests_with_external_sync_waiter_.insert(request_id);
+    if (!external_waiters_) {
+      external_waiters_ = std::make_unique<base::flat_set<uint64_t>>();
+    }
+    external_waiters_->insert(request_id);
   }
 
  private:
@@ -272,8 +279,13 @@ class MultiplexRouter::InterfaceEndpoint
   // endpoint.
   bool handle_created_;
 
-  std::optional<DisconnectReason> disconnect_reason_;
+  bool sync_message_event_signaled_ = false;
   MojoResult error_result_ = MOJO_RESULT_OK;
+
+  // Most endpoints never get a peer-supplied reason or a cross-thread
+  // synchronous call. Both are owned and accessed under the router lock.
+  std::unique_ptr<DisconnectReason> disconnect_reason_;
+  std::unique_ptr<base::flat_set<uint64_t>> external_waiters_;
 
   // The task runner on which |client_|'s methods can be called.
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
@@ -281,12 +293,8 @@ class MultiplexRouter::InterfaceEndpoint
   // RAW_PTR_EXCLUSION: Performance reasons (based on analysis of speedometer3).
   RAW_PTR_EXCLUSION InterfaceEndpointClient* client_ = nullptr;
 
-  // Indicates whether the sync watcher should be signaled for this endpoint.
-  bool sync_message_event_signaled_ = false;
-
   // Guarded by the router's lock. Used to synchronously wait on replies.
   std::unique_ptr<SequenceLocalSyncEventWatcher> sync_watcher_;
-  base::flat_set<uint64_t> requests_with_external_sync_waiter_;
 };
 
 // MessageWrapper objects are always destroyed under the router's lock. On
@@ -842,7 +850,7 @@ bool MultiplexRouter::OnPeerAssociatedEndpointClosed(
   }
 
   if (reason) {
-    endpoint->set_disconnect_reason(reason);
+    endpoint->set_disconnect_reason(*reason);
   }
 
   // It is possible that this endpoint has been set as peer closed. That is
@@ -1195,6 +1203,14 @@ bool MultiplexRouter::ProcessIncomingMessage(
 
   DCHECK(endpoint->task_runner()->RunsTasksInCurrentSequence());
 
+  // A response that bypassed queued work was already unregistered by
+  // CanUnblockExternalSyncWait. Direct and subsequently drained responses
+  // also need to retire their IDs. Do it under the same lock as cancellation
+  // and before dispatch, which may reenter or detach the endpoint.
+  if (message->has_flag(Message::kFlagIsSync) &&
+      message->has_flag(Message::kFlagIsResponse)) {
+    endpoint->UnregisterExternalSyncWaiter(message->request_id());
+  }
   InterfaceEndpointClient* client = endpoint->client();
   bool result = false;
   {
