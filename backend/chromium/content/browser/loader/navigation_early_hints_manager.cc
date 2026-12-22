@@ -18,7 +18,7 @@
 #include "net/base/load_flags.h"
 #include "net/base/schemeful_site.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
-#include "net/url_request/url_request_job.h"
+#include "net/url_request/compute_referrer.h"
 #include "services/network/public/cpp/content_security_policy/content_security_policy.h"
 #include "services/network/public/cpp/content_security_policy/csp_source_list.h"
 #include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
@@ -536,7 +536,7 @@ void NavigationEarlyHintsManager::MaybePreloadHintedResource(
   request.url = link->href;
   request.site_for_cookies = site_for_cookies;
   request.request_initiator = origin_;
-  request.referrer = net::URLRequestJob::ComputeReferrerForPolicy(
+  request.referrer = net::ComputeReferrerForPolicy(
       referrer_policy, request_for_navigation.url, request.url);
   request.referrer_policy = referrer_policy;
   request.load_flags = net::LOAD_NORMAL;
