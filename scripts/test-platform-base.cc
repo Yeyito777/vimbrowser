@@ -6,7 +6,9 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -208,7 +210,50 @@ void CheckRoundTrip() {
   }
 }
 
+void CheckRegistrationAndCallbacks() {
+  base::WaitableEvent start;
+  std::array<base::HistogramBase*, 8> registered{};
+  std::vector<std::thread> threads;
+  for (auto& slot : registered) {
+    threads.emplace_back([&start, &slot] {
+      start.Wait();
+      slot = base::Histogram::FactoryGet("Race", 1, 100, 10, 0);
+      slot->Add(17);
+    });
+  }
+  start.Signal();
+  for (auto& thread : threads) {
+    thread.join();
+  }
+  for (auto* histogram : registered) {
+    CHECK(histogram == registered.front());
+  }
+  CHECK(registered.front()->SnapshotSamples()->GetCount(17) == 8);
+
+  // A tracing client can re-enter the registry and take its own snapshot.
+  static int callbacks = 0;
+  auto* sparse = base::SparseHistogram::FactoryGet("Callback.Sparse", 0);
+  auto* dense = base::BooleanHistogram::FactoryGet("Callback.Dense", 0);
+  base::StatisticsRecorder::SetGlobalSampleCallback(
+      [](std::string_view name, uint64_t hash, int sample,
+         std::optional<uint64_t>) {
+        if (!name.starts_with("Callback.")) {
+          return;
+        }
+        auto* h = base::StatisticsRecorder::FindHistogram(hash, name);
+        CHECK(h);
+        CHECK(h->SnapshotSamples()->GetCount(sample) == 1);
+        ++callbacks;
+      });
+  sparse->Add(-10);
+  dense->Add(1);
+  base::StatisticsRecorder::SetGlobalSampleCallback(nullptr);
+  dense->Add(0);
+  CHECK(callbacks == 2);
+}
+
 void CheckHistograms() {
+  CheckRegistrationAndCallbacks();
   CheckRoundTrip();
   auto* dense = base::LinearHistogram::FactoryGet("Dense", 1, 10, 11, 0);
   auto* sparse = base::SparseHistogram::FactoryGet("Sparse", 0);

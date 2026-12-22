@@ -3,6 +3,8 @@
 
 Run scripts/test-engine-platform.py build-ci after the Linux CEF and shell build.
 Requires Python 3 and Xvfb. Uses a private display, profile and ephemeral ports.
+Add --crash to deliberately crash a disposable renderer via CDP, navigate
+the same target and verify a new worker and local diagnostics. Includes --diagnostics.
 Add --renderer for scripts, layout, canvas, media and background sync.
 Add --diagnostics for CDP histograms, Perfetto, process lifecycle and clean
 shutdown. This requires websocket-client and the vimbrowser-ipc binary.
@@ -885,6 +887,46 @@ def check_diagnostics(port, page_url, server, profile_dir):
             raise RuntimeError(result['exceptionDetails'])
         return result['result'].get('value')
 
+    def recover_renderer():
+        page.send('Page.enable')
+        page.send('Inspector.enable')
+        # Page.crash intentionally has no successful command response.
+        page.serial += 1
+        page.socket.send(json.dumps(dict(id=page.serial, method='Page.crash')))
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            event = page.receive()
+            if event.get('method') == 'Inspector.targetCrashed':
+                break
+            if event.get('id') == page.serial:
+                raise RuntimeError(event)
+        else:
+            raise TimeoutError('Renderer crash was not observed')
+        result = page.send('Page.navigate', url=page_url + 'activated')
+        if 'errorText' in result:
+            raise RuntimeError(result)
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if page.receive().get('method') == 'Page.loadEventFired':
+                break
+        else:
+            raise TimeoutError('Failed to reload a crashed target')
+        if not evaluate("""(async () => {
+          if (document.querySelector('h1')?.textContent !== 'Next page') return false;
+          const worker = new Worker('/worker.js');
+          const ready = await new Promise(resolve => {
+            worker.onmessage = e => resolve(!!e.data.ua);
+            worker.onerror = () => resolve(false);
+          });
+          worker.terminate();
+          return ready;
+        })()"""):
+            raise RuntimeError('Page or worker failed after renderer crash')
+        current = browser.send('Browser.getHistogram', name=histogram['name'])['histogram']
+        if current['count'] < histogram['count']:
+            raise RuntimeError('Browser lost its local histogram across a renderer crash')
+        print('PASS renderer crash notification, recovery, new worker and local histograms')
+
     def renderers():
         processes = browser.send('SystemInfo.getProcessInfo')['processInfo']
         return {p['id'] for p in processes if p['type'].lower() == 'renderer'}
@@ -990,6 +1032,8 @@ def check_diagnostics(port, page_url, server, profile_dir):
                 check_histogram_import(browser, other, page, evaluate, page_url)
             finally:
                 other.socket.close()
+        if server.crash:
+            recover_renderer()
     finally:
         page.socket.close()
         browser.socket.close()
@@ -1100,6 +1144,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path, help='CMake build directory or its Release directory')
     parser.add_argument('--diagnostics', action='store_true')
+    parser.add_argument('--crash', action='store_true')
     parser.add_argument('--renderer', action='store_true')
     parser.add_argument('--histograms', action='store_true')
     parser.add_argument('--perf', action='store_true')
@@ -1116,12 +1161,16 @@ if __name__ == '__main__':
         release = args.build.resolve()
         if not (release / 'vimbrowser').is_file():
             release /= 'Release'
+        server.crash = args.crash
+        if server.crash:
+            import resource
+            resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
         server.prediction = args.prediction
         server.histograms = args.histograms
         server.perf = args.perf
         server.features = args.features
         server.diagnostics = (args.diagnostics or args.prediction or args.perf
-                              or args.histograms or args.features)
+                              or args.histograms or args.features or args.crash)
         server.ipc = release / 'vimbrowser-ipc'
         if args.check_policy:
             release = build_policy_shell(release.parent, Path(tmp))
