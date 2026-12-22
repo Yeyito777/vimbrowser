@@ -709,9 +709,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void SetURLLoaderFactoryOverrideForTest(
       scoped_refptr<network::SharedURLLoaderFactory> factory);
 
-  // Clones and returns `this` frame's blink::ChildURLLoaderFactoryBundle.
-  scoped_refptr<blink::ChildURLLoaderFactoryBundle> CloneLoaderFactories();
-
   url::Origin GetSecurityOriginOfTopFrame();
 
   void set_send_content_state_immediately(bool value) {
@@ -1378,10 +1375,11 @@ class CONTENT_EXPORT RenderFrameImpl
   //   * |HostChildURLLoaderFactoryBundle| for standalone frames, or
   //   * |TrackedChildURLLoaderFactoryBundle| for frames opened by other frames.
   //
-  // This must be updated only via SetLoaderFactoryBundle, which is called at a
-  // certain timing - right before the new document is committed during
-  // FrameLoader::CommitNavigation.
+  // An initial empty iframe retains its creator's exact bundle until its
+  // first use. Never load through or update that bundle directly; use
+  // GetLoaderFactoryBundle() to materialize the frame's own tracked clone.
   scoped_refptr<blink::ChildURLLoaderFactoryBundle> loader_factories_;
+  bool needs_loader_factory_clone_ = false;
 
   // Loader factory bundle is stored here temporary between CommitNavigation
   // and DidCommitNavigation calls. These happen synchronously one after

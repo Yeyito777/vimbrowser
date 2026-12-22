@@ -3288,9 +3288,9 @@ void RenderFrameImpl::CommitSameDocumentNavigation(
 void RenderFrameImpl::UpdateSubresourceLoaderFactories(
     std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
         subresource_loader_factories) {
-  if (loader_factories_->IsHostChildURLLoaderFactoryBundle()) {
-    static_cast<blink::HostChildURLLoaderFactoryBundle*>(
-        loader_factories_.get())
+  auto* factories = GetLoaderFactoryBundle();
+  if (factories->IsHostChildURLLoaderFactoryBundle()) {
+    static_cast<blink::HostChildURLLoaderFactoryBundle*>(factories)
         ->UpdateThisAndAllClones(std::move(subresource_loader_factories));
   } else {
     // RFHI::recreate_default_url_loader_factory_after_network_service_crash_ is
@@ -3321,7 +3321,7 @@ void RenderFrameImpl::UpdateSubresourceLoaderFactories(
         base::MakeRefCounted<blink::ChildURLLoaderFactoryBundle>();
     static_cast<blink::URLLoaderFactoryBundle*>(partial_bundle.get())
         ->Update(std::move(subresource_loader_factories));
-    loader_factories_->Update(partial_bundle->PassInterface());
+    factories->Update(partial_bundle->PassInterface());
   }
 
   // Resetting `background_resource_fetch_context_` here so it will be recreated
@@ -3635,7 +3635,11 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
       std::move(pending_frame_receiver),
       std::move(associated_interface_provider), devtools_frame_token,
       /*is_for_nested_main_frame=*/false);
-  child_render_frame->SetLoaderFactoryBundle(CloneLoaderFactories());
+  // An iframe with a real navigation usually replaces its initial empty
+  // document without loading anything. Retain the bundle, not the parent
+  // frame, so a later parent commit cannot change which document we inherit.
+  child_render_frame->SetLoaderFactoryBundle(GetLoaderFactoryBundle());
+  child_render_frame->needs_loader_factory_clone_ = true;
   child_render_frame->unique_name_helper_.set_propagated_name(
       frame_unique_name);
   if (is_created_by_script)
@@ -5673,6 +5677,7 @@ void RenderFrameImpl::SetLoaderFactoryBundle(
   // BackgroundResourceFetch feature is enabled.
   background_resource_fetch_context_.reset();
   loader_factories_ = std::move(loader_factories);
+  needs_loader_factory_clone_ = false;
 }
 
 blink::ChildURLLoaderFactoryBundle* RenderFrameImpl::GetLoaderFactoryBundle() {
@@ -5682,7 +5687,16 @@ blink::ChildURLLoaderFactoryBundle* RenderFrameImpl::GetLoaderFactoryBundle() {
   // trigger subresource loads, or 2) trigger propagation of the factories into
   // a new frame.
   DCHECK(loader_factories_);
-
+  if (needs_loader_factory_clone_) {
+    // Clone excludes one-shot response overrides. Keep the normal host
+    // subscription so factory resets reach this frame after first use.
+    auto pending = base::WrapUnique(
+        static_cast<blink::TrackedChildPendingURLLoaderFactoryBundle*>(
+            loader_factories_->Clone().release()));
+    SetLoaderFactoryBundle(
+        base::MakeRefCounted<blink::TrackedChildURLLoaderFactoryBundle>(
+            std::move(pending)));
+  }
   return loader_factories_.get();
 }
 
@@ -6427,15 +6441,6 @@ void RenderFrameImpl::SetURLLoaderFactoryOverrideForTest(
   url_loader_factory_override_for_test_ = std::move(factory);
 }
 
-scoped_refptr<blink::ChildURLLoaderFactoryBundle>
-RenderFrameImpl::CloneLoaderFactories() {
-  auto pending_bundle = base::WrapUnique(
-      static_cast<blink::TrackedChildPendingURLLoaderFactoryBundle*>(
-          GetLoaderFactoryBundle()->Clone().release()));
-  return base::MakeRefCounted<blink::TrackedChildURLLoaderFactoryBundle>(
-      std::move(pending_bundle));
-}
-
 blink::scheduler::WebAgentGroupScheduler&
 RenderFrameImpl::GetAgentGroupScheduler() {
   return agent_scheduling_group_->agent_group_scheduler();
@@ -6692,7 +6697,7 @@ WebView* RenderFrameImpl::CreateNewWindow(
   main_frame_params->widget_params = std::move(widget_params);
   main_frame_params->subresource_loader_factories =
       base::WrapUnique(static_cast<blink::PendingURLLoaderFactoryBundle*>(
-          CloneLoaderFactories()->Clone().release()));
+          GetLoaderFactoryBundle()->Clone().release()));
 
   view_params->main_frame =
       mojom::CreateMainFrameUnion::NewLocalParams(std::move(main_frame_params));
