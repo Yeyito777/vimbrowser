@@ -79,26 +79,6 @@ enum class AdjustMidCluster {
   kToStart
 };
 
-struct ShapeResultCharacterData {
-  DISALLOW_NEW();
-
-  ShapeResultCharacterData() = default;
-
-  void SetCachedData(LayoutUnit new_x_position,
-                     bool new_is_cluster_base,
-                     bool new_safe_to_break_before) {
-    x_position = new_x_position;
-    is_cluster_base = new_is_cluster_base;
-    safe_to_break_before = new_safe_to_break_before;
-  }
-
-  LayoutUnit x_position;
-  // Set for the logical first character of a cluster.
-  unsigned is_cluster_base : 1 = false;
-  unsigned safe_to_break_before : 1 = false;
-  unsigned has_auto_spacing_after : 1 = false;
-};
-
 // A space should be appended after `offset` with the width of `spacing`.
 struct PLATFORM_EXPORT OffsetWithSpacing {
   wtf_size_t offset;
@@ -236,9 +216,6 @@ class PLATFORM_EXPORT ShapeResult : public GarbageCollected<ShapeResult> {
 
   // Computes and caches a position data object as needed.
   void EnsurePositionData() const;
-
-  const ShapeResultCharacterData& CharacterData(unsigned offset) const;
-  ShapeResultCharacterData& CharacterData(unsigned offset);
 
   // Fast versions of OffsetForPosition and PositionForOffset that operates on
   // a cache (that needs to be pre-computed using EnsurePositionData) and that
@@ -462,15 +439,16 @@ class PLATFORM_EXPORT ShapeResult : public GarbageCollected<ShapeResult> {
   }
   unsigned StartIndexOffsetForRun() const { return 0; }
 
+  HeapVector<Member<ShapeResultRun>, 1> runs_;
+
   // Stores x-positions for quick mapping between offsets and x-positions.
   // Unlike the ShapeResultRun and GlyphData, which operates in glyph order,
   // this class stores a map between character index and the total accumulated
   // advance for each character. Allowing constant time mapping from character
   // index to x-position and O(log n) time, using binary search, from
   // x-position to character index.
-  mutable HeapVector<ShapeResultCharacterData> character_position_;
-
-  HeapVector<Member<ShapeResultRun>, 1> runs_;
+  class PositionData;
+  mutable Member<PositionData> position_data_;
 
   // The total width. This is the sum of `ShapeResultRun::width_`.
   // It's mutable because `RecalcCharacterPositions()` recalculates this.
@@ -534,7 +512,5 @@ PLATFORM_EXPORT std::ostream& operator<<(std::ostream&, const ShapeResult&);
 
 WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(blink::ShapeResult::ShapeRange)
 WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(blink::ShapeResult::RunFontData)
-WTF_ALLOW_MOVE_INIT_AND_COMPARE_WITH_MEM_FUNCTIONS(
-    blink::ShapeResultCharacterData)
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_SHAPING_SHAPE_RESULT_H_

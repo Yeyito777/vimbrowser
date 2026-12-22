@@ -39,8 +39,10 @@
 #include <utility>
 
 #include "base/containers/adapters.h"
+#include "base/containers/span.h"
 #include "base/memory/ptr_util.h"
 #include "base/numerics/safe_conversions.h"
+#include "base/types/pass_key.h"
 #include "build/build_config.h"
 #include "third_party/blink/renderer/platform/fonts/character_range.h"
 #include "third_party/blink/renderer/platform/fonts/font.h"
@@ -76,16 +78,9 @@ struct SameSizeAsRunInfo {
 
 ASSERT_SIZE(ShapeResultRun, SameSizeAsRunInfo);
 
-struct SameSizeAsShapeResultCharacterData {
-  LayoutUnit x_position;
-  unsigned bitfields : 32;
-};
-
-ASSERT_SIZE(ShapeResultCharacterData, SameSizeAsShapeResultCharacterData);
-
 struct SameSizeAsShapeResult {
-  Vector<int> character_position_;
   Vector<UntracedMember<void*>, 1> runs_;
+  Member<void*> position_data_;
   float width;
   unsigned start_index_;
   unsigned bitfields;
@@ -406,6 +401,47 @@ void ShapeResultRun::CharacterIndexForXPosition(
   }
 }
 
+// An exact-size cache indexed in visual order. Keeping the flags after the
+// positions avoids three bytes of padding per character. The binary search
+// needs only the contiguous array of full-precision LayoutUnits.
+class ShapeResult::PositionData final : public GarbageCollected<PositionData> {
+ public:
+  struct Flags {
+    uint8_t is_cluster_base : 1;
+    uint8_t safe_to_break_before : 1;
+    uint8_t has_auto_spacing_after : 1;
+  };
+  static_assert(sizeof(Flags) == 1);
+
+  static PositionData* Create(unsigned length) {
+    return MakeGarbageCollected<PositionData>(
+        AdditionalBytes(length * (sizeof(LayoutUnit) + sizeof(Flags))),
+        base::PassKey<PositionData>(), length);
+  }
+
+  PositionData(base::PassKey<PositionData>, unsigned length) : length_(length) {
+    std::uninitialized_value_construct_n(Positions().data(), length_);
+    std::uninitialized_value_construct_n(CharacterFlags().data(), length_);
+  }
+
+  base::span<LayoutUnit> Positions() {
+    // SAFETY: Create reserves length_ aligned LayoutUnits before the flags.
+    return UNSAFE_BUFFERS(base::span(positions_, length_));
+  }
+
+  base::span<Flags> CharacterFlags() {
+    // SAFETY: Create reserves length_ bytes immediately after the positions.
+    return UNSAFE_BUFFERS(
+        base::span(reinterpret_cast<Flags*>(positions_ + length_), length_));
+  }
+
+  void Trace(Visitor*) const {}
+
+ private:
+  const unsigned length_;
+  LayoutUnit positions_[];
+};
+
 ShapeResult::ShapeResult(unsigned start_index,
                          unsigned num_characters,
                          TextDirection direction)
@@ -429,7 +465,7 @@ ShapeResult::~ShapeResult() = default;
 
 void ShapeResult::Trace(Visitor* visitor) const {
   visitor->Trace(runs_);
-  visitor->Trace(character_position_);
+  visitor->Trace(position_data_);
 }
 
 size_t ShapeResult::ByteSize() const {
@@ -438,21 +474,6 @@ size_t ShapeResult::ByteSize() const {
     self_byte_size += runs_[i]->ByteSize();
   }
   return self_byte_size;
-}
-
-const ShapeResultCharacterData& ShapeResult::CharacterData(
-    unsigned offset) const {
-  DCHECK_GE(offset, StartIndex());
-  DCHECK_LT(offset, EndIndex());
-  DCHECK(!character_position_.empty());
-  return character_position_[offset - StartIndex()];
-}
-
-ShapeResultCharacterData& ShapeResult::CharacterData(unsigned offset) {
-  DCHECK_GE(offset, StartIndex());
-  DCHECK_LT(offset, EndIndex());
-  DCHECK(!character_position_.empty());
-  return character_position_[offset - StartIndex()];
 }
 
 bool ShapeResult::IsStartSafeToBreak() const {
@@ -531,7 +552,7 @@ void ShapeResult::AddUnsafeToBreak(Iterator offsets_iter,
                                    const Iterator offsets_end) {
   CHECK(offsets_iter != offsets_end);
 #if EXPENSIVE_DCHECKS_ARE_ON()
-  DCHECK(character_position_.empty());
+  DCHECK(!position_data_);
   DCHECK(std::is_sorted(
       offsets_iter, offsets_end,
       IsLtr() ? [](unsigned a, unsigned b) { return a < b; }
@@ -1093,9 +1114,9 @@ void ShapeResult::ApplyTrailingExpansion(LayoutUnit expansion) {
 }
 
 bool ShapeResult::HasAutoSpacingAfter(unsigned offset) const {
-  if (!character_position_.empty() && offset >= StartIndex() &&
-      offset < EndIndex()) {
-    return CharacterData(offset).has_auto_spacing_after;
+  if (position_data_ && offset >= StartIndex() && offset < EndIndex()) {
+    return position_data_->CharacterFlags()[offset - StartIndex()]
+        .has_auto_spacing_after;
   }
   return false;
 }
@@ -1224,7 +1245,8 @@ void ShapeResult::ApplyTextAutoSpacingCore(Iterator offset_begin,
         glyph_data.AddAdvance(current_offset->spacing);
         total_space_for_run += current_offset->spacing;
 
-        ShapeResultCharacterData& data = CharacterData(offset - 1);
+        auto& data =
+            position_data_->CharacterFlags()[offset - 1 - StartIndex()];
         DCHECK(!data.has_auto_spacing_after);
         data.has_auto_spacing_after = true;
 
@@ -1275,7 +1297,7 @@ const ShapeResult* ShapeResult::UnapplyAutoSpacing(
 unsigned ShapeResult::AdjustOffsetForAutoSpacing(float spacing_width,
                                                  unsigned offset,
                                                  float position) const {
-  DCHECK(!character_position_.empty());
+  DCHECK(position_data_);
   DCHECK(HasAutoSpacingAfter(offset));
   DCHECK_GE(offset, StartIndex());
   offset -= StartIndex();
@@ -1286,8 +1308,7 @@ unsigned ShapeResult::AdjustOffsetForAutoSpacing(float spacing_width,
   if (IsLtr()) {
     position += spacing_width;
     if (offset + 1 < NumCharacters()) {
-      const ShapeResultCharacterData& data = character_position_[offset + 1];
-      if (data.x_position <= position) {
+      if (position_data_->Positions()[offset + 1] <= position) {
         ++offset;
       }
     } else {
@@ -1298,8 +1319,7 @@ unsigned ShapeResult::AdjustOffsetForAutoSpacing(float spacing_width,
   } else {
     position -= spacing_width;
     if (offset + 1 < NumCharacters()) {
-      const ShapeResultCharacterData& data = character_position_[offset + 1];
-      if (data.x_position >= position) {
+      if (position_data_->Positions()[offset + 1] >= position) {
         ++offset;
       }
     } else {
@@ -1818,7 +1838,7 @@ bool ShapeResult::operator==(const ShapeResult& other) const {
     }
   }
 
-  // We don't check `character_position_`.
+  // We don't check `position_data_`.
   return width_ == other.width_ && start_index_ == other.start_index_ &&
          num_characters_ == other.num_characters_ &&
          direction_ == other.direction_ &&
@@ -2073,6 +2093,15 @@ std::ostream& operator<<(std::ostream& ostream,
 
 template <bool rtl>
 void ShapeResult::ComputePositionData() const {
+  const auto positions = position_data_->Positions();
+  const auto flags = position_data_->CharacterFlags();
+  auto set_position = [&](unsigned index, LayoutUnit position,
+                          bool cluster_base, bool safe_to_break) {
+    positions[index] = position;
+    flags[index].is_cluster_base = cluster_base;
+    flags[index].safe_to_break_before = safe_to_break;
+    // Recalculation after applying auto-spacing preserves its flags.
+  };
   unsigned next_character_index = 0;
   InlineLayoutUnit total_advance;
   LayoutUnit last_x_position;
@@ -2103,7 +2132,7 @@ void ShapeResult::ComputePositionData() const {
           rtl ? num_characters_ - logical_index - 1 : logical_index;
 
       // If this glyph is the first glyph of a new cluster, set the data.
-      // Otherwise, |character_position_[character_index]| is already set.
+      // Otherwise, |positions[character_index]| is already set.
       // Do not overwrite.
       if (character_index >= num_characters_) {
         // We are not sure why we reach here. See http://crbug.com/1286882
@@ -2120,13 +2149,13 @@ void ShapeResult::ComputePositionData() const {
               (!rtl ? last_x_position : total_advance.ToCeil<LayoutUnit>());
           for (unsigned i = next_character_index; i < character_index; i++) {
             DCHECK_LT(i, num_characters_);
-            character_position_[i].SetCachedData(x_position, false, false);
+            set_position(i, x_position, false, false);
           }
         }
 
         last_x_position = total_advance.ToCeil<LayoutUnit>();
-        character_position_[character_index].SetCachedData(
-            last_x_position, true, glyph_data.IsSafeToBreakBefore());
+        set_position(character_index, last_x_position, true,
+                     glyph_data.IsSafeToBreakBefore());
       }
 
       total_advance += glyph_data.advance;
@@ -2140,7 +2169,7 @@ void ShapeResult::ComputePositionData() const {
     const LayoutUnit x_position =
         (!rtl ? last_x_position : total_advance.ToCeil<LayoutUnit>());
     for (unsigned i = next_character_index; i < num_characters_; i++) {
-      character_position_[i].SetCachedData(x_position, false, false);
+      set_position(i, x_position, false, false);
     }
   }
 
@@ -2148,16 +2177,16 @@ void ShapeResult::ComputePositionData() const {
 }
 
 void ShapeResult::EnsurePositionData() const {
-  if (!character_position_.empty()) {
+  if (position_data_) {
     return;
   }
 
-  character_position_ = HeapVector<ShapeResultCharacterData>(num_characters_);
+  position_data_ = PositionData::Create(num_characters_);
   RecalcCharacterPositions();
 }
 
 void ShapeResult::RecalcCharacterPositions() const {
-  DCHECK(!character_position_.empty());
+  DCHECK(position_data_);
 
   if (IsLtr()) {
     ComputePositionData<false>();
@@ -2170,12 +2199,13 @@ void ShapeResult::RecalcCharacterPositions() const {
 // of characters in the previous line for the first try. Would cut the number
 // of tries in the majority of cases for long strings.
 unsigned ShapeResult::CachedOffsetForPosition(LayoutUnit x) const {
-  DCHECK(!character_position_.empty());
+  DCHECK(position_data_);
 
   // At or before start, return offset *of* the first character.
   // At or beyond the end, return offset *after* the last character.
   const bool rtl = IsRtl();
-  const unsigned length = character_position_.size();
+  const auto positions = position_data_->Positions();
+  const unsigned length = base::checked_cast<unsigned>(positions.size());
   if (x <= 0)
     return !rtl ? 0 : length;
   if (x >= width_)
@@ -2187,9 +2217,9 @@ unsigned ShapeResult::CachedOffsetForPosition(LayoutUnit x) const {
   unsigned high = length - 1;
   while (low <= high) {
     unsigned midpoint = low + (high - low) / 2;
-    const LayoutUnit x_position = character_position_[midpoint].x_position;
-    if (x_position <= x && (midpoint + 1 == length ||
-                            character_position_[midpoint + 1].x_position > x)) {
+    const LayoutUnit x_position = positions[midpoint];
+    if (x_position <= x &&
+        (midpoint + 1 == length || positions[midpoint + 1] > x)) {
       if (!rtl)
         return midpoint;
       // The border belongs to the logical next character.
@@ -2208,13 +2238,14 @@ unsigned ShapeResult::CachedOffsetForPosition(LayoutUnit x) const {
 LayoutUnit ShapeResult::CachedPositionForOffset(unsigned offset) const {
   DCHECK_GE(offset, 0u);
   DCHECK_LE(offset, num_characters_);
-  DCHECK(!character_position_.empty());
+  DCHECK(position_data_);
 
   const bool rtl = IsRtl();
-  const unsigned length = character_position_.size();
+  const auto positions = position_data_->Positions();
+  const unsigned length = base::checked_cast<unsigned>(positions.size());
   if (!rtl) {
     if (offset < length) {
-      return character_position_[offset].x_position;
+      return positions[offset];
     }
   } else {
     if (offset >= length) {
@@ -2224,10 +2255,9 @@ LayoutUnit ShapeResult::CachedPositionForOffset(unsigned offset) const {
     // is the right edge of the character.
     for (unsigned visual_offset = length - offset - 1; visual_offset < length;
          visual_offset++) {
-      if (character_position_[visual_offset].is_cluster_base) {
-        return visual_offset + 1 < length
-                   ? character_position_[visual_offset + 1].x_position
-                   : LayoutUnit::FromFloatCeil(width_);
+      if (position_data_->CharacterFlags()[visual_offset].is_cluster_base) {
+        return visual_offset + 1 < length ? positions[visual_offset + 1]
+                                          : LayoutUnit::FromFloatCeil(width_);
       }
     }
   }
@@ -2250,15 +2280,16 @@ unsigned ShapeResult::CachedNextSafeToBreakOffset(unsigned offset) const {
     return NextSafeToBreakOffset(offset);
   }
 
-  DCHECK(!character_position_.empty());
+  DCHECK(position_data_);
   DCHECK_LE(start_index_, offset);
 
   const unsigned adjusted_offset = offset - start_index_;
-  const unsigned length = character_position_.size();
+  const auto flags = position_data_->CharacterFlags();
+  const unsigned length = base::checked_cast<unsigned>(flags.size());
   DCHECK_LT(adjusted_offset, length);
 
   for (unsigned i = adjusted_offset; i < length; i++) {
-    if (character_position_[i].safe_to_break_before) {
+    if (flags[i].safe_to_break_before) {
       return start_index_ + i;
     }
   }
@@ -2272,11 +2303,12 @@ unsigned ShapeResult::CachedPreviousSafeToBreakOffset(unsigned offset) const {
     return PreviousSafeToBreakOffset(offset);
   }
 
-  DCHECK(!character_position_.empty());
+  DCHECK(position_data_);
   DCHECK_LE(start_index_, offset);
 
   const unsigned adjusted_offset = offset - start_index_;
-  const unsigned length = character_position_.size();
+  const auto flags = position_data_->CharacterFlags();
+  const unsigned length = base::checked_cast<unsigned>(flags.size());
   DCHECK_LE(adjusted_offset, length);
 
   // Assume it is always safe to break at the end of the run.
@@ -2285,7 +2317,7 @@ unsigned ShapeResult::CachedPreviousSafeToBreakOffset(unsigned offset) const {
   }
 
   for (unsigned i = adjusted_offset + 1; i > 0; i--) {
-    if (character_position_[i - 1].safe_to_break_before) {
+    if (flags[i - 1].safe_to_break_before) {
       return start_index_ + (i - 1);
     }
   }

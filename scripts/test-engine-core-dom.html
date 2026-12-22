@@ -82,6 +82,42 @@ function churn(n) {
   return [sum, samples];
 }
 
+// Interleave mounted paragraphs and nested panels as in a route change.
+// Force layout after each edit, but leave GC to the renderer during tracing.
+function layoutChurn(n, passes = 12) {
+  const times = {build:[], change:[], drop:[]};
+  let sum = 0;
+  for (let pass = 0; pass < passes; ++pass) {
+    const text = pass % 2 === 1;
+    let t = performance.now();
+    if (text) textFlow(n);
+    else gridPanels(n, true);
+    sum += app.offsetHeight;
+    times.build.push(performance.now() - t);
+    t = performance.now();
+    app.style.width = '390px';
+    for (let i = 0; i < app.children.length; i += 3) {
+      const card = app.children[i];
+      if (text) {
+        card.firstChild.replaceData(0, 2, '한국 A');
+        card.style.letterSpacing = '.33px';
+      } else {
+        card.lastChild.children[1].textContent += ' next week';
+        card.lastChild.style.gridTemplateColumns = '4em 1fr 3em';
+      }
+    }
+    sum += app.offsetHeight;
+    times.change.push(performance.now() - t);
+    t = performance.now();
+    app.replaceChildren();
+    app.removeAttribute('style');
+    document.head.lastElementChild.remove();  // Stylesheet from this builder.
+    verify(app.offsetHeight === 0, 'empty after route change');
+    times.drop.push(performance.now() - t);
+  }
+  return [sum, times];
+}
+
 // Exercise full runs, composite views, partial lines, fallback and offsets.
 const samples = [
   'Review the office plan for Friday — café, résumé and coöperation.',
@@ -168,6 +204,292 @@ function shapedGraphics() {
     metrics.push([wide.scrollWidth, rect(range.getBoundingClientRect())]);
   }
   return [metrics, points, rect(app.querySelector('math').getBoundingClientRect())];
+}
+
+// Probe UTF-16 offsets around clusters, line boundaries and auto spacing.
+async function textPositions() {
+  app.replaceChildren();
+  app.style.width = '310px';
+  const metrics = [];
+  for (const direction of ['ltr', 'rtl']) {
+    const row = document.createElement('div');
+    row.style.cssText = 'font:17px/22px serif; overflow-wrap:anywhere;' +
+      'text-autospace:normal; letter-spacing:-.125px; direction:' + direction;
+    row.lang = 'ja';
+    app.append(row);
+    for (const sample of ['A東京2日office界مرحباe\u0301🙂天地A1。'.repeat(3),
+                          'שָׁלוֹם עולם abc العربية فِهْرِس 12.3%']) {
+      row.textContent = sample;
+      const range = new Range(), text = row.firstChild;
+      const offsets = [];
+      for (let i = 0; i <= text.length; ++i) {
+        range.setStart(text, i);
+        range.collapse(true);
+        const r = range.getBoundingClientRect();
+        const hit = document.caretPositionFromPoint(r.x + 0.25, r.y + r.height / 2);
+        offsets.push([r.x, r.y, hit?.offsetNode === text, hit?.offset]);
+      }
+      metrics.push(offsets);
+    }
+  }
+  // Rebuild cached break positions across short, odd-length runs. A range
+  // kept across edits exercises invalidation of the old line and its offsets.
+  const row = app.appendChild(document.createElement('div'));
+  row.style.cssText = 'font:15px/21px serif;width:41px;word-break:break-all;white-space:pre-wrap';
+  const text = row.appendChild(document.createTextNode(''));
+  const range = new Range();
+  for (const sample of ['x', 'fi', 'ffi', 'עולם', 'ab\u0301cd', 'a界b界c界', 'ab\u00adcdעב', 'office AVATAR']) {
+    text.replaceData(0, text.length, sample);
+    range.selectNodeContents(text);
+    const lines = () => Array.from(range.getClientRects(), rect);
+    const before = lines();
+    verify(before.length > 0, 'short run geometry');
+    text.insertData(0, 'Δ');
+    const changed = lines();
+    text.deleteData(0, 1);
+    verify(JSON.stringify(lines()) === JSON.stringify(before), 'restored run geometry');
+    metrics.push([before, changed]);
+  }
+  function measure() {
+    self.onmessage = ({data}) => {
+      const ctx = new OffscreenCanvas(500, 80).getContext('2d');
+      ctx.font = '16px sans-serif';
+      self.postMessage(data.map((text, i) => {
+        ctx.direction = i % 2 ? 'rtl' : 'ltr';
+        ctx.fillText(text, i % 2 ? 495 : 5, 40);
+        const m = ctx.measureText(text);
+        return [m.width, m.actualBoundingBoxRight, m.actualBoundingBoxAscent];
+      }));
+    };
+  }
+  const url = URL.createObjectURL(new Blob(['(' + measure + ')()'], {type:'text/javascript'}));
+  const worker = new Worker(url);
+  try {
+    metrics.push(await new Promise((resolve, reject) => {
+      worker.onmessage = e => resolve(e.data);
+      worker.onerror = e => reject(Error(e.message));
+      worker.postMessage(samples);
+    }));
+  } finally {
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  }
+  return metrics;
+}
+
+// Use repeated dashboard panels with independent grids and shared track axes.
+function gridPanels(n, subgrid) {
+  const css = document.createElement('style');
+  css.textContent = [
+    '.panel {display:grid; padding:3px; gap:4px 6px; align-items:baseline;',
+    ' grid-template-columns:[start] 75px [title] minmax(0,1fr) [count] 48px [end];',
+    ' grid-template-areas:"status task value" "group group group"; background:#eef}',
+    '.panel:nth-child(2n) {background:#f7f7f7;direction:rtl}',
+    '.panel > b{grid-area:task}.panel > span{grid-area:status}.panel > i{grid-area:value}',
+    '.panel > section{grid-area:group;display:grid;gap:2px;align-items:baseline;',
+    subgrid ? 'grid-template-columns:subgrid [own-start] [own-title] [own-end]}'
+            : 'grid-template-columns:80px 1fr 60px}',
+    '.panel > section > em{font-size:17px}',
+    subgrid ? '.panel > section > em{grid-column:own-title / count}' : '',
+    '.panel:nth-child(3n) > section {direction:ltr}',
+    '.change .panel {grid-template-columns:[start] 15% [title] 1fr [count] 20% [end]}',
+    '.change .panel > section {gap:9px}'
+  ].join('\n');
+  document.head.append(css);
+  app.hidden = false;
+  const start = performance.now();
+  const template = document.createElement('template');
+  template.innerHTML = '<article class="panel"><span>In review</span><b>Task</b><i>4</i>' +
+    '<section><span>Next</span><em>Design review — 東京 office</em><span>Mon</span></section></article>';
+  const batch = document.createDocumentFragment();
+  for (let i = 0; i < n; ++i) {
+    const card = template.content.firstChild.cloneNode(true);
+    card.children[1].textContent += ' ' + i;
+    batch.append(card);
+  }
+  app.append(batch);
+  verify(app.offsetHeight > 40*n, 'panels');
+  if (subgrid) verify(getComputedStyle(app.firstChild.lastChild).gridTemplateColumns
+                      .startsWith('subgrid'), 'column subgrid');
+  return performance.now() - start;
+}
+
+// Exercise larger grids where the track data spills out of inline storage.
+function wideGrid(n) {
+  const style = document.createElement('style');
+  style.textContent = '.wide{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));' +
+    'gap:3px;align-items:baseline}.change .wide{grid-template-columns:repeat(9,1fr)}' +
+    '.wide > span:nth-child(3n){font-size:16px}';
+  document.head.append(style);
+  app.hidden = false;
+  const start = performance.now();
+  const card = document.createElement('article');
+  card.className = 'wide';
+  for (let i = 0; i < 12; ++i) {
+    card.appendChild(document.createElement('span')).textContent = String(i * i);
+  }
+  const batch = document.createDocumentFragment();
+  for (let i = 0; i < n; ++i) batch.append(card.cloneNode(true));
+  app.append(batch);
+  verify(app.offsetHeight >= 20 * n, 'wide grid');
+  return performance.now() - start;
+}
+
+function gridChanges() {
+  const times = [], metrics = [];
+  function inspect(item) {
+    const style = getComputedStyle(item);
+    return [rect(item.getBoundingClientRect()), style.gridTemplateColumns,
+            style.gridTemplateRows, ...Array.from(item.children, e => rect(e.getBoundingClientRect()))];
+  }
+  for (let i = 0; i < 6; ++i) {
+    const start = performance.now();
+    app.classList.toggle('change');
+    app.style.width = (i % 2 ? 820 : 370) + 'px';
+    const height = app.offsetHeight;
+    times.push(performance.now() - start);
+    const sample = Array.from(app.children).slice(0, 4);
+    metrics.push([height, ...sample.flatMap(card => [inspect(card), inspect(card.lastChild)])]);
+  }
+  verify(JSON.stringify(metrics[1]) === JSON.stringify(metrics[5]), 'grid resize stability');
+  for (let i = 0; i < app.children.length; i += 4) {
+    const card = app.children[i];
+    if (card.className === 'wide') {
+      card.children[2].style.gridColumn = 'span 4';
+      card.style.gridTemplateColumns = 'repeat(8, 1fr)';
+      continue;
+    }
+    card.lastChild.children[1].textContent += ' on Wednesday at 10';
+    card.style.gridTemplateColumns = '[start] 8em [title] auto [count] max-content [end]';
+    card.lastChild.style.gridTemplateColumns = 'subgrid';
+    card.lastChild.children[1].style.gridColumn = 'task-start / task-end';
+  }
+  const section = app.firstChild.lastChild;
+  const edited = [app.offsetHeight, inspect(app.firstChild), inspect(section)];
+  const samples = [metrics[0], metrics[1], edited];
+  if (section.tagName === 'SECTION') {
+    section.style.gridTemplateColumns = '80px 1fr 60px';
+    samples.push(inspect(section));
+    section.style.gridTemplateColumns = 'subgrid';
+    verify(JSON.stringify(inspect(section)) === JSON.stringify(edited[2]), 'subgrid restored');
+  }
+  return [times, samples];
+}
+
+// Explicit and implicit tracks, inherited lines, both subgrid axes, reversals,
+// collapsed repeaters and grids above and below the inline capacity.
+function gridEdges() {
+  app.replaceChildren();
+  app.className = '';
+  const metrics = [];
+  for (const count of [1, 3, 4, 5, 16, 17, 31]) {
+    const grid = app.appendChild(document.createElement('div'));
+    grid.style.cssText = 'display:grid; gap:2px; width:730px; font:11px/13px serif;' +
+      'grid-template-columns:repeat(' + count + ',[start] 1fr [end]);' +
+      'grid-template-rows:repeat(3,[top] minmax(15px,auto)); align-items:baseline';
+    const child = grid.appendChild(document.createElement('div'));
+    child.style.cssText = 'grid-area:1/1/-1/-1;display:grid;grid-template-columns:subgrid;' +
+      'grid-template-rows:subgrid [r1] [r2] [r3];align-items:baseline';
+    for (let i = 0; i < count * 2; ++i) {
+      const span = child.appendChild(document.createElement('span'));
+      span.textContent = String(i);
+      if (i === 0) span.style.gridArea = 'r2 / start / r3 / end';
+      if (i % 3 === 1) span.style.fontSize = '13px';
+      if (i % 4 > 1) span.style.alignSelf = 'last baseline';
+      grid.appendChild(span.cloneNode(true)).style.gridArea = 'auto';
+    }
+    for (const [cols, dir] of [['','ltr'],['repeat(auto-fit,[start] minmax(26px,1fr) [end])','rtl'],
+                               ['repeat(auto-fill,[start] minmax(45px,1fr) [end])','ltr']]) {
+      if (cols) grid.style.gridTemplateColumns = cols;
+      grid.dir = dir;
+      const style = getComputedStyle(grid);
+      metrics.push([style.gridTemplateColumns, style.gridTemplateRows, rect(child.getBoundingClientRect()),
+                    ...Array.from(child.children, e => rect(e.getBoundingClientRect()))]);
+    }
+  }
+  return metrics;
+}
+
+// A live change to inherited area names must invalidate both axes of a
+// subgrid, even when each track keeps the same size and the nodes stay put.
+function gridNames(depth) {
+  app.hidden = false;
+  const grid = app.appendChild(document.createElement('div'));
+  grid.style.cssText = 'display:grid;inline-size:320px;block-size:160px;' +
+    'grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr';
+  const child = grid.appendChild(document.createElement('div'));
+  child.style.cssText = 'display:grid;grid-area:1/1/-1/-1;' +
+    'grid-template-columns:subgrid;grid-template-rows:subgrid';
+  let parent = child;
+  for (let level = 1; level < depth; ++level) {
+    parent = parent.appendChild(child.cloneNode(false));
+  }
+  const item = parent.appendChild(document.createElement('span'));
+  item.style.gridArea = 'subject';
+  const metrics = [];
+  for (const mode of ['horizontal-tb','vertical-rl']) {
+    grid.style.writingMode = mode;
+    for (const dir of ['ltr','rtl']) {
+      grid.dir = dir;
+      const read = areas => {
+        grid.style.gridTemplateAreas = areas;
+        return rect(item.getBoundingClientRect());
+      };
+      const original = '"subject b" "c d"';
+      const first = read(original);
+      const other = read('"d b" "c subject"');
+      item.remove();
+      parent.append(item);
+      const fresh = rect(item.getBoundingClientRect());
+      const restored = read(original);
+      metrics.push({depth, mode, dir, first, other, fresh, restored});
+    }
+  }
+  grid.remove();
+  return metrics;
+}
+
+// Change parent tracks and writing modes while the nested grids are detached.
+// Repeated full removal lets the harness check retained nodes and live bytes.
+function gridLifetime() {
+  app.replaceChildren();
+  const details = [];
+  const outer = document.createElement('div');
+  outer.style.cssText = 'width:440px;height:216px;display:grid;gap:5px;' +
+    'grid-template-columns:[a] 25% [b] 1fr [c] 18% [d];' +
+    'grid-template-rows:repeat(3,[y] 1fr)';
+  const mid = outer.appendChild(document.createElement('div'));
+  mid.style.cssText = 'display:grid;grid-area:1/1/-1/-1;align-items:baseline;' +
+    'grid-template-columns:subgrid [start] [named];grid-template-rows:subgrid';
+  const inner = mid.appendChild(mid.cloneNode(false));
+  inner.style.gridTemplateRows = 'auto 1fr auto';
+  for (const text of ['a', '世界', 'ברוכים', 'Ω']) {
+    inner.appendChild(document.createElement('span')).textContent = text;
+  }
+  inner.firstChild.style.gridColumn = 'named / -1';
+  for (const writingMode of ['horizontal-tb', 'vertical-rl', 'vertical-lr', 'sideways-rl']) {
+    for (const direction of ['rtl', 'ltr']) {
+      outer.style.writingMode = writingMode;
+      outer.dir = direction;
+      app.append(outer);
+      for (let i = 0; i < 4; ++i) {
+        mid.remove();
+        outer.style.gridTemplateColumns = i % 2 ? '[a] 20% [b] 1fr [c] 25% [d]' :
+                                                 '[a] auto [b] 45% [c] 1fr [d]';
+        void outer.offsetWidth;
+        inner.style.writingMode = i % 2 ? 'horizontal-tb' : 'vertical-rl';
+        mid.dir = direction === 'rtl' ? 'ltr' : 'rtl';
+        outer.append(mid);
+        const sample = [outer, mid, inner, ...inner.children].map(e => rect(e.getBoundingClientRect()));
+        if (i >= 2) verify(JSON.stringify(sample) === JSON.stringify(details.at(-2)), 'grid reinsertion');
+        details.push(sample);
+      }
+      outer.remove();
+      void app.offsetHeight;
+    }
+  }
+  window.gridRefs = [outer, mid, inner, ...inner.children].map(node => new WeakRef(node));
+  return details;
 }
 
 function inbox(n) {

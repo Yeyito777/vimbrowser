@@ -478,9 +478,7 @@ bool GridLayoutTrackCollection::operator==(
          accumulated_start_extra_margin_ ==
              other.accumulated_start_extra_margin_ &&
          accumulated_end_extra_margin_ == other.accumulated_end_extra_margin_ &&
-         baselines_.has_value() == other.baselines_.has_value() &&
-         (!baselines_ || (baselines_->major == other.baselines_->major &&
-                          baselines_->minor == other.baselines_->minor)) &&
+         baselines_ == other.baselines_ &&
          last_indefinite_index_ == other.last_indefinite_index_ &&
          ranges_ == other.ranges_ && sets_geometry_ == other.sets_geometry_;
 }
@@ -565,8 +563,8 @@ LayoutUnit GridLayoutTrackCollection::MajorBaseline(
     return LayoutUnit::Min();
   }
 
-  DCHECK_LT(set_index, baselines_->major.size());
-  return baselines_->major[set_index];
+  DCHECK_LT(set_index, baselines_->size());
+  return (*baselines_)[set_index].major;
 }
 
 LayoutUnit GridLayoutTrackCollection::MinorBaseline(
@@ -575,8 +573,8 @@ LayoutUnit GridLayoutTrackCollection::MinorBaseline(
     return LayoutUnit::Min();
   }
 
-  DCHECK_LT(set_index, baselines_->minor.size());
-  return baselines_->minor[set_index];
+  DCHECK_LT(set_index, baselines_->size());
+  return (*baselines_)[set_index].minor;
 }
 
 void GridLayoutTrackCollection::AdjustSetOffsets(wtf_size_t set_index,
@@ -801,13 +799,11 @@ GridLayoutTrackCollection::CreateSubgridTrackCollection(
   }
 
   // Copy the major and minor baselines in the subgrid's span.
-  if (baselines_ && !baselines_->major.empty()) {
-    DCHECK_LE(end_set_index, baselines_->major.size());
-    DCHECK_LE(end_set_index, baselines_->minor.size());
+  if (baselines_ && !baselines_->empty()) {
+    DCHECK_LE(end_set_index, baselines_->size());
 
-    Baselines subgrid_baselines;
-    subgrid_baselines.major.ReserveInitialCapacity(set_span_size);
-    subgrid_baselines.minor.ReserveInitialCapacity(set_span_size);
+    auto& subgrid_baselines = subgrid_track_collection.baselines_.emplace();
+    subgrid_baselines.ReserveInitialCapacity(set_span_size);
 
     // Adjust the baselines to accommodate the subgrid extra margins.
     for (wtf_size_t i = 0; i < set_span_size; ++i) {
@@ -823,17 +819,14 @@ GridLayoutTrackCollection::CreateSubgridTrackCollection(
       const wtf_size_t current_index = is_opposite_direction_in_root_grid
                                            ? end_set_index - i - 1
                                            : begin_set_index + i;
-      subgrid_baselines.major.emplace_back(baselines_->major[current_index] -
-                                           major_adjust);
-      subgrid_baselines.minor.emplace_back(baselines_->minor[current_index] -
-                                           minor_adjust);
+      BaselinePair pair = (*baselines_)[current_index];
+      pair.major -= major_adjust;
+      pair.minor -= minor_adjust;
+      if (is_opposite_direction_in_root_grid) {
+        std::swap(pair.major, pair.minor);
+      }
+      subgrid_baselines.push_back(pair);
     }
-
-    if (is_opposite_direction_in_root_grid) {
-      std::swap(subgrid_baselines.major, subgrid_baselines.minor);
-    }
-
-    subgrid_track_collection.baselines_.emplace(std::move(subgrid_baselines));
   }
 
   subgrid_track_collection.gutter_size_ = subgrid_gutter_size;
@@ -1012,25 +1005,25 @@ void GridSizingTrackCollection::SetIndefiniteGrowthLimitsToBaseSize() {
 void GridSizingTrackCollection::ResetBaselines() {
   DCHECK(baselines_);
 
-  const wtf_size_t set_count = sets_.size();
-  baselines_->major = Vector<LayoutUnit, 16>(set_count, LayoutUnit::Min());
-  baselines_->minor = Vector<LayoutUnit, 16>(set_count, LayoutUnit::Min());
+  baselines_->Fill({LayoutUnit::Min(), LayoutUnit::Min()}, sets_.size());
 }
 
 void GridSizingTrackCollection::SetMajorBaseline(
     wtf_size_t set_index,
     LayoutUnit candidate_baseline) {
-  DCHECK(baselines_ && set_index < baselines_->major.size());
-  if (candidate_baseline > baselines_->major[set_index])
-    baselines_->major[set_index] = candidate_baseline;
+  DCHECK(baselines_ && set_index < baselines_->size());
+  if (candidate_baseline > (*baselines_)[set_index].major) {
+    (*baselines_)[set_index].major = candidate_baseline;
+  }
 }
 
 void GridSizingTrackCollection::SetMinorBaseline(
     wtf_size_t set_index,
     LayoutUnit candidate_baseline) {
-  DCHECK(baselines_ && set_index < baselines_->minor.size());
-  if (candidate_baseline > baselines_->minor[set_index])
-    baselines_->minor[set_index] = candidate_baseline;
+  DCHECK(baselines_ && set_index < baselines_->size());
+  if (candidate_baseline > (*baselines_)[set_index].minor) {
+    (*baselines_)[set_index].minor = candidate_baseline;
+  }
 }
 
 void GridSizingTrackCollection::BuildSets(

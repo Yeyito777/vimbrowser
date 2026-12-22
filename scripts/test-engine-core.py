@@ -14,7 +14,8 @@ The CDP counters include the old script's second refresh at 300 ms.
 Use --shader-off for the original fixture without color overrides. Use --dom
 to run the shader-disabled DOM, selection and accessibility comparison instead.
 Use --churn for repeated creation, editing, cloning and deletion of hidden
-DOM subtrees. Tracing records natural renderer MinorGC and MajorGC events,
+DOM subtrees. For visible grid/text creation, editing and teardown, use
+--layout-churn --rows 500. Tracing records natural MinorGC and MajorGC events,
 excluding the forced collections used for the live heap measurements.
 Both runs of a pair need identical options. The hidden probes isolate DOM
 storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
@@ -22,8 +23,12 @@ older builds) are not included in these measurements.
 
 For a fresh process per population, use --population with python3-psutil.
 This adds renderer USS and PSS in bytes to both snapshots. Compare medians
-over alternating pairs. "inbox" and "textflow" use visible rows, the other modes use
---rows hidden elements each.
+over alternating pairs. "inbox", "textflow", "gridcards", "widegrid" and "subgrid" use
+visible rows, the other modes use --rows hidden elements each. Try --rows 1000
+for the dashboard and nested subgrid tests. The latter test checks weak
+references and DOM counts after GC and records the renderer footprint after
+every removal cycle. Use --grid-names for a separate invalidation check
+against a fresh placement after changing only inherited named areas.
 
   xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --population mixed --rows 100000
 """
@@ -407,11 +412,14 @@ def test(ws, args, env, browser_pid):
         return out
 
     def churn():
+        if args.churn == 'layoutChurn':
+            # Warm up the template contents document outside the measurement.
+            js('layoutChurn(2, 2)')
         out = {'empty': snapshot()}
         renderers = renderer_memory(browser_pid)
         events = []
         call('Tracing.start', transferMode='ReportEvents', categories='devtools.timeline,v8')
-        checksum, samples = js(f'churn({args.rows})')
+        checksum, samples = js(f'{args.churn}({args.rows})')
         call('Tracing.end')
         while True:
             message = json.loads(ws.recv())
@@ -439,8 +447,14 @@ def test(ws, args, env, browser_pid):
         out = {'empty': snapshot()}
         before = renderer_memory(browser_pid)
         builder = {'inbox': 'inbox', 'textflow': 'textFlow'}.get(kind)
-        visible = builder is not None
-        duration = js(f'{builder}({args.rows})' if visible else f'populate("{kind}",{args.rows})')
+        panels = kind in ('gridcards', 'widegrid', 'subgrid')
+        visible = builder is not None or panels
+        if kind == 'widegrid':
+            duration = js(f'wideGrid({args.rows})')
+        elif panels:
+            duration = js(f'gridPanels({args.rows},{json.dumps(kind == "subgrid")})')
+        else:
+            duration = js(f'{builder}({args.rows})' if visible else f'populate("{kind}",{args.rows})')
         out[kind] = snapshot(visible)
         after = renderer_memory(browser_pid)
         if before.keys() != after.keys():
@@ -450,6 +464,32 @@ def test(ws, args, env, browser_pid):
             out[case]['uss'] = sum(info.uss for info in processes.values())
             out[case]['pss'] = sum(info.pss for info in processes.values())
         out[kind]['create_ms'] = duration
+        if panels:
+            times, metrics = js('gridChanges()')
+            out['gridChanges'] = snapshot(True)
+            out['gridChanges']['resize_ms'] = statistics.median(times)
+            out['gridChanges']['geometry'] = metrics
+            metrics = js('gridEdges()')
+            out['gridEdges'] = snapshot(True)
+            out['gridEdges']['geometry'] = metrics
+            if kind == 'subgrid':
+                for cycle in range(3):
+                    metrics = js('gridLifetime()')
+                    sample = snapshot()
+                    if js('gridRefs.some(ref => ref.deref() !== undefined)'):
+                        raise AssertionError('removed subgrid still reachable after GC')
+                    processes = renderer_memory(browser_pid)
+                    if before.keys() != processes.keys():
+                        raise RuntimeError('renderers changed during subgrid removal')
+                    sample['uss'] = sum(info.uss for info in processes.values())
+                    sample['pss'] = sum(info.pss for info in processes.values())
+                    if cycle:
+                        first = out['reinsert0']
+                        if metrics != first['geometry'] or sample['dom'] != first['dom']:
+                            raise AssertionError('inconsistent subgrid geometry or retained nodes')
+                    else:
+                        sample['geometry'] = metrics
+                    out[f'reinsert{cycle}'] = sample
         if kind == 'textflow':
             times, metrics = js('reflow()')
             out['reflow'] = snapshot(True)
@@ -458,6 +498,9 @@ def test(ws, args, env, browser_pid):
             metrics = js('shapedGraphics()')
             out['graphics'] = snapshot(True)
             out['graphics']['geometry'] = metrics
+            metrics = js('textPositions()')
+            out['positions'] = snapshot(True)
+            out['positions']['geometry'] = metrics
         return out
 
     def dom_fixture():
@@ -535,11 +578,19 @@ def test(ws, args, env, browser_pid):
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
-    if args.dom or args.population or args.churn or args.shader_off:
+    if args.dom or args.population or args.churn or args.grid_names or args.shader_off:
         subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', 'off'],
                        env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
         js('paint()')
         assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+    if args.grid_names:
+        cases = js('[...gridNames(1), ...gridNames(2)]')
+        for case in cases:
+            first, other = case['first'], case['other']
+            if (first[0] == other[0] or first[1] == other[1] or
+                    other != case['fresh'] or first != case['restored']):
+                raise AssertionError(('stale named area placement', cases))
+        return {'gridNames': {'geometry': cases}}
     if args.churn:
         return churn()
     if args.population:
@@ -592,8 +643,12 @@ def main():
     mode.add_argument('--shader-cycle', action='store_true')
     mode.add_argument('--shader-off', action='store_true')
     mode.add_argument('--dom', action='store_true')
-    mode.add_argument('--churn', action='store_true')
-    mode.add_argument('--population', choices=('bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow'))
+    mode.add_argument('--churn', action='store_const', const='churn')
+    mode.add_argument('--layout-churn', dest='churn', action='store_const', const='layoutChurn')
+    mode.add_argument('--grid-names', action='store_true')
+    mode.add_argument('--population', choices=(
+        'bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow',
+        'gridcards', 'widegrid', 'subgrid'))
     args = parser.parse_args()
     if args.rows < 1:
         parser.error('--rows must be positive')
@@ -605,7 +660,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
         profile = Path(root)
         page = profile / 'fixture.html'
-        if args.dom or args.population or args.churn:
+        if args.dom or args.population or args.churn or args.grid_names:
             page.write_bytes(Path(__file__).with_name('test-engine-core-dom.html').read_bytes())
         else:
             page.write_text(FIXTURE)

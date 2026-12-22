@@ -7,12 +7,14 @@
 
 #include <optional>
 
+#include "base/memory/scoped_refptr.h"
 #include "third_party/blink/renderer/core/style/computed_grid_track_list.h"
 #include "third_party/blink/renderer/core/style/grid_area.h"
 #include "third_party/blink/renderer/core/style/grid_enums.h"
 #include "third_party/blink/renderer/core/style/named_grid_lines_map.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
+#include "third_party/blink/renderer/platform/wtf/ref_counted.h"
 #include "third_party/blink/renderer/platform/wtf/wtf_size_t.h"
 
 namespace blink {
@@ -128,7 +130,7 @@ class CORE_EXPORT GridLineResolver {
       int last_line,
       GridNamedLineCollection& lines_collection) const;
 
-  bool IsSubgridded(GridTrackSizingDirection track_direction) const;
+  bool IsSubgridded() const { return !!subgrid_names_; }
 
   // This doesn't create a cycle as ComputedStyle doesn't have any references to
   // layout-time objects.
@@ -139,17 +141,18 @@ class CORE_EXPORT GridLineResolver {
   wtf_size_t subgridded_columns_span_size_{kNotFound};
   wtf_size_t subgridded_rows_span_size_{kNotFound};
 
-  std::optional<NamedGridLinesMap>
-      subgridded_columns_merged_explicit_grid_line_names_;
-  std::optional<NamedGridLinesMap>
-      subgridded_rows_merged_explicit_grid_line_names_;
+  // A subgrid builds both explicit maps together. Copies of the resolver in
+  // placement data share the completed maps for the same style and parent.
+  struct SubgridNames final : public RefCounted<SubgridNames> {
+    explicit SubgridNames(const ComputedStyle&);
 
-  std::optional<NamedGridLinesMap>
-      subgridded_columns_merged_implicit_grid_line_names_;
-  std::optional<NamedGridLinesMap>
-      subgridded_rows_merged_implicit_grid_line_names_;
-
-  std::optional<NamedGridAreaMap> subgrid_merged_named_areas_;
+    NamedGridLinesMap explicit_columns;
+    NamedGridLinesMap explicit_rows;
+    std::optional<NamedGridLinesMap> implicit_columns;
+    std::optional<NamedGridLinesMap> implicit_rows;
+    std::optional<NamedGridAreaMap> areas;
+  };
+  scoped_refptr<const SubgridNames> subgrid_names_;
 };
 
 }  // namespace blink
