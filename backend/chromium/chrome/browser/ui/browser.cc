@@ -46,7 +46,6 @@
 #include "chrome/browser/ui/overscroll_pref_manager.h"
 #endif  // defined(USE_AURA)
 
-#if BUILDFLAG(ENABLE_CEF)
 #define CALL_CEF_DELEGATE(name, ...)          \
   if (cef_browser_delegate_) {                \
     cef_browser_delegate_->name(__VA_ARGS__); \
@@ -59,11 +58,6 @@
   if (cef_browser_delegate_) {                         \
     result = cef_browser_delegate_->name(__VA_ARGS__); \
   }
-#else  // !BUILDFLAG(ENABLE_CEF)
-#define CALL_CEF_DELEGATE(name, ...)
-#define CALL_CEF_DELEGATE_RETURN(name, ...)
-#define CALL_CEF_DELEGATE_RESULT(name, result, ...)
-#endif
 
 using base::UserMetricsAction;
 using content::NavigationController;

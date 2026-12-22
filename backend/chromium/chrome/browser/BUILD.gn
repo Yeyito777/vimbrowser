@@ -11,7 +11,6 @@ import("//build/config/compiler/pgo/pgo.gni")
 import("//build/config/features.gni")
 import("//build/config/python.gni")
 import("//build/config/ui.gni")
-import("//cef/libcef/features/features.gni")
 import("//chrome/browser/buildflags.gni")
 import("//chrome/browser/downgrade/buildflags.gni")
 import("//chrome/common/features.gni")
@@ -873,7 +872,6 @@ static_library("browser") {
     "//build/config/compiler:compiler_buildflags",
     "//build/config/linux/dbus:buildflags",
     "//cc",
-    "//cef/libcef/features:buildflags",
     "//chrome:extra_resources",
     "//chrome:resources",
     "//chrome:strings",
@@ -1425,9 +1423,7 @@ static_library("browser") {
   # to the stub which is not implemented.
   sources += [ "net/net_error_diagnostics_dialog_stub.cc" ]
 
-  if (enable_cef) {
-    configs += [ "//cef/libcef/features:config" ]
-  }
+  configs += [ "//cef/libcef/features:config" ]
 
   #!is_android
   sources += [

@@ -16,7 +16,6 @@
 #include "base/trace_event/trace_event.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/about_flags.h"
 #include "chrome/browser/accessibility/page_colors_controller.h"
 #include "chrome/browser/accessibility/prefers_default_scrollbar_styles_prefs.h"
@@ -146,9 +145,7 @@
 #include "pdf/buildflags.h"
 #include "rlz/buildflags/buildflags.h"
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/prefs/browser_prefs.h"
-#endif
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_pref_names.h"
@@ -920,10 +917,8 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   // This is intentionally last.
   RegisterLocalStatePrefsForMigration(registry);
 
-#if BUILDFLAG(ENABLE_CEF)
   // Always call this last.
   browser_prefs::RegisterLocalStatePrefs(registry);
-#endif
 }
 
 // Register prefs applicable to all profiles.
@@ -1209,9 +1204,7 @@ void RegisterUserProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
                               const std::string& locale) {
   RegisterProfilePrefs(registry, locale);
 
-#if BUILDFLAG(ENABLE_CEF)
   browser_prefs::RegisterProfilePrefs(registry);
-#endif
 
 }
 

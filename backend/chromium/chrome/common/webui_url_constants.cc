@@ -44,9 +44,7 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       kChromeUIFlagsHost,
       kChromeUIHistoryHost,
       kChromeUIInterstitialHost,
-#if BUILDFLAG(ENABLE_CEF)
       kChromeUILicenseHost,
-#endif
       kChromeUILocalStateHost,
       kChromeUIManagementHost,
       kChromeUIMediaEngagementHost,

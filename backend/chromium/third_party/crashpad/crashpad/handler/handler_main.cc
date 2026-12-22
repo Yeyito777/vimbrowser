@@ -39,7 +39,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "client/crash_report_database.h"
 #include "client/crashpad_client.h"
 #include "client/crashpad_info.h"
@@ -79,9 +78,7 @@
 #include "util/posix/signals.h"
 #endif  // BUILDFLAG(IS_APPLE)
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/common/cef_crash_report_upload_thread.h"
-#endif
 
 namespace crashpad {
 
@@ -810,20 +807,12 @@ int HandlerMain(int argc,
     upload_thread_options.upload_gzip = options.upload_gzip;
     upload_thread_options.watch_pending_reports = options.periodic_tasks;
 
-#if BUILDFLAG(ENABLE_CEF)
     upload_thread.Reset(new CefCrashReportUploadThread(
         database.get(),
         options.url,
         upload_thread_options,
         CrashReportUploadThread::ProcessPendingReportsObservationCallback(),
         options.max_uploads));
-#else
-    upload_thread.Reset(new CrashReportUploadThread(
-        database.get(),
-        options.url,
-        upload_thread_options,
-        CrashReportUploadThread::ProcessPendingReportsObservationCallback()));
-#endif
     upload_thread.Get()->Start();
   }
 

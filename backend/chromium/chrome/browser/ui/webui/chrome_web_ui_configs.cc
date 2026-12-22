@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/webui/chrome_web_ui_configs.h"
 
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/ui/webui/about/about_ui.h"
 #include "chrome/browser/ui/webui/certificate_viewer/certificate_viewer_ui.h"
 #include "chrome/browser/ui/webui/chrome_urls/chrome_urls_ui.h"
@@ -26,9 +25,7 @@ void RegisterChromeWebUIConfigs() {
   // the certificate viewer dialog and its host. Every other chrome:// host is
   // blocked by CEF's navigation throttle, so its WebUI is not built.
   auto& map = content::WebUIConfigMap::GetInstance();
-#if BUILDFLAG(ENABLE_CEF)
   map.AddWebUIConfig(std::make_unique<ChromeUILicenseConfig>());
-#endif
   map.AddWebUIConfig(std::make_unique<chrome_urls::ChromeUrlsUIConfig>());
   map.AddWebUIConfig(std::make_unique<ConstrainedWebDialogUIConfig>());
   map.AddWebUIConfig(std::make_unique<CreditsUIConfig>());

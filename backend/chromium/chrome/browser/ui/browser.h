@@ -23,7 +23,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "base/types/expected.h"
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/tab_contents/web_contents_collection.h"
 #include "chrome/browser/themes/theme_service_observer.h"
 #include "chrome/browser/ui/bookmarks/bookmark_bar.h"
@@ -55,9 +54,7 @@
 #include "ui/base/window_open_disposition.h"
 #include "ui/gfx/geometry/rect.h"
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/chrome/browser_delegate.h"
-#endif
 
 
 #if BUILDFLAG(IS_OZONE)
@@ -313,14 +310,12 @@ class Browser : public TabStripModelObserver,
     // Specifies the width for the uncollapsed Vertical Tab Strip.
     std::optional<int> vertical_tab_strip_uncollapsed_width;
 
-#if BUILDFLAG(ENABLE_CEF)
     // Opaque CEF-specific configuration. Will be propagated to new Browsers.
     scoped_refptr<cef::BrowserDelegate::CreateParams> cef_params;
 
     // Specify the Browser that is opening this popup.
     // Currently only used with TYPE_PICTURE_IN_PICTURE and TYPE_DEVTOOLS.
     raw_ptr<BrowserWindowInterface, DanglingUntriaged> opener = nullptr;
-#endif
 
    private:
     friend class Browser;
@@ -494,11 +489,9 @@ class Browser : public TabStripModelObserver,
     return features_.get();
   }
 
-#if BUILDFLAG(ENABLE_CEF)
   cef::BrowserDelegate* cef_delegate() const {
     return cef_browser_delegate_.get();
   }
-#endif
 
   base::WeakPtr<Browser> AsWeakPtr();
   base::WeakPtr<const Browser> AsWeakPtr() const;
@@ -1247,9 +1240,7 @@ class Browser : public TabStripModelObserver,
   // The active state of this browser.
   bool is_active_ = false;
 
-#if BUILDFLAG(ENABLE_CEF)
   std::unique_ptr<cef::BrowserDelegate> cef_browser_delegate_;
-#endif
 
   std::unique_ptr<TabStripModelDelegate> const tab_strip_model_delegate_;
   std::unique_ptr<TabStripModel> const tab_strip_model_;

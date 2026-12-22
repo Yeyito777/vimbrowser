@@ -62,9 +62,7 @@
 #include "chrome/browser/ui/webui/theme_source.h"
 
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/grit/cef_resources.h"
-#endif
 
 using content::BrowserThread;
 
@@ -134,10 +132,8 @@ AboutUIConfigBase::AboutUIConfigBase(std::string_view host)
 CreditsUIConfig::CreditsUIConfig()
     : AboutUIConfigBase(chrome::kChromeUICreditsHost) {}
 
-#if BUILDFLAG(ENABLE_CEF)
 ChromeUILicenseConfig::ChromeUILicenseConfig()
     : AboutUIConfigBase(chrome::kChromeUILicenseHost) {}
-#endif
 
 TermsUIConfig::TermsUIConfig()
     : AboutUIConfigBase(chrome::kChromeUITermsHost) {}
@@ -191,7 +187,6 @@ void AboutUIHTMLSource::StartDataRequest(
         ui::ResourceBundle::GetSharedInstance().LoadLocalizedResourceString(
             IDS_TERMS_HTML);
   }
-#if BUILDFLAG(ENABLE_CEF)
   else if (source_name_ == chrome::kChromeUILicenseHost) {
     response =
         "<html><head><title>CEF License</title></head>"
@@ -200,7 +195,6 @@ void AboutUIHTMLSource::StartDataRequest(
             IDR_CEF_LICENSE_TXT) +
         "</pre></body></html>";
   }
-#endif
 
   FinishDataRequest(response, std::move(callback));
 }

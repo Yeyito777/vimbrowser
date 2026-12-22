@@ -7,7 +7,6 @@ import("//build/config/compiler/compiler.gni")
 import("//build/config/features.gni")
 import("//build/config/ozone.gni")
 import("//build/config/ui.gni")
-import("//cef/libcef/features/features.gni")
 import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/captive_portal/core/features.gni")
@@ -124,9 +123,7 @@ static_library("ui") {
     "//build/config/compiler:wexit_time_destructors",
   ]
 
-  if (enable_cef) {
-    configs += [ "//cef/libcef/features:config" ]
-  }
+  configs += [ "//cef/libcef/features:config" ]
 
   public_deps = [
     # WARNING WARNING WARNING
@@ -156,7 +153,6 @@ static_library("ui") {
     "//build/config/linux/dbus:buildflags",
     "//build/util:chromium_git_revision",
     "//cc/paint",
-    "//cef/libcef/features:buildflags",
     "//chrome:resources",
     "//chrome:strings",
     "//chrome/app:chrome_dll_resources",
@@ -456,12 +452,10 @@ static_library("ui") {
     deps += [ "//chrome/browser/captive_portal" ]
   }
 
-  if (enable_cef) {
-    deps += [
-      "//cef:cef_resources",
-      "//cef/libcef/features:deps",
-    ]
-  }
+  deps += [
+    "//cef:cef_resources",
+    "//cef/libcef/features:deps",
+  ]
 
   # TODO(crbug.com/41437292): Remove this circular dependency.
   # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".

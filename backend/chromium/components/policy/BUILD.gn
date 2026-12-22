@@ -208,7 +208,6 @@ static_library("generated") {
   public_deps = [
     ":policy_code_generate",
     "//base",
-    "//cef/libcef/features:buildflags",
     "//components/policy/core/common:common_constants",
   ]
   deps = [ "//build:branding_buildflags" ]

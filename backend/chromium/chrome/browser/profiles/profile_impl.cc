@@ -41,7 +41,6 @@
 #include "base/version.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/browser_features.h"
 #include "chrome/browser/browser_process.h"
@@ -158,9 +157,7 @@
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/base/l10n/l10n_util.h"
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/prefs/pref_names.h"
-#endif
 
 
 
@@ -172,11 +169,9 @@ class ScopedAllowBlockingForProfile : public base::ScopedAllowBlocking {};
 
 namespace {
 
-#if BUILDFLAG(ENABLE_CEF)
 BASE_FEATURE(kStorageNotificationService,
              "StorageNotificationService",
              base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
 
 // Create only missing directories and inspect the leaf again after mkdir.
 // The configured root may have been deliberately relocated.
@@ -758,12 +753,10 @@ ProfileImpl::GetPlatformNotificationService() {
 
 content::StorageNotificationService*
 ProfileImpl::GetStorageNotificationService() {
-#if BUILDFLAG(ENABLE_CEF)
   if (!base::FeatureList::IsEnabled(kStorageNotificationService) ||
       !GetPrefs()->GetBoolean(cef::prefs::kEnableStorageNotificationService)) {
     return nullptr;
   }
-#endif
   return StorageNotificationServiceFactory::GetForBrowserContext(this);
 }
 

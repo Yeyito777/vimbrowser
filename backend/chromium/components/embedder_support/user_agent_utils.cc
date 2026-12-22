@@ -25,7 +25,6 @@
 #include "base/version.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "components/embedder_support/switches.h"
 #include "components/version_info/version_info.h"
 #include "net/http/http_util.h"
@@ -42,9 +41,7 @@
 #include <sys/utsname.h>
 #endif
 
-#if BUILDFLAG(ENABLE_CEF)
 constexpr char kUserAgentProductAndVersion[] = "user-agent-product";
-#endif
 
 namespace embedder_support {
 
@@ -270,12 +267,10 @@ std::string BuildOSCpuInfo(
 }  // namespace
 
 std::string GetProductAndVersion() {
-#if BUILDFLAG(ENABLE_CEF)
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line->HasSwitch(kUserAgentProductAndVersion)) {
     return command_line->GetSwitchValueASCII(kUserAgentProductAndVersion);
   }
-#endif
 
   return base::FeatureList::IsEnabled(
              blink::features::kReduceUserAgentMinorVersion)

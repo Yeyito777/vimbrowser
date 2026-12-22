@@ -4,7 +4,6 @@
 
 import("//build/config/chrome_build.gni")
 import("//build/config/locales.gni")
-import("//cef/libcef/features/features.gni")
 import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
@@ -198,10 +197,8 @@ template("chrome_extra_paks") {
       "//components/headless/command_handler",
     ]
 
-    if (enable_cef) {
-      sources += [ "$root_gen_dir/cef/cef_resources.pak" ]
-      deps += [ "//cef:cef_resources" ]
-    }
+    sources += [ "$root_gen_dir/cef/cef_resources.pak" ]
+    deps += [ "//cef:cef_resources" ]
 
     if (enable_pdf) {
       sources += [ "$root_gen_dir/chrome/pdf_resources.pak" ]

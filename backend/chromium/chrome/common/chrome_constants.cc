@@ -5,7 +5,6 @@
 #include "chrome/common/chrome_constants.h"
 
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/common/chrome_version.h"
 
 #define FPL FILE_PATH_LITERAL

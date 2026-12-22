@@ -671,7 +671,6 @@ source_set("libcef_static") {
     # Support relative include paths.
     # Bring in feature flag defines.
     "//base",
-    "//cef/libcef/features:buildflags",
     "//third_party/abseil-cpp:absl",
   ]
 

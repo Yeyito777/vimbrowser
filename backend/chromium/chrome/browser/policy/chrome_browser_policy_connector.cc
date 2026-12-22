@@ -14,7 +14,6 @@
 #include "base/task/thread_pool.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/policy/configuration_policy_handler_list_factory.h"
 #include "chrome/common/chrome_paths.h"
 #include "components/policy/core/common/async_policy_provider.h"
@@ -78,28 +77,18 @@ void ChromeBrowserPolicyConnector::EnablePlatformPolicySupport(
 // static
 base::apple::ScopedCFTypeRef<CFStringRef>
 ChromeBrowserPolicyConnector::GetBundleId() {
-#if BUILDFLAG(ENABLE_CEF)
   const std::string& policy_id = *PlatformPolicyId();
   if (policy_id.empty()) {
     return base::apple::ScopedCFTypeRef<CFStringRef>();
   }
 
   return base::SysUTF8ToCFStringRef(policy_id);
-#elif BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  // Explicitly access the "com.google.Chrome" bundle ID, no matter what this
-  // app's bundle ID actually is. All channels of Chrome should obey the same
-  // policies.
-  return CFSTR("com.google.Chrome");
-#else
-  return base::SysUTF8ToCFStringRef(base::apple::BaseBundleID());
-#endif
 }
 
 #elif BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
 
 // static
 bool ChromeBrowserPolicyConnector::GetDirPolicyFilesPath(base::FilePath* path) {
-#if BUILDFLAG(ENABLE_CEF)
   const std::string& policy_id = *PlatformPolicyId();
   if (policy_id.empty()) {
     return false;
@@ -112,9 +101,6 @@ bool ChromeBrowserPolicyConnector::GetDirPolicyFilesPath(base::FilePath* path) {
 
   *path = policy_path;
   return true;
-#else
-  return base::PathService::Get(chrome::DIR_POLICY_FILES, path);
-#endif
 }
 
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)

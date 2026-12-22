@@ -3,8 +3,6 @@
 # found in the LICENSE file.
 
 declare_args() {
-  enable_cef = true
-
   # Optionally configure the CEF API version. This impacts wrapper-side only.
   cef_api_version = ""
 }

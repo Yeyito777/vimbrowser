@@ -91,7 +91,6 @@ content::WebContents* AddWebContents(
   // Can't create a new contents for the current tab - invalid case.
   DCHECK(disposition != WindowOpenDisposition::CURRENT_TAB);
 
-#if BUILDFLAG(ENABLE_CEF)
   if (browser && browser->cef_delegate() && new_contents) {
     new_contents =
         browser->cef_delegate()->AddWebContents(std::move(new_contents));
@@ -99,7 +98,6 @@ content::WebContents* AddWebContents(
       return nullptr;
     }
   }
-#endif
 
   NavigateParams params(browser, std::move(new_contents));
   params.source_contents = source_contents;

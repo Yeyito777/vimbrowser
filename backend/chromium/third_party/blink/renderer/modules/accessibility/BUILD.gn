@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//cef/libcef/features/features.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 
 blink_modules_sources("accessibility") {
@@ -75,14 +74,12 @@ blink_modules_sources("accessibility") {
     ]
   }
 
-  if (enable_cef) {
-    sources += [
-      "//cef/libcef/renderer/accessibility/build_collapsed_summary_node.inc",
-      "//cef/libcef/renderer/accessibility/viewport_collapse.cc",
-      "//cef/libcef/renderer/accessibility/viewport_collapse.h",
-      "//cef/libcef/renderer/accessibility/walk_ax_nodes_with_collapse.inc",
-    ]
-    configs += [ "//cef/libcef/features:config" ]
-    deps += [ "//cef/libcef/features:deps" ]
-  }
+  sources += [
+    "//cef/libcef/renderer/accessibility/build_collapsed_summary_node.inc",
+    "//cef/libcef/renderer/accessibility/viewport_collapse.cc",
+    "//cef/libcef/renderer/accessibility/viewport_collapse.h",
+    "//cef/libcef/renderer/accessibility/walk_ax_nodes_with_collapse.inc",
+  ]
+  configs += [ "//cef/libcef/features:config" ]
+  deps += [ "//cef/libcef/features:deps" ]
 }

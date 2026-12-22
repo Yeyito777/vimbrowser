@@ -8,7 +8,6 @@
 #include "base/feature_list.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/first_party_sets/first_party_sets_navigation_throttle.h"
 #include "chrome/browser/history/history_service_factory.h"
@@ -214,10 +213,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   }
 
 
-#if !BUILDFLAG(ENABLE_CEF)
-  // vimbrowser: DevToolsWindow is not used (DevTools is docked by the client).
-  DevToolsWindow::MaybeCreateAndAddNavigationThrottle(registry);
-#endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   browser_switcher::BrowserSwitcherNavigationThrottle::MaybeCreateAndAdd(

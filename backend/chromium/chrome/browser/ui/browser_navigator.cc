@@ -240,9 +240,7 @@ std::tuple<BrowserWindowInterface*, int> GetBrowserAndTabForDisposition(
 
       browser_params.can_resize = pip_options->resizable;
 
-#if BUILDFLAG(ENABLE_CEF)
       browser_params.opener = params.browser;
-#endif
 
       const ui::BaseWindow* const browser_window = params.browser->GetWindow();
       const gfx::NativeWindow native_window =

@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <utility>
 
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -28,18 +27,12 @@
 #include "ui/gfx/text_elider.h"
 
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/alloy/alloy_contents.h"
-#endif
 
 namespace {
 
 bool IsAlloyContents(content::WebContents* web_contents) {
-#if BUILDFLAG(ENABLE_CEF)
   return cef::IsAlloyContents(web_contents);
-#else
-  return false;
-#endif
 }
 
 }  // namespace

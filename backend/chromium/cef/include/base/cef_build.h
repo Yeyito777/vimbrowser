@@ -70,7 +70,6 @@
 #if defined(USING_CHROMIUM_INCLUDES)
 // When building CEF include the Chromium header directly.
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 
 // The following #defines are used in cef/include/ headers and CEF client-side
 // code. CEF library-side code should use BUILDFLAG checks directly instead of

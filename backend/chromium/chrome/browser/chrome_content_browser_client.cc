@@ -52,7 +52,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "build/config/chromebox_for_meetings/buildflags.h"  // PLATFORM_CFM
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/after_startup_task_utils.h"
 #include "chrome/browser/app_mode/app_mode_utils.h"
 #include "chrome/browser/browser_about_handler.h"
@@ -3309,11 +3308,6 @@ void ChromeContentBrowserClient::BrowserURLHandlerCreated(
   handler->AddHandlerPair(&HandleChromeAboutAndChromeSyncRewrite,
                           BrowserURLHandler::null_handler());
 
-#if !BUILDFLAG(ENABLE_CEF)
-  // chrome: & friends.
-  handler->AddHandlerPair(&ChromeContentBrowserClient::HandleWebUI,
-                          &ChromeContentBrowserClient::HandleWebUIReverse);
-#endif
 }
 
 base::FilePath ChromeContentBrowserClient::GetDefaultDownloadDirectory() {
@@ -4385,16 +4379,10 @@ bool ChromeContentBrowserClient::ShouldBlockRendererDebugURL(
   Profile* profile = Profile::FromBrowserContext(context);
   content::WebContents* web_contents =
       content::WebContents::FromRenderFrameHost(render_frame_host);
-#if BUILDFLAG(ENABLE_CEF)
   // vimbrowser: DevToolsWindow is not used; same checks minus kiosk mode.
   if (!IsInspectionAllowed(profile, web_contents)) {
     return true;
   }
-#else
-  if (!DevToolsWindow::AllowDevToolsFor(profile, web_contents)) {
-    return true;
-  }
-#endif
 
   // If the debug URL being visited is listed in the URLBlocklist policy it
   // should be blocked.

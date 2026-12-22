@@ -1361,12 +1361,10 @@ DevToolsWindow* DevToolsWindow::Create(
       can_dock = false;
     }
 
-#if BUILDFLAG(ENABLE_CEF)
     if (can_dock && browser && browser->cef_delegate()) {
       // Don't dock DevTools for CEF-managed browsers.
       can_dock = false;
     }
-#endif
   }
 #endif  // !BUILDFLAG(IS_ANDROID)
 
@@ -1819,12 +1817,6 @@ void DevToolsWindow::OpenInNewTab(const GURL& url) {
                                        /*navigation_handle_callback=*/{})) {
 #if BUILDFLAG(IS_ANDROID)
     NOTIMPLEMENTED();
-#elif !BUILDFLAG(ENABLE_CEF)
-    // Remove default behavior when CEF handles the open via OnOpenURLFromTab.
-    // See CEF issue #3735.
-    chrome::ScopedTabbedBrowserDisplayer displayer(profile_);
-    chrome::AddSelectedTabWithURL(displayer.browser(), fixed_url,
-                                  ui::PAGE_TRANSITION_LINK);
 #endif
   }
 }
@@ -2034,11 +2026,9 @@ void DevToolsWindow::CreateDevToolsBrowser() {
   auto devtools_contents = OwnedMainWebContents::TakeWebContents(
       std::move(owned_main_web_contents_));
 
-#if BUILDFLAG(ENABLE_CEF)
   // If a Browser is created, it will take ownership of |devtools_contents|.
   browser_ = cef::BrowserDelegate::CreateDevToolsBrowser(
       profile_, opener, inspected_web_contents, devtools_contents);
-#endif
 
   if (!browser_) {
     auto create_params = Browser::CreateParams::CreateForDevTools(profile_);

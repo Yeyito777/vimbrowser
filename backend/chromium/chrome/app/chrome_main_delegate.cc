@@ -37,7 +37,6 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "build/build_config.h"
-#include "cef/libcef/features/features.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/chrome_content_browser_client.h"
 #include "chrome/browser/chrome_resource_bundle_helper.h"
@@ -379,69 +378,6 @@ struct MainFunction {
   int (*function)(content::MainFunctionParams);
 };
 
-#if !BUILDFLAG(ENABLE_CEF)
-// Initializes the user data dir. Must be called before InitializeLocalState().
-void InitializeUserDataDir(base::CommandLine* command_line) {
-  base::FilePath user_data_dir =
-      command_line->GetSwitchValuePath(switches::kUserDataDir);
-  std::string process_type =
-      command_line->GetSwitchValueASCII(switches::kProcessType);
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-  // On Linux, Chrome does not support running multiple copies under different
-  // DISPLAYs, so the profile directory can be specified in the environment to
-  // support the virtual desktop use-case.
-  if (user_data_dir.empty()) {
-    std::unique_ptr<base::Environment> environment(base::Environment::Create());
-    std::optional<std::string> user_data_dir_string =
-        environment->GetVar("CHROME_USER_DATA_DIR");
-    if (user_data_dir_string.has_value() &&
-        base::IsStringUTF8(user_data_dir_string.value())) {
-      user_data_dir =
-          base::FilePath::FromUTF8Unsafe(user_data_dir_string.value());
-    }
-  }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#if BUILDFLAG(IS_MAC)
-  policy::path_parser::CheckUserDataDirPolicy(&user_data_dir);
-#endif  // BUILDFLAG(IS_MAC)
-
-  const bool specified_directory_was_invalid =
-      !user_data_dir.empty() &&
-      !base::PathService::OverrideAndCreateIfNeeded(chrome::DIR_USER_DATA,
-                                                    user_data_dir, false, true);
-  // Save inaccessible or invalid paths so the user may be prompted later.
-  if (specified_directory_was_invalid)
-    chrome::SetInvalidSpecifiedUserDataDir(user_data_dir);
-
-  // Warn and fail early if the process fails to get a user data directory.
-  if (!base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir)) {
-    // If an invalid command-line or policy override was specified, the user
-    // will be given an error with that value. Otherwise, use the directory
-    // returned by PathService (or the fallback default directory) in the error.
-    if (!specified_directory_was_invalid) {
-      // base::PathService::Get() returns false and yields an empty path if it
-      // fails to create DIR_USER_DATA. Retrieve the default value manually to
-      // display a more meaningful error to the user in that case.
-      if (user_data_dir.empty())
-        chrome::GetDefaultUserDataDirectory(&user_data_dir);
-      chrome::SetInvalidSpecifiedUserDataDir(user_data_dir);
-    }
-
-    // The browser process (which is identified by an empty |process_type|) will
-    // handle the error later; other processes that need the dir crash here.
-    CHECK(process_type.empty()) << "Unable to get the user data directory "
-                                << "for process type: " << process_type;
-  }
-
-  // Append the fallback user data directory to the commandline. Otherwise,
-  // child or service processes will attempt to use the invalid directory.
-  if (specified_directory_was_invalid)
-    command_line->AppendSwitchPath(switches::kUserDataDir, user_data_dir);
-
-
-}
-#endif  // !BUILDFLAG(ENABLE_CEF)
 
 void InitLogging(const std::string& process_type) {
   logging::OldFileDeletionState file_state = logging::APPEND_TO_OLD_LOG_FILE;
@@ -540,18 +476,6 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
   // instance that handled the command-line.
   if (auto process_singleton_result = AcquireProcessSingleton(user_data_dir);
       process_singleton_result.has_value()) {
-#if BUILDFLAG(IS_WIN) && !BUILDFLAG(ENABLE_CEF)
-    // In the case the process is not the singleton process, the uninstall tasks
-    // need to be executed here. A window will be displayed asking to close all
-    // running instances.
-    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-            switches::kUninstall)) {
-      // Ensure there is an instance of ResourceBundle that is initialized
-      // for localized string resource accesses.
-      ui::ScopedStartupResourceBundle startup_resource_bundle;
-      return DoUninstallTasks(browser_util::IsBrowserAlreadyRunning());
-    }
-#endif
 
     return process_singleton_result;
   }
@@ -829,21 +753,6 @@ void ChromeMainDelegate::PreSandboxStartup() {
   std::string process_type =
       command_line.GetSwitchValueASCII(switches::kProcessType);
 
-#if !BUILDFLAG(ENABLE_CEF)
-  crash_reporter::InitializeCrashKeys();
-
-  ChromeCrashReporterClient::Create();
-
-#if BUILDFLAG(IS_MAC)
-  InitMacCrashReporter(command_line, process_type);
-  SetUpInstallerPreferences(command_line);
-#endif
-
-  // Initialize the user data dir for any process type that needs it.
-  if (chrome::ProcessNeedsProfileDir(process_type)) {
-    InitializeUserDataDir(base::CommandLine::ForCurrentProcess());
-  }
-#endif  // !BUILDFLAG(ENABLE_CEF)
 
   // Register component_updater PathProvider after DIR_USER_DATA overridden by
   // command line flags. Maybe move the chrome PathProvider down here also?
@@ -882,29 +791,6 @@ void ChromeMainDelegate::PreSandboxStartup() {
     CHECK(!loaded_locale.empty()) << "Locale could not be found for " << locale;
   }
 
-#if !BUILDFLAG(ENABLE_CEF)
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-  // Zygote needs to call InitCrashReporter() in RunZygote().
-  if (process_type != switches::kZygoteProcess &&
-      !command_line.HasSwitch(switches::kDisableCrashpadForTesting)) {
-    if (command_line.HasSwitch(switches::kPreCrashpadCrashTest)) {
-      // Crash for the purposes of testing the handling of crashes that happen
-      // before crashpad is initialized. Please leave this check immediately
-      // before the crashpad initialization; the amount of memory used at this
-      // point is important to the test.
-      base::ImmediateCrash();
-    }
-    crash_reporter::InitializeCrashpad(process_type.empty(), process_type);
-    crash_reporter::SetFirstChanceExceptionHandler(
-        v8::TryHandleWebAssemblyTrapPosix);
-  }
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-
-
-  // After all the platform Breakpads have been initialized, store the command
-  // line for crash reporting.
-  crash_keys::SetCrashKeysFromCommandLine(command_line);
-#endif  // !BUILDFLAG(ENABLE_CEF)
 
 #if BUILDFLAG(ENABLE_PDF)
   MaybePatchGdiGetFontData();
@@ -975,20 +861,6 @@ void ChromeMainDelegate::ZygoteForked() {
     SetUpProfilingShutdownHandler();
   }
 
-#if !BUILDFLAG(ENABLE_CEF)
-  // Needs to be called after we have chrome::DIR_USER_DATA.  BrowserMain sets
-  // this up for the browser process in a different manner.
-  const base::CommandLine* command_line =
-      base::CommandLine::ForCurrentProcess();
-  std::string process_type =
-      command_line->GetSwitchValueASCII(switches::kProcessType);
-  crash_reporter::InitializeCrashpad(false, process_type);
-  crash_reporter::SetFirstChanceExceptionHandler(
-      v8::TryHandleWebAssemblyTrapPosix);
-
-  // Reset the command line for the newly spawned process.
-  crash_keys::SetCrashKeysFromCommandLine(*command_line);
-#endif  // !BUILDFLAG(ENABLE_CEF)
 }
 
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)

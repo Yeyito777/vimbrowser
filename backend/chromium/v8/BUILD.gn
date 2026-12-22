@@ -13,7 +13,6 @@ import("//build/config/pch.gni")
 import("//build/config/riscv.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build_overrides/build.gni")
-import("//cef/libcef/features/features.gni")
 import("//third_party/icu/config.gni")
 
 import("gni/cluster_build.gni")
@@ -477,7 +476,7 @@ declare_args() {
   v8_lower_limits_mode = false
 
   # Set to true if V8 will be used in a shared library.
-  v8_used_in_shared_library = enable_cef
+  v8_used_in_shared_library = true
 
   # Enables the use of partition_alloc as the default allocator for standalone
   # V8. This should be used for benchmarking and testing purposes to more

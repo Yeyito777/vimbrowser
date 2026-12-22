@@ -7,7 +7,6 @@
 #include <memory>
 
 #include "base/containers/adapters.h"
-#include "cef/libcef/features/features.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -31,9 +30,7 @@
 #include "ui/accessibility/ax_mode.h"
 #include "ui/accessibility/ax_node_data.h"
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/renderer/accessibility/viewport_collapse.h"
-#endif
 
 namespace blink {
 
@@ -137,9 +134,7 @@ std::unique_ptr<protocol::Array<AXNode>> WalkAXNodesToDepth(
   return nodes;
 }
 
-#if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/renderer/accessibility/walk_ax_nodes_with_collapse.inc"
-#endif
 
 }  // namespace
 
@@ -254,11 +249,9 @@ protocol::Response InspectorAccessibilityAgent::getFullAXTree(
   cache.UpdateAXForAllDocuments();
   ScopedFreezeAXCache freeze(cache);
 
-#if BUILDFLAG(ENABLE_CEF)
   if (cef::IsViewportCollapseEnabled(cache.GetDocument())) {
     *nodes = WalkAXNodesToDepthWithCollapse(cache, depth.value_or(-1));
   } else
-#endif
   {
     *nodes = WalkAXNodesToDepth(cache, depth.value_or(-1));
   }
@@ -525,14 +518,12 @@ void InspectorAccessibilityAgent::AXReadyCallback(Document& document) {
 }
 
 void InspectorAccessibilityAgent::ProcessPendingDirtyNodes(Document& document) {
-#if BUILDFLAG(ENABLE_CEF)
   // Suppress nodesUpdated events when viewport collapse is active.
   // These events send uncollapsed data, creating an inconsistent tree.
   // AI agents call getFullAXTree() directly without enable(), so they
   // never receive these events anyway.
   if (cef::IsViewportCollapseEnabled(document))
     return;
-#endif
 
   auto now = base::Time::Now();
 

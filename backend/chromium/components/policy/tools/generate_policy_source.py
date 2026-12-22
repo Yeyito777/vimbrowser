@@ -26,9 +26,6 @@ import textwrap
 
 from xml.sax.saxutils import escape as xml_escape
 
-CHROME_POLICY_KEY = 'SOFTWARE\\\\Policies\\\\Google\\\\Chrome'
-CHROME_FOR_TESTING_POLICY_KEY = CHROME_POLICY_KEY + ' for Testing'
-CHROMIUM_POLICY_KEY = 'SOFTWARE\\\\Policies\\\\Chromium'
 PLATFORM_STRINGS = {
     'chrome_frame': ['win'],
     'chrome_os': ['chrome_os'],
@@ -451,7 +448,6 @@ def _WritePolicyConstantHeader(all_policies, policy_atomic_groups,
 #include <cstdint>
 #include <string>
 
-#include "cef/libcef/features/features.h"
 #include "components/policy/core/common/policy_details.h"
 #include "components/policy/core/common/policy_map.h"
 
@@ -462,13 +458,6 @@ struct SchemaData;
 namespace policy {{
 
 ''')
-
-  if target_platform == 'win':
-    f.write('#if !BUILDFLAG(ENABLE_CEF)\n'
-            '// The windows registry path where Chrome policy '
-            'configuration resides.\n'
-            'extern const wchar_t kRegistryChromePolicyKey[];\n'
-            '#endif\n')
 
   f.write('''#if BUILDFLAG(IS_CHROMEOS)
 // Sets default profile policies values for enterprise users.
@@ -1082,20 +1071,6 @@ namespace policy {{
             '}\n\n')
 
     f.write('}  // namespace\n\n')
-
-  if target_platform == 'win':
-    f.write('#if !BUILDFLAG(ENABLE_CEF)\n'
-            '#if BUILDFLAG(GOOGLE_CHROME_BRANDING)\n'
-            'const wchar_t kRegistryChromePolicyKey[] = '
-            'L"' + CHROME_POLICY_KEY + '";\n'
-            '#elif BUILDFLAG(GOOGLE_CHROME_FOR_TESTING_BRANDING)\n'
-            'const wchar_t kRegistryChromePolicyKey[] = '
-            'L"' + CHROME_FOR_TESTING_POLICY_KEY + '";\n'
-            '#else\n'
-            'const wchar_t kRegistryChromePolicyKey[] = '
-            'L"' + CHROMIUM_POLICY_KEY + '";\n'
-            '#endif\n'
-            '#endif\n\n')
 
   # Setting enterprise defaults code generation.
   profile_policy_enterprise_defaults = ""
