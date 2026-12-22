@@ -478,6 +478,7 @@ class Harness:
         self.env_name = f"vb-key-regression-{os.getpid()}-{time.monotonic_ns()}"
         self.env = os.environ.copy()
         self.env["VIMBROWSER_PROFILE_DIR"] = str(self.profile)
+        self.env["VIMBROWSER_IPC"] = str(self.profile / "ipc.sock")
         self.tab_id: str | None = None
 
     def cleanup(self) -> None:
@@ -586,6 +587,27 @@ class Harness:
 
     def snapshot(self) -> dict:
         return self.js("JSON.stringify(window.snapshotProbe())")
+
+    def set_clipboard(self, text: str) -> None:
+        # xclip forks to own the selection. Confirm ownership on this nested
+        # display before a key can read or replace it.
+        run(["xenv", "exec", "-e", self.env_name, "sh", "-c",
+             f"printf %s {shlex.quote(text)} | xclip -selection clipboard >/dev/null 2>&1"],
+            timeout=5)
+        self.wait_for_clipboard(text, "nested clipboard initialization failed")
+
+    def wait_for_clipboard(self, expected: str, message: str) -> None:
+        deadline = time.monotonic() + 3
+        actual = None
+        while time.monotonic() < deadline:
+            proc = subprocess.run(["xenv", "exec", "-e", self.env_name,
+                                   "xclip", "-selection", "clipboard", "-o"],
+                                  text=True, capture_output=True, timeout=2)
+            if not proc.returncode:
+                actual = proc.stdout
+                if actual == expected:
+                    return
+        raise AssertionError(f"{message}: expected {expected!r}, got {actual!r}")
 
     def focus_sidebar(self) -> None:
         # First Ctrl+M hides the initially visible sidebar while keeping webview
@@ -966,11 +988,7 @@ def test_sidebar_new_tabs_follow_selection(h: Harness) -> None:
             "sidebar O did not insert beside the selected tab in its folder",
             after_O)
 
-    run([
-        "xenv", "run", "-e", h.env_name, "bash", "-lc",
-        "printf %s about:blank | xclip -selection clipboard",
-    ], timeout=10)
-    time.sleep(0.1)
+    h.set_clipboard('about:blank')
     select_without_activating()
     h.key("shift+p", pause=0.3)
     after_P = h.ipc(["tabs"])
@@ -1015,11 +1033,7 @@ def test_sidebar_reload_and_clipboard_keys_match_website_mode(h: Harness) -> Non
     assert_reload("r")
     assert_reload("shift+r")
 
-    run([
-        "xenv", "run", "-e", h.env_name, "bash", "-lc",
-        "printf %s about:blank | xclip -selection clipboard",
-    ], timeout=10)
-    time.sleep(0.1)
+    h.set_clipboard('about:blank')
 
     h.ipc(["sidebar-focus", "sidebar"])
     before_p = h.ipc(["status"])
@@ -1046,30 +1060,11 @@ def test_sidebar_yanks_match_website_mode(h: Harness) -> None:
     h.ipc(["sidebar-focus", "sidebar"])
     active = h.ipc(["status"])
 
-    run([
-        "xenv", "run", "-e", h.env_name, "bash", "-lc",
-        "printf %s sidebar-yank-sentinel | xclip -selection clipboard",
-    ], timeout=10)
-    time.sleep(0.1)
-
-    def read_clipboard() -> str:
-        return run([
-            "xenv", "exec", "-e", h.env_name,
-            "xclip", "-selection", "clipboard", "-o",
-        ], timeout=2)
+    h.set_clipboard('sidebar-yank-sentinel')
 
     def assert_yank(keys: tuple[str, ...], expected: str) -> None:
         h.key(*keys, pause=0.2)
-        deadline = time.time() + 3
-        actual = ""
-        while time.time() < deadline:
-            actual = read_clipboard()
-            if actual == expected:
-                break
-            time.sleep(0.05)
-        require(actual == expected,
-                f"sidebar {' '.join(keys)} did not yank the website value",
-                {"expected": expected, "actual": actual})
+        h.wait_for_clipboard(expected, f"sidebar {' '.join(keys)} did not yank the website value")
 
     assert_yank(("y", "y"), active["url"])
     assert_yank(("y", "t"), active["title"])
@@ -1556,11 +1551,7 @@ def test_ctrl_ms_toggle_sidebar(h: Harness) -> None:
 def test_native_editing_shortcuts_execute_in_website_mode(h: Harness) -> None:
     reset_to_website_mode(h, focus_input=True)
     paste_text = "native-paste-sentinel"
-    run([
-        "xenv", "run", "-e", h.env_name, "bash", "-lc",
-        f"printf %s {shlex.quote(paste_text)} | xclip -selection clipboard",
-    ], timeout=10)
-    time.sleep(0.1)
+    h.set_clipboard(paste_text)
 
     h.key("ctrl+v", pause=0.25)
     after_paste = h.snapshot()
@@ -1577,13 +1568,7 @@ def test_native_editing_shortcuts_execute_in_website_mode(h: Harness) -> None:
         'ok'
     """)
     h.key("ctrl+c", pause=0.25)
-    copied = run([
-        "xenv", "exec", "-e", h.env_name,
-        "xclip", "-selection", "clipboard", "-o",
-    ], timeout=2)
-    require(copied == copy_text,
-            "native Copy did not write the page selection to the clipboard",
-            {"expected": copy_text, "actual": copied})
+    h.wait_for_clipboard(copy_text, "native Copy did not write the page selection to the clipboard")
 
     h.js("document.getElementById('input').value=''; 'ok'")
     h.key("ctrl+shift+v", pause=0.25)
