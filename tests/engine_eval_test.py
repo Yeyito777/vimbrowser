@@ -78,6 +78,15 @@ def run(args):
         chunk = 'É\t日👋"\\\n\0'
         assert value("/*" + "x"*132000 + "*/" + json.dumps(chunk) +
                      ".repeat(53000)") == chunk * 53000
+        if not args.baseline:
+            latin = "".join(map(chr, range(256)))
+            assert value(json.dumps(latin)) == latin
+            for offset in (1022, 1023, 1024, 2047):
+                boundary = "x" * offset + "🍎<\u2028\u2029" + latin
+                assert value(json.dumps(boundary)) == boundary
+            assert value(r"'\ud800X\udc00'") == "�X�"
+            escaped = b.ipc("js", tab, r"'<\u2028\u2029\0\u001e'")
+            assert r"\u003C\u2028\u2029\u0000\u001E" in escaped, escaped
         probe = evaluate("({n:1.123456789123,values:[1,true,null]})")
         if not args.baseline:
             assert probe["result"] == {"n": 1.123456789123, "values": [1, True, None]}, probe
@@ -99,6 +108,10 @@ def run(args):
             if args.limit:
                 huge = evaluate("'x'.repeat(64*1024*1024)")
                 assert not huge["ok"] and "64 MiB" in huge["error"], huge.get("ok")
+                # The source fits. Its escaped JSON representation does not.
+                expanded = evaluate(r"'\0'.repeat(11200000)")
+                assert not expanded["ok"] and "64 MiB" in expanded["error"]
+                assert value("'x'.repeat(12*1024*1024)") == "x" * (12*1024*1024)
                 assert value("field.value") == "parent"
 
         # Multiple callers and two renderer processes must receive their own

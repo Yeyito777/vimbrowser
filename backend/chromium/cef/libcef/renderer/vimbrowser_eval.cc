@@ -3,13 +3,18 @@
 #include "cef/libcef/renderer/frame_endpoint.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include "base/compiler_specific.h"
+#include "base/containers/span.h"
 #include "base/json/string_escape.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_view_util.h"
+#include "base/third_party/icu/icu_utf.h"
 #include "base/time/time.h"
 #include "cef/libcef/renderer/blink_glue.h"
 #include "content/public/renderer/render_frame.h"
@@ -48,6 +53,64 @@ std::string_view Type(v8::Local<v8::Value> v) {
   if (v->IsObject())
     return "object";
   return "unknown";
+}
+
+// V8 stores strings as Latin-1 or UTF-16. Convert a block at a time so the
+// renderer never needs a second full-size UTF-8 copy. No V8 calls or managed
+// allocations are allowed while the caller holds its ValueView.
+constexpr size_t kBlockUnits = 1024;
+
+template <typename Unit>
+void AppendBlock(base::span<const Unit> block, std::string& out) {
+  if constexpr (sizeof(Unit) == 1) {
+    if (std::ranges::all_of(block, [](uint8_t c) {
+          return c >= 0x20 && c < 0x80 && c != '"' && c != '\\' && c != '<';
+        })) {
+      out.append(base::as_string_view(block));
+      return;
+    }
+  }
+  std::array<char16_t, kBlockUnits> units;
+  std::ranges::copy(block, units.begin());
+  base::EscapeJSONString(std::u16string_view(units.data(), block.size()), false,
+                         &out);
+}
+
+template <typename Unit>
+bool AppendString(base::span<const Unit> chars, std::string& out) {
+  const auto next_block = [](base::span<const Unit>& rest) {
+    size_t n = std::min(kBlockUnits, rest.size());
+    // Never split a surrogate pair across calls to EscapeJSONString.
+    if (n < rest.size() && CBU16_IS_LEAD(rest[n - 1])) {
+      --n;
+    }
+    return rest.take_first(n);
+  };
+
+  // One code unit expands to at most six bytes. Only measure the exact
+  // encoded length if it could cross the reply limit.
+  size_t bytes = chars.size();
+  const size_t remaining = kMaxReplyBytes - out.size();
+  if (bytes > remaining / 6) {
+    std::string scratch;
+    bytes = 0;
+    auto rest = chars;
+    while (!rest.empty()) {
+      scratch.clear();
+      AppendBlock(next_block(rest), scratch);
+      bytes += scratch.size();
+      if (bytes > remaining) {
+        return false;
+      }
+    }
+  }
+  if (bytes >= kBlockUnits) {
+    out.reserve(std::min(kMaxReplyBytes, out.size() + bytes + 2));
+  }
+  while (!chars.empty()) {
+    AppendBlock(next_block(chars), out);
+  }
+  return true;
 }
 
 // The handles belong to the current frame's V8 scope. Nothing is persisted on
@@ -96,17 +159,30 @@ class JsReply {
     return std::move(out_);
   }
 
-  void Quoted(v8::Local<v8::String> str) {
-    if (out_.size() + static_cast<size_t>(str->Length()) > kMaxReplyBytes) {
+  void Quoted(v8::Local<v8::String> str, bool quotes = true) {
+    if (oversize_ ||
+        out_.size() + static_cast<size_t>(str->Length()) >= kMaxReplyBytes) {
       oversize_ = true;
       return;
     }
-    v8::String::Utf8Value text(isolate_, str);
-    if (!*text) {
-      out_ += "null";
-      return;
+    if (quotes) {
+      out_ += '"';
     }
-    base::EscapeJSONString(std::string_view(*text, text.length()), true, &out_);
+    v8::String::ValueView text(isolate_, str);
+    auto append = [&](const auto* data) {
+      // SAFETY: ValueView pins the flat string and reports its extent in
+      // elements of the selected width. The span never outlives the view.
+      auto units = UNSAFE_BUFFERS(base::span(data, text.length()));
+      oversize_ = !AppendString(units, out_);
+    };
+    if (text.is_one_byte()) {
+      append(text.data8());
+    } else {
+      append(text.data16());
+    }
+    if (quotes) {
+      out_ += '"';
+    }
   }
 
   void Append(v8::Local<v8::Value> v, int depth) {
@@ -125,11 +201,7 @@ class JsReply {
       out_ += "\"[function ";
       auto name = v.As<v8::Function>()->GetName();
       if (!name.IsEmpty() && name->IsString()) {
-        v8::String::Utf8Value str(isolate_, name);
-        if (*str) {
-          base::EscapeJSONString(std::string_view(*str, str.length()), false,
-                                 &out_);
-        }
+        Quoted(name.As<v8::String>(), /*quotes=*/false);
       }
       out_ += "]\"";
     } else if (v->IsPromise()) {

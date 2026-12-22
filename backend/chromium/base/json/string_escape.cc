@@ -13,7 +13,7 @@
 
 #include "base/check_op.h"
 #include "base/strings/string_util.h"
-#include "base/strings/stringprintf.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversion_utils.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/third_party/icu/icu_utf.h"
@@ -22,8 +22,10 @@ namespace base {
 
 namespace {
 
-// Format string for printing a \uXXXX escape sequence.
-const char kU16EscapeFormat[] = "\\u%04X";
+void AppendEscapedByte(uint8_t value, std::string* dest) {
+  dest->append("\\u00");
+  AppendHexEncodedByte(value, *dest);
+}
 
 // The code point to output for an invalid input code unit.
 const base_icu::UChar32 kReplacementCodePoint = 0xFFFD;
@@ -102,7 +104,7 @@ bool EscapeJSONStringImpl(const S& str, bool put_in_quotes, std::string* dest) {
 
     // Escape non-printing characters.
     if (code_point < 32) {
-      base::StringAppendF(dest, kU16EscapeFormat, code_point);
+      AppendEscapedByte(static_cast<uint8_t>(code_point), dest);
     } else {
       WriteUnicodeCharacter(code_point, dest);
     }
@@ -161,8 +163,7 @@ std::string EscapeBytesAsInvalidJSONString(std::string_view str,
     }
 
     if (c < 32 || c > 126) {
-      base::StringAppendF(&dest, kU16EscapeFormat,
-                          static_cast<unsigned char>(c));
+      AppendEscapedByte(static_cast<uint8_t>(c), &dest);
     } else {
       dest.push_back(c);
     }
