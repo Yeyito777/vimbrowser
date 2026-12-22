@@ -36,6 +36,7 @@ complete narrow/wide cycles to avoid mixing different timing distributions.
 """
 import argparse
 import base64
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -363,36 +364,33 @@ def connect(port, browser, url):
     raise TimeoutError('no CDP target for local fixture')
 
 
-def renderer_memory(browser_pid):
-    import psutil
-
-    # Include every renderer in this disposable browser, including spares.
-    # Check their identities across both samples before comparing deltas.
-    result = {}
-    for child in psutil.Process(browser_pid).children(recursive=True):
-        try:
-            if '--type=renderer' in child.cmdline():
-                result[child.pid] = child.memory_full_info()
-        except psutil.NoSuchProcess:
-            continue
-    if not result:
-        raise RuntimeError('no renderer in test browser process tree')
-    return result
-
-
-def test(ws, args, env, browser_pid):
+def test(ws, args, env, port, initial_shader):
     serial = 0
 
-    def call(method, **params):
+    def call(method, *, channel=ws, **params):
         nonlocal serial
         serial += 1
-        ws.send(json.dumps(dict(id=serial, method=method, params=params)))
+        channel.send(json.dumps(dict(id=serial, method=method, params=params)))
         while True:
-            message = json.loads(ws.recv())
+            message = json.loads(channel.recv())
             if message.get('id') == serial:
                 if 'error' in message:
                     raise RuntimeError(message)
                 return message['result']
+
+    def renderer_memory():
+        import psutil
+
+        # Older CEF renderers still have --type=zygote in /proc. Use the
+        # browser's process roles and check the PID set across snapshots.
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/version', timeout=5) as response:
+            endpoint = json.load(response)['webSocketDebuggerUrl']
+        with closing(websocket.create_connection(endpoint, suppress_origin=True, timeout=5)) as channel:
+            processes = call('SystemInfo.getProcessInfo', channel=channel)['processInfo']
+        pids = [p['id'] for p in processes if p['type'].lower() == 'renderer']
+        if not pids:
+            raise RuntimeError('no renderer in test browser')
+        return {pid: psutil.Process(pid).memory_full_info() for pid in pids}
 
     def js(expr):
         out = call('Runtime.evaluate', expression=expr, returnByValue=True, awaitPromise=True)
@@ -418,7 +416,7 @@ def test(ws, args, env, browser_pid):
             # Warm up the template contents document outside the measurement.
             js('layoutChurn(2, 2)')
         out = {'empty': snapshot()}
-        renderers = renderer_memory(browser_pid)
+        renderers = renderer_memory()
         events = []
         call('Tracing.start', transferMode='ReportEvents', categories='devtools.timeline,v8')
         checksum, samples = js(f'{args.churn}({args.rows})')
@@ -447,7 +445,7 @@ def test(ws, args, env, browser_pid):
     def population():
         kind = args.population
         out = {'empty': snapshot()}
-        before = renderer_memory(browser_pid)
+        before = renderer_memory()
         builder = {'inbox': 'inbox', 'textflow': 'textFlow'}.get(kind)
         panels = kind in ('gridcards', 'widegrid', 'subgrid')
         visible = builder is not None or panels
@@ -458,7 +456,7 @@ def test(ws, args, env, browser_pid):
         else:
             duration = js(f'{builder}({args.rows})' if visible else f'populate("{kind}",{args.rows})')
         out[kind] = snapshot(visible)
-        after = renderer_memory(browser_pid)
+        after = renderer_memory()
         if before.keys() != after.keys():
             raise RuntimeError('renderer population changed during test')
         for case, processes in [('empty', before), (kind, after)]:
@@ -480,7 +478,7 @@ def test(ws, args, env, browser_pid):
                     sample = snapshot()
                     if js('gridRefs.some(ref => ref.deref() !== undefined)'):
                         raise AssertionError('removed subgrid still reachable after GC')
-                    processes = renderer_memory(browser_pid)
+                    processes = renderer_memory()
                     if before.keys() != processes.keys():
                         raise RuntimeError('renderers changed during subgrid removal')
                     sample['uss'] = sum(info.uss for info in processes.values())
@@ -582,11 +580,10 @@ def test(ws, args, env, browser_pid):
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
-    if args.dom or args.population or args.churn or args.grid_names or args.shader_off:
-        subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', 'off'],
-                       env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
+    if initial_shader == 'off':
         js('paint()')
-        assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+        color = js('getComputedStyle(document.body).color')
+        assert color == 'rgb(0, 0, 0)', color
     if args.grid_names:
         cases = js('[...gridNames(1), ...gridNames(2)]')
         for case in cases:
@@ -674,15 +671,24 @@ def main():
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
-        env = dict(os.environ, VIMBROWSER_PROFILE_DIR=root, VIMBROWSER_IPC=str(profile / 'ipc.sock'))
+        # Start both binaries in the measured state. A post-load toggle leaves
+        # the old renderer with a pending style refresh during the first sample.
+        plain = args.dom or args.population or args.churn or args.grid_names or args.shader_off
+        initial_shader = 'off' if plain else 'on'
+        # Older subprocesses reread the profile even though the browser was
+        # given a command-line override.
+        (profile / 'state').write_text(f'shader={initial_shader}\n')
+        env = dict(os.environ, VIMBROWSER_PROFILE_DIR=root, VIMBROWSER_IPC=str(profile / 'ipc.sock'),
+                   VIMBROWSER_STATE_PATH=str(profile / 'state'))
         browser = subprocess.Popen([release / 'vimbrowser', '--disable-gpu', f'--profile-dir={root}',
+                                    f'--vimbrowser-shader={initial_shader}',
                                     f'--remote-debugging-port={port}', page.as_uri()],
                                    env=env, cwd=release, start_new_session=True,
                                    stdout=subprocess.DEVNULL)
         try:
             ws = connect(port, browser, page.as_uri())
             try:
-                results = test(ws, args, env, browser.pid)
+                results = test(ws, args, env, port, initial_shader)
             finally:
                 ws.close()
         finally:
