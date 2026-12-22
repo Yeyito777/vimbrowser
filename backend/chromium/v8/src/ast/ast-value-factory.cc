@@ -295,30 +295,57 @@ std::forward_list<const AstRawString*> AstConsString::ToRawStrings() const {
 
 AstStringConstants::AstStringConstants(Isolate* isolate,
                                        const HashSeed hash_seed)
-    : zone_(isolate->allocator(), ZONE_NAME),
-      string_table_(),
-      hash_seed_(hash_seed) {
+    : hash_seed_(hash_seed) {
   DCHECK_EQ(ThreadId::Current(), isolate->thread_id());
-#define F(name, str)                                                        \
-  {                                                                         \
-    static const char data[] = str;                                         \
-    base::Vector<const uint8_t> literal(                                    \
-        reinterpret_cast<const uint8_t*>(data),                             \
-        static_cast<int>(arraysize(data) - 1));                             \
-    IndirectHandle<InternalizedString> handle = isolate->factory()->name(); \
-    uint32_t raw_hash_field = handle->raw_hash_field();                     \
-    DCHECK_EQ(raw_hash_field,                                               \
-              StringHasher::HashSequentialString<uint8_t>(                  \
-                  literal.begin(), literal.length(), hash_seed_));          \
-    DCHECK_EQ(literal.length(), handle->length());                          \
-    name##_ = zone_.New<AstRawString>(true, literal, raw_hash_field);       \
-    /* The Handle returned by the factory is located on the roots */        \
-    /* array, not on the temporary HandleScope, so this is safe.  */        \
-    name##_->set_string(handle);                                            \
-    string_table_.InsertNew(name##_, name##_->Hash());                      \
-  }
-  AST_STRING_CONSTANTS(F)
+  // Store the bytes once in read-only program data. Handles still point to
+  // this isolate's root slots and hashes use its seed. Explicit lengths also
+  // cover the NUL character and the empty string.
+  static constexpr char kContents[] =
+#define F(name, str) str
+      AST_STRING_CONSTANTS(F)
 #undef F
+      ;
+  struct Descriptor {
+    RootIndex root;
+    uint8_t length;
+  };
+  static constexpr Descriptor kDescriptors[] = {
+#define F(name, str) {RootIndex::k##name, sizeof(str) - 1},
+      AST_STRING_CONSTANTS(F)
+#undef F
+  };
+  static_assert(arraysize(kDescriptors) == kCount);
+  auto* bytes = reinterpret_cast<const uint8_t*>(kContents);
+  for (int i = 0; i < kCount; ++i) {
+    const auto& desc = kDescriptors[i];
+    auto handle = Cast<InternalizedString>(isolate->root_handle(desc.root));
+    uint32_t raw_hash_field = handle->raw_hash_field();
+    DCHECK_EQ(raw_hash_field, StringHasher::HashSequentialString<uint8_t>(
+                                  bytes, desc.length, hash_seed_));
+    DCHECK_EQ(desc.length, handle->length());
+    AstRawString& value = strings_[i];
+    value = AstRawString(true, {bytes, desc.length}, raw_hash_field);
+    value.set_string(handle);
+    bytes += desc.length;
+    if (i >= kMaxOneCharStringValue) {
+      uint8_t& head = heads_[static_cast<uint8_t>(value.Hash())];
+      next_[i - kMaxOneCharStringValue] = head;
+      head = static_cast<uint8_t>(i);
+    }
+  }
+  DCHECK_EQ(bytes, reinterpret_cast<const uint8_t*>(kContents) +
+                       sizeof(kContents) - 1);
+}
+
+const AstRawString* AstStringConstants::Lookup(const AstRawString& key) const {
+  const uint32_t hash = key.Hash();
+  for (uint8_t i = heads_[static_cast<uint8_t>(hash)]; i;
+       i = next_[i - kMaxOneCharStringValue]) {
+    const AstRawString& value = strings_[i];
+    if (value.Hash() == hash && AstRawString::Equal(&value, &key))
+      return &value;
+  }
+  return nullptr;
 }
 
 const AstRawString* AstValueFactory::GetOneByteStringInternal(
@@ -336,6 +363,10 @@ const AstRawString* AstValueFactory::GetOneByteStringInternal(
 
 const AstRawString* AstValueFactory::GetTwoByteStringInternal(
     base::Vector<const uint16_t> literal) {
+  if (literal.length() == 1 &&
+      literal[0] < AstStringConstants::kMaxOneCharStringValue) {
+    return string_constants_->one_character_string(literal[0]);
+  }
   uint32_t raw_hash_field = StringHasher::HashSequentialString<uint16_t>(
       literal.begin(), literal.length(), hash_seed_);
   return GetString(raw_hash_field, false,
@@ -399,7 +430,12 @@ const AstRawString* AstValueFactory::GetString(
   AstRawString key(is_one_byte, literal_bytes, raw_hash_field);
   AstRawStringMap::Entry* entry = string_table_.LookupOrInsert(
       &key, key.Hash(),
-      [&]() {
+      [&]() -> const AstRawString* {
+        // Memoize just the constants used by this parse. They are already
+        // internalized and must not join our pending string list.
+        if (const auto* constant = string_constants_->Lookup(key)) {
+          return constant;
+        }
         // Copy literal contents for later comparison.
         int length = literal_bytes.length();
         uint8_t* new_literal_bytes =

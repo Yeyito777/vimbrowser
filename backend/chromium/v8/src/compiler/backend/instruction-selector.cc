@@ -84,7 +84,6 @@ InstructionSelector::InstructionSelector(
       enable_scheduling_(enable_scheduling),
       enable_roots_relative_addressing_(enable_roots_relative_addressing),
       enable_switch_jump_table_(enable_switch_jump_table),
-      state_values_cache_(zone),
       frame_(frame),
       instruction_selection_failed_(false),
       ensure_deterministic_nan_(ensure_deterministic_nan),
@@ -697,20 +696,11 @@ class TurboshaftStateObjectDeduplicator {
  public:
   explicit TurboshaftStateObjectDeduplicator(Zone* zone)
       : objects_ids_mapping_(zone), string_ids_mapping_(zone) {}
-  static constexpr size_t kNotDuplicated = std::numeric_limits<size_t>::max();
-
-  size_t GetObjectId(uint32_t old_id, ObjectType type) {
-    auto& ids_map = GetMapForType(type);
-    auto it = ids_map.find(old_id);
-    if (it == ids_map.end()) return kNotDuplicated;
-    return it->second;
-  }
-
-  size_t InsertObject(uint32_t old_id, ObjectType type) {
-    auto& ids_map = GetMapForType(type);
-    uint32_t new_id = next_id_++;
-    ids_map.insert({old_id, new_id});
-    return new_id;
+  // Duplicates advance the running translation id too, but all references
+  // use the first id emitted for this object.
+  std::pair<uint32_t, bool> Record(uint32_t old_id, ObjectType type) {
+    auto [it, first] = GetMapForType(type).try_emplace(old_id, next_id_++);
+    return {it->second, first};
   }
 
   void InsertDummyForArgumentsElements() { next_id_++; }
@@ -730,165 +720,128 @@ class TurboshaftStateObjectDeduplicator {
   ZoneAbslFlatHashMap<uint32_t, uint32_t> string_ids_mapping_;
 };
 
-struct InstructionSelector::CachedStateValues : public ZoneObject {
- public:
-  CachedStateValues(Zone* zone, StateValueList* values, size_t values_start,
-                    InstructionOperandVector* inputs, size_t inputs_start)
-      : inputs_(inputs->begin() + inputs_start, inputs->end(), zone),
-        values_(values->MakeSlice(values_start)) {}
-
-  size_t Emit(InstructionOperandVector* inputs, StateValueList* values) {
-    inputs->insert(inputs->end(), inputs_.begin(), inputs_.end());
-    values->PushCachedSlice(values_);
-    return inputs_.size();
-  }
-
- private:
-  InstructionOperandVector inputs_;
-  StateValueList::Slice values_;
-};
-
-size_t AddOperandToStateValueDescriptor(
-    InstructionSelector* selector, StateValueList* values,
-    InstructionOperandVector* inputs, OperandGenerator* g,
-    TurboshaftStateObjectDeduplicator* deduplicator,
-    FrameStateData::Iterator* it, FrameStateInputKind kind, Zone* zone) {
-  switch (it->current_instr()) {
-    case FrameStateData::Instr::kUnusedRegister:
-      it->ConsumeUnusedRegister();
-      values->PushOptimizedOut();
-      return 0;
-    case FrameStateData::Instr::kInput: {
-      MachineType type;
-      OpIndex input;
-      it->ConsumeInput(&type, &input);
-      const Operation& op = selector->Get(input);
-      if (op.outputs_rep()[0] == RegisterRepresentation::Word64() &&
-          type.representation() == MachineRepresentation::kWord32) {
-        // 64 to 32-bit conversion is implicit in turboshaft.
-        // TODO(nicohartmann@): Fix this once we have explicit truncations.
-        UNIMPLEMENTED();
-      }
-      InstructionOperand instr_op = OperandForDeopt(
-          selector->isolate(), g, input, kind, type.representation());
-      if (instr_op.kind() == InstructionOperand::INVALID) {
-        // Invalid operand means the value is impossible or optimized-out.
+// Consume one top-level slot and any nested fields in preorder. Nested
+// slots use the same input kind as their enclosing object. No pointers
+// into the growable arrays survive an append.
+static void AddStateValue(InstructionSelector* selector, StateValueList* values,
+                          InstructionOperandVector* inputs, OperandGenerator* g,
+                          TurboshaftStateObjectDeduplicator* deduplicator,
+                          FrameStateData::Iterator* it,
+                          FrameStateInputKind kind) {
+  size_t remaining = 1;
+  while (remaining != 0) {
+    --remaining;
+    switch (it->current_instr()) {
+      case FrameStateData::Instr::kUnusedRegister:
+        it->ConsumeUnusedRegister();
         values->PushOptimizedOut();
-        return 0;
-      } else {
-        inputs->push_back(instr_op);
-        values->PushPlain(type);
-        return 1;
-      }
-    }
-    case FrameStateData::Instr::kDematerializedObject: {
-      uint32_t obj_id;
-      uint32_t field_count;
-      it->ConsumeDematerializedObject(&obj_id, &field_count);
-      size_t id = deduplicator->GetObjectId(obj_id, ObjectType::kRegularObject);
-      if (id == TurboshaftStateObjectDeduplicator::kNotDuplicated) {
-        id = deduplicator->InsertObject(obj_id, ObjectType::kRegularObject);
-        size_t entries = 0;
-        StateValueList* nested = values->PushRecursiveField(zone, id);
-        for (uint32_t i = 0; i < field_count; ++i) {
-          entries += AddOperandToStateValueDescriptor(
-              selector, nested, inputs, g, deduplicator, it, kind, zone);
+        break;
+      case FrameStateData::Instr::kInput: {
+        MachineType type;
+        OpIndex input;
+        it->ConsumeInput(&type, &input);
+        const Operation& op = selector->Get(input);
+        if (op.outputs_rep()[0] == RegisterRepresentation::Word64() &&
+            type.representation() == MachineRepresentation::kWord32) {
+          // 64 to 32-bit conversion is implicit in turboshaft.
+          // TODO(nicohartmann@): Fix this once we have explicit truncations.
+          UNIMPLEMENTED();
         }
-        return entries;
-      } else {
-        // Deoptimizer counts duplicate objects for the running id, so we have
-        // to push the input again.
-        deduplicator->InsertObject(obj_id, ObjectType::kRegularObject);
-        values->PushDuplicate(id);
-        return 0;
-      }
-    }
-    case FrameStateData::Instr::kDematerializedObjectReference: {
-      uint32_t obj_id;
-      it->ConsumeDematerializedObjectReference(&obj_id);
-      size_t id = deduplicator->GetObjectId(obj_id, ObjectType::kRegularObject);
-      DCHECK_NE(id, TurboshaftStateObjectDeduplicator::kNotDuplicated);
-      // Deoptimizer counts duplicate objects for the running id, so we have
-      // to push the input again.
-      deduplicator->InsertObject(obj_id, ObjectType::kRegularObject);
-      values->PushDuplicate(id);
-      return 0;
-    }
-    case FrameStateData::Instr::kDematerializedStringConcat: {
-      DCHECK(v8_flags.turboshaft_string_concat_escape_analysis);
-      uint32_t obj_id;
-      it->ConsumeDematerializedStringConcat(&obj_id);
-      size_t id = deduplicator->GetObjectId(obj_id, ObjectType::kStringConcat);
-      if (id == TurboshaftStateObjectDeduplicator::kNotDuplicated) {
-        id = deduplicator->InsertObject(obj_id, ObjectType::kStringConcat);
-        StateValueList* nested = values->PushStringConcat(zone, id);
-        static constexpr int kLeft = 1, kRight = 1;
-        static constexpr int kInputCount = kLeft + kRight;
-        size_t entries = 0;
-        for (uint32_t i = 0; i < kInputCount; i++) {
-          entries += AddOperandToStateValueDescriptor(
-              selector, nested, inputs, g, deduplicator, it, kind, zone);
+        InstructionOperand instr_op = OperandForDeopt(
+            selector->isolate(), g, input, kind, type.representation());
+        if (instr_op.kind() == InstructionOperand::INVALID) {
+          // Invalid operand means the value is impossible or optimized-out.
+          values->PushOptimizedOut();
+          break;
+        } else {
+          inputs->push_back(instr_op);
+          values->PushPlain(type);
+          break;
         }
-        return entries;
-      } else {
-        // Deoptimizer counts duplicate objects for the running id, so we have
-        // to push the input again.
-        deduplicator->InsertObject(obj_id, ObjectType::kStringConcat);
-        values->PushDuplicate(id);
-        return 0;
       }
+      case FrameStateData::Instr::kDematerializedObject: {
+        uint32_t obj_id, field_count;
+        it->ConsumeDematerializedObject(&obj_id, &field_count);
+        auto [id, first] =
+            deduplicator->Record(obj_id, ObjectType::kRegularObject);
+        if (first) {
+          values->PushCapturedObject(field_count);
+          remaining += field_count;
+        } else {
+          values->PushDuplicate(id);
+        }
+        break;
+      }
+      case FrameStateData::Instr::kDematerializedObjectReference: {
+        uint32_t obj_id;
+        it->ConsumeDematerializedObjectReference(&obj_id);
+        auto [id, first] =
+            deduplicator->Record(obj_id, ObjectType::kRegularObject);
+        CHECK(!first);
+        values->PushDuplicate(id);
+        break;
+      }
+      case FrameStateData::Instr::kDematerializedStringConcat: {
+        DCHECK(v8_flags.turboshaft_string_concat_escape_analysis);
+        uint32_t obj_id;
+        it->ConsumeDematerializedStringConcat(&obj_id);
+        auto [id, first] =
+            deduplicator->Record(obj_id, ObjectType::kStringConcat);
+        if (first) {
+          values->PushStringConcat();
+          remaining += 2;
+        } else {
+          values->PushDuplicate(id);
+        }
+        break;
+      }
+      case FrameStateData::Instr::kDematerializedStringConcatReference: {
+        DCHECK(v8_flags.turboshaft_string_concat_escape_analysis);
+        uint32_t obj_id;
+        it->ConsumeDematerializedStringConcatReference(&obj_id);
+        auto [id, first] =
+            deduplicator->Record(obj_id, ObjectType::kStringConcat);
+        CHECK(!first);
+        values->PushDuplicate(id);
+        break;
+      }
+      case FrameStateData::Instr::kArgumentsElements: {
+        CreateArgumentsType type;
+        it->ConsumeArgumentsElements(&type);
+        values->PushArgumentsElements(type);
+        // The elements backing store of an arguments object participates in the
+        // duplicate object counting, but can itself never appear duplicated.
+        deduplicator->InsertDummyForArgumentsElements();
+        break;
+      }
+      case FrameStateData::Instr::kArgumentsLength:
+        it->ConsumeArgumentsLength();
+        values->PushArgumentsLength();
+        break;
+      case FrameStateData::Instr::kRestLength:
+        it->ConsumeRestLength();
+        values->PushRestLength();
+        break;
     }
-    case FrameStateData::Instr::kDematerializedStringConcatReference: {
-      DCHECK(v8_flags.turboshaft_string_concat_escape_analysis);
-      uint32_t obj_id;
-      it->ConsumeDematerializedStringConcatReference(&obj_id);
-      size_t id = deduplicator->GetObjectId(obj_id, ObjectType::kStringConcat);
-      DCHECK_NE(id, TurboshaftStateObjectDeduplicator::kNotDuplicated);
-      // Deoptimizer counts duplicate objects for the running id, so we have
-      // to push the input again.
-      deduplicator->InsertObject(obj_id, ObjectType::kStringConcat);
-      values->PushDuplicate(id);
-      return 0;
-    }
-    case FrameStateData::Instr::kArgumentsElements: {
-      CreateArgumentsType type;
-      it->ConsumeArgumentsElements(&type);
-      values->PushArgumentsElements(type);
-      // The elements backing store of an arguments object participates in the
-      // duplicate object counting, but can itself never appear duplicated.
-      deduplicator->InsertDummyForArgumentsElements();
-      return 0;
-    }
-    case FrameStateData::Instr::kArgumentsLength:
-      it->ConsumeArgumentsLength();
-      values->PushArgumentsLength();
-      return 0;
-    case FrameStateData::Instr::kRestLength:
-      it->ConsumeRestLength();
-      values->PushRestLength();
-      return 0;
   }
-  UNREACHABLE();
 }
 
 // Returns the number of instruction operands added to inputs.
 size_t InstructionSelector::AddInputsToFrameStateDescriptor(
     FrameStateDescriptor* descriptor, OpIndex state_node, OperandGenerator* g,
     TurboshaftStateObjectDeduplicator* deduplicator,
-    InstructionOperandVector* inputs, FrameStateInputKind kind, Zone* zone) {
+    InstructionOperandVector* inputs, FrameStateInputKind kind) {
   FrameStateOp& state =
       schedule()->Get(state_node).template Cast<FrameStateOp>();
   const FrameStateInfo& info = state.data->frame_state_info;
   USE(info);
   FrameStateData::Iterator it = state.data->iterator(state.state_values());
 
-  size_t entries = 0;
-  size_t initial_size = inputs->size();
-  USE(initial_size);  // initial_size is only used for debug.
+  const size_t initial_size = inputs->size();
   if (descriptor->outer_state()) {
-    entries += AddInputsToFrameStateDescriptor(
-        descriptor->outer_state(), state.parent_frame_state(), g, deduplicator,
-        inputs, kind, zone);
+    AddInputsToFrameStateDescriptor(descriptor->outer_state(),
+                                    state.parent_frame_state(), g, deduplicator,
+                                    inputs, kind);
   }
 
   DCHECK_EQ(descriptor->parameters_count(), info.parameter_count());
@@ -897,14 +850,13 @@ size_t InstructionSelector::AddInputsToFrameStateDescriptor(
 
   StateValueList* values_descriptor = descriptor->GetStateValueDescriptors();
 
-  DCHECK_EQ(values_descriptor->size(), 0u);
+  DCHECK(values_descriptor->fields().empty());
   values_descriptor->ReserveSize(descriptor->GetSize());
 
   // Function
   if (descriptor->HasClosure()) {
-    entries += v8::internal::compiler::AddOperandToStateValueDescriptor(
-        this, values_descriptor, inputs, g, deduplicator, &it,
-        FrameStateInputKind::kStackSlot, zone);
+    AddStateValue(this, values_descriptor, inputs, g, deduplicator, &it,
+                  FrameStateInputKind::kStackSlot);
   } else {
     // Advance the iterator either way.
     MachineType unused_type;
@@ -914,15 +866,13 @@ size_t InstructionSelector::AddInputsToFrameStateDescriptor(
 
   // Parameters
   for (size_t i = 0; i < descriptor->parameters_count(); ++i) {
-    entries += v8::internal::compiler::AddOperandToStateValueDescriptor(
-        this, values_descriptor, inputs, g, deduplicator, &it, kind, zone);
+    AddStateValue(this, values_descriptor, inputs, g, deduplicator, &it, kind);
   }
 
   // Context
   if (descriptor->HasContext()) {
-    entries += v8::internal::compiler::AddOperandToStateValueDescriptor(
-        this, values_descriptor, inputs, g, deduplicator, &it,
-        FrameStateInputKind::kStackSlot, zone);
+    AddStateValue(this, values_descriptor, inputs, g, deduplicator, &it,
+                  FrameStateInputKind::kStackSlot);
   } else {
     // Advance the iterator either way.
     MachineType unused_type;
@@ -932,18 +882,15 @@ size_t InstructionSelector::AddInputsToFrameStateDescriptor(
 
   // Locals
   for (size_t i = 0; i < descriptor->locals_count(); ++i) {
-    entries += v8::internal::compiler::AddOperandToStateValueDescriptor(
-        this, values_descriptor, inputs, g, deduplicator, &it, kind, zone);
+    AddStateValue(this, values_descriptor, inputs, g, deduplicator, &it, kind);
   }
 
   // Stack
   for (size_t i = 0; i < descriptor->stack_count(); ++i) {
-    entries += v8::internal::compiler::AddOperandToStateValueDescriptor(
-        this, values_descriptor, inputs, g, deduplicator, &it, kind, zone);
+    AddStateValue(this, values_descriptor, inputs, g, deduplicator, &it, kind);
   }
 
-  DCHECK_EQ(initial_size + entries, inputs->size());
-  return entries;
+  return inputs->size() - initial_size;
 }
 
 Instruction* InstructionSelector::EmitWithContinuation(
@@ -1069,8 +1016,7 @@ void InstructionSelector::AppendDeoptimizeArguments(
   args->push_back(g.TempImmediate(state_id));
   StateObjectDeduplicator deduplicator(instruction_zone());
   AddInputsToFrameStateDescriptor(descriptor, frame_state, &g, &deduplicator,
-                                  args, FrameStateInputKind::kAny,
-                                  instruction_zone());
+                                  args, FrameStateInputKind::kAny);
 }
 
 // An internal helper class for generating the operands to calls.
@@ -1292,8 +1238,7 @@ void InstructionSelector::InitializeCallBuffer(
     frame_state_entries =
         1 + AddInputsToFrameStateDescriptor(
                 buffer->frame_state_descriptor, frame_state, &g, &deduplicator,
-                &buffer->instruction_args, FrameStateInputKind::kStackSlot,
-                instruction_zone());
+                &buffer->instruction_args, FrameStateInputKind::kStackSlot);
 
     DCHECK_EQ(1 + frame_state_entries, buffer->instruction_args.size());
   }

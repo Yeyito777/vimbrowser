@@ -522,7 +522,88 @@ function liveness() {
     }
   }
 }
+// Keep objects, doubles and loop phis live across opaque calls. The caller
+// drops its references before the rare exception and optional forced GC.
+function registerPressure() {
+  const names = Array.from({length: 40}, (_, i) => "v" + i);
+  const init = names.map((v,i) => v + "=refs[" + i + "]").join(",");
+  const doubles = names.map((v,i) => "d" + i + "=" + v + ".n+0.25").join(",");
+  const load = names.map((v,i) => v + ".n+d" + i).join("+");
+  const work = new Function("refs", "call", "i", `
+    const ${init};
+    let ${doubles};
+    let x = 0;
+    for (let j = 0; j < 5; ++j) {
+      try {
+        x += call(refs, i, j);
+      } catch (e) {
+        return e + x + ${load};
+      }
+      ${names.map((_,i) => "d" + i + " += 0.25;").join("")}
+    }
+    return x + ${load};`);
+  function callback(refs, i, j) {
+    refs.length = 0;
+    if (i === 14000 && j === 3) {
+      if (typeof gc === "function") gc();
+      throw 42;
+    }
+    return j;
+  }
+  for (let i = 0; i < 18000; ++i) {
+    const refs = names.map((_, k) => ({n: i + k}));
+    const sum = names.length * (2*i + names.length - 1 + 0.25);
+    const extra = i === 14000 ? 45 + 3*10 : 10 + 5*10;
+    check(work(refs, callback, i) === sum + extra);
+  }
+}
+// Escape analysis can represent a nested object or arguments backing
+// store entirely in deopt metadata. Materialize them on a cold edge.
+function deoptState() {
+  function escape(flag, x, ...tail) {
+    const item = {x, y: x + 0.5};
+    const label = "prefix-long-enough-" + x + "-suffix";
+    const box = {item, pair: {again: item, label}, tail};
+    if (flag) return {box, item, label, args: arguments, tail};
+    return box.item.x + box.pair.again.y + arguments.length + tail.length;
+  }
+  function caller(i, flag) { return escape(flag, i, i + 1, i + 2); }
+  for (let i = 0; i < 24000; ++i) check(caller(i, false) === 2*i + 6.5);
+  const out = caller(42, true);
+  check(out.box.item === out.item && out.box.pair.again === out.item);
+  check(out.item.x === 42 && out.item.y === 42.5);
+  check(out.label === "prefix-long-enough-42-suffix" && out.box.pair.label === out.label);
+  check(out.tail === out.box.tail && out.tail.length === 2 && out.tail[0] === 43);
+  check(out.args[0] && out.args[1] === 42 && out.args[3] === 44 && out.args.length === 4);
+}
 async function boundaries() {
+  // Parser constants must have canonical identities in both source encodings.
+  const chars = Array.from({length: 128}, (_, i) => String.fromCharCode(i));
+  for (const suffix of ["", "漢"]) {
+    const src = JSON.stringify([...chars, "", suffix]);
+    check(JSON.stringify(new Function("return " + src)()) === src);
+    const method = new Function("p", String.raw`
+      const local = 13;
+      class Child extends Object {
+        constru\u0063tor() { super(); }
+        #v = argumentsValue();
+        async *values() { yield this.#v; }
+      }
+      function argumentsValue() { return ev\u0061l("local"); }
+      return [Object.getPrototypeOf({__pr\u006fto__:p}), new Child(), "${suffix}"];
+    `);
+    const proto = {}, [actual, child, value] = method(proto);
+    check(actual === proto && value === suffix);
+    check((await child.values().next()).value === 13);
+    for (const body of ['"use strict"; let arguments;', '"use strict"; let eval;',
+                        'return {__proto__:null, "__proto__":null};']) {
+      let failed = false;
+      try { new Function(body + "//" + suffix); }
+      catch (e) { failed = e instanceof SyntaxError; }
+      check(failed);
+    }
+  }
+
   // Cross both constant-pool widths and the extra-wide forward jump.
   const n = 65550, parts = [];
   for (let i = 0; i < n; i++) parts.push("a.push('item" + i + "');");
@@ -615,7 +696,7 @@ def measure_ignition(client, browser):
     client.evaluate("loadMixed()")
     client.call("HeapProfiler.collectGarbage")
     client.evaluate("verifyMixed(); boundaries()")
-    client.evaluate("liveness()")
+    client.evaluate("liveness(); registerPressure(); deoptState()")
     return out
 
 
