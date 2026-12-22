@@ -43,7 +43,6 @@ class WebApp;
 class WebAppProvider;
 class WebAppScope;
 class WebAppRegistrar;
-class WebAppSyncBridge;
 class WebAppInstallManager;
 class WebAppIconManager;
 class WebAppTranslationManager;
@@ -134,7 +133,6 @@ class FinalizeInstallJob {
 
  private:
   WebAppRegistrar& registrar() const;
-  WebAppSyncBridge& sync_bridge() const;
   WebAppInstallManager& install_manager() const;
   WebAppIconManager& icon_manager() const;
   WebAppTranslationManager& translation_manager() const;

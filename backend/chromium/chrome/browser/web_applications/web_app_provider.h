@@ -31,7 +31,6 @@ class WebContents;
 
 namespace web_app {
 
-class AbstractWebAppDatabaseFactory;
 class ExtensionsManager;
 class ExternallyManagedAppManager;
 class FakeWebAppProvider;
@@ -44,7 +43,6 @@ class IsolatedWebAppUserInstalledManager;
 class ManifestUpdateManager;
 class NavigationCapturingLog;
 class OsIntegrationManager;
-class PreinstalledWebAppManager;
 class VisitedManifestManager;
 class WebAppAudioFocusIdMap;
 class WebAppCommandManager;
@@ -55,8 +53,6 @@ class WebAppInstallManager;
 class WebAppOriginAssociationManager;
 class WebAppPolicyManager;
 class WebAppRegistrar;
-class WebAppRegistrarMutable;
-class WebAppSyncBridge;
 class WebAppTranslationManager;
 class WebAppUiManager;
 class WebContentsManager;
@@ -149,14 +145,6 @@ class WebAppProvider : public KeyedService {
   // chrome/browser/web_applications/locks/ for more info).
   WebAppRegistrar& registrar_unsafe();
   const WebAppRegistrar& registrar_unsafe() const;
-  // Must be exclusively accessed by WebAppSyncBridge.
-  WebAppRegistrarMutable& registrar_mutable(base::PassKey<WebAppSyncBridge>);
-  // Unsafe access to the WebAppSyncBridge. Reading or data from here should be
-  // considered an 'uncommitted read', and writing data is unsafe and could
-  // interfere with other operations. For safe access use locks to ensure no
-  // operations (like install/update/uninstall/etc) are currently running. See
-  // chrome/browser/web_applications/locks/ for more info.
-  WebAppSyncBridge& sync_bridge_unsafe();
   // UIs can use WebAppInstallManager for user-initiated Web Apps install.
   WebAppInstallManager& install_manager();
   // Implements persistence for Web Apps install.
@@ -203,13 +191,9 @@ class WebAppProvider : public KeyedService {
 
   WebContentsManager& web_contents_manager();
 
-  PreinstalledWebAppManager& preinstalled_web_app_manager();
-
   ExtensionsManager& extensions_manager();
 
   GeneratedIconFixManager& generated_icon_fix_manager();
-
-  AbstractWebAppDatabaseFactory& database_factory();
 
   VisitedManifestManager& visited_manifest_manager();
 
@@ -232,7 +216,7 @@ class WebAppProvider : public KeyedService {
   // Signals when external app managers have finished calling
   // `SynchronizeInstalledApps`, which means that all installs or uninstalls for
   // external managers have been scheduled. Specifically these calls are
-  // triggered from the PreinstalledWebAppManager and the WebAppPolicyManager.
+  // triggered by the WebAppPolicyManager.
   // Note: This does not include the call from the ChromeOS SystemWebAppManager,
   // which is a separate keyed service.
   const base::OneShotEvent& on_external_managers_synchronized() const {
@@ -264,10 +248,6 @@ class WebAppProvider : public KeyedService {
   // Wire together subsystems but do not start them (yet).
   void ConnectSubsystems();
 
-  // Start sync bridge. All other subsystems depend on it.
-  void StartSyncBridge();
-  void OnSyncBridgeReady();
-
   void CheckIsConnected() const;
 
   void DoDelayedPostStartupWork();
@@ -276,10 +256,6 @@ class WebAppProvider : public KeyedService {
       const webapps::AppId& app_id,
       FetchManifestAndUpdateCompletionInfo completion_info);
 
-  std::unique_ptr<AbstractWebAppDatabaseFactory> database_factory_;
-  std::unique_ptr<WebAppRegistrarMutable> registrar_;
-  std::unique_ptr<WebAppSyncBridge> sync_bridge_;
-  std::unique_ptr<PreinstalledWebAppManager> preinstalled_web_app_manager_;
   std::unique_ptr<WebAppIconManager> icon_manager_;
   std::unique_ptr<WebAppTranslationManager> translation_manager_;
   std::unique_ptr<WebAppInstallFinalizer> install_finalizer_;

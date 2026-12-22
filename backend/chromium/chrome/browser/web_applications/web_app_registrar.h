@@ -743,23 +743,6 @@ class WebAppRegistrar {
   base::WeakPtrFactory<WebAppRegistrar> weak_factory_{this};
 };
 
-// A writable API for the registry model. Mutable WebAppRegistrar must be used
-// only by WebAppSyncBridge.
-class WebAppRegistrarMutable : public WebAppRegistrar {
- public:
-  explicit WebAppRegistrarMutable(Profile* profile);
-  ~WebAppRegistrarMutable();
-
-  void InitRegistry(Registry&& registry);
-
-  WebApp* GetAppByIdMutable(const webapps::AppId& app_id);
-
-  AppSet GetAppsMutable();
-
-  using WebAppRegistrar::CountMutation;
-  using WebAppRegistrar::registry;
-};
-
 // For testing and debug purposes.
 bool IsRegistryEqual(const Registry& registry,
                      const Registry& registry2,

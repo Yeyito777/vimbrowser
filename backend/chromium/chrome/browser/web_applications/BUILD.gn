@@ -32,7 +32,6 @@ source_set("web_applications") {
     "commands/generated_icon_fix_command.h",
     "commands/install_app_locally_command.h",
     "commands/install_from_info_command.h",
-    "commands/install_from_sync_command.h",
     "commands/install_migrate_to_app_command.h",
     "commands/internal/callback_command.h",
     "commands/internal/command_internal.h",
@@ -163,14 +162,6 @@ source_set("web_applications") {
     "policy/web_app_policy_constants.cc",
     "policy/web_app_policy_constants.h",
     "policy/web_app_policy_manager.h",
-    "preinstalled_app_install_features.cc",
-    "preinstalled_app_install_features.h",
-    "preinstalled_web_app_config_utils.h",
-    "preinstalled_web_app_manager.h",
-    "preinstalled_web_app_utils.h",
-    "preinstalled_web_apps/preinstalled_web_app_definition_utils.h",
-    "preinstalled_web_apps/preinstalled_web_apps.cc",
-    "preinstalled_web_apps/preinstalled_web_apps.h",
     "scheduler/apply_manifest_migration_result.h",
     "scheduler/apply_pending_manifest_update_result.h",
     "scheduler/fetch_install_info_from_install_url_result.h",
@@ -183,7 +174,6 @@ source_set("web_applications") {
     "scope_extension_info.h",
     "url_pattern_with_regex_matcher.h",
     "user_display_mode.h",
-    "user_uninstalled_preinstalled_web_app_prefs.h",
     "visited_manifest_manager.cc",
     "visited_manifest_manager.h",
     "web_app.h",
@@ -193,9 +183,6 @@ source_set("web_applications") {
     "web_app_command_manager.h",
     "web_app_command_scheduler.h",
     "web_app_constants.h",
-    "web_app_database.h",
-    "web_app_database_factory.h",
-    "web_app_database_serialization.h",
     "web_app_filter.cc",
     "web_app_filter.h",
     "web_app_helpers.h",
@@ -222,10 +209,8 @@ source_set("web_applications") {
     "web_app_provider_factory.h",
     "web_app_registrar.h",
     "web_app_registrar_observer.h",
-    "web_app_registry_update.h",
     "web_app_scope.h",
     "web_app_screenshot_fetcher.h",
-    "web_app_sync_bridge.h",
     "web_app_tab_helper.h",
     "web_app_translation_manager.h",
     "web_app_ui_manager.h",
@@ -245,8 +230,6 @@ source_set("web_applications") {
 
   if (is_mac) {
     sources += [
-      "commands/rewrite_diy_icons_command.cc",
-      "commands/rewrite_diy_icons_command.h",
       "icons/icon_masker_mac.cc",
       "os_integration/mac/app_shim_launch.h",
       "os_integration/mac/app_shim_launch.mm",
@@ -337,7 +320,6 @@ source_set("web_applications") {
     "//components/services/app_service",
     "//components/site_engagement/content",
     "//components/site_engagement/core/mojom:mojo_bindings",
-    "//components/sync/model",
     "//components/sync/service",
     "//components/user_manager",
     "//components/web_package",
@@ -362,27 +344,6 @@ source_set("web_applications") {
     "//ui/events/devices",
     "//url",
   ]
-
-  if (is_chrome_branded) {
-    sources += [
-      "preinstalled_web_apps/gmail.cc",
-      "preinstalled_web_apps/gmail.h",
-      "preinstalled_web_apps/google_chat.cc",
-      "preinstalled_web_apps/google_chat.h",
-      "preinstalled_web_apps/google_docs.cc",
-      "preinstalled_web_apps/google_docs.h",
-      "preinstalled_web_apps/google_drive.cc",
-      "preinstalled_web_apps/google_drive.h",
-      "preinstalled_web_apps/google_sheets.cc",
-      "preinstalled_web_apps/google_sheets.h",
-      "preinstalled_web_apps/google_slides.cc",
-      "preinstalled_web_apps/google_slides.h",
-      "preinstalled_web_apps/youtube.cc",
-      "preinstalled_web_apps/youtube.h",
-    ]
-
-    deps += [ "//chrome/browser/resources:preinstalled_web_apps_resources" ]
-  }
 
   if (is_mac) {
     deps += [
