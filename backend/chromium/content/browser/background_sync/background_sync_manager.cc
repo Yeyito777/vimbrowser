@@ -414,6 +414,7 @@ void BackgroundSyncManager::InitDidGetDataFromBackend(
   }
 
   std::vector<int64_t> legacy_registrations;
+  bool has_one_shots = false;
   for (const std::pair<int64_t, std::string>& data : user_data) {
     BackgroundSyncRegistrationsProto registrations_proto;
     if (registrations_proto.ParseFromString(data.second)) {
@@ -422,7 +423,9 @@ void BackgroundSyncManager::InitDidGetDataFromBackend(
       registrations->origin =
           url::Origin::Create(GURL(registrations_proto.origin()));
 
-      bool needs_cleanup = false;
+      // Earlier versions also persisted empty lists after the last sync ran.
+      // Clear those keys instead of subscribing empty partitions to the network.
+      bool needs_cleanup = registrations_proto.registration().empty();
       for (const auto& registration_proto :
            registrations_proto.registration()) {
         // The old data format allowed periodic and one-shot entries with
@@ -431,6 +434,7 @@ void BackgroundSyncManager::InitDidGetDataFromBackend(
           needs_cleanup = true;
           continue;
         }
+        has_one_shots = true;
         auto* registration =
             &registrations->registration_map[registration_proto.tag()];
         registration->options()->tag = registration_proto.tag();
@@ -451,7 +455,7 @@ void BackgroundSyncManager::InitDidGetDataFromBackend(
     }
   }
 
-  if (!active_registrations_.empty()) {
+  if (has_one_shots) {
     FireReadyEvents();
   }
   if (legacy_registrations.empty()) {
@@ -920,7 +924,6 @@ BackgroundSyncNetworkObserver& BackgroundSyncManager::NetworkObserver() {
     network_observer_ = std::make_unique<BackgroundSyncNetworkObserver>(
         base::BindRepeating(&BackgroundSyncManager::OnNetworkChanged,
                             weak_ptr_factory_.GetWeakPtr()));
-    network_observer_->Init();
   }
   return *network_observer_;
 }
