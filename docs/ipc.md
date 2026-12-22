@@ -387,11 +387,18 @@ python3 tests/folder_open_e2e.py \
   --foreground-monitor build-mac.noindex/foreground-monitor
 ```
 
-#### `open-background-tab <url-or-query-or-local-path>`
+#### `tab-activity <tabid> <milliseconds>`
 
-Resolves and records the target like `open-tab`, but creates the tab without
-changing the active or visible tab. Returns `tabs` JSON. Native CEF focus
-requests from the background browser are rejected by the shell.
+Grant the requested tab up to 300,000 ms of activity, or pass zero to release
+it. The command replies with `OK`. Page operations such as JavaScript, HTML
+and screenshots renew the normal 60-second lease. A background tab with a
+lease can run animation frames and report focus without selecting its tab or
+moving native keyboard focus. A lease follows the tab through navigation and
+ends on release, expiry or close. It is not persisted across restarts.
+
+Use `tabs` to read `activity_remaining_ms` without renewing the lease. When
+measuring hidden-page behavior, release the lease after a page operation and
+observe the page passively. Polling with `js` would keep it awake.
 
 #### `open-context-tab <context-name> <url-or-query-or-local-path>`
 
@@ -508,19 +515,19 @@ These commands are implemented in the app/backend through CEF frame, renderer-pr
 
 #### `html <tabid>`
 
-Returns current full document HTML for the tab using `CefFrame::GetSource`.
+Returns Blink's serialization of the current document in the tab's main frame.
 
 #### `text <tabid>`
 
-Returns current document text using `CefFrame::GetText`.
+Returns Blink's plain text for the current document in the tab's main frame.
 
 #### `screenshot <tabid>`
 
-Captures the tab viewport as PNG without changing the focused tab. Active tabs
-capture from their current surface immediately; inactive tabs are captured via
-the browser backend's DevTools `Page.captureScreenshot` path, which asks the tab
-renderer/compositor for an image instead of focusing the tab or reading pixels
-from the host display. The raw IPC response is JSON:
+Captures the tab viewport as a PNG without changing the focused tab. The
+browser requests a fresh frame from the tab's compositor surface and encodes
+the image on a worker thread. This works for background tabs without attaching
+a debugger. If navigation replaces the document before the image arrives, the
+request fails. The raw IPC response contains a base64 PNG.
 
 ```json
 {"tabid":1,"url":"https://example.com/","mime_type":"image/png","encoding":"base64","data":"..."}
@@ -536,7 +543,11 @@ scripts/vimbrowser-ipc screenshot 1 --json
 
 #### `js <tabid> <javascript>`
 
-Evaluates JavaScript in the tab renderer via a browser↔renderer process-message bridge and V8 `Eval`. Returns JSON:
+Evaluates JavaScript in the main world of the tab's renderer. HTML, text and
+JavaScript use the same frame endpoint. The renderer checks the document
+identity and deadline before starting work. A navigation can invalidate a
+request while it is in flight. Successful evaluation returns JSON like this
+example.
 
 ```json
 {"ok":true,"type":"string","result":"Example Domain"}

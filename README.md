@@ -17,6 +17,9 @@ Goals:
 
 ## Build
 
+For the desktop engine architecture, the supported web APIs, and how to test
+changes to Blink, V8 or CEF, see [the engine guide](docs/engine.md).
+
 ```bash
 make build
 make install
@@ -205,10 +208,10 @@ Use `--remote-debugging-port=0` to disable remote CDP.
 Page-directed IPC (background open, navigation, JS/frame inspection, controls,
 uploads, scrolling and screenshots) automatically renews a **60-second activity
 lease on that tab only**, without selecting it or moving native keyboard focus.
-Leased BrowserViews have a viewport/compositor surface behind the user's page;
-Chromium's `Emulation.setFocusEmulationEnabled` visible-capturer keeps Blink rAF,
-timers, child frames and rendering active even when occluded. `document.hasFocus()`
-and page visibility are emulated on the addressed page; native focus is not.
+Leased BrowserViews have a compositor surface behind the user's page. The
+frame tree tracks the lease across navigations and renderer swaps. It keeps
+animation frames, timers and child frames active and lets the page see focus.
+The native keyboard stays with the user. This works without a DevTools session.
 Auth popups inherit the opener's remaining lease and stay in background tabs.
 
 Use `vimbrowser-cli activity TAB 300000` before a longer authentication/wait step
