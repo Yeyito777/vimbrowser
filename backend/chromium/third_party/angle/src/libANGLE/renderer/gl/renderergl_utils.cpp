@@ -152,12 +152,6 @@ bool IsAdreno4xx(const FunctionsGL *functions)
     return number != 0 && number >= 400 && number < 500;
 }
 
-bool IsAdreno5xxOrOlder(const FunctionsGL *functions)
-{
-    int number = getAdrenoNumber(functions);
-    return number != 0 && number < 600;
-}
-
 bool IsAdreno5xx(const FunctionsGL *functions)
 {
     int number = getAdrenoNumber(functions);

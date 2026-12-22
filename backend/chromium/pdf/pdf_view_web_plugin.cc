@@ -2963,11 +2963,6 @@ void PdfViewWebPlugin::ApplyAndObserveRendererPreferences() {
   if (!features::kPdfInk2TextHighlighting.Get() || !Container()) {
     return;
   }
-#else
-  // vimbrowser: PDF caret browsing is part of Ink text highlighting, which is
-  // not built (enable_pdf_ink2=false).
-  return;
-#endif
 
   blink::WebLocalFrame* frame = Container()->GetDocument().GetFrame();
   if (!frame) {
@@ -2984,6 +2979,7 @@ void PdfViewWebPlugin::ApplyAndObserveRendererPreferences() {
   OnRendererPreferencesUpdated(view->GetRendererPreferences());
 
   blink::WebViewObserver::Observe(view);
+#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 }
 
 }  // namespace chrome_pdf
