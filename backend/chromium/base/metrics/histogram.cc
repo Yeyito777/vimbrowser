@@ -710,6 +710,8 @@ HistogramType LinearHistogram::GetHistogramType() const {
   return LINEAR_HISTOGRAM;
 }
 
+LinearHistogram::~LinearHistogram() = default;
+
 LinearHistogram::LinearHistogram(DurableStringView durable_name,
                                  uint64_t name_hash,
                                  const BucketRanges* ranges)
