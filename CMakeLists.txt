@@ -36,6 +36,11 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CEF_ROOT}/cmake")
 
 find_package(CEF REQUIRED)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # CEF defaults to looking in the caller's working directory.
+  list(REMOVE_ITEM CEF_LINKER_FLAGS "-Wl,-rpath,.")
+endif()
+
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MUSESCORE_NATIVE REQUIRED IMPORTED_TARGET
   libcurl
@@ -262,6 +267,10 @@ else()
   )
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_target_properties(vimbrowser PROPERTIES
+      BUILD_WITH_INSTALL_RPATH TRUE
+      INSTALL_RPATH "$ORIGIN"
+    )
     target_link_libraries(vimbrowser PRIVATE Xi)
   endif()
 
