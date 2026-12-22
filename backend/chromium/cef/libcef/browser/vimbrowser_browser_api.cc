@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "base/base64.h"
-#include "base/functional/callback_helpers.h"
 #include "base/json/json_writer.h"
 #include "base/location.h"
 #include "base/task/sequenced_task_runner.h"
@@ -45,6 +44,8 @@
 #include "ui/gfx/image/image.h"
 
 #if BUILDFLAG(IS_MAC)
+#include "base/functional/callback_helpers.h"
+#include "base/supports_user_data.h"
 #include "cef/libcef/browser/views/view_util.h"
 #endif
 
@@ -103,15 +104,24 @@ class DocumentReply {
   const bool evaluating_;
 };
 
+#if BUILDFLAG(IS_MAC)
+struct ActiveSurface : base::SupportsUserData::Data {
+  static constexpr char kKey = 0;
+
+  explicit ActiveSurface(gfx::NativeView view)
+      : compositing(view_util::KeepCompositing(view)) {}
+
+  base::ScopedClosureRunner compositing;
+};
+#endif
+
 // Owned only on the UI sequence. The watchdog also covers a renderer that
 // disappears without completing its surface request.
 struct SnapshotReply {
   vimbrowser_snapshot_callback_t callback;
   void* user_data;
-  base::ScopedClosureRunner compositing;
 
   void Finish(std::string data) {
-    compositing.RunAndReset();
     if (auto done = std::exchange(callback, nullptr)) {
       done(std::exchange(user_data, nullptr), data.data(), data.size());
     }
@@ -603,10 +613,6 @@ extern "C" CEF_EXPORT bool vimbrowser_capture_tab(
   base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
       FROM_HERE, base::BindOnce(&SnapshotReply::Finish, reply, std::string()),
       base::Seconds(30));
-#if BUILDFLAG(IS_MAC)
-  // macOS stops drawing windows that are hidden, minimized or never shown.
-  reply->compositing = view_util::KeepCompositing(contents->GetNativeView());
-#endif
   // The activity lease keeps the surface live. Request a fresh compositor
   // frame directly, without attaching a debugger or capturing the desktop.
   widget->GetSnapshotFromBrowser(
@@ -630,6 +636,16 @@ extern "C" CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id,
   if (!contents || contents->IsBeingDestroyed()) {
     return false;
   }
+#if BUILDFLAG(IS_MAC)
+  // macOS stops drawing windows that are hidden, minimized or never shown.
+  // An active tab there would stall after a few frames.
+  contents->RemoveUserData(&ActiveSurface::kKey);
+  if (active) {
+    contents->SetUserData(
+        &ActiveSurface::kKey,
+        std::make_unique<ActiveSurface>(contents->GetNativeView()));
+  }
+#endif
   static_cast<content::WebContentsImpl*>(contents)->SetVimbrowserActivity(active);
   return true;
 }
