@@ -977,7 +977,7 @@ class TemplateURL {
   void ResetKeywordIfNecessary(const SearchTermsData& search_terms_data,
                                bool force);
 
-  void CopyFrom(const TemplateURL& other);
+  void SetData(const TemplateURLData& data);
 
   // Returns whether this search engine can be overridden and added to the
   // overridden keyword pref list. Should be used for engines that are created

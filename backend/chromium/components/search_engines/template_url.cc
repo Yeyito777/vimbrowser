@@ -2025,15 +2025,11 @@ const TemplateURLData::RegulatoryExtension* TemplateURL::GetRegulatoryExtension(
   return extension;
 }
 
-void TemplateURL::CopyFrom(const TemplateURL& other) {
-  if (this == &other) {
-    return;
-  }
-
-  data_ = other.data_;
+void TemplateURL::SetData(const TemplateURLData& data) {
+  data_ = data;
   ResizeURLRefVector();
   InvalidateCachedValues();
-  SetPrepopulateId(other.data().prepopulate_id);
+  SetPrepopulateId(data_.prepopulate_id);
 }
 
 void TemplateURL::SetURL(const std::string& url) {

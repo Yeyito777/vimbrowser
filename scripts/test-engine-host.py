@@ -133,6 +133,38 @@ def context_wave(ipc, until, url, count, restart, pid):
     return measurements
 
 
+def check_search_provider(cache, url, seed=False):
+    # Linux accepts preexisting local providers in Preferences. macOS protects
+    # the selection with the platform's preference integrity mechanism.
+    if not sys.platform.startswith("linux"):
+        return
+    for index, name in enumerate(("Default", "contexts-host-test"), 1):
+        path = cache / name / "Preferences"
+        data = json.loads(path.read_text())
+        guid = f"bbaa4444-3b28-46cc-a9a8-1880f89bfe0{index}"
+        provider = {"keyword": f"host{index}", "short_name": name,
+                    "synced_guid": guid, "safe_for_autoreplace": False,
+                    "url": url + f"search{index}?q={{searchTerms}}",
+                    "suggestions_url": url + "suggest?q={searchTerms}"}
+        legacy = {"cachedresults": name, "cachedresults_with_url": {url: name}}
+        if seed:
+            data.setdefault("default_search_provider_data", {}).update(
+                template_url_data=provider, mirrored_template_url_data=provider)
+            data.setdefault("default_search_provider", {})["guid"] = guid
+            data["zerosuggest"] = legacy
+            path.write_text(json.dumps(data))
+            continue
+        current = data.get("default_search_provider_data", {}).get("template_url_data", {})
+        if (data.get("default_search_provider", {}).get("guid") != guid or
+                any(current.get(k) != v for k, v in provider.items())):
+            raise AssertionError(f"changed local search provider in {name}")
+        # Only the named context cleared the matching suggestion origin.
+        cached = data.get("zerosuggest", {})
+        expected = legacy if name == "Default" else {}
+        if any(cached.get(k) != expected.get(k) for k in legacy):
+            raise AssertionError(f"wrong suggestion cache after clearing in {name}: {cached}")
+
+
 def check_legacy_preferences(cache, seed=False):
     # Existing account values can be read even before the old sync engine
     # started. Preserve both layers and never copy either to another profile.
@@ -387,6 +419,7 @@ def check_history_cleanup(release, root, env, url):
     pref.write_text(json.dumps(data))
     exercise(release, root, env, url, restart=True, clear_history=True)
     check_legacy_preferences(cache)
+    check_search_provider(cache, url)
 
     for name in profiles:
         with sqlite3.connect((cache / name / "History").as_uri() + "?mode=ro", uri=True) as db:
@@ -466,8 +499,10 @@ def check_recovery(release, root, env, url):
     }
     state.write_text(json.dumps(data))
     check_legacy_preferences(cache, seed=True)
+    check_search_provider(cache, url, seed=True)
     exercise(release, root, env, url, restart=True)
     check_legacy_preferences(cache)
+    check_search_provider(cache, url)
     intact()
     check_history(cache, url)
 
@@ -537,7 +572,8 @@ def main():
                 xvfb.wait()
     print("PASS cookies, localStorage, IndexedDB, CacheStorage, account prefs, Clear-Site-Data,"
           " history, per-context exit clearing, link hover/click, relaunch, shutdown, stale deletion lists,"
-          " invalid profiles and symlinks")
+          " invalid profiles and symlinks" +
+          (", local search and suggestion cache" if sys.platform.startswith("linux") else ""))
 
 
 if __name__ == "__main__":
