@@ -19,7 +19,6 @@
 #include "base/functional/callback_forward.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/time/default_clock.h"
 #include "base/time/time.h"
@@ -35,9 +34,6 @@
 #include "components/search_engines/search_terms_data.h"
 #include "components/search_engines/template_url.h"
 #include "components/search_engines/template_url_starter_pack_data.h"
-#include "components/sync/model/sync_change.h"
-#include "components/sync/model/syncable_service.h"
-#include "components/sync/protocol/search_engine_specifics.pb.h"
 #include "components/webdata/common/web_data_service_consumer.h"
 #if BUILDFLAG(IS_ANDROID)
 #include "base/android/scoped_java_ref.h"
@@ -61,11 +57,6 @@ class SearchEngineChoiceService;
 class ChoiceScreenData;
 }  // namespace search_engines
 
-namespace syncer {
-class SyncData;
-struct EntityData;
-}  // namespace syncer
-
 namespace TemplateURLPrepopulateData {
 class Resolver;
 }
@@ -80,11 +71,6 @@ class Origin;
 
 // TemplateURLService is the backend for keywords. It's used by
 // KeywordAutocomplete.
-//
-// TemplateURLService stores a vector of TemplateURLs. It manages both "local"
-// and "account" search engines. Local search engines are stored on the device
-// and are not synced. Account search engines are synced with the user's
-// account.
 //
 // The TemplateURLs are persisted to the database maintained by
 // KeywordWebDataService. *ALL* mutations to the TemplateURLs must funnel
@@ -102,12 +88,10 @@ class Origin;
 // otherwise TemplateURLService handles deletion.
 
 class TemplateURLService final : public WebDataServiceConsumer,
-                                 public KeyedService,
-                                 public syncer::SyncableService {
+                                 public KeyedService {
  public:
   using TemplateURLVector = TemplateURL::TemplateURLVector;
   using OwnedTemplateURLVector = TemplateURL::OwnedTemplateURLVector;
-  using SyncDataMap = std::map<std::string, syncer::SyncData>;
   using OwnedTemplateURLDataVector =
       EnterpriseSearchManager::OwnedTemplateURLDataVector;
 
@@ -512,44 +496,6 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // KeyedService implementation.
   void Shutdown() override;
 
-  // syncer::SyncableService implementation.
-
-  // Waits until keywords have been loaded.
-  void WaitUntilReadyToSync(base::OnceClosure done) override;
-
-  // Returns all syncable TemplateURLs from this model as SyncData. This should
-  // include every search engine and no Extension keywords.
-  syncer::SyncDataList GetAllSyncData(syncer::DataType type) const;
-  // Process new search engine changes from Sync, merging them into our local
-  // data. This may send notifications if local search engines are added,
-  // updated or removed.
-  std::optional<syncer::ModelError> ProcessSyncChanges(
-      const base::Location& from_here,
-      const syncer::SyncChangeList& change_list) override;
-  // Merge initial search engine data from Sync and push any local changes up
-  // to Sync. This may send notifications if local search engines are added,
-  // updated or removed.
-  std::optional<syncer::ModelError> MergeDataAndStartSyncing(
-      syncer::DataType type,
-      const syncer::SyncDataList& initial_sync_data,
-      std::unique_ptr<syncer::SyncChangeProcessor> sync_processor) override;
-  void StopSyncing(syncer::DataType type) override;
-  void OnBrowserShutdown(syncer::DataType type) override;
-  base::WeakPtr<SyncableService> AsWeakPtr() override;
-  std::string GetClientTag(
-      const syncer::EntityData& entity_data) const override;
-
-  // Processes a TemplateURL change for Sync. `turl` is the TemplateURL
-  // that has been modified, and `type` is the Sync ChangeType that took place.
-  // This may send a new SyncChange to the cloud. If our model has not yet been
-  // associated with Sync, or if this is triggered by a Sync change, then this
-  // does nothing. In case local and account data are kept separate, this copies
-  // the current active value, over to both the local and the account data,
-  // thereby dual-writing the the template url upon change.
-  void ProcessTemplateURLChange(const base::Location& from_here,
-                                TemplateURL* turl,
-                                syncer::SyncChange::SyncChangeType type);
-
   // Returns a SearchTermsData which can be used to call TemplateURL methods.
   const SearchTermsData& search_terms_data() const {
     return *search_terms_data_;
@@ -558,46 +504,6 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // Calls `ApplyDefaultSearchChangeNoMetrics`. Used for testing.
   bool ApplyDefaultSearchChangeForTesting(const TemplateURLData* data,
                                           DefaultSearchManager::Source source);
-
-  // Obtains a session token, regenerating if necessary.
-  std::string GetSessionToken();
-
-  // Clears the session token. Should be called when the user clears browsing
-  // data.
-  void ClearSessionToken();
-
-  // Explicitly converts from ActiveStatus enum in TemplateURLData to enum in
-  // sync protos.
-  static sync_pb::SearchEngineSpecifics_ActiveStatus ActiveStatusToSync(
-      TemplateURLData::ActiveStatus is_active);
-
-  // Returns a SyncData with a sync representation of the search engine data
-  // from `data`.
-  static syncer::SyncData CreateSyncDataFromTemplateURLData(
-      const TemplateURLData& data);
-
-  // Creates a new heap-allocated TemplateURL* which is populated by overlaying
-  // |sync_data| atop |existing_turl|.  |existing_turl| may be NULL; if not it
-  // remains unmodified.  The caller owns the returned TemplateURL*.
-  //
-  // If the created TemplateURL is migrated in some way from out-of-date sync
-  // data, an appropriate SyncChange is added to |change_list|.  If the sync
-  // data is bad for some reason, an ACTION_DELETE change is added and the
-  // function returns NULL.
-  // `search_engine_choice_service` is used to obtain the country code (for the
-  // list of prepopulated engines).
-  static std::unique_ptr<TemplateURL>
-  CreateTemplateURLFromTemplateURLAndSyncData(
-      TemplateURLServiceClient* client,
-      const TemplateURLPrepopulateData::Resolver& prepopulate_data_resolver,
-      const SearchTermsData& search_terms_data,
-      const TemplateURL* existing_turl,
-      const syncer::SyncData& sync_data,
-      syncer::SyncChangeList* change_list);
-
-  // Returns a map mapping Sync GUIDs to pointers to syncer::SyncData.
-  static SyncDataMap CreateGUIDToSyncDataMap(
-      const syncer::SyncDataList& sync_data);
 
 #if defined(UNIT_TEST)
   void set_clock(std::unique_ptr<base::Clock> clock) {
@@ -621,42 +527,7 @@ class TemplateURLService final : public WebDataServiceConsumer,
   FRIEND_TEST_ALL_PREFIXES(TemplateURLServiceTest,
                            RepairPrepopulatedSearchEngines);
   FRIEND_TEST_ALL_PREFIXES(TemplateURLServiceTest, RepairStarterPackEngines);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithoutSeparateLocalAndAccountSearchEngines,
-      PreSyncDeletes);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithSeparateLocalAndAccountSearchEngines,
-      PreSyncDeletes);
-  FRIEND_TEST_ALL_PREFIXES(TemplateURLServiceSyncTest, MergeInSyncTemplateURL);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithoutSeparateLocalAndAccountSearchEngines,
-      ShouldLogUntouchedAutogeneratedKeywordsWhenChanged);
   FRIEND_TEST_ALL_PREFIXES(LocationBarModelTest, GoogleBaseURL);
-  FRIEND_TEST_ALL_PREFIXES(TemplateURLServiceUnitTest, SessionToken);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithSeparateLocalAndAccountSearchEngines,
-      ShouldNotSendUpdateToSyncIfAccountDataIsUnchanged);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithSeparateLocalAndAccountSearchEngines,
-      ShouldNotDualWriteUponUpdateTemplateURLVisitTime);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithSeparateLocalAndAccountSearchEngines,
-      ShouldNotDualWriteUponUpdateTemplateURLVisitTimeForLocalOnlyTemplateURL);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithSeparateLocalAndAccountSearchEngines,
-      ShouldNotDualWriteUponUpdateTemplateURLVisitTimeForAccountOnlyTemplateURL);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithSeparateLocalAndAccountSearchEngines,
-      ShouldLogUntouchedAutogeneratedKeywordsWhenChanged);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithoutSeparateLocalAndAccountSearchEngines,
-      MergeInSyncTemplateURL);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithSeparateLocalAndAccountSearchEngines,
-      MergeInSyncTemplateURL);
-  FRIEND_TEST_ALL_PREFIXES(
-      TemplateURLServiceSyncTestWithAvoidFaviconOnlyCommits,
-      ShouldNotCommitFaviconOnlyChanges);
 
   friend class InstantUnitTestBase;
   friend class Scoper;
@@ -677,35 +548,6 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // majority of keywords should only have one item.
   using KeywordToTURL =
       std::multimap<std::u16string, raw_ptr<TemplateURL, CtnExperimental>>;
-
-  // Declaration of values to be used in an enumerated histogram to tally
-  // changes to the default search provider from various entry points. In
-  // particular, we use this to see what proportion of changes are from Sync
-  // entry points, to help spot erroneous Sync activity.
-  enum DefaultSearchChangeOrigin {
-    // Various known Sync entry points.
-    DSP_CHANGE_SYNC_PREF,
-    DSP_CHANGE_SYNC_ADD,
-    DSP_CHANGE_SYNC_DELETE,
-    DSP_CHANGE_SYNC_NOT_MANAGED,
-    // "Other" origins. We differentiate between Sync and not Sync so we know if
-    // certain changes were intentionally from the system, or possibly some
-    // unintentional change from when we were Syncing.
-    DSP_CHANGE_SYNC_UNINTENTIONAL,
-    // All changes that don't fall into another category; we can't reorder the
-    // list for clarity as this would screw up stat collection.
-    DSP_CHANGE_OTHER,
-    // Changed through "Profile Reset" feature.
-    DSP_CHANGE_PROFILE_RESET,
-    // Changed by an extension through the Override Settings API.
-    DSP_CHANGE_OVERRIDE_SETTINGS_EXTENSION,
-    // New DSP during database/prepopulate data load, which was not previously
-    // in the known engine set, and with no previous value in prefs.  The
-    // typical time to see this is during first run.
-    DSP_CHANGE_NEW_ENGINE_NO_PREFS,
-    // Boundary value.
-    DSP_CHANGE_MAX,
-  };
 
   // Helper functor for FindMatchingKeywords(), for finding the range of
   // keywords which begin with a prefix.
@@ -765,18 +607,9 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // specified host and that TemplateURL has been manually modified.
   bool CanAddAutogeneratedKeywordForHost(const std::string& host) const;
 
-  // Updates the information in |existing_turl| using the information from
-  // |new_values|, but the ID for |existing_turl| is retained. Returns whether
-  // |existing_turl| was found in |template_urls_| and thus could be updated.
-  //
-  // NOTE: This should not be called with an extension keyword as there are no
-  // updates needed in that case.
-  bool Update(TemplateURL* existing_turl, const TemplateURL& new_values);
-
-  // Similar to Update(), however updates only the current active value of
-  // `existing_turl` with `new_data`. The current active value can either be the
-  // local value or the account value.
-  bool UpdateData(TemplateURL* existing_turl, TemplateURLData new_data);
+  // Replace a registered provider's fields while retaining its database ID.
+  // Extension keywords are immutable. Returns false for unregistered providers.
+  bool UpdateData(TemplateURL* existing_turl, const TemplateURLData& new_data);
 
   // Iterates through the TemplateURLs to see if one matches the visited url.
   // For each TemplateURL whose url matches the visited url
@@ -793,7 +626,7 @@ class TemplateURLService final : public WebDataServiceConsumer,
   //
   // If |newly_adding| is false, we assume that this TemplateURL was already
   // part of the model in the past, and therefore we don't need to do things
-  // like assign it an ID or notify sync.
+  // like assign it an ID.
   //
   // This function guarantees that on return the model will not have two non-
   // extension TemplateURLs with the same keyword.  If that means that it cannot
@@ -814,34 +647,12 @@ class TemplateURLService final : public WebDataServiceConsumer,
       const TemplateURLData* default_from_prefs,
       bool is_mandatory);
 
-  // Resets the sync GUID of the specified TemplateURL and persists the change
-  // to the database. This does not notify observers.
-  void ResetTemplateURLGUID(TemplateURL* url, const std::string& guid);
-
-  // Adds |sync_turl| into the local model, possibly removing or updating a
-  // local TemplateURL to make room for it. This expects |sync_turl| to be a new
-  // entry from Sync, not currently known to the local model. |sync_data| should
-  // be a SyncDataMap where the contents are entries initially known to Sync
-  // during MergeDataAndStartSyncing.
-  // Any necessary updates to Sync will be appended to |change_list|. This can
-  // include updates on local TemplateURLs, if they are found in |sync_data|.
-  // |initial_data| should be a SyncDataMap of the entries known to the local
-  // model during MergeDataAndStartSyncing. If |sync_turl| replaces a local
-  // entry, that entry is removed from |initial_data| to prevent it from being
-  // sent up to Sync.
-  // This should only be called from MergeDataAndStartSyncing.
-  void MergeInSyncTemplateURL(TemplateURL* sync_turl,
-                              const SyncDataMap& sync_data,
-                              syncer::SyncChangeList* change_list,
-                              SyncDataMap* local_data);
-
   // Goes through a vector of TemplateURLs and ensure that both the in-memory
   // and database copies have valid sync_guids. This is to fix crbug.com/102038,
   // where old entries were being pushed to Sync without a sync_guid.
   void PatchMissingSyncGUIDs(OwnedTemplateURLVector* template_urls);
 
-  // Called when `kSyncedDefaultSearchProviderGUID` or
-  // `kDefaultSearchProviderGUID` is modified.
+  // Called when `kDefaultSearchProviderGUID` is modified.
   void OnDefaultSearchProviderGUIDChanged();
 
   // Goes through a vector of TemplateURLs and sets is_active to true if it was
@@ -864,7 +675,7 @@ class TemplateURLService final : public WebDataServiceConsumer,
   //
   // This method must run BEFORE |candidate| is added to the engine list / map.
   // It would be simpler to run the algorithm AFTER |candidate| is added, but
-  // that makes extra sync updates, observer notifications, and database churn.
+  // that causes extra observer notifications and database churn.
   //
   // This method returns true if |candidate| ITSELF is rendundant.
   // But notably, this method NEVER calls Remove() on |candidate|, leaving the
@@ -953,9 +764,8 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // Whether the keywords have been loaded.
   bool loaded_ = false;
 
-  // Set when the web data service fails to load properly.  This prevents
-  // further communication with sync or writing to prefs, so we don't persist
-  // inconsistent state data anywhere.
+  // Avoid persisting inconsistent preferences if the keyword database failed
+  // to load.
   bool load_failed_ = false;
 
   // Whether Load() is disabled. True only in testing contexts.
@@ -991,40 +801,13 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // Used to retrieve the current time, in base::Time units.
   std::unique_ptr<base::Clock> clock_ = std::make_unique<base::DefaultClock>();
 
-  // Do we have an active association between the TemplateURLs and sync models?
-  // Set in MergeDataAndStartSyncing, reset in StopSyncing. While this is not
-  // set, we ignore any local search engine changes (when we start syncing we
-  // will look up the most recent values anyways).
-  bool models_associated_ = false;
-
-  // Whether we're currently processing changes from the syncer. While this is
-  // true, we ignore any local search engine changes, since we triggered them.
-  bool processing_syncer_changes_ = false;
-
   // We never want reentrancy while applying a default search engine change.
   // This can happen when deleting keyword conflicts. crbug.com/1031506
   bool applying_default_search_engine_change_ = false;
 
-  // Sync's syncer::SyncChange handler. We push all our changes through this.
-  std::unique_ptr<syncer::SyncChangeProcessor> sync_processor_;
-
-  // A set of sync GUIDs denoting TemplateURLs that have been removed from this
-  // model or the underlying KeywordWebDataService prior to
-  // MergeDataAndStartSyncing.
-  // This set is used to determine what entries from the server we want to
-  // ignore locally and return a delete command for.
-  std::set<std::string> pre_sync_deletes_;
-
-  // This is used to log the origin of changes to the default search provider.
-  // We set this value to increasingly specific values when we know what is the
-  // cause/origin of a default search change.
-  DefaultSearchChangeOrigin dsp_change_origin_ = DSP_CHANGE_OTHER;
 
   // Stores a list of callbacks to be run after TemplateURLService has loaded.
   base::OnceClosureList on_loaded_callbacks_;
-
-  // Similar to |on_loaded_callbacks_| but used for WaitUntilReadyToSync().
-  base::OnceClosure on_loaded_callback_for_sync_;
 
   // Helper class to manage the default search engine.
   DefaultSearchManager default_search_manager_;
@@ -1042,15 +825,6 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // but if no model mutation occurs, the deferred notification can be skipped.
   bool model_mutated_notification_pending_ = false;
 
-  // Session token management.
-  std::string current_token_;
-  base::TimeTicks token_expiration_time_;
-
-  // Latest deletion of default search engine, contains sync GUID of the update
-  // with deletion. Used to postpone the deletion in case the default search
-  // engine changes later. See ProcessSyncChanges() for details.
-  std::string postponed_deleted_default_engine_guid_;
-
   // TODO(b:380002162) - Remove these 2 properties when the bug is fixed.
   std::optional<regional_capabilities::CountryIdHolder>
       initial_keywords_database_country_;
@@ -1062,8 +836,6 @@ class TemplateURLService final : public WebDataServiceConsumer,
   // android.
   std::unique_ptr<TemplateUrlServiceAndroid> template_url_service_android_;
 #endif
-
-  base::WeakPtrFactory<TemplateURLService> weak_ptr_factory_{this};
 };
 
 #endif  // COMPONENTS_SEARCH_ENGINES_TEMPLATE_URL_SERVICE_H_

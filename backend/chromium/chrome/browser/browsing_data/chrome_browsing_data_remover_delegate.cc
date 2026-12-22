@@ -758,12 +758,12 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   }
 
   //////////////////////////////////////////////////////////////////////////////
-  // Zero suggest and search session token.
+  // Legacy zero-suggest cache.
   if ((remove_mask & (content::BrowsingDataRemover::DATA_TYPE_CACHE |
                       content::BrowsingDataRemover::DATA_TYPE_COOKIES)) &&
       !filter_builder->PartitionedCookiesOnly()) {
     // If there is no template service or DSE, clear the caches.
-    bool should_clear_zero_suggest_and_session_token = true;
+    bool should_clear_zero_suggest = true;
 
     auto* template_url_service =
         TemplateURLServiceFactory::GetForProfile(profile_);
@@ -774,20 +774,17 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
       // The suggest URL is used for zero suggest.
       GURL suggest_url(
           template_url_service->GetDefaultSearchProvider()->suggestions_url());
-      should_clear_zero_suggest_and_session_token =
+      should_clear_zero_suggest =
           nullable_filter.is_null() || nullable_filter.Run(suggest_url);
     }
 
     // Retain removal of suggestions persisted by older builds, without
     // constructing an autocomplete service just to empty its cache.
-    if (should_clear_zero_suggest_and_session_token &&
+    if (should_clear_zero_suggest &&
         !profile_->IsOffTheRecord()) {
       prefs->ClearPref(omnibox::kZeroSuggestCachedResults);
       prefs->ClearPref(omnibox::kZeroSuggestCachedResultsWithURL);
     }
-
-    if (should_clear_zero_suggest_and_session_token && template_url_service)
-      template_url_service->ClearSessionToken();
   }
 
   //////////////////////////////////////////////////////////////////////////////

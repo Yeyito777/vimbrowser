@@ -195,8 +195,7 @@ void RemoveDuplicatePrepopulateIDs(
     const std::vector<std::unique_ptr<TemplateURLData>>& prepopulated_urls,
     TemplateURL* default_search_provider,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
-    const SearchTermsData& search_terms_data,
-    std::set<std::string>* removed_keyword_guids) {
+    const SearchTermsData& search_terms_data) {
   DCHECK(template_urls);
   TemplateURLService::OwnedTemplateURLVector checked_urls;
 
@@ -289,9 +288,6 @@ void RemoveDuplicatePrepopulateIDs(
     for (const auto& duplicate : id_data.second.duplicates) {
       if (service) {
         service->RemoveKeyword(duplicate->id());
-        if (removed_keyword_guids) {
-          removed_keyword_guids->insert(duplicate->sync_guid());
-        }
       }
     }
   }
@@ -415,8 +411,7 @@ void MergeEnginesFromPrepopulateData(
     std::vector<std::unique_ptr<TemplateURLData>>* prepopulated_urls,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
-    const TemplateURLPrepopulateData::Resolver& template_url_data_resolver,
-    std::set<std::string>* removed_keyword_guids) {
+    const TemplateURLPrepopulateData::Resolver& template_url_data_resolver) {
   DCHECK(prepopulated_urls);
   DCHECK(template_urls);
 
@@ -425,7 +420,7 @@ void MergeEnginesFromPrepopulateData(
       template_url_data_resolver));
 
   ApplyActionsFromCurrentData(actions, service, template_urls,
-                              default_search_provider, removed_keyword_guids);
+                              default_search_provider);
 }
 
 std::pair<int, TemplateURLMergeOption> MatchIncomingPrepopulatedEntry(
@@ -561,7 +556,6 @@ void MergeEnginesFromStarterPackData(
     KeywordWebDataService* service,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
-    std::set<std::string>* removed_keyword_guids,
     TemplateURLMergeOption merge_option) {
   DCHECK(template_urls);
 
@@ -572,7 +566,7 @@ void MergeEnginesFromStarterPackData(
       &starter_pack_urls, *template_urls, merge_option));
 
   ApplyActionsFromCurrentData(actions, service, template_urls,
-                              default_search_provider, removed_keyword_guids);
+                              default_search_provider);
 }
 
 ActionsFromCurrentData CreateActionsFromCurrentStarterPackData(
@@ -639,8 +633,7 @@ void ApplyActionsFromCurrentData(
     ActionsFromCurrentData actions,
     KeywordWebDataService* service,
     TemplateURLService::OwnedTemplateURLVector* template_urls,
-    TemplateURL* default_search_provider,
-    std::set<std::string>* removed_keyword_guids) {
+    TemplateURL* default_search_provider) {
   DCHECK(template_urls);
 
   // Remove items.
@@ -655,9 +648,6 @@ void ApplyActionsFromCurrentData(
     template_urls->erase(j);
     if (service) {
       service->RemoveKeyword(template_url->id());
-      if (removed_keyword_guids) {
-        removed_keyword_guids->insert(template_url->sync_guid());
-      }
     }
   }
 
@@ -687,21 +677,12 @@ void GetSearchProvidersUsingKeywordResult(
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
     const SearchTermsData& search_terms_data,
-    WDKeywordsResult::Metadata& out_updated_keywords_metadata,
-    std::set<std::string>* removed_keyword_guids) {
+    WDKeywordsResult::Metadata& out_updated_keywords_metadata) {
   DCHECK(template_urls);
   DCHECK(template_urls->empty());
 
   for (TemplateURLData keyword : keyword_result.keywords) {
-    // Fix any duplicate encodings in the local database.  Note that we don't
-    // adjust the last_modified time of this keyword; this way, we won't later
-    // overwrite any changes on the sync server that happened to this keyword
-    // since the last time we synced.  Instead, we also run a de-duping pass on
-    // the server-provided data in
-    // TemplateURLService::CreateTemplateURLFromTemplateURLAndSyncData() and
-    // update the server with the merged, de-duped results at that time.  We
-    // still fix here, though, to correct problems in clients that have disabled
-    // search engine sync, since in that case that code will never be reached.
+    // Repair duplicate encodings without altering the modification time.
     if (DeDupeEncodings(&keyword.input_encodings) && service) {
       service->UpdateKeyword(keyword);
     }
@@ -711,8 +692,7 @@ void GetSearchProvidersUsingKeywordResult(
   out_updated_keywords_metadata = keyword_result.metadata;
   GetSearchProvidersUsingLoadedEngines(
       service, prefs, template_url_data_resolver, template_urls,
-      default_search_provider, search_terms_data, out_updated_keywords_metadata,
-      removed_keyword_guids);
+      default_search_provider, search_terms_data, out_updated_keywords_metadata);
 
   // If a data change happened, it should not cause a version downgrade.
   // Upgrades (builtin > new) or feature-related merges (builtin == new) only
@@ -729,14 +709,13 @@ void GetSearchProvidersUsingLoadedEngines(
     TemplateURLService::OwnedTemplateURLVector* template_urls,
     TemplateURL* default_search_provider,
     const SearchTermsData& search_terms_data,
-    WDKeywordsResult::Metadata& in_out_keywords_metadata,
-    std::set<std::string>* removed_keyword_guids) {
+    WDKeywordsResult::Metadata& in_out_keywords_metadata) {
   DCHECK(template_urls);
   std::vector<std::unique_ptr<TemplateURLData>> prepopulated_urls =
       template_url_data_resolver.GetPrepopulatedEngines();
   RemoveDuplicatePrepopulateIDs(service, prepopulated_urls,
                                 default_search_provider, template_urls,
-                                search_terms_data, removed_keyword_guids);
+                                search_terms_data);
 
   WDKeywordsResult::Metadata required_metadata =
       ComputeMergeEnginesRequirements(template_url_data_resolver,
@@ -745,7 +724,7 @@ void GetSearchProvidersUsingLoadedEngines(
   if (required_metadata.HasBuiltinKeywordData()) {
     MergeEnginesFromPrepopulateData(
         service, &prepopulated_urls, template_urls, default_search_provider,
-        template_url_data_resolver, removed_keyword_guids);
+        template_url_data_resolver);
   }
 
   if (required_metadata.HasStarterPackData()) {
@@ -753,7 +732,7 @@ void GetSearchProvidersUsingLoadedEngines(
         (in_out_keywords_metadata.starter_pack_version <
          template_url_starter_pack_data::GetFirstCompatibleDataVersion());
     MergeEnginesFromStarterPackData(
-        service, template_urls, default_search_provider, removed_keyword_guids,
+        service, template_urls, default_search_provider,
         (overwrite_user_edits ? TemplateURLMergeOption::kOverwriteUserEdits
                               : TemplateURLMergeOption::kDefault));
   }

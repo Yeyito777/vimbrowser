@@ -987,7 +987,6 @@ static_library("ui") {
       "views/profiles/badged_profile_photo.cc",
       "views/profiles/badged_profile_photo.h",
       "views/profiles/profile_picker_view_stubs.cc",
-      "webui/profile_helper.h",
     ]
 
     deps += [

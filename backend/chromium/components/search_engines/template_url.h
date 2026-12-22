@@ -598,18 +598,7 @@ class TemplateURLRef {
 
 // TemplateURL ----------------------------------------------------------------
 
-// A TemplateURL represents a single "search engine". It can hold two sets of
-// data: a "local" value and an "account" value. The local value is stored on
-// the device and is not synced. The account value is synced.
-//
-// When a user is signed in, a TemplateURL can have both local and account
-// values. The `data()` method provides a merged view of these two values, with
-// the more recent one taking precedence. When a search engine is modified, the
-// change is written to both the local and account values (dual-write). This
-// ensures that the change is both synced to the user's account and persists on
-// the device after sign-out.
-//
-// Upon sign-out, the account values are cleared, leaving only the local values.
+// A TemplateURL represents one search engine in this profile.
 //
 // One TemplateURL contains several TemplateURLRefs, which correspond to various
 // different capabilities (e.g. doing searches or getting suggestions), as well
@@ -663,9 +652,6 @@ class TemplateURL {
   };
 
   explicit TemplateURL(const TemplateURLData& data, Type type = NORMAL);
-  TemplateURL(const std::optional<TemplateURLData>& local_data,
-              const std::optional<TemplateURLData>& account_data,
-              Type type = NORMAL);
 
   // Constructor for extension controlled engine. |type| must be
   // NORMAL_CONTROLLED_BY_EXTENSION or OMNIBOX_API_EXTENSION.
@@ -714,7 +700,7 @@ class TemplateURL {
                           const TemplateURLData* data,
                           const SearchTermsData& search_terms_data);
 
-  const TemplateURLData& data() const;
+  const TemplateURLData& data() const { return data_; }
 
   const std::u16string& short_name() const { return data().short_name(); }
   void set_short_name(const std::u16string& short_name);
@@ -991,12 +977,7 @@ class TemplateURL {
   void ResetKeywordIfNecessary(const SearchTermsData& search_terms_data,
                                bool force);
 
-  void CopyFrom(const TemplateURL& other);
-
-  const std::optional<TemplateURLData>& GetLocalData() const;
-  const std::optional<TemplateURLData>& GetAccountData() const;
-
-  void CopyActiveValueToLocalAndAccount();
+  void SetData(const TemplateURLData& data);
 
   // Returns whether this search engine can be overridden and added to the
   // overridden keyword pref list. Should be used for engines that are created
@@ -1031,10 +1012,7 @@ class TemplateURL {
   // unavailable for this search engine.
   std::optional<std::u16string> GetBuiltinMarketingSnippet() const;
 
-  TemplateURLData& active_data();
-
-  std::optional<TemplateURLData> local_data_;
-  std::optional<TemplateURLData> account_data_;
+  TemplateURLData data_;
 
   // Contains TemplateURLRefs corresponding to the alternate URLs and the search
   // URL, in priority order: the URL at index 0 is treated as the highest

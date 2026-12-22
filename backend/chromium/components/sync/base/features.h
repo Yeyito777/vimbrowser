@@ -82,9 +82,6 @@ BASE_DECLARE_FEATURE(kSyncShowBookmarksLimitExceededError);
 BASE_DECLARE_FEATURE(kSyncEnableContactInfoDataTypeForCustomPassphraseUsers);
 BASE_DECLARE_FEATURE(kSyncEnableContactInfoDataTypeForDasherUsers);
 
-// If enabled, keeps local and account search engines separate.
-BASE_DECLARE_FEATURE(kSeparateLocalAndAccountSearchEngines);
-
 // Feature flag to replace all sync-related UI with sign-in ones.
 BASE_DECLARE_FEATURE(kReplaceSyncPromosWithSignInPromos);
 

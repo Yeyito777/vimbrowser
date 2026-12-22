@@ -38,7 +38,6 @@
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile_key.h"
-#include "chrome/browser/profiles/profile_metrics.h"
 #include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
 #include "chrome/browser/themes/theme_service.h"
@@ -97,7 +96,7 @@ profile_metrics::BrowserProfileType ComputeOffTheRecordProfileType(
     return profile_metrics::BrowserProfileType::kOtherOffTheRecordProfile;
   }
 
-  switch (profile_metrics::GetBrowserProfileType(parent_profile)) {
+  switch (parent_profile->GetBrowserProfileType()) {
     case profile_metrics::BrowserProfileType::kRegular:
       return profile_metrics::BrowserProfileType::kIncognito;
 
@@ -118,7 +117,8 @@ profile_metrics::BrowserProfileType ComputeOffTheRecordProfileType(
 OffTheRecordProfileImpl::OffTheRecordProfileImpl(
     Profile* real_profile,
     const OTRProfileID& otr_profile_id)
-    : Profile(&otr_profile_id),
+    : Profile(&otr_profile_id,
+              ComputeOffTheRecordProfileType(otr_profile_id, real_profile)),
       profile_(real_profile),
       start_time_(base::Time::Now()),
       key_(std::make_unique<ProfileKey>(profile_->GetPath(),
@@ -139,8 +139,6 @@ OffTheRecordProfileImpl::OffTheRecordProfileImpl(
 
   // Register on BrowserContext.
   user_prefs::UserPrefs::Set(this, prefs_.get());
-  profile_metrics::SetBrowserProfileType(
-      this, ComputeOffTheRecordProfileType(otr_profile_id, profile_));
 }
 
 void OffTheRecordProfileImpl::Init() {
