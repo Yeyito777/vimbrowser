@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
 #include "components/remote_cocoa/app_shim/native_widget_ns_window_host_helper.h"
 #include "components/remote_cocoa/app_shim/ns_view_ids.h"
@@ -245,6 +246,10 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   void ReorderChildViews();
 
   bool IsVisible() const { return is_visible_; }
+
+  // Lets a window that is not on screen draw until the result is destroyed, so
+  // that its contents can be copied. The window stays hidden.
+  [[nodiscard]] base::ScopedClosureRunner KeepCompositing();
   bool IsMiniaturized() const { return is_miniaturized_; }
   bool IsWindowKey() const;
   bool IsMouseCaptureActive() const { return is_mouse_capture_active_; }
@@ -568,6 +573,7 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   std::list<NativeWidgetMacEventMonitor*> event_monitors_;
 
   std::unique_ptr<ui::RecyclableCompositorMac> compositor_;
+  int compositing_holds_ = 0;
   std::unique_ptr<remote_cocoa::ScopedCGWindowID> scoped_cg_window_id_;
 
   // Properties used by Set/GetNativeWindowProperty.

@@ -709,6 +709,22 @@ void NativeWidgetMacNSWindowHost::UpdateCompositorProperties() {
                              display_.GetColorSpaces(), display_.id());
 }
 
+base::ScopedClosureRunner NativeWidgetMacNSWindowHost::KeepCompositing() {
+  if (!compositor_) {
+    return {};
+  }
+  ++compositing_holds_;
+  compositor_->Unsuspend();
+  auto release = [](base::WeakPtr<NativeWidgetMacNSWindowHost> host) {
+    if (host && !--host->compositing_holds_ && !host->is_visible_ &&
+        host->compositor_ && !display::Screen::Get()->IsHeadless()) {
+      host->compositor_->Suspend();
+    }
+  };
+  return base::ScopedClosureRunner(
+      base::BindOnce(release, weak_factory_.GetWeakPtr()));
+}
+
 void NativeWidgetMacNSWindowHost::DestroyCompositor() {
   if (layer()) {
     // LayerOwner supports a change in ownership, e.g., to animate a closing
@@ -1096,7 +1112,7 @@ void NativeWidgetMacNSWindowHost::OnVisibilityChanged(bool window_visible) {
     if (window_visible) {
       compositor_->Unsuspend();
       layer()->SchedulePaint(layer()->bounds());
-    } else {
+    } else if (!compositing_holds_) {
       compositor_->Suspend();
     }
   }

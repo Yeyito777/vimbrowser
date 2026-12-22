@@ -8,6 +8,8 @@
 
 #include <optional>
 
+#include "base/functional/callback_helpers.h"
+#include "build/build_config.h"
 #include "cef/include/views/cef_view.h"
 #include "cef/include/views/cef_window.h"
 #include "ui/color/color_id.h"
@@ -135,6 +137,12 @@ CefWindowHandle GetWindowHandle(views::Widget* widget);
 
 // Returns the platform window handle for |window|. May return nullptr.
 CefWindowHandle GetWindowHandle(gfx::NativeWindow window);
+
+#if BUILDFLAG(IS_MAC)
+// Keeps the window of |view| drawing while it is not on screen, until the
+// result is destroyed. Does not show the window.
+[[nodiscard]] base::ScopedClosureRunner KeepCompositing(gfx::NativeView view);
+#endif
 
 views::NativeWidget* CreateNativeWidget(
     views::internal::NativeWidgetDelegate* delegate,
