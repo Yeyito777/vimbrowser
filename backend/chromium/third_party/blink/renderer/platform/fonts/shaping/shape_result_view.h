@@ -24,8 +24,8 @@ class ShapeResult;
 
 // Class representing a read-only composite of views into one or more existing
 // shape results.
-// Implemented as a list of ref counted RunInfo instances and a start/end
-// offset for each, represented using the internal RunInfoPart struct.
+// Immutable parts follow the view header. Each references a traced run
+// and a range of glyphs within it.
 // This allows lines to be reference sections of the overall paragraph shape
 // results without the memory or computational overhead of a copy.
 //
@@ -108,12 +108,12 @@ class PLATFORM_EXPORT ShapeResultView final
                                  unsigned end_index);
 
   struct InitData;
-  explicit ShapeResultView(const InitData& data);
+  ShapeResultView(const InitData&, base::span<const Segment>);
   ShapeResultView(const ShapeResultView&) = delete;
   ShapeResultView& operator=(const ShapeResultView&) = delete;
   ~ShapeResultView() = default;
 
-  void Trace(Visitor* visitor) const { visitor->Trace(parts_); }
+  void Trace(Visitor* visitor) const;
 
   ShapeResult* CreateShapeResult() const;
 
@@ -266,13 +266,15 @@ class PLATFORM_EXPORT ShapeResultView final
   };
 
  private:
-  void PopulateRunInfoParts(const Segment& segment);
+  void PopulateRunInfoParts(const Segment& segment,
+                            base::span<RunInfoPart>& remaining);
 
   // Populates `parts_` and accumulates `num_characters_`, and `width_` from
   // runs in `result`.
   template <class ShapeResultType>
   void PopulateRunInfoParts(const ShapeResultType& result,
-                            const Segment& segment);
+                            const Segment& segment,
+                            base::span<RunInfoPart>& remaining);
 
   unsigned CharacterIndexOffsetForGlyphData(const RunInfoPart&) const;
 
@@ -293,11 +295,12 @@ class PLATFORM_EXPORT ShapeResultView final
 #endif  // defined(USE_SIMD_FOR_COMPUTING_GLYPH_BOUNDS)
 
   // Common signatures with ShapeResult, to templatize algorithms.
-  base::span<const RunInfoPart> RunsOrParts() const { return parts_; }
+  base::span<const RunInfoPart> RunsOrParts() const {
+    // SAFETY: The constructor records only the initialized trailing parts.
+    return UNSAFE_BUFFERS(base::span(parts_, num_parts_));
+  }
 
   unsigned StartIndexOffsetForRun() const { return char_index_offset_; }
-
-  HeapVector<RunInfoPart, 1> parts_;
 
   const unsigned start_index_;
 
@@ -316,6 +319,9 @@ class PLATFORM_EXPORT ShapeResultView final
   // Offset of the first component added to the view. Used for compatibility
   // with ShapeResult::SubRange
   const unsigned char_index_offset_;
+
+  wtf_size_t num_parts_ = 0;
+  RunInfoPart parts_[0];
 
  private:
   friend class ShapeResult;
@@ -337,8 +343,5 @@ class PLATFORM_EXPORT ShapeResultView final
 };
 
 }  // namespace blink
-
-WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(
-    blink::ShapeResultView::RunInfoPart)
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_SHAPING_SHAPE_RESULT_VIEW_H_

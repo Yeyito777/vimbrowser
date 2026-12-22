@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <memory>
 #include <numeric>
 
 #include "base/containers/adapters.h"
@@ -175,18 +176,41 @@ struct ShapeResultView::InitData {
   }
 };
 
-ShapeResultView::ShapeResultView(const InitData& data)
+ShapeResultView::ShapeResultView(const InitData& data,
+                                 base::span<const Segment> segments)
     : start_index_(data.start_index),
       direction_(static_cast<unsigned>(data.direction)),
       has_vertical_offsets_(data.has_vertical_offsets),
-      char_index_offset_(data.char_index_offset) {}
+      char_index_offset_(data.char_index_offset) {
+  // SAFETY: Both factories append data.num_parts slots. Fill them before
+  // publishing the view so concurrent GC only sees fully constructed parts.
+  auto remaining = UNSAFE_BUFFERS(base::span(parts_, data.num_parts));
+  // Segments arrive in logical order, parts are stored in visual order.
+  if (IsLtr()) {
+    for (const auto& segment : segments) {
+      PopulateRunInfoParts(segment, remaining);
+    }
+  } else {
+    for (const auto& segment : base::Reversed(segments)) {
+      PopulateRunInfoParts(segment, remaining);
+    }
+  }
+  DCHECK(remaining.empty());
+  num_parts_ = data.num_parts - remaining.size();
+}
+
+void ShapeResultView::Trace(Visitor* visitor) const {
+  for (const auto& part : RunsOrParts()) {
+    visitor->Trace(part);
+  }
+}
 
 ShapeResult* ShapeResultView::CreateShapeResult() const {
   ShapeResult* new_result = MakeGarbageCollected<ShapeResult>(
       start_index_ + char_index_offset_, num_characters_, Direction());
-  new_result->runs_.ReserveInitialCapacity(parts_.size());
+  new_result->runs_.ReserveInitialCapacity(num_parts_);
   for (const auto& part : RunsOrParts()) {
-    auto* new_run = MakeGarbageCollected<ShapeResultRun>(
+    auto* new_run = ShapeResultRun::Create(
         part.run_->font_data_.Get(), part.run_->HbDirection(),
         part.run_->canvas_rotation_, part.run_->script_, part.start_index_,
         part.NumGlyphs(), part.num_characters_);
@@ -214,7 +238,8 @@ ShapeResult* ShapeResultView::CreateShapeResult() const {
 
 template <class ShapeResultType>
 void ShapeResultView::PopulateRunInfoParts(const ShapeResultType& other,
-                                           const Segment& segment) {
+                                           const Segment& segment,
+                                           base::span<RunInfoPart>& remaining) {
   // Compute the diff of index and the number of characters from the source
   // ShapeResult and given offsets, because computing them from runs/parts can
   // be inaccurate when all characters in a run/part are missing.
@@ -268,18 +293,21 @@ void ShapeResultView::PopulateRunInfoParts(const ShapeResultType& other,
     // Adjust start_index for runs to be continuous.
     const unsigned part_start_index = run_start + range_start + index_diff;
     const unsigned part_offset = range_start;
-    parts_.emplace_back(run->GetRunInfo(), range, part_start_index, part_offset,
-                        part_characters, part_width);
+    std::construct_at(&remaining.front(), run->GetRunInfo(), range,
+                      part_start_index, part_offset, part_characters,
+                      part_width);
+    remaining = remaining.subspan(1u);
   }
 }
 
-void ShapeResultView::PopulateRunInfoParts(const Segment& segment) {
+void ShapeResultView::PopulateRunInfoParts(const Segment& segment,
+                                           base::span<RunInfoPart>& remaining) {
   if (segment.result) {
     DCHECK(!segment.view);
-    PopulateRunInfoParts(*segment.result, segment);
+    PopulateRunInfoParts(*segment.result, segment, remaining);
   } else if (segment.view) {
     DCHECK(!segment.result);
-    PopulateRunInfoParts(*segment.view, segment);
+    PopulateRunInfoParts(*segment.view, segment, remaining);
   } else {
     NOTREACHED();
   }
@@ -290,22 +318,8 @@ ShapeResultView* ShapeResultView::Create(base::span<const Segment> segments) {
   InitData data;
   data.Populate(segments);
 
-  ShapeResultView* out = MakeGarbageCollected<ShapeResultView>(data);
-  DCHECK_EQ(out->num_characters_, 0u);
-  DCHECK_EQ(out->width_, 0);
-  out->parts_.ReserveInitialCapacity(data.num_parts);
-
-  // Segments are in logical order, runs and parts are in visual order.
-  // Iterate over segments back-to-front for RTL.
-  if (out->IsLtr()) {
-    for (auto& segment : segments)
-      out->PopulateRunInfoParts(segment);
-  } else {
-    for (auto& segment : base::Reversed(segments))
-      out->PopulateRunInfoParts(segment);
-  }
-  DCHECK_EQ(data.num_parts, out->parts_.size());
-  return out;
+  return MakeGarbageCollected<ShapeResultView>(
+      AdditionalBytes(data.num_parts * sizeof(RunInfoPart)), data, segments);
 }
 
 ShapeResultView* ShapeResultView::Create(const ShapeResult* result,
@@ -328,15 +342,10 @@ ShapeResultView* ShapeResultView::Create(const ShapeResult* result) {
   InitData data;
   data.Populate(*result);
 
-  ShapeResultView* out = MakeGarbageCollected<ShapeResultView>(data);
-  DCHECK_EQ(out->num_characters_, 0u);
-  DCHECK_EQ(out->width_, 0);
-  out->parts_.ReserveInitialCapacity(data.num_parts);
-
   const Segment segment = {result, 0, std::numeric_limits<unsigned>::max()};
-  out->PopulateRunInfoParts(segment);
-  DCHECK_EQ(data.num_parts, out->parts_.size());
-  return out;
+  return MakeGarbageCollected<ShapeResultView>(
+      AdditionalBytes(data.num_parts * sizeof(RunInfoPart)), data,
+      base::span_from_ref(segment));
 }
 
 unsigned ShapeResultView::PreviousSafeToBreakOffset(unsigned index) const {
@@ -485,7 +494,7 @@ float ShapeResultView::ForEachGlyph(float initial_advance,
                                     void* context) const {
   auto total_advance = initial_advance;
 
-  for (const auto& part : parts_) {
+  for (const auto& part : RunsOrParts()) {
     if (part.HasGlyphOffsets()) {
       total_advance = ForEachGlyphImpl<true>(
           total_advance, from, to, index_offset, glyph_callback, context, part);
@@ -729,7 +738,7 @@ gfx::RectF ShapeResultView::ComputeInkBounds() const {
   gfx::RectF ink_bounds;
 
   float run_advance = 0.0f;
-  for (const auto& part : parts_) {
+  for (const auto& part : RunsOrParts()) {
     if (part.HasGlyphOffsets()) {
       if (part.run_->IsHorizontal()) {
         ComputePartInkBounds<true, true>(part, run_advance, &ink_bounds);
@@ -751,7 +760,7 @@ gfx::RectF ShapeResultView::ComputeInkBounds() const {
 
 void ShapeResultView::ExpandRangeToIncludePartialGlyphs(unsigned* from,
                                                         unsigned* to) const {
-  for (const auto& part : parts_) {
+  for (const auto& part : RunsOrParts()) {
     unsigned part_offset =
         char_index_offset_ + part.start_index_ - part.offset_;
     part.run_->ExpandRangeToIncludePartialGlyphs(

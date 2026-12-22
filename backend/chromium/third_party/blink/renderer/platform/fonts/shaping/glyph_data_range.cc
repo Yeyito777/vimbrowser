@@ -4,12 +4,13 @@
 
 #include "third_party/blink/renderer/platform/fonts/shaping/glyph_data_range.h"
 
+#include "base/numerics/safe_conversions.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/shape_result_run.h"
 
 namespace blink {
 
 GlyphDataRange::GlyphDataRange(const ShapeResultRun& run)
-    : run_(&run), size_(run.glyph_data_.size()) {}
+    : run_(&run), size_(base::checked_cast<uint16_t>(run.glyph_data_.size())) {}
 
 GlyphDataRange::GlyphDataRange(const GlyphDataRange& range,
                                const_iterator begin_glyph,
@@ -17,11 +18,12 @@ GlyphDataRange::GlyphDataRange(const GlyphDataRange& range,
     : run_(range.run_) {
   DCHECK(run_);
   CHECK_GE(begin_glyph, run_->glyph_data_.begin());
-  index_ = begin_glyph - run_->glyph_data_.begin();
+  index_ =
+      base::checked_cast<uint16_t>(begin_glyph - run_->glyph_data_.begin());
   DCHECK_GE(index_, range.index_);
   CHECK_LE(index_, run_->NumGlyphs());
   CHECK_GE(end_glyph, begin_glyph);
-  size_ = end_glyph - begin_glyph;
+  size_ = base::checked_cast<uint16_t>(end_glyph - begin_glyph);
   CHECK_LE(size_, run_->NumGlyphs() - index_);
 }
 

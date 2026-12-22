@@ -5,6 +5,9 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_SHAPING_GLYPH_DATA_RANGE_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_SHAPING_GLYPH_DATA_RANGE_H_
 
+#include <cstdint>
+#include <limits>
+
 #include "third_party/blink/renderer/platform/fonts/shaping/glyph_data.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/heap/visitor.h"
@@ -50,8 +53,11 @@ class PLATFORM_EXPORT GlyphDataRange {
                  const_iterator end);
 
   Member<const ShapeResultRun> run_;
-  wtf_size_t index_ = 0;
-  wtf_size_t size_ = 0;
+  // Both fields are relative to a single bounded HarfBuzz run.
+  static_assert(HarfBuzzRunGlyphData::kMaxGlyphs <=
+                std::numeric_limits<uint16_t>::max());
+  uint16_t index_ = 0;
+  uint16_t size_ = 0;
 };
 
 }  // namespace blink

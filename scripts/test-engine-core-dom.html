@@ -40,6 +40,136 @@ function populate(kind, n) {
   return duration;
 }
 
+function churn(n) {
+  const samples = {build:[], change:[], replace:[], drop:[]};
+  const batch = document.createDocumentFragment();
+  let sum = 0;
+  for (let pass = 0; pass < 12; ++pass) {
+    let t = performance.now();
+    for (let i = 0; i < n; ++i) {
+      const e = document.createElement('span');
+      e.className = 'line';
+      e.setAttribute('title', 'Untitled');
+      e.setAttribute('data-id', i);
+      e.textContent = 'Value ' + i;
+      batch.append(e);
+    }
+    app.append(batch);
+    samples.build.push(performance.now() - t);
+    t = performance.now();
+    for (let e = app.firstChild; e; e = e.nextSibling) {
+      e.className = 'line changed';
+      e.setAttribute('aria-selected', 'true');
+      e.removeAttribute('title');
+      e.firstChild.replaceData(0, 5, 'Changed');
+      sum += e.getAttribute('data-id').length;
+    }
+    samples.change.push(performance.now() - t);
+    t = performance.now();
+    for (let e = app.firstChild; e; e = e.nextSibling) {
+      const c = e.cloneNode(true);
+      c.setAttribute('data-indicator', 'active');
+      c.removeAttribute('aria-selected');
+      if (c.firstChild.data !== e.firstChild.data || !e.hasAttribute('aria-selected')) throw Error('detached clone');
+      batch.append(c);
+    }
+    app.replaceChildren(batch);
+    samples.replace.push(performance.now() - t);
+    t = performance.now();
+    app.replaceChildren();
+    samples.drop.push(performance.now() - t);
+  }
+  return [sum, samples];
+}
+
+// Exercise full runs, composite views, partial lines, fallback and offsets.
+const samples = [
+  'Review the office plan for Friday — café, résumé and coöperation.',
+  'تحديث المُستندات الآن • שלום עולם • localized information',
+  'नमस्ते भारत こんにちは 海景 🌱 👨‍👩‍👦 Família 💙',
+  'foo\tbar\tbaz\tffi  ffl   que\u0301bec  a\u0323\u0304',
+  'Ελληνικά — neue Überprüfung — Текущие согласования',
+  'An AVATAR inside the office filed an official office report. '.repeat(3)
+];
+function textFlow(n) {
+  app.hidden = false;
+  app.style.width = '560px';
+  const style = document.createElement('style');
+  style.textContent = 'article{font:16px/23px serif;overflow-wrap:anywhere}' +
+    'article:nth-child(6n+2){direction:rtl;text-align:justify}' +
+    'article:nth-child(6n+4){white-space:pre-wrap;tab-size:4}' +
+    'article:nth-child(6n+5){letter-spacing:.3px}' +
+    'article:nth-child(6n+6)::first-line{font-weight:bold}';
+  document.head.append(style);
+  const start = performance.now();
+  const batch = document.createDocumentFragment();
+  for (let i = 0; i < n; ++i) {
+    const row = document.createElement('article');
+    row.append(samples[i % samples.length] + ' #' + i);
+    batch.append(row);
+  }
+  app.append(batch);
+  verify(app.offsetHeight >= 23 * n, 'line count');
+  return performance.now() - start;
+}
+
+function reflow() {
+  const metrics = [], times = [];
+  for (const width of [330,560,330,560,330,560]) {
+    const t = performance.now();
+    app.style.width = width + 'px';
+    const height = app.offsetHeight;
+    times.push(performance.now() - t);
+    const ranges = [];
+    for (const row of Array.from(app.children).slice(0, 6)) {
+      const text = row.firstChild, range = new Range();
+      range.setStart(text, 2);
+      range.setEnd(text, text.length - 1);
+      ranges.push([...range.getClientRects()].map(rect));
+    }
+    metrics.push([height, ranges]);
+  }
+  verify(JSON.stringify(metrics[0]) === JSON.stringify(metrics[4]), 'narrow line stability');
+  verify(JSON.stringify(metrics[1]) === JSON.stringify(metrics[5]), 'wide line stability');
+  for (let i = 0; i < app.children.length; i += 3) {
+    const e = app.children[i];
+    e.firstChild.replaceData(0, 2, 'Δ א');
+    e.style.letterSpacing = '1px';
+  }
+  return [times, [metrics[0], metrics[1], app.offsetHeight]];
+}
+
+function shapedGraphics() {
+  app.innerHTML = '<canvas width="560" height="180"></canvas>' +
+    '<svg width="550" height="60"><text x="3" y="30" textLength="400" lengthAdjust="spacingAndGlyphs">' +
+    'Office <tspan>ABC é</tspan> שלום العربية 100</text></svg>' +
+    '<div style="height:130px;writing-mode:vertical-rl">abc 世界 العربية 123 mixed 縦書き</div>' +
+    '<math><mrow><mo>(</mo><mfrac><mi>abcdef</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mfrac><mo>)</mo></mrow></math>';
+  const ctx = app.firstChild.getContext('2d');
+  ctx.font = '18px serif';
+  const metrics = samples.map((s, i) => {
+    ctx.direction = i === 1 ? 'rtl' : 'ltr';
+    ctx.fillText(s, i === 1 ? 555 : 5, i * 28 + 22, 540);
+    const m = ctx.measureText(s);
+    return [m.width, m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent];
+  });
+  const svg = app.querySelector('text');
+  const points = Array.from({length:svg.getNumberOfChars()}, (_,i) => {
+    const p = svg.getStartPositionOfChar(i);
+    return [p.x, p.y];
+  });
+  for (const s of ['i'.repeat(40000), 'ש'.repeat(36000), 'a' + '\u0301'.repeat(40000)]) {
+    const wide = app.appendChild(document.createElement('div'));
+    wide.style.cssText = 'white-space:pre;overflow:hidden;text-overflow:ellipsis';
+    wide.textContent = s;
+    const range = new Range();
+    range.setStart(wide.firstChild, 32763);
+    range.setEnd(wide.firstChild, 32775);
+    metrics.push([wide.scrollWidth, rect(range.getBoundingClientRect())]);
+  }
+  return [metrics, points, rect(app.querySelector('math').getBoundingClientRect())];
+}
+
 function inbox(n) {
   const start = performance.now();
   const batch = document.createDocumentFragment();
