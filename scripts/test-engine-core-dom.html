@@ -82,6 +82,42 @@ function churn(n) {
   return [sum, samples];
 }
 
+// Interleave mounted paragraphs and nested panels as in a route change.
+// Force layout after each edit, but leave GC to the renderer during tracing.
+function layoutChurn(n, passes = 12) {
+  const times = {build:[], change:[], drop:[]};
+  let sum = 0;
+  for (let pass = 0; pass < passes; ++pass) {
+    const text = pass % 2 === 1;
+    let t = performance.now();
+    if (text) textFlow(n);
+    else gridPanels(n, true);
+    sum += app.offsetHeight;
+    times.build.push(performance.now() - t);
+    t = performance.now();
+    app.style.width = '390px';
+    for (let i = 0; i < app.children.length; i += 3) {
+      const card = app.children[i];
+      if (text) {
+        card.firstChild.replaceData(0, 2, '한국 A');
+        card.style.letterSpacing = '.33px';
+      } else {
+        card.lastChild.children[1].textContent += ' next week';
+        card.lastChild.style.gridTemplateColumns = '4em 1fr 3em';
+      }
+    }
+    sum += app.offsetHeight;
+    times.change.push(performance.now() - t);
+    t = performance.now();
+    app.replaceChildren();
+    app.removeAttribute('style');
+    document.head.lastElementChild.remove();  // Stylesheet from this builder.
+    verify(app.offsetHeight === 0, 'empty after route change');
+    times.drop.push(performance.now() - t);
+  }
+  return [sum, times];
+}
+
 // Exercise full runs, composite views, partial lines, fallback and offsets.
 const samples = [
   'Review the office plan for Friday — café, résumé and coöperation.',
@@ -376,7 +412,7 @@ function gridEdges() {
 
 // A live change to inherited area names must invalidate both axes of a
 // subgrid, even when each track keeps the same size and the nodes stay put.
-function gridNames() {
+function gridNames(depth) {
   app.hidden = false;
   const grid = app.appendChild(document.createElement('div'));
   grid.style.cssText = 'display:grid;inline-size:320px;block-size:160px;' +
@@ -384,7 +420,11 @@ function gridNames() {
   const child = grid.appendChild(document.createElement('div'));
   child.style.cssText = 'display:grid;grid-area:1/1/-1/-1;' +
     'grid-template-columns:subgrid;grid-template-rows:subgrid';
-  const item = child.appendChild(document.createElement('span'));
+  let parent = child;
+  for (let level = 1; level < depth; ++level) {
+    parent = parent.appendChild(child.cloneNode(false));
+  }
+  const item = parent.appendChild(document.createElement('span'));
   item.style.gridArea = 'subject';
   const metrics = [];
   for (const mode of ['horizontal-tb','vertical-rl']) {
@@ -399,10 +439,10 @@ function gridNames() {
       const first = read(original);
       const other = read('"d b" "c subject"');
       item.remove();
-      child.append(item);
+      parent.append(item);
       const fresh = rect(item.getBoundingClientRect());
       const restored = read(original);
-      metrics.push({mode, dir, first, other, fresh, restored});
+      metrics.push({depth, mode, dir, first, other, fresh, restored});
     }
   }
   grid.remove();

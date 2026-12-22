@@ -14,7 +14,8 @@ The CDP counters include the old script's second refresh at 300 ms.
 Use --shader-off for the original fixture without color overrides. Use --dom
 to run the shader-disabled DOM, selection and accessibility comparison instead.
 Use --churn for repeated creation, editing, cloning and deletion of hidden
-DOM subtrees. Tracing records natural renderer MinorGC and MajorGC events,
+DOM subtrees. For visible grid/text creation, editing and teardown, use
+--layout-churn --rows 500. Tracing records natural MinorGC and MajorGC events,
 excluding the forced collections used for the live heap measurements.
 Both runs of a pair need identical options. The hidden probes isolate DOM
 storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
@@ -411,11 +412,14 @@ def test(ws, args, env, browser_pid):
         return out
 
     def churn():
+        if args.churn == 'layoutChurn':
+            # Warm up the template contents document outside the measurement.
+            js('layoutChurn(2, 2)')
         out = {'empty': snapshot()}
         renderers = renderer_memory(browser_pid)
         events = []
         call('Tracing.start', transferMode='ReportEvents', categories='devtools.timeline,v8')
-        checksum, samples = js(f'churn({args.rows})')
+        checksum, samples = js(f'{args.churn}({args.rows})')
         call('Tracing.end')
         while True:
             message = json.loads(ws.recv())
@@ -580,7 +584,7 @@ def test(ws, args, env, browser_pid):
         js('paint()')
         assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
     if args.grid_names:
-        cases = js('gridNames()')
+        cases = js('[...gridNames(1), ...gridNames(2)]')
         for case in cases:
             first, other = case['first'], case['other']
             if (first[0] == other[0] or first[1] == other[1] or
@@ -639,7 +643,8 @@ def main():
     mode.add_argument('--shader-cycle', action='store_true')
     mode.add_argument('--shader-off', action='store_true')
     mode.add_argument('--dom', action='store_true')
-    mode.add_argument('--churn', action='store_true')
+    mode.add_argument('--churn', action='store_const', const='churn')
+    mode.add_argument('--layout-churn', dest='churn', action='store_const', const='layoutChurn')
     mode.add_argument('--grid-names', action='store_true')
     mode.add_argument('--population', choices=(
         'bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow',
