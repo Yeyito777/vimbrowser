@@ -53,10 +53,11 @@ source_set("browser") {
     precompiled_source = "//content/browser/renderer_host/render_process_host_impl.h"
   }
 
-  # Only the public target should depend on this. All other targets (even
-  # internal content ones) should depend on the public one.
+  # The embedded host uses frame and navigation internals directly. Other
+  # clients should depend on the public browser target.
   visibility = [
     ":for_content_tests",  # See top of //content/BUILD.gn for why.
+    "//cef:libcef_static",
     "//content/app:*",
     "//content/public/browser:browser_sources",
     "//content/test/fuzzer:ad_auction_headers_util_fuzzer",

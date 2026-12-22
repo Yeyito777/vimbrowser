@@ -37,7 +37,10 @@ if (is_ios && target_platform == "iphoneos") {
 # in between browser and child. Otherwise it would require many "nogncheck"
 # annotations that would both be useless and add noise.
 source_set("content_main_runner_app") {
-  visibility = [ ":app" ]
+  visibility = [
+    ":app",
+    "//cef:libcef_static",  # Calls ShutdownOnUIThread before stopping the UI.
+  ]
   check_includes = false
 
   sources = [

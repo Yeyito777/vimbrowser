@@ -109,6 +109,7 @@ if (( backend )); then
     export PATH="$PWD/backend/depot_tools:$PATH" DEPOT_TOOLS_UPDATE=0
     cd backend/chromium
     out=${out#backend/chromium/}
+    run gn check "$out" --root-pattern=//:vimbrowser '//cef/*'
     trap 'gn gen "$out" --root-pattern=//:vimbrowser' EXIT
     run gn gen "$out" --root-pattern=//:vimbrowser --root-pattern=//:vimbrowser_checks
     run autoninja -C "$out" -j "${JOBS:-8}" vimbrowser_checks

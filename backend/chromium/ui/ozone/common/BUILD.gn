@@ -58,6 +58,7 @@ source_set("common") {
 
   visibility = [
     ":*",
+    "//cef:libcef_static",  # BitmapCursor for the non-X11 cursor path.
     "//ui/ozone/platform/*",
   ]
 

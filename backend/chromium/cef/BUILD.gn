@@ -337,9 +337,19 @@ source_set("libcef_static_unittested") {
   ]
 }
 
-#
-# libcef_static target.
-#
+# Blink compiles the implementation with its internal headers. Expose just the
+# declarations to CEF, without a dependency on the whole controller target.
+source_set("blink_glue_headers") {
+  visibility = [
+    ":libcef_static",
+    "//third_party/blink/renderer/controller",
+  ]
+  sources = [ "libcef/renderer/blink_glue.h" ]
+  deps = [
+    "//third_party/blink/public:blink_headers",
+    "//v8:v8_headers",
+  ]
+}
 
 source_set("libcef_static") {
   sources = includes_common + gypi_paths.autogen_cpp_includes + [
@@ -675,7 +685,9 @@ source_set("libcef_static") {
   ]
 
   deps = [
+    ":blink_glue_headers",
     ":cef_make_headers",
+    ":cef_strings",
     ":libcef_static_unittested",
     "libcef/common/mojom",
 
@@ -688,26 +700,38 @@ source_set("libcef_static") {
     "//chrome:strings",
     "//chrome/browser:flags",
     "//chrome/browser:vimbrowser_host",
+    "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/devtools",
+    "//chrome/browser/hang_monitor",
+    "//chrome/browser/picture_in_picture",
+    "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/search_engines",
+    "//chrome/browser/themes",
     "//chrome/browser/ui",
+    "//chrome/browser/ui/page_action:icon_type",
+    "//chrome/browser/ui/permission_bubble",
     "//chrome/common:buildflags",
     "//components/certificate_transparency",
     "//components/component_updater",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/common",
     "//components/crx_file",
+    "//components/embedder_support",
+    "//components/find_in_page",
     "//components/google/core/common",
     "//components/infobars/content",
+    "//components/javascript_dialogs",
+    "//components/keep_alive_registry",
     "//components/keyed_service/content",
     "//components/keyed_service/core",
+    "//components/language/core/browser",
     "//components/navigation_interception",
-    "//components/webui/flags",
     "//components/network_session_configurator/common",
     "//components/pdf/browser",
     "//components/pdf/common:constants",
     "//components/pdf/common:util",
     "//components/pdf/renderer",
+    "//components/performance_manager",
     "//components/plugins/renderer",
     "//components/pref_registry",
     "//components/proxy_config",
@@ -717,6 +741,11 @@ source_set("libcef_static") {
     "//components/version_info",
     "//components/viz/service",
     "//components/web_cache/renderer",
+    "//components/webapps/isolated_web_apps:scheme",
+    "//components/webui/flags",
+    "//components/zoom",
+    "//content/app:content_main_runner_app",
+    "//content/browser",
     "//content/public/app",
     "//content/public/browser",
     "//content/public/child",
@@ -747,7 +776,9 @@ source_set("libcef_static") {
     "//third_party/zlib:minizip",
     "//third_party/zlib/google:zip",
     "//ui/base",
+    "//ui/base:ozone_buildflags",
     "//ui/base/ime",
+    "//ui/content_accelerators",
     "//ui/events",
     "//ui/events:events_base",
     "//ui/gfx",
@@ -755,6 +786,7 @@ source_set("libcef_static") {
     "//ui/gfx/ipc",
     "//ui/gfx/ipc/geometry",
     "//ui/gl",
+    "//ui/shell_dialogs",
     "//ui/strings",
     "//ui/views",
     "//ui/views/controls/webview",
@@ -787,7 +819,11 @@ source_set("libcef_static") {
           "libcef/common/util_linux.h",
         ]
 
-    deps += [ "//third_party/fontconfig" ]
+    deps += [
+      "//third_party/fontconfig",
+      "//ui/linux:display_server_utils",
+      "//ui/ozone/common",
+    ]
 
     if (ozone_platform_x11) {
       sources += [
@@ -834,7 +870,14 @@ source_set("libcef_static") {
   }
 
   if (ozone_platform_x11) {
-    deps += [ "//ui/events/devices/x11" ]
+    deps += [
+      "//ui/base/x",
+      "//ui/events/devices/x11",
+      "//ui/events/keycodes:xkb",
+      "//ui/events/platform/x11",
+      "//ui/gfx/x",
+      "//ui/ozone/platform/x11",
+    ]
   }
 
   if (v8_use_external_startup_data && use_v8_context_snapshot) {
@@ -1213,7 +1256,7 @@ action("make_colorids_header") {
 
 # Generate pack files and associated CEF header files.
 group("cef_make_headers") {
-  deps = [
+  public_deps = [
     ":make_api_versions_header",
     ":make_colorids_header",
     ":make_config_header",
@@ -1239,11 +1282,9 @@ libcef_sources_common =
     ]
 
 libcef_deps_common = [
+  ":cef_make_headers",
   ":libcef_static",
-  ":make_pack_header_resources",
-  ":make_pack_header_strings",
-  ":make_pack_header_command_ids",
-  ":make_api_versions_header",
+  "//ui/base:ozone_buildflags",
 ]
 
 if (is_mac) {

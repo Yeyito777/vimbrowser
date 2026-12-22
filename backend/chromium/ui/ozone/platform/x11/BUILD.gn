@@ -6,7 +6,10 @@ import("//build/config/chromeos/ui_mode.gni")
 import("//gpu/vulkan/features.gni")
 import("//ui/base/ui_features.gni")
 
-visibility = [ "//ui/ozone/*" ]
+visibility = [
+  "//cef:libcef_static",  # CEF selects its message loop before X11 startup.
+  "//ui/ozone/*",
+]
 
 assert(is_linux || is_chromeos)
 

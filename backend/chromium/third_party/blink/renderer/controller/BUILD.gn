@@ -69,12 +69,12 @@ component("controller") {
     "performance_manager/v8_worker_memory_reporter.h",
   ]
 
-  sources += [
-    "//cef/libcef/renderer/blink_glue.cc",
-    "//cef/libcef/renderer/blink_glue.h",
-  ]
+  sources += [ "//cef/libcef/renderer/blink_glue.cc" ]
   configs += [ "//cef/libcef/features:config" ]
-  deps += [ "//cef/libcef/features:deps" ]
+  deps += [
+    "//cef:blink_glue_headers",
+    "//cef/libcef/features:deps",
+  ]
 
   if (is_linux || is_chromeos) {
     sources += [
