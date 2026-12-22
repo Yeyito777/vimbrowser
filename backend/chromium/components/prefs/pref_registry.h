@@ -124,7 +124,7 @@ class COMPONENTS_PREFS_EXPORT PrefRegistry
   // A map of pref name to a bitmask of PrefRegistrationFlags.
   PrefRegistrationFlagsMap registration_flags_;
 
-  // A map of pref name to its registered type.
+  // Only semantic types that differ from the implicit kOther need an entry.
   using PrefRegistrationTypeMap =
       absl::flat_hash_map<std::string, RegisteredPrefType>;
   PrefRegistrationTypeMap registration_types_;

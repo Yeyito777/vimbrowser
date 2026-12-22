@@ -89,7 +89,10 @@ void PrefRegistry::RegisterPreference(std::string_view path,
     registration_flags_.insert_or_assign(path, flags);
   }
 
-  registration_types_.insert_or_assign(path, type);
+  // The defaults store already records registration for ordinary prefs.
+  if (type != RegisteredPrefType::kOther) {
+    registration_types_.insert_or_assign(path, type);
+  }
 
   OnPrefRegistered(path, flags);
 }
