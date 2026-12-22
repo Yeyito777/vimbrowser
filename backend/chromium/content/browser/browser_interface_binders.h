@@ -5,7 +5,13 @@
 #ifndef CONTENT_BROWSER_BROWSER_INTERFACE_BINDERS_H_
 #define CONTENT_BROWSER_BROWSER_INTERFACE_BINDERS_H_
 
+#include <string>
+#include <vector>
+
+#include "base/memory/scoped_refptr.h"
+
 namespace mojo {
+class GenericPendingReceiver;
 class BinderMap;
 template <typename>
 class BinderMapWithContext;
@@ -36,12 +42,22 @@ namespace internal {
 // This mechanism will replace interface registries and binders used for
 // handling InterfaceProvider's GetInterface() calls (see crbug.com/718652).
 
-// Registers the handlers for interfaces requested by frames.
-void PopulateBinderMap(RenderFrameHostImpl* host, mojo::BinderMap* map);
-void PopulateBinderMapWithContext(
-    RenderFrameHostImpl* host,
-    mojo::BinderMapWithContext<RenderFrameHost*>* map);
-RenderFrameHost* GetContextForHost(RenderFrameHostImpl* host);
+// Frame registrations contain no frame or document state. Each profile owns
+// one registry per capability set. The broker always passes the requesting
+// frame when dispatching and keeps its own prerender and preview policies.
+class FrameBinders final {
+ public:
+  explicit FrameBinders(RenderFrameHostImpl* host);
+  ~FrameBinders();
+
+  bool TryBind(RenderFrameHostImpl* host,
+               mojo::GenericPendingReceiver* receiver);
+  void GetInterfacesForTesting(std::vector<std::string>& out);
+
+ private:
+  struct Registry;
+  scoped_refptr<Registry> registry_;
+};
 
 // Registers the handlers for interfaces requested by dedicated workers.
 void PopulateBinderMap(DedicatedWorkerHost* host, mojo::BinderMap* map);

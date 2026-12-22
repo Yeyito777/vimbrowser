@@ -7,20 +7,12 @@
 #include <memory>
 #include <utility>
 
-#include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
-#include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/segmentation_platform/segmentation_platform_service_factory.h"
 #include "chrome/browser/ui/webid/account_selection_view.h"
 #include "chrome/browser/webid/identity_provider_permission_request.h"
 #include "components/favicon/content/content_favicon_driver.h"
 #include "components/favicon/core/favicon_driver.h"
 #include "components/permissions/permission_request_manager.h"
-#include "components/segmentation_platform/public/constants.h"
-#include "components/segmentation_platform/public/features.h"
-#include "components/segmentation_platform/public/result.h"
-#include "components/segmentation_platform/public/segmentation_platform_service.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/webid/federated_embedder_login_request.h"
 #include "content/public/browser/webid/identity_credential_source.h"
@@ -35,25 +27,8 @@
 #endif
 
 IdentityDialogController::IdentityDialogController(
-    content::WebContents* rp_web_contents,
-    segmentation_platform::SegmentationPlatformService* service)
-    : rp_web_contents_(rp_web_contents),
-      segmentation_platform_service_(service) {
-  Profile* profile = Profile::FromBrowserContext(
-      rp_web_contents_->GetPrimaryMainFrame()->GetBrowserContext());
-  if (!base::FeatureList::IsEnabled(
-          segmentation_platform::features::kSegmentationPlatformFedCmUser)) {
-    return;
-  }
-  if (profile->IsOffTheRecord()) {
-    return;
-  }
-
-  if (!segmentation_platform_service_) {
-    segmentation_platform_service_ = segmentation_platform::
-        SegmentationPlatformServiceFactory::GetForProfile(profile);
-  }
-}
+    content::WebContents* rp_web_contents)
+    : rp_web_contents_(rp_web_contents) {}
 
 IdentityDialogController::~IdentityDialogController() = default;
 
@@ -65,21 +40,6 @@ int IdentityDialogController::GetBrandIconMinimumSize(
 int IdentityDialogController::GetBrandIconIdealSize(
     blink::mojom::RpMode rp_mode) {
   return AccountSelectionView::GetBrandIconIdealSize(rp_mode);
-}
-
-void IdentityDialogController::ShouldShowAccountsPassiveDialog(
-    ShouldShowAccountsPassiveDialogCallback cb) {
-  // If widget mode and segmentation platform feature flag is enabled, make the
-  // call to segmentation platform service for a UI volume recommendation.
-  if (base::FeatureList::IsEnabled(
-          segmentation_platform::features::kSegmentationPlatformFedCmUser)) {
-    RequestUiVolumeRecommendation(
-        base::BindOnce(&IdentityDialogController::
-                           OnRequestUiVolumeRecommendationResultReceived,
-                       weak_ptr_factory_.GetWeakPtr(), std::move(cb)));
-    return;
-  }
-  std::move(cb).Run(true);
 }
 
 bool IdentityDialogController::ShowAccountsDialog(
@@ -341,8 +301,6 @@ void IdentityDialogController::OnAccountSelected(
   }
   CHECK(on_account_selection_);
 
-  CollectTrainingData(UserAction::kSuccess);
-
   // We only allow dismiss after account selection on active modes and not on
   // passive mode.
   // TODO(crbug.com/335886093): Figure out whether users can cancel after
@@ -361,15 +319,6 @@ void IdentityDialogController::OnDismiss(DismissReason dismiss_reason) {
   // to null.
   if (!on_dismiss_) {
     return;
-  }
-
-  if (did_show_ui_) {
-    if (dismiss_reason == DismissReason::kCloseButton ||
-        dismiss_reason == DismissReason::kSwipe) {
-      CollectTrainingData(UserAction::kClosed);
-    } else {
-      CollectTrainingData(UserAction::kIgnored);
-    }
   }
 
   on_account_selection_.Reset();
@@ -413,7 +362,6 @@ content::WebContents* IdentityDialogController::ShowModalDialog(
     return nullptr;
   }
 
-  did_invoke_show_ui_ = true;
   did_show_ui_ = true;
   content::webid::FederatedEmbedderLoginRequest* embedder_login_request =
       content::webid::FederatedEmbedderLoginRequest::Get(rp_web_contents_);
@@ -492,111 +440,11 @@ bool IdentityDialogController::TrySetAccountView() {
   return true;
 }
 
-void IdentityDialogController::RequestUiVolumeRecommendation(
-    segmentation_platform::ClassificationResultCallback callback) {
-  if (!segmentation_platform_service_) {
-    segmentation_platform::ClassificationResult result(
-        segmentation_platform::PredictionStatus::kFailed);
-    std::move(callback).Run(result);
-    return;
-  }
-
-  segmentation_platform::PredictionOptions prediction_options;
-  prediction_options.on_demand_execution = true;
-  scoped_refptr<segmentation_platform::InputContext> input_context =
-      base::MakeRefCounted<segmentation_platform::InputContext>();
-  webid::FedCmClickthroughRateMetadata metadata =
-      GetFedCmClickthroughRateMetadata();
-  input_context->metadata_args.emplace(
-      segmentation_platform::kFedCmHost,
-      segmentation_platform::processing::ProcessedValue(
-          rp_web_contents_->GetLastCommittedURL().GetHost()));
-  input_context->metadata_args.emplace(
-      segmentation_platform::kFedCmUrl,
-      segmentation_platform::processing::ProcessedValue(
-          rp_web_contents_->GetLastCommittedURL()));
-  input_context->metadata_args.emplace(
-      segmentation_platform::kFedCmPerPageLoadClickthroughRate,
-      segmentation_platform::processing::ProcessedValue(
-          metadata.per_page_load_clickthrough_rate()));
-  input_context->metadata_args.emplace(
-      segmentation_platform::kFedCmPerClientClickthroughRate,
-      segmentation_platform::processing::ProcessedValue(
-          metadata.per_client_clickthrough_rate()));
-  input_context->metadata_args.emplace(
-      segmentation_platform::kFedCmPerImpressionClickthroughRate,
-      segmentation_platform::processing::ProcessedValue(
-          metadata.per_impression_clickthrough_rate()));
-  input_context->metadata_args.emplace(
-      segmentation_platform::kFedCmLikelyToSignin,
-      segmentation_platform::processing::ProcessedValue(
-          metadata.likely_to_signin()));
-  input_context->metadata_args.emplace(
-      segmentation_platform::kFedCmLikelyInsufficientData,
-      segmentation_platform::processing::ProcessedValue(
-          metadata.likely_insufficient_data()));
-  segmentation_platform_service_->GetClassificationResult(
-      segmentation_platform::kFedCmUserKey, prediction_options, input_context,
-      std::move(callback));
-}
-
-void IdentityDialogController::OnRequestUiVolumeRecommendationResultReceived(
-    ShouldShowAccountsPassiveDialogCallback cb,
-    const segmentation_platform::ClassificationResult&
-        ui_volume_recommendation) {
-  training_request_id_ = ui_volume_recommendation.request_id;
-
-  // Default to showing loud UI if the prediction fails for any reason.
-  if (ui_volume_recommendation.status !=
-          segmentation_platform::PredictionStatus::kSucceeded ||
-      ui_volume_recommendation.ordered_labels[0] == "FedCmUserLoud") {
-    std::move(cb).Run(true);
-    return;
-  }
-
-  // TODO(crbug.com/380416872): Integrate with quiet UI. Until then, dismiss the
-  // UI.
-  std::move(cb).Run(false);
-}
-
-void IdentityDialogController::CollectTrainingData(UserAction user_action) {
-  if (!training_request_id_.has_value() || !segmentation_platform_service_) {
-    return;
-  }
-
-  ukm::SourceId source_id =
-      (rp_web_contents_ && rp_web_contents_->GetPrimaryMainFrame())
-          ? rp_web_contents_->GetPrimaryMainFrame()->GetPageUkmSourceId()
-          : ukm::kInvalidSourceId;
-
-  segmentation_platform::TrainingLabels training_labels;
-  base::UmaHistogramEnumeration("Blink.FedCm.SegmentationPlatform.UserAction",
-                                user_action);
-  training_labels.output_metric =
-      std::make_pair("Blink.FedCm.SegmentationPlatform.UserAction",
-                     static_cast<base::HistogramBase::Sample32>(user_action));
-
-  segmentation_platform_service_->CollectTrainingData(
-      segmentation_platform::proto::SegmentId::
-          OPTIMIZATION_TARGET_SEGMENTATION_FEDCM_USER,
-      *training_request_id_, source_id, training_labels, base::DoNothing());
-  training_request_id_ = std::nullopt;
-  segmentation_platform_service_ = nullptr;
-}
-
-webid::FedCmClickthroughRateMetadata
-IdentityDialogController::GetFedCmClickthroughRateMetadata() {
-  // vimbrowser: no optimization guide hints; no clickthrough-rate data.
-  return webid::FedCmClickthroughRateMetadata();
-}
-
-
 bool IdentityDialogController::ShouldShowFedCmUi() {
   // vimbrowser: the actor is removed; no actor task ever hides the UI.
   return true;
 }
 
 void IdentityDialogController::DidInvokeShowUi() {
-  did_invoke_show_ui_ = true;
   did_show_ui_ |= ShouldShowFedCmUi();
 }

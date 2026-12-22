@@ -29,10 +29,6 @@ class Profile;
 class ScopedProfileKeepAlive;
 class WebappRegistry;
 
-namespace base {
-class WaitableEvent;
-}
-
 namespace content {
 class BrowserContext;
 }
@@ -179,13 +175,6 @@ class ChromeBrowsingDataRemoverDelegate
 
   // A helper method that checks if time period is for "all time".
   bool IsForAllTime() const;
-
-
-#if BUILDFLAG(ENABLE_PLUGINS)
-  // Called when plugin data has been cleared. Invokes NotifyIfDone.
-  void OnWaitableEventSignaled(base::OnceClosure done,
-                               base::WaitableEvent* waitable_event);
-#endif
 
   // The profile for which the data will be deleted.
   raw_ptr<Profile> profile_;

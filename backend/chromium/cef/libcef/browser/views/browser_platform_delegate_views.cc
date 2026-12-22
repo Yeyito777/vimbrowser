@@ -20,7 +20,7 @@ CefBrowserPlatformDelegateViews::CefBrowserPlatformDelegateViews(
   if (browser_view) {
     SetBrowserView(browser_view);
   }
-  native_delegate_->set_windowless_handler(this);
+  native_delegate_->set_view_host(this);
 }
 
 void CefBrowserPlatformDelegateViews::SetBrowserView(
@@ -92,18 +92,6 @@ void CefBrowserPlatformDelegateViews::RenderViewReady() {
   native_delegate_->RenderViewReady();
 }
 
-bool CefBrowserPlatformDelegateViews::HasFpsSample() const {
-  return native_delegate_->HasFpsSample();
-}
-
-double CefBrowserPlatformDelegateViews::GetCurrentFps() const {
-  return native_delegate_->GetCurrentFps();
-}
-
-double CefBrowserPlatformDelegateViews::GetCompositorRefreshRate() const {
-  return native_delegate_->GetCompositorRefreshRate();
-}
-
 bool CefBrowserPlatformDelegateViews::IsCurrentlyAudible() const {
   return native_delegate_->IsCurrentlyAudible();
 }
@@ -172,11 +160,6 @@ void CefBrowserPlatformDelegateViews::SendMouseWheelEvent(
     int deltaX,
     int deltaY) {
   native_delegate_->SendMouseWheelEvent(event, deltaX, deltaY);
-}
-
-void CefBrowserPlatformDelegateViews::SendTouchEvent(
-    const CefTouchEvent& event) {
-  native_delegate_->SendTouchEvent(event);
 }
 
 void CefBrowserPlatformDelegateViews::SetFocus(bool setFocus) {

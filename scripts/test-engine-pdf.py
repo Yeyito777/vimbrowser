@@ -26,8 +26,36 @@ READY = """window.viewer?.loadProgress_ === 100 &&
     !viewer.browserApi.getStreamInfo().allowLocalFiles &&
     !window.chrome?.tabs && !window.chrome?.pdfViewerPrivate"""
 
+# HTML exposes fixed compatibility aliases. A plugin's own MIME wrappers refer
+# back to that alias, while navigator.mimeTypes refers to the first plugin.
+PDF_ALIASES = """(() => {
+    const types = ['application/pdf', 'text/pdf'];
+    const names = ['PDF Viewer', 'Chrome PDF Viewer', 'Chromium PDF Viewer',
+                   'Microsoft Edge PDF Viewer', 'WebKit built-in PDF'];
+    const m = navigator.mimeTypes, p = navigator.plugins;
+    const valid = (mime, type, plugin) => mime?.type === type &&
+        mime.suffixes === 'pdf' && mime.description === 'Portable Document Format' &&
+        mime.enabledPlugin === plugin;
+    return navigator.pdfViewerEnabled && navigator.plugins === p &&
+        navigator.mimeTypes === m && p.length === 5 && m.length === 2 &&
+        Object.keys(p).join() === '0,1,2,3,4' && Object.keys(m).join() === '0,1' &&
+        p.item(5) === null && m.item(2) === null && p.namedItem('unknown') === null &&
+        !('application/x-google-chrome-pdf' in m) &&
+        m.namedItem('application/x-google-chrome-pdf') === null &&
+        names.every((name, i) => {
+            const plugin = p.item(i);
+            return plugin?.name === name && plugin === p[i] && plugin === p[name] &&
+                plugin === p.namedItem(name) && plugin.filename === 'internal-pdf-viewer' &&
+                plugin.description === 'Portable Document Format' && plugin.length === 2 &&
+                plugin.item(2) === null && plugin.namedItem('unknown') === null &&
+                types.every((type, j) => valid(plugin[j], type, plugin) &&
+                    valid(plugin.namedItem(type), type, plugin));
+        }) && types.every((type, j) => valid(m[j], type, p[0]) &&
+            m[j] === m.item(j) && m[j] === m[type] && m[j] === m.namedItem(type));
+})()"""
 
-def make_pdf():
+
+def make_pdf(padding=0):
     # The marker is assembled at runtime. Its presence in a serialized PDF
     # proves that PDFium ran the document script and retained the form edit.
     text = b"BT /F1 26 Tf 72 700 Td (Document isolation) Tj ET"
@@ -45,6 +73,11 @@ def make_pdf():
         b"<</Type/Annot/Subtype/Widget/FT/Tx/T(other)/F 4/P 3 0 R"
         b"/Rect[72 510 372 550]/DA(/Helv 12 Tf 0 g)>>",
     ]
+    if padding:
+        # An unreferenced stream exercises the partial final save block without
+        # changing page contents or invalidating the cross-reference offsets.
+        objects.append(b"<</Length %d>>stream\n" % padding +
+                       b"x" * padding + b"\nendstream")
     data = bytearray(b"%PDF-1.7\n")
     offsets = []
     for i, body in enumerate(objects, 1):
@@ -59,14 +92,40 @@ def make_pdf():
 
 
 PDF = make_pdf()
+LARGE_PDF = make_pdf(16_000_123)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/streamed")
+            self.end_headers()
+            return
+        if self.path in ("/streamed", "/pending"):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            try:
+                for i in range(0, len(PDF), 256):
+                    chunk = PDF[i:i + 256]
+                    self.wfile.write(b"%x\r\n" % len(chunk) + chunk + b"\r\n")
+                    if not i and self.path == "/pending":
+                        self.server.finish_response.wait(timeout=30)
+                self.wfile.write(b"0\r\n\r\n")
+            except (BrokenPipeError, ConnectionResetError):
+                # The cancellation probe intentionally navigates away.
+                pass
+            return
         mime = "text/html"
-        if self.path.endswith(".pdf"):
-            body = PDF
+        if self.path == "/inline" or self.path.endswith(".pdf"):
+            body = LARGE_PDF if self.path == "/large.pdf" else PDF
             mime = "application/pdf"
+            if self.path == "/binary.pdf":
+                mime = "application/octet-stream"
+            elif self.path == "/plain.pdf":
+                mime = "text/plain"
         elif self.path == "/disabled":
             body = b"""<!doctype html><title>Disabled</title>
                 <embed id="inline" src="/embedded.pdf" type="application/pdf"
@@ -88,6 +147,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         if self.path == "/download.pdf":
             self.send_header("Content-Disposition", 'attachment; filename="download.pdf"')
+        elif self.path == "/denied.pdf":
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        elif self.path == "/plain.pdf":
+            self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
@@ -109,7 +172,7 @@ def wait(label, fn, timeout=15):
     raise AssertionError(f"{label}: last result {value!r}")
 
 
-def exercise(release, profile, base, disabled=False):
+def exercise(release, profile, base, finish_response, disabled=False):
     downloads = profile / "downloads"
     downloads.mkdir(parents=True)
     if disabled:
@@ -168,6 +231,10 @@ def exercise(release, profile, base, disabled=False):
                 "location.pathname === '/disabled' && document.readyState === 'complete'"))
             assert js("""!navigator.pdfViewerEnabled &&
                 !navigator.plugins.length && !navigator.mimeTypes.length &&
+                navigator.plugins.item(0) === null && navigator.mimeTypes.item(0) === null &&
+                !('PDF Viewer' in navigator.plugins) && !('application/pdf' in navigator.mimeTypes) &&
+                navigator.plugins.namedItem('Chrome PDF Viewer') === null &&
+                navigator.mimeTypes.namedItem('text/pdf') === null &&
                 typeof document.getElementById('inline').postMessage === 'undefined'""")
             assert not any(f["url"] == VIEWER for f in frames())
             # Click the actual download control in the placeholder. Its internal
@@ -204,14 +271,19 @@ def exercise(release, profile, base, disabled=False):
             download = downloads / "policy.pdf"
             wait("disabled PDF navigation downloads original",
                  lambda: download.exists() and download.read_bytes() == PDF)
+            js("""const child = document.createElement('iframe');
+                child.src = '/redirect'; document.body.append(child); 0""")
+            child = wait("disabled PDF iframe shows a subframe placeholder", lambda: next((
+                f for f in frames() if not f["main"] and f["url"].startswith("data:text/html,")
+                and js("!!document.getElementById('open-button')", f["id"])), None))
+            assert js("origin === 'null' && " + PLAIN, child["id"])
             assert js("location.pathname === '/disabled' && " + PLAIN)
             assert not any(f["url"] == VIEWER for f in frames())
             return
 
         pair = wait("separate cross-origin iframe and embed viewers", lambda: viewers(2))
-        assert js("""navigator.pdfViewerEnabled && navigator.plugins.length === 5 &&
-            navigator.mimeTypes['application/pdf'] && navigator.mimeTypes['text/pdf'] &&
-            !navigator.mimeTypes['application/x-google-chrome-pdf']""")
+        assert js(PDF_ALIASES)
+        print("PASS PDF compatibility aliases, enumeration and identity")
         assert js("typeof document.getElementById('internal').postMessage === 'undefined'")
         assert all(f["url"] != base + "/direct.pdf" for f in frames())
         print("PASS browser PDF MIME exposure and direct internal plugin rejection")
@@ -282,6 +354,17 @@ def exercise(release, profile, base, disabled=False):
                   json.dumps(VIEWER))
         assert sum(f["url"] == VIEWER for f in frames()) == 2
         print("PASS ordinary top-level, iframe and direct viewer URL isolation")
+        assert js(PDF_ALIASES, child["id"])
+        assert js("""(() => {
+            const subframe = document.querySelector('iframe[src="/child"]');
+            const nav = subframe.contentWindow.navigator;
+            const mime = nav.mimeTypes[0];
+            if (mime.enabledPlugin !== nav.plugins[0] || mime === navigator.mimeTypes[0])
+                return false;
+            subframe.remove();
+            return mime.enabledPlugin === null && mime.type === 'application/pdf';
+        })()""")
+        print("PASS detached iframe MIME wrapper loses its enabled plugin")
         js("document.getElementById('frame').src='/after'; 0")
         wait("viewer detached on iframe navigation", lambda: viewers(1))
         after = next(f for f in frames() if f["url"] == base + "/after")
@@ -303,6 +386,14 @@ def exercise(release, profile, base, disabled=False):
             from Xlib.ext import xtest
 
             d = display.Display(env["DISPLAY"])
+            # The viewer can report load completion before a foreground tab
+            # has presented its first frame and settled its viewport.
+            js("""window.formPainted = false;
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    window.formPainted = true;
+                })); 0""", fid)
+            wait("visible form layout", lambda: js(
+                "window.formPainted && viewer.viewport_.getPageScreenRect(0).height > 0", fid))
             page, plugin, width, height = json.loads(js("""JSON.stringify([
                 viewer.viewport_.getPageScreenRect(0),
                 viewer.plugin_.getBoundingClientRect(), innerWidth, innerHeight])""", fid))
@@ -346,6 +437,81 @@ def exercise(release, profile, base, disabled=False):
         wait("attachment bypasses viewer", lambda: (downloads / "download.pdf").exists())
         assert (downloads / "download.pdf").read_bytes() == PDF
         assert not any(f["url"] == VIEWER for f in frames())
+        # MIME, disposition, and frame policy must take precedence over a URL
+        # suffix. A viewer in a legitimate object is the positive control.
+        js("""const obj = document.createElement('object');
+            obj.type = 'application/pdf';
+            obj.data = '/inline';
+            document.body.append(obj);
+            const fr = document.createElement('iframe');
+            fr.onload = () => { window.deniedLoaded = true; };
+            fr.src = '/denied.pdf';
+            document.body.append(fr); 0""")
+        wait("object handled by MIME without PDF suffix", lambda: viewers(1))
+        assert js("typeof document.querySelector('object').postMessage === 'function'")
+        wait("frame-ancestors denial complete", lambda: js("window.deniedLoaded === true"))
+        denied = next(f for f in frames() if f["url"] == base + "/denied.pdf")
+        assert js("location.protocol === 'chrome-error:' && " + PLAIN, denied["id"])
+        assert [url for _, url in viewers(1)] == [base + "/inline"]
+
+        js("""(async () => {
+            const blob = await (await fetch('/two.pdf')).blob();
+            const add = src => {
+                const el = document.createElement('embed');
+                el.type = 'application/pdf';
+                el.src = src;
+                document.body.append(el);
+            };
+            add(URL.createObjectURL(blob));
+            const reader = new FileReader();
+            reader.onload = () => add(reader.result);
+            reader.readAsDataURL(blob);
+        })(); 0""")
+        docs = wait("blob and data PDF embeds", lambda: viewers(3))
+        assert {url.split(":", 1)[0] for _, url in docs} == {"http", "blob", "data"}
+
+        js("location.href='/plain.pdf'; 0")
+        wait("PDF suffix never overrides plain text", lambda: js("""
+            location.pathname === '/plain.pdf' && document.contentType === 'text/plain' &&
+            document.body.innerText.includes('%PDF-1.7')"""))
+        assert not any(f["url"] == VIEWER for f in frames())
+        ipc("open", tab, base + "/binary.pdf")
+        binary = downloads / "binary.pdf"
+        wait("octet-stream PDF downloaded", lambda: binary.exists() and binary.read_bytes() == PDF)
+        assert js("location.pathname === '/plain.pdf' && " + PLAIN)
+
+        ipc("open", tab, base + "/child")
+        wait("ordinary page before cancellation", lambda: js("location.pathname === '/child'"))
+        js("""const partial = document.createElement('iframe');
+            partial.id = 'partial'; partial.src = '/pending'; document.body.append(partial); 0""")
+        try:
+            wait("partial stream claimed", lambda: any(
+                f["url"] == VIEWER and js(
+                    "window.viewer?.browserApi?.getStreamInfo().originalUrl.endsWith('/pending')",
+                    f["id"]) for f in frames()))
+            js("document.getElementById('partial').src='/after'; 0")
+            wait("pending PDF detached before EOF", lambda: any(
+                f["url"] == base + "/after" and js(PLAIN, f["id"]) for f in frames()))
+            assert not any(f["url"] == VIEWER for f in frames())
+        finally:
+            finish_response.set()
+        js("document.getElementById('partial').src='/redirect'; 0")
+        wait("replacement iframe follows redirect to streamed PDF", lambda: any(
+            u == base + "/streamed" for _, u in (viewers(1) or [])))
+        js("location.href='/redirect'; 0")
+        wait("top-level redirect to chunked PDF", lambda: any(
+            u == base + "/streamed" and not js("viewer.browserApi.getStreamInfo().embedded", fid)
+            for fid, u in (viewers(1) or [])))
+
+        ipc("open", tab, base + "/large.pdf")
+        fid = wait("large PDF", lambda: next((
+            fid for fid, url in (viewers(1) or []) if url == base + "/large.pdf"), None))
+        js("viewer.save_('ORIGINAL'); 0", fid)
+        large = downloads / "large.pdf"
+        wait("multi-block original save",
+             lambda: large.exists() and large.stat().st_size == len(LARGE_PDF))
+        assert large.read_bytes() == LARGE_PDF
+
         # The same bytes must honor the second profile's own JavaScript rule.
         # A rendered form edit proves that the viewer still works when only
         # document scripts are blocked.
@@ -392,11 +558,13 @@ if __name__ == "__main__":
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "build-source"
     with tempfile.TemporaryDirectory(prefix="vb-pdf-") as temp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        server.finish_response = threading.Event()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             release = build.resolve() / "Release"
             base = f"http://127.0.0.1:{server.server_port}"
-            exercise(release, Path(temp) / "enabled", base)
-            exercise(release, Path(temp) / "disabled", base, disabled=True)
+            exercise(release, Path(temp) / "enabled", base, server.finish_response)
+            exercise(release, Path(temp) / "disabled", base, server.finish_response, disabled=True)
         finally:
+            server.finish_response.set()
             server.shutdown()

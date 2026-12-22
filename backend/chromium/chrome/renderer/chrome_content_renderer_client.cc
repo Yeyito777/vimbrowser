@@ -70,7 +70,6 @@
 #include "components/error_page/common/localized_error.h"
 #include "components/feed/feed_feature_list.h"
 #include "components/grit/components_scaled_resources.h"
-#include "components/history_clusters/core/config.h"
 #include "components/network_hints/renderer/web_prescient_networking_impl.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_client.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
@@ -394,7 +393,7 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
     const blink::WebElement& plugin_element,
     const GURL& original_url,
     const std::string& mime_type) {
-#if BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_PLUGINS)
+#if BUILDFLAG(ENABLE_PDF)
   DCHECK(plugin_element.HasHTMLTagName("object") ||
          plugin_element.HasHTMLTagName("embed"));
 
@@ -411,7 +410,7 @@ bool ChromeContentRendererClient::IsPluginHandledExternally(
   return true;
 #else
   return false;
-#endif  // BUILDFLAG(ENABLE_PDF) && BUILDFLAG(ENABLE_PLUGINS)
+#endif  // BUILDFLAG(ENABLE_PDF)
 }
 
 bool ChromeContentRendererClient::IsDomStorageDisabled() const {

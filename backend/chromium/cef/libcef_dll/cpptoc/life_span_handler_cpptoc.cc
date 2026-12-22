@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=123fcca1b07327de0931678e6b40f2a6303518fe$
+// $hash=8da42bb15aca727f8d049d25eacf1924c2d814af$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -23,7 +23,7 @@ namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, int popup_id, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* no_javascript_access) {
+int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* no_javascript_access) {
   shutdown_checker::AssertNotShutdown();
 
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -102,7 +102,6 @@ int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler
   bool _retval = CefLifeSpanHandlerCppToC::Get(self)->OnBeforePopup(
       CefBrowserCToCpp_Wrap(browser),
       CefFrameCToCpp_Wrap(frame),
-      popup_id,
       CefString(target_url),
       CefString(target_frame_name),
       target_disposition,
@@ -138,27 +137,6 @@ int CEF_CALLBACK life_span_handler_on_before_popup(struct _cef_life_span_handler
 
   // Return type: bool
   return _retval;
-}
-
-void CEF_CALLBACK life_span_handler_on_before_popup_aborted(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, int popup_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return;
-  }
-
-  // Execute
-  CefLifeSpanHandlerCppToC::Get(self)->OnBeforePopupAborted(
-      CefBrowserCToCpp_Wrap(browser),
-      popup_id);
 }
 
 void CEF_CALLBACK life_span_handler_on_before_dev_tools_popup(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* use_default_window) {
@@ -324,7 +302,6 @@ void CEF_CALLBACK life_span_handler_on_before_close(struct _cef_life_span_handle
 
 CefLifeSpanHandlerCppToC::CefLifeSpanHandlerCppToC() {
   GetStruct()->on_before_popup = life_span_handler_on_before_popup;
-  GetStruct()->on_before_popup_aborted = life_span_handler_on_before_popup_aborted;
   GetStruct()->on_before_dev_tools_popup = life_span_handler_on_before_dev_tools_popup;
   GetStruct()->on_after_created = life_span_handler_on_after_created;
   GetStruct()->do_close = life_span_handler_do_close;

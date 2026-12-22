@@ -34,16 +34,16 @@
 
 namespace blink {
 
-class ShareableElementData;
+class ElementData;
 
 class ElementDataCache final : public GarbageCollected<ElementDataCache> {
  public:
   ElementDataCache();
 
   // NOTE: Since the presentation attribute depends on the tag name,
-  // and that is part of ShareableElementData, we need to include
+  // and that is part of ElementData, we need to include
   // tag_name in the cache key.
-  ShareableElementData* CachedShareableElementDataWithAttributes(
+  ElementData* CachedShareableElementDataWithAttributes(
       const StringImpl* tag_name,
       const Vector<Attribute, kAttributePrealloc>&);
 
@@ -52,7 +52,7 @@ class ElementDataCache final : public GarbageCollected<ElementDataCache> {
  private:
   using ShareableElementDataCache =
       HeapHashMap<unsigned,
-                  std::pair<const StringImpl*, Member<ShareableElementData>>,
+                  std::pair<const StringImpl*, Member<ElementData>>,
                   AlreadyHashedTraits>;
   ShareableElementDataCache shareable_element_data_cache_;
 };

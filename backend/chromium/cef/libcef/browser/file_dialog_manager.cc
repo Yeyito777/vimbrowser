@@ -430,12 +430,6 @@ void CefFileDialogManager::RunSelectFile(
   dialog_ = ui::SelectFileDialog::Create(dialog_listener_, std::move(policy),
                                          /*run_from_cef=*/true);
 
-  // With windowless rendering use the parent handle specified by the client.
-  if (browser_->IsWindowless()) {
-    DCHECK(!owning_window);
-    dialog_->set_owning_widget(browser_->GetWindowHandle());
-  }
-
   dialog_->SelectFile(type, title, default_path, file_types, file_type_index,
                       default_extension, owning_window);
 }

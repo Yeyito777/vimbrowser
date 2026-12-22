@@ -13,14 +13,14 @@
 #include "content/public/browser/page.h"
 #include "content/public/browser/page_user_data.h"
 #include "content/public/browser/render_frame_host.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 
 namespace companion {
 
 TextFinderManager::TextFinderManager(content::Page& page)
     : PageUserData<TextFinderManager>(page) {
   content::RenderFrameHost& frame = page.GetMainDocument();
-  frame.GetRemoteInterfaces()->GetInterface(
+  frame.BindRemoteInterface(
       agent_container_.BindNewPipeAndPassReceiver());
 }
 

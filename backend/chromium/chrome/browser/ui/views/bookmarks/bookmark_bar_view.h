@@ -22,7 +22,6 @@
 #include "chrome/browser/ui/views/bookmarks/bookmark_context_menu.h"
 #include "chrome/browser/ui/views/bookmarks/bookmark_menu_controller_observer.h"
 #include "chrome/browser/ui/views/bookmarks/bookmark_menu_controller_views.h"
-#include "chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h"
 #include "components/bookmarks/browser/bookmark_node_data.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "ui/accessibility/ax_action_data.h"
@@ -58,10 +57,6 @@ class PageNavigator;
 
 namespace gfx {
 class FontList;
-}
-
-namespace tab_groups {
-class SavedTabGroupBar;
 }
 
 namespace views {
@@ -142,10 +137,6 @@ class BookmarkBarView : public views::AccessiblePaneView,
   // "Other Bookmarks" folder.
   views::MenuButton* all_bookmarks_button() const {
     return all_bookmarks_button_;
-  }
-
-  const tab_groups::SavedTabGroupBar* saved_tab_group_bar() const {
-    return saved_tab_group_bar_;
   }
 
   // Returns the button used when not all the items on the bookmark bar fit.
@@ -248,14 +239,6 @@ class BookmarkBarView : public views::AccessiblePaneView,
                                 VectorExperimental>>& bookmarks) override {}
   void DidRemoveBookmarks() override {}
   void OnContextMenuClosed() override;
-
-  // Calculate the available width for the saved tab group bar.
-  // This is used in Tab Group v2 UI to allocate space for both saved tab groups
-  // and bookmark buttons.
-  static int GetAvailableWidthForSavedTabGroupsBar(
-      int saved_tab_group_bar_width,
-      int bookmark_buttons_width,
-      int available_width);
 
  private:
   using BookmarkButtonAndNode =
@@ -428,9 +411,7 @@ class BookmarkBarView : public views::AccessiblePaneView,
                    std::unique_ptr<ui::LayerTreeOwner> drag_image_layer_owner);
 
   int GetDropLocationModelIndexForTesting() const;
-  const views::View* GetSavedTabGroupsSeparatorViewForTesting() const;
 
-  void MaybeShowSavedTabGroupsIntroPromo() const;
 
   // Return true when `drop_info_` is not null, as it indicates that a drag
   // action is being performed.
@@ -481,8 +462,6 @@ class BookmarkBarView : public views::AccessiblePaneView,
   // is triggered for.
   std::optional<views::Button::ScopedAnchorHighlight> context_menu_highlight_;
 
-  // Saved Tab Group section
-  raw_ptr<tab_groups::SavedTabGroupBar> saved_tab_group_bar_ = nullptr;
 
   // Shows the "Other Bookmarks" folder button.
   raw_ptr<views::MenuButton> all_bookmarks_button_ = nullptr;
@@ -510,7 +489,6 @@ class BookmarkBarView : public views::AccessiblePaneView,
   size_t first_hidden_node_idx_ = 0;
 
   raw_ptr<ButtonSeparatorView> bookmarks_separator_view_ = nullptr;
-  raw_ptr<ButtonSeparatorView> saved_tab_groups_separator_view_ = nullptr;
 
   const raw_ptr<Browser> browser_;
   raw_ptr<BrowserView> browser_view_;

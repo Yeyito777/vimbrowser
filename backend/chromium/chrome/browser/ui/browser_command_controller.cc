@@ -10,7 +10,6 @@
 #include <string>
 
 #include "base/check_deref.h"
-#include "chrome/browser/ui/lens/lens_overlay_controller.h"
 
 
 #if BUILDFLAG(IS_MAC)

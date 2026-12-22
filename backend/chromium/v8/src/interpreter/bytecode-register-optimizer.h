@@ -5,46 +5,45 @@
 #ifndef V8_INTERPRETER_BYTECODE_REGISTER_OPTIMIZER_H_
 #define V8_INTERPRETER_BYTECODE_REGISTER_OPTIMIZER_H_
 
-#include "src/ast/variables.h"
 #include "src/base/compiler-specific.h"
 #include "src/common/globals.h"
-#include "src/interpreter/bytecode-generator.h"
-#include "src/interpreter/bytecode-register-allocator.h"
+#include "src/interpreter/bytecode-register.h"
 #include "src/zone/zone-containers.h"
 #include "src/zone/zone.h"
 
 namespace v8 {
 namespace internal {
+class Variable;
 namespace interpreter {
+
+class BytecodeArrayBuilder;
+class BytecodeRegisterAllocator;
 
 // An optimization stage for eliminating unnecessary transfers between
 // registers. The bytecode generator uses temporary registers
 // liberally for correctness and convenience and this stage removes
 // transfers that are not required and preserves correctness.
 class V8_EXPORT_PRIVATE BytecodeRegisterOptimizer final
-    : public NON_EXPORTED_BASE(BytecodeRegisterAllocator::Observer),
-      public NON_EXPORTED_BASE(ZoneObject) {
+    : public NON_EXPORTED_BASE(ZoneObject) {
  public:
-  using TypeHint = BytecodeGenerator::TypeHint;
-
-  class BytecodeWriter {
-   public:
-    BytecodeWriter() = default;
-    virtual ~BytecodeWriter() = default;
-    BytecodeWriter(const BytecodeWriter&) = delete;
-    BytecodeWriter& operator=(const BytecodeWriter&) = delete;
-
-    // Called to emit a register transfer bytecode.
-    virtual void EmitLdar(Register input) = 0;
-    virtual void EmitStar(Register output) = 0;
-    virtual void EmitMov(Register input, Register output) = 0;
+  enum TypeHint : uint8_t {
+    kBoolean = 1 << 0,
+    kInternalizedString = 1 << 1,
+    kString = kInternalizedString | (1 << 2),
+    kAny = kBoolean | kString,
+    kUnknown = 0xFFu
   };
+
+  // Check if hint2 is same or the subtype of hint1.
+  static bool IsSameOrSubTypeHint(TypeHint hint1, TypeHint hint2) {
+    return hint1 == (hint1 | hint2);
+  }
 
   BytecodeRegisterOptimizer(Zone* zone,
                             BytecodeRegisterAllocator* register_allocator,
                             int fixed_registers_count, int parameter_count,
-                            BytecodeWriter* bytecode_writer);
-  ~BytecodeRegisterOptimizer() override = default;
+                            BytecodeArrayBuilder* builder);
+  ~BytecodeRegisterOptimizer() = default;
   BytecodeRegisterOptimizer(const BytecodeRegisterOptimizer&) = delete;
   BytecodeRegisterOptimizer& operator=(const BytecodeRegisterOptimizer&) =
       delete;
@@ -147,11 +146,11 @@ class V8_EXPORT_PRIVATE BytecodeRegisterOptimizer final
 
   class RegisterInfo;
 
-  // BytecodeRegisterAllocator::Observer interface.
-  void RegisterAllocateEvent(Register reg) override;
-  void RegisterListAllocateEvent(RegisterList reg_list) override;
-  void RegisterListFreeEvent(RegisterList reg) override;
-  void RegisterFreeEvent(Register reg) override;
+  friend class BytecodeRegisterAllocator;
+  void RegisterAllocateEvent(Register reg);
+  void RegisterListAllocateEvent(RegisterList reg_list);
+  void RegisterListFreeEvent(RegisterList reg);
+  void RegisterFreeEvent(Register reg);
 
   // Update internal state for register transfer from |input| to |output|
   void RegisterTransfer(RegisterInfo* input, RegisterInfo* output);
@@ -225,13 +224,15 @@ class V8_EXPORT_PRIVATE BytecodeRegisterOptimizer final
   ZoneVector<RegisterInfo*> register_info_table_;
   int register_info_table_offset_;
 
-  ZoneDeque<RegisterInfo*> registers_needing_flushed_;
+  // Registers live at stable addresses. Keep the flush list on those same
+  // records, in first-use order, independently of the equivalence rings.
+  RegisterInfo* flush_head_ = nullptr;
+  RegisterInfo* flush_tail_ = nullptr;
 
   // Counter for equivalence sets identifiers.
   uint32_t equivalence_id_;
 
-  BytecodeWriter* bytecode_writer_;
-  bool flush_required_;
+  BytecodeArrayBuilder* const builder_;
   Zone* zone_;
 };
 

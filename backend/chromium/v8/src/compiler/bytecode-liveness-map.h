@@ -5,8 +5,11 @@
 #ifndef V8_COMPILER_BYTECODE_LIVENESS_MAP_H_
 #define V8_COMPILER_BYTECODE_LIVENESS_MAP_H_
 
+#include <algorithm>
+#include <memory>
 #include <string>
 
+#include "src/base/vector.h"
 #include "src/utils/bit-vector.h"
 #include "src/zone/zone.h"
 
@@ -114,65 +117,66 @@ class BytecodeLivenessState : public ZoneObject {
   BitVector bit_vector_;
 };
 
+// Every instruction owns its input state. The output usually aliases the
+// following input, but branches and exception edges can require a separate
+// state. Records cannot move after construction because of these aliases.
 struct BytecodeLiveness {
-  BytecodeLivenessState* in;
+  BytecodeLiveness(BytecodeLivenessState* output, Zone* zone)
+      : in(*output, zone), out(output) {}
+
+  BytecodeLivenessState in;
   BytecodeLivenessState* out;
 };
 
 class V8_EXPORT_PRIVATE BytecodeLivenessMap {
  public:
-  BytecodeLivenessMap(int bytecode_size, Zone* zone)
-      : liveness_(zone->AllocateArray<BytecodeLiveness>(bytecode_size))
-#ifdef DEBUG
-        ,
-        size_(bytecode_size)
-#endif
-  {
+  BytecodeLivenessMap(int byte_length, int instruction_count, Zone* zone)
+      : index_by_offset_(zone->AllocateVector<int>(byte_length + 1)),
+        entries_(zone->AllocateVector<BytecodeLiveness>(instruction_count)) {
+    // Interior operand bytes have no control-flow state. Use a sentinel
+    // for them and reserve one index for the graph builder's inline exit.
+    std::fill(index_by_offset_.begin(), index_by_offset_.end(), -1);
+    index_by_offset_[byte_length] = instruction_count;
   }
 
-  BytecodeLiveness& InsertNewLiveness(int offset) {
-    DCHECK_GE(offset, 0);
-    DCHECK_LT(offset, size_);
-#ifdef DEBUG
-    // Null out the in/out liveness, so that later DCHECKs know whether these
-    // have been correctly initialised or not. That code does initialise them
-    // unconditionally though, so we can skip the nulling out in release.
-    liveness_[offset].in = nullptr;
-    liveness_[offset].out = nullptr;
-#endif
-    return liveness_[offset];
+  int TargetIndex(uint32_t offset) const {
+    CHECK_LT(offset, index_by_offset_.size());
+    const int index = index_by_offset_[offset];
+    CHECK_LE(static_cast<uint32_t>(index), entries_.size());
+    return index;
   }
 
+  // The initial backwards pass visits each instruction exactly once. Store
+  // the record by instruction index, leaving only an index per byte for
+  // random lookups from jump targets and graph builders.
+  BytecodeLiveness& InsertNewLiveness(int offset, int index,
+                                      BytecodeLivenessState* out, Zone* zone) {
+    DCHECK_EQ(index_by_offset_[offset], -1);
+    DCHECK_LT(static_cast<size_t>(index), entries_.size());
+    DCHECK_NOT_NULL(out);
+    index_by_offset_[offset] = index;
+    return *std::construct_at(entries_.begin() + index, out, zone);
+  }
+
+  BytecodeLiveness& GetByIndex(int index) { return entries_[index]; }
   BytecodeLiveness& GetLiveness(int offset) {
-    DCHECK_GE(offset, 0);
-    DCHECK_LT(offset, size_);
-    return liveness_[offset];
+    return GetByIndex(index_by_offset_[offset]);
   }
   const BytecodeLiveness& GetLiveness(int offset) const {
-    DCHECK_GE(offset, 0);
-    DCHECK_LT(offset, size_);
-    return liveness_[offset];
+    return entries_[index_by_offset_[offset]];
   }
 
-  BytecodeLivenessState* GetInLiveness(int offset) {
-    return GetLiveness(offset).in;
-  }
   const BytecodeLivenessState* GetInLiveness(int offset) const {
-    return GetLiveness(offset).in;
+    return &GetLiveness(offset).in;
   }
 
-  BytecodeLivenessState* GetOutLiveness(int offset) {
-    return GetLiveness(offset).out;
-  }
   const BytecodeLivenessState* GetOutLiveness(int offset) const {
     return GetLiveness(offset).out;
   }
 
  private:
-  BytecodeLiveness* liveness_;
-#ifdef DEBUG
-  size_t size_;
-#endif
+  base::Vector<int> index_by_offset_;
+  base::Vector<BytecodeLiveness> entries_;
 };
 
 V8_EXPORT_PRIVATE std::string ToString(const BytecodeLivenessState& liveness);

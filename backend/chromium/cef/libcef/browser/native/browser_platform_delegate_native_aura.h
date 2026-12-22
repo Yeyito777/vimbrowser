@@ -36,7 +36,6 @@ class CefBrowserPlatformDelegateNativeAura
                            bool mouseUp,
                            int clickCount) override;
   void SendMouseMoveEvent(const CefMouseEvent& event, bool mouseLeave) override;
-  void SendTouchEvent(const CefTouchEvent& event) override;
   std::unique_ptr<CefMenuRunner> CreateMenuRunner() override;
   gfx::Point GetScreenPoint(const gfx::Point& view,
                             bool want_dip_coords) const override;

@@ -202,8 +202,6 @@ source_set("profile") {
   sources = [
     "managed_user_profile_notice_handler.h",
     "managed_user_profile_notice_ui.h",
-    "profile_customization_handler.h",
-    "profile_customization_ui.h",
     "profile_picker_handler.h",
   ]
 
@@ -252,7 +250,6 @@ source_set("profile_impl") {
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/resources/signin:resources",
     "//chrome/browser/resources/signin/profile_picker:resources",
-    "//chrome/browser/search/background",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_element_identifiers",
     "//chrome/browser/ui:browser_list",

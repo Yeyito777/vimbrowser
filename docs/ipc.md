@@ -31,11 +31,24 @@ Each connection carries exactly one command and one response.
 3. The browser runs the command on the CEF UI thread. Commands that need native asynchronous CEF/renderer callbacks hold the connection until the callback replies or the IPC server times out.
 4. The browser writes one response, terminated by `\n`, then closes the connection.
 
+The server admits up to 16 normal connections and reserves four more for
+health probes. The first line on each connection is the command. The limit
+is 1 MiB before the LF terminator. The server rejects an overlong command
+without executing its prefix. It closes incomplete requests after two seconds.
+
+The UI runs one command at a time, in the order the server receives complete
+lines. If two actions depend on each other, wait for the first response
+before sending the next command. The server can read new commands and deliver
+health probes while it waits for the UI or for a client to read its reply.
+
 Current command text is simple whitespace-tokenized UTF-8-ish text. This keeps the protocol scriptable; commands that need spaces in a URL/search query join the remaining arguments themselves.
 
 Opaque JavaScript is transported by automation clients through `js-base64` and
 `frame-js-base64`. Their final argument is standard base64 over the exact UTF-8
 source, avoiding command-line whitespace normalization and newline framing.
+Both versions of `vimbrowser-ipc` select these forms automatically when a
+`js` or `frame-js` argument spans multiple lines. Other commands must fit
+on one line. The 1 MiB limit applies after encoding.
 
 Responses are either:
 
@@ -468,7 +481,10 @@ tests and local automation. Examples: `key j`, `key shift+f`, `key ctrl+l`,
 
 #### `fps`
 
-Returns the rounded active-browser FPS sample, or `--` when no sample is available.
+Returns the rounded frame submission rate for the active window's compositor.
+Tabs on the same compositor share its most recent complete sample, collected
+over at least one second. Before the first sample, this returns `--`. A frame
+counts once when submitted, including during smooth scrolling.
 
 #### `refresh`
 
@@ -920,14 +936,16 @@ continues to capture and is visible as `global_enabled:true`.
 
 #### `network <tabid> wait <url-prefix> [timeout-ms] [after-request-id]`
 
-Waits up to 10 seconds by default (maximum 30 seconds) for a captured request
-whose URL begins with the prefix. If `after-request-id` is omitted or zero, the
-newest existing match can satisfy the wait; this intentionally closes the race
-between triggering a page request and issuing `wait`. Supplying the
-`latest_request_id` cursor returned by `capture status` restricts the result to
-a later request. Issue an IPC-triggered page action first and then call `wait`;
-while a wait is pending, renderer/network activity continues but the IPC server
-serializes other commands behind it.
+The wait checks the newest matching captured request with an ID greater than
+the cursor, then subscribes to the first new match if needed. Checking and
+subscribing happen under the same lock, so requests arriving between the page
+action and the wait are included. The cursor defaults to zero. Use
+`latest_request_id` from `capture status` to restrict results to later requests.
+
+The default timeout is 10 seconds and the maximum is 30 seconds. Trigger the
+page action before sending the wait command. Other commands stay in the serial
+queue while the renderer and network continue running. A request can match
+before it completes. Closing the tab ends the wait with an error.
 
 Matched response:
 

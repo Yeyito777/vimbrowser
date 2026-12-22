@@ -143,12 +143,6 @@ void CefJavaScriptDialogManager::RunJavaScriptDialog(
     return;
   }
 
-  if (!CanUseChromeDialogs()) {
-    // Dismiss the dialog.
-    std::move(callback).Run(false, std::u16string());
-    return;
-  }
-
   auto manager = GetTabModalDialogManager(web_contents);
   if (!manager) {
     // Dismiss the dialog.
@@ -209,12 +203,6 @@ void CefJavaScriptDialogManager::RunBeforeUnloadDialog(
     return;
   }
 
-  if (!CanUseChromeDialogs()) {
-    // Accept the unload without showing the prompt.
-    std::move(callback).Run(true, std::u16string());
-    return;
-  }
-
   auto manager = GetTabModalDialogManager(web_contents);
   if (!manager) {
     // Accept the unload without showing the prompt.
@@ -238,10 +226,6 @@ bool CefJavaScriptDialogManager::HandleJavaScriptDialog(
 
   if (runner_) {
     runner_->Handle(accept, prompt_override);
-    return true;
-  }
-
-  if (!CanUseChromeDialogs()) {
     return true;
   }
 
@@ -271,10 +255,6 @@ void CefJavaScriptDialogManager::CancelDialogs(
 
   // Null when called from DialogClosed() or Destroy().
   if (!web_contents) {
-    return;
-  }
-
-  if (!CanUseChromeDialogs()) {
     return;
   }
 
@@ -308,15 +288,4 @@ bool CefJavaScriptDialogManager::InitializeRunner() {
     runner_initialized_ = true;
   }
   return !!runner_.get();
-}
-
-bool CefJavaScriptDialogManager::CanUseChromeDialogs() const {
-  if (browser_->IsWindowless() &&
-      browser_->GetWindowHandle() == kNullWindowHandle) {
-    LOG(ERROR) << "Default dialog implementation requires a parent window "
-                  "handle; canceling the JS dialog";
-    return false;
-  }
-
-  return true;
 }

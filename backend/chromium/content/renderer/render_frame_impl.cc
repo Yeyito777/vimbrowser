@@ -118,6 +118,7 @@
 #include "crypto/sha2.h"
 #include "ipc/constants.mojom.h"
 #include "media/mojo/mojom/audio_processing.mojom.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
@@ -143,7 +144,6 @@
 #include "services/network/public/mojom/url_loader.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
-#include "services/service_manager/public/mojom/interface_provider.mojom.h"
 #include "services/tracing/public/cpp/perfetto/track_name_recorder.h"
 #include "services/viz/public/cpp/gpu/context_provider_command_buffer.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
@@ -2011,7 +2011,7 @@ void RenderFrameImpl::Initialize(blink::WebFrame* parent) {
       this, GetTaskRunner(blink::TaskType::kInternalNavigationAssociated));
 }
 
-void RenderFrameImpl::GetInterface(
+void RenderFrameImpl::BindLocalInterface(
     const std::string& interface_name,
     mojo::ScopedMessagePipeHandle interface_pipe) {
   if (registry_.TryBindInterface(interface_name, &interface_pipe))
@@ -2321,12 +2321,6 @@ void RenderFrameImpl::ExecuteJavaScript(const std::u16string& javascript) {
   frame_->ExecuteScript(WebScriptSource(WebString::FromUTF16(javascript)));
 }
 
-void RenderFrameImpl::BindLocalInterface(
-    const std::string& interface_name,
-    mojo::ScopedMessagePipeHandle interface_pipe) {
-  GetInterface(interface_name, std::move(interface_pipe));
-}
-
 blink::AssociatedInterfaceRegistry*
 RenderFrameImpl::GetAssociatedInterfaceRegistry() {
   return &associated_interfaces_;
@@ -2407,11 +2401,10 @@ void RenderFrameImpl::Clone(
       agent_scheduling_group_->agent_group_scheduler().DefaultTaskRunner());
 }
 
-void RenderFrameImpl::GetInterfaceProvider(
-    mojo::PendingReceiver<service_manager::mojom::InterfaceProvider> receiver) {
-  auto task_runner = GetTaskRunner(blink::TaskType::kInternalDefault);
-  DCHECK(task_runner);
-  interface_provider_receivers_.Add(this, std::move(receiver), task_runner);
+void RenderFrameImpl::BindFrameReceiver(mojo::GenericPendingReceiver receiver) {
+  // PassPipe clears the interface name. Save it before consuming the pipe.
+  const std::string name = receiver.interface_name().value();
+  BindLocalInterface(name, receiver.PassPipe());
 }
 
 void RenderFrameImpl::AllowBindings(int64_t enabled_bindings_flags) {
@@ -3346,12 +3339,8 @@ bool RenderFrameImpl::IsPluginHandledExternally(
     const blink::WebElement& plugin_element,
     const blink::WebURL& url,
     const blink::WebString& suggested_mime_type) {
-#if BUILDFLAG(ENABLE_PLUGINS)
   return GetContentClient()->renderer()->IsPluginHandledExternally(
       this, plugin_element, GURL(url), suggested_mime_type.Utf8());
-#else
-  return false;
-#endif
 }
 
 bool RenderFrameImpl::IsDomStorageDisabled() const {
@@ -3361,13 +3350,8 @@ bool RenderFrameImpl::IsDomStorageDisabled() const {
 v8::Local<v8::Object> RenderFrameImpl::GetScriptableObject(
     const blink::WebElement& plugin_element,
     v8::Isolate* isolate) {
-#if BUILDFLAG(ENABLE_PLUGINS)
-
   return GetContentClient()->renderer()->GetScriptableObject(plugin_element,
                                                              isolate);
-#else
-  return v8::Local<v8::Object>();
-#endif
 }
 
 void RenderFrameImpl::BindToFrame(blink::WebNavigationControl* frame) {

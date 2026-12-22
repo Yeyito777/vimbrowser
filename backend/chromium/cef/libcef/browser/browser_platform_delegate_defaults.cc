@@ -76,10 +76,6 @@ void CefBrowserPlatformDelegate::SendMouseWheelEvent(const CefMouseEvent& event,
   NOTIMPLEMENTED();
 }
 
-void CefBrowserPlatformDelegate::SendTouchEvent(const CefTouchEvent& event) {
-  NOTIMPLEMENTED();
-}
-
 void CefBrowserPlatformDelegate::SetFocus(bool setFocus) {}
 
 void CefBrowserPlatformDelegate::SendCaptureLostEvent() {
@@ -125,10 +121,6 @@ std::unique_ptr<CefMenuRunner> CefBrowserPlatformDelegate::CreateMenuRunner() {
   return nullptr;
 }
 
-bool CefBrowserPlatformDelegate::IsWindowless() const {
-  return false;
-}
-
 bool CefBrowserPlatformDelegate::IsViewsHosted() const {
   return false;
 }
@@ -137,111 +129,6 @@ bool CefBrowserPlatformDelegate::HasExternalParent() const {
   // In the majority of cases a Views-hosted browser will not have an external
   // parent, and visa-versa.
   return !IsViewsHosted();
-}
-
-void CefBrowserPlatformDelegate::WasHidden(bool hidden) {
-  DCHECK(false);
-}
-
-bool CefBrowserPlatformDelegate::IsHidden() const {
-  DCHECK(false);
-  return false;
-}
-
-void CefBrowserPlatformDelegate::NotifyScreenInfoChanged() {}
-
-void CefBrowserPlatformDelegate::Invalidate(cef_paint_element_type_t type) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::SendExternalBeginFrame() {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::SetWindowlessFrameRate(int frame_rate) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::ImeSetComposition(
-    const CefString& text,
-    const std::vector<CefCompositionUnderline>& underlines,
-    const CefRange& replacement_range,
-    const CefRange& selection_range) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::ImeCommitText(
-    const CefString& text,
-    const CefRange& replacement_range,
-    int relative_cursor_pos) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::ImeFinishComposingText(bool keep_selection) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::ImeCancelComposition() {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::DragTargetDragEnter(
-    CefRefPtr<CefDragData> drag_data,
-    const CefMouseEvent& event,
-    cef_drag_operations_mask_t allowed_ops) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::DragTargetDragOver(
-    const CefMouseEvent& event,
-    cef_drag_operations_mask_t allowed_ops) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::DragTargetDragLeave() {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::DragTargetDrop(const CefMouseEvent& event) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::StartDragging(
-    const content::DropData& drop_data,
-    blink::DragOperationsMask allowed_ops,
-    const gfx::ImageSkia& image,
-    const gfx::Vector2d& image_offset,
-    const blink::mojom::DragEventSourceInfo& event_info,
-    content::RenderWidgetHostImpl* source_rwh) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::UpdateDragOperation(
-    ui::mojom::DragOperation operation,
-    bool document_is_handling_drag) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::DragSourceEndedAt(
-    int x,
-    int y,
-    cef_drag_operations_mask_t op) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::DragSourceSystemDragEnded() {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::AccessibilityEventReceived(
-    const ui::AXUpdatesAndEvents& details) {
-  DCHECK(false);
-}
-
-void CefBrowserPlatformDelegate::AccessibilityLocationChangesReceived(
-    const ui::AXTreeID& tree_id,
-    ui::AXLocationAndScrollUpdates& details) {
-  DCHECK(false);
 }
 
 gfx::Point CefBrowserPlatformDelegate::GetDialogPosition(

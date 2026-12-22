@@ -25,16 +25,8 @@ class BrowserContext;
 class NavigationHandle;
 }  // namespace content
 
-namespace tab_groups {
-class SavedTabGroup;
-class TabGroupSyncService;
-}  // namespace tab_groups
-
 namespace bookmarks {
 class BookmarkNode;
-
-inline constexpr char kReplaceOrCreateGroupDialogName[] =
-    "ReplaceOrCreateGroupDialog";
 
 enum OpenAllBookmarksContext {
   kNone = 0,     // Open all bookmarks as separate tabs.
@@ -113,10 +105,6 @@ void ShowBookmarkTabGroupDialog(
     base::OnceCallback<void(Browser*, const tab_groups::TabGroupId&)>
         on_save_callback = base::DoNothing());
 
-// Shows the bookmark tab group dialog for a saved tab group.
-void ShowBookmarkSavedTabGroupDialog(Browser* browser,
-                                     const tab_groups::SavedTabGroup& group);
-
 // Returns true if OpenAll() can open at least one bookmark of type url
 // in |selection|.
 bool HasBookmarkURLs(const std::vector<raw_ptr<const bookmarks::BookmarkNode,
@@ -147,11 +135,6 @@ void GetURLsAndFoldersForTabGroup(
     const Browser* browser,
     const TabGroup& tab_group,
     std::vector<BookmarkEditor::EditDetails::BookmarkData>* folder_data);
-
-// Suggest a unique name for tab group based on the bookmark folder's name.
-std::u16string SuggestUniqueTabGroupName(
-    std::u16string folder_title,
-    const tab_groups::TabGroupSyncService* tab_group_sync_service);
 
 }  // namespace bookmarks
 

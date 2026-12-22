@@ -45,7 +45,6 @@
 #include "chrome/browser/headless/headless_mode_util.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
-#include "chrome/browser/startup_data.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_constants.h"
@@ -563,13 +562,7 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
   // a ChromeNetworkDelegate attached that selectively allows cookies again.
   net::URLRequest::SetDefaultCookiePolicyToBlock();
 
-  // On Chrome OS, IPC (D-Bus, Crosapi) is required to create the FeatureList,
-  // which depends on policy from an OS service. So, initialize it at this
-  // timing.
-
-  ChromeFeatureListCreator* chrome_feature_list_creator =
-      chrome_content_browser_client_->startup_data()
-          ->chrome_feature_list_creator();
+  auto* chrome_feature_list_creator = ChromeFeatureListCreator::GetInstance();
 
   if (!IsInitFeatureListEarly()) {
     // The DBus initialization above is needed for FeatureList creation here;

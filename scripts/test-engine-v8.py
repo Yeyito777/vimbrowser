@@ -3,6 +3,9 @@
 
 Linux, python3-websocket and an X display are required. Example:
   xvfb-run -a python3 scripts/test-engine-v8.py build-source --baseline /path/to/old-build --runs 9 > v8.json
+Add --ignition for a generated controller bundle, first DOM events, debug
+coverage and large bytecode tests instead of worker scaling. Use --strings
+for worker property dictionaries and transient allocation pressure.
 Use the same host with no concurrent build for both revisions. Each run gets
 a new process and empty disk profile. The OS file cache is not flushed.
 With --baseline, run paired samples in alternating order. Times include CDP
@@ -247,7 +250,30 @@ function refresh(round) {
 }
 const workers = [];
 function workerMain() {
+  let records;
   onmessage = event => {
+    if (event.data === 3 || event.data === 4) {
+      if (event.data === 3) {
+        records = Object.create(null);
+        for (let i = 0; i < 16000; ++i) records["record_id_" + i] = i;
+      }
+      // Force many young allocations after growing the string table.
+      // Keep the original dictionary live while looking up equal keys
+      // from independently parsed strings after the collections.
+      for (let j = 0; j < 48; j++) {
+        const batch = Array.from({length: 2048}, (_, i) => ({i, j}));
+        if (batch[2047].j !== j) throw Error("lost batch");
+      }
+      const names = JSON.parse(JSON.stringify(Object.keys(records)));
+      if (names.length !== 16000) throw Error("missing property names");
+      for (let i = 0; i < names.length; i++) {
+        if (records[names[i]] !== i || records["record_id_" + i] !== i) {
+          throw Error("string table mismatch");
+        }
+      }
+      postMessage(event.data);
+      return;
+    }
     if (event.data === 2) {
       for (let i = 0; i < 16; ++i) {
         const f = new Function("let n=0; for(let j=0; j<65536; ++j)" +
@@ -270,7 +296,7 @@ function workerMain() {
 }
 function activate(mode=1) {
   return Promise.all(workers.map(w => new Promise((resolve,reject) => {
-    w.onmessage = e => e.data === (mode === 1 ? 49995000 : 2) ? resolve() : reject(Error());
+    w.onmessage = e => e.data === (mode === 1 ? 49995000 : mode) ? resolve() : reject(Error());
     w.onerror = e => reject(Error(e.message));
     w.postMessage(mode);
   }))).then(() => true);
@@ -293,6 +319,304 @@ async function spawn(count) {
 window.readyForV8 = true;
 </script>
 """
+
+
+def ignition_page(count=1800):
+    # Generate before launching the renderer. Each controller is a separate
+    # source range, so calling render for the first time triggers many lazy
+    # compilations even though the source is loaded as a single bundle.
+    module = """
+(function moduleINDEX() {
+  const id = INDEX, state = {count: id, label: "Item INDEX", done: false};
+  function renderINDEX(delta) {
+    const old = state.count;
+    if (delta < 0) throw RangeError(state.label);
+    state.count = old + delta;
+    state.done = (state.count % 3) === 0;
+    return (state.done ? "+" : "-") + state.label + ":" + state.count;
+  }
+  function changeINDEX(event) {
+    const node = event.currentTarget;
+    if (node.dataset.id !== String(id)) throw Error("wrong target");
+    node.textContent = renderINDEX(event.detail?.delta ?? 1);
+    node.classList.toggle("done", state.done);
+  }
+  controllers.push({render: renderINDEX, change: changeINDEX});
+})();
+"""
+    return IGNITION_PAGE.replace("COUNT", str(count)).replace(
+        "BUNDLE", "".join(module.replace("INDEX", str(i)) for i in range(count)))
+
+
+def mixed_script():
+    # An external classic script is eligible for Blink's streaming compiler.
+    # Mix eager literals, valid asm.js and JS fallback in one batch. Keep
+    # callbacks alive across GC to check that none depends on job scratch.
+    module = """
+(function makeINDEX(seed) {
+  const row = {a: seed, b: 1, c: 2, d: 3, e: 4, f: 5};
+  const a = row.a, b = a, c = b;
+  let x = a, y = b, z = c;
+  if (seed & 1) {
+    x += row.b;
+    y = x + row.c;
+  } else {
+    z = y + row.d;
+    x = z + row.e;
+  }
+  mixed.push(function readINDEX() {
+    return x + y + z + row.f + row.a - seed;
+  });
+})(INDEX);
+"""
+    return ("window.mixed = [];\n" +
+            "".join(module.replace("INDEX", str(i)) for i in range(160)) +
+            """
+mixed.push((function validated(stdlib, foreign, heap) {
+  "use asm";
+  function answer() { return 42; }
+  return answer;
+})(window, {}, new ArrayBuffer(65536)));
+mixed.push((function fallback() {
+  "use asm";
+  return () => 43;
+})());
+""" +
+            "".join(module.replace("INDEX", str(i)) for i in range(160, 320)))
+
+
+IGNITION_PAGE = r"""
+<!DOCTYPE html><meta charset=utf-8><title>Ignition</title>
+<body><main></main>
+<script type="text/plain" id="source">"use strict";
+BUNDLE
+//# sourceURL=controllers.js
+</script>
+<script>
+"use strict";
+const count = COUNT, controllers = [], nodes = [];
+function check(ok) { if (!ok) throw Error("validation failed"); }
+function bench(fn) {
+  const start = performance.now();
+  fn();
+  return performance.now() - start;
+}
+function expected(i, delta) {
+  return ((i+delta)%3 ? "-" : "+") + "Item " + i + ":" + (i+delta);
+}
+function load() {
+  const script = document.createElement("script");
+  script.textContent = document.querySelector("#source").textContent;
+  const elapsed = bench(() => document.head.append(script));
+  check(controllers.length === count);
+  return elapsed;
+}
+function render(step) {
+  const labels = new Array(count);
+  const elapsed = bench(() => {
+    for (let i = 0; i < count; i++) labels[i] = controllers[i].render(1);
+  });
+  for (let i = 0; i < count; i++) check(labels[i] === expected(i, step));
+  return elapsed;
+}
+function attach() {
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const node = document.createElement("button");
+    node.dataset.id = String(i);
+    node.addEventListener("change", controllers[i].change);
+    fragment.append(node);
+    nodes.push(node);
+  }
+  document.querySelector("main").append(fragment);
+  document.body.offsetHeight;
+}
+function dispatch(step) {
+  const elapsed = bench(() => {
+    const event = new CustomEvent("change", {detail: {delta: 2}});
+    for (const node of nodes) node.dispatchEvent(event);
+  });
+  for (let i = 0; i < count; i++) {
+    const node = nodes[i];
+    check(node.textContent === expected(i, step));
+    check(node.classList.contains("done") === ((i+step)%3 === 0));
+  }
+  return elapsed;
+}
+function positions() {
+  try {
+    controllers[42].render(-1);
+    throw Error("missed exception");
+  } catch(e) {
+    check(e instanceof RangeError && e.message === "Item 42");
+    check(/render42 .*controllers\.js:\d+:\d+/.test(e.stack));
+  }
+}
+function loadMixed() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "mixed.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(Error("mixed script load failed"));
+    document.head.append(script);
+  });
+}
+function verifyMixed() {
+  check(mixed.length === 322 && mixed[160]() === 42 && mixed[161]() === 43);
+  for (let i = 0; i < 320; i++) {
+    const fn = mixed[i < 160 ? i : i + 2];
+    check(fn() === 3*i + (i & 1 ? 9 : 15));
+  }
+}
+// Trigger optimized handlers and OSR with more live values than one
+// machine word. Try both sides of the register operand width boundary.
+function liveness() {
+  for (const count of [62, 65, 270]) {
+    const regs = Array.from({length:count}, (_, i) => "v" + i);
+    const fn = new Function("x", "callback", `
+      let ${regs.map((v,i) => v + "=x+" + i).join(",")};
+      let total = 0;
+      for (let i = 0; i < 4; ++i) {
+        try {
+          total += callback(x, i);
+        } catch (e) {
+          return ${regs.join("+")} + total + e;
+        } finally {
+          total++;
+        }
+      }
+      return total + ${regs.join("+")};`);
+    const cb = (x,i) => {
+      if (x < 0 && i === 2) throw 42;
+      return i;
+    };
+    const base = count * (count - 1) / 2;
+    for (let i = 0; i < 18000; i++) {
+      const x = i === 14000 ? -1 : i;
+      check(fn(x, cb) === base + count*x + (x < 0 ? 45 : 10));
+    }
+  }
+  // More than four nested loops force the analysis stack to spill. Resume
+  // the generator inside each innermost loop and across a finally edge.
+  function* nested(seed) {
+    let n = seed;
+    try {
+      for (let i=0; i<2; i++)
+        for (let j=0; j<2; j++)
+          for (let k=0; k<2; k++)
+            for (let l=0; l<2; l++)
+              for (let m=0; m<2; m++)
+                yield n++;
+    } finally {
+      yield n;
+    }
+  }
+  for (let i=0; i<10000; i++) {
+    const iter = nested(i);
+    for (let n=0; n<32; n++) check(iter.next().value === i+n);
+    check(iter.next().value === i+32 && iter.next().done);
+    if (!(i&31)) {
+      const early = nested(i);
+      check(early.next().value === i && early.return(0).value === i+1);
+      check(early.next().done);
+    }
+  }
+}
+async function boundaries() {
+  // Cross both constant-pool widths and the extra-wide forward jump.
+  const n = 65550, parts = [];
+  for (let i = 0; i < n; i++) parts.push("a.push('item" + i + "');");
+  const wide = new Function("a", "skip", "if (!skip) {" + parts.join("") +
+                            "} return a.length;");
+  const a = [];
+  check(wide(a, true) === 0 && wide(a, false) === n);
+  for (let i = 0; i < n; i++) check(a[i] === "item" + i);
+
+  // A dense switch requires a contiguous table beyond the first slice.
+  const cases = Array.from({length: 400}, (_, i) => "case " + i + ":return " + i);
+  const choose = new Function("n", "switch(n) {" + cases.join(";") + "} return -1;");
+  for (let i = 0; i < 401; i++) check(choose(i) === (i < 400 ? i : -1));
+
+  const args = Array.from({length: 370}, (_, i) => "v" + i);
+  const call = new Function("f", "x", "let " + args.map((v,i) => v+"=x+"+i).join(",") +
+                           "; return f(" + args.reverse().join(",") + ");");
+  check(call((...values) => values.every((v,i) => v === 379-i), 10));
+
+  const asm = new Function("stdlib", "foreign", "heap",
+    '"use asm"; function add(x,y){x=x|0;y=y|0;return (x+y)|0} return add;');
+  check(asm(window, {}, new ArrayBuffer(65536))(40, 2) === 42);
+  const fallback = new Function('"use asm"; return () => "ordinary JS";');
+  check(fallback()() === "ordinary JS");
+
+  class Base { get answer() { return 20; } }
+  class Sub extends Base {
+    async *answers(xs) {
+      for (const x of xs) {
+        try {
+          try {
+            if (x < 0) throw x;
+            yield (await Promise.resolve(x)) + super.answer + super.answer;
+          } catch (v) { throw -v; }
+        } catch (v) { yield v; }
+        finally { this.index = (this.index ?? 0) + 1; }
+      }
+    }
+  }
+  const sub = new Sub(), results = [];
+  for await (const value of sub.answers([2, -3, 5])) results.push(value);
+  check(results.join() === "42,3,45" && sub.index === 3);
+  const sloppy = new Function("v", "with (v) { return eval('a + b') }");
+  check(sloppy({a: 20, b: 22}) === 42);
+}
+window.readyForV8 = true;
+</script>
+"""
+
+
+def measure_ignition(client, browser):
+    out = {"ready_private_KiB": renderer_private_kib(browser)}
+    client.call("Performance.enable")
+
+    def compile_time():
+        metrics = client.call("Performance.getMetrics")["metrics"]
+        return next(m["value"] for m in metrics if m["name"] == "V8CompileDuration")
+
+    before = compile_time()
+    out["bundle_ms"] = client.evaluate("load()")
+    out["lazy_first_ms"] = client.evaluate("render(1)")
+    out["lazy_repeat_ms"] = client.evaluate("render(2)")
+    client.evaluate("attach()")
+    out["event_first_ms"] = client.evaluate("dispatch(4)")
+    out["event_warm_ms"] = statistics.median(
+        client.evaluate(f"dispatch({step})") for step in range(6, 16, 2))
+    out["compile_ms"] = (compile_time() - before)*1000
+    client.call("Performance.disable")
+    out["first_use_ms"] = out["bundle_ms"] + out["lazy_first_ms"] + out["event_first_ms"]
+    out["active_private_KiB"] = renderer_private_kib(browser)
+    start = time.monotonic()
+    client.call("HeapProfiler.collectGarbage")
+    out["full_gc_cdp_ms"] = (time.monotonic() - start)*1000
+    out["heap_used_B"] = client.call("Runtime.getHeapUsage")["usedSize"]
+    out["retained_private_KiB"] = renderer_private_kib(browser)
+    # Verify source positions on lazy recompilation, then force debugger and
+    # precise coverage instrumentation after the timed passes have finished.
+    client.evaluate("positions()")
+    client.check_debugger()
+    client.call("Profiler.enable")
+    client.call("Profiler.startPreciseCoverage", callCount=True, detailed=True)
+    client.evaluate("dispatch(16); positions()")
+    scripts = client.call("Profiler.takePreciseCoverage")["result"]
+    hits = {f["functionName"]: f["ranges"][0]["count"] for s in scripts
+            if s["url"].endswith("controllers.js") for f in s["functions"]}
+    if hits.get("change42") != 1 or hits.get("render42") != 2:
+        raise RuntimeError("Missing controller coverage")
+    client.call("Profiler.stopPreciseCoverage")
+    client.call("Profiler.disable")
+    client.evaluate("loadMixed()")
+    client.call("HeapProfiler.collectGarbage")
+    client.evaluate("verifyMixed(); boundaries()")
+    client.evaluate("liveness()")
+    return out
 
 
 class CDP:
@@ -427,10 +751,29 @@ def measure(client, browser, workers):
     return out
 
 
-def run(release, workers):
+def measure_strings(client, browser, workers):
+    client.evaluate(f"spawn({workers})")
+    start_kib = renderer_private_kib(browser)
+    out = {}
+    for mode in (3, 4):
+        duration = client.evaluate(f"""(async () => {{
+          const start = performance.now();
+          await activate({mode});
+          return performance.now() - start;
+        }})()""")
+        phase = "build" if mode == 3 else "reuse"
+        out[phase + "_ms"] = duration
+        out[phase + "_growth_KiB"] = renderer_private_kib(browser) - start_kib
+    client.evaluate("workers.forEach(w => w.terminate())")
+    return out
+
+
+def run(release, workers, ignition, strings=False):
     with tempfile.TemporaryDirectory(prefix="vb-v8-") as tmp:
         page = Path(tmp) / "bench.html"
-        page.write_text(PAGE)
+        page.write_text(ignition_page() if ignition else PAGE)
+        if ignition:
+            (Path(tmp) / "mixed.js").write_text(mixed_script())
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -449,7 +792,13 @@ def run(release, workers):
                                             timeout=2) as f:
                     browser = CDP(json.load(f)["webSocketDebuggerUrl"])
                 try:
-                    return dict(page_ready_ms=startup, **measure(client, browser, workers))
+                    if ignition:
+                        result = measure_ignition(client, browser)
+                    elif strings:
+                        result = measure_strings(client, browser, workers)
+                    else:
+                        result = measure(client, browser, workers)
+                    return dict(page_ready_ms=startup, **result)
                 finally:
                     browser.ws.close()
             finally:
@@ -482,6 +831,9 @@ if __name__ == "__main__":
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--workers", type=int, default=32)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--ignition", action="store_true")
+    mode.add_argument("--strings", action="store_true")
     args = parser.parse_args()
     if min(args.runs, args.workers) < 1:
         parser.error("runs and workers must be positive")
@@ -492,9 +844,10 @@ if __name__ == "__main__":
     for i in range(args.runs):
         order = list(releases) if i % 2 else reversed(releases)
         for name in order:
-            samples[name].append(run(releases[name], args.workers))
+            samples[name].append(run(releases[name], args.workers, args.ignition,
+                                     args.strings))
     result = {name: summarize(release, samples[name]) for name, release in releases.items()}
     if args.baseline:
         result["delta"] = {key: value-result["baseline"]["median"][key]
                            for key, value in result["candidate"]["median"].items()}
-    print(json.dumps(dict(workers=args.workers, **result), indent=2))
+    print(json.dumps(dict(workers=0 if args.ignition else args.workers, **result), indent=2))

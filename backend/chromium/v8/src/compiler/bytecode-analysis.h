@@ -168,6 +168,11 @@ class V8_EXPORT_PRIVATE BytecodeAnalysis : public ZoneObject {
   // opposed to the number of bytes in the bytecode).
   int bytecode_count() const { return bytecode_count_; }
 
+  // Requires liveness analysis. The end offset maps to bytecode_count().
+  int TargetIndex(uint32_t offset) const {
+    return liveness_map().TargetIndex(offset);
+  }
+
  private:
   BytecodeLivenessMap& liveness_map() {
     DCHECK(analyze_liveness_);

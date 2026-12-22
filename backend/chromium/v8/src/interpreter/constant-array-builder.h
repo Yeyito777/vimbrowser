@@ -5,6 +5,8 @@
 #ifndef V8_INTERPRETER_CONSTANT_ARRAY_BUILDER_H_
 #define V8_INTERPRETER_CONSTANT_ARRAY_BUILDER_H_
 
+#include <optional>
+
 #include "src/ast/ast-value-factory.h"
 #include "src/common/globals.h"
 #include "src/handles/handles.h"
@@ -199,7 +201,7 @@ class V8_EXPORT_PRIVATE ConstantArrayBuilder final {
   index_t AllocateIndexArray(Entry constant_entry, size_t size);
   index_t AllocateReservedEntry(Tagged<Smi> value);
 
-  struct ConstantArraySlice final : public ZoneObject {
+  struct ConstantArraySlice final {
     ConstantArraySlice(Zone* zone, size_t start_index, size_t capacity,
                        OperandSize operand_size);
     ConstantArraySlice(const ConstantArraySlice&) = delete;
@@ -216,6 +218,7 @@ class V8_EXPORT_PRIVATE ConstantArrayBuilder final {
     void CheckAllElementsAreUnique(IsolateT* isolate) const;
 #endif
 
+    Zone* zone() const { return constants_.zone(); }
     inline size_t available() const { return capacity() - reserved() - size(); }
     inline size_t reserved() const { return reserved_; }
     inline size_t capacity() const { return capacity_; }
@@ -232,16 +235,23 @@ class V8_EXPORT_PRIVATE ConstantArrayBuilder final {
     ZoneVector<Entry> constants_;
   };
 
-  ConstantArraySlice* IndexToSlice(size_t index) const;
-  ConstantArraySlice* OperandSizeToSlice(OperandSize operand_size) const;
+  static size_t SliceIndex(size_t index) {
+    if (index < k8BitCapacity) return 0;
+    if (index < k8BitCapacity + k16BitCapacity) return 1;
+    CHECK_LE(index, kMaxUInt32);
+    return 2;
+  }
+  ConstantArraySlice& OperandSizeToSlice(OperandSize operand_size);
 
-  ConstantArraySlice* idx_slice_[3];
-  base::TemplateHashMapImpl<intptr_t, index_t,
-                            base::KeyEqualityMatcher<intptr_t>,
-                            ZoneAllocationPolicy>
-      constants_map_;
+  using ConstantsMap =
+      base::TemplateHashMapImpl<intptr_t, index_t,
+                                base::KeyEqualityMatcher<intptr_t>,
+                                ZoneAllocationPolicy>;
+  ConstantsMap& constants_map();
+
+  ConstantArraySlice slices_[3];
+  std::optional<ConstantsMap> constants_map_;
   ZoneMap<Tagged<Smi>, index_t> smi_map_;
-  ZoneVector<std::pair<Tagged<Smi>, index_t>> smi_pairs_;
   ZoneMap<double, index_t> heap_number_map_;
 
 #define SINGLETON_ENTRY_FIELD(NAME, LOWER_NAME) int LOWER_NAME##_ = -1;

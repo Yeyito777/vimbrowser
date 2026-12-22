@@ -55,7 +55,6 @@ static_library("base") {
     "wait_for_network_callback_helper.h",
   ]
   deps = [
-    "//components/contextual_tasks/public:feature_list",
     "//components/prefs",
 
     # TODO(crbug.com/478783796): Remove once kWalletApiPrivatePassesEnabled launches.

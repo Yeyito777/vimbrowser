@@ -11,6 +11,18 @@ agree. Bytes are renderer Oilpan live bytes after forced GC, not process RSS.
 Timing samples include forced layout and exclude CDP round trips and GC.
 With --shader-cycle on both builds, also compare two color toggles on the grid.
 The CDP counters include the old script's second refresh at 300 ms.
+Use --shader-off for the original fixture without color overrides. Use --dom
+to run the shader-disabled DOM, selection and accessibility comparison instead.
+Both runs of a pair need identical options. The hidden probes isolate DOM
+storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
+older builds) are not included in these measurements.
+
+For a fresh process per population, use --population with python3-psutil.
+This adds renderer USS and PSS in bytes to both snapshots. Compare medians
+over alternating pairs. "inbox" uses visible rows, the other modes use
+--rows hidden elements each.
+
+  xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --population mixed --rows 100000
 """
 import argparse
 import base64
@@ -341,7 +353,24 @@ def connect(port, browser, url):
     raise TimeoutError('no CDP target for local fixture')
 
 
-def test(ws, args, env):
+def renderer_memory(browser_pid):
+    import psutil
+
+    # Include every renderer in this disposable browser, including spares.
+    # Check their identities across both samples before comparing deltas.
+    result = {}
+    for child in psutil.Process(browser_pid).children(recursive=True):
+        try:
+            if '--type=renderer' in child.cmdline():
+                result[child.pid] = child.memory_full_info()
+        except psutil.NoSuchProcess:
+            continue
+    if not result:
+        raise RuntimeError('no renderer in test browser process tree')
+    return result
+
+
+def test(ws, args, env, browser_pid):
     serial = 0
 
     def call(method, **params):
@@ -372,6 +401,58 @@ def test(ws, args, env):
         out['dom'] = call('Memory.getDOMCounters')
         out['bytes'] = int(call('Runtime.getHeapUsage')['embedderHeapUsedSize'])
         assert out['bytes'] > 0
+        return out
+
+    def population():
+        kind = args.population
+        out = {'empty': snapshot()}
+        before = renderer_memory(browser_pid)
+        visible = kind == 'inbox'
+        duration = js(f'inbox({args.rows})' if visible else f'populate("{kind}",{args.rows})')
+        out[kind] = snapshot(visible)
+        after = renderer_memory(browser_pid)
+        if before.keys() != after.keys():
+            raise RuntimeError('renderer population changed during test')
+        for case, processes in [('empty', before), (kind, after)]:
+            out[case]['renderers'] = len(processes)
+            out[case]['uss'] = sum(info.uss for info in processes.values())
+            out[case]['pss'] = sum(info.pss for info in processes.values())
+        out[kind]['create_ms'] = duration
+        return out
+
+    def dom_fixture():
+        out = {'empty': snapshot()}
+        for kind in ('bare', 'text', 'class', 'pair', 'parser', 'mixed'):
+            duration = js(f'populate("{kind}",{args.rows}*4)')
+            out[kind] = snapshot()
+            out[kind]['create_ms'] = duration
+            js('app.replaceChildren()')
+        duration = js(f'inbox({args.rows})')
+        out['inbox'] = snapshot(True)
+        out['inbox']['create_ms'] = duration
+        out['inbox']['traverse_ms'] = statistics.median(js('traverse()'))
+        for name in ('editInbox', 'editText', 'attributes', 'reactions', 'afterGC', 'roots', 'scripts'):
+            dims = js(name + '()')
+            out[name] = snapshot(True)
+            out[name]['geometry'] = dims
+        # AX can create node wrappers, style and layout data. Enable it only
+        # after collecting the uninstrumented measurements.
+        call('Accessibility.enable')
+        for changed in (False, True):
+            js('accessibility(' + json.dumps(changed) + ')')
+            sample = snapshot(True)
+            tree = call('Accessibility.getFullAXTree')['nodes']
+            sample['geometry'] = [
+                [node['role']['value'], node.get('name', {}).get('value'),
+                 node.get('value', {}).get('value'),
+                 [[p['name'], p['value'].get('value')] for p in node.get('properties', [])
+                  if p['name'] in ('checked', 'expanded', 'selected', 'disabled', 'level')]]
+                for node in tree if not node['ignored']
+            ]
+            assert ['checkbox', 'Done' if changed else 'Ready', None,
+                    [['checked', 'true' if changed else 'false']]] in sample['geometry'], sample
+            out['axChanged' if changed else 'ax'] = sample
+        call('Accessibility.disable')
         return out
 
     def shader_cycle():
@@ -414,6 +495,15 @@ def test(ws, args, env):
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
+    if args.dom or args.population or args.shader_off:
+        subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', 'off'],
+                       env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
+        js('paint()')
+        assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+    if args.population:
+        return population()
+    if args.dom:
+        return dom_fixture()
     out = {'empty': snapshot()}
     create = js(f'rows({args.rows})')
     out['grid'] = snapshot(True)
@@ -456,15 +546,26 @@ def main():
     parser.add_argument('--rows', type=int, default=5000)
     parser.add_argument('--frames', type=int, default=64)
     parser.add_argument('--documents', type=int, default=1000)
-    parser.add_argument('--shader-cycle', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--shader-cycle', action='store_true')
+    mode.add_argument('--shader-off', action='store_true')
+    mode.add_argument('--dom', action='store_true')
+    mode.add_argument('--population', choices=('bare', 'text', 'class', 'pair', 'mixed', 'inbox'))
     args = parser.parse_args()
+    if args.rows < 1:
+        parser.error('--rows must be positive')
     if args.shader_cycle and args.rows < 2:
         parser.error('--shader-cycle requires at least two rows')
+    if args.dom and args.rows < 10:
+        parser.error('--dom requires at least ten rows')
     release = args.release.resolve()
     with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
         profile = Path(root)
         page = profile / 'fixture.html'
-        page.write_text(FIXTURE)
+        if args.dom or args.population:
+            page.write_bytes(Path(__file__).with_name('test-engine-core-dom.html').read_bytes())
+        else:
+            page.write_text(FIXTURE)
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
@@ -476,7 +577,7 @@ def main():
         try:
             ws = connect(port, browser, page.as_uri())
             try:
-                results = test(ws, args, env)
+                results = test(ws, args, env, browser.pid)
             finally:
                 ws.close()
         finally:
@@ -491,7 +592,7 @@ def main():
     if args.compare:
         before = json.loads(args.compare.read_text())
         for name, case in results.items():
-            for key in ('dom', 'geometry', 'image'):
+            for key in ('dom', 'geometry', 'image', 'renderers'):
                 if case.get(key) != before[name].get(key):
                     raise AssertionError((name, key, case.get(key), before[name].get(key)))
 

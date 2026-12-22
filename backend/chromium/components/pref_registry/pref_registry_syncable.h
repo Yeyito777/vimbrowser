@@ -10,26 +10,13 @@
 #include <string_view>
 
 #include "base/component_export.h"
-#include "base/functional/callback.h"
 #include "components/prefs/pref_registry_simple.h"
 
 // TODO(tfarina): Change this namespace to pref_registry.
 namespace user_prefs {
 
-// A PrefRegistry for syncable prefs.
-//
-// Classes or components that want to register such preferences should
-// define a static function named RegisterUserPrefs that takes a
-// PrefRegistrySyncable*, and the top-level application using the
-// class or embedding the component should call this function at an
-// appropriate time before the PrefService for these preferences is
-// constructed. See e.g. chrome/browser/prefs/browser_prefs.cc which
-// does this for Chrome.
-//
-// TODO(raymes): This class only exists to support SyncableRegistrationCallback
-// logic which is only required to support pref registration after the
-// PrefService has been created which is only used by tests. We can remove this
-// entire class and those tests with some work.
+// Registration flags used by existing profile preference declarations.
+// Account value precedence is defined by the syncable preference database.
 class COMPONENT_EXPORT(COMPONENTS_PREF_REGISTRY) PrefRegistrySyncable
     : public PrefRegistrySimple {
  public:
@@ -57,34 +44,16 @@ class COMPONENT_EXPORT(COMPONENTS_PREF_REGISTRY) PrefRegistrySyncable
 
   };
 
-  using SyncableRegistrationCallback =
-      base::RepeatingCallback<void(std::string_view path, uint32_t flags)>;
-
   PrefRegistrySyncable();
 
   PrefRegistrySyncable(const PrefRegistrySyncable&) = delete;
   PrefRegistrySyncable& operator=(const PrefRegistrySyncable&) = delete;
-
-  // Exactly one callback can be set for the event of a syncable
-  // preference being registered. It will be fired after the
-  // registration has occurred.
-  //
-  // Calling this method after a callback has already been set will
-  // make the object forget the previous callback and use the new one
-  // instead.
-  void SetSyncableRegistrationCallback(SyncableRegistrationCallback cb);
-
-  // Returns a new PrefRegistrySyncable that uses the same defaults
-  // store.
-  scoped_refptr<PrefRegistrySyncable> ForkForIncognito();
 
  private:
   ~PrefRegistrySyncable() override;
 
   // PrefRegistrySimple overrides.
   void OnPrefRegistered(std::string_view path, uint32_t flags) override;
-
-  SyncableRegistrationCallback callback_;
 };
 
 }  // namespace user_prefs

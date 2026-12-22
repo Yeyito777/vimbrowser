@@ -62,10 +62,6 @@ class ChromeMainDelegateCef : public ChromeMainDelegate,
     return &chrome_content_client_cef_;
   }
   CefRefPtr<CefRequestContext> GetGlobalRequestContext() override;
-  CefBrowserContext* CreateNewBrowserContext(
-      const CefRequestContextSettings& settings,
-      base::OnceClosure initialized_cb) override;
-
   // CefTaskRunnerManager overrides.
   scoped_refptr<base::SingleThreadTaskRunner> GetBackgroundTaskRunner()
       override;

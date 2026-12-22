@@ -46,7 +46,7 @@ class PdfStream;
 // `PdfViewerStreamManager` is scoped to the `content::WebContents` it tracks,
 // but it may also delete itself if all PDF streams are no longer used.
 // `PdfStream` objects are stored from
-// `PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse()` until
+// `PdfResponseThrottle::WillProcessResponse()` until
 // the PDF viewer is no longer in use.
 //
 // Use `PdfViewerStreamManager::Create()` to create an instance.
@@ -78,7 +78,7 @@ class PdfViewerStreamManager
 
     // Using the frame tree node ID to identify the embedder RFH is necessary
     // because entries are added during
-    // `PluginResponseInterceptorURLLoaderThrottle::WillProcessResponse()`,
+    // `PdfResponseThrottle::WillProcessResponse()`,
     // before the embedder's frame tree node has swapped from its previous RFH
     // to the embedder RFH that will hold the PDF.
     content::FrameTreeNodeId frame_tree_node_id;

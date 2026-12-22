@@ -171,8 +171,7 @@ using ReattachHookScope = LayoutShiftTracker::ReattachHookScope;
 // it's worthwhile.
 struct SameSizeAsNode : EventTarget {
   uint32_t node_flags_;
-  subtle::UncompressedMember<int> uncompressed[2];
-  Member<void*> members[4];
+  Member<void*> members[6];
 };
 
 ASSERT_SIZE(Node, SameSizeAsNode);
@@ -182,8 +181,7 @@ ASSERT_SIZE(Node, SameSizeAsNode);
 // ordering might stop being optimal.  This struct + assert are intended
 // to catch if that happens, so that we can reorder the members again.
 struct NotSmallerThanNode : EventTarget {
-  subtle::UncompressedMember<int> uncompressed[2];
-  Member<void*> members[4];
+  Member<void*> members[6];
   uint32_t node_flags_;
 };
 
@@ -330,7 +328,7 @@ void Node::DumpStatistics() {
 Node::Node(TreeScope* tree_scope, ConstructionType type)
     : node_flags_(type),
       tree_scope_(tree_scope),
-      parent_or_shadow_host_node_(kParentNodeTag, nullptr),
+      parent_or_shadow_host_node_(nullptr),
       previous_(nullptr),
       next_(nullptr),
       layout_object_(nullptr),

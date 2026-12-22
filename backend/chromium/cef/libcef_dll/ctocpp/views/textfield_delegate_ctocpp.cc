@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=dbe54bd992e78e96239262c6a9640ed0fabb73ef$
+// $hash=5eea74dd23c6593b0c5f6c9d5891d13f5e184546$
 //
 
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
@@ -40,6 +40,55 @@ NO_SANITIZE("cfi-icall") bool CefTextfieldDelegateCToCpp::OnKeyEvent(CefRefPtr<C
   int _retval = _struct->on_key_event(_struct,
       CefTextfieldCppToC_Wrap(textfield),
       &event);
+
+  // Return type: bool
+  return _retval?true:false;
+}
+
+NO_SANITIZE("cfi-icall") bool CefTextfieldDelegateCToCpp::OnTextfieldPressed(CefRefPtr<CefTextfield> textfield) {
+  shutdown_checker::AssertNotShutdown();
+
+  auto* _struct = GetStruct();
+  if (!_struct->on_textfield_pressed) {
+    return false;
+  }
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  // Verify param: textfield; type: refptr_diff
+  DCHECK(textfield.get());
+  if (!textfield.get()) {
+    return false;
+  }
+
+  // Execute
+  int _retval = _struct->on_textfield_pressed(_struct,
+      CefTextfieldCppToC_Wrap(textfield));
+
+  // Return type: bool
+  return _retval?true:false;
+}
+
+NO_SANITIZE("cfi-icall") bool CefTextfieldDelegateCToCpp::OnTextfieldWheel(CefRefPtr<CefTextfield> textfield, int delta) {
+  shutdown_checker::AssertNotShutdown();
+
+  auto* _struct = GetStruct();
+  if (!_struct->on_textfield_wheel) {
+    return false;
+  }
+
+  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
+
+  // Verify param: textfield; type: refptr_diff
+  DCHECK(textfield.get());
+  if (!textfield.get()) {
+    return false;
+  }
+
+  // Execute
+  int _retval = _struct->on_textfield_wheel(_struct,
+      CefTextfieldCppToC_Wrap(textfield),
+      delta);
 
   // Return type: bool
   return _retval?true:false;

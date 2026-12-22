@@ -752,7 +752,8 @@ void MaglevGraphBuilder::BranchBuilder::SetAccumulatorInBranch(
 BasicBlockRef* MaglevGraphBuilder::BranchBuilder::jump_target() {
   switch (mode()) {
     case kBytecodeJumpTarget:
-      return &builder_->jump_targets_[data_.bytecode_target.jump_target_offset];
+      return &builder_->target_at(data_.bytecode_target.jump_target_offset)
+                  .refs;
     case kLabelJumpTarget:
       return &data_.label_target.jump_label->ref_;
   }
@@ -761,7 +762,8 @@ BasicBlockRef* MaglevGraphBuilder::BranchBuilder::jump_target() {
 BasicBlockRef* MaglevGraphBuilder::BranchBuilder::fallthrough() {
   switch (mode()) {
     case kBytecodeJumpTarget:
-      return &builder_->jump_targets_[data_.bytecode_target.fallthrough_offset];
+      return &builder_->target_at(data_.bytecode_target.fallthrough_offset)
+                  .refs;
     case kLabelJumpTarget:
       return &data_.label_target.fallthrough;
   }
@@ -1175,15 +1177,8 @@ MaglevGraphBuilder::MaglevGraphBuilder(LocalIsolate* local_isolate,
       allow_loop_peeling_(v8_flags.maglev_loop_peeling),
       loop_effects_stack_(zone()),
       decremented_predecessor_offsets_(zone()),
-      loop_headers_to_peel_(bytecode().length(), zone()),
-      // Add an extra jump_target slot for the inline exit if needed.
-      jump_targets_(zone()->AllocateArray<BasicBlockRef>(
-          bytecode().length() + (is_inline() ? 1 : 0))),
-      // Overallocate merge_states_ by one to allow always looking up the
-      // next offset. This overallocated slot can also be used for the inline
-      // exit when needed.
-      merge_states_(zone()->AllocateArray<MergePointInterpreterFrameState*>(
-          bytecode().length() + 1)),
+      targets_(zone()->NewVector<BlockTarget>(
+          bytecode_analysis_.bytecode_count() + 1)),
       current_interpreter_frame_(
           *compilation_unit_,
           is_inline() ? caller_details->known_node_aspects
@@ -1194,22 +1189,11 @@ MaglevGraphBuilder::MaglevGraphBuilder(LocalIsolate* local_isolate,
                       : 0),
       catch_block_stack_(zone()),
       unobserved_context_slot_stores_(zone()) {
-  memset(merge_states_, 0,
-         (bytecode().length() + 1) * sizeof(InterpreterFrameState*));
-  // Default construct basic block refs.
-  // TODO(leszeks): This could be a memset of nullptr to ..._jump_targets_.
-  for (int i = 0; i < bytecode().length(); ++i) {
-    new (&jump_targets_[i]) BasicBlockRef();
-  }
-
   if (is_inline()) {
     DCHECK_NOT_NULL(caller_details);
     DCHECK_GT(compilation_unit->inlining_depth(), 0);
-    // The allocation/initialisation logic here relies on inline_exit_offset
-    // being the offset one past the end of the bytecode.
-    DCHECK_EQ(inline_exit_offset(), bytecode().length());
-    merge_states_[inline_exit_offset()] = nullptr;
-    new (&jump_targets_[inline_exit_offset()]) BasicBlockRef();
+    DCHECK_EQ(bytecode_analysis_.TargetIndex(inline_exit_offset()),
+              bytecode_analysis_.bytecode_count());
     if (caller_details->loop_effects) {
       loop_effects_ = caller_details->loop_effects;
       loop_effects_stack_.push_back(loop_effects_);
@@ -1259,9 +1243,9 @@ BasicBlock* MaglevGraphBuilder::EndPrologue() {
   if (!is_inline() &&
       (v8_flags.maglev_hoist_osr_value_phi_untagging && graph_->is_osr())) {
     first_block =
-        FinishBlockNoAbort<CheckpointedJump>({}, &jump_targets_[entrypoint_]);
+        FinishBlockNoAbort<CheckpointedJump>({}, &target_at(entrypoint_).refs);
   } else {
-    first_block = FinishBlockNoAbort<Jump>({}, &jump_targets_[entrypoint_]);
+    first_block = FinishBlockNoAbort<Jump>({}, &target_at(entrypoint_).refs);
   }
   MergeIntoFrameState(first_block, entrypoint_);
   return first_block;
@@ -1350,16 +1334,16 @@ void MaglevGraphBuilder::BuildMergeStates() {
   for (; offset_and_info != end; ++offset_and_info) {
     const compiler::LoopInfo& loop_info = *offset_and_info;
     int offset = loop_info.loop_start();
-    if (loop_headers_to_peel_.Contains(offset)) {
+    if (target_at(offset).peel) {
       // Peeled loops are treated like normal merges at first. We will construct
       // the proper loop header merge state when reaching the `JumpLoop` of the
       // peeled iteration.
       continue;
     }
     const compiler::BytecodeLivenessState* liveness = GetInLivenessFor(offset);
-    DCHECK_NULL(merge_states_[offset]);
+    DCHECK_NULL(target_at(offset).merge);
     TRACE("- Creating loop merge state at @" << offset);
-    merge_states_[offset] = MergePointInterpreterFrameState::NewForLoop(
+    target_at(offset).merge = MergePointInterpreterFrameState::NewForLoop(
         current_interpreter_frame_, this, *compilation_unit_, offset,
         predecessor_count(offset), liveness, &loop_info);
   }
@@ -1373,12 +1357,14 @@ void MaglevGraphBuilder::BuildMergeStates() {
       const compiler::BytecodeLivenessState* liveness =
           GetInLivenessFor(offset);
       DCHECK_EQ(predecessor_count(offset), 0);
-      DCHECK_NULL(merge_states_[offset]);
+      DCHECK_NULL(target_at(offset).merge);
       TRACE("- Creating exception merge state at @"
             << offset << (was_used ? "" : " (never used)")
             << ", context register r" << context_reg.index());
-      merge_states_[offset] = MergePointInterpreterFrameState::NewForCatchBlock(
-          *compilation_unit_, liveness, offset, was_used, context_reg, graph_);
+      target_at(offset).merge =
+          MergePointInterpreterFrameState::NewForCatchBlock(
+              *compilation_unit_, liveness, offset, was_used, context_reg,
+              graph_);
     }
   }
 }
@@ -7182,7 +7168,7 @@ MaglevGraphBuilder::FindContinuationForPolymorphicPropertyLoadImpl() {
   // Try-block ends are detected via the top end offset in the current handler
   // stack.
   if (IsInsideTryBlock()) {
-    const HandlerTableEntry& entry = catch_block_stack_.top();
+    const HandlerTableEntry& entry = catch_block_stack_.back();
     next_handler_change = std::min(next_handler_change, entry.end);
   }
 
@@ -7205,7 +7191,7 @@ MaglevGraphBuilder::FindContinuationForPolymorphicPropertyLoadImpl() {
         // JumpLoop rather than loop header, and then this continuation code
         // would work. Only for the first peeled iteration though, not for
         // speeling.
-        if (loop_headers_to_peel_.Contains(offset)) return true;
+        if (target_at(offset).peel) return true;
 
         // Loop peeling should be the only reason there was no merge point for a
         // loop header.
@@ -8414,7 +8400,7 @@ ReduceResult MaglevGraphBuilder::BuildInlineFunction(
     // If we don't have a merge state at the inline_exit_offset, then there is
     // no control flow that reaches the end of the inlined function, either
     // because of infinite loops or deopts
-    if (merge_states_[inline_exit_offset()] == nullptr) {
+    if (target_at(inline_exit_offset()).merge == nullptr) {
       TRACE("== Finished inlining (abort) " << shared.object());
       return ReduceResult::DoneWithAbort();
     }
@@ -15220,7 +15206,7 @@ ReduceResult MaglevGraphBuilder::VisitCreateRestParameter() {
 
 void MaglevGraphBuilder::PeelLoop() {
   int loop_header = iterator_.current_offset();
-  DCHECK(loop_headers_to_peel_.Contains(loop_header));
+  DCHECK(target_at(loop_header).peel);
   DCHECK(!in_peeled_iteration());
   peeled_iteration_count_ = v8_flags.maglev_optimistic_peeled_loops ? 2 : 1;
   any_peeled_loop_ = true;
@@ -15238,7 +15224,7 @@ void MaglevGraphBuilder::PeelLoop() {
 
 void MaglevGraphBuilder::BuildLoopForPeeling() {
   int loop_header = iterator_.current_offset();
-  DCHECK(loop_headers_to_peel_.Contains(loop_header));
+  DCHECK(target_at(loop_header).peel);
 
   // Since peeled loops do not start with a loop merge state, we need to
   // explicitly enter e loop effect tracking scope for the peeled iteration.
@@ -15299,13 +15285,18 @@ void MaglevGraphBuilder::BuildLoopForPeeling() {
     if (start < loop_header) break;
   }
 
-  // Re-create catch handler merge states.
-  for (int offset = loop_header; offset <= iterator_.current_offset();
-       ++offset) {
-    if (auto& merge_state = merge_states_[offset]) {
+  // Only instructions can have a jump target. Re-create live handler
+  // states without walking the operand bytes in the peeled loop.
+  const int end_index =
+      bytecode_analysis_.TargetIndex(iterator_.current_offset());
+  for (int i = bytecode_analysis_.TargetIndex(loop_header); i <= end_index;
+       ++i) {
+    BlockTarget& site = targets_[i];
+    if (auto& merge_state = site.merge) {
       if (merge_state->is_exception_handler()) {
         merge_state = MergePointInterpreterFrameState::NewForCatchBlock(
-            *compilation_unit_, merge_state->frame_state().liveness(), offset,
+            *compilation_unit_, merge_state->frame_state().liveness(),
+            merge_state->merge_offset(),
             merge_state->exception_handler_was_used(),
             merge_state->catch_block_context_register(), graph_);
       } else {
@@ -15314,7 +15305,7 @@ void MaglevGraphBuilder::BuildLoopForPeeling() {
         merge_state = nullptr;
       }
     }
-    new (&jump_targets_[offset]) BasicBlockRef();
+    new (&site.refs) BasicBlockRef();
   }
 
   // Reset predecessors as if the loop body had not been visited.
@@ -15330,21 +15321,23 @@ void MaglevGraphBuilder::BuildLoopForPeeling() {
   // After resetting, the actual loop header always has exactly 2
   // predecessors: the two copies of `JumpLoop`.
   InitializePredecessorCount(loop_header, 2);
-  merge_states_[loop_header] = MergePointInterpreterFrameState::NewForLoop(
+  target_at(loop_header).merge = MergePointInterpreterFrameState::NewForLoop(
       current_interpreter_frame_, this, *compilation_unit_, loop_header, 2,
       GetInLivenessFor(loop_header),
       &bytecode_analysis_.GetLoopInfoFor(loop_header),
       /* has_been_peeled */ true);
 
-  BasicBlock* block = FinishBlockNoAbort<Jump>({}, &jump_targets_[loop_header]);
+  BasicBlock* block =
+      FinishBlockNoAbort<Jump>({}, &target_at(loop_header).refs);
   // If we ever want more peelings, we should ensure that only the last one
   // creates a loop header.
   DCHECK_LE(peeled_iteration_count_, 1);
   DCHECK_IMPLIES(in_peeled_iteration(),
                  v8_flags.maglev_optimistic_peeled_loops);
-  merge_states_[loop_header]->InitializeLoop(
-      this, *compilation_unit_, current_interpreter_frame_, block,
-      in_peeled_iteration(), loop_effects_);
+  target_at(loop_header)
+      .merge->InitializeLoop(this, *compilation_unit_,
+                             current_interpreter_frame_, block,
+                             in_peeled_iteration(), loop_effects_);
 
   if (track_peeled_effects) {
     EndLoopEffects(loop_header);
@@ -15382,8 +15375,9 @@ void MaglevGraphBuilder::EndLoopEffects(int loop_header) {
   DCHECK_EQ(loop_effects_->loop_header, loop_header);
   // TODO(olivf): Update merge states dominated by the loop header with
   // information we know to be unaffected by the loop.
-  if (merge_states_[loop_header] && merge_states_[loop_header]->is_loop()) {
-    merge_states_[loop_header]->set_loop_effects(loop_effects_);
+  auto* merge = target_at(loop_header).merge;
+  if (merge && merge->is_loop()) {
+    merge->set_loop_effects(loop_effects_);
   }
   if (loop_effects_stack_.size() > 1) {
     LoopEffects* inner_effects = loop_effects_;
@@ -15417,17 +15411,18 @@ ReduceResult MaglevGraphBuilder::VisitJumpLoop() {
         BytecodeOffset(iterator_.current_offset()), compilation_unit_));
   }
 
-  bool is_peeled_loop = loop_headers_to_peel_.Contains(target);
+  BlockTarget& site = target_at(target);
+  bool is_peeled_loop = site.peel;
   auto FinishLoopBlock = [&]() {
-    return FinishBlockNoAbort<JumpLoop>({}, jump_targets_[target].block_ptr());
+    return FinishBlockNoAbort<JumpLoop>({}, site.refs.block_ptr());
   };
   if (is_peeled_loop && in_peeled_iteration()) {
     ClobberAccumulator();
     if (in_optimistic_peeling_iteration()) {
       // Let's see if we can finish this loop without peeling it.
-      if (!merge_states_[target]->TryMergeLoop(this, current_interpreter_frame_,
-                                               FinishLoopBlock)) {
-        merge_states_[target]->MergeDeadLoop(*compilation_unit());
+      if (!site.merge->TryMergeLoop(this, current_interpreter_frame_,
+                                    FinishLoopBlock)) {
+        site.merge->MergeDeadLoop(*compilation_unit());
       }
       if (is_loop_effect_tracking_enabled()) {
         EndLoopEffects(target);
@@ -15435,8 +15430,8 @@ ReduceResult MaglevGraphBuilder::VisitJumpLoop() {
     }
   } else {
     BasicBlock* block = FinishLoopBlock();
-    merge_states_[target]->MergeLoop(this, current_interpreter_frame_, block);
-    block->set_predecessor_id(merge_states_[target]->predecessor_count() - 1);
+    site.merge->MergeLoop(this, current_interpreter_frame_, block);
+    block->set_predecessor_id(site.merge->predecessor_count() - 1);
     if (is_peeled_loop) {
       DCHECK(!in_peeled_iteration());
     }
@@ -15448,7 +15443,7 @@ ReduceResult MaglevGraphBuilder::VisitJumpLoop() {
 }
 ReduceResult MaglevGraphBuilder::VisitJump() {
   BasicBlock* block = FinishBlockNoAbort<Jump>(
-      {}, &jump_targets_[iterator_.GetJumpTargetOffset()]);
+      {}, &target_at(iterator_.GetJumpTargetOffset()).refs);
   MergeIntoFrameState(block, iterator_.GetJumpTargetOffset());
   DCHECK_EQ(current_block(), nullptr);
   DCHECK_LT(next_offset(), bytecode().length());
@@ -15491,36 +15486,36 @@ ReduceResult MaglevGraphBuilder::VisitJumpIfToBooleanFalseConstant() {
 
 void MaglevGraphBuilder::MergeIntoFrameState(BasicBlock* predecessor,
                                              int target) {
-  if (merge_states_[target] == nullptr) {
+  BlockTarget& site = target_at(target);
+  if (site.merge == nullptr) {
     bool jumping_to_peeled_iteration = bytecode_analysis().IsLoopHeader(target);
-    DCHECK_EQ(jumping_to_peeled_iteration,
-              loop_headers_to_peel_.Contains(target));
+    DCHECK_EQ(jumping_to_peeled_iteration, site.peel);
     const compiler::BytecodeLivenessState* liveness = GetInLivenessFor(target);
     if (jumping_to_peeled_iteration) {
       // The peeled iteration is missing the backedge.
       DecrementDeadPredecessorAndAccountForPeeling(target);
     }
     // If there's no target frame state, allocate a new one.
-    merge_states_[target] = MergePointInterpreterFrameState::New(
+    site.merge = MergePointInterpreterFrameState::New(
         *compilation_unit_, current_interpreter_frame_, target,
         predecessor_count(target), predecessor, liveness);
   } else {
     // If there already is a frame state, merge.
-    merge_states_[target]->Merge(this, current_interpreter_frame_, predecessor);
+    site.merge->Merge(this, current_interpreter_frame_, predecessor);
   }
 }
 
 void MaglevGraphBuilder::MergeDeadIntoFrameState(int target) {
+  BlockTarget& site = target_at(target);
   // If there already is a frame state, merge.
-  if (merge_states_[target]) {
-    DCHECK_EQ(merge_states_[target]->predecessor_count(),
-              predecessor_count(target));
-    merge_states_[target]->MergeDead(*compilation_unit_);
+  if (site.merge) {
+    DCHECK_EQ(site.merge->predecessor_count(), predecessor_count(target));
+    site.merge->MergeDead(*compilation_unit_);
     // If this merge is the last one which kills a loop merge, remove that
     // merge state.
-    if (merge_states_[target]->is_unmerged_unreachable_loop()) {
+    if (site.merge->is_unmerged_unreachable_loop()) {
       TRACE("! Killing loop merge state at @" << target);
-      merge_states_[target] = nullptr;
+      site.merge = nullptr;
     }
   }
   // If there is no merge state yet, don't create one, but just reduce the
@@ -15529,20 +15524,20 @@ void MaglevGraphBuilder::MergeDeadIntoFrameState(int target) {
 }
 
 void MaglevGraphBuilder::MergeDeadLoopIntoFrameState(int target) {
+  BlockTarget& site = target_at(target);
   // Check if the Loop entry is dead already (e.g. an outer loop from OSR).
-  if (V8_UNLIKELY(!merge_states_[target]) && predecessor_count(target) == 0) {
+  if (V8_UNLIKELY(!site.merge) && predecessor_count(target) == 0) {
     static_assert(kLoopsMustBeEnteredThroughHeader);
     return;
   }
   // If there already is a frame state, merge.
-  if (V8_LIKELY(merge_states_[target])) {
-    DCHECK_EQ(merge_states_[target]->predecessor_count(),
-              predecessor_count(target));
+  if (V8_LIKELY(site.merge)) {
+    DCHECK_EQ(site.merge->predecessor_count(), predecessor_count(target));
     if (is_loop_effect_tracking_enabled() &&
-        !merge_states_[target]->is_unmerged_unreachable_loop()) {
+        !site.merge->is_unmerged_unreachable_loop()) {
       EndLoopEffects(target);
     }
-    merge_states_[target]->MergeDeadLoop(*compilation_unit_);
+    site.merge->MergeDeadLoop(*compilation_unit_);
   }
   // If there is no merge state yet, don't create one, but just reduce the
   // number of possible predecessors to zero.
@@ -15552,7 +15547,8 @@ void MaglevGraphBuilder::MergeDeadLoopIntoFrameState(int target) {
 void MaglevGraphBuilder::MergeIntoInlinedReturnFrameStateForReturn(
     BasicBlock* predecessor) {
   int target = inline_exit_offset();
-  if (merge_states_[target] == nullptr) {
+  BlockTarget& site = target_at(target);
+  if (site.merge == nullptr) {
     // All returns should have the same liveness, which is that only the
     // accumulator is live.
     const compiler::BytecodeLivenessState* liveness = GetInLiveness();
@@ -15560,21 +15556,21 @@ void MaglevGraphBuilder::MergeIntoInlinedReturnFrameStateForReturn(
     DCHECK_EQ(liveness->live_value_count(), 1);
 
     // If there's no target frame state, allocate a new one.
-    merge_states_[target] = MergePointInterpreterFrameState::New(
+    site.merge = MergePointInterpreterFrameState::New(
         *compilation_unit_, current_interpreter_frame_, target,
         predecessor_count(target), predecessor, liveness);
   } else {
     // Again, all returns should have the same liveness, so double check this.
-    DCHECK(GetInLiveness()->Equals(
-        *merge_states_[target]->frame_state().liveness()));
-    merge_states_[target]->Merge(this, current_interpreter_frame_, predecessor);
+    DCHECK(GetInLiveness()->Equals(*site.merge->frame_state().liveness()));
+    site.merge->Merge(this, current_interpreter_frame_, predecessor);
   }
 }
 
 void MaglevGraphBuilder::MergeIntoInlinedReturnFrameStateForSuspendGenerator(
     BasicBlock* predecessor) {
   int target = inline_exit_offset();
-  if (merge_states_[target] == nullptr) {
+  BlockTarget& site = target_at(target);
+  if (site.merge == nullptr) {
     // All returns should have the same liveness, which is that only the
     // accumulator is live.
     const compiler::BytecodeLivenessState* liveness = GetInLiveness();
@@ -15593,18 +15589,16 @@ void MaglevGraphBuilder::MergeIntoInlinedReturnFrameStateForSuspendGenerator(
     liveness = fake_liveness;
 
     // If there's no target frame state, allocate a new one.
-    merge_states_[target] = MergePointInterpreterFrameState::New(
+    site.merge = MergePointInterpreterFrameState::New(
         *compilation_unit_, current_interpreter_frame_, target,
         predecessor_count(target), predecessor, liveness);
   } else {
     // Just checking that the accumulator is currently live, since this the
     // only thing that we've set in our fake liveness above.
     DCHECK(GetInLiveness()->AccumulatorIsLive());
-    DCHECK(
-        merge_states_[target]->frame_state().liveness()->AccumulatorIsLive());
-    DCHECK_EQ(
-        merge_states_[target]->frame_state().liveness()->live_value_count(), 1);
-    merge_states_[target]->Merge(this, current_interpreter_frame_, predecessor);
+    DCHECK(site.merge->frame_state().liveness()->AccumulatorIsLive());
+    DCHECK_EQ(site.merge->frame_state().liveness()->live_value_count(), 1);
+    site.merge->Merge(this, current_interpreter_frame_, predecessor);
   }
 }
 
@@ -15631,7 +15625,7 @@ void MaglevGraphBuilder::MarkBranchDeadAndJumpIfNeeded(bool is_jump_taken) {
   int jump_offset = iterator_.GetJumpTargetOffset();
   if (is_jump_taken) {
     BasicBlock* block =
-        FinishBlockNoAbort<Jump>({}, &jump_targets_[jump_offset]);
+        FinishBlockNoAbort<Jump>({}, &target_at(jump_offset).refs);
     MergeDeadIntoFrameState(next_offset());
     MergeIntoFrameState(block, jump_offset);
   } else {
@@ -16083,15 +16077,16 @@ ReduceResult MaglevGraphBuilder::VisitSwitchOnSmiNoFeedback() {
   BasicBlockRef* targets = zone()->AllocateArray<BasicBlockRef>(offsets.size());
   for (interpreter::JumpTableTargetOffset offset : offsets) {
     BasicBlockRef* ref = &targets[offset.case_value - case_value_base];
-    new (ref) BasicBlockRef(&jump_targets_[offset.target_offset]);
+    new (ref) BasicBlockRef(&target_at(offset.target_offset).refs);
   }
 
   ValueNode* case_value = GetAccumulator();
 
   BasicBlock* block;
-  GET_BLOCK_OR_ABORT(block, FinishBlock<Switch>({case_value}, case_value_base,
-                                                targets, offsets.size(),
-                                                &jump_targets_[next_offset()]));
+  GET_BLOCK_OR_ABORT(
+      block,
+      FinishBlock<Switch>({case_value}, case_value_base, targets,
+                          offsets.size(), &target_at(next_offset()).refs));
   for (interpreter::JumpTableTargetOffset offset : offsets) {
     MergeIntoFrameState(block, offset.target_offset);
   }
@@ -16307,7 +16302,7 @@ ReduceResult MaglevGraphBuilder::VisitReturn() {
     if (iterator_.next_offset() != inline_exit_offset() ||
         predecessor_count(inline_exit_offset()) > 1) {
       BasicBlock* block =
-          FinishBlockNoAbort<Jump>({}, &jump_targets_[inline_exit_offset()]);
+          FinishBlockNoAbort<Jump>({}, &target_at(inline_exit_offset()).refs);
       // The context is dead by now, set it to optimized out to avoid creating
       // unnecessary phis.
       SetContext(GetRootConstant(RootIndex::kOptimizedOut));
@@ -16379,8 +16374,6 @@ ReduceResult MaglevGraphBuilder::VisitSwitchOnGeneratorState() {
   // SwitchOnGeneratorState <generator> <table_start> <table_length>
   // It should be the first bytecode in the bytecode array.
   DCHECK_EQ(iterator_.current_offset(), 0);
-  int generator_prologue_block_offset = 1;
-  DCHECK_LT(generator_prologue_block_offset, next_offset());
 
   interpreter::JumpTableTargetOffsets offsets =
       iterator_.GetJumpTableTargetOffsets();
@@ -16419,17 +16412,18 @@ ReduceResult MaglevGraphBuilder::VisitSwitchOnGeneratorState() {
 
   // We create an initial block that checks if the generator is undefined.
   ValueNode* maybe_generator = LoadRegister(0);
-  // Neither the true nor the false path jump over any bytecode
+  // This synthetic block has no instruction offset. Give its ref list
+  // its own stable address instead of borrowing an operand byte.
+  BasicBlockRef* prologue = zone()->New<BasicBlockRef>();
   BasicBlock* block_is_generator_undefined;
   GET_BLOCK_OR_ABORT(block_is_generator_undefined,
                      FinishBlock<BranchIfRootConstant>(
                          {maybe_generator}, RootIndex::kUndefinedValue,
-                         &jump_targets_[next_offset()],
-                         &jump_targets_[generator_prologue_block_offset]));
+                         &target_at(next_offset()).refs, prologue));
   MergeIntoFrameState(block_is_generator_undefined, next_offset());
 
   // We create the generator prologue block.
-  StartNewBlock(generator_prologue_block_offset, block_is_generator_undefined);
+  StartNewBlock(block_is_generator_undefined, nullptr, *prologue);
 
   // Generator prologue.
   ValueNode* generator = maybe_generator;
@@ -16451,7 +16445,7 @@ ReduceResult MaglevGraphBuilder::VisitSwitchOnGeneratorState() {
   BasicBlockRef* targets = zone()->AllocateArray<BasicBlockRef>(offsets.size());
   for (interpreter::JumpTableTargetOffset offset : offsets) {
     BasicBlockRef* ref = &targets[offset.case_value - case_value_base];
-    new (ref) BasicBlockRef(&jump_targets_[offset.target_offset]);
+    new (ref) BasicBlockRef(&target_at(offset.target_offset).refs);
   }
   ValueNode* case_value;
   if (state->is_tagged()) {
@@ -16521,7 +16515,7 @@ ReduceResult MaglevGraphBuilder::VisitSuspendGenerator() {
     if (iterator_.next_offset() != inline_exit_offset() ||
         predecessor_count(inline_exit_offset()) > 1) {
       BasicBlock* block =
-          FinishBlockNoAbort<Jump>({}, &jump_targets_[inline_exit_offset()]);
+          FinishBlockNoAbort<Jump>({}, &target_at(inline_exit_offset()).refs);
       // The context is dead by now, set it to optimized out to avoid creating
       // unnecessary phis.
       SetContext(GetRootConstant(RootIndex::kOptimizedOut));
@@ -16781,8 +16775,7 @@ void MaglevGraphBuilder::BuildBody() {
   for (iterator_.SetOffset(entrypoint_); !iterator_.done();
        iterator_.Advance()) {
     local_isolate_->heap()->Safepoint();
-    if (V8_UNLIKELY(
-            loop_headers_to_peel_.Contains(iterator_.current_offset()))) {
+    if (V8_UNLIKELY(target_at(iterator_.current_offset()).peel)) {
       PeelLoop();
       DCHECK_EQ(iterator_.current_bytecode(), interpreter::Bytecode::kJumpLoop);
       continue;
@@ -16860,7 +16853,7 @@ BasicBlock* MaglevGraphBuilder::CreateEdgeSplitBlock(
 void MaglevGraphBuilder::ProcessMergePointAtExceptionHandlerStart(int offset) {
   DCHECK_EQ(current_allocation_block_, nullptr);
 
-  MergePointInterpreterFrameState& merge_state = *merge_states_[offset];
+  MergePointInterpreterFrameState& merge_state = *target_at(offset).merge;
   DCHECK_EQ(merge_state.predecessor_count(), 0);
 
   // Copy state.
@@ -16875,7 +16868,7 @@ void MaglevGraphBuilder::ProcessMergePointAtExceptionHandlerStart(int offset) {
 
   // Register exception phis.
   if (has_graph_labeller()) {
-    for (Phi* phi : *merge_states_[offset]->phis()) {
+    for (Phi* phi : *merge_state.phis()) {
       graph_labeller()->RegisterNode(phi, compilation_unit_,
                                      BytecodeOffset(offset),
                                      GetCurrentSourcePosition());
@@ -16888,11 +16881,11 @@ void MaglevGraphBuilder::ProcessMergePointAtExceptionHandlerStart(int offset) {
 void MaglevGraphBuilder::ProcessMergePoint(int offset,
                                            bool preserve_known_node_aspects) {
   // First copy the merge state to be the current state.
-  MergePointInterpreterFrameState& merge_state = *merge_states_[offset];
+  MergePointInterpreterFrameState& merge_state = *target_at(offset).merge;
   current_interpreter_frame_.CopyFrom(*compilation_unit_, merge_state,
                                       preserve_known_node_aspects, zone());
 
-  ProcessMergePointPredecessors(merge_state, jump_targets_[offset]);
+  ProcessMergePointPredecessors(merge_state, target_at(offset).refs);
 }
 
 void MaglevGraphBuilder::ProcessMergePointPredecessors(
@@ -16984,9 +16977,9 @@ void MaglevGraphBuilder::KillPeeledLoopTargets(int peelings) {
       kill = inline_exit_offset();
     }
     if (kill != -1) {
-      if (merge_states_[kill]) {
+      if (target_at(kill).merge) {
         for (int i = 0; i < peelings; ++i) {
-          merge_states_[kill]->MergeDead(*compilation_unit_);
+          target_at(kill).merge->MergeDead(*compilation_unit_);
         }
       }
       UpdatePredecessorCount(kill, -peelings);
@@ -17069,10 +17062,11 @@ ReduceResult MaglevGraphBuilder::VisitSingleBytecode() {
   int offset = iterator_.current_offset();
   UpdateSourceAndBytecodePosition(offset);
 
-  MergePointInterpreterFrameState* merge_state = merge_states_[offset];
+  BlockTarget& site = target_at(offset);
+  MergePointInterpreterFrameState* merge_state = site.merge;
   if (V8_UNLIKELY(merge_state != nullptr)) {
-    bool preserve_known_node_aspects = in_optimistic_peeling_iteration() &&
-                                       loop_headers_to_peel_.Contains(offset);
+    bool preserve_known_node_aspects =
+        in_optimistic_peeling_iteration() && site.peel;
     if (merge_state->is_resumable_loop()) {
       current_for_in_state.enum_cache_indices = nullptr;
     }
@@ -17084,10 +17078,9 @@ ReduceResult MaglevGraphBuilder::VisitSingleBytecode() {
       BasicBlock* predecessor;
       if (merge_state->is_loop() && !merge_state->is_resumable_loop() &&
           need_checkpointed_loop_entry()) {
-        predecessor =
-            FinishBlockNoAbort<CheckpointedJump>({}, &jump_targets_[offset]);
+        predecessor = FinishBlockNoAbort<CheckpointedJump>({}, &site.refs);
       } else {
-        predecessor = FinishBlockNoAbort<Jump>({}, &jump_targets_[offset]);
+        predecessor = FinishBlockNoAbort<Jump>({}, &site.refs);
       }
       merge_state->Merge(this, *compilation_unit_, current_interpreter_frame_,
                          predecessor);
@@ -17108,8 +17101,7 @@ ReduceResult MaglevGraphBuilder::VisitSingleBytecode() {
       CHECK_EQ(predecessor_count(offset), 0);
       // If we have no reference to this block, then the exception handler is
       // dead.
-      if (!jump_targets_[offset].has_ref() ||
-          !merge_state->exception_handler_was_used()) {
+      if (!site.refs.has_ref() || !merge_state->exception_handler_was_used()) {
         return ReduceResult::DoneWithAbort();
       }
       ProcessMergePointAtExceptionHandlerStart(offset);
@@ -17148,9 +17140,9 @@ ReduceResult MaglevGraphBuilder::VisitSingleBytecode() {
   if (bytecode().handler_table_size() > 0) {
     // Pop all entries where offset >= end.
     while (IsInsideTryBlock()) {
-      HandlerTableEntry& entry = catch_block_stack_.top();
+      HandlerTableEntry& entry = catch_block_stack_.back();
       if (offset < entry.end) break;
-      catch_block_stack_.pop();
+      catch_block_stack_.pop_back();
     }
     // Push new entries from interpreter handler table where offset >= start
     // && offset < end.
@@ -17164,8 +17156,8 @@ ReduceResult MaglevGraphBuilder::VisitSingleBytecode() {
         continue;
       }
       int handler = table.GetRangeHandler(next_handler_table_index_);
-      catch_block_stack_.push({end, handler});
-      DCHECK_NOT_NULL(merge_states_[handler]);
+      catch_block_stack_.push_back({end, handler});
+      DCHECK_NOT_NULL(target_at(handler).merge);
       next_handler_table_index_++;
     }
   }
@@ -17230,9 +17222,9 @@ NodeT* MaglevGraphBuilder::AddNewNodeNoInputConversion(
 CatchBlockDetails MaglevGraphBuilder::GetCurrentTryCatchBlock() {
   if (IsInsideTryBlock()) {
     // Inside a try-block.
-    int offset = catch_block_stack_.top().handler;
-    return {&jump_targets_[offset],
-            merge_states_[offset]->exception_handler_was_used(), 0};
+    int offset = catch_block_stack_.back().handler;
+    return {&target_at(offset).refs,
+            target_at(offset).merge->exception_handler_was_used(), 0};
   }
   if (!is_inline()) {
     return CatchBlockDetails{};
@@ -17646,7 +17638,8 @@ void MaglevGraphBuilder::AttachExceptionHandlerInfo(NodeBase* node) {
 }
 
 void MaglevGraphBuilder::StartNewBlock(int offset, BasicBlock* predecessor) {
-  StartNewBlock(predecessor, merge_states_[offset], jump_targets_[offset]);
+  BlockTarget& site = target_at(offset);
+  StartNewBlock(predecessor, site.merge, site.refs);
 }
 
 void MaglevGraphBuilder::StartNewBlock(
@@ -17775,12 +17768,10 @@ void MaglevGraphBuilder::AddMaterializedDeoptUse(ValueNode* node) {
 }
 
 void MaglevGraphBuilder::CalculatePredecessorCounts() {
-  // Add 1 after the end of the bytecode so we can always write to the offset
-  // after the last bytecode.
-  uint32_t array_length = bytecode().length() + 1;
-  predecessor_count_ = zone()->AllocateArray<uint32_t>(array_length);
-  Memset(predecessor_count_, 0, entrypoint_);
-  Memset(predecessor_count_ + entrypoint_, 1, array_length - entrypoint_);
+  // Targets initially have one fallthrough predecessor, except before
+  // the OSR entry. Validate the entry before looking up its dense index.
+  const int first = bytecode_analysis_.TargetIndex(entrypoint_);
+  for (int i = 0; i < first; ++i) targets_[i].predecessors = 0;
 
   const int max_peelings = v8_flags.maglev_optimistic_peeled_loops ? 2 : 1;
   // We count jumps from peeled loops to outside of the loop twice.
@@ -17804,7 +17795,7 @@ void MaglevGraphBuilder::CalculatePredecessorCounts() {
         DCHECK(!is_loop_peeling_iteration);
         graph_->add_peeled_bytecode_size(size);
         is_loop_peeling_iteration = true;
-        loop_headers_to_peel_.Add(iterator.current_offset());
+        target_at(iterator.current_offset()).peel = true;
         peeled_loop_end = bytecode_analysis().GetLoopEndOffsetForInnermost(
             iterator.current_offset());
       }
@@ -17845,9 +17836,9 @@ void MaglevGraphBuilder::CalculatePredecessorCounts() {
       UpdatePredecessorCount(iterator.next_offset(), -1);
       // Collect inline return jumps in the slot after the last bytecode.
       if (is_inline() && interpreter::Bytecodes::Returns(bytecode)) {
-        UpdatePredecessorCount(array_length - 1, 1);
+        UpdatePredecessorCount(inline_exit_offset(), 1);
         if (is_loop_peeling_iteration) {
-          UpdatePredecessorCount(array_length - 1, max_peelings);
+          UpdatePredecessorCount(inline_exit_offset(), max_peelings);
         }
       }
     }

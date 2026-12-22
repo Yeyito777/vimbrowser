@@ -303,14 +303,6 @@ DomainsVisitedResult& DomainsVisitedResult::operator=(
 
 DomainsVisitedResult::~DomainsVisitedResult() = default;
 
-// TopSitesDelta --------------------------------------------------------------
-
-TopSitesDelta::TopSitesDelta() = default;
-
-TopSitesDelta::TopSitesDelta(const TopSitesDelta& other) = default;
-
-TopSitesDelta::~TopSitesDelta() = default;
-
 // Opener
 // -----------------------------------------------------------------------
 

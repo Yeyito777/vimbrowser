@@ -72,14 +72,13 @@ content::WebContents* CreateDevToolsNewTarget(
   }
 
   // Ask the client exactly as for a renderer-created foreground-tab popup.
-  const int popup_id = opener->GetNextPopupId();
   CefWindowInfo window_info;
-  CefBrowserCreateParams::InitWindowInfo(&window_info, opener.get());
+  window_info.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
   CefRefPtr<CefClient> new_client = client;
   CefBrowserSettings settings = opener->settings();
   CefPopupFeatures features;
   bool no_javascript_access = false;
-  if (handler->OnBeforePopup(opener.get(), opener->GetMainFrame(), popup_id,
+  if (handler->OnBeforePopup(opener.get(), opener->GetMainFrame(),
                              url.spec(), CefString(),
                              background ? CEF_WOD_NEW_BACKGROUND_TAB
                                         : CEF_WOD_NEW_FOREGROUND_TAB,
@@ -90,10 +89,8 @@ content::WebContents* CreateDevToolsNewTarget(
   }
 
   CefBrowserCreateParams create_params;
-  create_params.MaybeSetWindowInfo(window_info, /*allow_alloy_style=*/true,
-                                   /*allow_chrome_style=*/false);
+  create_params.SetWindowInfo(window_info);
   create_params.popup_with_views_hosted_opener = true;
-  create_params.popup_with_alloy_style_opener = true;
   create_params.opener = opener;
   create_params.client = new_client;
   create_params.settings = settings;
@@ -103,7 +100,6 @@ content::WebContents* CreateDevToolsNewTarget(
   CefRefPtr<AlloyBrowserHostImpl> browser =
       AlloyBrowserHostImpl::Create(create_params);
   if (!browser || !browser->GetWebContents()) {
-    handler->OnBeforePopupAborted(opener.get(), popup_id);
     return nullptr;
   }
   return browser->GetWebContents();

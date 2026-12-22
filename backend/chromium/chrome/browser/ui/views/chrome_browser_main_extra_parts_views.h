@@ -8,7 +8,6 @@
 #include <memory>
 
 #include "build/build_config.h"
-#include "chrome/browser/chrome_browser_main_extra_parts.h"
 #include "ui/views/layout/layout_provider.h"
 
 namespace views {
@@ -25,7 +24,7 @@ class WMState;
 #endif
 
 
-class ChromeBrowserMainExtraPartsViews : public ChromeBrowserMainExtraParts {
+class ChromeBrowserMainExtraPartsViews {
  public:
   ChromeBrowserMainExtraPartsViews();
 
@@ -34,17 +33,11 @@ class ChromeBrowserMainExtraPartsViews : public ChromeBrowserMainExtraParts {
   ChromeBrowserMainExtraPartsViews& operator=(
       const ChromeBrowserMainExtraPartsViews&) = delete;
 
-  ~ChromeBrowserMainExtraPartsViews() override;
+  virtual ~ChromeBrowserMainExtraPartsViews();
 
-  // Returns global singleton.
-  static ChromeBrowserMainExtraPartsViews* Get();
-
-  // Overridden from ChromeBrowserMainExtraParts:
-  void ToolkitInitialized() override;
-  void PreCreateThreads() override;
-  void PreProfileInit() override;
-  void PostBrowserStart() override;
-  void PostMainMessageLoopRun() override;
+  virtual void ToolkitInitialized();
+  virtual void PreCreateThreads();
+  void PreProfileInit();
 
  private:
   // An owning pointer to the views delegate. This may be nullptr if another

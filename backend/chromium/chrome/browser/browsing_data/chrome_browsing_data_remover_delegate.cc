@@ -44,7 +44,6 @@
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/history/web_history_service_factory.h"
 #include "chrome/browser/language/url_language_histogram_factory.h"
 #include "chrome/browser/login_detection/login_detection_prefs.h"
 #include "chrome/browser/media/media_engagement_service.h"
@@ -62,7 +61,6 @@
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/strike_database/strike_database_factory.h"
-#include "chrome/browser/sync/sync_service_factory.h"
 #include "chrome/browser/tpcd/metadata/manager_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
@@ -84,7 +82,6 @@
 #include "components/history/core/common/pref_names.h"
 #include "components/keyed_service/core/service_access_type.h"
 #include "components/language/core/browser/url_language_histogram.h"
-#include "components/lens/lens_features.h"
 #include "components/media_device_salt/media_device_salt_service.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
@@ -106,7 +103,6 @@
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/signin/public/identity_manager/identity_utils.h"
 #include "components/strike_database/strike_database.h"
-#include "components/sync/service/sync_service.h"
 #include "components/sync/service/sync_user_settings.h"
 #include "components/tpcd/metadata/browser/manager.h"
 #include "components/web_cache/browser/web_cache_manager.h"
@@ -308,9 +304,9 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     if (history_service) {
       // TODO(dmurph): Support all backends with filter (crbug.com/40152186).
       base::RecordAction(UserMetricsAction("ClearBrowsingData_History"));
-      history_service->DeleteLocalAndRemoteHistoryBetween(
-          WebHistoryServiceFactory::GetForProfile(profile_), delete_begin_,
-          delete_end_, history::kNoAppIdFilter,
+      history_service->ExpireHistoryBetween(
+          /*restrict_urls=*/{}, history::kNoAppIdFilter, delete_begin_,
+          delete_end_, /*user_initiated=*/true,
           CreateTaskCompletionClosure(TracingDataType::kHistory),
           &history_task_tracker_);
     }
@@ -354,13 +350,10 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
         CreateTaskCompletionClosure(TracingDataType::kWebrtcLogs));
 
 
-    // Remove localStorage data from Lens Overlay UI whenever any history is
-    // deleted.
-    if (lens::features::IsLensOverlayTranslateLanguagesFetchEnabled()) {
-      profile_->GetDefaultStoragePartition()->ClearDataForOrigin(
-          content::StoragePartition::REMOVE_DATA_MASK_LOCAL_STORAGE,
-          GURL(chrome::kChromeUILensOverlayUntrustedURL), base::DoNothing());
-    }
+    // Clear data left by previous versions of the Lens Overlay UI.
+    profile_->GetDefaultStoragePartition()->ClearDataForOrigin(
+        content::StoragePartition::REMOVE_DATA_MASK_LOCAL_STORAGE,
+        GURL(chrome::kChromeUILensOverlayUntrustedURL), base::DoNothing());
 
     content::PrefetchServiceDelegate::ClearData(profile_);
 

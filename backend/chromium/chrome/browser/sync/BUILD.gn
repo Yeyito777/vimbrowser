@@ -30,8 +30,6 @@ source_set("sync") {
     "//base",
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/tab_group_sync:factories",
-    "//components/collaboration/public",
     "//components/favicon/core",
     "//components/keyed_service/core",
     "//components/prefs",
@@ -54,12 +52,9 @@ source_set("sync") {
     "//chrome/app:generated_resources_grit",
     "//chrome/browser:browser_process",
     "//chrome/browser/bookmarks",
-    "//chrome/browser/collaboration",
-    "//chrome/browser/data_sharing",
 
     # TODO(crbug.com/483063966) Investigate why putting contextual_tasks
     # dependency behind !is_android leads to failures on android-binary-size.
-    "//chrome/browser/autocomplete:aim_eligibility_service",
     "//chrome/browser/history",
     "//chrome/browser/signin",
     "//chrome/browser/subscription_eligibility",
@@ -73,13 +68,11 @@ source_set("sync") {
     "//chrome/browser/profiles",
     "//chrome/browser/reading_list",
     "//chrome/browser/search_engines",
-    "//chrome/browser/tab_group_sync:utils",
     "//chrome/browser/ui:ui_features",
     "//chrome/common",
     "//chrome/common:buildflags",
     "//chrome/common:channel_info",
     "//chrome/common:constants",
-    "//components/data_sharing/public",
     "//components/dom_distiller/core",
     "//components/favicon/content",
     "//components/history/core/browser",
@@ -88,7 +81,6 @@ source_set("sync") {
     "//components/live_caption:constants",
     "//components/performance_manager",
     "//components/privacy_sandbox:privacy_sandbox_prefs",
-    "//components/saved_tab_groups/public",
     "//components/spellcheck:buildflags",
     "//components/strings:components_strings_grit",
     "//components/sync_bookmarks",
@@ -113,7 +105,6 @@ source_set("sync") {
   deps += [
     "//chrome/browser/accessibility/tree_fixing:prefs",
     "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/tabs/saved_tab_groups",
   ]
 
 }
