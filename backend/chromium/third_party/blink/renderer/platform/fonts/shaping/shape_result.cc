@@ -2204,12 +2204,15 @@ unsigned ShapeResult::CachedOffsetForPosition(LayoutUnit x) const {
   // At or before start, return offset *of* the first character.
   // At or beyond the end, return offset *after* the last character.
   const bool rtl = IsRtl();
+  if (x <= 0) {
+    return !rtl ? 0 : NumCharacters();
+  }
+  if (x >= width_) {
+    return !rtl ? NumCharacters() : 0;
+  }
+
   const auto positions = position_data_->Positions();
   const unsigned length = base::checked_cast<unsigned>(positions.size());
-  if (x <= 0)
-    return !rtl ? 0 : length;
-  if (x >= width_)
-    return !rtl ? length : 0;
 
   // Do a binary search to find the largest x-position that is less than or
   // equal to the supplied x value.
@@ -2240,28 +2243,30 @@ LayoutUnit ShapeResult::CachedPositionForOffset(unsigned offset) const {
   DCHECK_LE(offset, num_characters_);
   DCHECK(position_data_);
 
-  const bool rtl = IsRtl();
+  // Line wrapping frequently starts or ends at a run boundary. Its position
+  // follows directly from the direction and width, without loading the cache.
+  if (offset >= NumCharacters()) {
+    return IsLtr() ? SnappedWidth() : LayoutUnit();
+  }
+  if (!offset) {
+    return IsLtr() ? LayoutUnit() : SnappedWidth();
+  }
+
   const auto positions = position_data_->Positions();
-  const unsigned length = base::checked_cast<unsigned>(positions.size());
-  if (!rtl) {
-    if (offset < length) {
-      return positions[offset];
-    }
-  } else {
-    if (offset >= length) {
-      return LayoutUnit();
-    }
-    // Return the left edge of the next character because in RTL, the position
-    // is the right edge of the character.
-    for (unsigned visual_offset = length - offset - 1; visual_offset < length;
-         visual_offset++) {
-      if (position_data_->CharacterFlags()[visual_offset].is_cluster_base) {
-        return visual_offset + 1 < length ? positions[visual_offset + 1]
-                                          : LayoutUnit::FromFloatCeil(width_);
-      }
+  if (IsLtr()) {
+    return positions[offset];
+  }
+
+  // In RTL the position is the right edge. Use the left edge of the next
+  // character, or the run width if this cluster extends to the final edge.
+  const auto flags = position_data_->CharacterFlags();
+  for (unsigned next = NumCharacters() - offset; next < NumCharacters();
+       ++next) {
+    if (flags[next - 1].is_cluster_base) {
+      return positions[next];
     }
   }
-  return LayoutUnit::FromFloatCeil(width_);
+  return SnappedWidth();
 }
 
 LayoutUnit ShapeResult::CachedWidth(unsigned start_offset,
@@ -2307,15 +2312,14 @@ unsigned ShapeResult::CachedPreviousSafeToBreakOffset(unsigned offset) const {
   DCHECK_LE(start_index_, offset);
 
   const unsigned adjusted_offset = offset - start_index_;
-  const auto flags = position_data_->CharacterFlags();
-  const unsigned length = base::checked_cast<unsigned>(flags.size());
-  DCHECK_LE(adjusted_offset, length);
+  DCHECK_LE(adjusted_offset, NumCharacters());
 
   // Assume it is always safe to break at the end of the run.
-  if (adjusted_offset >= length) {
-    return start_index_ + length;
+  if (adjusted_offset >= NumCharacters()) {
+    return EndIndex();
   }
 
+  const auto flags = position_data_->CharacterFlags();
   for (unsigned i = adjusted_offset + 1; i > 0; i--) {
     if (flags[i - 1].safe_to_break_before) {
       return start_index_ + (i - 1);
