@@ -9,12 +9,9 @@
 
 #include "base/check.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
-#include "components/policy/core/common/configuration_policy_provider.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/policy_namespace.h"
-#include "components/policy/core/common/policy_service_impl.h"
 #include "components/policy/core/common/policy_types.h"
-#include "components/policy/core/common/schema_registry_tracking_policy_provider.h"
 
 namespace policy {
 
@@ -22,34 +19,22 @@ ProfilePolicyConnector::ProfilePolicyConnector() = default;
 
 ProfilePolicyConnector::~ProfilePolicyConnector() = default;
 
-void ProfilePolicyConnector::Init(
-    SchemaRegistry* schema_registry,
-    ChromeBrowserPolicyConnector* connector) {
+void ProfilePolicyConnector::Init(ChromeBrowserPolicyConnector* connector) {
   DCHECK(!policy_service_);
-
-  // The browser shares the platform loader across profile-local schemas.
-  if (auto* platform = connector->GetPlatformProvider()) {
-    platform_provider_ =
-        std::make_unique<SchemaRegistryTrackingPolicyProvider>(platform);
-    platform_provider_->Init(schema_registry);
-  }
-  policy_service_ = std::make_unique<PolicyServiceImpl>(platform_provider_.get());
+  // Desktop profiles all observe the same platform snapshot. Never copy or
+  // reapply policies through a second provider when creating a profile.
+  policy_service_ = connector->GetPolicyService();
 }
 
 void ProfilePolicyConnector::InitForTesting(
     std::unique_ptr<PolicyService> service) {
   DCHECK(!policy_service_);
-  policy_service_ = std::move(service);
+  service_for_testing_ = std::move(service);
+  policy_service_ = service_for_testing_.get();
 }
 
 void ProfilePolicyConnector::OverrideIsManagedForTesting(bool is_managed) {
   managed_for_testing_ = is_managed;
-}
-
-void ProfilePolicyConnector::Shutdown() {
-  if (platform_provider_) {
-    platform_provider_->Shutdown();
-  }
 }
 
 bool ProfilePolicyConnector::IsManaged() const {

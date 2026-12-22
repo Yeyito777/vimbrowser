@@ -5,23 +5,18 @@
 #ifndef COMPONENTS_POLICY_CORE_COMMON_CONFIGURATION_POLICY_PROVIDER_H_
 #define COMPONENTS_POLICY_CORE_COMMON_CONFIGURATION_POLICY_PROVIDER_H_
 
-#include "base/memory/raw_ptr.h"
 #include "base/observer_list.h"
 #include "build/build_config.h"
 #include "components/policy/core/common/policy_bundle.h"
 #include "components/policy/core/common/policy_namespace.h"
-#include "components/policy/core/common/schema_registry.h"
 #include "components/policy/policy_export.h"
 
 namespace policy {
 
 enum class PolicyFetchReason;
 
-// A mostly-abstract super class for platform-specific policy providers.
-// Platform-specific policy providers (Windows Group Policy, gconf,
-// etc.) should implement a subclass of this class.
-class POLICY_EXPORT ConfigurationPolicyProvider
-    : public SchemaRegistry::Observer {
+// Publishes the platform snapshot to the browser policy service.
+class POLICY_EXPORT ConfigurationPolicyProvider {
  public:
   class POLICY_EXPORT Observer {
    public:
@@ -38,15 +33,13 @@ class POLICY_EXPORT ConfigurationPolicyProvider
   // and it's not guaranteed that the message loops will still be running when
   // this is invoked. Override Shutdown() instead for cleanup code that needs
   // to post to the FILE thread, for example.
-  ~ConfigurationPolicyProvider() override;
+  virtual ~ConfigurationPolicyProvider();
 
   // Invoked as soon as the main message loops are spinning. Policy providers
   // are created early during startup to provide the initial policies; the
   // Init() call allows them to perform initialization tasks that require
   // running message loops.
-  // The policy provider will load policy for the components registered in
-  // the |schema_registry| whose domain is supported by this provider.
-  virtual void Init(SchemaRegistry* registry);
+  virtual void Init();
 
   // Must be invoked before deleting the provider. Implementations can override
   // this method to do appropriate cleanup while threads are still running, and
@@ -74,18 +67,11 @@ class POLICY_EXPORT ConfigurationPolicyProvider
   // which are guaranteed to happen even if the refresh fails.
   // It is possible that Shutdown() is called first though, and
   // OnUpdatePolicy won't be called if that happens.
-  //
-  // The |reason| parameter can be used to tag the request to DMServer.
-  // Providers that do not communicate with DMServer may ignore the parameter.
   virtual void RefreshPolicies(PolicyFetchReason reason) = 0;
 
   // Observers must detach themselves before the provider is deleted.
   virtual void AddObserver(Observer* observer);
   virtual void RemoveObserver(Observer* observer);
-
-  // SchemaRegistry::Observer:
-  void OnSchemaRegistryUpdated(bool has_new_schemas) override;
-  void OnSchemaRegistryReady() override;
 
 #if BUILDFLAG(IS_ANDROID)
   void ShutdownForTesting();
@@ -101,10 +87,6 @@ class POLICY_EXPORT ConfigurationPolicyProvider
   // The observers are notified after the policies are updated.
   void UpdatePolicy(PolicyBundle bundle);
 
-  SchemaRegistry* schema_registry() const;
-
-  const scoped_refptr<SchemaMap>& schema_map() const;
-
  private:
   // The policies currently configured at this provider.
   PolicyBundle policy_bundle_;
@@ -112,8 +94,6 @@ class POLICY_EXPORT ConfigurationPolicyProvider
   // Used to validate proper Init() and Shutdown() nesting. This flag is set by
   // Init() and cleared by Shutdown() and needs to be false in the destructor.
   bool initialized_;
-
-  raw_ptr<SchemaRegistry> schema_registry_;
 
   bool is_active_ = true;
 

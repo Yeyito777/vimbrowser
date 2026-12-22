@@ -42,9 +42,6 @@ ConfigurationPolicyHandler::ConfigurationPolicyHandler() = default;
 
 ConfigurationPolicyHandler::~ConfigurationPolicyHandler() = default;
 
-void ConfigurationPolicyHandler::PrepareForDisplaying(
-    PolicyMap* policies) const {}
-
 void ConfigurationPolicyHandler::ApplyPolicySettingsWithParameters(
     const PolicyMap& policies,
     const PolicyHandlerParameters& parameters,

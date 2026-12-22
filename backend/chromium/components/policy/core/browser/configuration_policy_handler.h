@@ -63,11 +63,6 @@ class POLICY_EXPORT ConfigurationPolicyHandler {
       const PolicyHandlerParameters& parameters,
       PrefValueMap* prefs);
 
-  // Modifies the values of some of the policies in |policies| so that they
-  // are more suitable to display to the user. This can be used to remove
-  // sensitive values such as passwords, or to pretty-print values.
-  virtual void PrepareForDisplaying(PolicyMap* policies) const;
-
  protected:
   // This is a convenience version of ApplyPolicySettingsWithParameters()
   // for derived classes that leaves out the |parameters|. Anyone extending

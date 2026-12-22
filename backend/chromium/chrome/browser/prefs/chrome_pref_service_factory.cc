@@ -44,8 +44,6 @@
 #include "chrome/grit/generated_resources.h"
 #include "components/component_updater/pref_names.h"
 #include "components/policy/core/browser/browser_policy_connector.h"
-#include "components/policy/core/browser/configuration_policy_pref_store.h"
-#include "components/policy/core/common/policy_types.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/default_pref_store.h"
 #include "components/prefs/json_pref_store.h"
@@ -236,12 +234,7 @@ void PrepareFactory(PrefServiceFactory* factory,
                     scoped_refptr<PersistentPrefStore> user_pref_store,
                     bool async,
                     policy::BrowserPolicyConnector* policy_connector) {
-  factory->set_managed_prefs(new policy::ConfigurationPolicyPrefStore(
-      policy_connector, policy_service, policy_connector->GetHandlerList(),
-      policy::POLICY_LEVEL_MANDATORY));
-  factory->set_recommended_prefs(new policy::ConfigurationPolicyPrefStore(
-      policy_connector, policy_service, policy_connector->GetHandlerList(),
-      policy::POLICY_LEVEL_RECOMMENDED));
+  policy_connector->AttachPolicyStores(factory, policy_service);
   factory->set_async(async);
   factory->set_command_line_prefs(
       base::MakeRefCounted<ChromeCommandLinePrefStore>(

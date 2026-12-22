@@ -5,10 +5,10 @@
 #ifndef COMPONENTS_POLICY_CORE_COMMON_MOCK_CONFIGURATION_POLICY_PROVIDER_H_
 #define COMPONENTS_POLICY_CORE_COMMON_MOCK_CONFIGURATION_POLICY_PROVIDER_H_
 
+#include "base/memory/raw_ptr.h"
 #include "components/policy/core/common/configuration_policy_provider.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/policy_service.h"
-#include "components/policy/core/common/schema_registry.h"
 #include "testing/gmock/include/gmock/gmock.h"
 
 namespace policy {
@@ -57,13 +57,6 @@ class MockConfigurationPolicyProvider : public ConfigurationPolicyProvider,
   // will be lost when calling this utility method.
   void UpdateExtensionInstallPolicy(const PolicyMap& policy);
 
-  // Convenience method so that tests don't need to create a registry to create
-  // this mock.
-  using ConfigurationPolicyProvider::Init;
-  void Init() {
-    ConfigurationPolicyProvider::Init(&registry_);
-  }
-
   // Utility testing method used to set up boilerplate |ON_CALL| defaults.
   void SetDefaultReturns(bool is_initialization_complete_return,
                          bool is_first_policy_load_complete_return) {
@@ -87,7 +80,6 @@ class MockConfigurationPolicyProvider : public ConfigurationPolicyProvider,
  private:
   void WaitForPoliciesUpdated(policy::PolicyDomain domain);
 
-  SchemaRegistry registry_;
   raw_ptr<policy::PolicyService> policy_service_ = nullptr;
   base::OnceCallback<void()> extension_policies_updated_callback_;
   base::OnceCallback<void()> chrome_policies_updated_callback_;

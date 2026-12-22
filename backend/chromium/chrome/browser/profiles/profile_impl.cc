@@ -57,12 +57,12 @@
 #include "chrome/browser/download/download_manager_utils.h"
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
+#include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector_builder.h"
-#include "chrome/browser/policy/schema_registry_service.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/browser/prefs/pref_service_incognito_allowlist.h"
@@ -146,6 +146,7 @@
 #include "content/public/browser/webid/federated_identity_auto_reauthn_permission_context_delegate.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_constants.h"
+#include "content/public/common/page_zoom.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "pdf/buildflags.h"
@@ -154,12 +155,8 @@
 #include "services/preferences/public/mojom/preferences.mojom.h"
 #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
 #include "services/service_manager/public/cpp/service.h"
-#include "ui/base/l10n/l10n_util.h"
-
-
-#include "chrome/browser/first_run/first_run.h"
-#include "content/public/common/page_zoom.h"
 #include "ui/accessibility/accessibility_features.h"
+#include "ui/base/l10n/l10n_util.h"
 
 #if BUILDFLAG(ENABLE_CEF)
 #include "cef/libcef/browser/prefs/pref_names.h"
@@ -373,11 +370,8 @@ void ProfileImpl::LoadPrefsForNormalStartup(bool async_prefs) {
   policy::ChromeBrowserPolicyConnector* connector =
       g_browser_process->browser_policy_connector();
   DCHECK(!IsOffTheRecord());
-  schema_registry_service_ = std::make_unique<policy::SchemaRegistryService>(
-      connector->GetChromeSchema(), connector->GetSchemaRegistry());
-
-  profile_policy_connector_ = policy::CreateAndInitProfilePolicyConnector(
-      schema_registry_service_->registry(), connector);
+  profile_policy_connector_ =
+      policy::CreateAndInitProfilePolicyConnector(connector);
 
   bool is_signin_profile = false;
   ::RegisterProfilePrefs(is_signin_profile,
@@ -536,8 +530,6 @@ ProfileImpl::~ProfileImpl() {
       SimpleDependencyManager::GetInstance(), key_.get());
 
   SimpleKeyMap::GetInstance()->Dissociate(this);
-
-  profile_policy_connector_->Shutdown();
 
   // This must be called before ProfileIOData::ShutdownOnUIThread but after
   // other profile-related destroy notifications are dispatched.
@@ -729,10 +721,6 @@ PrefService* ProfileImpl::GetReadOnlyOffTheRecordPrefs() {
         prefs::GetIncognitoPersistentPrefsAllowlist());
   }
   return dummy_otr_prefs_.get();
-}
-
-policy::SchemaRegistryService* ProfileImpl::GetPolicySchemaRegistryService() {
-  return schema_registry_service_.get();
 }
 
 policy::ProfilePolicyConnector* ProfileImpl::GetProfilePolicyConnector() {

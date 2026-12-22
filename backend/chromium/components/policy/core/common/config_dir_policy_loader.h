@@ -12,10 +12,6 @@
 #include "components/policy/core/common/policy_types.h"
 #include "components/policy/policy_export.h"
 
-namespace base {
-class Value;
-}
-
 namespace policy {
 
 // A policy loader implementation backed by a set of files in a given
@@ -42,13 +38,6 @@ class POLICY_EXPORT ConfigDirPolicyLoader : public AsyncPolicyLoader {
   void LoadFromPath(const base::FilePath& path,
                     PolicyLevel level,
                     PolicyBundle* bundle);
-
-  // Merges the 3rd party |policies| (extension policies) into the |bundle|,
-  // with the given |level|.
-  void Merge3rdPartyPolicy(const base::Value* policies,
-                           PolicyLevel level,
-                           PolicyBundle* bundle,
-                           bool signin_profile = false);
 
   // Callback for the FilePathWatchers.
   void OnFileUpdated(const base::FilePath& path, bool error);

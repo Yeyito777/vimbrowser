@@ -53,7 +53,6 @@ class OffTheRecordProfileImpl : public Profile {
   bool IsChild() const override;
   PrefService* GetPrefs() override;
   const PrefService* GetPrefs() const override;
-  policy::SchemaRegistryService* GetPolicySchemaRegistryService() override;
   scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory() override;
   bool IsSameOrParent(Profile* profile) override;
   base::Time GetStartTime() const override;
