@@ -63,8 +63,11 @@ shell: build-shell
 # GN args if one exists (scripts/backend-cache.sh); otherwise build it once and
 # cache it. Then build the shell.
 fast:
-	@./scripts/backend-cache.sh restore || { $(MAKE) build-chromium-cef source-distrib && ./scripts/backend-cache.sh save; }
-	$(MAKE) build-shell CEF_ROOT="$$(ls -d $(CURDIR)/backend/chromium/cef/binary_distrib/cef_binary_*_linux64_minimal | tail -n 1)"
+	@if root="$$(./scripts/backend-cache.sh restore --print-path)"; then \
+	  $(MAKE) build-shell CEF_ROOT="$$root"; \
+	else \
+	  $(MAKE) build-chromium-cef source-distrib && ./scripts/backend-cache.sh save && $(MAKE) build-shell; \
+	fi
 
 backend-cache-save:
 	./scripts/backend-cache.sh save

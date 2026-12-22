@@ -5,6 +5,7 @@
 #   scripts/backend-cache.sh key       print the cache key for the current tree
 #   scripts/backend-cache.sh save      pack the current CEF binary distribution
 #   scripts/backend-cache.sh restore   unpack a matching distribution (exit 1 if none)
+#                                     add --print-path for the restored CEF_ROOT
 #   scripts/backend-cache.sh status    show key, cache dir and whether it is a hit
 #
 # The key covers the committed Chromium tree, tracked edits, generated args.gn,
@@ -85,11 +86,52 @@ case "${cmd}" in
       exit 1
     fi
     mkdir -p "${distrib_parent}"
+    # Finish extraction before changing the installed package. Ninja must see
+    # a changed header even when the cached build predates the current objects.
+    staging=$(mktemp -d "${distrib_parent}/.restore.XXXXXXXX")
+    trap 'rm -rf -- "$staging"' EXIT
     case "${artifact}" in
-      *.zst) zstd -dc "${artifact}" | tar -C "${distrib_parent}" -xf - ;;
-      *) gzip -dc "${artifact}" | tar -C "${distrib_parent}" -xf - ;;
+      *.zst) zstd -dc "${artifact}" | tar -C "$staging" -xmf - ;;
+      *) gzip -dc "${artifact}" | tar -C "$staging" -xmf - ;;
     esac
-    echo "[+] restored backend ${key} into $(latest_distrib)"
+    python3 - "$staging" "$key" "${2:-}" <<'PY'
+import filecmp
+import os
+from pathlib import Path
+import sys
+
+stage = Path(sys.argv[1])
+incoming, = stage.iterdir()
+if not incoming.match("cef_binary_*_minimal") or incoming.is_symlink() or not incoming.is_dir():
+    raise SystemExit("Expected a single CEF distribution in the cache")
+target = stage.parent / incoming.name
+if target.is_symlink():
+    raise SystemExit(f"Cannot replace linked distribution {target}")
+if target.exists():
+    # tar -m set current mtimes. Preserve the previous times for matching
+    # content so an ordinary cache hit needs no compiler or linker work.
+    for directory, _, names in os.walk(incoming):
+        for name in names:
+            new = Path(directory) / name
+            old = target / new.relative_to(incoming)
+            if (not new.is_symlink() and not old.is_symlink() and old.is_file()
+                    and filecmp.cmp(new, old, shallow=False)):
+                info = old.stat()
+                os.utime(new, ns=(info.st_atime_ns, info.st_mtime_ns))
+    previous = stage / "previous"
+    target.rename(previous)
+    try:
+        incoming.rename(target)
+    except BaseException:
+        previous.rename(target)
+        raise
+else:
+    incoming.rename(target)
+if sys.argv[3] == "--print-path":
+    print(target)
+else:
+    print(f"[+] restored backend {sys.argv[2]} into {target}")
+PY
     ;;
   *)
     echo "usage: $0 key|status|save|restore" >&2

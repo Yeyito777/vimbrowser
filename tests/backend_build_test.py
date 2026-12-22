@@ -51,11 +51,14 @@ class BackendBuildTest(unittest.TestCase):
             file.write_text("#!/bin/sh\nexit 0\n")
             file.chmod(0o755)
 
-    def test_generated_flags_are_the_cache_key(self):
+    def commit_engine(self):
         self.command("git", "init", "-q")
         self.command("git", "add", "backend/chromium")
         self.command("git", "-c", "user.name=test", "-c", "user.email=build@example.test",
                      "-c", "commit.gpgsign=false", "commit", "-qm", "test engine")
+
+    def test_generated_flags_are_the_cache_key(self):
+        self.commit_engine()
         cache = self.scripts / "backend-cache.sh"
         build = self.scripts / "build-chromium-cef.sh"
         original = self.command(cache, "key")
@@ -72,6 +75,65 @@ class BackendBuildTest(unittest.TestCase):
         self.assertNotEqual(self.command(cache, "key", VIMBROWSER_KEEP_LOCALES="de"), original)
         self.header.write_text("#define REV 2\n")
         self.assertNotEqual(self.command(cache, "key"), original)
+
+    def test_switching_to_older_cache_rebuilds_only_changed_inputs(self):
+        self.commit_engine()
+        cache = self.scripts / "backend-cache.sh"
+        package = self.engine / "cef/binary_distrib/cef_binary_test_linux64_minimal"
+        header = package / "include/revision.h"
+        header.parent.mkdir(parents=True)
+        stable = package / "include/stable.h"
+        stable.write_text("#define EXTRA 0\n")
+        header.write_text("#define REV 1\n")
+        os.utime(header, (1, 1))
+        self.command(cache, "save")
+        header.write_text("#define REV 2\n")
+        obsolete = package / "include/removed.h"
+        obsolete.touch()
+        (self.root / "main.c").write_text(
+            '#include "revision.h"\n#include "stable.h"\n#include <stdio.h>\n'
+            'int main(void) { printf("%d", REV + EXTRA); }\n')
+        (self.root / "CMakeLists.txt").write_text(
+            'cmake_minimum_required(VERSION 3.21)\nproject(cache LANGUAGES C)\n'
+            'add_executable(reader main.c)\n'
+            'target_include_directories(reader PRIVATE "${CEF_ROOT}/include")\n')
+        self.command("cmake", "-B", "out", "-G", "Ninja", f"-DCEF_ROOT={package}")
+        self.command("cmake", "--build", "out")
+        exe = self.root / "out/reader"
+        self.assertEqual(self.command(exe), "2")
+        stable_time = stable.stat().st_mtime_ns
+        self.command(cache, "restore")
+        self.command("cmake", "--build", "out")
+        self.assertEqual(self.command(exe), "1")
+        self.assertFalse(obsolete.exists())
+        self.assertEqual(stable.stat().st_mtime_ns, stable_time)
+        first = exe.stat().st_mtime_ns
+        other = package.with_name("cef_binary_z_linux64_minimal")
+        other.mkdir()
+        # Echo the recursive make invocation without launching a real build.
+        result = self.command("make", "-s", "-f", ROOT / "Makefile", "fast", "MAKE=echo")
+        self.assertEqual(result.strip(), f"build-shell CEF_ROOT={package}")
+        self.assertTrue(other.exists())
+        self.command("cmake", "--build", "out")
+        self.assertEqual(exe.stat().st_mtime_ns, first)
+
+    def test_truncated_cache_preserves_current_package(self):
+        self.commit_engine()
+        cache = self.scripts / "backend-cache.sh"
+        package = self.engine / "cef/binary_distrib/cef_binary_test_linux64_minimal"
+        package.mkdir(parents=True)
+        payload = package / "resources.pak"
+        payload.write_bytes(b"cached")
+        self.command(cache, "save")
+        payload.write_bytes(b"current")
+        archive, = (self.root / "cache").glob("*.tar.*")
+        with archive.open("r+b") as stream:
+            stream.truncate(archive.stat().st_size - 2)
+        proc = subprocess.run([cache, "restore"], cwd=self.root, env=self.env,
+                              capture_output=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(payload.read_bytes(), b"current")
+        self.assertEqual(list(package.parent.iterdir()), [package])
 
     def test_backend_then_shell_keeps_current_runtime(self):
         self.mock_toolchain()
