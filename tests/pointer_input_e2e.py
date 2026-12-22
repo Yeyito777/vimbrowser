@@ -362,7 +362,8 @@ class PointerInputEndToEndTests(unittest.TestCase):
         at = self.point(self.main, "canvas")
         h = self.handle(self.main, at)
         self.setUp()
-        dragged = self.cli_json("pointer", str(self.tabid), h, "drag", "--from", f"{at[0]},{at[1]}",
+        dragged = self.cli_json("pointer", str(self.tabid), h, "drag", "--element-bound",
+                                "--from", f"{at[0]},{at[1]}",
                                 "--to", f"{at[0]},{at[1] + 180}")
         self.assertEqual(dragged["error"]["code"], "outside_region")
         self.assertTrue(dragged["gesture"]["button_released"])

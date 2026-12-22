@@ -600,14 +600,6 @@ def require(condition: bool, message: str, details=None) -> None:
 
 def reset_to_website_mode(h: Harness, *, focus_input: bool) -> dict:
     h.reset(focus_input=focus_input)
-    if focus_input:
-        # Focusing a text field now intentionally auto-enters insert mode.  Wait
-        # for that signal so Escape can begin the return to website mode while
-        # preserving the focused input for tests that verify website-mode keys.
-        try:
-            h.wait_for_mode("INSERT", timeout=2)
-        except AssertionError:
-            pass
     status = h.ipc(["status"])
     if status.get("mode") == "INSERT":
         h.key("Escape", pause=0.2)
@@ -620,9 +612,15 @@ def reset_to_website_mode(h: Harness, *, focus_input: bool) -> dict:
     return status
 
 
-def test_mode_entry_i_does_not_leak_and_insert_types(h: Harness) -> None:
+def enter_input_insert_mode(h: Harness) -> None:
     h.reset(focus_input=True)
+    h.wait_for_mode("WEBSITE")
+    h.key("i")
     h.wait_for_mode("INSERT")
+
+
+def test_mode_entry_i_does_not_leak_and_insert_types(h: Harness) -> None:
+    enter_input_insert_mode(h)
     h.key("Escape", pause=0.2)
     h.wait_for_mode("NORMAL")
     h.clear()
@@ -637,21 +635,26 @@ def test_mode_entry_i_does_not_leak_and_insert_types(h: Harness) -> None:
     require(after_x["value"] == "x", "insert mode did not forward following text key", after_x)
 
 
-def test_text_input_focus_auto_enters_insert_mode(h: Harness) -> None:
+def test_script_focus_preserves_website_mode(h: Harness) -> None:
     reset_to_website_mode(h, focus_input=False)
     h.clear()
     h.js("document.getElementById('input').focus(); 'ok'")
-    status = h.wait_for_mode("INSERT")
+    status = h.wait_for_mode("WEBSITE")
     focused = h.snapshot()
     require(focused["active"] == "input",
             "programmatic input focus did not focus the input",
             {"status": status, "snapshot": focused})
 
     h.clear()
+    h.key("x")
+    blocked = h.snapshot()
+    require(blocked["value"] == "", "script focus allowed website-mode typing", blocked)
+    h.key("i")
+    h.wait_for_mode("INSERT")
     h.key("x", pause=0.2)
     typed = h.snapshot()
     require(typed["value"] == "x",
-            "focused input did not receive typing without pressing i", typed)
+            "focused input did not receive typing after pressing i", typed)
 
 
 def test_hint_to_text_input_auto_enters_insert_mode(h: Harness) -> None:
@@ -675,8 +678,7 @@ def test_hint_to_text_input_auto_enters_insert_mode(h: Harness) -> None:
 
 
 def test_first_i_and_shift_i_type_in_insert_mode(h: Harness) -> None:
-    h.reset(focus_input=True)
-    h.wait_for_mode("INSERT")
+    enter_input_insert_mode(h)
     h.clear()
     h.key("i", pause=0.2)
     lower = h.snapshot()
@@ -685,8 +687,7 @@ def test_first_i_and_shift_i_type_in_insert_mode(h: Harness) -> None:
 
     h.key("Escape", "Escape", pause=0.25)
     h.reset(focus_input=False)
-    h.reset(focus_input=True)
-    h.wait_for_mode("INSERT")
+    enter_input_insert_mode(h)
     h.clear()
     h.key("shift+i", pause=0.2)
     upper = h.snapshot()
@@ -695,8 +696,7 @@ def test_first_i_and_shift_i_type_in_insert_mode(h: Harness) -> None:
 
 
 def test_shifted_jk_type_in_insert_mode(h: Harness) -> None:
-    h.reset(focus_input=True)
-    h.wait_for_mode("INSERT")
+    enter_input_insert_mode(h)
     h.clear()
     h.key("shift+j", pause=0.15)
     h.key("shift+k", pause=0.2)
@@ -707,8 +707,7 @@ def test_shifted_jk_type_in_insert_mode(h: Harness) -> None:
 
 
 def test_insert_escape_exits_without_passthrough(h: Harness) -> None:
-    h.reset(focus_input=True)
-    h.wait_for_mode("INSERT")
+    enter_input_insert_mode(h)
     h.clear()
     h.key("a", pause=0.15)
     h.key("Escape", pause=0.2)
@@ -743,8 +742,7 @@ def test_insert_escape_skips_normal_without_focused_editable(h: Harness) -> None
 
 
 def test_normal_escape_returns_to_website_mode(h: Harness) -> None:
-    h.reset(focus_input=True)
-    h.wait_for_mode("INSERT")
+    enter_input_insert_mode(h)
     h.key("Escape", "Escape", pause=0.25)
     initial_status = h.ipc(["status"])
     require(initial_status.get("mode") == "WEBSITE",
@@ -938,6 +936,9 @@ def test_sidebar_new_tabs_follow_selection(h: Harness) -> None:
             initial_tabs)
     selected = initial_tabs[0]
     active = initial_tabs[-1]
+    # open-tab leaves the original tab active and selected. Establish the
+    # intended foreground tab before moving the insertion anchor.
+    h.ipc(["tab-focus", str(active["id"])])
     folder_reply = h.ipc(["folder-create", "0", "New-tab insertion anchor"])
     folder = max(folder_reply["folders"], key=lambda item: item["id"])
     h.ipc(["tab-folder", str(selected["id"]), str(folder["id"])])
@@ -1357,6 +1358,7 @@ def test_sidebar_d_focuses_next_visible_tab(h: Harness) -> None:
     for tab in (pinned, above, target, below):
         h.ipc(["tab-folder", str(tab["id"]), str(container["id"])])
     h.ipc(["tab-pin", str(pinned["id"]), "on"])
+    h.ipc(["tab-focus", str(below["id"])])
     h.ipc(["sidebar-select", "tab", str(target["id"])])
     h.ipc(["sidebar-focus", "sidebar"])
 
@@ -1369,6 +1371,7 @@ def test_sidebar_d_focuses_next_visible_tab(h: Harness) -> None:
     remaining_ids = {tab["id"] for tab in h.ipc(["tabs"])["tabs"]}
     require(len(remaining_ids) == count_before - 1 and
             target["id"] not in remaining_ids and
+            after_d.get("active_tabid") == below["id"] and
             after_d.get("current_folder_id") == container["id"] and
             after_d.get("sidebar_selected_type") == "tab" and
             after_d.get("sidebar_selected_id") == below["id"],
@@ -1952,7 +1955,7 @@ def test_escape_and_sidebar_space_passthrough(h: Harness) -> None:
 
 TESTS = [
     test_mode_entry_i_does_not_leak_and_insert_types,
-    test_text_input_focus_auto_enters_insert_mode,
+    test_script_focus_preserves_website_mode,
     test_hint_to_text_input_auto_enters_insert_mode,
     test_first_i_and_shift_i_type_in_insert_mode,
     test_shifted_jk_type_in_insert_mode,

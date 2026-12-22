@@ -125,7 +125,7 @@ def main():
             js(owner, 'document.getElementById("owner").focus()')
             time.sleep(.3)
             run('xenv', 'key', '-e', name, 'i')  # owner enters native insert mode
-            run('xenv', 'type', '-e', name, 'OWNER-')
+            run('xenv', 'type', '-e', name, input='OWNER-')
             typed = js(owner, 'document.getElementById("owner").value')
             assert typed == 'OWNER-', (typed, cli('status'), js(owner, 'document.activeElement.outerHTML'))
             work = json.loads(cli('open', url + '/work'))['tabs'][-1]['id']
@@ -196,7 +196,7 @@ def main():
                     failures.append(exc)
             capture_thread = threading.Thread(target=concurrent_captures)
             capture_thread.start()
-            run('xenv', 'type', '-e', name, 'STILL-USABLE')
+            run('xenv', 'type', '-e', name, input='STILL-USABLE')
             capture_thread.join(timeout=15)
             assert not capture_thread.is_alive() and not failures, failures
             assert js(owner, 'document.getElementById("owner").value') == 'OWNER-STILL-USABLE'
