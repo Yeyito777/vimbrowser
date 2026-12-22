@@ -36,7 +36,7 @@
 #include "mojo/public/cpp/bindings/shared_remote.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
 #include "mojo/public/cpp/system/message_pipe.h"
-#include "vimbrowser_tests/probe.mojom.h"
+#include "vimbrowser_tests/probe.test-mojom.h"
 
 namespace {
 

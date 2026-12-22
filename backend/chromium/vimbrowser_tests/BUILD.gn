@@ -3,5 +3,5 @@ import("//mojo/public/tools/bindings/mojom.gni")
 
 mojom("probe") {
   testonly = true
-  sources = [ "probe.mojom" ]
+  sources = [ "probe.test-mojom" ]
 }
