@@ -42,8 +42,6 @@
 #include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/signin/public/identity_manager/tribool.h"
 #include "components/supervised_user/core/common/features.h"
-#include "components/sync/base/data_type_histogram.h"
-#include "components/sync/base/features.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/web_contents.h"
 #include "google_apis/gaia/core_account_id.h"
@@ -69,7 +67,6 @@
 #include "components/signin/public/identity_manager/accounts_mutator.h"
 #include "components/signin/public/identity_manager/primary_account_mutator.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/sync/base/user_selectable_type.h"
 #include "content/public/browser/navigation_handle.h"
 #include "google_apis/gaia/gaia_auth_util.h"
 #include "google_apis/gaia/gaia_urls.h"
@@ -444,14 +441,6 @@ void SigninViewController::ShowDiceAddAccountTab(
 
 void SigninViewController::ShowGaiaLogoutTab(
     signin_metrics::SourceForRefreshTokenOperation source) {
-  // vimbrowser: no Google sign-in UI.
-}
-
-void SigninViewController::SignoutOrReauthWithPromptWithUnsyncedDataTypes(
-    signin_metrics::AccessPoint reauth_access_point,
-    signin_metrics::ProfileSignout profile_signout_source,
-    signin_metrics::SourceForRefreshTokenOperation token_signout_source,
-    absl::flat_hash_map<syncer::DataType, size_t> unsynced_datatypes) {
   // vimbrowser: no Google sign-in UI.
 }
 

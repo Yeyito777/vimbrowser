@@ -7,8 +7,6 @@
 #include <string_view>
 
 #include "base/containers/fixed_flat_map.h"
-#include "base/containers/fixed_flat_set.h"
-#include "base/feature_list.h"
 #include "build/build_config.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/browsing_data/core/pref_names.h"
@@ -21,260 +19,71 @@
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/saved_tab_groups/public/pref_names.h"
 #include "components/sharing_message/pref_names.h"
-#include "components/sync/base/data_type.h"
-#include "components/sync/base/features.h"
 #include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_names.h"
 
 namespace sync_preferences {
 
 namespace {
-// Not an enum class to ease cast to int.
-namespace syncable_prefs_ids {
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. When adding a new entry, append the
-// enumerator to the end and add it to the `SyncablePref` enum in
-// tools/metrics/histograms/metadata/sync/enums.xml. When removing an unused
-// enumerator, comment it out here, making it clear the value was previously
-// used, and add "(obsolete)" to the corresponding entry in enums.xml.
-// LINT.IfChange(CommonSyncablePref)
-enum {
-  kSyncablePrefForTesting = 0,  // For tests.
-  kAutofillCreditCardEnabled = 1,
-  // kAutofillEnabledDeprecated = 2, (deprecated)
-  kAutofillHasSeenIban = 3,
-  // kAutofillIbanEnabled = 4,  (obsolete).
-  kAutofillLastVersionDeduped = 5,
-  // kAutofillLastVersionDisusedAddressesDeleted = 6, (deprecated)
-  kAutofillProfileEnabled = 7,
-  kShowAppsShortcutInBookmarkBar = 8,
-  kShowBookmarkBar = 9,
-  kShowManagedBookmarksInBookmarkBar = 10,
-  // kClearBrowsingDataHistoryNoticeShownTimes = 11, (was never actually synced)
-  // kDeleteBrowsingHistory = 12, (no longer synced)
-  // kDeleteBrowsingHistoryBasic = 13, (no longer synced)
-  // kDeleteCache = 14, (no longer synced)
-  // kDeleteCacheBasic = 15, (no longer synced)
-  // kDeleteCookies = 16, (no longer synced)
-  // kDeleteCookiesBasic = 17, (no longer synced)
-  // kDeleteDownloadHistory = 18, (no longer synced)
-  // kDeleteFormData = 19, (no longer synced)
-  // kDeleteHostedAppsData = 20, (no longer synced)
-  // kDeletePasswords = 21, (no longer synced)
-  // kDeleteSiteSettings = 22, (no longer synced)
-  // kDeleteTimePeriod = 23, (no longer synced)
-  // kDeleteTimePeriodBasic = 24, (no longer synced)
-  kLastClearBrowsingDataTime = 25,
-  // kPreferencesMigratedToBasic = 26, (deprecated)
-  kPriceEmailNotificationsEnabled = 27,
-  // kFont = 28, (deprecated)
-  // kOfferReaderMode = 29, (deprecated)
-  // kReaderForAccessibility = 30, (deprecated)
-  // kTheme = 31, (deprecated)
-  kAcceptLanguages = 32,
-  // kApplicationLocale = 33,  (moved to chrome_syncable_prefs_database.cc)
-  kSelectedLanguages = 34,
-  // 35 was the retired demographics preference.
-  kCustomLinksInitialized = 36,
-  kCustomLinksList = 37,
-  kKeywordSpaceTriggeringEnabled = 38,
-  kCredentialsEnableAutosignin = 39,
-  kCredentialsEnableService = 40,
-  kPasswordDismissCompromisedAlertEnabled = 41,
-  kPasswordLeakDetectionEnabled = 42,
-  // kSyncedLastTimePasswordCheckCompleted = 43, (deprecated)
-  kWasAutoSignInFirstRunExperienceShown = 44,
-  kCanMakePaymentEnabled = 45,
-  kAccountTailoredSecurityUpdateTimestamp = 46,
-  kCookieControlsMode = 47,
-  kSafeBrowsingEnabled = 48,
-  // kSyncedDefaultSearchProviderGUID = 49, (deprecated)
-  // IDs 50-61 were used by removed page-translation preferences.
-  // kPrefNeverPromptSitesDeprecated = 51, (deprecated)
-  // kPrefTranslateIgnoredCount = 56, (no longer synced)
-  // 62 was kDogfoodGroupsSyncPrefName.
-  kSyncableMergeableDictPrefForTesting = 63,  // For tests.
-  kAutofillPaymentCvcStorage = 64,
-  // kDeleteTimePeriodV2 = 65, (no longer synced)
-  // kDeleteTimePeriodV2Basic = 66, (no longer synced)
-  kSyncableMergeableListPrefForTesting = 67,         // For tests.
-  kSyncableHistorySensitiveListPrefForTesting = 68,  // For tests.
-  kAutofillPaymentCardBenefits = 69,
-  // kCloseTabs = 70, (no longer synced)
-  kShowTabGroupsInBookmarkBar = 71,
-  kFacilitatedPaymentsPix = 72,
-  kSyncableTabGroups = 73,
-  kAutoPinNewTabGroups = 74,
-  kShowGoogleLensShortcut = 75,
-  // kSharingVapidKey = 76, (deprecated)
-  kFirstPlusAddressCreationTime = 77,
-  kLastPlusAddressFillingTime = 78,
-  kSafeBrowsingEnhanced = 79,
-  kFacilitatedPaymentsEwallet = 80,
-  kAutofillBnplEnabled = 81,
-  kAutofillHasSeenBnpl = 82,
-  kAutomaticPasskeyUpgrades = 83,
-  kSyncablePriorityPrefForTesting = 84,               // For tests.
-  kSyncableAlwaysSyncingPriorityPrefForTesting = 85,  // For tests.
-  kFacilitatedPaymentsPixAccountLinking = 86,
-  kShowSearchTools = 87,
-  kAutofillHomeMetadata = 88,
-  kAutofillWorkMetadata = 89,
-  kFacilitatedPaymentsA2AEnabled = 90,
-  kFacilitatedPaymentsA2ATriggeredOnce = 91,
-  // kFingerprintingProtectionEnabled = 92, (deprecated)
-  kAutofillNameAndEmailProfileSignature = 93,
-  kAutofillNameAndEmailProfileNotSelectedCounter = 94,
-  kAutofillAiLastVersionDeduped = 96,
-  kCrossDeviceOmniboxIsInBottomPosition = 97,
-  kAutofillWasNameAndEmailProfileUsed = 98,
-  kCrossDeviceCrossPlatformPromosIOS16thActiveDay = 99,
-  kCrossDeviceSafetyCheckHomeModuleEnabled = 100,
-  kAutofillAiIdentityEntitiesEnabled = 101,
-  kAutofillAiTravelEntitiesEnabled = 102,
-  kCrossDeviceTabResumptionHomeModuleEnabled = 103,
-  kAutofillAmountExtractionAiTermsSeen = 104,
-  kCrossDevicePriceTrackingHomeModuleEnabled = 105,
-  kCrossDeviceMostVisitedHomeModuleEnabled = 106,
-  kCrossDeviceTipsHomeModuleEnabled = 107,
-  kCrossDeviceMagicStackHomeModuleEnabled = 108,
-  kShowAiModeOmniboxButton = 109,
-  kAutofillAiSyncedOptInStatus = 110,
-  // kIOSPromoReminder = 111, (deprecated)
-  kAutofillAiReauthBeforeViewingSensitiveData = 112,
-  // See components/sync_preferences/README.md about adding new entries here.
-  // vvvvv IMPORTANT! vvvvv
-  // Note to the reviewer: IT IS YOUR RESPONSIBILITY to ensure that new syncable
-  // prefs follow privacy guidelines! See the readme file linked above for
-  // guidance and escalation path in case anything is unclear.
-  // ^^^^^ IMPORTANT! ^^^^^
-};
-// LINT.ThenChange(/tools/metrics/histograms/metadata/sync/enums.xml:CommonSyncablePref)
-}  // namespace syncable_prefs_ids
-
-// List of syncable preferences common across platforms.
 constexpr auto kCommonSyncablePrefsAllowlist =
     base::MakeFixedFlatMap<std::string_view, SyncablePrefMetadata>({
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID) || \
-    BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_IOS)
-#endif
         {bookmarks::prefs::kShowAppsShortcutInBookmarkBar,
-         {syncable_prefs_ids::kShowAppsShortcutInBookmarkBar,
-          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
         {bookmarks::prefs::kShowTabGroupsInBookmarkBar,
-         {syncable_prefs_ids::kShowTabGroupsInBookmarkBar, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {bookmarks::prefs::kShowBookmarkBar,
-         {syncable_prefs_ids::kShowBookmarkBar, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
+        {bookmarks::prefs::kShowBookmarkBar, {AccountPrefAccess::kStandard}},
         {bookmarks::prefs::kShowManagedBookmarksInBookmarkBar,
-         {syncable_prefs_ids::kShowManagedBookmarksInBookmarkBar,
-          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
         {browsing_data::prefs::kLastClearBrowsingDataTime,
-         {syncable_prefs_ids::kLastClearBrowsingDataTime, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
         {commerce::kPriceEmailNotificationsEnabled,
-         {syncable_prefs_ids::kPriceEmailNotificationsEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {language::prefs::kAcceptLanguages,
-         {syncable_prefs_ids::kAcceptLanguages, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {language::prefs::kSelectedLanguages,
-         {syncable_prefs_ids::kSelectedLanguages, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
+        {language::prefs::kAcceptLanguages, {AccountPrefAccess::kStandard}},
+        {language::prefs::kSelectedLanguages, {AccountPrefAccess::kStandard}},
         {ntp_tiles::prefs::kCustomLinksInitialized,
-         {syncable_prefs_ids::kCustomLinksInitialized, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
         {ntp_tiles::prefs::kCustomLinksList,
-         {syncable_prefs_ids::kCustomLinksList, syncer::PREFERENCES,
-          PrefSensitivity::kSensitiveRequiresHistory, MergeBehavior::kNone}},
+         {AccountPrefAccess::kRequiresHistory}},
         {omnibox::kKeywordSpaceTriggeringEnabled,
-         {syncable_prefs_ids::kKeywordSpaceTriggeringEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {omnibox::kShowGoogleLensShortcut,
-         {syncable_prefs_ids::kShowGoogleLensShortcut, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
+        {omnibox::kShowGoogleLensShortcut, {AccountPrefAccess::kStandard}},
         {prefs::kAccountTailoredSecurityUpdateTimestamp,
-         {syncable_prefs_ids::kAccountTailoredSecurityUpdateTimestamp,
-          syncer::PRIORITY_PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kNone}},
-        {prefs::kCookieControlsMode,
-         {syncable_prefs_ids::kCookieControlsMode, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kRequiresPreferencesForPriority}},
+        {prefs::kCookieControlsMode, {AccountPrefAccess::kStandard}},
         {prefs::kCrossDeviceCrossPlatformPromosIOS16thActiveDay,
-         {syncable_prefs_ids::kCrossDeviceCrossPlatformPromosIOS16thActiveDay,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {prefs::kCrossDeviceMagicStackHomeModuleEnabled,
-         {syncable_prefs_ids::kCrossDeviceMagicStackHomeModuleEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {prefs::kCrossDeviceMostVisitedHomeModuleEnabled,
-         {syncable_prefs_ids::kCrossDeviceMostVisitedHomeModuleEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {prefs::kCrossDeviceOmniboxIsInBottomPosition,
-         {syncable_prefs_ids::kCrossDeviceOmniboxIsInBottomPosition,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {prefs::kCrossDevicePriceTrackingHomeModuleEnabled,
-         {syncable_prefs_ids::kCrossDevicePriceTrackingHomeModuleEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {prefs::kCrossDeviceSafetyCheckHomeModuleEnabled,
-         {syncable_prefs_ids::kCrossDeviceSafetyCheckHomeModuleEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {prefs::kCrossDeviceTabResumptionHomeModuleEnabled,
-         {syncable_prefs_ids::kCrossDeviceTabResumptionHomeModuleEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {prefs::kCrossDeviceTipsHomeModuleEnabled,
-         {syncable_prefs_ids::kCrossDeviceTipsHomeModuleEnabled,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
-        {prefs::kSafeBrowsingEnabled,
-         {syncable_prefs_ids::kSafeBrowsingEnabled, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
+        {prefs::kSafeBrowsingEnabled, {AccountPrefAccess::kStandard}},
         {tab_groups::prefs::kAutoPinNewTabGroups,
-         {syncable_prefs_ids::kAutoPinNewTabGroups, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {kSyncablePrefForTesting,
-         {syncable_prefs_ids::kSyncablePrefForTesting, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
+        {kSyncablePrefForTesting, {AccountPrefAccess::kStandard}},
         {kSyncableMergeableDictPrefForTesting,
-         {syncable_prefs_ids::kSyncableMergeableDictPrefForTesting,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kMergeableDict}},
+         {AccountPrefAccess::kStandard, MergeBehavior::kMergeableDict}},
         {kSyncableMergeableListPrefForTesting,
-         {syncable_prefs_ids::kSyncableMergeableListPrefForTesting,
-          syncer::PREFERENCES, PrefSensitivity::kNone,
+         {AccountPrefAccess::kStandard,
           MergeBehavior::kMergeableListWithRewriteOnUpdate}},
         {kSyncableHistorySensitiveListPrefForTesting,
-         {syncable_prefs_ids::kSyncableHistorySensitiveListPrefForTesting,
-          syncer::PREFERENCES, PrefSensitivity::kSensitiveRequiresHistory,
-          MergeBehavior::kNone}},
-        {tab_groups::prefs::kSyncableTabGroups,
-         {syncable_prefs_ids::kSyncableTabGroups, syncer::PREFERENCES,
-          sync_preferences::PrefSensitivity::kNone,
-          sync_preferences::MergeBehavior::kNone}},
-        {prefs::kSafeBrowsingEnhanced,
-         {syncable_prefs_ids::kSafeBrowsingEnhanced, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kRequiresHistory}},
+        {tab_groups::prefs::kSyncableTabGroups, {AccountPrefAccess::kStandard}},
+        {prefs::kSafeBrowsingEnhanced, {AccountPrefAccess::kStandard}},
         {kSyncablePriorityPrefForTesting,
-         {syncable_prefs_ids::kSyncablePriorityPrefForTesting,
-          syncer::PRIORITY_PREFERENCES, PrefSensitivity::kNone,
-          MergeBehavior::kNone}},
+         {AccountPrefAccess::kRequiresPreferencesForPriority}},
         {kSyncableAlwaysSyncingPriorityPrefForTesting,
-         {syncable_prefs_ids::kSyncableAlwaysSyncingPriorityPrefForTesting,
-          syncer::PRIORITY_PREFERENCES,
-          PrefSensitivity::kExemptFromUserControlWhileSignedIn,
-          MergeBehavior::kNone}},
-        {omnibox::kShowSearchTools,
-         {syncable_prefs_ids::kShowSearchTools, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
-        {omnibox::kShowAiModeOmniboxButton,
-         {syncable_prefs_ids::kShowAiModeOmniboxButton, syncer::PREFERENCES,
-          PrefSensitivity::kNone, MergeBehavior::kNone}},
+         {AccountPrefAccess::kStandard}},
+        {omnibox::kShowSearchTools, {AccountPrefAccess::kStandard}},
+        {omnibox::kShowAiModeOmniboxButton, {AccountPrefAccess::kStandard}},
     });
 
 }  // namespace

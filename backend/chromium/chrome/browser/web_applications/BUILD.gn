@@ -356,8 +356,6 @@ source_set("web_applications") {
     "//chrome/browser/web_applications/isolated_web_apps/key_distribution",
     "//chrome/browser/web_applications/mojom:mojom_web_apps_enum",
     "//chrome/browser/web_applications/proto",
-    "//chrome/browser/web_applications/proto:proto_extras",
-    "//chrome/browser/web_applications/proto:web_app_sync_specifics_proto_extras",
     "//chrome/browser/web_applications/ui_manager",
     "//components/permissions",
     "//components/services/app_service",

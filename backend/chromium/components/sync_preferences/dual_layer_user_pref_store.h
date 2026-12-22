@@ -18,7 +18,6 @@
 #include "base/observer_list.h"
 #include "components/prefs/persistent_pref_store.h"
 #include "components/prefs/value_map_pref_store.h"
-#include "components/sync/base/data_type.h"
 #include "components/sync/base/user_selectable_type.h"
 
 namespace sync_preferences {

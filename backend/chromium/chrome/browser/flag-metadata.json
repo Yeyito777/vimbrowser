@@ -8730,11 +8730,6 @@
     "expiry_milestone": 145
   },
   {
-    "name": "separate-local-and-account-themes",
-    "owners": ["ankushkush@google.com", "chrome-sync-dev@google.com"],
-    "expiry_milestone": 137
-  },
-  {
     "name": "separate-web-app-shortcut-badge-icon",
     "owners": ["tbarzic@chromium.org", "owenzhang@google.com"],
     "expiry_milestone": 130
@@ -9148,34 +9143,6 @@
     "name": "symphonia-audio-decoding",
     "owners": [ "jophba@google.com", "media-dev@chromium.org" ],
     "expiry_milestone": 152
-  },
-  {
-    "name": "sync-ai-threads",
-    "owners": [
-      "chazzy@chromium.org",
-      "davidjm@google.com",
-      "chrome-shopping-eng@google.com",
-      "top-chrome-desktop-ui@google.com"
-    ],
-    "expiry_milestone": 155
-  },
-  {
-    "name": "sync-autofill-wallet-credential-data",
-    "owners": [
-      "koulvipul@google.com", "treib@chromium.org",
-      "yiwenqian@google.com", "payments-autofill-team@google.com"
-    ],
-    "expiry_milestone": 150
-  },
-  {
-    "name": "sync-gemini-threads",
-    "owners": [
-      "chazzy@chromium.org",
-      "davidjm@google.com",
-      "chrome-shopping-eng@google.com",
-      "top-chrome-desktop-ui@google.com"
-    ],
-    "expiry_milestone": 155
   },
   {
     "name": "sync-themes-ios",
@@ -9767,13 +9734,6 @@
       "philyan@chromium.org"
     ],
     "expiry_milestone": 160
-  },
-  {
-    "name": "use-sync-sandbox",
-    "owners": [ "//components/sync/OWNERS" ],
-    // This flag is required for testing with the related
-    // wallet-service-use-sandbox on Android.
-    "expiry_milestone": -1
   },
   {
     "name": "use-unexportable-key-service-in-browser-process",
