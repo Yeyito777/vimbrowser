@@ -100,7 +100,6 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/branded_strings.h"
-#include "components/background_sync/background_sync_controller_impl.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
@@ -293,8 +292,6 @@ void ProfileImpl::RegisterProfilePrefs(
 #endif
 
   registry->RegisterBooleanPref(prefs::kForceEphemeralProfiles, false);
-  registry->RegisterBooleanPref(prefs::kEnableMediaRouter, true);
-  registry->RegisterBooleanPref(prefs::kShowCastIconInToolbar, false);
   registry->RegisterTimePref(prefs::kProfileCreationTime, base::Time());
 
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(ENABLE_PDF_INK2)
@@ -779,7 +776,7 @@ ProfileImpl::GetClientHintsControllerDelegate() {
 }
 
 content::BackgroundSyncController* ProfileImpl::GetBackgroundSyncController() {
-  return BackgroundSyncControllerFactory::GetForProfile(this);
+  return GetBackgroundSyncControllerForProfile(this);
 }
 
 content::FederatedIdentityApiPermissionContextDelegate*

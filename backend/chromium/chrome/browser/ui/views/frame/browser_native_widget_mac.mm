@@ -14,7 +14,6 @@
 #include "chrome/browser/apps/app_shim/app_shim_host_mac.h"
 #include "chrome/browser/apps/app_shim/app_shim_manager_mac.h"
 #include "chrome/browser/global_keyboard_shortcuts_mac.h"
-#include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/ui/browser_command_controller.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
@@ -245,12 +244,6 @@ void BrowserNativeWidgetMac::ValidateUserInterfaceItem(
       // window.
       result->new_hidden_state =
           browser->is_type_normal() || browser->is_type_devtools();
-      break;
-    }
-    case IDC_ROUTE_MEDIA: {
-      // Hide this menu option if Media Router is disabled.
-      result->new_hidden_state =
-          !media_router::MediaRouterEnabled(browser->profile());
       break;
     }
     case IDC_BACK:

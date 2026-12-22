@@ -36,30 +36,13 @@ DecoderStreamTraits<DemuxerStream::AUDIO>::CreateEOSOutput() {
   return OutputType::CreateEOSBuffer();
 }
 
-void DecoderStreamTraits<DemuxerStream::AUDIO>::SetIsPlatformDecoder(
-    bool is_platform_decoder) {
-  stats_.audio_pipeline_info.is_platform_decoder = is_platform_decoder;
-}
-
-void DecoderStreamTraits<DemuxerStream::AUDIO>::SetIsDecryptingDemuxerStream(
-    bool is_dds) {
-  stats_.audio_pipeline_info.has_decrypting_demuxer_stream = is_dds;
-}
-
-void DecoderStreamTraits<DemuxerStream::AUDIO>::SetEncryptionType(
-    EncryptionType encryption_type) {
-  stats_.audio_pipeline_info.encryption_type = encryption_type;
-}
-
 DecoderStreamTraits<DemuxerStream::AUDIO>::DecoderStreamTraits(
     MediaLog* media_log,
     ChannelLayout initial_hw_layout,
     SampleFormat initial_hw_sample_format)
     : media_log_(media_log),
       initial_hw_layout_(initial_hw_layout),
-      initial_hw_sample_format_(initial_hw_sample_format) {
-  weak_this_ = weak_factory_.GetWeakPtr();
-}
+      initial_hw_sample_format_(initial_hw_sample_format) {}
 
 DecoderStreamTraits<DemuxerStream::AUDIO>::DecoderConfigType
 DecoderStreamTraits<DemuxerStream::AUDIO>::GetDecoderConfig(
@@ -92,24 +75,8 @@ void DecoderStreamTraits<DemuxerStream::AUDIO>::InitializeDecoder(
     OnConfigChanged(config);
   config_ = config;
 
-  stats_.audio_pipeline_info.decoder_type = AudioDecoderType::kUnknown;
-  // Both |this| and |decoder| are owned by a DecoderSelector and will stay
-  // alive at least until |init_cb| is finished executing.
-  decoder->Initialize(
-      config, cdm_context,
-      base::BindOnce(
-          &DecoderStreamTraits<DemuxerStream::AUDIO>::OnDecoderInitialized,
-          weak_this_, base::Unretained(decoder), std::move(init_cb)),
-      output_cb, waiting_cb);
-}
-
-void DecoderStreamTraits<DemuxerStream::AUDIO>::OnDecoderInitialized(
-    DecoderType* decoder,
-    InitCB cb,
-    DecoderStatus result) {
-  if (result.is_ok())
-    stats_.audio_pipeline_info.decoder_type = decoder->GetDecoderType();
-  std::move(cb).Run(result);
+  decoder->Initialize(config, cdm_context, std::move(init_cb), output_cb,
+                      waiting_cb);
 }
 
 void DecoderStreamTraits<DemuxerStream::AUDIO>::OnStreamReset(
@@ -162,27 +129,10 @@ DecoderStreamTraits<DemuxerStream::VIDEO>::CreateEOSOutput() {
   return OutputType::CreateEOSFrame();
 }
 
-void DecoderStreamTraits<DemuxerStream::VIDEO>::SetIsPlatformDecoder(
-    bool is_platform_decoder) {
-  stats_.video_pipeline_info.is_platform_decoder = is_platform_decoder;
-}
-
-void DecoderStreamTraits<DemuxerStream::VIDEO>::SetIsDecryptingDemuxerStream(
-    bool is_dds) {
-  stats_.video_pipeline_info.has_decrypting_demuxer_stream = is_dds;
-}
-
-void DecoderStreamTraits<DemuxerStream::VIDEO>::SetEncryptionType(
-    EncryptionType encryption_type) {
-  stats_.video_pipeline_info.encryption_type = encryption_type;
-}
-
 DecoderStreamTraits<DemuxerStream::VIDEO>::DecoderStreamTraits(
     MediaLog* media_log)
     // Randomly selected number of samples to keep.
-    : keyframe_distance_average_(16) {
-  weak_this_ = weak_factory_.GetWeakPtr();
-}
+    : keyframe_distance_average_(16) {}
 
 DecoderStreamTraits<DemuxerStream::VIDEO>::DecoderConfigType
 DecoderStreamTraits<DemuxerStream::VIDEO>::GetDecoderConfig(
@@ -215,29 +165,9 @@ void DecoderStreamTraits<DemuxerStream::VIDEO>::InitializeDecoder(
     const OutputCB& output_cb,
     const WaitingCB& waiting_cb) {
   DCHECK(config.IsValidConfig());
-  stats_.video_pipeline_info.decoder_type = VideoDecoderType::kUnknown;
   transform_ = config.video_transformation();
-  // |decoder| is owned by a DecoderSelector and will stay
-  // alive at least until |init_cb| is finished executing.
-  decoder->Initialize(
-      config, low_delay, cdm_context,
-      base::BindOnce(
-          &DecoderStreamTraits<DemuxerStream::VIDEO>::OnDecoderInitialized,
-          weak_this_, base::Unretained(decoder), std::move(init_cb)),
-      output_cb, waiting_cb);
-}
-
-void DecoderStreamTraits<DemuxerStream::VIDEO>::OnDecoderInitialized(
-    DecoderType* decoder,
-    InitCB cb,
-    DecoderStatus result) {
-  if (result.is_ok()) {
-    stats_.video_pipeline_info.decoder_type = decoder->GetDecoderType();
-    DVLOG(2) << stats_.video_pipeline_info.decoder_type;
-  } else {
-    DVLOG(2) << "Decoder initialization failed.";
-  }
-  std::move(cb).Run(result);
+  decoder->Initialize(config, low_delay, cdm_context, std::move(init_cb),
+                      output_cb, waiting_cb);
 }
 
 void DecoderStreamTraits<DemuxerStream::VIDEO>::OnStreamReset(

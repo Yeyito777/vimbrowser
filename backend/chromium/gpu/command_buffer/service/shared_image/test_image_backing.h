@@ -89,6 +89,7 @@ class TestImageBacking : public SharedImageBacking {
       scoped_refptr<SharedContextState> context_state) override;
   // ProduceDawn/Overlay all create dummy representations that
   // don't link up to a real texture.
+#if BUILDFLAG(USE_DAWN)
   std::unique_ptr<DawnImageRepresentation> ProduceDawn(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
@@ -96,6 +97,7 @@ class TestImageBacking : public SharedImageBacking {
       wgpu::BackendType backend_type,
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state) override;
+#endif  // BUILDFLAG(USE_DAWN)
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;

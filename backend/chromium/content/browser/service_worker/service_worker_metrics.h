@@ -77,7 +77,7 @@ class ServiceWorkerMetrics {
     COOKIE_CHANGE = 30,
     // LONG_RUNNING_MESSAGE = 31, // Obsolete
     BACKGROUND_FETCH_SUCCESS = 32,
-    PERIODIC_SYNC = 33,
+    // PERIODIC_SYNC = 33, // Obsolete
     CONTENT_DELETE = 34,
     PUSH_SUBSCRIPTION_CHANGE = 35,
     FETCH_FENCED_FRAME = 36,

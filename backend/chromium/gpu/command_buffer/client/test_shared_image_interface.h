@@ -76,12 +76,6 @@ class TestSharedImageInterface : public SharedImageInterface {
       const SharedImageInfo& si_info,
       gfx::GpuMemoryBufferHandle buffer_handle) override;
 
-  scoped_refptr<ClientSharedImage> CreateSharedImageForMLTensor(
-      std::string debug_label,
-      viz::SharedImageFormat format,
-      const gfx::Size& size,
-      gpu::SharedImageUsageSet usage) override;
-
   scoped_refptr<ClientSharedImage> CreateSharedImageForSoftwareCompositor(
       const SharedImageInfo& si_info) override;
 

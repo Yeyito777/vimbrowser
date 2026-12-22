@@ -461,13 +461,6 @@ void MediaVideoVisibilityTracker::RequestVisibility(
   MaybeComputeVisibility(ShouldReportVisibility::kNo);
 }
 
-void MediaVideoVisibilityTracker::RequestVisibilityRatio(
-    RequestVisibilityRatioCallback callback) {
-  request_visibility_ratio_callback_ = std::move(callback);
-  ratio_requested_ = true;
-  Attach();
-}
-
 const MediaVideoVisibilityTracker::ClientIdsSet
 MediaVideoVisibilityTracker::GetClientIdsSet(
     DisplayItemClientId start_after_display_item_client_id) const {
@@ -664,53 +657,6 @@ bool MediaVideoVisibilityTracker::ComputeVisibility() {
   return meets_visibility_threshold;
 }
 
-double MediaVideoVisibilityTracker::ComputeVisibilityRatio() {
-  DCHECK(VideoElement().GetLayoutObject());
-
-  const auto* layout = VideoElement().GetLayoutObject();
-  if (!layout) {
-    return 0.0;
-  }
-
-  // Check if the element itself is styled to be invisible.
-  const ComputedStyle& style = layout->StyleRef();
-  if (style.Opacity() == 0.0f || style.Visibility() != EVisibility::kVisible) {
-    return 0.0;
-  }
-
-  ComputeAreaOccludedByViewport(
-      *tracker_attached_to_document_->GetFrame()->View());
-
-  auto total_area = ComputeArea(occlusion_state_.video_element_rect);
-  if (total_area <= 0.0f) {
-    return 0.0;
-  }
-
-  auto intersection_area = ComputeArea(occlusion_state_.intersection_rect);
-  if (intersection_area > 0.0f) {
-    Metrics counts;
-    const ClientIdsSet client_ids_set =
-        GetClientIdsSet(VideoElement().GetLayoutObject()->Id());
-
-    {
-      // The hit test triggers the `ComputeOcclusion` callback for each hit
-      // node, which accumulates the occluding rects in `occlusion_state_`. The
-      // `HitTestResult` is not used directly.
-      HitTestResult result(HitTestForOcclusionRatio(
-          VideoElement(), occlusion_state_.intersection_rect,
-          BindRepeating(&MediaVideoVisibilityTracker::ComputeOcclusion,
-                        WrapPersistent(this), client_ids_set,
-                        std::ref(counts))));
-    }
-  }
-
-  occlusion_state_.occluded_area =
-      ComputeOccludingArea(occlusion_state_.occluding_rects, total_area);
-
-  float visible_area = total_area - occlusion_state_.occluded_area;
-  return std::max(0.0f, visible_area) / total_area;
-}
-
 void MediaVideoVisibilityTracker::ComputeAreaOccludedByViewport(
     const LocalFrameView& local_frame_view) {
   DCHECK(VideoElement().GetLayoutObject());
@@ -803,29 +749,11 @@ void MediaVideoVisibilityTracker::MaybeComputeVisibility(
   }
 }
 
-void MediaVideoVisibilityTracker::MaybeComputeVisibilityRatio() {
-  DCHECK(ratio_requested_);
-  DCHECK(HasValidFrameAndLayout());
-  DCHECK(IsPaintClean());
-
-  last_visibility_ratio_ = ComputeVisibilityRatio();
-  if (request_visibility_ratio_callback_) {
-    std::move(request_visibility_ratio_callback_).Run(last_visibility_ratio_);
-  }
-  ratio_requested_ = false;
-
-  // Detach if no continuous reporting is needed, and we don't have a pending
-  // visibility request.
-  if (!report_visibility_cb_ && !request_visibility_callback_) {
-    Detach();
-  }
-}
-
 void MediaVideoVisibilityTracker::DidFinishLifecycleUpdate(
     const LocalFrameView& local_frame_view) {
   const auto now = base::TimeTicks::Now();
   if ((now - last_hit_test_timestamp_ < hit_test_interval_) &&
-      !request_visibility_callback_ && !ratio_requested_) {
+      !request_visibility_callback_) {
     return;
   }
 
@@ -833,20 +761,8 @@ void MediaVideoVisibilityTracker::DidFinishLifecycleUpdate(
     return;
   }
 
-  if (ratio_requested_ && HasValidFrameAndLayout() && IsPaintClean()) {
-    MaybeComputeVisibilityRatio();
-    if (!tracker_attached_to_document_) {
-      return;
-    }
-  }
-
-  // We need to check if the interval has passed again, as we could have entered
-  // this method solely to handle a ratio request.
-  if ((now - last_hit_test_timestamp_ >= hit_test_interval_) ||
-      request_visibility_callback_) {
-    last_hit_test_timestamp_ = now;
-    MaybeComputeVisibility(ShouldReportVisibility::kYes);
-  }
+  last_hit_test_timestamp_ = now;
+  MaybeComputeVisibility(ShouldReportVisibility::kYes);
 }
 
 bool MediaVideoVisibilityTracker::HasValidFrameAndLayout() const {

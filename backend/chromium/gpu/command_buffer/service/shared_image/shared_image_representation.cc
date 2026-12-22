@@ -820,40 +820,6 @@ std::string SkiaGraphiteImageRepresentation::WrappedTextureDebugLabel(
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// WebNNTensorRepresentation
-
-WebNNTensorRepresentation::ScopedAccess::ScopedAccess(
-    base::PassKey<WebNNTensorRepresentation> /* pass_key */,
-    WebNNTensorRepresentation* representation,
-    AccessMode access_mode)
-    : ScopedAccessBase(representation, access_mode) {}
-
-WebNNTensorRepresentation::ScopedAccess::~ScopedAccess() {
-  representation()->EndAccess();
-}
-
-
-std::unique_ptr<WebNNTensorRepresentation::ScopedAccess>
-WebNNTensorRepresentation::BeginScopedAccess() {
-  if (!BeginAccess()) {
-    return nullptr;
-  }
-  return std::make_unique<ScopedAccess>(
-      base::PassKey<WebNNTensorRepresentation>(), this, AccessMode::kWrite);
-}
-
-bool WebNNTensorRepresentation::is_thread_safe() const {
-  return backing()->is_thread_safe();
-}
-
-
-#if BUILDFLAG(IS_APPLE)
-IOSurfaceRef WebNNTensorRepresentation::GetIOSurface() const {
-  NOTREACHED();
-}
-#endif  // BUILDFLAG(IS_APPLE)
-
-///////////////////////////////////////////////////////////////////////////////
 // OverlayImageRepresentation
 
 #if BUILDFLAG(IS_OZONE)
@@ -903,6 +869,7 @@ OverlayImageRepresentation::BeginScopedReadAccess() {
       std::move(acquire_fence));
 }
 
+#if BUILDFLAG(USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////
 // DawnImageRepresentation
 
@@ -979,34 +946,7 @@ wgpu::Texture DawnImageRepresentation::BeginAccess(
     const gfx::Rect& update_rect) {
   return this->BeginAccess(usage, internal_usage);
 }
-
-///////////////////////////////////////////////////////////////////////////////
-// DawnBufferRepresentation
-
-DawnBufferRepresentation::ScopedAccess::ScopedAccess(
-    base::PassKey<DawnBufferRepresentation> /* pass_key */,
-    DawnBufferRepresentation* representation,
-    wgpu::Buffer buffer,
-    AccessMode access_mode)
-    : ScopedAccessBase(representation, access_mode),
-      buffer_(std::move(buffer)) {}
-
-DawnBufferRepresentation::ScopedAccess::~ScopedAccess() {
-  representation()->EndAccess();
-}
-
-std::unique_ptr<DawnBufferRepresentation::ScopedAccess>
-DawnBufferRepresentation::BeginScopedAccess(wgpu::BufferUsage usage) {
-  wgpu::Buffer buffer = BeginAccess(usage);
-  if (!buffer) {
-    LOG(ERROR) << "Error creating wgpu::Buffer";
-    return nullptr;
-  }
-
-  return std::make_unique<ScopedAccess>(
-      base::PassKey<DawnBufferRepresentation>(), this, std::move(buffer),
-      AccessMode::kWrite);
-}
+#endif  // BUILDFLAG(USE_DAWN)
 
 ///////////////////////////////////////////////////////////////////////////////
 // SharedImageRepresentationFactoryRef

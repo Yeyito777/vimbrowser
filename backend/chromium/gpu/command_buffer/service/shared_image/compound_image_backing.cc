@@ -88,17 +88,10 @@ SharedImageUsageSet GetUsageFromAccessStream(SharedImageAccessStream stream) {
              SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE;
     case SharedImageAccessStream::kDawn:
       return SHARED_IMAGE_USAGE_WEBGPU_READ | SHARED_IMAGE_USAGE_WEBGPU_WRITE;
-    case SharedImageAccessStream::kDawnBuffer:
-      return SHARED_IMAGE_USAGE_WEBGPU_READ | SHARED_IMAGE_USAGE_WEBGPU_WRITE;
     case SharedImageAccessStream::kOverlay:
       return SHARED_IMAGE_USAGE_SCANOUT;
     case SharedImageAccessStream::kVaapi:
       return SHARED_IMAGE_USAGE_VIDEO_DECODE;
-    case SharedImageAccessStream::kWebNNTensor:
-      // Note that SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR is the main usage, we
-      // always need it for WebNN, the two other(*_TENSOR_READ/WRITE) are for
-      // additional functionality in webnn (upload/readback of the tensor).
-      return SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR;
     case SharedImageAccessStream::kVulkan:
       return SHARED_IMAGE_USAGE_RASTER_READ | SHARED_IMAGE_USAGE_RASTER_WRITE |
              SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE;
@@ -345,6 +338,7 @@ class WrappedSkiaGraphiteCompoundImageRepresentation
   std::unique_ptr<SkiaGraphiteImageRepresentation> wrapped_;
 };
 
+#if BUILDFLAG(USE_DAWN)
 class WrappedDawnCompoundImageRepresentation : public DawnImageRepresentation {
  public:
   WrappedDawnCompoundImageRepresentation(
@@ -383,43 +377,7 @@ class WrappedDawnCompoundImageRepresentation : public DawnImageRepresentation {
   std::unique_ptr<DawnImageRepresentation> wrapped_;
   AccessMode access_mode_ = AccessMode::kNone;
 };
-
-class WrappedDawnBufferCompoundImageRepresentation
-    : public DawnBufferRepresentation {
- public:
-  WrappedDawnBufferCompoundImageRepresentation(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::unique_ptr<DawnBufferRepresentation> wrapped)
-      : DawnBufferRepresentation(manager, backing, tracker),
-        wrapped_(std::move(wrapped)) {
-    DCHECK(wrapped_);
-  }
-
- private:
-  CompoundImageBacking* compound_backing() {
-    return static_cast<CompoundImageBacking*>(backing());
-  }
-
-  wgpu::Buffer BeginAccess(wgpu::BufferUsage usage) override {
-    AccessMode access_mode = usage & wgpu::BufferUsage::MapWrite
-                                 ? AccessMode::kWrite
-                                 : AccessMode::kRead;
-    compound_backing()->NotifyBeginAccess(wrapped_->backing(), access_mode,
-                                          SharedImageAccessStream::kDawnBuffer);
-    access_mode_ = access_mode;
-    return wrapped_->BeginAccess(usage);
-  }
-
-  void EndAccess() override {
-    wrapped_->EndAccess();
-    compound_backing()->NotifyEndAccess(wrapped_->backing(), access_mode_);
-  }
-
-  std::unique_ptr<DawnBufferRepresentation> wrapped_;
-  AccessMode access_mode_ = AccessMode::kNone;
-};
+#endif  // BUILDFLAG(USE_DAWN)
 
 class WrappedOverlayCompoundImageRepresentation
     : public OverlayImageRepresentation {
@@ -461,45 +419,6 @@ class WrappedOverlayCompoundImageRepresentation
 
  private:
   std::unique_ptr<OverlayImageRepresentation> wrapped_;
-};
-
-class WrappedWebNNTensorCompoundImageRepresentation
-    : public WebNNTensorRepresentation {
- public:
-  WrappedWebNNTensorCompoundImageRepresentation(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::unique_ptr<WebNNTensorRepresentation> wrapped)
-      : WebNNTensorRepresentation(manager, backing, tracker),
-        wrapped_(std::move(wrapped)) {
-    DCHECK(wrapped_);
-  }
-
-
-#if BUILDFLAG(IS_APPLE)
-  IOSurfaceRef GetIOSurface() const final { return wrapped_->GetIOSurface(); }
-#endif
-
- private:
-  CompoundImageBacking* compound_backing() {
-    return static_cast<CompoundImageBacking*>(backing());
-  }
-
-  bool BeginAccess() override {
-    compound_backing()->NotifyBeginAccess(
-        wrapped_->backing(), AccessMode::kWrite,
-        SharedImageAccessStream::kWebNNTensor);
-    return wrapped_->BeginAccess();
-  }
-
-  void EndAccess() final {
-    wrapped_->EndAccess();
-    compound_backing()->NotifyEndAccess(wrapped_->backing(),
-                                        AccessMode::kWrite);
-  }
-
-  std::unique_ptr<WebNNTensorRepresentation> wrapped_;
 };
 
 class WrappedMemoryCompoundImageRepresentation
@@ -1216,6 +1135,7 @@ scoped_refptr<gfx::NativePixmap> CompoundImageBacking::GetNativePixmap() {
   return nullptr;
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> CompoundImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -1239,32 +1159,7 @@ std::unique_ptr<DawnImageRepresentation> CompoundImageBacking::ProduceDawn(
   return std::make_unique<WrappedDawnCompoundImageRepresentation>(
       manager, this, tracker, std::move(real_rep));
 }
-
-std::unique_ptr<DawnBufferRepresentation>
-CompoundImageBacking::ProduceDawnBuffer(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    const wgpu::Device& device,
-    wgpu::BackendType backend_type,
-    scoped_refptr<SharedContextState> context_state) {
-  AccessParams access_params;
-  access_params.wgpu_device = device;
-  access_params.context_state = context_state;
-  auto* backing =
-      GetOrAllocateBacking(SharedImageAccessStream::kDawnBuffer, access_params);
-  if (!backing) {
-    return nullptr;
-  }
-
-  auto real_rep = backing->ProduceDawnBuffer(manager, tracker, device,
-                                             backend_type, context_state);
-  if (!real_rep) {
-    return nullptr;
-  }
-
-  return std::make_unique<WrappedDawnBufferCompoundImageRepresentation>(
-      manager, this, tracker, std::move(real_rep));
-}
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<GLTextureImageRepresentation>
 CompoundImageBacking::ProduceGLTexture(SharedImageManager* manager,
@@ -1366,26 +1261,6 @@ CompoundImageBacking::ProduceOverlay(SharedImageManager* manager,
     return nullptr;
 
   return std::make_unique<WrappedOverlayCompoundImageRepresentation>(
-      manager, this, tracker, std::move(real_rep));
-}
-
-std::unique_ptr<WebNNTensorRepresentation>
-CompoundImageBacking::ProduceWebNNTensor(SharedImageManager* manager,
-                                         MemoryTypeTracker* tracker) {
-  // For WebNNTensorRepresentation, no specific context information is
-  // currently required for backing selection, so AccessParams is empty.
-  auto* backing = GetOrAllocateBacking(SharedImageAccessStream::kWebNNTensor,
-                                       AccessParams());
-  if (!backing) {
-    return nullptr;
-  }
-
-  auto real_rep = backing->ProduceWebNNTensor(manager, tracker);
-  if (!real_rep) {
-    return nullptr;
-  }
-
-  return std::make_unique<WrappedWebNNTensorCompoundImageRepresentation>(
       manager, this, tracker, std::move(real_rep));
 }
 
@@ -1728,17 +1603,11 @@ GPU_GLES2_EXPORT std::ostream& operator<<(
     case gpu::SharedImageAccessStream::kDawn:
       os << "kDawn";
       break;
-    case gpu::SharedImageAccessStream::kDawnBuffer:
-      os << "kDawnBuffer";
-      break;
     case gpu::SharedImageAccessStream::kMemory:
       os << "kMemory";
       break;
     case gpu::SharedImageAccessStream::kVaapi:
       os << "kVaapi";
-      break;
-    case gpu::SharedImageAccessStream::kWebNNTensor:
-      os << "kWebNNTensor";
       break;
     case gpu::SharedImageAccessStream::kVulkan:
       os << "kVulkan";

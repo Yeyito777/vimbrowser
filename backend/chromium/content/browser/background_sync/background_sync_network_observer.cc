@@ -4,9 +4,11 @@
 
 #include "content/browser/background_sync/background_sync_network_observer.h"
 
+#include <utility>
+
+#include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/task/single_thread_task_runner.h"
-#include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/network_service_instance.h"
 
@@ -23,43 +25,28 @@ void BackgroundSyncNetworkObserver::SetIgnoreNetworkChangesForTests(
 
 BackgroundSyncNetworkObserver::BackgroundSyncNetworkObserver(
     base::RepeatingClosure connection_changed_callback)
-    : network_connection_tracker_(nullptr),
-      connection_type_(
-          net::NetworkChangeNotifier::ConnectionType::CONNECTION_UNKNOWN),
+    : network_connection_tracker_(GetNetworkConnectionTracker()),
       connection_changed_callback_(std::move(connection_changed_callback)) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(connection_changed_callback_);
+  network_connection_tracker_->AddNetworkConnectionObserver(this);
 
-  RegisterWithNetworkConnectionTracker(GetNetworkConnectionTracker());
+  // A new observer is created just before checking connectivity. A synchronous
+  // answer can be used directly without queueing another dispatch pass. If the
+  // tracker is starting up, wait for its first answer, even if it is UNKNOWN.
+  net::NetworkChangeNotifier::ConnectionType initial;
+  if (network_connection_tracker_->GetConnectionType(
+          &initial,
+          base::BindOnce(&BackgroundSyncNetworkObserver::OnConnectionChanged,
+                         weak_ptr_factory_.GetWeakPtr())) &&
+      !ignore_network_changes_) {
+    connection_type_ = initial;
+  }
 }
 
 BackgroundSyncNetworkObserver::~BackgroundSyncNetworkObserver() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (network_connection_tracker_)
-    network_connection_tracker_->RemoveNetworkConnectionObserver(this);
-}
-
-void BackgroundSyncNetworkObserver::RegisterWithNetworkConnectionTracker(
-    network::NetworkConnectionTracker* network_connection_tracker) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(network_connection_tracker);
-  network_connection_tracker_ = network_connection_tracker;
-  network_connection_tracker_->AddNetworkConnectionObserver(this);
-
-  UpdateConnectionType();
-}
-
-void BackgroundSyncNetworkObserver::UpdateConnectionType() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  net::NetworkChangeNotifier::ConnectionType connection_type;
-  bool synchronous_return = network_connection_tracker_->GetConnectionType(
-      &connection_type,
-      base::BindOnce(&BackgroundSyncNetworkObserver::OnConnectionChanged,
-                     weak_ptr_factory_.GetWeakPtr()));
-  if (synchronous_return)
-    OnConnectionChanged(connection_type);
+  network_connection_tracker_->RemoveNetworkConnectionObserver(this);
 }
 
 bool BackgroundSyncNetworkObserver::NetworkSufficient() {
@@ -89,12 +76,6 @@ void BackgroundSyncNetworkObserver::NotifyManagerIfConnectionChanged(
     return;
 
   connection_type_ = connection_type;
-  NotifyConnectionChanged();
-}
-
-void BackgroundSyncNetworkObserver::NotifyConnectionChanged() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE, connection_changed_callback_);
 }

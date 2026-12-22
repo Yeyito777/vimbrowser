@@ -15,7 +15,6 @@
 #include "third_party/blink/renderer/platform/graphics/gpu/webgpu_texture_alpha_clearer.h"
 #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
-#include "xr_webgl_drawing_buffer.h"
 
 namespace blink {
 namespace {
@@ -199,7 +198,6 @@ WebGPUMailboxTexture::WebGPUMailboxTexture(
       finished_access_callback_(std::move(finished_access_callback)),
       recyclable_canvas_resource_(std::move(recyclable_canvas_resource)) {
   dawn_control_client_->TrackMailboxTexture(weak_ptr_factory_.GetWeakPtr());
-#if BUILDFLAG(USE_DAWN)
   DCHECK(dawn_control_client_->GetContextProviderWeakPtr());
 
   gpu::webgpu::WebGPUInterface* webgpu =
@@ -220,12 +218,9 @@ WebGPUMailboxTexture::WebGPUMailboxTexture(
                                             : wgpu::TextureUsage::None;
   internal_usage |= additional_internal_usage;
 
-  scoped_access_ = shared_image_->BeginWebGPUTextureAccess(
-      webgpu, sync_token, device_, desc, static_cast<uint64_t>(internal_usage),
+  scoped_access_ = gpu::WebGPUTextureScopedAccess::BeginAccess(
+      *shared_image_, webgpu, sync_token, device_, desc, static_cast<uint64_t>(internal_usage),
       mailbox_flags);
-#else
-  NOTREACHED();
-#endif
 }
 
 void WebGPUMailboxTexture::SetNeedsPresent(bool needs_present) {
@@ -240,7 +235,6 @@ void WebGPUMailboxTexture::SetAlphaClearer(
 }
 
 gpu::SyncToken WebGPUMailboxTexture::Dissociate() {
-#if BUILDFLAG(USE_DAWN)
   gpu::SyncToken finished_access_token;
   if (scoped_access_) {
     if (base::WeakPtr<WebGraphicsContext3DProviderWrapper> context_provider =
@@ -273,9 +267,6 @@ gpu::SyncToken WebGPUMailboxTexture::Dissociate() {
   scoped_access_.reset();
   shared_image_.reset();
   return finished_access_token;
-#else
-  NOTREACHED();
-#endif
 }
 
 void WebGPUMailboxTexture::SetCompletionSyncToken(const gpu::SyncToken& token) {
@@ -293,11 +284,7 @@ WebGPUMailboxTexture::~WebGPUMailboxTexture() {
 }
 
 const wgpu::Texture& WebGPUMailboxTexture::GetTexture() {
-#if BUILDFLAG(USE_DAWN)
   return scoped_access_->texture();
-#else
-  NOTREACHED();
-#endif
 }
 
 }  // namespace blink

@@ -44,7 +44,7 @@
 #include "services/viz/privileged/mojom/viz_main.mojom.h"
 #include "ui/gfx/gpu_extra_info.h"
 #include "url/gurl.h"
-
+#include "ui/gl/buildflags.h"
 
 namespace gfx {
 struct FontRenderParams;
@@ -82,9 +82,11 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
     virtual void DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) = 0;
     virtual void BlockDomainsFrom3DAPIs(const std::set<GURL>& urls,
                                         gpu::DomainGuilt guilt) = 0;
+#if BUILDFLAG(USE_DAWN)
     virtual std::string GetIsolationKey(
         int32_t client_id,
         const blink::WebGPUExecutionContextToken& token) = 0;
+#endif
     virtual void DisableGpuCompositing() = 0;
     virtual bool GpuAccessAllowed() const = 0;
     virtual gpu::GpuDiskCacheFactory* GetGpuDiskCacheFactory() = 0;
@@ -265,14 +267,15 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
                       const GURL& active_url) override;
   void DisableGpuCompositing() override;
   void DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) override;
+#if BUILDFLAG(USE_DAWN)
   void GetIsolationKey(int32_t client_id,
                        const blink::WebGPUExecutionContextToken& token,
                        GetIsolationKeyCallback cb) override;
+#endif
   void StoreBlobToDisk(const gpu::GpuDiskCacheHandle& handle,
                        const std::string& key,
                        const std::string& blob) override;
   void ClearGrShaderDiskCache() override;
-  void CreateWebNNWeightsFile(CreateWebNNWeightsFileCallback cb) override;
 
   // mojom::GpuLogging:
   void RecordLogMessage(int32_t severity,

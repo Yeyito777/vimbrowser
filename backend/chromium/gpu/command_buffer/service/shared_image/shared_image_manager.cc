@@ -250,6 +250,7 @@ std::unique_ptr<SkiaImageRepresentation> SharedImageManager::ProduceSkia(
   return representation;
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> SharedImageManager::ProduceDawn(
     const Mailbox& mailbox,
     MemoryTypeTracker* tracker,
@@ -281,58 +282,7 @@ std::unique_ptr<DawnImageRepresentation> SharedImageManager::ProduceDawn(
 
   return representation;
 }
-
-std::unique_ptr<DawnBufferRepresentation> SharedImageManager::ProduceDawnBuffer(
-    const Mailbox& mailbox,
-    MemoryTypeTracker* tracker,
-    const wgpu::Device& device,
-    wgpu::BackendType backend_type,
-    scoped_refptr<SharedContextState> context_state) {
-  CALLED_ON_VALID_THREAD();
-
-  AutoLock autolock(this);
-  auto* backing = GetBacking(mailbox);
-  if (!backing) {
-    LOG(ERROR) << "SharedImageManager::ProduceDawnBuffer: Trying to produce a "
-                  "Dawn buffer representation from a non-existent mailbox.";
-    return nullptr;
-  }
-
-  auto representation = backing->ProduceDawnBuffer(this, tracker, device,
-                                                   backend_type, context_state);
-  if (!representation) {
-    LOG(ERROR) << "SharedImageManager::ProduceDawnBuffer: Trying to produce a "
-                  "Dawn buffer representation from an incompatible backing: "
-               << backing->GetName();
-    return nullptr;
-  }
-
-  return representation;
-}
-
-std::unique_ptr<WebNNTensorRepresentation>
-SharedImageManager::ProduceWebNNTensor(const Mailbox& mailbox,
-                                       MemoryTypeTracker* tracker) {
-  CALLED_ON_VALID_THREAD();
-
-  AutoLock autolock(this);
-  SharedImageBacking* backing = GetBacking(mailbox);
-  if (!backing) {
-    LOG(ERROR) << "SharedImageManager::ProduceWebNNTensor: Trying to produce a "
-                  "WebNN tensor representation from a non-existent mailbox.";
-    return nullptr;
-  }
-
-  std::unique_ptr<WebNNTensorRepresentation> representation =
-      backing->ProduceWebNNTensor(this, tracker);
-  if (!representation) {
-    LOG(ERROR) << "SharedImageManager::ProduceWebNNTensor: Trying to produce a "
-                  "WebNN tensor representation from an incompatible backing: "
-               << backing->GetName();
-    return nullptr;
-  }
-  return representation;
-}
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation> SharedImageManager::ProduceOverlay(
     const gpu::Mailbox& mailbox,

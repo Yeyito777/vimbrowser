@@ -36,8 +36,10 @@
 #include "gpu/command_buffer/client/raster_implementation.h"
 #include "gpu/command_buffer/client/shared_image_interface.h"
 #include "gpu/command_buffer/client/transfer_buffer.h"
+#if BUILDFLAG(USE_DAWN)
 #include "gpu/command_buffer/client/webgpu_cmd_helper.h"
 #include "gpu/command_buffer/client/webgpu_implementation.h"
+#endif
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/skia_utils.h"
 #include "gpu/config/skia_limits.h"
@@ -148,6 +150,7 @@ ContextProviderCommandBuffer::CreateForWebGL(
       command_buffer_metrics::ContextType::WEBGL);
 }
 
+#if BUILDFLAG(USE_DAWN)
 // static
 scoped_refptr<ContextProviderCommandBuffer>
 ContextProviderCommandBuffer::CreateForWebGPU(
@@ -165,6 +168,7 @@ ContextProviderCommandBuffer::CreateForWebGPU(
       gpu::mojom::ContextCreationAttribs::NewWebgpu(std::move(attributes)),
       type, buffer_mapper);
 }
+#endif
 
 // static
 scoped_refptr<ContextProviderCommandBuffer>
@@ -271,6 +275,7 @@ gpu::ContextResult ContextProviderCommandBuffer::BindToCurrentSequence() {
   }
 
   switch (attributes_->which()) {
+#if BUILDFLAG(USE_DAWN)
     case gpu::mojom::ContextCreationAttribs::Tag::kWebgpu: {
       auto webgpu_helper =
           std::make_unique<gpu::webgpu::WebGPUCmdHelper>(command_buffer_.get());
@@ -309,6 +314,7 @@ gpu::ContextResult ContextProviderCommandBuffer::BindToCurrentSequence() {
       transfer_buffer_ = std::move(transfer_buffer);
       helper_ = std::move(webgpu_helper);
     } break;
+#endif
     case gpu::mojom::ContextCreationAttribs::Tag::kRaster: {
       // The raster helper writes the command buffer protocol.
       auto raster_helper =
@@ -555,6 +561,7 @@ void ContextProviderCommandBuffer::RemoveObserver(ContextLostObserver* obs) {
   observers_.RemoveObserver(obs);
 }
 
+#if BUILDFLAG(USE_DAWN)
 gpu::webgpu::WebGPUInterface* ContextProviderCommandBuffer::WebGPUInterface() {
   DCHECK(bind_tried_);
   DCHECK_EQ(bind_result_, gpu::ContextResult::kSuccess);
@@ -562,6 +569,7 @@ gpu::webgpu::WebGPUInterface* ContextProviderCommandBuffer::WebGPUInterface() {
 
   return webgpu_interface_.get();
 }
+#endif
 
 bool ContextProviderCommandBuffer::OnMemoryDump(
     const base::trace_event::MemoryDumpArgs& args,

@@ -39,6 +39,7 @@
 #include "gpu/ipc/service/image_transport_surface.h"
 #include "ipc/ipc_mojo_bootstrap.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
+#include "ui/gl/buildflags.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_implementation.h"
@@ -99,8 +100,10 @@ DevToolsChannelData::CreateForChannel(GpuChannel* channel) {
 
 bool IsStateful(const mojom::ContextCreationAttribs& attribs) {
   switch (attribs.which()) {
+#if BUILDFLAG(USE_DAWN)
     case mojom::ContextCreationAttribs::Tag::kWebgpu:
       return true;
+#endif
     case mojom::ContextCreationAttribs::Tag::kGles:
       return attribs.get_gles()->context_type == CONTEXT_TYPE_WEBGL1 ||
              attribs.get_gles()->context_type == CONTEXT_TYPE_WEBGL2;

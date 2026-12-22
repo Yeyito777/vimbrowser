@@ -238,11 +238,6 @@ interface ServiceWorker {
                     bool last_chance,
                     mojo_base.mojom.TimeDelta timeout)
       => (ServiceWorkerEventStatus status);
-  // |timeout| is the amount of time to allow this event to finish.
-  // TODO(crbug.com/925297): Link to spec.
-  DispatchPeriodicSyncEvent(string tag,
-                            mojo_base.mojom.TimeDelta timeout)
-      => (ServiceWorkerEventStatus status);
   DispatchExtendableMessageEvent(ExtendableMessageEvent event)
       => (ServiceWorkerEventStatus status);
 

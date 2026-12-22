@@ -16,8 +16,11 @@ const char kExoTextureLabelPrefix[] = "ExoTexture";
 
 bool IsValidClientUsage(SharedImageUsageSet usage) {
   const uint32_t usage_as_int = uint32_t(usage);
-  constexpr int32_t kClientMax = (LAST_CLIENT_USAGE << 1) - 1;
-  return 0 < usage_as_int && usage_as_int <= kClientMax;
+  // Do not accept the reserved bits of the retired shared tensor API.
+  constexpr uint32_t kReserved =
+      (1u << 21) | (1u << 23) | (1u << 26) | (1u << 27);
+  constexpr uint32_t kClientMask = ((LAST_CLIENT_USAGE << 1) - 1) & ~kReserved;
+  return usage_as_int && !(usage_as_int & ~kClientMask);
 }
 
 bool HasGLES2ReadOrWriteUsage(SharedImageUsageSet usage) {
@@ -53,13 +56,9 @@ std::string CreateLabelForSharedImageUsage(SharedImageUsageSet usage) {
       {SHARED_IMAGE_USAGE_RASTER_WRITE, "RasterWrite"},
       {SHARED_IMAGE_USAGE_WEBGPU_WRITE, "WebgpuWrite"},
       {SHARED_IMAGE_USAGE_PROTECTED_VIDEO, "ProtectedVideo"},
-      {SHARED_IMAGE_USAGE_WEBGPU_SHARED_BUFFER, "WebgpuSharedBuffer"},
-      {SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR, "WebnnSharedTensor"},
       {SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE, "CpuOnlyReadWrite"},
       {SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE, "RasterCopySource"},
       {SHARED_IMAGE_USAGE_CPU_READ, "CpuRead"},
-      {SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR_READ, "WebnnSharedTensorRead"},
-      {SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR_WRITE, "WebnnSharedTensorWrite"},
       {SHARED_IMAGE_USAGE_VIDEO_ENCODE_ACCELERATOR, "VideoEncodeAccelerator"},
   };
 

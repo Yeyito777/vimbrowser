@@ -113,7 +113,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       kChromeUISandboxHost,
 #endif
       kChromeUIWebRtcLogsHost,
-      kChromeUIWebNNInternalsHost,
       kChromeUIWebuiBrowserHost,
   });
 

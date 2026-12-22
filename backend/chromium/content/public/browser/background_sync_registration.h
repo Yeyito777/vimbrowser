@@ -22,7 +22,6 @@ class CONTENT_EXPORT BackgroundSyncRegistration {
       const BackgroundSyncRegistration& other);
   ~BackgroundSyncRegistration();
 
-  bool Equals(const BackgroundSyncRegistration& other) const;
   bool IsFiring() const;
 
   const blink::mojom::SyncRegistrationOptions* options() const {
@@ -47,22 +46,9 @@ class CONTENT_EXPORT BackgroundSyncRegistration {
   bool resolved() const { return resolved_; }
   void set_resolved() { resolved_ = true; }
 
-  // Whether the registration is periodic or one-shot.
-  blink::mojom::BackgroundSyncType sync_type() const {
-    return options_.min_interval >= 0
-               ? blink::mojom::BackgroundSyncType::PERIODIC
-               : blink::mojom::BackgroundSyncType::ONE_SHOT;
-  }
-
   const url::Origin& origin() const { return origin_; }
 
   void set_origin(const url::Origin& origin) { origin_ = origin; }
-
-  bool is_suspended() const {
-    if (sync_type() == blink::mojom::BackgroundSyncType::ONE_SHOT)
-      return false;
-    return delay_until_.is_max();
-  }
 
  private:
   blink::mojom::SyncRegistrationOptions options_;

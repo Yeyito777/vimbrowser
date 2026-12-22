@@ -5,11 +5,10 @@
 #ifndef CONTENT_BROWSER_BACKGROUND_SYNC_BACKGROUND_SYNC_NETWORK_OBSERVER_H_
 #define CONTENT_BROWSER_BACKGROUND_SYNC_BACKGROUND_SYNC_NETWORK_OBSERVER_H_
 
-#include "base/functional/bind.h"
+#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
-#include "content/browser/background_sync/background_sync.pb.h"
 #include "content/common/content_export.h"
 #include "services/network/public/cpp/network_connection_tracker.h"
 
@@ -29,10 +28,6 @@ class CONTENT_EXPORT BackgroundSyncNetworkObserver
 
   ~BackgroundSyncNetworkObserver() override;
 
-  // Does nothing in this class, but can be overridden to do some work
-  // separately from the constructor.
-  virtual void Init() {}
-
   // Enable or disable notifications coming from the NetworkConnectionTracker.
   // (For preventing flakes in tests)
   static void SetIgnoreNetworkChangesForTests(bool ignore);
@@ -49,24 +44,15 @@ class CONTENT_EXPORT BackgroundSyncNetworkObserver
       net::NetworkChangeNotifier::ConnectionType connection_type);
 
  private:
-  // Finishes setup once we get the NetworkConnectionTracker from the UI thread.
-  virtual void RegisterWithNetworkConnectionTracker(
-      network::NetworkConnectionTracker* network_connection_tracker);
-
-  // Update the current connection type from the NetworkConnectionTracker.
-  void UpdateConnectionType();
-
-  // Calls NotifyConnectionChanged if the connection type has changed.
   void NotifyManagerIfConnectionChanged(
       net::NetworkChangeNotifier::ConnectionType connection_type);
-
-  void NotifyConnectionChanged();
 
   // NetworkConnectionTracker is a global singleton which will outlive this
   // object.
   raw_ptr<network::NetworkConnectionTracker> network_connection_tracker_;
 
-  net::NetworkChangeNotifier::ConnectionType connection_type_;
+  net::NetworkChangeNotifier::ConnectionType connection_type_ =
+      net::NetworkChangeNotifier::CONNECTION_NONE;
 
   // The callback to run when the connection changes.
   base::RepeatingClosure connection_changed_callback_;

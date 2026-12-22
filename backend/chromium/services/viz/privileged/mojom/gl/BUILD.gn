@@ -5,6 +5,7 @@
 import("//build/config/sanitizers/sanitizers.gni")
 import("//media/gpu/args.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
+import("//ui/gl/features.gni")
 
 mojom("gl") {
   sources = [
@@ -21,8 +22,6 @@ mojom("gl") {
     "//gpu/ipc/common:interfaces",
     "//gpu/ipc/common:surface_handle",
     "//media/mojo/mojom",
-    "//services/webnn/public/mojom",
-    "//third_party/blink/public/mojom/tokens",
     "//ui/gfx/geometry/mojom",
     "//ui/gfx/mojom",
     "//ui/gl/mojom",
@@ -30,6 +29,10 @@ mojom("gl") {
   ]
 
   enabled_features = []
+  if (use_dawn) {
+    enabled_features += [ "use_dawn" ]
+    public_deps += [ "//third_party/blink/public/mojom/tokens" ]
+  }
   if (use_clang_profiling_inside_sandbox) {
     enabled_features += [ "use_clang_profiling_inside_sandbox" ]
   }

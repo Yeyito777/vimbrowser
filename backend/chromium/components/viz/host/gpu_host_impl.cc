@@ -30,7 +30,6 @@
 #include "gpu/ipc/host/gpu_disk_cache.h"
 #include "gpu/webgpu/dawn_commit_hash.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
-#include "services/webnn/host/weights_file_provider.h"
 #include "skia/buildflags.h"
 #include "skia/ext/skia_commit_hash.h"
 #include "ui/gfx/font_render_params.h"
@@ -680,6 +679,7 @@ void GpuHostImpl::DisableGpuCompositing() {
   delegate_->DisableGpuCompositing();
 }
 
+#if BUILDFLAG(USE_DAWN)
 void GpuHostImpl::GetIsolationKey(
     int32_t client_id,
     const blink::WebGPUExecutionContextToken& token,
@@ -687,6 +687,7 @@ void GpuHostImpl::GetIsolationKey(
   std::string isolation_key = delegate_->GetIsolationKey(client_id, token);
   std::move(cb).Run(isolation_key);
 }
+#endif
 
 void GpuHostImpl::DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) {
   delegate_->DidUpdateGPUInfo(gpu_info);
@@ -741,10 +742,6 @@ void GpuHostImpl::ClearGrShaderDiskCache() {
   }
 }
 
-
-void GpuHostImpl::CreateWebNNWeightsFile(CreateWebNNWeightsFileCallback cb) {
-  webnn::CreateWeightsFile(std::move(cb));
-}
 
 void GpuHostImpl::RecordLogMessage(int32_t severity,
                                    const std::string& header,

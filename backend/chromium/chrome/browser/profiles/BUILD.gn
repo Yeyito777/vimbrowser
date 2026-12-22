@@ -59,7 +59,6 @@ source_set("profile") {
 
   public_deps = [
     "//base",
-    "//components/media_router/common",
     "//components/profile_metrics",
   ]
 

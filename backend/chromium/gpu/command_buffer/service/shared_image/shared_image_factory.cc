@@ -741,12 +741,6 @@ bool SharedImageFactory::IsSharedBetweenThreads(
     return true;
   }
 
-  // WebNN shared tensors will be accessed on both the GPU main thread and the
-  // sequence owning the WebNN tensor. Synchronization is done via SyncTokens.
-  if (usage.Has(SHARED_IMAGE_USAGE_WEBNN_SHARED_TENSOR)) {
-    return true;
-  }
-
   // DISPLAY is for gpu composition and SCANOUT for overlays.
   constexpr gpu::SharedImageUsageSet kDisplayCompositorUsage =
       SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE |
@@ -923,6 +917,7 @@ SharedImageRepresentationFactory::ProduceSkia(
                                context_state);
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation>
 SharedImageRepresentationFactory::ProduceDawn(
     const Mailbox& mailbox,
@@ -934,21 +929,7 @@ SharedImageRepresentationFactory::ProduceDawn(
                                backend_type, std::move(view_formats),
                                context_state);
 }
-
-std::unique_ptr<DawnBufferRepresentation>
-SharedImageRepresentationFactory::ProduceDawnBuffer(
-    const Mailbox& mailbox,
-    const wgpu::Device& device,
-    wgpu::BackendType backend_type,
-    scoped_refptr<SharedContextState> context_state) {
-  return manager_->ProduceDawnBuffer(mailbox, memory_type_tracker_.get(),
-                                     device, backend_type, context_state);
-}
-
-std::unique_ptr<WebNNTensorRepresentation>
-SharedImageRepresentationFactory::ProduceWebNNTensor(const Mailbox& mailbox) {
-  return manager_->ProduceWebNNTensor(mailbox, memory_type_tracker_.get());
-}
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation>
 SharedImageRepresentationFactory::ProduceOverlay(const gpu::Mailbox& mailbox) {

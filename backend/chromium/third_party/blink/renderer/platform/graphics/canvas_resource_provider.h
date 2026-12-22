@@ -34,6 +34,7 @@
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
+#include "ui/gl/buildflags.h"
 
 namespace cc {
 class PaintCanvas;
@@ -588,6 +589,9 @@ class PLATFORM_EXPORT Canvas2DResourceProviderSharedImage
     return this;
   }
 
+  void SetResourceRecyclingEnabled(bool value);
+
+#if BUILDFLAG(USE_DAWN)
   // Returns the ClientSharedImage backing this CanvasResourceProvider, if one
   // exists, after flushing the resource and signaling that an external write
   // will occur on it. The caller should wait on `internal_access_sync_token`
@@ -600,14 +604,13 @@ class PLATFORM_EXPORT Canvas2DResourceProviderSharedImage
       gpu::SyncToken& internal_access_sync_token,
       bool& was_copy_performed);
 
-  void SetResourceRecyclingEnabled(bool value);
-
   // Signals that the ongoing transfer of this resource to WebGPU has completed,
   // passing the token that should be waited on to ensure that the service-side
   // operations of the WebGPU write have completed. Ensures that the next read
   // of this resource (whether via raster or the compositor) waits on this
   // token.
   void TransferBackFromWebGPU(const gpu::SyncToken& webgpu_write_sync_token);
+#endif
 };
 
 // * Subclass of CanvasResourceProviderSharedImage that is specialized for usage
@@ -639,6 +642,7 @@ class PLATFORM_EXPORT CanvasNon2DResourceProviderSharedImage
       base::WeakPtr<WebGraphicsContext3DProviderWrapper>,
       gpu::SharedImageUsageSet shared_image_usage_flags);
 
+#if BUILDFLAG(USE_DAWN)
   static std::unique_ptr<CanvasNon2DResourceProviderSharedImage>
   CreateForWebGPU(gfx::Size size,
                   viz::SharedImageFormat format,
@@ -646,6 +650,7 @@ class PLATFORM_EXPORT CanvasNon2DResourceProviderSharedImage
                   const gfx::ColorSpace& color_space,
                   gpu::SharedImageUsageSet shared_image_usage_flags = {},
                   Delegate* delegate = nullptr);
+#endif
 
   static std::unique_ptr<CanvasNon2DResourceProviderSharedImage>
   CreateForSoftwareCompositor(
@@ -698,6 +703,7 @@ class PLATFORM_EXPORT CanvasNon2DResourceProviderSharedImage
       base::FunctionRef<void(cc::PaintCanvas&)> draw_callback,
       ImageOrientation orientation);
 
+#if BUILDFLAG(USE_DAWN)
   // For WebGpu RecyclableCanvasResource.
   void OnAcquireRecyclableCanvasResource();
   void OnDestroyRecyclableCanvasResource(const gpu::SyncToken& sync_token);
@@ -705,6 +711,7 @@ class PLATFORM_EXPORT CanvasNon2DResourceProviderSharedImage
   // This is a workaround to ensure WaitSyncToken() is still called even when
   // copying is effectively skipped due to a dummy WebGPU texture.
   void PrepareForWebGPUDummyMailbox();
+#endif
 
   // Returns the ClientSharedImage backing this CanvasResourceProvider, if one
   // exists, after flushing the resource and signaling that an external write

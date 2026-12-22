@@ -644,10 +644,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
       const url::Origin& origin,
       mojo::PendingReceiver<blink::mojom::OneShotBackgroundSyncService>
           receiver) = 0;
-  virtual void CreatePeriodicSyncService(
-      const url::Origin& origin,
-      mojo::PendingReceiver<blink::mojom::PeriodicBackgroundSyncService>
-          receiver) = 0;
   virtual void BindQuotaManagerHost(
       const blink::StorageKey& storage_key,
       mojo::PendingReceiver<blink::mojom::QuotaManagerHost> receiver) = 0;

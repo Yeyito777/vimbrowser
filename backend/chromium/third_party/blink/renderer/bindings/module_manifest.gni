@@ -43,14 +43,10 @@ blink_module_manifest = [
   {
     name = "background_sync"
     interfaces = [
-      "periodic_sync_event",
-      "periodic_sync_manager",
       "sync_event",
       "sync_manager",
     ]
     dictionaries = [
-      "background_sync_options",
-      "periodic_sync_event_init",
       "sync_event_init",
     ]
     supplements = [

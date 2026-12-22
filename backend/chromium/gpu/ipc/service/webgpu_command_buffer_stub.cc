@@ -59,6 +59,13 @@ WebGPUCommandBufferStub::~WebGPUCommandBufferStub() {
   memory_tracker_ = nullptr;
 }
 
+void WebGPUCommandBufferStub::GetIsolationKey(
+    const blink::WebGPUExecutionContextToken& token,
+    GetIsolationKeyCallback cb) {
+  channel_->gpu_channel_manager()->delegate()->GetIsolationKey(
+      channel_->client_id(), token, std::move(cb));
+}
+
 gpu::ContextResult WebGPUCommandBufferStub::Initialize(
     const mojom::CreateCommandBufferParams& init_params,
     base::UnsafeSharedMemoryRegion shared_state_shm) {
@@ -94,7 +101,7 @@ gpu::ContextResult WebGPUCommandBufferStub::Initialize(
           this, command_buffer_.get(), manager->shared_image_manager(),
           memory_tracker_.get(), manager->outputter(),
           manager->gpu_preferences(), std::move(shared_context_state),
-          dawn_cache_options, channel_);
+          dawn_cache_options, this);
 
   scoped_sync_point_client_state_ =
       channel_->scheduler()->CreateSyncPointClientState(

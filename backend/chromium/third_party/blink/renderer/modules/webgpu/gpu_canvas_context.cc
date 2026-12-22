@@ -7,6 +7,7 @@
 #include "base/metrics/histogram_functions.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/client/raster_interface.h"
+#include "gpu/command_buffer/client/webgpu_shared_image_access.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_htmlcanvaselement_offscreencanvas.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_tone_mapping.h"
@@ -900,7 +901,6 @@ void GPUCanvasContext::CopyToSwapTexture() {
 bool GPUCanvasContext::CopyTextureToResourceProvider(
     const wgpu::Texture& texture,
     CanvasNon2DResourceProviderSharedImage* resource_provider) const {
-#if BUILDFLAG(USE_DAWN)
   DCHECK(resource_provider);
 
   gfx::Size size(texture.GetWidth(), texture.GetHeight());
@@ -934,8 +934,8 @@ bool GPUCanvasContext::CopyTextureToResourceProvider(
   wgpu::TextureUsage usage =
       wgpu::TextureUsage::CopyDst | wgpu::TextureUsage::RenderAttachment;
   std::unique_ptr<gpu::WebGPUTextureScopedAccess> scoped_access =
-      dst_client_si->BeginWebGPUTextureAccess(
-          webgpu, sync_token, device_->GetHandle(),
+      gpu::WebGPUTextureScopedAccess::BeginAccess(
+          *dst_client_si, webgpu, sync_token, device_->GetHandle(),
           wgpu::TextureDescriptor{.usage = usage}, 0,
           gpu::webgpu::WEBGPU_MAILBOX_NONE);
   wgpu::TexelCopyTextureInfo source = {
@@ -1016,9 +1016,6 @@ bool GPUCanvasContext::CopyTextureToResourceProvider(
   resource_provider->EndExternalWrite(sync_token);
 
   return true;
-#else
-  NOTREACHED();
-#endif
 }
 
 scoped_refptr<StaticBitmapImage> GPUCanvasContext::SnapshotInternal(

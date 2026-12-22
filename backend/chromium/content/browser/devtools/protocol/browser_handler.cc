@@ -191,8 +191,6 @@ Response PermissionDescriptorToPermissionType(
       *permission_type = PermissionType::CLIPBOARD_SANITIZED_WRITE;
   } else if (name == "idle-detection") {
     *permission_type = PermissionType::IDLE_DETECTION;
-  } else if (name == "periodic-background-sync") {
-    *permission_type = PermissionType::PERIODIC_BACKGROUND_SYNC;
   } else if (name == "screen-wake-lock") {
     *permission_type = PermissionType::WAKE_LOCK_SCREEN;
   } else if (name == "system-wake-lock") {
@@ -268,9 +266,6 @@ Response FromProtocolPermissionType(
     *out_type = PermissionType::SENSORS;
   } else if (type == protocol::Browser::PermissionTypeEnum::IdleDetection) {
     *out_type = PermissionType::IDLE_DETECTION;
-  } else if (type ==
-             protocol::Browser::PermissionTypeEnum::PeriodicBackgroundSync) {
-    *out_type = PermissionType::PERIODIC_BACKGROUND_SYNC;
   } else if (type == protocol::Browser::PermissionTypeEnum::WakeLockScreen) {
     *out_type = PermissionType::WAKE_LOCK_SCREEN;
   } else if (type == protocol::Browser::PermissionTypeEnum::WakeLockSystem) {

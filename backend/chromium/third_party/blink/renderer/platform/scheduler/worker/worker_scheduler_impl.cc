@@ -199,7 +199,6 @@ scoped_refptr<base::SingleThreadTaskRunner> WorkerSchedulerImpl::GetTaskRunner(
     case TaskType::kWakeLock:
     case TaskType::kStorage:
     case TaskType::kClipboard:
-    case TaskType::kMachineLearning:
     case TaskType::kInternalAutofill:
       // UnthrottledTaskRunner is generally discouraged in future.
       // TODO(nhiroki): Identify which tasks can be throttled / suspendable and

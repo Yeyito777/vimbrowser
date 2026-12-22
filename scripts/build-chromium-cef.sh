@@ -164,7 +164,7 @@ enable_paint_preview=false
 enable_captive_portal_detection=false
 enable_webui_certificate_viewer=false
 # No XNNPACK (TFLite's CPU delegate; TFLite itself is off, see "debloat3
-# services" below). WebNN's XNNPACK dependency follows this flag.
+# services" below).
 build_tflite_with_xnnpack=false
 # PDF viewing stays (incl. vimbrowser's PDF hint links); drop Ink annotation
 # editing (third_party/ink, ink_stroke_modeler, libtess2). -111 compiles.
@@ -207,9 +207,7 @@ safe_browsing_mode=0
 # detection, WebRTC neural echo estimation, page annotations, permission and
 # omnibox predictions) arrives through optimization-guide model downloads,
 # which need a Google API key vimbrowser doesn't have, so none ever loaded.
-# WebNN (off by default) loses its TFLite backend.
 build_with_tflite_lib=false
-webnn_use_tflite=false
 # debloat3 features: no enterprise watermarking or screenshot protection
 # (both are driven only by cloud-managed data-protection policies).
 enterprise_watermark=false

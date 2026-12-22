@@ -46,12 +46,11 @@
 #include "services/viz/privileged/mojom/gl/gpu_host.mojom.h"
 #include "services/viz/privileged/mojom/gl/gpu_service.mojom.h"
 #include "services/viz/privileged/mojom/viz_main.mojom.h"
-#include "services/webnn/public/mojom/webnn_context_provider.mojom.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "ui/gfx/gpu_extra_info.h"
 #include "ui/gfx/native_ui_types.h"
-
+#include "ui/gl/buildflags.h"
 
 namespace gpu {
 class DawnContextProvider;
@@ -71,12 +70,7 @@ namespace media {
 class MediaGpuChannelManager;
 }  // namespace media
 
-namespace webnn {
-class WebNNContextProviderImpl;
-}  // namespace webnn
-
 namespace viz {
-
 class VulkanContextProvider;
 
 // This runs in the GPU process, and communicates with the gpu host (which is
@@ -162,13 +156,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
           vea_provider_receiver) override;
 
-  void BindWebNNContextProvider(
-      mojo::PendingReceiver<webnn::mojom::WebNNContextProvider>
-          pending_receiver,
-      int client_id,
-      uint64_t client_tracing_id,
-      bool is_incognito) override;
-
   void GetVideoMemoryUsageStats(
       GetVideoMemoryUsageStatsCallback callback) override;
 
@@ -210,11 +197,15 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void DidDestroyOffscreenContext(const GURL& active_url) override;
   void DidLoseContext(gpu::error::ContextLostReason reason,
                       const GURL& active_url) override;
-  void GetDawnInfo(bool collect_metrics, GetDawnInfoCallback callback) override;
+#if BUILDFLAG(USE_DAWN)
+  void GetDawnInfo(GetDawnInfoCallback callback) override;
+#endif
 
+#if BUILDFLAG(USE_DAWN)
   void GetIsolationKey(int client_id,
                        const blink::WebGPUExecutionContextToken& token,
                        GetIsolationKeyCallback cb) override;
+#endif
   void StoreBlobToDisk(const gpu::GpuDiskCacheHandle& handle,
                        const std::string& key,
                        const std::string& shader) override;
@@ -364,7 +355,9 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   // Update overlay info and HDR status on the GPU process and send the updated
   // info back to the browser process if there is a change.
 
-  void GetDawnInfoOnMain(bool collect_metrics, GetDawnInfoCallback callback);
+#if BUILDFLAG(USE_DAWN)
+  void GetDawnInfoOnMain(GetDawnInfoCallback callback);
+#endif
 
   std::string GetShaderPrefixKey();
 
@@ -446,8 +439,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 #if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider_;
 #endif
-
-  std::unique_ptr<webnn::WebNNContextProviderImpl> webnn_context_provider_;
 
   gpu::GpuPersistentCacheCollection persistent_caches_;
 

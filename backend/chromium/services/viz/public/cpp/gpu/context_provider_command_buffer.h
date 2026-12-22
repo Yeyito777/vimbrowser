@@ -30,6 +30,7 @@
 #include "gpu/ipc/common/surface_handle.h"
 #include "services/viz/public/cpp/gpu/command_buffer_metrics.h"
 #include "skia/buildflags.h"
+#include "ui/gl/buildflags.h"
 #include "ui/gl/gpu_preference.h"
 #include "url/gurl.h"
 
@@ -96,11 +97,13 @@ class ContextProviderCommandBuffer
       command_buffer_metrics::ContextType type,
       bool lose_context_when_out_of_memory);
 
+#if BUILDFLAG(USE_DAWN)
   static scoped_refptr<ContextProviderCommandBuffer> CreateForWebGPU(
       scoped_refptr<gpu::GpuChannelHost> channel,
       const GURL& active_url,
       command_buffer_metrics::ContextType type,
       base::SharedMemoryMapper* buffer_mapper);
+#endif
 
   ContextProviderCommandBuffer(
       base::PassKey<ContextProviderCommandBuffer> pass_key,
@@ -133,7 +136,9 @@ class ContextProviderCommandBuffer
   void AddObserver(ContextLostObserver* obs) override;
   void RemoveObserver(ContextLostObserver* obs) override;
 
+#if BUILDFLAG(USE_DAWN)
   gpu::webgpu::WebGPUInterface* WebGPUInterface();
+#endif
 
   // base::trace_event::MemoryDumpProvider implementation.
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
@@ -221,8 +226,10 @@ class ContextProviderCommandBuffer
   std::unique_ptr<gpu::gles2::GLES2TraceImplementation> trace_impl_;
   // Points to transfer_buffer_, helper_, and command_buffer_.
   std::unique_ptr<gpu::raster::RasterInterface> raster_interface_;
+#if BUILDFLAG(USE_DAWN)
   // Points to transfer_buffer_, helper_, and command_buffer_.
   std::unique_ptr<gpu::webgpu::WebGPUInterface> webgpu_interface_;
+#endif
   // This is an alias for gles2_impl_, raster_interface_, or webgpu_interface_.
   raw_ptr<gpu::ImplementationBase> impl_ = nullptr;
 

@@ -166,7 +166,7 @@ class CONTENT_EXPORT StoragePartitionImpl
   CreateURLLoaderNetworkObserverForNavigationRequest(
       NavigationRequest& navigation_request) override;
   storage::QuotaManager* GetQuotaManager() override;
-  BackgroundSyncContextImpl* GetBackgroundSyncContext() override;
+  BackgroundSyncContextImpl* GetBackgroundSyncContext();
   storage::FileSystemContext* GetFileSystemContext() override;
   DOMStorageContextWrapper* GetDOMStorageContext() override;
   storage::mojom::LocalStorageControl* GetLocalStorageControl() override;

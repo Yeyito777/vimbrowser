@@ -153,8 +153,6 @@
 
 #include "chrome/browser/media/unified_autoplay_config.h"
 
-#include "chrome/browser/media/router/discovery/access_code/access_code_cast_feature.h"
-#include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
 #include "chrome/browser/signin/signin_promo.h"
 #include "chrome/browser/themes/theme_service_utils.h"
@@ -824,7 +822,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   // Preserve policy bindings without initiating omnibox interception probes.
   registry->RegisterBooleanPref(prefs::kDNSInterceptionChecksEnabled, true);
   registry->RegisterIntegerPref(omnibox::kIntranetRedirectBehavior, 0);
-  media_router::RegisterLocalStatePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterLocalStatePrefs(registry);
   RegisterBrowserPrefs(registry);
   registry->RegisterBooleanPref(prefs::kPromotionsEnabled, true);
@@ -1070,8 +1067,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);
   first_run::RegisterProfilePrefs(registry);
   registry->RegisterIntegerPref(prefs::kLensOverlaySettings, 0);
-  media_router::RegisterAccessCodeProfilePrefs(registry);
-  media_router::RegisterProfilePrefs(registry);
   // vimbrowser: the WebUI new tab page and footer are removed; keep the prefs
   // that policy and the remaining NTP utilities still use registered.
   registry->RegisterBooleanPref(prefs::kNtpFooterVisible, true);

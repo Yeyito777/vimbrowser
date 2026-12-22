@@ -10,8 +10,8 @@
 #include "components/viz/common/gpu/context_provider.h"
 #include "gpu/command_buffer/client/gles2_interface.h"
 #include "gpu/command_buffer/client/raster_interface.h"
-#include "gpu/command_buffer/client/webgpu_interface.h"
 #include "third_party/blink/public/platform/web_graphics_context_3d_provider.h"
+#include "ui/gl/buildflags.h"
 
 namespace cc {
 class ImageDecodeCache;
@@ -47,7 +47,9 @@ class WebGraphicsContext3DProviderImpl
   gpu::InterfaceBase* InterfaceBase() override;
   gpu::gles2::GLES2Interface* ContextGL() override;
   gpu::raster::RasterInterface* RasterInterface() override;
+#if BUILDFLAG(USE_DAWN)
   gpu::webgpu::WebGPUInterface* WebGPUInterface() override;
+#endif
   gpu::ContextSupport* ContextSupport() override;
   bool IsContextLost() override;
   const gpu::Capabilities& GetCapabilities() const override;

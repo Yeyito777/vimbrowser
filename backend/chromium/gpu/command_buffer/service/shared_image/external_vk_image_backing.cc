@@ -724,6 +724,7 @@ void ExternalVkImageBacking::ReturnPendingSemaphoresWithFenceHelper(
   pending_semaphores_.clear();
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> ExternalVkImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -731,7 +732,7 @@ std::unique_ptr<DawnImageRepresentation> ExternalVkImageBacking::ProduceDawn(
     wgpu::BackendType backend_type,
     std::vector<wgpu::TextureFormat> view_formats,
     scoped_refptr<SharedContextState> context_state) {
-#if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(IS_LINUX)
   auto wgpu_format = ToDawnFormat(format());
 
   if (wgpu_format == wgpu::TextureFormat::Undefined) {
@@ -757,11 +758,12 @@ std::unique_ptr<DawnImageRepresentation> ExternalVkImageBacking::ProduceDawn(
   return std::make_unique<ExternalVkImageDawnImageRepresentation>(
       manager, this, tracker, wgpuDevice, wgpu_format, std::move(view_formats),
       std::move(memory_fd));
-#else  // !BUILDFLAG(IS_LINUX) || !BUILDFLAG(USE_DAWN)
+#else  // !BUILDFLAG(IS_LINUX)
   NOTIMPLEMENTED_LOG_ONCE();
   return nullptr;
 #endif
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 bool ExternalVkImageBacking::MakeGLContextCurrent() {
   if (gl::GLContext::GetCurrent()) {

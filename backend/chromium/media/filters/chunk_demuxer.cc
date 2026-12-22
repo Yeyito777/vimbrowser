@@ -587,11 +587,6 @@ int64_t ChunkDemuxer::GetMemoryUsage() const {
   return mem;
 }
 
-std::optional<container_names::MediaContainerName>
-ChunkDemuxer::GetContainerForMetrics() const {
-  return std::nullopt;
-}
-
 void ChunkDemuxer::AbortPendingReads() {
   base::AutoLock auto_lock(lock_);
   DCHECK(state_ == INITIALIZED || state_ == ENDED || state_ == SHUTDOWN ||

@@ -86,30 +86,18 @@ void DesktopMediaPickerController::WebContentsDestroyed() {
 }
 
 // static
-bool DesktopMediaPickerController::IsSystemAudioCaptureSupported(
-    Params::RequestSource request_source) {
+bool DesktopMediaPickerController::IsSystemAudioCaptureSupported() {
   if (!media::IsSystemLoopbackCaptureSupported()) {
     return false;
   }
 #if BUILDFLAG(IS_MAC)
-  if (request_source == Params::RequestSource::kCast) {
-    return (media::IsMacSckSystemLoopbackCaptureSupported() ||
-            base::FeatureList::IsEnabled(media::kMacCatapLoopbackAudioForCast));
-  } else {
-    return (media::IsMacCatapSystemLoopbackCaptureSupported() &&
-            base::FeatureList::IsEnabled(
-                media::kMacCatapLoopbackAudioForScreenShare));
-  }
+  return media::IsMacCatapSystemLoopbackCaptureSupported() &&
+         base::FeatureList::IsEnabled(media::kMacCatapLoopbackAudioForScreenShare);
 #elif BUILDFLAG(IS_LINUX)
-  if (request_source == Params::RequestSource::kCast) {
-    return base::FeatureList::IsEnabled(media::kPulseaudioLoopbackForCast);
-  } else {
-    return base::FeatureList::IsEnabled(
-        media::kPulseaudioLoopbackForScreenShare);
-  }
+  return base::FeatureList::IsEnabled(media::kPulseaudioLoopbackForScreenShare);
 #else
   return true;
-#endif  // BUILDFLAG(IS_MAC)
+#endif
 }
 
 void DesktopMediaPickerController::OnInitialMediaListFound() {
@@ -123,7 +111,7 @@ void DesktopMediaPickerController::OnInitialMediaListFound() {
     DCHECK_EQ(media_id.type, DesktopMediaID::TYPE_SCREEN);
     media_id.audio_share =
         params_.request_audio &&
-        IsSystemAudioCaptureSupported(params_.request_source);
+        IsSystemAudioCaptureSupported();
     OnPickerDialogResults({}, media_id);
     return;
   }

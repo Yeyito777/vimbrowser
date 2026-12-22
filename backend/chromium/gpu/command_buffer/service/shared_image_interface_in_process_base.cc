@@ -334,15 +334,6 @@ SharedImageInterfaceInProcessBase::CreateSharedImage(
 }
 
 scoped_refptr<ClientSharedImage>
-SharedImageInterfaceInProcessBase::CreateSharedImageForMLTensor(
-    std::string debug_label,
-    viz::SharedImageFormat format,
-    const gfx::Size& size,
-    gpu::SharedImageUsageSet usage) {
-  NOTREACHED();
-}
-
-scoped_refptr<ClientSharedImage>
 SharedImageInterfaceInProcessBase::CreateSharedImageForSoftwareCompositor(
     const SharedImageInfo& si_info) {
   base::WritableSharedMemoryMapping mapping;

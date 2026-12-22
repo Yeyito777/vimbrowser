@@ -770,14 +770,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       mojo::PendingReceiver<blink::mojom::OneShotBackgroundSyncService>
           receiver) override;
 
-  // Binds |receiver| to a PeriodicBackgroundSyncService instance owned by the
-  // StoragePartition associated with the render process host, and is used by
-  // frames and service workers via BrowserInterfaceBroker.
-  void CreatePeriodicSyncService(
-      const url::Origin& origin,
-      mojo::PendingReceiver<blink::mojom::PeriodicBackgroundSyncService>
-          receiver) override;
-
   // Binds |receiver| to a QuotaManagerHost instance indirectly owned by the
   // StoragePartition associated with the render process host. Used by workers
   // via BrowserInterfaceBroker. Frames should call out to QuotaContext directly

@@ -98,10 +98,9 @@
 #include "content/public/common/content_client.h"
 #include "content/public/common/extra_mojo_js_features.mojom-forward.h"
 #include "content/public/common/javascript_dialog_type.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "media/mojo/mojom/interface_factory.mojom-forward.h"
 #include "media/mojo/mojom/key_system_support.mojom-forward.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom-forward.h"
+#include "media/mojo/mojom/video_decode_stats_recorder.mojom-forward.h"
 #include "media/mojo/mojom/media_player.mojom-forward.h"
 #include "media/mojo/mojom/video_encoder_metrics_provider.mojom-forward.h"
 #include "media/mojo/services/mojo_video_encoder_metrics_provider_service.h"
@@ -2142,8 +2141,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindKeySystemSupportReceiver(
       mojo::PendingReceiver<media::mojom::KeySystemSupport> receiver);
 
-  void BindMediaMetricsProviderReceiver(
-      mojo::PendingReceiver<media::mojom::MediaMetricsProvider> receiver);
+  void BindVideoDecodeStatsRecorderReceiver(
+      mojo::PendingReceiver<media::mojom::VideoDecodeStatsRecorder> receiver);
 
   void BindVideoEncoderMetricsProviderReceiver(
       mojo::PendingReceiver<media::mojom::VideoEncoderMetricsProvider>
@@ -4305,14 +4304,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   blink::mojom::PermissionStatus GetCombinedPermissionStatus(
       blink::PermissionType permission_type);
-
-  // Creates and returns a
-  // `media::PictureInPictureEventsInfo::AutoPipReasonCallback`. This callback
-  // is used to retrieve the reason for entering picture in picture
-  // automatically. Ownership is transferred to the `MediaMetricsProvider`
-  // during the provider creation.
-  media::PictureInPictureEventsInfo::AutoPipReasonCallback
-  CreateAutoPipReasonCallback();
 
   // Notifies discard clients the operation completed successfully. This may be
   // called either when the renderer acknowledges the operation completed

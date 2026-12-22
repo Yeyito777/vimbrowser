@@ -161,8 +161,6 @@ class CORE_EXPORT HTMLMediaElement
   // Whether the media element has encrypted audio or video streams.
   bool IsEncrypted() const;
 
-  virtual void OnEncryptedMediaInitData() {}
-
   bool SupportsSave() const;
   bool SupportsLoop() const;
 
@@ -593,7 +591,6 @@ class CORE_EXPORT HTMLMediaElement
   bool IsAudioElement() final;
   WebMediaPlayer::DisplayType GetDisplayType() const override;
   gfx::ColorSpace TargetColorSpace() override;
-  bool WasAutoplayInitiated() override;
   bool IsInAutoPIP() const override { return false; }
   void ResumePlayback() final;
   void PausePlayback(WebMediaPlayer::PauseReason) final;
@@ -1001,7 +998,6 @@ class CORE_EXPORT HTMLMediaElement
   Member<OpenerContextObserver> opener_context_observer_;
 
   friend class AutoplayPolicy;
-  friend class AutoplayUmaHelperTest;
   friend class Internals;
   friend class TrackDisplayUpdateScope;
   friend class MediaControlsImplTest;

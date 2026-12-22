@@ -88,7 +88,6 @@ source_set("impl") {
     "//chrome/browser:browser_process",
     "//chrome/browser/favicon",
     "//chrome/browser/feedback:feedback_impl",
-    "//chrome/browser/media/router:media_router_feature",
     "//chrome/browser/prefs",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",

@@ -299,6 +299,7 @@ EGLImageBacking::ProduceSkiaGanesh(
                                            this, tracker);
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> EGLImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -306,7 +307,7 @@ std::unique_ptr<DawnImageRepresentation> EGLImageBacking::ProduceDawn(
     wgpu::BackendType backend_type,
     std::vector<wgpu::TextureFormat> view_formats,
     scoped_refptr<SharedContextState> context_state) {
-#if BUILDFLAG(USE_DAWN) && BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
+#if BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
   if (backend_type == wgpu::BackendType::OpenGLES) {
     std::unique_ptr<GLTextureImageRepresentationBase> gl_representation;
     if (use_passthrough_) {
@@ -327,9 +328,10 @@ std::unique_ptr<DawnImageRepresentation> EGLImageBacking::ProduceDawn(
         std::move(gl_representation), egl_image, manager, this, tracker,
         device.Get(), std::move(view_formats));
   }
-#endif  // BUILDFLAG(USE_DAWN) && BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
+#endif  // BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
   return nullptr;
 }
+#endif  // BUILDFLAG(USE_DAWN)
 
 bool EGLImageBacking::BeginWrite() {
   AutoLock auto_lock(this);

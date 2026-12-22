@@ -34,9 +34,7 @@ bool operator==(const PipelineStatistics& first,
          first.video_keyframe_distance_average ==
              second.video_keyframe_distance_average &&
          first.video_frame_duration_average ==
-             second.video_frame_duration_average &&
-         first.video_pipeline_info == second.video_pipeline_info &&
-         first.audio_pipeline_info == second.audio_pipeline_info;
+             second.video_frame_duration_average;
 }
 
 bool operator!=(const PipelineStatistics& first,

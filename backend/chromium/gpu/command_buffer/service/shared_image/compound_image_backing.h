@@ -38,11 +38,9 @@ enum class SharedImageAccessStream {
   kOverlay,
   kGL,
   kDawn,
-  kDawnBuffer,
-  kMemory,
+  kMemory = 5,
   kVaapi,
-  kWebNNTensor,
-  kVulkan,
+  kVulkan = 8,
   kMaxValue = kVulkan
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/gpu/enums.xml:SharedImageAccessStream)
@@ -230,6 +228,7 @@ class GPU_GLES2_EXPORT CompoundImageBacking
 
  protected:
   // SharedImageBacking implementation.
+#if BUILDFLAG(USE_DAWN)
   std::unique_ptr<DawnImageRepresentation> ProduceDawn(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
@@ -237,12 +236,7 @@ class GPU_GLES2_EXPORT CompoundImageBacking
       wgpu::BackendType backend_type,
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state) override;
-  std::unique_ptr<DawnBufferRepresentation> ProduceDawnBuffer(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker,
-      const wgpu::Device& device,
-      wgpu::BackendType backend_type,
-      scoped_refptr<SharedContextState> context_state) override;
+#endif  // BUILDFLAG(USE_DAWN)
   std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;
@@ -258,9 +252,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) override;
-  std::unique_ptr<WebNNTensorRepresentation> ProduceWebNNTensor(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(

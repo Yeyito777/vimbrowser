@@ -112,8 +112,6 @@ const char* EventTypeToSuffix(ServiceWorkerMetrics::EventType event_type) {
       return "_COOKIE_CHANGE";
     case ServiceWorkerMetrics::EventType::BACKGROUND_FETCH_SUCCESS:
       return "_BACKGROUND_FETCH_SUCCESS";
-    case ServiceWorkerMetrics::EventType::PERIODIC_SYNC:
-      return "_PERIODIC_SYNC";
     case ServiceWorkerMetrics::EventType::CONTENT_DELETE:
       return "_CONTENT_DELETE";
     case ServiceWorkerMetrics::EventType::PUSH_SUBSCRIPTION_CHANGE:
@@ -185,8 +183,6 @@ const char* ServiceWorkerMetrics::EventTypeToString(EventType event_type) {
       return "Cookie Change";
     case EventType::BACKGROUND_FETCH_SUCCESS:
       return "Background Fetch Success";
-    case EventType::PERIODIC_SYNC:
-      return "Periodic Sync";
     case EventType::CONTENT_DELETE:
       return "Content Delete";
     case EventType::PUSH_SUBSCRIPTION_CHANGE:
@@ -353,10 +349,6 @@ void ServiceWorkerMetrics::RecordEventDuration(EventType event,
     case EventType::PAYMENT_REQUEST:
       DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
           "ServiceWorker.PaymentRequestEvent.Time", time);
-      break;
-    case EventType::PERIODIC_SYNC:
-      DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-          "ServiceWorker.PeriodicBackgroundSyncEvent.Time", time);
       break;
     case EventType::SYNC:
     case EventType::NOTIFICATION_CLICK:

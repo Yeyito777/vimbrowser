@@ -7,27 +7,18 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/task/single_thread_task_runner.h"
-#include "base/task/task_traits.h"
-#include "build/build_config.h"
-#include "content/browser/background_sync/background_sync_launcher.h"
 #include "content/browser/background_sync/background_sync_manager.h"
-#include "content/browser/background_sync/one_shot_background_sync_service_impl.h"
-#include "content/browser/background_sync/periodic_background_sync_service_impl.h"
 #include "content/browser/devtools/devtools_background_services_context_impl.h"
 #include "content/browser/service_worker/service_worker_context_wrapper.h"
-#include "content/public/browser/browser_task_traits.h"
+#include "content/browser/service_worker/service_worker_registration.h"
 #include "content/public/browser/browser_thread.h"
+#include "content/public/browser/render_process_host.h"
 #include "third_party/blink/public/mojom/background_sync/background_sync.mojom.h"
 #include "url/origin.h"
 
 namespace content {
 
-BackgroundSyncContextImpl::BackgroundSyncContextImpl()
-    : test_wakeup_delta_(
-          {{blink::mojom::BackgroundSyncType::ONE_SHOT, base::TimeDelta::Max()},
-           {blink::mojom::BackgroundSyncType::PERIODIC,
-            base::TimeDelta::Max()}}) {
+BackgroundSyncContextImpl::BackgroundSyncContextImpl() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
@@ -36,22 +27,8 @@ BackgroundSyncContextImpl::~BackgroundSyncContextImpl() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   DCHECK(!background_sync_manager_);
-  DCHECK(one_shot_sync_services_.empty());
-  DCHECK(periodic_sync_services_.empty());
+  DCHECK(clients_.empty());
 }
-
-// static
-#if BUILDFLAG(IS_ANDROID)
-void BackgroundSyncContext::FireBackgroundSyncEventsAcrossPartitions(
-    BrowserContext* browser_context,
-    blink::mojom::BackgroundSyncType sync_type,
-    const base::android::JavaRef<jobject>& j_runnable) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK(browser_context);
-  BackgroundSyncLauncher::FireBackgroundSyncEvents(browser_context, sync_type,
-                                                   j_runnable);
-}
-#endif
 
 void BackgroundSyncContextImpl::Init(
     const scoped_refptr<ServiceWorkerContextWrapper>& service_worker_context,
@@ -63,8 +40,7 @@ void BackgroundSyncContextImpl::Init(
 
 void BackgroundSyncContextImpl::Shutdown() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  one_shot_sync_services_.clear();
-  periodic_sync_services_.clear();
+  clients_.Clear();
   background_sync_manager_.reset();
 }
 
@@ -75,41 +51,76 @@ void BackgroundSyncContextImpl::CreateOneShotSyncService(
         receiver) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(background_sync_manager_);
-  one_shot_sync_services_.insert(
-      std::make_unique<OneShotBackgroundSyncServiceImpl>(
-          this, origin, render_process_host, std::move(receiver)));
+  clients_.Add(this, std::move(receiver),
+               Client{origin, render_process_host->GetDeprecatedID()});
 }
 
-void BackgroundSyncContextImpl::CreatePeriodicSyncService(
-    const url::Origin& origin,
-    RenderProcessHost* render_process_host,
-    mojo::PendingReceiver<blink::mojom::PeriodicBackgroundSyncService>
-        receiver) {
+bool BackgroundSyncContextImpl::IsValidRegistration(
+    int64_t sw_registration_id) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(background_sync_manager_);
-  periodic_sync_services_.insert(
-      std::make_unique<PeriodicBackgroundSyncServiceImpl>(
-          this, origin, render_process_host, std::move(receiver)));
+  auto registration =
+      background_sync_manager_->service_worker_context()->GetLiveRegistration(
+          sw_registration_id);
+  return registration && registration->key().origin().IsSameOriginWith(
+                             clients_.current_context().origin);
 }
 
-void BackgroundSyncContextImpl::OneShotSyncServiceHadConnectionError(
-    OneShotBackgroundSyncServiceImpl* service) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(service);
+void BackgroundSyncContextImpl::Register(
+    blink::mojom::SyncRegistrationOptionsPtr options,
+    int64_t sw_registration_id,
+    RegisterCallback callback) {
+  if (!IsValidRegistration(sw_registration_id)) {
+    std::move(callback).Run(blink::mojom::BackgroundSyncError::STORAGE,
+                            nullptr);
+    return;
+  }
 
-  auto iter = one_shot_sync_services_.find(service);
-  CHECK(iter != one_shot_sync_services_.end());
-  one_shot_sync_services_.erase(iter);
+  background_sync_manager_->Register(
+      sw_registration_id, clients_.current_context().render_process_host_id,
+      *options,
+      base::BindOnce(
+          [](RegisterCallback callback, BackgroundSyncStatus status,
+             std::unique_ptr<BackgroundSyncRegistration> registration) {
+            std::move(callback).Run(
+                static_cast<blink::mojom::BackgroundSyncError>(status),
+                status == BACKGROUND_SYNC_STATUS_OK
+                    ? registration->options()->Clone()
+                    : nullptr);
+          },
+          std::move(callback)));
 }
 
-void BackgroundSyncContextImpl::PeriodicSyncServiceHadConnectionError(
-    PeriodicBackgroundSyncServiceImpl* service) {
+void BackgroundSyncContextImpl::DidResolveRegistration(
+    blink::mojom::BackgroundSyncRegistrationInfoPtr info) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(service);
+  background_sync_manager_->DidResolveRegistration(
+      std::move(info), clients_.current_context().origin);
+}
 
-  auto iter = periodic_sync_services_.find(service);
-  CHECK(iter != periodic_sync_services_.end());
-  periodic_sync_services_.erase(iter);
+void BackgroundSyncContextImpl::GetRegistrations(
+    int64_t sw_registration_id,
+    GetRegistrationsCallback callback) {
+  if (!IsValidRegistration(sw_registration_id)) {
+    std::move(callback).Run(blink::mojom::BackgroundSyncError::STORAGE, {});
+    return;
+  }
+
+  background_sync_manager_->GetRegistrations(
+      sw_registration_id,
+      base::BindOnce(
+          [](GetRegistrationsCallback callback, BackgroundSyncStatus status,
+             std::vector<std::unique_ptr<BackgroundSyncRegistration>>
+                 registrations) {
+            std::vector<blink::mojom::SyncRegistrationOptionsPtr> options;
+            options.reserve(registrations.size());
+            for (const auto& registration : registrations) {
+              options.push_back(registration->options()->Clone());
+            }
+            std::move(callback).Run(
+                static_cast<blink::mojom::BackgroundSyncError>(status),
+                std::move(options));
+          },
+          std::move(callback)));
 }
 
 BackgroundSyncManager* BackgroundSyncContextImpl::background_sync_manager()
@@ -124,61 +135,6 @@ void BackgroundSyncContextImpl::set_background_sync_manager_for_testing(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   background_sync_manager_ = std::move(manager);
-}
-
-void BackgroundSyncContextImpl::set_wakeup_delta_for_testing(
-    blink::mojom::BackgroundSyncType sync_type,
-    base::TimeDelta wakeup_delta) {
-  test_wakeup_delta_[sync_type] = wakeup_delta;
-}
-
-base::TimeDelta BackgroundSyncContextImpl::GetSoonestWakeupDelta(
-    blink::mojom::BackgroundSyncType sync_type,
-    base::Time last_browser_wakeup_for_periodic_sync) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  auto test_wakeup_delta = test_wakeup_delta_[sync_type];
-  if (!test_wakeup_delta.is_max())
-    return test_wakeup_delta;
-  if (!background_sync_manager_)
-    return base::TimeDelta::Max();
-
-  return background_sync_manager_->GetSoonestWakeupDelta(
-      sync_type, last_browser_wakeup_for_periodic_sync);
-}
-
-void BackgroundSyncContextImpl::RevivePeriodicBackgroundSyncRegistrations(
-    url::Origin origin) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!background_sync_manager_)
-    return;
-
-  background_sync_manager_->RevivePeriodicSyncRegistrations(std::move(origin));
-}
-
-void BackgroundSyncContextImpl::UnregisterPeriodicSyncForOrigin(
-    url::Origin origin) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!background_sync_manager_)
-    return;
-
-  background_sync_manager_->UnregisterPeriodicSyncForOrigin(origin);
-}
-
-void BackgroundSyncContextImpl::FireBackgroundSyncEvents(
-    blink::mojom::BackgroundSyncType sync_type,
-    base::OnceClosure done_closure) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!background_sync_manager_) {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE, std::move(done_closure));
-    return;
-  }
-
-  background_sync_manager_->FireReadyEvents(sync_type, /* reschedule= */ false,
-                                            std::move(done_closure));
 }
 
 void BackgroundSyncContextImpl::CreateBackgroundSyncManager(

@@ -5,8 +5,6 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_SHARED_IMAGE_REPRESENTATION_H_
 #define GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_SHARED_IMAGE_REPRESENTATION_H_
 
-#include <dawn/dawn_proc_table.h>
-#include <dawn/webgpu_cpp.h>
 
 #include <memory>
 
@@ -781,6 +779,7 @@ class GPU_GLES2_EXPORT SkiaGraphiteImageRepresentation
   BeginReadAccess() = 0;
 };
 
+#if BUILDFLAG(USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////
 // DawnImageRepresentation
 
@@ -853,78 +852,7 @@ class GPU_GLES2_EXPORT DawnImageRepresentation
                                     const gfx::Rect& update_rect);
   virtual void EndAccess() = 0;
 };
-
-///////////////////////////////////////////////////////////////////////////////
-// DawnBufferRepresentation
-
-class GPU_GLES2_EXPORT DawnBufferRepresentation
-    : public SharedImageRepresentation {
- public:
-  DawnBufferRepresentation(SharedImageManager* manager,
-                           SharedImageBacking* backing,
-                           MemoryTypeTracker* tracker)
-      : SharedImageRepresentation(manager, backing, tracker) {}
-
-  class GPU_GLES2_EXPORT ScopedAccess
-      : public ScopedAccessBase<DawnBufferRepresentation> {
-   public:
-    ScopedAccess(base::PassKey<DawnBufferRepresentation> pass_key,
-                 DawnBufferRepresentation* representation,
-                 wgpu::Buffer buffer,
-                 AccessMode access_mode);
-    ~ScopedAccess();
-
-    std::unique_ptr<ScopedAccess> BeginScopedAccess(wgpu::BufferUsage usage);
-
-    const wgpu::Buffer& buffer() const { return buffer_; }
-
-   private:
-    wgpu::Buffer buffer_;
-  };
-
-  // Allows passing usages to the created Dawn buffer.
-  std::unique_ptr<ScopedAccess> BeginScopedAccess(wgpu::BufferUsage usage);
-
- protected:
-  friend class WrappedDawnBufferCompoundImageRepresentation;
-  virtual wgpu::Buffer BeginAccess(wgpu::BufferUsage usage) = 0;
-  virtual void EndAccess() = 0;
-};
-
-///////////////////////////////////////////////////////////////////////////////
-// WebNNTensorRepresentation
-
-class GPU_GLES2_EXPORT WebNNTensorRepresentation
-    : public SharedImageRepresentation {
- public:
-  WebNNTensorRepresentation(SharedImageManager* manager,
-                            SharedImageBacking* backing,
-                            MemoryTypeTracker* tracker)
-      : SharedImageRepresentation(manager, backing, tracker) {}
-
-  class GPU_GLES2_EXPORT ScopedAccess
-      : public ScopedAccessBase<WebNNTensorRepresentation> {
-   public:
-    ScopedAccess(base::PassKey<WebNNTensorRepresentation> pass_key,
-                 WebNNTensorRepresentation* representation,
-                 AccessMode access_mode);
-    ~ScopedAccess();
-
-  };
-
-  bool is_thread_safe() const;
-
-  std::unique_ptr<ScopedAccess> BeginScopedAccess();
-
-#if BUILDFLAG(IS_APPLE)
-  virtual IOSurfaceRef GetIOSurface() const;
-#endif  // BUILDFLAG(IS_APPLE)
- protected:
-  friend class WrappedWebNNTensorCompoundImageRepresentation;
-
-  virtual bool BeginAccess() = 0;
-  virtual void EndAccess() = 0;
-};
+#endif  // BUILDFLAG(USE_DAWN)
 
 ///////////////////////////////////////////////////////////////////////////////
 // OverlayImageRepresentation

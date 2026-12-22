@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/background_sync/periodic_background_sync_permission_context.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/display_capture/captured_surface_control_permission_context.h"
 #include "chrome/browser/display_capture/display_capture_permission_context.h"
@@ -87,9 +86,6 @@ permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
 
   permission_contexts[ContentSettingsType::NOTIFICATIONS] =
       std::make_unique<NotificationPermissionContext>(profile);
-
-  permission_contexts[ContentSettingsType::PERIODIC_BACKGROUND_SYNC] =
-      std::make_unique<PeriodicBackgroundSyncPermissionContext>(profile);
 
   permission_contexts[ContentSettingsType::POINTER_LOCK] =
       std::make_unique<permissions::PointerLockPermissionContext>(profile);

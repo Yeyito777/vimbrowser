@@ -34,7 +34,6 @@ source_set("internal") {
   deps += [
     "//chrome/browser:global_features",
     "//chrome/browser/devtools",
-    "//chrome/browser/media/router:media_router_feature",
     "//chrome/browser/prefs",
     "//chrome/browser/ui:tab_search_feature",
     "//chrome/browser/ui:ui_features",

@@ -4,22 +4,16 @@
 
 #include "media/mojo/services/video_decode_stats_recorder.h"
 
-#include "base/functional/callback.h"
-#include "base/memory/ptr_util.h"
+#include <utility>
 
+#include "base/functional/callback.h"
 #include "base/logging.h"
 
 namespace media {
 
 VideoDecodeStatsRecorder::VideoDecodeStatsRecorder(
-    VideoDecodePerfHistory::SaveCallback save_cb,
-    ukm::SourceId source_id,
-    bool is_top_frame,
-    MediaPlayerUkmId player_id)
-    : save_cb_(std::move(save_cb)),
-      source_id_(source_id),
-      is_top_frame_(is_top_frame),
-      player_id_(player_id) {
+    VideoDecodePerfHistory::SaveCallback save_cb)
+    : save_cb_(std::move(save_cb)) {
   DCHECK(save_cb_);
 }
 
@@ -79,10 +73,7 @@ void VideoDecodeStatsRecorder::FinalizeRecord() {
            << " dropped:" << targets_.frames_dropped
            << " power efficient decoded:" << targets_.frames_power_efficient;
 
-  // Final argument is an empty save-done-callback. No action to take if save
-  // fails (DB already records UMAs on failure). Callback mainly used by tests.
-  save_cb_.Run(source_id_, is_top_frame_, features_, targets_,
-               player_id_.value(), base::OnceClosure());
+  save_cb_.Run(features_, targets_);
 }
 
 }  // namespace media

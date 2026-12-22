@@ -53,7 +53,6 @@
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
-#include "components/background_sync/background_sync_controller_impl.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
 #include "components/keyed_service/core/simple_dependency_manager.h"
@@ -346,7 +345,7 @@ OffTheRecordProfileImpl::GetClientHintsControllerDelegate() {
 
 content::BackgroundSyncController*
 OffTheRecordProfileImpl::GetBackgroundSyncController() {
-  return BackgroundSyncControllerFactory::GetForProfile(this);
+  return GetBackgroundSyncControllerForProfile(this);
 }
 
 content::BrowsingDataRemoverDelegate*

@@ -106,8 +106,6 @@ static_library("ui") {
     "webui/version/version_handler.h",
     "webui/version/version_ui.cc",
     "webui/version/version_ui.h",
-    "webui/webnn_internals/webnn_internals_handler.h",
-    "webui/webnn_internals/webnn_internals_ui.h",
     "webui/webui_load_timer.cc",
     "webui/webui_load_timer.h",
   ]
@@ -190,8 +188,6 @@ static_library("ui") {
     "//chrome/browser/image_decoder",
     "//chrome/browser/image_fetcher",
     "//chrome/browser/lookalikes",
-    "//chrome/browser/media/router:media_router_feature",
-    "//chrome/browser/media/router/discovery/access_code:access_code_cast_feature",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
     "//chrome/browser/new_tab_page/chrome_colors:selected_colors_info",
@@ -405,7 +401,6 @@ static_library("ui") {
     "//services/network/public/mojom",
     "//services/preferences/public/cpp",
     "//services/preferences/public/cpp/tracked",
-    "//services/webnn:webnn_switches",
     "//skia",
     "//storage/browser",
     "//storage/common",
@@ -2066,7 +2061,6 @@ static_library("ui_public_dependencies") {
     "//components/sync/base",
     "//content/public/browser",
     "//mojo/public/cpp/bindings",
-    "//services/webnn/public/cpp",
     "//ui/webui/resources",
   ]
 

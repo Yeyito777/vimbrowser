@@ -5,31 +5,14 @@
 #ifndef CHROME_BROWSER_BACKGROUND_SYNC_BACKGROUND_SYNC_CONTROLLER_FACTORY_H_
 #define CHROME_BROWSER_BACKGROUND_SYNC_BACKGROUND_SYNC_CONTROLLER_FACTORY_H_
 
-#include "base/no_destructor.h"
-#include "chrome/browser/profiles/profile_keyed_service_factory.h"
-
-class BackgroundSyncControllerImpl;
 class Profile;
 
-class BackgroundSyncControllerFactory : public ProfileKeyedServiceFactory {
- public:
-  static BackgroundSyncControllerImpl* GetForProfile(Profile* profile);
-  static BackgroundSyncControllerFactory* GetInstance();
+namespace content {
+class BackgroundSyncController;
+}
 
-  BackgroundSyncControllerFactory(const BackgroundSyncControllerFactory&) =
-      delete;
-  BackgroundSyncControllerFactory& operator=(
-      const BackgroundSyncControllerFactory&) = delete;
-
- private:
-  friend base::NoDestructor<BackgroundSyncControllerFactory>;
-
-  BackgroundSyncControllerFactory();
-  ~BackgroundSyncControllerFactory() override;
-
-  // BrowserContextKeyedServiceFactory methods:
-  std::unique_ptr<KeyedService> BuildServiceInstanceForBrowserContext(
-      content::BrowserContext* context) const override;
-};
+// Returns null for profiles that may not run background sync.
+content::BackgroundSyncController* GetBackgroundSyncControllerForProfile(
+    Profile* profile);
 
 #endif  // CHROME_BROWSER_BACKGROUND_SYNC_BACKGROUND_SYNC_CONTROLLER_FACTORY_H_

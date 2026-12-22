@@ -83,7 +83,7 @@ enum CommandBufferNamespace : int8_t {
   VIZ_SKIA_OUTPUT_SURFACE = 2,
   VIZ_SKIA_OUTPUT_SURFACE_NON_DDL = 3,
   GPU_CHANNEL_SHARED_IMAGE_INTERFACE = 4,
-  WEBNN_CONTEXT_INTERFACE = 5,
+  // Value 5 was used by the retired tensor service. Do not reuse.
 
   NUM_COMMAND_BUFFER_NAMESPACES
 };

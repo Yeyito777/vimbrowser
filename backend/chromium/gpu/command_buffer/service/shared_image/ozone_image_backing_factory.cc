@@ -4,16 +4,12 @@
 
 #include "gpu/command_buffer/service/shared_image/ozone_image_backing_factory.h"
 
-#include <dawn/dawn_proc_table.h>
-#include <dawn/native/DawnNative.h>
-
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
-#include "gpu/command_buffer/service/dawn_context_provider.h"
 #include "gpu/command_buffer/service/service_utils.h"
 #include "gpu/command_buffer/service/shared_image/ozone_image_backing.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
@@ -42,10 +38,6 @@ namespace {
 gfx::BufferUsage GetBufferUsage(SharedImageUsageSet usage) {
   if (usage.Has(SHARED_IMAGE_USAGE_PROTECTED_VIDEO)) {
     return gfx::BufferUsage::PROTECTED_SCANOUT;
-  } else if (usage.HasAny(SHARED_IMAGE_USAGE_WEBGPU_READ |
-                          SHARED_IMAGE_USAGE_WEBGPU_WRITE)) {
-    // Just use SCANOUT for WebGPU since the memory doesn't need to be linear.
-    return gfx::BufferUsage::SCANOUT;
   } else if (usage.Has(SHARED_IMAGE_USAGE_SCANOUT)) {
     if (usage.Has(SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE)) {
       // Example usage here is low latency (desynchronized) 2d canvas. Note that
@@ -58,17 +50,16 @@ gfx::BufferUsage GetBufferUsage(SharedImageUsageSet usage) {
   }
 }
 
+// WebGPU import and fence synchronization are unsupported by this factory.
+// Reject those usages before backing selection or native pixmap allocation.
 constexpr SharedImageUsageSet kSupportedUsage =
     SHARED_IMAGE_USAGE_GLES2_READ | SHARED_IMAGE_USAGE_GLES2_WRITE |
     SHARED_IMAGE_USAGE_DISPLAY_WRITE | SHARED_IMAGE_USAGE_DISPLAY_READ |
     SHARED_IMAGE_USAGE_RASTER_READ | SHARED_IMAGE_USAGE_RASTER_WRITE |
-    SHARED_IMAGE_USAGE_SCANOUT | SHARED_IMAGE_USAGE_WEBGPU_READ |
-    SHARED_IMAGE_USAGE_WEBGPU_WRITE | SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE |
+    SHARED_IMAGE_USAGE_SCANOUT | SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE |
     SHARED_IMAGE_USAGE_VIDEO_DECODE |
-    SHARED_IMAGE_USAGE_WEBGPU_SWAP_CHAIN_TEXTURE |
     SHARED_IMAGE_USAGE_HIGH_PERFORMANCE_GPU | SHARED_IMAGE_USAGE_CPU_UPLOAD |
     SHARED_IMAGE_USAGE_CPU_WRITE_ONLY |
-    SHARED_IMAGE_USAGE_WEBGPU_STORAGE_TEXTURE |
     SHARED_IMAGE_USAGE_PROTECTED_VIDEO |
     SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE |
     SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE | SHARED_IMAGE_USAGE_CPU_READ;
@@ -292,14 +283,9 @@ bool OzoneImageBackingFactory::IsSupported(
       SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE);
   bool used_by_vulkan =
       used_by_skia && gr_context_type == GrContextType::kVulkan;
-  bool used_by_webgpu = usage.HasAny(SHARED_IMAGE_USAGE_WEBGPU_READ |
-                                     SHARED_IMAGE_USAGE_WEBGPU_WRITE);
   bool used_by_gl = (HasGLES2ReadOrWriteUsage(usage)) ||
                     (used_by_skia && gr_context_type == GrContextType::kGL);
   if (used_by_vulkan && !CanImportNativePixmapToVulkan()) {
-    return false;
-  }
-  if (used_by_webgpu && !CanImportNativePixmapToWebGPU()) {
     return false;
   }
   auto* factory = ui::OzonePlatform::GetInstance()->GetSurfaceFactoryOzone();
@@ -326,10 +312,10 @@ bool OzoneImageBackingFactory::IsSupported(
   bool gl_overlay_requires_fence_sync =
       gl::GetANGLEImplementation() == gl::ANGLEImplementation::kVulkan;
   bool used_by_multiple =
-      used_by_vulkan + used_by_webgpu + used_by_gl + used_by_overlay > 1;
+      used_by_vulkan + used_by_gl + used_by_overlay > 1;
   bool require_gpu_fence_sync =
       used_by_multiple &&
-      (gl_overlay_requires_fence_sync || used_by_vulkan || used_by_webgpu);
+      (gl_overlay_requires_fence_sync || used_by_vulkan);
 
   if (require_gpu_fence_sync) {
     if (used_by_vulkan && !CanVulkanSynchronizeGpuFence()) {
@@ -339,12 +325,7 @@ bool OzoneImageBackingFactory::IsSupported(
     if (used_by_gl && !gl::GLFence::IsGpuFenceSupported()) {
       return false;
     }
-
-    if (used_by_webgpu && !CanWebGPUSynchronizeGpuFence()) {
-      return false;
-    }
   }
-
 
   return true;
 }
@@ -381,24 +362,6 @@ bool OzoneImageBackingFactory::CanVulkanSynchronizeGpuFence() {
 #else
   return false;
 #endif  // BUILDFLAG(ENABLE_VULKAN)
-}
-
-bool OzoneImageBackingFactory::CanImportNativePixmapToWebGPU() {
-  // Disable all WebGPU ozone usage for non-Chromeos Ozone (Fuchsia, Linux).
-  // WebGPU on non-ChromeOS will now go through the ExternalVkImageBacking. Long
-  // term we will return to using the ozone backing on devices that have sync
-  // fences.
-  // TODO(crbug.com/330385376): Support dynamic switching of fence types in
-  // dawn and runtime extension testing.
-  // This testing in runtime can be done where graphite is enabled by checking
-  // against features in the 'dawn_context_provider' in the
-  // 'shared_context_state_'.
-  return false;
-}
-
-bool OzoneImageBackingFactory::CanWebGPUSynchronizeGpuFence() {
-  // TODO: somehow check if Dawn is using sync files.
-  return false;
 }
 
 SharedImageBackingType OzoneImageBackingFactory::GetBackingType() {

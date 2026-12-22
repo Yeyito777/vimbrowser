@@ -86,7 +86,7 @@
 #include "media/capture/mojom/video_capture.mojom.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom.h"
+#include "media/mojo/mojom/video_decode_stats_recorder.mojom.h"
 #include "media/mojo/mojom/media_player.mojom.h"
 #include "media/mojo/mojom/video_decode_perf_history.mojom.h"
 #include "media/mojo/mojom/video_encoder_metrics_provider.mojom.h"
@@ -103,8 +103,6 @@
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom.h"
-#include "services/webnn/public/mojom/features.mojom-features.h"
-#include "services/webnn/public/mojom/webnn_context_provider.mojom.h"
 #include "storage/browser/quota/quota_internals.mojom.h"
 #include "storage/browser/quota/quota_manager.h"
 #include "storage/browser/quota/quota_manager_proxy.h"
@@ -178,7 +176,6 @@
 
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/renderer_host/text_input_host_impl.h"
-#include "services/webnn/public/cpp/coreml_initializer.h"
 #include "third_party/blink/public/mojom/input/text_input_host.mojom.h"
 #endif
 
@@ -192,41 +189,6 @@ namespace content {
 namespace internal {
 
 namespace {
-
-void BindWebNNContextProviderForRenderFrame(
-    RenderFrameHost* host,
-    mojo::PendingReceiver<webnn::mojom::WebNNContextProvider> receiver) {
-  auto* process_host = static_cast<RenderProcessHostImpl*>(host->GetProcess());
-  const bool is_incognito = host->GetBrowserContext()->IsOffTheRecord();
-#if BUILDFLAG(IS_MAC)
-  webnn::InitializeCacheDirAndRun(
-      base::BindOnce(&viz::GpuClient::BindWebNNContextProvider,
-                     process_host->GetGpuClient()->GetWeakPtr(),
-                     std::move(receiver), is_incognito));
-#else
-  process_host->GetGpuClient()->BindWebNNContextProvider(std::move(receiver),
-                                                         is_incognito);
-#endif
-}
-
-template <typename WorkerHost>
-void BindWebNNContextProviderForWorker(
-    WorkerHost* host,
-    mojo::PendingReceiver<webnn::mojom::WebNNContextProvider> receiver) {
-  auto* process_host =
-      static_cast<RenderProcessHostImpl*>(host->GetProcessHost());
-  const bool is_incognito = process_host->GetBrowserContext()->IsOffTheRecord();
-#if BUILDFLAG(IS_MAC)
-  webnn::InitializeCacheDirAndRun(
-      base::BindOnce(&viz::GpuClient::BindWebNNContextProvider,
-                     process_host->GetGpuClient()->GetWeakPtr(),
-                     std::move(receiver), is_incognito));
-#else
-  process_host->GetGpuClient()->BindWebNNContextProvider(std::move(receiver),
-                                                         is_incognito);
-#endif
-}
-
 #if BUILDFLAG(IS_MAC)
 void BindTextInputHost(
     mojo::PendingReceiver<blink::mojom::TextInputHost> receiver) {
@@ -780,13 +742,6 @@ void PopulateFrameBinders(bool allow_p2p,
       &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetSensorProvider>);
 
 
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    map->Add<webnn::mojom::WebNNContextProvider>(
-        &BindWebNNContextProviderForRenderFrame);
-  }
-
-
   map->Add<blink::mojom::WebTransportConnector>(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::CreateWebTransportConnector>);
@@ -823,9 +778,9 @@ void PopulateFrameBinders(bool allow_p2p,
           &RenderFrameHostImpl::BindKeySystemSupportReceiver>);
 #endif
 
-  map->Add<media::mojom::MediaMetricsProvider>(
+  map->Add<media::mojom::VideoDecodeStatsRecorder>(
       &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::BindMediaMetricsProviderReceiver>);
+          &RenderFrameHostImpl::BindVideoDecodeStatsRecorderReceiver>);
 
   map->Add<media::mojom::VideoEncoderMetricsProvider>(
       &BindRenderFrameHostImpl<
@@ -856,14 +811,6 @@ void PopulateFrameBinders(bool allow_p2p,
          mojo::PendingReceiver<blink::mojom::OneShotBackgroundSyncService>
              receiver) {
         host->GetProcess()->CreateOneShotSyncService(
-            host->GetStorageKey().origin(), std::move(receiver));
-      }));
-
-  map->Add<blink::mojom::PeriodicBackgroundSyncService>(base::BindRepeating(
-      [](RenderFrameHost* host,
-         mojo::PendingReceiver<blink::mojom::PeriodicBackgroundSyncService>
-             receiver) {
-        host->GetProcess()->CreatePeriodicSyncService(
             host->GetStorageKey().origin(), std::move(receiver));
       }));
 
@@ -1040,15 +987,6 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
       base::ThreadPool::CreateSequencedTaskRunner(
           {base::MayBlock(), base::TaskPriority::USER_VISIBLE}));
 
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    // base::Unretained(host->GetProcessHost()) is safe because the map is owned
-    // by |DedicatedWorkerHost::broker_|.
-    map->Add<webnn::mojom::WebNNContextProvider>(base::BindRepeating(
-        &BindWebNNContextProviderForWorker<DedicatedWorkerHost>,
-        base::Unretained(host)));
-  }
-
   map->Add<blink::mojom::WebSocketConnector>(base::BindRepeating(
       &DedicatedWorkerHost::CreateWebSocketConnector, base::Unretained(host)));
   map->Add<blink::mojom::WebTransportConnector>(
@@ -1119,9 +1057,6 @@ void PopulateBinderMapWithContext(
     map->Add<blink::mojom::OneShotBackgroundSyncService>(
         BindWorkerReceiverForOrigin(
             &RenderProcessHostImpl::CreateOneShotSyncService, host));
-    map->Add<blink::mojom::PeriodicBackgroundSyncService>(
-        BindWorkerReceiverForOrigin(
-            &RenderProcessHostImpl::CreatePeriodicSyncService, host));
   }
 }
 
@@ -1182,12 +1117,6 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
         &SharedWorkerHost::BindPressureService, base::Unretained(host)));
   }
 #endif  // BUILDFLAG(ENABLE_COMPUTE_PRESSURE)
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    map->Add<webnn::mojom::WebNNContextProvider>(base::BindRepeating(
-        &BindWebNNContextProviderForWorker<SharedWorkerHost>,
-        base::Unretained(host)));
-  }
 
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindWorkerReceiver(
@@ -1267,12 +1196,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
       &CreateReportingServiceProxyForServiceWorker, base::Unretained(host)));
   map->Add<blink::mojom::BucketManagerHost>(base::BindRepeating(
       &ServiceWorkerHost::CreateBucketManagerHost, base::Unretained(host)));
-  if (base::FeatureList::IsEnabled(
-          webnn::mojom::features::kWebMachineLearningNeuralNetwork)) {
-    map->Add<webnn::mojom::WebNNContextProvider>(base::BindRepeating(
-        &BindWebNNContextProviderForWorker<ServiceWorkerHost>,
-        base::Unretained(host)));
-  }
   // RenderProcessHost binders
   map->Add<media::mojom::VideoDecodePerfHistory>(BindServiceWorkerReceiver(
       &RenderProcessHostImpl::BindVideoDecodePerfHistory, host));
@@ -1299,9 +1222,6 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::OneShotBackgroundSyncService>(
       BindServiceWorkerReceiverForOrigin(
           &RenderProcessHostImpl::CreateOneShotSyncService, host));
-  map->Add<blink::mojom::PeriodicBackgroundSyncService>(
-      BindServiceWorkerReceiverForOrigin(
-          &RenderProcessHostImpl::CreatePeriodicSyncService, host));
 
   // RenderProcessHost binders taking a storage key
   map->Add<blink::mojom::IDBFactory>(

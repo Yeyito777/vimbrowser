@@ -8,16 +8,6 @@ option optimize_for = LITE_RUNTIME;
 
 package content;
 
-enum SyncNetworkState {
-  NETWORK_STATE_ANY = 0;
-  NETWORK_STATE_AVOID_CELLULAR = 1;
-  NETWORK_STATE_ONLINE = 2;
-}
-
-message PeriodicSyncOptions {
-  optional int64 min_interval = 1;
-}
-
 message BackgroundSyncRegistrationProto {
   // required int64 id = 1;
   required string tag = 2;
@@ -27,7 +17,9 @@ message BackgroundSyncRegistrationProto {
   // required SyncPowerState power_state = 6;
   required int32 num_attempts = 7;
   required int64 delay_until = 8;
-  optional PeriodicSyncOptions periodic_sync_options = 9;
+  // Legacy embedded message, retained only to distinguish and discard old
+  // periodic registrations. Both fields are length-delimited on the wire.
+  optional bytes obsolete_periodic_sync_options = 9;
   optional int32 max_attempts = 10;
 }
 

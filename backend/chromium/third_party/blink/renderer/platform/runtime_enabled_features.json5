@@ -2340,11 +2340,6 @@
       status: "experimental",
     },
     {
-      name: "ExperimentalMachineLearningNeuralNetwork",
-      // Enabled by webnn::mojom::features::kExperimentalWebMachineLearningNeuralNetwork.
-      base_feature: "none",
-    },
-    {
       name: "ExperimentalPolicies",
       status: "experimental",
     },
@@ -3457,11 +3452,6 @@
       status: "stable",
     },
     {
-      name: "MachineLearningNeuralNetwork",
-      // Enabled by webnn::mojom::features::kWebMachineLearningNeuralNetwork.
-      base_feature: "none",
-    },
-    {
       // Enables macOS system-level clipboard permission checking using
       // NSPasteboard.accessBehavior API (available on macOS 15.4+).
       // This allows web applications to respect user's clipboard privacy
@@ -4071,12 +4061,6 @@
     {
       name: "PerformanceNavigationTimingConfidence",
       status: "stable",
-    },
-    {
-      name: "PeriodicBackgroundSync",
-      public: true,
-      status: "stable",
-      base_feature: "none",
     },
     {
       name: "Permissions",

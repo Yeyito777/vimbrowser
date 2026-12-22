@@ -324,10 +324,6 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
     case V8PermissionName::Enum::kIdleDetection:
       return CreatePermissionDescriptor(PermissionName::IDLE_DETECTION);
 
-    case V8PermissionName::Enum::kPeriodicBackgroundSync:
-      return CreatePermissionDescriptor(
-          PermissionName::PERIODIC_BACKGROUND_SYNC);
-
     case V8PermissionName::Enum::kSystemWakeLock: {
       if (!RuntimeEnabledFeatures::SystemWakeLockEnabled(
               ExecutionContext::From(script_state))) {

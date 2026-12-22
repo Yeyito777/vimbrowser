@@ -2554,15 +2554,6 @@ void RenderProcessHostImpl::CreateOneShotSyncService(
       origin, this, std::move(receiver));
 }
 
-void RenderProcessHostImpl::CreatePeriodicSyncService(
-    const url::Origin& origin,
-    mojo::PendingReceiver<blink::mojom::PeriodicBackgroundSyncService>
-        receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  storage_partition_impl_->GetBackgroundSyncContext()
-      ->CreatePeriodicSyncService(origin, this, std::move(receiver));
-}
-
 #if BUILDFLAG(IS_P2P_ENABLED)
 void RenderProcessHostImpl::BindP2PSocketManager(
     net::NetworkAnonymizationKey anonymization_key,

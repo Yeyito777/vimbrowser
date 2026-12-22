@@ -31,7 +31,6 @@ class MODULES_EXPORT WaitUntilObserver final
     kNotificationClick,
     kNotificationClose,
     kSync,
-    kPeriodicSync,
   };
 
   WaitUntilObserver(ExecutionContext*, EventType, int event_id);

@@ -35,7 +35,7 @@
 #include "services/viz/privileged/mojom/viz_main.mojom.h"
 #include "ui/gfx/gpu_extra_info.h"
 #include "url/gurl.h"
-
+#include "ui/gl/buildflags.h"
 
 namespace base {
 class Thread;
@@ -165,9 +165,11 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   void DidCreateContextSuccessfully() override;
   void MaybeShutdownGpuProcess() override;
   void DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) override;
+#if BUILDFLAG(USE_DAWN)
   std::string GetIsolationKey(
       int32_t process_id,
       const blink::WebGPUExecutionContextToken& token) override;
+#endif
   void BlockDomainsFrom3DAPIs(const std::set<GURL>& urls,
                               gpu::DomainGuilt guilt) override;
   void DisableGpuCompositing() override;

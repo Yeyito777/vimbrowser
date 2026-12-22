@@ -18,7 +18,6 @@
 #include "media/base/media_track.h"
 #include "media/base/picture_in_picture_events_info.h"
 #include "media/base/ranges.h"
-#include "media/base/renderer.h"
 #include "media/base/status.h"
 #include "media/base/video_decoder_config.h"
 #include "ui/gfx/geometry/size.h"
@@ -181,14 +180,6 @@ struct MediaSerializer<PictureInPictureEventsInfo::AutoPipReason> {
       PictureInPictureEventsInfo::AutoPipReason value) {
     return base::Value(
         PictureInPictureEventsInfo::AutoPipReasonToString(value));
-  }
-};
-
-// Enum (simple)
-template <>
-struct MediaSerializer<RendererType> {
-  static inline base::Value Serialize(RendererType value) {
-    return base::Value(GetRendererName(value));
   }
 };
 

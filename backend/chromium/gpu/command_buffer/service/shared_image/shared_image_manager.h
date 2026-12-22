@@ -90,6 +90,7 @@ class GPU_GLES2_EXPORT SharedImageManager
   // associate with the representation.
   // TODO(crbug.com/40730564): Revisit this in the future for WebGPU
   // multi-adapter support.
+#if BUILDFLAG(USE_DAWN)
   std::unique_ptr<DawnImageRepresentation> ProduceDawn(
       const Mailbox& mailbox,
       MemoryTypeTracker* ref,
@@ -97,15 +98,7 @@ class GPU_GLES2_EXPORT SharedImageManager
       wgpu::BackendType backend_type,
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state);
-  std::unique_ptr<DawnBufferRepresentation> ProduceDawnBuffer(
-      const Mailbox& mailbox,
-      MemoryTypeTracker* ref,
-      const wgpu::Device& device,
-      wgpu::BackendType backend_type,
-      scoped_refptr<SharedContextState> context_state);
-  std::unique_ptr<WebNNTensorRepresentation> ProduceWebNNTensor(
-      const Mailbox& mailbox,
-      MemoryTypeTracker* ref);
+#endif  // BUILDFLAG(USE_DAWN)
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       const Mailbox& mailbox,
       MemoryTypeTracker* ref);

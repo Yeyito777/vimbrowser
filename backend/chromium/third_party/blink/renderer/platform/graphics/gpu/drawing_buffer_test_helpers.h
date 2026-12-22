@@ -9,7 +9,6 @@
 #include "build/build_config.h"
 #include "cc/test/stub_decode_cache.h"
 #include "components/viz/test/test_context_provider.h"
-#include "gpu/command_buffer/client/webgpu_interface.h"
 #include "gpu/command_buffer/common/capabilities.h"
 #include "gpu/config/gpu_feature_info.h"
 #include "testing/gmock/include/gmock/gmock.h"
@@ -18,6 +17,11 @@
 #include "third_party/blink/renderer/platform/graphics/gpu/drawing_buffer.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/extensions_3d_util.h"
 #include "third_party/blink/renderer/platform/graphics/test/test_webgraphics_shared_image_interface_provider.h"
+#include "ui/gl/buildflags.h"
+
+#if BUILDFLAG(USE_DAWN)
+#include "gpu/command_buffer/client/webgpu_interface.h"
+#endif
 #include "ui/gl/gpu_preference.h"
 
 namespace blink {
@@ -41,19 +45,23 @@ class WebGraphicsContext3DProviderForTests
       : gl_(std::move(gl)),
         test_shared_image_interface_(
             base::MakeRefCounted<gpu::TestSharedImageInterface>()) {}
+#if BUILDFLAG(USE_DAWN)
   WebGraphicsContext3DProviderForTests(
       std::unique_ptr<gpu::webgpu::WebGPUInterface> webgpu)
       : webgpu_(std::move(webgpu)),
         test_shared_image_interface_(
             base::MakeRefCounted<gpu::TestSharedImageInterface>()) {}
+#endif
 
   gpu::InterfaceBase* InterfaceBase() override { return gl_.get(); }
   gpu::gles2::GLES2Interface* ContextGL() override { return gl_.get(); }
   gpu::raster::RasterInterface* RasterInterface() override { return nullptr; }
   bool IsContextLost() override { return false; }
+#if BUILDFLAG(USE_DAWN)
   gpu::webgpu::WebGPUInterface* WebGPUInterface() override {
     return webgpu_.get();
   }
+#endif
   gpu::ContextSupport* ContextSupport() override { return nullptr; }
 
   bool BindToCurrentSequence() override { return false; }
@@ -84,7 +92,9 @@ class WebGraphicsContext3DProviderForTests
  private:
   cc::StubDecodeCache image_decode_cache_;
   std::unique_ptr<gpu::gles2::GLES2Interface> gl_;
+#if BUILDFLAG(USE_DAWN)
   std::unique_ptr<gpu::webgpu::WebGPUInterface> webgpu_;
+#endif
   gpu::Capabilities capabilities_;
   gpu::GpuFeatureInfo gpu_feature_info_;
   WebglPreferences webgl_preferences_;

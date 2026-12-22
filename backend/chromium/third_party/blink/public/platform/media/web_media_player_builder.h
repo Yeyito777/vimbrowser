@@ -15,8 +15,6 @@
 #include "cc/layers/surface_layer.h"
 #include "media/base/media_player_logging_id.h"
 #include "media/base/routing_token_callback.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom-shared.h"
-#include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_media_player.h"
 
@@ -40,7 +38,6 @@ class RasterContextProvider;
 namespace blink {
 
 class ResourceFetchContext;
-class ThreadSafeBrowserInterfaceBrokerProxy;
 class UrlIndex;
 class WebContentDecryptionModule;
 class WebLocalFrame;
@@ -87,16 +84,13 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
       WebContentDecryptionModule* initial_cdm,
       media::RequestRoutingTokenCallback request_routing_token_cb,
       bool embedded_media_experience_enabled,
-      CrossVariantMojoRemote<media::mojom::MediaMetricsProviderInterfaceBase>
-          metrics_provider,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
       bool use_surface_layer_for_video,
       bool is_background_suspend_enabled,
       bool is_background_video_playback_enabled,
       bool is_background_video_track_optimization_supported,
-      std::unique_ptr<media::Demuxer> demuxer_override,
-      scoped_refptr<ThreadSafeBrowserInterfaceBrokerProxy> remote_interfaces);
+      std::unique_ptr<media::Demuxer> demuxer_override);
 
  private:
   // Media resource cache.

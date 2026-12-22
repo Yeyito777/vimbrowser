@@ -66,7 +66,6 @@
 #include "media/mojo/services/gpu_mojo_media_client.h"
 #include "media/mojo/services/mojo_video_encode_accelerator_provider.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
-#include "services/webnn/webnn_context_provider_impl.h"
 #include "skia/buildflags.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
@@ -283,9 +282,6 @@ GpuServiceImpl::~GpuServiceImpl() {
   media_gpu_channel_manager_.reset();
   gpu_channel_manager_.reset();
 
-  // WebNN must be destroyed before the scheduler is destroyed.
-  webnn_context_provider_.reset();
-
   // Scheduler must be destroyed before sync point manager is destroyed.
   owned_scheduler_.reset();
   owned_sync_point_manager_.reset();
@@ -499,39 +495,6 @@ void GpuServiceImpl::CreateVideoEncodeAcceleratorProvider(
       media_gpu_channel_manager_->AsWeakPtr(), main_runner_);
 }
 
-void GpuServiceImpl::BindWebNNContextProvider(
-    mojo::PendingReceiver<webnn::mojom::WebNNContextProvider> pending_receiver,
-    int client_id,
-    uint64_t client_tracing_id,
-    bool is_incognito) {
-  if (!main_runner_->BelongsToCurrentThread()) {
-    main_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&GpuServiceImpl::BindWebNNContextProvider,
-                                  weak_ptr_, std::move(pending_receiver),
-                                  client_id, client_tracing_id, is_incognito));
-    return;
-  }
-
-  if (!webnn_context_provider_) {
-    scoped_refptr<gpu::SharedContextState> shared_context_state =
-        GetContextState();
-    // `shared_context_state` may be nullptr if there is no GPU acceleration.
-    // For such case, WebNN CPU backend, e.g. TFLite XNNPACK, is still useful.
-
-    // TODO(crbug.com/345352987): manage `WebNNContextProviderImpl` instance per
-    // `client_id` in order to support memory metrics.
-    webnn_context_provider_ = webnn::WebNNContextProviderImpl::Create(
-        std::move(shared_context_state), gpu_feature_info_, gpu_info_,
-        shared_image_manager(), gpu_channel_manager_->peak_memory_monitor(),
-        base::BindOnce(&GpuServiceImpl::LoseAllContexts, weak_ptr_),
-        main_runner(), GetGpuScheduler(), gpu_host_);
-  }
-
-  webnn_context_provider_->BindWebNNContextProvider(
-      std::move(pending_receiver),
-      {is_incognito, client_id, client_tracing_id});
-}
-
 void GpuServiceImpl::GetVideoMemoryUsageStats(
     GetVideoMemoryUsageStatsCallback callback) {
   if (io_runner_->BelongsToCurrentThread()) {
@@ -665,12 +628,14 @@ void GpuServiceImpl::LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
   gpu_channel_manager_->PopulateCache(handle, no_prefix_key, data);
 }
 
+#if BUILDFLAG(USE_DAWN)
 void GpuServiceImpl::GetIsolationKey(
     int client_id,
     const blink::WebGPUExecutionContextToken& token,
     GetIsolationKeyCallback cb) {
   gpu_host_->GetIsolationKey(client_id, token, std::move(cb));
 }
+#endif
 
 void GpuServiceImpl::MaybeExitOnContextLost(
     gpu::error::ContextLostReason context_lost_reason) {
@@ -1137,18 +1102,17 @@ base::WaitableEvent* GpuServiceImpl::CreateShutdownEvent() {
   return owned_shutdown_event_.get();
 }
 
-void GpuServiceImpl::GetDawnInfo(bool collect_metrics,
-                                 GetDawnInfoCallback callback) {
+#if BUILDFLAG(USE_DAWN)
+void GpuServiceImpl::GetDawnInfo(GetDawnInfoCallback callback) {
   DCHECK(io_runner_->BelongsToCurrentThread());
 
   main_runner_->PostTask(
       FROM_HERE,
       base::BindOnce(&GpuServiceImpl::GetDawnInfoOnMain, base::Unretained(this),
-                     collect_metrics, std::move(callback)));
+                     std::move(callback)));
 }
 
-void GpuServiceImpl::GetDawnInfoOnMain(bool collect_metrics,
-                                       GetDawnInfoCallback callback) {
+void GpuServiceImpl::GetDawnInfoOnMain(GetDawnInfoCallback callback) {
   DCHECK(main_runner_->BelongsToCurrentThread());
 
   std::vector<std::string> dawn_info_list;
@@ -1158,13 +1122,7 @@ void GpuServiceImpl::GetDawnInfoOnMain(bool collect_metrics,
     watchdog_thread_->PauseWatchdog();
   }
 
-  // Don't collect metrics if gpu watchdog is still running. Otherwise fast
-  // timings will be recorded, and very-slow timings will crash and not
-  // record, skewing the results.
-  {
-    SCOPED_UMA_HISTOGRAM_TIMER("GPU.Dawn.InfoCollectionTimeMS");
-    gpu::CollectDawnInfo(gpu_preferences_, collect_metrics, &dawn_info_list);
-  }
+  gpu::CollectDawnInfo(gpu_preferences_, &dawn_info_list);
 
   if (watchdog_thread_) {
     watchdog_thread_->ResumeWatchdog();
@@ -1173,7 +1131,7 @@ void GpuServiceImpl::GetDawnInfoOnMain(bool collect_metrics,
   io_runner_->PostTask(FROM_HERE,
                        base::BindOnce(std::move(callback), dawn_info_list));
 }
-
+#endif
 
 GpuServiceImpl::InitParams::InitParams() = default;
 GpuServiceImpl::InitParams::InitParams(InitParams&& other) = default;

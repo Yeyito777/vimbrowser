@@ -71,10 +71,6 @@ const char kEnableDawnFeatures[] = "enable-dawn-features";
 // Set the Dawn features(toggles) disabled on the creation of Dawn devices.
 const char kDisableDawnFeatures[] = "disable-dawn-features";
 
-// Start the GPU process for Dawn info collection immediately after the browser
-// starts. The default is to delay for 120 seconds.
-const char kCollectDawnInfoEagerly[] = "collect-dawn-info-eagerly";
-
 // Start the non-sandboxed GPU process for DX12 and Vulkan info collection
 // immediately after the browser starts. The default is to delay for 120
 // seconds.
@@ -156,12 +152,6 @@ const char kDisableSkiaGraphitePrecompilation[] =
     "disable-skia-graphite-precompilation";
 const char kEnableSkiaGraphitePrecompilation[] =
     "enable-skia-graphite-precompilation";
-
-// Try to use a redistributable DirectML.dll. Used for testing WebNN
-// against newer DirectML release before it is integrated into Windows OS.
-// Please see more info about DirectML releases at:
-// https://learn.microsoft.com/en-us/windows/ai/directml/dml-version-history
-const char kUseRedistributableDirectML[] = "use-redist-dml";
 
 // Enables ThreadControllerWithMessagePumpImpl's TimeKeeper UMA metrics using
 // CrGpuMain as suffix.

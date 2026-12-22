@@ -24,12 +24,9 @@
 #include "gpu/command_buffer/client/webgpu_cmd_helper.h"
 #include "gpu/command_buffer/client/webgpu_export.h"
 #include "gpu/command_buffer/client/webgpu_interface.h"
-#include "ui/gl/buildflags.h"
 
 namespace gpu {
 namespace webgpu {
-
-#if BUILDFLAG(USE_DAWN)
 class DawnWireServices : public APIChannel {
  private:
   friend class base::RefCounted<DawnWireServices>;
@@ -50,8 +47,6 @@ class DawnWireServices : public APIChannel {
 
   void HandleCommands(const cmds::DawnReturnCommandsInfo& info, size_t size);
   void ProcessEvents();
-  dawn::wire::ReservedBuffer ReserveBuffer(WGPUDevice device,
-                                           const WGPUBufferDescriptor* desc);
   dawn::wire::ReservedTexture ReserveTexture(WGPUDevice device,
                                              const WGPUTextureDescriptor* desc);
 
@@ -72,7 +67,6 @@ class DawnWireServices : public APIChannel {
   WGPUInstance wgpu_instance_;
   base::WeakPtrFactory<DawnWireServices> weak_ptr_factory_{this};
 };
-#endif
 
 class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
                                                  public ImplementationBase {
@@ -104,13 +98,6 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
                         GLuint view_format_count,
                         MailboxFlags flags,
                         const Mailbox& mailbox) override;
-
-  void AssociateMailboxForBuffer(GLuint device_id,
-                                 GLuint device_generation,
-                                 GLuint id,
-                                 GLuint generation,
-                                 uint64_t usage,
-                                 const Mailbox& mailbox) override;
 
   // ContextSupport implementation.
   void SetAggressivelyFreeResources(bool aggressively_free_resources) override;
@@ -148,9 +135,6 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
   bool EnsureAwaitingFlush() override;
   void FlushAwaitingCommands() override;
   scoped_refptr<APIChannel> GetAPIChannel() const override;
-  ReservedBuffer ReserveBuffer(
-      WGPUDevice device,
-      const WGPUBufferDescriptor* optionalDesc) override;
   ReservedTexture ReserveTexture(
       WGPUDevice device,
       const WGPUTextureDescriptor* optionalDesc = nullptr) override;
@@ -169,9 +153,7 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
   // case.
   scoped_refptr<base::SequencedTaskRunner> main_task_runner_;
 
-#if BUILDFLAG(USE_DAWN)
   scoped_refptr<DawnWireServices> dawn_wire_;
-#endif
 
   LogSettings log_settings_;
 

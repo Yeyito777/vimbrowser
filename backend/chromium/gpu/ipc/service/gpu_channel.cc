@@ -54,13 +54,17 @@
 #include "gpu/ipc/service/gpu_channel_manager.h"
 #include "gpu/ipc/service/gpu_channel_manager_delegate.h"
 #include "gpu/ipc/service/raster_command_buffer_stub.h"
-#include "gpu/ipc/service/webgpu_command_buffer_stub.h"
 #include "ipc/constants.mojom.h"
 #include "ipc/ipc_channel.h"
 #include "mojo/public/cpp/base/shared_memory_version.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "ui/base/ozone_buildflags.h"
+#include "ui/gl/buildflags.h"
+
+#if BUILDFLAG(USE_DAWN)
+#include "gpu/ipc/service/webgpu_command_buffer_stub.h"
+#endif
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_utils.h"
@@ -640,13 +644,6 @@ void GpuChannel::OnChannelError() {
   gpu_channel_manager_->RemoveChannel(client_id_);
 }
 
-void GpuChannel::GetIsolationKey(
-    const blink::WebGPUExecutionContextToken& token,
-    GetIsolationKeyCallback cb) {
-  gpu_channel_manager_->delegate()->GetIsolationKey(client_id_, token,
-                                                    std::move(cb));
-}
-
 void GpuChannel::OnCommandBufferScheduled(CommandBufferStub* stub) {
   scheduler_->EnableSequence(stub->sequence_id());
 }
@@ -846,6 +843,7 @@ void GpuChannel::CreateCommandBuffer(
           this, *init_params, command_buffer_id, sequence_id, stream_id,
           route_id);
       break;
+#if BUILDFLAG(USE_DAWN)
     case mojom::ContextCreationAttribs::Tag::kWebgpu:
       if (!gpu_channel_manager_->gpu_preferences().enable_webgpu) {
         DLOG(ERROR) << "ContextResult::kFatalFailure: WebGPU not enabled";
@@ -856,6 +854,7 @@ void GpuChannel::CreateCommandBuffer(
           this, *init_params, command_buffer_id, sequence_id, stream_id,
           route_id);
       break;
+#endif
   }
 
   stub->BindEndpoints(std::move(receiver), std::move(client), io_task_runner_);

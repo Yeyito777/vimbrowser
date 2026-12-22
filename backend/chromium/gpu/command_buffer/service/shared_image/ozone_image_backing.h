@@ -5,7 +5,6 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_OZONE_IMAGE_BACKING_H_
 #define GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_OZONE_IMAGE_BACKING_H_
 
-#include <dawn/webgpu_cpp.h>
 
 #include <memory>
 
@@ -69,6 +68,7 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
   enum class AccessStream { kGL, kVulkan, kWebGPU, kOverlay, kLast };
 
  protected:
+#if BUILDFLAG(USE_DAWN)
   std::unique_ptr<DawnImageRepresentation> ProduceDawn(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
@@ -76,6 +76,7 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
       wgpu::BackendType backend_type,
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state) override;
+#endif  // BUILDFLAG(USE_DAWN)
   std::unique_ptr<SkiaGraphiteImageRepresentation> ProduceSkiaGraphite(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,

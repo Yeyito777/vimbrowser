@@ -8,8 +8,6 @@
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "media/base/cdm_factory.h"
-#include "media/base/demuxer.h"
-#include "media/base/renderer.h"
 #include "media/base/svc_scalability_mode.h"
 #include "media/base/video_transformation.h"
 #include "media/cdm/cdm_document_service.h"
@@ -62,46 +60,6 @@ struct EnumTraits<media::mojom::CdmSessionClosedReason,
         return true;
       case media::mojom::CdmSessionClosedReason::kResourceEvicted:
         *output = ::media::CdmSessionClosedReason::kResourceEvicted;
-        return true;
-    }
-
-    NOTREACHED();
-  }
-};
-
-template <>
-struct EnumTraits<media::mojom::EncryptionType, ::media::EncryptionType> {
-  static media::mojom::EncryptionType ToMojom(::media::EncryptionType input) {
-    switch (input) {
-      case ::media::EncryptionType::kNone:
-        return media::mojom::EncryptionType::kNone;
-      case ::media::EncryptionType::kClear:
-        return media::mojom::EncryptionType::kClear;
-      case ::media::EncryptionType::kEncrypted:
-        return media::mojom::EncryptionType::kEncrypted;
-      case ::media::EncryptionType::kEncryptedWithClearLead:
-        return media::mojom::EncryptionType::kEncryptedWithClearLead;
-    }
-
-    NOTREACHED();
-  }
-
-  // Returning false results in deserialization failure and causes the
-  // message pipe receiving it to be disconnected.
-  static bool FromMojom(media::mojom::EncryptionType input,
-                        ::media::EncryptionType* output) {
-    switch (input) {
-      case media::mojom::EncryptionType::kNone:
-        *output = ::media::EncryptionType::kNone;
-        return true;
-      case media::mojom::EncryptionType::kClear:
-        *output = ::media::EncryptionType::kClear;
-        return true;
-      case media::mojom::EncryptionType::kEncrypted:
-        *output = ::media::EncryptionType::kEncrypted;
-        return true;
-      case media::mojom::EncryptionType::kEncryptedWithClearLead:
-        *output = ::media::EncryptionType::kEncryptedWithClearLead;
         return true;
     }
 
@@ -378,131 +336,6 @@ struct EnumTraits<media::mojom::VideoRotation, ::media::VideoRotation> {
         return true;
       case media::mojom::VideoRotation::kVideoRotation270:
         *output = ::media::VideoRotation::VIDEO_ROTATION_270;
-        return true;
-    }
-
-    NOTREACHED();
-  }
-};
-
-template <>
-struct EnumTraits<media::mojom::RendererType, ::media::RendererType> {
-  static media::mojom::RendererType ToMojom(::media::RendererType input) {
-    switch (input) {
-      case ::media::RendererType::kRendererImpl:
-        return media::mojom::RendererType::kRendererImpl;
-      case ::media::RendererType::kMojo:
-        return media::mojom::RendererType::kMojo;
-      case ::media::RendererType::kCourier:
-        return media::mojom::RendererType::kCourier;
-      case ::media::RendererType::kFlinging:
-        return media::mojom::RendererType::kFlinging;
-      case ::media::RendererType::kCast:
-        return media::mojom::RendererType::kCast;
-      case ::media::RendererType::kMediaFoundation:
-        return media::mojom::RendererType::kMediaFoundation;
-      case ::media::RendererType::kRemoting:
-        return media::mojom::RendererType::kRemoting;
-      case ::media::RendererType::kCastStreaming:
-        return media::mojom::RendererType::kCastStreaming;
-      case ::media::RendererType::kContentEmbedderDefined:
-        return media::mojom::RendererType::kContentEmbedderDefined;
-      case ::media::RendererType::kTest:
-        return media::mojom::RendererType::kTest;
-    }
-
-    NOTREACHED();
-  }
-
-  // Returning false results in deserialization failure and causes the
-  // message pipe receiving it to be disconnected.
-  static bool FromMojom(media::mojom::RendererType input,
-                        ::media::RendererType* output) {
-    switch (input) {
-      case media::mojom::RendererType::kRendererImpl:
-        *output = ::media::RendererType::kRendererImpl;
-        return true;
-      case media::mojom::RendererType::kMojo:
-        *output = ::media::RendererType::kMojo;
-        return true;
-      case media::mojom::RendererType::kCourier:
-        *output = ::media::RendererType::kCourier;
-        return true;
-      case media::mojom::RendererType::kFlinging:
-        *output = ::media::RendererType::kFlinging;
-        return true;
-      case media::mojom::RendererType::kCast:
-        *output = ::media::RendererType::kCast;
-        return true;
-      case media::mojom::RendererType::kMediaFoundation:
-        *output = ::media::RendererType::kMediaFoundation;
-        return true;
-      case media::mojom::RendererType::kRemoting:
-        *output = ::media::RendererType::kRemoting;
-        return true;
-      case media::mojom::RendererType::kCastStreaming:
-        *output = ::media::RendererType::kCastStreaming;
-        return true;
-      case media::mojom::RendererType::kContentEmbedderDefined:
-        *output = ::media::RendererType::kContentEmbedderDefined;
-        return true;
-      case media::mojom::RendererType::kTest:
-        *output = ::media::RendererType::kTest;
-        return true;
-    }
-
-    NOTREACHED();
-  }
-};
-
-template <>
-struct EnumTraits<media::mojom::DemuxerType, ::media::DemuxerType> {
-  static media::mojom::DemuxerType ToMojom(::media::DemuxerType input) {
-    switch (input) {
-      case ::media::DemuxerType::kUnknownDemuxer:
-        return media::mojom::DemuxerType::kUnknownDemuxer;
-      case ::media::DemuxerType::kMockDemuxer:
-        return media::mojom::DemuxerType::kMockDemuxer;
-      case ::media::DemuxerType::kFFmpegDemuxer:
-        return media::mojom::DemuxerType::kFFmpegDemuxer;
-      case ::media::DemuxerType::kChunkDemuxer:
-        return media::mojom::DemuxerType::kChunkDemuxer;
-      case ::media::DemuxerType::kFrameInjectingDemuxer:
-        return media::mojom::DemuxerType::kFrameInjectingDemuxer;
-      case ::media::DemuxerType::kStreamProviderDemuxer:
-        return media::mojom::DemuxerType::kStreamProviderDemuxer;
-      case ::media::DemuxerType::kManifestDemuxer:
-        return media::mojom::DemuxerType::kManifestDemuxer;
-    }
-
-    NOTREACHED();
-  }
-
-  // Returning false results in deserialization failure and causes the
-  // message pipe receiving it to be disconnected.
-  static bool FromMojom(media::mojom::DemuxerType input,
-                        ::media::DemuxerType* output) {
-    switch (input) {
-      case media::mojom::DemuxerType::kUnknownDemuxer:
-        *output = ::media::DemuxerType::kUnknownDemuxer;
-        return true;
-      case media::mojom::DemuxerType::kMockDemuxer:
-        *output = ::media::DemuxerType::kMockDemuxer;
-        return true;
-      case media::mojom::DemuxerType::kFFmpegDemuxer:
-        *output = ::media::DemuxerType::kFFmpegDemuxer;
-        return true;
-      case media::mojom::DemuxerType::kChunkDemuxer:
-        *output = ::media::DemuxerType::kChunkDemuxer;
-        return true;
-      case media::mojom::DemuxerType::kFrameInjectingDemuxer:
-        *output = ::media::DemuxerType::kFrameInjectingDemuxer;
-        return true;
-      case media::mojom::DemuxerType::kStreamProviderDemuxer:
-        *output = ::media::DemuxerType::kStreamProviderDemuxer;
-        return true;
-      case media::mojom::DemuxerType::kManifestDemuxer:
-        *output = ::media::DemuxerType::kManifestDemuxer;
         return true;
     }
 

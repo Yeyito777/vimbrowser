@@ -27,7 +27,6 @@ enum PermissionName {
     "clipboard-read",
     "clipboard-write",
     "idle-detection",
-    "periodic-background-sync",
     "system-wake-lock",
     "storage-access",
     "window-management",

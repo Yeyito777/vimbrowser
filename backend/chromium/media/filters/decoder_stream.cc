@@ -443,9 +443,6 @@ void DecoderStream<StreamType>::OnDecoderSelected(
   decoder_ = std::move(decoder_or_error).value();
 
   // Send logs and statistics updates including the decoder name.
-  traits_->SetIsPlatformDecoder(decoder_->IsPlatformDecoder());
-  traits_->SetIsDecryptingDemuxerStream(!!decrypting_demuxer_stream_);
-  traits_->ReportStatistics(statistics_cb_, 0);
 
   media_log_->SetProperty<StreamTraits::kIsDecryptingDemuxerStream>(
       !!decrypting_demuxer_stream_);
@@ -662,12 +659,6 @@ void DecoderStream<StreamType>::OnDecodeDone(
         pending_decode_requests_ = 0;
         decoding_eos_ = false;
         state_ = State::kStateReinitializingDecoder;
-        if (fallback_cb_) {
-          DecoderStatus copy = status;
-          PipelineStatus fallback_status = {
-              PipelineStatus::Codes::PIPELINE_ERROR_DECODE, std::move(copy)};
-          fallback_cb_.Run(fallback_status);
-        }
         ResumeDecoderSelection(std::move(status));
       } else {
         media_log_->NotifyError(status);
@@ -936,7 +927,7 @@ void DecoderStream<StreamType>::OnBuffersReady(
   // changes later, which is fine for metrics purposes.
   if (!encryption_type_reported_) {
     encryption_type_reported_ = true;
-    ReportEncryptionType(buffers[0]);
+    LogClearLead(buffers[0]);
   }
 
   for (const auto& buffer : buffers) {
@@ -1144,29 +1135,17 @@ void DecoderStream<StreamType>::CompletePrepare(const Output* output) {
 }
 
 template <DemuxerStream::Type StreamType>
-void DecoderStream<StreamType>::ReportEncryptionType(
+void DecoderStream<StreamType>::LogClearLead(
     const scoped_refptr<DecoderBuffer>& buffer) {
-  auto encryption_type = EncryptionType::kClear;
-  if (decrypting_demuxer_stream_) {
-    encryption_type = decrypting_demuxer_stream_->HasClearLead()
-                          ? EncryptionType::kEncryptedWithClearLead
-                          : EncryptionType::kEncrypted;
-  } else if (traits_->GetDecoderConfig(stream_).is_encrypted()) {
-    // Treat EOS as clear buffer which should be rare.
-    bool is_buffer_encrypted =
-        !buffer->end_of_stream() && buffer->decrypt_config();
-    encryption_type = !is_buffer_encrypted
-                          ? EncryptionType::kEncryptedWithClearLead
-                          : EncryptionType::kEncrypted;
-  }
-
-  if (encryption_type == EncryptionType::kEncryptedWithClearLead) {
+  const bool has_clear_lead =
+      decrypting_demuxer_stream_
+          ? decrypting_demuxer_stream_->HasClearLead()
+          : traits_->GetDecoderConfig(stream_).is_encrypted() &&
+                (buffer->end_of_stream() || !buffer->decrypt_config());
+  if (has_clear_lead) {
     MEDIA_LOG(INFO, media_log_)
-        << GetStreamTypeString() << "stream is encrypted with clear lead";
+        << GetStreamTypeString() << " stream is encrypted with clear lead";
   }
-
-  traits_->SetEncryptionType(encryption_type);
-  traits_->ReportStatistics(statistics_cb_, 0);
 }
 
 template class DecoderStream<DemuxerStream::VIDEO>;

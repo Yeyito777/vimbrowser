@@ -227,6 +227,7 @@ SharedImageBacking::ProduceSkiaGraphite(
   return nullptr;
 }
 
+#if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> SharedImageBacking::ProduceDawn(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
@@ -236,21 +237,7 @@ std::unique_ptr<DawnImageRepresentation> SharedImageBacking::ProduceDawn(
     scoped_refptr<SharedContextState> context_state) {
   return nullptr;
 }
-
-std::unique_ptr<DawnBufferRepresentation> SharedImageBacking::ProduceDawnBuffer(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    const wgpu::Device& device,
-    wgpu::BackendType backend_type,
-    scoped_refptr<SharedContextState> context_state) {
-  return nullptr;
-}
-
-std::unique_ptr<WebNNTensorRepresentation>
-SharedImageBacking::ProduceWebNNTensor(SharedImageManager* manager,
-                                       MemoryTypeTracker* tracker) {
-  return nullptr;
-}
+#endif  // BUILDFLAG(USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation> SharedImageBacking::ProduceOverlay(
     SharedImageManager* manager,

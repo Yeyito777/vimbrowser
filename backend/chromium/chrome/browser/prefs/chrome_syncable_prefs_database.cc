@@ -76,7 +76,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kPinnedSearchCompanionMigrationComplete,
      {AccountPrefAccess::kStandard}},
     {prefs::kPinnedChromeLabsMigrationComplete, {AccountPrefAccess::kStandard}},
-    {prefs::kPinnedCastMigrationComplete, {AccountPrefAccess::kStandard}},
     {prefs::kTabSearchMigrationComplete, {AccountPrefAccess::kStandard}},
     {prefs::kProjectsPanelEntrypointEnabled, {AccountPrefAccess::kStandard}},
 #if BUILDFLAG(IS_MAC)

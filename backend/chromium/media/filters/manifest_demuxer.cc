@@ -260,14 +260,6 @@ int64_t ManifestDemuxer::GetMemoryUsage() const {
   return demuxer_usage + impl_usage;
 }
 
-std::optional<container_names::MediaContainerName>
-ManifestDemuxer::GetContainerForMetrics() const {
-  // TODO(crbug.com/40057824): Consider how this is used. HLS can involve
-  // multiple stream types (mp2t, mp4, etc). Refactor to report something
-  // useful.
-  return std::nullopt;
-}
-
 void ManifestDemuxer::OnChunkDemuxerTracksChangeComplete(
     DemuxerStream::Type type,
     std::optional<MediaTrack::Id> track_id,

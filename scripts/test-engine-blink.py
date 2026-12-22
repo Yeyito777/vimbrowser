@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Check the live Blink surface and/or libcef's compile graph.
 
-  scripts/test-engine-blink.py --out out/Release_GN_x64
-  xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser --software-gl
+  scripts/test-engine-blink.py --out out/Release_GN_x64 --generated
+  xvfb-run -a scripts/test-engine-blink.py --browser build-ci/Release/vimbrowser --software-gl --decode-history
   scripts/test-engine-blink.py --out out/Release_GN_arm64 --require-gl \
       --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
 
-Use --require-gl on a display with a working GL driver. Otherwise the test
+Use --decode-history for sustained playback, the persisted decode sample,
+H.264, MediaSource and a local audio/video WebRTC call without any devices.
+Use --generated after building to check the generated bindings and IPC schemas.
+Without it, --out needs only GN generation. Use --require-gl on a display with a working GL driver. Otherwise the test
 checks the GL bindings and exercises any contexts the driver can create.
 WebGPU is required on macOS and forbidden on Linux. Pass --webgpu for a
 cross-platform Dawn build. No external site, saved profile or CDP required.
@@ -39,7 +42,7 @@ def check_graph(out, dawn):
                           stdout=subprocess.PIPE, text=True, errors="surrogateescape") as proc:
         for line in proc.stdout:
             if " -c " in line:
-                match = re.search(r" -c (\S+\.cc)\b", line)
+                match = re.search(r" -c (\S+\.(?:cc|cpp|mm))\b", line)
                 if match:
                     sources.add(match[1])
     if proc.returncode:
@@ -49,14 +52,30 @@ def check_graph(out, dawn):
                 "v8/v8_union_rendering_context.cc", "v8/v8_union_offscreen_rendering_context.cc"]
     required += ["media/renderers/renderer_impl_factory.cc", "media/renderers/renderer_impl.cc",
                  "media/base/pipeline_impl.cc", "platform/media/web_media_player_impl.cc"]
+    required += ["platform/media/video_decode_stats_reporter.cc",
+                 "media/mojo/services/video_decode_stats_recorder.cc",
+                 "media/mojo/services/video_decode_perf_history.cc"]
+    required += ["background_sync/background_sync_manager.cc",
+                 "background_sync/background_sync_context_impl.cc",
+                 "background_sync/sync_manager.cc", "v8/v8_sync_manager.cc"]
     if dawn:
         required += ["webgpu/gpu.cc", "webgpu/gpu_canvas_context.cc", "v8/v8_gpu.cc",
-                     "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc"]
+                     "v8/v8_gpu_canvas_context.cc", "gpu/webgpu_mailbox_texture.cc",
+                     "gpu/webgpu_canvas_resource_provider.cc", "wire/WireClient.cpp",
+                     "client/webgpu_shared_image_access.cc", "client/webgpu_implementation.cc",
+                     "service/webgpu_decoder_impl.cc", "service/webgpu_command_buffer_stub.cc"]
     missing = [item for item in required if not any(s.endswith("/" + item) for s in sources)]
     # Do not infer capability absence from a disabled runtime flag alone.
     forbidden = [
+        r"/(background_sync/periodic_|v8/v8_periodic_sync_|v8/v8_background_sync_options)",
+        r"/background_sync/(background_sync_(scheduler|proxy|metrics|registration_helper|"
+        r"delegate_impl|controller_impl)|one_shot_background_sync_service_impl)\.cc$",
+        r"/media/mojo/(mojom|services)/(media_metrics_provider|playback_events_recorder|watch_time_recorder)\.",
+        r"/(watch_time_(component|reporter|keys)|simple_watch_timer|autoplay_uma_helper)\.cc$",
+        r"/services/webnn/|/mojom/webnn/|/webnn_internals/|/renderer/modules/ml/",
         r"/renderer/modules/(presentation|remoteplayback)/|/content/browser/presentation/",
         r"/mojo_renderer(_factory|_service|_wrapper)?\.cc$|/decrypting_renderer(_factory)?\.cc$",
+        r"/chrome/browser/media/router/|/components/media_router/",
         r"/media/(cast|remoting)/|/media/mojo/mojom/remoting(_common)?\.mojom",
         r"/media/mojo/mojom/renderer(_extensions)?\.mojom",
         r"/renderer_factory_selector\.cc$|/media_playback_renderer_type\.mojom",
@@ -83,19 +102,79 @@ def check_graph(out, dawn):
         r"related_application|share_data|sub_apps|web_install|window_controls_overlay)",
     ]
     if not dawn:
-        forbidden += [r"/modules/webgpu/", r"/platform/graphics/gpu/(webgpu_|dawn_)",
+        forbidden += [r"/third_party/dawn/", r"/gpu/command_buffer/[^/]+/webgpu_",
+                      r"/gpu/ipc/service/webgpu_", r"/modules/webgpu/", r"/platform/graphics/gpu/(webgpu_|dawn_)",
                       r"/webgl/.*_webgpu", r"/bindings/[^/]+/v8/v8_.*(gpu|wgsl)",
                       r"/v8_union_undefined_unsignedlonglongenforcerange\.cc$"]
     leaks = sorted(s for s in sources if any(re.search(p, s) for p in forbidden))
     if missing or leaks:
         raise SystemExit(f"Missing units {missing}\nUnwanted units {leaks}")
-    print(f"PASS {target} compile graph ({len(sources)} unique .cc files, Dawn={dawn})")
+    print(f"PASS {target} compile graph ({len(sources)} unique C++/ObjC++ inputs, Dawn={dawn})")
 
 
-def check_browser(binary, dawn, require_gl, software_gl):
+def check_generated(out, dawn):
+    # Inspect files both configurations actively generate. Missing bindings on
+    # disk alone are inconclusive because incremental builds leave stale files.
+    root = CHROMIUM / out / "gen"
+    failures = []
+
+    def check(path, common, optional=(), retired=()):
+        data = (root / path).read_text()
+        for name in (*common, *optional, *retired):
+            expected = name in common or (name in optional and dawn)
+            if (name in data) != expected:
+                failures.append(f"{path}: {name} should be {'present' if expected else 'absent'}")
+
+    check("gpu/ipc/common/gpu_channel.mojom.h",
+          ["GLESCreationAttribs", "RasterCreationAttribs"], ["WebGPUCreationAttribs"])
+    viz = "services/viz/privileged/mojom/gl/"
+    check(viz + "gpu_host.mojom.h", ["DidUpdateGPUInfo"], ["GetIsolationKey"],
+          ["CreateWebNNWeightsFile"])
+    check(viz + "gpu_service.mojom.h", ["GetVideoMemoryUsageStats"], ["GetDawnInfo"],
+          ["BindWebNNContextProvider"])
+    check("media/mojo/mojom/media_types.mojom.h", ["PredictionFeatures", "PredictionTargets"],
+          retired=["AudioPipelineInfo", "VideoPipelineInfo", "WatchTimeKey", "RendererType"])
+    check("third_party/blink/public/mojom/background_sync/background_sync.mojom.h",
+          ["OneShotBackgroundSyncService"], retired=["PeriodicBackgroundSyncService", "min_interval"])
+    check("third_party/blink/public/mojom/service_worker/service_worker.mojom.h",
+          ["DispatchSyncEvent"], retired=["DispatchPeriodicSyncEvent"])
+    v8 = "third_party/blink/renderer/bindings/modules/v8/v8_"
+    for prefix, two_d in [("", "CanvasRenderingContext2D"),
+                          ("offscreen_", "OffscreenCanvasRenderingContext2D")]:
+        check(v8 + f"union_{prefix}rendering_context.h",
+              [two_d, "WebGLRenderingContext", "WebGL2RenderingContext", "ImageBitmapRenderingContext"],
+              ["GPUCanvasContext"])
+    for prefix in ["", "worker_"]:
+        check(v8 + prefix + "navigator.cc", ['"locks"', '"storage"', '"serviceWorker"'],
+              ['"gpu"'], ['"ml"', '"share"', '"xr"', '"presentation"', '"setAppBadge"'])
+    check(v8 + "service_worker_registration.cc", ['"showNotification"', '"sync"'],
+          retired=['"backgroundFetch"', '"index"', '"paymentManager"', '"periodicSync"', '"pushManager"'])
+    check(v8 + "window.cc", ['"documentPictureInPicture"'],
+          retired=['"speechSynthesis"', '"launchQueue"', '"onbeforeinstallprompt"'])
+
+    if failures:
+        raise SystemExit("\n".join(failures))
+    print(f"PASS generated V8, canvas unions, GPU and media IPC (Dawn={dawn})")
+
+
+def decode_samples(root):
+    # Proto DB uses shared_proto_db with a numeric client prefix by default.
+    # VideoDecodeStats is its dedicated-store fallback. Restrict matches to
+    # VIDEO_DECODE_STATS_DB (22), VP8PROFILE_ANY (11) and our fixture size.
+    keys = set()
+    for directory, prefix in (("shared_proto_db", b"22_"), ("VideoDecodeStats", b"")):
+        pattern = re.compile(prefix + rb"11\|360x240\|[1-9]\d*")
+        for path in root.rglob(directory + "/*"):
+            if path.suffix in (".log", ".ldb") and path.is_file():
+                keys.update(match.decode() for match in pattern.findall(path.read_bytes()))
+    return sorted(keys)
+
+
+def check_browser(binary, dawn, require_gl, software_gl, decode_history):
     result = queue.Queue()
     js = Path(__file__).with_suffix(".js").read_text()
-    settings = json.dumps(dict(dawn=dawn, requireGL=require_gl or software_gl))
+    settings = json.dumps(dict(dawn=dawn, requireGL=require_gl or software_gl,
+                               decodeHistory=decode_history))
     page = f'<!doctype html><body><script>const settings = {settings};</script><script defer src="/test.js"></script>'
 
     # Exercise the regular demuxer and media pipeline without external assets.
@@ -103,6 +182,9 @@ def check_browser(binary, dawn, require_gl, software_gl):
     with wave.open(sample, "wb") as audio:
         audio.setparams((1, 2, 8000, 0, "NONE", ""))
         audio.writeframes(b"\x00" * 8000)
+
+    fixture = CHROMIUM / "third_party/catapult/telemetry/telemetry/internal/testing/vid.mp4"
+    avc = fixture.read_bytes() if decode_history else None
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -115,6 +197,8 @@ def check_browser(binary, dawn, require_gl, software_gl):
                 "/test.js": ("text/javascript", js.encode()),
                 "/sw.js": ("text/javascript", js.encode()),
             }
+            if avc:
+                resources["/clip.mp4"] = ("video/mp4", avc)
             if self.path not in resources:
                 self.send_error(404)
                 return
@@ -162,7 +246,7 @@ def check_browser(binary, dawn, require_gl, software_gl):
         with subprocess.Popen([binary, *gl, f"--profile-dir={root}", url], cwd=binary.parent,
                               env=env, start_new_session=True) as browser:
             try:
-                report = result.get(timeout=45)
+                report = result.get(timeout=65 if decode_history else 45)
             except queue.Empty:
                 raise SystemExit(f"Timed out waiting for {url}, browser exit {browser.poll()}")
             finally:
@@ -173,6 +257,11 @@ def check_browser(binary, dawn, require_gl, software_gl):
                     except subprocess.TimeoutExpired:
                         os.killpg(browser.pid, signal.SIGKILL)
                 server.shutdown()
+        if decode_history and report.get("ok"):
+            report["decodeHistory"] = decode_samples(Path(root))
+            if not report["decodeHistory"]:
+                report["ok"] = False
+                report["error"] = "No VP8 playback sample persisted in the disposable profile"
     print(json.dumps(report, indent=2))
     if report.get("ok") is not True:
         raise SystemExit("Blink live capability check failed")
@@ -181,15 +270,25 @@ def check_browser(binary, dawn, require_gl, software_gl):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--generated", action="store_true",
+                        help="also inspect the generated bindings and IPC under --out")
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--webgpu", action="store_true", default=sys.platform == "darwin")
     parser.add_argument("--require-gl", action="store_true")
+    parser.add_argument("--decode-history", action="store_true",
+                        help="verify sustained playback updates the disposable profile's decode history")
     parser.add_argument("--software-gl", action="store_true",
                         help="require WebGL with bundled SwiftShader on a disposable Xvfb display")
     args = parser.parse_args()
     if not (args.out or args.browser):
         parser.error("specify --out and/or --browser")
+    if args.decode_history and not args.browser:
+        parser.error("--decode-history needs --browser")
+    if args.generated and not args.out:
+        parser.error("--generated needs --out")
     if args.out:
         check_graph(args.out, args.webgpu)
+        if args.generated:
+            check_generated(args.out, args.webgpu)
     if args.browser:
-        check_browser(args.browser, args.webgpu, args.require_gl, args.software_gl)
+        check_browser(args.browser, args.webgpu, args.require_gl, args.software_gl, args.decode_history)

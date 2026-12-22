@@ -46,7 +46,6 @@
 #include "media/media_buildflags.h"
 #include "media/mojo/buildflags.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
-#include "media/mojo/mojom/media_metrics_provider.mojom.h"
 #include "media/renderers/default_decoder_factory.h"
 #include "media/renderers/renderer_impl_factory.h"
 #include "media/video/gpu_video_accelerator_factories.h"
@@ -344,10 +343,6 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
                           base::Unretained(render_thread)),
       player_id);
 
-  mojo::PendingRemote<media::mojom::MediaMetricsProvider> metrics_provider;
-  GetInterfaceBroker().GetInterface(
-      metrics_provider.InitWithNewPipeAndPassReceiver());
-
   const bool use_surface_layer = features::UseSurfaceLayerForVideo();
   std::unique_ptr<blink::WebVideoFrameSubmitter> submitter =
       use_surface_layer ? CreateSubmitter(main_thread_compositor_task_runner,
@@ -387,7 +382,7 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
       render_thread->compositor_task_runner(),
       blink::Platform::Current()->VideoFrameCompositorTaskRunner(), initial_cdm,
       request_routing_token_cb_,
-      embedded_media_experience_enabled, std::move(metrics_provider),
+      embedded_media_experience_enabled,
       base::BindOnce(&blink::WebSurfaceLayerBridge::Create,
                      parent_frame_sink_id),
       RenderThreadImpl::current()->SharedMainThreadContextProvider(),
@@ -398,8 +393,7 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
           .is_background_video_playback_enabled,
       render_frame_->GetRenderFrameMediaPlaybackOptions()
           .is_background_video_track_optimization_supported,
-      std::move(demuxer_override),
-      blink::Platform::Current()->GetBrowserInterfaceBroker());
+      std::move(demuxer_override));
 }
 
 blink::WebEncryptedMediaClient* MediaFactory::EncryptedMediaClient() {

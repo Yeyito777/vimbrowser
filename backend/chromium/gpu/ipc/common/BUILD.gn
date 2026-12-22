@@ -5,6 +5,7 @@
 import("//build/config/ui.gni")
 import("//gpu/vulkan/features.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
+import("//ui/gl/features.gni")
 
 group("common") {
   if (is_component_build) {
@@ -117,6 +118,9 @@ mojom("gpu_channel_mojom") {
   visibility = [ ":ipc_common_sources" ]
 
   sources = [ "gpu_channel.mojom" ]
+  if (use_dawn) {
+    enabled_features = [ "use_dawn" ]
+  }
 
   public_deps = [
     ":shared_image_pool_client_interface",

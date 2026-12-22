@@ -28,7 +28,6 @@ GPU_CONFIG_EXPORT extern const char kUseWebGPUPowerPreference[];
 GPU_CONFIG_EXPORT extern const char kForceWebGPUCompat[];
 GPU_CONFIG_EXPORT extern const char kEnableDawnFeatures[];
 GPU_CONFIG_EXPORT extern const char kDisableDawnFeatures[];
-GPU_CONFIG_EXPORT extern const char kCollectDawnInfoEagerly[];
 GPU_CONFIG_EXPORT extern const char kNoDelayForDX12VulkanInfoCollection[];
 GPU_CONFIG_EXPORT extern const char kEnableGpuBlockedTime[];
 GPU_CONFIG_EXPORT extern const char kGpuVendorId[];
@@ -55,7 +54,6 @@ GPU_CONFIG_EXPORT extern const char kDisableSkiaGraphite[];
 GPU_CONFIG_EXPORT extern const char kEnableSkiaGraphite[];
 GPU_CONFIG_EXPORT extern const char kDisableSkiaGraphitePrecompilation[];
 GPU_CONFIG_EXPORT extern const char kEnableSkiaGraphitePrecompilation[];
-GPU_CONFIG_EXPORT extern const char kUseRedistributableDirectML[];
 GPU_CONFIG_EXPORT extern const char kEnableGpuMainTimeKeeperMetrics[];
 GPU_CONFIG_EXPORT extern const char kSuppressPerformanceLogs[];
 

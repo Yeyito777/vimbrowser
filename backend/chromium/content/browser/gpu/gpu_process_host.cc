@@ -48,6 +48,7 @@
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/gpu/gpu_disk_cache_factory.h"
 #include "content/browser/gpu/gpu_main_thread_factory.h"
+#if BUILDFLAG(USE_DAWN)
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/service_worker/service_worker_host.h"
 #include "content/browser/storage_partition_impl.h"
@@ -55,6 +56,7 @@
 #include "content/browser/worker_host/dedicated_worker_service_impl.h"
 #include "content/browser/worker_host/shared_worker_host.h"
 #include "content/browser/worker_host/shared_worker_service_impl.h"
+#endif
 #include "content/common/child_process.mojom.h"
 #include "content/common/features.h"
 #include "content/common/in_process_child_thread_params.h"
@@ -87,8 +89,6 @@
 #include "sandbox/policy/mojom/sandbox.mojom.h"
 #include "sandbox/policy/sandbox_type.h"
 #include "sandbox/policy/switches.h"
-#include "services/webnn/buildflags.h"
-#include "services/webnn/webnn_switches.h"
 #include "skia/buildflags.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "ui/base/ui_base_features.h"
@@ -873,6 +873,7 @@ void GpuProcessHost::DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) {
 }
 
 
+#if BUILDFLAG(USE_DAWN)
 std::string GpuProcessHost::GetIsolationKey(
     int32_t process_id,
     const blink::WebGPUExecutionContextToken& token) {
@@ -982,6 +983,7 @@ std::string GpuProcessHost::GetIsolationKey(
 
   NOTREACHED();
 }
+#endif
 
 void GpuProcessHost::BlockDomainsFrom3DAPIs(const std::set<GURL>& urls,
                                             gpu::DomainGuilt guilt) {
@@ -1097,9 +1099,6 @@ bool GpuProcessHost::LaunchGpuProcess() {
   cmd_line->CopySwitchesFrom(browser_command_line, kSwitchNames);
   cmd_line->CopySwitchesFrom(browser_command_line,
                              switches::kGLSwitchesCopiedFromGpuProcessHost);
-  cmd_line->CopySwitchesFrom(
-      browser_command_line,
-      switches::GetWebNNSwitchesCopiedFromGpuProcessHost());
 
   if (browser_command_line.HasSwitch(switches::kDisableFrameRateLimit))
     cmd_line->AppendSwitch(switches::kDisableGpuVsync);

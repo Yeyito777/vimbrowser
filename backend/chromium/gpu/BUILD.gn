@@ -61,8 +61,10 @@ component("mailbox") {
   public_deps = [ "//gpu/command_buffer/common:mailbox_sources" ]
 }
 
-component("webgpu") {
-  public_deps = [ "//gpu/command_buffer/client:webgpu_sources" ]
+if (use_dawn) {
+  component("webgpu") {
+    public_deps = [ "//gpu/command_buffer/client:webgpu_sources" ]
+  }
 }
 
 if (!is_fuchsia && !is_chromeos && !is_ios) {

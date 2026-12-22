@@ -86,6 +86,9 @@ class GPU_GLES2_EXPORT OzoneImageBackingFactory
       bool is_thread_safe,
       gfx::BufferUsage buffer_usage) override;
 
+  SharedImageBackingType GetBackingType() override;
+
+ private:
   bool IsSupported(SharedImageUsageSet usage,
                    viz::SharedImageFormat format,
                    const gfx::Size& size,
@@ -94,13 +97,8 @@ class GPU_GLES2_EXPORT OzoneImageBackingFactory
                    GrContextType gr_context_type,
                    base::span<const uint8_t> pixel_data) override;
 
-  SharedImageBackingType GetBackingType() override;
-
- private:
   bool CanImportNativePixmapToVulkan();
   bool CanVulkanSynchronizeGpuFence();
-  bool CanImportNativePixmapToWebGPU();
-  bool CanWebGPUSynchronizeGpuFence();
 
   const scoped_refptr<SharedContextState> shared_context_state_;
   const GpuDriverBugWorkarounds workarounds_;

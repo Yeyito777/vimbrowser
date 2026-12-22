@@ -131,7 +131,6 @@ class MEDIA_EXPORT PipelineImpl : public Pipeline {
 
   // Notifications from RendererWrapper.
   void OnError(PipelineStatus error);
-  void OnFallback(PipelineStatus fallback);
   void OnEnded();
   void OnMetadata(const PipelineMetadata& metadata);
   void OnBufferingStateChange(BufferingState state,
@@ -143,8 +142,6 @@ class MEDIA_EXPORT PipelineImpl : public Pipeline {
   void OnVideoNaturalSizeChange(const gfx::Size& size);
   void OnVideoOpacityChange(bool opaque);
   void OnVideoAverageKeyframeDistanceUpdate();
-  void OnAudioPipelineInfoChange(const AudioPipelineInfo& info);
-  void OnVideoPipelineInfoChange(const VideoPipelineInfo& info);
   void OnRemotePlayStateChange(MediaStatus::State state);
   void OnVideoFrameRateChange(std::optional<int> fps);
 

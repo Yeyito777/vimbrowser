@@ -12,16 +12,18 @@
 #include "gpu/gpu_gles2_export.h"
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
-#include "third_party/dawn/include/dawn/webgpu.h"
-#include "third_party/dawn/include/dawn/webgpu_cpp.h"
 #include "third_party/skia/include/core/SkYUVAInfo.h"
 #include "third_party/skia/include/gpu/graphite/TextureInfo.h"
 #include "ui/gfx/buffer_types.h"
+#include "ui/gl/buildflags.h"
+
+#if BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
+#include <dawn/webgpu_cpp.h>
+#endif
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include <vulkan/vulkan_core.h>
 #endif  // BUILDFLAG(ENABLE_VULKAN)
-
 
 namespace skgpu::graphite {
 class TextureInfo;
@@ -130,7 +132,7 @@ GPU_GLES2_EXPORT VkFormat ToVkFormat(viz::SharedImageFormat format,
                                      int plane_index);
 #endif
 
-
+#if BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
 // Following functions return the appropriate Dawn format for a
 // SharedImageFormat. Returns wgpu::TextureFormat format for given `format`.
 // Note that this will return a multi-planar Dawn format for multi-planar
@@ -162,6 +164,7 @@ wgpu::TextureUsage SupportedDawnTextureUsage(
 // indicates if the aspect corresponds to a plane of a multi-planar
 // wgpu::Texture.
 wgpu::TextureAspect ToDawnTextureAspect(bool is_yuv_plane, int plane_index);
+#endif  // BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
 
 // Following function return the appropriate Metal format for a
 // SharedImageFormat.

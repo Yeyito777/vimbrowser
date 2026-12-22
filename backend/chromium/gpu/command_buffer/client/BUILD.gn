@@ -39,11 +39,13 @@ group("raster") {
   }
 }
 
-group("webgpu") {
-  if (is_component_build) {
-    public_deps = [ "//gpu:webgpu" ]
-  } else {
-    public_deps = [ ":webgpu_sources" ]
+if (use_dawn) {
+  group("webgpu") {
+    if (is_component_build) {
+      public_deps = [ "//gpu:webgpu" ]
+    } else {
+      public_deps = [ ":webgpu_sources" ]
+    }
   }
 }
 
@@ -90,14 +92,11 @@ source_set("client_sources") {
   deps = [
     ":export",
     ":gles2_interface",
-    ":webgpu_interface",
     "//gpu/command_buffer/client/internal",
     "//gpu/command_buffer/common",
     "//gpu/ipc/common",
     "//gpu/ipc/common:surface_handle_type",
     "//skia:buildflags",
-    "//third_party/dawn/include/dawn:cpp_headers_gen",
-    "//third_party/dawn/src/dawn/wire",
     "//ui/gfx:memory_buffer",
     "//ui/gfx/geometry",
   ]
@@ -210,18 +209,20 @@ source_set("raster_interface") {
   ]
 }
 
-source_set("webgpu_interface") {
-  sources = [
-    "webgpu_interface.h",
-    "webgpu_interface_autogen.h",
-  ]
-  public_configs = [ "//third_party/khronos:khronos_headers" ]
-  deps = [
-    ":interface_base",
-    "//base",
-    "//gpu/command_buffer/common:webgpu",
-    "//third_party/blink/public/common/tokens:tokens_headers",
-  ]
+if (use_dawn) {
+  source_set("webgpu_interface") {
+    sources = [
+      "webgpu_interface.h",
+      "webgpu_interface_autogen.h",
+    ]
+    public_configs = [ "//third_party/khronos:khronos_headers" ]
+    deps = [
+      ":interface_base",
+      "//base",
+      "//gpu/command_buffer/common:webgpu",
+      "//third_party/blink/public/common/tokens:tokens_headers",
+    ]
+  }
 }
 
 # Library emulates GLES2 using command_buffers.
@@ -285,29 +286,31 @@ source_set("raster_sources") {
   ]
 }
 
-source_set("webgpu_sources") {
-  visibility = [ "//gpu/*" ]
+if (use_dawn) {
+  source_set("webgpu_sources") {
+    visibility = [ "//gpu/*" ]
 
-  configs += [ "//gpu:webgpu_implementation" ]
-  deps = [
-    ":client",
-    ":gles2_implementation",
-    ":webgpu_interface",
-    "//gpu/command_buffer/common:webgpu",
-  ]
-  public_deps = [ "//third_party/dawn/include/dawn:headers" ]
-  sources = [
-    "webgpu_cmd_helper.cc",
-    "webgpu_cmd_helper.h",
-    "webgpu_cmd_helper_autogen.h",
-    "webgpu_export.h",
-    "webgpu_implementation.cc",
-    "webgpu_implementation.h",
-    "webgpu_implementation_autogen.h",
-    "webgpu_implementation_impl_autogen.h",
-  ]
-  if (use_dawn) {
-    sources += [
+    configs += [ "//gpu:webgpu_implementation" ]
+    deps = [
+      ":client",
+      ":gles2_implementation",
+      ":webgpu_interface",
+      "//gpu/command_buffer/common:webgpu",
+      "//third_party/dawn/include/dawn:cpp_headers_gen",
+      "//third_party/dawn/src/dawn/wire",
+    ]
+    public_deps = [ "//third_party/dawn/include/dawn:headers" ]
+    sources = [
+      "webgpu_cmd_helper.cc",
+      "webgpu_cmd_helper.h",
+      "webgpu_cmd_helper_autogen.h",
+      "webgpu_export.h",
+      "webgpu_implementation.cc",
+      "webgpu_implementation.h",
+      "webgpu_implementation_autogen.h",
+      "webgpu_implementation_impl_autogen.h",
+      "webgpu_shared_image_access.cc",
+      "webgpu_shared_image_access.h",
       "dawn_client_memory_transfer_service.cc",
       "dawn_client_memory_transfer_service.h",
       "dawn_client_serializer.cc",

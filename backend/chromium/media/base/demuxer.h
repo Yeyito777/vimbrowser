@@ -27,7 +27,7 @@ class MediaTracks;
 
 // WARNING: These values are reported to metrics. Entries should not be
 // renumbered and numeric values should not be reused. When adding new entries,
-// also update media::mojom::RendererType & tools/metrics/histograms/enums.xml.
+// also update tools/metrics/histograms/enums.xml.
 enum class DemuxerType {
   kUnknownDemuxer = 0,
   kMockDemuxer = 1,
@@ -159,13 +159,6 @@ class MEDIA_EXPORT Demuxer : public MediaResource {
 
   // Returns the memory usage in bytes for the demuxer.
   virtual int64_t GetMemoryUsage() const = 0;
-
-  // Returns the container name to use for metrics.
-  // Implementations where this is not meaningful will return an empty value.
-  // Implementations that do provide values should always provide a value,
-  // returning CONTAINER_UNKNOWN in cases where the container is not known.
-  virtual std::optional<container_names::MediaContainerName>
-  GetContainerForMetrics() const = 0;
 
   // Ask the demuxer to switch the enabled track for the selected stream type.
   // `change_completed_cb` is fired after the appropriate stream changes are

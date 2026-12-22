@@ -5,8 +5,6 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_SHARED_IMAGE_BACKING_H_
 #define GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_SHARED_IMAGE_BACKING_H_
 
-#include <dawn/webgpu_cpp.h>
-
 #include <memory>
 #include <optional>
 
@@ -33,7 +31,11 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/gpu_memory_buffer_handle.h"
 #include "ui/gfx/native_pixmap.h"
+#include "ui/gl/buildflags.h"
 
+#if BUILDFLAG(USE_DAWN)
+#include <dawn/webgpu_cpp.h>
+#endif
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "gpu/vulkan/vulkan_device_queue.h"
@@ -61,8 +63,9 @@ class GLTexturePassthroughImageRepresentation;
 class SkiaGaneshImageRepresentation;
 class SkiaGraphiteImageRepresentation;
 class SkiaImageRepresentation;
+#if BUILDFLAG(USE_DAWN)
 class DawnImageRepresentation;
-class DawnBufferRepresentation;
+#endif  // BUILDFLAG(USE_DAWN)
 class LegacyOverlayImageRepresentation;
 class OverlayImageRepresentation;
 class MemoryImageRepresentation;
@@ -70,7 +73,6 @@ class RasterImageRepresentation;
 class MemoryTracker;
 class VideoImageRepresentation;
 class MemoryTypeTracker;
-class WebNNTensorRepresentation;
 
 // Forward declaration for SharedImageAccessStream, which is defined in
 // gpu/command_buffer/common/shared_image_usage.h.
@@ -84,8 +86,9 @@ struct AccessParams {
   ~AccessParams();
 
   scoped_refptr<SharedContextState> context_state = nullptr;
+#if BUILDFLAG(USE_DAWN)
   wgpu::Device wgpu_device = nullptr;
-  // Other context types can be added here in the future.
+#endif  // BUILDFLAG(USE_DAWN)
 };
 
 #if BUILDFLAG(ENABLE_VULKAN)
@@ -303,6 +306,7 @@ class GPU_GLES2_EXPORT SharedImageBacking {
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state);
+#if BUILDFLAG(USE_DAWN)
   virtual std::unique_ptr<DawnImageRepresentation> ProduceDawn(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
@@ -310,15 +314,7 @@ class GPU_GLES2_EXPORT SharedImageBacking {
       wgpu::BackendType backend_type,
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state);
-  virtual std::unique_ptr<DawnBufferRepresentation> ProduceDawnBuffer(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker,
-      const wgpu::Device& device,
-      wgpu::BackendType backend_type,
-      scoped_refptr<SharedContextState> context_state);
-  virtual std::unique_ptr<WebNNTensorRepresentation> ProduceWebNNTensor(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker);
+#endif  // BUILDFLAG(USE_DAWN)
   virtual std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker);

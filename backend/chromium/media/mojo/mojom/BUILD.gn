@@ -29,16 +29,13 @@ mojom("mojom") {
     "frame_interface_factory.mojom",
     "interface_factory.mojom",
     "key_system_support.mojom",
-    "media_metrics_provider.mojom",
     "media_player.mojom",
     "media_service.mojom",
     "output_protection.mojom",
-    "playback_events_recorder.mojom",
     "provision_fetcher.mojom",
     "video_decode_perf_history.mojom",
     "video_decode_stats_recorder.mojom",
     "video_decoder.mojom",
-    "watch_time_recorder.mojom",
     "webrtc_video_perf.mojom",
   ]
 
@@ -355,24 +352,6 @@ mojom("media_types") {
     {
       types = [
         {
-          mojom = "media.mojom.AudioPipelineInfo"
-          cpp = "::media::AudioPipelineInfo"
-        },
-        {
-          mojom = "media.mojom.PipelineStatistics"
-          cpp = "::media::PipelineStatistics"
-        },
-        {
-          mojom = "media.mojom.VideoPipelineInfo"
-          cpp = "::media::VideoPipelineInfo"
-        },
-      ]
-      traits_headers = [ "pipeline_status_mojom_traits.h" ]
-      traits_public_deps = [ "//media" ]
-    },
-    {
-      types = [
-        {
           mojom = "media.mojom.AutoPipInfo"
           cpp = "::media::PictureInPictureEventsInfo::AutoPipInfo"
         },
@@ -422,10 +401,6 @@ mojom("media_types") {
           mojom = "media.mojom.VideoDecoderType"
           cpp = "::media::VideoDecoderType"
         },
-        {
-          mojom = "media.mojom.WatchTimeKey"
-          cpp = "::media::WatchTimeKey"
-        },
       ]
       traits_headers = [ "//media/base/ipc/media_param_traits_macros.h" ]
       traits_public_deps = [ "//media/base/ipc" ]
@@ -439,23 +414,6 @@ mojom("media_types") {
       ]
       traits_headers = [ "status_mojom_traits.h" ]
       traits_public_deps = [ ":shared_mojom_traits" ]
-    },
-    {
-      types = [
-        {
-          mojom = "media.mojom.DemuxerType"
-          cpp = "::media::DemuxerType"
-        },
-        {
-          mojom = "media.mojom.RendererType"
-          cpp = "::media::RendererType"
-        },
-      ]
-      traits_headers = [ "media_types_enum_mojom_traits.h" ]
-      traits_public_deps = [
-        "//base",
-        "//media",
-      ]
     },
     {
       types = [

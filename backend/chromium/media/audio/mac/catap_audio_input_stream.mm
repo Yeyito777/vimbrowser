@@ -255,7 +255,6 @@ void ReportMismatchStatus(int total_callbacks_with_channel_count_mismatch,
 bool IsLoopbackDevice(const std::string& device_id) {
   return device_id == AudioDeviceDescription::kLoopbackInputDeviceId ||
          device_id == AudioDeviceDescription::kLoopbackWithMuteDeviceId ||
-         device_id == AudioDeviceDescription::kLoopbackWithMuteDeviceIdCast ||
          device_id == AudioDeviceDescription::kLoopbackWithoutChromeId ||
          device_id == AudioDeviceDescription::kLoopbackAllDevicesId ||
          AudioDeviceDescription::IsApplicationLoopbackDevice(device_id);
@@ -274,8 +273,7 @@ bool ExcludeChromeLoopback(const std::string& device_id) {
 }
 
 bool MuteLocalPlaybackLoopback(const std::string& device_id) {
-  return device_id == AudioDeviceDescription::kLoopbackWithMuteDeviceId ||
-         device_id == AudioDeviceDescription::kLoopbackWithMuteDeviceIdCast;
+  return device_id == AudioDeviceDescription::kLoopbackWithMuteDeviceId;
 }
 
 // Returns AudioDeviceID and Unique ID (UID) for default output device, or
@@ -572,8 +570,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
     [tap_description_ setMono:YES];
   }
   if (config_.mute_local_device) {
-    // device_id_ == AudioDeviceDescription::kLoopbackWithMuteDeviceId ||
-    //   device_id_ == AudioDeviceDescription::kLoopbackWithMuteDeviceIdCast) {
     //  No audio is sent to the hardware (e.g, speakers) while the audio is
     //  captured.
     [tap_description_ setMuteBehavior:CATapMuted];
