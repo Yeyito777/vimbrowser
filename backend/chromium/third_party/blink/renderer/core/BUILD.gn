@@ -238,6 +238,7 @@ if (vimbrowser_use_engine_pch) {
     configs += [ "//v8:external_startup_data" ]
     deps = [
       ":buildflags",
+      ":core_hot",
       "//base",
       "//cc",
       "//printing/mojom:mojom_blink",
