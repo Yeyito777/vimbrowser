@@ -125,12 +125,9 @@ EOF
 fi
 
 cat >> "${args_tmp}" <<'EOF'
-# Debloat: stop compiling code that is dead at runtime or developer-only.
-# Each line was measured with scripts/debloat-graph-stats.py; together they
-# remove ~1,155 of ~44,760 C/C++ compile actions from //cef:libcef. See
-# docs/debloat-build-config.md. Shared by Linux and macOS: the debloat removed
-# the code behind these features, so the macOS framework only links with them
-# off too. Put platform-neutral args here; Linux-only ones go above.
+# Linux and macOS share these settings. Both link against the reduced
+# desktop source tree. Keep Linux-only settings in the block above.
+# See docs/engine.md for the build graph and source filter checks.
 #
 # PDFium XFA forms: kPdfXfaSupport is FEATURE_DISABLED_BY_DEFAULT, so XFA is
 # compiled but never used. Ordinary PDF viewing/AcroForms/PDF JS are retained.
