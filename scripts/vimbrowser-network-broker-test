@@ -47,9 +47,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _cookies(self) -> dict[str, str]:
+        cookies = {}
+        for part in self.headers.get("Cookie", "").split(";"):
+            if "=" in part:
+                name, value = part.strip().split("=", 1)
+                cookies[name] = value
+        return cookies
+
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/binary":
+            # Verify the two fixture values on the next real request. The CLI
+            # cookie listing intentionally reports only names and attributes.
+            cookies = self._cookies()
+            if cookies.get("session") != "fresh" or cookies.get("broker_persisted") != "yes":
+                self._send(409, b"fixture cookie mismatch", "text/plain")
+                return
             self._send(200, BINARY_BODY, "application/octet-stream")
             return
         page = b"<!doctype html><meta charset=utf-8><title>broker-test</title>ready"
@@ -62,12 +76,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(200, b"template-ok", "text/plain; charset=utf-8")
             return
         if path == "/derived":
-            cookie = self.headers.get("Cookie", "")
-            cookies = {}
-            for part in cookie.split(";"):
-                if "=" in part:
-                    name, value = part.strip().split("=", 1)
-                    cookies[name] = value
+            cookies = self._cookies()
             result = {
                 "body": body.decode("utf-8"),
                 "session_cookie": cookies.get("session"),
@@ -264,11 +273,9 @@ fetch('/template', {
 
     cookies_a = json_run("cookies", "--profile-dir", str(PROFILE), str(tab_a))
     cookies_b = json_run("cookies", "--profile-dir", str(PROFILE), str(tab_b))
-    values_a = {row["name"]: row["value"] for row in cookies_a["cookies"]}
-    values_b = {row["name"]: row["value"] for row in cookies_b["cookies"]}
-    assert values_a["session"] == "fresh"
-    assert values_a["broker_persisted"] == "yes"
-    assert "session" not in values_b and "broker_persisted" not in values_b
+    expected = {"session", "broker_persisted"}
+    assert expected <= {row["name"] for row in cookies_a["cookies"]}
+    assert expected.isdisjoint(row["name"] for row in cookies_b["cookies"])
 
     binary_payload = {
         "version": 1,
@@ -282,6 +289,7 @@ fetch('/template', {
         "network-execute", "--profile-dir", str(PROFILE), "--timeout", "35",
         str(tab_a), stdin=json.dumps(binary_payload),
     )
+    assert binary_result["ok"] and binary_result["status"] == 200
     assert binary_result["body_utf8"] is None
     assert base64.b64decode(binary_result["body_base64"]) == BINARY_BODY
     assert binary_result["body_size"] == len(BINARY_BODY)

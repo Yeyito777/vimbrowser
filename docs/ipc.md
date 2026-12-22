@@ -648,6 +648,9 @@ as `inside_cross_process_frame`).
  "regions":{"element":{"x":20,"y":61,"w":300,"h":200},"frame":{"x":0,"y":0,"w":1726,"h":1022}}}
 ```
 
+The CLI keeps clicks within the element. A drag can move within the frame
+after the press. Use `--element-bound` to keep the whole drag on one element.
+
 `pointer-gesture <tabid> {"version":1,"handle":"ph1_...","bound":"element"|"frame","steps":[...]}`
 consumes the handle and sends one left-button gesture. Steps are
 `{"type":"move|down|up","x":X,"y":Y,"delay_ms":0..5000}` with the shape

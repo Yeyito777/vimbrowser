@@ -79,7 +79,11 @@ the production GN root. Run it with exclusive access to that output. Set
 `CHROMIUM_BUILD_DIR` if using a directory other than `Release_GN_x64`.
 Set `VIMBROWSER_SYNC_REFERENCE` to an older release directory containing
 `vimbrowser` with periodic sync support to include the on-disk migration test.
-The CLI upload test runs when `VIMBROWSER_CLI` is set.
+Setting `VIMBROWSER_CLI` runs the file chooser and trusted pointer tests on
+private X displays. Use a CLI with `pointer --element-bound` support.
+With the desktop `xenv` tool available, also run
+`scripts/vimbrowser-key-regression --binary build-source/Release/vimbrowser`
+to exercise native window focus, the sidebar, hints and shortcuts.
 
 For end-to-end measurements, keep the machine idle and use the same display,
 binary packaging, locale and hardware for both builds. The workload alternates

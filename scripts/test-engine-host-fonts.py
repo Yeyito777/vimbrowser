@@ -92,6 +92,8 @@ def build_probe(build, tmp):
     source = tmp / "source"
     shutil.copytree(ROOT / "src", source / "src")
     shutil.copy2(ROOT / "CMakeLists.txt", source)
+    (source / "scripts").mkdir()
+    shutil.copy2(ROOT / "scripts/vimbrowser-ipc", source / "scripts")
     ipc = source / "src/browser_window_ipc.cc"
     text = ipc.read_text()
     marker = "std::string BrowserWindow::HandleSyncIpcCommand("

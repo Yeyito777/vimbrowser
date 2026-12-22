@@ -331,8 +331,9 @@ and profile only. Requires `xenv`, `vimbrowser-cli`, Python and Pillow.
 - `Escape` from insert mode enters regular Vim normal mode when a page text
   control is focused; without a focused editable it returns directly to
   website-normal mode. A second `Escape` leaves regular normal mode.
-- when a page text field receives focus, including via native hints, web mode
-  automatically enters insert mode so typing can start immediately
+- on desktop, following a native hint to a text field enters insert mode.
+  Mouse, Tab, autofocus and page scripts leave the current mode alone.
+  Press `i` to start typing in those cases.
 - left qutebrowser-style tab sidebar
 - bottom qutebrowser-style command line while command mode is active
 - command-line editing is insert-only and `Escape` dismisses the command line in

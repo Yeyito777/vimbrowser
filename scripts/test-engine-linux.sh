@@ -53,6 +53,7 @@ shell_test() {
 }
 
 run ctest --test-dir "$build" --output-on-failure --no-tests=error
+run python3 tests/runtime_sync_test.py
 private_display bash -c 'SMOKE_DISPLAY=$DISPLAY exec scripts/smoke-test.sh "$@"' _ "$build" "$artifacts"
 shell_test frames --require-bfcache
 shell_test registry --frames 256
@@ -62,8 +63,10 @@ shell_test sidebar --samples 5
 shell_test sidebar --samples 1 --scale 1.25
 if [[ -n ${VIMBROWSER_CLI:-} ]]; then
   run python3 tests/upload_file_e2e.py --xvfb --binary "$binary" --cli "$VIMBROWSER_CLI"
+  private_display env VIMBROWSER_E2E_NESTED_X11=1 python3 tests/pointer_input_e2e.py \
+    --binary "$binary" --cli "$VIMBROWSER_CLI"
 else
-  echo "Skipping CLI upload tests. Set VIMBROWSER_CLI to the vimbrowser-cli executable."
+  echo "Skipping upload and pointer tests. Set VIMBROWSER_CLI to the vimbrowser-cli executable."
 fi
 shell_test loader --restart-network
 shell_test network --wrap
