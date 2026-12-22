@@ -18,3 +18,18 @@ group("vimbrowser") {
     ]
   }
 }
+
+# Opt in with --root-pattern=//:vimbrowser_mojo_check. The production root
+# never pulls this executable or its dependencies into the shipping library.
+executable("vimbrowser_mojo_check") {
+  testonly = true
+  sources = [ "vimbrowser_mojo_check.cc" ]
+  deps = [
+    "//base",
+    "//mojo/core/embedder",
+    "//mojo/public/c/system",
+    "//mojo/public/cpp/bindings",
+    "//mojo/public/cpp/system",
+    "//mojo/public/mojom/base",
+  ]
+}
