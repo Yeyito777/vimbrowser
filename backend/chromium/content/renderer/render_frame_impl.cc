@@ -2904,12 +2904,13 @@ void RenderFrameImpl::CommitNavigationWithParams(
     navigation_params->service_worker_network_provider =
         ServiceWorkerNetworkProviderForFrame::CreateInvalidInstance();
   } else {
+    // The provider holds a reference on this sequence until a controller
+    // needs a fallback. Its worker handoff clones the factories then,
+    // excluding one-shot overrides and including any factory updates.
     navigation_params->service_worker_network_provider =
         ServiceWorkerNetworkProviderForFrame::Create(
             this, std::move(container_info),
-            std::move(controller_service_worker_info),
-            network::SharedURLLoaderFactory::Create(
-                new_loader_factories->Clone()));
+            std::move(controller_service_worker_info), new_loader_factories);
   }
 
   DCHECK(!pending_loader_factories_);

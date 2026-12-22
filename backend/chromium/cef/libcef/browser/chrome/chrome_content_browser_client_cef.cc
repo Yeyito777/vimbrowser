@@ -409,54 +409,35 @@ void ChromeContentBrowserClientCef::WillCreateURLLoaderFactory(
     return;
   }
 
-  // Based on content/browser/devtools/devtools_instrumentation.cc
-  // WillCreateURLLoaderFactoryParams::Run.
-  network::mojom::URLLoaderFactoryOverridePtr cef_override(
-      network::mojom::URLLoaderFactoryOverride::New());
-  // If caller passed some existing overrides, use those.
-  // Otherwise, use our local var, then if handlers actually
-  // decide to intercept, move it to |factory_override|.
-  network::mojom::URLLoaderFactoryOverridePtr* handler_override =
-      factory_override && *factory_override ? factory_override : &cef_override;
-  network::mojom::URLLoaderFactoryOverride* intercepting_factory =
-      handler_override->get();
-
-  // If we're the first interceptor to install an override, make a
-  // remote/receiver pair, then handle this similarly to appending
-  // a proxy to existing override.
-  if (!intercepting_factory->overriding_factory) {
-    DCHECK(!intercepting_factory->overridden_factory_receiver);
-    intercepting_factory->overridden_factory_receiver =
-        intercepting_factory->overriding_factory
-            .InitWithNewPipeAndPassReceiver();
-  }
-
-  // TODO(chrome): Is it necessary to proxy |header_client| callbacks?
+  // A network-bound WebContents can replace the inner factory. Always
+  // collect that override separately from the outer CEF request proxy,
+  // including for callers that provide only a single-layer builder.
+  // Ordinary factories need no inner pipe or network-service receiver.
+  network::mojom::URLLoaderFactoryOverridePtr local_override;
+  auto* override_slot = factory_override && *factory_override
+                            ? factory_override
+                            : &local_override;
   ChromeContentBrowserClient::WillCreateURLLoaderFactory(
       browser_context, frame, render_process_id, type, request_initiator,
       isolation_info, navigation_id, ukm_source_id, factory_builder,
       /*header_client=*/nullptr, bypass_redirect_checks, disable_secure_dns,
-      handler_override, navigation_response_task_runner);
+      override_slot, navigation_response_task_runner);
 
-  DCHECK(intercepting_factory->overriding_factory);
-  DCHECK(intercepting_factory->overridden_factory_receiver);
-  if (!factory_override) {
-    // Not a subresource navigation, so just override the target receiver.
-    auto [receiver, remote] = factory_builder.Append();
-    mojo::FusePipes(std::move(receiver),
-                    std::move(cef_override->overriding_factory));
-    mojo::FusePipes(std::move(cef_override->overridden_factory_receiver),
-                    std::move(remote));
-  } else if (!*factory_override) {
-    // No other overrides, so just returns ours as is.
-    *factory_override = network::mojom::URLLoaderFactoryOverride::New(
-        std::move(cef_override->overriding_factory),
-        std::move(cef_override->overridden_factory_receiver), false);
+  if (local_override) {
+    CHECK(local_override->overriding_factory);
+    CHECK(local_override->overridden_factory_receiver);
+    if (factory_override) {
+      // Keep normal scheme checks on the outer CORS factory.
+      local_override->skip_cors_enabled_scheme_check = false;
+      *factory_override = std::move(local_override);
+    } else {
+      auto [receiver, remote] = factory_builder.Append();
+      mojo::FusePipes(std::move(receiver),
+                      std::move(local_override->overriding_factory));
+      mojo::FusePipes(std::move(local_override->overridden_factory_receiver),
+                      std::move(remote));
+    }
   }
-  // ... else things are already taken care of, as handler_override was
-  // pointing to factory override and we've done all magic in-place.
-  DCHECK(!cef_override->overriding_factory);
-  DCHECK(!cef_override->overridden_factory_receiver);
 
   auto request_handler = net_service::CreateInterceptedRequestHandler(
       browser_context, frame, render_process_id,

@@ -4,6 +4,8 @@
 Linux, Xvfb, python3-websocket. Stays on local origins and fake media devices.
 Run python3 tests/engine_registry_test.py build-ci/Release/vimbrowser
 or add --compare /path/to/reference/vimbrowser --pairs 7 for paired samples.
+--kind empty isolates the inherited initial document. srcdoc and http create
+browser-committed documents. --hidden separates them from visible painting.
 """
 import argparse
 import http.server
@@ -91,14 +93,19 @@ async function denied() {
     document.body.append(f);
   });
 }
-async function makeFrames(n) {
+async function makeFrames(n, kind = "srcdoc") {
   const start = performance.now();
   const group = document.createDocumentFragment();
   const jobs = Array.from({length:n},(_,i) => new Promise((resolve,reject) => {
     const f = document.createElement("iframe");
-    f.srcdoc = "<p>" + i;
-    f.onload = () => f.contentDocument.body.innerText.trim() == String(i) ?
-                             resolve() : reject(Error("bad frame "+i));
+    if (kind === "srcdoc") f.srcdoc = "<p>" + i;
+    if (kind === "http") f.src = "/leaf/" + i;
+    f.onload = () => {
+      const doc = f.contentDocument;
+      const ok = kind === "empty" ? doc?.URL === "about:blank" :
+                 doc?.body?.textContent.trim() === String(i);
+      if (ok) resolve(); else reject(Error("bad frame "+i));
+    };
     group.appendChild(f);
   }));
   document.body.append(group);
@@ -114,11 +121,14 @@ class Page(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        content = PAGE
+        if self.path.startswith("/leaf/") and self.path[6:].isdigit():
+            content = ("<p>" + self.path[6:]).encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
-        self.send_header("Content-Length", str(len(PAGE)))
+        self.send_header("Content-Length", str(len(content)))
         self.end_headers()
-        self.wfile.write(PAGE)
+        self.wfile.write(content)
 
 
 def result(b, tab, expression):
@@ -162,17 +172,20 @@ def ready(b, tab):
                  "local document")
 
 
-def run(exe, url, count, services):
+def run(exe, url, count, services, kind, hidden):
     flags = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
     with launch(exe, url=url, switches=flags) as b:
         tab = b.json("tabs")["active_tabid"]
         ready(b, tab)
         # Warm IPC, page creation and the first dispatch before counting.
-        assert result(b, tab, "makeFrames(2)")["count"] == 2
+        if hidden:
+            b.js(tab, "document.head.appendChild(document.createElement('style'))"
+                      ".textContent='iframe{display:none}';true")
+        assert result(b, tab, f"makeFrames(2,'{kind}')")["count"] == 2
         b.js(tab, "document.body.replaceChildren();true")
         until(lambda: b.js(tab, "window.length===0"), "warm frames detached")
         before = private_memory(b)
-        d = result(b, tab, f"makeFrames({count})")
+        d = result(b, tab, f"makeFrames({count},'{kind}')")
         assert d["count"] == count, d
         after = private_memory(b)
         b.js(tab, "document.body.replaceChildren();true")
@@ -195,7 +208,11 @@ def main():
     ap.add_argument("--compare")
     ap.add_argument("--frames", type=int, choices=range(2, 801), metavar="N", default=256)
     ap.add_argument("--pairs", type=int, default=1)
+    ap.add_argument("--kind", choices=("empty", "srcdoc", "http"), default="srcdoc")
+    ap.add_argument("--hidden", action="store_true")
     args = ap.parse_args()
+    if args.pairs < 1:
+        ap.error("--pairs must be positive")
     order = [("reference", args.compare), ("candidate", args.binary)] if args.compare else [
         ("candidate", args.binary)]
     samples = {name: [] for name, _ in order}
@@ -205,15 +222,16 @@ def main():
         try:
             for i in range(args.pairs):
                 for name, exe in order:
-                    d = run(exe, f"http://127.0.0.1:{server.server_port}", args.frames, i == 0)
+                    d = run(exe, f"http://127.0.0.1:{server.server_port}", args.frames,
+                            i == 0, args.kind, args.hidden)
                     samples[name].append(d)
-                    print(json.dumps({"run": i, "name": name, **d}), flush=True)
+                    print(json.dumps({"run": i, "name": name, "kind": args.kind, **d}), flush=True)
                 order.reverse()
         finally:
             server.shutdown()
             worker.join()
     for name, rows in samples.items():
-        print(json.dumps({"median": name, **{
+        print(json.dumps({"median": name, "kind": args.kind, "hidden": args.hidden, **{
             k: statistics.median(r[k] for r in rows) for k in rows[0]}}))
 
 

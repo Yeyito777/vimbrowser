@@ -12792,13 +12792,13 @@ void RenderFrameHostImpl::CommitNavigation(
     scoped_refptr<network::SharedURLLoaderFactory>
         subresource_proxying_factory_bundle;
     if (subresource_loader_factories) {
-      // Clone the factory bundle for prefetch.
+      // Keep the bound bundle on this sequence for prefetch and keepalive.
+      // Only the renderer needs a separate set of endpoints.
       auto bundle = base::MakeRefCounted<blink::URLLoaderFactoryBundle>(
           std::move(subresource_loader_factories));
       subresource_loader_factories = CloneFactoryBundle(bundle);
 
-      subresource_proxying_factory_bundle =
-          network::SharedURLLoaderFactory::Create(CloneFactoryBundle(bundle));
+      subresource_proxying_factory_bundle = std::move(bundle);
     }
 
     // Set up the subresource loader factory to be passed to the renderer. It is
