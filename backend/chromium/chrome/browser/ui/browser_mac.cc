@@ -58,10 +58,4 @@ void OpenBookmarkManagerWindow(Profile* profile) {
   browser->window()->Show();
 }
 
-void OpenExtensionsWindow(Profile* profile) {
-  Browser* browser = Browser::Create(Browser::CreateParams(profile, true));
-  ShowExtensions(browser);
-  browser->window()->Show();
-}
-
 }  // namespace chrome

@@ -6,6 +6,7 @@
 
 #include <cerrno>
 #include <fcntl.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -65,3 +66,23 @@ inline int PipeCloseOnExec(int fds[2]) {
   return pipe2(fds, O_CLOEXEC);
 #endif
 }
+
+// Whether a stream peer closed both directions. A peer that only finished
+// sending still waits for its answer. Linux raises POLLHUP for a full close
+// alone and reports it unasked. Darwin also raises it for a write half-close,
+// and only when some event is requested; there, only a full close detaches the
+// peer address.
+#if defined(__APPLE__)
+inline constexpr short kIdlePeerEvents = POLLHUP;
+inline bool PeerClosed(int fd, short revents) {
+  sockaddr_storage peer;
+  socklen_t size = sizeof(peer);
+  return (revents & (POLLERR | POLLNVAL)) ||
+         getpeername(fd, reinterpret_cast<sockaddr*>(&peer), &size) != 0;
+}
+#else
+inline constexpr short kIdlePeerEvents = 0;
+inline bool PeerClosed(int, short revents) {
+  return revents & (POLLHUP | POLLERR | POLLNVAL);
+}
+#endif
