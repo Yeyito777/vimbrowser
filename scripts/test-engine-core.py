@@ -22,8 +22,11 @@ older builds) are not included in these measurements.
 
 For a fresh process per population, use --population with python3-psutil.
 This adds renderer USS and PSS in bytes to both snapshots. Compare medians
-over alternating pairs. "inbox" and "textflow" use visible rows, the other modes use
---rows hidden elements each.
+over alternating pairs. "inbox", "textflow", "gridcards", "widegrid" and "subgrid" use
+visible rows, the other modes use --rows hidden elements each. Try --rows 1000
+for the dashboard and nested subgrid tests. The latter test includes live
+named area changes and repeated grid reinsertion. After each cycle, it checks
+weak references and DOM counts after GC and records the renderer footprint.
 
   xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --population mixed --rows 100000
 """
@@ -439,8 +442,14 @@ def test(ws, args, env, browser_pid):
         out = {'empty': snapshot()}
         before = renderer_memory(browser_pid)
         builder = {'inbox': 'inbox', 'textflow': 'textFlow'}.get(kind)
-        visible = builder is not None
-        duration = js(f'{builder}({args.rows})' if visible else f'populate("{kind}",{args.rows})')
+        panels = kind in ('gridcards', 'widegrid', 'subgrid')
+        visible = builder is not None or panels
+        if kind == 'widegrid':
+            duration = js(f'wideGrid({args.rows})')
+        elif panels:
+            duration = js(f'gridPanels({args.rows},{json.dumps(kind == "subgrid")})')
+        else:
+            duration = js(f'{builder}({args.rows})' if visible else f'populate("{kind}",{args.rows})')
         out[kind] = snapshot(visible)
         after = renderer_memory(browser_pid)
         if before.keys() != after.keys():
@@ -450,6 +459,32 @@ def test(ws, args, env, browser_pid):
             out[case]['uss'] = sum(info.uss for info in processes.values())
             out[case]['pss'] = sum(info.pss for info in processes.values())
         out[kind]['create_ms'] = duration
+        if panels:
+            times, metrics = js('gridChanges()')
+            out['gridChanges'] = snapshot(True)
+            out['gridChanges']['resize_ms'] = statistics.median(times)
+            out['gridChanges']['geometry'] = metrics
+            metrics = js('gridEdges()')
+            out['gridEdges'] = snapshot(True)
+            out['gridEdges']['geometry'] = metrics
+            if kind == 'subgrid':
+                for cycle in range(3):
+                    metrics = js('gridLifetime()')
+                    sample = snapshot()
+                    if js('gridRefs.some(ref => ref.deref() !== undefined)'):
+                        raise AssertionError('removed subgrid still reachable after GC')
+                    processes = renderer_memory(browser_pid)
+                    if before.keys() != processes.keys():
+                        raise RuntimeError('renderers changed during subgrid removal')
+                    sample['uss'] = sum(info.uss for info in processes.values())
+                    sample['pss'] = sum(info.pss for info in processes.values())
+                    if cycle:
+                        first = out['reinsert0']
+                        if metrics != first['geometry'] or sample['dom'] != first['dom']:
+                            raise AssertionError('inconsistent subgrid geometry or retained nodes')
+                    else:
+                        sample['geometry'] = metrics
+                    out[f'reinsert{cycle}'] = sample
         if kind == 'textflow':
             times, metrics = js('reflow()')
             out['reflow'] = snapshot(True)
@@ -596,7 +631,9 @@ def main():
     mode.add_argument('--shader-off', action='store_true')
     mode.add_argument('--dom', action='store_true')
     mode.add_argument('--churn', action='store_true')
-    mode.add_argument('--population', choices=('bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow'))
+    mode.add_argument('--population', choices=(
+        'bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow',
+        'gridcards', 'widegrid', 'subgrid'))
     args = parser.parse_args()
     if args.rows < 1:
         parser.error('--rows must be positive')
