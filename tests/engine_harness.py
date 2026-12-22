@@ -1,4 +1,7 @@
-"""Isolated Linux shell for engine checks. No default IPC path or live display."""
+"""Isolated shell for engine checks. No default IPC path or live display.
+
+Linux uses a private Xvfb. On macOS the window is never shown or activated.
+"""
 
 import base64
 from contextlib import contextmanager, nullcontext
@@ -10,9 +13,12 @@ import select
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
+
+MAC = sys.platform == "darwin"
 
 
 def until(probe, why, timeout=12):
@@ -28,6 +34,9 @@ def until(probe, why, timeout=12):
 
 @contextmanager
 def isolated_display():
+    if MAC:
+        yield None
+        return
     with tempfile.TemporaryFile() as log:
         # Xvfb allocates a free display and signals when it's accepting clients.
         read, write = os.pipe()
@@ -105,6 +114,10 @@ class Browser:
 
     def close_window(self):
         """Allow the shell to save its state and CEF to flush all contexts."""
+        if MAC:
+            self.process.terminate()
+            assert self.process.wait(timeout=18) == 0, self.process.returncode
+            return
         from Xlib import X, display, protocol
         x = display.Display(self.display)
         try:
@@ -126,7 +139,10 @@ class Browser:
             x.close()
 
     def memory(self):
-        """Proportional resident memory, without double-counting shared pages."""
+        """Proportional resident memory, without double-counting shared pages.
+
+        macOS only offers plain resident memory, reported as rss instead.
+        """
         import psutil
         # Linux zygote children can inherit the parent command line, so
         # classify by Chromium's own PIDs and restrict PSS to this test tree.
@@ -137,7 +153,7 @@ class Browser:
         for proc in [root, *root.children(recursive=True)]:
             try:
                 is_renderer = proc.pid in renderer_pids
-                amount = proc.memory_full_info().pss
+                amount = proc.memory_info().rss if MAC else proc.memory_full_info().pss
             except (psutil.NoSuchProcess, ProcessLookupError):
                 continue
             pss += amount
@@ -146,8 +162,9 @@ class Browser:
                 renderers += 1
                 renderer_pss += amount
         assert renderers and renderer_pss, info
-        return dict(pss_kib=pss // 1024, processes=processes, renderers=renderers,
-                    renderer_pss_kib=renderer_pss // 1024)
+        kind = "rss" if MAC else "pss"
+        return {f"{kind}_kib": pss // 1024, "processes": processes, "renderers": renderers,
+                f"renderer_{kind}_kib": renderer_pss // 1024}
 
 
 @contextmanager
@@ -155,13 +172,15 @@ def launch(binary, *, state="", url=None, fixture=None, switches=()):
     binary = Path(binary).resolve(strict=True)
     resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
     directory = (nullcontext(fixture) if fixture is not None else
-                 tempfile.TemporaryDirectory(prefix="vb-engine-"))
+                 tempfile.TemporaryDirectory(prefix="vb-engine-", dir="/tmp" if MAC else None,
+                                             ignore_cleanup_errors=MAC))
     with directory as tmp, isolated_display() as display:
         profile = Path(tmp)
         if state:
             (profile / "state").write_text(state)
         port = unused_port()
-        env = dict(os.environ, DISPLAY=display, VIMBROWSER_PROFILE_DIR=tmp,
+        shown = {"VIMBROWSER_TEST_NO_ACTIVATE": "1"} if MAC else {"DISPLAY": display}
+        env = dict(os.environ, **shown, VIMBROWSER_PROFILE_DIR=tmp,
                    VIMBROWSER_IPC=f"{tmp}/ipc.sock", VIMBROWSER_STATE_PATH=f"{tmp}/state",
                    VIMBROWSER_DWM_SAVE_ARGV="off", XDG_CONFIG_HOME=f"{tmp}/xdg")
         args = [str(binary), f"--profile-dir={tmp}", "--disable-gpu",
@@ -183,7 +202,6 @@ def launch(binary, *, state="", url=None, fixture=None, switches=()):
                 browser.start_ms = round((time.monotonic() - start) * 1000, 2)
                 yield browser
             except Exception:
-                import sys
                 print((profile / "browser.log").read_text(errors="replace")[-2000:],
                       file=sys.stderr)
                 raise

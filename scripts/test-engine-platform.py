@@ -815,6 +815,8 @@ def measure_renderer(page, evaluate, server):
 
 
 def report_feature_memory(browser):
+    if not Path('/proc/self/smaps_rollup').exists():
+        return  # Linux only
     # Sample stable processes only. The 256-KiB mapping on the old build is
     # shared by the browser and its renderer children. PSS divides those pages
     # between mappers, unlike RSS. Linux zygote argv may omit launch switches.
