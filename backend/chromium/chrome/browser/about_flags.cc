@@ -190,7 +190,6 @@
 #include "chrome/browser/component_updater/iwa_key_distribution_component_installer.h"
 #include "chrome/browser/media/router/media_router_feature.h"
 #include "chrome/browser/ui/tabs/features.h"
-#include "chrome/browser/web_applications/preinstalled_app_install_features.h"
 
 
 #if BUILDFLAG(IS_MAC)
