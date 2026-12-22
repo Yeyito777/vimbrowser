@@ -28,6 +28,7 @@
 #include "chrome/common/mac/app_shim.mojom.h"
 #include "chrome/services/mac_notifications/public/mojom/mac_notifications.mojom.h"
 #include "components/webapps/common/web_app_id.h"
+#include "mojo/public/cpp/bindings/receiver_set.h"
 
 class Profile;
 class ProfileManager;
