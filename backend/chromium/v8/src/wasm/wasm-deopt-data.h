@@ -8,6 +8,8 @@
 #error This header should only be included if WebAssembly is enabled.
 #endif  // !V8_ENABLE_WEBASSEMBLY
 
+#include <vector>
+
 #include "src/base/memory.h"
 #include "src/utils/utils.h"
 #include "src/wasm/baseline/liftoff-varstate.h"

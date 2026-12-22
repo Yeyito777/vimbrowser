@@ -8,6 +8,7 @@
 
 #include "src/base/bounds.h"
 #include "src/base/iterator.h"
+#include "src/base/numerics/safe_conversions.h"
 #include "src/codegen/assembler-inl.h"
 #include "src/codegen/macro-assembler-inl.h"
 #include "src/codegen/optimized-compilation-info.h"
@@ -1018,11 +1019,13 @@ Handle<DeoptimizationData> CodeGenerator::GenerateDeoptimizationData() {
   }
   data->SetProtectedLiteralArray(*protected_literals);
 
-  const uint32_t deopt_literals_len =
-      static_cast<uint32_t>(deoptimization_literals_.size());
+  // This range walk visits the entire list. Check the count against the
+  // signed index type before allocating the destination array.
+  const int deopt_literals_len =
+      base::checked_cast<int>(deoptimization_literals_.size());
   DirectHandle<DeoptimizationLiteralArray> literals =
       isolate()->factory()->NewDeoptimizationLiteralArray(deopt_literals_len);
-  uint32_t literal_index = 0;
+  int literal_index = 0;
   for (const auto& literal : deoptimization_literals_) {
     DirectHandle<Object> object = literal.Reify(isolate());
     CHECK(!object.is_null());
@@ -1111,7 +1114,8 @@ base::OwnedVector<uint8_t> CodeGenerator::GenerateWasmDeoptimizationData() {
   DCHECK_EQ(literals.size(), deoptimization_literals_.size());
   size_t literal_index = 0;
   for (const auto& literal : deoptimization_literals_) {
-    DCHECK_EQ(literals[literal_index++], literal);
+    DCHECK_EQ(literals[literal_index], literal);
+    ++literal_index;
   }
 #endif
   return result;

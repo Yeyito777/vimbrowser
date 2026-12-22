@@ -6,6 +6,10 @@ Linux, python3-websocket and an X display are required. Example:
 Add --ignition for a generated controller bundle, first DOM events, debug
 coverage and large bytecode tests instead of worker scaling. Use --strings
 for worker property dictionaries and transient allocation pressure.
+For a focused trace of synchronous JS tier-up, lazy deoptimization, forced
+GC and Wasm target changes, run --codegen turbofan or --codegen maglev.
+These runs report trace counts and peak bytes used in individual compiler
+zones. Use normal runs to measure latency without tracing overhead.
 Use the same host with no concurrent build for both revisions. Each run gets
 a new process and empty disk profile. The OS file cache is not flushed.
 With --baseline, run paired samples in alternating order. Times include CDP
@@ -602,23 +606,52 @@ function wasmTargets() {
   check(run(41)===42);
 }
 
-// Ensure the PC cursor crosses multiple safepoint chunks. Keep the calls
-// polymorphic and change the return type at the last call on the cold edge.
+// Cross multiple safepoint chunks and keep the calls polymorphic. Mutate a
+// prototype on the last callback while the optimized frame is suspended.
+// The resumed frame must see the new value and must not replay any call.
 function safepoints() {
   const count = 320;
   const body = Array.from({length:count}, (_,i) => "s += cb(" + i + ");").join("");
-  const run = new Function("cb", "let s = 0;" + body + "return s;");
+  const proto = {n: 1};
+  const run = new Function("cell",
+    "return function patchSafepoints(cb) {let s = cell.n;" + body +
+    "return s + cell.n;}")(Object.create(proto));
   const targets = Array.from({length:6}, (_,i) => new Function("x", "return x+" + i));
   const expected = count*(count-1)/2;
   for (let i = 0; i < 12000; ++i) {
     const k = i%targets.length;
-    check(run(targets[k]) === expected + count*k);
+    check(run(targets[k]) === 2 + expected + count*k);
   }
+  let calls = 0;
   check(run(x => {
-    if (x !== count-1) return x;
+    check(x === calls++);
+    if (x === count-1) {
+      proto.n = 42;
+      if (typeof gc === "function") gc();
+    }
+    return x;
+  }) === 1 + expected + 42);
+  check(calls === count);
+  check(run(x => x === count-1 ? "last" : x) === (42+expected-count+1) + "last42");
+}
+
+// Force reification of a long list of distinct numeric literals. The
+// cold call returns to a frame that still needs every value in order.
+function literalSlots() {
+  const names = Array.from({length: 320}, (_,i) => "slot" + i);
+  const slots = names.map((name,i) => name + "=" + (i+0.25)).join(",");
+  const proto = {n: 0};
+  const run = new Function("cell", "return function restoreSlots(read) {const " +
+    slots + "; if (read() !== cell.n) return [" + names.join(",") +
+    "]; return slot0;}")(Object.create(proto));
+  const readers = Array.from({length:6}, (_,i) => new Function("return 0; //" + i));
+  for (let i = 0; i < 12000; ++i) check(run(readers[i%readers.length]) === 0.25);
+  const result = run(() => {
+    proto.n = 1;
     if (typeof gc === "function") gc();
-    return "last";
-  }) === (expected-count+1) + "last");
+    return 0;
+  });
+  check(result.length === names.length && result.every((value,i) => value === i+0.25));
 }
 async function boundaries() {
   // Parser constants must have canonical identities in both source encodings.
@@ -741,7 +774,7 @@ def measure_ignition(client, browser):
     client.call("HeapProfiler.collectGarbage")
     client.evaluate("verifyMixed(); boundaries()")
     client.evaluate("liveness(); registerPressure(); deoptState()")
-    client.evaluate("wasmTargets(); safepoints()")
+    client.evaluate("wasmTargets(); safepoints(); literalSlots()")
     return out
 
 
@@ -894,10 +927,10 @@ def measure_strings(client, browser, workers):
     return out
 
 
-def run(release, workers, ignition, strings=False):
+def run(release, workers, ignition, strings=False, *, codegen=None, log=subprocess.DEVNULL):
     with tempfile.TemporaryDirectory(prefix="vb-v8-") as tmp:
         page = Path(tmp) / "bench.html"
-        page.write_text(ignition_page() if ignition else PAGE)
+        page.write_text(ignition_page() if ignition or codegen else PAGE)
         if ignition:
             (Path(tmp) / "mixed.js").write_text(mixed_script())
         with socket.socket() as sock:
@@ -905,15 +938,29 @@ def run(release, workers, ignition, strings=False):
             port = sock.getsockname()[1]
         env = dict(os.environ, VIMBROWSER_PROFILE_DIR=tmp, XDG_CONFIG_HOME=tmp,
                    VIMBROWSER_IPC=tmp+"/ipc.sock")
+        cmd = ["./vimbrowser", "--disable-gpu", "--profile-dir="+tmp,
+               f"--remote-debugging-port={port}"]
+        if codegen:
+            tier = ("--no-maglev --invocation-count-for-turbofan=500"
+                    if codegen == "turbofan" else
+                    "--max-opt=2 --invocation-count-for-maglev=500")
+            cmd.append("--js-flags=--no-concurrent-recompilation --no-concurrent-osr "
+                       "--turbo-verify-allocation --trace-deopt --expose-gc "
+                       "--trace-zone-stats --zone-stats-tolerance=1 "
+                       "--wasm-tiering-budget=1000 " + tier)
         start = time.monotonic()
-        proc = subprocess.Popen(["./vimbrowser", "--disable-gpu", "--profile-dir="+tmp,
-                                 f"--remote-debugging-port={port}", page.as_uri()],
-                                cwd=release, start_new_session=True, env=env,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc = subprocess.Popen([*cmd, page.as_uri()], cwd=release,
+                                start_new_session=True, env=env,
+                                stdout=log, stderr=log)
         try:
             client = connect(proc, port, page.as_uri())
             startup = (time.monotonic()-start)*1000
             try:
+                if codegen:
+                    client.evaluate('check(typeof gc === "function"); safepoints()')
+                    client.evaluate("literalSlots(); deoptState(); registerPressure()")
+                    client.evaluate("liveness(); wasmTargets()")
+                    return {}
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version",
                                             timeout=2) as f:
                     browser = CDP(json.load(f)["webSocketDebuggerUrl"])
@@ -942,6 +989,46 @@ def run(release, workers, ignition, strings=False):
             proc.wait(timeout=3)
 
 
+def verify_codegen(release, tier):
+    expected = "<Code TURBOFAN_JS>" if tier == "turbofan" else "<Code MAGLEV>"
+    peaks = dict.fromkeys(("instruction-zone", "register-allocation-zone",
+                           "codegen-zone", "maglev-compilation-job-zone"), 0)
+    lazy = slots = wasm = 0
+    with tempfile.TemporaryFile() as trace:
+        run(release, 0, False, codegen=tier, log=trace)
+        trace.seek(0)
+        for raw in trace:
+            line = raw.decode(errors="replace")
+            if "kind: deopt-lazy," in line and "JSFunction patchSafepoints " in line:
+                if expected not in line:
+                    raise RuntimeError(f"Unexpected tier for lazy deopt: {line}")
+                lazy += 1
+            if "kind: deopt-lazy," in line and "JSFunction restoreSlots " in line:
+                slots += 1
+            if "type: Wasm): begin. deoptimizing wasm-function[2]" in line:
+                wasm += 1
+            if not line.startswith('{"type": "v8-zone-trace"'):
+                continue
+            try:
+                zones = json.loads(line)["stats"]["zones"]
+            except json.JSONDecodeError:
+                # Output from multiple processes may interleave.
+                continue
+            for zone in zones:
+                name = zone["name"]
+                if name in peaks:
+                    peaks[name] = max(peaks[name], zone["used"])
+    if not lazy:
+        raise RuntimeError(f"No {tier} lazy deopt seen in patchSafepoints")
+    key = "codegen-zone" if tier == "turbofan" else "maglev-compilation-job-zone"
+    if not peaks[key]:
+        raise RuntimeError(f"No {key} trace recorded")
+    # Wasm tier-up runs in the background and may finish after the table
+    # changes. Report observed deopts separately from the result checks.
+    return dict(lazy_deopts=lazy, literal_deopts=slots, wasm_deopts=wasm,
+                **{name + "_peak_B": value for name, value in peaks.items()})
+
+
 def summarize(release, raw):
     median = {key: statistics.median(r[key] for r in raw) for key in raw[0]}
     mad = {key: statistics.median(abs(r[key] - value) for r in raw)
@@ -960,6 +1047,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--ignition", action="store_true")
     mode.add_argument("--strings", action="store_true")
+    mode.add_argument("--codegen", choices=("turbofan", "maglev"))
     args = parser.parse_args()
     if min(args.runs, args.workers) < 1:
         parser.error("runs and workers must be positive")
@@ -970,10 +1058,16 @@ if __name__ == "__main__":
     for i in range(args.runs):
         order = list(releases) if i % 2 else reversed(releases)
         for name in order:
-            samples[name].append(run(releases[name], args.workers, args.ignition,
-                                     args.strings))
+            if args.codegen:
+                sample = verify_codegen(releases[name], args.codegen)
+            else:
+                sample = run(releases[name], args.workers, args.ignition, args.strings)
+            samples[name].append(sample)
     result = {name: summarize(release, samples[name]) for name, release in releases.items()}
     if args.baseline:
         result["delta"] = {key: value-result["baseline"]["median"][key]
                            for key, value in result["candidate"]["median"].items()}
-    print(json.dumps(dict(workers=0 if args.ignition else args.workers, **result), indent=2))
+    if args.codegen:
+        result["codegen"] = args.codegen
+    result["workers"] = 0 if args.ignition or args.codegen else args.workers
+    print(json.dumps(result, indent=2))
