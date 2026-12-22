@@ -1,6 +1,7 @@
 // Copyright 2026 The vimbrowser Authors. All rights reserved.
-// Run via scripts/test-engine-mojo.sh. This uses the shipping Mojo implementation
-// and a real local message loop, without Chromium's standalone test runner.
+// Run via scripts/test-engine-mojo.sh. This uses the shipping Mojo
+// implementation and a real local message loop, without Chromium's standalone
+// test runner.
 
 #include <array>
 #include <atomic>
@@ -13,10 +14,12 @@
 
 #include "base/at_exit.h"
 #include "base/check.h"
+#include "base/check_op.h"
 #include "base/command_line.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/run_loop.h"
+#include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_executor.h"
 #include "base/time/time.h"
 #include "mojo/core/embedder/embedder.h"
@@ -79,14 +82,14 @@ void CheckCancellations(bool nested) {
   } else {
     constexpr size_t kThreads = 4;
     std::atomic<size_t> ready{0};
+    base::WaitableEvent start;
     std::array<std::thread, kThreads> tasks;
     for (size_t worker = 0; worker < kThreads; ++worker) {
-      tasks[worker] = std::thread([worker, &ready] {
-        ++ready;
-        ready.notify_all();
-        for (size_t seen = ready.load(); seen != kThreads; seen = ready.load()) {
-          ready.wait(seen);
+      tasks[worker] = std::thread([worker, &ready, &start] {
+        if (++ready == kThreads) {
+          start.Signal();
         }
+        start.Wait();
         for (size_t i = worker; i < kTriggers; i += kThreads) {
           CHECK(MojoRemoveTrigger(trap, i + 1, nullptr) == MOJO_RESULT_OK);
         }
@@ -181,9 +184,11 @@ int main(int argc, char** argv) {
     CheckCancellations(true);
     CheckCancellations(false);
     CheckDescriptions();
-  CheckFlushAndIdle();
+    CheckFlushAndIdle();
   }
   base::RunLoop().RunUntilIdle();
   mojo::core::ShutDown();
-  std::puts("PASS trap ordering, concurrent cancellation, async flush, idle, disconnect");
+  std::puts(
+      "PASS trap ordering, concurrent cancellation, async flush, idle, "
+      "disconnect");
 }
