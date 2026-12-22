@@ -121,6 +121,15 @@ def run(options):
             mouse = Mouse(b, options.scale)
             try:
                 if not options.menu_only:
+                    # The long jump leaves the selected tab at the top.
+                    # Scroll the pinned section back into the viewport before
+                    # using absolute row coordinates. A separator can hover too.
+                    offset = b.json("sidebar")["scroll_offset"]
+                    assert 0 <= offset <= 2, offset
+                    for _ in range(offset):
+                        mouse.at(100, 36, 4)
+                    until(lambda: b.json("sidebar")["scroll_offset"] == 0,
+                          "restore pinned rows via wheel")
                     mouse.at(100, 36)
                     until(lambda: mouse.rgb(2, 37) == "0f193c", "hovered folder")
                     mouse.at(100, 36, 1)
