@@ -48,7 +48,7 @@ class CefBrowserPlatformDelegateAlloy : public CefBrowserPlatformDelegate {
 
   base::RepeatingClosure GetBoundsChangedCallback();
 
-  // Called from BrowserPlatformDelegateNative::set_windowless_handler().
+  // Called from BrowserPlatformDelegateNative::set_view_host().
   void set_as_secondary() { primary_ = false; }
 
  private:

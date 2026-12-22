@@ -41,7 +41,6 @@
 #include "include/internal/cef_string.h"
 #include "include/internal/cef_types_color.h"
 #include "include/internal/cef_types_geometry.h"
-#include "include/internal/cef_types_osr.h"
 #include "include/internal/cef_types_runtime.h"
 
 #define kNullCursorHandle 0
@@ -112,104 +111,13 @@ typedef struct _cef_window_info_t {
   cef_window_handle_t parent_window;
 
   ///
-  /// Set to true (1) to create the browser using windowless (off-screen)
-  /// rendering. No window will be created for the browser and all rendering
-  /// will occur via the CefRenderHandler interface. The |parent_window| value
-  /// will be used to identify monitor info and to act as the parent window for
-  /// dialogs, context menus, etc. If |parent_window| is not provided then the
-  /// main screen monitor will be used and some functionality that requires a
-  /// parent window may not function correctly. In order to create windowless
-  /// browsers the CefSettings.windowless_rendering_enabled value must be set to
-  /// true. Transparent painting is enabled by default but can be disabled by
-  /// setting CefBrowserSettings.background_color to an opaque value.
-  ///
-  int windowless_rendering_enabled;
-
-  ///
-  /// Set to true (1) to enable shared textures for windowless rendering. Only
-  /// valid if windowless_rendering_enabled above is also set to true. Currently
-  /// only supported on Windows (D3D11).
-  ///
-  int shared_texture_enabled;
-
-  ///
-  /// Set to true (1) to enable the ability to issue BeginFrame requests from
-  /// the client application by calling CefBrowserHost::SendExternalBeginFrame.
-  ///
-  int external_begin_frame_enabled;
-
-  ///
   /// Pointer for the new browser window. Only used with windowed rendering.
   ///
   cef_window_handle_t window;
 
   ///
-  /// Optionally change the runtime style. Alloy style will always be used if
-  /// |windowless_rendering_enabled| is true. See cef_runtime_style_t
-  /// documentation for details.
-  ///
   cef_runtime_style_t runtime_style;
 } cef_window_info_t;
-
-///
-/// Structure containing the plane information of the shared texture.
-/// Sync with native_pixmap_handle.h
-///
-typedef struct _cef_accelerated_paint_native_pixmap_plane_info_t {
-  ///
-  /// The strides and offsets in bytes to be used when accessing the buffers via
-  /// a memory mapping. One per plane per entry. Size in bytes of the plane is
-  /// necessary to map the buffers.
-  ///
-  uint32_t stride;
-  uint64_t offset;
-  uint64_t size;
-
-  ///
-  /// File descriptor for the underlying memory object (usually dmabuf).
-  ///
-  int fd;
-} cef_accelerated_paint_native_pixmap_plane_t;
-
-#define kAcceleratedPaintMaxPlanes 4
-
-///
-/// Structure containing shared texture information for the OnAcceleratedPaint
-/// callback. Resources will be released to the underlying pool for reuse when
-/// the callback returns from client code.
-///
-typedef struct _cef_accelerated_paint_info_t {
-  ///
-  /// Size of this structure.
-  ///
-  size_t size;
-
-  ///
-  /// Planes of the shared texture, usually file descriptors of dmabufs.
-  ///
-  cef_accelerated_paint_native_pixmap_plane_t
-      planes[kAcceleratedPaintMaxPlanes];
-
-  ///
-  /// Plane count.
-  ///
-  int plane_count;
-
-  ///
-  /// Modifier could be used with EGL driver.
-  ///
-  uint64_t modifier;
-
-  ///
-  /// The pixel format of the texture.
-  ///
-  cef_color_type_t format;
-
-  ///
-  /// The extra common info.
-  ///
-  cef_accelerated_paint_info_common_t extra;
-} cef_accelerated_paint_info_t;
 
 #ifdef __cplusplus
 }

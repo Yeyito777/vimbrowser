@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ceaf3fbabb17f6ef04b79e76e93d91c5cf359059$
+// $hash=5fe5f54c6ecac71890ad5139348c6c123c10ebd6$
 //
 
 #include "libcef_dll/ctocpp/client_ctocpp.h"
@@ -27,7 +27,6 @@
 #include "libcef_dll/ctocpp/load_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/permission_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/print_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/render_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/request_handler_ctocpp.h"
 
 
@@ -241,21 +240,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPrintHandler> CefClientCToCpp::GetPrintHan
 
   // Return type: refptr_same
   return CefPrintHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRenderHandler> CefClientCToCpp::GetRenderHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_render_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_render_handler(_struct);
-
-  // Return type: refptr_same
-  return CefRenderHandlerCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestHandler> CefClientCToCpp::GetRequestHandler() {

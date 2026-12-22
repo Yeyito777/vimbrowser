@@ -32,10 +32,6 @@ class MockRLZTrackerDelegate : public RLZTrackerDelegate {
   MOCK_METHOD(bool, GetReferral, (std::u16string * referral), (override));
   MOCK_METHOD(bool, ClearReferral, (), (override));
   MOCK_METHOD(void,
-              SetOmniboxSearchCallback,
-              (base::OnceClosure callback),
-              (override));
-  MOCK_METHOD(void,
               SetHomepageSearchCallback,
               (base::OnceClosure callback),
               (override));

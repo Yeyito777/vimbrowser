@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d5bf7c17f57ac34aa57adeae6eab17583e14a8ee$
+// $hash=a7cb28e0c16db3a3f7710d1e93181557f2107711$
 //
 
 
@@ -134,18 +134,7 @@ decltype(&cef_post_delayed_task) cef_post_delayed_task;
 decltype(&cef_begin_tracing) cef_begin_tracing;
 decltype(&cef_end_tracing) cef_end_tracing;
 decltype(&cef_now_from_system_trace_time) cef_now_from_system_trace_time;
-decltype(&cef_browser_host_create_browser) cef_browser_host_create_browser;
-decltype(&cef_browser_host_create_browser_sync) cef_browser_host_create_browser_sync;
 decltype(&cef_browser_host_get_browser_by_identifier) cef_browser_host_get_browser_by_identifier;
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-decltype(&cef_browser_host_vimbrowser_browser_has_fps_sample) cef_browser_host_vimbrowser_browser_has_fps_sample;
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-decltype(&cef_browser_host_vimbrowser_get_browser_fps) cef_browser_host_vimbrowser_get_browser_fps;
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-decltype(&cef_browser_host_vimbrowser_get_browser_refresh_rate) cef_browser_host_vimbrowser_get_browser_refresh_rate;
-#endif
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 decltype(&cef_browser_host_vimbrowser_browser_is_currently_audible) cef_browser_host_vimbrowser_browser_is_currently_audible;
 #endif
@@ -302,6 +291,7 @@ decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
 decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
 decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
 decltype(&vimbrowser_set_shader_enabled) vimbrowser_set_shader_enabled;
+decltype(&vimbrowser_frame_rate) vimbrowser_frame_rate;
 decltype(&vimbrowser_frame_is_out_of_process) vimbrowser_frame_is_out_of_process;
 decltype(&vimbrowser_inspect_frame_controls) vimbrowser_inspect_frame_controls;
 decltype(&vimbrowser_activate_element_handle) vimbrowser_activate_element_handle;
@@ -357,18 +347,7 @@ INIT_ENTRY(cef_post_delayed_task);
 INIT_ENTRY(cef_begin_tracing);
 INIT_ENTRY(cef_end_tracing);
 INIT_ENTRY(cef_now_from_system_trace_time);
-INIT_ENTRY(cef_browser_host_create_browser);
-INIT_ENTRY(cef_browser_host_create_browser_sync);
 INIT_ENTRY(cef_browser_host_get_browser_by_identifier);
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-INIT_ENTRY(cef_browser_host_vimbrowser_browser_has_fps_sample);
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-INIT_ENTRY(cef_browser_host_vimbrowser_get_browser_fps);
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-INIT_ENTRY(cef_browser_host_vimbrowser_get_browser_refresh_rate);
-#endif
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 INIT_ENTRY(cef_browser_host_vimbrowser_browser_is_currently_audible);
 #endif
@@ -525,6 +504,7 @@ INIT_ENTRY(vimbrowser_capture_tab);
 INIT_ENTRY(vimbrowser_set_request_policy);
 INIT_ENTRY(vimbrowser_set_tab_activity);
 INIT_ENTRY(vimbrowser_set_shader_enabled);
+INIT_ENTRY(vimbrowser_frame_rate);
 INIT_ENTRY(vimbrowser_frame_is_out_of_process);
 INIT_ENTRY(vimbrowser_inspect_frame_controls);
 INIT_ENTRY(vimbrowser_activate_element_handle);
@@ -747,35 +727,9 @@ NO_SANITIZE("cfi-icall") int64_t cef_now_from_system_trace_time() {
   return g_libcef_pointers.cef_now_from_system_trace_time();
 }
 
-NO_SANITIZE("cfi-icall") int cef_browser_host_create_browser(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser(windowInfo, client, url, settings, request_context);
-}
-
-NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_create_browser_sync(const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const cef_string_t* url, const struct _cef_browser_settings_t* settings, struct _cef_request_context_t* request_context) {
-  return g_libcef_pointers.cef_browser_host_create_browser_sync(windowInfo, client, url, settings, request_context);
-}
-
 NO_SANITIZE("cfi-icall") struct _cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id) {
   return g_libcef_pointers.cef_browser_host_get_browser_by_identifier(browser_id);
 }
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") int cef_browser_host_vimbrowser_browser_has_fps_sample(int browser_id) {
-  return g_libcef_pointers.cef_browser_host_vimbrowser_browser_has_fps_sample(browser_id);
-}
-#endif
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") double cef_browser_host_vimbrowser_get_browser_fps(int browser_id) {
-  return g_libcef_pointers.cef_browser_host_vimbrowser_get_browser_fps(browser_id);
-}
-#endif
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-NO_SANITIZE("cfi-icall") double cef_browser_host_vimbrowser_get_browser_refresh_rate(int browser_id) {
-  return g_libcef_pointers.cef_browser_host_vimbrowser_get_browser_refresh_rate(browser_id);
-}
-#endif
 
 #if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") int cef_browser_host_vimbrowser_browser_is_currently_audible(int browser_id) {
@@ -1357,6 +1311,10 @@ NO_SANITIZE("cfi-icall") bool vimbrowser_set_tab_activity(int browser_id, bool a
 
 NO_SANITIZE("cfi-icall") void vimbrowser_set_shader_enabled(bool enabled) {
   g_libcef_pointers.vimbrowser_set_shader_enabled(enabled);
+}
+
+NO_SANITIZE("cfi-icall") double vimbrowser_frame_rate(int browser_id, double* refresh_rate) {
+  return g_libcef_pointers.vimbrowser_frame_rate(browser_id, refresh_rate);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_frame_is_out_of_process(int browser_id, const char* frame_identifier, size_t frame_identifier_size) {

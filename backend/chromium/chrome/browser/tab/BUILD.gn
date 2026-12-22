@@ -103,8 +103,6 @@ android_library("java") {
     "//chrome/browser/util:java",
     "//components/autofill/android:autofill_features_java",
     "//components/browser_ui/util/android:java",
-    "//components/commerce/core:proto_java",
-    "//components/commerce/core/android:core_java",
     "//components/embedder_support/android:content_view_java",
     "//components/embedder_support/android:context_menu_java",
     "//components/embedder_support/android:util_java",

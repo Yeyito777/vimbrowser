@@ -6,28 +6,13 @@
 
 #include <string_view>
 
-#include "base/files/file_path.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/values.h"
-#include "components/prefs/default_pref_store.h"
+#include "base/check.h"
 
 namespace user_prefs {
-namespace {
-
-constexpr uint32_t kSyncablePrefFlags =
-    PrefRegistrySyncable::SYNCABLE_PREF |
-    PrefRegistrySyncable::SYNCABLE_PRIORITY_PREF;
-
-}  // namespace
 
 PrefRegistrySyncable::PrefRegistrySyncable() = default;
 
 PrefRegistrySyncable::~PrefRegistrySyncable() = default;
-
-void PrefRegistrySyncable::SetSyncableRegistrationCallback(
-    SyncableRegistrationCallback cb) {
-  callback_ = std::move(cb);
-}
 
 void PrefRegistrySyncable::OnPrefRegistered(std::string_view path,
                                             uint32_t flags) {
@@ -35,21 +20,6 @@ void PrefRegistrySyncable::OnPrefRegistered(std::string_view path,
   // SYNCABLE_PRIORITY_PREF flags at the same time.
   DCHECK(!(flags & PrefRegistrySyncable::SYNCABLE_PREF) ||
          !(flags & PrefRegistrySyncable::SYNCABLE_PRIORITY_PREF));
-
-  if (flags & kSyncablePrefFlags) {
-    if (callback_)
-      callback_.Run(path, flags);
-  }
-}
-
-scoped_refptr<PrefRegistrySyncable> PrefRegistrySyncable::ForkForIncognito() {
-  // TODO(joi): We can directly reuse the same PrefRegistry once
-  // PrefService no longer registers for callbacks on registration and
-  // unregistration.
-  scoped_refptr<PrefRegistrySyncable> registry(new PrefRegistrySyncable());
-  registry->defaults_ = defaults_;
-  registry->registration_flags_ = registration_flags_;
-  return registry;
 }
 
 }  // namespace user_prefs

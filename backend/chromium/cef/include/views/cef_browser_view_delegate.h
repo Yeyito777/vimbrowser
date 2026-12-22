@@ -92,13 +92,9 @@ class CefBrowserViewDelegate : public CefViewDelegate {
   }
 
   ///
-  /// Called after |popup_browser_view| is created. This method will be called
-  /// after CefLifeSpanHandler::OnAfterCreated() and OnBrowserCreated() are
-  /// called for the new popup browser. The popup originated from
-  /// |browser_view|. |is_devtools| will be true if the popup is a DevTools
-  /// browser. Optionally add |popup_browser_view| to the views hierarchy
-  /// yourself and return true. Otherwise return false and a default CefWindow
-  /// will be created for the popup.
+  /// Called immediately after CefLifeSpanHandler::OnAfterCreated() and before
+  /// OnBrowserCreated(). Return true if the client attached |popup_browser_view|
+  /// or the delegate attached it here. Unclaimed web popups are closed.
   ///
   /*--cef()--*/
   virtual bool OnPopupBrowserViewCreated(

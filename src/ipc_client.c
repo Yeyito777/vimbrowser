@@ -2,6 +2,7 @@
 #include <fcntl.h>
 #include <libgen.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -19,7 +20,7 @@ static bool executable_exists(const char* path) {
   return path && access(path, X_OK) == 0;
 }
 
-static void exec_screenshot_helper(int argc, char** argv) {
+static void exec_screenshot_helper(char** argv) {
   char self_dir_buf[4096];
   char helper_path[4096];
   if (argv[0] && strlen(argv[0]) < sizeof(self_dir_buf)) {
@@ -62,9 +63,87 @@ static int write_all(int fd, const char* buffer, size_t length) {
   return 0;
 }
 
+// A request is one line. Preserve newlines inside JS (including comments,
+// templates and CRLF) using the existing opaque source commands. Do this
+// before writing any bytes so a partial script can never run.
+static char* format_request(int argc, char** argv) {
+  const size_t max_line = 1024 * 1024;
+  if (argc == 1) return strdup("status\n");
+  size_t size = 0;
+  for (int i = 1; i < argc; ++i) {
+    size += strlen(argv[i]) + (i > 1);
+    if (size > max_line) {
+      errno = EMSGSIZE;
+      return NULL;
+    }
+  }
+  char* line = malloc(size + 2);
+  if (!line) return NULL;
+  char* tail = line;
+  for (int i = 1; i < argc; ++i) {
+    if (i > 1) *tail++ = ' ';
+    size_t len = strlen(argv[i]);
+    memcpy(tail, argv[i], len);
+    tail += len;
+  }
+  *tail = '\0';
+  if (strpbrk(line, "\r\n")) {
+    const size_t verb = strcspn(line, " \t");
+    int fields = verb == 2 && !memcmp(line, "js", 2) ? 1 :
+                 verb == 8 && !memcmp(line, "frame-js", 8) ? 2 : 0;
+    char* src = line + verb;
+    for (; fields > 0; --fields) {
+      src += strspn(src, " \t");
+      const size_t n = strcspn(src, " \t\r\n");
+      if (!n) break;
+      src += n;
+    }
+    if (src == line + verb || fields != 0 || (*src != ' ' && *src != '\t')) {
+      free(line);
+      errno = EINVAL;
+      return NULL;
+    }
+    ++src;
+    const size_t n = tail - src;
+    const size_t prefix = (size_t)(src - line) + 7;
+    const size_t encoded = 4 * ((n + 2) / 3);
+    if (prefix + encoded > max_line) {
+      free(line);
+      errno = EMSGSIZE;
+      return NULL;
+    }
+    char* out = malloc(prefix + encoded + 2);
+    if (!out) {
+      free(line);
+      return NULL;
+    }
+    memcpy(out, line, verb);
+    memcpy(out + verb, "-base64", 7);
+    memcpy(out + verb + 7, line + verb, prefix - verb - 7);
+    tail = out + prefix;
+    static const char alphabet[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const unsigned char* bytes = (const unsigned char*)src;
+    for (size_t i = 0; i < n; i += 3) {
+      uint32_t triple = (uint32_t)bytes[i] << 16;
+      if (i + 1 < n) triple |= (uint32_t)bytes[i + 1] << 8;
+      if (i + 2 < n) triple |= bytes[i + 2];
+      *tail++ = alphabet[triple >> 18];
+      *tail++ = alphabet[(triple >> 12) & 63];
+      *tail++ = i + 1 < n ? alphabet[(triple >> 6) & 63] : '=';
+      *tail++ = i + 2 < n ? alphabet[triple & 63] : '=';
+    }
+    free(line);
+    line = out;
+  }
+  *tail++ = '\n';
+  *tail = '\0';
+  return line;
+}
+
 int main(int argc, char** argv) {
   if (argc > 1 && strcmp(argv[1], "screenshot") == 0) {
-    exec_screenshot_helper(argc, argv);
+    exec_screenshot_helper(argv);
   }
 
   char path_buffer[4096];
@@ -119,30 +198,18 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  if (argc <= 1) {
-    if (write_all(fd, "status\n", 7) < 0) {
-      fprintf(stderr, "vimbrowser-ipc: write: %s\n", strerror(errno));
-      close(fd);
-      return 1;
-    }
-  } else {
-    for (int i = 1; i < argc; ++i) {
-      if (i > 1 && write_all(fd, " ", 1) < 0) {
-        fprintf(stderr, "vimbrowser-ipc: write: %s\n", strerror(errno));
-        close(fd);
-        return 1;
-      }
-      if (write_all(fd, argv[i], strlen(argv[i])) < 0) {
-        fprintf(stderr, "vimbrowser-ipc: write: %s\n", strerror(errno));
-        close(fd);
-        return 1;
-      }
-    }
-    if (write_all(fd, "\n", 1) < 0) {
-      fprintf(stderr, "vimbrowser-ipc: write: %s\n", strerror(errno));
-      close(fd);
-      return 1;
-    }
+  char* request = format_request(argc, argv);
+  if (!request) {
+    fprintf(stderr, "vimbrowser-ipc: cannot frame command: %s\n", strerror(errno));
+    close(fd);
+    return 1;
+  }
+  const int sent = write_all(fd, request, strlen(request));
+  free(request);
+  if (sent < 0) {
+    fprintf(stderr, "vimbrowser-ipc: write: %s\n", strerror(errno));
+    close(fd);
+    return 1;
   }
 
   char buffer[262144];

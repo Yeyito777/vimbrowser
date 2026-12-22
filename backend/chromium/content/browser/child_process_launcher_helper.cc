@@ -11,8 +11,8 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/shared_memory_switch.h"
+#include "base/metrics/field_trial.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/histogram_shared_memory.h"
 #include "base/no_destructor.h"
 #include "base/process/launch.h"
 #include "base/strings/string_number_conversions.h"
@@ -23,7 +23,6 @@
 #include "base/task/task_traits.h"
 #include "build/build_config.h"
 #include "components/tracing/common/tracing_switches.h"
-#include "base/metrics/field_trial.h"
 #include "content/browser/child_process_launcher.h"
 #include "content/common/pseudonymization_salt.h"
 #include "content/public/browser/browser_thread.h"
@@ -36,8 +35,6 @@
 #include "mojo/core/configuration.h"
 #include "mojo/public/cpp/platform/platform_channel.h"
 #include "services/tracing/public/cpp/trace_startup.h"
-
-
 
 namespace content {
 namespace internal {
@@ -70,37 +67,6 @@ void TransferSharedMemorySwitchDescriptor(
         std::move(shared_memory_switch.out_descriptor_to_share));
   }
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
-}
-
-// If the histogram shared memory region is valid and passing the histogram
-// shared memory region via the command line is enabled, update the launch
-// parameters to pass the shared memory handle. The allocation of the shared
-// memory region is dependent on the process-type being launched, and non-fatal
-// if not enabled.
-void PassHistogramSharedMemoryHandle(
-    const base::UnsafeSharedMemoryRegion* histogram_memory_region,
-    base::CommandLine& command_line,
-    base::LaunchOptions* launch_options,
-    [[maybe_unused]] FileMappedForLaunch* files_to_register) {
-  // TODO(crbug.com/40109064): Once all process types support histogram shared
-  // memory being passed at launch, remove this if.
-  const bool enabled =
-      histogram_memory_region && histogram_memory_region->IsValid();
-  DVLOG(1) << (enabled ? "A" : "Not a")
-           << "dding histogram shared memory launch parameters for "
-           << command_line.GetSwitchValueASCII(::switches::kProcessType)
-           << " process.";
-  if (!enabled) {
-    return;
-  }
-
-  base::shared_memory::SharedMemorySwitch shared_memory_switch(
-      ::switches::kMetricsSharedMemoryHandle, 'hsmr',
-      kHistogramSharedMemoryDescriptor);
-  shared_memory_switch.AddToLaunchParameters(*histogram_memory_region,
-                                             &command_line, launch_options);
-
-  TransferSharedMemorySwitchDescriptor(shared_memory_switch, files_to_register);
 }
 
 // Update the process launch parameters to transmit the field trial shared
@@ -198,8 +164,6 @@ ChildProcessLauncherHelper::ChildProcessLauncherHelper(
     mojo::OutgoingInvitation mojo_invitation,
     const mojo::ProcessErrorCallback& process_error_callback,
     std::unique_ptr<ChildProcessLauncherFileData> file_data,
-    scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
-        histogram_memory_region,
     scoped_refptr<base::RefCountedData<base::ReadOnlySharedMemoryRegion>>
         tracing_config_memory_region,
     scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
@@ -213,7 +177,6 @@ ChildProcessLauncherHelper::ChildProcessLauncherHelper(
       mojo_invitation_(std::move(mojo_invitation)),
       process_error_callback_(process_error_callback),
       file_data_(std::move(file_data)),
-      histogram_memory_region_(std::move(histogram_memory_region)),
       tracing_config_memory_region_(std::move(tracing_config_memory_region)),
       tracing_output_memory_region_(std::move(tracing_output_memory_region)),
       init_start_time_(base::TimeTicks::Now()) {
@@ -284,11 +247,6 @@ void ChildProcessLauncherHelper::LaunchOnLauncherThread() {
     }
   }
 
-  // Update the command line and launch options to pass the histogram and
-  // field trial shared memory region handles.
-  PassHistogramSharedMemoryHandle(
-      histogram_memory_region_ ? &histogram_memory_region_->data : nullptr,
-      *command_line(), options_ptr, files_to_register.get());
   PassFieldTrialSharedMemoryHandle(*command_line(), options_ptr,
                                    files_to_register.get());
   PassStartupTracingConfigSharedMemoryHandle(

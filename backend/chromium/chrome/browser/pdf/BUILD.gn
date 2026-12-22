@@ -8,8 +8,8 @@ assert(enable_pdf)
 
 source_set("pdf") {
   sources = [
-    "chrome_pdf_stream_delegate.cc",
-    "chrome_pdf_stream_delegate.h",
+    "pdf_content_loader.cc",
+    "pdf_content_loader.h",
     "pdf_extension_util.cc",
     "pdf_extension_util.h",
     "pdf_stream.cc",
@@ -42,7 +42,7 @@ source_set("pdf") {
     "//chrome/browser/content_settings:content_settings_factory",
     "//components/content_settings/core/browser",
     "//chrome/common",
-    "//components/pdf/browser:interceptors",
+    "//components/pdf/browser:plugin_response",
     "//components/pdf/common:util",
     "//components/prefs",
     "//components/zoom",

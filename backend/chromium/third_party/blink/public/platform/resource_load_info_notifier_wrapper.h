@@ -51,14 +51,16 @@ class BLINK_PLATFORM_EXPORT ResourceLoadInfoNotifierWrapper {
       const std::string& http_method,
       const GURL& referrer,
       network::mojom::RequestDestination request_destination,
-      net::RequestPriority request_priority,
-      bool is_ad_resource);
+      net::RequestPriority request_priority);
   void NotifyResourceRedirectReceived(
       const net::RedirectInfo& redirect_info,
       network::mojom::URLResponseHeadPtr redirect_response);
+  // Read the summary before handing the response to the client. The client
+  // can cancel the request. Notify the frame only if the request survives.
+  void RecordResponse(const network::mojom::URLResponseHead& head);
+  void NotifyResponseStarted(uint32_t cert_status);
   void NotifyResourceResponseReceived(
       network::mojom::URLResponseHeadPtr response_head);
-  void NotifyResourceTransferSizeUpdated(int32_t transfer_size_diff);
   void NotifyResourceLoadCompleted(
       const network::URLLoaderCompletionStatus& status);
   void NotifyResourceLoadCanceled(int net_error);
@@ -75,8 +77,6 @@ class BLINK_PLATFORM_EXPORT ResourceLoadInfoNotifierWrapper {
   // This struct holds the loading stats passed to
   // |weak_wrapper_resource_load_info_notifier_|.
   mojom::ResourceLoadInfoPtr resource_load_info_;
-
-  bool is_ad_resource_ = false;
 };
 
 }  // namespace blink

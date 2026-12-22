@@ -46,11 +46,6 @@
 #include "third_party/blink/public/public_buildflags.h"
 #include "ui/accessibility/accessibility_features.h"
 
-#if BUILDFLAG(ENABLE_UNHANDLED_TAP)
-#include "chrome/browser/android/contextualsearch/unhandled_tap_notifier_impl.h"
-#include "chrome/browser/android/contextualsearch/unhandled_tap_web_contents_observer.h"
-#include "third_party/blink/public/mojom/unhandled_tap_notifier/unhandled_tap_notifier.mojom.h"
-#endif  // BUILDFLAG(ENABLE_UNHANDLED_TAP)
 
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager.h"
 
@@ -68,27 +63,6 @@ namespace chrome::internal {
 
 namespace {
 
-#if BUILDFLAG(ENABLE_UNHANDLED_TAP)
-void BindUnhandledTapWebContentsObserver(
-    content::RenderFrameHost* const host,
-    mojo::PendingReceiver<blink::mojom::UnhandledTapNotifier> receiver) {
-  auto* web_contents = content::WebContents::FromRenderFrameHost(host);
-  if (!web_contents) {
-    return;
-  }
-
-  auto* unhandled_tap_notifier_observer =
-      contextual_search::UnhandledTapWebContentsObserver::FromWebContents(
-          web_contents);
-  if (!unhandled_tap_notifier_observer) {
-    return;
-  }
-
-  contextual_search::CreateUnhandledTapNotifierImpl(
-      unhandled_tap_notifier_observer->unhandled_tap_callback(),
-      std::move(receiver));
-}
-#endif  // BUILDFLAG(ENABLE_UNHANDLED_TAP)
 
 
 void BindNoStatePrefetchCanceler(

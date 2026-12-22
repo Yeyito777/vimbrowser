@@ -61,7 +61,6 @@
       'include/internal/cef_types_component.h',
       'include/internal/cef_types_content_settings.h',
       'include/internal/cef_types_geometry.h',
-      'include/internal/cef_types_osr.h',
       'include/internal/cef_types_runtime.h',
     ],
     'includes_capi': [

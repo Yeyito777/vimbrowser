@@ -59,8 +59,6 @@ class AlloyConstrainedWindowViewsClient
     CefRefPtr<CefBrowserHostBase> browser;
 
     // 1. Browser associated with the top-level native window (owning_window).
-    // This should be reliable with windowed browsers. However, |parent| will
-    // always be nullptr with windowless browsers.
     if (parent) {
       browser = CefBrowserHostBase::GetBrowserForTopLevelNativeWindow(parent);
       if (!browser) {
@@ -68,9 +66,7 @@ class AlloyConstrainedWindowViewsClient
       }
     }
 
-    // 2. Browser most likely to be focused. This may be somewhat iffy with
-    // windowless browsers as there is no guarantee that the client has only
-    // one browser focused at a time.
+    // 2. Browser most likely to be focused.
     if (!browser) {
       browser = CefBrowserHostBase::GetLikelyFocusedBrowser();
       if (!browser) {

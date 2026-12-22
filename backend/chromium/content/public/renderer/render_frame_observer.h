@@ -11,7 +11,6 @@
 #include <string>
 #include <vector>
 
-#include "base/byte_count.h"
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
@@ -19,17 +18,11 @@
 #include "content/common/content_export.h"
 #include "mojo/public/cpp/bindings/scoped_interface_endpoint_handle.h"
 #include "mojo/public/cpp/system/message_pipe.h"
-#include "services/network/public/mojom/url_response_head.mojom-forward.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
-#include "third_party/blink/public/common/use_counter/use_counter_feature.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-shared.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom.h"
-#include "third_party/blink/public/mojom/loader/resource_load_info.mojom-shared.h"
 #include "third_party/blink/public/web/web_meaningful_layout.h"
 #include "third_party/blink/public/web/web_navigation_type.h"
-#include "third_party/blink/public/web/web_performance_metrics_for_reporting.h"
 #include "ui/accessibility/ax_mode.h"
 #include "ui/base/page_transition_types.h"
 #include "v8/include/v8-forward.h"
@@ -45,20 +38,11 @@ class WebURLRequest;
 class WebWorkerFetchContext;
 enum class BFCacheStateChange;
 enum class DetachReason;
-struct JavaScriptFrameworkDetectionResult;
 }  // namespace blink
 
 namespace gfx {
 class Rect;
 }  // namespace gfx
-
-namespace network {
-struct URLLoaderCompletionStatus;
-}  // namespace network
-
-namespace url {
-class SchemeHostPort;
-}  // namespace url
 
 namespace content {
 
@@ -201,120 +185,6 @@ class CONTENT_EXPORT RenderFrameObserver {
 
   // Notifications when |PerformanceTiming| data becomes available
   virtual void DidChangePerformanceTiming() {}
-
-  // Notifications when a user interaction latency data becomes available. A
-  // user interaction can be built up from multiple input events (e.g. keydown
-  // then keyup). Each of these events has an input to next frame latency. This
-  // reports the timings of the max input-to-frame latency for each interaction.
-  // `max_event_start` is when input was received, `max_event_end` is when
-  // the next frame was presented, `max_event_queued_main_thread` is when the
-  // input was queued and `max_event_commit_finish` is when the next commit
-  // finished after event has been processed. See
-  // https://web.dev/inp/#whats-in-an-interaction for more detailed motivation
-  // and explanation.
-  virtual void DidObserveUserInteraction(
-      base::TimeTicks max_event_start,
-      base::TimeTicks max_event_queued_main_thread,
-      base::TimeTicks max_event_commit_finish,
-      base::TimeTicks max_event_end,
-      uint64_t interaction_offset) {}
-
-  // Notification when the First Scroll Delay becomes available.
-  virtual void DidObserveFirstScrollDelay(base::TimeDelta first_scroll_delay) {}
-
-  // Notifications when a cpu timing update becomes available, when a frame
-  // has performed at least 100ms of tasks.
-  virtual void DidChangeCpuTiming(base::TimeDelta time) {}
-
-  // Notification when the renderer uses a particular code path during a page
-  // load. This is used for metrics collection.
-  virtual void DidObserveLoadingBehavior(blink::LoadingBehaviorFlag behavior) {}
-
-  // Notification when the renderer performed framework detection during a page
-  // load. This is used for metrics collection.
-  virtual void DidObserveJavaScriptFrameworks(
-      const blink::JavaScriptFrameworkDetectionResult&) {}
-
-  // Notification when the renderer uses subresources.
-  // It is called when there is a subresouce load. The reported values via
-  // arguments are cumulative. They are NOT a difference from the previous call.
-  //
-  // TODO(crbug.com/404425954): `DidObserveSubresourceLoad()` is going to be
-  // deprecated. Use `SetSubresourceLoadCallback()` in `RenderFrame` instead.
-  virtual void DidObserveSubresourceLoad(
-      const blink::SubresourceLoadMetrics& subresource_load_metrics) {}
-
-  // Notification when the renderer observes a new use counter usage during a
-  // page load. This is used for UseCounter metrics.
-  //
-  // TODO(crbug.com/404425954): `DidObserveNewFeatureUsage()` is going to be
-  // deprecated. Use `SetNewFeatureUsageCallback()` in `RenderFrame` instead.
-  virtual void DidObserveNewFeatureUsage(
-      const blink::UseCounterFeature& feature) {}
-
-  // A new soft navigation was observed.
-  // A soft navigation is:
-  // - A same-document navigation in the top-level document.
-  // - Triggered with a user gesture.
-  // - Initiated with the window.history or window.navigation APIs.
-  // - Accompanied with a DOM modification of the <main> element during the same
-  // or a descendant task.
-  virtual void DidObserveSoftNavigation(
-      blink::SoftNavigationMetricsForReporting metrics) {}
-
-  // A new largest contentful paint candidate relating to the most recent
-  // soft navigation was observed. Also see DidObserveSoftNavigation().
-  virtual void DidObserveSoftLargestContentfulPaint(
-      const blink::LargestContentfulPaintDetailsForReporting& lcp) {}
-
-  // Reports that visible elements in the frame shifted (bit.ly/lsm-explainer).
-  // This is called once for each animation frame containing any layout shift,
-  // and receives the layout shift (LS) score for that frame.  The cumulative
-  // layout shift (CLS) score can be inferred by summing the LS scores.
-  // |after_input_or_scroll| indicates whether the given |score| was observed
-  // after an input or scroll occurred in the associated document.
-  virtual void DidObserveLayoutShift(double score, bool after_input_or_scroll) {
-  }
-
-  // Notification when the renderer a response started, completed or canceled.
-  // Complete or Cancel is guaranteed to be called for a response that started.
-  // |request_id| uniquely identifies the request within this render frame.
-  //
-  // TODO(crbug.com/404425954): `DidStartResponse()`, `DidCompleteResponse()`,
-  // `DidCancelResponse()` are going to be deprecated. Use callback setters in
-  // `RenderFrame` instead.
-  virtual void DidStartResponse(
-      const url::SchemeHostPort& final_response_url,
-      int request_id,
-      const network::mojom::URLResponseHead& response_head,
-      network::mojom::RequestDestination request_destination,
-      bool is_ad_resource) {}
-  virtual void DidCompleteResponse(
-      int request_id,
-      const network::URLLoaderCompletionStatus& status) {}
-  virtual void DidCancelResponse(int request_id) {}
-
-  // Reports that a resource was loaded from the blink memory cache.
-  // |request_id| uniquely identifies this resource within this render frame.
-  // |from_archive| indicates if the resource originated from a MHTML archive.
-  //
-  // TODO(crbug.com/404425954): `DidLoadResourceFromMemoryCache()` is going to
-  // be deprecated. Use `SetLoadFromMemoryCacheCallback()` in `RenderFrame`
-  // instead.
-  virtual void DidLoadResourceFromMemoryCache(
-      const GURL& response_url,
-      int request_id,
-      base::ByteCount encoded_body_length,
-      const std::string& mime_type,
-      bool from_archive) {}
-
-  // Notification when the renderer observes data used during the page load.
-  // This is used for page load metrics. |received_data_length| is the received
-  // network bytes. |resource_id| uniquely identifies the resource within this
-  // render frame.
-  virtual void DidReceiveTransferSizeUpdate(
-      int resource_id,
-      base::ByteCount received_data_length) {}
 
   // Called when the focused element has changed to |element|.
   virtual void FocusedElementChanged(const blink::WebElement& element) {}

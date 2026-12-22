@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5b36f1aadd3be2e4090f5316ae4b39a41129e1e6$
+// $hash=da42b26d5d42ec6c80c3c409d35df4e7f0a07863$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_TEXTFIELD_DELEGATE_CTOCPP_H_
@@ -36,6 +36,8 @@ class CefTextfieldDelegateCToCpp
 
   // CefTextfieldDelegate methods.
   bool OnKeyEvent(CefRefPtr<CefTextfield> textfield, const CefKeyEvent& event) override;
+  bool OnTextfieldPressed(CefRefPtr<CefTextfield> textfield) override;
+  bool OnTextfieldWheel(CefRefPtr<CefTextfield> textfield, int delta) override;
   void OnAfterUserAction(CefRefPtr<CefTextfield> textfield) override;
 
   // CefViewDelegate methods.

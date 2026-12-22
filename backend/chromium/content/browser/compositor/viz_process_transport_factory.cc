@@ -369,15 +369,8 @@ void VizProcessTransportFactory::OnEstablishedGpuChannel(
   mojo::AssociatedRemote<viz::mojom::DisplayPrivate> display_private;
   root_params->display_private =
       display_private.BindNewEndpointAndPassReceiver();
-  if (compositor->delegate()) {
-    compositor_data.display_client =
-        compositor->delegate()->CreateHostDisplayClient();
-    root_params->use_proxy_output_device =
-        compositor->delegate()->UseProxyOutputDevice();
-  } else {
-    compositor_data.display_client =
-        std::make_unique<HostDisplayClient>(compositor);
-  }
+  compositor_data.display_client =
+      std::make_unique<HostDisplayClient>(compositor);
   root_params->display_client =
       compositor_data.display_client->GetBoundRemote(resize_task_runner_);
   mojo::AssociatedRemote<viz::mojom::ExternalBeginFrameController>

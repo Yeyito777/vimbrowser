@@ -30,6 +30,7 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "third_party/blink/public/mojom/annotation/annotation.mojom.h"
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "ui/base/data_transfer_policy/data_transfer_endpoint.h"
@@ -46,7 +47,7 @@ void RemoveHighlightsInFrame(content::RenderFrameHost* render_frame_host) {
   mojo::Remote<blink::mojom::TextFragmentReceiver> remote;
 
   // A TextFragmentReceiver is created lazily for each frame
-  render_frame_host->GetRemoteInterfaces()->GetInterface(
+  render_frame_host->BindRemoteInterface(
       remote.BindNewPipeAndPassReceiver());
   remote->RemoveFragments();
 }
@@ -324,7 +325,7 @@ void LinkToTextMenuObserver::ReshareLink() {
         render_frame_host_ids_.at(i));
     content::RenderFrameHost* render_frame_host(
         content::RenderFrameHost::FromID(render_frame_host_id));
-    render_frame_host->GetRemoteInterfaces()->GetInterface(
+    render_frame_host->BindRemoteInterface(
         text_fragment_remotes_.at(i).BindNewPipeAndPassReceiver());
 
     text_fragment_remotes_.at(i)->GetExistingSelectors(base::BindOnce(
@@ -388,7 +389,7 @@ LinkToTextMenuObserver::GetRemote() {
   if (!remote_.is_bound()) {
     auto* rfh = content::RenderFrameHost::FromID(render_frame_host_id_);
     CHECK(rfh);
-    rfh->GetRemoteInterfaces()->GetInterface(
+    rfh->BindRemoteInterface(
         remote_.BindNewPipeAndPassReceiver());
   }
   return remote_;

@@ -6,7 +6,6 @@
 #define CHROME_BROWSER_RLZ_CHROME_RLZ_TRACKER_DELEGATE_H_
 
 #include "base/functional/callback.h"
-#include "components/omnibox/browser/omnibox_event_global_tracker.h"
 #include "components/rlz/rlz_tracker_delegate.h"
 
 class Profile;
@@ -43,21 +42,12 @@ class ChromeRLZTrackerDelegate : public rlz::RLZTrackerDelegate {
   bool GetLanguage(std::u16string* language) override;
   bool GetReferral(std::u16string* referral) override;
   bool ClearReferral() override;
-  void SetOmniboxSearchCallback(base::OnceClosure callback) override;
   void SetHomepageSearchCallback(base::OnceClosure callback) override;
   void RunHomepageSearchCallback() override;
   bool ShouldUpdateExistingAccessPointRlz() override;
 
  private:
-  // Called when a URL is opened from the Omnibox.
-  void OnURLOpenedFromOmnibox(OmniboxLog* log);
-
-  base::OnceClosure on_omnibox_search_callback_;
   base::OnceClosure on_homepage_search_callback_;
-
-  // Subscription for receiving callbacks that a URL was opened from the
-  // omnibox.
-  base::CallbackListSubscription omnibox_url_opened_subscription_;
 };
 
 #endif  // CHROME_BROWSER_RLZ_CHROME_RLZ_TRACKER_DELEGATE_H_

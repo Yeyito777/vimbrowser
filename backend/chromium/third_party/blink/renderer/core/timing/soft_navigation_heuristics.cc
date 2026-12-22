@@ -21,7 +21,6 @@
 #include "third_party/blink/renderer/core/dom/node.h"
 #include "third_party/blink/renderer/core/dom/qualified_name.h"
 #include "third_party/blink/renderer/core/event_type_names.h"
-#include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
 #include "third_party/blink/renderer/core/html_names.h"
@@ -115,9 +114,6 @@ void OnSoftNavigationContextWasExhausted(const SoftNavigationContext& context,
   // cleaned up before page was unloaded vs cleaned up because of page unload.
 
   if (context.HasNavigationId()) {
-    // We already report this outcome eagerly, as part of
-    // `ReportSoftNavigationToMetrics`, so don't report again here.
-    // However, we can report the final paint area metrics here.
     uint64_t total_paint_area = context.PaintedArea();
     base::UmaHistogramCounts1M(
         kPageLoadInternalSoftNavigationEmittedTotalPaintArea, total_paint_area);
@@ -415,14 +411,10 @@ void SoftNavigationHeuristics::MaybeCommitNavigationOrEmitSoftNavigationEntry(
   WindowPerformance* performance = DOMWindowPerformance::performance(*window_);
   CHECK(performance);
   performance->IncrementNavigationId();
-  context->StartSlicingPerformanceTimeline(
-      /*navigation_id=*/performance->NavigationId(),
-      /*soft_navigation_offset=*/++soft_navigation_count_,
-      /*soft_navigation_slicing_time=*/base::TimeTicks::Now());
-  // For metrics reporting, FCP presentation feedback will is in a separate
-  // record, when the ICP is reported. Therefore, we can send this immediately,
-  // which helps with slicing CLS and INP based on soft_navigation_slicing_time.
-  ReportSoftNavigationToMetrics(context);
+  context->StartSlicingPerformanceTimeline(performance->NavigationId());
+  ++soft_navigation_count_;
+  base::UmaHistogramEnumeration(kPageLoadInternalSoftNavigationOutcome,
+                                SoftNavigationOutcome::kSoftNavigationDetected);
 
   // Postpone emitting the entry if we're still waiting for FCP presentation
   // feedback.
@@ -436,10 +428,6 @@ void SoftNavigationHeuristics::MaybeCommitNavigationOrEmitSoftNavigationEntry(
 void SoftNavigationHeuristics::EmitSoftNavigationEntry(
     SoftNavigationContext* context) {
   context->EmitSoftNavigation();
-
-  // Emitting the entry unblocks reporting the current ICP to metrics, so update
-  // metrics now.
-  UpdateSoftLcpMetricsForContext(context);
 }
 
 SoftNavigationContext*
@@ -491,75 +479,6 @@ void SoftNavigationHeuristics::UpdateSoftLcpCandidate() {
     contexts_waiting_for_paint_timestamp_.erase_if(
         [&](const auto& context) { return context->WasEmitted(); });
   }
-}
-
-void SoftNavigationHeuristics::UpdateSoftLcpMetricsForContext(
-    SoftNavigationContext* context) {
-  // We only support updating metrics for the current URL, even if new paints
-  // associated with previous interactions are detected.
-  if (context != context_for_current_url_) {
-    return;
-  }
-
-  // LCP candidate information is updated before emitting the soft nav entry to
-  // buffer the most recent ICP candidate, in order to capture information at
-  // the relevant time. But we don't want to update metrics until the `context`
-  // is considered a soft nav.
-  if (!context->WasEmitted()) {
-    return;
-  }
-
-  LocalFrame* frame = window_->GetFrame();
-  // We should not be running paint timing callbacks for detached frames.
-  CHECK(frame);
-  LocalFrameClient* frame_client = frame->Client();
-  CHECK(frame_client);
-  WindowPerformance* performance = DOMWindowPerformance::performance(*window_);
-  CHECK(performance);
-  LargestContentfulPaintDetailsForReporting lcp =
-      performance->timingForReporting()
-          ->PopulateLargestContentfulPaintDetailsForReporting(
-              context->LatestLcpDetailsForUkm());
-  lcp.soft_navigation_offset = context->SoftNavigationOffset();
-  CHECK(lcp.soft_navigation_offset);
-  frame_client->DidObserveSoftLargestContentfulPaint(lcp);
-}
-
-void SoftNavigationHeuristics::ReportSoftNavigationToMetrics(
-    SoftNavigationContext* context) const {
-  LocalFrame* frame = window_->GetFrame();
-  // We should not be running paint timing callbacks for detached frames.
-  CHECK(frame);
-  auto* loader = frame->Loader().GetDocumentLoader();
-  // This should only be null if the frame was detached.
-  CHECK(loader);
-
-  CHECK_EQ(context->GetSoftNavigationHeuristics(), this);
-
-  if (LocalFrameClient* frame_client = frame->Client()) {
-    // TODO(crbug.com/490814752): Some tests simulate events with an impossibly
-    // small start_time value, which is less than the initial reference time,
-    // which makes the duration appear negative.  We cannot report such values
-    // without failing expectations (in tests).
-    if (context->TimeOrigin() <= loader->GetTiming().ReferenceMonotonicTime()) {
-      return;
-    }
-    blink::SoftNavigationMetricsForReporting metrics = {
-        .soft_navigation_offset = context->SoftNavigationOffset(),
-        .start_time = loader->GetTiming().MonotonicTimeToPseudoWallTime(
-            context->TimeOrigin()),
-        .soft_navigation_slicing_time = context->SoftNavigationSlicingTime(),
-        .navigation_type =
-            ToNavigationTypeForNavigationApi(context->NavigationType()),
-        .same_document_metrics_token = context->SameDocumentMetricsToken(),
-    };
-    // This notifies UKM about this soft navigation.
-    frame_client->DidObserveSoftNavigation(metrics);
-  }
-
-  // Count "successful soft nav" in histogram
-  base::UmaHistogramEnumeration(kPageLoadInternalSoftNavigationOutcome,
-                                SoftNavigationOutcome::kSoftNavigationDetected);
 }
 
 void SoftNavigationHeuristics::Trace(Visitor* visitor) const {

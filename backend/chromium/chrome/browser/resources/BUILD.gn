@@ -18,8 +18,6 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
 group("resources") {
   public_deps = [
-    "saved_tab_groups_unsupported:resources",
-    "segmentation_internals:resources",
   ]
 
   public_deps += [
@@ -28,15 +26,11 @@ group("resources") {
     "app_service_internals:resources",
     "content_annotator_internals:resources",
     "gaia_auth_host:resources",
-    "lens/overlay:resources",
-    "lens/shared:resources",
     "new_tab_shared:resources",
     "profile_internals:resources",
     "settings_shared:resources",
-    "side_panel/commerce:resources",
     "side_panel/shared:resources",
     "signin:resources",
-    "suggest_internals:resources",
     "tab_group_home:resources",
     "web_app_internals:resources",
     "//components/browser_apis/tab_strip/resources",
@@ -126,7 +120,6 @@ group("dev_ui_resources") {
     "net_internals:resources",
     "predictors:resources",
     "//components/download/resources/download_internals:resources",
-    "//components/ntp_tiles/webui/resources",
     "//components/resources:dev_ui_components_resources",
     "//components/signin/core/browser/resources",
     "//content/browser/resources/gpu:resources",
@@ -171,7 +164,6 @@ repack("dev_ui_paks") {
     "$root_gen_dir/chrome/predictors_resources.pak",
     "$root_gen_dir/components/dev_ui_components_resources.pak",
     "$root_gen_dir/components/download_internals_resources.pak",
-    "$root_gen_dir/components/ntp_tiles_internals_resources.pak",
     "$root_gen_dir/components/signin_internals_resources.pak",
     "$root_gen_dir/content/browser/resources/media/media_internals_resources.pak",
     "$root_gen_dir/content/browser/webrtc/resources/webrtc_internals_resources.pak",
