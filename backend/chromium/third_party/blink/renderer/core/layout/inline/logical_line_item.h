@@ -13,6 +13,7 @@
 #include "third_party/blink/renderer/core/layout/inline/text_offset_range.h"
 #include "third_party/blink/renderer/core/layout/layout_result.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/shape_result_view.h"
+#include "third_party/blink/renderer/platform/heap/logical_line_items_space.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/gc_plugin.h"
 
@@ -397,6 +398,15 @@ inline LogicalLineItem LogicalLineItem::UnpositionedFloat(
 }
 
 }  // namespace blink
+
+namespace cppgc {
+
+template <>
+struct SpaceTrait<blink::LogicalLineItems> {
+  using Space = blink::LogicalLineItemsSpace;
+};
+
+}  // namespace cppgc
 
 WTF_ALLOW_MOVE_INIT_AND_COMPARE_WITH_MEM_FUNCTIONS(blink::LogicalLineItem)
 
