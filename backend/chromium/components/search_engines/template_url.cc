@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "base/base64.h"
-#include "base/base64url.h"
 #include "base/check_op.h"
 #include "base/command_line.h"
 #include "base/containers/adapters.h"
@@ -36,7 +35,6 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "components/google/core/common/google_util.h"
-#include "components/omnibox/common/omnibox_features.h"
 #include "components/search_engines/regulatory_extension_type.h"
 #include "components/search_engines/search_engine_utils.h"
 #include "components/search_engines/search_engines_switches.h"
@@ -50,8 +48,6 @@
 #include "google_apis/google_api_keys.h"
 #include "net/base/mime_util.h"
 #include "net/base/url_util.h"
-#include "third_party/metrics_proto/omnibox_event.pb.h"
-#include "third_party/metrics_proto/omnibox_input_type.pb.h"
 #include "third_party/search_engines_data/resources/definitions/prepopulated_engines.h"
 #include "ui/base/device_form_factor.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -278,7 +274,6 @@ size_t TemplateURLRef::SearchTermsArgs::EstimateMemoryUsage() const {
   res += base::trace_event::EstimateMemoryUsage(image_thumbnail_content_type);
   res += base::trace_event::EstimateMemoryUsage(image_url);
   res += base::trace_event::EstimateMemoryUsage(contextual_search_params);
-  res += base::trace_event::EstimateMemoryUsage(input_state);
   res += base::trace_event::EstimateMemoryUsage(image_translate_source_locale);
   res += base::trace_event::EstimateMemoryUsage(image_translate_target_locale);
 
@@ -1201,45 +1196,6 @@ std::string TemplateURLRef::HandleReplacements(
                             &url);
         }
 
-        const size_t searchbox_stats_size =
-            search_terms_args.searchbox_stats.ByteSizeLong();
-        if (searchbox_stats_size == 0) {
-          break;
-        }
-
-        // Don't have to attach the searchbox stats to prefetch requests.
-        if (is_search_prefetch &&
-            base::FeatureList::IsEnabled(
-                switches::kRemoveSearchboxStatsParamFromPrefetchRequests)) {
-          break;
-        }
-
-        // Get the base URL without substituting gs_lcrp to avoid infinite
-        // recursion and unwanted replacement respectively. We need the URL to
-        // find out if it meets all gs_lcrp requirements (e.g. HTTPS protocol
-        // check). See TemplateURLRef::SearchTermsArgs for more details.
-        SearchTermsArgs sanitized_search_terms_args(search_terms_args);
-        // Clear the proto. Its empty state has a serialized size of zero.
-        sanitized_search_terms_args.searchbox_stats.Clear();
-        GURL base_url(ReplaceSearchTerms(sanitized_search_terms_args,
-                                         search_terms_data, nullptr));
-        if (base_url.SchemeIsCryptographic()) {
-          TRACE_EVENT0(
-              "omnibox",
-              "TemplateURLRef::HandleReplacement:serialize_searchbox_stats");
-          std::vector<uint8_t> serialized_searchbox_stats(searchbox_stats_size);
-          search_terms_args.searchbox_stats.SerializeWithCachedSizesToArray(
-              &serialized_searchbox_stats[0]);
-          std::string encoded_searchbox_stats;
-          base::Base64UrlEncode(serialized_searchbox_stats,
-                                base::Base64UrlEncodePolicy::OMIT_PADDING,
-                                &encoded_searchbox_stats);
-          HandleReplacement("gs_lcrp", encoded_searchbox_stats, replacement,
-                            &url);
-          base::UmaHistogramCounts1000(
-              "Omnibox.SearchboxStats.Length",
-              static_cast<int>(encoded_searchbox_stats.length()));
-        }
         break;
       }
 
@@ -1285,38 +1241,20 @@ std::string TemplateURLRef::HandleReplacements(
 
       case GOOGLE_INPUT_TYPE:
         DCHECK(!replacement.is_post_param);
-        HandleReplacement("oit",
-                          base::NumberToString(search_terms_args.input_type),
-                          replacement, &url);
+        // Without an omnibox, the input type is always EMPTY.
+        HandleReplacement("oit", "0", replacement, &url);
         break;
 
       case GOOGLE_OMNIBOX_FOCUS_TYPE:
-        DCHECK(!replacement.is_post_param);
-        if (search_terms_args.focus_type !=
-            metrics::OmniboxFocusType::INTERACTION_DEFAULT) {
-          HandleReplacement("oft",
-                            base::NumberToString(
-                                static_cast<int>(search_terms_args.focus_type)),
-                            replacement, &url);
-        }
+      case GOOGLE_PAGE_CLASSIFICATION:
+        // There is no omnibox interaction or page classification to report.
         break;
 
       case GOOGLE_ORIGINAL_QUERY_FOR_SUGGESTION:
         DCHECK(!replacement.is_post_param);
-        if (search_terms_args.accepted_suggestion >= 0 ||
-            search_terms_args.searchbox_stats.ByteSizeLong() > 0) {
+        if (search_terms_args.accepted_suggestion >= 0) {
           HandleReplacement("oq", base::UTF16ToUTF8(encoded_original_query),
                             replacement, &url);
-        }
-        break;
-
-      case GOOGLE_PAGE_CLASSIFICATION:
-        if (search_terms_args.page_classification !=
-            metrics::OmniboxEventProto::INVALID_SPEC) {
-          HandleReplacement(
-              "pgcl",
-              base::NumberToString(search_terms_args.page_classification),
-              replacement, &url);
         }
         break;
 
@@ -1361,8 +1299,8 @@ std::string TemplateURLRef::HandleReplacements(
         // to happen so that we replace the RLZ template with the
         // empty string.  (If we don't handle this case, we hit a
         // NOTREACHED below.)
-        std::u16string rlz_string = search_terms_data.GetRlzParameterValue(
-            search_terms_args.request_source == RequestSource::CROS_APP_LIST);
+        std::u16string rlz_string =
+            search_terms_data.GetRlzParameterValue(false);
         if (!rlz_string.empty()) {
           HandleReplacement("rlz", base::UTF16ToUTF8(rlz_string), replacement,
                             &url);
@@ -1395,23 +1333,7 @@ std::string TemplateURLRef::HandleReplacements(
 
       case GOOGLE_SEARCH_SOURCE_ID: {
         DCHECK(!replacement.is_post_param);
-        switch (search_terms_args.request_source) {
-          case RequestSource::NTP_MODULE:
-          case RequestSource::SEARCHBOX:
-          case RequestSource::CROS_APP_LIST:
-          case RequestSource::NTP_COMPOSEBOX:
-          case RequestSource::NTP_ACTION_CHIPS:
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-            HandleReplacement("sourceid", "chrome-mobile", replacement, &url);
-#else
-            HandleReplacement("sourceid", "chrome", replacement, &url);
-#endif
-            break;
-          case RequestSource::LENS_OVERLAY:
-            // Lens Overlay searchboxes don't rely on TemplateURL replacement
-            // and set `source=` in //c/b/u/lens/lens_overlay_url_builder.cc.
-            break;
-        }
+        HandleReplacement("sourceid", "chrome", replacement, &url);
         break;
       }
 
@@ -1428,73 +1350,11 @@ std::string TemplateURLRef::HandleReplacements(
       }
 
       case GOOGLE_SUGGEST_CLIENT:
-        switch (search_terms_args.request_source) {
-          case RequestSource::NTP_MODULE:
-            NOTREACHED();
-          case RequestSource::SEARCHBOX:
-          case RequestSource::CROS_APP_LIST:
-            HandleReplacement(std::string(), "chrome-omni", replacement, &url);
-            break;
-          case RequestSource::NTP_COMPOSEBOX: {
-            // Co-browsing composebox uses a different client since its zps
-            // behave differently.
-            if (search_terms_args.page_classification ==
-                metrics::OmniboxEventProto::CO_BROWSING_COMPOSEBOX) {
-              HandleReplacement(std::string(), "chrome-cobrowse-compose",
-                                replacement, &url);
-              break;
-            }
-            // RequestSource::NTP_COMPOSEBOX will use "chrome-omni" for delayed
-            // context uploads. TODO(crbug.com/460858102) Figure out how to
-            // support delayed uploads using "chrome-compose."
-            std::string client_replacement =
-                base::FeatureList::IsEnabled(
-                    omnibox::kComposeboxUsesChromeComposeClient)
-                    ? (search_terms_args.page_classification ==
-                                   metrics::OmniboxEventProto::NTP_COMPOSEBOX &&
-                               !search_terms_args.current_page_url.empty()
-                           ? "chrome-omni"
-                           : omnibox::kComposeboxClientOverride.Get())
-                    : "chrome-omni";
-            HandleReplacement(std::string(), client_replacement, replacement,
-                              &url);
-            break;
-          }
-          case RequestSource::NTP_ACTION_CHIPS: {
-            HandleReplacement(std::string(), "chrome-ntp-action", replacement,
-                              &url);
-            break;
-          }
-          case RequestSource::LENS_OVERLAY:
-            // No replacement. Lens Overlay searchboxes don't rely on
-            // TemplateURL replacement and set `client=` in
-            // //components/omnibox/browser/remote_suggestions_service.cc.
-            break;
-        }
+        HandleReplacement(std::string(), "chrome-omni", replacement, &url);
         break;
 
       case GOOGLE_SUGGEST_REQUEST_ID:
-        switch (search_terms_args.request_source) {
-          case RequestSource::SEARCHBOX:
-          case RequestSource::CROS_APP_LIST:
-            if (search_terms_args.page_classification ==
-                    metrics::OmniboxEventProto::NTP_REALBOX &&
-                search_terms_args.lens_overlay_suggest_inputs.has_value()) {
-              // No replacement. `gs_ri` is not recommended for contextual
-              // queries.
-              break;
-            }
-            HandleReplacement(std::string(), "chrome-ext-ansg", replacement,
-                              &url);
-            break;
-          case RequestSource::NTP_MODULE:
-          case RequestSource::LENS_OVERLAY:
-          case RequestSource::NTP_COMPOSEBOX:
-          case RequestSource::NTP_ACTION_CHIPS:
-            // No replacement. `gs_ri` is longer recommended for new clients.
-            // New identifiers should be based on their client names.
-            break;
-        }
+        HandleReplacement(std::string(), "chrome-ext-ansg", replacement, &url);
         break;
 
       case GOOGLE_UNESCAPED_SEARCH_TERMS: {

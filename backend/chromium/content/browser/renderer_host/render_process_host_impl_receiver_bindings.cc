@@ -10,7 +10,6 @@
 
 #include "components/discardable_memory/public/mojom/discardable_shared_memory_manager.mojom.h"
 #include "components/discardable_memory/service/discardable_shared_memory_manager.h"
-#include "components/metrics/single_sample_metrics.h"
 #include "components/viz/host/gpu_client.h"
 #include "content/browser/blob_storage/blob_registry_wrapper.h"
 #include "content/browser/compositor/surface_utils.h"
@@ -205,9 +204,6 @@ void RenderProcessHostImpl::RegisterMojoInterfaces() {
   registry->AddInterface(base::BindRepeating(
       &MediaStreamTrackMetricsHost::BindReceiver,
       base::Unretained(media_stream_track_metrics_host_.get())));
-
-  registry->AddInterface(
-      base::BindRepeating(&metrics::CreateSingleSampleMetricsProvider));
 
   AddUIThreadInterface(
       registry.get(),

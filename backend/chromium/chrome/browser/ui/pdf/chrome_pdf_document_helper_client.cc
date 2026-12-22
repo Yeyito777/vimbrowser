@@ -10,7 +10,7 @@
 #include "chrome/browser/pdf/pdf_extension_util.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/tab_contents/core_tab_helper.h"
+#include "chrome/browser/ui/tab_contents/page_content_restrictions.h"
 #include "chrome/common/chrome_content_client.h"
 #include "chrome/common/content_restriction.h"
 #include "components/pdf/browser/pdf_frame_util.h"
@@ -30,20 +30,8 @@ void ChromePDFDocumentHelperClient::OnDocumentLoadComplete(
 void ChromePDFDocumentHelperClient::UpdateContentRestrictions(
     content::RenderFrameHost* render_frame_host,
     int content_restrictions) {
-  // Speculative short-term-fix while we get at the root of
-  // https://crbug.com/752822 .
-  content::WebContents* web_contents_to_use =
-      content::WebContents::FromRenderFrameHost(render_frame_host);
-  if (!web_contents_to_use) {
-    return;
-  }
-
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(web_contents_to_use);
-  // |core_tab_helper| is null for WebViewGuest.
-  if (core_tab_helper) {
-    core_tab_helper->UpdateContentRestrictions(content_restrictions);
-  }
+  PageContentRestrictions::Set(render_frame_host->GetPage(),
+                               content_restrictions);
 }
 
 void ChromePDFDocumentHelperClient::OnSaveURL() {

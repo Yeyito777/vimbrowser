@@ -224,11 +224,6 @@ void SoftNavigationContext::TryUpdateLcpCandidate() {
   lcp_calculator_->MaybeFlushCandidates();
 }
 
-const LargestContentfulPaintDetails&
-SoftNavigationContext::LatestLcpDetailsForUkm() {
-  return lcp_calculator_->LatestLcpDetails();
-}
-
 void SoftNavigationContext::WriteIntoTrace(
     perfetto::TracedValue context) const {
   // Ensure we don't try to trace after shutdown has been called.  If you want
@@ -334,9 +329,4 @@ void SoftNavigationContext::EmitLcpPerformanceEntry(
 
   largest_icp_entry_ = entry;
 }
-
-void SoftNavigationContext::OnLcpMetricsForReportingChanged() {
-  GetSoftNavigationHeuristics()->UpdateSoftLcpMetricsForContext(this);
-}
-
 }  // namespace blink

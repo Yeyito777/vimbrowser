@@ -51,6 +51,7 @@
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition_config.h"
+#include "content/public/browser/window_created_callback.h"
 #include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
 #include "content/public/common/page_visibility_state.h"
 #include "content/public/common/window_container_type.mojom-forward.h"
@@ -1410,7 +1411,8 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns true if the given page is allowed to open a window of the given
   // type. If true is returned, |no_javascript_access| will indicate whether
   // the window that is created should be scriptable/in the same process.
-  // This is called on the UI thread.
+  // On the UI thread, the embedder can return an |on_created| callback to
+  // attach its host instead of using WebContentsDelegate::WebContentsCreated.
   virtual bool CanCreateWindow(
       RenderFrameHost* opener,
       const GURL& opener_url,
@@ -1424,13 +1426,8 @@ class CONTENT_EXPORT ContentBrowserClient {
       const blink::mojom::WindowFeatures& features,
       bool user_gesture,
       bool opener_suppressed,
-      bool* no_javascript_access);
-
-  // Called to report the result of new window creation after CanCreateWindow()
-  // returns true. There are cases where the new window may still be canceled.
-  virtual void CreateWindowResult(
-      RenderFrameHost* opener,
-      bool success) {}
+      bool* no_javascript_access,
+      content::WindowCreatedCallback* on_created);
 
   // Applies policy-dictated changes to the manifest that was loaded from the
   // provided render_frame_host.
@@ -1585,11 +1582,10 @@ class CONTENT_EXPORT ContentBrowserClient {
                                         mojo::GenericPendingReceiver receiver) {
   }
 
-  // Allows to register browser interfaces exposed through the RenderFrameHost.
-  // This mechanism will replace interface registries and binders used for
-  // handling InterfaceProvider's GetInterface() calls (see crbug.com/718652).
+  // Register frame interfaces once per BrowserContext and capability set.
+  // Never capture a frame or process during registration. Every binder gets
+  // the actual requesting RenderFrameHost as its first argument at dispatch.
   virtual void RegisterBrowserInterfaceBindersForFrame(
-      RenderFrameHost* render_frame_host,
       mojo::BinderMapWithContext<RenderFrameHost*>* map) {}
 
   // Allows the embedder to control when Mojo interface binders are run for a
@@ -2077,16 +2073,15 @@ class CONTENT_EXPORT ContentBrowserClient {
       int routing_id,
       mojo::PendingReceiver<network::mojom::RestrictedCookieManager>* receiver);
 
-  // Allows the embedder to returns a list of request interceptors that can
-  // intercept a navigation request.
-  //
-  // Always called on the IO thread and only when the Network Service is
-  // enabled.
+  // Called on the UI thread to collect navigation request interceptors.
+  // |is_pdf| identifies the browser's internal PDF content navigation. It
+  // does not predict the MIME type of an incoming network response.
   virtual std::vector<std::unique_ptr<URLLoaderRequestInterceptor>>
   WillCreateURLLoaderRequestInterceptors(
       content::NavigationUIData* navigation_ui_data,
       FrameTreeNodeId frame_tree_node_id,
       int64_t navigation_id,
+      bool is_pdf,
       bool force_no_https_upgrade,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner);
 

@@ -20,7 +20,6 @@
 #include "base/synchronization/waitable_event_watcher.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
-#include "components/metrics/histogram_child_process.h"
 #include "content/browser/child_process_host_impl.h"
 #include "content/browser/child_process_launcher.h"
 #include "content/browser/tracing/tracing_service_controller.h"
@@ -58,7 +57,6 @@ class BrowserChildProcessObserver;
 class BrowserChildProcessHostImpl
     : public BrowserChildProcessHost,
       public ChildProcessHostDelegate,
-      public metrics::HistogramChildProcess,
       public ChildProcessLauncher::Client,
       public memory_instrumentation::mojom::CoordinatorConnector,
       public base::MemoryPressureListener {
@@ -79,8 +77,6 @@ class BrowserChildProcessHostImpl
   const ChildProcessData& GetData() override;
   ChildProcessHost* GetHost() override;
   ChildProcessTerminationInfo GetTerminationInfo(bool known_dead) override;
-  std::unique_ptr<base::PersistentMemoryAllocator> TakeMetricsAllocator()
-      override;
   void SetName(const std::u16string& name) override;
   void SetMetricsName(const std::string& metrics_name) override;
 
@@ -91,12 +87,6 @@ class BrowserChildProcessHostImpl
   void BindHostReceiver(mojo::GenericPendingReceiver receiver) override;
   void OnChannelConnected(int32_t peer_pid) override;
   void OnBadMessageReceived() override;
-
-  // HistogramChildProcess implementation:
-  void BindChildHistogramFetcherFactory(
-      mojo::PendingReceiver<metrics::mojom::ChildHistogramFetcherFactory>
-          factory) override;
-  bool IsWebiumRenderer() const override;
 
   // Terminates the process and logs a stack trace after a bad message was
   // received from the child process.
@@ -150,14 +140,6 @@ class BrowserChildProcessHostImpl
   static void AddObserver(BrowserChildProcessObserver* observer);
   static void RemoveObserver(BrowserChildProcessObserver* observer);
 
-  // Creates the |metrics_allocator_|.
-  void CreateMetricsAllocator();
-
-  // Passes the |metrics_allocator_|, if any, to the managed process. This
-  // requires the process to have been launched and the IPC channel to be
-  // available.
-  void ShareMetricsAllocatorToProcess();
-
   // ChildProcessLauncher::Client implementation.
   void OnProcessLaunched() override;
   void OnProcessLaunchFailed(int error_code) override;
@@ -193,19 +175,6 @@ class BrowserChildProcessHostImpl
       coordinator_connector_receiver_{this};
   mojo::BinderMapWithContext<BrowserChildProcessHost*> binder_map_;
   std::unique_ptr<ChildProcessLauncher> child_process_launcher_;
-
-
-  // The memory allocator, if any, in which the process will write its metrics.
-  std::unique_ptr<base::PersistentMemoryAllocator> metrics_allocator_;
-
-  // The histogram shared memory region used to transmit metrics. The memory
-  // region is allocated by the process host (this object) but ownership is
-  // shared with the child process launcher/helper which runs, and is destroyed,
-  // asynchronously. Depending on the feature configuration, either the host or
-  // the launcher is responsible for passing the memory region to the child.
-  // The destruction order of the host, launcher and child are indeterminate.
-  scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
-      metrics_shared_region_;
 
   // The tracing config memory region. Ownership of the memory region object is
   // shared with the child process launcher/helper which runs, and is destroyed,

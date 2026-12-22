@@ -60,7 +60,6 @@
 #include "third_party/blink/public/common/client_hints/client_hints.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/javascript_framework_detection.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
 #include "third_party/blink/public/common/metrics/accept_language_and_content_language_usage.h"
 #include "third_party/blink/public/common/scheme_registry.h"
 #include "third_party/blink/public/mojom/commit_result/commit_result.mojom-blink.h"
@@ -454,7 +453,6 @@ struct SameSizeAsDocumentLoader
       HashMap<mojom::blink::PermissionName, mojom::blink::PermissionStatus>>
       initial_permission_statuses;
   bool force_new_document_sequence_number;
-  base::TimeDelta total_taken_time_to_update_subresource_load_metrics;
   TaskHandle cross_origin_parent_load_event_task;
   std::unique_ptr<base::UnguessableToken> sandbox_origin_token;
 };
@@ -919,18 +917,10 @@ void DocumentLoader::DidChangePerformanceTiming() {
   }
 }
 
-void DocumentLoader::DidObserveLoadingBehavior(LoadingBehaviorFlag behavior) {
-  if (frame_) {
-    DCHECK_GE(state_, kCommitted);
-    GetLocalFrameClient().DidObserveLoadingBehavior(behavior);
-  }
-}
-
 void DocumentLoader::DidObserveJavaScriptFrameworks(
     const JavaScriptFrameworkDetectionResult& result) {
   if (frame_) {
     DCHECK_GE(state_, kCommitted);
-    GetLocalFrameClient().DidObserveJavaScriptFrameworks(result);
     InjectAutoSpeculationRules(result);
   }
 }
@@ -2246,24 +2236,12 @@ void DocumentLoader::DidCommitNavigation() {
   if (commit_reason_ != CommitReason::kRegular)
     return;
 
-  // When committing a new document, the FrameScheduler might need to carry over
-  // the previous document's FrameScheduler's `UnreportedTaskTime()`, as that
-  // value should be aggregated across all documents that ever committed in the
-  // same frame.
-  base::TimeDelta previous_document_unreported_task_time =
-      frame_->GetFrameScheduler()->UnreportedTaskTime();
-  if (OldDocumentInfoForCommit* old_document_info =
-          ScopedOldDocumentInfoForCommitCapturer::CurrentInfo()) {
-    previous_document_unreported_task_time =
-        old_document_info->frame_scheduler_unreported_task_time;
-  }
   WebHistoryCommitType commit_type = LoadTypeToCommitType(load_type_);
   frame_->GetFrameScheduler()->DidCommitProvisionalLoad(
       commit_type == kWebHistoryInertCommit,
       load_type_ == WebFrameLoadType::kReload
           ? FrameScheduler::NavigationType::kReload
-          : FrameScheduler::NavigationType::kOther,
-      {previous_document_unreported_task_time});
+          : FrameScheduler::NavigationType::kOther);
 
   if (response_.CacheControlContainsNoCache()) {
     GetFrame()->GetFrameScheduler()->RegisterStickyFeature(
@@ -3246,39 +3224,6 @@ void DocumentLoader::CreateParserPostCommit() {
     CountUse(WebFeature::kDocumentLoaderDeliveryTypeNavigationalPrefetch);
   }
 
-  // DidObserveLoadingBehavior() must be called after DispatchDidCommitLoad() is
-  // called for the metrics tracking logic to handle it properly.
-  LoadingBehaviorFlag loading_behavior = kLoadingBehaviorNone;
-  if (service_worker_network_provider_ &&
-      service_worker_network_provider_->GetControllerServiceWorkerMode() ==
-          mojom::blink::ControllerServiceWorkerMode::kControlled) {
-    loading_behavior |= kLoadingBehaviorServiceWorkerControlled;
-    if (service_worker_network_provider_->GetFetchHandlerType() !=
-        mojom::blink::ServiceWorkerFetchHandlerType::kNotSkippable) {
-      DCHECK_NE(service_worker_network_provider_->GetFetchHandlerType(),
-                mojom::blink::ServiceWorkerFetchHandlerType::kNoHandler);
-      loading_behavior |= kLoadingBehaviorServiceWorkerFetchHandlerSkippable;
-    }
-    if (!response_.WasFetchedViaServiceWorker()) {
-      loading_behavior |=
-          kLoadingBehaviorServiceWorkerMainResourceFetchFallback;
-    }
-    if (service_worker_network_provider_->GetFetchHandlerBypassOption() ==
-            mojom::blink::ServiceWorkerFetchHandlerBypassOption::
-                kRaceNetworkRequest ||
-        service_worker_network_provider_->GetFetchHandlerBypassOption() ==
-            mojom::blink::ServiceWorkerFetchHandlerBypassOption::
-                kRaceNetworkRequestHoldback) {
-      loading_behavior |= kLoadingBehaviorServiceWorkerRaceNetworkRequest;
-    }
-  }
-  if (response_.FromSyntheticResponse()) {
-    loading_behavior |= kLoadingBehaviorServiceWorkerSyntheticResponse;
-  }
-  if (loading_behavior != kLoadingBehaviorNone) {
-    GetLocalFrameClient().DidObserveLoadingBehavior(loading_behavior);
-  }
-
   // Links with media values need more information (like viewport information).
   // This happens after the first chunk is parsed in HTMLDocumentParser.
   DispatchLinkHeaderPreloads(nullptr /* viewport */,
@@ -3947,27 +3892,8 @@ void DocumentLoader::DisableCodeCacheForTesting() {
   GetDisableCodeCacheForTesting() = true;
 }
 
-void DocumentLoader::UpdateSubresourceLoadMetrics(
-    const SubresourceLoadMetrics& subresource_load_metrics) {
-  base::ElapsedTimer timer;
-  GetLocalFrameClient().DidObserveSubresourceLoad(subresource_load_metrics);
-  if (base::TimeTicks::IsHighResolution()) {
-    total_taken_time_to_update_subresource_load_metrics_ += timer.Elapsed();
-  }
-}
-
 const mojom::RendererContentSettingsPtr& DocumentLoader::GetContentSettings() {
   return content_settings_;
-}
-
-void DocumentLoader::ReportTotalTakenTimeToUpdateSubresourceLoadMetrics() {
-  if (Url().ProtocolIsInHttpFamily() && frame_->IsOutermostMainFrame() &&
-      ShouldEmitNewNavigationHistogram(navigation_type_)) {
-    base::UmaHistogramMicrosecondsTimes(
-        "Blink.DocumentLoader.TotalTakenTimeToUpdateSubresourceLoadMetrics2."
-        "OutermostMainFrame.NewNavigation.IsHTTPOrHTTPS",
-        total_taken_time_to_update_subresource_load_metrics_);
-  }
 }
 
 DEFINE_WEAK_IDENTIFIER_MAP(DocumentLoader)

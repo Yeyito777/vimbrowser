@@ -32,9 +32,6 @@ class ChromeLocationBarModelDelegate : public LocationBarModelDelegate {
   virtual content::WebContents* GetActiveWebContents() const = 0;
 
   // LocationBarModelDelegate:
-  std::u16string FormattedStringWithEquivalentMeaning(
-      const GURL& url,
-      const std::u16string& formatted_url) const override;
   bool GetURL(GURL* url) const override;
   bool ShouldPreventElision() override;
   bool ShouldDisplayURL() const override;

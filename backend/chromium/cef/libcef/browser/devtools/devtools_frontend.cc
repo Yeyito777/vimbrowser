@@ -186,12 +186,10 @@ CefDevToolsFrontend* CefDevToolsFrontend::Show(
   }
 
   CefBrowserCreateParams create_params;
-  create_params.MaybeSetWindowInfo(window_info, /*allow_alloy_style=*/true,
-                                   /*allow_chrome_style=*/false);
+  create_params.SetWindowInfo(window_info);
   create_params.popup_with_views_hosted_opener =
       inspected_browser->platform_delegate() &&
       inspected_browser->platform_delegate()->IsViewsHosted();
-  create_params.popup_with_alloy_style_opener = true;
   create_params.opener = inspected_browser;
   create_params.is_devtools_popup = true;
   create_params.client = client;

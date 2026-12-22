@@ -113,10 +113,8 @@ void PageAnimator::ServiceScriptedAnimations(
 void PageAnimator::ServiceScriptedAnimations(
     base::TimeTicks monotonic_time_now,
     const ControllersVector& controllers) {
-  Vector<wtf_size_t> active_controllers_ids{};
   HeapVector<Member<ScriptedAnimationController>> active_controllers{};
-  for (wtf_size_t i = 0; i < controllers.size(); ++i) {
-    auto& [controller, can_throttle] = controllers[i];
+  for (const auto& [controller, can_throttle] : controllers) {
     if (!controller->GetExecutionContext() ||
         controller->GetExecutionContext()->IsContextFrozenOrPaused()) {
       continue;
@@ -144,25 +142,8 @@ void PageAnimator::ServiceScriptedAnimations(
     if (!controller->HasScheduledFrameTasks()) {
       continue;
     }
-    active_controllers_ids.emplace_back(i);
     active_controllers.emplace_back(controller);
   }
-
-  Vector<base::TimeDelta> time_intervals(active_controllers.size());
-  // TODO(rendering-dev): calls to Now() are expensive on ARM architectures.
-  // We can avoid some of these calls by filtering out calls to controllers
-  // where the function() invocation won't do any work (e.g., because there
-  // are no events to dispatch).
-  const auto run_for_all_active_controllers_with_timing =
-      [&](const auto& function) {
-        auto start_time = base::TimeTicks::Now();
-        for (wtf_size_t i = 0; i < active_controllers.size(); ++i) {
-          function(i);
-          auto end_time = base::TimeTicks::Now();
-          time_intervals[i] += end_time - start_time;
-          start_time = end_time;
-        }
-      };
 
   // https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model
 
@@ -198,10 +179,10 @@ void PageAnimator::ServiceScriptedAnimations(
           return true;
         });
 
-    run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-      LocalDOMWindow* window = active_controllers[i]->GetWindow();
+    for (ScriptedAnimationController* controller : active_controllers) {
+      LocalDOMWindow* window = controller->GetWindow();
       bool pagereveal_dispatched =
-          active_controllers[i]->DispatchEvents(blink::BindRepeating(
+          controller->DispatchEvents(blink::BindRepeating(
               page_reveal_event_filter, WrapPersistent(window)));
 
       if (pagereveal_dispatched) {
@@ -212,99 +193,75 @@ void PageAnimator::ServiceScriptedAnimations(
           transition->ActivateFromSnapshot();
         }
       }
-    });
+    }
   }
 
   // 6. For each fully active Document in docs, flush autofocus
   // candidates for that Document if its browsing context is a top-level
   // browsing context.
-  run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-    if (const auto* window = active_controllers[i]->GetWindow()) {
+  for (ScriptedAnimationController* controller : active_controllers) {
+    if (const auto* window = controller->GetWindow()) {
       window->document()->FlushAutofocusCandidates();
     }
-  });
+  }
 
   // 7. For each fully active Document in docs, run the resize steps
   // for that Document, passing in now as the timestamp.
-  wtf_size_t active_controller_id = 0;
-  auto start_time = base::TimeTicks::Now();
-  for (wtf_size_t i = 0; i < controllers.size(); ++i) {
-    auto& [controller, can_throttle] = controllers[i];
+  for (const auto& [controller, can_throttle] : controllers) {
     controller->DispatchEvents(BindRepeating([](Event* event) {
       return event->type() == event_type_names::kResize;
     }));
-    auto end_time = base::TimeTicks::Now();
-    if (active_controller_id < active_controllers_ids.size() &&
-        i == active_controllers_ids[active_controller_id]) {
-      time_intervals[active_controller_id++] += end_time - start_time;
-    } else {
-      // For non active controllers (e.g. which can throttle)
-      // that's the only timing we need to measure.
-      if (const auto* window = controller->GetWindow()) {
-        if (auto* frame = window->document()->GetFrame()) {
-          frame->GetFrameScheduler()->AddTaskTime(end_time - start_time);
-        }
-      }
-    }
-    start_time = end_time;
   }
 
   // 8. For each fully active Document in docs, run the scroll steps
   // for that Document, passing in now as the timestamp.
-  run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-    active_controllers[i]->DispatchEvents(BindRepeating([](Event* event) {
+  for (ScriptedAnimationController* controller : active_controllers) {
+    controller->DispatchEvents(BindRepeating([](Event* event) {
       return event->type() == event_type_names::kScroll ||
              event->type() == event_type_names::kScrollsnapchange ||
              event->type() == event_type_names::kScrollsnapchanging ||
              event->type() == event_type_names::kScrollend;
     }));
-  });
+  }
 
   // 9. For each fully active Document in docs, evaluate media
   // queries and report changes for that Document, passing in now as the
   // timestamp
-  run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-    active_controllers[i]->CallMediaQueryListListeners();
-  });
+  for (ScriptedAnimationController* controller : active_controllers) {
+    controller->CallMediaQueryListListeners();
+  }
 
   // 10. For each fully active Document in docs, update animations and
   // send events for that Document, passing in now as the timestamp.
-  run_for_all_active_controllers_with_timing(
-      [&](wtf_size_t i) { active_controllers[i]->DispatchEvents(); });
+  for (ScriptedAnimationController* controller : active_controllers) {
+    controller->DispatchEvents();
+  }
 
   // 11. For each fully active Document in docs, run the fullscreen
   // steps for that Document, passing in now as the timestamp.
-  run_for_all_active_controllers_with_timing(
-      [&](wtf_size_t i) { active_controllers[i]->RunTasks(); });
+  for (ScriptedAnimationController* controller : active_controllers) {
+    controller->RunTasks();
+  }
 
   // Run the fulfilled HTMLVideoELement.requestVideoFrameCallback() callbacks.
   // See https://wicg.github.io/video-rvfc/.
-  run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-    active_controllers[i]->ExecuteVideoFrameCallbacks();
-  });
+  for (ScriptedAnimationController* controller : active_controllers) {
+    controller->ExecuteVideoFrameCallbacks();
+  }
 
   // 13. For each fully active Document in docs, run the animation
   // frame callbacks for that Document, passing in now as the timestamp.
-  run_for_all_active_controllers_with_timing([&](wtf_size_t i) {
-    active_controllers[i]->ExecuteFrameCallbacks();
-    if (!active_controllers[i]->GetExecutionContext()) {
-      return;
+  for (ScriptedAnimationController* controller : active_controllers) {
+    controller->ExecuteFrameCallbacks();
+    if (!controller->GetExecutionContext()) {
+      continue;
     }
-    auto* animator = active_controllers[i]->GetPageAnimator();
-    if (animator && active_controllers[i]->HasFrameCallback()) {
+    auto* animator = controller->GetPageAnimator();
+    if (animator && controller->HasFrameCallback()) {
       animator->SetNextFrameHasPendingRaf();
     }
     // See LocalFrameView::RunPostLifecycleSteps() for 14.
-    active_controllers[i]->ScheduleAnimationIfNeeded();
-  });
-
-  // Add task timings.
-  for (wtf_size_t i = 0; i < active_controllers.size(); ++i) {
-    if (const auto* window = active_controllers[i]->GetWindow()) {
-      if (auto* frame = window->document()->GetFrame()) {
-        frame->GetFrameScheduler()->AddTaskTime(time_intervals[i]);
-      }
-    }
+    controller->ScheduleAnimationIfNeeded();
   }
 }
 

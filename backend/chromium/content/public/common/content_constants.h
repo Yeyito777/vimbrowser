@@ -37,13 +37,6 @@ extern const char kStatsFilename[];
 extern const int kStatsMaxThreads;
 extern const int kStatsMaxCounters;
 
-// Most sequence numbers are used by a renderer when responding to a browser
-// request for histogram data.  This reserved number is used when a renderer
-// sends an unprovoked update, such as after a page has been loaded.  Using
-// this reserved constant avoids any chance of confusion with a response having
-// a browser-supplied sequence number.
-CONTENT_EXPORT extern const int kHistogramSynchronizerReservedSequenceNumber;
-
 // How long to keep a detachable resource load alive before aborting it.
 CONTENT_EXPORT extern const int kDefaultDetachableCancelDelayMs;
 

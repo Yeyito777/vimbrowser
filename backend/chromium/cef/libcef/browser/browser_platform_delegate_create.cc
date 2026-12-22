@@ -13,10 +13,8 @@
 
 #if BUILDFLAG(IS_MAC)
 #include "cef/libcef/browser/native/browser_platform_delegate_native_mac.h"
-#include "cef/libcef/browser/osr/browser_platform_delegate_osr_mac.h"
 #elif BUILDFLAG(IS_LINUX)
 #include "cef/libcef/browser/native/browser_platform_delegate_native_linux.h"
-#include "cef/libcef/browser/osr/browser_platform_delegate_osr_linux.h"
 #else
 #error A delegate implementation is not available for your platform.
 #endif
@@ -35,27 +33,13 @@ std::unique_ptr<CefBrowserPlatformDelegateNative> CreateNativeDelegate(
 #endif
 }
 
-std::unique_ptr<CefBrowserPlatformDelegateOsr> CreateOSRDelegate(
-    std::unique_ptr<CefBrowserPlatformDelegateNative> native_delegate,
-    bool use_shared_texture,
-    bool use_external_begin_frame) {
-#if BUILDFLAG(IS_MAC)
-  return std::make_unique<CefBrowserPlatformDelegateOsrMac>(
-      std::move(native_delegate), use_shared_texture, use_external_begin_frame);
-#elif BUILDFLAG(IS_LINUX)
-  return std::make_unique<CefBrowserPlatformDelegateOsrLinux>(
-      std::move(native_delegate), use_shared_texture, use_external_begin_frame);
-#endif
-}
-
 }  // namespace
 
 // static
 std::unique_ptr<CefBrowserPlatformDelegate> CefBrowserPlatformDelegate::Create(
     const CefBrowserCreateParams& create_params) {
-  const bool is_windowless = create_params.IsWindowless();
-  const SkColor background_color = CefContext::Get()->GetBackgroundColor(
-      &create_params.settings, is_windowless ? STATE_ENABLED : STATE_DISABLED);
+  const SkColor background_color =
+      CefContext::Get()->GetBackgroundColor(&create_params.settings);
 
   // vimbrowser: Alloy style only.
   if (create_params.browser_view ||
@@ -69,17 +53,7 @@ std::unique_ptr<CefBrowserPlatformDelegate> CefBrowserPlatformDelegate::Create(
   } else if (create_params.window_info) {
     std::unique_ptr<CefBrowserPlatformDelegateNative> native_delegate =
         CreateNativeDelegate(*create_params.window_info, background_color);
-    if (is_windowless) {
-      const bool use_shared_texture =
-          create_params.window_info->shared_texture_enabled;
-
-      const bool use_external_begin_frame =
-          create_params.window_info->external_begin_frame_enabled;
-
-      return CreateOSRDelegate(std::move(native_delegate), use_shared_texture,
-                               use_external_begin_frame);
-    }
-    return std::move(native_delegate);
+    return native_delegate;
   }
 
   DCHECK(false);

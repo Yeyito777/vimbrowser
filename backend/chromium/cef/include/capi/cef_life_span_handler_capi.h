@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=74171557897e29b4f310e91d7ee3191d53d37275$
+// $hash=aa97f9a3671ae683b25ba7b6e0d2f52399c861e7$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
@@ -65,61 +65,28 @@ typedef struct _cef_life_span_handler_t {
   ///
   /// Called on the UI thread before a new popup browser is created. The
   /// |browser| and |frame| values represent the source of the popup request
-  /// (opener browser and frame). The |popup_id| value uniquely identifies the
-  /// popup in the context of the opener browser. The |target_url| and
-  /// |target_frame_name| values indicate where the popup browser should
-  /// navigate and may be NULL if not specified with the request. The
-  /// |target_disposition| value indicates where the user intended to open the
-  /// popup (e.g. current tab, new tab, etc). The |user_gesture| value will be
-  /// true (1) if the popup was opened via explicit user gesture (e.g. clicking
-  /// a link) or false (0) if the popup opened automatically (e.g. via the
-  /// DomContentLoaded event). The |popupFeatures| structure contains additional
-  /// information about the requested popup window. To allow creation of the
-  /// popup browser optionally modify |windowInfo|, |client|, |settings| and
-  /// |no_javascript_access| and return false (0). To cancel creation of the
-  /// popup browser return true (1). The |client| and |settings| values will
-  /// default to the source browser's values. If the |no_javascript_access|
-  /// value is set to false (0) the new browser will not be scriptable and may
-  /// not be hosted in the same renderer process as the source browser. Any
-  /// modifications to |windowInfo| will be ignored if the parent browser is
-  /// wrapped in a cef_browser_view_t.
+  /// (opener browser and frame). The |target_url| and |target_frame_name|
+  /// values indicate where the popup browser should navigate and may be NULL if
+  /// not specified with the request. The |target_disposition| value indicates
+  /// where the user intended to open the popup (e.g. current tab, new tab,
+  /// etc). The |user_gesture| value will be true (1) if the popup was opened
+  /// via explicit user gesture (e.g. clicking a link) or false (0) if the popup
+  /// opened automatically (e.g. via the DomContentLoaded event). The
+  /// |popupFeatures| structure contains additional information about the
+  /// requested popup window. To allow creation of the popup browser optionally
+  /// modify |windowInfo|, |client|, |settings| and |no_javascript_access| and
+  /// return false (0). To cancel creation of the popup browser return true (1).
+  /// The |client| and |settings| values will default to the source browser's
+  /// values. If the |no_javascript_access| value is set to true (1) the new
+  /// browser will not be scriptable and may not be hosted in the same renderer
+  /// process as the source browser. Any modifications to |windowInfo| will be
+  /// ignored if the parent browser is wrapped in a cef_browser_view_t.
   ///
-  /// If popup browser creation succeeds then OnAfterCreated will be called for
-  /// the new popup browser. If popup browser creation fails, and if the opener
-  /// browser has not yet been destroyed, then OnBeforePopupAborted will be
-  /// called for the opener browser. See OnBeforePopupAborted documentation for
-  /// additional details.
+  /// The popup client owns any state awaiting creation. On success it receives
+  /// OnAfterCreated with access to the new browser and its view. On
+  /// cancellation its reference is released without creating a browser.
   ///
-  /// A default popup window is created if this function returns false (0)
-  /// without setting a parent window handle via cef_window_tInfo (for native-
-  /// hosted popups), or without implementing
-  /// cef_browser_view_delegate_t::OnPopupBrowserViewCreated (for Views-hosted
-  /// popups). The default popup window type depends on the parent browser
-  /// configuration:
-  /// - Views-hosted parent: Creates a Views-hosted popup window.
-  /// - Native-hosted Alloy style parent: Creates a native popup window.
-  /// - Native-hosted Chrome style parent: Creates a Chrome UI popup window by
-  ///   default; set CefSettings.use_views_default_popup to true (1) to instead
-  ///   create a Views-hosted popup window.
-  ///
-  int (CEF_CALLBACK *on_before_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, int popup_id, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* no_javascript_access);
-
-  ///
-  /// Called on the UI thread if a new popup browser is aborted. This only
-  /// occurs if the popup is allowed in OnBeforePopup and creation fails before
-  /// OnAfterCreated is called for the new popup browser. The |browser| value is
-  /// the source of the popup request (opener browser). The |popup_id| value
-  /// uniquely identifies the popup in the context of the opener browser, and is
-  /// the same value that was passed to OnBeforePopup.
-  ///
-  /// Any client state associated with pending popups should be cleared in
-  /// OnBeforePopupAborted, OnAfterCreated of the popup browser, or
-  /// OnBeforeClose of the opener browser. OnBeforeClose of the opener browser
-  /// may be called before this function in cases where the opener is closing
-  /// during popup creation, in which case cef_browser_host_t::IsValid will
-  /// return false (0) in this function.
-  ///
-  void (CEF_CALLBACK *on_before_popup_aborted)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, int popup_id);
+  int (CEF_CALLBACK *on_before_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* no_javascript_access);
 
   ///
   /// Called on the UI thread before a new DevTools popup browser is created.
@@ -254,9 +221,7 @@ typedef struct _cef_life_span_handler_t {
   /// Called just before a browser is destroyed. Release all references to the
   /// browser object and do not attempt to execute any functions on the browser
   /// object (other than IsValid, GetIdentifier or IsSame) after this callback
-  /// returns. OnBeforePopupAborted callbacks for pending popups will arrive
-  /// after this callback and cef_browser_t::IsValid will return false (0) at
-  /// that time. Any in-progress network requests associated with |browser| will
+  /// returns. Any in-progress network requests associated with |browser| will
   /// be aborted when the browser is destroyed, and
   /// cef_resource_request_handler_t callbacks related to those requests may
   /// still arrive on the IO thread after this callback. See do_close()

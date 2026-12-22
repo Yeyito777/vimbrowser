@@ -314,7 +314,6 @@ ResourceFetcher* FrameFetchContext::CreateFetcherForCommittedDocument(
       ResourceLoadScheduler::ThrottlingPolicy::kTight;
   init.frame_or_worker_scheduler = frame->GetFrameScheduler();
   init.archive = loader.Archive();
-  init.loading_behavior_observer = frame_fetch_context;
   ResourceFetcher* fetcher = MakeGarbageCollected<ResourceFetcher>(init);
   fetcher->SetResourceLoadObserver(
       MakeGarbageCollected<ResourceLoadObserverForFrame>(
@@ -1426,14 +1425,6 @@ std::optional<AdProvenance> FrameFetchContext::CalculateIfAdSubresource(
       std::move(known_ad_provenance), scan_stack_for_ads);
 }
 
-void FrameFetchContext::DidObserveLoadingBehavior(
-    LoadingBehaviorFlag behavior) {
-  if (GetResourceFetcherProperties().IsDetached()) {
-    return;
-  }
-  GetFrame()->Loader().GetDocumentLoader()->DidObserveLoadingBehavior(behavior);
-}
-
 std::unique_ptr<ResourceLoadInfoNotifierWrapper>
 FrameFetchContext::CreateResourceLoadInfoNotifierWrapper() {
   if (GetResourceFetcherProperties().IsDetached()) {
@@ -1488,11 +1479,6 @@ std::optional<ResourceRequestBlockedReason> FrameFetchContext::CanRequest(
 
 CoreProbeSink* FrameFetchContext::Probe() const {
   return probe::ToCoreProbeSink(GetFrame()->GetDocument());
-}
-
-void FrameFetchContext::UpdateSubresourceLoadMetrics(
-    const SubresourceLoadMetrics& subresource_load_metrics) {
-  document_loader_->UpdateSubresourceLoadMetrics(subresource_load_metrics);
 }
 
 }  // namespace blink

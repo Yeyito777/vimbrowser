@@ -347,8 +347,8 @@ void CefBrowserPlatformDelegateNativeMac::CloseHostWindow() {
 
 CefWindowHandle CefBrowserPlatformDelegateNativeMac::GetHostWindowHandle()
     const {
-  if (windowless_handler_) {
-    return windowless_handler_->GetParentWindowHandle();
+  if (view_host_) {
+    return view_host_->GetParentWindowHandle();
   }
   return window_info_.view;
 }
@@ -391,11 +391,6 @@ void CefBrowserPlatformDelegateNativeMac::SendMouseMoveEvent(
   view->RouteOrProcessMouseEvent(web_event);
 }
 
-void CefBrowserPlatformDelegateNativeMac::SendTouchEvent(
-    const CefTouchEvent& event) {
-  NOTIMPLEMENTED();
-}
-
 void CefBrowserPlatformDelegateNativeMac::SetFocus(bool setFocus) {
   auto view = GetHostView();
   if (view) {
@@ -414,8 +409,8 @@ gfx::Point CefBrowserPlatformDelegateNativeMac::GetScreenPoint(
     const gfx::Point& view,
     bool want_dip_coords) const {
   // Mac always operates in DIP coordinates so |want_dip_coords| is ignored.
-  if (windowless_handler_) {
-    return windowless_handler_->GetParentScreenPoint(view, want_dip_coords);
+  if (view_host_) {
+    return view_host_->GetParentScreenPoint(view, want_dip_coords);
   }
 
   NSView* nsview = CAST_CEF_WINDOW_HANDLE_TO_NSVIEW(window_info_.parent_view);

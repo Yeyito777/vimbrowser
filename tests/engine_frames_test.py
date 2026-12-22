@@ -115,7 +115,7 @@ def reject_frame(browser, tab, frame):
             raise AssertionError(f"{op} accepted stale or cross-tab frame")
 
 
-def open_popup(browser, tab, tree):
+def click_button(browser, tab, tree):
     def invoke(command, **params):
         reply = browser.json(command, tab, encode(json.dumps(dict(version=1, **params))))
         assert reply["ok"], reply
@@ -125,6 +125,10 @@ def open_popup(browser, tab, tree):
     handle = invoke("input-region", frame_id=tree["main_frame_id"], **point)["handle"]
     invoke("pointer-gesture", handle=handle, bound="element",
            steps=[dict(type=kind, **point) for kind in ("down", "up")])
+
+
+def open_popup(browser, tab, tree):
+    click_button(browser, tab, tree)
 
     def child_tab():
         return next((t["id"] for t in browser.json("tabs")["tabs"]

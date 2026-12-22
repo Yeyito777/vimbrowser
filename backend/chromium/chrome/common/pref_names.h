@@ -23,6 +23,9 @@
 
 namespace prefs {
 
+inline constexpr char kSharedTabGroupsManagedAccountSetting[] =
+    "shared_tab_groups.managed_account_setting";
+
 // *************** PROFILE PREFS ***************
 // These are attached to the user profile
 
@@ -1065,11 +1068,6 @@ inline constexpr char kDownloadAllowedURLsForOpenByPolicy[] =
 inline constexpr char kProtocolHandlerPerOriginAllowedProtocols[] =
     "protocol_handler.allowed_origin_protocol_pairs";
 
-// String containing the last known intranet redirect URL, if any.  See
-// intranet_redirect_detector.h for more information.
-inline constexpr char kLastKnownIntranetRedirectOrigin[] =
-    "browser.last_redirect_origin";
-
 // Boolean specifying that the intranet redirect detector should be enabled.
 // Defaults to true.
 // See also kIntranetRedirectBehavior in the omnibox component's prefs, which
@@ -1112,14 +1110,11 @@ inline constexpr char kWasRestarted[] = "was.restarted";
 inline constexpr char kNtpCollapsedForeignSessions[] =
     "ntp.collapsed_foreign_sessions";
 
+// Legacy HistoryClustersVisible enterprise policy.
+inline constexpr char kHistoryClustersVisible[] = "history_clusters.visible";
+
 inline constexpr char kNtpCustomBackgroundDict[] =
     "ntp.custom_background_dict2";
-inline constexpr char kNtpCustomBackgroundLocalToDevice[] =
-    "ntp.custom_background_local_to_device";
-inline constexpr char kNtpCustomBackgroundLocalToDeviceId[] =
-    "ntp.custom_background_local_to_device_id";
-inline constexpr char kNtpCustomBackgroundInspiration[] =
-    "ntp.custom_background_inspiration";
 
 // Name of preference to count of times compose button was shown.
 inline const char kNtpComposeButtonShownCountPrefName[] =
@@ -1197,10 +1192,6 @@ inline constexpr char kNtpWallpaperSearchButtonShownCount[] =
 // List of ids for past wallpaper search themes.
 inline constexpr char kNtpWallpaperSearchHistory[] =
     "ntp.wallpaper_search_history";
-// Number of times the seed color has been changed via the Customize Chrome
-// panel across NTP tabs. Incremented at most once per NTP tab.
-inline constexpr char kSeedColorChangeCount[] =
-    "colorpicker.SeedColorChangeCount";
 // Whether the NTP footer is visible.
 inline constexpr char kNtpFooterVisible[] = "NewTabPage.FooterVisible";
 
@@ -2115,6 +2106,9 @@ inline constexpr char kDesktopSharingHubEnabled[] =
 // the same major version, the browser should not attempt to auto-open
 // the page again.
 inline constexpr char kLastWhatsNewVersion[] = "browser.last_whats_new_version";
+// Keep the enterprise Lens policies readable in existing profiles.
+inline constexpr char kLensOverlaySettings[] =
+    "lens.policy.lens_overlay_settings";
 // A boolean indicating whether the Lens Region search feature should be enabled
 // if supported.
 inline constexpr char kLensRegionSearchEnabled[] =
@@ -2135,10 +2129,6 @@ inline constexpr char kWhatsNewFirstEnabledOrder[] =
 // a version page.
 inline constexpr char kWhatsNewVersionUsed[] = "browser.whats_new.version_used";
 #endif
-
-// An integer indicating the number of times the Lens Overlay was started.
-inline constexpr char kLensOverlayStartCount[] =
-    "lens.lens_overlay_start_count";
 
 // A boolean indicating whether the Privacy guide feature has been viewed. This
 // is set to true if the user has done any of the following: (1) opened the

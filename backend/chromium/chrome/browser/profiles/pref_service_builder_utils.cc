@@ -22,7 +22,7 @@
 #include "components/keyed_service/core/simple_keyed_service_factory.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_value_store.h"
-#include "components/sync_preferences/pref_service_syncable.h"
+#include "components/prefs/pref_service.h"
 #include "content/public/browser/network_service_instance.h"
 #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
 
@@ -37,7 +37,7 @@ void RegisterProfilePrefs(bool is_signin_profile,
       ->RegisterProfilePrefsForServices(pref_registry);
 }
 
-std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefService(
+std::unique_ptr<PrefService> CreateProfilePrefService(
     scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry,
     policy::PolicyService* policy_service,
     policy::ChromeBrowserPolicyConnector* browser_policy_connector,

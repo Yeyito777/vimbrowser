@@ -9,9 +9,9 @@
 #include "components/feature_engagement/public/feature_constants.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
 
 namespace {
 
@@ -48,7 +48,7 @@ void SharedHighlightingPromo::CheckExistingSelectors(
     content::RenderFrameHost* render_frame_host) {
   DCHECK(render_frame_host->GetOutermostMainFrame());
   if (!remote_.is_bound()) {
-    render_frame_host->GetRemoteInterfaces()->GetInterface(
+    render_frame_host->BindRemoteInterface(
         remote_.BindNewPipeAndPassReceiver());
   }
 

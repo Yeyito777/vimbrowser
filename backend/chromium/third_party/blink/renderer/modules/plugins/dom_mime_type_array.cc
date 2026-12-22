@@ -20,64 +20,59 @@
 
 #include "third_party/blink/renderer/modules/plugins/dom_mime_type_array.h"
 
-#include <algorithm>
-
-#include "third_party/blink/public/common/features.h"
-#include "third_party/blink/renderer/core/frame/local_dom_window.h"
-#include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
 #include "third_party/blink/renderer/modules/plugins/dom_plugin_array.h"
-#include "third_party/blink/renderer/modules/plugins/navigator_plugins.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
-#include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
 
-DOMMimeTypeArray::DOMMimeTypeArray(LocalDOMWindow* window) {
-  if (window) {
-    dom_mime_types_ = NavigatorPlugins::plugins(*window->navigator())
-                          ->GetFixedMimeTypeArray();
-  }
-}
+DOMMimeTypeArray::DOMMimeTypeArray(DOMPluginArray* plugins) : plugins_(plugins) {}
 
 void DOMMimeTypeArray::Trace(Visitor* visitor) const {
-  visitor->Trace(dom_mime_types_);
+  visitor->Trace(plugins_);
+  for (const auto& type : types_) {
+    visitor->Trace(type);
+  }
   ScriptWrappable::Trace(visitor);
 }
 
 unsigned DOMMimeTypeArray::length() const {
-  return dom_mime_types_.size();
+  return plugins_->length() ? types_.size() : 0;
 }
 
 DOMMimeType* DOMMimeTypeArray::item(unsigned index) {
-  if (index >= dom_mime_types_.size()) {
+  if (index >= types_.size()) {
     return nullptr;
   }
-  return dom_mime_types_[index].Get();
+  auto* plugin = plugins_->item(0);
+  if (!plugin) {
+    return nullptr;
+  }
+  if (!types_[index]) {
+    types_[index] = plugin->item(index);
+  }
+  return types_[index].Get();
 }
 
 DOMMimeType* DOMMimeTypeArray::namedItem(const AtomicString& property_name) {
-  for (const auto& mimetype : dom_mime_types_) {
-    if (mimetype->type() == property_name) {
-      return mimetype.Get();
+  for (unsigned i = 0; i < types_.size(); ++i) {
+    if (property_name == DOMMimeType::kTypes[i]) {
+      return item(i);
     }
   }
   return nullptr;
 }
 
 void DOMMimeTypeArray::NamedPropertyEnumerator(Vector<String>& property_names,
-                                               ExceptionState&) const {
-  property_names.ReserveInitialCapacity(dom_mime_types_.size());
-  for (const auto& mimetype : dom_mime_types_) {
-    property_names.UncheckedAppend(mimetype->type());
+                                               ExceptionState& exception) const {
+  if (auto* plugin = plugins_->item(0)) {
+    plugin->NamedPropertyEnumerator(property_names, exception);
   }
 }
 
 bool DOMMimeTypeArray::NamedPropertyQuery(const AtomicString& property_name,
-                                          ExceptionState&) const {
-  return std::ranges::contains(dom_mime_types_, property_name,
-                               &DOMMimeType::type);
+                                          ExceptionState& exception) const {
+  auto* plugin = plugins_->item(0);
+  return plugin && plugin->NamedPropertyQuery(property_name, exception);
 }
 
 }  // namespace blink

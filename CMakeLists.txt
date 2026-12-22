@@ -61,6 +61,7 @@ SET_CEF_TARGET_OUT_DIR()
 
 set(VIMBROWSER_COMMON_SRCS
   src/a26_keyboard.cc
+  src/a26_touch.cc
   src/a26_keyboard.h
   src/app.cc
   src/app.h
@@ -84,6 +85,7 @@ set(VIMBROWSER_COMMON_SRCS
   src/ipc_server.h
   src/shortcuts.c
   src/shortcuts.h
+  src/sidebar_model.h
   src/tab.h
   src/tab_strip.h
   src/theme.h
@@ -272,10 +274,30 @@ add_executable(vimbrowser-ipc
 )
 
 if(BUILD_TESTING)
+  find_package(Threads REQUIRED)
+  add_executable(vimbrowser-ipc-server-test tests/ipc_server_test.cc src/ipc_server.cc)
+  target_include_directories(vimbrowser-ipc-server-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_compile_options(vimbrowser-ipc-server-test PRIVATE -UNDEBUG)
+  target_link_libraries(vimbrowser-ipc-server-test PRIVATE Threads::Threads)
+  add_test(NAME vimbrowser-ipc-server COMMAND vimbrowser-ipc-server-test)
+  set_tests_properties(vimbrowser-ipc-server PROPERTIES TIMEOUT 20)
+
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME vimbrowser-ipc-client
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ipc_client_test.py"
+              "$<TARGET_FILE:vimbrowser-ipc>" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/vimbrowser-ipc")
+    set_tests_properties(vimbrowser-ipc-client PROPERTIES TIMEOUT 30)
+  endif()
+
   add_library(vimbrowser-test-config STATIC src/config.cc src/config.h)
   target_include_directories(vimbrowser-test-config PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
   )
+  add_executable(vimbrowser-sidebar-model-test tests/sidebar_model_test.cc)
+  target_link_libraries(vimbrowser-sidebar-model-test PRIVATE vimbrowser-test-config)
+  target_compile_options(vimbrowser-sidebar-model-test PRIVATE -UNDEBUG)
+  add_test(NAME vimbrowser-sidebar-model COMMAND vimbrowser-sidebar-model-test)
   add_executable(vimbrowser-tab-strip-test tests/tab_strip_test.cc)
   target_include_directories(vimbrowser-tab-strip-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   target_compile_options(vimbrowser-tab-strip-test PRIVATE -UNDEBUG)

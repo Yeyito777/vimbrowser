@@ -36,7 +36,6 @@ n * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/optional_ref.h"
 #include "services/network/public/mojom/web_client_hints_types.mojom-blink-forward.h"
-#include "third_party/blink/public/common/subresource_load_metrics.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/loader/content_security_notifier.mojom-blink.h"
@@ -46,7 +45,6 @@ n * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/loader/fetch/client_hints_preferences.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h"
-#include "third_party/blink/renderer/platform/loader/fetch/loading_behavior_observer.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_fetcher.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_request.h"
 #include "third_party/blink/renderer/platform/network/content_security_policy_parsers.h"
@@ -65,8 +63,7 @@ class LocalFrameClient;
 class Settings;
 class WebContentSettingsClient;
 
-class CORE_EXPORT FrameFetchContext final : public BaseFetchContext,
-                                            public LoadingBehaviorObserver {
+class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
  public:
   static ResourceFetcher* CreateFetcherForCommittedDocument(DocumentLoader&,
                                                             Document&);
@@ -149,18 +146,12 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext,
       const FetchInitiatorInfo& initiator_info,
       bool scan_stack_for_ads) override;
 
-  // LoadingBehaviorObserver overrides:
-  void DidObserveLoadingBehavior(LoadingBehaviorFlag) override;
-
   std::unique_ptr<ResourceLoadInfoNotifierWrapper>
   CreateResourceLoadInfoNotifierWrapper() override;
 
   mojom::blink::ContentSecurityNotifier& GetContentSecurityNotifier() const;
 
   ExecutionContext* GetExecutionContext() const override;
-
-  void UpdateSubresourceLoadMetrics(
-      const SubresourceLoadMetrics& subresource_load_metrics) override;
 
   scoped_refptr<const SecurityOrigin> GetTopFrameOrigin() const override;
 

@@ -17,9 +17,6 @@
 #include "base/logging.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/histogram_shared_memory.h"
-#include "base/metrics/persistent_histogram_allocator.h"
-#include "base/metrics/persistent_memory_allocator.h"
 #include "base/observer_list.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -28,11 +25,9 @@
 #include "base/token.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "build/build_config.h"
-#include "components/metrics/histogram_controller.h"
 #include "components/tracing/common/tracing_switches.h"
 #include "content/browser/browser_main_loop.h"
 #include "content/browser/child_process_host_impl.h"
-#include "content/browser/metrics/histogram_shared_memory_config.h"
 #include "content/browser/renderer_host/spare_render_process_host_manager_impl.h"
 #include "content/browser/tracing/background_tracing_manager_impl.h"
 #include "content/public/browser/browser_child_process_host_delegate.h"
@@ -173,9 +168,6 @@ BrowserChildProcessHostImpl::BrowserChildProcessHostImpl(
       delegate_(delegate) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  // Create a persistent memory segment for subprocess histograms.
-  CreateMetricsAllocator();
-
   child_process_host_ = ChildProcessHost::Create(this);
 
   g_child_process_list.Get().push_back(this);
@@ -238,11 +230,6 @@ ChildProcessHost* BrowserChildProcessHostImpl::GetHost() {
 const base::Process& BrowserChildProcessHostImpl::GetProcess() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return data_.GetProcess();
-}
-
-std::unique_ptr<base::PersistentMemoryAllocator>
-BrowserChildProcessHostImpl::TakeMetricsAllocator() {
-  return std::move(metrics_allocator_);
 }
 
 void BrowserChildProcessHostImpl::SetName(const std::u16string& name) {
@@ -320,13 +307,8 @@ void BrowserChildProcessHostImpl::LaunchWithoutExtraCommandLineSwitches(
       base::BindRepeating(&BrowserChildProcessHostImpl::OnMojoError,
                           weak_factory_.GetWeakPtr(),
                           base::SingleThreadTaskRunner::GetCurrentDefault()),
-      std::move(file_data),
-      base::HistogramSharedMemory::PassOnCommandLineIsEnabled(
-          data_.process_type)
-          ? metrics_shared_region_
-          : nullptr,
-      tracing_config_memory_region_, tracing_output_memory_region_);
-  ShareMetricsAllocatorToProcess();
+      std::move(file_data), tracing_config_memory_region_,
+      tracing_output_memory_region_);
 
   if (!has_legacy_ipc_channel_)
     OnProcessConnected();
@@ -374,16 +356,6 @@ void BrowserChildProcessHostImpl::OnProcessConnected() {
 void BrowserChildProcessHostImpl::OnBadMessageReceived() {
   std::string log_message = "Bad message received of type: unknown";
   TerminateOnBadMessageReceived(log_message);
-}
-
-void BrowserChildProcessHostImpl::BindChildHistogramFetcherFactory(
-    mojo::PendingReceiver<metrics::mojom::ChildHistogramFetcherFactory>
-        factory) {
-  GetHost()->BindReceiver(std::move(factory));
-}
-
-bool BrowserChildProcessHostImpl::IsWebiumRenderer() const {
-  return false;
 }
 
 void BrowserChildProcessHostImpl::TerminateOnBadMessageReceived(
@@ -465,95 +437,6 @@ void BrowserChildProcessHostImpl::OnChildDisconnected() {
     }
   }
   delete delegate_;  // Will delete us
-}
-
-void BrowserChildProcessHostImpl::CreateMetricsAllocator() {
-  // Create a persistent memory segment for subprocess histograms only if
-  // they're active in the browser.
-  // TODO(crbug.com/40818143): Remove this.
-  if (!base::GlobalHistogramAllocator::Get()) {
-    DVLOG(1) << "GlobalHistogramAllocator not configured";
-    return;
-  }
-
-  // This class is not expected to be used for renderer child processes.
-  // TODO(crbug.com/40109064): CHECK, once proven that this scenario does not
-  // occur in the wild, else remove dump and just return early if disproven.
-  if (data_.process_type == PROCESS_TYPE_RENDERER) {
-    base::debug::DumpWithoutCrashing();
-    return;
-  }
-
-  // Get the shared memory configuration for this process type, if any,
-  auto shared_memory_config =
-      GetHistogramSharedMemoryConfig(data_.process_type);
-  if (!shared_memory_config.has_value()) {
-    DVLOG(1) << "No histogram shared memory configured: " << "pid=" << data_.id
-             << "; process_type='"
-             << GetProcessTypeNameInEnglish(data_.process_type) << "'";
-    return;
-  }
-
-  // Create the shared memory region and histogram allocator.
-  auto shared_memory = base::HistogramSharedMemory::Create(
-      data_.id, shared_memory_config.value());
-
-  if (!shared_memory.has_value()) {
-    DVLOG(1) << "Failed to create histogram shared memory for pid=" << data_.id
-             << "; process_type='"
-             << GetProcessTypeNameInEnglish(data_.process_type) << "'";
-    return;
-  }
-
-  DVLOG(1) << "Createdhistogram shared memory for pid=" << data_.id
-           << "; process_type='"
-           << GetProcessTypeNameInEnglish(data_.process_type) << "'";
-
-  metrics_shared_region_ =
-      MakeRefCounted<base::RefCountedData<base::UnsafeSharedMemoryRegion>>(
-          std::move(shared_memory->region));
-  metrics_allocator_ = std::move(shared_memory->allocator);
-}
-
-void BrowserChildProcessHostImpl::ShareMetricsAllocatorToProcess() {
-  // Only get histograms from content process types; skip "embedder" process
-  // types.
-  const bool is_content_process =
-      (data_.process_type < PROCESS_TYPE_CONTENT_END);
-
-  // Get histogram data from content processes; exchange pings with embedder
-  // processes.
-  const auto histogram_mode =
-      is_content_process
-          ? metrics::HistogramController::ChildProcessMode::kGetHistogramData
-          : metrics::HistogramController::ChildProcessMode::kPingOnly;
-
-  // If this is a content process, but passing the shared memory region on the
-  // command line is NOT enabled for this process type, then we pass the region
-  // via the child's HistogramController, below; otherwise, we give the
-  // HistogramController a default (invalid) region.
-  // TODO(crbug.com/40818143): simplify to always pass an empty region or to
-  // elide that param once passing the region via the command line is fully
-  // launched for all content process types.
-  auto memory_region =
-      is_content_process && metrics_shared_region_ &&
-              !base::HistogramSharedMemory::PassOnCommandLineIsEnabled(
-                  data_.process_type)
-          ? std::move(metrics_shared_region_->data)
-          : base::UnsafeSharedMemoryRegion();
-
-  // Pass the shared memory region to use for future histogram transmission
-  // (an invalid region if the region was already passed via the command line)
-  // and ask the child to transmit any early histograms that did not get stored
-  // in shared memory. This happens exactly once for each child process.
-  metrics::HistogramController::GetInstance()->SetHistogramMemory(
-      this, std::move(memory_region), histogram_mode);
-
-  // At this point the shared memory region has either been shared via command
-  // line, or it has been given (moved) to the histogram controller. The child
-  // process host no longer needs to track it. We can safely release the host's
-  // reference.
-  metrics_shared_region_.reset();
 }
 
 void BrowserChildProcessHostImpl::OnProcessLaunchFailed(int error_code) {

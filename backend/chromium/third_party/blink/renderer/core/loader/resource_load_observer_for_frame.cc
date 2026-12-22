@@ -19,7 +19,6 @@
 #include "third_party/blink/renderer/core/frame/frame_console.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/inspector/inspector_trace_events.h"
@@ -202,15 +201,10 @@ void ResourceLoadObserverForFrame::DidReceiveResponse(
                                         ResourceMetrics(resource_url));
   }
 
-  LocalFrameClient* frame_client = frame->Client();
-
-  DCHECK(frame_client);
   if (response_source == ResponseSource::kFromMemoryCache) {
-    ResourceRequest resource_request(resource->GetResourceRequest());
+    const auto& resource_request = resource->GetResourceRequest();
 
     if (!resource_request.Url().ProtocolIs(url::kDataScheme)) {
-      frame_client->DispatchDidLoadResourceFromMemoryCache(resource_request,
-                                                           response);
       frame->GetLocalFrameHostRemote().DidLoadResourceFromMemoryCache(
           resource_request.Url(),
           String::FromUTF8(resource_request.HttpMethod().Utf8()),

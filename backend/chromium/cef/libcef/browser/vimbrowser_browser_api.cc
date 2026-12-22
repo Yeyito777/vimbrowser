@@ -38,6 +38,7 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/skia/include/core/SkBitmap.h"
+#include "ui/compositor/compositor.h"
 #include "ui/gfx/codec/png_codec.h"
 #include "ui/gfx/image/image.h"
 
@@ -466,30 +467,6 @@ void PrepareHandleActivation(const std::shared_ptr<VimbrowserHandleActivationSta
 
 }  // namespace
 
-bool CefBrowserHost::VimbrowserBrowserHasFpsSample(int browser_id) {
-  auto* delegate = cef::GetBrowserPlatformDelegateForBrowserId(browser_id);
-  if (!delegate) {
-    return false;
-  }
-  return delegate->HasFpsSample();
-}
-
-double CefBrowserHost::VimbrowserGetBrowserFps(int browser_id) {
-  auto* delegate = cef::GetBrowserPlatformDelegateForBrowserId(browser_id);
-  if (!delegate) {
-    return 0.0;
-  }
-  return delegate->GetCurrentFps();
-}
-
-double CefBrowserHost::VimbrowserGetBrowserRefreshRate(int browser_id) {
-  auto* delegate = cef::GetBrowserPlatformDelegateForBrowserId(browser_id);
-  if (!delegate) {
-    return 0.0;
-  }
-  return delegate->GetCompositorRefreshRate();
-}
-
 bool CefBrowserHost::VimbrowserBrowserIsCurrentlyAudible(int browser_id) {
   auto* delegate = cef::GetBrowserPlatformDelegateForBrowserId(browser_id);
   if (!delegate) {
@@ -647,6 +624,21 @@ extern "C" CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id,
 
 extern "C" CEF_EXPORT void vimbrowser_set_shader_enabled(bool enabled) {
   content::ThemeHelper::GetInstance()->SetVimbrowserShaderEnabled(enabled);
+}
+
+extern "C" CEF_EXPORT double vimbrowser_frame_rate(int browser_id,
+                                                    double* refresh_rate) {
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  auto* contents = browser ? browser->GetWebContents() : nullptr;
+  auto* view = contents && !contents->IsBeingDestroyed()
+                   ? static_cast<content::RenderWidgetHostViewBase*>(
+                         contents->GetRenderWidgetHostView())
+                   : nullptr;
+  auto* compositor = view ? view->GetCompositor() : nullptr;
+  if (refresh_rate) {
+    *refresh_rate = compositor ? compositor->refresh_rate() : 0.0;
+  }
+  return compositor ? compositor->submitted_fps() : 0.0;
 }
 
 extern "C" CEF_EXPORT bool vimbrowser_frame_is_out_of_process(

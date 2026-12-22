@@ -46,7 +46,7 @@ class PrefRegistrySimple;
 class SecureOriginPrefsObserver;
 class SiteIsolationPrefsObserver;
 class SystemNotificationHelper;
-class StartupData;
+class ChromeFeatureListCreator;
 
 namespace breadcrumbs {
 class ApplicationBreadcrumbsLogger;
@@ -78,10 +78,8 @@ class WebRtcEventLogManager;
 class BrowserProcessImpl : public BrowserProcess,
                            public KeepAliveStateObserver {
  public:
-  // |startup_data| should not be null. The BrowserProcessImpl
-  // will take the PrefService owned by the creator as the Local State instead
-  // of loading the JSON file from disk.
-  explicit BrowserProcessImpl(StartupData* startup_data);
+  // Takes ownership of the already-loaded local state and early services.
+  explicit BrowserProcessImpl(ChromeFeatureListCreator& startup);
 
   BrowserProcessImpl(const BrowserProcessImpl&) = delete;
   BrowserProcessImpl& operator=(const BrowserProcessImpl&) = delete;
@@ -152,14 +150,12 @@ class BrowserProcessImpl : public BrowserProcess,
   void CreateDevToolsProtocolHandler() override;
   void CreateDevToolsAutoOpener() override;
   bool IsShuttingDown() override;
-  IntranetRedirectDetector* intranet_redirect_detector() override;
   const std::string& GetApplicationLocale() override;
   void SetApplicationLocale(const std::string& actual_locale) override;
   DownloadStatusUpdater* download_status_updater() override;
   DownloadRequestLimiter* download_request_limiter() override;
   StatusTray* status_tray() override;
 
-  StartupData* startup_data() override;
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
   void StartAutoupdateTimer() override;
@@ -208,7 +204,6 @@ class BrowserProcessImpl : public BrowserProcess,
   void Pin();
   void Unpin();
 
-  const raw_ptr<StartupData> startup_data_;
 
   // Must be destroyed after |local_state_|.
   // Must be destroyed after |profile_manager_|.
@@ -253,7 +248,6 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<NotificationUIManager> notification_ui_manager_;
 #endif
 
-  std::unique_ptr<IntranetRedirectDetector> intranet_redirect_detector_;
 
 
   // Use SystemNotificationHelper::GetInstance to get this instance.

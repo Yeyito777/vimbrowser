@@ -8,13 +8,11 @@
 
 #include <list>
 
-#include "base/functional/callback.h"
 #include "build/build_config.h"
 #include "cef/include/cef_app.h"
 #include "cef/include/cef_request_context.h"
 #include "content/public/common/content_client.h"
 
-class CefBrowserContext;
 struct CefSchemeInfo;
 
 // Exposes global application state in the main and render processes.
@@ -50,13 +48,7 @@ class CefAppManager {
 
   // The following methods are only available in the main (browser) process.
 
-  // Called from CefRequestContextImpl. |initialized_cb| may be executed
-  // synchronously or asynchronously.
   virtual CefRefPtr<CefRequestContext> GetGlobalRequestContext() = 0;
-  virtual CefBrowserContext* CreateNewBrowserContext(
-      const CefRequestContextSettings& settings,
-      base::OnceClosure initialized_cb) = 0;
-
 
  protected:
   CefAppManager();

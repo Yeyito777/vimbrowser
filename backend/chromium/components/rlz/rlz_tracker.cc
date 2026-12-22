@@ -304,12 +304,6 @@ bool RLZTracker::Init(bool first_run,
   delay = std::clamp(delay, min_init_delay_, kMaxInitDelay);
 
   if (delegate_->GetBrand(&brand_) && !delegate_->IsBrandOrganic(brand_)) {
-    // Register for notifications from the omnibox so that we can record when
-    // the user performs a first search.
-    delegate_->SetOmniboxSearchCallback(
-        base::BindOnce(&RLZTracker::RecordFirstSearch, base::Unretained(this),
-                       ChromeOmnibox()));
-
 #if !BUILDFLAG(IS_IOS)
     // Register for notifications from navigations, to see if the user has used
     // the home page.

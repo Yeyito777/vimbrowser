@@ -465,20 +465,6 @@ void FrameSchedulerImpl::TraceUrlChange(const String& url) {
                     "FrameScheduler.URL", url_track_, "url", url);
 }
 
-void FrameSchedulerImpl::AddTaskTime(base::TimeDelta time) {
-  // The duration of task time under which AddTaskTime buffers rather than
-  // sending the task time update to the delegate.
-  constexpr base::TimeDelta kTaskDurationSendThreshold =
-      base::Milliseconds(100);
-  if (!delegate_)
-    return;
-  unreported_task_time_ += time;
-  if (unreported_task_time_ >= kTaskDurationSendThreshold) {
-    delegate_->UpdateTaskTime(unreported_task_time_);
-    unreported_task_time_ = base::TimeDelta();
-  }
-}
-
 FrameScheduler::FrameType FrameSchedulerImpl::GetFrameType() const {
   return frame_type_;
 }
@@ -708,8 +694,7 @@ void FrameSchedulerImpl::DidStartProvisionalLoad() {
 
 void FrameSchedulerImpl::DidCommitProvisionalLoad(
     bool is_web_history_inert_commit,
-    NavigationType navigation_type,
-    DidCommitProvisionalLoadParams params) {
+    NavigationType navigation_type) {
   bool is_outermost_main_frame =
       GetFrameType() == FrameType::kMainFrame && !is_in_embedded_frame_tree_;
   bool is_same_document = navigation_type == NavigationType::kSameDocument;
@@ -717,12 +702,6 @@ void FrameSchedulerImpl::DidCommitProvisionalLoad(
   if (!is_same_document) {
     waiting_for_contentful_paint_ = true;
     waiting_for_meaningful_paint_ = true;
-  }
-
-  if (is_outermost_main_frame && !is_same_document) {
-    unreported_task_time_ = base::TimeDelta();
-  } else {
-    unreported_task_time_ = params.previous_document_unreported_task_time;
   }
 
   main_thread_scheduler_->DidCommitProvisionalLoad(
@@ -1418,10 +1397,6 @@ const base::UnguessableToken& FrameSchedulerImpl::GetAgentClusterId() const {
   if (!delegate_)
     return base::UnguessableToken::Null();
   return delegate_->GetAgentClusterId();
-}
-
-base::TimeDelta FrameSchedulerImpl::UnreportedTaskTime() const {
-  return unreported_task_time_;
 }
 
 bool FrameSchedulerImpl::ComputeCanBeDeferredForRendering(

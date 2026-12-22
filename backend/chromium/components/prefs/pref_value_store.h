@@ -85,7 +85,7 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   virtual ~PrefValueStore();
 
   // Share policy, command-line and recommended stores with an OTR profile.
-  // Its user overlay and forked defaults belong to the new profile.
+  // Each profile has its own user overlay and notifier.
   std::unique_ptr<PrefValueStore> CloneForIncognito(
       scoped_refptr<PrefStore> user_prefs,
       scoped_refptr<PrefStore> default_prefs,

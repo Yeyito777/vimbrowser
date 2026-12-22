@@ -5,12 +5,12 @@
 #ifndef COMPONENTS_SYNC_PREFERENCES_PREF_SERVICE_MOCK_FACTORY_H_
 #define COMPONENTS_SYNC_PREFERENCES_PREF_SERVICE_MOCK_FACTORY_H_
 
-#include "components/sync_preferences/pref_service_syncable_factory.h"
+#include "components/prefs/pref_service_factory.h"
 
 namespace sync_preferences {
 
 // A helper that allows convenient building of custom PrefServices in tests.
-class PrefServiceMockFactory : public PrefServiceSyncableFactory {
+class PrefServiceMockFactory : public PrefServiceFactory {
  public:
   PrefServiceMockFactory();
 

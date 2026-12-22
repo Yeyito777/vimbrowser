@@ -20,71 +20,46 @@
 
 #include "third_party/blink/renderer/modules/plugins/dom_plugin_array.h"
 
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/navigator.h"
-#include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
-#include "third_party/blink/renderer/modules/plugins/dom_mime_type_array.h"
-#include "third_party/blink/renderer/modules/plugins/navigator_plugins.h"
+#include "third_party/blink/renderer/core/page/pdf_viewer.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
 
-namespace {
-DOMPlugin* MakeFakePlugin(String plugin_name, LocalDOMWindow* window) {
-  String description = "Portable Document Format";
-  String filename = "internal-pdf-viewer";
-  auto* plugin_info =
-      MakeGarbageCollected<PluginInfo>(plugin_name, filename, description);
-  Vector<String> extensions{"pdf"};
-  for (const char* mime_type : {"application/pdf", "text/pdf"}) {
-    auto* mime_info = MakeGarbageCollected<MimeClassInfo>(
-        mime_type, description, *plugin_info, extensions);
-    plugin_info->AddMimeType(mime_info);
-  }
-  return MakeGarbageCollected<DOMPlugin>(window, *plugin_info);
-}
-}  // namespace
-
-DOMPluginArray::DOMPluginArray(LocalDOMWindow* window) : window_(window) {
-  if (IsPdfViewerAvailable()) {
-    // See crbug.com/1164635 and https://github.com/whatwg/html/pull/6738.
-    // To reduce fingerprinting and make plugins/mimetypes more
-    // interoperable, this is the spec'd, hard-coded list of plugins:
-    Vector<String> plugins{"PDF Viewer", "Chrome PDF Viewer",
-                           "Chromium PDF Viewer", "Microsoft Edge PDF Viewer",
-                           "WebKit built-in PDF"};
-    for (auto name : plugins) {
-      dom_plugins_.push_back(MakeFakePlugin(name, window));
-    }
-  }
-}
+DOMPluginArray::DOMPluginArray(LocalDOMWindow* window) : window_(window) {}
 
 void DOMPluginArray::Trace(Visitor* visitor) const {
   visitor->Trace(window_);
-  visitor->Trace(dom_plugins_);
+  for (const auto& plugin : plugins_) {
+    visitor->Trace(plugin);
+  }
   ScriptWrappable::Trace(visitor);
 }
 
 unsigned DOMPluginArray::length() const {
-  return dom_plugins_.size();
+  return window_ && IsPdfViewerEnabled(window_->GetFrame()) ? kNames.size() : 0;
 }
 
 DOMPlugin* DOMPluginArray::item(unsigned index) {
-  if (index >= dom_plugins_.size()) {
+  if (index >= length()) {
     return nullptr;
   }
-  return dom_plugins_[index].Get();
+  // Keep the SameObject array and any issued aliases stable across live
+  // policy changes. Merely asking for the length creates no plugin objects.
+  if (!plugins_[index]) {
+    plugins_[index] =
+        MakeGarbageCollected<DOMPlugin>(window_.Get(), kNames[index]);
+  }
+  return plugins_[index].Get();
 }
 
 DOMPlugin* DOMPluginArray::namedItem(const AtomicString& property_name) {
-  for (const auto& plugin : dom_plugins_) {
-    if (plugin->name() == property_name) {
-      return plugin.Get();
+  for (unsigned i = 0; i < kNames.size(); ++i) {
+    if (property_name == kNames[i]) {
+      return item(i);
     }
   }
   return nullptr;
@@ -92,17 +67,21 @@ DOMPlugin* DOMPluginArray::namedItem(const AtomicString& property_name) {
 
 void DOMPluginArray::NamedPropertyEnumerator(Vector<String>& property_names,
                                              ExceptionState&) const {
-  property_names.ReserveInitialCapacity(dom_plugins_.size());
-  for (const auto& plugin : dom_plugins_) {
-    property_names.UncheckedAppend(plugin->name());
+  const unsigned count = length();
+  property_names.ReserveInitialCapacity(count);
+  for (unsigned i = 0; i < count; ++i) {
+    property_names.UncheckedAppend(String(kNames[i]));
   }
 }
 
 bool DOMPluginArray::NamedPropertyQuery(const AtomicString& property_name,
-                                        ExceptionState& exception_state) const {
-  Vector<String> properties;
-  NamedPropertyEnumerator(properties, exception_state);
-  return properties.Contains(property_name);
+                                        ExceptionState&) const {
+  for (auto* name : kNames) {
+    if (property_name == name) {
+      return length() != 0;
+    }
+  }
+  return false;
 }
 
 void DOMPluginArray::refresh(bool reload) {
@@ -112,20 +91,6 @@ void DOMPluginArray::refresh(bool reload) {
   if (reload && window_->GetFrame()) {
     window_->GetFrame()->Reload(WebFrameLoadType::kReload);
   }
-}
-
-HeapVector<Member<DOMMimeType>> DOMPluginArray::GetFixedMimeTypeArray() {
-  HeapVector<Member<DOMMimeType>> mimetypes;
-  if (dom_plugins_.empty())
-    return mimetypes;
-  DCHECK_EQ(dom_plugins_[0]->length(), 2u);
-  mimetypes.push_back(dom_plugins_[0]->item(0));
-  mimetypes.push_back(dom_plugins_[0]->item(1));
-  return mimetypes;
-}
-
-bool DOMPluginArray::IsPdfViewerAvailable() {
-  return window_ && SupportsPdfMimeType(window_->GetFrame(), "application/pdf");
 }
 
 }  // namespace blink

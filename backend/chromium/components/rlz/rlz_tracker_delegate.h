@@ -63,11 +63,6 @@ class RLZTrackerDelegate {
   virtual bool ClearReferral() = 0;
 
   // Registers |callback| to be invoked the next time the user performs a search
-  // using Google search engine via the omnibox. Callback will invoked at most
-  // once.
-  virtual void SetOmniboxSearchCallback(base::OnceClosure callback) = 0;
-
-  // Registers |callback| to be invoked the next time the user performs a search
   // using Google search engine via the homepage. Callback will invoked at most
   // once.
   virtual void SetHomepageSearchCallback(base::OnceClosure callback) = 0;

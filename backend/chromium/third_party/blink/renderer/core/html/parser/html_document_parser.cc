@@ -38,7 +38,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/optional_util.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/loader/loading_behavior_flag.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/core/css/media_values_cached.h"
@@ -1332,22 +1331,8 @@ void HTMLDocumentParser::SetDecoder(
 void HTMLDocumentParser::DocumentElementAvailable() {
   TRACE_EVENT("blink,loading", "HTMLDocumentParser::DocumentElementAvailable",
               perfetto::Flow::FromPointer(this));
-  Document* document = GetDocument();
-  DCHECK(document);
-  DCHECK(document->documentElement());
-  Element* documentElement = GetDocument()->documentElement();
-  if (documentElement->hasAttribute(AtomicString(u"\u26A1")) ||
-      documentElement->hasAttribute(AtomicString("amp")) ||
-      documentElement->hasAttribute(AtomicString("i-amphtml-layout"))) {
-    // The DocumentLoader fetches a main resource and handles the result.
-    // But it may not be available if JavaScript appends HTML to the page later
-    // in the page's lifetime. This can happen both from in-page JavaScript and
-    // from extensions. See example callstacks linked from crbug.com/931330.
-    if (document->Loader()) {
-      document->Loader()->DidObserveLoadingBehavior(
-          kLoadingBehaviorAmpDocumentLoaded);
-    }
-  }
+  DCHECK(GetDocument());
+  DCHECK(GetDocument()->documentElement());
   MaybeFetchQueuedPreloads();
 }
 

@@ -7,7 +7,7 @@
 
 #include "base/memory/scoped_refptr.h"
 #include "components/prefs/testing_pref_service.h"
-#include "components/sync_preferences/pref_service_syncable.h"
+#include "components/prefs/pref_service.h"
 
 namespace user_prefs {
 class PrefRegistrySyncable;
@@ -15,21 +15,9 @@ class PrefRegistrySyncable;
 
 namespace sync_preferences {
 
-// Test version of PrefServiceSyncable.
-// This class hierarchy has a flaw: TestingPrefServiceBase is inheriting from
-// the first template parameter (PrefServiceSyncable in this case). This means,
-// all of the supported parameter types must support the same constructor
-// signatures -- which they don't. Hence, it's not possible to properly inject
-//  a PrefModelAssociatorClient.
-// TODO(tschumann) The whole purpose of TestingPrefServiceBase is questionable
-// and I'd be in favor of removing it completely:
-//  -- it hides the dependency injection of the different stores
-//  -- just to later offer ways to manipulate specific stores.
-//  -- if tests just dependency injects the individual stores directly, they
-//     already have full control and won't need that indirection at all.
-// See PrefServiceSyncableMergeTest as an example of a cleaner way.
+// Test service using the same registry as a regular profile.
 class TestingPrefServiceSyncable
-    : public TestingPrefServiceBase<PrefServiceSyncable,
+    : public TestingPrefServiceBase<PrefService,
                                     user_prefs::PrefRegistrySyncable> {
  public:
   TestingPrefServiceSyncable();
@@ -56,7 +44,7 @@ class TestingPrefServiceSyncable
 }  // namespace sync_preferences
 
 template <>
-TestingPrefServiceBase<sync_preferences::PrefServiceSyncable,
+TestingPrefServiceBase<PrefService,
                        user_prefs::PrefRegistrySyncable>::
     TestingPrefServiceBase(
         scoped_refptr<TestingPrefStore> managed_prefs,

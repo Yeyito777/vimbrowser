@@ -22,7 +22,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "components/google/core/common/google_util.h"
-#include "components/omnibox/browser/omnibox_log.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/template_url.h"
@@ -107,7 +106,6 @@ bool ChromeRLZTrackerDelegate::IsGoogleInStartpages(Profile* profile) {
 }
 
 void ChromeRLZTrackerDelegate::Cleanup() {
-  on_omnibox_search_callback_.Reset();
   on_homepage_search_callback_.Reset();
 }
 
@@ -175,16 +173,6 @@ bool ChromeRLZTrackerDelegate::ClearReferral() {
 #endif
 }
 
-void ChromeRLZTrackerDelegate::SetOmniboxSearchCallback(
-    base::OnceClosure callback) {
-  DCHECK(!callback.is_null());
-  omnibox_url_opened_subscription_ =
-      OmniboxEventGlobalTracker::GetInstance()->RegisterCallback(
-          base::BindRepeating(&ChromeRLZTrackerDelegate::OnURLOpenedFromOmnibox,
-                              base::Unretained(this)));
-  on_omnibox_search_callback_ = std::move(callback);
-}
-
 void ChromeRLZTrackerDelegate::SetHomepageSearchCallback(
     base::OnceClosure callback) {
   DCHECK(!callback.is_null());
@@ -199,17 +187,4 @@ void ChromeRLZTrackerDelegate::RunHomepageSearchCallback() {
 
 bool ChromeRLZTrackerDelegate::ShouldUpdateExistingAccessPointRlz() {
   return true;
-}
-
-void ChromeRLZTrackerDelegate::OnURLOpenedFromOmnibox(OmniboxLog* log) {
-
-  // In M-36, we made NOTIFICATION_OMNIBOX_OPENED_URL fire more often than
-  // it did previously.  The RLZ folks want RLZ's "first search" detection
-  // to remain as unaffected as possible by this change.  This test is
-  // there to keep the old behavior.
-  if (!log->is_popup_open)
-    return;
-
-  omnibox_url_opened_subscription_ = {};
-  std::move(on_omnibox_search_callback_).Run();
 }

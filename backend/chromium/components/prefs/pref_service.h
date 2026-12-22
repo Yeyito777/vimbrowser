@@ -334,6 +334,11 @@ class COMPONENTS_PREFS_EXPORT PrefService {
   // Returns the initialization state, taking all pref stores into account.
   PrefInitializationStatus GetAllPrefStoresInitializationStatus() const;
 
+  // Share defaults, command-line settings and policy with this profile.
+  // All writes stay in memory except for explicitly allowlisted preferences.
+  std::unique_ptr<PrefService> CreateIncognitoOverlay(
+      const std::vector<const char*>& persistent_pref_names);
+
   // Tell our PrefValueStore to update itself to |command_line_store|.
   // Takes ownership of the store.
   virtual void UpdateCommandLinePrefStore(

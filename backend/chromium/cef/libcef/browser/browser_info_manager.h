@@ -6,88 +6,33 @@
 #define CEF_LIBCEF_BROWSER_BROWSER_INFO_MANAGER_H_
 #pragma once
 
-#include <memory>
 #include <vector>
 
-#include "base/memory/raw_ptr.h"
 #include "base/synchronization/lock.h"
-#include "cef/include/cef_client.h"
 #include "cef/libcef/browser/browser_info.h"
-#include "content/public/browser/global_routing_id.h"
-#include "content/public/browser/render_process_host_observer.h"
-#include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
-#include "ui/base/window_open_disposition.h"
-#include "url/gurl.h"
-
-namespace blink {
-struct WebWindowFeatures;
-}
 
 namespace content {
 struct OpenURLParams;
-struct Referrer;
 class RenderFrameHost;
-class RenderViewHostDelegateView;
-class WebContents;
-class WebContentsView;
 }  // namespace content
 
 class CefBrowserHostBase;
-class CefBrowserPlatformDelegate;
 
 // Singleton object for managing BrowserInfo instances.
-class CefBrowserInfoManager : public content::RenderProcessHostObserver {
+class CefBrowserInfoManager {
  public:
   CefBrowserInfoManager();
 
   CefBrowserInfoManager(const CefBrowserInfoManager&) = delete;
   CefBrowserInfoManager& operator=(const CefBrowserInfoManager&) = delete;
 
-  ~CefBrowserInfoManager() override;
+  ~CefBrowserInfoManager();
 
   // Returns this singleton instance of this class.
   static CefBrowserInfoManager* GetInstance();
 
   // Popups and ordinary tabs use the same browser-side identity.
   scoped_refptr<CefBrowserInfo> CreateBrowserInfo(bool is_popup);
-
-  // Called from ContentBrowserClient::CanCreateWindow. See comments on
-  // PendingPopup for more information.
-  bool CanCreateWindow(content::RenderFrameHost* opener,
-                       const GURL& target_url,
-                       const content::Referrer& referrer,
-                       const std::string& frame_name,
-                       WindowOpenDisposition disposition,
-                       const blink::mojom::WindowFeatures& features,
-                       bool user_gesture,
-                       bool opener_suppressed,
-                       bool* no_javascript_access);
-
-  // Called from ContentBrowserClient::CreateWindowResult if CanCreateWindow
-  // returns true. See comments on PendingPopup for more information.
-  void CreateWindowResult(content::RenderFrameHost* opener, bool success);
-
-  // Called from WebContentsDelegate::GetCustomWebContentsView (Alloy style
-  // only). See comments on PendingPopup for more information.
-  void GetCustomWebContentsView(
-      const GURL& target_url,
-      const content::GlobalRenderFrameHostId& opener_global_id,
-      raw_ptr<content::WebContentsView>* view,
-      raw_ptr<content::RenderViewHostDelegateView>* delegate_view);
-
-  // Called from WebContentsDelegate::WebContentsCreated. See comments on
-  // PendingPopup for more information.
-  void WebContentsCreated(
-      const GURL& target_url,
-      const content::GlobalRenderFrameHostId& opener_global_id,
-      CefBrowserSettings& settings,
-      CefRefPtr<CefClient>& client,
-      std::unique_ptr<CefBrowserPlatformDelegate>& platform_delegate,
-      content::WebContents* new_contents);
-
-  // Called from ChromeBrowserDelegate::AddWebContents. See comments on
-  // PendingPopup for more information. Returns true for custom handling.
-  bool AddWebContents(content::WebContents* source_contents);
 
   // Called from CefBrowserHostBase::DestroyBrowser() when a browser is
   // destroyed.
@@ -110,92 +55,10 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
                             const content::OpenURLParams& params,
                             CefRefPtr<CefBrowserHostBase>& browser) const;
 
-  static bool ShouldCreateViewsHostedPopup(CefRefPtr<CefBrowserHostBase> opener,
-                                           bool use_default_browser_creation);
-
   // Returns true if |rfh| should be excluded (no FrameHost created).
   static bool IsExcludedFrameHost(content::RenderFrameHost* rfh);
 
  private:
-  // RenderProcessHostObserver methods:
-  void RenderProcessHostDestroyed(content::RenderProcessHost* host) override;
-
-  // Store state information about pending popups. The UIT callbacks occur
-  // synchronously during RenderFrameHostImpl::CreateNewWindow execution. The
-  // result of CreateNewWindow execution will be passed to CreateWindowResult
-  // (may call OnBeforePopupAborted; see documentation in that method). Call
-  // order for successful popup creation is is:
-  // - CanCreateWindow (UIT):
-  //   Provides an opportunity to cancel the popup (calls OnBeforePopup) and
-  //   creates the new platform delegate for the popup. If the popup owner is
-  //   an extension guest view (PDF viewer) then the popup is canceled and
-  //   WebContentsDelegate::OpenURLFromTab is called via the
-  //   CefBrowserHostBase::MaybeAllowNavigation implementation.
-  // And then the following UIT and IOT calls may occur at the same time:
-  // - GetCustomWebContentsView (UIT) (Alloy style only):
-  //   Creates the OSR views for windowless popups.
-  // - WebContentsCreated (UIT):
-  //   Creates the CefBrowserHost representation for the popup (calls
-  //   OnAfterCreated).
-  // - AddWebContents (UIT) (Chrome style only):
-  //   Creates the Browser or tab representation for the popup.
-  struct PendingPopup {
-    ~PendingPopup();
-
-    // Used to notify if popup creation is aborted.
-    base::OnceClosure aborted_callback;
-
-    // Track the last method that modified this PendingPopup instance. There may
-    // be multiple pending popups with the same identifiers and this allows us
-    // to differentiate between them at different processing steps.
-    enum Step {
-      CAN_CREATE_WINDOW,
-      GET_CUSTOM_WEB_CONTENTS_VIEW,
-      WEB_CONTENTS_CREATED,
-      CREATION_COMPLETE,
-    } step;
-
-    // True if this popup is Alloy style, otherwise Chrome style.
-    bool alloy_style;
-
-    // Initial state from ViewHostMsg_CreateWindow.
-    // |target_url| will be empty if a popup is created via window.open() and
-    // never navigated. For example: javascript:window.open();
-    content::GlobalRenderFrameHostId opener_global_id;
-    GURL target_url;
-    std::string target_frame_name;
-
-    // Values specified by OnBeforePopup.
-    CefBrowserSettings settings;
-    CefRefPtr<CefClient> client;
-
-    // Platform delegate specific to the new popup.
-    std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate;
-
-    // True if default Browser or tab creation should proceed from
-    // AddWebContents (Chrome style only).
-    bool use_default_browser_creation = false;
-
-    // The newly created WebContents (set in WebContentsCreated).
-    raw_ptr<content::WebContents> new_contents = nullptr;
-  };
-
-  // Manage pending popups. Only called on the UI thread.
-  void PushPendingPopup(std::unique_ptr<PendingPopup> popup);
-
-  // Used after CanCreateWindow is called.
-  std::unique_ptr<PendingPopup> PopPendingPopup(
-      PendingPopup::Step previous_step_alloy,
-      PendingPopup::Step previous_step_chrome,
-      const content::GlobalRenderFrameHostId& opener_global_id,
-      const GURL& target_url);
-
-  // Used after WebContentsCreated is called.
-  std::unique_ptr<PendingPopup> PopPendingPopup(
-      PendingPopup::Step previous_step_alloy,
-      PendingPopup::Step previous_step_chrome,
-      content::WebContents* new_contents);
-
   mutable base::Lock browser_info_lock_;
 
   // Access to the below members must be protected by |browser_info_lock_|.
@@ -205,17 +68,6 @@ class CefBrowserInfoManager : public content::RenderProcessHostObserver {
   BrowserInfoList::iterator LowerBound(int browser_id);
   BrowserInfoList browser_info_list_;
   int next_browser_id_ = 0;
-
-  // Only accessed on the UI thread.
-  using PendingPopupList = std::vector<std::unique_ptr<PendingPopup>>;
-  PendingPopupList pending_popup_list_;
-
-  // Current popup pending creation during RenderFrameHostImpl::CreateNewWindow
-  // execution (valid from CanCreateWindow returning true to WebContentsCreated
-  // or CreateWindowResult being called). Only accessed on the UI thread.
-  raw_ptr<PendingPopup> pending_create_popup_ = nullptr;
-
-  int next_timeout_id_ = 0;
 };
 
-#endif  // CEF_LIBCEF_BROWSER_BROWSER_INFO_H_
+#endif  // CEF_LIBCEF_BROWSER_BROWSER_INFO_MANAGER_H_

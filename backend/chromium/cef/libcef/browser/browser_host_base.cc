@@ -868,24 +868,6 @@ void CefBrowserHostBase::NotifyMoveOrResizeStarted() {
 #endif
 }
 
-void CefBrowserHostBase::NotifyScreenInfoChanged() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&CefBrowserHostBase::NotifyScreenInfoChanged, this));
-    return;
-  }
-
-  if (platform_delegate_) {
-    if (IsWindowless() || platform_delegate_->HasExternalParent()) {
-      platform_delegate_->NotifyScreenInfoChanged();
-    } else {
-      LOG(WARNING)
-          << "Incorrect usage of CefBrowserHost::NotifyScreenInfoChanged";
-    }
-  }
-}
-
 bool CefBrowserHostBase::IsFullscreen() {
   if (!CEF_CURRENTLY_ON_UIT()) {
     DCHECK(false) << "called on invalid thread";
@@ -1459,8 +1441,7 @@ int CefBrowserHostBase::browser_id() const {
 
 SkColor CefBrowserHostBase::GetBackgroundColor() const {
   // Don't use |platform_delegate_| because it's not thread-safe.
-  return CefContext::Get()->GetBackgroundColor(
-      &settings_, IsWindowless() ? STATE_ENABLED : STATE_DISABLED);
+  return CefContext::Get()->GetBackgroundColor(&settings_);
 }
 
 content::WebContents* CefBrowserHostBase::GetWebContents() const {
@@ -1523,12 +1504,8 @@ CefRefPtr<CefBrowserView> CefBrowserHostBase::GetBrowserView() const {
 
 gfx::NativeWindow CefBrowserHostBase::GetTopLevelNativeWindow() const {
   CEF_REQUIRE_UIT();
-  // Windowless browsers always return nullptr from GetTopLevelNativeWindow().
-  if (!IsWindowless()) {
-    auto web_contents = GetWebContents();
-    if (web_contents) {
-      return web_contents->GetTopLevelNativeWindow();
-    }
+  if (auto contents = GetWebContents()) {
+    return contents->GetTopLevelNativeWindow();
   }
   return gfx::NativeWindow();
 }
@@ -1546,19 +1523,10 @@ bool CefBrowserHostBase::IsFocused() const {
 
 bool CefBrowserHostBase::IsVisible() const {
   CEF_REQUIRE_UIT();
-  // Windowless browsers always return nullptr from GetNativeView().
-  if (!IsWindowless()) {
-    auto web_contents = GetWebContents();
-    if (web_contents) {
-      return platform_util::IsVisible(web_contents->GetNativeView());
-    }
+  if (auto contents = GetWebContents()) {
+    return platform_util::IsVisible(contents->GetNativeView());
   }
   return false;
-}
-
-int CefBrowserHostBase::GetNextPopupId() {
-  CEF_REQUIRE_UIT();
-  return next_popup_id_++;
 }
 
 bool CefBrowserHostBase::EnsureDevToolsProtocolManager() {

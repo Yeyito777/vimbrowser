@@ -8,7 +8,6 @@ include_rules = [
   "+components/google/core/common/google_util.h",
   "+components/optimization_guide",
   "+components/sessions/core/session_id.h",
-  "+components/signin/public/identity_manager",
   "+components/variations",
   "+components/visitedlink/core",
   "+crypto",

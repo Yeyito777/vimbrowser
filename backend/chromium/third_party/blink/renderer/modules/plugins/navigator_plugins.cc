@@ -4,11 +4,9 @@
 
 #include "third_party/blink/renderer/modules/plugins/navigator_plugins.h"
 
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/navigator.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
-#include "third_party/blink/renderer/modules/plugins/dom_mime_type.h"
+#include "third_party/blink/renderer/core/page/pdf_viewer.h"
 #include "third_party/blink/renderer/modules/plugins/dom_mime_type_array.h"
 #include "third_party/blink/renderer/modules/plugins/dom_plugin_array.h"
 
@@ -19,7 +17,7 @@ NavigatorPlugins::NavigatorPlugins(Navigator& navigator)
 
 // static
 NavigatorPlugins& NavigatorPlugins::From(Navigator& navigator) {
-  NavigatorPlugins* supplement = ToNavigatorPlugins(navigator);
+  auto* supplement = Supplement<Navigator>::From<NavigatorPlugins>(navigator);
   if (!supplement) {
     supplement = MakeGarbageCollected<NavigatorPlugins>(navigator);
     ProvideTo(navigator, supplement);
@@ -28,52 +26,37 @@ NavigatorPlugins& NavigatorPlugins::From(Navigator& navigator) {
 }
 
 // static
-NavigatorPlugins* NavigatorPlugins::ToNavigatorPlugins(Navigator& navigator) {
-  return Supplement<Navigator>::From<NavigatorPlugins>(navigator);
-}
-
-// static
 const char NavigatorPlugins::kSupplementName[] = "NavigatorPlugins";
 
 // static
 DOMPluginArray* NavigatorPlugins::plugins(Navigator& navigator) {
-  return NavigatorPlugins::From(navigator).plugins(navigator.DomWindow());
+  auto& supplement = From(navigator);
+  if (!supplement.plugins_) {
+    supplement.plugins_ =
+        MakeGarbageCollected<DOMPluginArray>(navigator.DomWindow());
+  }
+  return supplement.plugins_.Get();
 }
 
 // static
 DOMMimeTypeArray* NavigatorPlugins::mimeTypes(Navigator& navigator) {
-  return NavigatorPlugins::From(navigator).mimeTypes(navigator.DomWindow());
+  auto& supplement = From(navigator);
+  if (!supplement.mime_types_) {
+    supplement.mime_types_ =
+        MakeGarbageCollected<DOMMimeTypeArray>(plugins(navigator));
+  }
+  return supplement.mime_types_.Get();
 }
 
 // static
 bool NavigatorPlugins::pdfViewerEnabled(Navigator& navigator) {
-  return NavigatorPlugins::From(navigator).pdfViewerEnabled(
-      navigator.DomWindow());
+  auto* window = navigator.DomWindow();
+  return window && IsPdfViewerEnabled(window->GetFrame());
 }
 
 // static
 bool NavigatorPlugins::javaEnabled(Navigator& navigator) {
   return false;
-}
-
-DOMPluginArray* NavigatorPlugins::plugins(LocalDOMWindow* window) const {
-  if (!plugins_) {
-    plugins_ = MakeGarbageCollected<DOMPluginArray>(window);
-  }
-
-  DOMPluginArray* result = plugins_.Get();
-  return result;
-}
-
-DOMMimeTypeArray* NavigatorPlugins::mimeTypes(LocalDOMWindow* window) const {
-  if (!mime_types_) {
-    mime_types_ = MakeGarbageCollected<DOMMimeTypeArray>(window);
-  }
-  return mime_types_.Get();
-}
-
-bool NavigatorPlugins::pdfViewerEnabled(LocalDOMWindow* window) const {
-  return plugins(window)->IsPdfViewerAvailable();
 }
 
 void NavigatorPlugins::Trace(Visitor* visitor) const {
