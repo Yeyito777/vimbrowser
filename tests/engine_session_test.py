@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore a mixed 223-tab profile twice. Only uses a fresh Xvfb and temp data."""
+"""Restore mixed-context sessions twice, optionally starting on an older binary."""
 
 import argparse
 from pathlib import Path
@@ -50,12 +50,35 @@ def check(b, expected):
         assert status[key] == active[key], (key, status[key], active[key])
 
 
-def run(binary):
+def seed_upgrade(previous, fixture, state):
+    # Exercise a real prior session save and both on-disk profile roots.
+    # Both contexts use the same origin, cookie name and storage key.
+    with launch(previous / "vimbrowser", state=state, fixture=fixture) as b:
+        for tab, label in ((622, "mail"), (400, "default")):
+            until(lambda: b.js(tab, "document.title") == "Fixture", "prior page")
+            assert b.js(tab, "document.cookie || localStorage.getItem('prior') || '-'") == "-"
+            b.js(tab, f"localStorage.setItem('prior', '{label}');"
+                      f"document.cookie = 'prior={label}; Max-Age=3600; Path=/'")
+        b.close_window()
+
+
+def check_upgrade(b):
+    for tab, label in ((622, "mail"), (400, "default")):
+        value = b.js(tab, "localStorage.getItem('prior') + '/' + document.cookie")
+        assert value == f"{label}/prior={label}", (tab, value)
+
+
+def run(binary, previous=None):
     with pages() as server, tempfile.TemporaryDirectory(prefix="vb-session-") as fixture:
         url = f"http://127.0.0.1:{server.server_port}"
         state, expected = session(url)
+        if previous:
+            seed_upgrade(previous, fixture, state)
+            state = ""  # Load the state actually saved by the previous binary.
         with launch(binary, state=state, fixture=fixture) as b:
             check(b, expected)
+            if previous:
+                check_upgrade(b)
             title = '日本語  "Title"\twith spaces'
             assert b.js(622, f"document.title = '{title}'") == title
             until(lambda: '"Title"' in b.json("status")["title"], "title update")
@@ -85,15 +108,22 @@ def run(binary):
         for _ in range(2):
             with launch(binary, fixture=fixture) as b:
                 check(b, expected)
+                if previous:
+                    check_upgrade(b)
                 for tab_id, label in ((622, "mail"), (400, "default"), (700, "second")):
                     value = b.js(tab_id, 'localStorage.getItem("session")')
                     assert value == label, (tab_id, value)
                 check(b, expected)
                 b.close_window()
         print("PASS 224 tabs, two restarts, three separate persistent storage contexts")
+        if previous:
+            print("PASS upgrade from", previous, "with isolated cookies and local storage")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
-    run(parser.parse_args().binary)
+    parser.add_argument("--upgrade-from", type=Path,
+                        help="use this older Release directory for the first launch")
+    args = parser.parse_args()
+    run(args.binary, args.upgrade_from)

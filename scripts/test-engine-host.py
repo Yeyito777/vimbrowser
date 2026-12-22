@@ -505,11 +505,20 @@ def exercise(release, root, env, url, restart, contexts=0, clear_history=False,
             process.wait()
 
 
-def check_history(cache, url):
+def retired_profile_files(cache):
+    # Older builds created both files. A fresh profile should have neither,
+    # and opening an older profile must leave the existing files alone.
+    return {path: path.read_bytes()
+            for name in ("Default", "contexts-host-test")
+            for path in (cache / name / "Top Sites", cache / name / "README")
+            if path.is_file()}
+
+
+def check_history(cache, url, retired):
+    if retired_profile_files(cache) != retired:
+        raise AssertionError("startup changed an obsolete profile file")
     for profile, wanted, other in (("Default", "primary", "isolated"),
                                    ("contexts-host-test", "isolated", "primary")):
-        if (cache / profile / "Top Sites").exists():
-            raise AssertionError(f"unexpected Chrome ranking cache in {profile}")
         history = (cache / profile / "History").resolve(strict=True)
         with sqlite3.connect(history.as_uri() + "?mode=ro", uri=True) as db:
             visits = {row[0] for row in db.execute("SELECT url FROM urls")}
@@ -599,7 +608,7 @@ def check_refusal(release, root, env, url):
         raise AssertionError(f"expected clean refusal, got {process.returncode}: {output[-2500:]}")
 
 
-def check_recovery(release, root, env, url):
+def check_recovery(release, root, env, url, retired):
     cache = (root / "cef").resolve(strict=True)
     state = cache / "Local State"
     primary = cache / "Default"
@@ -616,7 +625,9 @@ def check_recovery(release, root, env, url):
         sentinels.append(sentinel)
     link.symlink_to(target, target_is_directory=True)
     # Startup must leave existing files alone, including a dangling README.
-    (cache / "contexts-host-test" / "README").symlink_to(target / "README")
+    readme = cache / "contexts-host-test" / "README"
+    if not readme.exists():
+        readme.symlink_to(target / "README")
     media = primary / "Media History"
     media.write_bytes(b"preserve old records")
     invalid_file = cache / "contexts-file"
@@ -628,6 +639,8 @@ def check_recovery(release, root, env, url):
                 raise AssertionError(f"profile data was changed: {sentinel}")
         if not link.is_symlink() or set(target.iterdir()) != {target / "must-survive"}:
             raise AssertionError("a linked context was opened or deleted")
+        if readme not in retired and not readme.is_symlink():
+            raise AssertionError("startup replaced the dangling README")
         if (media.read_bytes() != b"preserve old records" or
                 invalid_file.read_bytes() != b"not a directory"):
             raise AssertionError("startup changed existing data")
@@ -659,7 +672,7 @@ def check_recovery(release, root, env, url):
     check_legacy_preferences(cache, url)
     check_search_provider(cache, url)
     intact()
-    check_history(cache, url)
+    check_history(cache, url, retired)
 
     # Even an explicitly ephemeral or malformed primary must survive.
     valid_state = state.read_text()
@@ -689,13 +702,15 @@ def check_recovery(release, root, env, url):
         primary.unlink()
         saved.rename(primary)
     intact()
-    check_history(cache, url)
+    check_history(cache, url, retired)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", nargs="?", type=Path, default=Path("build-source"))
     parser.add_argument("--contexts", type=int, help="measure 1–32 named profiles instead")
+    parser.add_argument("--upgrade-from", type=Path,
+                        help="use this older Release directory for the first launch")
     parser.add_argument("--devtools-contexts", action="store_true",
                         help="also check off-the-record CDP cookie isolation")
     args = parser.parse_args()
@@ -704,6 +719,7 @@ def main():
     if args.contexts is not None and not 1 <= args.contexts <= 32:
         parser.error("--contexts requires a value between 1 and 32")
     release = args.build.resolve() / "Release"
+    first = args.upgrade_from.resolve(strict=True) if args.upgrade_from else release
     with tempfile.TemporaryDirectory(prefix="vbhost-", dir="/tmp") as tmp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
         root = Path(tmp) / "profile"
@@ -713,7 +729,8 @@ def main():
             relocated.mkdir()
             (root / "cef").symlink_to(relocated, target_is_directory=True)
         env = dict(os.environ, VIMBROWSER_PROFILE_DIR=str(root),
-                   VIMBROWSER_IPC=str(root / "ipc.sock"))
+                   VIMBROWSER_IPC=str(root / "ipc.sock"),
+                   VIMBROWSER_STATE_PATH=str(root / "state"), VIMBROWSER_DWM_SAVE_ARGV="off")
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}/"
         xvfb = None
@@ -724,14 +741,17 @@ def main():
                      "-nolisten", "tcp"], stdout=subprocess.PIPE, text=True)
                 env["DISPLAY"] = f":{int(xvfb.stdout.readline())}"
             if args.contexts:
-                for restart in (False, True):
-                    exercise(release, root, env, url, restart, args.contexts)
+                exercise(first, root, env, url, False, args.contexts)
+                exercise(release, root, env, url, True, args.contexts)
                 return
-            exercise(release, root, env, url, restart=False,
+            exercise(first, root, env, url, restart=False,
                      devtools_contexts=args.devtools_contexts)
-            check_history(relocated, url)
-            check_recovery(release, root, env, url)
+            retired = retired_profile_files(relocated) if args.upgrade_from else {}
+            check_history(relocated, url, retired)
+            check_recovery(release, root, env, url, retired)
             check_history_cleanup(release, root, env, url)
+            if retired_profile_files(relocated) != retired:
+                raise AssertionError("profile cleanup changed an obsolete profile file")
         finally:
             server.shutdown()
             if xvfb:

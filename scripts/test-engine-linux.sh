@@ -82,6 +82,8 @@ run python3 scripts/test-engine-platform.py "$build" --renderer --prediction --h
 private_display python3 scripts/test-engine-blink.py --browser "$binary" --software-gl --decode-history
 private_display python3 scripts/test-engine-playback.py "$release"
 if [[ -n ${VIMBROWSER_SYNC_REFERENCE:-} ]]; then
+  shell_test session --upgrade-from "$VIMBROWSER_SYNC_REFERENCE"
+  run python3 scripts/test-engine-host.py "$build" --upgrade-from "$VIMBROWSER_SYNC_REFERENCE"
   private_display python3 scripts/test-engine-sync.py "$VIMBROWSER_SYNC_REFERENCE" "$release"
 fi
 private_display python3 scripts/test-engine-core-shader.py "$release" --require-bfcache --pdf "$artifacts/smoke.pdf"
