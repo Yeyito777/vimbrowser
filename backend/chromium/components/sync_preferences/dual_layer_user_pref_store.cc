@@ -440,22 +440,17 @@ bool DualLayerUserPrefStore::ShouldGetValueFromAccountStore(
   if (!metadata.has_value()) {
     return false;
   }
-  // Checks if the pref requires a history opt-in.
-  if (metadata->is_history_opt_in_required() && !IsHistorySyncEnabled()) {
-    return false;
+  switch (metadata->access()) {
+    case AccountPrefAccess::kStandard:
+      return true;
+    case AccountPrefAccess::kRequiresHistory:
+      return IsHistorySyncEnabled();
+    case AccountPrefAccess::kRequiresPreferencesForPriority:
+      return !base::FeatureList::IsEnabled(
+                 syncer::kSyncSupportAlwaysSyncingPriorityPreferences) ||
+             GetInterestingUserSelectedTypes().Has(
+                 syncer::UserSelectableType::kPreferences);
   }
-  // Priority pref type is always active. This adds check to avoid syncing them
-  // if the user toggle is off. This however skips all the allowlisted priority
-  // prefs.
-  if (base::FeatureList::IsEnabled(
-          syncer::kSyncSupportAlwaysSyncingPriorityPreferences) &&
-      metadata->data_type() == syncer::PRIORITY_PREFERENCES &&
-      !GetInterestingUserSelectedTypes().Has(
-          syncer::UserSelectableType::kPreferences) &&
-      !database_->IsPreferenceAlwaysSyncing(key)) {
-    return false;
-  }
-  return true;
 }
 
 bool DualLayerUserPrefStore::IsPrefKeyMergeable(std::string_view key) const {

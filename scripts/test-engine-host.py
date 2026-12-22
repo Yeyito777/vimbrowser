@@ -40,7 +40,10 @@ class Page(http.server.BaseHTTPRequestHandler):
         if self.path == "/clear":
             self.send_header("Clear-Site-Data", '"cookies", "storage"')
         self.end_headers()
-        if self.path == "/links":
+        if self.path == "/account-setting":
+            self.wfile.write(b"<title>account-blocked</title>"
+                             b"<script>document.title = 'account-allowed'</script>")
+        elif self.path == "/links":
             self.wfile.write(b"""<!doctype html><title>links</title>
                 <script type="speculationrules">
                 {"prefetch":[{"source":"document","where":{"href_matches":"/destination"},
@@ -169,7 +172,7 @@ def check_search_provider(cache, url, seed=False):
             raise AssertionError(f"wrong suggestion cache after clearing in {name}: {cached}")
 
 
-def check_legacy_preferences(cache, seed=False):
+def check_legacy_preferences(cache, url, seed=False):
     # Existing account values can be read even before the old sync engine
     # started. Preserve both layers and never copy either to another profile.
     for profile in ("Default", "contexts-host-test"):
@@ -178,6 +181,11 @@ def check_legacy_preferences(cache, seed=False):
         local = profile == "Default"
         expected_account = not local
         key = "enable_do_not_track"
+        selected = ["preferences", "legacy-unknown", 12]
+        if not local:
+            selected.append("typedUrls")
+        origin = url.replace("127.0.0.1", "localhost").rstrip("/")
+        script_rule = {origin + ",*": {"setting": 2}}
         legacy = {"transport_data_per_account": {"untouched": profile},
                   "migrate_reading_list_from_local_to_account": True}
         if seed:
@@ -186,8 +194,14 @@ def check_legacy_preferences(cache, seed=False):
             account = data.setdefault("account_values", {})
             account[key] = expected_account
             account["host_sentinel"] = profile
+            data.setdefault("dual_layer_user_pref_store", {})["user_selected_sync_types"] = selected
+            content = account.setdefault("profile", {}).setdefault("content_settings", {})
+            content.setdefault("exceptions", {})["javascript"] = script_rule
             pref.write_text(json.dumps(data))
-        elif (any(data.get("sync", {}).get(k) != v for k, v in legacy.items()) or
+        elif (data.get("dual_layer_user_pref_store", {}).get("user_selected_sync_types") != selected or
+              data.get("account_values", {}).get("profile", {}).get("content_settings", {})
+                  .get("exceptions", {}).get("javascript") != script_rule or
+              any(data.get("sync", {}).get(k) != v for k, v in legacy.items()) or
               data.get(key) is not local or
               data.get("account_values", {}).get(key) is not expected_account or
               data.get("account_values", {}).get("host_sentinel") != profile):
@@ -379,6 +393,22 @@ def exercise(release, root, env, url, restart, contexts=0, clear_history=False,
             if result != ("1" if name else "-"):
                 raise AssertionError(f"{value} did not honor its own account prefs: {result}")
 
+            # Only the named context opted into history-sensitive settings.
+            # Use a different host so the control page retains JavaScript.
+            address = url.replace("127.0.0.1", "localhost") + "account-setting"
+            cmd = ("open-focus-context-tab", name) if name else ("open-focus-tab",)
+            probe = json.loads(ipc(*cmd, address))["active_tabid"]
+
+            def settled():
+                for item in json.loads(ipc("tabs"))["tabs"]:
+                    if item["id"] == probe and not item["loading"] and item["title"].startswith("account-"):
+                        expected = "account-blocked" if name else "account-allowed"
+                        if item["title"] != expected:
+                            raise AssertionError(f"{value} history opt-in failed: {item}")
+                        return True
+                return False
+
+            until(settled)
         return tab
 
     def check_clear_site_data(primary):
@@ -510,7 +540,7 @@ def check_history_cleanup(release, root, env, url):
     cleanup["clear_on_exit"] = ["browsing_history"]
     pref.write_text(json.dumps(data))
     exercise(release, root, env, url, restart=True, clear_history=True)
-    check_legacy_preferences(cache)
+    check_legacy_preferences(cache, url)
     check_search_provider(cache, url)
     check_bookmarks(cache, url)
 
@@ -602,10 +632,10 @@ def check_recovery(release, root, env, url):
             "unused", ".", "../link-target", str(root), str(cache), None, 12],
     }
     state.write_text(json.dumps(data))
-    check_legacy_preferences(cache, seed=True)
+    check_legacy_preferences(cache, url, seed=True)
     check_search_provider(cache, url, seed=True)
     exercise(release, root, env, url, restart=True)
-    check_legacy_preferences(cache)
+    check_legacy_preferences(cache, url)
     check_search_provider(cache, url)
     intact()
     check_history(cache, url)

@@ -10,7 +10,7 @@
 #include <string>
 
 #include "base/containers/enum_set.h"
-#include "components/sync/base/data_type.h"
+#include "base/values.h"
 
 namespace syncer {
 
@@ -47,20 +47,8 @@ const char* GetUserSelectableTypeName(UserSelectableType type);
 std::optional<UserSelectableType> GetUserSelectableTypeFromString(
     const std::string& type);
 std::string UserSelectableTypeSetToString(UserSelectableTypeSet types);
-DataTypeSet UserSelectableTypeToAllDataTypes(UserSelectableType type);
-
-base::ListValue UserSelectableTypeSetToValueList(
-    syncer::UserSelectableTypeSet user_selected_types);
 syncer::UserSelectableTypeSet ValueListToUserSelectableTypeSet(
     const base::ListValue& value_list);
-
-DataType UserSelectableTypeToCanonicalDataType(UserSelectableType type);
-
-// Do not use this function for data types which have multiple corresponding
-// user selectable types.
-std::optional<UserSelectableType> GetUserSelectableTypeFromDataType(
-    DataType data_type);
-
 
 // For GTest.
 std::ostream& operator<<(std::ostream& stream, const UserSelectableType& type);

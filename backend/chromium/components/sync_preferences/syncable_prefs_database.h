@@ -5,32 +5,23 @@
 #ifndef COMPONENTS_SYNC_PREFERENCES_SYNCABLE_PREFS_DATABASE_H_
 #define COMPONENTS_SYNC_PREFERENCES_SYNCABLE_PREFS_DATABASE_H_
 
-#include <optional>
-#include <ostream>
-#include <string_view>
+#include <stdint.h>
 
-#include "base/check.h"
-#include "build/build_config.h"
-#include "components/sync/base/data_type.h"
-#include "components/sync/base/user_selectable_type.h"
+#include <optional>
+#include <string_view>
 
 namespace sync_preferences {
 
-// TODO(crbug.com/412602018): Rename enum and enum values to better reflect
-// their purpose.
-enum class PrefSensitivity {
-  // The pref is not sensitive and requires only the preference sync toggle to
-  // be enabled for syncing.
-  kNone,
-  // The pref contains sensitive information and requires history opt-in to
-  // allow syncing.
-  kSensitiveRequiresHistory,
-  // The pref is exempt from user control and hence, decoupled from any user
-  // toggle. Note that this is only supported for priority prefs.
-  kExemptFromUserControlWhileSignedIn,
+// Rules for reading values saved by a previous account session. Only the
+// history-sensitive and optional priority groups require explicit opt-in.
+// Priority exemptions have the same read semantics as ordinary preferences.
+enum class AccountPrefAccess : uint8_t {
+  kStandard,
+  kRequiresHistory,
+  kRequiresPreferencesForPriority,
 };
 
-enum class MergeBehavior {
+enum class MergeBehavior : uint8_t {
   // The account value wins. This is the default behavior. Any pref update is
   // applied to both - the local value as well as the account value.
   kNone,
@@ -49,50 +40,18 @@ enum class MergeBehavior {
   kMaximumInteger
 };
 
-// This class represents the metadata corresponding to a syncable preference.
 class SyncablePrefMetadata {
  public:
-  constexpr SyncablePrefMetadata(int syncable_pref_id,
-                                 syncer::DataType data_type,
-                                 PrefSensitivity pref_sensitivity,
-                                 MergeBehavior merge_behavior)
-      : syncable_pref_id_(syncable_pref_id),
-        data_type_(data_type),
-        pref_sensitivity_(pref_sensitivity),
-        merge_behaviour_(merge_behavior) {
-    CHECK(data_type_ == syncer::PREFERENCES ||
-          data_type_ == syncer::PRIORITY_PREFERENCES
-          )
-        << "Invalid type " << data_type_
-        << " for syncable pref with id=" << syncable_pref_id_;
-    CHECK(pref_sensitivity_ !=
-              PrefSensitivity::kExemptFromUserControlWhileSignedIn ||
-          data_type_ == syncer::PRIORITY_PREFERENCES)
-        << "Always syncing prefs must be priority prefs.";
-  }
+  constexpr SyncablePrefMetadata(AccountPrefAccess access,
+                                 MergeBehavior merge = MergeBehavior::kNone)
+      : access_(access), merge_behavior_(merge) {}
 
-  // Returns the unique ID corresponding to the syncable preference.
-  int syncable_pref_id() const { return syncable_pref_id_; }
-  // Returns the data type of the pref, i.e. PREFERENCES, PRIORITY_PREFERENCES,
-  // OS_PREFERENCES or OS_PRIORITY_PREFERENCES.
-  syncer::DataType data_type() const { return data_type_; }
-
-  // Returns the sensitivity of the pref. It is used to determine whether the
-  // pref requires history opt-in.
-  PrefSensitivity pref_sensitivity() const { return pref_sensitivity_; }
-
-  // Returns whether the pref requires history opt-in to be synced.
-  bool is_history_opt_in_required() const {
-    return pref_sensitivity() == PrefSensitivity::kSensitiveRequiresHistory;
-  }
-
-  MergeBehavior merge_behavior() const { return merge_behaviour_; }
+  AccountPrefAccess access() const { return access_; }
+  MergeBehavior merge_behavior() const { return merge_behavior_; }
 
  private:
-  int syncable_pref_id_;
-  syncer::DataType data_type_;
-  PrefSensitivity pref_sensitivity_;
-  MergeBehavior merge_behaviour_;
+  AccountPrefAccess access_;
+  MergeBehavior merge_behavior_;
 };
 
 // Read-only rules for interpreting existing account-scoped preferences.
@@ -115,10 +74,6 @@ class SyncablePrefsDatabase {
   // Return true if `pref_name` is a mergeable syncable preference.
   // Note: `pref_name` must be syncable.
   bool IsPreferenceMergeable(std::string_view pref_name) const;
-
-  // Returns whether `pref_name` is part of the allowlist of preferences that
-  // are always synced, irrespective of the preference sync user toggle.
-  bool IsPreferenceAlwaysSyncing(std::string_view pref_name) const;
 };
 
 }  // namespace sync_preferences

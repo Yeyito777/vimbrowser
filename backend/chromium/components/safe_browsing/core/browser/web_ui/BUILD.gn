@@ -19,7 +19,7 @@ source_set("info_singleton") {
     "//components/safe_browsing/core/browser:download_check_result",
     "//components/safe_browsing/core/browser/hashprefix_realtime:hash_realtime_service",
     "//components/safe_browsing/core/browser/realtime:url_lookup_service_base",
-    "//components/sync/protocol",
+    "//components/sync/protocol:security_events",
     "//services/network/public/mojom",
   ]
 }
@@ -60,7 +60,7 @@ source_set("event_observer") {
     "//components/safe_browsing/core/common/proto:csd_proto",
     "//components/safe_browsing/core/common/proto:realtimeapi_proto",
     "//components/safe_browsing/core/common/proto:safebrowsingv5_proto",
-    "//components/sync/protocol",
+    "//components/sync/protocol:security_events",
     "//url",
   ]
 }
@@ -99,7 +99,7 @@ source_set("util") {
     "//components/safe_browsing/core/common/proto:safebrowsingv5_proto",
     "//components/safe_browsing/core/common/proto:safebrowsingv5_proto_extras",
     "//components/safe_browsing/core/common/proto:webui_proto",
-    "//components/sync/protocol",
+    "//components/sync/protocol:security_events",
     "//url",
   ]
 

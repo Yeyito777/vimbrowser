@@ -7,23 +7,15 @@
 #include <optional>
 #include <ostream>
 #include <string_view>
+#include <vector>
 
 #include "base/containers/fixed_flat_map.h"
-#include "base/feature_list.h"
 #include "base/notreached.h"
 #include "base/strings/string_util.h"
-#include "components/sync/base/data_type.h"
-#include "components/sync/base/features.h"
 
 namespace syncer {
 
 namespace {
-
-struct UserSelectableTypeInfo {
-  const char* const type_name;
-  const DataType canonical_data_type;
-  const DataTypeSet data_type_group;
-};
 
 constexpr char kBookmarksTypeName[] = "bookmarks";
 constexpr char kPreferencesTypeName[] = "preferences";
@@ -43,122 +35,40 @@ constexpr char kPaymentsTypeName[] = "payments";
 constexpr char kProductComparisonTypeName[] = "productComparison";
 constexpr char kCookiesTypeName[] = "cookies";
 
-UserSelectableTypeInfo GetUserSelectableTypeInfo(
-    UserSelectableType type,
-    // TODO(crbug.com/412602018): Remove this parameter once the feature is
-    // launched.
-    bool skip_feature_checks_if_early = false) {
-  // TODO(crbug.com/445841720): In CL #3, map AI_THREAD to an existing
-  // selectable type or to a new one. The first option should be trivial, the
-  // second requires touching UI code across platforms.
-  // TODO(crbug.com/445840788): In CL #3, map CONTEXTUAL_TASK to an existing
-  // selectable type or to a new one. The first option should be trivial, the
-  // second requires touching UI code across platforms.
-  // TODO(crbug.com/476335087): In CL #3, map GEMINI_THREAD to an existing
-  // selectable type or to a new one. The first option should be trivial, the
-  // second requires touching UI code across platforms.
-  static_assert(63 == syncer::GetNumDataTypes(),
-                "Almost always when adding a new Data, you must tie it to "
-                "a UserSelectableType below (new or existing) so the user can "
-                "disable syncing of that data. Today you must also update the "
-                "UI code yourself; crbug.com/1067282 and related bugs will "
-                "improve that");
-  // UserSelectableTypeInfo::type_name is used in js code and shouldn't be
-  // changed without updating js part.
-  switch (type) {
-    case UserSelectableType::kBookmarks:
-      return {kBookmarksTypeName, BOOKMARKS, {BOOKMARKS}};
-    case UserSelectableType::kPreferences: {
-      DataTypeSet types = {PREFERENCES, DICTIONARY, SEARCH_ENGINES};
-      // `skip_feature_checks_if_early` is used to avoid checking the feature
-      // state during early startup phase, which can happen when setting
-      // policies during pref service initialization. It is only set to true
-      // when called from `GetUserSelectableTypeName()` and thus, is not
-      // affected by the feature flag anyway.
-      // See crbug.com/415305009 for more context.
-      if ((!skip_feature_checks_if_early || base::FeatureList::GetInstance()) &&
-          !base::FeatureList::IsEnabled(
-              kSyncSupportAlwaysSyncingPriorityPreferences)) {
-        types.Put(PRIORITY_PREFERENCES);
-      }
-      if ((!skip_feature_checks_if_early || base::FeatureList::GetInstance()) &&
-          base::FeatureList::IsEnabled(
-              kSpellcheckSeparateLocalAndAccountDictionaries)) {
-        types.Remove(DICTIONARY);
-      }
-      return {kPreferencesTypeName, PREFERENCES, types};
-    }
-    case UserSelectableType::kPasswords:
-      return {
-          kPasswordsTypeName,
-          PASSWORDS,
-          {PASSWORDS, WEBAUTHN_CREDENTIAL, INCOMING_PASSWORD_SHARING_INVITATION,
-           OUTGOING_PASSWORD_SHARING_INVITATION}};
-    case UserSelectableType::kAutofill:
-      return {kAutofillTypeName,
-              AUTOFILL,
-              {AUTOFILL, AUTOFILL_PROFILE, CONTACT_INFO}};
-    case UserSelectableType::kThemes:
-      return {kThemesTypeName, THEMES, {THEMES, THEMES_IOS}};
-    case UserSelectableType::kHistory: {
-      DataTypeSet types = {HISTORY, HISTORY_DELETE_DIRECTIVES, USER_EVENTS};
-      // With `kSpellcheckSeparateLocalAndAccountDictionaries` enabled,
-      // `DICTIONARY` is controlled by the History opt-in.
-      if ((!skip_feature_checks_if_early || base::FeatureList::GetInstance()) &&
-          base::FeatureList::IsEnabled(
-              kSpellcheckSeparateLocalAndAccountDictionaries)) {
-        types.Put(DICTIONARY);
-      }
-      return {kHistoryTypeName, HISTORY, types};
-    }
-    case UserSelectableType::kExtensions:
-      return {
-          kExtensionsTypeName, EXTENSIONS, {EXTENSIONS, EXTENSION_SETTINGS}};
-    case UserSelectableType::kApps:
-      return {kAppsTypeName, APPS, {APPS, APP_SETTINGS, WEB_APPS, WEB_APKS}};
-    case UserSelectableType::kReadingList:
-      return {kReadingListTypeName, READING_LIST, {READING_LIST}};
-    case UserSelectableType::kTabs:
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-      return {
-          kTabsTypeName,
-          SESSIONS,
-          {SESSIONS, SAVED_TAB_GROUP, SHARED_COMMENT, SHARED_TAB_GROUP_DATA,
-           COLLABORATION_GROUP, SHARED_TAB_GROUP_ACCOUNT_DATA, WORKSPACE_DESK}};
-#else
-      return {kTabsTypeName, SESSIONS, {SESSIONS, WORKSPACE_DESK}};
-#endif
-    case UserSelectableType::kSavedTabGroups:
-      // Note: Tab groups is presented as a separate type only on desktop.
-      // On mobile platforms, it is bundled together with open tabs.
-      // TODO(crbug.com/361625227): In post-UNO world, it will be bundled
-      // together with open tabs same as mobile.
-      return {kSavedTabGroupsTypeName,
-              SAVED_TAB_GROUP,
-              {SAVED_TAB_GROUP, SHARED_COMMENT, SHARED_TAB_GROUP_DATA,
-               COLLABORATION_GROUP, SHARED_TAB_GROUP_ACCOUNT_DATA}};
-    case UserSelectableType::kPayments:
-      return {kPaymentsTypeName,
-              AUTOFILL_WALLET_DATA,
-              {AUTOFILL_WALLET_CREDENTIAL, AUTOFILL_WALLET_DATA,
-               AUTOFILL_WALLET_METADATA, AUTOFILL_WALLET_OFFER,
-               AUTOFILL_WALLET_USAGE, AUTOFILL_VALUABLE,
-               AUTOFILL_VALUABLE_METADATA}};
-    case UserSelectableType::kProductComparison:
-      return {
-          kProductComparisonTypeName, PRODUCT_COMPARISON, {PRODUCT_COMPARISON}};
-    case UserSelectableType::kCookies:
-      return {kCookiesTypeName, COOKIES, {COOKIES}};
-  }
-  NOTREACHED();
-}
-
-
 }  // namespace
 
 const char* GetUserSelectableTypeName(UserSelectableType type) {
-  return GetUserSelectableTypeInfo(type, /*skip_feature_checks_if_early=*/true)
-      .type_name;
+  switch (type) {
+    case UserSelectableType::kBookmarks:
+      return kBookmarksTypeName;
+    case UserSelectableType::kPreferences:
+      return kPreferencesTypeName;
+    case UserSelectableType::kPasswords:
+      return kPasswordsTypeName;
+    case UserSelectableType::kAutofill:
+      return kAutofillTypeName;
+    case UserSelectableType::kThemes:
+      return kThemesTypeName;
+    case UserSelectableType::kHistory:
+      return kHistoryTypeName;
+    case UserSelectableType::kExtensions:
+      return kExtensionsTypeName;
+    case UserSelectableType::kApps:
+      return kAppsTypeName;
+    case UserSelectableType::kReadingList:
+      return kReadingListTypeName;
+    case UserSelectableType::kTabs:
+      return kTabsTypeName;
+    case UserSelectableType::kSavedTabGroups:
+      return kSavedTabGroupsTypeName;
+    case UserSelectableType::kPayments:
+      return kPaymentsTypeName;
+    case UserSelectableType::kProductComparison:
+      return kProductComparisonTypeName;
+    case UserSelectableType::kCookies:
+      return kCookiesTypeName;
+  }
+  NOTREACHED();
 }
 
 std::optional<UserSelectableType> GetUserSelectableTypeFromString(
@@ -194,21 +104,6 @@ std::string UserSelectableTypeSetToString(UserSelectableTypeSet types) {
   return base::JoinString(type_names, ", ");
 }
 
-DataTypeSet UserSelectableTypeToAllDataTypes(UserSelectableType type) {
-  return GetUserSelectableTypeInfo(type).data_type_group;
-}
-
-base::ListValue UserSelectableTypeSetToValueList(
-    syncer::UserSelectableTypeSet user_selected_types) {
-  base::ListValue value_list;
-  for (syncer::UserSelectableType type : user_selected_types) {
-    if (const char* name = syncer::GetUserSelectableTypeName(type)) {
-      value_list.Append(name);
-    }
-  }
-  return value_list;
-}
-
 syncer::UserSelectableTypeSet ValueListToUserSelectableTypeSet(
     const base::ListValue& value_list) {
   syncer::UserSelectableTypeSet user_selected_types;
@@ -223,27 +118,6 @@ syncer::UserSelectableTypeSet ValueListToUserSelectableTypeSet(
   }
   return user_selected_types;
 }
-
-DataType UserSelectableTypeToCanonicalDataType(UserSelectableType type) {
-  return GetUserSelectableTypeInfo(type).canonical_data_type;
-}
-
-std::optional<UserSelectableType> GetUserSelectableTypeFromDataType(
-    DataType data_type) {
-  std::optional<UserSelectableType> selectable_type;
-
-  for (const auto type : UserSelectableTypeSet::All()) {
-    if (GetUserSelectableTypeInfo(type).data_type_group.Has(data_type)) {
-      CHECK(!selectable_type.has_value())
-          << "Data type " << DataTypeToDebugString(data_type)
-          << " corresponds to multiple user selectable types.";
-      selectable_type = type;
-    }
-  }
-
-  return selectable_type;
-}
-
 
 std::ostream& operator<<(std::ostream& stream, const UserSelectableType& type) {
   return stream << GetUserSelectableTypeName(type);

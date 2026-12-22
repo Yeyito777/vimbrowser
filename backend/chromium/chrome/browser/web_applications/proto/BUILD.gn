@@ -20,7 +20,7 @@ proto_library("proto") {
     "web_app_url_pattern.proto",
   ]
   deps = [
-    "//components/sync/protocol",
+    "//components/sync/protocol:web_app",
   ]
 }
 
@@ -29,7 +29,7 @@ proto_library("proto") {
 proto_extras("web_app_sync_specifics_proto_extras") {
   proto_in_dir = "//"
   sources = [ "//components/sync/protocol/web_app_specifics.proto" ]
-  deps = [ "//components/sync/protocol" ]
+  deps = [ "//components/sync/protocol:web_app" ]
 }
 
 proto_extras("proto_extras") {
@@ -48,7 +48,7 @@ proto_extras("proto_extras") {
   ]
   deps = [
     ":proto",
-    "//components/sync/protocol",
+    "//components/sync/protocol:web_app",
   ]
   extras_deps = [
     ":web_app_sync_specifics_proto_extras",
