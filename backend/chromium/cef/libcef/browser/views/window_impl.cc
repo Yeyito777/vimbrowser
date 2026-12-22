@@ -675,10 +675,7 @@ void CefWindowImpl::ThemeChanged() {
 
 cef_runtime_style_t CefWindowImpl::GetRuntimeStyle() {
   CEF_REQUIRE_VALID_RETURN(CEF_RUNTIME_STYLE_DEFAULT);
-  if (auto* window_view = cef_window_view()) {
-    return CEF_RUNTIME_STYLE_ALLOY;
-  }
-  return CEF_RUNTIME_STYLE_DEFAULT;
+  return cef_window_view() ? CEF_RUNTIME_STYLE_ALLOY : CEF_RUNTIME_STYLE_DEFAULT;
 }
 
 CefWindowView* CefWindowImpl::cef_window_view() const {

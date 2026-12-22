@@ -149,8 +149,6 @@ class TabFeatures {
   GetUserDataFactoryForTesting();
 
  private:
-  bool initialized_ = false;
-
   // Returns the factory used to create owned components.
   static ui::UserDataFactoryWithOwner<TabInterface>& GetUserDataFactory();
 

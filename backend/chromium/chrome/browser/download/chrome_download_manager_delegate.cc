@@ -151,13 +151,6 @@ base::FilePath GetPlatformDownloadPath(const DownloadItem* download,
   return download->GetFullPath();
 }
 
-
-// Returns true if the danger type is either FORCE_SAVE_TO_ONEDRIVE or
-// FORCE_SAVE_TO_GDrive.
-bool IsForceSaveToCloud(download::DownloadDangerType danger_type) {
-  return danger_type == download::DOWNLOAD_DANGER_TYPE_FORCE_SAVE_TO_ONEDRIVE ||
-         danger_type == download::DOWNLOAD_DANGER_TYPE_FORCE_SAVE_TO_GDRIVE;
-}
 // Called asynchronously to determine the MIME type for |path|.
 std::string GetMimeType(const base::FilePath& path) {
   std::string mime_type;

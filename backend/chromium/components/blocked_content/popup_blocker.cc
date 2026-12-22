@@ -14,29 +14,11 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/embedder_support/switches.h"
 #include "content/public/browser/page_navigator.h"
-#include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-shared.h"
 
 namespace blocked_content {
 namespace {
-
-content::Page& GetSourcePageForPopup(
-    const content::OpenURLParams* open_url_params,
-    content::WebContents* web_contents) {
-  if (open_url_params) {
-    content::RenderFrameHost* source = content::RenderFrameHost::FromID(
-
-        open_url_params->source_render_process_id,
-        open_url_params->source_render_frame_id);
-    if (source)
-      return source->GetPage();
-  }
-
-  // When there's no source RenderFrameHost, attribute the popup to the primary
-  // page.
-  return web_contents->GetPrimaryPage();
-}
 
 // If the popup should be blocked, returns the reason why it was blocked.
 // Otherwise returns kNotBlocked.

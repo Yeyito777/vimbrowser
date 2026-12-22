@@ -37,8 +37,7 @@ CefWidget* CefWidget::Create(CefWindowView* window_view) {
 // static
 CefWidget* CefWidget::GetForWidget(views::Widget* widget) {
   if (auto window = view_util::GetWindowFor(widget)) {
-    if (auto* window_view =
-            static_cast<CefWindowImpl*>(window.get())->cef_window_view()) {
+    if (static_cast<CefWindowImpl*>(window.get())->cef_window_view()) {
       if (auto widget_view = view_util::GetHostView(widget)) {
         widget = widget_view->GetWidget();
       }
