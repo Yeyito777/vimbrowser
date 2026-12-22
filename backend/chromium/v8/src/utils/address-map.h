@@ -5,6 +5,9 @@
 #ifndef V8_UTILS_ADDRESS_MAP_H_
 #define V8_UTILS_ADDRESS_MAP_H_
 
+#include <array>
+
+#include "src/base/bits.h"
 #include "src/base/hashmap.h"
 #include "src/common/assert-scope.h"
 #include "src/objects/heap-object.h"
@@ -13,46 +16,59 @@
 namespace v8 {
 namespace internal {
 
-template <typename Type>
-class PointerToIndexHashMap
+class AddressToIndexHashMap
     : public base::TemplateHashMapImpl<uintptr_t, uint32_t,
                                        base::KeyEqualityMatcher<intptr_t>,
                                        base::DefaultAllocationPolicy> {
  public:
   using Entry = base::TemplateHashMapEntry<uintptr_t, uint32_t>;
 
-  inline void Set(Type value, uint32_t index) {
-    uintptr_t key = Key(value);
+  inline void Set(Address key, uint32_t index) {
     LookupOrInsert(key, Hash(key))->value = index;
   }
 
-  inline Maybe<uint32_t> Get(Type value) const {
-    uintptr_t key = Key(value);
+  inline Maybe<uint32_t> Get(Address key) const {
     Entry* entry = Lookup(key, Hash(key));
     if (entry == nullptr) return Nothing<uint32_t>();
     return Just(entry->value);
   }
 
  private:
-  static inline uintptr_t Key(Type value);
-
   static uint32_t Hash(uintptr_t key) { return static_cast<uint32_t>(key); }
 };
 
-template <>
-inline uintptr_t PointerToIndexHashMap<Address>::Key(Address value) {
-  return static_cast<uintptr_t>(value);
-}
+// A reverse index over the isolate's existing immovable root slots. The keys
+// already live at stable addresses in RootsTable, so store just their indices.
+// Construction is single-threaded. Brokers and serializers only read it.
+class RootIndexTable {
+ public:
+  explicit RootIndexTable(const RootsTable& roots);
 
-template <>
-inline uintptr_t PointerToIndexHashMap<Tagged<HeapObject>>::Key(
-    Tagged<HeapObject> value) {
-  return value.ptr();
-}
+  RootIndex Lookup(Address key) const { return slots_[FindSlot(key)]; }
 
-class AddressToIndexHashMap : public PointerToIndexHashMap<Address> {};
-class HeapObjectToIndexHashMap
-    : public PointerToIndexHashMap<Tagged<HeapObject>> {};
+ private:
+  static constexpr uint32_t kCount =
+      static_cast<uint32_t>(RootIndex::kImmortalImmovableRootsCount);
+  // At most 2/3 full, with at least one empty slot to terminate every probe.
+  static constexpr uint32_t kCapacity =
+      base::bits::RoundUpToPowerOfTwo32(kCount + (kCount + 1) / 2);
+  static_assert(kCapacity > kCount);
+
+  uint32_t FindSlot(Address key) const {
+    // Heap addresses are aligned. Use the high bits of a multiplicative
+    // hash, but always compare full addresses, including the cage base.
+    constexpr int kShift = 32 - base::bits::CountTrailingZeros32(kCapacity);
+    uint32_t slot = (static_cast<uint32_t>(key) * 0x9e3779b9u) >> kShift;
+    while (slots_[slot] != RootIndex::kRootListLength &&
+           roots_[slots_[slot]] != key) {
+      slot = (slot + 1) & (kCapacity - 1);
+    }
+    return slot;
+  }
+
+  const RootsTable& roots_;
+  std::array<RootIndex, kCapacity> slots_;
+};
 
 class RootIndexMap {
  public:
@@ -63,16 +79,14 @@ class RootIndexMap {
   // Returns true on successful lookup and sets *|out_root_list|.
   V8_EXPORT_PRIVATE bool Lookup(Tagged<HeapObject> obj,
                                 RootIndex* out_root_list) const {
-    Maybe<uint32_t> maybe_index = map_->Get(obj);
-    if (maybe_index.IsJust()) {
-      *out_root_list = static_cast<RootIndex>(maybe_index.FromJust());
-      return true;
-    }
-    return false;
+    RootIndex index = map_->Lookup(obj.ptr());
+    if (index == RootIndex::kRootListLength) return false;
+    *out_root_list = index;
+    return true;
   }
 
  private:
-  HeapObjectToIndexHashMap* map_;
+  const RootIndexTable* map_;
 };
 
 }  // namespace internal

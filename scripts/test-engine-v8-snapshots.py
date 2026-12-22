@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Run the standalone SnapshotTable test on Linux after the Chromium build.
+"""Run the standalone SnapshotTable or root-index test on Linux after the Chromium build.
 
-python3 scripts/test-engine-v8-snapshots.py backend/chromium/out/Release_GN_x64
+python3 scripts/test-engine-v8-snapshots.py backend/chromium/out/Release_GN_x64 [--roots]
 
 Uses Ninja only to query the built mksnapshot target. Compile and link in
 temporary output paths with its exact C++ options, libraries and V8 objects.
 """
 
 from pathlib import Path
+import argparse
 import shlex
 import subprocess
-import sys
 import tempfile
 
 
-def run(build):
+def run(build, roots):
     main = "obj/v8/mksnapshot/mksnapshot.o"
     commands = subprocess.check_output(
         ["ninja", "-t", "commands", "-s", main, "mksnapshot"],
@@ -34,6 +34,10 @@ def run(build):
         compile_cmd[compile_cmd.index("-MF") + 1] = obj + ".d"
         compile_cmd[compile_cmd.index("-o") + 1] = obj
         source = Path(__file__).resolve().with_suffix(".cc")
+        args = []
+        if roots:
+            source = source.with_name("test-engine-v8-roots.cc")
+            args = [str(build.resolve() / "icudtl.dat")]
         compile_cmd[compile_cmd.index("-c") + 1] = str(source)
         objects[objects.index(main)] = obj
         Path(rsp).write_text(shlex.join(objects))
@@ -41,8 +45,12 @@ def run(build):
         link_cmd[link_cmd.index("@./mksnapshot.rsp")] = "@" + rsp
         subprocess.run(compile_cmd, cwd=build, check=True)
         subprocess.run(link_cmd, cwd=build, check=True)
-        subprocess.run([binary], check=True)
+        subprocess.run([binary, *args], check=True)
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path)
+    parser.add_argument("--roots", action="store_true")
+    options = parser.parse_args()
+    run(options.build, options.roots)
