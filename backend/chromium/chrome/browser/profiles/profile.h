@@ -17,6 +17,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "build/build_config.h"
+#include "components/profile_metrics/browser_profile_type.h"
 #include "content/public/browser/browser_context.h"
 
 
@@ -138,7 +139,8 @@ class Profile : public content::BrowserContext {
   // Key used to bind profile to the widget with which it is associated.
   static const char kProfileKey[];
 
-  explicit Profile(const OTRProfileID* otr_profile_id);
+  Profile(const OTRProfileID* otr_profile_id,
+          profile_metrics::BrowserProfileType type);
   Profile(const Profile&) = delete;
   Profile& operator=(const Profile&) = delete;
   ~Profile() override;
@@ -304,22 +306,23 @@ class Profile : public content::BrowserContext {
   // more recent (or equal to) the one specified.
   virtual bool WasCreatedByVersionOrLater(const std::string& version) = 0;
 
-  // IsRegularProfile(), IsSystemProfile(), IsIncognitoProfile(), and
-  // IsGuestSession() are mutually exclusive.
-  // Note: IsGuestSession() is not mutually exclusive with the rest of the
-  // methods mentioned above on ChromeOS. TODO(crbug.com/40233408).
-  //
-  // IsSystemProfile() returns true for both regular and off-the-record profile
-  //   of the system profile.
-  // IsOffTheRecord() is true for the off the record profile of Incognito mode,
-  // system profile, Guest sessions, and also non-primary OffTheRecord profiles.
+  // Browser services need the type from the start of profile construction.
+  // A primary OTR profile inherits guest or system status from its parent.
+  // Separate CEF and DevTools contexts use kOtherOffTheRecordProfile.
+  profile_metrics::BrowserProfileType GetBrowserProfileType() const {
+    return profile_type_;
+  }
 
   // Returns whether it's a regular profile.
-  bool IsRegularProfile() const;
+  bool IsRegularProfile() const {
+    return profile_type_ == profile_metrics::BrowserProfileType::kRegular;
+  }
 
   // Returns whether it is an Incognito profile. An Incognito profile is an
   // off-the-record profile that is used for incognito mode.
-  bool IsIncognitoProfile() const;
+  bool IsIncognitoProfile() const {
+    return profile_type_ == profile_metrics::BrowserProfileType::kIncognito;
+  }
 
   // Returns true if this is a primary OffTheRecord profile, which covers the
   // OffTheRecord profile used for incognito mode and guest sessions.
@@ -327,10 +330,14 @@ class Profile : public content::BrowserContext {
 
   // Returns whether it is a Guest session. This covers both regular and
   // off-the-record profiles of a Guest session.
-  virtual bool IsGuestSession() const;
+  bool IsGuestSession() const {
+    return profile_type_ == profile_metrics::BrowserProfileType::kGuest;
+  }
 
   // Returns whether it is a system profile.
-  bool IsSystemProfile() const;
+  bool IsSystemProfile() const {
+    return profile_type_ == profile_metrics::BrowserProfileType::kSystem;
+  }
 
   // Returns true if this OffTheRecord profile was created via the
   // "createBrowsingContext" Chrome DevTools Protocol command.
@@ -421,8 +428,8 @@ class Profile : public content::BrowserContext {
 
   const std::optional<OTRProfileID> otr_profile_id_;
 
-
  private:
+  const profile_metrics::BrowserProfileType profile_type_;
   bool restored_last_session_ = false;
 
   // Used to prevent the notification that this Profile is destroyed from

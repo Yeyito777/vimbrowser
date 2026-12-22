@@ -30,6 +30,7 @@
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/time/time.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
@@ -1208,7 +1209,7 @@ void RenderViewContextMenu::AppendLinkItems() {
           if (chrome::FindLastActiveWithProfile(profile_for_path)) {
             multiple_profiles_open_ = true;
           }
-          if (ProfileMetrics::IsProfileActive(entry)) {
+          if (base::Time::Now() - entry->GetActiveTime() <= base::Days(28)) {
             has_active_profiles = true;
           }
         }

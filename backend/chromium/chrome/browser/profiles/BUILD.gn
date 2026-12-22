@@ -60,6 +60,7 @@ source_set("profile") {
   public_deps = [
     "//base",
     "//components/media_router/common",
+    "//components/profile_metrics",
   ]
 
   # Cannot depend on //chrome/browser:browser.
@@ -73,7 +74,6 @@ source_set("profile") {
     "//components/live_caption:constants",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/profile_metrics",
     "//components/variations",
     "//content/public/browser",
   ]

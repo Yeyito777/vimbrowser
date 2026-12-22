@@ -117,22 +117,17 @@ Profile* ProfileSelections::ApplyProfileSelection(Profile* profile) const {
 
 ProfileSelection ProfileSelections::GetProfileSelection(
     Profile* profile) const {
-
-  // Treat other off the record profiles as Incognito (primary otr) Profiles.
-  if (profile->IsRegularProfile() || profile->IsIncognitoProfile() ||
-      profile_metrics::GetBrowserProfileType(profile) ==
-          profile_metrics::BrowserProfileType::kOtherOffTheRecordProfile) {
-    return regular_profile_selection_;
+  using Type = profile_metrics::BrowserProfileType;
+  switch (profile->GetBrowserProfileType()) {
+    case Type::kRegular:
+    case Type::kIncognito:
+    case Type::kOtherOffTheRecordProfile:
+      return regular_profile_selection_;
+    case Type::kGuest:
+      return guest_profile_selection_;
+    case Type::kSystem:
+      return system_profile_selection_;
   }
-
-  if (profile->IsGuestSession()) {
-    return guest_profile_selection_;
-  }
-
-  if (profile->IsSystemProfile()) {
-    return system_profile_selection_;
-  }
-
   NOTREACHED();
 }
 

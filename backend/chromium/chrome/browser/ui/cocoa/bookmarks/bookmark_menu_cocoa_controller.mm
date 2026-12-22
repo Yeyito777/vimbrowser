@@ -27,7 +27,6 @@
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_node.h"
 #include "components/bookmarks/browser/bookmark_utils.h"
-#include "components/profile_metrics/browser_profile_type.h"
 #import "ui/base/cocoa/cocoa_base_utils.h"
 #include "ui/base/window_open_disposition.h"
 #import "ui/menus/cocoa/menu_controller.h"
@@ -75,7 +74,7 @@ void DoOpenBookmark(Profile* profile,
                        ui::PAGE_TRANSITION_AUTO_BOOKMARK, false);
   browser->OpenURL(params, /*navigation_handle_callback=*/{});
   RecordBookmarkLaunch(BookmarkLaunchLocation::kTopMenu,
-                       profile_metrics::GetBrowserProfileType(profile));
+                       profile->GetBrowserProfileType());
 }
 
 // Waits for the BookmarkMergedSurfaceServiceLoaded(), then calls

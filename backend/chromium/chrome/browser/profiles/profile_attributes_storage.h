@@ -33,10 +33,6 @@ namespace gfx {
 class Image;
 }
 
-namespace signin {
-class PersistentRepeatingTimer;
-}
-
 class AccountId;
 class PrefService;
 class ProfileAttributesEntry;
@@ -124,15 +120,6 @@ class ProfileAttributesStorage {
   bool IsDefaultProfileName(const std::u16string& name,
                             bool include_check_for_legacy_profile_name) const;
 
-  // Records statistics about a profile `entry` that is being deleted. If the
-  // profile has opened browser window(s) in the moment of deletion, this
-  // function must be called before these windows get closed.
-  void RecordDeletedProfileState(ProfileAttributesEntry* entry);
-
-  // Records statistics about profiles as would be visible in the profile picker
-  // (if we would display it in this moment).
-  void RecordProfilesState();
-
   // Returns an avatar icon index that can be assigned to a newly created
   // profile. Note that the icon may not be unique since there are a limited
   // set of default icons.
@@ -201,10 +188,6 @@ class ProfileAttributesStorage {
   std::string StorageKeyFromProfilePath(
       const base::FilePath& profile_path) const;
 
-  // Disables the periodic reporting of profile metrics, as this is causing
-  // tests to time out.
-  void DisableProfileMetricsForTesting();
-
   void EnsureProfilesOrderPrefIsInitializedForTesting();
 
   base::WeakPtr<ProfileAttributesStorage> AsWeakPtr() {
@@ -242,13 +225,9 @@ class ProfileAttributesStorage {
   // with the existing profiles.
   void EnsureProfilesOrderPrefIsInitialized();
 
-  // Returns whether the list in `prefs::kProfilesOrder` is consistent with the
-  // profile entries.
-  bool IsProfilesOrderPrefValid() const;
-
-  // Returns a constructed map of storage key to each `ProfileAttributesEntry`.
-  base::flat_map<std::string, ProfileAttributesEntry*> GetStorageKeyEntryMap()
-      const;
+  // Check that every known profile appears exactly once. When requested,
+  // also return the entries in display order.
+  bool ReadProfilesOrder(std::vector<ProfileAttributesEntry*>* ordered) const;
 
   // Creates and initializes a ProfileAttributesEntry with `key`. `is_omitted`
   // indicates whether the profile should be hidden in UI.
@@ -309,11 +288,6 @@ class ProfileAttributesStorage {
   scoped_refptr<base::SequencedTaskRunner> file_task_runner_;
 
   const base::FilePath user_data_dir_;
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // PersistentRepeatingTimer for periodically logging profile metrics.
-  std::unique_ptr<signin::PersistentRepeatingTimer> repeating_timer_;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 
   base::WeakPtrFactory<ProfileAttributesStorage> weak_ptr_factory_{this};
 };

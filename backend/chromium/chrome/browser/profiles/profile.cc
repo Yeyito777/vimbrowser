@@ -156,9 +156,11 @@ std::ostream& operator<<(std::ostream& out,
 }
 
 
-Profile::Profile(const OTRProfileID* otr_profile_id)
+Profile::Profile(const OTRProfileID* otr_profile_id,
+                 profile_metrics::BrowserProfileType type)
     : otr_profile_id_(otr_profile_id ? std::make_optional(*otr_profile_id)
-                                     : std::nullopt) {
+                                     : std::nullopt),
+      profile_type_(type) {
 
 #if DCHECK_IS_ON()
   base::AutoLock lock(GetProfileInstancesLock());
@@ -283,28 +285,8 @@ void Profile::RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
   // chrome/browser/prefs/browser_prefs.cc.
 }
 
-bool Profile::IsRegularProfile() const {
-  return profile_metrics::GetBrowserProfileType(this) ==
-         profile_metrics::BrowserProfileType::kRegular;
-}
-
-bool Profile::IsIncognitoProfile() const {
-  return profile_metrics::GetBrowserProfileType(this) ==
-         profile_metrics::BrowserProfileType::kIncognito;
-}
-
-bool Profile::IsGuestSession() const {
-  return profile_metrics::GetBrowserProfileType(this) ==
-         profile_metrics::BrowserProfileType::kGuest;
-}
-
 PrefService* Profile::GetReadOnlyOffTheRecordPrefs() {
   return nullptr;
-}
-
-bool Profile::IsSystemProfile() const {
-  return profile_metrics::GetBrowserProfileType(this) ==
-         profile_metrics::BrowserProfileType::kSystem;
 }
 
 bool Profile::IsPrimaryOTRProfile() const {

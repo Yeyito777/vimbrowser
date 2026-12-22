@@ -12,7 +12,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/navigation_metrics/navigation_metrics.h"
-#include "components/profile_metrics/browser_profile_type.h"
 #include "components/site_engagement/content/site_engagement_service.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
@@ -70,7 +69,7 @@ void NavigationMetricsRecorder::DidFinishNavigation(
   Profile* profile = Profile::FromBrowserContext(context);
   navigation_metrics::RecordPrimaryMainFrameNavigation(
       url, navigation_handle->IsSameDocument(), profile->IsOffTheRecord(),
-      profile_metrics::GetBrowserProfileType(context));
+      profile->GetBrowserProfileType());
   profile->RecordPrimaryMainFrameNavigation();
 
   if (url.SchemeIsHTTPOrHTTPS() && !navigation_handle->IsSameDocument() &&

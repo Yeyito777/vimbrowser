@@ -5,10 +5,12 @@
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 
 #include <algorithm>
+#include <string_view>
 #include <utility>
 
 #include "base/check.h"
 #include "base/check_op.h"
+#include "base/feature_list.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
@@ -28,10 +30,8 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
-#include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_avatar_icon_util.h"
-#include "chrome/browser/profiles/profile_metrics.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
@@ -39,11 +39,8 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
-#include "components/profile_metrics/state.h"
-#include "components/signin/public/base/persistent_repeating_timer.h"
 #include "components/signin/public/base/signin_pref_names.h"
 #include "components/signin/public/base/signin_switches.h"
-#include "components/signin/public/identity_manager/account_managed_status_finder.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "google_apis/gaia/gaia_id.h"
@@ -51,8 +48,6 @@
 #include "third_party/icu/source/i18n/unicode/coll.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/gfx/image/image.h"
-
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"  // nogncheck crbug.com/40147906
 
 namespace {
 
@@ -82,14 +77,6 @@ const int kDefaultNames[] = {
   IDS_DEFAULT_AVATAR_NAME_26
 };
 
-enum class MultiProfileUserType {
-  kSingleProfile,       // There is only one profile.
-  kActiveMultiProfile,  // Several profiles are actively used.
-  kLatentMultiProfile   // There are several profiles, but only one is actively
-                        // used.
-};
-
-const char kProfileCountLastUpdatePref[] = "profile.profile_counts_reported";
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 const char kLegacyProfileNameMigrated[] = "legacy.profile.name.migrated";
 bool g_migration_enabled_for_testing = false;
@@ -176,53 +163,6 @@ class ProfileAttributesSortComparator {
   raw_ptr<icu::Collator> collator_;
   bool use_local_name_;
 };
-
-MultiProfileUserType GetMultiProfileUserType(
-    const std::vector<ProfileAttributesEntry*>& entries) {
-  DCHECK_GT(entries.size(), 0u);
-  if (entries.size() == 1u)
-    return MultiProfileUserType::kSingleProfile;
-
-  int active_count =
-      std::ranges::count_if(entries, [](ProfileAttributesEntry* entry) {
-        return ProfileMetrics::IsProfileActive(entry);
-      });
-
-  if (active_count <= 1)
-    return MultiProfileUserType::kLatentMultiProfile;
-  return MultiProfileUserType::kActiveMultiProfile;
-}
-
-profile_metrics::UnconsentedPrimaryAccountType GetUnconsentedPrimaryAccountType(
-    ProfileAttributesEntry* entry) {
-  if (entry->GetSigninState() == SigninState::kNotSignedIn)
-    return profile_metrics::UnconsentedPrimaryAccountType::kSignedOut;
-  if (entry->IsSupervised()) {
-    return profile_metrics::UnconsentedPrimaryAccountType::kChild;
-  }
-  // TODO(crbug.com/40121889): Replace this check by
-  // !entry->GetHostedDomain().has_value() in M84 (once the attributes storage
-  // gets reasonably well populated).
-  if (!signin::AccountManagedStatusFinder::MayBeEnterpriseUserBasedOnEmail(
-          base::UTF16ToUTF8(entry->GetUserName()))) {
-    return profile_metrics::UnconsentedPrimaryAccountType::kConsumer;
-  }
-  // TODO(crbug.com/40121889): Figure out how to distinguish EDU accounts from
-  // other enterprise.
-  return profile_metrics::UnconsentedPrimaryAccountType::kEnterprise;
-}
-
-void RecordProfileState(ProfileAttributesEntry* entry,
-                        profile_metrics::StateSuffix suffix) {
-  profile_metrics::LogProfileAccountType(
-      GetUnconsentedPrimaryAccountType(entry), suffix);
-  profile_metrics::LogProfileSyncEnabled(
-      entry->GetSigninState() ==
-          SigninState::kSignedInWithConsentedPrimaryAccount,
-      suffix);
-  profile_metrics::LogProfileDaysSinceLastUse(
-      (base::Time::Now() - entry->GetActiveTime()).InDays(), suffix);
-}
 
 // Rotating between `from_index` to `to_index` by 1 step. Rotation is done to
 // the left or the right based on the index comparison.
@@ -311,11 +251,6 @@ ProfileAttributesStorage::ProfileAttributesStorage(
     MigrateLegacyProfileNamesAndRecomputeIfNeeded();
     prefs_->SetBoolean(kLegacyProfileNameMigrated, true);
   }
-
-  repeating_timer_ = std::make_unique<signin::PersistentRepeatingTimer>(
-      prefs_, kProfileCountLastUpdatePref, base::Hours(24),
-      base::BindRepeating(&ProfileMetrics::LogNumberOfProfiles, this));
-  repeating_timer_->Start();
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 
   EnsureProfilesOrderPrefIsInitialized();
@@ -327,7 +262,6 @@ ProfileAttributesStorage::~ProfileAttributesStorage() = default;
 void ProfileAttributesStorage::RegisterPrefs(PrefRegistrySimple* registry) {
   registry->RegisterDictionaryPref(prefs::kProfileAttributes);
   registry->RegisterListPref(prefs::kProfilesOrder);
-  registry->RegisterTimePref(kProfileCountLastUpdatePref, base::Time());
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   registry->RegisterBooleanPref(kLegacyProfileNameMigrated, false);
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
@@ -460,6 +394,7 @@ void ProfileAttributesStorage::RemoveProfile(
 std::vector<ProfileAttributesEntry*>
 ProfileAttributesStorage::GetAllProfilesAttributes() const {
   std::vector<ProfileAttributesEntry*> ret;
+  ret.reserve(profile_attributes_entries_.size());
   for (auto& path_and_entry : profile_attributes_entries_) {
     ProfileAttributesEntry* entry = path_and_entry.second.get();
     DCHECK(entry);
@@ -489,62 +424,49 @@ ProfileAttributesStorage::GetAllProfilesAttributesSorted(
   return ret;
 }
 
-bool ProfileAttributesStorage::IsProfilesOrderPrefValid() const {
-  const base::ListValue& profile_keys_order =
-      prefs_->GetList(prefs::kProfilesOrder);
-
-  // We use this map to validate the values in the prefs.
-  base::flat_map<std::string, ProfileAttributesEntry*> key_entry_map =
-      GetStorageKeyEntryMap();
-
-  // Make sure the sizes are equal to proceed.
-  if (profile_keys_order.size() != key_entry_map.size()) {
+bool ProfileAttributesStorage::ReadProfilesOrder(
+    std::vector<ProfileAttributesEntry*>* ordered) const {
+  const auto& keys = prefs_->GetList(prefs::kProfilesOrder);
+  if (keys.size() != GetNumberOfProfiles()) {
     return false;
   }
 
-  base::flat_set<ProfileAttributesEntry*> entries_set;
-  for (const base::Value& keyValue : profile_keys_order) {
-    if (!keyValue.is_string()) {
-      return false;
-    }
-    const std::string& key = keyValue.GetString();
-
-    auto key_entry_it = key_entry_map.find(key);
-    // If the entry is not found, there is a mismatch.
-    if (key_entry_it == key_entry_map.end()) {
-      return false;
-    }
-
-    ProfileAttributesEntry* found_entry = key_entry_it->second;
-    CHECK(found_entry);
-    auto inserted_entry = entries_set.insert(found_entry);
-    // We do not expect the same entry to be repeated or be invalid.
-    // `inserted_entry.second` is false if the element already exists.
-    if (!inserted_entry.second) {
-      return false;
-    }
+  // The keys are owned by the entries. Never interpret a preference value
+  // as a path. Erasing matches rejects duplicates without a second index.
+  absl::flat_hash_map<std::string_view, ProfileAttributesEntry*> remaining;
+  remaining.reserve(keys.size());
+  for (const auto& [path, entry] : profile_attributes_entries_) {
+    remaining.emplace(entry->storage_key_, entry.get());
   }
-
+  if (ordered) {
+    ordered->reserve(keys.size());
+  }
+  for (const auto& key : keys) {
+    if (!key.is_string()) {
+      return false;
+    }
+    auto it = remaining.find(key.GetString());
+    if (it == remaining.end()) {
+      return false;
+    }
+    if (ordered) {
+      ordered->push_back(it->second);
+    }
+    remaining.erase(it);
+  }
   return true;
 }
 
 void ProfileAttributesStorage::EnsureProfilesOrderPrefIsInitialized() {
-  ScopedListPrefUpdate update(prefs_, prefs::kProfilesOrder);
-  base::ListValue& profile_keys_order = update.Get();
-
-  // If the saved order pref is not valid, we recover by reseting the whole list
-  // and re-populate it with the profiles ordered by local profile name.
-  if (!IsProfilesOrderPrefValid()) {
-    profile_keys_order.clear();
-
-    std::vector<ProfileAttributesEntry*> entries =
-        GetAllProfilesAttributesSortedByLocalProfileName();
-    for (ProfileAttributesEntry* entry : entries) {
-      profile_keys_order.Append(StorageKeyFromProfilePath(entry->GetPath()));
-    }
+  if (ReadProfilesOrder(nullptr)) {
+    return;
   }
 
-  DCHECK_EQ(profile_keys_order.size(), GetNumberOfProfiles());
+  base::ListValue order;
+  for (const auto* entry : GetAllProfilesAttributesSortedByLocalProfileName()) {
+    order.Append(entry->storage_key_);
+  }
+  prefs_->SetList(prefs::kProfilesOrder, std::move(order));
 }
 
 void ProfileAttributesStorage::UpdateProfilesOrderPref(size_t from_index,
@@ -564,32 +486,13 @@ void ProfileAttributesStorage::UpdateProfilesOrderPref(size_t from_index,
   base::UmaHistogramBoolean("Profile.ProfilesOrderChanged", true);
 }
 
-base::flat_map<std::string, ProfileAttributesEntry*>
-ProfileAttributesStorage::GetStorageKeyEntryMap() const {
-  base::flat_map<std::string, ProfileAttributesEntry*> key_entry_map;
-  for (auto& [path, entry] : profile_attributes_entries_) {
-    auto key = StorageKeyFromProfilePath(base::FilePath(path));
-    key_entry_map[key] = entry.get();
-  }
-  return key_entry_map;
-}
-
 std::vector<ProfileAttributesEntry*>
 ProfileAttributesStorage::GetAllProfilesAttributesSortedForDisplay() const {
-  std::vector<ProfileAttributesEntry*> ret_ordered_entries;
-
-  const base::ListValue& ordered_keys = prefs_->GetList(prefs::kProfilesOrder);
-  DCHECK_EQ(ordered_keys.size(), GetNumberOfProfiles());
-
-  base::flat_map<std::string, ProfileAttributesEntry*> key_entry_map =
-      GetStorageKeyEntryMap();
-  for (const base::Value& key : ordered_keys) {
-    ProfileAttributesEntry* entry = key_entry_map[key.GetString()];
-    DCHECK(entry);
-    ret_ordered_entries.emplace_back(entry);
+  std::vector<ProfileAttributesEntry*> ordered;
+  if (!ReadProfilesOrder(&ordered)) {
+    return GetAllProfilesAttributesSortedByLocalProfileName();
   }
-
-  return ret_ordered_entries;
+  return ordered;
 }
 
 std::vector<ProfileAttributesEntry*> ProfileAttributesStorage::
@@ -635,6 +538,16 @@ size_t ProfileAttributesStorage::GetNumberOfProfiles() const {
 }
 
 std::u16string ProfileAttributesStorage::ChooseNameForNewProfile() const {
+  // Read each existing name once, even when the default names occupy
+  // a long consecutive range. Keep both local and rendered names reserved.
+  std::vector<std::u16string> names;
+  names.reserve(2 * profile_attributes_entries_.size());
+  for (const auto& [path, entry] : profile_attributes_entries_) {
+    names.push_back(entry->GetLocalProfileName());
+    names.push_back(entry->GetName());
+  }
+  const base::flat_set<std::u16string> used_names(std::move(names));
+
   std::u16string name;
   for (int name_index = 0;; ++name_index) {
     // Try using "Your Chrome" if possible, or use the lowest <i> so that
@@ -648,14 +561,7 @@ std::u16string ProfileAttributesStorage::ChooseNameForNewProfile() const {
                : l10n_util::GetStringFUTF16(IDS_NEW_NUMBERED_PROFILE_NAME,
                                             base::NumberToString16(name_index));
 
-    // Loop through previously named profiles to ensure we're not duplicating.
-    std::vector<ProfileAttributesEntry*> entries =
-        const_cast<ProfileAttributesStorage*>(this)->GetAllProfilesAttributes();
-
-    if (std::ranges::none_of(entries, [name](ProfileAttributesEntry* entry) {
-          return entry->GetLocalProfileName() == name ||
-                 entry->GetName() == name;
-        })) {
+    if (!used_names.contains(name)) {
       return name;
     }
   }
@@ -780,70 +686,6 @@ void ProfileAttributesStorage::RemoveObserver(Observer* obs) {
   observer_list_.RemoveObserver(obs);
 }
 
-void ProfileAttributesStorage::RecordDeletedProfileState(
-    ProfileAttributesEntry* entry) {
-  DCHECK(entry);
-  RecordProfileState(entry, profile_metrics::StateSuffix::kUponDeletion);
-  bool is_last_profile = GetNumberOfProfiles() <= 1u;
-  // If the profile has windows opened, they are still open at this moment.
-  // Thus, this really means that only the profile manager is open.
-  const bool no_browser_windows =
-      GlobalBrowserCollection::GetInstance()->IsEmpty();
-  profile_metrics::LogProfileDeletionContext(is_last_profile,
-                                             no_browser_windows);
-}
-
-void ProfileAttributesStorage::RecordProfilesState() {
-  std::vector<ProfileAttributesEntry*> entries = GetAllProfilesAttributes();
-  if (entries.size() == 0)
-    return;
-
-  MultiProfileUserType type = GetMultiProfileUserType(entries);
-
-  for (ProfileAttributesEntry* entry : entries) {
-    RecordProfileState(entry, profile_metrics::StateSuffix::kAll);
-
-    if (policy::ManagementServiceFactory::GetForPlatform()->IsManaged()) {
-      RecordProfileState(entry,
-                         profile_metrics::StateSuffix::kAllManagedDevice);
-    } else {
-      RecordProfileState(entry,
-                         profile_metrics::StateSuffix::kAllUnmanagedDevice);
-    }
-
-    if (entry->UserAcceptedAccountManagement()) {
-      RecordProfileState(
-          entry, profile_metrics::StateSuffix::kManagementDisclaimerAccepted);
-    } else {
-      RecordProfileState(
-          entry,
-          profile_metrics::StateSuffix::kManagementDisclaimerNotAccepted);
-    }
-
-    switch (type) {
-      case MultiProfileUserType::kSingleProfile:
-        RecordProfileState(entry, profile_metrics::StateSuffix::kSingleProfile);
-        break;
-      case MultiProfileUserType::kActiveMultiProfile:
-        RecordProfileState(entry,
-                           profile_metrics::StateSuffix::kActiveMultiProfile);
-        break;
-      case MultiProfileUserType::kLatentMultiProfile: {
-        RecordProfileState(entry,
-                           profile_metrics::StateSuffix::kLatentMultiProfile);
-        if (ProfileMetrics::IsProfileActive(entry)) {
-          RecordProfileState(
-              entry, profile_metrics::StateSuffix::kLatentMultiProfileActive);
-        } else {
-          RecordProfileState(
-              entry, profile_metrics::StateSuffix::kLatentMultiProfileOthers);
-        }
-        break;
-      }
-    }
-  }
-}
-
 void ProfileAttributesStorage::NotifyOnProfileAvatarChanged(
     const base::FilePath& profile_path) const {
   for (auto& observer : observer_list_)
@@ -934,12 +776,6 @@ std::string ProfileAttributesStorage::StorageKeyFromProfilePath(
     const base::FilePath& profile_path) const {
   DCHECK_EQ(user_data_dir_, profile_path.DirName());
   return profile_path.BaseName().AsUTF8Unsafe();
-}
-
-void ProfileAttributesStorage::DisableProfileMetricsForTesting() {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  repeating_timer_.reset();
-#endif
 }
 
 void ProfileAttributesStorage::DownloadHighResAvatarIfNeeded(

@@ -3,6 +3,8 @@
 
 Linux requires Xvfb. The browser, IPC endpoint, HTTP origin and profiles
 are private to the test. Pass a build directory containing Release/.
+Use --devtools-contexts with websocket-client installed to check temporary
+off-the-record contexts through a loopback debugging endpoint.
 
 For a non-destructive comparison across builds, use --contexts 8 instead
 of the recovery suite. Each run opens two background tabs per named profile
@@ -17,12 +19,14 @@ import json
 import os
 from pathlib import Path
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import urllib.request
 
 
 class Page(http.server.BaseHTTPRequestHandler):
@@ -190,9 +194,71 @@ def check_legacy_preferences(cache, seed=False):
             raise AssertionError(f"changed local or account preferences in {profile}")
 
 
-def exercise(release, root, env, url, restart, contexts=0, clear_history=False):
+def check_devtools_contexts(port, url, until):
+    import websocket
+
+    endpoint = None
+
+    def ready():
+        nonlocal endpoint
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version",
+                                        timeout=2) as response:
+                endpoint = json.load(response)["webSocketDebuggerUrl"]
+            return True
+        except OSError:
+            return False
+
+    until(ready)
+    ws = websocket.create_connection(endpoint, suppress_origin=True, timeout=8)
+    sequence = 0
+
+    def call(method, **params):
+        nonlocal sequence
+        sequence += 1
+        ws.send(json.dumps(dict(id=sequence, method=method, params=params)))
+        while True:
+            response = json.loads(ws.recv())
+            if response.get("id") == sequence:
+                if "error" in response:
+                    raise AssertionError(f"{method}: {response['error']}")
+                return response["result"]
+
+    def values(**params):
+        return [c["value"] for c in call("Storage.getCookies", **params)["cookies"]
+                if c["name"] == "temporary"]
+
+    try:
+        ids = [call("Target.createBrowserContext", disposeOnDetach=True)["browserContextId"]
+               for _ in range(2)]
+        if ids[0] == ids[1]:
+            raise AssertionError("DevTools reused an off-the-record context")
+        for index, identity in enumerate(ids):
+            call("Storage.setCookies", browserContextId=identity,
+                 cookies=[dict(name="temporary", value=str(index), url=url)])
+        for index, identity in enumerate(ids):
+            if values(browserContextId=identity) != [str(index)] or values():
+                raise AssertionError("off-the-record cookie isolation failed")
+            call("Target.disposeBrowserContext", browserContextId=identity)
+        if set(ids).intersection(call("Target.getBrowserContexts")["browserContextIds"]):
+            raise AssertionError("disposed DevTools contexts remained registered")
+        fresh = call("Target.createBrowserContext", disposeOnDetach=True)["browserContextId"]
+        if values(browserContextId=fresh):
+            raise AssertionError("new DevTools context inherited old cookies")
+        call("Target.disposeBrowserContext", browserContextId=fresh)
+    finally:
+        ws.close()
+
+
+def exercise(release, root, env, url, restart, contexts=0, clear_history=False,
+             devtools_contexts=False):
     log = root / "browser.log"
     args = ["./vimbrowser", "--disable-gpu", f"--profile-dir={root}", url]
+    if devtools_contexts:
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+        args.insert(-1, f"--remote-debugging-port={port}")
     started = time.monotonic()
     with log.open("w") as stdout:
         process = subprocess.Popen(args, env=env, cwd=release, stdout=stdout,
@@ -352,6 +418,8 @@ def exercise(release, root, env, url, restart, contexts=0, clear_history=False):
             primary = check_context(None, "primary")
             check_context("host-test", "isolated")
             if not restart:
+                if devtools_contexts:
+                    check_devtools_contexts(port, url, until)
                 check_links()
             else:
                 check_clear_site_data(primary)
@@ -398,11 +466,35 @@ def check_history(cache, url):
             raise AssertionError(f"unexpected visits in {profile}: {visits}")
 
 
+def check_bookmarks(cache, url, seed=False):
+    # Seed one legacy local bookmark per profile, never an account record.
+    for index, (profile, page) in enumerate((("Default", "primary"),
+                                             ("contexts-host-test", "isolated")), 1):
+        path = cache / profile / "Bookmarks"
+        bookmark = {"id": "4", "type": "url", "name": f"Saved • {page}",
+                    "guid": f"941faf37-cae2-4ad6-9629-fd2841e903b{index}",
+                    "url": url + page}
+        if seed:
+            roots = {}
+            for node_id, (key, guid) in enumerate((
+                    ("bookmark_bar", "0bc5d13f-2cba-5d74-951f-3f233fe6c908"),
+                    ("other", "82b081ec-3dd3-529c-8475-ab6c344590dd"),
+                    ("synced", "4cf2e351-0e85-532b-bb37-df045d8f8d0f")), 1):
+                roots[key] = dict(id=str(node_id), guid=guid, type="folder",
+                                  name=key, children=[bookmark] if node_id == 1 else [])
+            path.write_text(json.dumps(dict(version=1, roots=roots)))
+        else:
+            entries = json.loads(path.read_text())["roots"]["bookmark_bar"]["children"]
+            if len(entries) != 1 or any(entries[0].get(k) != v for k, v in bookmark.items()):
+                raise AssertionError(f"bookmark changed or leaked into {profile}")
+
+
 def check_history_cleanup(release, root, env, url):
     # Simulate a pair of older profiles with pending visit metadata. Set
     # the effective exit list only for the named one, leaving Default alone.
     cache = (root / "cef").resolve(strict=True)
     profiles = ("Default", "contexts-host-test")
+    check_bookmarks(cache, url, seed=True)
     saved = {}
     for name in profiles:
         with sqlite3.connect(cache / name / "History") as db:
@@ -420,6 +512,7 @@ def check_history_cleanup(release, root, env, url):
     exercise(release, root, env, url, restart=True, clear_history=True)
     check_legacy_preferences(cache)
     check_search_provider(cache, url)
+    check_bookmarks(cache, url)
 
     for name in profiles:
         with sqlite3.connect((cache / name / "History").as_uri() + "?mode=ro", uri=True) as db:
@@ -430,6 +523,14 @@ def check_history_cleanup(release, root, env, url):
                     raise AssertionError("named exit policy changed Default history")
             elif visits or pending:
                 raise AssertionError("exit policy left named visits or pending metadata")
+            else:
+                # DeleteAllHistory keeps bookmarked URL rows, with no visit
+                # counters. This proves the backend loaded this profile's model.
+                kept = list(db.execute("SELECT url, visit_count, typed_count, last_visit_time "
+                                       "FROM urls WHERE url IN (?, ?, ?)",
+                                       (url + "primary", url + "isolated", url + "policy")))
+                if kept != [(url + "isolated", 0, 0, 0)]:
+                    raise AssertionError(f"wrong bookmarked history after clearing: {kept}")
 
 
 def check_refusal(release, root, env, url):
@@ -491,6 +592,9 @@ def check_recovery(release, root, env, url):
         "contexts-invalid": {"is_ephemeral": "unknown"},
         "../link-target": {"is_ephemeral": True},
     })
+    # Duplicate and non-string metadata must never turn into disk paths.
+    data["profile"]["profiles_order"] = ["Default", "Default", None, "../link-target"]
+    data["profile"]["profile_counts_reported"] = "1"
     data["profiles"] = {
         "profiles_deleted": [str(primary), str(cache / "contexts-host-test")],
         "profile_basenames_deleted": [
@@ -508,6 +612,13 @@ def check_recovery(release, root, env, url):
 
     # Even an explicitly ephemeral or malformed primary must survive.
     valid_state = state.read_text()
+    attributes = json.loads(valid_state)["profile"]
+    order = attributes["profiles_order"]
+    expected = {"Default", "contexts-host-test", "contexts-dormant", "contexts-invalid"}
+    if len(order) != len(expected) or set(order) != expected:
+        raise AssertionError(f"invalid profile order after recovery: {order}")
+    if attributes.get("profile_counts_reported") != "1":
+        raise AssertionError("profile census rewrote legacy metadata")
     for ephemeral in (True, "unknown"):
         data = json.loads(valid_state)
         data["profile"]["info_cache"]["Default"]["is_ephemeral"] = ephemeral
@@ -534,7 +645,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", nargs="?", type=Path, default=Path("build-source"))
     parser.add_argument("--contexts", type=int, help="measure 1–32 named profiles instead")
+    parser.add_argument("--devtools-contexts", action="store_true",
+                        help="also check off-the-record CDP cookie isolation")
     args = parser.parse_args()
+    if args.contexts and args.devtools_contexts:
+        parser.error("--contexts and --devtools-contexts run separate suites")
     if args.contexts is not None and not 1 <= args.contexts <= 32:
         parser.error("--contexts requires a value between 1 and 32")
     release = args.build.resolve() / "Release"
@@ -561,7 +676,8 @@ def main():
                 for restart in (False, True):
                     exercise(release, root, env, url, restart, args.contexts)
                 return
-            exercise(release, root, env, url, restart=False)
+            exercise(release, root, env, url, restart=False,
+                     devtools_contexts=args.devtools_contexts)
             check_history(relocated, url)
             check_recovery(release, root, env, url)
             check_history_cleanup(release, root, env, url)
@@ -572,7 +688,8 @@ def main():
                 xvfb.wait()
     print("PASS cookies, localStorage, IndexedDB, CacheStorage, account prefs, Clear-Site-Data,"
           " history, per-context exit clearing, link hover/click, relaunch, shutdown, stale deletion lists,"
-          " invalid profiles and symlinks" +
+          " bookmarks, profile order, invalid profiles and symlinks" +
+          (", DevTools context isolation" if args.devtools_contexts else "") +
           (", local search and suggestion cache" if sys.platform.startswith("linux") else ""))
 
 

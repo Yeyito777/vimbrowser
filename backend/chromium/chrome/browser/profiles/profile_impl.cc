@@ -74,7 +74,6 @@
 #include "chrome/browser/profiles/profile_destroyer.h"
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/profiles/profile_metrics.h"
 #include "chrome/browser/profiles/profile_selections.h"
 #include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/sessions/exit_type_service.h"
@@ -180,6 +179,19 @@ BASE_FEATURE(kStorageNotificationService,
              "StorageNotificationService",
              base::FEATURE_ENABLED_BY_DEFAULT);
 #endif
+
+profile_metrics::BrowserProfileType ProfileTypeForPath(
+    const base::FilePath& path) {
+  if (path == ProfileManager::GetGuestProfilePath()) {
+    return profile_metrics::BrowserProfileType::kGuest;
+  }
+#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
+  if (path == ProfileManager::GetSystemProfilePath()) {
+    return profile_metrics::BrowserProfileType::kSystem;
+  }
+#endif
+  return profile_metrics::BrowserProfileType::kRegular;
+}
 
 // Create only missing directories and inspect the leaf again after mkdir.
 // The configured root may have been deliberately relocated.
@@ -305,7 +317,7 @@ ProfileImpl::ProfileImpl(
     CreateMode create_mode,
     base::Time path_creation_time,
     scoped_refptr<base::SequencedTaskRunner> io_task_runner)
-    : Profile(nullptr),
+    : Profile(nullptr, ProfileTypeForPath(path)),
       path_(path),
       path_creation_time_(path_creation_time),
       io_task_runner_(std::move(io_task_runner)),
@@ -314,21 +326,6 @@ ProfileImpl::ProfileImpl(
   TRACE_EVENT0("browser,startup", "ProfileImpl::ctor");
   DCHECK(!path.empty()) << "Using an empty path will attempt to write "
                         << "profile files to the root directory!";
-
-  bool is_guest_session = path == ProfileManager::GetGuestProfilePath();
-
-  if (is_guest_session) {
-    profile_metrics::SetBrowserProfileType(
-        this, profile_metrics::BrowserProfileType::kGuest);
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-  } else if (path == ProfileManager::GetSystemProfilePath()) {
-    profile_metrics::SetBrowserProfileType(
-        this, profile_metrics::BrowserProfileType::kSystem);
-#endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-  } else {
-    profile_metrics::SetBrowserProfileType(
-        this, profile_metrics::BrowserProfileType::kRegular);
-  }
 
   if (delegate_) {
     delegate_->OnProfileCreationStarted(this, create_mode);

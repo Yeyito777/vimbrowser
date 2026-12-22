@@ -12,7 +12,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "components/download/public/common/download_content.h"
 #include "components/download/public/common/download_stats.h"
-#include "components/profile_metrics/browser_profile_type.h"
 #include "components/safe_browsing/buildflags.h"
 
 
@@ -91,7 +90,7 @@ void RecordDownloadShelfDragInfo(DownloadDragInfo drag_info) {
 void RecordDownloadStartPerProfileType(Profile* profile) {
   base::UmaHistogramEnumeration(
       "Download.Start.PerProfileType",
-      profile_metrics::GetBrowserProfileType(profile));
+      profile->GetBrowserProfileType());
 }
 
 #if BUILDFLAG(IS_ANDROID)
