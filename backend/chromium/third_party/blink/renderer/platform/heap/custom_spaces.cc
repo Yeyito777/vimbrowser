@@ -4,6 +4,8 @@
 
 #include "third_party/blink/renderer/platform/heap/custom_spaces.h"
 
+#include "third_party/blink/renderer/platform/heap/logical_line_items_space.h"
+
 namespace blink {
 
 // static
@@ -32,6 +34,9 @@ CustomSpaces::CreateCustomSpaces() {
   spaces.emplace_back(std::make_unique<NodeSpace>());
   spaces.emplace_back(std::make_unique<CSSValueSpace>());
   spaces.emplace_back(std::make_unique<LayoutObjectSpace>());
+  static_assert(LogicalLineItemsSpace::kSpaceIndex.value ==
+                LayoutObjectSpace::kSpaceIndex.value + 1);
+  spaces.emplace_back(std::make_unique<LogicalLineItemsSpace>());
   return spaces;
 }
 

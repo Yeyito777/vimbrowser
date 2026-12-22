@@ -17,13 +17,17 @@ Use --churn for repeated creation, editing, cloning and deletion of hidden
 DOM subtrees. For visible grid/text creation, editing and teardown, use
 --layout-churn --rows 500. Tracing records natural MinorGC and MajorGC events,
 excluding the forced collections used for the live heap measurements.
+Layout churn alternates grid and text passes. Use grid_build_ms and
+text_build_ms for separate medians after the first pair, and total_ms
+for all passes including the first pair.
 Both runs of a pair need identical options. The hidden probes isolate DOM
 storage. Allocations outside Oilpan (e.g. overflowing attribute vectors in
 older builds) are not included in these measurements.
 
 For a fresh process per population, use --population with python3-psutil.
-This adds renderer USS and PSS in bytes to both snapshots. Compare medians
-over alternating pairs. "inbox", "textflow", "gridcards", "widegrid" and "subgrid" use
+Measure renderer USS and PSS in bytes before and after creation, then again
+after grid resizing and text reflow. Compare medians over alternating pairs.
+"inbox", "textflow", "gridcards", "widegrid" and "subgrid" use
 visible rows, the other modes use --rows hidden elements each. Try --rows 1000
 for the dashboard and nested subgrid tests. The latter test checks weak
 references and DOM counts after GC and records the renderer footprint after
@@ -435,6 +439,15 @@ def test(ws, args, env, port, initial_shader):
         sample['geometry'] = checksum
         for key, values in samples.items():
             sample[key + '_ms'] = statistics.median(values[2:])
+        if args.churn == 'layoutChurn':
+            sample['samples_ms'] = samples
+            # layoutChurn mounts a grid on even passes and text on odd ones.
+            # Exclude the first pass of each kind from the medians above and
+            # below, but keep them in total time and natural GC statistics.
+            for offset, kind in enumerate(('grid', 'text')):
+                for key, values in samples.items():
+                    sample[f'{kind}_{key}_ms'] = statistics.median(values[2 + offset::2])
+                sample[f'{kind}_total_ms'] = sum(sum(v[offset::2]) for v in samples.values())
         sample['total_ms'] = sum(sum(values) for values in samples.values())
         for name in ('MinorGC', 'MajorGC'):
             durations = [e['dur'] for e in events if e['name'] == name]
@@ -446,6 +459,15 @@ def test(ws, args, env, port, initial_shader):
         kind = args.population
         out = {'empty': snapshot()}
         before = renderer_memory()
+
+        def record_memory(sample, processes):
+            if before.keys() != processes.keys():
+                raise RuntimeError('renderer population changed during test')
+            sample['renderers'] = len(processes)
+            sample['uss'] = sum(info.uss for info in processes.values())
+            sample['pss'] = sum(info.pss for info in processes.values())
+
+        record_memory(out['empty'], before)
         builder = {'inbox': 'inbox', 'textflow': 'textFlow'}.get(kind)
         panels = kind in ('gridcards', 'widegrid', 'subgrid')
         visible = builder is not None or panels
@@ -456,18 +478,14 @@ def test(ws, args, env, port, initial_shader):
         else:
             duration = js(f'{builder}({args.rows})' if visible else f'populate("{kind}",{args.rows})')
         out[kind] = snapshot(visible)
-        after = renderer_memory()
-        if before.keys() != after.keys():
-            raise RuntimeError('renderer population changed during test')
-        for case, processes in [('empty', before), (kind, after)]:
-            out[case]['renderers'] = len(processes)
-            out[case]['uss'] = sum(info.uss for info in processes.values())
-            out[case]['pss'] = sum(info.pss for info in processes.values())
+        record_memory(out[kind], renderer_memory())
         out[kind]['create_ms'] = duration
         if panels:
             times, metrics = js('gridChanges()')
             out['gridChanges'] = snapshot(True)
+            record_memory(out['gridChanges'], renderer_memory())
             out['gridChanges']['resize_ms'] = statistics.median(times)
+            out['gridChanges']['resize_cycle_ms'] = sum(times) / (len(times) // 2)
             out['gridChanges']['geometry'] = metrics
             metrics = js('gridEdges()')
             out['gridEdges'] = snapshot(True)
@@ -478,11 +496,7 @@ def test(ws, args, env, port, initial_shader):
                     sample = snapshot()
                     if js('gridRefs.some(ref => ref.deref() !== undefined)'):
                         raise AssertionError('removed subgrid still reachable after GC')
-                    processes = renderer_memory()
-                    if before.keys() != processes.keys():
-                        raise RuntimeError('renderers changed during subgrid removal')
-                    sample['uss'] = sum(info.uss for info in processes.values())
-                    sample['pss'] = sum(info.pss for info in processes.values())
+                    record_memory(sample, renderer_memory())
                     if cycle:
                         first = out['reinsert0']
                         if metrics != first['geometry'] or sample['dom'] != first['dom']:
@@ -493,6 +507,7 @@ def test(ws, args, env, port, initial_shader):
         if kind == 'textflow':
             times, metrics = js(f'reflow({args.reflow_cycles})')
             out['reflow'] = snapshot(True)
+            record_memory(out['reflow'], renderer_memory())
             out['reflow']['resize_ms'] = statistics.median(times)
             out['reflow']['resize_samples_ms'] = times
             out['reflow']['resize_cycle_ms'] = sum(times) / args.reflow_cycles
@@ -503,6 +518,9 @@ def test(ws, args, env, port, initial_shader):
             metrics = js('textPositions()')
             out['positions'] = snapshot(True)
             out['positions']['geometry'] = metrics
+            metrics = js('complexLines()')
+            out['complexLines'] = snapshot(True)
+            out['complexLines']['geometry'] = metrics
         return out
 
     def dom_fixture():
