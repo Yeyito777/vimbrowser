@@ -21,6 +21,10 @@ The harness is intentionally split into two classes of benchmarks:
 # Deterministic local performance test. Exits non-zero on regression.
 make benchmark
 
+# Headless Linux builder without the desktop window manager
+scripts/vimbrowser-benchmark --xvfb --suite local --check --binary build-ci/Release/vimbrowser
+scripts/vimbrowser-benchmark --xvfb --suite large-restore --large-restore-tabs 340 --binary build-ci/Release/vimbrowser
+
 # Live page-load tracking for YouTube/GitHub/Discord/Reddit.
 make benchmark-live
 
@@ -34,6 +38,15 @@ scripts/vimbrowser-benchmark --suite all --output /tmp/vimbrowser-benchmark.json
 By default the Make targets benchmark `build-source/Release/vimbrowser`. Override
 with `BENCH_BINARY=/path/to/vimbrowser` or pass `--binary` directly.
 
+Compare results using the same display backend. The Xvfb mode starts a private
+1280 × 800 display before timing each launch. Version 2 of the JSON report
+records the backend. Older runs can include the previously selected page in
+foreground load times because `open-tab` now creates a background tab. Version 2
+opens the page with focus and verifies the fixture URL before recording a time.
+Reading a tab through JavaScript grants it a temporary activity lease. The
+benchmark releases that lease and samples counters at the page's actual
+visibility transitions to measure idle tabs.
+
 ## Local suite metrics
 
 The local suite tracks:
@@ -44,7 +57,7 @@ The local suite tracks:
     completion
   - `startup.restore.*`: restored multi-tab session startup/load timings
 - **Web page loading/drawing**
-  - `local.open_page.open_cmd_ms`: IPC `open-tab` command latency
+  - `local.open_page.open_cmd_ms` measures IPC `open-focus-tab` latency
   - `local.open_page.observed_complete_ms`: navigation command to complete page
   - `local.open_page.load_event_ms`: page `load` event from browser performance
     timings
