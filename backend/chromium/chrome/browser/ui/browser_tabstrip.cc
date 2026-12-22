@@ -9,7 +9,6 @@
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
-#include "chrome/browser/ui/tab_contents/core_tab_helper.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/ui_features.h"
@@ -36,7 +35,6 @@ content::WebContents* AddAndReturnTabAt(
   // WebContents object too.
   // For CEF use a PageTransition that matches
   // CefFrameHostImpl::kPageTransitionExplicit.
-  base::TimeTicks new_tab_start_time = base::TimeTicks::Now();
   NavigateParams params(
       browser, url.is_empty() ? browser->GetNewTabURL() : url,
       static_cast<ui::PageTransition>(ui::PAGE_TRANSITION_TYPED |
@@ -55,9 +53,6 @@ content::WebContents* AddAndReturnTabAt(
     return nullptr;
   }
 
-  CoreTabHelper* core_tab_helper =
-      CoreTabHelper::FromWebContents(params.navigated_or_inserted_contents);
-  core_tab_helper->set_new_tab_start_time(new_tab_start_time);
 
   return params.navigated_or_inserted_contents;
 }

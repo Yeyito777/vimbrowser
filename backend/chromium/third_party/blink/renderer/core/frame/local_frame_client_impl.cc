@@ -103,7 +103,6 @@
 #include "third_party/blink/renderer/core/loader/history_item.h"
 #include "third_party/blink/renderer/core/origin_trials/origin_trial_context.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/plugin_data.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/script/classic_script.h"
 #include "third_party/blink/renderer/platform/exported/wrapped_resource_request.h"
@@ -407,15 +406,6 @@ std::optional<KURL> LocalFrameClientImpl::DispatchWillSendRequest(
 void LocalFrameClientImpl::DispatchDidDispatchDOMContentLoadedEvent() {
   if (web_frame_->Client()) {
     web_frame_->Client()->DidDispatchDOMContentLoadedEvent();
-  }
-}
-
-void LocalFrameClientImpl::DispatchDidLoadResourceFromMemoryCache(
-    const ResourceRequest& request,
-    const ResourceResponse& response) {
-  if (web_frame_->Client()) {
-    web_frame_->Client()->DidLoadResourceFromMemoryCache(
-        WrappedResourceRequest(request), WrappedResourceResponse(response));
   }
 }
 
@@ -840,69 +830,6 @@ void LocalFrameClientImpl::DidDispatchPingLoader(const KURL& url) {
 void LocalFrameClientImpl::DidChangePerformanceTiming() {
   if (web_frame_->Client()) {
     web_frame_->Client()->DidChangePerformanceTiming();
-  }
-}
-
-void LocalFrameClientImpl::DidObserveUserInteraction(
-    base::TimeTicks max_event_start,
-    base::TimeTicks max_event_queued_main_thread,
-    base::TimeTicks max_event_commit_finish,
-    base::TimeTicks max_event_end,
-    uint64_t interaction_offset) {
-  web_frame_->Client()->DidObserveUserInteraction(
-      max_event_start, max_event_queued_main_thread, max_event_commit_finish,
-      max_event_end, interaction_offset);
-}
-
-void LocalFrameClientImpl::DidChangeCpuTiming(base::TimeDelta time) {
-  if (web_frame_->Client()) {
-    web_frame_->Client()->DidChangeCpuTiming(time);
-  }
-}
-
-void LocalFrameClientImpl::DidObserveLoadingBehavior(
-    LoadingBehaviorFlag behavior) {
-  if (web_frame_->Client()) {
-    web_frame_->Client()->DidObserveLoadingBehavior(behavior);
-  }
-}
-
-void LocalFrameClientImpl::DidObserveJavaScriptFrameworks(
-    const JavaScriptFrameworkDetectionResult& result) {
-  web_frame_->Client()->DidObserveJavaScriptFrameworks(result);
-}
-
-void LocalFrameClientImpl::DidObserveSubresourceLoad(
-    const SubresourceLoadMetrics& subresource_load_metrics) {
-  if (web_frame_->Client()) {
-    web_frame_->Client()->DidObserveSubresourceLoad(subresource_load_metrics);
-  }
-}
-
-void LocalFrameClientImpl::DidObserveNewFeatureUsage(
-    const UseCounterFeature& feature) {
-  if (web_frame_->Client()) {
-    web_frame_->Client()->DidObserveNewFeatureUsage(feature);
-  }
-}
-
-// A new soft navigation was observed.
-void LocalFrameClientImpl::DidObserveSoftNavigation(
-    SoftNavigationMetricsForReporting metrics) {
-  if (WebLocalFrameClient* client = web_frame_->Client()) {
-    client->DidObserveSoftNavigation(metrics);
-  }
-}
-
-void LocalFrameClientImpl::DidObserveSoftLargestContentfulPaint(
-    const LargestContentfulPaintDetailsForReporting& lcp) {
-  web_frame_->Client()->DidObserveSoftLargestContentfulPaint(lcp);
-}
-
-void LocalFrameClientImpl::DidObserveLayoutShift(double score,
-                                                 bool after_input_or_scroll) {
-  if (WebLocalFrameClient* client = web_frame_->Client()) {
-    client->DidObserveLayoutShift(score, after_input_or_scroll);
   }
 }
 

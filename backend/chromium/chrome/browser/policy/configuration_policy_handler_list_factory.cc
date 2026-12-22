@@ -54,7 +54,6 @@
 #include "components/bookmarks/managed/managed_bookmarks_policy_handler.h"
 #include "components/browsing_data/core/pref_names.h"
 #include "components/certificate_transparency/pref_names.h"
-#include "components/collaboration/public/pref_names.h"
 #include "components/commerce/core/pref_names.h"
 #include "components/component_updater/pref_names.h"
 #include "components/content_settings/core/browser/cookie_settings_policy_handler.h"
@@ -71,7 +70,6 @@
 #include "components/enterprise/content/pref_names.h"
 #include "components/feed/core/shared_prefs/pref_names.h"
 #include "components/history/core/common/pref_names.h"
-#include "components/history_clusters/core/history_clusters_prefs.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/live_caption/pref_names.h"
 #include "components/metrics/metrics_pref_names.h"
@@ -128,7 +126,6 @@
 #include "chrome/browser/web_applications/policy/web_app_settings_policy_handler.h"
 #include "chrome/browser/web_applications/policy/web_app_user_install_policy_handler.h"
 #include "components/headless/policy/headless_mode_policy_handler.h"
-#include "components/lens/lens_overlay_permission_utils.h"
 #include "components/search_engines/enterprise/search_aggregator_policy_handler.h"
 #include "components/search_engines/enterprise/site_search_policy_handler.h"
 
@@ -276,7 +273,7 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     prefs::kWindowCaptureAllowedByOrigins,
     base::Value::Type::LIST },
   { key::kHistoryClustersVisible,
-    history_clusters::prefs::kVisible,
+    prefs::kHistoryClustersVisible,
     base::Value::Type::BOOLEAN },
   { key::kHttpAllowlist,
     prefs::kHttpAllowlist,
@@ -1675,17 +1672,17 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
   gen_ai_default_policies.emplace_back(
-      key::kLensOverlaySettings, lens::prefs::kLensOverlaySettings,
+      key::kLensOverlaySettings, prefs::kLensOverlaySettings,
       key::kSearchContentSharingSettings,
       GenAiDefaultSettingsPolicyHandler::PolicyValueToPrefMap(
           {{0, 0}, {1, 0}, {2, 1}}));
 
   handlers->AddHandler(std::make_unique<SimpleDeprecatingPolicyHandler>(
       std::make_unique<SimplePolicyHandler>(key::kLensOverlaySettings,
-                                            lens::prefs::kLensOverlaySettings,
+                                            prefs::kLensOverlaySettings,
                                             base::Value::Type::INTEGER),
       std::make_unique<contextual_search::SearchContentSharingPolicyHandler>(
-          lens::prefs::kLensOverlaySettings,
+          prefs::kLensOverlaySettings,
           /* convert_policy_value_to_enabled_boolean= */ false)));
   handlers->AddHandler(std::make_unique<SimpleDeprecatingPolicyHandler>(
       std::make_unique<SimplePolicyHandler>(key::kLensDesktopNTPSearchEnabled,
@@ -1719,7 +1716,7 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
   handlers->AddHandler(std::make_unique<CloudUserOnlyPolicyChecker>(
       std::make_unique<SimplePolicyHandler>(
           key::kTabGroupSharingSettings,
-          collaboration::prefs::kSharedTabGroupsManagedAccountSetting,
+          prefs::kSharedTabGroupsManagedAccountSetting,
           base::Value::Type::INTEGER)));
 
 

@@ -10,12 +10,10 @@
 #include "build/buildflag.h"
 #include "cef/libcef/features/features.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/data_sharing/data_sharing_navigation_throttle.h"
 #include "chrome/browser/first_party_sets/first_party_sets_navigation_throttle.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/interstitials/enterprise_util.h"
 #include "chrome/browser/lookalikes/lookalike_url_navigation_throttle.h"
-#include "chrome/browser/plugins/pdf_iframe_navigation_throttle.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/policy/policy_util.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/chrome_no_state_prefetch_contents_delegate.h"
@@ -37,7 +35,6 @@
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/error_page/content/browser/net_error_auto_reloader.h"
 #include "components/history/content/browser/visited_link_navigation_throttle.h"
-#include "components/lens/lens_features.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
@@ -62,13 +59,10 @@
 #include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/page_info/web_view_side_panel_throttle.h"
 #include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
-#include "chrome/browser/themes/theme_service_factory.h"
-#include "chrome/browser/ui/lens/lens_overlay_side_panel_navigation_throttle.h"
 
 
 #if BUILDFLAG(ENABLE_PDF)
-#include "chrome/browser/pdf/chrome_pdf_stream_delegate.h"
-#include "components/pdf/browser/pdf_navigation_throttle.h"
+#include "chrome/browser/plugins/pdf_navigation_throttle.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
@@ -189,11 +183,8 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   LookalikeUrlNavigationThrottle::MaybeCreateAndAdd(registry);
 
-  PDFIFrameNavigationThrottle::MaybeCreateAndAdd(registry);
-
 #if BUILDFLAG(ENABLE_PDF)
-  registry.AddThrottle(std::make_unique<pdf::PdfNavigationThrottle>(
-      registry, std::make_unique<ChromePdfStreamDelegate>()));
+  registry.AddThrottle(std::make_unique<pdf::PdfNavigationThrottle>(registry));
 #endif  // BUILDFLAG(ENABLE_PDF)
 
   TabUnderNavigationThrottle::MaybeCreateAndAdd(registry);
@@ -250,16 +241,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   }
 
 
-  if (lens::features::IsLensOverlayEnabled()) {
-    if (profile) {
-      if (ThemeService* theme_service =
-              ThemeServiceFactory::GetForProfile(profile)) {
-        lens::LensOverlaySidePanelNavigationThrottle::MaybeCreateAndAdd(
-            registry, theme_service);
-      }
-    }
-  }
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
   offline_pages::OfflinePageNavigationThrottle::MaybeCreateAndAdd(registry);
 #endif
@@ -293,5 +274,4 @@ void CreateAndAddChromeThrottlesForNavigation(
 
   MaybeCreateAndAddVisitedLinkNavigationThrottle(registry);
 
-  data_sharing::DataSharingNavigationThrottle::MaybeCreateAndAdd(registry);
 }

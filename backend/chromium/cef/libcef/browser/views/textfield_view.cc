@@ -5,7 +5,9 @@
 #include "cef/libcef/browser/views/textfield_view.h"
 
 #include "cef/libcef/browser/browser_event_util.h"
+#include "ui/base/cursor/cursor.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/events/event.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/views/border.h"
 
@@ -71,6 +73,30 @@ bool CefTextfieldView::HandleKeyEvent(views::Textfield* sender,
   }
 
   return cef_delegate()->OnKeyEvent(GetCefTextfield(), cef_key_event);
+}
+
+bool CefTextfieldView::HandleMouseEvent(views::Textfield* sender,
+                                         const ui::MouseEvent& event) {
+  DCHECK_EQ(sender, this);
+  if (!cef_delegate()) {
+    return false;
+  }
+  if (event.type() == ui::EventType::kMousePressed &&
+      event.IsOnlyLeftMouseButton()) {
+    return cef_delegate()->OnTextfieldPressed(GetCefTextfield());
+  }
+  if (event.IsMouseWheelEvent()) {
+    const int delta = event.AsMouseWheelEvent()->y_offset();
+    return delta && cef_delegate()->OnTextfieldWheel(GetCefTextfield(), delta);
+  }
+  return false;
+}
+
+ui::Cursor CefTextfieldView::GetCursor(const ui::MouseEvent& event) {
+  if (hover_background_color_) {
+    return ui::mojom::CursorType::kHand;
+  }
+  return ParentClass::GetCursor(event);
 }
 
 void CefTextfieldView::OnAfterUserAction(views::Textfield* sender) {

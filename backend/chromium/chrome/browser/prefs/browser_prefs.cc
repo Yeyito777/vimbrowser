@@ -56,7 +56,6 @@
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
-#include "chrome/browser/search/background/ntp_custom_background_service.h"
 #include "chrome/browser/signin/signin_promo_util.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
 #include "chrome/browser/subscription_eligibility/subscription_eligibility_prefs.h"
@@ -79,35 +78,27 @@
 #include "components/breadcrumbs/core/breadcrumbs_status.h"
 #include "components/browsing_data/core/pref_names.h"
 #include "components/certificate_transparency/pref_names.h"
-#include "components/collaboration/public/pref_names.h"
 #include "components/commerce/core/prefs.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
-#include "components/contextual_search/contextual_search_service.h"
+#include "components/contextual_search/pref_names.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
 #include "components/domain_reliability/domain_reliability_prefs.h"
 #include "components/embedder_support/origin_trials/origin_trial_prefs.h"
 #include "components/enterprise/browser/identifiers/identifiers_prefs.h"
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/feature_engagement/public/pref_names.h"
-#include "components/history_clusters/core/history_clusters_prefs.h"
 #include "components/image_fetcher/core/cache/image_cache.h"
 #include "components/language/content/browser/geo_language_provider.h"
 #include "components/language/content/browser/ulp_language_code_locator/ulp_language_code_locator.h"
 #include "components/language/core/browser/language_prefs.h"
-#include "components/lens/buildflags.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
 #include "components/media_device_salt/media_device_id_salt.h"
 #include "components/metrics/cloned_install_detector.h"
 #include "components/network_time/network_time_tracker.h"
-#include "components/ntp_tiles/custom_links_manager_impl.h"
-#include "components/ntp_tiles/enterprise/enterprise_shortcuts_manager_impl.h"
-#include "components/ntp_tiles/most_visited_sites.h"
+#include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
 #include "components/ntp_tiles/pref_names.h"
-#include "components/ntp_tiles/tile_type.h"
 #include "components/offline_pages/buildflags/buildflags.h"
-#include "components/omnibox/browser/aim_eligibility_service.h"
-#include "components/omnibox/browser/document_provider.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/permissions/permission_hats_trigger_helper.h"
@@ -146,7 +137,6 @@
 #include "components/sync/service/sync_prefs.h"
 #include "components/sync_device_info/device_info_prefs.h"
 #include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_registry.h"
-#include "components/sync_preferences/pref_service_syncable.h"
 #include "components/sync_sessions/session_sync_prefs.h"
 #include "components/tpcd/metadata/browser/prefs.h"
 #include "components/tracing/common/pref_names.h"
@@ -172,21 +162,17 @@
 
 #include "chrome/browser/media/unified_autoplay_config.h"
 
-#include "chrome/browser/intranet_redirect_detector.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
 #include "chrome/browser/signin/signin_promo.h"
 #include "chrome/browser/themes/theme_service_utils.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
 #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
 #include "chrome/browser/ui/tabs/pinned_tab_codec.h"
-#include "chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_pref_names.h"
 #include "chrome/browser/ui/tabs/tab_strip_prefs.h"
-#include "chrome/browser/ui/webui/cr_components/theme_color_picker/theme_color_picker_handler.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "components/headless/policy/headless_mode_prefs.h"
-#include "components/lens/lens_overlay_permission_utils.h"
 #include "components/live_caption/pref_names.h"
 #include "components/soda/constants.h"
 
@@ -842,7 +828,9 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   // established above, and keep things alphabetized.
 
   headless::RegisterPrefs(registry);
-  IntranetRedirectDetector::RegisterPrefs(registry);
+  // Preserve policy bindings without initiating omnibox interception probes.
+  registry->RegisterBooleanPref(prefs::kDNSInterceptionChecksEnabled, true);
+  registry->RegisterIntegerPref(omnibox::kIntranetRedirectBehavior, 0);
   performance_manager::user_tuning::prefs::RegisterLocalStatePrefs(registry);
   RegisterBrowserPrefs(registry);
   registry->RegisterBooleanPref(prefs::kPromotionsEnabled, true);
@@ -957,7 +945,9 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // Chrome account sync.
   registry->RegisterBooleanPref(
       unified_consent::prefs::kUrlKeyedAnonymizedDataCollectionEnabled, false);
-  AimEligibilityService::RegisterProfilePrefs(registry);
+  // Preserve the policy mapping and default without creating a Google
+  // eligibility or page-sharing service.
+  registry->RegisterIntegerPref(omnibox::kAIModeSettings, 0);
   browsing_data::prefs::RegisterBrowserUserPrefs(registry);
   capture_policy::RegisterProfilePrefs(registry);
   certificate_transparency::prefs::RegisterPrefs(registry);
@@ -968,15 +958,17 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   ChromeVersionService::RegisterProfilePrefs(registry);
   chrome_browser_net::NetErrorTabHelper::RegisterProfilePrefs(registry);
   chrome_prefs::RegisterProfilePrefs(registry);
-  collaboration::prefs::RegisterProfilePrefs(registry);
+  registry->RegisterIntegerPref(prefs::kSharedTabGroupsManagedAccountSetting, 0);
   commerce::RegisterProfilePrefs(registry);
-  contextual_search::ContextualSearchService::RegisterProfilePrefs(registry);
+  registry->RegisterIntegerPref(
+      contextual_search::kSearchContentSharingSettings,
+      static_cast<int>(contextual_search::SearchContentSharingSettingsValue::kEnabled));
   cross_device::RegisterProfilePrefs(registry);
   enterprise::RegisterIdentifiersProfilePrefs(registry);
   enterprise_reporting::RegisterProfilePrefs(registry);
   DownloadPrefs::RegisterProfilePrefs(registry);
   permissions::PermissionHatsTriggerHelper::RegisterProfilePrefs(registry);
-  history_clusters::prefs::RegisterProfilePrefs(registry);
+  registry->RegisterBooleanPref(prefs::kHistoryClustersVisible, true);
   HostContentSettingsMap::RegisterProfilePrefs(registry);
   image_fetcher::ImageCache::RegisterProfilePrefs(registry);
   site_engagement::ImportantSitesUtil::RegisterProfilePrefs(registry);
@@ -989,8 +981,14 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   media_device_salt::MediaDeviceIDSalt::RegisterProfilePrefs(registry);
   MediaEngagementService::RegisterProfilePrefs(registry);
   MediaStorageIdSalt::RegisterProfilePrefs(registry);
-  ntp_tiles::CustomLinksManagerImpl::RegisterProfilePrefs(registry);
-  ntp_tiles::MostVisitedSites::RegisterProfilePrefs(registry);
+  // Retain existing shortcut preferences without starting a Top Sites cache.
+  registry->RegisterBooleanPref(
+      ntp_tiles::prefs::kCustomLinksInitialized, false,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterListPref(ntp_tiles::prefs::kCustomLinksList,
+                             user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterBooleanPref(ntp_tiles::prefs::kMostVisitedHomeModuleEnabled,
+                                true);
   PageColorsController::RegisterProfilePrefs(registry);
   performance_manager::user_tuning::prefs::RegisterProfilePrefs(registry);
   permissions::RegisterProfilePrefs(registry);
@@ -1042,7 +1040,12 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // Still cleared by browsing-data removal for existing profiles.
   registry->RegisterStringPref(omnibox::kZeroSuggestCachedResults, "");
   registry->RegisterDictionaryPref(omnibox::kZeroSuggestCachedResultsWithURL);
-  NtpCustomBackgroundService::RegisterProfilePrefs(registry);
+  // Keep the previous theme migration and the managed background preference.
+  // Vimbrowser has no new-tab wallpaper service or image cache.
+  registry->RegisterDictionaryPref(
+      prefs::kDeprecatedNtpCustomBackgroundDictDoNotUse,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterDictionaryPref(prefs::kNtpCustomBackgroundDict);
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   SessionDataService::RegisterProfilePrefs(registry);
@@ -1081,7 +1084,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // vimbrowser: CommerceUiTabHelper is not built; keep its pref registered.
   registry->RegisterBooleanPref(prefs::kShouldShowPriceTrackFUEBubble, true);
   first_run::RegisterProfilePrefs(registry);
-  lens::prefs::RegisterProfilePrefs(registry);
+  registry->RegisterIntegerPref(prefs::kLensOverlaySettings, 0);
   // vimbrowser: the WebUI new tab page and footer are removed; keep the prefs
   // that policy and the remaining NTP utilities still use registered.
   registry->RegisterBooleanPref(prefs::kNtpFooterVisible, true);
@@ -1120,9 +1123,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   registry->RegisterBooleanPref(
       send_tab_to_self::prefs::kInitialSendAnimationShown, false);
   signin::RegisterProfilePrefs(registry);
-  tab_groups::saved_tab_groups::prefs::RegisterProfilePrefs(registry);
   tab_search_prefs::RegisterProfilePrefs(registry);
-  ThemeColorPickerHandler::RegisterProfilePrefs(registry);
   ThemeService::RegisterProfilePrefs(registry);
   toolbar::RegisterProfilePrefs(registry);
 
@@ -1135,7 +1136,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)
   device_signals::RegisterProfilePrefs(registry);
-  ntp_tiles::EnterpriseShortcutsManagerImpl::RegisterProfilePrefs(registry);
+  ntp_tiles::EnterpriseShortcutsStore::RegisterProfilePrefs(registry);
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
 
@@ -1154,12 +1155,10 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   RegisterBrowserViewProfilePrefs(registry);
 #endif
 
-#if BUILDFLAG(ENABLE_LENS_DESKTOP)
   registry->RegisterBooleanPref(
       prefs::kLensRegionSearchEnabled, true,
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
   registry->RegisterBooleanPref(prefs::kLensDesktopNTPSearchEnabled, true);
-#endif
 
   registry->RegisterBooleanPref(prefs::kDisableScreenshots, false);
   side_panel_prefs::RegisterProfilePrefs(registry);
@@ -1190,7 +1189,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
   registry->RegisterIntegerPref(prefs::kChromeDataRegionSetting, 0);
 
-  registry->RegisterIntegerPref(prefs::kLensOverlayStartCount, 0);
 
   registry->RegisterBooleanPref(prefs::kViewSourceLineWrappingEnabled, false);
 

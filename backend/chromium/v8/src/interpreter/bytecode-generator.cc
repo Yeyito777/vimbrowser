@@ -1170,56 +1170,31 @@ class BytecodeGenerator::FeedbackSlotCache : public ZoneObject {
     kClosureFeedbackCell
   };
 
-  explicit FeedbackSlotCache(Zone* zone) : map_(zone) {}
+  explicit FeedbackSlotCache(Zone* zone) : slots_(zone) {}
 
-  void Put(SlotKind slot_kind, Variable* variable, int slot_index) {
-    PutImpl(slot_kind, 0, variable, slot_index);
-  }
-  void Put(SlotKind slot_kind, AstNode* node, int slot_index) {
-    PutImpl(slot_kind, 0, node, slot_index);
-  }
-  void Put(SlotKind slot_kind, int variable_index, const AstRawString* name,
-           int slot_index) {
-    PutImpl(slot_kind, variable_index, name, slot_index);
-  }
-  void Put(SlotKind slot_kind, const AstRawString* name, int slot_index) {
-    PutImpl(slot_kind, 0, name, slot_index);
+  // Lookup and create the spec entry in one pass. Slot assignment follows
+  // bytecode emission order and never depends on the container's iteration
+  // order, including when it grows beyond the inline entries.
+  template <typename Create>
+  FeedbackSlot GetOrCreate(SlotKind kind, int index, const void* key,
+                           Create create) {
+    FeedbackSlot& slot = slots_[{kind, index, key}];
+    if (slot.IsInvalid()) slot = create();
+    DCHECK(!slot.IsInvalid());
+    return slot;
   }
 
-  int Get(SlotKind slot_kind, Variable* variable) const {
-    return GetImpl(slot_kind, 0, variable);
+#ifdef DEBUG
+  void RecordClosure(FunctionLiteral* literal, int index) {
+    FeedbackSlot& slot = slots_[{SlotKind::kClosureFeedbackCell, 0, literal}];
+    DCHECK(slot.IsInvalid());
+    slot = FeedbackSlot(index);
   }
-  int Get(SlotKind slot_kind, AstNode* node) const {
-    return GetImpl(slot_kind, 0, node);
-  }
-  int Get(SlotKind slot_kind, int variable_index,
-          const AstRawString* name) const {
-    return GetImpl(slot_kind, variable_index, name);
-  }
-  int Get(SlotKind slot_kind, const AstRawString* name) const {
-    return GetImpl(slot_kind, 0, name);
-  }
+#endif
 
  private:
   using Key = std::tuple<SlotKind, int, const void*>;
-
-  void PutImpl(SlotKind slot_kind, int index, const void* node,
-               int slot_index) {
-    Key key = std::make_tuple(slot_kind, index, node);
-    auto entry = std::make_pair(key, slot_index);
-    map_.insert(entry);
-  }
-
-  int GetImpl(SlotKind slot_kind, int index, const void* node) const {
-    Key key = std::make_tuple(slot_kind, index, node);
-    auto iter = map_.find(key);
-    if (iter != map_.end()) {
-      return iter->second;
-    }
-    return -1;
-  }
-
-  ZoneMap<Key, int> map_;
+  SmallZoneMap<Key, FeedbackSlot, 4> slots_;
 };
 
 class BytecodeGenerator::IteratorRecord final {
@@ -8954,13 +8929,9 @@ FeedbackSlot BytecodeGenerator::GetCachedLoadGlobalICSlot(
       typeof_mode == TypeofMode::kInside
           ? FeedbackSlotCache::SlotKind::kLoadGlobalInsideTypeof
           : FeedbackSlotCache::SlotKind::kLoadGlobalNotInsideTypeof;
-  FeedbackSlot slot(feedback_slot_cache()->Get(slot_kind, variable));
-  if (!slot.IsInvalid()) {
-    return slot;
-  }
-  slot = feedback_spec()->AddLoadGlobalICSlot(typeof_mode);
-  feedback_slot_cache()->Put(slot_kind, variable, feedback_index(slot));
-  return slot;
+  return feedback_slot_cache()->GetOrCreate(slot_kind, 0, variable, [&] {
+    return feedback_spec()->AddLoadGlobalICSlot(typeof_mode);
+  });
 }
 
 FeedbackSlot BytecodeGenerator::GetCachedStoreGlobalICSlot(
@@ -8969,13 +8940,9 @@ FeedbackSlot BytecodeGenerator::GetCachedStoreGlobalICSlot(
       is_strict(language_mode)
           ? FeedbackSlotCache::SlotKind::kStoreGlobalStrict
           : FeedbackSlotCache::SlotKind::kStoreGlobalSloppy;
-  FeedbackSlot slot(feedback_slot_cache()->Get(slot_kind, variable));
-  if (!slot.IsInvalid()) {
-    return slot;
-  }
-  slot = feedback_spec()->AddStoreGlobalICSlot(language_mode);
-  feedback_slot_cache()->Put(slot_kind, variable, feedback_index(slot));
-  return slot;
+  return feedback_slot_cache()->GetOrCreate(slot_kind, 0, variable, [&] {
+    return feedback_spec()->AddStoreGlobalICSlot(language_mode);
+  });
 }
 
 FeedbackSlot BytecodeGenerator::GetCachedLoadICSlot(const Expression* expr,
@@ -8990,15 +8957,9 @@ FeedbackSlot BytecodeGenerator::GetCachedLoadICSlot(const Expression* expr,
     return feedback_spec()->AddLoadICSlot();
   }
   const VariableProxy* proxy = expr->AsVariableProxy();
-  FeedbackSlot slot(
-      feedback_slot_cache()->Get(slot_kind, proxy->var()->index(), name));
-  if (!slot.IsInvalid()) {
-    return slot;
-  }
-  slot = feedback_spec()->AddLoadICSlot();
-  feedback_slot_cache()->Put(slot_kind, proxy->var()->index(), name,
-                             feedback_index(slot));
-  return slot;
+  return feedback_slot_cache()->GetOrCreate(
+      slot_kind, proxy->var()->index(), name,
+      [&] { return feedback_spec()->AddLoadICSlot(); });
 }
 
 FeedbackSlot BytecodeGenerator::GetCachedLoadSuperICSlot(
@@ -9009,13 +8970,8 @@ FeedbackSlot BytecodeGenerator::GetCachedLoadSuperICSlot(
   FeedbackSlotCache::SlotKind slot_kind =
       FeedbackSlotCache::SlotKind::kLoadSuperProperty;
 
-  FeedbackSlot slot(feedback_slot_cache()->Get(slot_kind, name));
-  if (!slot.IsInvalid()) {
-    return slot;
-  }
-  slot = feedback_spec()->AddLoadICSlot();
-  feedback_slot_cache()->Put(slot_kind, name, feedback_index(slot));
-  return slot;
+  return feedback_slot_cache()->GetOrCreate(
+      slot_kind, 0, name, [&] { return feedback_spec()->AddLoadICSlot(); });
 }
 
 FeedbackSlot BytecodeGenerator::GetCachedStoreICSlot(const Expression* expr,
@@ -9030,27 +8986,16 @@ FeedbackSlot BytecodeGenerator::GetCachedStoreICSlot(const Expression* expr,
     return feedback_spec()->AddStoreICSlot(language_mode());
   }
   const VariableProxy* proxy = expr->AsVariableProxy();
-  FeedbackSlot slot(
-      feedback_slot_cache()->Get(slot_kind, proxy->var()->index(), name));
-  if (!slot.IsInvalid()) {
-    return slot;
-  }
-  slot = feedback_spec()->AddStoreICSlot(language_mode());
-  feedback_slot_cache()->Put(slot_kind, proxy->var()->index(), name,
-                             feedback_index(slot));
-  return slot;
+  return feedback_slot_cache()->GetOrCreate(
+      slot_kind, proxy->var()->index(), name,
+      [&] { return feedback_spec()->AddStoreICSlot(language_mode()); });
 }
 
 int BytecodeGenerator::GetNewClosureSlot(FunctionLiteral* literal) {
-  DCHECK_EQ(feedback_slot_cache()->Get(
-                FeedbackSlotCache::SlotKind::kClosureFeedbackCell, literal),
-            -1);
-
   int index = feedback_spec()->AddCreateClosureParameterCount(
       JSParameterCount(literal->parameter_count()));
 #ifdef DEBUG
-  feedback_slot_cache()->Put(FeedbackSlotCache::SlotKind::kClosureFeedbackCell,
-                             literal, index);
+  feedback_slot_cache()->RecordClosure(literal, index);
 #endif
   return index;
 }

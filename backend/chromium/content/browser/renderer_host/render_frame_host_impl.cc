@@ -222,6 +222,7 @@
 #include "media/media_buildflags.h"
 #include "media/mojo/services/video_decode_stats_recorder.h"
 #include "media/mojo/services/video_decode_perf_history.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/bindings/struct_ptr.h"
@@ -249,7 +250,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
 #include "storage/browser/blob/blob_url_store_impl.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
@@ -3849,9 +3849,11 @@ RenderViewHost* RenderFrameHostImpl::GetRenderViewHost() const {
   return render_view_host_.get();
 }
 
-service_manager::InterfaceProvider* RenderFrameHostImpl::GetRemoteInterfaces() {
-  DCHECK(IsRenderFrameLive());
-  return remote_interfaces_.get();
+void RenderFrameHostImpl::BindRemoteInterface(
+    mojo::GenericPendingReceiver receiver) {
+  if (IsRenderFrameLive() && frame_) {
+    frame_->BindFrameReceiver(std::move(receiver));
+  }
 }
 
 blink::AssociatedInterfaceProvider*
@@ -9952,6 +9954,7 @@ void RenderFrameHostImpl::CreateNewWindow(
   }
 
   bool no_javascript_access = false;
+  WindowCreatedCallback on_created;
 
   // Filter out URLs to which navigation is disallowed from this context.
   GetProcess()->FilterURL(false, &params->target_url);
@@ -9972,7 +9975,7 @@ void RenderFrameHostImpl::CreateNewWindow(
           params->target_url, params->referrer.To<Referrer>(),
           params->frame_name, params->disposition, *params->features,
           effective_transient_activation_state, params->opener_suppressed,
-          &no_javascript_access);
+          &no_javascript_access, &on_created);
 
   // If this frame isn't allowed to create a window, return early (before we
   // consume transient user activation).
@@ -9980,16 +9983,6 @@ void RenderFrameHostImpl::CreateNewWindow(
     std::move(callback).Run(mojom::CreateNewWindowStatus::kBlocked, nullptr);
     return;
   }
-
-  callback = base::BindOnce(
-      [](RenderFrameHostImpl* self,
-         CreateNewWindowCallback callback,
-         mojom::CreateNewWindowStatus status,
-         mojom::CreateNewWindowReplyPtr reply) {
-        GetContentClient()->browser()->CreateWindowResult(
-            self, status == mojom::CreateNewWindowStatus::kSuccess);
-        std::move(callback).Run(status, std::move(reply));
-      }, base::Unretained(this), std::move(callback));
 
   // Otherwise, consume user activation before we proceed. In particular, it is
   // important to do this before we return from the |opener_suppressed| case
@@ -10064,7 +10057,8 @@ void RenderFrameHostImpl::CreateNewWindow(
   // least until the call to ShowCreatedWindow() below.
   FrameTree* new_frame_tree =
       delegate_->CreateNewWindow(this, *params, is_new_browsing_instance,
-                                 was_consumed, cloned_namespace.get());
+                                 was_consumed, cloned_namespace.get(),
+                                 std::move(on_created));
 
   transient_allow_popup_.Deactivate();
 
@@ -13287,8 +13281,8 @@ void RenderFrameHostImpl::ClearWebUI() {
 const mojo::Remote<blink::mojom::ImageDownloader>&
 RenderFrameHostImpl::GetMojoImageDownloader() {
   // TODO(crbug.com/40197801): Call AssertFrameWasCommitted() here.
-  if (!mojo_image_downloader_.is_bound() && GetRemoteInterfaces()) {
-    GetRemoteInterfaces()->GetInterface(
+  if (!mojo_image_downloader_.is_bound() && IsRenderFrameLive()) {
+    BindRemoteInterface(
         mojo_image_downloader_.BindNewPipeAndPassReceiver());
   }
   return mojo_image_downloader_;
@@ -14617,7 +14611,17 @@ void RenderFrameHostImpl::GetAudioContextManager(
 
 void RenderFrameHostImpl::GetFileSystemManager(
     mojo::PendingReceiver<blink::mojom::FileSystemManager> receiver) {
-  // This is safe because file_system_manager_ is deleted on the IO thread
+  // Own the security handle only for frames that use the legacy filesystem.
+  // Capture the storage key independently for each receiver, as a new
+  // document may be committed in the same renderer.
+  if (!file_system_manager_) {
+    file_system_manager_.reset(new FileSystemManagerImpl(
+        ChildProcessSecurityPolicyImpl::GetInstance()->CreateHandle(
+            GetProcess()->GetID()),
+        GetProcess()->GetStoragePartition()->GetFileSystemContext(),
+        ChromeBlobStorageContext::GetFor(GetProcess()->GetBrowserContext())));
+  }
+  // Destruction is queued on IO after this task, including on renderer loss.
   GetIOThreadTaskRunner({})->PostTask(
       FROM_HERE, base::BindOnce(&FileSystemManagerImpl::BindReceiver,
                                 base::Unretained(file_system_manager_.get()),

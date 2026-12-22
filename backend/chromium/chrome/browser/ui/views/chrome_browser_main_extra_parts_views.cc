@@ -40,27 +40,10 @@
 #include "ui/base/l10n/l10n_util.h"
 #endif  // BUILDFLAG(IS_LINUX)
 
-namespace {
-
-// Owned by ChromeBrowserMainParts.
-ChromeBrowserMainExtraPartsViews* g_main_parts_views = nullptr;
-
-}  // namespace
-
-ChromeBrowserMainExtraPartsViews::ChromeBrowserMainExtraPartsViews() {
-  DCHECK(!g_main_parts_views);
-  g_main_parts_views = this;
-}
+ChromeBrowserMainExtraPartsViews::ChromeBrowserMainExtraPartsViews() = default;
 
 ChromeBrowserMainExtraPartsViews::~ChromeBrowserMainExtraPartsViews() {
-  DCHECK_EQ(g_main_parts_views, this);
-  g_main_parts_views = nullptr;
   constrained_window::SetConstrainedWindowViewsClient(nullptr);
-}
-
-// static
-ChromeBrowserMainExtraPartsViews* ChromeBrowserMainExtraPartsViews::Get() {
-  return g_main_parts_views;
 }
 
 void ChromeBrowserMainExtraPartsViews::ToolkitInitialized() {
@@ -129,9 +112,3 @@ void ChromeBrowserMainExtraPartsViews::PreProfileInit() {
   exit(EXIT_FAILURE);
 #endif  // BUILDFLAG(IS_LINUX)
 }
-
-// vimbrowser: no relaunch (update) notifications; vimbrowser is updated by
-// its package, not by Chrome's upgrade detector.
-void ChromeBrowserMainExtraPartsViews::PostBrowserStart() {}
-
-void ChromeBrowserMainExtraPartsViews::PostMainMessageLoopRun() {}

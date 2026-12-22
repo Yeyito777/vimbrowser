@@ -21,12 +21,11 @@
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/hang_monitor.h"
 #include "cef/libcef/browser/media_access_query.h"
-#include "cef/libcef/browser/osr/osr_util.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/drag_data_impl.h"
-#include "cef/libcef/common/frame_util.h"
+#include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
 #include "cef/libcef/common/net/url_util.h"
 #include "cef/libcef/common/request_impl.h"
 #include "cef/libcef/common/values_impl.h"
@@ -53,6 +52,20 @@
 using content::KeyboardEventProcessingResult;
 
 namespace {
+
+void TranslatePopupFeatures(const blink::mojom::WindowFeatures& webKitFeatures,
+                            CefPopupFeatures& features) {
+  features.x = static_cast<int>(webKitFeatures.bounds.x());
+  features.xSet = webKitFeatures.has_x;
+  features.y = static_cast<int>(webKitFeatures.bounds.y());
+  features.ySet = webKitFeatures.has_y;
+  features.width = static_cast<int>(webKitFeatures.bounds.width());
+  features.widthSet = webKitFeatures.has_width;
+  features.height = static_cast<int>(webKitFeatures.bounds.height());
+  features.heightSet = webKitFeatures.has_height;
+
+  features.isPopup = webKitFeatures.is_popup;
+}
 
 // List of WebUI hosts that have been tested to work in Alloy-style browsers.
 // Do not add new hosts to this list without also manually testing all related
@@ -166,6 +179,9 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::CreateInternal(
   DCHECK(request_context);
   DCHECK(platform_delegate);
 
+  // The platform delegate holds its view weakly. Retain a newly created
+  // popup view through the handoff, including early returns.
+  CefRefPtr<CefBrowserView> popup_view;
   // If |opener| is non-NULL it must be a popup window.
   DCHECK(!opener.get() || browser_info->is_popup());
 
@@ -180,9 +196,8 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::CreateInternal(
 
     // Give the opener browser's platform delegate an opportunity to modify the
     // new browser's platform delegate.
-    opener->platform_delegate_->PopupWebContentsCreated(
-        settings, client, web_contents, platform_delegate.get(),
-        is_devtools_popup);
+    popup_view = opener->platform_delegate_->CreatePopupView(
+        settings, client, platform_delegate.get(), is_devtools_popup);
   }
 
   // Take ownership of |web_contents| if |own_web_contents| is true.
@@ -197,27 +212,16 @@ CefRefPtr<AlloyBrowserHostImpl> AlloyBrowserHostImpl::CreateInternal(
     return nullptr;
   }
 
-  // Notify that the browser has been created. These must be delivered in the
-  // expected order.
-
-  if (opener && opener->platform_delegate_) {
-    // 1. Notify the opener browser's platform delegate. With Views this will
-    // result in a call to CefBrowserViewDelegate::OnPopupBrowserViewCreated().
-    // Do this first for consistency with Chrome style.
-    opener->platform_delegate_->PopupBrowserCreated(
-        browser->platform_delegate(), browser.get(), is_devtools_popup);
-  }
-
-  // 2. Notify the browser's LifeSpanHandler. This must always be the first
-  // notification for the browser. Block navigation to avoid issues with focus
-  // changes being sent to an unbound interface.
+  // The popup's own client attaches its view to the tab strip. Defer
+  // navigations until the client has adopted the new browser.
   {
     auto navigation_lock = browser_info->CreateNavigationLock();
     browser->OnAfterCreated();
   }
-
-  // 3. Notify the platform delegate. With Views this will result in a call to
-  // CefBrowserViewDelegate::OnBrowserCreated().
+  if (popup_view && opener->platform_delegate_) {
+    opener->platform_delegate_->PopupBrowserCreated(
+        browser->platform_delegate(), browser.get(), is_devtools_popup);
+  }
   browser->platform_delegate_->NotifyBrowserCreated();
 
   return browser;
@@ -261,7 +265,7 @@ void AlloyBrowserHostImpl::CloseBrowser(bool force_close) {
     // Exit early if a close attempt is already pending and this method is
     // called again from somewhere other than WindowDestroyed().
     if (destruction_state_ >= DESTRUCTION_STATE_PENDING &&
-        (IsWindowless() || !window_destroyed_)) {
+        !window_destroyed_) {
       if (force_close && destruction_state_ == DESTRUCTION_STATE_PENDING) {
         // Upgrade the destruction state.
         destruction_state_ = DESTRUCTION_STATE_ACCEPTED;
@@ -334,10 +338,6 @@ void AlloyBrowserHostImpl::ExecuteChromeCommand(
   NOTIMPLEMENTED();
 }
 
-bool AlloyBrowserHostImpl::IsWindowRenderingDisabled() {
-  return IsWindowless();
-}
-
 void AlloyBrowserHostImpl::WasResized() {
   if (!CEF_CURRENTLY_ON_UIT()) {
     CEF_POST_TASK(CEF_UIT,
@@ -347,75 +347,6 @@ void AlloyBrowserHostImpl::WasResized() {
 
   if (platform_delegate_) {
     platform_delegate_->WasResized();
-  }
-}
-
-void AlloyBrowserHostImpl::WasHidden(bool hidden) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&CefBrowserHost::WasHidden, this, hidden));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->WasHidden(hidden);
-  }
-}
-
-void AlloyBrowserHostImpl::Invalidate(PaintElementType type) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT, base::BindOnce(&AlloyBrowserHostImpl::Invalidate, this, type));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->Invalidate(type);
-  }
-}
-
-void AlloyBrowserHostImpl::SendExternalBeginFrame() {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&AlloyBrowserHostImpl::SendExternalBeginFrame, this));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->SendExternalBeginFrame();
-  }
-}
-
-void AlloyBrowserHostImpl::SendTouchEvent(const CefTouchEvent& event) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT, base::BindOnce(&AlloyBrowserHostImpl::SendTouchEvent,
-                                          this, event));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->SendTouchEvent(event);
   }
 }
 
@@ -432,50 +363,8 @@ void AlloyBrowserHostImpl::SendCaptureLostEvent() {
   }
 }
 
-int AlloyBrowserHostImpl::GetWindowlessFrameRate() {
-  // Verify that this method is being called on the UI thread.
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return 0;
-  }
-
-  return osr_util::ClampFrameRate(settings_.windowless_frame_rate);
-}
-
-void AlloyBrowserHostImpl::SetWindowlessFrameRate(int frame_rate) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&AlloyBrowserHostImpl::SetWindowlessFrameRate,
-                                 this, frame_rate));
-    return;
-  }
-
-  settings_.windowless_frame_rate = frame_rate;
-
-  if (platform_delegate_) {
-    platform_delegate_->SetWindowlessFrameRate(frame_rate);
-  }
-}
-
 // AlloyBrowserHostImpl public methods.
 // -----------------------------------------------------------------------------
-
-bool AlloyBrowserHostImpl::IsWindowless() const {
-  return is_windowless_;
-}
-
-bool AlloyBrowserHostImpl::IsVisible() const {
-  CEF_REQUIRE_UIT();
-  if (IsWindowless() && platform_delegate_) {
-    return !platform_delegate_->IsHidden();
-  }
-  return CefBrowserHostBase::IsVisible();
-}
-
-bool AlloyBrowserHostImpl::IsPictureInPictureSupported() const {
-  // Not currently supported with OSR.
-  return !IsWindowless();
-}
 
 void AlloyBrowserHostImpl::WindowDestroyed() {
   CEF_REQUIRE_UIT();
@@ -591,207 +480,6 @@ void AlloyBrowserHostImpl::FindReply(content::WebContents* web_contents,
                                final_update);
 }
 
-void AlloyBrowserHostImpl::ImeSetComposition(
-    const CefString& text,
-    const std::vector<CefCompositionUnderline>& underlines,
-    const CefRange& replacement_range,
-    const CefRange& selection_range) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&AlloyBrowserHostImpl::ImeSetComposition, this, text,
-                       underlines, replacement_range, selection_range));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->ImeSetComposition(text, underlines, replacement_range,
-                                          selection_range);
-  }
-}
-
-void AlloyBrowserHostImpl::ImeCommitText(const CefString& text,
-                                         const CefRange& replacement_range,
-                                         int relative_cursor_pos) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&AlloyBrowserHostImpl::ImeCommitText, this,
-                                 text, replacement_range, relative_cursor_pos));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->ImeCommitText(text, replacement_range,
-                                      relative_cursor_pos);
-  }
-}
-
-void AlloyBrowserHostImpl::ImeFinishComposingText(bool keep_selection) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&AlloyBrowserHostImpl::ImeFinishComposingText,
-                                 this, keep_selection));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->ImeFinishComposingText(keep_selection);
-  }
-}
-
-void AlloyBrowserHostImpl::ImeCancelComposition() {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&AlloyBrowserHostImpl::ImeCancelComposition, this));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->ImeCancelComposition();
-  }
-}
-
-void AlloyBrowserHostImpl::DragTargetDragEnter(
-    CefRefPtr<CefDragData> drag_data,
-    const CefMouseEvent& event,
-    CefBrowserHost::DragOperationsMask allowed_ops) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&AlloyBrowserHostImpl::DragTargetDragEnter,
-                                 this, drag_data, event, allowed_ops));
-    return;
-  }
-
-  if (!drag_data.get()) {
-    DCHECK(false);
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->DragTargetDragEnter(drag_data, event, allowed_ops);
-  }
-}
-
-void AlloyBrowserHostImpl::DragTargetDragOver(
-    const CefMouseEvent& event,
-    CefBrowserHost::DragOperationsMask allowed_ops) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT, base::BindOnce(&AlloyBrowserHostImpl::DragTargetDragOver, this,
-                                event, allowed_ops));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->DragTargetDragOver(event, allowed_ops);
-  }
-}
-
-void AlloyBrowserHostImpl::DragTargetDragLeave() {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&AlloyBrowserHostImpl::DragTargetDragLeave, this));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->DragTargetDragLeave();
-  }
-}
-
-void AlloyBrowserHostImpl::DragTargetDrop(const CefMouseEvent& event) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT, base::BindOnce(&AlloyBrowserHostImpl::DragTargetDrop,
-                                          this, event));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->DragTargetDrop(event);
-  }
-}
-
-void AlloyBrowserHostImpl::DragSourceSystemDragEnded() {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&AlloyBrowserHostImpl::DragSourceSystemDragEnded, this));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->DragSourceSystemDragEnded();
-  }
-}
-
-void AlloyBrowserHostImpl::DragSourceEndedAt(
-    int x,
-    int y,
-    CefBrowserHost::DragOperationsMask op) {
-  if (!IsWindowless()) {
-    DCHECK(false) << "Window rendering is not disabled";
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&AlloyBrowserHostImpl::DragSourceEndedAt, this,
-                                 x, y, op));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->DragSourceEndedAt(x, y, op);
-  }
-}
-
 // content::WebContentsDelegate methods.
 // -----------------------------------------------------------------------------
 
@@ -844,7 +532,7 @@ void AlloyBrowserHostImpl::CloseContents(content::WebContents* source) {
 
   // If this method is called in response to something other than
   // WindowDestroyed() ask the user if the browser should close.
-  if (client_.get() && (IsWindowless() || !window_destroyed_)) {
+  if (client_.get() && !window_destroyed_) {
     CefRefPtr<CefLifeSpanHandler> handler = client_->GetLifeSpanHandler();
     if (handler.get()) {
       close_browser = !handler->DoClose(this);
@@ -856,7 +544,7 @@ void AlloyBrowserHostImpl::CloseContents(content::WebContents* source) {
       destruction_state_ = DESTRUCTION_STATE_ACCEPTED;
     }
 
-    if (!IsWindowless() && !window_destroyed_) {
+    if (!window_destroyed_) {
       // A window exists so try to close it using the platform method. Will
       // result in a call to WindowDestroyed() if/when the window is destroyed
       // via the platform window destruction mechanism.
@@ -972,58 +660,88 @@ bool AlloyBrowserHostImpl::CanDragEnter(content::WebContents* source,
   return true;
 }
 
-void AlloyBrowserHostImpl::GetCustomWebContentsView(
-    content::WebContents* web_contents,
+// static
+bool AlloyBrowserHostImpl::PreparePopup(
+    content::RenderFrameHost* opener,
     const GURL& target_url,
-    int opener_render_process_id,
-    int opener_render_frame_id,
-    raw_ptr<content::WebContentsView>* view,
-    raw_ptr<content::RenderViewHostDelegateView>* delegate_view) {
-  CefBrowserInfoManager::GetInstance()->GetCustomWebContentsView(
-      target_url,
-      frame_util::MakeGlobalId(opener_render_process_id,
-                               opener_render_frame_id),
-      view, delegate_view);
-}
-
-void AlloyBrowserHostImpl::WebContentsCreated(
-    content::WebContents* source_contents,
-    int opener_render_process_id,
-    int opener_render_frame_id,
+    const content::Referrer& referrer,
     const std::string& frame_name,
-    const GURL& target_url,
-    content::WebContents* new_contents) {
-  CefBrowserSettings settings;
-  CefRefPtr<CefClient> client;
-  std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate;
-
-  CefBrowserInfoManager::GetInstance()->WebContentsCreated(
-      target_url,
-      frame_util::MakeGlobalId(opener_render_process_id,
-                               opener_render_frame_id),
-      settings, client, platform_delegate, new_contents);
-
-  scoped_refptr<CefBrowserInfo> info =
-      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(/*is_popup=*/true);
-  CHECK(info.get());
-  CHECK(info->is_popup());
-
-  CefRefPtr<AlloyBrowserHostImpl> opener =
-      GetBrowserForContents(source_contents);
-  if (!opener) {
-    return;
+    WindowOpenDisposition disposition,
+    const blink::mojom::WindowFeatures& features,
+    bool user_gesture,
+    bool* no_javascript_access,
+    content::WindowCreatedCallback* on_created) {
+  CEF_REQUIRE_UIT();
+  content::OpenURLParams navigation(target_url, referrer, disposition,
+                                    ui::PAGE_TRANSITION_LINK,
+                                    /*is_renderer_initiated=*/true);
+  navigation.user_gesture = user_gesture;
+  auto browser = GetBrowserForHost(opener);
+  if (!browser || !browser->MaybeAllowNavigation(opener, navigation)) {
+    return false;
   }
 
-  // Popups must share the same RequestContext as the parent.
-  CefRefPtr<CefRequestContextImpl> request_context = opener->request_context();
-  CHECK(request_context);
+  CefBrowserCreateParams params;
+  params.client = browser->GetClient();
+  params.settings = browser->settings();
+  CefWindowInfo window_info;
+  window_info.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
+  auto handler = params.client ? params.client->GetLifeSpanHandler() : nullptr;
+  if (handler) {
+    CefPopupFeatures popup;
+    TranslatePopupFeatures(features, popup);
+    if (popup.xSet) {
+      window_info.bounds.x = popup.x;
+    }
+    if (popup.ySet) {
+      window_info.bounds.y = popup.y;
+    }
+    if (popup.widthSet) {
+      window_info.bounds.width = popup.width;
+    }
+    if (popup.heightSet) {
+      window_info.bounds.height = popup.height;
+    }
+    if (handler->OnBeforePopup(
+            browser.get(), browser->GetFrameForHost(opener), target_url.spec(),
+            frame_name, static_cast<cef_window_open_disposition_t>(disposition),
+            user_gesture, popup, window_info, params.client, params.settings,
+            no_javascript_access)) {
+      return false;
+    }
+  }
 
-  // We don't officially own |new_contents| until AddNewContents() is called.
-  // However, we need to install observers/delegates here.
-  CefRefPtr<AlloyBrowserHostImpl> browser = CreateInternal(
-      settings, client, new_contents, /*own_web_contents=*/false, info, opener,
-      /*is_devtools_popup=*/false, request_context,
-      std::move(platform_delegate));
+  if (!browser->platform_delegate()) {
+    return false;
+  }
+  params.SetWindowInfo(window_info);
+  params.popup_with_views_hosted_opener =
+      CefContext::Get()->settings().use_views_default_popup ||
+      (handler && disposition != WindowOpenDisposition::NEW_PICTURE_IN_PICTURE &&
+       browser->HasView() && !browser->platform_delegate()->HasExternalParent());
+
+  // The request owns everything up to the handoff. A failed creation simply
+  // drops this closure, including the unadopted client's placement data.
+  *on_created = base::BindOnce(
+      [](int opener_id, CefRefPtr<CefClient> client, CefBrowserSettings settings,
+         std::unique_ptr<CefBrowserPlatformDelegate> platform,
+         content::WebContents* source, content::WebContents* popup) {
+        auto parent = GetBrowserForContents(source);
+        if (!parent || parent->GetIdentifier() != opener_id ||
+            source->GetDelegate() != parent.get() ||
+            !parent->platform_delegate()) {
+          return;
+        }
+        // Content owns the popup until AddNewContents. Attach observers in
+        // time for the first navigation, using the opener's request context.
+        auto info = CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(true);
+        CreateInternal(settings, client, popup, /*own_web_contents=*/false,
+                       info, parent, /*is_devtools_popup=*/false,
+                       parent->request_context(), std::move(platform));
+      },
+      browser->GetIdentifier(), params.client, params.settings,
+      CefBrowserPlatformDelegate::Create(params));
+  return true;
 }
 
 void AlloyBrowserHostImpl::RendererUnresponsive(
@@ -1094,16 +812,11 @@ bool AlloyBrowserHostImpl::CheckMediaAccessPermission(
 
 content::PictureInPictureResult AlloyBrowserHostImpl::EnterPictureInPicture(
     content::WebContents* web_contents) {
-  if (!IsPictureInPictureSupported()) {
-    return content::PictureInPictureResult::kNotSupported;
-  }
-
   return PictureInPictureWindowManager::GetInstance()
       ->EnterVideoPictureInPicture(web_contents);
 }
 
 void AlloyBrowserHostImpl::ExitPictureInPicture() {
-  DCHECK(IsPictureInPictureSupported());
   PictureInPictureWindowManager::GetInstance()->ExitPictureInPicture();
 }
 
@@ -1121,31 +834,6 @@ content::PreloadingEligibility AlloyBrowserHostImpl::IsPrerender2Supported(
 
 // content::WebContentsObserver methods.
 // -----------------------------------------------------------------------------
-
-void AlloyBrowserHostImpl::AccessibilityEventReceived(
-    const ui::AXUpdatesAndEvents& details) {
-  // Only needed in windowless mode.
-  if (IsWindowless()) {
-    if (!web_contents() || !platform_delegate_) {
-      return;
-    }
-
-    platform_delegate_->AccessibilityEventReceived(details);
-  }
-}
-
-void AlloyBrowserHostImpl::AccessibilityLocationChangesReceived(
-    const ui::AXTreeID& tree_id,
-    ui::AXLocationAndScrollUpdates& details) {
-  // Only needed in windowless mode.
-  if (IsWindowless()) {
-    if (!web_contents() || !platform_delegate_) {
-      return;
-    }
-
-    platform_delegate_->AccessibilityLocationChangesReceived(tree_id, details);
-  }
-}
 
 void AlloyBrowserHostImpl::WebContentsDestroyed() {
   // In case we're notified before the CefBrowserContentsDelegate,
@@ -1183,8 +871,7 @@ AlloyBrowserHostImpl::AlloyBrowserHostImpl(
                          std::move(platform_delegate),
                          browser_info,
                          request_context),
-      content::WebContentsObserver(web_contents),
-      is_windowless_(platform_delegate_->IsWindowless()) {
+      content::WebContentsObserver(web_contents) {
   contents_delegate_.ObserveWebContents(web_contents);
 
   if (opener.get()) {
@@ -1207,10 +894,7 @@ AlloyBrowserHostImpl::AlloyBrowserHostImpl(
 bool AlloyBrowserHostImpl::CreateHostWindow() {
   // |host_window_handle_| will not change after initial host creation for
   // non-views-hosted browsers.
-  bool success = true;
-  if (!IsWindowless()) {
-    success = platform_delegate_->CreateHostWindow();
-  }
+  const bool success = platform_delegate_->CreateHostWindow();
   if (success && !is_views_hosted_) {
     host_window_handle_ = platform_delegate_->GetHostWindowHandle();
   }
@@ -1224,26 +908,4 @@ gfx::Point AlloyBrowserHostImpl::GetScreenPoint(const gfx::Point& view,
     return platform_delegate_->GetScreenPoint(view, want_dip_coords);
   }
   return gfx::Point();
-}
-
-void AlloyBrowserHostImpl::StartDragging(
-    const content::DropData& drop_data,
-    blink::DragOperationsMask allowed_ops,
-    const gfx::ImageSkia& image,
-    const gfx::Vector2d& image_offset,
-    const blink::mojom::DragEventSourceInfo& event_info,
-    content::RenderWidgetHostImpl* source_rwh) {
-  if (platform_delegate_) {
-    platform_delegate_->StartDragging(drop_data, allowed_ops, image,
-                                      image_offset, event_info, source_rwh);
-  }
-}
-
-void AlloyBrowserHostImpl::UpdateDragOperation(
-    ui::mojom::DragOperation operation,
-    bool document_is_handling_drag) {
-  if (platform_delegate_) {
-    platform_delegate_->UpdateDragOperation(operation,
-                                            document_is_handling_drag);
-  }
 }

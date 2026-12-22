@@ -67,7 +67,6 @@ ChildProcessLauncherFileData::ChildProcessLauncherFileData() = default;
 
 ChildProcessLauncherFileData::~ChildProcessLauncherFileData() = default;
 
-
 ChildProcessLauncher::ChildProcessLauncher(
     std::unique_ptr<SandboxedProcessLauncherDelegate> delegate,
     std::unique_ptr<base::CommandLine> command_line,
@@ -76,8 +75,6 @@ ChildProcessLauncher::ChildProcessLauncher(
     mojo::OutgoingInvitation mojo_invitation,
     const mojo::ProcessErrorCallback& process_error_callback,
     std::unique_ptr<ChildProcessLauncherFileData> file_data,
-    scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
-        histogram_memory_region,
     scoped_refptr<base::RefCountedData<base::ReadOnlySharedMemoryRegion>>
         tracing_config_memory_region,
     scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
@@ -96,12 +93,10 @@ ChildProcessLauncher::ChildProcessLauncher(
   TRACE_EVENT_BEGIN("startup", "ChildProcessLauncher",
                     perfetto::Track::FromPointer(this));
 
-
   helper_ = base::MakeRefCounted<ChildProcessLauncherHelper>(
       child_process_id, std::move(command_line), std::move(delegate),
       weak_factory_.GetWeakPtr(), terminate_child_on_shutdown_,
       std::move(mojo_invitation), process_error_callback, std::move(file_data),
-      std::move(histogram_memory_region),
       std::move(tracing_config_memory_region),
       std::move(tracing_output_memory_region));
   helper_->StartLaunchOnClientThread();

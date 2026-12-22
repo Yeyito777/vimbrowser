@@ -60,7 +60,6 @@
 class GURL;
 
 namespace base {
-class PersistentMemoryAllocator;
 class TimeDelta;
 class Token;
 }  // namespace base
@@ -445,13 +444,8 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   //   4. Possibly more steps, depending on the ChildThreadImpl subclass.
   virtual void BindReceiver(mojo::GenericPendingReceiver receiver) = 0;
 
-  // Extracts any persistent-memory-allocator used for renderer metrics.
-  // Ownership is passed to the caller. To support sharing of histogram data
-  // between the Renderer and the Browser, the allocator is created when the
-  // process is created and later retrieved by the SubprocessMetricsProvider
-  // for management.
-  virtual std::unique_ptr<base::PersistentMemoryAllocator>
-  TakeMetricsAllocator() = 0;
+  // Asynchronously import local histogram deltas from this live renderer.
+  virtual void RequestHistogramDeltas() = 0;
 
   // Returns the time of the last call to Init that was completed successfully
   // (after a new renderer process was created); further calls to Init would

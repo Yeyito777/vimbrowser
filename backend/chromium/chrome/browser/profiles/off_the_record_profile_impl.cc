@@ -34,7 +34,7 @@
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
-#include "chrome/browser/prefs/pref_service_syncable_util.h"
+#include "chrome/browser/prefs/pref_service_incognito_allowlist.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile_key.h"
@@ -64,7 +64,7 @@
 #include "components/prefs/json_pref_store.h"
 #include "components/profile_metrics/browser_profile_type.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
-#include "components/sync_preferences/pref_service_syncable.h"
+#include "components/prefs/pref_service.h"
 #include "components/user_prefs/user_prefs.h"
 #include "components/zoom/zoom_event_manager.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -129,10 +129,9 @@ OffTheRecordProfileImpl::OffTheRecordProfileImpl(
         profile_, ProfileKeepAliveOrigin::kOffTheRecordProfile);
   }
 
-  auto* parent_prefs = PrefServiceSyncableFromProfile(profile_);
-  prefs_ = otr_profile_id.IsDevTools()
-               ? CreateAutomationPrefService(parent_prefs)
-               : CreateIncognitoPrefServiceSyncable(parent_prefs);
+  prefs_ = profile_->GetPrefs()->CreateIncognitoOverlay(
+      otr_profile_id.IsDevTools() ? std::vector<const char*>{}
+                                  : prefs::GetIncognitoPersistentPrefsAllowlist());
 
   key_->SetPrefs(prefs_.get());
   SimpleKeyMap::GetInstance()->Associate(this, key_.get());

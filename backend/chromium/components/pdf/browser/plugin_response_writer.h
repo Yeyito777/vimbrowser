@@ -9,11 +9,13 @@
 #include <string>
 
 #include "base/functional/callback_forward.h"
-#include "components/pdf/browser/pdf_stream_delegate.h"
+#include "base/memory/raw_ptr_exclusion.h"
 #include "mojo/public/c/system/types.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/network/public/mojom/url_loader.mojom.h"
+#include "third_party/skia/include/core/SkColor.h"
+#include "url/gurl.h"
 
 namespace mojo {
 class DataPipeProducer;
@@ -21,14 +23,26 @@ class DataPipeProducer;
 
 namespace pdf {
 
-// Writes out a response containing an <embed> with type
-// "application/x-google-chrome-pdf". `PdfURLLoaderRequestInterceptor` replaces
-// PDF loads with this response in order to trigger loading `source_url` with
-// `chrome_pdf::PdfViewWebPlugin` instead.
+// A snapshot of the viewer policy and response for a single PDFium load.
+struct PluginResponseInfo {
+  GURL stream_url;
+  GURL original_url;
+  // RAW_PTR_EXCLUSION: Immutable script in the browser's resource bundle,
+  // with static storage duration.
+  RAW_PTR_EXCLUSION const std::string* injected_script = nullptr;
+  SkColor background_color = SK_ColorTRANSPARENT;
+  bool full_frame = false;
+  bool allow_javascript = false;
+  bool use_skia = false;
+  bool allow_xfa_forms = false;
+  std::string coep_header;
+};
+
+// Write the internal <embed> wrapper into the isolated PDF content frame.
 class PluginResponseWriter final {
  public:
   PluginResponseWriter(
-      const PdfStreamDelegate::StreamInfo& stream_info,
+      const PluginResponseInfo& stream_info,
       mojo::PendingRemote<network::mojom::URLLoaderClient> client);
   PluginResponseWriter(const PluginResponseWriter&) = delete;
   PluginResponseWriter& operator=(const PluginResponseWriter&) = delete;

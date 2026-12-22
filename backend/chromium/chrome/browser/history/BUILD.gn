@@ -5,8 +5,6 @@
 source_set("history") {
   sources = [
     "history_service_factory.h",
-    "web_history_service_factory.cc",
-    "web_history_service_factory.h",
   ]
   public_deps = [
     "//base",
@@ -14,10 +12,7 @@ source_set("history") {
     "//components/keyed_service/core",
   ]
   deps = [
-    "//chrome/browser/signin",
-    "//chrome/browser/sync:factories",
     "//components/history/core/browser",
-    "//components/sync/service",
     "//content/public/browser",
   ]
 }

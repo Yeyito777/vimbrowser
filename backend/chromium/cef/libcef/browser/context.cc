@@ -20,6 +20,7 @@
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
 #include "chrome/browser/profiles/profile_manager.h"
+#include "chrome/common/chrome_constants.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "ui/base/ui_base_switches.h"
 
@@ -42,24 +43,6 @@ class CefShutdownChecker {
 #pragma clang diagnostic pop
 #endif  // DCHECK_IS_ON()
 
-
-bool GetColor(const cef_color_t cef_in, bool is_windowless, SkColor* sk_out) {
-  // Windowed browser colors must be fully opaque.
-  if (!is_windowless && CefColorGetA(cef_in) != SK_AlphaOPAQUE) {
-    return false;
-  }
-
-  // Windowless browser colors may be fully transparent.
-  if (is_windowless && CefColorGetA(cef_in) == SK_AlphaTRANSPARENT) {
-    *sk_out = SK_ColorTRANSPARENT;
-    return true;
-  }
-
-  // Ignore the alpha component.
-  *sk_out = SkColorSetRGB(CefColorGetR(cef_in), CefColorGetG(cef_in),
-                          CefColorGetB(cef_in));
-  return true;
-}
 
 // Convert |path_str| to a normalized FilePath.
 base::FilePath NormalizePath(const cef_string_t& path_str,
@@ -356,22 +339,14 @@ bool CefContext::OnInitThread() {
 }
 
 SkColor CefContext::GetBackgroundColor(
-    const CefBrowserSettings* browser_settings,
-    cef_state_t windowless_state) const {
-  bool is_windowless = windowless_state == STATE_ENABLED
-                           ? true
-                           : (windowless_state == STATE_DISABLED
-                                  ? false
-                                  : !!settings_.windowless_rendering_enabled);
-
-  // Default to opaque white if no acceptable color values are found.
-  SkColor sk_color = SK_ColorWHITE;
-
-  if (!browser_settings ||
-      !GetColor(browser_settings->background_color, is_windowless, &sk_color)) {
-    GetColor(settings_.background_color, is_windowless, &sk_color);
+    const CefBrowserSettings* browser_settings) const {
+  if (browser_settings &&
+      CefColorGetA(browser_settings->background_color) == SK_AlphaOPAQUE) {
+    return browser_settings->background_color;
   }
-  return sk_color;
+  return CefColorGetA(settings_.background_color) == SK_AlphaOPAQUE
+             ? settings_.background_color
+             : SK_ColorWHITE;
 }
 
 CefTraceSubscriber* CefContext::GetTraceSubscriber() {
@@ -430,7 +405,11 @@ bool CefContext::NormalizeRequestContextSettings(
   }
   auto* manager = g_browser_process->profile_manager();
   const base::FilePath path = CefString(&settings->cache_path);
-  return manager && manager->CanCreateProfileAtPath(path);
+  // Chrome redirects its reserved profiles to OTR. A disk request must
+  // either open the exact directory or fail.
+  const auto name = path.BaseName().value();
+  return name != chrome::kGuestProfileDir && name != chrome::kSystemProfileDir &&
+         manager && manager->CanCreateProfileAtPath(path);
 }
 
 void CefContext::SetNestableTasksAllowed(bool allowed) {

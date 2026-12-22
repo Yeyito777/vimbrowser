@@ -124,8 +124,8 @@ void CefBrowserPlatformDelegateNativeLinux::CloseHostWindow() {
 
 CefWindowHandle CefBrowserPlatformDelegateNativeLinux::GetHostWindowHandle()
     const {
-  if (windowless_handler_) {
-    return windowless_handler_->GetParentWindowHandle();
+  if (view_host_) {
+    return view_host_->GetParentWindowHandle();
   }
   return window_info_.window;
 }

@@ -641,7 +641,7 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kNetworkEasterEggHighScore,
      {syncable_prefs_ids::kNetworkEasterEggHighScore, syncer::PREFERENCES,
       sync_preferences::PrefSensitivity::kNone,
-      sync_preferences::MergeBehavior::kCustom}},
+      sync_preferences::MergeBehavior::kMaximumInteger}},
     {prefs::kNetworkPredictionOptions,
      {syncable_prefs_ids::kNetworkPredictionOptions, syncer::PREFERENCES,
       sync_preferences::PrefSensitivity::kNone,

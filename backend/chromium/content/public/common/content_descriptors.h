@@ -20,7 +20,6 @@ enum {
   kAndroidICUDataDescriptor,
 #endif
 
-  kHistogramSharedMemoryDescriptor,
   kTraceConfigSharedMemoryDescriptor,
   kTraceOutputSharedMemoryDescriptor,
   kPseudonymizationSaltDescriptor,

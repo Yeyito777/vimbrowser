@@ -506,7 +506,7 @@ void BrowserWindow::LayoutNativeContextMenu(int window_width, int window_height)
   context_menu_overlay_->SetVisible(visible);
   context_menu_panel_->SetVisible(visible);
   if (!visible) {
-    ClearContextMenuMouseBounds();
+    a26_menu_visible_ = false;
     return;
   }
 
@@ -532,7 +532,7 @@ void BrowserWindow::LayoutNativeContextMenu(int window_width, int window_height)
   context_menu_panel_->SetBackgroundColor(theme::kAccent);
   context_menu_panel_->SetSize(CefSize(menu_width, menu_height));
   context_menu_overlay_->SetBounds(CefRect(x, y, menu_width, menu_height));
-  UpdateContextMenuMouseBounds(x, y, menu_width, menu_height);
+  a26_menu_visible_ = a26_shell_;
 
   const int row_width = std::max(1, menu_width - 2 * kContextMenuBorderWidth);
   for (size_t i = 0; i < context_menu_rows_.size(); ++i) {
@@ -690,7 +690,7 @@ void BrowserWindow::CancelNativeContextMenu() {
 }
 
 void BrowserWindow::HideNativeContextMenuViews() {
-  ClearContextMenuMouseBounds();
+  a26_menu_visible_ = false;
   if (context_menu_overlay_) {
     context_menu_overlay_->SetVisible(false);
   }
@@ -703,40 +703,6 @@ void BrowserWindow::HideNativeContextMenuViews() {
   if (context_menu_backdrop_button_) {
     context_menu_backdrop_button_->SetVisible(false);
   }
-}
-
-void BrowserWindow::UpdateContextMenuMouseBounds(int x,
-                                                 int y,
-                                                 int width,
-                                                 int height) {
-  if (!window_ || !native_context_menu_) {
-    ClearContextMenuMouseBounds();
-    return;
-  }
-
-  const CefRect screen_bounds = window_->GetClientAreaBoundsInScreen();
-  context_menu_mouse_screen_x_.store(screen_bounds.x + x);
-  context_menu_mouse_screen_y_.store(screen_bounds.y + y);
-  context_menu_mouse_width_.store(std::max(0, width));
-  context_menu_mouse_height_.store(std::max(0, height));
-  context_menu_mouse_row_count_.store(
-      static_cast<int>(native_context_menu_->items.size()));
-#if defined(__linux__)
-  // Only the X11 context-menu mouse watcher consumes this window id.
-  context_menu_mouse_window_.store(
-      static_cast<unsigned long>(window_->GetWindowHandle()));
-#else
-  context_menu_mouse_window_.store(0);
-#endif
-}
-
-void BrowserWindow::ClearContextMenuMouseBounds() {
-  context_menu_mouse_screen_x_.store(0);
-  context_menu_mouse_screen_y_.store(0);
-  context_menu_mouse_width_.store(0);
-  context_menu_mouse_height_.store(0);
-  context_menu_mouse_row_count_.store(0);
-  context_menu_mouse_window_.store(0);
 }
 
 void BrowserWindow::OnNativeContextMenuDismissed(BrowserClient* client) {

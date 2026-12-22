@@ -135,47 +135,36 @@ STATIC_CONST_MEMBER_DEFINITION const size_t
     ConstantArrayBuilder::k32BitCapacity;
 
 ConstantArrayBuilder::ConstantArrayBuilder(Zone* zone)
-    : constants_map_(16, base::KeyEqualityMatcher<intptr_t>(),
-                     ZoneAllocationPolicy(zone)),
+    : slices_{{zone, 0, k8BitCapacity, OperandSize::kByte},
+              {zone, k8BitCapacity, k16BitCapacity, OperandSize::kShort},
+              {zone, k8BitCapacity + k16BitCapacity, k32BitCapacity,
+               OperandSize::kQuad}},
       smi_map_(zone),
-      smi_pairs_(zone),
-      heap_number_map_(zone) {
-  idx_slice_[0] =
-      zone->New<ConstantArraySlice>(zone, 0, k8BitCapacity, OperandSize::kByte);
-  idx_slice_[1] = zone->New<ConstantArraySlice>(
-      zone, k8BitCapacity, k16BitCapacity, OperandSize::kShort);
-  idx_slice_[2] = zone->New<ConstantArraySlice>(
-      zone, k8BitCapacity + k16BitCapacity, k32BitCapacity, OperandSize::kQuad);
+      heap_number_map_(zone) {}
+
+ConstantArrayBuilder::ConstantsMap& ConstantArrayBuilder::constants_map() {
+  if (!constants_map_) {
+    constants_map_.emplace(16, base::KeyEqualityMatcher<intptr_t>(),
+                           ZoneAllocationPolicy(slices_[0].zone()));
+  }
+  return *constants_map_;
 }
 
 size_t ConstantArrayBuilder::size() const {
-  size_t i = arraysize(idx_slice_);
-  while (i > 0) {
-    ConstantArraySlice* slice = idx_slice_[--i];
-    if (slice->size() > 0) {
-      return slice->start_index() + slice->size();
-    }
+  for (size_t i = arraysize(slices_); i > 0; --i) {
+    const auto& slice = slices_[i - 1];
+    if (slice.size()) return slice.start_index() + slice.size();
   }
-  return idx_slice_[0]->size();
-}
-
-ConstantArrayBuilder::ConstantArraySlice* ConstantArrayBuilder::IndexToSlice(
-    size_t index) const {
-  for (ConstantArraySlice* slice : idx_slice_) {
-    if (index <= slice->max_index()) {
-      return slice;
-    }
-  }
-  UNREACHABLE();
+  return 0;
 }
 
 template <typename IsolateT>
 MaybeHandle<Object> ConstantArrayBuilder::At(size_t index,
                                              IsolateT* isolate) const {
-  const ConstantArraySlice* slice = IndexToSlice(index);
-  DCHECK_LT(index, slice->capacity());
-  if (index < slice->start_index() + slice->size()) {
-    const Entry& entry = slice->At(index);
+  const auto& slice = slices_[SliceIndex(index)];
+  DCHECK_LE(index, slice.max_index());
+  if (index < slice.start_index() + slice.size()) {
+    const Entry& entry = slice.At(index);
     if (!entry.IsDeferred()) return entry.ToHandle(isolate);
   }
   return MaybeHandle<Object>();
@@ -191,34 +180,35 @@ template EXPORT_TEMPLATE_DEFINE(V8_EXPORT_PRIVATE)
 template <typename IsolateT>
 Handle<TrustedFixedArray> ConstantArrayBuilder::ToFixedArray(
     IsolateT* isolate) {
+  const size_t length = size();
+  CHECK_LE(length, TrustedFixedArray::kMaxLength);
   Handle<TrustedFixedArray> fixed_array =
-      isolate->factory()->NewTrustedFixedArray(static_cast<int>(size()));
-  MemsetTagged(fixed_array->RawFieldOfFirstElement(),
-               *isolate->factory()->the_hole_value(), size());
+      isolate->factory()->NewTrustedFixedArray(static_cast<int>(length));
+  // TrustedFixedArray::New already fills the array with valid zero Smis.
+  // Only holes left by wide jump reservations need an explicit filler.
   uint32_t array_index = 0;
-  uint32_t array_len = fixed_array->ulength().value();
-  for (const ConstantArraySlice* slice : idx_slice_) {
-    DCHECK_EQ(slice->reserved(), 0);
-    DCHECK(array_index == 0 || base::bits::IsPowerOfTwo(array_index));
-#if DEBUG
-    // Different slices might contain the same element due to reservations, but
-    // all elements within a slice should be unique.
-    slice->CheckAllElementsAreUnique(isolate);
+  for (const auto& slice : slices_) {
+    DCHECK_EQ(slice.reserved(), 0);
+    if (slice.size() == 0) continue;
+#ifdef DEBUG
+    // Smaller reservations may duplicate entries from a wider slice.
+    slice.CheckAllElementsAreUnique(isolate);
 #endif
-    // Copy objects from slice into array.
-    for (size_t i = 0; i < slice->size(); ++i) {
+    if (array_index < slice.start_index()) {
+      // Earlier ToHandle calls can allocate and trigger GC. As for set()
+      // below, use atomic stores in case the marker is visiting the array.
+      Relaxed_MemsetTagged(fixed_array->RawFieldOfElementAt(array_index),
+                           *isolate->factory()->the_hole_value(),
+                           slice.start_index() - array_index);
+      array_index = static_cast<uint32_t>(slice.start_index());
+    }
+    for (size_t i = 0; i < slice.size(); ++i) {
       DirectHandle<Object> value =
-          slice->At(slice->start_index() + i).ToHandle(isolate);
+          slice.At(slice.start_index() + i).ToHandle(isolate);
       fixed_array->set(array_index++, *value);
     }
-    // Leave holes where reservations led to unused slots.
-    size_t padding = slice->capacity() - slice->size();
-    if (static_cast<size_t>(array_len - array_index) <= padding) {
-      break;
-    }
-    array_index += padding;
   }
-  DCHECK_GE(array_index, array_len);
+  DCHECK_EQ(array_index, length);
   return fixed_array;
 }
 
@@ -249,7 +239,7 @@ size_t ConstantArrayBuilder::Insert(double number) {
 }
 
 size_t ConstantArrayBuilder::Insert(const AstRawString* raw_string) {
-  return constants_map_
+  return constants_map()
       .LookupOrInsert(reinterpret_cast<intptr_t>(raw_string),
                       raw_string->Hash(),
                       [&]() { return AllocateIndex(Entry(raw_string)); })
@@ -259,14 +249,14 @@ size_t ConstantArrayBuilder::Insert(const AstRawString* raw_string) {
 size_t ConstantArrayBuilder::Insert(const AstConsString* cons_string) {
   const AstRawString* last = cons_string->last();
   uint32_t hash = last == nullptr ? 0 : last->Hash();
-  return constants_map_
+  return constants_map()
       .LookupOrInsert(reinterpret_cast<intptr_t>(cons_string), hash,
                       [&]() { return AllocateIndex(Entry(cons_string)); })
       ->value;
 }
 
 size_t ConstantArrayBuilder::Insert(AstBigInt bigint) {
-  return constants_map_
+  return constants_map()
       .LookupOrInsert(reinterpret_cast<intptr_t>(bigint.c_str()),
                       static_cast<uint32_t>(base::hash_value(bigint.c_str())),
                       [&]() { return AllocateIndex(Entry(bigint)); })
@@ -274,7 +264,7 @@ size_t ConstantArrayBuilder::Insert(AstBigInt bigint) {
 }
 
 size_t ConstantArrayBuilder::Insert(const Scope* scope) {
-  return constants_map_
+  return constants_map()
       .LookupOrInsert(reinterpret_cast<intptr_t>(scope),
                       static_cast<uint32_t>(base::hash_value(scope)),
                       [&]() { return AllocateIndex(Entry(scope)); })
@@ -298,32 +288,27 @@ ConstantArrayBuilder::index_t ConstantArrayBuilder::AllocateIndex(
 
 ConstantArrayBuilder::index_t ConstantArrayBuilder::AllocateIndexArray(
     ConstantArrayBuilder::Entry entry, size_t count) {
-  for (size_t i = 0; i < arraysize(idx_slice_); ++i) {
-    if (idx_slice_[i]->available() >= count) {
-      return static_cast<index_t>(idx_slice_[i]->Allocate(entry, count));
+  for (auto& slice : slices_) {
+    if (slice.available() >= count) {
+      return static_cast<index_t>(slice.Allocate(entry, count));
     }
   }
   UNREACHABLE();
 }
 
-ConstantArrayBuilder::ConstantArraySlice*
-ConstantArrayBuilder::OperandSizeToSlice(OperandSize operand_size) const {
-  ConstantArraySlice* slice = nullptr;
+ConstantArrayBuilder::ConstantArraySlice&
+ConstantArrayBuilder::OperandSizeToSlice(OperandSize operand_size) {
   switch (operand_size) {
+    case OperandSize::kByte:
+      return slices_[0];
+    case OperandSize::kShort:
+      return slices_[1];
+    case OperandSize::kQuad:
+      return slices_[2];
     case OperandSize::kNone:
       UNREACHABLE();
-    case OperandSize::kByte:
-      slice = idx_slice_[0];
-      break;
-    case OperandSize::kShort:
-      slice = idx_slice_[1];
-      break;
-    case OperandSize::kQuad:
-      slice = idx_slice_[2];
-      break;
   }
-  DCHECK(slice->operand_size() == operand_size);
-  return slice;
+  UNREACHABLE();
 }
 
 size_t ConstantArrayBuilder::InsertDeferred() {
@@ -335,26 +320,23 @@ size_t ConstantArrayBuilder::InsertJumpTable(size_t size) {
 }
 
 void ConstantArrayBuilder::SetDeferredAt(size_t index, Handle<Object> object) {
-  ConstantArraySlice* slice = IndexToSlice(index);
-  return slice->At(index).SetDeferred(object);
+  return slices_[SliceIndex(index)].At(index).SetDeferred(object);
 }
 
 void ConstantArrayBuilder::SetJumpTableSmi(size_t index, Tagged<Smi> smi) {
-  ConstantArraySlice* slice = IndexToSlice(index);
   // Allow others to reuse these Smis, but insert using emplace to avoid
   // overwriting existing values in the Smi map (which may have a smaller
   // operand size).
   smi_map_.emplace(smi, static_cast<index_t>(index));
-  return slice->At(index).SetJumpTableSmi(smi);
+  return slices_[SliceIndex(index)].At(index).SetJumpTableSmi(smi);
 }
 
 OperandSize ConstantArrayBuilder::CreateReservedEntry(
     OperandSize minimum_operand_size) {
-  for (size_t i = 0; i < arraysize(idx_slice_); ++i) {
-    if (idx_slice_[i]->available() > 0 &&
-        idx_slice_[i]->operand_size() >= minimum_operand_size) {
-      idx_slice_[i]->Reserve();
-      return idx_slice_[i]->operand_size();
+  for (auto& slice : slices_) {
+    if (slice.available() > 0 && slice.operand_size() >= minimum_operand_size) {
+      slice.Reserve();
+      return slice.operand_size();
     }
   }
   UNREACHABLE();
@@ -375,21 +357,21 @@ size_t ConstantArrayBuilder::CommitReservedEntry(OperandSize operand_size,
   if (entry == smi_map_.end()) {
     index = AllocateReservedEntry(value);
   } else {
-    ConstantArraySlice* slice = OperandSizeToSlice(operand_size);
+    const auto& slice = OperandSizeToSlice(operand_size);
     index = entry->second;
-    if (index > slice->max_index()) {
+    if (index > slice.max_index()) {
       // The object is already in the constant array, but may have an
       // index too big for the reserved operand_size. So, duplicate
       // entry with the smaller operand size.
       index = AllocateReservedEntry(value);
     }
-    DCHECK_LE(index, slice->max_index());
+    DCHECK_LE(index, slice.max_index());
   }
   return index;
 }
 
 void ConstantArrayBuilder::DiscardReservedEntry(OperandSize operand_size) {
-  OperandSizeToSlice(operand_size)->Unreserve();
+  OperandSizeToSlice(operand_size).Unreserve();
 }
 
 template <typename IsolateT>

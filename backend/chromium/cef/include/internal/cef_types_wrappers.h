@@ -323,41 +323,6 @@ inline bool operator!=(const CefDraggableRegion& a,
 }
 
 ///
-/// Class representing the virtual screen information for use when window
-/// rendering is disabled.
-///
-class CefScreenInfo : public CefStructBaseSimple<cef_screen_info_t> {
- public:
-  using base_type = CefStructBaseSimple<cef_screen_info_t>;
-  using base_type::CefStructBaseSimple;
-  using base_type::operator=;
-
-  CefScreenInfo(float device_scale_factor,
-                int depth,
-                int depth_per_component,
-                bool is_monochrome,
-                const cef_rect_t& rect,
-                const cef_rect_t& available_rect) {
-    Set(device_scale_factor, depth, depth_per_component, is_monochrome, rect,
-        available_rect);
-  }
-
-  void Set(float device_scale_factor_val,
-           int depth_val,
-           int depth_per_component_val,
-           bool is_monochrome_val,
-           const CefRect& rect_val,
-           const CefRect& available_rect_val) {
-    device_scale_factor = device_scale_factor_val;
-    depth = depth_val;
-    depth_per_component = depth_per_component_val;
-    is_monochrome = is_monochrome_val;
-    rect = rect_val;
-    available_rect = available_rect_val;
-  }
-};
-
-///
 /// Class representing a a keyboard event.
 ///
 using CefKeyEvent = CefStructBaseSimple<cef_key_event_t>;
@@ -369,15 +334,6 @@ class CefMouseEvent : public cef_mouse_event_t {
  public:
   CefMouseEvent() : cef_mouse_event_t{} {}
   CefMouseEvent(const cef_mouse_event_t& r) : cef_mouse_event_t(r) {}
-};
-
-///
-/// Class representing a touch event.
-///
-class CefTouchEvent : public cef_touch_event_t {
- public:
-  CefTouchEvent() : cef_touch_event_t{} {}
-  CefTouchEvent(const cef_touch_event_t& r) : cef_touch_event_t(r) {}
 };
 
 ///
@@ -421,7 +377,6 @@ struct CefSettingsTraits {
                    &target->main_bundle_path, copy);
     target->multi_threaded_message_loop = src->multi_threaded_message_loop;
     target->external_message_pump = src->external_message_pump;
-    target->windowless_rendering_enabled = src->windowless_rendering_enabled;
     target->command_line_args_disabled = src->command_line_args_disabled;
 
     cef_string_set(src->cache_path.str, src->cache_path.length,
@@ -534,7 +489,6 @@ struct CefBrowserSettingsTraits {
   static inline void set(const struct_type* src,
                          struct_type* target,
                          bool copy) {
-    target->windowless_frame_rate = src->windowless_frame_rate;
 
     cef_string_set(src->standard_font_family.str,
                    src->standard_font_family.length,
@@ -633,11 +587,6 @@ struct CefURLPartsTraits {
 /// Class representing a URL's component parts.
 ///
 using CefURLParts = CefStructBase<CefURLPartsTraits>;
-
-///
-/// Class representing the state of a touch handle.
-///
-using CefTouchHandleState = CefStructBaseSimple<cef_touch_handle_state_t>;
 
 struct CefCookieTraits {
   using struct_type = cef_cookie_t;
@@ -743,12 +692,6 @@ class CefBoxLayoutSettings
 };
 
 ///
-/// Class representing IME composition underline.
-///
-using CefCompositionUnderline =
-    CefStructBaseSimple<cef_composition_underline_t>;
-
-///
 /// Class representing CefAudioParameters settings
 ///
 using CefAudioParameters = CefStructBaseSimple<cef_audio_parameters_t>;
@@ -778,12 +721,6 @@ struct CefMediaSinkDeviceInfoTraits {
 /// Class representing MediaSink device info.
 ///
 using CefMediaSinkDeviceInfo = CefStructBase<CefMediaSinkDeviceInfoTraits>;
-
-///
-/// Class representing accelerated paint info.
-///
-using CefAcceleratedPaintInfo =
-    CefStructBaseSimple<cef_accelerated_paint_info_t>;
 
 struct CefTaskInfoTraits {
   using struct_type = cef_task_info_t;

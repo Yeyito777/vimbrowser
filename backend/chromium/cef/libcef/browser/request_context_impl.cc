@@ -176,23 +176,25 @@ CefRequestContextImpl::~CefRequestContextImpl() {
   CEF_REQUIRE_UIT();
 
   if (browser_context_) {
-    // May result in |browser_context_| being deleted if no other
-    // CefRequestContextImpl are referencing it.
-    browser_context_->RemoveCefRequestContext(this);
+    browser_context_->RemoveCefRequestContext();
   }
 }
 
 // static
 CefRefPtr<CefRequestContextImpl>
 CefRequestContextImpl::CreateGlobalRequestContext(
+    Profile& profile,
     const CefRequestContextSettings& settings) {
-  // Create and initialize the global context immediately.
+  CEF_REQUIRE_UIT();
+  CHECK(!profile.IsOffTheRecord());
   Config config;
   config.is_global = true;
   config.settings = settings;
+  CefString(&config.settings.cache_path) = profile.GetPath().value();
   CefRefPtr<CefRequestContextImpl> impl =
       new CefRequestContextImpl(std::move(config));
-  impl->Initialize();
+  impl->browser_context_ = new CefBrowserContext(impl->config_.settings);
+  impl->browser_context_->Open(&profile);
   return impl;
 }
 
@@ -208,20 +210,6 @@ CefRequestContextImpl::GetOrCreateForRequestContext(
   // Use the global context.
   Config config;
   config.is_global = true;
-  return CefRequestContextImpl::GetOrCreateRequestContext(std::move(config));
-}
-
-// static
-CefRefPtr<CefRequestContextImpl>
-CefRequestContextImpl::GetOrCreateForBrowserContext(
-    CefBrowserContext* browser_context,
-    CefRefPtr<CefRequestContextHandler> handler) {
-  DCHECK(browser_context);
-
-  Config config;
-  config.browser_context = browser_context;
-  config.handler = handler;
-  config.unique_id = g_next_id.GetNext();
   return CefRequestContextImpl::GetOrCreateRequestContext(std::move(config));
 }
 
@@ -711,31 +699,6 @@ void CefRequestContextImpl::OnRenderFrameDeleted(
 // static
 CefRefPtr<CefRequestContextImpl>
 CefRequestContextImpl::GetOrCreateRequestContext(Config&& config) {
-  if (config.browser_context) {
-    // CefBrowserContext is only accessed on the UI thread.
-    CEF_REQUIRE_UIT();
-    DCHECK(!config.is_global);
-    DCHECK(!config.other);
-
-    // Retrieve any request context that currently exists for the browser
-    // context. If |config.handler| is nullptr, and the returned request context
-    // does not have a handler, then we can just return that existing context.
-    // Otherwise, we'll need to create a new request context with
-    // |config.handler|.
-    if (auto other = config.browser_context->GetAnyRequestContext(
-            /*prefer_no_handler=*/!config.handler)) {
-      if (!config.handler && !other->GetHandler()) {
-        // Safe to return the existing context.
-        return other;
-      }
-
-      // Use the existing request context as a starting point. It may be the
-      // global context. This is functionally equivalent to calling
-      // `CefRequestContext::CreateContext(other, handler)`.
-      config.other = other;
-    }
-  }
-
   if (config.is_global ||
       (config.other && config.other->IsGlobal() && !config.handler)) {
     // Return the singleton global context.
@@ -767,60 +730,35 @@ void CefRequestContextImpl::Initialize() {
   DCHECK(!browser_context_);
 
   if (config_.other) {
-    // Share storage with |config_.other|.
     browser_context_ = config_.other->browser_context();
     CHECK(browser_context_);
-  } else if (config_.browser_context) {
-    browser_context_ = config_.browser_context;
-    config_.browser_context = nullptr;
+  } else if (config_.settings.cache_path.length) {
+    browser_context_ = CefBrowserContext::FromCachePath(
+        base::FilePath(CefString(&config_.settings.cache_path)));
   }
 
-  if (!browser_context_) {
-    const base::FilePath& cache_path =
-        base::FilePath(CefString(&config_.settings.cache_path));
-    if (!cache_path.empty()) {
-      // Check if a CefBrowserContext is already globally registered for
-      // the specified cache path. If so then use it.
-      browser_context_ = CefBrowserContext::FromCachePath(cache_path);
-    }
-  }
-
-  auto initialized_cb =
-      base::BindOnce(&CefRequestContextImpl::BrowserContextInitialized, this);
-
-  if (!browser_context_) {
-    // Create a new CefBrowserContext instance. If the cache path is non-
-    // empty then this new instance will become the globally registered
-    // CefBrowserContext for that path. Otherwise, this new instance will
-    // be a completely isolated "incognito mode" context.
-    browser_context_ = CefAppManager::Get()->CreateNewBrowserContext(
-        config_.settings, std::move(initialized_cb));
-  } else {
-    // Share the same settings as the existing context.
+  if (browser_context_) {
+    browser_context_->AddCefRequestContext();
     config_.settings = browser_context_->settings();
-    browser_context_->StoreOrTriggerInitCallback(std::move(initialized_cb));
+    // Keep the previous owner until our reference has been added.
+    config_.other = nullptr;
+  } else {
+    browser_context_ = new CefBrowserContext(config_.settings);
+    browser_context_->Open(nullptr);
   }
 
-  // We'll disassociate from |browser_context_| on destruction.
-  browser_context_->AddCefRequestContext(this);
-
-  if (config_.other) {
-    // Clear the reference to |config_.other| after adding the new assocation
-    // with |browser_context_| as this may result in |other| being released
-    // and we don't want the browser context to be destroyed prematurely.
-    // This is the also the reverse order of checks in IsSharingWith().
-    config_.other = nullptr;
+  if (config_.handler) {
+    browser_context_->StoreOrTriggerInitCallback(base::BindOnce(
+        &CefRequestContextImpl::BrowserContextInitialized, this));
   }
 }
 
 void CefRequestContextImpl::BrowserContextInitialized() {
-  if (config_.handler) {
-    // Always execute asynchronously so the current call stack can unwind.
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&CefRequestContextHandler::OnRequestContextInitialized,
-                       config_.handler, CefRefPtr<CefRequestContext>(this)));
-  }
+  // Always post, even if initialization completed synchronously.
+  CEF_POST_TASK(
+      CEF_UIT,
+      base::BindOnce(&CefRequestContextHandler::OnRequestContextInitialized,
+                     config_.handler, CefRefPtr<CefRequestContext>(this)));
 }
 
 void CefRequestContextImpl::ClearCertificateExceptionsInternal(

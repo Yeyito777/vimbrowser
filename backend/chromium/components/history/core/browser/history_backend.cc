@@ -27,7 +27,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
-#include "base/observer_list.h"
 #include "base/rand_util.h"
 #include "base/strings/escape.h"
 #include "base/strings/utf_string_conversions.h"
@@ -46,7 +45,6 @@
 #include "components/history/core/browser/download_row.h"
 #include "components/history/core/browser/features.h"
 #include "components/history/core/browser/history_backend_client.h"
-#include "components/history/core/browser/history_backend_observer.h"
 #include "components/history/core/browser/history_constants.h"
 #include "components/history/core/browser/history_database.h"
 #include "components/history/core/browser/history_database_params.h"
@@ -56,12 +54,8 @@
 #include "components/history/core/browser/keyword_search_term.h"
 #include "components/history/core/browser/keyword_search_term_util.h"
 #include "components/history/core/browser/page_usage_data.h"
-#include "components/history/core/browser/sync/history_sync_bridge.h"
 #include "components/history/core/browser/url_row.h"
 #include "components/history/core/browser/url_utils.h"
-#include "components/sync/base/features.h"
-#include "components/sync/base/report_unrecoverable_error.h"
-#include "components/sync/model/client_tag_based_data_type_processor.h"
 #include "components/url_formatter/url_formatter.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "sql/error_delegate_util.h"
@@ -84,7 +78,6 @@ using favicon::FaviconBitmapID;
 using favicon::FaviconBitmapIDSize;
 using favicon::FaviconBitmapType;
 using favicon::IconMapping;
-using syncer::ClientTagBasedDataTypeProcessor;
 
 /* The HistoryBackend consists of two components:
 
@@ -102,8 +95,6 @@ namespace history {
 
 namespace {
 
-using OsType = syncer::DeviceInfo::OsType;
-using FormFactor = syncer::DeviceInfo::FormFactor;
 
 #if DCHECK_IS_ON()
 // Use to keep track of paths used to host HistoryBackends. This class
@@ -234,17 +225,6 @@ class DeleteForeignVisitsDBTask : public HistoryDBTask {
 
   void DoneRunOnMainThread() override {}
 };
-
-// On iOS devices, Returns true if the device that created the foreign visit is
-// an Android or iOS device, and has a mobile form factor.
-//
-// On non-iOS devices, returns false.
-bool CanAddForeignVisitToSegments(
-    const VisitRow& foreign_visit,
-    const std::string& local_device_originator_cache_guid,
-    const SyncDeviceInfoMap& sync_device_info) {
-  return false;
-}
 
 // We require a `top_level_site` and a `frame_origin` to construct a
 // visited link partition key. So if `top_level_url` and/or `fame_url` are
@@ -389,13 +369,6 @@ void HistoryBackend::Init(
   if (!force_fail)
     InitImpl(history_database_params);
   delegate_->DBLoaded();
-
-  history_sync_bridge_ = std::make_unique<HistorySyncBridge>(
-      this, db_ ? db_->GetHistoryMetadataDB() : nullptr,
-      std::make_unique<ClientTagBasedDataTypeProcessor>(
-          syncer::HISTORY,
-          base::BindRepeating(&syncer::ReportUnrecoverableError,
-                              history_database_params.channel)));
 
   if (db_ && db_->GetDeleteForeignVisitsUntilId() != kInvalidVisitID) {
     // A deletion of foreign visits was still ongoing during the previous
@@ -556,52 +529,6 @@ SegmentID HistoryBackend::CalculateSegmentID(
   return segment_id;
 }
 
-void HistoryBackend::UpdateSegmentForExistingForeignVisit(VisitRow& visit_row) {
-  CHECK(can_add_foreign_visits_to_segments_);
-  CHECK(!visit_row.originator_cache_guid.empty());
-
-  URLRow url_row;
-  if (!db_->GetURLRow(visit_row.url_id, &url_row)) {
-    DLOG(WARNING) << "Failed to get id " << visit_row.url_id
-                  << " from history.urls.";
-    return;
-  }
-
-  SegmentID new_segment_id =
-      (can_add_foreign_visits_to_segments_ &&
-       CanAddForeignVisitToSegments(
-           visit_row, local_device_originator_cache_guid_, sync_device_info_))
-          ? CalculateSegmentID(url_row.url(), visit_row.referring_visit,
-                               visit_row.transition)
-          : 0;
-
-  if (visit_row.segment_id == new_segment_id) {
-    return;
-  }
-
-  if (visit_row.segment_id != 0 &&
-      !db_->UpdateSegmentVisitCount(visit_row.segment_id, visit_row.visit_time,
-                                    -1)) {
-    // Decrement the count of the old segment.
-    DLOG(WARNING) << "UpdateSegmentForExistingForeignVisit: "
-                     "UpdateSegmentVisitCount failed: "
-                  << visit_row.segment_id;
-    return;
-  }
-
-  if (new_segment_id != 0 &&
-      !db_->UpdateSegmentVisitCount(new_segment_id, visit_row.visit_time, 1)) {
-    DLOG(WARNING) << "UpdateSegmentForExistingForeignVisit: "
-                     "UpdateSegmentVisitCount failed: "
-                  << new_segment_id;
-    return;
-  }
-
-  visit_row.segment_id = new_segment_id;
-
-  db_->SetSegmentID(visit_row.visit_id, new_segment_id);
-}
-
 void HistoryBackend::UpdateWithPageEndTime(ContextID context_id,
                                            int nav_entry_id,
                                            const GURL& url,
@@ -670,7 +597,6 @@ void HistoryBackend::SetPageLanguageForVisitByVisitID(
       annotations.page_language = page_language;
       db_->AddContentAnnotationsForVisit(visit_id, annotations);
     }
-    NotifyVisitUpdated(visit_row, VisitUpdateReason::kSetPageLanguage);
     ScheduleCommit();
   }
 }
@@ -707,7 +633,6 @@ void HistoryBackend::SetPasswordStateForVisitByVisitID(
       annotations.password_state = password_state;
       db_->AddContentAnnotationsForVisit(visit_id, annotations);
     }
-    NotifyVisitUpdated(visit_row, VisitUpdateReason::kSetPasswordState);
     ScheduleCommit();
   }
 }
@@ -846,25 +771,6 @@ void HistoryBackend::UpdateVisitDuration(VisitID visit_id, const Time end_ts) {
                                    ? end_ts - visit_row.visit_time
                                    : base::Microseconds(0);
     db_->UpdateVisitRow(visit_row);
-    NotifyVisitUpdated(visit_row, VisitUpdateReason::kUpdateVisitDuration);
-  }
-}
-
-void HistoryBackend::MarkVisitAsKnownToSync(VisitID visit_id) {
-  if (!db_) {
-    return;
-  }
-
-  VisitRow visit_row;
-  if (db_->GetRowForVisit(visit_id, &visit_row)) {
-    visit_row.is_known_to_sync = true;
-
-    if (db_->UpdateVisitRow(visit_row)) {
-      db_->SetKnownToSyncVisitsExist(true);
-    }
-
-    // Purposely don't call `NotifyVisitUpdated()` here, because this change
-    // itself is de minimis and triggered by the sync history backend observer.
   }
 }
 
@@ -1058,7 +964,6 @@ void HistoryBackend::AddPage(const HistoryAddPageArgs& request) {
             visit_row.transition = ui::PageTransitionFromInt(
                 visit_row.transition & ~ui::PAGE_TRANSITION_CHAIN_END);
             db_->UpdateVisitRow(visit_row);
-            NotifyVisitUpdated(visit_row, VisitUpdateReason::kUpdateTransition);
           }
 
           extended_redirect_chain = GetCachedRecentRedirects(request.referrer);
@@ -1303,8 +1208,6 @@ void HistoryBackend::InitImpl(
 }
 
 void HistoryBackend::CloseAllDatabases() {
-  // Reset to avoid dangling pointers to the database.
-  history_sync_bridge_.reset();
   expirer_.SetDatabases(/*main_db=*/nullptr, /*favicon_db=*/nullptr);
   if (db_) {
     CommitSingletonTransactionIfItExists();
@@ -1636,262 +1539,6 @@ QueryURLAndVisitsResult HistoryBackend::GetMostRecentVisitsForGurl(
   return result;
 }
 
-bool HistoryBackend::GetIsUrlKnownToSync(URLID id, bool* is_known_to_sync) {
-  if (db_) {
-    return db_->GetIsUrlKnownToSync(id, is_known_to_sync);
-  }
-  return false;
-}
-
-bool HistoryBackend::GetForeignVisit(const std::string& originator_cache_guid,
-                                     VisitID originator_visit_id,
-                                     VisitRow* visit_row) {
-  if (!db_)
-    return false;
-
-  return db_->GetRowForForeignVisit(originator_cache_guid, originator_visit_id,
-                                    visit_row);
-}
-
-VisitID HistoryBackend::AddSyncedVisit(
-    const GURL& url,
-    const std::u16string& title,
-    bool hidden,
-    const VisitRow& visit,
-    const std::optional<VisitContextAnnotations>& context_annotations,
-    const std::optional<VisitContentAnnotations>& content_annotations) {
-  DCHECK_EQ(visit.visit_id, kInvalidVisitID);
-  DCHECK_EQ(visit.url_id, 0);
-  DCHECK(!visit.visit_time.is_null());
-  DCHECK(!visit.originator_cache_guid.empty());
-  DCHECK(visit.is_known_to_sync);
-
-  if (!db_) {
-    return kInvalidVisitID;
-  }
-
-  if (!CanAddURL(url)) {
-    return kInvalidVisitID;
-  }
-
-  DCHECK(url.is_valid());
-
-  const VisitResponseCodeCategory response_code_category =
-      (context_annotations.has_value() &&
-       context_annotations->on_visit.response_code == 404)
-          ? VisitResponseCodeCategory::k404
-          : VisitResponseCodeCategory::kNot404;
-
-  auto [url_id, visit_id] = AddPageVisit(
-      url, visit.visit_time, visit.referring_visit, visit.external_referrer_url,
-      visit.transition, hidden, VisitSource::SOURCE_SYNCED,
-      response_code_category, IsTypedIncrement(visit.transition),
-      visit.opener_visit, visit.consider_for_ntp_most_visited,
-      VisitContextEphemerality::kNotEphemeral,
-      /*local_navigation_id=*/std::nullopt, title,
-      /*top_level_url=*/std::nullopt, /*frame_url=*/std::nullopt, visit.app_id,
-      visit.visit_duration, visit.originator_cache_guid,
-      visit.originator_visit_id, visit.originator_referring_visit,
-      visit.originator_opener_visit, visit.is_known_to_sync);
-
-  if (visit_id == kInvalidVisitID) {
-    // Adding the page visit failed, do not continue.
-    return kInvalidVisitID;
-  }
-
-  if (context_annotations) {
-    AddContextAnnotationsForVisit(visit_id, *context_annotations);
-  }
-  if (content_annotations) {
-    SetPageLanguageForVisitByVisitID(visit_id,
-                                     content_annotations->page_language);
-    SetPasswordStateForVisitByVisitID(visit_id,
-                                      content_annotations->password_state);
-  }
-
-  db_->SetMayContainForeignVisits(true);
-
-  if (can_add_foreign_visits_to_segments_ &&
-      CanAddForeignVisitToSegments(visit, local_device_originator_cache_guid_,
-                                   sync_device_info_)) {
-    AssignSegmentForNewVisit(url, visit.referring_visit, visit_id,
-                             visit.transition, visit.visit_time);
-  }
-
-  ScheduleCommit();
-  return visit_id;
-}
-
-VisitID HistoryBackend::UpdateSyncedVisit(
-    const GURL& url,
-    const std::u16string& title,
-    bool hidden,
-    const VisitRow& visit,
-    const std::optional<VisitContextAnnotations>& context_annotations,
-    const std::optional<VisitContentAnnotations>& content_annotations) {
-  DCHECK_EQ(visit.visit_id, kInvalidVisitID);
-  DCHECK_EQ(visit.url_id, 0);
-  DCHECK(!visit.visit_time.is_null());
-  DCHECK(!visit.originator_cache_guid.empty());
-  DCHECK(visit.is_known_to_sync);
-
-  if (!db_) {
-    return kInvalidVisitID;
-  }
-
-  VisitRow original_row;
-  if (!db_->GetLastRowForVisitByVisitTime(visit.visit_time, &original_row)) {
-    return kInvalidVisitID;
-  }
-
-  if (original_row.originator_cache_guid != visit.originator_cache_guid) {
-    // The existing visit came from a different device; something is wrong.
-    return kInvalidVisitID;
-  }
-
-  VisitID visit_id = original_row.visit_id;
-
-  // If the existing foreign visit is about to be deleted, don't update it. The
-  // HistorySyncBridge will instead create a new visit. (This can happen if Sync
-  // gets stopped, then started again before all the old foreign visits are
-  // cleaned up.)
-  if (visit_id <= db_->GetDeleteForeignVisitsUntilId()) {
-    return kInvalidVisitID;
-  }
-
-  // If we can't find the corresponding URLRow, or its actual URL doesn't match,
-  // something's wrong.
-  URLRow url_row;
-  if (!db_->GetURLRow(original_row.url_id, &url_row) || url_row.url() != url) {
-    return kInvalidVisitID;
-  }
-
-  // Update the URLRow - its title may have changed.
-  url_row.set_title(title);
-  url_row.set_hidden(hidden);
-  db_->UpdateURLRow(url_row.id(), url_row);
-
-  VisitRow updated_row = visit;
-  // The fields `visit_id` and `url_id` aren't set in visits coming from sync,
-  // so take those from the existing row.
-  updated_row.visit_id = visit_id;
-  updated_row.url_id = original_row.url_id;
-  // Similarly, `referring_visit` and `opener_visit` aren't set in visits from
-  // sync (they have originator_referring_visit and originator_opener_visit
-  // instead.)
-  updated_row.referring_visit = original_row.referring_visit;
-  updated_row.opener_visit = original_row.opener_visit;
-
-  // `segment_id` is computed locally and not synced, so keep any value from the
-  // existing row. It'll be updated below, if necessary.
-  updated_row.segment_id = original_row.segment_id;
-
-  // TODO(crbug.com/40280017): any VisitedLinkID associated with `updated_row`
-  // will be voided to avoid storing stale/incorrect VisitedLinkIDs once
-  // elements of the VisitRow's partition key change (in this case the
-  // referring_visit).
-  if (!db_->UpdateVisitRow(updated_row)) {
-    return kInvalidVisitID;
-  }
-
-  if (can_add_foreign_visits_to_segments_) {
-    UpdateSegmentForExistingForeignVisit(updated_row);
-  }
-
-  // If provided, add or update the ContextAnnotations.
-  if (context_annotations) {
-    VisitContextAnnotations existing_annotations;
-    if (db_->GetContextAnnotationsForVisit(visit_id, &existing_annotations)) {
-      // Update the existing annotations with the fields actually used/populated
-      // by Sync - for now, that's exactly the on-visit fields.
-      existing_annotations.on_visit = context_annotations->on_visit;
-      db_->UpdateContextAnnotationsForVisit(visit_id, existing_annotations);
-    } else {
-      db_->AddContextAnnotationsForVisit(visit_id, *context_annotations);
-    }
-  }
-
-  // If provided, add or update the ContentAnnotations.
-  if (content_annotations) {
-    SetPageLanguageForVisitByVisitID(visit_id,
-                                     content_annotations->page_language);
-    SetPasswordStateForVisitByVisitID(visit_id,
-                                      content_annotations->password_state);
-  }
-
-  NotifyVisitUpdated(updated_row, VisitUpdateReason::kUpdateSyncedVisit);
-  ScheduleCommit();
-  return updated_row.visit_id;
-}
-
-bool HistoryBackend::UpdateVisitReferrerOpenerIDs(VisitID visit_id,
-                                                  VisitID referrer_id,
-                                                  VisitID opener_id) {
-  if (!db_)
-    return false;
-
-  VisitRow row;
-  if (!db_->GetRowForVisit(visit_id, &row))
-    return false;
-
-  row.referring_visit = referrer_id;
-  row.opener_visit = opener_id;
-
-  // TODO(crbug.com/40280017): any VisitedLinkID associated with `row`
-  // will be voided to avoid storing stale/incorrect VisitedLinkIDs once
-  // elements of the VisitRow's partition key change (in this case the
-  // referring_visit).
-  bool result = db_->UpdateVisitRow(row);
-
-  if (result && can_add_foreign_visits_to_segments_) {
-    UpdateSegmentForExistingForeignVisit(row);
-  }
-
-  ScheduleCommit();
-
-  return result;
-}
-
-void HistoryBackend::DeleteAllForeignVisitsAndResetIsKnownToSync() {
-  if (!db_)
-    return;
-
-  if (db_->KnownToSyncVisitsExist()) {
-    db_->SetKnownToSyncVisitsExist(false);
-    // It might be bad performance that we do a full table scan setting a bit
-    // right before we delete all the foreign visits. In practice, I bet it
-    // doesn't matter, since sync turnoffs are rare, and sequencing this after
-    // completing the foreign visit deletion adds code complexity.
-    db_->SetAllVisitsAsNotKnownToSync();
-  }
-
-  // Skip this if the DB doesn't contain any foreign visits, or all the foreign
-  // visits are already scheduled for deletion - nothing to do.
-  if (db_->MayContainForeignVisits()) {
-    bool already_running =
-        db_->GetDeleteForeignVisitsUntilId() != kInvalidVisitID;
-
-    // Set the max-foreign-visit-to-delete to the current max visit ID in the
-    // DB. This ensures that any visits added in the future (after the
-    // DeleteAllForeignVisits() call) will not be affected. (This matters if
-    // Sync gets enabled again, and starts adding foreign visits again, before
-    // the deletion process has completed.)
-    VisitID max_visit_to_delete = db_->GetMaxVisitIDInUse();
-    db_->SetDeleteForeignVisitsUntilId(max_visit_to_delete);
-    // Already set the "may contain foreign visits" bit to false, since all the
-    // existing foreign visits are about to be deleted. This ensures that the
-    // bit can be safely set to true again if new foreign visits are added, even
-    // before the deletion completes.
-    db_->SetMayContainForeignVisits(false);
-
-    // Only schedule a deletion task if there isn't one already running. If
-    // there is one already running, it'll pick up the new limit automatically.
-    if (!already_running) {
-      StartDeletingForeignVisits();
-    }
-  }
-}
-
 bool HistoryBackend::RemoveVisits(const VisitVector& visits,
                                   DeletionInfo::Reason deletion_reason) {
   if (!db_)
@@ -1970,21 +1617,6 @@ QueryURLAndVisitsResult HistoryBackend::QueryURLAndVisits(
   }
 
   return result;
-}
-
-base::WeakPtr<syncer::DataTypeControllerDelegate>
-HistoryBackend::GetHistorySyncControllerDelegate() {
-  if (history_sync_bridge_) {
-    return history_sync_bridge_->change_processor()->GetControllerDelegate();
-  }
-  return nullptr;
-}
-
-void HistoryBackend::SetSyncTransportState(
-    syncer::SyncService::TransportState state) {
-  if (history_sync_bridge_) {
-    history_sync_bridge_->SetSyncTransportState(state);
-  }
 }
 
 // Statistics ------------------------------------------------------------------
@@ -2186,7 +1818,6 @@ void HistoryBackend::AddContextAnnotationsForVisit(
   if (!db_ || !db_->GetRowForVisit(visit_id, &visit_row))
     return;
   db_->AddContextAnnotationsForVisit(visit_id, visit_context_annotations);
-  NotifyVisitUpdated(visit_row, VisitUpdateReason::kAddContextAnnotations);
   ScheduleCommit();
 }
 
@@ -2208,8 +1839,6 @@ void HistoryBackend::SetOnCloseContextAnnotationsForVisit(
   } else {
     db_->AddContextAnnotationsForVisit(visit_id, visit_context_annotations);
   }
-  NotifyVisitUpdated(visit_row,
-                     VisitUpdateReason::kSetOnCloseContextAnnotations);
   ScheduleCommit();
 }
 
@@ -2425,31 +2054,6 @@ void HistoryBackend::AddVisitsToCluster(
   db_->AddVisitsToCluster(cluster_id, visits);
 }
 
-void HistoryBackend::AddVisitToSyncedCluster(
-    const history::ClusterVisit& cluster_visit,
-    const std::string& originator_cache_guid,
-    ClusterId originator_cluster_id) {
-  TRACE_EVENT0("browser", "HistoryBackend::AddVisitToSyncedCluster");
-  if (!db_) {
-    return;
-  }
-
-  ClusterId local_cluster_id = db_->GetClusterIdForSyncedDetails(
-      originator_cache_guid, originator_cluster_id);
-  if (local_cluster_id.value() == 0) {
-    // Reserve a new one since one with the synced details does not already
-    // exist.
-    local_cluster_id =
-        db_->ReserveNextClusterId(originator_cache_guid, originator_cluster_id);
-  }
-  if (local_cluster_id.value() == 0) {
-    // Cluster failed to be added to the DB - unclear if/how this can happen.
-    return;
-  }
-
-  db_->AddVisitsToCluster(local_cluster_id, {cluster_visit});
-}
-
 void HistoryBackend::UpdateClusterTriggerability(
     const std::vector<Cluster>& clusters) {
   TRACE_EVENT0("browser", "HistoryBackend::UpdateClusterTriggerability");
@@ -2568,16 +2172,6 @@ VisitVector HistoryBackend::GetRedirectChain(VisitRow visit) {
   }
   std::ranges::reverse(result);
   return result;
-}
-
-// Observers -------------------------------------------------------------------
-
-void HistoryBackend::AddObserver(HistoryBackendObserver* observer) {
-  observers_.AddObserver(observer);
-}
-
-void HistoryBackend::RemoveObserver(HistoryBackendObserver* observer) {
-  observers_.RemoveObserver(observer);
 }
 
 // Downloads -------------------------------------------------------------------
@@ -3508,11 +3102,6 @@ void HistoryBackend::KillHistoryDatabase() {
   if (!db_)
     return;
 
-  // Notify the sync bridge about storage error. It'll report failures to the
-  // sync engine and stop accepting remote updates.
-  if (history_sync_bridge_)
-    history_sync_bridge_->OnDatabaseError();
-
   // Rollback transaction because Raze() cannot be called from within a
   // transaction. Deleting the object causes the rollback in the destructor.
   singleton_transaction_.reset();
@@ -3524,20 +3113,6 @@ void HistoryBackend::KillHistoryDatabase() {
   expirer_.SetDatabases(nullptr, nullptr);
 
   CloseAllDatabases();
-}
-
-void HistoryBackend::SetSyncDeviceInfo(SyncDeviceInfoMap sync_device_info) {
-  sync_device_info_ = std::move(sync_device_info);
-}
-
-void HistoryBackend::SetLocalDeviceOriginatorCacheGuid(
-    std::string local_device_originator_cache_guid) {
-  local_device_originator_cache_guid_ =
-      std::move(local_device_originator_cache_guid);
-}
-
-void HistoryBackend::SetCanAddForeignVisitsToSegments(bool add_foreign_visits) {
-  can_add_foreign_visits_to_segments_ = add_foreign_visits;
 }
 
 void HistoryBackend::ProcessDBTask(
@@ -3563,18 +3138,11 @@ void HistoryBackend::NotifyFaviconsChanged(const std::set<GURL>& page_urls,
 }
 
 void HistoryBackend::NotifyURLVisited(VisitedURLInfo visited_url_info) {
-  for (HistoryBackendObserver& observer : observers_)
-    observer.OnURLVisited(this, visited_url_info.url_row,
-                          visited_url_info.visit_row);
-
   delegate_->NotifyURLVisited(visited_url_info);
 }
 
 void HistoryBackend::NotifyURLsModified(const URLRows& changed_urls,
                                         bool is_from_expiration) {
-  for (HistoryBackendObserver& observer : observers_)
-    observer.OnURLsModified(this, changed_urls, is_from_expiration);
-
   delegate_->NotifyURLsModified(changed_urls);
 }
 
@@ -3586,20 +3154,10 @@ void HistoryBackend::NotifyDeletions(DeletionInfo deletion_info) {
   deletion_info.set_deleted_urls_origin_map(
       GetCountsAndLastVisitForOrigins(origins));
 
-  for (HistoryBackendObserver& observer : observers_) {
-    observer.OnHistoryDeletions(
-        this, deletion_info.IsAllHistory(), deletion_info.is_from_expiration(),
-        deletion_info.deleted_rows(), deletion_info.favicon_urls());
+  if (db_ && deletion_info.IsAllHistory()) {
+    db_->ClearLegacyVisitMetadata();
   }
-
   delegate_->NotifyDeletions(std::move(deletion_info));
-}
-
-void HistoryBackend::NotifyVisitUpdated(const VisitRow& visit,
-                                        VisitUpdateReason reason) {
-  for (HistoryBackendObserver& observer : observers_) {
-    observer.OnVisitUpdated(visit, reason);
-  }
 }
 
 void HistoryBackend::NotifyVisitsDeleted(
@@ -3607,8 +3165,8 @@ void HistoryBackend::NotifyVisitsDeleted(
   std::vector<DeletedVisitedLink> links;
   for (const DeletedVisit& visit : visits) {
     tracker_.RemoveVisitById(visit.visit_row.visit_id);
-    for (HistoryBackendObserver& observer : observers_) {
-      observer.OnVisitDeleted(visit.visit_row);
+    if (db_) {
+      db_->ClearLegacyVisitMetadata(visit.visit_row.visit_time);
     }
     // Determine if a VisitedLink was deleted as a result of the deleted Visit.
     if (visit.deleted_visited_link.has_value()) {

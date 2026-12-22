@@ -40,11 +40,9 @@
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/metrics/histogram_base.h"
+#include "base/metrics/histogram_delta_serialization.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/metrics/histogram_shared_memory.h"
-#include "base/metrics/persistent_histogram_allocator.h"
-#include "base/metrics/persistent_memory_allocator.h"
 #include "base/metrics/statistics_recorder.h"
 #include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
@@ -74,8 +72,6 @@
 #include "components/embedder_support/switches.h"
 #include "components/input/features.h"
 #include "components/input/utils.h"
-#include "components/metrics/histogram_controller.h"
-#include "components/metrics/single_sample_metrics.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
@@ -107,7 +103,6 @@
 #include "content/browser/locks/lock_manager.h"
 #include "content/browser/media/frameless_media_interface_proxy.h"
 #include "content/browser/media/media_internals.h"
-#include "content/browser/metrics/histogram_shared_memory_config.h"
 #include "content/browser/network_service_instance_impl.h"
 #include "content/browser/notifications/platform_notification_context_impl.h"
 #include "content/browser/permissions/permission_service_context.h"
@@ -212,7 +207,6 @@
 #include "ui/gl/gl_switches.h"
 #include "url/gurl.h"
 #include "url/origin.h"
-
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include <sys/resource.h>
@@ -1784,7 +1778,6 @@ bool RenderProcessHostImpl::Init() {
 
   CreateMessageFilters();
   RegisterMojoInterfaces();
-  CreateMetricsAllocator();
 
   // Call this now and not in OnProcessLaunched in case any mojo calls get
   // dispatched before this.
@@ -1873,12 +1866,8 @@ bool RenderProcessHostImpl::Init() {
         std::move(sandbox_delegate), std::move(cmd_line), GetID(), this,
         std::move(mojo_invitation_),
         base::BindRepeating(&RenderProcessHostImpl::OnMojoError, id_),
-        std::move(file_data),
-        base::HistogramSharedMemory::PassOnCommandLineIsEnabled(
-            PROCESS_TYPE_RENDERER)
-            ? metrics_memory_region_
-            : nullptr,
-        tracing_config_memory_region_, tracing_output_memory_region_);
+        std::move(file_data), tracing_config_memory_region_,
+        tracing_output_memory_region_);
 
     // Send initialization messages to the renderer, before any other messages
     // that might need them (e.g. navigation commits).
@@ -2655,9 +2644,11 @@ void RenderProcessHostImpl::BindReceiver(
   child_process_->BindReceiver(std::move(receiver));
 }
 
-std::unique_ptr<base::PersistentMemoryAllocator>
-RenderProcessHostImpl::TakeMetricsAllocator() {
-  return std::move(metrics_allocator_);
+void RenderProcessHostImpl::RequestHistogramDeltas() {
+  if (IsInitializedAndNotDead() && child_process_.is_bound()) {
+    child_process_->GetHistogramDeltas(
+        base::BindOnce(&base::MergeHistogramDeltas));
+  }
 }
 
 const base::TimeTicks& RenderProcessHostImpl::GetLastInitTime() {
@@ -5031,58 +5022,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
   return render_process_host;
 }
 
-void RenderProcessHostImpl::CreateMetricsAllocator() {
-  // Create a persistent memory segment for renderer histograms only if
-  // they're active in the browser.
-  if (!base::GlobalHistogramAllocator::Get()) {
-    return;
-  }
-
-  // Get the renderer histogram shared memory configuration.
-  auto shared_memory_config =
-      GetHistogramSharedMemoryConfig(PROCESS_TYPE_RENDERER);
-  CHECK(shared_memory_config.has_value());
-
-  // Create the shared memory region and allocator.
-  auto shared_memory = base::HistogramSharedMemory::Create(
-      GetDeprecatedID(), shared_memory_config.value());
-  if (shared_memory.has_value()) {
-    metrics_memory_region_ =
-        MakeRefCounted<base::RefCountedData<base::UnsafeSharedMemoryRegion>>(
-            std::move(shared_memory->region));
-    metrics_allocator_ = std::move(shared_memory->allocator);
-  }
-}
-
-void RenderProcessHostImpl::ShareMetricsMemoryRegion() {
-  // If passing the shared memory region on the command line is NOT enabled
-  // then we pass it here via the renderer's HistogramController; otherwise,
-  // give the HistogramController a default (invalid) region.
-  // TODO(crbug.com/40818143): simplify to always pass an empty region or to
-  // elide that param once passing the region via the command line if fully
-  // launched.
-  auto memory_region =
-      metrics_memory_region_ &&
-              !base::HistogramSharedMemory::PassOnCommandLineIsEnabled(
-                  PROCESS_TYPE_RENDERER)
-          ? std::move(metrics_memory_region_->data)
-          : base::UnsafeSharedMemoryRegion();
-
-  // Pass the shared memory region to use for future histogram transmission
-  // (an invalid region if the region was already passed via the command line)
-  // and ask the renderer to transmit any early histograms that did not get
-  // stored in shared memory. This happens exactly once for each render process.
-  metrics::HistogramController::GetInstance()->SetHistogramMemory(
-      this, std::move(memory_region),
-      metrics::HistogramController::ChildProcessMode::kGetHistogramData);
-
-  // At this point the shared memory region has either been shared via command
-  // line, or it has been given (moved) to the histogram controller. The render
-  // process host no longer needs to track it. We can safely release the host's
-  // reference.
-  metrics_memory_region_.reset();
-}
-
 ChildProcessTerminationInfo RenderProcessHostImpl::GetChildTerminationInfo(
     bool already_dead) {
   DCHECK(child_process_launcher_);
@@ -5174,7 +5113,6 @@ void RenderProcessHostImpl::ProcessDied(
 
   compositing_mode_reporter_.reset();
 
-  metrics::HistogramController::GetInstance()->NotifyChildDied(this);
   // This object is not deleted at this point and might be reused later.
   // TODO(darin): clean this up
 }
@@ -5552,9 +5490,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
     // experimentally result in a boost).
     if (priority_.boost_for_pending_views)
       UpdateProcessPriority();
-
-    // Share histograms between the renderer and this process.
-    ShareMetricsMemoryRegion();
   }
 
   // Remember when we call the creation observers, so we know when to send
@@ -5623,17 +5558,6 @@ void RenderProcessHostImpl::OnProcessLaunchFailed(int error_code) {
   info.status = base::TERMINATION_STATUS_LAUNCH_FAILED;
   info.exit_code = error_code;
   ProcessDied(info);
-}
-
-
-void RenderProcessHostImpl::BindChildHistogramFetcherFactory(
-    mojo::PendingReceiver<metrics::mojom::ChildHistogramFetcherFactory>
-        factory) {
-  BindReceiver(std::move(factory));
-}
-
-bool RenderProcessHostImpl::IsWebiumRenderer() const {
-  return IsForTopChromeWebUI();
 }
 
 // static

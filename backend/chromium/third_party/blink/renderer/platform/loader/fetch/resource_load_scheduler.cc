@@ -19,7 +19,6 @@
 #include "third_party/blink/renderer/platform/heap/persistent.h"
 #include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/loader/fetch/console_logger.h"
-#include "third_party/blink/renderer/platform/loader/fetch/loading_behavior_observer.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_fetcher_properties.h"
 #include "third_party/blink/renderer/platform/network/network_state_notifier.h"
 #include "third_party/blink/renderer/platform/scheduler/public/aggregated_metric_reporter.h"
@@ -91,16 +90,14 @@ ResourceLoadScheduler::ResourceLoadScheduler(
     ThrottleOptionOverride throttle_option_override,
     const DetachableResourceFetcherProperties& resource_fetcher_properties,
     FrameOrWorkerScheduler* frame_or_worker_scheduler,
-    DetachableConsoleLogger& console_logger,
-    LoadingBehaviorObserver* loading_behavior_observer)
+    DetachableConsoleLogger& console_logger)
     : resource_fetcher_properties_(resource_fetcher_properties),
       policy_(initial_throttling_policy),
       outstanding_limit_for_throttled_frame_scheduler_(
           resource_fetcher_properties_->GetOutstandingThrottledLimit()),
       console_logger_(console_logger),
       clock_(base::DefaultClock::GetInstance()),
-      throttle_option_override_(throttle_option_override),
-      loading_behavior_observer_(loading_behavior_observer) {
+      throttle_option_override_(throttle_option_override) {
   if (!frame_or_worker_scheduler) {
     return;
   }
@@ -130,7 +127,6 @@ void ResourceLoadScheduler::Trace(Visitor* visitor) const {
   visitor->Trace(pending_request_map_);
   visitor->Trace(resource_fetcher_properties_);
   visitor->Trace(console_logger_);
-  visitor->Trace(loading_behavior_observer_);
 }
 
 void ResourceLoadScheduler::LoosenThrottlingPolicy() {

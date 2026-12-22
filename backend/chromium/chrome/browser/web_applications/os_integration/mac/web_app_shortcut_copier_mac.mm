@@ -23,7 +23,6 @@
 #include "base/mac/process_requirement.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_shared_memory.h"
 #include "base/path_service.h"
 #include "base/run_loop.h"
 #include "base/strings/sys_string_conversions.h"
@@ -90,7 +89,6 @@ std::optional<base::mac::ProcessRequirement> CallerProcessRequirement() {
 
 void InitializeFeatureState() {
   const auto& command_line = *base::CommandLine::ForCurrentProcess();
-  base::HistogramSharedMemory::InitFromLaunchParameters(command_line);
 
   // This is intentionally leaked since it needs to live for the duration of
   // the process and there's no benefit in cleaning it up at exit.

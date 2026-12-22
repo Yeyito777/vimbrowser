@@ -8,7 +8,6 @@
 #include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
-#include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
@@ -18,7 +17,6 @@
 #include "chrome/common/webui_url_constants.h"
 #include "components/google/core/common/google_util.h"
 #include "components/offline_pages/buildflags/buildflags.h"
-#include "components/omnibox/browser/autocomplete_input.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -36,7 +34,7 @@
 #include "url/gurl.h"
 
 #if !BUILDFLAG(IS_ANDROID)
-#include "components/omnibox/browser/vector_icons.h"  // nogncheck
+#include "components/omnibox/browser/vector_icons.h"
 #include "components/vector_icons/vector_icons.h"     // nogncheck
 #endif
 
@@ -52,15 +50,6 @@ content::NavigationEntry* ChromeLocationBarModelDelegate::GetNavigationEntry()
     const {
   content::NavigationController* controller = GetNavigationController();
   return controller ? controller->GetVisibleEntry() : nullptr;
-}
-
-std::u16string
-ChromeLocationBarModelDelegate::FormattedStringWithEquivalentMeaning(
-    const GURL& url,
-    const std::u16string& formatted_url) const {
-  return AutocompleteInput::FormattedStringWithEquivalentMeaning(
-      url, formatted_url, ChromeAutocompleteSchemeClassifier(GetProfile()),
-      nullptr);
 }
 
 bool ChromeLocationBarModelDelegate::GetURL(GURL* url) const {

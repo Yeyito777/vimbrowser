@@ -99,11 +99,6 @@ void CefBrowserPlatformDelegateNativeAura::SendMouseMoveEvent(
   view->OnMouseEvent(&ui_event);
 }
 
-void CefBrowserPlatformDelegateNativeAura::SendTouchEvent(
-    const CefTouchEvent& event) {
-  NOTIMPLEMENTED();
-}
-
 std::unique_ptr<CefMenuRunner>
 CefBrowserPlatformDelegateNativeAura::CreateMenuRunner() {
   return base::WrapUnique(new CefMenuRunnerViewsAura);
@@ -112,8 +107,8 @@ CefBrowserPlatformDelegateNativeAura::CreateMenuRunner() {
 gfx::Point CefBrowserPlatformDelegateNativeAura::GetScreenPoint(
     const gfx::Point& view,
     bool want_dip_coords) const {
-  if (windowless_handler_) {
-    return windowless_handler_->GetParentScreenPoint(view, want_dip_coords);
+  if (view_host_) {
+    return view_host_->GetParentScreenPoint(view, want_dip_coords);
   }
 
   if (!window_widget_) {

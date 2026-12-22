@@ -51,8 +51,6 @@ static_library("viz_debugger") {
 
 viz_component("service") {
   sources = [
-    "//cef/libcef/browser/osr/software_output_device_proxy.cc",
-    "//cef/libcef/browser/osr/software_output_device_proxy.h",
     "display/aggregated_frame.cc",
     "display/aggregated_frame.h",
     "display/bsp_tree.cc",

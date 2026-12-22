@@ -76,8 +76,6 @@ class CefSelectFileDialog final : public ui::SelectFileDialog {
     }
 
     // 2. Browser associated with the top-level native window (owning_window).
-    // This should be reliable with windowed browsers. However, |owning_window|
-    // will always be nullptr with windowless browsers.
     if (!browser_ && owning_window) {
       browser_ =
           CefBrowserHostBase::GetBrowserForTopLevelNativeWindow(owning_window);
@@ -86,9 +84,7 @@ class CefSelectFileDialog final : public ui::SelectFileDialog {
       }
     }
 
-    // 3. Browser most likely to be focused. This may be somewhat iffy with
-    // windowless browsers as there is no guarantee that the client has only
-    // one browser focused at a time.
+    // 3. Browser most likely to be focused.
     if (!browser_) {
       browser_ = CefBrowserHostBase::GetLikelyFocusedBrowser();
       if (!browser_) {

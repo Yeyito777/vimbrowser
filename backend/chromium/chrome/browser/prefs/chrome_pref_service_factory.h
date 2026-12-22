@@ -25,10 +25,6 @@ class PolicyService;
 class BrowserPolicyConnector;
 }
 
-namespace sync_preferences {
-class PrefServiceSyncable;
-}
-
 namespace user_prefs {
 class PrefRegistrySyncable;
 }
@@ -66,7 +62,7 @@ std::unique_ptr<PrefService> CreateLocalState(
     scoped_refptr<PrefRegistry> pref_registry,
     policy::BrowserPolicyConnector* policy_connector);
 
-std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefs(
+std::unique_ptr<PrefService> CreateProfilePrefs(
     const base::FilePath& pref_filename,
     mojo::PendingRemote<prefs::mojom::TrackedPreferenceValidationDelegate>
         validation_delegate,

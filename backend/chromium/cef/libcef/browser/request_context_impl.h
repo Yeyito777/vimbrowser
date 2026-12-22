@@ -35,10 +35,9 @@ class CefRequestContextImpl : public CefRequestContext {
 
   ~CefRequestContextImpl() override;
 
-  // Creates the singleton global RequestContext. Called from
-  // AlloyBrowserMainParts::PreMainMessageLoopRun and
-  // ChromeBrowserMainExtraPartsCef::PostProfileInit.
+  // Adopt the primary profile already opened and checked by the host.
   static CefRefPtr<CefRequestContextImpl> CreateGlobalRequestContext(
+      Profile& profile,
       const CefRequestContextSettings& settings);
 
   // Returns a CefRequestContextImpl for the specified |request_context|.
@@ -46,18 +45,7 @@ class CefRequestContextImpl : public CefRequestContext {
   static CefRefPtr<CefRequestContextImpl> GetOrCreateForRequestContext(
       CefRefPtr<CefRequestContext> request_context);
 
-  // Returns a CefRequestContextImpl for the specified |browser_context| and
-  // optional |handler|. If |handler| is nullptr, and a CefRequestContextImpl
-  // without a handler currently exists for |browser_context|, then that
-  // existing CefRequestContextImpl will be returned. Otherwise, a new
-  // CefRequestContextImpl will be created with the specified |handler|. Must be
-  // called on the UI thread.
-  static CefRefPtr<CefRequestContextImpl> GetOrCreateForBrowserContext(
-      CefBrowserContext* browser_context,
-      CefRefPtr<CefRequestContextHandler> handler);
-
-  // Returns the BrowserContext for the specified |request_context|. Will return
-  // the global BrowserContext if |request_context| is NULL.
+  // Returns the BrowserContext for the specified request or the global one.
   static content::BrowserContext* GetBrowserContext(
       CefRefPtr<CefRequestContext> request_context);
 
@@ -163,10 +151,6 @@ class CefRequestContextImpl : public CefRequestContext {
   struct Config {
     // True if wrapping the global context.
     bool is_global = false;
-
-    // Wrap an existing (non-global) browser context. When specifying this value
-    // GetOrCreateRequestContext() must be called on the UI thread.
-    raw_ptr<CefBrowserContext> browser_context = nullptr;
 
     // |settings| or |other| will be set when creating a new CefRequestContext
     // via the API.

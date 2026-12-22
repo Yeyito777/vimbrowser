@@ -73,10 +73,7 @@ void ExitOnUIThread(int signal) {
 
 // ChromeBrowserMainPartsPosix -------------------------------------------------
 
-ChromeBrowserMainPartsPosix::ChromeBrowserMainPartsPosix(
-    bool is_integration_test,
-    StartupData* startup_data)
-    : ChromeBrowserMainParts(is_integration_test, startup_data) {}
+ChromeBrowserMainPartsPosix::ChromeBrowserMainPartsPosix() = default;
 
 int ChromeBrowserMainPartsPosix::PreEarlyInitialization() {
   const int result = ChromeBrowserMainParts::PreEarlyInitialization();

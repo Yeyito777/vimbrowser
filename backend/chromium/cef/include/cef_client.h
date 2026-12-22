@@ -53,7 +53,6 @@
 #include "include/cef_load_handler.h"
 #include "include/cef_permission_handler.h"
 #include "include/cef_print_handler.h"
-#include "include/cef_render_handler.h"
 #include "include/cef_request_handler.h"
 
 ///
@@ -155,12 +154,6 @@ class CefClient : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefPrintHandler> GetPrintHandler() { return nullptr; }
-
-  ///
-  /// Return the handler for off-screen rendering events.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefRenderHandler> GetRenderHandler() { return nullptr; }
 
   ///
   /// Return the handler for browser request events.

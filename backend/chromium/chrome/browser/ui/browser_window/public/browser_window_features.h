@@ -28,8 +28,6 @@ class ColorProviderBrowserHelper;
 class LocationBar;
 class CommentsSidePanelCoordinator;
 class ContentsBorderController;
-class ContextualTasksEphemeralButtonController;
-class ContextualTasksCloseButtonController;
 class CookieControlsBubbleCoordinator;
 class DesktopBrowserWindowCapabilities;
 class DevtoolsUIController;
@@ -43,8 +41,6 @@ class FullscreenControlHost;
 class HistorySidePanelCoordinator;
 class IncognitoClearBrowsingDataDialogCoordinator;
 class ImmersiveModeController;
-class InitialWebUIManager;
-class InitialWebUIWindowMetricsManager;
 class LocationBarModel;
 class PinnedToolbarActionsController;
 class ProfileMenuCoordinator;
@@ -78,7 +74,6 @@ class PdfInfoBarController;
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-class ProfileCustomizationBubbleSyncController;
 namespace session_restore_infobar {
 class SessionRestoreInfobarController;
 }
@@ -107,19 +102,10 @@ class BrowserCommandController;
 namespace content {
 class WebContents;
 }
-namespace contextual_tasks {
-class ActiveTaskContextProvider;
-class ContextualTasksSidePanelCoordinator;
-class EntryPointEligibilityManager;
-}  // namespace contextual_tasks
-
 namespace tab_groups {
 class DeletionDialogController;
 }  // namespace tab_groups
 
-namespace lens {
-class LensOverlayEntryPointController;
-}  // namespace lens
 
 namespace tab_groups {
 class SharedTabGroupFeedbackController;
@@ -243,10 +229,6 @@ class BrowserWindowFeatures {
   // implementation is not inlined.
   SidePanelUI* side_panel_ui();
 
-  lens::LensOverlayEntryPointController* lens_overlay_entry_point_controller() {
-    return nullptr;
-  }
-
   TabStripModel* tab_strip_model() { return tab_strip_model_; }
 
   // Returns a pointer to the ToastService for the browser window. This can
@@ -340,14 +322,6 @@ class BrowserWindowFeatures {
   BrowserSelectFileDialogController* browser_select_file_dialog_controller() {
     return nullptr;
   }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  ProfileCustomizationBubbleSyncController*
-  profile_customization_bubble_sync_controller() {
-    return nullptr;
-  }
-
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
   // Get the FindBarController for this browser window, creating it if it does
   // not yet exist.

@@ -31,6 +31,9 @@ class CORE_EXPORT AutoSpeculationRulesConfig {
 
   static const AutoSpeculationRulesConfig& GetInstance();
 
+  bool HasFrameworkRules() const {
+    return !framework_to_speculation_rules_.empty();
+  }
   String ForFramework(mojom::JavaScriptFramework) const;
   Vector<std::pair<String, BrowserInjectedSpeculationRuleOptOut>> ForUrl(
       const KURL&) const;

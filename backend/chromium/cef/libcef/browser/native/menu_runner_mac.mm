@@ -36,44 +36,30 @@ bool CefMenuRunnerMac::RunContextMenu(
   base::mac::ScopedSendingEvent sendingEventScoper;
 
   // Show the menu. Blocks until the menu is dismissed.
-  if (browser->IsWindowless()) {
-    // Don't show the menu unless a native window handle exists.
-    if (!browser->GetWindowHandle()) {
-      return false;
-    }
+  NSView* parent_view =
+      browser->web_contents()->GetContentNativeView().GetNativeNSView();
 
-    const gfx::Point& screen_point = browser->GetScreenPoint(
-        gfx::Point(params.x, params.y), /*want_dip_coords=*/true);
-    NSPoint screen_position = NSPointFromCGPoint(screen_point.ToCGPoint());
-    [[menu_controller_ menu] popUpMenuPositioningItem:nil
-                                           atLocation:screen_position
-                                               inView:nil];
-  } else {
-    NSView* parent_view =
-        browser->web_contents()->GetContentNativeView().GetNativeNSView();
+  // Synthesize an event for the click, as there is no certainty that
+  // [NSApp currentEvent] will return a valid event.
+  NSEvent* currentEvent = [NSApp currentEvent];
+  NSWindow* window = [parent_view window];
 
-    // Synthesize an event for the click, as there is no certainty that
-    // [NSApp currentEvent] will return a valid event.
-    NSEvent* currentEvent = [NSApp currentEvent];
-    NSWindow* window = [parent_view window];
+  NSPoint position = [window mouseLocationOutsideOfEventStream];
 
-    NSPoint position = [window mouseLocationOutsideOfEventStream];
+  NSTimeInterval eventTime = [currentEvent timestamp];
+  NSEvent* clickEvent = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown
+                                           location:position
+                                      modifierFlags:0
+                                          timestamp:eventTime
+                                       windowNumber:[window windowNumber]
+                                            context:nil
+                                        eventNumber:0
+                                         clickCount:1
+                                           pressure:1.0];
 
-    NSTimeInterval eventTime = [currentEvent timestamp];
-    NSEvent* clickEvent = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown
-                                             location:position
-                                        modifierFlags:0
-                                            timestamp:eventTime
-                                         windowNumber:[window windowNumber]
-                                              context:nil
-                                          eventNumber:0
-                                           clickCount:1
-                                             pressure:1.0];
-
-    [NSMenu popUpContextMenu:[menu_controller_ menu]
-                   withEvent:clickEvent
-                     forView:parent_view];
-  }
+  [NSMenu popUpContextMenu:[menu_controller_ menu]
+                 withEvent:clickEvent
+                   forView:parent_view];
 
   return true;
 }

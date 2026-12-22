@@ -30,7 +30,6 @@
 #include "base/threading/sequence_bound.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "components/metrics/histogram_child_process.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
 #include "components/services/storage/public/cpp/quota_error_or.h"
@@ -105,7 +104,6 @@
 
 namespace base {
 class CommandLine;
-class PersistentMemoryAllocator;
 }  // namespace base
 
 namespace blink {
@@ -188,7 +186,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       public mojom::RendererHost,
       public blink::mojom::DomStorageProvider,
       public memory_instrumentation::mojom::CoordinatorConnector,
-      public metrics::HistogramChildProcess,
 #if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
       public media::mojom::VideoDecoderTracker,
 #endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
@@ -286,8 +283,7 @@ class CONTENT_EXPORT RenderProcessHostImpl
       bool outgoing,
       WebRtcRtpPacketCallback packet_callback) override;
   void BindReceiver(mojo::GenericPendingReceiver receiver) override;
-  std::unique_ptr<base::PersistentMemoryAllocator> TakeMetricsAllocator()
-      override;
+  void RequestHistogramDeltas() override;
   const base::TimeTicks& GetLastInitTime() override;
   base::Process::Priority GetPriority() const override;
   base::TimeTicks GetProcessLaunchedTime() const override;
@@ -377,12 +373,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   // Helper method to safely collect JavaScript call stack on a delay.
   void CollectDelayedJavaScriptCallStack();
-
-  // HistogramChildProcess implementation:
-  void BindChildHistogramFetcherFactory(
-      mojo::PendingReceiver<metrics::mojom::ChildHistogramFetcherFactory>
-          factory) override;
-  bool IsWebiumRenderer() const override;
 
   // Call this function when it is evident that the child process is actively
   // performing some operation, for example if we just received an IPC message.
@@ -1075,30 +1065,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // Called if the backgrounded or visibility state of the process changes.
   void SendProcessStateToRenderer();
 
-  // Creates an UnsafeSharedMemoryRegion and PersistentMemoryAllocator for
-  // the renderer process to store histograms. The allocator is available for
-  // extraction by a SubprocesMetricsProvider in order to report those
-  // histograms to UMA. This must be called before launching the renderer
-  // process.
-  void CreateMetricsAllocator();
-
-  // Shares the histogram UnsafeSharedMemoryRegion, post launch, with the child
-  // renderer process via IPC. This also serves to and notify the child to send
-  // any early histograms it may have recorded before the shared memory region
-  // became available to it. This must be called just after launching the
-  // renderer process.
-  //
-  // If passing the memory region on launch is enabled, a duplicate handle to
-  // the memory region may have already been passed to the renderer process
-  // during launch. If so, the passing of the shmem handle is a NOP. There may
-  // still be early histograms recorded before the child reads its launch
-  // parameters to learn of the shared memory region.
-  //
-  // TODO(crbug.com/40109064): It may be possible to completely remove this once
-  // passing the memory region on launch is rolled-out, if the shmem parameter
-  // is consumed before the child records any histograms.
-  void ShareMetricsMemoryRegion();
-
   // Retrieves the details of the terminating child process.
   //
   // If the process is no longer running, this will also reset the process
@@ -1432,19 +1398,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // process.
   base::OneShotTimer video_decoder_factory_reset_timer_;
 #endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-
-
-  // The memory allocator, if any, in which the renderer will write its metrics.
-  std::unique_ptr<base::PersistentMemoryAllocator> metrics_allocator_;
-
-  // The histogram shared memory region used to transmit metrics. The memory
-  // region is allocated by the process host (this object) but ownership is
-  // shared with the child process launcher/helper which runs, and is destroyed,
-  // asynchronously. Depending on the feature configuration, either the host or
-  // the launcher is responsible for passing the memory region to the child.
-  // The destruction order of the host, launcher and child are indeterminate.
-  scoped_refptr<base::RefCountedData<base::UnsafeSharedMemoryRegion>>
-      metrics_memory_region_;
 
   // The tracing config memory region. The memory region is allocated by the
   // process host (this object) but ownership is shared with the child process

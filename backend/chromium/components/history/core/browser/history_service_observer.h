@@ -14,9 +14,6 @@ class HistoryService;
 
 // Used by components external to History to observe `HistoryService` and
 // process tasks on the main thread.
-//
-// The notifications roughly correspond to the ones in `HistoryBackendObserver`,
-// although there are some differences.
 class HistoryServiceObserver {
  public:
   HistoryServiceObserver() = default;

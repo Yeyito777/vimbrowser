@@ -31,8 +31,7 @@ namespace interpreter {
 class InterpreterCompilationJob final : public UnoptimizedCompilationJob {
  public:
   InterpreterCompilationJob(ParseInfo* parse_info, FunctionLiteral* literal,
-                            Handle<Script> script,
-                            AccountingAllocator* allocator,
+                            Handle<Script> script, Zone* zone,
                             std::vector<FunctionLiteral*>* eager_inner_literals,
                             LocalIsolate* local_isolate);
   InterpreterCompilationJob(const InterpreterCompilationJob&) = delete;
@@ -56,7 +55,6 @@ class InterpreterCompilationJob final : public UnoptimizedCompilationJob {
   Status DoFinalizeJobImpl(DirectHandle<SharedFunctionInfo> shared_info,
                            IsolateT* isolate);
 
-  Zone zone_;
   UnoptimizedCompilationInfo compilation_info_;
   LocalIsolate* local_isolate_;
   BytecodeGenerator generator_;
@@ -169,15 +167,13 @@ bool ShouldPrintBytecode(DirectHandle<SharedFunctionInfo> shared) {
 
 InterpreterCompilationJob::InterpreterCompilationJob(
     ParseInfo* parse_info, FunctionLiteral* literal, Handle<Script> script,
-    AccountingAllocator* allocator,
-    std::vector<FunctionLiteral*>* eager_inner_literals,
+    Zone* zone, std::vector<FunctionLiteral*>* eager_inner_literals,
     LocalIsolate* local_isolate)
     : UnoptimizedCompilationJob(parse_info->stack_limit(), parse_info,
                                 &compilation_info_),
-      zone_(allocator, ZONE_NAME),
-      compilation_info_(&zone_, parse_info, literal),
+      compilation_info_(zone, parse_info, literal),
       local_isolate_(local_isolate),
-      generator_(local_isolate, &zone_, &compilation_info_,
+      generator_(local_isolate, zone, &compilation_info_,
                  parse_info->ast_string_constants(), eager_inner_literals,
                  script) {}
 
@@ -324,25 +320,16 @@ InterpreterCompilationJob::Status InterpreterCompilationJob::DoFinalizeJobImpl(
   return SUCCEEDED;
 }
 
-std::unique_ptr<UnoptimizedCompilationJob> Interpreter::NewCompilationJob(
-    ParseInfo* parse_info, FunctionLiteral* literal, Handle<Script> script,
-    AccountingAllocator* allocator,
-    std::vector<FunctionLiteral*>* eager_inner_literals,
-    LocalIsolate* local_isolate) {
-  return std::make_unique<InterpreterCompilationJob>(
-      parse_info, literal, script, allocator, eager_inner_literals,
-      local_isolate);
+void Interpreter::DestroyJob::operator()(UnoptimizedCompilationJob* job) const {
+  std::destroy_at(job);
 }
 
-std::unique_ptr<UnoptimizedCompilationJob>
-Interpreter::NewSourcePositionCollectionJob(
-    ParseInfo* parse_info, FunctionLiteral* literal,
-    Handle<BytecodeArray> existing_bytecode, AccountingAllocator* allocator,
+Interpreter::Job Interpreter::NewCompilationJob(
+    ParseInfo* parse_info, FunctionLiteral* literal, Handle<Script> script,
+    Zone* zone, std::vector<FunctionLiteral*>* eager_inner_literals,
     LocalIsolate* local_isolate) {
-  auto job = std::make_unique<InterpreterCompilationJob>(
-      parse_info, literal, Handle<Script>(), allocator, nullptr, local_isolate);
-  job->compilation_info()->SetBytecodeArray(existing_bytecode);
-  return job;
+  return Job(zone->New<InterpreterCompilationJob>(
+      parse_info, literal, script, zone, eager_inner_literals, local_isolate));
 }
 
 void Interpreter::ForEachBytecode(

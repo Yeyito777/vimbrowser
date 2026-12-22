@@ -3,8 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/cronet/config.gni")
-import("//build/config/features.gni")
-import("//testing/test.gni")
 
 # Used by the Chrome installer, which doesn't need the whole metrics library.
 source_set("client_info") {
@@ -28,43 +26,16 @@ source_set("metrics_pref_names") {
 }
 
 if (!is_cronet_build || is_ios) {
-  # These files contain singletons. If they were be part of a static library
-  # linked into multiple components (such as //content and //chrome), each component would get
-  # their own copy of these singletons, causing issues. For that reason make sure they are part of
-  # a component that can be linked to by multiple other components.
-  component("metrics_component") {
-    sources = [
-      "histogram_child_process.h",
-      "histogram_controller.cc",
-      "histogram_controller.h",
-      "histogram_subscriber.h",
-    ]
-    configs += [
-      "//build/config/compiler:wexit_time_destructors",
-      "//build/config/compiler:wglobal_constructors",
-    ]
-
-    deps = [
-      "//base",
-      "//components/metrics/public/mojom:histogram_fetcher_mojo_bindings",
-      "//components/prefs",
-    ]
-
-    defines = [ "IS_METRICS_IMPL" ]
-  }
-
   # Local histogram diagnostics and browser preferences. No log store,
   # reporting scheduler, upload transport or installation-wide metrics state.
   static_library("metrics") {
     sources = [
-      "child_histogram_fetcher_impl.cc",
       "cloned_install_detector.cc",
       "daily_event.cc",
       "machine_id_provider_nonwin.cc",
       "metrics_service_accessor.cc",
     ]
     public = [
-      "child_histogram_fetcher_impl.h",
       "cloned_install_detector.h",
       "daily_event.h",
       "date_changed_helper.h",
@@ -79,60 +50,18 @@ if (!is_cronet_build || is_ios) {
 
     public_deps = [
       ":client_info",
-      ":metrics_component",
       ":metrics_pref_names",
     ]
 
     deps = [
       "//base",
       "//build:branding_buildflags",
-      "//components/metrics/public/mojom:histogram_fetcher_mojo_bindings",
       "//components/prefs",
     ]
   }
 }
 
 if (!is_cronet_build) {
-  if (use_blink) {
-    static_library("content") {
-      sources = [
-        "content/extensions_helper.h",
-        "content/subprocess_metrics_provider.cc",
-        "content/subprocess_metrics_provider.h",
-      ]
-      configs += [
-        "//build/config/compiler:wexit_time_destructors",
-        "//build/config/compiler:wglobal_constructors",
-      ]
-      public_deps = [ ":metrics" ]
-      deps = [
-        "//base",
-        "//components/metrics/mapping",
-        "//content/public/browser",
-        "//gpu/config",
-      ]
-    }
-  }
-
-  static_library("single_sample_metrics") {
-    sources = [
-      "single_sample_metrics.cc",
-      "single_sample_metrics.h",
-      "single_sample_metrics_factory_impl.cc",
-      "single_sample_metrics_factory_impl.h",
-    ]
-
-    deps = [
-      "//mojo/public/cpp/bindings",
-      "//services/service_manager/public/cpp",
-      "//services/service_manager/public/mojom",
-    ]
-
-    public_deps = [
-      "//components/metrics/public/mojom:single_sample_metrics_mojo_bindings",
-    ]
-  }
-
   if (is_linux || is_chromeos) {
     static_library("serialization") {
       sources = [

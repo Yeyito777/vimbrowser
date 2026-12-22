@@ -464,6 +464,7 @@ source_set("browser_sources") {
     "webui_config.h",
     "webui_config_map.cc",
     "webui_config_map.h",
+    "window_created_callback.h",
     "zoom_level_delegate.h",
   ]
   configs += [

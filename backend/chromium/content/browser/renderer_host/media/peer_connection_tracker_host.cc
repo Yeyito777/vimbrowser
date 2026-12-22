@@ -16,7 +16,7 @@
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
-#include "services/service_manager/public/cpp/interface_provider.h"
+#include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 
 namespace content {
 
@@ -82,7 +82,7 @@ PeerConnectionTrackerHost::PeerConnectionTrackerHost(RenderFrameHost* frame)
   base::PowerThermalObserver::DeviceThermalState initial_thermal_state =
       power_monitor->AddPowerStateObserverAndReturnPowerThermalState(this);
 
-  frame->GetRemoteInterfaces()->GetInterface(
+  frame->BindRemoteInterface(
       tracker_.BindNewPipeAndPassReceiver());
   if (initial_thermal_state !=
       base::PowerThermalObserver::DeviceThermalState::kUnknown) {

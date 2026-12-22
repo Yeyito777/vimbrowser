@@ -8,9 +8,9 @@
 
 #include "base/i18n/rtl.h"
 #include "base/strings/utf_string_conversions.h"
-#include "chrome/browser/ui/tab_contents/core_tab_helper.h"
 #include "chrome/browser/ui/tab_contents/tab_contents_iterator.h"
 #include "chrome/grit/generated_resources.h"
+#include "components/strings/grit/components_strings.h"
 #include "components/tabs/public/tab_interface.h"
 #include "components/url_formatter/url_formatter.h"
 #include "content/public/browser/render_frame_host.h"
@@ -111,7 +111,7 @@ std::u16string GetHungWebContentsTitle(
     content::RenderProcessHost* hung_process) {
   std::u16string page_title = affected_web_contents->GetTitle();
   if (page_title.empty()) {
-    page_title = CoreTabHelper::GetDefaultTitle();
+    page_title = l10n_util::GetStringUTF16(IDS_DEFAULT_TAB_TITLE);
   }
   // TODO(xji): Consider adding a special case if the title text is a URL,
   // since those should always have LTR directionality. Please refer to

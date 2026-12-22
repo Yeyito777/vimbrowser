@@ -855,6 +855,18 @@ void Compositor::DidPresentCompositorFrame(
 
 void Compositor::DidSubmitCompositorFrame() {
   base::TimeTicks start_time = base::TimeTicks::Now();
+  // Count frame intervals, using the first submission only as a time origin.
+  if (sample_start_.is_null()) {
+    sample_start_ = start_time;
+  } else {
+    ++submitted_frames_;
+    const auto elapsed = start_time - sample_start_;
+    if (elapsed >= base::Seconds(1)) {
+      submitted_fps_ = submitted_frames_ / elapsed.InSecondsF();
+      submitted_frames_ = 0;
+      sample_start_ = start_time;
+    }
+  }
   observer_list_.Notify(&CompositorObserver::OnCompositingStarted, this,
                         start_time);
 }

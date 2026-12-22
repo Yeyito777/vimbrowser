@@ -807,8 +807,7 @@ ResourceFetcher::ResourceFetcher(const ResourceFetcherInit& init)
           init.throttle_option_override,
           *properties_,
           init.frame_or_worker_scheduler,
-          *console_logger_,
-          init.loading_behavior_observer)),
+          *console_logger_)),
       back_forward_cache_loader_helper_(init.back_forward_cache_loader_helper),
       archive_(init.archive),
       resource_timing_report_timer_(
@@ -925,8 +924,6 @@ void ResourceFetcher::DidLoadResourceFromMemoryCache(
   if (IsDetached() || !resource_load_observer_) {
     return;
   }
-  base::ElapsedTimer timer;
-
   if (!is_static_data) {
     MarkEarlyHintConsumedIfNeeded(request.InspectorId(), resource,
                                   resource->GetResponse());
@@ -996,11 +993,6 @@ void ResourceFetcher::DidLoadResourceFromMemoryCache(
                                                    FROM_HERE);
       }
     }
-  }
-
-  if (base::TimeTicks::IsHighResolution()) {
-    total_taken_time_for_did_load_resource_from_memory_cache_ +=
-        timer.Elapsed();
   }
 }
 
@@ -2461,15 +2453,6 @@ void ResourceFetcher::HandleLoaderFinish(Resource* resource,
                                          uint32_t inflight_keepalive_bytes) {
   DCHECK(resource);
 
-  // kRaw might not be subresource, and we do not need them.
-  if (resource->GetType() != ResourceType::kRaw) {
-    ++subresource_load_metrics_.number_of_subresources_loaded;
-    if (resource->GetResponse().WasFetchedViaServiceWorker()) {
-      ++subresource_load_metrics_
-            .number_of_subresource_loads_handled_by_service_worker;
-    }
-  }
-
   if (IsControlledByServiceWorker() ==
       mojom::blink::ControllerServiceWorkerMode::kControlled) {
     if (resource->GetResponse().WasFetchedViaServiceWorker()) {
@@ -2479,13 +2462,7 @@ void ResourceFetcher::HandleLoaderFinish(Resource* resource,
       base::UmaHistogramEnumeration(
           "ServiceWorker.Subresource.Fallbacked.Type2", resource->GetType());
     }
-    UpdateServiceWorkerSubresourceMetrics(
-        resource->GetType(),
-        resource->GetResponse().WasFetchedViaServiceWorker(),
-        resource->GetResponse().GetServiceWorkerRouterInfo());
   }
-
-  context_->UpdateSubresourceLoadMetrics(subresource_load_metrics_);
 
   DCHECK_LE(inflight_keepalive_bytes, inflight_keepalive_bytes_);
   inflight_keepalive_bytes_ -= inflight_keepalive_bytes;
@@ -3396,155 +3373,6 @@ void ResourceFetcher::RecordResourceHistogram(
   base::UmaHistogramEnumeration(
       base::StrCat({RESOURCE_HISTOGRAM_PREFIX, prefix, ResourceTypeName(type)}),
       policy);
-}
-
-void ResourceFetcher::UpdateServiceWorkerSubresourceMetrics(
-    ResourceType resource_type,
-    bool handled_by_serviceworker,
-    const blink::ServiceWorkerRouterInfo* router_info) {
-  if (!subresource_load_metrics_.service_worker_subresource_load_metrics) {
-    subresource_load_metrics_.service_worker_subresource_load_metrics =
-        blink::ServiceWorkerSubresourceLoadMetrics{};
-  }
-  auto& metrics =
-      *subresource_load_metrics_.service_worker_subresource_load_metrics;
-  switch (resource_type) {
-    case ResourceType::kImage:  // 1
-      if (handled_by_serviceworker) {
-        metrics.image_handled |= true;
-      } else {
-        metrics.image_fallback |= true;
-      }
-      break;
-    case ResourceType::kCSSStyleSheet:  // 2
-      if (handled_by_serviceworker) {
-        metrics.css_handled |= true;
-      } else {
-        metrics.css_fallback |= true;
-      }
-      break;
-    case ResourceType::kScript:  // 3
-      if (handled_by_serviceworker) {
-        metrics.script_handled |= true;
-      } else {
-        metrics.script_fallback |= true;
-      }
-      break;
-    case ResourceType::kFont:  // 4
-      if (handled_by_serviceworker) {
-        metrics.font_handled |= true;
-      } else {
-        metrics.font_fallback |= true;
-      }
-      break;
-    case ResourceType::kRaw:  // 5
-      if (handled_by_serviceworker) {
-        metrics.raw_handled |= true;
-      } else {
-        metrics.raw_fallback |= true;
-      }
-      break;
-    case ResourceType::kSVGDocument:  // 6
-      if (handled_by_serviceworker) {
-        metrics.svg_handled |= true;
-      } else {
-        metrics.svg_fallback |= true;
-      }
-      break;
-    case ResourceType::kXSLStyleSheet:  // 7
-      if (handled_by_serviceworker) {
-        metrics.xsl_handled |= true;
-      } else {
-        metrics.xsl_fallback |= true;
-      }
-      break;
-    case ResourceType::kLinkPrefetch:  // 8
-      if (handled_by_serviceworker) {
-        metrics.link_prefetch_handled |= true;
-      } else {
-        metrics.link_prefetch_fallback |= true;
-      }
-      break;
-    case ResourceType::kTextTrack:  // 9
-      if (handled_by_serviceworker) {
-        metrics.text_track_handled |= true;
-      } else {
-        metrics.text_track_fallback |= true;
-      }
-      break;
-    case ResourceType::kAudio:  // 10
-      if (handled_by_serviceworker) {
-        metrics.audio_handled |= true;
-      } else {
-        metrics.audio_fallback |= true;
-      }
-      break;
-    case ResourceType::kVideo:  // 11
-      if (handled_by_serviceworker) {
-        metrics.video_handled |= true;
-      } else {
-        metrics.video_fallback |= true;
-      }
-      break;
-    case ResourceType::kManifest:  // 12
-      if (handled_by_serviceworker) {
-        metrics.manifest_handled |= true;
-      } else {
-        metrics.manifest_fallback |= true;
-      }
-      break;
-    case ResourceType::kSpeculationRules:  // 13
-      if (handled_by_serviceworker) {
-        metrics.speculation_rules_handled |= true;
-      } else {
-        metrics.speculation_rules_fallback |= true;
-      }
-      break;
-    case ResourceType::kMock:  // 14
-      if (handled_by_serviceworker) {
-        metrics.mock_handled |= true;
-      } else {
-        metrics.mock_fallback |= true;
-      }
-      break;
-    case ResourceType::kDictionary:  // 15
-      if (handled_by_serviceworker) {
-        metrics.dictionary_handled |= true;
-      } else {
-        metrics.dictionary_fallback |= true;
-      }
-      break;
-  }
-
-  // Count the matched route info of static routing API for sub-resources
-  // if it exists.
-  if (!router_info || !router_info->MatchedSourceType()) {
-    return;
-  }
-
-  metrics.total_router_evaluation_time_for_subresources +=
-      router_info->RouterEvaluationTime();
-
-  switch (*router_info->MatchedSourceType()) {
-    case network::mojom::ServiceWorkerRouterSourceType::kCache:
-      metrics.total_cache_lookup_time_for_subresources +=
-          router_info->CacheLookupTime();
-      metrics.matched_cache_router_source_count++;
-      break;
-    case network::mojom::ServiceWorkerRouterSourceType::kFetchEvent:
-      metrics.matched_fetch_event_router_source_count++;
-      break;
-    case network::mojom::ServiceWorkerRouterSourceType::kNetwork:
-      metrics.matched_network_router_source_count++;
-      break;
-    case network::mojom::ServiceWorkerRouterSourceType::
-        kRaceNetworkAndFetchEvent:
-      metrics.matched_race_network_and_fetch_router_source_count++;
-      break;
-    case network::mojom::ServiceWorkerRouterSourceType::kRaceNetworkAndCache:
-      metrics.matched_race_network_and_cache_router_source_count++;
-      break;
-  }
 }
 
 ResourceFetcher::ResourcePrepareHelper::ResourcePrepareHelper(
