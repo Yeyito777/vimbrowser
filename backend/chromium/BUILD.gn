@@ -19,6 +19,15 @@ group("vimbrowser") {
   }
 }
 
+# Explicit test root for scripts/test-engine-linux.sh --backend.
+group("vimbrowser_checks") {
+  testonly = true
+  deps = [
+    ":vimbrowser_mojo_check",
+    ":vimbrowser_prefs_check",
+  ]
+}
+
 # Opt in with --root-pattern=//:vimbrowser_mojo_check. The production root
 # never pulls this executable or its dependencies into the shipping library.
 executable("vimbrowser_mojo_check") {
