@@ -16,7 +16,7 @@ import threading
 import time
 import urllib.parse
 
-from PIL import Image
+from PIL import Image, ImageCms
 
 from engine_harness import launch, until
 
@@ -82,7 +82,12 @@ def snapshot(browser, tab_id, color):
     assert response["encoding"] == "base64"
     image = Image.open(io.BytesIO(base64.b64decode(response["data"], validate=True)))
     assert image.width > 300 and image.height > 150, image.size
-    center = image.convert("RGB").getpixel((image.width // 2, image.height // 2))
+    image = image.convert("RGB")
+    # macOS captures use the display's color space and embed its profile.
+    if profile := image.info.get("icc_profile"):
+        image = ImageCms.profileToProfile(image, io.BytesIO(profile),
+                                          ImageCms.createProfile("sRGB"))
+    center = image.getpixel((image.width // 2, image.height // 2))
     assert all(abs(a-b) <= 2 for a, b in zip(center, color)), (tab_id, center, color)
     return elapsed
 

@@ -11,12 +11,14 @@
 #include <vector>
 
 #include "base/base64.h"
+#include "base/functional/callback_helpers.h"
 #include "base/json/json_writer.h"
 #include "base/location.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
+#include "build/build_config.h"
 #include "cef/include/internal/cef_export.h"
 #include "cef/include/internal/vimbrowser_private_api.h"
 #include "cef/include/cef_browser.h"
@@ -41,6 +43,10 @@
 #include "ui/compositor/compositor.h"
 #include "ui/gfx/codec/png_codec.h"
 #include "ui/gfx/image/image.h"
+
+#if BUILDFLAG(IS_MAC)
+#include "cef/libcef/browser/views/view_util.h"
+#endif
 
 namespace {
 
@@ -102,8 +108,10 @@ class DocumentReply {
 struct SnapshotReply {
   vimbrowser_snapshot_callback_t callback;
   void* user_data;
+  base::ScopedClosureRunner compositing;
 
   void Finish(std::string data) {
+    compositing.RunAndReset();
     if (auto done = std::exchange(callback, nullptr)) {
       done(std::exchange(user_data, nullptr), data.data(), data.size());
     }
@@ -595,6 +603,10 @@ extern "C" CEF_EXPORT bool vimbrowser_capture_tab(
   base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
       FROM_HERE, base::BindOnce(&SnapshotReply::Finish, reply, std::string()),
       base::Seconds(30));
+#if BUILDFLAG(IS_MAC)
+  // macOS stops drawing windows that are hidden, minimized or never shown.
+  reply->compositing = view_util::KeepCompositing(contents->GetNativeView());
+#endif
   // The activity lease keeps the surface live. Request a fresh compositor
   // frame directly, without attaching a debugger or capturing the desktop.
   widget->GetSnapshotFromBrowser(

@@ -8,6 +8,7 @@
 
 #include "cef/include/internal/cef_types_mac.h"
 #include "cef/libcef/browser/views/native_widget_mac.h"
+#import "ui/views/cocoa/native_widget_mac_ns_window_host.h"
 #include "ui/views/widget/widget.h"
 
 namespace view_util {
@@ -98,6 +99,11 @@ void UpdateTitlebarTheme(views::Widget* widget) {
   if (window.appearance != desired) {
     window.appearance = desired;
   }
+}
+
+base::ScopedClosureRunner KeepCompositing(gfx::NativeView view) {
+  auto* host = views::NativeWidgetMacNSWindowHost::GetFromNativeView(view);
+  return host ? host->KeepCompositing() : base::ScopedClosureRunner();
 }
 
 }  // namespace view_util
