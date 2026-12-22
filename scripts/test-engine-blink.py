@@ -6,6 +6,8 @@
   scripts/test-engine-blink.py --out out/Release_GN_arm64 --require-gl \
       --browser /path/to/vimbrowser.app/Contents/MacOS/vimbrowser
 
+Use --decode-history for sustained playback, the persisted decode sample,
+H.264, MediaSource and a local audio/video WebRTC call without any devices.
 Use --generated after building to check the generated bindings and IPC schemas.
 Without it, --out needs only GN generation. Use --require-gl on a display with a working GL driver. Otherwise the test
 checks the GL bindings and exercises any contexts the driver can create.
@@ -181,6 +183,9 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
         audio.setparams((1, 2, 8000, 0, "NONE", ""))
         audio.writeframes(b"\x00" * 8000)
 
+    fixture = CHROMIUM / "third_party/catapult/telemetry/telemetry/internal/testing/vid.mp4"
+    avc = fixture.read_bytes() if decode_history else None
+
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -192,6 +197,8 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
                 "/test.js": ("text/javascript", js.encode()),
                 "/sw.js": ("text/javascript", js.encode()),
             }
+            if avc:
+                resources["/clip.mp4"] = ("video/mp4", avc)
             if self.path not in resources:
                 self.send_error(404)
                 return
@@ -239,7 +246,7 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
         with subprocess.Popen([binary, *gl, f"--profile-dir={root}", url], cwd=binary.parent,
                               env=env, start_new_session=True) as browser:
             try:
-                report = result.get(timeout=45)
+                report = result.get(timeout=65 if decode_history else 45)
             except queue.Empty:
                 raise SystemExit(f"Timed out waiting for {url}, browser exit {browser.poll()}")
             finally:

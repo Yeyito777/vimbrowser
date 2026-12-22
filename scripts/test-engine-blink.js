@@ -116,7 +116,8 @@ async function check({dawn, requireGL, decodeHistory}) {
       }, 33);
     });
     recorder.stop();
-    const url = URL.createObjectURL(await data);
+    const recording = await data;
+    const url = URL.createObjectURL(recording);
     stream.getTracks().forEach(track => track.stop());
     const decoded = new Promise((resolve, reject) => {
       video.onended = resolve;
@@ -134,7 +135,10 @@ async function check({dawn, requireGL, decodeHistory}) {
     video.load();
     URL.revokeObjectURL(url);
     await prediction();
-    video.remove();
+    if (decodeHistory) {
+      playbackQuality.mse = await checkMediaSource(video, recording, contentType);
+      playbackQuality.h264 = await checkAVC(video);
+    }
     expect("getUserMedia" in navigator.mediaDevices, "media devices");
     // Drive real Web Audio and WebRTC track plumbing without opening a device.
     const offline = new OfflineAudioContext(1, 4096, 48000);
@@ -152,7 +156,11 @@ async function check({dawn, requireGL, decodeHistory}) {
     const sender = peer.addTrack(track, dest.stream);
     expect((await peer.createOffer()).sdp.includes("m=audio") && sender.track === track &&
            track.contentHint === "speech", "WebRTC audio");
+    if (decodeHistory) {
+      playbackQuality.rtc = await checkLoopback(video, peer, canvas, context, dest);
+    }
     peer.close();
+    video.remove();
     track.stop();
     await context.close();
   }
@@ -299,6 +307,108 @@ async function check({dawn, requireGL, decodeHistory}) {
   }
   device?.destroy();
   return {errors, gl, playbackQuality};
+}
+
+// Drive the real decoder paths as well as checking feature detection.
+async function seekThroughEnd(video, position) {
+  const ended = new Promise((resolve, reject) => {
+    video.onended = resolve;
+    video.onerror = () => reject(Error(video.error.message));
+  });
+  video.currentTime = position;
+  await video.play();
+  await ended;
+  const {totalVideoFrames, droppedVideoFrames} = video.getVideoPlaybackQuality();
+  if (!video.ended || video.currentTime <= position || totalVideoFrames < 2 ||
+      droppedVideoFrames >= totalVideoFrames) throw Error("no decoded frames after seek");
+  URL.revokeObjectURL(video.src);
+  video.removeAttribute("src");
+  video.load();
+  return {totalVideoFrames, droppedVideoFrames};
+}
+
+async function checkMediaSource(video, recording, type) {
+  const source = new MediaSource();
+  const opened = new Promise(resolve => { source.onsourceopen = resolve; });
+  video.src = URL.createObjectURL(source);
+  await opened;
+  const buffer = source.addSourceBuffer(type);
+  const appended = new Promise((resolve, reject) => {
+    buffer.onupdateend = resolve;
+    buffer.onerror = () => reject(Error("MSE WebM append failed"));
+  });
+  buffer.appendBuffer(await recording.arrayBuffer());
+  await appended;
+  source.endOfStream();
+  return seekThroughEnd(video, buffer.buffered.end(buffer.buffered.length - 1) * .75);
+}
+
+async function checkAVC(video) {
+  if (!MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"') ||
+      !video.canPlayType('audio/mp4; codecs="mp4a.40.2"')) throw Error("MSE AVC/AAC support");
+  const loaded = new Promise((resolve, reject) => {
+    video.onloadedmetadata = resolve;
+    video.onerror = () => reject(Error(video.error.message));
+  });
+  video.src = URL.createObjectURL(await (await fetch("/clip.mp4")).blob());
+  await loaded;
+  if (video.videoWidth !== 720 || video.videoHeight !== 1280) throw Error("H264 dimensions");
+  return seekThroughEnd(video, video.duration * .2);
+}
+
+async function checkLoopback(video, sender, canvas, context, dest) {
+  const receiver = new RTCPeerConnection({iceServers: []});
+  const stream = canvas.captureStream(24);
+  const tone = context.createOscillator();
+  tone.connect(dest);
+  tone.start();
+  const ctx = canvas.getContext("2d");
+  let frame = 0;
+  const timer = setInterval(() => {
+    ctx.fillStyle = frame++ % 2 ? "red" : "green";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }, 40);
+  try {
+    sender.addTrack(stream.getVideoTracks()[0], stream);
+    const remote = new MediaStream();
+    receiver.ontrack = e => remote.addTrack(e.track);
+    video.srcObject = remote;
+    // Wait for both descriptions before forwarding queued local candidates.
+    const candidates = [];
+    for (const [from, to] of [[sender, receiver], [receiver, sender]]) {
+      from.onicecandidate = ({candidate}) => {
+        if (candidate) candidates.push(() => to.addIceCandidate(candidate));
+      };
+    }
+    await sender.setLocalDescription(await sender.createOffer());
+    await receiver.setRemoteDescription(sender.localDescription);
+    await receiver.setLocalDescription(await receiver.createAnswer());
+    await sender.setRemoteDescription(receiver.localDescription);
+    const deadline = performance.now() + 10000;
+    const inbound = {};
+    let playbackError;
+    video.play().catch(error => { playbackError = error; });
+    while (performance.now() < deadline) {
+      if (playbackError) throw playbackError;
+      for (const add of candidates.splice(0)) await add();
+      (await receiver.getStats()).forEach(report => {
+        if (report.type === "inbound-rtp")
+          inbound[report.kind] = report.framesDecoded ?? report.totalSamplesReceived;
+      });
+      if (inbound.audio > 0 && inbound.video >= 10 && video.currentTime > .3 &&
+          video.videoWidth === canvas.width && video.videoHeight === canvas.height) {
+        return inbound;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw Error("WebRTC loopback stalled: " + JSON.stringify(inbound));
+  } finally {
+    clearInterval(timer);
+    tone.stop();
+    receiver.close();
+    video.srcObject = null;
+    stream.getTracks().forEach(track => track.stop());
+  }
 }
 
 if ("document" in self) {
