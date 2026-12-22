@@ -24,9 +24,10 @@ For a fresh process per population, use --population with python3-psutil.
 This adds renderer USS and PSS in bytes to both snapshots. Compare medians
 over alternating pairs. "inbox", "textflow", "gridcards", "widegrid" and "subgrid" use
 visible rows, the other modes use --rows hidden elements each. Try --rows 1000
-for the dashboard and nested subgrid tests. The latter test includes live
-named area changes and repeated grid reinsertion. After each cycle, it checks
-weak references and DOM counts after GC and records the renderer footprint.
+for the dashboard and nested subgrid tests. The latter test checks weak
+references and DOM counts after GC and records the renderer footprint after
+every removal cycle. Use --grid-names for a separate invalidation check
+against a fresh placement after changing only inherited named areas.
 
   xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --population mixed --rows 100000
 """
@@ -573,11 +574,19 @@ def test(ws, args, env, browser_pid):
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
     js("new Promise(done=>document.readyState==='complete'?done(true):"
        "window.addEventListener('load',()=>done(true),{once:true}))")
-    if args.dom or args.population or args.churn or args.shader_off:
+    if args.dom or args.population or args.churn or args.grid_names or args.shader_off:
         subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', 'off'],
                        env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
         js('paint()')
         assert js('getComputedStyle(document.body).color') == 'rgb(0, 0, 0)'
+    if args.grid_names:
+        cases = js('gridNames()')
+        for case in cases:
+            first, other = case['first'], case['other']
+            if (first[0] == other[0] or first[1] == other[1] or
+                    other != case['fresh'] or first != case['restored']):
+                raise AssertionError(('stale named area placement', cases))
+        return {'gridNames': {'geometry': cases}}
     if args.churn:
         return churn()
     if args.population:
@@ -631,6 +640,7 @@ def main():
     mode.add_argument('--shader-off', action='store_true')
     mode.add_argument('--dom', action='store_true')
     mode.add_argument('--churn', action='store_true')
+    mode.add_argument('--grid-names', action='store_true')
     mode.add_argument('--population', choices=(
         'bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow',
         'gridcards', 'widegrid', 'subgrid'))
@@ -645,7 +655,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='vb-core-') as root:
         profile = Path(root)
         page = profile / 'fixture.html'
-        if args.dom or args.population or args.churn:
+        if args.dom or args.population or args.churn or args.grid_names:
             page.write_bytes(Path(__file__).with_name('test-engine-core-dom.html').read_bytes())
         else:
             page.write_text(FIXTURE)

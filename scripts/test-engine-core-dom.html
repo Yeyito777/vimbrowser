@@ -377,6 +377,7 @@ function gridEdges() {
 // A live change to inherited area names must invalidate both axes of a
 // subgrid, even when each track keeps the same size and the nodes stay put.
 function gridNames() {
+  app.hidden = false;
   const grid = app.appendChild(document.createElement('div'));
   grid.style.cssText = 'display:grid;inline-size:320px;block-size:160px;' +
     'grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr';
@@ -397,9 +398,11 @@ function gridNames() {
       const original = '"subject b" "c d"';
       const first = read(original);
       const other = read('"d b" "c subject"');
-      verify(first[0] !== other[0] && first[1] !== other[1], 'inherited area moved');
-      verify(JSON.stringify(first) === JSON.stringify(read(original)), 'restored named area');
-      metrics.push([first, other]);
+      item.remove();
+      child.append(item);
+      const fresh = rect(item.getBoundingClientRect());
+      const restored = read(original);
+      metrics.push({mode, dir, first, other, fresh, restored});
     }
   }
   grid.remove();
@@ -410,7 +413,7 @@ function gridNames() {
 // Repeated full removal lets the harness check retained nodes and live bytes.
 function gridLifetime() {
   app.replaceChildren();
-  const details = gridNames();
+  const details = [];
   const outer = document.createElement('div');
   outer.style.cssText = 'width:440px;height:216px;display:grid;gap:5px;' +
     'grid-template-columns:[a] 25% [b] 1fr [c] 18% [d];' +
