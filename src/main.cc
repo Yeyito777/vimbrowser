@@ -32,6 +32,8 @@
 // Defined in mac/main_mac.mm; installs the CefAppProtocol-conforming
 // NSApplication before CefInitialize().
 extern "C" void VimbrowserInitMacApplication();
+#else
+#include "subprocess_app.h"
 #endif
 
 // Chromium/CEF zygote subprocesses are launched through the embedder executable
@@ -418,7 +420,7 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
 #if !defined(__APPLE__)
   // Dispatch Chromium children before reading any browser configuration.
   const int child_result =
-      CefExecuteProcess(main_args, new vimbrowser::App(), nullptr);
+      CefExecuteProcess(main_args, new vimbrowser::SubprocessApp(), nullptr);
   if (child_result >= 0) {
     return child_result;
   }

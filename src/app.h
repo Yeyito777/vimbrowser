@@ -10,7 +10,6 @@ namespace vimbrowser {
 
 class App final : public CefApp, public CefBrowserProcessHandler {
 public:
-  App() = default;  // Renderer, GPU and utility processes have no session.
   App(WindowSession session, bool disable_gpu);
 
   CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override {
@@ -26,8 +25,8 @@ public:
 
 private:
   std::unique_ptr<WindowSession> session_;
-  const bool disable_gpu_ = false;
-  const bool a26_shell_ = false;
+  const bool disable_gpu_;
+  const bool a26_shell_;
 
   IMPLEMENT_REFCOUNTING(App);
   DISALLOW_COPY_AND_ASSIGN(App);

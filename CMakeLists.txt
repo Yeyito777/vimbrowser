@@ -42,11 +42,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(MUSESCORE_NATIVE REQUIRED IMPORTED_TARGET
-  libcurl
-  cairo
-  librsvg-2.0
-)
+# Query each package separately so FindPkgConfig caches its system include
+# paths under the same name on the first and subsequent configurations.
+pkg_check_modules(SCORE_CURL REQUIRED IMPORTED_TARGET libcurl)
+pkg_check_modules(SCORE_CAIRO REQUIRED IMPORTED_TARGET cairo)
+pkg_check_modules(SCORE_RSVG REQUIRED IMPORTED_TARGET librsvg-2.0)
 
 if(OS_MAC)
   # std::to_chars for floating point (browser_window_internal.cc) needs the
@@ -64,7 +64,19 @@ if(NOT OS_MAC)
 endif()
 SET_CEF_TARGET_OUT_DIR()
 
-set(VIMBROWSER_COMMON_SRCS
+# Keep the downloader's native headers and compile options local to this file.
+add_library(vimbrowser_musescore STATIC
+  src/musescore_downloader.cc
+  src/musescore_downloader.h
+)
+SET_COMMON_TARGET_PROPERTIES(vimbrowser_musescore)
+target_link_libraries(vimbrowser_musescore PRIVATE
+  PkgConfig::SCORE_CURL PkgConfig::SCORE_CAIRO PkgConfig::SCORE_RSVG
+)
+
+set(VIMBROWSER_SRCS
+  src/main.cc
+  src/subprocess_app.h
   src/a26_keyboard.cc
   src/a26_touch.cc
   src/a26_keyboard.h
@@ -98,17 +110,11 @@ set(VIMBROWSER_COMMON_SRCS
   src/vim.h
 )
 
-list(APPEND VIMBROWSER_COMMON_SRCS
-  src/musescore_downloader.cc
-  src/musescore_downloader.h
-)
-
-set(VIMBROWSER_SRCS ${VIMBROWSER_COMMON_SRCS} src/main.cc)
 if(OS_MAC)
   list(APPEND VIMBROWSER_SRCS src/mac/main_mac.mm)
 endif()
 
-macro(VIMBROWSER_TARGET_COMMON target)
+macro(VIMBROWSER_SHELL_PROPERTIES target)
   SET_EXECUTABLE_TARGET_PROPERTIES(${target})
   add_dependencies(${target} libcef_dll_wrapper)
   target_include_directories(${target} PRIVATE
@@ -151,19 +157,20 @@ if(OS_MAC)
   set(PRODUCT_NAME "vimbrowser")
 
   add_executable(vimbrowser MACOSX_BUNDLE ${VIMBROWSER_SRCS} ${VIMBROWSER_ICON})
-  VIMBROWSER_TARGET_COMMON(vimbrowser)
+  VIMBROWSER_SHELL_PROPERTIES(vimbrowser)
   # CEF is loaded from the bundle instead of participating in the normal macOS
   # link line. Still make its binary a link dependency so an incremental
   # backend rebuild relinks/finalizes the app and reruns the framework copy and
   # signing steps below.
   set_property(TARGET vimbrowser APPEND PROPERTY LINK_DEPENDS
     "${VIMBROWSER_CEF_FRAMEWORK_BINARY}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/scripts/codesign-mac-app.sh"
     # Plist-only edits must rerun bundle signing as well.
     "${CMAKE_CURRENT_SOURCE_DIR}/src/mac/Info.plist.in"
   )
   target_link_libraries(vimbrowser PRIVATE
     libcef_dll_wrapper
-    PkgConfig::MUSESCORE_NATIVE
+    vimbrowser_musescore
     ${CEF_STANDARD_LIBS}
   )
   set_target_properties(vimbrowser PROPERTIES
@@ -184,10 +191,19 @@ if(OS_MAC)
   )
   COPY_MAC_FRAMEWORK("vimbrowser" "${CEF_BINARY_DIR}" "${VIMBROWSER_APP}")
 
-  # Helper app bundles: subprocesses (renderer/GPU/plugin/alerts) run through
-  # these instead of the main executable. The renderer needs the same
-  # CefRenderProcessHandler as the browser process, so helpers link the full
-  # shell sources with their own entry point.
+  # CEF expects separately named and signed bundles, all with the same main.
+  add_library(vimbrowser_helper_main OBJECT src/mac/process_helper_mac.cc)
+  SET_COMMON_TARGET_PROPERTIES(vimbrowser_helper_main)
+  target_include_directories(vimbrowser_helper_main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+  # Scope the substitutions to each helper rather than the enclosing app.
+  function(vimbrowser_helper_plist output name suffix)
+    set(EXECUTABLE_NAME "${name}")
+    set(PRODUCT_NAME "${name}")
+    set(BUNDLE_ID_SUFFIX "${suffix}")
+    configure_file(src/mac/helper-Info.plist.in "${output}")
+  endfunction()
+
   foreach(_suffix_list ${CEF_HELPER_APP_SUFFIXES})
     string(REPLACE ":" ";" _suffix_list ${_suffix_list})
     list(GET _suffix_list 0 _name_suffix)
@@ -205,33 +221,23 @@ if(OS_MAC)
     # Contents/Frameworks location inside vimbrowser.app.
     file(REMOVE_RECURSE "${CEF_TARGET_OUT_DIR}/${_helper_output_name}.app")
 
-    # Substitute plist variables manually: MACOSX_BUNDLE_INFO_PLIST's own
-    # configure step uses global variables and would reuse one helper's values
-    # for all of them.
     set(_helper_info_plist "${CMAKE_CURRENT_BINARY_DIR}/helper-Info${_target_suffix}.plist")
-    file(READ "${CMAKE_CURRENT_SOURCE_DIR}/src/mac/helper-Info.plist.in" _plist_contents)
-    string(REPLACE "\${EXECUTABLE_NAME}" "${_helper_output_name}" _plist_contents ${_plist_contents})
-    string(REPLACE "\${PRODUCT_NAME}" "${_helper_output_name}" _plist_contents ${_plist_contents})
-    string(REPLACE "\${BUNDLE_ID_SUFFIX}" "${_plist_suffix}" _plist_contents ${_plist_contents})
-    file(WRITE ${_helper_info_plist} ${_plist_contents})
-
-    add_executable(${_helper_target} MACOSX_BUNDLE
-      ${VIMBROWSER_COMMON_SRCS}
-      src/mac/process_helper_mac.cc
-    )
-    VIMBROWSER_TARGET_COMMON(${_helper_target})
-    target_link_libraries(${_helper_target} PRIVATE
-      libcef_dll_wrapper
-      PkgConfig::MUSESCORE_NATIVE
-      ${CEF_STANDARD_LIBS}
-    )
+    vimbrowser_helper_plist("${_helper_info_plist}" "${_helper_output_name}" "${_plist_suffix}")
+    add_executable(${_helper_target} MACOSX_BUNDLE $<TARGET_OBJECTS:vimbrowser_helper_main>)
+    SET_EXECUTABLE_TARGET_PROPERTIES(${_helper_target})
+    target_link_libraries(${_helper_target} PRIVATE libcef_dll_wrapper ${CEF_STANDARD_LIBS})
     set_target_properties(${_helper_target} PROPERTIES
-      MACOSX_BUNDLE_INFO_PLIST ${_helper_info_plist}
+      LINKER_LANGUAGE CXX
+      MACOSX_BUNDLE_INFO_PLIST "${_helper_info_plist}"
       OUTPUT_NAME ${_helper_output_name}
       RUNTIME_OUTPUT_DIRECTORY ${_helper_output_dir}
     )
 
     add_dependencies(vimbrowser "${_helper_target}")
+    # A helper-only edit must also copy and sign the nested bundle again.
+    set_property(TARGET vimbrowser APPEND PROPERTY LINK_DEPENDS
+      "$<TARGET_FILE:${_helper_target}>" "${_helper_info_plist}"
+    )
 
     add_custom_command(
       TARGET vimbrowser
@@ -258,11 +264,11 @@ if(OS_MAC)
   )
 else()
   add_executable(vimbrowser ${VIMBROWSER_SRCS})
-  VIMBROWSER_TARGET_COMMON(vimbrowser)
+  VIMBROWSER_SHELL_PROPERTIES(vimbrowser)
   target_link_libraries(vimbrowser PRIVATE
     libcef_lib
     libcef_dll_wrapper
-    PkgConfig::MUSESCORE_NATIVE
+    vimbrowser_musescore
     ${CEF_STANDARD_LIBS}
   )
 
