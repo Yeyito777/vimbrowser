@@ -17,7 +17,7 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/template_url_service.h"
-#include "components/unified_consent/url_keyed_data_collection_consent_helper.h"
+#include "components/unified_consent/pref_names.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
 #include "google_apis/google_api_keys.h"
@@ -72,10 +72,8 @@ void ChromePrefetchServiceDelegate::ClearData() {
 bool ChromePrefetchServiceDelegate::DisableDecoysBasedOnUserSettings() {
   // If the user has opted-in to Make Search and Browsing Better, then there is
   // no need to send decoy requests.
-  std::unique_ptr<unified_consent::UrlKeyedDataCollectionConsentHelper> helper =
-      unified_consent::UrlKeyedDataCollectionConsentHelper::
-          NewAnonymizedDataCollectionConsentHelper(profile_->GetPrefs());
-  return helper->IsEnabled();
+  return profile_->GetPrefs()->GetBoolean(
+      unified_consent::prefs::kUrlKeyedAnonymizedDataCollectionEnabled);
 }
 
 content::PreloadingEligibility

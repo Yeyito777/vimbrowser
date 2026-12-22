@@ -12,12 +12,10 @@
 #include "base/strings/string_number_conversions.h"
 #include "chrome/browser/favicon/favicon_service_factory.h"
 #include "chrome/browser/favicon/favicon_utils.h"
-#include "chrome/browser/favicon/history_ui_favicon_request_handler_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_constants.h"
-#include "components/favicon/core/history_ui_favicon_request_handler.h"
 #include "components/favicon_base/favicon_url_parser.h"
 #include "components/google/core/common/google_util.h"
 #include "components/search_engines/search_terms_data.h"
@@ -57,12 +55,7 @@ GURL GetUnsafeRequestOrigin(const content::WebContents::Getter& wc_getter) {
   return web_contents ? web_contents->GetLastCommittedURL() : GURL();
 }
 
-bool IsOriginAllowedServerFallback(const GURL& url) {
-  // Allow chrome-untrusted://data-sharing to use Google server fallback.
-  if (url.GetScheme() == content::kChromeUIUntrustedScheme &&
-      url.GetHost() == chrome::kChromeUIUntrustedDataSharingHost) {
-    return true;
-  }
+bool CanRequestAlternateIconTypes(const GURL& url) {
   GURL history_url(chrome::kChromeUIHistoryURL);
   if (url == history_url) {
     return true;
@@ -157,37 +150,25 @@ void FaviconSource::StartDataRequest(
                        wc_getter),
         &cancelable_task_tracker_);
   } else {
-    if (!(parsed.allow_favicon_server_fallback &&
-          IsOriginAllowedServerFallback(GetUnsafeRequestOrigin(wc_getter)))) {
-      base::UmaHistogramBoolean(kDefaultResponseHistogramName, false);
-      // Request from local storage only.
-      const bool fallback_to_host = true;
-      favicon_service->GetRawFaviconForPageURL(
-          page_url, {favicon_base::IconType::kFavicon}, desired_size_in_pixel,
-          fallback_to_host,
-          base::BindOnce(&FaviconSource::OnFaviconDataAvailable,
-                         base::Unretained(this), std::move(callback), parsed,
-                         wc_getter),
-          &cancelable_task_tracker_);
-      return;
-    }
-
-    // Request from both local storage and favicon server using
-    // HistoryUiFaviconRequestHandler.
-    favicon::HistoryUiFaviconRequestHandler*
-        history_ui_favicon_request_handler =
-            HistoryUiFaviconRequestHandlerFactory::GetForBrowserContext(
-                profile_);
-    if (!history_ui_favicon_request_handler) {
-      SendDefaultResponse(std::move(callback), parsed, wc_getter);
-      return;
+    // History requests can also match touch and manifest icons. All lookups
+    // stay in this profile's local favicon database.
+    const bool alternate_icons =
+        parsed.allow_favicon_server_fallback &&
+        CanRequestAlternateIconTypes(GetUnsafeRequestOrigin(wc_getter));
+    favicon_base::IconTypeSet types{favicon_base::IconType::kFavicon};
+    if (alternate_icons) {
+      types.insert(favicon_base::IconType::kTouchIcon);
+      types.insert(favicon_base::IconType::kTouchPrecomposedIcon);
+      types.insert(favicon_base::IconType::kWebManifestIcon);
     }
     base::UmaHistogramBoolean(kDefaultResponseHistogramName, false);
-    history_ui_favicon_request_handler->GetRawFaviconForPageURL(
-        page_url, desired_size_in_pixel, parsed.fallback_to_host,
+    favicon_service->GetRawFaviconForPageURL(
+        page_url, types, desired_size_in_pixel,
+        /*fallback_to_host=*/!alternate_icons || parsed.fallback_to_host,
         base::BindOnce(&FaviconSource::OnFaviconDataAvailable,
                        weak_ptr_factory_.GetWeakPtr(), std::move(callback),
-                       parsed, wc_getter));
+                       parsed, wc_getter),
+        &cancelable_task_tracker_);
   }
 }
 

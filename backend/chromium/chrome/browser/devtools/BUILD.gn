@@ -92,7 +92,6 @@ static_library("devtools") {
     "//chrome/browser/infobars",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
-    "//chrome/browser/sync",
     "//chrome/browser/ui/dialogs",
 
     # To prevent circular GN dependencies, this target does not depend on
@@ -225,7 +224,6 @@ static_library("devtools") {
     "//components/services/app_service",
     "//components/sessions",
     "//components/signin/public/identity_manager",
-    "//components/sync/service",
     "//components/sync_preferences",
     "//components/tabs:public",
     "//components/web_modal",

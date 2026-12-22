@@ -142,13 +142,17 @@ def check_legacy_preferences(cache, seed=False):
         local = profile == "Default"
         expected_account = not local
         key = "enable_do_not_track"
+        legacy = {"transport_data_per_account": {"untouched": profile},
+                  "migrate_reading_list_from_local_to_account": True}
         if seed:
+            data.setdefault("sync", {}).update(legacy)
             data[key] = local
             account = data.setdefault("account_values", {})
             account[key] = expected_account
             account["host_sentinel"] = profile
             pref.write_text(json.dumps(data))
-        elif (data.get(key) is not local or
+        elif (any(data.get("sync", {}).get(k) != v for k, v in legacy.items()) or
+              data.get(key) is not local or
               data.get("account_values", {}).get(key) is not expected_account or
               data.get("account_values", {}).get("host_sentinel") != profile):
             raise AssertionError(f"changed local or account preferences in {profile}")

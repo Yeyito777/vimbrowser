@@ -56,7 +56,6 @@
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
-#include "chrome/browser/signin/signin_promo_util.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
 #include "chrome/browser/subscription_eligibility/subscription_eligibility_prefs.h"
 #include "chrome/browser/themes/theme_service.h"
@@ -131,13 +130,8 @@
 #include "components/site_engagement/content/site_engagement_service.h"
 #include "components/supervised_user/core/browser/supervised_user_preferences.h"
 #include "components/supervised_user/core/common/pref_names.h"
-#include "components/sync/base/pref_names.h"
-#include "components/sync/service/device_statistics_scheduler.h"
-#include "components/sync/service/glue/sync_transport_data_prefs.h"
 #include "components/sync/service/sync_prefs.h"
-#include "components/sync_device_info/device_info_prefs.h"
 #include "components/sync_preferences/cross_device_pref_tracker/prefs/cross_device_pref_registry.h"
-#include "components/sync_sessions/session_sync_prefs.h"
 #include "components/tpcd/metadata/browser/prefs.h"
 #include "components/tracing/common/pref_names.h"
 #include "components/unified_consent/pref_names.h"
@@ -1024,18 +1018,11 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // vimbrowser: SharingSyncPreference is not built; keep its prefs registered.
   registry->RegisterDictionaryPref(prefs::kSharingFCMRegistration);
   registry->RegisterDictionaryPref(prefs::kSharingLocalSharingInfo);
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  signin::AvatarButtonPromoManager::RegisterProfilePrefs(registry);
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
   SigninPrefs::RegisterProfilePrefs(registry);
   site_engagement::SiteEngagementService::RegisterProfilePrefs(registry);
   subscription_eligibility::prefs::RegisterProfilePrefs(registry);
   supervised_user::RegisterProfilePrefs(registry);
-  sync_sessions::SessionSyncPrefs::RegisterProfilePrefs(registry);
-  syncer::DeviceInfoPrefs::RegisterProfilePrefs(registry);
-  syncer::DeviceStatisticsScheduler::RegisterProfilePrefs(registry);
-  syncer::SyncPrefs::RegisterProfilePrefs(registry);
-  syncer::SyncTransportDataPrefs::RegisterProfilePrefs(registry);
+  syncer::RegisterSyncPolicyPrefs(registry);
   TemplateURLPrepopulateData::RegisterProfilePrefs(registry);
   tab_groups::prefs::RegisterProfilePrefs(registry);
   wallet::prefs::RegisterProfilePrefs(registry);

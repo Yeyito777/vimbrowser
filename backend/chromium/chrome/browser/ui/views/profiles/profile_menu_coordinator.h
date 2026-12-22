@@ -9,7 +9,6 @@
 
 #include "base/memory/raw_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "chrome/browser/signin/signin_promo_util.h"
 #include "ui/views/view_tracker.h"
 
 class BrowserWindowInterface;
@@ -43,14 +42,6 @@ class ProfileMenuCoordinator {
  private:
   BrowserWindowInterface* GetBrowser();
   Profile* GetProfile();
-
-  void ShowWithPromoResults(bool is_source_accelerator,
-                            bool from_avatar_promo
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-                            ,
-                            signin::ProfileMenuAvatarButtonPromoInfo promo_info
-#endif
-  );
 
   // TODO(crbug.com/425953501): Replace with `ToolbarButtonProvider` once this
   // bug is fixed.

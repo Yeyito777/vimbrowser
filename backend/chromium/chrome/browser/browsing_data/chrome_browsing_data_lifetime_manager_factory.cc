@@ -8,7 +8,6 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_lifetime_manager.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/sync/sync_service_factory.h"
 #include "content/public/browser/browser_context.h"
 // static
 ChromeBrowsingDataLifetimeManagerFactory*
@@ -36,7 +35,6 @@ ChromeBrowsingDataLifetimeManagerFactory::
               .WithAshInternals(ProfileSelection::kOwnInstance)
               .Build()) {
   DependsOn(ChromeBrowsingDataRemoverDelegateFactory::GetInstance());
-  DependsOn(SyncServiceFactory::GetInstance());
 }
 
 ChromeBrowsingDataLifetimeManagerFactory::

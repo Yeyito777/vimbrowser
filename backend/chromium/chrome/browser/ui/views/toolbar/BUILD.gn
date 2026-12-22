@@ -109,8 +109,6 @@ source_set("impl") {
     "//chrome/browser/profiles:profile_util",
     "//chrome/browser/search",
     "//chrome/browser/signin",
-    "//chrome/browser/sync",
-    "//chrome/browser/sync:factories",
     "//chrome/browser/themes",
     "//chrome/browser/ui:layout_constants",
     "//chrome/browser/ui:tab_search_feature",

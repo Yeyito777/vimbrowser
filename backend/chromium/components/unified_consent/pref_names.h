@@ -12,9 +12,6 @@ namespace unified_consent::prefs {
 
 // Boolean indicating whether anonymized URL-keyed data data collection (aka
 // "Make Searches and Browsing Better") is enabled.
-// NOTE: Instead of directly reading this pref, use
-// UrlKeyedDataCollectionConsentHelper::
-//     NewAnonymizedDataCollectionConsentHelper.
 extern const char kUrlKeyedAnonymizedDataCollectionEnabled[];
 
 }  // namespace unified_consent::prefs

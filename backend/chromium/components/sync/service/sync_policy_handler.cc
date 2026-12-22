@@ -13,7 +13,6 @@
 #include "components/policy/policy_constants.h"
 #include "components/prefs/pref_value_map.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/sync/base/features.h"
 #include "components/sync/base/pref_names.h"
 #include "components/sync/base/user_selectable_type.h"
 #include "components/sync/service/sync_prefs.h"
@@ -25,25 +24,22 @@ void DisableSyncType(const std::string& type_name, PrefValueMap* prefs) {
   std::optional<UserSelectableType> type =
       GetUserSelectableTypeFromString(type_name);
   if (type.has_value()) {
-    syncer::SyncPrefs::SetTypeDisabledByPolicy(prefs, *type);
+    DisableSyncTypeByPolicy(prefs, *type);
 
     // The autofill policy also controls payments.
     if (*type == UserSelectableType::kAutofill) {
-      syncer::SyncPrefs::SetTypeDisabledByPolicy(prefs,
-                                                 UserSelectableType::kPayments);
+      DisableSyncTypeByPolicy(prefs, UserSelectableType::kPayments);
     }
 
     // If tabs are disabled, also disable saved tab groups, and vice-versa.
     if (*type == UserSelectableType::kTabs) {
-      syncer::SyncPrefs::SetTypeDisabledByPolicy(
+      DisableSyncTypeByPolicy(
           prefs, UserSelectableType::kSavedTabGroups);
     }
     if (*type == UserSelectableType::kSavedTabGroups) {
-      syncer::SyncPrefs::SetTypeDisabledByPolicy(prefs,
-                                                 UserSelectableType::kTabs);
+      DisableSyncTypeByPolicy(prefs, UserSelectableType::kTabs);
     }
   }
-
 }
 
 }  // namespace

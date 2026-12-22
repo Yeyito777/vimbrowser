@@ -227,7 +227,6 @@ static_library("ui") {
     "//chrome/browser/site_protection",
     "//chrome/browser/status_icons",
     "//chrome/browser/storage_access_api",
-    "//chrome/browser/sync",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
     "//chrome/browser/ui/browser_window",
@@ -251,8 +250,6 @@ static_library("ui") {
     "//chrome/browser/ui/profiles:impl",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
-    "//chrome/browser/ui/sync",
-    "//chrome/browser/ui/sync:impl",
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
     "//chrome/browser/ui/toolbar",
@@ -339,7 +336,6 @@ static_library("ui") {
     "//components/profile_metrics",
     "//components/proxy_config",
     "//components/query_parser",
-    "//components/reading_list/core",
     "//components/renderer_context_menu",
     "//components/resources",
     "//components/safe_browsing/content/browser",
@@ -373,9 +369,8 @@ static_library("ui") {
     "//components/startup_metric_utils",
     "//components/strings",
     "//components/supervised_user/core/browser",
-    "//components/sync",
+    "//components/sync/base",
     "//components/sync_preferences",
-    "//components/sync_sessions",
     "//components/tab_groups",
     "//components/tracing:tracing_config",
     "//components/undo",
@@ -486,7 +481,6 @@ static_library("ui") {
     "//chrome/browser/search",
 
     # TODO(crbug.com/344921703): Remove circular dependencies.
-    "//chrome/browser/sync",
 
     # TODO(crbug.com/353284909): Remove this circular dependency.
     "//chrome/browser/media/webrtc",
@@ -620,10 +614,8 @@ static_library("ui") {
     "webui/settings/site_settings_helper.h",
     "webui/side_panel/bookmarks/bookmarks_page_handler.h",
     "webui/side_panel/comments/comments_page_handler.h",
-    "webui/side_panel/reading_list/reading_list_page_handler.h",
     "webui/tab_search/tab_search_prefs.cc",
     "webui/tab_search/tab_search_prefs.h",
-    "webui/tab_search/tab_search_sync_handler.h",
     "webui/theme_colors_source_manager.cc",
     "webui/theme_colors_source_manager.h",
     "webui/theme_colors_source_manager_factory.cc",
@@ -680,7 +672,6 @@ static_library("ui") {
     "//chrome/browser/media/prefs",
     "//chrome/browser/metrics/desktop_session_duration",
     "//chrome/browser/new_tab_page/chrome_colors",
-    "//chrome/browser/reading_list",
     "//chrome/browser/regional_capabilities",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/smart_card",
@@ -879,7 +870,6 @@ static_library("ui") {
 
     # TODO(crbug.com/432421124): Remove when the following headers aren't included
     # or get componentized: c/b/ui/browser_dialogs.h, browser_navigation.h, browser.h.
-    "//chrome/browser/ui/sync:impl",
 
     # TODO(crbug.com/438226511): Remove this circular dependency when the following headers
     # get componentized:
@@ -1002,7 +992,6 @@ static_library("ui") {
       "views/media_preview/scroll_media_preview.h",
       "views/profiles/badged_profile_photo.cc",
       "views/profiles/badged_profile_photo.h",
-      "views/profiles/profile_menu_view.h",
       "views/profiles/profile_picker_view_stubs.cc",
       "webui/profile_helper.h",
     ]
@@ -2079,7 +2068,7 @@ static_library("ui_public_dependencies") {
     "//components/enterprise/buildflags",
     "//components/paint_preview/buildflags",
     "//components/safe_browsing:buildflags",
-    "//components/sync",
+    "//components/sync/base",
     "//content/public/browser",
     "//mojo/public/cpp/bindings",
     "//services/webnn/public/cpp",

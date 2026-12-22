@@ -43,7 +43,7 @@ void WebAppUserInstallPolicyHandler::ApplyPolicySettings(
 
   if (!policy_value) {
     // Disable app sync if user install is disabled - by policy design.
-    syncer::SyncPrefs::SetTypeDisabledByPolicy(
+    syncer::DisableSyncTypeByPolicy(
         prefs, syncer::UserSelectableType::kApps);
   }
 }
