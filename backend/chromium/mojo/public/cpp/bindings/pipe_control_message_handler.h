@@ -5,7 +5,7 @@
 #ifndef MOJO_PUBLIC_CPP_BINDINGS_PIPE_CONTROL_MESSAGE_HANDLER_H_
 #define MOJO_PUBLIC_CPP_BINDINGS_PIPE_CONTROL_MESSAGE_HANDLER_H_
 
-#include <string>
+#include <optional>
 
 #include "base/compiler_specific.h"
 #include "base/component_export.h"
@@ -20,18 +20,16 @@ class PipeControlMessageHandlerDelegate;
 class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) PipeControlMessageHandler
     : public MessageReceiver {
  public:
+  // The primary interface name, if present, has static lifetime.
   explicit PipeControlMessageHandler(
-      PipeControlMessageHandlerDelegate* delegate);
+      PipeControlMessageHandlerDelegate* delegate,
+      const char* primary_interface_name = nullptr);
 
   PipeControlMessageHandler(const PipeControlMessageHandler&) = delete;
   PipeControlMessageHandler& operator=(const PipeControlMessageHandler&) =
       delete;
 
   ~PipeControlMessageHandler() override;
-
-  // Sets the description for this handler. Used only when reporting validation
-  // errors.
-  void SetDescription(const std::string& description);
 
   // NOTE: |message| must have passed message header validation.
   static bool IsPipeControlMessage(const Message* message);
@@ -55,7 +53,7 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) PipeControlMessageHandler
   bool Validate(Message* message);
   bool RunOrClosePipe(Message* message);
 
-  std::string description_;
+  const char* const primary_interface_name_;
   const raw_ptr<PipeControlMessageHandlerDelegate> delegate_;
 };
 

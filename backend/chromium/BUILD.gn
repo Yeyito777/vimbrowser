@@ -18,3 +18,29 @@ group("vimbrowser") {
     ]
   }
 }
+
+# Opt in with --root-pattern=//:vimbrowser_mojo_check. The production root
+# never pulls this executable or its dependencies into the shipping library.
+executable("vimbrowser_mojo_check") {
+  testonly = true
+  sources = [ "vimbrowser_mojo_check.cc" ]
+
+  # The shell never binds this interface. If the shipping graph omits its
+  # generated implementation, link those files only into this test program.
+  if (vimbrowser_drop_link_dead_sources) {
+    sources += filter_include(
+            [
+              "$root_gen_dir/mojo/public/mojom/base/binder.mojom.cc",
+              "$root_gen_dir/mojo/public/mojom/base/binder.mojom-shared.cc",
+            ],
+            vimbrowser_link_dead_sources)
+  }
+  deps = [
+    "//base",
+    "//mojo/core/embedder",
+    "//mojo/public/c/system",
+    "//mojo/public/cpp/bindings",
+    "//mojo/public/cpp/system",
+    "//mojo/public/mojom/base",
+  ]
+}

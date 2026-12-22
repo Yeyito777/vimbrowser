@@ -116,15 +116,8 @@ bool IsValidMessageHeader(const internal::MessageHeader* header,
 
 }  // namespace
 
-MessageHeaderValidator::MessageHeaderValidator()
-    : MessageHeaderValidator("MessageHeaderValidator") {}
-
-MessageHeaderValidator::MessageHeaderValidator(const std::string& description)
-    : description_(description) {}
-
-void MessageHeaderValidator::SetDescription(const std::string& description) {
-  description_ = description;
-}
+MessageHeaderValidator::MessageHeaderValidator(const char* interface_name)
+    : interface_name_(interface_name) {}
 
 bool MessageHeaderValidator::Accept(Message* message) {
   // Don't bother validating unserialized message headers.
@@ -136,7 +129,7 @@ bool MessageHeaderValidator::Accept(Message* message) {
   // don't expect any in the header, even if |message| contains handles.
   internal::ValidationContext validation_context(
       message->data(), message->data_num_bytes(), 0, 0, message,
-      description_.c_str());
+      interface_name_, 0, internal::ValidationContext::kMessageHeaderValidator);
 
   if (!internal::ValidateStructHeaderAndClaimMemory(message->data(),
                                                     &validation_context)) {

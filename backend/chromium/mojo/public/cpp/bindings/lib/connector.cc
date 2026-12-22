@@ -19,7 +19,6 @@
 #include "base/notreached.h"
 #include "base/run_loop.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_util.h"
 #include "base/synchronization/lock.h"
 #include "base/task/current_thread.h"
 #include "base/task/sequenced_task_runner.h"
@@ -152,12 +151,9 @@ Connector::Connector(ScopedMessagePipeHandle message_pipe,
       outgoing_serialization_mode_(g_default_outgoing_serialization_mode),
       incoming_serialization_mode_(g_default_incoming_serialization_mode),
       interface_name_(interface_name),
-      header_validator_(
-          base::JoinString({interface_name ? interface_name : "Generic",
-                            "MessageHeaderValidator"},
-                           "")) {
+      header_validator_(interface_name ? interface_name : "Generic") {
   if (config == MULTI_THREADED_SEND) {
-    lock_.emplace();
+    lock_ = std::make_unique<base::Lock>();
   }
 
 #if defined(ENABLE_IPC_FUZZER)
@@ -220,7 +216,7 @@ ScopedMessagePipeHandle Connector::PassMessagePipe() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   CancelWait();
-  internal::MayAutoLock locker(&lock_);
+  internal::MayAutoLock locker(lock_.get());
   ScopedMessagePipeHandle message_pipe = std::move(message_pipe_);
   weak_factory_.InvalidateWeakPtrs();
   sync_handle_watcher_callback_count_ = 0;
@@ -328,7 +324,7 @@ MojoResult Connector::AcceptAndGetResult(Message* message) {
     return MOJO_RESULT_UNKNOWN;
   }
 
-  internal::MayAutoLock locker(&lock_);
+  internal::MayAutoLock locker(lock_.get());
 
   if (!message_pipe_.is_valid() || drop_writes_) {
     return MOJO_RESULT_OK;
@@ -349,7 +345,7 @@ MojoResult Connector::AcceptAndGetResult(Message* message) {
     // yet.
     DCHECK_EQ(outgoing_serialization_mode_, OutgoingSerializationMode::kLazy);
     if (!peer_remoteness_tracker_ && task_runner_) {
-      peer_remoteness_tracker_.emplace(
+      peer_remoteness_tracker_ = std::make_unique<HandleSignalTracker>(
           message_pipe_.get(), MOJO_HANDLE_SIGNAL_PEER_REMOTE, task_runner_);
     }
   }
@@ -686,7 +682,7 @@ void Connector::HandleError(bool force_pipe_reset, bool force_async_handler) {
 
   if (force_pipe_reset) {
     CancelWait();
-    internal::MayAutoLock locker(&lock_);
+    internal::MayAutoLock locker(lock_.get());
     message_pipe_.reset();
     MessagePipe dummy_pipe;
     message_pipe_ = std::move(dummy_pipe.handle0);

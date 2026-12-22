@@ -6,7 +6,11 @@
 #define MOJO_CORE_IPCZ_DRIVER_MOJO_TRAP_H_
 
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
+#include <utility>
+#include <vector>
 
 #include "base/containers/flat_map.h"
 #include "base/containers/span.h"
@@ -82,7 +86,10 @@ class MojoTrap : public Object<MojoTrap> {
 
   // Condition variable used to wait for any other thread to finish dispatching
   // events so that another thread may dipatch its own.
-  base::ConditionVariable dispatching_condition_ GUARDED_BY(lock_){&lock_};
+  // Only a concurrent dispatcher needs the wait primitive. Once created
+  // it lives until trap destruction, as individual waits release lock_.
+  std::unique_ptr<base::ConditionVariable> dispatching_condition_
+      GUARDED_BY(lock_);
 
   // The current number of waiters on |dispatching_condition_|.
   uint32_t waiters_ GUARDED_BY(lock_) = 0;
@@ -91,7 +98,13 @@ class MojoTrap : public Object<MojoTrap> {
   // this trap, if any.
   std::optional<base::PlatformThreadRef> dispatching_thread_ GUARDED_BY(lock_);
 
-  using TriggerMap = base::flat_map<uintptr_t, scoped_refptr<Trigger>>;
+  // A SimpleWatcher watches one handle. Keep that trigger inline while
+  // retaining the ordered map and round-robin behavior for larger traps.
+  using TriggerMap = base::flat_map<
+      uintptr_t,
+      scoped_refptr<Trigger>,
+      std::less<>,
+      absl::InlinedVector<std::pair<uintptr_t, scoped_refptr<Trigger>>, 1>>;
   TriggerMap triggers_ GUARDED_BY(lock_);
 
   // Trigger prioritization proceeds in a round-robin fashion across consecutive
@@ -116,7 +129,8 @@ class MojoTrap : public Object<MojoTrap> {
     scoped_refptr<Trigger> trigger;
     MojoTrapEvent event;
   };
-  absl::InlinedVector<PendingEvent, 4> pending_mojo_events_ GUARDED_BY(lock_);
+  // The ordinary, non-reentrant path has no queued events.
+  std::vector<PendingEvent> pending_mojo_events_ GUARDED_BY(lock_);
 
   bool armed_ GUARDED_BY(lock_) = false;
 };

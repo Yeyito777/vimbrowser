@@ -18,7 +18,6 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/strings/string_util.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/types/pass_key.h"
@@ -176,7 +175,7 @@ class MultiplexRouter::InterfaceEndpoint
     EnsureSyncWatcherExists();
 
     {
-      MayAutoLock locker(&router_->lock_);
+      MayAutoLock locker(router_->lock_.get());
       // If the peer is already closed, this could hang. To make sure the watch
       // terminates immediately, signal the event. Additionally don't go through
       // `SignalSyncMessageEvent()`, since sync_message_event_signaled_ might be
@@ -198,7 +197,7 @@ class MultiplexRouter::InterfaceEndpoint
 
   void RegisterExternalSyncWaiter(uint64_t request_id) override {
     DCHECK(task_runner_->RunsTasksInCurrentSequence());
-    MayAutoLock locker(&router_->lock_);
+    MayAutoLock locker(router_->lock_.get());
     requests_with_external_sync_waiter_.insert(request_id);
   }
 
@@ -215,7 +214,7 @@ class MultiplexRouter::InterfaceEndpoint
     DCHECK(task_runner_->RunsTasksInCurrentSequence());
     scoped_refptr<MultiplexRouter> router_protector(router_);
 
-    MayAutoLock locker(&router_->lock_);
+    MayAutoLock locker(router_->lock_.get());
     scoped_refptr<InterfaceEndpoint> self_protector(this);
 
     bool more_to_process = router_->ProcessFirstSyncMessageForEndpoint(id_);
@@ -240,7 +239,7 @@ class MultiplexRouter::InterfaceEndpoint
       return;
     }
 
-    MayAutoLock locker(&router_->lock_);
+    MayAutoLock locker(router_->lock_.get());
     sync_watcher_ =
         std::make_unique<SequenceLocalSyncEventWatcher>(base::BindRepeating(
             &InterfaceEndpoint::OnSyncEventSignaled, base::Unretained(this)));
@@ -419,18 +418,13 @@ MultiplexRouter::MultiplexRouter(
                  config == MULTI_INTERFACE ? Connector::MULTI_THREADED_SEND
                                            : Connector::SINGLE_THREADED_SEND,
                  primary_interface_name),
-      control_message_handler_(this),
+      control_message_handler_(this, primary_interface_name),
       control_message_proxy_(&connector_) {
   if (config_ == MULTI_INTERFACE) {
-    lock_.emplace();
+    lock_ = std::make_unique<base::Lock>();
   }
 
   connector_.set_incoming_receiver(&dispatcher_);
-
-  if (primary_interface_name) {
-    control_message_handler_.SetDescription(base::JoinString(
-        {primary_interface_name, "[primary] PipeControlMessageHandler"}, " "));
-  }
 }
 
 void MultiplexRouter::StartReceiving() {
@@ -451,7 +445,7 @@ void MultiplexRouter::StartReceiving() {
 }
 
 MultiplexRouter::~MultiplexRouter() {
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
 
   being_destructed_ = true;
 
@@ -477,7 +471,7 @@ InterfaceId MultiplexRouter::AssociateInterface(
 
   uint32_t id = 0;
   {
-    MayAutoLock locker(&lock_);
+    MayAutoLock locker(lock_.get());
     do {
       if (next_interface_id_value_ >= kInterfaceIdNamespaceMask) {
         next_interface_id_value_ = 1;
@@ -503,7 +497,7 @@ InterfaceId MultiplexRouter::AssociateInterface(
     // The peer handle of |handle_to_send|, which is supposed to join this
     // associated group, has been closed.
     {
-      MayAutoLock locker(&lock_);
+      MayAutoLock locker(lock_.get());
       InterfaceEndpoint* endpoint = FindEndpoint(id);
       if (endpoint) {
         UpdateEndpointStateMayRemove(endpoint, ENDPOINT_CLOSED);
@@ -522,7 +516,7 @@ ScopedInterfaceEndpointHandle MultiplexRouter::CreateLocalEndpointHandle(
     return ScopedInterfaceEndpointHandle();
   }
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   bool inserted = false;
   InterfaceEndpoint* endpoint = FindOrInsertEndpoint(id, &inserted);
   if (inserted) {
@@ -546,7 +540,7 @@ void MultiplexRouter::CloseEndpointHandle(
     return;
   }
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   DCHECK(endpoints_.contains(id));
   InterfaceEndpoint* endpoint = endpoints_[id].get();
   DCHECK(!endpoint->client());
@@ -554,7 +548,7 @@ void MultiplexRouter::CloseEndpointHandle(
   UpdateEndpointStateMayRemove(endpoint, ENDPOINT_CLOSED);
 
   if (!IsPrimaryInterfaceId(id) || reason) {
-    MayAutoUnlock unlocker(&lock_);
+    MayAutoUnlock unlocker(lock_.get());
     control_message_proxy_.NotifyPeerEndpointClosed(id, reason);
   }
 
@@ -571,7 +565,7 @@ void MultiplexRouter::NotifyLocalEndpointOfPeerClosure(InterfaceId id) {
   }
   OnPeerAssociatedEndpointClosed(id, std::nullopt);
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   ProcessTasks(NO_DIRECT_CLIENT_CALLS, nullptr);
 }
 
@@ -584,7 +578,7 @@ InterfaceEndpointController* MultiplexRouter::AttachEndpointClient(
   DCHECK(IsValidInterfaceId(id));
   DCHECK(client);
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   DCHECK(endpoints_.contains(id));
 
   InterfaceEndpoint* endpoint = endpoints_[id].get();
@@ -604,7 +598,7 @@ void MultiplexRouter::DetachEndpointClient(
 
   DCHECK(IsValidInterfaceId(id));
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   DCHECK(endpoints_.contains(id));
 
   InterfaceEndpoint* endpoint = endpoints_[id].get();
@@ -622,7 +616,7 @@ void MultiplexRouter::RaiseError() {
 }
 
 bool MultiplexRouter::PrefersSerializedMessages() {
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   return connector_.PrefersSerializedMessages();
 }
 
@@ -650,14 +644,14 @@ void MultiplexRouter::ResumeIncomingMethodCallProcessing() {
   // In that case we ignore the caller, except to subsequently allow implicit
   // resume once the pending flush operation is finished.
   if (active_flush_pipe_) {
-    MayAutoLock locker(&lock_);
+    MayAutoLock locker(lock_.get());
     must_resume_manually_ = false;
     return;
   }
 
   connector_.ResumeIncomingMethodCallProcessing();
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   paused_ = false;
   must_resume_manually_ = false;
 
@@ -683,7 +677,7 @@ void MultiplexRouter::PausePeerUntilFlushCompletes(PendingFlush flush) {
 
 bool MultiplexRouter::HasAssociatedEndpoints() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
 
   if (endpoints_.size() > 1) {
     return true;
@@ -701,7 +695,7 @@ void MultiplexRouter::EnableBatchDispatch() {
 
 void MultiplexRouter::EnableTestingMode() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
 
   testing_mode_ = true;
   connector_.set_enforce_errors_from_incoming_receiver(false);
@@ -757,7 +751,7 @@ bool MultiplexRouter::Accept(Message* message) {
   }
 
   scoped_refptr<MultiplexRouter> protector(this);
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
 
   DCHECK(!paused_);
 
@@ -831,7 +825,7 @@ bool MultiplexRouter::Accept(Message* message) {
 bool MultiplexRouter::OnPeerAssociatedEndpointClosed(
     InterfaceId id,
     const std::optional<DisconnectReason>& reason) {
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   InterfaceEndpoint* endpoint = FindEndpoint(id);
 
   if (!endpoint) {
@@ -875,8 +869,8 @@ bool MultiplexRouter::WaitForFlushToComplete(ScopedMessagePipeHandle pipe) {
     return false;
   }
 
-  flush_pipe_watcher_.emplace(FROM_HERE, SimpleWatcher::ArmingPolicy::MANUAL,
-                              task_runner_);
+  flush_pipe_watcher_ = std::make_unique<SimpleWatcher>(
+      FROM_HERE, SimpleWatcher::ArmingPolicy::MANUAL, task_runner_);
   flush_pipe_watcher_->Watch(
       pipe.get(), MOJO_HANDLE_SIGNAL_PEER_CLOSED,
       MOJO_TRIGGER_CONDITION_SIGNALS_SATISFIED,
@@ -897,7 +891,7 @@ void MultiplexRouter::OnPipeConnectionError(bool force_async_dispatch) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   scoped_refptr<MultiplexRouter> protector(this);
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
 
   encountered_error_ = true;
 
@@ -956,7 +950,7 @@ void MultiplexRouter::PauseInternal(bool must_resume_manually) {
 
   connector_.PauseIncomingMethodCallProcessing();
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
 
   paused_ = true;
   for (auto& entry : endpoints_) {
@@ -987,7 +981,7 @@ bool MultiplexRouter::ExclusiveSyncWaitForReply(InterfaceId interface_id,
       return false;
     }
 
-    MayAutoLock locker(&lock_);
+    MayAutoLock locker(lock_.get());
     if (!FindEndpoint(interface_id)) {
       exclusive_sync_wait_.reset();
       return false;
@@ -1121,7 +1115,7 @@ bool MultiplexRouter::ProcessNotifyErrorTask(
     //
     // It is safe to call into |client| without the lock. Because |client| is
     // always accessed on the same sequence, including DetachEndpointClient().
-    MayAutoUnlock unlocker(&lock_);
+    MayAutoUnlock unlocker(lock_.get());
     client->NotifyError(disconnect_reason, endpoint->error_result());
   }
   return true;
@@ -1148,7 +1142,7 @@ bool MultiplexRouter::ProcessIncomingMessage(
     bool result = false;
 
     {
-      MayAutoUnlock unlocker(&lock_);
+      MayAutoUnlock unlocker(lock_.get());
       Message tmp_message =
           message_wrapper->DeserializeEndpointHandlesAndTake();
       result = !tmp_message.IsNull() &&
@@ -1207,7 +1201,7 @@ bool MultiplexRouter::ProcessIncomingMessage(
     //
     // It is safe to call into |client| without the lock. Because |client| is
     // always accessed on the same sequence, including DetachEndpointClient().
-    MayAutoUnlock unlocker(&lock_);
+    MayAutoUnlock unlocker(lock_.get());
     Message tmp_message = message_wrapper->DeserializeEndpointHandlesAndTake();
     result =
         !tmp_message.IsNull() && client->HandleIncomingMessage(&tmp_message);
@@ -1236,7 +1230,7 @@ void MultiplexRouter::MaybePostToProcessTasks(
 void MultiplexRouter::LockAndCallProcessTasks() {
   // There is no need to hold a ref to this class in this case because this is
   // always called from a bound callback, which holds a ref.
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   posted_to_process_tasks_ = false;
   scoped_refptr<base::SequencedTaskRunner> runner(
       std::move(posted_to_task_runner_));
@@ -1316,7 +1310,7 @@ bool MultiplexRouter::InsertEndpointsForMessage(const Message& message) {
 
   const uint32_t* ids = message.payload_interface_ids();
 
-  MayAutoLock locker(&lock_);
+  MayAutoLock locker(lock_.get());
   for (uint32_t i = 0; i < num_ids; ++i) {
     // Message header validation already ensures that the IDs are valid and not
     // the primary ID.
@@ -1365,7 +1359,7 @@ void MultiplexRouter::CloseEndpointsForMessage(const Message& message) {
     }
 
     UpdateEndpointStateMayRemove(endpoint, ENDPOINT_CLOSED);
-    MayAutoUnlock unlocker(&lock_);
+    MayAutoUnlock unlocker(lock_.get());
     control_message_proxy_.NotifyPeerEndpointClosed(UNSAFE_TODO(ids[i]),
                                                     std::nullopt);
   }
