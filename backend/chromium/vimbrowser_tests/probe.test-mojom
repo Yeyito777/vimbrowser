@@ -1,0 +1,9 @@
+// Copyright 2026 The vimbrowser Authors. All rights reserved.
+module vimbrowser.mojom;
+
+// No registration in the browser or renderer. The probe connects its own pipes.
+interface Probe {
+  Send(string name, handle<message_pipe> attachment);
+  [Sync] Echo(uint32 value) => (uint32 result);
+  Delay(uint32 value) => (uint32 result);
+};

@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <thread>
 #include <utility>
@@ -21,6 +22,7 @@
 #include "base/run_loop.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_executor.h"
+#include "base/threading/thread.h"
 #include "base/time/time.h"
 #include "mojo/core/embedder/embedder.h"
 #include "mojo/public/c/system/functions.h"
@@ -30,8 +32,11 @@
 #include "mojo/public/cpp/bindings/pending_flush.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
+#include "mojo/public/cpp/bindings/self_owned_receiver.h"
+#include "mojo/public/cpp/bindings/shared_remote.h"
+#include "mojo/public/cpp/bindings/sync_call_restrictions.h"
 #include "mojo/public/cpp/system/message_pipe.h"
-#include "mojo/public/mojom/base/binder.mojom.h"
+#include "vimbrowser_tests/probe.test-mojom.h"
 
 namespace {
 
@@ -105,15 +110,165 @@ void CheckCancellations(bool nested) {
   }
 }
 
-class Sink final : public mojo_base::mojom::Binder {
+using Probe = vimbrowser::mojom::Probe;
+class Sink final : public Probe {
  public:
-  void Bind(mojo::GenericPendingReceiver receiver) override {
-    CHECK(receiver.is_valid());
-    seen.push_back(receiver.interface_name().value());
+  void Send(const std::string& name,
+            mojo::ScopedMessagePipeHandle attachment) override {
+    CHECK(attachment.is_valid());
+    seen.push_back(name);
   }
 
+  void Echo(uint32_t value, EchoCallback reply) override {
+    if (self_owned && value == UINT32_MAX) {
+      // Simulate a peer going away while the calling thread is blocked.
+      self_owned->Close();
+      return;
+    }
+    if (reply_first) {
+      std::move(reply).Run(value);
+    }
+    if (on_echo) {
+      on_echo.Run(value);
+    }
+    if (reply) {
+      std::move(reply).Run(value);
+    }
+  }
+
+  void Delay(uint32_t value, DelayCallback reply) override {
+    replies.push_back(base::BindOnce(std::move(reply), value));
+  }
+
+  mojo::SelfOwnedReceiverRef<Probe> self_owned;
+  bool reply_first = false;
+  base::RepeatingCallback<void(uint32_t)> on_echo;
+  std::vector<base::OnceClosure> replies;
   std::vector<std::string> seen;
 };
+
+void CheckReplies() {
+  mojo::ScopedAllowSyncCallForTesting allow_sync;
+  Sink target;
+  mojo::Remote<Probe> remote;
+  mojo::Receiver<Probe> receiver(&target, remote.BindNewPipeAndPassReceiver());
+
+  // Deliver responses in the opposite order to their requests.
+  std::vector<uint32_t> received;
+  for (uint32_t i = 0; i < 128; ++i) {
+    remote->Delay(i, base::BindOnce(
+                         [](std::vector<uint32_t>* out, uint32_t expected,
+                            uint32_t value) {
+                           CHECK_EQ(expected, value);
+                           out->push_back(value);
+                         },
+                         base::Unretained(&received), i));
+  }
+  base::RunLoop().RunUntilIdle();
+  CHECK_EQ(target.replies.size(), 128u);
+  while (!target.replies.empty()) {
+    std::move(target.replies.back()).Run();
+    target.replies.pop_back();
+  }
+  base::RunLoop().RunUntilIdle();
+  CHECK_EQ(received.size(), 128u);
+  CHECK_EQ(received.front(), 127u);
+  CHECK_EQ(received.back(), 0u);
+
+  // Each handler opens a nested synchronous wait on the same endpoint.
+  target.on_echo = base::BindRepeating(
+      [](mojo::Remote<Probe>* caller, uint32_t value) {
+        if (value == 0)
+          return;
+        uint32_t nested = 0;
+        CHECK((*caller)->Echo(value - 1, &nested));
+        CHECK_EQ(value - 1, nested);
+      },
+      base::Unretained(&remote));
+  uint32_t result = 0;
+  CHECK(remote->Echo(9, &result));
+  CHECK_EQ(result, 9u);
+  // Reply to the outermost request first. The nested SyncWatch has to
+  // deliver older replies to the right waiter without unwinding early.
+  target.reply_first = true;
+  CHECK(remote->Echo(13, &result));
+  CHECK_EQ(result, 13u);
+  target.on_echo.Reset();
+
+  // Closing the receiver should release callbacks for unanswered requests,
+  // even when the disconnect handler destroys their original endpoint.
+  auto owner = std::make_shared<int>(0);
+  std::weak_ptr<int> observer = owner;
+  remote->Delay(9, base::BindOnce(
+                       [](std::shared_ptr<int>, uint32_t) { CHECK(false); },
+                       std::move(owner)));
+  base::RunLoop().RunUntilIdle();
+  CHECK(!observer.expired());
+  CHECK_EQ(target.replies.size(), 1u);
+
+  // Replacing a disconnect handler must destroy the previous callback. A
+  // callback can reset the remote, including the endpoint dispatching it.
+  remote.set_disconnect_handler(base::BindOnce([] { CHECK(false); }));
+  base::RunLoop loop;
+  remote.set_disconnect_with_reason_handler(base::BindOnce(
+      [](mojo::Remote<Probe>* caller, base::OnceClosure quit, uint32_t code,
+         const std::string& reason) {
+        CHECK_EQ(code, 42u);
+        CHECK_EQ(reason, "test");
+        caller->reset();
+        std::move(quit).Run();
+      },
+      base::Unretained(&remote), loop.QuitClosure()));
+  receiver.ResetWithReason(42, "test");
+  loop.Run();
+  CHECK(observer.expired());
+  std::move(target.replies.back()).Run();
+  target.replies.clear();
+  base::RunLoop().RunUntilIdle();
+
+  receiver.Bind(remote.BindNewPipeAndPassReceiver());
+  base::RunLoop final_disconnect;
+  remote.set_disconnect_with_reason_and_result_handler(base::BindOnce(
+      [](base::OnceClosure quit, uint32_t code, const std::string& reason,
+         MojoResult) {
+        CHECK_EQ(code, 0u);
+        CHECK(reason.empty());
+        std::move(quit).Run();
+      },
+      final_disconnect.QuitClosure()));
+  receiver.reset();
+  final_disconnect.Run();
+}
+
+void CheckSharedRemote() {
+  // A calling thread blocks for a normal sync response, but SharedRemote's
+  // binding sequence records and processes it as an asynchronous response.
+  mojo::ScopedAllowSyncCallForTesting allow_sync;
+  base::Thread service("echo");
+  base::Thread binding("binding");
+  CHECK(service.Start());
+  CHECK(binding.Start());
+  mojo::PendingRemote<Probe> client;
+  service.task_runner()->PostTask(
+      FROM_HERE, base::BindOnce(
+                     [](mojo::PendingReceiver<Probe> receiver) {
+                       auto sink = std::make_unique<Sink>();
+                       auto* impl = sink.get();
+                       impl->self_owned = mojo::MakeSelfOwnedReceiver(
+                           std::move(sink), std::move(receiver));
+                     },
+                     client.InitWithNewPipeAndPassReceiver()));
+  mojo::SharedRemote<Probe> remote(std::move(client), binding.task_runner());
+  uint32_t result = 0;
+  for (uint32_t i = 1; i <= 100; ++i) {
+    CHECK(remote->Echo(i, &result));
+    CHECK_EQ(result, i);
+  }
+  CHECK(!remote->Echo(UINT32_MAX, &result));
+  remote.reset();
+  binding.Stop();
+  service.Stop();
+}
 
 void CheckDescriptions() {
   using Context = mojo::internal::ValidationContext;
@@ -132,15 +287,13 @@ void CheckDescriptions() {
 
 void CheckFlushAndIdle() {
   Sink target;
-  mojo::Remote<mojo_base::mojom::Binder> a;
-  mojo::Remote<mojo_base::mojom::Binder> b;
-  mojo::Receiver<mojo_base::mojom::Binder> first(
-      &target, a.BindNewPipeAndPassReceiver());
-  mojo::Receiver<mojo_base::mojom::Binder> second(
-      &target, b.BindNewPipeAndPassReceiver());
+  mojo::Remote<Probe> a;
+  mojo::Remote<Probe> b;
+  mojo::Receiver<Probe> first(&target, a.BindNewPipeAndPassReceiver());
+  mojo::Receiver<Probe> second(&target, b.BindNewPipeAndPassReceiver());
   auto send = [](auto& remote, const char* name) {
     mojo::MessagePipe pipe;
-    remote->Bind(mojo::GenericPendingReceiver(name, std::move(pipe.handle0)));
+    remote->Send(name, std::move(pipe.handle0));
   };
   mojo::AsyncFlusher flusher;
   b.PauseReceiverUntilFlushCompletes(mojo::PendingFlush(&flusher));
@@ -185,8 +338,10 @@ int main(int argc, char** argv) {
     CheckCancellations(false);
     CheckDescriptions();
     CheckFlushAndIdle();
+    CheckReplies();
   }
   base::RunLoop().RunUntilIdle();
+  CheckSharedRemote();
   mojo::core::ShutDown();
   std::puts(
       "PASS trap ordering, concurrent cancellation, async flush, idle, "

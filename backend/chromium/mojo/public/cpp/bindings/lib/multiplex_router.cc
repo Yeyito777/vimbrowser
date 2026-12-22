@@ -112,6 +112,9 @@ class MultiplexRouter::InterfaceEndpoint
     DCHECK(client_);
     DCHECK(!closed_);
 
+    // These request IDs belong to this client, never to a subsequent
+    // binding of the same endpoint. Detach under the registration lock.
+    requests_with_external_sync_waiter_.clear();
     task_runner_ = nullptr;
     client_ = nullptr;
     sync_watcher_.reset();
