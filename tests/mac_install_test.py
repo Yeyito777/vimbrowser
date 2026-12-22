@@ -20,7 +20,8 @@ class InstallTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.home = Path(tmp.name) / "private home"
+        # macOS exposes /var through /private/var. Match the installer's real paths.
+        self.home = Path(tmp.name).resolve() / "private home"
         self.staged = self.home / "my build/vimbrowser.app"
         self.dest = self.home / "Applications/vimbrowser.app"
         self.cli = self.home / ".local/bin/vimbrowser-ipc"
