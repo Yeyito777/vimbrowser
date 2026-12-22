@@ -81,14 +81,12 @@ mac-build:
 	cmake --build "$(MAC_BUILD_DIR)" -j$(JOBS)
 
 mac-install: mac-build
-	mkdir -p "$(dir $(MAC_INSTALL_APP))" "$(dir $(INSTALL_BIN))"
-	@if [ -e "$(MAC_INSTALL_APP)" ]; then \
-		mkdir -p "$(HOME)/.Trash"; \
-		backup="$(HOME)/.Trash/vimbrowser.app.pre-install.$$(date +%Y%m%d-%H%M%S).$$$$"; \
-		mv "$(MAC_INSTALL_APP)" "$$backup"; \
-		echo "moved previous app to $$backup"; \
-	fi
-	ditto "$(MAC_APP)" "$(MAC_INSTALL_APP)"
+	python3 scripts/install-mac-app-when-stopped.py --copy \
+	  --staged-app "$(MAC_APP)" --destination "$(MAC_INSTALL_APP)" \
+	  --ipc-binary "$(abspath $(MAC_BUILD_DIR))/Release/vimbrowser-ipc" \
+	  --ipc-destination "$(INSTALL_IPC_BIN)" \
+	  --screenshot-destination "$(INSTALL_IPC_SCREENSHOT_BIN)"
+	mkdir -p "$$(dirname "$(INSTALL_BIN)")"
 	printf '%s\n' '#!/usr/bin/env bash' \
 	  'set -euo pipefail' \
 	  'log_dir="$${XDG_CACHE_HOME:-$$HOME/.cache}/vimbrowser"' \
@@ -96,13 +94,6 @@ mac-install: mac-build
 	  'mkdir -p "$$log_dir" "$$profile_dir"' \
 	  'exec "$(MAC_INSTALL_APP)/Contents/MacOS/vimbrowser" --profile-dir="$$profile_dir" "$$@" >> "$$log_dir/vimbrowser.log" 2>&1' > "$(INSTALL_BIN)"
 	chmod +x "$(INSTALL_BIN)"
-	cp "$(abspath $(MAC_BUILD_DIR))/Release/vimbrowser-ipc" "$(INSTALL_IPC_BIN)"
-	cp scripts/vimbrowser-ipc "$(INSTALL_IPC_SCREENSHOT_BIN)"
-	chmod +x "$(INSTALL_IPC_BIN)" "$(INSTALL_IPC_SCREENSHOT_BIN)"
-	@if [ -x /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister ]; then \
-	  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$(MAC_INSTALL_APP)"; \
-	fi
-	@echo 'installed $(MAC_INSTALL_APP)'
 	@echo 'installed $(INSTALL_BIN) and $(INSTALL_IPC_BIN)'
 
 install-wrapper:

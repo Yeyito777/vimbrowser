@@ -61,9 +61,10 @@ normal browsing.
 
 ## Safe installation while the old app is running
 
-Stage a complete signed bundle outside the running app. Do not overwrite or
-rename the running bundle: future helper launches/resource loads could otherwise
-mix versions. After the **user** quits, run:
+Stage a complete signed bundle outside the running app. Overwriting or
+renaming a running bundle can cause helper processes to load resources from
+another version. Keep the generated `vimbrowser-ipc-screenshot` helper beside
+`vimbrowser-ipc`. After the **user** quits, run the installer.
 
 ```sh
 python3 scripts/install-mac-app-when-stopped.py \
@@ -71,10 +72,12 @@ python3 scripts/install-mac-app-when-stopped.py \
   --ipc-binary build-mac.noindex/Release/vimbrowser-ipc
 ```
 
-The installer refuses while any executable under the old bundle is running.
-It verifies the staged arm64 signature, moves the old bundle into a timestamped
-hidden rollback directory, installs the staged bundle by rename, and registers
-it without launching anything. It never stops applications or changes profiles.
+The installer checks for running processes before verifying the signed arm64
+bundle and again immediately before replacement. It keeps the previous app
+in a timestamped hidden rollback directory. A failed rename restores the
+old bundle and client files. Use `--copy` to leave the input bundle in place,
+as `make mac-install` does. The installer never launches or stops applications
+and leaves profiles alone.
 Before upgrading the old URL-only-state version, retain the named-context tab
 metadata and reopen those tabs in their original named contexts after relaunch
 (or migrate the records while stopped). Existing context storage stays on disk.
