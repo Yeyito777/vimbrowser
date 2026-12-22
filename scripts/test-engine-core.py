@@ -29,6 +29,8 @@ for the dashboard and nested subgrid tests. The latter test checks weak
 references and DOM counts after GC and records the renderer footprint after
 every removal cycle. Use --grid-names for a separate invalidation check
 against a fresh placement after changing only inherited named areas.
+For textflow, --reflow-cycles 15 records 30 alternating widths. Compare
+complete narrow/wide cycles to avoid mixing different timing distributions.
 
   xvfb-run -a python3 scripts/test-engine-core.py build-source/Release --population mixed --rows 100000
 """
@@ -491,9 +493,11 @@ def test(ws, args, env, browser_pid):
                         sample['geometry'] = metrics
                     out[f'reinsert{cycle}'] = sample
         if kind == 'textflow':
-            times, metrics = js('reflow()')
+            times, metrics = js(f'reflow({args.reflow_cycles})')
             out['reflow'] = snapshot(True)
             out['reflow']['resize_ms'] = statistics.median(times)
+            out['reflow']['resize_samples_ms'] = times
+            out['reflow']['resize_cycle_ms'] = sum(times) / args.reflow_cycles
             out['reflow']['geometry'] = metrics
             metrics = js('shapedGraphics()')
             out['graphics'] = snapshot(True)
@@ -637,6 +641,7 @@ def main():
     parser.add_argument('release', type=Path)
     parser.add_argument('--compare', type=Path)
     parser.add_argument('--rows', type=int, default=5000)
+    parser.add_argument('--reflow-cycles', type=int, default=3)
     parser.add_argument('--frames', type=int, default=64)
     parser.add_argument('--documents', type=int, default=1000)
     mode = parser.add_mutually_exclusive_group()
@@ -650,6 +655,8 @@ def main():
         'bare', 'text', 'class', 'pair', 'mixed', 'inbox', 'textflow',
         'gridcards', 'widegrid', 'subgrid'))
     args = parser.parse_args()
+    if args.reflow_cycles < 3:
+        parser.error('--reflow-cycles must be at least 3 to verify layout stability')
     if args.rows < 1:
         parser.error('--rows must be positive')
     if args.shader_cycle and args.rows < 2:

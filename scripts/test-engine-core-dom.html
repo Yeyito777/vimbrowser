@@ -149,9 +149,9 @@ function textFlow(n) {
   return performance.now() - start;
 }
 
-function reflow() {
+function reflow(cycles) {
   const metrics = [], times = [];
-  for (const width of [330,560,330,560,330,560]) {
+  for (const width of Array(cycles).fill([330,560]).flat()) {
     const t = performance.now();
     app.style.width = width + 'px';
     const height = app.offsetHeight;
