@@ -61,7 +61,7 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/base/data_url.h"
 #include "net/http/http_request_headers.h"
-#include "net/url_request/url_request_job.h"
+#include "net/url_request/compute_referrer.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/web_audio_source_provider_impl.h"
 #include "third_party/blink/public/platform/web_content_decryption_module.h"
@@ -2400,7 +2400,7 @@ void WebMediaPlayerImpl::StartPipeline() {
   base::flat_map<std::string, std::string> headers;
   // Referer is the right spelling of the HTTP header, not Referrer.
   headers[net::HttpRequestHeaders::kReferer] =
-      net::URLRequestJob::ComputeReferrerForPolicy(
+      net::ComputeReferrerForPolicy(
           frame_->GetDocument().GetReferrerPolicy(),
           GURL(frame_->GetDocument().OutgoingReferrer().Utf8()),
           demuxer_manager_->LoadedUrl())

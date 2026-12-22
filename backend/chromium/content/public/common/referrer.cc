@@ -13,7 +13,7 @@
 #include "content/public/common/content_switches.h"
 #include "mojo/public/cpp/bindings/enum_utils.h"
 #include "net/base/features.h"
-#include "net/url_request/url_request_job.h"
+#include "net/url_request/compute_referrer.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/mojom/referrer_policy.mojom-shared.h"
@@ -46,7 +46,7 @@ blink::mojom::ReferrerPtr Referrer::SanitizeForRequest(
   DCHECK_NE(effective_policy, network::mojom::ReferrerPolicy::kDefault);
 
   return blink::mojom::Referrer::New(
-      net::URLRequestJob::ComputeReferrerForPolicy(
+      net::ComputeReferrerForPolicy(
           ReferrerPolicyForUrlRequest(effective_policy),
           referrer.url /* original_referrer */, request /* destination */),
       effective_policy);

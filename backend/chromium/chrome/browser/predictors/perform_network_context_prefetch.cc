@@ -26,8 +26,8 @@
 #include "net/cookies/site_for_cookies.h"
 #include "net/http/http_util.h"
 #include "net/http/structured_headers.h"
+#include "net/url_request/compute_referrer.h"
 #include "net/url_request/referrer_policy.h"
-#include "net/url_request/url_request_job.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/mojom/attribution.mojom.h"
@@ -65,7 +65,7 @@ const std::string SerializeHeaderString(const T& value) {
 // Currently assumes the policy is
 // REDUCE_GRANULARITY_ON_TRANSITION_CROSS_ORIGIN.
 GURL CalculateReferrer(const GURL& page, const GURL& url) {
-  return net::URLRequestJob::ComputeReferrerForPolicy(
+  return net::ComputeReferrerForPolicy(
       net::ReferrerPolicy::REDUCE_GRANULARITY_ON_TRANSITION_CROSS_ORIGIN, page,
       url);
 }

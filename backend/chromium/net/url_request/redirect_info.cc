@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 #include "net/url_request/redirect_info.h"
+#include "net/url_request/compute_referrer.h"
 
 #include <string_view>
 
@@ -11,7 +12,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
-#include "net/url_request/url_request_job.h"
 
 namespace net {
 
@@ -119,9 +119,8 @@ RedirectInfo RedirectInfo::ComputeRedirectInfo(
 
   // Alter the referrer if redirecting cross-origin (especially HTTP->HTTPS).
   redirect_info.new_referrer =
-      URLRequestJob::ComputeReferrerForPolicy(redirect_info.new_referrer_policy,
-                                              GURL(original_referrer),
-                                              redirect_info.new_url)
+      ComputeReferrerForPolicy(redirect_info.new_referrer_policy,
+                               GURL(original_referrer), redirect_info.new_url)
           .spec();
 
   return redirect_info;

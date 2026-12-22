@@ -228,7 +228,7 @@ rust_static_library("xml_ffi") {
 }
 
 # Layout and paint use the same document and layout declarations throughout.
-# Keep the rest of core independent of changes to these large headers.
+# Keep the rest of core independent of changes to LayoutObject.
 _rendering_sources = rebase_path(blink_core_sources_layout, "", "layout") +
                      rebase_path(blink_core_sources_paint, "", "paint")
 if (vimbrowser_use_engine_pch) {
@@ -461,6 +461,7 @@ component("core") {
   ]
 
   if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//third_party/blink/renderer/core/dom/document.h"
     deps += [ ":core_rendering" ]
     allow_circular_includes_from += [ ":core_rendering" ]
   }

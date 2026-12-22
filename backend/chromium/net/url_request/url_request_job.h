@@ -28,7 +28,6 @@
 #include "net/http/http_raw_request_headers.h"
 #include "net/http/http_response_headers.h"
 #include "net/socket/connection_attempts.h"
-#include "net/url_request/referrer_policy.h"
 #include "net/url_request/url_request.h"
 #include "url/gurl.h"
 
@@ -278,20 +277,6 @@ class NET_EXPORT URLRequestJob {
   // dictionary for this request.
   virtual void SetSharedDictionaryGetter(
       SharedDictionaryGetter dictionary_getter) {}
-
-  // Given |policy|, |original_referrer|, and |destination|, returns the
-  // referrer URL mandated by |request|'s referrer policy.
-  //
-  // If |same_origin_out_for_metrics| is non-null, saves to
-  // |*same_origin_out_for_metrics| whether |original_referrer| and
-  // |destination| are cross-origin.
-  // (This allows reporting in a UMA whether the request is same-origin, without
-  // recomputing that information.)
-  static GURL ComputeReferrerForPolicy(
-      ReferrerPolicy policy,
-      const GURL& original_referrer,
-      const GURL& destination,
-      bool* same_origin_out_for_metrics = nullptr);
 
  protected:
   // Notifies the job that we are connected.

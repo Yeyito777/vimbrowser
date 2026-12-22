@@ -537,7 +537,7 @@ void URLRequestHttpJob::OnGotFirstPartySetMetadata(
   GURL referrer(request_->referrer());
 
   // Our consumer should have made sure that this is a safe referrer (e.g. via
-  // URLRequestJob::ComputeReferrerForPolicy).
+  // ComputeReferrerForPolicy).
   if (referrer.is_valid()) {
     std::string referer_value = referrer.spec();
     request_info_.extra_headers.SetHeader(HttpRequestHeaders::kReferer,
