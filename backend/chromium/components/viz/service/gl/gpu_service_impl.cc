@@ -35,7 +35,6 @@
 #include "components/viz/common/features.h"
 #include "components/viz/common/resources/peak_gpu_memory_tracker_util.h"
 #include "components/viz/service/gl/gpu_log_message_manager.h"
-#include "gpu/command_buffer/service/dawn_caching_interface.h"
 #include "gpu/command_buffer/service/gpu_switches.h"
 #include "gpu/command_buffer/service/scheduler.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
@@ -87,6 +86,10 @@
 
 #if BUILDFLAG(IS_APPLE)
 #include "ui/base/cocoa/quartz_util.h"
+#endif
+
+#if BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/dawn_caching_interface.h"
 #endif
 
 #if BUILDFLAG(SKIA_USE_DAWN)
