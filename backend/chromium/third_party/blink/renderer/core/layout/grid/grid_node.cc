@@ -50,6 +50,15 @@ GridItems GridNode::ConstructGridItems(
     grid_items.ReserveInitialCapacity(
         cached_placement_data->grid_item_positions.size());
 
+    if (*must_invalidate_placement_cache) {
+      // An ancestor may have changed only its named lines or areas. The new
+      // placement can then differ even though the track geometry in this
+      // subgrid's constraint space is identical. Skip the stale fragment as
+      // well as the placement, including intermediate subgrids on the path.
+      layout_grid->SetShouldSkipLayoutCache(true);
+      layout_grid->SetSubgridMinMaxSizesCacheDirty(true);
+    }
+
     if (*must_invalidate_placement_cache ||
         line_resolver != cached_placement_data->line_resolver) {
       // We need to recompute grid item placement if the automatic column/row
