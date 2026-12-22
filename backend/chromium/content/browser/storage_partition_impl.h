@@ -11,6 +11,7 @@
 #include <set>
 #include <string>
 
+#include "base/callback_list.h"
 #include "base/containers/flat_map.h"
 #include "base/dcheck_is_on.h"
 #include "base/files/file_path.h"
@@ -229,6 +230,11 @@ class CONTENT_EXPORT StoragePartitionImpl
       base::OnceClosure callback) override;
   void Flush() override;
   void ResetURLLoaderFactories() override;
+
+  // UI sequence. Sent after an explicit reset or after replacing a lost
+  // NetworkContext. Subscribers still build their own document-bound pipes.
+  base::CallbackListSubscription OnURLLoaderFactoriesReset(
+      base::RepeatingClosure callback);
   void AddObserver(DataRemovalObserver* observer) override;
   void RemoveObserver(DataRemovalObserver* observer) override;
   void FlushNetworkInterfaceForTesting() override;

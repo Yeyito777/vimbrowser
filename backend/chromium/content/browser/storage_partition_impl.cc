@@ -1090,6 +1090,7 @@ class StoragePartitionImpl::ServiceWorkerDeviceBoundSessionAccessObserver
 
 struct StoragePartitionImpl::NetworkContextOwner {
   mojo::Remote<network::mojom::NetworkContext> network_context;
+  base::RepeatingClosureList factory_reset_callbacks;
 };
 
 StoragePartitionImpl::StoragePartitionImpl(
@@ -3080,12 +3081,20 @@ void StoragePartitionImpl::Flush() {
   }
 }
 
+base::CallbackListSubscription StoragePartitionImpl::OnURLLoaderFactoriesReset(
+    base::RepeatingClosure callback) {
+  DCHECK_CURRENTLY_ON(BrowserThread::UI);
+  return network_context_owner_->factory_reset_callbacks.Add(std::move(callback));
+}
+
 void StoragePartitionImpl::ResetURLLoaderFactories() {
   CHECK(initialized_);
   GetNetworkContext()->ResetURLLoaderFactories();
   shared_url_loader_factory_for_browser_process_->factory()->Reset();
   shared_url_loader_factory_for_browser_process_->factory_for_io_thread()
       ->Reset();
+  // Replacement factories follow ResetURLLoaderFactories on the same pipe.
+  network_context_owner_->factory_reset_callbacks.Notify();
 }
 
 void StoragePartitionImpl::AddObserver(DataRemovalObserver* observer) {
@@ -3340,6 +3349,8 @@ void StoragePartitionImpl::InitNetworkContext() {
     }
   }
 
+  const bool replacing_context =
+      network_context_owner_->network_context.is_bound();
   network_context_owner_->network_context.reset();
   CreateNetworkContextInNetworkService(
       network_context_owner_->network_context.BindNewPipeAndPassReceiver(),
@@ -3367,6 +3378,12 @@ void StoragePartitionImpl::InitNetworkContext() {
       network_context_client_receiver_.BindNewPipeAndPassRemote());
   network_context_owner_->network_context.set_disconnect_handler(base::BindOnce(
       &StoragePartitionImpl::InitNetworkContext, weak_factory_.GetWeakPtr()));
+
+  // Notify only after restoring network restrictions and attaching the
+  // client. A failed reconstruction during shutdown returns above.
+  if (replacing_context) {
+    network_context_owner_->factory_reset_callbacks.Notify();
+  }
 }
 
 network::mojom::URLLoaderFactoryParamsPtr

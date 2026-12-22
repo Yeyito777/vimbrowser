@@ -7966,11 +7966,11 @@ void RenderFrameHostImpl::ViewSource() {
 void RenderFrameHostImpl::FlushNetworkAndNavigationInterfacesForTesting(
     bool do_nothing_if_no_network_service_connection) {
   if (do_nothing_if_no_network_service_connection &&
-      !network_service_disconnect_handler_holder_) {
+      !factory_reset_subscription_) {
     return;
   }
-  DCHECK(network_service_disconnect_handler_holder_);
-  network_service_disconnect_handler_holder_.FlushForTesting();  // IN-TEST
+  DCHECK(factory_reset_subscription_);
+  GetStoragePartition()->FlushNetworkInterfaceForTesting();  // IN-TEST
 
   DCHECK(IsRenderFrameLive());
   DCHECK(frame_);
@@ -8009,7 +8009,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   //    (exposed via //content/public) is called on a frame that doesn't
   //    actually use a NetworkService-backed URLLoaderFactory.  This means
   //    that CreateNetworkServiceDefaultFactoryAndObserve sets up
-  //    `network_service_disconnect_handler_holder_`, but
+  //    `factory_reset_subscription_`, but
   //    `recreate_default_url_loader_factory_after_network_service_crash_` is
   //    false.
   if (!recreate_default_url_loader_factory_after_network_service_crash_ &&
@@ -8030,8 +8030,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   mojo::PendingRemote<network::mojom::URLLoaderFactory> default_factory_remote;
   bool bypass_redirect_checks = false;
   if (recreate_default_url_loader_factory_after_network_service_crash_) {
-    DCHECK(!IsOutOfProcessNetworkService() ||
-           network_service_disconnect_handler_holder_.is_bound());
+    DCHECK(!IsOutOfProcessNetworkService() || factory_reset_subscription_);
     bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
         CreateURLLoaderFactoryParamsForMainWorld(
             subresource_loader_factories_config,
@@ -13875,32 +13874,11 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
   bool bypass_redirect_checks = CreateNetworkServiceDefaultFactoryInternal(
       std::move(params), ukm_source_id, std::move(default_factory_receiver));
 
-  // Add a disconnect handler when Network Service is running
-  // out-of-process.
-  if (IsOutOfProcessNetworkService() &&
-      (!network_service_disconnect_handler_holder_ ||
-       !network_service_disconnect_handler_holder_.is_connected())) {
-    network_service_disconnect_handler_holder_.reset();
-    StoragePartition* storage_partition = GetStoragePartition();
-    network::mojom::URLLoaderFactoryParamsPtr monitoring_factory_params =
-        network::mojom::URLLoaderFactoryParams::New();
-    monitoring_factory_params->process_id =
-        ToOriginatingProcessId(GetProcess()->GetID());
-    monitoring_factory_params->debug_tag = "RFHI - monitoring_factory_params";
-
-    // This factory should never be used to issue actual requests (i.e. it
-    // should only be used to monitor for Network Service crashes).  Below is an
-    // attempt to enforce that the factory cannot be used in practice.
-    monitoring_factory_params->request_initiator_origin_lock =
-        url::Origin::Create(
-            GURL("https://monitoring.url.loader.factory.invalid"));
-
-    storage_partition->GetNetworkContext()->CreateURLLoaderFactory(
-        network_service_disconnect_handler_holder_.BindNewPipeAndPassReceiver(),
-        std::move(monitoring_factory_params));
-    network_service_disconnect_handler_holder_.set_disconnect_handler(
-        base::BindOnce(&RenderFrameHostImpl::UpdateSubresourceLoaderFactories,
-                       weak_ptr_factory_.GetWeakPtr()));
+  if (IsOutOfProcessNetworkService() && !factory_reset_subscription_) {
+    factory_reset_subscription_ =
+        GetStoragePartition()->OnURLLoaderFactoriesReset(base::BindRepeating(
+            &RenderFrameHostImpl::UpdateSubresourceLoaderFactories,
+            weak_ptr_factory_.GetWeakPtr()));
   }
   return bypass_redirect_checks;
 }
