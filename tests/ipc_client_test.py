@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check native and fallback client framing against a private echo socket."""
 import base64
+import json
 import os
 from pathlib import Path
 import socket
@@ -9,7 +10,7 @@ import sys
 import tempfile
 
 
-def check(client, args, expected):
+def check(client, args, expected, response=b"complete\n", *, success=True):
     with tempfile.TemporaryDirectory(prefix="vb-ipc-", dir="/tmp") as temp:
         path = temp + "/s"
         with socket.socket(socket.AF_UNIX) as listener:
@@ -29,12 +30,40 @@ def check(client, args, expected):
                                 break
                             line += part
                         assert line == expected, (client, len(line), line[:96])
-                        conn.sendall(b"complete\n")
+                        conn.sendall(response)
                     out, err = proc.communicate(timeout=5)
-                    assert proc.returncode == 0 and out == b"complete\n", (out, err)
+                    assert proc.returncode == (0 if success else 1), (client, args[:2], err[:100])
+                    if response == b"complete\n":
+                        assert out == response, (out, err)
+                    return out, err
                 finally:
                     if proc.poll() is None:
                         proc.kill()
+
+
+def screenshots(client):
+    image = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 3000
+    encoded = base64.b64encode(image).decode()
+    meta = {"tabid": 17, "url": 'https://example.test/雪?x=,"data":"not-an-image"',
+            "mime_type": "image/png", "encoding": "base64"}
+    reply = json.dumps(dict(meta, data=encoded), ensure_ascii=False,
+                       separators=(",", ":")).encode() + b"\n"
+    args = ["screenshot", "17"]
+    wire = b"screenshot 17\n"
+    assert check(client, args, wire, reply) == (image, b"")
+    assert check(client, [*args, "--json"], wire, reply) == (reply, b"")
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "a b" / "test.png"
+        out, err = check(client, [*args, "-o", str(path)], wire, reply)
+        assert not err and json.loads(out) == dict(meta, path=str(path), bytes=len(image))
+        assert path.read_bytes() == image
+    # Older senders can escape the data or put it before the metadata.
+    assert check(client, args, wire, b'{"data": "\\/w==", "tabid":17}\n') == (b"\xff", b"")
+    error = b"ERR screenshot failed or document changed\n"
+    assert check(client, args, wire, error, success=False) == (b"", error)
+    assert check(client, args + ["--json"], wire, error, success=False) == (error, b"")
+    out, err = check(client, args, wire, b'{"tabid":17,"data":"!!"}\n', success=False)
+    assert not out and b"invalid screenshot response" in err
 
 
 def main():
@@ -46,7 +75,8 @@ def main():
             payload = base64.b64encode(source.encode()) + b"\n"
             check(client, ["js", "17", source], b"js-base64 17 " + payload)
             check(client, ["frame-js 17 node-23 " + source], b"frame-js-base64 17 node-23 " + payload)
-        print("PASS", Path(client).name, "single line, JS, CRLF, UTF-8 and split read")
+        screenshots(client)
+        print("PASS", Path(client).name, "framing, split reads and PNG, metadata and JSON output")
 
 
 if __name__ == "__main__":

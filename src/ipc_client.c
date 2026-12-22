@@ -1,7 +1,5 @@
 #include <errno.h>
 #include <fcntl.h>
-#include <libgen.h>
-#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stddef.h>
@@ -12,37 +10,24 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-#ifndef VIMBROWSER_SOURCE_DIR
-#define VIMBROWSER_SOURCE_DIR "."
-#endif
-
-static bool executable_exists(const char* path) {
-  return path && access(path, X_OK) == 0;
-}
-
+// A path invocation uses the matching helper in the same directory. A
+// bare command finds both executables on PATH, including on another host.
 static void exec_screenshot_helper(char** argv) {
-  char self_dir_buf[4096];
-  char helper_path[4096];
-  if (argv[0] && strlen(argv[0]) < sizeof(self_dir_buf)) {
-    strcpy(self_dir_buf, argv[0]);
-    char* dir = dirname(self_dir_buf);
-    if (dir) {
-      snprintf(helper_path, sizeof(helper_path), "%s/vimbrowser-ipc-screenshot", dir);
-      if (executable_exists(helper_path)) {
-        execv(helper_path, argv);
-        fprintf(stderr, "vimbrowser-ipc: exec %s: %s\n", helper_path, strerror(errno));
+  char helper[4096];
+  const char* slash = strrchr(argv[0], '/');
+  if (slash) {
+    const size_t dir_len = slash - argv[0] + 1;
+    static const char name[] = "vimbrowser-ipc-screenshot";
+    if (dir_len <= sizeof(helper) - sizeof(name)) {
+      memcpy(helper, argv[0], dir_len);
+      memcpy(helper + dir_len, name, sizeof(name));
+      execv(helper, argv);
+      if (errno != ENOENT) {
+        fprintf(stderr, "vimbrowser-ipc: exec %s: %s\n", helper, strerror(errno));
         exit(1);
       }
     }
   }
-
-  snprintf(helper_path, sizeof(helper_path), "%s/scripts/vimbrowser-ipc-screenshot", VIMBROWSER_SOURCE_DIR);
-  if (executable_exists(helper_path)) {
-    execv(helper_path, argv);
-    fprintf(stderr, "vimbrowser-ipc: exec %s: %s\n", helper_path, strerror(errno));
-    exit(1);
-  }
-
   execvp("vimbrowser-ipc-screenshot", argv);
   fprintf(stderr, "vimbrowser-ipc: exec vimbrowser-ipc-screenshot: %s\n", strerror(errno));
   exit(1);

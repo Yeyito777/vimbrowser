@@ -1,31 +1,77 @@
 #!/usr/bin/perl
-
-if (@ARGV && $ARGV[0] eq "screenshot") {
-    my $helper = $0;
-    $helper =~ s{/[^/]*$}{/vimbrowser-ipc-screenshot};
-    $helper = "./vimbrowser-ipc-screenshot" if $helper eq $0;
-    exec $helper, @ARGV;
-    die "vimbrowser-ipc: exec $helper: $!\n";
-}
-
+use strict;
+use warnings;
 use Socket qw(AF_UNIX SOCK_STREAM sockaddr_un);
 
-my $path = exists $ENV{VIMBROWSER_IPC} && length $ENV{VIMBROWSER_IPC}
-    ? $ENV{VIMBROWSER_IPC}
-    : undef;
-if (!defined $path) {
-    if (exists $ENV{VIMBROWSER_PROFILE_DIR} && length $ENV{VIMBROWSER_PROFILE_DIR}) {
-        $path = "$ENV{VIMBROWSER_PROFILE_DIR}/ipc.sock";
-    } elsif (-e "/home/yeyito/.runtime/vimbrowser-yeyito/ipc.sock") {
-        $path = "/home/yeyito/.runtime/vimbrowser-yeyito/ipc.sock";
-    } elsif (exists $ENV{XDG_STATE_HOME} && length $ENV{XDG_STATE_HOME}) {
-        $path = "$ENV{XDG_STATE_HOME}/vimbrowser/ipc.sock";
-    } elsif (exists $ENV{HOME} && length $ENV{HOME}) {
-        $path = "$ENV{HOME}/.local/state/vimbrowser/ipc.sock";
-    } else {
-        $path = "/tmp/vimbrowser/ipc.sock";
+sub default_socket_path {
+    return "$ENV{VIMBROWSER_PROFILE_DIR}/ipc.sock"
+        if exists $ENV{VIMBROWSER_PROFILE_DIR} && length $ENV{VIMBROWSER_PROFILE_DIR};
+
+    my $wrapper_profile_socket = "/home/yeyito/.runtime/vimbrowser-yeyito/ipc.sock";
+    return $wrapper_profile_socket if -e $wrapper_profile_socket;
+
+    return "$ENV{XDG_STATE_HOME}/vimbrowser/ipc.sock"
+        if exists $ENV{XDG_STATE_HOME} && length $ENV{XDG_STATE_HOME};
+    return "$ENV{HOME}/.local/state/vimbrowser/ipc.sock"
+        if exists $ENV{HOME} && length $ENV{HOME};
+    return "/tmp/vimbrowser/ipc.sock";
+}
+
+sub socket_path {
+    return $ENV{VIMBROWSER_IPC}
+        if exists $ENV{VIMBROWSER_IPC} && length $ENV{VIMBROWSER_IPC};
+    return default_socket_path();
+}
+
+sub write_all {
+    my ($fh, $data) = @_;
+    my $offset = 0;
+    my $length = length($data);
+    while ($offset < $length) {
+        my $written = syswrite($fh, $data, $length - $offset, $offset);
+        die "vimbrowser-ipc: write: $!\n" unless $written;
+        $offset += $written;
     }
 }
+
+sub write_file {
+    my ($path, $data) = @_;
+    require File::Basename;
+    require File::Path;
+    my $dir = File::Basename::dirname($path);
+    File::Path::make_path($dir) if defined $dir && length $dir && $dir ne ".";
+    open(my $fh, ">:raw", $path) or die "vimbrowser-ipc: write $path: $!\n";
+    print {$fh} $data or die "vimbrowser-ipc: write $path: $!\n";
+    close($fh) or die "vimbrowser-ipc: write $path: $!\n";
+}
+
+my $screenshot = @ARGV && $ARGV[0] eq "screenshot";
+my $usage = "usage: vimbrowser-ipc screenshot <tabid> [-o path] [--json]\n";
+if (!$screenshot && $0 =~ m{(?:^|/)vimbrowser-ipc-screenshot\z}) {
+    print STDERR $usage;
+    exit 2;
+}
+my ($output_path, $json_response);
+if ($screenshot) {
+    my @args = (shift @ARGV);
+    while (@ARGV) {
+        my $arg = shift @ARGV;
+        if ($arg eq "-o" || $arg eq "--output") {
+            if (!@ARGV) {
+                print STDERR $usage;
+                exit 2;
+            }
+            $output_path = shift @ARGV;
+        } elsif ($arg eq "--json") {
+            $json_response = 1;
+        } else {
+            push @args, $arg;
+        }
+    }
+    @ARGV = @args;
+}
+
+my $path = socket_path();
 my $command = @ARGV == 1 ? $ARGV[0] : (@ARGV ? join(" ", @ARGV) : "status");
 if ($command =~ /[\r\n]/) {
     require MIME::Base64;
@@ -42,24 +88,80 @@ socket(my $sock, AF_UNIX, SOCK_STREAM, 0)
 connect($sock, sockaddr_un($path))
     or die "vimbrowser-ipc: connect $path: $!\n";
 
-my $request = "$command\n";
-my $offset = 0;
-while ($offset < length($request)) {
-    my $written = syswrite($sock, $request, length($request) - $offset, $offset);
-    die "vimbrowser-ipc: write: $!\n" unless defined $written;
-    $offset += $written;
-}
+write_all($sock, "$command\n");
 
+my $response = "";
 my $buffer;
 while (1) {
     my $read = sysread($sock, $buffer, 262144);
     die "vimbrowser-ipc: recv: $!\n" unless defined $read;
-    last if $read == 0;
-    $offset = 0;
-    while ($offset < $read) {
-        my $written = syswrite(STDOUT, $buffer, $read - $offset, $offset);
-        die "vimbrowser-ipc: write: $!\n" unless defined $written;
-        $offset += $written;
+    last unless $read;
+    if ($screenshot) {
+        $response .= $buffer;
+    } else {
+        write_all(\*STDOUT, $buffer);
     }
 }
+exit 0 unless $screenshot;
+
+if ($json_response) {
+    binmode STDOUT;
+    print STDOUT $response;
+    exit($response =~ /^ERR / ? 1 : 0);
+}
+if ($response =~ /^ERR /) {
+    print STDERR $response;
+    exit 1;
+}
+
+require JSON::PP;
+require MIME::Base64;
+my $payload;
+my $image;
+eval {
+    # ScreenshotRequest appends the unescaped base64 field last. Leave the
+    # small header to JSON::PP and decode the image directly. Other senders
+    # can still use any key order, whitespace or JSON escapes.
+    my $data;
+    my $header = $response;
+    if ($response =~ /,"data":"([A-Za-z0-9+\/=]*)"\}\s*\z/) {
+        $header = substr($response, 0, $-[0]) . "}";
+        $data = $1;
+    }
+    $payload = JSON::PP::decode_json($header);
+    die "missing metadata" unless ref($payload) eq "HASH";
+    my $field = delete $payload->{data};
+    $data //= $field;
+    die "missing data" unless defined $data && !ref($data);
+    die "invalid base64" if $data =~ /[^A-Za-z0-9+\/=\r\n]/;
+    $image = MIME::Base64::decode_base64($data);
+    1;
+} or do {
+    my $error = $@ || "unknown error";
+    chomp $error;
+    print STDERR "vimbrowser-ipc: invalid screenshot response: $error\n";
+    binmode STDERR;
+    print STDERR substr($response, 0, 4096);
+    exit 1;
+};
+
+if (defined $output_path) {
+    write_file($output_path, $image);
+    $payload->{path} = $output_path;
+    $payload->{bytes} = length($image);
+    print STDOUT JSON::PP->new->canonical(0)->utf8->encode($payload), "\n";
+    exit 0;
+}
+
+if (-t STDOUT) {
+    my $tmpdir = exists $ENV{TMPDIR} && length $ENV{TMPDIR} ? $ENV{TMPDIR} : "/tmp";
+    my $tabid = exists $payload->{tabid} ? $payload->{tabid} : "tab";
+    my $path_out = "$tmpdir/vimbrowser-screenshot-$tabid.png";
+    write_file($path_out, $image);
+    print STDOUT "$path_out\n";
+    exit 0;
+}
+
+binmode STDOUT;
+print STDOUT $image;
 exit 0;

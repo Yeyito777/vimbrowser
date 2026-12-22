@@ -58,10 +58,15 @@ def main():
     if args.ipc_binary:
         target = Path.home() / ".local/bin/vimbrowser-ipc"
         target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = target.with_name(f".vimbrowser-ipc-{os.getpid()}")
-        shutil.copy2(args.ipc_binary, temporary)
-        temporary.chmod(0o755)
-        temporary.replace(target)
+        helper = args.ipc_binary.with_name("vimbrowser-ipc-screenshot")
+        files = [(args.ipc_binary, target)]
+        if helper.is_file():
+            files.insert(0, (helper, target.with_name(helper.name)))
+        for source, dest in files:
+            temporary = dest.with_name(f".{dest.name}-{os.getpid()}")
+            shutil.copy2(source, temporary)
+            temporary.chmod(0o755)
+            temporary.replace(dest)
     register = Path("/System/Library/Frameworks/CoreServices.framework/Frameworks/"
                     "LaunchServices.framework/Support/lsregister")
     if register.exists():

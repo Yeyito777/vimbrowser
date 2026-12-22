@@ -281,6 +281,10 @@ endif()
 add_executable(vimbrowser-ipc
   src/ipc_client.c
 )
+# Keep the decoder next to the client even in a relocated build tree.
+file(GENERATE OUTPUT "$<TARGET_FILE_DIR:vimbrowser-ipc>/vimbrowser-ipc-screenshot"
+     INPUT "${CMAKE_CURRENT_SOURCE_DIR}/scripts/vimbrowser-ipc"
+     USE_SOURCE_PERMISSIONS)
 
 if(BUILD_TESTING)
   find_package(Threads REQUIRED)
@@ -319,9 +323,6 @@ if(BUILD_TESTING)
   endforeach()
 endif()
 
-target_compile_definitions(vimbrowser-ipc PRIVATE
-  VIMBROWSER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-)
-
 install(TARGETS vimbrowser RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 install(TARGETS vimbrowser-ipc RUNTIME DESTINATION bin)
+install(PROGRAMS scripts/vimbrowser-ipc DESTINATION bin RENAME vimbrowser-ipc-screenshot)

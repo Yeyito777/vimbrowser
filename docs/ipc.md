@@ -533,7 +533,10 @@ request fails. The raw IPC response contains a base64 PNG.
 {"tabid":1,"url":"https://example.com/","mime_type":"image/png","encoding":"base64","data":"..."}
 ```
 
-The `scripts/vimbrowser-ipc` helper decodes this command by default:
+The native client ships with `vimbrowser-ipc-screenshot` beside it. Keep
+the two files together when moving a build. Both the native client and the
+source script decode to PNG by default. Pass `--json` for the wire response
+or `-o` for a file and a metadata record.
 
 ```sh
 scripts/vimbrowser-ipc screenshot 1 > tab.png

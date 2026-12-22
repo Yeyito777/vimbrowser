@@ -97,7 +97,8 @@ mac-install: mac-build
 	  'exec "$(MAC_INSTALL_APP)/Contents/MacOS/vimbrowser" --profile-dir="$$profile_dir" "$$@" >> "$$log_dir/vimbrowser.log" 2>&1' > "$(INSTALL_BIN)"
 	chmod +x "$(INSTALL_BIN)"
 	cp "$(abspath $(MAC_BUILD_DIR))/Release/vimbrowser-ipc" "$(INSTALL_IPC_BIN)"
-	chmod +x "$(INSTALL_IPC_BIN)"
+	cp scripts/vimbrowser-ipc "$(INSTALL_IPC_SCREENSHOT_BIN)"
+	chmod +x "$(INSTALL_IPC_BIN)" "$(INSTALL_IPC_SCREENSHOT_BIN)"
 	@if [ -x /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister ]; then \
 	  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$(MAC_INSTALL_APP)"; \
 	fi
@@ -121,7 +122,7 @@ install-wrapper:
 	  rm -f $(INSTALL_IPC_BIN); \
 	  cp "$(abspath $(BUILD_DIR))/Release/vimbrowser-ipc" $(INSTALL_IPC_BIN); \
 	  chmod +x $(INSTALL_IPC_BIN); \
-	  cp scripts/vimbrowser-ipc-screenshot $(INSTALL_IPC_SCREENSHOT_BIN); \
+	  cp scripts/vimbrowser-ipc $(INSTALL_IPC_SCREENSHOT_BIN); \
 	  chmod +x $(INSTALL_IPC_SCREENSHOT_BIN); \
 	fi
 	mkdir -p $(dir $(INSTALL_XDG_BIN)) $(dir $(INSTALL_DESKTOP)) $(dir $(INSTALL_ICON))
