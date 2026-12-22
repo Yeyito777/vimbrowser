@@ -82,7 +82,11 @@ struct CORE_EXPORT GridRange {
   TrackSpanProperties properties;
 };
 
-using GridRangeVector = Vector<GridRange, 16>;
+// Every grid keeps two track collections after layout. Keep small grids
+// inline without reserving a large track list for every axis. Geometry and
+// indefinite indices include one extra entry for the initial grid line.
+inline constexpr wtf_size_t kInlineGridTracks = 4;
+using GridRangeVector = Vector<GridRange, kInlineGridTracks>;
 
 class CORE_EXPORT GridRangeBuilder {
   STACK_ALLOCATED();
@@ -234,10 +238,12 @@ class CORE_EXPORT GridLayoutTrackCollection : public GridTrackCollectionBase {
  protected:
   friend class GridLanesLayoutAlgorithmTest;
 
-  struct Baselines {
-    Vector<LayoutUnit, 16> major;
-    Vector<LayoutUnit, 16> minor;
+  struct BaselinePair {
+    LayoutUnit major;
+    LayoutUnit minor;
+    bool operator==(const BaselinePair&) const = default;
   };
+  using Baselines = Vector<BaselinePair, kInlineGridTracks>;
 
   explicit GridLayoutTrackCollection(GridTrackSizingDirection track_direction)
       : track_direction_(track_direction) {}
@@ -249,7 +255,7 @@ class CORE_EXPORT GridLayoutTrackCollection : public GridTrackCollectionBase {
   LayoutUnit gutter_size_;
   GridRangeVector ranges_;
   TrackSpanProperties properties_;
-  Vector<SetGeometry, 16> sets_geometry_;
+  Vector<SetGeometry, kInlineGridTracks + 1> sets_geometry_;
   GridTrackSizingDirection track_direction_;
 
   // Baselines are only created when there are items with baseline alignment.
@@ -277,7 +283,7 @@ class CORE_EXPORT GridLayoutTrackCollection : public GridTrackCollectionBase {
   //  (start: 5, end: 6) -> 100px
   //  (start: 3, end: 5) -> indefinite as:
   //      start <= last_indefinite_index[end]
-  Vector<wtf_size_t, 16> last_indefinite_index_;
+  Vector<wtf_size_t, kInlineGridTracks + 1> last_indefinite_index_;
 
   LayoutUnit accumulated_gutter_size_delta_;
   LayoutUnit accumulated_start_extra_margin_;
@@ -490,7 +496,7 @@ class CORE_EXPORT GridSizingTrackCollection final
   // A vector of every set element that compose the entire collection's ranges;
   // track definitions from the same set are stored in consecutive positions,
   // preserving the order in which the definitions appear in their range.
-  Vector<GridSet, 16> sets_;
+  Vector<GridSet, kInlineGridTracks> sets_;
 };
 
 template <>

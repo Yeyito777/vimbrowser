@@ -38,6 +38,10 @@ GridLineResolver::GridLineResolver(const ComputedStyle& parent_style,
       : row_auto_repetitions_ = auto_repetitions;
 }
 
+GridLineResolver::SubgridNames::SubgridNames(const ComputedStyle& style)
+    : explicit_columns(style.TemplateTracks(kForColumns).GetNamedGridLines()),
+      explicit_rows(style.TemplateTracks(kForRows).GetNamedGridLines()) {}
+
 GridLineResolver::GridLineResolver(const ComputedStyle& grid_style,
                                    const GridLineResolver& parent_line_resolver,
                                    GridArea subgrid_area,
@@ -45,11 +49,8 @@ GridLineResolver::GridLineResolver(const ComputedStyle& grid_style,
                                    wtf_size_t row_auto_repetitions)
     : style_(&grid_style),
       column_auto_repetitions_(column_auto_repetitions),
-      row_auto_repetitions_(row_auto_repetitions),
-      subgridded_columns_merged_explicit_grid_line_names_(
-          grid_style.TemplateTracks(kForColumns).GetNamedGridLines()),
-      subgridded_rows_merged_explicit_grid_line_names_(
-          grid_style.TemplateTracks(kForRows).GetNamedGridLines()) {
+      row_auto_repetitions_(row_auto_repetitions) {
+  auto names = base::MakeRefCounted<SubgridNames>(grid_style);
   const bool has_subgridded_columns =
       subgrid_area.columns.IsTranslatedDefinite();
   const bool has_subgridded_rows = subgrid_area.rows.IsTranslatedDefinite();
@@ -328,46 +329,44 @@ GridLineResolver::GridLineResolver(const ComputedStyle& grid_style,
     const auto track_direction_in_parent =
         is_parallel_to_parent ? kForColumns : kForRows;
     MergeNamedGridLinesWithParent(
-        *subgridded_columns_merged_explicit_grid_line_names_,
+        names->explicit_columns,
         parent_line_resolver.ExplicitNamedLinesMap(track_direction_in_parent),
         subgrid_area.columns, is_opposite_direction_to_parent);
     // TODO(kschmi): Also expand the subgrid's repeaters. Otherwise, we could
     // have issues with precedence.
     ExpandAutoRepeatTracksFromParent(
-        *subgridded_columns_merged_explicit_grid_line_names_,
+        names->explicit_columns,
         parent_line_resolver.AutoRepeatLineNamesMap(track_direction_in_parent),
         parent_line_resolver.ComputedGridTrackList(track_direction_in_parent),
         subgrid_area.columns,
         parent_line_resolver.AutoRepetitions(track_direction_in_parent),
-        is_opposite_direction_to_parent,
-        parent_line_resolver.IsSubgridded(track_direction_in_parent));
+        is_opposite_direction_to_parent, parent_line_resolver.IsSubgridded());
   }
   if (has_subgridded_rows) {
     const auto track_direction_in_parent =
         is_parallel_to_parent ? kForRows : kForColumns;
     MergeNamedGridLinesWithParent(
-        *subgridded_rows_merged_explicit_grid_line_names_,
+        names->explicit_rows,
         parent_line_resolver.ExplicitNamedLinesMap(track_direction_in_parent),
         subgrid_area.rows, is_opposite_direction_to_parent);
     // Expand auto repeaters from the parent into the named line map.
     // TODO(kschmi): Also expand the subgrid's repeaters. Otherwise, we could
     // have issues with precedence.
     ExpandAutoRepeatTracksFromParent(
-        *subgridded_rows_merged_explicit_grid_line_names_,
+        names->explicit_rows,
         parent_line_resolver.AutoRepeatLineNamesMap(track_direction_in_parent),
         parent_line_resolver.ComputedGridTrackList(track_direction_in_parent),
         subgrid_area.rows,
         parent_line_resolver.AutoRepetitions(track_direction_in_parent),
-        is_opposite_direction_to_parent,
-        parent_line_resolver.IsSubgridded(track_direction_in_parent));
+        is_opposite_direction_to_parent, parent_line_resolver.IsSubgridded());
   }
 
   // If the subgrid has grid areas defined, create a merged grid areas map and
   // copy the map from style object, clamping values to the subgrid's range.
   // `is_parallel_to_parent` doesn't apply, since no parent grid is involved.
   if (grid_style.GridTemplateAreas()) {
-    subgrid_merged_named_areas_.emplace();
-    ClampSubgridAreas(*subgrid_merged_named_areas_,
+    names->areas.emplace();
+    ClampSubgridAreas(*names->areas,
                       grid_style.GridTemplateAreas()->named_areas,
                       subgrid_area);
   }
@@ -377,28 +376,28 @@ GridLineResolver::GridLineResolver(const ComputedStyle& grid_style,
     // If the subgrid doesn't have any grid areas defined, emplace an empty one.
     // We still need to call `MergeAndClampGridAreasWithParent` to copy and
     // clamp the parent's map to the subgrid range.
-    if (!subgrid_merged_named_areas_) {
-      subgrid_merged_named_areas_.emplace();
+    if (!names->areas) {
+      names->areas.emplace();
     }
-    MergeAndClampGridAreasWithParent(*subgrid_merged_named_areas_,
-                                     *parent_areas, subgrid_area,
+    MergeAndClampGridAreasWithParent(*names->areas, *parent_areas, subgrid_area,
                                      is_parallel_to_parent);
   }
 
   // If we have a merged named grid area map, we need to generate new implicit
   // lines based on the merged map.
-  if (subgrid_merged_named_areas_) {
+  if (names->areas) {
     if (has_subgridded_columns) {
-      subgridded_columns_merged_implicit_grid_line_names_ =
+      names->implicit_columns =
           ComputedGridTemplateAreas::CreateImplicitNamedGridLinesFromGridArea(
-              *subgrid_merged_named_areas_, kForColumns);
+              *names->areas, kForColumns);
     }
     if (has_subgridded_rows) {
-      subgridded_rows_merged_implicit_grid_line_names_ =
+      names->implicit_rows =
           ComputedGridTemplateAreas::CreateImplicitNamedGridLinesFromGridArea(
-              *subgrid_merged_named_areas_, kForRows);
+              *names->areas, kForRows);
     }
   }
+  subgrid_names_ = std::move(names);
 }
 
 bool GridLineResolver::operator==(const GridLineResolver& other) const {
@@ -508,17 +507,6 @@ GridSpan GridLineResolver::DefiniteGridSpanWithNamedSpanAgainstOpposite(
   return GridSpan::UntranslatedDefiniteGridSpan(start, end);
 }
 
-bool GridLineResolver::IsSubgridded(
-    GridTrackSizingDirection track_direction) const {
-  // The merged explicit line names only exist when a direction is subgridded.
-  const auto& merged_explicit_grid_line_names =
-      (track_direction == kForColumns)
-          ? subgridded_columns_merged_explicit_grid_line_names_
-          : subgridded_rows_merged_explicit_grid_line_names_;
-
-  return merged_explicit_grid_line_names.has_value();
-}
-
 wtf_size_t GridLineResolver::ExplicitGridColumnCount() const {
   if (subgridded_columns_span_size_ != kNotFound) {
     return subgridded_columns_span_size_;
@@ -612,7 +600,7 @@ GridSpan GridLineResolver::ResolveNamedGridLinePositionAgainstOppositePosition(
   GridNamedLineCollection lines_collection(
       position.NamedGridLine(), track_direction, implicit_grid_line_names,
       explicit_grid_line_names, computed_grid_track_list, last_line,
-      auto_repeat_tracks_count, IsSubgridded(track_direction));
+      auto_repeat_tracks_count, IsSubgridded());
   return DefiniteGridSpanWithNamedSpanAgainstOpposite(
       opposite_line, position, side, last_line, lines_collection);
 }
@@ -633,12 +621,13 @@ static GridSpan DefiniteGridSpanWithSpanAgainstOpposite(
 
 const NamedGridLinesMap& GridLineResolver::ImplicitNamedLinesMap(
     GridTrackSizingDirection track_direction) const {
-  const auto& subgrid_merged_implicit_grid_line_names =
-      (track_direction == kForColumns)
-          ? subgridded_columns_merged_implicit_grid_line_names_
-          : subgridded_rows_merged_implicit_grid_line_names_;
-  if (subgrid_merged_implicit_grid_line_names) {
-    return *subgrid_merged_implicit_grid_line_names;
+  if (subgrid_names_) {
+    const auto& implicit = track_direction == kForColumns
+                               ? subgrid_names_->implicit_columns
+                               : subgrid_names_->implicit_rows;
+    if (implicit) {
+      return *implicit;
+    }
   }
 
   if (const auto& grid_template_areas = style_->GridTemplateAreas()) {
@@ -653,19 +642,16 @@ const NamedGridLinesMap& GridLineResolver::ImplicitNamedLinesMap(
 
 const NamedGridLinesMap& GridLineResolver::ExplicitNamedLinesMap(
     GridTrackSizingDirection track_direction) const {
-  const auto& subgrid_merged_grid_line_names =
-      (track_direction == kForColumns)
-          ? subgridded_columns_merged_explicit_grid_line_names_
-          : subgridded_rows_merged_explicit_grid_line_names_;
-
-  return subgrid_merged_grid_line_names
-             ? *subgrid_merged_grid_line_names
-             : ComputedGridTrackList(track_direction).GetNamedGridLines();
+  if (subgrid_names_) {
+    return track_direction == kForColumns ? subgrid_names_->explicit_columns
+                                          : subgrid_names_->explicit_rows;
+  }
+  return ComputedGridTrackList(track_direction).GetNamedGridLines();
 }
 
 const NamedGridAreaMap* GridLineResolver::NamedAreasMap() const {
-  if (subgrid_merged_named_areas_) {
-    return &subgrid_merged_named_areas_.value();
+  if (subgrid_names_ && subgrid_names_->areas) {
+    return &*subgrid_names_->areas;
   }
   if (auto& areas = style_->GridTemplateAreas()) {
     return &areas->named_areas;
@@ -743,7 +729,7 @@ int GridLineResolver::ResolveNamedGridLinePosition(
   GridNamedLineCollection lines_collection(
       position.NamedGridLine(), track_direction, implicit_grid_line_names,
       explicit_grid_line_names, track_list, last_line, auto_repeat_tracks_count,
-      IsSubgridded(track_direction));
+      IsSubgridded());
 
   if (position.IsPositive()) {
     return LookAheadForNamedGridLine(0, abs(position.IntegerPosition()),
@@ -795,7 +781,7 @@ int GridLineResolver::ResolveGridPosition(const GridPosition& position,
       GridNamedLineCollection implicit_lines(
           ImplicitNamedGridLineForSide(named_grid_line, side), track_direction,
           implicit_grid_line_names, explicit_grid_line_names, track_list,
-          last_line, auto_repeat_tracks_count, IsSubgridded(track_direction));
+          last_line, auto_repeat_tracks_count, IsSubgridded());
       if (implicit_lines.HasNamedLines())
         return implicit_lines.FirstPosition();
 
@@ -804,7 +790,7 @@ int GridLineResolver::ResolveGridPosition(const GridPosition& position,
       GridNamedLineCollection explicit_lines(
           named_grid_line, track_direction, implicit_grid_line_names,
           explicit_grid_line_names, track_list, last_line,
-          auto_repeat_tracks_count, IsSubgridded(track_direction));
+          auto_repeat_tracks_count, IsSubgridded());
       if (explicit_lines.HasNamedLines())
         return explicit_lines.FirstPosition();
 

@@ -75,6 +75,12 @@ void LayoutGrid::StyleDidChange(
     return;
 
   const auto& new_style = StyleRef();
+  if (cached_subgrid_min_max_sizes_ &&
+      !new_style.GridTemplateColumns().IsSubgriddedAxis() &&
+      !new_style.GridTemplateRows().IsSubgriddedAxis()) {
+    cached_subgrid_min_max_sizes_.reset();
+  }
+
   const auto& new_grid_columns_track_list =
       new_style.GridTemplateColumns().GetTrackList();
   const auto& new_grid_rows_track_list =
@@ -126,7 +132,8 @@ const MinMaxSizes& LayoutGrid::CachedSubgridMinMaxSizes() const {
 
 void LayoutGrid::SetSubgridMinMaxSizesCache(MinMaxSizes&& min_max_sizes,
                                             const GridLayoutData& layout_data) {
-  cached_subgrid_min_max_sizes_.emplace(std::move(min_max_sizes), layout_data);
+  cached_subgrid_min_max_sizes_ = std::make_unique<SubgridMinMaxSizesCache>(
+      std::move(min_max_sizes), layout_data);
   SetSubgridMinMaxSizesCacheDirty(false);
 }
 

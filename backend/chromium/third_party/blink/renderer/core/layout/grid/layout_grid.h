@@ -5,6 +5,9 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_LAYOUT_GRID_LAYOUT_GRID_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_LAYOUT_GRID_LAYOUT_GRID_H_
 
+#include <memory>
+#include <optional>
+
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/layout/grid/grid_data.h"
 #include "third_party/blink/renderer/core/layout/grid/subgrid_min_max_sizes_cache.h"
@@ -85,7 +88,8 @@ class CORE_EXPORT LayoutGrid : public LayoutBlock {
                       const StyleChangeContext&) override;
 
   std::optional<GridPlacementData> cached_placement_data_;
-  std::optional<const SubgridMinMaxSizesCache> cached_subgrid_min_max_sizes_;
+  // Only a subgrid with a standalone axis needs a copy of the opposite tracks.
+  std::unique_ptr<const SubgridMinMaxSizesCache> cached_subgrid_min_max_sizes_;
 };
 
 // wtf/casting.h helper.
