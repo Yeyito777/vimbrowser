@@ -54,6 +54,7 @@ shell_test() {
 
 run ctest --test-dir "$build" --output-on-failure --no-tests=error
 run python3 tests/runtime_sync_test.py
+run python3 tests/backend_build_test.py
 run python3 tests/mac_install_test.py
 private_display bash -c 'SMOKE_DISPLAY=$DISPLAY exec scripts/smoke-test.sh "$@"' _ "$build" "$artifacts"
 shell_test frames --require-bfcache

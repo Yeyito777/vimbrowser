@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Test the incremental Linux build and cache with a small CMake consumer."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class BackendBuildTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="vb build ")
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.scripts = self.root / "scripts"
+        self.scripts.mkdir()
+        for name in ("backend-cache.sh", "build-chromium-cef.sh", "backend-dev-build.sh",
+                     "sync-chromium-cef-distrib.sh", "sync-chromium-runtime.sh",
+                     "slim-cef-runtime.sh", "cef-runtime.cmake"):
+            shutil.copy2(ROOT / "scripts" / name, self.scripts)
+        self.engine = self.root / "backend/chromium"
+        self.header = self.engine / "cef/include/internal/vimbrowser_private_api.h"
+        self.header.parent.mkdir(parents=True)
+        self.header.write_text("#define REV 1\n")
+        (self.engine / "BUILD.gn").touch()
+        self.env = dict(os.environ, GN_DEFINES="", GN_ARGUMENTS="", CHROMIUM_BUILD_DIR="Test",
+                        VIMBROWSER_BACKEND_CACHE=str(self.root / "cache"),
+                        VIMBROWSER_BACKEND_CACHE_URL="", VIMBROWSER_LOW_MEMORY="0",
+                        VIMBROWSER_KEEP_LOCALES="en-US,en-GB", VIMBROWSER_GN_ONLY="0",
+                        VIMBROWSER_STRIP_RELEASE="1", VIMBROWSER_PRUNE_LOCALES="1")
+        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+            self.env.pop(key, None)
+
+    def command(self, *args, **extra):
+        proc = subprocess.run(args, cwd=self.root, env=dict(self.env, **extra),
+                              text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual(proc.returncode, 0, f"{args}\n{proc.stdout}")
+        return proc.stdout
+
+    def mock_toolchain(self):
+        tools = self.root / "backend/depot_tools"
+        tools.mkdir()
+        for name in ("gn", "autoninja"):
+            file = tools / name
+            file.write_text("#!/bin/sh\nexit 0\n")
+            file.chmod(0o755)
+
+    def test_generated_flags_are_the_cache_key(self):
+        self.command("git", "init", "-q")
+        self.command("git", "add", "backend/chromium")
+        self.command("git", "-c", "user.name=test", "-c", "user.email=build@example.test",
+                     "-c", "commit.gpgsign=false", "commit", "-qm", "test engine")
+        cache = self.scripts / "backend-cache.sh"
+        build = self.scripts / "build-chromium-cef.sh"
+        original = self.command(cache, "key")
+        (self.root / "shell.cc").touch()
+        self.assertEqual(self.command(cache, "key", JOBS="2"), original)
+        self.assertFalse((self.engine / "out").exists())
+        self.mock_toolchain()
+        for env in ({"GN_DEFINES": "v8_enable_temporal_support=true\nuse_dawn=true"},
+                    {"VIMBROWSER_LOW_MEMORY": "1"}):
+            self.assertNotEqual(self.command(cache, "key", **env), original)
+            self.command(build, VIMBROWSER_GN_ONLY="1", **env)
+            self.assertEqual(self.command(build, "--print-args", **env),
+                             (self.engine / "out/Test/args.gn").read_text())
+        self.assertNotEqual(self.command(cache, "key", VIMBROWSER_KEEP_LOCALES="de"), original)
+        self.header.write_text("#define REV 2\n")
+        self.assertNotEqual(self.command(cache, "key"), original)
+
+    def test_backend_then_shell_keeps_current_runtime(self):
+        self.mock_toolchain()
+        out = self.engine / "out/Test"
+        out.mkdir(parents=True)
+        dist = self.engine / "cef/binary_distrib/cef_binary_test_linux64_minimal"
+        dist.mkdir(parents=True)
+        build = self.root / "shell build"
+        binary = build / "Release/vimbrowser"
+        (self.root / "main.c").write_text(
+            '#include "internal/vimbrowser_private_api.h"\n#include <stdio.h>\n'
+            'int main(void) { printf("%d", REV); }\n')
+        (self.root / "CMakeLists.txt").write_text('''
+cmake_minimum_required(VERSION 3.21)
+project(incremental LANGUAGES C)
+set(CEF_ROOT "" CACHE PATH "package")
+include(scripts/cef-runtime.cmake)
+set(CEF_BINARY_DIR "${CEF_ROOT}/Release")
+set(CEF_RESOURCE_DIR "${CEF_ROOT}/Resources")
+set(CEF_BINARY_FILES v8_context_snapshot.bin)
+set(CEF_RESOURCE_FILES resources.pak)
+set(CEF_TARGET_OUT_DIR "${CMAKE_BINARY_DIR}/Release")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CEF_TARGET_OUT_DIR}")
+add_executable(vimbrowser main.c)
+target_include_directories(vimbrowser PRIVATE "${CEF_ROOT}/include")
+vimbrowser_sync_runtime(vimbrowser)
+''')
+        backend = [self.scripts / "backend-dev-build.sh", build, dist, "1"]
+        for version in ("1", "2"):
+            (out / "resources.pak").write_text(version)
+            (out / "v8_context_snapshot.bin").write_text(version)
+            self.command(*backend)
+            if version == "1":
+                first = binary.stat().st_mtime_ns
+                for path in (self.scripts / "vimbrowser-ipc",
+                             binary.with_name("vimbrowser-ipc-screenshot")):
+                    path.write_text("helper")
+            self.command("cmake", "--build", build)
+            self.assertEqual(binary.stat().st_mtime_ns, first)
+            for file in ("resources.pak", "v8_context_snapshot.bin"):
+                self.assertEqual(binary.with_name(file).read_text(), version)
+        self.header.write_text("#define REV 2\n")
+        os.utime(self.header, (1, 1))
+        self.command(*backend)
+        self.assertEqual(self.command(binary), "2")
+
+
+if __name__ == "__main__":
+    unittest.main()

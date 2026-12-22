@@ -7,9 +7,8 @@
 #   scripts/backend-cache.sh restore   unpack a matching distribution (exit 1 if none)
 #   scripts/backend-cache.sh status    show key, cache dir and whether it is a hit
 #
-# The key is sha256(git tree of backend/chromium + uncommitted backend diff +
-# generated args.gn + host arch), so any backend edit or GN-arg change is a
-# miss. Artifacts live in $VIMBROWSER_BACKEND_CACHE (default
+# The key covers the committed Chromium tree, tracked edits, generated args.gn,
+# package options and host architecture. Artifacts live in $VIMBROWSER_BACKEND_CACHE (default
 # ~/.cache/vimbrowser/backend); point it at shared storage (NFS, a synced
 # folder, ...) to reuse one machine's build on others. Set
 # VIMBROWSER_BACKEND_CACHE_URL=https://host/path to also try downloading
@@ -19,7 +18,6 @@ set -euo pipefail
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 chromium="${repo_dir}/backend/chromium"
 cache_dir=${VIMBROWSER_BACKEND_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/vimbrowser/backend}
-build_dir=${CHROMIUM_BUILD_DIR:-Release_GN_x64}
 distrib_parent="${chromium}/cef/binary_distrib"
 
 compute_key() {
@@ -31,14 +29,17 @@ compute_key() {
   else
     diff_hash=$(git -C "${repo_dir}" diff HEAD -- backend/chromium | sha256sum | cut -d' ' -f1)
   fi
-  # Same args the build script would write (generated without building).
-  args_hash=$(sed -n '/^cat > "\${args_tmp}"/,/^fi$/p' "${repo_dir}/scripts/build-chromium-cef.sh" | sha256sum | cut -d' ' -f1)
-  printf '%s %s %s %s %s\n' "${tree}" "${diff_hash}" "${args_hash}" "$(uname -s)" "$(uname -m)" |
+  args_hash=$("${repo_dir}/scripts/build-chromium-cef.sh" --print-args | sha256sum | cut -d' ' -f1)
+  printf '%s\0' "$tree" "$diff_hash" "$args_hash" "$(uname -s)" "$(uname -m)" \
+    "${GN_ARGUMENTS:-}" "${VIMBROWSER_STRIP_RELEASE:-1}" \
+    "${VIMBROWSER_PRUNE_LOCALES:-1}" "${VIMBROWSER_KEEP_LOCALES:-en-US,en-GB}" |
     sha256sum | cut -c1-32
 }
 
 latest_distrib() {
-  ls -d "${distrib_parent}"/cef_binary_*_minimal 2>/dev/null | tail -n 1 || true
+  local platform=linux64
+  if [[ "$(uname -s)" == Darwin ]]; then platform=macosarm64; fi
+  ls -d "${distrib_parent}"/cef_binary_*_${platform}_minimal 2>/dev/null | tail -n 1 || true
 }
 
 compressor() {

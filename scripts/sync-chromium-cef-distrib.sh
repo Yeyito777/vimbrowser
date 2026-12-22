@@ -41,10 +41,16 @@ if [[ ! -d "${out_dir}" ]]; then
   exit 1
 fi
 
-mkdir -p "${dist_dir}/include/internal"
-cp -p \
-  "${chromium_src}/cef/include/internal/vimbrowser_private_api.h" \
-  "${dist_dir}/include/internal/vimbrowser_private_api.h"
+# A restored build or checkout can be older than the shell's object files.
+# Refresh the dependency timestamp only when its contents actually change.
+sync_cef_source() {
+  local src="${chromium_src}/cef/$1" dst="${dist_dir}/$1"
+  if ! cmp -s "$src" "$dst"; then
+    mkdir -p "${dst%/*}"
+    cp "$src" "$dst"
+  fi
+}
+sync_cef_source include/internal/vimbrowser_private_api.h
 
 if [[ "${platform}" == "mac" ]]; then
   framework_name='Chromium Embedded Framework.framework'
@@ -61,10 +67,7 @@ if [[ "${platform}" == "mac" ]]; then
   mkdir -p "${dist_dir}/Release"
   ditto "${framework_src}" "${framework_dst}"
 
-  mkdir -p "${dist_dir}/libcef_dll/wrapper"
-  cp -p \
-    "${chromium_src}/cef/libcef_dll/wrapper/libcef_dll_dylib.cc" \
-    "${dist_dir}/libcef_dll/wrapper/libcef_dll_dylib.cc"
+  sync_cef_source libcef_dll/wrapper/libcef_dll_dylib.cc
 
   if ! /usr/bin/nm -gUj "${framework_binary}" | \
       grep -x '_cef_browser_host_vimbrowser_send_browser_command_key_event' \

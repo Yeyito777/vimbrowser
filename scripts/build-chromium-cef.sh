@@ -27,36 +27,10 @@ build_dir=${CHROMIUM_BUILD_DIR:-${default_build_dir}}
 # does not ship or need.
 target=${CEF_TARGET:-${default_target}}
 
-if [[ ! -f "${chromium_src}/BUILD.gn" || ! -d "${chromium_src}/cef" ]]; then
-  echo "error: Chromium/CEF source is missing from backend/chromium" >&2
-  echo "       This repo now tracks Chromium directly; restore backend/chromium from git." >&2
-  exit 1
-fi
-
-if [[ ! -x "${depot_tools}/gn" || ! -x "${depot_tools}/autoninja" ]]; then
-  echo "error: depot_tools is missing from backend/depot_tools; run scripts/bootstrap-chromium-source.sh" >&2
-  exit 1
-fi
-
-export PATH="${depot_tools}:$PATH"
-# Keep the pinned depot_tools from bootstrap-chromium-source.sh.
-export DEPOT_TOOLS_UPDATE=0
-
-if [[ "$(uname -s)" == "Darwin" ]] && ! xcrun metal --version >/dev/null 2>&1; then
-  cat >&2 <<'EOF'
-error: Xcode's Metal Toolchain component is not installed.
-       Install it with: xcodebuild -downloadComponent MetalToolchain
-       Then rerun this build with DEVELOPER_DIR pointing at that Xcode installation.
-EOF
-  exit 1
-fi
-
-cd "${chromium_src}"
-
-mkdir -p "out/${build_dir}"
-args_path="out/${build_dir}/args.gn"
-args_tmp=$(mktemp "out/${build_dir}/args.gn.XXXXXX")
-cat > "${args_tmp}" <<'EOF'
+# The binary distribution cache needs exactly the same arguments as GN.
+# A cache lookup should work without depot_tools or an output directory.
+write_gn_args() {
+  cat <<'EOF'
 blink_heap_inside_shared_library=true
 clang_use_chrome_plugins=false
 disable_fieldtrial_testing_config=true
@@ -93,16 +67,16 @@ use_siso=true
 chrome_pgo_phase=0
 EOF
 
-if [[ "$(uname -s)" == "Darwin" ]]; then
-  cat >> "${args_tmp}" <<EOF
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    cat <<EOF
 target_cpu="${target_cpu}"
 enable_cdm_host_verification=true
 enable_cdm_storage_id=true
 alternate_cdm_storage_id_key="968b476909da4373b08903c28e859454"
 enable_rlz=true
 EOF
-else
-  cat >> "${args_tmp}" <<EOF
+  else
+    cat <<EOF
 target_cpu="${target_cpu}"
 use_sysroot=true
 cef_use_gtk=false
@@ -122,9 +96,9 @@ use_cups=false
 use_dawn=false
 skia_use_dawn=false
 EOF
-fi
+  fi
 
-cat >> "${args_tmp}" <<'EOF'
+  cat <<'EOF'
 # Linux and macOS share these settings. Both link against the reduced
 # desktop source tree. Keep Linux-only settings in the block above.
 # See docs/engine.md for the build graph and source filter checks.
@@ -220,15 +194,52 @@ enterprise_cache_encryption=false
 enable_libaom=false
 EOF
 
-if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
-  # Small hosts (~4 GB free): never run two big links at once. Combine with a
-  # low JOBS value (e.g. JOBS=4) to bound compile memory too.
-  printf '\n# VIMBROWSER_LOW_MEMORY=1\nconcurrent_links=1\n' >> "${args_tmp}"
+  if [[ "${VIMBROWSER_LOW_MEMORY:-0}" == "1" ]]; then
+    # Small hosts (~4 GB free): never run two big links at once. Combine with a
+    # low JOBS value (e.g. JOBS=4) to bound compile memory too.
+    printf '\n# VIMBROWSER_LOW_MEMORY=1\nconcurrent_links=1\n'
+  fi
+
+  if [[ -n "${GN_DEFINES:-}" ]]; then
+    printf '\n# Appended from GN_DEFINES\n%s\n' "${GN_DEFINES}"
+  fi
+}
+
+if [[ ${1:-} == --print-args ]]; then
+  write_gn_args
+  exit 0
 fi
 
-if [[ -n "${GN_DEFINES:-}" ]]; then
-  printf '\n# Appended from GN_DEFINES\n%s\n' "${GN_DEFINES}" >> "${args_tmp}"
+if [[ ! -f "${chromium_src}/BUILD.gn" || ! -d "${chromium_src}/cef" ]]; then
+  echo "error: Chromium/CEF source is missing from backend/chromium" >&2
+  echo "       This repo now tracks Chromium directly; restore backend/chromium from git." >&2
+  exit 1
 fi
+
+if [[ ! -x "${depot_tools}/gn" || ! -x "${depot_tools}/autoninja" ]]; then
+  echo "error: depot_tools is missing from backend/depot_tools; run scripts/bootstrap-chromium-source.sh" >&2
+  exit 1
+fi
+
+export PATH="${depot_tools}:$PATH"
+# Keep the pinned depot_tools from bootstrap-chromium-source.sh.
+export DEPOT_TOOLS_UPDATE=0
+
+if [[ "$(uname -s)" == "Darwin" ]] && ! xcrun metal --version >/dev/null 2>&1; then
+  cat >&2 <<'EOF'
+error: Xcode's Metal Toolchain component is not installed.
+       Install it with: xcodebuild -downloadComponent MetalToolchain
+       Then rerun this build with DEVELOPER_DIR pointing at that Xcode installation.
+EOF
+  exit 1
+fi
+
+cd "${chromium_src}"
+
+mkdir -p "out/${build_dir}"
+args_path="out/${build_dir}/args.gn"
+args_tmp=$(mktemp "out/${build_dir}/args.gn.XXXXXX")
+write_gn_args > "${args_tmp}"
 
 # Define only //:vimbrowser and its dependencies. Without a root pattern GN
 # defines every target in each BUILD file it loads, including test targets
