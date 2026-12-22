@@ -120,16 +120,28 @@ class Sink final : public Probe {
   }
 
   void Echo(uint32_t value, EchoCallback reply) override {
+    if (self_owned && value == UINT32_MAX) {
+      // Simulate a peer going away while the calling thread is blocked.
+      self_owned->Close();
+      return;
+    }
+    if (reply_first) {
+      std::move(reply).Run(value);
+    }
     if (on_echo) {
       on_echo.Run(value);
     }
-    std::move(reply).Run(value);
+    if (reply) {
+      std::move(reply).Run(value);
+    }
   }
 
   void Delay(uint32_t value, DelayCallback reply) override {
     replies.push_back(base::BindOnce(std::move(reply), value));
   }
 
+  mojo::SelfOwnedReceiverRef<Probe> self_owned;
+  bool reply_first = false;
   base::RepeatingCallback<void(uint32_t)> on_echo;
   std::vector<base::OnceClosure> replies;
   std::vector<std::string> seen;
@@ -176,7 +188,23 @@ void CheckReplies() {
   uint32_t result = 0;
   CHECK(remote->Echo(9, &result));
   CHECK_EQ(result, 9u);
+  // Reply to the outermost request first. The nested SyncWatch has to
+  // deliver older replies to the right waiter without unwinding early.
+  target.reply_first = true;
+  CHECK(remote->Echo(13, &result));
+  CHECK_EQ(result, 13u);
   target.on_echo.Reset();
+
+  // Closing the receiver should release callbacks for unanswered requests,
+  // even when the disconnect handler destroys their original endpoint.
+  auto owner = std::make_shared<int>(0);
+  std::weak_ptr<int> observer = owner;
+  remote->Delay(9, base::BindOnce(
+                       [](std::shared_ptr<int>, uint32_t) { CHECK(false); },
+                       std::move(owner)));
+  base::RunLoop().RunUntilIdle();
+  CHECK(!observer.expired());
+  CHECK_EQ(target.replies.size(), 1u);
 
   // Replacing a disconnect handler must destroy the previous callback. A
   // callback can reset the remote, including the endpoint dispatching it.
@@ -193,6 +221,10 @@ void CheckReplies() {
       base::Unretained(&remote), loop.QuitClosure()));
   receiver.ResetWithReason(42, "test");
   loop.Run();
+  CHECK(observer.expired());
+  std::move(target.replies.back()).Run();
+  target.replies.clear();
+  base::RunLoop().RunUntilIdle();
 
   receiver.Bind(remote.BindNewPipeAndPassReceiver());
   base::RunLoop final_disconnect;
@@ -220,8 +252,10 @@ void CheckSharedRemote() {
   service.task_runner()->PostTask(
       FROM_HERE, base::BindOnce(
                      [](mojo::PendingReceiver<Probe> receiver) {
-                       mojo::MakeSelfOwnedReceiver(std::make_unique<Sink>(),
-                                                   std::move(receiver));
+                       auto sink = std::make_unique<Sink>();
+                       auto* impl = sink.get();
+                       impl->self_owned = mojo::MakeSelfOwnedReceiver(
+                           std::move(sink), std::move(receiver));
                      },
                      client.InitWithNewPipeAndPassReceiver()));
   mojo::SharedRemote<Probe> remote(std::move(client), binding.task_runner());
@@ -230,6 +264,7 @@ void CheckSharedRemote() {
     CHECK(remote->Echo(i, &result));
     CHECK_EQ(result, i);
   }
+  CHECK(!remote->Echo(UINT32_MAX, &result));
   remote.reset();
   binding.Stop();
   service.Stop();

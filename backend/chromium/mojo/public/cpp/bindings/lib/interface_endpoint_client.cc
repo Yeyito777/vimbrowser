@@ -850,7 +850,8 @@ void InterfaceEndpointClient::NotifyError(
       }
     }
   } else {
-    auto& with_result = std::get<ConnectionErrorWithReasonAndResultCallback>(handler);
+    auto& with_result =
+        std::get<ConnectionErrorWithReasonAndResultCallback>(handler);
     if (with_result) {
       if (reason) {
         std::move(with_result).Run(reason->custom_reason, reason->description,
