@@ -24,6 +24,7 @@
 #include "content/public/browser/host_zoom_map.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_handle.h"
+#include "content/public/browser/navigation_handle_user_data.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
@@ -44,12 +45,24 @@ PdfViewerStreamManager::EmbedderHostInfo GetEmbedderHostInfo(
   return {embedder_host->GetFrameTreeNodeId(), embedder_host->GetGlobalId()};
 }
 
-// Creates a new unclaimed `EmbedderHostInfo` for the given frame tree node ID
-// (without the `content::GlobalRenderFrameHostId`).
-PdfViewerStreamManager::EmbedderHostInfo GetUnclaimedEmbedderHostInfo(
-    content::FrameTreeNodeId frame_tree_node_id) {
-  return {frame_tree_node_id, content::GlobalRenderFrameHostId()};
-}
+// Navigation-owned data keeps the loader and body alive until commit. An
+// aborted navigation automatically closes both handles.
+class PendingStream final
+    : public content::NavigationHandleUserData<PendingStream> {
+ public:
+  std::unique_ptr<PdfStream> Take() { return std::move(stream_); }
+
+ private:
+  friend NavigationHandleUserData;
+  NAVIGATION_HANDLE_USER_DATA_KEY_DECL();
+
+  PendingStream(content::NavigationHandle&, std::unique_ptr<PdfStream> stream)
+      : stream_(std::move(stream)) {}
+
+  std::unique_ptr<PdfStream> stream_;
+};
+
+NAVIGATION_HANDLE_USER_DATA_KEY_IMPL(PendingStream);
 
 // Gets the embedder host from the PDF content host's navigation handle.
 content::RenderFrameHost* GetEmbedderHostFromPdfContentNavigation(
@@ -212,21 +225,19 @@ void PdfViewerStreamManager::SetFactoryForTesting(Factory* factory) {
   g_factory = factory;
 }
 
-void PdfViewerStreamManager::AddStreamContainer(
-    content::FrameTreeNodeId frame_tree_node_id,
-    std::unique_ptr<PdfStream> stream_container) {
-  CHECK(stream_container);
+void PdfViewerStreamManager::AttachStream(
+    content::NavigationHandle& navigation,
+    std::unique_ptr<PdfStream> stream) {
+  CHECK_EQ(navigation.GetWebContents(), web_contents());
+  CHECK(!HasPendingStream(navigation));
+  PendingStream::CreateForNavigationHandle(navigation, std::move(stream));
+  ++pending_streams_;
+}
 
-  // If an entry with the same frame tree node ID already exists in
-  // `stream_infos_`, then a new PDF navigation has occurred. If the
-  // existing `StreamInfo` hasn't been claimed, replace the entry. This is safe,
-  // since `GetStreamContainer()` verifies the original PDF URL. If the existing
-  // `StreamInfo` has been claimed, then it will eventually be deleted, and the
-  // new `StreamInfo` will be used instead. This can occur if a full page PDF
-  // viewer refreshes or navigates to another PDF URL.
-  auto embedder_host_info = GetUnclaimedEmbedderHostInfo(frame_tree_node_id);
-  stream_infos_[embedder_host_info] =
-      std::make_unique<StreamInfo>(std::move(stream_container));
+// static
+bool PdfViewerStreamManager::HasPendingStream(
+    content::NavigationHandle& navigation) {
+  return PendingStream::GetForNavigationHandle(navigation) != nullptr;
 }
 
 base::WeakPtr<PdfStream> PdfViewerStreamManager::GetStreamContainer(
@@ -326,50 +337,13 @@ void PdfViewerStreamManager::SetPluginCanSave(
   stream_info->set_plugin_can_save(plugin_can_save);
 }
 
-bool PdfViewerStreamManager::ContainsUnclaimedStreamInfo(
-    content::FrameTreeNodeId frame_tree_node_id) const {
-  return stream_infos_.contains(
-      GetUnclaimedEmbedderHostInfo(frame_tree_node_id));
-}
-
-void PdfViewerStreamManager::DeleteUnclaimedStreamInfo(
-    content::FrameTreeNodeId frame_tree_node_id) {
-  CHECK(stream_infos_.erase(GetUnclaimedEmbedderHostInfo(frame_tree_node_id)));
-
-  if (stream_infos_.empty()) {
-    web_contents()->RemoveUserData(UserDataKey());
-    // DO NOT add code past this point. RemoveUserData() deleted `this`.
-  }
-}
-
 void PdfViewerStreamManager::RenderFrameDeleted(
     content::RenderFrameHost* render_frame_host) {
   // When the PDF embedder frame is deleted, delete its stream.
   if (GetClaimedStreamInfo(render_frame_host)) {
     DeleteClaimedStreamInfo(render_frame_host);
     // DO NOT add code past this point. `this` may have been deleted.
-    return;
   }
-
-  // If `render_frame_host` isn't active, ignore. An unclaimed `StreamInfo`'s
-  // FrameTreeNode may delete a speculative `content::RenderFrameHost` before
-  // the embedder `content::RenderFrameHost` commits and claims the stream. The
-  // speculative `content::RenderFrameHost` won't be considered active, and
-  // shouldn't cause the stream to be deleted.
-  if (!render_frame_host->IsActive()) {
-    return;
-  }
-
-  // If `render_frame_host` is an unrelated host (there isn't an unclaimed
-  // stream), ignore.
-  content::FrameTreeNodeId frame_tree_node_id =
-      render_frame_host->GetFrameTreeNodeId();
-  if (!ContainsUnclaimedStreamInfo(frame_tree_node_id)) {
-    return;
-  }
-
-  DeleteUnclaimedStreamInfo(frame_tree_node_id);
-  // DO NOT add code past this point. `this` may have been deleted.
 }
 
 void PdfViewerStreamManager::RenderFrameHostChanged(
@@ -426,7 +400,7 @@ void PdfViewerStreamManager::FrameDeleted(
   }
 
   // Delete `this` if there are no remaining stream infos.
-  if (stream_infos_.empty()) {
+  if (stream_infos_.empty() && !pending_streams_) {
     web_contents()->RemoveUserData(UserDataKey());
     // DO NOT add code past this point. RemoveUserData() deleted `this`.
   }
@@ -460,28 +434,34 @@ void PdfViewerStreamManager::ReadyToCommitNavigation(
     SetContentNavigationCrashKeys(navigation_handle, UserDataKey());
   }
 
-  // Maybe register a PDF subresource override in the PDF content host.
-  if (MaybeRegisterPdfSubresourceOverride(navigation_handle)) {
-    return;
+  if (auto* info =
+          GetClaimedStreamInfoFromPdfContentNavigation(navigation_handle)) {
+    navigation_handle->RegisterSubresourceOverride(
+        info->stream()->TakeTransferrableURLLoader());
   }
-
-  // The initial load notification for the URL being served in the embedder
-  // host. The `embedder_host` should claim the unclaimed `StreamInfo`. This
-  // should replace any existing `StreamInfo` objects related to
-  // `embedder_host`. This is safe since `GetStreamContainer()` checks the
-  // original URL for URL spoofs, and any security-relevant changes in the
-  // response should result in a different `content::RenderFrameHost`.
-  content::RenderFrameHost* embedder_host =
-      navigation_handle->GetRenderFrameHost();
-  if (!ContainsUnclaimedStreamInfo(embedder_host->GetFrameTreeNodeId())) {
-    return;
-  }
-
-  ClaimStreamInfo(embedder_host);
 }
 
 void PdfViewerStreamManager::DidFinishNavigation(
     content::NavigationHandle* navigation_handle) {
+  if (pending_streams_) {
+    auto* pending = PendingStream::GetForNavigationHandle(*navigation_handle);
+    if (pending) {
+      --pending_streams_;
+      auto stream = pending->Take();
+      if (navigation_handle->HasCommitted() &&
+          !navigation_handle->IsErrorPage() &&
+          navigation_handle->GetURL() == stream->original_url()) {
+        auto* host = navigation_handle->GetRenderFrameHost();
+        stream_infos_[GetEmbedderHostInfo(host)] =
+            std::make_unique<StreamInfo>(std::move(stream));
+      } else if (stream_infos_.empty() && !pending_streams_) {
+        web_contents()->RemoveUserData(UserDataKey());
+        // The manager was deleted.
+      }
+      return;
+    }
+  }
+
   if (navigation_handle->IsPdf()) {
     --g_debug_ongoing_content_navigations;
     SetManagerCrashKeys(stream_infos_.size());
@@ -569,11 +549,6 @@ void PdfViewerStreamManager::DidFinishNavigation(
                             about_blank_host->GetGlobalId());
 }
 
-void PdfViewerStreamManager::ClaimStreamInfoForTesting(
-    content::RenderFrameHost* embedder_host) {
-  ClaimStreamInfo(embedder_host);
-}
-
 void PdfViewerStreamManager::SetExtensionFrameTreeNodeIdForTesting(
     content::RenderFrameHost* embedder_host,
     content::FrameTreeNodeId frame_tree_node_id) {
@@ -636,22 +611,6 @@ PdfViewerStreamManager::GetClaimedStreamInfoFromPdfContentNavigation(
   return GetClaimedStreamInfo(embedder_host);
 }
 
-PdfViewerStreamManager::StreamInfo* PdfViewerStreamManager::ClaimStreamInfo(
-    content::RenderFrameHost* embedder_host) {
-  auto unclaimed_embedder_info =
-      GetUnclaimedEmbedderHostInfo(embedder_host->GetFrameTreeNodeId());
-  auto iter = stream_infos_.find(unclaimed_embedder_info);
-  CHECK(iter != stream_infos_.end());
-
-  PdfViewerStreamManager::StreamInfo* stream_info = iter->second.get();
-
-  auto claimed_embedder_info = GetEmbedderHostInfo(embedder_host);
-  stream_infos_[claimed_embedder_info] = std::move(iter->second);
-  stream_infos_.erase(iter);
-
-  return stream_info;
-}
-
 void PdfViewerStreamManager::DeleteClaimedStreamInfo(
     content::RenderFrameHost* embedder_host) {
   auto iter = stream_infos_.find(GetEmbedderHostInfo(embedder_host));
@@ -659,7 +618,7 @@ void PdfViewerStreamManager::DeleteClaimedStreamInfo(
 
   stream_infos_.erase(iter);
 
-  if (stream_infos_.empty()) {
+  if (stream_infos_.empty() && !pending_streams_) {
     web_contents()->RemoveUserData(UserDataKey());
     // DO NOT add code past this point. RemoveUserData() deleted `this`.
   }
@@ -713,23 +672,6 @@ bool PdfViewerStreamManager::MaybeDeleteStreamOnPdfContentHostChanged(
 
   DeleteClaimedStreamInfo(embedder_host);
   // DO NOT add code past this point. `this` may have been deleted.
-
-  return true;
-}
-
-bool PdfViewerStreamManager::MaybeRegisterPdfSubresourceOverride(
-    content::NavigationHandle* navigation_handle) {
-  // Only register the subresource override if `navigation_handle` is for the
-  // PDF content frame. Ignore all other navigations in different frames, such
-  // as navigations in the embedder frame or PDF extension frame.
-  auto* claimed_stream_info =
-      GetClaimedStreamInfoFromPdfContentNavigation(navigation_handle);
-  if (!claimed_stream_info) {
-    return false;
-  }
-
-  navigation_handle->RegisterSubresourceOverride(
-      claimed_stream_info->stream()->TakeTransferrableURLLoader());
 
   return true;
 }

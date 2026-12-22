@@ -165,29 +165,25 @@ PdfNavigationThrottle::WillStartRequest() {
 content::NavigationThrottle::ThrottleCheckResult
 PdfNavigationThrottle::WillProcessResponse() {
   auto* handle = navigation_handle();
-  const auto* headers = handle->GetResponseHeaders();
-  std::string mime_type;
-  if (!headers || !headers->GetMimeType(&mime_type) ||
-      mime_type != kPDFMimeType) {
+  // This covers sniffed and headerless PDFs too. Downloads never receive a
+  // stream reservation and must not be blocked by the inline sandbox check.
+  if (PdfViewerStreamManager::HasPendingStream(*handle)) {
+    if ((handle->SandboxFlagsToCommit() &
+         network::mojom::WebSandboxFlags::kPlugins) !=
+        network::mojom::WebSandboxFlags::kNone) {
+      return ThrottleCheckResult(CANCEL, net::ERR_BLOCKED_BY_CLIENT);
+    }
     return PROCEED;
   }
 
-  auto* contents = handle->GetWebContents();
-  // Refuse every sandboxed inline PDF, including fenced frames. There is
-  // no intercepted stream for a download.
-  if ((handle->SandboxFlagsToCommit() &
-       network::mojom::WebSandboxFlags::kPlugins) !=
-      network::mojom::WebSandboxFlags::kNone) {
-    auto* manager = PdfViewerStreamManager::FromWebContents(contents);
-    auto node = handle->GetFrameTreeNodeId();
-    if (manager && manager->ContainsUnclaimedStreamInfo(node)) {
-      manager->DeleteUnclaimedStreamInfo(node);
-      return ThrottleCheckResult(CANCEL, net::ERR_BLOCKED_BY_CLIENT);
-    }
+  if (handle->IsInMainFrame()) {
+    return PROCEED;
   }
-
-  auto* context = contents->GetBrowserContext();
-  if (handle->IsInMainFrame() ||
+  const auto* headers = handle->GetResponseHeaders();
+  std::string mime_type;
+  auto* context = handle->GetWebContents()->GetBrowserContext();
+  if (!headers || !headers->GetMimeType(&mime_type) ||
+      mime_type != kPDFMimeType ||
       content::download_utils::MustDownload(context, handle->GetURL(), headers,
                                             mime_type) ||
       ShouldHandlePdf(context)) {

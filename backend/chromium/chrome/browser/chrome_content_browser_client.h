@@ -713,10 +713,13 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::RenderFrameHost* render_frame_host) override;
 
 
-  bool CanHandlePdfResponse(content::BrowserContext* browser_context,
-                            const GURL& url,
-                            const std::string& mime_type) override;
-
+#if BUILDFLAG(ENABLE_PDF)
+  PdfResponseAction HandlePdfResponse(
+      content::NavigationHandle& navigation,
+      network::mojom::URLResponseHead& head,
+      network::mojom::URLLoaderClientEndpoints& endpoints,
+      mojo::ScopedDataPipeConsumerHandle& body) override;
+#endif
 
   bool HandleTopicsWebApi(
       const url::Origin& context_origin,

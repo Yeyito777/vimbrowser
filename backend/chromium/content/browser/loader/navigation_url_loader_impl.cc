@@ -1506,18 +1506,38 @@ void NavigationURLLoaderImpl::OnReceiveResponse(
   network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints =
       loader_holder_.Unbind();
 
-  bool must_download = download_utils::MustDownload(
-      browser_context_, url_, head->headers.get(), head->mime_type);
-  bool known_mime_type = blink::IsSupportedMimeType(head->mime_type);
+  // Classify only the final response. Redirects, HTTP 304 and earlier
+  // interceptors must finish before a stream can be bound to a document.
+  bool is_download = false;
+  if (!head->intercepted_by_plugin) {
+    is_download = download_utils::MustDownload(
+        browser_context_, url_, head->headers.get(), head->mime_type);
+    if (!is_download && !blink::IsSupportedMimeType(head->mime_type)) {
+      auto* node = FrameTreeNode::GloballyFindByID(frame_tree_node_id_);
+      auto* navigation = node ? node->navigation_request() : nullptr;
+      if (!navigation ||
+          navigation->GetNavigationId() != request_info_->navigation_id ||
+          !navigation->GetURL().EqualsIgnoringRef(url_)) {
+        PostRequestFailed(network::URLLoaderCompletionStatus(net::ERR_ABORTED));
+        return;
+      }
 
-  // Never override an attachment or a response already claimed by the PDF
-  // stream interceptor. Only otherwise unsupported types need a policy query.
-  const bool is_download =
-      !head->intercepted_by_plugin &&
-      (must_download ||
-       (!known_mime_type && !GetContentClient()->browser()->CanHandlePdfResponse(
-                                browser_context_, resource_request_->url,
-                                head->mime_type)));
+      // Destroying a speculative load can synchronously delete this loader.
+      auto weak_this = weak_factory_.GetWeakPtr();
+      const auto action = GetContentClient()->browser()->HandlePdfResponse(
+          *navigation, *head, *url_loader_client_endpoints, response_body_);
+      if (!weak_this) {
+        return;
+      }
+      using Action = ContentBrowserClient::PdfResponseAction;
+      if (action == Action::kBlock) {
+        PostRequestFailed(
+            network::URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_CLIENT));
+        return;
+      }
+      is_download = action == Action::kDownload;
+    }
+  }
 
   CallOnReceivedResponse(std::move(head),
                          std::move(url_loader_client_endpoints), is_download);
@@ -1647,7 +1667,11 @@ void NavigationURLLoaderImpl::OnComplete(
 
   // Cancel all loading operations to avoid further URLLoaderClient calls.
   loader_holder_.ResetForFailure();
+  PostRequestFailed(status);
+}
 
+void NavigationURLLoaderImpl::PostRequestFailed(
+    const network::URLLoaderCompletionStatus& status) {
   status_ = status;
   GetUIThreadTaskRunner({})->PostTask(
       FROM_HERE, base::BindOnce(&NavigationURLLoaderImpl::NotifyRequestFailed,
