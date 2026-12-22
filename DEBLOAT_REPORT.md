@@ -1,4 +1,8 @@
-# Debloat report (branch `debloat`, local only, not pushed)
+# Debloat report for the original `debloat` branch
+
+This report records the first round of work. For the current design and later
+results, see the [desktop engine guide](docs/engine.md) and
+[performance report](docs/engine-performance.md).
 
 Baseline: `main` at `f75baf57e1`. Measured on this machine (Debian 13,
 8 vCPU, ~3–9 GB RAM available, no GPU) unless marked **estimate**.

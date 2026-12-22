@@ -17,8 +17,9 @@ Goals:
 
 ## Build
 
-For the desktop engine architecture, the supported web APIs, and how to test
-changes to Blink, V8 or CEF, see [the engine guide](docs/engine.md).
+The [engine guide](docs/engine.md) covers the desktop architecture, supported
+web APIs and tests for Blink, V8 and CEF. See [the measurements](docs/engine-performance.md)
+for clean builds, session memory and rendering costs.
 
 ```bash
 make build
@@ -42,14 +43,23 @@ After that first full source distribution exists, use the fast backend edit loop
 make backend-dev
 ```
 
-`backend-dev` keeps Chromium's incremental build cache in
-`backend/chromium/out/Release_GN_x64`, rebuilds `libcef`, syncs the changed
-runtime artifacts into the existing CEF binary distribution, strips release ELF
-payload, prunes locale packs to the English runtime set, rebuilds the small
-vimbrowser shell, and reinstalls `~/.local/bin/vimbrowser`. Do not delete
-`backend/chromium/out/Release_GN_x64` unless you intentionally want to pay for a
-full Chromium rebuild again. Use `make source-distrib` only for a fresh package
-or major CEF distribution layout/API changes.
+`make backend-dev` reuses `backend/chromium/out/Release_GN_x64`. It updates
+the selected CEF distribution and lets Ninja rebuild the affected shell
+objects. `make shell` uses the existing distribution and checks
+the libraries, snapshots and resources even when the executable is already
+up to date. Run `make install-wrapper` to point the launcher at that build
+and install both IPC client files. `make install` runs the incremental build
+and launcher installation together.
+
+Keep the Chromium output directory for incremental builds. Use
+`make source-distrib` for a fresh package or major changes to the CEF
+distribution layout or API.
+
+`make fast` can reuse a packaged engine after shell or documentation edits.
+The cache key includes the Chromium tree, tracked edits, host, generated GN
+arguments and package settings. Run `make backend-cache-status` to check for
+a matching package or `scripts/build-chromium-cef.sh --print-args` to see
+the exact arguments without invoking a build.
 
 The local CEF runtime is slimmed by `scripts/slim-cef-runtime.sh`: final release
 ELF binaries are stripped and only `en-US`/`en-GB` locale packs are kept by
@@ -403,6 +413,7 @@ make build-chromium-cef
 make mac-source-distrib
 brew install librsvg
 make mac-build
+python3 scripts/test-engine-mac.py --bundle-only
 make mac-install
 vimbrowser https://example.com
 ```
@@ -413,14 +424,20 @@ patched backend for the small shell build. `mac-build` then produces a signed
 app bundle in
 `build-mac.noindex/Release/vimbrowser.app`. The `.noindex` build directory and
 hidden helper staging directory keep Chromium's GPU/Renderer helper apps out of
-Spotlight results. `mac-install` copies the main bundle to
-`~/Applications/vimbrowser.app`, registers it with LaunchServices, and installs
-the `vimbrowser` and `vimbrowser-ipc` commands under `~/.local/bin`.
+Spotlight results. Once the installed browser and its helpers have exited,
+`mac-install` verifies a copy of the signed app, moves the previous bundle
+to a hidden rollback directory, installs the copy at
+`~/Applications/vimbrowser.app` and registers it with LaunchServices.
+The launcher, IPC client and screenshot helper go in `~/.local/bin`.
+The installer never quits or launches the browser.
+For hidden-window and upgrade checks on a staged app, see the
+[macOS test guide](docs/engine.md#test-a-macos-build).
 
 If the login keychain contains an Apple Development identity, `mac-build`
 automatically uses it for a stable real bundle signature; otherwise it falls
 back to an ad-hoc signature. Override with `MAC_CODESIGN_IDENTITY=...`.
 
-Subprocesses run through the `vimbrowser Helper*.app` bundles inside
-`vimbrowser.app/Contents/Frameworks/`; the renderer helper embeds the same
-`vimbrowser::App` render-process handlers as the Linux single binary.
+Subprocesses run through the `vimbrowser Helper*.app` bundles in
+`vimbrowser.app/Contents/Frameworks/`. All five bundles share one compiled
+entry point and the same `SubprocessApp` command-line policy as Linux.
+Window management, profiles and MuseScore export live in the main app.

@@ -6,11 +6,15 @@ isolation. The shell and framework must come from compatible builds. New
 private CEF calls can change the required exports even if the upstream CEF
 version stays the same.
 
+The [performance report](engine-performance.md) gives the reference versions,
+paired measurements and commands for repeating the comparisons.
+
 ## Which layer owns what
 
 | Area | Where to start | Invariant |
 | --- | --- | --- |
 | Launch and session | `src/main.cc`, `src/browser_window_tabs.cc`, `cef/libcef/browser/chrome` | Restore shell tab IDs, folder order and named contexts. Open only the selected page until another tab is needed. |
+| Subprocess startup | `src/subprocess_app.h`, `src/mac/process_helper_mac.cc` | Use the browser’s resolved feature switches. Keep the window, session and downloader out of the Mac helpers. |
 | Page access | `src/browser_window_ipc.cc`, `cef/libcef/browser/vimbrowser_browser_api.cc`, `cef/libcef/renderer/vimbrowser_eval.cc` | Bind commands to a frame and its document. Never replay an operation on a replacement document. |
 | Background tabs | `content/browser/web_contents/web_contents_impl.cc`, `content/browser/renderer_host/frame_tree.h` | A lease belongs to one tab. Its visible state survives renderer changes while native keyboard focus stays with the user. |
 | Page colors | `content/browser/theme_helper.cc`, `third_party/blink/renderer/core/css` | Distribute the shader setting when a renderer starts and when it changes. Preserve authored CSS, selection and focus. |
@@ -47,6 +51,21 @@ document-specific browser interface. Keeping that origin does not enable
 general extensions. An external-PDF preference change updates the current
 page's PDF capability and its plugin aliases.
 
+## Layout memory
+
+The first layout result stays on its box. Fragmented layout can allocate
+storage for additional results. Each physical fragment owns its fixed-size
+child, text and geometry payloads. Glyph runs and immutable text views also
+keep their common payloads in one allocation.
+
+Line layout uses a separate nonmoving Oilpan space for temporary
+`LogicalLineItems`. A buffer holds four items inline and can grow and be
+reused for a longer line. Keeping these buffers off the pages that hold
+the retained fragments lets the collector reclaim whole pages after a
+resize. When changing these types, check the process footprint as well
+as the live heap. The [wide-grid measurements](engine-performance.md#why-the-line-buffer-matters)
+show why those numbers can move in opposite directions.
+
 ## Web compatibility
 
 Both desktop builds retain ordinary JavaScript and Wasm, WebGL, canvas,
@@ -58,6 +77,47 @@ background sync, Content Index, Web Share, app installation and badging,
 payment handlers and Web Speech. Pages that rely on those interfaces need
 their own fallback. Old periodic registrations are discarded independently
 of one-shot registrations, even if the tags match.
+
+## Test a macOS build
+
+Run the checks from the repository root after `make mac-build`. Use the
+staged build directory and a Python 3 environment with Pillow, psutil and
+websocket-client. No X server is needed.
+
+```sh
+python3 scripts/test-engine-mac.py build-mac.noindex
+```
+
+The test verifies the arm64 signature, five helper bundles, names and
+library dependencies, then runs CTest, installer checks and hidden browser
+sessions with temporary profiles. It checks repainting during activity
+leases, screenshot capture, renderer changes, session restore, local network
+requests, worker feature settings and live histograms. The offscreen test
+also checks that drawing stops after the last lease ends.
+
+Use `--bundle-only` to inspect the package without starting the browser.
+For a full run, `--upgrade-from /path/to/older/Release` seeds a disposable
+session with an older staged build. `--cli "$(command -v vimbrowser-cli)"`
+adds foreground focus checks for background commands and folder opening.
+`--crash` exercises recovery from a deliberate crash of a test renderer.
+The launcher refuses installed apps in system and user Applications
+directories. It uses a separate socket for every profile.
+
+To compare two staged apps, set `old` to the earlier Release directory and
+run the same session workload on both.
+
+```sh
+app=vimbrowser.app/Contents/MacOS/vimbrowser
+python3 tests/engine_workload_test.py "build-mac.noindex/Release/$app" \
+  --compare "$old/$app" --pairs 6
+```
+
+This requires both builds to support `tab-activity`. The test keeps the
+selected page drawing without activating a native window. Its Mac timings
+include the extra commands used to grant and release activity. Compare
+`all_footprint_kib` between builds on that Mac. It sums the physical
+footprint macOS charges to each process. The separate RSS sum can count
+shared pages more than once. The Linux results below use PSS.
 
 ## Test a Linux build
 
@@ -73,12 +133,17 @@ VIMBROWSER_CLI="$(command -v vimbrowser-cli)" \
 ```
 
 The second command needs the matching Chromium output and CEF distribution.
-It builds temporary shells to exercise policy and font updates, checks the
-generated Blink graph, runs native V8, Mojo and preference tests and restores
-the production GN root. Run it with exclusive access to that output. Set
+It builds temporary shells to exercise policy and font updates, checks CEF
+header dependencies and the generated Blink graph, runs native V8, Mojo and
+preference tests and restores the production GN root. Run it with exclusive
+access to that output. Set
 `CHROMIUM_BUILD_DIR` if using a directory other than `Release_GN_x64`.
-Set `VIMBROWSER_SYNC_REFERENCE` to an older release directory containing
-`vimbrowser` with periodic sync support to include the on-disk migration test.
+Set `VIMBROWSER_SYNC_REFERENCE` to an older `Release` directory containing
+`vimbrowser` and `vimbrowser-ipc` with periodic sync support to test upgrades.
+The older binary saves a session and creates disposable profiles. The new
+one reopens them and checks tabs, site data, preferences, history and
+background sync. To check sessions alone, pass `--upgrade-from "$old/Release"`
+to `tests/engine_session_test.py` after the new executable path.
 Setting `VIMBROWSER_CLI` runs the file chooser and trusted pointer tests on
 private X displays. Use a CLI with `pointer --element-bound` support.
 With the desktop `xenv` tool available, also run
@@ -105,6 +170,21 @@ percentages across stages. See [benchmarks](benchmarks.md) for local latency
 tests and optional live-site checks.
 
 ## Maintain the Linux build
+
+For a package change, `cmake --build build-source --target vimbrowser-runtime`
+updates the runtime on its own. The same check runs when building the shell.
+The distribution supplies the library and resource lists. The direct
+Chromium build path compares ELF build IDs so stripping a library does not
+trigger a copy on every run. Changed files are replaced by rename, keeping
+old mappings valid until the processes using them exit. Run
+`python3 tests/runtime_sync_test.py` to check a relink-free graphics update,
+a missing library, changed resources and an older build with newer timestamps.
+`make fast` uses the exact package returned by the cache. It stages the
+archive before replacing the distribution. Unchanged files keep their
+timestamps so Ninja can skip them, while changed headers trigger a rebuild
+even if the archive predates the object files. Run
+`python3 tests/backend_build_test.py` to check these cases, a truncated
+archive and the screenshot decoder next to the IPC client.
 
 The GN root `//:vimbrowser` builds the desktop runtime and its required tools.
 Linux x64 uses precompiled headers for selected large targets. For edits to
