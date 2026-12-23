@@ -95,7 +95,6 @@
 #include "api/field_trials_view.h"
 #include "api/ice_transport_interface.h"
 #include "api/jsep.h"
-#include "api/legacy_stats_types.h"
 #include "api/local_network_access_permission.h"
 #include "api/media_stream_interface.h"
 #include "api/media_types.h"
@@ -167,14 +166,6 @@ class StreamCollectionInterface : public RefCountInterface {
  protected:
   // Dtor protected as objects shouldn't be deleted via this interface.
   ~StreamCollectionInterface() override = default;
-};
-
-class StatsObserver : public RefCountInterface {
- public:
-  virtual void OnComplete(const StatsReports& reports) = 0;
-
- protected:
-  ~StatsObserver() override = default;
 };
 
 enum class SdpSemantics {
@@ -752,15 +743,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
           use_rtp_mux(use_rtp_mux) {}
   };
 
-  // Used by GetStats to decide which stats to include in the stats reports.
-  // `kStatsOutputLevelStandard` includes the standard stats for Javascript API;
-  // `kStatsOutputLevelDebug` includes both the standard stats and additional
-  // stats for debugging purposes.
-  enum StatsOutputLevel {
-    kStatsOutputLevelStandard,
-    kStatsOutputLevelDebug,
-  };
-
   // Accessor methods to active local streams.
   // This method is not supported with kUnifiedPlan semantics. Please use
   // GetSenders() instead.
@@ -922,26 +904,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   virtual std::vector<scoped_refptr<RtpTransceiverInterface>> GetTransceivers()
       const = 0;
 
-  // The legacy non-compliant GetStats() API. This correspond to the
-  // callback-based version of getStats() in JavaScript. The returned metrics
-  // are UNDOCUMENTED and many of them rely on implementation-specific details.
-  // The goal is to DELETE THIS VERSION but we can't today because it is heavily
-  // relied upon by third parties. See https://crbug.com/822696.
-  //
-  // This version is wired up into Chrome. Any stats implemented are
-  // automatically exposed to the Web Platform. This has BYPASSED the Chrome
-  // release processes for years and lead to cross-browser incompatibility
-  // issues and web application reliance on Chrome-only behavior.
-  //
-  // This API is in "maintenance mode", serious regressions should be fixed but
-  // adding new stats is highly discouraged.
-  //
-  // TODO(hbos): Deprecate and remove this when third parties have migrated to
-  // the spec-compliant GetStats() API. https://crbug.com/822696
-  [[deprecated]] virtual bool GetStats(
-      StatsObserver* observer,
-      MediaStreamTrackInterface* track,  // Optional
-      StatsOutputLevel level) = 0;
   // The spec-compliant GetStats() API. This correspond to the promise-based
   // version of getStats() in JavaScript. Implementation status is described in
   // api/stats/rtcstats_objects.h. For more details on stats, see spec:

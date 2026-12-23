@@ -37,7 +37,6 @@
 #include "media/base/media_engine.h"
 #include "pc/codec_vendor.h"
 #include "pc/connection_context.h"
-#include "pc/legacy_stats_collector_interface.h"
 #include "pc/rtp_receiver.h"
 #include "pc/rtp_receiver_proxy.h"
 #include "pc/rtp_sender.h"
@@ -85,7 +84,6 @@ class RtpTransmissionManager : public RtpSenderBase::SetStreamsObserver {
                          CodecLookupHelper* codec_lookup_helper,
                          UsagePattern* usage_pattern,
                          PeerConnectionObserver* observer,
-                         LegacyStatsCollectorInterface* legacy_stats,
                          absl::AnyInvocable<void()> on_negotiation_needed);
 
   // No move or copy permitted.
@@ -270,7 +268,6 @@ class RtpTransmissionManager : public RtpSenderBase::SetStreamsObserver {
   CodecLookupHelper* codec_lookup_helper_;
   UsagePattern* usage_pattern_;
   PeerConnectionObserver* observer_;
-  LegacyStatsCollectorInterface* const legacy_stats_;
   absl::AnyInvocable<void()> on_negotiation_needed_;
   WeakPtrFactory<RtpTransmissionManager> weak_ptr_factory_
       RTC_GUARDED_BY(signaling_thread());

@@ -41,7 +41,6 @@
 #include "pc/channel_interface.h"
 #include "pc/codec_vendor.h"
 #include "pc/connection_context.h"
-#include "pc/legacy_stats_collector_interface.h"
 #include "pc/rtp_receiver.h"
 #include "pc/rtp_receiver_proxy.h"
 #include "pc/rtp_sender.h"
@@ -87,7 +86,6 @@ RtpTransmissionManager::RtpTransmissionManager(
     CodecLookupHelper* codec_lookup_helper,
     UsagePattern* usage_pattern,
     PeerConnectionObserver* observer,
-    LegacyStatsCollectorInterface* legacy_stats,
     absl::AnyInvocable<void()> on_negotiation_needed)
     : env_(env),
       is_unified_plan_(is_unified_plan),
@@ -96,7 +94,6 @@ RtpTransmissionManager::RtpTransmissionManager(
       codec_lookup_helper_(codec_lookup_helper),
       usage_pattern_(usage_pattern),
       observer_(observer),
-      legacy_stats_(legacy_stats),
       on_negotiation_needed_(std::move(on_negotiation_needed)),
       weak_ptr_factory_(this) {}
 
@@ -306,7 +303,7 @@ RtpTransmissionManager::CreateAndAddTransceiver(
       make_ref_counted<RtpTransceiver>(
           env_, call_, media_config, sender_id, receiver_id, media_type, track,
           stream_ids, std::move(init_send_encodings), context_,
-          codec_lookup_helper_, legacy_stats_, observer, audio_options,
+          codec_lookup_helper_, observer, audio_options,
           video_options, crypto_options, video_bitrate_allocator_factory,
           std::move(header_extensions),
           [this_weak_ptr = weak_ptr_factory_.GetWeakPtr()]() {

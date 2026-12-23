@@ -377,24 +377,6 @@ rtc_library("data_channel_interface") {
   ]
 }
 
-rtc_library("legacy_stats_types") {
-  sources = [
-    "legacy_stats_types.cc",
-    "legacy_stats_types.h",
-  ]
-  deps = [
-    ":make_ref_counted",
-    ":ref_count",
-    ":scoped_refptr",
-    ":sequence_checker",
-    "../rtc_base:checks",
-    "../rtc_base:macromagic",
-    "../rtc_base/system:rtc_export",
-    "//third_party/abseil-cpp/absl/algorithm:container",
-    "//third_party/abseil-cpp/absl/strings",
-  ]
-}
-
 rtc_library("peer_connection_interface") {
   sources = [
     "peer_connection_interface.cc",
@@ -411,7 +393,6 @@ rtc_library("peer_connection_interface") {
     ":field_trials_view",
     ":ice_transport_interface",
     ":jsep",
-    ":legacy_stats_types",
     ":libjingle_logging_api",
     ":local_network_access_permission",
     ":media_stream_interface",
@@ -553,7 +534,6 @@ rtc_library("libjingle_peerconnection_api") {
     # on the associated targets.
     "data_channel_interface.h",  # Used downstream
     "jsep.h",  #  Used downstream
-    "legacy_stats_types.h",  # Used downstream
     "peer_connection_interface.h",  # Used downstream
     "rtp_receiver_interface.h",  # Used downstream
     "rtp_sender_interface.h",  # Used downstream
@@ -578,7 +558,6 @@ rtc_library("libjingle_peerconnection_api") {
     ":frame_transformer_interface",
     ":ice_transport_interface",
     ":jsep",
-    ":legacy_stats_types",
     ":libjingle_logging_api",
     ":local_network_access_permission",
     ":make_ref_counted",

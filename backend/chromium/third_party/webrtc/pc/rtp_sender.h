@@ -44,7 +44,6 @@
 #include "media/base/codec.h"
 #include "media/base/media_channel.h"
 #include "pc/dtmf_sender.h"
-#include "pc/legacy_stats_collector_interface.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/thread_annotations.h"
@@ -276,8 +275,6 @@ class RtpSenderBase : public RtpSenderInternal, public ObserverInterface {
   // when tracks are attached, detached, and for adding tracks to statistics.
   virtual void AttachTrack() RTC_RUN_ON(signaling_thread_) {}
   virtual void DetachTrack() RTC_RUN_ON(signaling_thread_) {}
-  virtual void AddTrackToStats() RTC_RUN_ON(signaling_thread_) {}
-  virtual void RemoveTrackFromStats() RTC_RUN_ON(signaling_thread_) {}
 
   // Special case for downstream code that calls into this code with a
   // configuration where the signaling, worker and network threads are all
@@ -382,8 +379,6 @@ class AudioRtpSender : public DtmfProviderInterface, public RtpSenderBase {
  public:
   // Construct an RtpSender for audio with the given sender ID.
   // The sender is initialized with no track to send and no associated streams.
-  // StatsCollector provided so that Add/RemoveLocalAudioTrack can be called
-  // at the appropriate times.
   // If `set_streams_observer` is not null, it is invoked when SetStreams()
   // is called. `set_streams_observer` is not owned by this object. If not
   // null, it must be valid at least until this sender becomes stopped.
@@ -392,7 +387,6 @@ class AudioRtpSender : public DtmfProviderInterface, public RtpSenderBase {
       Thread* signaling_thread,
       Thread* worker_thread,
       absl::string_view id,
-      LegacyStatsCollectorInterface* stats,
       SetStreamsObserver* set_streams_observer,
       MediaSendChannelInterface* media_channel);
   ~AudioRtpSender() override;
@@ -416,7 +410,6 @@ class AudioRtpSender : public DtmfProviderInterface, public RtpSenderBase {
                  Thread* signaling_thread,
                  Thread* worker_thread,
                  absl::string_view id,
-                 LegacyStatsCollectorInterface* legacy_stats,
                  SetStreamsObserver* set_streams_observer,
                  MediaSendChannelInterface* media_channel);
 
@@ -427,8 +420,6 @@ class AudioRtpSender : public DtmfProviderInterface, public RtpSenderBase {
   // Hooks to allow custom logic when tracks are attached and detached.
   void AttachTrack() RTC_RUN_ON(signaling_thread_) override;
   void DetachTrack() RTC_RUN_ON(signaling_thread_) override;
-  void AddTrackToStats() RTC_RUN_ON(signaling_thread_) override;
-  void RemoveTrackFromStats() RTC_RUN_ON(signaling_thread_) override;
 
  private:
   VoiceMediaSendChannelInterface* voice_media_channel()
@@ -441,7 +432,6 @@ class AudioRtpSender : public DtmfProviderInterface, public RtpSenderBase {
         static_cast<AudioTrackInterface*>(track_.get()));
   }
 
-  LegacyStatsCollectorInterface* const legacy_stats_ = nullptr;
   const scoped_refptr<DtmfSender> dtmf_sender_;
   const scoped_refptr<DtmfSenderInterface> dtmf_sender_proxy_;
   bool cached_track_enabled_ = false;

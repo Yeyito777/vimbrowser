@@ -46,7 +46,6 @@
 #include "media/base/media_channel.h"
 #include "media/base/media_engine.h"
 #include "pc/dtmf_sender.h"
-#include "pc/legacy_stats_collector_interface.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/crypto_random.h"
 #include "rtc_base/event.h"
@@ -682,7 +681,6 @@ bool RtpSenderBase::SetTrack(MediaStreamTrackInterface* track) {
   if (track_) {
     DetachTrack();
     track_->UnregisterObserver(this);
-    RemoveTrackFromStats();
   }
 
   // Attach to new track.
@@ -698,7 +696,6 @@ bool RtpSenderBase::SetTrack(MediaStreamTrackInterface* track) {
   // Update channel.
   if (can_send_track()) {
     SetSend();
-    AddTrackToStats();
   } else if (prev_can_send_track) {
     ClearSend();
   }
@@ -718,12 +715,10 @@ void RtpSenderBase::SetSsrc(uint32_t ssrc) {
   // If we are already sending with a particular SSRC, stop sending.
   if (can_send_track()) {
     ClearSend();
-    RemoveTrackFromStats();
   }
   ssrc_ = ssrc;
   if (can_send_track()) {
     SetSend();
-    AddTrackToStats();
   }
 
   const bool update_parameters =
@@ -798,9 +793,6 @@ void RtpSenderBase::Stop() {
   }
 
   bool clear_send = can_send_track();
-  if (clear_send) {
-    RemoveTrackFromStats();
-  }
 
   worker_thread_->BlockingCall([this, clear_send, ssrc = ssrc_] {
     RTC_DCHECK_RUN_ON(worker_thread_);
@@ -827,9 +819,6 @@ absl::AnyInvocable<void() &&> RtpSenderBase::DetachTrackAndGetStopTask() {
   }
 
   bool clear_send = can_send_track();
-  if (clear_send) {
-    RemoveTrackFromStats();
-  }
 
   stopped_ = true;
   cached_parameters_.reset();
@@ -948,11 +937,10 @@ scoped_refptr<AudioRtpSender> AudioRtpSender::Create(
     Thread* signaling_thread,
     Thread* worker_thread,
     absl::string_view id,
-    LegacyStatsCollectorInterface* stats,
     SetStreamsObserver* set_streams_observer,
     MediaSendChannelInterface* media_channel) {
   return make_ref_counted<AudioRtpSender>(env, signaling_thread, worker_thread,
-                                          id, stats, set_streams_observer,
+                                          id, set_streams_observer,
                                           media_channel);
 }
 
@@ -960,7 +948,6 @@ AudioRtpSender::AudioRtpSender(const Environment& env,
                                Thread* signaling_thread,
                                Thread* worker_thread,
                                absl::string_view id,
-                               LegacyStatsCollectorInterface* stats,
                                SetStreamsObserver* set_streams_observer,
                                MediaSendChannelInterface* media_channel)
     : RtpSenderBase(env,
@@ -970,7 +957,6 @@ AudioRtpSender::AudioRtpSender(const Environment& env,
                     MediaType::AUDIO,
                     set_streams_observer,
                     media_channel),
-      legacy_stats_(stats),
       dtmf_sender_(DtmfSender::Create(signaling_thread, this)),
       dtmf_sender_proxy_(
           DtmfSenderProxy::Create(signaling_thread, dtmf_sender_)),
@@ -1036,20 +1022,6 @@ void AudioRtpSender::AttachTrack() {
   RTC_DCHECK(track_);
   cached_track_enabled_ = track_->enabled();
   audio_track()->AddSink(sink_adapter_.get());
-}
-
-void AudioRtpSender::AddTrackToStats() {
-  RTC_DCHECK_RUN_ON(signaling_thread_);
-  if (can_send_track() && legacy_stats_) {
-    legacy_stats_->AddLocalAudioTrack(audio_track().get(), ssrc_);
-  }
-}
-
-void AudioRtpSender::RemoveTrackFromStats() {
-  RTC_DCHECK_RUN_ON(signaling_thread_);
-  if (can_send_track() && legacy_stats_) {
-    legacy_stats_->RemoveLocalAudioTrack(audio_track().get(), ssrc_);
-  }
 }
 
 scoped_refptr<DtmfSenderInterface> AudioRtpSender::GetDtmfSender() const {

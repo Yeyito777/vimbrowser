@@ -55,7 +55,6 @@
 namespace webrtc {
 
 class DataChannelController;
-class LegacyStatsCollector;
 
 // This interface defines the functions that are needed for
 // SdpOfferAnswerHandler to access PeerConnection internal state.
@@ -96,7 +95,6 @@ class PeerConnectionSdpMethods {
   virtual JsepTransportController* transport_controller_n() = 0;
   virtual DataChannelController* data_channel_controller() = 0;
   virtual PortAllocator* port_allocator() = 0;
-  virtual LegacyStatsCollector* legacy_stats() = 0;
   // Run lambda on the PeerConnectionObserver. Will crash on CHECK if the
   // observer is removed.
   virtual void RunWithObserver(

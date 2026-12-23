@@ -337,7 +337,6 @@ MockPeerConnectionImpl::MockPeerConnectionImpl(
     : remote_streams_(new webrtc::RefCountedObject<MockStreamCollection>),
       hint_audio_(false),
       hint_video_(false),
-      getstats_result_(true),
       sdp_mline_index_(-1),
       observer_(observer) {
   // TODO(hbos): Remove once no longer mandatory to implement.
@@ -456,40 +455,6 @@ MockPeerConnectionImpl::CreateDataChannelOrError(
     const webrtc::DataChannelInit* config) {
   return webrtc::scoped_refptr<webrtc::DataChannelInterface>(
       new webrtc::RefCountedObject<blink::MockDataChannel>(label, config));
-}
-
-bool MockPeerConnectionImpl::GetStats(webrtc::StatsObserver* observer,
-                                      webrtc::MediaStreamTrackInterface* track,
-                                      StatsOutputLevel level) {
-  if (!getstats_result_)
-    return false;
-
-  DCHECK_EQ(kStatsOutputLevelStandard, level);
-  webrtc::StatsReport report1(webrtc::StatsReport::NewTypedId(
-      webrtc::StatsReport::kStatsReportTypeSsrc, "1234"));
-  webrtc::StatsReport report2(webrtc::StatsReport::NewTypedId(
-      webrtc::StatsReport::kStatsReportTypeSession, "nontrack"));
-  report1.set_timestamp(42);
-  report1.AddString(webrtc::StatsReport::kStatsValueNameFingerprint,
-                    "trackvalue");
-
-  webrtc::StatsReports reports;
-  reports.push_back(&report1);
-
-  // If selector is given, we pass back one report.
-  // If selector is not given, we pass back two.
-  if (!track) {
-    report2.set_timestamp(44);
-    report2.AddString(webrtc::StatsReport::kStatsValueNameFingerprintAlgorithm,
-                      "somevalue");
-    reports.push_back(&report2);
-  }
-
-  // Note that the callback is synchronous, not asynchronous; it will
-  // happen before the request call completes.
-  observer->OnComplete(reports);
-
-  return true;
 }
 
 void MockPeerConnectionImpl::GetStats(
