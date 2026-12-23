@@ -596,7 +596,7 @@ setTimeout(()=>{if(attempt())clearInterval(timer);},50);
   return script.str();
 }
 
-std::string ResourceTypeName(cef_resource_type_t type) {
+std::string_view ResourceTypeName(cef_resource_type_t type) {
   switch (type) {
   case RT_MAIN_FRAME:
     return "main_frame";
@@ -639,7 +639,7 @@ std::string ResourceTypeName(cef_resource_type_t type) {
   }
 }
 
-std::string URLRequestStatusName(cef_urlrequest_status_t status) {
+std::string_view URLRequestStatusName(cef_urlrequest_status_t status) {
   switch (status) {
   case UR_UNKNOWN:
     return "unknown";
@@ -684,19 +684,18 @@ ResponseHeaders(CefRefPtr<CefResponse> response) {
   return out;
 }
 
-std::string
-HeadersJson(const std::vector<std::pair<std::string, std::string>> &headers) {
-  std::ostringstream out;
-  out << "[";
+void AppendHeaders(std::string &out,
+                   const std::vector<std::pair<std::string, std::string>> &headers) {
+  out += '[';
   for (size_t i = 0; i < headers.size(); ++i) {
-    if (i) {
-      out << ",";
-    }
-    out << "{\"name\":\"" << JsonEscape(headers[i].first) << "\",\"value\":\""
-        << JsonEscape(headers[i].second) << "\"}";
+    if (i) out += ',';
+    out += R"({"name":")";
+    AppendJsonEscaped(out, headers[i].first);
+    out += R"(","value":")";
+    AppendJsonEscaped(out, headers[i].second);
+    out += R"("})";
   }
-  out << "]";
-  return out.str();
+  out += ']';
 }
 
 std::string PostDataPreview(CefRefPtr<CefPostData> post_data, bool *truncated) {
@@ -746,51 +745,67 @@ std::string PostDataPreview(CefRefPtr<CefPostData> post_data, bool *truncated) {
   return body;
 }
 
-std::string RecordJson(const BrowserClient::NetworkRequestRecord &record,
-                       bool detail) {
-  std::lock_guard<std::mutex> lock(record.mutex);
+// Write into the caller's buffer, including for a full rolling log. Never
+// hold the log mutex while serializing or invoke the reply under a record lock.
+void AppendRecord(std::string &out, const BrowserClient::NetworkRequestRecord &record,
+                  bool detail) {
+  std::lock_guard lock(record.mutex);
   const double duration_ms =
       record.completed
           ? std::chrono::duration<double, std::milli>(record.end - record.start)
                 .count()
           : -1.0;
-  std::ostringstream out;
-  out << "{"
-      << "\"id\":" << record.id << ","
-      << "\"cef_request_id\":" << record.cef_request_id << ","
-      << "\"url\":\"" << JsonEscape(record.url) << "\","
-      << "\"method\":\"" << JsonEscape(record.method) << "\","
-      << "\"resource_type\":\"" << ResourceTypeName(record.resource_type)
-      << "\","
-      << "\"resource_type_code\":" << static_cast<int>(record.resource_type)
-      << ","
-      << "\"request_initiator\":\"" << JsonEscape(record.request_initiator)
-      << "\","
-      << "\"is_navigation\":" << (record.is_navigation ? "true" : "false")
-      << ","
-      << "\"is_download\":" << (record.is_download ? "true" : "false") << ","
-      << "\"status\":" << record.status << ","
-      << "\"status_text\":\"" << JsonEscape(record.status_text) << "\","
-      << "\"mime_type\":\"" << JsonEscape(record.mime_type) << "\","
-      << "\"response_url\":\"" << JsonEscape(record.response_url) << "\","
-      << "\"complete\":" << (record.completed ? "true" : "false") << ","
-      << "\"request_status\":\"" << URLRequestStatusName(record.request_status)
-      << "\","
-      << "\"received_content_length\":" << record.received_content_length << ","
-      << "\"body_size\":" << record.response_body.size() << ","
-      << "\"body_truncated\":"
-      << (record.response_body_truncated ? "true" : "false") << ","
-      << "\"duration_ms\":" << duration_ms;
+  out += "{\"id\":";
+  AppendJsonNumber(out, record.id);
+  out += ",\"cef_request_id\":";
+  AppendJsonNumber(out, record.cef_request_id);
+  out += ",\"url\":";
+  AppendJsonString(out, record.url);
+  out += ",\"method\":";
+  AppendJsonString(out, record.method);
+  out += ",\"resource_type\":";
+  AppendJsonString(out, ResourceTypeName(record.resource_type));
+  out += ",\"resource_type_code\":";
+  AppendJsonNumber(out, static_cast<int>(record.resource_type));
+  out += ",\"request_initiator\":";
+  AppendJsonString(out, record.request_initiator);
+  out += ",\"is_navigation\":";
+  AppendJsonBool(out, record.is_navigation);
+  out += ",\"is_download\":";
+  AppendJsonBool(out, record.is_download);
+  out += ",\"status\":";
+  AppendJsonNumber(out, record.status);
+  out += ",\"status_text\":";
+  AppendJsonString(out, record.status_text);
+  out += ",\"mime_type\":";
+  AppendJsonString(out, record.mime_type);
+  out += ",\"response_url\":";
+  AppendJsonString(out, record.response_url);
+  out += ",\"complete\":";
+  AppendJsonBool(out, record.completed);
+  out += ",\"request_status\":";
+  AppendJsonString(out, URLRequestStatusName(record.request_status));
+  out += ",\"received_content_length\":";
+  AppendJsonNumber(out, record.received_content_length);
+  out += ",\"body_size\":";
+  AppendJsonNumber(out, record.response_body.size());
+  out += ",\"body_truncated\":";
+  AppendJsonBool(out, record.response_body_truncated);
+  out += ",\"duration_ms\":";
+  AppendJsonNumber(out, duration_ms, 6);
   if (detail) {
-    out << ",\"request_headers\":" << HeadersJson(record.request_headers)
-        << ",\"response_headers\":" << HeadersJson(record.response_headers)
-        << ",\"request_body\":\"" << JsonEscape(record.request_body) << "\""
-        << ",\"request_body_size\":" << record.request_body.size()
-        << ",\"request_body_truncated\":"
-        << (record.request_body_truncated ? "true" : "false");
+    out += ",\"request_headers\":";
+    AppendHeaders(out, record.request_headers);
+    out += ",\"response_headers\":";
+    AppendHeaders(out, record.response_headers);
+    out += ",\"request_body\":\"";
+    AppendJsonEscaped(out, record.request_body);
+    out += "\",\"request_body_size\":";
+    AppendJsonNumber(out, record.request_body.size());
+    out += ",\"request_body_truncated\":";
+    AppendJsonBool(out, record.request_body_truncated);
   }
-  out << "}";
-  return out.str();
+  out += '}';
 }
 
 class CaptureResponseFilter final : public CefResponseFilter {
@@ -848,8 +863,10 @@ private:
 } // namespace
 
 void BrowserClient::NetworkLog::Wait::Match(const NetworkRequestRecord& request) {
-  reply("{\"matched\":true,\"timed_out\":false,\"request\":" +
-        RecordJson(request, false) + "}");
+  std::string out = R"({"matched":true,"timed_out":false,"request":)";
+  AppendRecord(out, request, false);
+  out += '}';
+  reply(std::move(out));
 }
 
 BrowserClient::BrowserClient(BrowserWindow *owner) : owner_(owner) {}
@@ -1454,16 +1471,16 @@ std::string BrowserClient::NetworkListJson() const {
     }
   }
 
-  std::ostringstream out;
-  out << "{\"requests\":[";
+  std::string out;
+  // A completed record has about 370 bytes of fields plus the URLs.
+  out.reserve(16 + 480 * records.size());
+  out += "{\"requests\":[";
   for (size_t i = 0; i < records.size(); ++i) {
-    if (i) {
-      out << ",";
-    }
-    out << RecordJson(*records[i], false);
+    if (i) out += ',';
+    AppendRecord(out, *records[i], false);
   }
-  out << "]}";
-  return out.str();
+  out += "]}";
+  return out;
 }
 
 std::string BrowserClient::NetworkDetailJson(uint64_t request_id) const {
@@ -1471,7 +1488,11 @@ std::string BrowserClient::NetworkDetailJson(uint64_t request_id) const {
   if (!record) {
     return "ERR no such request\n";
   }
-  return RecordJson(*record, true);
+  std::string out;
+  // The request body is fixed before the record is published.
+  out.reserve(1024 + record->request_body.size());
+  AppendRecord(out, *record, true);
+  return out;
 }
 
 bool BrowserClient::NetworkBody(uint64_t request_id, std::string *body,

@@ -93,6 +93,36 @@ def waiting_for_network(b):
     return op and op["command"] == "network" and op["state"] == "in_flight"
 
 
+def verify_record(b, tab, root, net):
+    body = 'first "line"\\\r\n\x00\b\f\t' + "Ω日" * 8192
+    note = 'two "quotes" and a \\'
+    request = json.dumps({"method": "POST", "body": body,
+                          "headers": {"X-Fixture": note}})
+    data = resolve(b, tab, f"fetch('/echo/text', {request}).then(r=>r.text())")
+    assert data == {"value": "seen:" + body}
+    match = net("wait", root + "/echo/text", 1500)["request"]
+    rid = match["id"]
+    until(lambda: net("detail", rid)["complete"], "text capture")
+    detail = net("detail", rid)
+    summary = net("list")["requests"][-1]
+    assert summary["id"] == rid and summary["request_status"] == "success"
+    assert summary["duration_ms"] >= 0
+    assert summary["body_size"] == len(("seen:" + body).encode())
+    assert not summary["body_truncated"]
+    assert detail["request_body"] == body
+    assert detail["request_body_size"] == len(body.encode())
+    assert not detail["request_body_truncated"]
+    for key, value in summary.items():
+        assert detail[key] == value, key
+    assert set(detail) - set(summary) == {
+        "request_headers", "response_headers", "request_body",
+        "request_body_size", "request_body_truncated"}
+    for key, name, value in (("request_headers", "x-fixture", note),
+                             ("response_headers", "content-type", "text/plain")):
+        assert any(h["name"].lower() == name and h["value"] == value
+                   for h in detail[key]), key
+
+
 def verify_wait(b, tab, server, root, net):
     prefix = root + "/echo/future"
     cursor = net("capture", "status")["latest_request_id"]
@@ -201,6 +231,7 @@ def run(binary, wrap):
             net("capture", "on", root + "/echo")
             assert get("/echo/new") == {"value": "seen:"}
             assert net("wait", root + "/echo", 2000, cursor)["request"]["id"] > cursor
+            verify_record(b, tab, root, net)
             verify_wait(b, tab, server, root, net)
             if wrap:
                 count = 1008
