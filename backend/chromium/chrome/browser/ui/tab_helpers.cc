@@ -25,7 +25,6 @@
 #include "chrome/browser/net/net_error_tab_helper.h"
 #include "chrome/browser/predictors/paint_observer.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker_helper.h"
-#include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/browser/predictors/loading_predictor_tab_helper.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
@@ -126,7 +125,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   Profile* profile =
       Profile::FromBrowserContext(web_contents->GetBrowserContext());
 
-  AutoPictureInPictureTabHelper::CreateForWebContents(web_contents);
 
   chrome_browser_net::NetErrorTabHelper::CreateForWebContents(web_contents);
 #if BUILDFLAG(ENABLE_RLZ)
