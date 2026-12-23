@@ -37,8 +37,11 @@
 #include "third_party/blink/renderer/core/paint/border_shape_utils.h"
 #include "third_party/blink/renderer/core/paint/inline_paint_context.h"
 #include "third_party/blink/renderer/core/paint/outline_painter.h"
+#include "third_party/blink/renderer/platform/heap/thread_state.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/size_assertions.h"
+#include "v8/include/cppgc/explicit-management.h"
+#include "v8/include/cppgc/heap-state.h"
 
 namespace blink {
 
@@ -624,6 +627,40 @@ void PhysicalBoxFragment::SetChildrenInvalid() const {
     }
   }
   children_valid_ = false;
+}
+
+void PhysicalBoxFragment::ReleaseChildStorage() const {
+  DCHECK(!children_valid_);
+  const bool has_items = HasItems();
+  if (!has_items && !inline_child_count_) {
+    return;
+  }
+  // The parent may still read these. See SetChildrenInvalid().
+  if (has_items && IsAnonymousBlockFlow()) {
+    return;
+  }
+  // The marker reads the counts and the storage from other threads, and Oilpan
+  // doesn't resize objects before sweeping is done.
+  const cppgc::HeapHandle& heap = ThreadState::Current()->heap_handle();
+  if (cppgc::subtle::HeapState::IsMarking(heap) ||
+      cppgc::subtle::HeapState::IsSweeping(heap)) {
+    return;
+  }
+
+  auto& self = const_cast<PhysicalBoxFragment&>(*this);
+  const auto old_slots = GeometrySlots();
+  if (has_items) {
+    ComputeItemsAddress()->~FragmentItems();
+    self.bit_field_ =
+        BitField(bit_field_.bits() & ~ConstHasFragmentItemsFlag::encode(true));
+  }
+  self.inline_child_count_ = 0;
+  self.resized_children_ = nullptr;
+  // The slots move to the front. The ranges may overlap.
+  self.MutableGeometrySlots().copy_from(old_slots);
+  // Large objects keep their size.
+  cppgc::subtle::Resize(
+      self, AdditionalBytes(AdditionalByteSize(0, 0, GeometryMask())));
 }
 
 PhysicalRect PhysicalBoxFragment::SelfInkOverflowRect() const {

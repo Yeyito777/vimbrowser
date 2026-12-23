@@ -125,6 +125,41 @@ LAYOUT_CASES = {
            f'height="40"><p>{WORDS}</p></foreignObject></g></svg>',
 }
 
+# Boxes measured at several widths. The flex and grid items, table cells and
+# columns depend on the baselines, borders and overflow of earlier measurements.
+EDGES = "border:2px solid;border-left-width:5px;padding:3px 7px 1px;margin:2px 6px"
+RESIZE_CASES = {
+    **{name: LAYOUT_CASES[name] for name in (
+        "grid", "nested grid in flex", "column flex", "table", "subgrid", "split inline",
+        "hyphen and break")},
+    "flex baselines": '<div style="display:flex;align-items:baseline;flex-wrap:wrap">'
+                      f'<div style="flex:1;font-size:22px;{EDGES}">{WORDS}</div>'
+                      f'<div style="flex:1">{WORDS}</div><p style="flex:1">{WORDS}</p>'
+                      f'<div style="flex:1;align-self:last baseline">{WORDS}</div></div>',
+    "grid baselines": '<div style="display:grid;grid-template-columns:1fr auto minmax(0,1fr);'
+                      f'align-items:baseline"><div style="{EDGES}">{WORDS}</div>'
+                      f'<b style="font-size:20px">wide</b><div>{WORDS}<ul><li>{WORDS}</li></ul>'
+                      '</div></div>',
+    "cell baselines": f'<table><tr style="vertical-align:baseline"><td style="{EDGES}">{WORDS}'
+                      f'</td><td style="font-size:20px">{WORDS}</td><td><div>{WORDS}</div></td>'
+                      '</tr><tr><td colspan="2" style="height:60px">tall</td><td rowspan="2">'
+                      f'{WORDS}</td></tr></table>',
+    "scrolling items": '<div style="display:grid;grid-template-columns:1fr 1fr">'
+                       f'<div style="overflow:hidden;height:50px;{EDGES}">{WORDS * 2}</div>'
+                       '<div style="overflow:scroll;height:50px"><p style="width:150%">'
+                       f'{WORDS * 2}</p></div></div>',
+    "columns": '<div style="columns:2;column-gap:10px"><div style="display:flex"><div style='
+               f'"flex:1;{EDGES}">{WORDS * 2}</div><p style="flex:1">{WORDS}</p></div>'
+               f'<div style="display:grid;grid-template-columns:1fr 1fr"><p>{WORDS}</p><div '
+               f'style="break-inside:avoid">{WORDS}</div></div><table><tr><td>{WORDS}</td></tr>'
+               '</table></div>',
+    "flex in columns in flex": '<div style="display:flex"><div style="flex:1;columns:2">'
+                               f'<div style="display:flex"><p>{WORDS * 2}</p></div>{WORDS}</div>'
+                               '</div>',
+    "vertical item": '<div style="display:flex;height:120px"><div style="writing-mode:'
+                     f'vertical-rl;{EDGES}">{WORDS}</div><div style="flex:1">{WORDS}</div></div>',
+}
+
 # Shader colours that must not change, as (selector, property, off, on).
 SHADER_HTML = (
     '<div class="small"><p class="hue" style="margin:0">x</p></div>'
@@ -363,6 +398,45 @@ function firstLineChecks() {
   }
   return errors;
 }
+// Measured boxes keep results for up to 8 sizes. Go through |count| widths again
+// and again, so that they are reused, with a collection now and then.
+const WIDTHS = [400, 180, 320, 240, 360, 210, 290, 150];
+const scrolling = root => ({
+  boxes: geometry(root),
+  scroll: [...root.querySelectorAll('*')].map(e => [e.scrollWidth, e.scrollHeight]),
+});
+const expectedAt = {};
+function resizeChecks(count) {
+  const errors = [], roots = {};
+  for (let i = 0; i < 2; ++i)
+    for (const name in RESIZE_CASES)
+      (roots[name] ??= []).push(box(document, RESIZE_CASES[name], 500));
+  const all = Object.values(roots).flat();
+  for (let cycle = 0; cycle < 4; ++cycle) {
+    for (const width of WIDTHS.slice(0, count)) {
+      for (const root of all) root.style.width = width + 'px';
+      document.body.offsetHeight;
+      if (cycle === 1) gc();
+      // The first and last passes check every width, the others only resize.
+      if (cycle % 3) continue;
+      for (const name in roots) {
+        const expected = (expectedAt[width] ??= {})[name] ??= (() => {
+          const {frame, root} = reference(RESIZE_CASES[name], width);
+          const result = scrolling(root);
+          frame.remove();
+          return result;
+        })();
+        roots[name].forEach((root, copy) => {
+          const result = difference(scrolling(root), expected);
+          if (result)
+            errors.push(`${name}, cycle ${cycle}, width ${width}, copy ${copy}: ${result}`);
+        });
+      }
+    }
+  }
+  all.forEach(root => root.remove());
+  return errors;
+}
 function layoutChecks() {
   const errors = [], roots = {};
   for (let i = 0; i < 3; ++i)
@@ -417,6 +491,7 @@ def serve():
             f"const CSS={json.dumps(CSS)};"
             f"const STYLE_CASES={script_json(STYLE_CASES)};"
             f"const LAYOUT_CASES={script_json(LAYOUT_CASES)};"
+            f"const RESIZE_CASES={script_json(RESIZE_CASES)};"
             f"const SHADER_HTML={script_json(SHADER_HTML)};"
             f"const SHADER_COLORS={script_json(SHADER_COLORS)};"
             f"{SCRIPT}</script>").encode()
@@ -445,7 +520,8 @@ def serve():
 @contextmanager
 def page(binary, shader, switches=()):
     with serve() as port, launch(binary, url=f"http://127.0.0.1:{port}/",
-                                 switches=[f"--vimbrowser-shader={shader}", *switches]) as browser:
+                                 switches=[f"--vimbrowser-shader={shader}",
+                                           "--js-flags=--expose-gc", *switches]) as browser:
         tab = browser.json("tabs")["active_tabid"]
         until(lambda: browser.js(
             tab, "document.readyState==='complete' && typeof layoutChecks==='function'"),
@@ -482,7 +558,16 @@ def main():
     args = parser.parse_args()
     switches = ["--disable-features=VimbrowserStyleSharing"] if args.no_sharing else []
 
+    def layout(evaluate):
+        return {"layout": evaluate("layoutChecks()"),
+                "resizing": sum((evaluate(f"resizeChecks({count})") for count in range(3, 9)), [])}
+
     def check(shader):
+        if shader == "accessibility":
+            # Accessibility objects refer to the lines of the current layout.
+            with page(args.binary, "off",
+                      [*switches, "--force-renderer-accessibility"]) as evaluate:
+                return layout(evaluate)
         on = json.dumps(shader == "on")
         with page(args.binary, shader, switches) as evaluate:
             results = {"shader colours": evaluate(f"shaderChecks({on})")}
@@ -490,19 +575,20 @@ def main():
                 with page(args.control, shader) as control:
                     results["control colours"] = control(f"shaderChecks({on})")
                     results["control styles"] = compare_builds(control, evaluate)
-            results["layout"] = evaluate("layoutChecks()")
+            results |= layout(evaluate)
             # These add ::first-line rules, which end sharing, so they come last.
             results["styles"] = evaluate("styleChecks()")
             results["first line"] = evaluate("firstLineChecks()")
         return results
 
-    modes = ("off", "on")
-    with ThreadPoolExecutor(2) as pool:
+    modes = ("off", "on", "accessibility")
+    with ThreadPoolExecutor(3) as pool:
         outcomes = list(pool.map(check, modes))
     for shader, results in zip(modes, outcomes):
         errors = [f"{name}: {error}" for name, found in results.items() for error in found]
-        assert not errors, f"shader {shader}, {len(errors)} errors:\n" + "\n".join(errors[:20])
-        print(f"shader {shader}: {', '.join(results)} match", flush=True)
+        mode = f"shader {shader}" if shader in ("off", "on") else shader
+        assert not errors, f"{mode}, {len(errors)} errors:\n" + "\n".join(errors[:20])
+        print(f"{mode}: {', '.join(results)} match", flush=True)
 
 
 if __name__ == "__main__":
