@@ -170,7 +170,7 @@ void CefDevToolsProtocolManager::InitializeRegistrationOnUIThread(
 bool CefDevToolsProtocolManager::EnsureController() {
   if (!devtools_controller_) {
     devtools_controller_ = std::make_unique<CefDevToolsController>(
-        inspected_browser_->contents_delegate()->web_contents());
+        inspected_browser_->GetWebContents());
   }
   return true;
 }

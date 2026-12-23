@@ -6,7 +6,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/context_menu_params_impl.h"
 #include "cef/libcef/browser/simple_menu_model_impl.h"
@@ -354,8 +353,8 @@ void RegisterCallbacks() {
 bool HandleContextMenu(content::WebContents* opener,
                        const content::ContextMenuParams& params) {
   auto browser = CefBrowserHostBase::GetBrowserForContents(opener);
-  if (browser && browser->IsAlloyStyle()) {
-    AlloyBrowserHostImpl::FromBaseChecked(browser)->ShowContextMenu(params);
+  if (browser) {
+    browser->ShowContextMenu(params);
     return true;
   }
 

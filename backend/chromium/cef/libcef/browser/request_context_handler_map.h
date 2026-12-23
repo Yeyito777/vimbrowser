@@ -25,7 +25,7 @@ class CefRequestContextHandlerMap {
 
   // Keep track of handlers associated with specific frames. This information
   // originates from frame create/delete notifications in
-  // CefBrowserContentsDelegate or CefMimeHandlerViewGuestDelegate which are
+  // CefBrowserHostBase or CefMimeHandlerViewGuestDelegate which are
   // forwarded via CefRequestContextImpl and CefBrowserContext.
   void AddHandler(const content::GlobalRenderFrameHostId& global_id,
                   CefRefPtr<CefRequestContextHandler> handler);

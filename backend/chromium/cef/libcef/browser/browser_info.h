@@ -63,11 +63,11 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // Ensure that a frame record exists for |host|. Called for the main frame
   // when the RenderView is created, or for a sub-frame when the associated
   // RenderFrame is created in the renderer process.
-  // Called from CefBrowserContentsDelegate::RenderFrameCreated.
+  // Called from CefBrowserHostBase::RenderFrameCreated.
   void MaybeCreateFrame(content::RenderFrameHost* host);
 
   // Used to track state changes such as entering/exiting the BackForwardCache.
-  // Called from CefBrowserContentsDelegate::RenderFrameHostStateChanged.
+  // Called from CefBrowserHostBase::RenderFrameHostStateChanged.
   void FrameHostStateChanged(
       content::RenderFrameHost* host,
       content::RenderFrameHost::LifecycleState old_state,
@@ -76,7 +76,7 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // Remove the frame record for |host|. Called for the main frame when the
   // RenderView is destroyed, or for a sub-frame when the associated RenderFrame
   // is destroyed in the renderer process.
-  // Called from CefBrowserContentsDelegate::RenderFrameDeleted.
+  // Called from CefBrowserHostBase::RenderFrameDeleted.
   void RemoveFrame(content::RenderFrameHost* host);
 
   // The current main frame remains a navigation target across renderer loss

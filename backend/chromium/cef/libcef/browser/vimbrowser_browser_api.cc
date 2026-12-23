@@ -23,7 +23,6 @@
 #include "cef/include/cef_browser.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
-#include "cef/libcef/browser/browser_platform_delegate_lookup.h"
 #include "cef/libcef/browser/frame_host_impl.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
@@ -486,21 +485,18 @@ void PrepareHandleActivation(const std::shared_ptr<VimbrowserHandleActivationSta
 }  // namespace
 
 bool CefBrowserHost::VimbrowserBrowserIsCurrentlyAudible(int browser_id) {
-  auto* delegate = cef::GetBrowserPlatformDelegateForBrowserId(browser_id);
-  if (!delegate) {
-    return false;
-  }
-  return delegate->IsCurrentlyAudible();
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  auto* contents = browser ? browser->GetWebContents() : nullptr;
+  return contents && contents->IsCurrentlyAudible();
 }
 
 void CefBrowserHost::VimbrowserSendBrowserCommandKeyEvent(
     int browser_id,
     const CefKeyEvent& event) {
-  auto* delegate = cef::GetBrowserPlatformDelegateForBrowserId(browser_id);
-  if (!delegate) {
-    return;
+  auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id);
+  if (browser && browser->platform_delegate()) {
+    browser->platform_delegate()->SendVimbrowserBrowserCommandKeyEvent(event);
   }
-  delegate->SendVimbrowserBrowserCommandKeyEvent(event);
 }
 
 bool CefBrowserHost::VimbrowserActivateElementBySelector(

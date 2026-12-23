@@ -20,7 +20,7 @@ class CefMenuRunnerMac : public CefMenuRunner {
   ~CefMenuRunnerMac() override;
 
   // CefMenuRunner methods.
-  bool RunContextMenu(AlloyBrowserHostImpl* browser,
+  bool RunContextMenu(CefBrowserHostBase* browser,
                       CefMenuModelImpl* model,
                       const content::ContextMenuParams& params) override;
   void CancelContextMenu() override;
