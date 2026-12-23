@@ -66,11 +66,6 @@ class InputDelegateForCompositor {
   virtual void DidFinishImplFrame() = 0;
   virtual void OnBeginImplFrameDeadline() = 0;
 
-  // Called when the state of the "root layer" may have changed from outside
-  // the input system. The state includes: scroll offset, scrollable size,
-  // scroll limits, page scale, page scale limits.
-  virtual void RootLayerStateMayHaveChanged() = 0;
-
   // Called to let the input handler know that a scrollbar for the given
   // elementId has been added.
   virtual void DidRegisterScrollbar(ElementId scroll_element_id,

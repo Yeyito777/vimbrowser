@@ -14,6 +14,7 @@
 
 #include "base/auto_reset.h"
 #include "base/command_line.h"
+#include "base/containers/flat_map.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
@@ -32,6 +33,8 @@
 #include "build/build_config.h"
 #include "cc/base/math_util.h"
 #include "cc/debug/debug_colors.h"
+#include "cc/paint/paint_filter.h"
+#include "cc/paint/paint_op_buffer.h"
 #include "cc/paint/render_surface_filters.h"
 #include "cc/paint/tone_map_util.h"
 #include "components/viz/common/display/renderer_settings.h"
@@ -42,7 +45,6 @@
 #include "components/viz/common/quads/aggregated_render_pass_draw_quad.h"
 #include "components/viz/common/quads/compositor_render_pass_draw_quad.h"
 #include "components/viz/common/quads/debug_border_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/texture_draw_quad.h"
 #include "components/viz/common/quads/tile_draw_quad.h"
@@ -66,7 +68,6 @@
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "media/base/media_switches.h"
-#include "skia/ext/opacity_filter_canvas.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "third_party/skia/include/core/SkColorFilter.h"
@@ -253,8 +254,6 @@ void GetClippedEdgeFlags(const DrawQuad* quad,
 
 bool IsAAForcedOff(const DrawQuad* quad) {
   switch (quad->material) {
-    case DrawQuad::Material::kPictureContent:
-      return PictureDrawQuad::MaterialCast(quad)->force_anti_aliasing_off;
     case DrawQuad::Material::kCompositorRenderPass:
       // We should not have compositor render passes here.
       NOTREACHED();
@@ -276,8 +275,6 @@ bool IsAAForcedOff(const DrawQuad* quad) {
 
 bool UseNearestNeighborSampling(const DrawQuad* quad) {
   switch (quad->material) {
-    case DrawQuad::Material::kPictureContent:
-      return PictureDrawQuad::MaterialCast(quad)->nearest_neighbor;
     case DrawQuad::Material::kTextureContent:
       return TextureDrawQuad::MaterialCast(quad)->nearest_neighbor;
     case DrawQuad::Material::kTiledContent:
@@ -1451,13 +1448,6 @@ void SkiaRenderer::DrawQuadInternal(const DrawQuad* quad,
       DCHECK(rpdq_params == nullptr);
       DrawDebugBorderQuad(DebugBorderDrawQuad::MaterialCast(quad), params);
       break;
-    case DrawQuad::Material::kPictureContent:
-      // PictureQuads represent a collection of drawn elements that are
-      // dynamically rasterized by Skia; bypassing a RenderPass to redraw the
-      // N elements doesn't make much sense.
-      DCHECK(rpdq_params == nullptr);
-      DrawPictureQuad(PictureDrawQuad::MaterialCast(quad), params);
-      break;
     case DrawQuad::Material::kCompositorRenderPass:
       // RenderPassDrawQuads should be converted to
       // AggregatedRenderPassDrawQuads at this point.
@@ -1803,11 +1793,6 @@ void SkiaRenderer::DrawQuadParams::ApplyScissor(
   // applied explicitly to |visible_rect|.
   scissor_rect = *scissor_to_apply;
 
-  // PICTURE_CONTENT is not like the others, since it is executing a list of
-  // draw calls into the canvas.
-  if (quad->material == DrawQuad::Material::kPictureContent)
-    return;
-
   // DebugBorderDrawQuads draw a path so they must be explicitly clipped.
   if (quad->material == DrawQuad::Material::kDebugBorder)
     return;
@@ -1912,12 +1897,12 @@ std::optional<const DrawQuad*> SkiaRenderer::CanPassBeDrawnDirectly(
   CHECK(!requirements.is_scanout);
 
   const DrawQuad* quad = *pass->quad_list.BackToFrontBegin();
-  // For simplicity in debug border and picture quad draw implementations, don't
-  // bypass a render pass containing those. Their draw functions do not take a
+  // For simplicity in the debug border draw implementation, don't bypass a
+  // render pass containing those. Its draw function does not take a
   // DrawRPDQParams.
-  if (quad->material == DrawQuad::Material::kDebugBorder ||
-      quad->material == DrawQuad::Material::kPictureContent)
+  if (quad->material == DrawQuad::Material::kDebugBorder) {
     return std::nullopt;
+  }
 
   // TODO(penghuang): support composite TileDrawQuad in a sub render pass for
   // raw draw directly.
@@ -2467,68 +2452,6 @@ void SkiaRenderer::DrawDebugBorderQuad(const DebugBorderDrawQuad* quad,
   current_canvas_->drawPath(path, paint);
 }
 
-void SkiaRenderer::DrawPictureQuad(const PictureDrawQuad* quad,
-                                   DrawQuadParams* params) {
-  DCHECK(batched_quads_.empty());
-  TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("viz.quads"),
-               "SkiaRenderer::DrawPictureQuad");
-
-  // If the layer is transparent or needs a non-SrcOver blend mode, saveLayer
-  // must be used so that the display list is drawn into a transient image and
-  // then blended as a single layer at the end.
-  const bool needs_transparency =
-      params->opacity < 1.f || params->blend_mode != SkBlendMode::kSrcOver;
-  const bool disable_image_filtering = params->sampling == SkSamplingOptions();
-
-  SkAutoCanvasRestore acr(current_canvas_, true /* do_save */);
-  PrepareCanvas(params->scissor_rect,
-                params->mask_filter_info,
-                &params->content_device_transform);
-
-  // Unlike other quads which draw visible_rect or draw_region as their geometry
-  // these represent the valid windows of content to show for the display list,
-  // so they need to be used as a clip in Skia.
-  SkRect visible_rect = gfx::RectFToSkRect(params->visible_rect);
-  SkPaint paint = params->paint(GetContentColorFilter());
-
-  if (params->draw_region) {
-    current_canvas_->clipPath(params->draw_region_in_path(),
-                              paint.isAntiAlias());
-  } else {
-    current_canvas_->clipRect(visible_rect, paint.isAntiAlias());
-  }
-
-  if (needs_transparency) {
-    // Use the DrawQuadParams' paint for the layer, since that will affect the
-    // final draw of the backing image.
-    current_canvas_->saveLayer(&visible_rect, &paint);
-  }
-
-  SkCanvas* raster_canvas = current_canvas_;
-  std::optional<skia::OpacityFilterCanvas> opacity_canvas;
-  if (disable_image_filtering) {
-    // TODO(vmpstr): Fold this canvas into playback and have raster source
-    // accept a set of settings on playback that will determine which canvas to
-    // apply. (http://crbug.com/594679)
-    // saveLayer applies the opacity, this filter is only used for quality
-    // overriding in the display list, hence the fixed 1.f for alpha.
-    opacity_canvas.emplace(raster_canvas, 1.f, disable_image_filtering);
-    raster_canvas = &*opacity_canvas;
-  }
-
-  // Treat all subnormal values as zero for performance.
-  cc::ScopedSubnormalFloatDisabler disabler;
-
-  raster_canvas->concat(SkMatrix::RectToRect(
-      gfx::RectFToSkRect(quad->tex_coord_rect), gfx::RectToSkRect(quad->rect)));
-
-  raster_canvas->translate(-quad->content_rect.x(), -quad->content_rect.y());
-  raster_canvas->clipRect(gfx::RectToSkRect(quad->content_rect));
-  raster_canvas->scale(quad->contents_scale, quad->contents_scale);
-  quad->display_item_list->Raster(raster_canvas, /*image_provider=*/nullptr,
-                                  &quad->raster_inducing_scroll_offsets);
-}
-
 void SkiaRenderer::DrawSolidColorQuad(const SolidColorDrawQuad* quad,
                                       const DrawRPDQParams* rpdq_params,
                                       DrawQuadParams* params) {
@@ -2683,8 +2606,6 @@ void SkiaRenderer::DrawTileDrawQuad(const TileDrawQuad* quad,
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("viz.quads"),
                "SkiaRenderer::DrawTileDrawQuad");
   DCHECK(!MustFlushBatchedQuads(quad, rpdq_params, *params));
-  // |resource_provider()| can be NULL in resourceless software draws, which
-  // should never produce tile quads in the first place.
   DCHECK(resource_provider());
 
   // If quad->ShouldDrawWithBlending() is true, we need to raster tile paint ops

@@ -19,12 +19,12 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_tokenizer.h"
 #include "base/values.h"
+#include "cc/paint/paint_op.h"
 #include "cc/paint/paint_op_reader.h"
 #include "cc/paint/paint_op_writer.h"
 #include "components/viz/common/quads/compositor_frame.h"
 #include "components/viz/common/quads/compositor_render_pass.h"
 #include "components/viz/common/quads/compositor_render_pass_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/surface_draw_quad.h"
 #include "components/viz/common/quads/texture_draw_quad.h"
@@ -1059,7 +1059,6 @@ int GetSharedQuadStateIndex(const SharedQuadStateList& shared_quad_state_list,
 int StringToDrawQuadMaterial(const std::string& str) {
   MAP_STRING_TO_MATERIAL(kInvalid)
   MAP_STRING_TO_MATERIAL(kDebugBorder)
-  MAP_STRING_TO_MATERIAL(kPictureContent)
   MAP_STRING_TO_MATERIAL(kCompositorRenderPass)
   MAP_STRING_TO_MATERIAL(kSharedElement)
   MAP_STRING_TO_MATERIAL(kSolidColor)
@@ -1291,10 +1290,6 @@ void VideoHoleDrawQuadToDict(const VideoHoleDrawQuad* draw_quad,
   }
 }
 
-#define UNEXPECTED_DRAW_QUAD_TYPE(NAME) \
-  case DrawQuad::Material::NAME:        \
-    NOTREACHED() << "Unexpected " << #NAME;
-
 #define WRITE_DRAW_QUAD_TYPE_FIELDS(NAME, TYPE)                    \
   case DrawQuad::Material::NAME:                                   \
     TYPE##ToDict(reinterpret_cast<const TYPE*>(draw_quad), &dict); \
@@ -1313,14 +1308,12 @@ base::DictValue DrawQuadToDict(
     WRITE_DRAW_QUAD_TYPE_FIELDS(kTextureContent, TextureDrawQuad)
     WRITE_DRAW_QUAD_TYPE_FIELDS(kTiledContent, TileDrawQuad)
     WRITE_DRAW_QUAD_TYPE_FIELDS(kVideoHole, VideoHoleDrawQuad)
-    UNEXPECTED_DRAW_QUAD_TYPE(kPictureContent)
     default:
       break;
   }
   return dict;
 }
 #undef WRITE_DRAW_QUAD_TYPE_FIELDS
-#undef UNEXPECTED_DRAW_QUAD_TYPE
 
 base::ListValue QuadListToList(
     const QuadList& quad_list,
@@ -1526,9 +1519,6 @@ bool VideoHoleDrawQuadFromDict(const base::DictValue& dict,
   return true;
 }
 
-#define UNEXPECTED_DRAW_QUAD_TYPE(NAME) \
-  case DrawQuad::Material::NAME:        \
-    NOTREACHED() << "Unexpected " << #NAME;
 #define GET_QUAD_FROM_DICT(NAME, TYPE)                             \
   case DrawQuad::Material::NAME: {                                 \
     TYPE* quad = quads.AllocateAndConstruct<TYPE>();               \
@@ -1561,7 +1551,6 @@ bool QuadListFromList(const base::ListValue& list,
       GET_QUAD_FROM_DICT(kTextureContent, TextureDrawQuad)
       GET_QUAD_FROM_DICT(kTiledContent, TileDrawQuad)
       GET_QUAD_FROM_DICT(kVideoHole, VideoHoleDrawQuad)
-      UNEXPECTED_DRAW_QUAD_TYPE(kPictureContent)
       default:
         break;
     }
@@ -1570,7 +1559,6 @@ bool QuadListFromList(const base::ListValue& list,
   return true;
 }
 #undef GET_QUAD_FROM_DICT
-#undef UNEXPECTED_DRAW_QUAD_TYPE
 
 base::DictValue SharedQuadStateToDict(const SharedQuadState& sqs) {
   auto dict =
@@ -1785,7 +1773,6 @@ const char* DrawQuadMaterialToString(DrawQuad::Material material) {
   switch (material) {
     MAP_MATERIAL_TO_STRING(kInvalid)
     MAP_MATERIAL_TO_STRING(kDebugBorder)
-    MAP_MATERIAL_TO_STRING(kPictureContent)
     MAP_MATERIAL_TO_STRING(kCompositorRenderPass)
     MAP_MATERIAL_TO_STRING(kSharedElement)
     MAP_MATERIAL_TO_STRING(kSolidColor)

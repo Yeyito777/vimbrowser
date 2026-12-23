@@ -113,14 +113,6 @@ int DebugColors::OOMTileBorderWidth(float device_scale_factor) {
   return Scale(1, device_scale_factor);
 }
 
-// Direct picture borders are chartreuse.
-SkColor4f DebugColors::DirectPictureBorderColor() {
-  return {127.0f / 255.0f, 1.0f, 0.0f, 1.0f};
-}
-int DebugColors::DirectPictureBorderWidth(float device_scale_factor) {
-  return Scale(1, device_scale_factor);
-}
-
 // Returns a color transform that shifts color toward red.
 base::span<const float>
 DebugColors::TintCompositedContentColorTransformMatrix() {

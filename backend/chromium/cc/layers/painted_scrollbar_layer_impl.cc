@@ -90,13 +90,6 @@ float PaintedScrollbarLayerImpl::OverlayScrollbarOpacity() const {
   return IsFluentOverlayScrollbarEnabled() ? Opacity() : painted_opacity_;
 }
 
-bool PaintedScrollbarLayerImpl::WillDraw(
-    DrawMode draw_mode,
-    viz::ClientResourceProvider* resource_provider) {
-  DCHECK(draw_mode != DRAW_MODE_RESOURCELESS_SOFTWARE);
-  return LayerImpl::WillDraw(draw_mode, resource_provider);
-}
-
 void PaintedScrollbarLayerImpl::AppendQuads(
     const AppendQuadsContext& context,
     viz::CompositorRenderPass* render_pass,

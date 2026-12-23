@@ -596,9 +596,8 @@ void RenderSurfaceImpl::AppendQuads(const AppendQuadsContext& context,
   gfx::RectF mask_uv_rect;
   gfx::Vector2dF surface_contents_scale =
       OwningEffectNode()->surface_contents_scale;
-  // Resourceless mode does not support masks.
-  if (context.draw_mode != DRAW_MODE_RESOURCELESS_SOFTWARE && mask_layer &&
-      mask_layer->draws_content() && !mask_layer->bounds().IsEmpty()) {
+  if (mask_layer && mask_layer->draws_content() &&
+      !mask_layer->bounds().IsEmpty()) {
     // The software renderer applies mask layer and blending in the wrong
     // order but kDstIn doesn't commute with masking. It is okay to not
     // support this configuration because kDstIn was introduced to replace

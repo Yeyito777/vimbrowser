@@ -1708,12 +1708,12 @@ void CalculateDrawProperties(
   UpdatePageScaleFactor(property_trees,
                         layer_tree_impl->PageScaleTransformNode(),
                         layer_tree_impl->current_page_scale_factor());
-  // Similarly, the device viewport and device transform are shared
+  // Similarly, the device viewport and device scale are shared
   // by both trees.
   property_trees->clip_tree_mutable().SetViewportClip(
       gfx::RectF(layer_tree_impl->GetDeviceViewport()));
-  property_trees->transform_tree_mutable().SetRootScaleAndTransform(
-      layer_tree_impl->device_scale_factor(), layer_tree_impl->DrawTransform());
+  property_trees->transform_tree_mutable().SetRootScale(
+      layer_tree_impl->device_scale_factor());
   UpdatePropertyTreesAndRenderSurfaces(layer_tree_impl, property_trees);
 
   {

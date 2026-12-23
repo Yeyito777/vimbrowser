@@ -75,8 +75,9 @@ void UIResourceLayerImpl::SetUV(const gfx::PointF& top_left,
 bool UIResourceLayerImpl::WillDraw(
     DrawMode draw_mode,
     viz::ClientResourceProvider* resource_provider) {
-  if (!ui_resource_id_ || draw_mode == DRAW_MODE_RESOURCELESS_SOFTWARE)
+  if (!ui_resource_id_) {
     return false;
+  }
   return LayerImpl::WillDraw(draw_mode, resource_provider);
 }
 

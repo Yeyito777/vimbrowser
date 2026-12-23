@@ -636,12 +636,6 @@ void SingleThreadProxy::DidReceiveCompositorFrameAckOnImplThread() {
                      frame_sink_bound_weak_ptr_));
 }
 
-void SingleThreadProxy::OnDrawForLayerTreeFrameSink(
-    bool resourceless_software_draw,
-    bool skip_draw) {
-  NOTREACHED() << "Implemented by ThreadProxy for synchronous compositor.";
-}
-
 void SingleThreadProxy::SetNeedsImplSideInvalidation(
     bool needs_first_draw_on_activation) {
   DCHECK(!task_runner_provider_->HasImplThread() ||
@@ -1236,13 +1230,6 @@ void SingleThreadProxy::ScheduledActionPrepareTiles() {
   TRACE_EVENT0("cc", "SingleThreadProxy::ScheduledActionPrepareTiles");
   DebugScopedSetImplThread impl(task_runner_provider_);
   host_impl_->PrepareTiles();
-}
-
-void SingleThreadProxy::ScheduledActionInvalidateLayerTreeFrameSink(
-    bool needs_redraw) {
-  // This is an Android WebView codepath, which only uses multi-thread
-  // compositor. So this should not occur in single-thread mode.
-  NOTREACHED() << "Android Webview use-case, so multi-thread only";
 }
 
 void SingleThreadProxy::ScheduledActionPerformImplSideInvalidation() {

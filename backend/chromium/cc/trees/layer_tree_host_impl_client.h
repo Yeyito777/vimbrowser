@@ -55,10 +55,6 @@ class LayerTreeHostImplClient {
   // Called when page scale animation has completed on the impl thread.
   virtual void DidCompletePageScaleAnimationOnImplThread() = 0;
 
-  // Called when output surface asks for a draw.
-  virtual void OnDrawForLayerTreeFrameSink(bool resourceless_software_draw,
-                                           bool skip_draw) = 0;
-
   virtual void SetNeedsImplSideInvalidation(
       bool needs_first_draw_on_activation) = 0;
 

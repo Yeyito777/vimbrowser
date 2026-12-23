@@ -108,12 +108,6 @@ class CC_EXPORT LayerTreeFrameSink : public viz::ContextLostObserver,
   // use to submit a CompositorFrame.
   virtual void SetLocalSurfaceId(const viz::LocalSurfaceId& local_surface_id) {}
 
-  // Support for a pull-model where draws are requested by the implementation of
-  // LayerTreeFrameSink. This is called by the compositor to notify that there's
-  // new content. Can be called when nothing needs to be drawn if tile
-  // priorities should be updated.
-  virtual void Invalidate(bool needs_draw) {}
-
   // For successful swaps, the implementation must call
   // DidReceiveCompositorFrameAck() asynchronously when the frame has been
   // processed in order to unthrottle the next frame.

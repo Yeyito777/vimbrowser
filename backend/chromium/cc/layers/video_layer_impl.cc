@@ -76,9 +76,6 @@ void VideoLayerImpl::DidBecomeActive() {
 bool VideoLayerImpl::WillDraw(DrawMode draw_mode,
                               viz::ClientResourceProvider* resource_provider)
     NO_THREAD_SAFETY_ANALYSIS {
-  if (draw_mode == DRAW_MODE_RESOURCELESS_SOFTWARE)
-    return false;
-
   if (!LayerImpl::WillDraw(draw_mode, resource_provider))
     return false;
 

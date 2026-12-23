@@ -37,7 +37,6 @@
 #include "cc/trees/transform_node.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/quads/debug_border_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/tile_draw_quad.h"
 #include "components/viz/common/traced_value.h"
@@ -188,62 +187,6 @@ void PictureLayerImpl::PushPropertiesTo(LayerImpl* base_layer) {
   }
 
   layer_impl->SanityCheckTilingState();
-}
-
-void PictureLayerImpl::AppendQuadsForResourcelessSoftwareDraw(
-    const AppendQuadsContext& context,
-    viz::CompositorRenderPass* render_pass,
-    AppendQuadsData* append_quads_data,
-    viz::SharedQuadState* shared_quad_state,
-    const Occlusion& scaled_occlusion) {
-  DCHECK(shared_quad_state->quad_layer_rect.origin() == gfx::Point(0, 0));
-
-  float max_contents_scale = GetMaximumContentsScaleForUseInAppendQuads();
-  float device_scale_factor = layer_tree_impl()->device_scale_factor();
-
-  AppendDebugBorderQuad(
-      render_pass, shared_quad_state->quad_layer_rect, shared_quad_state,
-      append_quads_data, DebugColors::DirectPictureBorderColor(),
-      DebugColors::DirectPictureBorderWidth(device_scale_factor));
-
-  gfx::Rect geometry_rect = shared_quad_state->visible_quad_layer_rect;
-  gfx::Rect visible_geometry_rect =
-      scaled_occlusion.GetUnoccludedContentRect(geometry_rect);
-  bool needs_blending = !contents_opaque();
-
-  // The raster source may not be valid over the entire visible rect,
-  // and rastering outside of that may cause incorrect pixels.
-  gfx::Rect scaled_recorded_bounds = gfx::ScaleToEnclosingRect(
-      raster_source_->recorded_bounds(), max_contents_scale);
-  geometry_rect.Intersect(scaled_recorded_bounds);
-  visible_geometry_rect.Intersect(scaled_recorded_bounds);
-
-  if (visible_geometry_rect.IsEmpty()) {
-    return;
-  }
-
-  DCHECK(raster_source_->HasRecordings());
-  gfx::Rect quad_content_rect = shared_quad_state->visible_quad_layer_rect;
-  gfx::Size texture_size = quad_content_rect.size();
-  gfx::RectF texture_rect = gfx::RectF(gfx::SizeF(texture_size));
-
-  viz::PictureDrawQuad::ImageAnimationMap image_animation_map;
-  const auto* controller = layer_tree_impl()->image_animation_controller();
-  WhichTree tree = layer_tree_impl()->IsPendingTree() ? WhichTree::PENDING_TREE
-                                                      : WhichTree::ACTIVE_TREE;
-  for (const auto& image_data :
-       discardable_image_map_->animated_images_metadata()) {
-    image_animation_map[image_data.paint_image_id] =
-        controller->GetFrameIndexForImage(image_data.paint_image_id, tree);
-  }
-
-  auto* quad = render_pass->CreateAndAppendDrawQuad<viz::PictureDrawQuad>();
-  quad->SetNew(
-      shared_quad_state, geometry_rect, visible_geometry_rect, needs_blending,
-      texture_rect, nearest_neighbor_, quad_content_rect, max_contents_scale,
-      std::move(image_animation_map), raster_source_->GetDisplayItemList(),
-      GetRasterInducingScrollOffsets());
-  ValidateQuadResources(quad);
 }
 
 void PictureLayerImpl::ComputeCheckerboardedNeedsRecord(
@@ -463,21 +406,15 @@ bool PictureLayerImpl::UpdateTiles() {
 }
 
 void PictureLayerImpl::UpdateViewportRectForTilePriorityInContentSpace() {
-  // If visible_layer_rect() is empty or viewport_rect_for_tile_priority is
-  // set to be different from the device viewport, try to inverse project the
-  // viewport into layer space and use that. Otherwise just use
-  // visible_layer_rect().
+  // If visible_layer_rect() is empty, try to inverse project the viewport into
+  // layer space and use that. Otherwise just use visible_layer_rect().
   gfx::Rect visible_rect_in_content_space = visible_layer_rect();
-  gfx::Rect viewport_rect_for_tile_priority =
-      layer_tree_impl()->ViewportRectForTilePriority();
-  if (visible_rect_in_content_space.IsEmpty() ||
-      layer_tree_impl()->GetDeviceViewport() !=
-          viewport_rect_for_tile_priority) {
+  if (visible_rect_in_content_space.IsEmpty()) {
     gfx::Transform view_to_layer;
     if (ScreenSpaceTransform().GetInverse(&view_to_layer)) {
       // Transform from view space to content space.
       visible_rect_in_content_space = MathUtil::ProjectEnclosingClippedRect(
-          view_to_layer, viewport_rect_for_tile_priority);
+          view_to_layer, layer_tree_impl()->GetDeviceViewport());
 
       // We have to allow for a viewport that is outside of the layer bounds in
       // order to compute tile priorities correctly for offscreen content that
@@ -782,11 +719,6 @@ void PictureLayerImpl::DidBeginTracing() {
 void PictureLayerImpl::ReleaseResources() {
   tilings_->ReleaseAllResources();
   ResetRasterScale();
-}
-
-void PictureLayerImpl::ReleaseTileResources() {
-  // All resources are tile resources.
-  ReleaseResources();
 }
 
 void PictureLayerImpl::RecreateTileResources() {

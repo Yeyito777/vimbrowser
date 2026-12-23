@@ -11,7 +11,6 @@ enum DrawMode {
   DRAW_MODE_NONE,
   DRAW_MODE_HARDWARE,
   DRAW_MODE_SOFTWARE,
-  DRAW_MODE_RESOURCELESS_SOFTWARE
 };
 
 }  // namespace cc

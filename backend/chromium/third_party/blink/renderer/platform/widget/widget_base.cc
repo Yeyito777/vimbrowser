@@ -784,7 +784,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
           ::features::kInternalBeginFrameSourceOnManyDidNotProduceFrame) &&
       !params.embedder_params->synthetic_begin_frame_source &&
       !settings.single_thread_proxy_scheduler &&
-      !settings.using_synchronous_renderer_compositor &&
       !command_line.HasSwitch(switches::kAllowPreCommitInput)) {
     static const uint64_t num_did_not_produce_frame = static_cast<uint64_t>(
         ::features::kNumDidNotProduceFrameBeforeInternalBeginFrameSource.Get());

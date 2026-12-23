@@ -64,8 +64,6 @@ void TextureLayerImpl::PushPropertiesTo(LayerImpl* layer) {
 bool TextureLayerImpl::WillDraw(
     DrawMode draw_mode,
     viz::ClientResourceProvider* resource_provider) {
-  if (draw_mode == DRAW_MODE_RESOURCELESS_SOFTWARE)
-    return false;
   // These imply some synchronization problem where the compositor is in gpu
   // compositing but the client thinks it is in software, or vice versa. These
   // should only happen transiently, and should resolve when the client hears

@@ -62,7 +62,6 @@ class CC_EXPORT PictureLayerImpl
   void ResetRasterScale();
   void DidBeginTracing() override;
   void ReleaseResources() override;
-  void ReleaseTileResources() override;
   void RecreateTileResources() override;
   Region GetInvalidationRegionForDebugging() override;
   gfx::ContentColorUsage GetContentColorUsage() const override;
@@ -324,8 +323,8 @@ class CC_EXPORT PictureLayerImpl
   // TODO(crbug.com/40176440): Support 2D scales in directly composited images.
   float directly_composited_image_default_raster_scale_ = 0;
 
-  // Use this instead of |visible_layer_rect()| for tiling calculations. This
-  // takes external viewport and transform for tile priority into account.
+  // Use this instead of |visible_layer_rect()| for tiling calculations. This is
+  // the projected device viewport when |visible_layer_rect()| is empty.
   gfx::Rect viewport_rect_for_tile_priority_in_content_space_;
 
   gfx::Size gpu_raster_max_texture_size_;
@@ -348,10 +347,7 @@ class CC_EXPORT PictureLayerImpl
    public:
     ~AppendQuadsCustomSharedDataImpl() override = default;
 
-    // Used to ignore missing tiles outside of viewport for tile priority. This
-    // is normally the same as draw viewport but can be independently overridden
-    // by embedders like Android WebView with
-    // SetExternalTilePriorityConstraints.
+    // Used to ignore missing tiles outside of viewport for tile priority.
     gfx::Rect scaled_viewport_for_tile_priority_;
   };
 
@@ -359,12 +355,6 @@ class CC_EXPORT PictureLayerImpl
   std::unique_ptr<AppendQuadsCustomSharedData> WillAppendQuads(
       float max_contents_scale) override;
   float GetMaximumContentsScaleForUseInAppendQuads() const override;
-  void AppendQuadsForResourcelessSoftwareDraw(
-      const AppendQuadsContext& context,
-      viz::CompositorRenderPass* render_pass,
-      AppendQuadsData* append_quads_data,
-      viz::SharedQuadState* shared_quad_state,
-      const Occlusion& scaled_occlusion) override;
   TilingSetCoverageIterator<PictureLayerTiling> Cover(
       const gfx::Rect& coverage_rect,
       float coverage_scale,

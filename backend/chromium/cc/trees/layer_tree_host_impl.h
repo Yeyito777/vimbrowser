@@ -212,10 +212,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   base::WeakPtr<LayerTreeHostImpl> AsWeakPtr();
 
-  void set_resourceless_software_draw_for_testing() {
-    resourceless_software_draw_ = true;
-  }
-
   const gfx::Rect& viewport_damage_rect_for_testing() const {
     return viewport_damage_rect_;
   }
@@ -357,7 +353,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // add impl-side invalidations to it.
   // virtual for testing.
   virtual void InvalidateContentOnImplSide();
-  virtual void InvalidateLayerTreeFrameSink(bool needs_redraw);
 
   void SetTreeLayerScrollOffsetMutated(ElementId element_id,
                                        LayerTreeImpl* tree,
@@ -502,9 +497,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   // LayerTreeFrameSinkClient implementation.
   void SetBeginFrameSource(viz::BeginFrameSource* source) override;
-  void SetExternalTilePriorityConstraints(
-      const gfx::Rect& viewport_rect,
-      const gfx::Transform& transform) override;
   std::optional<viz::HitTestRegionList> BuildHitTestData() override;
   void DidLoseLayerTreeFrameSink() override;
   void DidReceiveCompositorFrameAck() override;
@@ -512,12 +504,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       uint32_t frame_token,
       const viz::FrameTimingDetails& details) override;
   void ReclaimResources(std::vector<viz::ReturnedResource> resources) override;
-  void SetMemoryPolicy(const ManagedMemoryPolicy& policy) override;
   void SetTreeActivationCallback(base::RepeatingClosure callback) override;
-  void OnDraw(const gfx::Transform& transform,
-              const gfx::Rect& viewport,
-              bool resourceless_software_draw,
-              bool skip_draw) override;
   void OnCompositorFrameTransitionDirectiveProcessed(
       uint32_t sequence_id) override;
   void OnSurfaceEvicted(const viz::LocalSurfaceId& local_surface_id) override;
@@ -647,8 +634,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   ManagedMemoryPolicy ActualManagedMemoryPolicy() const;
 
-  const gfx::Transform& DrawTransform() const;
-
   // During commit, processes and returns changes in the compositor since the
   // last commit.
   std::unique_ptr<CompositorCommitData> ProcessCompositorDeltas(
@@ -717,14 +702,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   viz::CompositorFrameMetadata MakeCompositorFrameMetadata();
   RenderFrameMetadata MakeRenderFrameMetadata(FrameData* frame);
-
-  const gfx::Rect& external_viewport() const { return external_viewport_; }
-
-  // Viewport rect to be used for tiling prioritization instead of the
-  // DeviceViewport().
-  const gfx::Rect& viewport_rect_for_tile_priority() const {
-    return viewport_rect_for_tile_priority_;
-  }
 
   // When a `LatencyInfoSwapPromiseMonitor` is created on the impl thread, it
   // calls `InsertLatencyInfoSwapPromiseMonitor()` to register itself with
@@ -905,7 +882,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void CleanUpTileManagerResources();
   void CreateTileManagerResources();
   void ReleaseTreeResources();
-  void ReleaseTileResources();
   void RecreateTileResources();
 
   void AnimateInternal();
@@ -1135,17 +1111,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // manager, if there were no limit on memory usage.
   size_t max_memory_needed_bytes_ = 0;
 
-  // Optional top-level constraints that can be set by the LayerTreeFrameSink.
-  // - external_transform_ applies a transform above the root layer
-  // - external_viewport_ is used DrawProperties, tile management and
-  // glViewport/window projection matrix.
-  // - viewport_rect_for_tile_priority_ is the rect in view space used for
-  // tiling priority.
-  gfx::Transform external_transform_;
-  gfx::Rect external_viewport_;
-  gfx::Rect viewport_rect_for_tile_priority_;
-  bool resourceless_software_draw_ = false;
-
   gfx::Rect viewport_damage_rect_;
   std::optional<base::CheckedNumeric<uint32_t>> total_invalidated_area_ = 0;
 
@@ -1187,12 +1152,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool has_valid_layer_tree_frame_sink_ = false;
 
   bool prioritize_new_content_due_to_checkerboarding_ = false;
-
-  // If it is enabled in the LayerTreeSettings, we can check damage in
-  // WillBeginImplFrame and abort early if there is no damage. We only check
-  // damage in WillBeginImplFrame if a recent frame had no damage. We keep
-  // track of this with |consecutive_frame_with_damage_count_|.
-  int consecutive_frame_with_damage_count_;
 
   std::unique_ptr<Viewport> viewport_;
 
@@ -1262,11 +1221,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // painted and cannot be rastered or activated. This boolean tracks whether or
   // not we are in that state.
   bool pending_tree_fully_painted_ = false;
-
-#if DCHECK_IS_ON()
-  // Use to track when doing a synchronous draw.
-  bool doing_sync_draw_ = false;
-#endif
 
   // This is used to tell the scheduler there are active scroll handlers on the
   // page so we should prioritize latency during a scroll to try to keep

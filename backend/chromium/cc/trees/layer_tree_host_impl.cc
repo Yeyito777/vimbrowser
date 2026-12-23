@@ -468,7 +468,6 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       micro_benchmark_controller_(this),
       task_graph_runner_(task_graph_runner),
       id_(id),
-      consecutive_frame_with_damage_count_(settings.damaged_frame_limit),
       // It is safe to use base::Unretained here since we will outlive the
       // ImageAnimationController.
       image_animation_controller_(GetTaskRunner(),
@@ -1043,16 +1042,10 @@ bool LayerTreeHostImpl::CanDraw() const {
     return false;
   }
 
-  // TODO(boliu): Make draws without layers work and move this below
-  // |resourceless_software_draw_| check. Tracked in crbug.com/264967.
   if (active_tree_->LayerListIsEmpty()) {
     TRACE_EVENT_INSTANT0("cc", "LayerTreeHostImpl::CanDraw no root layer",
                          TRACE_EVENT_SCOPE_THREAD);
     return false;
-  }
-
-  if (resourceless_software_draw_) {
-    return true;
   }
 
   // Do not draw while evicted. Await the activation of a tree containing a
@@ -1114,12 +1107,6 @@ void LayerTreeHostImpl::AnimateInternal() {
   did_animate |= AnimateBrowserControls(monotonic_time);
 
   if (did_animate) {
-    // Animating stuff can change the root scroll offset, so inform the
-    // synchronous input handler.
-    if (input_delegate_) {
-      input_delegate_->RootLayerStateMayHaveChanged();
-    }
-
     // If the tree changed, then we want to draw at the end of the current
     // frame.
     SetNeedsRedraw(/*animation_only=*/true, /*skip_if_inside_draw=*/false);
@@ -1217,9 +1204,7 @@ void LayerTreeHostImpl::QueueSwapPromiseForMainThreadScrollUpdate(
 }
 
 DrawMode LayerTreeHostImpl::GetDrawMode() const {
-  if (resourceless_software_draw_) {
-    return DRAW_MODE_RESOURCELESS_SOFTWARE;
-  } else if (layer_tree_frame_sink_->context_provider()) {
+  if (layer_tree_frame_sink_->context_provider()) {
     return DRAW_MODE_HARDWARE;
   } else {
     return DRAW_MODE_SOFTWARE;
@@ -1338,14 +1323,10 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
 
   bool has_damage = HasDamage();
 
-  if (has_damage) {
-    consecutive_frame_with_damage_count_++;
-  } else {
+  if (!has_damage) {
     TRACE_EVENT0("cc",
                  "LayerTreeHostImpl::CalculateRenderPasses::EmptyDamageRect");
     frame->has_no_damage = true;
-    DCHECK(!resourceless_software_draw_);
-    consecutive_frame_with_damage_count_ = 0;
     return DrawResult::kSuccess;
   }
 
@@ -1585,14 +1566,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
     }
   }
 
-  // When doing a resourceless software draw, we don't have control over the
-  // surface the compositor draws to, so even though the frame may not be
-  // complete, the previous frame has already been potentially lost, so an
-  // incomplete frame is better than nothing, so this takes highest precedence.
-  if (resourceless_software_draw_) {
-    draw_result = DrawResult::kSuccess;
-  }
-
   // We can't abort a save directive because that will stall a pending view
   // transition.
   // TODO(vmpstr): We might want to revisit this, and punt the save directive to
@@ -1663,12 +1636,8 @@ void LayerTreeHostImpl::SetViewportDamage(const gfx::Rect& damage_rect) {
 
 void LayerTreeHostImpl::InvalidateContentOnImplSide() {
   DCHECK(!pending_tree_);
-  // Invalidation should never be ran outside the impl frame for non
-  // synchronous compositor mode. For devices that use synchronous compositor,
-  // e.g. Android Webview, the assertion is not guaranteed because it may ask
-  // for a frame at any time.
-  DCHECK(impl_thread_phase_ == ImplThreadPhase::INSIDE_IMPL_FRAME ||
-         settings_.using_synchronous_renderer_compositor);
+  // Invalidation should never be run outside the impl frame.
+  DCHECK_EQ(impl_thread_phase_, ImplThreadPhase::INSIDE_IMPL_FRAME);
 
   if (!CommitsToActiveTree()) {
     CreatePendingTree();
@@ -1687,12 +1656,6 @@ void LayerTreeHostImpl::InvalidateContentOnImplSide() {
   }
 
   UpdateSyncTreeAfterCommitOrImplSideInvalidation();
-}
-
-void LayerTreeHostImpl::InvalidateLayerTreeFrameSink(bool needs_redraw) {
-  DCHECK(layer_tree_frame_sink());
-
-  layer_tree_frame_sink()->Invalidate(needs_redraw);
 }
 
 DrawResult LayerTreeHostImpl::PrepareToDraw(FrameData* frame) {
@@ -1727,7 +1690,6 @@ DrawResult LayerTreeHostImpl::PrepareToDraw(FrameData* frame) {
   VERBOSE_LOG() << "Prepare to draw\n" << frame->ToString();
 
   if (draw_result != DrawResult::kSuccess) {
-    DCHECK(!resourceless_software_draw_);
     return draw_result;
   }
 
@@ -2156,29 +2118,6 @@ void LayerTreeHostImpl::NotifyTileStateChanged(const Tile* tile,
   }
 }
 
-void LayerTreeHostImpl::SetMemoryPolicy(const ManagedMemoryPolicy& policy) {
-  DCHECK(task_runner_provider_->IsImplThread());
-
-  SetMemoryPolicyImpl(policy);
-
-  // This is short term solution to synchronously drop tile resources when
-  // using synchronous compositing to avoid memory usage regression.
-  // TODO(boliu): crbug.com/499004 to track removing this.
-  if (!policy.bytes_limit_when_visible && resource_pool_ &&
-      settings_.using_synchronous_renderer_compositor) {
-    ReleaseTileResources();
-    CleanUpTileManagerResources();
-
-    // Force a call to NotifyAllTileTasks completed - otherwise this logic may
-    // be skipped if no work was enqueued at the time the tile manager was
-    // destroyed.
-    NotifyAllTileTasksCompleted();
-
-    CreateTileManagerResources();
-    RecreateTileResources();
-  }
-}
-
 void LayerTreeHostImpl::SetTreeActivationCallback(
     base::RepeatingClosure callback) {
   DCHECK(task_runner_provider_->IsImplThread());
@@ -2215,26 +2154,6 @@ void LayerTreeHostImpl::SetMemoryPolicyImpl(const ManagedMemoryPolicy& policy) {
 
   if (needs_commit) {
     SetNeedsCommit();
-  }
-}
-
-void LayerTreeHostImpl::SetExternalTilePriorityConstraints(
-    const gfx::Rect& viewport_rect,
-    const gfx::Transform& transform) {
-  const bool tile_priority_params_changed =
-      viewport_rect_for_tile_priority_ != viewport_rect;
-  viewport_rect_for_tile_priority_ = viewport_rect;
-
-  if (tile_priority_params_changed) {
-    active_tree_->set_needs_update_draw_properties();
-    if (pending_tree_) {
-      pending_tree_->set_needs_update_draw_properties();
-    }
-
-    // Compositor, not LayerTreeFrameSink, is responsible for setting damage
-    // and triggering redraw for constraint changes.
-    SetFullViewportDamage();
-    SetNeedsRedraw(/*animation_only=*/false, /*skip_if_inside_draw=*/false);
   }
 }
 
@@ -2326,62 +2245,6 @@ void LayerTreeHostImpl::MaybeFlushPendingWork() {
     return;
   }
   compositor_context->ContextSupport()->FlushPendingWork();
-}
-
-void LayerTreeHostImpl::OnDraw(const gfx::Transform& transform,
-                               const gfx::Rect& viewport,
-                               bool resourceless_software_draw,
-                               bool skip_draw) {
-  DCHECK(!resourceless_software_draw_);
-  // This function is only ever called by Android WebView, in which case we
-  // expect the device viewport to be at the origin. We never expect an
-  // external viewport to be set otherwise.
-  DCHECK(active_tree_->internal_device_viewport().origin().IsOrigin());
-
-#if DCHECK_IS_ON()
-  base::AutoReset<bool> reset_sync_draw(&doing_sync_draw_, true);
-#endif
-
-  if (skip_draw) {
-    client_->OnDrawForLayerTreeFrameSink(resourceless_software_draw_, true);
-    return;
-  }
-
-  const bool transform_changed = external_transform_ != transform;
-  const bool viewport_changed = external_viewport_ != viewport;
-
-  external_transform_ = transform;
-  external_viewport_ = viewport;
-
-  {
-    base::AutoReset<bool> resourceless_software_draw_reset(
-        &resourceless_software_draw_, resourceless_software_draw);
-
-    // For resourceless software draw, always set full damage to ensure they
-    // always swap. Otherwise, need to set redraw for any changes to draw
-    // parameters.
-    if (transform_changed || viewport_changed || resourceless_software_draw_) {
-      SetFullViewportDamage();
-      SetNeedsRedraw(/*animation_only=*/false, /*skip_if_inside_draw=*/false);
-      active_tree_->set_needs_update_draw_properties();
-    }
-
-    if (resourceless_software_draw) {
-      client_->OnCanDrawStateChanged(CanDraw());
-    }
-
-    client_->OnDrawForLayerTreeFrameSink(resourceless_software_draw_,
-                                         skip_draw);
-  }
-
-  if (resourceless_software_draw) {
-    active_tree_->set_needs_update_draw_properties();
-    client_->OnCanDrawStateChanged(CanDraw());
-    // This draw may have reset all damage, which would lead to subsequent
-    // incorrect hardware draw, so explicitly set damage for next hardware
-    // draw as well.
-    SetFullViewportDamage();
-  }
 }
 
 void LayerTreeHostImpl::OnCompositorFrameTransitionDirectiveProcessed(
@@ -2698,7 +2561,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   ResetRequiresHighResToDraw();
 
   if (frame->has_no_damage) {
-    DCHECK(!resourceless_software_draw_);
     TRACE_EVENT_INSTANT0("cc", "EarlyOut_NoDamage", TRACE_EVENT_SCOPE_THREAD);
     active_tree()->BreakSwapPromises(SwapPromise::SWAP_FAILS);
 
@@ -2808,16 +2670,12 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   }
 
 #if DCHECK_IS_ON()
-  if (!doing_sync_draw_) {
-    // The throughput computation (in |FrameSequenceTracker|) depends on the
-    // compositor-frame submission to happen while a BeginFrameArgs is 'active'
-    // (i.e. between calls to WillBeginImplFrame() and DidFinishImplFrame()).
-    // Verify that this is the case.
-    // No begin-frame is available when doing sync draws, so avoid doing this
-    // check in that case.
-    const auto& bfargs = current_begin_frame_tracker_.Current();
-    DCHECK_EQ(bfargs.frame_id, begin_frame_ack_frame_id);
-  }
+  // The throughput computation (in |FrameSequenceTracker|) depends on the
+  // compositor-frame submission to happen while a BeginFrameArgs is 'active'
+  // (i.e. between calls to WillBeginImplFrame() and DidFinishImplFrame()).
+  // Verify that this is the case.
+  DCHECK_EQ(current_begin_frame_tracker_.Current().frame_id,
+            begin_frame_ack_frame_id);
 #endif
 
   if (!mutator_host_->NextFrameHasPendingRAF()) {
@@ -3011,20 +2869,16 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
   // destructively taking view transition requests.
   for (auto& request : active_tree_->TakeViewTransitionRequests(
            /*should_set_needs_update_draw_properties=*/true)) {
-    if (resourceless_software_draw_) {
+    metadata.transition_directives.push_back(request->ConstructDirective(
+        view_transition_element_map, display_color_spaces,
+        request->delay_layer_tree_view_deletion()));
+    if (features::ShouldAckCOREarlyForViewTransition() &&
+        request->delay_layer_tree_view_deletion()) {
       OnCompositorFrameTransitionDirectiveProcessed(request->sequence_id());
-    } else {
-      metadata.transition_directives.push_back(request->ConstructDirective(
-          view_transition_element_map, display_color_spaces,
-          request->delay_layer_tree_view_deletion()));
-      if (features::ShouldAckCOREarlyForViewTransition() &&
-          request->delay_layer_tree_view_deletion()) {
-        OnCompositorFrameTransitionDirectiveProcessed(request->sequence_id());
-        if (request->type() == ViewTransitionRequest::Type::kAnimateRenderer) {
-          has_view_transition_with_animate = true;
-        }
-        delay_layer_tree_view_deletion = true;
+      if (request->type() == ViewTransitionRequest::Type::kAnimateRenderer) {
+        has_view_transition_with_animate = true;
       }
+      delay_layer_tree_view_deletion = true;
     }
   }
 
@@ -3367,16 +3221,11 @@ bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
   // it will push the updated viz::LocalSurfaceId. Begin Impl Frame production
   // if it has already become activated, or is on the |pending_tree| to be
   // activated during this frame's production.
-  //
-  // However when using a synchronous compositor we skip this throttling
-  // completely.
-  if (!settings_.using_synchronous_renderer_compositor) {
-    const viz::LocalSurfaceId& upcoming_lsid =
-        pending_tree() ? pending_tree()->local_surface_id_from_parent()
-                       : active_tree()->local_surface_id_from_parent();
-    if (target_local_surface_id_.IsNewerThan(upcoming_lsid)) {
-      return false;
-    }
+  const viz::LocalSurfaceId& upcoming_lsid =
+      pending_tree() ? pending_tree()->local_surface_id_from_parent()
+                     : active_tree()->local_surface_id_from_parent();
+  if (target_local_surface_id_.IsNewerThan(upcoming_lsid)) {
+    return false;
   }
 
   if (is_likely_to_require_a_draw_) {
@@ -3399,26 +3248,6 @@ bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
     it->OnBeginFrame(args);
   }
 
-  bool recent_frame_had_no_damage =
-      consecutive_frame_with_damage_count_ < settings_.damaged_frame_limit;
-  // Check damage early if the setting is enabled and a recent frame had no
-  // damage. HasDamage() expects CanDraw to be true. If we can't check damage,
-  // return true to indicate that there might be damage in this frame.
-  if (settings_.enable_early_damage_check && recent_frame_had_no_damage &&
-      CanDraw()) {
-    bool ok = active_tree()->UpdateDrawProperties(
-        /*update_tiles=*/true, /*update_image_animation_controller=*/true);
-    DCHECK(ok);
-    DamageTracker::UpdateDamageTracking(active_tree_.get());
-    bool has_damage = HasDamage();
-    // Animations are updated after we attempt to draw. If the frame is aborted,
-    // update animations now.
-    if (!has_damage) {
-      UpdateAnimationState(true);
-    }
-    return has_damage;
-  }
-  // Assume there is damage if we cannot check for damage.
   return true;
 }
 
@@ -4008,20 +3837,6 @@ void LayerTreeHostImpl::ReleaseTreeResources() {
   EvictAllUIResources();
 }
 
-void LayerTreeHostImpl::ReleaseTileResources() {
-  active_tree_->ReleaseTileResources();
-  if (pending_tree_) {
-    pending_tree_->ReleaseTileResources();
-  }
-  if (recycle_tree_) {
-    recycle_tree_->ReleaseTileResources();
-  }
-
-  // Need to update tiles again in order to kick of raster work for all the
-  // tiles that are dropped here.
-  active_tree_->set_needs_update_draw_properties();
-}
-
 void LayerTreeHostImpl::RecreateTileResources() {
   active_tree_->RecreateTileResources();
   if (pending_tree_) {
@@ -4349,10 +4164,6 @@ bool LayerTreeHostImpl::InitializeFrameSink(
 
 void LayerTreeHostImpl::SetBeginFrameSource(viz::BeginFrameSource* source) {
   client_->SetBeginFrameSource(source);
-}
-
-const gfx::Transform& LayerTreeHostImpl::DrawTransform() const {
-  return external_transform_;
 }
 
 void LayerTreeHostImpl::DidChangeBrowserControlsPosition() {
@@ -4856,14 +4667,7 @@ LayerTreeHostImpl::ProcessCompositorDeltas(
 }
 
 void LayerTreeHostImpl::SetFullViewportDamage() {
-  // In non-Android-WebView cases, we expect GetDeviceViewport() to be the same
-  // as internal_device_viewport(), so the full-viewport damage rect is just
-  // the internal viewport rect. In the case of Android WebView,
-  // GetDeviceViewport returns the external viewport, but we still want to use
-  // the internal viewport's origin for setting the damage.
-  // See https://chromium-review.googlesource.com/c/chromium/src/+/1257555.
-  SetViewportDamage(gfx::Rect(active_tree_->internal_device_viewport().origin(),
-                              active_tree_->GetDeviceViewport().size()));
+  SetViewportDamage(active_tree_->GetDeviceViewport());
 }
 
 bool LayerTreeHostImpl::AnimatePageScale(base::TimeTicks monotonic_time) {

@@ -90,14 +90,6 @@ void ScrollInputHandler::ReconcileElasticOverscrollAndRootScroll() {}
 
 void ScrollInputHandler::SetPrefersReducedMotion(bool prefers_reduced_motion) {}
 
-void ScrollInputHandler::UpdateRootLayerStateForSynchronousInputHandler(
-    const gfx::PointF& total_scroll_offset,
-    const gfx::PointF& max_scroll_offset,
-    const gfx::SizeF& scrollable_size,
-    float page_scale_factor,
-    float min_page_scale_factor,
-    float max_page_scale_factor) {}
-
 void ScrollInputHandler::DeliverInputForBeginFrame(
     const viz::BeginFrameArgs& args) {}
 void ScrollInputHandler::DeliverInputForHighLatencyMode() {}

@@ -112,14 +112,6 @@ void SolidColorScrollbarLayer::SetLayerTreeHost(LayerTreeHost* host) {
 }
 
 void SolidColorScrollbarLayer::SetColor(SkColor4f color) {
-  if (layer_tree_host() &&
-      layer_tree_host()->GetSettings().using_synchronous_renderer_compositor) {
-    // Root frame in Android WebView uses system scrollbars, so make ours
-    // invisible. TODO(crbug.com/40226034): We should apply this to the root
-    // scrollbars only, or consider other choices listed in the bug.
-    color = SkColors::kTransparent;
-  }
-
   if (color != color_.Read(*this)) {
     color_.Write(*this) = color;
     ScrollbarLayerBase::SetNeedsDisplayRect(gfx::Rect(bounds()));

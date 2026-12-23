@@ -110,13 +110,6 @@ class CC_EXPORT TileBasedLayerImpl : public LayerImpl {
       const gfx::Rect& offset_visible_geometry_rect);
 
  private:
-  // Invoked when the draw mode is DRAW_MODE_RESOURCELESS_SOFTWARE.
-  virtual void AppendQuadsForResourcelessSoftwareDraw(
-      const AppendQuadsContext& context,
-      viz::CompositorRenderPass* render_pass,
-      AppendQuadsData* append_quads_data,
-      viz::SharedQuadState* shared_quad_state,
-      const Occlusion& scaled_occlusion) = 0;
 
   // Called from AppendQuads() for subclasses to compute and set
   // `checkerboarded_needs_record` on `append_quads_data` as relevant.
@@ -238,13 +231,6 @@ void TileBasedLayerImpl<Tiling>::AppendQuads(
       draw_properties()
           .occlusion_in_content_space.GetOcclusionWithGivenDrawTransform(
               shared_quad_state->quad_to_target_transform);
-
-  if (context.draw_mode == DRAW_MODE_RESOURCELESS_SOFTWARE) {
-    AppendQuadsForResourcelessSoftwareDraw(context, render_pass,
-                                           append_quads_data, shared_quad_state,
-                                           scaled_occlusion);
-    return;
-  }
 
   // If the visible rect is scrolled far enough away, then we may run into a
   // floating point precision in AA calculations in the renderer. See

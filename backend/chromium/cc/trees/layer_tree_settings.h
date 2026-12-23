@@ -32,11 +32,6 @@ class CC_EXPORT LayerTreeSettings {
 
   bool single_thread_proxy_scheduler = true;
   bool main_frame_before_activation_enabled = false;
-  bool using_synchronous_renderer_compositor = false;
-  bool enable_early_damage_check = false;
-  // When |enable_early_damage_check| is true, the early damage check is
-  // performed if one of the last |damaged_frame_limit| frames had no damage.
-  int damaged_frame_limit = 3;
   bool can_use_lcd_text = true;
   bool gpu_rasterization_disabled = false;
   int gpu_rasterization_msaa_sample_count = -1;

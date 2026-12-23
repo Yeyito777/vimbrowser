@@ -38,7 +38,7 @@ class VIZ_COMMON_EXPORT DrawQuad {
   enum class Material {
     kInvalid = 0,
     kDebugBorder = 1,
-    kPictureContent = 2,
+    // kPictureContent = 2,  // Removed.
     // This is the compositor, pre-aggregation, draw quad.
     kCompositorRenderPass = 3,
     // This is the viz, post-aggregation, draw quad.

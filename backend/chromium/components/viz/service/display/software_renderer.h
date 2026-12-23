@@ -19,7 +19,6 @@
 namespace viz {
 class DebugBorderDrawQuad;
 class OutputSurface;
-class PictureDrawQuad;
 class AggregatedRenderPassDrawQuad;
 class SoftwareOutputDevice;
 class SolidColorDrawQuad;
@@ -87,7 +86,6 @@ class VIZ_SERVICE_EXPORT SoftwareRenderer : public DirectRenderer {
   bool IsSoftwareResource(ResourceId resource_id);
 
   void DrawDebugBorderQuad(const DebugBorderDrawQuad* quad);
-  void DrawPictureQuad(const PictureDrawQuad* quad);
   void DrawRenderPassQuad(const AggregatedRenderPassDrawQuad* quad);
   void DrawSolidColorQuad(const SolidColorDrawQuad* quad);
   void DrawTextureQuad(const TextureDrawQuad* quad);

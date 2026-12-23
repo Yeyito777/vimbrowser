@@ -394,25 +394,13 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
     }
   }
 
-  const bool use_synchronous_compositor = false;
   const bool using_low_memory_policy = base::SysInfo::IsLowEndDevice();
 
   settings.enable_fluent_scrollbar = ui::IsFluentScrollbarEnabled();
   settings.enable_fluent_overlay_scrollbar =
       ui::IsFluentOverlayScrollbarEnabled();
 
-  if (use_synchronous_compositor) {
-    // Root frame in Android WebView uses system scrollbars, so make ours
-    // invisible. http://crbug.com/677348: This can't be done using
-    // hide_scrollbars setting because supporting -webkit custom scrollbars is
-    // still desired on sublayers.
-    settings.scrollbar_animator = cc::LayerTreeSettings::NO_ANIMATOR;
-    // Rendering of scrollbars will be disabled in cc::SolidColorScrollbarLayer.
-
-    // Early damage check works in combination with synchronous compositor.
-    settings.enable_early_damage_check =
-        cmd.HasSwitch(::switches::kCheckDamageEarly);
-  } else if (ShouldUseDesktopOverlayScrollbars()) {
+  if (ShouldUseDesktopOverlayScrollbars()) {
     settings.scrollbar_animator = cc::LayerTreeSettings::AURA_OVERLAY;
     settings.scrollbar_thinning_duration =
         settings.enable_fluent_overlay_scrollbar

@@ -267,7 +267,6 @@ InputHandlerProxy::InputHandlerProxy(cc::InputHandler& input_handler,
                                      InputHandlerProxyClient* client)
     : client_(client),
       input_handler_(&input_handler),
-      synchronous_input_handler_(nullptr),
       handling_gesture_on_impl_thread_(false),
       scroll_sequence_ignored_(false),
       current_overscroll_params_(nullptr),
@@ -470,12 +469,10 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
     bool queue_was_empty = compositor_event_queue_->empty();
     compositor_event_queue_->Queue(std::move(event_with_callback));
 
-    // |synchronous_input_handler_| is WebView only. WebView has different
-    // mechanisms and we want to forward all events immediately. While we
-    // normally end up here when `enqueue_scroll_events_` is true, these edge
-    // cases will cause input to be forwarded immediately, rather than enqueued.
-    if (is_scroll_end_from_wheel || is_first_wheel_scroll_update ||
-        synchronous_input_handler_) {
+    // While we normally end up here when `enqueue_scroll_events_` is true,
+    // these edge cases will cause input to be forwarded immediately, rather
+    // than enqueued.
+    if (is_scroll_end_from_wheel || is_first_wheel_scroll_update) {
       DispatchQueuedInputEvents(false /* frame_aligned */);
     }
     if (queue_was_empty && !compositor_event_queue_->empty()) {
@@ -1654,11 +1651,6 @@ void InputHandlerProxy::Animate(base::TimeTicks time) {
     elastic_overscroll_controller_->Animate(time);
 
   snap_fling_controller_->Animate(time);
-
-  // These animations can change the root scroll offset, so inform the
-  // synchronous input handler.
-  if (synchronous_input_handler_)
-    input_handler_->RequestUpdateForSynchronousInputHandler();
 }
 
 void InputHandlerProxy::ReconcileElasticOverscrollAndRootScroll() {
@@ -1675,20 +1667,6 @@ void InputHandlerProxy::SetPrefersReducedMotion(bool prefers_reduced_motion) {
   prefers_reduced_motion_ = prefers_reduced_motion;
 
   UpdateElasticOverscroll();
-}
-
-void InputHandlerProxy::UpdateRootLayerStateForSynchronousInputHandler(
-    const gfx::PointF& total_scroll_offset,
-    const gfx::PointF& max_scroll_offset,
-    const gfx::SizeF& scrollable_size,
-    float page_scale_factor,
-    float min_page_scale_factor,
-    float max_page_scale_factor) {
-  if (synchronous_input_handler_) {
-    synchronous_input_handler_->UpdateRootLayerState(
-        total_scroll_offset, max_scroll_offset, scrollable_size,
-        page_scale_factor, min_page_scale_factor, max_page_scale_factor);
-  }
 }
 
 void InputHandlerProxy::DeliverInputForBeginFrame(
@@ -1881,27 +1859,6 @@ void InputHandlerProxy::SetScrollEventDispatchMode(
     double scroll_deadline_ratio) {
   scroll_event_dispatch_mode_ = mode;
   scroll_deadline_ratio_ = scroll_deadline_ratio;
-}
-
-void InputHandlerProxy::SetSynchronousInputHandler(
-    SynchronousInputHandler* synchronous_input_handler) {
-  synchronous_input_handler_ = synchronous_input_handler;
-  if (synchronous_input_handler_)
-    input_handler_->RequestUpdateForSynchronousInputHandler();
-}
-
-void InputHandlerProxy::SynchronouslySetRootScrollOffset(
-    const gfx::PointF& root_offset) {
-  DCHECK(synchronous_input_handler_);
-  input_handler_->SetSynchronousInputHandlerRootScrollOffset(root_offset);
-}
-
-void InputHandlerProxy::SynchronouslyZoomBy(float magnify_delta,
-                                            const gfx::Point& anchor) {
-  DCHECK(synchronous_input_handler_);
-  input_handler_->PinchGestureBegin(anchor, ui::ScrollInputType::kTouchscreen);
-  input_handler_->PinchGestureUpdate(magnify_delta, anchor);
-  input_handler_->PinchGestureEnd(anchor);
 }
 
 bool InputHandlerProxy::GetSnapFlingInfoAndSetAnimatingSnapTarget(

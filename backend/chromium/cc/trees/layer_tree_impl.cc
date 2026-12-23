@@ -196,11 +196,6 @@ void LayerTreeImpl::OnPurgeMemory() {
     layer->OnPurgeMemory();
 }
 
-void LayerTreeImpl::ReleaseTileResources() {
-  for (auto* layer : *this)
-    layer->ReleaseTileResources();
-}
-
 void LayerTreeImpl::RecreateTileResources() {
   for (auto* layer : *this)
     layer->RecreateTileResources();
@@ -1579,15 +1574,6 @@ void LayerTreeImpl::SetDeviceViewportRect(
   host_impl_->SetViewportDamage(GetDeviceViewport());
 }
 
-gfx::Rect LayerTreeImpl::GetDeviceViewport() const {
-  // TODO(fsamuel): We should plumb |external_viewport| similar to the
-  // way we plumb |device_viewport_rect_|.
-  const gfx::Rect& external_viewport = host_impl_->external_viewport();
-  if (external_viewport.IsEmpty())
-    return device_viewport_rect_;
-  return external_viewport;
-}
-
 void LayerTreeImpl::SetMaxSafeAreaInsetBottom(
     float max_safe_area_inset_bottom) {
   max_safe_area_inset_bottom_ = max_safe_area_inset_bottom;
@@ -1794,17 +1780,13 @@ bool LayerTreeImpl::UpdateDrawProperties(
   unoccluded_screen_space_region_ =
       occlusion_tracker.ComputeVisibleRegionInScreen(this);
 
-  // Resourceless draw do not need tiles and should not affect existing tile
-  // priorities.
-  if (!is_in_resourceless_software_draw_mode()) {
-    needs_update_tiles_ = true;
-    bool tile_priorities_may_be_updated = true;
-    if (update_tiles) {
-      tile_priorities_may_be_updated = UpdateTiles();
-    }
-    if (tile_priorities_may_be_updated) {
-      DidModifyTilePriorities(/*pending_update_tiles=*/!update_tiles);
-    }
+  needs_update_tiles_ = true;
+  bool tile_priorities_may_be_updated = true;
+  if (update_tiles) {
+    tile_priorities_may_be_updated = UpdateTiles();
+  }
+  if (tile_priorities_may_be_updated) {
+    DidModifyTilePriorities(/*pending_update_tiles=*/!update_tiles);
   }
 
   if (update_image_animation_controller && image_animation_controller()) {
@@ -2066,14 +2048,6 @@ void LayerTreeImpl::SetCreatedBeginFrameArgs(viz::BeginFrameArgs new_args) {
 
 base::TimeDelta LayerTreeImpl::CurrentBeginFrameInterval() const {
   return host_impl_->CurrentBeginFrameInterval();
-}
-
-const gfx::Rect LayerTreeImpl::ViewportRectForTilePriority() const {
-  const gfx::Rect& viewport_rect_for_tile_priority =
-      host_impl_->viewport_rect_for_tile_priority();
-  return viewport_rect_for_tile_priority.IsEmpty()
-             ? GetDeviceViewport()
-             : viewport_rect_for_tile_priority;
 }
 
 std::unique_ptr<ScrollbarAnimationController>

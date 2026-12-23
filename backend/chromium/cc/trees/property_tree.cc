@@ -77,8 +77,7 @@ PropertyTree<T>& PropertyTree<T>::operator=(const PropertyTree<T>&) = default;
 TransformTree::TransformTree(PropertyTrees* property_trees)
     : PropertyTree<TransformNode>(property_trees),
       page_scale_factor_(1.f),
-      device_scale_factor_(1.f),
-      device_transform_scale_factor_(1.f) {
+      device_scale_factor_(1.f) {
   cached_data_.push_back(TransformCachedNodeData());
 }
 
@@ -171,7 +170,6 @@ void TransformTree::clear() {
 
   page_scale_factor_ = 1.f;
   device_scale_factor_ = 1.f;
-  device_transform_scale_factor_ = 1.f;
   nodes_affected_by_outer_viewport_bounds_delta_.clear();
   nodes_affected_by_safe_area_inset_bottom_.clear();
   cached_data_.clear();
@@ -945,46 +943,19 @@ void TransformTree::UpdateNodeOrAncestorsWillChangeTransform(
   }
 }
 
-void TransformTree::SetRootScaleAndTransform(
-    float device_scale_factor,
-    const gfx::Transform& device_transform) {
+void TransformTree::SetRootScale(float device_scale_factor) {
+  DCHECK_NE(device_scale_factor, 0.f);
   device_scale_factor_ = device_scale_factor;
-  gfx::Vector2dF device_transform_scale_components =
-      gfx::ComputeTransform2dScaleComponents(device_transform, 1.f);
-
-  // Not handling the rare case of different x and y device scale.
-  device_transform_scale_factor_ =
-      std::max(device_transform_scale_components.x(),
-               device_transform_scale_components.y());
-
-  // Let DT be the device transform and DSF be the matrix scaled by (device
-  // scale factor * page scale factor for root). Let Screen Space Scale(SSS) =
-  // scale component of DT*DSF. The screen space transform of the root
-  // transform node is set to SSS and the post local transform of the contents
-  // root node is set to SSS^-1*DT*DSF.
-  gfx::Transform transform = device_transform;
-  transform.Scale(device_scale_factor, device_scale_factor);
-  gfx::Vector2dF screen_space_scale =
-      gfx::ComputeTransform2dScaleComponents(transform, device_scale_factor);
-  DCHECK_NE(screen_space_scale.x(), 0.f);
-  DCHECK_NE(screen_space_scale.y(), 0.f);
 
   gfx::Transform root_to_screen;
-  root_to_screen.Scale(screen_space_scale.x(), screen_space_scale.y());
-  gfx::Transform root_from_screen = root_to_screen.GetCheckedInverse();
+  root_to_screen.Scale(device_scale_factor, device_scale_factor);
   if (root_to_screen != ToScreen(kRootPropertyNodeId)) {
     SetToScreen(kRootPropertyNodeId, root_to_screen);
-    SetFromScreen(kRootPropertyNodeId, root_from_screen);
+    SetFromScreen(kRootPropertyNodeId, root_to_screen.GetCheckedInverse());
     set_needs_update(true);
   }
-
-  transform.PostConcat(root_from_screen);
-  TransformNode* contents_root_node = Node(kContentsRootPropertyNodeId);
-  if (contents_root_node->local != transform) {
-    contents_root_node->local = transform;
-    contents_root_node->needs_local_transform_update = true;
-    set_needs_update(true);
-  }
+  // The scale is applied by the root node, so the contents root stays identity.
+  DCHECK(Node(kContentsRootPropertyNodeId)->local.IsIdentity());
 }
 
 void TransformTree::UpdateOuterViewportContainerBoundsDelta() {
@@ -1054,8 +1025,6 @@ bool TransformTree::operator==(const TransformTree& other) const {
   return PropertyTree::operator==(other) &&
          page_scale_factor_ == other.page_scale_factor() &&
          device_scale_factor_ == other.device_scale_factor() &&
-         device_transform_scale_factor_ ==
-             other.device_transform_scale_factor() &&
          nodes_affected_by_outer_viewport_bounds_delta_ ==
              other.nodes_affected_by_outer_viewport_bounds_delta() &&
          cached_data_ == other.cached_data() &&
@@ -1223,8 +1192,7 @@ void EffectTree::UpdateSurfaceContentsScale(EffectNode* effect_node) {
   }
 
   const TransformTree& transform_tree = property_trees()->transform_tree();
-  float layer_scale_factor = transform_tree.device_scale_factor() *
-                             transform_tree.device_transform_scale_factor();
+  float layer_scale_factor = transform_tree.device_scale_factor();
   const TransformNode* transform_node =
       transform_tree.Node(effect_node->transform_id);
   if (transform_node->in_subtree_of_page_scale_layer)
