@@ -16,6 +16,26 @@
 
 namespace v8::internal {
 
+// Both caches start small and grow once overwriting their entries becomes
+// common, which happens at around half occupancy for unrelated numbers. Entries
+// are kept when growing: a power of two capacity only adds bits to the index,
+// so entries can't collide in the new table.
+class NumberStringCacheGrowth final : public AllStatic {
+ public:
+  // Returns the capacity to use from now on, given the number of times a live
+  // entry was replaced by a different number since the last major GC or growth.
+  static inline uint32_t CapacityAfterConflict(Isolate* isolate,
+                                               uint32_t capacity,
+                                               uint32_t full_capacity,
+                                               uint32_t conflicts);
+
+ private:
+  static constexpr uint32_t kGrowthFactor = 8;
+  // The fraction of the capacity which may be replaced between major GCs, which
+  // clear the caches.
+  static constexpr uint32_t kConflictDivisor = 8;
+};
+
 // Used for mapping non-zero Smi to Strings.
 V8_OBJECT class SmiStringCache : public FixedArray {
  public:
@@ -35,6 +55,8 @@ V8_OBJECT class SmiStringCache : public FixedArray {
       FixedArray::kMaxCapacity / kEntrySize;
 
   inline uint32_t capacity() const;
+  // Capacity in number of entries at which the cache stops growing.
+  static inline uint32_t FullCapacity();
 
   // Clears all entries in the table.
   inline void Clear();
@@ -88,6 +110,8 @@ V8_OBJECT class DoubleStringCache : public HeapObjectLayout {
   static constexpr int kMaxCapacity = TAGGED_SIZE_8_BYTES ? 0x1000 : 0x2000;
 
   inline uint32_t capacity() const { return capacity_; }
+  // Capacity in number of entries at which the cache stops growing.
+  static inline uint32_t FullCapacity();
 
   // Clears all entries in the table.
   inline void Clear();

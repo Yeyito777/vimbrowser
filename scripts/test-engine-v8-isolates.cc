@@ -2,11 +2,11 @@
 // builtin Code objects per group, the Wasm code lookup cache per isolate, and
 // the return address cache on stacks with more call sites than it has entries.
 #include <algorithm>
-#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
-#include <latch>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <thread>
@@ -28,6 +28,7 @@
 #include "src/heap/read-only-heap.h"
 #include "src/objects/code-inl.h"
 #include "src/objects/js-function-inl.h"
+#include "src/objects/number-string-cache-inl.h"
 #include "src/objects/shared-function-info-inl.h"
 #include "src/objects/string-inl.h"
 
@@ -207,8 +208,11 @@ void CheckIsolate(v8::Isolate *engine, const std::string &id) {
 void TestSharing() {
   constexpr int kThreads = 4;
   constexpr int kDisposeOrder[kThreads] = {2, 0, 3, 1};
-  std::latch ready(kThreads);
-  std::atomic<int> disposed = 0;
+  // std::latch and atomic waits need atomic.cpp, which our libc++ leaves out.
+  std::mutex mutex;
+  std::condition_variable changed;
+  int ready = 0;
+  int disposed = 0;
   i::Address *tables[kThreads] = {};
   i::IsolateGroup *groups[kThreads] = {};
   std::vector<std::thread> threads;
@@ -218,23 +222,35 @@ void TestSharing() {
       {
         v8::Isolate::Scope entered(engine);
         CheckIsolate(engine, std::to_string(id));
-        tables[id] = Internal(engine)->builtin_table();
-        groups[id] = Internal(engine)->isolate_group();
-        ready.arrive_and_wait();
+        {
+          std::unique_lock<std::mutex> lock(mutex);
+          tables[id] = Internal(engine)->builtin_table();
+          groups[id] = Internal(engine)->isolate_group();
+          ++ready;
+          changed.notify_all();
+          while (ready != kThreads)
+            changed.wait(lock);
+        }
         for (int peer = 0; peer < kThreads; ++peer)
           CHECK_EQ(groups[id] == groups[peer], tables[id] == tables[peer]);
         int turn = 0;
         while (kDisposeOrder[turn] != id) {
-          disposed.wait(turn);
+          {
+            std::unique_lock<std::mutex> lock(mutex);
+            while (disposed <= turn)
+              changed.wait(lock);
+          }
           ++turn;
           CheckIsolate(engine, std::to_string(id));
         }
         // Later disposals must not have overtaken this one.
-        CHECK_EQ(disposed.load(), turn);
+        std::lock_guard<std::mutex> lock(mutex);
+        CHECK_EQ(disposed, turn);
       }
       Dispose(engine);
+      std::lock_guard<std::mutex> lock(mutex);
       ++disposed;
-      disposed.notify_all();
+      changed.notify_all();
     });
   }
   for (auto &thread : threads)
@@ -382,6 +398,61 @@ void TestDeepStack(v8::Isolate *engine) {
   probing = false;
   CHECK_EQ(probes, 1);
   std::printf("Walked and collected under %d optimized functions\n", kDepth);
+}
+
+// The number to string caches grow in steps, keeping their entries, and only
+// once numbers replace each other often.
+void TestNumberStrings(v8::Isolate *engine) {
+  v8::HandleScope handles(engine);
+  auto context = v8::Context::New(engine);
+  v8::Context::Scope scope(context);
+  auto *isolate = Internal(engine);
+  auto smis = [&]() {
+    return isolate->factory()->smi_string_cache()->capacity();
+  };
+  auto doubles = [&]() {
+    return isolate->factory()->double_string_cache()->capacity();
+  };
+  Eval(context, R"(
+    function digits(n) {
+      let text = '';
+      for (; n > 0; n = (n - n % 10) / 10) text = '0123456789'[n % 10] + text;
+      return text;
+    }
+    function check(from, to) {
+      for (let n = from; n < to; ++n)
+        if ('' + n !== digits(n)) throw new Error('integer ' + digits(n));
+    }
+    function checkDoubles(count) {
+      for (let n = 1; n <= count; ++n) {
+        if (Number('' + n / 7) !== n / 7) throw new Error('double');
+        if ('' + (n + 0.5) !== digits(n) + '.5') throw new Error('half');
+      }
+    }
+  )");
+  // Start from empty caches.
+  isolate->heap()->CollectGarbage(i::OLD_SPACE,
+                                  i::GarbageCollectionReason::kTesting);
+  const uint32_t initial = i::SmiStringCache::kInitialSize;
+  CHECK_EQ(smis(), initial);
+  Eval(context, "check(300, 301); check(428, 429); check(300, 301)");
+  CHECK_EQ(smis(), initial);
+  Eval(context, "check(256, 1200)");
+  CHECK_GT(smis(), initial);
+  CHECK_LT(smis(), i::SmiStringCache::FullCapacity());
+  // The copied entries refer to strings in the young generation.
+  isolate->heap()->CollectGarbage(i::NEW_SPACE,
+                                  i::GarbageCollectionReason::kTesting);
+  Eval(context, "check(256, 1200); check(256, 20000); check(256, 20000)");
+  CHECK_EQ(smis(), i::SmiStringCache::FullCapacity());
+  Eval(context, "checkDoubles(3000)");
+  CHECK_EQ(doubles(), i::DoubleStringCache::FullCapacity());
+  isolate->heap()->CollectGarbage(i::NEW_SPACE,
+                                  i::GarbageCollectionReason::kTesting);
+  Eval(context, "checkDoubles(3000)");
+  Collect(isolate);
+  Eval(context, "check(256, 20000); checkDoubles(3000)");
+  std::printf("Number strings survive growing their caches\n");
 }
 
 // Imports e.f(i32) -> i32 and exports g(x) = f(x) + 1.
@@ -558,6 +629,7 @@ int main(int argc, char **argv) {
   auto *engine = NewIsolate();
   {
     v8::Isolate::Scope entered(engine);
+    TestNumberStrings(engine);
     TestDeepStack(engine);
     TestWasm(engine);
   }
