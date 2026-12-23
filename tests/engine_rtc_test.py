@@ -37,12 +37,17 @@ async function waitFor(probe, what, ms = 15000) {
 }
 
 let call;
-async function startCall() {
+async function createPeers() {
   const stream = await navigator.mediaDevices.getUserMedia(
       {audio: true, video: {width: 640, height: 480}});
   const a = new RTCPeerConnection({iceServers: []});
   const b = new RTCPeerConnection({iceServers: []});
   call = {a, b, stream};
+  return true;
+}
+
+async function startCall() {
+  const {a, b, stream} = call;
   const queue = [];
   for (const [from, to] of [[a, b], [b, a]]) {
     from.onicecandidate = ({candidate}) => {
@@ -245,6 +250,18 @@ def describe_logs(directory):
     return "\n".join(out) or "no event logs"
 
 
+def until_logs(directory, probe, why):
+    try:
+        return until(probe, why, timeout=20)
+    except AssertionError as error:
+        raise AssertionError(f"{error}\n{describe_logs(directory)}") from None
+
+
+def logs_started(directory):
+    logs = [read_log(path) for path in directory.glob("event_log_*.log")]
+    return len(logs) == 2 and all(log and BEGIN in log[0] for log in logs)
+
+
 def check_logs(directory, stats):
     """Compare the packets the event logs recorded with what getStats reported."""
     ssrcs = {kind: stats["outbound"][kind]["ssrc"] for kind in ("audio", "video")}
@@ -260,10 +277,7 @@ def check_logs(directory, stats):
         return found if len(found) == 2 else None
 
     # WebRTC writes its events every five seconds.
-    try:
-        logs = until(find, "start, ICE and RTP events in the logs of both peers", timeout=20)
-    except AssertionError as error:
-        raise AssertionError(f"{error}\n{describe_logs(directory)}") from None
+    logs = until_logs(directory, find, "start, ICE and RTP events in the logs of both peers")
     counts = {}
     for direction, (_, rtp) in logs.items():
         for kind, ssrc in ssrcs.items():
@@ -332,6 +346,12 @@ def run(binary):
                                    "'#packet-recording-label')?.textContent || ''")
                       .endswith("was set by a command line flag."), "webrtc-internals")
 
+                result(b, page, "createPeers()")
+                # Until a log starts, WebRTC only remembers the last 10,000 events.
+                # The null device plays without pause, and its playout events can
+                # push out the ICE events within a second. Start both logs first.
+                until_logs(Path(logs), lambda: logs_started(Path(logs)),
+                           "the event logs of both peers to start")
                 started = result(b, page, "startCall()")
                 until(lambda: check_internals(b, internals, url), "webrtc-internals statistics")
                 counts = check_logs(Path(logs), started)
