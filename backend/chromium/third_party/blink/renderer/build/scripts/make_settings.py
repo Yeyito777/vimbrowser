@@ -39,25 +39,10 @@ def to_passing_type(typename):
     return typename
 
 
-def to_idl_type(typename):
-    if typename == 'int':
-        return 'long'
-    if typename == 'unsigned' or typename == 'size_t':
-        return 'unsigned long'
-    if typename == 'String':
-        return 'DOMString'
-    if typename == 'bool':
-        return 'boolean'
-    if typename == 'double':
-        return 'double'
-    return None
-
-
 class MakeSettingsWriter(json5_generator.Writer):
     filters = {
         'cpp_bool': name_utilities.cpp_bool,
         'to_passing_type': to_passing_type,
-        'to_idl_type': to_idl_type,
     }
 
     def __init__(self, json5_file_path, output_dir):

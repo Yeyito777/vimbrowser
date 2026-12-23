@@ -7473,13 +7473,5 @@ def generate_interfaces(task_queue):
     task_queue.post_task(generate_install_properties_per_feature,
                          "InstallPropertiesPerFeature",
                          "properties_per_feature_installer")
-    task_queue.post_task(generate_install_properties_per_feature,
-                         "InstallPropertiesPerFeatureForTesting",
-                         "properties_per_feature_installer_for_testing",
-                         for_testing=True)
     task_queue.post_task(generate_init_idl_interfaces, "InitIDLInterfaces",
                          "init_idl_interfaces")
-    task_queue.post_task(generate_init_idl_interfaces,
-                         "InitIDLInterfacesForTesting",
-                         "init_idl_interfaces_for_testing",
-                         for_testing=True)

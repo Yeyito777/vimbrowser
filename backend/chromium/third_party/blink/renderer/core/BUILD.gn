@@ -550,16 +550,6 @@ action_with_pydeps("core_event_interfaces") {
   deps = [ "//third_party/blink/renderer/bindings:web_idl_database" ]
 }
 
-# generated_testing_idls -------------------------------------------------------
-
-group("generated_testing_idls") {
-  public_deps = [
-    ":generated_testing_idls_internal_runtime_flags",
-    ":generated_testing_idls_settings",
-    ":make_core_generated_settings",
-  ]
-}
-
 blink_python_runner("make_core_generated_settings") {
   script = "../build/scripts/make_settings.py"
 
@@ -578,54 +568,6 @@ blink_python_runner("make_core_generated_settings") {
     rebase_path("frame/settings.json5", root_build_dir),
     "--output_dir",
     rel_blink_core_gen_dir,
-  ]
-}
-
-blink_python_runner("generated_testing_idls_settings") {
-  script = "../build/scripts/make_internal_settings.py"
-
-  inputs = scripts_for_json5_files + [
-             "../build/scripts/make_settings.py",
-             "../build/scripts/templates/internal_settings_generated.idl.tmpl",
-             "../build/scripts/templates/internal_settings_generated.cc.tmpl",
-             "../build/scripts/templates/internal_settings_generated.h.tmpl",
-             "frame/settings.json5",
-           ]
-
-  args = [
-    rebase_path("frame/settings.json5", root_build_dir),
-    "--output_dir",
-    "$rel_blink_core_gen_dir/testing",
-  ]
-
-  outputs = [
-    "$blink_core_output_dir/testing/internal_settings_generated.idl",
-    "$blink_core_output_dir/testing/internal_settings_generated.cc",
-    "$blink_core_output_dir/testing/internal_settings_generated.h",
-  ]
-}
-
-blink_python_runner("generated_testing_idls_internal_runtime_flags") {
-  script = "../build/scripts/make_internal_runtime_flags.py"
-
-  inputs = scripts_for_json5_files + [
-             "../build/scripts/make_runtime_features_utilities.py",
-             "../build/scripts/make_runtime_features.py",
-             "../build/scripts/templates/internal_runtime_flags.h.tmpl",
-             "../build/scripts/templates/internal_runtime_flags.idl.tmpl",
-             "../platform/runtime_enabled_features.json5",
-             "../platform/runtime_enabled_features.override.json5",
-           ]
-
-  args = [
-    rebase_path("../platform/runtime_enabled_features.json5", root_build_dir),
-    "--output_dir",
-    "$rel_blink_core_gen_dir/testing",
-  ]
-
-  outputs = [
-    "$blink_core_output_dir/testing/internal_runtime_flags.idl",
-    "$blink_core_output_dir/testing/internal_runtime_flags.h",
   ]
 }
 

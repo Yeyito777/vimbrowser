@@ -473,8 +473,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   // with the 'persisted' property set to 'true'.
   bool DispatchedPagehidePersistedAndStillHidden();
 
-  static void PrepareForLeakDetection();
-
   // Fully invalidate paint of all local frames in this page.
   void InvalidatePaint();
 
@@ -704,12 +702,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
 };
 
 extern template class CORE_EXTERN_TEMPLATE_EXPORT Supplement<Page>;
-
-class CORE_EXPORT InternalSettingsPageSupplementBase : public Supplement<Page> {
- public:
-  using Supplement<Page>::Supplement;
-  static const char kSupplementName[];
-};
 
 }  // namespace blink
 

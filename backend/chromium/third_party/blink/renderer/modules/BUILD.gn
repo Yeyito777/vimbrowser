@@ -163,14 +163,6 @@ blink_modules_sources("modules_generated") {
   }
 }
 
-group("accessibility_unittests_data") {
-  data = [ "accessibility/testing/data/" ]
-}
-
-group("mediastream_unittests_data") {
-  data = [ "//media/test/data/" ]
-}
-
 fuzzer_test("web_app_manifest_fuzzer") {
   sources = [ "manifest/manifest_fuzzer.cc" ]
 
