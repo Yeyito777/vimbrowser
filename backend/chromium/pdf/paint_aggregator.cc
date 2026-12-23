@@ -237,9 +237,23 @@ void PaintAggregator::ScrollRect(const gfx::Rect& clip_rect,
     InvalidateRectInternal(leftover_rect, /*check_scroll=*/false);
   }
 
-  for (auto& update_rect : update_.ready_rects) {
-    if (update_.scroll_rect.Contains(update_rect.rect)) {
-      update_rect.rect = ScrollPaintRect(update_rect.rect, amount);
+  // Painted results that wait for others are still at their old position in the
+  // client's bitmap, so paint them again.
+  std::vector<gfx::Rect> stale_rects;
+  std::erase_if(update_.ready_rects, [&](const PaintReadyRect& ready) {
+    if (ready.fill.has_value() ||
+        !update_.scroll_rect.Intersects(ready.rect)) {
+      return false;
+    }
+    stale_rects.push_back(ready.rect);
+    return true;
+  });
+  for (const gfx::Rect& stale_rect : stale_rects) {
+    InvalidateRectInternal(stale_rect, /*check_scroll=*/false);
+    const gfx::Rect moved_rect = ScrollPaintRect(
+        gfx::IntersectRects(stale_rect, update_.scroll_rect), amount);
+    if (!moved_rect.IsEmpty()) {
+      InvalidateRectInternal(moved_rect, /*check_scroll=*/false);
     }
   }
 

@@ -99,13 +99,21 @@ def write_pdf(objects):
 def links_pdf(base):
     """Five pages, each with one link to /linked-N in a different place."""
     count = 5
+    # Uneven bars and text, so that misplaced pixels show.
+    content = b"BT /F1 9 Tf 300 780 Td 0 -11 TD " + b"".join(
+        b"(Line %d %s) Tj T* " % (i, b"x" * (i * 7 % 23)) for i in range(68)) + b"ET\n" + b"".join(
+        b".%d .%d .5 rg %d %d 40 %d re f\n" % (i % 9 + 1, i * 4 % 9 + 1, 20 + i * 13 % 200, i * 19, i % 7 + 3)
+        for i in range(41))
     objects = [b"<</Type/Catalog/Pages 2 0 R>>",
                b"<</Type/Pages/Count %d/Kids[%s]>>" % (
-                   count, b" ".join(b"%d 0 R" % (3 + i) for i in range(count)))]
+                   count, b" ".join(b"%d 0 R" % (5 + i) for i in range(count))),
+               b"<</Length %d>>stream\n" % len(content) + content + b"\nendstream",
+               b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
     for i in range(count):
         left, bottom, right, top = link_rect(i)
         objects.append(
-            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Annots[<</Type/Annot"
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 3 0 R"
+            b"/Resources<</Font<</F1 4 0 R>>>>/Annots[<</Type/Annot"
             b"/Subtype/Link/Border[0 0 0]/Rect[%d %d %d %d]"
             b"/A<</S/URI/URI(%s/linked-%d)>>>>]>>" % (
                 left, bottom, right, top, base.encode(), i))
@@ -361,6 +369,43 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
                     found.append((f["id"], info))
             return found if len(found) == count else None
 
+        def check_scrolled_pixels(fid):
+            """Scrolled pixels must match a full repaint at the same place."""
+            from PIL import ImageChops, ImageGrab
+
+            def grab():
+                return ImageGrab.grab(xdisplay=env["DISPLAY"]).convert("RGB")
+
+            def differing(a, b):
+                diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 * (v > 40))
+                return diff.histogram()[255]
+
+            def settled():
+                first = grab()
+                time.sleep(0.5)
+                return first if not differing(first, grab()) else None
+
+            place = "JSON.stringify(viewer.viewport_.position)"
+            for label, step in (("down", 7), ("up", -5)):
+                # The plugin frees its paint buffer after two idle seconds.
+                time.sleep(2.5)
+                before = wait("page settled", settled)
+                js(f"""window.steps = 0;
+                    const tick = () => {{
+                        viewer.viewport_.scrollBy({{x: 0, y: {step}}});
+                        if (++window.steps < 30) requestAnimationFrame(tick);
+                    }};
+                    tick(); 0""", fid)
+                wait("scroll steps", lambda: js("window.steps === 30", fid))
+                scrolled = wait(f"page settled after scrolling {label}", settled)
+                assert differing(before, scrolled) > 1000, "scrolling changed nothing"
+                position = js(place, fid)
+                js(f"""viewer.viewport_.setZoom(0.9); viewer.viewport_.setZoom(0.7);
+                    viewer.viewport_.setPosition({position}); 0""", fid)
+                assert js(place, fid) == position
+                wait(f"scrolling {label} matches a full repaint at scale {scale}",
+                     lambda: differing(scrolled, grab()) < 50)
+
         def check_links():
             name = f"at scale {scale}"
             ipc("open", tab, base + "/links.pdf")
@@ -390,6 +435,7 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
             placed("after scrolling", "viewer.viewport_.scrollBy({x: 0, y: 10})",
                    "viewer.viewport_.position.y >= 9")
             kept = js("window.target.isConnected", fid)
+            check_scrolled_pixels(fid)
             placed("after zooming", "viewer.viewport_.setZoom(0.6)",
                    "Math.abs(viewer.viewport_.getZoom() - 0.6) < 0.01")
             placed("on a later page", "viewer.viewport_.goToPage(3)",

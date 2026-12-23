@@ -17,6 +17,7 @@
 #include "base/i18n/rtl.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "base/timer/timer.h"
 #include "base/values.h"
 #include "cc/paint/paint_image.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
@@ -547,6 +548,9 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   // time.
   void PrepareForFirstPaint(std::vector<PaintReadyRect>& ready);
 
+  // Allocates `image_data_` if needed. Returns whether it can be painted into.
+  bool EnsureImageData();
+
   // Updates the available area and the background parts, notifies the PDF
   // engine, and updates the accessibility information.
   void OnGeometryChanged(double old_zoom, float old_device_scale);
@@ -671,8 +675,12 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   PaintManager paint_manager_{this};
 
-  // Image data buffer for painting.
+  // Image data buffer for painting. It only holds results until
+  // `paint_manager_` copies them, so it is allocated by `DoPaint()` and freed
+  // once painting has been idle.
   SkBitmap image_data_;
+  gfx::Size image_data_size_;
+  base::OneShotTimer image_data_release_timer_;
 
   // The current image snapshot.
   cc::PaintImage snapshot_;

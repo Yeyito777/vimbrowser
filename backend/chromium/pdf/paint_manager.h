@@ -148,6 +148,9 @@ class PaintManager {
   // Does the client paint and executes a Flush if necessary.
   void DoPaint();
 
+  // Moves the contents of `scroll_rect` by `delta`, within that rectangle.
+  void ScrollSurface(const gfx::Rect& scroll_rect, const gfx::Vector2d& delta);
+
   // Executes a Flush.
   void Flush();
 
