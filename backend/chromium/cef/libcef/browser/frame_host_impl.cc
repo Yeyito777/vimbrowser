@@ -269,18 +269,26 @@ void CefFrameHostImpl::RefreshAttributes() {
   if (!render_frame_host_) {
     return;
   }
-  url_ = render_frame_host_->GetLastCommittedURL().spec();
+  // Most calls report a load in a document whose attributes are known. Assign
+  // only what changed.
+  const auto update = [](std::string& current, const std::string& latest) {
+    if (current != latest) {
+      current = latest;
+    }
+  };
+  update(url_, render_frame_host_->GetLastCommittedURL().spec());
 
   // Use the assigned name if it is non-empty. This represents the name property
   // on the frame DOM element. If the assigned name is empty, revert to the
   // internal unique name. This matches the logic in render_frame_util::GetName.
-  name_ = render_frame_host_->GetFrameName();
-  if (name_.empty()) {
-    const auto node = content::FrameTreeNode::GloballyFindByID(
-        render_frame_host_->GetFrameTreeNodeId());
-    if (node) {
-      name_ = node->unique_name();
-    }
+  const std::string& assigned_name = render_frame_host_->GetFrameName();
+  if (!assigned_name.empty()) {
+    update(name_, assigned_name);
+  } else if (const auto* node = content::FrameTreeNode::GloballyFindByID(
+                 render_frame_host_->GetFrameTreeNodeId())) {
+    update(name_, node->unique_name());
+  } else {
+    name_.clear();
   }
 
   if (!is_main_frame_) {

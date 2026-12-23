@@ -177,9 +177,6 @@ class CefBrowserPlatformDelegate final {
                              std::unique_ptr<CefNativeHostWindow> native_window,
                              SkColor background_color);
 
-  // Attach the common observers. Safe to call again for the same contents.
-  void AttachHelpers();
-
   input::NativeWebKeyboardEvent TranslateWebKeyEvent(
       const CefKeyEvent& event) const;
 

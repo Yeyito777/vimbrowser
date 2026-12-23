@@ -38,6 +38,10 @@ bool RenderWidgetHostDelegate::ShouldIgnoreWebInputEvents(
   return false;
 }
 
+bool RenderWidgetHostDelegate::HandleCursorChange(const ui::Cursor& cursor) {
+  return false;
+}
+
 bool RenderWidgetHostDelegate::ShouldIgnoreInputEvents() {
   return false;
 }

@@ -4024,6 +4024,10 @@ void WebContentsImpl::SetTopControlsGestureScrollInProgress(bool in_progress) {
   }
 }
 
+bool WebContentsImpl::HandleCursorChange(const ui::Cursor& cursor) {
+  return delegate_ && delegate_->HandleCursorChange(this, cursor);
+}
+
 void WebContentsImpl::RenderWidgetCreated(
     RenderWidgetHostImpl* render_widget_host) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::RenderWidgetCreated",

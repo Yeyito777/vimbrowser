@@ -144,8 +144,9 @@ class CefFrameHostImpl : public CefFrame {
   mutable base::Lock state_lock_;
   scoped_refptr<CefBrowserInfo> browser_info_;
   bool is_focused_;
-  CefString url_;
-  CefString name_;
+  // UTF-8, as Chromium keeps them. Data URLs can be megabytes long.
+  std::string url_;
+  std::string name_;
   std::optional<content::GlobalRenderFrameHostToken> parent_frame_token_;
 
   // The following members are only accessed on the UI thread.

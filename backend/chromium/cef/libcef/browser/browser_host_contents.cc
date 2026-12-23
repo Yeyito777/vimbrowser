@@ -13,7 +13,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/memory/raw_ptr.h"
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
 #include "cef/libcef/browser/browser_context.h"
@@ -40,7 +39,6 @@
 #include "components/input/native_web_keyboard_event.h"
 #include "components/zoom/page_zoom.h"
 #include "content/browser/gpu/compositor_util.h"
-#include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/public/browser/desktop_media_id.h"
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/focused_node_details.h"
@@ -53,17 +51,16 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/render_widget_host.h"
-#include "content/public/browser/render_widget_host_observer.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/result_codes.h"
 #include "content/public/common/url_constants.h"
 #include "net/base/net_errors.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
+#include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom.h"
-#include "third_party/blink/public/mojom/widget/platform_widget.mojom-test-utils.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
 
 using content::KeyboardEventProcessingResult;
@@ -123,48 +120,6 @@ bool IsAllowedWebUIHost(const std::string_view& host) {
   }
   return false;
 }
-
-class CefWidgetHostInterceptor
-    : public blink::mojom::WidgetHostInterceptorForTesting,
-      public content::RenderWidgetHostObserver {
- public:
-  CefWidgetHostInterceptor(CefRefPtr<CefBrowser> browser,
-                           content::RenderWidgetHost* render_widget_host)
-      : browser_(browser),
-        render_widget_host_(render_widget_host),
-        impl_(static_cast<content::RenderWidgetHostImpl*>(render_widget_host)
-                  ->widget_host_receiver_for_testing()
-                  .SwapImplForTesting(this)) {
-    render_widget_host_->AddObserver(this);
-  }
-
-  CefWidgetHostInterceptor(const CefWidgetHostInterceptor&) = delete;
-  CefWidgetHostInterceptor& operator=(const CefWidgetHostInterceptor&) = delete;
-
-  blink::mojom::WidgetHost* GetForwardingInterface() override { return impl_; }
-
-  // WidgetHostInterceptorForTesting method:
-  void SetCursor(const ui::Cursor& cursor) override {
-    if (cursor_util::OnCursorChange(browser_, cursor)) {
-      // Don't change the cursor.
-      return;
-    }
-
-    GetForwardingInterface()->SetCursor(cursor);
-  }
-
-  // RenderWidgetHostObserver method:
-  void RenderWidgetHostDestroyed(
-      content::RenderWidgetHost* widget_host) override {
-    widget_host->RemoveObserver(this);
-    delete this;
-  }
-
- private:
-  CefRefPtr<CefBrowser> const browser_;
-  const raw_ptr<content::RenderWidgetHost> render_widget_host_;
-  const raw_ptr<blink::mojom::WidgetHost> impl_;
-};
 
 }  // namespace
 
@@ -431,6 +386,11 @@ void CefBrowserHostBase::UpdateTargetURL(content::WebContents* source,
       handler->OnStatusMessage(this, url.spec());
     }
   }
+}
+
+bool CefBrowserHostBase::HandleCursorChange(content::WebContents* source,
+                                            const ui::Cursor& cursor) {
+  return cursor_util::OnCursorChange(this, cursor);
 }
 
 bool CefBrowserHostBase::DidAddMessageToConsole(
@@ -765,11 +725,6 @@ void CefBrowserHostBase::RenderFrameDeleted(
   }
 }
 
-void CefBrowserHostBase::RenderWidgetCreated(
-    content::RenderWidgetHost* render_widget_host) {
-  new CefWidgetHostInterceptor(this, render_widget_host);
-}
-
 void CefBrowserHostBase::RenderViewReady() {
   platform_delegate_->RenderViewReady();
 
@@ -831,7 +786,7 @@ void CefBrowserHostBase::OnFrameFocused(
     previous_frame = browser_info_->GetMainFrame();
   }
 
-  if (previous_frame->GetIdentifier() != frame->GetIdentifier()) {
+  if (previous_frame->frame_token() != frame->frame_token()) {
     previous_frame->SetFocused(false);
     frame->SetFocused(true);
   }
@@ -896,8 +851,6 @@ void CefBrowserHostBase::DidFinishNavigation(
 
   const bool is_main_frame = navigation_handle->IsInMainFrame();
   const auto global_id = frame_util::GetGlobalId(navigation_handle);
-  const GURL& url =
-      (error_code == net::OK ? navigation_handle->GetURL() : GURL());
 
   // May return NULL when starting a new navigation if the previous navigation
   // caused the renderer process to crash during load.
@@ -927,7 +880,7 @@ void CefBrowserHostBase::DidFinishNavigation(
     }
 
     if (is_main_frame) {
-      OnAddressChange(url);
+      OnAddressChange(navigation_handle->GetURL());
     }
   } else {
     // The navigation failed with an error. This may happen before commit

@@ -119,7 +119,14 @@ void CefBrowserPlatformDelegate::WebContentsCreated(
   DCHECK(!owned_contents || owned_contents.get() == web_contents);
   web_contents_ = web_contents;
   owned_web_contents_ = std::move(owned_contents);
-  AttachHelpers();
+
+  // Install the common security and navigation observers before the first
+  // request. Only an actual browser tab gets a history writer. A speculative
+  // WebContents may already have the common observers when it is adopted.
+  TabHelpers::AttachTabHelpers(web_contents);
+  if (!web_contents->GetBrowserContext()->IsOffTheRecord()) {
+    HistoryTabHelper::CreateForWebContents(web_contents);
+  }
 
   if (IsViewsHosted()) {
     browser_view_->WebContentsCreated(web_contents);
@@ -166,7 +173,6 @@ void CefBrowserPlatformDelegate::BrowserCreated(CefBrowserHostBase* browser) {
 
   DCHECK(!web_contents_->GetDelegate());
   web_contents_->SetDelegate(browser);
-  AttachHelpers();
 
   // Used for JavaScript dialogs and other tab-modal surfaces.
   dialog_helper_ =
@@ -416,14 +422,4 @@ gfx::Size CefBrowserPlatformDelegate::GetMaximumDialogSize() const {
   // The dialog should try to fit within the overlay for the web contents.
   return web_contents_ ? web_contents_->GetContainerBounds().size()
                        : gfx::Size();
-}
-
-void CefBrowserPlatformDelegate::AttachHelpers() {
-  // Install the common security and navigation observers before the first
-  // request. Only an actual browser tab gets a history writer. A speculative
-  // WebContents may already have the common observers when it is adopted.
-  TabHelpers::AttachTabHelpers(web_contents_);
-  if (!web_contents_->GetBrowserContext()->IsOffTheRecord()) {
-    HistoryTabHelper::CreateForWebContents(web_contents_);
-  }
 }
