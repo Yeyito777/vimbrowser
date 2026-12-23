@@ -242,6 +242,38 @@ class GritNodeUnittest(unittest.TestCase):
       os.remove(ids_file)
 
 
+class KeepPakLocalesUnittest(unittest.TestCase):
+
+  def testKeepsOnlyNamedPacksAndTheirTranslations(self):
+    grd = io.StringIO('''<?xml version="1.0" encoding="UTF-8"?>
+      <grit latest_public_release="1" current_release="1" base_dir=".">
+        <outputs>
+          <output filename="grit/s.h" type="rc_header" />
+          <output filename="de_messages.cc" type="resource_map_source" lang="de" />
+          <if expr="True">
+            <output filename="s_en-GB.pak" type="data_package" lang="en-GB" />
+          </if>
+          <output filename="s_en-US.pak" type="data_package" lang="en" />
+          <output filename="s_fr.pak" type="data_package" lang="fr" />
+        </outputs>
+        <translations>
+          <file path="s_de.xtb" lang="de" />
+          <file path="s_en-GB.xtb" lang="en-GB" />
+          <file path="s_fr.xtb" lang="fr" />
+        </translations>
+      </grit>''')
+    root = grd_reader.Parse(grd, dir='.', translate_genders=True)
+    root.KeepPakLocales(['en-US', 'en-GB'])
+    genders = ['', '_FEMININE', '_MASCULINE', '_NEUTER']
+    self.assertEqual(
+        {'grit/s.h', 'de_messages.cc'} |
+        {f's_en-{region}{g}.pak' for region in ('GB', 'US') for g in genders},
+        {node.GetOutputFilename() for node in root.GetOutputFiles()})
+    self.assertEqual({'de': True, 'en-GB': True, 'fr': False},
+                     {node.GetLang(): node.should_load_ for node in root
+                      if node.name == 'file'})
+
+
 class IfNodeUnittest(unittest.TestCase):
   def testIffyness(self):
     grd = grd_reader.Parse(io.StringIO('''

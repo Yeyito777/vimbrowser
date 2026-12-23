@@ -395,7 +395,8 @@ template("grit") {
 #       |translate_genders| gn arg is set.
 #
 #   locales (optional - defaults to all_chrome_locales)
-#       List of locales for translations.
+#       List of locales for translations. The |only_pak_locales| gn arg, if set,
+#       replaces it.
 #
 #   output_prefix (optional - defaults to "${target_name}_")
 #       String designating the prefix of the output filenames. The locales and
@@ -441,6 +442,11 @@ template("grit_strings") {
     _locales = invoker.locales
   } else {
     _locales = all_chrome_locales
+  }
+
+  if (only_pak_locales != []) {
+    _locales = only_pak_locales
+    _grit_flags += [ "--pak-locales=" + string_join(",", only_pak_locales) ]
   }
 
   if (defined(invoker.output_prefix)) {

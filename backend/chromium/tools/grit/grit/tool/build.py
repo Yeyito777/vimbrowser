@@ -150,6 +150,10 @@ Options:
                     language, for 'OTHER', 'FEMININE', 'MASCULINE', and 'NEUTER'
                     genders.
 
+  --pak-locales     Comma-separated locales, as in the output file names. Only
+                    their data packages are written, and only the translations
+                    needed by the remaining outputs are read.
+
 Conditional inclusion of resources only affects the output of files which
 control which resources get linked into a binary, e.g. it affects .rc files
 meant for compilation but it does not affect resource header files (that define
@@ -177,13 +181,14 @@ are exported to translation interchange files (e.g. XMB files), etc.
     css_minifier = None
     replace_ellipsis = True
     translate_genders = False
+    pak_locales = None
     (own_opts, args) = getopt.getopt(
         args, 'a:p:o:D:E:f:w:t:',
         ('depdir=', 'depfile=', 'assert-file-list=', 'help',
          'output-all-resource-defines', 'no-output-all-resource-defines',
          'no-replace-ellipsis', 'depend-on-stamp', 'css-minifier=',
          'write-only-new=', 'allowlist-support', 'brotli=',
-         'translate-genders'))
+         'translate-genders', 'pak-locales='))
     for (key, val) in own_opts:
       if key == '-a':
         assert_output_files.append(val)
@@ -227,6 +232,8 @@ are exported to translation interchange files (e.g. XMB files), etc.
         brotli_util.SetBrotliCommand([os.path.abspath(val)])
       elif key == '--translate-genders':
         translate_genders = True
+      elif key == '--pak-locales':
+        pak_locales = val.split(',')
       elif key == '--help':
         self.ShowUsage()
         sys.exit(0)
@@ -258,6 +265,8 @@ are exported to translation interchange files (e.g. XMB files), etc.
                                 defines=self.defines,
                                 target_platform=target_platform,
                                 translate_genders=translate_genders)
+    if pak_locales:
+      self.res.KeepPakLocales(pak_locales)
 
     # Set an output context so that conditionals can use defines during the
     # gathering stage; we use a dummy language here since we are not outputting
