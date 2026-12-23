@@ -20,10 +20,14 @@
 #include "cc/paint/paint_record.h"
 #include "cc/paint/scoped_raster_flags.h"
 #include "cc/paint/skottie_serialization_history.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkTextBlob.h"
 #include "third_party/skia/include/gpu/ganesh/GrRecordingContext.h"
-#include "third_party/skia/include/gpu/graphite/Recorder.h"
 #include "third_party/skia/include/private/chromium/Slug.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/Recorder.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace cc {
 
@@ -387,8 +391,10 @@ void PaintOpBuffer::Playback(SkCanvas* canvas,
       int max_texture_size;
       if (auto* context = canvas->recordingContext()) {
         max_texture_size = context->maxTextureSize();
+#if BUILDFLAG(SKIA_USE_DAWN)
       } else if (auto* recorder = canvas->recorder()) {
         max_texture_size = recorder->maxTextureSize();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       } else {
         // This can happen in tests.
         max_texture_size = 0;

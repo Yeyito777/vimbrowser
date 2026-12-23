@@ -17,7 +17,10 @@
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrContextOptions.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
 #include "third_party/skia/include/gpu/graphite/ContextOptions.h"
+#endif
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "third_party/skia/include/gpu/ganesh/vk/GrVkTypes.h"
@@ -72,6 +75,7 @@ class GraphiteSharedContext;
 // Returns default GrContextOptions.
 GPU_GLES2_EXPORT GrContextOptions GetDefaultGrContextOptions();
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 GPU_GLES2_EXPORT skgpu::graphite::ContextOptions
 GetDefaultGraphiteContextOptions(const GpuDriverBugWorkarounds& workarounds);
 
@@ -85,6 +89,7 @@ void DumpBackgroundGraphiteMemoryStatistics(
     const gpu::GraphiteSharedContext* context,
     const skgpu::graphite::Recorder* recorder,
     base::trace_event::ProcessMemoryDump* pmd);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 // Returns internal gl format of texture for Skia for given `gl_storage_format`.
 GPU_GLES2_EXPORT GLuint GetGrGLBackendTextureFormat(
@@ -107,10 +112,12 @@ GPU_GLES2_EXPORT bool GetGrBackendTexture(
 GPU_GLES2_EXPORT void AddCleanupTaskForSkiaFlush(base::OnceClosure task,
                                                  GrFlushInfo* flush_info);
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 // Adds a task to be executed when the recording in |info| finishes on the GPU.
 GPU_GLES2_EXPORT void AddCleanupTaskForGraphiteRecording(
     base::OnceClosure task,
     skgpu::graphite::InsertRecordingInfo* info);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 // Helper which associates cleanup callbacks with a Skia GrFlushInfo's callback.
 // Is a no-op if |context_provider| is null.

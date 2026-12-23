@@ -19,6 +19,7 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_backing.h"
 #include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "gpu/gpu_gles2_export.h"
+#include "skia/buildflags.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/size.h"
@@ -77,10 +78,12 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state) override;
 #endif  // BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<SkiaGraphiteImageRepresentation> ProduceSkiaGraphite(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(SharedImageManager* manager,
                               MemoryTypeTracker* tracker) override;
@@ -150,9 +153,9 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
   void DestroyTexturesOnContext(OzoneImageGLTexturesHolder* holder,
                                 gl::GLContext* context);
 
-#if BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(SKIA_USE_DAWN)
   bool UploadFromMemoryGraphite(const std::vector<SkPixmap>& pixmaps);
-#endif  // BUILDFLAG(USE_DAWN)
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   uint32_t reads_in_progress_ = 0;
   bool is_write_in_progress_ = false;

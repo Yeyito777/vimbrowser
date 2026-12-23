@@ -13,7 +13,6 @@
 #include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_backing.h"
-#include "gpu/command_buffer/service/shared_image/wrapped_graphite_texture_backing.h"
 #include "gpu/command_buffer/service/shared_image/wrapped_sk_image_backing.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "skia/buildflags.h"
@@ -26,6 +25,7 @@
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
+#include "gpu/command_buffer/service/shared_image/wrapped_graphite_texture_backing.h"
 #endif
 
 namespace gpu {
@@ -97,6 +97,7 @@ WrappedSkImageBackingFactory::CreateSharedImage(
     SharedImageUsageSet usage,
     std::string debug_label,
     bool is_thread_safe) {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (use_graphite_) {
     auto backing = std::make_unique<WrappedGraphiteTextureBacking>(
         base::PassKey<WrappedSkImageBackingFactory>(), mailbox, format, size,
@@ -107,6 +108,7 @@ WrappedSkImageBackingFactory::CreateSharedImage(
     }
     return backing;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   CHECK(context_state_->gr_context());
   auto backing = std::make_unique<WrappedSkImageBacking>(
       base::PassKey<WrappedSkImageBackingFactory>(), mailbox, format, size,
@@ -130,6 +132,7 @@ WrappedSkImageBackingFactory::CreateSharedImage(
     std::string debug_label,
     bool is_thread_safe,
     base::span<const uint8_t> data) {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (use_graphite_) {
     auto backing = std::make_unique<WrappedGraphiteTextureBacking>(
         base::PassKey<WrappedSkImageBackingFactory>(), mailbox, format, size,
@@ -140,6 +143,7 @@ WrappedSkImageBackingFactory::CreateSharedImage(
     }
     return backing;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   CHECK(context_state_->gr_context());
   auto backing = std::make_unique<WrappedSkImageBacking>(
       base::PassKey<WrappedSkImageBackingFactory>(), mailbox, format, size,

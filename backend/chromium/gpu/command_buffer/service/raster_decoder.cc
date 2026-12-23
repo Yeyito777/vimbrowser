@@ -57,7 +57,6 @@
 #include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/gl_utils.h"
 #include "gpu/command_buffer/service/gpu_tracer.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "gpu/command_buffer/service/query_manager.h"
 #include "gpu/command_buffer/service/raster_cmd_validation.h"
@@ -71,6 +70,7 @@
 #include "gpu/command_buffer/service/skia_utils.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/vulkan/buildflags.h"
+#include "skia/buildflags.h"
 #include "skia/ext/legacy_display_globals.h"
 #include "skia/ext/rgba_to_yuva.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
@@ -89,7 +89,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/gpu/ganesh/GrYUVABackendTextures.h"
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "third_party/skia/include/utils/SkNoDrawCanvas.h"
 #include "ui/base/ui_base_features.h"
@@ -109,6 +108,8 @@
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include <dawn/webgpu_cpp.h>
 #include "gpu/command_buffer/service/dawn_context_provider.h"
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
 #endif  // BUILDFLAG(USE_DAWN)
 
 #if BUILDFLAG(SKIA_USE_DAWN) && BUILDFLAG(IS_CHROMEOS)
@@ -339,6 +340,7 @@ class RasterCommandsCompletedQuery : public QueryManager::Query {
       gr_context->flush(info);
       gr_context->submit();
     } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
       CHECK(shared_context_state_->graphite_shared_context());
       auto recording =
           shared_context_state_->gpu_main_graphite_recorder()->snap();
@@ -365,6 +367,9 @@ class RasterCommandsCompletedQuery : public QueryManager::Query {
       } else {
         finished_ = true;
       }
+#else
+      NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     }
   }
 
@@ -1321,9 +1326,12 @@ void RasterDecoderImpl::ProcessPendingQueries(bool did_finish) {
   if (query_manager_) {
     if (gr_context()) {
       gr_context()->checkAsyncWorkCompletion();
-    } else if (graphite_shared_context()) {
+    }
+#if BUILDFLAG(SKIA_USE_DAWN)
+    if (!gr_context() && graphite_shared_context()) {
       graphite_shared_context()->checkAsyncWorkCompletion();
     }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     query_manager_->ProcessPendingQueries(did_finish);
   }
 }
@@ -2240,6 +2248,7 @@ bool RasterDecoderImpl::DoWritePixelsINTERNALDirectTextureUpload(
         &pixmap, /*numLevels=*/1, dest_shared_image->surface_origin(),
         /*finishedProc=*/nullptr, /*finishedContext=*/nullptr);
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(graphite_shared_context());
     auto graphite_texture_ref =
         dest_scoped_access->graphite_texture_holder(/*plane_index=*/0);
@@ -2251,6 +2260,9 @@ bool RasterDecoderImpl::DoWritePixelsINTERNALDirectTextureUpload(
     written = graphite_recorder()->updateBackendTexture(
         graphite_texture_ptr->texture(), &pixmap,
         /*numLevels=*/1, release_proc, graphite_texture_ptr);
+#else
+    NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 
   shared_context_state_->FlushWriteAccess(dest_scoped_access.get());
@@ -2581,6 +2593,7 @@ void RasterDecoderImpl::DoReadbackYUVImagePixelsINTERNAL(
   // While this function indicates it's asynchronous, the DoFinish() call below
   // ensures it completes synchronously.
   YUVReadbackResult yuv_result;
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_shared_context()) {
     // SkImage/SkSurface asyncRescaleAndReadPixels methods won't be implemented
     // for Graphite. Instead the equivalent methods will be on Graphite Context.
@@ -2589,7 +2602,9 @@ void RasterDecoderImpl::DoReadbackYUVImagePixelsINTERNAL(
         src_rect, dst_size, SkImage::RescaleGamma::kSrc,
         SkImage::RescaleMode::kRepeatedLinear,
         base::BindOnce(&OnReadYUVImagePixelsDone), &yuv_result);
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     CHECK(gr_context());
     sk_image->asyncRescaleAndReadPixelsYUV420(
         kJPEG_Full_SkYUVColorSpace, SkColorSpace::MakeSRGB(), src_rect,

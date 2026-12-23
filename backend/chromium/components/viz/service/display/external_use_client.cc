@@ -59,6 +59,7 @@ void ExternalUseClient::ImageContext::SetImage(
   backend_formats_ = std::move(backend_formats);
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 void ExternalUseClient::ImageContext::SetImage(
     sk_sp<SkImage> image,
     std::vector<skgpu::graphite::TextureInfo> texture_infos) {
@@ -66,5 +67,6 @@ void ExternalUseClient::ImageContext::SetImage(
   image_ = std::move(image);
   texture_infos_ = std::move(texture_infos);
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 }  // namespace viz

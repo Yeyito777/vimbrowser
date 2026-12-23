@@ -25,10 +25,6 @@
 #include "gpu/command_buffer/service/gl_context_virtual.h"
 #include "gpu/command_buffer/service/gr_cache_controller.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
-#include "gpu/command_buffer/service/graphite_cache_controller.h"
-#include "gpu/command_buffer/service/graphite_image_provider.h"
-#include "gpu/command_buffer/service/graphite_precompile.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/service_transfer_cache.h"
 #include "gpu/command_buffer/service/service_utils.h"
 #include "gpu/command_buffer/service/skia_utils.h"
@@ -44,8 +40,6 @@
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/mock/GrMockTypes.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
-#include "third_party/skia/include/gpu/graphite/PrecompileContext.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_share_group.h"
@@ -56,6 +50,12 @@
 // Include Dawn before Vulkan pulls in X11's None macro.
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
+#include "gpu/command_buffer/service/graphite_cache_controller.h"
+#include "gpu/command_buffer/service/graphite_image_provider.h"
+#include "gpu/command_buffer/service/graphite_precompile.h"
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
+#include "third_party/skia/include/gpu/graphite/PrecompileContext.h"
 #endif
 
 #if BUILDFLAG(ENABLE_VULKAN)
@@ -82,6 +82,7 @@ size_t MaxNumSkSurface() {
   return kNormalMaxNumSkSurface;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 void ReportPipelineCacheStats(
     skgpu::graphite::PrecompileContext* precompileContext) {
   precompileContext->reportPipelineStats(
@@ -140,6 +141,7 @@ std::unique_ptr<skgpu::graphite::Recorder> MakeGraphiteRecorder(
   options.fRequireOrderedRecordings = require_ordered_recordings;
   return context->makeRecorder(options);
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 GLsizeiptr GL_APIENTRY GLBlobCacheGetCallback(const void* key,
                                               GLsizeiptr key_size,
@@ -355,15 +357,15 @@ SharedContextState::~SharedContextState() {
       this);
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 gpu::GraphiteSharedContext* SharedContextState::graphite_shared_context()
     const {
-#if BUILDFLAG(SKIA_USE_DAWN)
   if (dawn_context_provider_) {
     return dawn_context_provider_->GetGraphiteSharedContext();
   }
-#endif
   return nullptr;
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 bool SharedContextState::IsUsingGL() const {
   // If context type is none then SharedContextState exists for WebGL fallback
@@ -438,8 +440,14 @@ bool SharedContextState::InitializeSkia(
   }
 
   if (gr_context_type_ == GrContextType::kGraphiteDawn) {
+#if BUILDFLAG(SKIA_USE_DAWN)
     return InitializeGraphite(gpu_preferences, workarounds,
                               use_shader_cache_shm_count);
+#else
+    // The caller handles this by exiting the GPU process.
+    LOG(ERROR) << "Skia Graphite is not available in this build.";
+    return false;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 
   return InitializeGanesh(gpu_preferences, workarounds, gr_cache,
@@ -562,6 +570,7 @@ bool SharedContextState::InitializeGanesh(
   return true;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 bool SharedContextState::InitializeGraphite(
     const GpuPreferences& gpu_preferences,
     const GpuDriverBugWorkarounds& workarounds,
@@ -571,7 +580,6 @@ bool SharedContextState::InitializeGraphite(
 
   gpu::GraphiteSharedContext* graphite_shared_context = nullptr;
 
-#if BUILDFLAG(SKIA_USE_DAWN)
   CHECK_EQ(gr_context_type_, GrContextType::kGraphiteDawn);
   CHECK(dawn_context_provider_);
   if (dawn_context_provider_->InitializeGraphiteContext(
@@ -579,7 +587,6 @@ bool SharedContextState::InitializeGraphite(
     graphite_shared_context =
         dawn_context_provider_->GetGraphiteSharedContext();
   }
-#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   if (!graphite_shared_context) {
     // Note: the caller will handle this case by exiting the GPU process.
@@ -644,6 +651,7 @@ bool SharedContextState::InitializeGraphite(
                           base::Unretained(this)));
   return true;
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 bool SharedContextState::InitializeGL(
     const GpuPreferences& gpu_preferences,
@@ -790,6 +798,7 @@ bool SharedContextState::InitializeGLWithFeatureInfo(
   return true;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 void SharedContextState::FlushGraphiteRecorder() {
   auto recording = gpu_main_graphite_recorder()->snap();
   if (recording) {
@@ -798,14 +807,19 @@ void SharedContextState::FlushGraphiteRecorder() {
     graphite_shared_context()->insertRecording(info);
   }
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 void SharedContextState::FlushAndSubmit(bool sync_to_cpu) {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_shared_context()) {
     FlushGraphiteRecorder();
     graphite_shared_context()->submit(sync_to_cpu
                                           ? skgpu::graphite::SyncToCpu::kYes
                                           : skgpu::graphite::SyncToCpu::kNo);
-  } else if (gr_context()) {
+    return;
+  }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  if (gr_context()) {
     gr_context()->flushAndSubmit(sync_to_cpu ? GrSyncCpu::kYes
                                              : GrSyncCpu::kNo);
   }
@@ -820,7 +834,9 @@ void SharedContextState::FlushWriteAccess(
     // recording here. It's also necessary to submit before dropping the scoped
     // access since we want the Dawn texture to be alive on submit, but that's
     // handled in SubmitIfNecessary.
+#if BUILDFLAG(SKIA_USE_DAWN)
     FlushGraphiteRecorder();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   } else {
     if (access->HasBackendSurfaceEndState()) {
       access->ApplyBackendSurfaceEndState();
@@ -846,6 +862,7 @@ void SharedContextState::FlushWriteAccess(
 void SharedContextState::SubmitIfNecessary(
     std::vector<GrBackendSemaphore> signal_semaphores,
     bool need_graphite_submit) {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_shared_context() && need_graphite_submit) {
     // It's necessary to submit before dropping a scoped access since we want
     // the Dawn texture to be alive on submit.
@@ -857,6 +874,7 @@ void SharedContextState::SubmitIfNecessary(
     graphite_shared_context()->submit(skgpu::graphite::SyncToCpu::kNo);
     return;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   // Do nothing here if there is no context.
   if (!gr_context()) {
@@ -987,7 +1005,9 @@ bool SharedContextState::OnMemoryDump(
     } else {
       raster::DumpGrMemoryStatistics(gr_context(), pmd, std::nullopt);
     }
-  } else if (graphite_shared_context()) {
+  }
+#if BUILDFLAG(SKIA_USE_DAWN)
+  if (!gr_context() && graphite_shared_context()) {
     // NOTE: We cannot dump the memory statistics of the Viz compositor
     // recorder here because it can be called only on the Viz thread. Instead,
     // we dump it in SkiaOutputSurfaceImpl.
@@ -1003,6 +1023,7 @@ bool SharedContextState::OnMemoryDump(
       gpu_main_graphite_recorder()->dumpMemoryStatistics(&trace_memory_dump);
     }
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   return true;
 }
@@ -1030,9 +1051,12 @@ void SharedContextState::PurgeMemory(
       if (gr_context_) {
         gr_context_->purgeUnlockedResources(
             GrPurgeResourceOptions::kScratchResourcesOnly);
-      } else if (gpu_main_graphite_cache_controller_) {
+      }
+#if BUILDFLAG(SKIA_USE_DAWN)
+      if (!gr_context_ && gpu_main_graphite_cache_controller_) {
         gpu_main_graphite_cache_controller_->CleanUpScratchResources();
       }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       UpdateSkiaOwnedMemorySize();
       scratch_deserialization_buffer_.resize(
           kInitialScratchDeserializationBufferSize);
@@ -1049,9 +1073,12 @@ void SharedContextState::PurgeMemory(
         UseShaderCache(cache_use, kDisplayCompositorClientId);
         if (gr_context_) {
           gr_context_->freeGpuResources();
-        } else if (gpu_main_graphite_cache_controller_) {
+        }
+#if BUILDFLAG(SKIA_USE_DAWN)
+        if (!gr_context_ && gpu_main_graphite_cache_controller_) {
           gpu_main_graphite_cache_controller_->CleanUpAllResources();
         }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       }
       UpdateSkiaOwnedMemorySize();
       scratch_deserialization_buffer_.resize(0u);
@@ -1082,10 +1109,11 @@ void SharedContextState::UpdateSkiaOwnedMemorySize() {
     return;
   }
 
-  size_t new_size;
+  size_t new_size = 0;
   if (gr_context_) {
     gr_context_->getResourceCacheUsage(nullptr /* resourceCount */, &new_size);
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     // NOTE: If `graphite_shared_context_` is non-null, the GPU main recorder is
     // guaranteed to be non-null as well. Add the image provider's size too
     // since with Graphite that's owned by Chrome rather than Skia as in Ganesh.
@@ -1099,6 +1127,7 @@ void SharedContextState::UpdateSkiaOwnedMemorySize() {
         !created_on_compositor_gpu_thread_) {
       new_size += graphite_shared_context()->currentBudgetedBytes();
     }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 
   // Update for PeakGpuMemoryMonitor.
@@ -1324,9 +1353,11 @@ void SharedContextState::ScheduleSkiaCleanup() {
   if (gr_cache_controller_) {
     gr_cache_controller_->ScheduleGrContextCleanup();
   }
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (gpu_main_graphite_cache_controller_) {
     gpu_main_graphite_cache_controller_->ScheduleCleanup();
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
 int32_t SharedContextState::GetMaxTextureSize() {

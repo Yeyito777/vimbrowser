@@ -23,14 +23,17 @@
 #include "components/viz/service/display_embedder/skia_render_copy_results.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/libyuv/include/libyuv/planar_functions.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
 #include "ui/gfx/color_space.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 // We only include the functionality for gpu buffer capture iif the visual
 // debugger is enabled at a build level
@@ -148,6 +151,7 @@ void AttemptDebuggerBufferCapture(
   si_info->usage = gpu::SHARED_IMAGE_USAGE_DISPLAY_READ;
   si_info->mailbox = context->mailbox();
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (auto* graphite_shared_context =
           context_state->graphite_shared_context()) {
     // SkImage/SkSurface asyncRescaleAndReadPixels methods won't be implemented
@@ -157,7 +161,9 @@ void AttemptDebuggerBufferCapture(
         SkIRect::MakeWH(texture_size.width(), texture_size.height()),
         SkSurface::RescaleGamma::kSrc, SkSurface::RescaleMode::kRepeatedLinear,
         base::BindOnce(&DebuggerCaptureBufferCallback), si_info.release());
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     skimage->asyncRescaleAndReadPixels(
         dst_info, SkIRect::MakeWH(texture_size.width(), texture_size.height()),
         SkSurface::RescaleGamma::kSrc, SkSurface::RescaleMode::kRepeatedLinear,

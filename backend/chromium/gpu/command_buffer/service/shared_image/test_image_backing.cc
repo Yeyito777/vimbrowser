@@ -362,6 +362,7 @@ std::unique_ptr<DawnImageRepresentation> TestImageBacking::ProduceDawn(
 }
 #endif  // BUILDFLAG(USE_DAWN)
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 std::unique_ptr<SkiaGraphiteImageRepresentation>
 TestImageBacking::ProduceSkiaGraphite(
     SharedImageManager* manager,
@@ -380,6 +381,7 @@ TestImageBacking::ProduceSkiaGraphite(
 #endif
   return nullptr;
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation> TestImageBacking::ProduceOverlay(
     SharedImageManager* manager,

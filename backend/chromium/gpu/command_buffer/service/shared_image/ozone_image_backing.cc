@@ -51,10 +51,15 @@
 #if BUILDFLAG(USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
 #include "gpu/command_buffer/service/shared_image/dawn_ozone_image_representation.h"
+#endif  // BUILDFLAG(USE_DAWN)
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/dawn_context_provider.h"
+#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/shared_image/skia_graphite_dawn_image_representation.h"
 #include "third_party/skia/include/gpu/graphite/Context.h"
 #include "third_party/skia/include/gpu/graphite/Recorder.h"
-#endif  // BUILDFLAG(USE_DAWN)
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace gpu {
 namespace {
@@ -162,6 +167,7 @@ std::unique_ptr<DawnImageRepresentation> OzoneImageBacking::ProduceDawn(
 }
 #endif  // BUILDFLAG(USE_DAWN)
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 std::unique_ptr<SkiaGraphiteImageRepresentation>
 OzoneImageBacking::ProduceSkiaGraphite(
     SharedImageManager* manager,
@@ -172,7 +178,6 @@ OzoneImageBacking::ProduceSkiaGraphite(
   // Creating a representation in GPU is not allowed when usage is CPU only.
   CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
 
-#if BUILDFLAG(SKIA_USE_DAWN)
   auto device = context_state->dawn_context_provider()->GetDevice();
   auto backend_type = context_state->dawn_context_provider()->backend_type();
   auto dawn_representation = ProduceDawn(manager, tracker, device, backend_type,
@@ -187,10 +192,8 @@ OzoneImageBacking::ProduceSkiaGraphite(
   return std::make_unique<SkiaGraphiteDawnImageRepresentation>(
       std::move(dawn_representation), context_state,
       context_state->gpu_main_graphite_recorder(), manager, this, tracker);
-#else
-  NOTREACHED();
-#endif
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 scoped_refptr<OzoneImageGLTexturesHolder>
 OzoneImageBacking::RetainGLTexturePerContextCache() {
@@ -523,11 +526,11 @@ bool OzoneImageBacking::UploadFromMemory(const std::vector<SkPixmap>& pixmaps) {
   }
   DCHECK(context_state_->IsCurrent(nullptr));
 
-#if BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (context_state_->IsGraphiteDawn()) {
     return UploadFromMemoryGraphite(pixmaps);
   }
-#endif  // BUILDFLAG(USE_DAWN)
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   auto representation = ProduceSkiaGanesh(
       nullptr, context_state_->memory_type_tracker(), context_state_);
@@ -569,7 +572,7 @@ bool OzoneImageBacking::UploadFromMemory(const std::vector<SkPixmap>& pixmaps) {
   return written;
 }
 
-#if BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(SKIA_USE_DAWN)
 bool OzoneImageBacking::UploadFromMemoryGraphite(
     const std::vector<SkPixmap>& pixmaps) {
   DCHECK(context_state_->IsGraphiteDawn());
@@ -611,7 +614,7 @@ bool OzoneImageBacking::UploadFromMemoryGraphite(
   }
   return written;
 }
-#endif  // BUILDFLAG(USE_DAWN)
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 void OzoneImageBacking::FlushAndSubmitIfNecessary(
     std::vector<GrBackendSemaphore> signal_semaphores,

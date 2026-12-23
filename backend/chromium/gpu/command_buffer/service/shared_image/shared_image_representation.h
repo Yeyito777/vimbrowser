@@ -24,12 +24,15 @@
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
-#include "third_party/skia/include/gpu/graphite/BackendTexture.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/gpu_fence.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/BackendTexture.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include <vulkan/vulkan_core.h>
@@ -307,6 +310,7 @@ class GPU_GLES2_EXPORT GLTexturePassthroughImageRepresentation
 class GPU_GLES2_EXPORT SkiaImageRepresentation
     : public SharedImageRepresentation {
  public:
+#if BUILDFLAG(SKIA_USE_DAWN)
   // Object that holds skgpu::graphite::BackendTexture.
   class GPU_GLES2_EXPORT GraphiteTextureHolder
       : public base::RefCountedThreadSafe<GraphiteTextureHolder> {
@@ -321,6 +325,7 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
 
     skgpu::graphite::BackendTexture texture_;
   };
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   class GPU_GLES2_EXPORT ScopedWriteAccess
       : public ScopedAccessBase<SkiaImageRepresentation> {
@@ -343,6 +348,7 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
       return promise_image_textures_[plane_index].get();
     }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
     skgpu::graphite::BackendTexture graphite_texture(int plane_index) const {
       return graphite_texture_holder(plane_index)->texture();
     }
@@ -351,6 +357,7 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
         int plane_index) const {
       return graphite_texture_holders_[plane_index];
     }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
     // Return the representations's implementation.
     bool NeedGraphiteContextSubmit();
@@ -369,17 +376,21 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
     ScopedWriteAccess(
         SkiaImageRepresentation* representation,
         std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures);
+#if BUILDFLAG(SKIA_USE_DAWN)
     ScopedWriteAccess(
         SkiaImageRepresentation* representation,
         std::vector<scoped_refptr<GraphiteTextureHolder>> graphite_textures);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
     // A vector of surfaces, promise textures and graphite backend textures
     // corresponding to the number of planes in SharedImageFormat.
     std::vector<sk_sp<SkSurface>> surfaces_;
     // NOTE: Used only for Ganesh.
     std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures_;
+#if BUILDFLAG(SKIA_USE_DAWN)
     // NOTE: Used only for Graphite.
     std::vector<scoped_refptr<GraphiteTextureHolder>> graphite_texture_holders_;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   };
 
   class GPU_GLES2_EXPORT ScopedReadAccess
@@ -395,6 +406,7 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
       return promise_image_textures_[plane_index].get();
     }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
     skgpu::graphite::BackendTexture graphite_texture() const {
       CHECK_EQ(representation()->NumPlanesExpected(), 1u);
       return graphite_texture(0);
@@ -407,6 +419,7 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
         int plane_index) const {
       return graphite_texture_holders_[plane_index];
     }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
     // Return the representations's implementation.
     bool NeedGraphiteContextSubmit();
@@ -437,15 +450,19 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
     ScopedReadAccess(
         SkiaImageRepresentation* representation,
         std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures);
+#if BUILDFLAG(SKIA_USE_DAWN)
     ScopedReadAccess(
         SkiaImageRepresentation* representation,
         std::vector<scoped_refptr<GraphiteTextureHolder>> graphite_textures);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
     // A vector of promise textures and graphite backend textures corresponding
     // to the number of planes in SharedImageFormat. NOTE: Used only for Ganesh.
     std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures_;
+#if BUILDFLAG(SKIA_USE_DAWN)
     // NOTE: Used only for Graphite.
     std::vector<scoped_refptr<GraphiteTextureHolder>> graphite_texture_holders_;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   };
 
   SkiaImageRepresentation(SharedImageManager* manager,
@@ -659,6 +676,7 @@ class GPU_GLES2_EXPORT SkiaGaneshImageRepresentation
   raw_ptr<GrDirectContext> gr_context_ = nullptr;
 };
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////
 // SkiaGraphiteImageRepresentation
 
@@ -778,6 +796,7 @@ class GPU_GLES2_EXPORT SkiaGraphiteImageRepresentation
   virtual std::vector<scoped_refptr<GraphiteTextureHolder>>
   BeginReadAccess() = 0;
 };
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 #if BUILDFLAG(USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////

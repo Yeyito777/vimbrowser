@@ -56,7 +56,6 @@
 #include "gpu/command_buffer/service/display_compositor_memory_and_task_controller_on_gpu.h"
 #include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/scheduler.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
@@ -84,8 +83,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLBackendSurface.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
-#include "third_party/skia/include/gpu/graphite/Surface.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "ui/base/ozone_buildflags.h"
@@ -128,6 +125,9 @@
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
 #include "gpu/command_buffer/service/dawn_platform.h"
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
+#include "third_party/skia/include/gpu/graphite/Surface.h"
 #endif
 
 
@@ -162,12 +162,14 @@ void FailedSkiaFlush(std::string_view msg) {
   LOG(ERROR) << msg;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 void RecordInsertRenderPassRecording(bool success) {
   UMA_HISTOGRAM_BOOLEAN("GPU.OutputSurface.InsertRenderPassRecording", success);
   if (!success) {
     TRACE_EVENT_INSTANT("viz", "Failed To Insert Recording");
   }
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 #if BUILDFLAG(ENABLE_VULKAN)
 // Returns whether SkiaOutputDeviceX11 can be instantiated on this platform.
@@ -449,7 +451,9 @@ void SkiaOutputSurfaceImplOnGpu::DrawOverdraw(
 void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     sk_sp<GrDeferredDisplayList> ddl,
     sk_sp<GrDeferredDisplayList> overdraw_ddl,
+#if BUILDFLAG(SKIA_USE_DAWN)
     std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
     base::OnceClosure on_finished,
     base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb) {
@@ -461,7 +465,12 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     return;
   }
 
-  if (!ddl && !graphite_recording) {
+#if BUILDFLAG(SKIA_USE_DAWN)
+  const bool has_recording = ddl || graphite_recording;
+#else
+  const bool has_recording = !!ddl;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  if (!has_recording) {
     MarkContextLost(CONTEXT_LOST_UNKNOWN);
     return;
   }
@@ -478,6 +487,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     return;
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recording) {
     CHECK(return_release_fence_cb.is_null());
     promise_image_access_helper_.BeginAccess(std::move(image_contexts),
@@ -492,6 +502,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     }
     return;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   {
     std::optional<gpu::raster::GrShaderCache::ScopedCacheUse> cache_use;
@@ -604,7 +615,9 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     const gpu::Mailbox& mailbox,
     sk_sp<GrDeferredDisplayList> ddl,
     sk_sp<GrDeferredDisplayList> overdraw_ddl,
+#if BUILDFLAG(SKIA_USE_DAWN)
     std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
     base::OnceClosure on_finished,
     base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb,
@@ -617,7 +630,12 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     return;
   }
 
-  if (!ddl && !graphite_recording) {
+#if BUILDFLAG(SKIA_USE_DAWN)
+  const bool has_recording = ddl || graphite_recording;
+#else
+  const bool has_recording = !!ddl;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  if (!has_recording) {
     MarkContextLost(CONTEXT_LOST_UNKNOWN);
     return;
   }
@@ -695,6 +713,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
   promise_image_access_helper_.BeginAccess(std::move(image_contexts),
                                            &begin_semaphores, &end_semaphores);
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recording) {
     skgpu::graphite::InsertRecordingInfo info;
     info.fRecording = graphite_recording.get();
@@ -716,6 +735,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     }
     return;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   if (!begin_semaphores.empty()) {
     auto result =
@@ -855,6 +875,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInMemory(
   // Skia readback could be synchronous. Incremement counter in case
   // ReadbackCompleted is called immediately.
   num_readbacks_pending_++;
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (auto* graphite_shared_context =
           context_state_->graphite_shared_context()) {
     // SkImage/SkSurface asyncRescaleAndReadPixels methods won't be implemented
@@ -863,7 +884,9 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInMemory(
         surface, dst_info, src_rect, SkSurface::RescaleGamma::kSrc,
         rescale_mode, base::BindOnce(&CopyOutputResultSkiaRGBA::OnReadbackDone),
         context.release());
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     surface->asyncRescaleAndReadPixels(
         dst_info, src_rect, SkSurface::RescaleGamma::kSrc, rescale_mode,
         &CopyOutputResultSkiaRGBA::OnReadbackDone, context.release());
@@ -1072,8 +1095,12 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
         scoped_write->surface(), end_semaphores, scoped_write.get(),
         should_wait_for_gpu_work ? &ReadbackContextTexture::OnMailboxReady
                                  : nullptr,
-        /*graphite_finished_proc=*/nullptr, readback_context.release());
+#if BUILDFLAG(SKIA_USE_DAWN)
+        /*graphite_finished_proc=*/nullptr,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+        readback_context.release());
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(graphite_shared_context());
     skgpu::graphite::GpuFinishedProc graphite_proc =
         [](void* context, skgpu::CallbackResult result) {
@@ -1084,6 +1111,9 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
         /*ganesh_finished_proc=*/nullptr,
         should_wait_for_gpu_work ? graphite_proc : nullptr,
         readback_context.release());
+#else
+    NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 
   if (!flush_succeeded) {
@@ -1097,9 +1127,11 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
     return;
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_shared_context() && scoped_write->NeedGraphiteContextSubmit()) {
     graphite_shared_context()->submit();
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   representation->SetCleared();
 
@@ -1170,7 +1202,9 @@ bool SkiaOutputSurfaceImplOnGpu::FlushSurface(
     std::vector<GrBackendSemaphore>& end_semaphores,
     gpu::SkiaImageRepresentation::ScopedWriteAccess* scoped_write_access,
     GrGpuFinishedProc ganesh_finished_proc,
+#if BUILDFLAG(SKIA_USE_DAWN)
     skgpu::graphite::GpuFinishedProc graphite_finished_proc,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     void* finished_context) {
   gl::ScopedProgressReporter scoped_process_reporter(
       context_state_->progress_reporter());
@@ -1192,6 +1226,7 @@ bool SkiaOutputSurfaceImplOnGpu::FlushSurface(
            end_semaphores.empty();
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   CHECK(graphite_recorder());
   auto recording = graphite_recorder()->snap();
   if (recording) {
@@ -1203,6 +1238,9 @@ bool SkiaOutputSurfaceImplOnGpu::FlushSurface(
     return graphite_shared_context()->insertRecording(info);
   }
   return false;
+#else
+  NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
 SkiaOutputSurfaceImplOnGpu::MailboxAccessData::MailboxAccessData() = default;
@@ -1364,6 +1402,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
                           SkAlphaType::kPremul_SkAlphaType,
                           color_space.ToSkColorSpace()));
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(graphite_shared_context());
     intermediate_surface = SkSurfaces::RenderTarget(
         graphite_recorder(),
@@ -1372,6 +1411,9 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
                           SkAlphaType::kPremul_SkAlphaType,
                           color_space.ToSkColorSpace()),
         skgpu::Mipmapped::kNo);
+#else
+    NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 
   if (!intermediate_surface) {
@@ -1482,8 +1524,12 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
         mailbox_access_data.scoped_write.get(),
         should_wait_for_gpu_work ? &ReadbackContextTexture::OnMailboxReady
                                  : nullptr,
-        /*graphite_finished_proc=*/nullptr, readback_context.release());
+#if BUILDFLAG(SKIA_USE_DAWN)
+        /*graphite_finished_proc=*/nullptr,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+        readback_context.release());
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(graphite_shared_context());
     skgpu::graphite::GpuFinishedProc graphite_proc =
         [](void* context, skgpu::CallbackResult result) {
@@ -1495,6 +1541,9 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
                      /*ganesh_finished_proc=*/nullptr,
                      should_wait_for_gpu_work ? graphite_proc : nullptr,
                      readback_context.release());
+#else
+    NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
   if (!flush_succeeded) {
     // TODO(penghuang): handle vulkan device lost.
@@ -1507,10 +1556,12 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
     return;
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_shared_context() &&
       mailbox_access_data.scoped_write->NeedGraphiteContextSubmit()) {
     graphite_shared_context()->submit();
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   if (should_wait_for_gpu_work) {
     // Flow will continue after GPU work is done - see
@@ -1755,6 +1806,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
       // Skia readback could be synchronous. Incremement counter in case
       // ReadbackCompleted is called immediately.
       num_readbacks_pending_++;
+#if BUILDFLAG(SKIA_USE_DAWN)
       if (auto* graphite_shared_context =
               context_state_->graphite_shared_context()) {
         // SkImage/SkSurface asyncRescaleAndReadPixels methods won't be
@@ -1765,7 +1817,9 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
             src_rect, dst_size, SkSurface::RescaleGamma::kSrc, rescale_mode,
             base::BindOnce(CopyOutputResultSkiaYUV::OnReadbackDone),
             context.release());
-      } else {
+      } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+      {
         surface->asyncRescaleAndReadPixelsYUV420(
             kRec709_SkYUVColorSpace, SkColorSpace::MakeSRGB(), src_rect,
             dst_size, SkSurface::RescaleGamma::kSrc, rescale_mode,
@@ -2592,10 +2646,13 @@ gpu::SkiaImageRepresentation* SkiaOutputSurfaceImplOnGpu::GetSkiaRepresentation(
 
 
 void SkiaOutputSurfaceImplOnGpu::CheckAsyncWorkCompletion() {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (auto* graphite_shared_context =
           context_state_->graphite_shared_context()) {
     graphite_shared_context->checkAsyncWorkCompletion();
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     CHECK(gr_context());
     gr_context()->checkAsyncWorkCompletion();
   }

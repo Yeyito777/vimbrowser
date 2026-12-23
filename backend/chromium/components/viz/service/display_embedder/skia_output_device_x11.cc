@@ -9,13 +9,18 @@
 
 #include "base/logging.h"
 #include "base/memory/ref_counted_memory.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
-#include "third_party/libyuv/include/libyuv/planar_functions.h"
+#include "base/notreached.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
 #include "ui/base/x/x11_util.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/x/xproto.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/libyuv/include/libyuv/planar_functions.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace viz {
 
@@ -27,6 +32,7 @@ x11::GraphicsContext CreateGC(x11::Connection* connection, x11::Window window) {
   return gc;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 struct ReadPixelsContext {
   std::unique_ptr<const SkImage::AsyncReadResult> async_result;
   bool finished = false;
@@ -39,6 +45,7 @@ void OnReadPixelsDone(
   context->async_result = std::move(async_result);
   context->finished = true;
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 }  // namespace
 
@@ -115,6 +122,7 @@ void SkiaOutputDeviceX11::Present(const std::optional<gfx::Rect>& update_rect,
       LOG_IF(FATAL, !result)
           << "Failed to read pixels from offscreen SkSurface.";
     } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
       auto* graphite_shared_context = context_state_->graphite_shared_context();
       CHECK(graphite_shared_context);
       ReadPixelsContext context;
@@ -130,6 +138,9 @@ void SkiaOutputDeviceX11::Present(const std::optional<gfx::Rect>& update_rect,
           context.async_result->rowBytes(0),
           static_cast<uint8_t*>(dst_pixmap.writable_addr()),
           dst_pixmap.rowBytes(), dst_info.minRowBytes(), dst_info.height());
+#else
+      NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     }
 
     // TODO(penghuang): Switch to XShmPutImage.

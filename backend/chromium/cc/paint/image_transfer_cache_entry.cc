@@ -17,6 +17,7 @@
 #include "base/numerics/safe_conversions.h"
 #include "cc/paint/paint_op_reader.h"
 #include "cc/paint/paint_op_writer.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkCPURecorder.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "third_party/skia/include/core/SkImage.h"
@@ -27,10 +28,13 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrYUVABackendTextures.h"
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
-#include "third_party/skia/include/gpu/graphite/Image.h"
-#include "third_party/skia/include/gpu/graphite/Recorder.h"
 #include "ui/gfx/hdr_metadata.h"
 #include "ui/gfx/mojom/hdr_metadata.mojom.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/Image.h"
+#include "third_party/skia/include/gpu/graphite/Recorder.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace cc {
 namespace {
@@ -84,6 +88,7 @@ sk_sp<SkImage> MakeYUVImageFromUploadedPlanes(
   DCHECK_LE(plane_images.size(),
             base::checked_cast<size_t>(SkYUVAInfo::kMaxPlanes));
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder) {
     sk_sp<SkImage> image = SkImages::TextureFromYUVAImages(
         graphite_recorder, yuva_info, plane_images, image_color_space);
@@ -93,6 +98,7 @@ sk_sp<SkImage> MakeYUVImageFromUploadedPlanes(
     }
     return image;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   std::array<GrBackendTexture, SkYUVAInfo::kMaxPlanes> plane_backend_textures;
   for (size_t plane = 0u; plane < plane_images.size(); plane++) {
@@ -275,8 +281,10 @@ sk_sp<SkImage> ReadImage(
   int max_size;
   if (gr_context) {
     max_size = gr_context->maxTextureSize();
+#if BUILDFLAG(SKIA_USE_DAWN)
   } else if (graphite_recorder) {
     max_size = graphite_recorder->maxTextureSize();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   } else {
     // Allow a nullptr context for testing using the software renderer.
     max_size = 0;
@@ -348,9 +356,13 @@ sk_sp<SkImage> ReadImage(
                                                : skgpu::Mipmapped::kNo,
                                            skgpu::Budgeted::kNo);
       } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
         CHECK(graphite_recorder);
         SkImage::RequiredProperties props{.fMipmapped = mip_mapped_for_upload};
         image = SkImages::TextureFromImage(graphite_recorder, image, props);
+#else
+        NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       }
 
       if (!image) {
@@ -394,6 +406,7 @@ sk_sp<SkImage> ReadImage(
         SkImages::GetBackendTextureFromImage(plane, /*outTexture=*/nullptr,
                                              /*flushPendingGrContextIO=*/true);
       } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
         CHECK(graphite_recorder);
         SkImage::RequiredProperties props{.fMipmapped = mip_mapped_for_upload};
         // Graphite is like Ganesh in DDL mode but Graphite has lower CPU
@@ -403,6 +416,9 @@ sk_sp<SkImage> ReadImage(
         // TODO(crbug.com/40922674): Revisit flushes for Graphite here if yield
         // to scheduler is needed.
         plane = SkImages::TextureFromImage(graphite_recorder, plane, props);
+#else
+        NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       }
       if (!plane) {
         DLOG(ERROR) << "Failed to upload plane pixmap to texture image";
@@ -660,11 +676,14 @@ bool ServiceImageTransferCacheEntry::Deserialize(
 
   // Perform color conversion (if no tone mapping is needed).
   if (target_color_space && !is_tone_mapped) {
+#if BUILDFLAG(SKIA_USE_DAWN)
     if (graphite_recorder_) {
       SkImage::RequiredProperties props{.fMipmapped = needs_mips};
       image_ =
           image_->makeColorSpace(graphite_recorder_, target_color_space, props);
-    } else {
+    } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+    {
       // TODO(crbug.com/40267231): It's possible for both `gr_context` and
       // `graphite_recorder` to be nullptr if `image_` is not texture backed.
       // Need to handle this case (currently just goes through gr_context path
@@ -766,10 +785,14 @@ void ServiceImageTransferCacheEntry::EnsureMips() {
             gr_context_, plane_images_.at(plane), skgpu::Mipmapped::kYes,
             skgpu::Budgeted::kNo);
       } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
         CHECK(graphite_recorder_);
         SkImage::RequiredProperties props{.fMipmapped = true};
         mipped_plane = SkImages::TextureFromImage(
             graphite_recorder_, plane_images_.at(plane), props);
+#else
+        NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       }
       if (!mipped_plane) {
         DLOG(ERROR) << "Failed to mipmap plane.";
@@ -797,10 +820,14 @@ void ServiceImageTransferCacheEntry::EnsureMips() {
       mipped_image = SkImages::TextureFromImage(
           gr_context_, image_, skgpu::Mipmapped::kYes, skgpu::Budgeted::kNo);
     } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
       CHECK(graphite_recorder_);
       SkImage::RequiredProperties props{.fMipmapped = true};
       mipped_image =
           SkImages::TextureFromImage(graphite_recorder_, image_, props);
+#else
+      NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     }
     if (!mipped_image) {
       DLOG(ERROR) << "Failed to mipmapped image";

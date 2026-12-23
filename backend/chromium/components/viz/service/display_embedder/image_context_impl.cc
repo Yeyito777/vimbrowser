@@ -9,10 +9,10 @@
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/metrics/histogram_functions.h"
+#include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
@@ -25,12 +25,13 @@
 #include "third_party/skia/include/core/SkImageInfo.h"
 #include "third_party/skia/include/gpu/GpuTypes.h"
 #include "third_party/skia/include/gpu/ganesh/GrContextThreadSafeProxy.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
-#include "third_party/skia/include/gpu/graphite/Recorder.h"
-#include "third_party/skia/include/gpu/graphite/Surface.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
+#include "third_party/skia/include/gpu/graphite/Recorder.h"
+#include "third_party/skia/include/gpu/graphite/Surface.h"
 #include "third_party/skia/include/gpu/graphite/dawn/DawnTypes.h"
 #endif
 
@@ -159,7 +160,9 @@ void ImageContextImpl::OnContextLost() {
   if (fallback_context_state_) {
     fallback_context_state_ = nullptr;
     fallback_textures_.clear();
+#if BUILDFLAG(SKIA_USE_DAWN)
     graphite_fallback_textures_.clear();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 }
 
@@ -175,22 +178,30 @@ void ImageContextImpl::SetPromiseImageTextures(
 void ImageContextImpl::DeleteFallbackTextures() {
   if (fallback_context_state_) {
     if (fallback_context_state_->gr_context()) {
+#if BUILDFLAG(SKIA_USE_DAWN)
       CHECK(graphite_fallback_textures_.empty());
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       for (auto& fallback_texture : fallback_textures_) {
         gpu::DeleteGrBackendTexture(fallback_context_state_, &fallback_texture);
       }
     } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
       CHECK(fallback_context_state_->gpu_main_graphite_recorder());
       CHECK(fallback_textures_.empty());
       for (auto& fallback_texture : graphite_fallback_textures_) {
         fallback_context_state_->gpu_main_graphite_recorder()
             ->deleteBackendTexture(fallback_texture);
       }
+#else
+      NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     }
   }
   fallback_context_state_ = nullptr;
   fallback_textures_.clear();
+#if BUILDFLAG(SKIA_USE_DAWN)
   graphite_fallback_textures_.clear();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
 void ImageContextImpl::CreateFallbackImage(
@@ -211,6 +222,7 @@ void ImageContextImpl::CreateFallbackImage(
     return;
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (context_state->graphite_shared_context()) {
     if (graphite_ycbcr_info_mismatch_) {
       // It is not possible to allocate a fallback texture if the failure was
@@ -231,7 +243,6 @@ void ImageContextImpl::CreateFallbackImage(
       return;
     }
 
-#if BUILDFLAG(SKIA_USE_DAWN)
     skgpu::graphite::DawnTextureInfo dawn_info;
     bool success = skgpu::graphite::TextureInfos::GetDawnTextureInfo(
         tex_infos[0], &dawn_info);
@@ -242,7 +253,6 @@ void ImageContextImpl::CreateFallbackImage(
       result = CreateFallbackImageResult::kFailedYCbCrTextureCreationFailure;
       return;
     }
-#endif
 
     DCHECK(!fallback_context_state_);
     fallback_context_state_ = context_state;
@@ -293,6 +303,7 @@ void ImageContextImpl::CreateFallbackImage(
     }
     return;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   // We can't allocate a fallback texture as the original texture was externally
   // allocated. Skia will skip drawing a null GrPromiseImageTexture, do nothing
@@ -379,8 +390,10 @@ bool ImageContextImpl::BeginAccessIfNecessaryInternal(
   if (representation_scoped_read_access_) {
     CHECK(owned_promise_image_textures_.empty());
     CHECK(!context_state->gr_context() || !promise_image_textures_.empty());
+#if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(!context_state->graphite_shared_context() ||
           !graphite_textures_.empty());
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     return true;
   }
 
@@ -392,10 +405,12 @@ bool ImageContextImpl::BeginAccessIfNecessaryInternal(
     return true;
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (!graphite_textures_.empty()) {
     CHECK_EQ(graphite_textures_.size(), graphite_fallback_textures_.size());
     return true;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   if (!representation_) {
     auto representation =
@@ -436,8 +451,9 @@ bool ImageContextImpl::BeginAccessIfNecessaryInternal(
   // Only one promise texture for external sampler case.
   int num_planes =
       format().PrefersExternalSampler() ? 1 : format().NumberOfPlanes();
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (context_state->graphite_shared_context()) {
-#if BUILDFLAG(IS_ANDROID) && BUILDFLAG(SKIA_USE_DAWN)
+#if BUILDFLAG(IS_ANDROID)
     // In the case of video decoding, it is possible for there to be a mismatch
     // between the YCbCr info passed to Viz at the time of creating the promise
     // texture and that computed at the time of fulfilling the promise texture.
@@ -469,7 +485,9 @@ bool ImageContextImpl::BeginAccessIfNecessaryInternal(
       graphite_textures_.push_back(
           representation_scoped_read_access_->graphite_texture(plane_index));
     }
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     CHECK(context_state->gr_context());
     for (int plane_index = 0; plane_index < num_planes; plane_index++) {
       promise_image_textures_.push_back(
@@ -499,7 +517,9 @@ void ImageContextImpl::EndAccessIfNecessary() {
 
   representation_scoped_read_access_.reset();
   promise_image_textures_.clear();
+#if BUILDFLAG(SKIA_USE_DAWN)
   graphite_textures_.clear();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
 }  // namespace viz

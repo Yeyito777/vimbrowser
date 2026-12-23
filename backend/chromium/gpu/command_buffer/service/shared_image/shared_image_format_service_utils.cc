@@ -629,6 +629,7 @@ wgpu::TextureAspect ToDawnTextureAspect(bool is_yuv_plane, int plane_index) {
 }
 #endif  // BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
     GrContextType gr_context_type,
     viz::SharedImageFormat format,
@@ -639,15 +640,11 @@ skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
     bool scanout_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool supports_multiplanar_copy) {
-#if BUILDFLAG(SKIA_USE_DAWN)
   CHECK_EQ(gr_context_type, GrContextType::kGraphiteDawn);
   return skgpu::graphite::TextureInfos::MakeDawn(DawnBackendTextureInfo(
       format, readonly, is_yuv_plane, plane_index,
       /*array_slice=*/0, mipmapped, scanout_dcomp_surface,
       supports_multiplanar_rendering, supports_multiplanar_copy));
-#else
-  NOTREACHED();
-#endif
 }
 
 skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
@@ -656,7 +653,6 @@ skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
     std::optional<VulkanYCbCrInfo> ycbcr_info,
     int plane_index,
     bool mipmapped) {
-#if BUILDFLAG(SKIA_USE_DAWN)
   CHECK_EQ(gr_context_type, GrContextType::kGraphiteDawn);
   skgpu::graphite::DawnTextureInfo dawn_texture_info;
   wgpu::TextureFormat wgpu_view_format;
@@ -692,12 +688,9 @@ skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
   }
 #endif
   return skgpu::graphite::TextureInfos::MakeDawn(dawn_texture_info);
-#else
-  NOTREACHED();
-#endif
 }
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(SKIA_USE_DAWN)
+#if BUILDFLAG(ENABLE_VULKAN)
 wgpu::YCbCrVkDescriptor ToDawnYCbCrVkDescriptor(
     const VulkanYCbCrInfo& ycbcr_info) {
   wgpu::YCbCrVkDescriptor ycbcr_desc = {};
@@ -721,7 +714,6 @@ wgpu::YCbCrVkDescriptor ToDawnYCbCrVkDescriptor(
 }
 #endif
 
-#if BUILDFLAG(SKIA_USE_DAWN)
 skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     viz::SharedImageFormat format,
     bool readonly,
@@ -756,11 +748,9 @@ skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
   dawn_texture_info.fSlice = array_slice;
   return dawn_texture_info;
 }
-#endif
 
 skgpu::graphite::TextureInfo FallbackGraphiteBackendTextureInfo(
     const skgpu::graphite::TextureInfo& texture_info) {
-#if BUILDFLAG(SKIA_USE_DAWN)
   skgpu::graphite::DawnTextureInfo info;
   if (!skgpu::graphite::TextureInfos::GetDawnTextureInfo(texture_info, &info)) {
     return texture_info;
@@ -774,9 +764,7 @@ skgpu::graphite::TextureInfo FallbackGraphiteBackendTextureInfo(
     info.fAspect = wgpu::TextureAspect::All;
   }
   return skgpu::graphite::TextureInfos::MakeDawn(info);
-#else
-  return texture_info;
-#endif
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 }  // namespace gpu

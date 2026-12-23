@@ -18,13 +18,17 @@
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/vulkan/vulkan_ycbcr_info.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
-#include "third_party/skia/include/gpu/graphite/TextureInfo.h"
 #include "ui/gfx/geometry/size.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/TextureInfo.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace cc {
 class PaintOpBuffer;
@@ -87,15 +91,19 @@ class VIZ_SERVICE_EXPORT ExternalUseClient {
     sk_sp<SkImage> image() { return image_; }
     void SetImage(sk_sp<SkImage> image,
                   std::vector<GrBackendFormat> backend_formats);
+#if BUILDFLAG(SKIA_USE_DAWN)
     void SetImage(sk_sp<SkImage> image,
                   std::vector<skgpu::graphite::TextureInfo> texture_infos);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     void clear_image() { image_.reset(); }
     const std::vector<GrBackendFormat>& backend_formats() {
       return backend_formats_;
     }
+#if BUILDFLAG(SKIA_USE_DAWN)
     const std::vector<skgpu::graphite::TextureInfo>& texture_infos() {
       return texture_infos_;
     }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
     const cc::PaintOpBuffer* paint_op_buffer() const {
       return paint_op_buffer_;
@@ -129,7 +137,9 @@ class VIZ_SERVICE_EXPORT ExternalUseClient {
     // The promise image which is used on display thread.
     sk_sp<SkImage> image_;
     std::vector<GrBackendFormat> backend_formats_;
+#if BUILDFLAG(SKIA_USE_DAWN)
     std::vector<skgpu::graphite::TextureInfo> texture_infos_;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     raw_ptr<const cc::PaintOpBuffer> paint_op_buffer_ = nullptr;
     std::optional<SkColor4f> clear_color_;
   };

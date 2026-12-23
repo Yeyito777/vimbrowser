@@ -205,7 +205,11 @@ std::unique_ptr<SkiaImageRepresentation> SharedImageBacking::ProduceSkia(
     case gpu::GrContextType::kVulkan:
       return ProduceSkiaGanesh(manager, tracker, context_state);
     case gpu::GrContextType::kGraphiteDawn:
+#if BUILDFLAG(SKIA_USE_DAWN)
       return ProduceSkiaGraphite(manager, tracker, context_state);
+#else
+      return nullptr;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       // NOTE: Do not add a default case to force any new types to be
       // handled here on addition.
   }
@@ -219,6 +223,7 @@ SharedImageBacking::ProduceSkiaGanesh(
   return nullptr;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 std::unique_ptr<SkiaGraphiteImageRepresentation>
 SharedImageBacking::ProduceSkiaGraphite(
     SharedImageManager* manager,
@@ -226,6 +231,7 @@ SharedImageBacking::ProduceSkiaGraphite(
     scoped_refptr<SharedContextState> context_state) {
   return nullptr;
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 #if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> SharedImageBacking::ProduceDawn(
