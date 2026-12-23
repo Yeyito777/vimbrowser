@@ -9,7 +9,6 @@
 #include <utility>
 #include <vector>
 
-#include "audio_device_stats_reporter.h"
 #include "base/atomicops.h"
 #include "base/containers/span_reader.h"
 #include "base/format_macros.h"
@@ -107,8 +106,6 @@ class AudioInputDevice::AudioThreadCallback
   const int got_data_callback_interval_in_frames_;
   int frames_since_last_got_data_callback_;
   base::RepeatingClosure got_data_callback_;
-
-  AudioDeviceStatsReporter stats_reporter_;
 };
 
 AudioInputDevice::AudioInputDevice(std::unique_ptr<AudioInputIPC> ipc,
@@ -390,9 +387,7 @@ AudioInputDevice::AudioThreadCallback::AudioThreadCallback(
       got_data_callback_interval_in_frames_(kGotDataCallbackIntervalSeconds *
                                             audio_parameters.sample_rate()),
       frames_since_last_got_data_callback_(0),
-      got_data_callback_(std::move(got_data_callback_)),
-      stats_reporter_(audio_parameters,
-                      AudioDeviceStatsReporter::Type::kInput) {
+      got_data_callback_(std::move(got_data_callback_)) {
   // CHECK that the shared memory is large enough. The memory allocated must
   // be at least as large as expected.
   CHECK_LE(memory_length_, shared_memory_region_.GetSize());
@@ -478,8 +473,7 @@ void AudioInputDevice::AudioThreadCallback::Process(uint32_t pending_data) {
     frames_since_last_got_data_callback_ = 0;
   }
 
-  // Deliver captured data to the client in floating point format and update
-  // the audio delay measurement.
+  // Deliver captured data to the client in floating point format.
   // TODO(olka, tommi): Take advantage of |capture_time| in the renderer.
   const base::TimeTicks capture_time =
       base::TimeTicks() + base::Microseconds(buffer->params.capture_time_us);
@@ -489,8 +483,6 @@ void AudioInputDevice::AudioThreadCallback::Process(uint32_t pending_data) {
   AudioGlitchInfo glitch_info{
       .duration = base::Microseconds(buffer->params.glitch_duration_us),
       .count = buffer->params.glitch_count};
-  base::TimeDelta delay = now_time - capture_time;
-  stats_reporter_.ReportCallback(delay, glitch_info);
 
   capture_callback_->Capture(audio_bus, capture_time, glitch_info,
                              buffer->params.volume);

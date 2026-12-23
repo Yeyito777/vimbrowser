@@ -40,10 +40,6 @@
 #include "media/capture/video_capture_types.h"
 #include "ui/gfx/geometry/size.h"
 
-#if BUILDFLAG(IS_MAC)
-#import "media/capture/video/mac/video_capture_metrics_mac.h"
-#endif
-
 #if BUILDFLAG(IS_IOS)
 #import <UIKit/UIKit.h>
 #endif
@@ -459,11 +455,6 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
     *outMessage = @"Could not open video capture device.";
     return NO;
   }
-
-#if BUILDFLAG(IS_MAC)
-  // TODO(https://crbug.com/461717105): Remove this logging.
-  media::LogAVCaptureDeviceInfo(_captureDevice);
-#endif
 
   // Create the capture input associated with the device. Easy peasy.
   NSError* error = nil;
@@ -1102,10 +1093,8 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
   }
   const base::TimeDelta timestamp = pres_timestamp - _startTimestamp;
 #if BUILDFLAG(IS_MAC)
-  bool logUma = !std::exchange(_capturedFirstFrame, true);
-  if (logUma) {
+  if (!std::exchange(_capturedFirstFrame, true)) {
     [self logMessageLocked:"First frame received for this capturer instance"];
-    media::LogFirstCapturedVideoFrame(_bestCaptureFormat, sampleBuffer);
   }
 #endif
   // Forget the sample timestamp if we're out of the experiment.

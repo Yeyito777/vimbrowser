@@ -18,9 +18,7 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "media/base/audio_bus.h"
-#include "media/base/audio_latency.h"
 #include "services/audio/output_controller.h"
-#include "services/audio/output_glitch_counter.h"
 
 namespace audio {
 
@@ -36,12 +34,6 @@ class SyncReader : public OutputController::SyncReader {
   SyncReader(base::RepeatingCallback<void(const std::string&)> log_callback,
              const media::AudioParameters& params,
              base::CancelableSyncSocket* foreign_socket);
-
-  // Allows us to set a custom OutputGlitchCounter for testing.
-  SyncReader(base::RepeatingCallback<void(const std::string&)> log_callback,
-             const media::AudioParameters& params,
-             base::CancelableSyncSocket* foreign_socket,
-             std::unique_ptr<OutputGlitchCounter> glitch_counter);
 
   SyncReader(const SyncReader&) = delete;
   SyncReader& operator=(const SyncReader&) = delete;
@@ -64,7 +56,7 @@ class SyncReader : public OutputController::SyncReader {
   void RequestMoreData(base::TimeDelta delay,
                        base::TimeTicks delay_timestamp,
                        const media::AudioGlitchInfo& glitch_info) override;
-  bool Read(media::AudioBus* dest, bool is_mixing) override;
+  bool Read(media::AudioBus* dest) override;
   void Close() override;
 
  private:
@@ -76,8 +68,6 @@ class SyncReader : public OutputController::SyncReader {
 
   base::UnsafeSharedMemoryRegion shared_memory_region_;
   base::WritableSharedMemoryMapping shared_memory_mapping_;
-
-  const media::AudioLatency::Type latency_tag_;
 
   // Mutes all incoming samples. This is used to prevent audible sound
   // during automated testing.
@@ -95,8 +85,11 @@ class SyncReader : public OutputController::SyncReader {
   // Shared memory wrapper used for transferring audio data to Read() callers.
   std::unique_ptr<media::AudioBus> output_bus_;
 
-  // Used for logging.
+  // Used for logging. Trailing misses, which happen when the renderer goes away
+  // while the output device is open, are not reported as glitches.
+  size_t callback_count_ = 0;
   size_t renderer_missed_callback_count_ = 0;
+  size_t trailing_missed_callback_count_ = 0;
 
   // The maximum amount of time to wait for data from the renderer.  Calculated
   // from the parameters given at construction.
@@ -113,8 +106,6 @@ class SyncReader : public OutputController::SyncReader {
 
   // The glitch information of a single read timeout glitch.
   const media::AudioGlitchInfo read_timeout_glitch_;
-
-  std::unique_ptr<OutputGlitchCounter> glitch_counter_;
 };
 
 }  // namespace audio

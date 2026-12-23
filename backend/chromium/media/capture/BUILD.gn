@@ -90,8 +90,6 @@ source_set("capture_device_specific") {
     "video/video_capture_device.h",
     "video/video_capture_device_factory.cc",
     "video/video_capture_device_factory.h",
-    "video/video_capture_metrics.cc",
-    "video/video_capture_metrics.h",
   ]
 
   public_deps = [ ":capture_base" ]
@@ -209,15 +207,8 @@ component("capture_lib") {
       "video/mac/uvc_control_mac.mm",
       "video/mac/video_capture_device_decklink_mac.h",
       "video/mac/video_capture_device_decklink_mac.mm",
-      "video/mac/video_capture_metrics_mac.h",
-      "video/mac/video_capture_metrics_mac.mm",
     ]
     deps += [ "//third_party/decklink" ]
-    frameworks += [
-      # Needed for the logging of camera information for
-      # https://crbug.com/461717105; remove when that logging is removed.
-      "CoreMediaIO.framework",
-    ]
   }
 
   if (is_linux || is_chromeos) {

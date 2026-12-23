@@ -250,7 +250,7 @@ void AudioOutputDevice::CreateStreamOnIOThread() {
 void AudioOutputDevice::PlayOnIOThread() {
   DCHECK(io_task_runner_->BelongsToCurrentThread());
   if (audio_callback_)
-    audio_callback_->InitializePlayStartTime();
+    audio_callback_->BeginStartingPlaybackTrace();
 
   if (ipc_)
     ipc_->PlayStream();
@@ -425,7 +425,7 @@ void AudioOutputDevice::OnStreamCreated(
     audio_callback_ = std::make_unique<AudioOutputDeviceThreadCallback>(
         audio_parameters_, std::move(shared_memory_region), callback_);
     if (playing_automatically)
-      audio_callback_->InitializePlayStartTime();
+      audio_callback_->BeginStartingPlaybackTrace();
     audio_thread_ = std::make_unique<AudioDeviceThread>(
         audio_callback_.get(), std::move(socket_handle), "AudioOutputDevice",
         base::ThreadType::kRealtimeAudio);

@@ -29,7 +29,6 @@
 #import <IOKit/audio/IOAudioTypes.h>
 
 #import "media/capture/video/mac/video_capture_device_decklink_mac.h"
-#import "media/capture/video/mac/video_capture_metrics_mac.h"
 #endif
 
 BASE_FEATURE(kVideoCaptureDeviceFactoryAppleLogging,
@@ -211,12 +210,6 @@ VideoCaptureErrorOrDevice VideoCaptureDeviceFactoryApple::CreateDevice(
   else {
     capture_device =
         std::make_unique<VideoCaptureDeviceDeckLinkMac>(descriptor);
-  }
-#endif
-
-#if BUILDFLAG(IS_MAC)
-  if (capture_device) {
-    LogReactionEffectsGesturesState();
   }
 #endif
 
