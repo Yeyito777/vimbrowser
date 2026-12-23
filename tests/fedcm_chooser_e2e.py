@@ -6,9 +6,10 @@ its own profile and browser process. It refuses to run unless the caller marks
 the display as a nested X11 environment. It never touches the host display, a
 normal profile, a real identity provider or a real account.
 
-The passive chooser is a window of its own, so its presence on screen is checked
-through X11 rather than through the page. Clicks and keys are real X11 input:
-driving FedCM through DevTools would skip the dialog under test.
+The chooser is drawn inside the browser window, over the page, so its presence
+is checked in screenshots of the nested display. Clicks and keys are real X11
+input: driving FedCM through DevTools would skip the dialog under test. Needs
+xdotool and Pillow with X11 (xcb) support.
 
   dwm start vimbrowser-fedcm-test
   dwm -e vimbrowser-fedcm-test exec -- env VIMBROWSER_E2E_NESTED_X11=1 \
@@ -34,6 +35,8 @@ import tempfile
 import threading
 import time
 import unittest
+
+from PIL import Image, ImageChops, ImageGrab, features
 
 
 BINARY: Path
@@ -132,6 +135,8 @@ class FedCmChooserEndToEndTests(unittest.TestCase):
             raise unittest.SkipTest("refusing GUI launch outside a marked nested X11 environment")
         if not os.environ.get("DISPLAY"):
             raise unittest.SkipTest("nested X11 DISPLAY is not set")
+        if not features.check("xcb"):
+            raise unittest.SkipTest("Pillow cannot take X11 screenshots")
         cls.tempdir = tempfile.TemporaryDirectory(prefix="vimbrowser-fedcm-e2e-")
         cls.addClassCleanup(cls.tempdir.cleanup)
         root = Path(cls.tempdir.name)
@@ -198,7 +203,12 @@ class FedCmChooserEndToEndTests(unittest.TestCase):
         self.cli("focus", str(self.tab))
         self.assertTrue(wait_for(lambda: self.js("typeof signIn === 'function'")), "page did not load")
         time.sleep(0.5)
-        self.windows_before = self.windows()
+        # Keep the pointer off the page, where it could light up the button.
+        self.xdotool("mousemove", "0", "0")
+        self.page = tuple(int(n) for n in self.js(
+            "[screenX + outerWidth - innerWidth, screenY + outerHeight - innerHeight, innerWidth, innerHeight]"))
+        shown = wait_for(lambda: self.changed_from_blank() is None)
+        self.assertTrue(shown, f"the page is not on screen at {self.page}, or something covers it")
 
     def close_test_tab(self) -> None:
         self.cli("focus", str(self.front))
@@ -214,21 +224,19 @@ class FedCmChooserEndToEndTests(unittest.TestCase):
     def xdotool(self, *args: str) -> str:
         return subprocess.run(["xdotool", *args], capture_output=True, text=True, timeout=10, check=False).stdout
 
-    def windows(self) -> dict[str, tuple[int, int, int, int]]:
-        """Visible X11 windows big enough to be a dialog, as x, y, width, height."""
-        found = {}
-        for window in self.xdotool("search", "--onlyvisible", "--name", "").split():
-            geometry = dict(line.split("=", 1) for line in
-                            self.xdotool("getwindowgeometry", "--shell", window).splitlines() if "=" in line)
-            if {"X", "Y", "WIDTH", "HEIGHT"} <= geometry.keys():
-                box = tuple(int(geometry[k]) for k in ("X", "Y", "WIDTH", "HEIGHT"))
-                if box[2] >= 200 and box[3] >= 80:
-                    found[window] = box
-        return found
+    def changed_from_blank(self) -> tuple[int, int, int, int] | None:
+        """Box around everything drawn over the page, on screen, as x, y, width, height."""
+        x, y, width, height = self.page
+        shot = ImageGrab.grab(bbox=(x, y, x + width, y + height), xdisplay=os.environ["DISPLAY"]).convert("RGB")
+        shot.paste("white", (0, 0, 210, 50))  # The sign-in button.
+        # The chooser may be nearly as white as the page, but its shadow is not.
+        drawn = ImageChops.difference(shot, Image.new("RGB", shot.size, "white")).convert("L")
+        box = drawn.point(lambda level: 255 if level > 3 else 0).getbbox()
+        return (x + box[0], y + box[1], box[2] - box[0], box[3] - box[1]) if box else None
 
     def chooser(self) -> tuple[int, int, int, int] | None:
-        new = [box for window, box in self.windows().items() if window not in self.windows_before]
-        return new[0] if new else None
+        box = self.changed_from_blank()
+        return box if box and box[2] >= 200 and box[3] >= 80 else None
 
     def assert_no_chooser_for(self, seconds: float, message: str) -> None:
         deadline = time.monotonic() + seconds
@@ -314,14 +322,12 @@ class FedCmChooserEndToEndTests(unittest.TestCase):
         time.sleep(2)
         self.assertEqual(Handler.token_requests, [], "signed in before the user chose an account")
         clicks = self.js("window.pageClicks")
-        # This one is drawn inside the browser window, centred on the page.
-        x, y, width, height = self.js(
-            "[screenX + outerWidth - innerWidth, screenY + outerHeight - innerHeight, innerWidth, innerHeight]")
-        self.xdotool("mousemove", str(int(x + 20)), str(int(y + height - 20)), "click", "1")
+        x, y, width, height = self.page
+        self.xdotool("mousemove", str(x + 20), str(y + height - 20), "click", "1")
         time.sleep(1)
         self.assertEqual(self.js("window.pageClicks"), clicks, "the page took a click behind the chooser")
-        self.assertEqual(self.click_down_the_middle((int(x), int(y), int(width), int(height))),
-                         {"token": "test-token"})
+        # Centred on the page.
+        self.assertEqual(self.click_down_the_middle(self.page), {"token": "test-token"})
         self.assertEqual(self.js("window.pageClicks"), clicks, "the page took a click meant for the chooser")
 
 
