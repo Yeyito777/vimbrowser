@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/config/pch.gni")
+import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/blink/renderer/bindings/generated_in_core.gni")
 import("//third_party/blink/renderer/core/core.gni")
 
@@ -44,5 +45,17 @@ group("generated") {
   public_deps = [
     "//third_party/blink/renderer/bindings:buildflags",
     "//third_party/blink/renderer/bindings:generate_bindings_all",
+  ]
+}
+
+fuzzer_test("v8_serialized_script_value_fuzzer") {
+  sources = [ "serialization/serialized_script_value_fuzzer.cc" ]
+  seed_corpus = "serialization/fuzz_corpus"
+  deps = [
+    "//base/test:test_support",
+    "//third_party/blink/public/common",
+    "//third_party/blink/renderer/core",
+    "//third_party/blink/renderer/core:testing",
+    "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
   ]
 }
