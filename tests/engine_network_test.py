@@ -47,13 +47,14 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         self.server.received.append((self.headers.get("Host"), path, body))
         kind = "text/plain"
         data = b"seen:" + body
-        if path == "/gate":
+        if path in ("/gate", "/gate-hop"):
             self.server.waiting.set()
             if not self.server.release.wait(15):
                 self.send_error(504)
                 return
         location = {
             "/redirect": self.server.tracker + "/after-redirect",
+            "/gate-hop": self.server.tracker + "/after-redirect",
             "/hop": "/headers?hopped",
             "/frame-hop": f"http://localhost:{self.server.server_port}/frame-hop-2",
             "/frame-hop-2": "/headers?framed",
@@ -119,6 +120,12 @@ def resolve(b, tab, expression):
         .then(x => window.out = {{value:x}}, e => window.out = {{error:e.name}}); 1""")
     return json.loads(until(lambda: b.js(tab, "out && JSON.stringify(out)"),
                             "fixture response", timeout=25))
+
+
+def close_tab(b, url):
+    target = next(t for t in b.browser_cdp("Target.getTargets")["targetInfos"]
+                  if t["type"] == "page" and t["url"] == url)
+    b.browser_cdp("Target.closeTarget", targetId=target["targetId"])
 
 
 def waiting_for_network(b):
@@ -188,11 +195,9 @@ def verify_wait(b, tab, server, root, net):
         other_url = root + "/page?closing-tab"
         other = b.json("open-background-tab", other_url)["tabs"][-1]["id"]
         until(lambda: b.js(other, "document.title") == "Loopback", "closing tab")
-        target = next(t for t in b.browser_cdp("Target.getTargets")["targetInfos"]
-                      if t["type"] == "page" and t["url"] == other_url)
         pending = pool.submit(b.json, "network", other, "wait", prefix, 5000)
         until(lambda: waiting_for_network(b), "wait before close")
-        b.browser_cdp("Target.closeTarget", targetId=target["targetId"])
+        close_tab(b, other_url)
         try:
             pending.result(timeout=3)
         except RuntimeError as e:
@@ -296,6 +301,21 @@ def verify_paths(b, server, root):
         assert crossed["origin"] == root and "cookie" not in crossed, crossed
         assert crossed["referer"] == root + "/", crossed
         result["crossed"] = crossed
+        # A chain that ends on another site is labelled as cross-site.
+        chained = json.loads(fetched("/frame-hop")["value"])
+        assert chained["sec-fetch-site"] == "cross-site", chained
+        assert chained["origin"] == root and "cookie" not in chained, chained
+        result["chained"] = chained
+        size = 3 << 20
+        assert resolve(b, tab, f"""new Promise((done, fail) => {{
+            const x = new XMLHttpRequest();
+            let sent = 0;
+            x.upload.onload = e => sent = e.loaded;
+            x.onload = () => done([sent, x.responseText.length]);
+            x.onerror = fail;
+            x.open('POST', '/upload');
+            x.send('u'.repeat({size}));
+        }})""") == {"value": [size, size + len("seen:")]}, phase
         # CORS still decides what a page may read.
         assert "error" in fetched(local + "/private")
         assert fetched("/private") == {"value": "seen:"}
@@ -318,14 +338,26 @@ def verify_paths(b, server, root):
 
     check_peers(tab, "before", False)
     before = semantics(tab, "before")
-    # This request starts on the direct path and must finish after the switch.
-    server.waiting.clear()
-    server.release.clear()
-    b.js(tab, "window.held = ask('page', '/gate'); 1")
-    assert server.waiting.wait(5)
-    b.json("network", tab, "capture", "on")
-    server.release.set()
-    assert resolve(b, tab, "held") == {"value": "seen:"}
+
+    def switch(capture, path):
+        """Flip capture while the server is still holding a request."""
+        server.waiting.clear()
+        server.release.clear()
+        server.received.clear()
+        b.js(tab, f"window.held = ask('page', '{path}'); 1")
+        assert server.waiting.wait(5)
+        b.json("network", tab, "capture", capture)
+        server.release.set()
+        return resolve(b, tab, "held")["value"]
+
+    # A held request finishes across the switch, but capture starts with new
+    # requests. A held redirect to a tracker is stopped in both directions.
+    assert switch("on", "/gate") == "seen:"
+    assert root + "/gate" not in recorded(tab)
+    b.json("network", tab, "capture", "off")
+    for capture in ("on", "off", "on"):
+        assert switch(capture, "/gate-hop") == "failed", capture
+        assert not hit("/after-redirect"), capture
     check_peers(tab, "during", True)
     during = semantics(tab, "during")
     assert during == before, (before, during)
@@ -345,6 +377,59 @@ def verify_paths(b, server, root):
     # The other tab is still capturing.
     assert ask(named, "page", other + "still") == "seen:"
     until(lambda: other + "still" in recorded(named), "independent capture")
+
+
+def verify_lifecycle(b, tab, server, root):
+    """Requests that outlive their page, and a network process that dies."""
+    import psutil
+
+    def fetched(url):
+        return resolve(b, tab, f"fetch({json.dumps(url)}).then(r => r.text())")
+
+    def hit(path):
+        return any(p == path for _, p, _ in server.received)
+
+    for capture in ("off", "on"):
+        url = f"{root}/page?leaving-{capture}"
+        leaving = b.json("open-background-tab", url)["tabs"][-1]["id"]
+        until(lambda: b.js(leaving, "document.title") == "Loopback", "leaving tab")
+        b.json("network", leaving, "capture", capture)
+        server.received.clear()
+        server.waiting.clear()
+        server.release.clear()
+        assert b.js(leaving, f"""navigator.sendBeacon('{server.tracker}/tracked', 'x');
+            navigator.sendBeacon('/beacon', 'x')""")
+        until(lambda: hit("/beacon"), "beacon")
+        b.js(leaving, "fetch('/gate-hop', {keepalive: true}).catch(() => 0); 1")
+        assert server.waiting.wait(5)
+        close_tab(b, url)
+        until(lambda: all(t["id"] != leaving for t in b.json("tabs")["tabs"]),
+              "closed tab")
+        server.release.set()
+        # The held request may end with its tab or after it. Either way it must
+        # not reach the tracker, or upset the tabs that remain.
+        assert fetched("/plain?left") == {"value": "seen:"}
+        time.sleep(.5)
+        assert not hit("/tracked") and not hit("/after-redirect"), capture
+
+    def network_process():
+        for p in psutil.Process(b.process.pid).children(recursive=True):
+            try:
+                if any("NetworkService" in arg for arg in p.cmdline()):
+                    return p
+            except psutil.Error:
+                continue
+
+    old = network_process()
+    assert old, "no network process"
+    old.kill()
+    until(lambda: fetched("/plain?restarted") == {"value": "seen:"},
+          "network process restart")
+    assert network_process().pid != old.pid
+    server.received.clear()
+    assert "error" in fetched(server.tracker + "/restarted")
+    assert "error" in fetched("/redirect")
+    assert not hit("/restarted") and not hit("/after-redirect")
 
 
 def run(binary, wrap):
@@ -440,6 +525,8 @@ def run(binary, wrap):
                     assert "no such request" in str(e), e
                 else:
                     raise AssertionError("evicted record still present")
+            net("capture", "off")
+            verify_lifecycle(b, tab, server, root)
         with launch(binary, url=url, switches=(*flags, "--disable-vimbrowser-content-blocking",
                                                "--enable-vimbrowser-network-capture")) as b:
             tab = b.json("tabs")["active_tabid"]
@@ -460,7 +547,7 @@ def run(binary, wrap):
             assert "error" in get(tracker + "/unsafe") and not hit("/unsafe")
             assert "error" in get("/redirect") and hit("/redirect")
             assert not hit("/after-redirect")
-    print("PASS network blocking, redirect, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
+    print("PASS network blocking, redirect, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, uploads, beacons, tab close, network restart, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
           + (", ring rollover" if wrap else ""))
 
 
