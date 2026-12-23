@@ -14,6 +14,7 @@ log from chrome://webrtc-internals during a call, which needs its file dialog.
 import argparse
 import http.server
 import json
+import os
 from pathlib import Path
 import tempfile
 import threading
@@ -227,6 +228,23 @@ def read_log(path):
         return None
 
 
+def describe_logs(directory):
+    """Size, event counts and first and last timestamps (ms) by kind, for a failure."""
+    out = []
+    for path in sorted(directory.iterdir()):
+        data, kinds, note = path.read_bytes(), {}, ""
+        try:
+            for number, value in fields(data):
+                time = dict(fields(value)).get(1) if isinstance(value, bytes) else None
+                count, first, _ = kinds.get(number, (0, time, time))
+                kinds[number] = count + 1, first, time
+        except IndexError:
+            note = " truncated"
+        out.append(f"{path.name}: {len(data)} bytes{note}, kind: (count, first, last) "
+                   f"{dict(sorted(kinds.items()))}")
+    return "\n".join(out) or "no event logs"
+
+
 def check_logs(directory, stats):
     """Compare the packets the event logs recorded with what getStats reported."""
     ssrcs = {kind: stats["outbound"][kind]["ssrc"] for kind in ("audio", "video")}
@@ -236,14 +254,18 @@ def check_logs(directory, stats):
         for path in directory.glob("event_log_*.log"):
             log = read_log(path)
             for direction in (INCOMING, OUTGOING):
-                if log and all(ssrc in log[1][direction] for ssrc in ssrcs.values()):
+                if (log and {BEGIN, ICE_CONFIG} <= log[0] and
+                        all(ssrc in log[1][direction] for ssrc in ssrcs.values())):
                     found[direction] = log
         return found if len(found) == 2 else None
 
-    logs = until(find, f"event logs of both peers in {directory}", timeout=20)
+    # WebRTC writes its events every five seconds.
+    try:
+        logs = until(find, "start, ICE and RTP events in the logs of both peers", timeout=20)
+    except AssertionError as error:
+        raise AssertionError(f"{error}\n{describe_logs(directory)}") from None
     counts = {}
-    for direction, (kinds, rtp) in logs.items():
-        assert BEGIN in kinds and ICE_CONFIG in kinds, kinds
+    for direction, (_, rtp) in logs.items():
         for kind, ssrc in ssrcs.items():
             batches = rtp[direction][ssrc]
             for batch in batches:
@@ -292,6 +314,9 @@ def run(binary):
              "--mute-audio" if MAC else "--alsa-output-device=null"]
     with (http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server,
           tempfile.TemporaryDirectory(prefix="vb-rtc-log-") as logs):
+        if not MAC:
+            # The null ALSA device is only used when PulseAudio can't be reached.
+            os.environ["PULSE_SERVER"] = f"unix:{logs}/no-pulse"
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             url = f"http://127.0.0.1:{server.server_port}/"
