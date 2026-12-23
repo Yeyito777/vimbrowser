@@ -1,38 +1,21 @@
-// Copyright 2019 The Chromium Authors
+// Copyright 2018 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 #ifndef CHROME_BROWSER_UI_TAB_SHARING_TAB_SHARING_UI_H_
 #define CHROME_BROWSER_UI_TAB_SHARING_TAB_SHARING_UI_H_
 
-#include <string>
+#include <memory>
 
 #include "chrome/browser/media/webrtc/media_stream_capture_indicator.h"
-#include "chrome/browser/ui/tab_sharing/tab_sharing_infobar_delegate.h"
-#include "content/public/browser/global_routing_id.h"
 
-class ScreensharingControlsHistogramLogger;
-
-namespace infobars {
-class InfoBar;
+namespace content {
+struct DesktopMediaID;
 }
 
-class TabSharingUI : public MediaStreamUI {
- public:
-  TabSharingUI() = default;
-  ~TabSharingUI() override = default;
-
-  static std::unique_ptr<TabSharingUI> Create(
-      content::GlobalRenderFrameHostId capturer,
-      const content::DesktopMediaID& media_id,
-      const std::u16string& capturer_name,
-      bool app_preferred_current_tab,
-      TabSharingInfoBarDelegate::TabShareType capture_type,
-      bool captured_surface_control_active);
-
-  virtual void StartSharing(infobars::InfoBar* infobar) = 0;
-  virtual void StopSharing(std::string_view reason) = 0;
-  virtual ScreensharingControlsHistogramLogger& GetUmaLogger() = 0;
-};
+// Marks the tab in `media_id` as being captured for as long as the returned
+// object lives, and stops the capture when that tab goes away.
+std::unique_ptr<MediaStreamUI> CreateTabSharingUI(
+    const content::DesktopMediaID& media_id);
 
 #endif  // CHROME_BROWSER_UI_TAB_SHARING_TAB_SHARING_UI_H_

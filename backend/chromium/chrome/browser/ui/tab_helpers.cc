@@ -47,7 +47,6 @@
 #include "chrome/browser/ui/recently_audible_helper.h"
 #include "chrome/browser/ui/sad_tab_helper.h"
 #include "chrome/browser/ui/tab_dialogs.h"
-#include "chrome/browser/ui/views/tab_sharing/tab_capture_contents_border_helper.h"
 #include "chrome/browser/ui/webui_browser/webui_browser.h"
 #include "chrome/common/buildflags.h"
 #include "components/blocked_content/popup_blocker_tab_helper.h"
@@ -181,7 +180,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
                         web_contents->GetBrowserContext()));
   tpcd::metadata::TpcdMetadataDevtoolsObserver::CreateForWebContents(
       web_contents);
-  TabCaptureContentsBorderHelper::CreateForWebContents(web_contents);
   OneTimePermissionsTrackerHelper::CreateForWebContents(web_contents);
 
   BookmarkTabHelper::CreateForWebContents(web_contents);
