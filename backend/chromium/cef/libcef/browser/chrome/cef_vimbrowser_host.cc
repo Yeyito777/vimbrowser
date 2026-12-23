@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/task/thread_pool.h"
 #include "cef/libcef/browser/alloy/dialogs/alloy_constrained_window_views_client.h"
-#include "cef/libcef/browser/chrome/chrome_context_menu_handler.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/file_dialog_runner.h"
 #include "cef/libcef/browser/permission_prompt.h"
@@ -106,7 +105,6 @@ void CefVimbrowserHost::PrepareMainLoop() {
       {base::TaskPriority::USER_BLOCKING,
        base::TaskShutdownBehavior::BLOCK_SHUTDOWN, base::MayBlock()});
 
-  context_menu::RegisterCallbacks();
   file_dialog_runner::RegisterFactory();
   permission_prompt::RegisterCreateCallback();
 }

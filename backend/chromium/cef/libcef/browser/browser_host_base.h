@@ -32,7 +32,6 @@
 #include "content/public/browser/global_routing_id.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 
-class RenderViewContextMenuObserver;
 
 // Parameters that are passed to the runtime-specific Create methods.
 struct CefBrowserCreateParams {
@@ -419,12 +418,6 @@ class CefBrowserHostBase : public CefBrowserHost,
     unresponsive_process_callback_ = callback;
   }
 
-  RenderViewContextMenuObserver* context_menu_observer() const {
-    return context_menu_observer_;
-  }
-  void set_context_menu_observer(RenderViewContextMenuObserver* observer);
-  void clear_context_menu_observer(RenderViewContextMenuObserver* observer);
-
   // Returns the Widget owner for the browser window. Only used with windowed
   // browsers.
   views::Widget* GetWindowWidget() const;
@@ -472,7 +465,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   // Only accessed on the UI thread.
   CefBrowserContentsDelegate contents_delegate_;
   CefRefPtr<CefUnresponsiveProcessCallback> unresponsive_process_callback_;
-  raw_ptr<RenderViewContextMenuObserver> context_menu_observer_ = nullptr;
 
   // Observers that want to be notified of changes to this object.
   // Only accessed on the UI thread.

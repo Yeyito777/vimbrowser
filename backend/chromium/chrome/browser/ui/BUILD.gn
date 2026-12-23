@@ -328,7 +328,6 @@ static_library("ui") {
     "//components/profile_metrics",
     "//components/proxy_config",
     "//components/query_parser",
-    "//components/renderer_context_menu",
     "//components/resources",
     "//components/safe_browsing/content/browser",
     "//components/safe_browsing/content/browser/web_ui",
@@ -1778,8 +1777,6 @@ static_library("ui") {
   if (use_aura) {
     sources += [
       "views/accelerator_utils_aura.cc",
-      "views/renderer_context_menu/render_view_context_menu_views.cc",
-      "views/renderer_context_menu/render_view_context_menu_views.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views.cc",
       "views/tab_contents/chrome_web_contents_view_delegate_views.h",
       "views/theme_profile_key.cc",

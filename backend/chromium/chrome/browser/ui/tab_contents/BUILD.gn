@@ -16,7 +16,6 @@ source_set("tab_contents") {
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
-      "chrome_web_contents_menu_helper.h",
       "chrome_web_contents_view_handle_drop.h",
     ]
   }
@@ -38,7 +37,6 @@ source_set("impl") {
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
-      "chrome_web_contents_menu_helper.cc",
       "chrome_web_contents_view_handle_drop.cc",
     ]
   }

@@ -19,7 +19,6 @@
 #include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/net/url_util.h"
 #include "chrome/browser/platform_util.h"
-#include "chrome/browser/ui/browser_commands.h"
 #include "components/favicon/core/favicon_url.h"
 #include "components/find_in_page/find_tab_helper.h"
 #include "components/find_in_page/find_types.h"
@@ -280,7 +279,6 @@ void CefBrowserHostBase::DestroyWebContents(
   // Free objects that may have references to the WebContents.
   devtools_protocol_manager_.reset();
   devtools_window_runner_.reset();
-  context_menu_observer_ = nullptr;
   if (javascript_dialog_manager_) {
     javascript_dialog_manager_->Destroy();
     javascript_dialog_manager_.reset();
@@ -331,13 +329,20 @@ bool CefBrowserHostBase::CanZoom(cef_zoom_command_t command) {
   }
 
   if (auto web_contents = GetWebContents()) {
+    auto* zoom_controller =
+        zoom::ZoomController::FromWebContents(web_contents);
     switch (command) {
       case CEF_ZOOM_COMMAND_OUT:
-        return chrome::CanZoomOut(web_contents);
+        return !web_contents->IsCrashed() &&
+               zoom_controller->GetZoomPercent() !=
+                   web_contents->GetMinimumZoomPercent();
       case CEF_ZOOM_COMMAND_RESET:
-        return chrome::CanResetZoom(web_contents);
+        return !zoom_controller->IsAtDefaultZoom() ||
+               !zoom_controller->PageScaleFactorIsOne();
       case CEF_ZOOM_COMMAND_IN:
-        return chrome::CanZoomIn(web_contents);
+        return !web_contents->IsCrashed() &&
+               zoom_controller->GetZoomPercent() !=
+                   web_contents->GetMaximumZoomPercent();
     }
   }
 
@@ -1471,19 +1476,6 @@ CefDevToolsWindowRunner* CefBrowserHostBase::GetDevToolsWindowRunner() {
     devtools_window_runner_ = std::make_unique<CefDevToolsWindowRunner>();
   }
   return devtools_window_runner_.get();
-}
-
-void CefBrowserHostBase::set_context_menu_observer(
-    RenderViewContextMenuObserver* observer) {
-  context_menu_observer_ = observer;
-}
-
-void CefBrowserHostBase::clear_context_menu_observer(
-    RenderViewContextMenuObserver* observer) {
-  // Don't clear if a new Observer has already been assigned.
-  if (context_menu_observer_ == observer) {
-    context_menu_observer_ = nullptr;
-  }
 }
 
 views::Widget* CefBrowserHostBase::GetWindowWidget() const {
