@@ -34,6 +34,11 @@ function take(key, name, options = {}) {
           e => { r.state = e.name; });
   return true;
 }
+// The lock belongs to this page's worker, which is cached along with the page.
+async function takeInWorker(name) {
+  window.worker = new Worker('/worker.js');
+  return tell(worker, {name, hold: true});
+}
 async function names() {
   const all = await navigator.locks.query();
   return {held: all.held.map(l => l.name + ':' + l.mode).sort(),
@@ -266,16 +271,27 @@ def check_locks(new_tab, first, second, other_origin, isolated):
     first.lock("steal", "AbortError")
     second.free("steal")
 
-    # Closing or leaving the holder's page releases its lock.
-    for leave in (lambda tab: tab.close(), lambda tab: tab.open(other_origin.url)):
+    def holding(name):
         holder = new_tab()
-        holder.take("gone", "gone")
-        holder.lock("gone", "exclusive")
-        second.take("gone", "gone")
-        until(lambda: second.names()["pending"] == ["gone:exclusive"], "request to queue")
-        leave(holder)
-        second.lock("gone", "exclusive")
-        second.free("gone")
+        holder.take("x", name)
+        holder.lock("x", "exclusive")
+        return holder
+
+    holder = holding("closed-tab")
+    second.take("closed-tab", "closed-tab")
+    until(lambda: second.names()["pending"] == ["closed-tab:exclusive"], "request to queue")
+    holder.close()
+    second.lock("closed-tab", "exclusive")
+    second.free("closed-tab")
+    # A page can enter the back-forward cache with its lock. A request made after
+    # that evicts it.
+    holder = holding("left-page")
+    holder.open(other_origin.url)
+    second.take("left-page", "left-page")
+    second.lock("left-page", "exclusive")
+    second.free("left-page")
+    assert holder.back() is False, "cached page survived losing its lock"
+    holder.close()
     until(lambda: first.names() == {"held": [], "pending": []}, "every lock to be released")
     print("PASS locks between tabs, origins and contexts, shared, abort, steal and page exit",
           flush=True)
@@ -358,6 +374,58 @@ def check_databases(new_tab, away, first, second, require_bfcache):
     print("PASS a cached page is evicted for a version change", flush=True)
 
 
+def check_departed_waiters(new_tab, away, first, second, require_bfcache):
+    """Nobody may wait for a lock that a page took into the back-forward cache."""
+    # Such a page is cached, and keeps its lock, while nobody wants the lock.
+    holder = new_tab()
+    holder.take("x", "kept")
+    holder.lock("x", "exclusive")
+    holder.open(away)
+    if holder.back():
+        second.take("kept", "kept", ifAvailable=True)
+        second.lock("kept", "unavailable")
+    else:
+        assert not require_bfcache, "page with an unwanted lock was not cached"
+    holder.close()
+
+    holder = new_tab()
+    holder.take("x", "waiting")
+    holder.lock("x", "exclusive")
+    second.take("waiting", "waiting")
+    until(lambda: second.names()["pending"] == ["waiting:exclusive"], "request to queue")
+    holder.open(away)
+    second.lock("waiting", "exclusive")
+    second.free("waiting")
+    assert holder.back() is False, "cached page survived losing its lock"
+    holder.close()
+    print("PASS a waiting tab gets the lock of a page that leaves", flush=True)
+
+    holder = new_tab()
+    assert result(holder.b, holder.id, "takeInWorker('worker')") == "exclusive"
+    second.take("worker", "worker")
+    until(lambda: second.names()["pending"] == ["worker:exclusive"], "request to queue")
+    holder.open(away)
+    second.lock("worker", "exclusive")
+    second.free("worker")
+    holder.close()
+    print("PASS a waiting tab gets the lock of a departed page's worker", flush=True)
+
+    # The departed page is itself waiting, ahead of the second tab.
+    first.take("chain", "chain")
+    first.lock("chain", "exclusive")
+    middle = new_tab()
+    middle.take("x", "chain")
+    until(lambda: first.names()["pending"] == ["chain:exclusive"], "first request to queue")
+    second.take("chain", "chain")
+    until(lambda: first.names()["pending"] == ["chain:exclusive"] * 2, "second request to queue")
+    middle.open(away)
+    first.free("chain")
+    second.lock("chain", "exclusive")
+    second.free("chain")
+    middle.close()
+    print("PASS a departed page in the queue does not block the tab behind it", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary")
@@ -385,6 +453,7 @@ def main():
                     assert tab.js("typeof take") == "function", tab.url
                 log = (b.profile / "browser.log").read_text(errors="replace")
                 assert "Terminating render" not in log, log[-2000:]
+                check_departed_waiters(new_tab, away, first, second, args.require_bfcache)
         finally:
             server.shutdown()
     print("PASS Web Locks and IndexedDB")

@@ -48,8 +48,8 @@ class CONTENT_EXPORT LockManager : public blink::mojom::LockManager {
 
   class Observer {
    public:
-    // Called when another client attempts to acquire a held lock or when the
-    // current lock state is queried.
+    // Called when another client waits for a held lock or when the current lock
+    // state is queried. This must not change the lock state synchronously.
     virtual void OnLockContention() {}
 
    protected:
@@ -88,6 +88,11 @@ class CONTENT_EXPORT LockManager : public blink::mojom::LockManager {
   // notification performs a fresh map lookup.
   void AddLockObserver(const base::UnguessableToken& token, Observer* observer);
   void RemoveLockObserver(const base::UnguessableToken& token);
+
+  // Tells the observers of every held lock that others are waiting for. Used
+  // when a page enters the back-forward cache, since requests made before that
+  // were reported while the page was still active and could release the lock.
+  void NotifyLockContention();
 
  private:
   // Internal representation of a lock request or held lock.
@@ -295,6 +300,7 @@ class LockManager<LockGroupIdType>::LockGroupState {
     auto it = request_queue.begin();
     lock_id_to_iterator_.emplace(it->lock_id(), it);
     it->Grant(lock_manager_, receiver_state.lock_group_id);
+    NotifyHolders(request_queue);
   }
 
   void AddRequest(int64_t lock_id,
@@ -322,17 +328,31 @@ class LockManager<LockGroupIdType>::LockGroupState {
     if (can_grant) {
       it->Grant(lock_manager_, receiver_state.lock_group_id);
     } else {
-      for (auto holder_it = request_queue.begin();
-           holder_it != request_queue.end() && holder_it->is_granted();
-           ++holder_it) {
-        const std::string& holder_client_id = holder_it->client_id();
+      NotifyHolders(request_queue);
+    }
+  }
 
-        auto observer_it =
-            lock_manager_->client_observer_map_.find(holder_client_id);
-        if (observer_it != lock_manager_->client_observer_map_.end()) {
-          observer_it->second->OnLockContention();
-        }
+  // Tells the holders of a lock if anyone is waiting for it.
+  void NotifyHolders(const std::list<Lock>& request_queue) const {
+    // Waiting requests are always behind the granted ones.
+    if (request_queue.empty() || request_queue.back().is_granted()) {
+      return;
+    }
+    for (const Lock& lock : request_queue) {
+      if (!lock.is_granted()) {
+        return;
       }
+      auto observer_it =
+          lock_manager_->client_observer_map_.find(lock.client_id());
+      if (observer_it != lock_manager_->client_observer_map_.end()) {
+        observer_it->second->OnLockContention();
+      }
+    }
+  }
+
+  void NotifyAllHolders() const {
+    for (const auto& [name, request_queue] : resource_names_to_requests_) {
+      NotifyHolders(request_queue);
     }
   }
 
@@ -392,6 +412,8 @@ class LockManager<LockGroupIdType>::LockGroupState {
         grantee->Grant(lock_manager_, lock_group_id);
       }
     }
+    // The new holder may have entered the back-forward cache while waiting.
+    NotifyHolders(request_queue);
   }
 
   bool IsEmpty() const { return lock_id_to_iterator_.empty(); }
@@ -575,6 +597,14 @@ void LockManager<LockGroupIdType>::RemoveLockObserver(
     const base::UnguessableToken& token) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   client_observer_map_.erase(token.ToString());
+}
+
+template <typename LockGroupIdType>
+void LockManager<LockGroupIdType>::NotifyLockContention() {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  for (const auto& [lock_group_id, state] : lock_groups_) {
+    state.NotifyAllHolders();
+  }
 }
 
 template <typename LockGroupIdType>
