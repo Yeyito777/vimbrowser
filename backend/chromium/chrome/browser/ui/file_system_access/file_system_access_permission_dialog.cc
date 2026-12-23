@@ -27,7 +27,6 @@ using AccessType = FileSystemAccessPermissionRequestManager::Access;
 using FileRequestData =
     FileSystemAccessPermissionRequestManager::FileRequestData;
 using RequestData = FileSystemAccessPermissionRequestManager::RequestData;
-using RequestType = FileSystemAccessPermissionRequestManager::RequestType;
 using HandleType = content::FileSystemAccessPermissionContext::HandleType;
 
 int GetMessageText(const FileRequestData& file_request_data) {
@@ -128,7 +127,6 @@ std::unique_ptr<ui::DialogModel> CreateFileSystemAccessPermissionDialog(
     content::WebContents* web_contents,
     const RequestData& request,
     base::OnceCallback<void(permissions::PermissionAction result)> callback) {
-  DCHECK(request.request_type == RequestType::kNewPermission);
   DCHECK(request.file_request_data.size() == 1);
 
   auto split_callback = base::SplitOnceCallback(std::move(callback));

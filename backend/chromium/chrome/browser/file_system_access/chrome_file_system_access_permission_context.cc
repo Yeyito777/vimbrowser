@@ -40,11 +40,8 @@
 #include "chrome/browser/file_system_access/file_system_access_permission_request_manager.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker_factory.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker_observer.h"
-#include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/file_system_access/file_system_access_dialogs.h"
 #include "chrome/browser/ui/file_system_access/file_system_access_restricted_directory_dialog.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/grit/generated_resources.h"
@@ -70,17 +67,11 @@
 #include "url/gurl.h"
 #include "url/origin.h"
 
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"  // nogncheck crbug.com/40147906
-#include "chrome/browser/ui/tabs/public/tab_features.h"
-#include "chrome/browser/ui/views/file_system_access/file_system_access_page_action_controller.h"
 #include "chrome/browser/web_applications/proto/web_app_install_state.pb.h"
 #include "chrome/browser/web_applications/web_app_install_manager.h"
 #include "chrome/browser/web_applications/web_app_install_manager_observer.h"
 #include "chrome/browser/web_applications/web_app_provider.h"
 #include "chrome/browser/web_applications/web_app_registrar.h"
-#include "components/tabs/public/tab_interface.h"
 
 
 
@@ -457,14 +448,12 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
       const url::Origin& origin,
       const content::PathInfo& path_info,
       HandleType handle_type,
-      GrantType type,
-      UserAction user_action)
+      GrantType type)
       : context_(std::move(context)),
         origin_(origin),
         handle_type_(handle_type),
         type_(type),
-        path_info_(path_info),
-        user_action_(user_action) {}
+        path_info_(path_info) {}
 
   // FileSystemAccessPermissionGrant:
   PermissionStatus GetStatus() override {
@@ -657,20 +646,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
         web_contents->ForSecurityDropFullscreen(
             /*display_id=*/display::kInvalidDisplayId);
 
-    if (context_->IsEligibleToUpgradePermissionRequestToRestorePrompt(
-            origin_, path_info_.path, handle_type_, user_action_, type_)) {
-      std::vector<FileRequestData> request_data_list =
-          context_->GetFileRequestDataForRestorePermissionPrompt(origin_);
-      request_manager->AddRequest(
-          {FileSystemAccessPermissionRequestManager::RequestType::
-               kRestorePermissions,
-           origin_, request_data_list},
-          base::BindOnce(&PermissionGrantImpl::OnRestorePermissionRequestResult,
-                         this, std::move(callback)),
-          std::move(fullscreen_block));
-      return;
-    }
-
     // If a website wants both read and write access, code in content will
     // request those as two separate requests. The |request_manager| will then
     // detect this and combine the two requests into one prompt. As such this
@@ -680,9 +655,7 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
                                              ? RequestAccess::kRead
                                              : RequestAccess::kWrite};
     request_manager->AddRequest(
-        {FileSystemAccessPermissionRequestManager::RequestType::kNewPermission,
-         origin_,
-         {file_request_data}},
+        {origin_, {file_request_data}},
         base::BindOnce(&PermissionGrantImpl::OnPermissionRequestResult, this,
                        std::move(callback)),
         std::move(fullscreen_block));
@@ -742,8 +715,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
           base::DictValue grant = AsValue();
           context_->GrantObjectPermission(origin_, std::move(grant));
         }
-        // Update visibility of icon when permission status is granted.
-        context_->ScheduleUsageIconUpdate();
       } else if (object) {
         // Permission is not granted anymore. Remove the grant object entirely
         // if only this grant type exists in the grant object; otherwise, remove
@@ -952,88 +923,8 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
     }
   }
 
-  void OnRestorePermissionRequestResult(
-      base::OnceCallback<void(PermissionRequestOutcome)> callback,
-      PermissionAction result) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    if (!context_) {
-      std::move(callback).Run(PermissionRequestOutcome::kRequestAborted);
-      return;
-    }
-
-    // TODO(crbug.com/40101962): Consider adding more `PermissionRequestOutcome`
-    // types to account for "restore every time" case and invalid state case.
-
-    if (context_->GetPersistedGrantType(origin_) !=
-        PersistedGrantType::kDormant) {
-      // User may have enabled the extended permission, or the persisted grant
-      // status is changed while the prompt is shown.
-      std::move(callback).Run(PermissionRequestOutcome::kRequestAborted);
-      return;
-    }
-
-    switch (result) {
-      case PermissionAction::GRANTED:
-        context_->OnRestorePermissionAllowedEveryTime(origin_);
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.RestorePermissionPromptOutcome",
-            RestorePermissionPromptOutcome::kAllowed);
-        RunCallbackAndRecordPermissionRequestOutcome(
-            std::move(callback),
-            PermissionRequestOutcome::kGrantedByRestorePrompt);
-        break;
-      case PermissionAction::GRANTED_ONCE:
-        context_->OnRestorePermissionAllowedOnce(origin_);
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.RestorePermissionPromptOutcome",
-            RestorePermissionPromptOutcome::kAllowedOnce);
-        RunCallbackAndRecordPermissionRequestOutcome(
-            std::move(callback),
-            PermissionRequestOutcome::kGrantedByRestorePrompt);
-        break;
-      case PermissionAction::DENIED:
-        context_->OnRestorePermissionDeniedOrDismissed(origin_);
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.RestorePermissionPromptOutcome",
-            RestorePermissionPromptOutcome::kRejected);
-        RunCallbackAndRecordPermissionRequestOutcome(
-            std::move(callback), PermissionRequestOutcome::kUserDenied);
-        break;
-      case PermissionAction::DISMISSED:
-        context_->OnRestorePermissionDeniedOrDismissed(origin_);
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.RestorePermissionPromptOutcome",
-            RestorePermissionPromptOutcome::kDismissed);
-        RunCallbackAndRecordPermissionRequestOutcome(
-            std::move(callback), PermissionRequestOutcome::kUserDismissed);
-        break;
-      case PermissionAction::IGNORED:
-        // TODO(crbug.com/40101962): This action is not user-detectable,
-        // consider replacing `PermissionRequestOutcome` with a more
-        // appropriate type.
-        context_->OnRestorePermissionIgnored(origin_);
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.RestorePermissionPromptOutcome",
-            RestorePermissionPromptOutcome::kIgnored);
-        RunCallbackAndRecordPermissionRequestOutcome(
-            std::move(callback), PermissionRequestOutcome::kRequestAborted);
-        break;
-      case PermissionAction::REVOKED:
-      case PermissionAction::NUM:
-        NOTREACHED();
-    }
-  }
-
   void RecordPermissionRequestOutcome(PermissionRequestOutcome outcome) {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    if (context_ &&
-        (outcome ==
-             PermissionRequestOutcome::kGrantedByAncestorPersistentPermission ||
-         outcome == PermissionRequestOutcome::kGrantedByPersistentPermission ||
-         outcome == PermissionRequestOutcome::kGrantedByRestorePrompt)) {
-      context_->ScheduleUsageIconUpdate();
-    }
     if (type_ == GrantType::kWrite) {
       base::UmaHistogramEnumeration(
           "Storage.FileSystemAccess.WritePermissionRequestOutcome", outcome);
@@ -1109,7 +1000,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
   const GrantType type_;
   // `path_info_.path` can be updated if the entry is moved.
   content::PathInfo path_info_;
-  const UserAction user_action_;
 
   // This member should only be updated via SetStatus(), to make sure
   // observers are properly notified about any change in status.
@@ -1336,7 +1226,7 @@ ChromeFileSystemAccessPermissionContext::GetReadPermissionGrant(
   if (creating_new_grant) {
     grant = base::MakeRefCounted<PermissionGrantImpl>(
         weak_factory_.GetWeakPtr(), origin, path_info, handle_type,
-        GrantType::kRead, user_action);
+        GrantType::kRead);
     existing_grant = grant.get();
   } else {
     grant = existing_grant;
@@ -1395,10 +1285,6 @@ ChromeFileSystemAccessPermissionContext::GetReadPermissionGrant(
       NOTREACHED();
   }
 
-  if (HasGrantedActivePermissionStatus(grant.get())) {
-    ScheduleUsageIconUpdate();
-  }
-
   return grant;
 }
 
@@ -1429,7 +1315,7 @@ ChromeFileSystemAccessPermissionContext::GetWritePermissionGrant(
   if (creating_new_grant) {
     grant = base::MakeRefCounted<PermissionGrantImpl>(
         weak_factory_.GetWeakPtr(), origin, path_info, handle_type,
-        GrantType::kWrite, user_action);
+        GrantType::kWrite);
     existing_grant = grant.get();
   } else {
     grant = existing_grant;
@@ -1482,10 +1368,6 @@ ChromeFileSystemAccessPermissionContext::GetWritePermissionGrant(
       break;
     default:
       NOTREACHED();
-  }
-
-  if (HasGrantedActivePermissionStatus(grant.get())) {
-    ScheduleUsageIconUpdate();
   }
 
   return grant;
@@ -2043,7 +1925,6 @@ void ChromeFileSystemAccessPermissionContext::NotifyEntryMoved(
   bool allow_overwrite = base::FeatureList::IsEnabled(
       features::kFileSystemAccessMoveWithOverwrite);
 
-  bool updated = false;
   auto it = active_permissions_map_.find(origin);
   if (it != active_permissions_map_.end()) {
     // TODO(crbug.com/40245144): Consolidate superfluous child grants.
@@ -2051,7 +1932,6 @@ void ChromeFileSystemAccessPermissionContext::NotifyEntryMoved(
                                          new_path, allow_overwrite);
     PermissionGrantImpl::UpdateGrantPath(it->second.read_grants, old_path,
                                          new_path, allow_overwrite);
-    updated = true;
   }
   if (base::FeatureList::IsEnabled(
           features::kFileSystemAccessPersistentPermissions)) {
@@ -2072,12 +1952,7 @@ void ChromeFileSystemAccessPermissionContext::NotifyEntryMoved(
       new_object.Set(kPermissionPathKey, base::FilePathToValue(new_path.path));
       new_object.Set(kPermissionDisplayNameKey, new_path.display_name);
       UpdateObjectPermission(origin, object->value, std::move(new_object));
-      updated = true;
     }
-  }
-
-  if (updated) {
-    ScheduleUsageIconUpdate();
   }
 
   if (base::FeatureList::IsEnabled(
@@ -2099,14 +1974,12 @@ void ChromeFileSystemAccessPermissionContext::NotifyEntryRemoved(
     return;
   }
 
-  bool updated = false;
   auto it = active_permissions_map_.find(origin);
   if (it != active_permissions_map_.end()) {
     PermissionGrantImpl::DowngradeReadGrantInMemory(it->second.read_grants,
                                                     path);
     // Marks the path as downgraded so that it can be restored later.
     it->second.downgraded_read_paths.insert(path.path);
-    updated = true;
   }
 
   if (base::FeatureList::IsEnabled(
@@ -2120,12 +1993,7 @@ void ChromeFileSystemAccessPermissionContext::NotifyEntryRemoved(
       base::DictValue new_object = object->value.Clone();
       new_object.Set(GetGrantKeyFromGrantType(GrantType::kRead), false);
       UpdateObjectPermission(origin, object->value, std::move(new_object));
-      updated = true;
     }
-  }
-
-  if (updated) {
-    ScheduleUsageIconUpdate();
   }
 }
 
@@ -2268,48 +2136,32 @@ void ChromeFileSystemAccessPermissionContext::RevokeGrant(
     const base::FilePath& file_path) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  bool grant_revoked = false;
   if (base::FeatureList::IsEnabled(
           features::kFileSystemAccessPersistentPermissions)) {
     auto key = PathAsPermissionKey(file_path);
     const std::unique_ptr<Object> object = GetGrantedObject(origin, key);
     if (object) {
       RevokeObjectPermission(origin, key);
-      grant_revoked = true;
     }
   }
 
-  if (RevokeActiveGrants(origin, file_path)) {
-    grant_revoked = true;
-  }
-
-  if (grant_revoked) {
-    ScheduleUsageIconUpdate();
-  }
+  RevokeActiveGrants(origin, file_path);
 }
 
 void ChromeFileSystemAccessPermissionContext::RevokeGrants(
     const url::Origin& origin) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  bool grant_revoked = false;
   if (base::FeatureList::IsEnabled(
           features::kFileSystemAccessPersistentPermissions)) {
-    grant_revoked =
-        ObjectPermissionContextBase::RevokeObjectPermissions(origin);
+    ObjectPermissionContextBase::RevokeObjectPermissions(origin);
     content_settings_->SetContentSettingDefaultScope(
         origin.GetURL(), origin.GetURL(),
         ContentSettingsType::FILE_SYSTEM_ACCESS_EXTENDED_PERMISSION,
         ContentSetting::CONTENT_SETTING_DEFAULT);
   }
 
-  if (RevokeActiveGrants(origin)) {
-    grant_revoked = true;
-  }
-
-  if (grant_revoked) {
-    ScheduleUsageIconUpdate();
-  }
+  RevokeActiveGrants(origin);
 }
 
 bool ChromeFileSystemAccessPermissionContext::OriginHasReadAccess(
@@ -2384,7 +2236,6 @@ void ChromeFileSystemAccessPermissionContext::OnAllTabsInBackgroundTimerExpired(
     permissions::PermissionUmaUtil::RecordOneTimePermissionEvent(
         ContentSettingsType::FILE_SYSTEM_WRITE_GUARD,
         permissions::OneTimePermissionEvent::EXPIRED_IN_BACKGROUND);
-    ScheduleUsageIconUpdate();
   }
 }
 
@@ -2534,37 +2385,8 @@ void ChromeFileSystemAccessPermissionContext::TriggerTimersForTesting() {
 void ChromeFileSystemAccessPermissionContext::MaybeCleanupPermissions(
     const url::Origin& origin) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Iterate over all top-level frames by iterating over all tabs in all browser
-  // windows. This also counts PWAs in windows without tab strips.
-  bool found_origin = false;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [this, &origin,
-       &found_origin](BrowserWindowInterface* browser_window_interface) {
-        if (browser_window_interface->GetProfile() != profile()) {
-          return true;
-        }
-        TabStripModel* tabs = browser_window_interface->GetTabStripModel();
-        int tab_count = tabs->count();
-        for (int i = 0; i < tab_count; ++i) {
-          content::WebContents* web_contents = tabs->GetWebContentsAt(i);
-          if (!web_contents) {
-            continue;
-          }
-          url::Origin tab_origin = url::Origin::Create(
-              permissions::PermissionUtil::GetLastCommittedOriginAsURL(
-                  web_contents->GetPrimaryMainFrame()));
-          // Found a tab for this origin, so early exit and don't revoke grants.
-          if (tab_origin == origin) {
-            found_origin = true;
-            return false;
-          }
-        }
-        return true;
-      });
-  if (found_origin) {
-    return;
-  }
-
+  // vimbrowser: Chrome keeps the grants while another tab of the origin is open.
+  // Tabs are not in Chrome windows here, so the grants always go.
   CleanupPermissions(origin);
 }
 
@@ -2583,93 +2405,7 @@ void ChromeFileSystemAccessPermissionContext::CleanupPermissions(
     SetPersistedGrantStatus(origin, PersistedGrantStatus::kLoaded);
   }
   // Revoke the active grants, setting the status to `ASK`.
-  if (RevokeActiveGrants(origin)) {
-    ScheduleUsageIconUpdate();
-  }
-}
-
-void ChromeFileSystemAccessPermissionContext::
-    OnRestorePermissionAllowedEveryTime(const url::Origin& origin) {
-  UpdateGrantsOnRestorePermissionAllowed(origin);
-  content_settings_->SetContentSettingDefaultScope(
-      origin.GetURL(), origin.GetURL(),
-      ContentSettingsType::FILE_SYSTEM_ACCESS_EXTENDED_PERMISSION,
-      ContentSetting::CONTENT_SETTING_ALLOW);
-}
-
-void ChromeFileSystemAccessPermissionContext::OnRestorePermissionAllowedOnce(
-    const url::Origin& origin) {
-  UpdateGrantsOnRestorePermissionAllowed(origin);
-}
-
-void ChromeFileSystemAccessPermissionContext::
-    UpdateGrantsOnRestorePermissionAllowed(const url::Origin& origin) {
-  // Set `PersistedGrantStatus::kCurrent` so that Persisted grants are now
-  // updated from dormant grants to extended/shadow grants.
-  SetPersistedGrantStatus(origin, PersistedGrantStatus::kCurrent);
-
-  auto it = active_permissions_map_.find(origin);
-  if (it == active_permissions_map_.end()) {
-    return;
-  }
-  // Use the persisted grants to find the matching active permission, and
-  // set it to `granted`.
-  for (auto& dormant_grant :
-       ObjectPermissionContextBase::GetGrantedObjects(origin)) {
-    base::DictValue& object_dict = dormant_grant->value;
-    base::FilePath path =
-        base::ValueToFilePath(object_dict.Find(kPermissionPathKey)).value();
-    auto handle_type = object_dict.FindBool(kPermissionIsDirectoryKey).value()
-                           ? HandleType::kDirectory
-                           : HandleType::kFile;
-    if (object_dict.FindBool(kPermissionReadableKey).value_or(false)) {
-      auto& read_grant = it->second.read_grants[path];
-      if (read_grant && read_grant->handle_type() == handle_type) {
-        read_grant->SetStatus(
-            PermissionStatus::GRANTED,
-            PersistedPermissionOptions::kDoNotUpdatePersistedPermission);
-      }
-    }
-    if (object_dict.FindBool(kPermissionWritableKey).value_or(false)) {
-      auto& write_grant = it->second.write_grants[path];
-      if (write_grant && write_grant->handle_type() == handle_type) {
-        write_grant->SetStatus(
-            PermissionStatus::GRANTED,
-            PersistedPermissionOptions::kDoNotUpdatePersistedPermission);
-      }
-    }
-  }
-}
-
-void ChromeFileSystemAccessPermissionContext::
-    OnRestorePermissionDeniedOrDismissed(const url::Origin& origin) {
-  // Both denying and dismissing the restore prompt count as a `dismiss`
-  // action, for embargo purposes.
-  PermissionDecisionAutoBlockerFactory::GetForProfile(
-      Profile::FromBrowserContext(profile()))
-      ->RecordDismissAndEmbargo(
-          origin.GetURL(),
-          ContentSettingsType::FILE_SYSTEM_ACCESS_RESTORE_PERMISSION, false);
-  UpdateGrantsOnRestorePermissionNotAllowed(origin);
-}
-
-void ChromeFileSystemAccessPermissionContext::OnRestorePermissionIgnored(
-    const url::Origin& origin) {
-  PermissionDecisionAutoBlockerFactory::GetForProfile(
-      Profile::FromBrowserContext(profile()))
-      ->RecordIgnoreAndEmbargo(
-          origin.GetURL(),
-          ContentSettingsType::FILE_SYSTEM_ACCESS_RESTORE_PERMISSION, false);
-  UpdateGrantsOnRestorePermissionNotAllowed(origin);
-}
-
-void ChromeFileSystemAccessPermissionContext::
-    UpdateGrantsOnRestorePermissionNotAllowed(const url::Origin& origin) {
-  SetPersistedGrantStatus(origin, PersistedGrantStatus::kCurrent);
-  // Revoke all of the persistent permissions for the given origin.
-  if (!OriginHasExtendedPermission(origin)) {
-    ObjectPermissionContextBase::RevokeObjectPermissions(origin);
-  }
+  RevokeActiveGrants(origin);
 }
 
 void ChromeFileSystemAccessPermissionContext::
@@ -2722,90 +2458,6 @@ bool ChromeFileSystemAccessPermissionContext::HasGrantedActivePermissionStatus(
     PermissionGrantImpl* grant) const {
   return grant &&
          grant->GetActivePermissionStatus() == PermissionStatus::GRANTED;
-}
-
-bool ChromeFileSystemAccessPermissionContext::
-    IsEligibleToUpgradePermissionRequestToRestorePrompt(
-        const url::Origin& origin,
-        const base::FilePath& file_path,
-        HandleType handle_type,
-        UserAction user_action,
-        GrantType grant_type) {
-  if (!base::FeatureList::IsEnabled(
-          features::kFileSystemAccessPersistentPermissions)) {
-    return false;
-  }
-  const bool origin_is_embargoed =
-      PermissionDecisionAutoBlockerFactory::GetForProfile(
-          Profile::FromBrowserContext(profile()))
-          ->IsEmbargoed(
-              origin.GetURL(),
-              ContentSettingsType::FILE_SYSTEM_ACCESS_RESTORE_PERMISSION);
-  if (origin_is_embargoed) {
-    return false;
-  }
-
-  if (GetPersistedGrantType(origin) != PersistedGrantType::kDormant) {
-    return false;
-  }
-
-  // While this method is called from `RequestPermission`, which implies that
-  // a `PermissionGrantImpl` exists - we want to insert the origin into the
-  // permissions map if it does not exist, in order to cover cases of shutdown
-  // or page navigation.
-  auto& origin_state = active_permissions_map_[origin];
-
-  // If an origin's grants have been revoked from being backgrounded, or
-  // the permission request is on a handle retrieved from IndexedDB, then
-  // the restore prompt may be eligible if requesting a permission on a handle,
-  // which is previously granted (i.e. dormant grant exists for this file path).
-  if (origin_state.persisted_grant_status ==
-          PersistedGrantStatus::kBackgrounded ||
-      user_action == UserAction::kLoadFromStorage) {
-    return HasPersistedGrantObject(origin, file_path, handle_type, grant_type);
-  }
-
-  return false;
-}
-
-std::vector<FileRequestData> ChromeFileSystemAccessPermissionContext::
-    GetFileRequestDataForRestorePermissionPrompt(const url::Origin& origin) {
-  std::vector<FileRequestData> file_request_data_list;
-  auto dormant_grants = ObjectPermissionContextBase::GetGrantedObjects(origin);
-  for (auto& dormant_grant : dormant_grants) {
-    if (!IsValidObject(dormant_grant->value)) {
-      continue;
-    }
-    const base::DictValue& object_dict = dormant_grant->value;
-    base::FilePath path =
-        base::ValueToFilePath(object_dict.Find(kPermissionPathKey)).value();
-    std::string display_name =
-        StringOrEmpty(object_dict.FindString(kPermissionDisplayNameKey));
-    FileRequestData file_request_data = {
-        content::PathInfo(path, !display_name.empty()
-                                    ? display_name
-                                    : path.BaseName().AsUTF8Unsafe()),
-        object_dict.FindBool(kPermissionIsDirectoryKey).value_or(false)
-            ? HandleType::kDirectory
-            : HandleType::kFile,
-        object_dict.FindBool(kPermissionWritableKey).value_or(false)
-            ? RequestAccess::kWrite
-            : RequestAccess::kRead};
-    file_request_data_list.push_back(file_request_data);
-  }
-  return file_request_data_list;
-}
-
-bool ChromeFileSystemAccessPermissionContext::HasPersistedGrantObject(
-    const url::Origin& origin,
-    const base::FilePath& file_path,
-    HandleType handle_type,
-    GrantType grant_type) {
-  auto persisted_grants =
-      ObjectPermissionContextBase::GetGrantedObjects(origin);
-  return std::ranges::any_of(persisted_grants, [&](const auto& object) {
-    return HasMatchingValue(object->value, file_path, handle_type, grant_type);
-  });
 }
 
 bool ChromeFileSystemAccessPermissionContext::HasMatchingValue(
@@ -3024,7 +2676,6 @@ void ChromeFileSystemAccessPermissionContext::RemoveExtendedPermission(
   // Re-create shadow grants based on active grants.
   RevokeObjectPermissions(origin);
   CreatePersistedGrantsFromActiveGrants(origin);
-  ScheduleUsageIconUpdate();
   origin_state.persisted_grant_status = PersistedGrantStatus::kCurrent;
 }
 
@@ -3048,7 +2699,6 @@ void ChromeFileSystemAccessPermissionContext::UpgradeToExtendedPermission(
   // therefore should not be promoted to extended grants. The dormant grants
   // are cleared so that they cannot be considered extended grants.
   RevokeObjectPermissions(origin);
-  ScheduleUsageIconUpdate();
   origin_state.persisted_grant_status = PersistedGrantStatus::kCurrent;
 }
 
@@ -3116,62 +2766,11 @@ void ChromeFileSystemAccessPermissionContext::PermissionGrantDestroyed(
   if (grant_it->second == grant) {
     grants.erase(grant_it);
   }
-
-  ScheduleUsageIconUpdate();
-}
-
-void ChromeFileSystemAccessPermissionContext::ScheduleUsageIconUpdate() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (usage_icon_update_scheduled_) {
-    return;
-  }
-  usage_icon_update_scheduled_ = true;
-  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &ChromeFileSystemAccessPermissionContext::DoUsageIconUpdate,
-          weak_factory_.GetWeakPtr()));
-}
-
-void ChromeFileSystemAccessPermissionContext::DoUsageIconUpdate() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  usage_icon_update_scheduled_ = false;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [this](BrowserWindowInterface* browser_window_interface) {
-        if (browser_window_interface->GetProfile() != profile()) {
-          return true;
-        }
-        if (IsPageActionMigrated(PageActionIconType::kFileSystemAccess)) {
-          tabs::TabInterface* const tab_interface =
-              browser_window_interface->GetActiveTabInterface();
-          // TODO(crbug.com/411109399): DoUsageIconUpdate() can be run during
-          // browser destruction, and therefore we need to check for null here.
-          // This should be updated to never run during browser destruction.
-          if (!tab_interface) {
-            return true;
-          }
-          auto* const tab_features = tab_interface->GetTabFeatures();
-          CHECK(tab_features);
-          UpdatePageAction(
-              tab_features->file_system_access_page_action_controller());
-        } else {
-          browser_window_interface->GetBrowserForMigrationOnly()
-              ->window()
-              ->UpdatePageActionIcon(PageActionIconType::kFileSystemAccess);
-        }
-        return true;
-      });
 }
 
 base::WeakPtr<ChromeFileSystemAccessPermissionContext>
 ChromeFileSystemAccessPermissionContext::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
-}
-
-void ChromeFileSystemAccessPermissionContext::UpdatePageAction(
-    FileSystemAccessPageActionController* controller) {
-  CHECK(controller);
-  controller->UpdateVisibility();
 }
 
 bool ChromeFileSystemAccessPermissionContext::

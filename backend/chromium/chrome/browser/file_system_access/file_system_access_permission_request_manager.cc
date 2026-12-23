@@ -5,7 +5,6 @@
 #include "chrome/browser/file_system_access/file_system_access_permission_request_manager.h"
 
 #include "base/command_line.h"
-#include "chrome/browser/ui/file_system_access/file_system_access_dialogs.h"
 #include "chrome/browser/ui/file_system_access/file_system_access_permission_dialog.h"
 #include "components/permissions/permission_util.h"
 #include "components/permissions/switches.h"
@@ -17,7 +16,6 @@ namespace {
 using FileRequestData =
     FileSystemAccessPermissionRequestManager::FileRequestData;
 using RequestData = FileSystemAccessPermissionRequestManager::RequestData;
-using RequestType = FileSystemAccessPermissionRequestManager::RequestType;
 
 bool AllFileRequestDataAreIdentical(const std::vector<FileRequestData>& a,
                                     const std::vector<FileRequestData>& b) {
@@ -34,7 +32,7 @@ bool AllFileRequestDataAreIdentical(const std::vector<FileRequestData>& a,
 }
 
 bool RequestsAreIdentical(const RequestData& a, const RequestData& b) {
-  return a.origin == b.origin && a.request_type == b.request_type &&
+  return a.origin == b.origin &&
          AllFileRequestDataAreIdentical(a.file_request_data,
                                         b.file_request_data);
 }
@@ -42,8 +40,7 @@ bool RequestsAreIdentical(const RequestData& a, const RequestData& b) {
 bool NewPermissionRequestsAreForSamePath(const RequestData& a,
                                          const RequestData& b) {
   return a.origin == b.origin &&
-         a.request_type == RequestType::kNewPermission &&
-         a.request_type == b.request_type && a.file_request_data.size() == 1 &&
+         a.file_request_data.size() == 1 &&
          a.file_request_data.size() == b.file_request_data.size() &&
          a.file_request_data[0].path_info.path ==
              b.file_request_data[0].path_info.path &&
@@ -73,11 +70,9 @@ FileSystemAccessPermissionRequestManager::
     ~FileSystemAccessPermissionRequestManager() = default;
 
 FileSystemAccessPermissionRequestManager::RequestData::RequestData(
-    RequestType request_type,
     const url::Origin& origin,
     const std::vector<FileRequestData>& file_request_data)
-    : request_type(request_type),
-      origin(origin),
+    : origin(origin),
       file_request_data(file_request_data) {}
 FileSystemAccessPermissionRequestManager::RequestData::~RequestData() = default;
 FileSystemAccessPermissionRequestManager::RequestData::RequestData(
@@ -89,9 +84,7 @@ void FileSystemAccessPermissionRequestManager::AddRequest(
     RequestData data,
     base::OnceCallback<void(permissions::PermissionAction result)> callback,
     base::ScopedClosureRunner fullscreen_block) {
-  if (data.request_type == RequestType::kNewPermission) {
-    DCHECK(data.file_request_data.size() == 1);
-  }
+  DCHECK(data.file_request_data.size() == 1);
 
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           permissions::switches::kDenyPermissionPrompts)) {
@@ -163,26 +156,12 @@ void FileSystemAccessPermissionRequestManager::DequeueAndShowRequest() {
     return;
   }
 
-  switch (current_request_->data.request_type) {
-    case RequestType::kNewPermission:
-      ShowFileSystemAccessPermissionDialog(
-          current_request_->data,
-          base::BindOnce(&FileSystemAccessPermissionRequestManager::
-                             OnPermissionDialogResult,
-                         weak_factory_.GetWeakPtr()),
-          web_contents());
-      break;
-    case RequestType::kRestorePermissions:
-      ShowFileSystemAccessRestorePermissionDialog(
-          current_request_->data,
-          base::BindOnce(&FileSystemAccessPermissionRequestManager::
-                             OnPermissionDialogResult,
-                         weak_factory_.GetWeakPtr()),
-          web_contents());
-      break;
-    default:
-      NOTREACHED();
-  }
+  ShowFileSystemAccessPermissionDialog(
+      current_request_->data,
+      base::BindOnce(
+          &FileSystemAccessPermissionRequestManager::OnPermissionDialogResult,
+          weak_factory_.GetWeakPtr()),
+      web_contents());
 }
 
 void FileSystemAccessPermissionRequestManager::
