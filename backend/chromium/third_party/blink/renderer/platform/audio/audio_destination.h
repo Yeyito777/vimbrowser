@@ -43,7 +43,6 @@
 #include "media/base/audio_renderer_sink.h"
 #include "third_party/blink/public/platform/web_audio_device.h"
 #include "third_party/blink/renderer/platform/audio/audio_bus.h"
-#include "third_party/blink/renderer/platform/audio/audio_destination_uma_reporter.h"
 #include "third_party/blink/renderer/platform/audio/audio_io_callback.h"
 #include "third_party/blink/renderer/platform/audio/media_multi_channel_resampler.h"
 #include "third_party/blink/renderer/platform/audio/push_pull_fifo.h"
@@ -181,8 +180,7 @@ class PLATFORM_EXPORT AudioDestination final
                          size_t frames_to_render,
                          base::TimeDelta delay,
                          base::TimeTicks delay_timestamp,
-                         const media::AudioGlitchInfo& glitch_info,
-                         base::TimeTicks request_timestamp);
+                         const media::AudioGlitchInfo& glitch_info);
 
   // Returns true if it was able to provide audio, false otherwise (this would
   // happen if and only if rendering is stopping or stopped.
@@ -190,9 +188,7 @@ class PLATFORM_EXPORT AudioDestination final
                      size_t frames_to_render,
                      base::TimeDelta delay,
                      base::TimeTicks delay_timestamp,
-                     const media::AudioGlitchInfo& glitch_info,
-                     base::TimeTicks request_timestamp,
-                     bool has_fifo_underrun_occurred = false);
+                     const media::AudioGlitchInfo& glitch_info);
 
   // Provide input to the resampler (if used).
   void ProvideResamplerInput(int resampler_frame_delay, AudioBus* dest);
@@ -260,10 +256,6 @@ class PLATFORM_EXPORT AudioDestination final
   DeviceState device_state_ = kStopped;
 
   AudioCallbackMetricReporter metric_reporter_;
-  AudioDestinationUmaReporter uma_reporter_;
-
-  // Collect the device latency metric only from the initial callback.
-  bool is_latency_metric_collected_ = false;
 
   // This WaitableEvent is only for use with the kWebAudioBypassOutputBuffering
   // flag enabled. No other WaitableEvents may be used in this class.

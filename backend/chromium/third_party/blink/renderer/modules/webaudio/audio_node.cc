@@ -25,9 +25,6 @@
 
 #include "third_party/blink/renderer/modules/webaudio/audio_node.h"
 
-#include <inttypes.h>
-
-#include "third_party/blink/public/platform/modules/webrtc/webrtc_logging.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_audio_node_options.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_channel_count_mode.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_channel_interpretation.h"
@@ -201,15 +198,6 @@ AudioNode* AudioNode::connect(AudioNode* destination,
                                       "destination node.");
     return nullptr;
   }
-
-  SendLogMessage(
-      __func__, String::Format(
-                    "({output=[index:%u, type:%s, handler:0x%" PRIXPTR "]} --> "
-                    "{input=[index:%u, type:%s, handler:0x%" PRIXPTR "]})",
-                    output_index, Handler().NodeTypeName().Utf8().c_str(),
-                    reinterpret_cast<uintptr_t>(&Handler()), input_index,
-                    destination->Handler().NodeTypeName().Utf8().c_str(),
-                    reinterpret_cast<uintptr_t>(&destination->Handler())));
 
   // Once the destination node is connected, the source node (e.g.,
   // MediaElementAudioSourceNode) can eventually disable the MediaElement's
@@ -619,13 +607,6 @@ void AudioNode::DidAddOutput(unsigned number_of_outputs) {
   DCHECK_EQ(number_of_outputs, connected_nodes_.size());
   connected_params_.push_back(nullptr);
   DCHECK_EQ(number_of_outputs, connected_params_.size());
-}
-
-void AudioNode::SendLogMessage(const String& function_name,
-                               const String& message) {
-  WebRtcLogMessage(String::Format("[WA]AN::%s %s", function_name.Utf8().c_str(),
-                                  message.Utf8().c_str())
-                       .Utf8());
 }
 
 }  // namespace blink

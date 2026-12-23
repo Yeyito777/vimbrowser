@@ -349,8 +349,6 @@ component("platform") {
     "audio/audio_channel.h",
     "audio/audio_destination.cc",
     "audio/audio_destination.h",
-    "audio/audio_destination_uma_reporter.cc",
-    "audio/audio_destination_uma_reporter.h",
     "audio/audio_frame_stats_accumulator.cc",
     "audio/audio_frame_stats_accumulator.h",
     "audio/audio_io_callback.h",
