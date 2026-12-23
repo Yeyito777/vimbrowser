@@ -150,9 +150,7 @@ class CONTENT_EXPORT MediaStreamManager
           base::RepeatingCallback<void(int)> on_zoom_level_change_callback)>;
 #endif
 
-  // Adds |message| to native logs for outstanding device requests, for use by
-  // render processes hosts whose corresponding render processes are requesting
-  // logging from webrtcLoggingPrivate API. Safe to call from any thread.
+  // Writes |message| to the verbose log. Safe to call from any thread.
   static void SendMessageToNativeLog(const std::string& message);
 
   // Returns the current MediaStreamManager instance. This is used to get access
@@ -339,11 +337,6 @@ class CONTENT_EXPORT MediaStreamManager
   // (see http://crbug.com/247525#c14).
   void WillDestroyCurrentMessageLoop() override;
 
-  // Sends log messages to the render process hosts whose corresponding render
-  // processes are making device requests, to be used by the
-  // webrtcLoggingPrivate API if requested.
-  void AddLogMessageOnIOThread(const std::string& message);
-
   // Called by the tests to specify a factory for creating
   // FakeMediaStreamUIProxys to be used for generated streams.
   void UseFakeUIFactoryForTests(
@@ -351,13 +344,6 @@ class CONTENT_EXPORT MediaStreamManager
           fake_ui_factory,
       bool use_for_gum_desktop_capture = true,
       std::optional<WebContentsMediaCaptureId> captured_tab_id = std::nullopt);
-
-  // Register and unregister a new callback for receiving native log entries.
-  // Called on the IO thread.
-  static void RegisterNativeLogCallback(
-      int renderer_host_id,
-      base::RepeatingCallback<void(const std::string&)> callback);
-  static void UnregisterNativeLogCallback(int renderer_host_id);
 
   // Returns true if the renderer process identified with |render_process_id|
   // is allowed to access |origin|.
@@ -703,12 +689,6 @@ class CONTENT_EXPORT MediaStreamManager
       blink::mojom::StreamDevicesSetPtr stream_devices_set,
       gfx::NativeViewId window_id);
 
-  // Runs on the IO thread and does the actual [un]registration of callbacks.
-  void DoNativeLogCallbackRegistration(
-      int renderer_host_id,
-      base::RepeatingCallback<void(const std::string&)> callback);
-  void DoNativeLogCallbackUnregistration(int renderer_host_id);
-
   // Callback to handle the reply to a low-level enumeration request.
   void DevicesEnumerated(bool requested_audio_input,
                          bool requested_video_input,
@@ -857,10 +837,6 @@ class CONTENT_EXPORT MediaStreamManager
   // this changes back to their capturers. This object lives on the UI thread
   // and must be accessed on it and torn down from it.
   CaptureHandleManager capture_handle_manager_;
-
-  // Maps render process hosts to log callbacks. Used on the IO thread.
-  std::map<int, base::RepeatingCallback<void(const std::string&)>>
-      log_callbacks_;
 
   std::unique_ptr<AudioServiceListener> audio_service_listener_;
 

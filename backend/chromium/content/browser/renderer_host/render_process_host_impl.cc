@@ -150,7 +150,6 @@
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/tracing_support.h"
 #include "content/public/browser/weak_document_ptr.h"
-#include "content/public/browser/webrtc_log.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
@@ -4167,12 +4166,6 @@ void RenderProcessHostImpl::Cleanup() {
   // made a decision to destroy `this` `RenderProcessHostImpl` object and we
   // *will* post a `DeleteSoon` task a bit further down.
   deleting_soon_ = true;
-
-  if (is_initialized_) {
-    GetIOThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(&WebRtcLog::ClearLogMessageCallback, GetDeprecatedID()));
-  }
 
   DCHECK_EQ(0, pending_views_);
 
