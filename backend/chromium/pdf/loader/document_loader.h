@@ -10,10 +10,10 @@
 
 #include <memory>
 #include <string>
-#include <vector>
 
 #include "base/containers/span.h"
 #include "base/memory/raw_ptr.h"
+#include "base/process/memory.h"
 #include "pdf/loader/url_loader.h"
 
 namespace chrome_pdf {
@@ -49,18 +49,26 @@ class DocumentLoader final : public UrlLoader::BodyClient {
   uint32_t BytesReceived() const { return bytes_received_; }
 
   // The bytes received so far.
-  base::span<const uint8_t> data() const { return data_; }
+  base::span<const uint8_t> data() const;
 
  private:
   // UrlLoader::BodyClient:
   void OnBodyData(base::span<const uint8_t> data) override;
   void OnBodyEnd() override;
 
+  // Makes room for `size` bytes in total. Returns false if memory runs out.
+  bool Reserve(size_t size);
+  bool Append(base::span<const uint8_t> data);
+
   void Finish(bool complete);
 
   const raw_ptr<Client> client_;
   std::unique_ptr<UrlLoader> loader_;
-  std::vector<uint8_t> data_;
+
+  // Allocated fallibly: a document too big for the renderer is a failed load.
+  std::unique_ptr<uint8_t, base::UncheckedFreeDeleter> buffer_;
+  size_t size_ = 0;
+  size_t capacity_ = 0;
 
   // 0 if unknown. An encoded response reports the size before decoding.
   size_t expected_size_ = 0;

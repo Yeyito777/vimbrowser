@@ -6,6 +6,7 @@ HTTP server and a private display. Exercises the real browser, viewer frame,
 PDFium renderer, form scripts, per-profile permissions and downloads.
 """
 import base64
+import gzip
 import http.server
 import json
 import os
@@ -95,6 +96,26 @@ PDF = make_pdf()
 LARGE_PDF = make_pdf(16_000_123)
 
 
+def chunked(data, end=b"0\r\n\r\n"):
+    return b"%x\r\n" % len(data) + data + b"\r\n" + end
+
+
+# Response headers, bytes sent before the connection closes, and whether the
+# PDF opens. scripts/test-pdf-loader.py covers the same rules without a browser.
+BODIES = {
+    "/no-length.pdf": ({}, PDF, True),
+    "/chunked.pdf": ({"Transfer-Encoding": "chunked"}, chunked(PDF), True),
+    "/gzip.pdf": ({"Content-Encoding": "gzip",
+                   "Content-Length": str(len(gzip.compress(PDF)))}, gzip.compress(PDF), True),
+    # A shortfall within the last 64 KiB is padded, as some servers miscount.
+    "/slightly-short.pdf": ({"Content-Length": str(len(PDF) + 100)}, PDF, True),
+    "/truncated.pdf": ({"Content-Length": str(len(LARGE_PDF))}, LARGE_PDF[:8_000_000], False),
+    "/cut-chunk.pdf": ({"Transfer-Encoding": "chunked"}, chunked(PDF[:256], b""), False),
+    "/huge-length.pdf": ({"Content-Length": "2000000000"}, PDF, False),
+    "/empty.pdf": ({"Content-Length": "0"}, b"", False),
+}
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/cache.pdf":
@@ -126,6 +147,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/streamed")
             self.end_headers()
+            return
+        if self.path in BODIES:
+            headers, body, _ = BODIES[self.path]
+            self.protocol_version = "HTTP/1.1"
+            self.close_connection = True
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            for header in headers.items():
+                self.send_header(*header)
+            self.end_headers()
+            self.wfile.write(body)
             return
         if self.path in ("/streamed", "/pending"):
             self.send_response(200)
@@ -584,6 +618,15 @@ def exercise(release, profile, base, server, disabled=False):
         wait("cache validator returned HTTP 304", server.revalidated.is_set)
         wait("new viewer after cache revalidation", lambda: any(
             v != fid and u == base + "/cache.pdf" for v, u in (viewers(1) or [])))
+
+        for path, (_, _, opens) in BODIES.items():
+            ipc("open", tab, base + path)
+            state = "success" if opens else "failed"
+            wait(f"{path} load {state}", lambda: any(
+                f["url"] == VIEWER and js(
+                    f"window.viewer?.loadState_ === '{state}' && "
+                    f"viewer.browserApi.getStreamInfo().originalUrl.endsWith('{path}')",
+                    f["id"]) for f in frames()))
 
         ipc("open", tab, base + "/large.pdf")
         fid = wait("large PDF", lambda: next((
