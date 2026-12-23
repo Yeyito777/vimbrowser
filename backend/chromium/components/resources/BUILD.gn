@@ -31,9 +31,7 @@ group("resources") {
     ":components_resources",
     ":components_scaled_resources",
     ":dev_ui_components_resources",
-    "../crash/core/browser/resources",
     "../net_log/resources",
-    "../signin/core/browser/resources",
     "../webui:resources",
   ]
 }

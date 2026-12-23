@@ -24,7 +24,6 @@ source_set("app_service_internals") {
 
   deps = [
     "//chrome/browser/apps/app_service",
-    "//chrome/browser/resources/app_service_internals:resources",
     "//chrome/common",
     "//components/services/app_service",
   ]
