@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "media/base/scoped_async_trace.h"
 #include "media/capture/video/video_capture_device_factory.h"
-#include "media/capture/video/video_capture_metrics.h"
 
 using ScopedCaptureTrace =
     media::TypedScopedAsyncTrace<media::TraceCategory::kVideoAndImageCapture>;
@@ -128,11 +127,6 @@ void VideoCaptureSystemImpl::DevicesInfoReady(
     std::vector<VideoCaptureDeviceInfo> devices_info) {
   DCHECK(thread_checker_.CalledOnValidThread());
   DCHECK(!device_enum_request_queue_.empty());
-
-  // Only save metrics the first time device infos are populated.
-  if (devices_info_cache_.empty()) {
-    LogCaptureDeviceMetrics(devices_info);
-  }
 
   for (auto& device_info : devices_info) {
     ConsolidateCaptureFormats(&device_info.supported_formats);

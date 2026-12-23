@@ -93,8 +93,7 @@ void SyncMixingGraphInput::Render(int fifo_frame_delay,
       converter_render_frame_delay_ + fifo_frame_delay, params_.sample_rate());
   source_callback_->OnMoreData(delay, base::TimeTicks::Now(),
                                glitch_info_accumulator_.GetAndReset(),
-                               audio_bus,
-                               /*is_mixing=*/true);
+                               audio_bus);
 }
 
 }  // namespace audio

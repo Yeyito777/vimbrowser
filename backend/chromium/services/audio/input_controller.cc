@@ -144,29 +144,9 @@ float AveragePower(const media::AudioBus& buffer) {
 }
 #endif  // AUDIO_POWER_MONITORING
 
-constexpr base::TimeDelta kMinDelay = base::Milliseconds(1);
-constexpr base::TimeDelta kMaxDelay = base::Milliseconds(1000);
-constexpr int kBucketCount = 50;
-
-void LogNoAudioServiceAECDelay(base::TimeDelta delay) {
-  UMA_HISTOGRAM_CUSTOM_TIMES(
-      "Media.Audio.InputController.Delay.NoAudioServiceAEC", delay, kMinDelay,
-      kMaxDelay, kBucketCount);
-}
-
-void LogChromeWideAECDelay(base::TimeDelta delay) {
-  UMA_HISTOGRAM_CUSTOM_TIMES("Media.Audio.InputController.Delay.ChromeWideAEC",
-                             delay, kMinDelay, kMaxDelay, kBucketCount);
-}
-
-void LogLoopbackAECDelay(base::TimeDelta delay) {
-  UMA_HISTOGRAM_CUSTOM_TIMES("Media.Audio.InputController.Delay.LoopbackAEC",
-                             delay, kMinDelay, kMaxDelay, kBucketCount);
-}
-
 }  // namespace
 
-// A helper class to report capture delay UMA stats from the InputController.
+// A helper class to log glitch statistics from the InputController.
 class InputController::StatsReporter {
  public:
   enum class AECType {
@@ -175,15 +155,12 @@ class InputController::StatsReporter {
     kLoopbackAEC,
   };
 
-  using OnReportCallback = base::RepeatingCallback<void(base::TimeDelta)>;
-
   explicit StatsReporter(
       const ReferenceSignalProvider* reference_signal_provider,
       InputController* controller)
       : start_time_(base::TimeTicks::Now()),
         last_periodic_log_time_(start_time_),
         aec_type_(GetAecTypeFromReferenceSignal(reference_signal_provider)),
-        report_cb_(GetOnReportCallback(aec_type_)),
         controller_(controller) {}
 
   ~StatsReporter() { LogStats("Dtor", base::TimeTicks::Now()); }
@@ -191,12 +168,8 @@ class InputController::StatsReporter {
   StatsReporter(const StatsReporter&) = delete;
   StatsReporter& operator=(const StatsReporter&) = delete;
 
-  // Calculates and records the capture delay to a UMA histogram based on the
-  // active AEC type.
-  void ReportDelayAndGlitches(base::TimeTicks audio_capture_time,
-                              media::AudioGlitchInfo glitch_info) {
+  void ReportGlitches(const media::AudioGlitchInfo& glitch_info) {
     base::TimeTicks now = base::TimeTicks::Now();
-    report_cb_.Run(now - audio_capture_time);
     glitch_info_ += glitch_info;
     if (now - last_periodic_log_time_ > kPeriodicLogInterval) {
       last_periodic_log_time_ = now;
@@ -233,7 +206,6 @@ class InputController::StatsReporter {
   }
 
  private:
-  // Determine the AEC type which is used to select callback method.
   static AECType GetAecTypeFromReferenceSignal(
       const ReferenceSignalProvider* reference_signal_provider) {
     if (!reference_signal_provider) {
@@ -248,23 +220,10 @@ class InputController::StatsReporter {
     return AECType::kLoopbackAEC;
   }
 
-  // Determine which callback to use when reporting the delay UMA.
-  static OnReportCallback GetOnReportCallback(AECType aec_type) {
-    switch (aec_type) {
-      case AECType::kNoAudioServiceAEC:
-        return base::BindRepeating(&LogNoAudioServiceAECDelay);
-      case AECType::kChromeWideAEC:
-        return base::BindRepeating(&LogChromeWideAECDelay);
-      case AECType::kLoopbackAEC:
-        return base::BindRepeating(&LogLoopbackAECDelay);
-    }
-  }
-
   const base::TimeTicks start_time_;
   base::TimeTicks last_periodic_log_time_;
 
   const AECType aec_type_;
-  const OnReportCallback report_cb_;
 
   // Accumulates AudioGlitchInfo provided in OnData callbacks.
   media::AudioGlitchInfo glitch_info_;
@@ -355,7 +314,7 @@ InputController::InputController(
   DCHECK(sync_writer_);
   weak_this_ = weak_ptr_factory_.GetWeakPtr();
   SendLogMessage(
-      base::StringPrintf("%s => (delay reporter uses %s as AEC type)", __func__,
+      base::StringPrintf("%s => (using %s as AEC type)", __func__,
                          stats_reporter_->GetAECTypeAsString()));
 
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
@@ -915,7 +874,7 @@ void InputController::OnData(const media::AudioBus* source,
   } else
 #endif
   {
-    stats_reporter_->ReportDelayAndGlitches(capture_time, glitch_info);
+    stats_reporter_->ReportGlitches(glitch_info);
     sync_writer_->Write(source, volume, capture_time, glitch_info);
   }
 
@@ -938,7 +897,7 @@ void InputController::DeliverProcessedAudio(
     base::TimeTicks audio_capture_time,
     std::optional<double> new_volume,
     const media::AudioGlitchInfo& glitch_info) {
-  stats_reporter_->ReportDelayAndGlitches(audio_capture_time, glitch_info);
+  stats_reporter_->ReportGlitches(glitch_info);
   // When processing is performed in the audio service, the consumer is not
   // expected to use the input volume and keypress information.
   sync_writer_->Write(&audio_bus, /*volume=*/1.0, audio_capture_time,

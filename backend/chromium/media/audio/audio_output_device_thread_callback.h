@@ -9,8 +9,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/unsafe_shared_memory_region.h"
-#include "base/time/time.h"
-#include "media/audio/audio_device_stats_reporter.h"
 #include "media/audio/audio_device_thread.h"
 #include "media/base/audio_renderer_sink.h"
 
@@ -47,11 +45,10 @@ class MEDIA_EXPORT AudioOutputDeviceThreadCallback
   // Will always return true if DCHECKs are not enabled.
   bool CurrentThreadIsAudioDeviceThread();
 
-  // Sets |first_play_start_time_| to the current time unless it's already set,
-  // in which case it's a no-op. The first call to this method MUST have
-  // completed by the time we receive our first Process() callback to avoid
-  // data races.
-  void InitializePlayStartTime();
+  // Begins the "StartingPlayback" trace event unless it has already begun, in
+  // which case it's a no-op. The first call to this method MUST have completed
+  // by the time we receive our first Process() callback to avoid data races.
+  void BeginStartingPlaybackTrace();
 
  private:
   base::UnsafeSharedMemoryRegion shared_memory_region_;
@@ -61,15 +58,7 @@ class MEDIA_EXPORT AudioOutputDeviceThreadCallback
   std::unique_ptr<media::AudioBus> output_bus_;
   uint64_t callback_num_ = 0;
 
-  // Used to record a UMA stat for the audio output stream duration form the
-  // moment it successfully started to the moment it stopped - as seen by the
-  // renderer process (which equals to |this| lifetime duration).
-  const base::TimeTicks create_time_;
-
-  // If set, used to record the startup duration UMA stat.
-  std::optional<base::TimeTicks> first_play_start_time_;
-
-  AudioDeviceStatsReporter stats_reporter_;
+  bool starting_playback_trace_begun_ = false;
 
   AudioOutputBufferParametersHelper buffer_helper_;
 };

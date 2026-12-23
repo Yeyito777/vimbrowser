@@ -16,7 +16,6 @@
 #include "base/containers/span_reader.h"
 #include "base/format_macros.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/stringprintf.h"
@@ -25,21 +24,8 @@
 #include "media/base/audio_bus.h"
 #include "media/base/audio_glitch_info.h"
 #include "media/base/media_switches.h"
-#include "services/audio/input_glitch_counter.h"
 
 namespace audio {
-
-namespace {
-
-// Used to log if any audio glitches have been detected during an audio session.
-// Elements in this enum should not be added, deleted or rearranged.
-enum class AudioGlitchResult {
-  kNoGlitches = 0,
-  kGlitches = 1,
-  kMaxValue = kGlitches
-};
-
-}  // namespace
 
 InputSyncWriter::OverflowData::OverflowData(
     double volume,
@@ -61,8 +47,7 @@ InputSyncWriter::InputSyncWriter(
     base::UnsafeSharedMemoryRegion shared_memory,
     std::unique_ptr<base::CancelableSyncSocket> socket,
     uint32_t shared_memory_segment_count,
-    const media::AudioParameters& params,
-    std::unique_ptr<InputGlitchCounter> glitch_counter)
+    const media::AudioParameters& params)
     : log_callback_(std::move(log_callback)),
       socket_(std::move(socket)),
       shared_memory_region_(std::move(shared_memory)),
@@ -74,7 +59,6 @@ InputSyncWriter::InputSyncWriter(
       creation_time_(base::TimeTicks::Now()),
       audio_bus_memory_size_(base::checked_cast<uint32_t>(
           media::AudioBus::CalculateMemorySize(params))),
-      glitch_counter_(std::move(glitch_counter)),
       dropped_buffer_glitch_{.duration = params.GetBufferDuration(),
                              .count = 1} {
   // We use CHECKs since this class is used for IPC.
@@ -92,7 +76,6 @@ InputSyncWriter::InputSyncWriter(
   SendLogMessage(
       "%s => (shared_memory_segment_size=[%u], audio_bus_memory_size=[%u])",
       __func__, shared_memory_segment_size_, audio_bus_memory_size_);
-  DCHECK(glitch_counter_);
 
   audio_buses_.resize(shared_memory_segment_count);
   input_buffers_.resize(shared_memory_segment_count);
@@ -119,7 +102,12 @@ InputSyncWriter::InputSyncWriter(
   CHECK(reader.remaining_span().empty());
 }
 
-InputSyncWriter::~InputSyncWriter() = default;
+InputSyncWriter::~InputSyncWriter() {
+  SendLogMessage("%s => (number of detected audio glitches: %" PRIuS
+                 " out of %" PRIuS ")",
+                 __func__, dropped_count_ - trailing_dropped_count_,
+                 write_count_ - trailing_full_count_);
+}
 
 // static
 std::unique_ptr<InputSyncWriter> InputSyncWriter::Create(
@@ -147,11 +135,9 @@ std::unique_ptr<InputSyncWriter> InputSyncWriter::Create(
     return nullptr;
   }
 
-  auto glitch_counter = std::make_unique<InputGlitchCounter>(log_callback);
-
   return std::make_unique<InputSyncWriter>(
       std::move(log_callback), std::move(shared_memory), std::move(socket),
-      shared_memory_segment_count, params, std::move(glitch_counter));
+      shared_memory_segment_count, params);
 }
 
 base::UnsafeSharedMemoryRegion InputSyncWriter::TakeSharedMemoryRegion() {
@@ -177,8 +163,10 @@ void InputSyncWriter::Write(const media::AudioBus* data,
 
   const size_t segment_count = audio_buses_.size();
   // If the shared memory is full, then we consider the deadline to be missed.
-  glitch_counter_->ReportMissedReadDeadline(number_of_filled_segments_ ==
-                                            segment_count);
+  ++write_count_;
+  if (number_of_filled_segments_ == segment_count) {
+    ++trailing_full_count_;
+  }
 
   // If there is data in the fifo, write as much of it to shared memory as
   // possible.
@@ -191,7 +179,7 @@ void InputSyncWriter::Write(const media::AudioBus* data,
       const bool successful_write = WriteDataToCurrentSegment(
           *data_it->audio_bus_, data_it->volume_, data_it->capture_time_,
           data_it->glitch_info_);
-      glitch_counter_->ReportDroppedData(!successful_write);
+      CountBuffer(/*dropped=*/!successful_write);
       if (!successful_write) {
         // The glitch info was not written successfully, we need to keep it to
         // write it in the future.
@@ -215,7 +203,7 @@ void InputSyncWriter::Write(const media::AudioBus* data,
     DCHECK(overflow_data_.empty());
     const bool successful_write = WriteDataToCurrentSegment(
         *data, volume, capture_time, pending_glitch_info_);
-    glitch_counter_->ReportDroppedData(!successful_write);
+    CountBuffer(/*dropped=*/!successful_write);
     if (successful_write) {
       pending_glitch_info_ = {};
     } else {
@@ -225,7 +213,7 @@ void InputSyncWriter::Write(const media::AudioBus* data,
     if (PushDataToFifo(*data, volume, capture_time, pending_glitch_info_)) {
       pending_glitch_info_ = {};
     } else {
-      glitch_counter_->ReportDroppedData(true);
+      CountBuffer(/*dropped=*/true);
       pending_glitch_info_ += dropped_buffer_glitch_;
     }
   }
@@ -233,6 +221,16 @@ void InputSyncWriter::Write(const media::AudioBus* data,
 
 void InputSyncWriter::Close() {
   socket_->Close();
+}
+
+void InputSyncWriter::CountBuffer(bool dropped) {
+  if (dropped) {
+    ++dropped_count_;
+    ++trailing_dropped_count_;
+  } else {
+    trailing_dropped_count_ = 0;
+    trailing_full_count_ = 0;
+  }
 }
 
 void InputSyncWriter::CheckTimeSinceLastWrite() {

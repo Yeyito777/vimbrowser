@@ -4,7 +4,6 @@
 
 #include "services/audio/processing_audio_fifo.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/trace_event.h"
 #include "media/base/audio_bus.h"
@@ -14,16 +13,8 @@ namespace audio {
 
 class ProcessingAudioFifo::StatsReporter {
  public:
-  // Log once every 10s, assuming 10ms buffers.
-  constexpr static int kCallbacksPerLogPeriod = 1000;
-
-  // Capped at 10% of callbacks.
-  constexpr static int kMaxLoggedOverrunCount = kCallbacksPerLogPeriod / 10;
-
-  constexpr static int kMaxFifoSize = 200;
-
-  StatsReporter(int fifo_size, ProcessingAudioFifo::LogCallback log_callback)
-      : fifo_size_(fifo_size), log_callback_(std::move(log_callback)) {}
+  explicit StatsReporter(ProcessingAudioFifo::LogCallback log_callback)
+      : log_callback_(std::move(log_callback)) {}
 
   ~StatsReporter() {
     log_callback_.Run(base::StringPrintf(
@@ -34,37 +25,13 @@ class ProcessingAudioFifo::StatsReporter {
   void LogPush(int fifo_space_available) {
     if (!fifo_space_available)
       ++total_overrun_count_;
-
-    int fifo_space_used = fifo_size_ - fifo_space_available;
-    if (max_fifo_space_used_during_log_period_ < fifo_space_used)
-      max_fifo_space_used_during_log_period_ = fifo_space_used;
-
     ++total_callback_count_;
-
-    if (total_callback_count_ % kCallbacksPerLogPeriod)
-      return;
-
-    base::UmaHistogramCustomCounts(
-        "Media.Audio.Capture.ProcessingAudioFifo.MaxUsage",
-        max_fifo_space_used_during_log_period_,
-        /*min*/ 1,
-        /*max*/ kMaxFifoSize + 1,
-        /*buckets*/ 50);
-
-    base::UmaHistogramCounts100(
-        "Media.Audio.Capture.ProcessingAudioFifo.Overruns",
-        total_overrun_count_ - last_logged_overrun_count_);
-    max_fifo_space_used_during_log_period_ = 0;
-    last_logged_overrun_count_ = total_overrun_count_;
   }
 
  private:
-  const int fifo_size_;
   const ProcessingAudioFifo::LogCallback log_callback_;
   int total_callback_count_ = 0;
   int total_overrun_count_ = 0;
-  int max_fifo_space_used_during_log_period_ = 0;
-  int last_logged_overrun_count_ = 0;
 };
 
 struct ProcessingAudioFifo::CaptureData {
@@ -87,8 +54,7 @@ ProcessingAudioFifo::ProcessingAudioFifo(
       processing_callback_(std::move(processing_callback)),
       new_data_captured_(base::WaitableEvent::ResetPolicy::AUTOMATIC),
       stats_reporter_(
-          std::make_unique<StatsReporter>(fifo_size_,
-                                          std::move(log_callback))) {
+          std::make_unique<StatsReporter>(std::move(log_callback))) {
   DCHECK(processing_callback_);
 
   // Pre-allocate FIFO memory.

@@ -56,8 +56,6 @@ source_set("audio") {
     "audio_device_description.h",
     "audio_device_name.cc",
     "audio_device_name.h",
-    "audio_device_stats_reporter.cc",
-    "audio_device_stats_reporter.h",
     "audio_device_thread.cc",
     "audio_device_thread.h",
     "audio_features.cc",

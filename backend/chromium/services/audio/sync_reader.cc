@@ -14,7 +14,6 @@
 #include "base/containers/span.h"
 #include "base/format_macros.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/stringprintf.h"
@@ -23,9 +22,6 @@
 #include "media/audio/audio_device_thread.h"
 #include "media/base/audio_parameters.h"
 #include "media/base/media_switches.h"
-#include "services/audio/output_glitch_counter.h"
-
-using media::AudioLatency;
 
 namespace audio {
 
@@ -39,26 +35,14 @@ SyncReader::SyncReader(
     base::RepeatingCallback<void(const std::string&)> log_callback,
     const media::AudioParameters& params,
     base::CancelableSyncSocket* foreign_socket)
-    : SyncReader(std::move(log_callback),
-                 params,
-                 foreign_socket,
-                 std::make_unique<OutputGlitchCounter>(params.latency_tag())) {}
-
-SyncReader::SyncReader(
-    base::RepeatingCallback<void(const std::string&)> log_callback,
-    const media::AudioParameters& params,
-    base::CancelableSyncSocket* foreign_socket,
-    std::unique_ptr<OutputGlitchCounter> glitch_counter)
     : log_callback_(std::move(log_callback)),
-      latency_tag_(params.latency_tag()),
       mute_audio_for_testing_(base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kMuteAudio)),
       output_bus_buffer_size_(base::checked_cast<uint32_t>(
           media::AudioBus::CalculateMemorySize(params.channels(),
                                                params.frames_per_buffer()))),
       maximum_wait_time_(params.GetBufferDuration() * kBufferDurationPercent),
-      read_timeout_glitch_{.duration = params.GetBufferDuration(), .count = 1},
-      glitch_counter_(std::move(glitch_counter)) {
+      read_timeout_glitch_{.duration = params.GetBufferDuration(), .count = 1} {
   base::CheckedNumeric<size_t> memory_size =
       media::ComputeAudioOutputBufferSizeChecked(params);
   if (!memory_size.IsValid())
@@ -91,15 +75,18 @@ SyncReader::SyncReader(
 }
 
 SyncReader::~SyncReader() {
-  OutputGlitchCounter::LogStats log_stats = glitch_counter_->GetLogStats();
+  const size_t miss_count =
+      renderer_missed_callback_count_ - trailing_missed_callback_count_;
+  const size_t callback_count =
+      callback_count_ - trailing_missed_callback_count_;
 
   TRACE_EVENT_INSTANT2("audio", "~SyncReader", TRACE_EVENT_SCOPE_THREAD,
-                       "Missed callbacks", log_stats.miss_count_,
-                       "Total callbacks", log_stats.callback_count_);
+                       "Missed callbacks", miss_count, "Total callbacks",
+                       callback_count);
 
   log_callback_.Run(base::StringPrintf(
       "ASR: number of detected audio glitches: %" PRIuS " out of %" PRIuS,
-      log_stats.miss_count_, log_stats.callback_count_));
+      miss_count, callback_count));
 }
 
 bool SyncReader::IsValid() const {
@@ -165,11 +152,11 @@ void SyncReader::RequestMoreData(base::TimeDelta delay,
   }
 }
 
-bool SyncReader::Read(media::AudioBus* dest, bool is_mixing) {
-  bool missed_callback = !WaitUntilDataIsReady();
-  glitch_counter_->ReportMissedCallback(missed_callback, is_mixing);
-  if (missed_callback) {
+bool SyncReader::Read(media::AudioBus* dest) {
+  ++callback_count_;
+  if (!WaitUntilDataIsReady()) {
     ++renderer_missed_callback_count_;
+    ++trailing_missed_callback_count_;
     if (renderer_missed_callback_count_ <= 100 &&
         renderer_missed_callback_count_ % 10 == 0) {
       LOG(WARNING) << "SyncReader::Read timed out, audio glitch count="
@@ -182,6 +169,7 @@ bool SyncReader::Read(media::AudioBus* dest, bool is_mixing) {
     pending_glitch_info_.Add(read_timeout_glitch_);
     return false;
   }
+  trailing_missed_callback_count_ = 0;
 
   // Zeroed buffers may be discarded immediately when outputing compressed
   // bitstream.
@@ -225,8 +213,7 @@ void SyncReader::Close() {
 bool SyncReader::WaitUntilDataIsReady() {
   TRACE_EVENT0("audio", "SyncReader::WaitUntilDataIsReady");
   base::TimeDelta timeout = maximum_wait_time_;
-  const base::TimeTicks start_time = base::TimeTicks::Now();
-  const base::TimeTicks finish_time = start_time + timeout;
+  const base::TimeTicks finish_time = base::TimeTicks::Now() + timeout;
 
   // Check if data is ready and if not, wait a reasonable amount of time for it.
   //
@@ -263,11 +250,6 @@ bool SyncReader::WaitUntilDataIsReady() {
   if (!bytes_received || renderer_buffer_index != buffer_index_) {
     TRACE_EVENT_INSTANT0("audio", "SyncReader::Read timed out",
                          TRACE_EVENT_SCOPE_THREAD);
-
-    base::TimeDelta time_since_start = base::TimeTicks::Now() - start_time;
-    base::UmaHistogramCustomTimes("Media.AudioOutputControllerDataNotReady",
-                                  time_since_start, base::Milliseconds(1),
-                                  base::Milliseconds(1000), 50);
     return false;
   }
 

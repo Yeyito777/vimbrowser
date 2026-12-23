@@ -12,11 +12,11 @@
 #include <string>
 #include <vector>
 
+#include "base/functional/callback.h"
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/sync_socket.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "input_glitch_counter.h"
 #include "media/base/audio_bus.h"
 #include "media/base/audio_glitch_info.h"
 #include "media/base/audio_parameters.h"
@@ -43,8 +43,7 @@ class InputSyncWriter final : public InputController::SyncWriter {
       base::UnsafeSharedMemoryRegion shared_memory,
       std::unique_ptr<base::CancelableSyncSocket> socket,
       uint32_t shared_memory_segment_count,
-      const media::AudioParameters& params,
-      std::unique_ptr<InputGlitchCounter> glitch_counter);
+      const media::AudioParameters& params);
 
   InputSyncWriter(const InputSyncWriter&) = delete;
   InputSyncWriter& operator=(const InputSyncWriter&) = delete;
@@ -77,6 +76,9 @@ class InputSyncWriter final : public InputController::SyncWriter {
   // Called by Write(). Checks the time since last called and if larger than a
   // threshold logs info about that.
   void CheckTimeSinceLastWrite();
+
+  // Called by Write(). Counts whether a buffer was dropped, for any reason.
+  void CountBuffer(bool dropped);
 
   // Called by Write(). Checks how much data has been read from shared memory by
   // the consumer side, and updates how much space is left in shared memory.
@@ -189,7 +191,14 @@ class InputSyncWriter final : public InputController::SyncWriter {
 
   std::vector<OverflowData> overflow_data_;
 
-  std::unique_ptr<InputGlitchCounter> glitch_counter_;
+  // Used for logging the number of dropped buffers on destruction. The trailing
+  // counts are reset by each successful write, so they cover the time when the
+  // renderer has gone away while the input device is open, and are left out of
+  // what is logged.
+  size_t write_count_ = 0;
+  size_t trailing_full_count_ = 0;
+  size_t dropped_count_ = 0;
+  size_t trailing_dropped_count_ = 0;
 
   // Glitch info that has yet to be successfully communicated to the renderer.
   media::AudioGlitchInfo pending_glitch_info_;

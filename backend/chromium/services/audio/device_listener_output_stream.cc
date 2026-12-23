@@ -88,16 +88,6 @@ int DeviceListenerOutputStream::OnMoreData(
                                       dest);
 }
 
-int DeviceListenerOutputStream::OnMoreData(
-    base::TimeDelta delay,
-    base::TimeTicks delay_timestamp,
-    const media::AudioGlitchInfo& glitch_info,
-    media::AudioBus* dest,
-    bool is_mixing) {
-  return source_callback_->OnMoreData(delay, delay_timestamp, glitch_info, dest,
-                                      is_mixing);
-}
-
 void DeviceListenerOutputStream::OnError(ErrorType type) {
   if (type == ErrorType::kDeviceChange) {
     task_runner_->PostTask(

@@ -76,10 +76,6 @@ class Service final : public mojom::AudioService {
   // when launched in the browser process.
   static base::DeferredSequencedTaskRunner* GetInProcessTaskRunner();
 
-  // Allows tests to override how SystemInfo interface receivers are bound.
-  // Used by FakeSystemInfo.
-  static void SetSystemInfoBinderForTesting(SystemInfoBinder binder);
-
  private:
   // mojom::AudioService implementation:
   void BindSystemInfo(

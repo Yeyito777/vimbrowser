@@ -15,8 +15,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/token.h"
 #include "base/trace_event/trace_event.h"
@@ -33,7 +31,6 @@
 #include "media/capture/video/video_capture_buffer_pool.h"
 #include "media/capture/video/video_capture_buffer_tracker_factory_impl.h"
 #include "media/capture/video/video_capture_device_client.h"
-#include "media/capture/video/video_capture_metrics.h"
 
 #if !BUILDFLAG(IS_ANDROID)
 #include "content/browser/compositor/image_transport_factory.h"
@@ -49,12 +46,6 @@ namespace {
 
 // Counter used for identifying a DeviceRequest to start a capture device.
 static int g_device_start_id = 0;
-
-static const int kInfiniteRatio = 99999;
-
-#define UMA_HISTOGRAM_ASPECT_RATIO(name, width, height) \
-  base::UmaHistogramSparse(                             \
-      name, (height) ? ((width)*100) / (height) : kInfiniteRatio);
 
 void CallOnError(media::VideoCaptureError error,
                  VideoCaptureControllerEventHandler* client,
@@ -485,32 +476,6 @@ void VideoCaptureController::OnFrameReadyInBuffer(
   }
 
   if (!has_received_frames_) {
-    // Check the following group of metrics is captured only for cameras.
-    if (stream_type() == blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE) {
-      // This metric combines width and height into a single UMA metric.
-      media::LogCaptureCurrentDeviceResolution(
-          frame_ready_buffer.frame_info->coded_size.width(),
-          frame_ready_buffer.frame_info->coded_size.height());
-
-      media::LogCaptureCurrentDevicePixelFormat(
-          frame_ready_buffer.frame_info->pixel_format);
-    }
-    UMA_HISTOGRAM_COUNTS_1M("Media.VideoCapture.Width",
-                            frame_ready_buffer.frame_info->coded_size.width());
-    UMA_HISTOGRAM_COUNTS_1M("Media.VideoCapture.Height",
-                            frame_ready_buffer.frame_info->coded_size.height());
-    UMA_HISTOGRAM_ASPECT_RATIO(
-        "Media.VideoCapture.AspectRatio",
-        frame_ready_buffer.frame_info->coded_size.width(),
-        frame_ready_buffer.frame_info->coded_size.height());
-    double frame_rate = 0.0f;
-    if (video_capture_format_) {
-      frame_rate = frame_ready_buffer.frame_info->metadata.frame_rate.value_or(
-          video_capture_format_->frame_rate);
-    }
-    UMA_HISTOGRAM_COUNTS_1M("Media.VideoCapture.FrameRate", frame_rate);
-    UMA_HISTOGRAM_TIMES("Media.VideoCapture.DelayUntilFirstFrame",
-                        base::TimeTicks::Now() - time_of_start_request_);
     OnLog("First frame received at VideoCaptureController");
     has_received_frames_ = true;
   }
@@ -696,7 +661,6 @@ void VideoCaptureController::CreateAndStartDeviceAsync(
       << "VideoCaptureController::CreateAndStartDeviceAsync: serial_id = "
       << serial_id() << ", device_id = " << device_id();
   EmitLogMessage(string_stream.str(), 1);
-  time_of_start_request_ = base::TimeTicks::Now();
   device_launch_observer_ = observer;
   device_launcher_->LaunchDeviceAsync(
       device_id_, stream_type_, params, GetWeakPtrForIOThread(),

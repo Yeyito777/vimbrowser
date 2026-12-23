@@ -451,14 +451,6 @@ int OutputController::OnMoreData(base::TimeDelta delay,
                                  base::TimeTicks delay_timestamp,
                                  const media::AudioGlitchInfo& glitch_info,
                                  media::AudioBus* dest) {
-  return OnMoreData(delay, delay_timestamp, glitch_info, dest, false);
-}
-
-int OutputController::OnMoreData(base::TimeDelta delay,
-                                 base::TimeTicks delay_timestamp,
-                                 const media::AudioGlitchInfo& glitch_info,
-                                 media::AudioBus* dest,
-                                 bool is_mixing) {
   TRACE_EVENT("audio", "OutputController::OnMoreData", "this",
               static_cast<void*>(this), "delay_timestamp (ms)",
               (delay_timestamp - base::TimeTicks()).InMillisecondsF(),
@@ -471,7 +463,7 @@ int OutputController::OnMoreData(base::TimeDelta delay,
     sync_reader_->RequestMoreData(delay, delay_timestamp, glitch_info);
   }
 
-  const bool received_data = sync_reader_->Read(dest, is_mixing);
+  const bool received_data = sync_reader_->Read(dest);
 
   const base::TimeTicks reference_time = delay_timestamp + delay;
 

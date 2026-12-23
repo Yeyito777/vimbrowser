@@ -89,20 +89,9 @@ base::DeferredSequencedTaskRunner* Service::GetInProcessTaskRunner() {
   return instance->get();
 }
 
-// static
-void Service::SetSystemInfoBinderForTesting(SystemInfoBinder binder) {
-  GetSystemInfoBinderForTesting() = std::move(binder);
-}
-
 void Service::BindSystemInfo(
     mojo::PendingReceiver<mojom::SystemInfo> receiver) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  auto& binder_override = GetSystemInfoBinderForTesting();
-  if (binder_override) {
-    binder_override.Run(std::move(receiver));
-    return;
-  }
 
   if (!system_info_) {
     system_info_ = std::make_unique<SystemInfo>(

@@ -8,11 +8,9 @@
 #include <utility>
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "media/audio/audio_device_stats_reporter.h"
 #include "media/base/audio_bus.h"
 #include "media/base/audio_glitch_info.h"
 #include "media/media_buildflags.h"
@@ -29,10 +27,7 @@ AudioOutputDeviceThreadCallback::AudioOutputDeviceThreadCallback(
           ComputeAudioOutputBufferSize(audio_parameters),
           /*segment count*/ 1),
       shared_memory_region_(std::move(shared_memory_region)),
-      render_callback_(render_callback),
-      create_time_(base::TimeTicks::Now()),
-      stats_reporter_(audio_parameters,
-                      AudioDeviceStatsReporter::Type::kOutput) {
+      render_callback_(render_callback) {
   // CHECK that the shared memory is large enough. The memory allocated must be
   // at least as large as expected.
   CHECK(memory_length_ <= shared_memory_region_.GetSize());
@@ -41,10 +36,7 @@ AudioOutputDeviceThreadCallback::AudioOutputDeviceThreadCallback(
 #endif
 }
 
-AudioOutputDeviceThreadCallback::~AudioOutputDeviceThreadCallback() {
-  UmaHistogramLongTimes("Media.Audio.Render.OutputStreamDuration2",
-                        base::TimeTicks::Now() - create_time_);
-}
+AudioOutputDeviceThreadCallback::~AudioOutputDeviceThreadCallback() = default;
 
 void AudioOutputDeviceThreadCallback::MapSharedMemory() {
   CHECK_EQ(total_segments_, 1u);
@@ -94,10 +86,6 @@ void AudioOutputDeviceThreadCallback::Process(uint32_t control_signal) {
   // ingesting data, which is what we want to track with this trace.
   if (callback_num_ == 2) {
     TRACE_EVENT_END("audio", perfetto::Track::FromPointer(this));
-    if (first_play_start_time_) {
-      UmaHistogramTimes("Media.Audio.Render.OutputDeviceStartTime2",
-                        base::TimeTicks::Now() - *first_play_start_time_);
-    }
   }
 
   // Update the audio-delay measurement, inform about the number of skipped
@@ -106,7 +94,6 @@ void AudioOutputDeviceThreadCallback::Process(uint32_t control_signal) {
   // memory.
   render_callback_->Render(delay, delay_timestamp, glitch_info,
                            output_bus_.get());
-  stats_reporter_.ReportCallback(delay, glitch_info);
 
 #if BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
   if (audio_parameters_.IsBitstreamFormat()) {
@@ -124,14 +111,15 @@ bool AudioOutputDeviceThreadCallback::CurrentThreadIsAudioDeviceThread() {
   return thread_checker_.CalledOnValidThread();
 }
 
-void AudioOutputDeviceThreadCallback::InitializePlayStartTime() {
-  if (first_play_start_time_)
+void AudioOutputDeviceThreadCallback::BeginStartingPlaybackTrace() {
+  if (starting_playback_trace_begun_) {
     return;
+  }
 
   DCHECK(!callback_num_);
   TRACE_EVENT_BEGIN("audio", "StartingPlayback",
                     perfetto::Track::FromPointer(this));
-  first_play_start_time_ = base::TimeTicks::Now();
+  starting_playback_trace_begun_ = true;
 }
 
 }  // namespace media
