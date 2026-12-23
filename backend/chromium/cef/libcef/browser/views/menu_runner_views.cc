@@ -8,6 +8,7 @@
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/menu_model_impl.h"
 #include "cef/libcef/browser/views/browser_view_impl.h"
+#include "content/public/browser/context_menu_params.h"
 
 CefMenuRunnerViews::CefMenuRunnerViews(CefBrowserViewImpl* browser_view)
     : browser_view_(browser_view) {}

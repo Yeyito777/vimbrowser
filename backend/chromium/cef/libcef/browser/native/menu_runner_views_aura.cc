@@ -10,6 +10,7 @@
 #include "build/build_config.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/menu_model_impl.h"
+#include "content/public/browser/context_menu_params.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/gfx/geometry/point.h"
 
