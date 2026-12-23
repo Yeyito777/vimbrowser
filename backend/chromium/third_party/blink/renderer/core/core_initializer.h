@@ -39,6 +39,7 @@
 #include "third_party/blink/public/mojom/filesystem/file_system.mojom-blink-forward.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
+#include "third_party/blink/renderer/platform/wtf/forward.h"
 
 namespace display {
 struct ScreenInfos;
@@ -56,6 +57,7 @@ class ExecutionContext;
 class HTMLMediaElement;
 class InspectedFrames;
 class InspectorDOMAgent;
+class LocalDOMWindow;
 class LocalFrame;
 class MediaControls;
 class Page;
@@ -113,6 +115,13 @@ class CORE_EXPORT CoreInitializer {
                                                WorkerGlobalScope*) const = 0;
 
   virtual void OnClearWindowObjectInMainWorld(Document&) const = 0;
+
+  // Creates the modules/ controller that reacts to listeners for `event_type`,
+  // if there is one and `window` does not have it yet. Called for a window
+  // with a frame, before its EventListenerObservers hear about the listener.
+  virtual void EnsureWindowEventController(
+      LocalDOMWindow& window,
+      const AtomicString& event_type) const = 0;
 
   virtual std::unique_ptr<WebMediaPlayer> CreateWebMediaPlayer(
       WebLocalFrameClient*,
