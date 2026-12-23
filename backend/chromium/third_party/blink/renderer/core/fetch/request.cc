@@ -173,7 +173,6 @@ FetchRequestData* CreateCopyOfFetchRequestDataForFetch(
   request->SetKeepalive(original->Keepalive());
   request->SetBrowsingTopics(original->BrowsingTopics());
   request->SetAdAuctionHeaders(original->AdAuctionHeaders());
-  request->SetSharedStorageWritable(original->SharedStorageWritable());
   request->SetIsHistoryNavigation(original->IsHistoryNavigation());
   request->SetIsReloadNavigation(original->IsReloadNavigation());
   if (original->URLLoaderFactory()) {
@@ -214,8 +213,8 @@ static bool AreAnyMembersPresent(const RequestInit* init) {
          init->hasTargetAddressSpace() || init->hasCredentials() ||
          init->hasCache() || init->hasRedirect() || init->hasIntegrity() ||
          init->hasKeepalive() || init->hasBrowsingTopics() ||
-         init->hasAdAuctionHeaders() || init->hasSharedStorageWritable() ||
-         init->hasPriority() || init->hasSignal() || init->hasDuplex() ||
+         init->hasAdAuctionHeaders() || init->hasPriority() ||
+         init->hasSignal() || init->hasDuplex() ||
          init->hasPrivateToken() || init->hasAttributionReporting() ||
          init->hasRetryOptions();
 }
@@ -726,29 +725,6 @@ Request* Request::CreateRequestWithRequestOrString(
     }
 
     request->SetAdAuctionHeaders(init->adAuctionHeaders());
-  }
-
-  if (init->hasSharedStorageWritable()) {
-    if (!execution_context->IsSecureContext()) {
-      exception_state.ThrowTypeError(
-          "sharedStorageWritable: sharedStorage operations are only available"
-          " in secure contexts.");
-      return nullptr;
-    }
-    if (SecurityOrigin::Create(request->Url())->IsOpaque()) {
-      exception_state.ThrowTypeError(
-          "sharedStorageWritable: sharedStorage operations are not available"
-          " for opaque origins.");
-      return nullptr;
-    }
-    request->SetSharedStorageWritable(init->sharedStorageWritable());
-    if (init->sharedStorageWritable()) {
-      UseCounter::Count(
-          execution_context,
-          mojom::blink::WebFeature::kSharedStorageAPI_Fetch_Attribute);
-      Deprecation::CountDeprecation(
-          execution_context, mojom::blink::WebFeature::kSharedStorageAPIAll);
-    }
   }
 
   // "If |init|'s method member is present, let |method| be it and run these

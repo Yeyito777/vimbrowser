@@ -75,4 +75,3 @@
 };
 
 // Shared Storage API (https://github.com/WICG/shared-storage#from-response-headers)
-HTMLIFrameElement includes HTMLSharedStorageWritableElementUtils;

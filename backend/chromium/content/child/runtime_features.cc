@@ -169,11 +169,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kFedCmNonStringToken), kDefault},
           {wf::EnableGamepadMultitouch,
            raw_ref(features::kEnableGamepadMultitouch)},
-          {wf::EnableSharedStorageAPI,
-           raw_ref(features::kPrivacySandboxAdsAPIsOverride),
-           kSetOnlyIfOverridden},
-          {wf::EnableSharedStorageAPI,
-           raw_ref(features::kPrivacySandboxAdsAPIsM1Override)},
 
           {wf::EnableFencedFrames,
            raw_ref(features::kPrivacySandboxAdsAPIsOverride),
@@ -471,15 +466,6 @@ void ResolveInvalidConfigurations() {
           << " in addition.";
       WebRuntimeFeatures::EnableTopicsDocumentAPI(false);
     }
-  }
-
-  if (!base::FeatureList::IsEnabled(network::features::kSharedStorageAPI)) {
-    LOG_IF(WARNING, WebRuntimeFeatures::IsSharedStorageAPIEnabled())
-        << "SharedStorage cannot be enabled in this "
-           "configuration. Use --"
-        << switches::kEnableFeatures << "="
-        << network::features::kSharedStorageAPI.name << " in addition.";
-    WebRuntimeFeatures::EnableSharedStorageAPI(false);
   }
 
   if (!base::FeatureList::IsEnabled(

@@ -277,12 +277,7 @@ ScriptPromise<IDLAny> LockManager::request(ScriptState* script_state,
 
   // 5. If origin is an opaque origin, then reject promise with a
   // "SecurityError" DOMException.
-  //
-  // TODO(crbug.com/373899208): It's safe to bypass the opaque origin check for
-  // shared storage worklets. However, it'd be better to give shared storage
-  // worklets the correct security origin to avoid bypassing this check.
-  if (!context->GetSecurityOrigin()->CanAccessLocks() &&
-      !context->IsSharedStorageWorkletGlobalScope()) {
+  if (!context->GetSecurityOrigin()->CanAccessLocks()) {
     exception_state.ThrowSecurityError(
         "Access to the Locks API is denied in this context.");
     return EmptyPromise();
@@ -500,8 +495,7 @@ void LockManager::CheckStorageAccessAllowed(
     ExecutionContext* context,
     ScriptPromiseResolverBase* resolver,
     base::OnceCallback<void()> callback) {
-  DCHECK(context->IsWindow() || context->IsWorkerGlobalScope() ||
-         context->IsSharedStorageWorkletGlobalScope());
+  DCHECK(context->IsWindow() || context->IsWorkerGlobalScope());
 
   auto wrapped_callback = blink::BindOnce(
       &LockManager::DidCheckStorageAccessAllowed, WrapWeakPersistent(this),
@@ -521,8 +515,8 @@ void LockManager::CheckStorageAccessAllowed(
     frame->AllowStorageAccessAndNotify(
         WebContentSettingsClient::StorageType::kWebLocks,
         std::move(wrapped_callback));
-  } else if (auto* worker_global_scope =
-                 DynamicTo<WorkerGlobalScope>(context)) {
+  } else {
+    auto* worker_global_scope = To<WorkerGlobalScope>(context);
     WebContentSettingsClient* content_settings_client =
         worker_global_scope->ContentSettingsClient();
     if (!content_settings_client) {
@@ -532,14 +526,6 @@ void LockManager::CheckStorageAccessAllowed(
     content_settings_client->AllowStorageAccess(
         WebContentSettingsClient::StorageType::kWebLocks,
         std::move(wrapped_callback));
-  } else {
-    // Shared storage always allows WebLocks as long as the
-    // `SharedStorageWorkletGlobalScope` is allowed in the first place.
-    //
-    // TODO(crbug.com/373891801): A more generic way is to provide
-    // `WebContentSettingsClient` to shared storage worklets.
-    CHECK(context->IsSharedStorageWorkletGlobalScope());
-    std::move(wrapped_callback).Run(true);
   }
 }
 

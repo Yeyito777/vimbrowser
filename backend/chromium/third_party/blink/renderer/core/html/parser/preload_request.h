@@ -155,10 +155,6 @@ class CORE_EXPORT PreloadRequest {
     is_potentially_lcp_influencer_ = flag;
   }
 
-  void SetSharedStorageWritableOptedIn(bool opted_in) {
-    shared_storage_writable_opted_in_ = opted_in;
-  }
-
   // Set whether the preload request is eligible for the Browsing Topics API.
   //
   // See https://github.com/patcg-individual-drafts/topics/blob/main/README.md
@@ -224,7 +220,6 @@ class CORE_EXPORT PreloadRequest {
   bool is_attribution_reporting_eligible_img_or_script_ = false;
   bool is_potentially_lcp_element_ = false;
   bool is_potentially_lcp_influencer_ = false;
-  bool shared_storage_writable_opted_in_ = false;
   bool browsing_topics_eligible_ = false;
 };
 

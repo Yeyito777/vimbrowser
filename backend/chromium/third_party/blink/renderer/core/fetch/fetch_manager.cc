@@ -1188,8 +1188,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
       fetch_request_data_->AttributionReportingEligibility());
   request.SetAttributionReportingSupport(
       fetch_request_data_->AttributionSupport());
-  request.SetSharedStorageWritableOptedIn(
-      fetch_request_data_->SharedStorageWritable());
 
   request.SetOriginalDestination(fetch_request_data_->OriginalDestination());
 
