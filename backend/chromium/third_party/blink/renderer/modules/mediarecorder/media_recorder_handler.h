@@ -37,7 +37,6 @@ namespace media {
 class AudioBus;
 class AudioParameters;
 class VideoFrame;
-class VideoEncoderMetricsProvider;
 class MemoryWebmMuxerDelegate;
 class Muxer;
 }  // namespace media
@@ -165,8 +164,6 @@ class MODULES_EXPORT MediaRecorderHandler final
   void OnPassthroughVideo(const media::Muxer::VideoParameters& params,
                           scoped_refptr<media::DecoderBuffer> encoded_data,
                           base::TimeTicks timestamp) override;
-  std::unique_ptr<media::VideoEncoderMetricsProvider>
-  CreateVideoEncoderMetricsProvider() override;
   void OnVideoEncodingError(media::EncoderStatus error_status) override;
   // AudioTrackRecorder::CallbackInterface overrides.
   void OnEncodedAudio(

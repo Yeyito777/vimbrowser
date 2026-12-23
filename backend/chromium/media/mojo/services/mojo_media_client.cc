@@ -46,21 +46,13 @@ VideoDecoderType MojoMediaClient::GetDecoderImplementationType() {
   return VideoDecoderType::kUnknown;
 }
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-void MojoMediaClient::NotifyDecoderSupportKnown(
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-    base::OnceCallback<void(mojo::PendingRemote<mojom::VideoDecoder>)> cb) {
-  std::move(cb).Run(std::move(oop_video_decoder));
-}
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 std::unique_ptr<VideoDecoder> MojoMediaClient::CreateVideoDecoder(
     scoped_refptr<base::SequencedTaskRunner> task_runner,
     MediaLog* media_log,
     mojom::CommandBufferIdPtr command_buffer_id,
     RequestOverlayInfoCB request_overlay_info_cb,
-    const gfx::ColorSpace& target_color_space,
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder) {
+    const gfx::ColorSpace& target_color_space) {
   return nullptr;
 }
 

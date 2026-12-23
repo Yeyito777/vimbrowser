@@ -57,12 +57,6 @@
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
 
-
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-#include "media/base/media_switches.h"
-#include "mojo/public/cpp/bindings/message.h"
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-
 namespace content {
 
 namespace {
@@ -167,41 +161,12 @@ void MediaInterfaceProxy::CreateAudioDecoder(
 }
 
 void MediaInterfaceProxy::CreateVideoDecoder(
-    mojo::PendingReceiver<media::mojom::VideoDecoder> receiver,
-    mojo::PendingRemote<media::mojom::VideoDecoder> dst_video_decoder) {
+    mojo::PendingReceiver<media::mojom::VideoDecoder> receiver) {
   DCHECK(thread_checker_.CalledOnValidThread());
-  // The browser process cannot act as a proxy for video decoding and clients
-  // should not attempt to use it that way.
-  DCHECK(!dst_video_decoder);
-
   InterfaceFactory* factory = media_interface_factory_ptr_->Get();
-  if (!factory)
-    return;
-
-  mojo::PendingRemote<media::mojom::VideoDecoder> oop_video_decoder;
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  if (media::IsOutOfProcessVideoDecodingEnabled()) {
-    render_frame_host().GetProcess()->CreateOOPVideoDecoder(
-        oop_video_decoder.InitWithNewPipeAndPassReceiver());
-  }
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  factory->CreateVideoDecoder(std::move(receiver),
-                              std::move(oop_video_decoder));
+  if (factory)
+    factory->CreateVideoDecoder(std::move(receiver));
 }
-
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-void MediaInterfaceProxy::CreateVideoDecoderWithTracker(
-    mojo::PendingReceiver<media::mojom::VideoDecoder> receiver,
-    mojo::PendingRemote<media::mojom::VideoDecoderTracker> tracker) {
-  // mojo::ReportBadMessage() should be called directly within the stack frame
-  // of a message dispatch, hence the CHECK().
-  // CreateVideoDecoderWithTracker() should be called by the browser process
-  // only. This implementation is exposed to the renderer. Well-behaved clients
-  // (renderers) shouldn't call CreateVideoDecoderWithTracker().
-  CHECK(mojo::IsInMessageDispatch());
-  mojo::ReportBadMessage("CreateVideoDecoderWithTracker() called unexpectedly");
-}
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 void MediaInterfaceProxy::CreateAudioEncoder(
     mojo::PendingReceiver<media::mojom::AudioEncoder> receiver) {

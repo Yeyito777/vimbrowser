@@ -10,21 +10,13 @@
 #include "base/logging.h"
 #include "build/build_config.h"
 #include "content/public/browser/media_service.h"
-#include "content/public/browser/render_process_host.h"
 #include "media/base/cdm_context.h"
 #include "media/mojo/mojom/media_service.mojom.h"
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-#include "content/public/browser/oop_video_decoder_factory.h"
-#include "media/base/media_switches.h"
-#include "mojo/public/cpp/bindings/message.h"
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 namespace content {
 
-FramelessMediaInterfaceProxy::FramelessMediaInterfaceProxy(
-    RenderProcessHost* render_process_host)
-    : render_process_host_(render_process_host) {
+FramelessMediaInterfaceProxy::FramelessMediaInterfaceProxy() {
   DVLOG(1) << __func__;
 }
 
@@ -51,55 +43,13 @@ void FramelessMediaInterfaceProxy::CreateAudioDecoder(
 }
 
 void FramelessMediaInterfaceProxy::CreateVideoDecoder(
-    mojo::PendingReceiver<media::mojom::VideoDecoder> receiver,
-    mojo::PendingRemote<media::mojom::VideoDecoder> dst_video_decoder) {
+    mojo::PendingReceiver<media::mojom::VideoDecoder> receiver) {
   DVLOG(2) << __func__;
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  // The browser process cannot act as a proxy for video decoding and clients
-  // should not attempt to use it that way.
-  DCHECK(!dst_video_decoder);
-
   InterfaceFactory* factory = GetMediaInterfaceFactory();
-  if (!factory)
-    return;
-
-  mojo::PendingRemote<media::mojom::VideoDecoder> oop_video_decoder;
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  if (media::IsOutOfProcessVideoDecodingEnabled()) {
-    if (!render_process_host_) {
-      if (!vd_factory_remote_.is_bound()) {
-        LaunchOOPVideoDecoderFactory(
-            vd_factory_remote_.BindNewPipeAndPassReceiver(), /*gpu_remote=*/{});
-        vd_factory_remote_.reset_on_disconnect();
-      }
-
-      CHECK(vd_factory_remote_.is_bound());
-
-      vd_factory_remote_->CreateVideoDecoderWithTracker(
-          oop_video_decoder.InitWithNewPipeAndPassReceiver(), /*tracker=*/{});
-    } else {
-      render_process_host_->CreateOOPVideoDecoder(
-          oop_video_decoder.InitWithNewPipeAndPassReceiver());
-    }
-  }
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  factory->CreateVideoDecoder(std::move(receiver),
-                              std::move(oop_video_decoder));
+  if (factory)
+    factory->CreateVideoDecoder(std::move(receiver));
 }
-
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-void FramelessMediaInterfaceProxy::CreateVideoDecoderWithTracker(
-    mojo::PendingReceiver<media::mojom::VideoDecoder> receiver,
-    mojo::PendingRemote<media::mojom::VideoDecoderTracker> tracker) {
-  // mojo::ReportBadMessage() should be called directly within the stack frame
-  // of a message dispatch, hence the CHECK().
-  // CreateVideoDecoderWithTracker() should be called by the browser process
-  // only. This implementation is exposed to the renderer. Well-behaved clients
-  // (renderers) shouldn't call CreateVideoDecoderWithTracker().
-  CHECK(mojo::IsInMessageDispatch());
-  mojo::ReportBadMessage("CreateVideoDecoderWithTracker() called unexpectedly");
-}
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 void FramelessMediaInterfaceProxy::CreateAudioEncoder(
     mojo::PendingReceiver<media::mojom::AudioEncoder> receiver) {

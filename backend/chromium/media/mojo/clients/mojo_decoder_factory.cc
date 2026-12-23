@@ -33,8 +33,7 @@ void CreateMojoVideoDecoder(
     std::vector<std::unique_ptr<VideoDecoder>>* video_decoders) {
   mojo::PendingRemote<mojom::VideoDecoder> video_decoder_remote;
   interface_factory->CreateVideoDecoder(
-      video_decoder_remote.InitWithNewPipeAndPassReceiver(),
-      /*dst_video_decoder=*/{});
+      video_decoder_remote.InitWithNewPipeAndPassReceiver());
 
   video_decoders->push_back(std::make_unique<MojoVideoDecoder>(
       task_runner, gpu_factories, media_log, std::move(video_decoder_remote),

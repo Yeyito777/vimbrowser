@@ -5,7 +5,6 @@
 module video_capture.mojom;
 
 import "sandbox/policy/mojom/sandbox.mojom";
-import "services/video_capture/public/mojom/testing_controls.mojom";
 import "services/video_capture/public/mojom/video_source_provider.mojom";
 
 [EnableIf=is_chromeos]
@@ -53,9 +52,6 @@ interface VideoCaptureService  {
 
   // Current API. Supports multiple clients per source.
   ConnectToVideoSourceProvider(pending_receiver<VideoSourceProvider> receiver);
-
-  // Binds a test-only interface for use by unit tests.
-  BindControlsForTesting(pending_receiver<TestingControls> receiver);
 
   // Notify the capture service about change of the GPU adapter used in
   // the GPU process.

@@ -16,7 +16,6 @@
 
 namespace media {
 class GpuVideoAcceleratorFactories;
-class MojoVideoEncoderMetricsProviderFactory;
 }  // namespace media
 
 namespace blink {
@@ -26,18 +25,13 @@ namespace blink {
 class PLATFORM_EXPORT RTCVideoEncoderFactory
     : public webrtc::VideoEncoderFactory {
  public:
-  RTCVideoEncoderFactory(
-      media::GpuVideoAcceleratorFactories* gpu_factories,
-      scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-          encoder_metrics_provider_factory);
+  explicit RTCVideoEncoderFactory(
+      media::GpuVideoAcceleratorFactories* gpu_factories);
   // Temporary constructor that is used to log codecs that potentially can be HW
   // accelerated regardless of the state of feature flags. Please note that this
   // constructor must only be used for the purpose of logging.
-  RTCVideoEncoderFactory(
-      media::GpuVideoAcceleratorFactories* gpu_factories,
-      scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-          encoder_metrics_provider_factory,
-      bool override_disabled_profiles);
+  RTCVideoEncoderFactory(media::GpuVideoAcceleratorFactories* gpu_factories,
+                         bool override_disabled_profiles);
   RTCVideoEncoderFactory(const RTCVideoEncoderFactory&) = delete;
   RTCVideoEncoderFactory& operator=(const RTCVideoEncoderFactory&) = delete;
   ~RTCVideoEncoderFactory() override;
@@ -59,9 +53,6 @@ class PLATFORM_EXPORT RTCVideoEncoderFactory
   void CheckAndWaitEncoderSupportStatusIfNeeded() const;
 
   raw_ptr<media::GpuVideoAcceleratorFactories> gpu_factories_;
-
-  scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-      encoder_metrics_provider_factory_;
 
   GpuCodecSupportWaiter gpu_codec_support_waiter_;
 

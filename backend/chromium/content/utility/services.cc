@@ -74,7 +74,6 @@
 #if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 #include "content/common/features.h"
 #include "media/mojo/services/mojo_video_encode_accelerator_provider_factory.h"
-#include "media/mojo/services/oop_video_decoder_factory_process_service.h"  // nogncheck
 #endif
 
 #if BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
@@ -266,12 +265,6 @@ auto RunOOPArcVideoAcceleratorFactoryService(
         // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 
 #if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-auto RunOOPVideoDecoderFactoryProcessService(
-    mojo::PendingReceiver<media::mojom::VideoDecoderFactoryProcess> receiver) {
-  return std::make_unique<media::OOPVideoDecoderFactoryProcessService>(
-      std::move(receiver), ChildProcess::current()->io_task_runner());
-}
-
 auto RunVideoEncodeAcceleratorProviderFactory(
     mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProviderFactory>
         receiver) {
@@ -306,10 +299,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunStorageService);
   services.Add(RunTracing);
   services.Add(RunVideoCapture);
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  services.Add(RunOOPVideoDecoderFactoryProcessService);
-#endif
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   services.Add(RunCdmServiceBroker);

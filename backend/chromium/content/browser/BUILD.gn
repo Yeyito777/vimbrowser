@@ -1450,8 +1450,6 @@ source_set("browser") {
     "renderer_host/media/video_capture_provider.h",
     "renderer_host/media/video_capture_provider_switcher.cc",
     "renderer_host/media/video_capture_provider_switcher.h",
-    "renderer_host/media/virtual_video_capture_devices_changed_observer.cc",
-    "renderer_host/media/virtual_video_capture_devices_changed_observer.h",
     "renderer_host/mixed_content_checker.cc",
     "renderer_host/mixed_content_checker.h",
     "renderer_host/mixed_content_navigation_throttle.cc",
@@ -2099,11 +2097,6 @@ source_set("browser") {
 
   if (is_win || is_linux || is_chromeos) {
     deps += [ "//components/services/font_data:lib" ]
-  }
-
-  if (allow_oop_video_decoder) {
-    sources += [ "media/oop_video_decoder_factory.cc" ]
-    deps += [ "//media/mojo/mojom" ]
   }
 
   if (is_p2p_enabled) {

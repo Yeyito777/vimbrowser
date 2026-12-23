@@ -102,8 +102,6 @@
 #include "media/mojo/mojom/key_system_support.mojom-forward.h"
 #include "media/mojo/mojom/video_decode_stats_recorder.mojom-forward.h"
 #include "media/mojo/mojom/media_player.mojom-forward.h"
-#include "media/mojo/mojom/video_encoder_metrics_provider.mojom-forward.h"
-#include "media/mojo/services/mojo_video_encoder_metrics_provider_service.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
@@ -2109,10 +2107,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   void BindVideoDecodeStatsRecorderReceiver(
       mojo::PendingReceiver<media::mojom::VideoDecodeStatsRecorder> receiver);
-
-  void BindVideoEncoderMetricsProviderReceiver(
-      mojo::PendingReceiver<media::mojom::VideoEncoderMetricsProvider>
-          receiver);
 
   void CreateAudioInputStreamFactory(
       mojo::PendingReceiver<blink::mojom::RendererAudioInputStreamFactory>

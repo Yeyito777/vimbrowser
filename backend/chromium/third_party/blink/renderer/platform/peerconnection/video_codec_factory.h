@@ -13,7 +13,6 @@
 
 namespace media {
 class GpuVideoAcceleratorFactories;
-class MojoVideoEncoderMetricsProviderFactory;
 }
 
 namespace gfx {
@@ -25,8 +24,6 @@ namespace blink {
 PLATFORM_EXPORT std::unique_ptr<webrtc::VideoEncoderFactory>
 CreateWebrtcVideoEncoderFactory(
     media::GpuVideoAcceleratorFactories* gpu_factories,
-    scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-        encoder_metrics_provider_factory,
     StatsCollector::StoreProcessingStatsCB stats_callback);
 PLATFORM_EXPORT std::unique_ptr<webrtc::VideoDecoderFactory>
 CreateWebrtcVideoDecoderFactory(

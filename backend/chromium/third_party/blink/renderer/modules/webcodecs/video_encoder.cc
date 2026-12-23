@@ -35,13 +35,11 @@
 #include "media/base/video_encoder.h"
 #include "media/base/video_util.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/clients/mojo_video_encoder_metrics_provider.h"
 #include "media/parsers/h264_level_limits.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "media/video/offloading_video_encoder.h"
 #include "media/video/video_encode_accelerator_adapter.h"
 #include "media/video/video_encoder_fallback.h"
-#include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
@@ -694,7 +692,6 @@ std::unique_ptr<media::VideoEncoder> CreateOpenH264VideoEncoder() {
 // with a weak |this|. It's needed in to avoid a persistent reference cycle.
 media::EncoderStatus::Or<std::unique_ptr<media::VideoEncoder>>
 VideoEncoder::CreateSoftwareVideoEncoder(VideoEncoder* self,
-                                         bool fallback,
                                          media::VideoCodec codec) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(self->sequence_checker_);
   if (!self)
@@ -716,14 +713,6 @@ VideoEncoder::CreateSoftwareVideoEncoder(VideoEncoder* self,
   }
   if (!result) {
     return media::EncoderStatus::Codes::kEncoderUnsupportedCodec;
-  }
-  if (fallback) {
-    CHECK(self->encoder_metrics_provider_);
-    self->encoder_metrics_provider_->Initialize(
-        self->active_config_->profile, self->active_config_->options.frame_size,
-        /*is_hardware_encoder=*/false,
-        self->active_config_->options.scalability_mode.value_or(
-            media::SVCScalabilityMode::kL1T1));
   }
   return std::unique_ptr<media::VideoEncoder>(
       std::make_unique<media::OffloadingVideoEncoder>(std::move(result)));
@@ -750,12 +739,12 @@ VideoEncoder::CreateMediaVideoEncoder(
               ConvertToBaseOnceCallback(
                   CrossThreadBindOnce(&VideoEncoder::CreateSoftwareVideoEncoder,
                                       MakeUnwrappingCrossThreadWeakHandle(this),
-                                      /*fallback=*/true, config.codec))));
+                                      config.codec))));
     }
   }
 
   is_platform_encoder = false;
-  return CreateSoftwareVideoEncoder(this, /*fallback=*/false, config.codec);
+  return CreateSoftwareVideoEncoder(this, config.codec);
 }
 
 void VideoEncoder::ContinueConfigureAfterFlush(Request* request) {
@@ -843,9 +832,6 @@ void VideoEncoder::ContinueConfigureWithGpuFactories(
     self->blocking_request_in_progress_ = nullptr;
     self->ProcessRequests();
   };
-  if (!encoder_metrics_provider_) {
-    encoder_metrics_provider_ = CreateVideoEncoderMetricsProvider();
-  }
   if (active_config_->codec == media::VideoCodec::kAV1 &&
       active_config_->options.bitrate.value_or(media::Bitrate()).mode() ==
           media::Bitrate::Mode::kExternal) {
@@ -856,11 +842,6 @@ void VideoEncoder::ContinueConfigureWithGpuFactories(
   }
   last_decoder_config_.reset();
   first_output_after_configure_ = true;
-  encoder_metrics_provider_->Initialize(
-      active_config_->profile, active_config_->options.frame_size,
-      is_platform_encoder,
-      active_config_->options.scalability_mode.value_or(
-          media::SVCScalabilityMode::kL1T1));
   media_encoder_->Initialize(
       active_config_->profile, active_config_->options, std::move(info_cb),
       std::move(output_cb),
@@ -868,26 +849,6 @@ void VideoEncoder::ContinueConfigureWithGpuFactories(
           done_callback, MakeUnwrappingCrossThreadWeakHandle(this),
           MakeUnwrappingCrossThreadHandle(request), active_config_->codec,
           is_platform_encoder)));
-}
-
-std::unique_ptr<media::VideoEncoderMetricsProvider>
-VideoEncoder::CreateVideoEncoderMetricsProvider() const {
-  mojo::PendingRemote<media::mojom::VideoEncoderMetricsProvider>
-      video_encoder_metrics_provider;
-  LocalDOMWindow* window = DomWindow();
-  LocalFrame* local_frame = window ? window->GetFrame() : nullptr;
-  // There is no DOM frame if WebCodecs runs in a service worker.
-  if (local_frame) {
-    local_frame->GetBrowserInterfaceBroker().GetInterface(
-        video_encoder_metrics_provider.InitWithNewPipeAndPassReceiver());
-  } else {
-    Platform::Current()->GetBrowserInterfaceBroker()->GetInterface(
-        video_encoder_metrics_provider.InitWithNewPipeAndPassReceiver());
-  }
-  return base::MakeRefCounted<media::MojoVideoEncoderMetricsProviderFactory>(
-             media::mojom::VideoEncoderUseCase::kWebCodecs,
-             std::move(video_encoder_metrics_provider))
-      ->CreateVideoEncoderMetricsProvider();
 }
 
 bool VideoEncoder::CanReconfigure(ParsedConfig& original_config,
@@ -923,14 +884,6 @@ void VideoEncoder::ReportError(const char* error_message,
                                bool is_error_message_from_software_codec) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(!status.is_ok());
-
-  // ReportError() can be called before |encoder_metrics_provider_| is created
-  // in media::VideoEncoder::Initialize() (e.g. there is no available
-  // media::VideoEncoder). Since the case is about webrtc::VideoEncoder failure,
-  // we don't record it.
-  if (encoder_metrics_provider_) {
-    encoder_metrics_provider_->SetError(status);
-  }
 
   DOMException* error = nullptr;
   if (status.code() == media::EncoderStatus::Codes::kOutOfPlatformEncoders) {
@@ -1416,15 +1369,6 @@ void VideoEncoder::ProcessReconfigure(Request* request) {
         MakeUnwrappingCrossThreadHandle(self->active_config_.Get()),
         self->reset_count_));
 
-    if (!self->encoder_metrics_provider_) {
-      self->encoder_metrics_provider_ =
-          self->CreateVideoEncoderMetricsProvider();
-    }
-    self->encoder_metrics_provider_->Initialize(
-        self->active_config_->profile, self->active_config_->options.frame_size,
-        is_platform_encoder,
-        self->active_config_->options.scalability_mode.value_or(
-            media::SVCScalabilityMode::kL1T1));
     self->first_output_after_configure_ = true;
     self->media_encoder_->ChangeOptions(
         self->active_config_->options, std::move(output_cb),
@@ -1600,7 +1544,6 @@ void VideoEncoder::CallOutputCallback(
     last_decoder_config_ = current_decoder_config;
   }
 
-  encoder_metrics_provider_->IncrementEncodedFrameCount();
   TRACE_EVENT_BEGIN1(kCategory, GetTraceNames()->output.c_str(), "timestamp",
                      chunk->timestamp());
 

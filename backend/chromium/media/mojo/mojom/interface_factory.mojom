@@ -11,43 +11,13 @@ import "media/mojo/mojom/content_decryption_module.mojom";
 import "media/mojo/mojom/media_types.mojom";
 import "media/mojo/mojom/video_decoder.mojom";
 
-// A disconnection of this interface can be interpreted as the
-// VideoDecoder implementation created by
-// InterfaceFactory.CreateVideoDecoderWithTracker() having been destroyed
-// (or never bound in the first place).
-//
-// This interface is intended to be implemented by the browser process and used
-// by the video decoder processes.
-[EnableIf=allow_oop_video_decoder]
-interface VideoDecoderTracker {};
-
 // A factory for creating media mojo interfaces. Renderers can only access
 // ContentDecryptionModules created with the same factory.
 interface InterfaceFactory {
   CreateAudioDecoder(pending_receiver<AudioDecoder> audio_decoder);
 
-  // Creates a VideoDecoder (|video_decoder|). If |dst_video_decoder| is
-  // provided and supported by the implementation, VideoDecoder calls on
-  // |video_decoder| should be forwarded to |dst_video_decoder|. This is
-  // intended to be used for out-of-process video decoding in which
-  // the GPU process acts a proxy between a renderer and a video decoder process
-  // so that it can create a gpu::Mailbox for each decoded frame. As such, only
-  // the GPU process should be provided with a valid |dst_video_decoder|.
-  CreateVideoDecoder(
-      pending_receiver<VideoDecoder> video_decoder,
-      pending_remote<media.mojom.VideoDecoder>? dst_video_decoder);
-
-  // Creates a VideoDecoder and should be called by the browser process.
-  // If |tracker| is provided, the caller can handle its disconnection in order
-  // to know when the VideoDecoder implementation is destroyed. Note that
-  // |tracker| may get disconnected without ever creating a VideoDecoder
-  // implementation instance, e.g., if an error occurs that prevents |receiver|
-  // from being bound to an implementation. This method is intended to be used
-  // only for OOP-VD.
-  [EnableIf=allow_oop_video_decoder]
-  CreateVideoDecoderWithTracker(
-      pending_receiver<VideoDecoder> receiver,
-      pending_remote<VideoDecoderTracker>? tracker);
+  // Creates a VideoDecoder bound to a given receiver.
+  CreateVideoDecoder(pending_receiver<VideoDecoder> video_decoder);
 
   // Creates an AudioEncoder bound to a given receiver.
   CreateAudioEncoder(pending_receiver<AudioEncoder> audio_encoder);

@@ -8,7 +8,6 @@
 
 #include "base/numerics/safe_conversions.h"
 #include "media/base/decoder_buffer.h"
-#include "media/base/video_encoder_metrics_provider.h"
 #include "media/base/video_frame.h"
 #include "media/media_buildflags.h"
 #include "media/video/alpha_video_encoder_wrapper.h"
@@ -100,7 +99,6 @@ void MediaRecorderEncoderWrapper::EnterErrorState(media::EncoderStatus status) {
     return;
   }
 
-  metrics_provider_->SetError(status);
   state_ = State::kInError;
   pending_encode_tasks_ = {};
   params_in_encode_ = {};
@@ -159,8 +157,6 @@ void MediaRecorderEncoderWrapper::CreateAndInitialize(
   // MediaRecorderEncoderWrapper doesn't require an encoder to post a callback
   // because a given |on_encoded_video_cb_| already hops a thread.
   encoder_->DisablePostedCallbacks();
-  metrics_provider_->Initialize(profile_, options_.frame_size,
-                                is_hardware_encoder_);
   encoder_->Initialize(
       profile_, options_,
       blink::BindRepeating(&MediaRecorderEncoderWrapper::OnVideoEncoderInfo,
@@ -260,8 +256,6 @@ void MediaRecorderEncoderWrapper::OutputEncodeData(
     CHECK(!on_error_cb_);
     return;
   }
-
-  metrics_provider_->IncrementEncodedFrameCount();
 
   // TODO(crbug.com/1330919): Check OutputEncodeData() in the same order as
   // Encode().

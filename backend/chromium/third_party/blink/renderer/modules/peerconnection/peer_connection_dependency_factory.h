@@ -33,7 +33,6 @@ class WaitableEvent;
 
 namespace media {
 class GpuVideoAcceleratorFactories;
-class MojoVideoEncoderMetricsProviderFactory;
 }
 
 namespace gfx {
@@ -205,8 +204,6 @@ class MODULES_EXPORT PeerConnectionDependencyFactory
   void InitializeSignalingThread(
       const gfx::ColorSpace& render_color_space,
       media::GpuVideoAcceleratorFactories* gpu_factories,
-      scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-          video_encoder_metrics_provider_factory,
       base::WaitableEvent* event);
 
   void CreateIpcNetworkManagerOnNetworkThread(

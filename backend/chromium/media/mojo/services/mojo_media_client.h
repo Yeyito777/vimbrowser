@@ -67,29 +67,13 @@ class MEDIA_MOJO_EXPORT MojoMediaClient {
 
   virtual VideoDecoderType GetDecoderImplementationType();
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  // Ensures that the video decoder supported configurations are known. When
-  // they are, |cb| is called with a PendingRemote that corresponds to the same
-  // connection as |oop_video_decoder| (which may be |oop_video_decoder|
-  // itself). |oop_video_decoder| may be used internally to query the supported
-  // configurations of an out-of-process video decoder.
-  //
-  // |cb| is called with |oop_video_decoder| before NotifyDecoderSupportKnown()
-  // returns if the supported configurations are already known.
-  //
-  // |cb| is always called on the same sequence as NotifyDecoderSupportKnown().
-  virtual void NotifyDecoderSupportKnown(
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-      base::OnceCallback<void(mojo::PendingRemote<mojom::VideoDecoder>)> cb);
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   virtual std::unique_ptr<VideoDecoder> CreateVideoDecoder(
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       MediaLog* media_log,
       mojom::CommandBufferIdPtr command_buffer_id,
       RequestOverlayInfoCB request_overlay_info_cb,
-      const gfx::ColorSpace& target_color_space,
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder);
+      const gfx::ColorSpace& target_color_space);
 
   // Returns the CdmFactory to be used by MojoCdmService. |frame_interfaces|
   // can be used to request interfaces provided remotely by the host. It may

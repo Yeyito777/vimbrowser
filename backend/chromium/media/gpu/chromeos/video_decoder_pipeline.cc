@@ -30,7 +30,6 @@
 #include "media/gpu/chromeos/image_processor.h"
 #include "media/gpu/chromeos/image_processor_factory.h"
 #include "media/gpu/chromeos/native_pixmap_frame_resource.h"
-#include "media/gpu/chromeos/oop_video_decoder.h"
 #include "media/gpu/chromeos/platform_video_frame_pool.h"
 #include "media/gpu/chromeos/registered_frame_converter.h"
 #include "media/gpu/chromeos/video_frame_resource.h"
@@ -109,17 +108,12 @@ size_t EstimateRequiredRendererPipelineBuffers(bool low_delay,
   }
 }
 
-scoped_refptr<base::SequencedTaskRunner> GetDecoderTaskRunner(
-    bool in_video_decoder_process) {
+scoped_refptr<base::SequencedTaskRunner> CreateDecoderTaskRunner() {
   // Note that the decoder thread is created with base::MayBlock(). This is
   // because the underlying |decoder_| may need to allocate a dummy buffer
   // to discover the most native modifier accepted by the hardware video
   // decoder; this in turn may need to open the render node, and this is the
   // operation that may block.
-  if (in_video_decoder_process) {
-    return base::ThreadPool::CreateSequencedTaskRunner(
-        {base::TaskPriority::USER_VISIBLE, base::MayBlock()});
-  }
   return base::ThreadPool::CreateSingleThreadTaskRunner(
       {base::WithBaseSyncPrimitives(), base::TaskPriority::USER_VISIBLE,
        base::MayBlock()},
@@ -217,34 +211,24 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::Create(
     std::unique_ptr<DmabufVideoFramePool> frame_pool,
     std::unique_ptr<FrameResourceConverter> frame_converter,
     std::vector<Fourcc> renderable_fourccs,
-    std::unique_ptr<MediaLog> media_log,
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-    bool in_video_decoder_process) {
+    std::unique_ptr<MediaLog> media_log) {
   DCHECK(client_task_runner);
+  DCHECK(frame_pool);
   DCHECK(!renderable_fourccs.empty());
 
   CreateDecoderFunctionCB create_decoder_function_cb;
-  bool uses_oop_video_decoder = false;
-  if (oop_video_decoder) {
-    DCHECK(!frame_pool);
-    create_decoder_function_cb =
-        base::BindOnce(&OOPVideoDecoder::Create, std::move(oop_video_decoder));
-    uses_oop_video_decoder = true;
-  } else {
-    DCHECK(frame_pool);
 #if BUILDFLAG(USE_VAAPI)
-    create_decoder_function_cb = base::BindOnce(&VaapiVideoDecoder::Create);
+  create_decoder_function_cb = base::BindOnce(&VaapiVideoDecoder::Create);
 #elif BUILDFLAG(USE_V4L2_CODEC)
-    if (IsV4L2DecoderStateful()) {
-      create_decoder_function_cb =
-          base::BindOnce(&V4L2StatefulVideoDecoder::Create);
-    } else {
-      create_decoder_function_cb = base::BindOnce(&V4L2VideoDecoder::Create);
-    }
-#else
-    return nullptr;
-#endif
+  if (IsV4L2DecoderStateful()) {
+    create_decoder_function_cb =
+        base::BindOnce(&V4L2StatefulVideoDecoder::Create);
+  } else {
+    create_decoder_function_cb = base::BindOnce(&V4L2VideoDecoder::Create);
   }
+#else
+  return nullptr;
+#endif
 
   std::unique_ptr<DecoderReservation> decoder_reservation =
       DecoderReservation::Take(GetMaxNumDecoderInstances(workarounds));
@@ -256,8 +240,7 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::Create(
       std::move(decoder_reservation), workarounds,
       std::move(client_task_runner), std::move(frame_pool),
       std::move(frame_converter), std::move(renderable_fourccs),
-      std::move(media_log), std::move(create_decoder_function_cb),
-      uses_oop_video_decoder, in_video_decoder_process);
+      std::move(media_log), std::move(create_decoder_function_cb));
   return std::make_unique<AsyncDestroyVideoDecoder<VideoDecoderPipeline>>(
       base::WrapUnique(pipeline));
 }
@@ -293,10 +276,7 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::CreateForARC(
       std::move(client_task_runner), std::move(frame_pool),
       RegisteredFrameConverter::Create(base::MakeRefCounted<FrameRegistry>()),
       std::move(renderable_fourccs), std::move(media_log),
-      std::move(create_decoder_function_cb),
-      /*uses_oop_video_decoder=*/false,
-      // TODO(b/195769334): Set this properly once OOP-VD is enabled for ARC.
-      /*in_video_decoder_process=*/false);
+      std::move(create_decoder_function_cb));
   return std::make_unique<AsyncDestroyVideoDecoder<VideoDecoderPipeline>>(
       base::WrapUnique(pipeline));
 }
@@ -329,8 +309,7 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::CreateForTesting(
       std::move(client_task_runner), std::make_unique<PlatformVideoFramePool>(),
       std::move(frame_converter),
       VideoDecoderPipeline::DefaultPreferredRenderableFourccs(),
-      std::move(media_log), std::move(create_decoder_function_cb),
-      /*uses_oop_video_decoder=*/false, /*in_video_decoder_process=*/true);
+      std::move(media_log), std::move(create_decoder_function_cb));
 
   if (ignore_resolution_changes_to_smaller_for_testing)
     pipeline->ignore_resolution_changes_to_smaller_for_testing_ = true;
@@ -352,27 +331,12 @@ std::vector<Fourcc> VideoDecoderPipeline::DefaultPreferredRenderableFourccs() {
 }
 
 // static
-void VideoDecoderPipeline::NotifySupportKnown(
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-    base::OnceCallback<void(mojo::PendingRemote<mojom::VideoDecoder>)> cb) {
-  if (oop_video_decoder) {
-    OOPVideoDecoder::NotifySupportKnown(std::move(oop_video_decoder),
-                                        std::move(cb));
-    return;
-  }
-  std::move(cb).Run(std::move(oop_video_decoder));
-}
-
-// static
 std::optional<SupportedVideoDecoderConfigs>
 VideoDecoderPipeline::GetSupportedConfigs(
     VideoDecoderType decoder_type,
     const gpu::GpuDriverBugWorkarounds& workarounds) {
   std::optional<SupportedVideoDecoderConfigs> configs;
   switch (decoder_type) {
-    case VideoDecoderType::kOutOfProcess:
-      configs = OOPVideoDecoder::GetSupportedConfigs();
-      break;
 #if BUILDFLAG(USE_VAAPI)
     case VideoDecoderType::kVaapi:
       configs = VaapiVideoDecoder::GetSupportedConfigs();
@@ -442,36 +406,27 @@ VideoDecoderPipeline::VideoDecoderPipeline(
     std::unique_ptr<FrameResourceConverter> frame_converter,
     std::vector<Fourcc> renderable_fourccs,
     std::unique_ptr<MediaLog> media_log,
-    CreateDecoderFunctionCB create_decoder_function_cb,
-    bool uses_oop_video_decoder,
-    bool in_video_decoder_process)
+    CreateDecoderFunctionCB create_decoder_function_cb)
     : decoder_reservation_(std::move(decoder_reservation)),
       gpu_workarounds_(gpu_workarounds),
       client_task_runner_(std::move(client_task_runner)),
-      decoder_task_runner_(
-          uses_oop_video_decoder
-              ? client_task_runner_
-              : GetDecoderTaskRunner(in_video_decoder_process)),
+      decoder_task_runner_(CreateDecoderTaskRunner()),
       main_frame_pool_(std::move(frame_pool)),
       frame_converter_(std::move(frame_converter)),
       renderable_fourccs_(std::move(renderable_fourccs)),
       media_log_(std::move(media_log)),
-      create_decoder_function_cb_(std::move(create_decoder_function_cb)),
-      oop_decoder_can_read_without_stalling_(false),
-      uses_oop_video_decoder_(uses_oop_video_decoder) {
+      create_decoder_function_cb_(std::move(create_decoder_function_cb)) {
   CHECK(decoder_reservation_);
   DCHECK_CALLED_ON_VALID_SEQUENCE(client_sequence_checker_);
   DETACH_FROM_SEQUENCE(decoder_sequence_checker_);
-  DCHECK_EQ(!main_frame_pool_, uses_oop_video_decoder_);
+  DCHECK(main_frame_pool_);
   DCHECK(client_task_runner_);
   CHECK(frame_converter_);
   DVLOGF(2);
 
   decoder_weak_this_ = decoder_weak_this_factory_.GetWeakPtr();
 
-  if (main_frame_pool_) {
-    main_frame_pool_->set_parent_task_runner(decoder_task_runner_);
-  }
+  main_frame_pool_->set_parent_task_runner(decoder_task_runner_);
   frame_converter_->Initialize(
       decoder_task_runner_,
       base::BindRepeating(&VideoDecoderPipeline::OnFrameConverted,
@@ -515,10 +470,6 @@ VideoDecoderType VideoDecoderPipeline::GetDecoderType() const {
   // only be accessed on |decoder_sequence_checker_|: this method is supposed
   // to be synchronous.
 
-  if (uses_oop_video_decoder_) {
-    return VideoDecoderType::kOutOfProcess;
-  }
-
 #if BUILDFLAG(USE_VAAPI)
   return VideoDecoderType::kVaapi;
 #elif BUILDFLAG(USE_V4L2_CODEC)
@@ -553,11 +504,6 @@ bool VideoDecoderPipeline::NeedsBitstreamConversion() const {
 
 bool VideoDecoderPipeline::CanReadWithoutStalling() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(client_sequence_checker_);
-
-  if (uses_oop_video_decoder_) {
-    return oop_decoder_can_read_without_stalling_.load(
-        std::memory_order_seq_cst);
-  }
 
   // TODO(mcasas): also query |decoder_|.
   return main_frame_pool_ && !main_frame_pool_->IsExhausted();
@@ -666,36 +612,21 @@ void VideoDecoderPipeline::InitializeTask(const VideoDecoderConfig& config,
   }
 
   if (frame_converter_->UsesGetOriginalFrameCB()) {
-    FrameResourceConverter::GetOriginalFrameCB get_original_frame_cb;
+    CHECK(main_frame_pool_);
+    PlatformVideoFramePool* platform_video_frame_pool =
+        main_frame_pool_->AsPlatformVideoFramePool();
+    // The only |frame_converter_| that needs the GetOriginalFrameCB callback
+    // is the MailboxVideoFrameConverter. When it is used, the
+    // |main_frame_pool_| should always be a PlatformVideoFramePool.
+    CHECK(platform_video_frame_pool);
 
-    if (uses_oop_video_decoder_) {
-      // Note: base::Unretained() is safe because either a) |decoder_| outlives
-      // the |frame_converter_| or b) we call
-      // |frame_converter_|->set_get_original_frame_cb() with a null
-      // GetOriginalFrameCB before destroying |decoder_|.
-      get_original_frame_cb = base::BindRepeating(
-          &OOPVideoDecoder::GetOriginalFrame,
-          base::Unretained(static_cast<OOPVideoDecoder*>(decoder_.get())));
-    } else {
-      CHECK(main_frame_pool_);
-      PlatformVideoFramePool* platform_video_frame_pool =
-          main_frame_pool_->AsPlatformVideoFramePool();
-      // The only |frame_converter_| that needs the GetOriginalFrameCB callback
-      // is the MailboxVideoFrameConverter. When it is used, the
-      // |main_frame_pool_| should always be a PlatformVideoFramePool.
-      CHECK(platform_video_frame_pool);
-
-      // Note: base::Unretained() is safe because either a) the
-      // |main_frame_pool_| outlives |frame_converter_| or b) we call
-      // |frame_converter_|->set_get_original_frame_cb() with a null
-      // GetOriginalFrameCB before destroying |main_frame_pool_|.
-      get_original_frame_cb =
-          base::BindRepeating(&PlatformVideoFramePool::GetOriginalFrame,
-                              base::Unretained(platform_video_frame_pool));
-    }
-
+    // Note: base::Unretained() is safe because either a) the
+    // |main_frame_pool_| outlives |frame_converter_| or b) we call
+    // |frame_converter_|->set_get_original_frame_cb() with a null
+    // GetOriginalFrameCB before destroying |main_frame_pool_|.
     frame_converter_->set_get_original_frame_cb(
-        std::move(get_original_frame_cb));
+        base::BindRepeating(&PlatformVideoFramePool::GetOriginalFrame,
+                            base::Unretained(platform_video_frame_pool)));
   }
 
   estimated_num_buffers_for_renderer_ =
@@ -851,12 +782,6 @@ void VideoDecoderPipeline::OnFrameDecoded(scoped_refptr<FrameResource> frame) {
   DVLOGF(4);
   TRACE_EVENT1("media,gpu", "VideoDecoderPipeline::OnFrameDecoded", "timestamp",
                (frame ? frame->timestamp().InMicroseconds() : 0));
-
-
-  if (uses_oop_video_decoder_) {
-    oop_decoder_can_read_without_stalling_.store(
-        decoder_->CanReadWithoutStalling(), std::memory_order_seq_cst);
-  }
 
   if (image_processor_) {
     image_processor_->Process(
@@ -1031,7 +956,6 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
   // is the largest amount of reference frames seen, on an ITU-T H.264 test
   // vector (CAPCM*1_Sand_E.h264).
   CHECK_LE(num_codec_reference_frames, 32u);
-  CHECK(!uses_oop_video_decoder_);
 
   if (candidates.empty())
     return CroStatus::Codes::kNoDecoderOutputFormatCandidates;

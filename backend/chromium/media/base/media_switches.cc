@@ -887,21 +887,6 @@ BASE_FEATURE(kAllowClearDolbyVisionInMseWhenPlatformEncryptedDvEnabled,
 #endif
 
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-// Spawn utility processes to perform hardware decode acceleration on behalf of
-// renderer processes (instead of using the GPU process). The GPU process will
-// still be used as a proxy between renderers and utility processes (see
-// go/oop-vd-dd).
-BASE_FEATURE(kUseOutOfProcessVideoDecoding,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-// Use shared image interface to transport video frame resources.
-// TODO(crbug.com/457296322): Enable after fixing issue where SharedImages are
-// missing from the SharedImageManager.
-BASE_FEATURE(kUseSharedImageInOOPVDProcess, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 // Spawn utility processes to perform hardware encode acceleration instead of
 // using the GPU process.
@@ -1107,19 +1092,6 @@ bool IsChromeWideEchoCancellationEnabled() {
 #endif
 }
 
-BASE_FEATURE(kWebRtcAudioNeuralResidualEchoEstimation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsAudioProcessMlModelUsageEnabled() {
-  if (!media::IsChromeWideEchoCancellationEnabled()) {
-    // The feature relies on Chrome-wide echo cancellation being enabled,
-    // because that is when the audio service has processing that may use a
-    // model.
-    return false;
-  }
-  return base::FeatureList::IsEnabled(kWebRtcAudioNeuralResidualEchoEstimation);
-}
-
 #if BUILDFLAG(IS_MAC)
 namespace {
 // Enables system audio loopback capture using the macOS Screen Capture Kit
@@ -1260,12 +1232,6 @@ bool IsRestrictOwnAudioSupported() {
 #endif
 }
 
-
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-bool IsOutOfProcessVideoDecodingEnabled() {
-  return base::FeatureList::IsEnabled(kUseOutOfProcessVideoDecoding);
-}
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 // Return bitmask of audio formats supported by EDID.
 uint32_t GetPassthroughAudioFormats() {

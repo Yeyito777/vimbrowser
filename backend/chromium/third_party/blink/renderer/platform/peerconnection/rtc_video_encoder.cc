@@ -48,7 +48,6 @@
 #include "media/base/video_util.h"
 #include "media/capture/capture_switches.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/clients/mojo_video_encoder_metrics_provider.h"
 #include "media/parsers/h264_parser.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "media/video/video_encode_accelerator.h"
@@ -698,8 +697,6 @@ class RTCVideoEncoder::Impl : public media::VideoEncodeAccelerator::Client {
       media::VideoEncoderInfo,
       std::vector<webrtc::VideoFrameBuffer::Type>)>;
   Impl(media::GpuVideoAcceleratorFactories* gpu_factories,
-       scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-           encoder_metrics_provider_factory,
        webrtc::VideoCodecType video_codec_type,
        std::optional<webrtc::ScalabilityMode> scalability_mode,
        webrtc::VideoContentType video_content_type,
@@ -896,10 +893,6 @@ class RTCVideoEncoder::Impl : public media::VideoEncodeAccelerator::Client {
   // Factory for creating VEAs, shared memory buffers, etc.
   const raw_ptr<media::GpuVideoAcceleratorFactories> gpu_factories_;
 
-  scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-      encoder_metrics_provider_factory_;
-  std::unique_ptr<media::VideoEncoderMetricsProvider> encoder_metrics_provider_;
-
   // webrtc::VideoEncoder expects InitEncode() to be synchronous. Do this by
   // waiting on the |async_init_event_| when initialization completes.
   ScopedSignaledValue async_init_event_;
@@ -1034,8 +1027,6 @@ class RTCVideoEncoder::Impl : public media::VideoEncodeAccelerator::Client {
 
 RTCVideoEncoder::Impl::Impl(
     media::GpuVideoAcceleratorFactories* gpu_factories,
-    scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-        encoder_metrics_provider_factory,
     webrtc::VideoCodecType video_codec_type,
     std::optional<webrtc::ScalabilityMode> scalability_mode,
     webrtc::VideoContentType video_content_type,
@@ -1043,15 +1034,12 @@ RTCVideoEncoder::Impl::Impl(
     base::RepeatingClosure execute_software_fallback,
     base::WeakPtr<Impl>& weak_this_for_client)
     : gpu_factories_(gpu_factories),
-      encoder_metrics_provider_factory_(
-          std::move(encoder_metrics_provider_factory)),
       video_codec_type_(video_codec_type),
       scalability_mode_(scalability_mode),
       video_content_type_(video_content_type),
       update_encoder_info_callback_(std::move(update_encoder_info_callback)),
       execute_software_fallback_(std::move(execute_software_fallback)) {
   DETACH_FROM_SEQUENCE(sequence_checker_);
-  CHECK(encoder_metrics_provider_factory_);
   preferred_pixel_formats_ = {webrtc::VideoFrameBuffer::Type::kI420};
   weak_this_ = weak_this_factory_.GetWeakPtr();
   encoded_buffer_reference_holder_ =
@@ -1101,13 +1089,6 @@ void RTCVideoEncoder::Impl::CreateAndInitializeVEA(
     preferred_pixel_formats_ = {webrtc::VideoFrameBuffer::Type::kNV12};
   }
 
-  encoder_metrics_provider_ =
-      encoder_metrics_provider_factory_->CreateVideoEncoderMetricsProvider();
-  encoder_metrics_provider_->Initialize(
-      vea_config.output_profile, vea_config.input_visible_size,
-      /*is_hardware_encoder=*/true,
-      ToSVCScalabilityMode(vea_config.spatial_layers,
-                           vea_config.inter_layer_pred));
   if (auto status = video_encoder_->Initialize(
           vea_config, this, std::make_unique<media::NullMediaLog>());
       !status.is_ok()) {
@@ -1395,10 +1376,6 @@ void RTCVideoEncoder::Impl::RequestEncodingParametersChangeWithSizeChange(
   for (const auto& layer : spatial_layers) {
     init_spatial_layer_resolutions_.emplace_back(layer.width, layer.height);
   }
-  encoder_metrics_provider_->Initialize(
-      profile, input_visible_size,
-      /*is_hardware_encoder=*/true,
-      ToSVCScalabilityMode(spatial_layers, inter_layer_pred));
 
   RequestEncodingParametersChangeInternal(parameters, input_visible_size);
 
@@ -1658,11 +1635,6 @@ void RTCVideoEncoder::Impl::BitstreamBufferReady(
                        "invalid payload_size: " +
                            base::NumberToString(metadata.payload_size_bytes)});
     return;
-  }
-
-  if (metadata.end_of_picture()) {
-    CHECK(encoder_metrics_provider_);
-    encoder_metrics_provider_->IncrementEncodedFrameCount();
   }
 
   if (!rtp_timestamp.has_value() || !capture_timestamp_ms.has_value()) {
@@ -1926,11 +1898,6 @@ void RTCVideoEncoder::Impl::NotifyErrorStatus(
   LOG(ERROR) << "NotifyErrorStatus is called with code="
              << static_cast<int>(status.code())
              << ", message=" << status.message();
-  if (encoder_metrics_provider_) {
-    // |encoder_metrics_provider_| is nullptr if NotifyErrorStatus() is called
-    // before it is created in CreateAndInitializeVEA().
-    encoder_metrics_provider_->SetError(status);
-  }
   // Don't count the error multiple times.
   if (status_ != WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE) {
     RecordEncoderStatusUMA(status, video_codec_type_);
@@ -2472,17 +2439,12 @@ void RTCVideoEncoder::Impl::SetH265ParameterSetsTrackerForTesting(
 RTCVideoEncoder::RTCVideoEncoder(
     media::VideoCodecProfile profile,
     bool is_constrained_h264,
-    media::GpuVideoAcceleratorFactories* gpu_factories,
-    scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-        encoder_metrics_provider_factory)
+    media::GpuVideoAcceleratorFactories* gpu_factories)
     : profile_(profile),
       is_constrained_h264_(is_constrained_h264),
       gpu_factories_(gpu_factories),
-      encoder_metrics_provider_factory_(
-          std::move(encoder_metrics_provider_factory)),
       gpu_task_runner_(gpu_factories->GetTaskRunner()) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(webrtc_sequence_checker_);
-  CHECK(encoder_metrics_provider_factory_);
   DVLOG(1) << "RTCVideoEncoder(): profile=" << GetProfileName(profile);
 
   // The default values of EncoderInfo.
@@ -2521,12 +2483,6 @@ RTCVideoEncoder::~RTCVideoEncoder() {
   ReleaseImpl();
 
   DCHECK(!impl_);
-
-  // |encoder_metrics_provider_factory_| needs to be destroyed on the same
-  // sequence as one that destroys the VideoEncoderMetricsProviders created by
-  // it. It is gpu task runner in this case.
-  gpu_task_runner_->ReleaseSoon(FROM_HERE,
-                                std::move(encoder_metrics_provider_factory_));
 }
 
 int32_t RTCVideoEncoder::DrainEncoderAndUpdateFrameSize(
@@ -2811,8 +2767,7 @@ int32_t RTCVideoEncoder::InitEncode(
             &RTCVideoEncoder::SetError, weak_this_, ++impl_id_));
 
     impl_ = std::make_unique<Impl>(
-        gpu_factories_, encoder_metrics_provider_factory_,
-        ProfileToWebRtcVideoCodecType(profile_),
+        gpu_factories_, ProfileToWebRtcVideoCodecType(profile_),
         codec_settings_.GetScalabilityMode(), webrtc_content_type,
         update_encoder_info_callback, execute_software_fallback, weak_impl_);
   }

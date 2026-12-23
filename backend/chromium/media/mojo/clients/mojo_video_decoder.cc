@@ -202,8 +202,7 @@ void MojoVideoDecoder::InitializeRemoteDecoder(
   }
 
   remote_decoder_->Initialize(
-      config, low_delay,
-      cdm_id ? mojom::Cdm::NewCdmId(cdm_id.value()) : nullptr,
+      config, low_delay, cdm_id,
       base::BindOnce(&MojoVideoDecoder::OnInitializeDone,
                      base::Unretained(this)));
 }

@@ -26,7 +26,6 @@
 #include "media/gpu/chromeos/frame_resource_converter.h"
 #include "media/gpu/chromeos/image_processor_with_pool.h"
 #include "media/gpu/media_gpu_export.h"
-#include "media/mojo/mojom/video_decoder.mojom.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gfx/native_pixmap_handle.h"
@@ -192,9 +191,7 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
       std::unique_ptr<DmabufVideoFramePool> frame_pool,
       std::unique_ptr<FrameResourceConverter> frame_converter,
       std::vector<Fourcc> renderable_fourccs,
-      std::unique_ptr<MediaLog> media_log,
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-      bool in_video_decoder_process);
+      std::unique_ptr<MediaLog> media_log);
   // Same idea but creates a VideoDecoderPipeline instance intended to be
   // adapted or bridged to a VideoDecodeAccelerator interface, for ARC clients.
   static std::unique_ptr<VideoDecoder> CreateForARC(
@@ -211,24 +208,6 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
       bool ignore_resolution_changes_to_smaller_for_testing = false);
 
   static std::vector<Fourcc> DefaultPreferredRenderableFourccs();
-
-  // Ensures that the video decoder supported configurations are known. When
-  // they are, |cb| is called with a PendingRemote that corresponds to the same
-  // connection as |oop_video_decoder| (which may be |oop_video_decoder|
-  // itself). If |oop_video_decoder| is valid, the supported configurations are
-  // those of an out-of-process video decoder (and in this case,
-  // |oop_video_decoder| may be used internally to query those configurations).
-  // Otherwise, the supported configurations are those of an in-process,
-  // platform-specific decoder (e.g., VaapiVideoDecoder or V4L2VideoDecoder).
-  //
-  // |cb| is called with |oop_video_decoder| before NotifySupportKnown() returns
-  // if the supported configurations are already known.
-  //
-  // This method is thread- and sequence-safe. |cb| is always called on the same
-  // sequence as NotifySupportKnown().
-  static void NotifySupportKnown(
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-      base::OnceCallback<void(mojo::PendingRemote<mojom::VideoDecoder>)> cb);
 
   static std::optional<SupportedVideoDecoderConfigs> GetSupportedConfigs(
       VideoDecoderType decoder_type,
@@ -312,9 +291,7 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
       std::unique_ptr<FrameResourceConverter> frame_converter,
       std::vector<Fourcc> renderable_fourccs,
       std::unique_ptr<MediaLog> media_log,
-      CreateDecoderFunctionCB create_decoder_function_cb,
-      bool uses_oop_video_decoder,
-      bool in_video_decoder_process);
+      CreateDecoderFunctionCB create_decoder_function_cb);
 
   void InitializeTask(const VideoDecoderConfig& config,
                       bool low_delay,
@@ -467,11 +444,6 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
   bool needs_bitstream_conversion_
       GUARDED_BY_CONTEXT(client_sequence_checker_) = false;
 
-  // |oop_decoder_can_read_without_stalling_| is accessed from multiple
-  // sequences: it's set on the decoder sequence for every frame we get from the
-  // |decoder_|, and it's read on the client sequence.
-  std::atomic<bool> oop_decoder_can_read_without_stalling_;
-
   // Set to true when any unexpected error occurs.
   bool has_error_ GUARDED_BY_CONTEXT(decoder_sequence_checker_) = false;
 
@@ -484,9 +456,6 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
   // the Renderer pipeline.
   size_t estimated_num_buffers_for_renderer_ GUARDED_BY_CONTEXT(
       decoder_sequence_checker_) = limits::kMaxVideoFrames + 1;
-
-  // Set to true when the underlying |decoder_| is an OOPVideoDecoder.
-  const bool uses_oop_video_decoder_;
 
   // Set to true to bypass checks for encrypted content support for testing.
   bool allow_encrypted_content_for_testing_ = false;

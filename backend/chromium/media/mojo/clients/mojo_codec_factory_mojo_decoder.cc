@@ -49,7 +49,7 @@ MojoCodecFactoryMojoDecoder::CreateVideoDecoder(
 
   mojo::PendingRemote<media::mojom::VideoDecoder> video_decoder;
   interface_factory_->CreateVideoDecoder(
-      video_decoder.InitWithNewPipeAndPassReceiver(), /*dst_video_decoder=*/{});
+      video_decoder.InitWithNewPipeAndPassReceiver());
   return std::make_unique<media::MojoVideoDecoder>(
       media_task_runner_, gpu_factories, media_log, std::move(video_decoder),
       std::move(request_overlay_info_cb), rendering_color_space);
@@ -81,7 +81,7 @@ void MojoCodecFactoryMojoDecoder::BindOnTaskRunner(
 
   mojo::Remote<media::mojom::VideoDecoder> video_decoder;
   interface_factory_->CreateVideoDecoder(
-      video_decoder.BindNewPipeAndPassReceiver(), /*dst_video_decoder=*/{});
+      video_decoder.BindNewPipeAndPassReceiver());
   video_decoder.set_disconnect_handler(
       base::BindOnce(&MojoCodecFactoryMojoDecoder::OnDecoderSupportFailed,
                      base::Unretained(this)));

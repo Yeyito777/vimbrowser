@@ -23,7 +23,6 @@ include_rules = [
     "+media/filters/decoder_stream.h",
     "+media/filters/resolution_monitor.h",
     "+media/media_buildflags.h",
-    "+media/mojo/clients/mojo_video_encoder_metrics_provider.h",
     "+media/parsers/h264_parser.h",
     "+media/parsers/vp8_parser.h",
     "+media/parsers/vp9_parser.h",
@@ -49,8 +48,6 @@ specific_include_rules = {
 	"+gpu/command_buffer/client/test_shared_image_interface.h",
         "+media/video/mock_gpu_video_accelerator_factories.h",
         "+media/video/mock_video_encode_accelerator.h",
-        "+media/mojo/clients/mock_mojo_video_encoder_metrics_provider_factory.h",
-        "+media/mojo/clients/mojo_video_encoder_metrics_provider.h",
         "+third_party/blink/renderer/platform/testing/video_frame_utils.h",
     ],
     "resolution_monitor_unittest.cc" : [

@@ -9,15 +9,11 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/notimplemented.h"
-#include "base/notreached.h"
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "media/capture/video/fake_video_capture_device.h"
 #include "media/capture/video/video_capture_device_info.h"
-#include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/video_capture/device_media_to_mojo_adapter.h"
-#include "services/video_capture/public/mojom/producer.mojom.h"
 
 namespace {
 
@@ -104,34 +100,6 @@ void DeviceFactoryImpl::CreateDevice(const std::string& device_id,
 
 void DeviceFactoryImpl::StopDevice(const std::string device_id) {
   OnClientConnectionErrorOrClose(device_id);
-}
-
-void DeviceFactoryImpl::AddSharedMemoryVirtualDevice(
-    const media::VideoCaptureDeviceInfo& device_info,
-    mojo::PendingRemote<mojom::Producer> producer,
-    mojo::PendingReceiver<mojom::SharedMemoryVirtualDevice>
-        virtual_device_receiver) {
-  NOTIMPLEMENTED();
-}
-
-void DeviceFactoryImpl::AddTextureVirtualDevice(
-    const media::VideoCaptureDeviceInfo& device_info,
-    mojo::PendingReceiver<mojom::TextureVirtualDevice>
-        virtual_device_receiver) {
-  NOTIMPLEMENTED();
-}
-
-void DeviceFactoryImpl::AddGpuMemoryBufferVirtualDevice(
-    const media::VideoCaptureDeviceInfo& device_info,
-    mojo::PendingReceiver<mojom::GpuMemoryBufferVirtualDevice>
-        virtual_device_receiver) {
-  NOTIMPLEMENTED();
-}
-
-void DeviceFactoryImpl::RegisterVirtualDevicesChangedObserver(
-    mojo::PendingRemote<mojom::DevicesChangedObserver> observer,
-    bool raise_event_if_virtual_devices_already_present) {
-  NOTIMPLEMENTED();
 }
 
 void DeviceFactoryImpl::CreateAndAddNewDevice(

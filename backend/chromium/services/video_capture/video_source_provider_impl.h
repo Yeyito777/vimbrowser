@@ -37,18 +37,6 @@ class VideoSourceProviderImpl : public mojom::VideoSourceProvider {
   void GetVideoSource(
       const std::string& device_id,
       mojo::PendingReceiver<mojom::VideoSource> source_receiver) override;
-  void AddSharedMemoryVirtualDevice(
-      const media::VideoCaptureDeviceInfo& device_info,
-      mojo::PendingRemote<mojom::Producer> producer,
-      mojo::PendingReceiver<mojom::SharedMemoryVirtualDevice>
-          virtual_device_receiver) override;
-  void AddTextureVirtualDevice(
-      const media::VideoCaptureDeviceInfo& device_info,
-      mojo::PendingReceiver<mojom::TextureVirtualDevice>
-          virtual_device_receiver) override;
-  void RegisterVirtualDevicesChangedObserver(
-      mojo::PendingRemote<mojom::DevicesChangedObserver> observer,
-      bool raise_event_if_virtual_devices_already_present) override;
   void RegisterDevicesChangedObserver(
       mojo::PendingRemote<mojom::DevicesChangedObserver> observer) override;
   void Close(CloseCallback callback) override;

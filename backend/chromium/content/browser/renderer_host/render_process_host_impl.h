@@ -53,7 +53,6 @@
 #include "media/gpu/buildflags.h"
 #include "media/mojo/mojom/interface_factory.mojom-forward.h"
 #include "media/mojo/mojom/video_decode_perf_history.mojom-forward.h"
-#include "media/mojo/mojom/video_encoder_metrics_provider.mojom-forward.h"
 #include "media/mojo/mojom/webrtc_video_perf.mojom-forward.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
@@ -90,11 +89,6 @@
 #include "third_party/perfetto/include/perfetto/tracing/traced_proto.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
-
-
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-#include "media/mojo/mojom/interface_factory.mojom.h"
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
@@ -186,9 +180,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       public mojom::RendererHost,
       public blink::mojom::DomStorageProvider,
       public memory_instrumentation::mojom::CoordinatorConnector,
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-      public media::mojom::VideoDecoderTracker,
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
       public base::MemoryPressureListener {
  public:
   // Special depth used when there are no RenderProcessHostPriorityClients.
@@ -805,10 +796,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       mojo::PendingReceiver<blink::mojom::NotificationService> receiver)
       override;
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  void CreateOOPVideoDecoder(
-      mojo::PendingReceiver<media::mojom::VideoDecoder> receiver) override;
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 #if BUILDFLAG(IS_P2P_ENABLED)
   void BindP2PSocketManager(
@@ -817,19 +804,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       GlobalRenderFrameHostId render_frame_host_id);
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  using VideoDecoderFactoryCreationCB = base::RepeatingCallback<void(
-      mojo::PendingReceiver<media::mojom::InterfaceFactory>)>;
-  static void SetVideoDecoderFactoryCreationCBForTesting(
-      VideoDecoderFactoryCreationCB cb);
-
-  enum class VideoDecoderEvent {
-    kFactoryResetTimerStopped,
-    kAllDecodersDisconnected,
-  };
-  using VideoDecoderEventCB = base::RepeatingCallback<void(VideoDecoderEvent)>;
-  static void SetVideoDecoderEventCBForTesting(VideoDecoderEventCB cb);
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   void GetBoundInterfacesForTesting(std::vector<std::string>& out);
 
@@ -1014,9 +988,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       mojo::PendingAssociatedReceiver<mojom::RendererHost> receiver);
   void BindMediaInterfaceProxy(
       mojo::PendingReceiver<media::mojom::InterfaceFactory> receiver);
-  void BindVideoEncoderMetricsProvider(
-      mojo::PendingReceiver<media::mojom::VideoEncoderMetricsProvider>
-          receiver);
   void BindAecDumpManager(
       mojo::PendingReceiver<blink::mojom::AecDumpManager> receiver);
   void CreateMediaLogRecordHost(
@@ -1185,11 +1156,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // |shutdown_delay_ref_count_|, and |pending_reuse_ref_count_| are all zero.
   bool AreAllRefCountsZero();
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  void OnVideoDecoderDisconnected();
-
-  void ResetVideoDecoderFactory();
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   // The callback for handling the prerender state change of each
   // RFH in the process. The prerender state of all the RFHs in
@@ -1380,24 +1346,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // RenderProcessHost. This is destroyed early in ResetIPC() method.
   std::unique_ptr<PermissionServiceContext> permission_service_context_;
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  // Connection to the InterfaceFactory that lives in a utility
-  // process. This is only used for out-of-process video decoding.
-  mojo::Remote<media::mojom::InterfaceFactory> video_decoder_factory_remote_;
-
-  // Using |video_decoder_trackers_|, we track the VideoDecoders
-  // that have been created using |video_decoder_factory_remote_|. That way, we
-  // know when the remote VideoDecoder dies.
-  mojo::ReceiverSet<media::mojom::VideoDecoderTracker> video_decoder_trackers_;
-
-  // |video_decoder_factory_reset_timer_| allows us to delay the reset() of
-  // |video_decoder_factory_remote_|: after all VideoDecoders have disconnected,
-  // we wait for the timer to trigger, and if no request comes in to create a
-  // VideoDecoder before that, we reset the |video_decoder_factory_remote_|
-  // which should cause the destruction of the remote video decoder utility
-  // process.
-  base::OneShotTimer video_decoder_factory_reset_timer_;
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   // The tracing config memory region. The memory region is allocated by the
   // process host (this object) but ownership is shared with the child process
@@ -1419,11 +1367,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   std::unique_ptr<FileSystemManagerImpl, BrowserThread::DeleteOnIOThread>
       file_system_manager_impl_;
   std::unique_ptr<viz::GpuClient> gpu_client_;
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  std::unique_ptr<viz::GpuClient, base::OnTaskRunnerDeleter>
-      oop_video_decoder_gpu_client_{nullptr,
-                                    base::OnTaskRunnerDeleter(nullptr)};
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   std::unique_ptr<EmbeddedFrameSinkProviderImpl> embedded_frame_sink_provider_;
   mojo::Remote<mojom::ChildProcess> child_process_;
