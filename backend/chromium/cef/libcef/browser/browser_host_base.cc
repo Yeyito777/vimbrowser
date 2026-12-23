@@ -199,9 +199,13 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::CreateInternal(
     auto navigation_lock = browser_info->CreateNavigationLock();
     browser->OnAfterCreated();
   }
-  if (popup_view && opener->platform_delegate_) {
+  // The client may close either browser from these callbacks.
+  if (popup_view && opener->platform_delegate_ && browser->platform_delegate_) {
     opener->platform_delegate_->PopupBrowserCreated(
         browser->platform_delegate(), browser.get(), is_devtools_popup);
+  }
+  if (!browser->platform_delegate_) {
+    return nullptr;
   }
   browser->platform_delegate_->NotifyBrowserCreated();
 
@@ -481,6 +485,10 @@ void CefBrowserHostBase::DestroyBrowser() {
 
 void CefBrowserHostBase::CloseBrowser(bool force_close) {
   if (CEF_CURRENTLY_ON_UIT()) {
+    if (destruction_state_ == DESTRUCTION_STATE_COMPLETED) {
+      return;
+    }
+
     // Exit early if a close attempt is already pending and this method is
     // called again from somewhere other than WindowDestroyed().
     if (destruction_state_ >= DESTRUCTION_STATE_PENDING &&
@@ -584,18 +592,17 @@ void CefBrowserHostBase::SendCaptureLostEvent() {
 
 void CefBrowserHostBase::WindowDestroyed() {
   CEF_REQUIRE_UIT();
-  DCHECK(!window_destroyed_);
+  // A view reports its removal from the window and then its own destruction.
+  // The browser can outlive both while a popup waits for its page.
+  if (window_destroyed_) {
+    return;
+  }
   window_destroyed_ = true;
 
   // Destroy objects that may reference the window.
   menu_manager_.reset(nullptr);
 
   CloseBrowser(true);
-}
-
-bool CefBrowserHostBase::WillBeDestroyed() const {
-  CEF_REQUIRE_UIT();
-  return destruction_state_ >= DESTRUCTION_STATE_ACCEPTED;
 }
 
 void CefBrowserHostBase::CancelContextMenu() {
