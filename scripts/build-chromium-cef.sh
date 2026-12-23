@@ -96,11 +96,16 @@ use_cups=false
 use_dawn=false
 skia_use_dawn=false
 EOF
-    # Build only the string packs that slim-cef-runtime.sh keeps.
-    if [[ "${VIMBROWSER_PRUNE_LOCALES:-1}" == 1 ]]; then
-      local locale keep=${VIMBROWSER_KEEP_LOCALES:-en-US,en-GB} packs='"en-US"'
-      for locale in ${keep//,/ }; do
-        [[ "${locale}" == en-US ]] || packs+=", \"${locale}\""
+    # Build only the string packs that slim-cef-runtime.sh keeps. GN rejects a
+    # second value for a list, so leave it out if GN_DEFINES has its own.
+    if [[ "${VIMBROWSER_PRUNE_LOCALES:-1}" == 1 &&
+          "${GN_DEFINES:-}" != *only_pak_locales* ]]; then
+      local locale locales packs='"en-US"'
+      IFS=',' read -ra locales <<<"${VIMBROWSER_KEEP_LOCALES:-en-US,en-GB}"
+      for locale in "${locales[@]}"; do
+        locale=${locale//[[:space:]]/}
+        [[ -z "${locale}" || "${packs}" == *"\"${locale}\""* ]] ||
+          packs+=", \"${locale}\""
       done
       printf 'only_pak_locales=[%s]\n' "${packs}"
     fi
