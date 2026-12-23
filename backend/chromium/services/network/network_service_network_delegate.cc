@@ -102,12 +102,6 @@ int NetworkServiceNetworkDelegate::OnBeforeURLRequest(
 
   MaybeTruncateReferrer(request, *effective_url);
 
-  NetworkService* network_service = network_context_->network_service();
-  if (network_service) {
-    network_service->NotifyNetworkRequestWithAnnotation(
-        request->traffic_annotation());
-  }
-
   return net::OK;
 }
 

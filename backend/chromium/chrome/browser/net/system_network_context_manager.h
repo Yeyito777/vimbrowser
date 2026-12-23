@@ -30,7 +30,6 @@
 #include "services/network/public/mojom/ssl_config.mojom-forward.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 
-class NetworkAnnotationMonitor;
 class PrefRegistrySimple;
 class PrefService;
 
