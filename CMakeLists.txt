@@ -238,8 +238,10 @@ if(OS_MAC)
 
     add_dependencies(vimbrowser "${_helper_target}")
     # A helper-only edit must also copy and sign the nested bundle again.
+    # Name the shared object, not the helper: make reads "Helper (GPU)" as an
+    # archive member.
     set_property(TARGET vimbrowser APPEND PROPERTY LINK_DEPENDS
-      "$<TARGET_FILE:${_helper_target}>" "${_helper_info_plist}"
+      "$<TARGET_OBJECTS:vimbrowser_helper_main>" "${_helper_info_plist}"
     )
 
     add_custom_command(
