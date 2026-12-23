@@ -399,7 +399,7 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
     return;
   }
 
-  // CorsURLLoader repeats this check for each redirect.
+  // CorsURLLoader and URLLoader repeat this check for each redirect.
   if (block_trackers_ && IsTrackerRequest(resource_request.url,
                                           resource_request.resource_type)) {
     mojo::Remote<mojom::URLLoaderClient>(std::move(client))

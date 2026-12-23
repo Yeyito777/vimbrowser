@@ -107,6 +107,7 @@
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/sri_message_signatures.h"
 #include "services/network/public/cpp/synthetic_response_util.h"
+#include "services/network/public/cpp/tracker_list.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
@@ -776,6 +777,15 @@ void URLLoader::FollowRedirect(
     const std::optional<GURL>& new_url) {
   if (!deferred_redirect_url_) {
     NOTREACHED();
+  }
+
+  // CorsURLLoader checks redirects itself, but it isn't used by every factory.
+  if (factory_params_->block_trackers &&
+      IsTrackerRequest(new_url ? *new_url : *deferred_redirect_url_,
+                       resource_type_)) {
+    NotifyCompleted(net::ERR_ABORTED);
+    // |this| may have been deleted.
+    return;
   }
 
   // Note: There are some ordering dependencies here.
