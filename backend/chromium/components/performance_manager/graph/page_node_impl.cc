@@ -7,13 +7,11 @@
 #include <memory>
 #include <utility>
 
-#include "base/byte_size.h"
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/no_destructor.h"
 #include "base/strings/strcat.h"
-#include "base/time/default_tick_clock.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/unguessable_token.h"
 #include "components/performance_manager/graph/frame_node_impl.h"
@@ -22,7 +20,6 @@
 #include "components/performance_manager/graph/process_node_impl.h"
 #include "components/performance_manager/public/graph/graph_operations.h"
 #include "components/performance_manager/public/render_frame_host_proxy.h"
-#include "components/performance_manager/public/resource_attribution/page_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
@@ -83,12 +80,10 @@ perfetto::StaticString PageNodeVisibilityToString(const bool& is_visible) {
 PageNodeImpl::PageNodeImpl(base::WeakPtr<content::WebContents> web_contents,
                            const std::string& browser_context_id,
                            const GURL& visible_url,
-                           PagePropertyFlags initial_properties,
-                           base::TimeTicks visibility_change_time)
+                           PagePropertyFlags initial_properties)
     : web_contents_(std::move(web_contents)),
       tracing_track_(CreatePageNodeTrack(page_token_.value())),
       loading_track_("Loading", 0, *tracing_track_),
-      visibility_change_time_(visibility_change_time),
       main_frame_url_(visible_url),
       browser_context_id_(browser_context_id),
       is_focused_(false,
@@ -100,10 +95,6 @@ PageNodeImpl::PageNodeImpl(base::WeakPtr<content::WebContents> web_contents,
       is_audible_(initial_properties.Has(PagePropertyFlag::kIsAudible),
                   perfetto::NamedTrack("IsAudible", 0, *tracing_track_),
                   YesNoStateToString),
-      has_picture_in_picture_(
-          initial_properties.Has(PagePropertyFlag::kHasPictureInPicture)),
-      is_off_the_record_(
-          initial_properties.Has(PagePropertyFlag::kIsOffTheRecord)),
       loading_state_(LoadingState::kLoadingNotStarted,
                      loading_track_,
                      PageNodeLoadingStateToString) {
@@ -113,9 +104,6 @@ PageNodeImpl::PageNodeImpl(base::WeakPtr<content::WebContents> web_contents,
   // if no issues are found with this CHECK.
   CHECK(main_frame_url_.value().is_empty());
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (is_audible_.value()) {
-    audible_change_time_ = base::TimeTicks::Now();
-  }
 }
 
 PageNodeImpl::~PageNodeImpl() {
@@ -127,11 +115,6 @@ PageNodeImpl::~PageNodeImpl() {
 const std::string& PageNodeImpl::GetBrowserContextID() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return browser_context_id_;
-}
-
-resource_attribution::PageContext PageNodeImpl::GetResourceContext() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resource_attribution::PageContext::FromPageNode(this);
 }
 
 PageType PageNodeImpl::GetType() const {
@@ -149,9 +132,9 @@ bool PageNodeImpl::IsVisible() const {
   return is_visible_.value();
 }
 
-base::TimeTicks PageNodeImpl::GetLastVisibilityChangeTime() const {
+bool PageNodeImpl::IsBeingMirrored() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return visibility_change_time_;
+  return is_being_mirrored_.value();
 }
 
 bool PageNodeImpl::IsAudible() const {
@@ -159,81 +142,9 @@ bool PageNodeImpl::IsAudible() const {
   return is_audible_.value();
 }
 
-std::optional<base::TimeDelta> PageNodeImpl::GetTimeSinceLastAudibleChange()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (audible_change_time_.has_value()) {
-    return base::TimeTicks::Now() - audible_change_time_.value();
-  }
-  return std::nullopt;
-}
-
-bool PageNodeImpl::HasPictureInPicture() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return has_picture_in_picture_.value();
-}
-
-bool PageNodeImpl::HasFreezingOriginTrialOptOut() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return has_freezing_origin_trial_opt_out_.value();
-}
-
-bool PageNodeImpl::IsOffTheRecord() const {
-  return is_off_the_record_;
-}
-
 PageNode::LoadingState PageNodeImpl::GetLoadingState() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return loading_state_.value();
-}
-
-ukm::SourceId PageNodeImpl::GetUkmSourceID() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return ukm_source_id_.value();
-}
-
-PageNodeImpl::LifecycleState PageNodeImpl::GetLifecycleState() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return lifecycle_state_.value();
-}
-
-bool PageNodeImpl::IsHoldingWebLock() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return is_holding_weblock_.value();
-}
-
-bool PageNodeImpl::IsHoldingBlockingIndexedDBLock() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return is_holding_blocking_indexeddb_lock_.value();
-}
-
-bool PageNodeImpl::UsesWebRTC() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return uses_web_rtc_.value();
-}
-
-int64_t PageNodeImpl::GetNavigationID() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return navigation_id_;
-}
-
-const std::string& PageNodeImpl::GetContentsMimeType() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return contents_mime_type_;
-}
-
-std::optional<blink::mojom::PermissionStatus>
-PageNodeImpl::GetNotificationPermissionStatus() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return notification_permission_status_.value();
-}
-
-base::TimeDelta PageNodeImpl::GetTimeSinceLastNavigation() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (navigation_committed_time_.is_null()) {
-    return base::TimeDelta();
-  }
-  return base::TimeTicks::Now() - navigation_committed_time_;
 }
 
 const GURL& PageNodeImpl::GetMainFrameUrl() const {
@@ -241,54 +152,8 @@ const GURL& PageNodeImpl::GetMainFrameUrl() const {
   return main_frame_url_.value();
 }
 
-base::ByteSize PageNodeImpl::EstimateMainFramePrivateFootprintSize() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::ByteSize total;
-  FrameNodeImpl* main_frame = main_frame_node();
-  if (main_frame) {
-    performance_manager::GraphImplOperations::VisitFrameAndChildrenPreOrder(
-        main_frame, [&total](FrameNodeImpl* frame_node) {
-          total += frame_node->GetPrivateFootprintEstimate();
-          return true;
-        });
-  }
-  return total;
-}
-
-bool PageNodeImpl::HadFormInteraction() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return had_form_interaction_.value();
-}
-
-bool PageNodeImpl::HadUserEdits() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return had_user_edits_.value();
-}
-
 base::WeakPtr<content::WebContents> PageNodeImpl::GetWebContents() const {
   return web_contents_;
-}
-
-base::ByteSize PageNodeImpl::EstimateResidentSetSize() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::ByteSize total;
-  performance_manager::GraphOperations::VisitFrameTreePreOrder(
-      this, [&total](const FrameNode* frame_node) {
-        total += frame_node->GetResidentSetEstimate();
-        return true;
-      });
-  return total;
-}
-
-base::ByteSize PageNodeImpl::EstimatePrivateFootprintSize() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::ByteSize total;
-  performance_manager::GraphOperations::VisitFrameTreePreOrder(
-      this, [&total](const FrameNode* frame_node) {
-        total += frame_node->GetPrivateFootprintEstimate();
-        return true;
-      });
-  return total;
 }
 
 base::WeakPtr<PageNode> PageNodeImpl::GetWeakPtr() {
@@ -364,116 +229,31 @@ void PageNodeImpl::SetIsFocused(bool is_focused) {
 
 void PageNodeImpl::SetIsVisible(bool is_visible) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (is_visible_.SetAndMaybeNotify(this, is_visible)) {
-    // The change time needs to be updated after observers are notified, as they
-    // use this to determine time passed since the *previous* visibility state
-    // change. They can infer the current state change time themselves via
-    // NowTicks.
-    visibility_change_time_ = base::TimeTicks::Now();
-  }
+  is_visible_.SetAndMaybeNotify(this, is_visible);
+}
+
+void PageNodeImpl::SetIsBeingMirrored(bool is_being_mirrored) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  is_being_mirrored_.SetAndMaybeNotify(this, is_being_mirrored);
 }
 
 void PageNodeImpl::SetIsAudible(bool is_audible) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (is_audible_.SetAndMaybeNotify(this, is_audible)) {
-    // The change time needs to be updated after observers are notified, as they
-    // use this to determine time passed since the *previous* state change. They
-    // can infer the current state change time themselves via NowTicks.
-    audible_change_time_ = base::TimeTicks::Now();
-  }
+  is_audible_.SetAndMaybeNotify(this, is_audible);
 }
 
-void PageNodeImpl::SetHasPictureInPicture(bool has_picture_in_picture) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  has_picture_in_picture_.SetAndMaybeNotify(this, has_picture_in_picture);
-}
-
-void PageNodeImpl::SetUkmSourceId(ukm::SourceId ukm_source_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ukm_source_id_.SetAndMaybeNotify(this, ukm_source_id);
-}
-
-void PageNodeImpl::OnFaviconUpdated() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  for (auto& observer : GetObservers()) {
-    observer.OnFaviconUpdated(this);
-  }
-}
-
-void PageNodeImpl::OnTitleUpdated() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  for (auto& observer : GetObservers()) {
-    observer.OnTitleUpdated(this);
-  }
-}
-
-void PageNodeImpl::OnAboutToBeDiscarded(base::WeakPtr<PageNode> new_page_node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(!embedder_frame_node_)
-      << "Discard should only be called on the primary page node.";
-
-  if (!new_page_node) {
-    return;
-  }
-
-  // Notify all embedded frames that the primary page is about to be discarded.
-  if (FrameNodeImpl* main_frame = main_frame_node()) {
-    main_frame->OnPrimaryPageAboutToBeDiscarded();
-  }
-
-  for (auto& observer : GetObservers()) {
-    observer.OnAboutToBeDiscarded(this, new_page_node.get());
-  }
-}
-
-void PageNodeImpl::SetMainFrameRestoredState(
-    const GURL& url,
-    blink::mojom::PermissionStatus notification_permission_status) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(main_frame_url_.value().is_empty());
-  EmitMainFrameUrlChangedEvent(url);
-  main_frame_url_.SetAndMaybeNotify(this, url);
-  notification_permission_status_.SetAndMaybeNotify(
-      this, notification_permission_status);
-}
-
-void PageNodeImpl::OnMainFrameNavigationCommitted(
-    bool same_document,
-    base::TimeTicks navigation_committed_time,
-    int64_t navigation_id,
-    const GURL& url,
-    const std::string& contents_mime_type,
-    std::optional<blink::mojom::PermissionStatus>
-        notification_permission_status) {
+void PageNodeImpl::OnMainFrameNavigationCommitted(int64_t navigation_id,
+                                                  const GURL& url) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   // This should never be invoked with a null navigation, nor should it be
   // called twice for the same navigation.
   DCHECK_NE(0, navigation_id);
   DCHECK_NE(navigation_id_, navigation_id);
-  navigation_committed_time_ = navigation_committed_time;
   navigation_id_ = navigation_id;
-  contents_mime_type_ = contents_mime_type;
   if (url != main_frame_url_.value()) {
     EmitMainFrameUrlChangedEvent(url, navigation_id);
   }
   main_frame_url_.SetAndMaybeNotify(this, url);
-  notification_permission_status_.SetAndMaybeNotify(
-      this, notification_permission_status);
-
-  // No mainframe document change notification on same-document navigations.
-  if (same_document) {
-    return;
-  }
-
-  for (auto& observer : GetObservers()) {
-    observer.OnMainFrameDocumentChanged(this);
-  }
-}
-
-void PageNodeImpl::OnNotificationPermissionStatusChange(
-    blink::mojom::PermissionStatus permission_status) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  notification_permission_status_.SetAndMaybeNotify(this, permission_status);
 }
 
 FrameNodeImpl* PageNodeImpl::opener_frame_node() const {
@@ -574,12 +354,6 @@ void PageNodeImpl::ClearEmbedderFrameNode() {
   }
 }
 
-void PageNodeImpl::set_has_nonempty_beforeunload(
-    bool has_nonempty_beforeunload) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  has_nonempty_beforeunload_ = has_nonempty_beforeunload;
-}
-
 void PageNodeImpl::OnInitializingProperties() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   NodeAttachedDataStorage::Create(this);
@@ -628,45 +402,6 @@ PageNode::NodeSetView<const FrameNode*> PageNodeImpl::GetMainFrameNodes()
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(graph()->NodeEdgesArePublic(this) || main_frame_nodes_.empty());
   return NodeSetView<const FrameNode*>(main_frame_nodes_);
-}
-
-void PageNodeImpl::SetLifecycleState(LifecycleState lifecycle_state) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  lifecycle_state_.SetAndMaybeNotify(this, lifecycle_state);
-}
-
-void PageNodeImpl::SetIsHoldingWebLock(bool is_holding_weblock) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  is_holding_weblock_.SetAndMaybeNotify(this, is_holding_weblock);
-}
-
-void PageNodeImpl::SetIsHoldingBlockingIndexedDBLock(
-    bool is_holding_blocking_indexeddb_lock) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  is_holding_blocking_indexeddb_lock_.SetAndMaybeNotify(
-      this, is_holding_blocking_indexeddb_lock);
-}
-
-void PageNodeImpl::SetUsesWebRTC(bool uses_web_rtc) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  uses_web_rtc_.SetAndMaybeNotify(this, uses_web_rtc);
-}
-
-void PageNodeImpl::SetHadFormInteraction(bool had_form_interaction) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  had_form_interaction_.SetAndMaybeNotify(this, had_form_interaction);
-}
-
-void PageNodeImpl::SetHadUserEdits(bool had_user_edits) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  had_user_edits_.SetAndMaybeNotify(this, had_user_edits);
-}
-
-void PageNodeImpl::SetHasFreezingOriginTrialOptOut(
-    bool has_freezing_origin_trial_opt_out) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  has_freezing_origin_trial_opt_out_.SetAndMaybeNotify(
-      this, has_freezing_origin_trial_opt_out);
 }
 
 void PageNodeImpl::EmitMainFrameUrlChangedEvent(

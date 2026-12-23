@@ -33,7 +33,6 @@
 #include "third_party/blink/renderer/core/workers/worklet_global_scope.h"
 #include "third_party/blink/renderer/platform/bindings/origin_trial_features.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
-#include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/document_resource_coordinator.h"
 #include "third_party/blink/renderer/platform/runtime_feature_state/runtime_feature_state_override_context.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
@@ -428,20 +427,8 @@ bool OriginTrialContext::InstallFeatures(
 
     if (enabled_feature ==
         mojom::blink::OriginTrialFeature::kBackgroundPageFreezeOptOut) {
-      if (auto* rc = document.GetResourceCoordinator()) {
-        UseCounter::Count(document.GetExecutionContext(),
-                          WebFeature::kPageFreezeOptOut);
-
-        // Inform the browser process that the document is opted-out from
-        // freezing via origin trial. This state prevents the browser process
-        // from freezing any document in the same "browsing context group" as
-        // this one and is displayed at chrome://discards for debugging.
-        //
-        // Note: The browser process cannot determine whether a document is
-        // opted-out from freezing via origin trial without participation from
-        // the renderer (crbug.com/40189223).
-        rc->OnFreezingOriginTrialOptOut();
-      }
+      UseCounter::Count(document.GetExecutionContext(),
+                        WebFeature::kPageFreezeOptOut);
     }
 
     if (InstallSettingFeature(document, enabled_feature))

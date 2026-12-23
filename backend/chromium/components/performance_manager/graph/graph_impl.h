@@ -24,7 +24,6 @@
 #include "components/performance_manager/public/graph/node_type.h"
 #include "components/performance_manager/public/render_process_host_id.h"
 #include "components/performance_manager/registered_objects.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 
 namespace performance_manager {
 
@@ -87,8 +86,6 @@ class GraphImpl : public Graph {
   NodeSetView<const WorkerNode*> GetAllWorkerNodes() const override;
 
   bool HasOnlySystemNode() const override;
-  ukm::UkmRecorder* GetUkmRecorder() const override;
-  NodeDataDescriberRegistry* GetNodeDataDescriberRegistry() const override;
   uintptr_t GetImplType() const override;
   const void* GetImpl() const override;
 #if DCHECK_IS_ON()
@@ -99,15 +96,6 @@ class GraphImpl : public Graph {
   // Helper function for safely downcasting to the implementation. This also
   // casts away constness. This will CHECK on an invalid cast.
   static GraphImpl* FromGraph(const Graph* graph);
-
-  void set_ukm_recorder(ukm::UkmRecorder* ukm_recorder) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    ukm_recorder_ = ukm_recorder;
-  }
-  ukm::UkmRecorder* ukm_recorder() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return ukm_recorder_;
-  }
 
   SystemNodeImpl* GetSystemNodeImpl() const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -151,9 +139,6 @@ class GraphImpl : public Graph {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return registered_objects_.size();
   }
-
-  // Returns the number of registered NodeDataDescribers, for testing.
-  size_t NodeDataDescriberCountForTesting() const;
 
  protected:
   friend class NodeBase;
@@ -230,8 +215,6 @@ class GraphImpl : public Graph {
       GUARDED_BY_CONTEXT(sequence_checker_);
   ProcessByPidMap processes_by_pid_ GUARDED_BY_CONTEXT(sequence_checker_);
   FrameById frames_by_id_ GUARDED_BY_CONTEXT(sequence_checker_);
-  raw_ptr<ukm::UkmRecorder> ukm_recorder_
-      GUARDED_BY_CONTEXT(sequence_checker_) = nullptr;
 
   // Typed observers.
   ObserverList<FrameNodeObserver> frame_node_observers_
@@ -252,10 +235,6 @@ class GraphImpl : public Graph {
                &GraphOwned::PassToGraphImpl,
                &GraphOwned::TakeFromGraphImpl>
       graph_owned_ GUARDED_BY_CONTEXT(sequence_checker_);
-
-  // Allocated on first use.
-  mutable std::unique_ptr<NodeDataDescriberRegistry> describer_registry_
-      GUARDED_BY_CONTEXT(sequence_checker_);
 
   // Storage for GraphRegistered objects.
   RegisteredObjects<GraphRegistered> registered_objects_

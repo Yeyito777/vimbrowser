@@ -5,7 +5,6 @@
 #ifndef COMPONENTS_PERFORMANCE_MANAGER_DECORATORS_FRAME_VISIBILITY_DECORATOR_H_
 #define COMPONENTS_PERFORMANCE_MANAGER_DECORATORS_FRAME_VISIBILITY_DECORATOR_H_
 
-#include "components/performance_manager/public/decorators/page_live_state_decorator.h"
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/performance_manager/public/graph/page_node.h"
@@ -16,14 +15,13 @@ namespace performance_manager {
 // intersection and the visibility of the page containing the frame.
 //
 // A page is considered "user visible" if its `IsVisible()` property is true, or
-// if it is being mirrored (PageLiveStateDecorator::Data::IsBeingMirrored).
+// if it is being mirrored (PageNode::IsBeingMirrored).
 //
 // When the visibility of the frame cannot be determined, it is assigned a value
 // of FrameNode::Visibility::kUnknown. This can happen early in the lifetime of
 // a frame, where it hasn't been assigned its viewport intersection yet.
 class FrameVisibilityDecorator : public GraphOwnedDefaultImpl,
                                  public PageNodeObserver,
-                                 public PageLiveStateObserver,
                                  public FrameNodeObserver {
  public:
   FrameVisibilityDecorator();
@@ -36,12 +34,7 @@ class FrameVisibilityDecorator : public GraphOwnedDefaultImpl,
   void OnPassedToGraph(Graph* graph) override;
   void OnTakenFromGraph(Graph* graph) override;
 
-  // PageNodeObserver:
-  void OnPageNodeAdded(const PageNode* page_node) override;
-  void OnBeforePageNodeRemoved(const PageNode* page_node) override;
   void OnIsVisibleChanged(const PageNode* page_node) override;
-
-  // PageLiveStateObserver:
   void OnIsBeingMirroredChanged(const PageNode* page_node) override;
 
   // FrameNodeObserver:

@@ -9,7 +9,6 @@
 #include <string>
 #include <variant>
 
-#include "base/byte_size.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/process/process.h"
@@ -17,7 +16,6 @@
 #include "base/time/time.h"
 #include "base/types/pass_key.h"
 #include "components/performance_manager/decorators/process_priority_aggregator_data.h"
-#include "components/performance_manager/freezing/frozen_data.h"
 #include "components/performance_manager/graph/node_attached_data_storage.h"
 #include "components/performance_manager/graph/node_base.h"
 #include "components/performance_manager/graph/node_inline_data.h"
@@ -27,7 +25,6 @@
 #include "components/performance_manager/public/mojom/coordination_unit.mojom.h"
 #include "components/performance_manager/public/mojom/v8_contexts.mojom.h"
 #include "components/performance_manager/public/render_process_host_proxy.h"
-#include "components/performance_manager/resource_attribution/cpu_measurement_data.h"
 #include "components/performance_manager/scenarios/loading_scenario_data.h"
 #include "components/performance_manager/scenarios/performance_scenario_data.h"
 #include "content/public/browser/background_tracing_manager.h"
@@ -39,7 +36,6 @@
 namespace performance_manager {
 
 class FrameNodeImpl;
-class FrozenFrameAggregator;
 class ProcessNodeImpl;
 class WorkerNodeImpl;
 
@@ -63,10 +59,7 @@ class ProcessNodeImpl
       public mojom::ChildProcessCoordinationUnit,
       public SupportsNodeInlineData<
           ProcessPriorityAggregatorData,
-          FrozenData,
           PerformanceScenarioData,
-          resource_attribution::CPUMeasurementData,
-          resource_attribution::SharedCPUTimeResultData,
           LoadingScenarioCounts,
           // Keep this last to avoid merge conflicts.
           NodeAttachedDataStorage> {
@@ -122,20 +115,15 @@ class ProcessNodeImpl
   content::ProcessType GetProcessType() const override;
   base::ProcessId GetProcessId() const override;
   const base::Process& GetProcess() const override;
-  resource_attribution::ProcessContext GetResourceContext() const override;
   base::TimeTicks GetLaunchTime() const override;
   std::optional<int32_t> GetExitStatus() const override;
   const std::string& GetMetricsName() const override;
   bool GetMainThreadTaskLoadIsLow() const override;
-  base::ByteSize GetPrivateFootprint() const override;
-  base::ByteSize GetResidentSet() const override;
-  base::ByteSize GetPrivateSwap() const override;
   RenderProcessHostId GetRenderProcessHostId() const override;
   const RenderProcessHostProxy& GetRenderProcessHostProxy() const override;
   const BrowserChildProcessHostProxy& GetBrowserChildProcessHostProxy()
       const override;
   base::Process::Priority GetPriority() const override;
-  ContentTypes GetHostedContentTypes() const override;
 
   // Private implementation properties.
   NodeSetView<FrameNodeImpl*> frame_nodes() const;
@@ -145,19 +133,6 @@ class ProcessNodeImpl
   void SetProcessExitStatus(int32_t exit_status);
   void SetProcessMetricsName(const std::string& metrics_name);
   void SetProcess(base::Process process, base::TimeTicks launch_time);
-
-  void set_private_footprint(base::ByteSize private_footprint) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    private_footprint_ = private_footprint;
-  }
-  void set_resident_set(base::ByteSize resident_set) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    resident_set_ = resident_set;
-  }
-  void set_private_swap(base::ByteSize private_swap) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    private_swap_ = private_swap;
-  }
 
   // Add |frame_node| to this process.
   void AddFrame(FrameNodeImpl* frame_node);
@@ -173,15 +148,6 @@ class ProcessNodeImpl
 
   void set_priority(base::Process::Priority priority);
 
-  // Adds a new type of hosted content to the |hosted_content_types| bit field.
-  void add_hosted_content_type(ContentType content_type);
-
-  void OnAllFramesInProcessFrozen(base::PassKey<FrozenFrameAggregator>) {
-    OnAllFramesInProcessFrozen();
-  }
-
-  void OnAllFramesInProcessFrozenForTesting() { OnAllFramesInProcessFrozen(); }
-
   base::WeakPtr<ProcessNodeImpl> GetWeakPtr();
 
   static PassKey CreatePassKeyForTesting() { return PassKey(); }
@@ -192,7 +158,6 @@ class ProcessNodeImpl
                       base::TimeTicks launch_time);
 
  private:
-  friend class ProcessMetricsDecoratorAccess;
 
   using AnyChildProcessHostProxy =
       std::variant<RenderProcessHostProxy, BrowserChildProcessHostProxy>;
@@ -210,8 +175,6 @@ class ProcessNodeImpl
   NodeSetView<const FrameNode*> GetFrameNodes() const override;
   NodeSetView<const WorkerNode*> GetWorkerNodes() const override;
 
-  void OnAllFramesInProcessFrozen();
-
   // NodeBase:
   void OnInitializingProperties() override;
   void OnUninitializingEdges() override;
@@ -224,10 +187,6 @@ class ProcessNodeImpl
   // Receiver for messages from all child processes.
   mojo::Receiver<mojom::ChildProcessCoordinationUnit> child_process_receiver_
       GUARDED_BY_CONTEXT(sequence_checker_){this};
-
-  base::ByteSize private_footprint_ GUARDED_BY_CONTEXT(sequence_checker_);
-  base::ByteSize resident_set_ GUARDED_BY_CONTEXT(sequence_checker_);
-  base::ByteSize private_swap_ GUARDED_BY_CONTEXT(sequence_checker_);
 
   base::ProcessId process_id_ GUARDED_BY_CONTEXT(sequence_checker_) =
       base::kNullProcessId;
@@ -266,10 +225,6 @@ class ProcessNodeImpl
       &ProcessNodeObserver::OnPriorityChanged,
       TracedWrapper<base::Process::Priority>>
       priority_ GUARDED_BY_CONTEXT(sequence_checker_);
-
-  // A bit field that indicates which type of content this process has hosted,
-  // either currently or in the past.
-  ContentTypes hosted_content_types_ GUARDED_BY_CONTEXT(sequence_checker_);
 
   NodeSet frame_nodes_ GUARDED_BY_CONTEXT(sequence_checker_);
 

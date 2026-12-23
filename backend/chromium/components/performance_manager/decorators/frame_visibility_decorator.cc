@@ -12,12 +12,6 @@ namespace performance_manager {
 
 namespace {
 
-// Returns true if `page_node`'s content is being mirrored.
-bool IsBeingMirrored(const PageNode* page_node) {
-  return PageLiveStateDecorator::Data::FromPageNode(page_node)
-      ->IsBeingMirrored();
-}
-
 FrameNode::Visibility GetFrameNodeVisibility(FrameNodeImpl* frame_node,
                                              bool is_page_user_visible) {
   // All frames of a page are not visible if the page is not visible.
@@ -76,21 +70,10 @@ void FrameVisibilityDecorator::OnTakenFromGraph(Graph* graph) {
   graph->RemovePageNodeObserver(this);
 }
 
-void FrameVisibilityDecorator::OnPageNodeAdded(const PageNode* page_node) {
-  PageLiveStateDecorator::Data::GetOrCreateForPageNode(page_node)->AddObserver(
-      this);
-}
-
-void FrameVisibilityDecorator::OnBeforePageNodeRemoved(
-    const PageNode* page_node) {
-  PageLiveStateDecorator::Data::GetOrCreateForPageNode(page_node)
-      ->RemoveObserver(this);
-}
-
 void FrameVisibilityDecorator::OnIsVisibleChanged(const PageNode* page_node) {
   // This notification can't change the user visibility of the page if it is
   // already being mirrored.
-  if (IsBeingMirrored(page_node)) {
+  if (page_node->IsBeingMirrored()) {
     return;
   }
 
@@ -105,7 +88,7 @@ void FrameVisibilityDecorator::OnIsBeingMirroredChanged(
     return;
   }
 
-  OnPageUserVisibilityChanged(page_node, IsBeingMirrored(page_node));
+  OnPageUserVisibilityChanged(page_node, page_node->IsBeingMirrored());
 }
 
 void FrameVisibilityDecorator::OnBeforeFrameNodeAdded(
@@ -177,7 +160,7 @@ void FrameVisibilityDecorator::OnFramePropertyChanged(
 
 // static
 bool FrameVisibilityDecorator::IsPageUserVisible(const PageNode* page_node) {
-  return page_node->IsVisible() || IsBeingMirrored(page_node);
+  return page_node->IsVisible() || page_node->IsBeingMirrored();
 }
 
 }  // namespace performance_manager

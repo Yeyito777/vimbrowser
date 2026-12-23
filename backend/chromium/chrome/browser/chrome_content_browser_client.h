@@ -92,7 +92,6 @@ class AsyncCheckTracker;
 class RealTimeUrlLookupServiceBase;
 class UrlCheckerDelegate;
 
-
 namespace hash_realtime_utils {
 enum class HashRealTimeSelection;
 }
@@ -113,7 +112,6 @@ enum class Channel;
 class HttpAuthCoordinator;
 class WindowsSystemTracingClient;
 struct NavigateParams;
-
 
 class ChromeContentBrowserClient : public content::ContentBrowserClient {
  public:
@@ -218,8 +216,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                               const std::string& scheme) override;
   bool CanCommitURL(content::RenderProcessHost* process_host,
                     const GURL& url) override;
-  void CrossProcessSubframeRenderProcessGone(
-      content::RenderFrameHost* render_frame_host) override;
   bool IsSuitableHost(content::RenderProcessHost* process_host,
                       const GURL& site_url) override;
   bool MayReuseHost(content::RenderProcessHost* process_host) override;
@@ -449,7 +445,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       net::ClientCertIdentityList client_certs,
       std::unique_ptr<content::ClientCertificateDelegate> delegate) override;
   content::MediaObserver* GetMediaObserver() override;
-  content::FeatureObserverClient* GetFeatureObserverClient() override;
   bool CanCreateWindow(content::RenderFrameHost* opener,
                        const GURL& opener_url,
                        const GURL& opener_top_level_frame_url,
@@ -712,7 +707,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* context,
       content::RenderFrameHost* render_frame_host) override;
 
-
 #if BUILDFLAG(ENABLE_PDF)
   PdfResponseAction HandlePdfResponse(
       content::NavigationHandle& navigation,
@@ -776,7 +770,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool IsDragAllowedByPolicy(const content::ClipboardEndpoint& source,
                              const content::DropData& drop_data) override;
-
 
   bool ShouldInheritCrossOriginEmbedderPolicyImplicitly(
       const GURL& url) override;
@@ -843,8 +836,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool ShouldDisableOriginAgentClusterDefault(
       content::BrowserContext* browser_context) override;
 
-
-
   bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
       content::BrowserContext* browser_context,
       const GURL& destination_url,
@@ -899,11 +890,9 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool ShouldSuppressAXLoadComplete(content::RenderFrameHost* rfh) override;
 
-
   bool ShouldDispatchPagehideDuringCommit(
       content::BrowserContext* browser_context,
       const GURL& destination_url) override;
-
 
 #if BUILDFLAG(ENABLE_PDF)
   std::optional<network::CrossOriginEmbedderPolicy>
@@ -1021,7 +1010,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       std::optional<content::LegacyTechCookieIssueDetails> cookie_issue_details)
       override;
 
-
   void OnKeepaliveTimerFired(
       std::unique_ptr<ScopedKeepAlive> keep_alive_handle);
 
@@ -1058,8 +1046,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   scoped_refptr<safe_browsing::UrlCheckerDelegate>
       safe_browsing_url_checker_delegate_;
-
-
 
   // Returned from GetNetworkContextsParentDirectory() but created on the UI
   // thread because it needs to access the Local State prefs.
@@ -1101,7 +1087,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Tracks whether the browser was started in "minimal" mode (as opposed to
   // full browser mode), where most subsystems are not initialized.
   bool is_minimal_mode_ = false;
-
 
   base::WeakPtrFactory<ChromeContentBrowserClient> weak_factory_{this};
 };

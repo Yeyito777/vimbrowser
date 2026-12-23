@@ -34,71 +34,14 @@ void DocumentResourceCoordinator::SetNetworkAlmostIdle() {
   service_->SetNetworkAlmostIdle();
 }
 
-void DocumentResourceCoordinator::SetLifecycleState(
-    performance_manager::mojom::LifecycleState state) {
-  service_->SetLifecycleState(state);
-}
-
-void DocumentResourceCoordinator::SetHasNonEmptyBeforeUnload(
-    bool has_nonempty_beforeunload) {
-  service_->SetHasNonEmptyBeforeUnload(has_nonempty_beforeunload);
-}
-
 void DocumentResourceCoordinator::SetIsAdFrame(bool is_ad_frame) {
   service_->SetIsAdFrame(is_ad_frame);
-}
-
-void DocumentResourceCoordinator::OnNonPersistentNotificationCreated() {
-  service_->OnNonPersistentNotificationCreated();
-}
-
-void DocumentResourceCoordinator::SetHadFormInteraction() {
-  // Only send this signal for the first interaction as it doesn't get cleared
-  // for the lifetime of the frame and it's inefficient to send this message
-  // for every keystroke.
-  if (!had_form_interaction_)
-    service_->SetHadFormInteraction();
-  had_form_interaction_ = true;
-}
-
-void DocumentResourceCoordinator::SetHadUserEdits() {
-  // Only send this signal for the first interaction as it doesn't get cleared
-  // for the lifetime of the frame and it's inefficient to send this message
-  // for every keystroke.
-  if (!had_user_edits_) {
-    service_->SetHadUserEdits();
-  }
-  had_user_edits_ = true;
-}
-
-void DocumentResourceCoordinator::OnStartedUsingWebRTC() {
-  ++num_web_rtc_usage_;
-  if (num_web_rtc_usage_ == 1) {
-    service_->OnStartedUsingWebRTC();
-  }
-}
-
-void DocumentResourceCoordinator::OnStoppedUsingWebRTC() {
-  --num_web_rtc_usage_;
-  CHECK_GE(num_web_rtc_usage_, 0);
-  if (num_web_rtc_usage_ == 0) {
-    service_->OnStoppedUsingWebRTC();
-  }
-}
-
-void DocumentResourceCoordinator::OnFirstContentfulPaint(
-    base::TimeDelta time_since_navigation_start) {
-  service_->OnFirstContentfulPaint(time_since_navigation_start);
 }
 
 void DocumentResourceCoordinator::OnWebMemoryMeasurementRequested(
     WebMemoryMeasurementMode mode,
     OnWebMemoryMeasurementRequestedCallback callback) {
   service_->OnWebMemoryMeasurementRequested(mode, std::move(callback));
-}
-
-void DocumentResourceCoordinator::OnFreezingOriginTrialOptOut() {
-  service_->OnFreezingOriginTrialOptOut();
 }
 
 }  // namespace blink

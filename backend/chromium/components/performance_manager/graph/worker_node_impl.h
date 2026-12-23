@@ -8,7 +8,6 @@
 #include <memory>
 #include <string>
 
-#include "base/byte_size.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/types/pass_key.h"
@@ -17,7 +16,6 @@
 #include "components/performance_manager/graph/node_base.h"
 #include "components/performance_manager/graph/node_inline_data.h"
 #include "components/performance_manager/public/graph/worker_node.h"
-#include "components/performance_manager/resource_attribution/cpu_measurement_data.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "url/gurl.h"
 #include "url/origin.h"
@@ -32,7 +30,6 @@ class WorkerNodeImpl
       public TypedNodeBase<WorkerNodeImpl, WorkerNode, WorkerNodeObserver>,
       public SupportsNodeInlineData<
           execution_context::WorkerExecutionContext,
-          resource_attribution::SharedCPUTimeResultData,
           // Keep this last to avoid merge conflicts.
           NodeAttachedDataStorage> {
  public:
@@ -55,12 +52,9 @@ class WorkerNodeImpl
   WorkerType GetWorkerType() const override;
   const std::string& GetBrowserContextID() const override;
   const blink::WorkerToken& GetWorkerToken() const override;
-  resource_attribution::WorkerContext GetResourceContext() const override;
   const GURL& GetURL() const override;
   const url::Origin& GetOrigin() const override;
   const PriorityAndReason& GetPriorityAndReason() const override;
-  base::ByteSize GetResidentSetEstimate() const override;
-  base::ByteSize GetPrivateFootprintEstimate() const override;
 
   // Invoked when a frame starts/stops being a client of this worker.
   void AddClientFrame(FrameNodeImpl* frame_node);
@@ -72,8 +66,6 @@ class WorkerNodeImpl
 
   // Setters are not thread safe.
   void SetPriorityAndReason(const PriorityAndReason& priority_and_reason);
-  void SetResidentSetEstimate(base::ByteSize rss_estimate);
-  void SetPrivateFootprintEstimate(base::ByteSize pmf_estimate);
 
   // Invoked when the worker script was fetched and the final response URL is
   // available.
@@ -90,7 +82,6 @@ class WorkerNodeImpl
   base::WeakPtr<WorkerNodeImpl> GetWeakPtr();
 
  private:
-  friend class WorkerNodeImplDescriber;
 
   // NodeBase:
   void OnInitializingProperties() override;
@@ -143,10 +134,6 @@ class WorkerNodeImpl
   // The child workers of this worker. See the declaration of WorkerNode for a
   // distinction between client workers and child workers.
   NodeSet child_workers_ GUARDED_BY_CONTEXT(sequence_checker_);
-
-  base::ByteSize resident_set_estimate_;
-
-  base::ByteSize private_footprint_estimate_;
 
   // Worker priority information. Set via ExecutionContextPriorityDecorator.
   ObservedProperty::NotifiesOnlyOnChangesWithPreviousValue<

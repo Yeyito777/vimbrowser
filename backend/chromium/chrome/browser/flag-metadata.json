@@ -5839,11 +5839,6 @@
     "expiry_milestone": 150
   },
   {
-    "name": "infinite-tabs-freezing",
-    "owners": [ "fdoray@chromium.org", "catan-team@chromium.org" ],
-    "expiry_milestone": 142
-  },
-  {
     "name": "infobar-prioritization",
     "owners": [ "top-chrome-desktop-ui@google.com","koretadaniel@chromium.org" ],
     "expiry_milestone": 150

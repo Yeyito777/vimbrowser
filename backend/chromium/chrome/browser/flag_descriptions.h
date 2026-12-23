@@ -5625,13 +5625,6 @@ inline constexpr char kInFlowTrustedVaultKeyRetrievalAndroidName[] =
 inline constexpr char kInFlowTrustedVaultKeyRetrievalAndroidDescription[] =
     "Starts the key retrieval flow after offering to save a password.";
 
-inline constexpr char kInfiniteTabsFreezingName[] = "Infinite Tabs Freezing";
-inline constexpr char kInfiniteTabsFreezingDescription[] =
-    "Freezes eligible tabs which are not in the 5 most recently used ones, to "
-    "preserve Chrome speed as new tabs are created. Tabs providing background "
-    "functionality (e.g. playing audio, handling a video call) are not "
-    "eligible for freezing.";
-
 inline constexpr char kMemoryPurgeOnFreezeLimitName[] =
     "Memory Purge on Freeze Limit";
 inline constexpr char kMemoryPurgeOnFreezeLimitDescription[] =

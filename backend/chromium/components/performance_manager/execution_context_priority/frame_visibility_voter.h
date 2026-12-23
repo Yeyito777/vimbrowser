@@ -15,9 +15,8 @@ namespace execution_context_priority {
 // This voter tracks frame nodes and casts a vote for each of them, whose value
 // depends on their visibility. A visible frame will receive a
 // Process::Priority::kUserBlocking vote, while a non-visible frame will receive
-// a Process::Priority::kMinValue vote. If the kUnimportantFrame feature is
-// enabled, a lesser ProcessPriority::kUserVisible vote is cast for frames that
-// are deemed unimportant. Note: This FrameNodeObserver can affect the initial
+// a Process::Priority::kMinValue vote.
+// Note: This FrameNodeObserver can affect the initial
 // priority of a frame and thus uses `OnBeforeFrameNodeAdded`.
 class FrameVisibilityVoter : public PriorityVoter, public FrameNodeObserver {
  public:
@@ -43,7 +42,6 @@ class FrameVisibilityVoter : public PriorityVoter, public FrameNodeObserver {
   void OnBeforeFrameNodeRemoved(const FrameNode* frame_node) override;
   void OnFrameVisibilityChanged(const FrameNode* frame_node,
                                 FrameNode::Visibility previous_value) override;
-  void OnIsImportantChanged(const FrameNode* frame_node) override;
 
   VoterId voter_id() const { return voting_channel_.voter_id(); }
 

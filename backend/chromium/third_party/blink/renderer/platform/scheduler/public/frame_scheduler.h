@@ -23,7 +23,6 @@ class SingleThreadTaskRunner;
 namespace blink {
 
 class AgentGroupScheduler;
-class DocumentResourceCoordinator;
 class PageScheduler;
 
 class FrameScheduler : public FrameOrWorkerScheduler {
@@ -39,10 +38,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
     virtual void MainFrameInteractive() {}
     virtual void MainFrameFirstMeaningfulPaint() {}
 
-    // Returns a `DocumentResourceCoordinator` to inform of feature usage by the
-    // frame. May be nullptr when the PerformanceManagerInstrumentation feature
-    // is disabled or in tests.
-    virtual DocumentResourceCoordinator* GetDocumentResourceCoordinator() = 0;
   };
 
   ~FrameScheduler() override = default;

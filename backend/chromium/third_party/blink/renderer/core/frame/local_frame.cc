@@ -2813,10 +2813,6 @@ void LocalFrame::MainFrameFirstMeaningfulPaint() {
   v8_local_compile_hints_producer_->GenerateData(kIsFinalData);
 }
 
-DocumentResourceCoordinator* LocalFrame::GetDocumentResourceCoordinator() {
-  return CHECK_DEREF(GetDocument()).GetResourceCoordinator();
-}
-
 mojom::blink::ReportingServiceProxy* LocalFrame::GetReportingService() {
   return mojo_handler_->ReportingService();
 }
@@ -3045,7 +3041,6 @@ bool LocalFrame::SwapIn() {
   // Swap in `this`, which is a provisional frame to an existing frame.
   Frame* provisional_owner_frame = GetProvisionalOwnerFrame();
 
-
   // First, check if there's a previous main frame to be used for a main frame
   // LocalFrame <-> LocalFrame swap.
   Frame* previous_local_main_frame =
@@ -3239,13 +3234,6 @@ void LocalFrame::DidFreeze() {
   // DispatchFreezeEvent dispatches JS events, which may detach |this|.
   if (!IsAttached())
     return;
-  // TODO(fmeawad): Move the following logic to the page once we have a
-  // PageResourceCoordinator in Blink. http://crbug.com/838415
-  if (auto* document_resource_coordinator =
-          GetDocument()->GetResourceCoordinator()) {
-    document_resource_coordinator->SetLifecycleState(
-        performance_manager::mojom::LifecycleState::kFrozen);
-  }
 
   if (GetPage()->GetPageScheduler()->IsInBackForwardCache()) {
     DomWindow()->SetIsInBackForwardCache(true);
@@ -3269,13 +3257,6 @@ void LocalFrame::DidResume() {
   Loader().SetDefersLoading(LoaderFreezeMode::kNone);
 
   GetDocument()->DispatchEvent(*Event::Create(event_type_names::kResume));
-  // TODO(fmeawad): Move the following logic to the page once we have a
-  // PageResourceCoordinator in Blink
-  if (auto* document_resource_coordinator =
-          GetDocument()->GetResourceCoordinator()) {
-    document_resource_coordinator->SetLifecycleState(
-        performance_manager::mojom::LifecycleState::kRunning);
-  }
 
   // TODO(yuzus): Figure out where these calls should really belong.
   GetDocument()->DispatchHandleLoadStart();

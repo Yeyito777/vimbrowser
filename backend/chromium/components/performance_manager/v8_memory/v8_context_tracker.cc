@@ -17,7 +17,6 @@
 #include "components/performance_manager/graph/process_node_impl.h"
 #include "components/performance_manager/public/execution_context/execution_context_registry.h"
 #include "components/performance_manager/public/graph/graph.h"
-#include "components/performance_manager/public/graph/node_data_describer_registry.h"
 #include "components/performance_manager/public/performance_manager.h"
 #include "components/performance_manager/public/render_process_host_id.h"
 #include "components/performance_manager/v8_memory/v8_context_tracker_helpers.h"
@@ -281,8 +280,6 @@ void V8ContextTracker::OnPassedToGraph(Graph* graph) {
   DCHECK_ON_GRAPH_SEQUENCE(graph);
 
   graph->AddProcessNodeObserver(this);
-  graph->GetNodeDataDescriberRegistry()->RegisterDescriber(this,
-                                                           "V8ContextTracker");
   auto* registry =
       execution_context::ExecutionContextRegistry::GetFromGraph(graph);
   // We expect the registry to exist before we are passed to the graph.
@@ -298,65 +295,7 @@ void V8ContextTracker::OnTakenFromGraph(Graph* graph) {
   CHECK(registry);
   registry->RemoveObserver(this);
 
-  graph->GetNodeDataDescriberRegistry()->UnregisterDescriber(this);
   graph->RemoveProcessNodeObserver(this);
-}
-
-base::DictValue V8ContextTracker::DescribeFrameNodeData(
-    const FrameNode* node) const {
-  DCHECK_ON_GRAPH_SEQUENCE(node->GetGraph());
-
-  size_t v8_context_count = 0;
-  const auto* ec_data =
-      data_store_->Get(blink::ExecutionContextToken(node->GetFrameToken()));
-  if (ec_data)
-    v8_context_count = ec_data->v8_context_count();
-
-  base::DictValue dict;
-  dict.Set("v8_context_count", static_cast<int>(v8_context_count));
-  return dict;
-}
-
-base::DictValue V8ContextTracker::DescribeProcessNodeData(
-    const ProcessNode* node) const {
-  DCHECK_ON_GRAPH_SEQUENCE(node->GetGraph());
-
-  size_t v8_context_count = 0;
-  size_t detached_v8_context_count = 0;
-  size_t execution_context_count = 0;
-  size_t destroyed_execution_context_count = 0;
-  const auto* process_data = ProcessData::Get(ProcessNodeImpl::FromNode(node));
-  if (process_data) {
-    v8_context_count = process_data->GetV8ContextDataCount();
-    detached_v8_context_count = process_data->GetDetachedV8ContextDataCount();
-    execution_context_count = process_data->GetExecutionContextDataCount();
-    destroyed_execution_context_count =
-        process_data->GetDestroyedExecutionContextDataCount();
-  }
-
-  base::DictValue dict;
-  dict.Set("v8_context_count", static_cast<int>(v8_context_count));
-  dict.Set("detached_v8_context_count",
-           static_cast<int>(detached_v8_context_count));
-  dict.Set("execution_context_count",
-           static_cast<int>(execution_context_count));
-  dict.Set("destroyed_execution_context_count",
-           static_cast<int>(destroyed_execution_context_count));
-  return dict;
-}
-
-base::DictValue V8ContextTracker::DescribeWorkerNodeData(
-    const WorkerNode* node) const {
-  DCHECK_ON_GRAPH_SEQUENCE(node->GetGraph());
-  size_t v8_context_count = 0;
-  const auto* ec_data =
-      data_store_->Get(blink::ExecutionContextToken(node->GetWorkerToken()));
-  if (ec_data)
-    v8_context_count = ec_data->v8_context_count();
-
-  base::DictValue dict;
-  dict.Set("v8_context_count", static_cast<int>(v8_context_count));
-  return dict;
 }
 
 void V8ContextTracker::OnBeforeProcessNodeRemoved(const ProcessNode* node) {

@@ -36,12 +36,6 @@ class SystemNodeObserver : public base::CheckedObserver {
 
   ~SystemNodeObserver() override;
 
-  // Called when a new set of process memory metrics is available.
-  //
-  // Note: This is only valid if at least one component has expressed interest
-  // for process memory metrics by calling
-  // ProcessMetricsDecorator::RegisterInterestForProcessMetrics.
-  virtual void OnProcessMemoryMetricsAvailable(const SystemNode* system_node) {}
 };
 
 }  // namespace performance_manager

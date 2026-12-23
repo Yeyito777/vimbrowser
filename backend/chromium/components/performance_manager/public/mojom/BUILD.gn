@@ -12,7 +12,6 @@ mojom_component("mojom") {
 
   sources = [
     "coordination_unit.mojom",
-    "lifecycle.mojom",
     "v8_contexts.mojom",
     "web_memory.mojom",
   ]

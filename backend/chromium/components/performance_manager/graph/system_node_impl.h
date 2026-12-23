@@ -29,10 +29,6 @@ class SystemNodeImpl
   // Implements NodeBase:
   void CleanUpNodeState() override;
 
-  // This should be called after refreshing the memory usage data of the process
-  // nodes.
-  void OnProcessMemoryMetricsAvailable();
-
   base::WeakPtr<SystemNodeImpl> GetWeakPtr() {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return weak_factory_.GetWeakPtr();

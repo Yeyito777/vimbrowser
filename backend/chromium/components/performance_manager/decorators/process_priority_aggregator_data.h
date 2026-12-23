@@ -36,8 +36,6 @@ class ProcessPriorityAggregatorData
     return user_blocking_count_;
   }
 
-  base::DictValue Describe() const;
-
  private:
   // The number of frames at the given priority levels. The lowest priority
   // level isn't explicitly tracked as that's the default level.

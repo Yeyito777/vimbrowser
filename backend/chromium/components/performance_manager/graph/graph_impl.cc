@@ -21,12 +21,6 @@
 #include "components/performance_manager/graph/process_node_impl.h"
 #include "components/performance_manager/graph/system_node_impl.h"
 #include "components/performance_manager/graph/worker_node_impl.h"
-#include "components/performance_manager/public/graph/node_data_describer.h"
-#include "components/performance_manager/public/graph/node_data_describer_registry.h"
-
-namespace ukm {
-class UkmEntryBuilder;
-}  // namespace ukm
 
 namespace performance_manager {
 
@@ -34,84 +28,6 @@ namespace {
 
 // A unique type ID for this implementation.
 const uintptr_t kGraphImplType = reinterpret_cast<uintptr_t>(&kGraphImplType);
-
-base::DictValue DescribeNodeWithDescriber(const NodeDataDescriber& describer,
-                                          const Node* node) {
-  switch (node->GetNodeType()) {
-    case NodeTypeEnum::kFrame:
-      return describer.DescribeNodeData(FrameNodeImpl::FromNode(node));
-    case NodeTypeEnum::kPage:
-      return describer.DescribeNodeData(PageNodeImpl::FromNode(node));
-    case NodeTypeEnum::kProcess:
-      return describer.DescribeNodeData(ProcessNodeImpl::FromNode(node));
-    case NodeTypeEnum::kSystem:
-      return describer.DescribeNodeData(SystemNodeImpl::FromNode(node));
-    case NodeTypeEnum::kWorker:
-      return describer.DescribeNodeData(WorkerNodeImpl::FromNode(node));
-  }
-  NOTREACHED();
-}
-
-class NodeDataDescriberRegistryImpl : public NodeDataDescriberRegistry {
- public:
-  ~NodeDataDescriberRegistryImpl() override;
-
-  // NodeDataDescriberRegistry impl:
-  void RegisterDescriber(const NodeDataDescriber* describer,
-                         std::string_view name) override;
-  void UnregisterDescriber(const NodeDataDescriber* describer) override;
-  base::DictValue DescribeNodeData(const Node* node) const override;
-
-  size_t size() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return describers_.size();
-  }
-
- private:
-  base::flat_map<const NodeDataDescriber*, std::string> describers_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-  SEQUENCE_CHECKER(sequence_checker_);
-};
-
-NodeDataDescriberRegistryImpl::~NodeDataDescriberRegistryImpl() {
-  // All describers should have unregistered before the graph is destroyed.
-  DCHECK(describers_.empty());
-}
-
-void NodeDataDescriberRegistryImpl::RegisterDescriber(
-    const NodeDataDescriber* describer,
-    std::string_view name) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-#if DCHECK_IS_ON()
-  for (const auto& kv : describers_) {
-    DCHECK_NE(kv.second, name) << "Name must be unique";
-  }
-#endif
-  bool inserted =
-      describers_.insert(std::make_pair(describer, std::string(name))).second;
-  DCHECK(inserted);
-}
-
-void NodeDataDescriberRegistryImpl::UnregisterDescriber(
-    const NodeDataDescriber* describer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  size_t erased = describers_.erase(describer);
-  DCHECK_EQ(1u, erased);
-}
-
-base::DictValue NodeDataDescriberRegistryImpl::DescribeNodeData(
-    const Node* node) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::DictValue result;
-  for (const auto& [describer, describer_name] : describers_) {
-    base::DictValue description = DescribeNodeWithDescriber(*describer, node);
-    if (!description.empty()) {
-      DCHECK_EQ(nullptr, result.FindDict(describer_name));
-      result.Set(describer_name, std::move(description));
-    }
-  }
-  return result;
-}
 
 }  // namespace
 
@@ -280,20 +196,6 @@ bool GraphImpl::HasOnlySystemNode() const {
          *system_nodes.begin() == GetSystemNodeImpl();
 }
 
-ukm::UkmRecorder* GraphImpl::GetUkmRecorder() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return ukm_recorder();
-}
-
-NodeDataDescriberRegistry* GraphImpl::GetNodeDataDescriberRegistry() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!describer_registry_) {
-    describer_registry_ = std::make_unique<NodeDataDescriberRegistryImpl>();
-  }
-
-  return describer_registry_.get();
-}
-
 uintptr_t GraphImpl::GetImplType() const {
   return kGraphImplType;
 }
@@ -428,16 +330,6 @@ void GraphImpl::RemoveNode(NodeBase* node) {
   NodeSet& nodes = GetNodesOfType(node->GetNodeType());
   size_t erased = nodes.erase(node->ToNode());
   DCHECK_EQ(1u, erased);
-}
-
-size_t GraphImpl::NodeDataDescriberCountForTesting() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!describer_registry_) {
-    return 0;
-  }
-  auto* registry = static_cast<const NodeDataDescriberRegistryImpl*>(
-      describer_registry_.get());
-  return registry->size();
 }
 
 Graph::NodeSet& GraphImpl::GetNodesOfType(NodeTypeEnum node_type) {

@@ -21,7 +21,6 @@
 #include "third_party/blink/public/common/tracing_support.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/renderer/platform/back_forward_cache_utils.h"
-#include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/document_resource_coordinator.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/common/features.h"
 #include "third_party/blink/renderer/platform/scheduler/common/task_priority.h"
@@ -765,10 +764,6 @@ void FrameSchedulerImpl::OnStartedUsingNonStickyFeature(
         main_thread_scheduler_->IncreaseDefaultThreadTypeUsageCount();
       }
     }
-
-    if (auto* rc = delegate_->GetDocumentResourceCoordinator()) {
-      rc->OnStartedUsingWebRTC();
-    }
   }
 }
 
@@ -804,9 +799,6 @@ void FrameSchedulerImpl::OnStoppedUsingNonStickyFeature(
       if (--thread_type_throttled_to_default_count_ == 0) {
         main_thread_scheduler_->DecreaseDefaultThreadTypeUsageCount();
       }
-    }
-    if (auto* rc = delegate_->GetDocumentResourceCoordinator()) {
-      rc->OnStoppedUsingWebRTC();
     }
   }
 }
@@ -911,7 +903,6 @@ void FrameSchedulerImpl::SetShouldReportPostedTasksWhenDisabled(
 void FrameSchedulerImpl::SetPageFrozenForTracing(bool frozen) {
   page_frozen_for_tracing_ = frozen;
 }
-
 
 void FrameSchedulerImpl::UpdatePolicy() {
   base::LazyNow lazy_now(main_thread_scheduler_->GetTickClock());

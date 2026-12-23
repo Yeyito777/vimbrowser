@@ -110,11 +110,10 @@ std::unique_ptr<PageNodeImpl> PerformanceManagerImpl::CreatePageNode(
     base::WeakPtr<content::WebContents> web_contents,
     const std::string& browser_context_id,
     const GURL& visible_url,
-    PagePropertyFlags initial_property_flags,
-    base::TimeTicks visibility_change_time) {
+    PagePropertyFlags initial_property_flags) {
   return CreateNodeImpl<PageNodeImpl>(
       std::move(web_contents), browser_context_id, visible_url,
-      initial_property_flags, visibility_change_time);
+      initial_property_flags);
 }
 
 // static
@@ -211,7 +210,6 @@ PerformanceManagerImpl::PerformanceManagerImpl() {
   g_performance_manager = this;
 
   graph_.SetUp();
-  graph_.set_ukm_recorder(ukm::UkmRecorder::Get());
 }
 
 // static

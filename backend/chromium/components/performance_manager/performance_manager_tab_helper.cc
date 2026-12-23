@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/supports_user_data.h"
@@ -23,17 +22,12 @@
 #include "components/performance_manager/render_process_user_data.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/navigation_handle.h"
-#include "content/public/browser/permission_descriptor_util.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/site_instance.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_features.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
-#include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/permissions/permission_utils.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
-#include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom.h"
-#include "url/origin.h"
 
 namespace performance_manager {
 
@@ -101,19 +95,11 @@ PerformanceManagerTabHelper::PerformanceManagerTabHelper(
   if (web_contents->IsCurrentlyAudible()) {
     initial_property_flags.Put(PagePropertyFlag::kIsAudible);
   }
-  if (web_contents->HasPictureInPictureVideo() ||
-      web_contents->HasPictureInPictureDocument()) {
-    initial_property_flags.Put(PagePropertyFlag::kHasPictureInPicture);
-  }
-  if (web_contents->GetBrowserContext()->IsOffTheRecord()) {
-    initial_property_flags.Put(PagePropertyFlag::kIsOffTheRecord);
-  }
 
   // Create the page node.
   page_node_ = PerformanceManagerImpl::CreatePageNode(
       web_contents->GetWeakPtr(), web_contents->GetBrowserContext()->UniqueId(),
-      web_contents->GetVisibleURL(), initial_property_flags,
-      web_contents->GetLastActiveTimeTicks());
+      web_contents->GetVisibleURL(), initial_property_flags);
 
   // If the main frame was activated during WebContentsImpl::Init, we missed the
   // RenderFrameCreated notification, so synthesize it now.
@@ -168,9 +154,6 @@ void PerformanceManagerTabHelper::TearDownAndSelfDelete() {
     destruction_observer_->OnPerformanceManagerTabHelperDestroying(
         web_contents());
   }
-
-  MaybeUnsubscribeFromNotificationPermissionStatusChange(
-      web_contents()->GetBrowserContext()->GetPermissionController());
 
   // Unsubscribe from the associated WebContents.
   Observe(nullptr);
@@ -336,46 +319,6 @@ void PerformanceManagerTabHelper::OnFrameAudioStateChanged(
   frame_node->SetIsAudible(is_audible);
 }
 
-void PerformanceManagerTabHelper::
-    OnRemoteSubframeViewportIntersectionStateChanged(
-        content::RenderFrameHost* render_frame_host,
-        const blink::mojom::ViewportIntersectionState&
-            viewport_intersection_state) {
-  FrameNodeImpl* frame_node = GetFrameNode(render_frame_host);
-  if (!frame_node) {
-    // This can be invoked for a crashed RenderFrameHost, as its view still
-    // occupies space on the page. Just ignore it as clearly its content is not
-    // visible.
-    CHECK(!render_frame_host->IsRenderFrameLive());
-    return;
-  }
-  CHECK(render_frame_host->IsRenderFrameLive());
-
-  bool is_intersecting_large_area = [&]() {
-    const gfx::Rect& viewport_intersection =
-        viewport_intersection_state.viewport_intersection;
-
-    if (viewport_intersection.IsEmpty()) {
-      return false;
-    }
-
-    int viewport_intersect_area =
-        viewport_intersection.size().GetCheckedArea().ValueOrDefault(INT_MAX);
-    int outermost_main_frame_area =
-        viewport_intersection_state.outermost_main_frame_size.GetCheckedArea()
-            .ValueOrDefault(INT_MAX);
-    if (outermost_main_frame_area == 0) {
-      return false;
-    }
-    float ratio = 1.0f * viewport_intersect_area / outermost_main_frame_area;
-    const float ratio_threshold =
-        blink::features::kLargeFrameSizePercentThreshold.Get() / 100.f;
-    return ratio > ratio_threshold;
-  }();
-
-  frame_node->SetIsIntersectingLargeArea(is_intersecting_large_area);
-}
-
 void PerformanceManagerTabHelper::OnFrameVisibilityChanged(
     content::RenderFrameHost* render_frame_host,
     blink::mojom::FrameVisibility visibility) {
@@ -388,9 +331,6 @@ void PerformanceManagerTabHelper::OnFrameVisibilityChanged(
     return;
   }
   CHECK(render_frame_host->IsRenderFrameLive());
-
-  frame_node->SetIsRendered(visibility !=
-                            blink::mojom::FrameVisibility::kNotRendered);
 
   ViewportIntersection viewport_intersection = [&]() {
     switch (visibility) {
@@ -429,10 +369,6 @@ void PerformanceManagerTabHelper::DidFinishNavigation(
   if (!navigation_handle->HasCommitted())
     return;
 
-  // Grab the current time up front, as this is as close as we'll get to the
-  // original commit time.
-  base::TimeTicks navigation_committed_time = base::TimeTicks::Now();
-
   // Find the associated frame node.
   content::RenderFrameHost* render_frame_host =
       navigation_handle->GetRenderFrameHost();
@@ -454,102 +390,9 @@ void PerformanceManagerTabHelper::DidFinishNavigation(
   if (!navigation_handle->IsInPrimaryMainFrame())
     return;
 
-  // Make sure the hierarchical structure is constructed before sending signal
-  // to the performance manager.
-  OnMainFrameNavigation(navigation_handle->GetNavigationId());
-
   page_node_->OnMainFrameNavigationCommitted(
-      navigation_handle->IsSameDocument(), navigation_committed_time,
       navigation_handle->GetNavigationId(),
-      render_frame_host->GetLastCommittedURL(),
-      navigation_handle->GetWebContents()->GetContentsMimeType(),
-      GetNotificationPermissionStatusAndObserveChanges());
-}
-
-std::optional<blink::mojom::PermissionStatus> PerformanceManagerTabHelper::
-    GetNotificationPermissionStatusAndObserveChanges() {
-  // Don't get the content settings on android on each navigation because it may
-  // induce scroll jank. There are many same-document navigations while
-  // scrolling and getting the settings can invoke expensive platform APIs on
-  // Android. Moreover, this information is only used to decide if a tab should
-  // be discarded, which doesn't happen through Chrome code on that platform.
-#if BUILDFLAG(IS_ANDROID)
-  return std::nullopt;
-#else
-  content::PermissionController* permission_controller =
-      web_contents()->GetBrowserContext()->GetPermissionController();
-  if (!permission_controller) {
-    CHECK(permission_controller_subscription_id_.is_null());
-    return std::nullopt;
-  }
-
-  // Cancel previous change subscription.
-  MaybeUnsubscribeFromNotificationPermissionStatusChange(permission_controller);
-
-  // Create new change subscription.
-  permission_controller_subscription_id_ =
-      permission_controller->SubscribeToPermissionResultChange(
-          content::PermissionDescriptorUtil::
-              CreatePermissionDescriptorForPermissionType(
-                  blink::PermissionType::NOTIFICATIONS),
-          /*render_process_host=*/nullptr,
-          web_contents()->GetPrimaryMainFrame(),
-          url::Origin::Create(web_contents()->GetLastCommittedURL()).GetURL(),
-          /*should_include_device_status=*/false,
-          base::BindRepeating(&PerformanceManagerTabHelper::
-                                  OnNotificationPermissionResultChange,
-                              // Unretained is safe because the subscription
-                              // is removed when `this` is deleted.
-                              base::Unretained(this)));
-
-  // Return current status.
-  return permission_controller->GetPermissionStatusForCurrentDocument(
-      content::PermissionDescriptorUtil::
-          CreatePermissionDescriptorForPermissionType(
-              blink::PermissionType::NOTIFICATIONS),
-      web_contents()->GetPrimaryMainFrame());
-#endif  // BUILDFLAG(IS_ANDROID)
-}
-
-void PerformanceManagerTabHelper::OnNotificationPermissionResultChange(
-    content::PermissionResult permission_result) {
-  page_node_->OnNotificationPermissionStatusChange(permission_result.status);
-}
-
-void PerformanceManagerTabHelper::
-    MaybeUnsubscribeFromNotificationPermissionStatusChange(
-        content::PermissionController* permission_controller) {
-  if (permission_controller_subscription_id_.is_null()) {
-    return;
-  }
-
-  CHECK(permission_controller);
-  permission_controller->UnsubscribeFromPermissionResultChange(
-      permission_controller_subscription_id_);
-}
-
-void PerformanceManagerTabHelper::FrameReceivedUserActivation(
-    content::RenderFrameHost* render_frame_host) {
-  FrameNodeImpl* frame_node = GetFrameNode(render_frame_host);
-  if (!frame_node) {
-    // Ignore notifications that are received after the frame was deleted.
-    return;
-  }
-
-  frame_node->SetHadUserActivation();
-}
-
-void PerformanceManagerTabHelper::TitleWasSet(content::NavigationEntry* entry) {
-  DCHECK(page_node_);
-
-  // TODO(crbug.com/40894717): This logic belongs in the policy layer rather
-  // than here. If a page has no <title> element on first load, the first change
-  // of title will be ignored no matter much later it happens.
-  if (!first_time_title_set_) {
-    first_time_title_set_ = true;
-    return;
-  }
-  page_node_->OnTitleUpdated();
+      render_frame_host->GetLastCommittedURL());
 }
 
 void PerformanceManagerTabHelper::InnerWebContentsAttached(
@@ -572,31 +415,6 @@ void PerformanceManagerTabHelper::WebContentsDestroyed() {
   // `this` is now invalid.
 }
 
-void PerformanceManagerTabHelper::DidUpdateFaviconURL(
-    content::RenderFrameHost* render_frame_host,
-    const std::vector<blink::mojom::FaviconURLPtr>& candidates) {
-  DCHECK(page_node_);
-
-  // This favicon change might have been initiated by a different frame some
-  // time ago and the main frame might have changed.
-  if (!render_frame_host->IsActive())
-    return;
-
-  // TODO(crbug.com/40894717): This logic belongs in the policy layer rather
-  // than here. If a page has no favicon on first load, the first change of
-  // favicon will be ignored no matter much later it happens.
-  if (!first_time_favicon_set_) {
-    first_time_favicon_set_ = true;
-    return;
-  }
-  page_node_->OnFaviconUpdated();
-}
-
-void PerformanceManagerTabHelper::MediaPictureInPictureChanged(
-    bool is_picture_in_picture) {
-  page_node_->SetHasPictureInPicture(is_picture_in_picture);
-}
-
 void PerformanceManagerTabHelper::OnWebContentsFocused(
     content::RenderWidgetHost* render_widget_host) {
   page_node_->SetIsFocused(/*is_focused=*/true);
@@ -605,16 +423,6 @@ void PerformanceManagerTabHelper::OnWebContentsFocused(
 void PerformanceManagerTabHelper::OnWebContentsLostFocus(
     content::RenderWidgetHost* render_widget_host) {
   page_node_->SetIsFocused(/*is_focused=*/false);
-}
-
-void PerformanceManagerTabHelper::AboutToBeDiscarded(
-    content::WebContents* new_contents) {
-  DCHECK(page_node_);
-
-  base::WeakPtr<PageNode> new_page_node =
-      PerformanceManager::GetPrimaryPageNodeForWebContents(new_contents);
-  CHECK(new_page_node);
-  page_node_->OnAboutToBeDiscarded(new_page_node);
 }
 
 void PerformanceManagerTabHelper::BindDocumentCoordinationUnit(
@@ -636,17 +444,6 @@ void PerformanceManagerTabHelper::AddObserver(Observer* observer) {
 
 void PerformanceManagerTabHelper::RemoveObserver(Observer* observer) {
   observers_.RemoveObserver(observer);
-}
-
-void PerformanceManagerTabHelper::OnMainFrameNavigation(int64_t navigation_id) {
-  DCHECK(page_node_);
-
-  ukm_source_id_ =
-      ukm::ConvertToSourceId(navigation_id, ukm::SourceIdType::NAVIGATION_ID);
-  page_node_->SetUkmSourceId(ukm_source_id_);
-
-  first_time_title_set_ = false;
-  first_time_favicon_set_ = false;
 }
 
 FrameNodeImpl* PerformanceManagerTabHelper::GetExistingFrameNode(
