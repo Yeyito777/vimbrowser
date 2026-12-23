@@ -218,7 +218,6 @@ source_set("blink_headers") {
     "web/web_disallow_transition_scope.h",
     "web/web_document.h",
     "web/web_document_loader.h",
-    "web/web_dom_activity_logger.h",
     "web/web_dom_event.h",
     "web/web_dom_file_system.h",
     "web/web_dom_media_stream_track.h",

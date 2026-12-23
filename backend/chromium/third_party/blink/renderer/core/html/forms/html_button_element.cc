@@ -188,9 +188,6 @@ void HTMLButtonElement::ParseAttribute(
       SetTypeInternal(kButton);
     }
   } else {
-    if (params.name == html_names::kFormactionAttr) {
-      LogUpdateAttributeIfIsolatedWorldAndInDocument("button", params);
-    }
     HTMLFormControlElement::ParseAttribute(params);
   }
 }
@@ -337,9 +334,6 @@ Node::InsertionNotificationRequest HTMLButtonElement::InsertedInto(
     ContainerNode& insertion_point) {
   InsertionNotificationRequest request =
       HTMLFormControlElement::InsertedInto(insertion_point);
-  LogAddElementIfIsolatedWorldAndInDocument("button", html_names::kTypeAttr,
-                                            html_names::kFormmethodAttr,
-                                            html_names::kFormactionAttr);
   return request;
 }
 

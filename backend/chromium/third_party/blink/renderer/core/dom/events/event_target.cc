@@ -69,7 +69,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/bindings/source_location.h"
-#include "third_party/blink/renderer/platform/bindings/v8_dom_activity_logger.h"
 #include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
@@ -632,16 +631,6 @@ bool EventTarget::AddEventListenerInternal(
                                : WebFeature::kNonPassiveTouchEventListener);
       }
     }
-  }
-
-  V8DOMActivityLogger* activity_logger =
-      V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(
-          execution_context->GetIsolate());
-  if (activity_logger) {
-    Vector<String> argv;
-    argv.push_back(ToNode() ? ToNode()->nodeName() : InterfaceName());
-    argv.push_back(event_type);
-    activity_logger->LogEvent(execution_context, "blinkAddEventListener", argv);
   }
 
   RegisteredEventListener* registered_listener = nullptr;

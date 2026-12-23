@@ -979,8 +979,6 @@ void HTMLInputElement::ParseAttribute(
     TextControlElement::ParseAttribute(params);
     UseCounter::Count(GetDocument(), WebFeature::kPrefixedDirectoryAttribute);
   } else {
-    if (name == html_names::kFormactionAttr)
-      LogUpdateAttributeIfIsolatedWorldAndInDocument("input", params);
     TextControlElement::ParseAttribute(params);
   }
 }
@@ -1828,8 +1826,6 @@ Node::InsertionNotificationRequest HTMLInputElement::InsertedInto(
     }
   }
   ResetListAttributeTargetObserver();
-  LogAddElementIfIsolatedWorldAndInDocument("input", html_names::kTypeAttr,
-                                            html_names::kFormactionAttr);
   return kInsertionShouldCallDidNotifySubtreeInsertions;
 }
 

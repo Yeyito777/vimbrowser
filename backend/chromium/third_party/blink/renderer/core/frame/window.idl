@@ -79,7 +79,7 @@
     // getter object (DOMString name);
 
     // the user agent
-    [LogActivity=GetterOnly] readonly attribute Navigator navigator;
+    readonly attribute Navigator navigator;
 
     [RuntimeEnabled=OriginIsolationHeader] readonly attribute boolean originAgentCluster;
 

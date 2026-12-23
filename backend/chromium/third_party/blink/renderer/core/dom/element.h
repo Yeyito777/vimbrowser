@@ -1694,21 +1694,6 @@ class CORE_EXPORT Element : public ContainerNode {
   void setEditContext(EditContext* editContext, ExceptionState&);
   EditContext* editContext() const;
 
-  // Helpers for V8DOMActivityLogger::logEvent.  They call logEvent only if
-  // the element is isConnected() and the context is an isolated world.
-  void LogAddElementIfIsolatedWorldAndInDocument(const char element[],
-                                                 const QualifiedName& attr1);
-  void LogAddElementIfIsolatedWorldAndInDocument(const char element[],
-                                                 const QualifiedName& attr1,
-                                                 const QualifiedName& attr2);
-  void LogAddElementIfIsolatedWorldAndInDocument(const char element[],
-                                                 const QualifiedName& attr1,
-                                                 const QualifiedName& attr2,
-                                                 const QualifiedName& attr3);
-  void LogUpdateAttributeIfIsolatedWorldAndInDocument(
-      const char element[],
-      const AttributeModificationParams&);
-
   void Trace(Visitor*) const override;
 
   SpellcheckAttributeState GetSpellcheckAttributeState() const;

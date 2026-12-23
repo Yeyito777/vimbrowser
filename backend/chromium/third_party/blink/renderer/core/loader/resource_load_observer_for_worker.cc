@@ -29,9 +29,6 @@ ResourceLoadObserverForWorker::ResourceLoadObserverForWorker(
 
 ResourceLoadObserverForWorker::~ResourceLoadObserverForWorker() = default;
 
-void ResourceLoadObserverForWorker::DidStartRequest(const FetchParameters&,
-                                                    ResourceType) {}
-
 void ResourceLoadObserverForWorker::WillSendRequest(
     const ResourceRequest& request,
     const ResourceResponse& redirect_response,

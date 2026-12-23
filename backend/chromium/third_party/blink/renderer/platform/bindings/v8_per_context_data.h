@@ -49,7 +49,6 @@
 
 namespace blink {
 
-class V8DOMActivityLogger;
 class V8PerContextData;
 struct WrapperTypeInfo;
 
@@ -101,11 +100,6 @@ class PLATFORM_EXPORT V8PerContextData final
       v8::Local<v8::Object>* prototype_object,
       v8::Local<v8::Function>* interface_object);
 
-  V8DOMActivityLogger* ActivityLogger() const { return activity_logger_; }
-  void SetActivityLogger(V8DOMActivityLogger* activity_logger) {
-    activity_logger_ = activity_logger;
-  }
-
   // Garbage collected classes that use V8PerContextData to hold an instance
   // should subclass Data, and use addData / clearData / getData to manage the
   // instance.
@@ -133,9 +127,6 @@ class PLATFORM_EXPORT V8PerContextData final
   std::unique_ptr<gin::ContextHolder> context_holder_;
 
   ScopedPersistent<v8::Context> context_;
-
-  // This is owned by a static hash map in V8DOMActivityLogger.
-  raw_ptr<V8DOMActivityLogger, DanglingUntriaged> activity_logger_;
 
   using DataMap = HeapHashMap<const char*, Member<Data>>;
   DataMap data_map_;

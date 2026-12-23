@@ -1000,55 +1000,6 @@ def make_check_security_of_return_value(cg_context):
     return node
 
 
-def make_log_activity(cg_context):
-    assert isinstance(cg_context, CodeGenContext)
-
-    ext_attrs = cg_context.logging_target.extended_attributes
-    if "LogActivity" not in ext_attrs:
-        return None
-    target = ext_attrs.value_of("LogActivity")
-    if target:
-        assert target in ("GetterOnly", "SetterOnly")
-        if ((target == "GetterOnly" and not cg_context.attribute_get)
-                or (target == "SetterOnly" and not cg_context.attribute_set)):
-            return None
-    if (cg_context.for_world == cg_context.MAIN_WORLD
-            and "LogAllWorlds" not in ext_attrs):
-        return None
-
-    pattern = "{_1}${per_context_data} && ${per_context_data}->ActivityLogger()"
-    _1 = ""
-    if (cg_context.attribute and "PerWorldBindings" not in ext_attrs
-            and "LogAllWorlds" not in ext_attrs):
-        _1 = "${script_state}->World().IsIsolatedWorld() && "
-    cond = _format(pattern, _1=_1)
-
-    pattern = ("${per_context_data}->ActivityLogger()->{_1}(${script_state}, "
-               "\"{_2}.{_3}\"{_4});")
-    _2 = cg_context.class_like.identifier
-    _3 = cg_context.property_.identifier
-    if cg_context.attribute_get:
-        _1 = "LogGetter"
-        _4 = ""
-    elif cg_context.attribute_set:
-        _1 = "LogSetter"
-        _4 = ", ${v8_property_value}"
-    elif cg_context.operation_group:
-        _1 = "LogMethod"
-        _4 = ", ${info}"
-    body = _format(pattern, _1=_1, _2=_2, _3=_3, _4=_4)
-
-    pattern = ("// [LogActivity], [LogAllWorlds]\n"
-               "if ({_1}) [[unlikely]] {{ {_2} }}")
-    node = TextNode(_format(pattern, _1=cond, _2=body))
-    node.accumulate(
-        CodeGenAccumulator.require_include_headers([
-            "third_party/blink/renderer/platform/bindings/v8_dom_activity_logger.h",
-            "third_party/blink/renderer/platform/bindings/v8_per_context_data.h",
-        ]))
-    return node
-
-
 def _make_overload_dispatcher_per_arg_size(cg_context, items):
     """
     https://webidl.spec.whatwg.org/#dfn-overload-resolution-algorithm
@@ -1370,69 +1321,8 @@ def make_report_deprecate_as(cg_context):
     node = TextNode(_format(pattern, _1=_1))
     node.accumulate(
         CodeGenAccumulator.require_include_headers([
-            "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
-        ]))
-    return node
-
-
-def _make_measure_web_feature_constant(cg_context):
-    assert isinstance(cg_context, CodeGenContext)
-
-    ext_attrs = cg_context.logging_target.extended_attributes
-
-    suffix = ""
-    if cg_context.attribute_get:
-        suffix = "_AttributeGetter"
-    elif cg_context.attribute_set:
-        suffix = "_AttributeSetter"
-    elif cg_context.constructor:
-        suffix = "_Constructor"
-    elif cg_context.exposed_construct:
-        suffix = "_ConstructorGetter"
-    elif cg_context.operation:
-        suffix = "_Method"
-
-    name = ext_attrs.value_of("MeasureAs") or ext_attrs.value_of("Measure")
-    if name:
-        assert not name.startswith("WebDXFeature::")
-
-        name = "k{}".format(name)
-    elif cg_context.constructor:
-        name = "kV8{}{}".format(cg_context.class_like.identifier, suffix)
-    else:
-        name = "kV8{}_{}{}".format(
-            cg_context.class_like.identifier,
-            name_style.raw.upper_camel_case(cg_context.property_.identifier),
-            suffix)
-
-    return "WebFeature::{}".format(name)
-
-
-def make_report_measure_as(cg_context):
-    assert isinstance(cg_context, CodeGenContext)
-
-    ext_attrs = cg_context.logging_target.extended_attributes
-    if not ("Measure" in ext_attrs or "MeasureAs" in ext_attrs):
-        return None
-
-    measure_as = ext_attrs.value_of("MeasureAs")
-
-    if measure_as and measure_as.startswith("WebDXFeature::"):
-        text = _format(
-            "// [Measure], [MeasureAs]\n"
-            "bindings::CountWebDXFeature(${isolate}, {measure_constant});",
-            measure_constant=measure_as)
-    else:
-        text = _format(
-            "// [Measure], [MeasureAs]\n"
-            "UseCounter::Count(${current_execution_context}, {measure_constant});",
-            measure_constant=_make_measure_web_feature_constant(cg_context))
-
-    node = TextNode(text)
-    node.accumulate(
-        CodeGenAccumulator.require_include_headers([
+            "third_party/blink/renderer/core/frame/deprecation/deprecation.h",
             "third_party/blink/renderer/core/frame/web_feature.h",
-            "third_party/blink/renderer/platform/instrumentation/use_counter.h",
         ]))
     return node
 
@@ -1869,8 +1759,6 @@ def make_attribute_get_callback_def(cg_context, function_name):
         make_bindings_trace_event(cg_context),
         make_report_coop_access(cg_context),
         make_report_deprecate_as(cg_context),
-        make_report_measure_as(cg_context),
-        make_log_activity(cg_context),
         EmptyNode(),
         make_return_value_cache_return_early(cg_context),
         EmptyNode(),
@@ -2002,8 +1890,6 @@ def make_attribute_set_callback_def(cg_context, function_name):
         make_runtime_call_timer_scope(cg_context),
         make_bindings_trace_event(cg_context),
         make_report_deprecate_as(cg_context),
-        make_report_measure_as(cg_context),
-        make_log_activity(cg_context),
         EmptyNode(),
     ])
 
@@ -2051,8 +1937,8 @@ EventListener* event_handler = JSEventHandler::CreateOrNull(
                 has_reflect = True
             elif key in ("Affects", "CrossOriginIsolated", "DeprecateAs",
                          "Exposed", "InjectionMitigated", "IsolatedContext",
-                         "LogActivity", "LogAllWorlds", "Measure", "MeasureAs",
-                         "ReflectEmpty", "ReflectInvalid", "ReflectMissing",
+                         "Measure", "MeasureAs", "ReflectEmpty",
+                         "ReflectInvalid", "ReflectMissing",
                          "ReflectOnly", "RuntimeCallStatsCounter",
                          "RuntimeEnabled", "SecureContext", "URL",
                          "Unscopable"):
@@ -2198,8 +2084,6 @@ def make_constructor_function_def(cg_context, function_name):
 
     body.extend([
         make_report_deprecate_as(cg_context),
-        make_report_measure_as(cg_context),
-        make_log_activity(cg_context),
         EmptyNode(),
         make_check_argument_length(cg_context),
         EmptyNode(),
@@ -2276,8 +2160,6 @@ def make_exposed_construct_callback_def(cg_context, function_name):
         make_runtime_call_timer_scope(cg_context),
         make_bindings_trace_event(cg_context),
         make_report_deprecate_as(cg_context),
-        make_report_measure_as(cg_context),
-        make_log_activity(cg_context),
         EmptyNode(),
         TextNode(v8_set_return_value),
     ])
@@ -2297,8 +2179,6 @@ def make_legacy_factory_function_property_callback_def(cg_context,
         make_runtime_call_timer_scope(cg_context),
         make_bindings_trace_event(cg_context),
         make_report_deprecate_as(cg_context),
-        make_report_measure_as(cg_context),
-        make_log_activity(cg_context),
         EmptyNode(),
     ])
 
@@ -2580,8 +2460,6 @@ def make_operation_function_def(cg_context, function_name):
         EmptyNode(),
         make_report_coop_access(cg_context),
         make_report_deprecate_as(cg_context),
-        make_report_measure_as(cg_context),
-        make_log_activity(cg_context),
         EmptyNode(),
         make_check_argument_length(cg_context),
         EmptyNode(),

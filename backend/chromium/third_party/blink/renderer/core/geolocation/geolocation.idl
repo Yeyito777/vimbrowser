@@ -29,7 +29,6 @@
     Exposed=Window
 ] interface Geolocation {
     [
-        LogActivity,
         MeasureAs=GeolocationGetCurrentPosition,
         ImplementedAs=getCurrentPositionForBindings
     ] void getCurrentPosition(
@@ -38,7 +37,6 @@
         optional PositionOptions options = {});
 
     [
-        LogActivity,
         MeasureAs=GeolocationWatchPosition,
         ImplementedAs=watchPositionForBindings
     ] long watchPosition(

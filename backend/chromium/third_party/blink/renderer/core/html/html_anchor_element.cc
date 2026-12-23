@@ -291,7 +291,6 @@ void HTMLAnchorElementBase::ParseAttribute(
       }
     }
     InvalidateCachedVisitedLinkHash();
-    LogUpdateAttributeIfIsolatedWorldAndInDocument("a", params);
   } else if (params.name == html_names::kNameAttr) {
     ProcessElementRenderBlocking(params.new_value);
   } else if (params.name == html_names::kTitleAttr) {
@@ -646,7 +645,6 @@ Node::InsertionNotificationRequest HTMLAnchorElementBase::InsertedInto(
     ContainerNode& insertion_point) {
   InsertionNotificationRequest request =
       HTMLElement::InsertedInto(insertion_point);
-  LogAddElementIfIsolatedWorldAndInDocument("a", html_names::kHrefAttr);
 
   if (isConnected() && IsLink()) {
     if (auto* document_rules =

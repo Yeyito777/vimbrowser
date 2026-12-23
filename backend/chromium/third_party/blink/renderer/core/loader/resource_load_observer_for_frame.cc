@@ -30,7 +30,6 @@
 #include "third_party/blink/renderer/core/loader/mixed_content_checker.h"
 #include "third_party/blink/renderer/core/loader/preload_helper.h"
 #include "third_party/blink/renderer/core/loader/progress_tracker.h"
-#include "third_party/blink/renderer/platform/bindings/v8_dom_activity_logger.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_client_settings_object.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_context.h"
@@ -109,32 +108,6 @@ ResourceLoadObserverForFrame::ResourceLoadObserverForFrame(
       document_(document),
       fetcher_properties_(fetcher_properties) {}
 ResourceLoadObserverForFrame::~ResourceLoadObserverForFrame() = default;
-
-void ResourceLoadObserverForFrame::DidStartRequest(
-    const FetchParameters& params,
-    ResourceType resource_type) {
-  // TODO(yhirano): Consider removing ResourceLoadObserver::DidStartRequest
-  // completely when we remove V8DOMActivityLogger.
-  if (!document_loader_->Archive() && params.Url().IsValid() &&
-      !params.IsSpeculativePreload()) {
-    V8DOMActivityLogger* activity_logger = nullptr;
-    const AtomicString& initiator_name = params.Options().initiator_info.name;
-    v8::Isolate* isolate = document_->GetAgent().isolate();
-    if (initiator_name == fetch_initiator_type_names::kXmlhttprequest) {
-      activity_logger = V8DOMActivityLogger::CurrentActivityLogger(isolate);
-    } else {
-      activity_logger =
-          V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(isolate);
-    }
-    if (activity_logger) {
-      Vector<String> argv = {
-          Resource::ResourceTypeToString(resource_type, initiator_name),
-          params.Url()};
-      activity_logger->LogEvent(document_->GetExecutionContext(),
-                                "blinkRequestResource", argv);
-    }
-  }
-}
 
 void ResourceLoadObserverForFrame::WillSendRequest(
     const ResourceRequest& request,
