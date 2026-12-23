@@ -5,7 +5,7 @@
 #ifndef CHROME_BROWSER_UI_TAB_HELPERS_H_
 #define CHROME_BROWSER_UI_TAB_HELPERS_H_
 
-class CefBrowserPlatformDelegateAlloy;
+class CefBrowserPlatformDelegate;
 class PreviewTab;
 
 namespace content {
@@ -21,14 +21,14 @@ class TabModel;
 }  // namespace tabs
 
 // Common observers for WebContents that load arbitrary web content. Set up
-// before navigation, including for prerender and preview. The Alloy delegate
+// before navigation, including for prerender and preview. The CEF delegate
 // owns adoption into a real tab and adds the profile's history writer there.
 class TabHelpers {
  public:
   static bool AreAttached(content::WebContents* web_contents);
 
  private:
-  friend class CefBrowserPlatformDelegateAlloy;
+  friend class CefBrowserPlatformDelegate;
   friend class prerender::ChromeNoStatePrefetchContentsDelegate;
   friend class PrerenderWebContentsDelegateImpl;
   friend class PreviewTab;
