@@ -6,13 +6,11 @@
 
 #include <algorithm>
 
-#include "base/feature_list.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
-#include "cc/base/features.h"
 #include "cc/metrics/event_metrics.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -159,12 +157,6 @@ const char* EventLatencyTracingRecorder::GetDispatchToCompositorBreakdownName(
         case CompositorFrameReporter::StageType::
             kSubmitCompositorFrameToPresentationCompositorFrame:
           return "RendererCompositorFinishedToSubmitCompositorFrame";
-        case CompositorFrameReporter::StageType::
-            kEndActivateToSubmitUpdateDisplayTree:
-          return "RendererCompositorFinishedToSubmitUpdateDisplayTree";
-        case CompositorFrameReporter::StageType::
-            kSubmitUpdateDisplayTreeToPresentationCompositorFrame:
-          return "RendererCompositorFinishedToPresentationCompositorFrame";
         default:
           NOTREACHED() << "Invalid CC stage after compositor thread: "
                        << static_cast<int>(compositor_stage);
@@ -188,12 +180,6 @@ const char* EventLatencyTracingRecorder::GetDispatchToCompositorBreakdownName(
         case CompositorFrameReporter::StageType::
             kSubmitCompositorFrameToPresentationCompositorFrame:
           return "RendererMainFinishedToSubmitCompositorFrame";
-        case CompositorFrameReporter::StageType::
-            kEndActivateToSubmitUpdateDisplayTree:
-          return "RendererMainFinishedToSubmitUpdateDisplayTree";
-        case CompositorFrameReporter::StageType::
-            kSubmitUpdateDisplayTreeToPresentationCompositorFrame:
-          return "RendererMainFinishedToPresentationCompositorFrame";
         default:
           NOTREACHED() << "Invalid CC stage after main thread: "
                        << static_cast<int>(compositor_stage);
@@ -375,12 +361,9 @@ void EventLatencyTracingRecorder::RecordEventLatencyTraceEvent(
         TRACE_EVENT_BEGIN(kTracingCategory, perfetto::StaticString{stage_name},
                           trace_track, stage_it->start_time);
 
-        if ((stage_it->stage_type ==
-             CompositorFrameReporter::StageType::
-                 kSubmitCompositorFrameToPresentationCompositorFrame) ||
-            (stage_it->stage_type ==
-             CompositorFrameReporter::StageType::
-                 kSubmitUpdateDisplayTreeToPresentationCompositorFrame)) {
+        if (stage_it->stage_type ==
+            CompositorFrameReporter::StageType::
+                kSubmitCompositorFrameToPresentationCompositorFrame) {
           DCHECK(viz_breakdown);
           for (auto it = viz_breakdown->CreateIterator(true); it.IsValid();
                it.Advance()) {

@@ -36,8 +36,8 @@ NinePatchThumbScrollbarLayerImpl::NinePatchThumbScrollbarLayerImpl(
 
 NinePatchThumbScrollbarLayerImpl::~NinePatchThumbScrollbarLayerImpl() = default;
 
-mojom::LayerType NinePatchThumbScrollbarLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kNinePatchThumbScrollbar;
+LayerType NinePatchThumbScrollbarLayerImpl::GetLayerType() const {
+  return LayerType::kNinePatchThumbScrollbar;
 }
 
 std::unique_ptr<LayerImpl> NinePatchThumbScrollbarLayerImpl::CreateLayerImpl(

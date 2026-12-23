@@ -17,14 +17,12 @@
 #include <vector>
 
 #include "base/auto_reset.h"
-#include "base/command_line.h"
 #include "base/containers/adapters.h"
 #include "base/containers/flat_map.h"
 #include "base/containers/flat_set.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
-#include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
@@ -33,14 +31,10 @@
 #include "base/metrics/histogram.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/path_service.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/strings/string_split.h"
 #include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/sequenced_task_runner.h"
-#include "base/task/thread_pool.h"
 #include "base/time/time.h"
 #include "base/trace_event/traced_value.h"
 #include "base/trace_event/typed_macros.h"
@@ -51,7 +45,6 @@
 #include "cc/base/features.h"
 #include "cc/base/histograms.h"
 #include "cc/base/math_util.h"
-#include "cc/base/switches.h"
 #include "cc/benchmarks/benchmark_instrumentation.h"
 #include "cc/debug/rendering_stats_instrumentation.h"
 #include "cc/input/browser_controls_offset_manager.h"
@@ -72,7 +65,6 @@
 #include "cc/metrics/frame_sequence_metrics.h"
 #include "cc/metrics/frame_sequence_tracker.h"
 #include "cc/metrics/lcd_text_metrics_reporter.h"
-#include "cc/metrics/stub_compositor_frame_reporting_controller.h"
 #include "cc/metrics/submit_info.h"
 #include "cc/paint/display_item_list.h"
 #include "cc/paint/paint_worklet_job.h"
@@ -98,7 +90,6 @@
 #include "cc/trees/effect_node.h"
 #include "cc/trees/image_animation_controller.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
-#include "cc/trees/layer_context.h"
 #include "cc/trees/layer_tree_frame_sink.h"
 #include "cc/trees/layer_tree_host_impl_client.h"
 #include "cc/trees/layer_tree_impl.h"
@@ -245,48 +236,6 @@ bool VerboseLogEnabled() {
 const char* ClientNameForVerboseLog() {
   const char* client_name = GetClientNameForMetrics();
   return client_name ? client_name : "<unknown client>";
-}
-
-bool ShouldDumpCompositorFrame(uint32_t& begin, uint32_t& end) {
-  base::CommandLine* cmd_line = base::CommandLine::ForCurrentProcess();
-  if (!cmd_line->HasSwitch(switches::kDumpCompositorFrame)) {
-    begin = 0;
-    end = 0;
-    return false;
-  }
-  begin = 1;
-  end = 10;
-  std::string param =
-      cmd_line->GetSwitchValueASCII(switches::kDumpCompositorFrame);
-  if (!param.empty()) {
-    std::vector<std::string> tokens = base::SplitString(
-        param, ",", base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-    unsigned num0, num1;
-    if (tokens.size() == 2 && base::StringToUint(tokens[0], &num0) &&
-        base::StringToUint(tokens[1], &num1) && num0 < num1) {
-      begin = num0;
-      end = num1;
-    }
-  }
-  return true;
-}
-
-void DoDumpCompositorFrame(const std::string& data,
-                           bool client,
-                           bool viz,
-                           uint32_t frame_token) {
-  base::FilePath path = base::PathService::CheckedGet(base::DIR_CURRENT);
-  std::string filename;
-  if (client) {
-    filename = "compositor_frame_client_";
-  } else if (viz) {
-    filename = "compositor_frame_viz_";
-  } else {
-    return;
-  }
-  filename += base::NumberToString(frame_token) + ".txt";
-  bool rt = base::WriteFile(path.AppendASCII(filename), data);
-  CHECK(rt);
 }
 
 #define VERBOSE_LOG() \
@@ -541,29 +490,10 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       << "scrollbar_flash_after_any_scroll_update "
       << "can be enabled";
 
-  if (settings.trees_in_viz_in_viz_process) {
-    compositor_frame_reporting_controller_ =
-        std::make_unique<StubCompositorFrameReportingController>();
-
-    // TreesInViz server side usually has frame tokens set by the client.
-    // Initialize a default value here, which is expected in many tree
-    // tests.
-    set_next_frame_token_from_client(1u);
-  } else {
-    compositor_frame_reporting_controller_ =
-        std::make_unique<CompositorFrameReportingController>(
-            /*should_report_histograms=*/!settings
-                .single_thread_proxy_scheduler,
-            id,
-            /*is_trees_in_viz_client=*/
-            settings_.TreesInVizInClientProcess());
-  }
-
-  if (base::FeatureList::IsEnabled(features::kTreesInViz) ||
-      base::FeatureList::IsEnabled(features::kTreeAnimationsInViz)) {
-    dump_compositor_frame_ = ShouldDumpCompositorFrame(
-        dump_compositor_frame_begin_, dump_compositor_frame_end_);
-  }
+  compositor_frame_reporting_controller_ =
+      std::make_unique<CompositorFrameReportingController>(
+          /*should_report_histograms=*/!settings.single_thread_proxy_scheduler,
+          id);
 
   resource_provider_ = std::make_unique<viz::ClientResourceProvider>(
       task_runner_provider_->MainThreadTaskRunner(),
@@ -814,8 +744,6 @@ void LayerTreeHostImpl::RecordGpuRasterizationHistogram() {
 }
 
 void LayerTreeHostImpl::CommitComplete() {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
-
   TRACE_EVENT(
       "cc,benchmark", "LayerTreeHostImpl::CommitComplete",
       [&](perfetto::EventContext ctx) {
@@ -902,8 +830,6 @@ void LayerTreeHostImpl::CommitComplete() {
 }
 
 void LayerTreeHostImpl::UpdateSyncTreeAfterCommitOrImplSideInvalidation() {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
-
   sync_tree()->set_needs_update_draw_properties();
 
   // We need an update immediately post-commit to have the opportunity to create
@@ -1079,7 +1005,7 @@ void LayerTreeHostImpl::OnPaintWorkletResultsReady(PaintWorkletJobMap results) {
 
 void LayerTreeHostImpl::NotifyPendingTreeFullyPainted() {
   // The pending tree must be fully painted at this point.
-  DCHECK(pending_tree_fully_painted_ && !settings_.trees_in_viz_in_viz_process);
+  DCHECK(pending_tree_fully_painted_);
 
   // Nobody should claim the pending tree is fully painted if there is an
   // ongoing dispatch.
@@ -1201,8 +1127,6 @@ void LayerTreeHostImpl::AnimateInternal() {
 }
 
 bool LayerTreeHostImpl::PrepareTiles() {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
-
   tile_priorities_dirty_ |= active_tree() && active_tree()->UpdateTiles();
   tile_priorities_dirty_ |= pending_tree() && pending_tree()->UpdateTiles();
 
@@ -1295,9 +1219,7 @@ void LayerTreeHostImpl::QueueSwapPromiseForMainThreadScrollUpdate(
 DrawMode LayerTreeHostImpl::GetDrawMode() const {
   if (resourceless_software_draw_) {
     return DRAW_MODE_RESOURCELESS_SOFTWARE;
-  } else if (layer_tree_frame_sink_->context_provider() ||
-             (settings_.trees_in_viz_in_viz_process &&
-              settings_.display_tree_draw_mode_is_gpu)) {
+  } else if (layer_tree_frame_sink_->context_provider()) {
     return DRAW_MODE_HARDWARE;
   } else {
     return DRAW_MODE_SOFTWARE;
@@ -1401,12 +1323,10 @@ bool LayerTreeHostImpl::HasDamage() const {
          hud_wants_to_draw_ || active_tree_->HasViewTransitionRequests();
 }
 
-DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
-                                                    bool expects_to_draw) {
+DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
   DCHECK(frame->render_passes.empty());
   DCHECK(CanDraw());
   DCHECK(!active_tree_->LayerListIsEmpty());
-  DCHECK(!expects_to_draw || settings_.trees_in_viz_in_viz_process);
 
   // For now, we use damage tracking to compute a global scissor. To do this, we
   // must compute all damage tracking before drawing anything, so that we know
@@ -1417,38 +1337,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
       active_tree_->RootRenderSurface()->damage_tracker()->GetDamageReasons();
 
   bool has_damage = HasDamage();
-
-  if (expects_to_draw) {
-    if (active_tree_->RootRenderSurface()) {
-      gfx::Rect viz_damage_rect =
-          active_tree_->RootRenderSurface()->GetDamageRect();
-      // Add a 1px margin to the viz damage rect to filter out precision issues
-      // with transforms.  This will be re-added once the larger damage
-      // discrepancies are fixed.
-      viz_damage_rect.Outset(1);
-      // If Viz has MORE damage than the client expected, it's safe for
-      // rendering (just potentially wasteful). If Viz has LESS damage, we might
-      // miss redrawing some areas.
-      if (!root_layer_damage_rect_.IsEmpty()) {
-        DUMP_WILL_BE_CHECK(viz_damage_rect.Contains(root_layer_damage_rect_))
-            << "crbug.com/454680865: Viz damage does not contain client "
-               "damage! "
-            << "Client: " << root_layer_damage_rect_.ToString()
-            << " Viz: " << viz_damage_rect.ToString() << " Viz content rect: "
-            << active_tree_->RootRenderSurface()->content_rect().ToString()
-            << " Client-in-Viz Insets: "
-            << viz_damage_rect.InsetsFrom(root_layer_damage_rect_).ToString()
-            << " DSF: " << active_tree_->device_scale_factor() << " Transform: "
-            << active_tree_->RootRenderSurface()->draw_transform().ToString();
-      }
-    }
-
-    // Force drawing, but assert in DCHECK builds.
-    DUMP_WILL_BE_CHECK(has_damage)
-        << "crbug.com/454680865: Has no damage while expects_to_draw is set."
-        << " Client damage: " << root_layer_damage_rect_.ToString();
-    has_damage = true;
-  }
 
   if (has_damage) {
     consecutive_frame_with_damage_count_++;
@@ -1557,11 +1445,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
       context.draw_mode, context.capture_view_transition_tokens,
       /* for_view_transition_capture= */ true};
 
-  // In TreesInViz mode, FrameData built in the renderer side is abandoned
-  // and later rebuilt in viz side. Therefore, certain steps can be skipped.
-  bool output_frame_data =
-      !settings_.TreesInVizInClientProcess() || dump_compositor_frame_;
-
   // Avoid additional layer tree walk if there are not tracked elements
   bool has_layers_with_tracked_element_bounds = false;
 
@@ -1573,8 +1456,7 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
         frame->render_passes, target_render_surface->render_pass_id());
 
     viz::CompositorRenderPass* view_transition_capture_render_pass =
-        (output_frame_data &&
-         target_render_surface->has_view_transition_capture_contributions())
+        target_render_surface->has_view_transition_capture_contributions()
             ? FindRenderPassById(frame->render_passes,
                                  it.target_render_surface()
                                      ->view_transition_capture_render_pass_id())
@@ -1584,7 +1466,7 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
 
     if (it.state() == EffectTreeLayerListIterator::State::kTargetSurface) {
       // TODO(zmo): Make sure EffectTree's copy requests are sent to viz.
-      if (output_frame_data && target_render_surface->HasCopyRequest()) {
+      if (target_render_surface->HasCopyRequest()) {
         active_tree()
             ->property_trees()
             ->effect_tree_mutable()
@@ -1594,23 +1476,20 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
       }
       // The only place where enable_compositing_based_throttling is set
       // to true is AshWindowTreeHost::Create().
-      // TODO(zmo): Audit if this is necessary for UI in TreesInViz mode.
       if (settings_.enable_compositing_based_throttling && target_render_pass) {
         throttle_decider_.ProcessRenderPass(*target_render_pass);
       }
     } else if (it.state() ==
                EffectTreeLayerListIterator::State::kContributingSurface) {
-      if (output_frame_data) {
-        RenderSurfaceImpl* render_surface = it.current_render_surface();
-        if (render_surface->contributes_to_drawn_surface()) {
-          render_surface->AppendQuads(context, target_render_pass,
-                                      &append_quads_data);
-          if (view_transition_capture_render_pass) {
-            AppendQuadsData data;
-            render_surface->AppendQuads(view_transition_capture_context,
-                                        view_transition_capture_render_pass,
-                                        &data);
-          }
+      RenderSurfaceImpl* render_surface = it.current_render_surface();
+      if (render_surface->contributes_to_drawn_surface()) {
+        render_surface->AppendQuads(context, target_render_pass,
+                                    &append_quads_data);
+        if (view_transition_capture_render_pass) {
+          AppendQuadsData data;
+          render_surface->AppendQuads(view_transition_capture_context,
+                                      view_transition_capture_render_pass,
+                                      &data);
         }
       }
     } else if (it.state() == EffectTreeLayerListIterator::State::kLayer) {
@@ -1623,12 +1502,10 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
       if (layer->WillDraw(context.draw_mode, resource_provider_.get())) {
         DCHECK_EQ(active_tree_.get(), layer->layer_tree_impl());
 
-        // This is necessary in TreesInViz mode to trigger DidDraw() through
-        // LayerTreeHostImpl::DidDrawAllLayers().
         frame->will_draw_layers.push_back(layer);
 
-        if (output_frame_data && compute_video_layer_preferred_interval &&
-            layer->GetLayerType() == mojom::LayerType::kVideo) {
+        if (compute_video_layer_preferred_interval &&
+            layer->GetLayerType() == LayerType::kVideo) {
           VideoLayerImpl* video_layer = static_cast<VideoLayerImpl*>(layer);
           std::optional<base::TimeDelta> video_preferred_interval =
               video_layer->GetPreferredRenderInterval();
@@ -1638,63 +1515,54 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
           }
         }
         layer->NotifyKnownResourceIdsBeforeAppendQuads(known_resource_ids);
-        if (output_frame_data) {
-          layer->AppendQuads(context, target_render_pass, &append_quads_data);
-          if (view_transition_capture_render_pass) {
-            AppendQuadsData data;
-            layer->AppendQuads(view_transition_capture_context,
-                               view_transition_capture_render_pass, &data);
-          }
+        layer->AppendQuads(context, target_render_pass, &append_quads_data);
+        if (view_transition_capture_render_pass) {
+          AppendQuadsData data;
+          layer->AppendQuads(view_transition_capture_context,
+                             view_transition_capture_render_pass, &data);
         }
       } else {
         // The only place where enable_compositing_based_throttling is set
         // to true is AshWindowTreeHost::Create().
-        // TODO(zmo): Audit if this is necessary for UI in TreesInViz mode.
         if (settings_.enable_compositing_based_throttling) {
           throttle_decider_.ProcessLayerNotToDraw(layer);
         }
       }
 
-      if (output_frame_data) {
-        rendering_stats_instrumentation_->AddVisibleContentArea(
-            append_quads_data.visible_layer_area);
-        rendering_stats_instrumentation_->AddApproximatedVisibleContentArea(
-            append_quads_data.approximated_visible_content_area);
+      rendering_stats_instrumentation_->AddVisibleContentArea(
+          append_quads_data.visible_layer_area);
+      rendering_stats_instrumentation_->AddApproximatedVisibleContentArea(
+          append_quads_data.approximated_visible_content_area);
 
-        num_missing_tiles += append_quads_data.num_missing_tiles;
-        frame->checkerboarded_needs_record |=
-            append_quads_data.checkerboarded_needs_record;
+      num_missing_tiles += append_quads_data.num_missing_tiles;
+      frame->checkerboarded_needs_record |=
+          append_quads_data.checkerboarded_needs_record;
 
-        if (append_quads_data.num_missing_tiles > 0) {
-          have_missing_animated_tiles |=
-              layer->screen_space_transform_is_animating();
-        }
+      if (append_quads_data.num_missing_tiles > 0) {
+        have_missing_animated_tiles |=
+            layer->screen_space_transform_is_animating();
       }
 
-      // TODO(zmo): Audit if this is necessary when UI is moved to TreesInViz.
       if (settings_.is_layer_tree_for_ui) {
         AccumulateInvalidatedArea(layer, total_invalidated_area_.value());
       }
     }
-    if (output_frame_data) {
-      frame->activation_dependencies.insert(
-          frame->activation_dependencies.end(),
-          append_quads_data.activation_dependencies.begin(),
-          append_quads_data.activation_dependencies.end());
-      if (append_quads_data.deadline_in_frames) {
-        if (!frame->deadline_in_frames) {
-          frame->deadline_in_frames = append_quads_data.deadline_in_frames;
-        } else {
-          frame->deadline_in_frames =
-              std::max(*frame->deadline_in_frames,
-                       *append_quads_data.deadline_in_frames);
-        }
+    frame->activation_dependencies.insert(
+        frame->activation_dependencies.end(),
+        append_quads_data.activation_dependencies.begin(),
+        append_quads_data.activation_dependencies.end());
+    if (append_quads_data.deadline_in_frames) {
+      if (!frame->deadline_in_frames) {
+        frame->deadline_in_frames = append_quads_data.deadline_in_frames;
+      } else {
+        frame->deadline_in_frames = std::max(
+            *frame->deadline_in_frames, *append_quads_data.deadline_in_frames);
       }
-      frame->use_default_lower_bound_deadline |=
-          append_quads_data.use_default_lower_bound_deadline;
-      frame->has_shared_element_resources |=
-          append_quads_data.has_shared_element_resources;
     }
+    frame->use_default_lower_bound_deadline |=
+        append_quads_data.use_default_lower_bound_deadline;
+    frame->has_shared_element_resources |=
+        append_quads_data.has_shared_element_resources;
   }
 
   frame->has_layers_with_tracked_element =
@@ -1705,13 +1573,7 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
   // so there's no reason to stop the draw now (and this is not supported by
   // SingleThreadProxy).
   if (have_missing_animated_tiles && !CommitsToActiveTree()) {
-    if (expects_to_draw) {
-      // Force drawing, but assert in DCHECK builds.
-      DCHECK(false) << "crbug.com/454680865: Has checkerboarded animations "
-                       "while expects_to_draw is set";
-    } else {
-      draw_result = DrawResult::kAbortedCheckerboardAnimations;
-    }
+    draw_result = DrawResult::kAbortedCheckerboardAnimations;
   }
 
   // When we require high res to draw, abort the draw (almost) always. This does
@@ -1719,13 +1581,7 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
   // drawing until we finally complete, so the copy request will not be lost.
   if (frame->checkerboarded_needs_raster) {
     if (RequiresHighResToDraw()) {
-      if (expects_to_draw) {
-        // Force drawing, but assert in DCHECK builds.
-        DCHECK(false) << "crbug.com/454680865: Is missing high res content "
-                         "while expects_to_draw is set";
-      } else {
-        draw_result = DrawResult::kAbortedMissingHighResContent;
-      }
+      draw_result = DrawResult::kAbortedMissingHighResContent;
     }
   }
 
@@ -1761,36 +1617,26 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame,
   if (root_render_surface && !has_transparent_background) {
     frame->render_passes.back()->has_transparent_background = false;
 
-    if (output_frame_data) {
-      // If any tiles are missing, then fill behind the entire root render
-      // surface.  This is a workaround for this edge case, instead of tracking
-      // individual tiles that are missing.
-      Region fill_region = unoccluded_screen_space_region;
-      if (num_missing_tiles > 0) {
-        fill_region = root_render_surface->content_rect();
-      }
-
-      AppendQuadsToFillScreen(frame->render_passes.back().get(),
-                              root_render_surface,
-                              active_tree_->background_color(), fill_region);
+    // If any tiles are missing, then fill behind the entire root render
+    // surface.  This is a workaround for this edge case, instead of tracking
+    // individual tiles that are missing.
+    Region fill_region = unoccluded_screen_space_region;
+    if (num_missing_tiles > 0) {
+      fill_region = root_render_surface->content_rect();
     }
+
+    AppendQuadsToFillScreen(frame->render_passes.back().get(),
+                            root_render_surface,
+                            active_tree_->background_color(), fill_region);
   }
 
-  if (output_frame_data) {
-    RemoveRenderPasses(frame);
-  }
+  RemoveRenderPasses(frame);
   // If we're making a frame to draw, it better have at least one render pass.
   DCHECK(!frame->render_passes.empty());
 
-  if (settings_.TreesInVizInClientProcess()) {
-    // num_missing_tiles is not counted.
-    TRACE_EVENT_END1("cc,benchmark", "LayerTreeHostImpl::CalculateRenderPasses",
-                     "draw_result", draw_result);
-  } else {
-    TRACE_EVENT_END2("cc,benchmark", "LayerTreeHostImpl::CalculateRenderPasses",
-                     "draw_result", draw_result, "missing tiles",
-                     num_missing_tiles);
-  }
+  TRACE_EVENT_END2("cc,benchmark", "LayerTreeHostImpl::CalculateRenderPasses",
+                   "draw_result", draw_result, "missing tiles",
+                   num_missing_tiles);
 
   // Draw has to be successful to not drop the copy request layer.
   // When we have a copy request for a layer, we need to draw even if there
@@ -1815,12 +1661,8 @@ void LayerTreeHostImpl::SetViewportDamage(const gfx::Rect& damage_rect) {
   viewport_damage_rect_.Union(damage_rect);
 }
 
-void LayerTreeHostImpl::SetRootLayerDamageRect(const gfx::Rect& damage_rect) {
-  root_layer_damage_rect_.Union(damage_rect);
-}
-
 void LayerTreeHostImpl::InvalidateContentOnImplSide() {
-  DCHECK(!pending_tree_ && !settings_.trees_in_viz_in_viz_process);
+  DCHECK(!pending_tree_);
   // Invalidation should never be ran outside the impl frame for non
   // synchronous compositor mode. For devices that use synchronous compositor,
   // e.g. Android Webview, the assertion is not guaranteed because it may ask
@@ -1853,10 +1695,7 @@ void LayerTreeHostImpl::InvalidateLayerTreeFrameSink(bool needs_redraw) {
   layer_tree_frame_sink()->Invalidate(needs_redraw);
 }
 
-DrawResult LayerTreeHostImpl::PrepareToDraw(FrameData* frame,
-                                            bool expects_to_draw) {
-  DCHECK(!expects_to_draw || settings_.trees_in_viz_in_viz_process);
-
+DrawResult LayerTreeHostImpl::PrepareToDraw(FrameData* frame) {
   TRACE_EVENT1("cc", "LayerTreeHostImpl::PrepareToDraw", "SourceFrameNumber",
                active_tree_->source_frame_number());
   if (input_delegate_) {
@@ -1874,12 +1713,10 @@ DrawResult LayerTreeHostImpl::PrepareToDraw(FrameData* frame,
       /*update_tiles=*/true, /*update_image_animation_controller=*/true);
   DCHECK(ok) << "UpdateDrawProperties failed during draw";
 
-  if (!settings_.trees_in_viz_in_viz_process) {
-    // This will cause NotifyTileStateChanged() to be called for any tiles that
-    // completed, which will add damage for visible tiles to the frame for them
-    // so they appear as part of the current frame being drawn.
-    frame->checkerboarded_needs_raster = !tile_manager_.PrepareToDraw();
-  }
+  // This will cause NotifyTileStateChanged() to be called for any tiles that
+  // completed, which will add damage for visible tiles to the frame for them
+  // so they appear as part of the current frame being drawn.
+  frame->checkerboarded_needs_raster = !tile_manager_.PrepareToDraw();
 
   frame->render_surface_list = &active_tree_->GetRenderSurfaceList();
   frame->render_passes.clear();
@@ -1891,20 +1728,13 @@ DrawResult LayerTreeHostImpl::PrepareToDraw(FrameData* frame,
         viewport_damage_rect_);
   }
 
-  DrawResult draw_result = CalculateRenderPasses(frame, expects_to_draw);
+  DrawResult draw_result = CalculateRenderPasses(frame);
 
   // Dump render passes and draw quads if VerboseLogEnabled().
   VERBOSE_LOG() << "Prepare to draw\n" << frame->ToString();
 
   if (draw_result != DrawResult::kSuccess) {
     DCHECK(!resourceless_software_draw_);
-    if (expects_to_draw) {
-      // Force drawing, but assert in DCHECK builds.
-      DUMP_WILL_BE_CHECK(false)
-          << "crbug.com/454680865: Draw result is not success while "
-             "expects_to_draw is set";
-      return DrawResult::kSuccess;
-    }
     return draw_result;
   }
 
@@ -2114,10 +1944,6 @@ void LayerTreeHostImpl::UpdateTileManagerMemoryPolicy(
 }
 
 void LayerTreeHostImpl::DidModifyTilePriorities(bool pending_update_tiles) {
-  if (settings_.trees_in_viz_in_viz_process) {
-    return;
-  }
-
   // Mark priorities as (maybe) dirty and schedule a PrepareTiles().
   if (!pending_update_tiles) {
     tile_priorities_dirty_ = true;
@@ -2296,8 +2122,6 @@ void LayerTreeHostImpl::NotifyReadyToDraw() {
 }
 
 void LayerTreeHostImpl::NotifyAllTileTasksCompleted() {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
-
   // The tile tasks started by the most recent call to PrepareTiles have
   // completed. Now is a good time to free resources if necessary.
   if (global_tile_state_.hard_memory_limit_in_bytes == 0) {
@@ -2315,8 +2139,6 @@ void LayerTreeHostImpl::NotifyAllTileTasksCompleted() {
 void LayerTreeHostImpl::NotifyTileStateChanged(const Tile* tile,
                                                bool update_damage,
                                                bool set_needs_redraw) {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
-
   TRACE_EVENT0("cc", "LayerTreeHostImpl::NotifyTileStateChanged");
 
   LayerImpl* layer_impl = nullptr;
@@ -2332,19 +2154,6 @@ void LayerTreeHostImpl::NotifyTileStateChanged(const Tile* tile,
   }
 
   layer_impl->NotifyTileStateChanged(tile, update_damage);
-
-  if (settings_.TreesInVizInClientProcess() &&
-      !static_cast<PictureLayerImpl&>(*layer_impl)
-           .should_batch_updated_tiles()) {
-    // In TreesInViz mode, send this tile update directly to Viz only if the
-    // layer is not batching its updates. A layer stops batching updates
-    // (should_batch_updated_tiles() becomes false) after it has been
-    // successfully sent to Viz via UpdateDisplayTree().
-    layer_context_->UpdateDisplayTile(
-        static_cast<PictureLayerImpl&>(*layer_impl), *tile,
-        *resource_provider(),
-        layer_tree_frame_sink_->shared_image_interface().get(), update_damage);
-  }
 
   if (set_needs_redraw && !client_->IsInsideDraw() &&
       tile->required_for_draw()) {
@@ -2688,15 +2497,7 @@ viz::RegionCaptureBounds LayerTreeHostImpl::CollectRegionCaptureBounds() {
 
 viz::CompositorFrameMetadata LayerTreeHostImpl::MakeCompositorFrameMetadata() {
   viz::CompositorFrameMetadata metadata;
-  if (settings().trees_in_viz_in_viz_process) {
-    // In TreesInViz mode, this function is called in client process already,
-    // and viz process could crash and the frame token generator will be
-    // reset and out of sync with client process. Therefore, always use the
-    // frame_token sent by client.
-    metadata.frame_token = next_frame_token_from_client_;
-  } else {
-    metadata.frame_token = ++next_frame_token_;
-  }
+  metadata.frame_token = ++next_frame_token_;
   metadata.device_scale_factor = active_tree_->painted_device_scale_factor() *
                                  active_tree_->device_scale_factor();
 
@@ -2886,8 +2687,7 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
   }
 
   if (GetCurrentLocalSurfaceId().is_valid()) {
-    if (allocate_new_local_surface_id &&
-        !settings().trees_in_viz_in_viz_process) {
+    if (allocate_new_local_surface_id) {
       AllocateLocalSurfaceId();
     }
     metadata.local_surface_id = GetCurrentLocalSurfaceId();
@@ -2909,10 +2709,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
     TRACE_EVENT_INSTANT0("cc", "EarlyOut_NoDamage", TRACE_EVENT_SCOPE_THREAD);
     active_tree()->BreakSwapPromises(SwapPromise::SWAP_FAILS);
 
-    // Send updates to Viz even for no damage case when TreesInViz is enabled.
-    if (settings_.TreesInVizInClientProcess()) {
-      UpdateDisplayTree(*frame, {});
-    }
 
     active_tree()->ResetAllChangeTracking();
 
@@ -2946,16 +2742,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   auto compositor_frame = GenerateCompositorFrame(frame);
   const auto frame_token = compositor_frame.metadata.frame_token;
   frame->frame_token = frame_token;
-  if (dump_compositor_frame_ && frame_token >= dump_compositor_frame_begin_ &&
-      frame_token <= dump_compositor_frame_end_) {
-    // This is purely for debugging TreesInViz and TreeAnimationInViz purposes.
-    std::string data = compositor_frame.ToString();
-    base::ThreadPool::PostTask(
-        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
-        base::BindOnce(&DoDumpCompositorFrame, data,
-                       settings_.TreesInVizInClientProcess(),
-                       settings_.trees_in_viz_in_viz_process, frame_token));
-  }
 
   bool top_controls_moved = false;
   float current_top_controls =
@@ -2996,50 +2782,36 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
                        compositor_frame);
 
   base::TimeTicks submit_time = base::TimeTicks::Now();
-  base::TimeTicks trees_in_viz_submit_time;
 
-  if (settings_.TreesInVizInClientProcess()) {
-    send_frame_token_to_embedder_ =
-        compositor_frame.metadata.send_frame_token_to_embedder;
-    trees_in_viz_submit_time = UpdateDisplayTree(
-        *frame, std::move(compositor_frame.metadata.latency_info));
+  TRACE_EVENT(
+      "viz,benchmark,graphics.pipeline", "Graphics.Pipeline",
+      perfetto::Flow::Global(CurrentBeginFrameArgs().trace_id),
+      [&](perfetto::EventContext ctx) {
+        base::TaskAnnotator::EmitTaskTimingDetails(ctx);
+        auto* event = ctx.event<perfetto::protos::pbzero::ChromeTrackEvent>();
+        auto* data = event->set_chrome_graphics_pipeline();
+        data->set_step(perfetto::protos::pbzero::ChromeGraphicsPipeline::
+                           StepName::STEP_SUBMIT_COMPOSITOR_FRAME);
+        data->set_surface_frame_trace_id(CurrentBeginFrameArgs().trace_id);
+        for (const ui::LatencyInfo& latency :
+             compositor_frame.metadata.latency_info) {
+          data->add_latency_ids(latency.trace_id());
+        }
+      });
+  layer_tree_frame_sink_->SubmitCompositorFrame(
+      std::move(compositor_frame),
+      /*hit_test_data_changed=*/false);
 
-    layer_tree_frame_sink_->ExportFrameTiming();
-  } else {
-    TRACE_EVENT(
-        "viz,benchmark,graphics.pipeline", "Graphics.Pipeline",
-        perfetto::Flow::Global(CurrentBeginFrameArgs().trace_id),
-        [&](perfetto::EventContext ctx) {
-          base::TaskAnnotator::EmitTaskTimingDetails(ctx);
-          auto* event = ctx.event<perfetto::protos::pbzero::ChromeTrackEvent>();
-          auto* data = event->set_chrome_graphics_pipeline();
-          data->set_step(perfetto::protos::pbzero::ChromeGraphicsPipeline::
-                             StepName::STEP_SUBMIT_COMPOSITOR_FRAME);
-          data->set_surface_frame_trace_id(CurrentBeginFrameArgs().trace_id);
-          for (const ui::LatencyInfo& latency :
-               compositor_frame.metadata.latency_info) {
-            data->add_latency_ids(latency.trace_id());
-          }
-        });
-    if (settings_.trees_in_viz_in_viz_process) {
-      compositor_frame.metadata.trees_in_viz_timing_details
-          .submit_compositor_frame = submit_time;
-    }
-    layer_tree_frame_sink_->SubmitCompositorFrame(
-        std::move(compositor_frame),
-        /*hit_test_data_changed=*/false);
-
-    // After we submit a frame, if we're expecting a new local surface id, then
-    // notify about that immediately.
-    // TODO(vmpstr): When it comes to ViewTransitions, it is possible that we
-    // can just avoid sending the save directive/copy output requests until the
-    // next frame. However, because this frame submission might race with
-    // LayerTreeHostImpl::NotifyNewLocalSurfaceIdExpectedWhilePaused, this call
-    // is more consistent and 'resolves' the race as far as viz is concerned. If
-    // this is an issue in practice, we need to think of a different approach.
-    if (new_local_surface_id_expected_) {
-      layer_tree_frame_sink_->NotifyNewLocalSurfaceIdExpectedWhilePaused();
-    }
+  // After we submit a frame, if we're expecting a new local surface id, then
+  // notify about that immediately.
+  // TODO(vmpstr): When it comes to ViewTransitions, it is possible that we
+  // can just avoid sending the save directive/copy output requests until the
+  // next frame. However, because this frame submission might race with
+  // LayerTreeHostImpl::NotifyNewLocalSurfaceIdExpectedWhilePaused, this call
+  // is more consistent and 'resolves' the race as far as viz is concerned. If
+  // this is an issue in practice, we need to think of a different approach.
+  if (new_local_surface_id_expected_) {
+    layer_tree_frame_sink_->NotifyNewLocalSurfaceIdExpectedWhilePaused();
   }
 
 #if DCHECK_IS_ON()
@@ -3112,7 +2884,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   }
   if (active_tree_->RootRenderSurface()) {
     viewport_damage_rect_ = gfx::Rect();
-    root_layer_damage_rect_ = gfx::Rect();
   }
   active_tree_->ResetAllChangeTracking();
 
@@ -3149,7 +2920,7 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
 
   return SubmitInfo{
       frame_token,
-      submit_time,  // submit time for CFs; branch time in TreesInViz mode.
+      submit_time,
       frame->checkerboarded_needs_raster,
       frame->checkerboarded_needs_record,
       top_controls_moved,
@@ -3157,16 +2928,12 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
       drawn_with_new_layer_tree,
       active_tree_->did_raster_inducing_scroll(),
       normalized_invalidated_area,
-      trees_in_viz_submit_time  // submit time for UpdateLayerTree in TreesInViz
-                                // mode, empty otherwise.
   };
 }
 
 viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
     FrameData* frame) {
-  if (!settings_.trees_in_viz_in_viz_process) {
-    memory_history_->SaveEntry(tile_manager_.memory_stats_from_last_assign());
-  }
+  memory_history_->SaveEntry(tile_manager_.memory_stats_from_last_assign());
 
   if (debug_state_.ShowDebugRects()) {
     debug_rect_history_->SaveDebugRectsForCurrentFrame(
@@ -3216,83 +2983,54 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
   bool has_view_transition_with_animate = false;
   bool delay_layer_tree_view_deletion = false;
 
-  // Don't compute transition directives in TreesInViz mode because
-  // the requests will be sent over to viz to compute them.
-  // If we call TakeViewTransitionRequests() here, it will clear the requests
-  // and send none to viz.
-  if (!settings_.TreesInVizInClientProcess()) {
-    ViewTransitionRequest::ViewTransitionElementMap view_transition_element_map;
-    const auto& capture_view_transition_tokens =
-        active_tree_->GetCaptureViewTransitionTokens();
-    for (RenderSurfaceImpl* render_surface : *frame->render_surface_list) {
-      const auto& view_transition_element_resource_id =
-          render_surface->OwningEffectNode()
-              ->view_transition_element_resource_id;
-      if (!view_transition_element_resource_id.IsValid()) {
-        continue;
-      }
-
-      DCHECK(!view_transition_element_map.contains(
-          view_transition_element_resource_id))
-          << "Cannot map " << view_transition_element_resource_id.ToString()
-          << " to render pass "
-          << render_surface->render_pass_id().GetUnsafeValue()
-          << "; It already maps to render pass "
-          << view_transition_element_map[view_transition_element_resource_id]
-                 .GetUnsafeValue();
-
-      if (view_transition_element_resource_id.MatchesToken(
-              capture_view_transition_tokens)) {
-        view_transition_element_map[view_transition_element_resource_id] =
-            render_surface->view_transition_capture_render_pass_id();
-      } else {
-        view_transition_element_map[view_transition_element_resource_id] =
-            render_surface->render_pass_id();
-      }
+  ViewTransitionRequest::ViewTransitionElementMap view_transition_element_map;
+  const auto& capture_view_transition_tokens =
+      active_tree_->GetCaptureViewTransitionTokens();
+  for (RenderSurfaceImpl* render_surface : *frame->render_surface_list) {
+    const auto& view_transition_element_resource_id =
+        render_surface->OwningEffectNode()->view_transition_element_resource_id;
+    if (!view_transition_element_resource_id.IsValid()) {
+      continue;
     }
 
-    auto display_color_spaces = GetDisplayColorSpaces();
-    // TODO(vmpstr): If the frame we would produce has animated checkerboarded
-    // content, we should wait until an actual frame is produced before
-    // destructively taking view transition requests.
-    for (auto& request : active_tree_->TakeViewTransitionRequests(
-             /*should_set_needs_update_draw_properties=*/true)) {
-      if (resourceless_software_draw_) {
+    DCHECK(!view_transition_element_map.contains(
+        view_transition_element_resource_id))
+        << "Cannot map " << view_transition_element_resource_id.ToString()
+        << " to render pass "
+        << render_surface->render_pass_id().GetUnsafeValue()
+        << "; It already maps to render pass "
+        << view_transition_element_map[view_transition_element_resource_id]
+               .GetUnsafeValue();
+
+    if (view_transition_element_resource_id.MatchesToken(
+            capture_view_transition_tokens)) {
+      view_transition_element_map[view_transition_element_resource_id] =
+          render_surface->view_transition_capture_render_pass_id();
+    } else {
+      view_transition_element_map[view_transition_element_resource_id] =
+          render_surface->render_pass_id();
+    }
+  }
+
+  auto display_color_spaces = GetDisplayColorSpaces();
+  // TODO(vmpstr): If the frame we would produce has animated checkerboarded
+  // content, we should wait until an actual frame is produced before
+  // destructively taking view transition requests.
+  for (auto& request : active_tree_->TakeViewTransitionRequests(
+           /*should_set_needs_update_draw_properties=*/true)) {
+    if (resourceless_software_draw_) {
+      OnCompositorFrameTransitionDirectiveProcessed(request->sequence_id());
+    } else {
+      metadata.transition_directives.push_back(request->ConstructDirective(
+          view_transition_element_map, display_color_spaces,
+          request->delay_layer_tree_view_deletion()));
+      if (features::ShouldAckCOREarlyForViewTransition() &&
+          request->delay_layer_tree_view_deletion()) {
         OnCompositorFrameTransitionDirectiveProcessed(request->sequence_id());
-      } else {
-        metadata.transition_directives.push_back(request->ConstructDirective(
-            view_transition_element_map, display_color_spaces,
-            request->delay_layer_tree_view_deletion()));
-        if (features::ShouldAckCOREarlyForViewTransition() &&
-            request->delay_layer_tree_view_deletion()) {
-          OnCompositorFrameTransitionDirectiveProcessed(request->sequence_id());
-          if (request->type() ==
-              ViewTransitionRequest::Type::kAnimateRenderer) {
-            has_view_transition_with_animate = true;
-          }
-          delay_layer_tree_view_deletion = true;
+        if (request->type() == ViewTransitionRequest::Type::kAnimateRenderer) {
+          has_view_transition_with_animate = true;
         }
-      }
-    }
-  } else {
-    // In TreesInViz mode, we call TakeViewTransitionRequest() later in
-    // VizLayerContext::UpdateDisplayTreeFrom(), but we still want to set
-    // the flag here to avoid changing the flow of computing. Also, we will
-    // skip setting the flag when TakeViewTransitionRequest() is called later
-    // to avoid triggering a DCHECK.
-    if (active_tree_->HasViewTransitionRequests()) {
-      active_tree_->set_needs_update_draw_properties();
-    }
-    if (features::ShouldAckCOREarlyForViewTransition()) {
-      for (auto& request : active_tree_->view_transition_requests()) {
-        if (request->delay_layer_tree_view_deletion()) {
-          OnCompositorFrameTransitionDirectiveProcessed(request->sequence_id());
-          if (request->type() ==
-              ViewTransitionRequest::Type::kAnimateRenderer) {
-            has_view_transition_with_animate = true;
-          }
-          delay_layer_tree_view_deletion = true;
-        }
+        delay_layer_tree_view_deletion = true;
       }
     }
   }
@@ -3370,12 +3108,6 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
     frame->damage_reasons.Remove(DamageReason::kScrollbarFadeOutAnimation);
   }
 
-  // Propagate optioal timestamps for TreesInViz stages
-  if (frame->trees_in_viz_timing_details.has_value() &&
-      settings_.trees_in_viz_in_viz_process) {
-    metadata.trees_in_viz_timing_details =
-        std::move(frame->trees_in_viz_timing_details.value());
-  }
 
   // If all RedrawReasons have been recorded in `content_interval_info` and
   // removed, then can set `has_only_content_frame_interval_updates`.
@@ -3387,11 +3119,7 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
   // The swap-promises should not change the frame-token.
   DCHECK_EQ(metadata.frame_token, next_frame_token());
 
-  // In TreesInViz mode in viz, we need to compute
-  // |last_draw_render_frame_metadata_| because it impacts HasDamage()
-  // computation.
-  if (render_frame_metadata_observer_ ||
-      settings_.trees_in_viz_in_viz_process) {
+  if (render_frame_metadata_observer_) {
     last_draw_render_frame_metadata_ = MakeRenderFrameMetadata(frame);
     if (gfx::DelegatedInkMetadata* ink_metadata =
             metadata.delegated_ink_metadata.get()) {
@@ -3413,13 +3141,9 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
     if (render_frame_metadata_observer_) {
       // Make sure we don't recompute and overwrite metadata's
       // send_frame_token_to_embedder in viz.
-      DCHECK(!settings_.trees_in_viz_in_viz_process);
       render_frame_metadata_observer_->OnRenderFrameSubmission(
           *last_draw_render_frame_metadata_, &metadata,
           active_tree()->TakeForceSendMetadataRequest());
-    }
-    if (settings_.trees_in_viz_in_viz_process) {
-      metadata.send_frame_token_to_embedder = send_frame_token_to_embedder_;
     }
   }
 
@@ -3464,11 +3188,7 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
   CHECK(!settings_.single_thread_proxy_scheduler ||
         active_tree()->local_surface_id_from_parent().is_valid());
 
-  if (!settings_.trees_in_viz_in_viz_process) {
-    // In TreesInViz viz process, this ends up in LayerTreeHostImpl again
-    // and doesn't change anything.
-    layer_tree_frame_sink_->SetLocalSurfaceId(GetCurrentLocalSurfaceId());
-  }
+  layer_tree_frame_sink_->SetLocalSurfaceId(GetCurrentLocalSurfaceId());
 
   last_draw_local_surface_id_ = GetCurrentLocalSurfaceId();
 
@@ -3495,19 +3215,6 @@ void LayerTreeHostImpl::DidDrawAllLayers(const FrameData& frame) {
   for (VideoFrameController* it : video_frame_controllers_) {
     it->DidDrawFrame();
   }
-}
-
-base::TimeTicks LayerTreeHostImpl::UpdateDisplayTree(
-    FrameData& frame,
-    std::vector<ui::LatencyInfo> latency_info) {
-  DCHECK(settings_.TreesInVizInClientProcess());
-  DCHECK(layer_context_);
-
-  return layer_context_->UpdateDisplayTreeFrom(
-      *active_tree(), *resource_provider(),
-      layer_tree_frame_sink_->shared_image_interface().get(),
-      viewport_damage_rect_, target_local_surface_id_, !frame.has_no_damage,
-      std::move(latency_info));
 }
 
 int LayerTreeHostImpl::RequestedMSAASampleCount() const {
@@ -3600,16 +3307,7 @@ ImageDecodeCache* LayerTreeHostImpl::GetImageDecodeCache() const {
 }
 
 uint32_t LayerTreeHostImpl::next_frame_token() const {
-  if (settings().trees_in_viz_in_viz_process) {
-    DCHECK_NE(next_frame_token_from_client_, viz::kInvalidFrameToken);
-    return next_frame_token_from_client_;
-  }
   return *next_frame_token_;
-}
-
-void LayerTreeHostImpl::set_next_frame_token_from_client(uint32_t frame_token) {
-  DCHECK(settings().trees_in_viz_in_viz_process);
-  next_frame_token_from_client_ = frame_token;
 }
 
 void LayerTreeHostImpl::RegisterMainThreadPresentationTimeCallbackForTesting(
@@ -3700,10 +3398,7 @@ bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
   }
 
   // TODO(zmo): Revisit if this is needed for TreeAnimationsInViz mode.
-  if (!settings().trees_in_viz_in_viz_process ||
-      settings().TreeAnimationsInVizInVizProcess()) {
-    Animate();
-  }
+  Animate();
 
   image_animation_controller_.WillBeginImplFrame(args);
 
@@ -4004,10 +3699,6 @@ ActivelyScrollingType LayerTreeHostImpl::GetActivelyScrollingType() const {
 }
 
 bool LayerTreeHostImpl::IsHandlingInteraction() const {
-  if (settings().trees_in_viz_in_viz_process) {
-    return is_handling_interaction_from_client_;
-  }
-
   if (input_delegate_) {
     return GetActivelyScrollingType() != ActivelyScrollingType::kNone ||
            input_delegate_->IsHandlingTouchSequence();
@@ -4112,8 +3803,6 @@ void LayerTreeHostImpl::ActivateSyncTree() {
       TreeSynchronizer::SynchronizeTrees(pending_tree_.get(),
                                          active_tree_.get());
 
-      // If this tree uses a LayerContext for display, ensure the new layer list
-      // is pushed to Viz during the next update.
       active_tree_->set_needs_full_tree_sync(true);
     }
 
@@ -4224,10 +3913,6 @@ void LayerTreeHostImpl::ActivateSyncTree() {
 }
 
 void LayerTreeHostImpl::ActivateStateForImages() {
-  if (settings_.trees_in_viz_in_viz_process) {
-    return;
-  }
-
   image_animation_controller_.DidActivate();
   tile_manager_.DidActivateSyncTree();
 }
@@ -4239,10 +3924,6 @@ void LayerTreeHostImpl::SetVisible(bool visible) {
     return;
   }
   visible_ = visible;
-
-  if (layer_context_) {
-    layer_context_->SetVisible(visible);
-  }
 
   if (!visible_) {
     frame_sorter_.Reset(/*reset_fcp=*/false);
@@ -4261,9 +3942,7 @@ void LayerTreeHostImpl::SetVisible(bool visible) {
   compositor_frame_reporting_controller_->SetVisible(visible_);
   DidVisibilityChange(this, visible_);
 
-  if (!settings_.trees_in_viz_in_viz_process) {
-    UpdateTileManagerMemoryPolicy(ActualManagedMemoryPolicy());
-  }
+  UpdateTileManagerMemoryPolicy(ActualManagedMemoryPolicy());
 
   // If we just became visible, we have to ensure that we draw high res tiles,
   // to prevent checkerboard flashes.
@@ -4280,7 +3959,7 @@ void LayerTreeHostImpl::SetVisible(bool visible) {
       SetFullViewportDamage();
       SetNeedsRedraw(/*animation_only=*/false, /*skip_if_inside_draw=*/false);
     }
-  } else if (!settings_.trees_in_viz_in_viz_process) {
+  } else {
     EvictAllUIResources();
     // Call PrepareTiles to evict tiles when we become invisible.
     PrepareTiles();
@@ -4306,13 +3985,7 @@ void LayerTreeHostImpl::SetNeedsRedraw(bool animation_only,
   NotifyLatencyInfoSwapPromiseMonitors();
   events_metrics_manager_.SaveActiveEventMetrics();
 
-  if (settings_.TreesInVizInClientProcess()) {
-    if (!animation_only || !settings_.TreeAnimationsInVizInClientProcess()) {
-      client_->SetNeedsRedrawOnImplThread();
-    }
-  } else {
-    client_->SetNeedsRedrawOnImplThread();
-  }
+  client_->SetNeedsRedrawOnImplThread();
 }
 
 ManagedMemoryPolicy LayerTreeHostImpl::ActualManagedMemoryPolicy() const {
@@ -4343,10 +4016,6 @@ void LayerTreeHostImpl::ReleaseTreeResources() {
 }
 
 void LayerTreeHostImpl::ReleaseTileResources() {
-  if (settings_.trees_in_viz_in_viz_process) {
-    return;
-  }
-
   active_tree_->ReleaseTileResources();
   if (pending_tree_) {
     pending_tree_->ReleaseTileResources();
@@ -4361,10 +4030,6 @@ void LayerTreeHostImpl::ReleaseTileResources() {
 }
 
 void LayerTreeHostImpl::RecreateTileResources() {
-  if (settings_.trees_in_viz_in_viz_process) {
-    return;
-  }
-
   active_tree_->RecreateTileResources();
   if (pending_tree_) {
     pending_tree_->RecreateTileResources();
@@ -4375,7 +4040,6 @@ void LayerTreeHostImpl::RecreateTileResources() {
 }
 
 void LayerTreeHostImpl::CreateTileManagerResources() {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
   image_decode_cache_holder_ = std::make_unique<ImageDecodeCacheHolder>(
       raster_caps(), layer_tree_frame_sink_->worker_context_provider(),
       settings_.decoded_image_working_set_budget_bytes, dark_mode_filter_);
@@ -4409,7 +4073,6 @@ void LayerTreeHostImpl::CreateTileManagerResources() {
 
 std::unique_ptr<RasterBufferProvider>
 LayerTreeHostImpl::CreateRasterBufferProvider() {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
   DCHECK(GetTaskRunner());
   viz::RasterContextProvider* compositor_context_provider =
       layer_tree_frame_sink_->context_provider();
@@ -4468,7 +4131,6 @@ void LayerTreeHostImpl::SetPaintWorkletLayerPainter(
 void LayerTreeHostImpl::QueueImageDecode(int request_id,
                                          const DrawImage& image,
                                          bool speculative) {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
   const PaintImage& paint_image = image.paint_image();
   TRACE_EVENT1(
       TRACE_DISABLED_BY_DEFAULT("cc.debug"),
@@ -4491,7 +4153,6 @@ void LayerTreeHostImpl::QueueImageDecode(int request_id,
 void LayerTreeHostImpl::ImageDecodeFinished(int request_id,
                                             bool speculative,
                                             bool decode_succeeded) {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
                "LayerTreeHostImpl::ImageDecodeFinished");
   if (!base::FeatureList::IsEnabled(
@@ -4514,25 +4175,6 @@ std::unique_ptr<MutatorEvents> LayerTreeHostImpl::TakeMutatorEvents() {
   std::swap(events, mutator_events_);
   mutator_host_->TakeTimeUpdatedEvents(events.get());
   return events;
-}
-
-UIResourceChangeMap LayerTreeHostImpl::TakeUIResourceChanges(
-    bool require_full_sync) {
-  if (require_full_sync) {
-    ui_resource_changes_.clear();
-
-    if (settings_.TreesInVizInClientProcess()) {
-      // Mark all ui resources as created in this change set.
-      for (auto& pair : ui_resource_map_) {
-        UIResourceId uid = pair.first;
-        auto [change_it, success] =
-            ui_resource_changes_.try_emplace(uid, UIResourceChange());
-        change_it->second.resource_created = true;
-      }
-    }
-  }
-
-  return std::move(ui_resource_changes_);
 }
 
 void LayerTreeHostImpl::ClearHistory() {
@@ -4562,7 +4204,6 @@ void LayerTreeHostImpl::DidChangeScrollbarVisibility() {
 }
 
 void LayerTreeHostImpl::CleanUpTileManagerResources() {
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
   tile_manager_.FinishTasksAndCleanUp();
   single_thread_synchronous_task_graph_runner_ = nullptr;
   image_decode_cache_holder_ = nullptr;
@@ -4602,11 +4243,9 @@ void LayerTreeHostImpl::ReleaseLayerTreeFrameSink() {
   has_valid_layer_tree_frame_sink_ = false;
 
   ReleaseTreeResources();
-  if (!settings_.trees_in_viz_in_viz_process) {
-    CleanUpTileManagerResources();
-    resource_pool_ = nullptr;
-    ClearUIResources();
-  }
+  CleanUpTileManagerResources();
+  resource_pool_ = nullptr;
+  ClearUIResources();
 
   bool should_finish = !base::FeatureList::IsEnabled(
       features::kSkipFinishDuringReleaseLayerTreeFrameSink);
@@ -4630,7 +4269,6 @@ void LayerTreeHostImpl::ReleaseLayerTreeFrameSink() {
   // the new LayerTreeFrameSink succeeds or not.
   layer_tree_frame_sink_->DetachFromClient();
   layer_tree_frame_sink_ = nullptr;
-  layer_context_.reset();
 
   // If gpu compositing, then any resources created with the gpu context in the
   // LayerTreeFrameSink were exported to the display compositor may be modified
@@ -4684,9 +4322,6 @@ bool LayerTreeHostImpl::InitializeFrameSink(
 
   layer_tree_frame_sink_ = layer_tree_frame_sink;
   has_valid_layer_tree_frame_sink_ = true;
-  if (settings_.TreesInVizInClientProcess()) {
-    layer_context_ = layer_tree_frame_sink_->CreateLayerContext(*this);
-  }
 
   UpdateRasterCapabilities();
 
@@ -4699,15 +4334,13 @@ bool LayerTreeHostImpl::InitializeFrameSink(
     pending_tree_->set_needs_update_draw_properties();
   }
 
-  if (!settings_.trees_in_viz_in_viz_process) {
-    resource_pool_ = std::make_unique<ResourcePool>(
-        resource_provider_.get(), layer_tree_frame_sink_->context_provider(),
-        GetTaskRunner(), ResourcePool::kDefaultExpirationDelay,
-        settings_.disallow_non_exact_resource_reuse);
+  resource_pool_ = std::make_unique<ResourcePool>(
+      resource_provider_.get(), layer_tree_frame_sink_->context_provider(),
+      GetTaskRunner(), ResourcePool::kDefaultExpirationDelay,
+      settings_.disallow_non_exact_resource_reuse);
 
-    CreateTileManagerResources();
-    RecreateTileResources();
-  }
+  CreateTileManagerResources();
+  RecreateTileResources();
 
   client_->OnCanDrawStateChanged(CanDraw());
   SetFullViewportDamage();
@@ -4720,7 +4353,7 @@ bool LayerTreeHostImpl::InitializeFrameSink(
   // LayerTreeFrameSink to ensure that we do not reuse the same surface after
   // it might have been garbage collected.
   const viz::LocalSurfaceId& local_surface_id = GetCurrentLocalSurfaceId();
-  if (local_surface_id.is_valid() && !settings().trees_in_viz_in_viz_process) {
+  if (local_surface_id.is_valid()) {
     AllocateLocalSurfaceId();
   }
 
@@ -5635,9 +5268,6 @@ void LayerTreeHostImpl::CreateUIResource(UIResourceId uid,
                                          const UIResourceBitmap& bitmap) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
                "LayerTreeHostImpl::CreateUIResource");
-  // We expect only CreateUIResourceFromImportedResource to be used for
-  // trees_in_viz_in_viz_process mode.
-  DCHECK(!settings_.trees_in_viz_in_viz_process);
   DCHECK_GT(uid, 0);
 
   // Allow for multiple creation requests with the same UIResourceId.  The
@@ -5823,52 +5453,6 @@ void LayerTreeHostImpl::CreateUIResource(UIResourceId uid,
 
   MarkUIResourceNotEvicted(uid);
 
-  if (settings_.TreesInVizInClientProcess()) {
-    auto [change_it, success] =
-        ui_resource_changes_.try_emplace(uid, UIResourceChange());
-    // Mark that a resource was created in this change set.
-    change_it->second.resource_created = true;
-  }
-}
-
-void LayerTreeHostImpl::CreateUIResourceFromImportedResource(
-    UIResourceId uid,
-    viz::ResourceId resource_id,
-    const gfx::Size& size,
-    bool is_opaque) {
-  TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
-               "LayerTreeHostImpl::CreateUIResourceFromResource");
-  // We expect only CreateUIResource to be used for
-  // non-trees_in_viz_in_viz_process mode.
-  DCHECK(settings_.trees_in_viz_in_viz_process);
-  DCHECK_GT(uid, 0);
-
-  // Allow for multiple creation requests with the same UIResourceId.  The
-  // previous resource is simply deleted.
-  viz::ResourceId id = ResourceIdForUIResource(uid);
-  if (id) {
-    DeleteUIResource(uid);
-  }
-
-  if (!has_valid_layer_tree_frame_sink_) {
-    evicted_ui_resources_.insert(uid);
-    return;
-  }
-
-  UIResourceData data;
-  data.opaque = is_opaque;
-  data.resource_id_for_export = resource_id;
-  data.size = size;
-  ui_resource_map_[uid] = std::move(data);
-
-  MarkUIResourceNotEvicted(uid);
-
-  if (settings_.TreesInVizInClientProcess()) {
-    auto [change_it, success] =
-        ui_resource_changes_.try_emplace(uid, UIResourceChange());
-    // Mark that a resource was created in this change set.
-    change_it->second.resource_created = true;
-  }
 }
 
 void LayerTreeHostImpl::DeleteUIResource(UIResourceId uid) {
@@ -5886,18 +5470,6 @@ void LayerTreeHostImpl::DeleteUIResource(UIResourceId uid) {
 
     resource_provider_->RemoveImportedResource(id);
 
-    if (settings_.TreesInVizInClientProcess()) {
-      auto [change_it, success] =
-          ui_resource_changes_.try_emplace(uid, UIResourceChange());
-      // If a resource was marked as created in this change set, unmark it.
-      // Otherwise, the resource must have been created in a prior change set,
-      // so we mark it as requiring deletion.
-      if (change_it->second.resource_created) {
-        change_it->second.resource_created = false;
-      } else {
-        change_it->second.resource_deleted = true;
-      }
-    }
   }
   MarkUIResourceNotEvicted(uid);
 }
@@ -6295,7 +5867,6 @@ void LayerTreeHostImpl::NotifyDidPresentCompositorFrameOnImplThread(
 }
 
 void LayerTreeHostImpl::AllocateLocalSurfaceId() {
-  DCHECK(!settings().trees_in_viz_in_viz_process);
   child_local_surface_id_allocator_.GenerateId();
 }
 

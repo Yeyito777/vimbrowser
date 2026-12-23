@@ -9484,15 +9484,6 @@
     "expiry_milestone": 150
   },
   {
-    "name": "trees-in-viz",
-    "owners": [
-      "zmo@chromium.org",
-      "vmiura@chromium.org",
-      "chrome-gpu-team@google.com"
-    ],
-    "expiry_milestone": 160
-  },
-  {
     "name": "trusted-web-activity-contacts-delegation",
     "owners": [
       "yixie@chromium.org"

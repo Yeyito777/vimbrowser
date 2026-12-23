@@ -30,7 +30,7 @@ class CC_EXPORT ViewTransitionContentLayerImpl : public LayerImpl {
       const ViewTransitionContentLayerImpl&) = delete;
 
   // LayerImpl overrides.
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   void AppendQuads(const AppendQuadsContext& context,

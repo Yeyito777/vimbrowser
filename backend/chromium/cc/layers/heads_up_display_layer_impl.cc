@@ -132,8 +132,8 @@ HeadsUpDisplayLayerImpl::~HeadsUpDisplayLayerImpl() {
   ReleaseResources();
 }
 
-mojom::LayerType HeadsUpDisplayLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kHeadsUpDisplay;
+LayerType HeadsUpDisplayLayerImpl::GetLayerType() const {
+  return LayerType::kHeadsUpDisplay;
 }
 
 std::unique_ptr<LayerImpl> HeadsUpDisplayLayerImpl::CreateLayerImpl(

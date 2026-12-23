@@ -119,7 +119,6 @@ void CompositorFrameMetadata::AsValueInto(
   frame_interval_inputs.AsValueInto(value);
   value->EndDictionary();
 
-  // Ignore trees_in_viz_timing_details because it's for metrics only.
 }
 
 CompositorFrameMetadata::CompositorFrameMetadata(

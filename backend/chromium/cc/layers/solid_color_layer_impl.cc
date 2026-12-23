@@ -21,8 +21,8 @@ SolidColorLayerImpl::SolidColorLayerImpl(LayerTreeImpl* tree_impl, int id)
 
 SolidColorLayerImpl::~SolidColorLayerImpl() = default;
 
-mojom::LayerType SolidColorLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kSolidColor;
+LayerType SolidColorLayerImpl::GetLayerType() const {
+  return LayerType::kSolidColor;
 }
 
 std::unique_ptr<LayerImpl> SolidColorLayerImpl::CreateLayerImpl(

@@ -20,8 +20,8 @@ MirrorLayerImpl::MirrorLayerImpl(LayerTreeImpl* tree_impl, int id)
 
 MirrorLayerImpl::~MirrorLayerImpl() = default;
 
-mojom::LayerType MirrorLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kMirror;
+LayerType MirrorLayerImpl::GetLayerType() const {
+  return LayerType::kMirror;
 }
 
 std::unique_ptr<LayerImpl> MirrorLayerImpl::CreateLayerImpl(

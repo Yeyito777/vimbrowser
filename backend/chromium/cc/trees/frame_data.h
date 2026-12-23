@@ -14,7 +14,6 @@
 #include "cc/trees/damage_reason.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/quads/compositor_render_pass.h"
-#include "components/viz/common/quads/trees_in_viz_timing.h"
 #include "components/viz/common/surfaces/surface_id.h"
 
 namespace cc {
@@ -31,7 +30,6 @@ struct CC_EXPORT FrameData {
   FrameData& operator=(const FrameData&) = delete;
   void AsValueInto(base::trace_event::TracedValue* value) const;
   std::string ToString() const;
-  void set_trees_in_viz_timestamps(const viz::TreesInVizTiming& timing_details);
 
   // frame_token is populated by the LayerTreeHostImpl when submitted.
   uint32_t frame_token = 0;
@@ -64,8 +62,6 @@ struct CC_EXPORT FrameData {
   // that we clear pending copy requests after drawing a frame and request
   // a new tree commit.
   bool has_copy_requests = false;
-  // Only set when LTHI is in TreesInViz mode
-  std::optional<viz::TreesInVizTiming> trees_in_viz_timing_details;
   // Indicates if this frame has any layers with tracked elements, is used
   // to avoid unnecessary layer tree walk if there are none.
   bool has_layers_with_tracked_element = false;

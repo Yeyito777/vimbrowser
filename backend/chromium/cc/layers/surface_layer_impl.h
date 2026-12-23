@@ -70,7 +70,7 @@ class CC_EXPORT SurfaceLayerImpl : public LayerImpl {
   void ResetStateForUpdateSubmissionStateCallback();
 
   // LayerImpl overrides.
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   void PushPropertiesTo(LayerImpl* layer) override;

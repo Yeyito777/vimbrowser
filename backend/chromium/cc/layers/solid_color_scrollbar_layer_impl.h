@@ -24,7 +24,7 @@ class CC_EXPORT SolidColorScrollbarLayerImpl : public ScrollbarLayerImplBase {
   ~SolidColorScrollbarLayerImpl() override;
 
   // LayerImpl overrides.
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   void PushPropertiesTo(LayerImpl* layer) override;

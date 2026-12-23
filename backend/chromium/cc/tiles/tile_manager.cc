@@ -715,8 +715,6 @@ bool TileManager::PrepareToDraw() {
   if (!tile_task_manager_) {
     TRACE_EVENT_INSTANT0("cc", "TileManager::PrepareToDrawAborted",
                          TRACE_EVENT_SCOPE_THREAD);
-    // TODO(zmo): Audit if returning true is the right thing to do when
-    // TreesInViz is enabled for UI and tile_task_manager_ may not exist.
     return true;
   }
 

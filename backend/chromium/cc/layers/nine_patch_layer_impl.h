@@ -38,7 +38,7 @@ class CC_EXPORT NinePatchLayerImpl : public UIResourceLayerImpl {
 
   const NinePatchGenerator& quad_generator() const { return quad_generator_; }
 
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   void PushPropertiesTo(LayerImpl* layer) override;

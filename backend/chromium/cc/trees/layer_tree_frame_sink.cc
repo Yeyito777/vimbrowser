@@ -8,15 +8,12 @@
 
 #include <utility>
 
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
-#include "cc/trees/layer_context.h"
 #include "cc/trees/layer_tree_frame_sink_client.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/gpu/context_lost_observer.h"
 #include "components/viz/common/gpu/raster_context_provider.h"
 #include "gpu/GLES2/gl2extchromium.h"
@@ -158,11 +155,6 @@ void LayerTreeFrameSink::DetachFromClient() {
     }
     shared_image_interface_.reset();
   }
-}
-
-std::unique_ptr<LayerContext> LayerTreeFrameSink::CreateLayerContext(
-    LayerTreeHostImpl& host_impl) {
-  return nullptr;
 }
 
 void LayerTreeFrameSink::OnContextLost() {

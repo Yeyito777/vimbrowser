@@ -33,8 +33,8 @@ TextureLayerImpl::~TextureLayerImpl() {
   FreeTransferableResource();
 }
 
-mojom::LayerType TextureLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kTexture;
+LayerType TextureLayerImpl::GetLayerType() const {
+  return LayerType::kTexture;
 }
 
 std::unique_ptr<LayerImpl> TextureLayerImpl::CreateLayerImpl(
@@ -107,27 +107,6 @@ bool TextureLayerImpl::WillDraw(
           /* main_thread_release_callback= */ std::move(release_callback_),
           /* evicted_callback= */ std::move(evicted_cb));
       DCHECK(resource_id_);
-
-      // Mark the layer to push its resource to viz.
-      // Under TreesInViz, SerializeTextureLayerExtra() sends the resource only
-      // if |needs_set_resource_push_| is true and |resource_id_| is valid.
-      // Since the resource is imported here in WillDraw() to generate a valid
-      // |resource_id_|, we must set this flag to ensure the resource gets
-      // serialized to Viz on the next frame. Without this, the layer may appear
-      // blank when it first becomes visible.
-      needs_set_resource_push_ = true;
-
-      // When TreesInViz is enabled, the renderer's active tree no longer runs
-      // MoveChangeTrackingToLayers(). This means that property tree changes
-      // (like a layer becoming visible) no longer implicitly trigger
-      // SetNeedsPushProperties() on individual layers.
-      // For TextureLayerImpl, the resource is imported and becomes valid
-      // *during* WillDraw() on the active tree. To ensure this newly valid
-      // resource is serialized to Viz, we must explicitly call
-      // SetNeedsPushProperties() here. This adds the layer to the list of
-      // layers whose properties need to be pushed in the next frame, allowing
-      // SerializeTextureLayerExtra() to pick up the resource.
-      SetNeedsPushProperties();
     }
     own_resource_ = false;
   }

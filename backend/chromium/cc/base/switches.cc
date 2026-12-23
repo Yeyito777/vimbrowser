@@ -4,8 +4,6 @@
 
 #include "cc/base/switches.h"
 
-#include "base/command_line.h"
-
 namespace switches {
 
 const char kDisableThreadedAnimation[] = "disable-threaded-animation";
@@ -67,13 +65,6 @@ const char kCompositedLayerBorders[] = "layer";
 // Checks and logs double background blur as an error if any.
 const char kLogOnUIDoubleBackgroundBlur[] = "log-on-ui-double-background-blur";
 #endif
-
-// Save CompositorFrame data in both renderer and gpu process for TreesInViz
-// and TreeAnimationsInViz. This doesn't work without --no-sandbox.
-// If no parameters are specified, by default, it records frame 1 - 10.
-// If --dump-compositor-frame=begin,end is specified, it records frame
-// [begin, end] inclusive.
-const char kDumpCompositorFrame[] = "dump-compositor-frame";
 
 // Draws a heads-up-display showing Frames Per Second as well as GPU memory
 // usage. If you also use --enable-logging=stderr --vmodule="head*=1" then FPS

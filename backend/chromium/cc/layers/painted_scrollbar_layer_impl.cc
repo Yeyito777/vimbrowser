@@ -43,8 +43,8 @@ PaintedScrollbarLayerImpl::PaintedScrollbarLayerImpl(
 
 PaintedScrollbarLayerImpl::~PaintedScrollbarLayerImpl() = default;
 
-mojom::LayerType PaintedScrollbarLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kPaintedScrollbar;
+LayerType PaintedScrollbarLayerImpl::GetLayerType() const {
+  return LayerType::kPaintedScrollbar;
 }
 
 std::unique_ptr<LayerImpl> PaintedScrollbarLayerImpl::CreateLayerImpl(

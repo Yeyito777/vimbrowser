@@ -29,8 +29,6 @@ class TracedValue;
 
 namespace cc {
 
-// Note: mojom::RenderSurfaceReason must be kept in sync with updates to
-// this enum.
 enum class RenderSurfaceReason : uint8_t {
   kNone,
   kRoot,
@@ -136,14 +134,12 @@ struct CC_EXPORT EffectNode {
 
   bool cache_render_surface : 1 = false;
 
-  // This property is set when a copy request is added to the EffectTree,
-  // and is not synced from clients for TreesInViz.
+  // This property is set when a copy request is added to the EffectTree.
   bool has_copy_request : 1 = false;
 
   // Whether the effect node is hidden by backface visibility, for single sided
   // nodes.
-  // This property is computed in EffectTree::UpdateBackfaceVisibility
-  // and is not synced from clients for TreesInViz.
+  // This property is computed in EffectTree::UpdateBackfaceVisibility.
   bool hidden_by_backface_visibility : 1 = false;
 
   // Whether the contents should continue to be visible when rotated such that
@@ -153,8 +149,7 @@ struct CC_EXPORT EffectNode {
 
   // Whether the node will be drawn, as determined by the parent node, non-zero
   // opacity, or having copy requests causing a draw to be required.
-  // This property is computed in EffectTree::UpdateIsDrawn and is not synced
-  // from clients for TreesInViz.
+  // This property is computed in EffectTree::UpdateIsDrawn.
   bool is_drawn : 1 = true;
 
   // In most cases we only need to draw the visible part of any content
@@ -179,8 +174,7 @@ struct CC_EXPORT EffectNode {
   bool has_potential_opacity_animation : 1 = false;
 
   // Whether this node has a child node with kDstIn blend mode.
-  // This property is computed in EffectTree::UpdateHasMaskingChild and is not
-  // synced from clients for TreesInViz.
+  // This property is computed in EffectTree::UpdateHasMaskingChild.
   bool has_masking_child : 1 = false;
 
   // Whether this node's effect has been changed since the last
@@ -195,22 +189,19 @@ struct CC_EXPORT EffectNode {
   // having a rounded corner.
   bool is_fast_rounded_corner : 1 = false;
 
-  // This property is computed in EffectTree::UpdateHasFastRoundedCorner and
-  // is not synced from clients for TreesInViz.
+  // This property is computed in EffectTree::UpdateHasFastRoundedCorner.
   bool node_or_ancestor_has_fast_rounded_corner : 1 = false;
 
   // This is set to true if the node or any ancestor has filters that don't
   // allow LCD text.
-  // This property is computed in EffectTree::UpdateHasFilters and is not
-  // synced from clients for TreesInViz.
+  // This property is computed in EffectTree::UpdateHasFilters.
   bool lcd_text_disallowed_by_filter : 1 = false;
 
   // All node in the subtree starting from the containing render surface, and
   // before the backdrop filter node in pre tree order, if the backdrop filter
   // doesn't allow LCD text.
   // This is set and used for the impl-side effect tree only.
-  // This property is computed in CalculateDrawProperties and is not synced
-  // from clients for TreesInViz.
+  // This property is computed in CalculateDrawProperties.
   bool lcd_text_disallowed_by_backdrop_filter : 1 = false;
 
   // True if a backdrop effect may be present on this effect (and therefore

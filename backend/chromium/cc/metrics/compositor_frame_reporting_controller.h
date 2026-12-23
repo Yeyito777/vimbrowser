@@ -51,8 +51,7 @@ class CC_EXPORT CompositorFrameReportingController {
   };
 
   CompositorFrameReportingController(bool should_report_histograms,
-                                     int layer_tree_host_id,
-                                     bool is_trees_in_viz_client);
+                                     int layer_tree_host_id);
   virtual ~CompositorFrameReportingController();
 
   CompositorFrameReportingController(
@@ -84,7 +83,6 @@ class CC_EXPORT CompositorFrameReportingController {
       const viz::FrameTimingDetails& details);
   void OnStoppedRequestingBeginFrames();
 
-  // Virtual to stub out CFRC in Viz for TreesInViz.
   virtual void NotifyReadyToCommit(
       std::unique_ptr<BeginMainFrameMetrics> details);
 
@@ -152,10 +150,6 @@ class CC_EXPORT CompositorFrameReportingController {
     return next_activate_has_invalidation_;
   }
 
-  void set_trees_in_viz_client_for_testing(bool new_value) {
-    is_trees_in_viz_client_ = new_value;
-  }
-
  private:
   using SmoothThread = CompositorFrameReporter::SmoothThread;
   using SmoothEffectDrivingThread =
@@ -195,7 +189,6 @@ class CC_EXPORT CompositorFrameReportingController {
 
   const bool should_report_histograms_;
   const int layer_tree_host_id_;
-  bool is_trees_in_viz_client_;
 
   viz::BeginFrameId last_submitted_frame_id_;
 

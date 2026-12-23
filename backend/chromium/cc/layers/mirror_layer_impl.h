@@ -43,7 +43,7 @@ class CC_EXPORT MirrorLayerImpl : public LayerImpl {
   int mirrored_layer_id() const { return mirrored_layer_id_; }
 
   // LayerImpl overrides.
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   void AppendQuads(const AppendQuadsContext& context,

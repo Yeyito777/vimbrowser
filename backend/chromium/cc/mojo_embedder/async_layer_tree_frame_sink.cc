@@ -18,7 +18,6 @@
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
 #include "cc/base/histograms.h"
-#include "cc/mojo_embedder/viz_layer_context.h"
 #include "cc/trees/layer_tree_frame_sink_client.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
@@ -352,13 +351,6 @@ void AsyncLayerTreeFrameSink::ExportFrameTiming() {
     client_->DidPresentCompositorFrame(pair.first, pair.second);
   }
   timing_details_.clear();
-}
-
-std::unique_ptr<LayerContext> AsyncLayerTreeFrameSink::CreateLayerContext(
-    LayerTreeHostImpl& host_impl) {
-  CHECK(compositor_frame_sink_ptr_);
-  return std::make_unique<VizLayerContext>(*compositor_frame_sink_ptr_,
-                                           host_impl);
 }
 
 void AsyncLayerTreeFrameSink::DidReceiveCompositorFrameAck(

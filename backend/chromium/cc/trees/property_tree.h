@@ -191,11 +191,6 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
   // all nodes.
   void UpdateAllTransforms(const ViewportPropertyIds& viewport_property_ids);
 
-  // Copies the transform tree from `other` but preserves the existing nodes
-  // vector. This is useful for incremental updates where nodes are updated
-  // in-place.
-  void CopyFromPreservingNodes(const TransformTree& other);
-
   // UpdateAllTransforms() may update the transform tree in multiple passes.
   // This struct stores data collected and used across the passes.
   struct UpdateTransformsData {
@@ -256,23 +251,12 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
       const {
     return nodes_affected_by_outer_viewport_bounds_delta_;
   }
-  void set_nodes_affected_by_outer_viewport_bounds_delta(
-      std::vector<int> nodes) {
-    nodes_affected_by_outer_viewport_bounds_delta_ = std::move(nodes);
-  }
 
   void NeedTransformUpdateForSafeAreaInsetBottom();
 
   void AddNodeAffectedBySafeAreaInsetBottom(int node_id);
 
   bool HasNodesAffectedBySafeAreaBottom() const;
-
-  const std::vector<int>& nodes_affected_by_safe_area_bottom() const {
-    return nodes_affected_by_safe_area_inset_bottom_;
-  }
-  void set_nodes_affected_by_safe_area_bottom(std::vector<int> nodes) {
-    nodes_affected_by_safe_area_inset_bottom_ = std::move(nodes);
-  }
 
   const std::vector<StickyPositionNodeData>& sticky_position_data() const {
     return sticky_position_data_;
@@ -719,21 +703,6 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
 
   using SyncedScrollOffsetMap =
       base::flat_map<ElementId, scoped_refptr<SyncedScrollOffset>>;
-
-  const SyncedScrollOffsetMap& synced_scroll_offset_map() const {
-    return synced_scroll_offset_map_;
-  }
-  SyncedScrollOffsetMap& synced_scroll_offset_map() {
-    return synced_scroll_offset_map_;
-  }
-
-  const base::flat_map<ElementId, gfx::Rect>& scrolling_contents_cull_rects()
-      const {
-    return scrolling_contents_cull_rects_;
-  }
-  base::flat_map<ElementId, gfx::Rect>& scrolling_contents_cull_rects() {
-    return scrolling_contents_cull_rects_;
-  }
 
   const base::flat_map<ElementId, gfx::Vector2dF>& elastic_overscroll() const {
     return elastic_overscroll_;

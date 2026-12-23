@@ -37,17 +37,6 @@ void TransformNode::CopyTransformChangedFrom(const TransformNode& other) {
   damage_reasons_.PutAll(other.damage_reasons_);
 }
 
-bool TransformNode::SetDamageReasonsForDeserialization(
-    DamageReasonSet reasons) {
-  for (DamageReason reason : reasons) {
-    if (reason > DamageReason::kMaxValue) {
-      return false;
-    }
-  }
-  damage_reasons_ = reasons;
-  return true;
-}
-
 void TransformNode::AsValueInto(base::trace_event::TracedValue* value) const {
   value->SetInteger("id", id);
   value->SetInteger("parent_id", parent_id);

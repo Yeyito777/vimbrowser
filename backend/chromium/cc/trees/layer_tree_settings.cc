@@ -26,21 +26,6 @@ LayerTreeSettings::LayerTreeSettings()
 LayerTreeSettings::LayerTreeSettings(const LayerTreeSettings& other) = default;
 LayerTreeSettings::~LayerTreeSettings() = default;
 
-bool LayerTreeSettings::TreesInVizInClientProcess() const {
-  return !is_layer_tree_for_ui && !trees_in_viz_in_viz_process &&
-         base::FeatureList::IsEnabled(features::kTreesInViz);
-}
-
-bool LayerTreeSettings::TreeAnimationsInVizInClientProcess() const {
-  return TreesInVizInClientProcess() &&
-         base::FeatureList::IsEnabled(features::kTreeAnimationsInViz);
-}
-
-bool LayerTreeSettings::TreeAnimationsInVizInVizProcess() const {
-  return trees_in_viz_in_viz_process &&
-         base::FeatureList::IsEnabled(features::kTreeAnimationsInViz);
-}
-
 SchedulerSettings LayerTreeSettings::ToSchedulerSettings() const {
   SchedulerSettings scheduler_settings;
   scheduler_settings.main_frame_before_activation_enabled =
