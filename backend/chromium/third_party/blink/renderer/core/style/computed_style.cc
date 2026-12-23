@@ -156,6 +156,31 @@ StyleCachedData& ComputedStyle::EnsureCachedData() const {
   return *cached_data_;
 }
 
+void StyleCachedData::Trace(Visitor* visitor) const {
+  visitor->Trace(pseudo_element_styles_);
+  visitor->Trace(applied_text_decorations_);
+  visitor->Trace(sharing_source_);
+}
+
+void ComputedStyle::SetShared(const ComputedStyle* source,
+                              uint8_t input) const {
+  DCHECK(!HasAnyPseudoElementStyles());
+  StyleCachedData& data = EnsureCachedData();
+  data.sharing_source_ = source;
+  data.sharing_input_ = input;
+  data.is_shared_ = true;
+}
+
+bool ComputedStyle::IsSharedFor(const ComputedStyleBuilder& builder,
+                                uint8_t input) const {
+  if (!cached_data_ || !cached_data_->is_shared_ ||
+      cached_data_->sharing_input_ != input) {
+    return false;
+  }
+  const ComputedStyle* source = cached_data_->sharing_source_.Get();
+  return (source ? source : this)->SharesStorageWith(builder);
+}
+
 bool ComputedStyle::HasCachedPseudoElementStyles() const {
   return cached_data_ && cached_data_->pseudo_element_styles_ &&
          cached_data_->pseudo_element_styles_->size();
@@ -689,6 +714,12 @@ const ComputedStyle* ComputedStyle::AddCachedPseudoElementStyle(
             static_cast<unsigned>(pseudo_id));
 
   const ComputedStyle* result = pseudo;
+
+  // Pseudo-element styles can depend on the element and its ancestors, for
+  // instance through ::first-line. Never let one element's copy reach another.
+  if (cached_data_ && cached_data_->is_shared_) {
+    return result;
+  }
 
   auto add_result = EnsurePseudoElementStyleCache().insert(
       PseudoElementStyleCacheKey{pseudo_id, pseudo_argument},

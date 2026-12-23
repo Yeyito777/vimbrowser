@@ -756,10 +756,12 @@ InspectorDOMSnapshotAgent::BuildStylesForNode(Node* node) {
   if (!style) {
     return result;
   }
-  auto cached_style = style_cache_.find(style);
+  // Key on the element. Elements can share a style, but resolved values such as
+  // width also depend on the element's own layout.
+  auto cached_style = style_cache_.find(element);
   if (cached_style != style_cache_.end())
     return std::make_unique<protocol::Array<int>>(*cached_style->value);
-  style_cache_.insert(style, result.get());
+  style_cache_.insert(element, result.get());
   result->reserve(css_property_filter_->size());
   for (const auto* property : *css_property_filter_) {
     const CSSValue* value = property->CSSValueFromComputedStyle(

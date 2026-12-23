@@ -452,6 +452,11 @@ class ComputedStyle final : public ComputedStyleBase {
       const AtomicString& pseudo_argument) const;
   void ClearCachedPseudoElementStyles() const;
 
+  // Lets several elements use this style. See StyleSharingCache.
+  void SetShared(const ComputedStyle* source, uint8_t input) const;
+  // Whether finishing the builder with the same shader input gives this style.
+  bool IsSharedFor(const ComputedStyleBuilder&, uint8_t input) const;
+
   // If this ComputedStyle is affected by animation/transitions, then the
   // unanimated "base" style can be retrieved with this function.
   //

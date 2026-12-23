@@ -65,10 +65,7 @@ using PseudoElementStyleCache =
 class CORE_EXPORT StyleCachedData final
     : public GarbageCollected<StyleCachedData> {
  public:
-  void Trace(Visitor* visitor) const {
-    visitor->Trace(pseudo_element_styles_);
-    visitor->Trace(applied_text_decorations_);
-  }
+  void Trace(Visitor* visitor) const;
 
  private:
   friend class ComputedStyle;
@@ -101,6 +98,13 @@ class CORE_EXPORT StyleCachedData final
   // decorations (with the most recent decoration from this box being at the
   // end of the Vector).
   Member<AppliedTextDecorationVector> applied_text_decorations_;
+
+  // Set on styles in StyleSharingCache. The source is the style before the page
+  // shader changed it, or null if the shader was off. The input holds what the
+  // shader read from outside the style.
+  Member<const ComputedStyle> sharing_source_;
+  uint8_t sharing_input_ = 0;
+  bool is_shared_ = false;
 };
 
 }  // namespace blink

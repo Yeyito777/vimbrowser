@@ -102,6 +102,7 @@
 #include "third_party/blink/renderer/core/css/resolver/style_resolver_state.h"
 #include "third_party/blink/renderer/core/css/resolver/style_resolver_stats.h"
 #include "third_party/blink/renderer/core/css/resolver/style_rule_usage_tracker.h"
+#include "third_party/blink/renderer/core/css/resolver/style_sharing_cache.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/css/style_rule_import.h"
 #include "third_party/blink/renderer/core/css/style_sheet_contents.h"
@@ -255,24 +256,156 @@ bool IsYouTubeCinematicsSubtree(const Element& element) {
   return false;
 }
 
-bool SuppressYouTubeCinematicsAmbientMode(StyleResolverState& state) {
-  if (!IsYouTubeDocument(state.GetDocument()) ||
-      !IsYouTubeCinematicsSubtree(state.GetElement())) {
-    return false;
+// What the shader does to an opaque or translucent background colour.
+enum class ShaderBackground : uint8_t {
+  kDark,       // Use the page background.
+  kChromatic,  // Darken but keep the hue.
+  kRaised,     // Use the highlight background.
+};
+
+// Everything the shader reads from outside the style it transforms. Elements
+// with identical styles and identical input get identical shaded styles.
+struct ShaderInput {
+  bool enabled = false;
+  bool hide_ambient_layer = false;
+  ShaderBackground background = ShaderBackground::kDark;
+
+  uint8_t ToKey() const {
+    return (enabled ? 1 : 0) | (hide_ambient_layer ? 2 : 0) |
+           (static_cast<uint8_t>(background) << 2);
+  }
+};
+
+ShaderBackground GetShaderBackground(StyleResolverState& state) {
+  ComputedStyleBuilder& builder = state.StyleBuilder();
+  OptionalStyleColor bg_opt = ColorPropertyFunctions::GetUnvisitedColor(
+      GetCSSPropertyBackgroundColor(), builder);
+  if (!bg_opt.has_value() || bg_opt.value().IsCurrentColor()) {
+    return ShaderBackground::kDark;
+  }
+  const Color bg_color = bg_opt.value().GetColor();
+  if (bg_color == Color::kTransparent) {
+    return ShaderBackground::kDark;
   }
 
-  // YouTube ambient mode paints sampled video colors into #cinematics canvas
-  // layers. Those pixels are not CSS colors, so the element shader cannot
-  // recolor them. Hide only this decorative subtree when the shader is active;
-  // videos and normal page content remain untouched.
-  ComputedStyleBuilder& builder = state.StyleBuilder();
-  builder.SetVisibility(EVisibility::kHidden);
-  builder.SetOpacity(0);
-  return true;
+  // Background: preserve chromatic colors (darken), make grays #00050f
+  // Alpha is always preserved, so transparent elements stay transparent.
+  // Large elements (html, body, or big layout area) always get #00050f
+  const float kMaxChromaticBgArea = 200000.0f;  // ~450x450 px
+  bool force_dark = false;
+
+  Element& element = state.GetElement();
+  if (IsA<HTMLHtmlElement>(element) || IsA<HTMLBodyElement>(element)) {
+    force_dark = true;
+  }
+
+  if (!force_dark) {
+    LayoutObject* layout_obj = element.GetLayoutObject();
+    if (layout_obj && layout_obj->IsBox()) {
+      auto* layout_box = To<LayoutBox>(layout_obj);
+      float w = layout_box->OffsetWidth().ToFloat();
+      float h = layout_box->OffsetHeight().ToFloat();
+      if (w * h > kMaxChromaticBgArea) {
+        force_dark = true;
+      }
+    }
+  }
+
+  int bg_r = bg_color.Red(), bg_g = bg_color.Green(), bg_b = bg_color.Blue();
+  int bg_chroma = std::max({bg_r, bg_g, bg_b}) - std::min({bg_r, bg_g, bg_b});
+  if (!force_dark && bg_chroma > 25) {
+    return ShaderBackground::kChromatic;
+  }
+
+  // Detect highlight states (hover, active, class-based selection) by
+  // brightness: if element bg is in the "light grey" range (0.5–0.95),
+  // it's deliberately darker than its white/light surroundings.
+  // Parent must be transparent (page bg shows through) or post-shader
+  // dark (<40 per channel, was originally light).
+  // Also skip for large elements (area check, same threshold as chromatic).
+  if (!force_dark && !bg_color.IsFullyTransparent()) {
+    bool too_large = false;
+    LayoutObject* lo = element.GetLayoutObject();
+    if (lo && lo->IsBox()) {
+      // Use actual layout dimensions from previous frame
+      auto* box = To<LayoutBox>(lo);
+      float area = box->OffsetWidth().ToFloat() * box->OffsetHeight().ToFloat();
+      if (area > kMaxChromaticBgArea)
+        too_large = true;
+    } else {
+      // No layout object yet (first style resolution) — estimate area
+      // from CSS dimensions, resolving %, vw/vh against viewport.
+      const auto& viewport =
+          state.GetDocument().GetStyleEngine().GetViewportSize();
+      double vw = viewport.Width();
+      double vh = viewport.Height();
+      const Length& css_w = builder.Width();
+      const Length& css_h = builder.Height();
+      float est_w = 0, est_h = 0;
+      if (css_w.IsFixed()) {
+        est_w = css_w.Pixels();
+      } else if (css_w.IsPercent()) {
+        est_w = static_cast<float>(css_w.Percent() * vw / 100.0);
+      } else if (css_w.IsAuto()) {
+        // Block-level elements with auto width fill their container;
+        // approximate with viewport width.
+        EDisplay disp = builder.Display();
+        if (disp == EDisplay::kBlock || disp == EDisplay::kFlex ||
+            disp == EDisplay::kGrid || disp == EDisplay::kTable ||
+            disp == EDisplay::kFlowRoot || disp == EDisplay::kListItem) {
+          est_w = static_cast<float>(vw);
+        }
+      }
+      if (css_h.IsFixed()) {
+        est_h = css_h.Pixels();
+      } else if (css_h.IsPercent()) {
+        est_h = static_cast<float>(css_h.Percent() * vh / 100.0);
+      }
+      if (est_w * est_h > kMaxChromaticBgArea)
+        too_large = true;
+    }
+    float bg_brightness = (bg_r + bg_g + bg_b) / (3.0f * 255.0f);
+    if (!too_large && bg_brightness > 0.5f && bg_brightness < 0.95f) {
+      const ComputedStyle* parent_style = state.ParentStyle();
+      if (parent_style) {
+        Color parent_bg = parent_style->VisitedDependentColor(
+            GetCSSPropertyBackgroundColor());
+        if (parent_bg.IsFullyTransparent() ||
+            (parent_bg.Red() < 40 && parent_bg.Green() < 40 &&
+             parent_bg.Blue() < 40)) {
+          return ShaderBackground::kRaised;
+        }
+      }
+    }
+  }
+  return ShaderBackground::kDark;
 }
 
-void ApplyElementShader(StyleResolverState& state) {
-  if (!VimbrowserElementShaderEnabledForDocument(state.GetDocument())) {
+// Shaded gradients also depend on the parent style and the document.
+bool HasGeneratedBackground(const ComputedStyleBuilder& builder) {
+  for (const FillLayer* layer = &builder.BackgroundLayers(); layer;
+       layer = layer->Next()) {
+    if (layer->GetImage() && layer->GetImage()->IsGeneratedImage()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+ShaderInput GetShaderInput(StyleResolverState& state) {
+  ShaderInput input;
+  input.enabled = VimbrowserElementShaderEnabledForDocument(state.GetDocument());
+  if (!input.enabled) {
+    return input;
+  }
+  input.hide_ambient_layer = IsYouTubeDocument(state.GetDocument()) &&
+                             IsYouTubeCinematicsSubtree(state.GetElement());
+  input.background = GetShaderBackground(state);
+  return input;
+}
+
+void ApplyElementShader(StyleResolverState& state, const ShaderInput& input) {
+  if (!input.enabled) {
     return;
   }
 
@@ -320,7 +453,13 @@ void ApplyElementShader(StyleResolverState& state) {
     return;
   }
 
-  if (SuppressYouTubeCinematicsAmbientMode(state)) {
+  if (input.hide_ambient_layer) {
+    // YouTube ambient mode paints sampled video colors into #cinematics canvas
+    // layers. Those pixels are not CSS colors, so the element shader cannot
+    // recolor them. Hide only this decorative subtree when the shader is
+    // active; videos and normal page content remain untouched.
+    builder.SetVisibility(EVisibility::kHidden);
+    builder.SetOpacity(0);
     return;
   }
 
@@ -514,112 +653,25 @@ void ApplyElementShader(StyleResolverState& state) {
     return;
   }
 
-  // Background: preserve chromatic colors (darken), make grays #00050f
+  // Background: preserve chromatic colors (darken), make grays #00050f.
   // Alpha is always preserved, so transparent elements stay transparent.
-  // Large elements (html, body, or big layout area) always get #00050f
-  const float kMaxChromaticBgArea = 200000.0f;  // ~450x450 px
-  bool force_dark = false;
-
-  Element& element = state.GetElement();
-  if (IsA<HTMLHtmlElement>(element) || IsA<HTMLBodyElement>(element)) {
-    force_dark = true;
-  }
-
-  if (!force_dark) {
-    LayoutObject* layout_obj = element.GetLayoutObject();
-    if (layout_obj && layout_obj->IsBox()) {
-      auto* layout_box = To<LayoutBox>(layout_obj);
-      float w = layout_box->OffsetWidth().ToFloat();
-      float h = layout_box->OffsetHeight().ToFloat();
-      if (w * h > kMaxChromaticBgArea) {
-        force_dark = true;
-      }
-    }
-  }
-
-  int bg_r = bg_color.Red(), bg_g = bg_color.Green(), bg_b = bg_color.Blue();
-  int bg_chroma = std::max({bg_r, bg_g, bg_b}) - std::min({bg_r, bg_g, bg_b});
-  if (!force_dark && bg_chroma > 25) {
-    // Chromatic background — darken while preserving hue and alpha
+  Color shaded_background;
+  if (input.background == ShaderBackground::kChromatic) {
     double h, s, l;
     GetShaderHSL(bg_color, h, s, l);
     l = std::min(l, 0.15);  // Dark so it stays close to #00050f level
     s = std::max(s, 0.50);  // Keep it recognizably colored
-    Color darkened = Color::FromHSLA(
-        static_cast<float>(h),
-        static_cast<float>(s),
-        static_cast<float>(l),
+    shaded_background = Color::FromHSLA(
+        static_cast<float>(h), static_cast<float>(s), static_cast<float>(l),
         bg_color.Alpha());
-    builder.SetBackgroundColor(StyleColor(darkened));
-    builder.SetInternalVisitedBackgroundColor(StyleColor(darkened));
   } else {
-    // Non-chromatic or large element — use target dark background, preserve alpha
-    Color target_with_alpha = LayoutTheme::kVimbrowserBackground;
-    // Detect highlight states (hover, active, class-based selection) by
-    // brightness: if element bg is in the "light grey" range (0.5–0.95),
-    // it's deliberately darker than its white/light surroundings.
-    // Parent must be transparent (page bg shows through) or post-shader
-    // dark (<40 per channel, was originally light).
-    // Also skip for large elements (area check, same threshold as chromatic).
-    if (!force_dark && !bg_color.IsFullyTransparent()) {
-      bool too_large = false;
-      LayoutObject* lo = element.GetLayoutObject();
-      if (lo && lo->IsBox()) {
-        // Use actual layout dimensions from previous frame
-        auto* box = To<LayoutBox>(lo);
-        float area = box->OffsetWidth().ToFloat() * box->OffsetHeight().ToFloat();
-        if (area > kMaxChromaticBgArea)
-          too_large = true;
-      } else {
-        // No layout object yet (first style resolution) — estimate area
-        // from CSS dimensions, resolving %, vw/vh against viewport.
-        const auto& viewport =
-            state.GetDocument().GetStyleEngine().GetViewportSize();
-        double vw = viewport.Width();
-        double vh = viewport.Height();
-        const Length& css_w = builder.Width();
-        const Length& css_h = builder.Height();
-        float est_w = 0, est_h = 0;
-        if (css_w.IsFixed()) {
-          est_w = css_w.Pixels();
-        } else if (css_w.IsPercent()) {
-          est_w = static_cast<float>(css_w.Percent() * vw / 100.0);
-        } else if (css_w.IsAuto()) {
-          // Block-level elements with auto width fill their container;
-          // approximate with viewport width.
-          EDisplay disp = builder.Display();
-          if (disp == EDisplay::kBlock || disp == EDisplay::kFlex ||
-              disp == EDisplay::kGrid || disp == EDisplay::kTable ||
-              disp == EDisplay::kFlowRoot || disp == EDisplay::kListItem) {
-            est_w = static_cast<float>(vw);
-          }
-        }
-        if (css_h.IsFixed()) {
-          est_h = css_h.Pixels();
-        } else if (css_h.IsPercent()) {
-          est_h = static_cast<float>(css_h.Percent() * vh / 100.0);
-        }
-        if (est_w * est_h > kMaxChromaticBgArea)
-          too_large = true;
-      }
-      float bg_brightness = (bg_r + bg_g + bg_b) / (3.0f * 255.0f);
-      if (!too_large && bg_brightness > 0.5f && bg_brightness < 0.95f) {
-        const ComputedStyle* parent_style = state.ParentStyle();
-        if (parent_style) {
-          Color parent_bg = parent_style->VisitedDependentColor(
-              GetCSSPropertyBackgroundColor());
-          if (parent_bg.IsFullyTransparent() ||
-              (parent_bg.Red() < 40 && parent_bg.Green() < 40 &&
-               parent_bg.Blue() < 40)) {
-            target_with_alpha = Color(0x09, 0x0d, 0x35);
-          }
-        }
-      }
-    }
-    target_with_alpha.SetAlpha(bg_color.Alpha());
-    builder.SetBackgroundColor(StyleColor(target_with_alpha));
-    builder.SetInternalVisitedBackgroundColor(StyleColor(target_with_alpha));
+    shaded_background = input.background == ShaderBackground::kRaised
+                            ? Color(0x09, 0x0d, 0x35)
+                            : LayoutTheme::kVimbrowserBackground;
+    shaded_background.SetAlpha(bg_color.Alpha());
   }
+  builder.SetBackgroundColor(StyleColor(shaded_background));
+  builder.SetInternalVisitedBackgroundColor(StyleColor(shaded_background));
 
   // Force visited links to use unvisited (shader-transformed) colors.
   // Without this, VisitedDependentColor() reads InternalVisited* properties
@@ -1134,6 +1186,7 @@ StyleResolver::~StyleResolver() = default;
 
 void StyleResolver::Dispose() {
   matched_properties_cache_.Clear();
+  style_sharing_cache_ = nullptr;
 }
 
 void StyleResolver::SetRuleUsageTracker(StyleRuleUsageTracker* tracker) {
@@ -1975,11 +2028,66 @@ const ComputedStyle* StyleResolver::ResolveStyle(
 
   state.LoadPendingResources();
 
-  // Apply element shader (transforms colors before rendering).
-  ApplyElementShader(state);
+  return FinishStyle(state, style_recalc_context, style_request);
+}
 
-  // Now return the style.
-  return state.TakeStyle();
+const ComputedStyle* StyleResolver::FinishStyle(
+    StyleResolverState& state,
+    const StyleRecalcContext& style_recalc_context,
+    const StyleRequest& style_request) {
+  const ShaderInput shader_input = GetShaderInput(state);
+
+  // Styles that refer to an element, or that later code extends for one
+  // element, are never shared. Pseudo-element styles of the element itself are
+  // checked below, once there is a style to ask.
+  const bool can_share =
+      !IsForPseudoElement(state.GetElement(), style_request) &&
+      !style_recalc_context.is_ensuring_style && !GetElementAnimations(state) &&
+      !state.StyleBuilder().HasAnchorFunctions() &&
+      !GetDocument().GetStyleEngine().UsesFirstLineRules() &&
+      !(shader_input.enabled && HasGeneratedBackground(state.StyleBuilder()));
+  if (!can_share) {
+    ApplyElementShader(state, shader_input);
+    return state.TakeStyle();
+  }
+
+  if (!style_sharing_cache_) {
+    // Small documents, such as most subframes, have little to share.
+    constexpr unsigned kStylesBeforeSharing = 64;
+    if (++shareable_style_count_ < kStylesBeforeSharing) {
+      ApplyElementShader(state, shader_input);
+      return state.TakeStyle();
+    }
+    style_sharing_cache_ = MakeGarbageCollected<StyleSharingCache>();
+  }
+
+  const uint8_t input_key = shader_input.ToKey();
+  const unsigned hash = HashInts(state.StyleBuilder().HashStorage(), input_key);
+  StyleSharingCache::Slot& slot = style_sharing_cache_->SlotFor(hash);
+
+  if (const ComputedStyle* shared = slot.style.Get();
+      shared && slot.hash == hash &&
+      shared->IsSharedFor(state.StyleBuilder(), input_key)) {
+    return shared;
+  }
+
+  // Only keep the source of a style that has come up before. That way a page
+  // where every style is different pays nothing but the hash.
+  const bool seen_before = slot.hash == hash;
+  slot.hash = hash;
+  slot.style = nullptr;
+  const ComputedStyle* source = nullptr;
+  if (seen_before && shader_input.enabled) {
+    // This also makes the shader copy any group it writes to from here on.
+    source = state.StyleBuilder().CloneStyle();
+  }
+  ApplyElementShader(state, shader_input);
+  const ComputedStyle* style = state.TakeStyle();
+  if (seen_before && !style->HasAnyPseudoElementStyles()) {
+    style->SetShared(source, input_key);
+    slot.style = style;
+  }
+  return style;
 }
 
 const ComputedStyle& StyleResolver::ResolveBaseStyle(
@@ -3205,6 +3313,9 @@ StyleResolver::FindKeyframesRuleResult StyleResolver::FindKeyframesRule(
 
 void StyleResolver::InvalidateMatchedPropertiesCache() {
   matched_properties_cache_.Clear();
+  if (style_sharing_cache_) {
+    style_sharing_cache_->Clear();
+  }
 }
 
 void StyleResolver::InvalidateMatchedPropertiesCacheForViewportUnits() {
@@ -3702,6 +3813,7 @@ void StyleResolver::UpdateMediaType() {
 
 void StyleResolver::Trace(Visitor* visitor) const {
   visitor->Trace(matched_properties_cache_);
+  visitor->Trace(style_sharing_cache_);
   visitor->Trace(initial_style_);
   visitor->Trace(selector_filter_);
   visitor->Trace(document_);

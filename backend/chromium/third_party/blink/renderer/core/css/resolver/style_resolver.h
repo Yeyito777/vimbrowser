@@ -58,6 +58,7 @@ class StyleRecalcContext;
 class StyleResolverState;
 class StyleRulePositionTry;
 class StyleRuleUsageTracker;
+class StyleSharingCache;
 
 // Vimbrowser's native page shader is a renderer/backend paint transform, not
 // CSS/JS injection. Paint code uses this helper for shader-only pixels that
@@ -372,6 +373,12 @@ class CORE_EXPORT StyleResolver final : public GarbageCollected<StyleResolver> {
                           const StyleRecalcContext&);
   void ApplyAnchorData(StyleResolverState&);
 
+  // Applies the page shader and creates the style, or returns an identical
+  // style that is already in use by another element.
+  const ComputedStyle* FinishStyle(StyleResolverState&,
+                                   const StyleRecalcContext&,
+                                   const StyleRequest&);
+
   void ApplyCallbackSelectors(StyleResolverState&);
   void ApplyDocumentRulesSelectors(StyleResolverState&, ContainerNode* scope);
   StyleRuleList* CollectMatchingRulesFromUnconnectedRuleSet(
@@ -405,6 +412,10 @@ class CORE_EXPORT StyleResolver final : public GarbageCollected<StyleResolver> {
                                 Functor& func) const;
 
   MatchedPropertiesCache matched_properties_cache_;
+
+  // Allocated once a document has styled a few elements.
+  Member<StyleSharingCache> style_sharing_cache_;
+  unsigned shareable_style_count_ = 0;
 
   // This member is on a hot-path for creating ComputedStyle objects.
   const subtle::UncompressedMember<const ComputedStyle> initial_style_;
