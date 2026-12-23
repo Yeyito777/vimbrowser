@@ -298,6 +298,10 @@ def exercise(release, root, env, url, restart, contexts=0, clear_history=False,
                                    stderr=subprocess.STDOUT, start_new_session=True)
 
     def ipc(*command):
+        # Pre-upgrade clients send raw JS verbatim. A newline can end the
+        # request before the legacy server has received the whole script.
+        if command[0] == "js" and "\n" in command[2]:
+            command = ("js-base64", command[1], base64.b64encode(command[2].encode()).decode())
         return subprocess.check_output(
             ["./vimbrowser-ipc", *command], cwd=release, env=env,
             timeout=8, text=True, stderr=subprocess.PIPE)
@@ -496,7 +500,9 @@ def exercise(release, root, env, url, restart, contexts=0, clear_history=False,
         if contexts:
             measurements["shutdown_ms"] = round(1000 * (time.monotonic() - stopping))
             print(json.dumps(measurements, sort_keys=True), flush=True)
-    except BaseException:
+    except BaseException as error:
+        if isinstance(error, subprocess.CalledProcessError):
+            print(f"IPC failure in {release}: {error.stderr or error.stdout}", file=sys.stderr)
         print(log.read_text(errors="replace")[-3000:], file=sys.stderr)
         raise
     finally:
