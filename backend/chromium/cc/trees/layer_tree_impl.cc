@@ -2571,8 +2571,7 @@ LayerImpl* LayerTreeImpl::FindLayerThatIsHitByPoint(
     const gfx::PointF& screen_space_point) {
   if (layer_list_.empty())
     return nullptr;
-  bool update_tiles = !features::IsCCSlimmingEnabled();
-  if (!UpdateDrawProperties(update_tiles,
+  if (!UpdateDrawProperties(/*update_tiles=*/false,
                             /*update_image_animation_controller=*/true)) {
     return nullptr;
   }
@@ -2609,8 +2608,7 @@ LayerImpl* LayerTreeImpl::FindLayerThatIsHitByPointInEventHandlerRegion(
     const Functor& func) {
   if (layer_list_.empty())
     return nullptr;
-  bool update_tiles = !features::IsCCSlimmingEnabled();
-  if (!UpdateDrawProperties(update_tiles,
+  if (!UpdateDrawProperties(/*update_tiles=*/false,
                             /*update_image_animation_controller=*/true)) {
     return nullptr;
   }
@@ -2647,8 +2645,7 @@ LayerTreeImpl::FindLayersUpToFirstScrollableOrOpaqueToHitTest(
   std::vector<const LayerImpl*> layers;
   if (layer_list_.empty())
     return layers;
-  bool update_tiles = !features::IsCCSlimmingEnabled();
-  if (!UpdateDrawProperties(update_tiles,
+  if (!UpdateDrawProperties(/*update_tiles=*/false,
                             /*update_image_animation_controller=*/true)) {
     return layers;
   }
@@ -2857,8 +2854,7 @@ ElementId LayerTreeImpl::FindFrameElementIdAtPoint(
     const gfx::PointF& screen_space_point) {
   if (layer_list_.empty())
     return {};
-  bool update_tiles = !features::IsCCSlimmingEnabled();
-  if (!UpdateDrawProperties(update_tiles,
+  if (!UpdateDrawProperties(/*update_tiles=*/false,
                             /*update_image_animation_controller=*/true)) {
     return {};
   }

@@ -89,7 +89,6 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
       GmbVideoFramePoolContextProvider* gmb_video_frame_pool_context_provider,
       mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
       std::unique_ptr<media::VideoCaptureOracle> oracle,
-      bool log_to_webrtc,
       uint32_t capture_version_source);
 
   FrameSinkVideoCapturerImpl(const FrameSinkVideoCapturerImpl&) = delete;
@@ -377,8 +376,6 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
   // numbers.
   static gfx::Rect ExpandRectToI420SubsampleBoundaries(const gfx::Rect& rect);
 
-  void OnLog(const std::string& message);
-
   bool ShouldMark(const media::VideoFrame& frame,
                   int64_t content_version) const;
 
@@ -532,9 +529,6 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
   // A weak pointer factory used for cancelling consumer feedback from any
   // in-flight frame deliveries.
   base::WeakPtrFactory<media::VideoCaptureOracle> feedback_weak_factory_;
-
-  // Enables debug log messages to be sent to webrtc native log.
-  const bool log_to_webrtc_;
 
   // Avoids being overly chatty and wasting CPU when informing the consumer
   // of frames dropped due to being cropped to zero pixels.

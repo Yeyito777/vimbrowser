@@ -20,7 +20,6 @@
 #include "base/time/time.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "build/build_config.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/service/display/display.h"
 #include "components/viz/service/display/output_surface.h"
@@ -526,12 +525,6 @@ void RootCompositorFrameSinkImpl::UpdateFrameIntervalDeciderSettings() {
   std::vector<std::unique_ptr<FrameIntervalMatcher>> matchers;
 
   matchers.push_back(std::make_unique<InputBoostMatcher>());
-
-  if (base::FeatureList::IsEnabled(features::kSingleVideoFrameRateThrottling)) {
-    matchers.push_back(std::make_unique<OnlyVideoMatcher>());
-  }
-
-  // Only desktop platforms get VideoConferenceMatcher.
   matchers.push_back(std::make_unique<VideoConferenceMatcher>());
 
   FrameIntervalDecider::Settings settings = decider->settings();

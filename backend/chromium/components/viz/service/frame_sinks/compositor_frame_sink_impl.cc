@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ref.h"
-#include "components/viz/common/features.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "ui/gfx/overlay_transform.h"
@@ -103,26 +102,16 @@ CompositorFrameSinkImpl::CompositorFrameSinkImpl(
                                                     frame_sink_id,
                                                     *bundle_id)
               : nullptr),
-      compositor_frame_sink_receiver_(std::in_place_type<Receiver>, this),
+      compositor_frame_sink_receiver_(this, std::move(interface_receiver)),
       support_(std::make_unique<CompositorFrameSinkSupport>(
           proxying_client_ ? proxying_client_.get()
                            : compositor_frame_sink_client_.get(),
           frame_sink_manager,
           frame_sink_id,
           false /* is_root */)) {
-  if (mojo::IsDirectReceiverSupported() && mojo::IsAsyncIOSupported() &&
-      features::IsVizDirectCompositorThreadIpcNonRootEnabled()) {
-    compositor_frame_sink_receiver_.emplace<DirectReceiver>(
-        mojo::DirectReceiverKey{}, this);
-  }
-  std::visit(
-      [&](auto& receiver) {
-        receiver.Bind(std::move(interface_receiver));
-        receiver.set_disconnect_handler(
-            base::BindOnce(&CompositorFrameSinkImpl::OnClientConnectionLost,
-                           base::Unretained(this)));
-      },
-      compositor_frame_sink_receiver_);
+  compositor_frame_sink_receiver_.set_disconnect_handler(
+      base::BindOnce(&CompositorFrameSinkImpl::OnClientConnectionLost,
+                     base::Unretained(this)));
   if (bundle_id.has_value()) {
     support_->SetBundle(*bundle_id);
   }
@@ -162,11 +151,8 @@ void CompositorFrameSinkImpl::SubmitCompositorFrame(
   DLOG(ERROR) << "SubmitCompositorFrame failed for " << local_surface_id
               << " because " << reason;
 
-  std::visit(
-      [&](auto& receiver) {
-        receiver.ResetWithReason(static_cast<uint32_t>(result), reason);
-      },
-      compositor_frame_sink_receiver_);
+  compositor_frame_sink_receiver_.ResetWithReason(static_cast<uint32_t>(result),
+                                                  reason);
 }
 
 void CompositorFrameSinkImpl::DidNotProduceFrame(

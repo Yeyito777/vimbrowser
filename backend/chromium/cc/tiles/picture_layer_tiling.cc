@@ -16,7 +16,6 @@
 #include "base/numerics/safe_conversions.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
-#include "cc/base/features.h"
 #include "cc/base/math_util.h"
 #include "cc/layers/picture_layer_impl.h"
 #include "cc/raster/raster_source.h"
@@ -492,34 +491,29 @@ void PictureLayerTiling::ComputeTilePriorityRects(
            current_visible_rect_.y() - current_skewport_rect_.y(),
            current_skewport_rect_.bottom() - current_visible_rect_.bottom()});
 
-  gfx::Rect live_tiles_rect;
-  if (features::IsCCSlimmingEnabled()) {
-    live_tiles_rect = current_visible_rect_;
-    bool draws_tiles = has_visible_rect_tiles_;
+  gfx::Rect live_tiles_rect = current_visible_rect_;
+  bool draws_tiles = has_visible_rect_tiles_;
 
-    if (memory_limit_policy >= TileMemoryLimitPolicy::ALLOW_PREPAINT_ONLY) {
-      draws_tiles |= has_skewport_rect_tiles_;
-      if (has_skewport_rect_tiles_) {
-        live_tiles_rect.Union(current_skewport_rect_);
-      }
-
-      draws_tiles |= has_soon_border_rect_tiles_;
-      if (has_soon_border_rect_tiles_) {
-        live_tiles_rect.Union(current_soon_border_rect_);
-      }
+  if (memory_limit_policy >= TileMemoryLimitPolicy::ALLOW_PREPAINT_ONLY) {
+    draws_tiles |= has_skewport_rect_tiles_;
+    if (has_skewport_rect_tiles_) {
+      live_tiles_rect.Union(current_skewport_rect_);
     }
 
-    if (memory_limit_policy >= TileMemoryLimitPolicy::ALLOW_ANYTHING) {
-      draws_tiles |= has_eventually_rect_tiles_;
-      if (has_eventually_rect_tiles_) {
-        live_tiles_rect.Union(current_eventually_rect_);
-      }
+    draws_tiles |= has_soon_border_rect_tiles_;
+    if (has_soon_border_rect_tiles_) {
+      live_tiles_rect.Union(current_soon_border_rect_);
     }
-    if (!draws_tiles) {
-      all_tiles_done_ = true;
+  }
+
+  if (memory_limit_policy >= TileMemoryLimitPolicy::ALLOW_ANYTHING) {
+    draws_tiles |= has_eventually_rect_tiles_;
+    if (has_eventually_rect_tiles_) {
+      live_tiles_rect.Union(current_eventually_rect_);
     }
-  } else {
-    live_tiles_rect = current_eventually_rect_;
+  }
+  if (!draws_tiles) {
+    all_tiles_done_ = true;
   }
   live_tiles_rect.Intersect(tiling_rect());
   SetLiveTilesRect(live_tiles_rect);

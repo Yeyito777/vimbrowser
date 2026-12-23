@@ -19,7 +19,6 @@
 #include "components/viz/common/quads/frame_interval_inputs.h"
 #include "components/viz/common/surfaces/surface_id.h"
 #include "components/viz/service/viz_service_export.h"
-#include "services/viz/privileged/mojom/compositing/display_private.mojom.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
 
 namespace viz {
@@ -173,28 +172,9 @@ class VIZ_SERVICE_EXPORT FrameIntervalMatcher {
   }
 
 DECLARE_SIMPLE_FRAME_INTERVAL_MATCHER(InputBoostMatcher);
-DECLARE_SIMPLE_FRAME_INTERVAL_MATCHER(OnlyVideoMatcher);
 DECLARE_SIMPLE_FRAME_INTERVAL_MATCHER(VideoConferenceMatcher);
-DECLARE_SIMPLE_FRAME_INTERVAL_MATCHER(OnlyAnimatingImageMatcher);
-DECLARE_SIMPLE_FRAME_INTERVAL_MATCHER(OnlyScrollBarFadeOutAnimationMatcher);
-DECLARE_SIMPLE_FRAME_INTERVAL_MATCHER(UserInputBoostMatcher);
 
 #undef DECLARE_SIMPLE_FRAME_INTERVAL_MATCHER
-
-class VIZ_SERVICE_EXPORT SlowScrollThrottleMatcher
-    : public FrameIntervalMatcher {
- public:
-  SlowScrollThrottleMatcher(
-      float device_scale_factor,
-      std::vector<mojom::FrameRateVelocityPoint> velocity_points);
-  ~SlowScrollThrottleMatcher() override;
-  std::optional<Result> Match(const Inputs& matcher_inputs) override;
-
- private:
-  const float device_scale_factor_;
-  std::vector<mojom::FrameRateVelocityPoint> velocity_points_;
-  uint64_t last_frame_id_matched_without_extra_update_ = 0u;
-};
 
 }  // namespace viz
 

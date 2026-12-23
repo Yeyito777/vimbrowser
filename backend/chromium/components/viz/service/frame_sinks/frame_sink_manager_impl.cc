@@ -28,7 +28,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "components/input/utils.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/surfaces/subtree_capture_id.h"
 #include "components/viz/common/surfaces/video_capture_target.h"
 #include "components/viz/service/display/overdraw_tracker.h"
@@ -42,7 +41,6 @@
 #include "components/viz/service/surfaces/pending_copy_output_request.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom.h"
-#include "third_party/abseil-cpp/absl/functional/overload.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "components/viz/service/frame_sinks/external_begin_frame_source_mojo_mac.h"
@@ -95,14 +93,8 @@ FrameSinkManagerImpl::FrameSinkManagerImpl(const InitParams& params)
       restart_id_(params.restart_id),
       run_all_compositor_stages_before_draw_(
           params.run_all_compositor_stages_before_draw),
-      log_capture_pipeline_in_webrtc_(params.log_capture_pipeline_in_webrtc),
       debug_settings_(params.debug_renderer_settings),
-      frame_sink_manager_receiver_(std::in_place_type<Receiver>, this) {
-  if (mojo::IsDirectReceiverSupported() && mojo::IsAsyncIOSupported() &&
-      features::IsVizDirectCompositorThreadIpcFrameSinkManagerEnabled()) {
-    frame_sink_manager_receiver_.emplace<DirectReceiver>(
-        mojo::DirectReceiverKey{}, this);
-  }
+      frame_sink_manager_receiver_(this) {
   surface_manager_.AddObserver(&hit_test_manager_);
   surface_manager_.AddObserver(this);
 
@@ -157,14 +149,7 @@ void FrameSinkManagerImpl::BindAndSetClient(
   DCHECK(shared_image_interface_provider);
   shared_image_interface_provider_ = shared_image_interface_provider;
 
-  std::visit(absl::Overload{[&](Receiver& receiver) {
-                              receiver.Bind(std::move(interface_receiver),
-                                            task_runner);
-                            },
-                            [&](DirectReceiver& receiver) {
-                              receiver.Bind(std::move(interface_receiver));
-                            }},
-             frame_sink_manager_receiver_);
+  frame_sink_manager_receiver_.Bind(std::move(interface_receiver), task_runner);
   client_remote_.Bind(std::move(client));
   client_ = client_remote_.get();
 
@@ -312,11 +297,8 @@ void FrameSinkManagerImpl::CreateFrameSinkBundle(
   if (bundle_map_.contains(bundle_id)) {
     uint32_t client_id = bundle_id.client_id();
     uint32_t bundle_id_value = bundle_id.bundle_id();
-    std::visit(
-        [](auto& receiver) {
-          receiver.ReportBadMessage("Duplicate FrameSinkBundle ID");
-        },
-        frame_sink_manager_receiver_);
+    frame_sink_manager_receiver_.ReportBadMessage(
+        "Duplicate FrameSinkBundle ID");
     base::debug::Alias(&client_id);
     base::debug::Alias(&bundle_id_value);
     return;
@@ -336,11 +318,7 @@ void FrameSinkManagerImpl::CreateCompositorFrameSink(
   TRACE_EVENT("viz", "FrameSinkManagerImpl::CreateCompositorFrameSink",
               "frame_sink_id", frame_sink_id);
   if (sink_map_.contains(frame_sink_id)) {
-    std::visit(
-        [](auto& receiver) {
-          receiver.ReportBadMessage("Duplicate FrameSinkId");
-        },
-        frame_sink_manager_receiver_);
+    frame_sink_manager_receiver_.ReportBadMessage("Duplicate FrameSinkId");
     return;
   }
   if (bundle_id && !GetFrameSinkBundle(*bundle_id)) {
@@ -490,7 +468,7 @@ void FrameSinkManagerImpl::CreateVideoCapturer(
       *this, gmb_context_provider_, std::move(receiver),
       std::make_unique<media::VideoCaptureOracle>(
           true /* enable_auto_throttling */),
-      log_capture_pipeline_in_webrtc_, capture_version_source));
+      capture_version_source));
 }
 
 void FrameSinkManagerImpl::EvictSurfaces(
@@ -718,19 +696,12 @@ void FrameSinkManagerImpl::UnregisterCompositorFrameSinkSupport(
   }
 
   captured_frame_sink_ids_.erase(frame_sink_id);
-  const bool was_interactive = interactive_frame_sink_ids_.erase(frame_sink_id);
 
   support_map_.erase(frame_sink_id);
 
-  // If we delete the last interactive frame sink we must do a global update
-  // since it was causing all other frame sinks to throttle.
-  if (was_interactive && interactive_frame_sink_ids_.empty()) {
-    UpdateThrottling();
-  } else {
-    // The standard path only updates the sub tree to avoid N^2 time complexity
-    // when unregistering all frame sinks
-    UpdateThrottlingRecursively(frame_sink_id);
-  }
+  // Only update the sub tree to avoid N^2 time complexity when unregistering
+  // all frame sinks.
+  UpdateThrottlingRecursively(frame_sink_id);
 }
 
 void FrameSinkManagerImpl::RegisterBeginFrameSource(
@@ -1099,20 +1070,6 @@ void FrameSinkManagerImpl::UpdateDebugRendererSettings(
   debug_settings_ = debug_settings;
 }
 
-void FrameSinkManagerImpl::OnFrameSinkInteractionChanged(
-    const FrameSinkId& frame_sink_id,
-    bool is_handling_interaction) {
-  if (is_handling_interaction) {
-    interactive_frame_sink_ids_.insert(frame_sink_id);
-  } else {
-    interactive_frame_sink_ids_.erase(frame_sink_id);
-  }
-
-  // Interaction throttling changes global state, so do a full throttling
-  // update.
-  UpdateThrottling();
-}
-
 void FrameSinkManagerImpl::UpdateThrottlingRecursively(
     FrameSinkId frame_sink_id) {
   const base::TimeDelta default_throttle =
@@ -1124,26 +1081,18 @@ void FrameSinkManagerImpl::UpdateThrottlingRecursively(
                     if (auto* support = GetFrameSinkForId(child_id)) {
                       support->SetThrottleInterval(default_throttle);
                       support->SetAllowThrottling(true);
-                      if (features::ShouldThrottleWhenInteractiveFrameSinks()) {
-                        support->SetThrottledDueToInteraction(
-                            !interactive_frame_sink_ids_.empty());
-                      }
                     }
                   });
 
   bool check_throttles = ThrottleIntervalHasEffect();
   bool check_captures = !captured_frame_sink_ids_.empty();
-  bool check_interactions = base::FeatureList::IsEnabled(
-                                features::kThrottleFrameSinksOnInteraction) &&
-                            !interactive_frame_sink_ids_.empty();
 
-  if (!check_throttles && !check_captures && !check_interactions) {
+  if (!check_throttles && !check_captures) {
     return;
   }
 
   base::flat_set<FrameSinkId> throttles;
   base::flat_set<FrameSinkId> captures;
-  base::flat_set<FrameSinkId> interactions;
 
   // Identify anything which would affect throttling from ancestors or
   // descendants.
@@ -1161,11 +1110,6 @@ void FrameSinkManagerImpl::UpdateThrottlingRecursively(
     if (check_captures && captured_frame_sink_ids_.contains(id)) {
       captures.insert(root);
     }
-
-    // Throttle all clients which are not interactive.
-    if (check_interactions && interactive_frame_sink_ids_.contains(id)) {
-      interactions.insert(id);
-    }
   };
 
   RecurseParents(frame_sink_id, [&](const FrameSinkId& parent) {
@@ -1179,7 +1123,7 @@ void FrameSinkManagerImpl::UpdateThrottlingRecursively(
   });
 
   // Apply the identified rules.
-  ApplyThrottlingRules(throttles, captures, interactions);
+  ApplyThrottlingRules(throttles, captures);
 }
 
 void FrameSinkManagerImpl::Throttle(const std::vector<FrameSinkId>& ids,
@@ -1202,8 +1146,7 @@ void FrameSinkManagerImpl::StopThrottlingAllFrameSinks() {
 
 void FrameSinkManagerImpl::ApplyThrottlingRules(
     const base::flat_set<FrameSinkId>& throttled_roots,
-    const base::flat_set<FrameSinkId>& captured_roots,
-    const base::flat_set<FrameSinkId>& interacting_roots) {
+    const base::flat_set<FrameSinkId>& captured_roots) {
   // Apply throttling
   if (ThrottleIntervalHasEffect()) {
     for (const auto& id : throttled_roots) {
@@ -1223,13 +1166,6 @@ void FrameSinkManagerImpl::ApplyThrottlingRules(
       }
     });
   }
-
-  // Interacting clients should not be throttled.
-  for (const FrameSinkId& id : interacting_roots) {
-    if (auto* support = GetFrameSinkForId(id)) {
-      support->SetThrottledDueToInteraction(false);
-    }
-  }
 }
 
 void FrameSinkManagerImpl::UpdateThrottling() {
@@ -1241,14 +1177,9 @@ void FrameSinkManagerImpl::UpdateThrottling() {
   for (auto& [id, support] : support_map_) {
     support->SetThrottleInterval(gloabl_throttle);
     support->SetAllowThrottling(true);
-    if (features::ShouldThrottleWhenInteractiveFrameSinks()) {
-      support->SetThrottledDueToInteraction(
-          !interactive_frame_sink_ids_.empty());
-    }
   }
 
-  ApplyThrottlingRules(frame_sink_ids_to_throttle_, captured_frame_sink_ids_,
-                       interactive_frame_sink_ids_);
+  ApplyThrottlingRules(frame_sink_ids_to_throttle_, captured_frame_sink_ids_);
 }
 
 bool FrameSinkManagerImpl::ThrottleIntervalHasEffect() const {

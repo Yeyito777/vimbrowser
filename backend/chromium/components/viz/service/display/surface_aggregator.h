@@ -44,18 +44,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
  public:
   using FrameSinkIdMap = base::flat_map<FrameSinkId, LocalSurfaceId>;
 
-  // To control when to add an extra render pass to avoid readback from the
-  // root render pass. This is useful for root pass drawing to vulkan secondary
-  // command buffer, which does not support readback.
-  enum class ExtraPassForReadbackOption {
-    // No special handling needed.
-    kNone,
-    // Add an extra render pass only if readback is needed.
-    kAddPassForReadback,
-    // Always add an extra pass. Useful for debugging.
-    kAlwaysAddPass,
-  };
-
   // Interface that can modify the aggregated CompositorFrame to annotate it.
   // For example it could add extra quads.
   class FrameAnnotator {
@@ -67,10 +55,7 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   SurfaceAggregator(SurfaceManager* manager,
                     DisplayResourceProvider* provider,
-                    bool needs_surface_damage_rect_list,
-                    ExtraPassForReadbackOption extra_pass_option =
-                        ExtraPassForReadbackOption::kNone,
-                    bool prevent_merging_surfaces_to_root_pass = false);
+                    bool needs_surface_damage_rect_list);
 
   SurfaceAggregator(const SurfaceAggregator&) = delete;
   SurfaceAggregator& operator=(const SurfaceAggregator&) = delete;
@@ -256,7 +241,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   void CopyUndrawnSurfaces(PrewalkResult* prewalk);
   void CopyPasses(ResolvedFrameData& resolved_frame);
-  void AddRootReadbackPass();
   void AddDisplayTransformPass();
   void AddRenderPassHelper(AggregatedRenderPassId render_pass_id,
                            const gfx::Rect& render_pass_output_rect,
@@ -345,15 +329,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // If true, per-surface damage rect list will be produced.
   const bool needs_surface_damage_rect_list_;
 
-  const ExtraPassForReadbackOption extra_pass_for_readback_option_;
-
-  // If true, don't merge surfaces in the root render pass. This means renderer
-  // frames get put into their own RPDQ overlay. Note that if delegated
-  // compositing on the UI quads fails, we will end up with an unnecessary
-  // render pass backing since we can't re-merge these surfaces after overlay
-  // processing.
-  const bool prevent_merging_surfaces_to_root_pass_ = false;
-
   // Will be true for duration of Aggregate() function.
   bool is_inside_aggregate_ = false;
 
@@ -370,8 +345,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // Maximum texture size which if larger than zero, will limit the size of
   // render passes.
   int max_render_target_size_ = 0;
-  // The id for the extra pass added to avoid readback from root pass.
-  AggregatedRenderPassId readback_render_pass_id_;
   // The id for the optional render pass used to apply the display transform.
   AggregatedRenderPassId display_transform_render_pass_id_;
 
@@ -440,10 +413,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   // Used to avoid excessive UMA logging per frame.
   base::MetricsSubSampler metrics_subsampler_;
-
-  // Whether last frame had an extra render pass added to avoid readback from
-  // root frame buffer.
-  bool last_frame_had_readback_pass_ = false;
 
   // The metadata used for drawing a delegated ink trail on the end of a normal
   // ink stroke. It needs to be transformed to root coordinates and then put on
