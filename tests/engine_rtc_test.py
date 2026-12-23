@@ -37,12 +37,17 @@ async function waitFor(probe, what, ms = 15000) {
 }
 
 let call;
-async function startCall() {
+async function createPeers() {
   const stream = await navigator.mediaDevices.getUserMedia(
       {audio: true, video: {width: 640, height: 480}});
   const a = new RTCPeerConnection({iceServers: []});
   const b = new RTCPeerConnection({iceServers: []});
   call = {a, b, stream};
+  return true;
+}
+
+async function startCall() {
+  const {a, b, stream} = call;
   const queue = [];
   for (const [from, to] of [[a, b], [b, a]]) {
     from.onicecandidate = ({candidate}) => {
@@ -80,17 +85,22 @@ async function startCall() {
 
 async function stats() {
   const result = {outbound: {}, inbound: {}, pair: null};
+  // Read the receiver first, so it can't have more packets than the sender.
+  for (const report of (await call.b.getStats()).values())
+    if (report.type === "inbound-rtp") result.inbound[report.kind] = report;
   const from = await call.a.getStats();
   for (const report of from.values()) {
     if (report.type === "outbound-rtp") {
+      const sender = call.a.getSenders().find(s => s.track?.kind === report.kind);
+      const codec = from.get(report.codecId);
       result.outbound[report.kind] = {
-        ...report, payloadType: from.get(report.codecId)?.payloadType};
+        ...report, payloadType: codec?.payloadType, mimeType: codec?.mimeType,
+        negotiated: sender.getParameters().codecs.map(
+            c => [c.payloadType, c.mimeType.toLowerCase()])};
     }
     if (report.type === "transport" && report.selectedCandidatePairId)
       result.pair = from.get(report.selectedCandidatePairId);
   }
-  for (const report of (await call.b.getStats()).values())
-    if (report.type === "inbound-rtp") result.inbound[report.kind] = report;
   return result;
 }
 
@@ -245,6 +255,28 @@ def describe_logs(directory):
     return "\n".join(out) or "no event logs"
 
 
+def until_logs(directory, probe, why):
+    try:
+        return until(probe, why, timeout=20)
+    except AssertionError as error:
+        raise AssertionError(f"{error}\n{describe_logs(directory)}") from None
+
+
+def logs_started(directory):
+    logs = [read_log(path) for path in directory.glob("event_log_*.log")]
+    return len(logs) == 2 and all(log and BEGIN in log[0] for log in logs)
+
+
+def media_payload_types(kind, sent):
+    """Payload types allowed on a media SSRC. RTX and FlexFEC have their own SSRCs."""
+    assert sent["mimeType"].lower().startswith(kind + "/"), sent
+    types = {sent["payloadType"]}
+    if kind == "video":
+        # With ULPFEC, WebRTC wraps every video packet in the negotiated RED type.
+        types |= {number for number, name in sent["negotiated"] if name == "video/red"}
+    return types
+
+
 def check_logs(directory, stats):
     """Compare the packets the event logs recorded with what getStats reported."""
     ssrcs = {kind: stats["outbound"][kind]["ssrc"] for kind in ("audio", "video")}
@@ -260,18 +292,17 @@ def check_logs(directory, stats):
         return found if len(found) == 2 else None
 
     # WebRTC writes its events every five seconds.
-    try:
-        logs = until(find, "start, ICE and RTP events in the logs of both peers", timeout=20)
-    except AssertionError as error:
-        raise AssertionError(f"{error}\n{describe_logs(directory)}") from None
+    logs = until_logs(directory, find, "start, ICE and RTP events in the logs of both peers")
     counts = {}
     for direction, (_, rtp) in logs.items():
         for kind, ssrc in ssrcs.items():
+            payload_types = media_payload_types(kind, stats["outbound"][kind])
             batches = rtp[direction][ssrc]
             for batch in batches:
                 assert 12 <= batch[HEADER_SIZE] <= 200, batch
                 assert 0 < batch[PAYLOAD_SIZE] < 1500, batch
-                assert batch[PAYLOAD_TYPE] == stats["outbound"][kind]["payloadType"], batch
+                assert batch[PAYLOAD_TYPE] in payload_types, (
+                    payload_types, stats["outbound"][kind]["negotiated"], batch)
                 assert TRANSPORT_SEQUENCE in batch or SEND_TIME in batch, batch
                 assert kind == "video" or AUDIO_LEVEL in batch, batch
             name = "sent" if direction == OUTGOING else "received"
@@ -332,6 +363,12 @@ def run(binary):
                                    "'#packet-recording-label')?.textContent || ''")
                       .endswith("was set by a command line flag."), "webrtc-internals")
 
+                result(b, page, "createPeers()")
+                # Until a log starts, WebRTC only remembers the last 10,000 events.
+                # The null device plays without pause, and its playout events can
+                # push out the ICE events within a second. Start both logs first.
+                until_logs(Path(logs), lambda: logs_started(Path(logs)),
+                           "the event logs of both peers to start")
                 started = result(b, page, "startCall()")
                 until(lambda: check_internals(b, internals, url), "webrtc-internals statistics")
                 counts = check_logs(Path(logs), started)
