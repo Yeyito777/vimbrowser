@@ -654,7 +654,6 @@ static_library("ui") {
     "//chrome/browser/content_extraction",
     "//chrome/browser/download",
     "//chrome/browser/feedback:feedback_enum",
-    "//chrome/browser/headless:command_processor",
     "//chrome/browser/image_editor",
     "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/media/prefs",
@@ -767,7 +766,6 @@ static_library("ui") {
     "//ui/color/dynamic_color",
     "//ui/events",
     "//ui/web_dialogs",
-    "//ui/webui:buildflags",
     "//ui/webui/resources/cr_components/app_management:mojo_bindings",
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
     "//ui/webui/resources/js/browser_command:mojo_bindings",
@@ -2022,13 +2020,6 @@ static_library("ui") {
     deps += [
       "//components/offline_pages/core",
       "//components/offline_pages/core/background:background_offliner",
-    ]
-  }
-
-  if (enable_webui_generate_code_cache) {
-    deps += [
-      "//chrome/browser/resources:code_cache_resources",
-      "//ui/webui/resources:code_cache_resources",
     ]
   }
 

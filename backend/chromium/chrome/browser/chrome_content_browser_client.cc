@@ -2631,18 +2631,6 @@ std::string ChromeContentBrowserClient::GetWebUIHostnameForCodeCacheMetrics(
   return webui::GetWebUIHostnameForCodeCacheMetrics(webui_url);
 }
 
-bool ChromeContentBrowserClient::IsWebUIBundledCodeCachingEnabled(
-    const GURL& webui_lock_url) const {
-  // Enable bundled code caching only for top-chrome WebUI hosts.
-  return base::FeatureList::IsEnabled(features::kWebUIBundledCodeCache) &&
-         ::IsTopChromeWebUIURL(webui_lock_url);
-}
-
-base::flat_map<GURL, int>
-ChromeContentBrowserClient::GetWebUIResourceUrlToCodeCacheMap() const {
-  return webui::GetWebUIResourceUrlToCodeCacheMap();
-}
-
 void ChromeContentBrowserClient::AllowCertificateError(
     content::WebContents* web_contents,
     int cert_error,
@@ -4642,13 +4630,6 @@ bool ChromeContentBrowserClient::AreV8OptimizationsEnabledForSite(
   // for speculative RenderFrameHosts.
   return !site_familiarity_user_data ||
          site_familiarity_user_data->is_site_familiar();
-}
-
-bool ChromeContentBrowserClient::DisallowV8FeatureFlagOverridesForSite(
-    const GURL& site_url) {
-  // Disable V8 feature flag overrides specifically for top-chrome WebUI URLs.
-  return base::FeatureList::IsEnabled(features::kWebUIBundledCodeCache) &&
-         ::IsTopChromeWebUIURL(site_url);
 }
 
 blink::mojom::OriginTrialsSettingsPtr

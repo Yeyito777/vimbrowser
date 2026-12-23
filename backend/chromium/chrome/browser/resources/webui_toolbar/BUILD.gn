@@ -37,7 +37,6 @@ build_webui("build") {
 
   webui_context_type = "trusted"
   optimize = optimize_webui
-  generate_code_cache = enable_webui_generate_code_cache
   if (optimize) {
     optimize_webui_host = "webui-toolbar.top-chrome"
     optimize_webui_in_files = [

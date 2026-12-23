@@ -168,11 +168,6 @@ std::string BlinkPlatformImpl::GetDataResourceString(int resource_id) {
   return GetContentClient()->GetDataResourceString(resource_id);
 }
 
-base::RefCountedMemory* BlinkPlatformImpl::GetDataResourceBytes(
-    int resource_id) {
-  return GetContentClient()->GetDataResourceBytes(resource_id);
-}
-
 WebString BlinkPlatformImpl::QueryLocalizedString(int resource_id) {
   if (resource_id < 0)
     return WebString();

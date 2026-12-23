@@ -67,14 +67,6 @@ group("resources") {
   public_deps += [ "certificate_viewer:resources" ]
 }
 
-if (enable_webui_generate_code_cache) {
-  group("code_cache_resources") {
-    public_deps = [
-      "side_panel/shared:code_cache_resources",
-    ]
-  }
-}
-
 if (is_chromeos && enable_js_type_check) {
   group("closure_compile") {
     deps = [

@@ -424,9 +424,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* context) override;
   std::string GetWebUIHostnameForCodeCacheMetrics(
       const GURL& webui_url) const override;
-  bool IsWebUIBundledCodeCachingEnabled(
-      const GURL& webui_lock_url) const override;
-  base::flat_map<GURL, int> GetWebUIResourceUrlToCodeCacheMap() const override;
   void AllowCertificateError(
       content::WebContents* web_contents,
       int cert_error,
@@ -786,7 +783,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const std::optional<base::SafeRef<content::ProcessSelectionUserData>>&
           process_selection_user_data,
       const GURL& site_url) override;
-  bool DisallowV8FeatureFlagOverridesForSite(const GURL& site_url) override;
 
   blink::mojom::OriginTrialsSettingsPtr GetOriginTrialsSettings() override;
 

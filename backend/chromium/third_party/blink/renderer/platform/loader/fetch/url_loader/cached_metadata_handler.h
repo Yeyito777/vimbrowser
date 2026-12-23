@@ -112,10 +112,6 @@ class CachedMetadataHandler : public GarbageCollected<CachedMetadataHandler> {
     // Served by ServiceWorker CacheStorage.
     kCacheStorage,
 
-    // Served by the static cached metadata from the application's resource
-    // bundle for WebUI code.
-    kWebUIBundledCache,
-
     // Served by other means, typically the platform's CodeCacheHost. Note: This
     // enum should be expanded as necessary.
     kOther,

@@ -402,8 +402,6 @@ class CONTENT_EXPORT RenderThreadImpl
 #endif
   void SetIsWebSecurityDisabled(bool value) override;
   void SetIsIsolatedContext(bool value) override;
-  void SetWebUIResourceUrlToCodeCacheMap(
-      const base::flat_map<GURL, int>& resource_map) override;
   void OnMemoryPressure(
       base::MemoryPressureLevel memory_pressure_level) override;
 

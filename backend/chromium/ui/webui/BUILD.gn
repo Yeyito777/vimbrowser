@@ -2,9 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/buildflag_header.gni")
 import("//components/signin/features.gni")
-import("//ui/webui/webui_features.gni")
 
 static_library("webui") {
   sources = [
@@ -42,10 +40,4 @@ static_library("webui") {
     "color_change_listener/color_change_handler.cc",
     "color_change_listener/color_change_handler.h",
   ]
-}
-
-buildflag_header("buildflags") {
-  header = "buildflags.h"
-  flags =
-      [ "ENABLE_WEBUI_GENERATE_CODE_CACHE=$enable_webui_generate_code_cache" ]
 }
