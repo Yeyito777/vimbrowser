@@ -78,7 +78,6 @@ source_set("tab_list_bridge") {
   public_deps = [
     ":tab_strip",
     "//base",
-    "//chrome/browser/resource_coordinator",
     "//chrome/browser/tab_list",
     "//chrome/browser/ui/browser_window",
     "//ui/base/unowned_user_data",
@@ -99,7 +98,6 @@ source_set("tab_menu_impl") {
     "//chrome/app/vector_icons",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui:ui_features",
-    "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/views/frame:immersive_mode_controller",
     "//chrome/browser/ui/web_applications",
     "//components/feed:feature_list",
@@ -262,7 +260,6 @@ source_set("tab_strip_impl") {
     "//chrome/browser/ui:tab_search_feature",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/views/tabs/vertical",
     "//chrome/browser/ui/web_applications",
     "//chrome/browser/ui/web_applications:launch_utils",

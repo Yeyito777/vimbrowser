@@ -107,7 +107,6 @@ source_set("impl") {
     "//chrome/browser/ui/tabs:tab_model",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs/back_to_opener",
-    "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/toolbar/chrome_labs",
     "//chrome/browser/ui/views/tabs/vertical",
     "//chrome/browser/ui/web_applications:launch_utils",
