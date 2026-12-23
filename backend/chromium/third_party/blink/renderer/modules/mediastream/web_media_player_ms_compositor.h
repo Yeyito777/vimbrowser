@@ -75,7 +75,6 @@ class MODULES_EXPORT WebMediaPlayerMSCompositor
       scoped_refptr<base::SequencedTaskRunner> video_task_runner,
       MediaStreamDescriptor* media_stream_descriptor,
       std::unique_ptr<WebVideoFrameSubmitter> submitter,
-      bool use_surface_layer,
       const base::WeakPtr<WebMediaPlayerMS>& player);
   ~WebMediaPlayerMSCompositor() override;
 
@@ -107,11 +106,8 @@ class MODULES_EXPORT WebMediaPlayerMSCompositor
   void SetIsPageVisible(bool is_visible);
 
   // VideoFrameProvider implementation.
-  void SetVideoFrameProviderClient(
-      cc::VideoFrameProvider::Client* client) override;
   bool UpdateCurrentFrame(base::TimeTicks deadline_min,
                           base::TimeTicks deadline_max) override;
-  bool HasCurrentFrame() override;
   scoped_refptr<media::VideoFrame> GetCurrentFrame() override;
   void PutCurrentFrame() override;
   base::TimeDelta GetPreferredRenderInterval() override;

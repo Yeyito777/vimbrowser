@@ -23,15 +23,7 @@
 #include "media/media_buildflags.h"
 #include "ui/gl/gl_switches.h"
 
-
-
 namespace features {
-
-
-// When there is a screenshot request against a surface, issue the copy request
-// into a shared image.
-BASE_FEATURE(kBackForwardTransitionsSameDocSharedImage,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kBackdropFilterMirrorEdgeMode, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -47,86 +39,11 @@ BASE_FEATURE(kVSyncAlignedPresent, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kAckCopyOutputRequestEarlyForViewTransition,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kAllowUndamagedNonrootRenderPassToSkip,
-#if BUILDFLAG(IS_MAC)
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT);
-#endif
-
-// Allow SurfaceAggregator to merge render passes when they contain quads that
-// require overlay (e.g. protected video). See usage in |EmitSurfaceContent|.
-BASE_FEATURE(kAllowForceMergeRenderPassWithRequireOverlayQuads,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// if enabled, Any CompositorFrameSink of type video that defines a preferred
-// framerate that is below the display framerate will throttle OnBeginFrame
-// callbacks to match the preferred framerate.
-BASE_FEATURE(kOnBeginFrameThrottleVideo, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If enabled, we immediately send acks to clients when a viz surface
-// activates. This effectively removes back-pressure. This can result in wasted
-// work and contention, but should regularize the timing of client rendering.
-BASE_FEATURE(kAckOnSurfaceActivationWhenInteractive,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-const base::FeatureParam<int>
-    kNumCooldownFramesForAckOnSurfaceActivationDuringInteraction{
-        &kAckOnSurfaceActivationWhenInteractive, "frames", 3};
-
-// Remove gpu process reference if gpu context is loss, and gpu channel cannot
-// be established due to said gpu process exiting.
-BASE_FEATURE(kShutdownForFailedChannelCreation,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-
-
-// Enables optimizations in `DirectRenderer` and `OcclusionCuller` that reuses
-// pre-existing loops to access filter data from `AggregatedRenderPassDrawQuad`.
-// This is a temporary flag to work as a kill switch for the optimization and
-// should be removed as soon as we confirm that the optimization is stable.
-BASE_FEATURE(kRpdqFilterLookupOptimizations, base::FEATURE_ENABLED_BY_DEFAULT);
-
-
-bool IsBackForwardTransitionsSameDocSharedImageEnabled() {
-  return base::FeatureList::IsEnabled(
-      kBackForwardTransitionsSameDocSharedImage);
-}
-
-
-bool UseSurfaceLayerForVideo() {
-  return true;
-}
-
-bool ShouldOnBeginFrameThrottleVideo() {
-  return base::FeatureList::IsEnabled(features::kOnBeginFrameThrottleVideo);
-}
-
-bool ShouldAckOnSurfaceActivationWhenInteractive() {
-  return base::FeatureList::IsEnabled(
-      features::kAckOnSurfaceActivationWhenInteractive);
-}
-
-std::optional<uint64_t>
-NumCooldownFramesForAckOnSurfaceActivationDuringInteraction() {
-  if (!ShouldAckOnSurfaceActivationWhenInteractive()) {
-    return std::nullopt;
-  }
-  CHECK_GE(kNumCooldownFramesForAckOnSurfaceActivationDuringInteraction.Get(),
-           0)
-      << "The number of cooldown frames must be non-negative";
-  return static_cast<uint64_t>(
-      kNumCooldownFramesForAckOnSurfaceActivationDuringInteraction.Get());
-}
-
 #if BUILDFLAG(IS_MAC)
 bool IsVSyncAlignedPresentEnabled() {
   return base::FeatureList::IsEnabled(features::kVSyncAlignedPresent);
 }
 #endif
-
-
-
 
 bool ShouldAckCOREarlyForViewTransition() {
   return base::FeatureList::IsEnabled(

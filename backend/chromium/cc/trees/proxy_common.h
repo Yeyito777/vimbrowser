@@ -27,7 +27,6 @@ struct CC_EXPORT BeginMainFrameAndCommitState {
 
   viz::BeginFrameArgs begin_frame_args;
   std::unique_ptr<CompositorCommitData> commit_data;
-  std::vector<std::pair<int, bool>> completed_image_decode_requests;
   std::unique_ptr<MutatorEvents> mutator_events;
   bool evicted_ui_resources = false;
   BeginMainFrameTraceId trace_id;

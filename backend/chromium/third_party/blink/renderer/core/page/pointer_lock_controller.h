@@ -117,8 +117,6 @@ class CORE_EXPORT PointerLockController final
 
   HeapMojoRemote<mojom::blink::PointerLockContext> mouse_lock_context_{nullptr};
 
-  std::unique_ptr<cc::ScopedRequestHighFramerate> high_framerate_request_;
-
   // Store the locked position so that the event position keeps unchanged when
   // in locked states. These values only get set when entering lock states.
   gfx::PointF pointer_lock_position_;

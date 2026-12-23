@@ -96,10 +96,6 @@ void VideoFrameCompositor::EnableSubmission(
     bool force_submit) {
   DCHECK(task_runner_->BelongsToCurrentThread());
 
-  // If we're switching to |submitter_| from some other client, then tell it.
-  if (client_ && client_ != submitter_.get())
-    client_->StopUsingProvider();
-
   submitter_->SetTransform(transform);
   submitter_->SetForceSubmit(force_submit);
   submitter_->EnableSubmission(id);
@@ -145,18 +141,6 @@ void VideoFrameCompositor::OnRendererStateUpdate(bool new_state) {
     client_->StopRendering();
 }
 
-void VideoFrameCompositor::SetVideoFrameProviderClient(
-    cc::VideoFrameProvider::Client* client) {
-  DCHECK(task_runner_->BelongsToCurrentThread());
-  if (client_)
-    client_->StopUsingProvider();
-  client_ = client;
-
-  // |client_| may now be null, so verify before calling it.
-  if (rendering_ && client_)
-    client_->StartRendering();
-}
-
 scoped_refptr<media::VideoFrame> VideoFrameCompositor::GetCurrentFrame() {
   DCHECK(task_runner_->BelongsToCurrentThread());
   return current_frame_;
@@ -199,11 +183,6 @@ bool VideoFrameCompositor::UpdateCurrentFrame(base::TimeTicks deadline_min,
   TRACE_EVENT2("media", "VideoFrameCompositor::UpdateCurrentFrame",
                "deadline_min", deadline_min, "deadline_max", deadline_max);
   return CallRender(deadline_min, deadline_max, RenderingMode::kNormal);
-}
-
-bool VideoFrameCompositor::HasCurrentFrame() {
-  DCHECK(task_runner_->BelongsToCurrentThread());
-  return static_cast<bool>(GetCurrentFrame());
 }
 
 base::TimeDelta VideoFrameCompositor::GetPreferredRenderInterval() {
@@ -441,7 +420,7 @@ bool VideoFrameCompositor::CallRender(base::TimeTicks deadline_min,
   bool have_unseen_frame;
   {
     base::AutoLock lock(current_frame_lock_);
-    have_unseen_frame = !rendered_last_frame_ && HasCurrentFrame();
+    have_unseen_frame = !rendered_last_frame_ && current_frame_;
   }
 
   base::AutoLock lock(callback_lock_);

@@ -35,7 +35,6 @@ class Layer;
 class LayerTreeSettings;
 class LayerTreeDebugState;
 struct ElementId;
-class ScopedRequestHighFramerate;
 }  // namespace cc
 
 namespace display {
@@ -312,13 +311,6 @@ class PLATFORM_EXPORT FrameWidget {
   // CompositorFrames.  See https://crbug.com/1232173 for more details.
   virtual void SetMayThrottleIfUndrawnFrames(
       bool may_throttle_if_undrawn_frames) = 0;
-
-  // Requests a high framerate for this widget. This is intended to override
-  // cases where rendering happens at a lower frame rate, when there is a use
-  // case that warrants it. For instance, VR/XR or gaming use cases may request
-  // this.
-  virtual std::unique_ptr<cc::ScopedRequestHighFramerate>
-  RequestHighFramerate() = 0;
 
   // Returns, in physical pixels, the amount that the widget has been resized
   // by the virtual keyboard. The virtual keyboard always insets a widget from

@@ -14,85 +14,10 @@
 
 namespace features {
 
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kComputeRasterTranslateForExternalScale);
-
-// When enabled, the scheduler will allow deferring impl invalidation frames
-// for N frames (default 1) to reduce contention with main frames, allowing
-// main a chance to commit.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kDeferImplInvalidation);
-CC_BASE_EXPORT extern const base::FeatureParam<int>
-    kDeferImplInvalidationFrames;
-
 // Use DMSAA instead of MSAA for rastering tiles.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kUseDMSAAForTiles);
 
 constexpr static int kDefaultInterestAreaSizeInPixels = 3000;
-
-// When enabled, TileManager running into OOM will forcibly mark tiles as OOM so
-// that it doesn't wait for resource releases that will never come.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kTileOOMFreezeMitigation);
-
-// Currently there is a race between OnBeginFrames from the GPU process and
-// input arriving from the Browser process. Due to this we can start to produce
-// a frame while scrolling without any input events. Late arriving events are
-// then enqueued for the next VSync.
-//
-// When this feature is enabled we will use the corresponding mode definted by
-// `kScrollEventDispatchModeParamName`.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kWaitForLateScrollEvents);
-CC_BASE_EXPORT extern const base::FeatureParam<double>
-    kWaitForLateScrollEventsDeadlineRatio;
-
-// When enabled, image quality settings will be preserved in the discardable
-// image map.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kPreserveDiscardableImageMapQuality);
-
-
-// Modes for `kWaitForLateScrollEvents` changing event dispatch. Where the
-// default is to just always enqueue scroll events.
-//
-// The ideal goal for both
-// `kScrollEventDispatchModeNameDispatchScrollEventsImmediately` and
-// `kScrollEventDispatchModeDispatchScrollEventsUntilDeadline` is that they will
-// wait for `kWaitForLateScrollEventsDeadlineRatio` of the frame interval for
-// input. During this time the first scroll event will be dispatched
-// immediately. Subsequent scroll events will be enqueued. At the deadline we
-// will resume frame production and enqueuing input.
-//
-// `kScrollEventDispatchModeNameDispatchScrollEventsImmediately` relies on
-// `cc::Scheduler` to control the deadline. However this is overridden if we are
-// waiting for Main-thread content. There are also fragile bugs which currently
-// prevent enforcing the deadline if frame production is no longer required.
-//
-// `kScrollEventDispatchModeNameUseScrollPredictorForEmptyQueue` checks when
-// we begin frame production, if the event queue is empty, we will generate a
-// new prediction and dispatch a synthetic scroll event.
-//
-// `kScrollEventDispatchModeUseScrollPredictorForDeadline` will perform the
-// same as `kScrollEventDispatchModeDispatchScrollEventsImmediately` until
-// the deadline is encountered. Instead of immediately resuming frame
-// production, we will first attempt to generate a new prediction to dispatch.
-// As in `kScrollEventDispatchModeUseScrollPredictorForEmptyQueue`. After
-// which we will resume frame production and enqueuing input.
-//
-// `kScrollEventDispatchModeDispatchScrollEventsUntilDeadline` relies on
-// `blink::InputHandlerProxy` to directly enforce the deadline. This isolates us
-// from cc scheduling bugs. Allowing us to no longer dispatch events, even if
-// frame production has yet to complete.
-CC_BASE_EXPORT extern const base::FeatureParam<std::string>
-    kScrollEventDispatchMode;
-CC_BASE_EXPORT extern const char
-    kScrollEventDispatchModeDispatchScrollEventsImmediately[];
-CC_BASE_EXPORT extern const char
-    kScrollEventDispatchModeUseScrollPredictorForEmptyQueue[];
-CC_BASE_EXPORT extern const char
-    kScrollEventDispatchModeUseScrollPredictorForDeadline[];
-CC_BASE_EXPORT extern const char
-    kScrollEventDispatchModeDispatchScrollEventsUntilDeadline[];
-
-// When enabled HTMLImageElement::decode() will initiate the decode task right
-// away rather than piggy-backing on the next BeginMainFrame.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kSendExplicitDecodeRequestsImmediately);
 
 // When enabled, the CC tree priority will be switched to
 // NEW_CONTENT_TAKES_PRIORITY during long scroll that cause checkerboarding.
@@ -108,28 +33,9 @@ CC_BASE_EXPORT extern const char kNewContentForCheckerboardedScrollsPerFrame[];
 CC_BASE_EXPORT extern const base::FeatureParam<std::string>
     kNewContentForCheckerboardedScrollsParam;
 
-// When enabled, LCD text is allowed with some filters and backdrop filters.
-// Killswitch M135.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kAllowLCDTextWithFilter);
-
-// When enabled, fix bug where an image decode cache entry last use timestamp is
-// initialized to 0 instead of now.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kInitImageDecodeLastUseTime);
-
 // On devices with a high refresh rate, whether to throttle main (not impl)
 // frame production to 60Hz.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kThrottleMainFrameTo60Hz);
-
-#if BUILDFLAG(IS_ANDROID)
-// Same as above, for WebView.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kThrottleMainFrameTo60HzWebView);
-#endif
-
-// When enabled, clients can request a high framerate, which disables
-// throttling. This is intended to be used when the client knows that the
-// current use case likely warrants higher framerates. Examples include gaming
-// and VR experiences.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kHighFramerateRequestFromClient);
 
 // We only want to test the feature value if the client satisfies an eligibility
 // criteria, as testing the value enters the client into an experimental group,
@@ -139,54 +45,12 @@ CC_BASE_EXPORT BASE_DECLARE_FEATURE(kHighFramerateRequestFromClient);
 CC_BASE_EXPORT bool IsEligibleForThrottleMainFrameTo60Hz();
 CC_BASE_EXPORT void SetIsEligibleForThrottleMainFrameTo60Hz(bool is_eligible);
 
-// A mode of ViewTransition capture that does not display unstyled frame,
-// instead displays the properly constructed frame while at the same doing
-// capture.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kViewTransitionCaptureAndDisplay);
-
-// When enabled, the view transition capture transform is floored instead of
-// rounded and we use the render surface pixel snapping to counteract the blurry
-// effect.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kViewTransitionFloorTransform);
-
-// Allow the main thread to throttle the main frame rate.
-// Note that the composited animations will not be affected.
-// Typically the throttle is triggered with the render-blocking API <link
-// rel="expect" blocking="full-frame-rate"/>.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kRenderThrottleFrameRate);
-// The throttled frame rate when the main thread requests a throttle.
-CC_BASE_EXPORT extern const base::FeatureParam<int>
-    kRenderThrottledFrameIntervalHz;
-
-// Adds a fast path to avoid waking up the thread pool when there are no raster
-// tasks.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kFastPathNoRaster);
-
-// When enabled, the default programmatic scroll animation curve can be
-// overridden with extra params.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kProgrammaticScrollAnimationOverride);
-// Extra params to override the programmatic scroll animation.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(double, kCubicBezierX1);
-CC_BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(double, kCubicBezierY1);
-CC_BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(double, kCubicBezierX2);
-CC_BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(double, kCubicBezierY2);
-CC_BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
-                                          kMaxAnimationDuration);
-
 // When enabled, slim will receive CompositorFrameSink messages directly without
 // the intermediate IO-thread hop.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kSlimDirectReceiverIpc);
 
-// When enabled, the overscroll behavior will be respected on all scroll
-// containers.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(
-    kOverscrollBehaviorRespectedOnAllScrollContainers);
-
 // When enabled, the overscroll effect will display on non-root scrollers.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kOverscrollEffectOnNonRootScrollers);
-
-// A kill switch in case skipping finish causes unexpected issues.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kSkipFinishDuringReleaseLayerTreeFrameSink);
 
 // When enabled, the V4 scroll jank metric will be emitted.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kScrollJankV4Metric);
@@ -230,20 +94,6 @@ CC_BASE_EXPORT extern const base::FeatureParam<std::string>
     kHistogramEmissionPolicy;
 CC_BASE_EXPORT extern const char kEmitForAllScrolls[];
 CC_BASE_EXPORT extern const char kEmitForDamagingScrolls[];
-
-// Controls whether ProxyMain will post a state change to the cc/scheduler when
-// idle time is requested.
-// When enabled, ProxyMain will try to determine if it's safe to idle using it's
-// own state. When disabled, ProxyMain will rely on state change callbacks from
-// the scheduler.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kMainIdleBypassScheduler);
-
-// When enabled, UKM will be reported for compositor frames.
-
-// When enabled, browser controls height changed that does not request animation
-// will cancel the ongoing animation.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(
-    kBrowserControlsHeightChangeCancelAnimations);
 
 }  // namespace features
 

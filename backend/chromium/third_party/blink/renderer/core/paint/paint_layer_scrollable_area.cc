@@ -50,7 +50,6 @@
 #include "base/numerics/checked_math.h"
 #include "base/task/single_thread_task_runner.h"
 #include "cc/animation/animation_timeline.h"
-#include "cc/base/features.h"
 #include "cc/input/main_thread_scrolling_reason.h"
 #include "cc/input/scroll_snap_data.h"
 #include "cc/input/scroll_utils.h"
@@ -1409,10 +1408,6 @@ bool PaintLayerScrollableArea::HasVerticalOverflow() const {
 }
 
 bool PaintLayerScrollableArea::CanPropagateScroll() const {
-  if (!base::FeatureList::IsEnabled(
-          ::features::kOverscrollBehaviorRespectedOnAllScrollContainers)) {
-    return true;
-  }
   auto* box = GetLayoutBox();
   // TODO(crbug.com/425353152): Remove the visibility check.
   if (!box || !box->IsScrollContainer() ||

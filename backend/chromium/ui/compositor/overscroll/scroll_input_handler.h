@@ -36,12 +36,8 @@ class COMPOSITOR_EXPORT ScrollInputHandler : public cc::InputHandlerClient {
   void SetPrefersReducedMotion(bool prefers_reduced_motion) override;
   void DeliverInputForBeginFrame(const viz::BeginFrameArgs& args) override;
   void DeliverInputForHighLatencyMode() override;
-  void DeliverInputForDeadline() override;
   void DidFinishImplFrame() override;
   bool HasQueuedInput() const override;
-  void SetScrollEventDispatchMode(
-      cc::InputHandlerClient::ScrollEventDispatchMode mode,
-      double scroll_deadline_ratio) override;
 
  private:
   // Cleared in WillShutdown().

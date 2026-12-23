@@ -104,7 +104,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
 
   void MainFrameWillHappenOnImplForTesting(CompletionEvent* completion,
                                            bool* main_frame_will_happen);
-  void RequestBeginMainFrameNotExpectedOnImpl(bool new_state);
 
   void ClearHistory() override;
   size_t CommitDurationSampleCountForTesting() const override;
@@ -113,7 +112,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
     return smoothness_priority_expiration_notifier_;
   }
   void SetShouldThrottleFrameRate(bool flag);
-  void SetRequestHighFramerate(bool flag);
 
   void NotifyNewLocalSurfaceIdExpectedWhilePaused();
 
@@ -132,7 +130,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
   void SetNeedsOneBeginImplFrameOnImplThread() override;
   void SetNeedsPrepareTilesOnImplThread() override;
   void SetNeedsCommitOnImplThread(bool urgent) override;
-  void SetVideoNeedsBeginFrames(bool needs_begin_frames) override;
   void DidChangeBeginFrameSourcePaused(bool paused) override;
   void SetDeferBeginMainFrameFromImpl(bool defer_begin_main_frame) override;
   bool IsInsideDraw() override;
@@ -189,7 +186,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
   void ScheduledActionBeginMainFrameNotExpectedUntil(
       base::TimeTicks time) override;
   void FrameIntervalUpdated(base::TimeDelta interval) override {}
-  void OnBeginImplFrameDeadline() override;
 
   DrawResult DrawInternal(bool forced_draw);
 

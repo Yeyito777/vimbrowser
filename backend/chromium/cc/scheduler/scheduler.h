@@ -87,7 +87,6 @@ class SchedulerClient {
   virtual void ScheduledActionBeginMainFrameNotExpectedUntil(
       base::TimeTicks time) = 0;
   virtual void FrameIntervalUpdated(base::TimeDelta interval) = 0;
-  virtual void OnBeginImplFrameDeadline() = 0;
 
  protected:
   virtual ~SchedulerClient() {}
@@ -247,8 +246,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
       perfetto::EventContext& ctx,
       perfetto::protos::pbzero::ChromeCompositorSchedulerStateV2* state) const;
 
-  void SetVideoNeedsBeginFrames(bool video_needs_begin_frames);
-
   // When `SetIsScrolling` notifies of a scroll, and when
   // `SetWaitingForScrollEvent` notifies that we do not yet have input to
   // process, we will prioritize BeginImplFrameDeadlineMode::SCROLL over that of
@@ -278,7 +275,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   size_t CommitDurationSampleCountForTesting() const;
 
   void SetShouldThrottleFrameRate(bool flag);
-  void SetRequestHighFramerate(bool flag);
 
  protected:
   // Virtual for testing.

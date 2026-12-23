@@ -265,7 +265,6 @@ void SchedulerStateMachine::AsProtozeroInto(
       critical_begin_main_frame_to_activate_is_fast_);
   minor_state->set_main_thread_missed_last_deadline(
       main_thread_missed_last_deadline_);
-  minor_state->set_video_needs_begin_frames(video_needs_begin_frames_);
   minor_state->set_defer_begin_main_frame(defer_begin_main_frame_);
   minor_state->set_last_commit_had_no_updates(last_commit_had_no_updates_);
   minor_state->set_did_draw_in_last_frame(did_attempt_draw_in_last_frame_);
@@ -1124,10 +1123,6 @@ void SchedulerStateMachine::WillBeginLayerTreeFrameSinkCreation() {
   should_warm_up_ = false;
 }
 
-bool SchedulerStateMachine::BeginFrameNeededForVideo() const {
-  return video_needs_begin_frames_;
-}
-
 bool SchedulerStateMachine::BeginFrameNeeded() const {
   // If we shouldn't subscribe to BeginFrames it implies BeginFrames are not
   // needed.
@@ -1163,13 +1158,7 @@ bool SchedulerStateMachine::ShouldSubscribeToBeginFrames() const {
   if (!visible_)
     return false;
 
-  return BeginFrameRequiredForAction() || BeginFrameNeededForVideo() ||
-         ProactiveBeginFrameWanted();
-}
-
-void SchedulerStateMachine::SetVideoNeedsBeginFrames(
-    bool video_needs_begin_frames) {
-  video_needs_begin_frames_ = video_needs_begin_frames;
+  return BeginFrameRequiredForAction() || ProactiveBeginFrameWanted();
 }
 
 void SchedulerStateMachine::SetDeferBeginMainFrame(
@@ -1277,11 +1266,6 @@ void SchedulerStateMachine::OnBeginImplFrame(const viz::BeginFrameArgs& args) {
   did_commit_during_frame_ = false;
   did_perform_impl_side_invalidation_ = false;
   waiting_for_scroll_event_ = false;
-
-  if (base::ShouldRecordSubsampledMetric(0.001)) {
-    UMA_HISTOGRAM_BOOLEAN("Compositing.Scheduler.HighFramerateRequested",
-                          high_framerate_requests_count_ > 0);
-  }
 }
 
 void SchedulerStateMachine::OnBeginImplFrameDeadline() {
@@ -1712,40 +1696,20 @@ bool SchedulerStateMachine::HasInitializedLayerTreeFrameSink() const {
 }
 
 void SchedulerStateMachine::SetShouldThrottleFrameRate(bool flag) {
-  if (base::FeatureList::IsEnabled(features::kRenderThrottleFrameRate)) {
-    throttle_frame_rate_ = flag;
-  }
-}
-
-void SchedulerStateMachine::SetRequestHighFramerate(bool flag) {
-  TRACE_EVENT("blink", __PRETTY_FUNCTION__);
-  if (flag) {
-    high_framerate_requests_count_ += 1;
-  } else {
-    DCHECK_GE(high_framerate_requests_count_, 1u);
-    high_framerate_requests_count_ =
-        std::max(static_cast<uint64_t>(1), high_framerate_requests_count_) - 1;
-  }
+  throttle_frame_rate_ = flag;
 }
 
 base::TimeDelta SchedulerStateMachine::MainFrameThrottledInterval() const {
   if (!throttle_frame_rate_) {
-    if (high_framerate_requests_count_ &&
-        base::FeatureList::IsEnabled(
-            features::kHighFramerateRequestFromClient)) {
-      return base::TimeDelta();
-    } else {
-      return main_frame_throttled_interval_;
-    }
-  } else {
-    auto throttled_interval =
-        std::max(base::Hertz(features::kRenderThrottledFrameIntervalHz.Get()),
-                 main_frame_throttled_interval_);
-    if (throttled_interval < unthrottled_frame_interval_) {
-      return base::TimeDelta();
-    }
-    return throttled_interval;
+    return main_frame_throttled_interval_;
   }
+  // The rate used while <link rel="expect" blocking="full-frame-rate"> applies.
+  auto throttled_interval =
+      std::max(base::Hertz(30), main_frame_throttled_interval_);
+  if (throttled_interval < unthrottled_frame_interval_) {
+    return base::TimeDelta();
+  }
+  return throttled_interval;
 }
 
 }  // namespace cc

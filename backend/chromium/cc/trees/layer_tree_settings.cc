@@ -4,10 +4,6 @@
 
 #include "cc/trees/layer_tree_settings.h"
 
-#include <string>
-
-#include "base/feature_list.h"
-#include "cc/base/features.h"
 #include "components/viz/common/resources/platform_color.h"
 #include "third_party/khronos/GLES2/gl2.h"
 
@@ -32,29 +28,8 @@ SchedulerSettings LayerTreeSettings::ToSchedulerSettings() const {
       wait_for_all_pipeline_stages_before_draw;
   scheduler_settings.disable_frame_rate_limit = disable_frame_rate_limit;
 
-  if (base::FeatureList::IsEnabled(::features::kDeferImplInvalidation)) {
-    scheduler_settings.delay_impl_invalidation_frames =
-        ::features::kDeferImplInvalidationFrames.Get();
-  }
-
-  if (!single_thread_proxy_scheduler) {
-    const std::string mode_name = ::features::kScrollEventDispatchMode.Get();
-    scheduler_settings.scroll_deadline_mode_enabled =
-        base::FeatureList::IsEnabled(::features::kWaitForLateScrollEvents) &&
-        (mode_name ==
-             ::features::
-                 kScrollEventDispatchModeDispatchScrollEventsImmediately ||
-         mode_name ==
-             ::features::
-                 kScrollEventDispatchModeUseScrollPredictorForDeadline ||
-         mode_name ==
-             ::features::
-                 kScrollEventDispatchModeDispatchScrollEventsUntilDeadline);
-    if (scheduler_settings.scroll_deadline_mode_enabled) {
-      scheduler_settings.scroll_deadline_ratio =
-          ::features::kWaitForLateScrollEventsDeadlineRatio.Get();
-    }
-  }
+  scheduler_settings.scroll_deadline_mode_enabled =
+      !single_thread_proxy_scheduler;
   return scheduler_settings;
 }
 

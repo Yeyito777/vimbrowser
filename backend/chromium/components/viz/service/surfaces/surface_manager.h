@@ -375,9 +375,6 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   // Maximum length of uncommitted queue, zero means all frames are committed
   // automatically.
   const size_t max_uncommitted_frames_;
-
-  std::optional<uint64_t>
-      cooldown_frames_for_ack_on_activation_during_interaction_;
 };
 
 }  // namespace viz

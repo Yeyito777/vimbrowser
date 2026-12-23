@@ -889,9 +889,7 @@ GpuImageDecodeCache::ImageData::ImageData(
       info(std::move(image_info[kAuxImageIndexDefault])),
       gainmap_info(std::move(image_info[kAuxImageIndexGainmap])),
       decode(is_bitmap_backed) {
-  if (base::FeatureList::IsEnabled(features::kInitImageDecodeLastUseTime)) {
-    last_use = base::TimeTicks::Now();
-  }
+  last_use = base::TimeTicks::Now();
   if (speculative_decode) {
     speculative_decode_usage_stats_.emplace();
     speculative_decode_usage_stats_->speculative_decode_mip_level =
@@ -2546,14 +2544,11 @@ bool GpuImageDecodeCache::IsCompatible(const ImageData* image_data,
       image_data->upload_scale_mip_level;
   auto desired_quality = CalculateDesiredFilterQuality(draw_image);
   bool quality_is_compatible = desired_quality <= image_data->quality;
-  if (base::FeatureList::IsEnabled(
-          features::kPreserveDiscardableImageMapQuality)) {
-    // Nearest neighbor is used for `image-rendering: pixelated` which is not
-    // compatible with higher qualities.
-    if (desired_quality == PaintFlags::FilterQuality::kNone &&
-        image_data->quality != PaintFlags::FilterQuality::kNone) {
-      quality_is_compatible = false;
-    }
+  // Nearest neighbor is used for `image-rendering: pixelated` which is not
+  // compatible with higher qualities.
+  if (desired_quality == PaintFlags::FilterQuality::kNone &&
+      image_data->quality != PaintFlags::FilterQuality::kNone) {
+    quality_is_compatible = false;
   }
   if (is_scaled && (!scale_is_compatible || !quality_is_compatible)) {
     return false;

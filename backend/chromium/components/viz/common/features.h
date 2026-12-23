@@ -18,52 +18,19 @@
 
 namespace features {
 
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kBackForwardTransitionsSameDocSharedImage);
 VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kBackdropFilterMirrorEdgeMode);
 #if BUILDFLAG(IS_MAC)
 VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kVSyncAlignedPresent);
-VIZ_COMMON_EXPORT extern const base::FeatureParam<std::string> kTargetForVSync;
-VIZ_COMMON_EXPORT extern const char kTargetForVSyncAllFrames[];
-VIZ_COMMON_EXPORT extern const char kTargetForVSyncAnimation[];
-VIZ_COMMON_EXPORT extern const char kTargetForVSyncInteraction[];
 #endif
 
 VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kAckCopyOutputRequestEarlyForViewTransition);
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kAllowUndamagedNonrootRenderPassToSkip);
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kAllowForceMergeRenderPassWithRequireOverlayQuads);
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kOnBeginFrameThrottleVideo);
 
+// Whether an undamaged non-root render pass can be skipped instead of redrawn.
+inline constexpr bool kAllowUndamagedNonrootRenderPassToSkip =
+    BUILDFLAG(IS_MAC);
 
-VIZ_COMMON_EXPORT extern const char kDraw1Point12Ms[];
-VIZ_COMMON_EXPORT extern const char kDraw2Points6Ms[];
-VIZ_COMMON_EXPORT extern const char kDraw1Point6Ms[];
-VIZ_COMMON_EXPORT extern const char kDraw2Points3Ms[];
-VIZ_COMMON_EXPORT extern const char kPredictorKalman[];
-VIZ_COMMON_EXPORT extern const char kPredictorLinearResampling[];
-VIZ_COMMON_EXPORT extern const char kPredictorLinear1[];
-VIZ_COMMON_EXPORT extern const char kPredictorLinear2[];
-VIZ_COMMON_EXPORT extern const char kPredictorLsq[];
-
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kAckOnSurfaceActivationWhenInteractive);
-
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kShutdownForFailedChannelCreation);
-
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kRpdqFilterLookupOptimizations);
-
-VIZ_COMMON_EXPORT bool IsRenderPassDrawQuadCullingOptimizationEnabled();
-VIZ_COMMON_EXPORT bool IsBackForwardTransitionsSameDocSharedImageEnabled();
-VIZ_COMMON_EXPORT bool UseSurfaceLayerForVideo();
-VIZ_COMMON_EXPORT bool ShouldOnBeginFrameThrottleVideo();
 VIZ_COMMON_EXPORT bool IsVSyncAlignedPresentEnabled();
-VIZ_COMMON_EXPORT std::optional<uint64_t>
-NumCooldownFramesForAckOnSurfaceActivationDuringInteraction();
-VIZ_COMMON_EXPORT extern const base::FeatureParam<int>
-    kNumCooldownFramesForAckOnSurfaceActivationDuringInteraction;
-VIZ_COMMON_EXPORT bool ShouldAckOnSurfaceActivationWhenInteractive();
-
 VIZ_COMMON_EXPORT bool ShouldAckCOREarlyForViewTransition();
 
 }  // namespace features

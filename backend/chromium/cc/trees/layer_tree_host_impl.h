@@ -49,7 +49,6 @@
 #include "cc/scheduler/begin_frame_tracker.h"
 #include "cc/scheduler/commit_earlyout_reason.h"
 #include "cc/scheduler/draw_result.h"
-#include "cc/scheduler/video_frame_controller.h"
 #include "cc/tiles/tile_manager.h"
 #include "cc/tiles/tile_manager_client.h"
 #include "cc/trees/animated_paint_worklet_tracker.h"
@@ -125,7 +124,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
                                     public LayerTreeFrameSinkClient,
                                     public BrowserControlsOffsetManagerClient,
                                     public ScrollbarAnimationControllerClient,
-                                    public VideoFrameControllerClient,
                                     public MutatorHostClient,
                                     public ImageAnimationController::Client,
                                     public CompositorDelegateForInput,
@@ -490,10 +488,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void DidChangeScrollbarVisibility() override;
   bool IsFluentOverlayScrollbar() const override;
 
-  // VideoBeginFrameSource implementation.
-  void AddVideoFrameController(VideoFrameController* controller) override;
-  void RemoveVideoFrameController(VideoFrameController* controller) override;
-
   // LayerTreeFrameSinkClient implementation.
   void SetBeginFrameSource(viz::BeginFrameSource* source) override;
   std::optional<viz::HitTestRegionList> BuildHitTestData() override;
@@ -573,7 +567,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void DidNotProduceFrame(const viz::BeginFrameAck& ack,
                           FrameSkippedReason reason);
   void DidChangeBeginFrameSourcePaused(bool paused);
-  void OnBeginImplFrameDeadline();
   void DidModifyTilePriorities(bool pending_update_tiles);
   // Requests that we do not produce frames until the new viz::LocalSurfaceId
   // has been activated.
@@ -751,7 +744,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void QueueImageDecode(int request_id,
                         const DrawImage& image,
                         bool speculative);
-  std::vector<std::pair<int, bool>> TakeCompletedImageDecodeRequests();
   // Returns mutator events to be handled by BeginMainFrame.
   std::unique_ptr<MutatorEvents> TakeMutatorEvents();
 
@@ -1114,8 +1106,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   std::unique_ptr<MutatorHost> mutator_host_;
   std::unique_ptr<MutatorEvents> mutator_events_;
-  std::set<raw_ptr<VideoFrameController, SetExperimental>>
-      video_frame_controllers_;
   const raw_ptr<RasterDarkModeFilter> dark_mode_filter_;
 
   // Map from scroll element ID to scrollbar animation controller.
@@ -1164,11 +1154,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool prefers_reduced_motion_ = false;
 
   bool may_throttle_if_undrawn_frames_ = true;
-
-  // These completion states to be transferred to the main thread when we
-  // begin main frame. The pair represents a request id and the completion (ie
-  // success) state.
-  std::vector<std::pair<int, bool>> completed_image_decode_requests_;
 
   enum class ImplThreadPhase {
     IDLE,

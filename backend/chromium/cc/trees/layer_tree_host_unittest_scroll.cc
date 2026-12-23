@@ -2340,12 +2340,8 @@ class MockInputHandlerClient : public InputHandlerClient {
       float max_page_scale_factor) override {}
   void DeliverInputForBeginFrame(const viz::BeginFrameArgs& args) override {}
   void DeliverInputForHighLatencyMode() override {}
-  void DeliverInputForDeadline() override {}
   void DidFinishImplFrame() override {}
   bool HasQueuedInput() const override { return false; }
-  void SetScrollEventDispatchMode(
-      InputHandlerClient::ScrollEventDispatchMode mode,
-      double scroll_deadline_ratio) override {}
 };
 
 // This is a regression test, see crbug.com/639046.
@@ -3569,25 +3565,7 @@ SINGLE_AND_MULTI_THREAD_TEST_F(LayerTreeHostScrollTestViewportAbortedCommit);
 class PreventRecreatingTilingDuringScroll : public LayerTreeHostScrollTest {
  public:
   PreventRecreatingTilingDuringScroll()
-      : initial_scale_(2.0f, 1.0f), new_scale_(2.0f, 2.0f) {
-    // TODO(crbug.com/358957649) `cc_unittests` have had historical issues with
-    // flakiness due to their threading setup, and in-process usage of Viz. This
-    // test demonstrates flakiness with two Viz features, as the processing of
-    // the frame submission Ack can actually occur before the `Scheduler` has
-    // finished its own processing of having submitted the frame.
-    //
-    // This race does not exist in production. We will disable these feature
-    // here and update the test as a part of the referenced audit.
-    //
-    // The check being hit around `pending_submit_frames` has already had
-    // variances relaxed in `SchedulerStateMachine` for when we disable frame
-    // rates. The checks themselves are not useful anymore.
-    std::vector<base::test::FeatureRef> disabled_features;
-    disabled_features.push_back(
-        features::kAckOnSurfaceActivationWhenInteractive);
-    scoped_feature_list_.InitWithFeatures(std::vector<base::test::FeatureRef>(),
-                                          disabled_features);
-  }
+      : initial_scale_(2.0f, 1.0f), new_scale_(2.0f, 2.0f) {}
 
   void SetupTree() override {
     LayerTreeHostScrollTest::SetupTree();
@@ -3697,7 +3675,6 @@ class PreventRecreatingTilingDuringScroll : public LayerTreeHostScrollTest {
   }
 
  private:
-  base::test::ScopedFeatureList scoped_feature_list_;
   scoped_refptr<FakePictureLayer> child_layer_;
   int child_layer_id_;
   FakeContentLayerClient client_;

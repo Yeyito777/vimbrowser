@@ -104,8 +104,6 @@ class CORE_EXPORT FullscreenController {
 
   using PendingFullscreenSet = GCedHeapLinkedHashSet<WeakMember<LocalFrame>>;
   Persistent<PendingFullscreenSet> pending_frames_;
-
-  std::unique_ptr<cc::ScopedRequestHighFramerate> high_framerate_request_;
 };
 
 }  // namespace blink

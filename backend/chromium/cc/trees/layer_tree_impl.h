@@ -62,7 +62,6 @@ class PictureLayerImpl;
 class TaskRunnerProvider;
 class TileManager;
 class UIResourceRequest;
-class VideoFrameControllerClient;
 struct PendingPageScaleAnimation;
 
 using UIResourceRequestQueue = std::vector<UIResourceRequest>;
@@ -159,7 +158,6 @@ class CC_EXPORT LayerTreeImpl {
   const RasterCapabilities& raster_caps() const;
   bool RequiresHighResToDraw() const;
   bool SmoothnessTakesPriority() const;
-  VideoFrameControllerClient* GetVideoFrameControllerClient() const;
   MutatorHost* mutator_host() const { return host_impl_->mutator_host(); }
   void UpdateImageDecodingHints(
       base::flat_map<PaintImage::Id, PaintImage::DecodingMode>

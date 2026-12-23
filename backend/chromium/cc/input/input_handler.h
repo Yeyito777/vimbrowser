@@ -118,35 +118,6 @@ struct CC_EXPORT InputHandlerScrollResult {
 
 class CC_EXPORT InputHandlerClient {
  public:
-  enum class ScrollEventDispatchMode {
-    // Scroll events arriving will be enqueued to be dispatched during the next
-    // `DeliverInputForBeginFrame`.
-    kEnqueueScrollEvents,
-
-    // Scroll events arriving will be dispatched immediately, if
-    // `DeliverInputForBeginFrame` was called while scrolling, with no input
-    // events in the queue. This will occur until frame production has started,
-    // or completed.
-    kDispatchScrollEventsImmediately,
-
-    // If there are no queued events when `DeliverInputForBeginFrame` is called,
-    // while we are scrolling. We will generate a new prediction, and then
-    // dispatch a synthetic `GestureScrollUpdate` using the prediction.
-    kUseScrollPredictorForEmptyQueue,
-
-    // Will perform as `kDispatchScrollEventsImmediately` until the deadline.
-    // Instead of immediately resuming frame production, we will first attempt
-    // to generate a new prediction to dispatch. As in
-    // `kUseScrollPredictorForEmptyQueue`. After which we will resume frame
-    // production and enqueuing input.
-    kUseScrollPredictorForDeadline,
-
-    // Will perform as `kDispatchScrollEventsImmediately` until the deadline.
-    // However no input arriving after the deadline will dispatch. Event if
-    // frame production has yet to complete.
-    kDispatchScrollEventsUntilDeadline,
-  };
-
   InputHandlerClient(const InputHandlerClient&) = delete;
   virtual ~InputHandlerClient() = default;
 
@@ -158,11 +129,8 @@ class CC_EXPORT InputHandlerClient {
   virtual void SetPrefersReducedMotion(bool prefers_reduced_motion) = 0;
   virtual void DeliverInputForBeginFrame(const viz::BeginFrameArgs& args) = 0;
   virtual void DeliverInputForHighLatencyMode() = 0;
-  virtual void DeliverInputForDeadline() = 0;
   virtual void DidFinishImplFrame() = 0;
   virtual bool HasQueuedInput() const = 0;
-  virtual void SetScrollEventDispatchMode(ScrollEventDispatchMode mode,
-                                          double scroll_deadline_ratio) = 0;
 
  protected:
   InputHandlerClient() = default;
@@ -532,7 +500,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   void DidImplSideInvalidate() override;
   void DidActivatePendingTree() override;
   void DidFinishImplFrame() override;
-  void OnBeginImplFrameDeadline() override;
   void DidRegisterScrollbar(ElementId scroll_element_id,
                             ScrollbarOrientation orientation) override;
   void DidUnregisterScrollbar(ElementId scroll_element_id,

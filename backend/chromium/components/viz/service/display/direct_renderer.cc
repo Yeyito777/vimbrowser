@@ -91,9 +91,7 @@ DirectRenderer::DirectRenderer(const RendererSettings* settings,
       debug_settings_(debug_settings),
       output_surface_(output_surface),
       resource_provider_(resource_provider),
-      overlay_processor_(overlay_processor),
-      allow_undamaged_nonroot_render_pass_to_skip_(base::FeatureList::IsEnabled(
-          features::kAllowUndamagedNonrootRenderPassToSkip)) {
+      overlay_processor_(overlay_processor) {
   DCHECK(output_surface_);
 }
 
@@ -228,37 +226,8 @@ void DirectRenderer::DrawFrame(
   gfx::Size surface_resource_size =
       CalculateSizeForOutputSurface(device_viewport_size);
 
-
   output_surface_->SetNeedsMeasureNextDrawLatency();
   BeginDrawingFrame();
-
-  if (!base::FeatureList::IsEnabled(features::kRpdqFilterLookupOptimizations)) {
-    // Determine the output rects for render passes with pixel-moving backdrop
-    // filters.
-    // TODO(crbug.com/444264038): Move this logic to
-    // `DirectRenderer::ComputeScissorRectForRenderPass` and remove the class
-    // member `backdrop_filter_output_rects_`.
-    base::flat_map<AggregatedRenderPassId, gfx::Rect>
-        backdrop_filter_output_rect_candidates;
-    for (const auto& pass : *render_passes_in_draw_order) {
-      backdrop_filter_output_rect_candidates[pass->id] =
-          cc::MathUtil::MapEnclosingClippedRect(pass->transform_to_root_target,
-                                                pass->output_rect);
-      for (auto* quad : pass->quad_list) {
-        if (auto* rpdq = quad->DynamicCast<AggregatedRenderPassDrawQuad>()) {
-          if (rpdq->filters.HasFilterThatMovesPixels()) {
-            has_pixel_moving_foreground_filters_ = true;
-          }
-          if (rpdq->backdrop_filters.HasFilterThatMovesPixels()) {
-            // This is correct because an RPDQ can only embed a RenderPass that
-            // comes first in draw list.
-            backdrop_filter_output_rects_[rpdq->render_pass_id] =
-                backdrop_filter_output_rect_candidates[rpdq->render_pass_id];
-          }
-        }
-      }
-    }
-  }
 
   gfx::ColorSpace frame_color_space =
       RenderPassColorSpace(current_frame()->root_render_pass);
@@ -398,8 +367,6 @@ void DirectRenderer::DrawFrame(
 
   render_passes_in_draw_order->clear();
   render_pass_bypass_quads_.clear();
-  backdrop_filter_output_rects_.clear();
-  has_pixel_moving_foreground_filters_ = false;
 
   current_frame_valid_ = false;
 }
@@ -754,7 +721,7 @@ bool DirectRenderer::CanSkipRenderPass(
   // texture does not exist (first frame, or was deleted) then we can't skip
   // the RenderPass.
   if (render_pass->cache_render_pass ||
-      allow_undamaged_nonroot_render_pass_to_skip_) {
+      features::kAllowUndamagedNonrootRenderPassToSkip) {
     // TODO(crbug.com/40232521): Fix CopyOutputRequest and allow the render pass
     // with copy request to skip.
     if (render_pass->has_damage_from_contributing_content ||
@@ -878,84 +845,38 @@ gfx::Rect DirectRenderer::ComputeScissorRectForRenderPass(
       // If the root damage rect intersects any child render pass that has a
       // pixel-moving backdrop filter, expand the damage to include the entire
       // child pass. See crbug.com/986206 for context.
-      if (base::FeatureList::IsEnabled(
-              features::kRpdqFilterLookupOptimizations)) {
-        if (!root_damage_rect.IsEmpty()) {
-          for (auto* quad : root_render_pass->quad_list) {
-            // Sanity check: we should not have a Compositor
-            // CompositorRenderPassDrawQuad here.
-            DCHECK_NE(quad->material,
-                      DrawQuad::Material::kCompositorRenderPass);
-            if (auto* rpdq =
-                    quad->DynamicCast<AggregatedRenderPassDrawQuad>()) {
-              // For render pass with pixel moving backdrop filters.
-              if (!rpdq->backdrop_filters.IsEmpty() &&
-                  rpdq->backdrop_filters.HasFilterThatMovesPixels()) {
-                gfx::Rect this_output_rect =
-                    cc::MathUtil::MapEnclosingClippedRect(
-                        rpdq->shared_quad_state->quad_to_target_transform,
-                        rpdq->rect);
-                if (root_damage_rect.Intersects(this_output_rect)) {
-                  root_damage_rect.Union(this_output_rect);
-                }
-              }
-              // For render pass with pixel moving foreground filters.
-              if (rpdq->filters.HasFilterThatMovesPixels()) {
-                gfx::Rect expanded_rect =
-                    GetTargetExpandedRectForPixelMovingFilters(*rpdq);
-
-                // Expanding damage outside of the 'clip_rect' can cause parts
-                // of the root to be rendered that may never have been included
-                // due to 'aggregate_only_damaged_' in SurfaceAggregator. See
-                // crbug.com/1492891
-                if (rpdq->shared_quad_state->clip_rect) {
-                  expanded_rect.Intersect(*rpdq->shared_quad_state->clip_rect);
-                }
-
-                if (root_damage_rect.Intersects(expanded_rect)) {
-                  root_damage_rect.Union(expanded_rect);
-                }
+      if (!root_damage_rect.IsEmpty()) {
+        for (auto* quad : root_render_pass->quad_list) {
+          // Sanity check: we should not have a Compositor
+          // CompositorRenderPassDrawQuad here.
+          DCHECK_NE(quad->material, DrawQuad::Material::kCompositorRenderPass);
+          if (auto* rpdq = quad->DynamicCast<AggregatedRenderPassDrawQuad>()) {
+            // For render pass with pixel moving backdrop filters.
+            if (!rpdq->backdrop_filters.IsEmpty() &&
+                rpdq->backdrop_filters.HasFilterThatMovesPixels()) {
+              gfx::Rect this_output_rect =
+                  cc::MathUtil::MapEnclosingClippedRect(
+                      rpdq->shared_quad_state->quad_to_target_transform,
+                      rpdq->rect);
+              if (root_damage_rect.Intersects(this_output_rect)) {
+                root_damage_rect.Union(this_output_rect);
               }
             }
-          }
-        }
-      } else {
-        if ((!backdrop_filter_output_rects_.empty() ||
-             has_pixel_moving_foreground_filters_) &&
-            !root_damage_rect.IsEmpty()) {
-          for (auto* quad : root_render_pass->quad_list) {
-            // Sanity check: we should not have a Compositor
-            // CompositorRenderPassDrawQuad here.
-            DCHECK_NE(quad->material,
-                      DrawQuad::Material::kCompositorRenderPass);
-            if (auto* rpdq =
-                    quad->DynamicCast<AggregatedRenderPassDrawQuad>()) {
-              // For render pass with pixel moving backdrop filters.
-              if (auto iter =
-                      backdrop_filter_output_rects_.find(rpdq->render_pass_id);
-                  iter != backdrop_filter_output_rects_.end()) {
-                gfx::Rect this_output_rect = iter->second;
-                if (root_damage_rect.Intersects(this_output_rect)) {
-                  root_damage_rect.Union(this_output_rect);
-                }
+            // For render pass with pixel moving foreground filters.
+            if (rpdq->filters.HasFilterThatMovesPixels()) {
+              gfx::Rect expanded_rect =
+                  GetTargetExpandedRectForPixelMovingFilters(*rpdq);
+
+              // Expanding damage outside of the 'clip_rect' can cause parts
+              // of the root to be rendered that may never have been included
+              // due to 'aggregate_only_damaged_' in SurfaceAggregator. See
+              // crbug.com/1492891
+              if (rpdq->shared_quad_state->clip_rect) {
+                expanded_rect.Intersect(*rpdq->shared_quad_state->clip_rect);
               }
 
-              // For render pass with pixel moving foreground filters.
-              if (rpdq->filters.HasFilterThatMovesPixels()) {
-                gfx::Rect expanded_rect =
-                    GetTargetExpandedRectForPixelMovingFilters(*rpdq);
-
-                // Expanding damage outside of the 'clip_rect' can cause parts
-                // of the root to be rendered that may never have been included
-                // due to 'aggregate_only_damaged_' in SurfaceAggregator. See
-                // crbug.com/1492891
-                if (rpdq->shared_quad_state->clip_rect) {
-                  expanded_rect.Intersect(*rpdq->shared_quad_state->clip_rect);
-                }
-
-                if (root_damage_rect.Intersects(expanded_rect)) {
-                  root_damage_rect.Union(expanded_rect);
-                }
+              if (root_damage_rect.Intersects(expanded_rect)) {
+                root_damage_rect.Union(expanded_rect);
               }
             }
           }

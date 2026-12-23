@@ -321,14 +321,6 @@ void ProxyImpl::MainFrameWillHappenOnImplForTesting(
   completion->Signal();
 }
 
-void ProxyImpl::RequestBeginMainFrameNotExpectedOnImpl(bool new_state) {
-  DCHECK(IsImplThread());
-  DCHECK(scheduler_);
-  TRACE_EVENT1("cc", "ProxyImpl::RequestBeginMainFrameNotExpectedOnImpl",
-               "new_state", new_state);
-  scheduler_->SetMainThreadWantsBeginMainFrameNotExpected(new_state);
-}
-
 bool ProxyImpl::IsInSynchronousComposite() const {
   return false;
 }
@@ -495,15 +487,6 @@ void ProxyImpl::SetNeedsCommitOnImplThread(bool urgent) {
   scheduler_->SetNeedsBeginMainFrame(urgent);
 }
 
-void ProxyImpl::SetVideoNeedsBeginFrames(bool needs_begin_frames) {
-  TRACE_EVENT1("cc", "ProxyImpl::SetVideoNeedsBeginFrames",
-               "needs_begin_frames", needs_begin_frames);
-  DCHECK(IsImplThread());
-  // In tests the layer tree is destroyed after the scheduler is.
-  if (scheduler_)
-    scheduler_->SetVideoNeedsBeginFrames(needs_begin_frames);
-}
-
 void ProxyImpl::DidChangeBeginFrameSourcePaused(bool paused) {
   MainThreadTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&ProxyMain::DidChangeBeginFrameSourcePaused,
@@ -608,15 +591,10 @@ void ProxyImpl::NotifyImageDecodeRequestFinished(int request_id,
                                                  bool speculative,
                                                  bool decode_succeeded) {
   DCHECK(IsImplThread());
-  if (base::FeatureList::IsEnabled(
-          features::kSendExplicitDecodeRequestsImmediately)) {
-    MainThreadTaskRunner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ProxyMain::NotifyImageDecodeRequestFinished,
-                       proxy_main_weak_ptr_, request_id, decode_succeeded));
-  } else {
-    SetNeedsCommitOnImplThread(/* urgent= */ false);
-  }
+  MainThreadTaskRunner()->PostTask(
+      FROM_HERE,
+      base::BindOnce(&ProxyMain::NotifyImageDecodeRequestFinished,
+                     proxy_main_weak_ptr_, request_id, decode_succeeded));
 }
 
 void ProxyImpl::NotifyTransitionRequestFinished(
@@ -708,11 +686,6 @@ void ProxyImpl::ScheduledActionSendBeginMainFrame(
   begin_main_frame_state->commit_data = host_impl_->ProcessCompositorDeltas(
       data_for_commit_ ? data_for_commit_->unsafe_state->mutator_host
                        : nullptr);
-  begin_main_frame_state->completed_image_decode_requests =
-      host_impl_->TakeCompletedImageDecodeRequests();
-  DCHECK(!base::FeatureList::IsEnabled(
-             features::kSendExplicitDecodeRequestsImmediately) ||
-         begin_main_frame_state->completed_image_decode_requests.empty());
   begin_main_frame_state->mutator_events = host_impl_->TakeMutatorEvents();
   begin_main_frame_state->evicted_ui_resources =
       host_impl_->EvictedUIResourcesExist();
@@ -840,11 +813,6 @@ void ProxyImpl::ScheduledActionBeginMainFrameNotExpectedUntil(
   MainThreadTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&ProxyMain::BeginMainFrameNotExpectedUntil,
                                 proxy_main_weak_ptr_, time));
-}
-
-void ProxyImpl::OnBeginImplFrameDeadline() {
-  DCHECK(IsImplThread());
-  host_impl_->OnBeginImplFrameDeadline();
 }
 
 DrawResult ProxyImpl::DrawInternal(bool forced_draw) {
@@ -1007,10 +975,6 @@ bool ProxyImpl::DataForCommit::IsValid() const {
 
 void ProxyImpl::SetShouldThrottleFrameRate(bool flag) {
   scheduler_->SetShouldThrottleFrameRate(flag);
-}
-
-void ProxyImpl::SetRequestHighFramerate(bool flag) {
-  scheduler_->SetRequestHighFramerate(flag);
 }
 
 void ProxyImpl::NotifyNewLocalSurfaceIdExpectedWhilePaused() {

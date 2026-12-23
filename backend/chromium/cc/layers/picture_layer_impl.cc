@@ -21,7 +21,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/traced_value.h"
 #include "build/build_config.h"
-#include "cc/base/features.h"
 #include "cc/base/math_util.h"
 #include "cc/benchmarks/micro_benchmark_impl.h"
 #include "cc/debug/debug_colors.h"
@@ -1509,11 +1508,7 @@ bool PictureLayerImpl::CalculateRasterTranslation(
   // ScreenSpaceTransform() and DrawTransform() need to be scaled by
   // external_page_scale_factor which is set for OOPIF.
   const float external_page_scale_factor =
-      (base::FeatureList::IsEnabled(
-           features::kComputeRasterTranslateForExternalScale) &&
-       layer_tree_impl())
-          ? layer_tree_impl()->external_page_scale_factor()
-          : 1.f;
+      layer_tree_impl()->external_page_scale_factor();
 
   gfx::Transform scaled_draw_transform = DrawTransform();
   scaled_draw_transform.PostScale(external_page_scale_factor);

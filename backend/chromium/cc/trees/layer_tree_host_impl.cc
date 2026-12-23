@@ -58,7 +58,6 @@
 #include "cc/layers/layer_impl.h"
 #include "cc/layers/render_surface_impl.h"
 #include "cc/layers/surface_layer_impl.h"
-#include "cc/layers/video_layer_impl.h"
 #include "cc/layers/viewport.h"
 #include "cc/metrics/compositor_frame_reporting_controller.h"
 #include "cc/metrics/custom_metrics_recorder.h"
@@ -685,12 +684,6 @@ void LayerTreeHostImpl::FinishCommit(
   mutator_host()->HandleRemovedScrollAnimatingElements(CommitsToActiveTree());
 
   PullLayerTreeHostPropertiesFrom(state);
-
-  // Transfer image decode requests to the impl thread.
-  for (auto& entry : state.queued_image_decodes) {
-    QueueImageDecode(std::get<0>(entry), *std::get<1>(entry),
-                     std::get<2>(entry));
-  }
 
   for (auto& benchmark : state.benchmarks) {
     ScheduleMicroBenchmark(std::move(benchmark));
@@ -1400,8 +1393,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
       active_tree()->property_trees()->effect_tree().HasCopyRequests();
 
   bool have_missing_animated_tiles = false;
-  const bool compute_video_layer_preferred_interval =
-      !features::UseSurfaceLayerForVideo();
 
   if (settings_.enable_compositing_based_throttling) {
     throttle_decider_.Prepare();
@@ -1473,16 +1464,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
 
         frame->will_draw_layers.push_back(layer);
 
-        if (compute_video_layer_preferred_interval &&
-            layer->GetLayerType() == LayerType::kVideo) {
-          VideoLayerImpl* video_layer = static_cast<VideoLayerImpl*>(layer);
-          std::optional<base::TimeDelta> video_preferred_interval =
-              video_layer->GetPreferredRenderInterval();
-          if (video_preferred_interval) {
-            frame->video_layer_preferred_intervals[video_preferred_interval
-                                                       .value()]++;
-          }
-        }
         layer->NotifyKnownResourceIdsBeforeAppendQuads(known_resource_ids);
         layer->AppendQuads(context, target_render_pass, &append_quads_data);
         if (view_transition_capture_render_pass) {
@@ -2909,16 +2890,6 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
     frame->damage_reasons.Remove(DamageReason::kCompositorScroll);
   }
 
-  if (!frame->video_layer_preferred_intervals.empty() &&
-      frame->damage_reasons.Has(DamageReason::kVideoLayer)) {
-    for (auto& [video_interval, count] :
-         frame->video_layer_preferred_intervals) {
-      metadata.frame_interval_inputs.content_interval_info.push_back(
-          {viz::ContentFrameIntervalType::kVideo, video_interval, count - 1u});
-    }
-    frame->damage_reasons.Remove(DamageReason::kVideoLayer);
-  }
-
   if (frame->damage_reasons.Has(DamageReason::kAnimatedImage)) {
     std::optional<ImageAnimationController::ConsistentFrameDuration>
         animating_image_duration =
@@ -3039,14 +3010,8 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
 }
 
 void LayerTreeHostImpl::DidDrawAllLayers(const FrameData& frame) {
-  // TODO(lethalantidote): LayerImpl::DidDraw can be removed when
-  // VideoLayerImpl is removed.
   for (LayerImpl* layer : frame.will_draw_layers) {
     layer->DidDraw(resource_provider_.get());
-  }
-
-  for (VideoFrameController* it : video_frame_controllers_) {
-    it->DidDrawFrame();
   }
 }
 
@@ -3230,10 +3195,6 @@ bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
 
   image_animation_controller_.WillBeginImplFrame(args);
 
-  for (VideoFrameController* it : video_frame_controllers_) {
-    it->OnBeginFrame(args);
-  }
-
   return true;
 }
 
@@ -3280,13 +3241,6 @@ void LayerTreeHostImpl::DidNotProduceFrame(const viz::BeginFrameAck& ack,
 
 void LayerTreeHostImpl::DidChangeBeginFrameSourcePaused(bool paused) {
   client_->DidChangeBeginFrameSourcePaused(paused);
-}
-
-void LayerTreeHostImpl::OnBeginImplFrameDeadline() {
-  if (!input_delegate_) {
-    return;
-  }
-  input_delegate_->OnBeginImplFrameDeadline();
 }
 
 void LayerTreeHostImpl::SynchronouslyInitializeAllTiles() {
@@ -3928,19 +3882,8 @@ void LayerTreeHostImpl::ImageDecodeFinished(int request_id,
                                             bool decode_succeeded) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
                "LayerTreeHostImpl::ImageDecodeFinished");
-  if (!base::FeatureList::IsEnabled(
-          features::kSendExplicitDecodeRequestsImmediately)) {
-    completed_image_decode_requests_.emplace_back(request_id, decode_succeeded);
-  }
   client_->NotifyImageDecodeRequestFinished(request_id, speculative,
                                             decode_succeeded);
-}
-
-std::vector<std::pair<int, bool>>
-LayerTreeHostImpl::TakeCompletedImageDecodeRequests() {
-  auto result = std::move(completed_image_decode_requests_);
-  completed_image_decode_requests_.clear();
-  return result;
 }
 
 std::unique_ptr<MutatorEvents> LayerTreeHostImpl::TakeMutatorEvents() {
@@ -4018,17 +3961,6 @@ void LayerTreeHostImpl::ReleaseLayerTreeFrameSink() {
   CleanUpTileManagerResources();
   resource_pool_ = nullptr;
   ClearUIResources();
-
-  bool should_finish = !base::FeatureList::IsEnabled(
-      features::kSkipFinishDuringReleaseLayerTreeFrameSink);
-
-  if (should_finish && layer_tree_frame_sink_->context_provider()) {
-    // TODO(kylechar): Exactly where this finish call is still required is not
-    // obvious. Attempts have been made to remove it which caused problems, eg.
-    // https://crbug.com/846709. We should test removing it via finch to find
-    // out if this is still needed on any platforms.
-    layer_tree_frame_sink_->context_provider()->RasterInterface()->Finish();
-  }
 
   // Release any context visibility before we destroy the LayerTreeFrameSink.
   SetContextVisibility(false);
@@ -4901,27 +4833,6 @@ ScrollbarSet LayerTreeHostImpl::ScrollbarsFor(ElementId id) const {
 
 bool LayerTreeHostImpl::IsFluentOverlayScrollbar() const {
   return settings().enable_fluent_overlay_scrollbar;
-}
-
-void LayerTreeHostImpl::AddVideoFrameController(
-    VideoFrameController* controller) {
-  bool was_empty = video_frame_controllers_.empty();
-  video_frame_controllers_.insert(controller);
-  if (current_begin_frame_tracker_.DangerousMethodHasStarted() &&
-      !current_begin_frame_tracker_.DangerousMethodHasFinished()) {
-    controller->OnBeginFrame(current_begin_frame_tracker_.Current());
-  }
-  if (was_empty) {
-    client_->SetVideoNeedsBeginFrames(true);
-  }
-}
-
-void LayerTreeHostImpl::RemoveVideoFrameController(
-    VideoFrameController* controller) {
-  video_frame_controllers_.erase(controller);
-  if (video_frame_controllers_.empty()) {
-    client_->SetVideoNeedsBeginFrames(false);
-  }
 }
 
 void LayerTreeHostImpl::SetTreePriority(TreePriority priority) {

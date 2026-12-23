@@ -64,7 +64,6 @@ class InputDelegateForCompositor {
   virtual void DidImplSideInvalidate() = 0;
   virtual void DidActivatePendingTree() = 0;
   virtual void DidFinishImplFrame() = 0;
-  virtual void OnBeginImplFrameDeadline() = 0;
 
   // Called to let the input handler know that a scrollbar for the given
   // elementId has been added.

@@ -45,7 +45,6 @@
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen_request_type.h"
-#include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/spatial_navigation.h"
@@ -75,23 +74,6 @@ mojom::blink::FullscreenOptionsPtr ToMojoOptions(
       request_type & FullscreenRequestType::kPrefixed;
 
   return fullscreen_options;
-}
-
-// A displayed canvas in the fullscreen subtree suggests a game or another
-// high-frame-rate experience. Check only when entering fullscreen.
-bool IsCanvasOrHasCanvasChild(Node* root) {
-  if (!root) {
-    return false;
-  }
-  if (auto* canvas = DynamicTo<HTMLCanvasElement>(root)) {
-    return canvas->IsDisplayed();
-  }
-  for (Node* child = root->firstChild(); child; child = child->nextSibling()) {
-    if (IsCanvasOrHasCanvasChild(child)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 }  // namespace
@@ -258,8 +240,6 @@ void FullscreenController::FullscreenElementChanged(
   if (old_video_element)
     RestoreBackgroundColorOverride();
 
-  high_framerate_request_.reset();
-
   if (new_element) {
     DCHECK(Fullscreen::IsFullscreenElement(*new_element));
 
@@ -284,12 +264,6 @@ void FullscreenController::FullscreenElementChanged(
       mojom::blink::FullscreenOptionsPtr mojo_options;
       if (in_fullscreen) {
         mojo_options = ToMojoOptions(frame, options, request_type);
-
-        if (IsCanvasOrHasCanvasChild(new_element)) {
-          if (FrameWidget* frame_widget = frame->GetWidgetForLocalRoot()) {
-            high_framerate_request_ = frame_widget->RequestHighFramerate();
-          }
-        }
       }
       frame->GetLocalFrameHostRemote().FullscreenStateChanged(
           in_fullscreen, std::move(mojo_options));

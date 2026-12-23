@@ -31,7 +31,6 @@
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/traced_value.h"
 #include "cc/base/devtools_instrumentation.h"
-#include "cc/base/features.h"
 #include "cc/base/histograms.h"
 #include "cc/layers/picture_layer_impl.h"
 #include "cc/paint/display_item_list.h"
@@ -1222,8 +1221,7 @@ void TileManager::ScheduleTasks(PrioritizedWorkToSchedule work_to_schedule) {
   // common case when e.g. scrolling, where we get a compositor frame, but do
   // not need to raster anything (if the page is not running any rAF for
   // instance).
-  if (only_completion_tasks &&
-      base::FeatureList::IsEnabled(features::kFastPathNoRaster)) {
+  if (only_completion_tasks) {
     DCHECK_EQ(required_for_activate_count, 0u);
     DCHECK_EQ(required_for_draw_count, 0u);
     DCHECK_EQ(all_count, 0u);
@@ -1792,10 +1790,7 @@ void TileManager::CheckIfMoreTilesNeedToBePrepared() {
   // Reaching a steady memory state as OOM indicates that relaimable tile memory
   // from previous frames have all been reclaimed, and we must mark unscheduled
   // tiles as OOM in order to activate.
-  auto should_skip_wait =
-      base::FeatureList::IsEnabled(features::kTileOOMFreezeMitigation) &&
-      did_oom_on_last_assign_;
-  if (wait_for_all_required_tiles && !should_skip_wait) {
+  if (wait_for_all_required_tiles && !did_oom_on_last_assign_) {
     if (!all_tiles_that_need_to_be_rasterized_are_scheduled_) {
       // When task limit is exceeded, and we didn't reclaim task budget since
       // last `ScheduleTasks()`, `AssignGpuMemoryToTiles()` may not produce
