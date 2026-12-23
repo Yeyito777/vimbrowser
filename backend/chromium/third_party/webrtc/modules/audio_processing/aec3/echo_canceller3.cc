@@ -894,10 +894,6 @@ void EchoCanceller3::ProcessCapture(AudioBuffer* capture,
     RTC_DCHECK_NOTREACHED();
   }
 
-  // Report capture call in the metrics and periodically update API call
-  // metrics.
-  api_call_metrics_.ReportCaptureCall();
-
   // Optionally delay the capture signal.
   if (config_selector_.active_config().delay.fixed_capture_delay_samples > 0) {
     RTC_DCHECK(block_delay_buffer_);
@@ -971,9 +967,6 @@ void EchoCanceller3::EmptyRenderQueue() {
   bool frame_to_buffer =
       render_transfer_queue_.Remove(&render_queue_output_frame_);
   while (frame_to_buffer) {
-    // Report render call in the metrics.
-    api_call_metrics_.ReportRenderCall();
-
     if (multichannel_content_detector_.UpdateDetection(
             render_queue_output_frame_)) {
       // Reinitialize the AEC when proper stereo is detected.

@@ -29,7 +29,6 @@
 #include "modules/audio_processing/agc/gain_control.h"
 #include "modules/audio_processing/agc2/clipping_predictor.h"
 #include "modules/audio_processing/agc2/gain_map_internal.h"
-#include "modules/audio_processing/agc2/input_volume_stats_reporter.h"
 #include "modules/audio_processing/audio_buffer.h"
 #include "modules/audio_processing/include/audio_frame_view.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
@@ -638,7 +637,6 @@ void AgcManagerDirect::Process(const AudioBuffer& audio_buffer,
                                std::optional<float> speech_probability,
                                std::optional<float> speech_level_dbfs) {
   AggregateChannelLevels();
-  const int volume_after_clipping_handling = recommended_input_volume_;
 
   if (!capture_output_used_) {
     return;
@@ -661,12 +659,6 @@ void AgcManagerDirect::Process(const AudioBuffer& audio_buffer,
   }
 
   AggregateChannelLevels();
-  if (volume_after_clipping_handling != recommended_input_volume_) {
-    // The recommended input volume was adjusted in order to match the target
-    // level.
-    UpdateHistogramOnRecommendedInputVolumeChangeToMatchTarget(
-        recommended_input_volume_);
-  }
 }
 
 std::optional<int> AgcManagerDirect::GetDigitalCompressionGain() {

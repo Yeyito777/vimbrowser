@@ -20,7 +20,6 @@
 #include "api/field_trials_view.h"
 #include "modules/audio_processing/agc2/clipping_predictor.h"
 #include "modules/audio_processing/agc2/gain_map_internal.h"
-#include "modules/audio_processing/agc2/input_volume_stats_reporter.h"
 #include "modules/audio_processing/audio_buffer.h"
 #include "modules/audio_processing/include/audio_frame_view.h"
 #include "rtc_base/checks.h"
@@ -527,7 +526,6 @@ std::optional<int> InputVolumeController::RecommendInputVolume(
   }
 
   AggregateChannelLevels();
-  const int volume_after_clipping_handling = recommended_input_volume_;
 
   if (!capture_output_used_) {
     return applied_input_volume_;
@@ -545,12 +543,6 @@ std::optional<int> InputVolumeController::RecommendInputVolume(
   }
 
   AggregateChannelLevels();
-  if (volume_after_clipping_handling != recommended_input_volume_) {
-    // The recommended input volume was adjusted in order to match the target
-    // level.
-    UpdateHistogramOnRecommendedInputVolumeChangeToMatchTarget(
-        recommended_input_volume_);
-  }
 
   applied_input_volume_ = std::nullopt;
   return recommended_input_volume();
