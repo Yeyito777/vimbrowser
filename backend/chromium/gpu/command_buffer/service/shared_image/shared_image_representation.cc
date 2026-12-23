@@ -23,6 +23,7 @@
 #include "third_party/skia/include/gpu/ganesh/GrYUVABackendTextures.h"
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
+#include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gl/gl_fence.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
