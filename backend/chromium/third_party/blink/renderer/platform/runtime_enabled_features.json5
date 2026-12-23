@@ -517,9 +517,6 @@
       implied_by: ["EventTrigger", "TimelineTrigger"],
     },
     {
-      name: "AnimationWorklet",
-    },
-    {
       name: "AnonymousIframe",
       status: "stable",
     },

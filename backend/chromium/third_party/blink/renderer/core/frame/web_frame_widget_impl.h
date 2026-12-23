@@ -95,7 +95,6 @@ class PointF;
 }  // namespace gfx
 
 namespace blink {
-class AnimationWorkletMutatorDispatcherImpl;
 class HitTestResult;
 class HTMLPlugInElement;
 class Page;
@@ -194,13 +193,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void AutoscrollEnd();
 
   bool HandleCurrentKeyboardEvent();
-
-  // Creates or returns cached mutator dispatcher. This usually requires a
-  // round trip to the compositor. The returned WeakPtr must only be
-  // dereferenced on the output |mutator_task_runner|.
-  base::WeakPtr<AnimationWorkletMutatorDispatcherImpl>
-  EnsureCompositorMutatorDispatcher(
-      scoped_refptr<base::SingleThreadTaskRunner> mutator_task_runner);
 
   // TODO: consider merge the input and return value to be one parameter.
   // Creates or returns cached paint dispatcher. The returned WeakPtr must only
@@ -1102,12 +1094,6 @@ class CORE_EXPORT WebFrameWidgetImpl
 
   std::vector<gfx::Rect> viewport_segments_
       ALLOW_DISCOURAGED_TYPE("Will be passed to FrameVisualProperties");
-
-  // This is owned by the LayerTreeHostImpl, and should only be used on the
-  // compositor thread, so we keep the TaskRunner where you post tasks to
-  // make that happen.
-  base::WeakPtr<AnimationWorkletMutatorDispatcherImpl> mutator_dispatcher_;
-  scoped_refptr<base::SingleThreadTaskRunner> mutator_task_runner_;
 
   // The |paint_dispatcher_| should only be dereferenced on the
   // |paint_task_runner_| (in practice this is the compositor thread). We keep a

@@ -64,7 +64,6 @@
 #include "third_party/blink/renderer/core/animation/timing.h"
 #include "third_party/blink/renderer/core/animation/timing_calculations.h"
 #include "third_party/blink/renderer/core/animation/transition_interpolation.h"
-#include "third_party/blink/renderer/core/animation/worklet_animation_base.h"
 #include "third_party/blink/renderer/core/css/css_keyframe_rule.h"
 #include "third_party/blink/renderer/core/css/css_keyframes_rule.h"
 #include "third_party/blink/renderer/core/css/css_primitive_value.h"
@@ -1766,12 +1765,6 @@ void CSSAnimations::CalculateCompositorAnimationUpdate(
     element_animations->RecalcCompositedStatusForKeyframeChange(
         element, properties_for_force_update);
   }
-
-  for (auto& entry : element_animations->GetWorkletAnimations()) {
-    WorkletAnimationBase& animation = *entry;
-    if (snapshot(animation.GetEffect()))
-      animation.InvalidateCompositingState();
-  }
 }
 
 void CSSAnimations::CalculateTimelineUpdate(
@@ -2198,13 +2191,6 @@ void CSSAnimations::UpdateAnimationFlags(Element& animating_element,
     for (auto& entry : element_animations->Animations()) {
       if (!is_suppressed(*entry.key))
         UpdateAnimationFlagsForAnimation(*entry.key, builder);
-    }
-
-    for (auto& entry : element_animations->GetWorkletAnimations()) {
-      // TODO(majidvp): we should check the effect's phase before updating the
-      // style once the timing of effect is ready to use.
-      // https://crbug.com/814851.
-      UpdateAnimationFlagsForEffect(*entry->GetEffect(), builder);
     }
 
     EffectStack& effect_stack = element_animations->GetEffectStack();

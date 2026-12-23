@@ -42,7 +42,6 @@
 #include "third_party/blink/renderer/core/animation/document_timeline.h"
 #include "third_party/blink/renderer/core/animation/keyframe_effect.h"
 #include "third_party/blink/renderer/core/animation/pending_animations.h"
-#include "third_party/blink/renderer/core/animation/worklet_animation_controller.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -76,21 +75,9 @@ PendingAnimations& DocumentAnimations::EnsurePendingAnimations() {
   return *pending_animations_;
 }
 
-WorkletAnimationController&
-DocumentAnimations::EnsureWorkletAnimationController() {
-  if (!worklet_animation_controller_) {
-    worklet_animation_controller_ =
-        MakeGarbageCollected<WorkletAnimationController>(document_.Get());
-  }
-  return *worklet_animation_controller_;
-}
-
 void DocumentAnimations::UpdateAnimationTiming(TimingUpdateReason reason) {
   for (auto& timeline : timelines_) {
     timeline->ServiceAnimations(reason);
-  }
-  if (worklet_animation_controller_) {
-    worklet_animation_controller_->UpdateAnimationTimings(reason);
   }
 }
 
@@ -280,9 +267,6 @@ void DocumentAnimations::UpdateAnimations(
 
   UpdateCompositorAnimationTriggers(paint_artifact_compositor);
 
-  if (worklet_animation_controller_) {
-    worklet_animation_controller_->UpdateAnimationStates();
-  }
   document_->GetFrame()->ScheduleNextServiceForPostLayoutSnapshotClients();
   for (auto& timeline : timelines_) {
     // ScrollSnapshotTimelines are already handled as PostLayoutSnapshotClients
@@ -379,7 +363,6 @@ void DocumentAnimations::Trace(Visitor* visitor) const {
   visitor->Trace(document_);
   visitor->Trace(default_timeline_);
   visitor->Trace(pending_animations_);
-  visitor->Trace(worklet_animation_controller_);
   visitor->Trace(timelines_);
   visitor->Trace(triggers_);
   visitor->Trace(triggered_animations_);

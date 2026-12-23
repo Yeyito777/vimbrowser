@@ -72,7 +72,6 @@ void ElementAnimations::Trace(Visitor* visitor) const {
   visitor->Trace(css_animations_);
   visitor->Trace(effect_stack_);
   visitor->Trace(animations_);
-  visitor->Trace(worklet_animations_);
   visitor->Trace(clip_path_paint_worklet_candidate_);
   ElementRareDataField::Trace(visitor);
 }

@@ -267,7 +267,6 @@ def expr_from_exposure(exposure,
 
     # [Exposed]
     GLOBAL_NAME_TO_EXECUTION_CONTEXT_TEST = {
-        "AnimationWorklet": "IsAnimationWorkletGlobalScope",
         "AudioWorklet": "IsAudioWorkletGlobalScope",
         "DedicatedWorker": "IsDedicatedWorkerGlobalScope",
         "LayoutWorklet": "IsLayoutWorkletGlobalScope",

@@ -23,18 +23,6 @@ std::unique_ptr<CompositorAnimation> CompositorAnimation::Create(
   return compositor_animation;
 }
 
-std::unique_ptr<CompositorAnimation>
-CompositorAnimation::CreateWorkletAnimation(
-    cc::WorkletAnimationId worklet_animation_id,
-    const String& name,
-    double playback_rate,
-    std::unique_ptr<cc::AnimationOptions> options,
-    std::unique_ptr<cc::AnimationEffectTimings> effect_timings) {
-  return std::make_unique<CompositorAnimation>(cc::WorkletAnimation::Create(
-      worklet_animation_id, name.Utf8(), playback_rate, std::move(options),
-      std::move(effect_timings)));
-}
-
 CompositorAnimation::CompositorAnimation(scoped_refptr<cc::Animation> animation)
     : animation_(animation), delegate_() {}
 
@@ -94,10 +82,6 @@ void CompositorAnimation::PauseKeyframeModel(int keyframe_model_id,
 
 void CompositorAnimation::AbortKeyframeModel(int keyframe_model_id) {
   animation_->AbortKeyframeModel(keyframe_model_id);
-}
-
-void CompositorAnimation::UpdatePlaybackRate(double playback_rate) {
-  cc::ToWorkletAnimation(animation_.get())->UpdatePlaybackRate(playback_rate);
 }
 
 void CompositorAnimation::NotifyAnimationStarted(base::TimeTicks monotonic_time,

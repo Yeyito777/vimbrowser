@@ -9,7 +9,6 @@
 #include "third_party/blink/renderer/core/workers/global_scope_creation_params.h"
 #include "third_party/blink/renderer/core/workers/worker_backing_thread.h"
 #include "third_party/blink/renderer/core/workers/worklet_thread_holder.h"
-#include "third_party/blink/renderer/modules/animationworklet/animation_worklet_global_scope.h"
 #include "third_party/blink/renderer/modules/csspaint/paint_worklet_global_scope.h"
 #include "third_party/blink/renderer/platform/heap/thread_state.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
@@ -23,31 +22,20 @@ unsigned s_ref_count = 0;
 }  // namespace
 
 std::unique_ptr<AnimationAndPaintWorkletThread>
-AnimationAndPaintWorkletThread::CreateForAnimationWorklet(
-    WorkerReportingProxy& worker_reporting_proxy) {
-  TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("animation-worklet"),
-               "AnimationAndPaintWorkletThread::CreateForAnimationWorklet");
-  DCHECK(IsMainThread());
-  return base::WrapUnique(new AnimationAndPaintWorkletThread(
-      WorkletType::kAnimation, worker_reporting_proxy));
-}
-
-std::unique_ptr<AnimationAndPaintWorkletThread>
 AnimationAndPaintWorkletThread::CreateForPaintWorklet(
     WorkerReportingProxy& worker_reporting_proxy) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("paint-worklet"),
                "AnimationAndPaintWorkletThread::CreateForPaintWorklet");
   DCHECK(IsMainThread());
-  return base::WrapUnique(new AnimationAndPaintWorkletThread(
-      WorkletType::kPaint, worker_reporting_proxy));
+  return base::WrapUnique(
+      new AnimationAndPaintWorkletThread(worker_reporting_proxy));
 }
 
 template class WorkletThreadHolder<AnimationAndPaintWorkletThread>;
 
 AnimationAndPaintWorkletThread::AnimationAndPaintWorkletThread(
-    WorkletType worklet_type,
     WorkerReportingProxy& worker_reporting_proxy)
-    : WorkerThread(worker_reporting_proxy), worklet_type_(worklet_type) {
+    : WorkerThread(worker_reporting_proxy) {
   DCHECK(IsMainThread());
   if (++s_ref_count == 1) {
     EnsureSharedBackingThread();
@@ -89,18 +77,9 @@ void AnimationAndPaintWorkletThread::CollectAllGarbageForTesting() {
 WorkerOrWorkletGlobalScope*
 AnimationAndPaintWorkletThread::CreateWorkerGlobalScope(
     std::unique_ptr<GlobalScopeCreationParams> creation_params) {
-  switch (worklet_type_) {
-    case WorkletType::kAnimation: {
-      TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("animation-worklet"),
-                   "AnimationAndPaintWorkletThread::CreateWorkerGlobalScope");
-      return MakeGarbageCollected<AnimationWorkletGlobalScope>(
-          std::move(creation_params), this);
-    }
-    case WorkletType::kPaint:
-      TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("paint-worklet"),
-                   "AnimationAndPaintWorkletThread::CreateWorkerGlobalScope");
-      return PaintWorkletGlobalScope::Create(std::move(creation_params), this);
-  };
+  TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("paint-worklet"),
+               "AnimationAndPaintWorkletThread::CreateWorkerGlobalScope");
+  return PaintWorkletGlobalScope::Create(std::move(creation_params), this);
 }
 
 void AnimationAndPaintWorkletThread::EnsureSharedBackingThread() {

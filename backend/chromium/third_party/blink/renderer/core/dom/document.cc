@@ -8912,10 +8912,6 @@ PendingAnimations& Document::GetPendingAnimations() {
   return document_animations_->EnsurePendingAnimations();
 }
 
-WorkletAnimationController& Document::GetWorkletAnimationController() {
-  return document_animations_->EnsureWorkletAnimationController();
-}
-
 AnimationClock& Document::GetAnimationClock() {
   return animation_clock_;
 }

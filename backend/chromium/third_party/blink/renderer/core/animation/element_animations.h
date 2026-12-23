@@ -34,7 +34,6 @@
 #include "base/gtest_prod_util.h"
 #include "third_party/blink/renderer/core/animation/css/css_animations.h"
 #include "third_party/blink/renderer/core/animation/effect_stack.h"
-#include "third_party/blink/renderer/core/animation/worklet_animation_base.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/properties/css_bitset.h"
 #include "third_party/blink/renderer/core/dom/element_rare_data_field.h"
@@ -47,7 +46,6 @@ namespace blink {
 class CSSAnimations;
 
 using AnimationCountedSet = HeapHashCountedSet<WeakMember<Animation>>;
-using WorkletAnimationSet = HeapHashSet<WeakMember<WorkletAnimationBase>>;
 
 class CORE_EXPORT ElementAnimations final
     : public GarbageCollected<ElementAnimations>,
@@ -97,12 +95,10 @@ class CORE_EXPORT ElementAnimations final
 
   // Animations which have effects targeting this element.
   AnimationCountedSet& Animations() { return animations_; }
-  // Worklet Animations which have effects targeting this element.
-  WorkletAnimationSet& GetWorkletAnimations() { return worklet_animations_; }
 
   bool IsEmpty() const {
     return effect_stack_.IsEmpty() && css_animations_.IsEmpty() &&
-           animations_.empty() && worklet_animations_.empty();
+           animations_.empty();
   }
 
   void RestartAnimationOnCompositor();
@@ -155,7 +151,6 @@ class CORE_EXPORT ElementAnimations final
   EffectStack effect_stack_;
   CSSAnimations css_animations_;
   AnimationCountedSet animations_;
-  WorkletAnimationSet worklet_animations_;
 
   // When an Element is being animated, its entire style will be dirtied every
   // frame by the running animation - even if the animation is only changing a
