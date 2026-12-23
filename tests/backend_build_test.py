@@ -76,6 +76,24 @@ class BackendBuildTest(unittest.TestCase):
         self.header.write_text("#define REV 2\n")
         self.assertNotEqual(self.command(cache, "key"), original)
 
+    def test_linux_relocation_formats_do_not_share_artifacts(self):
+        self.commit_engine()
+        cache = self.scripts / "backend-cache.sh"
+        build = self.scripts / "build-chromium-cef.sh"
+        getconf = self.root / "getconf"
+        getconf.write_text('#!/bin/sh\necho "$TEST_LIBC"\n')
+        getconf.chmod(0o755)
+        keys = {True: set(), False: set()}
+        for libc, supported in (("glibc 2.35", False), ("", False),
+                                ("glibc 2.36", True), ("glibc 2.43", True)):
+            env = dict(PATH=f"{self.root}:{self.env['PATH']}", TEST_LIBC=libc)
+            args = self.command(build, "--print-args", **env)
+            self.assertIn(f"vimbrowser_linux_relr={str(supported).lower()}", args.splitlines())
+            keys[supported].add(self.command(cache, "key", **env))
+        self.assertEqual(len(keys[True]), 1)
+        self.assertEqual(len(keys[False]), 1)
+        self.assertNotEqual(keys[True], keys[False])
+
     def test_switching_to_older_cache_rebuilds_only_changed_inputs(self):
         self.commit_engine()
         cache = self.scripts / "backend-cache.sh"

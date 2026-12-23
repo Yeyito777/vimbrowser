@@ -121,6 +121,11 @@ if (is_clang) {
 if (is_linux) {
   import("//build/config/linux/pkg_config.gni")
   import("//third_party/fontconfig/fontconfig.gni")
+
+  declare_args() {
+    # Set by the native build when its target loader accepts DT_RELR.
+    vimbrowser_linux_relr = false
+  }
 }
 if (is_mac) {
   import("//build/apple/tweak_info_plist.gni")
@@ -1409,6 +1414,10 @@ if (is_mac) {
     if (is_linux) {
       # Disable 'duplicate symbol' linker errors.
       ldflags = [ "-Wl,--allow-multiple-definition" ]
+      if (vimbrowser_linux_relr) {
+        # Keep the GLIBC_ABI_DT_RELR version requirement in the shared object.
+        ldflags += [ "-Wl,-z,pack-relative-relocs" ]
+      }
 
       if (!is_debug && !use_partition_alloc_as_malloc) {
         # Only export necessary symbols from libcef.so.

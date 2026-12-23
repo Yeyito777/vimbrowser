@@ -76,8 +76,17 @@ alternate_cdm_storage_id_key="968b476909da4373b08903c28e859454"
 enable_rlz=true
 EOF
   else
+    # This is a native build. Pack libcef's relocations when the loader
+    # supports them and keep the two ABIs in separate distribution caches.
+    local glibc relr=false
+    glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
+    if [[ "$glibc" =~ ^glibc[[:space:]]+([0-9]+)\.([0-9]+)$ ]] &&
+       (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 36) )); then
+      relr=true
+    fi
     cat <<EOF
 target_cpu="${target_cpu}"
+vimbrowser_linux_relr=${relr}
 use_sysroot=true
 cef_use_gtk=false
 # Vimbrowser is an X11 browser. Retain headless Ozone for off-screen CEF use,
