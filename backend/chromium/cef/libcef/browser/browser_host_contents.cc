@@ -214,9 +214,13 @@ bool CefBrowserHostBase::PreparePopup(
         // time for the first navigation, using the opener's request context.
         auto info =
             CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(true);
-        CreateInternal(settings, client, popup, /*owned_contents=*/nullptr,
-                       info, parent, /*is_devtools_popup=*/false,
-                       parent->request_context(), std::move(platform));
+        auto browser = CreateInternal(
+            settings, client, popup, /*owned_contents=*/nullptr, info, parent,
+            /*is_devtools_popup=*/false, parent->request_context(),
+            std::move(platform));
+        if (browser && popup->GetPictureInPictureOptions()) {
+          parent->picture_in_picture_ids_.push_back(browser->GetIdentifier());
+        }
       },
       browser->GetIdentifier(), params.client, params.settings,
       CefBrowserPlatformDelegate::Create(params));
@@ -1002,7 +1006,22 @@ void CefBrowserHostBase::OnFocusChangedInPage(
   handler->OnEditableFocusChanged(this, frame, hint);
 }
 
+void CefBrowserHostBase::PrimaryPageChanged(content::Page& page) {
+  ClosePictureInPicture();
+}
+
+void CefBrowserHostBase::ClosePictureInPicture() {
+  for (int id : std::exchange(picture_in_picture_ids_, {})) {
+    auto browser = GetBrowserForBrowserId(id);
+    if (auto* contents = browser ? browser->GetWebContents() : nullptr) {
+      // Like Chrome, don't let the page object with a beforeunload prompt.
+      contents->ClosePage();
+    }
+  }
+}
+
 void CefBrowserHostBase::WebContentsDestroyed() {
+  ClosePictureInPicture();
   content::WebContents* contents = web_contents();
   Observe(nullptr);
   DestroyWebContents(contents);
