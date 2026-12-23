@@ -77,7 +77,7 @@ fi
 shell_test loader --restart-network
 shell_test network --wrap
 shell_test storage_locks --require-bfcache
-for name in session frame_rate popup popup_race audio lifecycle workload style_sharing media rtc; do
+for name in session frame_rate popup popup_race audio lifecycle workload style_sharing media rtc gl; do
   shell_test "$name"
 done
 shell_test eval --limit
@@ -105,6 +105,7 @@ done
 if (( backend )); then
   out=backend/chromium/out/${CHROMIUM_BUILD_DIR:-Release_GN_x64}
   run python3 tests/engine_link_test.py
+  run python3 tests/locale_packs_test.py
   run python3 scripts/check-blink-bindings.py
   run python3 scripts/test-pdf-loader.py
   run python3 scripts/test-update-pipeline.py

@@ -12,7 +12,9 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-GN = shutil.which("gn") or str(ROOT / "backend/depot_tools/gn")
+CHROMIUM = ROOT / "backend/chromium"
+GN = shutil.which("gn") or ROOT / "backend/depot_tools/gn"
+NINJA = shutil.which("ninja") or CHROMIUM / "third_party/ninja/ninja"
 CONTROLS = ("VIMBROWSER_KEEP_LOCALES", "VIMBROWSER_PRUNE_LOCALES", "GN_DEFINES", "GN_ARGUMENTS")
 GENDERS = ("", "_FEMININE", "_MASCULINE", "_NEUTER")
 LISTS = "only_pak_locales platform_pak_locales supported_platform_locales".split()
@@ -88,7 +90,7 @@ class LocalePacks(unittest.TestCase):
         # A GN project with the real locale list, templates and one string file.
         tree = cls.temp / "gn"
         files = {
-            ".gn": 'buildconfig = "//config.gn"\n',
+            ".gn": 'buildconfig = "//config.gn"\nscript_executable = "python3"\n',
             "config.gn": "declare_args() {\n  is_mac = false\n}\nis_apple = is_mac\n"
                          "is_linux = !is_mac\nis_ios = false\nis_android = false\n"
                          "is_chromeos = false\nis_official_build = false\n"
@@ -118,13 +120,12 @@ class LocalePacks(unittest.TestCase):
         for name, text in files.items():
             (tree / name).parent.mkdir(parents=True, exist_ok=True)
             (tree / name).write_text(text)
-        chromium = ROOT / "backend/chromium"
         for name in ("tools/grit/grit", "tools/grit/grit.py", "tools/grit/pak_util.py",
                      "tools/grit/grit_rule.gni", "tools/grit/repack.gni",
                      "tools/gritsettings/startup_resources_mac.txt",
                      "ui/strings/app_locale_settings.grd", "ui/strings/translations"):
             (tree / name).parent.mkdir(parents=True, exist_ok=True)
-            (tree / name).symlink_to(chromium / name)
+            (tree / name).symlink_to(CHROMIUM / name)
         cls.tree = tree
         cls.everything = cls.gn("all", "enable_pseudolocales=false\n")["supported_platform_locales"]
 
@@ -141,7 +142,8 @@ class LocalePacks(unittest.TestCase):
         out = cls.tree / "out" / re.sub(r"\W", "_", name)
         out.mkdir(parents=True)
         (out / "args.gn").write_text(args)
-        run = subprocess.run([GN, "gen", out, "--root=" + str(cls.tree)], text=True,
+        # depot_tools resolves the pinned GN binary from the current checkout.
+        run = subprocess.run([GN, "gen", out, "--root=" + str(cls.tree)], cwd=CHROMIUM, text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if run.returncode:
             raise RuntimeError(run.stdout)
@@ -185,7 +187,7 @@ class LocalePacks(unittest.TestCase):
             with self.subTest(name):
                 self.gn(name, "enable_pseudolocales=false\n" + args)
                 out = self.tree / "out" / name.replace(" ", "_")
-                run = subprocess.run([shutil.which("ninja"), "-C", out, "default"], text=True,
+                run = subprocess.run([NINJA, "-C", out, "-j8", "default"], text=True,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 self.assertEqual(run.returncode, 0, run.stdout[-2000:])
                 self.assertEqual({p.name for p in (out / "locales").glob("*.pak")},
