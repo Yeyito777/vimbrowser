@@ -8,12 +8,16 @@
 #include <memory>
 
 #include "base/memory/raw_ptr.h"
-#include "chrome/browser/ui/browser.h"
+#include "base/memory/weak_ptr.h"
 #include "components/javascript_dialogs/tab_modal_dialog_view.h"
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/javascript_dialog_manager.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/views/window/dialog_delegate.h"
+
+namespace content {
+class WebContents;
+}
 
 namespace views {
 class MessageBoxView;
@@ -50,11 +54,6 @@ class JavaScriptTabModalDialogViewViews
 
   // TODO(crbug.com/40843165): We cannot use unique_ptr because ownership of
   // this object gets passed to Views.
-  static JavaScriptTabModalDialogViewViews* CreateAlertDialogForTesting(
-      Browser* browser,
-      std::u16string title,
-      std::u16string message);
-
  private:
   friend class JavaScriptDialog;
   friend class JavaScriptTabModalDialogManagerDelegateDesktop;

@@ -9,6 +9,7 @@
 #include "chrome/browser/ui/views/title_origin_label.h"
 #include "components/constrained_window/constrained_window_views.h"
 #include "content/public/browser/javascript_dialog_manager.h"
+#include "content/public/browser/web_contents.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/dialog_button.mojom.h"
@@ -150,19 +151,6 @@ JavaScriptTabModalDialogViewViews::JavaScriptTabModalDialogViewViews(
   AddChildViewRaw(message_box_view_.get());
 
   constrained_window::ShowWebModalDialogViews(this, parent_web_contents);
-}
-
-// static
-JavaScriptTabModalDialogViewViews*
-JavaScriptTabModalDialogViewViews::CreateAlertDialogForTesting(
-    Browser* browser,
-    std::u16string title,
-    std::u16string message) {
-  return new JavaScriptTabModalDialogViewViews(
-      browser->tab_strip_model()->GetActiveWebContents(),
-      browser->tab_strip_model()->GetActiveWebContents(), title,
-      content::JAVASCRIPT_DIALOG_TYPE_ALERT, message, std::u16string(),
-      base::NullCallback(), base::NullCallback());
 }
 
 BEGIN_METADATA(JavaScriptTabModalDialogViewViews)

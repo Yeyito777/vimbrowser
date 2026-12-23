@@ -62,7 +62,6 @@
 #include "chrome/browser/ui/network_profile_bubble.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/tabs/projects/projects_prefs.h"
-#include "chrome/browser/ui/tabs/tab_strip_prefs.h"
 #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_prefs.h"
 #include "chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.h"
 #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
@@ -157,8 +156,6 @@
 #include "chrome/browser/themes/theme_service_utils.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
 #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
-#include "chrome/browser/ui/tabs/pinned_tab_codec.h"
-#include "chrome/browser/ui/tabs/tab_strip_prefs.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
@@ -1086,7 +1083,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   registry->RegisterDictionaryPref(
       ntp_prefs::kNtpModulesAutoRemovalDisabledDict);
   registry->RegisterIntegerPref(ntp_prefs::kNtpContextMenuClickCount, 0);
-  PinnedTabCodec::RegisterProfilePrefs(registry);
+  // vimbrowser: a tracked pref; nothing pins tabs in Chrome's profile.
+  registry->RegisterListPref(prefs::kPinnedTabs);
   RegisterReadAnythingProfilePrefs(registry);
   // vimbrowser: the settings WebUI is removed; policy still maps onto its
   // import dialog prefs.
@@ -1138,10 +1136,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
   registry->RegisterBooleanPref(prefs::kDisableScreenshots, false);
   side_panel_prefs::RegisterProfilePrefs(registry);
-
-  tabs::RegisterProfilePrefs(registry);
-
-
 
   projects::RegisterProfilePrefs(registry);
 
@@ -1462,9 +1456,6 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
 
   // Added 03/2026.
   profile_prefs->ClearPref(kTabDeclutterUsageCount);
-
-  // Added 02/2026.
-  tabs::MigrateTabSearchPref(profile_prefs);
 
   // Please don't delete the following line. It is used by PRESUBMIT.py.
   // END_MIGRATE_OBSOLETE_PROFILE_PREFS

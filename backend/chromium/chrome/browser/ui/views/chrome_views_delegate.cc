@@ -13,7 +13,7 @@
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/ui/browser_window_state.h"
+#include "chrome/common/pref_names.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
@@ -54,6 +54,35 @@ PrefService* GetPrefsForWindow(const views::Widget* window) {
   return profile->GetPrefs();
 }
 
+base::DictValue& GetWindowPlacementDictionaryReadWrite(
+    const std::string& window_name,
+    PrefService* prefs,
+    std::unique_ptr<ScopedDictPrefUpdate>& scoped_update) {
+  DCHECK(!window_name.empty());
+  // Non-app window placements each use their own per-window-name dictionary
+  // preference, so can make a ScopedDictPrefUpdate for the relevant preference,
+  // and return its dictionary directly.
+  if (prefs->FindPreference(window_name)) {
+    scoped_update = std::make_unique<ScopedDictPrefUpdate>(prefs, window_name);
+    return scoped_update->Get();
+  }
+
+  // The window placements for all apps are stored in a single dictionary
+  // preference, with per-window-name nested dictionaries, so need to make
+  // ScopedDictPrefUpdate and then find the relevant dictionary within it, based
+  // on window name.
+  scoped_update =
+      std::make_unique<ScopedDictPrefUpdate>(prefs, prefs::kAppWindowPlacement);
+  base::DictValue* this_app_dict =
+      (*scoped_update)->FindDictByDottedPath(window_name);
+  if (this_app_dict) {
+    return *this_app_dict;
+  }
+  return (*scoped_update)
+      ->SetByDottedPath(window_name, base::DictValue())
+      ->GetDict();
+}
+
 }  // namespace
 
 // ChromeViewsDelegate --------------------------------------------------------
@@ -77,8 +106,7 @@ void ChromeViewsDelegate::SaveWindowPlacement(
 
   std::unique_ptr<ScopedDictPrefUpdate> pref_update;
   base::DictValue& window_preferences =
-      chrome::GetWindowPlacementDictionaryReadWrite(window_name, prefs,
-                                                    pref_update);
+      GetWindowPlacementDictionaryReadWrite(window_name, prefs, pref_update);
   window_preferences.Set("left", bounds.x());
   window_preferences.Set("top", bounds.y());
   window_preferences.Set("right", bounds.right());

@@ -12,7 +12,6 @@
 
 #include "base/functional/callback.h"
 #include "build/build_config.h"
-#include "chrome/browser/ui/bookmarks/bookmark_editor.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/interaction/element_identifier.h"
@@ -21,7 +20,6 @@
 #include "ui/gfx/native_ui_types.h"
 
 
-class Browser;
 class Profile;
 
 namespace base {
@@ -34,10 +32,6 @@ class RenderFrameHost;
 class WebContents;
 }  // namespace content
 
-namespace extensions {
-class Extension;
-}
-
 namespace permissions {
 class ChooserController;
 enum class PermissionAction;
@@ -48,28 +42,9 @@ class WebDialogDelegate;
 struct SelectedFileInfo;
 }  // namespace ui
 
-namespace views {
-class Widget;
-}  // namespace views
-
-
 namespace chrome {
 
-// Show `dialog_model` as a modal dialog to `browser`.
-views::Widget* ShowBrowserModal(Browser* browser,
-                                std::unique_ptr<ui::DialogModel> dialog_model);
-
-// Show `dialog_model` as a bubble anchored to `anchor_element` in `browser`.
-// `anchor_element` must refer to an element currently present in `browser`.
-// TODO(pbos): Make utility functions for querying whether an anchor_element is
-// present in `browser` or `browser_window` and then refer to those here so that
-// a call site can provide fallback options for `anchor_element`.
-void ShowBubble(ui::ElementContext element_context,
-                ui::ElementIdentifier anchor_element,
-                std::unique_ptr<ui::DialogModel> dialog_model);
-
 // Shows a tab modal dialog based on `dialog_model`.
-// Please use tabs::TabDialogManager for showing dialogs on desktop platforms.
 void ShowTabModal(std::unique_ptr<ui::DialogModel> dialog_model,
                   content::WebContents* web_contents);
 
@@ -79,17 +54,10 @@ void ShowTabModal(std::unique_ptr<ui::DialogModel> dialog_model,
 //
 // Make sure to use the returned window only when you know it is safe
 // to do so, i.e. before OnDialogClosed() is called on the delegate.
-//
-// Please use tabs::TabDialogManager for showing dialogs on desktop platforms.
 gfx::NativeWindow ShowWebDialog(gfx::NativeView parent,
                                 content::BrowserContext* context,
                                 ui::WebDialogDelegate* delegate,
                                 bool show = true);
-
-#if BUILDFLAG(IS_MAC)
-
-
-#endif  // BUILDFLAG(IS_MAC)
 
 // Returns a OnceClosure that client code can call to close the device chooser.
 // This OnceClosure references the actual dialog as a WeakPtr, so it's safe to
@@ -98,21 +66,7 @@ gfx::NativeWindow ShowWebDialog(gfx::NativeView parent,
 base::OnceClosure ShowDeviceChooserDialog(
     content::RenderFrameHost* owner,
     std::unique_ptr<permissions::ChooserController> controller);
-bool IsDeviceChooserShowingForTesting(Browser* browser);
 #endif
-
-// Show the prompt to set a window name for browser's window, optionally with
-// the given context.
-void ShowWindowNamePrompt(Browser* browser);
-std::unique_ptr<ui::DialogModel> CreateWindowNamePromptDialogModelForTesting(
-    Browser* browser);
-
-
-// Shows the 'Create Shortcut' dialog to create fire and forget entities on the
-// desktop of the OS. Before the dialog is shown, the necessary metadata is
-// gathered from the browser's active WebContents.
-// Triggered from the three-dot menu on Chrome, Save & Share > Create Shortcut.
-void CreateDesktopShortcutForActiveWebContents(Browser* browser);
 
 }  // namespace chrome
 
