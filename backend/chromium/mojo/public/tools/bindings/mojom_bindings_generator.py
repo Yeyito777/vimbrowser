@@ -8,6 +8,7 @@
 from __future__ import print_function
 
 import argparse
+import gc
 
 import hashlib
 import importlib
@@ -492,6 +493,9 @@ def main():
 
 
 if __name__ == "__main__":
+  # Collecting while thousands of module objects are loaded takes over a third of
+  # the time. Without it, all of Blink's interfaces need less than 400 MB.
+  gc.disable()
   ret = main()
   # Exit without running GC, which can save multiple seconds due to the large
   # number of object created. But flush is necessary as os._exit doesn't do
