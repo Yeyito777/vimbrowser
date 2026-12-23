@@ -16,14 +16,13 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/webid/federated_embedder_login_request.h"
 #include "content/public/browser/webid/identity_credential_source.h"
+#include "content/public/common/url_constants.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-shared.h"
 
 // We add nognchecks on these includes so that Android bots do not fail
 // dependency checks.
 #if !BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"  // nogncheck
 #include "chrome/browser/ui/views/webid/fedcm_account_selection_view_desktop.h"  // nogncheck
-#include "components/tabs/public/tab_interface.h"  // nogncheck
 #endif
 
 IdentityDialogController::IdentityDialogController(
@@ -425,16 +424,13 @@ bool IdentityDialogController::TrySetAccountView() {
 #if BUILDFLAG(IS_ANDROID)
   account_view_ = AccountSelectionView::Create(this);
 #else
-  tabs::TabInterface* tab =
-      tabs::TabInterface::MaybeGetFromContents(rp_web_contents_);
-  // FedCM is supported in general web content, but not in chrome UI. Of the
-  // BrowserWindow types, devtools show Chrome UI and the rest show general web
-  // content.
-  if (!tab || tab->GetBrowserWindowInterface()->GetType() ==
-                  BrowserWindowInterface::Type::TYPE_DEVTOOLS) {
+  // FedCM is supported in general web content, but not in browser UI.
+  if (rp_web_contents_->GetWebUI() ||
+      rp_web_contents_->GetLastCommittedURL().SchemeIs(
+          content::kChromeDevToolsScheme)) {
     return false;
   }
-  account_view_ = std::make_unique<webid::FedCmAccountSelectionView>(this, tab);
+  account_view_ = std::make_unique<webid::FedCmAccountSelectionView>(this);
   account_view_->SetCanShowWidget(ShouldShowFedCmUi());
 #endif
   return true;

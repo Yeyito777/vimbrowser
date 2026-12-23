@@ -10,10 +10,9 @@
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "base/scoped_observation.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_occlusion_observer.h"
 #include "chrome/browser/picture_in_picture/scoped_picture_in_picture_occlusion_observation.h"
-#include "chrome/browser/ui/tabs/public/tab_dialog_manager.h"
-#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
 #include "chrome/browser/ui/views/webid/account_selection_bubble_view.h"
 #include "chrome/browser/ui/views/webid/fedcm_modal_dialog_view.h"
 #include "chrome/browser/ui/webid/account_selection_view.h"
@@ -22,13 +21,10 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "ui/views/input_event_activation_protector.h"
+#include "ui/views/view_observer.h"
 #include "ui/views/widget/widget_delegate.h"
+#include "ui/views/widget/widget_observer.h"
 #include "ui/views/window/dialog_delegate.h"
-
-namespace tabs {
-class TabInterface;
-class ScopedAcceptMouseEventsWhileWindowInactive;
-}  // namespace tabs
 
 namespace webid {
 
@@ -39,14 +35,14 @@ class AccountSelectionViewBase;
 // account chooser to the user.
 // The lifetime of this class is conceptually scoped to the intersection of:
 //  * IdentityDialogController, which represents the request from blink.
-//  * tabs::TabInterface, which represents the tab in which the UI is shown.
+//  * The page's view in a window, which the UI is anchored to.
 // If either goes away, then this class should be destroyed. This class is owned
 // as a unique_ptr by IdentityDialogController which ensures that the lifetime
 // is scoped to that of RequestService. However, the lifetime must be
-// manually scoped to the tabs::TabInterface. This is done by:
-//  * Registering callbacks on tabs::TabInterface for relevant changes.
-//  * If the tab goes away, Close() is called.
-//  * All methods to show UI early exit if the tab no longer exists.
+// manually scoped to the page's view. This is done by:
+//  * Observing the page, its window and the view that holds all tabs.
+//  * If the page leaves its window, Close() is called.
+//  * All methods to show UI early exit if the page isn't in a window.
 //
 // At a high level this class has 3 states:
 //   * No dialog widget exists.
@@ -67,7 +63,9 @@ class AccountSelectionViewBase;
 class FedCmAccountSelectionView : public AccountSelectionView,
                                   public FedCmModalDialogView::Observer,
                                   public content::WebContentsObserver,
-                                  public PictureInPictureOcclusionObserver {
+                                  public PictureInPictureOcclusionObserver,
+                                  public views::WidgetObserver,
+                                  public views::ViewObserver {
  public:
   enum class DialogType {
     // FedCM dialog inherits a bubble dialog, which is typically shown on the
@@ -81,8 +79,7 @@ class FedCmAccountSelectionView : public AccountSelectionView,
     MODAL,
   };
 
-  FedCmAccountSelectionView(AccountSelectionView::Delegate* delegate,
-                            tabs::TabInterface* tab);
+  explicit FedCmAccountSelectionView(AccountSelectionView::Delegate* delegate);
   ~FedCmAccountSelectionView() override;
 
   // AccountSelectionView:
@@ -137,6 +134,23 @@ class FedCmAccountSelectionView : public AccountSelectionView,
 
   // content::WebContentsObserver
   void PrimaryPageChanged(content::Page& page) override;
+  void OnVisibilityChanged(content::Visibility visibility) override;
+  void WebContentsDestroyed() override;
+
+  // views::WidgetObserver, for the window that holds the page:
+  void OnWidgetBoundsChanged(views::Widget* widget,
+                             const gfx::Rect& new_bounds) override;
+  void OnWidgetShowStateChanged(views::Widget* widget) override;
+  void OnWidgetVisibilityChanged(views::Widget* widget, bool visible) override;
+  void OnWidgetDestroying(views::Widget* widget) override;
+
+  // views::ViewObserver, for the view that holds all tabs:
+  void OnChildViewRemoved(views::View* observed_view,
+                          views::View* child) override;
+  void OnChildViewReordered(views::View* observed_view,
+                            views::View* child) override;
+  void OnViewLayoutInvalidated(views::View* observed_view) override;
+  void OnViewIsDeleting(views::View* observed_view) override;
 
   void SetInputEventActivationProtectorForTesting(
       std::unique_ptr<views::InputEventActivationProtector>);
@@ -148,10 +162,6 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   void PrimaryMainFrameWasResized(bool width_changed) override;
 
   base::WeakPtr<FedCmAccountSelectionView> GetWeakPtr();
-
-  // Called when the associated tab enters the foreground.
-  // Public for testing.
-  void TabForegrounded(tabs::TabInterface* tab);
 
   // Called after the widget associated with Show() has been shown.
   void OnAccountsDisplayed();
@@ -221,11 +231,6 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   // may be made visible again with the same contents. Used for Testing.
   bool HasDialogContentsViewForTesting() const;
 
-  // Called when the tab will be removed from the window.
-  // Public for testing.
-  void WillDetach(tabs::TabInterface* tab,
-                  tabs::TabInterface::DetachReason reason);
-
   FedCmModalDialogView* GetPopupWindowForTesting();
 
  protected:
@@ -234,7 +239,8 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   // Virtual for testing.
   virtual scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory();
 
-  // Returns the anchor view used by the bubble. Virtual for testing.
+  // Returns the view that shows the page, or null if the page isn't in a
+  // window. Dialogs are anchored to it. Virtual for testing.
   virtual views::View* GetAnchorView();
 
   // Creates the appropriate dialog view, depending on whether the
@@ -261,12 +267,6 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   virtual std::unique_ptr<FedCmModalDialogView> CreatePopupWindow();
 
  protected:
-  virtual void ShowDialog(
-      views::Widget* widget,
-      std::unique_ptr<tabs::TabDialogManager::Params> params);
-  virtual void UpdateDialogVisibility(bool requested_visibility);
-  virtual bool IsDialogManaged(views::Widget* widget);
-
   // This contains the "parked" contents of the dialog_widget_. It is placed
   // here prior to the dialog_widget_ being constructed or when the
   // dialog_widget_ is destroyed when it is hidden. The dialog_widget_ will be
@@ -380,13 +380,13 @@ class FedCmAccountSelectionView : public AccountSelectionView,
 
   // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmPopupWindowResult)
 
-  // Called when the tab's WebContents is discarded.
-  void WillDiscardContents(tabs::TabInterface* tab,
-                           content::WebContents* old_contents,
-                           content::WebContents* new_contents);
+  // Checks where the page is after its window or the tabs in it changed, and
+  // updates or closes the dialog to match.
+  void ScheduleHostUpdate();
+  void UpdateHost();
 
-  // Called when the tab's modalUI is shown or hidden.
-  void ModalUIChanged(tabs::TabInterface* tab);
+  // Observes the view that holds `page_view` and the other tabs.
+  void ObservePageContainer(views::View* page_view);
 
   // Returns false if `this` got deleted. In that case, the caller must early
   // return.
@@ -456,17 +456,13 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   // Called when any of the Show*() methods is called.
   void ResetDialogWidgetStateOnAnyShow();
 
-  // Returns the intended bounds and position of the dialog. Rather than
-  // directly setting the bounds, the bounds are instead returned since the
-  // dialog manager may decide to animate the bounds if they happen to change.
+  // Returns the intended bounds and position of the dialog.
   gfx::Rect GetDialogBounds();
+  gfx::Rect GetModalBounds();
 
-  // Set |should_show| to false if the dialog should be hidden. Since
-  // |should_show| is initially set by the caller, this function should only set
-  // it to false if it determines the dialog should be hidden for whatever
-  // reason. The caller *may* have decided to not show the dialog by setting the
-  // initial value to false.
-  void ShouldShowDialog(bool& should_show);
+  // Whether the dialog may be on screen now: its page must be the active tab of
+  // a visible window.
+  bool ShouldShowDialog();
 
   std::vector<IdentityProviderDataPtr> idp_list_;
 
@@ -552,24 +548,17 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   std::unique_ptr<ScopedPictureInPictureOcclusionObservation>
       pip_occlusion_observation_;
 
-  // The tab hosting the associated UI.
-  // This class is owned by IdentityDialogController and thus can outlive the
-  // associated UI. Any uses of tab_ must be preceded by a nullptr check.
-  raw_ptr<tabs::TabInterface> tab_;
-
-  // Holds subscriptions for TabInterface callbacks.
-  std::vector<base::CallbackListSubscription> tab_subscriptions_;
+  // Set while a dialog widget exists.
+  base::ScopedObservation<views::Widget, views::WidgetObserver>
+      host_widget_observation_{this};
+  base::ScopedObservation<views::View, views::ViewObserver>
+      page_container_observation_{this};
+  bool host_update_pending_ = false;
 
   // Disable events to the tab contents if and only if the modal widget is
   // showing.
   std::optional<content::WebContents::ScopedIgnoreInputEvents>
       scoped_ignore_input_events_;
-  // Allows the tab to receive mouse events even when the window is inactive
-  // (because the bubble window is active). This is if and only if the bubble
-  // widget is showing.
-  std::unique_ptr<tabs::ScopedAcceptMouseEventsWhileWindowInactive>
-      tab_accept_mouse_events_;
-
   // This is the delegate used by the dialog_widget_. It is owned by this class
   // and is constructed/destroyed as needed to create the dialog_widget_.
   std::unique_ptr<views::WidgetDelegate> widget_delegate_;
