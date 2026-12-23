@@ -13,6 +13,7 @@
 #include "base/sequence_checker.h"
 #include "base/timer/timer.h"
 #include "components/memory_pressure/memory_pressure_voter.h"
+#include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom-shared.h"
 
 namespace memory_instrumentation {
 class GlobalMemoryDump;
@@ -53,7 +54,7 @@ class EnterpriseMemoryLimitEvaluator {
 
   // Sums the resident sets of `dump` into a new total RSS sample.
   void OnMemoryDump(
-      bool success,
+      memory_instrumentation::mojom::RequestOutcome outcome,
       std::unique_ptr<memory_instrumentation::GlobalMemoryDump> dump);
 
   // Called every time a new total RSS sample is available.
