@@ -200,9 +200,6 @@ class ExternalVkImageBacking final : public ClearTrackingSharedImageBacking {
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state) override;
 #endif  // BUILDFLAG(USE_DAWN)
-  std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) override;
   std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(SharedImageManager* manager,
                               MemoryTypeTracker* tracker) override;
@@ -226,8 +223,8 @@ class ExternalVkImageBacking final : public ClearTrackingSharedImageBacking {
   bool MakeGLContextCurrent();
 
   // Allocates GL texture(s) and returns true if successful.
-  bool ProduceGLTextureInternal(bool is_passthrough);
-  bool CreateGLTexture(bool is_passthrough, size_t plane_index);
+  bool ProduceGLTextureInternal();
+  bool CreateGLTexture(size_t plane_index);
 
   bool UploadToVkImage(const std::vector<SkPixmap>& pixmap);
   bool UploadToGLTexture(const std::vector<SkPixmap>& pixmaps);

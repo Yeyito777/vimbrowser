@@ -69,7 +69,6 @@ class SharedImageManager;
 class TextureBase;
 
 namespace gles2 {
-class Texture;
 class TexturePassthrough;
 }  // namespace gles2
 
@@ -213,7 +212,6 @@ class GPU_GLES2_EXPORT GLTextureImageRepresentationBase
                  AccessMode access_mode)
         : ScopedAccessBase(representation, access_mode) {}
     ~ScopedAccess() {
-      representation()->UpdateClearedStateOnEndAccess();
       representation()->EndAccess();
     }
   };
@@ -239,40 +237,10 @@ class GPU_GLES2_EXPORT GLTextureImageRepresentationBase
   friend class DawnGLTextureRepresentation;
   friend class GLTextureGLCommonRepresentation;
 
-  // Can be overridden to handle clear state tracking when GL access begins or
-  // ends.
-  virtual void UpdateClearedStateOnBeginAccess() {}
-  virtual void UpdateClearedStateOnEndAccess() {}
-
   virtual bool BeginAccess(GLenum mode) = 0;
   virtual void EndAccess() = 0;
 
   virtual bool SupportsMultipleConcurrentReadAccess();
-};
-
-///////////////////////////////////////////////////////////////////////////////
-// GLTextureImageRepresentation
-
-class GPU_GLES2_EXPORT GLTextureImageRepresentation
-    : public GLTextureImageRepresentationBase {
- public:
-  GLTextureImageRepresentation(SharedImageManager* manager,
-                               SharedImageBacking* backing,
-                               MemoryTypeTracker* tracker)
-      : GLTextureImageRepresentationBase(manager, backing, tracker) {}
-
-  // Gets the texture associated with the `plane_index` for SharedImageFormat.
-  virtual gles2::Texture* GetTexture(int plane_index) = 0;
-  // Calls GetTexture with `plane_index` = 0 for single planar formats eg. RGB.
-  gles2::Texture* GetTexture();
-
-  gpu::TextureBase* GetTextureBase(int plane_index) override;
-
- protected:
-  friend class WrappedGLTextureCompoundImageRepresentation;
-
-  void UpdateClearedStateOnBeginAccess() override;
-  void UpdateClearedStateOnEndAccess() override;
 };
 
 ///////////////////////////////////////////////////////////////////////////////

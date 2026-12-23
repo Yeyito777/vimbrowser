@@ -46,7 +46,6 @@ namespace gles2 {
 class ErrorState;
 class FeatureInfo;
 class Logger;
-class Texture;
 
 // clang-format off
 constexpr GLfloat kIdentityMatrix[16] = { 1.0f, 0.0f, 0.0f, 0.0f,
@@ -114,8 +113,6 @@ bool GetCompressedTexSizeInBytes(const char* function_name,
                                  GLsizei* size_in_bytes,
                                  ErrorState* error_state);
 
-bool ValidateCompressedFormatTarget(GLenum target, GLenum format);
-
 bool ValidateCompressedTexDimensions(GLenum target,
                                      GLint level,
                                      GLsizei width,
@@ -123,10 +120,6 @@ bool ValidateCompressedTexDimensions(GLenum target,
                                      GLsizei depth,
                                      GLenum format,
                                      const char** error_message);
-
-bool IsCompressedTextureFormat(GLenum internal_format);
-
-Texture* CreateGLES2TextureWithLightRef(GLuint service_id, GLenum target);
 
 }  // namespace gles2
 }  // namespace gpu

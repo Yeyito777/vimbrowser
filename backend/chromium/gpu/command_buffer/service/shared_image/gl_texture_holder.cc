@@ -5,7 +5,10 @@
 #include "gpu/command_buffer/service/shared_image/gl_texture_holder.h"
 
 #include "base/bits.h"
+#include "base/check.h"
+#include "base/notreached.h"
 #include "build/build_config.h"
+#include "gpu/command_buffer/common/gles2_cmd_utils.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/gl_repack_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_gl_utils.h"
@@ -83,52 +86,25 @@ viz::SharedImageFormat GLTextureHolder::GetPlaneFormat(
 
 GLTextureHolder::GLTextureHolder(viz::SharedImageFormat format,
                                  const gfx::Size& size,
-                                 bool is_passthrough,
                                  gl::ProgressReporter* progress_reporter)
     : format_(format),
       size_(size),
-      is_passthrough_(is_passthrough),
       progress_reporter_(progress_reporter) {
   CHECK(format_.is_single_plane());
 }
 
-// TODO(kylechar): When `texture_` is removed with validating command decoder
-// move constructor/assignment can be defaulted.
-GLTextureHolder::GLTextureHolder(GLTextureHolder&& other) {
-  operator=(std::move(other));
-}
+GLTextureHolder::GLTextureHolder(GLTextureHolder&& other) = default;
 
-GLTextureHolder& GLTextureHolder::operator=(GLTextureHolder&& other) {
-  format_ = other.format_;
-  size_ = other.size_;
-  is_passthrough_ = other.is_passthrough_;
-  context_lost_ = other.context_lost_;
-  texture_ = other.texture_;
-  other.texture_ = nullptr;
-  passthrough_texture_ = std::move(other.passthrough_texture_);
-  format_desc_ = other.format_desc_;
-  progress_reporter_ = other.progress_reporter_;
-  return *this;
-}
+GLTextureHolder& GLTextureHolder::operator=(GLTextureHolder&& other) = default;
 
 GLTextureHolder::~GLTextureHolder() {
-  if (is_passthrough_) {
-    if (passthrough_texture_) {
-      if (context_lost_) {
-        passthrough_texture_->MarkContextLost();
-      }
-      passthrough_texture_.reset();
-    }
-  } else {
-    if (texture_) {
-      texture_.ExtractAsDangling()->RemoveLightweightRef(!context_lost_);
-    }
+  if (passthrough_texture_ && context_lost_) {
+    passthrough_texture_->MarkContextLost();
   }
 }
 
 GLuint GLTextureHolder::GetServiceId() const {
-  return is_passthrough_ ? passthrough_texture_->service_id()
-                         : texture_->service_id();
+  return passthrough_texture_->service_id();
 }
 
 void GLTextureHolder::Initialize(
@@ -136,7 +112,7 @@ void GLTextureHolder::Initialize(
     bool framebuffer_attachment_angle,
     base::span<const uint8_t> pixel_data,
     const std::string& debug_label) {
-  DCHECK(!texture_ && !passthrough_texture_);
+  DCHECK(!passthrough_texture_);
 
   format_desc_.target = GL_TEXTURE_2D;
   format_desc_.data_format = format_info.gl_format;
@@ -145,22 +121,8 @@ void GLTextureHolder::Initialize(
   format_desc_.storage_internal_format = format_info.storage_internal_format;
 
   MakeTextureAndSetParameters(format_desc_.target, framebuffer_attachment_angle,
-                              is_passthrough_ ? &passthrough_texture_ : nullptr,
-                              is_passthrough_ ? nullptr : &texture_);
-
-  if (is_passthrough_) {
-    passthrough_texture_->SetEstimatedSize(format_.EstimatedSizeInBytes(size_));
-  } else {
-    // TODO(piman): We pretend the texture was created in an ES2 context, so
-    // that it can be used in other ES2 contexts, and so we have to pass
-    // gl_format as the internal format in the LevelInfo.
-    // https://crbug.com/628064
-    texture_->SetLevelInfo(format_desc_.target, 0, format_desc_.data_format,
-                           size_.width(), size_.height(), /*depth=*/1, 0,
-                           format_desc_.data_format, format_desc_.data_type,
-                           /*cleared_rect=*/gfx::Rect());
-    texture_->SetImmutable(true, format_info.supports_storage);
-  }
+                              &passthrough_texture_);
+  passthrough_texture_->SetEstimatedSize(format_.EstimatedSizeInBytes(size_));
 
   gl::GLApi* api = gl::g_current_gl_context;
   gl::ScopedRestoreTexture scoped_restore(api, format_desc_.target,
@@ -212,11 +174,6 @@ void GLTextureHolder::Initialize(
         format_info.adjusted_format, format_desc_.data_type, pixel_data.data());
   }
 
-  if (!is_passthrough_) {
-    // Must be set after initial pixel upload.
-    texture_->SetCompatibilitySwizzle(format_info.swizzle);
-  }
-
   // If the extension does not exist, do not pass debug label to avoid crashes.
   if (!debug_label.empty() && gl::g_current_gl_driver->ext.b_GL_KHR_debug) {
     api->glObjectLabelKHRFn(GL_TEXTURE, GetServiceId(), -1,
@@ -227,20 +184,10 @@ void GLTextureHolder::Initialize(
 void GLTextureHolder::InitializeWithTexture(
     const GLFormatDesc& format_desc,
     scoped_refptr<gles2::TexturePassthrough> texture) {
-  DCHECK(!texture_ && !passthrough_texture_);
-  DCHECK(is_passthrough_);
+  DCHECK(!passthrough_texture_);
 
   format_desc_ = format_desc;
   passthrough_texture_ = std::move(texture);
-}
-
-void GLTextureHolder::InitializeWithTexture(const GLFormatDesc& format_desc,
-                                            gles2::Texture* texture) {
-  DCHECK(!texture_ && !passthrough_texture_);
-  DCHECK(!is_passthrough_);
-
-  format_desc_ = format_desc;
-  texture_ = texture;
 }
 
 bool GLTextureHolder::UploadFromMemory(const SkPixmap& pixmap) {
@@ -441,16 +388,6 @@ sk_sp<GrPromiseImageTexture> GLTextureHolder::GetPromiseImage(
                       context_state->gr_context()->threadSafeProxy(),
                       &backend_texture);
   return GrPromiseImageTexture::Make(backend_texture);
-}
-
-gfx::Rect GLTextureHolder::GetClearedRect() const {
-  DCHECK(!is_passthrough_);
-  return texture_->GetLevelClearedRect(format_desc_.target, 0);
-}
-
-void GLTextureHolder::SetClearedRect(const gfx::Rect& cleared_rect) {
-  DCHECK(!is_passthrough_);
-  texture_->SetLevelClearedRect(format_desc_.target, 0, cleared_rect);
 }
 
 void GLTextureHolder::SetContextLost() {

@@ -702,11 +702,9 @@ bool SharedContextState::InitializeGLWithFeatureInfo(
     return false;
   }
 
-  context_state_ = std::make_unique<gles2::ContextState>(
-      feature_info_.get(), false /* track_texture_and_sampler_units */);
+  context_state_ = std::make_unique<gles2::ContextState>(feature_info_.get());
 
   context_state_->set_api(api);
-  context_state_->InitGenericAttribs(max_vertex_attribs);
 
   // Set all the default state because some GL drivers get it wrong.
   // TODO(backer): Not all of this state needs to be initialized. Reduce the set
@@ -714,10 +712,9 @@ bool SharedContextState::InitializeGLWithFeatureInfo(
   context_state_->InitCapabilities(nullptr);
   context_state_->InitState(nullptr);
 
-  // Init |sampler_units|, ContextState uses the size of it to reset sampler to
-  // ground state.
+  // ContextState uses the number of sampler units to reset them to ground state.
   // TODO(penghuang): remove it when GrContext is created with ES 3.0.
-  context_state_->sampler_units.resize(max_texture_units);
+  context_state_->set_num_sampler_units(max_texture_units);
 
   GLenum driver_status = real_context_->CheckStickyGraphicsResetStatus();
   if (driver_status != GL_NO_ERROR) {
@@ -964,10 +961,6 @@ void SharedContextState::MarkContextLost(error::ContextLostReason reason) {
         .Run(!device_needs_reset_, context_lost_reason_.value());
     for (auto& observer : context_lost_observers_)
       observer.OnContextLost();
-
-    // context_state_ could be nullptr for some unittests.
-    if (context_state_)
-      context_state_->MarkContextLost();
 
     // Only abandon the GrContext if it is owned by SharedContextState, because
     // the passed in GrContext will be reused.
@@ -1232,18 +1225,15 @@ void SharedContextState::RestoreBufferBindings() const {
 
 void SharedContextState::RestoreFramebufferBindings() const {
   PessimisticallyResetGrContext();
-  context_state_->fbo_binding_for_scissor_workaround_dirty = true;
-  context_state_->stencil_state_changed_since_validation = true;
 }
 
 void SharedContextState::RestoreRenderbufferBindings() {
   PessimisticallyResetGrContext();
-  context_state_->RestoreRenderbufferBindings();
 }
 
 void SharedContextState::RestoreProgramBindings() const {
   PessimisticallyResetGrContext();
-  context_state_->RestoreProgramSettings(nullptr, false);
+  context_state_->RestoreProgramBindings();
 }
 
 void SharedContextState::RestoreTextureUnitBindings(unsigned unit) const {

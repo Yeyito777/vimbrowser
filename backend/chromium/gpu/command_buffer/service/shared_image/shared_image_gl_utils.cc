@@ -4,6 +4,7 @@
 
 #include "gpu/command_buffer/service/shared_image/shared_image_gl_utils.h"
 
+#include "base/check_op.h"
 #include "gpu/command_buffer/service/gl_utils.h"
 #include "ui/gl/gl_gl_api_implementation.h"
 #include "ui/gl/gl_version_info.h"
@@ -85,8 +86,7 @@ ScopedUnpackState::~ScopedUnpackState() {
 GLuint MakeTextureAndSetParameters(
     GLenum target,
     bool framebuffer_attachment_angle,
-    scoped_refptr<gles2::TexturePassthrough>* passthrough_texture,
-    raw_ptr<gles2::Texture>* texture) {
+    scoped_refptr<gles2::TexturePassthrough>* passthrough_texture) {
   gl::GLApi* api = gl::g_current_gl_context;
   gl::ScopedRestoreTexture scoped_restore(api, target);
 
@@ -101,13 +101,8 @@ GLuint MakeTextureAndSetParameters(
     api->glTexParameteriFn(target, GL_TEXTURE_USAGE_ANGLE,
                            GL_FRAMEBUFFER_ATTACHMENT_ANGLE);
   }
-  if (passthrough_texture) {
-    *passthrough_texture =
-        base::MakeRefCounted<gles2::TexturePassthrough>(service_id, target);
-  }
-  if (texture) {
-    *texture = gles2::CreateGLES2TextureWithLightRef(service_id, target);
-  }
+  *passthrough_texture =
+      base::MakeRefCounted<gles2::TexturePassthrough>(service_id, target);
   return service_id;
 }
 

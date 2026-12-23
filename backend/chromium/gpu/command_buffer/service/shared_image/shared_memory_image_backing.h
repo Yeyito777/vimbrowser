@@ -47,9 +47,6 @@ class GPU_GLES2_EXPORT SharedMemoryImageBacking : public SharedImageBacking {
   const std::vector<SkPixmap>& pixmaps();
 
  protected:
-  std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) override;
   std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(SharedImageManager* manager,
                               MemoryTypeTracker* tracker) override;

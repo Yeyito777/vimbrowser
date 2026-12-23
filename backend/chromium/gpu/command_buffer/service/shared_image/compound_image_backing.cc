@@ -109,55 +109,6 @@ SharedImageUsageSet GetUsageFromAccessStream(SharedImageAccessStream stream) {
 // Wrapped representation types are not in the anonymous namespace because they
 // need to be friend classes to real representations to access protected
 // virtual functions.
-class WrappedGLTextureCompoundImageRepresentation
-    : public GLTextureImageRepresentation {
- public:
-  WrappedGLTextureCompoundImageRepresentation(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::unique_ptr<GLTextureImageRepresentation> wrapped)
-      : GLTextureImageRepresentation(manager, backing, tracker),
-        wrapped_(std::move(wrapped)) {
-    DCHECK(wrapped_);
-  }
-
-  CompoundImageBacking* compound_backing() {
-    return static_cast<CompoundImageBacking*>(backing());
-  }
-
-  // GLTextureImageRepresentation implementation.
-  bool BeginAccess(GLenum mode) final {
-    AccessMode access_mode =
-        mode == kReadAccessMode ? AccessMode::kRead : AccessMode::kWrite;
-    compound_backing()->NotifyBeginAccess(wrapped_->backing(), access_mode,
-                                          SharedImageAccessStream::kGL);
-    access_mode_ = access_mode;
-    return wrapped_->BeginAccess(mode);
-  }
-
-  void EndAccess() override {
-    wrapped_->EndAccess();
-    compound_backing()->NotifyEndAccess(wrapped_->backing(), access_mode_);
-  }
-
-  gpu::TextureBase* GetTextureBase(int plane_index) final {
-    return wrapped_->GetTextureBase(plane_index);
-  }
-
-  bool SupportsMultipleConcurrentReadAccess() final {
-    return wrapped_->SupportsMultipleConcurrentReadAccess();
-  }
-
-  gles2::Texture* GetTexture(int plane_index) final {
-    return wrapped_->GetTexture(plane_index);
-  }
-
- private:
-  std::unique_ptr<GLTextureImageRepresentation> wrapped_;
-  AccessMode access_mode_ = AccessMode::kNone;
-};
-
 class WrappedGLTexturePassthroughCompoundImageRepresentation
     : public GLTexturePassthroughImageRepresentation {
  public:
@@ -1161,27 +1112,6 @@ std::unique_ptr<DawnImageRepresentation> CompoundImageBacking::ProduceDawn(
       manager, this, tracker, std::move(real_rep));
 }
 #endif  // BUILDFLAG(USE_DAWN)
-
-std::unique_ptr<GLTextureImageRepresentation>
-CompoundImageBacking::ProduceGLTexture(SharedImageManager* manager,
-                                       MemoryTypeTracker* tracker) {
-  // For GLTextureImageRepresentation, the SharedImageAccessStream::kGL is
-  // specific enough for backing selection. While AccessParams could be extended
-  // in the future to include GL context information for stricter correctness
-  // checks (e.g., ensuring a backing created on one GL context isn't used on
-  // another, unless it's an EglImageBacking), it is not currently needed.
-  auto* backing =
-      GetOrAllocateBacking(SharedImageAccessStream::kGL, AccessParams());
-  if (!backing)
-    return nullptr;
-
-  auto real_rep = backing->ProduceGLTexture(manager, tracker);
-  if (!real_rep)
-    return nullptr;
-
-  return std::make_unique<WrappedGLTextureCompoundImageRepresentation>(
-      manager, this, tracker, std::move(real_rep));
-}
 
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
 CompoundImageBacking::ProduceGLTexturePassthrough(SharedImageManager* manager,

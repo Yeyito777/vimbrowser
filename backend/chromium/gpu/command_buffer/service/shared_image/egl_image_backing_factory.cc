@@ -6,8 +6,10 @@
 
 #include <algorithm>
 
+#include "base/check.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
+#include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/service_utils.h"
 #include "gpu/command_buffer/service/shared_image/egl_image_backing.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
@@ -157,7 +159,7 @@ std::unique_ptr<SharedImageBacking> EGLImageBackingFactory::MakeEglImageBacking(
   return std::make_unique<EGLImageBacking>(
       mailbox, format, size, color_space, surface_origin, alpha_type, usage,
       std::move(debug_label), estimated_size.value(), format_info, workarounds_,
-      use_passthrough_, pixel_data);
+      pixel_data);
 }
 
 SharedImageBackingType EGLImageBackingFactory::GetBackingType() {

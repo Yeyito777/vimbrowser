@@ -10,8 +10,12 @@
 
 #include "base/feature_list.h"
 #include "components/viz/common/resources/shared_image_format.h"
+#include "gpu/command_buffer/common/gles2_cmd_utils.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
+#include "gpu/command_buffer/service/feature_info.h"
+#include "gpu/command_buffer/service/gl_utils.h"
+#include "gpu/command_buffer/service/gles2_cmd_validation.h"
 #include "gpu/command_buffer/service/shared_image/gl_texture_holder.h"
 #include "gpu/config/gpu_preferences.h"
 #include "ui/gfx/color_space.h"
@@ -98,7 +102,6 @@ GLCommonImageBackingFactory::GLCommonImageBackingFactory(
     const gles2::FeatureInfo* feature_info,
     gl::ProgressReporter* progress_reporter)
     : SharedImageBackingFactory(supported_usages),
-      use_passthrough_(gpu_preferences.use_passthrough_cmd_decoder),
       workarounds_(workarounds),
       gl_format_caps_(GLFormatCaps(feature_info)),
       use_webgpu_adapter_(gpu_preferences.use_webgpu_adapter),
@@ -155,8 +158,6 @@ GLCommonImageBackingFactory::GLCommonImageBackingFactory(
     info.is_compressed = compressed_format_valid;
     info.gl_format = gl_format;
     info.gl_type = gl_type;
-    info.swizzle =
-        gles2::TextureManager::GetCompatibilitySwizzle(feature_info, gl_format);
     info.image_internal_format = gles2::TextureManager::AdjustTexInternalFormat(
         feature_info, image_internal_format, gl_type);
     info.storage_internal_format = format_desc.storage_internal_format;
@@ -166,10 +167,8 @@ GLCommonImageBackingFactory::GLCommonImageBackingFactory(
     if (enable_texture_storage && !info.is_compressed &&
         validators->texture_internal_format_storage.IsValid(
             info.storage_internal_format)) {
-      // GL_ALPHA8_EXT requires EXT_texture_storage even with ES3. We should not
-      // rely on validating command decoder logic that allows GL_ALPHA8, but
-      // working around here for now until proper fix.
-      if (info.storage_internal_format == GL_ALPHA8_EXT && use_passthrough_) {
+      // GL_ALPHA8_EXT requires EXT_texture_storage even with ES3.
+      if (info.storage_internal_format == GL_ALPHA8_EXT) {
         continue;
       }
 

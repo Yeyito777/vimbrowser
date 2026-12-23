@@ -8,7 +8,9 @@
 #include <optional>
 
 #include "base/memory/raw_ptr.h"
+#include "base/memory/scoped_refptr.h"
 #include "gpu/command_buffer/service/texture_manager.h"
+#include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_utils.h"
 
 namespace gpu {
@@ -75,8 +77,7 @@ class ScopedUnpackState {
 GLuint MakeTextureAndSetParameters(
     GLenum target,
     bool framebuffer_attachment_angle,
-    scoped_refptr<gles2::TexturePassthrough>* passthrough_texture,
-    raw_ptr<gles2::Texture>* texture);
+    scoped_refptr<gles2::TexturePassthrough>* passthrough_texture);
 
 // Returns whether `glTexStorage2DEXTFn` is available to call on the GL driver.
 bool IsTexStorage2DAvailable();

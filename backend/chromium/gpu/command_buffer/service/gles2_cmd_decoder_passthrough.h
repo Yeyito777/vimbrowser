@@ -26,6 +26,7 @@
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/command_buffer/service/client_service_map.h"
 #include "gpu/command_buffer/service/context_group.h"
+#include "gpu/command_buffer/service/gl_utils.h"
 #include "gpu/command_buffer/service/gles2_cmd_decoder.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
@@ -256,53 +257,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   bool GetServiceTextureId(uint32_t client_texture_id,
                            uint32_t* service_texture_id) override;
   TextureBase* GetTextureBase(uint32_t client_id) override;
-
-  // Provides detail about a lost context if one occurred.
-  // Clears a level sub area of a texture
-  // Returns false if a GL error should be generated.
-  bool ClearLevel(Texture* texture,
-                  unsigned target,
-                  int level,
-                  unsigned format,
-                  unsigned type,
-                  int xoffset,
-                  int yoffset,
-                  int width,
-                  int height) override;
-
-  // Clears a level sub area of a compressed 2D texture.
-  // Returns false if a GL error should be generated.
-  bool ClearCompressedTextureLevel(Texture* texture,
-                                   unsigned target,
-                                   int level,
-                                   unsigned format,
-                                   int width,
-                                   int height) override;
-
-  // Clears a level sub area of a compressed 3D texture.
-  // Returns false if a GL error should be generated.
-  bool ClearCompressedTextureLevel3D(Texture* texture,
-                                     unsigned target,
-                                     int level,
-                                     unsigned format,
-                                     int width,
-                                     int height,
-                                     int depth) override;
-
-  // Indicates whether a given internal format is one for a compressed
-  // texture.
-  bool IsCompressedTextureFormat(unsigned format) override;
-
-  // Clears a level of a 3D texture.
-  // Returns false if a GL error should be generated.
-  bool ClearLevel3D(Texture* texture,
-                    unsigned target,
-                    int level,
-                    unsigned format,
-                    unsigned type,
-                    int width,
-                    int height,
-                    int depth) override;
 
   ErrorState* GetErrorState() override;
 

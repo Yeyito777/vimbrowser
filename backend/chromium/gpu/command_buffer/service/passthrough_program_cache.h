@@ -38,23 +38,6 @@ class GPU_GLES2_EXPORT PassthroughProgramCache
 
   ~PassthroughProgramCache() override;
 
-  ProgramLoadResult LoadLinkedProgram(
-      GLuint program,
-      Shader* shader_a,
-      Shader* shader_b,
-      const LocationMap* bind_attrib_location_map,
-      const std::vector<std::string>& transform_feedback_varyings,
-      GLenum transform_feedback_buffer_mode,
-      DecoderClient* client) override;
-  void SaveLinkedProgram(
-      GLuint program,
-      const Shader* shader_a,
-      const Shader* shader_b,
-      const LocationMap* bind_attrib_location_map,
-      const std::vector<std::string>& transform_feedback_varyings,
-      GLenum transform_feedback_buffer_mode,
-      DecoderClient* client) override;
-
   void LoadProgram(const std::string& key, const std::string& program) override;
 
   size_t Trim(size_t limit) override;
@@ -100,7 +83,6 @@ class GPU_GLES2_EXPORT PassthroughProgramCache
     RAW_PTR_EXCLUSION PassthroughProgramCache* program_cache_;
   };
 
-  void ClearBackend() override;
   bool CacheEnabled() const;
 
   EGLsizeiANDROID BlobCacheGetImpl(const void* key,

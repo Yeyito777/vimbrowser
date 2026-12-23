@@ -6,6 +6,7 @@
 
 #include <tuple>
 
+#include "base/check.h"
 #include "base/notreached.h"
 #include "base/strings/stringprintf.h"
 #include "build/build_config.h"
@@ -126,7 +127,7 @@ size_t SharedImageRepresentation::NumPlanesExpected() const {
 ///////////////////////////////////////////////////////////////////////////////
 // GLTextureImageRepresentationBase
 
-std::unique_ptr<GLTextureImageRepresentation::ScopedAccess>
+std::unique_ptr<GLTextureImageRepresentationBase::ScopedAccess>
 GLTextureImageRepresentationBase::BeginScopedAccess(
     GLenum mode,
     AllowUnclearedAccess allow_uncleared) {
@@ -140,8 +141,6 @@ GLTextureImageRepresentationBase::BeginScopedAccess(
   if (!BeginAccess(mode)) {
     return nullptr;
   }
-
-  UpdateClearedStateOnBeginAccess();
 
   AccessMode access_mode;
   if (mode == kReadAccessMode) {
@@ -161,39 +160,6 @@ gpu::TextureBase* GLTextureImageRepresentationBase::GetTextureBase() {
 
 bool GLTextureImageRepresentationBase::SupportsMultipleConcurrentReadAccess() {
   return false;
-}
-
-///////////////////////////////////////////////////////////////////////////////
-// GLTextureImageRepresentation
-
-gpu::TextureBase* GLTextureImageRepresentation::GetTextureBase(
-    int plane_index) {
-  return GetTexture(plane_index);
-}
-
-gles2::Texture* GLTextureImageRepresentation::GetTexture() {
-  CHECK_EQ(NumPlanesExpected(), 1u);
-  return GetTexture(0);
-}
-
-void GLTextureImageRepresentation::UpdateClearedStateOnEndAccess() {
-  auto* texture = GetTexture();
-  // Operations on the gles2::Texture may have cleared or uncleared it. Make
-  // sure this state is reflected back in the SharedImage.
-  gfx::Rect cleared_rect = texture->GetLevelClearedRect(texture->target(), 0);
-  if (cleared_rect != ClearedRect()) {
-    SetClearedRect(cleared_rect);
-  }
-}
-
-void GLTextureImageRepresentation::UpdateClearedStateOnBeginAccess() {
-  auto* texture = GetTexture();
-  // Operations outside of the gles2::Texture may have cleared or uncleared it.
-  // Make sure this state is reflected back in gles2::Texture.
-  gfx::Rect cleared_rect = ClearedRect();
-  if (cleared_rect != texture->GetLevelClearedRect(texture->target(), 0)) {
-    texture->SetLevelClearedRect(texture->target(), 0, cleared_rect);
-  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////

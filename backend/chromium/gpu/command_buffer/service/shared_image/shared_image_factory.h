@@ -221,8 +221,6 @@ class GPU_GLES2_EXPORT SharedImageRepresentationFactory {
   // NOTE: This object *must* outlive all objects created via the below methods,
   // as the |memory_type_tracker_| instance variable that it supplies to them is
   // used in their destruction process.
-  std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
-      const Mailbox& mailbox);
   std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(const Mailbox& mailbox);
   std::unique_ptr<SkiaImageRepresentation> ProduceSkia(
