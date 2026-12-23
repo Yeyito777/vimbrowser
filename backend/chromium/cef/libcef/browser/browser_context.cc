@@ -90,6 +90,24 @@ CefBrowserContext::CookieableSchemes MakeSupportedSchemes(const T& settings) {
 
 }  // namespace
 
+CefSoleContextHandler::CefSoleContextHandler(
+    CefRefPtr<CefRequestContextHandler> handler)
+    : handler_(std::move(handler)) {}
+
+CefSoleContextHandler::~CefSoleContextHandler() = default;
+
+CefRefPtr<CefRequestContextHandler> CefSoleContextHandler::Get() const {
+  base::AutoLock lock_scope(lock_);
+  return handler_;
+}
+
+void CefSoleContextHandler::Revoke() {
+  // Release the client's object outside of the lock.
+  CefRefPtr<CefRequestContextHandler> handler;
+  base::AutoLock lock_scope(lock_);
+  handler.swap(handler_);
+}
+
 // Deferred callbacks may retain a CefRequestContextImpl, which owns this
 // context. Let ProfileManager own the queue through its completion callback.
 // Cancellation or failure drops the queue and all outstanding references.
@@ -110,6 +128,7 @@ CefBrowserContext::CefBrowserContext(CefRequestContextImpl* request_context)
   if (!cache_path_.empty()) {
     CHECK(Contexts().by_path.emplace(cache_path_, this).second);
   }
+  ResetSoleContextHandler();
 }
 
 CefBrowserContext::~CefBrowserContext() {
@@ -123,12 +142,14 @@ void CefBrowserContext::AddCefRequestContext(
   CEF_REQUIRE_UIT();
   CHECK(!request_contexts_.empty());
   request_contexts_.push_back(request_context);
+  ResetSoleContextHandler();
 }
 
 void CefBrowserContext::RemoveCefRequestContext(
     CefRequestContextImpl* request_context) {
   CEF_REQUIRE_UIT();
   CHECK_EQ(std::erase(request_contexts_, request_context), 1u);
+  ResetSoleContextHandler();
   if (!request_contexts_.empty()) {
     return;
   }
@@ -236,6 +257,10 @@ void CefBrowserContext::ProfileReady(std::unique_ptr<Pending> pending,
 void CefBrowserContext::OnProfileWillBeDestroyed(Profile* profile) {
   CHECK_EQ(profile_, profile);
   CHECK_EQ(Contexts().by_context.erase(profile), 1u);
+  if (sole_context_handler_) {
+    sole_context_handler_->Revoke();
+    sole_context_handler_ = nullptr;
+  }
   profile_->RemoveObserver(this);
   profile_ = nullptr;
   ready_ = false;
@@ -287,14 +312,19 @@ CefBrowserContext* CefBrowserContext::FromProfile(const Profile* profile) {
   return FromBrowserContext(profile);
 }
 
-CefRefPtr<CefRequestContextHandler> CefBrowserContext::GetHandler() const {
+void CefBrowserContext::ResetSoleContextHandler() {
   CEF_REQUIRE_UIT();
-  for (const auto& request_context : request_contexts_) {
-    if (auto handler = request_context->GetHandler()) {
-      return handler;
+  // Factories created for the previous set of contexts must not reach a handler
+  // again, even if the same context later becomes the only one.
+  if (auto previous = std::move(sole_context_handler_)) {
+    previous->Revoke();
+  }
+  if (request_contexts_.size() == 1) {
+    if (auto handler = request_contexts_.front()->GetHandler()) {
+      sole_context_handler_ =
+          base::MakeRefCounted<CefSoleContextHandler>(std::move(handler));
     }
   }
-  return nullptr;
 }
 
 void CefBrowserContext::RegisterSchemeHandlerFactory(

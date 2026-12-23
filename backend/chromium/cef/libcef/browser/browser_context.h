@@ -13,7 +13,9 @@
 #include "base/files/file_path.h"
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/ref_counted.h"
 #include "base/memory/weak_ptr.h"
+#include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner_helpers.h"
 #include "cef/include/cef_request_context_handler.h"
 #include "cef/libcef/browser/iothread_state.h"
@@ -85,6 +87,29 @@ class CefRequestContextImpl;
 class Profile;
 class ScopedProfileKeepAlive;
 
+// Revocable access to the handler of a profile's only request context. Request
+// factories hold this instead of the handler because they can outlive the
+// context, e.g. for a worker on a profile that another context still uses.
+class CefSoleContextHandler
+    : public base::RefCountedThreadSafe<CefSoleContextHandler> {
+ public:
+  explicit CefSoleContextHandler(CefRefPtr<CefRequestContextHandler> handler);
+
+  CefSoleContextHandler(const CefSoleContextHandler&) = delete;
+  CefSoleContextHandler& operator=(const CefSoleContextHandler&) = delete;
+
+  // Safe to call on any thread. Returns nullptr once revoked.
+  CefRefPtr<CefRequestContextHandler> Get() const;
+  void Revoke();
+
+ private:
+  friend class base::RefCountedThreadSafe<CefSoleContextHandler>;
+  ~CefSoleContextHandler();
+
+  mutable base::Lock lock_;
+  CefRefPtr<CefRequestContextHandler> handler_;
+};
+
 // Main entry point for configuring behavior on a per-RequestContext basis. The
 // content::BrowserContext represented by this class is passed to
 // WebContents::Create in CefBrowserHostBase::CreateInternal. Only accessed on
@@ -108,9 +133,12 @@ class CefBrowserContext final : public ProfileObserver {
   bool IsInitialized() const;
   void StoreOrTriggerInitCallback(base::OnceClosure callback);
 
-  // Returns the first handler among the request contexts sharing this profile,
-  // for requests that no browser made (e.g. from service workers).
-  CefRefPtr<CefRequestContextHandler> GetHandler() const;
+  // For requests that no browser made (e.g. from workers). Null unless exactly
+  // one request context uses this profile and it has a handler, because nothing
+  // else identifies the context that such a request belongs to.
+  scoped_refptr<CefSoleContextHandler> sole_context_handler() const {
+    return sole_context_handler_;
+  }
 
   // Called from CefRequestContextImpl methods of the same name.
   void RegisterSchemeHandlerFactory(const CefString& scheme_name,
@@ -151,6 +179,7 @@ class CefBrowserContext final : public ProfileObserver {
   ~CefBrowserContext() override;
   void AddCefRequestContext(CefRequestContextImpl* request_context);
   void RemoveCefRequestContext(CefRequestContextImpl* request_context);
+  void ResetSoleContextHandler();
 
   struct Pending;
   void Open(Profile* primary);
@@ -160,6 +189,7 @@ class CefBrowserContext final : public ProfileObserver {
 
   bool ready_ = false;
   std::vector<raw_ptr<CefRequestContextImpl>> request_contexts_;
+  scoped_refptr<CefSoleContextHandler> sole_context_handler_;
   raw_ptr<Profile> profile_ = nullptr;
   std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive_;
   base::WeakPtr<Pending> pending_;

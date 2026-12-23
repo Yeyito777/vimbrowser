@@ -344,9 +344,8 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
         frame_ = frame;
         context_handler_ = browser->request_context()->GetHandler();
       } else if (frame_util::IsValidChildId(render_process_id)) {
-        // Made by a renderer but not by a browser's frame, e.g. by a service
-        // worker.
-        context_handler_ = cef_browser_context->GetHandler();
+        // Made by a renderer but not by a browser's frame, e.g. by a worker.
+        sole_context_handler_ = cef_browser_context->sole_context_handler();
       }
 
       is_navigation_ = is_navigation;
@@ -388,7 +387,13 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     CefRefPtr<CefBrowserHostBase> browser_;
     scoped_refptr<CefIOThreadState> iothread_state_;
     CefBrowserContext::CookieableSchemes cookieable_schemes_;
+
+    // At most one of these is set. A browser keeps its own context alive, so its
+    // handler is held directly. Other requests lose access to the handler as
+    // soon as its context closes or starts sharing the profile.
     CefRefPtr<CefRequestContextHandler> context_handler_;
+    scoped_refptr<CefSoleContextHandler> sole_context_handler_;
+
     bool is_navigation_ = true;
     bool is_download_ = false;
     CefString request_initiator_;
@@ -1296,7 +1301,11 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 
     if (!handler) {
       // Maybe the request context wants to handle it?
-      if (const auto& context_handler = init_state_->context_handler_) {
+      CefRefPtr<CefRequestContextHandler> context_handler =
+          init_state_->sole_context_handler_
+              ? init_state_->sole_context_handler_->Get()
+              : init_state_->context_handler_;
+      if (context_handler) {
         if (!requestPtr) {
           requestPtr = MakeRequest(request, request_id, true);
         }
@@ -1370,6 +1379,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       init_state_->ResetFrame();
     }
     init_state_->context_handler_ = nullptr;
+    init_state_->sole_context_handler_ = nullptr;
 
     // Execute cancel callbacks and delete pending and in-progress requests.
     // This may result in the request being torn down sooner, or it may be
