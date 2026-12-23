@@ -127,7 +127,7 @@ void Optimize(i::Isolate *isolate, i::Handle<i::JSFunction> fn,
   i::IsCompiledScope compiled(fn->shared()->is_compiled_scope(isolate));
   const bool ready = compiled.is_compiled() && fn->has_feedback_vector();
   const int calls =
-      ready ? fn->feedback_vector()->invocation_count(i::kRelaxedLoad) : -1;
+      ready ? fn->feedback_vector()->invocation_count(v8::kRelaxedLoad) : -1;
   // The compiler declines functions which ran less often than this.
   if (calls >= i::v8_flags.minimum_invocations_before_optimization)
     i::Compiler::CompileOptimized(isolate, fn, i::ConcurrencyMode::kSynchronous,
