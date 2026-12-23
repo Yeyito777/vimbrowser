@@ -4874,8 +4874,7 @@ void Isolate::Deinit() {
 #if V8_ENABLE_WEBASSEMBLY
   wasm::GetWasmEngine()->RemoveIsolate(this);
 
-  delete wasm_code_look_up_cache_;
-  wasm_code_look_up_cache_ = nullptr;
+  delete wasm_code_look_up_cache_.exchange(nullptr);
 #endif  // V8_ENABLE_WEBASSEMBLY
 
   TearDownEmbeddedBlob();
@@ -5851,10 +5850,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   // Requires a LocalHeap to be set up to register a GC epilogue callback.
   inner_pointer_to_code_cache_ = new InnerPointerToCodeCache(this);
 
-#if V8_ENABLE_WEBASSEMBLY
-  wasm_code_look_up_cache_ = new wasm::WasmCodeLookupCache;
-#endif  // V8_ENABLE_WEBASSEMBLY
-
   // Lock clients_mutex_ in order to prevent shared GCs from other clients
   // during deserialization.
   std::optional<base::RecursiveMutexGuard> clients_guard;
@@ -6325,6 +6320,17 @@ OptimizingCompileDispatcher* Isolate::SetOptimizingCompileDispatcherForTesting(
     OptimizingCompileDispatcher* dispatcher) {
   return std::exchange(optimizing_compile_dispatcher_, dispatcher);
 }
+
+#if V8_ENABLE_WEBASSEMBLY
+wasm::WasmCodeLookupCache* Isolate::EnsureWasmCodeLookUpCache() {
+  // Only called by this isolate's thread, or by a GC which has stopped it.
+  if (!wasm_code_look_up_cache()) {
+    wasm_code_look_up_cache_.store(new wasm::WasmCodeLookupCache,
+                                   std::memory_order_release);
+  }
+  return wasm_code_look_up_cache();
+}
+#endif  // V8_ENABLE_WEBASSEMBLY
 
 std::unique_ptr<PersistentHandles> Isolate::NewPersistentHandles() {
   return std::make_unique<PersistentHandles>(this);

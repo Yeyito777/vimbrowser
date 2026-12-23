@@ -1388,9 +1388,11 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   }
 
 #if V8_ENABLE_WEBASSEMBLY
+  // Null until this isolate uses WebAssembly.
   wasm::WasmCodeLookupCache* wasm_code_look_up_cache() {
-    return wasm_code_look_up_cache_;
+    return wasm_code_look_up_cache_.load(std::memory_order_acquire);
   }
+  wasm::WasmCodeLookupCache* EnsureWasmCodeLookUpCache();
   wasm::WasmOrphanedGlobalHandle* NewWasmOrphanedGlobalHandle();
   wasm::StackPool& stack_pool() { return stack_pool_; }
 #endif  // V8_ENABLE_WEBASSEMBLY
@@ -2923,7 +2925,8 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // bytes. This is initialized with value of --stack-size.
   size_t stack_size_;
 #ifdef V8_ENABLE_WEBASSEMBLY
-  wasm::WasmCodeLookupCache* wasm_code_look_up_cache_ = nullptr;
+  // Atomic because a profiler signal can read it while it is being installed.
+  std::atomic<wasm::WasmCodeLookupCache*> wasm_code_look_up_cache_ = nullptr;
   std::vector<std::unique_ptr<wasm::StackMemory>> wasm_stacks_;
 #if V8_ENABLE_DRUMBRAKE
   std::unique_ptr<wasm::WasmExecutionTimer> wasm_execution_timer_;
