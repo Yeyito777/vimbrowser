@@ -21,6 +21,7 @@
 #if BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/android/tab_android.h"
 #else
+#include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/ui/browser_finder.h"
 #endif
 
@@ -161,7 +162,11 @@ bool PageLoadMetricsWebContentsObserver::IsPrerender() const {
 }
 
 bool PageLoadMetricsWebContentsObserver::IsDevTools() const {
+#if BUILDFLAG(IS_ANDROID)
   return false;
+#else
+  return DevToolsWindow::IsDevToolsWindow(web_contents());
+#endif
 }
 
 void PageLoadMetricsWebContentsObserver::RecordUKM() {
