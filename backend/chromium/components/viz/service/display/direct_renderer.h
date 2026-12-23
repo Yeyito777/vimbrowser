@@ -119,7 +119,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
     bool is_handling_interaction = false;
     bool is_handling_animation = false;
 
-    std::optional<int64_t> choreographer_vsync_id;
     int64_t swap_trace_id = -1;
   };
   virtual void SwapBuffers(SwapFrameData swap_frame_data) = 0;

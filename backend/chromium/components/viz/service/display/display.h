@@ -188,7 +188,7 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   }
 
   void ForceImmediateDrawAndSwapIfPossible();
-  void SetNeedsOneBeginFrame(const BeginFrameArgs& args);
+  void SetNeedsOneBeginFrame();
 
 #if BUILDFLAG(IS_ANDROID)
   bool OutputSurfaceSupportsSetFrameRate();
@@ -246,42 +246,25 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
     void AddPresentationHelper(
         std::unique_ptr<Surface::PresentationHelper> helper);
     void OnDraw(base::TimeTicks frame_time,
-                base::TimeDelta interval,
                 base::TimeTicks draw_start_timestamp,
-                int64_t choreographer_vsync_id,
-                int64_t swap_trace_id,
-                std::optional<PossibleDeadline> deadline,
-                std::optional<PossibleDeadline> preferred);
+                int64_t swap_trace_id);
     void OnSwap(gfx::SwapTimings timings);
     bool HasSwapped() const { return !swap_timings_.is_null(); }
     void OnPresent(const gfx::PresentationFeedback& feedback);
 
-    base::TimeTicks frame_time() const { return frame_time_; }
-    base::TimeDelta interval() const { return interval_; }
     base::TimeTicks draw_start_timestamp() const {
       return draw_start_timestamp_;
     }
 
-    int64_t choreographer_vsync_id() const { return choreographer_vsync_id_; }
     int64_t swap_trace_id() const { return swap_trace_id_; }
-    const std::optional<PossibleDeadline>& deadline() const {
-      return deadline_;
-    }
-    const std::optional<PossibleDeadline>& preferred() const {
-      return preferred_;
-    }
 
    private:
     base::TimeTicks frame_time_;
-    base::TimeDelta interval_;
     base::TimeTicks draw_start_timestamp_;
     gfx::SwapTimings swap_timings_;
     std::vector<std::unique_ptr<Surface::PresentationHelper>>
         presentation_helpers_;
-    int64_t choreographer_vsync_id_ = 0;
     int64_t swap_trace_id_ = 0;
-    std::optional<PossibleDeadline> deadline_;
-    std::optional<PossibleDeadline> preferred_;
   };
 
   void InitializeRenderer();

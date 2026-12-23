@@ -34,9 +34,6 @@ struct VIZ_SERVICE_EXPORT DrawAndSwapParams {
   BeginFrameArgs begin_frame_args;
   base::TimeTicks expected_display_time;
   int max_pending_swaps = -1;
-  std::optional<int64_t> choreographer_vsync_id;
-  std::optional<PossibleDeadline> deadline;
-  std::optional<PossibleDeadline> preferred_deadline;
 };
 
 class VIZ_SERVICE_EXPORT DisplaySchedulerClient {
@@ -58,18 +55,10 @@ class VIZ_SERVICE_EXPORT DisplaySchedulerBase
   virtual void SetDamageTracker(DisplayDamageTracker* damage_tracker);
   virtual void SetVisible(bool visible) = 0;
   virtual void ForceImmediateSwapIfPossible() = 0;
-  virtual void SetNeedsOneBeginFrame(const BeginFrameArgs& args,
-                                     bool needs_draw) = 0;
+  virtual void SetNeedsOneBeginFrame(bool needs_draw) = 0;
   virtual void DidSwapBuffers() = 0;
   virtual void DidReceiveSwapBuffersAck() = 0;
   virtual void OutputSurfaceLost() = 0;
-  virtual void OnPresentationFeedback(
-      const gfx::PresentationFeedback& feedback,
-      int64_t choreographer_vsync_id,
-      base::TimeTicks frame_time,
-      base::TimeDelta interval,
-      std::optional<PossibleDeadline> deadline,
-      std::optional<PossibleDeadline> preferred) = 0;
 
  protected:
   raw_ptr<DisplaySchedulerClient> client_ = nullptr;

@@ -435,9 +435,6 @@ void RootCompositorFrameSinkImpl::SetParams(
   if (params->wants_animate_only_begin_frames) {
     support_->SetWantsAnimateOnlyBeginFrames();
   }
-  if (params->auto_needs_begin_frame) {
-    support_->SetAutoNeedsBeginFrame();
-  }
 }
 
 void RootCompositorFrameSinkImpl::SubmitCompositorFrame(

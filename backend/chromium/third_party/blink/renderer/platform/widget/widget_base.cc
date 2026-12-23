@@ -746,8 +746,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
 
   // The renderer runs animations and layout for animate_only BeginFrames.
   params.embedder_params->wants_animate_only_begin_frames = true;
-  params.embedder_params->no_compositor_frame_acks =
-      base::FeatureList::IsEnabled(::features::kNoCompositorFrameAcks);
 
   // In disable frame rate limit mode, also let the renderer tick as fast as it
   // can. The top level begin frame source will also be running as a back to
@@ -764,30 +762,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
             features::kUseBeginFramePresentationFeedback);
     params.embedder_params->synthetic_begin_frame_source =
         CreateSyntheticBeginFrameSource();
-  }
-
-  // Don't enable the cc side internal begin frame source if using headless,
-  // since cc won't receive ExternalBeginFrame issued by headless tests when
-  // internal begin frame source is started.
-  const base::CommandLine& command_line =
-      *base::CommandLine::ForCurrentProcess();
-  if (base::FeatureList::IsEnabled(
-          ::features::kInternalBeginFrameSourceOnManyDidNotProduceFrame) &&
-      !params.embedder_params->synthetic_begin_frame_source &&
-      !settings.single_thread_proxy_scheduler &&
-      !command_line.HasSwitch(switches::kAllowPreCommitInput)) {
-    static const uint64_t num_did_not_produce_frame = static_cast<uint64_t>(
-        ::features::kNumDidNotProduceFrameBeforeInternalBeginFrameSource.Get());
-    params.embedder_params
-        ->num_did_not_produce_frame_before_internal_begin_frame_source =
-        num_did_not_produce_frame;
-    params.embedder_params->auto_needs_begin_frame = true;
-  }
-
-  if (base::FeatureList::IsEnabled(::features::kManualBeginFrame) &&
-      !command_line.HasSwitch(switches::kAllowPreCommitInput)) {
-    params.embedder_params->auto_needs_begin_frame = true;
-    params.embedder_params->manual_begin_frame = true;
   }
 
   params.compositor_frame_sink_receiver = CrossVariantMojoReceiver<

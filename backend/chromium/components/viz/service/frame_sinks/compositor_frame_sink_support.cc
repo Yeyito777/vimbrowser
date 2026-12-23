@@ -592,14 +592,6 @@ void CompositorFrameSinkSupport::SetWantsAnimateOnlyBeginFrames() {
   wants_animate_only_begin_frames_ = true;
 }
 
-void CompositorFrameSinkSupport::SetAutoNeedsBeginFrame() {
-  auto_needs_begin_frame_ = true;
-}
-
-void CompositorFrameSinkSupport::SetNoCompositorFrameAcks() {
-  no_compositor_frame_acks_ = true;
-}
-
 bool CompositorFrameSinkSupport::WantsAnimateOnlyBeginFrames() const {
   return wants_animate_only_begin_frames_;
 }
@@ -660,28 +652,6 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
     CompositorFrame frame,
     std::optional<HitTestRegionList> hit_test_region_list,
     uint64_t submit_time) {
-  if (!client_needs_begin_frame_ && auto_needs_begin_frame_) {
-    // SetNeedsBeginFrame(true) below may cause `last_begin_frame_args_` to be
-    // updated.
-    BeginFrameId old_frame_id = last_begin_frame_args_.frame_id;
-
-    handling_auto_needs_begin_frame_ = true;
-    SetNeedsBeginFrame(true);
-    handling_auto_needs_begin_frame_ = false;
-
-    // If the unsolicited frame has manual frame source and a new BeginFrameArgs
-    // is received because of this unsolicited frame, update the frame ID to
-    // to match the BeginFrameArgs, so that the corresponding surface won't be
-    // considered as pending.
-    if (frame.metadata.begin_frame_ack.frame_id.source_id ==
-            BeginFrameArgs::kManualSourceId &&
-        last_begin_frame_args_.frame_id != old_frame_id) {
-      CHECK(last_begin_frame_args_.frame_id.IsSequenceValid());
-
-      frame.metadata.begin_frame_ack.frame_id = last_begin_frame_args_.frame_id;
-    }
-  }
-
   TRACE_EVENT(
       "viz,benchmark,graphics.pipeline", "Graphics.Pipeline",
       perfetto::Flow::Global((frame.metadata.begin_frame_ack.trace_id)),
@@ -991,12 +961,6 @@ void CompositorFrameSinkSupport::DidReceiveCompositorFrameAck() {
     return;
   }
 
-  if (no_compositor_frame_acks_) {
-    client_->ReclaimResources(std::move(surface_returned_resources_));
-    surface_returned_resources_.clear();
-    return;
-  }
-
   client_->DidReceiveCompositorFrameAck(std::move(surface_returned_resources_));
   surface_returned_resources_.clear();
 }
@@ -1097,21 +1061,8 @@ void CompositorFrameSinkSupport::OnBeginFrame(const BeginFrameArgs& args) {
         data->set_step(perfetto::protos::pbzero::ChromeGraphicsPipeline::
                            StepName::STEP_ISSUE_BEGIN_FRAME);
         data->set_surface_frame_trace_id(trace_id);
-        auto* possible_deadlines = data->set_possible_deadlines();
-        possible_deadlines->set_frame_time_us(
+        data->set_possible_deadlines()->set_frame_time_us(
             args.frame_time.since_origin().InMicroseconds());
-        if (args.possible_deadlines.has_value()) {
-          for (const PossibleDeadline& deadline :
-               args.possible_deadlines->deadlines) {
-            auto* timeline = possible_deadlines->add_frame_timeline();
-            timeline->set_vsync_id(deadline.vsync_id);
-            timeline->set_latch_delta_us(deadline.latch_delta.InMicroseconds());
-            timeline->set_present_delta_us(
-                deadline.present_delta.InMicroseconds());
-          }
-          possible_deadlines->set_preferred_frame_timeline_index(
-              args.possible_deadlines->preferred_index);
-        }
       });
 
   CheckPendingSurfaces();
@@ -1151,7 +1102,7 @@ void CompositorFrameSinkSupport::OnBeginFrame(const BeginFrameArgs& args) {
 
     last_frame_time_ = adjusted_args.frame_time;
 
-    if (client_ && !handling_auto_needs_begin_frame_) {
+    if (client_) {
       TRACE_EVENT(
           "graphics.pipeline", "Graphics.Pipeline",
           perfetto::Flow::Global(adjusted_args.trace_id),
@@ -1454,14 +1405,6 @@ bool CompositorFrameSinkSupport::ShouldSendBeginFrame(
   if (!frame_timing_details_.empty() && !should_throttle_as_requested &&
       (!should_throttle_undrawn_frames || !frame_timing_details_all_failed)) {
     return RecordShouldSendBeginFrame("SendFrameTiming", true);
-  }
-
-  if (base::FeatureList::IsEnabled(features::kNoCompositorFrameAcks)) {
-    const int pending_frames_limit =
-        features::kNumberPendingFramesUntilThrottle.Get();
-    if (pending_frames_ >= pending_frames_limit) {
-      return RecordShouldSendBeginFrame("PendingAck", false);
-    }
   }
 
   if (!client_needs_begin_frame_) {

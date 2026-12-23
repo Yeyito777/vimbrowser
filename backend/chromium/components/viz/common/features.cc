@@ -141,10 +141,6 @@ const base::FeatureParam<int>
     kNumCooldownFramesForAckOnSurfaceActivationDuringInteraction{
         &kAckOnSurfaceActivationWhenInteractive, "frames", 3};
 
-// If enabled, DisplayScheduler will attempt to select a future deadline if the
-// preferred deadline is not achievable.
-BASE_FEATURE(kSelectFutureFrameDeadline, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // When enabled, SDR maximum luminance nits of then current display will be used
 // as the HDR metadata NDWL nits for PQ content (if none was specified). This
 // has the effect that its "opts-out" PQ content from being affected by the OS'
@@ -184,11 +180,6 @@ BASE_FEATURE(kShutdownForFailedChannelCreation,
 // When disabled each callback will perform its own separate post task.
 BASE_FEATURE(kBatchResourceRelease, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// When enabled, BeginFrameSource will not send a `BeginFrameArgs::MISSED` in
-// response to `AddObserver`. As these consistently miss deadlines, and increase
-// latency and jank. Instead the client will receive the next BeginFrame.
-BASE_FEATURE(kNoLateBeginFrames, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables IPCs to directly target Viz's compositor thread for non-root
 // CompositorFrameSink messages without hopping through the IO thread first.
 BASE_FEATURE(kVizDirectCompositorThreadIpcNonRoot,
@@ -209,10 +200,6 @@ BASE_FEATURE(kVizWithIoMessagePump, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kVizNullHypothesis, base::FEATURE_DISABLED_BY_DEFAULT);
 
 
-BASE_FEATURE(kNoCompositorFrameAcks, base::FEATURE_DISABLED_BY_DEFAULT);
-const base::FeatureParam<int> kNumberPendingFramesUntilThrottle{
-    &kNoCompositorFrameAcks, "pending_frames", 1};
-BASE_FEATURE(kDisplaySchedulerAsClient, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables prioritization of the BeginFrame InputClient (like
 // FlingSchedulerAndroid) so it can dispatch events before the renderer
