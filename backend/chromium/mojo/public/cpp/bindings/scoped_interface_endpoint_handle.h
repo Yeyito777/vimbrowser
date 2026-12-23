@@ -114,6 +114,8 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) ScopedInterfaceEndpointHandle {
   base::RepeatingCallback<AssociatedGroupController*()>
   CreateGroupControllerGetter() const;
 
+  // Null when this handle is invalid because it was default-constructed, moved
+  // from or reset, so that none of those allocate.
   scoped_refptr<State> state_;
 };
 
