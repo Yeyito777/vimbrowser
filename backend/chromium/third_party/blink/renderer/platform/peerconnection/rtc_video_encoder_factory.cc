@@ -13,7 +13,6 @@
 #include "media/base/media_switches.h"
 #include "media/base/supported_types.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/clients/mojo_video_encoder_metrics_provider.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "media/webrtc/webrtc_features.h"
 #include "third_party/blink/public/common/features.h"
@@ -339,23 +338,16 @@ bool IsConstrainedH264(const webrtc::SdpVideoFormat& format) {
 
 RTCVideoEncoderFactory::RTCVideoEncoderFactory(
     media::GpuVideoAcceleratorFactories* gpu_factories,
-    scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-        encoder_metrics_provider_factory,
     bool override_disabled_profiles)
-    : RTCVideoEncoderFactory(gpu_factories,
-                             std::move(encoder_metrics_provider_factory)) {
+    : RTCVideoEncoderFactory(gpu_factories) {
   if (override_disabled_profiles) {
     disabled_profiles_.clear();
   }
 }
 
 RTCVideoEncoderFactory::RTCVideoEncoderFactory(
-    media::GpuVideoAcceleratorFactories* gpu_factories,
-    scoped_refptr<media::MojoVideoEncoderMetricsProviderFactory>
-        encoder_metrics_provider_factory)
+    media::GpuVideoAcceleratorFactories* gpu_factories)
     : gpu_factories_(gpu_factories),
-      encoder_metrics_provider_factory_(
-          std::move(encoder_metrics_provider_factory)),
       gpu_codec_support_waiter_(gpu_factories) {
   if (!base::FeatureList::IsEnabled(::features::kWebRtcAV1HWEncode)) {
     disabled_profiles_.emplace_back(media::AV1PROFILE_PROFILE_MAIN);
@@ -387,13 +379,7 @@ RTCVideoEncoderFactory::RTCVideoEncoderFactory(
 #endif  // BUILDFLAG(RTC_USE_H265)
 }
 
-RTCVideoEncoderFactory::~RTCVideoEncoderFactory() {
-  // |encoder_metrics_provider_factory_| needs to be destroyed on the same
-  // sequence as one that destroys the VideoEncoderMetricsProviders created by
-  // it. It is gpu task runner in this case.
-  gpu_factories_->GetTaskRunner()->ReleaseSoon(
-      FROM_HERE, std::move(encoder_metrics_provider_factory_));
-}
+RTCVideoEncoderFactory::~RTCVideoEncoderFactory() = default;
 
 void RTCVideoEncoderFactory::CheckAndWaitEncoderSupportStatusIfNeeded() const {
   if (!gpu_codec_support_waiter_.IsEncoderSupportKnown()) {
@@ -418,8 +404,7 @@ std::unique_ptr<webrtc::VideoEncoder> RTCVideoEncoderFactory::Create(
     for (size_t i = 0; i < supported_formats.sdp_formats.size(); ++i) {
       if (format.IsSameCodec(supported_formats.sdp_formats[i])) {
         encoder = std::make_unique<RTCVideoEncoder>(
-            supported_formats.profiles[i], is_constrained_h264, gpu_factories_,
-            encoder_metrics_provider_factory_);
+            supported_formats.profiles[i], is_constrained_h264, gpu_factories_);
         break;
       }
     }
@@ -427,8 +412,7 @@ std::unique_ptr<webrtc::VideoEncoder> RTCVideoEncoderFactory::Create(
     auto profile = WebRTCFormatToCodecProfile(format);
     if (profile) {
       encoder = std::make_unique<RTCVideoEncoder>(
-          *profile, is_constrained_h264, gpu_factories_,
-          encoder_metrics_provider_factory_);
+          *profile, is_constrained_h264, gpu_factories_);
     }
   }
 

@@ -44,8 +44,6 @@ component("services") {
     "mojo_video_encode_accelerator_provider.h",
     "mojo_video_encode_accelerator_service.cc",
     "mojo_video_encode_accelerator_service.h",
-    "mojo_video_encoder_metrics_provider_service.cc",
-    "mojo_video_encoder_metrics_provider_service.h",
     "video_decode_perf_history.cc",
     "video_decode_perf_history.h",
     "video_decode_stats_recorder.cc",
@@ -86,8 +84,6 @@ component("services") {
     "//media/gpu:buildflags",
     "//media/gpu/ipc/service",
     "//media/mojo/common",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/service_manager/public/mojom",
   ]
 

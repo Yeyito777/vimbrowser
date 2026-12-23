@@ -89,9 +89,7 @@
 #include "media/mojo/mojom/video_decode_stats_recorder.mojom.h"
 #include "media/mojo/mojom/media_player.mojom.h"
 #include "media/mojo/mojom/video_decode_perf_history.mojom.h"
-#include "media/mojo/mojom/video_encoder_metrics_provider.mojom.h"
 #include "media/mojo/mojom/webrtc_video_perf.mojom.h"
-#include "media/mojo/services/mojo_video_encoder_metrics_provider_service.h"
 #include "media/mojo/services/webrtc_video_perf_recorder.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
 #include "mojo/public/cpp/bindings/message.h"
@@ -781,10 +779,6 @@ void PopulateFrameBinders(bool allow_p2p,
   map->Add<media::mojom::VideoDecodeStatsRecorder>(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindVideoDecodeStatsRecorderReceiver>);
-
-  map->Add<media::mojom::VideoEncoderMetricsProvider>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::BindVideoEncoderMetricsProviderReceiver>);
 
   map->Add<media::mojom::WebrtcVideoPerfRecorder>(base::BindRepeating(
       [](RenderFrameHost* host,

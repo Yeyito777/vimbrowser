@@ -46,7 +46,6 @@
 
 namespace media {
 struct VideoEncoderInfo;
-class VideoEncoderMetricsProvider;
 class VideoFrame;
 }
 
@@ -108,9 +107,6 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
         scoped_refptr<media::DecoderBuffer> encoded_data,
         std::optional<media::VideoEncoder::CodecDescription> codec_description,
         base::TimeTicks timestamp) = 0;
-
-    virtual std::unique_ptr<media::VideoEncoderMetricsProvider>
-    CreateVideoEncoderMetricsProvider() = 0;
 
     // Called on encountering encoder errors.
     virtual void OnVideoEncodingError(media::EncoderStatus error_status) = 0;
@@ -181,7 +177,6 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
     // on the codec-specific task runner.
     void InitializeEncoder(
         KeyFrameRequestProcessor::Configuration key_frame_config,
-        std::unique_ptr<media::VideoEncoderMetricsProvider> metrics_provider,
         size_t frame_buffer_pool_limit);
 
     // Start encoding |frame|, returning via |on_encoded_video_cb_|. This
@@ -272,7 +267,6 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
     std::unique_ptr<WebGraphicsContext3DProvider> encoder_thread_context_;
     KeyFrameRequestProcessor key_frame_processor_;
     bool awaiting_first_frame_ = true;
-    std::unique_ptr<media::VideoEncoderMetricsProvider> metrics_provider_;
 
     media::VideoFramePool frame_pool_;
 

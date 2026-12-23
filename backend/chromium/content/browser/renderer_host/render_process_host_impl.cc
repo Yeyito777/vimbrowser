@@ -169,7 +169,6 @@
 #include "media/base/media_switches.h"
 #include "media/capture/capture_switches.h"
 #include "media/media_buildflags.h"
-#include "media/mojo/services/mojo_video_encoder_metrics_provider_service.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "media/mojo/services/webrtc_video_perf_history.h"
 #include "media/webrtc/webrtc_features.h"
@@ -2393,12 +2392,6 @@ void RenderProcessHostImpl::BindMediaInterfaceProxy(
         std::make_unique<FramelessMediaInterfaceProxy>();
   }
   media_interface_proxy_->Add(std::move(receiver));
-}
-
-void RenderProcessHostImpl::BindVideoEncoderMetricsProvider(
-    mojo::PendingReceiver<media::mojom::VideoEncoderMetricsProvider> receiver) {
-  media::MojoVideoEncoderMetricsProviderService::Create(ukm::NoURLSourceId(),
-                                                        std::move(receiver));
 }
 
 void RenderProcessHostImpl::BindAecDumpManager(

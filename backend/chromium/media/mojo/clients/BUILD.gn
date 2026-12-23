@@ -57,8 +57,6 @@ source_set("clients") {
     "mojo_video_decoder.h",
     "mojo_video_encode_accelerator.cc",
     "mojo_video_encode_accelerator.h",
-    "mojo_video_encoder_metrics_provider.cc",
-    "mojo_video_encoder_metrics_provider.h",
   ]
 
   # vimbrowser: link-dead on Linux, but macOS audio decoding uses it.

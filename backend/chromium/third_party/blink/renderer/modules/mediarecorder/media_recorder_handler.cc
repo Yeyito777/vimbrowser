@@ -35,7 +35,6 @@
 #include "media/formats/mp4/mp4_status.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/clients/mojo_audio_encoder.h"
-#include "media/mojo/clients/mojo_video_encoder_metrics_provider.h"
 #include "media/muxers/live_webm_muxer_delegate.h"
 #include "media/muxers/memory_webm_muxer_delegate.h"
 #include "media/muxers/mp4_muxer.h"
@@ -1042,19 +1041,6 @@ void MediaRecorderHandler::OnAudioEncodingError(
   DCHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
   recorder_->OnError(DOMExceptionCode::kEncodingError,
                      String(media::EncoderStatusCodeToString(error_status)));
-}
-
-std::unique_ptr<media::VideoEncoderMetricsProvider>
-MediaRecorderHandler::CreateVideoEncoderMetricsProvider() {
-  DCHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
-  mojo::PendingRemote<media::mojom::VideoEncoderMetricsProvider>
-      video_encoder_metrics_provider;
-  recorder_->DomWindow()->GetFrame()->GetBrowserInterfaceBroker().GetInterface(
-      video_encoder_metrics_provider.InitWithNewPipeAndPassReceiver());
-  return base::MakeRefCounted<media::MojoVideoEncoderMetricsProviderFactory>(
-             media::mojom::VideoEncoderUseCase::kMediaRecorder,
-             std::move(video_encoder_metrics_provider))
-      ->CreateVideoEncoderMetricsProvider();
 }
 
 void MediaRecorderHandler::WriteData(base::span<const uint8_t> data) {

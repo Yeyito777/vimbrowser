@@ -22,11 +22,11 @@
 #include "cc/paint/skia_paint_canvas.h"
 #include "media/base/async_destroy_video_encoder.h"
 #include "media/base/decoder_buffer.h"
+#include "media/base/encoder_status.h"
 #include "media/base/media_switches.h"
 #include "media/base/media_util.h"
 #include "media/base/supported_types.h"
 #include "media/base/video_codecs.h"
-#include "media/base/video_encoder_metrics_provider.h"
 #include "media/base/video_frame.h"
 #include "media/base/video_util.h"
 #include "media/media_buildflags.h"
@@ -445,10 +445,8 @@ VideoTrackRecorderImpl::Encoder::~Encoder() = default;
 
 void VideoTrackRecorderImpl::Encoder::InitializeEncoder(
     KeyFrameRequestProcessor::Configuration key_frame_config,
-    std::unique_ptr<media::VideoEncoderMetricsProvider> metrics_provider,
     size_t frame_buffer_pool_limit) {
   key_frame_processor_.UpdateConfig(key_frame_config);
-  metrics_provider_ = std::move(metrics_provider);
   frame_buffer_pool_limit_ = frame_buffer_pool_limit;
   Initialize();
 }
@@ -1012,14 +1010,8 @@ void VideoTrackRecorderImpl::InitializeEncoder(
                           create_vea_encoder);
   CHECK(encoder_);
 
-  auto metrics_provider =
-      callback_interface()->Get()
-          ? callback_interface()->Get()->CreateVideoEncoderMetricsProvider()
-          : nullptr;
-
   encoder_.AsyncCall(&Encoder::InitializeEncoder)
-      .WithArgs(key_frame_config_, std::move(metrics_provider),
-                frame_buffer_pool_limit_);
+      .WithArgs(key_frame_config_, frame_buffer_pool_limit_);
   if (should_pause_encoder_on_initialization_) {
     encoder_.AsyncCall(&Encoder::SetPaused).WithArgs(true);
   }

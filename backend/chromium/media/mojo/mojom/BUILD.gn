@@ -640,7 +640,6 @@ mojom("video_encode") {
   sources = [
     "video_encode_accelerator.mojom",
     "video_encoder_info.mojom",
-    "video_encoder_metrics_provider.mojom",
   ]
 
   public_deps = [

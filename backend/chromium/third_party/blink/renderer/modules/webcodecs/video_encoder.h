@@ -25,7 +25,6 @@
 
 namespace media {
 class GpuVideoAcceleratorFactories;
-class VideoEncoderMetricsProvider;
 class VideoEncoder;
 struct VideoEncoderOutput;
 }  // namespace media
@@ -103,9 +102,6 @@ class MODULES_EXPORT VideoEncoder : public EncoderBase<VideoEncoderTraits> {
                    const media::EncoderStatus& status,
                    bool is_error_message_from_software_codec);
 
-  std::unique_ptr<media::VideoEncoderMetricsProvider> encoder_metrics_provider_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-
  protected:
   using Base = EncoderBase<VideoEncoderTraits>;
   using ParsedConfig = VideoEncoderTraits::ParsedConfig;
@@ -132,7 +128,6 @@ class MODULES_EXPORT VideoEncoder : public EncoderBase<VideoEncoderTraits> {
                       scoped_refptr<media::VideoFrame> result_frame);
   static media::EncoderStatus::Or<std::unique_ptr<media::VideoEncoder>>
   CreateSoftwareVideoEncoder(VideoEncoder* self,
-                             bool fallback,
                              media::VideoCodec codec);
 
   ParsedConfig* OnNewConfigure(const VideoEncoderConfig*,
@@ -145,8 +140,6 @@ class MODULES_EXPORT VideoEncoder : public EncoderBase<VideoEncoderTraits> {
   CreateMediaVideoEncoder(const ParsedConfig& config,
                           media::GpuVideoAcceleratorFactories* gpu_factories,
                           bool& is_platform_encoder);
-  virtual std::unique_ptr<media::VideoEncoderMetricsProvider>
-  CreateVideoEncoderMetricsProvider() const;
 
   void ContinueConfigureWithGpuFactories(
       Request* request,
