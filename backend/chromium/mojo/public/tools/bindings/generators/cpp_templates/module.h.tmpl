@@ -108,6 +108,13 @@
 {%- endif %}
 {%- endfor %}
 
+{%- if interfaces %}
+
+namespace mojo::internal {
+struct InterfaceInfo;
+}
+{%- endif %}
+
 {{namespace_begin(namespaces_as_array, variant)}}
 
 {%- set module_prefix = "%s"|format(namespaces_as_array|join(".")) %}
@@ -125,16 +132,6 @@
 {#--- Interface Stubs -#}
 {%  for interface in interfaces %}
 {%    include "interface_stub_declaration.tmpl" %}
-{%- endfor %}
-
-{#--- Interface Request Validators -#}
-{%  for interface in interfaces %}
-{%    include "interface_request_validator_declaration.tmpl" %}
-{%- endfor %}
-
-{#--- Interface Response Validators -#}
-{%  for interface in interfaces if interface|has_callbacks %}
-{%    include "interface_response_validator_declaration.tmpl" %}
 {%- endfor %}
 
 {#--- NOTE: Unions and non-inlined structs may have pointers to inlined structs,

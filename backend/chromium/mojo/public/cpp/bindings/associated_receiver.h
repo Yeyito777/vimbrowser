@@ -20,8 +20,7 @@
 #include "base/task/sequenced_task_runner.h"
 #include "mojo/public/cpp/bindings/connection_error_callback.h"
 #include "mojo/public/cpp/bindings/interface_endpoint_client.h"
-#include "mojo/public/cpp/bindings/lib/sync_method_traits.h"
-#include "mojo/public/cpp/bindings/message_metadata_helpers.h"
+#include "mojo/public/cpp/bindings/lib/generated_code_util.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
 #include "mojo/public/cpp/bindings/raw_ptr_impl_ref_traits.h"
@@ -70,13 +69,8 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) AssociatedReceiverBase {
   // TODO(dcheng): should probably document this thing.
   void BindImpl(ScopedInterfaceEndpointHandle handle,
                 MessageReceiverWithResponderStatus* receiver,
-                std::unique_ptr<MessageReceiver> payload_validator,
-                base::span<const uint32_t> sync_method_ordinals,
-                scoped_refptr<base::SequencedTaskRunner> runner,
-                uint32_t interface_version,
-                const char* interface_name,
-                MessageToMethodInfoCallback method_info_callback,
-                MessageToMethodNameCallback method_name_callback);
+                const InterfaceInfo& interface_info,
+                scoped_refptr<base::SequencedTaskRunner> runner);
 
   std::unique_ptr<InterfaceEndpointClient> endpoint_client_;
 };
@@ -222,11 +216,8 @@ class AssociatedReceiver : public internal::AssociatedReceiverBase {
       return;
     }
 
-    BindImpl(pending_receiver.PassHandle(), &stub_,
-             base::WrapUnique(new typename Interface::RequestValidator_()),
-             internal::SyncMethodTraits<Interface>::GetOrdinals(),
-             std::move(task_runner), Interface::Version_, Interface::Name_,
-             Interface::MessageToMethodInfo_, Interface::MessageToMethodName_);
+    BindImpl(pending_receiver.PassHandle(), &stub_, Interface::Info_,
+             std::move(task_runner));
   }
 
   // Binds this AssociatedReceiver with the returned PendingAssociatedRemote

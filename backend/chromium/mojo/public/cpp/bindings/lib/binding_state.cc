@@ -108,36 +108,28 @@ scoped_refptr<internal::MultiplexRouter> BindingStateBase::RouterForTesting() {
 void BindingStateBase::BindInternal(
     PendingReceiverState* receiver_state,
     scoped_refptr<base::SequencedTaskRunner> runner,
-    const char* interface_name,
-    std::unique_ptr<MessageReceiver> request_validator,
-    bool passes_associated_kinds,
-    base::span<const uint32_t> sync_method_ordinals,
-    MessageReceiverWithResponderStatus* stub,
-    uint32_t interface_version,
-    MessageToMethodInfoCallback method_info_callback,
-    MessageToMethodNameCallback method_name_callback) {
+    const InterfaceInfo& interface_info,
+    MessageReceiverWithResponderStatus* stub) {
   DCHECK(!is_bound()) << "Attempting to bind interface that is already bound: "
-                      << interface_name;
+                      << interface_info.name;
 
   auto sequenced_runner =
       GetTaskRunnerToUseFromUserProvidedTaskRunner(std::move(runner));
 
   MultiplexRouter::Config config =
-      passes_associated_kinds
+      interface_info.passes_associated_kinds
           ? MultiplexRouter::MULTI_INTERFACE
-          : (!sync_method_ordinals.empty()
+          : (!interface_info.sync_method_ordinals.empty()
                  ? MultiplexRouter::SINGLE_INTERFACE_WITH_SYNC_METHODS
                  : MultiplexRouter::SINGLE_INTERFACE);
   router_ = MultiplexRouter::CreateAndStartReceiving(
       std::move(receiver_state->pipe), config, false, sequenced_runner,
-      interface_name);
+      interface_info.name);
   router_->SetConnectionGroup(std::move(receiver_state->connection_group));
 
   endpoint_client_ = std::make_unique<InterfaceEndpointClient>(
       router_->CreateLocalEndpointHandle(kPrimaryInterfaceId), stub,
-      std::move(request_validator), sync_method_ordinals,
-      std::move(sequenced_runner), interface_version, interface_name,
-      method_info_callback, method_name_callback);
+      interface_info, std::move(sequenced_runner));
   endpoint_client_->SetIdleTrackingEnabledCallback(
       base::BindOnce(&MultiplexRouter::SetConnectionGroup, router_));
 

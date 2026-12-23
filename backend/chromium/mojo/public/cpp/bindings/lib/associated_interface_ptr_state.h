@@ -83,11 +83,8 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) AssociatedInterfacePtrStateBase {
   void Swap(AssociatedInterfacePtrStateBase* other);
   void Bind(ScopedInterfaceEndpointHandle handle,
             uint32_t version,
-            std::unique_ptr<MessageReceiver> validator,
-            scoped_refptr<base::SequencedTaskRunner> runner,
-            const char* interface_name,
-            MessageToMethodInfoCallback method_info_callback,
-            MessageToMethodNameCallback method_name_callback);
+            const InterfaceInfo& interface_info,
+            scoped_refptr<base::SequencedTaskRunner> runner);
   ScopedInterfaceEndpointHandle PassHandle();
 
   InterfaceEndpointClient* endpoint_client() { return endpoint_client_.get(); }
@@ -124,11 +121,8 @@ class AssociatedInterfacePtrState : public AssociatedInterfacePtrStateBase {
   void Bind(AssociatedInterfacePtrInfo<Interface> info,
             scoped_refptr<base::SequencedTaskRunner> runner) {
     DCHECK(!proxy_);
-    AssociatedInterfacePtrStateBase::Bind(
-        info.PassHandle(), info.version(),
-        std::make_unique<typename Interface::ResponseValidator_>(),
-        std::move(runner), Interface::Name_, Interface::MessageToMethodInfo_,
-        Interface::MessageToMethodName_);
+    AssociatedInterfacePtrStateBase::Bind(info.PassHandle(), info.version(),
+                                          Interface::Info_, std::move(runner));
     proxy_ = std::make_unique<Proxy>(endpoint_client());
   }
 

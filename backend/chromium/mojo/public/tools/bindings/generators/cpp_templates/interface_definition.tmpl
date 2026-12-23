@@ -174,7 +174,7 @@ bool {{class_name}}::{{method.name}}({{interface_macros.declare_sync_method_para
 {%-   endif %}
 {%- endfor %}
 
-{#--- ForwardToCallback definition #}
+{#--- Response receivers #}
 {%- for method in interface.methods -%}
 {%-   if method.response_parameters != None %}
 {%-     if method.sync %}
@@ -215,21 +215,9 @@ class {{class_name}}_{{method.name}}_HandleSyncResponse
 };
 {%-   endif %}
 
-class {{class_name}}_{{method.name}}_ForwardToCallback
-    : public mojo::MessageReceiver {
- public:
-  {{class_name}}_{{method.name}}_ForwardToCallback(
-      {{class_name}}::{{method.name}}Callback callback
-      ) : callback_(std::move(callback)) {
-  }
-
-  {{class_name}}_{{method.name}}_ForwardToCallback(const {{class_name}}_{{method.name}}_ForwardToCallback&) = delete;
-  {{class_name}}_{{method.name}}_ForwardToCallback& operator=(const {{class_name}}_{{method.name}}_ForwardToCallback&) = delete;
-
-  bool Accept(mojo::Message* message) override;
- private:
-  {{class_name}}::{{method.name}}Callback callback_;
-};
+static bool {{class_name}}_{{method.name}}_DispatchResponse(
+    mojo::Message* message,
+    {{class_name}}::{{method.name}}Callback& callback);
 {%-   endif %}
 {%- endfor %}
 
@@ -356,8 +344,10 @@ void {{proxy_name}}::{{method.name}}(
 
 {%- if method.response_parameters != None %}
   std::unique_ptr<mojo::MessageReceiver> responder(
-      new {{class_name}}_{{method.name}}_ForwardToCallback(
-          std::move(callback)));
+      new ::mojo::internal::ResponseDispatcher<
+          {{class_name}}::{{method.name}}Callback>(
+              &{{class_name}}_{{method.name}}_DispatchResponse,
+              std::move(callback)));
   ::mojo::internal::SendMojoMessage(*receiver_, message, std::move(responder));
 {%- else %}
   // This return value may be ignored as false implies the Connector has
@@ -367,7 +357,7 @@ void {{proxy_name}}::{{method.name}}(
 }
 {%- endfor %}
 
-{#--- ProxyToResponder definition #}
+{#--- Replies #}
 {%- for method in interface.methods -%}
 {%-   if method.response_parameters != None %}
 {%-     set message_name =
@@ -377,77 +367,9 @@ void {{proxy_name}}::{{method.name}}(
             "%s.%s response"|format(interface.name, method.name) %}
 {%-     set response_message_typename =
             "%s_%s_Response_Message"|format(interface.name, method.name) %}
-class {{class_name}}_{{method.name}}_ProxyToResponder : public ::mojo::internal::ProxyToResponder {
- public:
-{%-      if method.result_response != None -%}
-{%        set response_type = method.response_parameters[0].kind %}
-  static {{class_name}}::{{method.name}}Callback CreateCallback(
-      ::mojo::Message& message,
-      std::unique_ptr<mojo::MessageReceiverWithStatus> responder) {
-    std::unique_ptr<{{class_name}}_{{method.name}}_ProxyToResponder> proxy(
-        new {{class_name}}_{{method.name}}_ProxyToResponder(
-            message, std::move(responder)));
-    return base::BindOnce(&Transform)
-      .Then(base::BindOnce(&{{class_name}}_{{method.name}}_ProxyToResponder::Run,
-                          std::move(proxy)));
-  }
-
-  static {{response_type|cpp_wrapper_call_type}} Transform({{interface_macros.result_response_to_expected(method.result_response)}} in) {
-    return in.has_value() ? {{response_type|get_qualified_name_for_kind}}::NewSuccess(std::move(in.value())) :
-                            {{response_type|get_qualified_name_for_kind}}::NewFailure(std::move(in.error()));
-  }
-
-{%      else %}
-  static {{class_name}}::{{method.name}}Callback CreateCallback(
-      ::mojo::Message& message,
-      std::unique_ptr<mojo::MessageReceiverWithStatus> responder) {
-    std::unique_ptr<{{class_name}}_{{method.name}}_ProxyToResponder> proxy(
-        new {{class_name}}_{{method.name}}_ProxyToResponder(
-            message, std::move(responder)));
-    return base::BindOnce(&{{class_name}}_{{method.name}}_ProxyToResponder::Run,
-                          std::move(proxy));
-  }
-{%-      endif %}
-
-  ~{{class_name}}_{{method.name}}_ProxyToResponder() {
-#if DCHECK_IS_ON()
-    if (responder_) {
-      // If we're being destroyed without being run, we want to ensure the
-      // binding endpoint has been closed. This checks for that asynchronously.
-      // We pass a bound generated callback to handle the response so that any
-      // resulting DCHECK stack will have useful interface type information.
-      // Instantiate a ScopedFizzleBlockShutdownTasks to allow this request to
-      // fizzle if this happens after shutdown and the endpoint is bound to a
-      // BLOCK_SHUTDOWN sequence.
-      base::ThreadPoolInstance::ScopedFizzleBlockShutdownTasks fizzler;
-      responder_->IsConnectedAsync(base::BindOnce(&OnIsConnectedComplete));
-    }
-#endif
-  }
-
- private:
-  {{class_name}}_{{method.name}}_ProxyToResponder(
-      ::mojo::Message& message,
-      std::unique_ptr<mojo::MessageReceiverWithStatus> responder)
-      : ::mojo::internal::ProxyToResponder(message, std::move(responder)) {
-  }
-
-#if DCHECK_IS_ON()
-  static void OnIsConnectedComplete(bool connected) {
-    DCHECK(!connected)
-        << "{{class_name}}::{{method.name}}Callback was destroyed without "
-        << "first either being run or its corresponding binding being closed. "
-        << "It is an error to drop response callbacks which still correspond "
-        << "to an open interface pipe.";
-  }
-#endif
-
-  void Run(
-      {{interface_macros.declare_params("in_", method.response_parameters)}});
-};
-
-bool {{class_name}}_{{method.name}}_ForwardToCallback::Accept(
-    mojo::Message* message) {
+static bool {{class_name}}_{{method.name}}_DispatchResponse(
+    mojo::Message* message,
+    {{class_name}}::{{method.name}}Callback& callback) {
   DCHECK(message->is_serialized());
   internal::{{class_name}}_{{method.name}}_ResponseParams_Data* params =
       reinterpret_cast<
@@ -456,22 +378,25 @@ bool {{class_name}}_{{method.name}}_ForwardToCallback::Accept(
 
 {%-     set desc = class_name~"::"~method.name~" response" %}
   {{alloc_params(method.response_param_struct, "params", "message", method.sequential_ordinal, "true")}}
-  if (!callback_.is_null()) {
+  if (!callback.is_null()) {
 {%-     if method.result_response != None %}
     if (p_result->is_success()) {
-      std::move(callback_).Run(base::ok(std::move(p_result->get_success())));
+      std::move(callback).Run(base::ok(std::move(p_result->get_success())));
     } else {
-      std::move(callback_).Run(base::unexpected(std::move(p_result->get_failure())));
+      std::move(callback).Run(base::unexpected(std::move(p_result->get_failure())));
     }
 {%-     else %}
-    std::move(callback_).Run({{pass_params(method.response_parameters)}});
+    std::move(callback).Run({{pass_params(method.response_parameters)}});
 {%-     endif %}
   }
   return true;
 }
 
-void {{class_name}}_{{method.name}}_ProxyToResponder::Run(
-    {{interface_macros.declare_params("in_", method.response_parameters)}}) {
+static void {{class_name}}_{{method.name}}_SendResponse(
+    ::mojo::internal::ProxyToResponder responder
+{%-     if method.response_parameters %},
+    {{interface_macros.declare_params("in_", method.response_parameters)}}
+{%-     endif %}) {
 #if BUILDFLAG(MOJO_TRACE_ENABLED)
 {%-     set event_name = "Send reply %s::%s::%s"
                % (namespace_as_string, class_name, method.name) %}
@@ -481,7 +406,7 @@ void {{class_name}}_{{method.name}}_ProxyToResponder::Run(
                                  parameter_group="async_response_parameters",
                                  dereference_parameters=False)}}
 #endif
-{{interface_macros.build_message_flags(True, "is_sync_", "true", "false",
+{{interface_macros.build_message_flags(True, "responder.is_sync()", "true", "false",
                                        "false", "kFlags")}}
 {{interface_macros.build_serialized_message(
     message_name, method, "in_%s", response_params_struct,
@@ -492,17 +417,21 @@ void {{class_name}}_{{method.name}}_ProxyToResponder::Run(
   message.set_method_name("{{method.name}}");
 #endif
 
-  message.set_request_id(request_id_);
-  message.set_trace_nonce(trace_nonce_);
-  ::mojo::internal::SendMojoMessage(*responder_, message);
-  // SendMojoMessage() fails silently if the responder connection is closed,
-  // or if the message is malformed.
-  //
-  // TODO(darin): If Accept() returns false due to a malformed message, that
-  // may be good reason to close the connection. However, we don't have a
-  // way to do that from here. We should add a way.
-  responder_ = nullptr;
+  responder.Send(message);
 }
+{%-     if method.result_response != None %}
+{%-       set response_type = method.response_parameters[0].kind %}
+
+static void {{class_name}}_{{method.name}}_SendResult(
+    ::mojo::internal::ProxyToResponder responder,
+    {{interface_macros.result_response_to_expected(method.result_response)}} in) {
+  {{class_name}}_{{method.name}}_SendResponse(
+      std::move(responder),
+      in.has_value()
+          ? {{response_type|get_qualified_name_for_kind}}::NewSuccess(std::move(in.value()))
+          : {{response_type|get_qualified_name_for_kind}}::NewFailure(std::move(in.error())));
+}
+{%-     endif %}
 {%-   endif -%}
 
 {%-   if method.sync %}
@@ -597,9 +526,15 @@ bool {{class_name}}StubDispatch::AcceptWithResponder(
 {%-       set desc = class_name~"::"~method.name %}
       {{alloc_params(method.param_struct, "params", "message", method.sequential_ordinal, "false")|
           indent(4)}}
-      auto callback =
-          {{class_name}}_{{method.name}}_ProxyToResponder::CreateCallback(
-              *message, std::move(responder));
+      {{class_name}}::{{method.name}}Callback callback = base::BindOnce(
+{%-       if method.result_response != None %}
+          &{{class_name}}_{{method.name}}_SendResult,
+{%-       else %}
+          &{{class_name}}_{{method.name}}_SendResponse,
+{%-       endif %}
+          ::mojo::internal::ProxyToResponder(
+              *message, std::move(responder),
+              "{{class_name}}::{{method.name}}Callback"));
       // A null |impl| means no implementation was bound.
       DCHECK(impl);
       impl->{{method.name}}(
@@ -628,7 +563,7 @@ namespace {
 
 {#--- Table of validation functions (packed or sparse) ---#}
 {% if interface.methods and (interface | has_packed_method_ordinals) %}
-static const mojo::internal::GenericValidationInfo k{{class_name}}ValidationInfo[] = {
+static constexpr mojo::internal::GenericValidationInfo k{{class_name}}ValidationInfo[] = {
 {%-   for i in range(interface.methods | map(attribute='ordinal') | max + 1) -%}
 {%-     set method = (interface.methods | selectattr('ordinal', 'equalto', i) | list)[0] %}
 {%-     if method %}
@@ -644,7 +579,7 @@ static const mojo::internal::GenericValidationInfo k{{class_name}}ValidationInfo
 {%-   endfor %}
 };
 {%- elif interface.methods %}
-static const std::pair<uint32_t, mojo::internal::GenericValidationInfo> k{{class_name}}ValidationInfo[] = {
+static constexpr std::pair<uint32_t, mojo::internal::GenericValidationInfo> k{{class_name}}ValidationInfo[] = {
 {%-   for method in interface.methods %}
     {std::to_underlying(messages::{{class_name}}::k{{method.name}}),
      { {{request_validator(class_name, method)}},
@@ -657,40 +592,28 @@ static const std::pair<uint32_t, mojo::internal::GenericValidationInfo> k{{class
 };
 {%- endif %}
 
-{#--- Request validator definitions #}
-
-bool {{class_name}}RequestValidator::Accept(mojo::Message* message) {
-{%- if not interface.methods %}
-  return mojo::internal::ValidateRequestGeneric(
-    message,
-    {{qualified_class_name}}::Name_,
-    {});
-{%- elif interface | has_packed_method_ordinals %}
-  return mojo::internal::ValidateRequestGenericPacked(
-    message,
-    {{qualified_class_name}}::Name_,
-    k{{class_name}}ValidationInfo);
-{%- else %}
-  return mojo::internal::ValidateRequestGeneric(
-    message,
-    {{qualified_class_name}}::Name_,
-    k{{class_name}}ValidationInfo);
+{%- set sync_method_ordinals = interface|get_sync_method_ordinals %}
+{%- if sync_method_ordinals %}
+static constexpr uint32_t k{{class_name}}SyncMethodOrdinals[] = {
+    {{sync_method_ordinals|sort|join(', \n')|indent(4)}}
+};
 {%- endif %}
-}
 
-{#--- Response validator definitions #}
-{% if interface|has_callbacks %}
-bool {{class_name}}ResponseValidator::Accept(mojo::Message* message) {
-{%-  if interface | has_packed_method_ordinals %}
-  return mojo::internal::ValidateResponseGenericPacked(
-    message,
-    {{qualified_class_name}}::Name_,
-    k{{class_name}}ValidationInfo);
-{%-  else %}
-  return mojo::internal::ValidateResponseGeneric(
-    message,
-    {{qualified_class_name}}::Name_,
-    k{{class_name}}ValidationInfo);
-{%   endif %}
-}
-{%- endif -%}
+{#--- Interface descriptor #}
+constinit const mojo::internal::InterfaceInfo {{class_name}}::Info_ = {
+    .name = {{class_name}}::Name_,
+    .method_info = &{{class_name}}::MessageToMethodInfo_,
+    .method_name = &{{class_name}}::MessageToMethodName_,
+{%- if interface.methods and (interface | has_packed_method_ordinals) %}
+    .packed_methods = k{{class_name}}ValidationInfo,
+{%- elif interface.methods %}
+    .sparse_methods = k{{class_name}}ValidationInfo,
+{%- endif %}
+{%- if sync_method_ordinals %}
+    .sync_method_ordinals = k{{class_name}}SyncMethodOrdinals,
+{%- endif %}
+    .version = {{class_name}}::Version_,
+    .has_callbacks = {{"true" if interface|has_callbacks else "false"}},
+    .passes_associated_kinds = {{"true" if interface|passes_associated_kinds else "false"}},
+    .has_uninterruptable_methods = {{"true" if interface|has_uninterruptable_methods else "false"}},
+};

@@ -20,7 +20,6 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
-#include "base/memory/raw_span.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
@@ -33,9 +32,8 @@
 #include "mojo/public/cpp/bindings/disconnect_reason.h"
 #include "mojo/public/cpp/bindings/lib/control_message_handler.h"
 #include "mojo/public/cpp/bindings/lib/control_message_proxy.h"
+#include "mojo/public/cpp/bindings/lib/generated_code_util.h"
 #include "mojo/public/cpp/bindings/message.h"
-#include "mojo/public/cpp/bindings/message_dispatcher.h"
-#include "mojo/public/cpp/bindings/message_metadata_helpers.h"
 #include "mojo/public/cpp/bindings/scoped_interface_endpoint_handle.h"
 #include "mojo/public/cpp/bindings/thread_safe_proxy.h"
 
@@ -54,16 +52,12 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   // `task_runner`. This does not need to run tasks on the same sequence that
   // called the constructor.
   //
-  // `receiver` may be null, but if non-null it must outlive this object.
+  // `receiver` is the implementation's stub and must outlive this object. It is
+  // null on the calling side, which only receives responses.
   InterfaceEndpointClient(ScopedInterfaceEndpointHandle handle,
                           MessageReceiverWithResponderStatus* receiver,
-                          std::unique_ptr<MessageReceiver> payload_validator,
-                          base::span<const uint32_t> sync_method_ordinals,
-                          scoped_refptr<base::SequencedTaskRunner> task_runner,
-                          uint32_t interface_version,
-                          const char* interface_name,
-                          MessageToMethodInfoCallback method_info_callback,
-                          MessageToMethodNameCallback method_name_callback);
+                          const internal::InterfaceInfo& interface_info,
+                          scoped_refptr<base::SequencedTaskRunner> task_runner);
 
   InterfaceEndpointClient(const InterfaceEndpointClient&) = delete;
   InterfaceEndpointClient& operator=(const InterfaceEndpointClient&) = delete;
@@ -185,13 +179,7 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   void MaybeStartIdleTimer();
   void MaybeSendNotifyIdle();
 
-  const char* interface_name() const { return interface_name_; }
-  MessageToMethodInfoCallback method_info_callback() const {
-    return method_info_callback_;
-  }
-  MessageToMethodNameCallback method_name_callback() const {
-    return method_name_callback_;
-  }
+  const char* interface_name() const { return interface_info_.name; }
 
 #if DCHECK_IS_ON()
   void SetNextCallLocation(const base::Location& location) {
@@ -214,7 +202,8 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   void ForgetAsyncRequest(uint64_t request_id);
 
   base::span<const uint32_t> sync_method_ordinals() const {
-    return sync_method_ordinals_;
+    return incoming_receiver_ ? interface_info_.sync_method_ordinals
+                              : base::span<const uint32_t>();
   }
 
   // If adding a new call to this function, be sure to update the list of
@@ -229,35 +218,17 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
                         bool exclusive,
                         MessageReceiver& responder);
 
-  // Used as the sink for |payload_validator_| and forwards messages to
-  // HandleValidatedMessage().
-  class HandleIncomingMessageThunk : public MessageReceiver {
-   public:
-    explicit HandleIncomingMessageThunk(InterfaceEndpointClient* owner);
-
-    HandleIncomingMessageThunk(const HandleIncomingMessageThunk&) = delete;
-    HandleIncomingMessageThunk& operator=(const HandleIncomingMessageThunk&) =
-        delete;
-
-    ~HandleIncomingMessageThunk() override;
-
-    // MessageReceiver implementation:
-    bool Accept(Message* message) override;
-
-   private:
-    // RAW_PTR_EXCLUSION: Performance reasons (based on analysis of
-    // speedometer3).
-    RAW_PTR_EXCLUSION InterfaceEndpointClient* const owner_ = nullptr;
-  };
-
   void InitControllerIfNecessary();
 
   void OnAssociationEvent(
       ScopedInterfaceEndpointHandle::AssociationEvent event);
 
+  // Validates, filters and dispatches a message. May delete `this`.
+  bool DispatchMessage(Message* message);
   bool HandleValidatedMessage(Message* message);
 
-  const base::raw_span<const uint32_t> sync_method_ordinals_;
+  // Has static storage duration.
+  RAW_PTR_EXCLUSION const internal::InterfaceInfo& interface_info_;
 
   // The callback to invoke when our peer endpoint sends us NotifyIdle and we
   // have no outstanding unacked messages. If null, no callback has been set and
@@ -289,8 +260,7 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
   // profiler data).
   RAW_PTR_EXCLUSION MessageReceiverWithResponderStatus* const
       incoming_receiver_ = nullptr;
-  HandleIncomingMessageThunk thunk_{this};
-  MessageDispatcher dispatcher_;
+  std::unique_ptr<MessageFilter> filter_;
 
   // The owner sequence allocates this once, before registering the first
   // external sync waiter with the router. Only the router's cancellation
@@ -311,9 +281,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
 
   internal::ControlMessageProxy control_message_proxy_{this};
   internal::ControlMessageHandler control_message_handler_;
-  const char* const interface_name_;
-  const MessageToMethodInfoCallback method_info_callback_;
-  const MessageToMethodNameCallback method_name_callback_;
 
 #if DCHECK_IS_ON()
   // The code location of the the most recent call into a method on this

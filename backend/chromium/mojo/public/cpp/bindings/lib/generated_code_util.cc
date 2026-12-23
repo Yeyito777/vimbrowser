@@ -4,6 +4,8 @@
 
 #include "mojo/public/cpp/bindings/lib/generated_code_util.h"
 
+#include "base/trace_event/trace_event.h"
+#include "base/trace_event/typed_macros.h"
 #include "mojo/public/cpp/bindings/lib/control_message_handler.h"
 #include "mojo/public/cpp/bindings/lib/validation_context.h"
 #include "mojo/public/cpp/bindings/lib/validation_util.h"
@@ -14,39 +16,30 @@ namespace internal {
 
 namespace {
 
-GenericValidationInfo FindGenericValidationInfo(
-    uint32_t name,
-    base::span<const std::pair<uint32_t, GenericValidationInfo>> info) {
-  for (const auto& pair : info) {
-    if (pair.first == name) {
-      return pair.second;
+GenericValidationInfo FindMethod(const InterfaceInfo& info, uint32_t name) {
+  if (name < info.packed_methods.size()) {
+    return info.packed_methods[name];
+  }
+  for (const auto& [ordinal, method] : info.sparse_methods) {
+    if (ordinal == name) {
+      return method;
     }
   }
   return {nullptr, nullptr};
 }
 
-GenericValidationInfo FindGenericValidationInfo(
-    uint32_t name,
-    base::span<const GenericValidationInfo> info) {
-  if (name >= info.size()) {
-    return {nullptr, nullptr};
-  }
-  return info[name];
-}
+}  // namespace
 
-template <typename T>
-bool ValidateRequestGenericT(Message* message,
-                             const char* class_name,
-                             base::span<const T> info) {
+bool ValidateRequest(const InterfaceInfo& info, Message* message) {
   if (!message->is_serialized() ||
       ControlMessageHandler::IsControlMessage(message)) {
     return true;
   }
 
-  ValidationContext validation_context(message, class_name,
+  ValidationContext validation_context(message, info.name,
                                        ValidationContext::kRequestValidator);
 
-  auto entry = FindGenericValidationInfo(message->header()->name, info);
+  const auto entry = FindMethod(info, message->header()->name);
   if (!entry.request_validator) {
     ReportValidationError(&validation_context,
                           VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD);
@@ -65,23 +58,26 @@ bool ValidateRequestGenericT(Message* message,
   return entry.request_validator(message->payload(), &validation_context);
 }
 
-template <typename T>
-bool ValidateResponseGenericT(Message* message,
-                              const char* class_name,
-                              base::span<const T> info) {
+bool ValidateResponse(const InterfaceInfo& info, Message* message) {
+  if (!info.has_callbacks) {
+    TRACE_EVENT(TRACE_DISABLED_BY_DEFAULT("mojom"),
+                "PassThroughFilter::Accept");
+    return true;
+  }
+
   if (!message->is_serialized() ||
       ControlMessageHandler::IsControlMessage(message)) {
     return true;
   }
 
-  ValidationContext validation_context(message, class_name,
+  ValidationContext validation_context(message, info.name,
                                        ValidationContext::kResponseValidator);
 
   if (!ValidateMessageIsResponse(message, &validation_context)) {
     return false;
   }
 
-  auto entry = FindGenericValidationInfo(message->header()->name, info);
+  const auto entry = FindMethod(info, message->header()->name);
   if (!entry.response_validator) {
     ReportValidationError(&validation_context,
                           VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD);
@@ -89,36 +85,6 @@ bool ValidateResponseGenericT(Message* message,
   }
 
   return entry.response_validator(message->payload(), &validation_context);
-}
-
-}  // namespace
-
-bool ValidateRequestGeneric(
-    Message* message,
-    const char* class_name,
-    base::span<const std::pair<uint32_t, GenericValidationInfo>> info) {
-  return ValidateRequestGenericT(message, class_name, info);
-}
-
-bool ValidateRequestGenericPacked(
-    Message* message,
-    const char* class_name,
-    base::span<const GenericValidationInfo> info) {
-  return ValidateRequestGenericT(message, class_name, info);
-}
-
-bool ValidateResponseGeneric(
-    Message* message,
-    const char* class_name,
-    base::span<const std::pair<uint32_t, GenericValidationInfo>> info) {
-  return ValidateResponseGenericT(message, class_name, info);
-}
-
-bool ValidateResponseGenericPacked(
-    Message* message,
-    const char* class_name,
-    base::span<const GenericValidationInfo> info) {
-  return ValidateResponseGenericT(message, class_name, info);
 }
 
 }  // namespace internal

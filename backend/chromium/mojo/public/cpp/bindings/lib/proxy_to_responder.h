@@ -9,6 +9,7 @@
 #include <memory>
 
 #include "base/component_export.h"
+#include "base/dcheck_is_on.h"
 
 namespace mojo {
 
@@ -17,20 +18,35 @@ class MessageReceiverWithStatus;
 
 namespace internal {
 
+// Owns the reply path of a request which expects a response. Generated code
+// binds this by value into the callback handed to the implementation. Dropping
+// it without calling Send() closes the pipe, so that the caller knows to stop
+// waiting for a reply.
 class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) ProxyToResponder {
  public:
+  // `callback_name` must have static storage duration. It names the callback
+  // type in the DCHECK for replies dropped while still connected.
   ProxyToResponder(const Message& message,
-                   std::unique_ptr<MessageReceiverWithStatus> responder);
+                   std::unique_ptr<MessageReceiverWithStatus> responder,
+                   const char* callback_name);
+  ProxyToResponder(ProxyToResponder&& other);
+  ProxyToResponder& operator=(ProxyToResponder&&) = delete;
   ~ProxyToResponder();
 
-  ProxyToResponder(const ProxyToResponder&) = delete;
-  ProxyToResponder& operator=(const ProxyToResponder&) = delete;
+  bool is_sync() const { return is_sync_; }
 
- protected:
+  // Completes `message` as the response to the original request, sends it, and
+  // releases the responder.
+  void Send(Message& message);
+
+ private:
+  std::unique_ptr<MessageReceiverWithStatus> responder_;
   uint64_t request_id_;
   uint32_t trace_nonce_;
   bool is_sync_;
-  std::unique_ptr<MessageReceiverWithStatus> responder_;
+#if DCHECK_IS_ON()
+  const char* callback_name_;
+#endif
 };
 
 }  // namespace internal

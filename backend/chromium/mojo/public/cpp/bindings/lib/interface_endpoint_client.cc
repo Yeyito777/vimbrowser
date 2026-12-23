@@ -37,6 +37,7 @@
 #include "mojo/public/cpp/bindings/connection_group.h"
 #include "mojo/public/cpp/bindings/connection_group_ref.h"
 #include "mojo/public/cpp/bindings/interface_endpoint_controller.h"
+#include "mojo/public/cpp/bindings/lib/message_internal.h"
 #include "mojo/public/cpp/bindings/lib/task_runner_helper.h"
 #include "mojo/public/cpp/bindings/lib/validation_util.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
@@ -423,18 +424,6 @@ void InterfaceEndpointClient::set_connection_error_with_reason_and_result_handle
   error_handler_ = std::move(error_handler);
 }
 
-InterfaceEndpointClient::HandleIncomingMessageThunk::HandleIncomingMessageThunk(
-    InterfaceEndpointClient* owner)
-    : owner_(owner) {}
-
-InterfaceEndpointClient::HandleIncomingMessageThunk::
-    ~HandleIncomingMessageThunk() {}
-
-bool InterfaceEndpointClient::HandleIncomingMessageThunk::Accept(
-    Message* message) {
-  return owner_->HandleValidatedMessage(message);
-}
-
 // ----------------------------------------------------------------------------
 
 void ThreadSafeInterfaceEndpointClientProxy::SendMessageWithResponder(
@@ -527,31 +516,17 @@ struct InterfaceEndpointClient::PeerIdleTracking {
 InterfaceEndpointClient::InterfaceEndpointClient(
     ScopedInterfaceEndpointHandle handle,
     MessageReceiverWithResponderStatus* receiver,
-    std::unique_ptr<MessageReceiver> payload_validator,
-    base::span<const uint32_t> sync_method_ordinals,
-    scoped_refptr<base::SequencedTaskRunner> task_runner,
-    uint32_t interface_version,
-    const char* interface_name,
-    MessageToMethodInfoCallback method_info_callback,
-    MessageToMethodNameCallback method_name_callback)
-    : sync_method_ordinals_(sync_method_ordinals),
+    const internal::InterfaceInfo& interface_info,
+    scoped_refptr<base::SequencedTaskRunner> task_runner)
+    : interface_info_(interface_info),
       handle_(std::move(handle)),
       incoming_receiver_(receiver),
-      dispatcher_(&thunk_),
       task_runner_(std::move(task_runner)),
-      control_message_handler_(this, interface_version),
-      interface_name_(interface_name),
-      method_info_callback_(method_info_callback),
-      method_name_callback_(method_name_callback) {
-  DCHECK(interface_name_);
+      // Only the implementation side answers version queries.
+      control_message_handler_(this, receiver ? interface_info.version : 0u) {
+  DCHECK(interface_info_.name);
   DCHECK(handle_.is_valid());
   sequence_checker_.DetachFromSequence();
-
-  // TODO(yzshen): the way to use validator (or message filter in general)
-  // directly is a little awkward.
-  if (payload_validator) {
-    dispatcher_.SetValidator(std::move(payload_validator));
-  }
 
   if (handle_.pending_association()) {
     if (task_runner_->RunsTasksInCurrentSequence()) {
@@ -611,7 +586,8 @@ ScopedInterfaceEndpointHandle InterfaceEndpointClient::PassHandle() {
 }
 
 void InterfaceEndpointClient::SetFilter(std::unique_ptr<MessageFilter> filter) {
-  dispatcher_.SetFilter(std::move(filter));
+  DCHECK(!filter_);
+  filter_ = std::move(filter);
 }
 
 void InterfaceEndpointClient::RaiseError() {
@@ -690,7 +666,7 @@ bool InterfaceEndpointClient::SendMessage(Message* message,
   // message before calling |SendMessage()| below.
 #endif
 
-  message->set_heap_profiler_tag(interface_name_);
+  message->set_heap_profiler_tag(interface_info_.name);
   if (!controller_->SendMessage(message)) {
     message->NotifyPeerClosureForSerializedHandles(handle_.group_controller());
     return false;
@@ -729,7 +705,7 @@ bool InterfaceEndpointClient::SendMessageWithResponder(
   }
 
   message->set_request_id(request_id);
-  message->set_heap_profiler_tag(interface_name_);
+  message->set_heap_profiler_tag(interface_info_.name);
 
 #if DCHECK_IS_ON()
   // TODO(crbug.com/40507817): Send |next_call_location_| in a control
@@ -796,11 +772,11 @@ void InterfaceEndpointClient::WaitForSyncReply(uint64_t request_id,
 bool InterfaceEndpointClient::HandleIncomingMessage(Message* message) {
   CHECK(sequence_checker_.CalledOnValidSequence());
 
-  // Accept() may invalidate `this` and `message` so we need to copy the
+  // Dispatch may invalidate `this` and `message` so we need to copy the
   // members we need for logging in case of an error.
-  const char* interface_name = interface_name_;
+  const char* interface_name = interface_info_.name;
   uint32_t name = message->name();
-  if (!dispatcher_.Accept(message)) {
+  if (!DispatchMessage(message)) {
     LOG(ERROR) << "Message " << name << " rejected by interface "
                << interface_name;
     return false;
@@ -809,13 +785,40 @@ bool InterfaceEndpointClient::HandleIncomingMessage(Message* message) {
   return true;
 }
 
+bool InterfaceEndpointClient::DispatchMessage(Message* message) {
+  internal::MessageDispatchContext dispatch_context(message);
+
+  const bool is_valid =
+      incoming_receiver_
+          ? internal::ValidateRequest(interface_info_, message)
+          : internal::ValidateResponse(interface_info_, message);
+  if (!is_valid) {
+    return false;
+  }
+
+  if (!filter_) {
+    return HandleValidatedMessage(message);
+  }
+
+  auto weak_self = weak_ptr_factory_.GetWeakPtr();
+  if (!filter_->WillDispatch(message)) {
+    return false;
+  }
+  const bool result = HandleValidatedMessage(message);
+  if (!weak_self) {
+    return result;
+  }
+  filter_->DidDispatchOrReject(message, result);
+  return result;
+}
+
 void InterfaceEndpointClient::NotifyError(
     const std::optional<DisconnectReason>& reason,
     MojoResult error_result) {
   TRACE_EVENT("toplevel", "Closed mojo endpoint",
               [&](perfetto::EventContext& ctx) {
                 auto* info = ctx.event()->set_chrome_mojo_event_info();
-                info->set_mojo_interface_tag(interface_name_);
+                info->set_mojo_interface_tag(interface_info_.name);
               });
 
   CHECK(sequence_checker_.CalledOnValidSequence());
@@ -825,7 +828,7 @@ void InterfaceEndpointClient::NotifyError(
   }
   encountered_error_ = true;
 
-  DEBUG_ALIAS_FOR_CSTR(interface_name, interface_name_, 256);
+  DEBUG_ALIAS_FOR_CSTR(interface_name, interface_info_.name, 256);
 
   // A pending callback can own this endpoint. Destroy the drained replies
   // after the disconnect handler and outside the reply lock.
@@ -977,7 +980,7 @@ void InterfaceEndpointClient::InitControllerIfNecessary() {
 
   controller_ = handle_.group_controller()->AttachEndpointClient(handle_, this,
                                                                  task_runner_);
-  if (!sync_method_ordinals_.empty() &&
+  if (!sync_method_ordinals().empty() &&
       task_runner_->RunsTasksInCurrentSequence()) {
     controller_->AllowWokenUpBySyncWatchOnSameThread();
   }
@@ -999,14 +1002,15 @@ void InterfaceEndpointClient::OnAssociationEvent(
 
 bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
   TRACE_EVENT(
-      "toplevel,mojom", perfetto::StaticString{method_name_callback_(*message)},
+      "toplevel,mojom",
+      perfetto::StaticString{interface_info_.method_name(*message)},
       [&](perfetto::EventContext& ctx) {
         auto* info = ctx.event()->set_chrome_mojo_event_info();
 #if BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARM64)
         // ARM64 Android - set the interface tag unconditionally.
         // TODO(kraskevich): Remove this special case once we're
         // fully confident in crrev.com/c/3763052.
-        info->set_mojo_interface_tag(interface_name_);
+        info->set_mojo_interface_tag(interface_info_.name);
 #else
         // Generate mojo interface tag only for local traces.
         //
@@ -1017,10 +1021,10 @@ bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
         // For local traces, this produces a raw string so that the
         // trace doesn't require symbolization to be useful.
         if (!ctx.ShouldFilterDebugAnnotations()) {
-          info->set_mojo_interface_tag(interface_name_);
+          info->set_mojo_interface_tag(interface_info_.name);
         }
 #endif  // BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARM64)
-        const auto method_info = method_info_callback_(*message);
+        const auto method_info = interface_info_.method_info(*message);
         if (method_info) {
           info->set_ipc_hash((*method_info)());
           const auto method_address = reinterpret_cast<uintptr_t>(method_info);
@@ -1061,9 +1065,9 @@ bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
   // Sync messages can be sent and received at arbitrary points in time and we
   // should not associate them with the top-level scheduler task.
   if (!message->has_flag(Message::kFlagIsSync)) {
-    const auto method_info = method_info_callback_(*message);
+    const auto method_info = interface_info_.method_info(*message);
     base::TaskAnnotator::OnIPCReceived(
-        interface_name_, method_info,
+        interface_info_.name, method_info,
         message->has_flag(Message::kFlagIsResponse));
   }
 

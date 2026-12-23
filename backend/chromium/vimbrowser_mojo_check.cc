@@ -3,10 +3,12 @@
 // implementation and a real local message loop, without Chromium's standalone
 // test runner.
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <thread>
@@ -17,6 +19,7 @@
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/command_line.h"
+#include "base/dcheck_is_on.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/run_loop.h"
@@ -24,11 +27,15 @@
 #include "base/task/single_thread_task_executor.h"
 #include "base/threading/thread.h"
 #include "base/time/time.h"
+#include "base/types/expected.h"
 #include "mojo/core/embedder/embedder.h"
 #include "mojo/public/c/system/functions.h"
 #include "mojo/public/c/system/trap.h"
 #include "mojo/public/cpp/bindings/async_flusher.h"
+#include "mojo/public/cpp/bindings/lib/generated_code_util.h"
 #include "mojo/public/cpp/bindings/lib/validation_context.h"
+#include "mojo/public/cpp/bindings/lib/validation_errors.h"
+#include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/pending_flush.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -36,6 +43,7 @@
 #include "mojo/public/cpp/bindings/shared_remote.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
 #include "mojo/public/cpp/system/message_pipe.h"
+#include "vimbrowser_tests/probe.test-mojom-shared-message-ids.h"
 #include "vimbrowser_tests/probe.test-mojom.h"
 
 namespace {
@@ -356,6 +364,333 @@ void CheckFlushAndIdle() {
   disconnected.Run();
 }
 
+using OneWay = vimbrowser::mojom::OneWay;
+using Sparse = vimbrowser::mojom::Sparse;
+using ProbeId = vimbrowser::mojom::messages::Probe;
+using SparseId = vimbrowser::mojom::messages::Sparse;
+using Errors = std::vector<mojo::internal::ValidationError>;
+constexpr uint32_t kRequest = 0;
+constexpr uint32_t kCall = mojo::Message::kFlagExpectsResponse;
+constexpr uint32_t kReply = mojo::Message::kFlagIsResponse;
+
+// Records validation errors in place of the default bad message report.
+class ErrorLog {
+ public:
+  ErrorLog() {
+    mojo::internal::SetValidationErrorCallbackForTesting(&callback_);
+  }
+  ErrorLog(const ErrorLog&) = delete;
+  ErrorLog& operator=(const ErrorLog&) = delete;
+  ~ErrorLog() { mojo::internal::SetValidationErrorCallbackForTesting(nullptr); }
+
+  Errors Take() { return std::exchange(errors_, {}); }
+
+ private:
+  Errors errors_;
+  base::RepeatingCallback<void(mojo::internal::ValidationError)> callback_ =
+      base::BindRepeating(
+          [](Errors* errors, mojo::internal::ValidationError error) {
+            errors->push_back(error);
+          },
+          base::Unretained(&errors_));
+};
+
+// `words` is the raw payload. A struct starts with its size and version.
+mojo::Message Raw(uint32_t name,
+                  uint32_t flags,
+                  std::initializer_list<uint32_t> words) {
+  mojo::Message message(name, flags, 0, 0, nullptr);
+  if (words.size()) {
+    std::copy(words.begin(), words.end(),
+              static_cast<uint32_t*>(message.payload_buffer()->AllocateAndGet(
+                  words.size() * sizeof(uint32_t))));
+  }
+  return message;
+}
+
+void CheckValidators() {
+  using mojo::internal::ValidateRequest;
+  using mojo::internal::ValidateResponse;
+  ErrorLog log;
+  constexpr uint32_t kEcho = std::to_underlying(ProbeId::kEcho);
+  constexpr uint32_t kSend = std::to_underlying(ProbeId::kSend);
+  constexpr uint32_t kSparseNotify = std::to_underlying(SparseId::kNotify);
+  auto accepts = [&log](bool (*validate)(const mojo::internal::InterfaceInfo&,
+                                         mojo::Message*),
+                        const mojo::internal::InterfaceInfo& info,
+                        mojo::Message message) {
+    CHECK(validate(info, &message));
+    CHECK(log.Take().empty());
+  };
+  auto rejects = [&log](bool (*validate)(const mojo::internal::InterfaceInfo&,
+                                         mojo::Message*),
+                        const mojo::internal::InterfaceInfo& info,
+                        mojo::Message message,
+                        mojo::internal::ValidationError error) {
+    CHECK(!validate(info, &message));
+    CHECK(log.Take() == Errors({error}));
+  };
+
+  // Ordinals index the first table directly and are searched in the second.
+  accepts(ValidateRequest, Probe::Info_, Raw(kEcho, kCall, {16, 0, 5, 0}));
+  accepts(ValidateResponse, Probe::Info_, Raw(kEcho, kReply, {16, 0, 5, 0}));
+  accepts(ValidateRequest, Sparse::Info_,
+          Raw(kSparseNotify, kRequest, {16, 0, 5, 0}));
+
+  for (uint32_t name : {3u, 7u, 899u, 0xFFFFFFF0u}) {
+    rejects(ValidateRequest, Probe::Info_, Raw(name, kCall, {16, 0, 5, 0}),
+            mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD);
+    rejects(ValidateResponse, Probe::Info_, Raw(name, kReply, {16, 0, 5, 0}),
+            mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD);
+  }
+  for (uint32_t name : {0u, 1u, 6u, 8u, 901u}) {
+    rejects(ValidateRequest, Sparse::Info_,
+            Raw(name, kRequest, {16, 0, 5, 0}),
+            mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD);
+  }
+  // These methods exist, but have no response.
+  rejects(ValidateResponse, Probe::Info_, Raw(kSend, kReply, {16, 0, 5, 0}),
+          mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD);
+  rejects(ValidateResponse, Sparse::Info_,
+          Raw(kSparseNotify, kReply, {16, 0, 5, 0}),
+          mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD);
+
+  // The header has to agree with the method. Flags come before the payload.
+  rejects(ValidateRequest, Probe::Info_, Raw(kEcho, kRequest, {}),
+          mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_INVALID_FLAGS);
+  rejects(ValidateRequest, Probe::Info_, Raw(kEcho, kReply, {16, 0, 5, 0}),
+          mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_INVALID_FLAGS);
+  rejects(ValidateRequest, Sparse::Info_,
+          Raw(kSparseNotify, kCall, {16, 0, 5, 0}),
+          mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_INVALID_FLAGS);
+  rejects(ValidateResponse, Probe::Info_, Raw(kEcho, kCall, {16, 0, 5, 0}),
+          mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_INVALID_FLAGS);
+
+  // The payload is checked in both directions.
+  rejects(ValidateRequest, Probe::Info_, Raw(kEcho, kCall, {}),
+          mojo::internal::VALIDATION_ERROR_ILLEGAL_MEMORY_RANGE);
+  rejects(ValidateResponse, Probe::Info_, Raw(kEcho, kReply, {16, 0}),
+          mojo::internal::VALIDATION_ERROR_ILLEGAL_MEMORY_RANGE);
+  rejects(ValidateRequest, Probe::Info_, Raw(kEcho, kCall, {8, 0, 5, 0}),
+          mojo::internal::VALIDATION_ERROR_UNEXPECTED_STRUCT_HEADER);
+
+  // The endpoint matches these against pending requests instead.
+  accepts(ValidateResponse, OneWay::Info_, Raw(0, kReply, {}));
+}
+
+void Write(mojo::MessagePipeHandle pipe, mojo::Message message) {
+  CHECK(mojo::WriteMessageNew(pipe, message.TakeMojoMessage(),
+                              MOJO_WRITE_MESSAGE_FLAG_NONE) == MOJO_RESULT_OK);
+}
+
+class Filter final : public mojo::MessageFilter {
+ public:
+  Filter(std::vector<std::string>* log, bool accept)
+      : log_(log), accept_(accept) {}
+
+  bool WillDispatch(mojo::Message* message) override {
+    log_->push_back("will");
+    return accept_;
+  }
+  void DidDispatchOrReject(mojo::Message* message, bool accepted) override {
+    log_->push_back(accepted ? "accepted" : "rejected");
+  }
+
+ private:
+  std::vector<std::string>* const log_;
+  const bool accept_;
+};
+
+void CheckBadMessages() {
+  ErrorLog log;
+  constexpr uint32_t kDelay = std::to_underlying(ProbeId::kDelay);
+  constexpr uint32_t kEcho = std::to_underlying(ProbeId::kEcho);
+
+  // A bad request closes the pipe without reaching the filter or the
+  // implementation.
+  {
+    Sink target;
+    std::vector<std::string> filtered;
+    mojo::MessagePipe pipe;
+    mojo::Receiver<Probe> receiver(
+        &target, mojo::PendingReceiver<Probe>(std::move(pipe.handle1)));
+    receiver.SetFilter(std::make_unique<Filter>(&filtered, true));
+    base::RunLoop closed;
+    receiver.set_disconnect_handler(closed.QuitClosure());
+    Write(pipe.handle0.get(), Raw(kDelay, kCall, {16, 0, 5, 0}));
+    base::RunLoop().RunUntilIdle();
+    CHECK_EQ(target.replies.size(), 1u);
+    CHECK(filtered == std::vector<std::string>({"will", "accepted"}));
+    Write(pipe.handle0.get(), Raw(kDelay, kCall, {8, 0, 5, 0}));
+    closed.Run();
+    CHECK(log.Take() ==
+          Errors({mojo::internal::VALIDATION_ERROR_UNEXPECTED_STRUCT_HEADER}));
+    CHECK_EQ(target.replies.size(), 1u);
+    CHECK_EQ(filtered.size(), 2u);
+  }
+
+  // A filter can refuse a valid message.
+  {
+    Sink target;
+    std::vector<std::string> filtered;
+    mojo::Remote<Probe> remote;
+    mojo::Receiver<Probe> receiver(&target,
+                                   remote.BindNewPipeAndPassReceiver());
+    receiver.SetFilter(std::make_unique<Filter>(&filtered, false));
+    base::RunLoop closed;
+    remote.set_disconnect_handler(closed.QuitClosure());
+    remote->Delay(1, base::BindOnce([](uint32_t) { CHECK(false); }));
+    closed.Run();
+    CHECK(filtered == std::vector<std::string>({"will"}));
+    CHECK(target.replies.empty());
+    CHECK(log.Take().empty());
+  }
+
+  // The implementation can close its receiver, along with the filter, while
+  // it handles a message.
+  {
+    Sink target;
+    std::vector<std::string> filtered;
+    mojo::Remote<Probe> remote;
+    mojo::Receiver<Probe> receiver(&target,
+                                   remote.BindNewPipeAndPassReceiver());
+    receiver.SetFilter(std::make_unique<Filter>(&filtered, true));
+    target.on_echo = base::BindRepeating(
+        [](mojo::Receiver<Probe>* self, uint32_t) { self->reset(); },
+        base::Unretained(&receiver));
+    base::RunLoop closed;
+    remote.set_disconnect_handler(closed.QuitClosure());
+    remote->Echo(1, base::BindOnce([](uint32_t) { CHECK(false); }));
+    closed.Run();
+    CHECK(filtered == std::vector<std::string>({"will"}));
+  }
+
+  // Responses have to be valid, and to match the request they name.
+  auto respond = [&log](mojo::Message response, bool expect_reply,
+                        const Errors& errors) {
+    mojo::MessagePipe pipe;
+    mojo::Remote<Probe> remote(
+        mojo::PendingRemote<Probe>(std::move(pipe.handle0), 0));
+    bool replied = false;
+    bool closed = false;
+    remote.set_disconnect_handler(base::BindOnce(
+        [](bool* out) { *out = true; }, base::Unretained(&closed)));
+    remote->Delay(1, base::BindOnce(
+                         [](bool* out, uint32_t value) {
+                           CHECK_EQ(value, 5u);
+                           *out = true;
+                         },
+                         base::Unretained(&replied)));
+    response.set_request_id(1);
+    Write(pipe.handle1.get(), std::move(response));
+    base::RunLoop().RunUntilIdle();
+    CHECK_EQ(replied, expect_reply);
+    CHECK_EQ(closed, !expect_reply);
+    CHECK(log.Take() == errors);
+  };
+  respond(Raw(kDelay, kReply, {16, 0, 5, 0}), true, {});
+  respond(Raw(kEcho, kReply, {16, 0, 5, 0}), false, {});
+  respond(Raw(kDelay, kReply, {8, 0, 5, 0}), false,
+          {mojo::internal::VALIDATION_ERROR_UNEXPECTED_STRUCT_HEADER});
+  respond(Raw(77, kReply, {16, 0, 5, 0}), false,
+          {mojo::internal::VALIDATION_ERROR_MESSAGE_HEADER_UNKNOWN_METHOD});
+
+  // Nothing can be pending on an interface without responses.
+  {
+    mojo::MessagePipe pipe;
+    mojo::Remote<OneWay> remote(
+        mojo::PendingRemote<OneWay>(std::move(pipe.handle0), 0));
+    base::RunLoop closed;
+    remote.set_disconnect_handler(closed.QuitClosure());
+    mojo::Message response = Raw(0, kReply, {16, 0, 5, 0});
+    response.set_request_id(1);
+    Write(pipe.handle1.get(), std::move(response));
+    closed.Run();
+    CHECK(log.Take().empty());
+  }
+
+#if !DCHECK_IS_ON()
+  // Dropping a reply closes the pipe. This is a DCHECK failure otherwise.
+  {
+    Sink target;
+    mojo::Remote<Probe> remote;
+    mojo::Receiver<Probe> receiver(&target,
+                                   remote.BindNewPipeAndPassReceiver());
+    base::RunLoop closed;
+    remote.set_disconnect_handler(closed.QuitClosure());
+    remote->Delay(1, base::BindOnce([](uint32_t) { CHECK(false); }));
+    base::RunLoop().RunUntilIdle();
+    CHECK_EQ(target.replies.size(), 1u);
+    target.replies.clear();
+    closed.Run();
+  }
+#endif
+}
+
+class SparseSink final : public Sparse {
+ public:
+  void Notify(uint32_t value) override { notified += value; }
+
+  void Rename(const std::string& name, RenameCallback reply) override {
+    if (name.empty()) {
+      std::move(reply).Run(
+          base::unexpected(vimbrowser::mojom::Problem::New(22)));
+      return;
+    }
+    std::move(reply).Run(base::ok("new " + name));
+  }
+
+  void Join(const std::vector<std::string>& parts,
+            JoinCallback reply) override {
+    std::string text;
+    for (const auto& part : parts) {
+      text += part;
+    }
+    std::move(reply).Run(text, static_cast<uint32_t>(parts.size()) + notified);
+  }
+
+  uint32_t notified = 0;
+};
+
+void CheckReplyTypes() {
+  mojo::ScopedAllowSyncCallForTesting allow_sync;
+  base::Thread service("sparse");
+  CHECK(service.Start());
+  mojo::Remote<Sparse> remote;
+  service.task_runner()->PostTask(
+      FROM_HERE, base::BindOnce(
+                     [](mojo::PendingReceiver<Sparse> receiver) {
+                       mojo::MakeSelfOwnedReceiver(
+                           std::make_unique<SparseSink>(), std::move(receiver));
+                     },
+                     remote.BindNewPipeAndPassReceiver()));
+  remote->Notify(3);
+
+  std::string text;
+  uint32_t count = 0;
+  CHECK(remote->Join({"a", "", "bc"}, &text, &count));
+  CHECK_EQ(text, "abc");
+  // Notify() arrived first.
+  CHECK_EQ(count, 6u);
+
+  base::RunLoop loop;
+  remote->Rename("name", base::BindOnce([](Sparse::RenameResult result) {
+                   CHECK(result.has_value());
+                   CHECK_EQ(result.value(), "new name");
+                 }));
+  remote->Rename("", base::BindOnce(
+                         [](base::OnceClosure quit,
+                            Sparse::RenameResult result) {
+                           CHECK(!result.has_value());
+                           CHECK_EQ(result.error()->code, 22u);
+                           std::move(quit).Run();
+                         },
+                         loop.QuitClosure()));
+  loop.Run();
+  remote.reset();
+  service.Stop();
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -370,11 +705,14 @@ int main(int argc, char** argv) {
     CheckDescriptions();
     CheckFlushAndIdle();
     CheckReplies();
+    CheckValidators();
+    CheckBadMessages();
   }
   base::RunLoop().RunUntilIdle();
   CheckSharedRemote();
+  CheckReplyTypes();
   mojo::core::ShutDown();
   std::puts(
       "PASS trap ordering, concurrent cancellation, async flush, idle, "
-      "disconnect");
+      "disconnect, validation, filters, reply types");
 }
