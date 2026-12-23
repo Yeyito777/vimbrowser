@@ -139,15 +139,7 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   void NotifyReadyToDraw();
   void SetBeginFrameSource(viz::BeginFrameSource* source);
 
-  using AnimationWorkletState = SchedulerStateMachine::AnimationWorkletState;
   using PaintWorkletState = SchedulerStateMachine::PaintWorkletState;
-  using TreeType = SchedulerStateMachine::TreeType;
-
-  // Sets whether asynchronous animation worklet mutations are running.
-  // Mutations on the pending tree should block activiation. Mutations on the
-  // active tree should delay draw to allow time for the mutations to complete.
-  void NotifyAnimationWorkletStateChange(AnimationWorkletState state,
-                                         TreeType tree);
 
   // Sets whether asynchronous paint worklets are running. Paint worklets
   // running should block activation of the pending tree, as it isn't fully

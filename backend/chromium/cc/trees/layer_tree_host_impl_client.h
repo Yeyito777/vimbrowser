@@ -24,7 +24,6 @@ class FrameTimingDetails;
 
 namespace cc {
 
-enum class AnimationWorkletMutationState;
 enum class ElementListType;
 
 // LayerTreeHost->Proxy callback interface.
@@ -77,10 +76,6 @@ class LayerTreeHostImplClient {
       uint32_t frame_token,
       PresentationTimeCallbackBuffer::PendingCallbacks callbacks,
       const viz::FrameTimingDetails& details) = 0;
-
-  virtual void NotifyAnimationWorkletStateChange(
-      AnimationWorkletMutationState state,
-      ElementListType tree_type) = 0;
 
   virtual void NotifyPaintWorkletStateChange(
       Scheduler::PaintWorkletState state) = 0;

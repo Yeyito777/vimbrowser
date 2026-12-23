@@ -465,12 +465,6 @@ bool KeyframeEffect::DispatchAnimationEventToKeyframeModel(
       SetNeedsPushProperties();
       dispatched = true;
       break;
-
-    case AnimationPlaybackEvent::Type::kTimeUpdated:
-      // TIME_UPDATED events are used to synchronize effect time between cc and
-      // main thread worklet animations. Keyframe models are not involved in
-      // this process.
-      NOTREACHED();
   }
   return dispatched;
 }

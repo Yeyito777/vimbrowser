@@ -294,10 +294,6 @@ void SchedulerStateMachine::AsProtozeroInto(
       current_pending_tree_is_impl_side_);
   minor_state->set_previous_pending_tree_was_impl_side(
       previous_pending_tree_was_impl_side_);
-  minor_state->set_processing_animation_worklets_for_active_tree(
-      processing_animation_worklets_for_active_tree_);
-  minor_state->set_processing_animation_worklets_for_pending_tree(
-      processing_animation_worklets_for_pending_tree_);
   minor_state->set_processing_paint_worklets_for_pending_tree(
       processing_paint_worklets_for_pending_tree_);
   minor_state->set_should_warm_up(should_warm_up_);
@@ -472,15 +468,6 @@ bool SchedulerStateMachine::ShouldActivateSyncTree() const {
 
   if (ShouldAbortCurrentFrame())
     return true;
-
-  // Delay pending tree activation until animation worklets have completed
-  // their asynchronous updates to pick up initial values.
-  if (processing_animation_worklets_for_pending_tree_) {
-    TRACE_EVENT_INSTANT0(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
-                         "Not activating due to processing animation worklets",
-                         TRACE_EVENT_SCOPE_THREAD);
-    return false;
-  }
 
   // At this point, only activate if we are ready to activate.
   if (!pending_tree_is_ready_for_activation_) {
@@ -1453,11 +1440,6 @@ bool SchedulerStateMachine::ShouldTriggerBeginImplFrameDeadlineImmediately()
   if (IsDrawThrottled())
     return false;
 
-  // Delay immediate draws when we have pending animation worklet updates to
-  // give them time to produce output before we draw.
-  if (processing_animation_worklets_for_active_tree_)
-    return false;
-
   if (active_tree_needs_first_draw_)
     return true;
 
@@ -1793,28 +1775,6 @@ bool SchedulerStateMachine::IsReadyToActivate() {
 
 void SchedulerStateMachine::NotifyReadyToDraw() {
   active_tree_is_ready_to_draw_ = true;
-}
-
-void SchedulerStateMachine::NotifyAnimationWorkletStateChange(
-    AnimationWorkletState state,
-    TreeType tree) {
-  if (tree == TreeType::ACTIVE) {
-    switch (state) {
-      case AnimationWorkletState::PROCESSING:
-        DCHECK_GE(processing_animation_worklets_for_active_tree_, 0);
-        DCHECK_LE(processing_animation_worklets_for_active_tree_, 1);
-        processing_animation_worklets_for_active_tree_++;
-        break;
-
-      case AnimationWorkletState::IDLE:
-        DCHECK_LE(processing_animation_worklets_for_active_tree_, 2);
-        DCHECK_GE(processing_animation_worklets_for_active_tree_, 1);
-        processing_animation_worklets_for_active_tree_--;
-    }
-  } else {
-    processing_animation_worklets_for_pending_tree_ =
-        (state == AnimationWorkletState::PROCESSING);
-  }
 }
 
 void SchedulerStateMachine::NotifyPaintWorkletStateChange(

@@ -37,7 +37,6 @@
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/layer_tree_host_impl.h"
 #include "cc/trees/layer_tree_impl.h"
-#include "cc/trees/layer_tree_mutator.h"
 #include "cc/trees/layer_tree_settings.h"
 #include "cc/trees/mutator_host.h"
 #include "cc/trees/proxy_main.h"
@@ -164,13 +163,6 @@ ProxyImpl::~ProxyImpl() {
   // holding while still on the compositor thread. This also ensures any
   // callbacks holding a ProxyImpl pointer are cancelled.
   smoothness_priority_expiration_notifier_.Shutdown();
-}
-
-void ProxyImpl::InitializeMutatorOnImpl(
-    std::unique_ptr<LayerTreeMutator> mutator) {
-  TRACE_EVENT0("cc", "ProxyImpl::InitializeMutatorOnImpl");
-  DCHECK(IsImplThread());
-  host_impl_->SetLayerTreeMutator(std::move(mutator));
 }
 
 void ProxyImpl::InitializePaintWorkletLayerPainterOnImpl(
@@ -672,21 +664,6 @@ void ProxyImpl::DidPresentCompositorFrameOnImplThread(
                      std::move(activated.main_successful_callbacks), details));
   if (scheduler_)
     scheduler_->DidPresentCompositorFrame(frame_token, details);
-}
-
-void ProxyImpl::NotifyAnimationWorkletStateChange(
-    AnimationWorkletMutationState state,
-    ElementListType element_list_type) {
-  DCHECK(IsImplThread());
-  Scheduler::AnimationWorkletState animation_worklet_state =
-      (state == AnimationWorkletMutationState::STARTED)
-          ? Scheduler::AnimationWorkletState::PROCESSING
-          : Scheduler::AnimationWorkletState::IDLE;
-  Scheduler::TreeType tree_type = (element_list_type == ElementListType::ACTIVE)
-                                      ? Scheduler::TreeType::ACTIVE
-                                      : Scheduler::TreeType::PENDING;
-  scheduler_->NotifyAnimationWorkletStateChange(animation_worklet_state,
-                                                tree_type);
 }
 
 void ProxyImpl::NotifyPaintWorkletStateChange(

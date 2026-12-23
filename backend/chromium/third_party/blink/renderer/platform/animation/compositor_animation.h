@@ -73,8 +73,6 @@ class PLATFORM_EXPORT CompositorAnimation : public cc::AnimationDelegate {
                                int target_property,
                                base::TimeTicks animation_start_time,
                                std::unique_ptr<gfx::AnimationCurve>) override;
-  void NotifyLocalTimeUpdated(
-      std::optional<base::TimeDelta> local_time) override;
 
   scoped_refptr<cc::Animation> animation_;
   raw_ptr<CompositorAnimationDelegate> delegate_;

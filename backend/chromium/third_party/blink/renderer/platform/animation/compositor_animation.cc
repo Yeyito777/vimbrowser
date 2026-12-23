@@ -125,11 +125,4 @@ void CompositorAnimation::NotifyAnimationTakeover(
   }
 }
 
-void CompositorAnimation::NotifyLocalTimeUpdated(
-    std::optional<base::TimeDelta> local_time) {
-  if (delegate_) {
-    delegate_->NotifyLocalTimeUpdated(local_time);
-  }
-}
-
 }  // namespace blink

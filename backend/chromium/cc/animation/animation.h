@@ -42,11 +42,12 @@ struct AnimationPlaybackEvent;
 // synchronizing to/from the impl thread when requested.
 //
 // There is a 1:1 relationship between Animation and KeyframeEffect.
-class CC_ANIMATION_EXPORT Animation : public base::RefCounted<Animation>,
-                                      public ProtectedSequenceSynchronizer {
+class CC_ANIMATION_EXPORT Animation final
+    : public base::RefCounted<Animation>,
+      public ProtectedSequenceSynchronizer {
  public:
   static scoped_refptr<Animation> Create(int id);
-  virtual scoped_refptr<Animation> CreateImplInstance() const;
+  scoped_refptr<Animation> CreateImplInstance() const;
 
   Animation(const Animation&) = delete;
   Animation& operator=(const Animation&) = delete;
@@ -96,7 +97,7 @@ class CC_ANIMATION_EXPORT Animation : public base::RefCounted<Animation>,
   void AddKeyframeModel(std::unique_ptr<KeyframeModel> keyframe_model);
   void PauseKeyframeModel(int keyframe_model_id, base::TimeDelta time_offset);
   void PauseKeyframeModels(base::TimeDelta time_offset);
-  virtual void RemoveKeyframeModel(int keyframe_model_id);
+  void RemoveKeyframeModel(int keyframe_model_id);
   void AbortKeyframeModel(int keyframe_model_id);
 
   void NotifyKeyframeModelFinishedForTesting(
@@ -108,14 +109,10 @@ class CC_ANIMATION_EXPORT Animation : public base::RefCounted<Animation>,
   void AbortKeyframeModelsWithProperty(TargetProperty::Type target_property,
                                        bool needs_completion);
 
-  virtual void PushPropertiesTo(Animation* animation_impl);
+  void PushPropertiesTo(Animation* animation_impl);
 
-  virtual void UpdateState(bool start_ready_keyframe_models,
-                           AnimationEvents* events);
-  // Adds TIME_UPDATED event generated in the current frame to the given
-  // animation events.
-  virtual void TakeTimeUpdatedEvent(AnimationEvents* events) {}
-  virtual bool Tick(base::TimeTicks tick_time);
+  void UpdateState(bool start_ready_keyframe_models, AnimationEvents* events);
+  bool Tick(base::TimeTicks tick_time);
   bool IsScrollLinkedAnimation() const;
 
   void AddToTicking();
@@ -152,8 +149,6 @@ class CC_ANIMATION_EXPORT Animation : public base::RefCounted<Animation>,
   void set_is_replacement() { is_replacement_ = true; }
 
   std::optional<base::TimeTicks> GetStartTime() const;
-
-  virtual bool IsWorkletAnimation() const;
 
   void SetKeyframeEffectForTesting(std::unique_ptr<KeyframeEffect>);
 

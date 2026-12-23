@@ -28,7 +28,6 @@ class Rect;
 
 namespace cc {
 class LayerTreeFrameSink;
-class LayerTreeMutator;
 class PaintWorkletLayerPainter;
 class RenderFrameMetadataObserver;
 
@@ -98,7 +97,6 @@ class CC_EXPORT Proxy {
   virtual void QueueImageDecode(int request_id,
                                 const DrawImage& image,
                                 bool speculative) = 0;
-  virtual void SetMutator(std::unique_ptr<LayerTreeMutator> mutator) = 0;
 
   virtual void SetPaintWorkletLayerPainter(
       std::unique_ptr<PaintWorkletLayerPainter> painter) = 0;

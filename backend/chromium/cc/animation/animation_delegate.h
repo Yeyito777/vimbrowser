@@ -6,7 +6,6 @@
 #define CC_ANIMATION_ANIMATION_DELEGATE_H_
 
 #include <memory>
-#include <optional>
 
 #include "base/time/time.h"
 #include "cc/animation/animation_export.h"
@@ -32,8 +31,6 @@ class CC_ANIMATION_EXPORT AnimationDelegate {
       int target_property,
       base::TimeTicks animation_start_time,
       std::unique_ptr<gfx::AnimationCurve> curve) = 0;
-  virtual void NotifyLocalTimeUpdated(
-      std::optional<base::TimeDelta> local_time) = 0;
 
  protected:
   virtual ~AnimationDelegate() {}

@@ -6,7 +6,6 @@
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_ANIMATION_COMPOSITOR_ANIMATION_DELEGATE_H_
 
 #include <memory>
-#include <optional>
 
 #include "third_party/blink/renderer/platform/platform_export.h"
 #include "ui/gfx/animation/keyframe/animation_curve.h"
@@ -31,8 +30,6 @@ class PLATFORM_EXPORT CompositorAnimationDelegate {
       double monotonic_time,
       double animation_start_time,
       std::unique_ptr<gfx::AnimationCurve> curve) {}
-  virtual void NotifyLocalTimeUpdated(
-      std::optional<base::TimeDelta> local_time) {}
 };
 
 }  // namespace blink

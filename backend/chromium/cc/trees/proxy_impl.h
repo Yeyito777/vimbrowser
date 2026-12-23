@@ -35,7 +35,6 @@ struct BrowserControlsOffsetTagModifications;
 class LayerTreeFrameSink;
 class LayerTreeHost;
 class LayerTreeHostImpl;
-class LayerTreeMutator;
 class LayerTreeSettings;
 class PaintWorkletLayerPainter;
 class ProxyMain;
@@ -70,7 +69,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
   void InitializeLayerTreeFrameSinkOnImpl(
       LayerTreeFrameSink* layer_tree_frame_sink,
       base::WeakPtr<ProxyMain> proxy_main_frame_sink_bound_weak_ptr);
-  void InitializeMutatorOnImpl(std::unique_ptr<LayerTreeMutator> mutator);
   void InitializePaintWorkletLayerPainterOnImpl(
       std::unique_ptr<PaintWorkletLayerPainter> painter);
   void SetDeferBeginMainFrameFromMain(bool defer_begin_main_frame);
@@ -158,9 +156,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
       uint32_t frame_token,
       PresentationTimeCallbackBuffer::PendingCallbacks activated,
       const viz::FrameTimingDetails& details) override;
-  void NotifyAnimationWorkletStateChange(
-      AnimationWorkletMutationState state,
-      ElementListType element_list_type) override;
   void NotifyPaintWorkletStateChange(
       Scheduler::PaintWorkletState state) override;
   void NotifyCompositorMetricsTrackerResults(
