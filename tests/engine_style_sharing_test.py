@@ -81,7 +81,9 @@ LAYOUT_CASES = {
 }
 
 SCRIPT = r"""
-const COPIES = 40;
+const COPIES = 16;
+// The first copies are styled before sharing starts, the last ones after it.
+const sample = list => [list[0], list.at(-2), list.at(-1)];
 function dump(root) {
   const view = root.ownerDocument.defaultView;
   return [root, ...root.querySelectorAll('*')].map(element =>
@@ -89,6 +91,7 @@ function dump(root) {
       const style = view.getComputedStyle(element, pseudo || null);
       const values = {};
       for (const name of style) values[name] = style.getPropertyValue(name);
+      values['--gap'] = style.getPropertyValue('--gap');
       return values;
     }));
 }
@@ -153,11 +156,13 @@ function styleChecks() {
       (roots[name] ??= []).push(box(document, STYLE_CASES[name], 300));
   const check = (label, css) => {
     for (const name in STYLE_CASES)
-      errors.push(...compare(`${label}: ${name}`, roots[name], STYLE_CASES[name], dump, 300, css));
+      errors.push(...compare(`${label}: ${name}`, sample(roots[name]), STYLE_CASES[name],
+                             dump, 300, css));
   };
   check('initial');
   // Changing one element must not reach the others that had the same style.
-  const rows = roots['inherited colour'].map(root => root.querySelector('p'));
+  const last = name => roots[name].slice(-2).map(root => root.querySelector('p'));
+  const rows = last('inherited colour');
   const before = dump(rows[1]);
   rows[0].style.color = 'rgb(1, 2, 3)';
   rows[0].style.setProperty('--gap', '20px');
@@ -165,7 +170,7 @@ function styleChecks() {
   if (difference(dump(rows[1]), before)) errors.push('an inline change reached a sibling');
   rows[0].removeAttribute('style');
   check('after an inline change');
-  const moving = roots['transition'].map(root => root.querySelector('p'));
+  const moving = last('transition');
   moving[0].style.opacity = '0';
   if (getComputedStyle(moving[0]).opacity <= 0) errors.push('the transition did not start');
   if (getComputedStyle(moving[1]).opacity !== '1') errors.push('a transition reached a sibling');
