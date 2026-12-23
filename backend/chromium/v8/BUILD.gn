@@ -3208,7 +3208,7 @@ v8_source_set("v8_snapshot") {
 
 v8_cluster_source_set("v8_initializers") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/codegen/code-stub-assembler-inl.h"
+    precompiled_source = "$target_gen_dir/torque-generated/csa-includes.h"
   }
 
   visibility = [
