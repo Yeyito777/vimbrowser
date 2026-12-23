@@ -77,15 +77,13 @@ VideoDecoderTraits::VideoDecoderTraits(
     RequestOverlayInfoCB request_overlay_info_cb,
     const gfx::ColorSpace* target_color_space,
     GetConfigCacheCB get_cached_configs_cb,
-    GetCommandBufferStubCB get_command_buffer_stub_cb,
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder)
+    GetCommandBufferStubCB get_command_buffer_stub_cb)
     : task_runner(std::move(task_runner)),
       media_log(std::move(media_log)),
       request_overlay_info_cb(request_overlay_info_cb),
       target_color_space(target_color_space),
       get_cached_configs_cb(std::move(get_cached_configs_cb)),
-      get_command_buffer_stub_cb(std::move(get_command_buffer_stub_cb)),
-      oop_video_decoder(std::move(oop_video_decoder)) {}
+      get_command_buffer_stub_cb(std::move(get_command_buffer_stub_cb)) {}
 
 GpuMojoMediaClientTraits::~GpuMojoMediaClientTraits() = default;
 GpuMojoMediaClientTraits::GpuMojoMediaClientTraits(
@@ -198,21 +196,13 @@ GpuMojoMediaClient::GetSupportedVideoDecoderConfigs() {
   return supported_config_cache_.value_or(SupportedVideoDecoderConfigs{});
 }
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-void GpuMojoMediaClient::NotifyDecoderSupportKnown(
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-    base::OnceCallback<void(mojo::PendingRemote<mojom::VideoDecoder>)> cb) {
-  NotifyPlatformDecoderSupport(std::move(oop_video_decoder), std::move(cb));
-}
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 std::unique_ptr<VideoDecoder> GpuMojoMediaClient::CreateVideoDecoder(
     scoped_refptr<base::SequencedTaskRunner> task_runner,
     MediaLog* media_log,
     mojom::CommandBufferIdPtr command_buffer_id,
     RequestOverlayInfoCB request_overlay_info_cb,
-    const gfx::ColorSpace& target_color_space,
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder) {
+    const gfx::ColorSpace& target_color_space) {
   // Always respect GPU features.
   if (gpu_preferences_.disable_accelerated_video_decode ||
       (gpu_feature_info_
@@ -235,7 +225,7 @@ std::unique_ptr<VideoDecoder> GpuMojoMediaClient::CreateVideoDecoder(
       // so this bound method will not outlive |this|
       base::BindRepeating(&GpuMojoMediaClient::GetSupportedVideoDecoderConfigs,
                           base::Unretained(this)),
-      get_stub_cb, std::move(oop_video_decoder));
+      get_stub_cb);
 
   return CreatePlatformVideoDecoder(traits);
 }

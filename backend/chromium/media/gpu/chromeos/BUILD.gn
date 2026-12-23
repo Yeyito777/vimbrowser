@@ -21,7 +21,6 @@ source_set("chromeos") {
   defines = [ "MEDIA_GPU_IMPLEMENTATION" ]
   sources = [
     "image_processor_factory.cc",
-    "oop_video_decoder.cc",
     "video_decoder_pipeline.cc",
   ]
 
@@ -79,14 +78,11 @@ source_set("common") {
     "mailbox_video_frame_converter.h",
     "native_pixmap_frame_resource.cc",
     "native_pixmap_frame_resource.h",
-    "oop_video_decoder.h",
     "platform_video_frame_pool.cc",
     "platform_video_frame_pool.h",
     "registered_frame_converter.cc",
     "registered_frame_converter.h",
     "shaders/shaders.h",
-    "simple_video_frame_converter.cc",
-    "simple_video_frame_converter.h",
     "vd_video_decode_accelerator.h",
     "vda_video_frame_pool.h",
     "video_decoder_pipeline.h",

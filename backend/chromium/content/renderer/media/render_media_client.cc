@@ -90,8 +90,7 @@ RenderMediaClient::RenderMediaClient()
   // back to querying the video decoder configurations synchronously otherwise.
   mojo::SharedRemote<media::mojom::VideoDecoder> video_decoder_remote;
   interface_factory_for_supported_profiles_->CreateVideoDecoder(
-      video_decoder_remote.BindNewPipeAndPassReceiver(),
-      /*dst_video_decoder=*/{});
+      video_decoder_remote.BindNewPipeAndPassReceiver());
   video_decoder_remote.set_disconnect_handler(
       base::BindOnce(&RenderMediaClient::OnVideoDecoderDisconnected,
                      // base::Unretained(this) is safe because the

@@ -128,12 +128,9 @@ class VideoFrameHandleReleaserImpl final
 
 MojoVideoDecoderService::MojoVideoDecoderService(
     MojoMediaClient* mojo_media_client,
-    MojoCdmServiceContext* mojo_cdm_service_context,
-    mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder_pending_remote)
+    MojoCdmServiceContext* mojo_cdm_service_context)
     : mojo_media_client_(mojo_media_client),
-      mojo_cdm_service_context_(mojo_cdm_service_context),
-      oop_video_decoder_pending_remote_(
-          std::move(oop_video_decoder_pending_remote)) {
+      mojo_cdm_service_context_(mojo_cdm_service_context) {
   DVLOG(1) << __func__;
   DCHECK(mojo_media_client_);
   DCHECK(mojo_cdm_service_context_);
@@ -214,38 +211,14 @@ void MojoVideoDecoderService::Construct(
       task_runner, media_log_.get(), std::move(command_buffer_id),
       base::BindRepeating(
           &MojoVideoDecoderService::OnDecoderRequestedOverlayInfo, weak_this_),
-      target_color_space, std::move(oop_video_decoder_pending_remote_));
+      target_color_space);
 }
 
-void MojoVideoDecoderService::Initialize(const VideoDecoderConfig& config,
-                                         bool low_delay,
-                                         mojom::CdmPtr cdm,
-                                         InitializeCallback callback) {
-  // There are two cases:
-  //
-  // a) This MojoVideoDecoderService lives in the GPU process, in which case, it
-  //    receives messages from renderer processes. Such processes are not
-  //    supposed to use Initialize() with a cdm context. They should use
-  //    Initialize() with a cdm id.
-  //
-  // b) This MojoVideoDecoderService lives in the utility process, in which
-  //    case, it receives messages from the in-process OOPVideoDecoderService.
-  //    The latter handles the Initialize() calls with a cdm context and
-  //    transforms them into Initialize() calls with a cdm id.
-  //
-  // In either case, MojoVideoDecoderService is not supposed to handle
-  // Initialize() calls with a cdm context.
-  std::optional<base::UnguessableToken> cdm_id = std::nullopt;
-  if (cdm) {
-    if (!cdm->is_cdm_id()) {
-      CHECK(mojo::IsInMessageDispatch());
-      mojo::ReportBadMessage(
-          "Unexpected call to Initialize with a cdm context");
-      return;
-    }
-    cdm_id = cdm->get_cdm_id();
-  }
-
+void MojoVideoDecoderService::Initialize(
+    const VideoDecoderConfig& config,
+    bool low_delay,
+    const std::optional<base::UnguessableToken>& cdm_id,
+    InitializeCallback callback) {
   DVLOG(1) << __func__ << " config = " << config.AsHumanReadableString()
            << ", cdm_id = "
            << CdmContext::CdmIdToString(base::OptionalToPtr(cdm_id));

@@ -39,10 +39,8 @@ class VideoFrame;
 class MEDIA_MOJO_EXPORT MojoVideoDecoderService final
     : public mojom::VideoDecoder {
  public:
-  explicit MojoVideoDecoderService(
-      MojoMediaClient* mojo_media_client,
-      MojoCdmServiceContext* mojo_cdm_service_context,
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder_remote);
+  MojoVideoDecoderService(MojoMediaClient* mojo_media_client,
+                          MojoCdmServiceContext* mojo_cdm_service_context);
 
   MojoVideoDecoderService(const MojoVideoDecoderService&) = delete;
   MojoVideoDecoderService& operator=(const MojoVideoDecoderService&) = delete;
@@ -61,7 +59,7 @@ class MEDIA_MOJO_EXPORT MojoVideoDecoderService final
       const gfx::ColorSpace& target_color_space) final;
   void Initialize(const VideoDecoderConfig& config,
                   bool low_delay,
-                  mojom::CdmPtr cdm,
+                  const std::optional<base::UnguessableToken>& cdm_id,
                   InitializeCallback callback) final;
   void Decode(mojom::DecoderBufferPtr buffer, DecodeCallback callback) final;
   void Reset(ResetCallback callback) final;
@@ -124,12 +122,6 @@ class MEDIA_MOJO_EXPORT MojoVideoDecoderService final
   std::unique_ptr<CdmContextRef> cdm_context_ref_;
 
   std::unique_ptr<media::VideoDecoder> decoder_;
-
-  // An out-of-process video decoder to forward decode requests to. This member
-  // just holds the PendingRemote in between the construction of the
-  // MojoVideoDecoderService and the call to
-  // |mojo_media_client_|->CreateVideoDecoder().
-  mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder_pending_remote_;
 
   InitializeCallback init_cb_;
   ResetCallback reset_cb_;

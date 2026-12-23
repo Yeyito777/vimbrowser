@@ -94,11 +94,7 @@ component("services") {
   if (is_apple) {
     sources += [ "gpu_mojo_media_client_mac.cc" ]
   } else if (use_linux_video_acceleration) {
-    if (is_linux) {
-      sources += [ "gpu_mojo_media_client_linux.cc" ]
-    } else {
-      sources += [ "gpu_mojo_media_client_cros.cc" ]
-    }
+    sources += [ "gpu_mojo_media_client_linux.cc" ]
   } else {
     sources += [ "gpu_mojo_media_client_stubs.cc" ]
   }
@@ -142,26 +138,6 @@ component("services") {
       "mojo_cdm_helper.h",
     ]
     deps += [ "//media/cdm:cdm_api" ]
-  }
-
-  if (allow_hosting_oop_video_decoder) {
-    sources += [
-      "oop_video_decoder_factory_process_service.cc",
-      "oop_video_decoder_factory_process_service.h",
-      "oop_video_decoder_factory_service.cc",
-      "oop_video_decoder_factory_service.h",
-      "oop_video_decoder_service.cc",
-      "oop_video_decoder_service.h",
-    ]
-
-    public_deps += [ "//media/mojo/mojom" ]
-
-    deps += [
-      "//components/viz/common",
-      "//media/gpu/chromeos",
-      "//media/mojo/common",
-      "//services/viz/public/cpp/gpu",
-    ]
   }
 }
 

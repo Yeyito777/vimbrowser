@@ -45,16 +45,13 @@ struct VideoDecoderTraits {
   // Android uses this twice.
   GetCommandBufferStubCB get_command_buffer_stub_cb;
 
-  mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder;
-
   VideoDecoderTraits(
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       std::unique_ptr<MediaLog> media_log,
       RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace* target_color_space,
       GetConfigCacheCB get_cached_configs_cb,
-      GetCommandBufferStubCB get_command_buffer_stub_cb,
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder);
+      GetCommandBufferStubCB get_command_buffer_stub_cb);
   ~VideoDecoderTraits();
 };
 
@@ -102,19 +99,12 @@ class MEDIA_MOJO_EXPORT GpuMojoMediaClient : public MojoMediaClient {
       std::unique_ptr<MediaLog> media_log) final;
   std::unique_ptr<AudioEncoder> CreateAudioEncoder(
       scoped_refptr<base::SequencedTaskRunner> task_runner) final;
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  void NotifyDecoderSupportKnown(
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-      base::OnceCallback<void(mojo::PendingRemote<mojom::VideoDecoder>)> cb)
-      final;
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
   std::unique_ptr<VideoDecoder> CreateVideoDecoder(
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       MediaLog* media_log,
       mojom::CommandBufferIdPtr command_buffer_id,
       RequestOverlayInfoCB request_overlay_info_cb,
-      const gfx::ColorSpace& target_color_space,
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder) final;
+      const gfx::ColorSpace& target_color_space) final;
   std::unique_ptr<CdmFactory> CreateCdmFactory(
       mojom::FrameInterfaceFactory* interface_provider) final;
 
@@ -137,25 +127,6 @@ class MEDIA_MOJO_EXPORT GpuMojoMediaClient : public MojoMediaClient {
 
   // Queries the platform decoder type.
   virtual VideoDecoderType GetPlatformDecoderImplementationType() = 0;
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  // Ensures that the platform video decoder supported configurations are known.
-  // When they are, |cb| is called with a PendingRemote that corresponds to the
-  // same connection as |oop_video_decoder| (which may be |oop_video_decoder|
-  // itself). |oop_video_decoder| may be used internally to query the supported
-  // configurations of an out-of-process video decoder.
-  //
-  // |cb| is called with |oop_video_decoder| before
-  // NotifyPlatformDecoderSupport() returns if the supported configurations are
-  // already known.
-  //
-  // This function is thread- and sequence-safe. |cb| is always called on the
-  // same sequence as NotifyPlatformDecoderSupport().
-  virtual void NotifyPlatformDecoderSupport(
-      mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder,
-      base::OnceCallback<void(mojo::PendingRemote<mojom::VideoDecoder>)>
-          cb) = 0;
-#endif
 
   // ------------------- [ Optional implementations below ] -------------------
 

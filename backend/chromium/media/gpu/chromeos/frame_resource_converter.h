@@ -96,20 +96,10 @@ class FrameResourceConverter {
   // before the notification.
   virtual void OnError(const base::Location& location, const std::string& msg);
 
-  // In DmabufVideoFramePool and OOPVideoDecoder, we recycle the unused frames.
-  // This is done a bit differently for each case:
-  //
-  // - For DmabufVideoFramePool: each time a frame is requested from the pool it
-  //   is wrapped inside another frame. A destruction callback is then added to
-  //   this wrapped frame to automatically return it to the pool upon
-  //   destruction.
-  //
-  // - For OOPVideoDecoder: each time we receive a frame from the remote
-  //   decoder, we look it up in a cache of known, previously received buffers
-  //   (or insert it into this cache if it's a new buffer). We wrap the known or
-  //   new frame inside another frame. A destruction callback is then added to
-  //   this wrapped frame to automatically notify the remote decoder that it can
-  //   re-use the underlying buffer upon destruction.
+  // DmabufVideoFramePool recycles unused frames: each time a frame is requested
+  // from the pool it is wrapped inside another frame. A destruction callback is
+  // then added to this wrapped frame to automatically return it to the pool
+  // upon destruction.
   //
   // Unfortunately this means that a new frame is returned each time (i.e., we
   // receive a new FrameResource::unique_id() each time). Some implementations

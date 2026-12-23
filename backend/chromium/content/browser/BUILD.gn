@@ -2103,11 +2103,6 @@ source_set("browser") {
     deps += [ "//components/services/font_data:lib" ]
   }
 
-  if (allow_oop_video_decoder) {
-    sources += [ "media/oop_video_decoder_factory.cc" ]
-    deps += [ "//media/mojo/mojom" ]
-  }
-
   if (is_p2p_enabled) {
     sources += [
       "renderer_host/p2p/socket_dispatcher_host.cc",

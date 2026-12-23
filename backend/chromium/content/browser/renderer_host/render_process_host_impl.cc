@@ -219,9 +219,6 @@
 #include "content/common/thread_type_switcher.mojom.h"
 #endif
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-#include "content/public/browser/oop_video_decoder_factory.h"
-#endif
 
 #if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
 #include "content/browser/child_process_task_port_provider_mac.h"
@@ -1143,32 +1140,6 @@ void LogDelayReasonForCleanup(
                             reason);
 }
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-RenderProcessHostImpl::VideoDecoderFactoryCreationCB&
-GetVideoDecoderFactoryCreationCB() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  static base::NoDestructor<
-      RenderProcessHostImpl::VideoDecoderFactoryCreationCB>
-      s_callback;
-  return *s_callback;
-}
-
-RenderProcessHostImpl::VideoDecoderEventCB& GetVideoDecoderEventCB() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  static base::NoDestructor<RenderProcessHostImpl::VideoDecoderEventCB>
-      s_callback;
-  return *s_callback;
-}
-
-void InvokeVideoDecoderEventCB(RenderProcessHostImpl::VideoDecoderEvent event) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderProcessHostImpl::VideoDecoderEventCB& callback =
-      GetVideoDecoderEventCB();
-  if (!callback.is_null()) {
-    callback.Run(event);
-  }
-}
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 // Enables kUserVisible process priority. Otherwise when feature is disabled,
 // Priority::kUserVisible has same behavior as Priority::kUserBlocking.
@@ -1575,11 +1546,6 @@ RenderProcessHostImpl::RenderProcessHostImpl(
   TRACE_EVENT_BEGIN("shutdown", "Browser.RenderProcessHostImpl", tracing_track_,
                     ChromeTrackEvent::kRenderProcessHost, *this);
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  video_decoder_trackers_.set_disconnect_handler(
-      base::BindRepeating(&RenderProcessHostImpl::OnVideoDecoderDisconnected,
-                          instance_weak_factory_.GetWeakPtr()));
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   widget_helper_ = new RenderWidgetHelper();
 
@@ -2269,111 +2235,6 @@ void RenderProcessHostImpl::SetBatterySaverMode(
   child_process_->SetBatterySaverMode(battery_saver_mode_enabled);
 }
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-void RenderProcessHostImpl::CreateOOPVideoDecoder(
-    mojo::PendingReceiver<media::mojom::VideoDecoder> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!video_decoder_factory_remote_.is_bound()) {
-    auto creation_cb = GetVideoDecoderFactoryCreationCB();
-    if (creation_cb.is_null()) {
-      mojo::PendingRemote<viz::mojom::Gpu> gpu_remote;
-      if (base::FeatureList::IsEnabled(media::kUseSharedImageInOOPVDProcess)) {
-        if (!oop_video_decoder_gpu_client_) {
-          mojo::PendingReceiver<viz::mojom::Gpu> gpu_receiver =
-              gpu_remote.InitWithNewPipeAndPassReceiver();
-          oop_video_decoder_gpu_client_ = content::CreateGpuClient(
-              std::move(gpu_receiver),
-              /*enable_extra_handles_validation=*/true);
-        } else {
-          oop_video_decoder_gpu_client_->Add(
-              gpu_remote.InitWithNewPipeAndPassReceiver());
-        }
-      }
-      LaunchOOPVideoDecoderFactory(
-          video_decoder_factory_remote_.BindNewPipeAndPassReceiver(),
-          std::move(gpu_remote));
-    } else {
-      creation_cb.Run(
-          video_decoder_factory_remote_.BindNewPipeAndPassReceiver());
-    }
-
-    video_decoder_factory_remote_.set_disconnect_handler(
-        base::BindOnce(&RenderProcessHostImpl::ResetVideoDecoderFactory,
-                       instance_weak_factory_.GetWeakPtr()));
-  }
-
-  CHECK(video_decoder_factory_remote_.is_bound());
-
-  mojo::PendingRemote<media::mojom::VideoDecoderTracker> tracker_remote;
-  video_decoder_trackers_.Add(this,
-                              tracker_remote.InitWithNewPipeAndPassReceiver());
-  video_decoder_factory_remote_->CreateVideoDecoderWithTracker(
-      std::move(receiver), std::move(tracker_remote));
-  if (video_decoder_factory_reset_timer_.IsRunning()) {
-    // |video_decoder_factory_reset_timer_| has been started to eventually
-    // reset() the |video_decoder_factory_remote_|. Now that we got a request
-    // to create a VideoDecoder before the timer triggered, we can stop it so
-    // that the utility process associated with the
-    // |video_decoder_factory_remote_| doesn't die.
-    video_decoder_factory_reset_timer_.Stop();
-    InvokeVideoDecoderEventCB(VideoDecoderEvent::kFactoryResetTimerStopped);
-  }
-}
-
-void RenderProcessHostImpl::OnVideoDecoderDisconnected() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (video_decoder_trackers_.empty()) {
-    // All VideoDecoders have disconnected. Let's reset() the
-    // |video_decoder_factory_remote_| so that the corresponding utility process
-    // gets terminated. Note that we don't reset() immediately. Instead, we wait
-    // a little bit in case a request to create another VideoDecoder comes in.
-    // That way, we don't unnecessarily tear down the video decoder process just
-    // to create another one almost immediately. We chose 3 seconds because it
-    // seemed "reasonable."
-    constexpr base::TimeDelta kTimeToResetVideoDecoderFactory =
-        base::Seconds(3);
-    video_decoder_factory_reset_timer_.Start(
-        FROM_HERE, kTimeToResetVideoDecoderFactory,
-        base::BindOnce(&RenderProcessHostImpl::ResetVideoDecoderFactory,
-                       instance_weak_factory_.GetWeakPtr()));
-    InvokeVideoDecoderEventCB(VideoDecoderEvent::kAllDecodersDisconnected);
-  }
-}
-
-void RenderProcessHostImpl::ResetVideoDecoderFactory() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  video_decoder_factory_remote_.reset();
-
-  // Note that |video_decoder_trackers_| should be empty if
-  // ResetVideoDecoderFactory() was called because
-  // |video_decoder_factory_reset_timer_| fired. Otherwise, there's no
-  // guarantee about its contents. For example, maybe
-  // ResetVideoDecoderFactory() got called because the video decoder
-  // process crashed and we got the disconnection notification for
-  // |video_decoder_factory_remote_| before the disconnection
-  // notification for any of the elements in |video_decoder_trackers_|.
-  video_decoder_trackers_.Clear();
-
-  if (video_decoder_factory_reset_timer_.IsRunning()) {
-    video_decoder_factory_reset_timer_.Stop();
-    InvokeVideoDecoderEventCB(VideoDecoderEvent::kFactoryResetTimerStopped);
-  }
-}
-
-void RenderProcessHostImpl::SetVideoDecoderFactoryCreationCBForTesting(
-    VideoDecoderFactoryCreationCB callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  GetVideoDecoderFactoryCreationCB() = callback;
-}
-
-void RenderProcessHostImpl::SetVideoDecoderEventCBForTesting(
-    VideoDecoderEventCB callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  GetVideoDecoderEventCB() = callback;
-}
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
 base::ScopedClosureRunner RenderProcessHostImpl::DelayProcessShutdown(
     const base::TimeDelta& subframe_shutdown_timeout,
@@ -2529,7 +2390,7 @@ void RenderProcessHostImpl::BindMediaInterfaceProxy(
     mojo::PendingReceiver<media::mojom::InterfaceFactory> receiver) {
   if (!media_interface_proxy_) {
     media_interface_proxy_ =
-        std::make_unique<FramelessMediaInterfaceProxy>(this);
+        std::make_unique<FramelessMediaInterfaceProxy>();
   }
   media_interface_proxy_->Add(std::move(receiver));
 }
@@ -5141,9 +5002,6 @@ void RenderProcessHostImpl::ResetIPC() {
   coordinator_connector_receiver_.reset();
   tracing_registration_.reset();
 
-#if BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
-  ResetVideoDecoderFactory();
-#endif  // BUILDFLAG(ALLOW_OOP_VIDEO_DECODER)
 
   // Destroy all embedded CompositorFrameSinks.
   embedded_frame_sink_provider_.reset();
