@@ -35,33 +35,6 @@ BASE_FEATURE(kBackForwardTransitionsSameDocSharedImage,
 
 BASE_FEATURE(kBackdropFilterMirrorEdgeMode, base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kUseDrmBlackFullscreenOptimization,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-
-BASE_FEATURE(kUseMultipleOverlays,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-const char kMaxOverlaysParam[] = "max_overlays";
-
-BASE_FEATURE(kDelegatedCompositing, base::FEATURE_DISABLED_BY_DEFAULT);
-
-constexpr base::FeatureParam<DelegatedCompositingMode>::Option
-    kDelegatedCompositingModeOption[] = {
-        {DelegatedCompositingMode::kFull, "full"},
-};
-const base::FeatureParam<DelegatedCompositingMode>
-    kDelegatedCompositingModeParam = {
-        &kDelegatedCompositing,
-        "mode",
-        DelegatedCompositingMode::kFull,
-        &kDelegatedCompositingModeOption,
-};
-
-
-
-
 #if BUILDFLAG(IS_MAC)
 // Whether the presentation should be delayed until the next DisplayLink
 // callback. Currently only for frames that handle interaction.
@@ -120,22 +93,9 @@ bool IsBackForwardTransitionsSameDocSharedImageEnabled() {
       kBackForwardTransitionsSameDocSharedImage);
 }
 
-bool IsDelegatedCompositingEnabled() {
-  return base::FeatureList::IsEnabled(kDelegatedCompositing);
-}
-
 
 bool UseSurfaceLayerForVideo() {
   return true;
-}
-
-int MaxOverlaysConsidered() {
-  if (!base::FeatureList::IsEnabled(kUseMultipleOverlays)) {
-    return 1;
-  }
-
-  return base::GetFieldTrialParamByFeatureAsInt(kUseMultipleOverlays,
-                                                kMaxOverlaysParam, 8);
 }
 
 bool ShouldOnBeginFrameThrottleVideo() {

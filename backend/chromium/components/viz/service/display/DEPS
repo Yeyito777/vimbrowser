@@ -10,11 +10,6 @@ include_rules = [
   "+components/viz/service/performance_hint",
   "+components/viz/service/surfaces",
   "+components/viz/service/display_embedder/buffer_queue.h",
-  "+components/viz/service/display_embedder/overlay_candidate_validator_android.h",
-  "+components/viz/service/display_embedder/overlay_candidate_validator_mac.h",
-  "+components/viz/service/display_embedder/overlay_candidate_validator_ozone.h",
-  "+components/viz/service/display_embedder/overlay_candidate_validator_surface_control.h",
-  "+components/viz/service/display_embedder/overlay_candidate_validator_win.h",
   "+components/viz/service/display_embedder/skia_output_surface_dependency.h",
   "+components/viz/common",
   "+gpu/command_buffer/client/client_shared_image.h",
@@ -60,18 +55,6 @@ include_rules = [
 ]
 
 specific_include_rules = {
-  # TODO(b/233667677): remove the overlay_processor_ozone.cc dependency on
-  # ui/gl/gl_switches.h when the GL path can distinguish between BT.601 and
-  # BT.709 YUV resources.
-  "overlay_processor_ozone.cc": [
-    # TODO(danakj): gl_switches.h brings runtime flags into the compositor which
-    # makes testing coverage harder/less clear, it should not be here.
-    "+ui/gl/gl_switches.h",
-  ],
-  "overlay_strategy_underlay_cast\.*" : [
-    "+chromecast/media/service/mojom/video_geometry_setter.mojom.h",
-    "+mojo/public",
-  ],
   ".*_(unit|pixel|perf)test\.cc": [
     "+cc/test",
     "+components/viz/client",

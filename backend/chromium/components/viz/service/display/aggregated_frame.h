@@ -18,8 +18,6 @@
 
 namespace viz {
 
-typedef std::vector<gfx::Rect> SurfaceDamageRectList;
-
 class VIZ_SERVICE_EXPORT AggregatedFrame {
  public:
   AggregatedFrame();
@@ -39,14 +37,6 @@ class VIZ_SERVICE_EXPORT AggregatedFrame {
 
   // Indicates whether any render passes have a copy output request.
   bool has_copy_requests = false;
-
-  // Indicates whether this is a page fullscreen mode without Chrome tabs. When
-  // in the page fullscreen mode, the content surface has the same size as the
-  // root render pass |output_rect| (display size) on the root surface.
-  bool page_fullscreen_mode = false;
-
-  // A list of surface damage rects in the current frame, used for overlays.
-  SurfaceDamageRectList surface_damage_rect_list_;
 
   // Contains the metadata required for drawing a delegated ink trail onto the
   // end of a rendered ink stroke. This should only be present when two

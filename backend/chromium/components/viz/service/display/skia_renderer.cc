@@ -10,7 +10,6 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include <variant>
 
 #include "base/auto_reset.h"
 #include "base/command_line.h"
@@ -67,7 +66,6 @@
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/config/gpu_finch_features.h"
-#include "media/base/media_switches.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "third_party/skia/include/core/SkColorFilter.h"
@@ -400,12 +398,6 @@ bool RenderPassRemainsTransparent(SkBlendMode blendMode) {
          src == SkBlendModeCoeff::kDC;
 }
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-constexpr size_t kMaxProtectedContentWidth = 3840;
-constexpr size_t kMaxProtectedContentHeight = 2160;
-#endif
-
 }  // namespace
 
 // A helper class to emit Viz debugger messages that has access to SkiaRenderer
@@ -591,7 +583,7 @@ SkiaRenderer::DrawQuadParams::DrawQuadParams(const gfx::Transform& cdt,
   }
 }
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 struct SkiaRenderer::RenderPassOverlayParams {
   AggregatedRenderPassId render_pass_id;
   RenderPassBacking render_pass_backing;
@@ -981,12 +973,6 @@ SkiaRenderer::SkiaRenderer(const RendererSettings* settings,
         number_of_buffers);
   }
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-  protected_buffer_queue_ = std::make_unique<BufferQueue>(
-      skia_output_surface_, skia_output_surface_->GetSurfaceHandle(), 3,
-      /*is_protected=*/true);
-#endif
 }
 
 SkiaRenderer::~SkiaRenderer() = default;
@@ -1010,42 +996,9 @@ void SkiaRenderer::FinishDrawingFrame() {
 
   VizDebuggerLog::DebugLogDumpRenderPassBackings(render_pass_backings_);
 
-#if BUILDFLAG(IS_OZONE)
-  MaybeScheduleBackgroundImage(current_frame()->overlay_list);
-#endif  // BUILDFLAG(IS_OZONE)
-
   ScheduleOverlays();
   debug_tint_modulate_count_++;
 }
-
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(ENABLE_VULKAN) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-// Simple scheme for de-allocating protected buffers: if we go one SwapBuffer
-// cycle without needing a protected shared image, we can delete the protected
-// buffer queue.
-gpu::Mailbox SkiaRenderer::GetProtectedSharedImage(bool is_10bit) {
-  is_protected_pool_idle_ = false;
-
-  protected_buffer_queue_->Reshape(
-      gfx::Size(kMaxProtectedContentWidth, kMaxProtectedContentHeight),
-      gfx::ColorSpace::CreateSRGB(), RenderPassAlphaType::kPremul,
-      (is_10bit &&
-       base::FeatureList::IsEnabled(media::kEnableArmHwdrm10bitOverlays))
-          ? SinglePlaneFormat::kBGRA_1010102
-          : SinglePlaneFormat::kBGRA_8888);
-
-  return protected_buffer_queue_->GetCurrentBuffer();
-}
-
-void SkiaRenderer::MaybeFreeProtectedPool() {
-  if (is_protected_pool_idle_ && protected_buffer_queue_) {
-    protected_buffer_queue_->DestroyBuffers();
-    skia_output_surface_->CleanupImageProcessor();
-  } else {
-    is_protected_pool_idle_ = true;
-  }
-}
-#endif
 
 void SkiaRenderer::SwapBuffers(SwapFrameData swap_frame_data) {
   DCHECK(visible_);
@@ -1087,7 +1040,7 @@ void SkiaRenderer::SwapBuffers(SwapFrameData swap_frame_data) {
 
   FlushOutputSurface();
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   // Delete render pass overlay backings from the previous frame that will not
   // be used again.
   for (auto& overlay : available_render_pass_overlay_backings_) {
@@ -1095,31 +1048,13 @@ void SkiaRenderer::SwapBuffers(SwapFrameData swap_frame_data) {
         overlay.render_pass_backing.mailbox);
   }
   available_render_pass_overlay_backings_.clear();
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-  if (protected_buffer_queue_) {
-    // Note that we still call BufferQueue::SwapBuffers() even when we suspect
-    // our buffer queue is idle because there might still be in-flight frames
-    // that need to be managed.
-    protected_buffer_queue_->UpdateBufferDamage(
-        gfx::Rect(kMaxProtectedContentWidth, kMaxProtectedContentHeight));
-    protected_buffer_queue_->SwapBuffers();
-  }
-
-  MaybeFreeProtectedPool();
-#endif
+#endif  // BUILDFLAG(IS_APPLE)
 }
 
 void SkiaRenderer::SwapBuffersSkipped() {
   gfx::Rect root_pass_damage_rect = gfx::Rect(surface_size_for_swap_buffers());
   if (use_partial_swap_)
     root_pass_damage_rect.Intersect(swap_buffer_rect_);
-
-  if (overlay_processor_) {
-    overlay_processor_->OnSwapBuffersComplete(gfx::SwapResult::SWAP_SKIPPED);
-  }
 
   pending_overlay_locks_.pop_back();
   skia_output_surface_->SwapBuffersSkipped(root_pass_damage_rect);
@@ -1135,10 +1070,6 @@ void SkiaRenderer::SwapBuffersComplete(
       read_lock_release_fence_overlay_locks_.emplace_back();
   auto read_fence_lock_iter = committed_overlay_locks_.end();
 
-  if (overlay_processor_) {
-    overlay_processor_->OnSwapBuffersComplete(params.swap_response.result);
-  }
-
   // SWAP_SKIPPED is the only case where presentation is skipped. Even if
   // presentation wasn't successful for some other results the GPU thread
   // still ran presentation logic.
@@ -1152,13 +1083,6 @@ void SkiaRenderer::SwapBuffersComplete(
 
     buffer_queue_->SwapBuffersComplete(did_present);
   }
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-  if (protected_buffer_queue_) {
-    protected_buffer_queue_->SwapBuffersComplete(did_present);
-  }
-#endif
 
   if (!did_present) {
     CHECK(release_fence.is_null());
@@ -2690,40 +2614,7 @@ void SkiaRenderer::ScheduleOverlays() {
       continue;
     }
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-    if (overlay.needs_detiling) {
-      if (!std::holds_alternative<gfx::OverlayTransform>(overlay.transform)) {
-        LOG(ERROR) << "Unsupported transform on tiled protected content.";
-        continue;
-      }
-
-      locks.emplace_back(resource_provider(), overlay.resource_id);
-      auto& lock = locks.back();
-
-      bool is_10bit = overlay.format == MultiPlaneFormat::kP010;
-      gpu::Mailbox detiled_image = GetProtectedSharedImage(is_10bit);
-      skia_output_surface_->DetileOverlay(
-          overlay.mailbox, overlay.resource_size_in_pixels, lock.sync_token(),
-          detiled_image, overlay.display_rect, overlay.uv_rect,
-          std::get<gfx::OverlayTransform>(overlay.transform), is_10bit);
-      overlay.uv_rect = gfx::RectF(
-          static_cast<float>(overlay.display_rect.width()) /
-              static_cast<float>(kMaxProtectedContentWidth),
-          static_cast<float>(overlay.display_rect.height() /
-                             static_cast<float>(kMaxProtectedContentHeight)));
-      overlay.mailbox = detiled_image;
-      overlay.format = (is_10bit && base::FeatureList::IsEnabled(
-                                        media::kEnableArmHwdrm10bitOverlays))
-                           ? SinglePlaneFormat::kBGRA_1010102
-                           : SinglePlaneFormat::kBGRA_8888;
-      overlay.transform = gfx::OVERLAY_TRANSFORM_NONE;
-
-      continue;
-    }
-#endif
-
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
     if (overlay.rpdq) {
       // Try and use the render pass backing image directly as an overlay.
       if (auto backing = GetRenderPassBackingForDirectScanout(
@@ -3474,7 +3365,7 @@ void SkiaRenderer::FlushOutputSurface() {
   lock_set_for_external_use_.UnlockResources(sync_token);
 }
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 bool SkiaRenderer::CanSkipRenderPassOverlay(
     AggregatedRenderPassId render_pass_id,
     const AggregatedRenderPassDrawQuad* rpdq,
@@ -3849,41 +3740,11 @@ void SkiaRenderer::PrepareRenderPassOverlay(
              /*is_overlay=*/true);
   }
 
-#if BUILDFLAG(IS_APPLE)
   // Adjust |bounds_rect| to contain the whole buffer and at the right location.
   overlay->display_rect.set_origin(gfx::PointF(filter_bounds.origin()));
   overlay->display_rect.set_size(gfx::SizeF(buffer_size));
-#else   // BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
-  // TODO(fangzhoug): Merge Ozone and Apple code paths of delegated compositing.
-
-  // Set |uv_rect| to reflect rounding up from |filter_bounds| to |buffer_size|.
-  overlay->uv_rect = gfx::RectF(filter_bounds.size());
-  overlay->uv_rect.InvScale(buffer_size.width(), buffer_size.height());
-
-  if (std::holds_alternative<gfx::OverlayTransform>(overlay->transform)) {
-    // When using an OverlayTransform, the transform should be baked into the
-    // display_rect.
-    overlay->display_rect =
-        quad->shared_quad_state->quad_to_target_transform.MapRect(
-            gfx::RectF(filter_bounds));
-    // Apply all clipping because we may not always delegate quads that extend
-    // beyond window bounds.
-    gfx::Rect apply_clip = gfx::Rect(current_frame()->device_viewport_size);
-    if (overlay->clip_rect.has_value()) {
-      apply_clip.Intersect(overlay->clip_rect.value());
-    }
-    OverlayCandidate::ApplyClip(*overlay, gfx::RectF(apply_clip));
-    overlay->clip_rect = std::nullopt;
-  } else {
-    overlay->display_rect = gfx::RectF(filter_bounds);
-  }
-
-  // Fill in |format| and |color_space| information based on selected backing.
-  overlay->color_space = color_space;
-  overlay->format = si_format;
-#endif  // BUILDFLAG(IS_APPLE)
 }
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 
 void SkiaRenderer::EndPaint(const gfx::Rect& update_rect,
                             bool failed,
@@ -4002,9 +3863,6 @@ void SkiaRenderer::SetDelegatedInkMetadata(
         output_surface_->capabilities().supports_delegated_ink);
   }
   delegated_ink_handler_->SetDelegatedInkMetadata(std::move(metadata));
-  if (!UsingSkiaForDelegatedInk()) {
-    overlay_processor_->SetFrameHasDelegatedInk();
-  }
 }
 
 bool SkiaRenderer::UsingSkiaForDelegatedInk() const {
@@ -4035,63 +3893,7 @@ void SkiaRenderer::EnsureMinNumberOfBuffers(int n) {
   buffer_queue_->EnsureMinNumberOfBuffers(n);
 }
 
-#if BUILDFLAG(IS_OZONE)
-gpu::Mailbox SkiaRenderer::GetPrimaryPlaneOverlayTestingMailbox() {
-  // For the purpose of testing the overlay configuration, the mailbox for ANY
-  // buffer from BufferQueue is good enough because they're all created with
-  // identical properties.
-  // At the time we're testing overlays we don't yet know which mailbox will be
-  // presented this frame so we'll just use the last swapped buffer. (We might
-  // present a new frame's mailbox, or if we empty-swap we'll present the
-  // previous frame's mailbox.)
-  CHECK(buffer_queue_);
-  return buffer_queue_->GetLastSwappedBuffer();
-}
-
-DBG_FLAG_FBOOL("delegated.overlay.background_candidate.colored",
-               toggle_background_overlay_color)  // False by default.
-
-void SkiaRenderer::MaybeScheduleBackgroundImage(
-    OverlayProcessorInterface::CandidateList& overlay_list) {
-  if (!output_surface_->capabilities().needs_background_image) {
-    return;
-  }
-
-  DCHECK(output_surface_->capabilities()
-             .supports_non_backed_solid_color_overlays ||
-         output_surface_->capabilities().supports_single_pixel_buffer);
-
-  OverlayCandidate background_candidate;
-  background_candidate.color_space = reshape_color_space();
-  background_candidate.display_rect =
-      gfx::RectF(gfx::SizeF(viewport_size_for_swap_buffers()));
-  background_candidate.color = toggle_background_overlay_color()
-                                   ? SkColors::kRed
-                                   : SkColors::kTransparent;
-  background_candidate.plane_z_order = INT32_MIN;
-
-  // Mark the candidate as transparent. Otherwise it can cause visual
-  // artifacts, especially if the contents of viewport are opaque but have
-  // efects that makes portions of the content as transparent (like rounded
-  // corners). See b/334959107.
-  background_candidate.opacity =
-      toggle_background_overlay_color() ? 1.0f : 0.0f;
-
-  // ScheduleOverlays() will convert this to a buffer-backed solid color overlay
-  // if necessary.
-  background_candidate.is_solid_color = true;
-  if (overlay_processor_) {
-    background_candidate.damage_rect =
-        overlay_processor_->GetUnassignedDamage();
-    DBG_DRAW_RECT("damage_not_assigned", background_candidate.damage_rect);
-  }
-
-  overlay_list.push_back(background_candidate);
-}
-
-#endif  // BUILDFLAG(IS_OZONE)
-
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 SkiaRenderer::ScopedInFlightRenderPassOverlayBackingRef::
     ScopedInFlightRenderPassOverlayBackingRef(SkiaRenderer* renderer,
                                               const gpu::Mailbox& mailbox)
@@ -4160,7 +3962,7 @@ SkiaRenderer::ScopedInFlightRenderPassOverlayBackingRef::
   other.mailbox_ = gpu::Mailbox();
   return *this;
 }
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 
 SkiaRenderer::OverlayLock::OverlayLock(
     DisplayResourceProvider* resource_provider,
@@ -4173,28 +3975,28 @@ SkiaRenderer::OverlayLock::~OverlayLock() = default;
 SkiaRenderer::OverlayLock::OverlayLock(SkiaRenderer::OverlayLock&& other) {
   resource_lock = std::move(other.resource_lock);
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   render_pass_lock = std::move(other.render_pass_lock);
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 }
 
 SkiaRenderer::OverlayLock& SkiaRenderer::OverlayLock::OverlayLock::operator=(
     SkiaRenderer::OverlayLock&& other) {
   resource_lock = std::move(other.resource_lock);
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   render_pass_lock = std::move(other.render_pass_lock);
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 
   return *this;
 }
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 SkiaRenderer::OverlayLock::OverlayLock(SkiaRenderer* renderer,
                                        const gpu::Mailbox& mailbox) {
   render_pass_lock.emplace(renderer, mailbox);
 }
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 
 #if BUILDFLAG(IS_APPLE)
 std::size_t SkiaRenderer::OverlayLockHash::operator()(

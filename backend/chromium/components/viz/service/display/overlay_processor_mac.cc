@@ -44,7 +44,6 @@ void OverlayProcessorMac::ProcessForOverlays(
     DisplayResourceProvider* resource_provider,
     AggregatedRenderPassList* render_passes,
     const SkM44& output_color_matrix,
-    SurfaceDamageRectList surface_damage_rect_list,
     const PrimaryPlaneParams& primary_plane_params,
     CandidateList* candidates,
     gfx::Rect* damage_rect,
@@ -79,10 +78,6 @@ void OverlayProcessorMac::ProcessForOverlays(
     // plane last in the list of overlays.
     candidates->push_back(CreatePrimaryPlane(primary_plane_params));
   }
-}
-
-bool OverlayProcessorMac::NeedsSurfaceDamageRectList() const {
-  return false;
 }
 
 gfx::CALayerResult OverlayProcessorMac::GetCALayerErrorCode() const {

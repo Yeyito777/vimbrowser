@@ -6052,13 +6052,8 @@ class VideoPixelRendererPixelTestColorConversion
     // color space by being scanout.
     renderer_settings_.force_non_scanout_backing_for_pixel_tests = true;
 
-    features_.InitAndEnableFeature(features::kDelegatedCompositing);
-
     VideoRendererPixelTestBase::SetUp();
   }
-
- private:
-  base::test::ScopedFeatureList features_;
 };
 
 // This checks the correct color conversion is happening in the following case:
@@ -6105,8 +6100,6 @@ TEST_P(VideoPixelRendererPixelTestColorConversion,
       // Make `is_scanout == true` on Windows for non-root pass.
       // See: `DirectRenderer::CalculateRenderPassRequirements`
       {
-        EXPECT_TRUE(
-            base::FeatureList::IsEnabled(features::kDelegatedCompositing));
         child_pass_copy->is_from_surface_root_pass = true;
         child_pass_copy->will_backing_be_read_by_viz = false;
       }

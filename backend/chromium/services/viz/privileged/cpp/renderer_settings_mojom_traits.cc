@@ -60,11 +60,6 @@ bool StructTraits<viz::mojom::RendererSettingsDataView, viz::RendererSettings>::
     return false;
   }
 
-#if BUILDFLAG(IS_OZONE)
-  if (!data.ReadOverlayStrategies(&out->overlay_strategies))
-    return false;
-#endif
-
 #if BUILDFLAG(IS_MAC)
   out->display_id = data.display_id();
 #endif

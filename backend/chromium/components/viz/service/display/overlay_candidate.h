@@ -43,59 +43,10 @@ class DisplayResourceProvider;
 
 class VIZ_SERVICE_EXPORT OverlayCandidate {
  public:
-  // When adding or changing these return status' check how the callee uses
-  // these failure codes. Currently, these feed into the logging via the enum
-  // |OverlayProcessorDelegated::DelegationStatus|.
-  enum class CandidateStatus {
-    kSuccess,
-    kFailNotOverlay,
-    kFailNotAxisAligned,
-    kFailNotAxisAligned3dTransform,
-    kFailNotAxisAligned2dShear,
-    kFailNotAxisAligned2dRotation,
-    kFailColorMatrix,
-    kFailOpacity,
-    kFailBlending,
-    kFailQuadNotSupported,
-    kFailVisible,
-    kFailFormat,
-    kFailNearFilter,
-    kFailPriority,
-    kFailRoundedDisplayMasksNotSupported,
-    kFailMaskFilterNotSupported,
-    kFailHasTransformButCantClip,
-    kFailRpdqWithTransform,
-    kFailBackdropFilter,
-  };
-  using TrackingId = uint32_t;
-  static constexpr TrackingId kDefaultTrackingId{0};
-
-  // Returns true if |quad| will not block quads underneath from becoming
-  // an overlay.
-  static bool IsInvisibleQuad(const DrawQuad* quad);
-
-  // Returns true if `quad` contains rounded display masks textures.
-  static bool QuadHasRoundedDisplayMasks(const DrawQuad* quad);
-
-  // Modifies the |candidate|'s |display_rect| to be clipped within |clip_rect|.
-  // This function will also update the |uv_rect| based on what clipping was
-  // applied to |display_rect|.
-  // |clip_rect| should be in the same space as |candidate|'s |display_rect|,
-  // and |candidate| should not have an arbitrary transform.
-  static void ApplyClip(OverlayCandidate& candidate,
-                        const gfx::RectF& clip_rect);
-
   // Returns true if the |quad| cannot be displayed on the main plane. This is
   // used in conjuction with protected content that can't be GPU composited and
   // will be shown via an overlay.
   static bool RequiresOverlay(const DrawQuad* quad);
-
-  // Returns |candidate|'s |display_rect| transformed to its target space.
-  // If |candidate| holds an arbitrary transform, this will be the smallest axis
-  // aligned bounding rect containing |transform| applied to |display_rect|.
-  // If |candidate| holds an overlay transform, this will just be
-  // |display_rect|, which is already in its target space.
-  static gfx::RectF DisplayRectInTargetSpace(const OverlayCandidate& candidate);
 
   OverlayCandidate();
   OverlayCandidate(const OverlayCandidate& other);
@@ -103,20 +54,9 @@ class VIZ_SERVICE_EXPORT OverlayCandidate {
 
   // If the quad doesn't require blending.
   bool is_opaque : 1 = false;
-  // If the quad has a mask filter.
-  bool has_mask_filter : 1 = false;
-  // To be modified by the implementer if this candidate can go into
-  // an overlay.
-  bool overlay_handled : 1 = false;
-
-  // Is true if an HW overlay is required for the quad content.
-  bool requires_overlay = false;
 
   // Helps to identify whether this is a solid color quad or not.
   bool is_solid_color : 1 = false;
-
-  // Helps to identify whether this candidate has rounded-display masks or not.
-  bool has_rounded_display_masks : 1 = false;
 
   // Whether this overlay candidate represents the root render pass.
   bool is_root_render_pass : 1 = false;
@@ -127,21 +67,10 @@ class VIZ_SERVICE_EXPORT OverlayCandidate {
   // If we need nearest neighbor filter for displaying this overlay.
   bool nearest_neighbor_filter : 1 = false;
 
-  // If true, we need to run a detiling image processor on the quad before we
-  // can scan it out.
-  bool needs_detiling : 1 = false;
-
-  // If true, this candidate uses low latency rendering and we need
-  // to increase its overlay priority.
-  bool low_latency_rendering : 1 = false;
-
   // Rect in content space that, when combined with |transform|, is the bounds
   // to position the overlay to. When |transform| is a |gx::OverlayTransform|,
   // this is the bounds of the quad rect with its transform applied, so that
   // content and target space for this overlay are the same.
-  //
-  // Implementer must convert to integer coordinates if setting
-  // |overlay_handled| to true.
   gfx::RectF display_rect;
 
   // Format of the buffer to scanout.
@@ -177,16 +106,8 @@ class VIZ_SERVICE_EXPORT OverlayCandidate {
   // which is 0. Signed to allow for "underlays".
   int plane_z_order = 0;
 
-  // The total area in square pixels of damage for this candidate's quad. This
-  // is an estimate when 'EstimateOccludedDamage' function is used.
-  float damage_area_estimate = 0.f;
-
   // Damage in viz Display space, the same space as |display_rect|;
   gfx::RectF damage_rect;
-
-  static constexpr uint32_t kInvalidDamageIndex = UINT_MAX;
-  // Damage index for |SurfaceDamageRectList|.
-  uint32_t overlay_damage_index = kInvalidDamageIndex;
 
   // Represents either a background of this overlay candidate or a color of a
   // solid color quad, which can be checked via the |is_solid_color|.
@@ -212,13 +133,6 @@ class VIZ_SERVICE_EXPORT OverlayCandidate {
   // The edge anti-aliasing mask property for the CALayer.
   unsigned edge_aa_mask = 0;
 #endif  // BUILDFLAG(IS_APPLE)
-
-  // A (ideally) unique key used to temporally identify a specific overlay
-  // candidate. This key can have collisions more that would be expected by the
-  // birthday paradox of 32 bits. If two or more candidates come from the same
-  // surface and have the same |DrawQuad::rect| they will have the same
-  // |tracking_id|.
-  TrackingId tracking_id = kDefaultTrackingId;
 
 
   // Transformation to apply to layer during composition.

@@ -430,16 +430,12 @@ struct SurfaceAggregator::PrewalkResult {
   // not included in a SurfaceDrawQuad.
   base::flat_set<SurfaceId> undrawn_surfaces;
   bool frame_sinks_changed = false;
-  bool page_fullscreen_mode = false;
   gfx::ContentColorUsage content_color_usage = gfx::ContentColorUsage::kSRGB;
 };
 
 SurfaceAggregator::SurfaceAggregator(SurfaceManager* manager,
-                                     DisplayResourceProvider* provider,
-                                     bool needs_surface_damage_rect_list)
-    : manager_(manager),
-      provider_(provider),
-      needs_surface_damage_rect_list_(needs_surface_damage_rect_list) {
+                                     DisplayResourceProvider* provider)
+    : manager_(manager), provider_(provider) {
   DCHECK(manager_);
   DCHECK(provider_);
   manager_->AddObserver(this);
@@ -453,177 +449,6 @@ SurfaceAggregator::~SurfaceAggregator() {
 
   // Notify client of all surfaces being removed.
   ProcessAddedAndRemovedSurfaces();
-}
-
-// This function is called at each render pass - CopyQuadsToPass().
-void SurfaceAggregator::AddRenderPassFilterDamageToDamageList(
-    const ResolvedFrameData& resolved_frame,
-    const CompositorRenderPassDrawQuad* render_pass_quad,
-    const gfx::Transform& parent_target_transform,
-    const std::optional<gfx::Rect> dest_root_target_clip_rect,
-    const gfx::Transform& dest_transform_to_root_target) {
-  const CompositorRenderPassId child_pass_id = render_pass_quad->render_pass_id;
-  const ResolvedPassData& child_resolved_pass =
-      resolved_frame.GetRenderPassDataById(child_pass_id);
-  const CompositorRenderPass& child_render_pass =
-      child_resolved_pass.render_pass();
-
-  // Add damages from render passes with pixel-moving foreground filters or
-  // backdrop filters to the surface damage list.
-  if (!child_render_pass.filters.HasFilterThatMovesPixels() &&
-      !child_render_pass.backdrop_filters.HasFilterThatMovesPixels()) {
-    return;
-  }
-
-  gfx::Rect damage_rect = render_pass_quad->rect;
-  gfx::Rect damage_rect_in_target_space;
-  if (child_render_pass.filters.HasFilterThatMovesPixels()) {
-    // The size of pixel-moving foreground filter is allowed to expand.
-    // No intersecting shared_quad_state->clip_rect for the expanded rect.
-    damage_rect_in_target_space = GetTargetExpandedRectForPixelMovingFilters(
-        *render_pass_quad, child_render_pass.filters);
-  } else if (child_render_pass.backdrop_filters.HasFilterThatMovesPixels()) {
-    const auto* shared_quad_state = render_pass_quad->shared_quad_state;
-    damage_rect_in_target_space = cc::MathUtil::MapEnclosingClippedRect(
-        shared_quad_state->quad_to_target_transform, damage_rect);
-    if (shared_quad_state->clip_rect) {
-      damage_rect_in_target_space.Intersect(
-          shared_quad_state->clip_rect.value());
-    }
-  }
-
-  gfx::Rect damage_rect_in_root_target_space =
-      TransformRectToDestRootTargetSpace(
-          damage_rect_in_target_space, parent_target_transform,
-          dest_transform_to_root_target, dest_root_target_clip_rect);
-
-  // The whole render pass rect with pixel-moving foreground filters or
-  // backdrop filters is considered damaged if it intersects with the other
-  // damages.
-  if (damage_rect_in_root_target_space.Intersects(root_damage_rect_)) {
-    // Since |damage_rect_in_root_target_space| is available, just pass this
-    // rect and reset the other arguments.
-    AddSurfaceDamageToDamageList(
-        damage_rect_in_root_target_space,
-        /*parent_target_transform*/ gfx::Transform(),
-        /*dest_root_target_clip_rect*/ {},
-        /*dest_transform_to_root_target*/ gfx::Transform(),
-        /*resolved_frame=*/nullptr, /*zero_damage_texture_draw_quad=*/false);
-  }
-}
-
-void SurfaceAggregator::AddSurfaceDamageToDamageList(
-    const gfx::Rect& default_damage_rect,
-    const gfx::Transform& parent_target_transform,
-    const std::optional<gfx::Rect> dest_root_target_clip_rect,
-    const gfx::Transform& dest_transform_to_root_target,
-    ResolvedFrameData* resolved_frame,
-    bool zero_damage_texture_draw_quad) {
-  gfx::Rect damage_rect;
-  if (!resolved_frame) {
-    // When the surface is null, it's either the surface is lost or it comes
-    // from a render pass with filters.
-    damage_rect = default_damage_rect;
-  } else {
-    if (RenderPassNeedsFullDamage(resolved_frame->GetRootRenderPassData())) {
-      damage_rect = resolved_frame->GetOutputRect();
-    } else {
-      damage_rect = resolved_frame->GetSurfaceDamage();
-    }
-  }
-
-  if (damage_rect.IsEmpty() && !zero_damage_texture_draw_quad) {
-    current_zero_damage_rect_is_not_recorded_ = true;
-    return;
-  }
-  current_zero_damage_rect_is_not_recorded_ = false;
-
-  gfx::Rect damage_rect_in_root_target_space =
-      TransformRectToDestRootTargetSpace(
-          /*rect_in_target_space=*/damage_rect, parent_target_transform,
-          dest_transform_to_root_target, dest_root_target_clip_rect);
-
-  surface_damage_rect_list_->push_back(damage_rect_in_root_target_space);
-}
-
-// This function returns the overlay candidate quad ptr which has an
-// overlay_damage_index pointing to the its damage rect in
-// surface_damage_rect_list_. |overlay_damage_index| will be saved in the shared
-// quad state later.
-// This function is called at CopyQuadsToPass().
-const DrawQuad* SurfaceAggregator::FindQuadWithOverlayDamage(
-    const CompositorRenderPass& source_pass,
-    AggregatedRenderPass* dest_pass,
-    const gfx::Transform& pass_to_root_target_transform,
-    size_t* overlay_damage_index) {
-  // If |source_pass| has per quad damage then don't try to assign the surface
-  // damage to a quad. The order of the surface damage rect list might not match
-  // quad z-order which breaks occlusion when computing damage excluding
-  // overlays, see crbug.com/404618616 and crbug.com/40224514.
-  if (source_pass.has_per_quad_damage) {
-    return nullptr;
-  }
-  // The occluding damage optimization currently relies on two things - there
-  // can't be any damage above the quad within the surface, and the quad needs
-  // its own SQS for the occluding_damage_rect metadata.
-  if (source_pass.quad_list.size() != 1) {
-    return nullptr;
-  }
-
-  const DrawQuad* target_quad = source_pass.quad_list.back();
-
-  // Surface damage for a render pass quad does not include damage from its
-  // children. We skip this quad to avoid the incomplete damage association.
-  if (target_quad->material == DrawQuad::Material::kCompositorRenderPass ||
-      target_quad->material == DrawQuad::Material::kSurfaceContent)
-    return nullptr;
-
-  // Zero damage is not recorded in the surface_damage_rect_list_.
-  // In this case, add an empty damage rect to the list so
-  // |overlay_damage_index| can save this index.
-  if (current_zero_damage_rect_is_not_recorded_) {
-    current_zero_damage_rect_is_not_recorded_ = false;
-    surface_damage_rect_list_->push_back(gfx::Rect());
-  }
-
-  // Before assigning a surface damage rect to this quad, make sure that it is
-  // not larger than the quad itself. This is possible when a quad is smaller
-  // than it was last frame, or when it moves. The damage should be the size of
-  // larger rect from last frame because we need to damage what's underneath the
-  // quad. So if we promote the now smaller quad to an overlay this frame we
-  // should not remove this damage rect. i.e. we should not assign the damage
-  // rect to this quad.
-  // For similar reasons, we should not assign damage to quads with non-axis
-  // aligned transforms, because those won't be promoted to overlay.
-  auto& damage_rect_in_root_space = surface_damage_rect_list_->back();
-  if (!damage_rect_in_root_space.IsEmpty()) {
-    gfx::Transform quad_to_root_transform =
-        pass_to_root_target_transform *
-        target_quad->shared_quad_state->quad_to_target_transform;
-    if (!quad_to_root_transform.Preserves2dAxisAlignment()) {
-      return nullptr;
-    }
-
-    gfx::RectF rect_in_root_space = cc::MathUtil::MapClippedRect(
-        quad_to_root_transform, gfx::RectF(target_quad->rect));
-    // Because OverlayCandidate.damage_rect is a gfx::Rect, we can't really
-    // assign damage if the display_rect is not pixel-aligned.
-    if (!gfx::IsNearestRectWithinDistance(rect_in_root_space, 0.01f)) {
-      return nullptr;
-    }
-    // Now, in order to check whether the display rect (gfx::RectF) contains the
-    // damage rect (gfx::Rect), we can safely round the former so that we do not
-    // fail to assign the damage due to 4-6 digits difference.
-    if (!gfx::ToEnclosingRectIgnoringError(rect_in_root_space)
-             .Contains(damage_rect_in_root_space)) {
-      return nullptr;
-    }
-  }
-
-  // The latest surface damage rect.
-  *overlay_damage_index = surface_damage_rect_list_->size() - 1;
-
-  return target_quad;
 }
 
 bool SurfaceAggregator::CanPotentiallyMergePass(
@@ -750,32 +575,12 @@ void SurfaceAggregator::HandleSurfaceQuad(
   std::optional<gfx::Rect> surface_clip_rect = CalculateClipRect(
       added_clip_rect, source_pass.output_rect, target_transform);
 
-  // If a new surface is going to be emitted, add the surface_quad rect to
-  // |surface_damage_rect_list_| for overlays. The whole quad is considered
-  // damaged.
-  std::optional<gfx::Rect> combined_clip_rect;
-
   gfx::Rect surface_in_target_space = ComputeDrawableRectForQuad(surface_quad);
   surface_in_target_space.Intersect(source_pass.output_rect);
 
-  if (needs_surface_damage_rect_list_ &&
-      (!resolved_frame || resolved_frame->surface_id() != primary_surface_id)) {
-    // If using a fallback surface the surface content may be stretched or
-    // have gutter. If the surface is missing the content will be filled
-    // with a solid color. In both cases we no longer have frame-to-frame
-    // damage so treat the entire SurfaceDrawQuad visible_rect as damaged.
-    // |combined_clip_rect| is the transforming and clipping result of the
-    // entire SurfaceDrawQuad visible_rect on the root target space of the
-    // root surface.
-    AddSurfaceDamageToDamageList(
-        surface_in_target_space, target_transform, dest_root_target_clip_rect,
-        dest_pass->transform_to_root_target,
-        /*resolved_frame=*/nullptr, /*zero_damage_texture_draw_quad=*/false);
-  }
-
-    // combined_clip_rect is the result of |dest_root_target_clip_rect|
-    // intersecting |surface_quad| on the root target space of the root surface.
-  combined_clip_rect = TransformRectToDestRootTargetSpace(
+  // |combined_clip_rect| is the result of |dest_root_target_clip_rect|
+  // intersecting |surface_quad| on the root target space of the root surface.
+  const gfx::Rect combined_clip_rect = TransformRectToDestRootTargetSpace(
       /*rect_in_target_space=*/surface_in_target_space, target_transform,
       dest_pass->transform_to_root_target, dest_root_target_clip_rect);
 
@@ -908,18 +713,9 @@ void SurfaceAggregator::EmitSurfaceContent(
   const bool merge_pass = pass_is_mergeable && !has_video_capture;
 
   // Update PersistentPassData.merge_status of the root render pass of the
-  // current frame before making a call to AddSurfaceDamageToDamageList() where
-  // RenderPassNeedsFullDamage() is called and needs root pass |merge_state|
-  // info.
+  // current frame, which RenderPassNeedsFullDamage() depends on.
   UpdatePersistentPassDataMergeState(resolved_frame.GetRootRenderPassData(),
                                      dest_pass, merge_pass);
-
-  if (needs_surface_damage_rect_list_ && resolved_frame.WillDraw()) {
-    AddSurfaceDamageToDamageList(
-        /*default_damage_rect =*/gfx::Rect(), combined_transform,
-        dest_root_target_clip_rect, dest_pass->transform_to_root_target,
-        &resolved_frame, /*zero_damage_texture_draw_quad=*/false);
-  }
 
   if (frame_metadata.delegated_ink_metadata) {
     AggregatedRenderPassId render_pass_with_delegated_ink =
@@ -1277,16 +1073,6 @@ void SurfaceAggregator::CopyQuadsToPass(
   const gfx::Transform pass_to_dest_root_target_transform =
       dest_pass->transform_to_root_target * target_transform;
 
-  size_t overlay_damage_index = 0;
-  const DrawQuad* quad_with_overlay_damage_index = nullptr;
-  // Only process the damage rect at the root render pass, once per surface.
-  if (needs_surface_damage_rect_list_ &&
-      resolved_pass.aggregation().will_draw && resolved_pass.is_root()) {
-    quad_with_overlay_damage_index = FindQuadWithOverlayDamage(
-        source_pass, dest_pass, pass_to_dest_root_target_transform,
-        &overlay_damage_index);
-  }
-
   // Add render pass |output_rect| to |dest_root_target_clip_rect|.
   auto new_dest_root_target_clip_rect = CalculateClipRect(
       dest_root_target_clip_rect, resolved_pass.render_pass().output_rect,
@@ -1332,43 +1118,10 @@ void SurfaceAggregator::CopyQuadsToPass(
                         new_dest_root_target_clip_rect, dest_pass,
                         new_mask_filter_info_ext);
     } else {
-      // Here we output the optional quad's |per_quad_damage| to the
-      // |surface_damage_rect_list_|. Any non per quad damage associated with
-      // this |source_pass| will have been added to the
-      // |surface_damage_rect_list_| before this phase.
-      bool needs_sqs =
-          quad->shared_quad_state != last_copied_source_shared_quad_state;
-      bool has_per_quad_damage =
-          source_pass.has_per_quad_damage &&
-          GetOptionalDamageRectFromQuad(quad).has_value() &&
-          resolved_pass.aggregation().will_draw;
-
-      if (needs_sqs || has_per_quad_damage) {
-        SharedQuadState* dest_shared_quad_state = CopySharedQuadState(
-            quad->shared_quad_state, client_namespace_id, target_transform,
-            clip_rect, new_mask_filter_info_ext, dest_pass);
-
-        if (has_per_quad_damage) {
-          auto damage_rect_in_target_space =
-              GetOptionalDamageRectFromQuad(quad);
-          dest_shared_quad_state->overlay_damage_index =
-              surface_damage_rect_list_->size();
-          // This is the only place |zero_damage_texture_draw_quad| is set to
-          // true because we mark all texture draw quads from exo as
-          // per_quad_damage even though quad has zero damage rect. This zero
-          // damage rect is different from the zero surface damage rect we add
-          // when we check the surface damage from the render pass and this zero
-          // damage rect will have an |overlay_damage_index| assigned to it.
-          AddSurfaceDamageToDamageList(damage_rect_in_target_space.value(),
-                                       target_transform,
-                                       new_dest_root_target_clip_rect,
-                                       dest_pass->transform_to_root_target,
-                                       /*resolved_frame=*/nullptr,
-                                       /*zero_damage_texture_draw_quad=*/true);
-        } else if (quad == quad_with_overlay_damage_index) {
-          dest_shared_quad_state->overlay_damage_index = overlay_damage_index;
-        }
-
+      if (quad->shared_quad_state != last_copied_source_shared_quad_state) {
+        CopySharedQuadState(quad->shared_quad_state, client_namespace_id,
+                            target_transform, clip_rect,
+                            new_mask_filter_info_ext, dest_pass);
         last_copied_source_shared_quad_state = quad->shared_quad_state;
       }
 
@@ -1382,14 +1135,6 @@ void SurfaceAggregator::CopyQuadsToPass(
         dest_quad = dest_pass->CopyFromAndAppendRenderPassDrawQuad(
             pass_quad, resolved_pass_data.render_pass(),
             resolved_pass_data.remapped_id());
-
-        if (needs_surface_damage_rect_list_ &&
-            resolved_pass.aggregation().will_draw) {
-          AddRenderPassFilterDamageToDamageList(
-              resolved_frame, pass_quad, target_transform,
-              new_dest_root_target_clip_rect,
-              dest_pass->transform_to_root_target);
-        }
       } else if (const auto* texture_quad =
                      quad->DynamicCast<TextureDrawQuad>()) {
         if (texture_quad->secure_output_only &&
@@ -1496,15 +1241,6 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
 
     UpdatePersistentPassDataMergeState(resolved_pass, copy_pass.get(),
                                        /*is_merged_pass=*/false);
-
-    if (needs_surface_damage_rect_list_ && resolved_pass.is_root()) {
-      AddSurfaceDamageToDamageList(
-          /*default_damage_rect=*/gfx::Rect(),
-          /*parent_target_transform=*/surface_transform,
-          /*dest_root_target_clip_rect=*/{},
-          copy_pass->transform_to_root_target, &resolved_frame,
-          /*zero_damage_texture_draw_quad=*/false);
-    }
 
     CopyQuadsToPass(resolved_frame, resolved_pass, copy_pass.get(),
                     resolved_frame.device_scale_factor(),
@@ -1720,19 +1456,6 @@ gfx::Rect SurfaceAggregator::PrewalkRenderPass(
                            accumulated_damage_in_child_space, result);
         child_rect = gfx::ScaleToEnclosingRect(child_rect, x_scale, y_scale);
         quad_damage_rect.Union(child_rect);
-      }
-
-      // Only check for root render pass on the root surface.
-      if (parent_pass == nullptr && resolved_pass.is_root() &&
-          !result.page_fullscreen_mode) {
-        gfx::Rect surface_quad_on_target_space = ClippedQuadRectangle(quad);
-        // Often time the surface_quad_on_target_space is not exactly the same
-        // as the output_rect after the math operations, although they are meant
-        // to be the same. Set the delta tolerance to 8 pixels.
-        if (surface_quad_on_target_space.ApproximatelyEqual(
-                render_pass.output_rect, /*tolerance=*/8)) {
-          result.page_fullscreen_mode = true;
-        }
       }
     } else if (auto* render_pass_quad =
                    quad->DynamicCast<CompositorRenderPassDrawQuad>()) {
@@ -2135,7 +1858,6 @@ AggregatedFrame SurfaceAggregator::Aggregate(
 
   AggregatedFrame frame;
   dest_pass_list_ = &frame.render_pass_list;
-  surface_damage_rect_list_ = &frame.surface_damage_rect_list_;
 
   auto& root_render_pass =
       resolved_frame->GetRootRenderPassData().render_pass();
@@ -2182,7 +1904,6 @@ AggregatedFrame SurfaceAggregator::Aggregate(
 
   frame.has_copy_requests = has_copy_requests_ && take_copy_requests_;
   frame.content_color_usage = prewalk_result.content_color_usage;
-  frame.page_fullscreen_mode = prewalk_result.page_fullscreen_mode;
 
   CopyUndrawnSurfaces(&prewalk_result);
   referenced_surfaces_.insert(surface_id);
@@ -2284,8 +2005,6 @@ void SurfaceAggregator::ResetAfterAggregate() {
 
   is_inside_aggregate_ = false;
   dest_pass_list_ = nullptr;
-  surface_damage_rect_list_ = nullptr;
-  current_zero_damage_rect_is_not_recorded_ = false;
   expected_display_time_ = base::TimeTicks();
   display_trace_id_ = -1;
   has_pixel_moving_backdrop_filter_ = false;

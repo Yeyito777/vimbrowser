@@ -190,10 +190,7 @@ RootCompositorFrameSinkImpl::Create(
 #endif
 
   auto overlay_processor = OverlayProcessorInterface::CreateOverlayProcessor(
-      output_surface.get(), output_surface->GetSurfaceHandle(),
-      output_surface->capabilities(), display_controller.get(),
-      output_surface_provider->GetSharedImageManager(),
-      params->renderer_settings, debug_settings);
+      output_surface->GetSurfaceHandle());
 
   auto display = std::make_unique<Display>(
       output_surface_provider->GetSharedImageManager(),

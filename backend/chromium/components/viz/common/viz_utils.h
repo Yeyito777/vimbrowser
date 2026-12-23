@@ -35,8 +35,6 @@ VIZ_COMMON_EXPORT bool GatherFDStats(base::TimeDelta* delta_time_taken,
                                      int* active_fd_count,
                                      int* rlim_cur);
 
-// Returns the smallest rectangle in target space that contains the quad.
-VIZ_COMMON_EXPORT gfx::Rect ClippedQuadRectangle(const DrawQuad* quad);
 VIZ_COMMON_EXPORT gfx::RectF ClippedQuadRectangleF(const DrawQuad* quad);
 
 // TODO(crbug.com/444264038): Remove this overload after

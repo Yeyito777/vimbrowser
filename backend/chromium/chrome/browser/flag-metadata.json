@@ -3145,11 +3145,6 @@
     "expiry_milestone": -1
   },
   {
-    "name": "enable-delegated-compositing",
-    "owners": [ "petermcneeley@chromium.org", "hitawala@chromium.org" ],
-    "expiry_milestone": 150
-  },
-  {
     "name": "enable-desks-templates",
     "owners": [ "dandersson@chromium.org", "janetmac@chromium.org", "richui@chromium.org", "yongshun@chromium.org" ],
     "expiry_milestone": 150
@@ -7541,13 +7536,6 @@
       "cros-ui-foundations@google.com"
     ],
     "expiry_milestone": 150
-  },
-  {
-    "name": "overlay-strategies",
-    "owners": [ "chromeos-gfx@google.com" ],
-    // This flag is used for QA & debugging on ChromeOS, which has no way to
-    // customize switches.
-    "expiry_milestone": -1
   },
   {
     "name": "overscroll-effect-on-non-root-scrollers",

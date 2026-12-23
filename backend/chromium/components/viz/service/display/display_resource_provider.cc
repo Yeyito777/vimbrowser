@@ -154,22 +154,12 @@ bool DisplayResourceProvider::IsOverlayCandidate(ResourceId id) const {
   return resource->transferable.GetIsOverlayCandidate();
 }
 
-bool DisplayResourceProvider::IsLowLatencyRendering(ResourceId id) const {
-  const ChildResource* resource = TryGetResource(id);
-  return resource && resource->transferable.is_low_latency_rendering;
-}
-
 SurfaceId DisplayResourceProvider::GetSurfaceId(ResourceId id) const {
   const ChildResource* resource = GetResource(id);
   if (auto it = children_.find(resource->child_id); it != children_.end()) {
     return it->second.surface_id;
   }
   return SurfaceId();
-}
-
-int DisplayResourceProvider::GetChildId(ResourceId id) const {
-  const ChildResource* resource = GetResource(id);
-  return resource->child_id;
 }
 
 bool DisplayResourceProvider::IsResourceSoftwareBacked(ResourceId id) const {
@@ -190,11 +180,6 @@ SharedImageFormat DisplayResourceProvider::GetSharedImageFormat(
 gfx::ColorSpace DisplayResourceProvider::GetColorSpace(ResourceId id) const {
   const ChildResource* resource = GetResource(id);
   return resource->transferable.GetColorSpace();
-}
-
-bool DisplayResourceProvider::GetNeedsDetiling(ResourceId id) const {
-  const ChildResource* resource = GetResource(id);
-  return resource->transferable.needs_detiling;
 }
 
 const gfx::HDRMetadata& DisplayResourceProvider::GetHDRMetadata(
@@ -304,11 +289,6 @@ DisplayResourceProvider::GetChildToParentMap(int child) const {
   CHECK(it != children_.end());
   DCHECK(!it->second.marked_for_deletion);
   return it->second.child_to_parent_map;
-}
-
-bool DisplayResourceProvider::InUse(ResourceId id) const {
-  const ChildResource* resource = GetResource(id);
-  return resource->InUse();
 }
 
 const DisplayResourceProvider::ChildResource*

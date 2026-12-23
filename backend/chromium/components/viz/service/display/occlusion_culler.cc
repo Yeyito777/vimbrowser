@@ -21,6 +21,7 @@
 #include "components/viz/common/quads/shared_quad_state.h"
 #include "components/viz/common/quads/texture_draw_quad.h"
 #include "components/viz/common/viz_utils.h"
+#include "components/viz/service/display/aggregated_frame.h"
 #include "components/viz/service/display/display_resource_provider.h"
 #include "components/viz/service/display/overlay_processor_interface.h"
 #include "ui/gfx/geometry/rect.h"
@@ -540,8 +541,7 @@ bool OcclusionCuller::CanSplitDrawQuad(
   }
 
   if (quad->material == DrawQuad::Material::kTextureContent) {
-    // Exclude possible overlay candidates from quad splitting. See
-    // `OverlayCandidateFactory::FromDrawQuad()`.
+    // Exclude possible overlay candidates from quad splitting.
     if (resource_provider_->IsOverlayCandidate(quad->resource_id)) {
       return false;
     }
