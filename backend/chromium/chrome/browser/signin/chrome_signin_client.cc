@@ -67,6 +67,11 @@
 
 #include "chrome/browser/signin/wait_for_network_callback_helper_chrome.h"
 
+#if BUILDFLAG(ENABLE_SESSION_SERVICE)
+#include "chrome/browser/sessions/session_data_service.h"
+#include "chrome/browser/sessions/session_data_service_factory.h"
+#endif
+
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 #include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service.h"
 #include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service_factory.h"
@@ -237,6 +242,15 @@ void ChromeSigninClient::PreSignOut(
                             !profile_->IsSystemProfile() &&
                             !profile_->IsGuestSession() &&
                             !profile_->IsChild() && !keep_unlocked;
+
+#if BUILDFLAG(ENABLE_SESSION_SERVICE)
+  if (lock_profile) {
+    if (auto* session_data =
+            SessionDataServiceFactory::GetForProfile(profile_)) {
+      session_data->StartCleanup();
+    }
+  }
+#endif
 
   std::move(on_signout_decision_reached_)
       .Run(GetSignoutDecision(signout_source_metric));
