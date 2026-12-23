@@ -36,7 +36,10 @@ constexpr int kMinRequiredPeriodicSamples = 5;
 }  // namespace
 
 SendDelayStats::SendDelayStats(Clock* clock)
-    : clock_(clock), num_old_packets_(0), num_skipped_packets_(0) {}
+    : clock_(clock),
+      enabled_(RTC_LOG_CHECK_LEVEL(LS_INFO)),
+      num_old_packets_(0),
+      num_skipped_packets_(0) {}
 
 SendDelayStats::~SendDelayStats() {
   if (num_old_packets_ > 0 || num_skipped_packets_ > 0) {
@@ -60,6 +63,9 @@ void SendDelayStats::UpdateHistograms() {
 }
 
 void SendDelayStats::AddSsrcs(const VideoSendStream::Config& config) {
+  if (!enabled_)
+    return;
+
   MutexLock lock(&mutex_);
   if (send_delay_counters_.size() + config.rtp.ssrcs.size() > kMaxSsrcMapSize)
     return;
@@ -71,6 +77,9 @@ void SendDelayStats::AddSsrcs(const VideoSendStream::Config& config) {
 void SendDelayStats::OnSendPacket(uint16_t packet_id,
                                   Timestamp capture_time,
                                   uint32_t ssrc) {
+  if (!enabled_)
+    return;
+
   // Packet sent to transport.
   MutexLock lock(&mutex_);
   auto it = send_delay_counters_.find(ssrc);
@@ -95,7 +104,7 @@ void SendDelayStats::OnSendPacket(uint16_t packet_id,
 
 bool SendDelayStats::OnSentPacket(int packet_id, Timestamp time) {
   // Packet leaving socket.
-  if (packet_id == -1)
+  if (!enabled_ || packet_id == -1)
     return false;
 
   MutexLock lock(&mutex_);

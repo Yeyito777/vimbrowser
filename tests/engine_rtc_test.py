@@ -280,9 +280,8 @@ def check_internals(b, tab, url):
         connected: [...document.querySelectorAll(".connectionstate")]
             .filter(e => e.textContent.includes("connected")).length,
         reports: [...document.querySelectorAll(".stats-table-container summary")]
-            .map(e => e.textContent),
-        logging: document.querySelector("#packet-recording-checkbox").checked})"""))
-    return (url in state["text"] and state["connected"] >= 2 and state["logging"] and
+            .map(e => e.textContent)})"""))
+    return (url in state["text"] and state["connected"] >= 2 and
             any("outbound-rtp" in label for label in state["reports"]) and
             any("inbound-rtp" in label for label in state["reports"]))
 
@@ -302,9 +301,11 @@ def run(binary):
                 until(lambda: b.js(page, "typeof webAudio === 'function'"), "fixture")
                 internals = b.json("open-background-tab",
                                    "chrome://webrtc-internals")["tabs"][-1]["id"]
-                until(lambda: b.js(internals, "document.readyState === 'complete' && "
-                                   "!!document.querySelector('#packet-recording-checkbox')"),
-                      "webrtc-internals")
+                # The page replaces the checkbox with this note once the browser
+                # tells it that the switch turned event logging on.
+                until(lambda: b.js(internals, "document.querySelector("
+                                   "'#packet-recording-label')?.textContent || ''")
+                      .endswith("was set by a command line flag."), "webrtc-internals")
 
                 started = result(b, page, "startCall()")
                 until(lambda: check_internals(b, internals, url), "webrtc-internals statistics")

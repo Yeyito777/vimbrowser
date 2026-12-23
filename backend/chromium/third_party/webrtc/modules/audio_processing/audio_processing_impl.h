@@ -32,7 +32,6 @@
 #include "api/scoped_refptr.h"
 #include "api/task_queue/task_queue_base.h"
 #include "modules/audio_processing/agc/agc_manager_direct.h"
-#include "modules/audio_processing/agc2/input_volume_stats_reporter.h"
 #include "modules/audio_processing/audio_buffer.h"
 #include "modules/audio_processing/capture_levels_adjuster/capture_levels_adjuster.h"
 #include "modules/audio_processing/gain_control_impl.h"
@@ -43,7 +42,6 @@
 #include "modules/audio_processing/ns/noise_suppressor.h"
 #include "modules/audio_processing/post_filter.h"
 #include "modules/audio_processing/render_queue_item_verifier.h"
-#include "modules/audio_processing/rms_level.h"
 #include "rtc_base/gtest_prod_util.h"
 #include "rtc_base/swap_queue.h"
 #include "rtc_base/synchronization/mutex.h"
@@ -514,15 +512,6 @@ class AudioProcessingImpl : public AudioProcessing {
       RTC_GUARDED_BY(mutex_capture_) = 0;
   std::vector<float> red_render_queue_buffer_ RTC_GUARDED_BY(mutex_render_);
   std::vector<float> red_capture_queue_buffer_ RTC_GUARDED_BY(mutex_capture_);
-
-  RmsLevel capture_input_rms_ RTC_GUARDED_BY(mutex_capture_);
-  RmsLevel capture_output_rms_ RTC_GUARDED_BY(mutex_capture_);
-  int capture_rms_interval_counter_ RTC_GUARDED_BY(mutex_capture_) = 0;
-
-  InputVolumeStatsReporter applied_input_volume_stats_reporter_
-      RTC_GUARDED_BY(mutex_capture_);
-  InputVolumeStatsReporter recommended_input_volume_stats_reporter_
-      RTC_GUARDED_BY(mutex_capture_);
 
   // Lock protection not needed.
   std::unique_ptr<

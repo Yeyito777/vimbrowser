@@ -42,7 +42,6 @@
 #include "modules/audio_processing/agc/agc_manager_direct.h"
 #include "modules/audio_processing/agc/gain_control.h"
 #include "modules/audio_processing/agc2/input_volume_controller.h"
-#include "modules/audio_processing/agc2/input_volume_stats_reporter.h"
 #include "modules/audio_processing/audio_buffer.h"
 #include "modules/audio_processing/capture_levels_adjuster/capture_levels_adjuster.h"
 #include "modules/audio_processing/gain_control_impl.h"
@@ -54,7 +53,6 @@
 #include "modules/audio_processing/ns/ns_config.h"
 #include "modules/audio_processing/post_filter.h"
 #include "modules/audio_processing/render_queue_item_verifier.h"
-#include "modules/audio_processing/rms_level.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/denormal_disabler.h"
 #include "rtc_base/logging.h"
@@ -476,11 +474,7 @@ AudioProcessingImpl::AudioProcessingImpl(
           MinimizeProcessingForUnusedOutput(env.field_trials()),
           env.field_trials().IsEnabled("WebRTC-ApmEnforce48kHzProcessingRate")),
       capture_(),
-      capture_nonlocked_(),
-      applied_input_volume_stats_reporter_(
-          InputVolumeStatsReporter::InputVolumeType::kApplied),
-      recommended_input_volume_stats_reporter_(
-          InputVolumeStatsReporter::InputVolumeType::kRecommended) {
+      capture_nonlocked_() {
   RTC_LOG(LS_INFO) << "Injected APM submodules:"
                       "\nEcho control factory: "
                    << !!echo_control_factory_
@@ -1248,24 +1242,6 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
         *capture_buffer);
   }
 
-  capture_input_rms_.Analyze(ArrayView<const float>(
-      capture_buffer->channels_const()[0],
-      capture_nonlocked_.capture_processing_format.num_frames()));
-  const bool log_rms = ++capture_rms_interval_counter_ >= 1000;
-  if (log_rms) {
-    capture_rms_interval_counter_ = 0;
-    RmsLevel::Levels levels = capture_input_rms_.AverageAndPeak();
-    RTC_HISTOGRAM_COUNTS_LINEAR("WebRTC.Audio.ApmCaptureInputLevelAverageRms",
-                                levels.average, 1, RmsLevel::kMinLevelDb, 64);
-    RTC_HISTOGRAM_COUNTS_LINEAR("WebRTC.Audio.ApmCaptureInputLevelPeakRms",
-                                levels.peak, 1, RmsLevel::kMinLevelDb, 64);
-  }
-
-  if (capture_.applied_input_volume.has_value()) {
-    applied_input_volume_stats_reporter_.UpdateStatistics(
-        *capture_.applied_input_volume);
-  }
-
   if (submodules_.echo_controller) {
     // Determine if the echo path gain has changed by checking all the gains
     // applied before AEC.
@@ -1419,18 +1395,6 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
       submodules_.capture_post_processor->Process(capture_buffer);
     }
 
-    capture_output_rms_.Analyze(ArrayView<const float>(
-        capture_buffer->channels_const()[0],
-        capture_nonlocked_.capture_processing_format.num_frames()));
-    if (log_rms) {
-      RmsLevel::Levels levels = capture_output_rms_.AverageAndPeak();
-      RTC_HISTOGRAM_COUNTS_LINEAR(
-          "WebRTC.Audio.ApmCaptureOutputLevelAverageRms", levels.average, 1,
-          RmsLevel::kMinLevelDb, 64);
-      RTC_HISTOGRAM_COUNTS_LINEAR("WebRTC.Audio.ApmCaptureOutputLevelPeakRms",
-                                  levels.peak, 1, RmsLevel::kMinLevelDb, 64);
-    }
-
     // Compute echo-detector stats.
     if (submodules_.echo_detector) {
       auto ed_metrics = submodules_.echo_detector->GetMetrics();
@@ -1453,10 +1417,6 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
   stats_reporter_.UpdateStatistics(capture_.stats);
 
   UpdateRecommendedInputVolumeLocked();
-  if (capture_.recommended_input_volume.has_value()) {
-    recommended_input_volume_stats_reporter_.UpdateStatistics(
-        *capture_.recommended_input_volume);
-  }
 
   if (submodules_.capture_levels_adjuster) {
     submodules_.capture_levels_adjuster->ApplyPostLevelAdjustment(

@@ -20,7 +20,6 @@
 #include "api/environment/environment.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/aec3/block.h"
-#include "modules/audio_processing/aec3/block_processor_metrics.h"
 #include "modules/audio_processing/aec3/delay_estimate.h"
 #include "modules/audio_processing/aec3/echo_path_variability.h"
 #include "modules/audio_processing/aec3/echo_remover.h"
@@ -73,7 +72,6 @@ class BlockProcessorImpl final : public BlockProcessor {
   std::unique_ptr<RenderDelayBuffer> render_buffer_;
   std::unique_ptr<RenderDelayController> delay_controller_;
   std::unique_ptr<EchoRemover> echo_remover_;
-  BlockProcessorMetrics metrics_;
   RenderDelayBuffer::BufferingEvent render_event_;
   size_t capture_call_counter_ = 0;
   std::optional<DelayEstimate> estimated_delay_;
@@ -193,9 +191,6 @@ void BlockProcessorImpl::ProcessCapture(bool echo_path_gain_change,
         echo_path_variability, capture_signal_saturation, estimated_delay_,
         render_buffer_->GetRenderBuffer(), linear_output, capture_block);
   }
-
-  // Update the metrics.
-  metrics_.UpdateCapture(false);
 }
 
 void BlockProcessorImpl::BufferRender(const Block& block) {
@@ -206,9 +201,6 @@ void BlockProcessorImpl::BufferRender(const Block& block) {
                         block.View(/*band=*/0, /*channel=*/0), 16000, 1);
 
   render_event_ = render_buffer_->Insert(block);
-
-  metrics_.UpdateRender(render_event_ !=
-                        RenderDelayBuffer::BufferingEvent::kNone);
 
   render_properly_started_ = true;
   if (delay_controller_)

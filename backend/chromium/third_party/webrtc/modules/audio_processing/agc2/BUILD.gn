@@ -213,7 +213,6 @@ rtc_library("input_volume_controller") {
   deps = [
     ":clipping_predictor",
     ":gain_map",
-    ":input_volume_stats_reporter",
     "..:audio_buffer",
     "..:audio_frame_view",
     "../../../api:array_view",
@@ -293,21 +292,5 @@ rtc_library("cpu_features") {
     "../../../rtc_base:cpu_info",
     "../../../rtc_base:stringutils",
     "../../../rtc_base/system:arch",
-  ]
-}
-
-rtc_library("input_volume_stats_reporter") {
-  sources = [
-    "input_volume_stats_reporter.cc",
-    "input_volume_stats_reporter.h",
-  ]
-  deps = [
-    "../../../rtc_base:checks",
-    "../../../rtc_base:gtest_prod",
-    "../../../rtc_base:logging",
-    "../../../rtc_base:safe_minmax",
-    "../../../rtc_base:stringutils",
-    "../../../system_wrappers:metrics",
-    "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }
