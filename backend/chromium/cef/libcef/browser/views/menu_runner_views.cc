@@ -4,7 +4,9 @@
 
 #include "cef/libcef/browser/views/menu_runner_views.h"
 
+#include "base/strings/string_util.h"
 #include "cef/libcef/browser/browser_host_base.h"
+#include "cef/libcef/browser/menu_model_impl.h"
 #include "cef/libcef/browser/views/browser_view_impl.h"
 
 CefMenuRunnerViews::CefMenuRunnerViews(CefBrowserViewImpl* browser_view)

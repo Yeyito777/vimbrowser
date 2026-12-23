@@ -2,13 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be found
 // in the LICENSE file.
 
-#include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/native/menu_runner_views_aura.h"
 
 #include <memory>
 
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
+#include "cef/libcef/browser/browser_host_base.h"
+#include "cef/libcef/browser/menu_model_impl.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/gfx/geometry/point.h"
 
