@@ -25,7 +25,7 @@
 #include "api/rtc_event_log/rtc_event.h"
 #include "logging/rtc_event_log/events/logged_rtp_rtcp.h"
 #include "logging/rtc_event_log/events/rtc_event_log_parse_status.h"
-#include "modules/rtp_rtcp/source/rtp_packet.h"
+#include "logging/rtc_event_log/events/rtp_header_snapshot.h"
 
 namespace webrtc {
 
@@ -48,7 +48,7 @@ class RtcEventRtpPacketIncoming final : public RtcEvent {
   size_t packet_length() const { return packet_.size(); }
 
   ArrayView<const uint8_t> RawHeader() const {
-    return MakeArrayView(packet_.data(), header_length());
+    return packet_.header();
   }
   uint32_t Ssrc() const { return packet_.Ssrc(); }
   uint32_t Timestamp() const { return packet_.Timestamp(); }
@@ -69,7 +69,7 @@ class RtcEventRtpPacketIncoming final : public RtcEvent {
   }
 
   size_t payload_length() const { return packet_.payload_size(); }
-  size_t header_length() const { return packet_.headers_size(); }
+  size_t header_length() const { return packet_.header().size(); }
   size_t padding_length() const { return packet_.padding_size(); }
   std::optional<uint16_t> rtx_original_sequence_number() const {
     return rtx_original_sequence_number_;
@@ -91,7 +91,7 @@ class RtcEventRtpPacketIncoming final : public RtcEvent {
  private:
   RtcEventRtpPacketIncoming(const RtcEventRtpPacketIncoming&) = default;
 
-  const RtpPacket packet_;
+  const RtpHeaderSnapshot packet_;
   const std::optional<uint16_t> rtx_original_sequence_number_;
 };
 

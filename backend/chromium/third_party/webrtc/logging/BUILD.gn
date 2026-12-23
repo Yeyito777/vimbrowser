@@ -227,6 +227,8 @@ rtc_library("rtc_event_rtp_rtcp") {
     "rtc_event_log/events/rtc_event_rtp_packet_incoming.h",
     "rtc_event_log/events/rtc_event_rtp_packet_outgoing.cc",
     "rtc_event_log/events/rtc_event_rtp_packet_outgoing.h",
+    "rtc_event_log/events/rtp_header_snapshot.cc",
+    "rtc_event_log/events/rtp_header_snapshot.h",
   ]
 
   deps = [
@@ -239,6 +241,8 @@ rtc_library("rtc_event_rtp_rtcp") {
     "../modules/rtp_rtcp:rtp_rtcp_format",
     "../rtc_base:buffer",
     "../rtc_base:checks",
+    "../rtc_base:safe_conversions",
+    "//third_party/abseil-cpp/absl/container:inlined_vector",
     "//third_party/abseil-cpp/absl/memory",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
