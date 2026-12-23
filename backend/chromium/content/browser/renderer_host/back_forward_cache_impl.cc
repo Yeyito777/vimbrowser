@@ -39,6 +39,7 @@
 #include "content/browser/renderer_host/render_view_host_impl.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/browser/renderer_host/visible_time_request_trigger.h"
+#include "content/browser/storage_partition_impl.h"
 #include "content/browser/webid/idp_network_request_manager.h"
 #include "content/browser/worker_host/shared_worker_service_impl.h"
 #include "content/common/content_navigation_policy.h"
@@ -1388,6 +1389,13 @@ void BackForwardCacheImpl::StoreEntry(
   entry->SetStoredPageDelegate(this);
   entries_.push_front(std::move(entry));
   AddProcessesForEntry(*entries_.front());
+  // Evict the page again if anyone is already waiting for a lock it holds.
+  if (auto* lock_manager = entries_.front()
+                               ->render_frame_host()
+                               ->GetStoragePartition()
+                               ->GetLockManager()) {
+    lock_manager->NotifyLockContention();
+  }
   EnforceCacheSizeLimit();
 }
 
