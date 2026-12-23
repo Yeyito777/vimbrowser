@@ -649,6 +649,9 @@ void PhysicalBoxFragment::ReleaseChildStorage() const {
 
   auto& self = const_cast<PhysicalBoxFragment&>(*this);
   const auto old_slots = GeometrySlots();
+  if (!ChildLinks().empty()) {
+    self.bit_field_.set<HasReleasedChildLinksFlag>(true);
+  }
   if (has_items) {
     ComputeItemsAddress()->~FragmentItems();
     self.bit_field_ =

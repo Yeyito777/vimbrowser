@@ -112,8 +112,9 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
 
   // Destroys the child links and inline items of a fragment with invalid
   // children, and returns their memory to the heap. The size, baselines,
-  // borders, flags and other properties of the box itself stay. Does nothing
-  // while a garbage collection is running, so callers should ask again later.
+  // borders, flags and other properties of the box itself stay, and so does the
+  // answer of HasDescendantsForTablePart(). Does nothing while a garbage
+  // collection is running, so callers should ask again later.
   void ReleaseChildStorage() const;
 
   // This exposes a mutable part of the fragment for |OutOfFlowLayoutPart|.
@@ -417,7 +418,10 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
 
   bool HasDescendantsForTablePart() const {
     DCHECK(IsTablePart() || IsTableCell());
-    return !ChildLinks().empty() || NeedsOOFPositionedInfoPropagation();
+    // Row layout asks this of measured cells, whose links may be released.
+    return !ChildLinks().empty() ||
+           bit_field_.get<HasReleasedChildLinksFlag>() ||
+           NeedsOOFPositionedInfoPropagation();
   }
 
   bool IsFragmentationContextRoot() const {
@@ -662,6 +666,8 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   using GeometryMaskValue = HasMovedChildrenFlag::
       DefineNextValue<uint32_t, 5, BitFieldValueConstness::kConst>;
   uint32_t GeometryMask() const { return bit_field_.get<GeometryMaskValue>(); }
+  // Set by ReleaseChildStorage() if there were any child links.
+  using HasReleasedChildLinksFlag = GeometryMaskValue::DefineNextValue<bool, 1>;
 
   union GeometrySlot {
     PhysicalBoxStrut strut;
