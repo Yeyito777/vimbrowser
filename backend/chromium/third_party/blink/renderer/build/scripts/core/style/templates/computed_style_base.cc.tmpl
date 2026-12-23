@@ -10,8 +10,14 @@
 #include "third_party/blink/renderer/core/style/computed_style_base.h"
 #include "third_party/blink/renderer/core/style/content_data.h"  // For the logging operator to be visible.
 #include "third_party/blink/renderer/platform/wtf/size_assertions.h"
+#include "third_party/blink/renderer/platform/wtf/text/string_hasher.h"
 
+#include <string.h>
+
+#include <array>
 #include <utility>
+
+#include "base/containers/span.h"
 
 namespace blink {
 
@@ -50,6 +56,50 @@ ComputedStyleBase::ComputedStyleBase(const ComputedStyleBuilderBase& builder) :
     {{derived_flag.reset_expression(field)}}
     {% endfor %}
   }
+
+void ComputedStyleBase::CopyStableData(const Data& from, Data* to) {
+  memset(to, 0, sizeof(*to));
+  {% for field in computed_style.fields|rejectattr('requires_tracing')|rejectattr('mutable')|rejectattr('derived_from') %}
+  to->{{field.name}} = from.{{field.name}};
+  {% endfor %}
+}
+
+bool ComputedStyleBase::SharesStorageWith(
+    const ComputedStyleBuilderBase& builder) const {
+  {% for subgroup in computed_style.subgroups %}
+  if ({{subgroup.member_name}}.Get() != builder.{{subgroup.member_name}}) {
+    return false;
+  }
+  {% endfor %}
+  {% for field in computed_style.fields|selectattr('requires_tracing') %}
+  if ({{field.name}}.Get() != builder.{{field.name}}) {
+    return false;
+  }
+  {% endfor %}
+  Data own_data;
+  Data builder_data;
+  CopyStableData(data_, &own_data);
+  CopyStableData(builder.data_, &builder_data);
+  return memcmp(&own_data, &builder_data, sizeof(Data)) == 0;
+}
+
+unsigned ComputedStyleBuilderBase::HashStorage() const {
+  const void* const pointers[] = {
+    {% for subgroup in computed_style.subgroups %}
+    {{subgroup.member_name}},
+    {% endfor %}
+    {% for field in computed_style.fields|selectattr('requires_tracing') %}
+    {{field.name}},
+    {% endfor %}
+  };
+  ComputedStyleBase::Data stable_data;
+  ComputedStyleBase::CopyStableData(data_, &stable_data);
+  std::array<uint8_t, sizeof(stable_data)> bits;
+  memcpy(bits.data(), &stable_data, sizeof(stable_data));
+  return static_cast<unsigned>(
+      StringHasher::HashMemory(base::as_byte_span(pointers)) ^
+      StringHasher::HashMemory(base::as_byte_span(bits)));
+}
 
 {% macro find_changed_groups(group) -%}
   {% if group_getter_expression(group) != '' %}

@@ -736,6 +736,7 @@ blink_core_sources_css = [
   "resolver/style_resolver_utils.h",
   "resolver/style_rule_usage_tracker.cc",
   "resolver/style_rule_usage_tracker.h",
+  "resolver/style_sharing_cache.h",
   "resolver/transform_builder.cc",
   "resolver/transform_builder.h",
   "resolver/viewport_style_resolver.cc",

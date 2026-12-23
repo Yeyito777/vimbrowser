@@ -74,7 +74,7 @@ else
 fi
 shell_test loader --restart-network
 shell_test network --wrap
-for name in session frame_rate popup audio lifecycle workload; do
+for name in session frame_rate popup audio lifecycle workload style_sharing; do
   shell_test "$name"
 done
 shell_test eval --limit

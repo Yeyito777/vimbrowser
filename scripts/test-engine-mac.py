@@ -86,6 +86,7 @@ def main():
         run(python, "tests/engine_lifecycle_test.py", binary)
         run(python, "tests/engine_command_test.py", binary)
         run(python, "tests/engine_eval_test.py", binary, "--limit")
+        run(python, "tests/engine_style_sharing_test.py", binary)
         run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
         run(python, "tests/engine_network_test.py", binary, "--wrap")
         run(python, "tests/engine_session_test.py", binary)

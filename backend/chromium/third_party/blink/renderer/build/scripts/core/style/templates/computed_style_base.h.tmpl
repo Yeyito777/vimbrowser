@@ -204,6 +204,10 @@ class ComputedStyleBase : public GarbageCollected<ComputedStyleBase> {
 
   {% endfor %}
 
+  // Whether the builder refers to exactly the same groups and holds the same
+  // top-level bits, ignoring bits that a finished style can still change.
+  bool SharesStorageWith(const ComputedStyleBuilderBase& builder) const;
+
   // Computes a bitset of which properties may be unequal between the two ComputedStyles.
   // Only cares about properties that may be relevant for “transition: all” (with or
   // without discrete values depending on which function you are calling).
@@ -304,6 +308,9 @@ class ComputedStyleBase : public GarbageCollected<ComputedStyleBase> {
     {% endfor %}
   };
 
+  // Copies the bits compared by SharesStorageWith() over zeroed padding.
+  static void CopyStableData(const Data& from, Data* to);
+
   enum FieldDifference : uint64_t {
   {% for value in diff_enum %}
     {{value}} = static_cast<uint64_t>(1) << {{loop.index0}},
@@ -342,6 +349,9 @@ class ComputedStyleBuilderBase {
     kAtShadowBoundary,
     kNotAtShadowBoundary,
   };
+
+  // Matching hash for ComputedStyleBase::SharesStorageWith().
+  unsigned HashStorage() const;
 
   {% for field in computed_style_builder.all_fields|rejectattr('mutable')|sort(attribute='name') %}
   // {{field.property_name}}
