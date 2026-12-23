@@ -529,23 +529,6 @@ component("shared_storage_support") {
   defines = [ "IS_NETWORK_CPP_SHARED_STORAGE_IMPL" ]
 }
 
-component("ad_auction_support") {
-  sources = [
-    "ad_auction/event_record.cc",
-    "ad_auction/event_record.h",
-    "ad_auction/event_record_mojom_traits.cc",
-    "ad_auction/event_record_mojom_traits.h",
-  ]
-  public_deps = [
-    "//base",
-    "//net",
-    "//services/network/public/mojom:mojom_ad_auction",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  defines = [ "IS_NETWORK_CPP_AD_AUCTION_IMPL" ]
-}
-
 # This component is separate from cpp_base as it is a dependency of
 # //services/network/public/mojom:cookies_mojom.
 component("schemeful_site_mojom_support") {
@@ -657,7 +640,6 @@ component("cpp_base") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   public_deps = [
-    ":ad_auction_support",
     ":connection_allowlist",
     ":cookies_mojom_support",
     ":crash_keys",

@@ -60,17 +60,6 @@ net::HttpRequestHeaders ComputeAttributionReportingHeaders(
   headers.SetHeader("Attribution-Reporting-Eligible",
                     std::move(reporting_eligible_header));
 
-  if (base::FeatureList::IsEnabled(features::kAdAuctionEventRegistration)) {
-    std::string ad_auction_registration_eligible =
-        SerializeAdAuctionRegistrationEligibleHeader(
-            request.attribution_reporting_eligibility,
-            AttributionReportingHeaderGreaseOptions::FromBits(grease_bits &
-                                                              0xff));
-    grease_bits >>= 8;
-    headers.SetHeader("Sec-Ad-Auction-Event-Recording-Eligible",
-                      std::move(ad_auction_registration_eligible));
-  }
-
   base::UmaHistogramEnumeration("Conversions.RequestSupportHeader",
                                 request.attribution_reporting_support);
 

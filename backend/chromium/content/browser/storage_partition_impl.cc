@@ -2386,22 +2386,6 @@ void StoragePartitionImpl::OnDataUseUpdate(
       sent_bytes);
 }
 
-void StoragePartitionImpl::OnSharedStorageHeaderReceived(
-    const url::Origin& request_origin,
-    std::vector<network::mojom::SharedStorageModifierMethodWithOptionsPtr>
-        methods_with_options,
-    const std::optional<std::string>& with_lock,
-    OnSharedStorageHeaderReceivedCallback callback) {
-  // vimbrowser: Shared Storage is removed.
-  std::move(callback).Run();
-}
-
-void StoragePartitionImpl::OnAdAuctionEventRecordHeaderReceived(
-    network::AdAuctionEventRecord event_record,
-    const std::optional<url::Origin>& top_frame_origin) {
-  // vimbrowser: Protected Audience is removed.
-}
-
 void StoragePartitionImpl::Clone(
     mojo::PendingReceiver<network::mojom::URLLoaderNetworkServiceObserver>
         observer) {
