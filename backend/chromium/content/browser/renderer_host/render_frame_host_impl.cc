@@ -8052,21 +8052,44 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   GetMojomFrameInRenderer()->UpdateSubresourceLoaderFactories(
       std::move(subresource_loader_factories));
 
-  // UpdateSubresourceLoaderFactories() above will not be able to update the
-  // factory used by fetch keepalive requests after https://crbug.com/1356128.
-  // The following block replaces the in-browser fetch keepalive factory (shared
-  // with other subresource loading, e.g. prefetch and browsing_topics) with a
-  // new dedicated and intercepted factory.
-  if (document_associated_data_->keep_alive_url_loader_factory_context()) {
-    auto keep_alive_url_loader_factory_bundle =
-        std::make_unique<blink::PendingURLLoaderFactoryBundle>();
-    keep_alive_url_loader_factory_bundle->set_bypass_redirect_checks(
-        CreateNetworkServiceDefaultFactory(
-            keep_alive_url_loader_factory_bundle->pending_default_factory()
-                .InitWithNewPipeAndPassReceiver()));
-    document_associated_data_->keep_alive_url_loader_factory_context()
-        ->UpdateFactory(network::SharedURLLoaderFactory::Create(
-            std::move(keep_alive_url_loader_factory_bundle)));
+  if (!recreate_default_url_loader_factory_after_network_service_crash_) {
+    return;
+  }
+
+  // Prefetch, topics, keepalive and fetchLater requests go through the browser
+  // process and share one bundle per document. Update it in place, so that
+  // deferred requests follow as well. A document that is still committing has
+  // its own bundle.
+  auto update = [](blink::URLLoaderFactoryBundle& bundle, auto create) {
+    auto factories = std::make_unique<blink::PendingURLLoaderFactoryBundle>();
+    factories->set_bypass_redirect_checks(
+        create(factories->pending_default_factory()
+                   .InitWithNewPipeAndPassReceiver()));
+    bundle.Update(std::move(factories));
+  };
+  if (NavigationRequest* committing =
+          FindLatestNavigationRequestThatIsStillCommitting();
+      committing && committing->subresource_proxying_factory_bundle()) {
+    update(*committing->subresource_proxying_factory_bundle(),
+           [&](auto receiver) {
+             return CreateNetworkServiceDefaultFactoryAndObserve(
+                 CreateURLLoaderFactoryParamsForMainWorld(
+                     subresource_loader_factories_config,
+                     "RFHI::UpdateSubresourceLoaderFactories"),
+                 subresource_loader_factories_config.ukm_source_id(),
+                 std::move(receiver));
+           });
+  }
+  if (auto* factories = document_associated_data_->proxying_factories()) {
+    update(*factories, [&](auto receiver) {
+      return CreateNetworkServiceDefaultFactory(std::move(receiver));
+    });
+    // Cross-origin prefetches have a factory of their own, made on demand.
+    if (auto* context = document_associated_data_->proxying_context();
+        context && context->cross_origin_factory) {
+      context->cross_origin_factory = network::SharedURLLoaderFactory::Create(
+          CreateCrossOriginPrefetchLoaderFactoryBundle());
+    }
   }
 }
 
@@ -12788,16 +12811,18 @@ void RenderFrameHostImpl::CommitNavigation(
     // renderer to the originally intended network service endpoint. To save
     // memory, this is intentionally shared for prefetch, topics, and
     // keep-alive.
-    scoped_refptr<network::SharedURLLoaderFactory>
+    scoped_refptr<blink::URLLoaderFactoryBundle>
         subresource_proxying_factory_bundle;
     if (subresource_loader_factories) {
       // Keep the bound bundle on this sequence for prefetch and keepalive.
       // Only the renderer needs a separate set of endpoints.
-      auto bundle = base::MakeRefCounted<blink::URLLoaderFactoryBundle>(
-          std::move(subresource_loader_factories));
-      subresource_loader_factories = CloneFactoryBundle(bundle);
-
-      subresource_proxying_factory_bundle = std::move(bundle);
+      subresource_proxying_factory_bundle =
+          base::MakeRefCounted<blink::URLLoaderFactoryBundle>(
+              std::move(subresource_loader_factories));
+      subresource_loader_factories =
+          CloneFactoryBundle(subresource_proxying_factory_bundle);
+      navigation_request->set_subresource_proxying_factory_bundle(
+          subresource_proxying_factory_bundle);
     }
 
     // Set up the subresource loader factory to be passed to the renderer. It is
@@ -15698,11 +15723,11 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
         navigation_request->devtools_navigation_token());
     document_associated_data_->set_network_restrictions_id(
         navigation_request->network_restrictions_id());
-    // Stores fetch keepalive FactoryContext created before committing into
-    // document-associated data, such that it can be referenced later when
-    // DevTools tries to intercepts requests.
-    document_associated_data_->set_keep_alive_url_loader_factory_context(
-        navigation_request->keep_alive_url_loader_factory_context());
+    // UpdateSubresourceLoaderFactories() refreshes these later.
+    document_associated_data_->set_proxying_factories(
+        navigation_request->subresource_proxying_factory_bundle(),
+        navigation_request
+            ->subresource_proxying_url_loader_service_bind_context());
 
     const std::optional<FencedFrameProperties>& fenced_frame_properties =
         navigation_request->ComputeFencedFrameProperties();

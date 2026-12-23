@@ -123,6 +123,19 @@ def resolve(b, tab, expression):
                             "fixture response", timeout=25))
 
 
+def prefetch(b, tab, url, kind=""):
+    """Prefetches run through the browser process. A cross-origin document has
+    a request factory of its own there."""
+    return resolve(b, tab, f"""new Promise(done => {{
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = '{kind}';
+        link.href = {json.dumps(url)};
+        link.onload = link.onerror = e => done(e.type);
+        document.head.append(link);
+    }})""")["value"]
+
+
 def close_tab(b, url):
     target = next(t for t in b.browser_cdp("Target.getTargets")["targetInfos"]
                   if t["type"] == "page" and t["url"] == url)
@@ -282,12 +295,27 @@ def verify_paths(b, server, root):
                 path = f"/{phase}-{peer}" if kind == "direct" else "/after-redirect"
                 assert result == ("failed" if owned else "seen:"), (phase, peer, kind)
                 assert hit(path) != owned, (phase, peer, kind)
+        # These requests go through factories that live in the browser process.
+        for peer, url, kind in (("prefetch", root, ""),
+                                ("prefetch-document", local, "document")):
+            urls[peer] = f"{url}/plain?{phase}-{peer}"
+            assert prefetch(b, tab, urls[peer], kind) == "load", (phase, peer)
+            server.received.clear()
+            blocked = f"/{phase}-{peer}"
+            assert prefetch(b, tab, tracker + blocked, kind) == "error", (phase, peer)
+            assert not hit(blocked), (phase, peer)
+        for peer, call in (("keepalive", "fetch(url, {keepalive: true})"),
+                           ("later", "fetchLater(url, {activateAfter: 0})")):
+            path = f"/{phase}-{peer}"
+            urls[peer] = root + path
+            b.js(tab, f"{{ const url = '{urls[peer]}'; {call}; }} 1")
+            until(lambda: hit(path), f"{phase} {peer}")
         if captured:
-            wanted = {urls[p] for p in PEERS if p not in ("shared", "service")}
+            wanted = {u for p, u in urls.items() if p not in ("shared", "service")}
             until(lambda: wanted <= {u for u, r in recorded(tab).items()
                                      if r["complete"]}, f"{phase} records")
         seen = recorded(tab)
-        for peer in PEERS:
+        for peer in urls:
             assert (urls[peer] in seen) == (
                 captured and peer not in ("shared", "service")), (phase, peer)
 
@@ -439,12 +467,20 @@ def verify_lifecycle(b, tab, server, root):
             except psutil.Error:
                 continue
 
+    # Make both prefetch factories before the process they lead to goes away.
+    cross = f"http://localhost:{server.server_port}/plain?prefetch-"
+    assert prefetch(b, tab, root + "/plain?prefetch-old") == "load"
+    assert prefetch(b, tab, cross + "old", "document") == "load"
     old = network_process()
     assert old, "no network process"
     old.kill()
     until(lambda: fetched("/plain?restarted") == {"value": "seen:"},
           "network process restart")
     assert network_process().pid != old.pid
+    assert prefetch(b, tab, root + "/plain?prefetch-new") == "load"
+    assert prefetch(b, tab, cross + "new", "document") == "load"
+    b.js(tab, "fetchLater('/later', {activateAfter: 0}); 1")
+    until(lambda: hit("/later"), "fetchLater after a network process restart")
     server.received.clear()
     assert "error" in fetched(server.tracker + "/restarted")
     assert "error" in fetched("/redirect")
