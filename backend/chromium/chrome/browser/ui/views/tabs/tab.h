@@ -18,7 +18,6 @@
 #include "chrome/browser/ui/views/tabs/tab_slot_view.h"
 #include "chrome/browser/ui/views/tabs/tab_style_views.h"
 #include "chrome/common/buildflags.h"
-#include "components/performance_manager/public/freezing/freezing.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tabs/public/tab_interface.h"
 #include "ui/base/metadata/metadata_header_macros.h"
@@ -162,10 +161,6 @@ class Tab : public gfx::AnimationDelegate,
   // throbbers in sync.
   void StepLoadingAnimation(const base::TimeDelta& elapsed_time);
 
-  void CreateFreezingVote(content::WebContents* contents);
-  void ReleaseFreezingVote();
-  bool HasFreezingVote() const { return freezing_vote_.has_value(); }
-
   bool mouse_hovered() const { return mouse_hovered_; }
 
   void ShowHover(TabStyle::ShowHoverStyle style);
@@ -262,7 +257,6 @@ class Tab : public gfx::AnimationDelegate,
   // True if the tab is being animated closed.
   bool closing_ = false;
 
-
   raw_ptr<TabIcon> icon_ = nullptr;
   raw_ptr<AlertIndicatorButton> alert_indicator_button_ = nullptr;
   raw_ptr<TabCloseButton> close_button_ = nullptr;
@@ -308,9 +302,6 @@ class Tab : public gfx::AnimationDelegate,
   bool shift_pressed_on_mouse_down_ = false;
 
   std::unique_ptr<TabCloseButtonObserver> tab_close_button_observer_;
-
-  // Freezing vote held while the tab is collapsed.
-  std::optional<performance_manager::freezing::FreezingVote> freezing_vote_;
 
   base::CallbackListSubscription paint_as_active_subscription_;
 
