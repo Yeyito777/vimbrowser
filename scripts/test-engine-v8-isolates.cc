@@ -440,6 +440,17 @@ void TestDeepStack(v8::Isolate *engine) {
   std::printf("Walked and collected under %d optimized functions\n", kDepth);
 }
 
+// Run a check of what the number string caches hold. Major GCs clear them, so a
+// failing check runs again if there was one meanwhile. It must not cause any.
+template <typename Check> void CheckCached(i::Isolate *isolate, Check check) {
+  while (true) {
+    const int collections = isolate->heap()->ms_count();
+    if (check())
+      return;
+    CHECK_NE(collections, isolate->heap()->ms_count());
+  }
+}
+
 // The number to string caches grow in steps, keeping their entries, and only
 // once numbers replace each other often.
 void TestNumberStrings(v8::Isolate *engine) {
@@ -483,27 +494,35 @@ void TestNumberStrings(v8::Isolate *engine) {
   // The copied entries refer to strings in the young generation.
   isolate->heap()->CollectGarbage(i::NEW_SPACE,
                                   i::GarbageCollectionReason::kTesting);
-  Eval(context, "check(256, 1200); check(256, 20000); check(256, 20000)");
-  CHECK_EQ(smis(), i::SmiStringCache::FullCapacity());
-  Eval(context, "checkDoubles(3000)");
-  CHECK_EQ(doubles(), i::DoubleStringCache::FullCapacity());
+  Eval(context, "check(256, 1200)");
+  CheckCached(isolate, [&]() {
+    Eval(context, "check(256, 20000); check(256, 20000)");
+    return smis() == i::SmiStringCache::FullCapacity();
+  });
+  CheckCached(isolate, [&]() {
+    Eval(context, "checkDoubles(3000)");
+    return doubles() == i::DoubleStringCache::FullCapacity();
+  });
   isolate->heap()->CollectGarbage(i::NEW_SPACE,
                                   i::GarbageCollectionReason::kTesting);
   Eval(context, "checkDoubles(3000)");
   Collect(isolate);
   Eval(context, "check(256, 20000); checkDoubles(3000)");
-  // Short decimals have regular binary fractions, but spread over the cache.
-  // Major GCs clear it.
-  Collect(isolate);
   auto *factory = isolate->factory();
-  for (int n = 0; n < 1000; ++n)
-    CHECK(!factory->DoubleToString(n + 0.1, true).is_null());
-  CHECK_GT(factory->double_string_cache()->GetUsedEntriesCount(), 800);
+  // Short decimals have regular binary fractions, but spread over the cache.
+  Collect(isolate);
+  CheckCached(isolate, [&]() {
+    for (int n = 0; n < 1000; ++n)
+      CHECK(!factory->DoubleToString(n + 0.1, true).is_null());
+    return factory->double_string_cache()->GetUsedEntriesCount() > 800;
+  });
   // The builtin finds what the runtime cached. It would make a new string for a
   // number it doesn't find.
   Eval(context, "const text = n => '' + n; text(1.5)");
-  auto cached = factory->DoubleToString(2.7, true);
-  CHECK(*cached == *v8::Utils::OpenHandle(*Eval(context, "text(2.7)")));
+  CheckCached(isolate, [&]() {
+    auto cached = factory->DoubleToString(2.7, true);
+    return *cached == *v8::Utils::OpenHandle(*Eval(context, "text(2.7)"));
+  });
   std::printf("Number strings survive growing their caches\n");
 }
 
@@ -546,11 +565,10 @@ void TestNumberStringBuiltins() {
         return isolate->factory()->smi_string_cache()->capacity();
       };
       CHECK_EQ(capacity(), i::SmiStringCache::kInitialSize);
-      Eval(context, test.run);
-      if (capacity() != i::SmiStringCache::FullCapacity()) {
-        std::fprintf(stderr, "%s: %u entries\n", test.name, capacity());
-        CHECK(false);
-      }
+      CheckCached(isolate, [&]() {
+        Eval(context, test.run);
+        return capacity() == i::SmiStringCache::FullCapacity();
+      });
     }
     Dispose(engine);
   }
