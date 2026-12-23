@@ -55,7 +55,6 @@
 #include "pc/codec_vendor.h"
 #include "pc/connection_context.h"
 #include "pc/dtls_transport.h"
-#include "pc/legacy_stats_collector_interface.h"
 #include "pc/rtp_media_utils.h"
 #include "pc/rtp_receiver.h"
 #include "pc/rtp_receiver_proxy.h"
@@ -155,7 +154,6 @@ scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> CreateSender(
     MediaType media_type,
     const Environment& env,
     ConnectionContext* context,
-    LegacyStatsCollectorInterface* legacy_stats,
     RtpSenderBase::SetStreamsObserver* set_streams_observer,
     absl::string_view sender_id,
     MediaSendChannelInterface* media_send_channel) {
@@ -164,7 +162,7 @@ scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> CreateSender(
         context->signaling_thread(),
         AudioRtpSender::Create(
             env, context->signaling_thread(), context->worker_thread(),
-            sender_id, legacy_stats, set_streams_observer,
+            sender_id, set_streams_observer,
             static_cast<VoiceMediaSendChannelInterface*>(media_send_channel)));
   }
   RTC_DCHECK_EQ(media_type, MediaType::VIDEO);
@@ -280,8 +278,7 @@ std::vector<absl::AnyInvocable<void() &&>> DetachAndGetStopTasksForSenders(
 RtpTransceiver::RtpTransceiver(const Environment& env,
                                MediaType media_type,
                                ConnectionContext* context,
-                               CodecLookupHelper* codec_lookup_helper,
-                               LegacyStatsCollectorInterface* legacy_stats)
+                               CodecLookupHelper* codec_lookup_helper)
     : env_(env),
       thread_(context->signaling_thread()),
       unified_plan_(false),
@@ -290,8 +287,7 @@ RtpTransceiver::RtpTransceiver(const Environment& env,
           true,
           context->network_thread())),
       context_(context),
-      codec_lookup_helper_(codec_lookup_helper),
-      legacy_stats_(legacy_stats) {
+      codec_lookup_helper_(codec_lookup_helper) {
   RTC_DCHECK(media_type == MediaType::AUDIO || media_type == MediaType::VIDEO);
   RTC_DCHECK(context_);
   RTC_DCHECK(context_->is_configured_for_media());
@@ -315,7 +311,6 @@ RtpTransceiver::RtpTransceiver(
           context->network_thread())),
       context_(context),
       codec_lookup_helper_(codec_lookup_helper),
-      legacy_stats_(nullptr),
       header_extensions_to_negotiate_(
           std::move(header_extensions_to_negotiate)),
       on_negotiation_needed_(std::move(on_negotiation_needed)) {
@@ -353,7 +348,6 @@ RtpTransceiver::RtpTransceiver(
     const std::vector<RtpEncodingParameters>& init_send_encodings,
     ConnectionContext* context,
     CodecLookupHelper* codec_lookup_helper,
-    LegacyStatsCollectorInterface* legacy_stats,
     RtpSenderBase::SetStreamsObserver* set_streams_observer,
     const AudioOptions& audio_options,
     const VideoOptions& video_options,
@@ -371,7 +365,6 @@ RtpTransceiver::RtpTransceiver(
       media_engine_ref_(nullptr),
       context_(context),
       codec_lookup_helper_(codec_lookup_helper),
-      legacy_stats_(legacy_stats),
       set_streams_observer_(set_streams_observer),
       header_extensions_to_negotiate_(
           std::move(header_extensions_to_negotiate)),
@@ -396,7 +389,7 @@ RtpTransceiver::RtpTransceiver(
         video_options, crypto_options, video_bitrate_allocator_factory);
     owned_send_channel_ = std::move(channels.first);
     owned_receive_channel_ = std::move(channels.second);
-    senders_.push_back(CreateSender(media_type_, env_, context_, legacy_stats_,
+    senders_.push_back(CreateSender(media_type_, env_, context_,
                                     set_streams_observer_, sender_id,
                                     owned_send_channel_.get()));
   });
@@ -703,7 +696,7 @@ RtpTransceiver::AddSenderPlanB(
   context_->worker_thread()->BlockingCall([&]() mutable {
     RTC_DCHECK_RUN_ON(context()->worker_thread());
     senders_.push_back(CreateSender(
-        media_type_, env_, context_, legacy_stats_, set_streams_observer_,
+        media_type_, env_, context_, set_streams_observer_,
         sender_id, channel_ ? channel_->media_send_channel() : nullptr));
   });
   ConfigureSender(senders_.back(), track.get(), stream_ids, send_encodings,

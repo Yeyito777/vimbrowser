@@ -45,7 +45,6 @@ class PrefService;
 class ProfileManager;
 class StatusTray;
 class SystemNetworkContextManager;
-class WebRtcLogUploader;
 
 
 namespace embedder_support {
@@ -212,8 +211,6 @@ class BrowserProcess {
 
   virtual component_updater::ComponentUpdateService* component_updater() = 0;
 
-
-  virtual WebRtcLogUploader* webrtc_log_uploader() = 0;
 
   virtual network_time::NetworkTimeTracker* network_time_tracker() = 0;
 

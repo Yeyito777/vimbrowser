@@ -210,9 +210,6 @@ class MockPeerConnectionImpl : public webrtc::MockPeerConnectionInterface {
   CreateDataChannelOrError(const std::string& label,
                            const webrtc::DataChannelInit* config) override;
 
-  bool GetStats(webrtc::StatsObserver* observer,
-                webrtc::MediaStreamTrackInterface* track,
-                StatsOutputLevel level) override;
   void GetStats(webrtc::RTCStatsCollectorCallback* callback) override;
   void GetStats(webrtc::scoped_refptr<webrtc::RtpSenderInterface> selector,
                 webrtc::scoped_refptr<webrtc::RTCStatsCollectorCallback>
@@ -221,8 +218,6 @@ class MockPeerConnectionImpl : public webrtc::MockPeerConnectionInterface {
                 webrtc::scoped_refptr<webrtc::RTCStatsCollectorCallback>
                     callback) override;
 
-  // Call this function to make sure next call to legacy GetStats fail.
-  void SetGetStatsResult(bool result) { getstats_result_ = result; }
   // Set the report that |GetStats(RTCStatsCollectorCallback*)| returns.
   void SetGetStatsReport(webrtc::RTCStatsReport* report);
   webrtc::scoped_refptr<webrtc::DtlsTransportInterface>
@@ -344,7 +339,6 @@ class MockPeerConnectionImpl : public webrtc::MockPeerConnectionInterface {
   bool created_session_description_ = false;
   bool hint_audio_;
   bool hint_video_;
-  bool getstats_result_;
   std::string description_sdp_;
   std::string sdp_mid_;
   int sdp_mline_index_;

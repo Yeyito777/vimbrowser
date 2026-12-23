@@ -14,14 +14,11 @@
 #include <utility>
 
 #include "api/jsep.h"
-#include "api/legacy_stats_types.h"
-#include "api/media_stream_interface.h"
 #include "api/peer_connection_interface.h"
 #include "api/rtc_error.h"
 #include "api/scoped_refptr.h"
 #include "api/task_queue/pending_task_safety_flag.h"
 #include "api/units/time_delta.h"
-#include "pc/legacy_stats_collector_interface.h"
 #include "rtc_base/checks.h"
 
 namespace webrtc {
@@ -62,19 +59,6 @@ void PeerConnectionMessageHandler::PostCreateSessionDescriptionFailure(
       [observer = WrapScoped(observer), error = std::move(error)]() mutable {
         observer->OnFailure(std::move(error));
       });
-}
-
-void PeerConnectionMessageHandler::PostGetStats(
-    StatsObserver* observer,
-    LegacyStatsCollectorInterface* legacy_stats,
-    MediaStreamTrackInterface* track) {
-  signaling_thread_->PostTask(
-      SafeTask(safety_.flag(), [observer = WrapScoped(observer), legacy_stats,
-                                track = WrapScoped(track)] {
-        StatsReports reports;
-        legacy_stats->GetStats(track.get(), &reports);
-        observer->OnComplete(reports);
-      }));
 }
 
 void PeerConnectionMessageHandler::RequestUsagePatternReport(

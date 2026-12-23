@@ -72,7 +72,6 @@
 #include "pc/connection_context.h"
 #include "pc/dtls_transport.h"
 #include "pc/jsep_transport_controller.h"
-#include "pc/legacy_stats_collector.h"
 #include "pc/media_options.h"
 #include "pc/media_session.h"
 #include "pc/media_stream.h"
@@ -2479,7 +2478,6 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
   // Once all processing has finished, fire off callbacks.
   pc_->RunWithObserver([&](auto observer) {
     for (const auto& transceiver : now_receiving_transceivers) {
-      pc_->legacy_stats()->AddTrack(transceiver->receiver()->track().get());
       observer->OnTrack(transceiver);
       observer->OnAddTrack(transceiver->receiver(),
                            transceiver->receiver()->streams());
@@ -2550,7 +2548,6 @@ void SdpOfferAnswerHandler::PlanBUpdateSendersAndReceivers(
   pc_->RunWithObserver([&](auto observer) {
     for (size_t i = 0; i < new_streams->count(); ++i) {
       MediaStreamInterface* new_stream = new_streams->at(i);
-      pc_->legacy_stats()->AddStream(new_stream);
       observer->OnAddStream(scoped_refptr<MediaStreamInterface>(new_stream));
     }
   });
@@ -3379,7 +3376,6 @@ bool SdpOfferAnswerHandler::AddStream(MediaStreamInterface* local_stream) {
     rtp_manager()->AddTrackPlanB(track.get(), local_stream);
   }
 
-  pc_->legacy_stats()->AddStream(local_stream);
   UpdateNegotiationNeeded();
   return true;
 }

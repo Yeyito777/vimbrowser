@@ -87,7 +87,6 @@
 #include "pc/dtls_transport.h"
 #include "pc/ice_server_parsing.h"
 #include "pc/jsep_transport_controller.h"
-#include "pc/legacy_stats_collector.h"
 #include "pc/media_session.h"
 #include "pc/rtc_stats_collector.h"
 #include "pc/rtp_receiver.h"
@@ -608,7 +607,6 @@ PeerConnection::PeerConnection(
           /*alive=*/call_ != nullptr,
           worker_thread())),
       call_ptr_(call_.get()),
-      legacy_stats_(std::make_unique<LegacyStatsCollector>(this, env_.clock())),
       stats_collector_(this, env_),
       // RFC 3264: The numeric value of the session id and version in the
       // o line MUST be representable with a "64 bit signed integer".
@@ -642,8 +640,7 @@ PeerConnection::PeerConnection(
       codec_lookup_helper_.get());
   rtp_manager_ = std::make_unique<RtpTransmissionManager>(
       env_, call_ptr_, IsUnifiedPlan(), context_.get(),
-      codec_lookup_helper_.get(), &usage_pattern_, observer_,
-      legacy_stats_.get(), [this]() {
+      codec_lookup_helper_.get(), &usage_pattern_, observer_, [this]() {
         RTC_DCHECK_RUN_ON(signaling_thread());
         sdp_handler_->UpdateNegotiationNeeded();
       });
@@ -654,13 +651,13 @@ PeerConnection::PeerConnection(
             signaling_thread(),
             make_ref_counted<RtpTransceiver>(
                 env_, MediaType::AUDIO, context_.get(),
-                codec_lookup_helper_.get(), legacy_stats_.get())));
+                codec_lookup_helper_.get())));
     rtp_manager_->transceivers()->Add(
         RtpTransceiverProxyWithInternal<RtpTransceiver>::Create(
             signaling_thread(),
             make_ref_counted<RtpTransceiver>(
                 env_, MediaType::VIDEO, context_.get(),
-                codec_lookup_helper_.get(), legacy_stats_.get())));
+                codec_lookup_helper_.get())));
   }
 
   const int delay_ms = configuration_.report_usage_pattern_delay_ms
@@ -688,13 +685,11 @@ PeerConnection::~PeerConnection() {
   std::vector<absl::AnyInvocable<void() &&>> network_tasks;
   std::vector<absl::AnyInvocable<void() &&>> worker_tasks;
 
-  // Stop transceivers before destroying the stats collector because
-  // AudioRtpSender has a reference to the LegacyStatsCollector that it will
-  // update when stopping. The BaseChannels will eventually be deleted below
-  // when all the network and worker tasks are executed.
+  // Stop transceivers before destroying the stats collector. The BaseChannels
+  // will eventually be deleted below when all the network and worker tasks are
+  // executed.
   sdp_handler_->GetMediaChannelTeardownTasks(network_tasks, worker_tasks);
 
-  legacy_stats_.reset(nullptr);
   stats_collector_.CancelPendingRequestAndGetShutdownTasks(network_tasks,
                                                            worker_tasks);
 
@@ -991,7 +986,6 @@ RTCErrorOr<scoped_refptr<RtpSenderInterface>> PeerConnection::AddTrack(
   }
   if (sender_or_error.ok()) {
     sdp_handler_->UpdateNegotiationNeeded();
-    legacy_stats_->AddTrack(track.get());
   }
   return sender_or_error;
 }
@@ -1268,7 +1262,7 @@ scoped_refptr<RtpSenderInterface> PeerConnection::CreateSender(
   if (kind == MediaStreamTrackInterface::kAudioKind) {
     auto audio_sender =
         AudioRtpSender::Create(env_, signaling_thread(), worker_thread(),
-                               CreateRandomUuid(), legacy_stats_.get(), nullptr,
+                               CreateRandomUuid(), nullptr,
                                rtp_manager()->voice_media_send_channel());
     new_sender = RtpSenderProxyWithInternal<RtpSenderInternal>::Create(
         signaling_thread(), audio_sender);
@@ -1330,33 +1324,6 @@ PeerConnection::GetTransceivers() const {
     }
   }
   return all_transceivers;
-}
-
-bool PeerConnection::GetStats(StatsObserver* observer,
-                              MediaStreamTrackInterface* track,
-                              StatsOutputLevel level) {
-  TRACE_EVENT0("webrtc", "PeerConnection::GetStats (legacy)");
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  if (!observer) {
-    RTC_LOG(LS_ERROR) << "Legacy GetStats - observer is NULL.";
-    return false;
-  }
-  RTC_LOG_THREAD_BLOCK_COUNT();
-
-  legacy_stats_->UpdateStats(level);
-
-  RTC_DCHECK_BLOCK_COUNT_NO_MORE_THAN(4);
-
-  // The LegacyStatsCollector is used to tell if a track is valid because it may
-  // remember tracks that the PeerConnection previously removed.
-  if (track && !legacy_stats_->IsValidTrack(track->id())) {
-    RTC_LOG(LS_WARNING) << "Legacy GetStats is called with an invalid track: "
-                        << track->id();
-    return false;
-  }
-  message_handler_.PostGetStats(observer, legacy_stats_.get(), track);
-
-  return true;
 }
 
 void PeerConnection::GetStats(RTCStatsCollectorCallback* callback) {
@@ -1816,11 +1783,7 @@ bool PeerConnection::StartRtcEventLog(std::unique_ptr<RtcEventLogOutput> output,
 
 bool PeerConnection::StartRtcEventLog(
     std::unique_ptr<RtcEventLogOutput> output) {
-  int64_t output_period_ms = 5000;
-  if (trials().IsDisabled("WebRTC-RtcEventLogNewFormat")) {
-    output_period_ms = RtcEventLog::kImmediateOutput;
-  }
-  return StartRtcEventLog(std::move(output), output_period_ms);
+  return StartRtcEventLog(std::move(output), /*output_period_ms=*/5000);
 }
 
 void PeerConnection::StopRtcEventLog() {
@@ -1897,10 +1860,6 @@ void PeerConnection::Close() {
   if (IsClosed()) {
     return;
   }
-  // Update stats here so that we have the most recent stats for tracks and
-  // streams before the channels are closed.
-  legacy_stats_->UpdateStats(kStatsOutputLevelStandard);
-
   ice_connection_state_ = PeerConnectionInterface::kIceConnectionClosed;
   RunWithObserver([&](auto observer) {
     RTC_DCHECK_RUN_ON(signaling_thread());
@@ -3126,9 +3085,6 @@ CryptoOptions PeerConnection::GetCryptoOptions() {
 
 void PeerConnection::ClearStatsCache() {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  if (legacy_stats_) {
-    legacy_stats_->InvalidateCache();
-  }
   stats_collector_.ClearCachedStatsReport();
 }
 

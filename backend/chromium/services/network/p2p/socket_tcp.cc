@@ -260,8 +260,6 @@ bool P2PSocketTcpBase::OnPacket(base::span<const uint8_t> data) {
 
   // TODO(crbug.com/40243224): Batch multiple packets in the TCP case as well.
   client_->DataReceived(std::move(received_packets));
-
-  delegate_->DumpPacket(data, true);
   return true;
 }
 
@@ -550,9 +548,6 @@ bool P2PSocketStunTcp::DoSend(const net::IPEndPoint& to,
   webrtc::ApplyPacketOptions(
       webrtc::ArrayView<uint8_t>(send_buffer.buffer->bytes(), data.size()),
       options.packet_time_params, webrtc::TimeMicros());
-
-  // WriteOrQueue may free the memory, so dump it first.
-  delegate_->DumpPacket(send_buffer.buffer->span(), false);
 
   return WriteOrQueue(send_buffer);
 }

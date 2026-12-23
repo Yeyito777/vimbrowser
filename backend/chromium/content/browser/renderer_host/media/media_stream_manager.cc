@@ -1441,20 +1441,7 @@ class MediaStreamManager::OpenDeviceRequest
 
 // static
 void MediaStreamManager::SendMessageToNativeLog(const std::string& message) {
-  if (!BrowserThread::CurrentlyOn(BrowserThread::IO)) {
-    GetIOThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(&MediaStreamManager::SendMessageToNativeLog, message));
-    return;
-  }
   VLOG(1) << message;
-
-  if (!media_stream_manager) {
-    // MediaStreamManager hasn't been initialized. This is allowed in tests.
-    return;
-  }
-
-  media_stream_manager->AddLogMessageOnIOThread(message);
 }
 
 // static
@@ -3406,38 +3393,6 @@ void MediaStreamManager::UseFakeUIFactoryForTests(
   fake_ui_factory_captured_tab_id_ = captured_tab_id;
 }
 
-// static
-void MediaStreamManager::RegisterNativeLogCallback(
-    int renderer_host_id,
-    base::RepeatingCallback<void(const std::string&)> callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  if (!media_stream_manager) {
-    DLOG(ERROR) << "No MediaStreamManager on the IO thread.";
-    return;
-  }
-
-  media_stream_manager->DoNativeLogCallbackRegistration(renderer_host_id,
-                                                        std::move(callback));
-}
-
-// static
-void MediaStreamManager::UnregisterNativeLogCallback(int renderer_host_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  if (!media_stream_manager) {
-    DLOG(ERROR) << "No MediaStreamManager on the IO thread.";
-    return;
-  }
-
-  media_stream_manager->DoNativeLogCallbackUnregistration(renderer_host_id);
-}
-
-void MediaStreamManager::AddLogMessageOnIOThread(const std::string& message) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  for (const auto& callback : log_callbacks_) {
-    callback.second.Run(message);
-  }
-}
-
 void MediaStreamManager::HandleAccessRequestResponse(
     const std::string& label,
     const media::AudioParameters& output_parameters,
@@ -3896,20 +3851,6 @@ void MediaStreamManager::OnMediaStreamUIWindowId(
       break;
     }
   }
-}
-
-void MediaStreamManager::DoNativeLogCallbackRegistration(
-    int renderer_host_id,
-    base::RepeatingCallback<void(const std::string&)> callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  // Re-registering (overwriting) is allowed and happens in some tests.
-  log_callbacks_[renderer_host_id] = std::move(callback);
-}
-
-void MediaStreamManager::DoNativeLogCallbackUnregistration(
-    int renderer_host_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  log_callbacks_.erase(renderer_host_id);
 }
 
 // static

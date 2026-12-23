@@ -12,8 +12,6 @@ import("//third_party/webrtc/webrtc.gni")
 
 source_set("webrtc") {
   sources = [
-    "audio_debug_recordings_handler.cc",
-    "audio_debug_recordings_handler.h",
     "capture_policy_utils.cc",
     "capture_policy_utils.h",
     "chrome_screen_enumerator.cc",
@@ -49,40 +47,13 @@ source_set("webrtc") {
     "native_desktop_media_list.h",
     "permission_bubble_media_access_handler.cc",
     "permission_bubble_media_access_handler.h",
-    "rtc_diagnostic_logging_utils.cc",
-    "rtc_diagnostic_logging_utils.h",
-    "rtp_dump_type.h",
     "same_origin_observer.cc",
     "same_origin_observer.h",
     "select_audio_output_picker.h",
     "thumbnail_capturer.cc",
     "thumbnail_capturer.h",
-    "webrtc_event_log_history.cc",
-    "webrtc_event_log_history.h",
     "webrtc_event_log_manager.cc",
     "webrtc_event_log_manager.h",
-    "webrtc_event_log_manager_common.cc",
-    "webrtc_event_log_manager_common.h",
-    "webrtc_event_log_manager_local.cc",
-    "webrtc_event_log_manager_local.h",
-    "webrtc_event_log_manager_remote.cc",
-    "webrtc_event_log_manager_remote.h",
-    "webrtc_event_log_uploader.cc",
-    "webrtc_event_log_uploader.h",
-    "webrtc_log_buffer.cc",
-    "webrtc_log_buffer.h",
-    "webrtc_log_uploader.cc",
-    "webrtc_log_uploader.h",
-    "webrtc_log_util.cc",
-    "webrtc_log_util.h",
-    "webrtc_logging_controller.cc",
-    "webrtc_logging_controller.h",
-    "webrtc_rtp_dump_handler.cc",
-    "webrtc_rtp_dump_handler.h",
-    "webrtc_rtp_dump_writer.cc",
-    "webrtc_rtp_dump_writer.h",
-    "webrtc_text_log_handler.cc",
-    "webrtc_text_log_handler.h",
     "window_icon_util.h",
   ]
 
@@ -103,8 +74,6 @@ source_set("webrtc") {
     "//components/prefs",
     "//components/upload_list",
     "//components/webrtc:media_stream_device_enumerator",
-    "//components/webrtc_logging/browser",
-    "//components/webrtc_logging/common",
     "//content/public/browser",
     "//ipc:message_support",
     "//mojo/public/cpp/bindings",
@@ -165,7 +134,6 @@ source_set("webrtc") {
     "//third_party/abseil-cpp:absl",
     "//third_party/blink/public:runtime_features_for_public",
     "//third_party/libyuv",
-    "//third_party/zlib",
     "//ui/base",
     "//ui/base:features",
     "//ui/display",
@@ -225,6 +193,4 @@ source_set("webrtc") {
   if (use_aura) {
     deps += [ "//ui/aura" ]
   }
-
-  defines = [ "ZLIB_CONST" ]
 }

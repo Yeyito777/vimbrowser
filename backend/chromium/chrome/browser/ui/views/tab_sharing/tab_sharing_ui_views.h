@@ -194,7 +194,6 @@ class TabSharingUIViews : public TabSharingUI,
 
   content::MediaStreamUI::SourceCallback source_callback_;
   base::OnceClosure stop_callback_;
-  base::RepeatingCallback<void(const std::string&)> log_message_callback_;
 
   const bool app_preferred_current_tab_;
 

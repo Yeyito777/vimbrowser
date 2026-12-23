@@ -69,8 +69,6 @@ static_library("renderer") {
     "loadtimes_extension_bindings.h",
     "media/flash_embed_rewrite.cc",
     "media/flash_embed_rewrite.h",
-    "media/webrtc_logging_agent_impl.cc",
-    "media/webrtc_logging_agent_impl.h",
     "net/net_error_helper.cc",
     "net/net_error_helper.h",
     "net/net_error_helper_core.cc",

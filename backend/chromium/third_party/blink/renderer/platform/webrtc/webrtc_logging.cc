@@ -6,38 +6,28 @@
 
 #include "third_party/blink/public/platform/modules/webrtc/webrtc_logging.h"
 
-#include "base/check.h"
-#include "base/check_op.h"
 #include "base/logging.h"
-#include "base/numerics/clamped_math.h"
 #include "base/strings/stringprintf.h"
-#include "base/time/time.h"
-#include "third_party/webrtc_overrides/rtc_base/logging.h"
 
 namespace blink {
 
-// Shall only be set once and never go back to NULL.
-WebRtcLogMessageDelegate* g_webrtc_logging_delegate = nullptr;
+namespace {
 
-void InitWebRtcLoggingDelegate(WebRtcLogMessageDelegate* delegate) {
-  CHECK(!g_webrtc_logging_delegate);
-  CHECK(delegate);
-
-  g_webrtc_logging_delegate = delegate;
+// Evaluated here so that --vmodule=webrtc_logging=1 covers every message.
+bool IsLogEnabled() {
+  return VLOG_IS_ON(1);
 }
 
-void InitWebRtcLogging() {
-  // Log messages from Libjingle should not have timestamps.
-  webrtc::InitDiagnosticLoggingDelegateFunction(&WebRtcLogMessage);
-}
+}  // namespace
 
 void WebRtcLogMessage(const std::string& message) {
   VLOG(1) << message;
-  if (g_webrtc_logging_delegate)
-    g_webrtc_logging_delegate->LogMessage(message);
 }
 
 void WebRtcLog(const char* format, ...) {
+  if (!IsLogEnabled()) {
+    return;
+  }
   va_list args;
   va_start(args, format);
   std::string msg(UNSAFE_TODO(base::StringPrintV(format, args)));
@@ -46,6 +36,9 @@ void WebRtcLog(const char* format, ...) {
 }
 
 void WebRtcLog(void* thiz, const char* format, ...) {
+  if (!IsLogEnabled()) {
+    return;
+  }
   va_list args;
   va_start(args, format);
   std::string msg(UNSAFE_TODO(base::StringPrintV(format, args)));
@@ -59,6 +52,9 @@ void BLINK_PLATFORM_EXPORT WebRtcLog(const char* prefix,
                                      void* thiz,
                                      const char* format,
                                      ...) {
+  if (!IsLogEnabled()) {
+    return;
+  }
   va_list args;
   va_start(args, format);
   std::string msg(prefix);

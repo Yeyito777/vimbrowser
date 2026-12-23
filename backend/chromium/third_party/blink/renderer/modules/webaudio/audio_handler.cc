@@ -4,10 +4,7 @@
 
 #include "third_party/blink/renderer/modules/webaudio/audio_handler.h"
 
-#include <inttypes.h>
-
 #include "base/trace_event/trace_event.h"
-#include "third_party/blink/public/platform/modules/webrtc/webrtc_logging.h"
 #include "third_party/blink/renderer/modules/webaudio/audio_node_input.h"
 #include "third_party/blink/renderer/modules/webaudio/audio_node_output.h"
 #include "third_party/blink/renderer/modules/webaudio/base_audio_context.h"
@@ -39,7 +36,6 @@ AudioHandler::AudioHandler(NodeType node_type,
 #endif
   InstanceCounters::IncrementCounter(InstanceCounters::kAudioHandlerCounter);
 
-  SendLogMessage(__func__, String::Format("({sample_rate=%0.f})", sample_rate));
 #if DEBUG_AUDIONODE_REFERENCES
   fprintf(
       stderr,
@@ -49,8 +45,6 @@ AudioHandler::AudioHandler(NodeType node_type,
       InstanceCounters::CounterValue(InstanceCounters::kAudioHandlerCounter));
 #endif
   node.context()->WarnIfContextClosed(this);
-  uma_reporter_ = std::make_unique<AudioHandlerUmaReporter>(
-      std::string(NodeTypeName().Utf8()), sample_rate);
 }
 
 AudioHandler::~AudioHandler() {
@@ -327,11 +321,7 @@ void AudioHandler::ProcessIfNecessary(uint32_t frames_to_process) {
       // the downstream nodes.  (For example, a Gain node with a gain of 0 will
       // want to silence its output.)
       UnsilenceOutputs();
-      base::TimeTicks process_start_time = base::TimeTicks::Now();
       Process(frames_to_process);
-      base::TimeDelta process_duration =
-          base::TimeTicks::Now() - process_start_time;
-      uma_reporter_->AddProcessDuration(process_duration, frames_to_process);
     }
 
     if (!silent_inputs) {
@@ -341,13 +331,6 @@ void AudioHandler::ProcessIfNecessary(uint32_t frames_to_process) {
       last_non_silent_time_ =
           (Context()->CurrentSampleFrame() + frames_to_process) /
           static_cast<double>(Context()->sampleRate());
-    }
-
-    if (!is_processing_) {
-      SendLogMessage(__func__,
-                     String::Format("=> (processing is alive [frames=%u])",
-                                    frames_to_process));
-      is_processing_ = true;
     }
   }
 }
@@ -562,16 +545,6 @@ void AudioHandler::UpdateChannelCountMode() {
 
 void AudioHandler::UpdateChannelInterpretation() {
   channel_interpretation_ = new_channel_interpretation_;
-}
-
-void AudioHandler::SendLogMessage(const String& function_name,
-                                  const String& message) {
-  WebRtcLogMessage(
-      String::Format("[WA]AH::%s %s [type=%s, this=0x%" PRIXPTR "]",
-                     function_name.Utf8().c_str(), message.Utf8().c_str(),
-                     NodeTypeName().Utf8().c_str(),
-                     reinterpret_cast<uintptr_t>(this))
-          .Utf8());
 }
 
 }  // namespace blink

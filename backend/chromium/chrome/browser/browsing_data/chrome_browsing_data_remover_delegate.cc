@@ -17,6 +17,7 @@
 #include "base/containers/flat_set.h"
 #include "base/containers/to_vector.h"
 #include "base/feature_list.h"
+#include "base/files/file_path.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
@@ -48,7 +49,6 @@
 #include "chrome/browser/login_detection/login_detection_prefs.h"
 #include "chrome/browser/media/media_engagement_service.h"
 #include "chrome/browser/media/webrtc/media_device_salt_service_factory.h"
-#include "chrome/browser/media/webrtc/webrtc_event_log_manager.h"
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
@@ -112,6 +112,7 @@
 #include "content/public/browser/host_zoom_map.h"
 #include "content/public/browser/origin_trials_controller_delegate.h"
 #include "content/public/browser/prefetch_service_delegate.h"
+#include "content/public/browser/render_process_host.h"
 #include "content/public/browser/ssl_host_state_delegate.h"
 #include "content/public/browser/storage_partition.h"
 #include "google_apis/gaia/gaia_urls.h"
@@ -718,16 +719,15 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
 
 
 
-    // TODO(crbug.com/41380998): Remove null-check.
+    // Event logs which earlier versions kept in the profile for uploading.
     if (filter_builder->MatchesMostOriginsAndDomains()) {
-      auto* webrtc_event_log_manager = WebRtcEventLogManager::GetInstance();
-      if (webrtc_event_log_manager) {
-        webrtc_event_log_manager->ClearCacheForBrowserContext(
-            profile_, delete_begin_, delete_end_,
-            CreateTaskCompletionClosure(TracingDataType::kWebrtcEventLogs));
-      } else {
-        LOG(ERROR) << "WebRtcEventLogManager not instantiated.";
-      }
+      base::ThreadPool::PostTaskAndReply(
+          FROM_HERE, {base::TaskPriority::USER_VISIBLE, base::MayBlock()},
+          base::BindOnce(&webrtc_logging::DeleteOldAndRecentWebRtcLogFiles,
+                         std::vector<base::FilePath>{profile_->GetPath().Append(
+                             FILE_PATH_LITERAL("webrtc_event_logs"))},
+                         delete_begin_),
+          CreateTaskCompletionClosure(TracingDataType::kWebrtcEventLogs));
     }
 
     // Mark cached favicons as expired to force redownload on next visit.

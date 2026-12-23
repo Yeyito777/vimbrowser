@@ -48,7 +48,6 @@
 #include "pc/channel_interface.h"
 #include "pc/codec_vendor.h"
 #include "pc/connection_context.h"
-#include "pc/legacy_stats_collector_interface.h"
 #include "pc/proxy.h"
 #include "pc/rtp_receiver.h"
 #include "pc/rtp_receiver_proxy.h"
@@ -105,8 +104,7 @@ class RtpTransceiver : public RtpTransceiverInterface {
   RtpTransceiver(const Environment& env,
                  MediaType media_type,
                  ConnectionContext* context,
-                 CodecLookupHelper* codec_lookup_helper,
-                 LegacyStatsCollectorInterface* legacy_stats);
+                 CodecLookupHelper* codec_lookup_helper);
   // Construct a Unified Plan-style RtpTransceiver with the given sender and
   // receiver. The media type will be derived from the media types of the sender
   // and receiver. The sender and receiver should have the same media type.
@@ -132,7 +130,6 @@ class RtpTransceiver : public RtpTransceiverInterface {
       const std::vector<RtpEncodingParameters>& init_send_encodings,
       ConnectionContext* context,
       CodecLookupHelper* codec_lookup_helper,
-      LegacyStatsCollectorInterface* legacy_stats,
       RtpSenderBase::SetStreamsObserver* set_streams_observer,
       const AudioOptions& audio_options,
       const VideoOptions& video_options,
@@ -471,7 +468,6 @@ class RtpTransceiver : public RtpTransceiverInterface {
       RTC_GUARDED_BY(context()->worker_thread());
   ConnectionContext* const context_;
   CodecLookupHelper* const codec_lookup_helper_;
-  LegacyStatsCollectorInterface* const legacy_stats_;
   RtpSenderBase::SetStreamsObserver* const set_streams_observer_ = nullptr;
   std::vector<RtpCodecCapability> codec_preferences_;
   std::vector<RtpCodecCapability> sendrecv_codec_preferences_;

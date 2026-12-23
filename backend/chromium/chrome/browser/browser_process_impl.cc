@@ -61,7 +61,6 @@
 #include "chrome/browser/lifetime/switch_utils.h"
 #include "chrome/browser/media/chrome_media_session_client.h"
 #include "chrome/browser/media/webrtc/webrtc_event_log_manager.h"
-#include "chrome/browser/media/webrtc/webrtc_log_uploader.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
 #include "chrome/browser/metrics/metrics_reporting_state.h"
@@ -274,7 +273,7 @@ void BrowserProcessImpl::Init() {
                              base::BindRepeating(&ApplyMetricsReportingPolicy));
 
   DCHECK(!webrtc_event_log_manager_);
-  webrtc_event_log_manager_ = WebRtcEventLogManager::CreateSingletonInstance();
+  webrtc_event_log_manager_ = std::make_unique<WebRtcEventLogManager>();
 
 #if BUILDFLAG(IS_MAC)
   system_media_permissions::LogSystemMediaPermissionsStartupStats();
@@ -363,11 +362,6 @@ void BrowserProcessImpl::StartTearDown() {
 
   platform_part()->StartTearDown();
 
-  // Cancel any uploads to release the system url request context references.
-  if (webrtc_log_uploader_) {
-    webrtc_log_uploader_->Shutdown();
-  }
-
   sessions::SessionIdGenerator::GetInstance()->Shutdown();
 
   local_state_->CommitPendingWrite();
@@ -379,9 +373,6 @@ void BrowserProcessImpl::StartTearDown() {
 void BrowserProcessImpl::PostDestroyThreads() {
   // With the file_thread_ flushed, we can release any icon resources.
   icon_manager_.reset();
-
-  // Must outlive the worker threads.
-  webrtc_log_uploader_.reset();
 
   features_->PostDestroyThreads();
 }
@@ -684,13 +675,6 @@ DownloadStatusUpdater* BrowserProcessImpl::download_status_updater() {
   return download_status_updater_.get();
 }
 
-
-WebRtcLogUploader* BrowserProcessImpl::webrtc_log_uploader() {
-  if (!webrtc_log_uploader_) {
-    webrtc_log_uploader_ = std::make_unique<WebRtcLogUploader>();
-  }
-  return webrtc_log_uploader_.get();
-}
 
 network_time::NetworkTimeTracker* BrowserProcessImpl::network_time_tracker() {
   return network_time_tracker_.get();

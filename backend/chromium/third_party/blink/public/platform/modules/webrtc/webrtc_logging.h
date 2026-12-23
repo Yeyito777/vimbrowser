@@ -14,30 +14,7 @@
 
 namespace blink {
 
-// This interface is implemented by a handler in the embedder and used for
-// initializing the logging and passing log messages to the handler. The
-// purpose is to forward mainly libjingle log messages to embedder (besides
-// the ordinary logging stream) that will be used for diagnostic purposes.
-class BLINK_PLATFORM_EXPORT WebRtcLogMessageDelegate {
- public:
-  // Pass a diagnostic WebRTC log message.
-  virtual void LogMessage(const std::string& message) = 0;
-
- protected:
-  virtual ~WebRtcLogMessageDelegate() {}
-};
-
-// Must only be called once, and |delegate| must be non-null.
-BLINK_PLATFORM_EXPORT void InitWebRtcLoggingDelegate(
-    WebRtcLogMessageDelegate* delegate);
-
-// Called to start the diagnostic WebRTC log.
-BLINK_PLATFORM_EXPORT void InitWebRtcLogging();
-
-// This function will add |message| to the diagnostic WebRTC log, if started.
-// Otherwise it will be ignored. Note that this log may be uploaded to a
-// server by the embedder - no sensitive information should be logged. May be
-// called on any thread.
+// Writes |message| to the verbose log. May be called on any thread.
 void BLINK_PLATFORM_EXPORT WebRtcLogMessage(const std::string& message);
 
 // Helper methods which wraps calls to WebRtcLogMessage() using different

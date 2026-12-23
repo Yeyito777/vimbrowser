@@ -372,7 +372,6 @@ bool P2PSocketUdp::HandleReadResult(int result) {
       }
     }
 
-    delegate_->DumpPacket(data, true);
     net::DscpAndEcn last_tos =
         socket_ == nullptr
             ? net::DscpAndEcn(net::DSCP_DEFAULT, net::ECN_DEFAULT)
@@ -457,11 +456,7 @@ bool P2PSocketUdp::DoSend(P2PPendingPacket packet) {
   webrtc::ApplyPacketOptions(
       webrtc::ArrayView<uint8_t>(packet.data->bytes(), packet.size),
       packet.packet_options.packet_time_params, send_time_us);
-  bool success = DoSendToSocket(packet, send_time_ms);
-  if (success) {
-    delegate_->DumpPacket(packet.data->first(packet.size), /*incoming=*/false);
-  }
-  return success;
+  return DoSendToSocket(packet, send_time_ms);
 }
 
 bool P2PSocketUdp::DoSendToSocket(const P2PPendingPacket& packet,

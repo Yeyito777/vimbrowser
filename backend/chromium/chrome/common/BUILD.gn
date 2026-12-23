@@ -454,7 +454,6 @@ mojom("mojo_bindings") {
 
   sources = [
     "chrome_render_frame.mojom",
-    "media/webrtc_logging.mojom",
     "net/net_error_page_support.mojom",
     "net_benchmarking.mojom",
     "network_diagnostics.mojom",

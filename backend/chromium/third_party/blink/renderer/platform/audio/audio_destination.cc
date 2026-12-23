@@ -33,8 +33,6 @@
 #include <utility>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread_restrictions.h"
@@ -109,7 +107,6 @@ int AudioDestination::Render(base::TimeDelta delay,
                              base::TimeTicks delay_timestamp,
                              const media::AudioGlitchInfo& glitch_info,
                              media::AudioBus* dest) {
-  base::TimeTicks start_timestamp = base::TimeTicks::Now();
   const uint32_t number_of_frames = dest->frames();
 
   TRACE_EVENT("webaudio", "AudioDestination::Render", "frames",
@@ -120,18 +117,6 @@ int AudioDestination::Render(base::TimeDelta delay,
 
   CHECK_EQ(static_cast<size_t>(dest->channels()), number_of_output_channels_);
   CHECK_EQ(number_of_frames, callback_buffer_size_);
-
-  if (!is_latency_metric_collected_ && delay.is_positive()) {
-    // With the advanced distribution profile for a Bluetooth device
-    // (potentially devices with the largest latency), the known latency is
-    // around 100 ~ 150ms. Using a "linear" histogram where all buckets are
-    // exactly the same size (2ms).
-    base::HistogramBase* histogram = base::LinearHistogram::FactoryGet(
-        "WebAudio.AudioDestination.HardwareOutputLatency", 0, 200, 100,
-        base::HistogramBase::kUmaTargetedHistogramFlag);
-    histogram->Add(base::saturated_cast<int32_t>(delay.InMillisecondsF()));
-    is_latency_metric_collected_ = true;
-  }
 
   // Note that this method is called by AudioDeviceThread. If FIFO is not ready,
   // or the requested render size is greater than FIFO size return here.
@@ -163,7 +148,7 @@ int AudioDestination::Render(base::TimeDelta delay,
           CrossThreadBindOnce(
               &AudioDestination::RequestRenderWait, WrapRefCounted(this),
               number_of_frames, frames_to_render, delay, delay_timestamp,
-              glitch_info, /*request_timestamp=*/base::TimeTicks::Now()));
+              glitch_info));
       if (posted_successfully) {
         TRACE_EVENT0("webaudio", "AudioDestination::Render waiting");
         base::ScopedAllowBaseSyncPrimitivesOutsideBlockingScope allow_wait;
@@ -191,7 +176,7 @@ int AudioDestination::Render(base::TimeDelta delay,
       // Otherwise use the single-thread rendering.
       state_change_underrun_in_bypass_mode_ = !RequestRender(
           number_of_frames, frames_to_render, delay, delay_timestamp,
-          glitch_info, /*request_timestamp=*/base::TimeTicks::Now());
+          glitch_info);
     }
 
     const uint32_t frames_after_render = fifo_->GetFramesAvailable();
@@ -201,13 +186,9 @@ int AudioDestination::Render(base::TimeDelta delay,
       CHECK(state_change_underrun_in_bypass_mode_);
       output_bus_->Zero();
       fifo_->Pull(output_bus_.get(), frames_after_render);
-      uma_reporter_.AddRenderDuration(/*duration=*/base::TimeTicks::Now() -
-                                      start_timestamp);
       return frames_after_render;
     } else {
       fifo_->Pull(output_bus_.get(), number_of_frames);
-      uma_reporter_.AddRenderDuration(/*duration=*/base::TimeTicks::Now() -
-                                      start_timestamp);
       return number_of_frames;
     }
 
@@ -225,7 +206,6 @@ int AudioDestination::Render(base::TimeDelta delay,
                                              web_audio_device_->SampleRate());
 
       media::AudioGlitchInfo combined_glitch_info = glitch_info;
-      bool has_fifo_underrun_occurred = false;
       if (result.frames_provided < number_of_frames) {
         media::AudioGlitchInfo underrun{
             // FIFO contains audio at the output device sample rate.
@@ -235,7 +215,6 @@ int AudioDestination::Render(base::TimeDelta delay,
             .count = 1};
         underrun.MaybeAddTraceEvent();
         combined_glitch_info += underrun;
-        has_fifo_underrun_occurred = true;
       }
 
       PostCrossThreadTask(
@@ -243,9 +222,7 @@ int AudioDestination::Render(base::TimeDelta delay,
           CrossThreadBindOnce(IgnoreResult(&AudioDestination::RequestRender),
                               WrapRefCounted(this), number_of_frames,
                               result.frames_to_render, delay, delay_timestamp,
-                              combined_glitch_info,
-                              /*request_timestamp=*/base::TimeTicks::Now(),
-                              has_fifo_underrun_occurred));
+                              combined_glitch_info));
     } else {
       // Otherwise use the single-thread rendering.
       const size_t frames_to_render =
@@ -256,10 +233,8 @@ int AudioDestination::Render(base::TimeDelta delay,
       delay += audio_utilities::FramesToTime(number_of_frames,
                                              web_audio_device_->SampleRate());
       RequestRender(number_of_frames, frames_to_render, delay, delay_timestamp,
-                    glitch_info, /*request_timestamp=*/base::TimeTicks::Now());
+                    glitch_info);
     }
-    uma_reporter_.AddRenderDuration(/*duration=*/base::TimeTicks::Now() -
-                                    start_timestamp);
     return number_of_frames;
   }
 }
@@ -338,8 +313,6 @@ void AudioDestination::SetWorkletTaskRunner(
   // accordingly.
   fifo_->SetEarmarkFrames(callback_buffer_size_);
   worklet_task_runner_ = std::move(worklet_task_runner);
-
-  uma_reporter_.UpdateMetricNameForDualThreadMode();
 }
 
 void AudioDestination::StartWithWorkletTaskRunner(
@@ -426,10 +399,6 @@ AudioDestination::AudioDestination(
       render_bus_(
           AudioBus::Create(number_of_output_channels, render_quantum_frames)),
       callback_(callback),
-      uma_reporter_(
-          AudioDestinationUmaReporter(latency_hint,
-                                      callback_buffer_size_,
-                                      web_audio_device_->SampleRate())),
       is_output_buffer_bypassed_(BypassOutputBuffer()) {
   CHECK(web_audio_device_);
 
@@ -469,12 +438,11 @@ AudioDestination::AudioDestination(
     }
   }
 
-  double scale_factor = 1.0;
-
   if (!base::FeatureList::IsEnabled(
           ::features::kWebAudioRemoveAudioDestinationResampler) &&
       context_sample_rate_ != web_audio_device_->SampleRate()) {
-    scale_factor = context_sample_rate_ / web_audio_device_->SampleRate();
+    const double scale_factor =
+        context_sample_rate_ / web_audio_device_->SampleRate();
     SendLogMessage(__func__,
                    String::Format("=> (resampling from %0.f Hz to %0.f Hz)",
                                   context_sample_rate.value(),
@@ -500,36 +468,6 @@ AudioDestination::AudioDestination(
         String::Format("=> (no resampling: context sample rate set to %0.f Hz)",
                        context_sample_rate_));
   }
-
-  // Record the sizes if we successfully created an output device.
-  // Histogram for audioHardwareBufferSize
-  base::UmaHistogramSparse(
-      "WebAudio.AudioDestination.HardwareBufferSize",
-      static_cast<int>(Platform::Current()->AudioHardwareBufferSize()));
-
-  // Histogram for the actual callback size used.  Typically, this is the same
-  // as audioHardwareBufferSize, but can be adjusted depending on some
-  // heuristics below.
-  base::UmaHistogramSparse("WebAudio.AudioDestination.CallbackBufferSize",
-                           callback_buffer_size_);
-
-  base::UmaHistogramSparse("WebAudio.AudioContext.HardwareSampleRate",
-                           web_audio_device_->SampleRate());
-
-  // Record the selected sample rate and ratio if the sampleRate was given.  The
-  // ratio is recorded as a percentage, rounded to the nearest percent.
-  if (context_sample_rate.has_value()) {
-    // The actual supplied `context_sample_rate` is probably a small set
-    // including 44100, 48000, 22050, and 2400 Hz.  Other valid values range
-    // from 3000 to 384000 Hz, but are not expected to be used much.
-    base::UmaHistogramSparse("WebAudio.AudioContextOptions.sampleRate",
-                             context_sample_rate.value());
-    // From the expected values above and the common HW sample rates, we expect
-    // the most common ratios to be the set 0.5, 44100/48000, and 48000/44100.
-    // Other values are possible but seem unlikely.
-    base::UmaHistogramSparse("WebAudio.AudioContextOptions.sampleRateRatio",
-                             static_cast<int32_t>(100.0 * scale_factor + 0.5));
-  }
 }
 
 void AudioDestination::SetDeviceState(DeviceState state) {
@@ -544,11 +482,10 @@ void AudioDestination::RequestRenderWait(
     size_t frames_to_render,
     base::TimeDelta delay,
     base::TimeTicks delay_timestamp,
-    const media::AudioGlitchInfo& glitch_info,
-    base::TimeTicks request_timestamp) {
+    const media::AudioGlitchInfo& glitch_info) {
   state_change_underrun_in_bypass_mode_ =
       !RequestRender(frames_requested, frames_to_render, delay, delay_timestamp,
-                     glitch_info, request_timestamp);
+                     glitch_info);
   output_buffer_bypass_wait_event_.Signal();
 }
 
@@ -556,12 +493,7 @@ bool AudioDestination::RequestRender(size_t frames_requested,
                                      size_t frames_to_render,
                                      base::TimeDelta delay,
                                      base::TimeTicks delay_timestamp,
-                                     const media::AudioGlitchInfo& glitch_info,
-                                     base::TimeTicks request_timestamp,
-                                     bool has_fifo_underrun_occurred) {
-  base::TimeTicks start_timestamp = base::TimeTicks::Now();
-  uma_reporter_.AddRequestRenderGapDuration(start_timestamp -
-                                            request_timestamp);
+                                     const media::AudioGlitchInfo& glitch_info) {
   base::AutoTryLock locker(device_state_lock_);
 
   TRACE_EVENT("webaudio", "AudioDestination::RequestRender", "frames_requested",
@@ -590,10 +522,6 @@ bool AudioDestination::RequestRender(size_t frames_requested,
   // FIFO contains audio at the output device sample rate.
   base::TimeDelta fifo_delay = audio_utilities::FramesToTime(
       fifo_->GetFramesAvailable(), web_audio_device_->SampleRate());
-  uma_reporter_.AddFifoDelay(fifo_delay);
-  if (has_fifo_underrun_occurred) {
-    uma_reporter_.IncreaseFifoUnderrunCount();
-  }
 
   delay_to_report_ = delay + fifo_delay;
   glitch_info_to_report_.Add(glitch_info);
@@ -639,10 +567,7 @@ bool AudioDestination::RequestRender(size_t frames_requested,
 
   frames_elapsed_ += frames_requested;
 
-  uma_reporter_.Report();
   metric_reporter_.EndTrace();
-  uma_reporter_.AddRequestRenderDuration(/*duration=*/base::TimeTicks::Now() -
-                                         start_timestamp);
   return true;
 }
 
@@ -659,7 +584,6 @@ void AudioDestination::ProvideResamplerInput(int resampler_frame_delay,
 
 void AudioDestination::PullFromCallback(AudioBus* destination_bus,
                                         base::TimeDelta delay) {
-  uma_reporter_.AddTotalPlayoutDelay(delay);
   callback_->Render(destination_bus, render_quantum_frames_, output_position_,
                     metric_reporter_.GetMetric(), delay,
                     glitch_info_to_report_.GetAndReset());
