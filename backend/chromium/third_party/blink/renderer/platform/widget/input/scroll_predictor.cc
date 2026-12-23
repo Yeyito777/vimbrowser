@@ -134,16 +134,15 @@ std::unique_ptr<EventWithCallback> ScrollPredictor::ResampleScrollEvents(
       ResampleEvent(frame_time, frame_interval,
                     event_with_callback->event_pointer(), trace_id,
                     /*use_synthetic_predictor=*/false);
-      // Sync the predicted `delta_y` to `metrics` for AverageLag metric.
+      // Sync the predicted `delta_y` to `metrics` for the scroll jank metrics.
       auto* metrics = event_with_callback->metrics()
                           ? event_with_callback->metrics()->AsScrollUpdate()
                           : nullptr;
       if (metrics) {
         WebGestureEvent* gesture_event =
             static_cast<WebGestureEvent*>(event_with_callback->event_pointer());
-        // Do not sync predicted delta for AverageLag if this is a fling.
-        // AverageLag measures finger-to-pixel distance, which is undefined
-        // during fling.
+        // Do not sync the predicted delta if this is a fling: finger-to-pixel
+        // distance is undefined then.
         if (gesture_event->data.scroll_update.inertial_phase !=
             WebGestureEvent::InertialPhaseState::kMomentum) {
           metrics->set_predicted_delta(

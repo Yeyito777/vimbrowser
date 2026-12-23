@@ -2112,23 +2112,6 @@ void LayerTreeHostImpl::DidPresentCompositorFrame(
   // should run on which thread.
   client_->DidPresentCompositorFrameOnImplThread(
       frame_token, std::move(activated_callbacks), details);
-
-  // Report the scroll events waiting on the frame pointed by |frame_token|.
-  // It is posted as a task because LayerTreeHostImpl::DidPresentCompositorFrame
-  // is in the rendering critical path (it is called by AsyncLayerTreeFrameSink
-  // ::OnBeginFrame).
-  if (lag_tracking_manager_.HasPendingFrames()) {
-    GetTaskRunner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&LayerTreeHostImpl::LogAverageLagEvents,
-                       weak_factory_.GetWeakPtr(), frame_token, details));
-  }
-}
-
-void LayerTreeHostImpl::LogAverageLagEvents(
-    uint32_t frame_token,
-    const viz::FrameTimingDetails& details) {
-  lag_tracking_manager_.DidPresentCompositorFrame(frame_token, details);
 }
 
 void LayerTreeHostImpl::DidNotNeedBeginFrame() {
@@ -2532,8 +2515,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
       active_tree()->TakeEventsMetrics(),
       events_metrics_manager_.TakeSavedEventsMetrics(),
       active_tree()->TakeRasterEventsMetrics());
-  lag_tracking_manager_.CollectScrollEventsFromFrame(frame_token,
-                                                     events_metrics);
 
   std::optional<float> normalized_invalidated_area;
   if (settings_.is_layer_tree_for_ui) {
@@ -3358,7 +3339,6 @@ void LayerTreeHostImpl::DidLoseLayerTreeFrameSink() {
   }
   has_valid_layer_tree_frame_sink_ = false;
   client_->DidLoseLayerTreeFrameSinkOnImplThread();
-  lag_tracking_manager_.Clear();
   frame_sorter_.Reset(/*reset_fcp=*/false);
 }
 

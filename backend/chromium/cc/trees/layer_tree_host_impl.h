@@ -37,7 +37,6 @@
 #include "cc/input/input_handler.h"
 #include "cc/input/scrollbar_animation_controller.h"
 #include "cc/layers/layer_collections.h"
-#include "cc/metrics/average_lag_tracking_manager.h"
 #include "cc/metrics/event_metrics.h"
 #include "cc/metrics/events_metrics_manager.h"
 #include "cc/metrics/frame_sequence_metrics.h"
@@ -941,11 +940,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   void AllocateLocalSurfaceId();
 
-  // Log the AverageLag events from the frame identified by |frame_token| and
-  // the information in |details|.
-  void LogAverageLagEvents(uint32_t frame_token,
-                           const viz::FrameTimingDetails& details);
-
   // Wrapper for checking and updating |contains_srgb_cache_|.
   bool CheckColorSpaceContainsSrgb(const gfx::ColorSpace& color_space) const;
 
@@ -1194,8 +1188,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // Responsible for storing animated custom property values and for
   // invalidating PaintWorklets as the property values change.
   AnimatedPaintWorkletTracker paint_worklet_tracker_;
-
-  AverageLagTrackingManager lag_tracking_manager_;
 
   EventsMetricsManager events_metrics_manager_;
 
