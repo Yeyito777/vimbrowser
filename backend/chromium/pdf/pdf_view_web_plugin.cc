@@ -129,6 +129,9 @@ constexpr base::TimeDelta kAccessibilityPageDelay = base::Milliseconds(100);
 
 constexpr base::TimeDelta kFindResultCooldown = base::Milliseconds(100);
 
+// How long to keep the paint buffer after the last paint.
+constexpr base::TimeDelta kImageDataIdleTime = base::Seconds(2);
+
 constexpr std::string_view kChromeExtensionHost =
     "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/";
 
@@ -719,7 +722,7 @@ void PdfViewWebPlugin::Invalidate(const gfx::Rect& rect) {
 }
 
 void PdfViewWebPlugin::DidScroll(const gfx::Vector2d& offset) {
-  if (!image_data_.drawsNothing()) {
+  if (!image_data_size_.IsEmpty()) {
     paint_manager_.ScrollRect(available_area_, offset);
   }
 }
@@ -1741,8 +1744,8 @@ gfx::PointF PdfViewWebPlugin::GetScrollPositionFromOffset(
 void PdfViewWebPlugin::DoPaint(const std::vector<gfx::Rect>& paint_rects,
                                std::vector<PaintReadyRect>& ready,
                                std::vector<gfx::Rect>& pending) {
-  if (image_data_.drawsNothing()) {
-    DCHECK(plugin_rect_.IsEmpty());
+  image_data_release_timer_.Stop();
+  if (!EnsureImageData()) {
     return;
   }
 
@@ -1811,7 +1814,27 @@ void PdfViewWebPlugin::DoPaint(const std::vector<gfx::Rect>& paint_rects,
     ready.push_back({.rect = ready_rect});
   }
 
+  // With nothing pending, `paint_manager_` copies every result before it
+  // returns, and no unfinished paint refers to the buffer.
+  if (pending.empty()) {
+    image_data_release_timer_.Start(
+        FROM_HERE, kImageDataIdleTime,
+        base::BindOnce([](SkBitmap* image_data) { image_data->reset(); },
+                       base::Unretained(&image_data_)));
+  }
+
   InvalidateAfterPaintDone();
+}
+
+bool PdfViewWebPlugin::EnsureImageData() {
+  if (image_data_.drawsNothing() && !image_data_size_.IsEmpty()) {
+    // Ignore the result. The buffer stays empty if the allocation fails.
+    (void)image_data_.tryAllocPixels(SkImageInfo::MakeN32(
+        image_data_size_.width(), image_data_size_.height(),
+        UseSkiaPremultipliedAlpha() ? kPremul_SkAlphaType
+                                    : kUnpremul_SkAlphaType));
+  }
+  return !image_data_.drawsNothing();
 }
 
 void PdfViewWebPlugin::PrepareForFirstPaint(
@@ -2016,22 +2039,18 @@ void PdfViewWebPlugin::OnViewportChanged(
 
   paint_manager_.SetSize(plugin_rect_.size(), device_scale_);
 
-  // Initialize the image data buffer if the context size changes.
-  const gfx::Size old_image_size = gfx::SkISizeToSize(image_data_.dimensions());
+  // The next paint allocates a new image data buffer if the context size
+  // changes.
   const gfx::Size new_image_size =
-      PaintManager::GetNewContextSize(old_image_size, plugin_rect_.size());
-  if (new_image_size != old_image_size) {
-    // Ignore the result. If the allocation fails, the image data buffer will be
-    // empty and the code below will handle that.
-    (void)image_data_.tryAllocPixels(SkImageInfo::MakeN32(
-        new_image_size.width(), new_image_size.height(),
-        UseSkiaPremultipliedAlpha() ? kPremul_SkAlphaType
-                                    : kUnpremul_SkAlphaType));
+      PaintManager::GetNewContextSize(image_data_size_, plugin_rect_.size());
+  if (new_image_size != image_data_size_) {
+    image_data_.reset();
+    image_data_size_ = new_image_size;
     first_paint_ = true;
   }
 
-  // Skip updating the geometry if the new image data buffer is empty.
-  if (image_data_.drawsNothing()) {
+  // Skip updating the geometry if there is nothing to paint into.
+  if (image_data_size_.IsEmpty()) {
     return;
   }
 

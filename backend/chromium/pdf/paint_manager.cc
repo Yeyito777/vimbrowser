@@ -24,15 +24,17 @@
 #include "base/time/time.h"
 #include "pdf/paint_ready_rect.h"
 #include "third_party/skia/include/core/SkBitmap.h"
+#include "third_party/skia/include/core/SkBlendMode.h"
 #include "third_party/skia/include/core/SkCanvas.h"
+#include "third_party/skia/include/core/SkClipOp.h"
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
+#include "third_party/skia/include/core/SkPaint.h"
 #include "third_party/skia/include/core/SkPixmap.h"
 #include "third_party/skia/include/core/SkRect.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/core/SkSamplingOptions.h"
 #include "third_party/skia/include/core/SkSurface.h"
-#include "ui/gfx/blit.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
@@ -272,11 +274,7 @@ void PaintManager::DoPaint() {
     if (update.has_scroll &&
         std::abs(update.scroll_delta.x()) < surface_->width() &&
         std::abs(update.scroll_delta.y()) < surface_->height()) {
-      // ScrollCanvas() writes to the pixels directly, so detach them from the
-      // last snapshot first.
-      surface_->notifyContentWillChange(SkSurface::kRetain_ContentChangeMode);
-      gfx::ScrollCanvas(surface_->getCanvas(), update.scroll_rect,
-                        update.scroll_delta);
+      ScrollSurface(update.scroll_rect, update.scroll_delta);
     }
 
     view_size_changed_waiting_for_paint_ = false;
@@ -345,6 +343,31 @@ void PaintManager::DoPaint() {
                                 base::TimeTicks::Now() - begin_time);
 
   first_paint_ = false;
+}
+
+void PaintManager::ScrollSurface(const gfx::Rect& scroll_rect,
+                                 const gfx::Vector2d& delta) {
+  // The client still holds the last snapshot, so writing to the surface would
+  // copy all of it first. Take new pixels instead, and scroll while copying.
+  const sk_sp<SkImage> previous = surface_->makeImageSnapshot();
+  surface_->notifyContentWillChange(SkSurface::kDiscard_ContentChangeMode);
+
+  gfx::Rect moved = scroll_rect + delta;
+  moved.Intersect(scroll_rect);
+  const SkRect moved_rect = gfx::RectToSkRect(moved);
+
+  SkPaint paint;
+  paint.setBlendMode(SkBlendMode::kSrc);
+  SkCanvas* canvas = surface_->getCanvas();
+  canvas->save();
+  canvas->clipRect(moved_rect, SkClipOp::kDifference);
+  canvas->drawImage(previous, 0, 0, SkSamplingOptions(), &paint);
+  canvas->restore();
+  canvas->save();
+  canvas->clipRect(moved_rect);
+  canvas->drawImage(previous, delta.x(), delta.y(), SkSamplingOptions(),
+                    &paint);
+  canvas->restore();
 }
 
 void PaintManager::Flush() {

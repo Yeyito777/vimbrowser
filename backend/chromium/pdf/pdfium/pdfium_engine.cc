@@ -683,6 +683,13 @@ void PDFiumEngine::PluginSizeUpdated(const gfx::Size& size) {
 }
 
 void PDFiumEngine::ScrolledToXPosition(int position) {
+  // Besides saving work, this keeps a vertical scroll from also reporting an
+  // empty horizontal one, which `PaintAggregator` takes for a change of
+  // direction and answers by repainting everything.
+  if (position == position_.x()) {
+    return;
+  }
+
   CancelPaints();
 
   gfx::Vector2d diff(position_.x() - position, 0);
@@ -700,6 +707,10 @@ void PDFiumEngine::ScrolledToXPosition(int position) {
 }
 
 void PDFiumEngine::ScrolledToYPosition(int position) {
+  if (position == position_.y()) {
+    return;
+  }
+
   CancelPaints();
 
   gfx::Vector2d diff(0, position_.y() - position);
@@ -3074,6 +3085,10 @@ bool PDFiumEngine::ContinuePaint(size_t progressive_index,
   ScopedFPDFBitmap new_bitmap = CreateBitmap(dirty, has_alpha, image_data);
   FPDF_BITMAP new_bitmap_ptr = new_bitmap.get();
   paint.SetBitmapAndImageData(std::move(new_bitmap), image_data);
+
+  // `image_data` may be newly allocated. Leave nothing in `dirty` unset.
+  FPDFBitmap_FillRect(new_bitmap_ptr, 0, 0, dirty.width(), dirty.height(),
+                      client_->GetBackgroundColor());
 
   const gfx::Rect pdfium_rect = GetPDFiumRect(paint.page_index(), dirty);
   // When `has_alpha` is true, use a transparent bitmap to render correctly.
