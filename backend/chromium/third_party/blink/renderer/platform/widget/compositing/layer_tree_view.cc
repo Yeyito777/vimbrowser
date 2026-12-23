@@ -461,11 +461,6 @@ LayerTreeView::GetBeginMainFrameMetrics() {
   return delegate_->GetBeginMainFrameMetrics();
 }
 
-void LayerTreeView::NotifyCompositorMetricsTrackerResults(
-    cc::CustomTrackerResults results) {
-  NOTREACHED();
-}
-
 void LayerTreeView::DidObserveFirstScrollDelay(
     int source_frame_number,
     base::TimeDelta first_scroll_delay,

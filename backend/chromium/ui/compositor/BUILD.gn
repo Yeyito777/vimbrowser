@@ -7,8 +7,6 @@ import("//testing/test.gni")
 
 component("compositor") {
   sources = [
-    "animation_throughput_reporter.cc",
-    "animation_throughput_reporter.h",
     "callback_layer_animation_observer.cc",
     "callback_layer_animation_observer.h",
     "canvas_painter.cc",
@@ -22,9 +20,6 @@ component("compositor") {
     "compositor_export.h",
     "compositor_lock.cc",
     "compositor_lock.h",
-    "compositor_metrics_tracker.cc",
-    "compositor_metrics_tracker.h",
-    "compositor_metrics_tracker_host.h",
     "compositor_observer.h",
     "compositor_property_tree_delegate.cc",
     "compositor_property_tree_delegate.h",
@@ -68,7 +63,6 @@ component("compositor") {
     "property_change_reason.h",
     "scoped_layer_animation_settings.cc",
     "scoped_layer_animation_settings.h",
-    "total_animation_throughput_reporter.h",
     "transform_animation_curve_adapter.cc",
     "transform_animation_curve_adapter.h",
     "transform_recorder.cc",

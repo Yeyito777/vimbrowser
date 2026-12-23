@@ -113,8 +113,6 @@ class PLATFORM_EXPORT LayerTreeView
   void RecordEndOfFrameMetrics() override;
   std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics()
       override;
-  void NotifyCompositorMetricsTrackerResults(
-      cc::CustomTrackerResults results) override;
   void DidObserveFirstScrollDelay(
       int source_frame_number,
       base::TimeDelta first_scroll_delay,

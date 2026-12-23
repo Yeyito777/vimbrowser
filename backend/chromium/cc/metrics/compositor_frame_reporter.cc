@@ -31,9 +31,7 @@
 #include "base/trace_event/typed_macros.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "cc/base/rolling_time_delta_history.h"
-#include "cc/metrics/custom_metrics_recorder.h"
 #include "cc/metrics/event_latency_tracing_recorder.h"
-#include "cc/metrics/event_latency_tracker.h"
 #include "cc/metrics/event_metrics.h"
 #include "cc/metrics/frame_sequence_tracker.h"
 #include "cc/metrics/submit_info.h"
@@ -220,42 +218,6 @@ int GetGestureScrollIndex(EventMetrics::EventType type) {
       NOTREACHED();
   }
 }
-
-#if BUILDFLAG(IS_ANDROID)
-constexpr const char kTopControlsMovedName[] = ".TopControlsMoved";
-constexpr const char kTopControlsDidNotMoveName[] = ".TopControlsDidNotMove";
-void ReportTopControlsMetric(
-    const std::string& name,
-    bool top_controls_moved,
-    base::TimeDelta latency,
-    EventMetrics::EventType type,
-    const std::optional<EventMetrics::HistogramBucketing>& bucketing) {
-  if (!bucketing) {
-    return;
-  }
-  if (top_controls_moved) {
-    std::string versioned_name = name + kTopControlsMovedName;
-    STATIC_HISTOGRAM_POINTER_GROUP(
-        versioned_name, GetGestureScrollIndex(type),
-        kMaxGestureScrollHistogramIndex,
-        AddTimeMicrosecondsGranularity(latency),
-        base::Histogram::FactoryMicrosecondsTimeGet(
-            versioned_name, bucketing->min, bucketing->max, bucketing->count,
-            base::HistogramBase::kUmaTargetedHistogramFlag));
-  } else if (base::ShouldRecordSubsampledMetric(0.001)) {
-    // We want to sub-sample the reports with top controls not moving. As they
-    // dominate in volume.
-    std::string versioned_name = name + kTopControlsDidNotMoveName;
-    STATIC_HISTOGRAM_POINTER_GROUP(
-        versioned_name, GetGestureScrollIndex(type),
-        kMaxGestureScrollHistogramIndex,
-        AddTimeMicrosecondsGranularity(latency),
-        base::Histogram::FactoryMicrosecondsTimeGet(
-            versioned_name, bucketing->min, bucketing->max, bucketing->count,
-            base::HistogramBase::kUmaTargetedHistogramFlag));
-  }
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 }  // namespace
 
@@ -845,9 +807,7 @@ void CompositorFrameReporter::TerminateReporter() {
     ReportEventLatencyTraceEvents();
 
   // Only report compositor latency metrics if the frame was produced.
-  if (report_types_.any() &&
-      (should_report_histograms_ ||
-       global_trackers_.event_latency_tracker)) {
+  if (report_types_.any() && should_report_histograms_) {
     DCHECK(stage_history_.size());
     DCHECK_EQ(SumOfStageHistory(), stage_history_.back().end_time -
                                        stage_history_.front().start_time);
@@ -888,9 +848,6 @@ void CompositorFrameReporter::ReportCompositorLatencyMetrics() const {
   if (!base::ShouldRecordSubsampledMetric(0.001)) {
     return;
   }
-
-  if (!should_report_histograms_)
-    return;
 
   for (const StageData& stage : stage_history_) {
     // Top-level breakdowns are only reported for presented frames.
@@ -1072,8 +1029,6 @@ void CompositorFrameReporter::ReportEventLatencyMetrics() const {
   DCHECK_EQ(StageType::kTotalLatency, total_latency_stage.stage_type);
   DCHECK(dropped_non_damaging_events_metrics_);
 
-  std::vector<EventLatencyTracker::LatencyData> latencies;
-
   for (const auto& event_metrics : events_metrics_) {
     DCHECK(event_metrics);
     DCHECK(event_metrics->caused_frame_update());
@@ -1091,113 +1046,86 @@ void CompositorFrameReporter::ReportEventLatencyMetrics() const {
     const base::TimeDelta total_latency =
         total_latency_stage.end_time - generated_timestamp;
 
-    if (should_report_histograms_) {
-      const std::string histogram_base_name = base::JoinString(
-          {kEventLatencyBaseHistogramName, event_metrics->GetTypeName()}, ".");
-      const int event_histogram_index = static_cast<int>(event_metrics->type());
-      const std::string total_latency_stage_name =
-          GetStageName(StageType::kTotalLatency);
+    const std::string histogram_base_name = base::JoinString(
+        {kEventLatencyBaseHistogramName, event_metrics->GetTypeName()}, ".");
+    const int event_histogram_index = static_cast<int>(event_metrics->type());
+    const std::string total_latency_stage_name =
+        GetStageName(StageType::kTotalLatency);
 
-      // For pinch events, we only report metrics for each device type and not
-      // the aggregate metric over all device types.
-      if (!pinch_metrics) {
-        const std::string event_total_latency_histogram_name = base::JoinString(
-            {histogram_base_name, total_latency_stage_name}, ".");
-        ReportEventLatencyMetric(event_total_latency_histogram_name,
-                                 event_histogram_index, total_latency,
-                                 event_metrics->GetHistogramBucketing());
-      }
+    // For pinch events, we only report metrics for each device type and not
+    // the aggregate metric over all device types.
+    if (!pinch_metrics) {
+      const std::string event_total_latency_histogram_name = base::JoinString(
+          {histogram_base_name, total_latency_stage_name}, ".");
+      ReportEventLatencyMetric(event_total_latency_histogram_name,
+                               event_histogram_index, total_latency,
+                               event_metrics->GetHistogramBucketing());
+    }
 
-      // For scroll and pinch events, report metrics for each device type
-      // separately.
-      if (scroll_metrics || pinch_metrics) {
-        const int gesture_type_index =
-            1 + (scroll_metrics
-                     ? static_cast<int>(scroll_metrics->scroll_type())
-                     : static_cast<int>(pinch_metrics->pinch_type()));
-        const int gesture_histogram_index =
-            event_histogram_index * kEventLatencyGestureTypeCount +
-            gesture_type_index;
-        const std::string gesture_type_name =
-            scroll_metrics ? scroll_metrics->GetScrollTypeName()
-                           : pinch_metrics->GetPinchTypeName();
+    // For scroll and pinch events, report metrics for each device type
+    // separately.
+    if (scroll_metrics || pinch_metrics) {
+      const int gesture_type_index =
+          1 + (scroll_metrics ? static_cast<int>(scroll_metrics->scroll_type())
+                              : static_cast<int>(pinch_metrics->pinch_type()));
+      const int gesture_histogram_index =
+          event_histogram_index * kEventLatencyGestureTypeCount +
+          gesture_type_index;
+      const std::string gesture_type_name =
+          scroll_metrics ? scroll_metrics->GetScrollTypeName()
+                         : pinch_metrics->GetPinchTypeName();
 
-        const std::string gesture_total_latency_histogram_name =
-            base::JoinString({histogram_base_name, gesture_type_name,
-                              total_latency_stage_name},
-                             ".");
-        // Currently EventLatency.GestureScrollUpdate.Touchscreen.TotalLatency
-        // is a guiding metric. So we want to have it emit both V1 and V2.
-        const bool guiding_metric =
-            scroll_metrics &&
-            event_metrics->type() ==
-                EventMetrics::EventType::kGestureScrollUpdate &&
-            scroll_metrics->scroll_type() ==
-                ScrollEventMetrics::ScrollType::kTouchscreen;
-        ReportEventLatencyMetric(gesture_total_latency_histogram_name,
-                                 gesture_histogram_index, total_latency,
-                                 event_metrics->GetHistogramBucketing(),
-                                 guiding_metric);
-      }
+      const std::string gesture_total_latency_histogram_name = base::JoinString(
+          {histogram_base_name, gesture_type_name, total_latency_stage_name},
+          ".");
+      // Currently EventLatency.GestureScrollUpdate.Touchscreen.TotalLatency
+      // is a guiding metric. So we want to have it emit both V1 and V2.
+      const bool guiding_metric =
+          scroll_metrics &&
+          event_metrics->type() ==
+              EventMetrics::EventType::kGestureScrollUpdate &&
+          scroll_metrics->scroll_type() ==
+              ScrollEventMetrics::ScrollType::kTouchscreen;
+      ReportEventLatencyMetric(gesture_total_latency_histogram_name,
+                               gesture_histogram_index, total_latency,
+                               event_metrics->GetHistogramBucketing(),
+                               guiding_metric);
+    }
 
-      if (scroll_metrics) {
-        const base::TimeTicks browser_main_timestamp =
-            event_metrics->GetDispatchStageTimestamp(
-                EventMetrics::DispatchStage::kArrivedInBrowserMain);
-        const int gesture_scroll_index =
-            GetGestureScrollIndex(scroll_metrics->type());
-        if (!browser_main_timestamp.is_null()) {
-          const std::string generation_to_browser_main_name = base::JoinString(
-              {histogram_base_name, kGenerationToBrowserMainName}, ".");
-          const base::TimeDelta browser_main_delay =
-              browser_main_timestamp - generated_timestamp;
-          const std::optional<EventMetrics::HistogramBucketing>& bucketing =
-              event_metrics->GetHistogramBucketing();
-          if (bucketing) {
-            STATIC_HISTOGRAM_POINTER_GROUP(
-                generation_to_browser_main_name, gesture_scroll_index,
-                kMaxGestureScrollHistogramIndex,
-                AddTimeMicrosecondsGranularity(browser_main_delay),
-                base::Histogram::FactoryMicrosecondsTimeGet(
-                    generation_to_browser_main_name, bucketing->min,
-                    bucketing->max, bucketing->count,
-                    base::HistogramBase::kUmaTargetedHistogramFlag));
-          }
-
-#if BUILDFLAG(IS_ANDROID)
-          ReportTopControlsMetric(histogram_base_name, top_controls_moved_,
-                                  total_latency, event_metrics->type(),
-                                  event_metrics->GetHistogramBucketing());
-#endif  // BUILDFLAG(IS_ANDROID)
+    if (scroll_metrics) {
+      const base::TimeTicks browser_main_timestamp =
+          event_metrics->GetDispatchStageTimestamp(
+              EventMetrics::DispatchStage::kArrivedInBrowserMain);
+      const int gesture_scroll_index =
+          GetGestureScrollIndex(scroll_metrics->type());
+      if (!browser_main_timestamp.is_null()) {
+        const std::string generation_to_browser_main_name = base::JoinString(
+            {histogram_base_name, kGenerationToBrowserMainName}, ".");
+        const base::TimeDelta browser_main_delay =
+            browser_main_timestamp - generated_timestamp;
+        const std::optional<EventMetrics::HistogramBucketing>& bucketing =
+            event_metrics->GetHistogramBucketing();
+        if (bucketing) {
+          STATIC_HISTOGRAM_POINTER_GROUP(
+              generation_to_browser_main_name, gesture_scroll_index,
+              kMaxGestureScrollHistogramIndex,
+              AddTimeMicrosecondsGranularity(browser_main_delay),
+              base::Histogram::FactoryMicrosecondsTimeGet(
+                  generation_to_browser_main_name, bucketing->min,
+                  bucketing->max, bucketing->count,
+                  base::HistogramBase::kUmaTargetedHistogramFlag));
         }
       }
-
-      // Finally, report total latency up to presentation for all event types in
-      // a single aggregate histogram.
-      const std::string aggregate_total_latency_histogram_name =
-          base::JoinString(
-              {kEventLatencyBaseHistogramName, total_latency_stage_name}, ".");
-      UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-          aggregate_total_latency_histogram_name, total_latency,
-          kEventLatencyHistogramMin, kEventLatencyHistogramMax,
-          kEventLatencyHistogramBucketCount);
     }
 
-    if (global_trackers_.event_latency_tracker) {
-      EventLatencyTracker::LatencyData& latency_data =
-          latencies.emplace_back(event_metrics->type(), total_latency);
-
-      if (scroll_metrics)
-        latency_data.input_type = scroll_metrics->scroll_type();
-      else if (pinch_metrics)
-        latency_data.input_type = pinch_metrics->pinch_type();
-    }
-  }
-
-  if (!latencies.empty()) {
-    DCHECK(global_trackers_.event_latency_tracker);
-    global_trackers_.event_latency_tracker->ReportEventLatency(
-        args_, std::move(latencies));
+    // Finally, report total latency up to presentation for all event types in
+    // a single aggregate histogram.
+    const std::string aggregate_total_latency_histogram_name = base::JoinString(
+        {kEventLatencyBaseHistogramName, total_latency_stage_name}, ".");
+    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
+        aggregate_total_latency_histogram_name, total_latency,
+        kEventLatencyHistogramMin, kEventLatencyHistogramMax,
+        kEventLatencyHistogramBucketCount);
   }
 }
 

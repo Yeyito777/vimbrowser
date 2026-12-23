@@ -24,8 +24,6 @@
 #include "base/time/time.h"
 #include "base/types/strong_alias.h"
 #include "build/build_config.h"
-#include "cc/metrics/events_metrics_manager.h"
-#include "cc/metrics/frame_sequence_tracker.h"
 #include "cc/paint/element_id.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/layer_tree_host_client.h"
@@ -49,7 +47,6 @@
 #include "ui/compositor/compositor_animation_observer.h"
 #include "ui/compositor/compositor_export.h"
 #include "ui/compositor/compositor_lock.h"
-#include "ui/compositor/compositor_metrics_tracker_host.h"
 #include "ui/compositor/compositor_observer.h"
 #include "ui/compositor/compositor_property_tree_delegate.h"
 #include "ui/compositor/host_begin_frame_observer.h"
@@ -100,7 +97,6 @@ namespace ui {
 class Compositor;
 class Layer;
 class ScrollInputHandler;
-class CompositorMetricsTracker;
 class CompositorPropertyTreeDelegate;
 
 constexpr int kCompositorLockTimeoutMs = 67;
@@ -157,8 +153,7 @@ class COMPOSITOR_EXPORT ExternalBeginFrameControllerClientFactory {
 class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
                                      public cc::LayerTreeHostClient,
                                      public cc::LayerTreeHostSingleThreadClient,
-                                     public viz::HostFrameSinkClient,
-                                     public CompositorMetricsTrackerHost {
+                                     public viz::HostFrameSinkClient {
  public:
   Compositor(const viz::FrameSinkId& frame_sink_id,
              ui::ContextFactory* context_factory,
@@ -191,7 +186,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   // Schedules a redraw of the layer tree associated with this compositor.
   void ScheduleDraw();
-
 
   // Sets the root of the layer tree drawn by this Compositor. The root layer
   // must have no parent. The compositor's root layer is reset if the root layer
@@ -232,7 +226,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Schedule redraw and append damage_rect to the damage region calculated
   // from changes to layer properties.
   void ScheduleRedrawRect(const gfx::Rect& damage_rect);
-
 
   // Sets the compositor's device scale factor and size.
   void SetScaleAndSize(float scale,
@@ -373,17 +366,8 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
       bool force,
       base::OnceCallback<void(const viz::BeginFrameAck&)> callback);
 
-  // Creates a CompositorMetricsTracker for tracking this Compositor.
-  CompositorMetricsTracker RequestNewCompositorMetricsTracker();
-
   // Returns average throughput as measured by the FrameSorter.
   double GetAverageThroughput() const;
-
-  // Activates a scoped monitor for the current event to track its metrics.
-  // `done_callback` is called when the monitor goes out of scope.
-  std::unique_ptr<cc::EventsMetricsManager::ScopedMonitor>
-  GetScopedEventMetricsMonitor(
-      cc::EventsMetricsManager::ScopedMonitor::DoneCallback done_callback);
 
   // LayerTreeHostClient implementation.
   void WillBeginMainFrame() override {}
@@ -422,8 +406,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void RecordEndOfFrameMetrics() override {}
   std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics()
       override;
-  void NotifyCompositorMetricsTrackerResults(
-      cc::CustomTrackerResults results) override;
   void DidObserveFirstScrollDelay(
       int source_frame_number,
       base::TimeDelta first_scroll_delay,
@@ -440,13 +422,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void OnFirstSurfaceActivation(const viz::SurfaceInfo& surface_info) override;
   void OnFrameTokenChanged(uint32_t frame_token,
                            base::TimeTicks activation_time) override;
-
-  // CompositorMetricsTrackerHost implementation.
-  void StartMetricsTracker(
-      TrackerId tracker_id,
-      CompositorMetricsTrackerHost::ReportCallback callback) override;
-  bool StopMetricsTracker(TrackerId tracker_id) override;
-  void CancelMetricsTracker(TrackerId tracker_id) override;
 
   // base::PowerSuspendObserver:
   void OnResume() override;
@@ -497,11 +472,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
     return host_->saved_events_metrics_count_for_testing();
   }
 
-  // Returns true if there are compositor metrics trackers.
-  bool has_compositor_metrics_trackers_for_testing() const {
-    return !compositor_metrics_tracker_map_.empty();
-  }
-
   const cc::LayerTreeHost* host_for_testing() const { return host_.get(); }
 
   void AddSimpleBeginFrameObserver(
@@ -516,7 +486,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   display::VariableRefreshRateState vrr_state_for_testing() const {
     return vrr_state_;
   }
-
 
   // While there are outstanding `ScopedKeepSurfaceAlive`, Compositor will
   // attempt to ensure any pending `viz::CopyOutputRequest` in any part of the
@@ -552,15 +521,9 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
  private:
   friend class base::RefCounted<Compositor>;
-  friend class TotalAnimationThroughputReporter;
   friend class TestCompositorHost;
 
   static void SendDamagedRectsRecursive(Layer* layer);
-
-  // Called when collected metrics for the tracker of |tracker_id| is ready.
-  void ReportMetricsForTracker(
-      int tracker_id,
-      const cc::FrameSequenceMetrics::CustomReportData& data);
 
   void MaybeUpdateObserveBeginFrame();
 
@@ -609,7 +572,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   ui::HostBeginFrameObserver::SimpleBeginFrameObserverList
       simple_begin_frame_observers_;
   std::unique_ptr<ui::HostBeginFrameObserver> host_begin_frame_observer_;
-
 
   // The root of the Layer tree drawn by this compositor.
   raw_ptr<Layer> root_layer_ = nullptr;
@@ -682,40 +644,14 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   std::unique_ptr<ScrollInputHandler> scroll_input_handler_;
 
-
   // Set in DisableSwapUntilResize and reset when a resize happens.
   bool disabled_swap_until_resize_ = false;
 
   bool animations_are_enabled_ = true;
 
-  // This together with the animations observer list carries the "last
-  // animation finished" state to the next BeginMainFrame so that it could
-  // notify observers if needed. It is set in AddAnimationObserver and
-  // Cleared in BeginMainFrame when there are no animation observers.
-  // See go/report-ux-metrics-at-painting for details.
+  // Set in AddAnimationObserver and cleared in BeginMainFrame when there are no
+  // animation observers.
   bool animation_started_ = false;
-
-  TrackerId next_compositor_metrics_tracker_id_ = 1u;
-  struct TrackerState {
-    TrackerState();
-    TrackerState(TrackerState&&);
-    TrackerState& operator=(TrackerState&&);
-    ~TrackerState();
-
-    // Whether a tracker is waiting for report and `report_callback` should be
-    // invoked. This is set to true when a tracker is stopped.
-    bool should_report = false;
-
-    // Whether the report for a tracker has happened. This is set when an
-    // involuntary report happens before the tracker is stopped and set
-    // `should_report` field above.
-    bool report_attempted = false;
-
-    // Invoked to send report to the owner of a tracker.
-    CompositorMetricsTrackerHost::ReportCallback report_callback;
-  };
-  using CompositorMetricsTrackerMap = base::flat_map<TrackerId, TrackerState>;
-  CompositorMetricsTrackerMap compositor_metrics_tracker_map_;
 
   // TODO(crbug.com/389771428): This holds a transitional object that
   // will be used to migrate from using layer trees to property trees and

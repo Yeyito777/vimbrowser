@@ -236,8 +236,6 @@ void LayerTreeHostImplTestBase::NotifyAnimationWorkletStateChange(
     ElementListType tree_type) {}
 void LayerTreeHostImplTestBase::NotifyPaintWorkletStateChange(
     Scheduler::PaintWorkletState state) {}
-void LayerTreeHostImplTestBase::NotifyCompositorMetricsTrackerResults(
-    CustomTrackerResults results) {}
 
 void LayerTreeHostImplTestBase::DidObserveFirstScrollDelay(
     int source_frame_number,

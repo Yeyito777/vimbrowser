@@ -14,7 +14,6 @@
 #include "base/compiler_specific.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "ui/aura/client/aura_constants.h"
@@ -22,7 +21,6 @@
 #include "ui/aura/window_delegate.h"
 #include "ui/aura/window_observer.h"
 #include "ui/base/class_property.h"
-#include "ui/compositor/animation_throughput_reporter.h"
 #include "ui/compositor/compositor_observer.h"
 #include "ui/compositor/layer.h"
 #include "ui/compositor/layer_animation_observer.h"
@@ -154,26 +152,6 @@ class HidingWindowAnimationObserverBase : public aura::WindowObserver {
   // The owner of detached layers.
   std::unique_ptr<ui::LayerTreeOwner> layer_owner_;
 };
-
-// TODO(crbug.com/40657251): Find a better home and merge with
-//     ash::metris_util::ForSmoothness.
-using SmoothnessCallback = base::RepeatingCallback<void(int smoothness)>;
-ui::AnimationThroughputReporter::ReportCallback ForSmoothness(
-    SmoothnessCallback callback) {
-  return base::BindRepeating(
-      [](SmoothnessCallback callback,
-         const cc::FrameSequenceMetrics::CustomReportData& data) {
-        const int smoothness = std::floor(
-            100.0f * (data.frames_expected_v3 - data.frames_dropped_v3) /
-            data.frames_expected_v3);
-        callback.Run(smoothness);
-      },
-      std::move(callback));
-}
-
-void ReportHideSmoothness(int smoothness) {
-  UMA_HISTOGRAM_PERCENTAGE("Ash.Window.AnimationSmoothness.Hide", smoothness);
-}
 
 }  // namespace
 
@@ -320,11 +298,6 @@ void AnimateHideWindowCommon(aura::Window* window,
 
   // Property sets within this scope will be implicitly animated.
   ScopedHidingAnimationSettings hiding_settings(window);
-
-  // Report animation smoothness for animations created within this scope.
-  ui::AnimationThroughputReporter reporter(
-      hiding_settings.layer_animation_settings()->GetAnimator(),
-      ForSmoothness(base::BindRepeating(&ReportHideSmoothness)));
 
   // Render surface caching may not provide a benefit when animating the opacity
   // of a single layer.

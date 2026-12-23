@@ -522,13 +522,6 @@ void AnimationHost::PushPropertiesToImplThread(AnimationHost* host_impl) {
   // Update the impl-only scroll offset animations.
   scroll_offset_animations_.Write(*this)->PushPropertiesTo(
       host_impl->scroll_offset_animations_impl_.Write(*host_impl).get());
-
-  // The pending info list is cleared in LayerTreeHostImpl::CommitComplete
-  // and should be empty when pushing properties.
-  DCHECK(host_impl->pending_compositor_metrics_tracker_infos_.Read(*host_impl)
-             .empty());
-  host_impl->pending_compositor_metrics_tracker_infos_.Write(*host_impl) =
-      TakePendingCompositorMetricsTrackerInfos();
 }
 
 const ElementAnimations* AnimationHost::GetElementAnimationsForElementId(
@@ -883,28 +876,6 @@ bool AnimationHost::HasNativePropertyAnimation() const {
     if (it->AffectsNativeProperty())
       return true;
   return false;
-}
-
-AnimationHost::PendingCompositorMetricsTrackerInfos
-AnimationHost::TakePendingCompositorMetricsTrackerInfos() {
-  PendingCompositorMetricsTrackerInfos infos =
-      std::move(pending_compositor_metrics_tracker_infos_.Write(*this));
-  pending_compositor_metrics_tracker_infos_.Write(*this) = {};
-  return infos;
-}
-
-void AnimationHost::StartCompositorMetricsTracking(
-    TrackedAnimationSequenceId sequence_id) {
-  pending_compositor_metrics_tracker_infos_.Write(*this).push_back(
-      {sequence_id, true});
-  SetNeedsPushProperties();
-}
-
-void AnimationHost::StopCompositorMetricsTracking(
-    TrackedAnimationSequenceId sequence_id) {
-  pending_compositor_metrics_tracker_infos_.Write(*this).push_back(
-      {sequence_id, false});
-  SetNeedsPushProperties();
 }
 
 bool AnimationHost::HasScrollLinkedAnimation(ElementId for_scroller) const {

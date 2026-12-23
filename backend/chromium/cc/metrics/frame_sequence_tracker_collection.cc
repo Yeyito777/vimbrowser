@@ -36,7 +36,6 @@ FrameSequenceTrackerCollection::~FrameSequenceTrackerCollection() {
   CleanUp();
   frame_trackers_.clear();
   removal_trackers_.clear();
-  custom_frame_trackers_.clear();
   accumulated_metrics_.clear();
 }
 
@@ -136,7 +135,6 @@ FrameSequenceTrackerCollection::GetScrollingThread() const {
 FrameSequenceTracker* FrameSequenceTrackerCollection::StartSequenceInternal(
     FrameSequenceTrackerType type,
     FrameInfo::SmoothEffectDrivingThread scrolling_thread) {
-  DCHECK_NE(FrameSequenceTrackerType::kCustom, type);
   if (is_single_threaded_)
     return nullptr;
   auto key = std::make_pair(type, scrolling_thread);
@@ -193,8 +191,6 @@ FrameSequenceTracker* FrameSequenceTrackerCollection::StartScrollSequence(
 void FrameSequenceTrackerCollection::CleanUp() {
   for (auto& tracker : frame_trackers_)
     tracker.second->CleanUp();
-  for (auto& tracker : custom_frame_trackers_)
-    tracker.second->CleanUp();
   for (auto& tracker : removal_trackers_)
     tracker->CleanUp();
   for (auto& metric : accumulated_metrics_)
@@ -203,8 +199,6 @@ void FrameSequenceTrackerCollection::CleanUp() {
 
 void FrameSequenceTrackerCollection::StopSequence(
     FrameSequenceTrackerType type) {
-  DCHECK_NE(FrameSequenceTrackerType::kCustom, type);
-
   auto key = std::make_pair(type, ThreadType::kUnknown);
   if (IsScrollType(type)) {
     SetScrollingThread(ThreadType::kUnknown);
@@ -241,35 +235,8 @@ void FrameSequenceTrackerCollection::StopSequence(
   DestroyTrackers();
 }
 
-void FrameSequenceTrackerCollection::StartCustomSequence(int sequence_id) {
-  DCHECK(!custom_frame_trackers_.contains(sequence_id));
-
-  // base::Unretained() is safe here because |this| owns FrameSequenceTracker
-  // and FrameSequenceMetrics.
-  custom_frame_trackers_[sequence_id] =
-      base::WrapUnique(new FrameSequenceTracker(
-          sequence_id,
-          base::BindOnce(
-              &FrameSequenceTrackerCollection::AddCustomTrackerResult,
-              base::Unretained(this), sequence_id)));
-}
-
-void FrameSequenceTrackerCollection::StopCustomSequence(int sequence_id) {
-  auto it = custom_frame_trackers_.find(sequence_id);
-  // This happens when an animation is aborted before starting.
-  if (it == custom_frame_trackers_.end())
-    return;
-
-  std::unique_ptr<FrameSequenceTracker> tracker = std::move(it->second);
-  custom_frame_trackers_.erase(it);
-  tracker->ScheduleTerminate();
-  removal_trackers_.push_back(std::move(tracker));
-  DestroyTrackers();
-}
-
 void FrameSequenceTrackerCollection::ClearAll() {
   frame_trackers_.clear();
-  custom_frame_trackers_.clear();
   removal_trackers_.clear();
 }
 
@@ -278,14 +245,10 @@ void FrameSequenceTrackerCollection::NotifyBeginImplFrame(
   RecreateTrackers(args);
   for (auto& tracker : frame_trackers_)
     tracker.second->ReportBeginImplFrame(args);
-  for (auto& tracker : custom_frame_trackers_)
-    tracker.second->ReportBeginImplFrame(args);
 }
 
 void FrameSequenceTrackerCollection::NotifyPauseFrameProduction() {
   for (auto& tracker : frame_trackers_)
-    tracker.second->PauseFrameProduction();
-  for (auto& tracker : custom_frame_trackers_)
     tracker.second->PauseFrameProduction();
 }
 
@@ -293,8 +256,6 @@ void FrameSequenceTrackerCollection::NotifyFrameEnd(
     const viz::BeginFrameArgs& args,
     const viz::BeginFrameArgs& main_args) {
   for (auto& tracker : frame_trackers_)
-    tracker.second->ReportFrameEnd(args, main_args);
-  for (auto& tracker : custom_frame_trackers_)
     tracker.second->ReportFrameEnd(args, main_args);
 
   // Removal trackers continue to process any frames which they started
@@ -309,17 +270,10 @@ void FrameSequenceTrackerCollection::DestroyTrackers() {
     if (tracker->termination_status() ==
         FrameSequenceTracker::TerminationStatus::kReadyForTermination) {
       // The tracker is ready to be terminated.
-      // For non kCustom typed trackers, take the metrics from the tracker.
-      // merge with any outstanding metrics from previous trackers of the same
-      // type. If there are enough frames to report the metrics, then report the
-      // metrics and destroy it. Otherwise, retain it to be merged with
-      // follow-up sequences.
-      // For kCustom typed trackers, |metrics| invokes AddCustomTrackerResult
-      // on its destruction, which add its data to |custom_tracker_results_|
-      // to be picked up by caller.
-      if (tracker->metrics() &&
-          tracker->type() == FrameSequenceTrackerType::kCustom)
-        continue;
+      // Take the metrics from the tracker and merge them with any outstanding
+      // metrics from previous trackers of the same type. If there are enough
+      // frames to report the metrics, then report the metrics and destroy it.
+      // Otherwise, retain it to be merged with follow-up sequences.
       auto metrics = tracker->TakeMetrics();
 
       auto key = std::make_pair(metrics->type(), metrics->GetEffectiveThread());
@@ -398,22 +352,10 @@ FrameSequenceTrackerCollection::GetRemovalTrackerForTesting(
   return nullptr;
 }
 
-void FrameSequenceTrackerCollection::AddCustomTrackerResult(
-    int custom_sequence_id,
-    const FrameSequenceMetrics::CustomReportData& data) {
-  DCHECK(custom_tracker_results_added_callback_);
-
-  CustomTrackerResults results;
-  results[custom_sequence_id] = data;
-  custom_tracker_results_added_callback_.Run(results);
-}
-
 void FrameSequenceTrackerCollection::AddSortedFrame(
     const viz::BeginFrameArgs& args,
     const FrameInfo& frame_info) {
   for (auto& tracker : frame_trackers_)
-    tracker.second->AddSortedFrame(args, frame_info);
-  for (auto& tracker : custom_frame_trackers_)
     tracker.second->AddSortedFrame(args, frame_info);
 
   // Sorted frames could arrive after tracker are scheduled for termination.

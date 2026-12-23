@@ -60,7 +60,6 @@
 #include "cc/layers/surface_layer_impl.h"
 #include "cc/layers/viewport.h"
 #include "cc/metrics/compositor_frame_reporting_controller.h"
-#include "cc/metrics/custom_metrics_recorder.h"
 #include "cc/metrics/frame_sequence_metrics.h"
 #include "cc/metrics/frame_sequence_tracker.h"
 #include "cc/metrics/lcd_text_metrics_reporter.h"
@@ -524,16 +523,6 @@ LayerTreeHostImpl::LayerTreeHostImpl(
   compositor_frame_reporting_controller_->SetFrameSequenceTrackerCollection(
       &frame_trackers_);
 
-  const bool is_ui = settings.is_layer_tree_for_ui;
-  if (is_ui) {
-    compositor_frame_reporting_controller_->set_event_latency_tracker(this);
-
-  }
-
-  frame_trackers_.set_custom_tracker_results_added_callback(base::BindRepeating(
-      &LayerTreeHostImpl::NotifyCompositorMetricsTrackerResults,
-      weak_factory_.GetWeakPtr()));
-
   if (settings_.is_layer_tree_for_ui) {
     total_invalidated_area_ = 0u;
   }
@@ -574,13 +563,6 @@ LayerTreeHostImpl::~LayerTreeHostImpl() {
   mutator_host_->ClearMutators();
   mutator_host_->SetMutatorHostClient(nullptr);
 
-  // The `compositor_frame_reporting_controller_`
-  // was given a `this` pointer for the event_latency_tracker and thus needs
-  // to be nulled to prevent it dangling. Members will be destroyed in reverse
-  // order of their declaration, so since event latency tracker is destroyed
-  // first, we need to clar the pointer that
-  // `compositor_frame_reporting_controller_` holds.
-  compositor_frame_reporting_controller_->set_event_latency_tracker(nullptr);
   // CFRC needs to unregister the frame trackers from the frame_sorter
   // observer set before being cleaned up.
   compositor_frame_reporting_controller_->ClearFrameSequenceTrackerCollection();
@@ -794,17 +776,6 @@ void LayerTreeHostImpl::CommitComplete() {
     if (mutator_host_->HasViewTransition()) {
       frame_trackers_.StartSequence(
           FrameSequenceTrackerType::kSETMainThreadAnimation);
-    }
-  }
-
-  for (const auto& info :
-       mutator_host_->TakePendingCompositorMetricsTrackerInfos()) {
-    const MutatorHost::TrackedAnimationSequenceId sequence_id = info.id;
-    const bool start = info.start;
-    if (start) {
-      frame_trackers_.StartCustomSequence(sequence_id);
-    } else {
-      frame_trackers_.StopCustomSequence(sequence_id);
     }
   }
 }
@@ -2142,25 +2113,22 @@ void LayerTreeHostImpl::DidPresentCompositorFrame(
   client_->DidPresentCompositorFrameOnImplThread(
       frame_token, std::move(activated_callbacks), details);
 
-  // Send all pending lag events waiting on the frame pointed by |frame_token|.
+  // Report the scroll events waiting on the frame pointed by |frame_token|.
   // It is posted as a task because LayerTreeHostImpl::DidPresentCompositorFrame
   // is in the rendering critical path (it is called by AsyncLayerTreeFrameSink
   // ::OnBeginFrame).
-  GetTaskRunner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&LayerTreeHostImpl::LogAverageLagEvents,
-                     weak_factory_.GetWeakPtr(), frame_token, details));
+  if (lag_tracking_manager_.HasPendingFrames()) {
+    GetTaskRunner()->PostTask(
+        FROM_HERE,
+        base::BindOnce(&LayerTreeHostImpl::LogAverageLagEvents,
+                       weak_factory_.GetWeakPtr(), frame_token, details));
+  }
 }
 
 void LayerTreeHostImpl::LogAverageLagEvents(
     uint32_t frame_token,
     const viz::FrameTimingDetails& details) {
   lag_tracking_manager_.DidPresentCompositorFrame(frame_token, details);
-}
-
-void LayerTreeHostImpl::NotifyCompositorMetricsTrackerResults(
-    const CustomTrackerResults& results) {
-  client_->NotifyCompositorMetricsTrackerResults(results);
 }
 
 void LayerTreeHostImpl::DidNotNeedBeginFrame() {
@@ -2252,14 +2220,6 @@ void LayerTreeHostImpl::OnSurfaceEvicted(
   }
   evicted_local_surface_id_ = local_surface_id;
   client_->OnCanDrawStateChanged(CanDraw());
-}
-
-void LayerTreeHostImpl::ReportEventLatency(
-    const viz::BeginFrameArgs& args,
-    std::vector<EventLatencyTracker::LatencyData> latencies) {
-  if (auto* recorder = CustomMetricRecorder::Get()) {
-    recorder->ReportEventLatency(args, std::move(latencies));
-  }
 }
 
 void LayerTreeHostImpl::OnCanDrawStateChangedForTree() {
@@ -2370,7 +2330,6 @@ viz::CompositorFrameMetadata LayerTreeHostImpl::MakeCompositorFrameMetadata() {
     metadata.top_controls_visible_height.emplace(visible_height);
 
   }
-
 
   if (InnerViewportScrollNode()) {
     // TODO(miletus) : Change the metadata to hold ScrollOffset.
@@ -2531,7 +2490,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
     TRACE_EVENT_INSTANT0("cc", "EarlyOut_NoDamage", TRACE_EVENT_SCOPE_THREAD);
     active_tree()->BreakSwapPromises(SwapPromise::SWAP_FAILS);
 
-
     active_tree()->ResetAllChangeTracking();
 
     // Drop pending event metrics for UI when the frame has no damage because
@@ -2565,13 +2523,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
   const auto frame_token = compositor_frame.metadata.frame_token;
   frame->frame_token = frame_token;
 
-  bool top_controls_moved = false;
-  float current_top_controls =
-      compositor_frame.metadata.top_controls_visible_height.value_or(0.f);
-  if (current_top_controls != top_controls_visible_height_) {
-    top_controls_moved = true;
-    top_controls_visible_height_ = current_top_controls;
-  }
 #if DCHECK_IS_ON()
   const viz::BeginFrameId begin_frame_ack_frame_id =
       compositor_frame.metadata.begin_frame_ack.frame_id;
@@ -2741,7 +2692,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
       submit_time,
       frame->checkerboarded_needs_raster,
       frame->checkerboarded_needs_record,
-      top_controls_moved,
       std::move(events_metrics),
       drawn_with_new_layer_tree,
       active_tree_->did_raster_inducing_scroll(),
@@ -2911,7 +2861,6 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
          base::Hertz(20)});
     frame->damage_reasons.Remove(DamageReason::kScrollbarFadeOutAnimation);
   }
-
 
   // If all RedrawReasons have been recorded in `content_interval_info` and
   // removed, then can set `has_only_content_frame_interval_updates`.
@@ -5116,7 +5065,6 @@ void LayerTreeHostImpl::CreateUIResource(UIResourceId uid,
   ui_resource_map_[uid] = std::move(data);
 
   MarkUIResourceNotEvicted(uid);
-
 }
 
 void LayerTreeHostImpl::DeleteUIResource(UIResourceId uid) {

@@ -18,7 +18,6 @@ struct CC_EXPORT SubmitInfo {
              base::TimeTicks time,
              bool checkerboarded_needs_raster,
              bool checkerboarded_needs_record,
-             bool top_controls_moved,
              EventMetricsSet events_metrics,
              bool drawn_with_new_layer_tree,
              bool invalidate_raster_scroll,
@@ -38,7 +37,6 @@ struct CC_EXPORT SubmitInfo {
   base::TimeTicks time;
   bool checkerboarded_needs_raster = false;
   bool checkerboarded_needs_record = false;
-  bool top_controls_moved = false;
   EventMetricsSet events_metrics;
   bool drawn_with_new_layer_tree = true;
   bool invalidate_raster_scroll = false;

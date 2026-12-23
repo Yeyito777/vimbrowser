@@ -1189,12 +1189,6 @@ void LayerTreeHost::RecordEndOfFrameMetrics() {
   client_->RecordEndOfFrameMetrics();
 }
 
-void LayerTreeHost::NotifyCompositorMetricsTrackerResults(
-    CustomTrackerResults results) {
-  DCHECK(IsMainThread());
-  client_->NotifyCompositorMetricsTrackerResults(std::move(results));
-}
-
 const base::WeakPtr<CompositorDelegateForInput>&
 LayerTreeHost::GetDelegateForInput() const {
   DCHECK(IsMainThread());

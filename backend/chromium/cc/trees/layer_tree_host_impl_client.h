@@ -75,9 +75,6 @@ class LayerTreeHostImplClient {
   virtual void NotifyPaintWorkletStateChange(
       Scheduler::PaintWorkletState state) = 0;
 
-  virtual void NotifyCompositorMetricsTrackerResults(
-      CustomTrackerResults results) = 0;
-
   virtual void DidObserveFirstScrollDelay(
       int source_frame_number,
       base::TimeDelta first_scroll_delay,

@@ -44,6 +44,9 @@ class CC_EXPORT AverageLagTrackingManager {
   // receive a presentation feedback (e.g. LayerTreeFrameSink loses context)
   void Clear();
 
+  // Whether any frame with scroll events is waiting for its presentation.
+  bool HasPendingFrames() const { return !frame_token_to_info_.empty(); }
+
  private:
   // Tracker for the AverageLagPresentation metrics that uses the presentation
   // feedback time as an approximation for the time the users sees the frame on

@@ -313,17 +313,6 @@ class CC_EXPORT ScrollEventMetrics : public EventMetrics {
       base::TimeTicks blocking_touch_dispatched_to_renderer,
       std::optional<TraceId> trace_id);
 
-  // Prefer to use `Create()` above. This method is used only by the Browser
-  // process which have own breakdowns.
-  // Similar to `Create()` above but doesn't set kArrivedInBrowserMain and
-  // kScrollsBlockingTouchDispatchedToRenderer.
-  static std::unique_ptr<ScrollEventMetrics> CreateForBrowser(
-      ui::EventType type,
-      ui::ScrollInputType input_type,
-      bool is_inertial,
-      base::TimeTicks timestamp,
-      std::optional<TraceId> trace_id);
-
   // Similar to `Create()` with an extra `base::TickClock` to use in tests.
   // Should only be used for scroll events other than scroll-update.
   static std::unique_ptr<ScrollEventMetrics> CreateForTesting(
@@ -445,19 +434,6 @@ class CC_EXPORT ScrollUpdateEventMetrics : public ScrollEventMetrics {
       base::TimeTicks arrived_in_browser_main_timestamp,
       base::TimeTicks blocking_touch_dispatched_to_renderer,
       std::optional<TraceId> trace_id);
-
-  // Prefer to use `Create()` above. This method is used only by the Browser
-  // process which have own breakdowns.
-  // Similar to `Create()` above but doesn't set kArrivedInBrowserMain and
-  // kScrollsBlockingTouchDispatchedToRenderer.
-  static std::unique_ptr<ScrollUpdateEventMetrics> CreateForBrowser(
-      ui::EventType type,
-      ui::ScrollInputType input_type,
-      bool is_inertial,
-      ScrollUpdateType scroll_update_type,
-      float delta,
-      base::TimeTicks timestamp,
-      TraceId trace_id);
 
   // Similar to `Create()` with an extra `base::TickClock` to use in tests.
   // Should only be used for scroll-update events.
