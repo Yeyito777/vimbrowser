@@ -3,11 +3,14 @@
 
 python3 scripts/test-engine-v8-snapshots.py backend/chromium/out/Release_GN_x64
 Add --roots for root-index GC and snapshot creation. Use --maglev-jobs for
-foreground/background code identity, GC and dependency invalidation.
+foreground/background code identity, GC and dependency invalidation. Use
+--isolates for state shared between isolates, snapshots read back, deep
+optimized stacks, Wasm exceptions and deopts, and CPU profiles.
 
 Query Ninja for the built mksnapshot target and reuse its compile/link rules
-with temporary outputs. The jobs test needs a normal runtime isolate, so use
-the generated startup snapshot and embedded builtins in place of the stubs.
+with temporary outputs. The jobs and isolates tests need normal runtime
+isolates, so use the generated startup snapshot and embedded builtins in place
+of the stubs.
 """
 
 from pathlib import Path
@@ -17,7 +20,7 @@ import subprocess
 import tempfile
 
 
-def run(build, roots, jobs):
+def run(build, roots, runtime_test):
     main = "obj/v8/mksnapshot/mksnapshot.o"
     commands = subprocess.check_output(
         ["ninja", "-t", "commands", "-s", main, "mksnapshot"],
@@ -41,8 +44,8 @@ def run(build, roots, jobs):
         if roots:
             source = source.with_name("test-engine-v8-roots.cc")
             args = [str(build.resolve() / "icudtl.dat")]
-        if jobs:
-            source = source.with_name("test-engine-v8-jobs.cc")
+        if runtime_test:
+            source = source.with_name(f"test-engine-v8-{runtime_test}.cc")
             args = [str(build.resolve() / name)
                     for name in ("icudtl.dat", "snapshot_blob.bin")]
             replacements = (("mksnapshot/embedded-empty", "embedded"),
@@ -66,6 +69,9 @@ if __name__ == "__main__":
     parser.add_argument("build", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--roots", action="store_true")
-    mode.add_argument("--maglev-jobs", action="store_true")
+    mode.add_argument("--maglev-jobs", dest="runtime_test",
+                      action="store_const", const="jobs")
+    mode.add_argument("--isolates", dest="runtime_test",
+                      action="store_const", const="isolates")
     options = parser.parse_args()
-    run(options.build, options.roots, options.maglev_jobs)
+    run(options.build, options.roots, options.runtime_test)

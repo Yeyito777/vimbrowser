@@ -103,7 +103,7 @@ if (( backend )); then
   out=backend/chromium/out/${CHROMIUM_BUILD_DIR:-Release_GN_x64}
   run python3 tests/engine_link_test.py
   run python3 scripts/test-engine-blink.py --out "$(realpath "$out")" --generated
-  for mode in "" --roots --maglev-jobs; do
+  for mode in "" --roots --maglev-jobs --isolates; do
     run python3 scripts/test-engine-v8-snapshots.py "$out" ${mode:+"$mode"}
   done
   run python3 scripts/test-engine-host-fonts.py "$build"
