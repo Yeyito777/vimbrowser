@@ -388,9 +388,10 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     scoped_refptr<CefIOThreadState> iothread_state_;
     CefBrowserContext::CookieableSchemes cookieable_schemes_;
 
-    // At most one of these is set. A browser keeps its own context alive, so its
-    // handler is held directly. Other requests lose access to the handler as
-    // soon as its context closes or starts sharing the profile.
+    // At most one of these is set. A browser's requests hold the handler of its
+    // own context directly, and keepalive requests may use it after the browser
+    // is gone. Other requests lose access to the handler as soon as its context
+    // closes or starts sharing the profile.
     CefRefPtr<CefRequestContextHandler> context_handler_;
     scoped_refptr<CefSoleContextHandler> sole_context_handler_;
 
