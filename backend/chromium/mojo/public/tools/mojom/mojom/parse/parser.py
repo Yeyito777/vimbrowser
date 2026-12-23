@@ -8,6 +8,7 @@
 
 import os.path
 import sys
+import types
 
 from mojom import fileutil
 from mojom.error import Error
@@ -582,6 +583,41 @@ class Parser:
     return self.source.split('\n')[lineno - 1]
 
 
+# The tables that PLY makes from the grammar, which take most of the time needed
+# for a typical file. The grammar is fixed, so every parser can share them.
+_grammar_tables = None
+
+
+def _BuildParser(parser):
+  global _grammar_tables
+  if _grammar_tables:
+    return yacc.yacc(module=parser,
+                     debug=0,
+                     write_tables=0,
+                     tabmodule=_grammar_tables,
+                     optimize=True)
+
+  result = yacc.yacc(module=parser, debug=0, write_tables=0)
+  # The same contents as the module that PLY would write to disk.
+  tables = types.ModuleType("mojom_grammar_tables")
+  tables.__file__ = __file__
+  tables._tabversion = yacc.__tabversion__
+  tables._lr_method = "LALR"
+  tables._lr_signature = None
+  tables._lr_action = result.action
+  tables._lr_goto = result.goto
+  tables._lr_productions = [(p.str, p.name, p.len, p.func, p.file, p.line)
+                            for p in result.productions]
+  _grammar_tables = tables
+  return result
+
+
+def PrepareGrammar():
+  """Makes the grammar tables, for a caller that is about to fork."""
+  if not _grammar_tables:
+    _BuildParser(Parser(Lexer(""), "", ""))
+
+
 def Parse(source, filename, with_comments=False):
   """Parse source file to AST.
 
@@ -597,10 +633,7 @@ def Parse(source, filename, with_comments=False):
   lexer = Lexer(filename)
   parser = Parser(lexer, source, filename)
 
-  lex.lex(object=lexer)
-  yacc.yacc(module=parser, debug=0, write_tables=0)
-
-  tree = yacc.parse(source)
+  tree = _BuildParser(parser).parse(source, lexer=lex.lex(object=lexer))
   if with_comments:
     _AssignComments(tree, lexer.line_comments, lexer.suffix_comments)
   return tree
