@@ -9,8 +9,7 @@ import("//third_party/blink/renderer/bindings/module_manifest.gni")
 # independent verification of these projections.
 _root = "//third_party/blink/renderer/modules"
 static_idl_files_in_modules = blink_module_extra_idls
-static_idl_files_in_modules_for_testing =
-    [ "$_root/fuzzing/internals_fuzzing.idl" ]
+static_idl_files_in_modules_for_testing = []
 
 # Multiple modules can contribute partial definitions to the same wrapper.
 _interfaces = [

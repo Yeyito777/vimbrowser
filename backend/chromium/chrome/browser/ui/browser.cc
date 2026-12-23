@@ -919,11 +919,6 @@ std::string Browser::GetTitleForMediaControls(WebContents* web_contents) {
   return {};
 }
 
-void Browser::GetAIPageContent(
-    content::WebContents* web_contents,
-    bool include_actionable_elements,
-    base::OnceCallback<void(const std::string&)> callback) {}
-
 #if BUILDFLAG(ENABLE_PAINT_PREVIEW)
 void Browser::CapturePaintPreviewOfSubframe(
     content::WebContents* web_contents,

@@ -835,13 +835,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual bool MaybeCopyContentAreaAsBitmap(
       base::OnceCallback<void(const SkBitmap&)> callback);
 
-  // Gets the page content annotations for the given WebContents.
-  // The callback gets a serialized AnnotatedPageContent proto.
-  virtual void GetAIPageContent(
-      WebContents* web_contents,
-      bool include_actionable_elements,
-      base::OnceCallback<void(const std::string&)> callback);
-
 
   // Returns the saved related_applications web app manifest field associated
   // with the given `web_contents`. The information is saved via the

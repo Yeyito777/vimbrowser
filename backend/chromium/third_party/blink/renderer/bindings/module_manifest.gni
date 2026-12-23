@@ -168,10 +168,6 @@ blink_module_manifest = [
     extra_dictionaries = [ "clipboard_read_options" ]
   },
   {
-    name = "content_extraction"
-    test_idls = [ "testing/internals_content_extraction" ]
-  },
-  {
     name = "cookie_store"
     interfaces = [
       "cookie_change_event",

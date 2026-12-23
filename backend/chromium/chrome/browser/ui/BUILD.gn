@@ -652,7 +652,6 @@ static_library("ui") {
     "//chrome/browser/ui/webui/sanitized_image:sanitized_image_source",
 
     # No reason for this dependencies be out of alphabetical order.
-    "//chrome/browser/content_extraction",
     "//chrome/browser/download",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/headless:command_processor",
