@@ -14,7 +14,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "cc/metrics/custom_metrics_recorder.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "ui/aura/client/aura_constants.h"
 #include "ui/aura/client/capture_client.h"
@@ -516,13 +515,6 @@ bool WindowEventDispatcher::CanDispatchToTarget(ui::EventTarget* target) {
 ui::EventDispatchDetails WindowEventDispatcher::PreDispatchEvent(
     ui::EventTarget* target,
     ui::Event* event) {
-  if (host_->compositor() && cc::CustomMetricRecorder::Get()) {
-    // Must destroy existing monitor before creating the new one since the
-    // monitors are expected to be added and removed in stack order (LIFO).
-    event_metrics_monitor_.reset();
-    event_metrics_monitor_ = CreateScropedMetricsMonitorForEvent(*event);
-  }
-
   Window* target_window = static_cast<Window*>(target);
   CHECK(window()->Contains(target_window));
 
@@ -597,13 +589,6 @@ ui::EventDispatchDetails WindowEventDispatcher::PostDispatchEvent(
         details = ProcessGestures(window, std::move(gestures));
       }
     }
-  }
-
-  // Note this must run after processing events corresponding to the event
-  // monitor creation code in PreDispatchEvent to track latencies properly.
-  if (!details.dispatcher_destroyed && host_->compositor() &&
-      cc::CustomMetricRecorder::Get()) {
-    event_metrics_monitor_.reset();
   }
 
   return details;
@@ -827,7 +812,6 @@ void WindowEventDispatcher::PostSynthesizeMouseMove(Window* window) {
 
   if (synthesize_mouse_move_ || in_shutdown_)
     return;
-
 
   synthesize_mouse_move_ = true;
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostNonNestableTask(
@@ -1076,70 +1060,6 @@ DispatchDetails WindowEventDispatcher::PreDispatchKeyEvent(
   DispatchDetails details = host_->GetInputMethod()->DispatchKeyEvent(event);
   event->StopPropagation();
   return details;
-}
-
-std::unique_ptr<cc::EventsMetricsManager::ScopedMonitor>
-WindowEventDispatcher::CreateScropedMetricsMonitorForEvent(
-    const ui::Event& event) {
-  std::unique_ptr<cc::EventMetrics> metrics;
-  if (event.IsScrollGestureEvent() || event.IsPinchEvent()) {
-    const auto* gesture = event.AsGestureEvent();
-    // There are many tests that don't set the device type properly, so if the
-    // device type is not set, we'll consider it as touchpad/wheel.
-    ui::ScrollInputType input_type =
-        gesture->details().device_type() ==
-                ui::GestureDeviceType::DEVICE_TOUCHSCREEN
-            ? ui::ScrollInputType::kTouchscreen
-            : ui::ScrollInputType::kWheel;
-    if (gesture->type() == ui::EventType::kGestureScrollUpdate) {
-      metrics = cc::ScrollUpdateEventMetrics::CreateForBrowser(
-          ui::EventType::kGestureScrollUpdate, input_type,
-          /*is_inertial=*/false,
-          has_seen_gesture_scroll_update_after_begin_
-              ? cc::ScrollUpdateEventMetrics::ScrollUpdateType::kContinued
-              : cc::ScrollUpdateEventMetrics::ScrollUpdateType::kStarted,
-          gesture->details().scroll_y(), gesture->time_stamp(),
-          base::IdType64<class ui::LatencyInfo>(event.latency()->trace_id()));
-      has_seen_gesture_scroll_update_after_begin_ = true;
-    } else if (gesture->IsScrollGestureEvent()) {
-      metrics = cc::ScrollEventMetrics::CreateForBrowser(
-          gesture->type(), input_type,
-          /*is_inertial=*/false, gesture->time_stamp(),
-          base::IdType64<class ui::LatencyInfo>(event.latency()->trace_id()));
-      if (gesture->type() == ui::EventType::kGestureScrollBegin) {
-        has_seen_gesture_scroll_update_after_begin_ = false;
-      }
-    } else {
-      DCHECK(gesture->IsPinchEvent());
-      metrics = cc::PinchEventMetrics::Create(
-          gesture->type(), input_type, gesture->time_stamp(),
-          base::IdType64<class ui::LatencyInfo>(event.latency()->trace_id()));
-    }
-  } else {
-    metrics = cc::EventMetrics::Create(
-        event.type(), event.time_stamp(),
-        base::IdType64<class ui::LatencyInfo>(event.latency()->trace_id()));
-  }
-  cc::EventsMetricsManager::ScopedMonitor::DoneCallback done_callback;
-  if (metrics) {
-    // TODO(crbug.com/40208152): The following breakdown has the renderer word
-    // in its name, so not the best breakdown to use in the browser. Introduce
-    // and use breakdowns specific to the browser.
-    metrics->SetDispatchStageTimestamp(
-        cc::EventMetrics::DispatchStage::kRendererMainStarted);
-    done_callback = base::BindOnce(
-        [](std::unique_ptr<cc::EventMetrics> metrics, bool handled) {
-          // TODO(crbug.com/40208152): The following breakdown has the renderer
-          // word in its name, so not the best breakdown to use in the
-          // browser. Introduce and use breakdowns specific to the browser.
-          metrics->SetDispatchStageTimestamp(
-              cc::EventMetrics::DispatchStage::kRendererMainFinished);
-          return handled ? std::move(metrics) : nullptr;
-        },
-        std::move(metrics));
-  }
-  return host_->compositor()->GetScopedEventMetricsMonitor(
-      std::move(done_callback));
 }
 
 }  // namespace aura

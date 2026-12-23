@@ -152,16 +152,6 @@ std::string GetThroughputV4HistogramName(FrameSequenceTrackerType type,
 FrameSequenceMetrics::V3::V3() = default;
 FrameSequenceMetrics::V3::~V3() = default;
 
-FrameSequenceMetrics::CustomReportData::CustomReportData() = default;
-
-FrameSequenceMetrics::CustomReportData::CustomReportData(
-    const CustomReportData&) = default;
-FrameSequenceMetrics::CustomReportData&
-FrameSequenceMetrics::CustomReportData::operator=(const CustomReportData&) =
-    default;
-
-FrameSequenceMetrics::CustomReportData::~CustomReportData() = default;
-
 FrameSequenceMetrics::FrameSequenceMetrics(FrameSequenceTrackerType type)
     : type_(type) {}
 
@@ -179,8 +169,9 @@ FrameSequenceMetrics::~FrameSequenceMetrics() {
 }
 
 void FrameSequenceMetrics::ReportLeftoverData() {
-  if (HasDataLeftForReporting() || type_ == FrameSequenceTrackerType::kCustom)
+  if (HasDataLeftForReporting()) {
     ReportMetrics();
+  }
 }
 
 void FrameSequenceMetrics::SetScrollingThread(
@@ -190,11 +181,6 @@ void FrameSequenceMetrics::SetScrollingThread(
          type_ == FrameSequenceTrackerType::kScrollbarScroll);
   DCHECK_EQ(scrolling_thread_, SmoothEffectDrivingThread::kUnknown);
   scrolling_thread_ = scrolling_thread;
-}
-
-void FrameSequenceMetrics::SetCustomReporter(CustomReporter custom_reporter) {
-  DCHECK_EQ(FrameSequenceTrackerType::kCustom, type_);
-  custom_reporter_ = std::move(custom_reporter);
 }
 
 SmoothEffectDrivingThread FrameSequenceMetrics::GetEffectiveThread() const {
@@ -219,9 +205,6 @@ SmoothEffectDrivingThread FrameSequenceMetrics::GetEffectiveThread() const {
     case FrameSequenceTrackerType::kWheelScroll:
       return scrolling_thread_;
 
-    case FrameSequenceTrackerType::kCustom:
-      return SmoothEffectDrivingThread::kMain;
-
     case FrameSequenceTrackerType::kMaxType:
       NOTREACHED();
   }
@@ -230,8 +213,6 @@ SmoothEffectDrivingThread FrameSequenceMetrics::GetEffectiveThread() const {
 
 void FrameSequenceMetrics::Merge(
     std::unique_ptr<FrameSequenceMetrics> metrics) {
-  // Merging custom trackers are not supported.
-  DCHECK_NE(type_, FrameSequenceTrackerType::kCustom);
   DCHECK_EQ(type_, metrics->type_);
   DCHECK_EQ(GetEffectiveThread(), metrics->GetEffectiveThread());
 
@@ -239,9 +220,6 @@ void FrameSequenceMetrics::Merge(
   v3_.frames_dropped += metrics->v3_.frames_dropped;
   v3_.frames_missing_content += metrics->v3_.frames_missing_content;
   v3_.jank_count += metrics->v3_.jank_count;
-  for (const auto& jank : metrics->v3_.janks) {
-    v3_.janks.emplace_back(jank);
-  }
   v3_.no_update_count += metrics->v3_.no_update_count;
   if (v3_.last_begin_frame_args.frame_time <
       metrics->v3_.last_begin_frame_args.frame_time) {
@@ -283,29 +261,6 @@ void FrameSequenceMetrics::AdoptTrace(FrameSequenceMetrics* adopt_from) {
 int FrameSequenceMetrics::ReportMetrics() {
   // Terminates |trace_data_| for all types of FrameSequenceTracker.
   trace_data_.Terminate(v3_, v4_, GetEffectiveThread());
-
-  if (type_ == FrameSequenceTrackerType::kCustom) {
-    DCHECK(!custom_reporter_.is_null());
-
-    CustomReportData custom_data;
-    custom_data.frames_dropped_v3 = v3_.frames_dropped;
-    custom_data.frames_expected_v3 = v3_.frames_expected;
-    custom_data.janks = std::move(v3_.janks);
-
-    std::move(custom_reporter_).Run(std::move(custom_data));
-
-    v3_.frames_expected = 0u;
-    v3_.frames_dropped = 0u;
-    v3_.frames_missing_content = 0u;
-    v3_.no_update_count = 0u;
-    v3_.jank_count = 0u;
-    v3_.janks.clear();
-    v4_.frames_dropped = 0u;
-    v4_.frames_checkerboarded = 0u;
-    v4_.frames_checkerboarded_need_raster = 0u;
-    v4_.frames_checkerboarded_need_record = 0u;
-    return -1;
-  }
 
   const auto thread_type = GetEffectiveThread();
   const bool is_animation = ShouldReportForAnimation(type(), thread_type);
@@ -682,12 +637,6 @@ void FrameSequenceMetrics::CalculateJankV3(
       if (!v3_.last_frame_delta.is_zero() &&
           current_frame_delta > v3_.last_frame_delta + 0.5 * args.interval) {
         ++v3_.jank_count;
-        if (type_ == FrameSequenceTrackerType::kCustom) {
-          // Record `last_presented_termination_time` and `current_frame_delta`
-          // as the timestamp and duration of the current jank.
-          v3_.janks.push_back(
-              Jank(last_presented_termination_time, current_frame_delta));
-        }
         TraceJankV3(frame_info.sequence_number, last_presented_termination_time,
                     termination_time);
       }

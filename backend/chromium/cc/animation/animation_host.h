@@ -228,17 +228,11 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
   bool HasNativePropertyAnimation() const override;
   bool CurrentFrameHadRAF() const override;
   bool NextFrameHasPendingRAF() const override;
-  PendingCompositorMetricsTrackerInfos
-  TakePendingCompositorMetricsTrackerInfos() override;
   bool HasCanvasInvalidation() const override;
   bool HasJSAnimation() const override;
   bool HasSmilAnimation() const override;
   bool HasViewTransition() const override;
   bool HasScrollLinkedAnimation(ElementId for_scroller) const override;
-
-  // Starts/stops metrics tracking represented by `sequence_id`.
-  void StartCompositorMetricsTracking(TrackedAnimationSequenceId sequence_id);
-  void StopCompositorMetricsTracking(TrackedAnimationSequenceId sequence_id);
 
   void SetAnimationCounts(size_t total_animations_count);
   void SetHasCanvasInvalidation(bool has_canvas_invalidation);
@@ -322,9 +316,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
   ProtectedSequenceReadable<bool> has_inline_style_mutation_{false};
   ProtectedSequenceReadable<bool> has_smil_animation_{false};
   ProtectedSequenceReadable<bool> has_view_transition_{false};
-
-  ProtectedSequenceWritable<PendingCompositorMetricsTrackerInfos>
-      pending_compositor_metrics_tracker_infos_;
 };
 
 }  // namespace cc

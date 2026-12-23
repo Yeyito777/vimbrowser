@@ -33,8 +33,6 @@ const char* FrameSequenceTracker::GetFrameSequenceTrackerTypeName(
       return "WheelScroll";
     case FrameSequenceTrackerType::kScrollbarScroll:
       return "ScrollbarScroll";
-    case FrameSequenceTrackerType::kCustom:
-      return "Custom";
     case FrameSequenceTrackerType::kCanvasAnimation:
       return "CanvasAnimation";
     case FrameSequenceTrackerType::kJSAnimation:
@@ -53,20 +51,8 @@ const char* FrameSequenceTracker::GetFrameSequenceTrackerTypeName(
 }
 
 FrameSequenceTracker::FrameSequenceTracker(FrameSequenceTrackerType type)
-    : custom_sequence_id_(-1),
-      metrics_(std::make_unique<FrameSequenceMetrics>(type)) {
+    : metrics_(std::make_unique<FrameSequenceMetrics>(type)) {
   DCHECK_LT(type, FrameSequenceTrackerType::kMaxType);
-  DCHECK(type != FrameSequenceTrackerType::kCustom);
-}
-
-FrameSequenceTracker::FrameSequenceTracker(
-    int custom_sequence_id,
-    FrameSequenceMetrics::CustomReporter custom_reporter)
-    : custom_sequence_id_(custom_sequence_id),
-      metrics_(std::make_unique<FrameSequenceMetrics>(
-          FrameSequenceTrackerType::kCustom)) {
-  DCHECK_GT(custom_sequence_id_, 0);
-  metrics_->SetCustomReporter(std::move(custom_reporter));
 }
 
 FrameSequenceTracker::~FrameSequenceTracker() {

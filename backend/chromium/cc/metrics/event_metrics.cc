@@ -502,19 +502,6 @@ std::unique_ptr<ScrollEventMetrics> ScrollEventMetrics::Create(
 }
 
 // static
-std::unique_ptr<ScrollEventMetrics> ScrollEventMetrics::CreateForBrowser(
-    ui::EventType type,
-    ui::ScrollInputType input_type,
-    bool is_inertial,
-    base::TimeTicks timestamp,
-    std::optional<TraceId> trace_id) {
-  return Create(type, input_type, is_inertial, timestamp,
-                /*arrived_in_browser_main_timestamp=*/base::TimeTicks(),
-                /*blocking_touch_dispatched_to_renderer=*/base::TimeTicks(),
-                trace_id);
-}
-
-// static
 std::unique_ptr<ScrollEventMetrics> ScrollEventMetrics::CreateForTesting(
     ui::EventType type,
     ui::ScrollInputType input_type,
@@ -655,21 +642,6 @@ std::unique_ptr<ScrollUpdateEventMetrics> ScrollUpdateEventMetrics::Create(
       DispatchStage::kScrollsBlockingTouchDispatchedToRenderer,
       blocking_touch_dispatched_to_renderer);
   return metrics;
-}
-
-// static
-std::unique_ptr<ScrollUpdateEventMetrics>
-ScrollUpdateEventMetrics::CreateForBrowser(ui::EventType type,
-                                           ui::ScrollInputType input_type,
-                                           bool is_inertial,
-                                           ScrollUpdateType scroll_update_type,
-                                           float delta,
-                                           base::TimeTicks timestamp,
-                                           TraceId trace_id) {
-  return Create(
-      type, input_type, is_inertial, scroll_update_type, delta, timestamp,
-      /*arrived_in_browser_main_timestamp=*/base::TimeTicks(),
-      /*blocking_touch_dispatched_to_renderer=*/base::TimeTicks(), trace_id);
 }
 
 // static

@@ -65,7 +65,6 @@ class CC_EXPORT FrameSequenceTracker {
 
   FrameSequenceMetrics* metrics() { return metrics_.get(); }
   FrameSequenceTrackerType type() const { return metrics_->type(); }
-  int custom_sequence_id() const { return custom_sequence_id_; }
 
   std::unique_ptr<FrameSequenceMetrics> TakeMetrics();
 
@@ -84,11 +83,7 @@ class CC_EXPORT FrameSequenceTracker {
   friend class FrameSequenceTrackerCollection;
   friend class FrameSequenceTrackerTest;
 
-  // Constructs a tracker for a typed sequence other than kCustom.
   explicit FrameSequenceTracker(FrameSequenceTrackerType type);
-  // Constructs a tracker for a kCustom typed sequence.
-  FrameSequenceTracker(int custom_sequence_id,
-                       FrameSequenceMetrics::CustomReporter custom_reporter);
 
   void ScheduleTerminate();
 
@@ -102,8 +97,6 @@ class CC_EXPORT FrameSequenceTracker {
 
   bool ShouldIgnoreBeginFrameSource(uint64_t source_id) const;
   void ResetAllStateIfPaused();
-
-  const int custom_sequence_id_;
 
   TerminationStatus termination_status_ = TerminationStatus::kActive;
 

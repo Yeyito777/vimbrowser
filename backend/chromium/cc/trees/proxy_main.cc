@@ -553,11 +553,6 @@ void ProxyMain::DidPresentCompositorFrame(
   MaybeIdleMainThread();
 }
 
-void ProxyMain::NotifyCompositorMetricsTrackerResults(
-    CustomTrackerResults results) {
-  layer_tree_host_->NotifyCompositorMetricsTrackerResults(std::move(results));
-}
-
 void ProxyMain::DidObserveFirstScrollDelay(
     int source_frame_number,
     base::TimeDelta first_scroll_delay,

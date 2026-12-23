@@ -198,8 +198,6 @@ class CC_EXPORT LayerTreeHostClient {
   virtual void RecordEndOfFrameMetrics() = 0;
   // Transfer the completed Blink stages before the compositor commit.
   virtual std::unique_ptr<BeginMainFrameMetrics> GetBeginMainFrameMetrics() = 0;
-  virtual void NotifyCompositorMetricsTrackerResults(
-      CustomTrackerResults results) = 0;
 
   virtual void RunPaintBenchmark(int repeat_count,
                                  PaintBenchmarkResult& result) {}

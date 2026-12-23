@@ -630,15 +630,6 @@ void ProxyImpl::NotifyPaintWorkletStateChange(
   scheduler_->NotifyPaintWorkletStateChange(state);
 }
 
-void ProxyImpl::NotifyCompositorMetricsTrackerResults(
-    CustomTrackerResults results) {
-  DCHECK(IsImplThread());
-  MainThreadTaskRunner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&ProxyMain::NotifyCompositorMetricsTrackerResults,
-                     proxy_main_weak_ptr_, std::move(results)));
-}
-
 void ProxyImpl::DidObserveFirstScrollDelay(
     int source_frame_number,
     base::TimeDelta first_scroll_delay,

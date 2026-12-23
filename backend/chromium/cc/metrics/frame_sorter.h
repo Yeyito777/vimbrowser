@@ -9,9 +9,6 @@
 
 #include <map>
 #include <optional>
-#include <queue>
-#include <utility>
-#include <vector>
 
 #include "base/containers/circular_deque.h"
 #include "base/containers/flat_set.h"
@@ -40,16 +37,14 @@ class CC_EXPORT FrameSorter {
   class FrameState {
    public:
     void OnBegin();
-    void OnAck(bool frame_is_dropped);
+    void OnAck();
     void OnReset();
     bool IsComplete() const;  // Checks if all acks are received.
-    bool is_dropped() const { return is_dropped_; }
     bool should_ignore() const { return should_ignore_; }
 
    private:
     uint16_t on_begin_counter = 0;  // Counts the number of AddNewFrame calls.
     uint16_t ack_counter = 0;       // Counts the number of acks received.
-    bool is_dropped_ = false;       // Flags if any of the acks were dropped.
     bool should_ignore_ = false;    // Flags if there was a reset prior to acks.
   };
 
@@ -71,9 +66,6 @@ class CC_EXPORT FrameSorter {
   // added by an earlier call to |AddNewFrame()|.
   virtual void AddFrameResult(const viz::BeginFrameArgs& args,
                               const FrameInfo& frame_info);
-
-  // Check if a frame has been previously reported as dropped.
-  bool IsAlreadyReportedDropped(const viz::BeginFrameId& id) const;
 
   // Ring buffer which keeps a state shorthand of recently finished frames.
   typedef base::RingBuffer<FrameInfo::FrameFinalState, 180> RingBufferType;
@@ -97,14 +89,8 @@ class CC_EXPORT FrameSorter {
     return first_contentful_paint_received_;
   }
 
-  // Enable dropped frame report for ui::Compositor..
-  void EnableReportForUI();
-
  private:
   void FlushFrames();
-  base::TimeDelta ComputeCurrentWindowSize() const;
-  void PopSlidingWindow(const viz::BeginFrameArgs& args);
-  std::queue<std::pair<const viz::BeginFrameArgs, FrameInfo>> sliding_window_;
 
   const uint64_t kPendingFramesMaxSize = 300u;
 
@@ -127,9 +113,6 @@ class CC_EXPORT FrameSorter {
 
   std::optional<uint64_t> current_source_id_;
   bool first_contentful_paint_received_ = false;
-  bool report_for_ui_ = false;
-  std::optional<double> sliding_window_current_percent_dropped_;
-  uint32_t dropped_frame_count_in_window_ = 0;
 };
 
 }  // namespace cc

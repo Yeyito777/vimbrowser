@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "base/containers/flat_map.h"
-#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "cc/cc_export.h"
 #include "cc/metrics/frame_info.h"
@@ -24,10 +23,6 @@ struct BeginFrameArgs;
 
 namespace cc {
 class FrameSequenceTracker;
-
-// Map of kCustom tracker results keyed by a sequence id.
-using CustomTrackerResults =
-    base::flat_map<int, FrameSequenceMetrics::CustomReportData>;
 
 typedef uint16_t ActiveFrameSequenceTrackers;
 
@@ -56,16 +51,6 @@ class CC_EXPORT FrameSequenceTrackerCollection : public FrameSorterObserver {
   // for all submitted frames.
   void StopSequence(FrameSequenceTrackerType type);
 
-  // Creates a kCustom tracker for the given sequence id. It is an error and
-  // DCHECKs if there is already a tracker associated with the sequence id.
-  void StartCustomSequence(int sequence_id);
-
-  // Schedules the kCustom tracker representing |sequence_id| for destruction.
-  // It is a no-op if there is no tracker associated with the sequence id.
-  // Similar to StopSequence above, the tracker instance is destroyed *after*
-  // the presentation feedbacks have been received for all submitted frames.
-  void StopCustomSequence(int sequence_id);
-
   // Removes all trackers. This also immediately destroys all trackers that had
   // been scheduled for destruction, even if there are pending
   // presentation-feedbacks. This is typically used if the client no longer
@@ -86,13 +71,6 @@ class CC_EXPORT FrameSequenceTrackerCollection : public FrameSorterObserver {
 
   FrameSequenceTracker* GetRemovalTrackerForTesting(
       FrameSequenceTrackerType type);
-
-  using NotifyCustomerTrackerResutlsCallback =
-      base::RepeatingCallback<void(const CustomTrackerResults&)>;
-  void set_custom_tracker_results_added_callback(
-      NotifyCustomerTrackerResutlsCallback callback) {
-    custom_tracker_results_added_callback_ = std::move(callback);
-  }
 
   void AddSortedFrame(const viz::BeginFrameArgs& args,
                       const FrameInfo& frame_info) override;
@@ -127,12 +105,6 @@ class CC_EXPORT FrameSequenceTrackerCollection : public FrameSorterObserver {
   // thing in the destructor.
   void CleanUp();
 
-  // Adds collected metrics data for |custom_sequence_id| to be picked up via
-  // TakeCustomTrackerResults() below.
-  void AddCustomTrackerResult(
-      int custom_sequence_id,
-      const FrameSequenceMetrics::CustomReportData& data);
-
   const bool is_single_threaded_;
 
   // The callsite can use the type to manipulate the tracker.
@@ -140,14 +112,6 @@ class CC_EXPORT FrameSequenceTrackerCollection : public FrameSorterObserver {
       std::pair<FrameSequenceTrackerType, FrameInfo::SmoothEffectDrivingThread>,
       std::unique_ptr<FrameSequenceTracker>>
       frame_trackers_;
-
-  // Custom trackers are keyed by a custom sequence id.
-  base::flat_map<int, std::unique_ptr<FrameSequenceTracker>>
-      custom_frame_trackers_;
-
-  // Called when throughput metrics are available for custom trackers added by
-  // |AddCustomTrackerResult()|.
-  NotifyCustomerTrackerResutlsCallback custom_tracker_results_added_callback_;
 
   std::vector<std::unique_ptr<FrameSequenceTracker>> removal_trackers_;
   ActiveTrackers active_trackers_;

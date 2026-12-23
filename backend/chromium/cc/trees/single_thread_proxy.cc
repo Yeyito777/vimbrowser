@@ -668,18 +668,6 @@ void SingleThreadProxy::NotifyPaintWorkletStateChange(
   NOTREACHED();
 }
 
-void SingleThreadProxy::NotifyCompositorMetricsTrackerResults(
-    CustomTrackerResults results) {
-  DCHECK(!task_runner_provider_->HasImplThread() ||
-         task_runner_provider_->IsImplThread());
-  // This method is called from ImplThread side to report after being requested,
-  // or from the MainThread when releasing FrameSequenceTrackers during
-  // destruction. Regardless, `layer_tree_host_` should be accessed from
-  // MainThread side.
-  DebugScopedSetMainThread main(task_runner_provider_);
-  layer_tree_host_->NotifyCompositorMetricsTrackerResults(std::move(results));
-}
-
 bool SingleThreadProxy::IsInSynchronousComposite() const {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());

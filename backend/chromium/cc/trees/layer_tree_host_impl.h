@@ -37,8 +37,6 @@
 #include "cc/input/input_handler.h"
 #include "cc/input/scrollbar_animation_controller.h"
 #include "cc/layers/layer_collections.h"
-#include "cc/metrics/average_lag_tracking_manager.h"
-#include "cc/metrics/event_latency_tracker.h"
 #include "cc/metrics/event_metrics.h"
 #include "cc/metrics/events_metrics_manager.h"
 #include "cc/metrics/frame_sequence_metrics.h"
@@ -126,8 +124,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
                                     public ScrollbarAnimationControllerClient,
                                     public MutatorHostClient,
                                     public ImageAnimationController::Client,
-                                    public CompositorDelegateForInput,
-                                    public EventLatencyTracker {
+                                    public CompositorDelegateForInput {
  public:
   // A struct of data for a single UIResource, including the backing
   // pixels, and metadata about it.
@@ -502,11 +499,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       uint32_t sequence_id) override;
   void OnSurfaceEvicted(const viz::LocalSurfaceId& local_surface_id) override;
 
-  // EventLatencyTracker implementation.
-  void ReportEventLatency(
-      const viz::BeginFrameArgs& args,
-      std::vector<EventLatencyTracker::LatencyData> latencies) override;
-
   // Called from LayerTreeImpl.
   void OnCanDrawStateChangedForTree();
 
@@ -755,7 +747,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
       base::flat_map<PaintImage::Id, PaintImage::DecodingMode>
           decoding_mode_map);
 
-
   ActiveFrameSequenceTrackers FrameSequenceTrackerActiveTypes() {
     return frame_trackers_.FrameSequenceTrackerActiveTypes();
   }
@@ -948,15 +939,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void ActivateStateForImages();
 
   void AllocateLocalSurfaceId();
-
-  // Log the AverageLag events from the frame identified by |frame_token| and
-  // the information in |details|.
-  void LogAverageLagEvents(uint32_t frame_token,
-                           const viz::FrameTimingDetails& details);
-
-  // Notifies client about the custom tracker results.
-  void NotifyCompositorMetricsTrackerResults(
-      const CustomTrackerResults& results);
 
   // Wrapper for checking and updating |contains_srgb_cache_|.
   bool CheckColorSpaceContainsSrgb(const gfx::ColorSpace& color_space) const;
@@ -1207,8 +1189,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // invalidating PaintWorklets as the property values change.
   AnimatedPaintWorkletTracker paint_worklet_tracker_;
 
-  AverageLagTrackingManager lag_tracking_manager_;
-
   EventsMetricsManager events_metrics_manager_;
 
   std::unique_ptr<LCDTextMetricsReporter> lcd_text_metrics_reporter_;
@@ -1233,8 +1213,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   // See `CommitState::screenshot_destination_token`.
   base::UnguessableToken screenshot_destination_;
-
-  float top_controls_visible_height_ = 0.f;
 
   // Maximum scroll delta update in x or y direction since last begin impl
   // frame.

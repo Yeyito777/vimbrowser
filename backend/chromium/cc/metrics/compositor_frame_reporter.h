@@ -38,7 +38,6 @@ class FrameTimingDetails;
 }
 
 namespace cc {
-class EventLatencyTracker;
 class FrameSorter;
 
 struct GlobalMetricsTrackers {
@@ -46,7 +45,6 @@ struct GlobalMetricsTrackers {
   // stacks.
   RAW_PTR_EXCLUSION FrameSequenceTrackerCollection* frame_sequence_trackers =
       nullptr;
-  RAW_PTR_EXCLUSION EventLatencyTracker* event_latency_tracker = nullptr;
   RAW_PTR_EXCLUSION PredictorJankTracker* predictor_jank_tracker = nullptr;
   RAW_PTR_EXCLUSION ScrollJankDroppedFrameTracker*
       scroll_jank_dropped_frame_tracker = nullptr;
@@ -354,10 +352,6 @@ class CC_EXPORT CompositorFrameReporter {
     checkerboarded_needs_record_ = checkerboarded_needs_record;
   }
 
-  void set_top_controls_moved(bool top_controls_moved) {
-    top_controls_moved_ = top_controls_moved;
-  }
-
   void SetPartialUpdateDecider(CompositorFrameReporter* decider);
 
   size_t partial_update_dependents_size_for_testing() const {
@@ -556,8 +550,6 @@ class CC_EXPORT CompositorFrameReporter {
   // recording, respectively.
   bool checkerboarded_needs_raster_ = false;
   bool checkerboarded_needs_record_ = false;
-
-  bool top_controls_moved_ = false;
 
   // Indicates whether the frame is forked (i.e. a PipelineReporter event starts
   // at the same frame sequence as another PipelineReporter).

@@ -154,8 +154,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
       const viz::FrameTimingDetails& details) override;
   void NotifyPaintWorkletStateChange(
       Scheduler::PaintWorkletState state) override;
-  void NotifyCompositorMetricsTrackerResults(
-      CustomTrackerResults results) override;
   bool IsInSynchronousComposite() const override;
   void FrameSinksToThrottleUpdated(
       const base::flat_set<viz::FrameSinkId>& ids) override;

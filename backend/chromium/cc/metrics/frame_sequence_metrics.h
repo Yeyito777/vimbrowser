@@ -8,10 +8,8 @@
 #include <bitset>
 #include <cmath>
 #include <memory>
-#include <vector>
 
 #include "base/check.h"
-#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
 #include "cc/cc_export.h"
@@ -37,8 +35,6 @@ enum class FrameSequenceTrackerType {
   kVideo = 6,
   kWheelScroll = 7,
   kScrollbarScroll = 8,
-  kCustom = 9,  // Note that the metrics for kCustom are not reported on UMA,
-                // and instead are dispatched back to the LayerTreeHostClient.
   kCanvasAnimation = 10,
   kJSAnimation = 11,
   kSETMainThreadAnimation = 12,
@@ -88,30 +84,6 @@ class CC_EXPORT FrameSequenceMetrics {
   FrameSequenceMetrics& operator=(const FrameSequenceMetrics&) = delete;
 
   void SetScrollingThread(FrameInfo::SmoothEffectDrivingThread thread);
-
-  struct Jank {
-    // The start time of a jank.
-    base::TimeTicks start_time;
-    // The duration of a jank.
-    base::TimeDelta duration;
-  };
-
-  struct CC_EXPORT CustomReportData {
-    CustomReportData();
-
-    CustomReportData(const CustomReportData&);
-    CustomReportData& operator=(const CustomReportData&);
-
-    ~CustomReportData();
-
-    uint32_t frames_expected_v3 = 0;
-    uint32_t frames_dropped_v3 = 0;
-    uint32_t jank_count_v3 = 0;
-    std::vector<Jank> janks;
-  };
-  using CustomReporter = base::OnceCallback<void(const CustomReportData& data)>;
-  // Sets reporter callback for kCustom typed sequence.
-  void SetCustomReporter(CustomReporter custom_reporter);
 
   // Returns the 'effective thread' for the metrics (i.e. the thread most
   // relevant for this metric).
@@ -169,8 +141,6 @@ class CC_EXPORT FrameSequenceMetrics {
     FrameInfo last_presented_frame;
     base::TimeDelta last_frame_delta;
     base::TimeDelta no_update_duration;
-    // Note: janks are only recorded for kCustom types sequences
-    std::vector<Jank> janks;
   } v3_;
 
   struct V4 {
@@ -205,9 +175,6 @@ class CC_EXPORT FrameSequenceMetrics {
 
   FrameInfo::SmoothEffectDrivingThread scrolling_thread_ =
       FrameInfo::SmoothEffectDrivingThread::kUnknown;
-
-  // Callback invoked to report metrics for kCustom typed sequence.
-  CustomReporter custom_reporter_;
 };
 
 bool ShouldReportForAnimation(FrameSequenceTrackerType sequence_type,

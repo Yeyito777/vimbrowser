@@ -35,8 +35,6 @@
 #include "cc/input/input_handler.h"
 #include "cc/layers/layer.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
-#include "cc/metrics/custom_metrics_recorder.h"
-#include "cc/metrics/frame_sequence_tracker.h"
 #include "cc/trees/clip_node.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/layer_tree_settings.h"
@@ -56,7 +54,6 @@
 #include "ui/base/ozone_buildflags.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/base/ui_base_switches.h"
-#include "ui/compositor/compositor_metrics_tracker.h"
 #include "ui/compositor/compositor_observer.h"
 #include "ui/compositor/compositor_property_tree_delegate.h"
 #include "ui/compositor/compositor_switches.h"
@@ -71,7 +68,6 @@
 #include "ui/gfx/scoped_animation_duration_scale_mode.h"
 #include "ui/gfx/switches.h"
 #include "ui/gl/gl_switches.h"
-
 
 namespace ui {
 
@@ -191,7 +187,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
       base::FeatureList::IsEnabled(
           features::kOverscrollEffectOnNonRootScrollers);
 #endif
-
 
   // Set use_gpu_memory_buffer_resources to false to disable delegated
   // compositing, if RawDraw is enabled.
@@ -454,7 +449,6 @@ void Compositor::ScheduleRedrawRect(const gfx::Rect& damage_rect) {
   host_->SetNeedsCommit();
 }
 
-
 void Compositor::SetScaleAndSize(float scale,
                                  const gfx::Size& size_in_pixel,
                                  const viz::LocalSurfaceId& local_surface_id) {
@@ -692,9 +686,6 @@ bool Compositor::HasObserver(const CompositorObserver* observer) const {
 
 void Compositor::AddAnimationObserver(CompositorAnimationObserver* observer) {
   animation_started_ = true;
-  if (animation_observer_list_.empty()) {
-    observer_list_.Notify(&CompositorObserver::OnFirstAnimationStarted, this);
-  }
   observer->Start();
   animation_observer_list_.AddObserver(observer);
   host_->SetNeedsAnimate();
@@ -740,19 +731,8 @@ void Compositor::IssueExternalBeginFrame(
       args, force, std::move(callback));
 }
 
-CompositorMetricsTracker Compositor::RequestNewCompositorMetricsTracker() {
-  return CompositorMetricsTracker(next_compositor_metrics_tracker_id_++,
-                                  weak_ptr_factory_.GetWeakPtr());
-}
-
 double Compositor::GetAverageThroughput() const {
   return host_->GetAverageThroughput();
-}
-
-std::unique_ptr<cc::EventsMetricsManager::ScopedMonitor>
-Compositor::GetScopedEventMetricsMonitor(
-    cc::EventsMetricsManager::ScopedMonitor::DoneCallback done_callback) {
-  return host_->GetScopedEventMetricsMonitor(std::move(done_callback));
 }
 
 void Compositor::DidBeginMainFrame() {
@@ -775,12 +755,8 @@ void Compositor::BeginMainFrame(const viz::BeginFrameArgs& args) {
                                   args.frame_time);
   if (!animation_observer_list_.empty()) {
     host_->SetNeedsAnimate();
-  } else if (animation_started_) {
-    // When |animation_started_| is true but there are no animations observers
-    // notify the compositor observers.
+  } else {
     animation_started_ = false;
-    observer_list_.Notify(&CompositorObserver::OnFirstNonAnimatedFrameStarted,
-                          this);
   }
 }
 
@@ -829,12 +805,6 @@ void Compositor::DidCommit(int source_frame_number,
 std::unique_ptr<cc::BeginMainFrameMetrics>
 Compositor::GetBeginMainFrameMetrics() {
   return nullptr;
-}
-
-void Compositor::NotifyCompositorMetricsTrackerResults(
-    cc::CustomTrackerResults results) {
-  for (auto& pair : results)
-    ReportMetricsForTracker(pair.first, std::move(pair.second));
 }
 
 void Compositor::DidReceiveCompositorFrameAckDeprecatedForCompositor() {
@@ -893,51 +863,6 @@ void Compositor::OnFrameTokenChanged(uint32_t frame_token,
   NOTREACHED();
 }
 
-Compositor::TrackerState::TrackerState() = default;
-Compositor::TrackerState::TrackerState(TrackerState&&) = default;
-Compositor::TrackerState& Compositor::TrackerState::operator=(TrackerState&&) =
-    default;
-Compositor::TrackerState::~TrackerState() = default;
-
-void Compositor::StartMetricsTracker(
-    TrackerId tracker_id,
-    CompositorMetricsTrackerHost::ReportCallback callback) {
-  DCHECK(!compositor_metrics_tracker_map_.contains(tracker_id));
-
-  auto& tracker_state = compositor_metrics_tracker_map_[tracker_id];
-  tracker_state.report_callback = std::move(callback);
-
-  animation_host_->StartCompositorMetricsTracking(tracker_id);
-}
-
-bool Compositor::StopMetricsTracker(TrackerId tracker_id) {
-  auto it = compositor_metrics_tracker_map_.find(tracker_id);
-  CHECK(it != compositor_metrics_tracker_map_.end());
-
-  // Clean up if report has happened since StopCompositorMetricsTracking would
-  // not trigger report in this case.
-  if (it->second.report_attempted) {
-    compositor_metrics_tracker_map_.erase(it);
-    return false;
-  }
-
-  it->second.should_report = true;
-  animation_host_->StopCompositorMetricsTracking(tracker_id);
-  return true;
-}
-
-void Compositor::CancelMetricsTracker(TrackerId tracker_id) {
-  auto it = compositor_metrics_tracker_map_.find(tracker_id);
-  CHECK(it != compositor_metrics_tracker_map_.end());
-
-  const bool should_stop = !it->second.report_attempted;
-
-  compositor_metrics_tracker_map_.erase(it);
-
-  if (should_stop)
-    animation_host_->StopCompositorMetricsTracking(tracker_id);
-}
-
 void Compositor::OnResume() {
   // Restart the time upon resume.
   for (auto& obs : animation_observer_list_)
@@ -974,28 +899,6 @@ void Compositor::RequestPresentationTimeForNextFrame(
 void Compositor::RequestSuccessfulPresentationTimeForNextFrame(
     SuccessfulPresentationTimeCallback callback) {
   host_->RequestSuccessfulPresentationTimeForNextFrame(std::move(callback));
-}
-
-void Compositor::ReportMetricsForTracker(
-    int tracker_id,
-    const cc::FrameSequenceMetrics::CustomReportData& data) {
-  auto it = compositor_metrics_tracker_map_.find(tracker_id);
-  if (it == compositor_metrics_tracker_map_.end()) {
-    return;
-  }
-
-  // Set `report_attempted` but not reporting if relevant
-  // CompositorMetricsTrackers are not stopped and waiting for reports.
-  if (!it->second.should_report) {
-    it->second.report_attempted = true;
-    return;
-  }
-
-  // Callback may modify `compositor_metrics_tracker_map_` so update the map
-  // first. See https://crbug.com/1193382.
-  auto callback = std::move(it->second.report_callback);
-  compositor_metrics_tracker_map_.erase(it);
-  std::move(callback).Run(data);
 }
 
 void Compositor::SetDelegatedInkPointRenderer(
@@ -1037,7 +940,6 @@ void Compositor::MaybeUpdateObserveBeginFrame() {
   display_private_->SetStandaloneBeginFrameObserver(
       host_begin_frame_observer_->GetBoundRemote());
 }
-
 
 Compositor::ScopedKeepSurfaceAliveCallback
 Compositor::TakeScopedKeepSurfaceAliveCallback(

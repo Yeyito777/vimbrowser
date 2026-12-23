@@ -405,7 +405,6 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
     main_reporter->set_checkerboarded_needs_record(
         submit_info.checkerboarded_needs_record);
     main_reporter->set_reporter_type_to_main();
-    main_reporter->set_top_controls_moved(submit_info.top_controls_moved);
     submitted_compositor_frames_.emplace_back(submit_info.frame_token,
                                               std::move(main_reporter));
   }
@@ -427,7 +426,6 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
         is_activated_frame_new);
     impl_reporter->set_active_tree_staleness(active_tree_staleness);
     impl_reporter->set_reporter_type_to_impl();
-    impl_reporter->set_top_controls_moved(submit_info.top_controls_moved);
     impl_reporter->set_created_new_tree(submit_info.drawn_with_new_layer_tree);
     impl_reporter->set_normalized_invalidated_area(
         submit_info.normalized_invalidated_area);
