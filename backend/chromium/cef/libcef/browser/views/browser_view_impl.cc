@@ -141,7 +141,7 @@ CefBrowserViewImpl::~CefBrowserViewImpl() {
   // because the BrowserView was not destroyed via the Views hierarchy
   // tear-down.
   DCHECK(!cef_widget_);
-  if (browser_ && !browser_->WillBeDestroyed()) {
+  if (browser_) {
     // With Alloy style |browser_| will disappear when WindowDestroyed()
     // indirectly calls BrowserDestroyed() so keep a reference.
     CefRefPtr<CefBrowserHostBase> browser = browser_;

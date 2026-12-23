@@ -177,10 +177,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   // destroyed.
   void WindowDestroyed();
 
-  // Returns true if the browser is in the process of being destroyed. Called on
-  // the UI thread only.
-  bool WillBeDestroyed() const;
-
   // Called on the UI thread to complete tear-down, once the host window no
   // longer processes messages.
   //

@@ -399,19 +399,18 @@ gfx::Point CefBrowserPlatformDelegate::GetDialogPosition(
     const gfx::Size& size) const {
   const gfx::Size max_size = GetMaximumDialogSize();
   gfx::Point origin;
-  if (IsViewsHosted()) {
+  if (browser_view_ && GetWindowWidget()) {
     // Offset relative to the top-level content view.
     origin = browser_view_->root_view()->GetBoundsInScreen().origin();
-    view_util::ConvertPointFromScreen(
-        browser_view_->root_view()->GetWidget()->GetRootView(), &origin,
-        /*input_pixel_coords=*/false);
+    view_util::ConvertPointFromScreen(GetWindowWidget()->GetRootView(), &origin,
+                                      /*input_pixel_coords=*/false);
   }
   return gfx::Point(origin.x() + (max_size.width() - size.width()) / 2,
                     origin.y() + (max_size.height() - size.height()) / 2);
 }
 
 gfx::Size CefBrowserPlatformDelegate::GetMaximumDialogSize() const {
-  if (IsViewsHosted()) {
+  if (browser_view_ && browser_view_->root_view()) {
     return browser_view_->root_view()->GetBoundsInScreen().size();
   }
   // The dialog should try to fit within the overlay for the web contents.

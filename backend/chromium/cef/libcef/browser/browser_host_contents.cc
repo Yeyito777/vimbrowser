@@ -318,6 +318,12 @@ content::WebContents* CefBrowserHostBase::AddNewContents(
     return nullptr;
   }
   owner->platform_delegate_->TakeWebContents(std::move(new_contents));
+  if (owner->window_destroyed_) {
+    // The popup lost its view while Content still owned the page. Finish the
+    // close that was waiting for this handoff.
+    owner->CloseContents(new_contents_ptr);
+    return nullptr;
+  }
   return new_contents_ptr;
 }
 
@@ -361,45 +367,51 @@ void CefBrowserHostBase::CloseContents(content::WebContents* source) {
     return;
   }
 
-  bool close_browser = true;
+  // The client can drop the last view, and with it this browser, in DoClose().
+  CefRefPtr<CefBrowserHostBase> keep_alive(this);
 
-  // If this method is called in response to something other than
-  // WindowDestroyed() ask the user if the browser should close.
-  if (client_.get() && !window_destroyed_) {
+  // Ask the client unless the window is already gone.
+  if (client_ && !window_destroyed_) {
     CefRefPtr<CefLifeSpanHandler> handler = client_->GetLifeSpanHandler();
-    if (handler.get()) {
-      close_browser = !handler->DoClose(this);
-    }
-  }
-
-  if (close_browser) {
-    if (destruction_state_ != DESTRUCTION_STATE_ACCEPTED) {
-      destruction_state_ = DESTRUCTION_STATE_ACCEPTED;
-    }
-
-    if (!window_destroyed_) {
-      // A window exists so try to close it using the platform method. Will
-      // result in a call to WindowDestroyed() if/when the window is destroyed
-      // via the platform window destruction mechanism.
-      platform_delegate_->CloseHostWindow();
-    } else {
-      // Keep a reference to the browser while it's in the process of being
-      // destroyed.
-      CefRefPtr<CefBrowserHostBase> browser(this);
-
-      if (source) {
-        // Try to fast shutdown the associated process.
-        source->GetPrimaryMainFrame()->GetProcess()->FastShutdownIfPossible(
-            1, false);
+    if (handler && handler->DoClose(this)) {
+      // The client cancelled the close, or handled it by removing the view.
+      // Removal has already called WindowDestroyed(), which owns the state.
+      if (!window_destroyed_) {
+        destruction_state_ = DESTRUCTION_STATE_NONE;
       }
-
-      // No window exists. Destroy the browser immediately. Don't call other
-      // browser methods after calling DestroyBrowser().
-      DestroyBrowser();
+      return;
     }
-  } else if (destruction_state_ != DESTRUCTION_STATE_NONE) {
-    destruction_state_ = DESTRUCTION_STATE_NONE;
   }
+
+  if (destruction_state_ == DESTRUCTION_STATE_COMPLETED) {
+    return;
+  }
+  destruction_state_ = DESTRUCTION_STATE_ACCEPTED;
+
+  if (!window_destroyed_) {
+    // A window exists so try to close it using the platform method. Will
+    // result in a call to WindowDestroyed() if/when the window is destroyed
+    // via the platform window destruction mechanism.
+    platform_delegate_->CloseHostWindow();
+    return;
+  }
+
+  if (platform_delegate_->IsAwaitingWebContents()) {
+    // Content still owns this popup and may be using it further up the stack.
+    // It either hands the page to AddNewContents() or destroys it with the
+    // opener, which arrives in WebContentsDestroyed(). Both resume the close.
+    return;
+  }
+
+  if (source) {
+    // Try to fast shutdown the associated process.
+    source->GetPrimaryMainFrame()->GetProcess()->FastShutdownIfPossible(1,
+                                                                        false);
+  }
+
+  // No window exists. Destroy the browser immediately. Don't call other
+  // browser methods after calling DestroyBrowser().
+  DestroyBrowser();
 }
 
 void CefBrowserHostBase::SetContentsBounds(content::WebContents* source,

@@ -74,6 +74,12 @@ class CefBrowserPlatformDelegate final {
                           std::unique_ptr<content::WebContents> owned_contents);
   void TakeWebContents(std::unique_ptr<content::WebContents> web_contents);
 
+  // True while Chromium still owns the page, including during its destruction.
+  // The browser must not be destroyed in that time.
+  bool IsAwaitingWebContents() const {
+    return web_contents_ && !owned_web_contents_;
+  }
+
   // Called once, before BrowserDestroyed().
   void WebContentsDestroyed(content::WebContents* web_contents);
 
