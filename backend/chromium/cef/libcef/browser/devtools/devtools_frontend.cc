@@ -27,7 +27,6 @@
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/ui/webui/devtools/devtools_ui.h"
 #include "chrome/common/chrome_switches.h"
-#include "components/infobars/content/content_infobar_manager.h"
 #include "components/search_engines/util.h"
 #include "content/public/browser/child_process_host.h"
 #include "content/public/browser/child_process_security_policy.h"
@@ -140,13 +139,6 @@ class BindingsDelegate : public DevToolsUIBindings::Delegate {
   void ReadyForTest() override {}
   void ConnectionReady() override {}
   void SetOpenNewWindowForPopups(bool value) override {}
-  infobars::ContentInfoBarManager* GetInfoBarManager() override {
-    content::WebContents* inspected =
-        frontend_ ? frontend_->inspected_contents() : nullptr;
-    return inspected
-               ? infobars::ContentInfoBarManager::FromWebContents(inspected)
-               : nullptr;
-  }
   void RenderProcessGone(bool crashed) override {
     if (frontend_) {
       frontend_->Close();
