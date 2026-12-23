@@ -11,10 +11,9 @@
 #include <memory>
 #include <string>
 
-#include "base/containers/circular_deque.h"
 #include "base/containers/span.h"
 #include "base/functional/callback.h"
-#include "base/memory/raw_span.h"
+#include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "pdf/loader/result_codes.h"
 #include "third_party/blink/public/web/web_associated_url_loader_client.h"
@@ -23,7 +22,6 @@ namespace blink {
 class WebAssociatedURLLoader;
 class WebString;
 class WebURL;
-class WebURLRequest;
 struct WebAssociatedURLLoaderOptions;
 }  // namespace blink
 
@@ -52,24 +50,8 @@ struct UrlRequest final {
   // automatically.
   bool ignore_redirects = false;
 
-  // Custom referrer URL.
-  std::string custom_referrer_url;
-
-  // HTTP headers as a single string of `\n`-delimited key-value pairs.
-  std::string headers;
-
   // Request body.
   std::string body;
-
-  // Thresholds for throttling filling of the loader's internal buffer. Filling
-  // will stop after exceeding the upper threshold, and resume after dropping
-  // below the lower threshold.
-  //
-  // Default values taken from `ppapi/shared_impl/url_request_info_data.cc`. The
-  // PDF viewer never changes the defaults in production, so these fields mostly
-  // exist for testing purposes.
-  size_t buffer_lower_threshold = 50 * 1000 * 1000;
-  size_t buffer_upper_threshold = 100 * 1000 * 1000;
 };
 
 // Properties returned from a URL request. Does not include the response body.
@@ -84,8 +66,12 @@ struct UrlResponse final {
   // HTTP status code.
   int32_t status_code = 0;
 
-  // HTTP headers as a single string of `\n`-delimited key-value pairs.
-  std::string headers;
+  // Values are empty or 0 if the header is absent. `content_type` excludes
+  // parameters.
+  std::string content_type;
+  std::string content_disposition;
+  size_t content_length = 0;
+  bool content_encoded = false;
 };
 
 // A Blink URL loader. This implementation tries to emulate a combination of
@@ -111,10 +97,6 @@ class UrlLoader final : public blink::WebAssociatedURLLoaderClient {
     // Gets the site-for-cookies for the current document.
     virtual net::SiteForCookies SiteForCookies() const = 0;
 
-    // Sets the referrer on `request` to `referrer_url` using the current frame.
-    virtual void SetReferrerForRequest(blink::WebURLRequest& request,
-                                       const blink::WebURL& referrer_url) = 0;
-
     // Returns a new `blink::WebAssociatedURLLoader` from the current frame.
     virtual std::unique_ptr<blink::WebAssociatedURLLoader>
     CreateAssociatedURLLoader(
@@ -124,16 +106,28 @@ class UrlLoader final : public blink::WebAssociatedURLLoaderClient {
     ~Client() = default;
   };
 
+  // Receives the response body. Either method may destroy the loader.
+  class BodyClient {
+   public:
+    virtual void OnBodyData(base::span<const uint8_t> data) = 0;
+
+    // Called once, whether the body finished or failed.
+    virtual void OnBodyEnd() = 0;
+
+   protected:
+    virtual ~BodyClient() = default;
+  };
+
   explicit UrlLoader(base::WeakPtr<Client> client);
   UrlLoader(const UrlLoader&) = delete;
   UrlLoader& operator=(const UrlLoader&) = delete;
   ~UrlLoader() override;
 
-  // Mimic `pp::URLLoader`:
   void Open(const UrlRequest& request, OpenCallback callback);
-  void ReadResponseBody(base::span<uint8_t> buffer,
-                        base::OnceCallback<void(int)> callback);
-  void Close();
+
+  // Passes the body to `body_client`, which must outlive this loader. Call it
+  // before returning from the `Open()` callback, so that no data is missed.
+  void ReadBody(BodyClient* body_client);
 
   // Returns the URL response (not including the body). Only valid after
   // `Open()` completes.
@@ -163,23 +157,16 @@ class UrlLoader final : public blink::WebAssociatedURLLoaderClient {
     // `DidFail()`. Zero or more calls allowed to `DidReceiveData()`.
     kStreamingData,
 
-    // After `DidFinishLoading()` or `DidFail()`, or forced by `Close()`.
-    // Details about how the load completed are in `complete_result_`.
+    // After `DidFinishLoading()` or `DidFail()`.
     kLoadComplete,
   };
 
-  // Aborts the load with `result`. Runs callback if pending.
-  void AbortLoad(Result result);
-
-  // Runs callback for `ReadResponseBody()` if pending.
-  void RunReadCallback();
-
-  void SetLoadComplete(Result result);
+  // Ends the load. Runs the open callback or notifies the body client.
+  void Complete(Result result);
 
   base::WeakPtr<Client> client_;
 
   LoadingState state_ = LoadingState::kWaitingToOpen;
-  Result complete_result_ = Result::kSuccess;
 
   std::unique_ptr<blink::WebAssociatedURLLoader> blink_loader_;
 
@@ -187,15 +174,7 @@ class UrlLoader final : public blink::WebAssociatedURLLoaderClient {
   OpenCallback open_callback_;
 
   UrlResponse response_;
-
-  // Thresholds control buffer throttling, as defined in `UrlRequest`.
-  size_t buffer_lower_threshold_ = 0;
-  size_t buffer_upper_threshold_ = 0;
-  bool deferring_loading_ = false;
-  base::circular_deque<uint8_t> buffer_;
-
-  base::OnceCallback<void(int)> read_callback_;
-  base::raw_span<uint8_t> client_buffer_;
+  raw_ptr<BodyClient> body_client_ = nullptr;
 };
 
 }  // namespace chrome_pdf

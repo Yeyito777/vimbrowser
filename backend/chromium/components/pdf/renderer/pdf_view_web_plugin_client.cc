@@ -179,12 +179,6 @@ void PdfViewWebPluginClient::UsePluginAsFindHandler() {
   plugin_container_->UsePluginAsFindHandler();
 }
 
-void PdfViewWebPluginClient::SetReferrerForRequest(
-    blink::WebURLRequest& request,
-    const blink::WebURL& referrer_url) {
-  GetFrame()->SetReferrerForRequest(request, referrer_url);
-}
-
 void PdfViewWebPluginClient::Alert(const blink::WebString& message) {
   blink::WebLocalFrame* frame = GetFrame();
   if (frame)
@@ -296,22 +290,6 @@ bool PdfViewWebPluginClient::HasFrame() const {
 
 blink::WebLocalFrame* PdfViewWebPluginClient::GetFrame() const {
   return plugin_container_->GetDocument().GetFrame();
-}
-
-void PdfViewWebPluginClient::DidStartLoading() {
-  blink::WebLocalFrameClient* frame_client = GetFrame()->Client();
-  if (!frame_client)
-    return;
-
-  frame_client->DidStartLoading();
-}
-
-void PdfViewWebPluginClient::DidStopLoading() {
-  blink::WebLocalFrameClient* frame_client = GetFrame()->Client();
-  if (!frame_client)
-    return;
-
-  frame_client->DidStopLoading();
 }
 
 void PdfViewWebPluginClient::RecordComputedAction(const std::string& action) {

@@ -10,52 +10,62 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "base/containers/span.h"
+#include "base/memory/raw_ptr.h"
+#include "pdf/loader/url_loader.h"
 
 namespace chrome_pdf {
 
-class URLLoaderWrapper;
-
-class DocumentLoader {
+// Collects one response into a contiguous buffer. PDFium parses that buffer in
+// place, so it must not change once the document is complete.
+class DocumentLoader final : public UrlLoader::BodyClient {
  public:
   class Client {
    public:
     virtual ~Client() = default;
 
-    // Creates new URLLoader based on client settings.
-    virtual std::unique_ptr<URLLoaderWrapper> CreateURLLoader() = 0;
-    // Notification called when all outstanding pending requests are complete.
-    virtual void OnPendingRequestComplete() = 0;
     // Notification called when new data is available.
     virtual void OnNewDataReceived() = 0;
     // Notification called when document is fully loaded.
     virtual void OnDocumentComplete() = 0;
-    // Notification called when document loading is canceled.
+    // Notification called when the response ended without a whole document.
     virtual void OnDocumentCanceled() = 0;
   };
 
-  virtual ~DocumentLoader() = default;
+  explicit DocumentLoader(Client* client);
+  DocumentLoader(const DocumentLoader&) = delete;
+  DocumentLoader& operator=(const DocumentLoader&) = delete;
+  ~DocumentLoader() override;
 
-  virtual bool Init(std::unique_ptr<URLLoaderWrapper> loader,
-                    const std::string& url) = 0;
+  // Starts reading an opened response. Returns false if it is not a PDF.
+  bool Init(std::unique_ptr<UrlLoader> loader, const std::string& url);
 
-  // Data access interface for writing the data at offset `position` into `buf`.
-  // Return true if successful.
-  virtual bool GetBlock(uint32_t position, base::span<uint8_t> buf) const = 0;
+  bool IsDocumentComplete() const { return complete_; }
 
-  // Data availability interface. Return true if data is available.
-  virtual bool IsDataAvailable(uint32_t position, uint32_t size) const = 0;
+  // The announced size while loading, or 0 if there is none.
+  uint32_t GetDocumentSize() const;
+  uint32_t BytesReceived() const { return bytes_received_; }
 
-  // Data request interface.
-  virtual void RequestData(uint32_t position, uint32_t size) = 0;
+  // The bytes received so far.
+  base::span<const uint8_t> data() const { return data_; }
 
-  virtual bool IsDocumentComplete() const = 0;
-  virtual uint32_t GetDocumentSize() const = 0;
-  virtual uint32_t BytesReceived() const = 0;
+ private:
+  // UrlLoader::BodyClient:
+  void OnBodyData(base::span<const uint8_t> data) override;
+  void OnBodyEnd() override;
 
-  // Clear pending requests from the queue.
-  virtual void ClearPendingRequests() = 0;
+  void Finish(bool complete);
+
+  const raw_ptr<Client> client_;
+  std::unique_ptr<UrlLoader> loader_;
+  std::vector<uint8_t> data_;
+
+  // 0 if unknown. An encoded response reports the size before decoding.
+  size_t expected_size_ = 0;
+  uint32_t bytes_received_ = 0;
+  bool complete_ = false;
 };
 
 }  // namespace chrome_pdf

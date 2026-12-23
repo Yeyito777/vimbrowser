@@ -4,9 +4,8 @@
 
 import("//build/config/cast.gni")
 
-# Most build code won't need to include this file. Instead you can
-# unconditionally depend on "//pdf" which will be a no-op when PDF support is
-# disabled.
+# Most build code only needs "//pdf:buildflags" or "//pdf:features", which exist
+# whether or not PDF support is enabled.
 
 declare_args() {
   enable_pdf = !is_ios && !is_castos && !is_fuchsia

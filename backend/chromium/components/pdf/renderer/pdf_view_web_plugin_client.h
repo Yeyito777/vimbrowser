@@ -66,8 +66,6 @@ class PdfViewWebPluginClient : public chrome_pdf::PdfViewWebPlugin::Client {
   float DeviceScaleFactor() override;
   gfx::PointF GetScrollPosition() override;
   void UsePluginAsFindHandler() override;
-  void SetReferrerForRequest(blink::WebURLRequest& request,
-                             const blink::WebURL& referrer_url) override;
   void Alert(const blink::WebString& message) override;
   bool Confirm(const blink::WebString& message) override;
   blink::WebString Prompt(const blink::WebString& message,
@@ -81,8 +79,6 @@ class PdfViewWebPluginClient : public chrome_pdf::PdfViewWebPlugin::Client {
   void UpdateSelectionBounds() override;
   std::string GetEmbedderOriginString() override;
   bool HasFrame() const override;
-  void DidStartLoading() override;
-  void DidStopLoading() override;
   void RecordComputedAction(const std::string& action) override;
   std::unique_ptr<chrome_pdf::PdfAccessibilityDataHandler>
   CreateAccessibilityDataHandler(

@@ -297,11 +297,6 @@ class PDFiumPage {
   const gfx::Rect& rect() const { return rect_; }
   void set_rect(const gfx::Rect& r) { rect_ = r; }
 
-  // Availability is a one-way transition: A page can become available, but it
-  // cannot become unavailable (unless deleted entirely).
-  bool available() const { return available_; }
-  void MarkAvailable();
-
   void set_calculated_links(bool calculated_links) {
     calculated_links_ = calculated_links;
   }
@@ -524,8 +519,6 @@ class PDFiumPage {
                                    FormField* form_field);
 
   // Generates and sends the thumbnail using `send_callback`.
-  void GenerateAndSendThumbnail(float device_pixel_ratio,
-                                SendThumbnailCallback send_callback);
 
   raw_ptr<PDFiumEngine> engine_;
   ScopedFPDFPage page_;
@@ -551,8 +544,6 @@ class PDFiumPage {
   // The set of character indices on which text runs need to be broken for page
   // objects.
   std::set<int> page_object_text_run_breaks_;
-  base::OnceClosure thumbnail_callback_;
-  bool available_ = false;
 
 #if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
   // Indicates whether Searchify added text to this page or not. Note that if

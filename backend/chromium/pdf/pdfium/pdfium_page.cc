@@ -462,8 +462,6 @@ void PDFiumPage::Unload() {
 
 FPDF_PAGE PDFiumPage::GetPage() {
   ScopedUnsupportedFeature scoped_unsupported_feature(engine_);
-  if (!available_)
-    return nullptr;
   if (!page_) {
     ScopedUnloadPreventer scoped_unload_preventer(this);
     page_.reset(FPDF_LoadPage(engine_->doc(), index_));
@@ -480,8 +478,6 @@ FPDF_PAGE PDFiumPage::GetPage() {
 }
 
 FPDF_TEXTPAGE PDFiumPage::GetTextPage() {
-  if (!available_)
-    return nullptr;
   if (!text_page_) {
     ScopedUnloadPreventer scoped_unload_preventer(this);
     text_page_.reset(FPDFText_LoadPage(GetPage()));
@@ -532,16 +528,10 @@ void PDFiumPage::CalculatePageObjectTextRunBreaks() {
 }
 
 int PDFiumPage::GetCharCount() {
-  if (!available_) {
-    return 0;
-  }
   return FPDFText_CountChars(GetTextPage());
 }
 
 std::vector<AccessibilityCharInfo> PDFiumPage::GetCharInfo() {
-  if (!available_) {
-    return {};
-  }
   CalculateTextRuns();
   const int raw_char_count = GetCharCount();
   // Treat a char count of -1 (error) as 0 (an empty page), since
@@ -604,10 +594,6 @@ std::vector<AccessibilityCharInfo> PDFiumPage::GetCharInfo() {
 }
 
 std::unique_ptr<AccessibilityStructureElement> PDFiumPage::GetStructureTree() {
-  if (!available_) {
-    return nullptr;
-  }
-
   ScopedFPDFStructTree structure_tree(FPDF_StructTree_GetForPage(GetPage()));
   if (!structure_tree) {
     return nullptr;
@@ -728,9 +714,6 @@ std::unique_ptr<AccessibilityStructureElement> PDFiumPage::GetStructureSubtree(
 }
 
 uint32_t PDFiumPage::GetCharUnicode(int char_index) {
-  // No explicit `available_` check here to return 0 when unavailable.
-  // If this page is unavailable, GetTextPage() returns nullptr and
-  // FPDFText_GetUnicode() naturally returns 0.
   return FPDFText_GetUnicode(GetTextPage(), char_index);
 }
 
@@ -836,9 +819,6 @@ bool PDFiumPage::IsCharInPageBounds(int char_index,
 }
 
 std::vector<AccessibilityTextRunInfo> PDFiumPage::GetTextRunInfo() {
-  if (!available_) {
-    return {};
-  }
   CalculateTextRuns();
   return text_runs_;
 }
@@ -868,9 +848,6 @@ std::optional<AccessibilityTextRunInfo> PDFiumPage::GetTextRunInfoAt(
 
 std::vector<AccessibilityLinkInfo> PDFiumPage::GetLinkInfo() {
   std::vector<AccessibilityLinkInfo> link_info;
-  if (!available_)
-    return link_info;
-
   CalculateTextRuns();
   CalculateLinks();
 
@@ -900,9 +877,6 @@ std::vector<AccessibilityLinkInfo> PDFiumPage::GetLinkInfo() {
 std::vector<PDFiumPage::VimbrowserLinkRect>
 PDFiumPage::GetVimbrowserLinkRects() {
   std::vector<VimbrowserLinkRect> link_rects;
-  if (!available_)
-    return link_rects;
-
   CalculateLinks();
 
   for (size_t i = 0; i < links_.size(); ++i) {
@@ -923,9 +897,6 @@ PDFiumPage::GetVimbrowserLinkRects() {
 
 std::vector<AccessibilityImageInfo> PDFiumPage::GetImageInfo() {
   std::vector<AccessibilityImageInfo> image_info;
-  if (!available_)
-    return image_info;
-
   CalculateTextRuns();
   CalculateImages();
   image_info.reserve(images_.size());
@@ -944,10 +915,6 @@ std::vector<AccessibilityImageInfo> PDFiumPage::GetImageInfo() {
 }
 
 std::vector<int> PDFiumPage::GetImageObjectIndices() {
-  if (!available_) {
-    return {};
-  }
-
   CalculateImages();
   return base::ToVector(
       images_, [](const Image& image) { return image.page_object_index; });
@@ -986,9 +953,6 @@ bool PDFiumPage::PageCanBeUnloaded() const {
 
 std::vector<AccessibilityHighlightInfo> PDFiumPage::GetHighlightInfo() {
   std::vector<AccessibilityHighlightInfo> highlight_info;
-  if (!available_)
-    return highlight_info;
-
   CalculateTextRuns();
   PopulateAnnotations();
 
@@ -1014,9 +978,6 @@ std::vector<AccessibilityHighlightInfo> PDFiumPage::GetHighlightInfo() {
 
 std::vector<AccessibilityTextFieldInfo> PDFiumPage::GetTextFieldInfo() {
   std::vector<AccessibilityTextFieldInfo> text_field_info;
-  if (!available_)
-    return text_field_info;
-
   CalculateTextRuns();
   PopulateAnnotations();
 
@@ -1043,7 +1004,7 @@ std::vector<AccessibilityTextFieldInfo> PDFiumPage::GetTextFieldInfo() {
 
 PDFiumPage::Area PDFiumPage::GetLinkTargetAtIndex(int link_index,
                                                   LinkTarget* target) {
-  if (!available_ || link_index < 0)
+  if (link_index < 0)
     return NONSELECTABLE_AREA;
   CalculateLinks();
   if (link_index >= static_cast<int>(links_.size()))
@@ -1086,10 +1047,6 @@ PDFiumPage::Area PDFiumPage::GetCharInfo(const gfx::PointF& point,
                                          PdfRect* char_bounds,
                                          int* form_type,
                                          LinkTarget* target) {
-  if (!available_) {
-    return NONSELECTABLE_AREA;
-  }
-
   // hit detection tolerance, in points.
   constexpr double kTolerance = 20.0;
   *char_index = FPDFText_GetCharIndexAtPos(GetTextPage(), point.x(), point.y(),
@@ -1206,9 +1163,6 @@ void PDFiumPage::GetPageDestinationTarget(FPDF_DEST destination,
   *dest_x = std::nullopt;
   *dest_y = std::nullopt;
   *zoom_value = std::nullopt;
-  if (!available_)
-    return;
-
   FPDF_BOOL has_x_coord;
   FPDF_BOOL has_y_coord;
   FPDF_BOOL has_zoom;
@@ -1243,9 +1197,6 @@ float PDFiumPage::PreProcessAndTransformInPageCoordY(float y) {
 }
 
 gfx::PointF PDFiumPage::TransformPageToScreenXY(const gfx::PointF& xy) {
-  if (!available_)
-    return gfx::PointF();
-
   gfx::RectF page_rect(xy.x(), xy.y(), 0, 0);
   gfx::RectF pixel_rect(FloatPageRectToPixelRect(GetPage(), page_rect));
   return gfx::PointF(pixel_rect.x(), pixel_rect.y());
@@ -1493,9 +1444,6 @@ AccessibilityTextRunInfo PDFiumPage::CalculateTextRunInfoAt(
 }
 
 int PDFiumPage::GetLink(int char_index, LinkTarget* target) {
-  if (!available_)
-    return -1;
-
   CalculateLinks();
 
   // Get the bounding box of the rect again, since it might have moved because
@@ -1934,9 +1882,6 @@ bool PDFiumPage::PopulateFormFieldProperties(FPDF_ANNOTATION annot,
 bool PDFiumPage::GetUnderlyingTextRangeForRect(const gfx::RectF& rect,
                                                int* start_index,
                                                int* char_len) {
-  if (!available_)
-    return false;
-
   FPDF_TEXTPAGE text_page = GetTextPage();
   int char_count = FPDFText_CountChars(text_page);
   if (char_count <= 0)
@@ -1986,9 +1931,6 @@ gfx::Rect PDFiumPage::PageToScreen(const gfx::Point& page_point,
                                    double right,
                                    double bottom,
                                    PageOrientation orientation) const {
-  if (!available_)
-    return gfx::Rect();
-
   double start_x = (rect_.x() - page_point.x()) * zoom;
   double start_y = (rect_.y() - page_point.y()) * zoom;
   double size_x = rect_.width() * zoom;
@@ -2043,23 +1985,10 @@ gfx::Rect PDFiumPage::PageToScreen(const gfx::Point& page_point,
 
 void PDFiumPage::RequestThumbnail(float device_pixel_ratio,
                                   SendThumbnailCallback send_callback) {
-  DCHECK(!thumbnail_callback_);
-
-  if (available()) {
-    GenerateAndSendThumbnail(device_pixel_ratio, std::move(send_callback));
-    return;
-  }
-
-  // It is safe to use base::Unretained(this) because the callback is only used
-  // by `this`.
-  thumbnail_callback_ = base::BindOnce(
-      &PDFiumPage::GenerateAndSendThumbnail, base::Unretained(this),
-      device_pixel_ratio, std::move(send_callback));
+  std::move(send_callback).Run(GenerateThumbnail(device_pixel_ratio));
 }
 
 Thumbnail PDFiumPage::GenerateThumbnail(float device_pixel_ratio) {
-  DCHECK(available());
-
   FPDF_PAGE page = GetPage();
   const bool has_alpha = !!FPDFPage_HasTransparency(page);
   const int format = has_alpha ? FPDFBitmap_BGRA : FPDFBitmap_BGRx;
@@ -2100,25 +2029,11 @@ Thumbnail PDFiumPage::GenerateThumbnail(float device_pixel_ratio) {
 
 #if BUILDFLAG(ENABLE_PDF_INK2)
 gfx::Size PDFiumPage::GetThumbnailSize(float device_pixel_ratio) {
-  CHECK(available());
   FPDF_PAGE page = GetPage();
   return Thumbnail::CalculateImageSize(GetPageSizeInPoints(page),
                                        device_pixel_ratio);
 }
 #endif
-
-void PDFiumPage::GenerateAndSendThumbnail(float device_pixel_ratio,
-                                          SendThumbnailCallback send_callback) {
-  std::move(send_callback).Run(GenerateThumbnail(device_pixel_ratio));
-}
-
-void PDFiumPage::MarkAvailable() {
-  available_ = true;
-
-  // Fulfill pending thumbnail request.
-  if (thumbnail_callback_)
-    std::move(thumbnail_callback_).Run();
-}
 
 PDFiumPage::ScopedUnloadPreventer::ScopedUnloadPreventer(PDFiumPage* page)
     : page_(page) {

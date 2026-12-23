@@ -7,7 +7,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <algorithm>
 #include <string>
 #include <utility>
 
@@ -15,17 +14,16 @@
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/memory/raw_ref.h"
 #include "base/memory/weak_ptr.h"
 #include "base/notreached.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/string_util.h"
 #include "net/base/net_errors.h"
 #include "net/cookies/site_for_cookies.h"
-#include "net/http/http_util.h"
 #include "pdf/loader/result_codes.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-shared.h"
 #include "third_party/blink/public/platform/web_data.h"
 #include "third_party/blink/public/platform/web_http_body.h"
-#include "third_party/blink/public/platform/web_http_header_visitor.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url.h"
 #include "third_party/blink/public/platform/web_url_error.h"
@@ -39,24 +37,10 @@ namespace chrome_pdf {
 
 namespace {
 
-// Taken from `content/renderer/pepper/url_response_info_util.cc`.
-class HeadersToString final : public blink::WebHTTPHeaderVisitor {
- public:
-  explicit HeadersToString(std::string& buffer_ref) : buffer_ref_(buffer_ref) {}
-
-  void VisitHeader(const blink::WebString& name,
-                   const blink::WebString& value) override {
-    if (!buffer_ref_->empty())
-      buffer_ref_->append("\n");
-    buffer_ref_->append(name.Utf8());
-    buffer_ref_->append(": ");
-    buffer_ref_->append(value.Utf8());
-  }
-
- private:
-  // Reference allows writing directly into `UrlResponse::headers`.
-  const raw_ref<std::string> buffer_ref_;
-};
+std::string GetHeader(const blink::WebURLResponse& response,
+                      const char* name) {
+  return response.HttpHeaderField(blink::WebString::FromASCII(name)).Utf8();
+}
 
 }  // namespace
 
@@ -87,7 +71,7 @@ void UrlLoader::Open(const UrlRequest& request, OpenCallback callback) {
   open_callback_ = std::move(callback);
 
   if (!client_ || !client_->IsValid()) {
-    AbortLoad(Result::kErrorFailed);
+    Complete(Result::kErrorFailed);
     return;
   }
 
@@ -102,31 +86,12 @@ void UrlLoader::Open(const UrlRequest& request, OpenCallback callback) {
   blink_request.SetSiteForCookies(client_->SiteForCookies());
   blink_request.SetSkipServiceWorker(true);
 
-  // Note: The PDF plugin doesn't set the `X-Requested-With` header.
-  if (!request.headers.empty()) {
-    net::HttpUtil::HeadersIterator it(request.headers, "\n\r");
-    while (it.GetNext()) {
-      blink_request.AddHttpHeaderField(blink::WebString::FromUTF8(it.name()),
-                                       blink::WebString::FromUTF8(it.values()));
-    }
-  }
-
   if (!request.body.empty()) {
     blink::WebHTTPBody body;
     body.Initialize();
     body.AppendData(blink::WebData(base::as_byte_span(request.body)));
     blink_request.SetHttpBody(body);
   }
-
-  if (!request.custom_referrer_url.empty()) {
-    client_->SetReferrerForRequest(blink_request,
-                                   GURL(request.custom_referrer_url));
-  }
-
-  buffer_lower_threshold_ = request.buffer_lower_threshold;
-  buffer_upper_threshold_ = request.buffer_upper_threshold;
-  DCHECK_GT(buffer_lower_threshold_, 0u);
-  DCHECK_LE(buffer_lower_threshold_, buffer_upper_threshold_);
 
   blink_request.SetRequestContext(blink::mojom::RequestContextType::PLUGIN);
   blink_request.SetRequestDestination(
@@ -140,32 +105,10 @@ void UrlLoader::Open(const UrlRequest& request, OpenCallback callback) {
   blink_loader_->LoadAsynchronously(blink_request, this);
 }
 
-// Modeled on `ppapi::proxy::URLLoaderResource::ReadResponseBody()`.
-void UrlLoader::ReadResponseBody(base::span<uint8_t> buffer,
-                                 base::OnceCallback<void(int)> callback) {
-  // Can be in `kLoadComplete` if still reading after loading finished.
-  DCHECK(state_ == LoadingState::kStreamingData ||
-         state_ == LoadingState::kLoadComplete)
-      << static_cast<int>(state_);
-
-  if (buffer.empty()) {
-    std::move(callback).Run(Result::kErrorBadArgument);
-    return;
-  }
-
-  DCHECK(!read_callback_);
-  DCHECK(callback);
-  read_callback_ = std::move(callback);
-  client_buffer_ = buffer;
-
-  if (!buffer_.empty() || state_ == LoadingState::kLoadComplete)
-    RunReadCallback();
-}
-
-// Modeled on `ppapi::proxy::URLLoadResource::Close()`.
-void UrlLoader::Close() {
-  if (state_ != LoadingState::kLoadComplete)
-    AbortLoad(Result::kErrorAborted);
+void UrlLoader::ReadBody(BodyClient* body_client) {
+  DCHECK_EQ(state_, LoadingState::kStreamingData);
+  DCHECK(!body_client_);
+  body_client_ = body_client;
 }
 
 // Modeled on `content::PepperURLLoaderHost::WillFollowRedirect()`.
@@ -195,8 +138,20 @@ void UrlLoader::DidReceiveResponse(const blink::WebURLResponse& response) {
   // Modeled on `content::DataFromWebURLResponse()`.
   response_.status_code = response.HttpStatusCode();
 
-  HeadersToString headers_to_string(response_.headers);
-  response.VisitHttpHeaderFields(&headers_to_string);
+  std::string type = GetHeader(response, "content-type");
+  type = type.substr(0, type.find(';'));
+  base::TrimWhitespaceASCII(type, base::TRIM_ALL, &response_.content_type);
+  response_.content_disposition = GetHeader(response, "content-disposition");
+  response_.content_encoded =
+      !response.HttpHeaderField(blink::WebString::FromASCII("content-encoding"))
+           .IsNull();
+  // Leaves an unusable length at 0, which reads until the body ends.
+  int content_length;
+  if (base::StringToInt(GetHeader(response, "content-length"),
+                        &content_length) &&
+      content_length > 0) {
+    response_.content_length = content_length;
+  }
 
   state_ = LoadingState::kStreamingData;
   std::move(open_callback_).Run(Result::kSuccess);
@@ -212,27 +167,17 @@ void UrlLoader::DidReceiveData(base::span<const char> data) {
   DCHECK_EQ(state_, LoadingState::kStreamingData);
 
   // It's surprisingly difficult to guarantee that this is always >0.
-  if (data.empty()) {
-    return;
+  if (body_client_ && !data.empty()) {
+    // `this` may be destroyed.
+    body_client_->OnBodyData(base::as_bytes(data));
   }
-
-  buffer_.insert(buffer_.end(), data.begin(), data.end());
-
-  // Defer loading if the buffer is too full.
-  if (!deferring_loading_ && buffer_.size() >= buffer_upper_threshold_) {
-    deferring_loading_ = true;
-    blink_loader_->SetDefersLoading(true);
-  }
-
-  RunReadCallback();
 }
 
 // Modeled on `content::PepperURLLoaderHost::DidFinishLoading()`.
 void UrlLoader::DidFinishLoading() {
   DCHECK_EQ(state_, LoadingState::kStreamingData);
 
-  SetLoadComplete(Result::kSuccess);
-  RunReadCallback();
+  Complete(Result::kSuccess);
 }
 
 // Modeled on `content::PepperURLLoaderHost::DidFail()`.
@@ -254,60 +199,20 @@ void UrlLoader::DidFail(const blink::WebURLError& error) {
       break;
   }
 
-  AbortLoad(result);
+  Complete(result);
 }
 
-void UrlLoader::AbortLoad(Result result) {
-  CHECK_NE(result, Result::kSuccess);
-
-  SetLoadComplete(result);
-  buffer_.clear();
-
-  if (open_callback_) {
-    DCHECK(!read_callback_);
-    std::move(open_callback_).Run(complete_result_);
-  } else if (read_callback_) {
-    RunReadCallback();
-  }
-}
-
-// Modeled on `ppapi::proxy::URLLoaderResource::FillUserBuffer()`.
-void UrlLoader::RunReadCallback() {
-  if (!read_callback_)
-    return;
-
-  DCHECK(!client_buffer_.empty());
-  int32_t num_bytes = std::min(
-      {buffer_.size(), client_buffer_.size(), static_cast<size_t>(INT32_MAX)});
-  if (num_bytes > 0) {
-    auto read_begin = buffer_.begin();
-    auto read_end = read_begin + num_bytes;
-    std::copy(read_begin, read_end, client_buffer_.data());
-    buffer_.erase(read_begin, read_end);
-
-    // Resume loading if the buffer is too empty.
-    if (deferring_loading_ && buffer_.size() <= buffer_lower_threshold_) {
-      deferring_loading_ = false;
-      blink_loader_->SetDefersLoading(false);
-    }
-  } else {
-    DCHECK_EQ(state_, LoadingState::kLoadComplete);
-    num_bytes = complete_result_;
-    DCHECK_LE(num_bytes, 0);
-    static_assert(Result::kSuccess == 0,
-                  "Result::kSuccess should be equivalent to 0 bytes");
-  }
-
-  client_buffer_ = {};
-  std::move(read_callback_).Run(num_bytes);
-}
-
-void UrlLoader::SetLoadComplete(Result result) {
+void UrlLoader::Complete(Result result) {
   DCHECK_NE(state_, LoadingState::kLoadComplete);
-
   state_ = LoadingState::kLoadComplete;
-  complete_result_ = result;
   blink_loader_.reset();
+
+  // `this` may be destroyed by either call.
+  if (open_callback_) {
+    std::move(open_callback_).Run(result);
+  } else if (body_client_) {
+    body_client_->OnBodyEnd();
+  }
 }
 
 }  // namespace chrome_pdf

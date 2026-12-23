@@ -46,9 +46,8 @@
 #include "pdf/draw_utils/coordinates.h"
 #include "pdf/draw_utils/shadow.h"
 #include "pdf/input_utils.h"
-#include "pdf/loader/document_loader_impl.h"
+#include "pdf/loader/document_loader.h"
 #include "pdf/loader/url_loader.h"
-#include "pdf/loader/url_loader_wrapper_impl.h"
 #include "pdf/page_character_index.h"
 #include "pdf/pdf_accessibility_constants.h"
 #include "pdf/pdf_caret.h"
@@ -706,14 +705,6 @@ PDFiumEngine::~PDFiumEngine() {
   }
 }
 
-void PDFiumEngine::SetDocumentLoaderForTesting(
-    std::unique_ptr<DocumentLoader> loader) {
-  DCHECK(loader);
-  DCHECK(!doc_loader_);
-  doc_loader_ = std::move(loader);
-  doc_loader_set_for_testing_ = true;
-}
-
 // static
 FontMappingMode PDFiumEngine::GetFontMappingMode() {
   return g_font_mapping_mode;
@@ -833,39 +824,34 @@ void PDFiumEngine::Paint(const gfx::Rect& rect,
       leftover.Subtract(dirty_in_screen);
     }
 
-    if (pages_[index]->available()) {
-      std::optional<size_t> progressive_index = GetProgressiveIndex(index);
-      if (progressive_index.has_value()) {
-        CHECK_LT(progressive_index.value(), progressive_paints_.size());
-        if (progressive_paints_[progressive_index.value()].rect() !=
-            dirty_in_screen) {
-          // The PDFium code can only handle one progressive paint at a time, so
-          // queue this up. Previously we used to merge the rects when this
-          // happened, but it made scrolling up on complex PDFs very slow since
-          // there would be a damaged rect at the top (from scroll) and at the
-          // bottom (from toolbar).
-          pending.push_back(dirty_in_screen);
-          continue;
-        }
-      }
-
-      if (progressive_index.has_value()) {
-        progressive_paint_timeout_ = kMaxProgressivePaintTime;
-      } else {
-        progressive_index = StartPaint(index, dirty_in_screen);
-        progressive_paint_timeout_ = kMaxInitialProgressivePaintTime;
-      }
-
-      progressive_paints_[progressive_index.value()].set_painted(true);
-      if (ContinuePaint(progressive_index.value(), image_data)) {
-        FinishPaint(progressive_index.value(), image_data);
-        ready.push_back(dirty_in_screen);
-      } else {
+    std::optional<size_t> progressive_index = GetProgressiveIndex(index);
+    if (progressive_index.has_value()) {
+      CHECK_LT(progressive_index.value(), progressive_paints_.size());
+      if (progressive_paints_[progressive_index.value()].rect() !=
+          dirty_in_screen) {
+        // The PDFium code can only handle one progressive paint at a time, so
+        // queue this up. Previously we used to merge the rects when this
+        // happened, but it made scrolling up on complex PDFs very slow since
+        // there would be a damaged rect at the top (from scroll) and at the
+        // bottom (from toolbar).
         pending.push_back(dirty_in_screen);
+        continue;
       }
+    }
+
+    if (progressive_index.has_value()) {
+      progressive_paint_timeout_ = kMaxProgressivePaintTime;
     } else {
-      PaintUnavailablePage(index, dirty_in_screen, image_data);
+      progressive_index = StartPaint(index, dirty_in_screen);
+      progressive_paint_timeout_ = kMaxInitialProgressivePaintTime;
+    }
+
+    progressive_paints_[progressive_index.value()].set_painted(true);
+    if (ContinuePaint(progressive_index.value(), image_data)) {
+      FinishPaint(progressive_index.value(), image_data);
       ready.push_back(dirty_in_screen);
+    } else {
+      pending.push_back(dirty_in_screen);
     }
   }
 
@@ -888,26 +874,8 @@ void PDFiumEngine::PostPaint() {
 bool PDFiumEngine::HandleDocumentLoad(std::unique_ptr<UrlLoader> loader,
                                       const std::string& original_url) {
   password_tries_remaining_ = kMaxPasswordTries;
-  process_when_pending_request_complete_ =
-      base::FeatureList::IsEnabled(features::kPdfIncrementalLoading);
-
-  if (!doc_loader_set_for_testing_) {
-    doc_loader_ = std::make_unique<DocumentLoaderImpl>(this);
-    if (!doc_loader_->Init(
-            std::make_unique<URLLoaderWrapperImpl>(std::move(loader)),
-            original_url)) {
-      return false;
-    }
-  }
-  document_ = std::make_unique<PDFiumDocument>(doc_loader_.get());
-
-  // request initial data.
-  doc_loader_->RequestData(0, 1);
-  return true;
-}
-
-std::unique_ptr<URLLoaderWrapper> PDFiumEngine::CreateURLLoader() {
-  return std::make_unique<URLLoaderWrapperImpl>(client_->CreateUrlLoader());
+  doc_loader_ = std::make_unique<DocumentLoader>(this);
+  return doc_loader_->Init(std::move(loader), original_url);
 }
 
 std::vector<uint8_t> PDFiumEngine::GetSaveData() {
@@ -922,81 +890,26 @@ std::vector<uint8_t> PDFiumEngine::GetSaveData() {
   return output_file_write.TakeBuffer();
 }
 
-void PDFiumEngine::OnPendingRequestComplete() {
-  if (!process_when_pending_request_complete_) {
-    return;
-  }
-
-  if (!fpdf_availability()) {
-    document_->file_access().m_FileLen = doc_loader_->GetDocumentSize();
-    document_->CreateFPDFAvailability();
-
-    // Currently engine does not deal efficiently with some non-linearized
-    // files.
-    // See http://code.google.com/p/chromium/issues/detail?id=59400
-    // To improve user experience we download entire file for non-linearized
-    // PDF.
-    if (!IsLinearized()) {
-      // Wait complete document.
-      process_when_pending_request_complete_ = false;
-      document_->ResetFPDFAvailability();
-      return;
-    }
-  }
-
-  if (!doc()) {
-    LoadDocument();
-    return;
-  }
-
-  if (pages_.empty()) {
-    LoadBody();
-    return;
-  }
-
-  // LoadDocument() will result in `pending_pages_` being reset so there's no
-  // need to run the code below in that case.
-  bool update_pages = false;
-  std::vector<uint32_t> still_pending;
-  for (uint32_t pending_page : pending_pages_) {
-    if (CheckPageAvailable(pending_page, &still_pending)) {
-      update_pages = true;
-      if (IsPageVisible(pending_page)) {
-        client_->Invalidate(GetPageScreenRect(pending_page));
-      }
-    }
-  }
-  pending_pages_.swap(still_pending);
-  if (update_pages) {
-    DCHECK(!document_loaded_);
-    LoadPageInfo();
-  }
-}
-
 void PDFiumEngine::OnNewDataReceived() {
   client_->DocumentLoadProgress(doc_loader_->BytesReceived(),
                                 doc_loader_->GetDocumentSize());
 }
 
 void PDFiumEngine::OnDocumentComplete() {
-  if (doc()) {
-    return FinishLoadingDocument();
-  }
+  document_ = std::make_unique<PDFiumDocument>(doc_loader_->data());
 
-  document_->file_access().m_FileLen = doc_loader_->GetDocumentSize();
-  if (!fpdf_availability()) {
-    document_->CreateFPDFAvailability();
-    DCHECK(fpdf_availability());
+  bool needs_password = false;
+  if (TryLoadingDoc(std::string(), &needs_password)) {
+    DocumentOpened();
+  } else if (needs_password) {
+    GetPasswordAndLoad();
+  } else {
+    client_->DocumentLoadFailed();
   }
-  LoadDocument();
 }
 
 void PDFiumEngine::OnDocumentCanceled() {
-  if (visible_pages_.empty()) {
-    client_->DocumentLoadFailed();
-  } else {
-    OnDocumentComplete();
-  }
+  client_->DocumentLoadFailed();
 }
 
 void PDFiumEngine::ClearTextSelection() {
@@ -1118,8 +1031,6 @@ void PDFiumEngine::StartSelection(const PageCharacterIndex& index) {
 }
 
 void PDFiumEngine::FinishLoadingDocument() {
-  // Note that doc_loader_->IsDocumentComplete() may not be true here if
-  // called via `OnDocumentCanceled()`.
   DCHECK(doc());
 
   DCHECK(!document_pending_);
@@ -1131,31 +1042,10 @@ void PDFiumEngine::FinishLoadingDocument() {
 
   LoadBody();
 
-  FX_DOWNLOADHINTS& download_hints = document_->download_hints();
-  bool need_update = false;
-  for (size_t i = 0; i < pages_.size(); ++i) {
-    if (pages_[i]->available()) {
-      continue;
-    }
-
-    pages_[i]->MarkAvailable();
-    // We still need to call IsPageAvail() even if the whole document is
-    // already downloaded.
-    FPDFAvail_IsPageAvail(fpdf_availability(), i, &download_hints);
-    need_update = true;
-    if (IsPageVisible(i)) {
-      client_->Invalidate(GetPageScreenRect(i));
-    }
-  }
-
-  // Transition `document_loaded_` to true after finishing any calls to
-  // FPDFAvail_IsPageAvail(), since we no longer need to defer calls to this
-  // function from LoadPageInfo(). Note that LoadBody() calls LoadPageInfo()
-  // indirectly, so we cannot make this transition earlier.
   document_loaded_ = true;
 
-  if (need_update) {
-    LoadPageInfo();
+  for (uint32_t visible_page : visible_pages_) {
+    client_->Invalidate(GetPageScreenRect(visible_page));
   }
 
   LoadDocumentAttachmentInfoList();
@@ -1180,10 +1070,6 @@ void PDFiumEngine::FinishLoadingDocument() {
 
 void PDFiumEngine::UnsupportedFeature(const std::string& feature) {
   client_->DocumentHasUnsupportedFeature(feature);
-}
-
-FPDF_AVAIL PDFiumEngine::fpdf_availability() const {
-  return document_ ? document_->fpdf_availability() : nullptr;
 }
 
 FPDF_DOCUMENT PDFiumEngine::doc() const {
@@ -1469,7 +1355,12 @@ uint32_t PDFiumEngine::GetLoadedByteSize() {
 
 bool PDFiumEngine::ReadLoadedBytes(uint32_t offset,
                                    base::span<uint8_t> buffer) {
-  return doc_loader_->GetBlock(offset, buffer);
+  const base::span<const uint8_t> data = doc_loader_->data();
+  if (offset > data.size() || buffer.size() > data.size() - offset) {
+    return false;
+  }
+  buffer.copy_from(data.subspan(offset, buffer.size()));
+  return true;
 }
 
 void PDFiumEngine::SetFormSelectedText(FPDF_FORMHANDLE form_handle,
@@ -2205,16 +2096,14 @@ void PDFiumEngine::StartFind(const std::u16string& text, bool case_sensitive) {
 
   int current_page = next_page_to_search_;
 
-  if (pages_[current_page]->available()) {
-    SearchUsingICU(text, case_sensitive, first_search,
-                   char_to_start_searching_from, last_char_index_to_search_,
-                   current_page, last_page_to_search_,
-                   base::BindRepeating(&PDFiumEngine::AddFindResult,
-                                       weak_factory_.GetWeakPtr()));
+  SearchUsingICU(text, case_sensitive, first_search,
+                 char_to_start_searching_from, last_char_index_to_search_,
+                 current_page, last_page_to_search_,
+                 base::BindRepeating(&PDFiumEngine::AddFindResult,
+                                     weak_factory_.GetWeakPtr()));
 
-    if (!IsPageVisible(current_page)) {
-      pages_[current_page]->Unload();
-    }
+  if (!IsPageVisible(current_page)) {
+    pages_[current_page]->Unload();
   }
 
   if (next_page_to_search_ != last_page_to_search_ ||
@@ -2244,16 +2133,10 @@ void PDFiumEngine::StartFind(const std::u16string& text, bool case_sensitive) {
     return;
   }
 
-  // In unit tests, just call ContinueFind() directly for simplicity and reduce
-  // the need to use RunLoops.
-  if (doc_loader_set_for_testing_) {
-    ContinueFind(case_sensitive);
-  } else {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&PDFiumEngine::ContinueFind,
-                       find_weak_factory_.GetWeakPtr(), case_sensitive));
-  }
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE,
+      base::BindOnce(&PDFiumEngine::ContinueFind,
+                     find_weak_factory_.GetWeakPtr(), case_sensitive));
 }
 
 void PDFiumEngine::SearchUsingICU(const std::u16string& term,
@@ -2951,45 +2834,9 @@ gfx::Size PDFiumEngine::plugin_size() const {
   return gfx::Size();
 }
 
-void PDFiumEngine::LoadDocument() {
-  // Check if the document is ready for loading. If it isn't just bail for now,
-  // we will call LoadDocument() again later.
-  if (!doc() && !doc_loader_->IsDocumentComplete()) {
-    FX_DOWNLOADHINTS& download_hints = document_->download_hints();
-    if (!FPDFAvail_IsDocAvail(fpdf_availability(), &download_hints)) {
-      return;
-    }
-  }
-
-  // If we're in the middle of getting a password, just return. We will retry
-  // loading the document after we get the password anyway.
-  if (getting_password_) {
-    return;
-  }
-
-  bool needs_password = false;
-  if (TryLoadingDoc(std::string(), &needs_password)) {
-    ContinueLoadingDocument(std::string());
-    return;
-  }
-  if (needs_password) {
-    GetPasswordAndLoad();
-  } else {
-    client_->DocumentLoadFailed();
-  }
-}
-
 bool PDFiumEngine::TryLoadingDoc(const std::string& password,
                                  bool* needs_password) {
-  *needs_password = false;
-  if (doc()) {
-    // This is probably not necessary, because it should have already been
-    // called below in the `doc_` initialization path. However, the previous
-    // call may have failed, so call it again for good measure.
-    FX_DOWNLOADHINTS& download_hints = document_->download_hints();
-    FPDFAvail_IsDocAvail(fpdf_availability(), &download_hints);
-    return true;
-  }
+  DCHECK(!doc());
 
   if (!password.empty()) {
     password_tries_remaining_--;
@@ -3000,22 +2847,11 @@ bool PDFiumEngine::TryLoadingDoc(const std::string& password,
     document_->LoadDocument(password);
   }
 
-  if (!doc()) {
-    if (FPDF_GetLastError() == FPDF_ERR_PASSWORD) {
-      *needs_password = true;
-    }
-    return false;
-  }
-
-  // Always call FPDFAvail_IsDocAvail() so PDFium initializes internal data
-  // structures.
-  FX_DOWNLOADHINTS& download_hints = document_->download_hints();
-  FPDFAvail_IsDocAvail(fpdf_availability(), &download_hints);
-  return true;
+  *needs_password = !doc() && FPDF_GetLastError() == FPDF_ERR_PASSWORD;
+  return !!doc();
 }
 
 void PDFiumEngine::GetPasswordAndLoad() {
-  getting_password_ = true;
   DCHECK(!doc());
   DCHECK_EQ(static_cast<unsigned long>(FPDF_ERR_PASSWORD), FPDF_GetLastError());
   client_->GetDocumentPassword(base::BindOnce(
@@ -3023,7 +2859,6 @@ void PDFiumEngine::GetPasswordAndLoad() {
 }
 
 void PDFiumEngine::OnGetPasswordComplete(const std::string& password) {
-  getting_password_ = false;
   ContinueLoadingDocument(password);
 }
 
@@ -3041,6 +2876,10 @@ void PDFiumEngine::ContinueLoadingDocument(const std::string& password) {
     return;
   }
 
+  DocumentOpened();
+}
+
+void PDFiumEngine::DocumentOpened() {
   if (FPDFDoc_GetPageMode(doc()) == PAGEMODE_USEOUTLINES) {
     client_->DocumentHasUnsupportedFeature("Bookmarks");
   }
@@ -3048,10 +2887,7 @@ void PDFiumEngine::ContinueLoadingDocument(const std::string& password) {
   permissions_ = std::make_unique<PDFiumPermissions>(doc());
 
   LoadBody();
-
-  if (doc_loader_->IsDocumentComplete()) {
-    FinishLoadingDocument();
-  }
+  FinishLoadingDocument();
 }
 
 void PDFiumEngine::LoadPageInfo() {
@@ -3097,54 +2933,25 @@ void PDFiumEngine::UpdateDocumentLayout(DocumentLayout* layout) {
 std::vector<gfx::Size> PDFiumEngine::LoadPageSizes(
     const DocumentLayout::Options& layout_options) {
   std::vector<gfx::Size> page_sizes;
-  if (!doc_loader_) {
+  if (!doc()) {
     return page_sizes;
   }
   if (pages_.empty() && document_loaded_) {
     return page_sizes;
   }
 
-  pending_pages_.clear();
-  size_t new_page_count = FPDF_GetPageCount(doc());
+  const size_t new_page_count = FPDF_GetPageCount(doc());
 
-  const bool doc_complete = doc_loader_->IsDocumentComplete();
-  const bool is_linear = IsLinearized();
+  page_sizes.reserve(new_page_count);
   for (size_t i = 0; i < new_page_count; ++i) {
-    // Get page availability. If `document_loaded_` == true and the page is not
-    // new, then the page has been constructed already. Get page availability
-    // flag from already existing PDFiumPage object. If `document_loaded_` ==
-    // false or the page is new, then the page may not be fully loaded yet.
-    bool page_available;
-    if (document_loaded_ && i < pages_.size()) {
-      page_available = pages_[i]->available();
-    } else if (is_linear) {
-      FX_DOWNLOADHINTS& download_hints = document_->download_hints();
-      int linear_page_avail =
-          FPDFAvail_IsPageAvail(fpdf_availability(), i, &download_hints);
-      page_available = linear_page_avail == PDF_DATA_AVAIL;
-    } else {
-      page_available = doc_complete;
-    }
-
     // TODO(crbug.com/40652841): It'd be better if page size were independent of
     // layout options, and handled in the layout code.
-    gfx::Size size = page_available ? GetPageSizeForLayout(i, layout_options)
-                                    : default_page_size_;
-    page_sizes.push_back(size +
+    page_sizes.push_back(GetPageSizeForLayout(i, layout_options) +
                          GetInsets(layout_options, i, new_page_count).size());
   }
 
-  // Add new pages. If `document_loaded_` == false, do not mark page as
-  // available even if `doc_complete` is true because FPDFAvail_IsPageAvail()
-  // still has to be called for this page, which will be done in
-  // FinishLoadingDocument().
   for (size_t i = pages_.size(); i < new_page_count; ++i) {
-    auto page = std::make_unique<PDFiumPage>(this, i);
-    if (document_loaded_ &&
-        FPDFAvail_IsPageAvail(fpdf_availability(), i, nullptr)) {
-      page->MarkAvailable();
-    }
-    pages_.push_back(std::move(page));
+    pages_.push_back(std::make_unique<PDFiumPage>(this, i));
   }
 
   // Remove pages that do not exist anymore.
@@ -3161,28 +2968,8 @@ std::vector<gfx::Size> PDFiumEngine::LoadPageSizes(
 
 void PDFiumEngine::LoadBody() {
   DCHECK(doc());
-  if (doc_loader_->IsDocumentComplete()) {
-    LoadForm();
-  } else if (IsLinearized() && FPDF_GetPageCount(doc()) == 1) {
-    // If we have only one page we should load form first, because it may be an
-    // XFA document. And after loading form the page count and its contents may
-    // be changed.
-    LoadForm();
-    if (document_->form_status() == PDF_FORM_NOTAVAIL) {
-      return;
-    }
-  }
-  LoadPages();
-}
-
-void PDFiumEngine::LoadPages() {
+  LoadForm();
   if (pages_.empty()) {
-    if (!doc_loader_->IsDocumentComplete()) {
-      // Check if the first page is available.  In a linearized PDF, that is not
-      // always page 0.  Doing this gives us the default page size, since when
-      // the document is available, the first page is available as well.
-      CheckPageAvailable(FPDFAvail_GetFirstPageNum(doc()), &pending_pages_);
-    }
     DCHECK(!document_loaded_);
     LoadPageInfo();
   }
@@ -3194,33 +2981,24 @@ void PDFiumEngine::LoadForm() {
   }
 
   DCHECK(doc());
-  document_->SetFormStatus();
-  if (document_->form_status() != PDF_FORM_NOTAVAIL ||
-      doc_loader_->IsDocumentComplete()) {
-    {
-      ScopedUnsupportedFeature scoped_unsupported_feature(this);
-      document_->InitializeForm(&form_filler_);
-    }
-
-    if (form_filler_.script_option() ==
-        PDFiumFormFiller::ScriptOption::kJavaScriptAndXFA) {
-      FPDF_LoadXFA(doc());
-    }
-    FPDF_SetFormFieldHighlightColor(form(), FPDF_FORMFIELD_UNKNOWN,
-                                    kFormHighlightColor);
-    SetFormHighlight(true);
-
-    static constexpr FPDF_ANNOTATION_SUBTYPE kFocusableAnnotSubtypes[] = {
-        FPDF_ANNOT_LINK, FPDF_ANNOT_HIGHLIGHT, FPDF_ANNOT_WIDGET};
-    FPDF_BOOL ret = FPDFAnnot_SetFocusableSubtypes(
-        form(), kFocusableAnnotSubtypes, std::size(kFocusableAnnotSubtypes));
-    DCHECK(ret);
+  {
+    ScopedUnsupportedFeature scoped_unsupported_feature(this);
+    document_->InitializeForm(&form_filler_);
   }
-}
 
-bool PDFiumEngine::IsLinearized() {
-  DCHECK(fpdf_availability());
-  return FPDFAvail_IsLinearized(fpdf_availability()) == PDF_LINEARIZED;
+  if (form_filler_.script_option() ==
+      PDFiumFormFiller::ScriptOption::kJavaScriptAndXFA) {
+    FPDF_LoadXFA(doc());
+  }
+  FPDF_SetFormFieldHighlightColor(form(), FPDF_FORMFIELD_UNKNOWN,
+                                  kFormHighlightColor);
+  SetFormHighlight(true);
+
+  static constexpr FPDF_ANNOTATION_SUBTYPE kFocusableAnnotSubtypes[] = {
+      FPDF_ANNOT_LINK, FPDF_ANNOT_HIGHLIGHT, FPDF_ANNOT_WIDGET};
+  FPDF_BOOL ret = FPDFAnnot_SetFocusableSubtypes(
+      form(), kFocusableAnnotSubtypes, std::size(kFocusableAnnotSubtypes));
+  DCHECK(ret);
 }
 
 void PDFiumEngine::CalculateVisiblePages() {
@@ -3228,19 +3006,10 @@ void PDFiumEngine::CalculateVisiblePages() {
     return;
   }
 
-  // Early return if the PDF isn't being loaded or if we don't have the document
-  // info yet. The latter is important because otherwise as the PDF is being
-  // initialized by the renderer there could be races that call this method
-  // before we get the initial network responses. The document loader depends on
-  // the list of pending requests to be valid for progressive loading to
-  // function.
-  if (!doc_loader_ || pages_.empty()) {
+  // The document may still be loading.
+  if (pages_.empty()) {
     return;
   }
-  // Clear pending requests queue, since it may contain requests to the pages
-  // that are already invisible (after scrolling for example).
-  pending_pages_.clear();
-  doc_loader_->ClearPendingRequests();
 
   visible_pages_.clear();
   gfx::Rect visible_rect(plugin_size());
@@ -3251,7 +3020,6 @@ void PDFiumEngine::CalculateVisiblePages() {
     // outside page area.
     if (visible_rect.Intersects(GetPageScreenRect(i))) {
       visible_pages_.push_back(i);
-      CheckPageAvailable(i, &pending_pages_);
     } else {
       // Need to unload pages when we're not using them, since some PDFs use a
       // lot of memory.  See http://crbug.com/48791
@@ -3292,34 +3060,6 @@ void PDFiumEngine::ScrollToPage(int page) {
 
   in_flight_visible_page_ = page;
   client_->ScrollToPage(page);
-}
-
-bool PDFiumEngine::CheckPageAvailable(uint32_t index,
-                                      std::vector<uint32_t>* pending) {
-  if (!doc()) {
-    return false;
-  }
-
-  const size_t num_pages = pages_.size();
-  if (index < num_pages && pages_[index]->available()) {
-    return true;
-  }
-
-  FX_DOWNLOADHINTS& download_hints = document_->download_hints();
-  if (!FPDFAvail_IsPageAvail(fpdf_availability(), index, &download_hints)) {
-    if (!std::ranges::contains(*pending, index)) {
-      pending->push_back(index);
-    }
-    return false;
-  }
-
-  if (index < num_pages) {
-    pages_[index]->MarkAvailable();
-  }
-  if (default_page_size_.IsEmpty()) {
-    default_page_size_ = GetPageSize(index);
-  }
-  return true;
 }
 
 gfx::Size PDFiumEngine::GetPageSize(int index) {
@@ -3639,21 +3379,6 @@ void PDFiumEngine::DrawSelections(size_t progressive_index,
     Highlight(region.value(), visible_selection, kHighlightColor,
               highlighted_rects);
   }
-}
-
-void PDFiumEngine::PaintUnavailablePage(int page_index,
-                                        const gfx::Rect& dirty,
-                                        SkBitmap& image_data) {
-  const gfx::Rect pdfium_rect = GetPDFiumRect(page_index, dirty);
-  ScopedFPDFBitmap bitmap(CreateBitmap(dirty, /*has_alpha=*/false, image_data));
-  FPDFBitmap_FillRect(bitmap.get(), pdfium_rect.x(), pdfium_rect.y(),
-                      pdfium_rect.width(), pdfium_rect.height(),
-                      kPendingPageColor);
-
-  gfx::Rect loading_text_in_screen(
-      pages_[page_index]->rect().width() / 2,
-      pages_[page_index]->rect().y() + kLoadingTextVerticalOffset, 0, 0);
-  loading_text_in_screen = GetScreenRect(loading_text_in_screen);
 }
 
 std::optional<size_t> PDFiumEngine::GetProgressiveIndex(
@@ -4589,7 +4314,7 @@ void PDFiumEngine::LoadDocumentMetadata() {
       doc(),
       /*size_bytes=*/GetLoadedByteSize(),
       /*page_count=*/pages_.size(),
-      /*linearized=*/IsLinearized(),
+      /*linearized=*/document_->IsLinearized(),
       /*has_attachments=*/!doc_attachment_info_list_.empty());
 }
 
@@ -4752,7 +4477,6 @@ bool PDFiumEngine::IsPageScheduledForSearchify(int page_index) const {
 
 void PDFiumEngine::ScheduleSearchifyIfNeeded(PDFiumPage* page) {
   CHECK(page);
-  CHECK(page->available());
 
   if (page->IsPageSearchified()) {
     return;
