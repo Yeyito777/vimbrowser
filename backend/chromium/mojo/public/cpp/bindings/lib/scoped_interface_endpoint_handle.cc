@@ -5,11 +5,14 @@
 #include "mojo/public/cpp/bindings/scoped_interface_endpoint_handle.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "base/check.h"
 #include "base/functional/bind.h"
+#include "base/no_destructor.h"
 #include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
 #include "mojo/public/cpp/bindings/associated_group_controller.h"
@@ -299,6 +302,8 @@ void ScopedInterfaceEndpointHandle::CreatePairPendingAssociation(
     ScopedInterfaceEndpointHandle* handle1) {
   ScopedInterfaceEndpointHandle result0;
   ScopedInterfaceEndpointHandle result1;
+  result0.state_ = base::MakeRefCounted<State>();
+  result1.state_ = base::MakeRefCounted<State>();
   result0.state_->InitPendingState(result1.state_);
   result1.state_->InitPendingState(result0.state_);
 
@@ -306,17 +311,13 @@ void ScopedInterfaceEndpointHandle::CreatePairPendingAssociation(
   *handle1 = std::move(result1);
 }
 
-ScopedInterfaceEndpointHandle::ScopedInterfaceEndpointHandle()
-    : state_(base::MakeRefCounted<State>()) {}
+ScopedInterfaceEndpointHandle::ScopedInterfaceEndpointHandle() = default;
 
 ScopedInterfaceEndpointHandle::ScopedInterfaceEndpointHandle(
-    ScopedInterfaceEndpointHandle&& other)
-    : state_(base::MakeRefCounted<State>()) {
-  state_.swap(other.state_);
-}
+    ScopedInterfaceEndpointHandle&& other) = default;
 
 ScopedInterfaceEndpointHandle::~ScopedInterfaceEndpointHandle() {
-  state_->Close(std::nullopt);
+  reset();
 }
 
 ScopedInterfaceEndpointHandle& ScopedInterfaceEndpointHandle::operator=(
@@ -327,30 +328,33 @@ ScopedInterfaceEndpointHandle& ScopedInterfaceEndpointHandle::operator=(
 }
 
 bool ScopedInterfaceEndpointHandle::is_valid() const {
-  return state_->is_valid();
+  return state_ && state_->is_valid();
 }
 
 bool ScopedInterfaceEndpointHandle::pending_association() const {
-  return state_->pending_association();
+  return state_ && state_->pending_association();
 }
 
 InterfaceId ScopedInterfaceEndpointHandle::id() const {
-  return state_->id();
+  return state_ ? state_->id() : kInvalidInterfaceId;
 }
 
 AssociatedGroupController* ScopedInterfaceEndpointHandle::group_controller()
     const {
-  return state_->group_controller();
+  return state_ ? state_->group_controller() : nullptr;
 }
 
 const std::optional<DisconnectReason>&
 ScopedInterfaceEndpointHandle::disconnect_reason() const {
-  return state_->disconnect_reason();
+  static const base::NoDestructor<std::optional<DisconnectReason>> kNoReason;
+  return state_ ? state_->disconnect_reason() : *kNoReason;
 }
 
 void ScopedInterfaceEndpointHandle::SetAssociationEventHandler(
     AssociationEventCallback handler) {
-  state_->SetAssociationEventHandler(std::move(handler));
+  if (state_) {
+    state_->SetAssociationEventHandler(std::move(handler));
+  }
 }
 
 void ScopedInterfaceEndpointHandle::reset() {
@@ -373,18 +377,26 @@ ScopedInterfaceEndpointHandle::ScopedInterfaceEndpointHandle(
 bool ScopedInterfaceEndpointHandle::NotifyAssociation(
     InterfaceId id,
     scoped_refptr<AssociatedGroupController> peer_group_controller) {
-  return state_->NotifyAssociation(id, peer_group_controller);
+  DCHECK(state_);
+  return state_->NotifyAssociation(id, std::move(peer_group_controller));
 }
 
 void ScopedInterfaceEndpointHandle::ResetInternal(
     const std::optional<DisconnectReason>& reason) {
-  auto new_state = base::MakeRefCounted<State>();
-  state_->Close(reason);
-  state_.swap(new_state);
+  // Closing may run the peer's association handler. Leave this handle invalid
+  // first, so that the handler can safely use or replace it.
+  if (scoped_refptr<State> state = std::move(state_)) {
+    state->Close(reason);
+  }
 }
 
 base::RepeatingCallback<AssociatedGroupController*()>
 ScopedInterfaceEndpointHandle::CreateGroupControllerGetter() const {
+  // An invalid handle never gets a group controller.
+  if (!state_) {
+    return base::BindRepeating(
+        []() -> AssociatedGroupController* { return nullptr; });
+  }
   // We allow this callback to be run on any sequence. If this handle is created
   // in non-pending state, we don't have a lock but it should still be safe
   // because the group controller never changes.
