@@ -1360,9 +1360,6 @@ class CONTENT_EXPORT NavigationRequest
     return std::move(web_ui_);
   }
 
-  bool shared_storage_writable_eligible() const {
-    return shared_storage_writable_eligible_;
-  }
 
   enum ErrorPageProcess {
     kNotErrorPage,
@@ -3238,16 +3235,6 @@ class CONTENT_EXPORT NavigationRequest
   // ?1" header, and several response headers will be intercepted. See
   // content/browser/interest_group/ad_auction_headers_util.h for more details.
   bool ad_auction_headers_eligible_ = false;
-
-  // Whether or not the original request (without considering redirects or
-  // permissions policy) opted-in to write to shared storage from response
-  // headers. See https://github.com/WICG/shared-storage#from-response-headers
-  bool shared_storage_writable_opted_in_ = false;
-
-  // Whether or not the current request is eligible to shared storage from
-  // response headers. See
-  // https://github.com/WICG/shared-storage#from-response-headers
-  bool shared_storage_writable_eligible_ = false;
 
   // A WeakPtr for the BindContext associated with the browser routing loader
   // factory for the committing document. This will be set in

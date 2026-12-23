@@ -125,7 +125,6 @@
 #include "services/network/network_service_network_delegate.h"
 #include "services/network/network_service_proxy_delegate.h"
 #include "services/network/oblivious_http_request_handler.h"
-#include "services/network/pervasive_resources/shared_resource_checker.h"
 #include "services/network/prefetch_cache.h"
 #include "services/network/prefetch_matching_url_loader_factory.h"
 #include "services/network/prefetch_url_loader_client.h"
@@ -716,9 +715,6 @@ NetworkContext::NetworkContext(
       base::BindRepeating(&NetworkContext::OnCookieManagerSettingsChanged,
                           weak_factory_.GetWeakPtr()));
 
-  shared_resource_checker_ = std::make_unique<SharedResourceChecker>(
-      cookie_manager_->cookie_settings());
-
   network_service_->RegisterNetworkContext(this);
 
   // Only register for destruction if |this| will be wholly lifetime-managed
@@ -809,9 +805,6 @@ NetworkContext::NetworkContext(
            net::handles::kInvalidNetworkHandle)),
       prefetch_cache_(prefetch_enabled_ ? std::make_unique<PrefetchCache>()
                                         : nullptr) {
-
-  shared_resource_checker_ = std::make_unique<SharedResourceChecker>(
-      cookie_manager_->cookie_settings());
 
   // May be nullptr in tests.
   if (network_service_) {
@@ -1351,19 +1344,6 @@ void NetworkContext::ComputeHttpCacheSize(
       url_request_context_, start_time, end_time,
       base::BindOnce(&NetworkContext::OnHttpCacheSizeComputed,
                      base::Unretained(this), std::move(callback))));
-}
-
-void NetworkContext::NotifyBrowserIdle() {
-  net::HttpCache* htp_cache =
-      url_request_context_->http_transaction_factory()->GetCache();
-  if (!htp_cache) {
-    return;
-  }
-  disk_cache::Backend* backend = htp_cache->GetCurrentBackend();
-  if (!backend) {
-    return;
-  }
-  backend->OnBrowserIdle();
 }
 
 void NetworkContext::ClearCorsPreflightCache(

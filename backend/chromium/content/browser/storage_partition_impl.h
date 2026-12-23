@@ -22,7 +22,6 @@
 #include "base/observer_list.h"
 #include "base/scoped_observation.h"
 #include "base/unguessable_token.h"
-#include "components/performance_manager/scenario_api/performance_scenario_observer.h"
 #include "components/services/storage/privileged/mojom/indexed_db_client_state_checker.mojom.h"
 #include "components/services/storage/public/mojom/storage_service.mojom-forward.h"
 #include "content/browser/background_sync/background_sync_context_impl.h"
@@ -113,8 +112,7 @@ class CONTENT_EXPORT StoragePartitionImpl
     : public StoragePartition,
       public blink::mojom::DomStorage,
       public network::mojom::NetworkContextClient,
-      public network::mojom::URLLoaderNetworkServiceObserver,
-      public performance_scenarios::MatchingScenarioObserver {
+      public network::mojom::URLLoaderNetworkServiceObserver {
  public:
   StoragePartitionImpl(const StoragePartitionImpl&) = delete;
   StoragePartitionImpl& operator=(const StoragePartitionImpl&) = delete;
@@ -356,19 +354,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   void OnDataUseUpdate(int32_t network_traffic_annotation_id_hash,
                        base::ByteSize recv_bytes,
                        base::ByteSize sent_bytes) override;
-  void OnSharedStorageHeaderReceived(
-      const url::Origin& request_origin,
-      std::vector<network::mojom::SharedStorageModifierMethodWithOptionsPtr>
-          methods_with_options,
-      const std::optional<std::string>& with_lock,
-      OnSharedStorageHeaderReceivedCallback callback) override;
-  void OnAdAuctionEventRecordHeaderReceived(
-      network::AdAuctionEventRecord event_record,
-      const std::optional<url::Origin>& top_frame_origin) override;
-
-  // performance_scenarios::MatchingScenarioObserver overrides:
-  void OnScenarioMatchChanged(performance_scenarios::ScenarioScope scope,
-                              bool matches_pattern) override;
 
   // Can return nullptr while `this` is being destroyed.
   BrowserContext* browser_context() const;
@@ -923,12 +908,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   // for the particular partition.
   absl::flat_hash_map<blink::StorageKey, base::UnguessableToken>
       partition_uuid_per_storage_key_;
-
-  // Used to observe idle scenario.
-  base::ScopedObservation<
-      performance_scenarios::PerformanceScenarioObserverList,
-      performance_scenarios::MatchingScenarioObserver>
-      performance_scenario_observation_{this};
 
   base::WeakPtrFactory<StoragePartitionImpl> weak_factory_{this};
 };

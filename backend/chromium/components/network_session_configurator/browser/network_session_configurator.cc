@@ -26,7 +26,6 @@
 #include "components/variations/variations_switches.h"
 #include "net/base/features.h"
 #include "net/disk_cache/backend_experiment.h"
-#include "net/disk_cache/buildflags.h"
 #include "net/http/http_network_session.h"
 #include "net/http/http_stream_factory.h"
 #include "net/quic/quic_context.h"
@@ -855,11 +854,6 @@ net::URLRequestContextBuilder::HttpCacheParams::Type ChooseCacheType() {
         return net::URLRequestContextBuilder::HttpCacheParams::DISK_SIMPLE;
       case net::features::DiskCacheBackend::kBlockfile:
         return net::URLRequestContextBuilder::HttpCacheParams::DISK_BLOCKFILE;
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-      case net::features::DiskCacheBackend::kSql:
-        return net::URLRequestContextBuilder::HttpCacheParams::
-            DISK_EXPERIMENTAL_SQL;
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
     }
   }
   return disk_cache::IsSimpleBackendEnabledByDefaultPlatform()

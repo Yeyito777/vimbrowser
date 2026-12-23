@@ -2130,15 +2130,11 @@ const FeatureEntry::FeatureParam
 const FeatureEntry::FeatureParam
     kDiskCacheBackendExperimentVariations_Blockfile[] = {
         {"backend", "blockfile"}};
-const FeatureEntry::FeatureParam kDiskCacheBackendExperimentVariations_Sql[] = {
-    {"backend", "sql"}};
 
 const FeatureEntry::FeatureVariation kDiskCacheBackendExperimentVariations[] = {
     {"default backend", kDiskCacheBackendExperimentVariations_Default, nullptr},
     {"simple backend", kDiskCacheBackendExperimentVariations_Simple, nullptr},
     {"blockfile backend", kDiskCacheBackendExperimentVariations_Blockfile,
-     nullptr},
-    {"experimental sql backend", kDiskCacheBackendExperimentVariations_Sql,
      nullptr}};
 
 const FeatureEntry::FeatureParam

@@ -802,7 +802,6 @@ std::string HttpCache::GenerateCacheKey(
     int64_t upload_data_identifier,
     bool is_subframe_document_resource,
     bool is_mainframe_navigation,
-    bool is_shared_resource,
     std::optional<url::Origin> initiator,
     bool include_url) {
   // The first character of the key may vary depending on whether or not sending
@@ -815,7 +814,7 @@ std::string HttpCache::GenerateCacheKey(
                                   : '1';
 
   std::string isolation_key;
-  if (!is_shared_resource && IsSplitCacheEnabled()) {
+  if (IsSplitCacheEnabled()) {
     // Prepend the key with |kDoubleKeyPrefix| = "_dk_" to mark it as
     // double-keyed (and makes it an invalid url so that it doesn't get
     // confused with a single-keyed entry). Separate the origin and url
@@ -878,8 +877,7 @@ std::optional<std::string> HttpCache::GenerateCacheKeyInternal(
   return GenerateCacheKey(
       request.url, request.load_flags, request.network_isolation_key,
       upload_data_identifier, request.is_subframe_document_resource,
-      request.is_main_frame_navigation, request.is_shared_resource,
-      request.initiator, include_url);
+      request.is_main_frame_navigation, request.initiator, include_url);
 }
 
 // static

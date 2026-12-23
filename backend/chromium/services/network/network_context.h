@@ -132,7 +132,6 @@ class SCTAuditingHandler;
 class SQLiteTrustTokenPersister;
 class SessionCleanupCookieStore;
 class SharedDictionaryManager;
-class SharedResourceChecker;
 class WebSocketFactory;
 class WebTransport;
 class DeviceBoundSessionManager;
@@ -279,7 +278,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void ComputeHttpCacheSize(base::Time start_time,
                             base::Time end_time,
                             ComputeHttpCacheSizeCallback callback) override;
-  void NotifyBrowserIdle() override;
   void NotifyExternalCacheHit(const GURL& url,
                               const std::string& http_method,
                               const net::NetworkIsolationKey& key,
@@ -664,10 +662,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 
   SharedDictionaryManager* GetSharedDictionaryManager() {
     return shared_dictionary_manager_.get();
-  }
-
-  SharedResourceChecker* GetSharedResourceChecker() {
-    return shared_resource_checker_.get();
   }
 
   // Returns the current same-origin-policy exceptions.  For more details see
@@ -1063,14 +1057,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 
   // Manager for device bound sessions.
   std::unique_ptr<DeviceBoundSessionManager> device_bound_session_manager_;
-
-  // Used only when network::features::kCacheSharingForPervasiveResources is
-  // enabled to determine if a given request is for a well-known
-  // pervasive resource.
-  // See https://chromestatus.com/feature/5202380930678784
-  // This needs to be ordered after cookie_manager_ as it maintains a reference
-  // to the cookie settings object from cookie_manager_.
-  std::unique_ptr<SharedResourceChecker> shared_resource_checker_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 
