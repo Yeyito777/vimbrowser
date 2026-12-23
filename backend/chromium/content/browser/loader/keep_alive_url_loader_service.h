@@ -81,21 +81,9 @@ class CONTENT_EXPORT KeepAliveURLLoaderService {
     void OnBeforeKeepAliveURLLoaderCreated(
         const network::ResourceRequest& resource_request);
 
-    // Updates `factory` using the given `new_factory`.
-    //
-    // Only called either
-    // (1) when DevTools tries to intercept every URLLoaderFactory
-    // (2) after network service crashes
-    //
-    // The default subresources loading, including non-keepalive fetch requests,
-    // don't go through browser. Hence, their intercepted URLLoaderFactory are
-    // updated via SubresourceLoaderUpdater::UpdateSubresourceLoaderFactories().
-    // On the other hand, calling this method can update the fetch keepalive
-    // factory directly in-browser.
-    void UpdateFactory(
-        scoped_refptr<network::SharedURLLoaderFactory> new_factory);
-
-    // The factory to use for the requests initiated from this context.
+    // The factory to use for the requests initiated from this context. The
+    // document's RenderFrameHostImpl updates it in place when DevTools or the
+    // embedder starts or stops intercepting, or the network service crashes.
     scoped_refptr<network::SharedURLLoaderFactory> factory;
 
     // Upon NavigationRequest::DidCommitNavigation(), `weak_document_ptr` will

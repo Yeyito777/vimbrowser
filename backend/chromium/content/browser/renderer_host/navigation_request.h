@@ -1174,16 +1174,26 @@ class CONTENT_EXPORT NavigationRequest
     same_document_metrics_token_ = token;
   }
 
+  const scoped_refptr<blink::URLLoaderFactoryBundle>&
+  subresource_proxying_factory_bundle() const {
+    return subresource_proxying_factory_bundle_;
+  }
+
+  void set_subresource_proxying_factory_bundle(
+      scoped_refptr<blink::URLLoaderFactoryBundle> bundle) {
+    subresource_proxying_factory_bundle_ = std::move(bundle);
+  }
+
+  base::WeakPtr<SubresourceProxyingURLLoaderService::BindContext>
+  subresource_proxying_url_loader_service_bind_context() const {
+    return subresource_proxying_url_loader_service_bind_context_;
+  }
+
   void set_subresource_proxying_url_loader_service_bind_context(
       base::WeakPtr<SubresourceProxyingURLLoaderService::BindContext>
           bind_context) {
     DCHECK(!subresource_proxying_url_loader_service_bind_context_);
     subresource_proxying_url_loader_service_bind_context_ = bind_context;
-  }
-
-  base::WeakPtr<KeepAliveURLLoaderService::FactoryContext>
-  keep_alive_url_loader_factory_context() {
-    return keep_alive_url_loader_factory_context_;
   }
 
   void set_keep_alive_url_loader_factory_context(
@@ -2596,9 +2606,10 @@ class CONTENT_EXPORT NavigationRequest
   const scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory_;
 
   // A bundle of URLLoaderFactory to facilitate loading subresources.
-  // It is shared between prefetch, topics, keep-alive, and fetchLater.
-  scoped_refptr<network::SharedURLLoaderFactory>
-      subresource_proxying_factory_bundle_ = nullptr;
+  // It is shared between prefetch, topics, keep-alive, and fetchLater, and
+  // moves to the document when it commits.
+  scoped_refptr<blink::URLLoaderFactoryBundle>
+      subresource_proxying_factory_bundle_;
 
   NavigationState state_ = NOT_STARTED;
   bool is_navigation_started_ = false;

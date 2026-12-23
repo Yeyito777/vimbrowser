@@ -18,7 +18,7 @@
 #include "base/supports_user_data.h"
 #include "base/types/pass_key.h"
 #include "base/unguessable_token.h"
-#include "content/browser/loader/keep_alive_url_loader_service.h"
+#include "content/browser/loader/subresource_proxying_url_loader_service.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/confidence_level.mojom.h"
@@ -161,19 +161,19 @@ class DocumentAssociatedData : public base::SupportsUserData {
     confidence_level_ = confidence_level;
   }
 
-  // fetch keepalive handing:
-  //
-  // Contains the weak pointer to the FactoryContext of the in-browser
-  // URLLoaderFactory implementation used by this document.
-  base::WeakPtr<KeepAliveURLLoaderService::FactoryContext>
-  keep_alive_url_loader_factory_context() const {
-    return keep_alive_url_loader_factory_context_;
+  // The factories behind this document's prefetch, topics, keepalive and
+  // fetchLater requests, which all go through the browser process.
+  using ProxyingContext = SubresourceProxyingURLLoaderService::BindContext;
+  blink::URLLoaderFactoryBundle* proxying_factories() const {
+    return proxying_factories_.get();
   }
-  void set_keep_alive_url_loader_factory_context(
-      base::WeakPtr<KeepAliveURLLoaderService::FactoryContext>
-          factory_context) {
-    DCHECK(!keep_alive_url_loader_factory_context_);
-    keep_alive_url_loader_factory_context_ = factory_context;
+  ProxyingContext* proxying_context() const { return proxying_context_.get(); }
+  void set_proxying_factories(
+      scoped_refptr<blink::URLLoaderFactoryBundle> factories,
+      base::WeakPtr<ProxyingContext> context) {
+    DCHECK(!proxying_factories_);
+    proxying_factories_ = std::move(factories);
+    proxying_context_ = std::move(context);
   }
 
   // Produces weak pointers to the hosting RenderFrameHostImpl. This is
@@ -226,8 +226,8 @@ class DocumentAssociatedData : public base::SupportsUserData {
   std::optional<base::UnguessableToken> network_restrictions_id_;
   blink::mojom::ConfidenceLevel confidence_level_ =
       blink::mojom::ConfidenceLevel::kHigh;
-  base::WeakPtr<KeepAliveURLLoaderService::FactoryContext>
-      keep_alive_url_loader_factory_context_;
+  scoped_refptr<blink::URLLoaderFactoryBundle> proxying_factories_;
+  base::WeakPtr<ProxyingContext> proxying_context_;
   // The callback queue for post-prerendering activation.
   base::queue<base::OnceClosure> post_prerendering_activation_callbacks_;
   // The base set of overrides used by this document. This may be

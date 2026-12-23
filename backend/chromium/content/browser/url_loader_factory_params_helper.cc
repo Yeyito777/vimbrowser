@@ -248,7 +248,7 @@ URLLoaderFactoryParamsHelper::CreateForPrefetch(
   // each separate request (rather than forcing the client to use the key
   // specified in URLLoaderFactoryParams).
   const url::Origin& frame_origin = frame->GetLastCommittedOrigin();
-  return CreateParams(
+  auto params = CreateParams(
       frame->GetProcess(),
       frame_origin,  // origin
       frame_origin,  // request_initiator_origin_lock
@@ -273,6 +273,9 @@ URLLoaderFactoryParamsHelper::CreateForPrefetch(
       /*require_cross_site_request_for_cookies=*/false,
       /*is_for_service_worker=*/false,
       /*TODO(crbug.com/447954811): network_restrictions_id*/ std::nullopt);
+  params->block_trackers =
+      GetContentClient()->browser()->ShouldBlockTrackers(frame);
+  return params;
 }
 
 // static
