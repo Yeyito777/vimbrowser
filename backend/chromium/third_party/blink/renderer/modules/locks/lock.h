@@ -5,7 +5,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_LOCKS_LOCK_H_
 #define THIRD_PARTY_BLINK_RENDERER_MODULES_LOCKS_LOCK_H_
 
-#include "third_party/blink/public/mojom/feature_observer/feature_observer.mojom-blink.h"
 #include "third_party/blink/public/mojom/locks/lock_manager.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
@@ -14,7 +13,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_associated_remote.h"
-#include "third_party/blink/renderer/platform/mojo/heap_mojo_remote.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 
@@ -32,7 +30,6 @@ class Lock final : public ScriptWrappable,
        const String& name,
        mojom::blink::LockMode,
        mojo::PendingAssociatedRemote<mojom::blink::LockHandle>,
-       mojo::PendingRemote<mojom::blink::ObservedFeature>,
        LockManager*);
   ~Lock() override;
 
@@ -67,8 +64,6 @@ class Lock final : public ScriptWrappable,
   // An opaque handle; this one end of a mojo pipe. When this is closed,
   // the lock is released by the back end.
   HeapMojoAssociatedRemote<mojom::blink::LockHandle> handle_;
-
-  HeapMojoRemote<mojom::blink::ObservedFeature> lock_lifetime_;
 
   // LockManager::OnLockReleased() is called when this lock is released, to
   // stop artificially keeping this instance alive. It is necessary in the

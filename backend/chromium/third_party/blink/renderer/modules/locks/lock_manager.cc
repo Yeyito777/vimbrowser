@@ -75,14 +75,12 @@ class LockManager::LockRequestImpl final
       const String& name,
       mojom::blink::LockMode mode,
       mojo::PendingAssociatedReceiver<mojom::blink::LockRequest> receiver,
-      mojo::PendingRemote<mojom::blink::ObservedFeature> lock_lifetime,
       LockManager* manager)
       : callback_(callback),
         resolver_(resolver),
         name_(name),
         mode_(mode),
         receiver_(this, manager->GetExecutionContext()),
-        lock_lifetime_(std::move(lock_lifetime)),
         manager_(manager) {
     receiver_.Bind(
         std::move(receiver),
@@ -179,8 +177,7 @@ class LockManager::LockRequestImpl final
     }
 
     Lock* lock = MakeGarbageCollected<Lock>(
-        script_state, name_, mode_, std::move(handle_remote),
-        std::move(lock_lifetime_), manager_);
+        script_state, name_, mode_, std::move(handle_remote), manager_);
     manager_->held_locks_.insert(lock);
 
     // Note that either invoking `callback` or calling
@@ -219,10 +216,6 @@ class LockManager::LockRequestImpl final
   HeapMojoAssociatedReceiver<mojom::blink::LockRequest, LockRequestImpl>
       receiver_;
 
-  // Held to pass into the Lock if granted, to inform the browser that
-  // WebLocks are being used by this frame.
-  mojo::PendingRemote<mojom::blink::ObservedFeature> lock_lifetime_;
-
   // The |manager_| keeps |this| alive until a response comes in and this is
   // registered. If the context is destroyed then |manager_| will dispose of
   // |this| which terminates the request on the service side.
@@ -250,8 +243,7 @@ LockManager* LockManager::locks(NavigatorBase& navigator,
 LockManager::LockManager(NavigatorBase& navigator)
     : Supplement<NavigatorBase>(navigator),
       ExecutionContextLifecycleObserver(navigator.GetExecutionContext()),
-      service_(navigator.GetExecutionContext()),
-      observer_(navigator.GetExecutionContext()) {}
+      service_(navigator.GetExecutionContext()) {}
 
 void LockManager::SetManager(
     mojo::PendingRemote<mojom::blink::LockManager> manager,
@@ -382,24 +374,11 @@ void LockManager::RequestImpl(const LockOptions* options,
       resolver->RejectWithDOMException(DOMExceptionCode::kAbortError, "");
     }
   }
-  if (!observer_.is_bound()) {
-    context->GetBrowserInterfaceBroker().GetInterface(
-        observer_.BindNewPipeAndPassReceiver(
-            context->GetTaskRunner(TaskType::kMiscPlatformAPI)));
-
-    if (!observer_.is_bound()) {
-      resolver->RejectWithDOMException(DOMExceptionCode::kAbortError, "");
-    }
-  }
 
   mojom::blink::LockManager::WaitMode wait =
       options->steal()         ? mojom::blink::LockManager::WaitMode::PREEMPT
       : options->ifAvailable() ? mojom::blink::LockManager::WaitMode::NO_WAIT
                                : mojom::blink::LockManager::WaitMode::WAIT;
-
-  mojo::PendingRemote<mojom::blink::ObservedFeature> lock_lifetime;
-  observer_->Register(lock_lifetime.InitWithNewPipeAndPassReceiver(),
-                      mojom::blink::ObservedFeatureType::kWebLock);
 
   mojo::PendingAssociatedRemote<mojom::blink::LockRequest> request_remote;
 
@@ -409,8 +388,7 @@ void LockManager::RequestImpl(const LockOptions* options,
   // and options’ steal dictionary member.
   LockRequestImpl* request = MakeGarbageCollected<LockRequestImpl>(
       callback, resolver, name, mode,
-      request_remote.InitWithNewEndpointAndPassReceiver(),
-      std::move(lock_lifetime), this);
+      request_remote.InitWithNewEndpointAndPassReceiver(), this);
   AddPendingRequest(request);
 
   // 11.2. If options’ signal dictionary member is present, then add the
@@ -503,7 +481,6 @@ void LockManager::Trace(Visitor* visitor) const {
   visitor->Trace(pending_requests_);
   visitor->Trace(held_locks_);
   visitor->Trace(service_);
-  visitor->Trace(observer_);
 }
 
 void LockManager::ContextDestroyed() {

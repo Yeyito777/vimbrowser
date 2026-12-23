@@ -56,18 +56,15 @@ Lock::Lock(ScriptState* script_state,
            const String& name,
            mojom::blink::LockMode mode,
            mojo::PendingAssociatedRemote<mojom::blink::LockHandle> handle,
-           mojo::PendingRemote<mojom::blink::ObservedFeature> lock_lifetime,
            LockManager* manager)
     : ExecutionContextLifecycleObserver(ExecutionContext::From(script_state)),
       name_(name),
       mode_(mode),
       handle_(ExecutionContext::From(script_state)),
-      lock_lifetime_(ExecutionContext::From(script_state)),
       manager_(manager) {
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)->GetTaskRunner(TaskType::kWebLocks);
   handle_.Bind(std::move(handle), task_runner);
-  lock_lifetime_.Bind(std::move(lock_lifetime), task_runner);
   handle_.set_disconnect_handler(
       BindOnce(&Lock::OnConnectionError, WrapWeakPersistent(this)));
 }
@@ -130,7 +127,6 @@ void Lock::Trace(Visitor* visitor) const {
   ScriptWrappable::Trace(visitor);
   visitor->Trace(resolver_);
   visitor->Trace(handle_);
-  visitor->Trace(lock_lifetime_);
   visitor->Trace(manager_);
 }
 
@@ -138,8 +134,6 @@ void Lock::ReleaseIfHeld() {
   if (handle_.is_bound()) {
     // Drop the mojo pipe; this releases the lock on the back end.
     handle_.reset();
-
-    lock_lifetime_.reset();
 
     // Let the lock manager know that this instance can be collected.
     manager_->OnLockReleased(this);

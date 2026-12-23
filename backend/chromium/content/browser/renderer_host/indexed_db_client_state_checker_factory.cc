@@ -122,29 +122,19 @@ class DocumentIndexedDBClientStateChecker final
     // This client is currently blocking another client, for example because it
     // has a transaction that holds locks needed by the another client or
     // because it has a connection that prevents a version change in another
-    // client. There are 2 situations that could prevent this client from
-    // continuing its work and unblocking the other client: freezing and
-    // back-forward cache. They are handled differently.
+    // client. The back-forward cache could prevent this client from continuing
+    // its work and unblocking the other client.
     //
-    // In both cases, if the document is neither frozen nor in the back-forward
-    // cache, there is nothing to do. If either situations happen in the future,
-    // `DisallowInactiveClient()` will be called again for it and then take
-    // action, by either unfreezing or evicting the document from the
-    // back-forward cache.
+    // If the document is not in the back-forward cache, there is nothing to do.
+    // If it enters it in the future, `DisallowInactiveClient()` will be called
+    // again. If it is already there, the call to `CheckIfClientWasActive()`
+    // below will evict it.
     //
-    // In the case of a frozen document, we register a
-    // HoldingBlockingIDBLockHandle that will unfreeze and prevent the document
-    // from being frozen for the lifetime of the handle.
-    //
-    // In the case the document is in the back-forward cache, the call to
-    // `CheckIfClientWasActive()` below will evict it.
-    //
-    // In addition, if `reason` is kVersionChangeEvent, then we register both
-    // a HoldingBlockingIDBLockHandle and a
-    // BackForwardCacheDisablingFeatureHandle to prevent the document from going
-    // into an inactive state until the IndexedDB connection is successfully
-    // closed and the context is automatically destroyed.
-    bool is_version_change_event =
+    // In addition, if `reason` is kVersionChangeEvent, then we register a
+    // BackForwardCacheDisablingFeatureHandle to prevent the document from
+    // entering the back-forward cache until the IndexedDB connection is
+    // successfully closed and the context is automatically destroyed.
+    const bool is_version_change_event =
         reason ==
         storage::mojom::DisallowInactiveClientReason::kVersionChangeEvent;
 
@@ -164,13 +154,9 @@ class DocumentIndexedDBClientStateChecker final
     CHECK_NE(render_frame_host_impl->GetLifecycleState(),
              RenderFrameHost::LifecycleState::kInBackForwardCache);
 
-    // If none of the 2 handle types has to be created, we don't even need to
-    // bother with the keep-active.
-    const bool create_holding_blocking_idb_lock_handle =
-        render_frame_host_impl->IsFrozen() || is_version_change_event;
-    const bool create_bfcache_feature_handle = is_version_change_event;
-    if (!create_holding_blocking_idb_lock_handle &&
-        !create_bfcache_feature_handle) {
+    // If no handle has to be created, we don't even need to bother with the
+    // keep-active.
+    if (!is_version_change_event) {
       std::move(callback).Run(was_active);
       return;
     }
@@ -200,14 +186,7 @@ class DocumentIndexedDBClientStateChecker final
     KeepActiveReceiverContext* context =
         keep_active_receivers_.GetContext(receiver_id);
 
-    if (create_holding_blocking_idb_lock_handle &&
-        !context->holding_blocking_idb_lock_handle.IsValid()) {
-      context->holding_blocking_idb_lock_handle =
-          render_frame_host_impl->RegisterHoldingBlockingIDBLockHandle();
-    }
-
-    if (create_bfcache_feature_handle &&
-        !context->bfcache_feature_handle.IsValid()) {
+    if (!context->bfcache_feature_handle.IsValid()) {
       context->bfcache_feature_handle =
           render_frame_host_impl
               ->RegisterBackForwardCacheDisablingNonStickyFeature(
@@ -231,8 +210,6 @@ class DocumentIndexedDBClientStateChecker final
     int32_t connection_id;
     RenderFrameHostImpl::BackForwardCacheDisablingFeatureHandle
         bfcache_feature_handle;
-    RenderFrameHostImpl::HoldingBlockingIDBLockHandle
-        holding_blocking_idb_lock_handle;
   };
 
   explicit DocumentIndexedDBClientStateChecker(RenderFrameHost* rfh)
