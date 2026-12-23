@@ -14,7 +14,7 @@ paired measurements and commands for repeating the comparisons.
 | Area | Where to start | Invariant |
 | --- | --- | --- |
 | Launch and session | `src/main.cc`, `src/browser_window_tabs.cc`, `cef/libcef/browser/chrome` | Restore shell tab IDs, folder order and named contexts. Open only the selected page until another tab is needed. |
-| Subprocess startup | `src/subprocess_app.h`, `src/mac/process_helper_mac.cc` | Use the browser’s resolved feature switches. Keep the window, session and downloader out of the Mac helpers. |
+| Subprocess startup | `src/app.cc`, `src/process_helper.cc` | Resolve feature switches in the browser. Children verify the CEF ABI and run without loading the window, session or downloader. |
 | Page access | `src/browser_window_ipc.cc`, `cef/libcef/browser/vimbrowser_browser_api.cc`, `cef/libcef/renderer/vimbrowser_eval.cc` | Bind commands to a frame and its document. Never replay an operation on a replacement document. |
 | Background tabs | `content/browser/web_contents/web_contents_impl.cc`, `content/browser/renderer_host/frame_tree.h` | A lease belongs to one tab. Its visible state survives renderer changes while native keyboard focus stays with the user. |
 | Page colors | `content/browser/theme_helper.cc`, `third_party/blink/renderer/core/css` | Distribute the shader setting when a renderer starts and when it changes. Preserve authored CSS, selection and focus. |

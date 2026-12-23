@@ -183,6 +183,7 @@ slim_one() {
 
   if [[ -n "${runtime_dir}" && -d "${runtime_dir}" ]]; then
     strip_if_elf "${runtime_dir}/vimbrowser"
+    strip_if_elf "${runtime_dir}/vimbrowser-helper"
     strip_if_elf "${runtime_dir}/libcef.so"
     strip_if_elf "${runtime_dir}/libEGL.so"
     strip_if_elf "${runtime_dir}/libGLESv2.so"

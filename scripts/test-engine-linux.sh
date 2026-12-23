@@ -57,6 +57,7 @@ run python3 tests/runtime_sync_test.py
 run python3 tests/backend_build_test.py
 run python3 tests/mac_install_test.py
 private_display bash -c 'SMOKE_DISPLAY=$DISPLAY exec scripts/smoke-test.sh "$@"' _ "$build" "$artifacts"
+shell_test subprocess
 shell_test frames --require-bfcache
 shell_test registry --frames 256
 shell_test registry --frames 100 --kind empty

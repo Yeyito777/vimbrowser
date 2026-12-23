@@ -62,7 +62,7 @@ if [[ ! -f "$source_build_dir/build.ninja" ]] ||
 fi
 
 launcher_inputs() {
-  stat -c '%i %s %y' "$source_build_dir"/Release/vimbrowser{,-ipc,-ipc-screenshot} 2>/dev/null || true
+  stat -c '%i %s %y' "$source_build_dir"/Release/vimbrowser{,-helper,-ipc,-ipc-screenshot} 2>/dev/null || true
 }
 before=$(launcher_inputs)
 cmake --build "$source_build_dir" -j"$jobs"

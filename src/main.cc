@@ -6,6 +6,7 @@
 #include <iostream>
 #include <limits.h>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -32,21 +33,6 @@
 // Defined in mac/main_mac.mm; installs the CefAppProtocol-conforming
 // NSApplication before CefInitialize().
 extern "C" void VimbrowserInitMacApplication();
-#else
-#include "subprocess_app.h"
-#endif
-
-// Chromium/CEF zygote subprocesses are launched through the embedder executable
-// and can run with --change-stack-guard-on-fork=enable. The zygote changes the
-// process stack canary after fork; if the embedder's main() itself is protected,
-// returning from CefExecuteProcess() can trip glibc's stack-smashing check even
-// though the corrupted canary is intentional Chromium process setup, not a local
-// vimbrowser overflow. Match Chromium's launcher pattern by leaving only this
-// small entry function unprotected.
-#if defined(__clang__) || defined(__GNUC__)
-#define VIMBROWSER_NO_STACK_PROTECTOR __attribute__((no_stack_protector))
-#else
-#define VIMBROWSER_NO_STACK_PROTECTOR
 #endif
 
 namespace {
@@ -382,7 +368,7 @@ extern "C" void VimbrowserOpenMacUrls(const char* const* urls, size_t count) {
 }
 #endif
 
-VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
+int main(int argc, char* argv[]) {
 #if defined(__linux__)
   XInitThreads();
 #endif
@@ -399,6 +385,30 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
 
   const std::string exe_path = ExecutablePath();
   const std::string exe_dir = Dirname(exe_path);
+#if defined(__linux__)
+  // Only the browser may create or forward requests to a profile. Fail before
+  // ParseConfig if an old launcher tries to start a child through this binary.
+  for (int i = 1; i < argc; ++i) {
+    const std::string_view arg(argv[i]);
+    if (arg == "--") {
+      break;
+    }
+    if (arg == "--type" || arg.starts_with("--type=") ||
+        arg == "-type" || arg.starts_with("-type=")) {
+      std::cerr << "vimbrowser: child processes must use vimbrowser-helper\n";
+      return 1;
+    }
+  }
+  const std::string helper = exe_dir + "/vimbrowser-helper";
+  std::error_code helper_error;
+  if (exe_path.empty() ||
+      !std::filesystem::is_regular_file(helper, helper_error) ||
+      access(helper.c_str(), X_OK) != 0) {
+    std::cerr << "vimbrowser: cannot locate executable vimbrowser-helper "
+                 "beside the browser\n";
+    return 1;
+  }
+#endif
   if (const char* launch_cwd = std::getenv("VIMBROWSER_LAUNCH_CWD");
       !launch_cwd || !*launch_cwd) {
     std::error_code ec;
@@ -417,15 +427,6 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
   }
 
   CefMainArgs main_args(argc, argv);
-#if !defined(__APPLE__)
-  // Dispatch Chromium children before reading any browser configuration.
-  const int child_result =
-      CefExecuteProcess(main_args, new vimbrowser::SubprocessApp(), nullptr);
-  if (child_result >= 0) {
-    return child_result;
-  }
-#endif
-
   vimbrowser::Config config = vimbrowser::ParseConfig(argc, argv);
   if (!config.cache_path.empty()) {
     // CEF requires cache_path to be a child of root_cache_path after path
@@ -466,16 +467,12 @@ VIMBROWSER_NO_STACK_PROTECTOR int main(int argc, char* argv[]) {
     SetCefString(&settings.cache_path, config.cache_path + "/Default");
   }
 
-#if !defined(__APPLE__)
+#if defined(__linux__)
   // On macOS the subprocess path and resource/locale directories are resolved
   // from the app bundle and framework layout instead.
-  if (!exe_path.empty()) {
-    SetCefString(&settings.browser_subprocess_path, exe_path);
-  }
-  if (!exe_dir.empty()) {
-    SetCefString(&settings.resources_dir_path, exe_dir);
-    SetCefString(&settings.locales_dir_path, exe_dir + "/locales");
-  }
+  SetCefString(&settings.browser_subprocess_path, helper);
+  SetCefString(&settings.resources_dir_path, exe_dir);
+  SetCefString(&settings.locales_dir_path, exe_dir + "/locales");
 #endif
 
 #if defined(__APPLE__)

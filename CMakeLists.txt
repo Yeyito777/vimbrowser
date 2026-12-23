@@ -77,7 +77,6 @@ target_link_libraries(vimbrowser_musescore PRIVATE
 
 set(VIMBROWSER_SRCS
   src/main.cc
-  src/subprocess_app.h
   src/a26_keyboard.cc
   src/a26_touch.cc
   src/a26_keyboard.h
@@ -195,7 +194,7 @@ if(OS_MAC)
   COPY_MAC_FRAMEWORK("vimbrowser" "${CEF_BINARY_DIR}" "${VIMBROWSER_APP}")
 
   # CEF expects separately named and signed bundles, all with the same main.
-  add_library(vimbrowser_helper_main OBJECT src/mac/process_helper_mac.cc)
+  add_library(vimbrowser_helper_main OBJECT src/process_helper.cc)
   SET_COMMON_TARGET_PROPERTIES(vimbrowser_helper_main)
   target_include_directories(vimbrowser_helper_main PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
@@ -278,7 +277,14 @@ else()
   )
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set_target_properties(vimbrowser PROPERTIES
+    add_executable(vimbrowser-helper src/process_helper.cc)
+    SET_EXECUTABLE_TARGET_PROPERTIES(vimbrowser-helper)
+    target_include_directories(vimbrowser-helper PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(vimbrowser-helper PRIVATE libcef_lib ${CEF_STANDARD_LIBS})
+    add_dependencies(vimbrowser vimbrowser-helper)
+    install(TARGETS vimbrowser-helper RUNTIME DESTINATION bin)
+
+    set_target_properties(vimbrowser vimbrowser-helper PROPERTIES
       BUILD_WITH_INSTALL_RPATH TRUE
       INSTALL_RPATH "$ORIGIN"
     )

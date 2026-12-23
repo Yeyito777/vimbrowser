@@ -171,7 +171,9 @@ or directly:
 `~/.local/bin/vimbrowser` is a tiny launcher script that `cd`s into the chosen
 build directory's `Release/` directory before execing the binary. CEF needs
 that runtime directory for `icudtl.dat`, pak files, locales, and shared
-libraries. The installed launcher also passes
+libraries. On Linux, keep `vimbrowser-helper` next to `vimbrowser`. CEF uses
+the helper for renderers, the GPU and utility processes. The installed
+launcher also passes
 `--profile-dir /home/yeyito/.runtime/vimbrowser-yeyito` so the user's main
 browser profile has durable tabs/state plus Chromium cookies, IndexedDB,
 localStorage, CacheStorage, etc. `make install-wrapper` also installs a
@@ -439,5 +441,6 @@ back to an ad-hoc signature. Override with `MAC_CODESIGN_IDENTITY=...`.
 
 Subprocesses run through the `vimbrowser Helper*.app` bundles in
 `vimbrowser.app/Contents/Frameworks/`. All five bundles share one compiled
-entry point and the same `SubprocessApp` command-line policy as Linux.
+entry point with the Linux helper. The browser resolves the command-line
+policy and CEF passes it to the child processes.
 Window management, profiles and MuseScore export live in the main app.
