@@ -37,13 +37,6 @@ class Unzipper;
 // - The manifest can have different attributes and resources are not
 //   transcoded.
 //
-// This is an updated version of Unpacker that leverages the new
-// Puffin-based puffpatch CRX-diff format, rather than the legacy
-// courgette/bsdiff per-file CRXD format. Puffin patches the CRX before
-// unpacking, changing the order of operations such that patching needs to occur
-// before verifying and unpacking. Unlike the original implementation, by the
-// time we unpack, the patching has already occurred.
-//
 // Note: During unzip step we also check for verified_contents.json in the
 // header of crx file and unpack it to metadata_ folder if it doesn't already
 // contain verified_contents file.

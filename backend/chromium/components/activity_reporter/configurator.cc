@@ -178,14 +178,6 @@ ActivityReporterConfigurator::GetUnzipperFactory() {
   NOTREACHED();
 }
 
-scoped_refptr<update_client::PatcherFactory>
-ActivityReporterConfigurator::GetPatcherFactory() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Since this module calls with CheckForUpdate only, even if the server
-  // returns an update, update_client should not try to apply it.
-  NOTREACHED();
-}
-
 bool ActivityReporterConfigurator::EnabledBackgroundDownloader() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return false;

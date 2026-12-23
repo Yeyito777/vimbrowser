@@ -29,7 +29,6 @@ namespace update_client {
 class CrxCache;
 class CrxDownloaderFactory;
 class NetworkFetcherFactory;
-class PatcherFactory;
 class PersistedData;
 class ProtocolHandlerFactory;
 class UnzipperFactory;
@@ -100,8 +99,6 @@ class Configurator : public base::RefCountedThreadSafe<Configurator> {
   virtual scoped_refptr<CrxDownloaderFactory> GetCrxDownloaderFactory() = 0;
 
   virtual scoped_refptr<UnzipperFactory> GetUnzipperFactory() = 0;
-
-  virtual scoped_refptr<PatcherFactory> GetPatcherFactory() = 0;
 
   // True means that the background downloader can be used for downloading
   // non on-demand components.

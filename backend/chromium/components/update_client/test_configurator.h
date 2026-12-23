@@ -98,7 +98,6 @@ class TestConfigurator : public Configurator {
   scoped_refptr<NetworkFetcherFactory> GetNetworkFetcherFactory() override;
   scoped_refptr<CrxDownloaderFactory> GetCrxDownloaderFactory() override;
   scoped_refptr<UnzipperFactory> GetUnzipperFactory() override;
-  scoped_refptr<PatcherFactory> GetPatcherFactory() override;
   bool EnabledBackgroundDownloader() const override;
   bool EnabledCupSigning() const override;
   PrefService* GetPrefService() const override;
@@ -133,8 +132,6 @@ class TestConfigurator : public Configurator {
   friend class base::RefCountedThreadSafe<TestConfigurator>;
   ~TestConfigurator() override;
 
-  class TestPatchService;
-
   SEQUENCE_CHECKER(sequence_checker_);
   base::TimeDelta initial_time_ = base::Seconds(0);
   base::TimeDelta ondemand_time_ = base::Seconds(0);
@@ -146,7 +143,6 @@ class TestConfigurator : public Configurator {
   std::vector<GURL> update_check_urls_;
   GURL ping_url_;
   scoped_refptr<update_client::UnzipChromiumFactory> unzip_factory_;
-  scoped_refptr<update_client::PatchChromiumFactory> patch_factory_;
   scoped_refptr<network::SharedURLLoaderFactory> test_shared_loader_factory_;
   network::TestURLLoaderFactory test_url_loader_factory_;
   scoped_refptr<NetworkFetcherFactory> network_fetcher_factory_;

@@ -34,9 +34,9 @@ std::string ProtocolSerializerJSON::Serialize(
           switches::kComponentUpdaterCompatProtocols)) {
     // Don't change this string without consulting webview-leads. Add new
     // protocols to the 'else' branch below instead.
-    request_node.Set("acceptformat", "crx3,download,puff,run");
+    request_node.Set("acceptformat", "crx3,download,run");
   } else {
-    request_node.Set("acceptformat", "crx3,download,puff,run,xz,zucc");
+    request_node.Set("acceptformat", "crx3,download,run,xz");
   }
   if (!request.additional_attributes.empty()) {
     for (const auto& [name, value] : request.additional_attributes) {

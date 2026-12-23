@@ -12,7 +12,6 @@
 #include "base/types/expected.h"
 #include "base/values.h"
 #include "components/update_client/crx_cache.h"
-#include "components/update_client/patcher.h"
 #include "components/update_client/update_client.h"
 
 namespace base {

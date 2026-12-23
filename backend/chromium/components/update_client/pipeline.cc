@@ -29,9 +29,7 @@
 #include "components/update_client/crx_cache.h"
 #include "components/update_client/op_download.h"
 #include "components/update_client/op_install.h"
-#include "components/update_client/op_puffin.h"
 #include "components/update_client/op_xz.h"
-#include "components/update_client/op_zucchini.h"
 #include "components/update_client/pipeline_util.h"
 #include "components/update_client/protocol_definition.h"
 #include "components/update_client/protocol_parser.h"
@@ -276,38 +274,12 @@ std::queue<Operation> MakeOperations(
                          is_foreground, operation.urls, operation.size,
                          operation.sha256_out, event_adder, state_tracker,
                          download_progress_callback)));
-    } else if (operation.type == "puff") {
-      // expects: `previous` (hash object) and `out` (hash object)
-      if (operation.sha256_previous.empty() || operation.sha256_out.empty()) {
-        return MakeErrorOperations(event_adder,
-                                   kInvalidOperationAttributesError,
-                                   protocol_request::kEventPuff);
-      }
-      ops.push(SkipIfCached(
-          cache_check,
-          base::BindOnce(&PuffOperation, crx_cache,
-                         config->GetPatcherFactory()->Create(), event_adder,
-                         state_tracker, operation.sha256_previous,
-                         operation.sha256_out)));
     } else if (operation.type == "xz") {
       // expects no extra fields.
       ops.push(SkipIfCached(
           cache_check,
           base::BindOnce(&XzOperation, config->GetUnzipperFactory()->Create(),
                          event_adder, state_tracker)));
-    } else if (operation.type == "zucc") {
-      // expects: `previous` (hash object) and `out` (hash object)
-      if (operation.sha256_previous.empty() || operation.sha256_out.empty()) {
-        return MakeErrorOperations(event_adder,
-                                   kInvalidOperationAttributesError,
-                                   protocol_request::kEventZucchini);
-      }
-      ops.push(SkipIfCached(
-          cache_check,
-          base::BindOnce(&ZucchiniOperation, crx_cache,
-                         config->GetPatcherFactory()->Create(), event_adder,
-                         state_tracker, operation.sha256_previous,
-                         operation.sha256_out)));
     } else if (operation.type == "crx3") {
       // expects: `in` (hash object)
       // Note: `path` and `arguments` fields are optional.

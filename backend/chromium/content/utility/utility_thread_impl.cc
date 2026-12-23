@@ -282,8 +282,6 @@ constexpr ServiceCurrentProcessType kCurrentProcessTypes[] = {
     {"unzip.mojom.Unzipper", CurrentProcessType::PROCESS_SERVICE_UNZIPPER},
     {"mirroring.mojom.MirroringService",
      CurrentProcessType::PROCESS_SERVICE_MIRRORING},
-    {"patch.mojom.FilePatcher",
-     CurrentProcessType::PROCESS_SERVICE_FILEPATCHER},
     {"chromeos.tts.mojom.TtsService", CurrentProcessType::PROCESS_SERVICE_TTS},
     {"printing.mojom.PrintingService",
      CurrentProcessType::PROCESS_SERVICE_PRINTING},

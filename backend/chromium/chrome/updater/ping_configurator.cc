@@ -24,7 +24,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/update_client/crx_cache.h"
 #include "components/update_client/network.h"
-#include "components/update_client/patcher.h"
 #include "components/update_client/protocol_handler.h"
 #include "components/update_client/unzipper.h"
 #include "components/version_info/version_info.h"
@@ -60,7 +59,6 @@ class PingConfigurator : public update_client::Configurator {
   scoped_refptr<update_client::CrxDownloaderFactory> GetCrxDownloaderFactory()
       override;
   scoped_refptr<update_client::UnzipperFactory> GetUnzipperFactory() override;
-  scoped_refptr<update_client::PatcherFactory> GetPatcherFactory() override;
   bool EnabledBackgroundDownloader() const override;
   bool EnabledCupSigning() const override;
   PrefService* GetPrefService() const override;
@@ -175,12 +173,6 @@ PingConfigurator::GetCrxDownloaderFactory() {
 
 scoped_refptr<update_client::UnzipperFactory>
 PingConfigurator::GetUnzipperFactory() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  NOTREACHED();
-}
-
-scoped_refptr<update_client::PatcherFactory>
-PingConfigurator::GetPatcherFactory() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   NOTREACHED();
 }

@@ -10,8 +10,6 @@
 #include "build/build_config.h"
 #include "components/paint_preview/buildflags/buildflags.h"
 #include "components/safe_browsing/buildflags.h"
-#include "components/services/patch/file_patcher_impl.h"
-#include "components/services/patch/public/mojom/file_patcher.mojom.h"
 #include "components/services/unzip/public/mojom/unzipper.mojom.h"
 #include "components/services/unzip/unzipper_impl.h"
 #include "components/user_data_importer/content/content_bookmark_parser_in_utility_process.h"
@@ -23,7 +21,6 @@
 #include "printing/buildflags/buildflags.h"
 #include "ui/accessibility/accessibility_features.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "chrome/services/mac_notifications/mac_notification_provider_impl.h"
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
@@ -34,7 +31,6 @@
 #include "chrome/utility/importer/profile_import_impl.h"
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
-
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
     (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
@@ -52,14 +48,7 @@
 #include "components/services/print_compositor/public/mojom/print_compositor.mojom.h"  // nogncheck
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
-
-
-
 namespace {
-
-auto RunFilePatcher(mojo::PendingReceiver<patch::mojom::FilePatcher> receiver) {
-  return std::make_unique<patch::FilePatcherImpl>(std::move(receiver));
-}
 
 auto RunUnzipper(mojo::PendingReceiver<unzip::mojom::Unzipper> receiver) {
   return std::make_unique<unzip::UnzipperImpl>(std::move(receiver));
@@ -72,7 +61,6 @@ auto ContentBookmarkParser(
       user_data_importer::ContentBookmarkParserInUtilityProcess>(
       std::move(receiver));
 }
-
 
 #if BUILDFLAG(IS_MAC)
 auto RunMacNotificationService(
@@ -101,8 +89,6 @@ auto RunProfileImporter(
     mojo::PendingReceiver<chrome::mojom::ProfileImport> receiver) {
   return std::make_unique<ProfileImportImpl>(std::move(receiver));
 }
-
-
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
     (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
@@ -136,9 +122,6 @@ auto RunPrintCompositor(
 }
 #endif  // BUILDFLAG(ENABLE_PRINTING)
 
-
-
-
 }  // namespace
 
 void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
@@ -147,18 +130,14 @@ void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
 }
 
 void RegisterMainThreadServices(mojo::ServiceFactory& services) {
-  services.Add(RunFilePatcher);
   services.Add(RunUnzipper);
   services.Add(ContentBookmarkParser);
 
   services.Add(RunProfileImporter);
 
-
-
 #if BUILDFLAG(IS_MAC)
   services.Add(RunMacNotificationService);
 #endif  // BUILDFLAG(IS_MAC)
-
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
     (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))
@@ -173,8 +152,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
 #if BUILDFLAG(ENABLE_PRINTING)
   services.Add(RunPrintCompositor);
 #endif
-
-
 
 }
 

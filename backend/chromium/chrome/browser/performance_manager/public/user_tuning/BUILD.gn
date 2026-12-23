@@ -8,12 +8,8 @@ source_set("user_tuning") {
   ]
   public_deps = [
     "//base",
-    "//chrome/browser/resource_coordinator:mojo_bindings",
-    "//chrome/browser/resource_coordinator:mojo_bindings_shared",
-    "//chrome/browser/resource_coordinator:mojo_bindings_shared_cpp_sources",
     "//components/performance_manager",
     "//components/policy/core/browser",
     "//components/prefs",
-    "//content/public/browser",
   ]
 }
