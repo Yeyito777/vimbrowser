@@ -4287,6 +4287,7 @@ v8_torque_files(
         "//conditions:default": [],
     }),
     initializer_extras = [
+        "csa-includes.h",
         "csa-types.h",
         "enum-verifiers.cc",
         "exported-macros-assembler.cc",

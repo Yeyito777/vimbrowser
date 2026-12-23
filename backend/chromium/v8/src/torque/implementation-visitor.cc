@@ -92,13 +92,7 @@ void ImplementationVisitor::BeginGeneratedFiles() {
     {
       cpp::File& file = streams.csa_cc;
 
-      for (const CppInclude& include : GlobalContext::CppIncludes()) {
-        if (include.csa_selected()) {
-          file << "#include " << StringLiteralQuote(include.include_path)
-               << "\n";
-        }
-      }
-      file << "#include \"src/codegen/code-stub-assembler-inl.h\"\n";
+      file << "#include \"torque-generated/csa-includes.h\"\n";
 
       file << "// Required Builtins:\n";
       file << "#include \"torque-generated/" +
@@ -5486,14 +5480,7 @@ void ImplementationVisitor::GenerateEnumVerifiers(
   std::string file_name = "enum-verifiers";
   std::stringstream cc_contents;
   {
-    cc_contents << "#include \"src/compiler/code-assembler.h\"\n";
-    for (const CppInclude& include : GlobalContext::CppIncludes()) {
-      if (include.csa_selected()) {
-        cc_contents << "#include " << StringLiteralQuote(include.include_path)
-                    << "\n";
-      }
-    }
-    cc_contents << "\n";
+    cc_contents << "#include \"torque-generated/csa-includes.h\"\n\n";
 
     NamespaceScope cc_namespaces(cc_contents, {"v8", "internal", ""});
 
@@ -5538,12 +5525,7 @@ void ImplementationVisitor::GenerateExportedMacrosAssembler(
     h_contents << "#include \"src/execution/frames.h\"\n";
     h_contents << "#include \"torque-generated/csa-types.h\"\n";
 
-    for (const CppInclude& include : GlobalContext::CppIncludes()) {
-      if (include.csa_selected()) {
-        cc_contents << "#include " << StringLiteralQuote(include.include_path)
-                    << "\n";
-      }
-    }
+    cc_contents << "#include \"torque-generated/csa-includes.h\"\n";
     cc_contents << "#include \"torque-generated/" << file_name << ".h\"\n";
 
     for (SourceId file : SourceFileMap::AllSources()) {
@@ -5609,6 +5591,25 @@ void CollectAllFields(const std::string& path, const Field& field,
 }
 
 }  // namespace
+
+// All generated CSA files need these headers. Having them in one lets a build
+// precompile them.
+void ImplementationVisitor::GenerateCSAIncludes(
+    const std::string& output_directory) {
+  std::string file_name = "csa-includes.h";
+  std::stringstream h_contents;
+  {
+    IncludeGuardScope include_guard(h_contents, file_name);
+    for (const CppInclude& include : GlobalContext::CppIncludes()) {
+      if (include.csa_selected()) {
+        h_contents << "#include " << StringLiteralQuote(include.include_path)
+                   << "\n";
+      }
+    }
+    h_contents << "#include \"src/codegen/code-stub-assembler-inl.h\"\n";
+  }
+  WriteFile(output_directory + "/" + file_name, h_contents.str());
+}
 
 void ImplementationVisitor::GenerateCSATypes(
     const std::string& output_directory) {

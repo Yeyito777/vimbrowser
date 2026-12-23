@@ -2401,6 +2401,7 @@ template("run_torque") {
       "$destination_folder/class-forward-declarations.h",
       "$destination_folder/class-verifiers.cc",
       "$destination_folder/class-verifiers.h",
+      "$destination_folder/csa-includes.h",
       "$destination_folder/csa-types.h",
       "$destination_folder/debug-macros.cc",
       "$destination_folder/debug-macros.h",
@@ -2529,7 +2530,7 @@ foreach(file, torque_files) {
 
 v8_cluster_source_set("torque_generated_initializers") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/codegen/code-stub-assembler.h"
+    precompiled_source = "$target_gen_dir/torque-generated/csa-includes.h"
   }
 
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
@@ -2556,6 +2557,7 @@ v8_cluster_source_set("torque_generated_initializers") {
   ]
 
   sources = torque_csa_cc_files + [
+              "$target_gen_dir/torque-generated/csa-includes.h",
               "$target_gen_dir/torque-generated/csa-types.h",
               "$target_gen_dir/torque-generated/enum-verifiers.cc",
               "$target_gen_dir/torque-generated/exported-macros-assembler.cc",
