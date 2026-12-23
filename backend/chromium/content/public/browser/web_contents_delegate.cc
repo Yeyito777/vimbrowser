@@ -61,6 +61,11 @@ bool WebContentsDelegate::IsContentsActive(WebContents* contents) {
   return true;
 }
 
+bool WebContentsDelegate::HandleCursorChange(WebContents* source,
+                                             const ui::Cursor& cursor) {
+  return false;
+}
+
 bool WebContentsDelegate::CanOverscrollContent() {
   return false;
 }

@@ -74,6 +74,7 @@ struct NativeWebKeyboardEvent;
 }  // namespace input
 
 namespace ui {
+class Cursor;
 class Event;
 }
 
@@ -225,6 +226,11 @@ class CONTENT_EXPORT WebContentsDelegate {
   // Notification that a mouse `event` was dispatched to the WebContents's view.
   virtual void ContentsMouseEvent(WebContents* source, const ui::Event& event) {
   }
+
+  // Called when the page asks for a different cursor. Return true to keep the
+  // current one.
+  virtual bool HandleCursorChange(WebContents* source,
+                                  const ui::Cursor& cursor);
 
   // Request the delegate to change the zoom level of the current tab.
   virtual void ContentsZoomChange(bool zoom_in) {}

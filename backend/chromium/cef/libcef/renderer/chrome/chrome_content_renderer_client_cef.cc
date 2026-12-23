@@ -9,7 +9,6 @@
 #include "cef/libcef/common/net/scheme_info.h"
 #include "cef/libcef/renderer/blink_glue.h"
 #include "cef/libcef/renderer/frame_endpoint.h"
-#include "cef/libcef/renderer/thread_util.h"
 #include "components/pdf/renderer/internal_plugin_renderer_helpers.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
@@ -23,11 +22,7 @@ ChromeContentRendererClientCef::~ChromeContentRendererClientCef() = default;
 
 scoped_refptr<base::SingleThreadTaskRunner>
 ChromeContentRendererClientCef::GetCurrentTaskRunner() {
-  // Check if currently on the render thread.
-  if (CEF_CURRENTLY_ON_RT()) {
-    return render_task_runner_;
-  }
-  return nullptr;
+  return content::RenderThread::Get() ? render_task_runner_ : nullptr;
 }
 
 void ChromeContentRendererClientCef::RenderThreadStarted() {

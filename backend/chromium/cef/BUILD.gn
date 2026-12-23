@@ -645,7 +645,6 @@ source_set("libcef_static") {
               "libcef/renderer/chrome/chrome_content_renderer_client_cef.h",
               "libcef/renderer/frame_endpoint.cc",
               "libcef/renderer/frame_endpoint.h",
-              "libcef/renderer/thread_util.h",
               "libcef/renderer/vimbrowser_eval.cc",
 
               # For Chrome runtime support.

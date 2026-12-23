@@ -376,10 +376,9 @@ CefBrowserHostBase::CefBrowserHostBase(
 
   Observe(web_contents);
 
-  // The observer is registered too late for the initial frame and widget.
+  // The observer is registered too late for the initial frame.
   // The frame must exist before OnAfterCreated is called for a new browser.
   browser_info_->MaybeCreateFrame(web_contents->GetPrimaryMainFrame());
-  RenderWidgetCreated(web_contents->GetRenderViewHost()->GetWidget());
 
   if (opener) {
     opener_id_ = opener->GetIdentifier();

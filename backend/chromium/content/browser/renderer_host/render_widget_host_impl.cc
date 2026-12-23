@@ -2075,6 +2075,9 @@ void RenderWidgetHostImpl::FilterDropData(DropData* drop_data) {
 }
 
 void RenderWidgetHostImpl::SetCursor(const ui::Cursor& cursor) {
+  if (delegate_ && delegate_->HandleCursorChange(cursor)) {
+    return;
+  }
   if (view_) {
     view_->UpdateCursor(cursor);
   }

@@ -50,6 +50,7 @@ class RenderWidgetHostInputEventRouter;
 namespace ui {
 class Compositor;
 class BrowserAccessibilityManager;
+class Cursor;
 }  // namespace ui
 
 namespace content {
@@ -81,6 +82,9 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
       RenderWidgetHostImpl* render_widget_host,
       float ratio) {}
   virtual void SetTopControlsGestureScrollInProgress(bool in_progress) {}
+
+  // Returns true if the page's cursor should be left unchanged.
+  virtual bool HandleCursorChange(const ui::Cursor& cursor);
 
   // The RenderWidgetHost has just been created.
   virtual void RenderWidgetCreated(RenderWidgetHostImpl* render_widget_host) {}
