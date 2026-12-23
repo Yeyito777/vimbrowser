@@ -901,12 +901,7 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
 
   void UpdateActiveUserStyleSheets();
   void UpdateActiveStyleSheets();
-  void UpdateGlobalRuleSet() {
-    DCHECK(!NeedsActiveStyleSheetUpdate());
-    if (global_rule_set_) {
-      global_rule_set_->Update(GetDocument());
-    }
-  }
+  void UpdateGlobalRuleSet();
   const MediaQueryEvaluator& EnsureMediaQueryEvaluator() const;
   void UpdateStyleSheetList(TreeScope&);
 

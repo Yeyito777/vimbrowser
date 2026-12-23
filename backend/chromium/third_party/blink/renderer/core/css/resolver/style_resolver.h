@@ -218,6 +218,11 @@ class CORE_EXPORT StyleResolver final : public GarbageCollected<StyleResolver> {
 
   // FIXME: Rename to reflect the purpose, like didChangeFontSize or something.
   void InvalidateMatchedPropertiesCache();
+
+  // Drops the cache of shared styles. Returns whether elements may still be
+  // using styles from it.
+  bool StopSharingStyles();
+
   void InvalidateMatchedPropertiesCacheForViewportUnits();
 
   void SetResizedForViewportUnits();
