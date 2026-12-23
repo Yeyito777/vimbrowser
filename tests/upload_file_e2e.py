@@ -573,7 +573,9 @@ JSON.stringify((() => {{
   document.querySelector(`#${{name}}-fixture`)?.remove();
   const fixture = document.createElement('div');
   fixture.id = `${{name}}-fixture`;
-  fixture.style.cssText = 'position:relative;display:inline-block;margin:4px';
+  // Font metrics and the preceding iframes can put the end of the form
+  // below the viewport. Keep each hit test independent of the form height.
+  fixture.style.cssText = 'position:fixed;top:25%;left:25%;display:inline-block;z-index:1';
   const button = document.createElement('button');
   button.id = `${{name}}-button`;
   button.style.cssText = 'width:180px;height:44px;{button_style}';
@@ -961,12 +963,30 @@ JSON.stringify((() => {{
         name = "child-hit"
         self.install_atomic_picker_fixture(name, child_target=True)
         try:
+            self.assertTrue(self.js_result("""(() => {
+              const button = document.querySelector('#child-hit-button');
+              const r = button.getBoundingClientRect();
+              return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+                     === button.firstElementChild;
+            })()"""))
             result = self.upload(f"activate:#{name}-button", self.resume)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
             self.wait_for_js_result(
                 f"document.querySelector('#{name}-result').textContent",
                 self.resume.name,
             )
+        finally:
+            self.remove_atomic_picker_fixture(name)
+
+    def test_atomic_activation_rejects_offscreen_target(self) -> None:
+        name = "offscreen"
+        self.install_atomic_picker_fixture(name, button_style="position:fixed;top:110vh")
+        try:
+            result = self.upload(f"activate:#{name}-button", self.resume)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(json.loads(result.stdout)["error"]["code"], "target_not_visible")
+            self.assertEqual(self.js_result("document.querySelector('#offscreen-result').textContent"),
+                             "idle")
         finally:
             self.remove_atomic_picker_fixture(name)
 
