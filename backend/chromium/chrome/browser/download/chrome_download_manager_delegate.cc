@@ -34,22 +34,17 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/download/download_core_service_factory.h"
-#include "chrome/browser/download/download_dialog_types.h"
 #include "chrome/browser/download/download_file_picker.h"
 #include "chrome/browser/download/download_history.h"
-#include "chrome/browser/download/download_item_model.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/download/download_request_limiter.h"
 #include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/download/download_target_determiner.h"
-#include "chrome/browser/download/download_ui_safe_browsing_util.h"
 #include "chrome/browser/download/insecure_download_blocking.h"
 #include "chrome/browser/download/save_package_file_picker.h"
 #include "chrome/browser/platform_util.h"
 #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/chrome_pages.h"
-#include "chrome/browser/ui/scoped_tabbed_browser_displayer.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_features.h"
@@ -91,19 +86,10 @@
 #include "net/base/network_change_notifier.h"
 #include "ui/base/l10n/l10n_util.h"
 
-#include "chrome/browser/download/download_item_web_app_data.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/web_applications/app_browser_controller.h"
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_utils.h"
 #include "components/offline_pages/core/client_namespace_constants.h"
 #endif
-
-
-
-
 
 #include "cef/libcef/browser/download_manager_delegate.h"
 
@@ -115,18 +101,53 @@ using download::PathValidationResult;
 using safe_browsing::DownloadFileType;
 using ConnectionType = net::NetworkChangeNotifier::ConnectionType;
 
-
 namespace {
 
-// How long an ephemeral warning lasts before being automatically canceled (if
-// there is no user interaction).
-constexpr base::TimeDelta kEphemeralWarningLifetimeBeforeCancel =
-    base::Hours(1);
+// Whether `item` was left waiting on a warning that nobody answered. Such
+// downloads are canceled at the next startup.
+bool IsEphemeralWarning(const DownloadItem& item) {
+  switch (item.GetInsecureDownloadStatus()) {
+    case download::DownloadItem::InsecureDownloadStatus::BLOCK:
+    case download::DownloadItem::InsecureDownloadStatus::WARN:
+      return true;
+    case download::DownloadItem::InsecureDownloadStatus::UNKNOWN:
+    case download::DownloadItem::InsecureDownloadStatus::SAFE:
+    case download::DownloadItem::InsecureDownloadStatus::VALIDATED:
+    case download::DownloadItem::InsecureDownloadStatus::SILENT_BLOCK:
+      break;
+  }
 
-bool IsEphemeralWarningCancellationEnabled() {
-  return true;
+  switch (item.GetDangerType()) {
+    case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_FILE:
+    case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_CONTENT:
+    case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_HOST:
+    case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_ACCOUNT_COMPROMISE:
+    case download::DOWNLOAD_DANGER_TYPE_POTENTIALLY_UNWANTED:
+    case download::DOWNLOAD_DANGER_TYPE_DANGEROUS_URL:
+    case download::DOWNLOAD_DANGER_TYPE_UNCOMMON_CONTENT:
+    case download::DOWNLOAD_DANGER_TYPE_SENSITIVE_CONTENT_WARNING:
+    case download::DOWNLOAD_DANGER_TYPE_DEEP_SCANNED_FAILED:
+    case download::DOWNLOAD_DANGER_TYPE_PROMPT_FOR_SCANNING:
+    case download::DOWNLOAD_DANGER_TYPE_PROMPT_FOR_LOCAL_PASSWORD_SCANNING:
+      return true;
+    case download::DOWNLOAD_DANGER_TYPE_FORCE_SAVE_TO_GDRIVE:
+    case download::DOWNLOAD_DANGER_TYPE_FORCE_SAVE_TO_ONEDRIVE:
+    case download::DOWNLOAD_DANGER_TYPE_DEEP_SCANNED_OPENED_DANGEROUS:
+    case download::DOWNLOAD_DANGER_TYPE_NOT_DANGEROUS:
+    case download::DOWNLOAD_DANGER_TYPE_MAYBE_DANGEROUS_CONTENT:
+    case download::DOWNLOAD_DANGER_TYPE_USER_VALIDATED:
+    case download::DOWNLOAD_DANGER_TYPE_ALLOWLISTED_BY_POLICY:
+    case download::DOWNLOAD_DANGER_TYPE_MAX:
+    case download::DOWNLOAD_DANGER_TYPE_ASYNC_SCANNING:
+    case download::DOWNLOAD_DANGER_TYPE_ASYNC_LOCAL_PASSWORD_SCANNING:
+    case download::DOWNLOAD_DANGER_TYPE_DEEP_SCANNED_SAFE:
+    case download::DOWNLOAD_DANGER_TYPE_BLOCKED_PASSWORD_PROTECTED:
+    case download::DOWNLOAD_DANGER_TYPE_BLOCKED_TOO_LARGE:
+    case download::DOWNLOAD_DANGER_TYPE_SENSITIVE_CONTENT_BLOCK:
+    case download::DOWNLOAD_DANGER_TYPE_BLOCKED_SCAN_FAILED:
+      return false;
+  }
 }
-
 
 // Used with GetPlatformDownloadPath() to indicate which platform path to
 // return.
@@ -186,7 +207,6 @@ void CheckCanDownload(const content::WebContents::Getter& web_contents_getter,
   }
 }
 
-
 void OnCheckExistingDownloadPathDone(download::DownloadTargetInfo target_info,
                                      download::DownloadTargetCallback callback,
                                      bool file_exists) {
@@ -196,38 +216,6 @@ void OnCheckExistingDownloadPathDone(download::DownloadTargetInfo target_info,
   }
 
   std::move(callback).Run(std::move(target_info));
-}
-
-
-void MaybeReportDangerousDownloadBlocked(
-    policy::DownloadRestriction download_restriction,
-    std::string danger_type,
-    std::string download_path,
-    download::DownloadItem* download) {
-}
-
-
-// Events related to ephemeral warning cancellation.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class CancelEphemeralWarningEvent {
-  // The delayed task is scheduled.
-  kCancellationScheduled = 0,
-  // The delayed task is invoked. The volume should be the sum of all buckets
-  // below.
-  kCancellationTriggered = 1,
-  // The cancellation failed because the download is not found.
-  kCancellationFailedDownloadNotFound = 2,
-  // The cancellation failed because the download is not an ephemeral warning.
-  kCancellationFailedDownloadNotEphemeral = 3,
-  // The cancellation succeeded.
-  kCancellationSucceeded = 4,
-  kMaxValue = kCancellationSucceeded
-};
-
-void LogCancelEphemeralWarningEvent(CancelEphemeralWarningEvent event) {
-  base::UmaHistogramEnumeration("SBClientDownload.CancelEphemeralWarning",
-                                event);
 }
 
 void OnCheckDownloadAllowedFailed(
@@ -265,7 +253,6 @@ void ChromeDownloadManagerDelegate::SetDownloadManager(DownloadManager* dm) {
   }
 }
 
-
 void ChromeDownloadManagerDelegate::Shutdown() {
   download_prefs_.reset();
   weak_ptr_factory_.InvalidateWeakPtrs();
@@ -274,14 +261,6 @@ void ChromeDownloadManagerDelegate::Shutdown() {
     download_manager_ = nullptr;
   }
   cef_delegate_.reset();
-}
-
-void ChromeDownloadManagerDelegate::OnDownloadCanceledAtShutdown(
-    download::DownloadItem* item) {
-  // Be careful, limited objects are still alive at this point. This function is
-  // called at profile shutdown. Only keyed service, downloadItem and objects
-  // directly owned by the browser process are available.
-  MaybeSendDangerousDownloadCanceledReport(item, /*is_shutdown=*/true);
 }
 
 content::DownloadIdCallback
@@ -407,7 +386,6 @@ bool ChromeDownloadManagerDelegate::IsDownloadReadyForCompletion(
   return true;
 }
 
-
 void ChromeDownloadManagerDelegate::ShouldCompleteDownloadInternal(
     uint32_t download_id,
     base::OnceClosure user_complete_callback) {
@@ -482,10 +460,8 @@ bool ChromeDownloadManagerDelegate::InterceptDownloadIfApplicable(
   }
 #endif
 
-
   return false;
 }
-
 
 void ChromeDownloadManagerDelegate::GetSaveDir(
     content::BrowserContext* browser_context,
@@ -524,15 +500,6 @@ void ChromeDownloadManagerDelegate::SanitizeDownloadParameters(
   }
 }
 
-void ChromeDownloadManagerDelegate::OpenDownloadUsingPlatformHandler(
-    DownloadItem* download) {
-  base::FilePath platform_path(
-      GetPlatformDownloadPath(download, PLATFORM_CURRENT_PATH));
-  DCHECK(!platform_path.empty());
-  platform_util::OpenItem(profile_, platform_path, platform_util::OPEN_FILE,
-                          platform_util::OpenOperationCallback());
-}
-
 void ChromeDownloadManagerDelegate::OpenDownload(DownloadItem* download) {
   DCHECK_EQ(DownloadItem::COMPLETE, download->GetState());
   DCHECK(!download->GetTargetFilePath().empty());
@@ -541,33 +508,13 @@ void ChromeDownloadManagerDelegate::OpenDownload(DownloadItem* download) {
 
   if (!IsMostRecentDownloadItemAtFilePath(download))
     return;
-  MaybeSendDangerousDownloadOpenedReport(download,
-                                         false /* show_download_in_folder */);
-
-
-  if (!DownloadItemModel(download).ShouldPreferOpeningInBrowser()) {
-    RecordDownloadOpen(DOWNLOAD_OPEN_METHOD_DEFAULT_PLATFORM,
-                       download->GetMimeType());
-    OpenDownloadUsingPlatformHandler(download);
-    return;
-  }
-
-  Browser* browser = chrome::ScopedTabbedBrowserDisplayer(profile_).browser();
-  CHECK(browser
-  );
-  content::OpenURLParams params(
-      net::FilePathToFileURL(download->GetTargetFilePath()),
-      content::Referrer(), WindowOpenDisposition::NEW_FOREGROUND_TAB,
-      ui::PAGE_TRANSITION_LINK, false);
-
-  if (download->GetMimeType() == "application/x-x509-user-cert") {
-    chrome::ShowSettingsSubPage(browser, "certificates");
-  } else {
-    browser->OpenURL(params, /*navigation_handle_callback=*/{});
-  }
-
-  RecordDownloadOpen(DOWNLOAD_OPEN_METHOD_DEFAULT_BROWSER,
+  RecordDownloadOpen(DOWNLOAD_OPEN_METHOD_DEFAULT_PLATFORM,
                      download->GetMimeType());
+  base::FilePath platform_path(
+      GetPlatformDownloadPath(download, PLATFORM_CURRENT_PATH));
+  DCHECK(!platform_path.empty());
+  platform_util::OpenItem(profile_, platform_path, platform_util::OPEN_FILE,
+                          platform_util::OpenOperationCallback());
 }
 
 bool ChromeDownloadManagerDelegate::IsMostRecentDownloadItemAtFilePath(
@@ -602,9 +549,6 @@ void ChromeDownloadManagerDelegate::ShowDownloadInShell(
   if (!download->CanShowInFolder())
     return;
 
-  MaybeSendDangerousDownloadOpenedReport(download,
-                                         true /* show_download_in_folder */);
-
   base::FilePath platform_path(
       GetPlatformDownloadPath(download, PLATFORM_CURRENT_PATH));
   DCHECK(!platform_path.empty());
@@ -615,7 +559,6 @@ std::string
 ChromeDownloadManagerDelegate::ApplicationClientIdForFileScanning() {
   return std::string(chrome::kApplicationClientIDStringForAVScanning);
 }
-
 
 void ChromeDownloadManagerDelegate::GetInsecureDownloadStatus(
     download::DownloadItem* download,
@@ -653,7 +596,6 @@ void ChromeDownloadManagerDelegate::ReserveVirtualPath(
       download, virtual_path, download_prefs_->DownloadPath(), document_dir,
       create_directory, conflict_action, std::move(callback));
 }
-
 
 void ChromeDownloadManagerDelegate::RequestConfirmation(
     DownloadItem* download,
@@ -736,7 +678,6 @@ void ChromeDownloadManagerDelegate::ShowFilePickerForDownload(
           weak_ptr_factory_.GetWeakPtr(), std::move(callback)));
 }
 
-
 void ChromeDownloadManagerDelegate::DetermineLocalPath(
     DownloadItem* download,
     const base::FilePath& virtual_path,
@@ -763,7 +704,6 @@ void ChromeDownloadManagerDelegate::GetFileMimeType(
       std::move(callback));
 }
 
-
 void ChromeDownloadManagerDelegate::OnDownloadTargetDetermined(
     uint32_t download_id,
     download::DownloadTargetCallback callback,
@@ -771,16 +711,7 @@ void ChromeDownloadManagerDelegate::OnDownloadTargetDetermined(
     safe_browsing::DownloadFileType::DangerLevel danger_level) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DownloadItem* item = download_manager_->GetDownload(download_id);
-  if (item) {
-    DownloadItemModel model(item);
-    model.DetermineAndSetShouldPreferOpeningInBrowser(
-        target_info.target_path, target_info.is_filetype_handled_safely);
-    model.SetDangerLevel(danger_level);
-  }
-  if (ShouldBlockFile(item, target_info.danger_type)) {
-    MaybeReportDangerousDownloadBlocked(
-        download_prefs_->download_restriction(), "DANGEROUS_FILE_TYPE",
-        target_info.target_path.AsUTF8Unsafe(), item);
+  if (ShouldBlockFile(item, target_info.danger_type, danger_level)) {
     target_info.interrupt_reason =
         download::DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED;
     // A dangerous type would take precedence over the blocking of the file.
@@ -788,7 +719,6 @@ void ChromeDownloadManagerDelegate::OnDownloadTargetDetermined(
   }
 
   base::FilePath target_path = target_info.target_path;
-
 
   // A separate reservation with the same target path may exist.
   // If so, cancel the current reservation.
@@ -798,33 +728,10 @@ void ChromeDownloadManagerDelegate::OnDownloadTargetDetermined(
                      std::move(callback)));
 }
 
-bool ChromeDownloadManagerDelegate::IsOpenInBrowserPreferredForFile(
-    const base::FilePath& path) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
-  if (path.MatchesExtension(FILE_PATH_LITERAL(".pdf"))) {
-    return !download_prefs_->ShouldOpenPdfInSystemReader();
-  }
-#endif
-
-  if (path.MatchesExtension(FILE_PATH_LITERAL(".htm")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".html")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".shtm")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".shtml")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".svg")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".xht")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".xhtm")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".xhtml")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".xsl")) ||
-      path.MatchesExtension(FILE_PATH_LITERAL(".xslt"))) {
-    return true;
-  }
-  return false;
-}
-
 bool ChromeDownloadManagerDelegate::ShouldBlockFile(
     download::DownloadItem* item,
-    download::DownloadDangerType danger_type) const {
+    download::DownloadDangerType danger_type,
+    DownloadFileType::DangerLevel danger_level) const {
   // Chrome-initiated background downloads should not be blocked.
   if (item && !item->RequireSafetyChecks()) {
     return false;
@@ -837,8 +744,7 @@ bool ChromeDownloadManagerDelegate::ShouldBlockFile(
     return true;
 
   bool file_type_dangerous =
-      (item && DownloadItemModel(item).GetDangerLevel() !=
-                   DownloadFileType::NOT_DANGEROUS);
+      item && danger_level != DownloadFileType::NOT_DANGEROUS;
 
   switch (download_restriction) {
     case (policy::DownloadRestriction::NONE):
@@ -876,16 +782,6 @@ bool ChromeDownloadManagerDelegate::ShouldBlockFile(
   return false;
 }
 
-void ChromeDownloadManagerDelegate::MaybeSendDangerousDownloadOpenedReport(
-    DownloadItem* download,
-    bool show_download_in_folder) {
-}
-
-void ChromeDownloadManagerDelegate::MaybeSendDangerousDownloadCanceledReport(
-    DownloadItem* download,
-    bool is_shutdown) {
-}
-
 void ChromeDownloadManagerDelegate::CheckDownloadAllowed(
     const content::WebContents::Getter& web_contents_getter,
     const GURL& url,
@@ -921,7 +817,6 @@ void ChromeDownloadManagerDelegate::CheckDownloadAllowed(
   CanDownloadCallback cb = base::BindOnce(
       &ChromeDownloadManagerDelegate::OnCheckDownloadAllowedComplete,
       weak_ptr_factory_.GetWeakPtr(), std::move(check_download_allowed_cb));
-
 
   CheckCanDownload(web_contents_getter, url, request_method,
                    std::move(request_initiator),
@@ -964,22 +859,6 @@ void ChromeDownloadManagerDelegate::OnCheckDownloadAllowedComplete(
   std::move(check_download_allowed_cb).Run(allow);
 }
 
-void ChromeDownloadManagerDelegate::AttachExtraInfo(
-    download::DownloadItem* item) {
-  content::WebContents* web_contents =
-      content::DownloadItemUtils::GetWebContents(item);
-  Browser* browser =
-      web_contents ? chrome::FindBrowserWithTab(web_contents) : nullptr;
-  // Attach the info for whether the download came from a web app.
-  if (browser && web_app::AppBrowserController::IsWebApp(browser) &&
-      browser->app_controller()) {
-    DownloadItemWebAppData::CreateAndAttachToItem(
-        item, browser->app_controller()->app_id());
-  }
-}
-
-
-
 base::WeakPtr<ChromeDownloadManagerDelegate>
 ChromeDownloadManagerDelegate::GetWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
@@ -997,56 +876,12 @@ void ChromeDownloadManagerDelegate::OnManagerInitialized() {
   CancelAllEphemeralWarnings();
 }
 
-void ChromeDownloadManagerDelegate::ScheduleCancelForEphemeralWarning(
-    const std::string& guid) {
-  if (!IsEphemeralWarningCancellationEnabled()) {
-    return;
-  }
-  LogCancelEphemeralWarningEvent(
-      CancelEphemeralWarningEvent::kCancellationScheduled);
-  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(&ChromeDownloadManagerDelegate::CancelForEphemeralWarning,
-                     weak_ptr_factory_.GetWeakPtr(), guid),
-      kEphemeralWarningLifetimeBeforeCancel);
-}
-
-void ChromeDownloadManagerDelegate::CancelForEphemeralWarning(
-    const std::string& guid) {
-  CHECK(IsEphemeralWarningCancellationEnabled());
-  LogCancelEphemeralWarningEvent(
-      CancelEphemeralWarningEvent::kCancellationTriggered);
-  download::DownloadItem* download = download_manager_->GetDownloadByGuid(guid);
-
-  if (!download) {
-    LogCancelEphemeralWarningEvent(
-        CancelEphemeralWarningEvent::kCancellationFailedDownloadNotFound);
-    // The download may have been destroyed since the task was scheduled
-    return;
-  }
-
-  // Confirm that the user has not already acted on the warning.
-  if (std::make_unique<DownloadItemModel>(download)->IsEphemeralWarning()) {
-    LogCancelEphemeralWarningEvent(
-        CancelEphemeralWarningEvent::kCancellationSucceeded);
-    download->Cancel(/*user_cancel=*/false);
-    MaybeSendDangerousDownloadCanceledReport(download, /*is_shutdown=*/false);
-  } else {
-    LogCancelEphemeralWarningEvent(
-        CancelEphemeralWarningEvent::kCancellationFailedDownloadNotEphemeral);
-  }
-}
-
 void ChromeDownloadManagerDelegate::CancelAllEphemeralWarnings() {
-  if (!IsEphemeralWarningCancellationEnabled()) {
-    return;
-  }
   content::DownloadManager::DownloadVector downloads;
   download_manager_->GetAllDownloads(&downloads);
   for (download::DownloadItem* download : downloads) {
-    auto model = std::make_unique<DownloadItemModel>(download);
-    if (model->IsEphemeralWarning() &&
-        model->GetState() != download::DownloadItem::CANCELLED) {
+    if (IsEphemeralWarning(*download) &&
+        download->GetState() != DownloadItem::CANCELLED) {
       download->Cancel(/*user_cancel=*/false);
     }
   }

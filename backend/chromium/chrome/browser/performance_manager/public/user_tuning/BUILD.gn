@@ -11,6 +11,5 @@ source_set("user_tuning") {
     "//components/performance_manager",
     "//components/policy/core/browser",
     "//components/prefs",
-    "//content/public/browser",
   ]
 }

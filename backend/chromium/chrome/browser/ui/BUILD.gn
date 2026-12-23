@@ -806,7 +806,6 @@ static_library("ui") {
     "//chrome/browser/ui/views/side_panel",
 
     # TODO(crbug/com/387527798): Remove circular dependencies.
-    "//chrome/browser/ui/views/download",
 
     # TODO(crbug.com/40246046): Remove allow_circular_includes_from when
     # dependencies for controller are fixed.
@@ -986,8 +985,6 @@ static_library("ui") {
       "//chrome/browser/default_browser",
       "//chrome/browser/profiles",
       "//chrome/browser/shortcuts",
-      "//chrome/browser/ui/download",
-      "//chrome/browser/ui/download:impl",
       "//chrome/browser/ui/shortcuts",
       "//chrome/browser/ui/webui/signin:profile",
       "//chrome/browser/ui/webui/signin:profile_impl",
@@ -1592,7 +1589,6 @@ static_library("ui") {
       "views/tabs/tab_hover_card_controller.h",
       "views/tabs/tab_layout_state.h",
       "views/tabs/tab_search_button.h",
-      "views/tabs/tab_search_container.h",
       "views/tabs/tab_slot_animation_delegate.h",
       "views/tabs/tab_slot_controller.h",
       "views/tabs/tab_slot_view.h",
@@ -1686,7 +1682,6 @@ static_library("ui") {
       "//chrome/browser/ui/tabs/tab_strip_api",
       "//chrome/browser/ui/tabs/tab_strip_api/converters",
       "//chrome/browser/ui/views",
-      "//chrome/browser/ui/views/download",
       "//chrome/browser/ui/views/frame",
       "//chrome/browser/ui/views/frame:immersive_mode_controller",
       "//chrome/browser/ui/views/frame:toolbar_button_provider",

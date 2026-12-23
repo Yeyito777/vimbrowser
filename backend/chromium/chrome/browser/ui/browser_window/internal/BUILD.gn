@@ -50,7 +50,6 @@ source_set("internal") {
     "//chrome/browser/ui/tabs/tab_strip_api",
     "//chrome/browser/ui/tabs/tab_strip_api:impl_header",
     "//chrome/browser/ui/toolbar/chrome_labs",
-    "//chrome/browser/ui/views/download",
     "//chrome/browser/ui/views/interaction:impl",
     "//chrome/browser/ui/views/location_bar/cookie_controls",
     "//chrome/browser/ui/views/side_panel",

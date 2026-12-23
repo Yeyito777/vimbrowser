@@ -15,18 +15,15 @@
 #include "chrome/browser/download/download_offline_content_provider.h"
 #include "chrome/browser/download/download_offline_content_provider_factory.h"
 #include "chrome/browser/download/download_status_updater.h"
-#include "chrome/browser/download/download_ui_controller.h"
 #include "chrome/browser/download/simple_download_manager_coordinator_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_key.h"
+#include "chrome/common/pref_names.h"
 #include "components/download/public/common/simple_download_manager_coordinator.h"
 #include "components/history/core/browser/history_service.h"
+#include "components/prefs/pref_service.h"
 #include "content/public/browser/download_manager.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/download/android/download_utils.h"
-#endif
 
 using content::BrowserContext;
 using content::DownloadManager;
@@ -49,12 +46,8 @@ DownloadCoreServiceImpl::GetDownloadManagerDelegate() {
           profile_->GetProfileKey());
   coordinator->SetSimpleDownloadManager(manager, true);
 
-  // In case the delegate has already been set by
-  // SetDownloadManagerDelegateForTesting.
-  if (!manager_delegate_.get())
-    manager_delegate_ =
-        std::make_unique<ChromeDownloadManagerDelegate>(profile_);
-
+  manager_delegate_ =
+      std::make_unique<ChromeDownloadManagerDelegate>(profile_);
   manager_delegate_->SetDownloadManager(manager);
 
   if (!profile_->IsOffTheRecord()) {
@@ -66,10 +59,10 @@ DownloadCoreServiceImpl::GetDownloadManagerDelegate() {
         manager, std::make_unique<DownloadHistory::HistoryAdapter>(history));
   }
 
-  // Pass an empty delegate when constructing the DownloadUIController. The
-  // default delegate does all the notifications we need.
-  download_ui_ = std::make_unique<DownloadUIController>(
-      manager, std::unique_ptr<DownloadUIController::Delegate>());
+  // Private profiles always ask where to save.
+  if (profile_->IsOffTheRecord()) {
+    profile_->GetPrefs()->SetBoolean(prefs::kPromptForDownload, true);
+  }
 
   // Include this download manager in the set monitored by the
   // global status updater.
@@ -77,10 +70,6 @@ DownloadCoreServiceImpl::GetDownloadManagerDelegate() {
   g_browser_process->download_status_updater()->AddManager(manager);
 
   return manager_delegate_.get();
-}
-
-DownloadUIController* DownloadCoreServiceImpl::GetDownloadUIController() {
-  return download_ui_ ? download_ui_.get() : nullptr;
 }
 
 DownloadHistory* DownloadCoreServiceImpl::GetDownloadHistory() {
@@ -93,54 +82,6 @@ DownloadHistory* DownloadCoreServiceImpl::GetDownloadHistory() {
 
 bool DownloadCoreServiceImpl::HasCreatedDownloadManager() {
   return download_manager_created_;
-}
-
-int DownloadCoreServiceImpl::BlockingShutdownCount() const {
-  if (!download_manager_created_)
-    return 0;
-  return profile_->GetDownloadManager()->BlockingShutdownCount();
-}
-
-void DownloadCoreServiceImpl::CancelDownloads(
-    DownloadCoreService::CancelDownloadsTrigger trigger) {
-  if (!download_manager_created_) {
-    return;
-  }
-
-  DownloadManager* download_manager = profile_->GetDownloadManager();
-  DownloadManager::DownloadVector downloads;
-  download_manager->GetAllDownloads(&downloads);
-  for (auto& download : downloads) {
-    if (download->GetState() == download::DownloadItem::IN_PROGRESS) {
-      download->Cancel(/*user_cancel=*/false);
-      if (trigger == DownloadCoreService::CancelDownloadsTrigger::kShutdown) {
-        manager_delegate_->OnDownloadCanceledAtShutdown(download);
-      }
-    }
-  }
-}
-
-void DownloadCoreServiceImpl::SetDownloadManagerDelegateForTesting(
-    std::unique_ptr<ChromeDownloadManagerDelegate> new_delegate) {
-  manager_delegate_.swap(new_delegate);
-  DownloadManager* dm = profile_->GetDownloadManager();
-  dm->SetDelegate(manager_delegate_.get());
-  if (manager_delegate_)
-    manager_delegate_->SetDownloadManager(dm);
-  download_manager_created_ = !!manager_delegate_;
-  if (new_delegate)
-    new_delegate->Shutdown();
-}
-
-void DownloadCoreServiceImpl::SetDownloadHistoryForTesting(
-    std::unique_ptr<DownloadHistory> download_history) {
-  download_history_ = std::move(download_history);
-}
-
-bool DownloadCoreServiceImpl::IsDownloadUiEnabled() {
-  // On platforms like non-desktop Android that don't support extensions, always
-  // enable the downloads UI.
-  return true;
 }
 
 void DownloadCoreServiceImpl::Shutdown() {

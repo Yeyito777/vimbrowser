@@ -242,13 +242,10 @@ static_library("browser") {
     "download/download_core_service_factory.h",
     "download/download_core_service_impl.cc",
     "download/download_core_service_impl.h",
-    "download/download_dialog_types.h",
     "download/download_file_picker.cc",
     "download/download_file_picker.h",
     "download/download_history.cc",
     "download/download_history.h",
-    "download/download_item_model.cc",
-    "download/download_item_model.h",
     "download/download_manager_utils.cc",
     "download/download_manager_utils.h",
     "download/download_offline_content_provider.cc",
@@ -259,8 +256,6 @@ static_library("browser") {
     "download/download_permission_request.h",
     "download/download_prefs.cc",
     "download/download_prefs.h",
-    "download/download_query.cc",
-    "download/download_query.h",
     "download/download_request_limiter.cc",
     "download/download_request_limiter.h",
     "download/download_status_updater.cc",
@@ -268,12 +263,6 @@ static_library("browser") {
     "download/download_target_determiner.cc",
     "download/download_target_determiner.h",
     "download/download_target_determiner_delegate.h",
-    "download/download_ui_controller.cc",
-    "download/download_ui_controller.h",
-    "download/download_ui_model.cc",
-    "download/download_ui_safe_browsing_util.cc",
-    "download/download_ui_safe_browsing_util.h",
-    "download/drag_download_item.h",
     "download/insecure_download_blocking.cc",
     "download/insecure_download_blocking.h",
     "download/offline_item_utils.cc",
@@ -896,7 +885,6 @@ static_library("browser") {
     "//chrome/browser/data_saver",
     "//chrome/browser/devtools",
     "//chrome/browser/download",
-    "//chrome/browser/download:status_text_builder_utils",
     "//chrome/browser/engagement",
     "//chrome/browser/enterprise/browser_management:management_identity",
     "//chrome/browser/enterprise/browser_management:management_identity_impl",
@@ -1426,20 +1414,10 @@ static_library("browser") {
     "download/default_download_dir_policy_handler.h",
     "download/download_auto_open_policy_handler.cc",
     "download/download_auto_open_policy_handler.h",
-    "download/download_commands.cc",
-    "download/download_danger_prompt.cc",
-    "download/download_danger_prompt.h",
     "download/download_dir_policy_handler.cc",
     "download/download_dir_policy_handler.h",
     "download/download_dir_util.cc",
     "download/download_dir_util.h",
-    "download/offline_item_model.cc",
-    "download/offline_item_model.h",
-    "download/offline_item_model_data.h",
-    "download/offline_item_model_manager.cc",
-    "download/offline_item_model_manager.h",
-    "download/offline_item_model_manager_factory.cc",
-    "download/offline_item_model_manager_factory.h",
     "enterprise/data_protection/data_protection_features.cc",
     "enterprise/data_protection/data_protection_features.h",
     "first_run/bookmark_importer.h",
@@ -1550,7 +1528,6 @@ static_library("browser") {
     "//chrome/browser/ui/tabs/tab_group_home",
     "//chrome/browser/ui/tabs/tab_strip_api",
     "//chrome/browser/ui/tabs/tab_strip_api:impl",
-    "//chrome/browser/ui/views/download",
     "//chrome/browser/ui/views/infobars",
     "//chrome/browser/ui/views/infobars:impl",
     "//chrome/browser/ui/views/location_bar",
@@ -1643,9 +1620,6 @@ static_library("browser") {
     "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/views/side_panel",
 
-    # TODO(crbug/com/387527798): Remove circular dependencies.
-    "//chrome/browser/ui/views/download",
-
     # TODO(crbug.com/359593415): //c/b/ui/apps/chrome_app_delegate.cc includes
     # - //c/b/app_mode/app_mode_utils.h,
     # - //c/b/lifetime/termination_notification.h,
@@ -1723,24 +1697,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "download/bubble/download_bubble_accessible_alerts_map.cc",
-    "download/bubble/download_bubble_accessible_alerts_map.h",
-    "download/bubble/download_bubble_display_info.cc",
-    "download/bubble/download_bubble_display_info.h",
-    "download/bubble/download_bubble_prefs.cc",
-    "download/bubble/download_bubble_prefs.h",
-    "download/bubble/download_bubble_ui_controller.cc",
-    "download/bubble/download_bubble_ui_controller.h",
-    "download/bubble/download_bubble_update_service.cc",
-    "download/bubble/download_bubble_update_service.h",
-    "download/bubble/download_bubble_update_service_factory.cc",
-    "download/bubble/download_bubble_update_service_factory.h",
-    "download/bubble/download_bubble_utils.cc",
-    "download/bubble/download_bubble_utils.h",
-    "download/bubble/download_display_controller.cc",
-    "download/bubble/download_display_controller.h",
-    "download/download_ui_context_menu.cc",
-    "download/download_ui_context_menu.h",
     "external_protocol/auto_launch_protocols_policy_handler.cc",
     "external_protocol/auto_launch_protocols_policy_handler.h",
     "first_run/upgrade_util.cc",
@@ -1769,8 +1725,6 @@ static_library("browser") {
   deps += [
     "//chrome/browser/default_browser",
     "//chrome/browser/shortcuts",
-    "//chrome/browser/ui/download",
-    "//chrome/browser/ui/download:impl",
 
     # TODO(crbug.com/369883710): Remove this dependency when profiles/profile_manager.h
     # gets componentized.
@@ -1792,11 +1746,6 @@ static_library("browser") {
   # "browser_public_dependencies".
   allow_circular_includes_from += [
     "//chrome/browser/ui/webui/signin:profile_impl",
-
-    # TODO(crbug.com/368831367): //c/b/ui/download/download_bubble_security_view_info.cc includes
-    # //c/b/signin/identity_manager_factory.h.
-    # Remove circular include entry when this directory gets modularized.
-    "//chrome/browser/ui/download:impl",
 
     # TODO(crbug.com/369883710): Remove this circular dependency when profiles/profile_manager.h
     # gets componentized.
@@ -1893,7 +1842,6 @@ static_library("browser") {
       "component_updater/recovery_improved_component_installer_mac.cc",
       "component_updater/updater_state_mac.mm",
       "download/download_status_updater_mac.mm",
-      "download/drag_download_item_mac.mm",
       "enterprise/platform_auth/extensible_enterprise_sso_entra.h",
       "enterprise/platform_auth/extensible_enterprise_sso_entra.mm",
       "enterprise/platform_auth/extensible_enterprise_sso_policy_handler.cc",
@@ -2173,7 +2121,6 @@ static_library("browser") {
   if (use_aura) {
     # Cross - platform Aura files.
     sources += [
-      "download/drag_download_item_aura.cc",
       "lifetime/application_lifetime_aura.cc",
       "platform_util_aura.cc",
     ]

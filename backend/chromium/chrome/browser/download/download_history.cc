@@ -50,9 +50,6 @@
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/storage_partition_config.h"
 
-#if !BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/download/download_item_web_app_data.h"
-#endif
 
 using history::DownloadState;
 
@@ -171,12 +168,6 @@ history::DownloadRow GetDownloadRow(download::DownloadItem* item) {
   download.transient = item->IsTransient();
   download.by_ext_id = by_ext_id;
   download.by_ext_name = by_ext_name;
-#if !BUILDFLAG(IS_ANDROID)
-  if (DownloadItemWebAppData* web_app_data = DownloadItemWebAppData::Get(item);
-      web_app_data != nullptr) {
-    download.by_web_app_id = web_app_data->id();
-  }
-#endif
   download.download_slice_info = history::GetHistoryDownloadSliceInfos(*item);
   TruncatedDataUrlAtTheEndIfNeeded(&download.url_chain);
   return download;
@@ -424,22 +415,6 @@ void DownloadHistory::LoadHistoryDownloads(
         !download::IsDownloadDone(item->GetURL(), history_download_state,
                                   history_reason)) {
       OnDownloadUpdated(notifier_.GetManager(), item);
-    }
-
-    // The item was created already and observers were notified of its creation
-    // via OnDownloadCreated(). Since we are about to possibly add extra info to
-    // it (for extensions and web apps), we must notify observers again, after
-    // modification, so that observers who care about the extra info may have an
-    // updated view of the item.
-    bool should_update_observers = false;
-#if !BUILDFLAG(IS_ANDROID)
-    if (!row.by_web_app_id.empty()) {
-      DownloadItemWebAppData::CreateAndAttachToItem(item, row.by_web_app_id);
-      should_update_observers = true;
-    }
-#endif
-    if (should_update_observers) {
-      item->UpdateObservers();
     }
 
     DCHECK_EQ(DownloadHistoryData::PERSISTED,

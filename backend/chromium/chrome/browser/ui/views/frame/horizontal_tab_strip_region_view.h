@@ -9,7 +9,6 @@
 #include "build/buildflag.h"
 #include "chrome/browser/ui/tabs/tab_data.h"
 #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
-#include "chrome/browser/ui/views/tabs/tab_search_container.h"
 #include "chrome/browser/ui/views/tabs/tab_strip.h"
 #include "chrome/common/buildflags.h"
 #include "ui/base/metadata/metadata_header_macros.h"
@@ -17,6 +16,7 @@
 #include "ui/views/accessible_pane_view.h"
 
 class BrowserView;
+class TabSearchContainer;
 
 namespace views {
 class ActionViewController;
