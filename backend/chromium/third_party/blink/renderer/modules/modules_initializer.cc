@@ -22,7 +22,6 @@
 #include "third_party/blink/renderer/core/css/clip_path_paint_image_generator.h"
 #include "third_party/blink/renderer/core/css/css_paint_image_generator.h"
 #include "third_party/blink/renderer/core/dom/document.h"
-#include "third_party/blink/renderer/core/editing/suggestion/text_suggestion_backend_impl.h"
 #include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/exported/web_shared_worker_impl.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -95,65 +94,11 @@
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/gl/buildflags.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "third_party/blink/public/platform/modules/video_capture/web_video_capture_impl_manager.h"
-#include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/web/modules/mediastream/web_media_stream_device_observer.h"
-#include "third_party/blink/renderer/core/page/page_visibility_observer.h"
-#include "third_party/blink/renderer/modules/remote_objects/remote_object_gateway_impl.h"
-#endif
-
 #if BUILDFLAG(USE_DAWN)
 #include "third_party/blink/renderer/modules/webgpu/gpu_canvas_context.h"
 #endif
 
 namespace blink {
-namespace {
-
-#if BUILDFLAG(IS_ANDROID)
-
-class SuspendCaptureObserver : public GarbageCollected<SuspendCaptureObserver>,
-                               public Supplement<Page>,
-                               public PageVisibilityObserver {
- public:
-  static const char kSupplementName[];
-
-  explicit SuspendCaptureObserver(Page& page)
-      : Supplement<Page>(page), PageVisibilityObserver(&page) {}
-
-  // PageVisibilityObserver overrides:
-  void PageVisibilityChanged() override {
-    // TODO(crbug.com/487935): We don't yet suspend video capture devices for
-    // OOPIFs.
-    WebLocalFrameImpl* frame = WebLocalFrameImpl::FromFrame(
-        DynamicTo<LocalFrame>(GetPage()->MainFrame()));
-    if (!frame)
-      return;
-    WebMediaStreamDeviceObserver* media_stream_device_observer =
-        frame->Client()->MediaStreamDeviceObserver();
-    if (!media_stream_device_observer)
-      return;
-    // Don't suspend media capture devices if page visibility is
-    // PageVisibilityState::kHiddenButPainting (e.g. Picture-in-Picture).
-    // TODO(crbug.com/1339252): Add tests.
-    bool suspend = (GetPage()->GetVisibilityState() ==
-                    mojom::blink::PageVisibilityState::kHidden);
-    MediaStreamDevices video_devices =
-        media_stream_device_observer->GetNonScreenCaptureDevices();
-    Platform::Current()->GetVideoCaptureImplManager()->SuspendDevices(
-        video_devices, suspend);
-  }
-
-  void Trace(Visitor* visitor) const override {
-    Supplement<Page>::Trace(visitor);
-    PageVisibilityObserver::Trace(visitor);
-  }
-};
-
-const char SuspendCaptureObserver::kSupplementName[] = "SuspendCaptureObserver";
-#endif  // BUILDFLAG(IS_ANDROID)
-
-}  // namespace
 
 void ModulesInitializer::Initialize() {
   // Strings must be initialized before calling CoreInitializer::init().
@@ -218,13 +163,6 @@ void ModulesInitializer::InitLocalFrame(LocalFrame& frame) const {
     frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
         &DocumentMetadataServer::BindReceiver, WrapWeakPersistent(&frame)));
   }
-  frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
-      &TextSuggestionBackendImpl::Bind, WrapWeakPersistent(&frame)));
-#if BUILDFLAG(IS_ANDROID)
-  frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
-      &RemoteObjectGatewayFactoryImpl::Bind, WrapWeakPersistent(&frame)));
-#endif  // BUILDFLAG(IS_ANDROID)
-
   frame.GetInterfaceRegistry()->AddInterface(
       BindRepeating(&PeerConnectionTracker::BindToFrame,
                     WrapCrossThreadWeakPersistent(&frame)));
@@ -273,25 +211,34 @@ void ModulesInitializer::InitWorkerInspectorAgentSession(
 
 void ModulesInitializer::OnClearWindowObjectInMainWorld(Document& document) const {
   LocalDOMWindow& window = *document.domWindow();
-  DeviceMotionController::From(window);
-  DeviceOrientationController::From(window);
-  DeviceOrientationAbsoluteController::From(window);
-  NavigatorGamepad::From(*window.navigator());
-
   // TODO(nhiroki): Figure out why ServiceWorkerContainer needs to be eagerly
   // initialized.
   if (!document.IsInitialEmptyDocument())
     NavigatorServiceWorker::From(window);
 
-  DOMWindowStorageController::From(window);
-  ManifestManager::From(window);
+  // Only the main frame serves its manifest to the browser. Other frames create
+  // the manager if something asks for it.
+  if (window.GetFrame()->IsMainFrame()) {
+    ManifestManager::From(window);
+  }
+}
 
-#if BUILDFLAG(IS_ANDROID)
-  LocalFrame* frame = window.GetFrame();
-  DCHECK(frame);
-  if (auto* gateway = RemoteObjectGatewayImpl::From(*frame))
-    gateway->OnClearWindowObjectInMainWorld();
-#endif  // BUILDFLAG(IS_ANDROID)
+void ModulesInitializer::EnsureWindowEventController(
+    LocalDOMWindow& window,
+    const AtomicString& event_type) const {
+  if (event_type == event_type_names::kStorage) {
+    DOMWindowStorageController::From(window);
+  } else if (event_type == event_type_names::kDevicemotion) {
+    DeviceMotionController::From(window);
+  } else if (event_type == event_type_names::kDeviceorientation) {
+    DeviceOrientationController::From(window);
+  } else if (event_type == event_type_names::kDeviceorientationabsolute) {
+    DeviceOrientationAbsoluteController::From(window);
+  } else if (event_type == event_type_names::kGamepadconnected ||
+             event_type == event_type_names::kGamepaddisconnected ||
+             event_type == event_type_names::kGamepadrawinputchanged) {
+    NavigatorGamepad::From(*window.navigator());
+  }
 }
 
 std::unique_ptr<WebMediaPlayer> ModulesInitializer::CreateWebMediaPlayer(
@@ -321,9 +268,6 @@ void ModulesInitializer::ProvideModulesToPage(
     const SessionStorageNamespaceId& namespace_id) const {
   StorageNamespace::ProvideSessionStorageNamespaceTo(page, namespace_id);
   AudioGraphTracer::ProvideAudioGraphTracerTo(page);
-#if BUILDFLAG(IS_ANDROID)
-  page.ProvideSupplement(MakeGarbageCollected<SuspendCaptureObserver>(page));
-#endif  // BUILDFLAG(IS_ANDROID)
 }
 
 void ModulesInitializer::ForceNextWebGLContextCreationToFail() const {

@@ -65,6 +65,7 @@
 #include "third_party/blink/renderer/bindings/core/v8/window_proxy.h"
 #include "third_party/blink/renderer/bindings/core/v8/window_proxy_manager.h"
 #include "third_party/blink/renderer/core/accessibility/ax_context.h"
+#include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/css/css_computed_style_declaration.h"
 #include "third_party/blink/renderer/core/css/css_rule_list.h"
 #include "third_party/blink/renderer/core/css/dom_window_css.h"
@@ -2135,6 +2136,10 @@ void LocalDOMWindow::AddedEventListener(
     document()->SetHasCaptureListener();
   }
 
+  if (GetFrame()) {
+    CoreInitializer::GetInstance().EnsureWindowEventController(*this,
+                                                               event_type);
+  }
   for (auto& it : event_listener_observers_) {
     it->DidAddEventListener(this, event_type);
   }

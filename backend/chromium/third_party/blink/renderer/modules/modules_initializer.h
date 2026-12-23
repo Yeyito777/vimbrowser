@@ -19,6 +19,8 @@ class MODULES_EXPORT ModulesInitializer : public CoreInitializer {
   void OnClearWindowObjectInMainWorld(Document&) const override;
 
  private:
+  void EnsureWindowEventController(LocalDOMWindow&,
+                                   const AtomicString&) const override;
   void InstallSupplements(LocalFrame&) const override;
   MediaControls* CreateMediaControls(HTMLMediaElement&,
                                      ShadowRoot&) const override;

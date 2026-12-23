@@ -329,8 +329,6 @@ blink_core_sources_editing = [
   "state_machines/state_machine_util.h",
   "state_machines/text_segmentation_machine_state.cc",
   "state_machines/text_segmentation_machine_state.h",
-  "suggestion/text_suggestion_backend_impl.cc",
-  "suggestion/text_suggestion_backend_impl.h",
   "suggestion/text_suggestion_controller.cc",
   "suggestion/text_suggestion_controller.h",
   "suggestion/text_suggestion_info.h",
