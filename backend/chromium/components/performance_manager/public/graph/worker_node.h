@@ -7,14 +7,12 @@
 
 #include <string>
 
-#include "base/byte_size.h"
 #include "base/containers/flat_set.h"
 #include "base/observer_list_types.h"
 #include "base/types/token_type.h"
 #include "components/performance_manager/public/execution_context_priority/execution_context_priority.h"
 #include "components/performance_manager/public/graph/node.h"
 #include "components/performance_manager/public/graph/node_set_view.h"
-#include "components/performance_manager/public/resource_attribution/worker_context.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 
 class GURL;
@@ -89,10 +87,6 @@ class WorkerNode : public TypedNode<WorkerNode> {
   // Returns the unique token identifying this worker.
   virtual const blink::WorkerToken& GetWorkerToken() const = 0;
 
-  // Gets the unique token identifying this node for resource attribution. This
-  // token will not be reused after the node is destroyed.
-  virtual resource_attribution::WorkerContext GetResourceContext() const = 0;
-
   // Returns the URL of the worker script. This is the final response URL which
   // takes into account redirections.
   virtual const GURL& GetURL() const = 0;
@@ -128,15 +122,6 @@ class WorkerNode : public TypedNode<WorkerNode> {
   // TODO(joenotcharles): Move the resource usage estimates to a separate
   // class.
 
-  // Returns the most recently estimated resident set of the worker. This is an
-  // estimate because RSS is computed by process, and a process can host
-  // multiple workers.
-  virtual base::ByteSize GetResidentSetEstimate() const = 0;
-
-  // Returns the most recently estimated private footprint of the worker. This
-  // is an estimate because PMF is computed by process, and a process can host
-  // multiple workers.
-  virtual base::ByteSize GetPrivateFootprintEstimate() const = 0;
 };
 
 // Observer interface for worker nodes.

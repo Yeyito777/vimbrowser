@@ -12,15 +12,12 @@
 #include "components/performance_manager/graph/graph_impl.h"
 #include "components/performance_manager/graph/page_node_impl.h"
 #include "components/performance_manager/graph/process_node_impl.h"
-#include "components/performance_manager/public/graph/node_data_describer_registry.h"
 
 namespace performance_manager {
 
 namespace {
 
 using LoadIdleState = PageLoadTrackerDecorator::Data::LoadIdleState;
-
-const char kDescriberName[] = "PageLoadTrackerDecorator";
 
 }  // namespace
 
@@ -45,28 +42,10 @@ void PageLoadTrackerDecorator::OnNetworkAlmostIdleChanged(
 
 void PageLoadTrackerDecorator::OnPassedToGraph(Graph* graph) {
   RegisterObservers(graph);
-  graph->GetNodeDataDescriberRegistry()->RegisterDescriber(this,
-                                                           kDescriberName);
 }
 
 void PageLoadTrackerDecorator::OnTakenFromGraph(Graph* graph) {
-  graph->GetNodeDataDescriberRegistry()->UnregisterDescriber(this);
   UnregisterObservers(graph);
-}
-
-base::DictValue PageLoadTrackerDecorator::DescribePageNodeData(
-    const PageNode* page_node) const {
-  base::DictValue ret;
-
-  PageNodeImpl* page_node_impl = PageNodeImpl::FromNode(page_node);
-  if (!Data::Exists(page_node_impl)) {
-    return ret;
-  }
-
-  Data& data = Data::Get(page_node_impl);
-  data.Describe(&ret);
-
-  return ret;
 }
 
 void PageLoadTrackerDecorator::OnMainThreadTaskLoadIsLow(

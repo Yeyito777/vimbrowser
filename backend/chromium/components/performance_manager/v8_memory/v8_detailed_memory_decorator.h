@@ -12,7 +12,6 @@
 #include "base/sequence_checker.h"
 #include "base/types/pass_key.h"
 #include "components/performance_manager/public/graph/graph_registered.h"
-#include "components/performance_manager/public/graph/node_data_describer.h"
 #include "components/performance_manager/public/graph/process_node.h"
 #include "components/performance_manager/public/v8_memory/v8_detailed_memory.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
@@ -33,8 +32,7 @@ class V8DetailedMemoryRequestQueue;
 // //components/performance_manager/public/v8_detailed_memory.h.
 class V8DetailedMemoryDecorator
     : public ProcessNodeObserver,
-      public GraphOwnedAndRegistered<V8DetailedMemoryDecorator>,
-      public NodeDataDescriberDefaultImpl {
+      public GraphOwnedAndRegistered<V8DetailedMemoryDecorator> {
  public:
   V8DetailedMemoryDecorator();
   ~V8DetailedMemoryDecorator() override;
@@ -50,11 +48,6 @@ class V8DetailedMemoryDecorator
   // ProcessNodeObserver overrides.
   void OnProcessNodeAdded(const ProcessNode* process_node) override;
   void OnBeforeProcessNodeRemoved(const ProcessNode* process_node) override;
-
-  // NodeDataDescriber overrides.
-  base::DictValue DescribeFrameNodeData(const FrameNode* node) const override;
-  base::DictValue DescribeProcessNodeData(
-      const ProcessNode* node) const override;
 
   // Returns the next measurement request that should be scheduled.
   const V8DetailedMemoryRequest* GetNextRequest() const;

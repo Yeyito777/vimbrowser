@@ -7,7 +7,6 @@
 
 #include <optional>
 
-#include "base/byte_size.h"
 #include "base/containers/flat_set.h"
 #include "base/observer_list_types.h"
 #include "base/time/time.h"
@@ -15,8 +14,6 @@
 #include "components/performance_manager/public/execution_context_priority/execution_context_priority.h"
 #include "components/performance_manager/public/graph/node.h"
 #include "components/performance_manager/public/graph/node_set_view.h"
-#include "components/performance_manager/public/mojom/lifecycle.mojom.h"
-#include "components/performance_manager/public/resource_attribution/frame_context.h"
 #include "components/performance_manager/public/viewport_intersection.h"
 #include "content/public/browser/browsing_instance_id.h"
 #include "content/public/browser/site_instance.h"
@@ -69,8 +66,6 @@ class FrameNode : public TypedNode<FrameNode> {
   using NodeSet = base::flat_set<const Node*>;
   template <class ReturnType>
   using NodeSetView = NodeSetView<NodeSet, ReturnType>;
-
-  using LifecycleState = mojom::LifecycleState;
 
   static const char* kDefaultPriorityReason;
 
@@ -127,10 +122,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // constant over the lifetime of the frame.
   virtual content::SiteInstanceGroupId GetSiteInstanceGroupId() const = 0;
 
-  // Gets the unique token identifying this node for resource attribution. This
-  // token will not be reused after the node is destroyed.
-  virtual resource_attribution::FrameContext GetResourceContext() const = 0;
-
   // A frame is a main frame if it has no parent FrameNode. This can be called
   // from any thread.
   //
@@ -149,15 +140,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // Returns the set of embedded pages associated with this frame. This can
   // change over the lifetime of the frame.
   virtual NodeSetView<const PageNode*> GetEmbeddedPageNodes() const = 0;
-
-  // Returns the current lifecycle state of this frame. See
-  // FrameNodeObserver::OnFrameLifecycleStateChanged.
-  virtual LifecycleState GetLifecycleState() const = 0;
-
-  // Returns true if this frame had a non-empty before-unload handler at the
-  // time of its last transition to the frozen lifecycle state. This is only
-  // meaningful while the object is frozen.
-  virtual bool HasNonemptyBeforeUnload() const = 0;
 
   // Returns the last committed URL for this frame.
   // See FrameNodeObserver::OnURLChanged.
@@ -188,40 +170,16 @@ class FrameNode : public TypedNode<FrameNode> {
   // true.
   virtual bool IsAdFrame() const = 0;
 
-  // Returns true if this frame holds at least one Web Lock.
-  virtual bool IsHoldingWebLock() const = 0;
-
-  // Returns true if this frame holds at least one IndexedDB lock that is
-  // blocking another client.
-  virtual bool IsHoldingBlockingIndexedDBLock() const = 0;
-
-  // Returns true if this frame currently uses WebRTC.
-  virtual bool UsesWebRTC() const = 0;
-
   // Returns the child workers of this frame. These are either dedicated workers
   // or shared workers created by this frame, or a service worker that handles
   // this frame's network requests.
   virtual NodeSetView<const WorkerNode*> GetChildWorkerNodes() const = 0;
-
-  // Returns true if the frame has been interacted with at least once.
-  virtual bool HadUserActivation() const = 0;
-
-  // Returns true if at least one form of the frame has been interacted with.
-  virtual bool HadFormInteraction() const = 0;
-
-  // Returns true if the user has made edits to the page. This is a superset of
-  // `HadFormInteraction()` but also includes changes to `contenteditable`
-  // elements.
-  virtual bool HadUserEdits() const = 0;
 
   // Returns true if the frame is audible, false otherwise.
   virtual bool IsAudible() const = 0;
 
   // Returns true if the frame is capturing a media stream (audio or video).
   virtual bool IsCapturingMediaStream() const = 0;
-
-  // Returns true if the frame is opted-out from freezing via origin trial.
-  virtual bool HasFreezingOriginTrialOptOut() const = 0;
 
   // Returns the ViewportIntersection of this frame. For the outermost main
   // frame, this always returns kIntersecting. For child frames, this is
@@ -236,24 +194,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // account, as opposed to `PageNode::IsVisible()`.
   virtual Visibility GetVisibility() const = 0;
 
-  // Returns true if this frame is intersecting with a large area of the
-  // viewport. Note that this can not return true if `GetViewportIntersection()`
-  // returns kNotIntersecting. Also, this property is assumed to be true if its
-  // value is unknown.
-  virtual bool IsIntersectingLargeArea() const = 0;
-
-  // Returns true if the frame is deemed important. This means that the frame
-  // had been interacted with by the user, or is intersecting with a large area
-  // of the viewport. Note that this is the importance in the context of the
-  // containing page. If the page is not visible, the frame should not be
-  // considered important, regardless of this value.
-  virtual bool IsImportant() const = 0;
-
-  // Returns false if the frame is not rendered, e.g. because it has
-  // `display: none`. A non-rendered frame is not visible, but a visible frame
-  // is not necessarily rendered.
-  virtual bool IsRendered() const = 0;
-
   // Returns a proxy to the RenderFrameHost associated with this node. The
   // proxy may only be dereferenced on the UI thread.
   virtual const RenderFrameHostProxy& GetRenderFrameHostProxy() const = 0;
@@ -261,18 +201,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // TODO(joenotcharles): Move the resource usage estimates to a separate
   // class.
 
-  // Returns the most recently estimated resident set of the frame. This is an
-  // estimate because RSS is computed by process, and a process can host
-  // multiple frames.
-  virtual base::ByteSize GetResidentSetEstimate() const = 0;
-
-  // Returns the most recently estimated private footprint of the frame. This is
-  // an estimate because it is computed by process, and a process can host
-  // multiple frames.
-  virtual base::ByteSize GetPrivateFootprintEstimate() const = 0;
-
-  // Called when the process of a cross-process subframe has gone.
-  virtual void CrossProcessSubframeRenderProcessGone() = 0;
 };
 
 // Observer interface for frame nodes.
@@ -355,9 +283,6 @@ class FrameNodeObserver : public base::CheckedObserver {
   // Invoked when the NetworkAlmostIdle property changes.
   virtual void OnNetworkAlmostIdleChanged(const FrameNode* frame_node) {}
 
-  // Invoked when the LifecycleState property changes.
-  virtual void OnFrameLifecycleStateChanged(const FrameNode* frame_node) {}
-
   // Invoked when the URL property changes.
   virtual void OnURLChanged(const FrameNode* frame_node,
                             const GURL& previous_value) {}
@@ -370,42 +295,16 @@ class FrameNodeObserver : public base::CheckedObserver {
   // Invoked when the IsAdFrame property changes.
   virtual void OnIsAdFrameChanged(const FrameNode* frame_node) {}
 
-  // Invoked when the IsHoldingWebLock() property changes.
-  virtual void OnFrameIsHoldingWebLockChanged(const FrameNode* frame_node) {}
-
-  // Invoked when the IsHoldingBlockingIndexedDBLock() property changes.
-  virtual void OnFrameIsHoldingBlockingIndexedDBLockChanged(
-      const FrameNode* frame_node) {}
-
   // Invoked when the frame priority and reason changes.
   virtual void OnPriorityAndReasonChanged(
       const FrameNode* frame_node,
       const PriorityAndReason& previous_value) {}
-
-  // Called when the frame is interacted with by the user.
-  virtual void OnHadUserActivationChanged(const FrameNode* frame_node) {}
-
-  // Called when the frame receives a form interaction.
-  virtual void OnHadFormInteractionChanged(const FrameNode* frame_node) {}
-
-  // Called the first time the user has edited the content of an element. This
-  // is a superset of `OnHadFormInteractionChanged()`: form interactions trigger
-  // both events but changes to e.g. a `<div>` with the `contenteditable`
-  // property will only trigger `OnHadUserEditsChanged()`.
-  virtual void OnHadUserEditsChanged(const FrameNode* frame_node) {}
-
-  // Called when the frame starts or stops using WebRTC.
-  virtual void OnFrameUsesWebRTCChanged(const FrameNode* frame_node) {}
 
   // Invoked when the IsAudible property changes.
   virtual void OnIsAudibleChanged(const FrameNode* frame_node) {}
 
   // Invoked when the IsCapturingMediaStream property changes.
   virtual void OnIsCapturingMediaStreamChanged(const FrameNode* frame_node) {}
-
-  // Invoked when the HasFreezingOriginTrialOptOut property changes.
-  virtual void OnFrameHasFreezingOriginTrialOptOutChanged(
-      const FrameNode* frame_node) {}
 
   // Invoked when a frame's intersection with the viewport changes. Will only be
   // invoked for a child frame, or the main frame of an embedded page, as the
@@ -417,30 +316,8 @@ class FrameNodeObserver : public base::CheckedObserver {
   virtual void OnFrameVisibilityChanged(const FrameNode* frame_node,
                                         FrameNode::Visibility previous_value) {}
 
-  // Invoked when the `IsIntersectingLargeArea()` property changes.
-  virtual void OnIsIntersectingLargeAreaChanged(const FrameNode* frame_node) {}
-
-  // Invoked when the `IsImportant` property changes.
-  virtual void OnIsImportantChanged(const FrameNode* frame_node) {}
-
-  // Called when the render process of a cross-process subframe exits.
-  virtual void OnCrossProcessSubframeRenderProcessGone(
-      const FrameNode* frame_node) {}
-
   // Events with no property changes.
 
-  // Invoked when a non-persistent notification has been issued by the frame.
-  virtual void OnNonPersistentNotificationCreated(const FrameNode* frame_node) {
-  }
-
-  // Invoked when the frame has had a first contentful paint, as defined here:
-  // https://developers.google.com/web/tools/lighthouse/audits/first-contentful-paint
-  // This may not fire for all frames, depending on if the load is interrupted
-  // or if the content is even visible. It will fire at most once for a given
-  // frame. It will only fire for main-frame nodes.
-  virtual void OnFirstContentfulPaint(
-      const FrameNode* frame_node,
-      base::TimeDelta time_since_navigation_start) {}
 };
 
 }  // namespace performance_manager

@@ -23,7 +23,6 @@
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/performance_manager/public/graph/node_attached_data.h"
-#include "components/performance_manager/public/graph/node_data_describer_registry.h"
 #include "components/performance_manager/public/graph/worker_node.h"
 #include "components/performance_manager/public/render_process_host_proxy.h"
 #include "components/performance_manager/public/v8_memory/v8_detailed_memory.h"
@@ -655,8 +654,6 @@ void V8DetailedMemoryDecorator::OnPassedToGraph(Graph* graph) {
   }
 
   graph->AddProcessNodeObserver(this);
-  graph->GetNodeDataDescriberRegistry()->RegisterDescriber(
-      this, "V8DetailedMemoryDecorator");
 }
 
 void V8DetailedMemoryDecorator::OnTakenFromGraph(Graph* graph) {
@@ -664,7 +661,6 @@ void V8DetailedMemoryDecorator::OnTakenFromGraph(Graph* graph) {
   ApplyToAllRequestQueues(&V8DetailedMemoryRequestQueue::OnOwnerUnregistered);
   UpdateProcessMeasurementSchedules();
 
-  graph->GetNodeDataDescriberRegistry()->UnregisterDescriber(this);
   graph->RemoveProcessNodeObserver(this);
 }
 
@@ -692,38 +688,6 @@ void V8DetailedMemoryDecorator::OnBeforeProcessNodeRemoved(
   auto* process_data = NodeAttachedProcessData::Get(process_node);
   DCHECK(process_data);
   process_data->process_measurement_requests().OnOwnerUnregistered();
-}
-
-base::DictValue V8DetailedMemoryDecorator::DescribeFrameNodeData(
-    const FrameNode* frame_node) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const auto* const frame_data =
-      V8DetailedMemoryExecutionContextData::ForFrameNode(frame_node);
-  if (!frame_data)
-    return base::DictValue();
-
-  base::DictValue dict;
-  dict.Set("v8_bytes_used",
-           static_cast<int>(frame_data->v8_memory_used().InBytes()));
-  return dict;
-}
-
-base::DictValue V8DetailedMemoryDecorator::DescribeProcessNodeData(
-    const ProcessNode* process_node) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const auto* const process_data =
-      V8DetailedMemoryProcessData::ForProcessNode(process_node);
-  if (!process_data)
-    return base::DictValue();
-
-  DCHECK_EQ(content::PROCESS_TYPE_RENDERER, process_node->GetProcessType());
-
-  base::DictValue dict;
-  dict.Set("detached_v8_bytes_used",
-           static_cast<int>(process_data->detached_v8_memory_used().InBytes()));
-  dict.Set("shared_v8_bytes_used",
-           static_cast<int>(process_data->shared_v8_memory_used().InBytes()));
-  return dict;
 }
 
 const V8DetailedMemoryRequest* V8DetailedMemoryDecorator::GetNextRequest()

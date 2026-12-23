@@ -8,7 +8,6 @@
 #include "components/performance_manager/decorators/process_priority_aggregator_data.h"
 #include "components/performance_manager/public/execution_context/execution_context.h"
 #include "components/performance_manager/public/graph/graph.h"
-#include "components/performance_manager/public/graph/node_data_describer.h"
 #include "components/performance_manager/public/graph/process_node.h"
 
 namespace performance_manager {
@@ -19,7 +18,6 @@ namespace performance_manager {
 // priority context that it hosts.
 class ProcessPriorityAggregator
     : public GraphOwnedDefaultImpl,
-      public NodeDataDescriberDefaultImpl,
       public ProcessNodeObserver,
       public execution_context::ExecutionContextObserverDefaultImpl {
  public:
@@ -36,10 +34,6 @@ class ProcessPriorityAggregator
   // GraphOwned implementation:
   void OnPassedToGraph(Graph* graph) override;
   void OnTakenFromGraph(Graph* graph) override;
-
-  // NodeDataDescriber implementation:
-  base::DictValue DescribeProcessNodeData(
-      const ProcessNode* node) const override;
 
   // ProcessNodeObserver implementation:
   void OnProcessNodeAdded(const ProcessNode* process_node) override;

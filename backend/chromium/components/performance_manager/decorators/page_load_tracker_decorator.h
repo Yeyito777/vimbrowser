@@ -10,7 +10,6 @@
 #include "components/performance_manager/decorators/page_load_tracker_decorator_data.h"
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/graph/graph.h"
-#include "components/performance_manager/public/graph/node_data_describer.h"
 #include "components/performance_manager/public/graph/page_node.h"
 #include "components/performance_manager/public/graph/process_node.h"
 
@@ -27,7 +26,6 @@ class ProcessNodeImpl;
 // absolute timeout. This state is then updated on PageNodes in a graph.
 class PageLoadTrackerDecorator : public FrameNodeObserver,
                                  public GraphOwnedDefaultImpl,
-                                 public NodeDataDescriberDefaultImpl,
                                  public ProcessNodeObserver {
  public:
   using Data = PageLoadTrackerDecoratorData;
@@ -45,9 +43,6 @@ class PageLoadTrackerDecorator : public FrameNodeObserver,
   // GraphOwned implementation:
   void OnPassedToGraph(Graph* graph) override;
   void OnTakenFromGraph(Graph* graph) override;
-
-  // NodeDataDescriber implementation:
-  base::DictValue DescribePageNodeData(const PageNode* node) const override;
 
   // ProcessNodeObserver implementation:
   void OnMainThreadTaskLoadIsLow(const ProcessNode* process_node) override;

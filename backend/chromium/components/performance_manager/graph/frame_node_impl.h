@@ -7,7 +7,6 @@
 
 #include <memory>
 
-#include "base/byte_size.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
@@ -23,7 +22,6 @@
 #include "components/performance_manager/public/mojom/coordination_unit.mojom.h"
 #include "components/performance_manager/public/mojom/web_memory.mojom.h"
 #include "components/performance_manager/public/render_frame_host_proxy.h"
-#include "components/performance_manager/resource_attribution/cpu_measurement_data.h"
 #include "content/public/browser/browsing_instance_id.h"
 #include "content/public/browser/site_instance.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
@@ -35,8 +33,6 @@
 
 namespace performance_manager {
 
-class FrameNodeImplDescriber;
-
 // Frame nodes for a tree structure that is described in
 // components/performance_manager/public/graph/frame_node.h.
 class FrameNodeImpl
@@ -45,7 +41,6 @@ class FrameNodeImpl
       public mojom::DocumentCoordinationUnit,
       public SupportsNodeInlineData<
           execution_context::FrameExecutionContext,
-          resource_attribution::SharedCPUTimeResultData,
           // Keep this last to avoid merge conflicts.
           NodeAttachedDataStorage>,
       public TracingObserver {
@@ -80,29 +75,16 @@ class FrameNodeImpl
 
   // mojom::DocumentCoordinationUnit implementation.
   void SetNetworkAlmostIdle() override;
-  void SetLifecycleState(LifecycleState state) override;
-  void SetHasNonEmptyBeforeUnload(bool has_nonempty_beforeunload) override;
   void SetIsAdFrame(bool is_ad_frame) override;
-  void SetHadFormInteraction() override;
-  void SetHadUserEdits() override;
-  void OnStartedUsingWebRTC() override;
-  void OnStoppedUsingWebRTC() override;
-  void OnNonPersistentNotificationCreated() override;
-  void OnFirstContentfulPaint(
-      base::TimeDelta time_since_navigation_start) override;
   void OnWebMemoryMeasurementRequested(
       mojom::WebMemoryMeasurement::Mode mode,
       OnWebMemoryMeasurementRequestedCallback callback) override;
-  void OnFreezingOriginTrialOptOut() override;
 
   // Partial FrameNode implementation:
   const blink::LocalFrameToken& GetFrameToken() const override;
   content::BrowsingInstanceId GetBrowsingInstanceId() const override;
   content::SiteInstanceGroupId GetSiteInstanceGroupId() const override;
-  resource_attribution::FrameContext GetResourceContext() const override;
   bool IsMainFrame() const override;
-  LifecycleState GetLifecycleState() const override;
-  bool HasNonemptyBeforeUnload() const override;
   const GURL& GetURL() const override;
   const std::optional<url::Origin>& GetOrigin() const override;
   bool IsCurrent() const override;
@@ -110,24 +92,11 @@ class FrameNodeImpl
   const PriorityAndReason& GetPriorityAndReason() const override;
   bool GetNetworkAlmostIdle() const override;
   bool IsAdFrame() const override;
-  bool IsHoldingWebLock() const override;
-  bool IsHoldingBlockingIndexedDBLock() const override;
-  bool UsesWebRTC() const override;
-  bool HadUserActivation() const override;
-  bool HadFormInteraction() const override;
-  bool HadUserEdits() const override;
   bool IsAudible() const override;
   bool IsCapturingMediaStream() const override;
-  bool HasFreezingOriginTrialOptOut() const override;
   ViewportIntersection GetViewportIntersection() const override;
   Visibility GetVisibility() const override;
-  bool IsIntersectingLargeArea() const override;
-  bool IsRendered() const override;
-  bool IsImportant() const override;
   const RenderFrameHostProxy& GetRenderFrameHostProxy() const override;
-  base::ByteSize GetResidentSetEstimate() const override;
-  base::ByteSize GetPrivateFootprintEstimate() const override;
-  void CrossProcessSubframeRenderProcessGone() override;
 
   // TracingObserver implementation:
   void OnTraceSessionStart() override;
@@ -153,30 +122,17 @@ class FrameNodeImpl
                                  FrameNodeImpl* current_frame_node,
                                  GraphImpl* graph);
   void SetIsActive(bool is_active);
-  void SetHadUserActivation();
-  void SetIsHoldingWebLock(bool is_holding_weblock);
-  void SetIsHoldingBlockingIndexedDBLock(
-      bool is_holding_blocking_indexeddb_lock);
   void SetIsAudible(bool is_audible);
   void SetIsCapturingMediaStream(bool is_capturing_media_stream);
   void SetViewportIntersection(ViewportIntersection viewport_intersection);
   void SetInitialVisibility(Visibility visibility);
   void SetVisibility(Visibility visibility);
-  void SetIsRendered(bool is_rendered);
-  void SetIsIntersectingLargeArea(bool is_intersecting_large_area);
-  void SetIsImportant(bool is_important);
-  void SetResidentSetEstimate(base::ByteSize rss_estimate);
-  void SetPrivateFootprintEstimate(base::ByteSize private_footprint_estimate);
 
   // Invoked when a navigation is committed in the frame.
   void OnNavigationCommitted(GURL url,
                              url::Origin origin,
                              bool same_document,
                              bool is_served_from_back_forward_cache);
-
-  // Traverses the frame tree and notifies all frames that their embedding
-  // primary page is about to be discarded.
-  void OnPrimaryPageAboutToBeDiscarded();
 
   // Invoked by |worker_node| when it starts/stops being a child of this frame.
   void AddChildWorker(WorkerNodeImpl* worker_node);
@@ -210,7 +166,6 @@ class FrameNodeImpl
   bool IsDocumentCoordinationUnitBoundForTesting() const;
 
  private:
-  friend class FrameNodeImplDescriber;
   friend class ProcessNodeImpl;
 
   // Rest of FrameNode implementation. These are private so that users of the
@@ -240,8 +195,6 @@ class FrameNodeImpl
     GURL url;
     std::optional<url::Origin> origin;
 
-    bool has_nonempty_beforeunload = false;
-
     // Network is considered almost idle when there are no more than 2 network
     // connections.
     ObservedProperty::NotifiesOnlyOnChanges<
@@ -249,32 +202,6 @@ class FrameNodeImpl
         &FrameNodeObserver::OnNetworkAlmostIdleChanged>
         network_almost_idle{false};
 
-    // Indicates if a form in the frame has been interacted with.
-    // TODO(crbug.com/40735910): Remove this once HadUserEdits is known to cover
-    // all existing cases.
-    ObservedProperty::NotifiesOnlyOnChanges<
-        bool,
-        &FrameNodeObserver::OnHadFormInteractionChanged>
-        had_form_interaction{false};
-
-    // Indicates that the user has made edits to the page. This is a superset of
-    // `had_form_interaction`, but can also represent changes to
-    // `contenteditable` elements.
-    ObservedProperty::
-        NotifiesOnlyOnChanges<bool, &FrameNodeObserver::OnHadUserEditsChanged>
-            had_user_edits{false};
-
-    // Whether the document uses WebRTC.
-    ObservedProperty::NotifiesOnlyOnChanges<
-        bool,
-        &FrameNodeObserver::OnFrameUsesWebRTCChanged>
-        uses_web_rtc{false};
-
-    // Whether the document is opted-out from freezing via origin trial.
-    ObservedProperty::NotifiesOnlyOnChanges<
-        bool,
-        &FrameNodeObserver::OnFrameHasFreezingOriginTrialOptOutChanged>
-        has_freezing_origin_trial_opt_out{false};
   };
   // LINT.ThenChange(//components/performance_manager/graph/frame_node_impl.cc:document_prop_reset)
 
@@ -310,11 +237,6 @@ class FrameNodeImpl
   // Sets the `is_current_` property. Returns true if its value changed as a
   // result of this call.
   bool SetIsCurrent(bool is_current);
-
-  // Updates the inherited `IsIntersectingLargeArea()` property of this frame.
-  void SetInheritedIsIntersectingLargeArea(bool is_intersecting_large_area);
-
-  void SetIsIntersectingLargeAreaImpl(bool is_intersecting_large_area);
 
   mojo::Receiver<mojom::DocumentCoordinationUnit> receiver_{this};
 
@@ -361,37 +283,9 @@ class FrameNodeImpl
   // The set of pages that have been embedded by this frame.
   NodeSet embedded_page_nodes_;
 
-  base::ByteSize resident_set_estimate_;
-
-  base::ByteSize private_footprint_estimate_;
-
-  // Does *not* change when a navigation is committed.
-  ObservedProperty::NotifiesOnlyOnChanges<
-      LifecycleState,
-      &FrameNodeObserver::OnFrameLifecycleStateChanged>
-      lifecycle_state_{LifecycleState::kRunning};
-
-  // Indicates if the frame has been interacted with.
-  ObservedProperty::NotifiesOnlyOnChanges<
-      bool,
-      &FrameNodeObserver::OnHadUserActivationChanged>
-      had_user_activation_{false};
-
   ObservedProperty::
       NotifiesOnlyOnChanges<bool, &FrameNodeObserver::OnIsAdFrameChanged>
           is_ad_frame_{false};
-
-  // Locks held by a frame are tracked independently from navigation
-  // (specifically, a few tasks must run in the Web Lock and IndexedDB
-  // subsystems after a navigation for locks to be released).
-  ObservedProperty::NotifiesOnlyOnChanges<
-      bool,
-      &FrameNodeObserver::OnFrameIsHoldingWebLockChanged>
-      is_holding_weblock_{false};
-  ObservedProperty::NotifiesOnlyOnChanges<
-      bool,
-      &FrameNodeObserver::OnFrameIsHoldingBlockingIndexedDBLockChanged>
-      is_holding_blocking_indexeddb_lock_{false};
 
   bool is_current_{false};
   bool is_active_{false};
@@ -446,22 +340,6 @@ class FrameNodeImpl
       &FrameNodeObserver::OnFrameVisibilityChanged,
       TracedWrapper<Visibility>>
       visibility_;
-
-  // Indicates if this frame is rendered.
-  bool is_rendered_ = false;
-
-  // Indicates if this frame intersects with a large area of the viewport.
-  // Defaults to true when its value is unknown.
-  bool is_intersecting_large_area_ = true;
-
-  // Indicates that SetIsIntersectingLargeArea() was called for this frame. This
-  // is only called for local root frames and means this frame should not
-  // inherit the value of its parent.
-  bool has_is_intersecting_large_area_updates_ = false;
-
-  ObservedProperty::
-      NotifiesOnlyOnChanges<bool, &FrameNodeObserver::OnIsImportantChanged>
-          is_important_{true};
 
   base::WeakPtrFactory<FrameNodeImpl> weak_factory_
       GUARDED_BY_CONTEXT(sequence_checker_){this};

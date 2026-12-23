@@ -5,16 +5,16 @@
 #ifndef COMPONENTS_PERFORMANCE_MANAGER_PUBLIC_GRAPH_PROCESS_NODE_H_
 #define COMPONENTS_PERFORMANCE_MANAGER_PUBLIC_GRAPH_PROCESS_NODE_H_
 
-#include "base/byte_size.h"
-#include "base/containers/enum_set.h"
+#include <optional>
+
 #include "base/containers/flat_set.h"
 #include "base/observer_list_types.h"
 #include "base/process/process.h"
 #include "base/task/task_traits.h"
+#include "base/time/time.h"
 #include "components/performance_manager/public/graph/node.h"
 #include "components/performance_manager/public/graph/node_set_view.h"
 #include "components/performance_manager/public/render_process_host_id.h"
-#include "components/performance_manager/public/resource_attribution/process_context.h"
 #include "content/public/common/process_type.h"
 
 namespace base {
@@ -47,26 +47,6 @@ class ProcessNode : public TypedNode<ProcessNode> {
   template <class ReturnType>
   using NodeSetView = NodeSetView<NodeSet, ReturnType>;
 
-  // The type of content a renderer can host.
-  enum class ContentType : uint32_t {
-    // Hosted an extension.
-    kExtension = 1 << 0,
-    // Hosted a frame with no parent.
-    kMainFrame = 1 << 1,
-    // Hosted a frame with a parent.
-    kSubframe = 1 << 2,
-    // Hosted a frame (main frame or subframe) with a committed navigation. A
-    // "speculative" frame will not have a committed navigation.
-    kNavigatedFrame = 1 << 3,
-    // Hosted a frame that was tagged as an ad.
-    kAd = 1 << 4,
-    // Hosted a worker (service worker, dedicated worker, shared worker).
-    kWorker = 1 << 5,
-  };
-
-  using ContentTypes =
-      base::EnumSet<ContentType, ContentType::kExtension, ContentType::kWorker>;
-
   static constexpr NodeTypeEnum Type() { return NodeTypeEnum::kProcess; }
 
   ProcessNode();
@@ -92,10 +72,6 @@ class ProcessNode : public TypedNode<ProcessNode> {
   // process if it has not yet started, or if it has exited.
   virtual const base::Process& GetProcess() const = 0;
 
-  // Gets the unique token identifying this node for resource attribution. This
-  // token will not be reused after the node is destroyed.
-  virtual resource_attribution::ProcessContext GetResourceContext() const = 0;
-
   // Returns a time captured as early as possible after the process is launched.
   virtual base::TimeTicks GetLaunchTime() const = 0;
 
@@ -117,22 +93,6 @@ class ProcessNode : public TypedNode<ProcessNode> {
   // of usage). See ProcessNodeObserver::OnMainThreadTaskLoadIsLow.
   virtual bool GetMainThreadTaskLoadIsLow() const = 0;
 
-  // Returns the most recently measured private memory footprint of the process.
-  // This is roughly private, anonymous, non-discardable, resident or swapped
-  // memory. For more details, see https://goo.gl/3kPb9S.
-  //
-  // Note: This is only valid if at least one component has expressed interest
-  // for process memory metrics by calling
-  // ProcessMetricsDecorator::RegisterInterestForProcessMetrics.
-  virtual base::ByteSize GetPrivateFootprint() const = 0;
-
-  // Returns the most recently measured resident set of the process.
-  virtual base::ByteSize GetResidentSet() const = 0;
-
-  // Returns the most recently measured size of private swap. Will only be
-  // non-zero on Linux, ChromeOS, and Android.
-  virtual base::ByteSize GetPrivateSwap() const = 0;
-
   // Returns the render process id (equivalent to RenderProcessHost::GetID()),
   // or kInvalidChildProcessUniqueId if this is not a renderer.
   virtual RenderProcessHostId GetRenderProcessHostId() const = 0;
@@ -151,9 +111,6 @@ class ProcessNode : public TypedNode<ProcessNode> {
   // Returns the current priority of the process.
   virtual base::Process::Priority GetPriority() const = 0;
 
-  // Returns a bit field indicating what type of content this process has
-  // hosted, either currently or in the past.
-  virtual ContentTypes GetHostedContentTypes() const = 0;
 };
 
 // Observer interface for process node
@@ -220,8 +177,6 @@ class ProcessNodeObserver : public base::CheckedObserver {
 
   // Events with no property changes.
 
-  // Fired when all frames in a process have transitioned to being frozen.
-  virtual void OnAllFramesInProcessFrozen(const ProcessNode* process_node) {}
 };
 
 }  // namespace performance_manager

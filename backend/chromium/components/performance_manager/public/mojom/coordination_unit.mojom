@@ -6,68 +6,24 @@ module performance_manager.mojom;
 
 import "mojo/public/mojom/base/process_id.mojom";
 import "mojo/public/mojom/base/shared_memory.mojom";
-import "mojo/public/mojom/base/time.mojom";
-import "components/performance_manager/public/mojom/lifecycle.mojom";
 import "components/performance_manager/public/mojom/v8_contexts.mojom";
 import "components/performance_manager/public/mojom/web_memory.mojom";
 import "third_party/blink/public/mojom/tokens/tokens.mojom";
-
-// Any new type here needs to be mirrored between coordination_unit_types.h and
-// coordination_unit.mojom, and have mappings between the two defined in
-// coordination_unit_mojom_traits.h/.cc (see comment in coordination_unit_id.h).
-enum CoordinationUnitType {
-  kFrame,
-  kPage,
-  kProcess,
-  kSystem,
-};
 
 // Interface used by a blink::Document to communicate state associated with
 // resource management to the embedder.
 interface DocumentCoordinationUnit {
   // Property signals.
   SetNetworkAlmostIdle();
-  SetLifecycleState(LifecycleState state);
-  SetHasNonEmptyBeforeUnload(bool has_nonempty_beforeunload);
-
-  // Called the first time a form in this document is interacted with.
-  SetHadFormInteraction();
-
-  // Called the first time the user has edited the content of an element. This
-  // is a superset of `SetHadFormInteraction()`: form interactions trigger both
-  // events but changes to e.g. a `<div>` with the `contenteditable` property
-  // will only trigger `SetHadUserEdits()`.
-  SetHadUserEdits();
-
-  // Called when the document starts using WebRTC.
-  OnStartedUsingWebRTC();
-
-  // Called when the document stops using WebRTC.
-  OnStoppedUsingWebRTC();
 
   // Called whenever the frame associated with this document is tagged or
   // untagged as an ad, providing the new status.
   SetIsAdFrame(bool is_ad_frame);
 
-  // Called when the associated frame has caused a non-persistent notification
-  // to be created.
-  OnNonPersistentNotificationCreated();
-
-  // Called when the frame associated with this document has had a first
-  // contentful paint, as defined here:
-  // https://developers.google.com/web/tools/lighthouse/audits/first-contentful-paint
-  // This may not fire for all frames, depending on if the load is interrupted
-  // or if the content is even visible. It will fire at most once for a given
-  // frame. It will only fire for main-frame nodes.
-  OnFirstContentfulPaint(mojo_base.mojom.TimeDelta time_since_navigation_start);
-
   // Called when JS in the renderer requests a memory measurement via
   // the performance.measureUserAgentSpecificMemory API.
   OnWebMemoryMeasurementRequested(WebMemoryMeasurement.Mode mode) =>
       (WebMemoryMeasurement measurement);
-
-  // Called when the document is opted-out from freezing via origin trial.
-  OnFreezingOriginTrialOptOut();
 };
 
 // Interface used by the RendererResourceCoordinator singleton to send or

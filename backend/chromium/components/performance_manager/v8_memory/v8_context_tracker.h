@@ -12,7 +12,6 @@
 #include "components/performance_manager/public/execution_context/execution_context.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/performance_manager/public/graph/graph_registered.h"
-#include "components/performance_manager/public/graph/node_data_describer.h"
 #include "components/performance_manager/public/graph/process_node.h"
 #include "components/performance_manager/public/mojom/v8_contexts.mojom.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
@@ -42,8 +41,7 @@ class V8ContextTrackerDataStore;
 class V8ContextTracker final
     : public execution_context::ExecutionContextObserverDefaultImpl,
       public ProcessNodeObserver,
-      public GraphOwnedAndRegistered<V8ContextTracker>,
-      public NodeDataDescriberDefaultImpl {
+      public GraphOwnedAndRegistered<V8ContextTracker> {
  public:
   using DataStore = internal::V8ContextTrackerDataStore;
 
@@ -210,12 +208,6 @@ class V8ContextTracker final
   // Implementation of GraphOwned.
   void OnPassedToGraph(Graph* graph) final;
   void OnTakenFromGraph(Graph* graph) final;
-
-  // Implementation of NodeDataDescriber. We have things to say about
-  // execution contexts (frames and workers), as well as processes.
-  base::DictValue DescribeFrameNodeData(const FrameNode* node) const final;
-  base::DictValue DescribeProcessNodeData(const ProcessNode* node) const final;
-  base::DictValue DescribeWorkerNodeData(const WorkerNode* node) const final;
 
   // Implementation of ProcessNodeObserver.
   void OnBeforeProcessNodeRemoved(const ProcessNode* node) final;

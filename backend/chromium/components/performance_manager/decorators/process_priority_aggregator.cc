@@ -6,13 +6,10 @@
 
 #include "components/performance_manager/graph/process_node_impl.h"
 #include "components/performance_manager/public/execution_context/execution_context_registry.h"
-#include "components/performance_manager/public/graph/node_data_describer_registry.h"
 
 namespace performance_manager {
 
 namespace {
-
-const char kDescriberName[] = "ProcessPriorityAggregator";
 
 }  // namespace
 
@@ -21,8 +18,6 @@ ProcessPriorityAggregator::ProcessPriorityAggregator() = default;
 ProcessPriorityAggregator::~ProcessPriorityAggregator() = default;
 
 void ProcessPriorityAggregator::OnPassedToGraph(Graph* graph) {
-  graph->GetNodeDataDescriberRegistry()->RegisterDescriber(this,
-                                                           kDescriberName);
   graph->AddProcessNodeObserver(this);
 
   auto* registry =
@@ -39,13 +34,6 @@ void ProcessPriorityAggregator::OnTakenFromGraph(Graph* graph) {
   registry->RemoveObserver(this);
 
   graph->RemoveProcessNodeObserver(this);
-  graph->GetNodeDataDescriberRegistry()->UnregisterDescriber(this);
-}
-
-base::DictValue ProcessPriorityAggregator::DescribeProcessNodeData(
-    const ProcessNode* node) const {
-  Data& data = Data::Get(ProcessNodeImpl::FromNode(node));
-  return data.Describe();
 }
 
 void ProcessPriorityAggregator::OnProcessNodeAdded(

@@ -15,12 +15,8 @@
 #include "base/observer_list.h"
 #include "components/performance_manager/graph/page_node_impl.h"
 #include "components/performance_manager/public/mojom/coordination_unit.mojom-forward.h"
-#include "content/public/browser/permission_controller.h"
-#include "content/public/browser/permission_result.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
-#include "third_party/blink/public/mojom/favicon/favicon_url.mojom-forward.h"
 
 namespace performance_manager {
 
@@ -79,10 +75,6 @@ class PerformanceManagerTabHelper
   void OnAudioStateChanged(bool audible) override;
   void OnFrameAudioStateChanged(content::RenderFrameHost* render_frame_host,
                                 bool is_audible) override;
-  void OnRemoteSubframeViewportIntersectionStateChanged(
-      content::RenderFrameHost* render_frame_host,
-      const blink::mojom::ViewportIntersectionState&
-          viewport_intersection_state) override;
   void OnFrameVisibilityChanged(
       content::RenderFrameHost* render_frame_host,
       blink::mojom::FrameVisibility visibility) override;
@@ -91,22 +83,14 @@ class PerformanceManagerTabHelper
       bool is_capturing_media_stream) override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
-  void FrameReceivedUserActivation(
-      content::RenderFrameHost* render_frame_host) override;
-  void TitleWasSet(content::NavigationEntry* entry) override;
   void InnerWebContentsAttached(
       content::WebContents* inner_web_contents,
       content::RenderFrameHost* render_frame_host) override;
   void WebContentsDestroyed() override;
-  void DidUpdateFaviconURL(
-      content::RenderFrameHost* render_frame_host,
-      const std::vector<blink::mojom::FaviconURLPtr>& candidates) override;
-  void MediaPictureInPictureChanged(bool is_picture_in_picture) override;
   void OnWebContentsFocused(
       content::RenderWidgetHost* render_widget_host) override;
   void OnWebContentsLostFocus(
       content::RenderWidgetHost* render_widget_host) override;
-  void AboutToBeDiscarded(content::WebContents* new_contents) override;
 
   void BindDocumentCoordinationUnit(
       content::RenderFrameHost* render_frame_host,
@@ -141,23 +125,6 @@ class PerformanceManagerTabHelper
   // PerformanceManagerRegistry.
   using WebContentsUserData<PerformanceManagerTabHelper>::CreateForWebContents;
 
-  void OnMainFrameNavigation(int64_t navigation_id);
-
-  // Returns the notification permission status for the current main frame and
-  // subscribes to changes.
-  std::optional<blink::mojom::PermissionStatus>
-  GetNotificationPermissionStatusAndObserveChanges();
-
-  // Callback invoked when the current main frame's notification permission
-  // status changes.
-  void OnNotificationPermissionResultChange(
-      content::PermissionResult permission_result);
-
-  // Unsubscribe from changes to the current main frame's notification
-  // permission status, or no-op if there is no subscription.
-  void MaybeUnsubscribeFromNotificationPermissionStatusChange(
-      content::PermissionController* permission_controller);
-
   // Returns the FrameNodeImpl* associated with `render_frame_host`. This
   // CHECKs that it exists.
   FrameNodeImpl* GetExistingFrameNode(
@@ -166,24 +133,9 @@ class PerformanceManagerTabHelper
   // The actual page node.
   std::unique_ptr<PageNodeImpl> page_node_;
 
-  // The UKM source ID for this page.
-  ukm::SourceId ukm_source_id_ = ukm::kInvalidSourceId;
-
-  // Favicon and title are set when a page is loaded, we only want to send
-  // signals to the page node about title and favicon update from the previous
-  // title and favicon, thus we want to ignore the very first update since it is
-  // always supposed to happen.
-  bool first_time_favicon_set_ = false;
-  bool first_time_title_set_ = false;
-
   // Maps from RenderFrameHost to the associated PM node. This is a single
   // map across all pages associated with this WebContents.
   std::map<content::RenderFrameHost*, std::unique_ptr<FrameNodeImpl>> frames_;
-
-  // Subscription to current main frame's notification permission status. May be
-  // null.
-  content::PermissionController::SubscriptionId
-      permission_controller_subscription_id_;
 
   raw_ptr<DestructionObserver> destruction_observer_ = nullptr;
   base::ObserverList<Observer,

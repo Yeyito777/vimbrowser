@@ -53,11 +53,6 @@ const blink::WorkerToken& WorkerNodeImpl::GetWorkerToken() const {
   return worker_token_;
 }
 
-resource_attribution::WorkerContext WorkerNodeImpl::GetResourceContext() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resource_attribution::WorkerContext::FromWorkerNode(this);
-}
-
 const GURL& WorkerNodeImpl::GetURL() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return url_;
@@ -71,16 +66,6 @@ const url::Origin& WorkerNodeImpl::GetOrigin() const {
 const PriorityAndReason& WorkerNodeImpl::GetPriorityAndReason() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return priority_and_reason_.value();
-}
-
-base::ByteSize WorkerNodeImpl::GetResidentSetEstimate() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resident_set_estimate_;
-}
-
-base::ByteSize WorkerNodeImpl::GetPrivateFootprintEstimate() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return private_footprint_estimate_;
 }
 
 void WorkerNodeImpl::AddClientFrame(FrameNodeImpl* frame_node) {
@@ -171,16 +156,6 @@ void WorkerNodeImpl::SetPriorityAndReason(
   }
 
   priority_and_reason_.SetAndMaybeNotify(this, priority_and_reason);
-}
-
-void WorkerNodeImpl::SetResidentSetEstimate(base::ByteSize rss_estimate) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  resident_set_estimate_ = rss_estimate;
-}
-
-void WorkerNodeImpl::SetPrivateFootprintEstimate(base::ByteSize pmf_estimate) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  private_footprint_estimate_ = pmf_estimate;
 }
 
 void WorkerNodeImpl::OnFinalResponseURLDetermined(const GURL& url) {

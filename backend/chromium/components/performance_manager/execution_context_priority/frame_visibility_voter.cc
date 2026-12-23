@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "components/performance_manager/public/execution_context/execution_context_registry.h"
-#include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "url/gurl.h"
 
@@ -25,17 +24,13 @@ const execution_context::ExecutionContext* GetExecutionContext(
 
 // Returns a vote with the appropriate priority depending on the frame's
 // |visibility|.
-Vote GetVote(FrameNode::Visibility visibility, bool is_important) {
+Vote GetVote(FrameNode::Visibility visibility) {
   base::Process::Priority priority;
   switch (visibility) {
     case FrameNode::Visibility::kUnknown:
+    case FrameNode::Visibility::kVisible:
       priority = base::Process::Priority::kUserBlocking;
       break;
-    case FrameNode::Visibility::kVisible: {
-      priority = is_important ? base::Process::Priority::kUserBlocking
-                              : base::Process::Priority::kUserVisible;
-      break;
-    }
     case FrameNode::Visibility::kNotVisible:
       priority = base::Process::Priority::kMinValue;
       break;
@@ -71,8 +66,7 @@ void FrameVisibilityVoter::OnBeforeFrameNodeAdded(
     const PageNode* pending_page_node,
     const ProcessNode* pending_process_node,
     const FrameNode* pending_parent_or_outer_document_or_embedder) {
-  const Vote vote =
-      GetVote(frame_node->GetVisibility(), frame_node->IsImportant());
+  const Vote vote = GetVote(frame_node->GetVisibility());
   voting_channel_.SubmitVote(GetExecutionContext(frame_node), vote);
 }
 
@@ -84,24 +78,9 @@ void FrameVisibilityVoter::OnBeforeFrameNodeRemoved(
 void FrameVisibilityVoter::OnFrameVisibilityChanged(
     const FrameNode* frame_node,
     FrameNode::Visibility previous_value) {
-  const Vote old_vote = GetVote(previous_value, frame_node->IsImportant());
+  const Vote old_vote = GetVote(previous_value);
 
-  const Vote new_vote =
-      GetVote(frame_node->GetVisibility(), frame_node->IsImportant());
-
-  // Nothing to change if the new priority is the same as the old one.
-  if (new_vote == old_vote) {
-    return;
-  }
-
-  voting_channel_.ChangeVote(GetExecutionContext(frame_node), new_vote);
-}
-
-void FrameVisibilityVoter::OnIsImportantChanged(const FrameNode* frame_node) {
-  const Vote old_vote =
-      GetVote(frame_node->GetVisibility(), !frame_node->IsImportant());
-  const Vote new_vote =
-      GetVote(frame_node->GetVisibility(), frame_node->IsImportant());
+  const Vote new_vote = GetVote(frame_node->GetVisibility());
 
   // Nothing to change if the new priority is the same as the old one.
   if (new_vote == old_vote) {

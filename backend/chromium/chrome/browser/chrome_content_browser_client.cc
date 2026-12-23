@@ -101,7 +101,6 @@
 #include "chrome/browser/net/profile_network_context_service.h"
 #include "chrome/browser/net/profile_network_context_service_factory.h"
 #include "chrome/browser/net/system_network_context_manager.h"
-#include "chrome/browser/performance_manager/public/chrome_browser_main_extra_parts_performance_manager.h"
 #include "chrome/browser/performance_manager/public/chrome_content_browser_client_performance_manager_part.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/picture_in_picture/scoped_tuck_picture_in_picture.h"
@@ -215,8 +214,6 @@
 #include "components/no_state_prefetch/common/no_state_prefetch_final_status.h"
 #include "components/no_state_prefetch/common/no_state_prefetch_url_loader_throttle.h"
 #include "components/pdf/common/pdf_util.h"
-#include "components/performance_manager/public/graph/frame_node.h"
-#include "components/performance_manager/public/performance_manager.h"
 #include "components/permissions/content_setting_permission_context_base.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
 #include "components/policy/core/common/features.h"
@@ -379,13 +376,10 @@
 #include "components/keep_alive_registry/keep_alive_registry.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "components/crash/core/app/crash_switches.h"
 #include "components/crash/core/app/crashpad.h"
 #endif
-
-
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
@@ -400,19 +394,14 @@
 #include "pdf/pdf_features.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_tab_helper.h"
 #include "chrome/browser/offline_pages/offline_page_url_loader_request_interceptor.h"
 #endif
 
-
-
-
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION)
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
 #endif
-
 
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 #include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service.h"
@@ -421,13 +410,9 @@
 #include "chrome/common/bound_session_request_throttled_handler.h"
 #endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 
-
-
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
 #include "services/device/public/cpp/geolocation/geolocation_system_permission_manager.h"
 #endif  // BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
-
-
 
 #if BUILDFLAG(ENABLE_REQUEST_HEADER_INTEGRITY)
 #include "chrome/common/request_header_integrity/request_header_integrity_url_loader_throttle.h"  // nogncheck crbug.com/1125897
@@ -445,9 +430,7 @@ using content_settings::JavascriptOptimizerSetting;
 
 using content::PosixFileDescriptorInfo;
 
-
 namespace {
-
 
 // Set at site assignment, before the renderer launches. This marker follows
 // the process host through crashes and is never granted to a web renderer.
@@ -602,7 +585,6 @@ blink::mojom::AutoplayPolicy DetermineWebContentsAutoplayPolicy(
       return blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
     }
   }
-
 
   return current_policy;
 }
@@ -797,7 +779,6 @@ void LaunchURL(
         url_state == policy::URLBlocklist::URLBlocklistState::URL_IN_ALLOWLIST;
   }
 
-
   // If the URL is in allowlist, we launch it without asking the user and
   // without any additional security checks. Since the URL is allowlisted,
   // we assume it can be executed.
@@ -854,8 +835,6 @@ base::FilePath GetModulePath(std::wstring_view module_name) {
 }
 #endif  // BUILDFLAG(IS_WIN) && !defined(COMPONENT_BUILD) &&
         // !defined(ADDRESS_SANITIZER)
-
-
 
 std::unique_ptr<blocked_content::PopupNavigationDelegate>
 CreatePopupNavigationDelegate(NavigateParams params) {
@@ -1213,7 +1192,6 @@ void ChromeContentBrowserClient::RenderProcessWillLaunch(
       std::make_unique<base::UserDataAdapter<AudioDebugRecordingsHandler>>(
           audio_debug_recordings_handler));
 
-
   // The RendereUpdater might be null for some irregular profiles, e.g. the
   // System Profile.
   if (RendererUpdater* service =
@@ -1461,14 +1439,6 @@ bool ChromeContentBrowserClient::CanCommitURL(
   return !url.SchemeIs(pdf::kViewerScheme) ||
          (IsViewerProcess(process_host) &&
           IsPdfExtensionOrigin(url::Origin::Create(url)));
-}
-
-void ChromeContentBrowserClient::CrossProcessSubframeRenderProcessGone(
-    content::RenderFrameHost* render_frame_host) {
-  if (auto frame_node = performance_manager::PerformanceManager::
-          GetFrameNodeForRenderFrameHost(render_frame_host)) {
-    frame_node->CrossProcessSubframeRenderProcessGone();
-  }
 }
 
 bool ChromeContentBrowserClient::IsSuitableHost(
@@ -1832,7 +1802,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
   command_line->CopySwitchesFrom(browser_command_line,
                                  kDinosaurEasterEggSwitches);
 
-
   if (process_type == switches::kRendererProcess) {
     content::RenderProcessHost* process =
         content::RenderProcessHost::FromID(child_process_id);
@@ -1844,7 +1813,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
         part->AppendExtraRendererCommandLineSwitches(command_line, *process);
       }
     }
-
 
     MaybeCopyDisableWebRtcEncryptionSwitch(command_line, browser_command_line,
                                            chrome::GetChannel());
@@ -1952,12 +1920,10 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
                       kIntensiveWakeUpThrottlingPolicy_ForceDisable);
       }
 
-
     }
 
     MaybeAppendBlinkSettingsSwitchForFieldTrial(browser_command_line,
                                                 command_line);
-
 
     // Please keep this in alphabetical order.
     static const char* const kSwitchNames[] = {
@@ -2638,7 +2604,6 @@ ChromeContentBrowserClient::GetGeolocationSystemPermissionManager() {
 }
 #endif
 
-
 content::GeneratedCodeCacheSettings
 ChromeContentBrowserClient::GetGeneratedCodeCacheSettings(
     content::BrowserContext* context) {
@@ -2965,12 +2930,6 @@ content::MediaObserver* ChromeContentBrowserClient::GetMediaObserver() {
   return MediaCaptureDevicesDispatcher::GetInstance();
 }
 
-content::FeatureObserverClient*
-ChromeContentBrowserClient::GetFeatureObserverClient() {
-  return ChromeBrowserMainExtraPartsPerformanceManager::GetInstance()
-      ->GetFeatureObserverClient();
-}
-
 bool ChromeContentBrowserClient::CanCreateWindow(
     RenderFrameHost* opener,
     const GURL& opener_url,
@@ -3163,7 +3122,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   web_prefs->require_transient_activation_for_show_file_or_directory_picker =
       IsFileOrDirectoryPickerWithoutGestureAllowed(web_contents);
 
-
   web_prefs->preferred_contrast = GetPreferredContrast();
 
   std::tie(web_prefs->in_forced_colors, web_prefs->is_forced_colors_disabled) =
@@ -3191,10 +3149,8 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->text_track_window_radius = style->window_radius;
   }
 
-
   web_prefs->touch_drag_drop_enabled =
       base::FeatureList::IsEnabled(features::kTouchDragAndDrop);
-
 
   for (auto& parts : extra_parts_) {
     parts->OverrideWebPreferences(web_contents, main_frame_site, web_prefs);
@@ -3269,8 +3225,6 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
       web_prefs->preferred_color_scheme != old_preferred_color_scheme ||
       web_prefs->preferred_root_scrollbar_color_scheme !=
           old_preferred_root_scrollbar_color_scheme;
-
-
 
   return prefs_changed;
 }
@@ -3427,7 +3381,6 @@ void ChromeContentBrowserClient::GetAdditionalMappedFilesForChildProcess(
 }
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
 
-
 void ChromeContentBrowserClient::
     RegisterMojoBinderPoliciesForSameOriginPrerendering(
         content::MojoBinderPolicyMap& policy_map) {
@@ -3581,7 +3534,6 @@ ChromeContentBrowserClient::GetSpareRendererDelayForSiteURL(
     return base::Seconds(2);
   }
 
-
   return std::nullopt;
 }
 
@@ -3596,7 +3548,6 @@ bool ChromeContentBrowserClient::IsSystemWideTracingEnabled() {
 
 void ChromeContentBrowserClient::InitOnUIThread() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
 
   // Initialize `network_contexts_parent_directory_`.
   base::FilePath user_data_dir;
@@ -3642,8 +3593,6 @@ base::FilePath ChromeContentBrowserClient::GetLoggingFileName(
     const base::CommandLine& command_line) {
   return logging::GetLogFileName(command_line);
 }
-
-
 
 std::unique_ptr<blink::URLLoaderThrottle> CreateGoogleURLLoaderThrottle(
     Profile* profile) {
@@ -3700,7 +3649,6 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
   ChromeNavigationUIData* chrome_navigation_ui_data =
       static_cast<ChromeNavigationUIData*>(navigation_ui_data);
 
-
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
   result.push_back(
       std::make_unique<captive_portal::CaptivePortalURLLoaderThrottle>(
@@ -3722,7 +3670,6 @@ ChromeContentBrowserClient::CreateURLLoaderThrottles(
         std::make_unique<prerender::NoStatePrefetchURLLoaderThrottle>(
             GetNoStatePrefetchCanceler(wc_getter)));
   }
-
 
   if (auto google_throttle = CreateGoogleURLLoaderThrottle(
           profile);
@@ -3758,7 +3705,6 @@ ChromeContentBrowserClient::CreateURLLoaderThrottlesForKeepAlive(
   Profile* profile = Profile::FromBrowserContext(browser_context);
   DCHECK(profile);
 
-
   if (auto google_throttle = CreateGoogleURLLoaderThrottle(
           profile);
       google_throttle) {
@@ -3788,7 +3734,6 @@ void ChromeContentBrowserClient::
   DCHECK(browser_context);
   DCHECK(factories);
 
-
 }
 
 void ChromeContentBrowserClient::
@@ -3797,7 +3742,6 @@ void ChromeContentBrowserClient::
         NonNetworkURLLoaderFactoryMap* factories) {
   DCHECK(browser_context);
   DCHECK(factories);
-
 
 }
 
@@ -3823,8 +3767,6 @@ void ChromeContentBrowserClient::
         NonNetworkURLLoaderFactoryMap* factories) {
   content::RenderFrameHost* frame_host =
       RenderFrameHost::FromID(render_process_id, render_frame_id);
-
-
 
 #if BUILDFLAG(ENABLE_PDF)
   if (frame_host && request_initiator_origin &&
@@ -4178,10 +4120,8 @@ bool ChromeContentBrowserClient::HandleWebUI(
     return false;
   }
 
-
   return true;
 }
-
 
 // static
 bool ChromeContentBrowserClient::HandleWebUIReverse(
@@ -4225,7 +4165,6 @@ ChromeContentBrowserClient::GetSafeBrowsingUrlCheckerDelegate(
   if (!safe_browsing_enabled_for_profile && !should_check_on_sb_disabled) {
     return nullptr;
   }
-
 
   // Update allowlist domains.
   if (safe_browsing_url_checker_delegate_) {
@@ -4559,7 +4498,6 @@ bool ChromeContentBrowserClient::IsDragAllowedByPolicy(
     const content::DropData& drop_data) {
   return true;
 }
-
 
 bool ChromeContentBrowserClient::
     ShouldInheritCrossOriginEmbedderPolicyImplicitly(const GURL& url) {
@@ -5103,7 +5041,6 @@ void ChromeContentBrowserClient::MaybePrewarmHttpDiskCache(
   }
 }
 
-
 bool ChromeContentBrowserClient::ShouldEnableBtm(
     content::BrowserContext* browser_context) {
   return ShouldBrowserContextEnableBtm(browser_context);
@@ -5172,7 +5109,6 @@ bool ChromeContentBrowserClient::ShouldDispatchPagehideDuringCommit(
          !template_url_service->IsSearchResultsPageFromDefaultSearchProvider(
              destination_url);
 }
-
 
 bool ChromeContentBrowserClient::ShouldEnableSubframeZoom() {
 #if BUILDFLAG(ENABLE_PDF)

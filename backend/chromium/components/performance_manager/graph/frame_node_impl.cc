@@ -20,7 +20,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "third_party/blink/public/common/tracing_support.h"
-#include "third_party/blink/public/mojom/frame/lifecycle.mojom.h"
 #include "third_party/perfetto/include/perfetto/tracing/tracing.h"
 
 namespace performance_manager {
@@ -122,66 +121,14 @@ void FrameNodeImpl::SetNetworkAlmostIdle() {
   document_.network_almost_idle.SetAndMaybeNotify(this, true);
 }
 
-void FrameNodeImpl::SetLifecycleState(mojom::LifecycleState state) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  lifecycle_state_.SetAndMaybeNotify(this, state);
-}
-
 void FrameNodeImpl::SetIsActive(bool is_active) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   is_active_ = is_active;
 }
 
-void FrameNodeImpl::SetHasNonEmptyBeforeUnload(bool has_nonempty_beforeunload) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  document_.has_nonempty_beforeunload = has_nonempty_beforeunload;
-}
-
 void FrameNodeImpl::SetIsAdFrame(bool is_ad_frame) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   is_ad_frame_.SetAndMaybeNotify(this, is_ad_frame);
-}
-
-void FrameNodeImpl::SetHadFormInteraction() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  document_.had_form_interaction.SetAndMaybeNotify(this, true);
-}
-
-void FrameNodeImpl::SetHadUserEdits() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  document_.had_user_edits.SetAndMaybeNotify(this, true);
-}
-
-void FrameNodeImpl::OnStartedUsingWebRTC() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  document_.uses_web_rtc.SetAndMaybeNotify(this, true);
-}
-
-void FrameNodeImpl::OnStoppedUsingWebRTC() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  document_.uses_web_rtc.SetAndMaybeNotify(this, false);
-}
-
-void FrameNodeImpl::OnNonPersistentNotificationCreated() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  for (auto& observer : GetObservers()) {
-    observer.OnNonPersistentNotificationCreated(this);
-  }
-}
-
-void FrameNodeImpl::OnFirstContentfulPaint(
-    base::TimeDelta time_since_navigation_start) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  for (auto& observer : GetObservers()) {
-    observer.OnFirstContentfulPaint(this, time_since_navigation_start);
-  }
-}
-
-void FrameNodeImpl::CrossProcessSubframeRenderProcessGone() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  for (auto& observer : GetObservers()) {
-    observer.OnCrossProcessSubframeRenderProcessGone(this);
-  }
 }
 
 void FrameNodeImpl::OnWebMemoryMeasurementRequested(
@@ -190,11 +137,6 @@ void FrameNodeImpl::OnWebMemoryMeasurementRequested(
   v8_memory::WebMeasureMemory(
       this, mode, v8_memory::WebMeasureMemorySecurityChecker::Create(),
       std::move(callback), mojo::GetBadMessageCallback());
-}
-
-void FrameNodeImpl::OnFreezingOriginTrialOptOut() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  document_.has_freezing_origin_trial_opt_out.SetAndMaybeNotify(this, true);
 }
 
 const blink::LocalFrameToken& FrameNodeImpl::GetFrameToken() const {
@@ -212,23 +154,8 @@ content::SiteInstanceGroupId FrameNodeImpl::GetSiteInstanceGroupId() const {
   return site_instance_group_id_;
 }
 
-resource_attribution::FrameContext FrameNodeImpl::GetResourceContext() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resource_attribution::FrameContext::FromFrameNode(this);
-}
-
 bool FrameNodeImpl::IsMainFrame() const {
   return !parent_frame_node_;
-}
-
-FrameNodeImpl::LifecycleState FrameNodeImpl::GetLifecycleState() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return lifecycle_state_.value();
-}
-
-bool FrameNodeImpl::HasNonemptyBeforeUnload() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return document_.has_nonempty_beforeunload;
 }
 
 const GURL& FrameNodeImpl::GetURL() const {
@@ -266,36 +193,6 @@ bool FrameNodeImpl::IsAdFrame() const {
   return is_ad_frame_.value();
 }
 
-bool FrameNodeImpl::IsHoldingWebLock() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return is_holding_weblock_.value();
-}
-
-bool FrameNodeImpl::IsHoldingBlockingIndexedDBLock() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return is_holding_blocking_indexeddb_lock_.value();
-}
-
-bool FrameNodeImpl::UsesWebRTC() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return document_.uses_web_rtc.value();
-}
-
-bool FrameNodeImpl::HadUserActivation() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return had_user_activation_.value();
-}
-
-bool FrameNodeImpl::HadFormInteraction() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return document_.had_form_interaction.value();
-}
-
-bool FrameNodeImpl::HadUserEdits() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return document_.had_user_edits.value();
-}
-
 bool FrameNodeImpl::IsAudible() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return is_audible_.value();
@@ -304,11 +201,6 @@ bool FrameNodeImpl::IsAudible() const {
 bool FrameNodeImpl::IsCapturingMediaStream() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return is_capturing_media_stream_.value();
-}
-
-bool FrameNodeImpl::HasFreezingOriginTrialOptOut() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return document_.has_freezing_origin_trial_opt_out.value();
 }
 
 ViewportIntersection FrameNodeImpl::GetViewportIntersection() const {
@@ -325,38 +217,9 @@ FrameNode::Visibility FrameNodeImpl::GetVisibility() const {
   return visibility_.value();
 }
 
-bool FrameNodeImpl::IsIntersectingLargeArea() const {
-  // For consistency's sake, return false if this frame doesn't intersect with
-  // the viewport.
-  if (GetViewportIntersection() == ViewportIntersection::kNotIntersecting) {
-    return false;
-  }
-  return is_intersecting_large_area_;
-}
-
-bool FrameNodeImpl::IsRendered() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return is_rendered_;
-}
-
-bool FrameNodeImpl::IsImportant() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return is_important_.value();
-}
-
 const RenderFrameHostProxy& FrameNodeImpl::GetRenderFrameHostProxy() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return render_frame_host_proxy_;
-}
-
-base::ByteSize FrameNodeImpl::GetResidentSetEstimate() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resident_set_estimate_;
-}
-
-base::ByteSize FrameNodeImpl::GetPrivateFootprintEstimate() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return private_footprint_estimate_;
 }
 
 void FrameNodeImpl::OnTraceSessionStart() {
@@ -480,26 +343,6 @@ void FrameNodeImpl::UpdateCurrentFrame(FrameNodeImpl* previous_frame_node,
   // checking this invariant.)
 }
 
-void FrameNodeImpl::SetHadUserActivation() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  had_user_activation_.SetAndMaybeNotify(this, true);
-}
-
-void FrameNodeImpl::SetIsHoldingWebLock(bool is_holding_weblock) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_NE(is_holding_weblock, is_holding_weblock_.value());
-  is_holding_weblock_.SetAndMaybeNotify(this, is_holding_weblock);
-}
-
-void FrameNodeImpl::SetIsHoldingBlockingIndexedDBLock(
-    bool is_holding_blocking_indexeddb_lock) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_NE(is_holding_blocking_indexeddb_lock,
-            is_holding_blocking_indexeddb_lock_.value());
-  is_holding_blocking_indexeddb_lock_.SetAndMaybeNotify(
-      this, is_holding_blocking_indexeddb_lock);
-}
-
 void FrameNodeImpl::SetIsAudible(bool is_audible) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_NE(is_audible, is_audible_.value());
@@ -526,22 +369,7 @@ void FrameNodeImpl::SetViewportIntersection(
     return;
   }
 
-  const bool was_intersecting_large_area = IsIntersectingLargeArea();
-
   viewport_intersection_.SetAndMaybeNotify(this, viewport_intersection);
-
-  // Inherit the state from the parent or outer document or embedder if
-  // SetIsIntersectingLargeArea() was not called for this frame.
-  if (!has_is_intersecting_large_area_updates_) {
-    is_intersecting_large_area_ =
-        parent_or_outer_document_or_embedder()->IsIntersectingLargeArea();
-  }
-
-  if (was_intersecting_large_area != IsIntersectingLargeArea()) {
-    for (auto& observer : GetObservers()) {
-      observer.OnIsIntersectingLargeAreaChanged(this);
-    }
-  }
 }
 
 void FrameNodeImpl::SetInitialVisibility(Visibility visibility) {
@@ -552,35 +380,6 @@ void FrameNodeImpl::SetInitialVisibility(Visibility visibility) {
 void FrameNodeImpl::SetVisibility(Visibility visibility) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   visibility_.SetAndMaybeNotify(this, visibility);
-}
-
-void FrameNodeImpl::SetIsRendered(bool is_rendered) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  is_rendered_ = is_rendered;
-}
-
-void FrameNodeImpl::SetIsIntersectingLargeArea(
-    bool is_intersecting_large_area) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  has_is_intersecting_large_area_updates_ = true;
-  SetIsIntersectingLargeAreaImpl(is_intersecting_large_area);
-}
-
-void FrameNodeImpl::SetIsImportant(bool is_important) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  is_important_.SetAndMaybeNotify(this, is_important);
-}
-
-void FrameNodeImpl::SetResidentSetEstimate(base::ByteSize rss_estimate) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  resident_set_estimate_ = rss_estimate;
-}
-
-void FrameNodeImpl::SetPrivateFootprintEstimate(
-    base::ByteSize private_footprint_estimate) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  private_footprint_estimate_ = private_footprint_estimate;
 }
 
 void FrameNodeImpl::OnNavigationCommitted(
@@ -637,28 +436,6 @@ void FrameNodeImpl::OnNavigationCommitted(
 
   // Reset properties.
   document_.Reset(this, std::move(url), std::move(origin));
-}
-
-void FrameNodeImpl::OnPrimaryPageAboutToBeDiscarded() {
-  // When a page is discarded by the browser, it is immediately marked as
-  // discarded and kicks off an async process to install a new empty document,
-  // clearing the existing frame tree.
-  //
-  // Close `receiver_` to ensure that messages queued by the previous document
-  // before the discard are dropped.
-  receiver_.reset();
-
-  for (const Node* child_frame_node : child_frame_nodes_) {
-    FrameNodeImpl::FromNode(child_frame_node)
-        ->OnPrimaryPageAboutToBeDiscarded();
-  }
-
-  for (const Node* embedded_page_node : embedded_page_nodes_) {
-    if (FrameNodeImpl* main_frame_node =
-            PageNodeImpl::FromNode(embedded_page_node)->main_frame_node()) {
-      main_frame_node->OnPrimaryPageAboutToBeDiscarded();
-    }
-  }
 }
 
 void FrameNodeImpl::AddChildWorker(WorkerNodeImpl* worker_node) {
@@ -953,49 +730,6 @@ bool FrameNodeImpl::SetIsCurrent(bool is_current) {
   return was_current != is_current_;
 }
 
-void FrameNodeImpl::SetInheritedIsIntersectingLargeArea(
-    bool is_intersecting_large_area) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // Since this frame's `IsIntersectingLargeArea()` property is directly set by
-  // a call to SetIsIntersectingLargeArea(), it doesn't have to inherit the
-  // value from its parent.
-  if (has_is_intersecting_large_area_updates_) {
-    return;
-  }
-
-  SetIsIntersectingLargeAreaImpl(is_intersecting_large_area);
-}
-
-void FrameNodeImpl::SetIsIntersectingLargeAreaImpl(
-    bool is_intersecting_large_area) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (is_intersecting_large_area_ == is_intersecting_large_area) {
-    return;
-  }
-
-  is_intersecting_large_area_ = is_intersecting_large_area;
-
-  // Don't notify observers if this frame's viewport intersection is
-  // kNotIntersecting, as `IsIntersectingLargeArea()` always returns false in
-  // that case.
-  if (GetViewportIntersection() != ViewportIntersection::kNotIntersecting) {
-    for (auto& observer : GetObservers()) {
-      observer.OnIsIntersectingLargeAreaChanged(this);
-    }
-  }
-
-  // Ensure local child frames inherit the `IsIntersectingLargeArea()` property
-  // for their parent.
-  for (FrameNodeImpl* child_frame_node : child_frame_nodes()) {
-    if (child_frame_node->process_node() == process_node()) {
-      child_frame_node->SetInheritedIsIntersectingLargeArea(
-          is_intersecting_large_area);
-    }
-  }
-}
-
 FrameNodeImpl::DocumentProperties::DocumentProperties() = default;
 FrameNodeImpl::DocumentProperties::~DocumentProperties() = default;
 
@@ -1029,10 +763,6 @@ void FrameNodeImpl::DocumentProperties::Reset(FrameNodeImpl* frame_node,
   has_nonempty_beforeunload = false;
   // Network is busy on navigation.
   network_almost_idle.SetAndMaybeNotify(frame_node, false);
-  had_form_interaction.SetAndMaybeNotify(frame_node, false);
-  had_user_edits.SetAndMaybeNotify(frame_node, false);
-  uses_web_rtc.SetAndMaybeNotify(frame_node, false);
-  has_freezing_origin_trial_opt_out.SetAndMaybeNotify(frame_node, false);
 }
 // LINT.ThenChange()
 

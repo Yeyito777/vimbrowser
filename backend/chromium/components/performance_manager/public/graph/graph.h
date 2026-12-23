@@ -17,17 +17,12 @@
 #include "base/sequence_checker.h"
 #include "components/performance_manager/public/graph/node_set_view.h"
 
-namespace ukm {
-class UkmRecorder;
-}  // namespace ukm
-
 namespace performance_manager {
 
 class GraphOwned;
 class GraphRegistered;
 class FrameNode;
 class FrameNodeObserver;
-class NodeDataDescriberRegistry;
 class PageNode;
 class PageNodeObserver;
 class ProcessNode;
@@ -127,12 +122,6 @@ class Graph {
 
   // Returns true if the graph only contains the default nodes.
   virtual bool HasOnlySystemNode() const = 0;
-
-  // Returns the associated UKM recorder if it is defined.
-  virtual ukm::UkmRecorder* GetUkmRecorder() const = 0;
-
-  // Returns the data describer registry.
-  virtual NodeDataDescriberRegistry* GetNodeDataDescriberRegistry() const = 0;
 
   // The following functions are implementation detail and should not need to be
   // used by external clients. They provide the ability to safely downcast to

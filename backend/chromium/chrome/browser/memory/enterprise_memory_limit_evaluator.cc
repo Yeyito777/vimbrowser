@@ -4,64 +4,71 @@
 
 #include "chrome/browser/memory/enterprise_memory_limit_evaluator.h"
 
-#include "base/byte_count.h"
+#include <utility>
+
 #include "base/functional/bind.h"
-#include "base/task/sequenced_task_runner.h"
-#include "components/performance_manager/public/decorators/process_metrics_decorator.h"
-#include "components/performance_manager/public/graph/process_node.h"
-#include "components/performance_manager/public/performance_manager.h"
+#include "base/process/process_handle.h"
+#include "base/time/time.h"
+#include "services/resource_coordinator/public/cpp/memory_instrumentation/global_memory_dump.h"
+#include "services/resource_coordinator/public/cpp/memory_instrumentation/memory_instrumentation.h"
 
 namespace memory {
+
+namespace {
+constexpr base::TimeDelta kSampleInterval = base::Minutes(2);
+}  // namespace
 
 EnterpriseMemoryLimitEvaluator::EnterpriseMemoryLimitEvaluator(
     std::unique_ptr<memory_pressure::MemoryPressureVoter> voter)
     : voter_(std::move(voter)), weak_ptr_factory_(this) {}
 
 EnterpriseMemoryLimitEvaluator::~EnterpriseMemoryLimitEvaluator() {
-  DCHECK(!observer_);
+  DCHECK(!IsRunning());
 }
 
 void EnterpriseMemoryLimitEvaluator::Start() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(!observer_);
-  auto observer =
-      std::make_unique<EnterpriseMemoryLimitEvaluator::GraphObserver>(
-          base::BindRepeating(
-              &EnterpriseMemoryLimitEvaluator::OnTotalResidentSetKbSample,
-              weak_ptr_factory_.GetWeakPtr()),
-          base::SequencedTaskRunner::GetCurrentDefault());
-  observer_ = observer.get();
-  performance_manager::PerformanceManager::GetGraph()->PassToGraph(
-      std::move(observer));
-}
-
-std::unique_ptr<EnterpriseMemoryLimitEvaluator::GraphObserver>
-EnterpriseMemoryLimitEvaluator::StartForTesting() {
-  DCHECK(!observer_);
-  auto observer =
-      std::make_unique<EnterpriseMemoryLimitEvaluator::GraphObserver>(
-          base::BindRepeating(
-              &EnterpriseMemoryLimitEvaluator::OnTotalResidentSetKbSample,
-              weak_ptr_factory_.GetWeakPtr()),
-          base::SequencedTaskRunner::GetCurrentDefault());
-  observer_ = observer.get();
-  return observer;
+  DCHECK(!IsRunning());
+  sample_timer_.Start(FROM_HERE, kSampleInterval, this,
+                      &EnterpriseMemoryLimitEvaluator::RequestSample);
+  RequestSample();
 }
 
 void EnterpriseMemoryLimitEvaluator::Stop() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(observer_);
-  // Start by invalidating all the WeakPtrs that have been served, this will
-  // invalidate the callback owned by the observer.
+  DCHECK(IsRunning());
+  // Drops the reply of a sample that is still being taken.
   weak_ptr_factory_.InvalidateWeakPtrs();
-
-  // This will destroy the observer since TakeFromGraph returns a unique_ptr.
-  performance_manager::PerformanceManager::GetGraph()->TakeFromGraph(observer_);
-  observer_ = nullptr;
+  sample_timer_.Stop();
 }
 
-void EnterpriseMemoryLimitEvaluator::StopForTesting() {
-  observer_ = nullptr;
+void EnterpriseMemoryLimitEvaluator::RequestSample() {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  auto* instrumentation =
+      memory_instrumentation::MemoryInstrumentation::GetInstance();
+  if (!instrumentation) {
+    return;
+  }
+  instrumentation->RequestPrivateMemoryFootprint(
+      base::kNullProcessId,
+      base::BindOnce(&EnterpriseMemoryLimitEvaluator::OnMemoryDump,
+                     weak_ptr_factory_.GetWeakPtr()));
+}
+
+void EnterpriseMemoryLimitEvaluator::OnMemoryDump(
+    bool success,
+    std::unique_ptr<memory_instrumentation::GlobalMemoryDump> dump) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  // As before, a partial dump is still used: `success` is false when any one
+  // process failed to answer.
+  if (!dump) {
+    return;
+  }
+  uint64_t total_rss_kb = 0;
+  for (const auto& process_dump : dump->process_dumps()) {
+    total_rss_kb += process_dump.os_dump().resident_set_kb;
+  }
+  OnTotalResidentSetKbSample(total_rss_kb);
 }
 
 void EnterpriseMemoryLimitEvaluator::OnTotalResidentSetKbSample(
@@ -84,46 +91,7 @@ void EnterpriseMemoryLimitEvaluator::SetResidentSetLimitMb(
 
 bool EnterpriseMemoryLimitEvaluator::IsRunning() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return observer_ != nullptr;
-}
-
-EnterpriseMemoryLimitEvaluator::GraphObserver::GraphObserver(
-    base::RepeatingCallback<void(uint64_t)> on_sample_callback,
-    scoped_refptr<base::SequencedTaskRunner> task_runner)
-    : on_sample_callback_(std::move(on_sample_callback)),
-      task_runner_(task_runner) {}
-
-EnterpriseMemoryLimitEvaluator::GraphObserver::~GraphObserver() = default;
-
-void EnterpriseMemoryLimitEvaluator::GraphObserver::OnPassedToGraph(
-    performance_manager::Graph* graph) {
-  graph->AddSystemNodeObserver(this);
-  metrics_interest_token_ = performance_manager::ProcessMetricsDecorator::
-      RegisterInterestForProcessMetrics(graph);
-}
-
-void EnterpriseMemoryLimitEvaluator::GraphObserver::OnTakenFromGraph(
-    performance_manager::Graph* graph) {
-  graph->RemoveSystemNodeObserver(this);
-  metrics_interest_token_.reset();
-}
-
-void EnterpriseMemoryLimitEvaluator::GraphObserver::
-    OnProcessMemoryMetricsAvailable(
-        const performance_manager::SystemNode* system_node) {
-  base::ByteCount total_rss;
-  for (const performance_manager::ProcessNode* process_node :
-       system_node->GetGraph()->GetAllProcessNodes()) {
-    total_rss += process_node->GetResidentSet().AsDeprecatedByteCount();
-  }
-  task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(std::move(on_sample_callback_), total_rss.InKiB()));
-}
-
-void EnterpriseMemoryLimitEvaluator::GraphObserver::
-    OnProcessMemoryMetricsAvailableForTesting(uint64_t total_rss_kb) {
-  on_sample_callback_.Run(total_rss_kb);
+  return sample_timer_.IsRunning();
 }
 
 }  // namespace memory

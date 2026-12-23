@@ -76,8 +76,7 @@ class PerformanceManagerImpl : public PerformanceManager {
       base::WeakPtr<content::WebContents> web_contents,
       const std::string& browser_context_id,
       const GURL& visible_url,
-      PagePropertyFlags initial_properties,
-      base::TimeTicks visibility_change_time);
+      PagePropertyFlags initial_properties);
   static std::unique_ptr<ProcessNodeImpl> CreateProcessNode(
       BrowserProcessNodeTag tag);
   static std::unique_ptr<ProcessNodeImpl> CreateProcessNode(

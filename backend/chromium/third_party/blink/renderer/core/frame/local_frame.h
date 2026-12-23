@@ -1006,7 +1006,6 @@ class CORE_EXPORT LocalFrame final
                        base::TimeTicks end_time) override;
   void MainFrameInteractive() override;
   void MainFrameFirstMeaningfulPaint() override;
-  DocumentResourceCoordinator* GetDocumentResourceCoordinator() override;
 
   // Consumes and returns the transient user activation state this frame, after
   // updating all other frames in the frame tree.

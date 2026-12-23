@@ -81,15 +81,4 @@ base::Process::Priority ProcessPriorityAggregatorData::GetPriority() const {
   return base::Process::Priority::kMinValue;
 }
 
-base::DictValue ProcessPriorityAggregatorData::Describe() const {
-  base::DictValue ret;
-  ret.Set("user_visible_count", base::saturated_cast<int>(user_visible_count_));
-  ret.Set("user_blocking_count",
-          base::saturated_cast<int>(user_blocking_count_));
-#if DCHECK_IS_ON()
-  ret.Set("lowest_count", base::saturated_cast<int>(lowest_count_));
-#endif  // DCHECK_IS_ON()
-  return ret;
-}
-
 }  // namespace performance_manager

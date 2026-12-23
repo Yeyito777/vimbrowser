@@ -39,7 +39,6 @@
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/heap/cross_thread_handle.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
-#include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/document_resource_coordinator.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_fetcher.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
@@ -661,13 +660,6 @@ void PaintTiming::SetFirstContentfulPaintPresentation(
         paint_timing_info.presentation_time,
         timing_for_reporting->NavigationStartAsMonotonicTime());
     GetFrame()->Loader().Progress().DidFirstContentfulPaint();
-
-    auto* coordinator = GetSupplementable()->GetResourceCoordinator();
-    if (coordinator && GetFrame()->IsOutermostMainFrame()) {
-      coordinator->OnFirstContentfulPaint(
-          paint_timing_info.presentation_time -
-          timing_for_reporting->NavigationStartAsMonotonicTime());
-    }
   }
 }
 

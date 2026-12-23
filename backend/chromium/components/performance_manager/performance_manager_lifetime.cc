@@ -11,20 +11,12 @@
 #include "components/performance_manager/decorators/page_load_tracker_decorator.h"
 #include "components/performance_manager/embedder/graph_features.h"
 #include "components/performance_manager/execution_context/execution_context_registry_impl.h"
-#include "components/performance_manager/execution_context_priority/closing_page_voter.h"
-#include "components/performance_manager/execution_context_priority/extension_service_worker_voter.h"
 #include "components/performance_manager/execution_context_priority/force_foreground_voter.h"
 #include "components/performance_manager/execution_context_priority/frame_audible_voter.h"
 #include "components/performance_manager/execution_context_priority/frame_capturing_media_stream_voter.h"
 #include "components/performance_manager/execution_context_priority/frame_visibility_voter.h"
 #include "components/performance_manager/execution_context_priority/inherit_client_priority_voter.h"
-#include "components/performance_manager/execution_context_priority/loading_page_voter.h"
-#include "components/performance_manager/graph/frame_node_impl_describer.h"
-#include "components/performance_manager/graph/page_node_impl_describer.h"
-#include "components/performance_manager/graph/process_node_impl_describer.h"
-#include "components/performance_manager/graph/worker_node_impl_describer.h"
 #include "components/performance_manager/performance_manager_impl.h"
-#include "components/performance_manager/public/decorators/page_live_state_decorator.h"
 #include "components/performance_manager/public/execution_context_priority/priority_voting_system.h"
 #include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/graph/graph.h"
@@ -51,8 +43,7 @@ void AddVoters(GraphImpl* graph, PrefService* pref_service) {
   if (auto* priority_voting_system =
           graph->GetRegisteredObjectAs<
               execution_context_priority::PriorityVotingSystem>()) {
-    // When a frame is visible, casts either a USER_BLOCKING or USER_VISIBLE
-    // vote, depending on if the frame is important.
+    // When a frame is visible, casts a USER_BLOCKING vote.
     priority_voting_system
         ->AddPriorityVoter<execution_context_priority::FrameVisibilityVoter>();
 
@@ -67,24 +58,6 @@ void AddVoters(GraphImpl* graph, PrefService* pref_service) {
     // Casts a vote for each child worker with the client's priority.
     priority_voting_system->AddPriorityVoter<
         execution_context_priority::InheritClientPriorityVoter>();
-
-    // Casts a USER_VISIBLE vote for each extension service worker.
-    if (base::FeatureList::IsEnabled(features::kExtensionServiceWorkerVoter)) {
-      priority_voting_system->AddPriorityVoter<
-          execution_context_priority::ExtensionServiceWorkerVoter>();
-    }
-
-    // Casts a USER_VISIBLE vote for all frames in a loading page.
-    if (base::FeatureList::IsEnabled(features::kPMLoadingPageVoter)) {
-      priority_voting_system
-          ->AddPriorityVoter<execution_context_priority::LoadingPageVoter>();
-    }
-
-    // Casts a USER_BLOCKING vote for all the closing pages.
-    if (base::FeatureList::IsEnabled(features::kBoostClosingTabs)) {
-      priority_voting_system
-          ->AddPriorityVoter<execution_context_priority::ClosingPageVoter>();
-    }
 
 #if !BUILDFLAG(IS_ANDROID)
     bool force_foreground_priority_policy_enabled =

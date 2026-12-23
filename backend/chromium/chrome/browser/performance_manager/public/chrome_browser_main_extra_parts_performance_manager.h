@@ -8,22 +8,11 @@
 #include <memory>
 
 #include "base/scoped_multi_source_observation.h"
-#include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profile_observer.h"
 
 class Profile;
-
-#if !BUILDFLAG(IS_ANDROID)
-namespace base {
-class BatteryStateSampler;
-}
-#endif
-
-namespace content {
-class FeatureObserverClient;
-}
 
 namespace memory {
 class EnterpriseMemoryLimitPrefObserver;
@@ -31,13 +20,10 @@ class EnterpriseMemoryLimitPrefObserver;
 
 namespace performance_manager {
 class Graph;
-class PageLiveStateDecoratorHelper;
-class PageLoadMetricsObserver;
 class PageLoadTrackerDecoratorHelper;
-class PerformanceManagerFeatureObserverClient;
+class PageMirroredStateHelper;
 class PerformanceManagerLifetime;
 class ScopedGlobalScenarioMemory;
-
 }  // namespace performance_manager
 
 // Handles the initialization of the performance manager and a few dependent
@@ -54,15 +40,6 @@ class ChromeBrowserMainExtraPartsPerformanceManager
       const ChromeBrowserMainExtraPartsPerformanceManager&) = delete;
 
   ~ChromeBrowserMainExtraPartsPerformanceManager() override;
-
-  // Returns the only instance of this class.
-  static ChromeBrowserMainExtraPartsPerformanceManager* GetInstance();
-
-  // Returns the FeatureObserverClient that should be exposed to //content to
-  // allow the performance manager to track usage of features in frames. Valid
-  // to call from any thread, but external synchronization is needed to make
-  // sure that the performance manager is available.
-  content::FeatureObserverClient* GetFeatureObserverClient();
 
   void PostCreateThreads();
   void PostBrowserStart();
@@ -83,20 +60,12 @@ class ChromeBrowserMainExtraPartsPerformanceManager
   std::unique_ptr<performance_manager::PerformanceManagerLifetime>
       performance_manager_lifetime_;
 
-  const std::unique_ptr<
-      performance_manager::PerformanceManagerFeatureObserverClient>
-      feature_observer_client_;
-
   base::ScopedMultiSourceObservation<Profile, ProfileObserver>
       profile_observations_{this};
 
-  // Needed to record "Pageloads" metrics.
-  std::unique_ptr<performance_manager::PageLoadMetricsObserver>
-      page_load_metrics_observer_;
-
-  // Needed to maintain some of the PageLiveStateDecorator' properties.
-  std::unique_ptr<performance_manager::PageLiveStateDecoratorHelper>
-      page_live_state_data_helper_;
+  // Needed to maintain the PageNode::IsBeingMirrored() property.
+  std::unique_ptr<performance_manager::PageMirroredStateHelper>
+      page_mirrored_state_helper_;
 
   // Needed to maintain the PageNode::IsLoading() property.
   std::unique_ptr<performance_manager::PageLoadTrackerDecoratorHelper>
@@ -104,10 +73,6 @@ class ChromeBrowserMainExtraPartsPerformanceManager
 
   std::unique_ptr<performance_manager::ScopedGlobalScenarioMemory>
       global_performance_scenario_memory_;
-
-#if !BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<base::BatteryStateSampler> battery_state_sampler_;
-#endif  // !BUILDFLAG(IS_ANDROID)
 
   // Tracks changes to the MemoryLimitMbEnabled enterprise policy, and
   // starts/stops the EnterpriseMemoryLimitEvaluator accordingly.

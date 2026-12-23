@@ -8,7 +8,6 @@
 #include <utility>
 #include <variant>
 
-#include "base/byte_size.h"
 #include "base/check_op.h"
 #include "base/command_line.h"
 #include "base/memory/raw_ptr.h"
@@ -247,12 +246,6 @@ const base::Process& ProcessNodeImpl::GetProcess() const {
   return process_.value();
 }
 
-resource_attribution::ProcessContext ProcessNodeImpl::GetResourceContext()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resource_attribution::ProcessContext::FromProcessNode(this);
-}
-
 base::TimeTicks ProcessNodeImpl::GetLaunchTime() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return launch_time_;
@@ -272,21 +265,6 @@ bool ProcessNodeImpl::GetMainThreadTaskLoadIsLow() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
   return main_thread_task_load_is_low_.value();
-}
-
-base::ByteSize ProcessNodeImpl::GetPrivateFootprint() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return private_footprint_;
-}
-
-base::ByteSize ProcessNodeImpl::GetResidentSet() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return resident_set_;
-}
-
-base::ByteSize ProcessNodeImpl::GetPrivateSwap() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return private_swap_;
 }
 
 RenderProcessHostId ProcessNodeImpl::GetRenderProcessHostId() const {
@@ -310,12 +288,6 @@ ProcessNodeImpl::GetBrowserChildProcessHostProxy() const {
 base::Process::Priority ProcessNodeImpl::GetPriority() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return priority_.value();
-}
-
-ProcessNode::ContentTypes ProcessNodeImpl::GetHostedContentTypes() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  return hosted_content_types_;
 }
 
 ProcessNode::NodeSetView<FrameNodeImpl*> ProcessNodeImpl::frame_nodes() const {
@@ -401,12 +373,6 @@ void ProcessNodeImpl::set_priority(base::Process::Priority priority) {
   priority_.SetAndMaybeNotify(this, priority);
 }
 
-void ProcessNodeImpl::add_hosted_content_type(ContentType content_type) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  hosted_content_types_.Put(content_type);
-}
-
 base::WeakPtr<ProcessNodeImpl> ProcessNodeImpl::GetWeakPtr() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return weak_factory_.GetWeakPtr();
@@ -422,12 +388,6 @@ void ProcessNodeImpl::SetProcessImpl(base::Process process,
 
   // Clear the exit status for the previous process (if any).
   exit_status_.reset();
-
-  // Also clear the measurement data (if any), as it references the previous
-  // process.
-  private_footprint_ = base::ByteSize(0);
-  resident_set_ = base::ByteSize(0);
-  private_swap_ = base::ByteSize(0);
 
   process_id_ = new_pid;
   launch_time_ = launch_time;
@@ -448,14 +408,6 @@ ProcessNode::NodeSetView<const WorkerNode*> ProcessNodeImpl::GetWorkerNodes()
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(graph()->NodeEdgesArePublic(this) || worker_nodes_.empty());
   return NodeSetView<const WorkerNode*>(worker_nodes_);
-}
-
-void ProcessNodeImpl::OnAllFramesInProcessFrozen() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_EQ(process_type_, content::PROCESS_TYPE_RENDERER);
-  for (auto& observer : GetObservers()) {
-    observer.OnAllFramesInProcessFrozen(this);
-  }
 }
 
 // static

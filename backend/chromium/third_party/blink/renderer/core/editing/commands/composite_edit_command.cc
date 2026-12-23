@@ -93,7 +93,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/clear_collection_scope.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/document_resource_coordinator.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
@@ -2218,10 +2217,6 @@ void CompositeEditCommand::AppliedEditing() {
     }
   }
   editor.RespondToChangedContents(new_selection.Anchor());
-
-  if (auto* rc = GetDocument().GetResourceCoordinator()) {
-    rc->SetHadUserEdits();
-  }
 }
 
 }  // namespace blink
