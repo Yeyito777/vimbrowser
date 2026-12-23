@@ -109,11 +109,16 @@ BODIES = {
                    "Content-Length": str(len(gzip.compress(PDF)))}, gzip.compress(PDF), True),
     # A shortfall within the last 64 KiB is padded, as some servers miscount.
     "/slightly-short.pdf": ({"Content-Length": str(len(PDF) + 100)}, PDF, True),
+    "/no-last-chunk.pdf": ({"Transfer-Encoding": "chunked"}, chunked(PDF, b""), True),
     "/truncated.pdf": ({"Content-Length": str(len(LARGE_PDF))}, LARGE_PDF[:8_000_000], False),
     "/cut-chunk.pdf": ({"Transfer-Encoding": "chunked"}, chunked(PDF[:256], b""), False),
     "/huge-length.pdf": ({"Content-Length": "2000000000"}, PDF, False),
     "/empty.pdf": ({"Content-Length": "0"}, b"", False),
 }
+# These requests fail after the whole PDF was sent. The loader used to drop data
+# it had not read when a request failed, so whether they opened depended on how
+# soon the connection closed. Let it catch up first.
+LATE_CLOSE = {"/slightly-short.pdf", "/no-last-chunk.pdf"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -160,6 +165,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_header(*header)
             self.end_headers()
             self.wfile.write(body)
+            if self.path in LATE_CLOSE:
+                self.wfile.flush()
+                time.sleep(1)
             return
         if self.path in ("/streamed", "/pending"):
             self.send_response(200)
