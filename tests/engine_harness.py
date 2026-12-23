@@ -189,7 +189,7 @@ class Browser:
 
 @contextmanager
 def launch(binary, *, state="", url=None, fixture=None, switches=(),
-           screen="1280x800x24", debugging=True, after_spawn=None):
+           screen="1280x800x24", debugging=True, after_spawn=None, gpu=False):
     binary = check_test_binary(binary)
     resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
     directory = (nullcontext(fixture) if fixture is not None else
@@ -204,8 +204,9 @@ def launch(binary, *, state="", url=None, fixture=None, switches=(),
         env = dict(os.environ, **shown, VIMBROWSER_PROFILE_DIR=tmp,
                    VIMBROWSER_IPC=f"{tmp}/ipc.sock", VIMBROWSER_STATE_PATH=f"{tmp}/state",
                    VIMBROWSER_DWM_SAVE_ARGV="off", XDG_CONFIG_HOME=f"{tmp}/xdg")
-        args = [str(binary), f"--profile-dir={tmp}", "--disable-gpu",
-                "--vimbrowser-shader=off"]
+        args = [str(binary), f"--profile-dir={tmp}", "--vimbrowser-shader=off"]
+        if not gpu:
+            args.append("--disable-gpu")
         if port is not None:
             args.append(f"--remote-debugging-port={port}")
         args.extend(switches)
