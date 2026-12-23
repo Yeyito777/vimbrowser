@@ -9,7 +9,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#import "chrome/browser/chrome_browser_application_mac.h"
 #include "chrome/browser/ui/blocked_content/popunder_preventer.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_list.h"
@@ -104,11 +103,6 @@ void JavaScriptAppModalDialogCocoa::OnAlertFinished(
       controller_->OnAccept(text_field_value, check_box_value);
       break;
     case AlertDisposition::SECONDARY_BUTTON:
-      // If the user wants to stay on this page, stop quitting (if a quit is in
-      // progress).
-      if (controller_->is_before_unload_dialog()) {
-        chrome_browser_application_mac::CancelTerminate();
-      }
       controller_->OnCancel(check_box_value);
       break;
     case AlertDisposition::CLOSE:

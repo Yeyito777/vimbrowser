@@ -1831,12 +1831,8 @@ static_library("browser") {
     sources += [
       "accessibility/caption_settings_dialog.h",
       "accessibility/caption_settings_dialog_mac.cc",
-      "app_controller_mac.h",
-      "app_controller_mac.mm",
       "browser_process_platform_part_mac.h",
       "browser_process_platform_part_mac.mm",
-      "chrome_browser_application_mac.h",
-      "chrome_browser_application_mac.mm",
       "chrome_browser_main_mac.h",
       "chrome_browser_main_mac.mm",
       "component_updater/recovery_improved_component_installer_mac.cc",
@@ -1890,7 +1886,6 @@ static_library("browser") {
       "shell_integration_mac.mm",
     ]
     deps += [
-      "//chrome/app_shim",
       "//chrome/browser/apps/app_shim",
       "//chrome/browser/renderer_host:history_swiper",
       "//chrome/browser/web_applications/os_integration/mac:web_app_shortcut_copier_lib",

@@ -4,14 +4,14 @@
 
 #include "chrome/browser/browser_process_platform_part_mac.h"
 
+#import <AppKit/AppKit.h>
+
 #include "base/apple/foundation_util.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
-#import "chrome/browser/app_controller_mac.h"
 #include "chrome/browser/apps/app_shim/app_shim_manager_mac.h"
 #include "chrome/browser/apps/app_shim/web_app_shim_manager_delegate_mac.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/chrome_browser_application_mac.h"
 #include "services/device/public/cpp/geolocation/system_geolocation_source_apple.h"
 
 BrowserProcessPlatformPart::BrowserProcessPlatformPart() = default;
@@ -23,25 +23,8 @@ void BrowserProcessPlatformPart::StartTearDown() {
 }
 
 void BrowserProcessPlatformPart::AttemptExit(bool try_to_quit_application) {
-  // On the Mac, the application continues to run once all windows are closed.
-  // Terminate will result in a CloseAllBrowsers() call, and once (and if)
-  // that is done, will cause the application to exit cleanly.
-  //
-  // This function is called for two types of attempted exits: URL requests
-  // (chrome://quit or chrome://restart), and a keyboard menu invocations of
-  // command-Q. (Interestingly, selecting the Quit command with the mouse don't
-  // come down this code path at all.) URL requests to exit have
-  // |try_to_quit_application| set to true; keyboard menu invocations have it
-  // set to false.
-
-  if (!try_to_quit_application) {
-    // A keyboard menu invocation.
-    if (![AppController.sharedController runConfirmQuitPanel]) {
-      return;
-    }
-  }
-
-  chrome_browser_application_mac::Terminate();
+  // Every caller asks the application to quit; it closes its own windows.
+  [NSApp terminate:nil];
 }
 
 void BrowserProcessPlatformPart::PreMainMessageLoopRun() {
