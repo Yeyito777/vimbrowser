@@ -3431,14 +3431,6 @@
     "expiry_milestone": 137
   },
   {
-    "name": "enable-global-vaapi-lock",
-    "owners": [
-      "jeffcchen@chromium.org",
-      "chromeos-gfx-video@google.com"
-    ],
-    "expiry_milestone": 130
-  },
-  {
     "name": "enable-gpu-rasterization",
     "owners": [ "enne@chromium.org", "vmiura@chromium.org", "ericrk@chromium.org" ],
     // A debugging flag intended for end-users where there may not be any other
@@ -9681,11 +9673,6 @@
     "name": "use-new-feed-eligibility-service",
     "owners": [ "ginnyhuang@chromium.org" ],
     "expiry_milestone": 142
-  },
-  {
-    "name": "use-out-of-process-video-decoding",
-    "owners": [ "pmolinalopez@chromium.org", "andrescj@chromium.org" ],
-    "expiry_milestone": 128
   },
   {
     "name": "use-passthrough-command-decoder",

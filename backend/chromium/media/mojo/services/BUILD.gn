@@ -95,13 +95,6 @@ component("services") {
     sources += [ "gpu_mojo_media_client_stubs.cc" ]
   }
 
-  if (use_linux_video_acceleration) {
-    sources += [
-      "mojo_video_encode_accelerator_provider_factory.cc",
-      "mojo_video_encode_accelerator_provider_factory.h",
-    ]
-  }
-
   if (enable_media_drm_storage) {
     sources += [
       "mojo_media_drm_storage.cc",

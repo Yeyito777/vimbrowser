@@ -559,10 +559,6 @@ BASE_FEATURE(kVaapiLowPowerEncoderGen9x, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kVaapiVideoMinResolutionForPerformance,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enable global VA-API lock. Disable this to use lock-free VA-API function
-// calls for thread safe backends.
-BASE_FEATURE(kGlobalVaapiLock, base::FEATURE_DISABLED_BY_DEFAULT);
-
 #if defined(ARCH_CPU_X86_FAMILY) && BUILDFLAG(IS_CHROMEOS)
 // Enable software bitrate controller for H264 temporal layer encoding with HW
 // encoder on ChromeOS.
@@ -886,12 +882,6 @@ BASE_FEATURE(kAllowClearDolbyVisionInMseWhenPlatformEncryptedDvEnabled,
              base::FEATURE_DISABLED_BY_DEFAULT);
 #endif
 
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-// Spawn utility processes to perform hardware encode acceleration instead of
-// using the GPU process.
-BASE_FEATURE(kUseOutOfProcessVideoEncoding, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
 // Use SequencedTaskRunner for MediaService.
 BASE_FEATURE(kUseSequencedTaskRunnerForMediaService,

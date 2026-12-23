@@ -79,9 +79,6 @@ mojom("mojom") {
   }
 
   enabled_features = []
-  if (use_linux_video_acceleration) {
-    enabled_features += [ "allow_linux_video_acceleration" ]
-  }
 
   # Help select ServiceSandbox for media_service.mojom.
   if (mojo_media_host == "browser") {
@@ -646,15 +643,10 @@ mojom("video_encode") {
     ":media_log",
     ":media_types",
     "//mojo/public/mojom/base",
-    "//sandbox/policy/mojom",
     "//ui/gfx/geometry/mojom",
     "//ui/gfx/mojom",
     "//ui/gfx/mojom:hdr_metadata",
   ]
-
-  if (use_linux_video_acceleration) {
-    enabled_features = [ "allow_linux_video_acceleration" ]
-  }
 
   cpp_typemaps = [
     {

@@ -84,16 +84,9 @@ source_set("utility") {
   if (is_linux || is_chromeos) {
     deps += [
       "//content/utility/speech:speech_recognition_sandbox_hook",
-      "//media/gpu/sandbox",
       "//media/mojo/services",
       "//services/network:network_sandbox_hook",
     ]
-    if (use_linux_video_acceleration) {
-      deps += [
-        "//gpu/config",
-        "//third_party/angle:angle_gpu_info_util",
-      ]
-    }
     if (enable_oop_printing) {
       deps += [ "//printing:printing_sandbox_hook" ]
     }

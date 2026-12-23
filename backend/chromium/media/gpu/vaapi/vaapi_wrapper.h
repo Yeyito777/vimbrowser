@@ -151,9 +151,7 @@ class VADisplayStateHandle {
 // synchronous and its constructor, all of its methods, and its destructor must
 // be called on the same sequence. These methods may wait on the |va_lock_|
 // which guards libva calls across all VaapiWrapper instances and other libva
-// call sites. If the backend is known to be thread safe and the
-// |kGlobalVaapiLock| flag is disabled, |va_lock_| will be null and won't guard
-// any libva calls.
+// call sites.
 //
 // This class is responsible for managing VAAPI connection, contexts and state.
 // It is also responsible for managing and freeing VABuffers (not VASurfaces),
@@ -163,11 +161,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
     : public base::RefCountedThreadSafe<VaapiWrapper> {
  public:
   REQUIRE_ADOPTION_FOR_REFCOUNTED_TYPE();
-
-  // Whether it's okay or not to try to disable the VA-API global lock on the
-  // current process. This is intended to be set only once during process
-  // start-up.
-  static bool allow_disabling_global_lock_;
 
   enum CodecMode {
     kDecode,
@@ -563,8 +556,7 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   );
 
   // Initialize static data before sandbox is enabled.
-  static void PreSandboxInitialization(
-      bool allow_disabling_global_lock = false);
+  static void PreSandboxInitialization();
 
   // vaDestroySurfaces() a vector or a single VASurfaceID.
   virtual void DestroySurfaces(std::vector<VASurfaceID> va_surfaces);

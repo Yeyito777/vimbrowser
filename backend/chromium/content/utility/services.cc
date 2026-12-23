@@ -20,7 +20,6 @@
 #include "content/public/utility/utility_thread.h"
 #include "device/vr/buildflags/buildflags.h"
 #include "media/base/media_switches.h"
-#include "media/gpu/buildflags.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/bindings/service_factory.h"
@@ -66,15 +65,6 @@
 
 
 
-
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-#include "chromeos/ash/experiences/arc/video_accelerator/oop_arc_video_accelerator_factory.h"
-#endif  // BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-#include "content/common/features.h"
-#include "media/mojo/services/mojo_video_encode_accelerator_provider_factory.h"
-#endif
 
 #if BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
 #include "services/accessibility/browser_accessibility_service.h"  // nogncheck
@@ -255,27 +245,6 @@ auto RunXrDeviceService(
 }
 #endif
 
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-auto RunOOPArcVideoAcceleratorFactoryService(
-    mojo::PendingReceiver<arc::mojom::VideoAcceleratorFactory> receiver) {
-  return std::make_unique<arc::OOPArcVideoAcceleratorFactory>(
-      std::move(receiver));
-}
-#endif  // BUILDFLAG(IS_CHROMEOS) && \
-        // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-auto RunVideoEncodeAcceleratorProviderFactory(
-    mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProviderFactory>
-        receiver) {
-  auto factory =
-      std::make_unique<media::MojoVideoEncodeAcceleratorProviderFactory>();
-  factory->BindReceiver(std::move(receiver));
-  return factory;
-}
-
-#endif  // (BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-
 }  // namespace
 
 void SetNetworkBinderCreationCallbackForTesting(  // IN-TEST
@@ -310,14 +279,6 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunXrDeviceService);
 #endif
 
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  services.Add(RunOOPArcVideoAcceleratorFactoryService);
-#endif  // BUILDFLAG(IS_CHROMEOS) && \
-        // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  services.Add(RunVideoEncodeAcceleratorProviderFactory);
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 #if BUILDFLAG(ENABLE_ACCESSIBILITY_SERVICE)
   if (::features::IsAccessibilityServiceEnabled())
     services.Add(RunAccessibilityService);

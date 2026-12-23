@@ -2082,12 +2082,6 @@ source_set("browser") {
       "zygote_host/zygote_host_impl_linux.cc",
       "zygote_host/zygote_host_impl_linux.h",
     ]
-    if (use_linux_video_acceleration) {
-      sources += [
-        "media/video_encode_accelerator_provider_launcher.cc",
-        "media/video_encode_accelerator_provider_launcher.h",
-      ]
-    }
     public_deps += [ "//components/services/font/public/mojom" ]
 
     deps += [

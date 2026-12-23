@@ -93,7 +93,6 @@
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "content/browser/child_thread_type_switcher_linux.h"
-#include "media/mojo/mojom/video_encode_accelerator.mojom.h"
 #endif
 
 namespace base {
@@ -920,10 +919,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
     std::unique_ptr<service_manager::BinderRegistry> binders_;
     mojo::Receiver<mojom::ChildProcessHost> receiver_{this};
 
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-    mojo::Remote<media::mojom::VideoEncodeAcceleratorProviderFactory>
-        video_encode_accelerator_factory_remote_;
-#endif
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     ChildThreadTypeSwitcher child_thread_type_switcher_;
 #endif

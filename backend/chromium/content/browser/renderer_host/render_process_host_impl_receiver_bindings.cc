@@ -27,8 +27,6 @@
 #include "content/public/browser/device_service.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
-#include "media/base/media_switches.h"
-#include "media/gpu/buildflags.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "services/device/public/mojom/power_monitor.mojom.h"
 #include "services/device/public/mojom/screen_orientation.mojom.h"
@@ -44,10 +42,6 @@
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "components/services/font/public/mojom/font_service.mojom.h"  // nogncheck
 #include "content/browser/font_service.h"  // nogncheck
-#endif
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-#include "content/browser/media/video_encode_accelerator_provider_launcher.h"
 #endif
 
 #if BUILDFLAG(IS_MAC)
@@ -273,27 +267,6 @@ void RenderProcessHostImpl::IOThreadHostImpl::BindHostReceiver(
   if (auto font_receiver = receiver.As<font_service::mojom::FontService>()) {
     ConnectToFontService(std::move(font_receiver));
     return;
-  }
-#endif
-
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  if (base::FeatureList::IsEnabled(media::kUseOutOfProcessVideoEncoding)) {
-    if (auto r = receiver.As<media::mojom::VideoEncodeAcceleratorProvider>()) {
-      if (!video_encode_accelerator_factory_remote_.is_bound()) {
-        LaunchVideoEncodeAcceleratorProviderFactory(
-            video_encode_accelerator_factory_remote_
-                .BindNewPipeAndPassReceiver());
-        video_encode_accelerator_factory_remote_.reset_on_disconnect();
-      }
-
-      if (!video_encode_accelerator_factory_remote_.is_bound()) {
-        return;
-      }
-
-      video_encode_accelerator_factory_remote_
-          ->CreateVideoEncodeAcceleratorProvider(std::move(r));
-      return;
-    }
   }
 #endif
 
