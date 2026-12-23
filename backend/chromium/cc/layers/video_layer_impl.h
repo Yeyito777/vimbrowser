@@ -39,7 +39,7 @@ class CC_EXPORT VideoLayerImpl : public LayerImpl {
   VideoLayerImpl& operator=(const VideoLayerImpl&) = delete;
 
   // LayerImpl implementation.
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   bool WillDraw(DrawMode draw_mode,

@@ -28,8 +28,8 @@ SolidColorScrollbarLayerImpl::Create(LayerTreeImpl* tree_impl,
 
 SolidColorScrollbarLayerImpl::~SolidColorScrollbarLayerImpl() = default;
 
-mojom::LayerType SolidColorScrollbarLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kSolidColorScrollbar;
+LayerType SolidColorScrollbarLayerImpl::GetLayerType() const {
+  return LayerType::kSolidColorScrollbar;
 }
 
 std::unique_ptr<LayerImpl> SolidColorScrollbarLayerImpl::CreateLayerImpl(

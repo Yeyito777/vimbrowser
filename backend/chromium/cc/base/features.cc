@@ -96,12 +96,6 @@ const base::FeatureParam<std::string> kScrollEventDispatchMode(
     "mode",
     kScrollEventDispatchModeDispatchScrollEventsUntilDeadline);
 
-BASE_FEATURE(kTreesInViz, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTreeAnimationsInViz,
-             "kTreeAnimationsInViz",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kSendExplicitDecodeRequestsImmediately,
              base::FEATURE_ENABLED_BY_DEFAULT);
 

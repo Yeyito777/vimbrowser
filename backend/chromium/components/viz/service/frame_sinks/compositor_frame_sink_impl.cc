@@ -8,7 +8,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/containers/flat_set.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ref.h"
@@ -17,7 +16,6 @@
 #include "components/viz/common/features.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
-#include "services/viz/public/mojom/compositing/layer_context.mojom.h"
 #include "ui/gfx/overlay_transform.h"
 
 namespace viz {
@@ -186,12 +184,6 @@ void CompositorFrameSinkImpl::DidNotProduceFrame(
 
 void CompositorFrameSinkImpl::NotifyNewLocalSurfaceIdExpectedWhilePaused() {
   support_->NotifyNewLocalSurfaceIdExpectedWhilePaused();
-}
-
-void CompositorFrameSinkImpl::BindLayerContext(
-    mojom::PendingLayerContextPtr context,
-    mojom::LayerContextSettingsPtr settings) {
-  support_->BindLayerContext(*context, std::move(settings));
 }
 
 #if BUILDFLAG(IS_ANDROID)

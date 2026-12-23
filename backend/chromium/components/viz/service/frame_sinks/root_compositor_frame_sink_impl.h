@@ -107,8 +107,6 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
       uint64_t submit_time) override;
   void DidNotProduceFrame(const BeginFrameAck& begin_frame_ack) override;
   void NotifyNewLocalSurfaceIdExpectedWhilePaused() override;
-  void BindLayerContext(mojom::PendingLayerContextPtr context,
-                        mojom::LayerContextSettingsPtr settings) override;
 
   ExternalBeginFrameSource* external_begin_frame_source() {
     return external_begin_frame_source_.get();

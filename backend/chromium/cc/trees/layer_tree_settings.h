@@ -30,28 +30,6 @@ class CC_EXPORT LayerTreeSettings {
   SchedulerSettings ToSchedulerSettings() const;
   TileManagerSettings ToTileManagerSettings() const;
 
-  // If true, this tree doesn't draw itself. Instead upon activation it pushes
-  // differential updates to a remote (GPU-side) display tree which is drawn
-  // using tile resources prepared by this tree.
-  bool TreesInVizInClientProcess() const;
-
-  // If true, the remote display tree handles its own composited animations.
-  // This can only be true when TreesInVizInClientProcess() is also true.
-  bool TreeAnimationsInVizInClientProcess() const;
-
-  // If true, the GPU-side display tree handles its own composited animation.
-  // This can only be true when |trees_in_viz_in_viz_process| is also true.
-  bool TreeAnimationsInVizInVizProcess() const;
-
-  // If true, this is a GPU-side display tree receiving updates from a remote
-  // client via the LayerContext API. Such trees do no raster work of their own
-  // and submit compositor frames directly within Viz using tiles rastered by
-  // the remote client.
-  bool trees_in_viz_in_viz_process = false;
-
-  // If true, the client requested display tree draw mode to be GPU.
-  bool display_tree_draw_mode_is_gpu = false;
-
   bool single_thread_proxy_scheduler = true;
   bool main_frame_before_activation_enabled = false;
   bool using_synchronous_renderer_compositor = false;

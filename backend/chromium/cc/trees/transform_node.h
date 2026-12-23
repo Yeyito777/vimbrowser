@@ -166,8 +166,6 @@ struct CC_EXPORT TransformNode {
   DamageReasonSet damage_reasons_;
 
  public:
-  // Only meant to be used for mojo deserialization.
-  bool SetDamageReasonsForDeserialization(DamageReasonSet reasons);
   DamageReasonSet damage_reasons() const { return damage_reasons_; }
 
   bool operator==(const TransformNode& other) const = default;

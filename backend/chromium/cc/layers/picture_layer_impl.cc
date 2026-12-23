@@ -127,8 +127,8 @@ PictureLayerImpl::~PictureLayerImpl() {
   UnregisterAnimatedImages();
 }
 
-mojom::LayerType PictureLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kPicture;
+LayerType PictureLayerImpl::GetLayerType() const {
+  return LayerType::kPicture;
 }
 
 std::unique_ptr<LayerImpl> PictureLayerImpl::CreateLayerImpl(
@@ -146,7 +146,6 @@ void PictureLayerImpl::PushPropertiesTo(LayerImpl* base_layer) {
   // This has to be cached before calling LayerImpl::PushPropertiesTo because it
   // reset the flag.
   bool changed_other_props = GetChangeFlag(kChangedGeneralProperty);
-  bool changed_tiles = GetChangeFlag(kChangedTile);
 
   LayerImpl::PushPropertiesTo(base_layer);
 
@@ -159,36 +158,6 @@ void PictureLayerImpl::PushPropertiesTo(LayerImpl* base_layer) {
   // into the tree at that point.
   twin_layer_ = layer_impl;
   layer_impl->twin_layer_ = this;
-
-  if (layer_tree_impl()->settings().TreesInVizInClientProcess()) {
-    // Move tile updates over to the active layer so they get pushed to the
-    // display tree. Note that the active layer after this point can also
-    // accumulate their own tile updates into its |updated_tiles_|.
-    if (changed_tiles) {
-      // Deep merge logic.
-      auto& dst = layer_impl->updated_tiles_;
-      auto& src = updated_tiles_;
-
-      for (auto& [scale, set_src] : src) {
-        auto it = dst.find(scale);
-        if (it == dst.end()) {
-          // New scale: move the whole set.
-          dst.emplace(scale, std::move(set_src));
-        } else {
-          // Existing scale: merge node-by-node (dedups naturally).
-          it->second.merge(set_src);
-        }
-      }
-      src.clear();
-    } else {
-      DCHECK(updated_tiles_.empty()) << "kChangedTile flag should be set!";
-    }
-
-    // Since the layer has been activated, all the active tree tile updates
-    // from this point must be batched until all the layer updates has been
-    // serialized and sent to viz via LayerTreeHostImpl::UpdateDisplayTree().
-    layer_impl->should_batch_updated_tiles_ = true;
-  }
 
   if (changed_other_props) {
     layer_impl->SetIsBackdropFilterMask(is_backdrop_filter_mask());
@@ -782,28 +751,6 @@ void PictureLayerImpl::NotifyTileStateChanged(const Tile* tile,
     }
   }
 
-  if (layer_tree_impl()->settings().TreesInVizInClientProcess()) {
-    if (should_batch_updated_tiles_) {
-      bool update_damage_in_viz = false;
-      if (update_damage && layer_tree_impl()->IsActiveTree()) {
-        update_damage_in_viz = true;
-      }
-      // This layer's tile updates are being batched. For a pending layer, this
-      // is always true. For an active layer, this means it was just activated
-      // and is waiting for its state to be sent to Viz via UpdateDisplayTree.
-      // The accumulated updates are pushed to the active tree on activation and
-      // active layer can continue to accumulate the tile updates until
-      // UpdateDisplayTree.
-      auto result = updated_tiles_[tile->contents_scale_key()].emplace(
-          tile->tiling_i_index(), tile->tiling_j_index(), update_damage_in_viz);
-      // If there is {i,j,false} in the set already, we want to switch it to
-      // true if |update_damage_in_viz| is true.
-      if (!result.second && update_damage_in_viz) {
-        result.first->update_damage = true;
-      }
-    }
-    SetNeedsPushProperties(kChangedTile);
-  }
 }
 
 gfx::Rect PictureLayerImpl::GetDamageRect() const {
@@ -1555,16 +1502,7 @@ void PictureLayerImpl::CleanUpTilingsOnActiveLayer() {
          twin->GetIdealContentsScaleKey()});
   }
 
-  // TODO(crbug.com/7107398): Ideally |last_append_quads_scales_| here should
-  // be empty for TreesInViz mode since it's not populated in PictureLayerImpl
-  // for that mode. But many cc_unittests currently calls AppendQuads() directly
-  // on PictureLayerImpl via FakePictureLayerImpl resulting in non empty
-  // |last_append_quads_scales_| in this mode. Hence not enabling the CHECK for
-  // now. CHECK(!layer_tree_impl()->settings().TreesInVizInClientProcess() ||
-  //      last_append_quads_scales_.empty());
-
   std::vector<PictureLayerTiling*> to_remove;
-  bool needs_push = false;
   for (size_t i = 0; i < tilings_->num_tilings(); ++i) {
     PictureLayerTiling* tiling = tilings_->tiling_at(i);
     // Keep all tilings within the min/max scales.
@@ -1578,22 +1516,7 @@ void PictureLayerImpl::CleanUpTilingsOnActiveLayer() {
       continue;
     }
 
-    // For TreesInViz mode, we accumulate the tiling content scale in
-    // |proposed_tiling_scales_for_deletion_| instead of deleting it. It is then
-    // sent to Viz to check if those are safe to delete.
-    if (layer_tree_impl()->settings().TreesInVizInClientProcess()) {
-      proposed_tiling_scales_for_deletion_.insert(tiling->contents_scale_key());
-      needs_push = true;
-    } else {
-      to_remove.push_back(tiling);
-    }
-  }
-
-  if (layer_tree_impl()->settings().TreesInVizInClientProcess()) {
-    if (needs_push) {
-      SetNeedsPushProperties(kChangedGeneralProperty);
-    }
-    return;
+    to_remove.push_back(tiling);
   }
 
   for (auto* tiling : to_remove) {
@@ -1743,12 +1666,6 @@ void PictureLayerImpl::SanityCheckTilingState() const {
   }
   if (tilings_->num_tilings() == 0)
     return;
-
-  if (layer_tree_impl()->settings().TreesInVizInClientProcess()) {
-    // In TreesInViz mode, we clean up tilings in a deferred fashion, so the
-    // following DCHECK is invalid.
-    return;
-  }
 
   // We should only have one high res tiling.
   DCHECK_EQ(1, tilings_->NumHighResTilings());
@@ -2091,51 +2008,6 @@ void PictureLayerImpl::InvalidatePaintWorklets(
       entry.second.second = std::nullopt;
     }
   }
-}
-
-PictureLayerImpl::TileUpdateSet PictureLayerImpl::TakeUpdatedTiles() {
-  TileUpdateSet updates;
-  updates.swap(updated_tiles_);
-
-  // Reset this flag since the tile updates are now being serialized to viz. All
-  // future tile updates can be sent immediately as a part of active tree tile
-  // update via LayerTreeHostImpl::UpdateDisplayTile() rather than batching
-  // them.
-  should_batch_updated_tiles_ = false;
-  return updates;
-}
-
-std::vector<float> PictureLayerImpl::TakeProposedTilingScalesForDeletion() {
-  std::vector<float> updates(proposed_tiling_scales_for_deletion_.begin(),
-                             proposed_tiling_scales_for_deletion_.end());
-  proposed_tiling_scales_for_deletion_.clear();
-  return updates;
-}
-
-PictureLayerImpl::TileUpdateSet PictureLayerImpl::TakeAllTiles() {
-  DCHECK(layer_tree_impl()->settings().TreesInVizInClientProcess());
-  DCHECK(layer_tree_impl()->IsActiveTree());
-
-  updated_tiles_.clear();
-
-  TileUpdateSet updates;
-  for (size_t ii = 0; ii < tilings_->num_tilings(); ++ii) {
-    PictureLayerTiling::TileIterator iter(tilings_->tiling_at(ii));
-    for (; !iter.AtEnd(); iter.Next()) {
-      Tile* tile = iter.GetCurrent();
-      // TODO(zmo): Should |update_damage| be faise here?
-      updates[tile->contents_scale_key()].emplace(tile->tiling_i_index(),
-                                                  tile->tiling_j_index(),
-                                                  /*update_damage=*/false);
-    }
-  }
-
-  // Reset this flag since the tile updates are now being serialized to viz. All
-  // future tile updates can be sent immediately as a part of active tree tile
-  // update via LayerTreeHostImpl::UpdateDisplayTile() rather than batching
-  // them.
-  should_batch_updated_tiles_ = false;
-  return updates;
 }
 
 gfx::ContentColorUsage PictureLayerImpl::GetContentColorUsage() const {

@@ -47,9 +47,4 @@ std::string FrameData::ToString() const {
   return value.ToFormattedJSON();
 }
 
-void FrameData::set_trees_in_viz_timestamps(
-    const viz::TreesInVizTiming& timing_details) {
-  trees_in_viz_timing_details = timing_details;
-}
-
 }  // namespace cc

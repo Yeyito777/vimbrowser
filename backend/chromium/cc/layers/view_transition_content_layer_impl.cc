@@ -45,8 +45,8 @@ ViewTransitionContentLayerImpl::ViewTransitionContentLayerImpl(
 
 ViewTransitionContentLayerImpl::~ViewTransitionContentLayerImpl() = default;
 
-mojom::LayerType ViewTransitionContentLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kViewTransitionContent;
+LayerType ViewTransitionContentLayerImpl::GetLayerType() const {
+  return LayerType::kViewTransitionContent;
 }
 
 std::unique_ptr<LayerImpl> ViewTransitionContentLayerImpl::CreateLayerImpl(

@@ -53,7 +53,7 @@ class CC_EXPORT HeadsUpDisplayLayerImpl : public LayerImpl {
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
 
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   bool WillDraw(DrawMode draw_mode,
                 viz::ClientResourceProvider* resource_provider) override;
   void DidDraw(viz::ClientResourceProvider* resource_provider) override;

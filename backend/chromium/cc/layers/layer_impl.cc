@@ -55,37 +55,35 @@ std::unique_ptr<T> ClonePtr(const std::unique_ptr<T>& value) {
   return value ? std::make_unique<T>(*value) : nullptr;
 }
 
-const char* LayerTypeAsString(mojom::LayerType type) {
+const char* LayerTypeAsString(LayerType type) {
   switch (type) {
-    case mojom::LayerType::kLayer:
+    case LayerType::kLayer:
       return "cc::LayerImpl";
-    case mojom::LayerType::kSolidColor:
+    case LayerType::kSolidColor:
       return "cc::SolidColorLayerImpl";
-    case mojom::LayerType::kTexture:
+    case LayerType::kTexture:
       return "cc::TextureLayerImpl";
-    case mojom::LayerType::kSurface:
+    case LayerType::kSurface:
       return "cc::SurfaceLayerImpl";
-    case mojom::LayerType::kPicture:
+    case LayerType::kPicture:
       return "cc::PictureLayerImpl";
-    case mojom::LayerType::kTileDisplay:
-      return "cc::TileDisplayLayerImpl";
-    case mojom::LayerType::kMirror:
+    case LayerType::kMirror:
       return "cc::MirrorLayerImpl";
-    case mojom::LayerType::kHeadsUpDisplay:
+    case LayerType::kHeadsUpDisplay:
       return "cc::HeadsUpDisplayLayerImpl";
-    case mojom::LayerType::kUIResource:
+    case LayerType::kUIResource:
       return "cc::UIResourceLayerImpl";
-    case mojom::LayerType::kNinePatch:
+    case LayerType::kNinePatch:
       return "cc::NinePatchLayerImpl";
-    case mojom::LayerType::kSolidColorScrollbar:
+    case LayerType::kSolidColorScrollbar:
       return "cc::SolidColorScrollbarLayerImpl";
-    case mojom::LayerType::kPaintedScrollbar:
+    case LayerType::kPaintedScrollbar:
       return "cc::PaintedScrollbarLayerImpl";
-    case mojom::LayerType::kNinePatchThumbScrollbar:
+    case LayerType::kNinePatchThumbScrollbar:
       return "cc::NinePatchThumbScrollbarLayerImpl";
-    case mojom::LayerType::kVideo:
+    case LayerType::kVideo:
       return "cc::VideoLayerImpl";
-    case mojom::LayerType::kViewTransitionContent:
+    case LayerType::kViewTransitionContent:
       return "cc::ViewTransitionContentLayerImpl";
   }
 }
@@ -126,8 +124,8 @@ LayerImpl::~LayerImpl() {
       TRACE_DISABLED_BY_DEFAULT("cc.debug"), "cc::LayerImpl", this);
 }
 
-mojom::LayerType LayerImpl::GetLayerType() const {
-  return mojom::LayerType::kLayer;
+LayerType LayerImpl::GetLayerType() const {
+  return LayerType::kLayer;
 }
 
 ElementListType LayerImpl::GetElementTypeForAnimation() const {
@@ -476,11 +474,6 @@ void LayerImpl::PushPropertiesTo(LayerImpl* layer) {
     }
   }
 
-  if (layer_tree_impl()->settings().TreesInVizInClientProcess()) {
-    // Ensure updates also propagate to the display tree on its next update.
-    layer->SetNeedsPushProperties(changed_properties_);
-  }
-
   // Reset any state that should be cleared for the next update.
   ResetChangeTracking();
 }
@@ -770,9 +763,8 @@ void LayerImpl::ReleaseTileResources() {}
 void LayerImpl::RecreateTileResources() {}
 
 void LayerImpl::SetNeedsPushProperties(uint8_t changed_props) {
-  // We never push properties from the active tree unless using a LayerContext.
-  if (layer_tree_impl()->IsActiveTree() &&
-      !layer_tree_impl()->settings().TreesInVizInClientProcess()) {
+  // We never push properties from the active tree.
+  if (layer_tree_impl()->IsActiveTree()) {
     return;
   }
 

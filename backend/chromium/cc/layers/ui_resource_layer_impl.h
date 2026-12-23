@@ -43,7 +43,7 @@ class CC_EXPORT UIResourceLayerImpl : public LayerImpl {
   const gfx::PointF& uv_top_left() const { return uv_top_left_; }
   const gfx::PointF& uv_bottom_right() const { return uv_bottom_right_; }
 
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   void PushPropertiesTo(LayerImpl* layer) override;

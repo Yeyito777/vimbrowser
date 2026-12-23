@@ -242,8 +242,6 @@ viz_component("service") {
     "input/render_input_router_support_base.h",
     "input/render_input_router_support_child_frame.cc",
     "input/render_input_router_support_child_frame.h",
-    "layers/layer_context_impl.cc",
-    "layers/layer_context_impl.h",
     "performance_hint/boost_manager.h",
     "performance_hint/hint_session.cc",
     "performance_hint/hint_session.h",
@@ -284,7 +282,6 @@ viz_component("service") {
 
   deps = [
     "//build:chromecast_buildflags",
-    "//cc/animation",
     "//cc/base",
     "//cc/paint",
     "//components/crash/core/common:crash_key",
@@ -324,7 +321,6 @@ viz_component("service") {
     ":viz_debugger",
     ":viz_service_export",
     "//base",
-    "//cc",
     "//cc/debug",
     "//components/viz/common",
     "//gpu/command_buffer/service:gles2",

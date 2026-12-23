@@ -19,7 +19,6 @@
 #include "base/check.h"
 #include "base/debug/alias.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/rand_util.h"
@@ -31,7 +30,6 @@
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
-#include "cc/base/features.h"
 #include "cc/base/rolling_time_delta_history.h"
 #include "cc/metrics/custom_metrics_recorder.h"
 #include "cc/metrics/event_latency_tracing_recorder.h"
@@ -50,28 +48,17 @@ using StageType = CompositorFrameReporter::StageType;
 using FrameReportType = CompositorFrameReporter::FrameReportType;
 using BlinkBreakdown = CompositorFrameReporter::BlinkBreakdown;
 using VizBreakdown = CompositorFrameReporter::VizBreakdown;
-using TreesInVizBreakdown = CompositorFrameReporter::TreesInVizBreakdown;
 using FrameFinalState = FrameInfo::FrameFinalState;
 
 constexpr int kStageTypeCount = static_cast<int>(StageType::kStageTypeCount);
 
-// We need double the VizBreakdown count to accommodate TreesInViz and regular
-// mode
 constexpr int kAllBreakdownCount =
-    (static_cast<int>(VizBreakdown::kBreakdownCount) * 2) +
-    static_cast<int>(BlinkBreakdown::kBreakdownCount) +
-    static_cast<int>(TreesInVizBreakdown::kTreesInVizBreakdownCount);
+    static_cast<int>(VizBreakdown::kBreakdownCount) +
+    static_cast<int>(BlinkBreakdown::kBreakdownCount);
 
 constexpr int kVizBreakdownInitialIndex = kStageTypeCount;
-// The first set of VizBreakdowns is for normal mode, second set for TreesInViz.
-constexpr int kVizBreakdownForTreesInVizModeInitialIndex =
-    kVizBreakdownInitialIndex + static_cast<int>(VizBreakdown::kBreakdownCount);
 constexpr int kBlinkBreakdownInitialIndex =
-    kVizBreakdownInitialIndex +
-    (static_cast<int>(VizBreakdown::kBreakdownCount) * 2);
-constexpr int kTreesInVizBreakdownInitialIndex =
-    kBlinkBreakdownInitialIndex +
-    static_cast<int>(BlinkBreakdown::kBreakdownCount);
+    kVizBreakdownInitialIndex + static_cast<int>(VizBreakdown::kBreakdownCount);
 
 // For each possible FrameSequenceTrackerType there will be a UMA histogram
 // plus one for general case.
@@ -124,18 +111,16 @@ std::string GetCompositorLatencyHistogramName(
     FrameSequenceTrackerType frame_sequence_tracker_type,
     StageType stage_type,
     std::optional<VizBreakdown> viz_breakdown,
-    std::optional<BlinkBreakdown> blink_breakdown,
-    std::optional<TreesInVizBreakdown> trees_in_viz_breakdown) {
+    std::optional<BlinkBreakdown> blink_breakdown) {
   DCHECK_LE(frame_sequence_tracker_type, FrameSequenceTrackerType::kMaxType);
   const char* tracker_type_name =
       FrameSequenceTracker::GetFrameSequenceTrackerTypeName(
           frame_sequence_tracker_type);
   DCHECK(tracker_type_name);
-  return base::StrCat(
-      {"CompositorLatency2.", tracker_type_name, *tracker_type_name ? "." : "",
-       CompositorFrameReporter::GetStageName(stage_type, viz_breakdown,
-                                             blink_breakdown,
-                                             trees_in_viz_breakdown)});
+  return base::StrCat({"CompositorLatency2.", tracker_type_name,
+                       *tracker_type_name ? "." : "",
+                       CompositorFrameReporter::GetStageName(
+                           stage_type, viz_breakdown, blink_breakdown)});
 }
 
 // Helper function to record UMA histogram for an EventLatency metric. There
@@ -416,8 +401,7 @@ void CompositorFrameReporter::ProcessedVizBreakdown::Iterator::
 CompositorFrameReporter::ProcessedVizBreakdown::ProcessedVizBreakdown(
     base::TimeTicks viz_start_time,
     const viz::FrameTimingDetails& viz_breakdown) {
-  bool trees_in_viz_mode = base::FeatureList::IsEnabled(features::kTreesInViz);
-  if (!trees_in_viz_mode && viz_start_time.is_null()) {
+  if (viz_start_time.is_null()) {
     return;
   }
 
@@ -425,21 +409,13 @@ CompositorFrameReporter::ProcessedVizBreakdown::ProcessedVizBreakdown(
   // received_compositor_frame_timestamp can be earlier than the given
   // `viz_start_time`. Avoid reporting negative times.
   if (viz_breakdown.received_compositor_frame_timestamp.is_null() ||
-      (!trees_in_viz_mode &&
-       viz_breakdown.received_compositor_frame_timestamp < viz_start_time)) {
+      viz_breakdown.received_compositor_frame_timestamp < viz_start_time) {
     return;
   }
 
-  if (trees_in_viz_mode) {
-    list_[static_cast<int>(VizBreakdown::kSubmitToReceiveCompositorFrame)] =
-        std::make_pair(viz_breakdown.submit_compositor_frame,
-                       viz_breakdown.received_compositor_frame_timestamp);
-
-  } else {
-    list_[static_cast<int>(VizBreakdown::kSubmitToReceiveCompositorFrame)] =
-        std::make_pair(viz_start_time,
-                       viz_breakdown.received_compositor_frame_timestamp);
-  }
+  list_[static_cast<int>(VizBreakdown::kSubmitToReceiveCompositorFrame)] =
+      std::make_pair(viz_start_time,
+                     viz_breakdown.received_compositor_frame_timestamp);
 
   if (viz_breakdown.draw_start_timestamp.is_null())
     return;
@@ -487,132 +463,6 @@ CompositorFrameReporter::ProcessedVizBreakdown::CreateIterator(
     bool skip_swap_start_to_swap_end_if_breakdown_available) const {
   return Iterator(this, skip_swap_start_to_swap_end_if_breakdown_available &&
                             buffer_ready_available_);
-}
-
-// CompositorFrameReporter::ProcessedBlinkBreakdown::Iterator ==================
-
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::Iterator(
-    const ProcessedTreesInVizBreakdown* owner)
-    : owner_(owner) {
-  DCHECK(owner_);
-  SkipBreakdownsIfNecessary();
-}
-
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::~Iterator() =
-    default;
-
-bool CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::IsValid()
-    const {
-  return index_ < std::size(owner_->list_);
-}
-
-void CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::
-    Advance() {
-  DCHECK(IsValid());
-  index_++;
-  SkipBreakdownsIfNecessary();
-}
-
-TreesInVizBreakdown
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::GetBreakdown()
-    const {
-  DCHECK(IsValid());
-  return static_cast<TreesInVizBreakdown>(index_);
-}
-
-base::TimeTicks
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::GetStartTime()
-    const {
-  DCHECK(HasValue());
-  return owner_->list_[index_]->first;
-}
-
-base::TimeTicks
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::GetEndTime()
-    const {
-  DCHECK(HasValue());
-  return owner_->list_[index_]->second;
-}
-
-base::TimeDelta
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::GetDuration()
-    const {
-  DCHECK(HasValue());
-  return owner_->list_[index_]->second - owner_->list_[index_]->first;
-}
-
-bool CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::HasValue()
-    const {
-  DCHECK(IsValid());
-  return owner_->list_[index_].has_value();
-}
-
-void CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator::
-    SkipBreakdownsIfNecessary() {
-  while (IsValid() && (!HasValue())) {
-    index_++;
-  }
-}
-
-// CompositorFrameReporter::ProcessedBlinkBreakdown ============================
-
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::
-    ProcessedTreesInVizBreakdown(base::TimeTicks activate_time,
-                                 base::TimeTicks trees_in_viz_branch_time,
-                                 base::TimeTicks trees_in_viz_viz_time,
-                                 const viz::FrameTimingDetails& viz_breakdown) {
-  // Check if `viz_breakdown` is set, avoid reporting negative times.
-  // See VizBreakdown().
-  if (viz_breakdown.received_compositor_frame_timestamp.is_null()) {
-    return;
-  }
-
-  // New stages introduced by CC.
-  list_[static_cast<int>(TreesInVizBreakdown::kEndActivateToDrawLayers)] =
-      std::make_pair(activate_time,              // end activate to
-                     trees_in_viz_branch_time);  // branch time
-  list_[static_cast<int>(
-      TreesInVizBreakdown::kDrawLayersToSubmitUpdateDisplayTree)] =
-      std::make_pair(trees_in_viz_branch_time,  // branch time to
-                     trees_in_viz_viz_time);    // send over wire
-
-  // CC -> Viz mojo time
-  list_[static_cast<int>(
-      TreesInVizBreakdown::kSendUpdateDisplayTreeToReceiveUpdateDisplayTree)] =
-      std::make_pair(
-          trees_in_viz_viz_time,                     // send over wire to
-          viz_breakdown.start_update_display_tree);  // receive over wire.
-
-  // New stages introduced in Viz.
-  list_[static_cast<int>(
-      TreesInVizBreakdown::
-          kReceiveUpdateDisplayTreeToStartPrepareToDraw)] =  // receive over the
-                                                             // wire to start
-                                                             // prepare to draw
-      std::make_pair(viz_breakdown.start_update_display_tree,
-                     viz_breakdown.start_prepare_to_draw);
-  list_[static_cast<int>(
-      TreesInVizBreakdown::
-          kStartPrepareToDrawToStartDrawLayers)] =  // start prepare to draw to
-                                                    // start draw layers
-      std::make_pair(viz_breakdown.start_prepare_to_draw,
-                     viz_breakdown.start_draw_layers);
-  list_[static_cast<int>(
-      TreesInVizBreakdown::
-          kStartDrawLayersToSubmitCompositorFrame)] =  // start draw layers to
-                                                       // submit cf
-      std::make_pair(viz_breakdown.start_draw_layers,
-                     viz_breakdown.submit_compositor_frame);
-
-  return;
-}
-
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::
-    ~ProcessedTreesInVizBreakdown() = default;
-
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::Iterator
-CompositorFrameReporter::ProcessedTreesInVizBreakdown::CreateIterator() const {
-  return Iterator(this);
 }
 
 // CompositorFrameReporter =====================================================
@@ -663,20 +513,12 @@ CompositorFrameReporter::CompositorFrameReporter(
 const char* CompositorFrameReporter::GetStageName(
     StageType stage_type,
     std::optional<VizBreakdown> viz_breakdown,
-    std::optional<BlinkBreakdown> blink_breakdown,
-    std::optional<TreesInVizBreakdown> trees_in_viz_breakdown) {
+    std::optional<BlinkBreakdown> blink_breakdown) {
   DCHECK(!viz_breakdown ||
          stage_type ==
-             StageType::kSubmitCompositorFrameToPresentationCompositorFrame ||
-         stage_type ==
-             StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame);
+             StageType::kSubmitCompositorFrameToPresentationCompositorFrame);
   DCHECK(!blink_breakdown ||
          stage_type == StageType::kSendBeginMainFrameToCommit);
-  DCHECK(
-      !trees_in_viz_breakdown ||
-      (stage_type == StageType::kEndActivateToSubmitUpdateDisplayTree ||
-       stage_type ==
-           StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame));
   switch (stage_type) {
     case StageType::kBeginImplFrameToSendBeginMainFrame:
       return "BeginImplFrameToSendBeginMainFrame";
@@ -752,106 +594,9 @@ const char* CompositorFrameReporter::GetStageName(
         case VizBreakdown::kBreakdownCount:
           NOTREACHED();
       }
-    case StageType::kEndActivateToSubmitUpdateDisplayTree:
-      if (!trees_in_viz_breakdown) {
-        return "EndActivateToSubmitUpdateDisplayTree";
-      }
-      switch (*trees_in_viz_breakdown) {
-        case TreesInVizBreakdown::kEndActivateToDrawLayers:
-          return "EndActivateToSubmitUpdateDisplayTree."
-                 "EndActivateToDrawLayers";
-        case TreesInVizBreakdown::kDrawLayersToSubmitUpdateDisplayTree:
-          return "EndActivateToSubmitUpdateDisplayTree."
-                 "DrawLayersToSubmitUpdateDisplayTree";
-        case TreesInVizBreakdown::
-            kSendUpdateDisplayTreeToReceiveUpdateDisplayTree:
-        case TreesInVizBreakdown::kReceiveUpdateDisplayTreeToStartPrepareToDraw:
-        case TreesInVizBreakdown::kStartPrepareToDrawToStartDrawLayers:
-        case TreesInVizBreakdown::kStartDrawLayersToSubmitCompositorFrame:
-        case TreesInVizBreakdown::kTreesInVizBreakdownCount:
-          NOTREACHED();
-      }
-    case StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame:
-      if (!trees_in_viz_breakdown) {
-        if (!viz_breakdown) {
-          return "SubmitUpdateDisplayTreeToPresentationCompositorFrame";
-        }
-        switch (*viz_breakdown) {
-          case VizBreakdown::kSubmitToReceiveCompositorFrame:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "SubmitToReceiveCompositorFrame";
-          case VizBreakdown::kReceivedCompositorFrameToStartDraw:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "ReceivedCompositorFrameToStartDraw";
-          case VizBreakdown::kStartDrawToSwapStart:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "StartDrawToSwapStart";
-          case VizBreakdown::kSwapStartToSwapEnd:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "SwapStartToSwapEnd";
-          case VizBreakdown::kSwapEndToPresentationCompositorFrame:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "SwapEndToPresentationCompositorFrame";
-          case VizBreakdown::kSwapStartToBufferAvailable:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "SwapStartToBufferAvailable";
-          case VizBreakdown::kBufferAvailableToBufferReady:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "BufferAvailableToBufferReady";
-          case VizBreakdown::kBufferReadyToLatch:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "BufferReadyToLatch";
-          case VizBreakdown::kLatchToSwapEnd:
-            return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                   "LatchToSwapEnd";
-          case VizBreakdown::kBreakdownCount:
-            NOTREACHED();
-        }
-      }
-      switch (*trees_in_viz_breakdown) {
-        case TreesInVizBreakdown::kEndActivateToDrawLayers:
-        case TreesInVizBreakdown::kDrawLayersToSubmitUpdateDisplayTree:
-          NOTREACHED();
-        case TreesInVizBreakdown::
-            kSendUpdateDisplayTreeToReceiveUpdateDisplayTree:
-          return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                 "SendUpdateDisplayTreeToReceiveUpdateDisplayTree";
-        case TreesInVizBreakdown::kReceiveUpdateDisplayTreeToStartPrepareToDraw:
-          return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                 "ReceiveUpdateDisplayTreeToStartPrepareToDraw";
-        case TreesInVizBreakdown::kStartPrepareToDrawToStartDrawLayers:
-          return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                 "StartPrepareToDrawToStartDrawLayers";
-        case TreesInVizBreakdown::kStartDrawLayersToSubmitCompositorFrame:
-          return "SubmitUpdateDisplayTreeToPresentationCompositorFrame."
-                 "StartDrawLayersToSubmitCompositorFrame";
-        case TreesInVizBreakdown::kTreesInVizBreakdownCount:
-          NOTREACHED();
-      }
-
     case StageType::kTotalLatency:
       return "TotalLatency";
     case StageType::kStageTypeCount:
-      NOTREACHED();
-  }
-}
-
-const char* CompositorFrameReporter::GetTreesInVizBreakdownName(
-    TreesInVizBreakdown breakdown) {
-  switch (breakdown) {
-    case TreesInVizBreakdown::kEndActivateToDrawLayers:
-      return "EndActivateToDrawLayers";
-    case TreesInVizBreakdown::kDrawLayersToSubmitUpdateDisplayTree:
-      return "DrawLayersToSendUpdateDisplayTree";
-    case TreesInVizBreakdown::kSendUpdateDisplayTreeToReceiveUpdateDisplayTree:
-      return "SendUpdateDisplayTreeToReceiveUpdateDisplayTree";
-    case TreesInVizBreakdown::kReceiveUpdateDisplayTreeToStartPrepareToDraw:
-      return "ReceiveUpdateDisplayTreeToStartPrepareToDraw";
-    case TreesInVizBreakdown::kStartPrepareToDrawToStartDrawLayers:
-      return "StartPrepareToDrawToStartDrawLayers";
-    case TreesInVizBreakdown::kStartDrawLayersToSubmitCompositorFrame:
-      return "StartDrawLayersToSubmitCompositorFrame";
-    case TreesInVizBreakdown::kTreesInVizBreakdownCount:
       NOTREACHED();
   }
 }
@@ -946,64 +691,9 @@ void CompositorFrameReporter::StartStage(
       DCHECK(viz_start_time_.is_null());
       viz_start_time_ = start_time;
       break;
-    case StageType::kEndActivateToSubmitUpdateDisplayTree: {
-      TreesInVizTimestamps timestamps =
-          trees_in_viz_timestamps_.value_or(TreesInVizTimestamps{});
-      DCHECK(timestamps.trees_in_viz_activate_time_.is_null());
-      timestamps.trees_in_viz_activate_time_ = start_time;
-      trees_in_viz_timestamps_ = timestamps;
-      break;
-    }
-    case StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame: {
-      TreesInVizTimestamps timestamps =
-          trees_in_viz_timestamps_.value_or(TreesInVizTimestamps{});
-      DCHECK(timestamps.trees_in_viz_viz_start_time_.is_null());
-      DCHECK(!timestamps.trees_in_viz_branch_time_.is_null());
-      DCHECK(timestamps.trees_in_viz_branch_time_ <=
-             start_time);  // branch time expected to happen before we sent
-                           // the update to Viz.
-      timestamps.trees_in_viz_viz_start_time_ = start_time;
-      trees_in_viz_timestamps_ = timestamps;
-      break;
-    }
     default:
       break;
   }
-}
-
-void CompositorFrameReporter::SetTreesInVizBranchTime(
-    base::TimeTicks timestamp) {
-  // We expect trees_in_viz_timestamps_to be set most of the time because the
-  // reporter is expected to move through the activate stage prior to
-  // the TreesInViz branch point.
-  // TODO(crbug.com/445500514): Sometimes, activation stage does not occur
-  // because the CFR represents a partial update and in this case we make a new
-  // TreesInVizTimestamps value.
-  TreesInVizTimestamps timestamps =
-      trees_in_viz_timestamps_.value_or(TreesInVizTimestamps{});
-  timestamps.trees_in_viz_branch_time_ = timestamp;
-  trees_in_viz_timestamps_ = timestamps;
-}
-
-void CompositorFrameReporter::StartStageUpdateDisplayTree(
-    SubmitInfo& submit_info) {
-  // TODO(crbug.com/445970842):
-  // If main the main frame has been aborted, the impl_frame_finish_time() might
-  // be after the UpdateLayerTree has already been sent over. Investigate this
-  // call site to ensure impl_frame_finish_time is the correct activation time
-  // for the TreesInViz path.
-  base::TimeTicks activate_time =
-      std::min(impl_frame_finish_time(), submit_info.time);
-  StartStage(StageType::kEndActivateToSubmitUpdateDisplayTree,
-             activate_time.is_min() ? base::TimeTicks::Now() : activate_time);
-  SetTreesInVizBranchTime(submit_info.time);
-}
-
-void CompositorFrameReporter::StartStagePresentationCompositorFrame(
-    SubmitInfo& submit_info) {
-  SetTreesInVizBranchTime(submit_info.time);
-  StartStage(StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame,
-             submit_info.trees_in_viz_submit_time);
 }
 
 void CompositorFrameReporter::TerminateFrame(
@@ -1118,25 +808,6 @@ void CompositorFrameReporter::TerminateReporter() {
 
   if (frame_termination_status_ == FrameTerminationStatus::kUnknown)
     TerminateFrame(FrameTerminationStatus::kUnknown, Now());
-
-  if (!processed_blink_breakdown_)
-    processed_blink_breakdown_ = std::make_unique<ProcessedBlinkBreakdown>(
-        blink_start_time_, begin_main_frame_start_, blink_breakdown_);
-  if (!processed_viz_breakdown_)
-    processed_viz_breakdown_ = std::make_unique<ProcessedVizBreakdown>(
-        viz_start_time_, viz_breakdown_);
-
-  if (!processed_trees_in_viz_breakdown_) {
-    // TODO(crbug.com/445500514): Should be possible to report breakdowns for
-    // partial updates.
-    TreesInVizTimestamps cc_timestamps =
-        trees_in_viz_timestamps_.value_or(TreesInVizTimestamps{});
-    processed_trees_in_viz_breakdown_ =
-        std::make_unique<ProcessedTreesInVizBreakdown>(
-            cc_timestamps.trees_in_viz_activate_time_,
-            cc_timestamps.trees_in_viz_branch_time_,
-            cc_timestamps.trees_in_viz_viz_start_time_, viz_breakdown_);
-  }
 
   DCHECK_EQ(current_stage_.start_time, base::TimeTicks());
   const FrameInfo frame_info = GenerateFrameInfo();
@@ -1287,16 +958,10 @@ void CompositorFrameReporter::ReportStageHistogramWithBreakdown(
   ReportCompositorLatencyHistogram(
       frame_sequence_tracker_type, stage.stage_type,
       /*viz_breakdown=*/std::nullopt,
-      /*blink_breakdown=*/std::nullopt,
-      /*trees_in_viz_breakdown=*/std::nullopt, stage_delta);
+      /*blink_breakdown=*/std::nullopt, stage_delta);
   switch (stage.stage_type) {
     case StageType::kSendBeginMainFrameToCommit:
       ReportCompositorLatencyBlinkBreakdowns(frame_sequence_tracker_type);
-      break;
-    case StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame:
-      ReportCompositorLatencyTreesInVizBreakdowns(frame_sequence_tracker_type);
-      ReportCompositorLatencyVizBreakdowns(frame_sequence_tracker_type,
-                                           stage.stage_type);
       break;
     case StageType::kSubmitCompositorFrameToPresentationCompositorFrame:
       ReportCompositorLatencyVizBreakdowns(frame_sequence_tracker_type,
@@ -1309,96 +974,35 @@ void CompositorFrameReporter::ReportStageHistogramWithBreakdown(
 
 void CompositorFrameReporter::ReportCompositorLatencyBlinkBreakdowns(
     FrameSequenceTrackerType frame_sequence_tracker_type) const {
-  DCHECK(processed_blink_breakdown_);
-  for (auto it = processed_blink_breakdown_->CreateIterator(); it.IsValid();
-       it.Advance()) {
+  const ProcessedBlinkBreakdown breakdown(
+      blink_start_time_, begin_main_frame_start_, blink_breakdown_);
+  for (auto it = breakdown.CreateIterator(); it.IsValid(); it.Advance()) {
     ReportCompositorLatencyHistogram(
         frame_sequence_tracker_type, StageType::kSendBeginMainFrameToCommit,
-        /*viz_breakdown=*/std::nullopt, it.GetBreakdown(),
-        /*trees_in_viz_breakdown=*/std::nullopt, it.GetLatency());
+        /*viz_breakdown=*/std::nullopt, it.GetBreakdown(), it.GetLatency());
   }
 }
 
 void CompositorFrameReporter::ReportCompositorLatencyVizBreakdowns(
     FrameSequenceTrackerType frame_sequence_tracker_type,
     StageType stage_type) const {
-  DCHECK(processed_viz_breakdown_);
-  for (auto it = processed_viz_breakdown_->CreateIterator(false); it.IsValid();
-       it.Advance()) {
+  const ProcessedVizBreakdown breakdown(viz_start_time_, viz_breakdown_);
+  for (auto it = breakdown.CreateIterator(false); it.IsValid(); it.Advance()) {
     ReportCompositorLatencyHistogram(
         frame_sequence_tracker_type, stage_type, it.GetBreakdown(),
-        /*blink_breakdown=*/std::nullopt,
-        /*trees_in_viz_breakdown*/ std::nullopt, it.GetDuration());
+        /*blink_breakdown=*/std::nullopt, it.GetDuration());
   }
 }
 
-void CompositorFrameReporter::ReportCompositorLatencyTreesInVizBreakdowns(
-    FrameSequenceTrackerType frame_sequence_tracker_type) const {
-  DCHECK(processed_trees_in_viz_breakdown_);
-  for (auto it = processed_trees_in_viz_breakdown_->CreateIterator();
-       it.IsValid(); it.Advance()) {
-    if (it.GetBreakdown() == TreesInVizBreakdown::kEndActivateToDrawLayers ||
-        it.GetBreakdown() ==
-            TreesInVizBreakdown::kDrawLayersToSubmitUpdateDisplayTree) {
-      ReportCompositorLatencyHistogram(
-          frame_sequence_tracker_type,
-          StageType::kEndActivateToSubmitUpdateDisplayTree,
-          /*viz_breakdown=*/std::nullopt, /*blink_breakdown=*/std::nullopt,
-          it.GetBreakdown(), it.GetDuration());
-    } else {
-      ReportCompositorLatencyHistogram(
-          frame_sequence_tracker_type,
-          StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame,
-          /*viz_breakdown=*/std::nullopt, /*blink_breakdown=*/std::nullopt,
-          it.GetBreakdown(), it.GetDuration());
-    }
-  }
-}
-
-// To accommodate TreesInViz and normal modes in parallel, we need to
-// separately bucket the viz breakdowns because histogram exports cache metric
-// names. The viz substage categories are mutually-exclusive.
-//
-// Metric histograms should look something like this:
-//
-// /---------------------\
-// | Stage1              | <- Start with Stage breakdowns
-// | Stage2              |
-// | ...                 |
-// | VizSubstage1        | <- Allocated for Viz substages for normal path,
-// | VizSubstage2        | SubmitCompositorFrameToPresentationCompositorFrame
-// | ...                 |
-// | VizSubstage1        | <- Repeat the substages for breakdowns of
-// | VizSubstage2        | SubmitUpdateDisplayTreeToPresentationCompositorFrame
-// | ---                 |
-// | BlinkSubstage1      | <- Blink substages valid for both modes
-// | BlinkSubstage2      |
-// | ...                 |
-// | TreesInVizSubStage1 | <- TreesInViz cc-specific substages
-// | TreesInVizSubstage2 |
-// \---------------------/
-//
-static int GetSubstageIndex(
-    StageType stage_type,
-    std::optional<VizBreakdown> viz_breakdown,
-    std::optional<BlinkBreakdown> blink_breakdown,
-    std::optional<TreesInVizBreakdown> trees_in_viz_breakdown) {
+static int GetSubstageIndex(StageType stage_type,
+                            std::optional<VizBreakdown> viz_breakdown,
+                            std::optional<BlinkBreakdown> blink_breakdown) {
   if (blink_breakdown) {
     return kBlinkBreakdownInitialIndex + static_cast<int>(*blink_breakdown);
   }
 
   if (viz_breakdown) {
-    if (stage_type ==
-        StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame) {
-      return kVizBreakdownForTreesInVizModeInitialIndex +
-             static_cast<int>(*viz_breakdown);
-    }
     return kVizBreakdownInitialIndex + static_cast<int>(*viz_breakdown);
-  }
-
-  if (trees_in_viz_breakdown) {
-    return kTreesInVizBreakdownInitialIndex +
-           static_cast<int>(*trees_in_viz_breakdown);
   }
 
   return static_cast<int>(stage_type);
@@ -1409,25 +1013,17 @@ void CompositorFrameReporter::ReportCompositorLatencyHistogram(
     StageType stage_type,
     std::optional<VizBreakdown> viz_breakdown,
     std::optional<BlinkBreakdown> blink_breakdown,
-    std::optional<TreesInVizBreakdown> trees_in_viz_breakdown,
     base::TimeDelta time_delta) const {
   DCHECK(!viz_breakdown ||
          stage_type ==
-             StageType::kSubmitCompositorFrameToPresentationCompositorFrame ||
-         stage_type ==
-             StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame);
+             StageType::kSubmitCompositorFrameToPresentationCompositorFrame);
   DCHECK(!blink_breakdown ||
          stage_type == StageType::kSendBeginMainFrameToCommit);
-  DCHECK(
-      !trees_in_viz_breakdown ||
-      (stage_type == StageType::kEndActivateToSubmitUpdateDisplayTree ||
-       stage_type ==
-           StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame));
   const int frame_sequence_tracker_type_index =
       static_cast<int>(frame_sequence_tracker_type);
 
-  const int stage_type_index = GetSubstageIndex(
-      stage_type, viz_breakdown, blink_breakdown, trees_in_viz_breakdown);
+  const int stage_type_index =
+      GetSubstageIndex(stage_type, viz_breakdown, blink_breakdown);
 
   const int histogram_index =
       (stage_type_index * kFrameSequenceTrackerTypeCount) +
@@ -1439,8 +1035,7 @@ void CompositorFrameReporter::ReportCompositorLatencyHistogram(
   CHECK_GE(histogram_index, 0);
 
   auto histogram_name = GetCompositorLatencyHistogramName(
-      frame_sequence_tracker_type, stage_type, viz_breakdown, blink_breakdown,
-      trees_in_viz_breakdown);
+      frame_sequence_tracker_type, stage_type, viz_breakdown, blink_breakdown);
 
   // Note: There's a 1:1 mapping between `histogram_index` and the name
   // returned by `GetCompositorLatencyHistogramName()` which allows the use
@@ -1725,12 +1320,13 @@ void CompositorFrameReporter::ReportCompositorLatencyTraceEvents(
       TRACE_EVENT_BEGIN(
           kTraceCategory, perfetto::StaticString{stage_name}, trace_track,
           stage.start_time, [&](perfetto::EventContext context) {
-            DCHECK(processed_blink_breakdown_);
+            const ProcessedBlinkBreakdown breakdown(
+                blink_start_time_, begin_main_frame_start_, blink_breakdown_);
             auto* reporter =
                 context.event<perfetto::protos::pbzero::ChromeTrackEvent>()
                     ->set_send_begin_mainframe_to_commit_breakdown();
-            for (auto it = processed_blink_breakdown_->CreateIterator();
-                 it.IsValid(); it.Advance()) {
+            for (auto it = breakdown.CreateIterator(); it.IsValid();
+                 it.Advance()) {
               int64_t latency = it.GetLatency().InMicroseconds();
               int curr_breakdown = static_cast<int>(it.GetBreakdown());
               switch (curr_breakdown) {
@@ -1779,33 +1375,14 @@ void CompositorFrameReporter::ReportCompositorLatencyTraceEvents(
 
     if (stage.stage_type ==
         StageType::kSubmitCompositorFrameToPresentationCompositorFrame) {
-      DCHECK(processed_viz_breakdown_);
-      for (auto it = processed_viz_breakdown_->CreateIterator(true);
-           it.IsValid(); it.Advance()) {
+      const ProcessedVizBreakdown breakdown(viz_start_time_, viz_breakdown_);
+      for (auto it = breakdown.CreateIterator(true); it.IsValid();
+           it.Advance()) {
         base::TimeTicks start_time = it.GetStartTime();
         base::TimeTicks end_time = it.GetEndTime();
         if (start_time >= end_time)
           continue;
         const char* breakdown_name = GetVizBreakdownName(it.GetBreakdown());
-        TRACE_EVENT_BEGIN(kTraceCategory,
-                          perfetto::StaticString{breakdown_name}, trace_track,
-                          start_time);
-        TRACE_EVENT_END(kTraceCategory, trace_track, end_time);
-      }
-    }
-
-    if (stage.stage_type ==
-        StageType::kSubmitUpdateDisplayTreeToPresentationCompositorFrame) {
-      DCHECK(processed_trees_in_viz_breakdown_);
-      for (auto it = processed_trees_in_viz_breakdown_->CreateIterator();
-           it.IsValid(); it.Advance()) {
-        base::TimeTicks start_time = it.GetStartTime();
-        base::TimeTicks end_time = it.GetEndTime();
-        if (start_time >= end_time) {
-          continue;
-        }
-        const char* breakdown_name =
-            GetTreesInVizBreakdownName(it.GetBreakdown());
         TRACE_EVENT_BEGIN(kTraceCategory,
                           perfetto::StaticString{breakdown_name}, trace_track,
                           start_time);
@@ -1959,15 +1536,17 @@ void CompositorFrameReporter::ReportPaintMetric() const {
       /*maximum=*/(6 * kConversionFactor) + 1, /*bucket_count=*/50);
 }
 
-// TODO(crbug.com/454006102): Report EventLatency for TreesInViz mode
 void CompositorFrameReporter::ReportEventLatencyTraceEvents() const {
   DCHECK(dropped_non_damaging_events_metrics_);
+  if (events_metrics_.empty()) {
+    return;
+  }
+  const ProcessedVizBreakdown breakdown(viz_start_time_, viz_breakdown_);
   for (const auto& event_metrics : events_metrics_) {
     DCHECK(event_metrics->caused_frame_update());
     EventLatencyTracingRecorder::RecordEventLatencyTraceEvent(
         event_metrics.get(), frame_termination_time_, &args_, &stage_history_,
-        processed_viz_breakdown_.get(),
-        viz_breakdown_.presentation_feedback.display_trace_id);
+        &breakdown, viz_breakdown_.presentation_feedback.display_trace_id);
   }
 }
 

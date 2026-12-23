@@ -10,7 +10,6 @@
 #include <memory>
 #include <set>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -834,11 +833,6 @@ class CC_EXPORT LayerTreeImpl {
   // Returns true if there is a HUD layer and it has animating contents.
   bool IsAnimatingHUDContents() const;
 
-  void set_is_animating_hud_contents(bool is_animating_hud_contents) {
-    DCHECK(settings().trees_in_viz_in_viz_process);
-    is_animating_hud_contents_ = is_animating_hud_contents;
-  }
-
   // Returns a set of all view transition tokens that are currently in the
   // capture phase.
   base::flat_set<blink::ViewTransitionToken> GetCaptureViewTransitionTokens()
@@ -857,10 +851,6 @@ class CC_EXPORT LayerTreeImpl {
                                     const gfx::RectF&);
 
   void AddLayerNeedingUpdateDiscardableImageMap(PictureLayerImpl* layer);
-
-  void SetPageScaleFactorAndLimitsForDisplayTree(float page_scale_factor,
-                                                 float min_page_scale_factor,
-                                                 float max_page_scale_factor);
 
   LayerTreeHostImpl* host_impl() { return host_impl_; }
 
@@ -943,9 +933,7 @@ class CC_EXPORT LayerTreeImpl {
   bool needs_update_tiles_ : 1 = false;
 
   // In impl-side painting mode, this is true when the pending tree may contain
-  // structural differences relative to the active tree. When using a
-  // LayerContext, this is also true on the active tree when it may contain
-  // structural differences relative to the display tree.
+  // structural differences relative to the active tree.
   bool needs_full_tree_sync_ : 1 = true;
 
   bool needs_surface_ranges_sync_ : 1 = false;
@@ -965,15 +953,6 @@ class CC_EXPORT LayerTreeImpl {
   // Whether we have a request to force-send RenderFrameMetadata with the next
   // frame.
   bool force_send_metadata_request_ : 1 = false;
-
-  // This is only used in TreesInViz.
-  // It is Equivalent to LayerTreeImpl::hud_layer() &&
-  // LayerTreeImpl::hud_layer()->IsAnimatingHUDContents().
-  // It is always false in renderer process, but is wired to viz process
-  // and used to replace the above logic. This is because hud layers aren't
-  // deserialized as HeadsUoDisplayLayerImpl so LayerTreeImpl::hud_layer()
-  // always returns false in viz.
-  bool is_animating_hud_contents_ : 1 = false;
 
   PropertyChangeForcesCommitCriteria property_change_forces_commit_criteria_ =
       PropertyChangeForcesCommitCriteria::kNone;

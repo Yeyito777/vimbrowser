@@ -27,10 +27,10 @@
 #include "cc/layers/draw_mode.h"
 #include "cc/layers/draw_properties.h"
 #include "cc/layers/layer_collections.h"
+#include "cc/layers/layer_type.h"
 #include "cc/layers/render_surface_impl.h"
 #include "cc/layers/scroll_hit_test_rect.h"
 #include "cc/layers/touch_action_region.h"
-#include "cc/mojom/layer_type.mojom.h"
 #include "cc/paint/element_id.h"
 #include "cc/tiles/tile_priority.h"
 #include "cc/trees/damage_reason.h"
@@ -81,7 +81,7 @@ class CC_EXPORT LayerImpl {
   LayerImpl(const LayerImpl&) = delete;
   virtual ~LayerImpl();
 
-  virtual mojom::LayerType GetLayerType() const;
+  virtual LayerType GetLayerType() const;
 
   LayerImpl& operator=(const LayerImpl&) = delete;
 
@@ -277,8 +277,6 @@ class CC_EXPORT LayerImpl {
         PaintFlags::DynamicRangeLimit::kHigh};
   };
 
-  bool HasAnyRarePropertySet() { return !!rare_properties_; }
-
   RareProperties& EnsureRareProperties() {
     if (!rare_properties_)
       rare_properties_ = std::make_unique<RareProperties>();
@@ -429,8 +427,7 @@ class CC_EXPORT LayerImpl {
   virtual size_t GPUMemoryUsageInBytes() const;
 
   // Mark a pending tree layer that needs to push its properties to the active
-  // tree, or an active tree layer that needs to push its properties to the
-  // display tree (only applicable when using a LayerContext). These properties
+  // tree. These properties
   // should not be changed during tree lifetime, and only changed by being
   // pushed to the target tree. For pending tree layers there are three cases
   // where this function needs to be called: when the main thread layer has
@@ -531,9 +528,7 @@ class CC_EXPORT LayerImpl {
   enum : uint8_t {
     kChangedPropertyTreeIndex = 1 << 0,
     kChangedGeneralProperty = 1 << 1,
-    kChangedTile = 1 << 2,  // Only used by PictureLayerImpl.
-    kChangedAllProperties =
-        kChangedPropertyTreeIndex | kChangedGeneralProperty | kChangedTile,
+    kChangedAllProperties = kChangedPropertyTreeIndex | kChangedGeneralProperty,
   };
 
   bool GetChangeFlag(uint8_t mask) const { return changed_properties_ & mask; }

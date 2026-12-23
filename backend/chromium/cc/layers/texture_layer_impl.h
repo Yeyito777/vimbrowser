@@ -32,7 +32,7 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
 
   TextureLayerImpl& operator=(const TextureLayerImpl&) = delete;
 
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* layer_tree_impl) const override;
   bool IsSnappedToPixelGridInTarget() override;
@@ -60,10 +60,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
 
   void SetTransferableResource(const viz::TransferableResource& resource,
                                viz::ReleaseCallback release_callback);
-  void ClearTransferableResource() {
-    SetTransferableResource(viz::TransferableResource(),
-                            viz::ReleaseCallback());
-  }
   bool NeedSetTransferableResource() const;
 
   void SetInInvisibleLayerTree() override;
@@ -75,8 +71,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
 
   bool blend_background_color() const { return blend_background_color_; }
   bool force_texture_to_opaque() const { return force_texture_to_opaque_; }
-  bool needs_set_resource_push() const { return needs_set_resource_push_; }
-  void ClearNeedsSetResourcePush() { needs_set_resource_push_ = false; }
 
   gfx::PointF uv_top_left() const { return uv_top_left_; }
   gfx::PointF uv_bottom_right() const { return uv_bottom_right_; }

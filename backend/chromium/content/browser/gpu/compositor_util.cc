@@ -203,10 +203,6 @@ std::vector<GpuFeatureData> GetGpuFeatureData(
       "skia_graphite",
       SafeGetFeatureStatus(gpu_feature_info,
                            gpu::GPU_FEATURE_TYPE_SKIA_GRAPHITE));
-  features.emplace_back("trees_in_viz",
-                        base::FeatureList::IsEnabled(::features::kTreesInViz)
-                            ? gpu::kGpuFeatureStatusEnabled
-                            : gpu::kGpuFeatureStatusDisabled);
 
 #if BUILDFLAG(IS_LINUX)
   features.emplace_back(
@@ -284,8 +280,7 @@ base::Value GetFeatureStatusImpl(GpuFeatureInfoType type) {
           gpu_feature_data.name == "metal" ||
           gpu_feature_data.name == "vulkan" ||
           gpu_feature_data.name == "skia_graphite" ||
-          gpu_feature_data.name == "surface_control" ||
-          gpu_feature_data.name == "trees_in_viz") {
+          gpu_feature_data.name == "surface_control") {
         status += "_on";
       }
     }

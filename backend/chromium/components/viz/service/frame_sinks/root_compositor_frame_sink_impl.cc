@@ -29,7 +29,6 @@
 #include "components/viz/service/display_embedder/vsync_parameter_listener.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "components/viz/service/hit_test/hit_test_aggregator.h"
-#include "services/viz/public/mojom/compositing/layer_context.mojom.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
 #include "ui/base/ozone_buildflags.h"
 #include "ui/gfx/geometry/skia_conversions.h"
@@ -478,12 +477,6 @@ void RootCompositorFrameSinkImpl::NotifyNewLocalSurfaceIdExpectedWhilePaused() {
 void RootCompositorFrameSinkImpl::DidNotProduceFrame(
     const BeginFrameAck& begin_frame_ack) {
   support_->DidNotProduceFrame(begin_frame_ack);
-}
-
-void RootCompositorFrameSinkImpl::BindLayerContext(
-    mojom::PendingLayerContextPtr context,
-    mojom::LayerContextSettingsPtr settings) {
-  support_->BindLayerContext(*context, std::move(settings));
 }
 
 

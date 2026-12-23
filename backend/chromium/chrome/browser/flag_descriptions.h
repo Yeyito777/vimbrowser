@@ -3287,12 +3287,6 @@ inline constexpr char kPrerender2EarlyDocumentLifecycleUpdateDescription[] =
     "Allows prerendering pages to execute more lifecycle updates, such as "
     "prepaint, before activation";
 
-inline constexpr char kTreesInVizName[] = "Trees in viz";
-inline constexpr char kTreesInVizDescription[] =
-    "Enables the renderer to send a CC LayerTree to the viz/gpu process "
-    "instead of a CompositorFrame. This allows viz to generate and submit "
-    "the CompositorFrame directly.";
-
 inline constexpr char kNtpComposeboxUsesChromeComposeClientName[] =
     "Composebox uses chrome-compose client";
 inline constexpr char kNtpComposeboxUsesChromeComposeClientDescription[] =

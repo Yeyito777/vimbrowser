@@ -81,9 +81,6 @@ class CC_EXPORT ViewTransitionRequest {
 
   // Returns the sequence id for this request.
   uint32_t sequence_id() const { return sequence_id_; }
-  // This is only called on the viz side where the request is constructed from
-  // mojo wire and the sequence id is originally created on the renderer side.
-  void set_sequence_id(uint32_t id) { sequence_id_ = id; }
 
   Type type() const { return type_; }
 

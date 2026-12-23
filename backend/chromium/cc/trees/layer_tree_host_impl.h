@@ -70,7 +70,6 @@
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/gpu/context_cache_controller.h"
 #include "components/viz/common/quads/compositor_render_pass.h"
-#include "components/viz/common/quads/trees_in_viz_timing.h"
 #include "components/viz/common/surfaces/child_local_surface_id_allocator.h"
 #include "components/viz/common/surfaces/local_surface_id.h"
 #include "components/viz/common/surfaces/region_capture_bounds.h"
@@ -100,7 +99,6 @@ class ImageAnimationController;
 class ImageDecodeCache;
 class LCDTextMetricsReporter;
 class LatencyInfoSwapPromiseMonitor;
-class LayerContext;
 class LayerImpl;
 class LayerTreeFrameSink;
 class LayerTreeHostImplClient;
@@ -121,13 +119,6 @@ class SynchronousTaskGraphRunner;
 class TaskGraphRunner;
 class UIResourceBitmap;
 class Viewport;
-
-struct UIResourceChange {
-  bool resource_created : 1 = false;
-  bool resource_deleted : 1 = false;
-};
-
-using UIResourceChangeMap = std::unordered_map<UIResourceId, UIResourceChange>;
 
 // LayerTreeHostImpl owns the LayerImpl trees as well as associated rendering
 // state.
@@ -264,7 +255,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void DidAnimateScrollOffset();
   void SetFullViewportDamage();
   void SetViewportDamage(const gfx::Rect& damage_rect);
-  void SetRootLayerDamageRect(const gfx::Rect& damage_rect);
 
   // Interface for InputHandler
   void BindToInputHandler(
@@ -425,13 +415,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // frame, and we should try to avoid displaying the frame. If
   // `PrepareToDraw()` is called, `DidDrawAllLayers()` must also be called,
   // regardless of whether `DrawLayers()` is called between the two.
-  //
-  // |expects_to_draw| will force DrawResult::kSuccess state, and damage to be
-  // set for this frame. This is only used in the trees_in_viz_in_viz_process
-  // mode, internally, CalculateRenderPasses will DCHECK if |expects_to_draw|
-  // does not match the actual behavior.
-  virtual DrawResult PrepareToDraw(FrameData* frame,
-                                   bool expects_to_draw = false);
+  virtual DrawResult PrepareToDraw(FrameData* frame);
 
   // If there is no damage, returns `std::nullopt`; otherwise, returns
   // information about the submitted frame including submit time and a set of
@@ -440,10 +424,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   // Must be called if and only if PrepareToDraw was called.
   void DidDrawAllLayers(const FrameData& frame);
-
-  // Pushes differential updates to the display tree via a LayerContext.
-  base::TimeTicks UpdateDisplayTree(FrameData& frame,
-                                    std::vector<ui::LatencyInfo> latency_info);
 
   const LayerTreeSettings& settings() const { return settings_; }
 
@@ -582,7 +562,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   ImageDecodeCache* GetImageDecodeCache() const;
 
   uint32_t next_frame_token() const;
-  void set_next_frame_token_from_client(uint32_t frame_token);
 
   // Buffers `callback` until a relevant presentation feedback arrives, at which
   // point the callback will be posted to run on the main thread. A presentation
@@ -624,18 +603,10 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   }
   // Returns the current local surface id.
   const viz::LocalSurfaceId& GetCurrentLocalSurfaceId() const {
-    if (settings().trees_in_viz_in_viz_process) {
-      return current_local_surface_id_from_client_;
-    }
     return child_local_surface_id_allocator_.GetCurrentLocalSurfaceId();
   }
   const viz::LocalSurfaceId& target_local_surface_id() const {
     return target_local_surface_id_;
-  }
-  void set_current_local_surface_id_from_client(
-      const viz::LocalSurfaceId& local_surface_id_from_client) {
-    DCHECK(settings().trees_in_viz_in_viz_process);
-    current_local_surface_id_from_client_ = local_surface_id_from_client;
   }
 
   LayerTreeImpl* active_tree() { return active_tree_.get(); }
@@ -730,10 +701,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   virtual void CreateUIResource(UIResourceId uid,
                                 const UIResourceBitmap& bitmap);
-  virtual void CreateUIResourceFromImportedResource(UIResourceId uid,
-                                                    viz::ResourceId resource_id,
-                                                    const gfx::Size& size,
-                                                    bool is_opaque);
 
   // Deletes a UI resource.  May safely be called more than once.
   virtual void DeleteUIResource(UIResourceId uid);
@@ -819,7 +786,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   std::vector<std::pair<int, bool>> TakeCompletedImageDecodeRequests();
   // Returns mutator events to be handled by BeginMainFrame.
   std::unique_ptr<MutatorEvents> TakeMutatorEvents();
-  UIResourceChangeMap TakeUIResourceChanges(bool require_full_sync);
 
   void ClearHistory();
   size_t CommitDurationSampleCountForTesting() const;
@@ -900,17 +866,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void NotifyNewLocalSurfaceIdExpectedWhilePaused();
 
   void ElasticOverscrollAnimationFinished(ElementId finished_id);
-
-  void set_send_frame_token_to_embedder(bool send_frame_token_to_embedder) {
-    send_frame_token_to_embedder_ = send_frame_token_to_embedder;
-  }
-  bool send_frame_token_to_embedder() const {
-    return send_frame_token_to_embedder_;
-  }
-  void set_is_handling_interaction_from_client(bool is_handling_interaction) {
-    DCHECK(settings().trees_in_viz_in_viz_process);
-    is_handling_interaction_from_client_ = is_handling_interaction;
-  }
 
  protected:
   LayerTreeHostImpl(
@@ -997,13 +952,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // This function should only be called from PrepareToDraw, as DidDrawAllLayers
   // must be called if this helper function is called.  Returns
   // DrawResult::kSuccess if the frame should be drawn.
-  //
-  // |expects_to_draw| will force DrawResult::kSuccess state, and damage to be
-  // set for this frame. This is only used in the trees_in_viz_in_viz_process
-  // mode, and CalculateRenderPasses will DCHECK if |expects_to_draw| does not
-  // match the actual behavior.
-  DrawResult CalculateRenderPasses(FrameData* frame,
-                                   bool expects_to_draw = false);
+  DrawResult CalculateRenderPasses(FrameData* frame);
 
   // Once a resource is uploaded or deleted, it is no longer an evicted id, this
   // removes it from the evicted set, and updates if we're able to draw now that
@@ -1125,20 +1074,11 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // associated with them anymore, as that is freed at the time of eviction.
   std::set<UIResourceId> evicted_ui_resources_;
 
-  // When using a layer context for display, this tracks changes to UIResources
-  // that should be synchronized to the layer context.
-  UIResourceChangeMap ui_resource_changes_;
-
   // These are valid when has_valid_layer_tree_frame_sink_ is true.
   //
   // A pointer used for communicating with and submitting output to the display
   // compositor.
   raw_ptr<LayerTreeFrameSink> layer_tree_frame_sink_ = nullptr;
-
-  // Valid when we have a LayerTreeFrameSink and
-  // `trees_in_viz_in_client_process_` is true. This object pushes updates to a
-  // remote display tree.
-  std::unique_ptr<LayerContext> layer_context_;
 
   // The following scoped variables must not outlive the
   // |layer_tree_frame_sink_|.
@@ -1214,7 +1154,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool resourceless_software_draw_ = false;
 
   gfx::Rect viewport_damage_rect_;
-  gfx::Rect root_layer_damage_rect_;
   std::optional<base::CheckedNumeric<uint32_t>> total_invalidated_area_ = 0;
 
   std::unique_ptr<MutatorHost> mutator_host_;
@@ -1298,7 +1237,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   std::unique_ptr<RenderFrameMetadataObserver> render_frame_metadata_observer_;
 
   viz::FrameTokenGenerator next_frame_token_;
-  uint32_t next_frame_token_from_client_ = viz::kInvalidFrameToken;
 
   viz::LocalSurfaceId last_draw_local_surface_id_;
   base::flat_set<viz::SurfaceRange> last_draw_referenced_surfaces_;
@@ -1307,7 +1245,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   viz::LocalSurfaceId target_local_surface_id_;
   viz::LocalSurfaceId evicted_local_surface_id_;
   viz::ChildLocalSurfaceIdAllocator child_local_surface_id_allocator_;
-  viz::LocalSurfaceId current_local_surface_id_from_client_;
 
   // Indicates the direction of the last vertical scroll of the root layer.
   // Until the first vertical scroll occurs, this value is |kNull|. Note that
@@ -1403,26 +1340,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // Track previously visible scrollable elements for viewport visibility
   // detection.
   base::flat_set<ElementId> previously_visible_scrollable_elements_;
-
-  // Only used in TreesInViz mode, whether to call
-  // CompositorFrameSinkSupport::OnFrameTokenChanged(). In TreesInViz
-  // mode, it's computed when calling GenerateCompositorFrame() in
-  // renderer process, and its computation when calling
-  // GenerateCompositorFrame() in viz is skipped, therefore, we need to
-  // pass it from renderer to viz.
-  bool send_frame_token_to_embedder_ = false;
-
-  // Only used in TreesInViz mode. Stores whether the client is handling an
-  // interaction (e.g. scroll or touch). This is required because the
-  // InputDelegate, which normally provides this information, is not present
-  // in the Viz process.
-  bool is_handling_interaction_from_client_ = false;
-
-  // Settings whether we dump generated compositor frame during DrawLayers.
-  // They are for debug purposes for TreesInViz and TreeAnimationsInViz.
-  bool dump_compositor_frame_ = false;
-  uint32_t dump_compositor_frame_begin_ = 0;
-  uint32_t dump_compositor_frame_end_ = 0;
 
   // Must be the last member to ensure this is destroyed first in the
   // destruction order and invalidates all weak pointers.

@@ -35,7 +35,6 @@
 #include "components/viz/common/quads/compositor_frame.h"
 #include "components/viz/common/quads/compositor_frame_metadata.h"
 #include "components/viz/common/quads/compositor_render_pass.h"
-#include "components/viz/common/quads/trees_in_viz_timing.h"
 #include "components/viz/common/surfaces/surface_info.h"
 #include "components/viz/common/surfaces/video_capture_target.h"
 #include "components/viz/common/viz_utils.h"
@@ -43,7 +42,6 @@
 #include "components/viz/service/frame_sinks/frame_counter.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
-#include "components/viz/service/layers/layer_context_impl.h"
 #include "components/viz/service/performance_hint/hint_session.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "components/viz/service/surfaces/surface_reference.h"
@@ -150,7 +148,6 @@ CompositorFrameSinkSupport::CompositorFrameSinkSupport(
 CompositorFrameSinkSupport::~CompositorFrameSinkSupport() {
   // Shut down the layer context so that it no longer calls into
   // |this|, before doing other tear down.
-  layer_context_.reset();
 
   // Unregister |this| as a BeginFrameObserver so that the
   // BeginFrameSource does not call into |this| after it's deleted.
@@ -481,12 +478,6 @@ void CompositorFrameSinkSupport::ReturnResources(
     return;
   }
 
-  if (layer_context_) {
-    // Resource management is delegated to LayerContext when it's in use.
-    layer_context_->ReceiveReturnsFromParent(std::move(resources));
-    return;
-  }
-
   DoReturnResources(std::move(resources));
 }
 
@@ -617,13 +608,6 @@ void CompositorFrameSinkSupport::SetNoCompositorFrameAcks() {
 
 bool CompositorFrameSinkSupport::WantsAnimateOnlyBeginFrames() const {
   return wants_animate_only_begin_frames_;
-}
-
-void CompositorFrameSinkSupport::BindLayerContext(
-    mojom::PendingLayerContext& context,
-    mojom::LayerContextSettingsPtr settings) {
-  layer_context_ =
-      std::make_unique<LayerContextImpl>(this, context, std::move(settings));
 }
 
 void CompositorFrameSinkSupport::SetThreads(
@@ -765,9 +749,7 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
   base::TimeTicks now_time = base::TimeTicks::Now();
   pending_received_frame_times_.emplace(
       frame.metadata.frame_token,
-      std::make_unique<PendingFrameDetails>(
-          now_time, frame.metadata.trees_in_viz_timing_details,
-          surface_manager_));
+      std::make_unique<PendingFrameDetails>(now_time, surface_manager_));
 
 #if BUILDFLAG(IS_ANDROID)
   // If the renderer thread has requested a temporary boost for
@@ -1101,15 +1083,6 @@ void CompositorFrameSinkSupport::DidPresentCompositorFrame(
     details.presentation_feedback.interval = begin_frame_interval();
   }
 
-  details.start_update_display_tree =
-      received_frame_timestamp->second->start_update_display_tree();
-  details.start_prepare_to_draw =
-      received_frame_timestamp->second->start_prepare_to_draw();
-  details.start_draw_layers =
-      received_frame_timestamp->second->start_draw_layers();
-  details.submit_compositor_frame =
-      received_frame_timestamp->second->submit_compositor_frame();
-
   pending_received_frame_times_.erase(received_frame_timestamp);
 
   // We should only ever get one PresentationFeedback per frame_token.
@@ -1206,7 +1179,7 @@ void CompositorFrameSinkSupport::OnBeginFrame(const BeginFrameArgs& args) {
   const bool should_send_begin_frame =
       ShouldSendBeginFrame(args.frame_id, adjusted_args.frame_time,
                            args.interval) &&
-      (client_ || layer_context_);
+      client_;
   if (should_send_begin_frame) {
     if (last_activated_surface_id_.is_valid()) {
       surface_manager_->SurfaceDamageExpected(last_activated_surface_id_,
@@ -1246,11 +1219,6 @@ void CompositorFrameSinkSupport::OnBeginFrame(const BeginFrameArgs& args) {
     frame_sink_manager_->DidBeginFrame(frame_sink_id_, adjusted_args);
     UpdateNeedsBeginFramesInternal();
 
-    if (layer_context_) {
-      // NOTE: BeginFrame() re-enters `this` to finish the frame.
-      layer_context_->BeginFrame(adjusted_args);
-      frame_timing_details_.clear();
-    }
   } else if (begin_frame_source_) {
     begin_frame_source_->DidFinishFrame(this);
   }
@@ -1278,7 +1246,7 @@ void CompositorFrameSinkSupport::UpdateNeedsBeginFramesInternal() {
   // return.
   needs_begin_frame_ =
       (client_needs_begin_frame_ || !frame_timing_details_.empty() ||
-       !pending_surfaces_.empty() || layer_context_wants_begin_frames_);
+       !pending_surfaces_.empty());
 
   if (bundle_id_.has_value()) {
     // When bundled with other sinks, observation of BeginFrame notifications is
@@ -1543,7 +1511,7 @@ bool CompositorFrameSinkSupport::ShouldSendBeginFrame(
     }
   }
 
-  if (!client_needs_begin_frame_ && !layer_context_wants_begin_frames_) {
+  if (!client_needs_begin_frame_) {
     return RecordShouldSendBeginFrame("StopNotRequested", false);
   }
 
@@ -1785,12 +1753,6 @@ void CompositorFrameSinkSupport::SetExternalReservedResourceDelegate(
   external_reserved_resource_delegate_ = delegate;
 }
 
-void CompositorFrameSinkSupport::SetLayerContextWantsBeginFrames(
-    bool wants_begin_frames) {
-  layer_context_wants_begin_frames_ = wants_begin_frames;
-  UpdateNeedsBeginFramesInternal();
-}
-
 void CompositorFrameSinkSupport::RegisterSurfaceAnimationManagerNotification(
     base::OnceCallback<void()> callback) {
   if (!view_transition_token_to_animation_manager_.empty()) {
@@ -1829,10 +1791,8 @@ void CompositorFrameSinkSupport::ForAllReservedResourceDelegates(
 
 CompositorFrameSinkSupport::PendingFrameDetails::PendingFrameDetails(
     base::TimeTicks frame_submit_timestamp,
-    TreesInVizTiming timing_details,
     SurfaceManager* surface_manager)
     : frame_submit_timestamp_(frame_submit_timestamp),
-      trees_in_viz_timing_details_(timing_details),
       // Use the submit timestamp as the default value, so that the metrics
       // won't get skewed in case the surface never gets embedded/the surface
       // ID never gets set.

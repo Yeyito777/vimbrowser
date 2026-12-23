@@ -805,16 +805,7 @@ void LayerTreeImpl::PullPropertyTreesFrom(
 }
 
 void LayerTreeImpl::PullLayerTreePropertiesFrom(CommitState& commit_state) {
-  if (settings().TreesInVizInClientProcess()) {
-    // With TreesInViz, there can be multiple pull operations in between remote
-    // display tree updates. Once a pull operation requires a full tree sync,
-    // that bit must stay sticky until the update is actually processed by
-    // VizLayerContext::UpdateDisplayTreeFrom() (which will reset the bit).
-    set_needs_full_tree_sync(needs_full_tree_sync_ ||
-                             commit_state.needs_full_tree_sync);
-  } else {
-    set_needs_full_tree_sync(commit_state.needs_full_tree_sync);
-  }
+  set_needs_full_tree_sync(commit_state.needs_full_tree_sync);
 
   if (commit_state.hud_layer_id != Layer::INVALID_ID) {
     LayerImpl* hud_impl = LayerById(commit_state.hud_layer_id);
@@ -1048,28 +1039,7 @@ void LayerTreeImpl::PushPropertiesTo(LayerTreeImpl* target_tree) {
     target_tree->AddViewTransitionRequest(std::move(request));
   }
 
-  // With TreesInViz, the Viz process is responsible for calling
-  // MoveChangeTrackingToLayers. Calling it here is redundant because the
-  // renderer's active tree is not used for drawing. Also calling it here
-  // causes fanout of property tree to all layers which increases serialization
-  // overhead with TreesInViz. However, it does need to update the top-level
-  // "changed" status of its property trees so that HasDamage() will do damage
-  // calculations as expected. This is achieved by calling
-  // |UpdateChangeTracking()| on property tree.
-  if (!target_tree->settings().TreesInVizInClientProcess()) {
-    target_tree->MoveChangeTrackingToLayers();
-  } else {
-    // Note that both UpdateChangeTracking() and UpdateDrawProperties()
-    // performs property change propagation but there is some difference.
-    // UpdateChangeTracking() is a lightweight operation that updates property
-    // tree damage flags. This is crucial because the Scheduler calls
-    // LayerTreeHostImpl::WillBeginImplFrame(), which in turn calls
-    // HasDamage(). HasDamage() relies on these flags to determine if there is
-    // damage. If there is, the Scheduler proceeds with the frame and
-    // eventually calls the heavyweight UpdateDrawProperties() to perform the
-    // full calculations required for drawing.
-    target_tree->property_trees()->UpdateChangeTracking();
-  }
+  target_tree->MoveChangeTrackingToLayers();
   target_tree->SetCreatedBeginFrameArgs(std::move(created_begin_frame_args_));
 }
 
@@ -1401,20 +1371,6 @@ void LayerTreeImpl::PushPageScaleFromMainThread(float page_scale_factor,
                                                 float max_page_scale_factor) {
   PushPageScaleFactorAndLimits(&page_scale_factor, min_page_scale_factor,
                                max_page_scale_factor);
-}
-
-void LayerTreeImpl::SetPageScaleFactorAndLimitsForDisplayTree(
-    float page_scale_factor,
-    float min_page_scale_factor,
-    float max_page_scale_factor) {
-  DCHECK(settings().trees_in_viz_in_viz_process);
-  bool changed_page_scale = page_scale_factor_->SetCurrent(page_scale_factor);
-  changed_page_scale |=
-      SetPageScaleFactorLimits(min_page_scale_factor, max_page_scale_factor);
-
-  if (changed_page_scale) {
-    DidUpdatePageScale();
-  }
 }
 
 void LayerTreeImpl::PushPageScaleFactorAndLimits(const float* page_scale_factor,
@@ -3198,9 +3154,6 @@ bool LayerTreeImpl::HasViewTransitionSaveRequest() const {
 }
 
 bool LayerTreeImpl::IsAnimatingHUDContents() const {
-  if (settings().trees_in_viz_in_viz_process) {
-    return is_animating_hud_contents_;
-  }
   return hud_layer() && hud_layer()->IsAnimatingHUDContents();
 }
 

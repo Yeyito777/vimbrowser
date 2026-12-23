@@ -97,8 +97,6 @@ void SharedQuadState::AsValueInto(base::trace_event::TracedValue* value) const {
   value->SetDouble("opacity", opacity);
   value->SetString("blend_mode", SkBlendMode_Name(blend_mode));
   value->SetInteger("sorting_context_id", sorting_context_id);
-  // Skip |layer_id| and |layer_namespace_id| because their values are
-  // different in renderer and viz under TreesInViz mode.
   value->SetBoolean("is_fast_rounded_corner", is_fast_rounded_corner);
   // Skip overlay_damage_index because it's only used by viz.
   if (offset_tag) {

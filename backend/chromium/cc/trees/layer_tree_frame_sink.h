@@ -34,7 +34,6 @@ struct BeginFrameAck;
 
 namespace cc {
 
-class LayerContext;
 class LayerTreeFrameSinkClient;
 class LayerTreeHostImpl;
 
@@ -134,13 +133,6 @@ class CC_EXPORT LayerTreeFrameSink : public viz::ContextLostObserver,
   // paused. This can be used to clean up pending output requests that would
   // have been cleaned up by a new local surface id frame submission.
   virtual void NotifyNewLocalSurfaceIdExpectedWhilePaused() = 0;
-
-  virtual void ExportFrameTiming() {}
-
-  // Creates a new LayerContext through which the client can control layers in
-  // a GPU-side display tree.
-  virtual std::unique_ptr<LayerContext> CreateLayerContext(
-      LayerTreeHostImpl& host_impl);
 
   class ContextLostForwarder;
 

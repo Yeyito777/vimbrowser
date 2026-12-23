@@ -11,7 +11,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/trace_event.h"
-#include "cc/base/features.h"
 #include "cc/layers/content_layer_client.h"
 #include "cc/layers/picture_layer_impl.h"
 #include "cc/layers/recording_source.h"
@@ -66,7 +65,6 @@ void PictureLayer::PushDirtyPropertiesTo(
 
     layer_impl->UpdateRasterSource(CreateRasterSource(),
                                    &last_updated_invalidation_.Write(*this));
-    layer_impl->set_should_batch_updated_tiles();
   }
 
   DCHECK(last_updated_invalidation_.Read(*this).IsEmpty());

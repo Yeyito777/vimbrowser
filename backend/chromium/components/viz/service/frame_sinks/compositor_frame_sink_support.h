@@ -38,14 +38,12 @@
 #include "components/viz/service/transitions/surface_animation_manager.h"
 #include "components/viz/service/viz_service_export.h"
 #include "services/viz/public/mojom/compositing/compositor_frame_sink.mojom.h"
-#include "services/viz/public/mojom/compositing/layer_context.mojom.h"
 #include "services/viz/public/mojom/hit_test/hit_test_region_list.mojom.h"
 
 namespace viz {
 
 class FrameSinkManagerImpl;
 class LatestLocalSurfaceIdLookupDelegate;
-class LayerContextImpl;
 class Surface;
 class SurfaceManager;
 
@@ -138,8 +136,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // client.
   void SetBundle(const FrameSinkBundleId& bundle_id);
 
-  void BindLayerContext(mojom::PendingLayerContext& context,
-                        mojom::LayerContextSettingsPtr settings);
   void SetThreads(bool from_untrusted_client,
                   std::vector<Thread> unverified_threads);
 
@@ -278,9 +274,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   void SetExternalReservedResourceDelegate(ReservedResourceDelegate* delegate);
 
-  // Subscribes or unsubscribes `layer_context_` to subsequent BeginFrames.
-  void SetLayerContextWantsBeginFrames(bool wants_begin_frames);
-
   void RegisterSurfaceAnimationManagerNotification(
       base::OnceCallback<void()> callback);
 
@@ -294,7 +287,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   friend class CompositorFrameSinkSupportTestBase;
   friend class DisplayTest;
   friend class FrameSinkManagerTest;
-  friend class LayerContextImpl;
   friend class SurfaceAggregatorWithResourcesTest;
 
   // Creates a surface reference from the top-level root to |surface_id|.
@@ -461,7 +453,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   class PendingFrameDetails : SurfaceObserver {
    public:
     PendingFrameDetails(base::TimeTicks frame_submit_timestamp,
-                        TreesInVizTiming frame_timing_details,
                         SurfaceManager* surface_manager);
     ~PendingFrameDetails() override;
 
@@ -473,18 +464,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
     base::TimeTicks frame_submit_timestamp() const {
       return frame_submit_timestamp_;
-    }
-    base::TimeTicks start_update_display_tree() const {
-      return trees_in_viz_timing_details_.start_update_display_tree;
-    }
-    base::TimeTicks start_prepare_to_draw() const {
-      return trees_in_viz_timing_details_.start_prepare_to_draw;
-    }
-    base::TimeTicks start_draw_layers() const {
-      return trees_in_viz_timing_details_.start_draw_layers;
-    }
-    base::TimeTicks submit_compositor_frame() const {
-      return trees_in_viz_timing_details_.submit_compositor_frame;
     }
     base::TimeTicks frame_embed_timestamp() const {
       return frame_embed_timestamp_;
@@ -503,8 +482,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
     const base::TimeTicks frame_submit_timestamp_;
 
-    // TreesInViz related timestamps.
-    const TreesInVizTiming trees_in_viz_timing_details_;
     base::TimeTicks frame_embed_timestamp_;
     // The surface ID that is associated with the frame.
     SurfaceId surface_id_;
@@ -562,11 +539,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   // Region capture bounds associated with the last surface that was aggregated.
   RegionCaptureBounds current_capture_bounds_;
-
-  // When TreesInViz is enabled, this owns the display tree and forwards its
-  // submitted compositor frames directly to `this`.
-  std::unique_ptr<LayerContextImpl> layer_context_;
-  bool layer_context_wants_begin_frames_ = false;
 
   // If exists, then we need to notify this callback when we have a
   // SurfaceAnimationManager.

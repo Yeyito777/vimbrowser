@@ -32,8 +32,7 @@ class AppendQuadsCustomSharedData {
   virtual ~AppendQuadsCustomSharedData() = default;
 };
 
-// Base class for layer impls that manipulate tiles (e.g., PictureLayerImpl
-// and TileDisplayLayerImpl).
+// Base class for layer impls that manipulate tiles (e.g., PictureLayerImpl).
 template <typename Tiling>
 class CC_EXPORT TileBasedLayerImpl : public LayerImpl {
  public:

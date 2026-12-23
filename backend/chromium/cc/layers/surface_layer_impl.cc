@@ -61,8 +61,8 @@ SurfaceLayerImpl::~SurfaceLayerImpl() {
   // the right thing already.
 }
 
-mojom::LayerType SurfaceLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kSurface;
+LayerType SurfaceLayerImpl::GetLayerType() const {
+  return LayerType::kSurface;
 }
 
 std::unique_ptr<LayerImpl> SurfaceLayerImpl::CreateLayerImpl(

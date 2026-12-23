@@ -23,8 +23,8 @@ NinePatchLayerImpl::NinePatchLayerImpl(LayerTreeImpl* tree_impl, int id)
 
 NinePatchLayerImpl::~NinePatchLayerImpl() = default;
 
-mojom::LayerType NinePatchLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kNinePatch;
+LayerType NinePatchLayerImpl::GetLayerType() const {
+  return LayerType::kNinePatch;
 }
 
 std::unique_ptr<LayerImpl> NinePatchLayerImpl::CreateLayerImpl(

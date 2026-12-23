@@ -8,7 +8,6 @@
 #include <stddef.h>
 
 #include <algorithm>
-#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -53,7 +52,7 @@ class CC_EXPORT PictureLayerImpl
   PictureLayerImpl& operator=(const PictureLayerImpl&) = delete;
 
   // LayerImpl overrides.
-  mojom::LayerType GetLayerType() const override;
+  LayerType GetLayerType() const override;
   std::unique_ptr<LayerImpl> CreateLayerImpl(
       LayerTreeImpl* tree_impl) const override;
   void PushPropertiesTo(LayerImpl* layer) override;
@@ -175,37 +174,9 @@ class CC_EXPORT PictureLayerImpl
     has_non_animated_image_update_rect_ = true;
   }
 
-  // Returns the set of tiles which have been updated since the last call to
-  // this method. This returns tile indices for each updated tile, grouped by
-  // the scale key of their respective tiling. Beware that this is not pruned,
-  // so tilings or tiles identified within may no longer exist.
-  struct TileUpdateIndex : public TileIndex {
-    TileUpdateIndex() = default;
-    TileUpdateIndex(int i, int j, bool update_damage)
-        : TileIndex(i, j), update_damage(update_damage) {}
-
-    // Indicate whether this tile's damage rect should be tracked by
-    // DamageTracker in viz side.
-    mutable bool update_damage;
-  };
-  using TileUpdateSet = std::map<float, std::set<TileUpdateIndex>>;
-  TileUpdateSet TakeUpdatedTiles();
-
-  std::vector<float> TakeProposedTilingScalesForDeletion();
-
-  // This is called in TreesInViz mode after context lost and all tiles need
-  // to be re-wired to viz.
-  TileUpdateSet TakeAllTiles();
-
   bool IsDirectlyCompositedImage() const override;
   gfx::Rect RecordedBounds() const override;
   bool nearest_neighbor() const { return nearest_neighbor_; }
-
-  void set_should_batch_updated_tiles() { should_batch_updated_tiles_ = true; }
-
-  bool should_batch_updated_tiles() const {
-    return should_batch_updated_tiles_;
-  }
 
   // For testing.
   void SetRasterContentsScaleForTesting(float scale) {
@@ -282,29 +253,6 @@ class CC_EXPORT PictureLayerImpl
 
   // RAW_PTR_EXCLUSION: Performance reasons (based on analysis of speedometer3).
   RAW_PTR_EXCLUSION PictureLayerImpl* twin_layer_ = nullptr;
-
-  // Tracks tiles changed since the last call to TakeUpdatedTiles().
-  TileUpdateSet updated_tiles_;
-
-  // Tracks all tiling contents-scale keys that this PictureLayerImpl has
-  // proposed for deletion since last call to TakeUpdatedScaleKeysToDelete().
-  // Used only in TreesInViz mode.
-  base::flat_set<float> proposed_tiling_scales_for_deletion_;
-
-  // When true, tile updates for this layer are batched in |updated_tiles_|
-  // instead of being sent to Viz immediately. This is necessary to prevent a
-  // race condition in TreesInViz mode where tile updates could arrive at Viz
-  // before the layer itself, causing the updates to be dropped. This flag is
-  // set during activation and cleared after the layer's properties (and batched
-  // tile updates) are sent to Viz during UpdateDisplayTree.
-  // Note that while we set this flag on active tree at activation and clear
-  // after the layer is sent to viz, for pending tree we always keep this flag
-  // set and never reset it. This is because all the pending tree updates must
-  // be batched.
-  // We also need to set it when there is a commit from PictureLayer
-  // to PictureLayerImpl to cover the commit directly to active tree cases where
-  // this flag will be reset again.
-  bool should_batch_updated_tiles_ = true;
 
   std::unique_ptr<PictureLayerTilingSet> tilings_ =
       CreatePictureLayerTilingSet();

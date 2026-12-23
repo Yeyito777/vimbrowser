@@ -25,8 +25,8 @@ UIResourceLayerImpl::UIResourceLayerImpl(LayerTreeImpl* tree_impl, int id)
 
 UIResourceLayerImpl::~UIResourceLayerImpl() = default;
 
-mojom::LayerType UIResourceLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kUIResource;
+LayerType UIResourceLayerImpl::GetLayerType() const {
+  return LayerType::kUIResource;
 }
 
 std::unique_ptr<LayerImpl> UIResourceLayerImpl::CreateLayerImpl(

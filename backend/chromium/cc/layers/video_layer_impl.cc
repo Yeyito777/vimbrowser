@@ -59,8 +59,8 @@ VideoLayerImpl::~VideoLayerImpl() {
   }
 }
 
-mojom::LayerType VideoLayerImpl::GetLayerType() const {
-  return mojom::LayerType::kVideo;
+LayerType VideoLayerImpl::GetLayerType() const {
+  return LayerType::kVideo;
 }
 
 std::unique_ptr<LayerImpl> VideoLayerImpl::CreateLayerImpl(

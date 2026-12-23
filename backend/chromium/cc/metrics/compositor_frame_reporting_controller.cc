@@ -8,9 +8,7 @@
 #include <utility>
 
 #include "base/debug/dump_without_crashing.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
-#include "cc/base/features.h"
 #include "cc/metrics/compositor_frame_reporter.h"
 #include "cc/metrics/frame_sequence_tracker_collection.h"
 #include "cc/metrics/scroll_jank_dropped_frame_tracker.h"
@@ -27,11 +25,9 @@ using FrameTerminationStatus = CompositorFrameReporter::FrameTerminationStatus;
 
 CompositorFrameReportingController::CompositorFrameReportingController(
     bool should_report_histograms,
-    int layer_tree_host_id,
-    bool is_trees_in_viz_client)
+    int layer_tree_host_id)
     : should_report_histograms_(should_report_histograms),
       layer_tree_host_id_(layer_tree_host_id),
-      is_trees_in_viz_client_(is_trees_in_viz_client),
       predictor_jank_tracker_(std::make_unique<PredictorJankTracker>()),
       scroll_jank_dropped_frame_tracker_(
           std::make_unique<ScrollJankDroppedFrameTracker>()),
@@ -251,13 +247,8 @@ void CompositorFrameReportingController::DidActivate() {
   next_activate_has_invalidation_ = false;
   if (!reporters_[PipelineStage::kCommit])
     return;
-  if (is_trees_in_viz_client_) {
-    reporters_[PipelineStage::kCommit]->StartStage(
-        StageType::kEndActivateToSubmitUpdateDisplayTree, Now());
-  } else {
-    reporters_[PipelineStage::kCommit]->StartStage(
-        StageType::kEndActivateToSubmitCompositorFrame, Now());
-  }
+  reporters_[PipelineStage::kCommit]->StartStage(
+      StageType::kEndActivateToSubmitCompositorFrame, Now());
   AdvanceReporterStage(PipelineStage::kCommit, PipelineStage::kActivate);
 }
 
@@ -327,12 +318,8 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
   //     stage.
   if (CanSubmitImplFrame(current_frame_id)) {
     auto& reporter = reporters_[PipelineStage::kBeginImplFrame];
-    if (is_trees_in_viz_client_) {
-      reporter->StartStageUpdateDisplayTree(submit_info);
-    } else {
-      reporter->StartStage(StageType::kEndActivateToSubmitCompositorFrame,
-                           reporter->impl_frame_finish_time());
-    }
+    reporter->StartStage(StageType::kEndActivateToSubmitCompositorFrame,
+                         reporter->impl_frame_finish_time());
     AdvanceReporterStage(PipelineStage::kBeginImplFrame,
                          PipelineStage::kActivate);
     impl_reporter = std::move(reporters_[PipelineStage::kActivate]);
@@ -342,12 +329,8 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
       impl_reporter->SetPartialUpdateDecider(partial_update_decider);
   } else if (CanSubmitMainFrame(current_frame_id)) {
     auto& reporter = reporters_[PipelineStage::kBeginMainFrame];
-    if (is_trees_in_viz_client_) {
-      reporter->StartStageUpdateDisplayTree(submit_info);
-    } else {
-      reporter->StartStage(StageType::kEndActivateToSubmitCompositorFrame,
-                           reporter->impl_frame_finish_time());
-    }
+    reporter->StartStage(StageType::kEndActivateToSubmitCompositorFrame,
+                         reporter->impl_frame_finish_time());
     AdvanceReporterStage(PipelineStage::kBeginMainFrame,
                          PipelineStage::kActivate);
     impl_reporter = std::move(reporters_[PipelineStage::kActivate]);
@@ -356,12 +339,8 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
     // The method will return nullptr if Impl reporter has been submitted
     // prior to BeginMainFrame.
     if (reporter) {
-      if (is_trees_in_viz_client_) {
-        reporter->StartStageUpdateDisplayTree(submit_info);
-      } else {
-        reporter->StartStage(StageType::kEndActivateToSubmitCompositorFrame,
-                             reporter->impl_frame_finish_time());
-      }
+      reporter->StartStage(StageType::kEndActivateToSubmitCompositorFrame,
+                           reporter->impl_frame_finish_time());
       impl_reporter = std::move(reporter);
     }
   }
@@ -416,13 +395,9 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
   }
 
   if (main_reporter) {
-    if (is_trees_in_viz_client_) {
-      main_reporter->StartStagePresentationCompositorFrame(submit_info);
-    } else {
-      main_reporter->StartStage(
-          StageType::kSubmitCompositorFrameToPresentationCompositorFrame,
-          submit_info.time);
-    }
+    main_reporter->StartStage(
+        StageType::kSubmitCompositorFrameToPresentationCompositorFrame,
+        submit_info.time);
     main_reporter->AddEventsMetrics(
         std::move(submit_info.events_metrics.main_event_metrics));
     main_reporter->set_checkerboarded_needs_raster(
@@ -437,13 +412,9 @@ void CompositorFrameReportingController::DidSubmitCompositorFrame(
 
   if (impl_reporter) {
     impl_reporter->EnableCompositorOnlyReporting();
-    if (is_trees_in_viz_client_) {
-      impl_reporter->StartStagePresentationCompositorFrame(submit_info);
-    } else {
-      impl_reporter->StartStage(
-          StageType::kSubmitCompositorFrameToPresentationCompositorFrame,
-          submit_info.time);
-    }
+    impl_reporter->StartStage(
+        StageType::kSubmitCompositorFrameToPresentationCompositorFrame,
+        submit_info.time);
     impl_reporter->AddEventsMetrics(
         std::move(submit_info.events_metrics.impl_event_metrics));
     impl_reporter->AddEventsMetrics(
