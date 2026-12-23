@@ -466,16 +466,30 @@ class SystemNetworkContextManager::URLLoaderFactoryForSystem
 network::mojom::NetworkContext* SystemNetworkContextManager::GetContext() {
   if (!network_service_network_context_ ||
       !network_service_network_context_.is_connected()) {
-    // This should call into OnNetworkServiceCreated(), which will re-create
-    // the network service, if needed. There's a chance that it won't be
-    // invoked, if the NetworkContext has encountered an error but the
-    // NetworkService has not yet noticed its pipe was closed. In that case,
-    // trying to create a new NetworkContext would fail, anyways, and hopefully
-    // a new NetworkContext will be created on the next GetContext() call.
+    // If the network service has to be (re)started, this calls into
+    // OnNetworkServiceCreated(), which drops the old NetworkContext. There's a
+    // chance that it won't be invoked, if the NetworkContext has encountered an
+    // error but the NetworkService has not yet noticed its pipe was closed. In
+    // that case the disconnected NetworkContext is kept, as creating a new one
+    // would fail anyway, and hopefully the next GetContext() call replaces it.
     content::GetNetworkService();
-    DCHECK(network_service_network_context_);
+    if (!network_service_network_context_) {
+      CreateContext();
+    }
   }
   return network_service_network_context_.get();
+}
+
+void SystemNetworkContextManager::CreateContext() {
+  content::CreateNetworkContextInNetworkService(
+      network_service_network_context_.BindNewPipeAndPassReceiver(),
+      CreateNetworkContextParams());
+
+  mojo::PendingRemote<network::mojom::NetworkContextClient> client_remote;
+  mojo::MakeSelfOwnedReceiver(
+      std::make_unique<content::NetworkContextClientBase>(),
+      client_remote.InitWithNewPipeAndPassReceiver());
+  network_service_network_context_->SetClient(std::move(client_remote));
 }
 
 network::mojom::URLLoaderFactory*
@@ -783,19 +797,10 @@ void SystemNetworkContextManager::OnNetworkServiceCreated(
         base::saturated_cast<uint32_t>(max_connections_per_proxy));
   }
 
+  // GetContext() creates the system NetworkContext when something first uses it.
   network_service_network_context_.reset();
-  content::CreateNetworkContextInNetworkService(
-      network_service_network_context_.BindNewPipeAndPassReceiver(),
-      CreateNetworkContextParams());
 
-  mojo::PendingRemote<network::mojom::NetworkContextClient> client_remote;
-  mojo::MakeSelfOwnedReceiver(
-      std::make_unique<content::NetworkContextClientBase>(),
-      client_remote.InitWithNewPipeAndPassReceiver());
-  network_service_network_context_->SetClient(std::move(client_remote));
-
-  // Configure the stub resolver. This must be done after the system
-  // NetworkContext is created, but before anything has the chance to use it.
+  // Configure the stub resolver before any NetworkContext can use it.
   stub_resolver_config_reader_.UpdateNetworkService(true /* record_metrics */);
 
   // The OSCrypt keys are process bound, so if network service is out of
@@ -991,7 +996,7 @@ void SystemNetworkContextManager::FlushProxyConfigMonitorForTesting() {
 }
 
 void SystemNetworkContextManager::FlushNetworkInterfaceForTesting() {
-  DCHECK(network_service_network_context_);
+  GetContext();
   network_service_network_context_.FlushForTesting();
   if (url_loader_factory_)
     url_loader_factory_.FlushForTesting();
@@ -1053,7 +1058,10 @@ void SystemNetworkContextManager::UpdateExplicitlyAllowedNetworkPorts() {
 }
 
 void SystemNetworkContextManager::UpdateReferrersEnabled() {
-  GetContext()->SetEnableReferrers(enable_referrers_.GetValue());
+  // A NetworkContext created later reads the pref itself.
+  if (network_service_network_context_) {
+    GetContext()->SetEnableReferrers(enable_referrers_.GetValue());
+  }
 }
 
 void SystemNetworkContextManager::UpdateIPv6ReachabilityOverrideEnabled() {

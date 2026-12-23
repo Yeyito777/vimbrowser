@@ -95,9 +95,8 @@ class SystemNetworkContextManager {
 
   static StubResolverConfigReader* GetStubResolverConfigReader();
 
-  // Returns the System NetworkContext. May only be called after SetUp(). Does
-  // any initialization of the NetworkService that may be needed when first
-  // called.
+  // Returns the System NetworkContext, creating it (and the NetworkService, if
+  // needed) on first use.
   network::mojom::NetworkContext* GetContext();
 
   // Returns a URLLoaderFactory owned by the SystemNetworkContextManager that is
@@ -110,8 +109,8 @@ class SystemNetworkContextManager {
   // that is backed by the SystemNetworkContext.
   scoped_refptr<network::SharedURLLoaderFactory> GetSharedURLLoaderFactory();
 
-  // Called when content creates a NetworkService. Creates the
-  // SystemNetworkContext, if the network service is enabled.
+  // Called when content creates a NetworkService. Configures it, and drops any
+  // SystemNetworkContext from the previous one.
   void OnNetworkServiceCreated(network::mojom::NetworkService* network_service);
 
   // Permanently disables QUIC, both for NetworkContexts using the IOThread's
@@ -238,8 +237,10 @@ class SystemNetworkContextManager {
 
   void UpdateReferrersEnabled();
 
-  // Creates parameters for the NetworkContext. May only be called once, since
-  // it initializes some class members.
+  // Creates the SystemNetworkContext in the running NetworkService.
+  void CreateContext();
+
+  // Creates parameters for the NetworkContext.
   network::mojom::NetworkContextParamsPtr CreateNetworkContextParams();
 
   // Send the current value of the net.explicitly_allowed_network_ports pref to
