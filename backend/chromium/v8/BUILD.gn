@@ -2528,6 +2528,17 @@ foreach(file, torque_files) {
   }
 }
 
+# For code which only builds the graphs of builtins, while mksnapshot runs. The
+# compiler which turns those into machine code is optimized as usual.
+config("generates_builtins") {
+  visibility = [ ":*" ]  # Only targets in this file can depend on this.
+
+  if (!is_debug && !is_win) {
+    # Follows and overrides the level in v8_add_configs.
+    cflags = [ "-O1" ]
+  }
+}
+
 v8_cluster_source_set("torque_generated_initializers") {
   if (vimbrowser_use_engine_pch) {
     precompiled_source = "$target_gen_dir/torque-generated/csa-includes.h"
@@ -2574,7 +2585,10 @@ v8_cluster_source_set("torque_generated_initializers") {
     exclude_from_cluster = torque_tsa_cc_files
   }
 
-  configs = [ ":internal_config" ]
+  configs = [
+    ":generates_builtins",
+    ":internal_config",
+  ]
 
   if (v8_symbol_level > 1) {
     # Symbols cause huge compile time on some bigger torque files, see
@@ -3377,7 +3391,10 @@ v8_cluster_source_set("v8_initializers") {
     sources -= [ "src/builtins/builtins-intl-gen.cc" ]
   }
 
-  configs = [ ":internal_config" ]
+  configs = [
+    ":generates_builtins",
+    ":internal_config",
+  ]
 }
 
 v8_source_set("v8_init") {
