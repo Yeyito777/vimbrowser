@@ -316,7 +316,6 @@ source_set("tabs") {
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/startup:startup_tab",
     "//chrome/browser/ui/tabs/alert:tab_alert_enum",
-    "//chrome/browser/ui/views/permissions/chip",
     "//components/keyed_service/core",
     "//components/tabs:public",
     "//content/public/browser",

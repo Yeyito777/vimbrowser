@@ -24,8 +24,6 @@
 #include "chrome/browser/ui/views/location_bar/location_icon_view.h"
 #include "chrome/browser/ui/views/location_bar/merchant_trust_chip_button_controller.h"
 #include "chrome/browser/ui/views/page_action/page_action_icon_view.h"
-#include "chrome/browser/ui/views/permissions/chip/chip_controller.h"
-#include "chrome/browser/ui/views/permissions/chip/permission_dashboard_controller.h"
 #include "components/permissions/permission_prompt.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/security_state/core/security_state.h"
@@ -62,7 +60,6 @@ class OmniboxPopupUI;
 class OmniboxChipButton;
 class PageActionIconController;
 class PageActionIconContainerView;
-class PermissionDashboardView;
 class Profile;
 class SelectedKeywordView;
 class PrefChangeRegistrar;
@@ -186,11 +183,6 @@ class LocationBarView
   const OmniboxController* GetOmniboxController() const;
 
 
-  // Controls the permission dashboard in the LocationBarView.
-  PermissionDashboardController* permission_dashboard_controller() {
-    return permission_dashboard_controller_.get();
-  }
-
   IntentChipButton* intent_chip() { return intent_chip_; }
 
   // LocationBar:
@@ -200,7 +192,6 @@ class LocationBarView
   OmniboxView* GetOmniboxView() override;
   OmniboxController* GetOmniboxController() override;
   bool ShouldCloseOmniboxPopup(ui::MouseEvent* event) override;
-  ChipController* GetChipController() override;
   void UpdateWithoutTabRestore() override;
   LocationBarModel* GetLocationBarModel() override;
   content::WebContents* GetWebContents() override;
@@ -497,14 +488,6 @@ class LocationBarView
 
   // Our delegate.
   raw_ptr<Delegate> delegate_;
-
-  // A controller for a view that contains a chip button which is used for
-  // permission information and requests.
-  std::unique_ptr<ChipController> chip_controller_ = nullptr;
-
-  std::unique_ptr<PermissionDashboardController>
-      permission_dashboard_controller_;
-  raw_ptr<PermissionDashboardView> permission_dashboard_view_;
 
   // A merchant trust omnibox chip button.
   raw_ptr<OmniboxChipButton> merchant_trust_chip_;

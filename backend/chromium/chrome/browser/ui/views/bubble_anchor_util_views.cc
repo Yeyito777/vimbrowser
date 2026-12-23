@@ -11,9 +11,7 @@
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/picture_in_picture_browser_frame_view.h"
 #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
-#include "chrome/browser/ui/views/permissions/chip/permission_chip_view.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
-#include "components/content_settings/core/common/features.h"
 #include "ui/base/interaction/element_highlighter.h"
 #include "ui/views/bubble/bubble_border.h"
 
@@ -27,32 +25,6 @@ AnchorConfiguration GetPageInfoAnchorConfiguration(Browser* browser,
   BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser);
   auto* location_bar_view =
       browser_view ? browser_view->GetLocationBarView() : nullptr;
-
-  if (base::FeatureList::IsEnabled(
-          content_settings::features::kLeftHandSideActivityIndicators) &&
-      location_bar_view) {
-    auto* permission_dashboard_view =
-        location_bar_view->permission_dashboard_controller()
-            ->permission_dashboard_view();
-
-    if (anchor == Anchor::kLocationBar &&
-        permission_dashboard_view->GetVisible()) {
-      if (permission_dashboard_view->GetIndicatorChip()->GetVisible()) {
-        return {permission_dashboard_view->GetIndicatorChip(),
-                PermissionChipView::kIndicatorChipElementId,
-                views::BubbleBorder::TOP_LEFT};
-      }
-
-      return {permission_dashboard_view->GetRequestChip(),
-              PermissionChipView::kPermissionRequestChipElementId,
-              views::BubbleBorder::TOP_LEFT};
-    }
-  } else {
-    auto chip_anchor = browser->window()->GetLocationBar()->GetChipAnchor();
-    if (anchor == Anchor::kLocationBar && chip_anchor) {
-      return *chip_anchor;
-    }
-  }
 
   if (anchor == Anchor::kLocationBar && location_bar_view->IsDrawn()) {
     return {location_bar_view, kLocationIconElementId,
@@ -89,24 +61,6 @@ AnchorConfiguration GetPageInfoAnchorConfiguration(Browser* browser,
 
   return {app_menu_button, kToolbarAppMenuButtonElementId,
           views::BubbleBorder::TOP_RIGHT};
-}
-
-AnchorConfiguration GetPermissionPromptBubbleAnchorConfiguration(
-    Browser* browser) {
-  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser);
-  if (browser_view && browser_view->GetLocationBar()->GetChipController() &&
-      browser_view->GetLocationBar()
-          ->GetChipController()
-          ->IsPermissionPromptChipVisible()) {
-    ui::TrackedElement* tracked_element =
-        browser_view->GetLocationBar()->GetAnchorOrNull();
-    if (tracked_element) {
-      return {tracked_element,
-              PermissionChipView::kPermissionRequestChipElementId,
-              views::BubbleBorder::TOP_LEFT};
-    }
-  }
-  return GetPageInfoAnchorConfiguration(browser);
 }
 
 AnchorConfiguration GetAppMenuAnchorConfiguration(Browser* browser) {

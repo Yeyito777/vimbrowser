@@ -33,9 +33,6 @@ AnchorConfiguration GetPageInfoAnchorConfiguration(
     Anchor = Anchor::kLocationBar);
 
 // Returns the anchor configuration for the permission bubble.
-AnchorConfiguration GetPermissionPromptBubbleAnchorConfiguration(
-    Browser* browser);
-
 // Returns the anchor configuration for bubbles that are aligned to the app menu
 // button.
 AnchorConfiguration GetAppMenuAnchorConfiguration(Browser* browser);

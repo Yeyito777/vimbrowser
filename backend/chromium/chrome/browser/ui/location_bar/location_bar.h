@@ -18,7 +18,6 @@
 #include "url/gurl.h"
 
 class Browser;
-class ChipController;
 class CommandUpdater;
 class LocationBarModel;
 class LocationBarTesting;
@@ -113,9 +112,6 @@ class LocationBar {
   // can be used to anchor to the chip.
   virtual std::optional<bubble_anchor_util::AnchorConfiguration>
   GetChipAnchor() = 0;
-
-  // Controls the chip in the LocationBar.
-  virtual ChipController* GetChipController() = 0;
 
   // Called when anything has changed that might affect the layout or contents
   // of the views around the edit, including the text of the edit and the

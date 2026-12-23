@@ -126,10 +126,6 @@ bool LocationBarView::ShouldCloseOmniboxPopup(ui::MouseEvent* event) {
   return {};
 }
 
-ChipController* LocationBarView::GetChipController() {
-  return {};
-}
-
 void LocationBarView::UpdateWithoutTabRestore() {}
 
 LocationBarModel* LocationBarView::GetLocationBarModel() {
