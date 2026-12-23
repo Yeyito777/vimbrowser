@@ -386,17 +386,6 @@ BASE_FEATURE(kDocumentIsolationPolicy, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kConnectionAllowlists, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// This feature enables the Prefetch() method on the NetworkContext, and makes
-// the PrefetchMatchingURLLoaderFactory check the match quality.
-BASE_FEATURE(kNetworkContextPrefetch, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// This feature makes the matching fetches performed by the Prefetch() actually
-// be consumed directly by renderers. When this is disabled, the disk cache
-// entry may be reused but the original URLLoader is cancelled. Does nothing
-// unless "NetworkContextPrefetch" is also enabled.
-BASE_FEATURE(kNetworkContextPrefetchUseMatches,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // When enabled, the CORS URL loader will clone the DevTools connection for a
 // resource request only if the request includes a DevTools request id.
 BASE_FEATURE(kCloneDevToolsConnectionOnlyIfRequested,

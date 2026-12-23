@@ -53,7 +53,6 @@ struct CorsErrorStatus;
 class MockDevToolsObserver;
 class NetworkContext;
 class NetworkService;
-class PrefetchMatchingURLLoaderFactory;
 class TestURLLoaderClient;
 
 namespace cors {
@@ -335,7 +334,7 @@ class CorsURLLoaderTestBase : public testing::Test {
   mojo::Remote<mojom::NetworkContext> network_context_remote_;
 
   // Owner for the CorsURLLoaderFactory. Otherwise ignored by this class.
-  std::unique_ptr<PrefetchMatchingURLLoaderFactory> factory_owner_;
+  std::unique_ptr<CorsURLLoaderFactory> factory_owner_;
 
   // `CorsURLLoaderFactory` instance under test.
   raw_ptr<mojom::URLLoaderFactory> cors_url_loader_factory_;

@@ -54,9 +54,6 @@ inline constexpr size_t kMaxInflightPrefetches = 3;
 //  usable when LoadingPredictorPrefetch is enabled.
 class PrefetchManager {
  public:
-  // Delegate methods are not called when the
-  // kPrefetchManagerUseNetworkContextPrefetch feature is enabled, as this class
-  // does not track progress in that case.
   class Delegate {
    public:
     virtual ~Delegate() = default;
@@ -66,8 +63,7 @@ class PrefetchManager {
     virtual void PrefetchFinished(const GURL& url) = 0;
   };
 
-  // For testing. Observer methods will not be called when the
-  // kPrefetchManagerUseNetworkContextPrefetch feature is enabled.
+  // For testing.
   class Observer {
    public:
     virtual ~Observer() = default;
@@ -132,11 +128,6 @@ class PrefetchManager {
   size_t inflight_jobs_count_ = 0;
 
   raw_ptr<Observer, DanglingUntriaged> observer_for_testing_ = nullptr;
-
-  // True if the feature "PrefetchManagerUseNetworkContextPrefetch" is in use,
-  // in which case this class just fires off prefetches but does not track their
-  // completion.
-  const bool use_network_context_prefetch_;
 
   base::WeakPtrFactory<PrefetchManager> weak_factory_{this};
 };

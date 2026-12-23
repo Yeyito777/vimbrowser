@@ -9,9 +9,9 @@
 
 namespace predictors {
 
-// The traffic annotation used for prefetches by the PrefetchManager class and
-// PerformNetworkContextPrefetch() function. The definition of this variable is
-// in prefetch_manager.cc to avoid confusing the traffic annotation auditor.
+// The traffic annotation used for prefetches by the PrefetchManager class. The
+// definition of this variable is in prefetch_manager.cc to avoid confusing the
+// traffic annotation auditor.
 extern const net::NetworkTrafficAnnotationTag kPrefetchTrafficAnnotation;
 
 }  // namespace predictors

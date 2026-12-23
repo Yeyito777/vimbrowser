@@ -67,7 +67,4 @@ bool ShouldUseLocalPredictions() {
   return base::FeatureList::IsEnabled(kLoadingPredictorUseLocalPredictions);
 }
 
-BASE_FEATURE(kPrefetchManagerUseNetworkContextPrefetch,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 }  // namespace features

@@ -36,8 +36,6 @@ BASE_DECLARE_FEATURE(kLoadingPredictorPrefetchUseReadAndDiscardBody);
 // predictions.
 bool ShouldUseLocalPredictions();
 
-BASE_DECLARE_FEATURE(kPrefetchManagerUseNetworkContextPrefetch);
-
 }  // namespace features
 
 #endif  // CHROME_BROWSER_PREDICTORS_PREDICTORS_FEATURES_H_

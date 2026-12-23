@@ -13,7 +13,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
-#include "chrome/browser/predictors/perform_network_context_prefetch.h"
 #include "chrome/browser/predictors/predictors_features.h"
 #include "chrome/browser/predictors/predictors_switches.h"
 #include "chrome/browser/predictors/prefetch_traffic_annotation.h"
@@ -153,9 +152,7 @@ struct PrefetchJob {
 PrefetchManager::PrefetchManager(base::WeakPtr<Delegate> delegate,
                                  Profile* profile)
     : delegate_(std::move(delegate)),
-      profile_(profile),
-      use_network_context_prefetch_(base::FeatureList::IsEnabled(
-          features::kPrefetchManagerUseNetworkContextPrefetch)) {
+      profile_(profile) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   DCHECK(profile_);
 }
@@ -168,11 +165,6 @@ void PrefetchManager::Start(const GURL& url,
       base::FeatureList::IsEnabled(features::kLoadingPredictorPrefetch) ||
       base::FeatureList::IsEnabled(blink::features::kLCPPPrefetchSubresource));
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (use_network_context_prefetch_) {
-    PerformNetworkContextPrefetch(profile_, url, std::move(requests));
-    return;
-  }
 
   PrefetchInfo* info;
   if (prefetch_info_.find(url) == prefetch_info_.end()) {
@@ -194,12 +186,6 @@ void PrefetchManager::Start(const GURL& url,
 void PrefetchManager::Stop(const GURL& url) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
-  if (use_network_context_prefetch_) {
-    // The NetworkContext Prefetch() functionality does its own cleanup so
-    // doesn't need to be told to stop.
-    return;
-  }
-
   auto it = prefetch_info_.find(url);
   if (it == prefetch_info_.end())
     return;
@@ -209,15 +195,12 @@ void PrefetchManager::Stop(const GURL& url) {
 // static
 bool PrefetchManager::IsAvailableForPrefetch(
     network::mojom::RequestDestination destination) {
-  // TODO(crbug.com/342445996): Expand this for NetworkContextPrefetch once it
-  // supports more resource types.
   return GetResourceTypeForPrefetch(destination).has_value();
 }
 
 void PrefetchManager::PrefetchUrl(
     std::unique_ptr<PrefetchJob> job,
     scoped_refptr<network::SharedURLLoaderFactory> factory) {
-  CHECK(!use_network_context_prefetch_);
   DCHECK(job);
   DCHECK(job->info);
 

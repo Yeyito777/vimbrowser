@@ -192,7 +192,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
 
   // See comments in network.mojom.URLRequest in url_request.mojom for details
   // of each field.
-  // LINT.IfChange(ResourceRequestFields)
   std::string method = net::HttpRequestHeaders::kGetMethod;
   GURL url;
   net::SiteForCookies site_for_cookies;
@@ -300,7 +299,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequest {
   std::optional<network::PermissionsPolicy> permissions_policy;
 
   std::optional<network::FetchRetryOptions> fetch_retry_options;
-  // LINT.ThenChange(//services/network/prefetch_matches.cc)
 };
 
 // This does not accept |kDefault| referrer policy.

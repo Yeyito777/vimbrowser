@@ -30,7 +30,6 @@
 #include "services/network/cors/cors_url_loader.h"
 #include "services/network/cors/preflight_controller.h"
 #include "services/network/network_service.h"
-#include "services/network/prefetch_matching_url_loader_factory.h"
 #include "services/network/public/cpp/cors/cors.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/header_util.h"
@@ -215,10 +214,11 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
     NetworkContext* context,
     mojom::URLLoaderFactoryParamsPtr params,
     scoped_refptr<ResourceSchedulerClient> resource_scheduler_client,
-    const OriginAccessList* origin_access_list,
-    PrefetchMatchingURLLoaderFactory* owner)
+    mojo::PendingReceiver<mojom::URLLoaderFactory> receiver,
+    const OriginAccessList* origin_access_list)
     : context_(context),
       is_trusted_(params->is_trusted),
+      ignore_factory_reset_(params->ignore_factory_reset),
       disable_web_security_(params->disable_web_security),
       process_id_(params->process_id),
       request_initiator_origin_lock_(params->request_initiator_origin_lock),
@@ -248,7 +248,6 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
       is_main_frame_origin_recently_accessed_(
           params->is_main_frame_origin_recently_accessed),
       origin_access_list_(origin_access_list),
-      owner_(owner),
       network_restrictions_id_(params->network_restrictions_id) {
   TRACE_EVENT("loading", "CorsURLLoaderFactory::CorsURLLoaderFactory",
               perfetto::Flow::FromPointer(this));
@@ -300,6 +299,12 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
   } else {
     network_loader_factory_ = std::move(network_loader_factory);
   }
+
+  receivers_.Add(this, std::move(receiver));
+  // This use of base::Unretained() is safe because `receivers_` won't call the
+  // disconnect handler after it has been destroyed.
+  receivers_.set_disconnect_handler(base::BindRepeating(
+      &CorsURLLoaderFactory::DeleteIfNeeded, base::Unretained(this)));
 }
 
 CorsURLLoaderFactory::~CorsURLLoaderFactory() {
@@ -355,8 +360,10 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
     const ResourceRequest& resource_request,
     mojo::PendingRemote<mojom::URLLoaderClient> client,
     const net::MutableNetworkTrafficAnnotationTag& traffic_annotation) {
-  NOTREACHED() << "Non-const ref version of this method should be used as a "
-                  "performance optimization.";
+  // Mojo uses the non-const version below, which can move out of the request.
+  ResourceRequest copy(resource_request);
+  CreateLoaderAndStart(std::move(receiver), request_id, options, copy,
+                       std::move(client), traffic_annotation);
 }
 
 void CorsURLLoaderFactory::CreateLoaderAndStart(
@@ -512,13 +519,18 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
 
 void CorsURLLoaderFactory::Clone(
     mojo::PendingReceiver<mojom::URLLoaderFactory> receiver) {
-  NOTREACHED() << "CorsURLLoaderFactory::Clone must not be called";
+  receivers_.Add(this, std::move(receiver));
+}
+
+void CorsURLLoaderFactory::ClearBindings() {
+  receivers_.Clear();
+  DeleteIfNeeded();
 }
 
 void CorsURLLoaderFactory::DeleteIfNeeded() {
   if (url_loaders_.empty() && cors_url_loaders_.empty() &&
-      !owner_->HasAdditionalReferences()) {
-    owner_->DestroyURLLoaderFactory(this);
+      receivers_.empty()) {
+    context_->DestroyURLLoaderFactory(this);
   }
 }
 

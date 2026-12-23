@@ -109,6 +109,7 @@
 #include "services/network/brokered_client_socket_factory.h"
 #include "services/network/connection_change_observer.h"
 #include "services/network/cookie_manager.h"
+#include "services/network/cors/cors_url_loader_factory.h"
 #include "services/network/data_remover_util.h"
 #include "services/network/device_bound_session_manager.h"
 #include "services/network/disk_cache/mojo_backend_file_operations_factory.h"
@@ -125,9 +126,6 @@
 #include "services/network/network_service_network_delegate.h"
 #include "services/network/network_service_proxy_delegate.h"
 #include "services/network/oblivious_http_request_handler.h"
-#include "services/network/prefetch_cache.h"
-#include "services/network/prefetch_matching_url_loader_factory.h"
-#include "services/network/prefetch_url_loader_client.h"
 #include "services/network/proxy_config_service_mojo.h"
 #include "services/network/proxy_lookup_request.h"
 #include "services/network/proxy_resolving_socket_factory_mojo.h"
@@ -513,52 +511,6 @@ bool GetFullDataFilePath(
   return true;
 }
 
-// Produces URLLoaderFactoryParams suitable for a prefetch. Generally this
-// should match the params that are used for subresource fetches to render
-// processes.
-mojom::URLLoaderFactoryParamsPtr CreateURLLoaderFactoryParamsForPrefetch() {
-  auto params = mojom::URLLoaderFactoryParams::New();
-  params->process_id = OriginatingProcessId::browser();
-  // We want to be able to use TrustedParams to set the IsolationInfo for each
-  // prefetch separately, so make it trusted.
-  // TODO(crbug.com/342445996): Maybe stop using TrustedParams and lock this
-  // down?
-  params->is_trusted = true;
-
-  // This can be set to true by the content::switches::kDisableWebSecurity
-  // switch, but that's not available in the network service. The consequences
-  // of this being disabled should just be that prefetches fail where this flag
-  // would have taken effect.
-  // TODO(crbug.com/342445996): Pass this through from the caller.
-  //
-  // Android WebView also disables web security when the
-  // `allow_universal_access_from_file_urls` flag is set, however, WebView
-  // doesn't currently support prefetch anyway.
-  params->disable_web_security = false;
-
-  // TODO(crbug.com/342445996): Find out if we need to set anything here.
-  params->client_security_state = mojom::ClientSecurityState::New();
-
-  // TODO(crbug.com/342445996): params->coep_reporter
-
-  // --disable-web-security also disables Opaque Response Blocking (ORB).
-  params->is_orb_enabled = !params->disable_web_security;
-
-  // TODO(crbug.com/342445996): trust_token_issuance_policy,
-  // trust_token_redemption_policy
-
-  // TODO(crbug.com/342445996): Add observers as needed for DevTools support,
-  // etc.
-
-  // TODO(crbug.com/342445996): params->cookie_setting_overrides
-
-  params->debug_tag = "CreateURLLoaderFactoryParamsForPrefetch";
-
-  // TODO(crbug.com/342445996): params->require_cross_site_requests_for_cookies
-
-  return params;
-}
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 //
@@ -639,13 +591,8 @@ NetworkContext::NetworkContext(
       cors_preflight_controller_(network_service),
       http_auth_merged_preferences_(network_service),
       ohttp_handler_(this),
-      prefetch_enabled_(
-          base::FeatureList::IsEnabled(features::kNetworkContextPrefetch) &&
-          (params_->bound_network == net::handles::kInvalidNetworkHandle)),
       cors_non_wildcard_request_headers_support_(base::FeatureList::IsEnabled(
-          features::kCorsNonWildcardRequestHeadersSupport)),
-      prefetch_cache_(prefetch_enabled_ ? std::make_unique<PrefetchCache>()
-                                        : nullptr) {
+          features::kCorsNonWildcardRequestHeadersSupport)) {
 #if BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
   if (params_->file_paths) {
     DCHECK(params_->win_permissions_set)
@@ -763,10 +710,6 @@ NetworkContext::NetworkContext(
             std::move(params_->http_cache_file_operations_factory));
   }
 
-  if (prefetch_enabled_) {
-    InitializePrefetchURLLoaderFactory();
-  }
-
   device_bound_session_manager_ = DeviceBoundSessionManager::Create(
       url_request_context_->device_bound_session_service(),
       cookie_manager_.get());
@@ -798,14 +741,7 @@ NetworkContext::NetworkContext(
                                           url_request_context)),
       cors_preflight_controller_(network_service),
       http_auth_merged_preferences_(network_service),
-      ohttp_handler_(this),
-      prefetch_enabled_(
-          base::FeatureList::IsEnabled(features::kNetworkContextPrefetch) &&
-          (url_request_context_->bound_network() ==
-           net::handles::kInvalidNetworkHandle)),
-      prefetch_cache_(prefetch_enabled_ ? std::make_unique<PrefetchCache>()
-                                        : nullptr) {
-
+      ohttp_handler_(this) {
   // May be nullptr in tests.
   if (network_service_) {
     network_service_->RegisterNetworkContext(this);
@@ -814,10 +750,6 @@ NetworkContext::NetworkContext(
 
   for (const auto& key : cors_exempt_header_list) {
     cors_exempt_header_list_.insert(key);
-  }
-
-  if (prefetch_enabled_) {
-    InitializePrefetchURLLoaderFactory();
   }
 }
 
@@ -867,7 +799,7 @@ NetworkContext::~NetworkContext() {
 
   // Clear `url_loader_factories_` before deleting the contents, as it can
   // result in re-entrant calls to DestroyURLLoaderFactory().
-  std::set<std::unique_ptr<PrefetchMatchingURLLoaderFactory>,
+  std::set<std::unique_ptr<cors::CorsURLLoaderFactory>,
            base::UniquePtrComparator>
       url_loader_factories = std::move(url_loader_factories_);
 }
@@ -904,10 +836,9 @@ void NetworkContext::CreateURLLoaderFactory(
     mojom::URLLoaderFactoryParamsPtr params,
     scoped_refptr<ResourceSchedulerClient> resource_scheduler_client) {
   url_loader_factories_.emplace(
-      std::make_unique<PrefetchMatchingURLLoaderFactory>(
+      std::make_unique<cors::CorsURLLoaderFactory>(
           this, std::move(params), std::move(resource_scheduler_client),
-          std::move(receiver), &cors_origin_access_list_,
-          prefetch_cache_.get()));
+          std::move(receiver), &cors_origin_access_list_));
 }
 
 void NetworkContext::CreateURLLoaderFactoryForCertNetFetcher(
@@ -967,7 +898,7 @@ void NetworkContext::CreateURLLoaderFactory(
 void NetworkContext::ResetURLLoaderFactories() {
   // Move all factories to a temporary vector so ClearBindings() does not
   // invalidate the iterator if the factory gets deleted.
-  std::vector<PrefetchMatchingURLLoaderFactory*> factories;
+  std::vector<cors::CorsURLLoaderFactory*> factories;
   factories.reserve(url_loader_factories_.size());
   for (const auto& factory : url_loader_factories_) {
     if (!factory->ShouldIgnoreFactoryReset()) {
@@ -1167,7 +1098,7 @@ void NetworkContext::DisableQuic() {
 }
 
 void NetworkContext::DestroyURLLoaderFactory(
-    PrefetchMatchingURLLoaderFactory* url_loader_factory) {
+    cors::CorsURLLoaderFactory* url_loader_factory) {
   if (is_destructing_) {
     return;
   }
@@ -3365,27 +3296,6 @@ void NetworkContext::ExemptUrlFromNetworkRevocationForNonce(
   std::move(callback).Run();
 }
 
-void NetworkContext::Prefetch(
-    int32_t request_id,
-    uint32_t options,
-    const ResourceRequest& request,
-    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation) {
-  if (!prefetch_enabled_) {
-    return;
-  }
-
-  PrefetchURLLoaderClient* client = prefetch_cache_->Emplace(request);
-  if (!client) {
-    // This is normal if we already have a prefetch in progress for the {NIK,
-    // URL} combination.
-    return;
-  }
-
-  prefetch_url_loader_factory_remote_->CreateLoaderAndStart(
-      client->GetURLLoaderPendingReceiver(), request_id, options, request,
-      client->BindNewPipeAndPassRemote(), traffic_annotation);
-}
-
 void NetworkContext::GetBoundNetworkForTesting(
     GetBoundNetworkForTestingCallback callback) {
   std::move(callback).Run(url_request_context()->bound_network());
@@ -3501,13 +3411,6 @@ bool NetworkContext::IsHostResolutionForNonceAndHostAllowed(
   }
 
   return false;
-}
-
-void NetworkContext::InitializePrefetchURLLoaderFactory() {
-  auto pending_receiver =
-      prefetch_url_loader_factory_remote_.BindNewPipeAndPassReceiver();
-  CreateURLLoaderFactory(std::move(pending_receiver),
-                         CreateURLLoaderFactoryParamsForPrefetch());
 }
 
 }  // namespace network
