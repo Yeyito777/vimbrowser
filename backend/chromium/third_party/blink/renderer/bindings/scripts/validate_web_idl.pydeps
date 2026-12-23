@@ -8,6 +8,7 @@
 ../../../../pyjson5/src/json5/version.py
 ../../build/scripts/blinkbuild/__init__.py
 ../../build/scripts/blinkbuild/name_style_converter.py
+../../build/scripts/make_runtime_features_utilities.py
 validate_web_idl.py
 validator/__init__.py
 validator/framework/__init__.py

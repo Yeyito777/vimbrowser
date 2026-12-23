@@ -90,6 +90,65 @@ def origin_trials(features):
     return origin_trials_set
 
 
+# The platforms this browser ships on.
+_SHIPPED_PLATFORMS = ('Linux', 'Mac')
+
+
+def fixed_features(features):
+    """
+    Finds the features that have one value for the life of this browser:
+    "stable" (on) or "test" (off) on every shipped platform, with no origin
+    trial, no setter and no reader of their base::Feature. The generators
+    treat these as constants. See "switchable" in runtime_enabled_features.json5.
+
+    @param features: a List[Dict], either parsed by json5_generator or raw.
+    @returns Dict[str(runtime feature name), bool]
+    """
+    by_name = {str(f['name']): f for f in features}
+    values = {}
+
+    def in_origin_trial(feature):
+        return bool(feature.get('origin_trial_feature_name')) or any(
+            in_origin_trial(by_name[d]) for d in feature.get('depends_on', []))
+
+    def may_change(feature):
+        return (in_origin_trial(feature) or any(
+            feature.get(key)
+            for key in ('switchable', 'public', 'browser_process_read_access',
+                        'browser_process_read_write_access',
+                        'is_protected_feature', 'base_feature_status'))
+                or feature.get('base_feature') not in (None, '', 'none'))
+
+    def evaluate(name):
+        if name in values:
+            return values[name]
+        feature = by_name[name]
+        value = None
+        if not may_change(feature):
+            status = feature.get('status') or ''
+            if isinstance(status, dict):
+                statuses = {
+                    status.get(p, status.get('default', ''))
+                    for p in _SHIPPED_PLATFORMS
+                }
+            else:
+                statuses = {status}
+            required = [evaluate(d) for d in feature.get('depends_on', [])]
+            implying = [evaluate(i) for i in feature.get('implied_by', [])]
+            if False in required:
+                value = False
+            elif statuses == {'stable'} and all(v is True for v in required):
+                value = True
+            elif statuses == {'test'} and all(v is False for v in implying):
+                value = False
+        values[name] = value
+        return value
+
+    for name in by_name:
+        evaluate(name)
+    return {name: v for name, v in values.items() if v is not None}
+
+
 def browser_read_access(features):
     return [
         f for f in features if f['browser_process_read_access']

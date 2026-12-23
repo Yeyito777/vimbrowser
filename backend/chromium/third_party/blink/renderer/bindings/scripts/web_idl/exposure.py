@@ -32,7 +32,8 @@ class _GlobalNameAndFeature(object):
         assert feature is None or isinstance(feature, str)
 
         self._global_name = global_name
-        if feature is None:
+        if feature is None or RuntimeEnabledFeatures.is_always_enabled(
+                feature):
             self._feature = None
         else:
             self._feature = _Feature(feature)
@@ -228,6 +229,11 @@ class ExposureMutable(Exposure):
         self._only_in_isolated_contexts = False
         self._only_in_secure_contexts = None
 
+        # Features are alternatives, so one that is always enabled makes the
+        # others irrelevant.
+        self._is_runtime_enabled = False
+        self._is_coi_or_runtime_enabled = False
+
     def __getstate__(self):
         assert False, "ExposureMutable must not be pickled."
 
@@ -240,6 +246,14 @@ class ExposureMutable(Exposure):
 
     def add_runtime_enabled_feature(self, name):
         assert isinstance(name, str)
+        if RuntimeEnabledFeatures.is_always_enabled(name):
+            self._is_runtime_enabled = True
+            self._runtime_enabled_features = []
+            self._context_independent_runtime_enabled_features = []
+            self._context_dependent_runtime_enabled_features = []
+            self._origin_trial_features = []
+        if self._is_runtime_enabled:
+            return
         feature = _Feature(name)
         if feature.is_context_dependent:
             self._context_dependent_runtime_enabled_features.append(feature)
@@ -259,6 +273,11 @@ class ExposureMutable(Exposure):
 
     def add_only_in_coi_contexts_or_runtime_enabled_feature(self, name):
         assert isinstance(name, str)
+        if RuntimeEnabledFeatures.is_always_enabled(name):
+            self._is_coi_or_runtime_enabled = True
+            self._only_in_coi_contexts_or_runtime_enabled_features = []
+        if self._is_coi_or_runtime_enabled:
+            return
         self._only_in_coi_contexts_or_runtime_enabled_features.append(
             _Feature(name))
 

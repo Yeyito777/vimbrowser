@@ -77,6 +77,16 @@ When a feature has shipped and is no longer at risk of needing to be disabled, i
 
 If a feature is not stable and no longer under active development, remove `status: "test"/"experimental"` on it (and consider deleting the code implementing the feature).
 
+### Fixed Features (vimbrowser)
+
+A feature that is `stable` or `test` on both Linux and Mac is a constant: it has
+no variable, setter or `base::Feature`, and IDL guarded by an enabled one is
+exposed unconditionally, which puts it in the V8 context snapshot. Add
+`switchable: true` if code must set the feature or read its `base::Feature`.
+`--enable-features`, `--disable-features` and the `blink-features` switches
+don't affect fixed features. Origin trial, `public` and browser-controlled
+features, and features with any other status, stay variable.
+
 ### Blink Features and Chromium Features
 
 By default, a Blink feature entry in `runtime_enabled_features.json5` automatically
@@ -212,19 +222,7 @@ interface ExistingObject {
 
 **Warning:** You will not be able to change the enabled state of these at runtime as the V8 object templates definitions are created during start up and will not be updated during runtime.
 
-## Web Tests (JavaScript)
-
-In [web tests], you can test whether a feature is enabled using:
-```javascript
-internals.runtimeFlags.amazingNewFeatureEnabled
-```
-This attribute is read only and cannot be changed, unless `settable_from_internals: true` is specified for the feature.
-
-**Note:** The `internals` JavaScript API is only available in content_shell for use by web tests and does not appear in Chromium. In content_shell's browser mode, `--expose-internals-for-testing` is needed to have the `internals` JavaScript API.
-
-**Note:** If your runtime feature is called `AmazingNewFeature`, the Javascript variable name is `internals.runtimeFlags.amazingNewFeatureEnabled`.
-
-### Running Web Tests
+## Running Web Tests
 When content_shell is run for web tests with `--stable-release-mode` flag, test-only and experimental features (ones listed in [runtime_enabled_features.json5] with `status: "test"` or `status: "experimental"`) are turned off. The [virtual/stable] suite runs with the flag, which is one of the ways to ensure test coverage of production code path for these features.
 
 ## Generated Files
