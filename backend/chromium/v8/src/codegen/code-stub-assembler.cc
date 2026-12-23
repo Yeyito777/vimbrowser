@@ -9728,10 +9728,17 @@ TNode<String> CodeStubAssembler::Float64ToString(TNode<Float64T> input,
       LoadObjectField<Uint32T>(cache, offsetof(DoubleStringCache, capacity_));
   TNode<Word32T> mask = Int32Sub(cache_capacity, Int32Constant(1));
 
-  // Make a hash from the two 32-bit values of the double.
+  // Make a hash from the two 32-bit values of the double. This has to match
+  // DoubleStringCache::Hash().
   TNode<Int32T> low = Signed(Float64ExtractLowWord32(input));
   TNode<Int32T> high = Signed(Float64ExtractHighWord32(input));
-  TNode<Word32T> entry = Word32And(Word32Xor(low, high), mask);
+  TNode<Uint32T> product = Unsigned(
+      Int32Mul(Word32Xor(low, high),
+               Int32Constant(static_cast<int32_t>(
+                   DoubleStringCache::kHashMultiplier))));
+  TNode<Word32T> hash =
+      Word32Xor(product, Word32Shr(product, DoubleStringCache::kHashShift));
+  TNode<Word32T> entry = Word32And(hash, mask);
   TNode<IntPtrT> entry_offset = DoubleStringCacheEntryToOffset(entry);
 
   // Cache entry's value must not be the EmptySentinel.

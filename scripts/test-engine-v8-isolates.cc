@@ -492,6 +492,18 @@ void TestNumberStrings(v8::Isolate *engine) {
   Eval(context, "checkDoubles(3000)");
   Collect(isolate);
   Eval(context, "check(256, 20000); checkDoubles(3000)");
+  // Short decimals have regular binary fractions, but spread over the cache.
+  // Major GCs clear it.
+  Collect(isolate);
+  auto *factory = isolate->factory();
+  for (int n = 0; n < 1000; ++n)
+    factory->DoubleToString(n + 0.1, true);
+  CHECK_GT(factory->double_string_cache()->GetUsedEntriesCount(), 800);
+  // The builtin finds what the runtime cached. It would make a new string for a
+  // number it doesn't find.
+  Eval(context, "const text = n => '' + n; text(1.5)");
+  auto cached = factory->DoubleToString(2.7, true);
+  CHECK(*cached == *v8::Utils::OpenHandle(*Eval(context, "text(2.7)")));
   std::printf("Number strings survive growing their caches\n");
 }
 
