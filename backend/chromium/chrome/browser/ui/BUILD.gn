@@ -1018,7 +1018,6 @@ static_library("ui") {
     sources += [
       "browser_commands_mac.h",
       "browser_commands_mac.mm",
-      "cocoa/accelerator_utils_cocoa.mm",
       "cocoa/accelerators_cocoa.h",
       "cocoa/accelerators_cocoa.mm",
       "cocoa/browser_window_command_handler.h",
@@ -1058,11 +1057,7 @@ static_library("ui") {
       ]
     }
 
-    # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
-    allow_circular_includes_from += [ "//chrome/browser/apps/app_shim" ]
-
     deps += [
-      "//chrome/browser/apps/app_shim",
       "//chrome/browser/updater",
       "//chrome/updater:browser_sources",
       "//components/remote_cocoa/app_shim",
@@ -1495,18 +1490,6 @@ static_library("ui") {
         "views/desktop_capture/audio_capture_permission_checker.cc",
         "views/desktop_capture/desktop_media_delegated_source_list_view.cc",
         "views/desktop_capture/screen_capture_permission_checker.cc",
-      ]
-
-      # The macOS web app shim manager still shows the launch dialogs.
-      sources += [
-        "views/web_apps/file_handler_launch_dialog_view.cc",
-        "views/web_apps/file_handler_launch_dialog_view.h",
-        "views/web_apps/launch_app_user_choice_dialog_view.cc",
-        "views/web_apps/launch_app_user_choice_dialog_view.h",
-        "views/web_apps/protocol_handler_launch_dialog_view.cc",
-        "views/web_apps/protocol_handler_launch_dialog_view.h",
-        "web_applications/web_app_info_image_source.cc",
-        "web_applications/web_app_info_image_source.h",
       ]
     }
 

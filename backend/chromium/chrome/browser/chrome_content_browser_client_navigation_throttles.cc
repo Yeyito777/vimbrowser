@@ -74,10 +74,6 @@
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
 
-#if BUILDFLAG(IS_MAC)
-#include "chrome/browser/mac/auth_session_request.h"
-#endif  // BUILDFLAG(IS_MAC)
-
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_navigation_throttle.h"
 #endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
@@ -217,10 +213,6 @@ void CreateAndAddChromeThrottlesForNavigation(
       registry);
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
-
-#if BUILDFLAG(IS_MAC)
-  MaybeCreateAndAddAuthSessionNavigationThrottle(registry);
-#endif
 
   if (profile && profile->GetPrefs()) {
     security_interstitials::InsecureFormNavigationThrottle::MaybeCreateAndAdd(

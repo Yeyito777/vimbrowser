@@ -1703,18 +1703,6 @@ static_library("browser") {
     "policy/file_selection_dialogs_policy_handler.h",
   ]
 
-  # vimbrowser: only the macOS Profiles menu-bar menu and app shims list
-  # profiles through AvatarMenu; Linux has no profile switcher UI.
-  if (is_mac) {
-    sources += [
-      "profiles/avatar_menu.cc",
-      "profiles/avatar_menu.h",
-      "profiles/avatar_menu_observer.h",
-      "profiles/profile_list_desktop.cc",
-      "profiles/profile_list_desktop.h",
-    ]
-  }
-
   deps += [
     "//chrome/browser/default_browser",
     "//chrome/browser/shortcuts",
@@ -1849,8 +1837,6 @@ static_library("browser") {
       "global_keyboard_shortcuts_mac.mm",
       "icon_loader_mac.mm",
       "lifetime/application_lifetime_mac.mm",
-      "mac/auth_session_request.h",
-      "mac/auth_session_request.mm",
       "mac/code_sign_clone_manager.h",
       "mac/code_sign_clone_manager.mm",
       "mac/dock.h",
@@ -1870,8 +1856,6 @@ static_library("browser") {
       "mac/relauncher.h",
       "mac/relauncher.mm",
       "memory_details_mac.cc",
-      "notifications/mac/notification_utils.cc",
-      "notifications/mac/notification_utils.h",
       "platform_util_mac.mm",
       "process_singleton_mac.mm",
       "renderer_host/chrome_render_widget_host_view_mac_delegate.h",
@@ -1879,7 +1863,6 @@ static_library("browser") {
       "shell_integration_mac.mm",
     ]
     deps += [
-      "//chrome/browser/apps/app_shim",
       "//chrome/browser/renderer_host:history_swiper",
       "//chrome/browser/web_applications/os_integration/mac:web_app_shortcut_copier_lib",
       "//chrome/services/mac_notifications",
@@ -1901,9 +1884,6 @@ static_library("browser") {
       deps += [ "//third_party/crashpad/crashpad/client" ]
     }
 
-    # Any circular includes must depend on the target
-    # "browser_public_dependencies".
-    allow_circular_includes_from += [ "//chrome/browser/apps/app_shim" ]
     frameworks = [
       "Accelerate.framework",
       "AudioUnit.framework",

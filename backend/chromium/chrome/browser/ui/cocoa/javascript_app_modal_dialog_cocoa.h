@@ -14,8 +14,6 @@
 #include "components/remote_cocoa/common/alert.mojom.h"
 #include "mojo/public/cpp/bindings/remote.h"
 
-class PopunderPreventer;
-
 namespace javascript_dialogs {
 class AppModalDialogController;
 class AppModalDialogView;
@@ -64,7 +62,6 @@ class JavaScriptAppModalDialogCocoa
   raw_ptr<remote_cocoa::mojom::AlertBridge, DanglingUntriaged> alert_bridge_;
 
   std::unique_ptr<javascript_dialogs::AppModalDialogController> controller_;
-  std::unique_ptr<PopunderPreventer> popunder_preventer_;
 
   int num_buttons_ = 0;
   bool is_showing_ = false;

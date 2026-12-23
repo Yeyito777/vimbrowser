@@ -9,10 +9,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "chrome/browser/ui/blocked_content/popunder_preventer.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_list.h"
-#include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
 #include "components/javascript_dialogs/app_modal_dialog_controller.h"
 #include "components/javascript_dialogs/app_modal_dialog_manager.h"
@@ -47,7 +43,6 @@ JavaScriptAppModalDialogCocoa::CreateNativeJavaScriptDialog(
 JavaScriptAppModalDialogCocoa::JavaScriptAppModalDialogCocoa(
     javascript_dialogs::AppModalDialogController* controller)
     : controller_(controller),
-      popunder_preventer_(new PopunderPreventer(controller->web_contents())),
       weak_factory_(this) {}
 
 JavaScriptAppModalDialogCocoa::~JavaScriptAppModalDialogCocoa() {}
