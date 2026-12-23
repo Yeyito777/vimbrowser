@@ -9,7 +9,6 @@ import("//third_party/blink/renderer/bindings/module_manifest.gni")
 # independent verification of these projections.
 _root = "//third_party/blink/renderer/modules"
 static_idl_files_in_modules = blink_module_extra_idls
-static_idl_files_in_modules_for_testing = []
 
 # Multiple modules can contribute partial definitions to the same wrapper.
 _interfaces = [
@@ -77,11 +76,6 @@ foreach(_module, blink_module_manifest) {
   foreach(_idl, _idls) {
     static_idl_files_in_modules += [ "$_dir/$_idl.idl" ]
   }
-  if (defined(_module.test_idls)) {
-    foreach(_idl, _module.test_idls) {
-      static_idl_files_in_modules_for_testing += [ "$_dir/$_idl.idl" ]
-    }
-  }
 
   if (defined(_module.extra_interfaces)) {
     _interfaces += _module.extra_interfaces
@@ -143,31 +137,4 @@ generated_interface_extra_sources_in_modules = [
   "$_v8/init_idl_interfaces.h",
   "$_v8/properties_per_feature_installer.cc",
   "$_v8/properties_per_feature_installer.h",
-]
-
-# Internals and its test-only dictionaries and enumerations.
-_test_dictionaries = [
-  "create_virtual_sensor_options",
-  "fed_cm_title_and_subtitle",
-  "virtual_sensor_information",
-  "virtual_sensor_reading",
-]
-if (enable_compute_pressure) {
-  _test_dictionaries += [ "create_virtual_pressure_source_options" ]
-}
-generated_dictionary_sources_for_testing_in_modules =
-    process_file_template(_test_dictionaries, _pair)
-generated_enumeration_sources_for_testing_in_modules =
-    process_file_template([
-                            "virtual_sensor_type",
-                            "dialog_button",
-                          ],
-                          _pair)
-generated_interface_sources_for_testing_in_modules =
-    process_file_template([ "internals" ], _pair)
-generated_interface_extra_sources_for_testing_in_modules = [
-  "$_v8/init_idl_interfaces_for_testing.cc",
-  "$_v8/init_idl_interfaces_for_testing.h",
-  "$_v8/properties_per_feature_installer_for_testing.cc",
-  "$_v8/properties_per_feature_installer_for_testing.h",
 ]

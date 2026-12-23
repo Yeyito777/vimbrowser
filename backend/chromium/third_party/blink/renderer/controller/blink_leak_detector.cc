@@ -86,8 +86,6 @@ void BlinkLeakDetector::PerformLeakDetection(
     resource_fetcher->PrepareForLeakDetection();
   }
 
-  Page::PrepareForLeakDetection();
-
   // Bail out if any worker threads are still running at this point as
   // synchronous destruction is not supported. See https://crbug.com/1221158.
   if (WorkerThread::WorkerThreadCount() > 0) {

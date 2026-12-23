@@ -18,7 +18,6 @@ import("//ui/gl/features.gni")
 blink_module_manifest = [
   {
     name = "accessibility"
-    test_idls = [ "testing/internals_accessibility" ]
   },
   {
     name = "audio_output_devices"
@@ -233,7 +232,6 @@ blink_module_manifest = [
       "union_htmlformelement_passwordcredentialdata",
       "union_identityproviderfield_usvstring",
     ]
-    test_idls = [ "testing/internals_fed_cm" ]
   },
   {
     name = "crypto"
@@ -773,7 +771,6 @@ blink_module_manifest = [
       "union_mediastreamtrack_string",
       "union_mediastreamtrackaudiostats_mediastreamtrackvideostats",
     ]
-    test_idls = [ "testing/internals_media_stream" ]
   },
   {
     name = "media"
@@ -790,7 +787,6 @@ blink_module_manifest = [
       "connection_type",
       "effective_connection_type",
     ]
-    test_idls = [ "testing/internals_net_info" ]
   },
   {
     name = "notifications"
@@ -962,10 +958,6 @@ blink_module_manifest = [
       "rtc_session_description_callback",
     ]
     sync_iterators = [ "sync_iterator_rtc_stats_report" ]
-    test_idls = [
-      "testing/internals_rtc_certificate",
-      "testing/internals_rtc_peer_connection",
-    ]
   },
   {
     name = "permissions"
@@ -986,7 +978,6 @@ blink_module_manifest = [
       "worker_navigator_permissions",
     ]
     extra_enumerations = [ "permission_name" ]
-    test_idls = [ "testing/internals_permission" ]
   },
   {
     name = "picture_in_picture"
@@ -1071,12 +1062,6 @@ blink_module_manifest = [
       "spatial_sensor_options",
     ]
     extra_enumerations = [ "local_coordinate_system" ]
-    test_idls = [
-      "testing/create_virtual_sensor_options",
-      "testing/internals_sensor",
-      "testing/virtual_sensor_information",
-      "testing/virtual_sensor_reading",
-    ]
   },
   {
     name = "service_worker"
@@ -1124,7 +1109,6 @@ blink_module_manifest = [
       "union_routerrule_routerrulesequence",
       "union_routersource_routersourceenum",
     ]
-    test_idls = [ "testing/internals_service_worker" ]
   },
   {
     name = "srcobject"
@@ -1279,7 +1263,6 @@ blink_module_manifest = [
       "union_audiosinkinfo_string",
       "union_audiosinkoptions_string",
     ]
-    test_idls = [ "testing/internals_web_audio" ]
   },
   {
     name = "webcodecs"
@@ -1526,10 +1509,6 @@ if (enable_compute_pressure) {
       extra_enumerations = [
         "pressure_source",
         "pressure_state",
-      ]
-      test_idls = [
-        "testing/create_virtual_pressure_source_options",
-        "testing/internals_compute_pressure",
       ]
     },
   ]

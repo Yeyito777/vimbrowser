@@ -114,11 +114,3 @@ component("controller") {
     "//third_party/blink/renderer/bindings:validate_web_idl",
   ]
 }
-
-group("blink_unittests_data") {
-  data = [
-    "../core/testing/data/",
-    "../core/paint/test_data/",
-    "../core/animation/test_data/",
-  ]
-}
