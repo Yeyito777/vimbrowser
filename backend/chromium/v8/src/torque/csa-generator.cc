@@ -249,8 +249,7 @@ void CSAGenerator::EmitInstruction(const CallIntrinsicInstruction& instruction,
             ? std::string("void")
             : class_type->name();
 
-    out() << std::string("CodeStubAssembler(state_).GetClassMapConstant<") +
-                 class_name + ">";
+    out() << "ca_.GetClassMapConstant<" << class_name << ">";
   } else if (instruction.intrinsic->ExternalName() == "%FromConstexpr") {
     if (parameter_types.size() != 1 || !parameter_types[0]->IsConstexpr()) {
       ReportError(
@@ -314,6 +313,15 @@ void CSAGenerator::EmitInstruction(const CallIntrinsicInstruction& instruction,
   }
 }
 
+namespace {
+// The generated function's own assembler can be used for most extern macros.
+// The others need an instance of their class.
+std::string ExternAssembler(const ExternMacro* macro) {
+  const std::string& name = macro->external_assembler_name();
+  return name == "CodeStubAssembler" ? "ca_" : name + "(state_)";
+}
+}  // namespace
+
 void CSAGenerator::EmitInstruction(const CallCsaMacroInstruction& instruction,
                                    Stack<std::string>* stack) {
   TypeVector parameter_types =
@@ -349,7 +357,7 @@ void CSAGenerator::EmitInstruction(const CallCsaMacroInstruction& instruction,
     }
   }
   if (ExternMacro* extern_macro = ExternMacro::DynamicCast(instruction.macro)) {
-    out() << extern_macro->external_assembler_name() << "(state_).";
+    out() << ExternAssembler(extern_macro) << ".";
   } else {
     args.insert(args.begin(), "state_");
   }
@@ -418,7 +426,7 @@ void CSAGenerator::EmitInstruction(
     out() << ") = ";
   }
   if (ExternMacro* extern_macro = ExternMacro::DynamicCast(instruction.macro)) {
-    out() << extern_macro->external_assembler_name() << "(state_).";
+    out() << ExternAssembler(extern_macro) << ".";
   } else {
     args.insert(args.begin(), "state_");
   }
@@ -529,10 +537,10 @@ void CSAGenerator::EmitInstruction(const CallBuiltinInstruction& instruction,
       LowerType(instruction.builtin->signature().return_type);
   if (instruction.is_tailcall) {
     if (instruction.builtin->IsJavaScript()) {
-      out() << "   CodeStubAssembler(state_).TailCallJSBuiltin(Builtin::k"
+      out() << "   ca_.TailCallJSBuiltin(Builtin::k"
             << instruction.builtin->ExternalName();
     } else {
-      out() << "   CodeStubAssembler(state_).TailCallBuiltin(Builtin::k"
+      out() << "   ca_.TailCallBuiltin(Builtin::k"
             << instruction.builtin->ExternalName();
     }
     if (!instruction.builtin->signature().HasContextParameter()) {
@@ -640,7 +648,7 @@ void CSAGenerator::EmitInstruction(
   decls() << "  TNode<" << generated_type << "> " << stack->Top() << ";\n";
   out() << stack->Top() << " = ";
   if (generated_type != "Object") out() << "TORQUE_CAST(";
-  out() << "CodeStubAssembler(state_).CallBuiltinPointer(Builtins::"
+  out() << "ca_.CallBuiltinPointer(Builtins::"
            "CallInterfaceDescriptorFor("
            "ExampleBuiltinForTorqueFunctionPointerType("
         << instruction.type->function_pointer_type_id() << ")), " << function;
@@ -723,7 +731,7 @@ void CSAGenerator::EmitInstruction(const CallRuntimeInstruction& instruction,
     ReportError("runtime function must have at most one result");
   }
   if (instruction.is_tailcall) {
-    out() << "    CodeStubAssembler(state_).TailCallRuntime(Runtime::k"
+    out() << "    ca_.TailCallRuntime(Runtime::k"
           << instruction.runtime_function->ExternalName() << ", ";
     PrintCommaSeparatedList(out(), arguments);
     out() << ");\n";
@@ -742,7 +750,7 @@ void CSAGenerator::EmitInstruction(const CallRuntimeInstruction& instruction,
       stack->Push(result_name);
       out() << "    " << result_name << " = ";
       if (generated_type != "Object") out() << "TORQUE_CAST(";
-      out() << "CodeStubAssembler(state_).CallRuntime(Runtime::k"
+      out() << "ca_.CallRuntime(Runtime::k"
             << instruction.runtime_function->ExternalName() << ", ";
       PrintCommaSeparatedList(out(), arguments);
       out() << ")";
@@ -750,12 +758,12 @@ void CSAGenerator::EmitInstruction(const CallRuntimeInstruction& instruction,
       out() << "; \n";
     } else {
       DCHECK_EQ(0, result_types.size());
-      out() << "    CodeStubAssembler(state_).CallRuntime(Runtime::k"
+      out() << "    ca_.CallRuntime(Runtime::k"
             << instruction.runtime_function->ExternalName() << ", ";
       PrintCommaSeparatedList(out(), arguments);
       out() << ");\n";
       if (return_type == TypeOracle::GetNeverType()) {
-        out() << "    CodeStubAssembler(state_).Unreachable();\n";
+        out() << "    ca_.Unreachable();\n";
       } else {
         DCHECK(return_type == TypeOracle::GetVoidType());
       }
@@ -856,7 +864,7 @@ void CSAGenerator::EmitInstruction(const ReturnInstruction& instruction,
   if (*linkage_ == Builtin::kVarArgsJavaScript) {
     out() << "    " << ARGUMENTS_VARIABLE_STRING << ".PopAndReturn(";
   } else {
-    out() << "    CodeStubAssembler(state_).Return(";
+    out() << "    ca_.Return(";
   }
   std::vector<std::string> values = stack->PopMany(instruction.count);
   PrintCommaSeparatedList(out(), values);
@@ -865,8 +873,8 @@ void CSAGenerator::EmitInstruction(const ReturnInstruction& instruction,
 
 void CSAGenerator::EmitInstruction(const PrintErrorInstruction& instruction,
                                    Stack<std::string>* stack) {
-  out() << "    CodeStubAssembler(state_).PrintErr("
-        << StringLiteralQuote(instruction.message) << ");\n";
+  out() << "    ca_.PrintErr(" << StringLiteralQuote(instruction.message)
+        << ");\n";
 }
 
 void CSAGenerator::EmitInstruction(const AbortInstruction& instruction,
@@ -874,11 +882,11 @@ void CSAGenerator::EmitInstruction(const AbortInstruction& instruction,
   switch (instruction.kind) {
     case AbortInstruction::Kind::kUnreachable:
       DCHECK(instruction.message.empty());
-      out() << "    CodeStubAssembler(state_).Unreachable();\n";
+      out() << "    ca_.Unreachable();\n";
       break;
     case AbortInstruction::Kind::kDebugBreak:
       DCHECK(instruction.message.empty());
-      out() << "    CodeStubAssembler(state_).DebugBreak();\n";
+      out() << "    ca_.DebugBreak();\n";
       break;
     case AbortInstruction::Kind::kAssertionFailure: {
       std::string file = StringLiteralQuote(
@@ -887,7 +895,7 @@ void CSAGenerator::EmitInstruction(const AbortInstruction& instruction,
       out() << "      auto pos_stack = ca_.GetMacroSourcePositionStack();\n";
       out() << "      pos_stack.push_back({" << file << ", "
             << instruction.pos.start.line + 1 << "});\n";
-      out() << "      CodeStubAssembler(state_).FailAssert("
+      out() << "      ca_.FailAssert("
             << StringLiteralQuote(instruction.message) << ", pos_stack);\n";
       out() << "    }\n";
       break;
@@ -920,8 +928,7 @@ void CSAGenerator::EmitInstruction(const LoadReferenceInstruction& instruction,
 
   decls() << "  " << instruction.type->GetGeneratedTypeName() << " "
           << result_name << ";\n";
-  out() << "    " << result_name
-        << " = CodeStubAssembler(state_).LoadReference<"
+  out() << "    " << result_name << " = ca_.LoadReference<"
         << instruction.type->GetGeneratedTNodeTypeName()
         << ">(CodeStubAssembler::Reference{" << object << ", " << offset
         << "});\n";
@@ -937,7 +944,7 @@ void CSAGenerator::EmitInstruction(const StoreReferenceInstruction& instruction,
   std::string offset = stack->Pop();
   std::string object = stack->Pop();
 
-  out() << "    CodeStubAssembler(state_).StoreReference<"
+  out() << "    ca_.StoreReference<"
         << instruction.type->GetGeneratedTNodeTypeName()
         << ">(CodeStubAssembler::"
            "Reference{"
@@ -997,8 +1004,7 @@ void CSAGenerator::EmitInstruction(const LoadBitFieldInstruction& instruction,
   }
 
   out() << "    " << result_name << " = ca_.UncheckedCast<"
-        << field_type->GetGeneratedTNodeTypeName()
-        << ">(CodeStubAssembler(state_)." << decoder << "<"
+        << field_type->GetGeneratedTNodeTypeName() << ">(ca_." << decoder << "<"
         << GetBitFieldSpecialization(struct_type, instruction.bit_field)
         << ">(ca_.UncheckedCast<" << struct_word_type << ">("
         << bit_field_struct << ")));\n";
@@ -1040,7 +1046,7 @@ void CSAGenerator::EmitInstruction(const StoreBitFieldInstruction& instruction,
   }
 
   std::string result_expression =
-      "CodeStubAssembler(state_)." + encoder + "<" +
+      "ca_." + encoder + "<" +
       GetBitFieldSpecialization(struct_type, instruction.bit_field) +
       ">(ca_.UncheckedCast<" + struct_word_type + ">(" + bit_field_struct +
       "), ca_.UncheckedCast<" + field_word_type + ">(" + value + ")" +
