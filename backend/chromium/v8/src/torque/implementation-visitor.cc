@@ -92,13 +92,7 @@ void ImplementationVisitor::BeginGeneratedFiles() {
     {
       cpp::File& file = streams.csa_cc;
 
-      for (const CppInclude& include : GlobalContext::CppIncludes()) {
-        if (include.csa_selected()) {
-          file << "#include " << StringLiteralQuote(include.include_path)
-               << "\n";
-        }
-      }
-      file << "#include \"src/codegen/code-stub-assembler-inl.h\"\n";
+      file << "#include \"torque-generated/csa-includes.h\"\n";
 
       file << "// Required Builtins:\n";
       file << "#include \"torque-generated/" +
@@ -240,7 +234,7 @@ void ImplementationVisitor::Visit(NamespaceConstant* decl) {
   f.PrintDeclaration(csa_headerfile());
 
   f.PrintDefinition(csa_ccfile(), [&](std::ostream& stream) {
-    stream << "  compiler::CodeAssembler ca_(state_);\n";
+    stream << "  CodeStubAssembler ca_(state_);\n";
 
     DCHECK(!signature.return_type->IsVoidOrNever());
 
@@ -441,7 +435,7 @@ void ImplementationVisitor::VisitMacroCommon(Macro* macro) {
     // generate C++ code that can allocate, then it should be handlified.
     csa_ccfile() << "  DisallowGarbageCollection no_gc;\n";
   } else if (output_type_ == OutputType::kCSA) {
-    csa_ccfile() << "  compiler::CodeAssembler ca_(state_);\n";
+    csa_ccfile() << "  CodeStubAssembler ca_(state_);\n";
     csa_ccfile()
         << "  compiler::CodeAssembler::SourcePositionScope pos_scope(&ca_);\n";
   }
@@ -609,8 +603,9 @@ void ImplementationVisitor::Visit(Builtin* builtin) {
   const std::string& name = builtin->ExternalName();
   const Signature& signature = builtin->signature();
   csa_ccfile() << "TF_BUILTIN(" << name << ", CodeStubAssembler) {\n"
-               << "  compiler::CodeAssemblerState* state_ = state();"
-               << "  compiler::CodeAssembler ca_(state());\n";
+               << "  compiler::CodeAssemblerState* state_ = state();\n"
+               << "  USE(state_);\n"
+               << "  CodeStubAssembler& ca_ = *this;\n";
 
   Stack<const Type*> parameter_types;
   Stack<std::string> parameters;
@@ -761,10 +756,10 @@ void ImplementationVisitor::Visit(Builtin* builtin) {
     DCHECK(signature.parameter_types.types[0] ==
                TypeOracle::GetNativeContextType() ||
            signature.parameter_types.types[0] == TypeOracle::GetContextType());
-    csa_ccfile() << "  CodeStubAssembler(state_).CallRuntime("
+    csa_ccfile() << "  ca_.CallRuntime("
                  << "Runtime::kIncrementUseCounter, parameter0, "
-                 << "CodeStubAssembler(state_).SmiConstant("
-                 << *builtin->use_counter_name() << "));\n";
+                 << "ca_.SmiConstant(" << *builtin->use_counter_name()
+                 << "));\n";
   }
 
   assembler_ = CfgAssembler(parameter_types);
@@ -5485,14 +5480,7 @@ void ImplementationVisitor::GenerateEnumVerifiers(
   std::string file_name = "enum-verifiers";
   std::stringstream cc_contents;
   {
-    cc_contents << "#include \"src/compiler/code-assembler.h\"\n";
-    for (const CppInclude& include : GlobalContext::CppIncludes()) {
-      if (include.csa_selected()) {
-        cc_contents << "#include " << StringLiteralQuote(include.include_path)
-                    << "\n";
-      }
-    }
-    cc_contents << "\n";
+    cc_contents << "#include \"torque-generated/csa-includes.h\"\n\n";
 
     NamespaceScope cc_namespaces(cc_contents, {"v8", "internal", ""});
 
@@ -5537,12 +5525,7 @@ void ImplementationVisitor::GenerateExportedMacrosAssembler(
     h_contents << "#include \"src/execution/frames.h\"\n";
     h_contents << "#include \"torque-generated/csa-types.h\"\n";
 
-    for (const CppInclude& include : GlobalContext::CppIncludes()) {
-      if (include.csa_selected()) {
-        cc_contents << "#include " << StringLiteralQuote(include.include_path)
-                    << "\n";
-      }
-    }
+    cc_contents << "#include \"torque-generated/csa-includes.h\"\n";
     cc_contents << "#include \"torque-generated/" << file_name << ".h\"\n";
 
     for (SourceId file : SourceFileMap::AllSources()) {
@@ -5608,6 +5591,25 @@ void CollectAllFields(const std::string& path, const Field& field,
 }
 
 }  // namespace
+
+// All generated CSA files need these headers. Having them in one lets a build
+// precompile them.
+void ImplementationVisitor::GenerateCSAIncludes(
+    const std::string& output_directory) {
+  std::string file_name = "csa-includes.h";
+  std::stringstream h_contents;
+  {
+    IncludeGuardScope include_guard(h_contents, file_name);
+    for (const CppInclude& include : GlobalContext::CppIncludes()) {
+      if (include.csa_selected()) {
+        h_contents << "#include " << StringLiteralQuote(include.include_path)
+                   << "\n";
+      }
+    }
+    h_contents << "#include \"src/codegen/code-stub-assembler-inl.h\"\n";
+  }
+  WriteFile(output_directory + "/" + file_name, h_contents.str());
+}
 
 void ImplementationVisitor::GenerateCSATypes(
     const std::string& output_directory) {

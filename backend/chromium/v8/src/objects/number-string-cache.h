@@ -160,6 +160,14 @@ V8_OBJECT class DoubleStringCache : public HeapObjectLayout {
  private:
   friend class CodeStubAssembler;
 
+  // The binary fractions of numbers with few decimals repeat a short pattern or
+  // end in zeros, so that their low bits are nearly the same for all of them.
+  // Multiplying moves the bits which differ up, and the shift brings them down
+  // to the index. CodeStubAssembler::Float64ToString() has a copy of the hash.
+  static constexpr uint32_t kHashMultiplier = 0x9E3779B1;
+  static constexpr int kHashShift = 16;
+  static inline uint32_t Hash(uint64_t number_bits);
+
   static inline InternalIndex GetEntryFor(uint64_t number_bits,
                                           uint32_t capacity);
 

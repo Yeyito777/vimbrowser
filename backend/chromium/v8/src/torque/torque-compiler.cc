@@ -116,6 +116,7 @@ void CompileCurrentAst(TorqueCompilerOptions options) {
   implementation_visitor.GenerateBodyDescriptors(output_directory);
   implementation_visitor.GenerateExportedMacrosAssembler(output_directory);
   implementation_visitor.GenerateCSATypes(output_directory);
+  implementation_visitor.GenerateCSAIncludes(output_directory);
 
   implementation_visitor.EndGeneratedFiles();
   implementation_visitor.EndDebugMacrosFile();

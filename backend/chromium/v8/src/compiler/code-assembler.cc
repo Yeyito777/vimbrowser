@@ -2020,18 +2020,30 @@ void CodeAssemblerLabel::UpdateVariablesAfterBind() {
   bound_ = true;
 }
 
-void CodeAssemblerParameterizedLabelBase::AddInputs(std::vector<Node*> inputs) {
+CodeAssemblerParameterizedLabelBase::CodeAssemblerParameterizedLabelBase(
+    CodeAssembler* assembler, size_t arity, CodeAssemblerLabel::Type type)
+    : state_(assembler->state()),
+      phi_inputs_(arity),
+      plain_label_(assembler, type) {}
+
+CodeAssemblerParameterizedLabelBase::~CodeAssemblerParameterizedLabelBase() =
+    default;
+
+void CodeAssemblerParameterizedLabelBase::AddInputs(
+    std::initializer_list<Node*> inputs) {
+  Node* const* input = inputs.begin();
   if (!phi_nodes_.empty()) {
     DCHECK_EQ(inputs.size(), phi_nodes_.size());
-    for (size_t i = 0; i < inputs.size(); ++i) {
+    for (Node* phi : phi_nodes_) {
+      Node* value = *input++;
       // We use {nullptr} as a sentinel for an uninitialized value.
-      if (phi_nodes_[i] == nullptr) continue;
-      state_->raw_assembler_->AppendPhiInput(phi_nodes_[i], inputs[i]);
+      if (phi == nullptr) continue;
+      state_->raw_assembler_->AppendPhiInput(phi, value);
     }
   } else {
     DCHECK_EQ(inputs.size(), phi_inputs_.size());
-    for (size_t i = 0; i < inputs.size(); ++i) {
-      phi_inputs_[i].push_back(inputs[i]);
+    for (std::vector<Node*>& phi_inputs : phi_inputs_) {
+      phi_inputs.push_back(*input++);
     }
   }
 }
@@ -2047,16 +2059,17 @@ Node* CodeAssemblerParameterizedLabelBase::CreatePhi(
                                      &inputs.front());
 }
 
-const std::vector<Node*>& CodeAssemblerParameterizedLabelBase::CreatePhis(
-    std::vector<MachineRepresentation> representations) {
+Node* const* CodeAssemblerParameterizedLabelBase::CreatePhis(
+    std::initializer_list<MachineRepresentation> representations) {
   DCHECK(is_used());
   DCHECK(phi_nodes_.empty());
   phi_nodes_.reserve(phi_inputs_.size());
   DCHECK_EQ(representations.size(), phi_inputs_.size());
-  for (size_t i = 0; i < phi_inputs_.size(); ++i) {
-    phi_nodes_.push_back(CreatePhi(representations[i], phi_inputs_[i]));
+  const MachineRepresentation* representation = representations.begin();
+  for (const std::vector<Node*>& phi_inputs : phi_inputs_) {
+    phi_nodes_.push_back(CreatePhi(*representation++, phi_inputs));
   }
-  return phi_nodes_;
+  return phi_nodes_.data();
 }
 
 void CodeAssemblerState::PushExceptionHandler(

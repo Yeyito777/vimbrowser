@@ -9624,6 +9624,23 @@ TNode<String> CodeStubAssembler::NumberToString(TNode<Number> input,
 }
 // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
 
+TNode<String> CodeStubAssembler::SmiToString(TNode<Smi> input) {
+  TVARIABLE(String, result);
+  Label runtime(this, Label::kDeferred), done(this, &result);
+
+  result = SmiToString(input, &runtime);
+  Goto(&done);
+
+  BIND(&runtime);
+  {
+    result = CAST(
+        CallRuntime(Runtime::kNumberToStringSlow, NoContextConstant(), input));
+    Goto(&done);
+  }
+  BIND(&done);
+  return result.value();
+}
+
 TNode<String> CodeStubAssembler::SmiToString(TNode<Smi> smi_input,
                                              Label* bailout) {
   Comment("SmiToString");
@@ -9670,22 +9687,15 @@ TNode<String> CodeStubAssembler::SmiToString(TNode<Smi> smi_input,
     IncrementCounter(counters->number_string_cache_smi_misses(), 1);
     Label store_to_cache(this);
 
-    if (bailout) {
-      // Bailout when the cache can still grow and the entry is occupied. The
-      // runtime counts these conflicts.
-      const uint32_t full_cache_length =
-          SmiStringCache::FullCapacity() * SmiStringCache::kEntrySize;
-      GotoIf(Uint32GreaterThanOrEqual(cache_length,
-                                      Uint32Constant(full_cache_length)),
-             &store_to_cache);
-
-      GotoIf(TaggedEqual(smi_key, SmiConstant(SmiStringCache::kEmptySentinel)),
-             &store_to_cache);
-      Goto(bailout);
-
-    } else {
-      Goto(&store_to_cache);
-    }
+    // Bailout when the cache can still grow and the entry is occupied. The
+    // runtime counts these conflicts.
+    const uint32_t full_cache_length =
+        SmiStringCache::FullCapacity() * SmiStringCache::kEntrySize;
+    GotoIf(Uint32GreaterThanOrEqual(cache_length,
+                                    Uint32Constant(full_cache_length)),
+           &store_to_cache);
+    Branch(TaggedEqual(smi_key, SmiConstant(SmiStringCache::kEmptySentinel)),
+           &store_to_cache, bailout);
 
     BIND(&store_to_cache);
     {
@@ -9728,10 +9738,17 @@ TNode<String> CodeStubAssembler::Float64ToString(TNode<Float64T> input,
       LoadObjectField<Uint32T>(cache, offsetof(DoubleStringCache, capacity_));
   TNode<Word32T> mask = Int32Sub(cache_capacity, Int32Constant(1));
 
-  // Make a hash from the two 32-bit values of the double.
+  // Make a hash from the two 32-bit values of the double. This has to match
+  // DoubleStringCache::Hash().
   TNode<Int32T> low = Signed(Float64ExtractLowWord32(input));
   TNode<Int32T> high = Signed(Float64ExtractHighWord32(input));
-  TNode<Word32T> entry = Word32And(Word32Xor(low, high), mask);
+  TNode<Uint32T> product = Unsigned(
+      Int32Mul(Word32Xor(low, high),
+               Int32Constant(static_cast<int32_t>(
+                   DoubleStringCache::kHashMultiplier))));
+  TNode<Word32T> hash =
+      Word32Xor(product, Word32Shr(product, DoubleStringCache::kHashShift));
+  TNode<Word32T> entry = Word32And(hash, mask);
   TNode<IntPtrT> entry_offset = DoubleStringCacheEntryToOffset(entry);
 
   // Cache entry's value must not be the EmptySentinel.

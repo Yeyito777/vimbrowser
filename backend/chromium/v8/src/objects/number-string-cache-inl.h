@@ -156,12 +156,18 @@ uint32_t DoubleStringCache::FullCapacity() {
 }
 
 // static
+uint32_t DoubleStringCache::Hash(uint64_t number_bits) {
+  const uint32_t product = (static_cast<uint32_t>(number_bits) ^
+                            static_cast<uint32_t>(number_bits >> 32)) *
+                           kHashMultiplier;
+  return product ^ (product >> kHashShift);
+}
+
+// static
 InternalIndex DoubleStringCache::GetEntryFor(uint64_t number_bits,
                                              uint32_t capacity) {
-  uint32_t hash = static_cast<uint32_t>(number_bits) ^
-                  static_cast<uint32_t>(number_bits >> 32);
   uint32_t mask = capacity - 1;
-  return InternalIndex{hash & mask};
+  return InternalIndex{Hash(number_bits) & mask};
 }
 
 InternalIndex DoubleStringCache::GetEntryFor(uint64_t number_bits) const {

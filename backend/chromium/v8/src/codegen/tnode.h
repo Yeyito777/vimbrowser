@@ -403,7 +403,8 @@ class TNode {
     LazyTemplateChecks();
   }
 
-  TNode(const TNode& other) V8_NOEXCEPT : node_(other.node_) {}
+  // Being trivial, this lets nodes be passed and returned in registers.
+  TNode(const TNode& other) = default;
   TNode() : node_(nullptr) {}
 
   TNode operator=(TNode other) {

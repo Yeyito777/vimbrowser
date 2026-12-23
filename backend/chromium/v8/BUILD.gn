@@ -2401,6 +2401,7 @@ template("run_torque") {
       "$destination_folder/class-forward-declarations.h",
       "$destination_folder/class-verifiers.cc",
       "$destination_folder/class-verifiers.h",
+      "$destination_folder/csa-includes.h",
       "$destination_folder/csa-types.h",
       "$destination_folder/debug-macros.cc",
       "$destination_folder/debug-macros.h",
@@ -2527,9 +2528,19 @@ foreach(file, torque_files) {
   }
 }
 
+# Instantiate the templates used by a prefix header along with it, rather than
+# again in every source which uses the prefix.
+config("prefix_header") {
+  visibility = [ ":*" ]  # Only targets in this file can depend on this.
+
+  if (vimbrowser_use_engine_pch) {
+    cflags_cc = [ "-fpch-instantiate-templates" ]
+  }
+}
+
 v8_cluster_source_set("torque_generated_initializers") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/codegen/code-stub-assembler.h"
+    precompiled_source = "$target_gen_dir/torque-generated/csa-includes.h"
   }
 
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
@@ -2556,6 +2567,7 @@ v8_cluster_source_set("torque_generated_initializers") {
   ]
 
   sources = torque_csa_cc_files + [
+              "$target_gen_dir/torque-generated/csa-includes.h",
               "$target_gen_dir/torque-generated/csa-types.h",
               "$target_gen_dir/torque-generated/enum-verifiers.cc",
               "$target_gen_dir/torque-generated/exported-macros-assembler.cc",
@@ -2572,7 +2584,10 @@ v8_cluster_source_set("torque_generated_initializers") {
     exclude_from_cluster = torque_tsa_cc_files
   }
 
-  configs = [ ":internal_config" ]
+  configs = [
+    ":internal_config",
+    ":prefix_header",
+  ]
 
   if (v8_symbol_level > 1) {
     # Symbols cause huge compile time on some bigger torque files, see
@@ -3192,6 +3207,10 @@ v8_source_set("v8_snapshot") {
 }
 
 v8_cluster_source_set("v8_initializers") {
+  if (vimbrowser_use_engine_pch) {
+    precompiled_source = "//v8/src/codegen/code-stub-assembler-inl.h"
+  }
+
   visibility = [
     ":*",
     "test/cctest:*",
@@ -3371,7 +3390,10 @@ v8_cluster_source_set("v8_initializers") {
     sources -= [ "src/builtins/builtins-intl-gen.cc" ]
   }
 
-  configs = [ ":internal_config" ]
+  configs = [
+    ":internal_config",
+    ":prefix_header",
+  ]
 }
 
 v8_source_set("v8_init") {
@@ -3888,6 +3910,7 @@ v8_header_set("v8_internal_headers") {
     "src/compiler/turboshaft/opmasks.h",
     "src/compiler/turboshaft/phase.h",
     "src/compiler/turboshaft/pipelines.h",
+    "src/compiler/turboshaft/prefix.h",
     "src/compiler/turboshaft/pretenuring-propagation-reducer.h",
     "src/compiler/turboshaft/reducer-traits.h",
     "src/compiler/turboshaft/register-allocation-phase.h",
@@ -5644,7 +5667,7 @@ v8_cluster_source_set("v8_compiler_for_mksnapshot_source_set") {
 # The src/compiler files with default behavior.
 v8_cluster_source_set("v8_compiler") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/compiler/turboshaft/graph.h"
+    precompiled_source = "//v8/src/compiler/turboshaft/prefix.h"
   }
 
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
@@ -5677,7 +5700,10 @@ v8_cluster_source_set("v8_compiler") {
     ":v8_shared_internal_headers",
   ]
 
-  configs = [ ":internal_config" ]
+  configs = [
+    ":internal_config",
+    ":prefix_header",
+  ]
 }
 
 group("v8_compiler_for_mksnapshot") {
@@ -5708,7 +5734,7 @@ group("v8_tracing") {
 
 v8_cluster_source_set("v8_base_without_compiler") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/execution/isolate.h"
+    precompiled_source = "//v8/src/objects/objects-inl.h"
   }
 
   # Only targets in this file and gcmole can depend on this.
@@ -6676,6 +6702,7 @@ v8_cluster_source_set("v8_base_without_compiler") {
   configs = [
     ":internal_config",
     ":cppgc_base_config",
+    ":prefix_header",
   ]
 
   deps = [
