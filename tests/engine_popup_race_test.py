@@ -8,6 +8,7 @@ import argparse
 import itertools
 import json
 import threading
+import time
 import urllib.request
 
 import websocket
@@ -149,31 +150,33 @@ def close_from_shell(browser, pages, origin, rounds):
 
 
 def close_picture_in_picture(browser, pages, origin, rounds):
-    """Close the opener before or after its PiP window appears, then the window.
-
-    Chrome closes a PiP window with its opener. This engine never has, so a
-    window that outlives the opener is closed here, without an opener to notify.
-    """
+    """A PiP window lives exactly as long as the page that opened it."""
     home = origin + "/source"
+    home_tab = tab(browser, home)
     with native_windows(browser) as windows:
         initial = windows()
-        for n in range(rounds):
-            opener = f"{origin}/pip-{n}"
+        for n, end in itertools.product(range(rounds), ("race", "close", "navigate")):
+            why = f"PiP opener, {end}, round {n}"
+            opener, after = f"{origin}/pip-{end}-{n}", f"{origin}/after-{n}"
             opener_tab, session = open_opener(browser, pages, opener)
             browser.ipc("tab-focus", opener_tab)
             until(lambda: browser.js(opener_tab, "document.visibilityState") == "visible",
                   "foreground PiP opener")
             pages.click(session, "documentPictureInPicture.requestWindow()")
-            if n % 2:
-                until(lambda: windows() - initial, "PiP window")
+            if end != "race":
+                until(lambda: len(windows() - initial) == 1, f"window: {why}")
+                # Neither a same-document navigation nor another tab ends it.
+                browser.js(opener_tab, "history.pushState(0, '', '#same'); true")
+                browser.ipc("tab-focus", home_tab)
+                time.sleep(0.3)
+                assert len(windows() - initial) == 1, why
+                assert browser.js(opener_tab, "!!documentPictureInPicture.window"), why
+            if end == "navigate":
+                browser.ipc("open", opener_tab, after)
+                expect(browser, pages, [home, after], why)
             browser.ipc("tab-close", opener_tab)
-            until(lambda: not tab(browser, opener), f"PiP opener closed, round {n}")
-            targets = pages.call("Target.getTargets")["targetInfos"]
-            for target in targets:
-                if target["type"] == "page" and target["url"] not in (home, opener):
-                    pages.send("Target.closeTarget", targetId=target["targetId"])
-            expect(browser, pages, [home], f"PiP closed, round {n}")
-            until(lambda: windows() == initial, "PiP native window closed")
+            expect(browser, pages, [home], why)
+            until(lambda: windows() == initial, f"native window: {why}")
 
 
 def close_window_while_opening(binary, features):

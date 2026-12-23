@@ -418,6 +418,7 @@ class CefBrowserHostBase final : public CefBrowserHost,
       content::RenderWidgetHost* render_widget_host) override;
   void OnFocusChangedInPage(
       const content::FocusedNodeDetails& details) override;
+  void PrimaryPageChanged(content::Page& page) override;
   void WebContentsDestroyed() override;
 
   // Returns the frame object matching the specified |host| or nullptr if no
@@ -608,6 +609,9 @@ class CefBrowserHostBase final : public CefBrowserHost,
   void SetHasDocument(bool has_document);
   void SetFocusedFrame(CefRefPtr<CefFrameHostImpl> frame);
 
+  // Close the document picture-in-picture windows of the current page.
+  void ClosePictureInPicture();
+
   // Apply |auto_resize_| to the current view.
   void ConfigureAutoResize();
 
@@ -690,6 +694,10 @@ class CefBrowserHostBase final : public CefBrowserHost,
   std::unique_ptr<CefDevToolsWindowRunner> devtools_window_runner_;
 
   std::unique_ptr<CefMediaStreamRegistrar> media_stream_registrar_;
+
+  // Browsers opened by the current page as document picture-in-picture. They
+  // don't outlive the page. An id may belong to a browser that has closed.
+  std::vector<int> picture_in_picture_ids_;
 
   // Auto-resize constraints. Set if auto-resize is enabled.
   struct AutoResizeConstraints {
