@@ -157,7 +157,8 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
   };
 
   // Observer to receive notification of CEF context or associated browser
-  // destruction. Only one of the *Destroyed() methods will be called.
+  // destruction. Keepalive requests outlive the browser, so the context is
+  // observed once the browser is gone.
   class DestructionObserver : public CefBrowserHostBase::Observer,
                               public CefContext::Observer {
    public:
@@ -201,26 +202,28 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     void OnBrowserDestroyed(CefBrowserHostBase* browser) override {
       CEF_REQUIRE_UIT();
       browser->RemoveObserver(this);
-      registered_ = false;
       browser_info_ = nullptr;
-      NotifyOnDestroyed();
+      if (!CONTEXT_STATE_VALID()) {
+        registered_ = false;
+        Notify(&InterceptedRequestHandlerWrapper::OnDestroyed);
+        return;
+      }
+      CefContext::Get()->AddObserver(this);
+      Notify(&InterceptedRequestHandlerWrapper::OnBrowserDestroyed);
     }
 
     void OnContextDestroyed() override {
       CEF_REQUIRE_UIT();
       CefContext::Get()->RemoveObserver(this);
       registered_ = false;
-      NotifyOnDestroyed();
+      Notify(&InterceptedRequestHandlerWrapper::OnDestroyed);
     }
 
    private:
-    void NotifyOnDestroyed() {
+    void Notify(void (InterceptedRequestHandlerWrapper::*method)()) {
       if (wrapper_.MaybeValid()) {
         // This will be a no-op if the WeakPtr is invalid.
-        CEF_POST_TASK(
-            CEF_IOT,
-            base::BindOnce(&InterceptedRequestHandlerWrapper::OnDestroyed,
-                           wrapper_));
+        CEF_POST_TASK(CEF_IOT, base::BindOnce(method, wrapper_));
       }
     }
 
@@ -275,7 +278,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
           std::make_unique<DestructionObserver>(browser.get());
 
       if (browser) {
-        // These references will be released in OnDestroyed().
+        // These references will be released when the browser is destroyed.
         browser_ = browser;
         frame_ = frame;
       }
@@ -380,14 +383,17 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 
    private:
     void SetInitialized(std::unique_ptr<InitState> init_state) {
-      base::AutoLock lock_scope(lock_);
-      // May be nullptr if the InterceptedRequestHandlerWrapper has already
-      // been deleted.
-      if (!wrapper_) {
-        return;
+      InterceptedRequestHandlerWrapper* wrapper;
+      {
+        base::AutoLock lock_scope(lock_);
+        wrapper = wrapper_;
+        wrapper_ = nullptr;
       }
-      wrapper_->SetInitialized(std::move(init_state));
-      wrapper_ = nullptr;
+      // May be nullptr if the InterceptedRequestHandlerWrapper has already
+      // been deleted. This call may also delete it, and so call Disconnect().
+      if (wrapper) {
+        wrapper->SetInitialized(std::move(init_state));
+      }
     }
 
     base::Lock lock_;
@@ -406,8 +412,9 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
   ~InterceptedRequestHandlerWrapper() override {
     CEF_REQUIRE_IOT();
 
-    // There should be no in-progress requests during destruction.
-    DCHECK(request_map_.empty());
+    // There should be no in-progress requests during destruction, other than
+    // keepalive requests whose BrowserContext went away after their browser.
+    DCHECK(request_map_.empty() || browser_destroyed_);
 
     // Don't continue with initialization if we get deleted before
     // SetInitialized is called asynchronously.
@@ -423,13 +430,12 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 
     // Check that the CEF context or associated browser was not destroyed
     // between the calls to Initialize and SetInitialized, in which case
-    // we won't get an OnDestroyed callback from DestructionObserver.
-    if (init_state_->browser_) {
-      if (!init_state_->browser_->browser_info()->browser()) {
-        OnDestroyed();
-        return;
-      }
-    } else if (!CONTEXT_STATE_VALID()) {
+    // we won't get a callback from DestructionObserver.
+    const bool browser_destroyed =
+        init_state_->browser_ &&
+        !init_state_->browser_->browser_info()->browser();
+    if ((browser_destroyed || !init_state_->browser_) &&
+        !CONTEXT_STATE_VALID()) {
       OnDestroyed();
       return;
     }
@@ -437,13 +443,16 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     init_state_->initialized_ = true;
     init_state_->destruction_observer_->SetWrapper(
         weak_ptr_factory_.GetWeakPtr());
+    if (browser_destroyed) {
+      OnBrowserDestroyed();
+    }
 
-    // Continue any pending requests.
-    if (!pending_requests_.empty()) {
-      for (const auto& request : pending_requests_) {
-        request->Run(this);
-      }
-      pending_requests_.clear();
+    // Continue any pending requests. A request that is canceled here may delete
+    // |this| if it's the last one.
+    PendingRequests pending_requests;
+    pending_requests.swap(pending_requests_);
+    for (const auto& request : pending_requests) {
+      request->Run(this);
     }
   }
 
@@ -523,7 +532,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
                        CancelRequestCallback cancel_callback) override {
     CEF_REQUIRE_IOT();
 
-    if (shutting_down_) {
+    if (shutting_down_ || (browser_destroyed_ && !request->keepalive)) {
       // Abort immediately.
       std::move(cancel_callback).Run(net::ERR_ABORTED);
       return;
@@ -589,7 +598,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     // is active, the client still sees a blocked entry and its completion.
     const auto policy = init_state_->browser_
                             ? init_state_->browser_->request_policy()
-                            : CefBrowserHostBase::RequestPolicy{};
+                            : policy_without_browser_;
     const bool blocked = policy.block_trackers &&
                          network::IsTrackerRequest(request->url,
                                                    request->resource_type);
@@ -741,8 +750,8 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       return;
     }
 
-    // Must have a handler and/or scheme factory.
-    DCHECK(state->handler_ || state->scheme_factory_);
+    // Must have a handler and/or scheme factory, unless the browser is gone.
+    DCHECK(state->handler_ || state->scheme_factory_ || browser_destroyed_);
     DCHECK(state->pending_request_);
 
     if (state->handler_) {
@@ -787,17 +796,18 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       return;
     }
 
-    // Must have a handler and/or scheme factory.
-    DCHECK(state->handler_ || state->scheme_factory_);
+    // Must have a handler and/or scheme factory, unless the browser is gone.
+    DCHECK(state->handler_ || state->scheme_factory_ || browser_destroyed_);
     DCHECK(state->pending_request_);
 
+    bool redirect = false;
     if (state->handler_) {
       if (allow) {
         // Apply any |requestPtr| changes to |request|.
         state->pending_request_->Get(state->request_, true /* changed_only */);
       }
 
-      const bool redirect =
+      redirect =
           (state->pending_request_->GetChanges() & CefRequestImpl::kChangedUrl);
       if (redirect) {
         // Revert any changes for now. We'll get them back after the redirect.
@@ -806,20 +816,21 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 
       state->pending_request_->SetReadOnly(true);
       state->pending_request_->SetTrackChanges(false);
+    }
 
-      if (!allow) {
-        // Cancel the request.
-        if (state->cancel_callback_) {
-          std::move(state->cancel_callback_).Run(net::ERR_ABORTED);
-        }
-        return;
+    if (!allow) {
+      // Cancel the request, even if the browser went away while the client was
+      // deciding.
+      if (state->cancel_callback_) {
+        std::move(state->cancel_callback_).Run(net::ERR_ABORTED);
       }
+      return;
+    }
 
-      if (redirect) {
-        // Performing a redirect.
-        std::move(callback).Run(nullptr);
-        return;
-      }
+    if (redirect) {
+      // Performing a redirect.
+      std::move(callback).Run(nullptr);
+      return;
     }
 
     CefRefPtr<CefResourceHandler> resource_handler;
@@ -1172,6 +1183,8 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
   }
 
  private:
+  using RequestMap = std::map<int32_t, std::unique_ptr<RequestState>>;
+
   void CallHandlerOnComplete(RequestState* state,
                              const network::URLLoaderCompletionStatus& status) {
     if (!state->handler_ || !state->pending_request_) {
@@ -1273,8 +1286,56 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     }
   }
 
+  // Returns true if the request can finish without the client. Requests that
+  // the client serves itself, or whose cookies it filters, still need it.
+  static bool CanOutliveBrowser(const RequestState& state) {
+    return state.cancel_callback_ && state.request_->keepalive &&
+           !state.cookie_filter_ && !state.was_custom_handled_;
+  }
+
+  // Detach from the associated browser when it's destroyed. As without this
+  // proxy, keepalive requests carry on and may still start or redirect.
+  // Trackers stay blocked. All other requests are canceled.
+  void OnBrowserDestroyed() {
+    CEF_REQUIRE_IOT();
+    DCHECK(init_state_);
+
+    // SetInitialized() may have been first to notice.
+    if (!init_state_->browser_) {
+      return;
+    }
+
+    policy_without_browser_ = init_state_->browser_->request_policy();
+    policy_without_browser_.capture = false;
+    browser_destroyed_ = true;
+
+    RequestMap canceled;
+    for (auto it = request_map_.begin(); it != request_map_.end();) {
+      auto current = it++;
+      if (!CanOutliveBrowser(*current->second)) {
+        canceled.insert(request_map_.extract(current));
+      }
+    }
+
+    // This is the last the client hears of any request.
+    const network::URLLoaderCompletionStatus aborted(net::ERR_ABORTED);
+    for (const auto& [key, value] : canceled) {
+      CallHandlerOnComplete(value.get(), aborted);
+    }
+    for (const auto& [key, value] : request_map_) {
+      CallHandlerOnComplete(value.get(), aborted);
+      value->handler_ = nullptr;
+    }
+
+    // Clear objects that reference the browser.
+    init_state_->browser_ = nullptr;
+    init_state_->ResetFrame();
+
+    CancelRequests(std::move(canceled));
+  }
+
   // Stop accepting new requests and cancel pending/in-flight requests when the
-  // CEF context or associated browser is destroyed.
+  // CEF context is destroyed.
   void OnDestroyed() {
     CEF_REQUIRE_IOT();
     DCHECK(init_state_);
@@ -1313,6 +1374,11 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     // the last callback is executed it may result in |this| being deleted.
     pending_requests.clear();
 
+    CancelRequests(std::move(request_map));
+  }
+
+  // May delete |this|.
+  static void CancelRequests(RequestMap request_map) {
     for (auto& [key, value] : request_map) {
       auto state = std::move(value);
       if (state->cancel_callback_) {
@@ -1351,7 +1417,11 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 
   bool shutting_down_ = false;
 
-  using RequestMap = std::map<int32_t, std::unique_ptr<RequestState>>;
+  // Applies to requests without a browser. Takes over the browser's own policy,
+  // minus capture, once that browser is destroyed.
+  CefBrowserHostBase::RequestPolicy policy_without_browser_;
+  bool browser_destroyed_ = false;
+
   RequestMap request_map_;
 
   using PendingRequests = std::vector<std::unique_ptr<PendingRequest>>;

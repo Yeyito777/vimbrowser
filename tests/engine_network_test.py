@@ -47,7 +47,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         self.server.received.append((self.headers.get("Host"), path, body))
         kind = "text/plain"
         data = b"seen:" + body
-        if path in ("/gate", "/gate-hop"):
+        if path.startswith("/gate"):
             self.server.waiting.set()
             if not self.server.release.wait(15):
                 self.send_error(504)
@@ -55,6 +55,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         location = {
             "/redirect": self.server.tracker + "/after-redirect",
             "/gate-hop": self.server.tracker + "/after-redirect",
+            "/gate-keep": "/kept",
             "/hop": "/headers?hopped",
             "/frame-hop": f"http://localhost:{self.server.server_port}/frame-hop-2",
             "/frame-hop-2": "/headers?framed",
@@ -126,6 +127,14 @@ def close_tab(b, url):
     target = next(t for t in b.browser_cdp("Target.getTargets")["targetInfos"]
                   if t["type"] == "page" and t["url"] == url)
     b.browser_cdp("Target.closeTarget", targetId=target["targetId"])
+
+
+def never(probe, why, seconds=1):
+    """Watch for something that must not happen, and fail as soon as it does."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        assert not probe(), why
+        time.sleep(0.04)
 
 
 def waiting_for_network(b):
@@ -389,28 +398,38 @@ def verify_lifecycle(b, tab, server, root):
     def hit(path):
         return any(p == path for _, p, _ in server.received)
 
-    for capture in ("off", "on"):
-        url = f"{root}/page?leaving-{capture}"
+    # The last page of a tab sends requests and leaves some of them held by the
+    # server. Whether or not the tab captured, they finish as Chromium intends,
+    # and trackers stay blocked at every step.
+    for start, end in (("off", "off"), ("on", "on"), ("off", "on"), ("on", "off")):
+        phase = f"{start}-{end}"
+        url = f"{root}/page?leaving-{phase}"
         leaving = b.json("open-background-tab", url)["tabs"][-1]["id"]
         until(lambda: b.js(leaving, "document.title") == "Loopback", "leaving tab")
-        b.json("network", leaving, "capture", capture)
+        b.json("network", leaving, "capture", start)
         server.received.clear()
-        server.waiting.clear()
         server.release.clear()
-        assert b.js(leaving, f"""navigator.sendBeacon('{server.tracker}/tracked', 'x');
-            navigator.sendBeacon('/beacon', 'x')""")
-        until(lambda: hit("/beacon"), "beacon")
-        b.js(leaving, "fetch('/gate-hop', {keepalive: true}).catch(() => 0); 1")
-        assert server.waiting.wait(5)
+        assert b.js(leaving, f"""addEventListener('pagehide', () => {{
+                navigator.sendBeacon('{server.tracker}/tracked', 'x');
+                navigator.sendBeacon('/goodbye', 'x');
+            }});
+            for (const path of ['/gate-keep', '/gate-hop'])
+                fetch(path, {{keepalive: true}}).catch(() => 0);
+            navigator.sendBeacon('{server.tracker}/tracked', 'x')""")
+        until(lambda: hit("/gate-keep") and hit("/gate-hop"), "held requests")
+        b.json("network", leaving, "capture", end)
         close_tab(b, url)
-        until(lambda: all(t["id"] != leaving for t in b.json("tabs")["tabs"]),
+        until(lambda: all(t["id"] != leaving for t in b.json("tabs")["tabs"])
+              and all(t["url"] != url for t in
+                      b.browser_cdp("Target.getTargets")["targetInfos"]),
               "closed tab")
+        assert not hit("/kept"), phase
         server.release.set()
-        # The held request may end with its tab or after it. Either way it must
-        # not reach the tracker, or upset the tabs that remain.
+        until(lambda: hit("/kept"), f"request that outlives its tab, {phase}")
+        until(lambda: hit("/goodbye"), f"beacon sent while closing, {phase}")
+        never(lambda: hit("/tracked") or hit("/after-redirect"),
+              f"tracker reached, {phase}")
         assert fetched("/plain?left") == {"value": "seen:"}
-        time.sleep(.5)
-        assert not hit("/tracked") and not hit("/after-redirect"), capture
 
     def network_process():
         for p in psutil.Process(b.process.pid).children(recursive=True):
