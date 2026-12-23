@@ -263,6 +263,10 @@ async function check() {
     }
   }
   document.cookie = 'platform_probe=yes; SameSite=Strict; Path=/';
+  // Blink can submit the cookie write asynchronously. Reading it back checks
+  // the committed value before the window and worker network probes start.
+  if (!document.cookie.split('; ').includes('platform_probe=yes'))
+    throw Error('platform cookie unavailable to document');
   const win = await probe();
   const otherOrigin = 'http://127.0.0.1:OTHER_PORT';
   const headers = {'X-Client-Data': 'script-request'};
@@ -482,7 +486,7 @@ def validate(data):
                 # Worker fetches expose UAData but omit the network header.
                 or ('sec-ch-ua' in headers) != (name == 'win')
                 or (name == 'win' and 'Chromium' not in headers['sec-ch-ua'])
-                or 'platform_probe=yes' not in headers['cookie']
+                or 'platform_probe=yes' not in headers.get('cookie', '').split('; ')
                 or 'x-client-data' in headers):
             raise RuntimeError(f'{name} probe failed: {result}')
         for key in ('ua', 'lang', 'brands'):
