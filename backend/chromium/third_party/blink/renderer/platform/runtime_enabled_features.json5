@@ -4847,6 +4847,13 @@
       public: true,
     },
     {
+      // vimbrowser: the API is removed. This stays off and keeps its
+      // permissions policies unrecognized, as they were.
+      name: "SharedStorageAPI",
+      base_feature: "none",
+      status: "test",
+    },
+    {
       name: "SharedWorker",
       public: true,
       // Android does not yet support SharedWorker. crbug.com/154571
