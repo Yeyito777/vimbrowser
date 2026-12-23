@@ -59,7 +59,6 @@ namespace gpu {
 class SharedContextState;
 class SharedImageManager;
 class SharedImageRepresentation;
-class GLTextureImageRepresentation;
 class GLTexturePassthroughImageRepresentation;
 class SkiaGaneshImageRepresentation;
 class SkiaGraphiteImageRepresentation;
@@ -285,9 +284,6 @@ class GPU_GLES2_EXPORT SharedImageBacking {
   friend class SharedImageManager;
   friend class CompoundImageBacking;
 
-  virtual std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker);
   virtual std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(SharedImageManager* manager,
                               MemoryTypeTracker* tracker);

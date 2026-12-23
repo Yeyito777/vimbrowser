@@ -84,7 +84,7 @@ GLTexturePassthroughFallbackImageRepresentation::
         GetGLFormatDesc(format(), plane, gl_format_caps);
     plane_textures_
         .emplace_back(viz::SkColorTypeToSinglePlaneSharedImageFormat(plane_ct),
-                      plane_size, /*is_passthrough=*/true, progress_reporter)
+                      plane_size, progress_reporter)
         .InitializeWithTexture(
             format_desc,
             CreateGLTexture(format_desc, plane_size, progress_reporter));

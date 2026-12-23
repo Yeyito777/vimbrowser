@@ -4,6 +4,7 @@
 
 #include "gpu/command_buffer/service/shared_image/skia_gl_image_representation.h"
 
+#include "base/check.h"
 #include "base/check_op.h"
 #include "base/memory/ptr_util.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"

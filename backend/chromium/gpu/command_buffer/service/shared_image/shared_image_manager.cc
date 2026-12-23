@@ -176,31 +176,6 @@ SharedImageManager::AddSecondaryReference(const Mailbox& mailbox,
       this, backing, tracker, /*is_primary=*/false);
 }
 
-std::unique_ptr<GLTextureImageRepresentation>
-SharedImageManager::ProduceGLTexture(const Mailbox& mailbox,
-                                     MemoryTypeTracker* tracker) {
-  CALLED_ON_VALID_THREAD();
-
-  AutoLock autolock(this);
-  auto* backing = GetBacking(mailbox);
-  if (!backing) {
-    LOG(ERROR) << "SharedImageManager::ProduceGLTexture: Trying to produce a "
-                  "representation from a non-existent mailbox. "
-               << mailbox.ToDebugString();
-    return nullptr;
-  }
-
-  auto representation = backing->ProduceGLTexture(this, tracker);
-  if (!representation) {
-    LOG(ERROR) << "SharedImageManager::ProduceGLTexture: Trying to produce a "
-                  "representation from an incompatible backing: "
-               << backing->GetName();
-    return nullptr;
-  }
-
-  return representation;
-}
-
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
 SharedImageManager::ProduceGLTexturePassthrough(const Mailbox& mailbox,
                                                 MemoryTypeTracker* tracker) {

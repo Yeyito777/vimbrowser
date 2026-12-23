@@ -7,9 +7,11 @@
 #include <list>
 #include <utility>
 
+#include "base/check.h"
 #include "build/build_config.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
+#include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/shared_image/gl_texture_image_backing.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_preferences.h"
@@ -97,11 +99,6 @@ bool GLTextureImageBackingFactory::IsSupported(
     gfx::GpuMemoryBufferType gmb_type,
     GrContextType gr_context_type,
     base::span<const uint8_t> pixel_data) {
-  if (format.is_multi_plane() && !use_passthrough_) {
-    // With validating command decoder the clear rect tracking doesn't work with
-    // multi-planar textures.
-    return false;
-  }
   if (!pixel_data.empty() && gr_context_type != GrContextType::kGL) {
     return false;
   }
@@ -212,7 +209,7 @@ GLTextureImageBackingFactory::CreateSharedImageInternal(
 
   auto result = std::make_unique<GLTextureImageBacking>(
       mailbox, format, size, color_space, surface_origin, alpha_type, usage,
-      std::move(debug_label), use_passthrough_);
+      std::move(debug_label));
   result->InitializeGLTexture(GetFormatInfo(format), pixel_data,
                               progress_reporter_, framebuffer_attachment_angle);
 

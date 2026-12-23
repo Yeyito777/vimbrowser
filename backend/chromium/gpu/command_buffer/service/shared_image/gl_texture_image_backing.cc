@@ -9,13 +9,13 @@
 #include <string>
 #include <utility>
 
+#include "base/check.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/strings/string_number_conversions.h"
 #include "build/build_config.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
-#include "gpu/command_buffer/service/context_state.h"
 #include "gpu/command_buffer/service/gles2_cmd_decoder.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_backing.h"
@@ -49,33 +49,6 @@
 namespace gpu {
 
 namespace {
-
-// Representation of a GLTextureImageBacking as a GL Texture.
-class GLTextureImageRepresentationImpl : public GLTextureImageRepresentation {
- public:
-  GLTextureImageRepresentationImpl(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::vector<raw_ptr<gles2::Texture>> textures)
-      : GLTextureImageRepresentation(manager, backing, tracker),
-        textures_(std::move(textures)) {
-    DCHECK_EQ(textures_.size(), NumPlanesExpected());
-  }
-
-  ~GLTextureImageRepresentationImpl() override = default;
-
- private:
-  // GLTextureImageRepresentation:
-  gles2::Texture* GetTexture(int plane_index) override {
-    DCHECK(format().IsValidPlaneIndex(plane_index));
-    return textures_[plane_index];
-  }
-  bool BeginAccess(GLenum mode) override { return true; }
-  void EndAccess() override {}
-
-  std::vector<raw_ptr<gles2::Texture>> textures_;
-};
 
 // Representation of a GLTextureImageBacking as a GLTexturePassthrough.
 class GLTexturePassthroughImageRepresentationImpl
@@ -266,8 +239,7 @@ GLTextureImageBacking::GLTextureImageBacking(const Mailbox& mailbox,
                                              GrSurfaceOrigin surface_origin,
                                              SkAlphaType alpha_type,
                                              SharedImageUsageSet usage,
-                                             std::string debug_label,
-                                             bool is_passthrough)
+                                             std::string debug_label)
     : ClearTrackingSharedImageBacking(mailbox,
                                       format,
                                       size,
@@ -277,12 +249,7 @@ GLTextureImageBacking::GLTextureImageBacking(const Mailbox& mailbox,
                                       usage,
                                       std::move(debug_label),
                                       format.EstimatedSizeInBytes(size),
-                                      /*is_thread_safe=*/false),
-      is_passthrough_(is_passthrough) {
-  // With validating command decoder the clear rect tracking doesn't work with
-  // multi-planar textures.
-  DCHECK(is_passthrough_ || format.is_single_plane());
-}
+                                      /*is_thread_safe=*/false) {}
 
 GLTextureImageBacking::~GLTextureImageBacking() {
   if (!have_context()) {
@@ -316,27 +283,6 @@ bool GLTextureImageBacking::SupportsAccess(SharedImageAccessStream stream,
 
 SharedImageBackingType GLTextureImageBacking::GetType() const {
   return SharedImageBackingType::kGLTexture;
-}
-
-gfx::Rect GLTextureImageBacking::ClearedRect() const {
-  if (!IsPassthrough()) {
-    return textures_[0].GetClearedRect();
-  }
-
-  // Use shared image based tracking for passthrough, because we don't always
-  // use angle robust initialization.
-  return ClearTrackingSharedImageBacking::ClearedRect();
-}
-
-void GLTextureImageBacking::SetClearedRect(const gfx::Rect& cleared_rect) {
-  if (!IsPassthrough()) {
-    textures_[0].SetClearedRect(cleared_rect);
-    return;
-  }
-
-  // Use shared image based tracking for passthrough, because we don't always
-  // use angle robust initialization.
-  ClearTrackingSharedImageBacking::SetClearedRect(cleared_rect);
 }
 
 void GLTextureImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {}
@@ -375,19 +321,6 @@ bool GLTextureImageBacking::ReadbackToMemory(
   return true;
 }
 
-std::unique_ptr<GLTextureImageRepresentation>
-GLTextureImageBacking::ProduceGLTexture(SharedImageManager* manager,
-                                        MemoryTypeTracker* tracker) {
-  std::vector<raw_ptr<gles2::Texture>> gl_textures;
-  for (auto& texture : textures_) {
-    DCHECK(texture.texture());
-    gl_textures.push_back(texture.texture());
-  }
-
-  return std::make_unique<GLTextureImageRepresentationImpl>(
-      manager, this, tracker, std::move(gl_textures));
-}
-
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
 GLTextureImageBacking::ProduceGLTexturePassthrough(SharedImageManager* manager,
                                                    MemoryTypeTracker* tracker) {
@@ -411,12 +344,7 @@ std::unique_ptr<DawnImageRepresentation> GLTextureImageBacking::ProduceDawn(
     scoped_refptr<SharedContextState> context_state) {
 #if BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
   if (backend_type == wgpu::BackendType::OpenGLES) {
-    std::unique_ptr<GLTextureImageRepresentationBase> image;
-    if (IsPassthrough()) {
-      image = ProduceGLTexturePassthrough(manager, tracker);
-    } else {
-      image = ProduceGLTexture(manager, tracker);
-    }
+    auto image = ProduceGLTexturePassthrough(manager, tracker);
     auto result = std::make_unique<DawnGLTextureRepresentation>(
         std::move(image), manager, this, tracker, device,
         std::move(view_formats));
@@ -495,7 +423,7 @@ void GLTextureImageBacking::InitializeGLTexture(
   for (int plane = 0; plane < num_planes; ++plane) {
     auto plane_format = GLTextureHolder::GetPlaneFormat(format(), plane);
     textures_.emplace_back(plane_format, format().GetPlaneSize(plane, size()),
-                           is_passthrough_, progress_reporter);
+                           progress_reporter);
     textures_[plane].Initialize(format_info[plane],
                                 framebuffer_attachment_angle, pixel_data,
                                 debug_label);

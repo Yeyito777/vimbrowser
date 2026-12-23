@@ -11,6 +11,7 @@
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/metrics/histogram_functions.h"
+#include "base/notreached.h"
 #include "base/strings/string_split.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "build/build_config.h"
@@ -895,11 +896,6 @@ SharedImageRepresentationFactory::SharedImageRepresentationFactory(
 
 SharedImageRepresentationFactory::~SharedImageRepresentationFactory() {
   DCHECK_EQ(0u, memory_type_tracker_->GetMemRepresented());
-}
-
-std::unique_ptr<GLTextureImageRepresentation>
-SharedImageRepresentationFactory::ProduceGLTexture(const Mailbox& mailbox) {
-  return manager_->ProduceGLTexture(mailbox, memory_type_tracker_.get());
 }
 
 std::unique_ptr<GLTexturePassthroughImageRepresentation>

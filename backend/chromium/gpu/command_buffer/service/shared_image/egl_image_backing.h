@@ -5,11 +5,17 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_EGL_IMAGE_BACKING_H_
 #define GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_EGL_IMAGE_BACKING_H_
 
+#include "base/containers/flat_map.h"
+#include "base/containers/flat_set.h"
+#include "base/containers/span.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
+#include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/shared_image/gl_common_image_backing_factory.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_backing.h"
+#include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "ui/gfx/buffer_types.h"
+#include "ui/gfx/gpu_fence.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/scoped_egl_image.h"
 
@@ -41,7 +47,6 @@ class EGLImageBacking : public ClearTrackingSharedImageBacking {
       size_t estimated_size,
       const std::vector<GLCommonImageBackingFactory::FormatInfo>& format_into,
       const GpuDriverBugWorkarounds& workarounds,
-      bool use_passthrough,
       base::span<const uint8_t> pixel_data);
 
   EGLImageBacking(const EGLImageBacking&) = delete;
@@ -55,10 +60,6 @@ class EGLImageBacking : public ClearTrackingSharedImageBacking {
   void MarkForDestruction() override;
 
  protected:
-  std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) override;
-
   std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(SharedImageManager* manager,
                               MemoryTypeTracker* tracker) override;
@@ -81,12 +82,7 @@ class EGLImageBacking : public ClearTrackingSharedImageBacking {
  private:
   class TextureHolder;
   class GLRepresentationShared;
-  class GLTextureEGLImageRepresentation;
   class GLTexturePassthroughEGLImageRepresentation;
-
-  template <class T>
-  std::unique_ptr<T> ProduceGLTextureInternal(SharedImageManager* manager,
-                                              MemoryTypeTracker* tracker);
 
   bool BeginWrite();
   void EndWrite();
@@ -123,8 +119,6 @@ class EGLImageBacking : public ClearTrackingSharedImageBacking {
       GUARDED_BY(lock_);
   base::flat_set<raw_ptr<const GLRepresentationShared, CtnExperimental>>
       active_readers_ GUARDED_BY(lock_);
-
-  const bool use_passthrough_;
 };
 
 }  // namespace gpu

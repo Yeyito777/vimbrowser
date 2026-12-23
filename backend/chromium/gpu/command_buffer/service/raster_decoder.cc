@@ -68,6 +68,7 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/command_buffer/service/skia_utils.h"
+#include "gpu/command_buffer/service/texture_base.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
@@ -562,41 +563,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   gles2::ContextGroup* GetContextGroup() override;
   gles2::ErrorState* GetErrorState() override;
   void BindFramebuffer(unsigned target, uint32_t service_id) const override;
-
-  bool IsCompressedTextureFormat(unsigned format) override;
-  bool ClearLevel(gles2::Texture* texture,
-                  unsigned target,
-                  int level,
-                  unsigned format,
-                  unsigned type,
-                  int xoffset,
-                  int yoffset,
-                  int width,
-                  int height) override;
-  bool ClearCompressedTextureLevel(gles2::Texture* texture,
-                                   unsigned target,
-                                   int level,
-                                   unsigned format,
-                                   int width,
-                                   int height) override;
-  bool ClearCompressedTextureLevel3D(gles2::Texture* texture,
-                                     unsigned target,
-                                     int level,
-                                     unsigned format,
-                                     int width,
-                                     int height,
-                                     int depth) override;
-  bool ClearLevel3D(gles2::Texture* texture,
-                    unsigned target,
-                    int level,
-                    unsigned format,
-                    unsigned type,
-                    int width,
-                    int height,
-                    int depth) override {
-    NOTIMPLEMENTED();
-    return false;
-  }
 
   // ErrorClientState implementation.
   void OnContextLostError() override;
@@ -1569,42 +1535,6 @@ gles2::ErrorState* RasterDecoderImpl::GetErrorState() {
 
 void RasterDecoderImpl::BindFramebuffer(unsigned target,
                                         uint32_t service_id) const {
-  NOTREACHED();
-}
-
-bool RasterDecoderImpl::IsCompressedTextureFormat(unsigned format) {
-  return feature_info()->validators()->compressed_texture_format.IsValid(
-      format);
-}
-
-bool RasterDecoderImpl::ClearLevel(gles2::Texture* texture,
-                                   unsigned target,
-                                   int level,
-                                   unsigned format,
-                                   unsigned type,
-                                   int xoffset,
-                                   int yoffset,
-                                   int width,
-                                   int height) {
-  NOTREACHED();
-}
-
-bool RasterDecoderImpl::ClearCompressedTextureLevel(gles2::Texture* texture,
-                                                    unsigned target,
-                                                    int level,
-                                                    unsigned format,
-                                                    int width,
-                                                    int height) {
-  NOTREACHED();
-}
-
-bool RasterDecoderImpl::ClearCompressedTextureLevel3D(gles2::Texture* texture,
-                                                      unsigned target,
-                                                      int level,
-                                                      unsigned format,
-                                                      int width,
-                                                      int height,
-                                                      int depth) {
   NOTREACHED();
 }
 

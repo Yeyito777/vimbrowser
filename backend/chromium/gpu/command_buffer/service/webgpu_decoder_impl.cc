@@ -304,45 +304,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   void BindFramebuffer(unsigned target, uint32_t service_id) const override {
     NOTREACHED();
   }
-  bool IsCompressedTextureFormat(unsigned format) override { NOTREACHED(); }
-  bool ClearLevel(gles2::Texture* texture,
-                  unsigned target,
-                  int level,
-                  unsigned format,
-                  unsigned type,
-                  int xoffset,
-                  int yoffset,
-                  int width,
-                  int height) override {
-    NOTREACHED();
-  }
-  bool ClearCompressedTextureLevel(gles2::Texture* texture,
-                                   unsigned target,
-                                   int level,
-                                   unsigned format,
-                                   int width,
-                                   int height) override {
-    NOTREACHED();
-  }
-  bool ClearCompressedTextureLevel3D(gles2::Texture* texture,
-                                     unsigned target,
-                                     int level,
-                                     unsigned format,
-                                     int width,
-                                     int height,
-                                     int depth) override {
-    NOTREACHED();
-  }
-  bool ClearLevel3D(gles2::Texture* texture,
-                    unsigned target,
-                    int level,
-                    unsigned format,
-                    unsigned type,
-                    int width,
-                    int height,
-                    int depth) override {
-    NOTREACHED();
-  }
   bool initialized() const override { return true; }
   void SetLogCommands(bool log_commands) override { NOTIMPLEMENTED(); }
   gles2::Outputter* outputter() const override {

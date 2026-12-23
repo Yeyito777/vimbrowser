@@ -34,7 +34,6 @@ class ErrorState;
 class FeatureInfo;
 class GpuFenceManager;
 class Outputter;
-class Texture;
 }  // namespace gles2
 
 // Abstract interface implemented by {Raster,GLES2}Decoder. It is called a
@@ -144,51 +143,6 @@ class GPU_GLES2_EXPORT DecoderContext : public AsyncAPIInterface,
   //
   // Bind the framebuffer `service_id` and perform any workarounds needed.
   virtual void BindFramebuffer(unsigned target, uint32_t service_id) const = 0;
-
-  //
-  // Methods required by Texture.
-  //
-  // Indicates whether a given internal format is one for a compressed
-  // texture.
-  virtual bool IsCompressedTextureFormat(unsigned format) = 0;
-  // Clears a level sub area of a 2D texture.
-  // Returns false if a GL error should be generated.
-  virtual bool ClearLevel(gles2::Texture* texture,
-                          unsigned target,
-                          int level,
-                          unsigned format,
-                          unsigned type,
-                          int xoffset,
-                          int yoffset,
-                          int width,
-                          int height) = 0;
-  // Clears a level sub area of a compressed 2D texture.
-  // Returns false if a GL error should be generated.
-  virtual bool ClearCompressedTextureLevel(gles2::Texture* texture,
-                                           unsigned target,
-                                           int level,
-                                           unsigned format,
-                                           int width,
-                                           int height) = 0;
-  // Clears a level sub area of a compressed 3D texture.
-  // Returns false if a GL error should be generated.
-  virtual bool ClearCompressedTextureLevel3D(gles2::Texture* texture,
-                                             unsigned target,
-                                             int level,
-                                             unsigned format,
-                                             int width,
-                                             int height,
-                                             int depth) = 0;
-  // Clears a level of a 3D texture.
-  // Returns false if a GL error should be generated.
-  virtual bool ClearLevel3D(gles2::Texture* texture,
-                            unsigned target,
-                            int level,
-                            unsigned format,
-                            unsigned type,
-                            int width,
-                            int height,
-                            int depth) = 0;
 
   //
   // Methods required by InProcessCommandBuffer

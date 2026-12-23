@@ -17,6 +17,7 @@
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
 #include "base/notimplemented.h"
+#include "base/notreached.h"
 #include "base/strings/string_split.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
@@ -1440,53 +1441,6 @@ TextureBase* GLES2DecoderPassthroughImpl::GetTextureBase(uint32_t client_id) {
   } else {
     return nullptr;
   }
-}
-
-bool GLES2DecoderPassthroughImpl::ClearLevel(Texture* texture,
-                                             unsigned target,
-                                             int level,
-                                             unsigned format,
-                                             unsigned type,
-                                             int xoffset,
-                                             int yoffset,
-                                             int width,
-                                             int height) {
-  return true;
-}
-
-bool GLES2DecoderPassthroughImpl::ClearCompressedTextureLevel(Texture* texture,
-                                                              unsigned target,
-                                                              int level,
-                                                              unsigned format,
-                                                              int width,
-                                                              int height) {
-  return true;
-}
-
-bool GLES2DecoderPassthroughImpl::ClearCompressedTextureLevel3D(
-    Texture* texture,
-    unsigned target,
-    int level,
-    unsigned format,
-    int width,
-    int height,
-    int depth) {
-  return true;
-}
-
-bool GLES2DecoderPassthroughImpl::IsCompressedTextureFormat(unsigned format) {
-  return false;
-}
-
-bool GLES2DecoderPassthroughImpl::ClearLevel3D(Texture* texture,
-                                               unsigned target,
-                                               int level,
-                                               unsigned format,
-                                               unsigned type,
-                                               int width,
-                                               int height,
-                                               int depth) {
-  return true;
 }
 
 gpu::gles2::ErrorState* GLES2DecoderPassthroughImpl::GetErrorState() {

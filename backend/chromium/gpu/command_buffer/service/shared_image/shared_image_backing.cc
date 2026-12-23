@@ -169,12 +169,6 @@ base::trace_event::MemoryAllocatorDump* SharedImageBacking::OnMemoryDump(
   return dump;
 }
 
-std::unique_ptr<GLTextureImageRepresentation>
-SharedImageBacking::ProduceGLTexture(SharedImageManager* manager,
-                                     MemoryTypeTracker* tracker) {
-  return nullptr;
-}
-
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
 SharedImageBacking::ProduceGLTexturePassthrough(SharedImageManager* manager,
                                                 MemoryTypeTracker* tracker) {

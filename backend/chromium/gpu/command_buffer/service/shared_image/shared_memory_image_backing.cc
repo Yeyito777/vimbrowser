@@ -120,13 +120,6 @@ const std::vector<SkPixmap>& SharedMemoryImageBacking::pixmaps() {
 }
 
 
-std::unique_ptr<GLTextureImageRepresentation>
-SharedMemoryImageBacking::ProduceGLTexture(SharedImageManager* manager,
-                                           MemoryTypeTracker* tracker) {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return nullptr;
-}
-
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
 SharedMemoryImageBacking::ProduceGLTexturePassthrough(
     SharedImageManager* manager,

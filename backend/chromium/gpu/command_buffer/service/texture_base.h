@@ -25,7 +25,7 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TextureBase {
   unsigned int target() const { return target_; }
 
   // An identifier for subclasses. Necessary for safe downcasting.
-  enum class Type { kNone, kValidated, kPassthrough };
+  enum class Type { kNone, kPassthrough };
   virtual Type GetType() const;
 
  protected:

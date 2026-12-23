@@ -5,9 +5,13 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_GL_TEXTURE_IMAGE_BACKING_H_
 #define GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_GL_TEXTURE_IMAGE_BACKING_H_
 
+#include "base/containers/span.h"
+#include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/shared_image/gl_common_image_backing_factory.h"
 #include "gpu/command_buffer/service/shared_image/gl_texture_holder.h"
+#include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "skia/buildflags.h"
+#include "ui/gfx/gpu_fence.h"
 
 class GrPromiseImageTexture;
 
@@ -26,8 +30,7 @@ class GLTextureImageBacking : public ClearTrackingSharedImageBacking {
                         GrSurfaceOrigin surface_origin,
                         SkAlphaType alpha_type,
                         SharedImageUsageSet usage,
-                        std::string debug_layer,
-                        bool is_passthrough);
+                        std::string debug_layer);
   GLTextureImageBacking(const GLTextureImageBacking&) = delete;
   GLTextureImageBacking& operator=(const GLTextureImageBacking&) = delete;
   ~GLTextureImageBacking() override;
@@ -43,11 +46,6 @@ class GLTextureImageBacking : public ClearTrackingSharedImageBacking {
   bool SupportsAccess(SharedImageAccessStream stream,
                       const AccessParams& params) const override;
   SharedImageBackingType GetType() const override;
-  gfx::Rect ClearedRect() const final;
-  void SetClearedRect(const gfx::Rect& cleared_rect) final;
-  std::unique_ptr<GLTextureImageRepresentation> ProduceGLTexture(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) final;
   std::unique_ptr<GLTexturePassthroughImageRepresentation>
   ProduceGLTexturePassthrough(SharedImageManager* manager,
                               MemoryTypeTracker* tracker) final;
@@ -77,10 +75,6 @@ class GLTextureImageBacking : public ClearTrackingSharedImageBacking {
   void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
   bool UploadFromMemory(const std::vector<SkPixmap>& pixmaps) override;
   bool ReadbackToMemory(const std::vector<SkPixmap>& pixmaps) override;
-
-  bool IsPassthrough() const { return is_passthrough_; }
-
-  const bool is_passthrough_;
 
   std::vector<GLTextureHolder> textures_;
   std::vector<sk_sp<GrPromiseImageTexture>> cached_promise_textures_;

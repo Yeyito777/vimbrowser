@@ -5,11 +5,15 @@
 #ifndef GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_GL_COMMON_IMAGE_BACKING_FACTORY_H_
 #define GPU_COMMAND_BUFFER_SERVICE_SHARED_IMAGE_GL_COMMON_IMAGE_BACKING_FACTORY_H_
 
+#include <map>
+
+#include "base/containers/span.h"
 #include "base/memory/raw_ptr.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_backing_factory.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/texture_manager.h"
+#include "gpu/config/gpu_driver_bug_workarounds.h"
 
 namespace gfx {
 class Size;
@@ -55,12 +59,9 @@ class GPU_GLES2_EXPORT GLCommonImageBackingFactory
     // used when calling TexStorage2D
     GLuint storage_internal_format = 0;
 
-    // The adjusted formats which may be different when using the validating
-    // command decoder.
+    // The adjusted formats, which may be different from the ones above.
     GLenum adjusted_format = 0;
     GLuint adjusted_storage_internal_format = 0;
-
-    raw_ptr<const gles2::Texture::CompatibilitySwizzle> swizzle = nullptr;
   };
 
  protected:
@@ -79,10 +80,6 @@ class GPU_GLES2_EXPORT GLCommonImageBackingFactory
                         const gfx::Size& size,
                         base::span<const uint8_t> pixel_data,
                         GLenum target);
-
-  // Whether we're using the passthrough command decoder and should generate
-  // passthrough textures.
-  bool use_passthrough_ = false;
 
   int32_t max_texture_size_ = 0;
   bool texture_usage_angle_ = false;

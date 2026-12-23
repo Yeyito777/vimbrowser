@@ -74,34 +74,6 @@ PassthroughProgramCache::~PassthroughProgramCache() {
   g_program_cache = nullptr;
 }
 
-void PassthroughProgramCache::ClearBackend() {
-  base::AutoLock auto_lock(lock_);
-  store_.Clear();
-  DCHECK_EQ(0U, curr_size_bytes_);
-}
-
-ProgramCache::ProgramLoadResult PassthroughProgramCache::LoadLinkedProgram(
-    GLuint program,
-    Shader* shader_a,
-    Shader* shader_b,
-    const LocationMap* bind_attrib_location_map,
-    const std::vector<std::string>& transform_feedback_varyings,
-    GLenum transform_feedback_buffer_mode,
-    DecoderClient* client) {
-  NOTREACHED();
-}
-
-void PassthroughProgramCache::SaveLinkedProgram(
-    GLuint program,
-    const Shader* shader_a,
-    const Shader* shader_b,
-    const LocationMap* bind_attrib_location_map,
-    const std::vector<std::string>& transform_feedback_varyings,
-    GLenum transform_feedback_buffer_mode,
-    DecoderClient* client) {
-  NOTREACHED();
-}
-
 void PassthroughProgramCache::LoadProgram(const std::string& key,
                                           const std::string& program) {
   base::AutoLock auto_lock(lock_);

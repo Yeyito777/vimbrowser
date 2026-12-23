@@ -13,8 +13,7 @@
 namespace gpu {
 
 // ExternalVkImageGLRepresentationShared implements BeginAccess and EndAccess
-// methods for ExternalVkImageGLRepresentation and
-// ExternalVkImageGLPassthroughRepresentation.
+// methods for ExternalVkImageGLPassthroughRepresentation.
 class ExternalVkImageGLRepresentationShared {
  public:
   static void AcquireTexture(ExternalSemaphore* semaphore,
@@ -50,31 +49,6 @@ class ExternalVkImageGLRepresentationShared {
   const std::vector<GLuint> texture_service_ids_;
   GLenum current_access_mode_ = 0;
   std::vector<ExternalSemaphore> begin_access_semaphores_;
-};
-
-class ExternalVkImageGLRepresentation : public GLTextureImageRepresentation {
- public:
-  ExternalVkImageGLRepresentation(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::vector<raw_ptr<gles2::Texture, VectorExperimental>> textures);
-
-  ExternalVkImageGLRepresentation(const ExternalVkImageGLRepresentation&) =
-      delete;
-  ExternalVkImageGLRepresentation& operator=(
-      const ExternalVkImageGLRepresentation&) = delete;
-
-  ~ExternalVkImageGLRepresentation() override;
-
-  // GLTextureImageRepresentation implementation.
-  gles2::Texture* GetTexture(int plane_index) override;
-  bool BeginAccess(GLenum mode) override;
-  void EndAccess() override;
-
- private:
-  std::vector<raw_ptr<gles2::Texture, VectorExperimental>> textures_;
-  ExternalVkImageGLRepresentationShared representation_shared_;
 };
 
 class ExternalVkImageGLPassthroughRepresentation

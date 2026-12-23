@@ -4,7 +4,9 @@
 
 #include "gpu/command_buffer/service/shared_image/dawn_egl_image_representation.h"
 
+#include "base/check.h"
 #include "build/build_config.h"
+#include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/texture_manager.h"
 

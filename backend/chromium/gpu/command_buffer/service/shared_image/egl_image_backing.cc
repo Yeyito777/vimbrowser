@@ -6,7 +6,9 @@
 
 #include <optional>
 
+#include "base/check.h"
 #include "base/memory/raw_ptr.h"
+#include "base/notreached.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/command_buffer/service/gl_utils.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
@@ -14,6 +16,7 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/command_buffer/service/shared_image/skia_gl_image_representation.h"
 #include "gpu/command_buffer/service/texture_manager.h"
+#include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_fence_egl.h"
 #include "ui/gl/gl_utils.h"
@@ -28,18 +31,14 @@ namespace gpu {
 
 class EGLImageBacking::TextureHolder : public base::RefCounted<TextureHolder> {
  public:
-  explicit TextureHolder(gles2::Texture* texture) : texture_(texture) {}
   explicit TextureHolder(
       scoped_refptr<gles2::TexturePassthrough> texture_passthrough)
       : texture_passthrough_(std::move(texture_passthrough)) {}
 
   void MarkContextLost() {
-    context_lost_ = true;
-    if (texture_passthrough_)
-      texture_passthrough_->MarkContextLost();
+    texture_passthrough_->MarkContextLost();
   }
 
-  gles2::Texture* texture() { return texture_; }
   const scoped_refptr<gles2::TexturePassthrough>& texture_passthrough() const {
     return texture_passthrough_;
   }
@@ -47,19 +46,13 @@ class EGLImageBacking::TextureHolder : public base::RefCounted<TextureHolder> {
  private:
   friend class base::RefCounted<TextureHolder>;
 
-  ~TextureHolder() {
-    if (texture_) {
-      texture_.ExtractAsDangling()->RemoveLightweightRef(!context_lost_);
-    }
-  }
+  ~TextureHolder() = default;
 
-  raw_ptr<gles2::Texture> texture_ = nullptr;
   const scoped_refptr<gles2::TexturePassthrough> texture_passthrough_;
-  bool context_lost_ = false;
 };
 
-// Implementation of GLTextureImageRepresentation which uses GL texture
-// which is an EGLImage sibling.
+// Shared implementation of a representation that uses a GL texture which is an
+// EGLImage sibling.
 class EGLImageBacking::GLRepresentationShared {
  public:
   using TextureHolder = EGLImageBacking::TextureHolder;
@@ -121,39 +114,6 @@ class EGLImageBacking::GLRepresentationShared {
   RepresentationAccessMode mode_ = RepresentationAccessMode::kNone;
 };
 
-class EGLImageBacking::GLTextureEGLImageRepresentation
-    : public GLTextureImageRepresentation {
- public:
-  GLTextureEGLImageRepresentation(
-      SharedImageManager* manager,
-      EGLImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      std::vector<scoped_refptr<TextureHolder>> texture_holders)
-      : GLTextureImageRepresentation(manager, backing, tracker),
-        shared_(backing, std::move(texture_holders)) {}
-
-  GLTextureEGLImageRepresentation(const GLTextureEGLImageRepresentation&) =
-      delete;
-  GLTextureEGLImageRepresentation& operator=(
-      const GLTextureEGLImageRepresentation&) = delete;
-
-  ~GLTextureEGLImageRepresentation() override = default;
-
-  bool BeginAccess(GLenum mode) override { return shared_.BeginAccess(mode); }
-
-  void EndAccess() override { shared_.EndAccess(); }
-
-  gles2::Texture* GetTexture(int plane_index) override {
-    CHECK(format().IsValidPlaneIndex(plane_index));
-    return shared_.texture_holder(plane_index)->texture();
-  }
-
-  bool SupportsMultipleConcurrentReadAccess() override { return true; }
-
- private:
-  GLRepresentationShared shared_;
-};
-
 class EGLImageBacking::GLTexturePassthroughEGLImageRepresentation
     : public GLTexturePassthroughImageRepresentation {
  public:
@@ -202,7 +162,6 @@ EGLImageBacking::EGLImageBacking(
     size_t estimated_size,
     const std::vector<GLCommonImageBackingFactory::FormatInfo>& format_info,
     const GpuDriverBugWorkarounds& workarounds,
-    bool use_passthrough,
     base::span<const uint8_t> pixel_data)
     : ClearTrackingSharedImageBacking(mailbox,
                                       format,
@@ -214,8 +173,7 @@ EGLImageBacking::EGLImageBacking(
                                       std::move(debug_label),
                                       estimated_size,
                                       true /*is_thread_safe*/),
-      format_info_(format_info),
-      use_passthrough_(use_passthrough) {
+      format_info_(format_info) {
   created_on_context_ = gl::g_current_gl_context;
   // On some GPUs (NVidia) keeping reference to egl image itself is not enough,
   // we must keep reference to at least one sibling. Note that this workaround
@@ -242,10 +200,9 @@ void EGLImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
   NOTREACHED();
 }
 
-template <class T>
-std::unique_ptr<T> EGLImageBacking::ProduceGLTextureInternal(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker) {
+std::unique_ptr<GLTexturePassthroughImageRepresentation>
+EGLImageBacking::ProduceGLTexturePassthrough(SharedImageManager* manager,
+                                             MemoryTypeTracker* tracker) {
   // On some GPUs (Mali, mostly Android 9, like J7) glTexSubImage fails on egl
   // image sibling. So we use the original texture if we're on the same gl
   // context. see https://crbug.com/1117370
@@ -254,7 +211,8 @@ std::unique_ptr<T> EGLImageBacking::ProduceGLTextureInternal(
   // doesn't need lock.
   if (created_on_context_ == gl::g_current_gl_context &&
       !source_texture_holders_.empty()) {
-    return std::make_unique<T>(manager, this, tracker, source_texture_holders_);
+    return std::make_unique<GLTexturePassthroughEGLImageRepresentation>(
+        manager, this, tracker, source_texture_holders_);
   }
 
   auto texture_holders =
@@ -262,22 +220,8 @@ std::unique_ptr<T> EGLImageBacking::ProduceGLTextureInternal(
   if (texture_holders.empty()) {
     return nullptr;
   }
-  return std::make_unique<T>(manager, this, tracker,
-                             std::move(texture_holders));
-}
-
-std::unique_ptr<GLTextureImageRepresentation> EGLImageBacking::ProduceGLTexture(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker) {
-  return ProduceGLTextureInternal<GLTextureEGLImageRepresentation>(manager,
-                                                                   tracker);
-}
-
-std::unique_ptr<GLTexturePassthroughImageRepresentation>
-EGLImageBacking::ProduceGLTexturePassthrough(SharedImageManager* manager,
-                                             MemoryTypeTracker* tracker) {
-  return ProduceGLTextureInternal<GLTexturePassthroughEGLImageRepresentation>(
-      manager, tracker);
+  return std::make_unique<GLTexturePassthroughEGLImageRepresentation>(
+      manager, this, tracker, std::move(texture_holders));
 }
 
 std::unique_ptr<SkiaGaneshImageRepresentation>
@@ -285,12 +229,7 @@ EGLImageBacking::ProduceSkiaGanesh(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
     scoped_refptr<SharedContextState> context_state) {
-  std::unique_ptr<GLTextureImageRepresentationBase> gl_representation;
-  if (use_passthrough_) {
-    gl_representation = ProduceGLTexturePassthrough(manager, tracker);
-  } else {
-    gl_representation = ProduceGLTexture(manager, tracker);
-  }
+  auto gl_representation = ProduceGLTexturePassthrough(manager, tracker);
   if (!gl_representation) {
     return nullptr;
   }
@@ -309,12 +248,7 @@ std::unique_ptr<DawnImageRepresentation> EGLImageBacking::ProduceDawn(
     scoped_refptr<SharedContextState> context_state) {
 #if BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
   if (backend_type == wgpu::BackendType::OpenGLES) {
-    std::unique_ptr<GLTextureImageRepresentationBase> gl_representation;
-    if (use_passthrough_) {
-      gl_representation = ProduceGLTexturePassthrough(manager, tracker);
-    } else {
-      gl_representation = ProduceGLTexture(manager, tracker);
-    }
+    auto gl_representation = ProduceGLTexturePassthrough(manager, tracker);
     if (!gl_representation) {
       return nullptr;
     }
@@ -546,32 +480,11 @@ EGLImageBacking::GenEGLImageSiblings(base::span<const uint8_t> pixel_data) {
   std::vector<scoped_refptr<EGLImageBacking::TextureHolder>> texture_holders;
   texture_holders.reserve(num_planes);
   for (int plane = 0; plane < num_planes; plane++) {
-    if (use_passthrough_) {
-      auto texture_passthrough =
-          base::MakeRefCounted<gpu::gles2::TexturePassthrough>(
-              service_ids[plane], GL_TEXTURE_2D);
-      texture_holders.push_back(
-          base::MakeRefCounted<TextureHolder>(std::move(texture_passthrough)));
-    } else {
-      auto* texture = gles2::CreateGLES2TextureWithLightRef(service_ids[plane],
-                                                            GL_TEXTURE_2D);
-      gfx::Size plane_size = format().GetPlaneSize(plane, size());
-      // If the backing is already cleared, no need to clear it again.
-      gfx::Rect cleared_rect;
-      if (IsCleared()) {
-        cleared_rect = gfx::Rect(plane_size);
-      }
-
-      // Set the level info.
-      texture->SetLevelInfo(GL_TEXTURE_2D, 0, format_info_[plane].gl_format,
-                            plane_size.width(), plane_size.height(), 1, 0,
-                            format_info_[plane].gl_format,
-                            format_info_[plane].gl_type, cleared_rect);
-
-      texture->SetImmutable(/*immutable=*/true, /*immutable_storage=*/false);
-      texture_holders.push_back(
-          base::MakeRefCounted<TextureHolder>(std::move(texture)));
-    }
+    auto texture_passthrough =
+        base::MakeRefCounted<gpu::gles2::TexturePassthrough>(service_ids[plane],
+                                                             GL_TEXTURE_2D);
+    texture_holders.push_back(
+        base::MakeRefCounted<TextureHolder>(std::move(texture_passthrough)));
   }
   return texture_holders;
 }

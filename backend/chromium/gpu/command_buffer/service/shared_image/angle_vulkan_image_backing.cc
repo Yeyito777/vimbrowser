@@ -4,6 +4,7 @@
 
 #include "gpu/command_buffer/service/shared_image/angle_vulkan_image_backing.h"
 
+#include "base/check.h"
 #include "base/logging.h"
 #include "components/viz/common/gpu/vulkan_context_provider.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
@@ -675,7 +676,7 @@ bool AngleVulkanImageBacking::InitializePassthroughTexture() {
     scoped_refptr<gles2::TexturePassthrough> passthrough_texture;
     GLuint texture_id = MakeTextureAndSetParameters(
         GL_TEXTURE_2D,
-        /*framebuffer_attachment_angle=*/true, &passthrough_texture, nullptr);
+        /*framebuffer_attachment_angle=*/true, &passthrough_texture);
     passthrough_texture->SetEstimatedSize(GetEstimatedSize());
 
     gl::GLApi* api = gl::g_current_gl_context;

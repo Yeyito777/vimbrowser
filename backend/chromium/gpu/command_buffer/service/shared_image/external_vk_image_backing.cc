@@ -12,6 +12,7 @@
 #include "base/compiler_specific.h"
 #include "base/memory/raw_ptr.h"
 #include "base/notimplemented.h"
+#include "base/notreached.h"
 #include "build/build_config.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -772,7 +773,7 @@ bool ExternalVkImageBacking::MakeGLContextCurrent() {
   return context_state()->MakeCurrent(/*surface=*/nullptr, /*needs_gl=*/true);
 }
 
-bool ExternalVkImageBacking::ProduceGLTextureInternal(bool is_passthrough) {
+bool ExternalVkImageBacking::ProduceGLTextureInternal() {
   // It is not possible to import into GL when using external sampling.
   // Short-circuit out if this is requested (it should not be requested in
   // production, but might be in fuzzing flows).
@@ -784,7 +785,7 @@ bool ExternalVkImageBacking::ProduceGLTextureInternal(bool is_passthrough) {
 
   gl_textures_.reserve(vk_textures_.size());
   for (size_t plane = 0; plane < vk_textures_.size(); ++plane) {
-    if (!CreateGLTexture(is_passthrough, plane)) {
+    if (!CreateGLTexture(plane)) {
       gl_textures_.clear();
       return false;
     }
@@ -793,8 +794,7 @@ bool ExternalVkImageBacking::ProduceGLTextureInternal(bool is_passthrough) {
   return true;
 }
 
-bool ExternalVkImageBacking::CreateGLTexture(bool is_passthrough,
-                                             size_t plane_index) {
+bool ExternalVkImageBacking::CreateGLTexture(size_t plane_index) {
   gl::GLApi* api = gl::g_current_gl_context;
 
   auto& vk_texture = vk_textures_[plane_index];
@@ -802,8 +802,8 @@ bool ExternalVkImageBacking::CreateGLTexture(bool is_passthrough,
   gfx::Size plane_size = vulkan_image->size();
   auto plane_format = GLTextureHolder::GetPlaneFormat(format(), plane_index);
   DCHECK_EQ(gl_textures_.size(), plane_index);
-  auto& gl_texture = gl_textures_.emplace_back(plane_format, plane_size,
-                                               is_passthrough, nullptr);
+  auto& gl_texture =
+      gl_textures_.emplace_back(plane_format, plane_size, nullptr);
 
   std::optional<ScopedDedicatedMemoryObject> memory_object;
   if (!use_separate_gl_texture()) {
@@ -864,47 +864,11 @@ bool ExternalVkImageBacking::CreateGLTexture(bool is_passthrough,
     }
   }
 
-  if (is_passthrough) {
-    auto texture = base::MakeRefCounted<gpu::gles2::TexturePassthrough>(
-        texture_service_id, GL_TEXTURE_2D);
-    gl_texture.InitializeWithTexture(format_desc, std::move(texture));
-  } else {
-    auto* texture = gles2::CreateGLES2TextureWithLightRef(texture_service_id,
-                                                          GL_TEXTURE_2D);
-    // If the backing is already cleared, no need to clear it again.
-    gfx::Rect cleared_rect;
-    if (IsCleared()) {
-      cleared_rect = gfx::Rect(plane_size);
-    }
-
-    texture->SetLevelInfo(GL_TEXTURE_2D, 0, format_desc.storage_internal_format,
-                          plane_size.width(), plane_size.height(), 1, 0,
-                          format_desc.data_format, format_desc.data_type,
-                          cleared_rect);
-    texture->SetImmutable(true, true);
-    gl_texture.InitializeWithTexture(format_desc, texture);
-  }
+  auto texture = base::MakeRefCounted<gpu::gles2::TexturePassthrough>(
+      texture_service_id, GL_TEXTURE_2D);
+  gl_texture.InitializeWithTexture(format_desc, std::move(texture));
 
   return true;
-}
-
-std::unique_ptr<GLTextureImageRepresentation>
-ExternalVkImageBacking::ProduceGLTexture(SharedImageManager* manager,
-                                         MemoryTypeTracker* tracker) {
-  if (gl_textures_.empty()) {
-    if (!ProduceGLTextureInternal(/*is_passthrough=*/false)) {
-      return nullptr;
-    }
-  }
-
-  std::vector<raw_ptr<gles2::Texture, VectorExperimental>> textures;
-  textures.reserve(gl_textures_.size());
-  for (auto& gl_texture : gl_textures_) {
-    textures.push_back(gl_texture.texture());
-  }
-
-  return std::make_unique<ExternalVkImageGLRepresentation>(
-      manager, this, tracker, std::move(textures));
 }
 
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
@@ -912,7 +876,7 @@ ExternalVkImageBacking::ProduceGLTexturePassthrough(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker) {
   if (gl_textures_.empty()) {
-    if (!ProduceGLTextureInternal(/*is_passthrough=*/true)) {
+    if (!ProduceGLTextureInternal()) {
       return nullptr;
     }
   }

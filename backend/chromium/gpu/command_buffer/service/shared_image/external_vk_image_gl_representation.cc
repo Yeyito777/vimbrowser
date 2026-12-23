@@ -6,6 +6,7 @@
 
 #include <vector>
 
+#include "base/check.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "gpu/command_buffer/service/texture_manager.h"
@@ -157,30 +158,6 @@ void ExternalVkImageGLRepresentationShared::EndAccess() {
   backing_impl()->AddSemaphoresToPendingListOrRelease(
       std::move(begin_access_semaphores_));
   begin_access_semaphores_.clear();
-}
-
-ExternalVkImageGLRepresentation::ExternalVkImageGLRepresentation(
-    SharedImageManager* manager,
-    SharedImageBacking* backing,
-    MemoryTypeTracker* tracker,
-    std::vector<raw_ptr<gles2::Texture, VectorExperimental>> textures)
-    : GLTextureImageRepresentation(manager, backing, tracker),
-      textures_(std::move(textures)),
-      representation_shared_(backing, GetTextureIds(textures_)) {
-  DCHECK_EQ(textures_.size(), NumPlanesExpected());
-}
-
-ExternalVkImageGLRepresentation::~ExternalVkImageGLRepresentation() = default;
-
-gles2::Texture* ExternalVkImageGLRepresentation::GetTexture(int plane_index) {
-  return textures_[plane_index];
-}
-
-bool ExternalVkImageGLRepresentation::BeginAccess(GLenum mode) {
-  return representation_shared_.BeginAccess(mode);
-}
-void ExternalVkImageGLRepresentation::EndAccess() {
-  representation_shared_.EndAccess();
 }
 
 ExternalVkImageGLPassthroughRepresentation::

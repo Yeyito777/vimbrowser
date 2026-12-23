@@ -23,6 +23,7 @@
 #include "base/memory/scoped_policy.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
+#include "base/notreached.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_trace_utils.h"
@@ -1035,7 +1036,7 @@ IOSurfaceImageBacking::RetainGLTexture() {
     // Allocate the GL texture.
     scoped_refptr<gles2::TexturePassthrough> gl_texture;
     MakeTextureAndSetParameters(gl_target_, framebuffer_attachment_angle_,
-                                &gl_texture, nullptr);
+                                &gl_texture);
     // Set the IOSurface to be initially unbound from the GL texture.
     gl_texture->SetEstimatedSize(format().EstimatedSizeInBytes(size()));
 
@@ -1091,12 +1092,6 @@ base::trace_event::MemoryAllocatorDump* IOSurfaceImageBacking::OnMemoryDump(
 
 SharedImageBackingType IOSurfaceImageBacking::GetType() const {
   return SharedImageBackingType::kIOSurface;
-}
-
-std::unique_ptr<GLTextureImageRepresentation>
-IOSurfaceImageBacking::ProduceGLTexture(SharedImageManager* manager,
-                                        MemoryTypeTracker* tracker) {
-  return nullptr;
 }
 
 std::unique_ptr<GLTexturePassthroughImageRepresentation>

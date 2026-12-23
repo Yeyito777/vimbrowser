@@ -7,6 +7,7 @@
 
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 
+#include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/shared_image/gl_texture_holder.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "third_party/skia/include/core/SkPixmap.h"
