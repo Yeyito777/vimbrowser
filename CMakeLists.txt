@@ -96,6 +96,7 @@ set(VIMBROWSER_SRCS
   src/browser_window_input.cc
   src/browser_window_ipc.cc
   src/browser_window_tabs.cc
+  src/completion.h
   src/config.cc
   src/config.h
   src/ipc_server.cc
@@ -336,6 +337,10 @@ if(BUILD_TESTING)
   target_include_directories(vimbrowser-tab-strip-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   target_compile_options(vimbrowser-tab-strip-test PRIVATE -UNDEBUG)
   add_test(NAME vimbrowser-tab-strip COMMAND vimbrowser-tab-strip-test)
+  add_executable(vimbrowser-completion-test tests/completion_test.cc)
+  target_include_directories(vimbrowser-completion-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_compile_options(vimbrowser-completion-test PRIVATE -UNDEBUG)
+  add_test(NAME vimbrowser-completion COMMAND vimbrowser-completion-test)
   foreach(kind config context)
     add_executable(vimbrowser-${kind}-state-test tests/${kind}_state_test.cc)
     target_link_libraries(vimbrowser-${kind}-state-test PRIVATE vimbrowser-test-config)

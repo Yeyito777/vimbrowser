@@ -17,6 +17,7 @@
 
 #include "a26_keyboard.h"
 #include "browser_client.h"
+#include "completion.h"
 #include "config.h"
 #include "sidebar_model.h"
 #include "include/base/cef_weak_ptr.h"
@@ -38,20 +39,6 @@
 #include "vim.h"
 
 namespace vimbrowser {
-
-enum class CompletionSource {
-  kStatic,
-  kOpenHistory,
-  kSearchHistory,
-};
-
-struct CompletionItem {
-  std::string name;
-  std::string description;
-  std::string insert_text;
-  CompletionSource source = CompletionSource::kStatic;
-  std::string source_key;
-};
 
 using IpcReplyCallback = std::function<void(std::string)>;
 
@@ -217,6 +204,10 @@ class BrowserWindow final : public CefWindowDelegate,
     size_t token_start = 0;
     size_t completion_start = std::string::npos;
     std::vector<CompletionItem> matches;
+    int name_columns = 0;
+    int description_columns = 0;
+    // Owner of the history rows; empty for :open history.
+    std::string search_engine;
   };
 
   using SidebarItemType = sidebar::ItemType;
@@ -500,11 +491,6 @@ class BrowserWindow final : public CefWindowDelegate,
   bool HandleCommandModeKey(const CefKeyEvent& event);
   void ClearCommandAutocomplete();
   void UpdateCommandAutocomplete();
-  void AppendOpenHistoryMatches(const std::string& prefix,
-                                std::vector<CompletionItem>& matches) const;
-  void AppendSearchHistoryMatches(const std::string& engine,
-                                  const std::string& prefix,
-                                  std::vector<CompletionItem>& matches) const;
   void AppendTabFocusMatches(const std::string& prefix,
                              std::vector<CompletionItem>& matches) const;
   void AppendFolderDestinationMatches(

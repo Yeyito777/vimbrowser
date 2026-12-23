@@ -877,48 +877,15 @@ void BrowserWindow::OpenClipboard(bool new_tab) {
 }
 
 void BrowserWindow::RecordOpenHistory(const std::string &text) {
-  std::string entry = Trim(text);
-  if (entry.empty()) {
-    return;
-  }
-
-  const std::string folded = ToLowerAscii(entry);
-  persisted_.open_history.erase(std::remove_if(persisted_.open_history.begin(), persisted_.open_history.end(),
-                                     [&](const std::string &existing) {
-                                       return ToLowerAscii(existing) == folded;
-                                     }),
-                      persisted_.open_history.end());
-  persisted_.open_history.push_back(std::move(entry));
-  if (persisted_.open_history.size() > kMaxOpenHistoryEntries) {
-    persisted_.open_history.erase(persisted_.open_history.begin(),
-                        persisted_.open_history.end() - static_cast<std::ptrdiff_t>(
-                                                  kMaxOpenHistoryEntries));
-  }
+  RecordHistory(persisted_.open_history, Trim(text));
 }
 
 void BrowserWindow::RecordSearchHistory(const std::string &engine,
                                         const std::string &query) {
   const std::string folded_engine = ToLowerAscii(engine);
-  if (!FindSearchEngine(folded_engine)) {
-    return;
-  }
-
   std::string entry = Trim(query);
-  if (entry.empty()) {
-    return;
-  }
-
-  std::vector<std::string> &history = persisted_.search_history[folded_engine];
-  const std::string folded_entry = ToLowerAscii(entry);
-  history.erase(std::remove_if(history.begin(), history.end(),
-                               [&](const std::string &existing) {
-                                 return ToLowerAscii(existing) == folded_entry;
-                               }),
-                history.end());
-  history.push_back(std::move(entry));
-  if (history.size() > kMaxOpenHistoryEntries) {
-    history.erase(history.begin(), history.end() - static_cast<std::ptrdiff_t>(
-                                                       kMaxOpenHistoryEntries));
+  if (!entry.empty() && FindSearchEngine(folded_engine)) {
+    RecordHistory(persisted_.search_history[folded_engine], std::move(entry));
   }
 }
 

@@ -775,10 +775,6 @@ std::string Ellipsize(std::string value, size_t max_size) {
   return value;
 }
 
-const std::string &CompletionInsertText(const CompletionItem &item) {
-  return item.insert_text.empty() ? item.name : item.insert_text;
-}
-
 bool IsWhitespaceOnly(const std::string &value) {
   return std::all_of(value.begin(), value.end(),
                      [](unsigned char c) { return std::isspace(c); });

@@ -211,7 +211,6 @@ bool StartsWithCaseInsensitive(const std::string &value,
 bool ContainsCaseInsensitive(const std::string &value,
                              const std::string &needle);
 std::string Ellipsize(std::string value, size_t max_size);
-const std::string &CompletionInsertText(const CompletionItem &item);
 bool IsWhitespaceOnly(const std::string &value);
 bool IsOpenTabArg(const std::string &value);
 bool ArgsContainOpenTabArg(const std::string &value);

@@ -15,27 +15,6 @@ namespace vimbrowser {
 
 namespace {
 
-bool EraseCaseInsensitive(std::vector<std::string> &values,
-                          const std::string &value) {
-  if (value.empty()) {
-    return false;
-  }
-
-  const std::string folded = ToLowerAscii(value);
-  const size_t old_size = values.size();
-  values.erase(std::remove_if(values.begin(), values.end(),
-                              [&](const std::string &existing) {
-                                return ToLowerAscii(existing) == folded;
-                              }),
-               values.end());
-  return values.size() != old_size;
-}
-
-bool SameHistoryCompletionSource(const CompletionItem &a,
-                                 const CompletionItem &b) {
-  return a.source == b.source && a.source_key == b.source_key;
-}
-
 bool MatchesAsciiKey(const CefKeyEvent &event, char key) {
   const char lower =
       static_cast<char>(std::tolower(static_cast<unsigned char>(key)));
@@ -88,109 +67,6 @@ void BrowserWindow::ClearCommandAutocomplete() {
   UpdateAutocompleteView();
   if (autocomplete_overlay_) {
     autocomplete_overlay_->SetVisible(false);
-  }
-}
-
-void BrowserWindow::AppendOpenHistoryMatches(
-    const std::string &prefix, std::vector<CompletionItem> &matches) const {
-  struct RankedHistoryMatch {
-    CompletionItem item;
-    size_t recency_rank = 0;
-  };
-
-  std::vector<RankedHistoryMatch> ranked;
-  std::unordered_set<std::string> seen;
-  for (const CompletionItem &item : matches) {
-    seen.insert(ToLowerAscii(CompletionInsertText(item)));
-  }
-  for (size_t i = persisted_.open_history.size(); i > 0; --i) {
-    const size_t index = i - 1;
-    const std::string &entry = persisted_.open_history[index];
-    if (entry.empty() ||
-        (!prefix.empty() && !StartsWithCaseInsensitive(entry, prefix))) {
-      continue;
-    }
-
-    const std::string folded = ToLowerAscii(entry);
-    if (!seen.insert(folded).second) {
-      continue;
-    }
-
-    ranked.push_back(
-        {CompletionItem{Ellipsize(entry, kOpenHistoryCompletionNameMax),
-                        "open history", entry, CompletionSource::kOpenHistory},
-         persisted_.open_history.size() - 1 - index});
-  }
-
-  std::sort(ranked.begin(), ranked.end(),
-            [](const RankedHistoryMatch &a, const RankedHistoryMatch &b) {
-              const std::string &a_insert = CompletionInsertText(a.item);
-              const std::string &b_insert = CompletionInsertText(b.item);
-              if (a_insert.size() != b_insert.size()) {
-                return a_insert.size() < b_insert.size();
-              }
-              if (a.recency_rank != b.recency_rank) {
-                return a.recency_rank < b.recency_rank;
-              }
-              return ToLowerAscii(a_insert) < ToLowerAscii(b_insert);
-            });
-
-  for (const RankedHistoryMatch &match : ranked) {
-    matches.push_back(match.item);
-  }
-}
-
-void BrowserWindow::AppendSearchHistoryMatches(
-    const std::string &engine, const std::string &prefix,
-    std::vector<CompletionItem> &matches) const {
-  struct RankedHistoryMatch {
-    CompletionItem item;
-    size_t recency_rank = 0;
-  };
-
-  const std::string folded_engine = ToLowerAscii(engine);
-  const auto history_it = persisted_.search_history.find(folded_engine);
-  if (history_it == persisted_.search_history.end()) {
-    return;
-  }
-
-  std::vector<RankedHistoryMatch> ranked;
-  std::unordered_set<std::string> seen;
-  for (size_t i = history_it->second.size(); i > 0; --i) {
-    const size_t index = i - 1;
-    const std::string &entry = history_it->second[index];
-    if (entry.empty() ||
-        (!prefix.empty() && !StartsWithCaseInsensitive(entry, prefix))) {
-      continue;
-    }
-
-    const std::string folded = ToLowerAscii(entry);
-    if (!seen.insert(folded).second) {
-      continue;
-    }
-
-    ranked.push_back(
-        {CompletionItem{Ellipsize(entry, kOpenHistoryCompletionNameMax),
-                        folded_engine + " search history", entry,
-                        CompletionSource::kSearchHistory, folded_engine},
-         history_it->second.size() - 1 - index});
-  }
-
-  std::sort(ranked.begin(), ranked.end(),
-            [](const RankedHistoryMatch &a, const RankedHistoryMatch &b) {
-              const std::string &a_insert = CompletionInsertText(a.item);
-              const std::string &b_insert = CompletionInsertText(b.item);
-              if (a_insert.size() != b_insert.size()) {
-                return a_insert.size() < b_insert.size();
-              }
-              if (a.recency_rank != b.recency_rank) {
-                return a.recency_rank < b.recency_rank;
-              }
-              return ToLowerAscii(a_insert) < ToLowerAscii(b_insert);
-            });
-
-  for (const RankedHistoryMatch &match : ranked) {
-    matches.push_back(match.item);
   }
 }
 
@@ -280,21 +156,26 @@ void BrowserWindow::UpdateCommandAutocomplete() {
         AnalyzeOpenAutocompleteArgs(after_command);
     if (!context.search_engine.empty() &&
         !context.search_engine_token_is_current) {
-      AppendSearchHistoryMatches(context.search_engine, context.search_prefix,
-                                 matches);
+      command_autocomplete_.search_engine = context.search_engine;
+      const auto history = persisted_.search_history.find(context.search_engine);
+      if (history != persisted_.search_history.end()) {
+        AppendHistoryMatches(history->second, context.search_prefix,
+                             context.search_engine + " search history",
+                             matches);
+      }
       command_autocomplete_.completion_start =
           first_non_space + first_space + 1 + context.search_prefix_start;
-    } else if (!context.already_has_tab_arg &&
-               (context.completing_new_arg || !context.arg_prefix.empty())) {
-      for (const CompletionItem &item : OpenArgList()) {
-        if (context.completing_new_arg ||
-            StartsWithCaseInsensitive(item.name, context.arg_prefix)) {
-          matches.push_back(item);
+    } else if (context.completing_new_arg || !context.arg_prefix.empty()) {
+      if (!context.already_has_tab_arg) {
+        for (const CompletionItem &item : OpenArgList()) {
+          if (context.completing_new_arg ||
+              StartsWithCaseInsensitive(item.name, context.arg_prefix)) {
+            matches.push_back(item);
+          }
         }
       }
-      AppendOpenHistoryMatches(context.arg_prefix, matches);
-    } else if (context.completing_new_arg || !context.arg_prefix.empty()) {
-      AppendOpenHistoryMatches(context.arg_prefix, matches);
+      AppendHistoryMatches(persisted_.open_history, context.arg_prefix,
+                           "open history", matches);
     }
   } else if (StartsWithCaseInsensitive(typed_command, ":tab-focus") &&
              IsTokenBoundary(typed_command, 10)) {
@@ -377,6 +258,17 @@ void BrowserWindow::UpdateCommandAutocomplete() {
       ++command_autocomplete_.completion_start;
     }
   }
+  for (const CompletionItem &item : matches) {
+    const int columns = TextColumns(item.name);
+    command_autocomplete_.name_columns = std::max(
+        command_autocomplete_.name_columns,
+        item.history
+            ? std::min(columns, static_cast<int>(kOpenHistoryCompletionNameMax))
+            : columns);
+    command_autocomplete_.description_columns =
+        std::max(command_autocomplete_.description_columns,
+                 TextColumns(item.description));
+  }
   command_autocomplete_.matches = std::move(matches);
 }
 
@@ -385,7 +277,7 @@ void BrowserWindow::FillCommandAutocomplete(const CompletionItem &item) {
     return;
   }
 
-  const std::string &name = CompletionInsertText(item);
+  const std::string &name = item.name;
   std::string completed;
   if (!name.empty() && name[0] == ':') {
     const size_t first_non_space =
@@ -436,13 +328,9 @@ int BrowserWindow::CommandAutocompleteWidth() const {
   if (!command_autocomplete_.active || command_autocomplete_.matches.empty()) {
     return 0;
   }
-  int max_name = 0;
-  int max_desc = 0;
-  for (const CompletionItem &item : command_autocomplete_.matches) {
-    max_name = std::max(max_name, TextColumns(item.name));
-    max_desc = std::max(max_desc, TextColumns(item.description));
-  }
-  return (max_name + max_desc + 7) * kCommandCharWidth +
+  return (command_autocomplete_.name_columns +
+          command_autocomplete_.description_columns + 7) *
+             kCommandCharWidth +
          kCommandAutocompleteHPadding * 2 + kCommandAutocompleteBorder * 2;
 }
 
@@ -480,67 +368,49 @@ bool BrowserWindow::DeleteSelectedCommandAutocomplete() {
     return false;
   }
 
-  const CompletionItem item =
-      command_autocomplete_
-          .matches[static_cast<size_t>(command_autocomplete_.selection)];
-  const std::string entry = CompletionInsertText(item);
-  bool deleted = false;
-
-  if (item.source == CompletionSource::kOpenHistory) {
-    deleted = EraseCaseInsensitive(persisted_.open_history, entry);
-  } else if (item.source == CompletionSource::kSearchHistory) {
-    auto history_it = persisted_.search_history.find(ToLowerAscii(item.source_key));
-    if (history_it != persisted_.search_history.end()) {
-      deleted = EraseCaseInsensitive(history_it->second, entry);
-      if (history_it->second.empty()) {
-        persisted_.search_history.erase(history_it);
-      }
-    }
-  } else {
+  const int old_selection = command_autocomplete_.selection;
+  const CompletionItem &item =
+      command_autocomplete_.matches[static_cast<size_t>(old_selection)];
+  if (!item.history) {
     return true;
   }
 
+  bool deleted = false;
+  if (command_autocomplete_.search_engine.empty()) {
+    deleted = EraseHistory(persisted_.open_history, item.name);
+  } else if (const auto history = persisted_.search_history.find(
+                 command_autocomplete_.search_engine);
+             history != persisted_.search_history.end()) {
+    deleted = EraseHistory(history->second, item.name);
+    if (history->second.empty()) {
+      persisted_.search_history.erase(history);
+    }
+  }
   if (!deleted) {
     return true;
   }
-
-  const std::string prefix = command_autocomplete_.prefix;
-  const int old_selection = command_autocomplete_.selection;
 
   // Cycling through completions keeps |prefix| as the original typed text while
   // rendering the selected completion into the command field. After removing a
   // history row, rebuild from that original prefix so the deleted text does not
   // remain in the command line, then keep the highlight on the next/previous
   // remaining history row instead of falling back to static rows like "tab".
-  command_text_ = prefix;
+  command_text_ = command_autocomplete_.prefix;
   command_vim_.cursor = command_text_.size();
   vim::Clamp(command_vim_, command_text_);
   UpdateCommandAutocomplete();
 
-  int next_selection = -1;
-  if (command_autocomplete_.active && !command_autocomplete_.matches.empty()) {
-    const int size = static_cast<int>(command_autocomplete_.matches.size());
-    const int start = std::min(old_selection, size - 1);
-    for (int i = start; i < size; ++i) {
-      if (SameHistoryCompletionSource(
-              command_autocomplete_.matches[static_cast<size_t>(i)], item)) {
-        next_selection = i;
-        break;
-      }
+  // History rows follow every static row, so if any remain the last row is one.
+  if (command_autocomplete_.active) {
+    const int next = std::min(
+        old_selection,
+        static_cast<int>(command_autocomplete_.matches.size()) - 1);
+    const CompletionItem &next_item =
+        command_autocomplete_.matches[static_cast<size_t>(next)];
+    if (next_item.history) {
+      command_autocomplete_.selection = next;
+      FillCommandAutocomplete(next_item);
     }
-    for (int i = start; next_selection < 0 && i >= 0; --i) {
-      if (SameHistoryCompletionSource(
-              command_autocomplete_.matches[static_cast<size_t>(i)], item)) {
-        next_selection = i;
-        break;
-      }
-    }
-  }
-
-  if (next_selection >= 0) {
-    command_autocomplete_.selection = next_selection;
-    FillCommandAutocomplete(
-        command_autocomplete_.matches[static_cast<size_t>(next_selection)]);
   }
 
   SaveState();
@@ -558,9 +428,9 @@ bool BrowserWindow::HandleCommandXDeleteCompletion(const CefKeyEvent &event) {
       !command_autocomplete_.active || command_autocomplete_.selection < 0 ||
       command_autocomplete_.selection >=
           static_cast<int>(command_autocomplete_.matches.size()) ||
-      command_autocomplete_
-              .matches[static_cast<size_t>(command_autocomplete_.selection)]
-              .source == CompletionSource::kStatic) {
+      !command_autocomplete_
+           .matches[static_cast<size_t>(command_autocomplete_.selection)]
+           .history) {
     return false;
   }
   if (IsRawKeyDown(event) || event.type == KEYEVENT_KEYDOWN) {
@@ -891,11 +761,6 @@ void BrowserWindow::RebuildAutocompleteRows() {
                         visible));
   }
 
-  int max_name = 0;
-  for (const CompletionItem &item : command_autocomplete_.matches) {
-    max_name = std::max(max_name, static_cast<int>(item.name.size()));
-  }
-
   const int width = std::max(1, CommandAutocompleteWidth());
   const int row_width = std::max(1, width - kCommandAutocompleteBorder * 2);
   for (int r = 0; r < visible; ++r) {
@@ -908,12 +773,12 @@ void BrowserWindow::RebuildAutocompleteRows() {
     const bool selected = index == command_autocomplete_.selection;
     std::string text = "  ";
     const size_t name_start = text.size();
-    text += item.name;
+    text += item.history ? Ellipsize(item.name, kOpenHistoryCompletionNameMax)
+                         : item.name;
     const size_t name_end = text.size();
-    if (static_cast<int>(item.name.size()) < max_name) {
-      text.append(static_cast<size_t>(max_name - item.name.size()), ' ');
-    }
-    text += "  ";
+    text.resize(name_start +
+                    static_cast<size_t>(command_autocomplete_.name_columns) + 2,
+                ' ');
     const size_t description_start = text.size();
     text += item.description;
 
