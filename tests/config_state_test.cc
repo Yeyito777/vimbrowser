@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -184,6 +185,41 @@ void TestMoreThan200MixedContexts(const std::filesystem::path& path) {
          "malformed context record must not fall back to global context");
 }
 
+void TestLargeSessionRecords(const std::filesystem::path& path) {
+  constexpr uint64_t last = std::numeric_limits<uint64_t>::max();
+  vimbrowser::AppState state;
+  const std::string escaped = "a\tb\nc\rd\\e\\";
+  const std::string large = std::string(70000, 'x') + escaped +
+                            std::string(70000, 'y');
+  state.tabs = {{"data:text/plain," + large, last, 1, last, true, "work"},
+                {"https://second.example/", 2}};
+  state.next_tab_id = 0;
+  state.sidebar_folders.push_back({1, 0, last, escaped, true});
+  for (size_t i = 0; i < vimbrowser::kMaxOpenHistoryEntries + 3; ++i) {
+    state.open_history.push_back(escaped + std::to_string(i));
+  }
+  state.search_history["gh"] = state.open_history;
+  Expect(vimbrowser::WriteAppState(path.string(), state), "save large records");
+  std::ifstream file(path);
+  const std::string bytes{std::istreambuf_iterator<char>(file), {}};
+  Expect(bytes.find("folder=1\t0\t18446744073709551615\ta\\tb\\nc\\rd\\\\e\\\\\n"
+                    "folder_pinned=1\n") != std::string::npos,
+         "folder escaping or numeric representation changed");
+  const auto restored = vimbrowser::ReadAppState(path.string());
+  Expect(restored.tabs == state.tabs && restored.next_tab_id == 0,
+         "tab split across output buffers did not round trip");
+  Expect(restored.sidebar_folders.size() == 1 &&
+             restored.sidebar_folders[0].name == escaped &&
+             restored.sidebar_folders[0].pinned,
+         "escaped folder did not round trip");
+  const auto& history = restored.open_history;
+  Expect(history.size() == vimbrowser::kMaxOpenHistoryEntries &&
+             history.front() == state.open_history[3] &&
+             history.back() == state.open_history.back() &&
+             restored.search_history.at("gh") == history,
+         "session must keep the most recent entries in order");
+}
+
 void TestFailedWritePreservesPreviousSession(const std::filesystem::path& path) {
   vimbrowser::AppState original;
   original.tabs.push_back({.url = "https://saved.example", .id = 1});
@@ -197,7 +233,7 @@ void TestFailedWritePreservesPreviousSession(const std::filesystem::path& path) 
     std::signal(SIGXFSZ, SIG_IGN);
     const rlimit limit{16, 16};
     if (setrlimit(RLIMIT_FSIZE, &limit) != 0) _exit(2);
-    original.tabs[0].url = "https://new.example";
+    original.tabs[0].url = "https://new.example/" + std::string(70000, 'x');
     _exit(vimbrowser::WriteAppState(path.string(), original) ? 1 : 0);
   }
   int status = 0;
@@ -253,6 +289,7 @@ int main() {
     TestAllocatorExhaustionSentinel(state_path);
     TestMoreThan200MixedContexts(state_path);
     TestTransientTabMapping(state_path);
+    TestLargeSessionRecords(state_path);
     TestFailedWritePreservesPreviousSession(state_path);
   } catch (const std::exception& error) {
     std::cerr << "vimbrowser config state test failed: " << error.what()

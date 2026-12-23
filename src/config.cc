@@ -6,7 +6,9 @@
 #include <cerrno>
 #include <chrono>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -206,43 +208,112 @@ std::string DefaultInstanceStatePath() {
          "/state";
 }
 
-std::string EscapeStateValue(std::string_view value) {
-  std::string out;
-  out.reserve(value.size());
-  for (char c : value) {
-    if (c == '\\') {
-      out += "\\\\";
-    } else if (c == '\n') {
-      out += "\\n";
-    } else if (c == '\r') {
-      out += "\\r";
-    } else if (c == '\t') {
-      out += "\\t";
-    } else {
-      out.push_back(c);
+// A session can contain large data URLs. Stream records into a sibling
+// temporary file so saving doesn't require a second copy of all tab data.
+class SessionWriter {
+ public:
+  explicit SessionWriter(const std::string& path)
+      : temporary_(path + ".tmp.XXXXXX"), fd_(mkstemp(temporary_.data())) {}
+  SessionWriter(const SessionWriter&) = delete;
+  SessionWriter& operator=(const SessionWriter&) = delete;
+  ~SessionWriter() {
+    if (fd_ >= 0) {
+      close(fd_);
+      unlink(temporary_.c_str());
     }
   }
-  return out;
-}
+
+  bool opened() const { return fd_ >= 0; }
+
+  template <typename First, typename... Rest>
+  void Record(std::string_view key, const First& first, const Rest&... rest) {
+    if (!good_) return;
+    Append(key);
+    Append("=");
+    Field(first);
+    ((Append("\t"), Field(rest)), ...);
+    Append("\n");
+  }
+
+  bool Commit(const std::string& path) {
+    Flush();
+    if (close(std::exchange(fd_, -1)) == 0 && good_ &&
+        std::rename(temporary_.c_str(), path.c_str()) == 0) {
+      return true;
+    }
+    unlink(temporary_.c_str());
+    return false;
+  }
+
+ private:
+  void Write(std::string_view bytes) {
+    while (good_ && !bytes.empty()) {
+      const ssize_t n = write(fd_, bytes.data(), bytes.size());
+      if (n < 0 && errno == EINTR) continue;
+      if (n <= 0) {
+        good_ = false;
+        return;
+      }
+      bytes.remove_prefix(static_cast<size_t>(n));
+    }
+  }
+
+  void Flush() {
+    Write({buffer_, used_});
+    used_ = 0;
+  }
+
+  void Append(std::string_view bytes) {
+    if (bytes.empty()) return;
+    if (bytes.size() > sizeof(buffer_) - used_) {
+      Flush();
+      if (bytes.size() >= sizeof(buffer_)) {
+        Write(bytes);
+        return;
+      }
+    }
+    std::memcpy(buffer_ + used_, bytes.data(), bytes.size());
+    used_ += bytes.size();
+  }
+
+  void Field(uint64_t number) {
+    char digits[std::numeric_limits<uint64_t>::digits10 + 1];
+    const auto end = std::to_chars(digits, digits + sizeof(digits), number).ptr;
+    Append({digits, static_cast<size_t>(end - digits)});
+  }
+
+  void Field(std::string_view text) {
+    size_t start = 0;
+    for (size_t i = 0; i < text.size(); ++i) {
+      const char c = text[i];
+      if (c != '\\' && c != '\t' && c != '\n' && c != '\r') continue;
+      Append(text.substr(start, i - start));
+      Append(c == '\\' ? "\\\\" : c == '\t' ? "\\t" : c == '\n' ? "\\n" : "\\r");
+      start = i + 1;
+    }
+    Append(text.substr(start));
+  }
+
+  std::string temporary_;
+  int fd_;
+  bool good_ = true;
+  size_t used_ = 0;
+  char buffer_[16384];
+};
 
 std::string UnescapeStateValue(std::string_view value) {
+  size_t escape = value.find('\\');
+  if (escape == std::string_view::npos) return std::string(value);
   std::string out;
-  for (size_t i = 0; i < value.size(); ++i) {
-    if (value[i] != '\\' || i + 1 >= value.size()) {
-      out.push_back(value[i]);
-      continue;
-    }
-    const char escaped = value[++i];
-    if (escaped == 'n') {
-      out.push_back('\n');
-    } else if (escaped == 'r') {
-      out.push_back('\r');
-    } else if (escaped == 't') {
-      out.push_back('\t');
-    } else {
-      out.push_back(escaped);
-    }
+  out.reserve(value.size());
+  while (escape != std::string_view::npos && escape + 1 < value.size()) {
+    out.append(value.substr(0, escape));
+    const char c = value[escape + 1];
+    out.push_back(c == 'n' ? '\n' : c == 'r' ? '\r' : c == 't' ? '\t' : c);
+    value.remove_prefix(escape + 2);
+    escape = value.find('\\');
   }
+  out.append(value);
   return out;
 }
 
@@ -526,18 +597,18 @@ AppState ReadAppState(const std::string& state_path) {
       ReadPinnedSidebarFolder(std::string_view(line).substr(14),
                               &state.sidebar_folders);
     } else if (StartsWith(line, "open_history=")) {
-      const std::string entry = UnescapeStateValue(std::string_view(line).substr(13));
+      std::string entry = UnescapeStateValue(std::string_view(line).substr(13));
       if (!entry.empty()) {
-        state.open_history.push_back(entry);
+        state.open_history.push_back(std::move(entry));
       }
     } else if (StartsWith(line, "search_history_")) {
       const size_t equals = line.find('=');
       if (equals != std::string::npos && equals > 15) {
         const std::string engine = ToLowerAscii(line.substr(15, equals - 15));
-        const std::string entry =
+        std::string entry =
             UnescapeStateValue(std::string_view(line).substr(equals + 1));
         if (FindSearchEngine(engine) && !entry.empty()) {
-          state.search_history[engine].push_back(entry);
+          state.search_history[engine].push_back(std::move(entry));
         }
       }
     } else if (StartsWith(line, "media_permission_grant=")) {
@@ -641,109 +712,60 @@ bool WriteSession(const std::string& state_path, const SessionOptions& state,
     if (!tab_at(i).url.empty()) active = saved++;
   }
 
-  std::ostringstream file;
-  file << "showmode=" << (state.show_mode_indicator ? "on" : "off") << '\n';
-  file << "showfps=" << (state.show_fps_indicator ? "on" : "off") << '\n';
-  file << "showstatusline=" << (state.show_statusline ? "on" : "off") << '\n';
-  file << "shader=" << (state.shader_enabled ? "on" : "off") << '\n';
-  file << "active=" << active << '\n';
-  file << "next_tab_id=" << state.next_tab_id << '\n';
-  file << "sidebar_folder=" << state.sidebar_folder_id << '\n';
-  file << "next_sidebar_folder_id=" << state.next_sidebar_folder_id << '\n';
+  SessionWriter file(state_path);
+  if (!file.opened()) return false;
+  file.Record("showmode", state.show_mode_indicator ? "on" : "off");
+  file.Record("showfps", state.show_fps_indicator ? "on" : "off");
+  file.Record("showstatusline", state.show_statusline ? "on" : "off");
+  file.Record("shader", state.shader_enabled ? "on" : "off");
+  file.Record("active", active);
+  file.Record("next_tab_id", state.next_tab_id);
+  file.Record("sidebar_folder", state.sidebar_folder_id);
+  file.Record("next_sidebar_folder_id", state.next_sidebar_folder_id);
   for (const SavedSidebarFolder& folder : data.sidebar_folders) {
-    if (folder.id != 0 && !folder.name.empty()) {
-      file << "folder=" << folder.id << '\t' << folder.parent_id << '\t'
-           << folder.sort_order << '\t' << EscapeStateValue(folder.name)
-           << '\n';
-      if (folder.pinned) {
-        file << "folder_pinned=" << folder.id << '\n';
-      }
-    }
+    if (!folder.id || folder.name.empty()) continue;
+    file.Record("folder", folder.id, folder.parent_id, folder.sort_order,
+                folder.name);
+    if (folder.pinned) file.Record("folder_pinned", folder.id);
   }
   for (size_t i = 0; i < count; ++i) {
     const SavedTab& tab = tab_at(i);
-    if (tab.url.empty()) {
-      continue;
-    }
+    if (tab.url.empty()) continue;
     if (!tab.context.empty()) {
-      file << "context_tab=" << EscapeStateValue(tab.context) << '\t'
-           << tab.id << '\t' << tab.folder_id << '\t' << tab.sidebar_sort_order
-           << '\t' << (tab.pinned ? "on" : "off") << '\t'
-           << EscapeStateValue(tab.url) << '\n';
+      file.Record("context_tab", tab.context, tab.id, tab.folder_id,
+                  tab.sidebar_sort_order, tab.pinned ? "on" : "off", tab.url);
       continue;
     }
-    file << "tab=" << EscapeStateValue(tab.url) << '\n';
-    if (tab.id != 0) {
-      file << "tab_id=" << tab.id << '\n';
-    }
-    if (tab.folder_id != 0) {
-      file << "tab_folder=" << tab.folder_id << '\n';
-    }
-    if (tab.sidebar_sort_order != 0) {
-      file << "tab_order=" << tab.sidebar_sort_order << '\n';
-    }
-    if (tab.pinned) {
-      file << "tab_pinned=on\n";
-    }
+    file.Record("tab", tab.url);
+    if (tab.id) file.Record("tab_id", tab.id);
+    if (tab.folder_id) file.Record("tab_folder", tab.folder_id);
+    if (tab.sidebar_sort_order) file.Record("tab_order", tab.sidebar_sort_order);
+    if (tab.pinned) file.Record("tab_pinned", "on");
   }
-  const size_t history_start = data.open_history.size() > kMaxOpenHistoryEntries
-                                   ? data.open_history.size() - kMaxOpenHistoryEntries
-                                   : 0;
-  for (size_t i = history_start; i < data.open_history.size(); ++i) {
-    if (!data.open_history[i].empty()) {
-      file << "open_history=" << EscapeStateValue(data.open_history[i]) << '\n';
+  const auto write_history = [&](std::string_view key, const auto& history) {
+    const size_t count = std::min(history.size(), kMaxOpenHistoryEntries);
+    for (size_t i = history.size() - count; i < history.size(); ++i) {
+      if (!history[i].empty()) file.Record(key, history[i]);
     }
-  }
+  };
+  write_history("open_history", data.open_history);
   for (const SearchEngine& engine : SearchEngines()) {
     const auto it = data.search_history.find(engine.name);
-    if (it == data.search_history.end()) {
-      continue;
-    }
-    const std::vector<std::string>& history = it->second;
-    const size_t search_history_start =
-        history.size() > kMaxOpenHistoryEntries
-            ? history.size() - kMaxOpenHistoryEntries
-            : 0;
-    for (size_t i = search_history_start; i < history.size(); ++i) {
-      if (!history[i].empty()) {
-        file << "search_history_" << engine.name << "="
-             << EscapeStateValue(history[i]) << '\n';
-      }
+    if (it != data.search_history.end()) {
+      write_history("search_history_" + engine.name, it->second);
     }
   }
   for (const auto& [origin, mask] : data.media_permission_grants) {
-    if (!origin.empty() && mask != 0) {
-      file << "media_permission_grant=" << mask << '\t'
-           << EscapeStateValue(origin) << '\n';
+    if (!origin.empty() && mask) {
+      file.Record("media_permission_grant", mask, origin);
     }
   }
   for (const auto& [origin, mask] : data.media_permission_denials) {
-    if (!origin.empty() && mask != 0) {
-      file << "media_permission_deny=" << mask << '\t'
-           << EscapeStateValue(origin) << '\n';
+    if (!origin.empty() && mask) {
+      file.Record("media_permission_deny", mask, origin);
     }
   }
-  if (!file) return false;
-
-  // Never replace the previous state with a partial write or unlink it as
-  // a fallback. Rename atomically within the profile on Linux and macOS.
-  const std::string encoded = std::move(file).str();
-  std::string tmp = state_path + ".tmp.XXXXXX";
-  const int fd = mkstemp(tmp.data());
-  if (fd < 0) return false;
-  std::string_view bytes = encoded;
-  while (!bytes.empty()) {
-    const ssize_t n = write(fd, bytes.data(), bytes.size());
-    if (n < 0 && errno == EINTR) continue;
-    if (n <= 0) break;
-    bytes.remove_prefix(static_cast<size_t>(n));
-  }
-  if (close(fd) == 0 && bytes.empty()) {
-    std::filesystem::rename(tmp, path, ec);
-    if (!ec) return true;
-  }
-  std::filesystem::remove(tmp, ec);
-  return false;
+  return file.Commit(state_path);
 }
 
 std::string ResolveUrlOrSearch(std::string input) {
