@@ -20,9 +20,6 @@ const base::FeatureParam<bool> kNonSpareRendererHighInitialPriority{
 
 BASE_FEATURE(kSeamlessRenderFrameSwap, base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kKeepDefaultSearchEngineRendererAlive,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kForceForegroundPriorityForAllTabs,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
