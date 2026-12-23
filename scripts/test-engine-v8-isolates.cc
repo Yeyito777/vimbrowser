@@ -497,7 +497,7 @@ void TestNumberStrings(v8::Isolate *engine) {
   Collect(isolate);
   auto *factory = isolate->factory();
   for (int n = 0; n < 1000; ++n)
-    factory->DoubleToString(n + 0.1, true);
+    CHECK(!factory->DoubleToString(n + 0.1, true).is_null());
   CHECK_GT(factory->double_string_cache()->GetUsedEntriesCount(), 800);
   // The builtin finds what the runtime cached. It would make a new string for a
   // number it doesn't find.
