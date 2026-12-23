@@ -51,6 +51,7 @@ source_set("browser") {
   # A frame host prefix also pulls in the much larger navigation graph.
   if (vimbrowser_use_engine_pch) {
     precompiled_source = "//content/browser/renderer_host/render_process_host_impl.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
   }
 
   # The embedded host uses frame and navigation internals directly. Other

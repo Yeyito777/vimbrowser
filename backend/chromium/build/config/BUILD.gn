@@ -276,6 +276,14 @@ config("shared_library_config") {
   }
 }
 
+# Instantiate templates as part of the target's prefix. Only engine targets
+# with their own C++ prefix use this config.
+config("vimbrowser_prefix") {
+  if (vimbrowser_use_engine_pch) {
+    cflags_cc = [ "-fpch-instantiate-templates" ]
+  }
+}
+
 # Add this config to your target to enable precompiled headers.
 #
 # Precompiled headers are done on a per-target basis. If you have just a couple

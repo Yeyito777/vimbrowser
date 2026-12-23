@@ -22,6 +22,7 @@ buildflag_header("buildflags") {
 blink_core_sources("animation") {
   if (vimbrowser_use_engine_pch) {
     precompiled_source = "//third_party/blink/renderer/core/precompile_core.h"
+    configs += [ "//build/config:vimbrowser_prefix" ]
   }
 
   sources = [

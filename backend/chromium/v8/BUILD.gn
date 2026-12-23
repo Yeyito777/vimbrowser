@@ -2528,16 +2528,6 @@ foreach(file, torque_files) {
   }
 }
 
-# Instantiate the templates used by a prefix header along with it, rather than
-# again in every source which uses the prefix.
-config("prefix_header") {
-  visibility = [ ":*" ]  # Only targets in this file can depend on this.
-
-  if (vimbrowser_use_engine_pch) {
-    cflags_cc = [ "-fpch-instantiate-templates" ]
-  }
-}
-
 v8_cluster_source_set("torque_generated_initializers") {
   if (vimbrowser_use_engine_pch) {
     precompiled_source = "$target_gen_dir/torque-generated/csa-includes.h"
@@ -2586,7 +2576,7 @@ v8_cluster_source_set("torque_generated_initializers") {
 
   configs = [
     ":internal_config",
-    ":prefix_header",
+    "//build/config:vimbrowser_prefix",
   ]
 
   if (v8_symbol_level > 1) {
@@ -3392,7 +3382,7 @@ v8_cluster_source_set("v8_initializers") {
 
   configs = [
     ":internal_config",
-    ":prefix_header",
+    "//build/config:vimbrowser_prefix",
   ]
 }
 
@@ -5702,7 +5692,7 @@ v8_cluster_source_set("v8_compiler") {
 
   configs = [
     ":internal_config",
-    ":prefix_header",
+    "//build/config:vimbrowser_prefix",
   ]
 }
 
@@ -6702,7 +6692,7 @@ v8_cluster_source_set("v8_base_without_compiler") {
   configs = [
     ":internal_config",
     ":cppgc_base_config",
-    ":prefix_header",
+    "//build/config:vimbrowser_prefix",
   ]
 
   deps = [
