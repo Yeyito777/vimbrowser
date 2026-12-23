@@ -2948,6 +2948,13 @@ void LayoutObject::SetStyle(const ComputedStyle* style,
       // See external/wpt/css/css-pseudo/first-line-change-inline-color*.html.
       diff.Merge(cached_inherited_first_line_style->VisualInvalidationDiff(
           GetDocument(), *style));
+      // The first-line style may have changed even if it was, and |style| is,
+      // the same as before. See UpdateInheritedFirstLineStyle() in element.cc.
+      if (const auto* new_inherited_first_line_style =
+              style->GetCachedPseudoElementStyle(kPseudoIdFirstLineInherited)) {
+        diff.Merge(cached_inherited_first_line_style->VisualInvalidationDiff(
+            GetDocument(), *new_inherited_first_line_style));
+      }
     }
 
     auto HighlightPseudoUpdateDiff =

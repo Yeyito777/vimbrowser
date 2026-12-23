@@ -419,6 +419,9 @@ class ComputedStyle final : public ComputedStyleBase {
   CORE_EXPORT static Difference ComputeDifference(
       const ComputedStyle* old_style,
       const ComputedStyle* new_style);
+  static Difference ComputeDifferenceIgnoringInheritedFirstLineStyle(
+      const ComputedStyle& old_style,
+      const ComputedStyle& new_style);
 
   // Returns true if the ComputedStyle change requires a LayoutObject re-attach.
   static bool NeedsReattachLayoutTree(const Element& element,
@@ -2906,10 +2909,6 @@ class ComputedStyle final : public ComputedStyleBase {
     return PhysicalToLogical<const Length&>(GetWritingDirection(), Top(),
                                             Right(), Bottom(), Left());
   }
-
-  static Difference ComputeDifferenceIgnoringInheritedFirstLineStyle(
-      const ComputedStyle& old_style,
-      const ComputedStyle& new_style);
 
   static bool ShouldForceColor(bool in_forced_colors_mode,
                                EForcedColorAdjust forced_color_adjust,

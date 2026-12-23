@@ -325,8 +325,9 @@ function styleChecks() {
   for (const name in roots) roots[name].forEach(root => root.remove());
   return errors;
 }
-// The bold text gets the size it already has. That only shows on the first line,
-// which layout detects by keeping the earlier first-line style of the same box.
+// The bold text gets the size it already has, then loses it again. That only shows
+// on the first line, which Blink detects by comparing first-line styles. Stock
+// Blink misses the second change, so builds before the fix fail "restored".
 // Sharing has to end when the rule arrives, and may start again in round 2.
 function firstLineChecks() {
   const errors = [];
@@ -348,6 +349,15 @@ function firstLineChecks() {
     check('sized bold text', sized, rule);
     for (const element of bold) element.removeAttribute('style');
     check('bold text restored', plain, rule);
+    // The same with a colour change, which alone needs no layout.
+    for (const element of bold) element.style.cssText = 'font-size:14px;color:#a00';
+    document.body.offsetHeight;
+    for (const element of bold) element.removeAttribute('style');
+    check('bold red text restored', plain, rule);
+    for (const root of roots) root.querySelector('i').style.fontSize = '14px';
+    document.body.offsetHeight;
+    for (const root of roots) root.querySelector('i').removeAttribute('style');
+    check('slanted text restored', plain, rule);
     roots.forEach(root => root.remove());
     sheet.remove();
   }

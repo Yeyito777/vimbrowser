@@ -5335,6 +5335,46 @@ void Element::NotifyAXOfAttachedSubtree() {
   }
 }
 
+// An inline box on a first line has a second style, which inherits from the
+// first-line style of its parent. Removing a declaration can change only that
+// one: with 14px on both the element and its parent, dropping the element's own
+// font-size changes nothing except on a 22px first line. Comparing the previous
+// first-line style with |new_style|, as ComputeDifference() does, misses that.
+//
+// Resolves the new first-line style and leaves it in |new_style|, where
+// LayoutObject::SetStyle() and layout will look for it.
+static ComputedStyle::Difference UpdateInheritedFirstLineStyle(
+    Element& element,
+    const ComputedStyle& old_style,
+    const ComputedStyle& new_style) {
+  if (&old_style == &new_style ||
+      !element.GetDocument().GetStyleEngine().UsesFirstLineRules()) {
+    return ComputedStyle::Difference::kEqual;
+  }
+  const ComputedStyle* old_first_line_style =
+      old_style.GetCachedPseudoElementStyle(kPseudoIdFirstLineInherited);
+  const LayoutObject* layout_object = element.GetLayoutObject();
+  if (!old_first_line_style || !layout_object || !layout_object->Parent()) {
+    return ComputedStyle::Difference::kEqual;
+  }
+  // Ancestors have their new styles by now.
+  const ComputedStyle* parent_first_line_style =
+      layout_object->Parent()->FirstLineStyleWithoutFallback();
+  if (!parent_first_line_style) {
+    return ComputedStyle::Difference::kEqual;
+  }
+  const ComputedStyle* new_first_line_style =
+      element.UncachedStyleForPseudoElement(
+          StyleRequest(kPseudoIdFirstLineInherited, parent_first_line_style));
+  if (!new_first_line_style) {
+    return ComputedStyle::Difference::kEqual;
+  }
+  new_style.AddCachedPseudoElementStyle(
+      new_first_line_style, kPseudoIdFirstLineInherited, g_null_atom);
+  return ComputedStyle::ComputeDifferenceIgnoringInheritedFirstLineStyle(
+      *old_first_line_style, *new_first_line_style);
+}
+
 // This function performs two important tasks:
 //
 //  1. It computes the correct style for the element itself.
@@ -5595,6 +5635,11 @@ StyleRecalcChange Element::RecalcOwnStyle(
       CHECK(!GetForceReattachLayoutTree());
       CHECK(!NeedsReattachLayoutTree());
     }
+  }
+
+  if (old_style && new_style && !child_change.ReattachLayoutTree()) {
+    diff = std::max(
+        diff, UpdateInheritedFirstLineStyle(*this, *old_style, *new_style));
   }
 
   if (diff == ComputedStyle::Difference::kEqual) {
