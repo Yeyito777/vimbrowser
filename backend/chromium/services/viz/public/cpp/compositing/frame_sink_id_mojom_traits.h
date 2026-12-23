@@ -5,6 +5,8 @@
 #ifndef SERVICES_VIZ_PUBLIC_CPP_COMPOSITING_FRAME_SINK_ID_MOJOM_TRAITS_H_
 #define SERVICES_VIZ_PUBLIC_CPP_COMPOSITING_FRAME_SINK_ID_MOJOM_TRAITS_H_
 
+// Generated Mojo trace writers need the complete ID proto.
+#include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "components/viz/common/surfaces/frame_sink_id.h"
 #include "services/viz/public/mojom/compositing/frame_sink_id.mojom-shared.h"
 
