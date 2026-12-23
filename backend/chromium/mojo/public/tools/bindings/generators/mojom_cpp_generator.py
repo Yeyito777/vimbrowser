@@ -436,6 +436,9 @@ class Generator(generator.Generator):
         "extra_traits_headers": self._GetExtraTraitsHeaders(),
         "features": self.module.features,
         "for_blink": self.for_blink,
+        "has_sync_methods": any(method.sync
+                                for interface in self.module.interfaces
+                                for method in interface.methods),
         "imports": self.module.imports,
         "typemap_forward_declarations": typemap_forward_declarations,
         "interfaces": self.module.interfaces,
