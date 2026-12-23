@@ -59,23 +59,12 @@ void AttemptRelaunch() {
 }
 
 void AttemptExit() {
-  // If we know that all browsers can be closed without blocking,
-  // don't notify users of crashes beyond this point.
-  // Note that MarkAsCleanShutdown() does not set UMA's exit cleanly bit
-  // so crashes during shutdown are still reported in UMA.
-  // Android doesn't use Browser.
-  if (AreAllBrowsersCloseable()) {
-    MarkAsCleanShutdown();
-  }
   AttemptExitInternal(true);
 }
 
 
 void ExitIgnoreUnloadHandlers() {
   VLOG(1) << "ExitIgnoreUnloadHandlers";
-  // We always mark exit cleanly.
-  MarkAsCleanShutdown();
-
   // For desktop browsers, always perform a silent exit.
   browser_shutdown::OnShutdownStarting(
       browser_shutdown::ShutdownType::kSilentExit);

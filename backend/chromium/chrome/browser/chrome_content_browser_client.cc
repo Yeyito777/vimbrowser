@@ -141,7 +141,6 @@
 #include "chrome/browser/tracing/chrome_tracing_delegate.h"
 #include "chrome/browser/ui/blocked_content/blocked_window_params.h"
 #include "chrome/browser/ui/blocked_content/chrome_popup_navigation_delegate.h"
-#include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
 #include "chrome/browser/ui/chrome_select_file_policy.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
@@ -363,16 +362,10 @@
 
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
 #include "chrome/browser/devtools/devtools_availability_checker.h"
-#include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_list.h"
-#include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
-#include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/webui/chrome_content_browser_client_webui_part.h"
 #include "chrome/browser/ui/webui/webui_util_desktop.h"
 #include "chrome/grit/chrome_unscaled_resources.h"  // nogncheck crbug.com/1125897
@@ -3451,14 +3444,8 @@ void ChromeContentBrowserClient::OpenURL(
     base::OnceCallback<void(content::WebContents*)> callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  content::BrowserContext* browser_context = site_instance->GetBrowserContext();
-
-  NavigateParams nav_params(Profile::FromBrowserContext(browser_context),
-                            params.url, params.transition);
-  nav_params.FillNavigateParamsFromOpenURLParams(params);
-
-  Navigate(&nav_params);
-  std::move(callback).Run(nav_params.navigated_or_inserted_contents);
+  // Only the shell opens tabs, and a request without an opener has none to use.
+  std::move(callback).Run(nullptr);
 }
 
 void ChromeContentBrowserClient::CreateThrottlesForNavigation(

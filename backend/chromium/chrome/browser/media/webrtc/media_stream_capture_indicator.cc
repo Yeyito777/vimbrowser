@@ -18,7 +18,6 @@
 #include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/content_settings/chrome_content_settings_utils.h"
 #include "chrome/browser/media/webrtc/capture_policy_utils.h"
 #include "chrome/browser/media/webrtc/same_origin_observer.h"
 #include "chrome/browser/status_icons/status_icon.h"
@@ -33,7 +32,6 @@
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "ui/gfx/image/image_skia.h"
 
-#include "chrome/browser/media/webrtc/media_stream_focus_delegate.h"
 #include "chrome/grit/branded_strings.h"
 #include "components/vector_icons/vector_icons.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -229,7 +227,6 @@ class MediaStreamCaptureIndicator::UIDelegate : public content::MediaStreamUI {
       : device_usage_(device_usage),
         devices_(devices),
         ui_(std::move(ui)),
-        focus_delegate_(web_contents),
         application_title_(std::move(application_title)),
         stop_callback_id_(MediaStreamCaptureIndicator::g_stop_callback_id_++) {
     DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -305,9 +302,7 @@ class MediaStreamCaptureIndicator::UIDelegate : public content::MediaStreamUI {
   void SetFocus(const content::DesktopMediaID& media_id,
                 bool focus,
                 bool is_from_microtask,
-                bool is_from_timer) override {
-    focus_delegate_.SetFocus(media_id, focus, is_from_microtask, is_from_timer);
-  }
+                bool is_from_timer) override {}
 
   void StopCaptureDueToPolicy(content::WebContents* contents) {
     if (device_usage_) {
@@ -320,7 +315,6 @@ class MediaStreamCaptureIndicator::UIDelegate : public content::MediaStreamUI {
   base::WeakPtr<WebContentsDeviceUsage> device_usage_;
   const blink::mojom::StreamDevices devices_;
   const std::unique_ptr<::MediaStreamUI> ui_;
-  MediaStreamFocusDelegate focus_delegate_;
   const std::u16string application_title_;
   bool started_ = false;
   const int stop_callback_id_;
@@ -399,7 +393,6 @@ void MediaStreamCaptureIndicator::WebContentsDeviceUsage::RemoveDevices(
 
   if (web_contents() && !web_contents()->IsBeingDestroyed()) {
     web_contents()->NotifyNavigationStateChanged(content::INVALIDATE_TYPE_TAB);
-    content_settings::UpdateLocationBarUiForWebContents(web_contents());
   }
 
   indicator_->UpdateNotificationUserInterface();

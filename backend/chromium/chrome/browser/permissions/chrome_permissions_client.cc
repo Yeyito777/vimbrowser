@@ -30,7 +30,6 @@
 #include "chrome/browser/permissions/system/system_permission_settings.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/page_info/page_info_infobar_delegate.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/pref_names.h"
@@ -68,7 +67,6 @@
 #include "ui/base/l10n/l10n_util.h"
 #include "url/origin.h"
 
-#include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/permission_bubble/permission_prompt.h"
 #include "components/vector_icons/vector_icons.h"
 
@@ -251,18 +249,6 @@ permissions::IconId ChromePermissionsClient::GetOverrideIconId(
 permissions::PermissionIgnoredReason
 ChromePermissionsClient::DetermineIgnoreReason(
     content::WebContents* web_contents) {
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  Browser* browser = chrome::FindLastActiveWithProfile(profile);
-  if (browser) {
-    if (browser->tab_strip_model()->empty()) {
-      return permissions::PermissionIgnoredReason::WINDOW_CLOSED;
-    } else if (web_contents->IsBeingDestroyed()) {
-      return permissions::PermissionIgnoredReason::TAB_CLOSED;
-    } else {
-      return permissions::PermissionIgnoredReason::NAVIGATION;
-    }
-  }
   return permissions::PermissionIgnoredReason::UNKNOWN;
 }
 

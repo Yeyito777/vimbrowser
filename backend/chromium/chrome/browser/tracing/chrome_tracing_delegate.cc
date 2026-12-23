@@ -22,7 +22,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/browser_otr_state.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/tracing/common/background_tracing_state_manager.h"
@@ -34,8 +33,6 @@
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/tracing/public/cpp/tracing_features.h"
 
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_list.h"
 
 
 
@@ -51,46 +48,16 @@ ChromeTracingDelegate::ChromeTracingDelegate() {
   DCHECK(
       content::BrowserThread::CurrentlyOn(content::BrowserThread::UI) ||
       !content::BrowserThread::IsThreadInitialized(content::BrowserThread::UI));
-  BrowserList::AddObserver(this);
 }
 
 ChromeTracingDelegate::~ChromeTracingDelegate() {
   CHECK(content::BrowserThread::CurrentlyOn(content::BrowserThread::UI));
-  BrowserList::RemoveObserver(this);
-}
-
-
-void ChromeTracingDelegate::OnBrowserAdded(Browser* browser) {
-  if (browser->profile()->IsOffTheRecord()) {
-    latest_incognito_launched_ = base::TimeTicks::Now();
-    base::trace_event::EmitNamedTrigger("incognito-start");
-  }
-}
-
-void ChromeTracingDelegate::OnBrowserRemoved(Browser* browser) {
-  if (!IsOffTheRecordSessionActive()) {
-    base::trace_event::EmitNamedTrigger("incognito-end");
-  }
 }
 
 
 bool ChromeTracingDelegate::IsRecordingAllowed(
     bool requires_anonymized_data,
     base::TimeTicks session_start) const {
-  // If the background tracing is specified on the command-line, we allow
-  // any scenario to be traced and uploaded.
-  if (!requires_anonymized_data) {
-    return true;
-  }
-
-  if (IsOffTheRecordSessionActive() ||
-      session_start <= latest_incognito_launched_) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Tracing.Background.FinalizationDisallowedReason",
-        TracingFinalizationDisallowedReason::kIncognitoLaunched);
-    return false;
-  }
-
   return true;
 }
 

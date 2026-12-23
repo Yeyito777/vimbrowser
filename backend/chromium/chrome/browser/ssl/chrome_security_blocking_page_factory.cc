@@ -22,7 +22,6 @@
 #include "chrome/browser/ssl/https_upgrades_util.h"
 #include "chrome/browser/ssl/insecure_form/insecure_form_controller_client.h"
 #include "chrome/browser/ssl/ssl_error_controller_client.h"
-#include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_features.h"
 #include "components/safe_browsing/core/browser/safe_browsing_metrics_collector.h"
@@ -39,16 +38,7 @@
 
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-#include "chrome/browser/captive_portal/captive_portal_service_factory.h"
 #include "chrome/browser/net/system_network_context_manager.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_tabstrip.h"
-#include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/tab_contents/tab_contents_iterator.h"
-#include "chrome/browser/ui/tabs/tab_strip_model.h"
-#include "components/captive_portal/content/captive_portal_tab_helper.h"
-#include "components/tabs/public/tab_interface.h"
 #include "net/base/net_errors.h"
 #include "net/dns/public/secure_dns_mode.h"
 #endif
@@ -68,20 +58,13 @@ EnterpriseManaged g_is_enterprise_managed_for_testing =
 // CaptivePortalBlockingPage to be invoked when the user has pressed the
 // connect button.
 void OpenLoginPage(content::WebContents* web_contents) {
-#if !BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-  // OpenLoginTabForWebContents() needs captive portal detection, which
-  // vimbrowser builds without. Open Chrome's standard portal probe URL in a
-  // new tab instead; on a captive network the portal intercepts it and shows
-  // its login page.
+  // Open Chrome's standard portal probe URL in a new tab; on a captive network
+  // the portal intercepts it and shows its login page.
   const std::string url = "http://connectivitycheck.gstatic.com/generate_204";
   content::OpenURLParams params(GURL(url), content::Referrer(),
                                 WindowOpenDisposition::NEW_FOREGROUND_TAB,
                                 ui::PAGE_TRANSITION_LINK, false);
   web_contents->OpenURL(params, /*navigation_handle_callback=*/{});
-#else
-  ChromeSecurityBlockingPageFactory::OpenLoginTabForWebContents(web_contents,
-                                                                true);
-#endif  // !BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 }
 
 std::unique_ptr<ContentMetricsHelper> CreateMetricsHelperAndStartRecording(
@@ -295,140 +278,6 @@ ChromeSecurityBlockingPageFactory::CreateHttpsOnlyModeBlockingPage(
           metrics_callback);
   return page;
 }
-
-#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-
-// Open a login tab or popup for the captive portal login page.
-void OpenLoginTab(Browser* browser,
-                  captive_portal::CaptivePortalWindowType portal_type) {
-  // We only end up here when a captive portal result was received, so it's safe
-  // to assume profile has a captive_portal::CaptivePortalService.
-  NavigateParams params(
-      browser,
-      CaptivePortalServiceFactory::GetForProfile(browser->profile())
-          ->test_url(),
-      ui::PAGE_TRANSITION_TYPED);
-  WindowOpenDisposition disposition;
-  switch (portal_type) {
-    case captive_portal::CaptivePortalWindowType::kPopup:
-      disposition = WindowOpenDisposition::NEW_POPUP;
-      break;
-    case captive_portal::CaptivePortalWindowType::kTab:
-      disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
-      break;
-    default:
-      NOTREACHED() << "Invalid captive portal window type";
-  }
-  params.captive_portal_window_type = portal_type;
-  params.disposition = disposition;
-  Navigate(&params);
-
-  content::WebContents* new_contents = params.navigated_or_inserted_contents;
-  captive_portal::CaptivePortalTabHelper* captive_portal_tab_helper =
-      captive_portal::CaptivePortalTabHelper::FromWebContents(new_contents);
-  captive_portal_tab_helper->SetIsLoginTab();
-}
-
-// static
-void ChromeSecurityBlockingPageFactory::OpenLoginPageForBrowser(
-    base::FunctionRef<Browser*()> get_browser,
-    bool focus_tab) {
-  SecureDnsConfig secure_dns_config =
-      SystemNetworkContextManager::GetStubResolverConfigReader()
-          ->GetSecureDnsConfiguration(
-              false /* force_check_parental_controls */);
-
-  // If the DNS mode is SECURE, captive portal login tabs should be opened in
-  // new popup windows where secure DNS will be disabled.
-  if (secure_dns_config.mode() == net::SecureDnsMode::kSecure) {
-    // If there is already a captive portal popup window, do not create another.
-    bool found_login_tab = false;
-    tabs::ForEachTabInterface([&found_login_tab](tabs::TabInterface* tab) {
-      content::WebContents* const contents = tab->GetContents();
-      captive_portal::CaptivePortalTabHelper* const captive_portal_tab_helper =
-          captive_portal::CaptivePortalTabHelper::FromWebContents(contents);
-      if (captive_portal_tab_helper->IsLoginTab()) {
-        BrowserWindowInterface* const browser_with_login_tab =
-            tab->GetBrowserWindowInterface();
-        browser_with_login_tab->GetWindow()->Show();
-        TabStripModel* const tab_strip_model =
-            browser_with_login_tab->GetTabStripModel();
-        tab_strip_model->ActivateTabAt(tab_strip_model->GetIndexOfTab(tab));
-        found_login_tab = true;
-      }
-      return !found_login_tab;
-    });
-    if (found_login_tab) {
-      return;
-    }
-  }
-
-  Browser* browser = get_browser();
-  // If the Profile doesn't have a tabbed browser window open, do nothing.
-  if (!browser) {
-    return;
-  }
-  // Create a captive portal popup window.
-  if (secure_dns_config.mode() == net::SecureDnsMode::kSecure) {
-    OpenLoginTab(browser, captive_portal::CaptivePortalWindowType::kPopup);
-    return;
-  }
-
-  // Check if the Profile's topmost browser window already has a login tab.
-  // If so, do nothing.
-  // TODO(mmenke):  Consider focusing that tab, at least if this is the tab
-  //                helper for the currently active tab for the profile.
-  for (int i = 0; i < browser->tab_strip_model()->count(); ++i) {
-    content::WebContents* contents =
-        browser->tab_strip_model()->GetWebContentsAt(i);
-    captive_portal::CaptivePortalTabHelper* captive_portal_tab_helper =
-        captive_portal::CaptivePortalTabHelper::FromWebContents(contents);
-    if (captive_portal_tab_helper->IsLoginTab()) {
-      if (focus_tab) {
-        browser->tab_strip_model()->ActivateTabAt(i);
-      }
-      return;
-    }
-  }
-
-  // Otherwise, open a login tab.
-  OpenLoginTab(browser, captive_portal::CaptivePortalWindowType::kTab);
-}
-
-// static
-void ChromeSecurityBlockingPageFactory::OpenLoginTabForWebContents(
-    content::WebContents* web_contents,
-    bool focus_tab) {
-  OpenLoginPageForBrowser(
-      [&web_contents]() { return chrome::FindBrowserWithTab(web_contents); },
-      focus_tab);
-}
-
-// static
-void ChromeSecurityBlockingPageFactory::
-    OpenLoginPageInAnyTabbedBrowserOrCreateOne(Profile* profile,
-                                               bool focus_tab) {
-  auto lambda = [&profile]() -> Browser* {
-    Browser* browser = chrome::FindTabbedBrowser(profile, false);
-    // Create browser if not exists.
-    if (!browser && Browser::GetCreationStatusForProfile(profile) ==
-                        Browser::CreationStatus::kOk) {
-      Browser::CreateParams params(profile, /*user_gesture=*/true);
-      browser = Browser::Create(params);
-    }
-
-    if (browser && browser->window()) {
-      browser->window()->Activate();
-      return browser;
-    } else {
-      return nullptr;
-    }
-  };
-
-  OpenLoginPageForBrowser(lambda, focus_tab);
-}
-
-#endif  // BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 
 // static
 bool ChromeSecurityBlockingPageFactory::IsEnterpriseManaged(Profile* profile) {

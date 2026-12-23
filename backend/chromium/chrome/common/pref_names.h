@@ -1911,42 +1911,6 @@ inline constexpr char kPrefetchUsageMixedCount[] =
 inline constexpr char kMediaEngagementSchemaVersion[] =
     "media.engagement.schema_version";
 
-// Maximum number of tabs that has been opened since the last time it has been
-// reported.
-inline constexpr char kTabStatsTotalTabCountMax[] =
-    "tab_stats.total_tab_count_max";
-
-// Maximum number of tabs that has been opened in a single window since the last
-// time it has been reported.
-inline constexpr char kTabStatsMaxTabsPerWindow[] =
-    "tab_stats.max_tabs_per_window";
-
-// Maximum number of windows that has been opened since the last time it has
-// been reported.
-inline constexpr char kTabStatsWindowCountMax[] = "tab_stats.window_count_max";
-
-//  Timestamp of the last time the tab stats daily metrics have been reported.
-inline constexpr char kTabStatsDailySample[] = "tab_stats.last_daily_sample";
-
-// Discards/Reloads since last daily report.
-inline constexpr char kTabStatsDiscardsExternal[] =
-    "tab_stats.discards_external";
-inline constexpr char kTabStatsDiscardsUrgent[] = "tab_stats.discards_urgent";
-inline constexpr char kTabStatsDiscardsProactive[] =
-    "tab_stats.discards_proactive";
-inline constexpr char kTabStatsDiscardsSuggested[] =
-    "tab_stats.discards_suggested";
-inline constexpr char kTabStatsDiscardsFrozenWithGrowingMemory[] =
-    "tab_stats.discards_frozen";
-inline constexpr char kTabStatsReloadsExternal[] = "tab_stats.reloads_external";
-inline constexpr char kTabStatsReloadsUrgent[] = "tab_stats.reloads_urgent";
-inline constexpr char kTabStatsReloadsProactive[] =
-    "tab_stats.reloads_proactive";
-inline constexpr char kTabStatsReloadsSuggested[] =
-    "tab_stats.reloads_suggested";
-inline constexpr char kTabStatsReloadsFrozenWithGrowingMemory[] =
-    "tab_stats.reloads_frozen";
-
 // A list of origins (URLs) to treat as "secure origins" for debugging purposes.
 inline constexpr char kUnsafelyTreatInsecureOriginAsSecure[] =
     "unsafely_treat_insecure_origin_as_secure";

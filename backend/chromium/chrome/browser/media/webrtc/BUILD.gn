@@ -178,8 +178,6 @@ source_set("webrtc") {
     "current_tab_desktop_media_list.h",
     "desktop_media_picker_utils.cc",
     "desktop_media_picker_utils.h",
-    "media_stream_focus_delegate.cc",
-    "media_stream_focus_delegate.h",
     "tab_desktop_media_list.cc",
     "tab_desktop_media_list.h",
   ]

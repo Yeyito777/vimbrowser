@@ -31,9 +31,6 @@ enum PopupsAction {
 
 void RecordPopupsAction(PopupsAction action);
 
-// Calls UpdateContentSettingsIcons on the |LocationBar| for |web_contents|.
-void UpdateLocationBarUiForWebContents(content::WebContents* web_contents);
-
 }  // namespace content_settings
 
 #endif  // CHROME_BROWSER_CONTENT_SETTINGS_CHROME_CONTENT_SETTINGS_UTILS_H_

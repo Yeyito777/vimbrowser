@@ -11,7 +11,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "build/build_config.h"
-#include "chrome/browser/content_settings/chrome_content_settings_utils.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/download/download_permission_request.h"
 #include "chrome/browser/profiles/profile.h"
@@ -430,26 +429,11 @@ void DownloadRequestLimiter::TabDownloadState::SetDownloadStatusAndNotifyImpl(
   if (!web_contents())
     return;
 
-  // For opaque origins, the omnibox decoration cannot show the URL. As a
-  // result, don't send a notification.
+  // For opaque origins, the UI cannot show the URL, so leave its status alone.
   if (origin_.opaque())
     return;
 
-  ContentSetting last_setting = GetSettingFromDownloadStatus(status_);
-  url::Origin last_origin = origin_;
-  DownloadUiStatus last_ui_status = ui_status_;
   ui_status_ = GetUiStatusFromDownloadStatus(status_, download_seen_);
-
-  // We want to send a notification if the UI status has changed to ensure that
-  // the omnibox decoration updates appropriately. This is effectively the same
-  // as other permissions which might be in an allow state, but do not show UI
-  // until they are actively used.
-  if (last_setting == setting && last_ui_status == ui_status_ &&
-      origin_ == last_origin) {
-    return;
-  }
-
-  content_settings::UpdateLocationBarUiForWebContents(web_contents());
 }
 
 bool DownloadRequestLimiter::TabDownloadState::shouldClearDownloadState(

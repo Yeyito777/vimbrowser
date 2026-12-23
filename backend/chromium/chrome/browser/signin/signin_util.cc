@@ -44,11 +44,7 @@
 #include "ui/base/l10n/l10n_util.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/dialogs/browser_dialogs.h"
-#include "components/strings/grit/components_strings.h"
 #include "ui/base/interaction/element_identifier.h"
-#include "ui/base/models/dialog_model.h"
 #endif  // BUILDFLAG(IS_LINUX) ||  BUILDFLAG(IS_MAC) ||  BUILDFLAG(IS_WIN)
 
 namespace signin_util {
@@ -68,7 +64,6 @@ void SetForceSigninPolicy(bool enable) {
 }  // namespace
 
 DEFINE_ELEMENT_IDENTIFIER_VALUE(kSigninErrorDialogId);
-DEFINE_ELEMENT_IDENTIFIER_VALUE(kSigninErrorDialogOkButtonId);
 
 ScopedForceSigninSetterForTesting::ScopedForceSigninSetterForTesting(
     bool enable) {
@@ -326,27 +321,6 @@ std::string SignedInStateToString(SignedInState state) {
       NOTREACHED();
   }
 }
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-void ShowErrorDialogWithMessage(Browser* browser, int error_message_id) {
-  if (!browser) {
-    return;
-  }
-
-  auto dialog_model =
-      ui::DialogModel::Builder()
-          .AddParagraph(ui::DialogModelLabel(error_message_id),
-                        /*header=*/std::u16string(), kSigninErrorDialogId)
-          .AddOkButton(base::DoNothing(),
-                       ui::DialogModel::Button::Params()
-                           .SetLabel(l10n_util::GetStringUTF16(IDS_OK))
-                           .SetId(kSigninErrorDialogOkButtonId))
-          .Build();
-
-  chrome::ShowBrowserModal(browser, std::move(dialog_model));
-}
-
-#endif  // BUILDFLAG(IS_LINUX) ||  BUILDFLAG(IS_MAC) ||  BUILDFLAG(IS_WIN)
 
 std::vector<net::SchemefulSite> GetDeviceBoundSessionRestrictedSites() {
   return {net::SchemefulSite(GURL("https://google.com")),

@@ -60,11 +60,8 @@
 
 
 
-#include "chrome/browser/ui/browser.h"
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/ui/profiles/profile_picker.h"
 #endif
 
@@ -220,14 +217,8 @@ void ChromeSigninClient::PreSignOut(
   DCHECK(!on_signout_decision_reached_) << "SignOut already in-progress!";
   on_signout_decision_reached_ = std::move(on_signout_decision_reached);
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // `signout_source_metric` is `signin_metrics::ProfileSignout::kAbortSignin`
-  // if the user declines sync in the signin process. In case the user accepts
-  // the managed account but declines sync, we should keep the window open.
-  // `signout_source_metric` is
-  // `signin_metrics::ProfileSignout::kRevokeSyncFromSettings` when the user
-  // turns off sync from the settings, we should also keep the window open at
-  // this point.
+  // Declining or revoking sync while accepting account management keeps the
+  // policy cache, so it doesn't lock the profile either.
   bool user_declines_sync_after_consenting_to_management =
       (signout_source_metric == signin_metrics::ProfileSignout::kAbortSignin ||
        signout_source_metric ==
@@ -235,37 +226,34 @@ void ChromeSigninClient::PreSignOut(
        signout_source_metric == signin_metrics::ProfileSignout::
                                     kCancelSyncConfirmationOnWebOnlySignedIn) &&
       enterprise_util::UserAcceptedAccountManagement(profile_);
-  // These sign out won't remove the policy cache, keep the window opened.
-  bool keep_window_opened =
+  bool keep_unlocked =
       signout_source_metric ==
           signin_metrics::ProfileSignout::kGoogleServiceNamePatternChanged ||
       signout_source_metric ==
           signin_metrics::ProfileSignout::kServerForcedDisable ||
       signout_source_metric == signin_metrics::ProfileSignout::kPrefChanged ||
       user_declines_sync_after_consenting_to_management;
-  if (signin_util::IsForceSigninEnabled() && !profile_->IsSystemProfile() &&
-      !profile_->IsGuestSession() && !profile_->IsChild() &&
-      !keep_window_opened) {
-    chrome::CloseAllBrowsersWithProfile(
-        profile_,
-        signout_source_metric == signin_metrics::ProfileSignout::kAbortSignin ||
-            signout_source_metric == signin_metrics::ProfileSignout::
-                                         kAuthenticationFailedWithForceSignin ||
-            signout_source_metric ==
-                signin_metrics::ProfileSignout::
-                    kCancelSyncConfirmationOnWebOnlySignedIn,
-        base::BindRepeating(&ChromeSigninClient::OnCloseBrowsersSuccess,
-                            base::Unretained(this), signout_source_metric,
-                            /*should_sign_out=*/true),
-        base::BindRepeating(&ChromeSigninClient::OnCloseBrowsersAborted,
-                            base::Unretained(this)));
-  } else {
-#else
-  {
-#endif
-    std::move(on_signout_decision_reached_)
-        .Run(GetSignoutDecision(signout_source_metric));
+  const bool lock_profile = signin_util::IsForceSigninEnabled() &&
+                            !profile_->IsSystemProfile() &&
+                            !profile_->IsGuestSession() &&
+                            !profile_->IsChild() && !keep_unlocked;
+
+  std::move(on_signout_decision_reached_)
+      .Run(GetSignoutDecision(signout_source_metric));
+  if (lock_profile) {
+    LockForceSigninProfile();
   }
+}
+
+void ChromeSigninClient::LockForceSigninProfile() {
+  ProfileAttributesEntry* entry =
+      g_browser_process->profile_manager()
+          ->GetProfileAttributesStorage()
+          .GetProfileAttributesWithPath(profile_->GetPath());
+  if (!entry) {
+    return;
+  }
+  entry->LockForceSigninProfile(true);
 }
 
 bool ChromeSigninClient::AreNetworkCallsDelayed() {
@@ -371,21 +359,7 @@ void ChromeSigninClient::VerifySyncToken() {
 void ChromeSigninClient::RecordOpenTabCount(
     signin_metrics::AccessPoint access_point,
     signin::ConsentLevel consent_level) {
-  size_t tabs_count = 0;
-
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [this, &tabs_count](BrowserWindowInterface* browser) {
-        if (browser->GetProfile() != profile_) {
-          return true;
-        }
-        if (TabStripModel* const tab_strip_model =
-                browser->GetTabStripModel()) {
-          tabs_count += tab_strip_model->count();
-        }
-        return true;
-      });
-
-  signin_metrics::RecordOpenTabCountOnSignin(consent_level, tabs_count);
+  signin_metrics::RecordOpenTabCountOnSignin(consent_level, 0);
 }
 
 void ChromeSigninClient::SetURLLoaderFactoryForTest(
@@ -393,48 +367,3 @@ void ChromeSigninClient::SetURLLoaderFactoryForTest(
   url_loader_factory_for_testing_ = url_loader_factory;
 }
 
-void ChromeSigninClient::OnCloseBrowsersSuccess(
-    const signin_metrics::ProfileSignout signout_source_metric,
-    bool should_sign_out,
-    const base::FilePath& profile_path) {
-  if (should_sign_out) {
-    std::move(on_signout_decision_reached_)
-        .Run(GetSignoutDecision(signout_source_metric));
-  }
-
-  LockForceSigninProfile(profile_path);
-  // After sign out, lock the profile and show UserManager if necessary.
-  if (should_display_user_manager_) {
-    ShowUserManager(profile_path);
-  } else {
-    should_display_user_manager_ = true;
-  }
-}
-
-void ChromeSigninClient::OnCloseBrowsersAborted(
-    const base::FilePath& profile_path) {
-  should_display_user_manager_ = true;
-
-  // Disallow sign-out (aborted).
-  std::move(on_signout_decision_reached_)
-      .Run(SignoutDecision::CLEAR_PRIMARY_ACCOUNT_DISALLOWED);
-}
-
-void ChromeSigninClient::LockForceSigninProfile(
-    const base::FilePath& profile_path) {
-  ProfileAttributesEntry* entry =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile_->GetPath());
-  if (!entry) {
-    return;
-  }
-  entry->LockForceSigninProfile(true);
-}
-
-void ChromeSigninClient::ShowUserManager(const base::FilePath& profile_path) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  ProfilePicker::Show(ProfilePicker::Params::FromEntryPoint(
-      ProfilePicker::EntryPoint::kProfileLocked));
-#endif
-}
