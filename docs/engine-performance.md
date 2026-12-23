@@ -269,6 +269,54 @@ Chromium or relinked the executable. On the 8-vCPU machine, a repeat
 `make shell` fell from 14.79 to 0.54 s when CMake stopped regenerating
 unchanged package metadata.
 
+## Linux shell follow-up
+
+These changes keep the 185,412,496-byte CEF library from `43644455f9`.
+On Linux, CEF launches a 14,376-byte stripped helper for child processes.
+It checks the framework ABI and enters CEF directly. This keeps the window,
+download and score-rendering libraries out of the renderer and GPU startup
+path. The [subprocess test](../tests/engine_subprocess_test.py) checks the
+actual child executables and both the default and overridden autoplay policy.
+
+On a shared Linux x64 desktop, copies of the installed `43644455f9` and
+`5dfd40be8a` shells ran the same 340-tab fixture in alternating order.
+Both used the same backing files for CEF and its assets. The table reports
+median whole-process PSS across two batches of six and eight pairs.
+
+| Stage | Previous | New | Pairs using less memory |
+| --- | ---: | ---: | ---: |
+| Restored, one page loaded | 255.89 MiB | 249.58 MiB | 14 of 14 |
+| 12 pages loaded | 486.80 MiB | 473.58 MiB | 14 of 14 |
+| 12 pages edited | 588.93 MiB | 576.85 MiB | 13 of 14 |
+
+Both versions had eight processes after restore and 19 after loading the
+other pages. In the second batch, cumulative CPU time across live processes
+at restore fell from 945 to 845 ms. By the end of editing, each version
+used less CPU in four pairs. Elapsed times varied substantially with host
+load. Switching and editing took 569 → 419 ms in the first batch and
+916 → 1,419 ms in the second. These runs show consistent memory savings
+and no clear overall speed change.
+
+The session writer in `5dfd40be8a` streams records through a 16 KiB buffer
+into a temporary file beside the saved state. It replaces the previous file
+only after writing and closing succeed. An isolated Linux x64 test compared
+the old and new session code with 340 tabs, 12 folders, 1,000 history entries
+and 334 searches. Each of eight alternating pairs used 150 saves and 150
+reads per version on the same CPU. The table gives medians of the per-run
+medians. Times measure thread CPU and exclude waiting for disk.
+
+| Operation | Previous | New |
+| --- | ---: | ---: |
+| Save | 598 µs | 410 µs |
+| Read | 657 µs | 432 µs |
+| C++ heap allocations per save | 2,107 | 6 |
+| C++ heap allocations per read | 5,151 | 2,075 |
+
+The allocation counts exclude stack storage. The saved files matched byte
+for byte for 10, 340 and 3,000 tabs and for a single 4 MiB URL. Disposable
+profiles also survived switching between the two releases in both directions,
+including two restarts, 224 tabs and three separate storage contexts.
+
 ## Reproduce
 
 Use the same machine, fonts and Xvfb configuration for both builds. Follow
