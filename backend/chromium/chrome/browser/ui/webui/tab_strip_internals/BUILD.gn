@@ -32,7 +32,6 @@ source_set("impl") {
     ":tab_strip_internals",
     "//base",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/resources/tab_strip_internals:resources",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs/alert:tab_alert",

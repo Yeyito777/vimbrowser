@@ -21,19 +21,7 @@ group("resources") {
   ]
 
   public_deps += [
-    ":app_icon_resources",
     ":dev_ui_paks",
-    "app_service_internals:resources",
-    "content_annotator_internals:resources",
-    "gaia_auth_host:resources",
-    "new_tab_shared:resources",
-    "profile_internals:resources",
-    "settings_shared:resources",
-    "side_panel/shared:resources",
-    "signin:resources",
-    "tab_group_home:resources",
-    "web_app_internals:resources",
-    "//components/browser_apis/tab_strip/resources",
   ]
 
   if (is_mac) {
@@ -43,17 +31,6 @@ group("resources") {
       "//components/privacy_sandbox/privacy_sandbox_attestations/preload:component",
     ]
   }
-
-  if (is_win || is_mac || is_linux) {
-    public_deps += [
-      "browser_switch:resources",
-      "updater:resources",
-    ]
-  }
-
-  public_deps += [
-    "signin/profile_picker:resources",
-  ]
 
   if (enable_pdf) {
     public_deps += [ "pdf:resources" ]
@@ -85,19 +62,6 @@ if (is_chromeos && enable_js_type_check) {
   }
 }
 
-grit("app_icon_resources") {
-  source = "app_icon/app_icon_resources.grd"
-  defines = chrome_grit_defines
-  outputs = [
-    "grit/app_icon_resources.h",
-    "grit/app_icon_resources_map.cc",
-    "grit/app_icon_resources_map.h",
-    "app_icon_resources_100_percent.pak",
-    "app_icon_resources_200_percent.pak",
-  ]
-  output_dir = "$root_gen_dir/chrome"
-}
-
 if (is_chrome_branded) {
   grit("preinstalled_web_apps_resources") {
     source = "preinstalled_web_apps/resources.grd"
@@ -114,13 +78,8 @@ if (is_chrome_branded) {
 
 group("dev_ui_resources") {
   public_deps = [
-    "components:resources",
-    "device_log:resources",
-    "memory_internals:resources",
     "net_internals:resources",
-    "predictors:resources",
     "//components/resources:dev_ui_components_resources",
-    "//components/signin/core/browser/resources",
     "//content/browser/resources/gpu:resources",
     "//content/browser/resources/media:resources",
     "//content/browser/resources/net:resources",
@@ -133,18 +92,8 @@ group("dev_ui_resources") {
     public_deps += [ "//content/browser/resources/webxr_internals:resources" ]
   }
 
-  public_deps += [
-    "color_pipeline_internals:resources",
-    "infobar_internals:resources",
-    "webui_js_error:resources",
-  ]
-
   if (is_linux || is_chromeos || is_win) {
     public_deps += [ "//chrome/browser/resources/sandbox_internals:resources" ]
-  }
-
-  if (enable_session_service) {
-    public_deps += [ "tab_strip_internals:resources" ]
   }
 
   if (enable_devtools_frontend) {
@@ -156,13 +105,8 @@ repack("dev_ui_paks") {
   output = "$root_gen_dir/chrome/dev_ui_resources.pak"
 
   sources = [
-    "$root_gen_dir/chrome/components_resources.pak",
-    "$root_gen_dir/chrome/device_log_resources.pak",
-    "$root_gen_dir/chrome/memory_internals_resources.pak",
     "$root_gen_dir/chrome/net_internals_resources.pak",
-    "$root_gen_dir/chrome/predictors_resources.pak",
     "$root_gen_dir/components/dev_ui_components_resources.pak",
-    "$root_gen_dir/components/signin_internals_resources.pak",
     "$root_gen_dir/content/browser/resources/media/media_internals_resources.pak",
     "$root_gen_dir/content/browser/webrtc/resources/webrtc_internals_resources.pak",
     "$root_gen_dir/content/gpu_resources.pak",
@@ -175,18 +119,8 @@ repack("dev_ui_paks") {
     sources += [ "$root_gen_dir/content/webxr_internals_resources.pak" ]
   }
 
-  sources += [
-    "$root_gen_dir/chrome/color_pipeline_internals_resources.pak",
-    "$root_gen_dir/chrome/infobar_internals_resources.pak",
-    "$root_gen_dir/chrome/webui_js_error_resources.pak",
-  ]
-
   if (is_linux || is_chromeos || is_win) {
     sources += [ "$root_gen_dir/chrome/sandbox_internals_resources.pak" ]
-  }
-
-  if (enable_session_service) {
-    sources += [ "$root_gen_dir/chrome/tab_strip_internals_resources.pak" ]
   }
 
   if (enable_devtools_frontend) {

@@ -47,7 +47,6 @@ static_library("web_ui") {
     "//components/strings:components_strings_grit",
     "//components/sync/protocol:security_events",
     "//components/user_prefs",
-    "//components/webui/safe_browsing/resources:resources_grit",
     "//content/public/browser",
     "//net",
     "//url",

@@ -16,7 +16,6 @@ source_set("app_icon") {
     "//chrome/browser/icon_transcoder",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/resources:app_icon_resources",
     "//chrome/browser/web_applications",
     "//chrome/common",
     "//components/app_constants",
