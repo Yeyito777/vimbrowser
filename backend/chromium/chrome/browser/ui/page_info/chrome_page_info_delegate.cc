@@ -5,6 +5,7 @@
 #include "chrome/browser/ui/page_info/chrome_page_info_delegate.h"
 
 #include "base/metrics/histogram_functions.h"
+#include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
 #include "chrome/browser/browser_process.h"
