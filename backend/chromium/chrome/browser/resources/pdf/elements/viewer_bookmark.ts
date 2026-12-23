@@ -16,22 +16,14 @@ import {getHtml} from './viewer_bookmark.html.js';
 /** Amount that each level of bookmarks is indented by (px). */
 const BOOKMARK_INDENT: number = 20;
 
-export enum ChangePageOrigin {
-  BOOKMARK = 'bookmark',
-  THUMBNAIL = 'thumbnail',
-  PAGE_SELECTOR = 'pageSelector',
-}
-
 export interface ChangePageAndXyDetail {
   page: number;
   x: number;
   y: number;
-  origin: ChangePageOrigin;
 }
 
 export interface ChangePageDetail {
   page: number;
-  origin: ChangePageOrigin;
 }
 
 export interface ChangeZoomDetail {
@@ -121,12 +113,11 @@ export class ViewerBookmarkElement extends CrLitElement {
           page: this.bookmark.page,
           x: this.bookmark.x,
           y: this.bookmark.y,
-          origin: ChangePageOrigin.BOOKMARK,
         });
       } else {
         this.fire(
             'change-page',
-            {page: this.bookmark.page, origin: ChangePageOrigin.BOOKMARK});
+            {page: this.bookmark.page});
       }
     } else if (this.bookmark.uri != null) {
       this.fire('navigate', {uri: this.bookmark.uri, newtab: true});

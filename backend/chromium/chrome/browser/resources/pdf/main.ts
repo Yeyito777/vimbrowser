@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import './pdf_viewer_wrapper.js';
+import './pdf_viewer.js';
 
 import type {BrowserApi} from './browser_api.js';
 import {createBrowserApi} from './browser_api.js';

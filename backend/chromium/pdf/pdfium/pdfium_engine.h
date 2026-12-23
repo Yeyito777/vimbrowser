@@ -39,7 +39,6 @@
 #include "pdf/pdfium/pdfium_page.h"
 #include "pdf/pdfium/pdfium_range.h"
 #include "pdf/region_data.h"
-#include "services/screen_ai/buildflags/buildflags.h"
 #include "third_party/pdfium/public/cpp/fpdf_scopers.h"
 #include "third_party/pdfium/public/fpdf_formfill.h"
 #include "third_party/pdfium/public/fpdf_progressive.h"
@@ -55,31 +54,12 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/vector2d.h"
 
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-#include "pdf/pdf_ink_ids.h"
-#include "pdf/pdf_ink_metrics_handler.h"
-#include "third_party/ink/src/ink/geometry/partitioned_mesh.h"
-#include "ui/gfx/geometry/transform.h"
-#endif
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-#include "pdf/pdfium/pdfium_searchify.h"
-#include "services/screen_ai/public/mojom/screen_ai_service.mojom-forward.h"
-#endif
-
 namespace blink {
 class WebInputEvent;
 class WebKeyboardEvent;
 class WebMouseEvent;
 class WebTouchEvent;
 }  // namespace blink
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-namespace ink {
-class Stroke;
-}  // namespace ink
-#endif
 
 namespace chrome_pdf {
 
@@ -92,10 +72,6 @@ struct AccessibilityFocusInfo;
 struct DocumentAttachmentInfo;
 struct DocumentMetadata;
 struct PageCharacterIndex;
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-class PDFiumOnDemandSearchifier;
-#endif
 
 namespace draw_utils {
 class ShadowMatrix;
@@ -374,104 +350,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   virtual void RequestThumbnail(int page_index,
                                 float device_pixel_ratio,
                                 SendThumbnailCallback send_callback);
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  // Virtual to support testing.
-  virtual gfx::Size GetThumbnailSize(int page_index, float device_pixel_ratio);
-
-  // Writes the supplied stroke for the page at `page_index`.  The same `id`
-  // gets used with `UpdateStrokeUsage()`.  Must provide a valid `page_index`.
-  // Virtual to support testing.
-  virtual void ApplyStroke(int page_index,
-                           InkStrokeId id,
-                           const ink::Stroke& stroke);
-
-  // Modifies an existing stroke identified by `id` on the page at `page_index`
-  // to become either active or inactive.  The caller must pass the same
-  // consistent and valid `page_index`/`id` pair as was provided to
-  // `ApplyStroke()`.
-  // Stroke objects that become inactive will no longer be included for
-  // rendering or saving out to PDF data.  Their inclusion can be restored if
-  // another call makes them active again.  Virtual to support testing.
-  virtual void UpdateStrokeActive(int page_index, InkStrokeId id, bool active);
-
-  // Removes an existing stroke identified by `id`. The caller must pass the
-  // same consistent and valid `page_index/`id` pair as was provided to
-  // `ApplyStroke()`. Virtual to support testing.
-  virtual void DiscardStroke(int page_index, InkStrokeId id);
-
-  // Returns whether any of the pages contains a "V2" path created by Ink or
-  // unknown if unable to find any "V2" paths within `timeout`. Virtual to
-  // support testing.
-  virtual PDFLoadedWithV2InkAnnotations ContainsV2InkPath(
-      base::TimeDelta timeout) const;
-
-  // Loads "V2" Ink paths from a page in the PDF identified by `page_index`. The
-  // `page_index` must be in bounds.
-  //
-  // Returns a mapping to identify shapes by IDs. In `this`, store a mapping
-  // from IDs to PDFium page objects. This allows the caller to associate shapes
-  // with their corresponding PDFium page objects, without any direct exposure
-  // to PDFium types.
-  //
-  // It is the caller's responsibility to not call this multiple times per page,
-  // or else there will be multiple IDs associated with the same underlying
-  // PDFium page object.
-  //
-  // Virtual to support testing.
-  virtual std::map<InkModeledShapeId, ink::PartitionedMesh>
-  LoadV2InkPathsForPage(int page_index);
-
-  // Modifies an existing shape identified by `id` on the page at `page_index`
-  // to become either active or inactive. The caller must pass the same
-  // consistent and valid `page_index`/`id` pair as was provided by
-  // `LoadV2InkPathsForPage()`.
-  // Shape objects that become inactive will no longer be included for
-  // rendering or saving out to PDF data. Their inclusion can be restored if
-  // another call makes them active again.
-  //
-  // Virtual to support testing.
-  virtual void UpdateShapeActive(int page_index,
-                                 InkModeledShapeId id,
-                                 bool active);
-
-  // Regenerate contents for all pages that need it due to Ink strokes.
-  void RegenerateContents();
-
-  // Extends the current text selection to the nearest page and character to
-  // `point`. Returns whether any text is being selected after extending.
-  // `point` must be in device coordinates. Virtual to support testing.
-  virtual bool ExtendSelectionByPoint(const gfx::PointF& point);
-
-  // Returns the transform required to convert canonical coordinates to PDF
-  // coordinates. Virtual to support testing.
-  virtual gfx::Transform GetCanonicalToPdfTransform(int page_index);
-
-  // Returns all current text selection rects in PDF coordinates, indexed by
-  // their page indices. Skips any selections that do not have rects. The rects
-  // have tighter bounds than normal, so they can be used with Ink Strokes to
-  // generate less highlight overlap. Virtual to support testing.
-  virtual std::map<int, std::vector<PdfRect>> GetSelectionRectMap();
-
-  // Returns whether `point` is within a selectable text area or within a link
-  // area, excluding form fields. `point` must be in device coordinates. Virtual
-  // to support testing.
-  virtual bool IsSelectableTextOrLinkArea(const gfx::PointF& point);
-
-  // Handles a text or link area being clicked at `point`, `click_count` times.
-  // The area must selectable, otherwise a crash occurs. `point` must be in
-  // device coordinates. Virtual to support testing.
-  virtual void OnTextOrLinkAreaClick(const gfx::PointF& point, int click_count);
-
-  const std::map<InkModeledShapeId, FPDF_PAGEOBJECT>&
-  ink_modeled_shape_map_for_testing() const {
-    return ink_modeled_shape_map_;
-  }
-
-  const std::map<int, PDFiumPage::ScopedUnloadPreventer>&
-  stroked_pages_unload_preventers_for_testing() const {
-    return stroked_pages_unload_preventers_;
-  }
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 
   // DocumentLoader::Client:
   void OnNewDataReceived() override;
@@ -499,43 +377,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 #if defined(PDF_ENABLE_XFA)
   void UpdatePageCount();
 #endif  // defined(PDF_ENABLE_XFA)
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  // Starts the searchify process and passes two callbacks to functions that
-  // return the maximum image dimension and performs OCR.
-  // This function is expected to be called only once.
-  void StartSearchify(GetOcrMaxImageDimensionCallbackAsync get_max_dimension,
-                      PerformOcrCallbackAsync perform_ocr_callback);
-
-  // Returns a function to pass OCR disconnection events to the searchifier.
-  base::RepeatingClosure GetOcrDisconnectHandler();
-
-  // Tells if the page is waiting to be searchified.
-  bool IsPageScheduledForSearchify(int page_index) const;
-
-  // Schedules searchify for the page if it has no text. `page` must be non-null
-  // and in an available state.
-  void ScheduleSearchifyIfNeeded(PDFiumPage* page);
-
-  // Notifies that PDF searchifier has switched between busy or not busy.
-  // A busy state is when it has some queued pages to process or is processing a
-  // page at the moment. It comes out of this state either when all tasks are
-  // completed or canceled.
-  void OnSearchifyStateChange(bool busy);
-
-  // Called when searchify text is added.
-  void OnHasSearchifyText();
-
-  PDFiumOnDemandSearchifier* GetSearchifierForTesting() {
-    return searchifier_.get();
-  }
-
-  // Tells if the page is in `progressive_paints_`
-  bool IsPageScheduledForPaint(uint32_t page_index) const;
-
-  // Unloads the page if it is not visible or prevented from unloading.
-  void MaybeUnloadPage(int page_index);
-#endif  // BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
 
   void UnsupportedFeature(const std::string& feature);
 
@@ -1048,16 +889,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   std::optional<AccessibilityTextRunInfo> GetFirstVisibleTextRun(
       uint32_t page_index) const;
 
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  // Called if OCR service gets disconnected.
-  void OnOcrDisconnected();
-#endif
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  std::vector<FPDF_PAGEOBJECT> GetActiveInkPageObjectsForPage(
-      int page_index) const;
-#endif
-
   const raw_ptr<PDFiumEngineClient> client_;
 
   // The current document layout.
@@ -1083,17 +914,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   // Needs to be above pages_, as destroying a page may call some methods of
   // form filler.
   PDFiumFormFiller form_filler_;
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  std::unique_ptr<PDFiumOnDemandSearchifier> searchifier_;
-
-  // Keeps track of the indices of pages for which "PDF.PageHasText" metric is
-  // reported.
-  std::set<int> page_has_text_metric_reported_;
-
-  // Records if at least one page has searchify text.
-  bool has_searchify_text_ = false;
-#endif
 
   std::unique_ptr<PDFiumDocument> document_;
   bool document_pending_ = false;
@@ -1290,51 +1110,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   // The list of text fragments to highlight on the PDF.
   std::vector<PDFiumRange> text_fragment_highlights_;
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  // Map of zero-based page indices with Ink strokes to page unload preventers.
-  // Pages with Ink strokes have page references in `ink_stroke_data_`, so these
-  // unload preventers ensure those page handles stay valid by keeping the page
-  // in memory.  Use one unload preventer per page for simplicity.
-  std::map<int, PDFiumPage::ScopedUnloadPreventer>
-      stroked_pages_unload_preventers_;
-
-  struct InkStrokeData {
-    InkStrokeData(int page_index, std::vector<FPDF_PAGEOBJECT> page_objects);
-    InkStrokeData(InkStrokeData&&) noexcept;
-    InkStrokeData& operator=(InkStrokeData&&) noexcept;
-    ~InkStrokeData();
-
-    int page_index;
-
-    // The handles for stroke path page objects within the PDF document.
-    // `stroked_pages_unload_preventers_` protects these handles from going
-    // stale.
-    std::vector<FPDF_PAGEOBJECT> page_objects;
-  };
-
-  // Data associated for Ink strokes, keyed by stroke IDs.
-  std::map<InkStrokeId, InkStrokeData> ink_stroke_data_;
-
-  // Tracks the pages which need to be regenerated before saving due to Ink
-  // stroke changes.
-  std::set<int> ink_stroked_pages_needing_regeneration_;
-
-  // Stores the 0-based page indices for pages that have loaded shapes.
-  // Unlike `ink_stroke_data_`, which is dynamic, the loaded shapes data is
-  // static. So just store this data separately from `ink_modeled_shape_map_` to
-  // make searches faster.
-  std::set<int> pages_with_loaded_v2_ink_shapes_;
-
-  // Used to hand out unique IDs of type InkModeledShapeId for the V2 Ink paths
-  // read out of the PDF. It is stored here as the raw type to simplify
-  // management.
-  size_t next_ink_modeled_shape_id_ = 0;
-
-  // Key: ID to identify a shape.
-  // Value: The PDFium page object associated with the shape.
-  std::map<InkModeledShapeId, FPDF_PAGEOBJECT> ink_modeled_shape_map_;
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 
   base::WeakPtrFactory<PDFiumEngine> weak_factory_{this};
 

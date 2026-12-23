@@ -30,7 +30,6 @@ source_set("browser") {
     "//content/public/common",
     "//pdf:buildflags",
     "//pdf:features",
-    "//services/screen_ai/buildflags",
     "//ui/base",
     "//ui/gfx/geometry",
   ]

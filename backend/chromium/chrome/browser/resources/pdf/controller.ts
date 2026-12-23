@@ -6,9 +6,6 @@ import {assert} from 'chrome://resources/js/assert.js';
 import {PromiseResolver} from 'chrome://resources/js/promise_resolver.js';
 
 // clang-format off
-// <if expr="enable_pdf_ink2">
-import type {AnnotationBrush, AnnotationBrushType, AnnotationMode, TextAnnotation} from './constants.js';
-// </if>
 import type {NamedDestinationMessageData, Rect} from './constants.js';
 // clang-format on
 import type {PdfPluginElement} from './internal_plugin.js';
@@ -47,30 +44,6 @@ interface ThumbnailMessageData {
   width: number;
   height: number;
 }
-
-// <if expr="enable_pdf_ink2">
-// Messages for setting and getting the annotation brush.
-interface AnnotationBrushMessage {
-  type: string;
-  data: AnnotationBrush;
-}
-
-interface AllTextAnnotationsMessage {
-  type: string;
-  annotations: TextAnnotation[];
-}
-
-interface EditTextAnnotationMessage {
-  type: 'editTextAnnotation';
-  data: number;
-}
-
-// finishTextAnnotation goes from the viewer to the plugin.
-interface FinishTextAnnotationMessage {
-  type: 'finishTextAnnotation';
-  data: TextAnnotation;
-}
-// </if>
 
 export interface VimbrowserHintLink {
   pageIndex: number;
@@ -112,17 +85,10 @@ export interface ContentController {
   setDisplayAnnotations(displayAnnotations: boolean): void;
   setTwoUpView(enableTwoUpView: boolean): void;
 
-  /** Undo an annotation mode edit action. */
-  undo(): void;
-
-  /** Redo an annotation mode edit action. */
-  redo(): void;
-
   /**
    * Requests that the current document be saved.
-   * @param requestType The type of save request. If ANNOTATION, a response is
-   *     required, otherwise the controller may save the document to disk
-   *     internally.
+   * @param requestType The type of save request. The controller may save the
+   *     document to disk internally.
    */
   save(requestType: SaveRequestType): Promise<{
     fileName: string,
@@ -140,11 +106,6 @@ export interface ContentController {
 
 /** Event types dispatched by the plugin controller. */
 export enum PluginControllerEventType {
-  // <if expr="enable_pdf_ink2">
-  FINISH_INK_STROKE = 'PluginControllerEventType.FINISH_INK_STROKE',
-  START_INK_STROKE = 'PluginControllerEventType.START_INK_STROKE',
-  UPDATE_INK_THUMBNAIL = 'PluginControllerEventType.UPDATE_INK_THUMBNAIL',
-  // </if>
   IS_ACTIVE_CHANGED = 'PluginControllerEventType.IS_ACTIVE_CHANGED',
   PLUGIN_MESSAGE = 'PluginControllerEventType.PLUGIN_MESSAGE',
 }
@@ -226,68 +187,6 @@ export class PluginController implements ContentController {
   }
 
   viewportChanged() {}
-
-  // <if expr="enable_pdf_ink2">
-  setAnnotationMode(mode: AnnotationMode) {
-    this.postMessage_({
-      type: 'setAnnotationMode',
-      mode,
-    });
-  }
-
-  getAnnotationBrush(brushType?: AnnotationBrushType):
-      Promise<AnnotationBrushMessage> {
-    return this.postMessageWithReply_({
-      type: 'getAnnotationBrush',
-      brushType,
-    });
-  }
-
-  setAnnotationBrush(brush: AnnotationBrush) {
-    const message: AnnotationBrushMessage = {
-      type: 'setAnnotationBrush',
-      data: brush,
-    };
-
-    this.postMessage_(message);
-  }
-
-  getAllTextAnnotations(): Promise<AllTextAnnotationsMessage> {
-    return this.postMessageWithReply_({
-      type: 'getAllTextAnnotations',
-    });
-  }
-
-  editTextAnnotation(id: number) {
-    const message: EditTextAnnotationMessage = {
-      type: 'editTextAnnotation',
-      data: id,
-    };
-
-    this.postMessage_(message);
-  }
-
-  finishTextAnnotation(annotation: TextAnnotation) {
-    const message: FinishTextAnnotationMessage = {
-      type: 'finishTextAnnotation',
-      data: annotation,
-    };
-
-    this.postMessage_(message);
-  }
-  // </if>
-
-  redo() {
-    // <if "enable_pdf_ink2">
-    this.postMessage_({type: 'annotationRedo'});
-    // </if>
-  }
-
-  undo() {
-    // <if "enable_pdf_ink2">
-    this.postMessage_({type: 'annotationUndo'});
-    // </if>
-  }
 
   /**
    * Notify the plugin to stop reacting to scroll events while zoom is taking
@@ -666,12 +565,6 @@ export class PluginController implements ContentController {
 
     resolver.resolve(messageData);
   }
-
-  // <if expr="enable_pdf_ink2">
-  setPluginForTesting(plugin: HTMLEmbedElement) {
-    this.setPlugin_(plugin);
-  }
-  // </if>
 
   static getInstance(): PluginController {
     return instance || (instance = new PluginController());

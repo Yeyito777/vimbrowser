@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//pdf/features.gni")
-import("//services/screen_ai/buildflags/features.gni")
 
 assert(enable_pdf)
 

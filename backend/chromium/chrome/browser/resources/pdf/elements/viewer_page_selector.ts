@@ -5,7 +5,6 @@
 import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
-import {ChangePageOrigin} from './viewer_bookmark.js';
 import {getCss} from './viewer_page_selector.css.js';
 import {getHtml} from './viewer_page_selector.html.js';
 
@@ -59,7 +58,7 @@ export class ViewerPageSelectorElement extends CrLitElement {
 
     if (!isNaN(page) && page <= this.docLength && page > 0) {
       this.dispatchEvent(new CustomEvent('change-page', {
-        detail: {page: page - 1, origin: ChangePageOrigin.PAGE_SELECTOR},
+        detail: {page: page - 1},
         composed: true,
       }));
     } else {

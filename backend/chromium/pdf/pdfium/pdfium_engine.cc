@@ -103,23 +103,9 @@
 #include "gin/public/cppgc.h"
 #endif
 
-#if BUILDFLAG(ENABLE_PDF_INK2)
-#include "pdf/pdf_ink_metrics_handler.h"
-#include "pdf/pdfium/pdfium_ink_reader.h"
-#include "pdf/pdfium/pdfium_ink_transform.h"
-#include "pdf/pdfium/pdfium_ink_writer.h"
-#include "third_party/ink/src/ink/strokes/stroke.h"
-#endif
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-#include "pdf/pdfium/pdfium_on_demand_searchifier.h"
-#include "ui/accessibility/ax_features.mojom-features.h"
-#endif
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "pdf/pdfium/pdfium_font_linux.h"
 #endif
-
 
 using printing::ConvertUnit;
 using printing::ConvertUnitFloat;
@@ -134,8 +120,6 @@ namespace {
 
 constexpr SkColor kHighlightColor = SkColorSetRGB(153, 193, 218);
 
-constexpr uint32_t kPendingPageColor = 0xFFEEEEEE;
-
 constexpr uint32_t kFormHighlightColor = 0xFFE4DD;
 constexpr int32_t kFormHighlightAlpha = 100;
 
@@ -145,8 +129,6 @@ constexpr base::TimeDelta kTouchLongPressTimeout = base::Milliseconds(300);
 
 // Windows has native panning capabilities. No need to use our own.
 constexpr bool kViewerImplementedPanning = true;
-
-constexpr int32_t kLoadingTextVerticalOffset = 50;
 
 // The maximum amount of time we'll spend doing a paint before we give back
 // control of the thread.
@@ -573,30 +555,6 @@ void ParamsTransformPageToScreen(unsigned long view_fit_type,
   }
 }
 
-#if BUILDFLAG(ENABLE_PDF_INK2)
-class ScopedPageObjectDeactivator {
- public:
-  explicit ScopedPageObjectDeactivator(
-      std::vector<FPDF_PAGEOBJECT> page_objects)
-      : page_objects_(std::move(page_objects)) {
-    for (FPDF_PAGEOBJECT page_object : page_objects_) {
-      bool result = FPDFPageObj_SetIsActive(page_object, /*active=*/false);
-      CHECK(result);
-    }
-  }
-  ~ScopedPageObjectDeactivator() {
-    for (FPDF_PAGEOBJECT page_object : page_objects_) {
-      bool result = FPDFPageObj_SetIsActive(page_object, /*active=*/true);
-      CHECK(result);
-    }
-  }
-
- private:
-  std::vector<FPDF_PAGEOBJECT> page_objects_;
-};
-
-#endif
-
 void CheckBitmapProperties(const SkBitmap& sk_bitmap, FPDF_BITMAP fpdf_bitmap) {
   CHECK_EQ(sk_bitmap.colorType(), SkColorType::kBGRA_8888_SkColorType);
   switch (FPDFBitmap_GetFormat(fpdf_bitmap)) {
@@ -645,7 +603,6 @@ void InitializeSDK(bool enable_v8,
   InitializeLinuxFontMapper();
 #endif
 
-
   InitializeUnsupportedFeaturesHandler();
 }
 
@@ -679,22 +636,10 @@ PDFiumEngine::PDFiumEngine(PDFiumEngineClient* client,
 PDFiumEngine::~PDFiumEngine() {
   base::UmaHistogramLongTimes("PDF.EngineLifetime",
                               base::TimeTicks::Now() - engine_creation_time_);
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  if (searchifier_ && searchifier_->PerformedOCR()) {
-    base::UmaHistogramBoolean("PDF.SearchifySuccessful2", has_searchify_text_);
-  }
-
-  // Should be reset before document is unloaded.
-  searchifier_.reset();
-#endif
 
   // Clear all the containers that can prevent unloading.
   find_results_.clear();
   selection_.clear();
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  ink_stroke_data_.clear();
-  stroked_pages_unload_preventers_.clear();
-#endif
 
   for (auto& page : pages_) {
     page->Unload();
@@ -879,9 +824,6 @@ bool PDFiumEngine::HandleDocumentLoad(std::unique_ptr<UrlLoader> loader,
 }
 
 std::vector<uint8_t> PDFiumEngine::GetSaveData() {
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  RegenerateContents();
-#endif
 
   PDFiumMemBufferFileWrite output_file_write;
   if (!FPDF_SaveAsCopy(doc(), &output_file_write, 0)) {
@@ -1127,9 +1069,6 @@ void PDFiumEngine::SearchForFragment(
 }
 
 void PDFiumEngine::SetCaretBrowsingEnabled(bool enabled) {
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  CHECK(features::kPdfInk2TextHighlighting.Get());
-#endif
 
   if (pages_.empty() || (caret_ && caret_->enabled() == enabled)) {
     return;
@@ -1247,9 +1186,6 @@ void PDFiumEngine::KillFormFocus() {
 void PDFiumEngine::UpdateFocus(bool has_focus) {
   has_focus_ = has_focus;
   bool can_focus = !IsReadOnly();
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  can_focus = can_focus && !client_->IsInAnnotationMode();
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
   base::AutoReset<bool> updating_focus_guard(&updating_focus_, true);
   if (has_focus && can_focus) {
     UpdateFocusElementType(last_focused_element_type_);
@@ -1570,10 +1506,6 @@ bool PDFiumEngine::OnLeftMouseDown(const blink::WebMouseEvent& event) {
     }
   }
   SetFieldFocus(FocusFieldType::kNoFocus);
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  client_->MaybeShowSearchifyInProgress();
-#endif
 
   if (point_data.area != PDFiumPage::TEXT_AREA) {
     return true;  // Return true so WebKit doesn't do its own highlighting.
@@ -2066,10 +1998,6 @@ void PDFiumEngine::StartFind(const std::u16string& text, bool case_sensitive) {
     return;
   }
 
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  client_->MaybeShowSearchifyInProgress();
-#endif
-
   bool first_search = (current_find_text_ != text);
   int char_to_start_searching_from = 0;
   if (first_search) {
@@ -2522,12 +2450,6 @@ void PDFiumEngine::SelectAll() {
   if (IsReadOnly()) {
     return;
   }
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  if (client_->IsInAnnotationMode()) {
-    return;
-  }
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 
   if (focus_field_type_ == FocusFieldType::kText) {
     if (PageIndexInBounds(last_focused_page_)) {
@@ -3338,13 +3260,6 @@ void PDFiumEngine::DrawSelections(size_t progressive_index,
     DrawHighlightOnPage(*find_selection, dirty_in_screen, visible_rect,
                         region.value(), kHighlightColor, highlighted_rects);
   }
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  // Ink2 ignores all other selections.
-  if (client_->IsInAnnotationMode()) {
-    return;
-  }
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 
   // Draw text selections next.
   for (const auto& range : selection_) {
@@ -4441,109 +4356,6 @@ void PDFiumEngine::UpdatePageCount() {
 }
 #endif  // defined(PDF_ENABLE_XFA)
 
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-void PDFiumEngine::StartSearchify(
-    GetOcrMaxImageDimensionCallbackAsync get_max_dimension,
-    PerformOcrCallbackAsync perform_ocr_callback) {
-  if (!base::FeatureList::IsEnabled(ax::mojom::features::kScreenAIOCREnabled)) {
-    return;
-  }
-  // Searchify requests may be sent to the engine when PDF pages are loaded and
-  // before this function is called. In that case, `searchifier_` is already
-  // created and is waiting for the `Start` command to start processing the
-  // requests.
-  if (!searchifier_) {
-    searchifier_ = std::make_unique<PDFiumOnDemandSearchifier>(this);
-  }
-  searchifier_->Start(std::move(get_max_dimension),
-                      std::move(perform_ocr_callback));
-}
-
-base::RepeatingClosure PDFiumEngine::GetOcrDisconnectHandler() {
-  return base::BindRepeating(&PDFiumEngine::OnOcrDisconnected,
-                             weak_factory_.GetWeakPtr());
-}
-
-void PDFiumEngine::OnOcrDisconnected() {
-  if (searchifier_) {
-    searchifier_->OnOcrDisconnected();
-  }
-}
-
-bool PDFiumEngine::IsPageScheduledForSearchify(int page_index) const {
-  CHECK(PageIndexInBounds(page_index));
-  return searchifier_ && searchifier_->IsPageScheduled(page_index);
-}
-
-void PDFiumEngine::ScheduleSearchifyIfNeeded(PDFiumPage* page) {
-  CHECK(page);
-
-  if (page->IsPageSearchified()) {
-    return;
-  }
-
-  // TODO(crbug.com/40066441): Explore heuristics to run OCR on pages with large
-  // images and a little text.
-  // Note that `PdfAccessibilityTreeBuilder` relies on this heuristic about
-  // pages that are searchified. If this is changed, verify it's also compatible
-  // with that.
-  bool page_has_text = page->GetCharCount() != 0;
-
-  // Report metric only once for each page. Note that it is possible to reach
-  // here multiple times for a given page, if the page was scheduled to be
-  // Searchified, but the Searchify operation did not complete for some reason.
-  bool not_reported =
-      page_has_text_metric_reported_.insert(page->index()).second;
-  if (not_reported) {
-    base::UmaHistogramBoolean("PDF.PageHasText", page_has_text);
-  }
-  if (page_has_text || !page->HasImages()) {
-    return;
-  }
-
-  if (!base::FeatureList::IsEnabled(ax::mojom::features::kScreenAIOCREnabled)) {
-    return;
-  }
-
-  // This function is called during page load, which can be before when the
-  // client calls `StartSearchify`, or after searchifier has failed to call OCR
-  // and is considered as not available.
-  if (!searchifier_) {
-    searchifier_ = std::make_unique<PDFiumOnDemandSearchifier>(this);
-  } else if (searchifier_->HasFailed()) {
-    return;
-  }
-
-  searchifier_->SchedulePage(page->index());
-}
-
-void PDFiumEngine::OnSearchifyStateChange(bool busy) {
-  client_->OnSearchifyStateChange(busy);
-}
-
-void PDFiumEngine::OnHasSearchifyText() {
-  if (!has_searchify_text_) {
-    has_searchify_text_ = true;
-    client_->OnHasSearchifyText();
-  }
-}
-
-bool PDFiumEngine::IsPageScheduledForPaint(uint32_t page_index) const {
-  for (const auto& progressive_paint : progressive_paints_) {
-    if (progressive_paint.page_index() == page_index) {
-      return true;
-    }
-  }
-  return false;
-}
-
-void PDFiumEngine::MaybeUnloadPage(int page_index) {
-  if (!IsPageVisible(page_index)) {
-    pages_[page_index]->Unload();
-  }
-}
-#endif  // BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-
 void PDFiumEngine::UpdateLinkUnderCursor(const std::string& target_url) {
   client_->SetLinkUnderCursor(target_url);
 }
@@ -4570,10 +4382,6 @@ void PDFiumEngine::RequestThumbnail(int page_index,
   // being progressively painted. Otherwise, wait for progressive painting to
   // finish.
   if (!GetProgressiveIndex(page_index).has_value()) {
-#if BUILDFLAG(ENABLE_PDF_INK2)
-    ScopedPageObjectDeactivator deactivator(
-        GetActiveInkPageObjectsForPage(page_index));
-#endif
 
     pages_[page_index]->RequestThumbnail(device_pixel_ratio,
                                          std::move(send_callback));
@@ -4624,236 +4432,6 @@ std::optional<AccessibilityTextRunInfo> PDFiumEngine::GetFirstVisibleTextRun(
   }
   return std::nullopt;
 }
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-gfx::Size PDFiumEngine::GetThumbnailSize(int page_index,
-                                         float device_pixel_ratio) {
-  CHECK(PageIndexInBounds(page_index));
-  return pages_[page_index]->GetThumbnailSize(device_pixel_ratio);
-}
-
-void PDFiumEngine::ApplyStroke(int page_index,
-                               InkStrokeId id,
-                               const ink::Stroke& stroke) {
-  // Saving a stroke will have the same page bounds limitations as the original
-  // document.
-  PDFiumPage* pdfium_page = GetPage(page_index);
-  CHECK(pdfium_page);
-  FPDF_PAGE page = pdfium_page->GetPage();
-  CHECK(page);
-
-  std::vector<FPDF_PAGEOBJECT> page_objects = WriteStrokeToPage(page, stroke);
-  CHECK(!page_objects.empty());
-  ink_stroked_pages_needing_regeneration_.insert(page_index);
-
-  bool inserted =
-      ink_stroke_data_
-          .insert({id, InkStrokeData(page_index, std::move(page_objects))})
-          .second;
-  CHECK(inserted);  // Stroke IDs should be unique when added.
-
-  // Since there are now page references in `ink_stroke_data_`, ensure that this
-  // page has a ScopedUnloadPreventer so that the references do not become stale
-  // if PDFiumPage::Unload() gets called.
-  if (!stroked_pages_unload_preventers_.contains(page_index)) {
-    stroked_pages_unload_preventers_.insert(
-        {page_index, PDFiumPage::ScopedUnloadPreventer(pdfium_page)});
-  }
-}
-
-void PDFiumEngine::UpdateStrokeActive(int page_index,
-                                      InkStrokeId id,
-                                      bool active) {
-  CHECK(PageIndexInBounds(page_index));
-  auto it = ink_stroke_data_.find(id);
-  CHECK(it != ink_stroke_data_.end());
-  for (FPDF_PAGEOBJECT page_object : it->second.page_objects) {
-    bool result = FPDFPageObj_SetIsActive(page_object, active);
-    CHECK(result);
-  }
-  ink_stroked_pages_needing_regeneration_.insert(page_index);
-}
-
-void PDFiumEngine::DiscardStroke(int page_index, InkStrokeId id) {
-  CHECK(PageIndexInBounds(page_index));
-  auto it = ink_stroke_data_.find(id);
-  CHECK(it != ink_stroke_data_.end());
-  for (FPDF_PAGEOBJECT page_object : it->second.page_objects) {
-    bool result =
-        FPDFPage_RemoveObject(pages_[page_index]->GetPage(), page_object);
-    CHECK(result);
-
-    // FPDFPage_RemoveObject() transferred ownership of `page_object` to the
-    // caller. Free it since `page_object` is being discarded.
-    FPDFPageObj_Destroy(page_object);
-  }
-  ink_stroke_data_.erase(it);
-
-  bool page_still_has_shapes_or_strokes =
-      pages_with_loaded_v2_ink_shapes_.contains(page_index) ||
-      std::ranges::any_of(ink_stroke_data_, [page_index](const auto& it) {
-        return it.second.page_index == page_index;
-      });
-  if (!page_still_has_shapes_or_strokes) {
-    stroked_pages_unload_preventers_.erase(page_index);
-  }
-}
-
-PDFLoadedWithV2InkAnnotations PDFiumEngine::ContainsV2InkPath(
-    base::TimeDelta timeout) const {
-  base::TimeTicks start_time = base::TimeTicks::Now();
-  for (const auto& page : pages_) {
-    if (base::TimeTicks::Now() - start_time >= timeout) {
-      return PDFLoadedWithV2InkAnnotations::kUnknown;
-    }
-
-    bool page_already_loaded = !!page->page();
-    bool contains_v2_ink_path = PageContainsV2InkPath(page->GetPage());
-    if (!page_already_loaded) {
-      // Unload the page to avoid loading all pages into memory.
-      page->Unload();
-    }
-    if (contains_v2_ink_path) {
-      return PDFLoadedWithV2InkAnnotations::kTrue;
-    }
-  }
-  return PDFLoadedWithV2InkAnnotations::kFalse;
-}
-
-std::map<InkModeledShapeId, ink::PartitionedMesh>
-PDFiumEngine::LoadV2InkPathsForPage(int page_index) {
-  CHECK(PageIndexInBounds(page_index));
-
-  std::map<InkModeledShapeId, ink::PartitionedMesh> page_shape_map;
-
-  PDFiumPage* page = pages_[page_index].get();
-  std::vector<ReadV2InkPathResult> read_results =
-      ReadV2InkPathsFromPageAsModeledShapes(page->GetPage());
-  for (auto& read_result : read_results) {
-    InkModeledShapeId id(next_ink_modeled_shape_id_++);
-    page_shape_map[id] = std::move(read_result.shape);
-    ink_modeled_shape_map_[id] = read_result.page_object;
-  }
-
-  // Should be unique due to the caller's responsibility to call
-  // `LoadV2InkPathsForPage()` at most once per page.
-  CHECK(!stroked_pages_unload_preventers_.contains(page_index));
-
-  // Prevent pages with existing Ink paths from unloading. Otherwise, if the
-  // page unloads and reloads, then the loaded V2 Ink path will no longer match
-  // the PDF object, and any updates to the Ink path will not be visible in the
-  // PDF.
-  // Also remember the associated page has loaded shapes, so DiscardStroke()
-  // will know not to erase the `stroked_pages_unload_preventers_` entry.
-  if (!page_shape_map.empty()) {
-    stroked_pages_unload_preventers_.insert(
-        {page_index, PDFiumPage::ScopedUnloadPreventer(page)});
-    pages_with_loaded_v2_ink_shapes_.insert(page_index);
-  }
-
-  return page_shape_map;
-}
-
-void PDFiumEngine::UpdateShapeActive(int page_index,
-                                     InkModeledShapeId id,
-                                     bool active) {
-  CHECK(PageIndexInBounds(page_index));
-  auto it = ink_modeled_shape_map_.find(id);
-  CHECK(it != ink_modeled_shape_map_.end());
-  bool result = FPDFPageObj_SetIsActive(it->second, active);
-  CHECK(result);
-  ink_stroked_pages_needing_regeneration_.insert(page_index);
-}
-
-void PDFiumEngine::RegenerateContents() {
-  for (int page_index : ink_stroked_pages_needing_regeneration_) {
-    FPDF_PAGE page = GetPage(page_index)->GetPage();
-    bool result = FPDFPage_GenerateContent(page);
-    CHECK(result);
-  }
-  ink_stroked_pages_needing_regeneration_.clear();
-}
-
-bool PDFiumEngine::ExtendSelectionByPoint(const gfx::PointF& point) {
-  auto point_data = GetPointData(point);
-  if (!PageIndexInBounds(point_data.page_index) || point_data.char_index < 0) {
-    return false;
-  }
-
-  SelectionChangeInvalidator selection_invalidator(this);
-  return ExtendSelection(point_data);
-}
-
-gfx::Transform PDFiumEngine::GetCanonicalToPdfTransform(int page_index) {
-  // Note that this triggers a page load in PDFiumPage. Calling
-  // PDFiumPage::page() instead may return a null `page`.
-  FPDF_PAGE page = GetPage(page_index)->GetPage();
-  return GetCanonicalToPdfTransformForPage(page);
-}
-
-std::map<int, std::vector<PdfRect>> PDFiumEngine::GetSelectionRectMap() {
-  std::map<int, std::vector<PdfRect>> results;
-  for (auto& selection : selection_) {
-    std::vector<PdfRect> pdf_rects = selection.GetRectsWithTightness(
-        PDFiumRange::PdfBoundsTightness::kTightVertical);
-    if (!pdf_rects.empty()) {
-      auto& page_results = results[selection.page_index()];
-      page_results.insert(page_results.end(), pdf_rects.begin(),
-                          pdf_rects.end());
-    }
-  }
-  return results;
-}
-
-bool PDFiumEngine::IsSelectableTextOrLinkArea(const gfx::PointF& point) {
-  auto point_data = GetPointData(point);
-  // Excludes form fields as callers may not necessarily consider them
-  // selectable.
-  return IsSelectableArea(point_data.area);
-}
-
-void PDFiumEngine::OnTextOrLinkAreaClick(const gfx::PointF& point,
-                                         int click_count) {
-  if (click_count < 1 || click_count > 3) {
-    return;
-  }
-
-  OnTextOrLinkAreaClickInternal(GetPointData(point), click_count);
-}
-
-std::vector<FPDF_PAGEOBJECT> PDFiumEngine::GetActiveInkPageObjectsForPage(
-    int page_index) const {
-  std::vector<FPDF_PAGEOBJECT> active_page_objects;
-  for (const auto& it : ink_stroke_data_) {
-    const InkStrokeData& datum = it.second;
-    if (datum.page_index != page_index) {
-      continue;
-    }
-
-    for (FPDF_PAGEOBJECT page_object : datum.page_objects) {
-      FPDF_BOOL active = false;
-      bool result = FPDFPageObj_GetIsActive(page_object, &active);
-      CHECK(result);
-      if (active) {
-        active_page_objects.push_back(page_object);
-      }
-    }
-  }
-  return active_page_objects;
-}
-
-PDFiumEngine::InkStrokeData::InkStrokeData(
-    int page_index,
-    std::vector<FPDF_PAGEOBJECT> page_objects)
-    : page_index(page_index), page_objects(std::move(page_objects)) {}
-
-PDFiumEngine::InkStrokeData::InkStrokeData(InkStrokeData&&) noexcept = default;
-
-PDFiumEngine::InkStrokeData& PDFiumEngine::InkStrokeData::operator=(
-    InkStrokeData&&) noexcept = default;
-
-PDFiumEngine::InkStrokeData::~InkStrokeData() = default;
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 
 PDFiumEngine::ProgressivePaint::ProgressivePaint(uint32_t index,
                                                  const gfx::Rect& rect)

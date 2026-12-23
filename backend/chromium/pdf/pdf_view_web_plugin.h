@@ -32,7 +32,6 @@
 #include "pdf/pdfium/pdfium_form_filler.h"
 #include "pdf/post_message_receiver.h"
 #include "pdf/v8_value_converter.h"
-#include "services/screen_ai/buildflags/buildflags.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_text_input_type.h"
 #include "third_party/blink/public/web/web_plugin.h"
@@ -47,15 +46,6 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/vector2d_f.h"
 #include "v8/include/v8.h"
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-#include "mojo/public/cpp/bindings/unique_receiver_set.h"
-#include "pdf/save_data_buffer_handler_for_drive.h"
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-#include "services/screen_ai/public/mojom/screen_ai_service.mojom-forward.h"
-#endif
 
 namespace blink {
 class WebAssociatedURLLoader;
@@ -79,11 +69,6 @@ class MetricsHandler;
 class PDFiumEngine;
 class PdfAccessibilityDataHandler;
 class Thumbnail;
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-class PdfInkModule;
-class PdfInkModuleClient;
-#endif
 
 class PdfViewWebPlugin final : public PDFiumEngineClient,
                                public blink::WebPlugin,
@@ -215,25 +200,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
         PdfAccessibilityActionHandler* action_handler,
         blink::WebPluginContainer* plugin_container) = 0;
 
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-    // Returns the maximum expected dimension of the images to be OCRed. If
-    // images are larger than the returned value, they will be downsampled
-    // before processing.
-    virtual void GetOcrMaxImageDimension(
-        base::OnceCallback<void(uint32_t)> callback) = 0;
-
-    // Performs OCR on `image` and sends the recognized text to `callback`.
-    // In case OCR service gets disconnected before or during running this
-    // request, `callback` will not be called.
-    virtual void PerformOcr(
-        const SkBitmap& image,
-        base::OnceCallback<void(screen_ai::mojom::VisualAnnotationPtr)>
-            callback) = 0;
-
-    // Sets a `callback` that is notified if OCR service gets disconnected.
-    virtual void SetOcrDisconnectedCallback(
-        base::RepeatingClosure callback) = 0;
-#endif
   };
 
   struct SaveDataBlock {
@@ -366,14 +332,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void SetSelectedText(const std::string& selected_text) override;
   void SetLinkUnderCursor(const std::string& link_under_cursor) override;
   bool IsValidLink(const std::string& url) override;
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  bool IsInAnnotationMode() const override;
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  void OnSearchifyStateChange(bool busy) override;
-  void OnHasSearchifyText() override;
-  void MaybeShowSearchifyInProgress() override;
-#endif
 
   // pdf::mojom::PdfListener:
   void SetCaretPosition(const gfx::PointF& position) override;
@@ -384,11 +342,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void GetPageText(int32_t page_index, GetPageTextCallback callback) override;
   void GetMostVisiblePageIndex(
       GetMostVisiblePageIndexCallback callback) override;
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-  void GetSaveDataBufferHandlerForDrive(
-      pdf::mojom::SaveRequestType request_type,
-      GetSaveDataBufferHandlerForDriveCallback callback) override;
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
 
   // UrlLoader::Client:
   bool IsValid() const override;
@@ -454,22 +407,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
     next_accessibility_page_index_ = index;
   }
 
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  PdfInkModuleClient* ink_module_client_for_testing() {
-    return ink_module_client_.get();
-  }
-
-  void set_in_paint_for_testing(bool in_paint) { in_paint_ = in_paint; }
-
-  const std::vector<gfx::Rect>& deferred_invalidates_for_testing() const {
-    return deferred_invalidates_;
-  }
-
-  bool HasInkInputsSnapshotForTesting() const {
-    return snapshot_ink_inputs_.has_value();
-  }
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
   void SetMaxSaveBufferSizeForTesting(uint32_t max_save_buffer_size) {
     max_save_buffer_size_ = max_save_buffer_size;
   }
@@ -477,12 +414,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   bool IsSaveDataBufferEmptyForTesting() const {
     return save_data_buffer_.empty();
   }
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-  size_t GetSaveToDriveBufferHandlerReceiverSizeForTesting() const {
-    return save_data_buffer_handler_receivers_.size();
-  }
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
 
   // Returns the size of the original PDF file. It does not handle files larger
   // than INT_MAX. If the file is larger than that, it returns 0.
@@ -521,10 +452,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
     gfx::Rect location;
     uint32_t color;
   };
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  class PdfInkModuleClientImpl;
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
 
   // Call `Destroy()` instead.
   ~PdfViewWebPlugin() override;
@@ -574,8 +501,12 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void HandleStopScrollingMessage(const base::DictValue& message);
   void HandleViewportMessage(const base::DictValue& message);
 
-  void SaveToBuffer(pdf::mojom::SaveRequestType request_type,
-                    const std::string& token);
+  // Which version of the document to save. Matches `SaveRequestType` in
+  // chrome/browser/resources/pdf/browser_api.ts.
+  enum class SaveRequestType { kOriginal, kEdited };
+  static SaveRequestType ParseSaveRequestType(const base::DictValue& message);
+
+  void SaveToBuffer(const std::string& token);
   void SaveToFile(const std::string& token);
 
   // For a call in `SaveBlockToBuffer()`, ensures `offset` and `block_size` have
@@ -591,7 +522,7 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   // The function also returns the total file size.
   // Note that it only handles files less than INT_MAX size, and if the file is
   // larger than that, it returns 0 as file size and no data.
-  SaveDataBlock SaveBlockToBuffer(pdf::mojom::SaveRequestType request_type,
+  SaveDataBlock SaveBlockToBuffer(SaveRequestType request_type,
                                   uint32_t offset,
                                   uint32_t block_size);
 
@@ -669,12 +600,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   // Sends the bookmarks data to the frontend.
   void SendBookmarks();
 
-  // Notifies the frontend that `edit_command` got executed.
-  void SendExecutedEditCommand(std::string_view edit_command);
-
-  // Notifies the frontend that find-in-page started.
-  void SendStartedFindInPage();
-
   // Sends document metadata data to the frontend.
   void SendMetadata();
 
@@ -686,13 +611,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void SendThumbnail(base::DictValue reply,
                      int page_index,
                      Thumbnail thumbnail);
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  static std::unique_ptr<PdfInkModuleClient> MaybeCreatePdfInkModuleClient(
-      PdfViewWebPlugin& plugin);
-  static std::unique_ptr<PdfInkModule> MaybeCreatePdfInkModule(
-      PdfInkModuleClient* client);
-#endif
 
   // Converts `frame_coordinates` to PDF coordinates.
   gfx::Point FrameToPdfCoordinates(const gfx::PointF& frame_coordinates) const;
@@ -716,11 +634,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   // Applies the initial renderer preferences and observes future updates.
   void ApplyAndObserveRendererPreferences();
 
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  // Triggered to show/hide Searchify progress indicator.
-  void SetShowSearchifyInProgress(bool show);
-#endif
-
   bool initialized_ = false;
 
   bool plugin_can_save_ = false;
@@ -733,15 +646,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   mojo::AssociatedRemote<pdf::mojom::PdfHost> const pdf_host_;
 
   mojo::Receiver<pdf::mojom::PdfListener> listener_receiver_{this};
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  // Both are non-null if `features::kPdfInk2` is enabled.
-  // Both are null if `features::kPdfInk2` is disabled.
-  //
-  // `ink_module_client_` must outlive `ink_module_`.
-  std::unique_ptr<PdfInkModuleClient> const ink_module_client_;
-  std::unique_ptr<PdfInkModule> const ink_module_;
-#endif
 
   std::unique_ptr<PDFiumEngine> engine_;
 
@@ -772,15 +676,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   // The current image snapshot.
   cc::PaintImage snapshot_;
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  // The last saved image snapshot for rendering of Ink inputs.
-  std::optional<cc::PaintImage> snapshot_ink_inputs_;
-
-  // Tracks if `snapshot_` still needs to be updated to reflect a newly
-  // added Ink stroke.
-  bool snapshot_needs_update_for_ink_input_ = false;
-#endif
 
   // Translate from snapshot to device pixels.
   gfx::Vector2dF snapshot_translate_;
@@ -913,26 +808,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   // Maximum size of save data in each block.
   uint32_t max_save_buffer_size_;
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-  // Owns all the receivers for `pdf::mojom::SaveDataBufferHandler`. Each
-  // receiver is associated with a Save to Drive handler and is used to read the
-  // corresponding data request. Once a receiver is destroyed, the corresponding
-  // buffer and handler are freed.
-  mojo::UniqueReceiverSet<pdf::mojom::SaveDataBufferHandler>
-      save_data_buffer_handler_receivers_;
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-
-#if BUILDFLAG(ENABLE_SCREEN_AI_SERVICE)
-  enum class SearchifyState {
-    kNotStarted,
-    kStarted,
-    kShowingInProgress,
-    kStopped,
-  };
-
-  SearchifyState searchify_state_ = SearchifyState::kNotStarted;
-#endif
 
   base::WeakPtrFactory<PdfViewWebPlugin> weak_factory_{this};
 };
