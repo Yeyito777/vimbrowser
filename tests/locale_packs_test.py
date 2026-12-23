@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the engine builds every string pack that packaging will keep.
 
-Run python3 tests/locale_packs_test.py. Needs gn, bash and git, no build.
+Run python3 tests/locale_packs_test.py. Needs gn, ninja, bash and git, no build.
 """
 import os
 from pathlib import Path
@@ -14,7 +14,33 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 GN = shutil.which("gn") or str(ROOT / "backend/depot_tools/gn")
 CONTROLS = ("VIMBROWSER_KEEP_LOCALES", "VIMBROWSER_PRUNE_LOCALES", "GN_DEFINES", "GN_ARGUMENTS")
+GENDERS = ("", "_FEMININE", "_MASCULINE", "_NEUTER")
 LISTS = "only_pak_locales platform_pak_locales supported_platform_locales".split()
+
+# One real string target, repacked for each locale as //chrome does. It also
+# names its own locales, as //cef:cef_strings does.
+PROJECT = """
+import("//tools/grit/repack.gni")
+grit_strings("strings") {
+  source = "ui/strings/app_locale_settings.grd"
+  outputs = [ "grit/app_locale_settings.h" ]
+  output_prefix = "app_locale_settings_"
+  if (only_pak_locales != []) {
+    locales = supported_platform_locales
+  }
+  resource_ids = ""
+}
+repack_locales("packs") {
+  source_patterns = [ "$target_gen_dir/app_locale_settings_" ]
+  input_locales = platform_pak_locales
+  output_locales = platform_pak_locales
+  output_dir = "$root_out_dir/locales"
+  deps = [ ":strings" ]
+}
+group("default") {
+  deps = [ ":packs" ]
+}
+"""
 
 # Settings, and the packs to build ("all" for every supported locale).
 DEFAULT = ["en-US", "en-GB"]
@@ -59,26 +85,46 @@ class LocalePacks(unittest.TestCase):
                          "-c", "commit.gpgsign=false", "commit", "-qm", "test"]):
             subprocess.run(["git", "-C", repo, *command], check=True)
         cls.scripts = repo / "scripts"
-        # A GN project with the real locale list and nothing to build.
+        # A GN project with the real locale list, templates and one string file.
         tree = cls.temp / "gn"
         files = {
             ".gn": 'buildconfig = "//config.gn"\n',
-            "config.gn": "is_ios = false\nis_android = false\nis_apple = false\nis_mac = false\n"
-                         "is_linux = true\nis_chromeos = false\nis_official_build = false\n"
+            "config.gn": "declare_args() {\n  is_mac = false\n}\nis_apple = is_mac\n"
+                         "is_linux = !is_mac\nis_ios = false\nis_android = false\n"
+                         "is_chromeos = false\nis_official_build = false\n"
+                         "is_asan = false\nTESTONLY_AND_VISIBILITY = [ \"testonly\", \"visibility\" ]\n"
+                         "target_os = current_os\n"
+                         'set_defaults("source_set") {\n  configs = []\n}\n'
                          'set_default_toolchain("//tc:t")\n',
             "tc/BUILD.gn": 'toolchain("t") {\n'
                            '  tool("stamp") {\n    command = "touch {{output}}"\n  }\n'
                            '  tool("copy") {\n    command = "cp {{source}} {{output}}"\n  }\n}\n',
             "BUILD.gn": 'import("//build/config/locales.gni")\n' +
                         "".join(f'print("{name}", {name})\n' for name in LISTS) +
-                        'group("default") {\n}\n',
+                        PROJECT,
             "build/config/chromeos/ui_mode.gni": "",
+            "build/config/compiler/BUILD.gn": 'config("wexit_time_destructors") {\n}\n',
+            "build/config/compiler/compiler.gni": "",
+            "build/config/compute_inputs_for_analyze.gni": "compute_inputs_for_analyze = false\n",
+            "build/config/python.gni": 'template("action_with_pydeps") {\n'
+                                       "  action(target_name) {\n"
+                                       '    forward_variables_from(invoker, "*")\n  }\n}\n',
+            "build/config/sanitizers/sanitizers.gni": "",
+            "build/toolchain/gcc_toolchain.gni": "enable_resource_allowlist_generation = false\n",
+            "tools/grit/grit_args.gni": 'grit_args = [ "-t", "linux" ]\n',
             "build/config/locales.gni":
                 (ROOT / "backend/chromium/build/config/locales.gni").read_text(),
         }
         for name, text in files.items():
             (tree / name).parent.mkdir(parents=True, exist_ok=True)
             (tree / name).write_text(text)
+        chromium = ROOT / "backend/chromium"
+        for name in ("tools/grit/grit", "tools/grit/grit.py", "tools/grit/pak_util.py",
+                     "tools/grit/grit_rule.gni", "tools/grit/repack.gni",
+                     "tools/gritsettings/startup_resources_mac.txt",
+                     "ui/strings/app_locale_settings.grd", "ui/strings/translations"):
+            (tree / name).parent.mkdir(parents=True, exist_ok=True)
+            (tree / name).symlink_to(chromium / name)
         cls.tree = tree
         cls.everything = cls.gn("all", "enable_pseudolocales=false\n")["supported_platform_locales"]
 
@@ -124,6 +170,27 @@ class LocalePacks(unittest.TestCase):
                     self.script("slim-cef-runtime.sh", root, **settings)
                     kept[source] = {p.name for p in (root / "locales").iterdir()}
                 self.assertEqual(kept["full"], kept["built"])
+                # en-US is always built, but kept only if asked for.
+                self.assertEqual({name.split(".")[0].split("_")[0] for name in kept["full"]}
+                                 | {"en-US"}, set(built) | {"en-US"})
+
+    def test_templates_build_the_same_list(self):
+        # The strings end up under lproj directories on macOS.
+        for name, args, locales in (
+                ("templates default", 'only_pak_locales=["en-US","en-GB"]', DEFAULT),
+                ("templates custom", 'only_pak_locales=["en-US","es-419","he"]',
+                 ["en-US", "es-419", "he"]),
+                ("templates full", "", self.everything),
+                ("templates mac", "is_mac=true", self.everything)):
+            with self.subTest(name):
+                self.gn(name, "enable_pseudolocales=false\n" + args)
+                out = self.tree / "out" / name.replace(" ", "_")
+                run = subprocess.run([shutil.which("ninja"), "-C", out, "default"], text=True,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertEqual(run.returncode, 0, run.stdout[-2000:])
+                self.assertEqual({p.name for p in (out / "locales").glob("*.pak")},
+                                 {locale + gender + ".pak" for locale in locales
+                                  for gender in GENDERS})
 
     def test_unknown_locale_is_an_error(self):
         args = self.script("build-chromium-cef.sh", "--print-args",

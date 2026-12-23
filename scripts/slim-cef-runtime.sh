@@ -133,18 +133,20 @@ prune_locale_dir() {
   [[ -d "${locale_dir}" ]] || return 0
 
   local before after removed kept file base
+  local -a dropped=()
   before=$(dir_size "${locale_dir}")
   removed=0
   kept=0
   while IFS= read -r -d '' file; do
-    base=$(basename "${file}")
+    base=${file##*/}
     if locale_is_kept "${base}"; then
       kept=$((kept + 1))
     else
-      rm -f "${file}"
+      dropped+=("${file}")
       removed=$((removed + 1))
     fi
   done < <(find "${locale_dir}" -type f \( -name '*.pak' -o -name '*.pak.info' \) -print0)
+  (( removed == 0 )) || rm -f -- "${dropped[@]}"
   after=$(dir_size "${locale_dir}")
   echo "pruned ${locale_dir}: kept ${kept}, removed ${removed}, $(human_size "${before}") -> $(human_size "${after}")"
 }
