@@ -5,8 +5,10 @@
 #include "third_party/blink/renderer/core/layout/measure_cache.h"
 
 #include "third_party/blink/renderer/core/layout/geometry/fragment_geometry.h"
+#include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/layout_result.h"
 #include "third_party/blink/renderer/core/layout/layout_utils.h"
+#include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 
 namespace blink {
 
@@ -67,6 +69,17 @@ void MeasureCache::SetFragmentChildrenInvalid(const LayoutResult* except) {
   for (auto& entry : cache_) {
     if (&entry->GetPhysicalFragment() != kept_fragment) {
       entry->GetMutableForLayoutBoxCachedResults().SetFragmentChildrenInvalid();
+    }
+  }
+}
+
+void MeasureCache::ReleaseStaleStorage(const LayoutBox& box) {
+  for (auto& entry : cache_) {
+    const auto& fragment =
+        To<PhysicalBoxFragment>(entry->GetPhysicalFragment());
+    if (!fragment.ChildrenValid() &&
+        !box.PhysicalFragments().Contains(fragment)) {
+      fragment.ReleaseChildStorage();
     }
   }
 }

@@ -2662,6 +2662,12 @@ void LayoutBox::SetCachedLayoutResult(const LayoutResult* result,
   }
 
   SetLayoutResult(result, index);
+
+  // Only now, since replacing the old result needs its items to invalidate
+  // paint and to detach accessibility objects.
+  if (measure_cache_) {
+    measure_cache_->ReleaseStaleStorage(*this);
+  }
 }
 
 void LayoutBox::SetLayoutResult(const LayoutResult* result, wtf_size_t index) {

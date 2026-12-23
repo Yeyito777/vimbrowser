@@ -2469,6 +2469,13 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     return *style_;
   }
 
+  // Returns the first line style declared in CSS. The style may be declared on
+  // an ancestor block (see LayoutBlock::FirstLineStyleParentBlock) that applies
+  // to this object. Returns nullptr if there is no applicable first line style.
+  // Whether the style applies is based on CSS rules, regardless of whether this
+  // object is really in the first line which is unknown before layout.
+  const ComputedStyle* FirstLineStyleWithoutFallback() const;
+
   /* The following methods are inlined in LayoutObjectInlines.h */
   // If first line style is requested and there is no applicable first line
   // style, the functions will return the style of this object.
@@ -3585,13 +3592,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   // containing LayoutBlock of it.
   LayoutBlock* ContainingBlockForFixedPosition(
       AncestorSkipInfo* = nullptr) const;
-
-  // Returns the first line style declared in CSS. The style may be declared on
-  // an ancestor block (see LayoutBlock::FirstLineStyleParentBlock) that applies
-  // to this object. Returns nullptr if there is no applicable first line style.
-  // Whether the style applies is based on CSS rules, regardless of whether this
-  // object is really in the first line which is unknown before layout.
-  const ComputedStyle* FirstLineStyleWithoutFallback() const;
 
   void SetTransformAffectsVectorEffect(bool b) {
     NOT_DESTROYED();

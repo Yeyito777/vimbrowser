@@ -13,6 +13,7 @@
 
 namespace blink {
 
+class LayoutBox;
 class LayoutResult;
 class ConstraintSpace;
 class BlockNode;
@@ -47,6 +48,10 @@ class MeasureCache final : public GarbageCollected<MeasureCache> {
   void InvalidateItems();
   void LayoutObjectWillBeDestroyed();
   void SetFragmentChildrenInvalid(const LayoutResult* except);
+  // Shrinks every result with invalid children to what Find() and the parent's
+  // layout need. All results stay in the cache. |box| owns the cache, and must
+  // have stopped using these fragments as its layout.
+  void ReleaseStaleStorage(const LayoutBox& box);
 
   const LayoutResult* GetLastForTesting() const;
 

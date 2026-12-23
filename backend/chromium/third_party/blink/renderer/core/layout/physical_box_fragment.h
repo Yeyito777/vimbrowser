@@ -110,6 +110,12 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   void SetChildrenInvalid() const;
   bool ChildrenValid() const { return children_valid_; }
 
+  // Destroys the child links and inline items of a fragment with invalid
+  // children, and returns their memory to the heap. The size, baselines,
+  // borders, flags and other properties of the box itself stay. Does nothing
+  // while a garbage collection is running, so callers should ask again later.
+  void ReleaseChildStorage() const;
+
   // This exposes a mutable part of the fragment for |OutOfFlowLayoutPart|.
   class MutableChildrenForOutOfFlow final {
     STACK_ALLOCATED();
@@ -606,6 +612,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
 
  private:
   using BitField = ConcurrentlyReadBitField<uint32_t>;
+  // Constant, except that ReleaseChildStorage() clears it.
   using ConstHasFragmentItemsFlag =
       BitField::DefineFirstValue<bool, 1, BitFieldValueConstness::kConst>;
   using IsInlineFormattingContextFlag =
@@ -688,7 +695,8 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
     const size_t offset =
         GeometryOffset(inline_child_count_, items ? items->Size() : 0);
     // SAFETY: AdditionalByteSize reserves one slot per bit after child
-    // links and fragment items. These counts and the mask never change.
+    // links and fragment items. The mask never changes, and
+    // ReleaseChildStorage() moves the slots when it resets the counts.
     return UNSAFE_BUFFERS(
         base::span(reinterpret_cast<const GeometrySlot*>(
                        reinterpret_cast<const uint8_t*>(this + 1) + offset),
@@ -714,13 +722,14 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
 
   // The original child links live directly after this object. Only a change
   // in length (OOF fragmentation or replacing cloned children) needs a vector.
-  // The original count never changes, even after promotion, since it also
-  // determines the address of the optional FragmentItems.
+  // The original count doesn't change after promotion, since it also determines
+  // the address of the optional FragmentItems. Only ReleaseChildStorage(), which
+  // never runs during marking, resets both.
   base::span<const PhysicalFragmentLink> InlineChildren() const {
     static_assert(alignof(PhysicalBoxFragment) >=
                   alignof(PhysicalFragmentLink));
     // SAFETY: Create and both clone paths reserve this many links using
-    // AdditionalByteSize. The count is immutable during concurrent tracing.
+    // AdditionalByteSize. The count doesn't change during concurrent tracing.
     return UNSAFE_BUFFERS(
         base::span(reinterpret_cast<const PhysicalFragmentLink*>(this + 1),
                    inline_child_count_));
@@ -824,7 +833,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
   Member<PhysicalFragmentRareData> rare_data_;
   InkOverflow ink_overflow_;
   Member<GCedHeapVector<PhysicalFragmentLink>> resized_children_;
-  const wtf_size_t inline_child_count_;
+  wtf_size_t inline_child_count_;
   // Trailing storage: child links, optional FragmentItems, then geometry.
 };
 
