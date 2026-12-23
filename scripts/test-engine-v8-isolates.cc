@@ -27,6 +27,7 @@
 #include "src/heap/heap-layout-inl.h"
 #include "src/heap/read-only-heap.h"
 #include "src/objects/code-inl.h"
+#include "src/objects/feedback-vector-inl.h"
 #include "src/objects/js-function-inl.h"
 #include "src/objects/number-string-cache-inl.h"
 #include "src/objects/shared-function-info-inl.h"
@@ -113,14 +114,35 @@ void DeoptCallback(const v8::FunctionCallbackInfo<v8::Value> &info) {
   i::Deoptimizer::DeoptimizeAll(Internal(info.GetIsolate()));
 }
 
-void Optimize(i::Isolate *isolate, i::Handle<i::JSFunction> fn,
-              i::CodeKind kind) {
+// Have calls from now on collect feedback and count towards optimization. The
+// function has to have run before.
+void Prepare(i::Isolate *isolate, i::Handle<i::JSFunction> fn) {
   i::IsCompiledScope compiled(fn->shared()->is_compiled_scope(isolate));
   CHECK(compiled.is_compiled());
   i::JSFunction::EnsureFeedbackVector(isolate, fn, &compiled);
-  i::Compiler::CompileOptimized(isolate, fn, i::ConcurrencyMode::kSynchronous,
-                                kind);
-  CHECK(fn->GetActiveTier(isolate) == kind);
+}
+
+void Optimize(i::Isolate *isolate, i::Handle<i::JSFunction> fn,
+              i::CodeKind kind) {
+  i::IsCompiledScope compiled(fn->shared()->is_compiled_scope(isolate));
+  const bool ready = compiled.is_compiled() && fn->has_feedback_vector();
+  const int calls =
+      ready ? fn->feedback_vector()->invocation_count(i::kRelaxedLoad) : -1;
+  // The compiler declines functions which ran less often than this.
+  if (calls >= i::v8_flags.minimum_invocations_before_optimization)
+    i::Compiler::CompileOptimized(isolate, fn, i::ConcurrencyMode::kSynchronous,
+                                  kind);
+  const auto tier = fn->GetActiveTier(isolate);
+  if (tier == kind)
+    return;
+  std::fprintf(stderr,
+               "%s: wanted %s, got %s, compiled %d, feedback %d, calls %d, "
+               "optimization disabled %d\n",
+               fn->shared()->DebugNameCStr().get(), i::CodeKindToString(kind),
+               tier ? i::CodeKindToString(*tier) : "nothing",
+               compiled.is_compiled(), fn->has_feedback_vector(), calls,
+               fn->shared()->optimization_disabled(kind));
+  CHECK(false);
 }
 
 // Internalize a fresh copy of every string in the read-only heap. Each must
@@ -347,6 +369,19 @@ void ProbeCallback(const v8::FunctionCallbackInfo<v8::Value> &info) {
   // hits and misses. The collections move objects the frames refer to, and
   // compact the code space where the stack allows it.
   const Stack before = Walk(isolate);
+  if (before.optimized < kDepth) {
+    int listed = 0;
+    for (i::StackFrameIterator it(isolate); !it.done() && listed < 10;
+         it.Advance()) {
+      if (!it.frame()->is_javascript() || it.frame()->is_optimized_js())
+        continue;
+      auto fn = i::JavaScriptFrame::cast(it.frame())->function();
+      std::fprintf(stderr, "%s has an unoptimized frame of type %d\n",
+                   fn->shared()->DebugNameCStr().get(),
+                   static_cast<int>(it.frame()->type()));
+      ++listed;
+    }
+  }
   CHECK_GE(before.optimized, kDepth);
   CHECK_GT(before.pcs.size(), kReturnAddressCacheSize);
   for (int round = 0; round < 3; ++round) {
@@ -381,6 +416,11 @@ void TestDeepStack(v8::Isolate *engine) {
   source +=
       "function f" + std::to_string(kDepth) + "(x) { probe(); return x; }";
   Eval(context, source);
+  Eval(context, "f0(1)");
+  for (int index = 0; index < kDepth; ++index) {
+    i::HandleScope inner(isolate);
+    Prepare(isolate, Function(context, "f" + std::to_string(index)));
+  }
   Eval(context, "for (let i = 0; i < 4; ++i) f0(1);");
   // Every function keeps a frame and a call site of its own.
   i::v8_flags.maglev_inlining = false;
@@ -520,6 +560,13 @@ void TestWasm(v8::Isolate *engine) {
       {"deep", 100, "201.5"},      {"deep-throw", 100, "bottom/100.5"},
       {"plain", 7, "22.5"},
   };
+  // The functions only run optimized below, which does not keep their bytecode
+  // from aging while the cases collect.
+  isolate->set_disable_bytecode_flushing(true);
+  Eval(context, "outer(1)");
+  Eval(context, "through(1)");
+  Prepare(isolate, Function(context, "outer"));
+  Prepare(isolate, Function(context, "through"));
   Eval(context, "for (let i = 0; i < 32; ++i) { outer(i); through(i); }"
                 "mode = 'throw'; outer(1); mode = 'plain'");
   for (auto kind : {i::CodeKind::MAGLEV, i::CodeKind::TURBOFAN_JS}) {
@@ -538,6 +585,7 @@ void TestWasm(v8::Isolate *engine) {
       Eval(context, "mode = 'plain'");
     }
   }
+  isolate->set_disable_bytecode_flushing(false);
   std::printf("Wasm calls throw, collect and deoptimize through JS\n");
 }
 
@@ -609,6 +657,8 @@ void TestProfiler() {
 
 int main(int argc, char **argv) {
   CHECK_EQ(argc, 3);
+  // Keep the progress of a run which aborts.
+  std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
   // TestDeepStack turns inlining off for its own functions only.
   i::v8_flags.freeze_flags_after_init = false;
   i::v8_flags.compact_on_every_full_gc = true;
