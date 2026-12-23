@@ -57,7 +57,11 @@ class Page(http.server.BaseHTTPRequestHandler):
         {fixtures}
         <script>
           window.wasRestored = false;
-          window.addEventListener('pageshow', e => window.wasRestored=e.persisted);
+          window.addEventListener('pageshow', e => {{
+            window.wasRestored = e.persisted;
+            if (performance.getEntriesByType('navigation')[0].type === 'reload')
+              document.title = 'reloaded';
+          }});
           window.addEventListener('message', event => {{
             if(event.source === window.child && event.data === 'pong')
               window.received = true;
@@ -194,9 +198,11 @@ def run(binary, port, require_cache):
         restored = wait_page(b, tab, "/home#a")
         assert b.js(tab, "window.beforeReload=true")
         b.ipc("reload", tab)
-        until(lambda: b.js(tab, "typeof beforeReload === 'undefined'") and
-              b.js(tab, "document.readyState==='complete'"), "reload")
+        # JS sent to the outgoing document can legitimately disconnect. Wait
+        # for the replacement's pageshow through browser state before probing it.
+        until(lambda: b.json("status")["title"] == "reloaded", "reload pageshow")
         tree = wait_page(b, tab, "/home#a")
+        assert b.js(tab, "typeof beforeReload === 'undefined'")
         isolated = b.json("open-background-context-tab-brief", "fixture-test", origin+"/home")["tab"]["id"]
         other_tree = wait_page(b, isolated, "/home")
         reject_frame(b, tab, other_tree["main_frame_id"])
