@@ -130,6 +130,11 @@ public:
     return owner_ && owner_->HandleBrowserKeyEvent(event);
   }
 
+  bool OnKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent &event,
+                  CefEventHandle os_event) override {
+    return owner_ && owner_->IsCommandLineActive();
+  }
+
 private:
   BrowserWindow *owner_ = nullptr;
 

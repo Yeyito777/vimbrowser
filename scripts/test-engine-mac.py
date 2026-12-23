@@ -84,6 +84,7 @@ def main():
         run(python, "tests/mac_install_test.py")
         run(python, "tests/engine_offscreen_test.py", binary)
         run(python, "tests/engine_lifecycle_test.py", binary)
+        run(python, "tests/engine_command_test.py", binary)
         run(python, "tests/engine_eval_test.py", binary, "--limit")
         run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
         run(python, "tests/engine_network_test.py", binary, "--wrap")
