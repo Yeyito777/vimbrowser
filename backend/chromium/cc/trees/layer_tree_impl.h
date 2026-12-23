@@ -429,11 +429,7 @@ class CC_EXPORT LayerTreeImpl {
 
   void SetDeviceViewportRect(const gfx::Rect& device_viewport_rect);
 
-  // TODO(fsamuel): The reason this is not a trivial accessor is because it
-  // may return an external viewport specified in LayerTreeHostImpl. In the
-  // future, all properties should flow through the pending and active layer
-  // trees and we shouldn't need to reach out to LayerTreeHostImpl.
-  gfx::Rect GetDeviceViewport() const;
+  gfx::Rect GetDeviceViewport() const { return device_viewport_rect_; }
 
   void SetDisplayColorSpaces(
       const gfx::DisplayColorSpaces& display_color_spaces);
