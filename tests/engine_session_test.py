@@ -34,10 +34,19 @@ def check(b, expected):
     data = b.json("tabs")
     assert data["active_tabid"] == 622, data["active_tabid"]
     assert len(data["tabs"]) == len(expected)
-    for got, want in zip(data["tabs"], expected):
+    for i, (got, want) in enumerate(zip(data["tabs"], expected)):
+        assert (got["index"], got["tab"], got["active"]) == (i, i + 1, want["id"] == 622)
         for key in ("id", "url", "context", "folder_id", "sidebar_sort_order", "pinned"):
             assert got[key] == want[key], (key, want, got)
-    assert not b.json("diagnose-tab", 500)["browser_present"]
+    for tab_id in (500, 601):
+        # Both default and named dormant tabs must stay dormant after listing.
+        inactive = data["tabs"][tab_id - 400]
+        for key, value in dict(activity_remaining_ms=0, audible=False, title="",
+                               loading=False, can_go_back=False, can_go_forward=False,
+                               fps_has_sample=False, fps=None, refresh_rate=0).items():
+            assert inactive[key] == value, (key, inactive)
+        detail = b.json("diagnose-tab", tab_id)
+        assert not detail["browser_present"] and detail["tab"] == inactive, detail
     until(lambda: b.js(622, "document.readyState") == "complete", "named tab loaded")
     status = b.json("status")
     data = b.json("tabs")

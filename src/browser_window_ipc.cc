@@ -2517,15 +2517,6 @@ void BrowserWindow::HandleScreenshotIpcCommand(uint64_t tab_id,
 
 void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
                                   size_t index) const {
-  const auto browser = tab.client ? tab.client->browser() : nullptr;
-  const auto rate = tab.client ? tab.client->frame_rate() : BrowserClient::FrameRate{};
-  int64_t remaining_ms = 0;
-  if (tab.activity_deadline != ActivityTime{}) {
-    const auto remaining = tab.activity_deadline - std::chrono::steady_clock::now();
-    remaining_ms = std::max<int64_t>(0,
-        std::chrono::duration_cast<std::chrono::milliseconds>(remaining).count());
-  }
-
   out += "{\"id\":";
   AppendJsonNumber(out, tab.id);
   out += ",\"index\":";
@@ -2534,8 +2525,14 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   AppendJsonNumber(out, index + 1);
   out += ",\"active\":";
   AppendJsonBool(out, index == tabs_.active_index());
-  out += ",\"activity_remaining_ms\":";
-  AppendJsonNumber(out, remaining_ms);
+  if (tab.activity_deadline == ActivityTime{}) {
+    out += ",\"activity_remaining_ms\":0";
+  } else {
+    const auto remaining = tab.activity_deadline - std::chrono::steady_clock::now();
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(remaining);
+    out += ",\"activity_remaining_ms\":";
+    AppendJsonNumber(out, std::max<int64_t>(0, ms.count()));
+  }
   out += ",\"audible\":";
   AppendJsonBool(out, tab.audible);
   out += ",\"folder_id\":";
@@ -2551,6 +2548,16 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
     AppendJsonString(out, tab.context);
   }
   out += ",\"url\":";
+  // A restored tab can have a saved URL without a navigation entry. Emit the
+  // empty document fields together without keeping a second copy per tab.
+  if (!tab.client) {
+    AppendJsonString(out, tab.url);
+    out += R"(,"title":"","loading":false,"can_go_back":false,"can_go_forward":false)";
+    AppendFrameRate(out, {});
+    out += '}';
+    return;
+  }
+  const auto browser = tab.client->browser();
   const auto frame = tab.url.empty() && browser ? browser->GetMainFrame() : nullptr;
   if (frame) {
     AppendJsonString(out, frame->GetURL().ToString());
@@ -2565,7 +2572,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   AppendJsonBool(out, browser && browser->CanGoBack());
   out += ",\"can_go_forward\":";
   AppendJsonBool(out, browser && browser->CanGoForward());
-  AppendFrameRate(out, rate);
+  AppendFrameRate(out, tab.client->frame_rate());
   out += "}";
 }
 
