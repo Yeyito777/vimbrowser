@@ -64,6 +64,8 @@ class SendDelayStats {
   void RemoveOld(Timestamp now) RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_);
 
   Clock* const clock_;
+  // The results are only logged, so packets are only tracked for verbose logs.
+  const bool enabled_;
   Mutex mutex_;
 
   std::map<uint16_t, Packet, SequenceNumberOlderThan> packets_
