@@ -68,9 +68,6 @@ class WebUIBrowserSidePanelUI;
 class ZoomBubbleCoordinator;
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-namespace pdf::infobar {
-class PdfInfoBarController;
-}  // namespace pdf::infobar
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
@@ -214,12 +211,6 @@ class BrowserWindowFeatures {
   PinnedToolbarActionsController* pinned_toolbar_actions_controller() {
     return nullptr;
   }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  pdf::infobar::PdfInfoBarController* pdf_infobar_controller() {
-    return nullptr;
-  }
-#endif
 
   // TODO(crbug.com/346158959): For historical reasons, side_panel_ui is an
   // abstract base class that contains some, but not all of the public interface

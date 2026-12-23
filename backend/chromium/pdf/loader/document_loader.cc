@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "base/check.h"
+#include "base/compiler_specific.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
 
@@ -17,8 +18,13 @@ namespace chrome_pdf {
 
 namespace {
 
-// A server may announce any length. Beyond this, grow with the real data.
-constexpr size_t kMaxReservation = 256 * 1024 * 1024;
+// Bounds on the spare room added when the buffer grows.
+constexpr size_t kMinGrowth = 1024 * 1024;
+constexpr size_t kMaxGrowth = 256 * 1024 * 1024;
+
+// A server can announce any length. Only allocate all of it once this fraction
+// has arrived.
+constexpr size_t kTrustedFraction = 4;
 
 // Servers sometimes announce slightly more than they send. A shortfall inside
 // the last block of this size is padded with zeros rather than rejected.
@@ -82,7 +88,6 @@ bool DocumentLoader::Init(std::unique_ptr<UrlLoader> loader,
 
   if (!response.content_encoded) {
     expected_size_ = response.content_length;
-    data_.reserve(std::min(expected_size_, kMaxReservation));
   }
 
   loader_ = std::move(loader);
@@ -91,49 +96,98 @@ bool DocumentLoader::Init(std::unique_ptr<UrlLoader> loader,
 }
 
 uint32_t DocumentLoader::GetDocumentSize() const {
-  return base::checked_cast<uint32_t>(complete_ ? data_.size()
-                                                : expected_size_);
+  return base::checked_cast<uint32_t>(complete_ ? size_ : expected_size_);
+}
+
+base::span<const uint8_t> DocumentLoader::data() const {
+  // SAFETY: `Append()` and `OnBodyEnd()` initialize the first `size_` bytes.
+  return UNSAFE_BUFFERS(base::span<const uint8_t>(buffer_.get(), size_));
+}
+
+bool DocumentLoader::Reserve(size_t size) {
+  if (size <= capacity_) {
+    return true;
+  }
+
+  size_t capacity = size + std::clamp(size, kMinGrowth, kMaxGrowth);
+  if (expected_size_ && (capacity >= expected_size_ ||
+                         size >= expected_size_ / kTrustedFraction)) {
+    capacity = expected_size_;
+  }
+
+  void* memory;
+  if (!base::UncheckedMalloc(capacity, &memory)) {
+    return false;
+  }
+  std::unique_ptr<uint8_t, base::UncheckedFreeDeleter> buffer(
+      static_cast<uint8_t*>(memory));
+  std::ranges::copy(data(), buffer.get());
+  buffer_ = std::move(buffer);
+  capacity_ = capacity;
+  return true;
+}
+
+bool DocumentLoader::Append(base::span<const uint8_t> data) {
+  if (!Reserve(size_ + data.size())) {
+    return false;
+  }
+  // SAFETY: `Reserve()` made room for `data` after the first `size_` bytes.
+  std::ranges::copy(data, UNSAFE_BUFFERS(buffer_.get() + size_));
+  size_ += data.size();
+  return true;
 }
 
 void DocumentLoader::OnBodyData(base::span<const uint8_t> data) {
   bytes_received_ = base::saturated_cast<uint32_t>(
       static_cast<uint64_t>(bytes_received_) + data.size());
 
-  const size_t limit = expected_size_ ? expected_size_ : kMaxDocumentSize;
-  const size_t room = limit - data_.size();
-  if (!expected_size_ && data.size() > room) {
+  if (expected_size_) {
+    // Ignore anything past the announced end.
+    data = data.first(std::min(data.size(), expected_size_ - size_));
+  } else if (data.size() > kMaxDocumentSize - size_) {
     // `this` may be destroyed.
     Finish(false);
     return;
   }
-  data = data.first(std::min(data.size(), room));
-  data_.insert(data_.end(), data.begin(), data.end());
+  if (!Append(data)) {
+    // `this` may be destroyed.
+    Finish(false);
+    return;
+  }
 
   client_->OnNewDataReceived();
-  if (data_.size() == expected_size_) {
+  if (size_ == expected_size_) {
     // `this` may be destroyed.
     Finish(true);
   }
 }
 
 void DocumentLoader::OnBodyEnd() {
-  const bool complete =
-      !data_.empty() && BlockCount(data_.size()) >= BlockCount(expected_size_);
-  if (complete && data_.size() < expected_size_) {
-    data_.resize(expected_size_);
+  bool complete = size_ && BlockCount(size_) >= BlockCount(expected_size_);
+  if (complete && size_ < expected_size_) {
+    complete = Reserve(expected_size_);
+    if (complete) {
+      // SAFETY: `Reserve()` made room for `expected_size_` bytes.
+      UNSAFE_BUFFERS(
+          std::fill(buffer_.get() + size_, buffer_.get() + expected_size_, 0));
+      size_ = expected_size_;
+    }
   }
   // `this` may be destroyed.
   Finish(complete);
 }
 
 void DocumentLoader::Finish(bool complete) {
-  complete_ = complete;
   loader_.reset();
+  complete_ = complete;
   if (complete) {
     client_->OnDocumentComplete();
-  } else {
-    client_->OnDocumentCanceled();
+    return;
   }
+  buffer_.reset();
+  size_ = 0;
+  capacity_ = 0;
+  client_->OnDocumentCanceled();
 }
 
 }  // namespace chrome_pdf
