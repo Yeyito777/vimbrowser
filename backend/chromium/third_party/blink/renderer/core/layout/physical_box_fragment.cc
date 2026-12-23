@@ -614,6 +614,15 @@ void PhysicalBoxFragment::SetChildrenInvalid() const {
   for (const PhysicalFragmentLink& child : Children()) {
     const_cast<PhysicalFragmentLink&>(child).fragment = nullptr;
   }
+  if (const FragmentItems* items = Items()) {
+    // The parent may still read line boxes of an anonymous block returned from
+    // the measure cache, to place out-of-flow descendants of a split inline.
+    // See InlineContainingBlockUtils::ComputeInlineContainerGeometry().
+    const bool release_line_boxes = !IsAnonymousBlockFlow();
+    for (const FragmentItem& item : items->Items()) {
+      item.ReleaseMeasuredContent(release_line_boxes);
+    }
+  }
   children_valid_ = false;
 }
 

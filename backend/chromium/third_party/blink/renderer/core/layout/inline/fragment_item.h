@@ -211,6 +211,12 @@ class CORE_EXPORT FragmentItem final {
   bool IsLayoutObjectDestroyedOrMoved() const { return !layout_object_; }
   void LayoutObjectWillBeDestroyed() const;
   void LayoutObjectWillBeMoved() const;
+
+  // Releases text shapes, and optionally line boxes, once a stale measure
+  // result can only be used for its size. The type, geometry and box links
+  // stay readable. Only traced pointers change, so concurrent marking and the
+  // destructor still see the original union member.
+  void ReleaseMeasuredContent(bool release_line_box) const;
   Node* GetNode() const { return layout_object_->GetNode(); }
   Node* NodeForHitTest() const { return layout_object_->NodeForHitTest(); }
 

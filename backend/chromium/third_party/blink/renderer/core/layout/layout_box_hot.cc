@@ -110,6 +110,13 @@ const LayoutResult* LayoutBox::CachedLayoutResult(
   const PhysicalBoxFragment& physical_fragment =
       To<PhysicalBoxFragment>(cached_layout_result->GetPhysicalFragment());
 
+  // A box without a stored layout result looks in the measure cache instead.
+  // Stale measure results only have their size, and can't become the layout.
+  if (new_space.CacheSlot() == LayoutResultCacheSlot::kLayout &&
+      !physical_fragment.ChildrenValid()) {
+    return nullptr;
+  }
+
   // No fun allowed for repeated content.
   if ((physical_fragment.GetBreakToken() &&
        physical_fragment.GetBreakToken()->IsRepeated()) ||
