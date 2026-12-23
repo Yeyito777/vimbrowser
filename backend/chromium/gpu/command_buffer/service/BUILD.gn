@@ -90,6 +90,10 @@ source_set("service_sources") {
   ]
 }
 
+# The WebGPU decoder shares Graphite's Dawn helpers, which are only built with
+# Skia's Dawn backend.
+assert(!use_dawn || skia_use_dawn, "use_dawn requires skia_use_dawn")
+
 target(link_target_type, "gles2_sources") {
   # External code should depend on this via //gpu/command_buffer/service:gles2
   # above rather than depending on this directly or the component build will
@@ -164,14 +168,6 @@ target(link_target_type, "gles2_sources") {
     "gr_cache_controller.h",
     "gr_shader_cache.cc",
     "gr_shader_cache.h",
-    "graphite_cache_controller.cc",
-    "graphite_cache_controller.h",
-    "graphite_image_provider.cc",
-    "graphite_image_provider.h",
-    "graphite_precompile.h",
-    "graphite_shared_context.cc",
-    "graphite_shared_context.h",
-    "graphite_utils.h",
     "id_manager.h",
     "indexed_buffer_binding_host.cc",
     "indexed_buffer_binding_host.h",
@@ -269,10 +265,6 @@ target(link_target_type, "gles2_sources") {
     "shared_image/shared_memory_image_backing_factory.h",
     "shared_image/skia_gl_image_representation.cc",
     "shared_image/skia_gl_image_representation.h",
-    "shared_image/wrapped_graphite_texture_backing.cc",
-    "shared_image/wrapped_graphite_texture_backing.h",
-    "shared_image/wrapped_graphite_texture_holder.cc",
-    "shared_image/wrapped_graphite_texture_holder.h",
     "shared_image/wrapped_sk_image_backing.cc",
     "shared_image/wrapped_sk_image_backing.h",
     "shared_image/wrapped_sk_image_backing_factory.cc",
@@ -296,15 +288,6 @@ target(link_target_type, "gles2_sources") {
     "vertex_attrib_manager.cc",
     "vertex_attrib_manager.h",
   ]
-
-  # vimbrowser: link-dead on Linux, but macOS composites through Dawn/Metal and Skia Graphite.
-  if (is_mac) {
-    sources += [
-      "graphite_precompile.cc",
-      "graphite_utils.cc",
-      "shared_image/gl_texture_passthrough_fallback_image_representation.cc",
-    ]
-  }
 
   if (use_dawn) {
     deps += [ "//gpu/webgpu:common" ]
@@ -523,10 +506,25 @@ target(link_target_type, "gles2_sources") {
     sources += [
       "dawn_context_provider.cc",
       "dawn_context_provider.h",
+      "graphite_cache_controller.cc",
+      "graphite_cache_controller.h",
+      "graphite_image_provider.cc",
+      "graphite_image_provider.h",
+      "graphite_precompile.cc",
+      "graphite_precompile.h",
+      "graphite_shared_context.cc",
+      "graphite_shared_context.h",
+      "graphite_utils.cc",
+      "graphite_utils.h",
       "shared_image/dawn_shared_texture_cache.cc",
       "shared_image/dawn_shared_texture_cache.h",
+      "shared_image/gl_texture_passthrough_fallback_image_representation.cc",
       "shared_image/skia_graphite_dawn_image_representation.cc",
       "shared_image/skia_graphite_dawn_image_representation.h",
+      "shared_image/wrapped_graphite_texture_backing.cc",
+      "shared_image/wrapped_graphite_texture_backing.h",
+      "shared_image/wrapped_graphite_texture_holder.cc",
+      "shared_image/wrapped_graphite_texture_holder.h",
     ]
     deps += [ "//third_party/dawn/src/dawn:cpp" ]
   }

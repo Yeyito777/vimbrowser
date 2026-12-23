@@ -20,6 +20,7 @@
 #include "components/viz/service/display/skia_output_surface.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "ui/gfx/swap_result.h"
@@ -75,10 +76,12 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
               bool delete_semaphores_after_wait);
     bool Draw(sk_sp<const GrDeferredDisplayList> ddl);
 
+#if BUILDFLAG(SKIA_USE_DAWN)
     // Graphite
     bool Draw(gpu::GraphiteSharedContext* graphite_shared_context,
               std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
               base::OnceClosure on_finished);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
     std::vector<GrBackendSemaphore> TakeEndPaintSemaphores() {
       std::vector<GrBackendSemaphore> semaphores;
@@ -231,11 +234,13 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
                     bool delete_semaphores_after_wait);
   virtual bool Draw(SkSurface* sk_surface,
                     sk_sp<const GrDeferredDisplayList> ddl);
+#if BUILDFLAG(SKIA_USE_DAWN)
   virtual bool Draw(
       gpu::GraphiteSharedContext* graphite_shared_context,
       SkSurface* sk_surface,
       std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
       base::OnceClosure on_finished);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   // Helper method for SwapBuffers() and PostSubBuffer(). It should be called
   // at the beginning of SwapBuffers() and PostSubBuffer() implementations

@@ -19,13 +19,17 @@
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/vulkan/vulkan_ycbcr_info.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
-#include "third_party/skia/include/gpu/graphite/BackendTexture.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "ui/gfx/geometry/size.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/BackendTexture.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace gpu {
 class SharedContextState;
@@ -70,10 +74,12 @@ class ImageContextImpl final : public ExternalUseClient::ImageContext {
       const {
     return promise_image_textures_;
   }
+#if BUILDFLAG(SKIA_USE_DAWN)
   const std::vector<skgpu::graphite::BackendTexture>& graphite_textures()
       const {
     return graphite_textures_;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   bool HasAccessEndState() const {
     return representation_scoped_read_access_
                ? representation_scoped_read_access_->HasBackendSurfaceEndState()
@@ -121,9 +127,11 @@ class ImageContextImpl final : public ExternalUseClient::ImageContext {
   // Fallback in case we cannot produce a |representation_|.
   raw_ptr<gpu::SharedContextState> fallback_context_state_ = nullptr;
   std::vector<GrBackendTexture> fallback_textures_;
+#if BUILDFLAG(SKIA_USE_DAWN)
   // Fallback textures used for fulfilling Graphite promise images. Owned by the
   // ImageContextImpl and must be destroyed on ImageContextImpl destruction.
   std::vector<skgpu::graphite::BackendTexture> graphite_fallback_textures_;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   // Only one of the follow should be non-null at the same time.
   scoped_refptr<gpu::gles2::TexturePassthrough> texture_passthrough_;
@@ -145,6 +153,7 @@ class ImageContextImpl final : public ExternalUseClient::ImageContext {
   // They are used on GPU thread.
   std::vector<raw_ptr<GrPromiseImageTexture>> promise_image_textures_;
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   // Graphite backend textures used for fulfilling Graphite promise images.
   // Owned by the shared image representation / scoped access.
   std::vector<skgpu::graphite::BackendTexture> graphite_textures_;
@@ -153,6 +162,7 @@ class ImageContextImpl final : public ExternalUseClient::ImageContext {
   // Viz for the promise image and the YCbCr info computed at the time of
   // fulfilling the promise image.
   bool graphite_ycbcr_info_mismatch_ = false;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 };
 
 }  // namespace viz

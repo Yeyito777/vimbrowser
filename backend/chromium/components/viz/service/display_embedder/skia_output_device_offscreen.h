@@ -9,9 +9,13 @@
 
 #include "components/viz/service/display_embedder/skia_output_device.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
 #include "third_party/skia/include/gpu/graphite/BackendTexture.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace viz {
 
@@ -43,11 +47,15 @@ class SkiaOutputDeviceOffscreen : public SkiaOutputDevice {
   void ReadbackForTesting(base::OnceCallback<void(SkBitmap)> callback) override;
 
  protected:
+  bool HasBackbuffer() const;
+
   scoped_refptr<gpu::SharedContextState> context_state_;
   const bool has_alpha_;
   sk_sp<SkSurface> sk_surface_;
   GrBackendTexture backend_texture_;
+#if BUILDFLAG(SKIA_USE_DAWN)
   skgpu::graphite::BackendTexture graphite_texture_;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   bool supports_rgbx_ = true;
   gfx::Size size_;
   SkColorType sk_color_type_ = kUnknown_SkColorType;

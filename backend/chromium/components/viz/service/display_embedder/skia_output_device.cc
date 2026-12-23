@@ -9,8 +9,8 @@
 
 #include "base/check_op.h"
 #include "base/notimplemented.h"
+#include "base/notreached.h"
 #include "base/task/common/task_annotator.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/skia_utils.h"
@@ -18,12 +18,15 @@
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
-#include "third_party/skia/include/gpu/graphite/Recording.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
 #include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/presentation_feedback.h"
 
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
+#include "third_party/skia/include/gpu/graphite/Recording.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace viz {
 namespace {
@@ -78,6 +81,7 @@ bool SkiaOutputDevice::ScopedPaint::Draw(
   return device_->Draw(sk_surface_, std::move(ddl));
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 bool SkiaOutputDevice::ScopedPaint::Draw(
     gpu::GraphiteSharedContext* graphite_shared_context,
     std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
@@ -85,6 +89,7 @@ bool SkiaOutputDevice::ScopedPaint::Draw(
   return device_->Draw(graphite_shared_context, sk_surface_,
                        std::move(graphite_recording), std::move(on_finished));
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 SkiaOutputDevice::SkiaOutputDevice(
     GrDirectContext* gr_context,
@@ -102,10 +107,14 @@ SkiaOutputDevice::SkiaOutputDevice(
     capabilities_.max_render_target_size = gr_context->maxRenderTargetSize();
     capabilities_.max_texture_size = gr_context->maxTextureSize();
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(graphite_shared_context);
     capabilities_.max_render_target_size =
         graphite_shared_context->maxTextureSize();
     capabilities_.max_texture_size = graphite_shared_context->maxTextureSize();
+#else
+    NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 }
 
@@ -129,10 +138,14 @@ void SkiaOutputDevice::Submit(
   if (auto* gr_context = context_state->gr_context()) {
     gr_context->submit(sync_cpu ? GrSyncCpu::kYes : GrSyncCpu::kNo);
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     auto* graphite_shared_context = context_state->graphite_shared_context();
     CHECK(graphite_shared_context);
     graphite_shared_context->submit(sync_cpu ? skgpu::graphite::SyncToCpu::kYes
                                              : skgpu::graphite::SyncToCpu::kNo);
+#else
+    NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
   std::move(callback).Run();
 }
@@ -357,6 +370,7 @@ bool SkiaOutputDevice::Draw(SkSurface* sk_surface,
   return skgpu::ganesh::DrawDDL(sk_surface, ddl);
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 bool SkiaOutputDevice::Draw(
     gpu::GraphiteSharedContext* graphite_shared_context,
     SkSurface* sk_surface,
@@ -373,5 +387,6 @@ bool SkiaOutputDevice::Draw(
   }
   return graphite_shared_context->insertRecording(info);
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 }  // namespace viz

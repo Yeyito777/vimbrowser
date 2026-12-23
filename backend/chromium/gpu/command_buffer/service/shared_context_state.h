@@ -185,6 +185,7 @@ class GPU_GLES2_EXPORT SharedContextState
   gl::ProgressReporter* progress_reporter() const { return progress_reporter_; }
   // Ganesh/Graphite contexts may only be used on the GPU main thread.
   GrDirectContext* gr_context() const { return gr_context_; }
+#if BUILDFLAG(SKIA_USE_DAWN)
   gpu::GraphiteSharedContext* graphite_shared_context() const;
   // Graphite recorder for GPU main thread, used by RasterDecoder,
   // SkiaOutputSurfaceImplOnGpu, etc.
@@ -195,6 +196,19 @@ class GPU_GLES2_EXPORT SharedContextState
   skgpu::graphite::Recorder* viz_compositor_graphite_recorder() const {
     return viz_compositor_graphite_recorder_.get();
   }
+#else
+  // Graphite only renders through Dawn. Builds without Skia's Dawn backend
+  // always use Ganesh and do not link Graphite.
+  gpu::GraphiteSharedContext* graphite_shared_context() const {
+    return nullptr;
+  }
+  skgpu::graphite::Recorder* gpu_main_graphite_recorder() const {
+    return nullptr;
+  }
+  skgpu::graphite::Recorder* viz_compositor_graphite_recorder() const {
+    return nullptr;
+  }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   GrContextType gr_context_type() const { return gr_context_type_; }
   // Handles Skia-reported shader compilation errors.
   void compileError(const char* shader,
@@ -308,11 +322,13 @@ class GPU_GLES2_EXPORT SharedContextState
       GpuProcessShmCount* use_shader_cache_shm_count = nullptr,
       gl::ProgressReporter* progress_reporter = nullptr);
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   bool InitializeGraphite(const GpuPreferences& gpu_preferences,
                           const GpuDriverBugWorkarounds& workarounds,
                           GpuProcessShmCount* use_shader_cache_shm_count);
 
   void FlushGraphiteRecorder();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   std::optional<error::ContextLostReason> GetResetStatus(bool needs_gl);
 
@@ -351,12 +367,14 @@ class GPU_GLES2_EXPORT SharedContextState
   bool created_on_compositor_gpu_thread_ = false;
   bool is_drdc_enabled_ = false;
   raw_ptr<GrDirectContext> gr_context_ = nullptr;
+#if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<skgpu::graphite::Recorder> gpu_main_graphite_recorder_;
   std::unique_ptr<skgpu::graphite::Recorder> viz_compositor_graphite_recorder_;
 
   // These two are only used if Precompilation is enabled
   std::unique_ptr<skgpu::graphite::PrecompileContext> precompile_context_;
   base::RepeatingTimer pipeline_cache_stats_timer_;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   scoped_refptr<gl::GLShareGroup> share_group_;
   scoped_refptr<gl::GLContext> context_;
@@ -402,10 +420,12 @@ class GPU_GLES2_EXPORT SharedContextState
 
   std::unique_ptr<raster::GrCacheController> gr_cache_controller_;
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   // The graphite cache controller for |graphite_context_| and
   // |gpu_main_graphite_recorder_|.
   scoped_refptr<raster::GraphiteCacheController>
       gpu_main_graphite_cache_controller_;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   std::optional<int> max_texture_size_;
 

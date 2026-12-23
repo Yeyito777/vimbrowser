@@ -10,15 +10,16 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
+#include "base/notreached.h"
 #include "base/types/expected.h"
 #include "base/types/expected_macros.h"
 #include "gpu/command_buffer/common/mailbox.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/command_buffer/service/texture_manager.h"
+#include "skia/buildflags.h"
 #include "skia/ext/rgba_to_yuva.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/libyuv/include/libyuv/planar_functions.h"
@@ -33,10 +34,14 @@
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLBackendSurface.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLTypes.h"
+#include "ui/gfx/geometry/skia_conversions.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "third_party/skia/include/gpu/graphite/Context.h"
 #include "third_party/skia/include/gpu/graphite/Image.h"
 #include "third_party/skia/include/gpu/graphite/Recorder.h"
-#include "ui/gfx/geometry/skia_conversions.h"
+#endif
 
 namespace gpu {
 
@@ -590,6 +595,7 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImageToGLTexture(
   return result;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 namespace {
 
 // Graphite only supports asynchronous reads, and the asynchronous reads require
@@ -696,6 +702,7 @@ bool GraphiteImageReadPixels(GraphiteSharedContext* graphite_shared_context,
 }
 
 }  // anonymous namespace
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 base::expected<void, GLError> CopySharedImageHelper::ReadPixels(
     GLint src_x,
@@ -758,12 +765,16 @@ base::expected<void, GLError> CopySharedImageHelper::ReadPixels(
         std::move(end_semaphores),
         /*need_graphite_shared_context_submit==*/false);
   } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
     auto* graphite_shared_context =
         shared_context_state_->graphite_shared_context();
     success =
         GraphiteImageReadPixels(graphite_shared_context, std::move(sk_image),
                                 source_shared_image->surface_origin(), src_x,
                                 src_y, dst_info, pixel_address, row_bytes);
+#else
+    NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
   if (!success) {
     return base::unexpected(GLError(GL_INVALID_OPERATION,
@@ -797,6 +808,7 @@ base::expected<void, GLError> CopySharedImageHelper::WritePixelsYUV(
           &pixmaps[plane], /*numLevels=*/1, dest_shared_image->surface_origin(),
           /*finishedProc=*/nullptr, /*finishedContext=*/nullptr);
     } else {
+#if BUILDFLAG(SKIA_USE_DAWN)
       CHECK(shared_context_state_->graphite_shared_context());
       auto graphite_texture_ref =
           dest_scoped_access->graphite_texture_holder(plane);
@@ -809,6 +821,9 @@ base::expected<void, GLError> CopySharedImageHelper::WritePixelsYUV(
                     ->updateBackendTexture(
                         graphite_texture_ptr->texture(), &pixmaps[plane],
                         /*numLevels=*/1, release_proc, graphite_texture_ptr);
+#else
+      NOTREACHED();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     }
     if (!written) {
       dest_scoped_access->ApplyBackendSurfaceEndState();

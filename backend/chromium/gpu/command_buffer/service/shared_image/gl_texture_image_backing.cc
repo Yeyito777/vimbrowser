@@ -455,12 +455,12 @@ GLTextureImageBacking::ProduceSkiaGanesh(
       tracker);
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 std::unique_ptr<SkiaGraphiteImageRepresentation>
 GLTextureImageBacking::ProduceSkiaGraphite(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
     scoped_refptr<SharedContextState> context_state) {
-#if BUILDFLAG(SKIA_USE_DAWN)
   auto device = context_state->dawn_context_provider()->GetDevice();
   auto backend_type = context_state->dawn_context_provider()->backend_type();
   auto dawn_representation = ProduceDawn(manager, tracker, device, backend_type,
@@ -473,10 +473,8 @@ GLTextureImageBacking::ProduceSkiaGraphite(
   return std::make_unique<SkiaGraphiteDawnImageRepresentation>(
       std::move(dawn_representation), context_state,
       context_state->gpu_main_graphite_recorder(), manager, this, tracker);
-#else
-  NOTREACHED();
-#endif
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 std::unique_ptr<VideoImageRepresentation> GLTextureImageBacking::ProduceVideo(
     SharedImageManager* manager,

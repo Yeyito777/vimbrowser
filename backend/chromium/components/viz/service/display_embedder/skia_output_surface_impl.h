@@ -34,11 +34,15 @@
 #include "gpu/vulkan/vulkan_ycbcr_info.h"
 #include "media/gpu/buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkOverdrawCanvas.h"
-#include "third_party/skia/include/gpu/graphite/GraphiteTypes.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayListRecorder.h"
 #include "third_party/skia/include/private/chromium/GrSurfaceCharacterization.h"
 #include "ui/gfx/presentation_feedback.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/GraphiteTypes.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 class SkNoDrawCanvas;
 
@@ -53,6 +57,7 @@ class SharedImageRepresentationFactory;
 struct SwapBuffersCompleteParams;
 }  // namespace gpu
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 namespace gpu::raster {
 class GraphiteCacheController;
 }  // namespace gpu::raster
@@ -61,6 +66,7 @@ namespace skgpu::graphite {
 class Recorder;
 class Recording;
 }  // namespace skgpu::graphite
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace viz {
 
@@ -259,10 +265,12 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
                              const gpu::SyncToken& release);
   GrBackendFormat GetGrBackendFormatForTexture(ImageContextImpl* image_context,
                                                int plane_index);
+#if BUILDFLAG(SKIA_USE_DAWN)
   skgpu::graphite::TextureInfo GetGraphitePromiseTextureInfo(
       ImageContextImpl* image_context,
       int plane_index,
       bool mipmap);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   void MakePromiseSkImageSinglePlane(ImageContextImpl* image_context,
                                      bool mipmapped,
@@ -305,12 +313,14 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
     ScopedPaint(const GrSurfaceCharacterization& characterization,
                 const gpu::Mailbox& mailbox,
                 bool skip_draw_for_tests);
+#if BUILDFLAG(SKIA_USE_DAWN)
     // Graphite (root or non-root)
     ScopedPaint(skgpu::graphite::Recorder* recorder,
                 const SkImageInfo& image_info,
                 skgpu::graphite::TextureInfo texture_info,
                 const gpu::Mailbox& mailbox = gpu::Mailbox(),
                 bool skip_draw_for_tests = false);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     ~ScopedPaint();
 
     // SkCanvas for the current paint, retrieved from the DDL recorder for
@@ -323,8 +333,10 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
     // Detach DDL and reset the SkCanvas pointer.
     sk_sp<GrDeferredDisplayList> DetachDDL();
 
+#if BUILDFLAG(SKIA_USE_DAWN)
     // Snap Graphite recording and reset the SkCanvas pointer.
     std::unique_ptr<skgpu::graphite::Recording> SnapRecording();
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
    private:
     void Initialize(bool skip_draw_for_tests);
@@ -334,8 +346,10 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
     // If we need new recorder for this Paint (i.e. it's not root render pass),
     // it's stored here
     std::optional<GrDeferredDisplayListRecorder> ddl_recorder_storage_;
+#if BUILDFLAG(SKIA_USE_DAWN)
     // Graphite recorder used for current paint.
     raw_ptr<skgpu::graphite::Recorder> graphite_recorder_ = nullptr;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
     // No draw canvas for tests.
     std::unique_ptr<SkNoDrawCanvas> no_draw_canvas_;
     // SkCanvas for the current paint, retrieved from the DDL recorder for
@@ -408,11 +422,13 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
 
   gpu::GrContextType gr_context_type_ = gpu::GrContextType::kGL;
   sk_sp<GrContextThreadSafeProxy> gr_context_thread_safe_;
+#if BUILDFLAG(SKIA_USE_DAWN)
   raw_ptr<skgpu::graphite::Recorder> graphite_recorder_ = nullptr;
   scoped_refptr<gpu::raster::GraphiteCacheController>
       graphite_cache_controller_;
   skgpu::graphite::Volatile graphite_use_volatile_promise_images_ =
       skgpu::graphite::Volatile::kYes;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   bool should_measure_next_post_task_ = false;
 

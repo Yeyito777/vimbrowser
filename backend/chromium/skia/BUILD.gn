@@ -127,10 +127,12 @@ config("skia_config") {
       configs += [ "//third_party/vulkan-headers/src:vulkan_headers_config" ]
     }
 
-    # Graphite
-    defines += [ "SK_GRAPHITE" ]
+    # Graphite. Chromium only ever creates it on top of Dawn.
     if (skia_use_dawn) {
-      defines += [ "SK_DAWN" ]
+      defines += [
+        "SK_DAWN",
+        "SK_GRAPHITE",
+      ]
       configs += [ "//third_party/dawn/include/dawn:public" ]
     }
   }
@@ -459,11 +461,11 @@ component("skia") {
       sources += skia_gpu_vk_chromium_private
     }
 
-    public_deps += [ ":skia_graphite_public" ]
-    deps += [
-      ":skia_graphite_private",
-      "//gpu/config:workaround_list",
-    ]
+    deps += [ "//gpu/config:workaround_list" ]
+    if (skia_use_dawn) {
+      public_deps += [ ":skia_graphite_public" ]
+      deps += [ ":skia_graphite_private" ]
+    }
   }
 
   if (skia_support_pdf) {

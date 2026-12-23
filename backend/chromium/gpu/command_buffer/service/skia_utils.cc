@@ -13,8 +13,6 @@
 #include "base/trace_event/process_memory_dump.h"
 #include "build/build_config.h"
 #include "gpu/command_buffer/service/feature_info.h"
-#include "gpu/command_buffer/service/graphite_image_provider.h"
-#include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
@@ -28,15 +26,20 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLBackendSurface.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLTypes.h"
-#include "third_party/skia/include/gpu/graphite/Context.h"
-#include "third_party/skia/include/gpu/graphite/GraphiteTypes.h"
-#include "third_party/skia/include/gpu/graphite/Recorder.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_gl_api_implementation.h"
 #include "ui/gl/gl_version_info.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "gpu/command_buffer/service/graphite_image_provider.h"
+#include "gpu/command_buffer/service/graphite_shared_context.h"
+#include "third_party/skia/include/gpu/graphite/Context.h"
+#include "third_party/skia/include/gpu/graphite/GraphiteTypes.h"
+#include "third_party/skia/include/gpu/graphite/Recorder.h"
+#endif
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "components/viz/common/gpu/vulkan_context_provider.h"
@@ -66,9 +69,11 @@ void CleanupAfterSkiaFlush(void* context) {
   delete flush_context;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 void CleanupAfterGraphiteRecording(void* context, skgpu::CallbackResult) {
   CleanupAfterSkiaFlush(context);
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 template <class T>
 void DeleteSkObject(SharedContextState* context_state, sk_sp<T> sk_object) {
@@ -128,6 +133,7 @@ GrContextOptions GetDefaultGrContextOptions() {
   return options;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 skgpu::graphite::ContextOptions GetDefaultGraphiteContextOptions(
     const GpuDriverBugWorkarounds& workarounds) {
   // Use the default resource cache limits used for Ganesh which is 96 MB for
@@ -227,6 +233,7 @@ void DumpBackgroundGraphiteMemoryStatistics(
                                  MemoryAllocatorDump::kUnitsBytes,
                                  image_provider->CurrentSizeInBytes());
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 GLuint GetGrGLBackendTextureFormat(
     const gles2::FeatureInfo* feature_info,
@@ -307,6 +314,7 @@ void AddCleanupTaskForSkiaFlush(base::OnceClosure task,
   context->cleanup_tasks.push_back(std::move(task));
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 void AddCleanupTaskForGraphiteRecording(
     base::OnceClosure task,
     skgpu::graphite::InsertRecordingInfo* info) {
@@ -323,6 +331,7 @@ void AddCleanupTaskForGraphiteRecording(
   }
   context->cleanup_tasks.push_back(std::move(task));
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 void AddVulkanCleanupTaskForSkiaFlush(
     viz::VulkanContextProvider* context_provider,

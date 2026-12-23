@@ -21,10 +21,13 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrYUVABackendTextures.h"
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
-#include "third_party/skia/include/gpu/graphite/Image.h"
-#include "third_party/skia/include/gpu/graphite/YUVABackendTextures.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "ui/gl/gl_fence.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/Image.h"
+#include "third_party/skia/include/gpu/graphite/YUVABackendTextures.h"
+#endif
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "gpu/vulkan/vulkan_fence_helper.h"
@@ -33,6 +36,7 @@
 
 namespace gpu {
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 namespace {
 using GraphiteTextureHolder = SkiaImageRepresentation::GraphiteTextureHolder;
 
@@ -81,6 +85,7 @@ SkiaImageRepresentation::GraphiteTextureHolder::GraphiteTextureHolder(
 
 SkiaImageRepresentation::GraphiteTextureHolder::~GraphiteTextureHolder() =
     default;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 ///////////////////////////////////////////////////////////////////////////////
 // SharedImageRepresentation
@@ -229,6 +234,7 @@ bool SkiaImageRepresentation::SupportsDeferredGraphiteSubmit() {
 }
 
 bool SkiaImageRepresentation::NeedGraphiteContextSubmitBeforeEndAccess() {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (!features::kSkiaGraphiteEnableDeferredSubmit.Get()) {
     // If deferred submit is disabled, then a submit is always required.
     return true;
@@ -237,6 +243,9 @@ bool SkiaImageRepresentation::NeedGraphiteContextSubmitBeforeEndAccess() {
   //  If the backing can support deferred submissions, then we don't need to
   //  submit before EndAccess().
   return !SupportsDeferredGraphiteSubmit();
+#else
+  return false;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
 SkiaImageRepresentation::ScopedWriteAccess::ScopedWriteAccess(
@@ -253,9 +262,12 @@ SkiaImageRepresentation::ScopedWriteAccess::ScopedWriteAccess(
     : ScopedAccessBase(representation, AccessMode::kWrite),
       promise_image_textures_(std::move(promise_image_textures)) {
   CHECK(!promise_image_textures_.empty());
+#if BUILDFLAG(SKIA_USE_DAWN)
   CHECK(graphite_texture_holders_.empty());
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 SkiaImageRepresentation::ScopedWriteAccess::ScopedWriteAccess(
     SkiaImageRepresentation* representation,
     std::vector<scoped_refptr<GraphiteTextureHolder>> graphite_textures)
@@ -264,6 +276,7 @@ SkiaImageRepresentation::ScopedWriteAccess::ScopedWriteAccess(
   CHECK(!graphite_texture_holders_.empty());
   CHECK(promise_image_textures_.empty());
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 SkiaImageRepresentation::ScopedWriteAccess::~ScopedWriteAccess() {
   // Ensure no one uses `surfaces_` by dropping the reference before calling
@@ -282,9 +295,12 @@ SkiaImageRepresentation::ScopedReadAccess::ScopedReadAccess(
     : ScopedAccessBase(representation, AccessMode::kRead),
       promise_image_textures_(std::move(promise_image_textures)) {
   CHECK(!promise_image_textures_.empty());
+#if BUILDFLAG(SKIA_USE_DAWN)
   CHECK(graphite_texture_holders_.empty());
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 SkiaImageRepresentation::ScopedReadAccess::ScopedReadAccess(
     SkiaImageRepresentation* representation,
     std::vector<scoped_refptr<GraphiteTextureHolder>> graphite_textures)
@@ -293,6 +309,7 @@ SkiaImageRepresentation::ScopedReadAccess::ScopedReadAccess(
   CHECK(!graphite_texture_holders_.empty());
   CHECK(promise_image_textures_.empty());
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 SkiaImageRepresentation::ScopedReadAccess::~ScopedReadAccess() {
   representation()->EndReadAccess();
@@ -578,6 +595,7 @@ SkiaGaneshImageRepresentation::BeginScopedReadAccess(
       std::move(promise_image_textures), std::move(end_state));
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////
 // SkiaGraphiteImageRepresentation
 
@@ -818,6 +836,8 @@ std::string SkiaGraphiteImageRepresentation::WrappedTextureDebugLabel(
   }
   return debug_label;
 }
+
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 ///////////////////////////////////////////////////////////////////////////////
 // OverlayImageRepresentation

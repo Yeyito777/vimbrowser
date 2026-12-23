@@ -23,11 +23,8 @@
 #include "base/synchronization/waitable_event.h"
 #include "base/system/sys_info.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/threading/sequence_local_storage_slot.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
-#include "base/trace_event/memory_dump_manager.h"
-#include "base/trace_event/memory_dump_provider.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
@@ -51,8 +48,6 @@
 #include "gpu/command_buffer/client/shared_image_interface.h"
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
 #include "gpu/command_buffer/common/sync_token.h"
-#include "gpu/command_buffer/service/graphite_cache_controller.h"
-#include "gpu/command_buffer/service/graphite_image_provider.h"
 #include "gpu/command_buffer/service/scheduler.h"
 #include "gpu/command_buffer/service/service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
@@ -65,7 +60,6 @@
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "skia/ext/legacy_display_globals.h"
-#include "skia/ext/skia_trace_memory_dump_impl.h"
 #include "third_party/skia/include/core/SkAlphaType.h"
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/gpu/GpuTypes.h"
@@ -74,9 +68,6 @@
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLBackendSurface.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLTypes.h"
-#include "third_party/skia/include/gpu/graphite/Image.h"
-#include "third_party/skia/include/gpu/graphite/Recorder.h"
-#include "third_party/skia/include/gpu/graphite/YUVABackendTextures.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "third_party/skia/include/private/chromium/SkImageChromium.h"
 #include "ui/base/ui_base_features.h"
@@ -92,11 +83,23 @@
 #include "third_party/skia/include/gpu/vk/VulkanTypes.h"
 #endif  // BUILDFLAG(ENABLE_VULKAN)
 
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "base/threading/sequence_local_storage_slot.h"
+#include "base/trace_event/memory_dump_manager.h"
+#include "base/trace_event/memory_dump_provider.h"
+#include "gpu/command_buffer/service/graphite_cache_controller.h"
+#include "gpu/command_buffer/service/graphite_image_provider.h"
+#include "skia/ext/skia_trace_memory_dump_impl.h"
+#include "third_party/skia/include/gpu/graphite/Image.h"
+#include "third_party/skia/include/gpu/graphite/Recorder.h"
+#include "third_party/skia/include/gpu/graphite/YUVABackendTextures.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace viz {
 
 namespace {
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 // Records memory dumps for Graphite Viz via a global object.
 class GraphiteVizMemoryAssistant
     : public base::trace_event::MemoryDumpProvider {
@@ -183,6 +186,7 @@ class GraphiteVizMemoryAssistant
   raw_ptr<gpu::raster::GraphiteCacheController> cache_controller_ = nullptr;
   uint32_t num_clients_ = 0;
 };
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 // FulfillForPlane is a struct that contains the ImageContext `context` used for
 // fulfilling an GrPromiseImageTexture identified by `plane_index`. The
@@ -213,6 +217,7 @@ sk_sp<GrPromiseImageTexture> FulfillGanesh(void* fulfill) {
              : sk_ref_sp(promise_textures[plane_index].get());
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 std::tuple<skgpu::graphite::BackendTexture, void*> FulfillGraphite(
     void* fulfill) {
   CHECK(fulfill);
@@ -231,16 +236,19 @@ void ReleaseGraphite(void* fulfill) {
   // Do nothing. This is called by Graphite after GPU is done with the texture,
   // but we don't rely on it for synchronization or cleanup.
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 void CleanUp(void* fulfill) {
   CHECK(fulfill);
   delete static_cast<FulfillForPlane*>(fulfill);
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 void CleanUpArray(void* fulfill_array) {
   CHECK(fulfill_array);
   base::HeapArray<FulfillForPlane>::DeleteLeakedData(fulfill_array);
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 gpu::ContextUrl& GetActiveUrl() {
   static base::NoDestructor<gpu::ContextUrl> active_url(
@@ -248,6 +256,7 @@ gpu::ContextUrl& GetActiveUrl() {
   return *active_url;
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 scoped_refptr<gpu::raster::GraphiteCacheController>
 GetOrCreateGraphiteCacheController(skgpu::graphite::Recorder* recorder) {
   // All SkiaOutputSurfaceImpl instances on a thread share one cache controller,
@@ -265,6 +274,7 @@ GetOrCreateGraphiteCacheController(skgpu::graphite::Recorder* recorder) {
   weak_controller = controller->AsWeakPtr();
   return controller;
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 }  // namespace
 
@@ -286,6 +296,7 @@ SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
   Initialize(skip_draw_for_tests);
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
     skgpu::graphite::Recorder* recorder,
     const SkImageInfo& image_info,
@@ -297,6 +308,7 @@ SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
   canvas_ = graphite_recorder_->makeDeferredCanvas(image_info, texture_info);
   Initialize(skip_draw_for_tests);
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 SkiaOutputSurfaceImpl::ScopedPaint::~ScopedPaint() {
   CHECK(!canvas_);
@@ -316,11 +328,13 @@ sk_sp<GrDeferredDisplayList> SkiaOutputSurfaceImpl::ScopedPaint::DetachDDL() {
   return ddl_recorder_->detach();
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 std::unique_ptr<skgpu::graphite::Recording>
 SkiaOutputSurfaceImpl::ScopedPaint::SnapRecording() {
   canvas_ = nullptr;
   return graphite_recorder_->snap();
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 // static
 std::unique_ptr<SkiaOutputSurface> SkiaOutputSurfaceImpl::Create(
@@ -368,9 +382,11 @@ SkiaOutputSurfaceImpl::~SkiaOutputSurfaceImpl() {
   current_paint_.reset();
   root_ddl_recorder_.reset();
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     GraphiteVizMemoryAssistant::GetInstance().RemoveClient();
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   if (!render_pass_image_cache_.empty()) {
     std::vector<AggregatedRenderPassId> render_pass_ids;
@@ -431,9 +447,11 @@ void SkiaOutputSurfaceImpl::DiscardBackbuffer() {
 }
 
 void SkiaOutputSurfaceImpl::RecreateRootDDLRecorder() {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     return;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   GrSurfaceCharacterization characterization =
       CreateGrSurfaceCharacterizationCurrentFrame(
           size_, color_type_, alpha_type_, skgpu::Mipmapped::kNo,
@@ -528,7 +546,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintCurrentFrame() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   // Make sure there is no unsubmitted PaintFrame or PaintRenderPass.
   CHECK(!current_paint_);
-  CHECK(root_ddl_recorder_ || graphite_recorder_);
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     SkImageInfo image_info = SkImageInfo::Make(
         gfx::SizeToSkISize(size_), color_type_, alpha_type_, sk_color_space_);
@@ -546,7 +564,10 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintCurrentFrame() {
     CHECK(texture_info.isValid());
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
                            gpu::Mailbox(), skip_draw_for_tests_);
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
+    CHECK(root_ddl_recorder_);
     reset_ddl_recorder_on_swap_ = true;
     current_paint_.emplace(&root_ddl_recorder_.value(), skip_draw_for_tests_);
   }
@@ -622,6 +643,7 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageSinglePlane(
     }
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     skgpu::graphite::TextureInfo texture_info =
         GetGraphitePromiseTextureInfo(image_context,
@@ -637,7 +659,9 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageSinglePlane(
         FulfillGraphite, CleanUp, ReleaseGraphite, fulfill);
     LOG_IF(ERROR, !image) << "Failed to create the promise sk image";
     image_context->SetImage(std::move(image), {texture_info});
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     CHECK(gr_context_thread_safe_);
     GrBackendFormat backend_format =
         GetGrBackendFormatForTexture(image_context, /*plane_index=*/0);
@@ -670,6 +694,7 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageMultiPlane(
                                 &sk_yuv_color_space);
   SkYUVAInfo yuva_info(gfx::SizeToSkISize(image_context->size()), plane_config,
                        subsampling, sk_yuv_color_space);
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     // This function is for per-plane sampling and is never used in conjunction
     // with YCbCr sampling. In particular, on Android SharedImages used with
@@ -702,7 +727,9 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageMultiPlane(
         ReleaseGraphite, fulfill_array_ptr, fulfill_ptrs.data());
     LOG_IF(ERROR, !image) << "Failed to create the yuv promise sk image";
     image_context->SetImage(std::move(image), std::move(texture_infos));
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     CHECK(gr_context_thread_safe_);
     std::vector<GrBackendFormat> formats;
     std::array<void*, SkYUVAInfo::kMaxPlanes> fulfills = {};
@@ -783,9 +810,11 @@ void SkiaOutputSurfaceImpl::SwapBuffers(OutputSurfaceFrame frame) {
     RecreateRootDDLRecorder();
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_cache_controller_) {
     graphite_cache_controller_->ScheduleCleanup();
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
 void SkiaOutputSurfaceImpl::SwapBuffersSkipped(
@@ -821,6 +850,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
   CHECK(resource_sync_tokens_.empty());
 
   SkColorType color_type = ToClosestSkColorType(format);
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     SkImageInfo image_info = SkImageInfo::Make(
         gfx::SizeToSkISize(surface_size), color_type,
@@ -836,7 +866,9 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
     }
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
                            mailbox, skip_draw_for_tests_);
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     GrSurfaceCharacterization characterization =
         CreateGrSurfaceCharacterizationRenderPass(
             surface_size, color_type, static_cast<SkAlphaType>(alpha_type),
@@ -900,11 +932,13 @@ void SkiaOutputSurfaceImpl::EndPaint(
 
   sk_sp<GrDeferredDisplayList> ddl;
   sk_sp<GrDeferredDisplayList> overdraw_ddl;
+#if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<skgpu::graphite::Recording> graphite_recording;
-
   if (graphite_recorder_) {
     graphite_recording = current_paint_->SnapRecording();
-  } else {
+  } else
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
+  {
     ddl = current_paint_->DetachDDL();
 
     if (overdraw_surface_ddl_recorder_) {
@@ -925,7 +959,10 @@ void SkiaOutputSurfaceImpl::EndPaint(
     auto task = base::BindOnce(
         &SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame,
         base::Unretained(impl_on_gpu_.get()), std::move(ddl),
-        std::move(overdraw_ddl), std::move(graphite_recording),
+        std::move(overdraw_ddl),
+#if BUILDFLAG(SKIA_USE_DAWN)
+        std::move(graphite_recording),
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
         std::move(images_in_current_paint_), std::move(on_finished),
         std::move(return_release_fence_cb));
     EnqueueGpuTask(std::move(task), std::move(resource_sync_tokens_),
@@ -934,7 +971,10 @@ void SkiaOutputSurfaceImpl::EndPaint(
     auto task = base::BindOnce(
         &SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass,
         base::Unretained(impl_on_gpu_.get()), current_paint_->mailbox(),
-        std::move(ddl), std::move(overdraw_ddl), std::move(graphite_recording),
+        std::move(ddl), std::move(overdraw_ddl),
+#if BUILDFLAG(SKIA_USE_DAWN)
+        std::move(graphite_recording),
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
         std::move(images_in_current_paint_), std::move(on_finished),
         std::move(return_release_fence_cb), update_rect, is_overlay);
     EnqueueGpuTask(std::move(task), std::move(resource_sync_tokens_),
@@ -1108,6 +1148,7 @@ bool SkiaOutputSurfaceImpl::Initialize() {
     damage_of_current_buffer_.emplace();
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   // |graphite_recorder_| is used on viz thread, so we get or create cache
   // controller for graphite_recorder_ and use it on viz thread.
   if (graphite_recorder_) {
@@ -1117,6 +1158,7 @@ bool SkiaOutputSurfaceImpl::Initialize() {
         graphite_recorder_, graphite_cache_controller_.get(),
         dependency_->GetClientTaskRunner());
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   return true;
 }
 
@@ -1157,6 +1199,7 @@ void SkiaOutputSurfaceImpl::InitializeOnGpuThread(bool* result) {
   if (auto* gr_context = shared_context_state->gr_context()) {
     gr_context_thread_safe_ = gr_context->threadSafeProxy();
   }
+#if BUILDFLAG(SKIA_USE_DAWN)
   graphite_recorder_ = shared_context_state->viz_compositor_graphite_recorder();
   // On Dawn/Metal & Dawn/D3D, it is possible to use non-volatile promise images
   // as Dawn textures are cached between BeginAccess() calls on a per-usage
@@ -1168,6 +1211,7 @@ void SkiaOutputSurfaceImpl::InitializeOnGpuThread(bool* result) {
   graphite_use_volatile_promise_images_ = can_use_non_volatile_images
                                               ? skgpu::graphite::Volatile::kNo
                                               : skgpu::graphite::Volatile::kYes;
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
   *result = true;
 }
 
@@ -1484,6 +1528,7 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
   }
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 skgpu::graphite::TextureInfo
 SkiaOutputSurfaceImpl::GetGraphitePromiseTextureInfo(
     ImageContextImpl* image_context,
@@ -1493,6 +1538,7 @@ SkiaOutputSurfaceImpl::GetGraphitePromiseTextureInfo(
       gr_context_type_, image_context->format(), image_context->ycbcr_info(),
       plane_index, mipmap);
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 GrBackendFormat SkiaOutputSurfaceImpl::GetGrBackendFormatForTexture(
     ImageContextImpl* image_context,
@@ -1672,10 +1718,12 @@ void SkiaOutputSurfaceImpl::SetSharedImagePurgeable(const gpu::Mailbox& mailbox,
 }
 
 bool SkiaOutputSurfaceImpl::SupportsBGRA() const {
+#if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     // TODO(crbug.com/40270686): Implement properly for Graphite.
     return true;
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   return gr_context_thread_safe_
       ->defaultBackendFormat(SkColorType::kBGRA_8888_SkColorType,

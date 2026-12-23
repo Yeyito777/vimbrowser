@@ -37,7 +37,6 @@
 #include "third_party/skia/include/core/SkSurfaceProps.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
-#include "third_party/skia/include/gpu/graphite/BackendTexture.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
@@ -279,6 +278,7 @@ class WrappedSkiaGaneshCompoundImageRepresentation
   std::unique_ptr<SkiaGaneshImageRepresentation> wrapped_;
 };
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 class WrappedSkiaGraphiteCompoundImageRepresentation
     : public SkiaGraphiteImageRepresentation {
  public:
@@ -337,6 +337,7 @@ class WrappedSkiaGraphiteCompoundImageRepresentation
  private:
   std::unique_ptr<SkiaGraphiteImageRepresentation> wrapped_;
 };
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 #if BUILDFLAG(USE_DAWN)
 class WrappedDawnCompoundImageRepresentation : public DawnImageRepresentation {
@@ -1224,6 +1225,7 @@ CompoundImageBacking::ProduceSkiaGanesh(
       gr_context, manager, this, tracker, std::move(real_rep));
 }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 std::unique_ptr<SkiaGraphiteImageRepresentation>
 CompoundImageBacking::ProduceSkiaGraphite(
     SharedImageManager* manager,
@@ -1245,6 +1247,7 @@ CompoundImageBacking::ProduceSkiaGraphite(
   return std::make_unique<WrappedSkiaGraphiteCompoundImageRepresentation>(
       manager, this, tracker, std::move(real_rep));
 }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 std::unique_ptr<OverlayImageRepresentation>
 CompoundImageBacking::ProduceOverlay(SharedImageManager* manager,

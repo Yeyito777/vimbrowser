@@ -13,7 +13,6 @@
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkYUVAInfo.h"
-#include "third_party/skia/include/gpu/graphite/TextureInfo.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gl/buildflags.h"
 
@@ -24,6 +23,10 @@
 #if BUILDFLAG(ENABLE_VULKAN)
 #include <vulkan/vulkan_core.h>
 #endif  // BUILDFLAG(ENABLE_VULKAN)
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/TextureInfo.h"
+#endif
 
 namespace skgpu::graphite {
 class TextureInfo;
@@ -179,6 +182,7 @@ SharedImageFormatToIOSurfacePixelFormat(viz::SharedImageFormat format,
                                         bool override_rgba_to_bgra);
 #endif
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 // Returns the graphite::TextureInfo for a given `format` and `plane_index`.
 // `is_yuv_plane` indicates if the texture corresponds to a plane of a
 // multi-planar image. `mipmapped` indicates if the texture has mipmaps.
@@ -205,12 +209,11 @@ GPU_GLES2_EXPORT skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
     int plane_index = 0,
     bool mipmapped = false);
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(SKIA_USE_DAWN)
+#if BUILDFLAG(ENABLE_VULKAN)
 GPU_GLES2_EXPORT wgpu::YCbCrVkDescriptor ToDawnYCbCrVkDescriptor(
     const VulkanYCbCrInfo& ycbcr_info);
 #endif
 
-#if BUILDFLAG(SKIA_USE_DAWN)
 GPU_GLES2_EXPORT skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     viz::SharedImageFormat format,
     bool readonly,
@@ -221,11 +224,11 @@ GPU_GLES2_EXPORT skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     bool scanout_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool support_multiplanar_copy);
-#endif
 
 GPU_GLES2_EXPORT
 skgpu::graphite::TextureInfo FallbackGraphiteBackendTextureInfo(
     const skgpu::graphite::TextureInfo& texture_info);
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 }  // namespace gpu
 

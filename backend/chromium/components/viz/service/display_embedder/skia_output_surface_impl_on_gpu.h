@@ -39,11 +39,16 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "media/gpu/buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
+#include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
 #include "ui/gfx/gpu_fence_handle.h"
+
+#if BUILDFLAG(SKIA_USE_DAWN)
+#include "third_party/skia/include/gpu/graphite/GraphiteTypes.h"
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 #if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
     BUILDFLAG(USE_V4L2_CODEC)
@@ -69,9 +74,11 @@ class SharedImageRepresentationFactory;
 class SharedImageFactory;
 }  // namespace gpu
 
+#if BUILDFLAG(SKIA_USE_DAWN)
 namespace skgpu::graphite {
 class Recording;
 }  // namespace skgpu::graphite
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 namespace ui {
 #if BUILDFLAG(IS_OZONE)
@@ -157,7 +164,9 @@ class SkiaOutputSurfaceImplOnGpu
   void FinishPaintCurrentFrame(
       sk_sp<GrDeferredDisplayList> ddl,
       sk_sp<GrDeferredDisplayList> overdraw_ddl,
+#if BUILDFLAG(SKIA_USE_DAWN)
       std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
       base::OnceClosure on_finished,
       base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb);
@@ -178,7 +187,9 @@ class SkiaOutputSurfaceImplOnGpu
       const gpu::Mailbox& mailbox,
       sk_sp<GrDeferredDisplayList> ddl,
       sk_sp<GrDeferredDisplayList> overdraw_ddl,
+#if BUILDFLAG(SKIA_USE_DAWN)
       std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
       base::OnceClosure on_finished,
       base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb,
@@ -339,9 +350,11 @@ class SkiaOutputSurfaceImplOnGpu
     return context_state_->graphite_shared_context();
   }
 
+#if BUILDFLAG(SKIA_USE_DAWN)
   skgpu::graphite::Recorder* graphite_recorder() const {
     return context_state_->gpu_main_graphite_recorder();
   }
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   bool is_using_vulkan() const {
     return !!vulkan_context_provider_ &&
@@ -413,7 +426,9 @@ class SkiaOutputSurfaceImplOnGpu
       std::vector<GrBackendSemaphore>& end_semaphores,
       gpu::SkiaImageRepresentation::ScopedWriteAccess* scoped_write_access,
       GrGpuFinishedProc ganesh_finished_proc = nullptr,
+#if BUILDFLAG(SKIA_USE_DAWN)
       skgpu::graphite::GpuFinishedProc graphite_finished_proc = nullptr,
+#endif  // BUILDFLAG(SKIA_USE_DAWN)
       void* finished_context = nullptr);
 
   // Begins access to the CopyOutputRequest destination shared image. If request
