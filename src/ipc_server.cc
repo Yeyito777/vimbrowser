@@ -33,11 +33,6 @@ constexpr size_t kMaxCommand = 1024 * 1024;
 constexpr int kCommandPeers = 16;
 constexpr int kHealthPeers = 4;
 
-bool Nonblocking(int fd) {
-  const int flags = fcntl(fd, F_GETFL);
-  return flags >= 0 && fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0;
-}
-
 bool Retry() {
   return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
 }
@@ -66,7 +61,7 @@ struct Listener {
       return false;
     }
     fd = SocketCloseOnExec(AF_UNIX, SOCK_STREAM, 0);
-    if (fd < 0 || !Nonblocking(fd)) return false;
+    if (fd < 0 || !SetNonblocking(fd)) return false;
     addr.sun_family = AF_UNIX;
     std::memcpy(addr.sun_path, name.c_str(), name.size() + 1);
     // A crashed browser may have left a socket. Never unlink a regular file.
@@ -166,6 +161,9 @@ struct Peer {
     data = std::move(response);
     deadline = Clock::now() + Timeout();
     phase = kWrite;
+    // The reply normally fits in the empty socket buffer. Only poll for
+    // POLLOUT after a short write, EAGAIN or the per-turn byte budget.
+    Write();
   }
 
   void Write() {
@@ -225,16 +223,12 @@ struct IpcServer::Transport {
   }
 
   void Accept(int listener, bool diagnostic) {
-    const int fd = AcceptCloseOnExec(listener);
+    const int fd = AcceptNonblockingCloseOnExec(listener);
     if (fd < 0) {
       // A full descriptor table leaves the listener readable. Continue
       // servicing clients and shutdown while waiting to retry admission.
       if (!Retry() && errno != ECONNABORTED)
         accept_after = Clock::now() + 100ms;
-      return;
-    }
-    if (!Nonblocking(fd)) {
-      close(fd);
       return;
     }
 #if !defined(MSG_NOSIGNAL) && defined(SO_NOSIGPIPE)
@@ -245,6 +239,9 @@ struct IpcServer::Transport {
     }
 #endif
     peers.emplace_back(fd, diagnostic);
+    // Most callers have already written a complete command. A caller that
+    // hasn't sent it yet simply remains in kRead with the original deadline.
+    Read(peers.back());
   }
 
   void Read(Peer& p) {
@@ -446,8 +443,8 @@ bool IpcServer::Start() {
   auto t = std::make_unique<Transport>(*this);
   if (!t->commands.Open(path_, kCommandPeers) ||
       !t->health.Open(path_ + ".health", kHealthPeers) ||
-      PipeCloseOnExec(t->wake->pipe) != 0 || !Nonblocking(t->wake->pipe[0]) ||
-      !Nonblocking(t->wake->pipe[1])) {
+      PipeCloseOnExec(t->wake->pipe) != 0 ||
+      !SetNonblocking(t->wake->pipe[0]) || !SetNonblocking(t->wake->pipe[1])) {
     std::cerr << "vimbrowser: ipc setup failed: " << std::strerror(errno)
               << '\n';
     return false;

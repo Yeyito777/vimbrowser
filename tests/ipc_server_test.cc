@@ -138,6 +138,7 @@ int main() {
 
   // Incomplete input is never a command, and cannot block another connection.
   {
+    Client idle(path, "");
     Client partial(path, "unfin");
     Client stalled_probe(health, "");
     Client eof(path, "status");
@@ -148,6 +149,12 @@ int main() {
     partial.Write("ished\r\nignored\n");
     ui.Next()();
     assert(partial.Read() == "unfinished\n");
+    // Both admission and the first read can precede the first byte.
+    idle.Write("late");
+    idle.FinishRequest();
+    ui.Next()();
+    assert(idle.Read() == "late\n");
+    ui.CheckEmpty();
   }
   {
     Client empty(path, "empty\n");

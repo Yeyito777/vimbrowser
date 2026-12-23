@@ -10,6 +10,12 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+inline bool SetNonblocking(int fd) {
+  const int flags = fcntl(fd, F_GETFL);
+  return flags >= 0 && ((flags & O_NONBLOCK) ||
+                        fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0);
+}
+
 #if defined(__APPLE__)
 inline int SetCloseOnExecOrClose(int fd) {
   if (fd < 0) {
@@ -34,11 +40,16 @@ inline int SocketCloseOnExec(int domain, int type, int protocol) {
 #endif
 }
 
-inline int AcceptCloseOnExec(int fd) {
+inline int AcceptNonblockingCloseOnExec(int fd) {
 #if defined(__APPLE__)
-  return SetCloseOnExecOrClose(accept(fd, nullptr, nullptr));
+  const int peer = SetCloseOnExecOrClose(accept(fd, nullptr, nullptr));
+  if (peer < 0 || SetNonblocking(peer)) return peer;
+  const int error = errno;
+  close(peer);
+  errno = error;
+  return -1;
 #else
-  return accept4(fd, nullptr, nullptr, SOCK_CLOEXEC);
+  return accept4(fd, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK);
 #endif
 }
 
