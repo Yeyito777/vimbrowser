@@ -143,7 +143,6 @@
 
 #include "ui/message_center/message_center.h"
 
-#include "chrome/browser/devtools/devtools_auto_opener.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
 
@@ -340,7 +339,6 @@ void BrowserProcessImpl::StartTearDown() {
 
   // Debugger must be cleaned up before ProfileManager.
   remote_debugging_server_.reset();
-  devtools_auto_opener_.reset();
 
 
   // Need to clear profiles (download managers) before the IO thread.
@@ -645,15 +643,6 @@ void BrowserProcessImpl::CreateDevToolsProtocolHandler() {
           stderr));
       fflush(stderr);
       break;
-  }
-}
-
-void BrowserProcessImpl::CreateDevToolsAutoOpener() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // StartupBrowserCreator::LaunchBrowser can be run multiple times when browser
-  // is started with several profiles or existing browser process is reused.
-  if (!devtools_auto_opener_) {
-    devtools_auto_opener_ = std::make_unique<DevToolsAutoOpener>();
   }
 }
 

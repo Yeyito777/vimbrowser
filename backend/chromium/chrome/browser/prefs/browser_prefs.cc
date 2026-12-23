@@ -167,7 +167,7 @@
 #include "components/soda/constants.h"
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
-#include "chrome/browser/devtools/devtools_window.h"
+#include "chrome/browser/devtools/devtools_settings.h"
 #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 
 
@@ -1104,7 +1104,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   toolbar::RegisterProfilePrefs(registry);
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
-  DevToolsWindow::RegisterProfilePrefs(registry);
+  DevToolsSettings::RegisterProfilePrefs(registry);
 #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 
 

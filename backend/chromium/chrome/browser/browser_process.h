@@ -168,7 +168,6 @@ class BrowserProcess {
 
   virtual void CreateDevToolsProtocolHandler() = 0;
 
-  virtual void CreateDevToolsAutoOpener() = 0;
 
   virtual bool IsShuttingDown() = 0;
 

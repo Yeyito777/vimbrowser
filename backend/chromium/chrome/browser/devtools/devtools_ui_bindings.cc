@@ -52,7 +52,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search/search.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_switches.h"
@@ -60,7 +59,6 @@
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/content_settings/core/common/features.h"
-#include "components/infobars/content/content_infobar_manager.h"
 #include "components/permissions/permission_util.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/policy_service.h"
@@ -117,8 +115,6 @@
 
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
 
 using content::BrowserThread;
 
@@ -178,8 +174,8 @@ class DefaultBindingsDelegate : public DevToolsUIBindings::Delegate {
   void SetInspectedPageBounds(const gfx::Rect& rect) override {}
   void InspectElementCompleted() override {}
   void SetIsDocked(bool is_docked) override {}
-  void OpenInNewTab(const std::string& url) override;
-  void OpenSearchResultsInNewTab(const std::string& query) override;
+  void OpenInNewTab(const std::string& url) override {}
+  void OpenSearchResultsInNewTab(const std::string& query) override {}
   void SetWhitelistedShortcuts(const std::string& message) override {}
   void SetEyeDropperActive(bool active) override {}
   void OpenNodeFrontend() override {}
@@ -191,7 +187,6 @@ class DefaultBindingsDelegate : public DevToolsUIBindings::Delegate {
   void ReadyForTest() override {}
   void ConnectionReady() override {}
   void SetOpenNewWindowForPopups(bool value) override {}
-  infobars::ContentInfoBarManager* GetInfoBarManager() override;
   void RenderProcessGone(bool crashed) override {}
   void ShowCertificateViewer(const std::string& cert_chain) override {}
 
@@ -206,40 +201,8 @@ void DefaultBindingsDelegate::ActivateWindow() {
   web_contents_->Focus();
 }
 
-void DefaultBindingsDelegate::OpenInNewTab(const std::string& url) {
-  content::OpenURLParams params(GURL(url), content::Referrer(),
-                                WindowOpenDisposition::NEW_FOREGROUND_TAB,
-                                ui::PAGE_TRANSITION_LINK, false);
-  Browser* browser = chrome::FindBrowserWithTab(web_contents_);
-  // Check if the browser is still alive, as it might have been closed in the
-  // meantime.
-  // TODO(https://crbug.com/403946437): We should definitely understand why this
-  // happens.
-  if (browser) {
-    browser->OpenURL(params, /*navigation_handle_callback=*/{});
-  }
-}
-
-void DefaultBindingsDelegate::OpenSearchResultsInNewTab(
-    const std::string& query) {
-  Browser* browser = chrome::FindBrowserWithTab(web_contents_);
-  TemplateURLService* url_service =
-      TemplateURLServiceFactory::GetForProfile(browser->profile());
-  DCHECK(url_service);
-  GURL url =
-      GetDefaultSearchURLForSearchTerms(url_service, base::UTF8ToUTF16(query));
-  content::OpenURLParams params(GURL(url), content::Referrer(),
-                                WindowOpenDisposition::NEW_FOREGROUND_TAB,
-                                ui::PAGE_TRANSITION_LINK, false);
-  browser->OpenURL(params, /*navigation_handle_callback=*/{});
-}
-
 void DefaultBindingsDelegate::InspectedContentsClosing() {
   web_contents_->ClosePage();
-}
-
-infobars::ContentInfoBarManager* DefaultBindingsDelegate::GetInfoBarManager() {
-  return infobars::ContentInfoBarManager::FromWebContents(web_contents_);
 }
 
 base::DictValue BuildObjectForResponse(const net::HttpResponseHeaders* rh,
@@ -2330,29 +2293,15 @@ void DevToolsUIBindings::SearchCompleted(
 void DevToolsUIBindings::HandleDirectoryPermissions(
     const std::string& directory_path,
     const std::u16string& message,
-    DevToolsInfoBarDelegate::Callback callback) {
-  if (base::FeatureList::IsEnabled(::features::kDevToolsNewPermissionDialog)) {
-    ShowDirectoryPermissionDialog(directory_path, std::move(callback));
-  } else {
-    ShowDevToolsInfoBar(message, std::move(callback));
-  }
-}
-
-void DevToolsUIBindings::ShowDevToolsInfoBar(
-    const std::u16string& message,
-    DevToolsInfoBarDelegate::Callback callback) {
-  if (!delegate_->GetInfoBarManager()) {
-    std::move(callback).Run(false);
-    return;
-  }
-  DevToolsInfoBarDelegate::Create(message, std::move(callback));
+    base::OnceCallback<void(bool)> callback) {
+  ShowDirectoryPermissionDialog(directory_path, std::move(callback));
 }
 
 DEFINE_LOCAL_ELEMENT_IDENTIFIER_VALUE(kCancelButtonId);
 
 void DevToolsUIBindings::ShowDirectoryPermissionDialog(
     const std::string& directory_path,
-    DevToolsInfoBarDelegate::Callback callback) {
+    base::OnceCallback<void(bool)> callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
   auto split_callback = base::SplitOnceCallback(std::move(callback));
@@ -2381,12 +2330,6 @@ void DevToolsUIBindings::ShowDirectoryPermissionDialog(
           .SetInitiallyFocusedField(kCancelButtonId)
           .Build(),
       web_contents_);
-}
-
-void DevToolsUIBindings::OnPermissionDialogResult(
-    DevToolsInfoBarDelegate::Callback callback,
-    permissions::PermissionAction result) {
-  std::move(callback).Run(result == permissions::PermissionAction::GRANTED);
 }
 
 namespace {

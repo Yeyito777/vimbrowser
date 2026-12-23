@@ -165,9 +165,6 @@ BASE_FEATURE(kDevToolsWellKnown, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kDevToolsAiGeneratedTimelineLabels,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Whether the DevTools AI generated annotation labels in timeline are enabled.
-BASE_FEATURE(kDevToolsNewPermissionDialog, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Whether DevTools drawer can be toggled to vertical orientation.
 BASE_FEATURE(kDevToolsVerticalDrawer, base::FEATURE_ENABLED_BY_DEFAULT);
 

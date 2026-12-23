@@ -6,7 +6,6 @@
 #define CHROME_BROWSER_DEVTOOLS_PROTOCOL_TARGET_HANDLER_H_
 
 #include "chrome/browser/devtools/protocol/target.h"
-#include "chrome/browser/ui/browser_list_observer.h"
 
 class TargetHandler : public protocol::Target::Backend {
  public:

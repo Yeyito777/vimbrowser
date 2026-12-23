@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "base/containers/unique_ptr_adapters.h"
+#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/values.h"
@@ -22,7 +23,6 @@
 #include "chrome/browser/devtools/devtools_file_storage.h"
 #include "chrome/browser/devtools/devtools_file_system_indexer.h"
 #include "chrome/browser/devtools/devtools_http_service_handler.h"
-#include "chrome/browser/devtools/devtools_infobar_delegate.h"
 #include "chrome/browser/devtools/devtools_settings.h"
 #include "chrome/browser/devtools/devtools_targets_ui.h"
 #include "chrome/browser/devtools/visual_logging.h"
@@ -39,10 +39,6 @@ namespace content {
 class NavigationHandle;
 class WebContents;
 }  // namespace content
-
-namespace infobars {
-class ContentInfoBarManager;
-}
 
 namespace network {
 class SimpleURLLoader;
@@ -90,7 +86,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
     virtual void ReadyForTest() = 0;
     virtual void ConnectionReady() = 0;
     virtual void SetOpenNewWindowForPopups(bool value) = 0;
-    virtual infobars::ContentInfoBarManager* GetInfoBarManager() = 0;
     virtual void RenderProcessGone(bool crashed) = 0;
     virtual void ShowCertificateViewer(const std::string& cert_chain) = 0;
 
@@ -360,14 +355,10 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
                        const std::vector<std::string>& file_paths);
   void HandleDirectoryPermissions(const std::string& directory_path,
                                   const std::u16string& message,
-                                  DevToolsInfoBarDelegate::Callback callback);
-  void ShowDevToolsInfoBar(const std::u16string& message,
-                           DevToolsInfoBarDelegate::Callback callback);
+                                  base::OnceCallback<void(bool)> callback);
   void ShowDirectoryPermissionDialog(
       const std::string& directory_path,
-      DevToolsInfoBarDelegate::Callback callback);
-  void OnPermissionDialogResult(DevToolsInfoBarDelegate::Callback callback,
-                                permissions::PermissionAction result);
+      base::OnceCallback<void(bool)> callback);
   void MaybeStartLogging();
   base::TimeDelta GetTimeSinceSessionStart();
   void HandleAidaRequestError(
