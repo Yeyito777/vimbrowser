@@ -91,7 +91,6 @@
 #include "services/network/devtools_durable_msg_writer.h"
 #include "services/network/file_opener_for_upload.h"
 #include "services/network/orb/orb_impl.h"
-#include "services/network/pervasive_resources/shared_resource_checker.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "services/network/public/cpp/constants.h"
 #include "services/network/public/cpp/cors/cors.h"
@@ -349,7 +348,6 @@ URLLoader::URLLoader(
     ObserverWrapper<mojom::DeviceBoundSessionAccessObserver>
         device_bound_session_observer,
     mojo::PendingRemote<mojom::AcceptCHFrameObserver> accept_ch_frame_observer,
-    SharedResourceChecker& shared_resource_checker,
     std::unique_ptr<DevtoolsDurableMessageWriter> maybe_durable_message_writer,
     mojo::ScopedDataPipeProducerHandle response_body_stream)
     : url_request_context_(context.GetUrlRequestContext()),
@@ -529,8 +527,7 @@ URLLoader::URLLoader(
   // UserData, as `ConfigureUrlRequest` might internally retrieve data (e.g.,
   // PermissionsPolicy) via the `url_request_`'s UserData pointer.
   url_loader_util::ConfigureUrlRequest(request, *factory_params_,
-                                       *origin_access_list_, *url_request_,
-                                       shared_resource_checker);
+                                       *origin_access_list_, *url_request_);
   if (context.ShouldRequireIsolationInfo()) {
     DCHECK(!url_request_->isolation_info().IsEmpty());
   }

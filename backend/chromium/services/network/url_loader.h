@@ -103,7 +103,6 @@ class KeepaliveStatisticsRecorder;
 class NetToMojoPendingBuffer;
 class ScopedThrottlingToken;
 class SharedDictionaryManager;
-class SharedResourceChecker;
 class SlopBucket;
 class TrustTokenUrlLoaderInterceptor;
 class DevtoolsDurableMessageWriter;
@@ -181,7 +180,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
           device_bound_session_observer,
       mojo::PendingRemote<mojom::AcceptCHFrameObserver>
           accept_ch_frame_observer,
-      SharedResourceChecker& shared_resource_checker,
       std::unique_ptr<DevtoolsDurableMessageWriter>
           maybe_durable_message_writer,
       mojo::ScopedDataPipeProducerHandle response_body_stream = {});

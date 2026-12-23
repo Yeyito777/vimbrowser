@@ -131,8 +131,6 @@ component("network_service") {
     "partial_decoder.h",
     "pending_callback_chain.cc",
     "pending_callback_chain.h",
-    "pervasive_resources/shared_resource_checker.cc",
-    "pervasive_resources/shared_resource_checker.h",
     "prefetch_cache.cc",
     "prefetch_cache.h",
     "prefetch_matches.cc",
@@ -323,8 +321,6 @@ component("network_service") {
     ]
   }
 
-  sources += [ "pervasive_resources/shared_resource_checker_patterns.h" ]
-
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   deps = [
@@ -364,7 +360,6 @@ component("network_service") {
     "//services/service_manager/public/mojom",
     "//third_party/liburlpattern",
     "//third_party/re2",
-    "//third_party/zstd:decompress",
     "//url",
   ]
 
