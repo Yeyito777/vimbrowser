@@ -445,6 +445,7 @@ template("grit_strings") {
   }
 
   if (only_pak_locales != []) {
+    _locales = []
     _locales = only_pak_locales
     _grit_flags += [ "--pak-locales=" + string_join(",", only_pak_locales) ]
   }
