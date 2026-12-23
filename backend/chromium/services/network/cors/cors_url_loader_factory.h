@@ -14,6 +14,7 @@
 #include "base/memory/raw_ptr.h"
 #include "base/rand_util.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
+#include "mojo/public/cpp/bindings/receiver_set.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
@@ -28,7 +29,6 @@
 
 namespace network {
 
-class PrefetchMatchingURLLoaderFactory;
 class ResourceSchedulerClient;
 class URLLoader;
 class URLLoaderFactory;
@@ -61,8 +61,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
       NetworkContext* context,
       mojom::URLLoaderFactoryParamsPtr params,
       scoped_refptr<ResourceSchedulerClient> resource_scheduler_client,
-      const OriginAccessList* origin_access_list,
-      PrefetchMatchingURLLoaderFactory* owner);
+      mojo::PendingReceiver<mojom::URLLoaderFactory> receiver,
+      const OriginAccessList* origin_access_list);
 
   CorsURLLoaderFactory(const CorsURLLoaderFactory&) = delete;
   CorsURLLoaderFactory& operator=(const CorsURLLoaderFactory&) = delete;
@@ -94,19 +94,12 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   void OnCorsURLLoaderCreated(std::unique_ptr<CorsURLLoader> loader);
   void DestroyURLLoader(URLLoader* loader);
 
-  // If there are no active loaders and the `owner_` has no remaining external
-  // references (Mojo bindings), requests the owner to destroy this factory
-  // instance.
-  void DeleteIfNeeded();
+  // Drops every Mojo connection to this factory. May delete `this`.
+  void ClearBindings();
 
-  // Exposed for use by PrefetchMatchingURLLoaderFactory.
-  int32_t process_id() const {
-    // TODO(crbug.com/379869738) Remove GetUnsafeValue.
-    return process_id_.GetUnsafeValue();
-  }
-  const std::optional<url::Origin>& request_initiator_origin_lock() const {
-    return request_initiator_origin_lock_;
-  }
+  // Whether `NetworkContext::ResetURLLoaderFactories()` should leave this
+  // factory alone.
+  bool ShouldIgnoreFactoryReset() const { return ignore_factory_reset_; }
 
   mojom::CrossOriginEmbedderPolicyReporter* coep_reporter() {
     return coep_reporter_ ? coep_reporter_.get() : nullptr;
@@ -156,6 +149,10 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
 
   void DestroyCorsURLLoader(CorsURLLoader* loader);
 
+  // Asks the NetworkContext to destroy `this` if there are no active loaders
+  // and no Mojo connections left.
+  void DeleteIfNeeded();
+
   bool IsValidRequest(
       const ResourceRequest& request,
       uint32_t options,
@@ -195,6 +192,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   bool is_trusted_;
 
   // Retained from URLLoaderFactoryParams:
+  const bool ignore_factory_reset_;
   const bool disable_web_security_;
   const OriginatingProcessId process_id_;
   const std::optional<url::Origin> request_initiator_origin_lock_;
@@ -235,13 +233,13 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
 
   scoped_refptr<SharedDictionaryStorage> shared_dictionary_storage_;
 
-  const raw_ptr<PrefetchMatchingURLLoaderFactory> owner_;
-
   static bool allow_external_preflights_for_testing_;
 
   base::MetricsSubSampler metrics_subsampler_;
 
   std::optional<base::UnguessableToken> network_restrictions_id_;
+
+  mojo::ReceiverSet<mojom::URLLoaderFactory> receivers_;
 };
 
 }  // namespace cors

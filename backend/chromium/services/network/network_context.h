@@ -116,6 +116,10 @@ class SimpleUrlPatternMatcher;
 }
 
 namespace network {
+namespace cors {
+class CorsURLLoaderFactory;
+}  // namespace cors
+
 class CookieManager;
 class HostResolver;
 class MdnsResponderManager;
@@ -124,8 +128,6 @@ class NetworkService;
 class NetworkServiceNetworkDelegate;
 class P2PSocketManager;
 class PendingTrustTokenStore;
-class PrefetchCache;
-class PrefetchMatchingURLLoaderFactory;
 class ProxyLookupRequest;
 class ResourceSchedulerClient;
 class SCTAuditingHandler;
@@ -546,11 +548,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       const GURL& exempted_url,
       const base::UnguessableToken& nonce,
       ExemptUrlFromNetworkRevocationForNonceCallback callback) override;
-  void Prefetch(int32_t request_id,
-                uint32_t options,
-                const ResourceRequest& request,
-                const net::MutableNetworkTrafficAnnotationTag&
-                    traffic_annotation) override;
 
   void GetBoundNetworkForTesting(
       GetBoundNetworkForTestingCallback callback) override;
@@ -574,7 +571,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // Destroys the specified factory. Called by the factory itself when it has
   // no open pipes.
   void DestroyURLLoaderFactory(
-      PrefetchMatchingURLLoaderFactory* url_loader_factory);
+      cors::CorsURLLoaderFactory* url_loader_factory);
 
   // Removes |transport| and destroys it.
   void Remove(WebTransport* transport);
@@ -808,8 +805,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   bool IsAllowedToUseAllHttpAuthSchemes(
       const url::SchemeHostPort& scheme_host_port);
 
-  void InitializePrefetchURLLoaderFactory();
-
   void QueueReportInternal(
       const std::string& type,
       const std::string& group,
@@ -1003,10 +998,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // calls to DestroyURLLoaderFactory().
   bool is_destructing_ = false;
 
-  // True if the Prefetch() method is enabled.
-  // TODO(ricea): Remove this when it is enabled by default.
-  const bool prefetch_enabled_;
-
   // Indicating whether
   // https://fetch.spec.whatwg.org/#cors-non-wildcard-request-header-name is
   // supported.
@@ -1017,7 +1008,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // live longer than the factory.  Therefore we want the factories to be
   // destroyed before other fields above.  This is accomplished by explicitly
   // clearing `url_loader_factories_` in the destructor.
-  std::set<std::unique_ptr<PrefetchMatchingURLLoaderFactory>,
+  std::set<std::unique_ptr<cors::CorsURLLoaderFactory>,
            base::UniquePtrComparator>
       url_loader_factories_;
 
@@ -1048,12 +1039,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // and membership is checked with `IsNetworkForNonceAndUrlAllowed`.
   std::map<base::UnguessableToken, std::set<GURL>>
       network_revocation_exemptions_;
-
-  // An LRU cache for in-progress prefetches. Created on first use.
-  std::unique_ptr<PrefetchCache> prefetch_cache_;
-
-  // The URLLoaderFactory to use for prefetches. Created on first use.
-  mojo::Remote<mojom::URLLoaderFactory> prefetch_url_loader_factory_remote_;
 
   // Manager for device bound sessions.
   std::unique_ptr<DeviceBoundSessionManager> device_bound_session_manager_;

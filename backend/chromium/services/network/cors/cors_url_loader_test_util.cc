@@ -21,7 +21,6 @@
 #include "services/network/cors/cors_url_loader_factory.h"
 #include "services/network/is_browser_initiated.h"
 #include "services/network/network_service.h"
-#include "services/network/prefetch_matching_url_loader_factory.h"
 #include "services/network/public/cpp/parsed_headers.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
@@ -311,13 +310,12 @@ void CorsURLLoaderTestBase::ResetFactory(std::optional<url::Origin> initiator,
   // Avoid the raw_ptr<> becoming dangling.
   cors_url_loader_factory_ = nullptr;
   cors_url_loader_factory_remote_.reset();
-  factory_owner_ = std::make_unique<PrefetchMatchingURLLoaderFactory>(
+  factory_owner_ = std::make_unique<CorsURLLoaderFactory>(
       network_context_.get(), std::move(factory_params),
       resource_scheduler_client,
       cors_url_loader_factory_remote_.BindNewPipeAndPassReceiver(),
-      &origin_access_list_, nullptr);
-  cors_url_loader_factory_ =
-      factory_owner_->GetCorsURLLoaderFactoryForTesting();
+      &origin_access_list_);
+  cors_url_loader_factory_ = factory_owner_.get();
 }
 
 std::vector<net::NetLogEntry> CorsURLLoaderTestBase::GetEntries() const {
