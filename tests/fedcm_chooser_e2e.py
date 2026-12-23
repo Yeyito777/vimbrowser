@@ -207,8 +207,8 @@ class FedCmChooserEndToEndTests(unittest.TestCase):
         self.xdotool("mousemove", "0", "0")
         self.page = tuple(int(n) for n in self.js(
             "[screenX + outerWidth - innerWidth, screenY + outerHeight - innerHeight, innerWidth, innerHeight]"))
-        shown = wait_for(lambda: self.changed_from_blank() is None)
-        self.assertTrue(shown, f"the page is not on screen at {self.page}, or something covers it")
+        self.before = None
+        self.assertTrue(wait_for(self.page_settled), f"the page is not on screen at {self.page}")
 
     def close_test_tab(self) -> None:
         self.cli("focus", str(self.front))
@@ -224,18 +224,29 @@ class FedCmChooserEndToEndTests(unittest.TestCase):
     def xdotool(self, *args: str) -> str:
         return subprocess.run(["xdotool", *args], capture_output=True, text=True, timeout=10, check=False).stdout
 
-    def changed_from_blank(self) -> tuple[int, int, int, int] | None:
-        """Box around everything drawn over the page, on screen, as x, y, width, height."""
+    def screenshot(self) -> Image.Image:
+        """The page as it is on screen, without the shell's status line at the bottom."""
         x, y, width, height = self.page
-        shot = ImageGrab.grab(bbox=(x, y, x + width, y + height), xdisplay=os.environ["DISPLAY"]).convert("RGB")
-        shot.paste("white", (0, 0, 210, 50))  # The sign-in button.
-        # The chooser may be nearly as white as the page, but its shadow is not.
-        drawn = ImageChops.difference(shot, Image.new("RGB", shot.size, "white")).convert("L")
-        box = drawn.point(lambda level: 255 if level > 3 else 0).getbbox()
-        return (x + box[0], y + box[1], box[2] - box[0], box[3] - box[1]) if box else None
+        return ImageGrab.grab(bbox=(x, y, x + width, y + height - 20),
+                              xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    def page_settled(self) -> bool:
+        """Keeps the picture of the bare page, once its button is drawn and nothing moves."""
+        previous, self.before = self.before, self.screenshot()
+        button = self.before.crop((10, 5, 190, 35)).convert("L").getextrema()
+        below = self.before.crop((10, 60, 190, 90)).convert("L").getextrema()
+        return button != below and previous is not None and \
+            ImageChops.difference(previous, self.before).getbbox() is None
+
+    def drawn_over_page(self) -> tuple[int, int, int, int] | None:
+        """Box around everything that covers the bare page, on screen, as x, y, width, height."""
+        changed = ImageChops.difference(self.screenshot(), self.before).convert("L")
+        changed.paste(0, (0, 0, 210, 50))  # The button changes when it takes focus.
+        box = changed.point(lambda level: 255 if level > 3 else 0).getbbox()
+        return (self.page[0] + box[0], self.page[1] + box[1], box[2] - box[0], box[3] - box[1]) if box else None
 
     def chooser(self) -> tuple[int, int, int, int] | None:
-        box = self.changed_from_blank()
+        box = self.drawn_over_page()
         return box if box and box[2] >= 200 and box[3] >= 80 else None
 
     def assert_no_chooser_for(self, seconds: float, message: str) -> None:
