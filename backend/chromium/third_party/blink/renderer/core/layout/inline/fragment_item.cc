@@ -509,6 +509,26 @@ void FragmentItem::LayoutObjectWillBeMoved() const {
   const_cast<FragmentItem*>(this)->layout_object_ = nullptr;
 }
 
+void FragmentItem::ReleaseMeasuredContent(bool release_line_box) const {
+  auto& item = *const_cast<FragmentItem*>(this);
+  switch (Type()) {
+    case kText:
+      item.text_.shape_result = nullptr;
+      break;
+    case kGeneratedText:
+      item.generated_text_.shape_result = nullptr;
+      break;
+    case kLine:
+      if (release_line_box) {
+        item.line_.line_box_fragment = nullptr;
+      }
+      break;
+    case kBox:
+    case kInvalid:
+      break;
+  }
+}
+
 const PhysicalOffset FragmentItem::ContentOffsetInContainerFragment() const {
   PhysicalOffset offset = OffsetInContainerFragment();
   if (const PhysicalBoxFragment* box = BoxFragment()) {

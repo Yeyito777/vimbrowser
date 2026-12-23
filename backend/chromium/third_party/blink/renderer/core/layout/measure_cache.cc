@@ -61,8 +61,11 @@ void MeasureCache::InvalidateItems() {
 }
 
 void MeasureCache::SetFragmentChildrenInvalid(const LayoutResult* except) {
+  // A cache hit at another offset wraps the same fragment in a new result.
+  // Compare fragments, so that storing the wrapper keeps the fragment intact.
+  const PhysicalFragment* const kept_fragment = &except->GetPhysicalFragment();
   for (auto& entry : cache_) {
-    if (entry != except) {
+    if (&entry->GetPhysicalFragment() != kept_fragment) {
       entry->GetMutableForLayoutBoxCachedResults().SetFragmentChildrenInvalid();
     }
   }
