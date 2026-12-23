@@ -478,19 +478,10 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   auto impl = gl::GetGLImplementationParts();
   bool gl_disabled = impl == gl::kGLImplementationDisabled;
 
-#if BUILDFLAG(ENABLE_VALIDATING_COMMAND_DECODER)
-  bool is_swangle = impl == gl::ANGLEImplementation::kSwiftShader;
-  // Compute passthrough decoder status before ComputeGpuFeatureInfo below.
-  // Do this after GL is initialized so extensions can be queried.
-  // Using SwANGLE forces the passthrough command decoder.
-  gpu_preferences_.use_passthrough_cmd_decoder |= is_swangle;
-  gpu_info_.passthrough_cmd_decoder =
-      gpu_preferences_.use_passthrough_cmd_decoder;
-#else
-  // Use passthrough command decoder if validating was not compiled.
+  // The passthrough command decoder is the only one. Set this before
+  // ComputeGpuFeatureInfo below.
   gpu_info_.passthrough_cmd_decoder = true;
   gpu_preferences_.use_passthrough_cmd_decoder = true;
-#endif  // BUILDFLAG(ENABLE_VALIDATING_COMMAND_DECODER)
 
 
   // We need to collect GL strings (VENDOR, RENDERER) for blocklisting purposes.

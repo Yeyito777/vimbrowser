@@ -83,9 +83,7 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
   auto feature_info = base::MakeRefCounted<gles2::FeatureInfo>(
       manager->gpu_driver_bug_workarounds(), manager->gpu_feature_info());
   context_group_ = base::MakeRefCounted<gles2::ContextGroup>(
-      manager->gpu_preferences(), memory_tracker_,
-      manager->shader_translator_cache(),
-      manager->framebuffer_completeness_cache(), feature_info,
+      manager->gpu_preferences(), memory_tracker_, feature_info,
       manager->watchdog() /* progress_reporter */, manager->gpu_feature_info(),
       manager->shared_image_manager());
 

@@ -5,7 +5,7 @@
 #include "gpu/command_buffer/service/command_buffer_task_executor.h"
 
 #include "gpu/command_buffer/service/gpu_tracer.h"
-#include "gpu/command_buffer/service/memory_program_cache.h"
+#include "gpu/command_buffer/service/passthrough_program_cache.h"
 #include "gpu/command_buffer/service/program_cache.h"
 #include "gpu/config/gpu_driver_bug_workaround_type.h"
 #include "ui/gl/gl_bindings.h"
@@ -25,7 +25,6 @@ CommandBufferTaskExecutor::CommandBufferTaskExecutor(
       sync_point_manager_(sync_point_manager),
       share_group_surface_format_(share_group_surface_format),
       program_cache_(program_cache),
-      shader_translator_cache_(gpu_preferences_),
       shared_image_manager_(shared_image_manager) {
   DCHECK(shared_image_manager_);
 }
@@ -47,11 +46,8 @@ gles2::ProgramCache* CommandBufferTaskExecutor::program_cache() {
     bool disable_disk_cache =
         gpu_preferences_.disable_gpu_shader_disk_cache ||
         gpu_feature_info_.IsWorkaroundEnabled(gpu::DISABLE_PROGRAM_DISK_CACHE);
-    owned_program_cache_ = std::make_unique<gles2::MemoryProgramCache>(
-        gpu_preferences_.gpu_program_cache_size, disable_disk_cache,
-        gpu_feature_info_.IsWorkaroundEnabled(
-            gpu::DISABLE_PROGRAM_CACHING_FOR_TRANSFORM_FEEDBACK),
-        &use_shader_cache_shm_count_);
+    owned_program_cache_ = std::make_unique<gles2::PassthroughProgramCache>(
+        gpu_preferences_.gpu_program_cache_size, disable_disk_cache);
     program_cache_ = owned_program_cache_.get();
   }
   return program_cache_;

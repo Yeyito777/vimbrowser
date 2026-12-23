@@ -4057,8 +4057,6 @@ def main(argv):
     "gpu/command_buffer/client/gles2_c_lib_autogen.h")
   gen.WriteCmdHelperHeader(
     "gpu/command_buffer/client/gles2_cmd_helper_autogen.h")
-  gen.WriteServiceImplementation(
-    "gpu/command_buffer/service/gles2_cmd_decoder_autogen.h")
   gen.WritePassthroughServiceImplementation(
     "gpu/command_buffer/service/" +
     "gles2_cmd_decoder_passthrough_handlers_autogen.cc")

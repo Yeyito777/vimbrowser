@@ -31,7 +31,6 @@
 #include "gpu/command_buffer/service/gl_utils.h"
 #include "gpu/command_buffer/service/gpu_persistent_cache.h"
 #include "gpu/command_buffer/service/gpu_tracer.h"
-#include "gpu/command_buffer/service/memory_program_cache.h"
 #include "gpu/command_buffer/service/passthrough_program_cache.h"
 #include "gpu/command_buffer/service/scheduler.h"
 #include "gpu/command_buffer/service/sync_point_manager.h"
@@ -306,7 +305,6 @@ GpuChannelManager::GpuChannelManager(
       scheduler_(scheduler),
       sync_point_manager_(sync_point_manager),
       shared_image_manager_(shared_image_manager),
-      shader_translator_cache_(gpu_preferences_),
       default_offscreen_surface_(std::move(default_offscreen_surface)),
       gpu_feature_info_(gpu_feature_info),
       use_shader_cache_shm_count_(use_shader_cache_shm_count),
@@ -385,15 +383,8 @@ gles2::ProgramCache* GpuChannelManager::program_cache() {
         workarounds.disable_program_disk_cache;
 
     // Use the EGL blob cache extension for the passthrough decoder.
-    if (use_passthrough_cmd_decoder()) {
-      program_cache_ = std::make_unique<gles2::PassthroughProgramCache>(
-          gpu_preferences_.gpu_program_cache_size, disable_disk_cache);
-    } else {
-      program_cache_ = std::make_unique<gles2::MemoryProgramCache>(
-          gpu_preferences_.gpu_program_cache_size, disable_disk_cache,
-          workarounds.disable_program_caching_for_transform_feedback,
-          use_shader_cache_shm_count_);
-    }
+    program_cache_ = std::make_unique<gles2::PassthroughProgramCache>(
+        gpu_preferences_.gpu_program_cache_size, disable_disk_cache);
   }
   return program_cache_.get();
 }

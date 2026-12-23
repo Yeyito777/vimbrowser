@@ -10,12 +10,10 @@
 
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/scoped_refptr.h"
 #include "base/task/single_thread_task_runner.h"
-#include "gpu/command_buffer/common/shm_count.h"
 #include "gpu/command_buffer/common/sync_token.h"
-#include "gpu/command_buffer/service/framebuffer_completeness_cache.h"
 #include "gpu/command_buffer/service/sequence_id.h"
-#include "gpu/command_buffer/service/shader_translator_cache.h"
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
@@ -86,12 +84,6 @@ class GPU_GLES2_EXPORT CommandBufferTaskExecutor {
   }
   SyncPointManager* sync_point_manager() const { return sync_point_manager_; }
 
-  gles2::ShaderTranslatorCache* shader_translator_cache() {
-    return &shader_translator_cache_;
-  }
-  gles2::FramebufferCompletenessCache* framebuffer_completeness_cache() {
-    return &framebuffer_completeness_cache_;
-  }
   SharedImageManager* shared_image_manager() { return shared_image_manager_; }
 
   // These methods construct accessed fields if not already initialized.
@@ -106,12 +98,7 @@ class GPU_GLES2_EXPORT CommandBufferTaskExecutor {
   gl::GLSurfaceFormat share_group_surface_format_;
   std::unique_ptr<gles2::ProgramCache> owned_program_cache_;
   raw_ptr<gles2::ProgramCache> program_cache_;
-  gles2::ShaderTranslatorCache shader_translator_cache_;
-  gles2::FramebufferCompletenessCache framebuffer_completeness_cache_;
   raw_ptr<SharedImageManager> shared_image_manager_;
-
-  // No-op default initialization is used in in-process mode.
-  GpuProcessShmCount use_shader_cache_shm_count_;
 };
 
 }  // namespace gpu

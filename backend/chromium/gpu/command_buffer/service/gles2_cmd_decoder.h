@@ -39,16 +39,10 @@ class DecoderClient;
 namespace gles2 {
 
 class ContextGroup;
-class CopyTexImageResourceManager;
-class CopyTextureCHROMIUMResourceManager;
 struct DisallowedFeatures;
-class FramebufferManager;
 class GLES2Util;
 class Logger;
 class Outputter;
-class ShaderTranslatorInterface;
-class TransformFeedbackManager;
-class VertexArrayManager;
 
 struct GPU_GLES2_EXPORT DisallowedFeatures {
   DisallowedFeatures();
@@ -91,11 +85,6 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
                                       public DecoderContext {
  public:
   typedef error::Error Error;
-
-  // The default stencil mask, which has all bits set.  This really should be a
-  // GLuint, but we can't #include gl_bindings.h in this file without causing
-  // macro redefinitions.
-  static const unsigned int kDefaultStencilMask;
 
   // Creates a decoder.
   static std::unique_ptr<GLES2Decoder> Create(
@@ -185,16 +174,6 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
 
   virtual void SetIgnoreCachedStateForTest(bool ignore) = 0;
   virtual void SetForceShaderNameHashingForTest(bool force) = 0;
-  virtual uint32_t GetAndClearBackbufferClearBitsForTest();
-
-  // Gets the FramebufferManager for this context.
-  virtual FramebufferManager* GetFramebufferManager() = 0;
-
-  // Gets the TransformFeedbackManager for this context.
-  virtual TransformFeedbackManager* GetTransformFeedbackManager() = 0;
-
-  // Gets the VertexArrayManager for this context.
-  virtual VertexArrayManager* GetVertexArrayManager() = 0;
 
   // Get the service texture ID corresponding to a client texture ID.
   // If no such record is found then return false.
@@ -204,15 +183,6 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
   virtual void WaitForReadPixels(base::OnceClosure callback) = 0;
 
   virtual Logger* GetLogger() = 0;
-
-  virtual scoped_refptr<ShaderTranslatorInterface> GetTranslator(
-      unsigned int type) = 0;
-
-  virtual void SetCopyTextureResourceManagerForTest(
-      CopyTextureCHROMIUMResourceManager* copy_texture_resource_manager) = 0;
-
-  virtual void SetCopyTexImageBlitterForTest(
-      CopyTexImageResourceManager* copy_tex_image_blit) = 0;
 
  protected:
   GLES2Decoder(DecoderClient* client,

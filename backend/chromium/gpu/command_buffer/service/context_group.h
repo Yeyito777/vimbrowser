@@ -18,8 +18,6 @@
 #include "gpu/command_buffer/common/gles2_cmd_format.h"
 #include "gpu/command_buffer/common/gles2_cmd_utils.h"
 #include "gpu/command_buffer/service/feature_info.h"
-#include "gpu/command_buffer/service/framebuffer_completeness_cache.h"
-#include "gpu/command_buffer/service/shader_translator_cache.h"
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
@@ -39,12 +37,6 @@ class MemoryTracker;
 namespace gles2 {
 
 class ProgramCache;
-class BufferManager;
-class RenderbufferManager;
-class ProgramManager;
-class SamplerManager;
-class ShaderManager;
-class TextureManager;
 struct DisallowedFeatures;
 struct PassthroughResources;
 
@@ -58,8 +50,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
  public:
   ContextGroup(const GpuPreferences& gpu_preferences,
                scoped_refptr<MemoryTracker> memory_tracker,
-               ShaderTranslatorCache* shader_translator_cache,
-               FramebufferCompletenessCache* framebuffer_completeness_cache,
                const scoped_refptr<FeatureInfo>& feature_info,
                gl::ProgressReporter* progress_reporter,
                const GpuFeatureInfo& gpu_feature_info,
@@ -85,14 +75,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
   }
 
   MemoryTracker* memory_tracker() const { return memory_tracker_.get(); }
-
-  ShaderTranslatorCache* shader_translator_cache() const {
-    return shader_translator_cache_;
-  }
-
-  FramebufferCompletenessCache* framebuffer_completeness_cache() const {
-    return framebuffer_completeness_cache_;
-  }
 
   uint32_t max_vertex_attribs() const { return max_vertex_attribs_; }
 
@@ -154,22 +136,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
     return gpu_preferences_;
   }
 
-  BufferManager* buffer_manager() const {
-    return buffer_manager_.get();
-  }
-
-  RenderbufferManager* renderbuffer_manager() const {
-    return renderbuffer_manager_.get();
-  }
-
-  TextureManager* texture_manager() const {
-    return texture_manager_.get();
-  }
-
-  ProgramManager* program_manager() const {
-    return program_manager_.get();
-  }
-
   bool has_program_cache() const { return program_cache_ != nullptr; }
 
   void set_program_cache(ProgramCache* program_cache) {
@@ -178,25 +144,13 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
 
   ProgramCache* get_program_cache() { return program_cache_; }
 
-  ShaderManager* shader_manager() const {
-    return shader_manager_.get();
-  }
-
-  SamplerManager* sampler_manager() const {
-    return sampler_manager_.get();
-  }
-
   SharedImageRepresentationFactory* shared_image_representation_factory()
       const {
     return shared_image_representation_factory_.get();
   }
 
-  uint32_t GetMemRepresented() const;
-
   // Loses all the context associated with this group.
   void LoseContexts(error::ContextLostReason reason);
-
-  bool GetBufferServiceId(GLuint client_id, GLuint* service_id) const;
 
   void AddSyncId(GLuint client_id, GLsync service_id) {
     syncs_id_map_[client_id] = service_id;
@@ -242,8 +196,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
   // than refer to the one passed in to the constructor.
   const GpuPreferences gpu_preferences_;
   scoped_refptr<MemoryTracker> memory_tracker_;
-  raw_ptr<ShaderTranslatorCache> shader_translator_cache_;
-  raw_ptr<FramebufferCompletenessCache> framebuffer_completeness_cache_;
 
   bool enforce_gl_minimums_;
 
@@ -268,18 +220,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
   uint32_t uniform_buffer_offset_alignment_;
 
   raw_ptr<ProgramCache> program_cache_;
-
-  std::unique_ptr<BufferManager> buffer_manager_;
-
-  std::unique_ptr<RenderbufferManager> renderbuffer_manager_;
-
-  std::unique_ptr<TextureManager> texture_manager_;
-
-  std::unique_ptr<ProgramManager> program_manager_;
-
-  std::unique_ptr<ShaderManager> shader_manager_;
-
-  std::unique_ptr<SamplerManager> sampler_manager_;
 
   scoped_refptr<FeatureInfo> feature_info_;
 
