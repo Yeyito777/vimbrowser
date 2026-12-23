@@ -5,12 +5,13 @@ python3 scripts/test-engine-v8-snapshots.py backend/chromium/out/Release_GN_x64
 Add --roots for root-index GC and snapshot creation. Use --maglev-jobs for
 foreground/background code identity, GC and dependency invalidation. Use
 --isolates for state shared between isolates, snapshots read back, deep
-optimized stacks, Wasm exceptions and deopts, and CPU profiles.
+optimized stacks, Wasm exceptions and deopts, and CPU profiles. --numbers times
+number to string conversions, for comparing two builds.
 
 Query Ninja for the built mksnapshot target and reuse its compile/link rules
-with temporary outputs. The jobs and isolates tests need normal runtime
-isolates, so use the generated startup snapshot and embedded builtins in place
-of the stubs.
+with temporary outputs. The jobs, isolates and numbers modes need normal
+runtime isolates, so use the generated startup snapshot and embedded builtins in
+place of the stubs.
 """
 
 from pathlib import Path
@@ -73,5 +74,7 @@ if __name__ == "__main__":
                       action="store_const", const="jobs")
     mode.add_argument("--isolates", dest="runtime_test",
                       action="store_const", const="isolates")
+    mode.add_argument("--numbers", dest="runtime_test",
+                      action="store_const", const="numbers")
     options = parser.parse_args()
     run(options.build, options.roots, options.runtime_test)
