@@ -47,7 +47,6 @@ class ErrorState;
 class FeatureInfo;
 class Logger;
 class Texture;
-enum class CopyTextureMethod;
 
 // clang-format off
 constexpr GLfloat kIdentityMatrix[16] = { 1.0f, 0.0f, 0.0f, 0.0f,
@@ -117,18 +116,6 @@ bool GetCompressedTexSizeInBytes(const char* function_name,
 
 bool ValidateCompressedFormatTarget(GLenum target, GLenum format);
 
-bool ValidateCompressedTexSubDimensions(GLenum target,
-                                        GLint level,
-                                        GLint xoffset,
-                                        GLint yoffset,
-                                        GLint zoffset,
-                                        GLsizei width,
-                                        GLsizei height,
-                                        GLsizei depth,
-                                        GLenum format,
-                                        Texture* texture,
-                                        const char** error_message);
-
 bool ValidateCompressedTexDimensions(GLenum target,
                                      GLint level,
                                      GLsizei width,
@@ -137,34 +124,6 @@ bool ValidateCompressedTexDimensions(GLenum target,
                                      GLenum format,
                                      const char** error_message);
 
-bool ValidateCopyTexFormatHelper(const FeatureInfo* feature_info,
-                                 GLenum internal_format,
-                                 GLenum read_format,
-                                 GLenum read_type,
-                                 std::string* output_error_msg);
-
-CopyTextureMethod GetCopyTextureCHROMIUMMethod(const FeatureInfo* feature_info,
-                                               GLenum source_target,
-                                               GLint source_level,
-                                               GLenum source_internal_format,
-                                               GLenum source_type,
-                                               GLenum dest_target,
-                                               GLint dest_level,
-                                               GLenum dest_internal_format,
-                                               bool flip_y,
-                                               bool premultiply_alpha,
-                                               bool unpremultiply_alpha);
-
-bool ValidateCopyTextureCHROMIUMInternalFormats(const FeatureInfo* feature_info,
-                                                GLenum source_internal_format,
-                                                GLenum dest_internal_format,
-                                                std::string* output_error_msg);
-
-GLenum GetTextureBindingQuery(GLenum texture_type);
-
-gfx::OverlayTransform GetGFXOverlayTransform(GLenum plane_transform);
-
-bool IsASTCFormat(GLenum internal_format);
 bool IsCompressedTextureFormat(GLenum internal_format);
 
 Texture* CreateGLES2TextureWithLightRef(GLuint service_id, GLenum target);

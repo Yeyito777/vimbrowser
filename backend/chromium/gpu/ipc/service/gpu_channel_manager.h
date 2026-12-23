@@ -27,12 +27,10 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/context_result.h"
 #include "gpu/command_buffer/common/shm_count.h"
-#include "gpu/command_buffer/service/framebuffer_completeness_cache.h"
 #include "gpu/command_buffer/service/gr_cache_controller.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/service_utils.h"
-#include "gpu/command_buffer/service/shader_translator_cache.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "gpu/config/gpu_feature_info.h"
@@ -148,12 +146,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   const GpuFeatureInfo& gpu_feature_info() const { return gpu_feature_info_; }
   gles2::Outputter* outputter();
   gles2::ProgramCache* program_cache();
-  gles2::ShaderTranslatorCache* shader_translator_cache() {
-    return &shader_translator_cache_;
-  }
-  gles2::FramebufferCompletenessCache* framebuffer_completeness_cache() {
-    return &framebuffer_completeness_cache_;
-  }
 
   GpuChannel* LookupChannel(int32_t client_id) const;
 
@@ -325,8 +317,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   const raw_ptr<SyncPointManager> sync_point_manager_;
   const raw_ptr<SharedImageManager> shared_image_manager_;
   std::unique_ptr<gles2::ProgramCache> program_cache_;
-  gles2::ShaderTranslatorCache shader_translator_cache_;
-  gles2::FramebufferCompletenessCache framebuffer_completeness_cache_;
   scoped_refptr<gl::GLSurface> default_offscreen_surface_;
   GpuFeatureInfo gpu_feature_info_;
 #if BUILDFLAG(IS_ANDROID)

@@ -46,7 +46,6 @@ _allow_unsafe_buffers_filenames = [
     "gpu/command_buffer/client/raster_implementation_unittest_autogen.h",
     "gpu/command_buffer/common/gles2_cmd_format_autogen.h",
     "gpu/command_buffer/service/context_state_impl_autogen.h",
-    "gpu/command_buffer/service/gles2_cmd_decoder_autogen.h",
     "gpu/command_buffer/service/gles2_cmd_decoder_unittest_2_autogen.h",
     "gpu/command_buffer/service/raster_decoder_autogen.h",
 ]

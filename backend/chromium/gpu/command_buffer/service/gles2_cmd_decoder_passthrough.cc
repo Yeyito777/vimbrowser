@@ -1400,21 +1400,6 @@ gpu::gles2::GpuFenceManager* GLES2DecoderPassthroughImpl::GetGpuFenceManager() {
   return gpu_fence_manager_.get();
 }
 
-gpu::gles2::FramebufferManager*
-GLES2DecoderPassthroughImpl::GetFramebufferManager() {
-  return nullptr;
-}
-
-gpu::gles2::TransformFeedbackManager*
-GLES2DecoderPassthroughImpl::GetTransformFeedbackManager() {
-  return nullptr;
-}
-
-gpu::gles2::VertexArrayManager*
-GLES2DecoderPassthroughImpl::GetVertexArrayManager() {
-  return nullptr;
-}
-
 bool GLES2DecoderPassthroughImpl::HasPendingQueries() const {
   return !pending_queries_.empty();
 }
@@ -1583,11 +1568,6 @@ const gpu::gles2::ContextState* GLES2DecoderPassthroughImpl::GetContextState() {
   return nullptr;
 }
 
-scoped_refptr<ShaderTranslatorInterface>
-GLES2DecoderPassthroughImpl::GetTranslator(GLenum type) {
-  return nullptr;
-}
-
 void GLES2DecoderPassthroughImpl::OnDebugMessage(GLenum source,
                                                  GLenum type,
                                                  GLuint id,
@@ -1643,16 +1623,6 @@ void GLES2DecoderPassthroughImpl::BlobCacheSet(const void* key,
       std::move(entry_key), std::move(entry_value),
       base::BindRepeating(&DecoderClient::CacheBlob, base::Unretained(client()),
                           gpu::GpuDiskCacheType::kGlShaders));
-}
-
-void GLES2DecoderPassthroughImpl::SetCopyTextureResourceManagerForTest(
-    CopyTextureCHROMIUMResourceManager* copy_texture_resource_manager) {
-  NOTIMPLEMENTED();
-}
-
-void GLES2DecoderPassthroughImpl::SetCopyTexImageBlitterForTest(
-    CopyTexImageResourceManager* copy_tex_image_blit) {
-  NOTIMPLEMENTED();
 }
 
 const char* GLES2DecoderPassthroughImpl::GetCommandName(

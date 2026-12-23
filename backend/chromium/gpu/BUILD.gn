@@ -124,29 +124,6 @@ if (!is_fuchsia && !is_chromeos && !is_ios) {
   }
 }
 
-# We allow validating command decoder fuzzer on linux for better coverage.
-if (enable_validating_command_decoder || is_linux) {
-  fuzzer_test("gpu_fuzzer") {
-    sources = [ "command_buffer/tests/fuzzer_main.cc" ]
-
-    deps = [
-      ":gles2",
-      "//base",
-      "//base:i18n",
-      "//gpu/command_buffer/service",
-      "//ui/gfx/geometry",
-      "//ui/gl",
-      "//ui/gl:test_support",
-    ]
-
-    libfuzzer_options = [ "max_len=16384" ]
-
-    if (use_ozone) {
-      deps += [ "//ui/ozone" ]
-    }
-  }
-}
-
 fuzzer_test("gpu_angle_passthrough_fuzzer") {
   sources = [ "command_buffer/tests/fuzzer_main.cc" ]
 

@@ -15,16 +15,9 @@
 #include "base/command_line.h"
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
-#include "gpu/command_buffer/service/buffer_manager.h"
 #include "gpu/command_buffer/service/decoder_context.h"
-#include "gpu/command_buffer/service/framebuffer_manager.h"
 #include "gpu/command_buffer/service/gles2_cmd_decoder_passthrough.h"
-#include "gpu/command_buffer/service/program_manager.h"
-#include "gpu/command_buffer/service/renderbuffer_manager.h"
-#include "gpu/command_buffer/service/sampler_manager.h"
-#include "gpu/command_buffer/service/shader_manager.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
-#include "gpu/command_buffer/service/texture_manager.h"
 #include "gpu/config/gpu_preferences.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_version_info.h"
@@ -67,26 +60,12 @@ DisallowedFeatures GetDisallowedFeatures(ContextType context_type) {
 ContextGroup::ContextGroup(
     const GpuPreferences& gpu_preferences,
     scoped_refptr<MemoryTracker> memory_tracker,
-    ShaderTranslatorCache* shader_translator_cache,
-    FramebufferCompletenessCache* framebuffer_completeness_cache,
     const scoped_refptr<FeatureInfo>& feature_info,
     gl::ProgressReporter* progress_reporter,
     const GpuFeatureInfo& gpu_feature_info,
     SharedImageManager* shared_image_manager)
     : gpu_preferences_(gpu_preferences),
       memory_tracker_(std::move(memory_tracker)),
-      shader_translator_cache_(shader_translator_cache),
-#if BUILDFLAG(IS_MAC)
-      // Framebuffer completeness is not cacheable on OS X because of dynamic
-      // graphics switching.
-      // http://crbug.com/180876
-      // TODO(tobiasjs): determine whether GPU switching is possible
-      // programmatically, rather than just hardcoding this behaviour
-      // for OS X.
-      framebuffer_completeness_cache_(nullptr),
-#else
-      framebuffer_completeness_cache_(framebuffer_completeness_cache),
-#endif
       enforce_gl_minimums_(gpu_preferences_.enforce_gl_minimums),
       max_vertex_attribs_(0u),
       max_texture_units_(0u),
@@ -191,17 +170,6 @@ ContextGroup::InitializeWithCompleteFramebufferForWorkarounds(
     return was_lost ? gpu::ContextResult::kTransientFailure
                     : gpu::ContextResult::kFatalFailure;
   }
-  GLint max_samples = 0;
-  if (feature_info_->feature_flags().chromium_framebuffer_multisample ||
-      feature_info_->feature_flags().multisampled_render_to_texture) {
-    if (feature_info_->feature_flags()
-            .use_img_for_multisampled_render_to_texture) {
-      glGetIntegerv(GL_MAX_SAMPLES_IMG, &max_samples);
-    } else {
-      glGetIntegerv(GL_MAX_SAMPLES, &max_samples);
-    }
-  }
-
   if (context_type == CONTEXT_TYPE_OPENGLES3 ||
       context_type == CONTEXT_TYPE_WEBGL2 ||
       feature_info_->feature_flags().ext_draw_buffers) {
@@ -254,18 +222,6 @@ ContextGroup::InitializeWithCompleteFramebufferForWorkarounds(
     // TODO(zmo): Should we check max UNIFORM_BUFFER_OFFSET_ALIGNMENT is 256?
     GetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT,
                 &uniform_buffer_offset_alignment_);
-  }
-
-  // Managers are not used by the passthrough command decoder. Save memory by
-  // not allocating them.
-  if (!use_passthrough_cmd_decoder_) {
-    buffer_manager_ =
-        std::make_unique<BufferManager>(memory_tracker_, feature_info_.get());
-    renderbuffer_manager_ = std::make_unique<RenderbufferManager>(
-        memory_tracker_, max_renderbuffer_size, max_samples,
-        feature_info_.get());
-    shader_manager_ = std::make_unique<ShaderManager>(progress_reporter_);
-    sampler_manager_ = std::make_unique<SamplerManager>(feature_info_.get());
   }
 
   // Lookup GL things we need to know.
@@ -367,34 +323,9 @@ ContextGroup::InitializeWithCompleteFramebufferForWorkarounds(
 
   if (feature_info_->workarounds().webgl_or_caps_max_texture_size &&
       feature_info_->IsWebGLContext()) {
-    max_texture_size =
-        std::min(max_texture_size,
-                 feature_info_->workarounds().webgl_or_caps_max_texture_size);
-    max_rectangle_texture_size =
-        std::min(max_rectangle_texture_size,
-                 feature_info_->workarounds().webgl_or_caps_max_texture_size);
     max_cube_map_texture_size =
         std::min(max_cube_map_texture_size,
                  feature_info_->workarounds().webgl_or_caps_max_texture_size);
-  }
-
-  if (feature_info_->workarounds().max_3d_array_texture_size) {
-    max_3d_texture_size =
-        std::min(max_3d_texture_size,
-                 feature_info_->workarounds().max_3d_array_texture_size);
-    max_array_texture_layers =
-        std::min(max_array_texture_layers,
-                 feature_info_->workarounds().max_3d_array_texture_size);
-  }
-
-  // Managers are not used by the passthrough command decoder. Save memory by
-  // not allocating them.
-  if (!use_passthrough_cmd_decoder_) {
-    texture_manager_ = std::make_unique<TextureManager>(
-        memory_tracker_, feature_info_.get(), max_texture_size,
-        max_cube_map_texture_size, max_rectangle_texture_size,
-        max_3d_texture_size, max_array_texture_layers,
-        /*use_default_textures=*/false, progress_reporter_);
   }
 
   const GLint kMinTextureImageUnits = 8;
@@ -514,17 +445,6 @@ ContextGroup::InitializeWithCompleteFramebufferForWorkarounds(
     }
   }
 
-  // Managers are not used by the passthrough command decoder. Save memory by
-  // not allocating them.
-  if (!use_passthrough_cmd_decoder_) {
-    program_manager_ = std::make_unique<ProgramManager>(
-        program_cache_, max_varying_vectors_, max_draw_buffers_,
-        max_dual_source_draw_buffers_, max_vertex_attribs_, gpu_preferences_,
-        feature_info_.get(), progress_reporter_);
-
-    texture_manager_->Initialize();
-  }
-
   decoders_.push_back(decoder->AsWeakPtr());
   return gpu::ContextResult::kSuccess;
 }
@@ -568,47 +488,6 @@ void ContextGroup::Destroy(DecoderContext* decoder, bool have_context) {
     return;
   }
 
-  if (buffer_manager_ != nullptr) {
-    if (!have_context) {
-      buffer_manager_->MarkContextLost();
-    }
-    buffer_manager_->Destroy();
-    buffer_manager_.reset();
-    ReportProgress();
-  }
-
-  if (renderbuffer_manager_ != nullptr) {
-    renderbuffer_manager_->Destroy(have_context);
-    renderbuffer_manager_.reset();
-    ReportProgress();
-  }
-
-  if (texture_manager_ != nullptr) {
-    if (!have_context)
-      texture_manager_->MarkContextLost();
-    texture_manager_->Destroy();
-    texture_manager_.reset();
-    ReportProgress();
-  }
-
-  if (program_manager_ != nullptr) {
-    program_manager_->Destroy(have_context);
-    program_manager_.reset();
-    ReportProgress();
-  }
-
-  if (shader_manager_ != nullptr) {
-    shader_manager_->Destroy(have_context);
-    shader_manager_.reset();
-    ReportProgress();
-  }
-
-  if (sampler_manager_ != nullptr) {
-    sampler_manager_->Destroy(have_context);
-    sampler_manager_.reset();
-    ReportProgress();
-  }
-
   if (passthrough_resources_) {
     gl::GLApi* api = have_context ? gl::g_current_gl_context : nullptr;
     passthrough_resources_->Destroy(api, progress_reporter_);
@@ -617,25 +496,11 @@ void ContextGroup::Destroy(DecoderContext* decoder, bool have_context) {
   }
 }
 
-uint32_t ContextGroup::GetMemRepresented() const {
-  uint32_t total = 0;
-  if (buffer_manager_.get())
-    total += buffer_manager_->mem_represented();
-  if (renderbuffer_manager_.get())
-    total += renderbuffer_manager_->mem_represented();
-  if (texture_manager_.get())
-    total += texture_manager_->mem_represented();
-  return total;
-}
-
 void ContextGroup::LoseContexts(error::ContextLostReason reason) {
   for (size_t ii = 0; ii < decoders_.size(); ++ii) {
     if (decoders_[ii].get()) {
       decoders_[ii]->MarkContextLost(reason);
     }
-  }
-  if (buffer_manager_ != nullptr) {
-    buffer_manager_->MarkContextLost();
   }
 }
 
@@ -677,15 +542,6 @@ bool ContextGroup::QueryGLFeatureU(GLenum pname,
   bool result = CheckGLFeatureU(min_required, &value);
   *v = value;
   return result;
-}
-
-bool ContextGroup::GetBufferServiceId(
-    GLuint client_id, GLuint* service_id) const {
-  Buffer* buffer = buffer_manager_->GetBuffer(client_id);
-  if (!buffer)
-    return false;
-  *service_id = buffer->service_id();
-  return true;
 }
 
 }  // namespace gles2

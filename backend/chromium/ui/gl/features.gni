@@ -17,9 +17,10 @@ declare_args() {
   # Should Dawn test binaries (unittests, end2end_tests, perf_tests) be built?
   # Independent of use_dawn, which controls whether Dawn is used in Chromium.
   build_dawn_tests = is_mac || is_win || is_linux || is_chromeos
-
-  enable_validating_command_decoder = false
 }
+
+# The validating GLES2 decoder is gone, so this is not a build argument.
+enable_validating_command_decoder = false
 
 declare_args() {
   enable_swiftshader =

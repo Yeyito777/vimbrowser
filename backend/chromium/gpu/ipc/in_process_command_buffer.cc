@@ -41,7 +41,6 @@
 #include "gpu/command_buffer/service/gpu_fence_manager.h"
 #include "gpu/command_buffer/service/gpu_tracer.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
-#include "gpu/command_buffer/service/memory_program_cache.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/query_manager.h"
 #include "gpu/command_buffer/service/raster_decoder.h"
@@ -264,9 +263,7 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
   auto feature_info = base::MakeRefCounted<gles2::FeatureInfo>(
       workarounds, task_executor_->gpu_feature_info());
   context_group_ = base::MakeRefCounted<gles2::ContextGroup>(
-      task_executor_->gpu_preferences(), memory_tracker,
-      task_executor_->shader_translator_cache(),
-      task_executor_->framebuffer_completeness_cache(), feature_info,
+      task_executor_->gpu_preferences(), memory_tracker, feature_info,
       /*progress_reporter=*/nullptr, task_executor_->gpu_feature_info(),
       task_executor_->shared_image_manager());
 

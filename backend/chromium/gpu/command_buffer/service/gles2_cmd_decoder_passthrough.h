@@ -238,15 +238,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   // Gets the GpuFenceManager for this context.
   GpuFenceManager* GetGpuFenceManager() override;
 
-  // Gets the FramebufferManager for this context.
-  FramebufferManager* GetFramebufferManager() override;
-
-  // Gets the TransformFeedbackManager for this context.
-  TransformFeedbackManager* GetTransformFeedbackManager() override;
-
-  // Gets the VertexArrayManager for this context.
-  VertexArrayManager* GetVertexArrayManager() override;
-
   // Returns false if there are no pending queries.
   bool HasPendingQueries() const override;
 
@@ -342,7 +333,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   void EndDecoding() override;
 
   const ContextState* GetContextState() override;
-  scoped_refptr<ShaderTranslatorInterface> GetTranslator(GLenum type) override;
 
   void OnDebugMessage(GLenum source,
                       GLenum type,
@@ -359,12 +349,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
                     GLsizeiptr key_size,
                     const void* value,
                     GLsizeiptr value_size);
-
-  void SetCopyTextureResourceManagerForTest(
-      CopyTextureCHROMIUMResourceManager* copy_texture_resource_manager)
-      override;
-  void SetCopyTexImageBlitterForTest(
-      CopyTexImageResourceManager* copy_tex_image_blit) override;
 
   const FeatureInfo::FeatureFlags& features() const {
     return feature_info_->feature_flags();
