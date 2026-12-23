@@ -838,11 +838,11 @@ class V8_EXPORT_PRIVATE CodeAssembler {
   template <class... T, class... U>
   void Branch(TNode<BoolT> condition,
               CodeAssemblerParameterizedLabel<T...>* if_true,
-              std::vector<Node*> args_true,
+              std::initializer_list<Node*> args_true,
               CodeAssemblerParameterizedLabel<U...>* if_false,
-              std::vector<Node*> args_false) {
-    if_true->AddInputsVector(std::move(args_true));
-    if_false->AddInputsVector(std::move(args_false));
+              std::initializer_list<Node*> args_false) {
+    if_true->AddInputList(args_true);
+    if_false->AddInputList(args_false);
     Branch(condition, if_true->plain_label(), if_false->plain_label());
   }
 
@@ -1852,22 +1852,23 @@ class V8_EXPORT_PRIVATE CodeAssemblerLabel {
       variable_merges_;
 };
 
-class CodeAssemblerParameterizedLabelBase {
+// Torque generated code has a label for every block, so everything which does
+// not depend on the types is out of line.
+class V8_EXPORT_PRIVATE CodeAssemblerParameterizedLabelBase {
  public:
   bool is_used() const { return plain_label_.is_used(); }
   explicit CodeAssemblerParameterizedLabelBase(CodeAssembler* assembler,
                                                size_t arity,
-                                               CodeAssemblerLabel::Type type)
-      : state_(assembler->state()),
-        phi_inputs_(arity),
-        plain_label_(assembler, type) {}
+                                               CodeAssemblerLabel::Type type);
+  ~CodeAssemblerParameterizedLabelBase();
 
  protected:
   CodeAssemblerLabel* plain_label() { return &plain_label_; }
-  void AddInputs(std::vector<Node*> inputs);
+  void AddInputs(std::initializer_list<Node*> inputs);
   Node* CreatePhi(MachineRepresentation rep, const std::vector<Node*>& inputs);
-  const std::vector<Node*>& CreatePhis(
-      std::vector<MachineRepresentation> representations);
+  // Returns a phi, or nullptr, for each of the representations.
+  Node* const* CreatePhis(
+      std::initializer_list<MachineRepresentation> representations);
 
  private:
   CodeAssemblerState* state_;
@@ -1888,20 +1889,24 @@ class CodeAssemblerParameterizedLabel
  private:
   friend class CodeAssembler;
 
-  void AddInputsVector(std::vector<Node*> inputs) {
-    CodeAssemblerParameterizedLabelBase::AddInputs(std::move(inputs));
+  void AddInputList(std::initializer_list<Node*> inputs) {
+    DCHECK_EQ(inputs.size(), kArity);
+    if constexpr (kArity != 0) {
+      CodeAssemblerParameterizedLabelBase::AddInputs(inputs);
+    }
   }
   void AddInputs(TNode<Types>... inputs) {
-    CodeAssemblerParameterizedLabelBase::AddInputs(
-        std::vector<Node*>{inputs...});
+    if constexpr (kArity != 0) {
+      CodeAssemblerParameterizedLabelBase::AddInputs({inputs...});
+    }
   }
   void CreatePhis(TNode<Types>*... results) {
-    const std::vector<Node*>& phi_nodes =
-        CodeAssemblerParameterizedLabelBase::CreatePhis(
-            {PhiMachineRepresentationOf<Types>...});
-    auto it = phi_nodes.begin();
-    USE(it);
-    (AssignPhi(results, *(it++)), ...);
+    DCHECK(is_used());
+    if constexpr (kArity != 0) {
+      Node* const* phi = CodeAssemblerParameterizedLabelBase::CreatePhis(
+          {PhiMachineRepresentationOf<Types>...});
+      (AssignPhi(results, *(phi++)), ...);
+    }
   }
   template <class T>
   static void AssignPhi(TNode<T>* result, Node* phi) {
