@@ -2528,6 +2528,16 @@ foreach(file, torque_files) {
   }
 }
 
+# Instantiate the templates used by a prefix header along with it, rather than
+# again in every source which uses the prefix.
+config("prefix_header") {
+  visibility = [ ":*" ]  # Only targets in this file can depend on this.
+
+  if (vimbrowser_use_engine_pch) {
+    cflags_cc = [ "-fpch-instantiate-templates" ]
+  }
+}
+
 # For code which only builds the graphs of builtins, while mksnapshot runs. The
 # compiler which turns those into machine code is optimized as usual.
 config("generates_builtins") {
@@ -2588,6 +2598,7 @@ v8_cluster_source_set("torque_generated_initializers") {
   configs = [
     ":generates_builtins",
     ":internal_config",
+    ":prefix_header",
   ]
 
   if (v8_symbol_level > 1) {
@@ -3394,6 +3405,7 @@ v8_cluster_source_set("v8_initializers") {
   configs = [
     ":generates_builtins",
     ":internal_config",
+    ":prefix_header",
   ]
 }
 
@@ -5701,7 +5713,10 @@ v8_cluster_source_set("v8_compiler") {
     ":v8_shared_internal_headers",
   ]
 
-  configs = [ ":internal_config" ]
+  configs = [
+    ":internal_config",
+    ":prefix_header",
+  ]
 }
 
 group("v8_compiler_for_mksnapshot") {
@@ -6700,6 +6715,7 @@ v8_cluster_source_set("v8_base_without_compiler") {
   configs = [
     ":internal_config",
     ":cppgc_base_config",
+    ":prefix_header",
   ]
 
   deps = [
