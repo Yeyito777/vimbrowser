@@ -2728,6 +2728,8 @@ void Heap::MarkCompactPrologue() {
   // Flush the number to string caches.
   smi_string_cache()->Clear();
   double_string_cache()->Clear();
+  isolate_->set_smi_string_cache_conflicts(0);
+  isolate_->set_double_string_cache_conflicts(0);
 }
 
 void Heap::Scavenge() {

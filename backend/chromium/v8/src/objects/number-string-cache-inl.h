@@ -8,7 +8,10 @@
 #include "src/objects/number-string-cache.h"
 // Include the non-inl header before the rest of the headers.
 
+#include <algorithm>
+
 #include "src/base/bits.h"
+#include "src/base/vector.h"
 #include "src/common/globals.h"
 #include "src/handles/handles-inl.h"
 #include "src/objects/fixed-array-inl.h"
@@ -17,6 +20,27 @@
 #include "src/objects/object-macros.h"
 
 namespace v8::internal {
+
+// static
+uint32_t NumberStringCacheGrowth::CapacityAfterConflict(Isolate* isolate,
+                                                        uint32_t capacity,
+                                                        uint32_t full_capacity,
+                                                        uint32_t conflicts) {
+  if (capacity >= full_capacity || conflicts < capacity / kConflictDivisor ||
+      isolate->MemorySaverModeEnabled()) {
+    return capacity;
+  }
+  return std::min(capacity * kGrowthFactor, full_capacity);
+}
+
+// static
+uint32_t SmiStringCache::FullCapacity() {
+  uint32_t capacity =
+      base::bits::RoundUpToPowerOfTwo32(v8_flags.smi_string_cache_size);
+  CHECK_LT(kInitialSize, capacity);
+  CHECK_LE(capacity, kMaxCapacity);
+  return capacity;
+}
 
 uint32_t SmiStringCache::capacity() const {
   return Super::capacity().value() / kEntrySize;
@@ -71,22 +95,34 @@ void SmiStringCache::Set(Isolate* isolate, InternalIndex entry,
   DCHECK_EQ(entry, cache->GetEntryFor(number));
   uint32_t entry_index = entry.as_uint32() * kEntrySize;
 
-  // Switch to full-size mode if the entry is already occupied.
-  if (cache->capacity() == kInitialSize &&
-      cache->get(entry_index + kEntryKeyIndex) != kEmptySentinel &&
-      !isolate->MemorySaverModeEnabled()) {
-    // Allocate full-size cache, recompute the entry and proceed with adding
-    // the entry.
-    uint32_t full_size =
-        base::bits::RoundUpToPowerOfTwo32(v8_flags.smi_string_cache_size);
-    CHECK_LT(kInitialSize, full_size);
-    CHECK_LE(full_size, kMaxCapacity);
-    // TODO(ishell): consider copying entries from previous table.
-    cache = SmiStringCache::New(isolate, full_size);
-    isolate->heap()->SetSmiStringCache(*cache);
+  Tagged<Object> old_key = cache->get(entry_index + kEntryKeyIndex);
+  if (old_key != kEmptySentinel && old_key != number) {
+    const uint32_t conflicts = isolate->smi_string_cache_conflicts() + 1;
+    isolate->set_smi_string_cache_conflicts(conflicts);
+    const uint32_t capacity = NumberStringCacheGrowth::CapacityAfterConflict(
+        isolate, cache->capacity(), FullCapacity(), conflicts);
+    if (capacity != cache->capacity()) {
+      isolate->set_smi_string_cache_conflicts(0);
+      // The allocation can trigger a GC, which clears the old cache.
+      DirectHandle<SmiStringCache> old_cache = cache;
+      cache = SmiStringCache::New(isolate, capacity);
+      {
+        DisallowGarbageCollection no_gc;
+        for (uint32_t i = 0; i < old_cache->capacity(); ++i) {
+          Tagged<Object> key = old_cache->get(i * kEntrySize + kEntryKeyIndex);
+          if (key == kEmptySentinel) continue;
+          uint32_t new_index =
+              cache->GetEntryFor(Cast<Smi>(key)).as_uint32() * kEntrySize;
+          cache->set(new_index + kEntryKeyIndex, Cast<Smi>(key));
+          cache->set(new_index + kEntryValueIndex,
+                     old_cache->get(i * kEntrySize + kEntryValueIndex));
+        }
+      }
+      isolate->heap()->SetSmiStringCache(*cache);
 
-    entry = cache->GetEntryFor(number);
-    entry_index = entry.as_uint32() * kEntrySize;
+      entry = cache->GetEntryFor(number);
+      entry_index = entry.as_uint32() * kEntrySize;
+    }
   }
   DisallowGarbageCollection no_gc;
   cache->set(entry_index + kEntryKeyIndex, number);
@@ -108,6 +144,15 @@ DirectHandle<SmiStringCache> SmiStringCache::New(IsolateT* isolate,
 void SmiStringCache::Clear() {
   Relaxed_MemsetTagged(RawFieldOfFirstElement(), kEmptySentinel,
                        Super::capacity().value());
+}
+
+// static
+uint32_t DoubleStringCache::FullCapacity() {
+  uint32_t capacity =
+      base::bits::RoundUpToPowerOfTwo32(v8_flags.double_string_cache_size);
+  CHECK_LT(kInitialSize, capacity);
+  CHECK_LE(capacity, kMaxCapacity);
+  return capacity;
 }
 
 // static
@@ -164,21 +209,34 @@ void DoubleStringCache::Set(Isolate* isolate, InternalIndex entry_index,
 
   auto* entry = &cache->entries()[entry_index.as_uint32()];
 
-  // Switch to full-size mode if the entry is already occupied.
-  if (cache->capacity() == kInitialSize &&
-      entry->value_.load() != kEmptySentinel &&
-      !isolate->MemorySaverModeEnabled()) {
-    // Allocate full-size cache, recompute the entry and proceed with adding
-    // the entry.
-    uint32_t full_size =
-        base::bits::RoundUpToPowerOfTwo32(v8_flags.double_string_cache_size);
-    CHECK_LT(kInitialSize, full_size);
-    CHECK_LE(full_size, kMaxCapacity);
-    cache = DoubleStringCache::New(isolate, full_size);
-    isolate->heap()->SetDoubleStringCache(*cache);
+  if (entry->value_.load() != kEmptySentinel &&
+      entry->key_.value_as_bits() != number_bits) {
+    const uint32_t conflicts = isolate->double_string_cache_conflicts() + 1;
+    isolate->set_double_string_cache_conflicts(conflicts);
+    const uint32_t capacity = NumberStringCacheGrowth::CapacityAfterConflict(
+        isolate, cache->capacity(), FullCapacity(), conflicts);
+    if (capacity != cache->capacity()) {
+      isolate->set_double_string_cache_conflicts(0);
+      // The allocation can trigger a GC, which clears the old cache.
+      DirectHandle<DoubleStringCache> old_cache = cache;
+      cache = DoubleStringCache::New(isolate, capacity);
+      {
+        DisallowGarbageCollection no_gc;
+        for (const Entry& old_entry :
+             base::VectorOf(old_cache->begin(), old_cache->capacity())) {
+          if (old_entry.value_.load() == kEmptySentinel) continue;
+          const uint64_t bits = old_entry.key_.value_as_bits();
+          Entry& new_entry =
+              cache->entries()[cache->GetEntryFor(bits).as_uint32()];
+          new_entry.key_.set_value_as_bits(bits);
+          new_entry.value_.store(&**cache, old_entry.value_.load());
+        }
+      }
+      isolate->heap()->SetDoubleStringCache(*cache);
 
-    entry_index = cache->GetEntryFor(number_bits);
-    entry = &cache->entries()[entry_index.as_uint32()];
+      entry_index = cache->GetEntryFor(number_bits);
+      entry = &cache->entries()[entry_index.as_uint32()];
+    }
   }
   DisallowGarbageCollection no_gc;
   entry->key_.set_value_as_bits(number_bits);

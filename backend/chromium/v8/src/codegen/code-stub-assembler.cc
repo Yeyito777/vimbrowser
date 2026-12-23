@@ -34,6 +34,7 @@
 #include "src/objects/instance-type-inl.h"
 #include "src/objects/instance-type.h"
 #include "src/objects/js-generator.h"
+#include "src/objects/number-string-cache-inl.h"
 #include "src/objects/objects.h"
 #include "src/objects/oddball.h"
 #include "src/objects/ordered-hash-table-inl.h"
@@ -9670,11 +9671,13 @@ TNode<String> CodeStubAssembler::SmiToString(TNode<Smi> smi_input,
     Label store_to_cache(this);
 
     if (bailout) {
-      // Bailout when the cache is not full-size and the entry is occupied.
-      const uint32_t kInitialCacheSize =
-          SmiStringCache::kInitialSize * SmiStringCache::kEntrySize;
-      GotoIfNot(Word32Equal(cache_length, Uint32Constant(kInitialCacheSize)),
-                &store_to_cache);
+      // Bailout when the cache can still grow and the entry is occupied. The
+      // runtime counts these conflicts.
+      const uint32_t full_cache_length =
+          SmiStringCache::FullCapacity() * SmiStringCache::kEntrySize;
+      GotoIf(Uint32GreaterThanOrEqual(cache_length,
+                                      Uint32Constant(full_cache_length)),
+             &store_to_cache);
 
       GotoIf(TaggedEqual(smi_key, SmiConstant(SmiStringCache::kEmptySentinel)),
              &store_to_cache);
