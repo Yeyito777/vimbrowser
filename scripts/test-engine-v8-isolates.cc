@@ -1,0 +1,578 @@
+// Exercise the state isolates share or create on demand: read-only strings and
+// builtin Code objects per group, the Wasm code lookup cache per isolate, and
+// the return address cache on stacks with more call sites than it has entries.
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <latch>
+#include <memory>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "include/libplatform/libplatform.h"
+#include "include/v8-profiler.h"
+#include "include/v8.h"
+#include "src/api/api-inl.h"
+#include "src/codegen/compiler.h"
+#include "src/codegen/cpu-features.h"
+#include "src/deoptimizer/deoptimizer.h"
+#include "src/execution/frames-inl.h"
+#include "src/execution/isolate-inl.h"
+#include "src/flags/flags.h"
+#include "src/heap/factory-inl.h"
+#include "src/heap/heap-inl.h"
+#include "src/heap/heap-layout-inl.h"
+#include "src/heap/read-only-heap.h"
+#include "src/objects/code-inl.h"
+#include "src/objects/js-function-inl.h"
+#include "src/objects/shared-function-info-inl.h"
+#include "src/objects/string-inl.h"
+
+namespace {
+namespace i = v8::internal;
+
+v8::Platform *platform;
+v8::ArrayBuffer::Allocator *allocator;
+
+i::Isolate *Internal(v8::Isolate *engine) {
+  return reinterpret_cast<i::Isolate *>(engine);
+}
+
+v8::Isolate *NewIsolate(const v8::StartupData *blob = nullptr) {
+  v8::Isolate::CreateParams params;
+  params.array_buffer_allocator = allocator;
+  if (blob)
+    params.snapshot_blob = blob;
+  return v8::Isolate::New(params);
+}
+
+v8::Local<v8::Value> Eval(v8::Local<v8::Context> context,
+                          const std::string &text) {
+  auto *engine = v8::Isolate::GetCurrent();
+  v8::TryCatch caught(engine);
+  auto source = v8::String::NewFromUtf8(engine, text.c_str()).ToLocalChecked();
+  v8::Local<v8::Script> script;
+  v8::Local<v8::Value> result;
+  if (!v8::Script::Compile(context, source).ToLocal(&script) ||
+      !script->Run(context).ToLocal(&result)) {
+    v8::String::Utf8Value message(engine, caught.Exception());
+    std::fprintf(stderr, "Uncaught %s\n", *message);
+    CHECK(false);
+  }
+  return result;
+}
+
+std::string EvalString(v8::Local<v8::Context> context,
+                       const std::string &text) {
+  v8::String::Utf8Value value(v8::Isolate::GetCurrent(), Eval(context, text));
+  return *value;
+}
+
+void CheckText(const std::string &actual, const std::string &expected) {
+  if (actual == expected)
+    return;
+  std::fprintf(stderr, "Expected %s, got %s\n", expected.c_str(),
+               actual.c_str());
+  CHECK(false);
+}
+
+void Dispose(v8::Isolate *engine) {
+  v8::platform::NotifyIsolateShutdown(platform, engine);
+  engine->Dispose();
+}
+
+i::Handle<i::JSFunction> Function(v8::Local<v8::Context> context,
+                                  const std::string &name) {
+  return i::Cast<i::JSFunction>(v8::Utils::OpenHandle(*Eval(context, name)));
+}
+
+void Install(v8::Local<v8::Context> context, const char *name,
+             v8::FunctionCallback callback) {
+  auto *engine = v8::Isolate::GetCurrent();
+  auto key = v8::String::NewFromUtf8(engine, name).ToLocalChecked();
+  auto fn = v8::Function::New(context, callback).ToLocalChecked();
+  CHECK(context->Global()->Set(context, key, fn).FromJust());
+}
+
+void Collect(i::Isolate *isolate) {
+  isolate->heap()->CollectGarbage(i::NEW_SPACE,
+                                  i::GarbageCollectionReason::kTesting);
+  isolate->heap()->CollectGarbage(i::OLD_SPACE,
+                                  i::GarbageCollectionReason::kTesting);
+}
+
+void CollectCallback(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  Collect(Internal(info.GetIsolate()));
+}
+
+void DeoptCallback(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  i::Deoptimizer::DeoptimizeAll(Internal(info.GetIsolate()));
+}
+
+void Optimize(i::Isolate *isolate, i::Handle<i::JSFunction> fn,
+              i::CodeKind kind) {
+  i::IsCompiledScope compiled(fn->shared()->is_compiled_scope(isolate));
+  CHECK(compiled.is_compiled());
+  i::JSFunction::EnsureFeedbackVector(isolate, fn, &compiled);
+  i::Compiler::CompileOptimized(isolate, fn, i::ConcurrencyMode::kSynchronous,
+                                kind);
+  CHECK(fn->GetActiveTier(isolate) == kind);
+}
+
+// Internalize a fresh copy of every string in the read-only heap. Each must
+// resolve to the original, whichever isolate asks.
+int CheckReadOnlyStrings(i::Isolate *isolate) {
+  int count = 0;
+  i::ReadOnlyHeapObjectIterator it(isolate->read_only_heap());
+  for (auto object = it.Next(); !object.is_null(); object = it.Next()) {
+    if (!i::IsInternalizedString(object))
+      continue;
+    i::HandleScope handles(isolate);
+    i::Handle<i::String> string(i::Cast<i::String>(object), isolate);
+    std::vector<uint8_t> narrow;
+    std::vector<uint16_t> wide;
+    bool one_byte;
+    {
+      i::DisallowGarbageCollection no_gc;
+      auto content = string->GetFlatContent(no_gc);
+      one_byte = content.IsOneByte();
+      if (one_byte) {
+        auto chars = content.ToOneByteVector();
+        narrow.assign(chars.begin(), chars.end());
+      } else {
+        auto chars = content.ToUC16Vector();
+        wide.assign(chars.begin(), chars.end());
+      }
+    }
+    auto *factory = isolate->factory();
+    i::DirectHandle<i::String> found =
+        one_byte
+            ? factory->InternalizeString(
+                  v8::base::Vector<const uint8_t>(narrow.data(), narrow.size()))
+            : factory->InternalizeString(v8::base::Vector<const v8::base::uc16>(
+                  wide.data(), wide.size()));
+    CHECK_EQ(found->ptr(), string->ptr());
+    ++count;
+  }
+  CHECK_GT(count, 500);
+  return count;
+}
+
+void CheckBuiltins(i::Isolate *isolate) {
+  for (int index = 0; index < i::Builtins::kBuiltinCount; ++index) {
+    const auto builtin = i::Builtins::FromInt(index);
+    auto code = isolate->builtins()->code(builtin);
+    CHECK(i::HeapLayout::InReadOnlySpace(code));
+    CHECK(code->builtin_id() == builtin);
+    CHECK_EQ(code->ptr(), isolate->builtin_table()[index]);
+    if (i::Builtins::IsTier0(builtin))
+      CHECK_EQ(code->ptr(), isolate->builtin_tier0_table()[index]);
+  }
+}
+
+// Strings which are not in the snapshot stay with their isolate. Lookups by a
+// computed name also go through the generated code's string table call.
+void CheckIsolate(v8::Isolate *engine, const std::string &id) {
+  v8::HandleScope handles(engine);
+  auto context = v8::Context::New(engine);
+  v8::Context::Scope scope(context);
+  auto *isolate = Internal(engine);
+  CheckReadOnlyStrings(isolate);
+  CheckBuiltins(isolate);
+  auto own = isolate->factory()->InternalizeUtf8String(("only-" + id).c_str());
+  CHECK(!i::HeapLayout::InReadOnlySpace(*own));
+  Collect(isolate);
+  CHECK_EQ(
+      own->ptr(),
+      isolate->factory()->InternalizeUtf8String(("only-" + id).c_str())->ptr());
+  CheckText(EvalString(context, R"((() => {
+      const join = (...parts) => parts.join('');
+      const object = {prototype: 1, ['only-)" +
+                                    id + R"(']: 2};
+      let left = 'hasOwn', right = 'Property';
+      return [object[join('proto', 'type')], object[join('only-', ')" +
+                                    id + R"(')],
+              typeof object[left + right], object[join('miss', 'ing')],
+              [3, 1, 2].sort().map(x => x * 2), 'aXbX'.replace(/X/g, '-')]
+          .join('|');
+    })())"),
+            "1|2|function||2,4,6|a-b-");
+}
+
+// Create the first isolates of the group at the same time, dispose them out of
+// order, and use the remaining ones after each disposal.
+void TestSharing() {
+  constexpr int kThreads = 4;
+  constexpr int kDisposeOrder[kThreads] = {2, 0, 3, 1};
+  std::latch ready(kThreads);
+  std::atomic<int> disposed = 0;
+  i::Address *tables[kThreads] = {};
+  i::IsolateGroup *groups[kThreads] = {};
+  std::vector<std::thread> threads;
+  for (int id = 0; id < kThreads; ++id) {
+    threads.emplace_back([&, id]() {
+      auto *engine = NewIsolate();
+      {
+        v8::Isolate::Scope entered(engine);
+        CheckIsolate(engine, std::to_string(id));
+        tables[id] = Internal(engine)->builtin_table();
+        groups[id] = Internal(engine)->isolate_group();
+        ready.arrive_and_wait();
+        for (int peer = 0; peer < kThreads; ++peer)
+          CHECK_EQ(groups[id] == groups[peer], tables[id] == tables[peer]);
+        int turn = 0;
+        while (kDisposeOrder[turn] != id) {
+          disposed.wait(turn);
+          ++turn;
+          CheckIsolate(engine, std::to_string(id));
+        }
+        // Later disposals must not have overtaken this one.
+        CHECK_EQ(disposed.load(), turn);
+      }
+      Dispose(engine);
+      ++disposed;
+      disposed.notify_all();
+    });
+  }
+  for (auto &thread : threads)
+    thread.join();
+  // The last one took the shared tables with it. Build them again.
+  for (int round = 0; round < 2; ++round) {
+    auto *engine = NewIsolate();
+    {
+      v8::Isolate::Scope entered(engine);
+      CheckIsolate(engine, "again");
+    }
+    Dispose(engine);
+  }
+  std::printf("Shared strings and builtins survive %d isolates\n",
+              kThreads + 2);
+}
+
+// Isolates which write a snapshot keep private tables. Those reading it back
+// share theirs. No other isolate is alive, as in the snapshot generators.
+void TestSnapshot() {
+  v8::StartupData blob;
+  {
+    v8::Isolate::CreateParams params;
+    params.array_buffer_allocator = allocator;
+    v8::SnapshotCreator creator(params);
+    auto *engine = creator.GetIsolate();
+    CHECK(Internal(engine)->serializer_enabled());
+    {
+      v8::HandleScope handles(engine);
+      auto context = v8::Context::New(engine);
+      v8::Context::Scope scope(context);
+      CheckReadOnlyStrings(Internal(engine));
+      CheckBuiltins(Internal(engine));
+      Eval(context, "globalThis.saved = {vbSnapshotKey: [1, 2, 3]};"
+                    "globalThis.sum = () => saved.vbSnapshotKey.reduce("
+                    "(a, b) => a + b, 0); sum()");
+      creator.SetDefaultContext(context);
+    }
+    blob = creator.CreateBlob(v8::SnapshotCreator::FunctionCodeHandling::kKeep);
+  }
+  CHECK_GT(blob.raw_size, 0);
+  v8::Isolate *engines[] = {NewIsolate(&blob), NewIsolate(&blob)};
+  CHECK_EQ(Internal(engines[0])->isolate_group() ==
+               Internal(engines[1])->isolate_group(),
+           Internal(engines[0])->builtin_table() ==
+               Internal(engines[1])->builtin_table());
+  for (auto *engine : engines) {
+    {
+      v8::Isolate::Scope entered(engine);
+      CheckIsolate(engine, "snapshot");
+      v8::HandleScope handles(engine);
+      auto context = v8::Context::New(engine);
+      v8::Context::Scope scope(context);
+      CheckText(EvalString(context, "sum() + saved['vbSnapshot' + 'Key'].length"
+                                    " + Object.keys(saved)[0]"),
+                "9vbSnapshotKey");
+    }
+    Dispose(engine);
+  }
+  delete[] blob.data;
+  std::printf("Read back a %d byte snapshot\n", blob.raw_size);
+}
+
+// InnerPointerToCodeCache::kInnerPointerToCodeCacheSize is private.
+constexpr size_t kReturnAddressCacheSize = 256;
+constexpr int kDepth = 400;
+bool probing;
+int probes;
+
+struct Stack {
+  int frames = 0;
+  int optimized = 0;
+  std::set<i::Address> pcs;
+};
+
+Stack Walk(i::Isolate *isolate) {
+  Stack stack;
+  for (i::StackFrameIterator it(isolate); !it.done(); it.Advance()) {
+    ++stack.frames;
+    if (it.frame()->is_optimized_js()) {
+      ++stack.optimized;
+      stack.pcs.insert(it.frame()->pc());
+    }
+  }
+  return stack;
+}
+
+void ProbeCallback(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  if (!probing)
+    return;
+  auto *engine = info.GetIsolate();
+  auto *isolate = Internal(engine);
+  // The first walk fills the cache and evicts from it, the second one mixes
+  // hits and misses. The collections move objects the frames refer to, and
+  // compact the code space where the stack allows it.
+  const Stack before = Walk(isolate);
+  CHECK_GE(before.optimized, kDepth);
+  CHECK_GT(before.pcs.size(), kReturnAddressCacheSize);
+  for (int round = 0; round < 3; ++round) {
+    const Stack after = Walk(isolate);
+    CHECK_EQ(after.frames, before.frames);
+    CHECK_EQ(after.optimized, before.optimized);
+    CHECK_EQ(after.pcs.size(), before.pcs.size());
+    auto trace = v8::StackTrace::CurrentStackTrace(engine, 2 * kDepth);
+    CHECK_GT(trace->GetFrameCount(), kDepth);
+    for (int depth = 0; depth <= kDepth; ++depth) {
+      v8::String::Utf8Value name(
+          engine, trace->GetFrame(engine, depth)->GetFunctionName());
+      CheckText(*name, "f" + std::to_string(kDepth - depth));
+    }
+    Collect(isolate);
+  }
+  ++probes;
+}
+
+void TestDeepStack(v8::Isolate *engine) {
+  v8::HandleScope handles(engine);
+  auto context = v8::Context::New(engine);
+  v8::Context::Scope scope(context);
+  auto *isolate = Internal(engine);
+  Install(context, "probe", ProbeCallback);
+  std::string source;
+  for (int index = 0; index < kDepth; ++index) {
+    const auto name = std::to_string(index), next = std::to_string(index + 1);
+    source += "function f" + name + "(x) { const kept = [x + " + name +
+              "]; const rest = f" + next + "(x); return rest + kept[0]; }\n";
+  }
+  source +=
+      "function f" + std::to_string(kDepth) + "(x) { probe(); return x; }";
+  Eval(context, source);
+  Eval(context, "for (let i = 0; i < 4; ++i) f0(1);");
+  // Every function keeps a frame and a call site of its own.
+  i::v8_flags.maglev_inlining = false;
+  i::v8_flags.turbo_inlining = false;
+  for (int index = 0; index < kDepth; ++index) {
+    i::HandleScope inner(isolate);
+    Optimize(isolate, Function(context, "f" + std::to_string(index)),
+             index % 2 ? i::CodeKind::MAGLEV : i::CodeKind::TURBOFAN_JS);
+  }
+  i::v8_flags.maglev_inlining = true;
+  i::v8_flags.turbo_inlining = true;
+  probing = true;
+  const int expected = kDepth + kDepth * (kDepth - 1) / 2 + 1;
+  CheckText(EvalString(context, "f0(1)"), std::to_string(expected));
+  probing = false;
+  CHECK_EQ(probes, 1);
+  std::printf("Walked and collected under %d optimized functions\n", kDepth);
+}
+
+// Imports e.f(i32) -> i32 and exports g(x) = f(x) + 1.
+constexpr char kWasm[] = R"(
+  const wasmBytes = new Uint8Array([
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+    0x01, 0x06, 0x01, 0x60, 0x01, 0x7f, 0x01, 0x7f,
+    0x02, 0x07, 0x01, 0x01, 0x65, 0x01, 0x66, 0x00, 0x00,
+    0x03, 0x02, 0x01, 0x00,
+    0x07, 0x05, 0x01, 0x01, 0x67, 0x00, 0x01,
+    0x0a, 0x0b, 0x01, 0x09, 0x00, 0x20, 0x00, 0x10, 0x00, 0x41, 0x01, 0x6a,
+    0x0b]);
+  const instantiate = f => new WebAssembly.Instance(
+      new WebAssembly.Module(wasmBytes), {e: {f}}).exports.g;
+)";
+
+void TestWasm(v8::Isolate *engine) {
+  v8::HandleScope handles(engine);
+  auto context = v8::Context::New(engine);
+  v8::Context::Scope scope(context);
+  auto *isolate = Internal(engine);
+  Install(context, "collect", CollectCallback);
+  Install(context, "deopt", DeoptCallback);
+  // Neither collections nor stack walks need the cache without Wasm code.
+  Eval(context, "(function plain() { collect(); return new Error().stack })()");
+  CHECK_NULL(isolate->wasm_code_look_up_cache());
+  Eval(context, kWasm);
+  Eval(context, R"(
+    let mode = 'plain';
+    function imported(x) {
+      switch (mode) {
+        case 'throw': throw new RangeError('import' + x);
+        case 'collect': collect(); break;
+        case 'deopt': collect(); deopt(); break;
+        case 'deep':
+        case 'deep-throw':
+          if (x > 0) return through(x - 1);
+          collect();
+          if (mode === 'deep-throw') throw new RangeError('bottom');
+          break;
+      }
+      return x * 2;
+    }
+    const g = instantiate(imported);
+    function through(x) { return g(x); }
+    function outer(x) {
+      const kept = {value: x + 0.5};
+      try {
+        return g(x) + kept.value;
+      } catch (error) {
+        return error.message + '/' + kept.value;
+      }
+    }
+  )");
+  CHECK_NOT_NULL(isolate->wasm_code_look_up_cache());
+  struct Case {
+    const char *mode;
+    int argument;
+    const char *expected;
+  };
+  // At the bottom of the deep calls g returns 0 * 2 + 1. Every level adds 1.
+  constexpr Case kCases[] = {
+      {"plain", 7, "22.5"},        {"collect", 7, "22.5"},
+      {"throw", 7, "import7/7.5"}, {"deopt", 7, "22.5"},
+      {"deep", 100, "201.5"},      {"deep-throw", 100, "bottom/100.5"},
+      {"plain", 7, "22.5"},
+  };
+  Eval(context, "for (let i = 0; i < 32; ++i) { outer(i); through(i); }"
+                "mode = 'throw'; outer(1); mode = 'plain'");
+  for (auto kind : {i::CodeKind::MAGLEV, i::CodeKind::TURBOFAN_JS}) {
+    for (const auto &test : kCases) {
+      i::HandleScope inner(isolate);
+      auto fn = Function(context, "outer");
+      Optimize(isolate, fn, kind);
+      Optimize(isolate, Function(context, "through"), kind);
+      i::Handle<i::Code> code(fn->code(isolate), isolate);
+      const std::string mode = test.mode;
+      CheckText(EvalString(context, "mode = '" + mode + "'; outer(" +
+                                        std::to_string(test.argument) + ")"),
+                test.expected);
+      if (mode == "deopt")
+        CHECK(code->marked_for_deoptimization());
+      Eval(context, "mode = 'plain'");
+    }
+  }
+  std::printf("Wasm calls throw, collect and deoptimize through JS\n");
+}
+
+void FindNodes(const v8::CpuProfileNode *node, bool *js, bool *wasm) {
+  const std::string name = node->GetFunctionNameStr();
+  *js |= name == "profiledKernel";
+  *wasm |= name.starts_with("wasm-function");
+  for (int index = 0; index < node->GetChildrenCount(); ++index)
+    FindNodes(node->GetChild(index), js, wasm);
+}
+
+// Sample from before the first Wasm code of an isolate exists, so that signals
+// arrive while its lookup cache is created.
+void TestProfiler() {
+  bool js = false, wasm = false;
+  int runs = 0, samples = 0;
+  const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::seconds(30);
+  for (; runs < 5 || !js || !wasm; ++runs) {
+    CHECK(std::chrono::steady_clock::now() < deadline);
+    auto *engine = NewIsolate();
+    {
+      v8::Isolate::Scope entered(engine);
+      v8::HandleScope handles(engine);
+      auto context = v8::Context::New(engine);
+      v8::Context::Scope scope(context);
+      Install(context, "collect", CollectCallback);
+      CHECK_NULL(Internal(engine)->wasm_code_look_up_cache());
+      auto *profiler = v8::CpuProfiler::New(engine);
+      profiler->SetSamplingInterval(100);
+      auto title = v8::String::NewFromUtf8Literal(engine, "isolates");
+      CHECK(profiler->StartProfiling(title, true) ==
+            v8::CpuProfilingStatus::kStarted);
+      Eval(context, kWasm);
+      Eval(context, R"(
+        function profiledKernel(x) {
+          let total = 0;
+          for (let i = 0; i < 2000; ++i) total = (total + i * x) | 0;
+          return total;
+        }
+        const profiled = instantiate(profiledKernel);
+        function drive(milliseconds) {
+          const end = Date.now() + milliseconds;
+          for (let round = 0; Date.now() < end; ++round) {
+            for (let i = 0; i < 50; ++i) profiled(i);
+            if (round % 32 === 0) collect();
+          }
+        }
+        drive(50);
+      )");
+      // Wasm code reports its name to the profiler from a task.
+      while (v8::platform::PumpMessageLoop(platform, engine)) {
+      }
+      Eval(context, "drive(150)");
+      auto *profile = profiler->StopProfiling(title);
+      CHECK_NOT_NULL(profile);
+      samples += profile->GetSamplesCount();
+      FindNodes(profile->GetTopDownRoot(), &js, &wasm);
+      profile->Delete();
+      profiler->Dispose();
+      CHECK_NOT_NULL(Internal(engine)->wasm_code_look_up_cache());
+    }
+    Dispose(engine);
+  }
+  std::printf("Profiled JS and Wasm in %d isolates, %d samples\n", runs,
+              samples);
+}
+} // namespace
+
+int main(int argc, char **argv) {
+  CHECK_EQ(argc, 3);
+  // TestDeepStack turns inlining off for its own functions only.
+  i::v8_flags.freeze_flags_after_init = false;
+  i::v8_flags.compact_on_every_full_gc = true;
+  i::CpuFeatures::Probe(true);
+  CHECK(v8::V8::InitializeICU(argv[1]));
+  v8::V8::InitializeExternalStartupDataFromFile(argv[2]);
+  auto owned_platform = v8::platform::NewDefaultPlatform();
+  platform = owned_platform.get();
+  v8::V8::InitializePlatform(platform);
+  CHECK(v8::V8::Initialize());
+  std::unique_ptr<v8::ArrayBuffer::Allocator> owned_allocator(
+      v8::ArrayBuffer::Allocator::NewDefaultAllocator());
+  allocator = owned_allocator.get();
+  TestSnapshot();
+  TestSharing();
+  // Keep an isolate without Wasm alive next to one with it.
+  auto *plain = NewIsolate();
+  auto *engine = NewIsolate();
+  {
+    v8::Isolate::Scope entered(engine);
+    TestDeepStack(engine);
+    TestWasm(engine);
+  }
+  {
+    v8::Isolate::Scope entered(plain);
+    CheckIsolate(plain, "plain");
+    CHECK_NULL(Internal(plain)->wasm_code_look_up_cache());
+  }
+  Dispose(engine);
+  {
+    v8::Isolate::Scope entered(plain);
+    CheckIsolate(plain, "plain");
+  }
+  Dispose(plain);
+  TestProfiler();
+  v8::V8::Dispose();
+  v8::V8::DisposePlatform();
+}
