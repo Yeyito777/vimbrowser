@@ -50,14 +50,6 @@ void OnClosingAllBrowsers(bool closing);
 base::CallbackListSubscription AddClosingAllBrowsersCallback(
     base::RepeatingCallback<void(bool)> closing_all_browsers_callback);
 
-// Sets the exit type to `ExitType::kClean` for all browser profiles.
-void MarkAsCleanShutdown();
-
-// Returns true if all browsers can be closed without user interaction.
-// This currently checks if there is pending download, or if it needs to
-// handle unload handler.
-bool AreAllBrowsersCloseable();
-
 }  // namespace chrome
 
 #endif  // CHROME_BROWSER_LIFETIME_APPLICATION_LIFETIME_DESKTOP_H_

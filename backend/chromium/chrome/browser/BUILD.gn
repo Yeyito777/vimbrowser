@@ -383,11 +383,6 @@ static_library("browser") {
     "metrics/metrics_reporting_state.h",
     "metrics/shutdown_watcher_helper.cc",
     "metrics/shutdown_watcher_helper.h",
-    "metrics/tab_stats/tab_stats_data_store.cc",
-    "metrics/tab_stats/tab_stats_data_store.h",
-    "metrics/tab_stats/tab_stats_observer.h",
-    "metrics/tab_stats/tab_stats_tracker.cc",
-    "metrics/tab_stats/tab_stats_tracker.h",
     "metrics/thread_watcher_report_hang.cc",
     "metrics/thread_watcher_report_hang.h",
     "net/cert_verifier_service_time_updater.cc",
@@ -1454,10 +1449,6 @@ static_library("browser") {
     "first_run/first_run_internal.h",
     "lifetime/application_lifetime_desktop.cc",
     "lifetime/application_lifetime_desktop.h",
-    "lifetime/browser_close_manager.cc",
-    "lifetime/browser_close_manager.h",
-    "lifetime/restartability_monitor.cc",
-    "lifetime/restartability_monitor.h",
     "media/audio_ducker.h",
     "memory/oom_memory_details.h",
     "metrics/browser_activity_watcher.cc",
@@ -1504,8 +1495,6 @@ static_library("browser") {
                                # //chrome/browser/signin:signin_promo
     "signin/signin_ui_util.cc",
     "signin/signin_ui_util.h",
-    "ssl/ask_before_http_dialog_controller.cc",
-    "ssl/ask_before_http_dialog_controller.h",
     "ssl/ssl_client_auth_observer.cc",
     "ssl/ssl_client_auth_observer.h",
     "storage/storage_notification_service_factory.cc",
@@ -1687,7 +1676,6 @@ static_library("browser") {
 
     # TODO(crbug.com/434882143): Remove this circular dependency when the following files get
     # componentized:
-    # - c/b/lifetime/browser_close_manager.h
     # - c/b/command_observer.h
     "//chrome/browser/ui/views/toolbar",
 

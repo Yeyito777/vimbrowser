@@ -83,10 +83,6 @@ class ChromeSigninClient : public SigninClient {
   void SetURLLoaderFactoryForTest(
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory);
 
- protected:
-  virtual void ShowUserManager(const base::FilePath& profile_path);
-  virtual void LockForceSigninProfile(const base::FilePath& profile_path);
-
  private:
   // Returns what kind of signout is possible given the optional
   // `signout_source`. If `signout_source` is provided, it will be check against
@@ -95,11 +91,7 @@ class ChromeSigninClient : public SigninClient {
   SigninClient::SignoutDecision GetSignoutDecision(
       const std::optional<signin_metrics::ProfileSignout> signout_source) const;
   void VerifySyncToken();
-  void OnCloseBrowsersSuccess(
-      const signin_metrics::ProfileSignout signout_source_metric,
-      bool should_sign_out,
-      const base::FilePath& profile_path);
-  void OnCloseBrowsersAborted(const base::FilePath& profile_path);
+  void LockForceSigninProfile();
 
   void RecordOpenTabCount(signin_metrics::AccessPoint access_point,
                           signin::ConsentLevel consent_level);
@@ -110,8 +102,6 @@ class ChromeSigninClient : public SigninClient {
 
   // Stored callback from PreSignOut();
   base::OnceCallback<void(SignoutDecision)> on_signout_decision_reached_;
-
-  bool should_display_user_manager_ = true;
 
   scoped_refptr<network::SharedURLLoaderFactory>
       url_loader_factory_for_testing_;

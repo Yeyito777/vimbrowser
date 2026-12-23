@@ -13,7 +13,6 @@
 #include "chrome/common/buildflags.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
 
-class AskBeforeHttpDialogController;
 class BookmarkPageActionController;
 class CollaborationMessagingPageActionController;
 class CookieControlsPageActionController;
@@ -131,10 +130,6 @@ class TabFeatures {
   }
 
   TabCreationMetricsController* tab_creation_metrics_controller() {
-    return nullptr;
-  }
-
-  AskBeforeHttpDialogController* ask_before_http_dialog_controller() {
     return nullptr;
   }
 

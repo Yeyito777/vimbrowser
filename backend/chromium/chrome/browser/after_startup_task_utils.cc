@@ -13,7 +13,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "chrome/browser/ui/browser_finder.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/performance_manager/public/graph/page_node.h"
 #include "components/performance_manager/public/performance_manager.h"
@@ -101,10 +100,8 @@ void SetBrowserStartupIsComplete() {
   if (IsBrowserStartupComplete())
     return;
 
-  size_t browser_count = 0;
-  browser_count = chrome::GetTotalBrowserCount();
-  TRACE_EVENT_INSTANT1("startup", "Startup.StartupComplete",
-                       TRACE_EVENT_SCOPE_GLOBAL, "BrowserCount", browser_count);
+  TRACE_EVENT_INSTANT0("startup", "Startup.StartupComplete",
+                       TRACE_EVENT_SCOPE_GLOBAL);
   GetStartupCompleteFlag().Set();
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
     BUILDFLAG(IS_CHROMEOS)

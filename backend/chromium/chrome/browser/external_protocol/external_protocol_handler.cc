@@ -38,12 +38,7 @@
 #include "url/gurl.h"
 #include "url/origin.h"
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-#endif
 
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/url_formatter/elide_url.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 
@@ -175,24 +170,6 @@ void LaunchUrlWithoutSecurityCheckWithDelegate(
 
   platform_util::OpenExternal(
       url);
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // If the protocol navigation occurs in a new tab, close it.
-  // Avoid calling CloseContents if the tab is not in this browser's tab strip
-  // model; this can happen if the protocol was initiated by something
-  // internal to Chrome.
-  Browser* browser = chrome::FindBrowserWithTab(web_contents);
-  if (browser && web_contents->GetController().IsInitialNavigation() &&
-      browser->tab_strip_model()->count() > 1 &&
-      browser->tab_strip_model()->GetIndexOfWebContents(web_contents) !=
-          TabStripModel::kNoTab) {
-    // Defer destruction of `WebContents` to avoid synchronously destroying
-    // NavigationURLLoader(Impl) here. See https://issues.chromium.org/361600654
-    content::GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE, base::BindOnce(&content::WebContents::Close,
-                                  web_contents->GetWeakPtr()));
-  }
-#endif
 }
 
 // When we are about to launch a URL with the default OS level application, we
@@ -247,8 +224,7 @@ void OnDefaultSchemeClientWorkerFinished(
                  << ", initiating_origin="
                  << url_formatter::FormatOriginForSecurityDisplay(
                         initiating_origin.value_or(url::Origin()))
-                 << ", web_contents?" << !!web_contents << ", browser?"
-                 << (web_contents && chrome::FindBrowserWithTab(web_contents));
+                 << ", web_contents?" << !!web_contents;
       base::debug::DumpWithoutCrashing();
       return;
     }

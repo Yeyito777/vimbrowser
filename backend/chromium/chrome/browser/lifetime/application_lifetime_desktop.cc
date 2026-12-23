@@ -16,19 +16,12 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browser_process_platform_part.h"
-#include "chrome/browser/download/download_core_service.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
-#include "chrome/browser/lifetime/browser_close_manager.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/lifetime/termination_notification.h"
 #include "chrome/browser/metrics/shutdown_watcher_helper.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/sessions/exit_type_service.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
@@ -38,12 +31,6 @@
 #include "content/public/browser/browser_thread.h"
 
 #include "chrome/browser/ui/profiles/profile_picker.h"
-
-
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-#include "chrome/browser/sessions/session_data_service.h"
-#include "chrome/browser/sessions/session_data_service_factory.h"
-#endif  // BUILDFLAG(ENABLE_SESSION_SERVICE)
 
 namespace chrome {
 
@@ -59,21 +46,6 @@ using IgnoreUnloadHandlers =
     base::StrongAlias<class IgnoreUnloadHandlersTag, bool>;
 
 void AttemptRestartInternal(IgnoreUnloadHandlers ignore_unload_handlers) {
-  // TODO(beng): Can this use ProfileManager::GetLoadedProfiles instead?
-  // TODO(crbug.com/40180622): Unset SaveSessionState if the restart fails.
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [](BrowserWindowInterface* browser) {
-        browser->GetProfile()->SaveSessionState();
-#if BUILDFLAG(ENABLE_SESSION_SERVICE)
-        if (auto* session_data_service =
-                SessionDataServiceFactory::GetForProfile(
-                    browser->GetProfile())) {
-          session_data_service->SetForceKeepSessionState();
-        }
-#endif  // BUILDFLAG(ENABLE_SESSION_SERVICE)
-        return true;
-      });
-
   PrefService* pref_service = g_browser_process->local_state();
   pref_service->SetBoolean(prefs::kWasRestarted, true);
   KeepAliveRegistry::GetInstance()->SetRestarting();
@@ -119,9 +91,14 @@ void CloseAllBrowsers() {
     return;
   }
 
-  scoped_refptr<BrowserCloseManager> browser_close_manager =
-      new BrowserCloseManager;
-  browser_close_manager->StartClosingBrowsers();
+  // Something else keeps the process alive, so only drop per-session state. The
+  // shell closes its own windows.
+  if (browser_shutdown::ShouldIgnoreUnloadHandlers()) {
+    browser_shutdown::SetTryingToQuit(true);
+  }
+#if BUILDFLAG(ENABLE_SESSION_SERVICE)
+  ProfileManager::StartSessionDataCleanup();
+#endif
 }
 
 void AttemptRestart() {
@@ -221,43 +198,6 @@ base::CallbackListSubscription AddClosingAllBrowsersCallback(
     base::RepeatingCallback<void(bool)> closing_all_browsers_callback) {
   return GetClosingAllBrowsersCallbackList().Add(
       std::move(closing_all_browsers_callback));
-}
-
-void MarkAsCleanShutdown() {
-
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [&](BrowserWindowInterface* browser) {
-        Profile* const profile = browser->GetProfile();
-        if (ExitTypeService* exit_type_service =
-                ExitTypeService::GetInstanceForProfile(profile)) {
-          exit_type_service->SetCurrentSessionExitType(ExitType::kClean);
-
-        }
-        return true;
-      });
-}
-
-bool AreAllBrowsersCloseable() {
-  if (GlobalBrowserCollection::GetInstance()->IsEmpty()) {
-    return true;
-  }
-
-  // If there are any downloads active, all browsers are not closeable.
-  // However, this does not block for malicious downloads.
-  if (DownloadCoreService::BlockingShutdownCountAllProfiles() > 0) {
-    return false;
-  }
-
-  // Check TabsNeedBeforeUnloadFired().
-  bool all_closeable = true;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [&all_closeable](BrowserWindowInterface* bwi) {
-        if (bwi->GetBrowserForMigrationOnly()->TabsNeedBeforeUnloadFired()) {
-          all_closeable = false;
-        }
-        return all_closeable;
-      });
-  return all_closeable;
 }
 
 }  // namespace chrome

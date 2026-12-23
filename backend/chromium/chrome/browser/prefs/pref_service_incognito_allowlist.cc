@@ -47,12 +47,6 @@ const char* const kPersistentPrefNames[] = {
     prefs::kDevToolsTCPDiscoveryConfig,
 
 
-    // Tab stats metrics are aggregated between regular and incognio mode.
-    prefs::kTabStatsTotalTabCountMax,
-    prefs::kTabStatsMaxTabsPerWindow,
-    prefs::kTabStatsWindowCountMax,
-    prefs::kTabStatsDailySample,
-
 #if BUILDFLAG(IS_MAC)
     prefs::kShowFullscreenToolbar,
 #endif

@@ -24,7 +24,6 @@
 
 class GaiaId;
 class Profile;
-class Browser;
 
 namespace signin {
 class IdentityManager;
@@ -33,7 +32,6 @@ class IdentityManager;
 namespace signin_util {
 
 DECLARE_ELEMENT_IDENTIFIER_VALUE(kSigninErrorDialogId);
-DECLARE_ELEMENT_IDENTIFIER_VALUE(kSigninErrorDialogOkButtonId);
 
 enum class ProfileSeparationPolicyState {
   kEnforcedByExistingProfile,
@@ -160,13 +158,6 @@ SignedInState GetSignedInState(const signin::IdentityManager* identity_manager);
 
 // Returns a string representation of `SignedInState`.
 std::string SignedInStateToString(SignedInState state);
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-// Show a simple error message with an "OK" button to the user, displaying
-// `error_message_id`.
-void ShowErrorDialogWithMessage(Browser* browser, int error_message_id);
-
-#endif  // BUILDFLAG(IS_LINUX) ||  BUILDFLAG(IS_MAC) ||  BUILDFLAG(IS_WIN)
 
 // Returns the list of sites that register Device Bound Sessions that
 // are of interest to signin code.

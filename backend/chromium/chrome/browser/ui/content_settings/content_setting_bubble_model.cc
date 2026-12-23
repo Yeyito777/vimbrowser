@@ -557,7 +557,6 @@ void ContentSettingRPHBubbleModel::CommitChanges() {
   // then we remove it.
   PageSpecificContentSettingsDelegate::FromWebContents(web_contents())
       ->ClearPendingProtocolHandler();
-  content_settings::UpdateLocationBarUiForWebContents(web_contents());
 }
 
 void ContentSettingRPHBubbleModel::RegisterProtocolHandler() {
