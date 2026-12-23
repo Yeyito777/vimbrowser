@@ -762,17 +762,18 @@ bool ContainsCaseInsensitive(const std::string &value,
   return ToLowerAscii(value).find(ToLowerAscii(needle)) != std::string::npos;
 }
 
-std::string Ellipsize(std::string value, size_t max_size) {
+std::string Ellipsize(std::string_view value, size_t max_size) {
   if (value.size() <= max_size) {
-    return value;
+    return std::string(value);
   }
   if (max_size <= 3) {
-    value.resize(max_size);
-    return value;
+    return std::string(value.substr(0, max_size));
   }
-  value.resize(max_size - 3);
-  value += "...";
-  return value;
+  std::string result;
+  result.reserve(max_size);
+  result += value.substr(0, max_size - 3);
+  result += "...";
+  return result;
 }
 
 bool IsWhitespaceOnly(const std::string &value) {

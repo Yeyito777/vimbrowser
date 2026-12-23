@@ -210,7 +210,7 @@ bool StartsWithCaseInsensitive(const std::string &value,
                                const std::string &prefix);
 bool ContainsCaseInsensitive(const std::string &value,
                              const std::string &needle);
-std::string Ellipsize(std::string value, size_t max_size);
+std::string Ellipsize(std::string_view value, size_t max_size);
 bool IsWhitespaceOnly(const std::string &value);
 bool IsOpenTabArg(const std::string &value);
 bool ArgsContainOpenTabArg(const std::string &value);

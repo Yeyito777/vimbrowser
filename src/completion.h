@@ -1,10 +1,10 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -30,25 +30,27 @@ inline bool EqualFolded(std::string_view a, std::string_view b) {
                     });
 }
 
+// Folds through the same tolower() as EqualFolded, so equal text always hashes
+// equal. The table makes long URLs cheap; build one per search.
 struct FoldedHash {
-  // Setting the ASCII case bit gives both cases of a letter one hash. Other
-  // bytes it merges are told apart by EqualFolded.
+  FoldedHash() {
+    for (size_t i = 0; i < lower.size(); ++i) {
+      lower[i] = static_cast<unsigned char>(std::tolower(static_cast<int>(i)));
+    }
+  }
   size_t operator()(std::string_view text) const {
     uint64_t hash = text.size();
-    const auto mix = [&hash](uint64_t word) {
-      hash = (hash ^ (word | 0x2020202020202020)) * 0x9E3779B97F4A7C15;
+    for (size_t i = 0; i < text.size();) {
+      uint64_t word = 0;
+      do {
+        word = word << 8 | lower[static_cast<unsigned char>(text[i])];
+      } while (++i % 8 != 0 && i < text.size());
+      hash = (hash ^ word) * 0x9E3779B97F4A7C15;
       hash ^= hash >> 32;
-    };
-    uint64_t word = 0;
-    for (; text.size() >= sizeof(word); text.remove_prefix(sizeof(word))) {
-      std::memcpy(&word, text.data(), sizeof(word));
-      mix(word);
     }
-    word = 0;
-    std::memcpy(&word, text.data(), text.size());
-    mix(word);
     return static_cast<size_t>(hash);
   }
+  std::array<unsigned char, 256> lower;
 };
 
 inline bool EraseHistory(std::vector<std::string>& entries,

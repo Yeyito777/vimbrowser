@@ -1,6 +1,7 @@
 #include "completion.h"
 
 #include <cassert>
+#include <clocale>
 #include <random>
 
 namespace {
@@ -80,9 +81,25 @@ void TestRandomHistories() {
   }
 }
 
+// Entries that compare equal must hash equal under any one-byte case mapping.
+void TestByteFolding() {
+  for (const char* locale : {"C", "en_US.ISO-8859-1", "ru_RU.CP1251"}) {
+    if (!std::setlocale(LC_CTYPE, locale)) continue;
+    const FoldedHash hash;
+    for (int i = 0; i < 256 * 256; ++i) {
+      const std::string a = "x" + std::string(1, static_cast<char>(i));
+      const std::string b = "X" + std::string(1, static_cast<char>(i >> 8));
+      assert(EqualFolded(a, b) == (Fold(a) == Fold(b)));
+      assert(!EqualFolded(a, b) || hash(a) == hash(b));
+    }
+  }
+  std::setlocale(LC_CTYPE, "C");
+}
+
 }  // namespace
 
 int main() {
   TestRules();
+  TestByteFolding();
   TestRandomHistories();
 }

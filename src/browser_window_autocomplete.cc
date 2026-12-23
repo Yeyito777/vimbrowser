@@ -114,7 +114,7 @@ void BrowserWindow::AppendTabFocusMatches(
       description += DisplayUrl(tab.url);
     }
 
-    matches.push_back({number, Ellipsize(std::move(description),
+    matches.push_back({number, Ellipsize(description,
                                          kTabFocusCompletionDescriptionMax)});
   }
 }
