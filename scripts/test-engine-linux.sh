@@ -67,14 +67,17 @@ shell_test sidebar --samples 5
 shell_test sidebar --samples 1 --scale 1.25
 if [[ -n ${VIMBROWSER_CLI:-} ]]; then
   run python3 tests/upload_file_e2e.py --xvfb --binary "$binary" --cli "$VIMBROWSER_CLI"
-  private_display env VIMBROWSER_E2E_NESTED_X11=1 python3 tests/pointer_input_e2e.py \
-    --binary "$binary" --cli "$VIMBROWSER_CLI"
+  for case_name in pointer_input fedcm_chooser; do
+    private_display env VIMBROWSER_E2E_NESTED_X11=1 python3 "tests/${case_name}_e2e.py" \
+      --binary "$binary" --cli "$VIMBROWSER_CLI"
+  done
 else
-  echo "Skipping upload and pointer tests. Set VIMBROWSER_CLI to the vimbrowser-cli executable."
+  echo "Skipping upload, pointer and FedCM tests. Set VIMBROWSER_CLI to the vimbrowser-cli executable."
 fi
 shell_test loader --restart-network
 shell_test network --wrap
-for name in session frame_rate popup audio lifecycle workload style_sharing; do
+shell_test storage_locks --require-bfcache
+for name in session frame_rate popup popup_race audio lifecycle workload style_sharing media rtc; do
   shell_test "$name"
 done
 shell_test eval --limit
@@ -102,6 +105,9 @@ done
 if (( backend )); then
   out=backend/chromium/out/${CHROMIUM_BUILD_DIR:-Release_GN_x64}
   run python3 tests/engine_link_test.py
+  run python3 scripts/check-blink-bindings.py
+  run python3 scripts/test-pdf-loader.py
+  run python3 scripts/test-update-pipeline.py
   run python3 scripts/test-engine-blink.py --out "$(realpath "$out")" --generated
   for mode in "" --roots --maglev-jobs --isolates; do
     run python3 scripts/test-engine-v8-snapshots.py "$out" ${mode:+"$mode"}
