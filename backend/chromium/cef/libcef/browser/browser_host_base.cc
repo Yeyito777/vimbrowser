@@ -29,6 +29,8 @@
 #include "components/zoom/page_zoom.h"
 #include "components/zoom/zoom_controller.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
+#include "content/browser/web_contents/web_contents_impl.h"
+#include "content/browser/worker_host/dedicated_worker_hosts_for_document.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/download_request_utils.h"
@@ -1751,6 +1753,29 @@ content::BrowserContext* CefBrowserHostBase::GetBrowserContext() const {
     return web_contents->GetBrowserContext();
   }
   return nullptr;
+}
+
+void CefBrowserHostBase::SetRequestPolicy(RequestPolicy policy) {
+  CEF_REQUIRE_UIT();
+  if (policy == request_policy()) {
+    return;
+  }
+  request_policy_.store(policy, std::memory_order_release);
+
+  auto* web_contents = static_cast<content::WebContentsImpl*>(GetWebContents());
+  if (!web_contents) {
+    return;
+  }
+  // Include frames whose commit is still on its way to the renderer. They
+  // already have factories made for the old policy.
+  web_contents->ForEachRenderFrameHostImplIncludingSpeculative(
+      [](content::RenderFrameHostImpl* frame) {
+        frame->UpdateSubresourceLoaderFactories();
+        if (auto* workers = content::DedicatedWorkerHostsForDocument::
+                GetForCurrentDocument(frame)) {
+          workers->UpdateSubresourceLoaderFactories();
+        }
+      });
 }
 
 CefMediaStreamRegistrar* CefBrowserHostBase::GetMediaStreamRegistrar() {

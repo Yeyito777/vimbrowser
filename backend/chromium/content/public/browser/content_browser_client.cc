@@ -237,6 +237,10 @@ void ContentBrowserClient::OverrideURLLoaderFactoryParams(
     bool is_for_service_worker,
     network::mojom::URLLoaderFactoryParams* factory_params) {}
 
+bool ContentBrowserClient::ShouldBlockTrackers(RenderFrameHost* frame) {
+  return false;
+}
+
 void ContentBrowserClient::GetAdditionalViewSourceSchemes(
     std::vector<std::string>* additional_schemes) {
   GetAdditionalWebUISchemes(additional_schemes);

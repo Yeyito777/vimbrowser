@@ -551,6 +551,11 @@ class CONTENT_EXPORT ContentBrowserClient {
       bool is_for_service_worker,
       network::mojom::URLLoaderFactoryParams* factory_params);
 
+  // Whether the network service should abort tracker requests made by `frame`
+  // and its dedicated workers. Read whenever their URLLoaderFactories are
+  // created.
+  virtual bool ShouldBlockTrackers(RenderFrameHost* frame);
+
   // Returns a list of additional WebUI schemes, if any.  These additional
   // schemes act as aliases to the chrome: scheme.  The additional schemes may
   // or may not serve specific WebUI pages depending on the particular
