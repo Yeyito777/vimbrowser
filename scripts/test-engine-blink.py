@@ -242,7 +242,11 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
         url = f"http://127.0.0.1:{server.server_port}/"
         env = dict(os.environ, VIMBROWSER_PROFILE_DIR=root, VIMBROWSER_IPC=root + "/ipc",
                    VIMBROWSER_STATE_PATH=root + "/state")
-        gl = ["--use-gl=angle", "--use-angle=swiftshader"] if software_gl else []
+        # A hardware decoder can still be selected on a machine running Xvfb.
+        # SwiftShader cannot import its native buffers. Keep the software
+        # fixture self-contained and leave normal driver selection unchanged.
+        gl = ["--use-gl=angle", "--use-angle=swiftshader",
+              "--disable-accelerated-video-decode"] if software_gl else []
         with subprocess.Popen([binary, *gl, f"--profile-dir={root}", url], cwd=binary.parent,
                               env=env, start_new_session=True) as browser:
             try:
@@ -278,7 +282,7 @@ if __name__ == "__main__":
     parser.add_argument("--decode-history", action="store_true",
                         help="verify sustained playback updates the disposable profile's decode history")
     parser.add_argument("--software-gl", action="store_true",
-                        help="require WebGL with bundled SwiftShader on a disposable Xvfb display")
+                        help="require WebGL with bundled SwiftShader and decode video in software")
     args = parser.parse_args()
     if not (args.out or args.browser):
         parser.error("specify --out and/or --browser")
