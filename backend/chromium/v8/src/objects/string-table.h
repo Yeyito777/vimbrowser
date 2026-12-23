@@ -5,6 +5,9 @@
 #ifndef V8_OBJECTS_STRING_TABLE_H_
 #define V8_OBJECTS_STRING_TABLE_H_
 
+#include <memory>
+
+#include "src/base/vector.h"
 #include "src/common/assert-scope.h"
 #include "src/objects/string.h"
 #include "src/roots/roots.h"
@@ -43,6 +46,43 @@ class StringTableKey {
 
 class SeqOneByteString;
 
+// The internalized strings of a read-only heap, shared by all isolates of the
+// IsolateGroup that owns that heap. Groups never share a table, as entries are
+// compressed relative to the cage of their group. The strings are immortal,
+// immovable and have a fixed hash, so the table is immutable once constructed
+// and can be read from any thread without synchronization or GC cooperation.
+class ReadOnlyStringTable final {
+ public:
+  // Picks the read-only strings out of {strings}. Any other string has to be
+  // tracked by the StringTable of its isolate.
+  explicit ReadOnlyStringTable(
+      const base::Vector<DirectHandle<InternalizedString>>& strings);
+  ReadOnlyStringTable(const ReadOnlyStringTable&) = delete;
+  ReadOnlyStringTable& operator=(const ReadOnlyStringTable&) = delete;
+
+  // Returns the string matching {key}, or a null value.
+  template <typename StringTableKey, typename IsolateT>
+  Tagged<InternalizedString> Find(IsolateT* isolate, StringTableKey* key) const;
+
+  bool Contains(PtrComprCageBase cage_base,
+                Tagged<InternalizedString> string) const;
+
+ private:
+  // Keeping the hash next to the string means that a probe only touches the
+  // string itself if it is almost certainly the right one.
+  struct Entry {
+    uint32_t hash;
+    Tagged_t string;
+  };
+  // Smi zero, which is never a string.
+  static constexpr Tagged_t kEmpty = 0;
+
+  static Tagged<Object> Load(PtrComprCageBase cage_base, const Entry& entry);
+
+  uint32_t mask_;
+  std::unique_ptr<Entry[]> entries_;
+};
+
 // StringTable, for internalizing strings. The Lookup methods are designed to be
 // thread-safe, in combination with GC safepoints.
 //
@@ -56,6 +96,8 @@ class V8_EXPORT_PRIVATE StringTable {
   explicit StringTable(Isolate* isolate);
   ~StringTable();
 
+  // These, and the iteration functions below, do not cover the strings shared
+  // through the ReadOnlyStringTable.
   int Capacity() const;
   int NumberOfElements() const;
 
@@ -103,6 +145,11 @@ class V8_EXPORT_PRIVATE StringTable {
 
   Data* EnsureCapacity(PtrComprCageBase cage_base, int additional_elements);
 
+  // Strings found here are not part of `data_`. Set at most once, before the
+  // isolate can run any code, and owned by the ReadOnlyArtifacts. Isolates that
+  // will be serialized have none, because all of their strings have to be
+  // enumerable through this table.
+  const ReadOnlyStringTable* read_only_table_ = nullptr;
   std::atomic<Data*> data_;
   // Write mutex is mutable so that readers of concurrently mutated values (e.g.
   // NumberOfElements) are allowed to lock it while staying const.

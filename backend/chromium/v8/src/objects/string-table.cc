@@ -13,6 +13,7 @@
 #include "src/common/ptr-compr-inl.h"
 #include "src/execution/isolate-utils-inl.h"
 #include "src/heap/heap-layout-inl.h"
+#include "src/heap/read-only-spaces.h"
 #include "src/heap/safepoint.h"
 #include "src/objects/internal-index.h"
 #include "src/objects/object-list-macros.h"
@@ -28,6 +29,67 @@
 
 namespace v8 {
 namespace internal {
+
+ReadOnlyStringTable::ReadOnlyStringTable(
+    const base::Vector<DirectHandle<InternalizedString>>& strings) {
+  uint32_t count = 0;
+  for (const DirectHandle<InternalizedString>& string : strings) {
+    if (HeapLayout::InReadOnlySpace(*string)) count++;
+  }
+  // At least a third of the entries stay empty, which also terminates probing.
+  const uint32_t capacity =
+      base::bits::RoundUpToPowerOfTwo32(std::max(count + count / 2, 1u) + 1);
+  mask_ = capacity - 1;
+  // Value-initialized, i.e. all entries are kEmpty.
+  entries_ = std::make_unique<Entry[]>(capacity);
+  for (const DirectHandle<InternalizedString>& string : strings) {
+    if (!HeapLayout::InReadOnlySpace(*string)) continue;
+    const uint32_t hash = string->hash();
+    uint32_t index = hash & mask_;
+    for (uint32_t step = 1; entries_[index].string != kEmpty; ++step) {
+      index = (index + step) & mask_;
+    }
+    entries_[index].hash = hash;
+    OffHeapObjectSlot(&entries_[index].string).store(*string);
+  }
+}
+
+// static
+Tagged<Object> ReadOnlyStringTable::Load(PtrComprCageBase cage_base,
+                                         const Entry& entry) {
+  return OffHeapObjectSlot(&entry.string).load(cage_base);
+}
+
+template <typename StringTableKey, typename IsolateT>
+Tagged<InternalizedString> ReadOnlyStringTable::Find(
+    IsolateT* isolate, StringTableKey* key) const {
+  const uint32_t hash = key->hash();
+  uint32_t index = hash & mask_;
+  for (uint32_t step = 1;; ++step) {
+    const Entry& entry = entries_[index];
+    if (entry.string == kEmpty) return {};
+    if (entry.hash == hash) {
+      Tagged<InternalizedString> string =
+          Cast<InternalizedString>(Load(isolate, entry));
+      if (string->length() == key->length() && key->IsMatch(isolate, string)) {
+        return string;
+      }
+    }
+    index = (index + step) & mask_;
+  }
+}
+
+bool ReadOnlyStringTable::Contains(PtrComprCageBase cage_base,
+                                   Tagged<InternalizedString> string) const {
+  const uint32_t hash = string->hash();
+  uint32_t index = hash & mask_;
+  for (uint32_t step = 1;; ++step) {
+    const Entry& entry = entries_[index];
+    if (entry.string == kEmpty) return false;
+    if (entry.hash == hash && Load(cage_base, entry) == string) return true;
+    index = (index + step) & mask_;
+  }
+}
 
 class StringTable::OffHeapStringHashSet
     : public OffHeapHashTableBase<OffHeapStringHashSet> {
@@ -443,6 +505,12 @@ DirectHandle<InternalizedString> StringTable::LookupKey(IsolateT* isolate,
   // allocation if another write also did an allocation. This assumes that
   // writes are rarer than reads.
 
+  // The read-only strings never change, so a miss here is final.
+  if (read_only_table_) {
+    Tagged<InternalizedString> string = read_only_table_->Find(isolate, key);
+    if (!string.is_null()) return direct_handle(string, isolate);
+  }
+
   // Load the current string table data, in case another thread updates the
   // data while we're reading.
   Data* const current_data = data_.load(std::memory_order_acquire);
@@ -638,19 +706,24 @@ Address StringTable::Data::TryStringToIndexOrLookupExisting(
     return Smi::FromInt(ResultSentinel::kUnsupported).ptr();
   }
 
-  Data* string_table_data =
-      isolate->string_table()->data_.load(std::memory_order_acquire);
-
-  InternalIndex entry =
-      string_table_data->table().FindEntry(isolate, &key, key.hash());
-  if (entry.is_not_found()) {
-    // A string that's not an array index, and not in the string table,
-    // cannot have been used as a property name before.
-    return Smi::FromInt(ResultSentinel::kNotFound).ptr();
+  StringTable* string_table = isolate->string_table();
+  Tagged<InternalizedString> internalized;
+  if (string_table->read_only_table_) {
+    internalized = string_table->read_only_table_->Find(isolate, &key);
   }
-
-  Tagged<InternalizedString> internalized = Cast<InternalizedString>(
-      string_table_data->table().GetKey(isolate, entry));
+  if (internalized.is_null()) {
+    Data* string_table_data =
+        string_table->data_.load(std::memory_order_acquire);
+    InternalIndex entry =
+        string_table_data->table().FindEntry(isolate, &key, key.hash());
+    if (entry.is_not_found()) {
+      // A string that's not an array index, and not in the string table,
+      // cannot have been used as a property name before.
+      return Smi::FromInt(ResultSentinel::kNotFound).ptr();
+    }
+    internalized = Cast<InternalizedString>(
+        string_table_data->table().GetKey(isolate, entry));
+  }
   // string can be internalized here, if another thread internalized it.
   // If we found and entry in the string table and string is not internalized,
   // there is no way that it can transition to internalized later on. So a last
@@ -709,14 +782,36 @@ void StringTable::InsertForIsolateDeserialization(
     Isolate* isolate,
     const base::Vector<DirectHandle<InternalizedString>>& strings) {
   DCHECK_EQ(NumberOfElements(), 0);
+  DCHECK_NULL(read_only_table_);
 
-  const int length = static_cast<int>(strings.size());
+  // The strings of the read-only heap are the same for all isolates. Only the
+  // first one has to index them. Everything else goes into the own table.
+  DirectHandleVector<InternalizedString> own_strings(isolate);
+  base::Vector<const DirectHandle<InternalizedString>> to_insert = strings;
+  if (!isolate->serializer_enabled()) {
+    IsolateGroup* group = isolate->isolate_group();
+    {
+      base::MutexGuard group_guard(group->mutex());
+      read_only_table_ =
+          group->read_only_artifacts()->EnsureStringTable(isolate, strings);
+    }
+    for (const DirectHandle<InternalizedString>& s : strings) {
+      if (HeapLayout::InReadOnlySpace(*s) &&
+          read_only_table_->Contains(isolate, *s)) {
+        continue;
+      }
+      own_strings.push_back(s);
+    }
+    to_insert = base::VectorOf(own_strings.data(), own_strings.size());
+  }
+
+  const int length = static_cast<int>(to_insert.size());
   {
     base::MutexGuard table_write_guard(&write_mutex_);
 
     Data* const data = EnsureCapacity(isolate, length);
 
-    for (const DirectHandle<InternalizedString>& s : strings) {
+    for (const DirectHandle<InternalizedString>& s : to_insert) {
       StringTableInsertionKey key(
           isolate, s, DeserializingUserCodeOption::kNotDeserializingUserCode);
       InternalIndex entry =
