@@ -200,9 +200,6 @@ BASE_FEATURE(kVizWithIoMessagePump, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kVizNullHypothesis, base::FEATURE_DISABLED_BY_DEFAULT);
 
 
-BASE_FEATURE(kNoCompositorFrameAcks, base::FEATURE_DISABLED_BY_DEFAULT);
-const base::FeatureParam<int> kNumberPendingFramesUntilThrottle{
-    &kNoCompositorFrameAcks, "pending_frames", 1};
 
 // Enables prioritization of the BeginFrame InputClient (like
 // FlingSchedulerAndroid) so it can dispatch events before the renderer

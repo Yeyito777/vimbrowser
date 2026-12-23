@@ -85,32 +85,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
     // If |true|, presentation feedback will be used on every begin frame to
     // update the vsync parameters of the |synthetic_begin_frame_source|.
     bool use_begin_frame_presentation_feedback = false;
-
-    // If `true`, SetNeedsBeginFrame(true) IPCs are omitted. Instead, the client
-    // relies on unsolicited compositor frame submission to notify the server
-    // side to start sending BeginFrame requests.
-    //
-    // Note: SetNeedsBeginFrame(false) IPCs are sent regardless what value
-    // `auto_needs_begin_frame` is.
-    bool auto_needs_begin_frame = false;
-
-    // If true, the client will not receive DidReceiveCompositorFrameAck() and
-    // should not wait for it before submitting another CompositorFrame.
-    bool no_compositor_frame_acks = false;
-
-    // If true, when `OnNeedsBeginFrames` is called a `ManualSourceId` will be
-    // used to generate the first `OnBeginFrame`. Rather than waiting for
-    // feedback from the `CompositorFrameSink`. To be used with
-    // `auto_needs_begin_frame`.
-    bool manual_begin_frame = false;
-
-    // If it has value(n), internal begin frame source will be used when n
-    // consecutive "did not produce frame" are observed. It will stop using
-    // internal begin frame source when there's a submitted compositor frame.
-    // This should be mutually exclusive from synthetic_begin_frame_source.
-    // And `auto_needs_begin_frame` will be true if this is set.
-    std::optional<int>
-        num_did_not_produce_frame_before_internal_begin_frame_source;
   };
 
   AsyncLayerTreeFrameSink(
@@ -134,7 +108,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
     return last_submitted_size_in_pixels_;
   }
 
-  bool auto_needs_begin_frame() const { return auto_needs_begin_frame_; }
   bool needs_begin_frames() const { return needs_begin_frames_; }
 
   // LayerTreeFrameSink implementation.
@@ -149,13 +122,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
   const viz::HitTestRegionList& get_last_hit_test_data_for_testing() const {
     return last_hit_test_data_;
   }
-
-  bool use_internal_begin_frame_source_for_testing() const {
-    return use_internal_begin_frame_source_;
-  }
-
-  void SetTimeSourceOfInternalBeginFrameForTesting(
-      std::unique_ptr<viz::DelayBasedTimeSource> source);
 
  private:
   friend class AsyncLayerTreeFrameSinkSimpleTest;
@@ -181,12 +147,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
 
   void OnMojoConnectionError(uint32_t custom_reason,
                              const std::string& description);
-
-  void UpdateNeedsBeginFramesInternal(bool needs_begin_frames);
-
-  void UpdateInternalBeginFrameSource(bool use_internal_source);
-
-  void SendManualBeginFrame();
 
   const bool use_direct_client_receiver_;
   bool begin_frames_paused_ = false;
@@ -216,15 +176,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
   THREAD_CHECKER(thread_checker_);
   const bool wants_animate_only_begin_frames_;
 
-  // Please see comment of `InitParams::auto_needs_begin_frame`.
-  const bool auto_needs_begin_frame_;
-
-  // Please see comment of `InitParams::no_compositor_frame_acks`.
-  const bool no_compositor_frame_acks_;
-
-  // Please see comment of `InitParams::manual_begin_frame`.
-  const bool manual_begin_frame_;
-
   viz::HitTestRegionList last_hit_test_data_;
 
   viz::LocalSurfaceId last_submitted_local_surface_id_;
@@ -233,16 +184,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
 
   bool use_begin_frame_presentation_feedback_ = false;
   viz::FrameTimingDetailsMap timing_details_;
-
-  // Use internal delay based begin frame source when there're many undrawn
-  // frames recently.
-  std::optional<int>
-      num_did_not_produce_frame_before_internal_begin_frame_source_;
-  uint64_t num_did_not_produce_frame_since_last_submit_ = 0;
-  bool use_internal_begin_frame_source_ = false;
-  std::unique_ptr<viz::DelayBasedBeginFrameSource> internal_begin_frame_source_;
-
-  uint64_t manual_sequence_number_ = 0;
 
   base::WeakPtrFactory<AsyncLayerTreeFrameSink> weak_factory_{this};
 };

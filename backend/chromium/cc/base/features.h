@@ -190,14 +190,6 @@ CC_BASE_EXPORT extern const base::FeatureParam<int>
 // tasks.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kFastPathNoRaster);
 
-// When enabled, internal begin frame source will be used in cc to reduce IPC
-// between cc and viz when there were many "did not produce frame" recently,
-// and SetAutoNeedsBeginFrame will be called on CompositorFrameSink.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(
-    kInternalBeginFrameSourceOnManyDidNotProduceFrame);
-CC_BASE_EXPORT extern const base::FeatureParam<int>
-    kNumDidNotProduceFrameBeforeInternalBeginFrameSource;
-
 // When enabled, the LayerTreeHost will expect to use layer lists instead of
 // layer trees by default; the caller can explicitly opt into enabled or
 // disabled if need be to override this.
@@ -280,10 +272,6 @@ CC_BASE_EXPORT extern const char kEmitForDamagingScrolls[];
 // instead.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(
     kOrderScrollJankV4EventMetricsByArrivedInRendererCompositor);
-
-// When enabled, AsyncLayerTreeFrameSink will generate its own BeginFrameArgs
-// when auto_needs_begin_frame_ is enabled.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kManualBeginFrame);
 
 // When enabled, GpuImageDecodeCache will release its lock during the expensive
 // transfer cache entry serialization and upload steps, as well as during

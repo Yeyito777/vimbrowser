@@ -186,8 +186,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // mojom::CompositorFrameSink helpers.
   void SetNeedsBeginFrame(bool needs_begin_frame);
   void SetWantsAnimateOnlyBeginFrames();
-  void SetAutoNeedsBeginFrame();
-  void SetNoCompositorFrameAcks();
   void DidNotProduceFrame(const BeginFrameAck& ack);
   void SubmitCompositorFrame(
       const LocalSurfaceId& local_surface_id,
@@ -384,8 +382,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // Whether a request for begin frames has been issued.
   bool client_needs_begin_frame_ = false;
 
-  bool handling_auto_needs_begin_frame_ = false;
-
   // Whether the sink currently needs begin frames for any reason.
   bool needs_begin_frame_ = false;
 
@@ -393,8 +389,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   bool added_frame_observer_ = false;
 
   bool wants_animate_only_begin_frames_ = false;
-  bool auto_needs_begin_frame_ = false;
-  bool no_compositor_frame_acks_ = false;
 
   // Indicates the FrameSinkBundle to which this sink belongs, if any.
   std::optional<FrameSinkBundleId> bundle_id_;

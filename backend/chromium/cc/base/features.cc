@@ -151,17 +151,6 @@ const base::FeatureParam<int> kRenderThrottledFrameIntervalHz{
 
 BASE_FEATURE(kFastPathNoRaster, base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kInternalBeginFrameSourceOnManyDidNotProduceFrame,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// By default, internal begin frame source will be used when 4 consecutive
-// "did not produce frame" are observed. It stops using internal begin frame
-// source when there's a submitted compositor frame.
-const base::FeatureParam<int>
-    kNumDidNotProduceFrameBeforeInternalBeginFrameSource{
-        &kInternalBeginFrameSourceOnManyDidNotProduceFrame,
-        "num_did_not_produce_frame_before_internal_begin_frame_source", 4};
-
 BASE_FEATURE(kUseLayerListsByDefault, base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kProgrammaticScrollAnimationOverride,
@@ -238,8 +227,6 @@ const base::FeatureParam<std::string> kHistogramEmissionPolicy(
 
 BASE_FEATURE(kOrderScrollJankV4EventMetricsByArrivedInRendererCompositor,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kManualBeginFrame, base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kUnlockDuringGpuImageOperations,
              base::FEATURE_DISABLED_BY_DEFAULT);

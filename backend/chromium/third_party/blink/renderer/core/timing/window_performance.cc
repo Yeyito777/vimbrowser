@@ -44,7 +44,6 @@
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
-#include "cc/base/features.h"
 #include "components/viz/common/frame_timing_details.h"
 #include "services/network/public/mojom/load_timing_info.mojom-blink.h"
 #include "third_party/blink/public/common/features.h"
@@ -774,19 +773,9 @@ void WindowPerformance::OnPresentationPromiseResolved(
   // We assume the presentation is for the expected source unless it's proven to
   // be wrong.
   uint64_t actual_frame_source_id = presentation_details.frame_id.source_id;
-  bool is_presentation_for_expected_source =
+  const bool is_presentation_for_expected_source =
       !expected_frame_source_id || !actual_frame_source_id ||
       expected_frame_source_id == actual_frame_source_id;
-  if (base::FeatureList::IsEnabled(
-          ::features::kInternalBeginFrameSourceOnManyDidNotProduceFrame) ||
-      base::FeatureList::IsEnabled(::features::kManualBeginFrame)) {
-    // Switch to cc BeginFrameSource will generate kNotRestartable(0) begin
-    // frame and submit compositor frame with kManualSourceId.
-    if ((expected_frame_source_id >> 32) == 0 ||
-        actual_frame_source_id == viz::BeginFrameArgs::kManualSourceId) {
-      is_presentation_for_expected_source = true;
-    }
-  }
 
   IterateEventTimingsByAnimationFrame(frame_index, [&](auto& entry) {
     if (!entry->NeedsNextPaintMeasurement()) {
