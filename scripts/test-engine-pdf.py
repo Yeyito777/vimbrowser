@@ -352,7 +352,10 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
         def js(code, frame=None):
             command = ("frame-js-base64", tab, frame) if frame else ("js-base64", tab)
             encoded = base64.b64encode(code.encode()).decode()
-            return json.loads(ipc(*command, encoded))["result"]
+            reply = json.loads(ipc(*command, encoded))
+            if "result" not in reply:
+                raise ValueError(f"JavaScript failed: {json.dumps(reply)}\n{code}")
+            return reply["result"]
 
         def viewers(count):
             tree = frames()
@@ -391,7 +394,7 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
                 time.sleep(2.5)
                 before = wait("page settled", settled)
                 js(f"""window.steps = 0;
-                    const tick = () => {{
+                    window.tick = () => {{
                         viewer.viewport_.scrollBy({{x: 0, y: {step}}});
                         if (++window.steps < 30) requestAnimationFrame(tick);
                     }};
