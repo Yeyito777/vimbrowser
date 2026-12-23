@@ -195,6 +195,27 @@ if (!enable_pseudolocales) {
   platform_pak_locales -= pseudolocales
 }
 
+# The locales Chromium supports on this platform, which it compiles into
+# //ui/base whether or not their string packs are built.
+supported_platform_locales = platform_pak_locales
+
+declare_args() {
+  # Locales to build string packs for, from |platform_pak_locales|. Must include
+  # "en-US". An empty list builds all of them. For packagers that ship only a
+  # few: most of the time in grit goes to the translations.
+  only_pak_locales = []
+}
+if (only_pak_locales != []) {
+  foreach(locale, only_pak_locales) {
+    assert(filter_include(platform_pak_locales, [ locale ]) != [],
+           "only_pak_locales: this platform does not support $locale")
+  }
+  assert(filter_include(only_pak_locales, [ "en-US" ]) != [],
+         "only_pak_locales must include en-US")
+  platform_pak_locales = []
+  platform_pak_locales = only_pak_locales
+}
+
 if (is_apple) {
   # Same as the locales list but in the format Mac expects for output files:
   # it uses underscores instead of hyphens, and "en" instead of "en-US".

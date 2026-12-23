@@ -160,6 +160,15 @@ class OutputNode(base.Node):
       path = self.attrs['filename']
     return os.path.expandvars(path)
 
+  def IsPakForLocale(self, locales):
+    '''Whether this is a data package named after one of the given locales.'''
+    if self.GetType() != 'data_package':
+      return False
+    gender = self.GetGender()
+    suffix = '' if gender == constants.DEFAULT_GENDER else f'_{gender}'
+    return self.GetOutputFilename().endswith(
+        tuple(f'_{locale}{suffix}.pak' for locale in locales))
+
   def GetFallbackToDefaultLayout(self):
     return self.attrs['fallback_to_default_layout'].lower() == 'true'
 

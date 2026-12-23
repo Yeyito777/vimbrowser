@@ -105,6 +105,14 @@ use_cups=false
 use_dawn=false
 skia_use_dawn=false
 EOF
+    # Build only the string packs that slim-cef-runtime.sh keeps.
+    if [[ "${VIMBROWSER_PRUNE_LOCALES:-1}" == 1 ]]; then
+      local locale keep=${VIMBROWSER_KEEP_LOCALES:-en-US,en-GB} packs='"en-US"'
+      for locale in ${keep//,/ }; do
+        [[ "${locale}" == en-US ]] || packs+=", \"${locale}\""
+      done
+      printf 'only_pak_locales=[%s]\n' "${packs}"
+    fi
   fi
 
   cat <<'EOF'

@@ -552,6 +552,18 @@ class GritNode(base.Node):
                      if node.name == 'output']
     raise exception.MissingElement()
 
+  def KeepPakLocales(self, locales):
+    """Drops the data packages of other locales, and doesn't load translations
+    that no remaining output uses. Call before RunGatherers().
+    """
+    for node in self.GetOutputFiles():
+      if node.GetType() == 'data_package' and not node.IsPakForLocale(locales):
+        node.parent.children.remove(node)
+    languages = {node.GetLanguage() for node in self.GetOutputFiles()}
+    for node in self.ActiveDescendants():
+      if isinstance(node, node_io.FileNode) and node.GetLang() not in languages:
+        node.DisableLoading()
+
   def GetConfigurations(self):
     """Returns the distinct (language, context, fallback_to_default_layout)
     triples from the output nodes.
