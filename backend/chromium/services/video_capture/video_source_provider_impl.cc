@@ -6,9 +6,8 @@
 
 #include "base/functional/bind.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
-#include "services/video_capture/public/mojom/producer.mojom.h"
+#include "services/video_capture/device_factory.h"
 #include "services/video_capture/video_source_impl.h"
-#include "services/video_capture/virtual_device_enabled_device_factory.h"
 
 namespace video_capture {
 
@@ -61,30 +60,6 @@ void VideoSourceProviderImpl::GetVideoSource(
             .first;
   }
   source_iter->second->AddToReceiverSet(std::move(source_receiver));
-}
-
-void VideoSourceProviderImpl::AddSharedMemoryVirtualDevice(
-    const media::VideoCaptureDeviceInfo& device_info,
-    mojo::PendingRemote<mojom::Producer> producer,
-    mojo::PendingReceiver<mojom::SharedMemoryVirtualDevice>
-        virtual_device_receiver) {
-  device_factory_->AddSharedMemoryVirtualDevice(
-      device_info, std::move(producer), std::move(virtual_device_receiver));
-}
-
-void VideoSourceProviderImpl::AddTextureVirtualDevice(
-    const media::VideoCaptureDeviceInfo& device_info,
-    mojo::PendingReceiver<mojom::TextureVirtualDevice>
-        virtual_device_receiver) {
-  device_factory_->AddTextureVirtualDevice(device_info,
-                                           std::move(virtual_device_receiver));
-}
-
-void VideoSourceProviderImpl::RegisterVirtualDevicesChangedObserver(
-    mojo::PendingRemote<mojom::DevicesChangedObserver> observer,
-    bool raise_event_if_virtual_devices_already_present) {
-  device_factory_->RegisterVirtualDevicesChangedObserver(
-      std::move(observer), raise_event_if_virtual_devices_already_present);
 }
 
 void VideoSourceProviderImpl::RegisterDevicesChangedObserver(

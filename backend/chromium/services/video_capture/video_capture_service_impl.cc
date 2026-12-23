@@ -21,12 +21,9 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "services/video_capture/device_factory_impl.h"
 #include "services/video_capture/public/cpp/features.h"
-#include "services/video_capture/testing_controls_impl.h"
 #include "services/video_capture/video_source_provider_impl.h"
-#include "services/video_capture/virtual_device_enabled_device_factory.h"
 #include "services/viz/public/cpp/gpu/gpu.h"
 
 
@@ -37,45 +34,6 @@
 #endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
 namespace video_capture {
-
-// Intended usage of this class is to instantiate on any sequence, and then
-// operate and release the instance on the task runner exposed via
-// GetTaskRunner() via WeakPtrs provided via GetWeakPtr(). To this end,
-// GetTaskRunner() and GetWeakPtr() can be called from any sequence, typically
-// the same as the one calling the constructor.
-class VideoCaptureServiceImpl::GpuDependenciesContext {
- public:
-  GpuDependenciesContext() {
-    gpu_io_task_runner_ = base::ThreadPool::CreateSequencedTaskRunner(
-        {base::TaskPriority::USER_BLOCKING, base::MayBlock()});
-  }
-
-  ~GpuDependenciesContext() {
-    DCHECK(gpu_io_task_runner_->RunsTasksInCurrentSequence());
-  }
-
-  base::WeakPtr<GpuDependenciesContext> GetWeakPtr() {
-    return weak_factory_for_gpu_io_thread_.GetWeakPtr();
-  }
-
-  scoped_refptr<base::SequencedTaskRunner> GetTaskRunner() {
-    return gpu_io_task_runner_;
-  }
-
-
- private:
-  // Task runner for operating |accelerator_factory_| and
-  // |shared_image_interface_| on. This must be a different thread from the
-  // main service thread in order to avoid a deadlock during shutdown where
-  // the main service thread joins a video capture device thread that, in turn,
-  // will try to post the release of the jpeg decoder to the thread it is
-  // operated on.
-  scoped_refptr<base::SequencedTaskRunner> gpu_io_task_runner_;
-
-
-  base::WeakPtrFactory<GpuDependenciesContext> weak_factory_for_gpu_io_thread_{
-      this};
-};
 
 #if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 // Intended usage of this class is to create viz::Gpu in utility process and
@@ -204,11 +162,6 @@ VideoCaptureServiceImpl::VideoCaptureServiceImpl(
 
 VideoCaptureServiceImpl::~VideoCaptureServiceImpl() {
   device_factory_.reset();
-
-  if (gpu_dependencies_context_) {
-    gpu_dependencies_context_->GetTaskRunner()->DeleteSoon(
-        FROM_HERE, std::move(gpu_dependencies_context_));
-  }
 }
 
 
@@ -218,24 +171,14 @@ void VideoCaptureServiceImpl::ConnectToVideoSourceProvider(
   video_source_provider_->AddClient(std::move(receiver));
 }
 
-void VideoCaptureServiceImpl::BindControlsForTesting(
-    mojo::PendingReceiver<mojom::TestingControls> receiver) {
-  mojo::MakeSelfOwnedReceiver(std::make_unique<TestingControlsImpl>(),
-                              std::move(receiver));
-}
-
-void VideoCaptureServiceImpl::LazyInitializeGpuDependenciesContext() {
+void VideoCaptureServiceImpl::LazyInitializeGpuContextProvider() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (!gpu_dependencies_context_)
-    gpu_dependencies_context_ = std::make_unique<GpuDependenciesContext>();
-
-    // Gpu channel is enabled on all platforms except Lacros.
 #if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-    if (!viz_gpu_context_provider_) {
-      viz_gpu_context_provider_ =
-          std::make_unique<VizGpuContextProvider>(std::move(viz_gpu_));
-    }
+  if (!viz_gpu_context_provider_) {
+    viz_gpu_context_provider_ =
+        std::make_unique<VizGpuContextProvider>(std::move(viz_gpu_));
+  }
 #endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 }
 
@@ -245,7 +188,7 @@ void VideoCaptureServiceImpl::LazyInitializeDeviceFactory() {
   if (device_factory_)
     return;
 
-  LazyInitializeGpuDependenciesContext();
+  LazyInitializeGpuContextProvider();
 
   // Create the platform-specific device factory.
   // The task runner passed to CreateFactory is used for things that need to
@@ -267,8 +210,8 @@ void VideoCaptureServiceImpl::LazyInitializeDeviceFactory() {
   auto video_capture_system = std::make_unique<media::VideoCaptureSystemImpl>(
       std::move(media_device_factory));
 
-  device_factory_ = std::make_unique<VirtualDeviceEnabledDeviceFactory>(
-      std::make_unique<DeviceFactoryImpl>(std::move(video_capture_system)));
+  device_factory_ =
+      std::make_unique<DeviceFactoryImpl>(std::move(video_capture_system));
 }
 
 void VideoCaptureServiceImpl::LazyInitializeVideoSourceProvider() {

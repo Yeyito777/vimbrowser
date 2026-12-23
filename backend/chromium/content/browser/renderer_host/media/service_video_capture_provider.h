@@ -53,7 +53,6 @@ class CONTENT_EXPORT ServiceVideoCaptureProvider
   void OnGpuInfoUpdate() override;
 
  private:
-  void OnServiceStarted();
   void OnServiceStopped();
 
   void RegisterWithGpuDataManager();

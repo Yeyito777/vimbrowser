@@ -11,10 +11,7 @@
 #include "build/build_config.h"
 #include "media/capture/video/video_capture_device_client.h"
 #include "media/capture/video/video_capture_system.h"
-#include "mojo/public/cpp/bindings/pending_receiver.h"
-#include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/video_capture/device_factory.h"
-#include "services/video_capture/public/mojom/devices_changed_observer.mojom.h"
 
 
 namespace video_capture {
@@ -39,22 +36,6 @@ class DeviceFactoryImpl : public DeviceFactory {
   void CreateDevice(const std::string& device_id,
                     CreateDeviceCallback callback) override;
   void StopDevice(const std::string device_id) override;
-  void AddSharedMemoryVirtualDevice(
-      const media::VideoCaptureDeviceInfo& device_info,
-      mojo::PendingRemote<mojom::Producer> producer,
-      mojo::PendingReceiver<mojom::SharedMemoryVirtualDevice>
-          virtual_device_receiver) override;
-  void AddTextureVirtualDevice(
-      const media::VideoCaptureDeviceInfo& device_info,
-      mojo::PendingReceiver<mojom::TextureVirtualDevice>
-          virtual_device_receiver) override;
-  void AddGpuMemoryBufferVirtualDevice(
-      const media::VideoCaptureDeviceInfo& device_info,
-      mojo::PendingReceiver<mojom::GpuMemoryBufferVirtualDevice>
-          virtual_device_receiver) override;
-  void RegisterVirtualDevicesChangedObserver(
-      mojo::PendingRemote<mojom::DevicesChangedObserver> observer,
-      bool raise_event_if_virtual_devices_already_present) override;
 
 
  private:

@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "content/browser/child_process_host_impl.h"
 #include "content/browser/renderer_host/media/service_video_capture_device_launcher.h"
-#include "content/browser/renderer_host/media/virtual_video_capture_devices_changed_observer.h"
 #include "content/browser/video_capture_service_impl.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -24,7 +23,6 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "services/video_capture/public/mojom/video_capture_service.mojom.h"
 
 
@@ -66,10 +64,8 @@ namespace content {
 class ServiceVideoCaptureProvider::ServiceProcessObserver
     : public ServiceProcessHost::Observer {
  public:
-  ServiceProcessObserver(base::RepeatingClosure start_callback,
-                         base::RepeatingClosure stop_callback)
+  explicit ServiceProcessObserver(base::RepeatingClosure stop_callback)
       : io_task_runner_(GetIOThreadTaskRunner({})),
-        start_callback_(std::move(start_callback)),
         stop_callback_(std::move(stop_callback)) {
     DCHECK_CURRENTLY_ON(BrowserThread::UI);
     ServiceProcessHost::AddObserver(this);
@@ -85,11 +81,6 @@ class ServiceVideoCaptureProvider::ServiceProcessObserver
 
  private:
   // ServiceProcessHost::Observer implementation.
-  void OnServiceProcessLaunched(const ServiceProcessInfo& info) override {
-    if (info.IsService<video_capture::mojom::VideoCaptureService>())
-      io_task_runner_->PostTask(FROM_HERE, base::BindOnce(start_callback_));
-  }
-
   void OnServiceProcessTerminatedNormally(
       const ServiceProcessInfo& info) override {
     if (info.IsService<video_capture::mojom::VideoCaptureService>())
@@ -104,7 +95,6 @@ class ServiceVideoCaptureProvider::ServiceProcessObserver
   }
 
   const scoped_refptr<base::TaskRunner> io_task_runner_;
-  const base::RepeatingClosure start_callback_;
   const base::RepeatingClosure stop_callback_;
 };
 
@@ -115,16 +105,8 @@ ServiceVideoCaptureProvider::ServiceVideoCaptureProvider(
   if (features::IsVideoCaptureServiceEnabledForOutOfProcess()) {
     service_process_observer_.emplace(
         GetUIThreadTaskRunner({}),
-        base::BindRepeating(&ServiceVideoCaptureProvider::OnServiceStarted,
-                            weak_ptr_factory_.GetWeakPtr()),
         base::BindRepeating(&ServiceVideoCaptureProvider::OnServiceStopped,
                             weak_ptr_factory_.GetWeakPtr()));
-  } else if (features::IsVideoCaptureServiceEnabledForBrowserProcess()) {
-    // Connect immediately and permanently when the service runs in-process.
-    GetIOThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceVideoCaptureProvider::OnServiceStarted,
-                       weak_ptr_factory_.GetWeakPtr()));
   }
 
   // Must register at the IO thread so that callbacks would be also
@@ -171,22 +153,6 @@ void ServiceVideoCaptureProvider::OpenNativeScreenCapturePicker(
 void ServiceVideoCaptureProvider::CloseNativeScreenCapturePicker(
     DesktopMediaID device_id) {
   NOTREACHED();
-}
-
-void ServiceVideoCaptureProvider::OnServiceStarted() {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::IO);
-  // Whenever the video capture service starts, we register a
-  // VirtualVideoCaptureDevicesChangedObserver in order to propagate device
-  // change events when virtual devices are added to or removed from the
-  // service.
-  auto service_connection = LazyConnectToService();
-  mojo::PendingRemote<video_capture::mojom::DevicesChangedObserver> observer;
-  mojo::MakeSelfOwnedReceiver(
-      std::make_unique<VirtualVideoCaptureDevicesChangedObserver>(),
-      observer.InitWithNewPipeAndPassReceiver());
-  service_connection->source_provider()->RegisterVirtualDevicesChangedObserver(
-      std::move(observer),
-      true /*raise_event_if_virtual_devices_already_present*/);
 }
 
 void ServiceVideoCaptureProvider::OnServiceStopped() {

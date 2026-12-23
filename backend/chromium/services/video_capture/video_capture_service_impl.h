@@ -31,7 +31,7 @@
 
 namespace video_capture {
 
-class VirtualDeviceEnabledDeviceFactory;
+class DeviceFactoryImpl;
 class VideoSourceProviderImpl;
 
 class VideoCaptureServiceImpl : public mojom::VideoCaptureService {
@@ -49,15 +49,11 @@ class VideoCaptureServiceImpl : public mojom::VideoCaptureService {
   // mojom::VideoCaptureService implementation.
   void ConnectToVideoSourceProvider(
       mojo::PendingReceiver<mojom::VideoSourceProvider> receiver) override;
-  void BindControlsForTesting(
-      mojo::PendingReceiver<mojom::TestingControls> receiver) override;
 #if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
   void SetVizGpu(std::unique_ptr<viz::Gpu> viz_gpu);
 #endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
  private:
-  class GpuDependenciesContext;
-
-  void LazyInitializeGpuDependenciesContext();
+  void LazyInitializeGpuContextProvider();
   void LazyInitializeDeviceFactory();
   void LazyInitializeVideoSourceProvider();
   void OnLastSourceProviderClientDisconnected();
@@ -74,9 +70,8 @@ class VideoCaptureServiceImpl : public mojom::VideoCaptureService {
 
   mojo::Receiver<mojom::VideoCaptureService> receiver_;
   std::unique_ptr<base::SystemMonitor> system_monitor_;
-  std::unique_ptr<VirtualDeviceEnabledDeviceFactory> device_factory_;
+  std::unique_ptr<DeviceFactoryImpl> device_factory_;
   std::unique_ptr<VideoSourceProviderImpl> video_source_provider_;
-  std::unique_ptr<GpuDependenciesContext> gpu_dependencies_context_;
 
 #if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
   class VizGpuContextProvider;
