@@ -427,7 +427,7 @@ bool SchedulerStateMachine::ShouldActivateSyncTree() const {
   // We should not activate a second tree before drawing the first one.
   // Even if we need to force activation of the pending tree, we should abort
   // drawing the active tree first.
-  if (ShouldActivateSyncTreeBeforeDraw()) {
+  if (active_tree_needs_first_draw_) {
     TRACE_EVENT_INSTANT0(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
                          "Not activating before drawing active first",
                          TRACE_EVENT_SCOPE_THREAD);
@@ -608,8 +608,8 @@ bool SchedulerStateMachine::ShouldSendBeginMainFrame() const {
   // We should not send BeginMainFrame while we are in the idle state since we
   // might have new user input arriving soon.
   // TODO(brianderson): Allow sending BeginMainFrame while idle when the main
-  // thread isn't consuming user input for non-synchronous compositor.
-  if (ShouldBeginMainFrameWhenIdle()) {
+  // thread isn't consuming user input.
+  if (begin_impl_frame_state_ == BeginImplFrameState::IDLE) {
     return false;
   }
 
