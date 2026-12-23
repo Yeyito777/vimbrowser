@@ -1266,11 +1266,6 @@ void SchedulerStateMachine::OnBeginImplFrame(const viz::BeginFrameArgs& args) {
   did_commit_during_frame_ = false;
   did_perform_impl_side_invalidation_ = false;
   waiting_for_scroll_event_ = false;
-
-  if (base::ShouldRecordSubsampledMetric(0.001)) {
-    UMA_HISTOGRAM_BOOLEAN("Compositing.Scheduler.HighFramerateRequested",
-                          high_framerate_requests_count_ > 0);
-  }
 }
 
 void SchedulerStateMachine::OnBeginImplFrameDeadline() {
@@ -1701,40 +1696,20 @@ bool SchedulerStateMachine::HasInitializedLayerTreeFrameSink() const {
 }
 
 void SchedulerStateMachine::SetShouldThrottleFrameRate(bool flag) {
-  if (base::FeatureList::IsEnabled(features::kRenderThrottleFrameRate)) {
-    throttle_frame_rate_ = flag;
-  }
-}
-
-void SchedulerStateMachine::SetRequestHighFramerate(bool flag) {
-  TRACE_EVENT("blink", __PRETTY_FUNCTION__);
-  if (flag) {
-    high_framerate_requests_count_ += 1;
-  } else {
-    DCHECK_GE(high_framerate_requests_count_, 1u);
-    high_framerate_requests_count_ =
-        std::max(static_cast<uint64_t>(1), high_framerate_requests_count_) - 1;
-  }
+  throttle_frame_rate_ = flag;
 }
 
 base::TimeDelta SchedulerStateMachine::MainFrameThrottledInterval() const {
   if (!throttle_frame_rate_) {
-    if (high_framerate_requests_count_ &&
-        base::FeatureList::IsEnabled(
-            features::kHighFramerateRequestFromClient)) {
-      return base::TimeDelta();
-    } else {
-      return main_frame_throttled_interval_;
-    }
-  } else {
-    auto throttled_interval =
-        std::max(base::Hertz(features::kRenderThrottledFrameIntervalHz.Get()),
-                 main_frame_throttled_interval_);
-    if (throttled_interval < unthrottled_frame_interval_) {
-      return base::TimeDelta();
-    }
-    return throttled_interval;
+    return main_frame_throttled_interval_;
   }
+  // The rate used while <link rel="expect" blocking="full-frame-rate"> applies.
+  auto throttled_interval =
+      std::max(base::Hertz(30), main_frame_throttled_interval_);
+  if (throttled_interval < unthrottled_frame_interval_) {
+    return base::TimeDelta();
+  }
+  return throttled_interval;
 }
 
 }  // namespace cc

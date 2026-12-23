@@ -21,7 +21,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/surfaces/parent_local_surface_id_allocator.h"
 #include "components/viz/common/surfaces/surface_info.h"
 #include "components/viz/service/surfaces/surface.h"
@@ -47,6 +46,10 @@ SurfaceObserver::HandleInteraction GetHandleInteraction(
   }
 }
 
+// For this many frames after an interactive frame, surfaces are acked when they
+// activate, which removes back pressure and regularizes client rendering.
+constexpr uint64_t kInteractionCooldownFrames = 3;
+
 }  // namespace
 
 SurfaceManager::SurfaceManager(
@@ -58,10 +61,7 @@ SurfaceManager::SurfaceManager(
       root_surface_id_(FrameSinkId(0u, 0u),
                        LocalSurfaceId(1u, base::UnguessableToken::Create())),
       tick_clock_(base::DefaultTickClock::GetInstance()),
-      max_uncommitted_frames_(max_uncommitted_frames),
-      cooldown_frames_for_ack_on_activation_during_interaction_(
-          features::
-              NumCooldownFramesForAckOnSurfaceActivationDuringInteraction()) {
+      max_uncommitted_frames_(max_uncommitted_frames) {
   DETACH_FROM_SEQUENCE(sequence_checker_);
 
   // Android WebView doesn't have a task runner and doesn't need the timer.
@@ -553,8 +553,7 @@ void SurfaceManager::SurfaceActivated(Surface* surface) {
 
 bool SurfaceManager::ShouldAckNonInteractiveFrame(
     const CompositorFrameMetadata& metadata) const {
-  if (!cooldown_frames_for_ack_on_activation_during_interaction_ ||
-      !last_interactive_frame_ || metadata.is_handling_interaction) {
+  if (!last_interactive_frame_ || metadata.is_handling_interaction) {
     return false;
   }
   // If we get an ack for a previous (i.e., slow) frame while we have a more
@@ -566,8 +565,7 @@ bool SurfaceManager::ShouldAckNonInteractiveFrame(
   const uint64_t frames_since_interactive =
       metadata.begin_frame_ack.frame_id.sequence_number -
       last_interactive_frame_.value().sequence_number;
-  return frames_since_interactive <
-         cooldown_frames_for_ack_on_activation_during_interaction_.value();
+  return frames_since_interactive < kInteractionCooldownFrames;
 }
 
 void SurfaceManager::SurfaceDestroyed(Surface* surface) {

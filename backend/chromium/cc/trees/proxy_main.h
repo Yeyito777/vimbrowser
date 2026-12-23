@@ -111,7 +111,6 @@ class CC_EXPORT ProxyMain : public Proxy {
   void StopDeferringCommits(PaintHoldingCommitTrigger) override;
   bool IsDeferringCommits() const override;
   void SetShouldThrottleFrameRate(bool flag) override;
-  void SetRequestHighFramerate(bool flag) override;
   bool CommitRequested() const override;
   void Start() override;
   void Stop() override;
@@ -148,7 +147,7 @@ class CC_EXPORT ProxyMain : public Proxy {
   bool BeginFrameNeeded() const;
   bool ShouldBeginMainFrameNotExpectedUntil() const;
   bool ShouldBeginMainFrameNotExpectedSoon() const;
-  // Attempts to idle the main thread when kMainIdleBypassScheduler is enabled.
+  // Attempts to idle the main thread without going through the scheduler.
   void MaybeIdleMainThread();
 
   bool IsMainThread() const;

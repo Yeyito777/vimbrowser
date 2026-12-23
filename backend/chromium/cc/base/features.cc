@@ -16,20 +16,6 @@ namespace {
 std::atomic<bool> s_is_eligible_for_throttle_main_frame_to_60hz = false;
 }  // namespace
 
-// When enabled, this forces raster translation to be computed using screen
-// space and draw transforms scaled by external page scale factor.
-// Whithout this, text in OOPIFs that isn't aligned to the pixel grid may appear
-// blurry. https://crbug.com/399478935
-BASE_FEATURE(kComputeRasterTranslateForExternalScale,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kDeferImplInvalidation, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// TODO(crbug.com/446920991): Reduce back to 1 frame delay once we have a
-// separate delay for handling latency sensitive input.
-const base::FeatureParam<int> kDeferImplInvalidationFrames{
-    &kDeferImplInvalidation, "frames", 4};
-
 // Note that kUseDMSAAForTiles only controls vulkan launch on android. We will
 // be using a separate flag to control the launch on GL.
 BASE_FEATURE(kUseDMSAAForTiles,
@@ -39,33 +25,6 @@ BASE_FEATURE(kUseDMSAAForTiles,
              base::FEATURE_DISABLED_BY_DEFAULT
 #endif
 );
-
-BASE_FEATURE(kTileOOMFreezeMitigation, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kWaitForLateScrollEvents, base::FEATURE_ENABLED_BY_DEFAULT);
-
-const base::FeatureParam<double> kWaitForLateScrollEventsDeadlineRatio{
-    &kWaitForLateScrollEvents, "deadline_ratio", 0.333};
-
-BASE_FEATURE(kPreserveDiscardableImageMapQuality,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-constexpr const char kScrollEventDispatchModeDispatchScrollEventsImmediately[] =
-    "DispatchScrollEventsImmediately";
-constexpr const char kScrollEventDispatchModeUseScrollPredictorForEmptyQueue[] =
-    "UseScrollPredictorForEmptyQueue";
-constexpr const char kScrollEventDispatchModeUseScrollPredictorForDeadline[] =
-    "UseScrollPredictorForDeadline";
-constexpr const char
-    kScrollEventDispatchModeDispatchScrollEventsUntilDeadline[] =
-        "DispatchScrollEventsUntilDeadline";
-const base::FeatureParam<std::string> kScrollEventDispatchMode(
-    &kWaitForLateScrollEvents,
-    "mode",
-    kScrollEventDispatchModeDispatchScrollEventsUntilDeadline);
-
-BASE_FEATURE(kSendExplicitDecodeRequestsImmediately,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kNewContentForCheckerboardedScrolls,
              base::FEATURE_ENABLED_BY_DEFAULT);
@@ -78,17 +37,8 @@ const base::FeatureParam<std::string> kNewContentForCheckerboardedScrollsParam(
     "mode",
     kNewContentForCheckerboardedScrollsPerScroll);
 
-BASE_FEATURE(kAllowLCDTextWithFilter, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kInitImageDecodeLastUseTime, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enabled on Android, after a field trial showed improvements.
 BASE_FEATURE(kThrottleMainFrameTo60Hz,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-
-BASE_FEATURE(kHighFramerateRequestFromClient,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
 void SetIsEligibleForThrottleMainFrameTo60Hz(bool is_eligible) {
@@ -101,56 +51,9 @@ bool IsEligibleForThrottleMainFrameTo60Hz() {
       std::memory_order_relaxed);
 }
 
-BASE_FEATURE(kViewTransitionCaptureAndDisplay,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kViewTransitionFloorTransform, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// The feature is the enabled for the cc infrastructure to set the frame rate
-// throttles from the main thread.
-// The experiment will be controlled by the feature flag
-// RenderBlockingFullFrameRate. Enabling the feature will not introduce any
-// behavioral change by itself.
-BASE_FEATURE(kRenderThrottleFrameRate, base::FEATURE_ENABLED_BY_DEFAULT);
-const base::FeatureParam<int> kRenderThrottledFrameIntervalHz{
-    &kRenderThrottleFrameRate, "render-throttled-frame-interval-hz", 30};
-
-BASE_FEATURE(kFastPathNoRaster, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kProgrammaticScrollAnimationOverride,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-#define PROGRAMMATIC_SCROLL_ANIMATION_CURVE(x1, y1, x2, y2, duration_ms)       \
-  BASE_FEATURE_PARAM(double, kCubicBezierX1,                                   \
-                     &kProgrammaticScrollAnimationOverride, "cubic_bezier_x1", \
-                     x1);                                                      \
-  BASE_FEATURE_PARAM(double, kCubicBezierY1,                                   \
-                     &kProgrammaticScrollAnimationOverride, "cubic_bezier_y1", \
-                     y1);                                                      \
-  BASE_FEATURE_PARAM(double, kCubicBezierX2,                                   \
-                     &kProgrammaticScrollAnimationOverride, "cubic_bezier_x2", \
-                     x2);                                                      \
-  BASE_FEATURE_PARAM(double, kCubicBezierY2,                                   \
-                     &kProgrammaticScrollAnimationOverride, "cubic_bezier_y2", \
-                     y2);                                                      \
-  BASE_FEATURE_PARAM(base::TimeDelta, kMaxAnimationDuration,                   \
-                     &kProgrammaticScrollAnimationOverride,                    \
-                     "max_animation_duration",                                 \
-                     base::Milliseconds(duration_ms))
-// Default to `gfx::CubicBezierTimingFunction::EaseType::EASE_IN_OUT` on
-// Android. On other platforms, use the tweaked cubic bezier curve.
-PROGRAMMATIC_SCROLL_ANIMATION_CURVE(0.4, 0.0, 0.0, 1.0, 1500);
-#undef PROGRAMMATIC_SCROLL_ANIMATION_CURVE
-
 BASE_FEATURE(kSlimDirectReceiverIpc, base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kOverscrollBehaviorRespectedOnAllScrollContainers,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kOverscrollEffectOnNonRootScrollers,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kSkipFinishDuringReleaseLayerTreeFrameSink,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kScrollJankV4Metric, base::FEATURE_ENABLED_BY_DEFAULT);
@@ -188,12 +91,5 @@ const base::FeatureParam<std::string> kHistogramEmissionPolicy(
     &kHandleNonDamagingInputsInScrollJankV4Metric,
     "histogram_emission_policy",
     kEmitForDamagingScrolls);
-
-BASE_FEATURE(kMainIdleBypassScheduler, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, UKM will be reported for compositor frames.
-
-BASE_FEATURE(kBrowserControlsHeightChangeCancelAnimations,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 }  // namespace features

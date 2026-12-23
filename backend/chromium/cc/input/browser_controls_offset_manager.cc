@@ -16,7 +16,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/time/time.h"
 #include "base/types/optional_ref.h"
-#include "cc/base/features.h"
 #include "cc/input/browser_controls_offset_manager_client.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/browser_controls_state.h"
@@ -322,9 +321,7 @@ void BrowserControlsOffsetManager::OnBrowserControlsParamsChanged(
       new_bottom_ratio = BottomControlsMinShownRatio();
     }
 
-    if (base::FeatureList::IsEnabled(
-            features::kBrowserControlsHeightChangeCancelAnimations) &&
-        IsAnimatingHeightChange()) {
+    if (IsAnimatingHeightChange()) {
       // Reset the animation if one of the animation has marked with
       // `jump_to_end_on_reset`. This can be used as a signal that the current
       // animation is going through a height change.

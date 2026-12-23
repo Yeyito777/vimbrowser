@@ -51,8 +51,6 @@ class PaintTestConfigurations
     std::vector<base::test::FeatureRef> disabled_features = {};
     if (GetParam() & kSpeculativeImageDecodes) {
       enabled_features.push_back(features::kSpeculativeImageDecodes);
-      enabled_features.push_back(
-          ::features::kSendExplicitDecodeRequestsImmediately);
       enabled_features.push_back(::features::kPreventDuplicateImageDecodes);
     }
     feature_list_.InitWithFeatures(enabled_features, disabled_features);

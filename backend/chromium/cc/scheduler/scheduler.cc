@@ -22,7 +22,6 @@
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
 #include "cc/base/devtools_instrumentation.h"
-#include "cc/base/features.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
 #include "cc/metrics/compositor_frame_reporting_controller.h"
 #include "cc/metrics/compositor_timing_history.h"
@@ -542,7 +541,7 @@ void Scheduler::BeginImplFrameWithDeadline(const viz::BeginFrameArgs& args) {
   // Allow the main thread to delay N impl frame before we decide to give up
   // and create a pending tree instead.
   bmf_to_activate_threshold +=
-      args.interval * settings_.delay_impl_invalidation_frames;
+      args.interval * SchedulerSettings::kDelayImplInvalidationFrames;
   if (time_since_main_frame_sent > bmf_to_activate_threshold) {
     // If the response to a main frame is pending past the desired duration
     // then proactively assume that the main thread is slow instead of late
@@ -704,7 +703,7 @@ void Scheduler::ScheduleBeginImplFrameDeadline() {
     case DeadlineMode::WAIT_FOR_SCROLL:
       new_deadline = begin_impl_frame_tracker_.Current().frame_time +
                      begin_impl_frame_tracker_.Current().interval *
-                         settings_.scroll_deadline_ratio;
+                         SchedulerSettings::kScrollDeadlineRatio;
       break;
   }
 
@@ -757,7 +756,6 @@ void Scheduler::OnBeginImplFrameDeadline() {
         begin_main_frame_args_.frame_id, waiting_for_main);
 
     state_machine_->OnBeginImplFrameDeadline();
-    client_->OnBeginImplFrameDeadline();
   }
   ProcessScheduledActions();
 
@@ -983,11 +981,6 @@ void Scheduler::ClearHistory() {
 
 void Scheduler::SetShouldThrottleFrameRate(bool flag) {
   state_machine_->SetShouldThrottleFrameRate(flag);
-}
-
-void Scheduler::SetRequestHighFramerate(bool flag) {
-  TRACE_EVENT("blink", __PRETTY_FUNCTION__);
-  state_machine_->SetRequestHighFramerate(flag);
 }
 
 }  // namespace cc

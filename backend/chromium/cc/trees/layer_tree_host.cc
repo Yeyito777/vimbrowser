@@ -412,13 +412,6 @@ void LayerTreeHost::RequestMainFrameUpdate(bool report_metrics) {
     pending_commit_state()->begin_main_frame_metrics.reset();
 }
 
-void LayerTreeHost::ImageDecodesFinished(
-    const std::vector<std::pair<int, bool>>& results) {
-  for (const auto& pair : results) {
-    NotifyImageDecodeFinished(pair.first, pair.second);
-  }
-}
-
 void LayerTreeHost::SetNextCommitWaitsForActivation() {
   pending_commit_state()->commit_waits_for_activation = true;
 }
@@ -746,28 +739,6 @@ void LayerTreeHost::OnDeferCommitsChanged(
 
 void LayerTreeHost::SetShouldThrottleFrameRate(bool flag) {
   proxy_->SetShouldThrottleFrameRate(flag);
-}
-
-ScopedRequestHighFramerate::ScopedRequestHighFramerate(LayerTreeHost* host)
-    : host_(host->weak_ptr_factory_.GetWeakPtr()) {
-  host->SetRequestHighFramerate(true);
-}
-
-ScopedRequestHighFramerate::~ScopedRequestHighFramerate() {
-  LayerTreeHost* host = host_.get();
-  if (host) {
-    host_->SetRequestHighFramerate(false);
-  }
-}
-
-std::unique_ptr<ScopedRequestHighFramerate>
-LayerTreeHost::RequestHighFramerate() {
-  return std::make_unique<ScopedRequestHighFramerate>(this);
-}
-
-void LayerTreeHost::SetRequestHighFramerate(bool flag) {
-  TRACE_EVENT("cc", __PRETTY_FUNCTION__);
-  proxy_->SetRequestHighFramerate(flag);
 }
 
 DISABLE_CFI_PERF
@@ -1982,13 +1953,7 @@ void LayerTreeHost::QueueImageDecode(const DrawImage& image,
                                      bool speculative) {
   TRACE_EVENT0("cc", "LayerTreeHost::QueueImageDecode");
   int next_id = s_image_decode_sequence_number.GetNext();
-  if (base::FeatureList::IsEnabled(
-          features::kSendExplicitDecodeRequestsImmediately)) {
-    proxy()->QueueImageDecode(next_id, image, speculative);
-  } else {
-    pending_commit_state()->queued_image_decodes.emplace_back(std::make_tuple(
-        next_id, std::make_unique<DrawImage>(image), speculative));
-  }
+  proxy()->QueueImageDecode(next_id, image, speculative);
   pending_image_decodes_.emplace(
       next_id, std::make_pair(std::move(callback), speculative));
   SetNeedsCommit();

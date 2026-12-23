@@ -685,12 +685,6 @@ void LayerTreeHostImpl::FinishCommit(
 
   PullLayerTreeHostPropertiesFrom(state);
 
-  // Transfer image decode requests to the impl thread.
-  for (auto& entry : state.queued_image_decodes) {
-    QueueImageDecode(std::get<0>(entry), *std::get<1>(entry),
-                     std::get<2>(entry));
-  }
-
   for (auto& benchmark : state.benchmarks) {
     ScheduleMicroBenchmark(std::move(benchmark));
   }
@@ -3249,13 +3243,6 @@ void LayerTreeHostImpl::DidChangeBeginFrameSourcePaused(bool paused) {
   client_->DidChangeBeginFrameSourcePaused(paused);
 }
 
-void LayerTreeHostImpl::OnBeginImplFrameDeadline() {
-  if (!input_delegate_) {
-    return;
-  }
-  input_delegate_->OnBeginImplFrameDeadline();
-}
-
 void LayerTreeHostImpl::SynchronouslyInitializeAllTiles() {
   // Only valid for the single-threaded non-scheduled/synchronous case
   // using the zero copy raster worker pool.
@@ -3895,19 +3882,8 @@ void LayerTreeHostImpl::ImageDecodeFinished(int request_id,
                                             bool decode_succeeded) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
                "LayerTreeHostImpl::ImageDecodeFinished");
-  if (!base::FeatureList::IsEnabled(
-          features::kSendExplicitDecodeRequestsImmediately)) {
-    completed_image_decode_requests_.emplace_back(request_id, decode_succeeded);
-  }
   client_->NotifyImageDecodeRequestFinished(request_id, speculative,
                                             decode_succeeded);
-}
-
-std::vector<std::pair<int, bool>>
-LayerTreeHostImpl::TakeCompletedImageDecodeRequests() {
-  auto result = std::move(completed_image_decode_requests_);
-  completed_image_decode_requests_.clear();
-  return result;
 }
 
 std::unique_ptr<MutatorEvents> LayerTreeHostImpl::TakeMutatorEvents() {
@@ -3985,17 +3961,6 @@ void LayerTreeHostImpl::ReleaseLayerTreeFrameSink() {
   CleanUpTileManagerResources();
   resource_pool_ = nullptr;
   ClearUIResources();
-
-  bool should_finish = !base::FeatureList::IsEnabled(
-      features::kSkipFinishDuringReleaseLayerTreeFrameSink);
-
-  if (should_finish && layer_tree_frame_sink_->context_provider()) {
-    // TODO(kylechar): Exactly where this finish call is still required is not
-    // obvious. Attempts have been made to remove it which caused problems, eg.
-    // https://crbug.com/846709. We should test removing it via finch to find
-    // out if this is still needed on any platforms.
-    layer_tree_frame_sink_->context_provider()->RasterInterface()->Finish();
-  }
 
   // Release any context visibility before we destroy the LayerTreeFrameSink.
   SetContextVisibility(false);

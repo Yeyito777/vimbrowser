@@ -196,12 +196,8 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   void SetPrefersReducedMotion(bool prefers_reduced_motion) override;
   void DeliverInputForBeginFrame(const viz::BeginFrameArgs& args) override;
   void DeliverInputForHighLatencyMode() override;
-  void DeliverInputForDeadline() override;
   void DidFinishImplFrame() override;
   bool HasQueuedInput() const override;
-  void SetScrollEventDispatchMode(
-      cc::InputHandlerClient::ScrollEventDispatchMode mode,
-      double scroll_deadline_ratio) override;
 
   // SnapFlingClient implementation.
   bool GetSnapFlingInfoAndSetAnimatingSnapTarget(
@@ -448,32 +444,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
 
   // Cached value of the kUpdateScrollPredictorInputMapping feature flag.
   const bool update_scroll_predictor_;
-
-  // `cc::InputHandlerClient::ScrollEventDispatchMode::kEnqueueScrollEvents`:
-  // Scroll events arriving in `HandleInputEventWithLatencyInfo` will be
-  // enqueued to be dispatched during the next `DeliverInputForBeginFrame`.
-  //
-  // `cc::InputHandlerClient::ScrollEventDispatchMode::kDispatchScrollEventsImmediately`:
-  // Scroll events arriving in HandleInputEventWithLatencyInfo will be
-  // dispatched immediately, if `DeliverInputForBeginFrame` was called while
-  // scrolling, with no input events in the queue. This will occur until frame
-  // production has started, or completed.
-  //
-  // `cc::InputHandlerClient::ScrollEventDispatchMode::kUseScrollPredictorForEmptyQueue`:
-  // If `compositor_event_queue_` is empty when `DeliverInputForBeginFrame` is
-  // called, while we are scrolling. We will use `scroll_predictor_` to
-  // generate a new prediction. We will then dispatch a synthetic
-  // `GestureScrollUpdate` using the prediction.
-  cc::InputHandlerClient::ScrollEventDispatchMode scroll_event_dispatch_mode_ =
-      cc::InputHandlerClient::ScrollEventDispatchMode::kEnqueueScrollEvents;
-
-  double scroll_deadline_ratio_ = 0.333;
-
-  // Used to guard against re-entrant calls to DeliverInputForDeadline.
-  viz::BeginFrameId last_deadline_call_for_frame_id_;
-
-  // Timer to ensure DeliverInputForDeadline is called.
-  base::DeadlineTimer deadline_timer_;
 
   // Is true when an empty (0 delta) GestureScrollUpdate is the only input in
   // the current frame.

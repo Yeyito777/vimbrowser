@@ -23,7 +23,6 @@
 #include "base/types/optional_ref.h"
 #include "cc/base/completion_event.h"
 #include "cc/base/devtools_instrumentation.h"
-#include "cc/base/features.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/paint/paint_worklet_layer_painter.h"
 #include "cc/resources/ui_resource_manager.h"
@@ -189,15 +188,6 @@ void ProxyMain::BeginMainFrame(
   // This needs to run unconditionally, so do it before any early-returns.
   if (layer_tree_host_->scheduling_client())
     layer_tree_host_->scheduling_client()->DidRunBeginMainFrame();
-
-  // We need to issue image decode callbacks whether or not we will abort this
-  // update and commit, since the request ids are only stored in
-  // |begin_main_frame_state|.
-  DCHECK(!base::FeatureList::IsEnabled(
-             features::kSendExplicitDecodeRequestsImmediately) ||
-         begin_main_frame_state->completed_image_decode_requests.empty());
-  layer_tree_host_->ImageDecodesFinished(
-      std::move(begin_main_frame_state->completed_image_decode_requests));
 
   // Visibility check needs to happen before setting
   // max_requested_pipeline_stage_. Otherwise a requested commit could get lost
@@ -578,8 +568,6 @@ void ProxyMain::DidObserveFirstScrollDelay(
 
 void ProxyMain::NotifyImageDecodeRequestFinished(int request_id,
                                                  bool decode_succeeded) {
-  DCHECK(base::FeatureList::IsEnabled(
-      features::kSendExplicitDecodeRequestsImmediately));
   layer_tree_host_->NotifyImageDecodeFinished(request_id, decode_succeeded);
 }
 
@@ -784,12 +772,6 @@ void ProxyMain::StopDeferringCommits(PaintHoldingCommitTrigger trigger) {
 void ProxyMain::SetShouldThrottleFrameRate(bool flag) {
   ImplThreadTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&ProxyImpl::SetShouldThrottleFrameRate,
-                                base::Unretained(proxy_impl_.get()), flag));
-}
-
-void ProxyMain::SetRequestHighFramerate(bool flag) {
-  ImplThreadTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&ProxyImpl::SetRequestHighFramerate,
                                 base::Unretained(proxy_impl_.get()), flag));
 }
 
@@ -1000,20 +982,11 @@ bool ProxyMain::ShouldBeginMainFrameNotExpectedSoon() const {
   return true;
 }
 
-// When kMainIdleBypassScheduler is enabled, requesting
-// BeginMainFrameNotExpected bypasses updating scheduler state and performs the
-// calculation in place.
+// Bypasses updating scheduler state and performs the calculation in place.
 void ProxyMain::RequestBeginMainFrameNotExpected(bool new_state) {
   TRACE_EVENT("cc", "ProxyMain::RequestBeginMainFrameNotExpected", "paused",
               new_state);
   DCHECK(IsMainThread());
-  if (!base::FeatureList::IsEnabled(features::kMainIdleBypassScheduler)) {
-    ImplThreadTaskRunner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ProxyImpl::RequestBeginMainFrameNotExpectedOnImpl,
-                       base::Unretained(proxy_impl_.get()), new_state));
-    return;
-  }
   request_begin_main_frame_not_expected_ = new_state;
   did_notify_begin_main_frame_not_expected_until_ = false;
 

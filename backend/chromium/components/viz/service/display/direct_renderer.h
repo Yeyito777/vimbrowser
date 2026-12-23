@@ -335,10 +335,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   // use OverlayProcessorStub so this pointer is never null.
   raw_ptr<OverlayProcessorInterface> overlay_processor_;
 
-  // If the non-root render pass and its embedded child render passes are not
-  // damaged, skip the rendering.
-  const bool allow_undamaged_nonroot_render_pass_to_skip_;
-
   // Whether partial swap can be used.
   bool use_partial_swap_ = false;
 
@@ -351,12 +347,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
       render_pass_bypass_quads_;
   base::flat_map<AggregatedRenderPassId, std::optional<SkPath>>
       render_pass_backdrop_filter_bounds_;
-  base::flat_map<AggregatedRenderPassId, gfx::Rect>
-      backdrop_filter_output_rects_;
-
-  // Whether a render pass with foreground filters that move pixels is found in
-  // this frame.
-  bool has_pixel_moving_foreground_filters_ = false;
 
   // Track skipped non-root render passes in DrawRenderPass.
   base::flat_set<AggregatedRenderPassId> skipped_render_pass_ids_;

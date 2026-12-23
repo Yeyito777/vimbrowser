@@ -428,8 +428,7 @@ VizProcessTransportFactory::TryCreateContextsForGpuCompositing(
     scoped_refptr<gpu::GpuChannelHost> gpu_channel_host) {
   DCHECK(!is_gpu_compositing_disabled_);
 
-  if (!gpu_channel_host && base::FeatureList::IsEnabled(
-                               features::kShutdownForFailedChannelCreation)) {
+  if (!gpu_channel_host) {
     // If passed in `gpu_channel_host` is null, the previous EstablishGpuChannel
     // have failed. It means the gpu process have died but the browser UI thread
     // have not received child process disconnect signal. Manually remove it

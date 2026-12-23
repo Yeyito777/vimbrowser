@@ -680,9 +680,7 @@ void SetSurfaceDrawTransform(const PropertyTrees* property_trees,
   render_surface_transform.PostTranslate(
       render_surface->render_target()->pixel_alignment_offset());
   if (effect_node->render_surface_reason !=
-          RenderSurfaceReason::k2DScaleTransformWithCompositedDescendants &&
-      (base::FeatureList::IsEnabled(features::kViewTransitionFloorTransform) ||
-       !effect_node->view_transition_element_resource_id.IsValid())) {
+      RenderSurfaceReason::k2DScaleTransformWithCompositedDescendants) {
     if (auto offset = draw_property_utils::PixelAlignmentOffset(
             render_surface->screen_space_transform(),
             render_surface_transform)) {
@@ -1027,7 +1025,7 @@ void AddSurfaceToRenderSurfaceList(
   // where both layers and the filters are occluded, but this seems like
   // overkill.
   //
-  // When kAllowUndamagedNonrootRenderPassToSkip is enabled, in order for the
+  // When kAllowUndamagedNonrootRenderPassToSkip is true, in order for the
   // render_surface to be skipped without triggering a redraw for the changes on
   // occlusion_from_outside_target, surface contents need to befully drawn.
   // DamageTracker |has_damage_from_contributing_content_| only track occlusion
@@ -1036,12 +1034,10 @@ void AddSurfaceToRenderSurfaceList(
   //
   // TODO(senorblanco): make this smarter for the SkImageFilter case (check for
   // pixel-moving filters)
-  const bool allow_skipping_render_pass = base::FeatureList::IsEnabled(
-      features::kAllowUndamagedNonrootRenderPassToSkip);
   const FilterOperations& filters = render_surface->Filters();
   bool is_occlusion_immune = render_surface->CopyOfOutputRequired() ||
                              filters.HasFilterThatMovesPixels() ||
-                             allow_skipping_render_pass;
+                             features::kAllowUndamagedNonrootRenderPassToSkip;
 
   // Setting |is_occlusion_immune| leads to an empty
   // |occlusion_from_outside_target| for a non-root render_surface. It does not

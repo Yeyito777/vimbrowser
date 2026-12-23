@@ -219,8 +219,6 @@ void SingleThreadProxy::DoCommit(const viz::BeginFrameArgs& commit_args) {
   DCHECK(task_runner_provider_->IsMainThread());
   CHECK_EQ(source_frame_number_for_next_commit_, kInvalidSourceFrameNumber);
 
-  IssueImageDecodeFinishedCallbacks();
-
   if (host_impl_->EvictedUIResourcesExist())
     layer_tree_host_->GetUIResourceManager()->RecreateUIResources();
 
@@ -251,11 +249,6 @@ void SingleThreadProxy::DoCommit(const viz::BeginFrameArgs& commit_args) {
   host_impl_->FinishCommit(*commit_state, unsafe_state);
   commit_state.reset();
   completion_event->Signal();
-
-  {
-    DebugScopedSetMainThread main(task_runner_provider_);
-    IssueImageDecodeFinishedCallbacks();
-  }
 }
 
 void SingleThreadProxy::DoPostCommit() {
@@ -271,13 +264,6 @@ void SingleThreadProxy::DoPostCommit() {
   // might not be ready to draw, so DidActivateSyncTree must set
   // the flag to force the tree to not draw until textures are ready.
   NotifyReadyToActivate();
-}
-
-void SingleThreadProxy::IssueImageDecodeFinishedCallbacks() {
-  DCHECK(task_runner_provider_->IsMainThread());
-
-  layer_tree_host_->ImageDecodesFinished(
-      host_impl_->TakeCompletedImageDecodeRequests());
 }
 
 void SingleThreadProxy::CommitComplete() {
@@ -642,20 +628,8 @@ void SingleThreadProxy::NotifyImageDecodeRequestFinished(
     bool decode_succeeded) {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
-  if (base::FeatureList::IsEnabled(
-          features::kSendExplicitDecodeRequestsImmediately)) {
-    DebugScopedSetMainThread main_thread(task_runner_provider_);
-    layer_tree_host_->NotifyImageDecodeFinished(request_id, decode_succeeded);
-  } else {
-    // If we don't have a scheduler, then just issue the callbacks here.
-    // Otherwise, schedule a commit.
-    if (!scheduler_on_impl_thread_) {
-      DebugScopedSetMainThread main_thread(task_runner_provider_);
-      IssueImageDecodeFinishedCallbacks();
-    } else {
-      SetNeedsCommitOnImplThread(/* urgent = */ false);
-    }
-  }
+  DebugScopedSetMainThread main_thread(task_runner_provider_);
+  layer_tree_host_->NotifyImageDecodeFinished(request_id, decode_succeeded);
 }
 
 void SingleThreadProxy::NotifyTransitionRequestFinished(
@@ -1009,10 +983,6 @@ void SingleThreadProxy::ScheduledActionSendBeginMainFrame(
 void SingleThreadProxy::FrameIntervalUpdated(base::TimeDelta interval) {
   DebugScopedSetImplThread impl(task_runner_provider_);
   single_thread_client_->FrameIntervalUpdated(interval);
-}
-
-void SingleThreadProxy::OnBeginImplFrameDeadline() {
-  host_impl_->OnBeginImplFrameDeadline();
 }
 
 void SingleThreadProxy::SendBeginMainFrameNotExpectedSoon() {

@@ -351,9 +351,7 @@ void UpdateNeedsRedraw(
 bool RenderPassNeedsFullDamage(ResolvedPassData& resolved_pass) {
   auto& aggregation = resolved_pass.aggregation();
 
-  const bool can_skip_render_pass = base::FeatureList::IsEnabled(
-      features::kAllowUndamagedNonrootRenderPassToSkip);
-  if (can_skip_render_pass) {
+  if constexpr (features::kAllowUndamagedNonrootRenderPassToSkip) {
     // Needs full damage when
     // 1. The render pass pixels will be saved, either by a copy request or into
     //    a cached render pass. This avoids a partially drawn render pass being
@@ -803,10 +801,8 @@ void SurfaceAggregator::EmitSurfaceContent(
   // in a copy of the render pass quads in the intermediate pass and a copy in
   // the dest pass. Since we are not copying the copy request itself to the dest
   // pass, the quads that require overlay can still be promoted to overlay.
-  const bool allow_forced_merge_pass = base::FeatureList::IsEnabled(
-      features::kAllowForceMergeRenderPassWithRequireOverlayQuads);
   const bool force_merge_pass =
-      allow_forced_merge_pass && !merge_pass && pass_is_mergeable &&
+      !merge_pass && pass_is_mergeable &&
       std::ranges::any_of(dest_pass_list_->back()->quad_list,
                           &OverlayCandidate::RequiresOverlay);
 
@@ -1309,9 +1305,8 @@ void SurfaceAggregator::SetRenderPassDamageRect(
     // For unembeded render passes, their damages were not added to the
     // root render pass. Add back the original damage from cc so it can be
     // skipped later when there is no internal damage.
-    static const bool can_skip_render_pass = base::FeatureList::IsEnabled(
-        features::kAllowUndamagedNonrootRenderPassToSkip);
-    if (resolved_pass.IsUnembedded() && can_skip_render_pass) {
+    if (features::kAllowUndamagedNonrootRenderPassToSkip &&
+        resolved_pass.IsUnembedded()) {
       copy_pass->damage_rect.Union(resolved_pass.aggregation().added_damage);
     }
   } else if (metrics_subsampler_.ShouldSample(0.001)) {

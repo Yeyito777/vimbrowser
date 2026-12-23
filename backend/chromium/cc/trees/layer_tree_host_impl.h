@@ -567,7 +567,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void DidNotProduceFrame(const viz::BeginFrameAck& ack,
                           FrameSkippedReason reason);
   void DidChangeBeginFrameSourcePaused(bool paused);
-  void OnBeginImplFrameDeadline();
   void DidModifyTilePriorities(bool pending_update_tiles);
   // Requests that we do not produce frames until the new viz::LocalSurfaceId
   // has been activated.
@@ -745,7 +744,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void QueueImageDecode(int request_id,
                         const DrawImage& image,
                         bool speculative);
-  std::vector<std::pair<int, bool>> TakeCompletedImageDecodeRequests();
   // Returns mutator events to be handled by BeginMainFrame.
   std::unique_ptr<MutatorEvents> TakeMutatorEvents();
 
@@ -1156,11 +1154,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool prefers_reduced_motion_ = false;
 
   bool may_throttle_if_undrawn_frames_ = true;
-
-  // These completion states to be transferred to the main thread when we
-  // begin main frame. The pair represents a request id and the completion (ie
-  // success) state.
-  std::vector<std::pair<int, bool>> completed_image_decode_requests_;
 
   enum class ImplThreadPhase {
     IDLE,

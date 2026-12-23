@@ -213,42 +213,24 @@ bool IsGestureScrollOrPinch(WebInputEvent::Type type) {
   }
 }
 
-bool ImmediatelyDispatchFirstScrollEventBeforeDeadline(
-    cc::InputHandlerClient::ScrollEventDispatchMode mode) {
-  return mode == cc::InputHandlerClient::ScrollEventDispatchMode::
-                     kDispatchScrollEventsImmediately ||
-         mode == cc::InputHandlerClient::ScrollEventDispatchMode::
-                     kUseScrollPredictorForDeadline ||
-         mode == cc::InputHandlerClient::ScrollEventDispatchMode::
-                     kDispatchScrollEventsUntilDeadline;
-}
+// While scrolling, input that arrives within this fraction of the frame
+// interval is dispatched immediately. Later input is enqueued for the next
+// frame. The deadline is enforced here, as `cc::Scheduler` can keep producing
+// the frame for longer.
+constexpr double kScrollDeadlineRatio = 0.333;
 
 // Determines if we have exceeded our internal deadline for dispatching input,
-// when compared to `args`. Returns true when we are in the mode that supports
-// this, and the deadline has been exceeded. With the exception of `args` being
-// more than one VSync in the past. Otherwise returns false.
-bool ShouldNotDispatchLateInputEvent(
-    cc::InputHandlerClient::ScrollEventDispatchMode mode,
-    double scroll_deadline_ratio,
-    const viz::BeginFrameArgs& args,
-    const base::TickClock* tick_clock) {
-  // This will cause us to dispatch immediately. This is okay, as it is the
-  // existing default behaviour. Input will still be processed and displayed.
-  // There is just potentially increased latency for the remainder of the
-  // scroll.
-  if (mode != cc::InputHandlerClient::ScrollEventDispatchMode::
-                  kDispatchScrollEventsUntilDeadline &&
-      mode != cc::InputHandlerClient::ScrollEventDispatchMode::
-                  kUseScrollPredictorForDeadline) {
-    return false;
-  }
+// when compared to `args`. Returns false if `args` is more than one VSync in
+// the past.
+bool ShouldNotDispatchLateInputEvent(const viz::BeginFrameArgs& args,
+                                     const base::TickClock* tick_clock) {
   auto frame_time_delta = tick_clock->NowTicks() - args.frame_time;
   // If the `frame_time` is more than one VSync in the past, everything is
   // backed up. We should not throttle input delivery.
   if (frame_time_delta > args.interval) {
     return false;
   }
-  auto deadline_delta = args.interval * scroll_deadline_ratio;
+  auto deadline_delta = args.interval * kScrollDeadlineRatio;
   // If `frame_time_delta` is beyond the `deadline_delta` then we should not
   // dispatch input. A late submission can lead to back pressure, causing future
   // frames to be skipped.
@@ -412,10 +394,7 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
     // DeliverInputForBeginFrame we want to dispatch the first event
     // immediately. We will return to `enqueue_scroll_events_` once frame
     // production has begun.
-    if (gesture_event.IsScrollEvent() &&
-        ImmediatelyDispatchFirstScrollEventBeforeDeadline(
-            scroll_event_dispatch_mode_) &&
-        !enqueue_scroll_events_) {
+    if (gesture_event.IsScrollEvent() && !enqueue_scroll_events_) {
       // TODO(jonross): this will update to a prediction that is -5ms before
       // `current_begin_frame_args_.frame_time`. We should consider not
       // dispatching if `event_with_callback` is too old, and if we expect a
@@ -432,9 +411,8 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
       } else {
         compositor_event_queue_->Queue(std::move(event_with_callback));
       }
-      if (ShouldNotDispatchLateInputEvent(
-              scroll_event_dispatch_mode_, scroll_deadline_ratio_,
-              current_begin_frame_args_, tick_clock_)) {
+      if (ShouldNotDispatchLateInputEvent(current_begin_frame_args_,
+                                          tick_clock_)) {
         input_handler_->SetNeedsAnimateInput();
         return;
       }
@@ -535,9 +513,7 @@ void InputHandlerProxy::ContinueScrollBeginAfterMainThreadHitTest(
 
   // We do not call `SetNeedsAnimateInput` here, as it is set when this event
   // was enqueued.
-  if (ShouldNotDispatchLateInputEvent(scroll_event_dispatch_mode_,
-                                      scroll_deadline_ratio_,
-                                      current_begin_frame_args_, tick_clock_)) {
+  if (ShouldNotDispatchLateInputEvent(current_begin_frame_args_, tick_clock_)) {
     return;
   }
 
@@ -1661,22 +1637,6 @@ void InputHandlerProxy::SetPrefersReducedMotion(bool prefers_reduced_motion) {
 
 void InputHandlerProxy::DeliverInputForBeginFrame(
     const viz::BeginFrameArgs& args) {
-  if (scroll_event_dispatch_mode_ ==
-      cc::InputHandlerClient::ScrollEventDispatchMode::
-          kUseScrollPredictorForDeadline) {
-    deadline_timer_.Stop();
-
-    // Assume that the scheduler might delay the task execution by ~25%.
-    const float slack_coefficient = 0.25;
-    auto deadline = args.frame_time + args.interval * scroll_deadline_ratio_ *
-                                          (1 - slack_coefficient);
-
-    deadline_timer_.Start(
-        FROM_HERE, deadline,
-        base::BindOnce(&InputHandlerProxy::DeliverInputForDeadline,
-                       base::Unretained(this)),
-        base::subtle::DelayPolicy::kPrecise);
-  }
   current_begin_frame_args_ = args;
   enqueue_scroll_events_ = !compositor_event_queue_->empty();
   // TODO(jonross): This occurs for more than just `BeginFrameArgs::MISSED`.
@@ -1685,9 +1645,7 @@ void InputHandlerProxy::DeliverInputForBeginFrame(
   // frame production after the deadline.
   if (enqueue_scroll_events_ &&
       args.type == viz::BeginFrameArgs::BeginFrameArgsType::MISSED &&
-      ShouldNotDispatchLateInputEvent(scroll_event_dispatch_mode_,
-                                      scroll_deadline_ratio_,
-                                      current_begin_frame_args_, tick_clock_)) {
+      ShouldNotDispatchLateInputEvent(current_begin_frame_args_, tick_clock_)) {
     input_handler_->SetNeedsAnimateInput();
     return;
   }
@@ -1702,19 +1660,11 @@ void InputHandlerProxy::DeliverInputForBeginFrame(
     sample_time = args.frame_time + latency;
   }
 
-  // Determine if we should attempt to generate a synthetic scroll event. This
-  // is done in two main scenarios:
-  // 1. The queue is empty and kUseScrollPredictorForEmptyQueue mode is enabled.
-  // 2. The kUpdateScrollPredictorInputMapping feature and its
-  // kGenerateSyntheticScrollPrediction param are both enabled.
-  bool should_attempt_synthetic =
-      (scroll_event_dispatch_mode_ ==
-           cc::InputHandlerClient::ScrollEventDispatchMode::
-               kUseScrollPredictorForEmptyQueue ||
-       (update_scroll_predictor_ &&
-        input::features::kGenerateSyntheticScrollPrediction.Get()));
-
-  if (should_attempt_synthetic) {
+  // Attempt to generate a synthetic scroll event when both the
+  // kUpdateScrollPredictorInputMapping feature and its
+  // kGenerateSyntheticScrollPrediction param are enabled.
+  if (update_scroll_predictor_ &&
+      input::features::kGenerateSyntheticScrollPrediction.Get()) {
     if (!enqueue_scroll_events_) {
       // |compositor_event_queue_| is empty, try to generate a Synthetic
       // GestureScroll event.
@@ -1808,24 +1758,6 @@ void InputHandlerProxy::DeliverInputForHighLatencyMode() {
     DispatchQueuedInputEvents(false /* frame_aligned */);
 }
 
-void InputHandlerProxy::DeliverInputForDeadline() {
-  if (last_deadline_call_for_frame_id_ == current_begin_frame_args_.frame_id) {
-    return;
-  }
-  last_deadline_call_for_frame_id_ = current_begin_frame_args_.frame_id;
-
-  if (ShouldNotDispatchLateInputEvent(scroll_event_dispatch_mode_,
-                                      scroll_deadline_ratio_,
-                                      current_begin_frame_args_, tick_clock_) ||
-      scroll_event_dispatch_mode_ !=
-          cc::InputHandlerClient::ScrollEventDispatchMode::
-              kUseScrollPredictorForDeadline ||
-      enqueue_scroll_events_) {
-    return;
-  }
-  GenerateAndDispatchSyntheticScrollPrediction(current_begin_frame_args_);
-}
-
 void InputHandlerProxy::DidFinishImplFrame() {
   // While ReconcileElasticOverscrollAndRootScroll is called for the start of
   // draw. It is possible that there was no non-scrolling updates, which can
@@ -1837,13 +1769,6 @@ void InputHandlerProxy::DidFinishImplFrame() {
 bool InputHandlerProxy::HasQueuedInput() const {
   return HasQueuedEventsReadyForDispatch(/*frame_aligned=*/true,
                                          base::TimeTicks::Max());
-}
-
-void InputHandlerProxy::SetScrollEventDispatchMode(
-    ScrollEventDispatchMode mode,
-    double scroll_deadline_ratio) {
-  scroll_event_dispatch_mode_ = mode;
-  scroll_deadline_ratio_ = scroll_deadline_ratio;
 }
 
 bool InputHandlerProxy::GetSnapFlingInfoAndSetAnimatingSnapTarget(

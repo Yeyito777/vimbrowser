@@ -688,37 +688,35 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
   CHECK_LT(last_frame_index_, std::numeric_limits<uint32_t>::max());
   uint32_t frame_index = ++last_frame_index_;
 
-  if (features::ShouldOnBeginFrameThrottleVideo()) {
-    const auto& interval_info =
-        frame.metadata.frame_interval_inputs.content_interval_info;
-    auto info_itr =
-        std::find_if(interval_info.begin(), interval_info.end(),
-                     [](const ContentFrameIntervalInfo& info) {
-                       return info.type == ContentFrameIntervalType::kVideo;
-                     });
-    if (info_itr != interval_info.end()) {
-      base::TimeDelta preferred_frame_interval = info_itr->frame_interval;
+  const auto& interval_info =
+      frame.metadata.frame_interval_inputs.content_interval_info;
+  auto info_itr =
+      std::find_if(interval_info.begin(), interval_info.end(),
+                   [](const ContentFrameIntervalInfo& info) {
+                     return info.type == ContentFrameIntervalType::kVideo;
+                   });
+  if (info_itr != interval_info.end()) {
+    base::TimeDelta preferred_frame_interval = info_itr->frame_interval;
 
-      // Skip throttling for very small changes in frame interval.
-      // A value of 2 ms proved to be enough to not have throttle firing during
-      // a constant video playback but can be changed to a higher value if
-      // over firing occurs in some edge case while always aiming to keep it
-      // lower than a full frame interval.
-      if ((last_known_frame_interval_ - preferred_frame_interval).magnitude() >
-          base::Milliseconds(2)) {
-        TRACE_EVENT_INSTANT2("viz", "Set sink framerate",
-                             TRACE_EVENT_SCOPE_THREAD, "interval",
-                             preferred_frame_interval, "sourceid",
-                             frame.metadata.begin_frame_ack.frame_id.source_id);
-        last_known_frame_interval_ = preferred_frame_interval;
-        // Only throttle simple cadences.
-        throttler_.SetCadenceThrottleInterval(preferred_frame_interval);
-      }
-    } else if (last_known_frame_interval_ > BeginFrameArgs::MinInterval()) {
-      // Reset simple cadence throttling if no video is detected
-      last_known_frame_interval_ = BeginFrameArgs::MinInterval();
-      throttler_.SetCadenceThrottleInterval(base::TimeDelta());
+    // Skip throttling for very small changes in frame interval.
+    // A value of 2 ms proved to be enough to not have throttle firing during
+    // a constant video playback but can be changed to a higher value if
+    // over firing occurs in some edge case while always aiming to keep it
+    // lower than a full frame interval.
+    if ((last_known_frame_interval_ - preferred_frame_interval).magnitude() >
+        base::Milliseconds(2)) {
+      TRACE_EVENT_INSTANT2("viz", "Set sink framerate",
+                           TRACE_EVENT_SCOPE_THREAD, "interval",
+                           preferred_frame_interval, "sourceid",
+                           frame.metadata.begin_frame_ack.frame_id.source_id);
+      last_known_frame_interval_ = preferred_frame_interval;
+      // Only throttle simple cadences.
+      throttler_.SetCadenceThrottleInterval(preferred_frame_interval);
     }
+  } else if (last_known_frame_interval_ > BeginFrameArgs::MinInterval()) {
+    // Reset simple cadence throttling if no video is detected
+    last_known_frame_interval_ = BeginFrameArgs::MinInterval();
+    throttler_.SetCadenceThrottleInterval(base::TimeDelta());
   }
 
   Surface* prev_surface =
@@ -794,13 +792,9 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
     // If that happens, we will rely on the GC of the current surface to remove
     // the reference.
     if (has_copy_request_against_prev_surface) {
-      using ResultDestination = CopyOutputRequest::ResultDestination;
-      auto destination =
-          features::IsBackForwardTransitionsSameDocSharedImageEnabled()
-              ? ResultDestination::kSharedImage
-              : ResultDestination::kSystemMemory;
       auto copy_request = std::make_unique<CopyOutputRequest>(
-          CopyOutputRequest::ResultFormat::RGBA, destination,
+          CopyOutputRequest::ResultFormat::RGBA,
+          CopyOutputRequest::ResultDestination::kSharedImage,
           base::BindOnce(
               &RemoveSurfaceReferenceAndDispatchCopyOutputRequestCallback,
               frame_sink_manager_->GetWeakPtr(), surface_info.id(),

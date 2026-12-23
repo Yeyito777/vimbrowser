@@ -87,7 +87,6 @@ class SchedulerClient {
   virtual void ScheduledActionBeginMainFrameNotExpectedUntil(
       base::TimeTicks time) = 0;
   virtual void FrameIntervalUpdated(base::TimeDelta interval) = 0;
-  virtual void OnBeginImplFrameDeadline() = 0;
 
  protected:
   virtual ~SchedulerClient() {}
@@ -276,7 +275,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   size_t CommitDurationSampleCountForTesting() const;
 
   void SetShouldThrottleFrameRate(bool flag);
-  void SetRequestHighFramerate(bool flag);
 
  protected:
   // Virtual for testing.

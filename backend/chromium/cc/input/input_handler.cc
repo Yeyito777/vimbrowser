@@ -48,32 +48,6 @@ namespace {
 
 enum SlowScrollMetricThread { MAIN_THREAD, CC_THREAD };
 
-InputHandlerClient::ScrollEventDispatchMode GetScrollEventDispatchMode() {
-  const std::string mode_name = ::features::kScrollEventDispatchMode.Get();
-  if (mode_name ==
-      ::features::kScrollEventDispatchModeDispatchScrollEventsImmediately) {
-    return InputHandlerClient::ScrollEventDispatchMode::
-        kDispatchScrollEventsImmediately;
-  } else if (mode_name ==
-             ::features::
-                 kScrollEventDispatchModeUseScrollPredictorForEmptyQueue) {
-    return InputHandlerClient::ScrollEventDispatchMode::
-        kUseScrollPredictorForEmptyQueue;
-  } else if (mode_name ==
-             ::features::
-                 kScrollEventDispatchModeUseScrollPredictorForDeadline) {
-    return InputHandlerClient::ScrollEventDispatchMode::
-        kUseScrollPredictorForDeadline;
-  } else if (mode_name ==
-             ::features::
-                 kScrollEventDispatchModeDispatchScrollEventsUntilDeadline) {
-    return InputHandlerClient::ScrollEventDispatchMode::
-        kDispatchScrollEventsUntilDeadline;
-  }
-
-  return InputHandlerClient::ScrollEventDispatchMode::kEnqueueScrollEvents;
-}
-
 std::string GetScrollInputTypeSuffix(ui::ScrollInputType input_type) {
   switch (input_type) {
     case ui::ScrollInputType::kTouchscreen:
@@ -124,11 +98,6 @@ void InputHandler::BindToClient(InputHandlerClient* client) {
   DCHECK(input_handler_client_ == nullptr);
   input_handler_client_ = client;
   input_handler_client_->SetPrefersReducedMotion(prefers_reduced_motion_);
-  if (base::FeatureList::IsEnabled(::features::kWaitForLateScrollEvents)) {
-    input_handler_client_->SetScrollEventDispatchMode(
-        GetScrollEventDispatchMode(),
-        ::features::kWaitForLateScrollEventsDeadlineRatio.Get());
-  }
 }
 
 InputHandler::ScrollStatus InputHandler::ScrollBegin(ScrollState* scroll_state,
@@ -1299,15 +1268,6 @@ void InputHandler::DidFinishImplFrame() {
   }
 }
 
-void InputHandler::OnBeginImplFrameDeadline() {
-  if (!IsCurrentlyScrolling()) {
-    return;
-  }
-  if (input_handler_client_) {
-    input_handler_client_->DeliverInputForDeadline();
-  }
-}
-
 void InputHandler::DidRegisterScrollbar(ElementId scroll_element_id,
                                         ScrollbarOrientation orientation) {
   scrollbar_controller_->DidRegisterScrollbar(scroll_element_id, orientation);
@@ -2185,15 +2145,12 @@ ScrollNode* InputHandler::FindNodeToLatch(ScrollState* scroll_state,
       break;
     }
 
-    // A scroll container allows chaining ​if​ overscroll-behavior is set to
-    // auto on both axes, ​or if​ the Feature Flag is disabled. When the
-    // scroll container does not allow chaining, we should not skip it, as we
-    // may need to latch to it.
+    // A scroll container allows chaining if overscroll-behavior is set to auto
+    // on both axes. When the scroll container does not allow chaining, we
+    // should not skip it, as we may need to latch to it.
     bool scroll_container_allows_chaining =
-        !base::FeatureList::IsEnabled(
-            ::features::kOverscrollBehaviorRespectedOnAllScrollContainers) ||
-        (cur_node->overscroll_behavior.x == OverscrollBehavior::Type::kAuto &&
-         cur_node->overscroll_behavior.y == OverscrollBehavior::Type::kAuto);
+        cur_node->overscroll_behavior.x == OverscrollBehavior::Type::kAuto &&
+        cur_node->overscroll_behavior.y == OverscrollBehavior::Type::kAuto;
 
     if (!cur_node->user_scrollable_horizontal &&
         !cur_node->user_scrollable_vertical &&

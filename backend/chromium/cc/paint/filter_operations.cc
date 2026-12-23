@@ -14,7 +14,6 @@
 #include "base/feature_list.h"
 #include "base/trace_event/traced_value.h"
 #include "base/values.h"
-#include "cc/base/features.h"
 #include "cc/paint/filter_operation.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_conversions.h"
@@ -205,9 +204,6 @@ FilterOperations FilterOperations::Blend(const FilterOperations& from,
 bool FilterOperations::AllowsLCDText() const {
   if (operations_.empty()) {
     return true;
-  }
-  if (!base::FeatureList::IsEnabled(features::kAllowLCDTextWithFilter)) {
-    return false;
   }
   // Assumes any complex filter can cause color fringing of LCD-text pixels.
   if (operations_.size() > 1) {

@@ -10,7 +10,6 @@
 
 #include "base/check_op.h"
 #include "base/memory/ptr_util.h"
-#include "cc/base/features.h"
 #include "ui/gfx/animation/keyframe/timing_function.h"
 #include "ui/gfx/animation/tween.h"
 
@@ -32,14 +31,15 @@ static constexpr CubicBezierPoints kEaseInOutControlPoints{
     .y2 = 1,
 };
 
-CubicBezierPoints GetCubicBezierPointsForProgrammaticScroll() {
-  return {
-      .x1 = features::kCubicBezierX1.Get(),
-      .y1 = features::kCubicBezierY1.Get(),
-      .x2 = features::kCubicBezierX2.Get(),
-      .y2 = features::kCubicBezierY2.Get(),
-  };
-}
+constexpr CubicBezierPoints kProgrammaticScrollControlPoints{
+    .x1 = 0.4,
+    .y1 = 0.0,
+    .x2 = 0.0,
+    .y2 = 1.0,
+};
+
+// The longest a programmatic scroll animation may take, in seconds.
+constexpr double kMaxProgrammaticScrollDuration = 1.5;
 
 const double kInverseDeltaRampStartPx = 120.0;
 const double kInverseDeltaRampEndPx = 480.0;
@@ -157,10 +157,9 @@ base::TimeDelta ScrollOffsetAnimationCurve::EaseInOutSegmentDuration(
         break;
       case DurationBehavior::kDeltaBased: {
         CHECK_EQ(scroll_type_, ScrollType::kProgrammatic);
-        duration = std::min<double>(
-            std::sqrt(std::abs(MaximumDimension(delta))),
-            features::kMaxAnimationDuration.Get().InSecondsF() *
-                kDurationDivisor);
+        duration =
+            std::min<double>(std::sqrt(std::abs(MaximumDimension(delta))),
+                             kMaxProgrammaticScrollDuration * kDurationDivisor);
         break;
       }
       case DurationBehavior::kInverseDelta:
@@ -328,7 +327,7 @@ std::unique_ptr<TimingFunction> ScrollOffsetAnimationCurve::GetEasingFunction(
     std::optional<double> slope) {
   CubicBezierPoints control_points = kEaseInOutControlPoints;
   if (scroll_type_ == ScrollType::kProgrammatic) {
-    control_points = GetCubicBezierPointsForProgrammaticScroll();
+    control_points = kProgrammaticScrollControlPoints;
   }
   if (slope) {
     return EaseInOutWithInitialSlope(control_points, *slope);
