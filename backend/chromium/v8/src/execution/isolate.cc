@@ -4874,8 +4874,7 @@ void Isolate::Deinit() {
 #if V8_ENABLE_WEBASSEMBLY
   wasm::GetWasmEngine()->RemoveIsolate(this);
 
-  delete wasm_code_look_up_cache_;
-  wasm_code_look_up_cache_ = nullptr;
+  delete wasm_code_look_up_cache_.exchange(nullptr);
 #endif  // V8_ENABLE_WEBASSEMBLY
 
   TearDownEmbeddedBlob();
@@ -5794,6 +5793,8 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   // make sure we record all code allocations.
   InitializeCodeRanges();
 
+  own_builtin_table_ = std::make_unique<Address[]>(Builtins::kBuiltinCount);
+  isolate_data_.builtin_table_ = own_builtin_table_.get();
   compilation_cache_ = new CompilationCache(this);
   descriptor_lookup_cache_ = new DescriptorLookupCache();
   global_handles_ = new GlobalHandles(this);
@@ -5850,10 +5851,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
 
   // Requires a LocalHeap to be set up to register a GC epilogue callback.
   inner_pointer_to_code_cache_ = new InnerPointerToCodeCache(this);
-
-#if V8_ENABLE_WEBASSEMBLY
-  wasm_code_look_up_cache_ = new wasm::WasmCodeLookupCache;
-#endif  // V8_ENABLE_WEBASSEMBLY
 
   // Lock clients_mutex_ in order to prevent shared GCs from other clients
   // during deserialization.
@@ -6128,6 +6125,8 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   setup_delegate_ = nullptr;
 
   Builtins::InitializeIsolateDataTables(this);
+  // Isolates that create a snapshot still replace and move their builtins.
+  if (!create_heap_objects && !serializer_enabled()) ShareBuiltinTable();
 
   // Extra steps in the logger after the heap has been set up.
   v8_file_logger_->LateSetup(this);
@@ -6325,6 +6324,27 @@ OptimizingCompileDispatcher* Isolate::SetOptimizingCompileDispatcherForTesting(
     OptimizingCompileDispatcher* dispatcher) {
   return std::exchange(optimizing_compile_dispatcher_, dispatcher);
 }
+
+void Isolate::ShareBuiltinTable() {
+  // Embedded builtins have their Code objects in the read-only heap, which all
+  // isolates in the group use as well.
+  static_assert(Builtins::kCodeObjectsAreInROSpace);
+  base::MutexGuard guard(isolate_group()->mutex());
+  isolate_data_.builtin_table_ =
+      isolate_group()->read_only_artifacts()->ShareBuiltinTable(
+          own_builtin_table_);
+}
+
+#if V8_ENABLE_WEBASSEMBLY
+wasm::WasmCodeLookupCache* Isolate::EnsureWasmCodeLookUpCache() {
+  // Only called by this isolate's thread, or by a GC which has stopped it.
+  if (!wasm_code_look_up_cache()) {
+    wasm_code_look_up_cache_.store(new wasm::WasmCodeLookupCache,
+                                   std::memory_order_release);
+  }
+  return wasm_code_look_up_cache();
+}
+#endif  // V8_ENABLE_WEBASSEMBLY
 
 std::unique_ptr<PersistentHandles> Isolate::NewPersistentHandles() {
   return std::make_unique<PersistentHandles>(this);

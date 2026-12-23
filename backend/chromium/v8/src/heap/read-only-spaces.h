@@ -143,6 +143,12 @@ class ReadOnlyArtifacts final {
       Isolate* isolate,
       const base::Vector<DirectHandle<InternalizedString>>& strings);
 
+  // Takes ownership of the first {own_table}. Later ones are freed if they are
+  // the same, otherwise the caller keeps using its own. Returns the table to
+  // use, which must not be written to anymore. The caller must hold the group's
+  // mutex.
+  Address* ShareBuiltinTable(std::unique_ptr<Address[]>& own_table);
+
   void InitializeChecksum(SnapshotData* read_only_snapshot_data);
   void VerifyChecksum(SnapshotData* read_only_snapshot_data,
                       bool read_only_heap_created);
@@ -157,6 +163,7 @@ class ReadOnlyArtifacts final {
   uint32_t initial_next_unique_sfi_id_ = 0;
   std::vector<ExternalPointerRegistryEntry> external_pointer_registry_;
   std::unique_ptr<const ReadOnlyStringTable> string_table_;
+  std::unique_ptr<Address[]> builtin_table_;
 #ifdef DEBUG
   // The checksum of the blob the read-only heap was deserialized from, if
   // any.

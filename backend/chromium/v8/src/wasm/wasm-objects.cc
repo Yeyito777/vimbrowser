@@ -1675,6 +1675,9 @@ DirectHandle<WasmTrustedInstanceData> WasmTrustedInstanceData::New(
   // against swapping attacks.
   DCHECK_EQ(native_module.get(), module_object->native_module());
 
+  // This isolate is about to run Wasm code.
+  isolate->EnsureWasmCodeLookUpCache();
+
   // Do first allocate all objects that will be stored in instance fields,
   // because otherwise we would have to allocate when the instance is not fully
   // initialized yet, which can lead to heap verification errors.

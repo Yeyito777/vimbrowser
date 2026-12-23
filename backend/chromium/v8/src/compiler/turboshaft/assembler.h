@@ -3913,11 +3913,13 @@ class AssemblerOpInterface : public Next {
     const Runtime::Function* fun = Runtime::FunctionForId(f);
     OpIndex isolate_root = __ LoadRootRegister();
     DCHECK_EQ(1, fun->result_size);
-    int builtin_slot_offset =
-        IsolateData::BuiltinSlotOffset(Builtin::kWasmCEntry);
+    OpIndex builtin_table = __ Load(isolate_root, LoadOp::Kind::RawAligned(),
+                                    MemoryRepresentation::UintPtr(),
+                                    IsolateData::builtin_table_offset());
     OpIndex centry_stub =
-        __ Load(isolate_root, LoadOp::Kind::RawAligned(),
-                MemoryRepresentation::UintPtr(), builtin_slot_offset);
+        __ Load(builtin_table, LoadOp::Kind::RawAligned(),
+                MemoryRepresentation::UintPtr(),
+                Builtins::ToInt(Builtin::kWasmCEntry) * kSystemPointerSize);
     // CallRuntime is always called with 0 or 1 argument, so a vector of size 4
     // always suffices.
     SmallZoneVector<OpIndex, 4> centry_args(zone);

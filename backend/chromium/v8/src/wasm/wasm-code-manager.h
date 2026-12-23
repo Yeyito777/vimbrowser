@@ -10,6 +10,7 @@
 #endif  // !V8_ENABLE_WEBASSEMBLY
 
 #include <atomic>
+#include <limits>
 #include <map>
 #include <memory>
 #include <set>
@@ -1266,6 +1267,12 @@ class V8_EXPORT_PRIVATE WasmCodeManager final {
 
   WasmCode* LookupCode(Address pc) const;
 
+  // Cheap check which rejects almost all addresses that are not Wasm code.
+  bool IsWithinCodeBounds(Address pc) const {
+    return pc >= min_code_address_.load(std::memory_order_relaxed) &&
+           pc < max_code_address_.load(std::memory_order_relaxed);
+  }
+
   const size_t max_committed_code_space_;
 
   std::atomic<size_t> total_committed_code_space_{0};
@@ -1292,6 +1299,12 @@ class V8_EXPORT_PRIVATE WasmCodeManager final {
   // calls as the branch predictor can only predict indirect call targets within
   // a certain range around the call instruction.
   std::atomic<Address> next_code_space_hint_;
+
+  // Bounds around all code spaces reserved so far. They only ever grow. Relaxed
+  // accesses are enough because other threads learn about code in a new space
+  // through a synchronizing publication of that code.
+  std::atomic<Address> min_code_address_{std::numeric_limits<Address>::max()};
+  std::atomic<Address> max_code_address_{kNullAddress};
 };
 
 // {WasmCodeRefScope}s form a perfect stack. New {WasmCode} pointers generated
@@ -1317,6 +1330,8 @@ class V8_EXPORT_PRIVATE V8_NODISCARD WasmCodeRefScope {
   std::vector<WasmCode*> code_ptrs_;
 };
 
+// Allocated once an isolate instantiates a module, or has a Wasm frame visited
+// by the GC. Until then lookups go to the {WasmCodeManager} directly.
 class WasmCodeLookupCache final {
   friend WasmCodeManager;
 

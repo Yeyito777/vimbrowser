@@ -128,6 +128,13 @@ void MacroAssembler::LoadRootRelative(Register destination, int32_t offset) {
   movq(destination, Operand(kRootRegister, offset));
 }
 
+void MacroAssembler::LoadBuiltinTableEntry(Register destination,
+                                           Builtin builtin) {
+  LoadRootRelative(destination, IsolateData::builtin_table_offset());
+  const int offset = Builtins::ToInt(builtin) * kSystemPointerSize;
+  movq(destination, Operand(destination, offset));
+}
+
 void MacroAssembler::StoreRootRelative(int32_t offset, Register value) {
   movq(Operand(kRootRegister, offset), value);
 }

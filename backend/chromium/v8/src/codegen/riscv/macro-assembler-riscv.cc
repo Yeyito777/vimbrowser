@@ -4952,6 +4952,13 @@ void MacroAssembler::LoadRootRelative(Register destination, int32_t offset) {
   LoadWord(destination, MemOperand(kRootRegister, offset));
 }
 
+void MacroAssembler::LoadBuiltinTableEntry(Register destination,
+                                           Builtin builtin) {
+  LoadRootRelative(destination, IsolateData::builtin_table_offset());
+  const int offset = Builtins::ToInt(builtin) * kSystemPointerSize;
+  LoadWord(destination, MemOperand(destination, offset));
+}
+
 void MacroAssembler::StoreRootRelative(int32_t offset, Register value) {
   StoreWord(value, MemOperand(kRootRegister, offset));
 }

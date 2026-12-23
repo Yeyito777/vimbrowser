@@ -213,9 +213,10 @@ void FastApiCallBuilder::PropagateException() {
   Node* isolate_root = __ LoadRootRegister();
   DCHECK_EQ(1, fun->result_size);
   auto centry_id = Builtin::kWasmCEntry;
-  int builtin_slot_offset = IsolateData::BuiltinSlotOffset(centry_id);
-  Node* centry_stub =
-      __ Load(MachineType::Pointer(), isolate_root, builtin_slot_offset);
+  Node* builtin_table = __ Load(MachineType::Pointer(), isolate_root,
+                                IsolateData::builtin_table_offset());
+  Node* centry_stub = __ Load(MachineType::Pointer(), builtin_table,
+                              Builtins::ToInt(centry_id) * kSystemPointerSize);
   const int kInputCount = 6;
   Node* inputs[kInputCount];
   int count = 0;

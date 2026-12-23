@@ -132,9 +132,6 @@ const char* V8NameConverter::RootRelativeName(int offset) const {
   const int kBuiltinTier0TableStart = IsolateData::builtin_tier0_table_offset();
   const unsigned kBuiltinTier0TableSize =
       Builtins::kBuiltinTier0Count * kSystemPointerSize;
-  const int kBuiltinTableStart = IsolateData::builtin_table_offset();
-  const unsigned kBuiltinTableSize =
-      Builtins::kBuiltinCount * kSystemPointerSize;
 
   if (static_cast<unsigned>(offset - kRootsTableStart) < kRootsTableSize) {
     uint32_t offset_in_roots_table = offset - kRootsTableStart;
@@ -174,15 +171,8 @@ const char* V8NameConverter::RootRelativeName(int offset) const {
     const char* name = Builtins::name(builtin);
     SNPrintF(v8_buffer_, "builtin (%s)", name);
     return v8_buffer_.begin();
-  } else if (static_cast<unsigned>(offset - kBuiltinTableStart) <
-             kBuiltinTableSize) {
-    uint32_t offset_in_builtins_table = (offset - kBuiltinTableStart);
-
-    Builtin builtin =
-        Builtins::FromInt(offset_in_builtins_table / kSystemPointerSize);
-    const char* name = Builtins::name(builtin);
-    SNPrintF(v8_buffer_, "builtin (%s)", name);
-    return v8_buffer_.begin();
+  } else if (offset == IsolateData::builtin_table_offset()) {
+    return "builtin table";
   } else {
     // It must be a direct access to one of the external values.
     if (directly_accessed_external_refs_.empty()) {

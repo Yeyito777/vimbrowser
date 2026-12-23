@@ -62,7 +62,10 @@ class InnerPointerToCodeCache final {
 
   Isolate* const isolate_;
 
-  static const int kInnerPointerToCodeCacheSize = 1024;
+  // Every isolate has one of these and stack walks spread over all of it. This
+  // comfortably covers the distinct return addresses of ordinary stacks, and a
+  // miss only repeats a code lookup.
+  static const int kInnerPointerToCodeCacheSize = 256;
   Entry cache_[kInnerPointerToCodeCacheSize];
 };
 

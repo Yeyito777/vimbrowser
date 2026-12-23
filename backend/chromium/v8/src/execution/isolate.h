@@ -1388,9 +1388,11 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   }
 
 #if V8_ENABLE_WEBASSEMBLY
+  // Null until this isolate uses WebAssembly.
   wasm::WasmCodeLookupCache* wasm_code_look_up_cache() {
-    return wasm_code_look_up_cache_;
+    return wasm_code_look_up_cache_.load(std::memory_order_acquire);
   }
+  wasm::WasmCodeLookupCache* EnsureWasmCodeLookUpCache();
   wasm::WasmOrphanedGlobalHandle* NewWasmOrphanedGlobalHandle();
   wasm::StackPool& stack_pool() { return stack_pool_; }
 #endif  // V8_ENABLE_WEBASSEMBLY
@@ -2580,6 +2582,12 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   std::unique_ptr<StringTable> string_table_;
   std::unique_ptr<StringForwardingTable> string_forwarding_table_;
 
+  // Adopts the group's builtin table if it matches this isolate's.
+  void ShareBuiltinTable();
+
+  // Null once the isolate uses the table owned by its ReadOnlyArtifacts.
+  std::unique_ptr<Address[]> own_builtin_table_;
+
   const int id_;
   std::atomic<EntryStackItem*> entry_stack_ = nullptr;
   int stack_trace_nesting_level_ = 0;
@@ -2923,7 +2931,8 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // bytes. This is initialized with value of --stack-size.
   size_t stack_size_;
 #ifdef V8_ENABLE_WEBASSEMBLY
-  wasm::WasmCodeLookupCache* wasm_code_look_up_cache_ = nullptr;
+  // Atomic because a profiler signal can read it while it is being installed.
+  std::atomic<wasm::WasmCodeLookupCache*> wasm_code_look_up_cache_ = nullptr;
   std::vector<std::unique_ptr<wasm::StackMemory>> wasm_stacks_;
 #if V8_ENABLE_DRUMBRAKE
   std::unique_ptr<wasm::WasmExecutionTimer> wasm_execution_timer_;

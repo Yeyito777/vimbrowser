@@ -229,6 +229,7 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   void LoadFromConstantsTable(Register destination, int constant_index) final;
   void LoadRootRegisterOffset(Register destination, intptr_t offset) final;
   void LoadRootRelative(Register destination, int32_t offset) final;
+  void LoadBuiltinTableEntry(Register destination, Builtin builtin) final;
   void StoreRootRelative(int32_t offset, Register value) final;
 
   // Operand for accessing respective Isolate field via kRootRegister.

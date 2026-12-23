@@ -2319,6 +2319,18 @@ VirtualMemory WasmCodeManager::TryAllocate(size_t size) {
   TRACE_HEAP("VMem alloc: 0x%" PRIxPTR ":0x%" PRIxPTR " (%zu)\n", mem.address(),
              mem.end(), mem.size());
 
+  // Extend the bounds before any code can be placed in the new space.
+  Address min_address = min_code_address_.load(std::memory_order_relaxed);
+  while (mem.address() < min_address &&
+         !min_code_address_.compare_exchange_weak(min_address, mem.address(),
+                                                  std::memory_order_relaxed)) {
+  }
+  Address max_address = max_code_address_.load(std::memory_order_relaxed);
+  while (mem.end() > max_address &&
+         !max_code_address_.compare_exchange_weak(max_address, mem.end(),
+                                                  std::memory_order_relaxed)) {
+  }
+
   if (mem.address() != hint) {
     // If the hint was ignored, just store the end of the new vmem area
     // unconditionally, potentially racing with other concurrent allocations (it
@@ -3039,19 +3051,23 @@ WasmCode* WasmCodeManager::LookupCode(Isolate* isolate, Address pc) const {
   // Since kNullAddress is used as a sentinel value, we should not try
   // to look it up in the cache
   if (pc == kNullAddress) return nullptr;
+  // Stack walks ask about every JavaScript frame as well.
+  if (!IsWithinCodeBounds(pc)) return nullptr;
   // If 'isolate' is nullptr, do not use a cache. This can happen when
   // called from function V8NameConverter::NameOfAddress
   if (isolate) {
-    return isolate->wasm_code_look_up_cache()->GetCacheEntry(pc)->code;
-  } else {
-    wasm::WasmCodeRefScope code_ref_scope;
-    return LookupCode(pc);
+    // Do not allocate the cache here, a profiler signal can end up here.
+    if (WasmCodeLookupCache* cache = isolate->wasm_code_look_up_cache()) {
+      return cache->GetCacheEntry(pc)->code;
+    }
   }
+  wasm::WasmCodeRefScope code_ref_scope;
+  return LookupCode(pc);
 }
 
 std::pair<WasmCode*, SafepointEntry&> WasmCodeManager::LookupCodeAndSafepoint(
     Isolate* isolate, Address pc) {
-  auto* entry = isolate->wasm_code_look_up_cache()->GetCacheEntry(pc);
+  auto* entry = isolate->EnsureWasmCodeLookUpCache()->GetCacheEntry(pc);
   WasmCode* code = entry->code;
   DCHECK_NOT_NULL(code);
   // For protected instructions we usually do not emit a safepoint because the
@@ -3084,7 +3100,9 @@ std::pair<WasmCode*, SafepointEntry&> WasmCodeManager::LookupCodeAndSafepoint(
 }
 
 void WasmCodeManager::FlushCodeLookupCache(Isolate* isolate) {
-  return isolate->wasm_code_look_up_cache()->Flush();
+  if (WasmCodeLookupCache* cache = isolate->wasm_code_look_up_cache()) {
+    cache->Flush();
+  }
 }
 
 namespace {
