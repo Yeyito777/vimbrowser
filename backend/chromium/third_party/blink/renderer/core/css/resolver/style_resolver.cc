@@ -50,6 +50,7 @@
 #include "ui/gfx/color_conversions.h"
 
 #include "base/containers/adapters.h"
+#include "base/feature_list.h"
 #include "base/memory/stack_allocated.h"
 #include "base/types/optional_util.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
@@ -255,6 +256,10 @@ bool IsYouTubeCinematicsSubtree(const Element& element) {
   }
   return false;
 }
+
+// Lets one binary be measured with and without StyleSharingCache, using
+// --disable-features=VimbrowserStyleSharing.
+BASE_FEATURE(kVimbrowserStyleSharing, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // What the shader does to an opaque or translucent background colour.
 enum class ShaderBackground : uint8_t {
@@ -2040,7 +2045,10 @@ const ComputedStyle* StyleResolver::FinishStyle(
   // Styles that refer to an element, or that later code extends for one
   // element, are never shared. Pseudo-element styles of the element itself are
   // checked below, once there is a style to ask.
+  static const bool sharing_enabled =
+      base::FeatureList::IsEnabled(kVimbrowserStyleSharing);
   const bool can_share =
+      sharing_enabled &&
       !IsForPseudoElement(state.GetElement(), style_request) &&
       !style_recalc_context.is_ensuring_style && !GetElementAnimations(state) &&
       !state.StyleBuilder().HasAnchorFunctions() &&
