@@ -60,12 +60,12 @@ void MacroAssemblerBase::IndirectLoadConstant(Register destination,
     LoadRoot(destination, root_index);
   } else if (isolate()->builtins()->IsBuiltinHandle(object, &builtin)) {
     // Similar to roots, builtins may be loaded from the builtins table.
-    LoadRootRelative(destination, RootRegisterOffsetForBuiltin(builtin));
+    LoadBuiltinCode(destination, builtin);
   } else if (object.is_identical_to(code_object_) &&
              Builtins::IsBuiltinId(maybe_builtin_)) {
     // The self-reference loaded through Codevalue() may also be a builtin
     // and thus viable for a fast load.
-    LoadRootRelative(destination, RootRegisterOffsetForBuiltin(maybe_builtin_));
+    LoadBuiltinCode(destination, maybe_builtin_);
   } else {
     CHECK(isolate()->IsGeneratingEmbeddedBuiltins());
     // Ensure the given object is in the builtins constants table and fetch its
@@ -103,9 +103,13 @@ int32_t MacroAssemblerBase::RootRegisterOffsetForRootIndex(
   return IsolateData::root_slot_offset(root_index);
 }
 
-// static
-int32_t MacroAssemblerBase::RootRegisterOffsetForBuiltin(Builtin builtin) {
-  return IsolateData::BuiltinSlotOffset(builtin);
+void MacroAssemblerBase::LoadBuiltinCode(Register destination,
+                                         Builtin builtin) {
+  if (Builtins::IsTier0(builtin)) {
+    LoadRootRelative(destination, IsolateData::BuiltinTier0SlotOffset(builtin));
+  } else {
+    LoadBuiltinTableEntry(destination, builtin);
+  }
 }
 
 // static

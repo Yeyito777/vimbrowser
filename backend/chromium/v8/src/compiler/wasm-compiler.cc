@@ -409,9 +409,11 @@ Node* WasmGraphBuilder::BuildCallToRuntimeWithContext(Runtime::FunctionId f,
   Node* isolate_root = BuildLoadIsolateRoot();
   DCHECK_EQ(1, fun->result_size);
   auto centry_id = Builtin::kWasmCEntry;
-  int builtin_slot_offset = IsolateData::BuiltinSlotOffset(centry_id);
+  Node* builtin_table = gasm_->Load(MachineType::Pointer(), isolate_root,
+                                    IsolateData::builtin_table_offset());
   Node* centry_stub =
-      gasm_->Load(MachineType::Pointer(), isolate_root, builtin_slot_offset);
+      gasm_->Load(MachineType::Pointer(), builtin_table,
+                  Builtins::ToInt(centry_id) * kSystemPointerSize);
   // TODO(titzer): allow arbitrary number of runtime arguments
   // At the moment we only allow 5 parameters. If more parameters are needed,
   // increase this constant accordingly.

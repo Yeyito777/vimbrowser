@@ -237,25 +237,19 @@ Operand MacroAssembler::ExternalReferenceAsOperand(ExternalReference reference,
   return Operand(scratch, 0);
 }
 
-// TODO(v8:6666): If possible, refactor into a platform-independent function in
-// MacroAssembler.
-Operand MacroAssembler::HeapObjectAsOperand(Handle<HeapObject> object) {
+void MacroAssembler::PushHeapObjectIndirect(Handle<HeapObject> object) {
   DCHECK(root_array_available());
 
-  Builtin builtin;
   RootIndex root_index;
   if (isolate()->roots_table().IsRootHandle(object, &root_index)) {
-    return RootAsOperand(root_index);
-  } else if (isolate()->builtins()->IsBuiltinHandle(object, &builtin)) {
-    return Operand(kRootRegister, RootRegisterOffsetForBuiltin(builtin));
-  } else if (object.is_identical_to(code_object_) &&
-             Builtins::IsBuiltinId(maybe_builtin_)) {
-    return Operand(kRootRegister, RootRegisterOffsetForBuiltin(maybe_builtin_));
-  } else {
-    // Objects in the constants table need an additional indirection, which
-    // cannot be represented as a single Operand.
-    UNREACHABLE();
+    Push(RootAsOperand(root_index));
+    return;
   }
+  // Other objects need an additional indirection. Borrow a register and leave
+  // the object in the stack slot its value was saved to.
+  push(eax);
+  IndirectLoadConstant(eax, object);
+  xchg(eax, Operand(esp, 0));
 }
 
 void MacroAssembler::LoadFromConstantsTable(Register destination,
@@ -283,6 +277,13 @@ void MacroAssembler::LoadRootRelative(Register destination, int32_t offset) {
   ASM_CODE_COMMENT(this);
   DCHECK(root_array_available());
   mov(destination, Operand(kRootRegister, offset));
+}
+
+void MacroAssembler::LoadBuiltinTableEntry(Register destination,
+                                           Builtin builtin) {
+  LoadRootRelative(destination, IsolateData::builtin_table_offset());
+  const int offset = Builtins::ToInt(builtin) * kSystemPointerSize;
+  mov(destination, Operand(destination, offset));
 }
 
 void MacroAssembler::StoreRootRelative(int32_t offset, Register value) {
@@ -1508,7 +1509,7 @@ void MacroAssembler::Push(Immediate value) {
       }
     }
     if (value.is_embedded_object()) {
-      Push(HeapObjectAsOperand(value.embedded_object()));
+      PushHeapObjectIndirect(value.embedded_object());
       return;
     }
   }

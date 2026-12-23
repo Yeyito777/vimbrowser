@@ -4,6 +4,7 @@
 
 #include "src/heap/read-only-spaces.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "include/v8-internal.h"
@@ -11,6 +12,7 @@
 #include "src/base/build_config.h"
 #include "src/base/logging.h"
 #include "src/base/numerics/safe_conversions.h"
+#include "src/builtins/builtins.h"
 #include "src/common/globals.h"
 #include "src/common/ptr-compr-inl.h"
 #include "src/execution/isolate.h"
@@ -76,6 +78,20 @@ const ReadOnlyStringTable* ReadOnlyArtifacts::EnsureStringTable(
     string_table_ = std::make_unique<const ReadOnlyStringTable>(strings);
   }
   return string_table_.get();
+}
+
+Address* ReadOnlyArtifacts::ShareBuiltinTable(
+    std::unique_ptr<Address[]>& own_table) {
+  if (!builtin_table_) {
+    builtin_table_ = std::move(own_table);
+    return builtin_table_.get();
+  }
+  if (!std::equal(own_table.get(), own_table.get() + Builtins::kBuiltinCount,
+                  builtin_table_.get())) {
+    return own_table.get();
+  }
+  own_table.reset();
+  return builtin_table_.get();
 }
 
 void ReadOnlyArtifacts::set_read_only_heap(

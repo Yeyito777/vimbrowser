@@ -93,6 +93,9 @@ class V8_EXPORT_PRIVATE MacroAssemblerBase : public Assembler {
   void IndirectLoadExternalReference(Register destination,
                                      ExternalReference reference);
 
+  // Loads the Code object of {builtin} in an isolate-independent way.
+  void LoadBuiltinCode(Register destination, Builtin builtin);
+
   Address BuiltinEntry(Builtin builtin);
 
   virtual void LoadFromConstantsTable(Register destination,
@@ -104,6 +107,8 @@ class V8_EXPORT_PRIVATE MacroAssemblerBase : public Assembler {
 
   // Corresponds to: destination = [kRootRegister + offset].
   virtual void LoadRootRelative(Register destination, int32_t offset) = 0;
+  // Loads the Code object of {builtin} from the isolate's builtin table.
+  virtual void LoadBuiltinTableEntry(Register destination, Builtin builtin) = 0;
   virtual void StoreRootRelative(int32_t offset, Register value) = 0;
 
   static constexpr bool CanBeImmediate(RootIndex index) {
@@ -114,7 +119,6 @@ class V8_EXPORT_PRIVATE MacroAssemblerBase : public Assembler {
   virtual void LoadRoot(Register destination, RootIndex index) = 0;
 
   static int32_t RootRegisterOffsetForRootIndex(RootIndex root_index);
-  static int32_t RootRegisterOffsetForBuiltin(Builtin builtin);
 
   // Returns the root-relative offset to reference.address().
   static intptr_t RootRegisterOffsetForExternalReference(

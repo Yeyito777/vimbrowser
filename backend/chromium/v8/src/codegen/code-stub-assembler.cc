@@ -18537,7 +18537,8 @@ TNode<Code> CodeStubAssembler::LoadBuiltin(TNode<Smi> builtin_id) {
   TNode<IntPtrT> offset =
       ElementOffsetFromIndex(SmiToBInt(builtin_id), SYSTEM_POINTER_ELEMENTS);
 
-  TNode<ExternalReference> table = IsolateField(IsolateFieldId::kBuiltinTable);
+  TNode<RawPtrT> table =
+      Load<RawPtrT>(IsolateField(IsolateFieldId::kBuiltinTable));
 
   return CAST(BitcastWordToTagged(Load<RawPtrT>(table, offset)));
 }

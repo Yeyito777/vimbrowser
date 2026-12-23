@@ -5793,6 +5793,8 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   // make sure we record all code allocations.
   InitializeCodeRanges();
 
+  own_builtin_table_ = std::make_unique<Address[]>(Builtins::kBuiltinCount);
+  isolate_data_.builtin_table_ = own_builtin_table_.get();
   compilation_cache_ = new CompilationCache(this);
   descriptor_lookup_cache_ = new DescriptorLookupCache();
   global_handles_ = new GlobalHandles(this);
@@ -6123,6 +6125,8 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   setup_delegate_ = nullptr;
 
   Builtins::InitializeIsolateDataTables(this);
+  // Isolates that create a snapshot still replace and move their builtins.
+  if (!create_heap_objects && !serializer_enabled()) ShareBuiltinTable();
 
   // Extra steps in the logger after the heap has been set up.
   v8_file_logger_->LateSetup(this);
@@ -6319,6 +6323,16 @@ void Isolate::Exit() {
 OptimizingCompileDispatcher* Isolate::SetOptimizingCompileDispatcherForTesting(
     OptimizingCompileDispatcher* dispatcher) {
   return std::exchange(optimizing_compile_dispatcher_, dispatcher);
+}
+
+void Isolate::ShareBuiltinTable() {
+  // Embedded builtins have their Code objects in the read-only heap, which all
+  // isolates in the group use as well.
+  static_assert(Builtins::kCodeObjectsAreInROSpace);
+  base::MutexGuard guard(isolate_group()->mutex());
+  isolate_data_.builtin_table_ =
+      isolate_group()->read_only_artifacts()->ShareBuiltinTable(
+          own_builtin_table_);
 }
 
 #if V8_ENABLE_WEBASSEMBLY

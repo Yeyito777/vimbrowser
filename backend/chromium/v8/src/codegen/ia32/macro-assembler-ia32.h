@@ -312,6 +312,7 @@ class V8_EXPORT_PRIVATE MacroAssembler
   void LoadFromConstantsTable(Register destination, int constant_index) final;
   void LoadRootRegisterOffset(Register destination, intptr_t offset) final;
   void LoadRootRelative(Register destination, int32_t offset) final;
+  void LoadBuiltinTableEntry(Register destination, Builtin builtin) final;
   void StoreRootRelative(int32_t offset, Register value) final;
 
   void PushPC();
@@ -339,7 +340,7 @@ class V8_EXPORT_PRIVATE MacroAssembler
     return ExternalReferenceAsOperand(ExternalReference::Create(id), no_reg);
   }
   Operand ExternalReferenceAddressAsOperand(ExternalReference reference);
-  Operand HeapObjectAsOperand(Handle<HeapObject> object);
+  void PushHeapObjectIndirect(Handle<HeapObject> object);
 
   void LoadAddress(Register destination, ExternalReference source);
 

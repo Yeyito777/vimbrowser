@@ -2582,6 +2582,12 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   std::unique_ptr<StringTable> string_table_;
   std::unique_ptr<StringForwardingTable> string_forwarding_table_;
 
+  // Adopts the group's builtin table if it matches this isolate's.
+  void ShareBuiltinTable();
+
+  // Null once the isolate uses the table owned by its ReadOnlyArtifacts.
+  std::unique_ptr<Address[]> own_builtin_table_;
+
   const int id_;
   std::atomic<EntryStackItem*> entry_stack_ = nullptr;
   int stack_trace_nesting_level_ = 0;

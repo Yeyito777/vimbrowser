@@ -83,7 +83,7 @@ static constexpr int kFastCCallAlignmentPaddingCount = 1;
     external_reference_table)                                                  \
   V(BuiltinEntryTable, Builtins::kBuiltinCount* kSystemPointerSize,            \
     builtin_entry_table)                                                       \
-  V(BuiltinTable, Builtins::kBuiltinCount* kSystemPointerSize, builtin_table)  \
+  V(BuiltinTable, kSystemPointerSize, builtin_table)                           \
   IF_WASM(V, ActiveStack, kSystemPointerSize, active_stack)                    \
   IF_WASM(V, ActiveSuspender, kSystemPointerSize, active_suspender)            \
   V(DateCacheStamp, kInt32Size, date_cache_stamp)                              \

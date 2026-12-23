@@ -150,13 +150,9 @@ class IsolateData final {
                                   : builtin_entry_table_offset()) +
            Builtins::ToInt(id) * kSystemPointerSize;
   }
-  // TODO(ishell): remove in favour of typified id version.
-  static constexpr int builtin_slot_offset(int builtin_index) {
-    return BuiltinSlotOffset(Builtins::FromInt(builtin_index));
-  }
-  static constexpr int BuiltinSlotOffset(Builtin id) {
-    return (Builtins::IsTier0(id) ? builtin_tier0_table_offset()
-                                  : builtin_table_offset()) +
+  static constexpr int BuiltinTier0SlotOffset(Builtin id) {
+    DCHECK(Builtins::IsTier0(id));
+    return builtin_tier0_table_offset() +
            Builtins::ToInt(id) * kSystemPointerSize;
   }
 
@@ -426,8 +422,9 @@ class IsolateData final {
   // through kRootRegister.
   Address builtin_entry_table_[Builtins::kBuiltinCount] = {};
 
-  // The entries in this array are tagged pointers to Code objects.
-  Address builtin_table_[Builtins::kBuiltinCount] = {};
+  // Points to an array of tagged pointers to Code objects, one per builtin. The
+  // isolates of a group share it, see Isolate::ShareBuiltinTable().
+  Address* builtin_table_ = nullptr;
 
 #if V8_ENABLE_WEBASSEMBLY
   wasm::StackMemory* active_stack_ = nullptr;
