@@ -36,7 +36,7 @@ class VIZ_COMMON_EXPORT SharedQuadState {
   SharedQuadState& operator=(const SharedQuadState& other);
   ~SharedQuadState();
 
-  // No comparison for |overlay_damage_index| and |is_fast_rounded_corner|.
+  // No comparison for |is_fast_rounded_corner|.
   bool Equals(const SharedQuadState& other) const;
 
   void SetAll(const SharedQuadState& other);
@@ -86,13 +86,6 @@ class VIZ_COMMON_EXPORT SharedQuadState {
   // into their target render pass. It is a performance optimization by avoiding
   // render passes as much as possible.
   bool is_fast_rounded_corner = false;
-  // This is for underlay optimization and used only in the SurfaceAggregator
-  // and the OverlayProcessor. Do not set the value in CompositorRenderPass.
-  // This index points to the damage rect in the surface damage rect list where
-  // the overlay quad belongs to. SetAll() doesn't update this data.
-  // TODO(crbug.com/40072194): Consider moving this member out of this struct
-  // and into the quads themselves.
-  std::optional<size_t> overlay_damage_index;
 
   // If not zero then the quads can be offset by some provided value. Offset is
   // in target content space.

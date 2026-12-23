@@ -316,19 +316,6 @@ const FeatureEntry::Choice kEnableBenchmarkingChoices[] = {
      switches::kEnableBenchmarking, ""},
 };
 
-const FeatureEntry::Choice kOverlayStrategiesChoices[] = {
-    {flag_descriptions::kOverlayStrategiesDefault, "", ""},
-    {flag_descriptions::kOverlayStrategiesNone,
-     switches::kEnableHardwareOverlays, ""},
-    {flag_descriptions::kOverlayStrategiesUnoccludedFullscreen,
-     switches::kEnableHardwareOverlays, "single-fullscreen"},
-    {flag_descriptions::kOverlayStrategiesUnoccluded,
-     switches::kEnableHardwareOverlays, "single-fullscreen,single-on-top"},
-    {flag_descriptions::kOverlayStrategiesOccludedAndUnoccluded,
-     switches::kEnableHardwareOverlays,
-     "single-fullscreen,single-on-top,underlay"},
-};
-
 const FeatureEntry::Choice kTouchTextSelectionStrategyChoices[] = {
     {flags_ui::kGenericExperimentChoiceDefault, "", ""},
     {flag_descriptions::kTouchSelectionStrategyCharacter,
@@ -2351,9 +2338,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kAccelerated2dCanvasName,
      flag_descriptions::kAccelerated2dCanvasDescription, kOsAll,
      SINGLE_DISABLE_VALUE_TYPE(switches::kDisableAccelerated2dCanvas)},
-    {"overlay-strategies", flag_descriptions::kOverlayStrategiesName,
-     flag_descriptions::kOverlayStrategiesDescription, kOsAll,
-     MULTI_VALUE_TYPE(kOverlayStrategiesChoices)},
     {"tint-composited-content", flag_descriptions::kTintCompositedContentName,
      flag_descriptions::kTintCompositedContentDescription, kOsAll,
      SINGLE_VALUE_TYPE(switches::kTintCompositedContent)},

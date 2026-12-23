@@ -4,7 +4,6 @@
 
 module viz.mojom;
 
-import "services/viz/privileged/mojom/compositing/overlay_strategy.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/color_space.mojom";
 
@@ -31,9 +30,6 @@ struct RendererSettings {
   bool requires_alpha_channel;
 
   OcclusionCullerSettings occlusion_culler_settings;
-
-  [EnableIf=use_ozone]
-  array<OverlayStrategy> overlay_strategies;
 
   [EnableIf=is_mac]
   int64 display_id = kInvalidDisplayId;

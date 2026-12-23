@@ -194,8 +194,7 @@ void DirectRenderer::DrawFrame(
     AggregatedRenderPassList* render_passes_in_draw_order,
     float device_scale_factor,
     const gfx::Size& device_viewport_size,
-    const gfx::DisplayColorSpaces& display_color_spaces,
-    SurfaceDamageRectList surface_damage_rect_list) {
+    const gfx::DisplayColorSpaces& display_color_spaces) {
   DCHECK(visible_);
   TRACE_EVENT0("viz,benchmark", "DirectRenderer::DrawFrame");
 
@@ -268,19 +267,12 @@ void DirectRenderer::DrawFrame(
           current_frame()->root_render_pass->content_color_usage,
           current_frame()->root_render_pass->has_transparent_background);
   if (overlay_processor_) {
-    // Display transform and viewport size are needed for overlay validator on
-    // Android SurfaceControl. These need to be called before
-    // ProcessForOverlays.
-    overlay_processor_->SetDisplayTransformHint(
-        output_surface_->GetDisplayTransform());
-    overlay_processor_->SetViewportSize(device_viewport_size);
-
     // Attempt to replace some or all of the quads of the root render pass with
     // overlays.
     base::ElapsedTimer overlay_processing_timer;
     overlay_processor_->ProcessForOverlays(
         resource_provider_, render_passes_in_draw_order,
-        output_surface_->color_matrix(), std::move(surface_damage_rect_list),
+        output_surface_->color_matrix(),
         OverlayProcessorInterface::PrimaryPlaneParams{
             .viewport_size = device_viewport_size,
             .resource_size_in_pixels = surface_resource_size,
@@ -292,12 +284,6 @@ void DirectRenderer::DrawFrame(
                               ->has_transparent_background,
             .si_format = frame_si_format,
             .color_space = frame_color_space,
-#if BUILDFLAG(IS_OZONE)
-            .overlay_testing_mailbox =
-                output_surface_->capabilities().renderer_allocates_images
-                    ? GetPrimaryPlaneOverlayTestingMailbox()
-                    : gpu::Mailbox(),
-#endif
         },
         &current_frame()->overlay_list, &current_frame()->root_damage_rect,
         &current_frame()->root_content_bounds);
@@ -402,13 +388,7 @@ void DirectRenderer::DrawFrame(
   DBG_LOG("direct.renderer.total_pixels", "Total Pixels: %" PRIu64,
           total_pixels_rendered_this_frame_);
 
-  if (overlay_processor_)
-    overlay_processor_->TakeOverlayCandidates(&current_frame()->overlay_list);
-
   FinishDrawingFrame();
-
-  if (overlay_processor_)
-    overlay_processor_->ScheduleOverlays(resource_provider_);
 
   // The current drawing frame is valid only during the duration of this
   // function. Clear the pointers held inside to avoid holding dangling
@@ -1176,11 +1156,5 @@ gfx::Rect DirectRenderer::GetDelegatedInkTrailDamageRect() {
 
   return gfx::Rect();
 }
-
-#if BUILDFLAG(IS_OZONE)
-gpu::Mailbox DirectRenderer::GetPrimaryPlaneOverlayTestingMailbox() {
-  NOTREACHED();
-}
-#endif
 
 }  // namespace viz

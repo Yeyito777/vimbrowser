@@ -59,7 +59,6 @@
 #include "components/viz/service/display/occlusion_culler.h"
 #include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/overdraw_tracker.h"
-#include "components/viz/service/display/overlay_candidate_factory.h"
 #include "components/viz/service/display/renderer_utils.h"
 #include "components/viz/service/display/skia_output_surface.h"
 #include "components/viz/service/display/skia_renderer.h"
@@ -520,9 +519,8 @@ void Display::InitializeRenderer() {
   renderer_->Initialize();
   renderer_->SetVisible(visible_);
 
-  aggregator_ = std::make_unique<SurfaceAggregator>(
-      surface_manager_, resource_provider_.get(),
-      overlay_processor_->NeedsSurfaceDamageRectList());
+  aggregator_ = std::make_unique<SurfaceAggregator>(surface_manager_,
+                                                    resource_provider_.get());
 
   aggregator_->set_output_is_secure(output_is_secure_);
   aggregator_->SetDisplayColorSpaces(display_color_spaces_);
@@ -877,7 +875,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     // skip the draw and so that the GL swap won't stretch the output.
     last_render_pass.output_rect.set_size(current_surface_size);
     last_render_pass.damage_rect = last_render_pass.output_rect;
-    frame.surface_damage_rect_list_.push_back(last_render_pass.damage_rect);
   }
   surface_size = last_render_pass.output_rect.size();
   have_damage = !last_render_pass.damage_rect.size().IsEmpty();
@@ -911,11 +908,8 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     OverdrawTracker::EstimateAndRecordOverdrawAsUMAMetric(&frame);
 
     draw_timer.emplace();
-    overlay_processor_->SetFrameSequenceNumber(frame_sequence_number_);
-    overlay_processor_->SetIsPageFullscreen(frame.page_fullscreen_mode);
     renderer_->DrawFrame(&frame.render_pass_list, device_scale_factor_,
-                         current_surface_size, display_color_spaces_,
-                         std::move(frame.surface_damage_rect_list_));
+                         current_surface_size, display_color_spaces_);
     TRACE_EVENT_END("viz,benchmark", perfetto::Track(display_trace_id));
   } else {
     TRACE_EVENT_INSTANT0("viz", "Draw skipped.", TRACE_EVENT_SCOPE_THREAD);
@@ -1071,8 +1065,6 @@ void Display::DidReceiveSwapBuffersAck(
   TRACE_EVENT_INSTANT("viz,benchmark", "WaitForPresentation",
                       perfetto::Track(params.swap_trace_id), timings.swap_end);
 
-  if (overlay_processor_)
-    overlay_processor_->OverlayPresentationComplete();
   if (renderer_) {
     renderer_->SwapBuffersComplete(params, std::move(release_fence));
   }
@@ -1249,8 +1241,6 @@ void Display::DidFinishFrame(const BeginFrameAck& ack) {
   if (!renderer_->GetDelegatedInkTrailDamageRect().IsEmpty()) {
     scheduler_->SetNeedsOneBeginFrame(/*needs_draw=*/true);
   }
-
-  frame_sequence_number_ = ack.frame_id.sequence_number;
 }
 
 const SurfaceId& Display::CurrentSurfaceId() const {

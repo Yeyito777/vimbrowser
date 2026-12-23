@@ -53,9 +53,7 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
     virtual void AnnotateAggregatedFrame(AggregatedFrame* frame) = 0;
   };
 
-  SurfaceAggregator(SurfaceManager* manager,
-                    DisplayResourceProvider* provider,
-                    bool needs_surface_damage_rect_list);
+  SurfaceAggregator(SurfaceManager* manager, DisplayResourceProvider* provider);
 
   SurfaceAggregator(const SurfaceAggregator&) = delete;
   SurfaceAggregator& operator=(const SurfaceAggregator&) = delete;
@@ -143,8 +141,7 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   //   space.
   // - |dest_root_target_clip_rect| is on the root render pass space of the root
   //   surface, the same coordinate space as |root_damage_rect_|. This is only
-  //   used for SurfaceDamageRectList computation and should not be used for
-  //   Clipping quads.
+  //   used to decide redraws and should not be used for clipping quads.
   void HandleSurfaceQuad(
       const CompositorRenderPass& source_pass,
       const SurfaceDrawQuad* surface_quad,
@@ -262,39 +259,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   bool CheckFrameSinksChanged(const SurfaceId& surface_id);
 
-  // This function adds a damage rect to |surface_damage_rect_list_|. The
-  // surface damage rect comes from |resolved_frame| if provided, otherwise
-  // |default_damage_rect| will be used.
-  //
-  // |dest_root_target_clip_rect| is on the root render pass space of the root
-  // surface, the same coordinate space as |root_damage_rect_|.
-  //
-  // |surface_damage_rect_list_| is different from the |root_damage_rect_| which
-  // is the union of all surface damages. This function records per-surface
-  // damage rects to |surface_damage_rect_list_| in a top-to-bottom order and is
-  // called at each surface in the frame.
-  void AddSurfaceDamageToDamageList(
-      const gfx::Rect& default_damage_rect,
-      const gfx::Transform& parent_target_transform,
-      const std::optional<gfx::Rect> dest_root_target_clip_rect,
-      const gfx::Transform& dest_transform_to_root_target,
-      ResolvedFrameData* resolved_frame,
-      bool force_add_zero_damage_rect);
-
-  void AddRenderPassFilterDamageToDamageList(
-      const ResolvedFrameData& resolved_frame,
-      const CompositorRenderPassDrawQuad* render_pass_quad,
-      const gfx::Transform& parent_target_transform,
-      const std::optional<gfx::Rect> dest_root_target_clip_rect,
-      const gfx::Transform& dest_transform_to_root_target);
-
-  // Determine the overlay damage and location in the surface damage list.
-  const DrawQuad* FindQuadWithOverlayDamage(
-      const CompositorRenderPass& source_pass,
-      AggregatedRenderPass* dest_pass,
-      const gfx::Transform& pass_to_root_target_transform,
-      size_t* overlay_damage_index);
-
   bool IsRootSurface(const Surface* surface) const;
 
   // This method transforms the delegated ink metadata to be in the root target
@@ -325,9 +289,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   const raw_ptr<SurfaceManager> manager_;
   const raw_ptr<DisplayResourceProvider> provider_;
-
-  // If true, per-surface damage rect list will be produced.
-  const bool needs_surface_damage_rect_list_;
 
   // Will be true for duration of Aggregate() function.
   bool is_inside_aggregate_ = false;
@@ -384,10 +345,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // The root damage rect of the currently-aggregating frame.
   gfx::Rect root_damage_rect_;
 
-  // A pointer to the list of surface damage rects from the current
-  // AggregatedFrame, used for overlay optimization.
-  raw_ptr<SurfaceDamageRectList> surface_damage_rect_list_;
-
   // The aggregate color content usage of the currently-aggregating frame. This
   // is computed by the prewalk, and is used to determine the format and color
   // space of all render passes. Note that that is more heavy-handed than is
@@ -434,11 +391,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // Tracks the number of consecutive aggregate frames with the same delegated
   // ink metadata.
   int identical_ink_metadata_count_ = 0;
-
-  // The current surface has zero_damage_rect and is not recorded in
-  // surface_damage_rect_list_ . Set by AddSurfaceDamageToDamageList() and read
-  // by FindQuadWithOverlayDamage().
-  bool current_zero_damage_rect_is_not_recorded_ = false;
 
   // Used to generate new unique render pass ids in the aggregated namespace.
   AggregatedRenderPassId::Generator render_pass_id_generator_;

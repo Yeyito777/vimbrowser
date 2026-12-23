@@ -4,150 +4,38 @@
 
 #include "components/viz/service/display/overlay_processor_interface.h"
 
-#include <utility>
-
-#include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
-#include "build/chromecast_buildflags.h"
-#include "components/viz/common/buildflags.h"
-#include "components/viz/common/display/renderer_settings.h"
-#include "components/viz/common/features.h"
-#include "components/viz/service/display/display_compositor_memory_and_task_controller.h"
 #include "components/viz/service/display/overlay_processor_stub.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "ui/gfx/geometry/rrect_f.h"
 #include "ui/gfx/overlay_priority_hint.h"
 
 #if BUILDFLAG(IS_APPLE)
 #include "components/viz/service/display/overlay_processor_mac.h"
-#elif BUILDFLAG(IS_OZONE)
-#include "components/viz/service/display/overlay_processor_delegated.h"
-#include "components/viz/service/display/overlay_processor_ozone.h"
-#include "gpu/command_buffer/service/shared_image/shared_image_manager.h"
-#include "ui/ozone/public/overlay_manager_ozone.h"
-#include "ui/ozone/public/ozone_platform.h"
 #endif
 
 namespace viz {
-namespace {
-
-#if BUILDFLAG(IS_OZONE)
-class SharedImageManagerPixmapProvider
-    : public OverlayProcessorOzone::PixmapProvider {
- public:
-  explicit SharedImageManagerPixmapProvider(gpu::SharedImageManager* manager)
-      : manager_(manager) {
-    CHECK(manager_);
-  }
-
-  scoped_refptr<gfx::NativePixmap> GetNativePixmap(
-      const gpu::Mailbox& mailbox) override {
-    return manager_->GetNativePixmap(mailbox);
-  }
-
-  const raw_ptr<gpu::SharedImageManager> manager_;
-};
-#endif
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class UnderlayDamage {
-  kZeroDamageRect,
-  kNonOccludingDamageOnly,
-  kOccludingDamageOnly,  // deprecated
-  kOccludingAndNonOccludingDamages,
-  kMaxValue = kOccludingAndNonOccludingDamages,
-};
-}  // namespace
-
-// Record UMA histograms for overlays
-// 1. Underlay vs. Overlay
-// 2. Full screen mode vs. Non Full screen (Windows) mode
-// 3. Overlay zero damage rect vs. non zero damage rect
-// 4. Underlay zero damage rect, non-zero damage rect with non-occluding damage
-//   only, non-zero damage rect with occluding damage, and non-zero damage rect
-//   with both damages
-
-// static
-void OverlayProcessorInterface::RecordOverlayDamageRectHistograms(
-    bool is_overlay,
-    bool has_occluding_surface_damage,
-    bool zero_damage_rect) {
-  if (is_overlay) {
-    UMA_HISTOGRAM_BOOLEAN("Viz.DisplayCompositor.RootDamageRect.Overlay",
-                          !zero_damage_rect);
-  } else {  // underlay
-    UnderlayDamage underlay_damage = UnderlayDamage::kZeroDamageRect;
-    if (zero_damage_rect) {
-      underlay_damage = UnderlayDamage::kZeroDamageRect;
-    } else {
-      if (has_occluding_surface_damage) {
-        underlay_damage = UnderlayDamage::kOccludingAndNonOccludingDamages;
-      } else {
-        underlay_damage = UnderlayDamage::kNonOccludingDamageOnly;
-      }
-    }
-    UMA_HISTOGRAM_ENUMERATION("Viz.DisplayCompositor.RootDamageRect.Underlay",
-                              underlay_damage);
-  }
-}
 
 std::unique_ptr<OverlayProcessorInterface>
 OverlayProcessorInterface::CreateOverlayProcessor(
-    OutputSurface* output_surface,
-    gpu::SurfaceHandle surface_handle,
-    const OutputSurface::Capabilities& capabilities,
-    DisplayCompositorMemoryAndTaskController* display_controller,
-    gpu::SharedImageManager* shared_image_manager,
-    const RendererSettings& renderer_settings,
-    const DebugRendererSettings* debug_settings) {
-  // If we are offscreen, we don't have overlay support.
-  // TODO(vasilyt): WebView would have a kNullSurfaceHandle. Make sure when
-  // overlay for WebView is enabled, this check still works.
-  if (surface_handle == gpu::kNullSurfaceHandle)
-    return std::make_unique<OverlayProcessorStub>();
-
+    gpu::SurfaceHandle surface_handle) {
 #if BUILDFLAG(IS_APPLE)
-  DCHECK(capabilities.supports_surfaceless);
-  return std::make_unique<OverlayProcessorMac>();
-#elif BUILDFLAG(IS_OZONE)
-  // In tests and Ozone/X11, we do not expect surfaceless surface support.
-  // For CastOS, we always need OverlayProcessorOzone.
-  if (!capabilities.supports_surfaceless)
-    return std::make_unique<OverlayProcessorStub>();
-
-  std::unique_ptr<OverlayProcessorOzone::PixmapProvider> pixmap_provider;
-  auto* overlay_manager = ui::OzonePlatform::GetInstance()->GetOverlayManager();
-  std::unique_ptr<ui::OverlayCandidatesOzone> overlay_candidates;
-  if (overlay_manager) {
-    overlay_candidates =
-        overlay_manager->CreateOverlayCandidates(surface_handle);
-    if (overlay_manager->allow_sync_and_real_buffer_page_flip_testing()) {
-      pixmap_provider = std::make_unique<SharedImageManagerPixmapProvider>(
-          shared_image_manager);
-    }
+  // If we are offscreen, we don't have overlay support.
+  if (surface_handle != gpu::kNullSurfaceHandle) {
+    return std::make_unique<OverlayProcessorMac>();
   }
-
-  return std::make_unique<OverlayProcessorOzone>(
-      std::move(overlay_candidates),
-      std::move(renderer_settings.overlay_strategies),
-      std::move(pixmap_provider));
-
-#else  // Default
-  return std::make_unique<OverlayProcessorStub>();
 #endif
+  return std::make_unique<OverlayProcessorStub>();
 }
 
 bool OverlayProcessorInterface::DisableSplittingQuads() const {
   return false;
 }
 
-// static
 OverlayCandidate OverlayProcessorInterface::CreatePrimaryPlane(
     const PrimaryPlaneParams& params) {
   OverlayCandidate overlay_plane;
   overlay_plane.is_root_render_pass = true;
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   overlay_plane.transform = gfx::Transform();
 #else
   overlay_plane.transform = gfx::OverlayTransform::OVERLAY_TRANSFORM_NONE;
@@ -167,17 +55,8 @@ OverlayCandidate OverlayProcessorInterface::CreatePrimaryPlane(
       overlay_plane.display_rect.height() /
           static_cast<float>(overlay_plane.resource_size_in_pixels.height()));
 
-#if BUILDFLAG(ALWAYS_ENABLE_BLENDING_FOR_PRIMARY)
-  // On Chromecast, always use RGBA as the scanout format for the primary plane.
-  overlay_plane.is_opaque = false;
-#endif
-
   overlay_plane.format = params.si_format;
   overlay_plane.color_space = params.color_space;
-
-#if BUILDFLAG(IS_OZONE)
-  overlay_plane.mailbox = params.overlay_testing_mailbox;
-#endif
 
   if (params.supports_hdr) {
     overlay_plane.hdr_metadata.extended_range.emplace();
@@ -190,21 +69,8 @@ OverlayCandidate OverlayProcessorInterface::CreatePrimaryPlane(
   return overlay_plane;
 }
 
-void OverlayProcessorInterface::ScheduleOverlays(
-    DisplayResourceProvider* display_resource_provider) {}
-
-void OverlayProcessorInterface::OverlayPresentationComplete() {}
-
 gfx::CALayerResult OverlayProcessorInterface::GetCALayerErrorCode() const {
   return gfx::kCALayerSuccess;
-}
-
-gfx::RectF OverlayProcessorInterface::GetUnassignedDamage() const {
-  return gfx::RectF();
-}
-
-bool OverlayProcessorInterface::SupportsFlipRotateTransform() const {
-  return false;
 }
 
 }  // namespace viz

@@ -40,18 +40,12 @@ class VIZ_SERVICE_EXPORT OverlayProcessorMac
   bool IsOverlaySupported() const override;
   gfx::Rect GetAndResetOverlayDamage() override;
 
-  // Returns true if the platform supports hw overlays and surface occluding
-  // damage rect needs to be computed since it will be used by overlay
-  // processor.
-  bool NeedsSurfaceDamageRectList() const override;
-
   // Attempt to replace quads from the specified root render pass with overlays
   // or CALayers. This must be called every frame.
   void ProcessForOverlays(
       DisplayResourceProvider* resource_provider,
       AggregatedRenderPassList* render_passes,
       const SkM44& output_color_matrix,
-      SurfaceDamageRectList surface_damage_rect_list,
       const PrimaryPlaneParams& primary_plane_params,
       CandidateList* overlay_candidates,
       gfx::Rect* damage_rect,

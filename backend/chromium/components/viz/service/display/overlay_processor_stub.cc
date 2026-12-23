@@ -12,10 +12,6 @@ gfx::Rect OverlayProcessorStub::GetAndResetOverlayDamage() {
   return gfx::Rect();
 }
 
-bool OverlayProcessorStub::NeedsSurfaceDamageRectList() const {
-  return false;
-}
-
 gfx::CALayerResult OverlayProcessorStub::GetCALayerErrorCode() const {
   return gfx::kCALayerFailedOverlayDisabled;
 }

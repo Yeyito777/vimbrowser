@@ -5,17 +5,10 @@
 #ifndef SERVICES_VIZ_PRIVILEGED_CPP_RENDERER_SETTINGS_MOJOM_TRAITS_H_
 #define SERVICES_VIZ_PRIVILEGED_CPP_RENDERER_SETTINGS_MOJOM_TRAITS_H_
 
-#include <vector>
-
 #include "build/build_config.h"
 #include "components/viz/common/display/renderer_settings.h"
-#include "services/viz/privileged/cpp/overlay_strategy_mojom_traits.h"
 #include "services/viz/privileged/mojom/compositing/renderer_settings.mojom-shared.h"
 #include "ui/gfx/geometry/mojom/geometry_mojom_traits.h"
-
-#if BUILDFLAG(IS_OZONE)
-#include "components/viz/common/display/overlay_strategy.h"
-#endif
 
 namespace mojo {
 template <>
@@ -124,13 +117,6 @@ struct StructTraits<viz::mojom::RendererSettingsDataView,
   occlusion_culler_settings(const viz::RendererSettings& input) {
     return input.occlusion_culler_settings;
   }
-
-#if BUILDFLAG(IS_OZONE)
-  static std::vector<viz::OverlayStrategy> overlay_strategies(
-      const viz::RendererSettings& input) {
-    return input.overlay_strategies;
-  }
-#endif
 
 #if BUILDFLAG(IS_MAC)
   static int64_t display_id(const viz::RendererSettings& input) {

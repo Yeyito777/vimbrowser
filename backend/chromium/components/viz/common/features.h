@@ -21,20 +21,6 @@ namespace features {
 VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kBackForwardTransitionsSameDocSharedImage);
 VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kBackdropFilterMirrorEdgeMode);
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kDelegatedCompositing);
-
-
-
-enum class DelegatedCompositingMode {
-  // Enable delegated compositing.
-  kFull,
-};
-extern const VIZ_COMMON_EXPORT base::FeatureParam<DelegatedCompositingMode>
-    kDelegatedCompositingModeParam;
-
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kUseDrmBlackFullscreenOptimization);
-VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kUseMultipleOverlays);
-VIZ_COMMON_EXPORT extern const char kMaxOverlaysParam[];
 #if BUILDFLAG(IS_MAC)
 VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kVSyncAlignedPresent);
 VIZ_COMMON_EXPORT extern const base::FeatureParam<std::string> kTargetForVSync;
@@ -69,9 +55,7 @@ VIZ_COMMON_EXPORT BASE_DECLARE_FEATURE(kRpdqFilterLookupOptimizations);
 
 VIZ_COMMON_EXPORT bool IsRenderPassDrawQuadCullingOptimizationEnabled();
 VIZ_COMMON_EXPORT bool IsBackForwardTransitionsSameDocSharedImageEnabled();
-VIZ_COMMON_EXPORT bool IsDelegatedCompositingEnabled();
 VIZ_COMMON_EXPORT bool UseSurfaceLayerForVideo();
-VIZ_COMMON_EXPORT int MaxOverlaysConsidered();
 VIZ_COMMON_EXPORT bool ShouldOnBeginFrameThrottleVideo();
 VIZ_COMMON_EXPORT bool IsVSyncAlignedPresentEnabled();
 VIZ_COMMON_EXPORT std::optional<uint64_t>

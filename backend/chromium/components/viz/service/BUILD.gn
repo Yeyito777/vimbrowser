@@ -109,13 +109,8 @@ viz_component("service") {
     "display/overdraw_tracker.h",
     "display/overlay_candidate.cc",
     "display/overlay_candidate.h",
-    "display/overlay_candidate_factory.cc",
-    "display/overlay_candidate_factory.h",
-    "display/overlay_candidate_temporal_tracker.cc",
-    "display/overlay_candidate_temporal_tracker.h",
     "display/overlay_processor_interface.cc",
     "display/overlay_processor_interface.h",
-    "display/overlay_processor_on_gpu.h",
     "display/overlay_processor_stub.cc",
     "display/overlay_processor_stub.h",
     "display/pending_swap_params.cc",
@@ -363,38 +358,6 @@ viz_component("service") {
 
   if (use_ozone) {
     sources += [
-      "display/overlay_combination_cache.cc",
-      "display/overlay_combination_cache.h",
-      "display/overlay_processor_strategy.cc",
-      "display/overlay_processor_strategy.h",
-      "display/overlay_processor_using_strategy.cc",
-      "display/overlay_processor_using_strategy.h",
-      "display/overlay_proposed_candidate.cc",
-      "display/overlay_proposed_candidate.h",
-      "display/overlay_strategy_fullscreen.cc",
-      "display/overlay_strategy_fullscreen.h",
-      "display/overlay_strategy_single_on_top.cc",
-      "display/overlay_strategy_single_on_top.h",
-      "display/overlay_strategy_underlay.cc",
-      "display/overlay_strategy_underlay.h",
-    ]
-  }
-
-  if (enable_cast_overlay_strategy) {
-    sources += [
-      "display/overlay_strategy_underlay_cast.cc",
-      "display/overlay_strategy_underlay_cast.h",
-    ]
-
-    deps += [ "//chromecast/media/service/mojom" ]
-  }
-
-  if (use_ozone) {
-    sources += [
-      "display/overlay_processor_delegated.h",
-      "display/overlay_processor_delegated_support.h",
-      "display/overlay_processor_ozone.cc",
-      "display/overlay_processor_ozone.h",
       "display_embedder/software_output_device_ozone.cc",
       "display_embedder/software_output_device_ozone.h",
     ]

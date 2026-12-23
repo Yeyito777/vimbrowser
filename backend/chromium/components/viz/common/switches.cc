@@ -35,12 +35,6 @@ const char kDisableFrameRateLimit[] = "disable-frame-rate-limit";
 // Sets the number of max pending frames in the GL buffer queue to 1.
 const char kDoubleBufferCompositing[] = "double-buffer-compositing";
 
-// Enable compositing individual elements via hardware overlays when
-// permitted by device.
-// Setting the flag to "single-fullscreen" will try to promote a single
-// fullscreen overlay and use it as main framebuffer where possible.
-const char kEnableHardwareOverlays[] = "enable-hardware-overlays";
-
 // Effectively disables pipelining of compositor frame production stages by
 // waiting for each stage to finish before completing a frame.
 const char kRunAllCompositorStagesBeforeDraw[] =

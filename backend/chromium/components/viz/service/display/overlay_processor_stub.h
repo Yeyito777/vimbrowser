@@ -25,18 +25,14 @@ class VIZ_SERVICE_EXPORT OverlayProcessorStub
   // Overrides OverlayProcessorInterface's pure virtual functions.
   bool IsOverlaySupported() const final;
   gfx::Rect GetAndResetOverlayDamage() final;
-  bool NeedsSurfaceDamageRectList() const final;
   void ProcessForOverlays(
       DisplayResourceProvider* resource_provider,
       AggregatedRenderPassList* render_passes,
       const SkM44& output_color_matrix,
-      SurfaceDamageRectList surface_damage_rect_list,
       const PrimaryPlaneParams& primary_plane_params,
       CandidateList* overlay_candidates,
       gfx::Rect* damage_rect,
       std::vector<gfx::Rect>* content_bounds) final {}
-  void SetDisplayTransformHint(gfx::OverlayTransform transform) final {}
-  void SetViewportSize(const gfx::Size& size) final {}
   gfx::CALayerResult GetCALayerErrorCode() const final;
 };
 

@@ -341,8 +341,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   base::OnceClosure no_pending_swaps_callback_;
 
   int pending_swaps_ = 0;
-
-  uint64_t frame_sequence_number_ = 0;
 };
 
 }  // namespace viz

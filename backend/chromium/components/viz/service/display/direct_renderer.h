@@ -83,8 +83,7 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   void DrawFrame(AggregatedRenderPassList* render_passes_in_draw_order,
                  float device_scale_factor,
                  const gfx::Size& device_viewport_size,
-                 const gfx::DisplayColorSpaces& display_color_spaces,
-                 SurfaceDamageRectList surface_damage_rect_list);
+                 const gfx::DisplayColorSpaces& display_color_spaces);
 
   // The renderer might expand the damage (e.g: HW overlays were used,
   // invalidation rects on previous buffers). This function returns a
@@ -189,12 +188,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   // `supports_dynamic_frame_buffer_allocation` is true. `n` must satisfy
   // 0 < n <= capabilities_.number_of_buffers.
   virtual void EnsureMinNumberOfBuffers(int n) {}
-
-#if BUILDFLAG(IS_OZONE)
-  // Gets a mailbox that can be used for overlay testing the primary plane. This
-  // does not need to be the next mailbox that will be swapped.
-  virtual gpu::Mailbox GetPrimaryPlaneOverlayTestingMailbox();
-#endif
 
   // Return the bounding rect of previously drawn delegated ink trail.
   gfx::Rect GetDelegatedInkTrailDamageRect();

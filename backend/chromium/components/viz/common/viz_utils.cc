@@ -74,10 +74,6 @@ gfx::RectF ClippedQuadRectangleF(const DrawQuad* quad) {
   return quad_rect;
 }
 
-gfx::Rect ClippedQuadRectangle(const DrawQuad* quad) {
-  return gfx::ToEnclosingRect(ClippedQuadRectangleF(quad));
-}
-
 gfx::Rect GetTargetExpandedRectForPixelMovingFilters(
     const CompositorRenderPassDrawQuad& rpdq,
     const cc::FilterOperations& filters) {

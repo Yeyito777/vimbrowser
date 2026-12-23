@@ -1491,12 +1491,6 @@ inline constexpr char kEnableExperimentalCookieFeaturesDescription[] =
     "Enable new features that affect setting, sending, and managing cookies. "
     "The enabled features are subject to change at any time.";
 
-inline constexpr char kEnableDelegatedCompositingName[] =
-    "Enable delegated compositing";
-inline constexpr char kEnableDelegatedCompositingDescription[] =
-    "When enabled and applicable, the act of compositing is delegated to the "
-    "system compositor.";
-
 inline constexpr char kEnablePixAccountLinkingName[] =
     "Enable Pix account linking";
 inline constexpr char kEnablePixAccountLinkingDescription[] =
@@ -3044,20 +3038,6 @@ inline constexpr char
     kOverlayScrollbarsFlashOnceVisibleOnViewportDescription[] =
         "Flash Overlay Scrollbars only once per scrollbar and when they become "
         "visible on the viewport. You must also enable Overlay Scrollbars.";
-
-inline constexpr char kOverlayStrategiesName[] = "Select HW overlay strategies";
-inline constexpr char kOverlayStrategiesDescription[] =
-    "Select strategies used to promote quads to HW overlays. Note that "
-    "strategies other than Default may break playback of protected content.";
-inline constexpr char kOverlayStrategiesDefault[] = "Default";
-inline constexpr char kOverlayStrategiesNone[] = "None";
-inline constexpr char kOverlayStrategiesUnoccludedFullscreen[] =
-    "Unoccluded fullscreen buffers (single-fullscreen)";
-inline constexpr char kOverlayStrategiesUnoccluded[] =
-    "Unoccluded buffers (single-fullscreen,single-on-top)";
-inline constexpr char kOverlayStrategiesOccludedAndUnoccluded[] =
-    "Occluded and unoccluded buffers "
-    "(single-fullscreen,single-on-top,underlay)";
 
 inline constexpr char kOverscrollEffectOnNonRootScrollersName[] =
     "Overscroll effect on non-root scrollers";

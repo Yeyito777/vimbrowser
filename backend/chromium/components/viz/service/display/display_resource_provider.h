@@ -92,8 +92,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
   SharedImageFormat GetSharedImageFormat(ResourceId id) const;
   // Returns the color space of the resource.
   gfx::ColorSpace GetColorSpace(ResourceId id) const;
-  // Returns true if the resource needs a detiling pass before scanout.
-  bool GetNeedsDetiling(ResourceId id) const;
 
   const gfx::HDRMetadata& GetHDRMetadata(ResourceId id) const;
 
@@ -102,14 +100,8 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
 
   // Indicates if this resource may be used for a hardware overlay plane.
   bool IsOverlayCandidate(ResourceId id) const;
-  // Indicates if this resource uses low latency rendering.
-  bool IsLowLatencyRendering(ResourceId id) const;
 
   SurfaceId GetSurfaceId(ResourceId id) const;
-  int GetChildId(ResourceId id) const;
-
-  // Checks whether a resource is in use.
-  bool InUse(ResourceId id) const;
 
   // Try removing the resources that are pending the |resource_fence|.
   void OnResourceFencePassed(ResourceFence* resource_fence,

@@ -408,12 +408,11 @@ class ReadbackPixelTest : public VizPixelTest {
       pass->copy_requests.push_back(std::move(request));
 
       AggregatedRenderPassList pass_list;
-      SurfaceDamageRectList surface_damage_rect_list;
       pass_list.push_back(std::move(pass));
 
-      renderer_->DrawFrame(
-          &pass_list, 1.0f, gfx::Size(bitmap.width(), bitmap.height()),
-          gfx::DisplayColorSpaces(), std::move(surface_damage_rect_list));
+      renderer_->DrawFrame(&pass_list, 1.0f,
+                           gfx::Size(bitmap.width(), bitmap.height()),
+                           gfx::DisplayColorSpaces());
       // Call SwapBuffersSkipped(), so the renderer can have a chance to release
       // resources.
       renderer_->SwapBuffersSkipped();
