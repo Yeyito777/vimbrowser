@@ -11,7 +11,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/memory/enterprise_memory_limit_pref_observer.h"
 #include "chrome/browser/performance_manager/decorators/helpers/page_mirrored_state_helper.h"
-#include "chrome/browser/performance_manager/policies/keep_alive_dse_policy.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "components/memory_pressure/multi_source_memory_pressure_monitor.h"
 #include "components/performance_manager/embedder/graph_features.h"
@@ -39,12 +38,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
           performance_manager::features::kPMProcessPriorityPolicy)) {
     graph->PassToGraph(std::make_unique<
                        performance_manager::policies::ProcessPriorityPolicy>());
-  }
-
-  if (base::FeatureList::IsEnabled(performance_manager::features::
-                                       kKeepDefaultSearchEngineRendererAlive)) {
-    graph->PassToGraph(
-        std::make_unique<performance_manager::policies::KeepAliveDSEPolicy>());
   }
 }
 
