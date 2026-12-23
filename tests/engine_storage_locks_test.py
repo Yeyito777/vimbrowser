@@ -266,16 +266,27 @@ def check_locks(new_tab, first, second, other_origin, isolated):
     first.lock("steal", "AbortError")
     second.free("steal")
 
-    # Closing or leaving the holder's page releases its lock.
-    for leave in (lambda tab: tab.close(), lambda tab: tab.open(other_origin.url)):
+    def holding(name):
         holder = new_tab()
-        holder.take("gone", "gone")
-        holder.lock("gone", "exclusive")
-        second.take("gone", "gone")
-        until(lambda: second.names()["pending"] == ["gone:exclusive"], "request to queue")
-        leave(holder)
-        second.lock("gone", "exclusive")
-        second.free("gone")
+        holder.take("x", name)
+        holder.lock("x", "exclusive")
+        return holder
+
+    holder = holding("closed-tab")
+    second.take("closed-tab", "closed-tab")
+    until(lambda: second.names()["pending"] == ["closed-tab:exclusive"], "request to queue")
+    holder.close()
+    second.lock("closed-tab", "exclusive")
+    second.free("closed-tab")
+    # A page can enter the back-forward cache with its lock. A request made after
+    # that evicts it. (One already queued would wait for the cache to expire.)
+    holder = holding("left-page")
+    holder.open(other_origin.url)
+    second.take("left-page", "left-page")
+    second.lock("left-page", "exclusive")
+    second.free("left-page")
+    assert holder.back() is False, "cached page survived losing its lock"
+    holder.close()
     until(lambda: first.names() == {"held": [], "pending": []}, "every lock to be released")
     print("PASS locks between tabs, origins and contexts, shared, abort, steal and page exit",
           flush=True)
