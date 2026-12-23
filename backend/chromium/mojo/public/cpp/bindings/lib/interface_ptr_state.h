@@ -23,9 +23,9 @@
 #include "mojo/public/cpp/bindings/async_flusher.h"
 #include "mojo/public/cpp/bindings/connection_error_callback.h"
 #include "mojo/public/cpp/bindings/interface_endpoint_client.h"
+#include "mojo/public/cpp/bindings/lib/generated_code_util.h"
 #include "mojo/public/cpp/bindings/lib/multiplex_router.h"
 #include "mojo/public/cpp/bindings/lib/pending_remote_state.h"
-#include "mojo/public/cpp/bindings/lib/sync_method_traits.h"
 #include "mojo/public/cpp/bindings/pending_flush.h"
 #include "mojo/public/cpp/bindings/thread_safe_proxy.h"
 #include "mojo/public/cpp/system/message_pipe.h"
@@ -103,14 +103,7 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfacePtrStateBase {
     return router_ ? router_->PassMessagePipe() : std::move(handle_);
   }
 
-  bool InitializeEndpointClient(
-      bool passes_associated_kinds,
-      bool has_sync_methods,
-      bool has_uninterruptable_methods,
-      std::unique_ptr<MessageReceiver> payload_validator,
-      const char* interface_name,
-      MessageToMethodInfoCallback method_info_callback,
-      MessageToMethodNameCallback method_name_callback);
+  bool InitializeEndpointClient(const InterfaceInfo& interface_info);
 
  private:
   void OnQueryVersion(base::OnceCallback<void(uint32_t)> callback,
@@ -278,13 +271,7 @@ class InterfacePtrState : public InterfacePtrStateBase {
       return;
     }
 
-    if (InitializeEndpointClient(
-            Interface::PassesAssociatedKinds_,
-            !SyncMethodTraits<Interface>::GetOrdinals().empty(),
-            Interface::HasUninterruptableMethods_,
-            std::make_unique<typename Interface::ResponseValidator_>(),
-            Interface::Name_, Interface::MessageToMethodInfo_,
-            Interface::MessageToMethodName_)) {
+    if (InitializeEndpointClient(Interface::Info_)) {
       proxy_ = std::make_unique<Proxy>(endpoint_client());
     }
   }

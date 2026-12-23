@@ -13,7 +13,6 @@
 
 #include "base/check.h"
 #include "base/component_export.h"
-#include "base/containers/span.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/memory/scoped_refptr.h"
@@ -21,9 +20,9 @@
 #include "mojo/public/cpp/bindings/async_flusher.h"
 #include "mojo/public/cpp/bindings/connection_error_callback.h"
 #include "mojo/public/cpp/bindings/interface_endpoint_client.h"
+#include "mojo/public/cpp/bindings/lib/generated_code_util.h"
 #include "mojo/public/cpp/bindings/lib/multiplex_router.h"
 #include "mojo/public/cpp/bindings/lib/pending_receiver_state.h"
-#include "mojo/public/cpp/bindings/lib/sync_method_traits.h"
 #include "mojo/public/cpp/bindings/pending_flush.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/scoped_interface_endpoint_handle.h"
@@ -93,14 +92,8 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) BindingStateBase {
  protected:
   void BindInternal(PendingReceiverState* receiver_state,
                     scoped_refptr<base::SequencedTaskRunner> runner,
-                    const char* interface_name,
-                    std::unique_ptr<MessageReceiver> request_validator,
-                    bool passes_associated_kinds,
-                    base::span<const uint32_t> sync_method_ordinals,
-                    MessageReceiverWithResponderStatus* stub,
-                    uint32_t interface_version,
-                    MessageToMethodInfoCallback method_info_callback,
-                    MessageToMethodNameCallback method_name_callback);
+                    const InterfaceInfo& interface_info,
+                    MessageReceiverWithResponderStatus* stub);
 
   scoped_refptr<internal::MultiplexRouter> router_;
   std::unique_ptr<InterfaceEndpointClient> endpoint_client_;
@@ -124,12 +117,8 @@ class BindingState : public BindingStateBase {
 
   void Bind(PendingReceiverState* receiver_state,
             scoped_refptr<base::SequencedTaskRunner> runner) {
-    BindingStateBase::BindInternal(
-        std::move(receiver_state), runner, Interface::Name_,
-        std::make_unique<typename Interface::RequestValidator_>(),
-        Interface::PassesAssociatedKinds_,
-        SyncMethodTraits<Interface>::GetOrdinals(), &stub_, Interface::Version_,
-        Interface::MessageToMethodInfo_, Interface::MessageToMethodName_);
+    BindingStateBase::BindInternal(receiver_state, std::move(runner),
+                                   Interface::Info_, &stub_);
   }
 
   PendingReceiver<Interface> Unbind() {

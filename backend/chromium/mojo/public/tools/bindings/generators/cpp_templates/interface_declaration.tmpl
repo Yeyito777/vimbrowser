@@ -4,11 +4,6 @@ class {{interface.name}}Proxy;
 template <typename ImplRefTraits>
 class {{interface.name}}Stub;
 
-class {{interface.name}}RequestValidator;
-{%- if interface|has_callbacks %}
-class {{interface.name}}ResponseValidator;
-{%- endif %}
-
 {%- set interface_prefix = "%s.%s"|format(module_prefix, interface.name) %}
 
 {{ kythe_annotation(interface_prefix) }}
@@ -37,29 +32,13 @@ class {{export_attribute|append_space_if_nonempty}}{{interface.name}}
   static constexpr auto kServiceSandbox = {{ sandbox_enum }};
 {%- endif %}
   static constexpr uint32_t Version_ = {{interface.version}};
-  static constexpr bool PassesAssociatedKinds_ = {% if interface|passes_associated_kinds %}true{% else %}false{% endif %};
-{%- set sync_method_ordinals = interface|get_sync_method_ordinals -%}
-{%- if sync_method_ordinals %}
-  static inline constexpr uint32_t kSyncMethodOrdinals[] = {
-    {{sync_method_ordinals|sort|join(', \n')|indent(4)}}
-  };
-{%- endif %}
-  static constexpr bool HasUninterruptableMethods_ =
-      {%- if interface|has_uninterruptable_methods %} true
-      {%- else %} false{% endif %};
+  static const mojo::internal::InterfaceInfo Info_;
 
   using Base_ = {{interface.name}}InterfaceBase;
   using Proxy_ = {{interface.name}}Proxy;
 
   template <typename ImplRefTraits>
   using Stub_ = {{interface.name}}Stub<ImplRefTraits>;
-
-  using RequestValidator_ = {{interface.name}}RequestValidator;
-{%- if interface|has_callbacks %}
-  using ResponseValidator_ = {{interface.name}}ResponseValidator;
-{%- else %}
-  using ResponseValidator_ = mojo::PassThroughFilter;
-{%- endif %}
 
 {#--- Metadata #}
   enum MethodMinVersions : uint32_t {

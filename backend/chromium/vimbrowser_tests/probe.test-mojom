@@ -7,3 +7,20 @@ interface Probe {
   [Sync] Echo(uint32 value) => (uint32 result);
   Delay(uint32 value) => (uint32 result);
 };
+
+// No method expects a response.
+interface OneWay {
+  Notify(uint32 value);
+};
+
+struct Problem {
+  uint32 code;
+};
+
+// Ordinals too far apart for a table indexed by ordinal.
+interface Sparse {
+  Notify@7(uint32 value);
+  Rename@900(string name) => result<string, Problem>;
+  [Sync, NoInterrupt] Join@40(array<string> parts)
+      => (string text, uint32 count);
+};

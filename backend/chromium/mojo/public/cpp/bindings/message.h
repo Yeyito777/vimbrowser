@@ -433,20 +433,6 @@ class MessageReceiverWithResponderStatus : public MessageReceiver {
       std::unique_ptr<MessageReceiverWithStatus> responder) = 0;
 };
 
-class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) PassThroughFilter
-    : public MessageReceiver {
- public:
-  PassThroughFilter();
-
-  PassThroughFilter(const PassThroughFilter&) = delete;
-  PassThroughFilter& operator=(const PassThroughFilter&) = delete;
-
-  ~PassThroughFilter() override;
-
-  // MessageReceiver:
-  bool Accept(Message* message) override;
-};
-
 // Reports the currently dispatching Message as bad. Note that this is only
 // legal to call from directly within the stack frame of a message dispatch. If
 // you need to do asynchronous work before you can determine the legitimacy of
