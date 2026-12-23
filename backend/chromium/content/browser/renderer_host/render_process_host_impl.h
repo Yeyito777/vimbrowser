@@ -278,10 +278,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   FilterURLResult FilterURL(bool empty_allowed, GURL* url) override;
   void EnableAudioDebugRecordings(const base::FilePath& file) override;
   void DisableAudioDebugRecordings() override;
-  WebRtcStopRtpDumpCallback StartRtpDump(
-      bool incoming,
-      bool outgoing,
-      WebRtcRtpPacketCallback packet_callback) override;
   void BindReceiver(mojo::GenericPendingReceiver receiver) override;
   void RequestHistogramDeltas() override;
   const base::TimeTicks& GetLastInitTime() override;

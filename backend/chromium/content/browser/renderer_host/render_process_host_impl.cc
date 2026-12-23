@@ -4292,21 +4292,6 @@ void RenderProcessHostImpl::DisableAudioDebugRecordings() {
   aec_dump_manager_.Stop();
 }
 
-RenderProcessHostImpl::WebRtcStopRtpDumpCallback
-RenderProcessHostImpl::StartRtpDump(bool incoming,
-                                    bool outgoing,
-                                    WebRtcRtpPacketCallback packet_callback) {
-#if BUILDFLAG(IS_P2P_ENABLED)
-  p2p_socket_dispatcher_host_->StartRtpDump(incoming, outgoing,
-                                            std::move(packet_callback));
-
-  return base::BindOnce(&P2PSocketDispatcherHost::StopRtpDump,
-                        p2p_socket_dispatcher_host_->GetWeakPtr());
-#else
-  return base::DoNothing();
-#endif  // BUILDFLAG(IS_P2P_ENABLED)
-}
-
 IPC::ChannelProxy* RenderProcessHostImpl::GetChannel() {
   return channel_.get();
 }
