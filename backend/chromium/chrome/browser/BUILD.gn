@@ -1300,7 +1300,6 @@ static_library("browser") {
     "//components/webid",
     "//components/webrtc",
     "//components/webrtc_logging/browser",
-    "//components/webrtc_logging/common",
     "//components/webui/chrome_urls",
     "//components/webui/flags",
     "//components/zoom",

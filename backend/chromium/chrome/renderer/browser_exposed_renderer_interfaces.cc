@@ -11,7 +11,6 @@
 #include "build/build_config.h"
 #include "chrome/renderer/chrome_content_renderer_client.h"
 #include "chrome/renderer/chrome_render_thread_observer.h"
-#include "chrome/renderer/media/webrtc_logging_agent_impl.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/visitedlink/renderer/visitedlink_reader.h"
 #include "components/web_cache/renderer/web_cache_impl.h"
@@ -21,12 +20,6 @@
 
 
 namespace {
-
-void BindWebRTCLoggingAgent(
-    ChromeContentRendererClient* client,
-    mojo::PendingReceiver<chrome::mojom::WebRtcLoggingAgent> receiver) {
-  client->GetWebRtcLoggingAgent()->AddReceiver(std::move(receiver));
-}
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
 void BindSpellChecker(
@@ -49,10 +42,6 @@ void ExposeChromeRendererInterfacesToBrowser(
   binders->Add<web_cache::mojom::WebCache>(
       base::BindRepeating(&web_cache::WebCacheImpl::BindReceiver,
                           base::Unretained(client->GetWebCache())),
-      base::SequencedTaskRunner::GetCurrentDefault());
-
-  binders->Add<chrome::mojom::WebRtcLoggingAgent>(
-      base::BindRepeating(&BindWebRTCLoggingAgent, client),
       base::SequencedTaskRunner::GetCurrentDefault());
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)

@@ -16,13 +16,11 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "chrome/browser/media/webrtc/capture_policy_utils.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/same_origin_observer.h"
-#include "chrome/browser/media/webrtc/webrtc_logging_controller.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/ui/browser.h"
@@ -180,13 +178,6 @@ TabSharingUIViews::TabSharingUIViews(
       uma_logger_(content::DesktopMediaID::Type::TYPE_WEB_CONTENTS) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
-  if (auto* rfh = content::RenderFrameHost::FromID(capturer)) {
-    if (auto* rph = rfh->GetProcess()) {
-      if (auto* wrlc = WebRtcLoggingController::FromRenderProcessHost(rph)) {
-        log_message_callback_ = wrlc->GetLogMessageCallback();
-      }
-    }
-  }
   Observe(shared_tab_);
   shared_tab_name_ = GetSharedTabName(shared_tab_, shared_tab_scheme_display_);
 
@@ -260,13 +251,9 @@ void TabSharingUIViews::StartSharing(infobars::InfoBar* infobar) {
       captured_surface_control_active_);
 }
 
-void TabSharingUIViews::StopSharing(std::string_view reason) {
+void TabSharingUIViews::StopSharing(std::string_view) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (!stop_callback_.is_null()) {
-    if (log_message_callback_) {
-      log_message_callback_.Run(
-          base::StrCat({"TabSharingUIViews::StopSharing: ", reason}));
-    }
     std::move(stop_callback_).Run();
   }
   RemoveInfobarsForAllTabs();

@@ -163,7 +163,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   activity_reporter::ActivityReporter* activity_reporter() override;
   component_updater::ComponentUpdateService* component_updater() override;
-  WebRtcLogUploader* webrtc_log_uploader() override;
   network_time::NetworkTimeTracker* network_time_tracker() override;
 
 
@@ -291,13 +290,7 @@ class BrowserProcessImpl : public BrowserProcess,
 
   std::unique_ptr<BrowserProcessPlatformPart> platform_part_;
 
-  // Lazily initialized.
-  std::unique_ptr<WebRtcLogUploader> webrtc_log_uploader_;
-
-  // WebRtcEventLogManager is a singleton which is instaniated before anything
-  // that needs it, and lives until ~BrowserProcessImpl(). This allows it to
-  // safely post base::Unretained(this) references to an internally owned task
-  // queue, since after ~BrowserProcessImpl(), those tasks would no longer run.
+  // Writes the logs asked for on chrome://webrtc-internals.
   std::unique_ptr<WebRtcEventLogManager> webrtc_event_log_manager_;
 
   std::unique_ptr<network_time::NetworkTimeTracker> network_time_tracker_;

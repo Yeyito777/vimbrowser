@@ -41,7 +41,6 @@
 #include "content/public/browser/gpu_data_manager.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
-#include "chrome/browser/media/webrtc/webrtc_log_util.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/metrics/shutdown_watcher_helper.h"
 #include "chrome/browser/net/system_network_context_manager.h"
@@ -601,12 +600,6 @@ void ChromeBrowserMainParts::PostBrowserStart() {
   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PostBrowserStart");
   performance_manager_->PostBrowserStart();
   host_->StartAcceptingRelaunches();
-
-  // Delay WebRTC log expiry until the initial page has had time to start.
-  content::GetUIThreadTaskRunner({})->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(&WebRtcLogUtil::DeleteOldWebRtcLogFilesForLoadedProfiles),
-      base::Minutes(1));
 
   AfterStartupTaskUtils::StartMonitoringStartup();
 }

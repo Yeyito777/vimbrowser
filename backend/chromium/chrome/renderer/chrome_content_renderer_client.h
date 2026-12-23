@@ -16,7 +16,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
-#include "chrome/common/media/webrtc_logging.mojom.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "content/public/common/buildflags.h"
@@ -41,10 +40,6 @@ class WebServiceWorkerContextProxy;
 enum class ProtocolHandlerSecurityLevel;
 struct WebContentSecurityPolicyHeader;
 }
-
-namespace chrome {
-class WebRtcLoggingAgentImpl;
-}  // namespace chrome
 
 namespace url {
 class Origin;
@@ -155,7 +150,6 @@ class ChromeContentRendererClient
 
   ChromeRenderThreadObserver* GetChromeObserver() const;
   web_cache::WebCacheImpl* GetWebCache();
-  chrome::WebRtcLoggingAgentImpl* GetWebRtcLoggingAgent();
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   SpellCheck* GetSpellCheck();
@@ -170,12 +164,8 @@ class ChromeContentRendererClient
   void GetInterface(const std::string& name,
                     mojo::ScopedMessagePipeHandle request_handle) override;
 
-  void BindWebRTCLoggingAgent(
-      mojo::PendingReceiver<chrome::mojom::WebRtcLoggingAgent> receiver);
-
   std::unique_ptr<ChromeRenderThreadObserver> chrome_observer_;
   std::unique_ptr<web_cache::WebCacheImpl> web_cache_impl_;
-  std::unique_ptr<chrome::WebRtcLoggingAgentImpl> webrtc_logging_agent_impl_;
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   std::unique_ptr<SpellCheck> spellcheck_;
