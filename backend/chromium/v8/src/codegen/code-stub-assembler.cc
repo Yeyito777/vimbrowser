@@ -9624,6 +9624,23 @@ TNode<String> CodeStubAssembler::NumberToString(TNode<Number> input,
 }
 // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
 
+TNode<String> CodeStubAssembler::SmiToString(TNode<Smi> input) {
+  TVARIABLE(String, result);
+  Label runtime(this, Label::kDeferred), done(this, &result);
+
+  result = SmiToString(input, &runtime);
+  Goto(&done);
+
+  BIND(&runtime);
+  {
+    result = CAST(
+        CallRuntime(Runtime::kNumberToStringSlow, NoContextConstant(), input));
+    Goto(&done);
+  }
+  BIND(&done);
+  return result.value();
+}
+
 TNode<String> CodeStubAssembler::SmiToString(TNode<Smi> smi_input,
                                              Label* bailout) {
   Comment("SmiToString");
@@ -9670,22 +9687,15 @@ TNode<String> CodeStubAssembler::SmiToString(TNode<Smi> smi_input,
     IncrementCounter(counters->number_string_cache_smi_misses(), 1);
     Label store_to_cache(this);
 
-    if (bailout) {
-      // Bailout when the cache can still grow and the entry is occupied. The
-      // runtime counts these conflicts.
-      const uint32_t full_cache_length =
-          SmiStringCache::FullCapacity() * SmiStringCache::kEntrySize;
-      GotoIf(Uint32GreaterThanOrEqual(cache_length,
-                                      Uint32Constant(full_cache_length)),
-             &store_to_cache);
-
-      GotoIf(TaggedEqual(smi_key, SmiConstant(SmiStringCache::kEmptySentinel)),
-             &store_to_cache);
-      Goto(bailout);
-
-    } else {
-      Goto(&store_to_cache);
-    }
+    // Bailout when the cache can still grow and the entry is occupied. The
+    // runtime counts these conflicts.
+    const uint32_t full_cache_length =
+        SmiStringCache::FullCapacity() * SmiStringCache::kEntrySize;
+    GotoIf(Uint32GreaterThanOrEqual(cache_length,
+                                    Uint32Constant(full_cache_length)),
+           &store_to_cache);
+    Branch(TaggedEqual(smi_key, SmiConstant(SmiStringCache::kEmptySentinel)),
+           &store_to_cache, bailout);
 
     BIND(&store_to_cache);
     {

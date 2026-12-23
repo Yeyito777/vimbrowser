@@ -3149,8 +3149,10 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<String> NumberToString(TNode<Number> input);
   TNode<String> NumberToString(TNode<Number> input, Label* bailout);
 
-  // If bailout label is not provided, then it doesn't try to grow the cache.
-  TNode<String> SmiToString(TNode<Smi> input, Label* bailout = nullptr);
+  // Bails out when another number has to be replaced in a cache which can still
+  // grow. Without the label, this goes to the runtime, which grows it.
+  TNode<String> SmiToString(TNode<Smi> input);
+  TNode<String> SmiToString(TNode<Smi> input, Label* bailout);
 
   TNode<String> Float64ToString(TNode<Float64T> input);
   TNode<String> Float64ToString(TNode<Float64T> input, Label* bailout);

@@ -507,6 +507,56 @@ void TestNumberStrings(v8::Isolate *engine) {
   std::printf("Number strings survive growing their caches\n");
 }
 
+// Array.prototype.join and optimized code convert integers with builtins of
+// their own, which have to grow the cache as well.
+void TestNumberStringBuiltins() {
+  const struct {
+    const char *name;
+    const char *prepare;
+    const char *run;
+  } cases[] = {
+      {"join", "const values = Array.from({length: 20000}, (_, n) => n + 256);",
+       "if (values.join('').length !== 89512) throw new Error('join');"},
+      {"optimized",
+       "function convert(from, to) {"
+       "  let length = 0;"
+       "  for (let n = from; n < to; ++n) length += ('' + n).length;"
+       "  return length;"
+       "}"
+       "convert(300, 310);",
+       "if (convert(256, 20256) !== 89512) throw new Error('convert');"},
+  };
+  for (const auto &test : cases) {
+    v8::Isolate *engine = NewIsolate();
+    {
+      v8::Isolate::Scope entered(engine);
+      v8::HandleScope handles(engine);
+      auto context = v8::Context::New(engine);
+      v8::Context::Scope scope(context);
+      auto *isolate = Internal(engine);
+      Eval(context, test.prepare);
+      if (std::string(test.name) == "optimized") {
+        auto fn = Function(context, "convert");
+        Prepare(isolate, fn);
+        for (int n = 0; n < 3; ++n)
+          Eval(context, "convert(300, 310)");
+        Optimize(isolate, fn, i::CodeKind::MAGLEV);
+      }
+      auto capacity = [&]() {
+        return isolate->factory()->smi_string_cache()->capacity();
+      };
+      CHECK_EQ(capacity(), i::SmiStringCache::kInitialSize);
+      Eval(context, test.run);
+      if (capacity() != i::SmiStringCache::FullCapacity()) {
+        std::fprintf(stderr, "%s: %u entries\n", test.name, capacity());
+        CHECK(false);
+      }
+    }
+    Dispose(engine);
+  }
+  std::printf("Builtins and optimized code grow the integer cache\n");
+}
+
 // Imports e.f(i32) -> i32 and exports g(x) = f(x) + 1.
 constexpr char kWasm[] = R"(
   const wasmBytes = new Uint8Array([
@@ -706,6 +756,7 @@ int main(int argc, char **argv) {
     CheckIsolate(plain, "plain");
   }
   Dispose(plain);
+  TestNumberStringBuiltins();
   TestProfiler();
   v8::V8::Dispose();
   v8::V8::DisposePlatform();
