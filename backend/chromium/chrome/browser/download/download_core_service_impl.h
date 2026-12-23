@@ -14,15 +14,10 @@
 
 class ChromeDownloadManagerDelegate;
 class DownloadHistory;
-class DownloadUIController;
 class Profile;
 
 namespace content {
 class DownloadManager;
-}
-
-namespace extensions {
-class ExtensionDownloadsEventRouter;
 }
 
 // Owning class for ChromeDownloadManagerDelegate.
@@ -39,15 +34,6 @@ class DownloadCoreServiceImpl : public DownloadCoreService {
   ChromeDownloadManagerDelegate* GetDownloadManagerDelegate() override;
   DownloadHistory* GetDownloadHistory() override;
   bool HasCreatedDownloadManager() override;
-  int BlockingShutdownCount() const override;
-  void CancelDownloads(
-      DownloadCoreService::CancelDownloadsTrigger trigger) override;
-  void SetDownloadManagerDelegateForTesting(
-      std::unique_ptr<ChromeDownloadManagerDelegate> delegate) override;
-  bool IsDownloadUiEnabled() override;
-  DownloadUIController* GetDownloadUIController() override;
-  void SetDownloadHistoryForTesting(
-      std::unique_ptr<DownloadHistory> download_history) override;
 
   // KeyedService
   void Shutdown() override;
@@ -62,18 +48,6 @@ class DownloadCoreServiceImpl : public DownloadCoreService {
   std::unique_ptr<ChromeDownloadManagerDelegate> manager_delegate_;
 
   std::unique_ptr<DownloadHistory> download_history_;
-
-  // The UI controller is responsible for observing the download manager and
-  // notifying the UI of any new downloads. Its lifetime matches that of the
-  // associated download manager.
-  // Note on destruction order: download_ui_ depends on download_history_ and
-  // should be destroyed before the latter.
-  std::unique_ptr<DownloadUIController> download_ui_;
-
-// On Android, GET downloads are not handled by the DownloadManager.
-// Once we have extensions on android, we probably need the EventRouter
-// in ContentViewDownloadDelegate which knows about both GET and POST
-// downloads.
 };
 
 #endif  // CHROME_BROWSER_DOWNLOAD_DOWNLOAD_CORE_SERVICE_IMPL_H_

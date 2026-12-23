@@ -33,16 +33,12 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/shell_dialogs/selected_file_info.h"
 
-
-
-
 class DownloadPrefs;
 class Profile;
 
 namespace content {
 class DownloadManager;
 }
-
 
 namespace cef {
 class DownloadManagerDelegate;
@@ -72,14 +68,12 @@ class ChromeDownloadManagerDelegate
 
   void SetDownloadManager(content::DownloadManager* dm);
 
-
   // Callbacks passed to GetNextId() will not be called until the returned
   // callback is called.
   content::DownloadIdCallback GetDownloadIdReceiverCallback();
 
   // content::DownloadManagerDelegate
   void Shutdown() override;
-  void OnDownloadCanceledAtShutdown(download::DownloadItem* item) override;
   void GetNextId(content::DownloadIdCallback callback) override;
   bool DetermineDownloadTarget(
       download::DownloadItem* item,
@@ -136,15 +130,8 @@ class ChromeDownloadManagerDelegate
       download::DownloadItem* download_item,
       base::flat_map<base::FilePath, base::FilePath> save_package_files,
       content::SavePackageAllowedCallback callback) override;
-  void AttachExtraInfo(download::DownloadItem* item) override;
-
-  // Opens a download using the platform handler. DownloadItem::OpenDownload,
-  // which ends up being handled by OpenDownload(), will open a download in the
-  // browser if doing so is preferred.
-  void OpenDownloadUsingPlatformHandler(download::DownloadItem* download);
 
   DownloadPrefs* download_prefs() { return download_prefs_.get(); }
-
 
   base::WeakPtr<ChromeDownloadManagerDelegate> GetWeakPtr();
 
@@ -152,25 +139,13 @@ class ChromeDownloadManagerDelegate
       mojo::PendingReceiver<quarantine::mojom::Quarantine> receiver);
 
   // Return true if the downloaded file should be blocked based on the current
-  // download restriction pref, the file type, and |danger_type|.
-  bool ShouldBlockFile(download::DownloadItem* item,
-                       download::DownloadDangerType danger_type) const;
-
-  // Schedules an ephemeral warning download to be canceled. It will only be
-  // canceled if it continues to be an ephemeral warning that hasn't been acted
-  // on when the scheduled time arrives. This should be scheduled after the user
-  // sees the warning in the UI, i.e. should not be scheduled before the user
-  // has a chance to see the warning.
-  // Note: Any scheduled cancellations will be abandoned at browser shutdown,
-  // but the cancellation should occur when the browser next starts up, in
-  // CancelAllEphemeralWarnings().
-  void ScheduleCancelForEphemeralWarning(const std::string& guid);
-
-  // Returns true if |path| should open in the browser.
-  virtual bool IsOpenInBrowserPreferredForFile(const base::FilePath& path);
+  // download restriction pref, |danger_type| and the file type's |danger_level|.
+  bool ShouldBlockFile(
+      download::DownloadItem* item,
+      download::DownloadDangerType danger_type,
+      safe_browsing::DownloadFileType::DangerLevel danger_level) const;
 
  protected:
-
   // Show file picker for |download|.
   virtual void ShowFilePickerForDownload(
       download::DownloadItem* download,
@@ -205,7 +180,6 @@ class ChromeDownloadManagerDelegate
   void GetFileMimeType(const base::FilePath& path,
                        GetFileMimeTypeCallback callback) override;
 
-
   // Called when the file picker returns the confirmation result.
   void OnConfirmationCallbackComplete(
       DownloadTargetDeterminerDelegate::ConfirmationCallback callback,
@@ -238,7 +212,6 @@ class ChromeDownloadManagerDelegate
   void ShouldCompleteDownloadInternal(uint32_t download_id,
                                       base::OnceClosure user_complete_callback);
 
-
   // Sets the next download id based on download database records, and runs all
   // cached id callbacks.
   void SetNextId(uint32_t id);
@@ -252,19 +225,6 @@ class ChromeDownloadManagerDelegate
       download::DownloadTargetInfo target_info,
       safe_browsing::DownloadFileType::DangerLevel danger_level);
 
-  // Sends a download report when the dangerous download is opened. This action
-  // can be performed multiple times after the warning is bypassed, so this
-  // report can be sent multiple times for a single download.
-  void MaybeSendDangerousDownloadOpenedReport(download::DownloadItem* download,
-                                              bool show_download_in_folder);
-
-  // Sends a download report when the dangerous download is canceled
-  // automatically. This code path is NOT triggered if a user explicitly
-  // canceled the download.
-  void MaybeSendDangerousDownloadCanceledReport(
-      download::DownloadItem* download,
-      bool is_shutdown);
-
   void OnCheckDownloadAllowedComplete(
       content::CheckDownloadAllowedCallback check_download_allowed_cb,
       bool storage_permission_granted,
@@ -274,9 +234,6 @@ class ChromeDownloadManagerDelegate
   // multiple downloads are associated with the same file path.
   bool IsMostRecentDownloadItemAtFilePath(download::DownloadItem* download);
 
-  // Cancels a download if it's still an ephemeral warning (and has not been
-  // acted on by the user).
-  void CancelForEphemeralWarning(const std::string& guid);
   // If the browser doesn't shut down cleanly, there can be ephemeral warnings
   // that were not cleaned up. This function cleans them up on startup, when the
   // download manager is initialized.
@@ -285,9 +242,7 @@ class ChromeDownloadManagerDelegate
   // content::DownloadManager::Observer
   void OnManagerInitialized() override;
 
-
   raw_ptr<Profile, DanglingUntriaged> profile_;
-
 
   // If history database fails to initialize, this will always be kInvalidId.
   // Otherwise, the first available download id is assigned from history

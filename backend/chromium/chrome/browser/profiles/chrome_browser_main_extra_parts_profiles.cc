@@ -110,7 +110,6 @@
 // Per-platform #include blocks, in alphabetical order.
 
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
-#include "chrome/browser/download/offline_item_model_manager_factory.h"
 #include "chrome/browser/new_tab_page/chrome_colors/chrome_colors_factory.h"
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager_factory.h"
 #include "chrome/browser/storage/storage_notification_service_factory.h"
@@ -120,7 +119,6 @@
 #include "chrome/browser/ui/webui/theme_colors_source_manager_factory.h"
 #include "ui/accessibility/accessibility_features.h"
 
-#include "chrome/browser/download/bubble/download_bubble_update_service_factory.h"
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
@@ -222,8 +220,6 @@ void RegisterVimbrowserProfileServices() {
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
 #endif
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#endif
   CookieSettingsFactory::GetInstance();
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
   DiceWebSigninInterceptorFactory::GetInstance();
@@ -231,7 +227,6 @@ void RegisterVimbrowserProfileServices() {
   BtmBrowserSigninDetectorFactory::GetInstance();
   policy::DeveloperToolsPolicyCheckerFactory::GetInstance();
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  DownloadBubbleUpdateServiceFactory::GetInstance();
 #endif
   DownloadCoreServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -250,8 +245,6 @@ void RegisterVimbrowserProfileServices() {
   FileSystemAccessPermissionContextFactory::GetInstance();
   FindBarStateFactory::GetInstance();
   first_party_sets::FirstPartySetsPolicyServiceFactory::GetInstance();
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-#endif
   FontPrefChangeNotifierFactory::GetInstance();
   GAIAInfoUpdateServiceFactory::GetInstance();
   GlobalErrorServiceFactory::GetInstance();
@@ -265,8 +258,6 @@ void RegisterVimbrowserProfileServices() {
   if (MediaEngagementService::IsEnabled()) {
     MediaEngagementServiceFactory::GetInstance();
   }
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#endif
 #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
   net::ServerCertificateDatabaseServiceFactory::GetInstance();
 #endif
@@ -279,7 +270,6 @@ void RegisterVimbrowserProfileServices() {
   offline_pages::OfflinePageAutoFetcherServiceFactory::GetInstance();
   offline_pages::RequestCoordinatorFactory::GetInstance();
 #endif
-  OfflineItemModelManagerFactory::GetInstance();
   OneTimePermissionsTrackerFactory::GetInstance();
   OriginKeyedPermissionActionServiceFactory::GetInstance();
   OriginTrialsFactory::GetInstance();

@@ -10,7 +10,6 @@
 #include "chrome/browser/offline_items_collection/offline_content_aggregator_factory.h"
 #include "chrome/browser/profiles/profile.h"
 
-#include "chrome/browser/download/bubble/download_bubble_update_service_factory.h"
 
 // static
 DownloadCoreService* DownloadCoreServiceFactory::GetForBrowserContext(
@@ -37,9 +36,6 @@ DownloadCoreServiceFactory::DownloadCoreServiceFactory()
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kOwnInstance)
               .Build()) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  DependsOn(DownloadBubbleUpdateServiceFactory::GetInstance());
-#endif  // !BUILDFLAG(IS_ANDROID)
   DependsOn(HistoryServiceFactory::GetInstance());
   DependsOn(NotificationDisplayServiceFactory::GetInstance());
   DependsOn(OfflineContentAggregatorFactory::GetInstance());
