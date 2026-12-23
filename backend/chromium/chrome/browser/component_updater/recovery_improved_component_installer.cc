@@ -37,7 +37,6 @@
 #include "chrome/browser/component_updater/component_updater_utils.h"
 #include "components/component_updater/component_updater_paths.h"
 #include "components/services/unzip/content/unzip_service.h"
-#include "components/update_client/patcher.h"
 #include "components/update_client/unpacker.h"
 #include "components/update_client/unzip/unzip_impl.h"
 

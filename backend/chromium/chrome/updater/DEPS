@@ -9,7 +9,6 @@ include_rules = [
   "+components/named_system_lock",
   "+components/policy",
   "+components/prefs",
-  "+components/services/patch",
   "+components/services/unzip",
   "+components/update_client",
   "+components/version_info",

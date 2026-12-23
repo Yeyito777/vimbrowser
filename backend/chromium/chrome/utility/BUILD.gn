@@ -36,7 +36,6 @@ static_library("utility") {
     "//components/paint_preview/buildflags",
     "//components/safe_browsing:buildflags",
     "//components/search_engines",
-    "//components/services/patch:lib",
     "//components/services/unzip:lib",
     "//components/strings",
     "//components/url_formatter",

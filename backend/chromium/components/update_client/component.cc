@@ -35,8 +35,6 @@
 #include "components/update_client/network.h"
 #include "components/update_client/op_download.h"
 #include "components/update_client/op_install.h"
-#include "components/update_client/op_puffin.h"
-#include "components/update_client/patcher.h"
 #include "components/update_client/persisted_data.h"
 #include "components/update_client/pipeline.h"
 #include "components/update_client/protocol_definition.h"

@@ -31,13 +31,11 @@
 #include "components/component_updater/component_updater_command_line_config_policy.h"
 #include "components/component_updater/configurator_impl.h"
 #include "components/prefs/pref_service.h"
-#include "components/services/patch/content/patch_service.h"
 #include "components/services/unzip/content/unzip_service.h"
 #include "components/update_client/activity_data_service.h"
 #include "components/update_client/crx_cache.h"
 #include "components/update_client/crx_downloader_factory.h"
 #include "components/update_client/net/network_chromium.h"
-#include "components/update_client/patch/patch_impl.h"
 #include "components/update_client/persisted_data.h"
 #include "components/update_client/protocol_handler.h"
 #include "components/update_client/unzip/unzip_impl.h"
@@ -45,7 +43,6 @@
 #include "components/update_client/update_query_params.h"
 #include "content/public/browser/browser_thread.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
-
 
 namespace component_updater {
 namespace {
@@ -74,7 +71,6 @@ class ChromeConfigurator : public update_client::Configurator {
   scoped_refptr<update_client::CrxDownloaderFactory> GetCrxDownloaderFactory()
       override;
   scoped_refptr<update_client::UnzipperFactory> GetUnzipperFactory() override;
-  scoped_refptr<update_client::PatcherFactory> GetPatcherFactory() override;
   bool EnabledBackgroundDownloader() const override;
   bool EnabledCupSigning() const override;
   PrefService* GetPrefService() const override;
@@ -101,7 +97,6 @@ class ChromeConfigurator : public update_client::Configurator {
   scoped_refptr<update_client::NetworkFetcherFactory> network_fetcher_factory_;
   scoped_refptr<update_client::CrxDownloaderFactory> crx_downloader_factory_;
   scoped_refptr<update_client::UnzipperFactory> unzip_factory_;
-  scoped_refptr<update_client::PatcherFactory> patch_factory_;
   scoped_refptr<update_client::CrxCache> crx_cache_;
 };
 
@@ -227,17 +222,6 @@ ChromeConfigurator::GetUnzipperFactory() {
         base::BindRepeating(&unzip::LaunchUnzipper));
   }
   return unzip_factory_;
-}
-
-scoped_refptr<update_client::PatcherFactory>
-ChromeConfigurator::GetPatcherFactory() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (!patch_factory_) {
-    patch_factory_ = base::MakeRefCounted<update_client::PatchChromiumFactory>(
-        base::BindRepeating(&patch::LaunchFilePatcher));
-  }
-  return patch_factory_;
 }
 
 bool ChromeConfigurator::EnabledBackgroundDownloader() const {

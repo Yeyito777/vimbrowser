@@ -19,14 +19,11 @@
 #include "base/time/time.h"
 #include "base/version.h"
 #include "components/prefs/pref_service.h"
-#include "components/services/patch/in_process_file_patcher.h"
 #include "components/services/unzip/in_process_unzipper.h"
 #include "components/update_client/activity_data_service.h"
 #include "components/update_client/crx_cache.h"
 #include "components/update_client/crx_downloader_factory.h"
 #include "components/update_client/net/network_chromium.h"
-#include "components/update_client/patch/patch_impl.h"
-#include "components/update_client/patcher.h"
 #include "components/update_client/persisted_data.h"
 #include "components/update_client/protocol_handler.h"
 #include "components/update_client/test_activity_data_service.h"
@@ -53,8 +50,6 @@ TestConfigurator::TestConfigurator(PrefService* pref_service)
       pref_service_(pref_service),
       unzip_factory_(base::MakeRefCounted<update_client::UnzipChromiumFactory>(
           base::BindRepeating(&unzip::LaunchInProcessUnzipper))),
-      patch_factory_(base::MakeRefCounted<update_client::PatchChromiumFactory>(
-          base::BindRepeating(&patch::LaunchInProcessFilePatcher))),
       test_shared_loader_factory_(
           base::MakeRefCounted<network::WeakWrapperSharedURLLoaderFactory>(
               &test_url_loader_factory_)),
@@ -167,11 +162,6 @@ TestConfigurator::GetCrxDownloaderFactory() {
 scoped_refptr<UnzipperFactory> TestConfigurator::GetUnzipperFactory() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return unzip_factory_;
-}
-
-scoped_refptr<PatcherFactory> TestConfigurator::GetPatcherFactory() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return patch_factory_;
 }
 
 bool TestConfigurator::EnabledBackgroundDownloader() const {
