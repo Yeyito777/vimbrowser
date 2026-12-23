@@ -273,10 +273,10 @@ std::unique_ptr<permissions::PermissionPrompt> CreatePermissionPromptImpl(
     bool* default_handling) {
   CEF_REQUIRE_UIT();
 
-  bool is_alloy_style = false;
+  bool is_cef_browser = false;
 
   if (auto browser = CefBrowserHostBase::GetBrowserForContents(web_contents)) {
-    is_alloy_style = browser->IsAlloyStyle();
+    is_cef_browser = true;
 
     if (auto client = browser->GetClient()) {
       if (auto handler = client->GetPermissionHandler()) {
@@ -311,7 +311,7 @@ std::unique_ptr<permissions::PermissionPrompt> CreatePermissionPromptImpl(
     }
   }
 
-  if (is_alloy_style) {
+  if (is_cef_browser) {
     LOG(INFO) << "Implement OnShowPermissionPrompt to override default IGNORE "
                  "handling of permission prompts.";
   }

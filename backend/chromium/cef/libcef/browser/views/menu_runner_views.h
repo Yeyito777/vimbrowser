@@ -17,7 +17,7 @@ class CefMenuRunnerViews : public CefMenuRunner {
   explicit CefMenuRunnerViews(CefBrowserViewImpl* browser_view);
 
   // CefMenuRunner methods.
-  bool RunContextMenu(AlloyBrowserHostImpl* browser,
+  bool RunContextMenu(CefBrowserHostBase* browser,
                       CefMenuModelImpl* model,
                       const content::ContextMenuParams& params) override;
   void CancelContextMenu() override;

@@ -161,7 +161,8 @@ Shared CEF library/runtime classes use the Cef prefix. Classes that implement th
 
 Alloy runtime bootstrap was [removed](https://github.com/chromiumembedded/cef/issues/3685) in M128 (mid-2024) and Alloy runtime style is now supported using the Chrome runtime bootstrap. Alloy runtime style is based on the "content" layer and has the following major implementation classes:
 
-  * [AlloyBrowserHostImpl](https://github.com/chromiumembedded/cef/blob/master/libcef/browser/alloy/alloy_browser_host_impl.h) - Implements the CefBrowser and CefBrowserHost interfaces in the browser process. Provides the glue code and implements interfaces for communicating with the RenderViewHost.
+  * [CefBrowserHostBase](../libcef/browser/browser_host_base.h) - Implements the CefBrowser and CefBrowserHost interfaces in the browser process, and is the delegate and observer of the page's WebContents. There is one per page and no other browser style.
+  * [CefBrowserPlatformDelegate](../libcef/browser/browser_platform_delegate.h) - Owns the page's WebContents, connects it to its BrowserView (or, for document Picture-in-Picture, to a native host window) and feeds it injected input. One final class per page.
 
 ### Chrome Runtime Classes
 

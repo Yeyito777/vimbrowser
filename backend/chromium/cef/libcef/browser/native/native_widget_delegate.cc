@@ -92,7 +92,7 @@ void CefNativeWidgetDelegate::Init(gfx::AcceleratedWidget parent_widget,
   // Tell Aura not to draw the window frame on resize.
   params.remove_standard_frame = true;
   // Cause WidgetDelegate::CanActivate to return true. See comments in
-  // AlloyBrowserHostImpl::PlatformSetFocus.
+  // CefBrowserHostBase::PlatformSetFocus.
   params.activatable = views::Widget::InitParams::Activatable::kYes;
 
   params.z_order = always_on_top_ ? ui::ZOrderLevel::kFloatingWindow

@@ -10,8 +10,7 @@ namespace cef {
 
 bool IsAlloyContents(content::WebContents* contents) {
   auto browser = CefBrowserHostBase::GetBrowserForContents(contents);
-  return browser && browser->IsAlloyStyle() &&
-         browser->GetWebContents() == contents;
+  return browser && browser->GetWebContents() == contents;
 }
 
 }  // namespace cef

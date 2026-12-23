@@ -76,10 +76,6 @@ CefRefPtr<CefBrowserView> CefBrowserPlatformDelegate::CreatePopupView(
     opener_delegate =
         static_cast<CefBrowserViewImpl*>(browser_view.get())->delegate();
   }
-  if (!opener_delegate) {
-    opener_delegate =
-        new_platform_delegate->GetDefaultBrowserViewDelegateForPopupOpener();
-  }
   if (opener_delegate) {
     new_delegate = opener_delegate->GetDelegateForPopupBrowserView(
         browser_view, settings, client, is_devtools);
@@ -116,10 +112,6 @@ void CefBrowserPlatformDelegate::PopupBrowserCreated(
     opener_delegate =
         static_cast<CefBrowserViewImpl*>(browser_view.get())->delegate();
   }
-  if (!opener_delegate) {
-    opener_delegate =
-        new_platform_delegate->GetDefaultBrowserViewDelegateForPopupOpener();
-  }
   if (opener_delegate) {
     popup_handled = opener_delegate->OnPopupBrowserViewCreated(
         browser_view, new_browser_view.get(), is_devtools);
@@ -147,9 +139,4 @@ void CefBrowserPlatformDelegate::PopupBrowserCreated(
               CefRefPtr<CefBrowserHostBase>(new_browser)));
     }
   }
-}
-
-CefRefPtr<CefBrowserViewDelegate>
-CefBrowserPlatformDelegate::GetDefaultBrowserViewDelegateForPopupOpener() {
-  return nullptr;
 }

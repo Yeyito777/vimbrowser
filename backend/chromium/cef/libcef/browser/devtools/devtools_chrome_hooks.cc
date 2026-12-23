@@ -4,7 +4,6 @@
 
 #include "cef/libcef/browser/devtools/devtools_chrome_hooks.h"
 
-#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_info.h"
 #include "cef/libcef/browser/browser_info_manager.h"
@@ -20,7 +19,7 @@ namespace cef {
 
 namespace {
 
-// A Views-hosted Alloy browser that is a page tab (not a DevTools frontend).
+// A Views-hosted browser that is a page tab (not a DevTools frontend).
 // Prefers one whose BrowserView is visible: the client's active tab.
 CefRefPtr<CefBrowserHostBase> PickOpener(
     content::BrowserContext* browser_context) {
@@ -28,7 +27,7 @@ CefRefPtr<CefBrowserHostBase> PickOpener(
   for (const auto& info :
        CefBrowserInfoManager::GetInstance()->GetBrowserInfoList()) {
     CefRefPtr<CefBrowserHostBase> browser = info->browser();
-    if (!browser || !browser->IsAlloyStyle() || !browser->platform_delegate() ||
+    if (!browser || !browser->platform_delegate() ||
         !browser->platform_delegate()->IsViewsHosted()) {
       continue;
     }
@@ -97,8 +96,8 @@ content::WebContents* CreateDevToolsNewTarget(
   create_params.request_context = opener->GetRequestContext();
   create_params.url = url.spec();
 
-  CefRefPtr<AlloyBrowserHostImpl> browser =
-      AlloyBrowserHostImpl::Create(create_params);
+  CefRefPtr<CefBrowserHostBase> browser =
+      CefBrowserHostBase::Create(create_params);
   if (!browser || !browser->GetWebContents()) {
     return nullptr;
   }

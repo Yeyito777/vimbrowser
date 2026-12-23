@@ -5,58 +5,32 @@
 
 #ifndef CEF_LIBCEF_BROWSER_BROWSER_PLATFORM_DELEGATE_H_
 #define CEF_LIBCEF_BROWSER_BROWSER_PLATFORM_DELEGATE_H_
+#pragma once
 
+#include <memory>
+#include <optional>
 #include <string>
-#include <vector>
 
-#include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
+#include "build/build_config.h"
+#include "cef/include/cef_browser.h"
 #include "cef/include/cef_client.h"
-#include "cef/include/cef_drag_data.h"
-#include "cef/include/internal/cef_types.h"
+#include "cef/include/internal/cef_types_wrappers.h"
 #include "cef/include/views/cef_browser_view.h"
-#include "third_party/blink/public/common/page/drag_operation.h"
-#include "third_party/blink/public/mojom/drag/drag.mojom-forward.h"
 #include "third_party/skia/include/core/SkColor.h"
-#include "ui/base/dragdrop/mojom/drag_drop_types.mojom-forward.h"
-#include "ui/base/window_open_disposition.h"
-
-class GURL;
-
-namespace blink {
-class WebGestureEvent;
-class WebMouseEvent;
-class WebMouseWheelEvent;
-class WebInputEvent;
-
-namespace mojom {
-class WindowFeatures;
-}
-}  // namespace blink
+#include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/rect.h"
+#include "ui/gfx/geometry/size.h"
 
 namespace content {
-struct DropData;
 class RenderViewHost;
-class RenderWidgetHostImpl;
 class WebContents;
 }  // namespace content
-
-namespace gfx {
-class ImageSkia;
-class Point;
-class Rect;
-class Size;
-class Vector2d;
-}  // namespace gfx
 
 namespace input {
 struct NativeWebKeyboardEvent;
 }
-
-namespace ui {
-class AXTreeID;
-struct AXLocationAndScrollUpdates;
-}  // namespace ui
 
 namespace views {
 class Widget;
@@ -67,114 +41,64 @@ class WebContentsModalDialogHost;
 }
 
 struct CefBrowserCreateParams;
+class AlloyWebContentsDialogHelper;
 class CefBrowserHostBase;
+class CefBrowserViewImpl;
 class CefJavaScriptDialogRunner;
 class CefMenuRunner;
+class CefNativeHostWindow;
+class CefSmoothScroll;
 
-// Provides platform-specific implementations of browser functionality. All
-// methods are called on the browser process UI thread unless otherwise
-// indicated.
-class CefBrowserPlatformDelegate {
+// Owns a page's WebContents, connects it to the surface that displays it and
+// feeds it native input. Pages live in a BrowserView. A document
+// Picture-in-Picture page has a native host window instead. There is exactly
+// one instance per browser and all methods are called on the UI thread.
+class CefBrowserPlatformDelegate final {
  public:
-  CefBrowserPlatformDelegate(const CefBrowserPlatformDelegate&) = delete;
-  CefBrowserPlatformDelegate& operator=(const CefBrowserPlatformDelegate&) =
-      delete;
-
-  // Create a new CefBrowserPlatformDelegate instance. May be called on multiple
-  // threads.
   static std::unique_ptr<CefBrowserPlatformDelegate> Create(
       const CefBrowserCreateParams& create_params);
 
-  // Called from BrowserHost::Create.
-  // Wait for the call to WebContentsCreated(owned=true) before taking ownership
-  // of the resulting WebContents object.
-  virtual content::WebContents* CreateWebContents(
-      CefBrowserCreateParams& create_params,
-      bool& own_web_contents);
+  CefBrowserPlatformDelegate(const CefBrowserPlatformDelegate&) = delete;
+  CefBrowserPlatformDelegate& operator=(const CefBrowserPlatformDelegate&) =
+      delete;
+  ~CefBrowserPlatformDelegate();
 
-  // Called after the WebContents for a browser has been created. |owned| will
-  // be true if |web_contents| was created via CreateWebContents() and we should
-  // take ownership. This will also be called for popup WebContents created
-  // indirectly by Chromium. Will only be called a single time per instance.
-  virtual void WebContentsCreated(content::WebContents* web_contents,
-                                  bool owned);
+  // Create a page in the profile selected by |create_params|, which defaults
+  // to the global request context.
+  static std::unique_ptr<content::WebContents> CreateWebContents(
+      CefBrowserCreateParams& create_params);
 
-  // Called when Chromium is ready to hand over ownership of a popup
-  // WebContents. WebContentsCreated(owned=false) will be called first for
-  // |new_contents|. Will only be called a single time per instance. See also
-  // the WebContentsDelegate documentation.
-  virtual void AddNewContents(
-      content::WebContents* source,
-      std::unique_ptr<content::WebContents> new_contents,
-      const GURL& target_url,
-      WindowOpenDisposition disposition,
-      const blink::mojom::WindowFeatures& window_features,
-      bool user_gesture,
-      bool* was_blocked);
+  // Called once, before the browser exists. |owned_contents| is empty for a
+  // popup until Chromium hands it over through TakeWebContents().
+  void WebContentsCreated(content::WebContents* web_contents,
+                          std::unique_ptr<content::WebContents> owned_contents);
+  void TakeWebContents(std::unique_ptr<content::WebContents> web_contents);
 
-  // Called when the WebContents is destroyed. This will be called before
-  // BrowserDestroyed(). Will only be called a single time per instance.
-  virtual void WebContentsDestroyed(content::WebContents* web_contents);
+  // Called once, before BrowserDestroyed().
+  void WebContentsDestroyed(content::WebContents* web_contents);
 
-  // Called after the RenderViewHost is created.
-  virtual void RenderViewCreated(content::RenderViewHost* render_view_host);
+  void RenderViewCreated(content::RenderViewHost* render_view_host);
+  void RenderViewReady();
 
-  // See WebContentsObserver documentation.
-  virtual void RenderViewReady();
+  // Called once each, around the lifetime of the owning browser. They must
+  // not notify the client. BrowserDestroyed() clears all references to it.
+  void BrowserCreated(CefBrowserHostBase* browser);
+  void BrowserDestroyed(CefBrowserHostBase* browser);
 
-  virtual bool IsCurrentlyAudible() const;
-  // Sends a key event directly to the renderer as browser-originated vimbrowser
-  // command input. Blink native hinting uses this to distinguish app hint entry
-  // commands from page text input while keeping hint rendering/activation in the
-  // backend.
-  virtual void SendVimbrowserBrowserCommandKeyEvent(const CefKeyEvent& event);
+  // Tell the BrowserView's client about the browser.
+  void NotifyBrowserCreated();
+  void NotifyBrowserDestroyed();
 
-  // Called after the owning BrowserHost is created. Will only be
-  // called a single time per instance. Do not send any client notifications
-  // from this method.
-  virtual void BrowserCreated(CefBrowserHostBase* browser);
+  // Create the native host window, if this page needs one.
+  bool CreateHostWindow();
+  // Ask the window that hosts the browser to close.
+  void CloseHostWindow();
+  CefWindowHandle GetHostWindowHandle() const;
+  views::Widget* GetWindowWidget() const;
 
-  // Send any notifications related to browser creation. Called after
-  // BrowserCreated().
-  virtual void NotifyBrowserCreated();
-
-  // Send any notifications related to browser destruction. Called before
-  // BrowserDestroyed().
-  virtual void NotifyBrowserDestroyed();
-
-  // Called before the owning BrowserHost is destroyed. Will only be
-  // called a single time per instance. All references to the
-  // BrowserHost and WebContents should be cleared when this method is
-  // called. Do not send any client notifications from this method.
-  virtual void BrowserDestroyed(CefBrowserHostBase* browser);
-
-  // Create the window that hosts the browser. Will only be called a single time
-  // per instance. Only used with windowed rendering.
-  virtual bool CreateHostWindow();
-
-  // Sends a message to close the window that hosts the browser. On native
-  // platforms this will be done via the OS. DestroyBrowser will be called after
-  // the native window has closed. Only used with windowed rendering.
-  virtual void CloseHostWindow();
-
-  // Most immediate parent window. May be called on multiple threads.
-  virtual CefWindowHandle GetHostWindowHandle() const;
-
-  // Returns the Widget owner for the browser window. Only used with windowed
-  // rendering.
-  virtual views::Widget* GetWindowWidget() const;
-
-  // Returns the BrowserView associated with this browser. Only used with Views-
-  // based browsers.
-  virtual CefRefPtr<CefBrowserView> GetBrowserView() const;
-
-  // Sets the BrowserView associated with this browser. Only used with
-  // Views-based browsers.
-  virtual void SetBrowserView(CefRefPtr<CefBrowserView> browser_view);
-
-  // Returns the WebContentsModalDialogHost associated with this browser.
-  virtual web_modal::WebContentsModalDialogHost* GetWebContentsModalDialogHost()
-      const;
+  bool IsViewsHosted() const { return !native_window_; }
+  CefRefPtr<CefBrowserView> GetBrowserView() const;
+  void SetBrowserView(CefRefPtr<CefBrowserView> browser_view);
 
   // Return a strong reference until the popup is attached to its owner.
   CefRefPtr<CefBrowserView> CreatePopupView(
@@ -183,116 +107,102 @@ class CefBrowserPlatformDelegate {
       CefBrowserPlatformDelegate* new_platform_delegate,
       bool is_devtools);
 
-  // Called after the BrowserHost is created for a new popup browser parented to
-  // this browser. |is_devtools| will be true if the popup will host DevTools.
-  // This method will be called immediately after
-  // CefLifeSpanHandler::OnAfterCreated() for the popup browser. It is safe to
-  // make the new browser visible in this callback (for example, add the browser
-  // to a window and show it).
+  // Called immediately after CefLifeSpanHandler::OnAfterCreated() for a popup
+  // of this browser. The client may show the new view from here.
   void PopupBrowserCreated(CefBrowserPlatformDelegate* new_platform_delegate,
                            CefBrowserHostBase* new_browser,
                            bool is_devtools);
 
-  // Called from CreatePopupView/PopupBrowserCreated to retrieve the
-  // default BrowserViewDelegate in cases where this is a new Views-based popup
-  // and the opener is either not Views-based or doesn't implement the
-  // BrowserViewDelegate. Only implemented for specific configurations where
-  // special handling of new popups is required for proper functioning.
-  virtual CefRefPtr<CefBrowserViewDelegate>
-  GetDefaultBrowserViewDelegateForPopupOpener();
-
   // Opaque background used before the first document paints.
-  virtual SkColor GetBackgroundColor() const;
+  SkColor GetBackgroundColor() const { return background_color_; }
 
-  // Notify the window that it was resized.
-  virtual void WasResized();
+  void WasResized();
+  void SetFocus(bool focus);
+  void SendCaptureLostEvent();
+  void SetAccessibilityState(cef_state_t accessibility_state);
 
-  // Send input events.
-  virtual void SendKeyEvent(const CefKeyEvent& event);
-  virtual void SendMouseClickEvent(const CefMouseEvent& event,
-                                   CefBrowserHost::MouseButtonType type,
-                                   bool mouseUp,
-                                   int clickCount);
-  virtual void SendMouseMoveEvent(const CefMouseEvent& event, bool mouseLeave);
-  virtual void SendMouseWheelEvent(const CefMouseEvent& event,
-                                   int deltaX,
-                                   int deltaY);
-  // Send focus event. The browser's WebContents may be NULL when this method is
-  // called.
-  virtual void SetFocus(bool setFocus);
+  // Input injected through CefBrowserHost.
+  void SendKeyEvent(const CefKeyEvent& event);
+  void SendMouseClickEvent(const CefMouseEvent& event,
+                           CefBrowserHost::MouseButtonType type,
+                           bool mouse_up,
+                           int click_count);
+  void SendMouseMoveEvent(const CefMouseEvent& event, bool mouse_leave);
+  void SendMouseWheelEvent(const CefMouseEvent& event,
+                           int delta_x,
+                           int delta_y);
 
-  // Send capture lost event.
-  virtual void SendCaptureLostEvent();
+  // Browser commands such as entering hint mode. Blink tells these apart from
+  // text input meant for the page.
+  void SendVimbrowserBrowserCommandKeyEvent(const CefKeyEvent& event);
 
-#if BUILDFLAG(IS_WIN) || (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC))
-  // The window hosting the browser is about to be moved or resized. Only used
-  // on Windows and Linux.
-  virtual void NotifyMoveOrResizeStarted();
-
-  // Resize the host window to the given dimensions. Only used with windowed
-  // rendering on Windows and Linux.
-  virtual void SizeTo(int width, int height);
+#if BUILDFLAG(IS_LINUX)
+  // The window hosting the browser is about to be moved or resized.
+  void NotifyMoveOrResizeStarted();
+  // Resize a native host window. BrowserViews are sized by their parent.
+  void SizeTo(int width, int height);
 #endif
 
   // Convert from view DIP coordinates to screen coordinates. If
   // |want_dip_coords| is true return DIP instead of device (pixel) coordinates
-  // on Windows/Linux.
-  virtual gfx::Point GetScreenPoint(const gfx::Point& view,
-                                    bool want_dip_coords) const;
+  // on Linux.
+  gfx::Point GetScreenPoint(const gfx::Point& view, bool want_dip_coords) const;
 
   // Open the specified text in the default text editor.
-  virtual void ViewText(const std::string& text);
+  void ViewText(const std::string& text);
 
-  // Forward the keyboard event to the application or frame window to allow
-  // processing of shortcut keys.
-  virtual bool HandleKeyboardEvent(const input::NativeWebKeyboardEvent& event);
-
-  // Invoke platform specific handling for the external protocol.
-  static void HandleExternalProtocol(const GURL& url);
+  // Offer an event the page did not use to the window's shortcuts.
+  bool HandleKeyboardEvent(const input::NativeWebKeyboardEvent& event);
 
   // Returns the OS event handle, if any, associated with |event|.
-  virtual CefEventHandle GetEventHandle(
+  CefEventHandle GetEventHandle(
       const input::NativeWebKeyboardEvent& event) const;
 
-  // Create the platform-specific JavaScript dialog runner.
-  virtual std::unique_ptr<CefJavaScriptDialogRunner>
-  CreateJavaScriptDialogRunner();
+  // Null when tab-modal dialogs apply.
+  std::unique_ptr<CefJavaScriptDialogRunner> CreateJavaScriptDialogRunner();
+  std::unique_ptr<CefMenuRunner> CreateMenuRunner();
 
-  // Create the platform-specific menu runner.
-  virtual std::unique_ptr<CefMenuRunner> CreateMenuRunner();
+  web_modal::WebContentsModalDialogHost* GetWebContentsModalDialogHost() const;
+  gfx::Point GetDialogPosition(const gfx::Size& size) const;
+  gfx::Size GetMaximumDialogSize() const;
 
-  // Returns true if this delegate implements views-hosted browser handling. May
-  // be called on multiple threads.
-  virtual bool IsViewsHosted() const;
+ private:
+  CefBrowserPlatformDelegate(CefRefPtr<CefBrowserView> browser_view,
+                             std::unique_ptr<CefNativeHostWindow> native_window,
+                             SkColor background_color);
 
-  // Returns the runtime style implemented by this delegate. May be called on
-  // multiple threads.
-  virtual bool IsAlloyStyle() const = 0;
-  bool IsChromeStyle() const { return !IsAlloyStyle(); }
+  // Attach the common observers. Safe to call again for the same contents.
+  void AttachHelpers();
 
-  // Returns true if this delegate implements a browser with external
-  // (client-provided) parent window. May be called on multiple threads.
-  virtual bool HasExternalParent() const;
+  input::NativeWebKeyboardEvent TranslateWebKeyEvent(
+      const CefKeyEvent& event) const;
 
-  virtual gfx::Point GetDialogPosition(const gfx::Size& size);
-  virtual gfx::Size GetMaximumDialogSize();
+#if BUILDFLAG(IS_LINUX)
+  std::optional<gfx::Rect> GetRootWindowBounds();
+#endif
 
-  // See CefBrowserHost documentation.
-  virtual void SetAccessibilityState(cef_state_t accessibility_state);
-  virtual bool IsPrintPreviewSupported() const;
+  const SkColor background_color_;
 
- protected:
-  // Allow deletion via std::unique_ptr only.
-  friend std::default_delete<CefBrowserPlatformDelegate>;
+  // Set for a page with its own native window, null for a BrowserView page.
+  const std::unique_ptr<CefNativeHostWindow> native_window_;
 
-  CefBrowserPlatformDelegate();
-  virtual ~CefBrowserPlatformDelegate();
+  // Weak because destruction of the view, which may be the client's last
+  // reference, destroys the browser that owns this object.
+  base::WeakPtr<CefBrowserViewImpl> browser_view_;
 
-  static int TranslateWebEventModifiers(uint32_t cef_modifiers);
+  // Empty for popup browsers between WebContentsCreated() and
+  // TakeWebContents(), and forever if the opener is destroyed in between.
+  std::unique_ptr<content::WebContents> owned_web_contents_;
 
-  // Not owned by this object.
   raw_ptr<content::WebContents> web_contents_ = nullptr;
   raw_ptr<CefBrowserHostBase> browser_ = nullptr;
+
+  std::unique_ptr<AlloyWebContentsDialogHelper> dialog_helper_;
+
+  // Created by the first wheel command.
+  std::unique_ptr<CefSmoothScroll> smooth_scroll_;
+
+  base::WeakPtrFactory<CefBrowserPlatformDelegate> weak_ptr_factory_{this};
 };
 
 #endif  // CEF_LIBCEF_BROWSER_BROWSER_PLATFORM_DELEGATE_H_

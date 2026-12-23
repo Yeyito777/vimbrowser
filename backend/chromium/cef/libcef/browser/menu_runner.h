@@ -12,7 +12,7 @@ namespace content {
 struct ContextMenuParams;
 }
 
-class AlloyBrowserHostImpl;
+class CefBrowserHostBase;
 class CefMenuModelImpl;
 
 // Provides platform-specific menu implementations for CefMenuCreator.
@@ -21,7 +21,7 @@ class CefMenuRunner {
   CefMenuRunner(const CefMenuRunner&) = delete;
   CefMenuRunner& operator=(const CefMenuRunner&) = delete;
 
-  virtual bool RunContextMenu(AlloyBrowserHostImpl* browser,
+  virtual bool RunContextMenu(CefBrowserHostBase* browser,
                               CefMenuModelImpl* model,
                               const content::ContextMenuParams& params) = 0;
   virtual void CancelContextMenu() {}

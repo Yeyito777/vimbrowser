@@ -8,7 +8,10 @@
 
 #include <atomic>
 #include <map>
+#include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include "base/memory/raw_ptr.h"
 #include "base/observer_list.h"
@@ -18,7 +21,6 @@
 #include "cef/include/cef_client.h"
 #include "cef/include/cef_unresponsive_process_callback.h"
 #include "cef/include/views/cef_browser_view.h"
-#include "cef/libcef/browser/browser_contents_delegate.h"
 #include "cef/libcef/browser/browser_info.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/devtools/devtools_protocol_manager.h"
@@ -30,11 +32,16 @@
 #include "cef/libcef/browser/request_context_impl.h"
 #include "components/find_in_page/find_notification_details.h"
 #include "content/public/browser/global_routing_id.h"
+#include "content/public/browser/web_contents.h"
+#include "content/public/browser/web_contents_delegate.h"
+#include "content/public/browser/web_contents_observer.h"
+#include "content/public/browser/window_created_callback.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 
+class CefMenuManager;
 class RenderViewContextMenuObserver;
 
-// Parameters that are passed to the runtime-specific Create methods.
+// Parameters for creating a browser.
 struct CefBrowserCreateParams {
   CefBrowserCreateParams() = default;
 
@@ -55,7 +62,7 @@ struct CefBrowserCreateParams {
   // CreatePopupView).
   bool popup_with_views_hosted_opener = false;
 
-  // vimbrowser: opener of an Alloy-style popup created by the browser itself:
+  // vimbrowser: opener of a popup created by the browser itself:
   // the inspected browser for a DevTools frontend (|is_devtools_popup|, see
   // CefDevToolsFrontend) or the tab that hosts a CDP Target.createTarget tab
   // (see devtools_chrome_hooks.cc). The opener's BrowserView delegate places the
@@ -77,12 +84,15 @@ struct CefBrowserCreateParams {
   CefRefPtr<CefRequestContext> request_context;
 };
 
-// Base class for CefBrowserHost implementations. Includes functionality that is
-// shared by Alloy and Chrome styles. All methods are thread-safe unless
-// otherwise indicated.
-class CefBrowserHostBase : public CefBrowserHost,
-                           public CefBrowser,
-                           public CefBrowserContentsDelegate::Observer {
+// The browser: the client's CefBrowser and CefBrowserHost, and the delegate and
+// observer of the page's WebContents. There is one instance per WebContents.
+// Its CefBrowserPlatformDelegate owns the WebContents and the surface that
+// displays it. The CEF methods are thread-safe unless otherwise indicated. The
+// content:: methods are called on the UI thread only.
+class CefBrowserHostBase final : public CefBrowserHost,
+                                 public CefBrowser,
+                                 public content::WebContentsDelegate,
+                                 public content::WebContentsObserver {
  public:
   // Interface to implement for observers that wish to be informed of changes
   // to the CefBrowserHostBase. All methods will be called on the UI thread.
@@ -96,12 +106,22 @@ class CefBrowserHostBase : public CefBrowserHost,
     ~Observer() override = default;
   };
 
-  // Create a new CefBrowserHost instance of the current runtime type with
-  // owned WebContents.
+  // Create a browser that owns its WebContents.
   static CefRefPtr<CefBrowserHostBase> Create(
       CefBrowserCreateParams& create_params);
 
-  // Safe conversion from CefBrowserHostBase to CefBrowserHostBase.
+  // Bind the new tab client to this exact renderer request. No URL lookup.
+  static bool PreparePopup(content::RenderFrameHost* opener,
+                           const GURL& target_url,
+                           const content::Referrer& referrer,
+                           const std::string& frame_name,
+                           WindowOpenDisposition disposition,
+                           const blink::mojom::WindowFeatures& features,
+                           bool user_gesture,
+                           bool* no_javascript_access,
+                           content::WindowCreatedCallback* on_created);
+
+  // Safe conversion from CefBrowser to CefBrowserHostBase.
   // Use this method instead of static_cast.
   static CefRefPtr<CefBrowserHostBase> FromBrowser(
       CefRefPtr<CefBrowser> browser);
@@ -148,56 +168,44 @@ class CefBrowserHostBase : public CefBrowserHost,
   // Returns the browser most likely to be focused.
   static CefRefPtr<CefBrowserHostBase> GetLikelyFocusedBrowser();
 
-  CefBrowserHostBase(
-      const CefBrowserSettings& settings,
-      CefRefPtr<CefClient> client,
-      std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate,
-      scoped_refptr<CefBrowserInfo> browser_info,
-      CefRefPtr<CefRequestContextImpl> request_context);
-
   CefBrowserHostBase(const CefBrowserHostBase&) = delete;
   CefBrowserHostBase& operator=(const CefBrowserHostBase&) = delete;
 
-  // Called on the UI thread after the associated WebContents is created.
-  virtual void InitializeBrowser();
+  ~CefBrowserHostBase() override;
 
   // Called on the UI thread when the OS window hosting the browser is
   // destroyed.
-  virtual void WindowDestroyed() = 0;
+  void WindowDestroyed();
 
   // Returns true if the browser is in the process of being destroyed. Called on
   // the UI thread only.
-  virtual bool WillBeDestroyed() const = 0;
+  bool WillBeDestroyed() const;
 
-  // Called on the UI thread to complete WebContents tear-down. In most cases
-  // this will be called via WebContentsObserver::WebContentsDestroyed. Any
-  // remaining objects that reference the WebContents (including RFH, etc)
-  // should be cleared in this callback.
-  virtual void DestroyWebContents(content::WebContents* web_contents);
-
-  // Called on the UI thread to complete CefBrowserHost tear-down.
+  // Called on the UI thread to complete tear-down, once the host window no
+  // longer processes messages.
   //
-  // With Chrome style the WebContents is owned by the Browser's TabStripModel
-  // and will usually be destroyed first: CloseBrowser -> (async) DoCloseBrowser
-  // -> [TabStripModel deletes the WebContents] -> OnWebContentsDestroyed ->
-  // DestroyWebContents -> (async) DestroyBrowser.
+  // The WebContents is owned by the CefBrowserPlatformDelegate and is usually
+  // destroyed from here: CloseBrowser -> [OS/platform logic] -> DestroyBrowser
+  // -> [CefBrowserPlatformDelegate deletes the WebContents] ->
+  // WebContentsDestroyed -> DestroyWebContents.
   //
-  // With Alloy style the WebContents is owned by the
-  // CefBrowserPlatformDelegateAlloy and will usually be destroyed at the same
-  // time: CloseBrowser -> [OS/platform logic] -> (async) DestroyBrowser ->
-  // [CefBrowserPlatformDelegateAlloy deletes the WebContents]
-  // -> WebContentsDestroyed -> DestoyWebContents.
-  //
-  // There are a few exceptions to the above rules:
-  // 1. If the CefBrowserHost still exists at CefShutdown, in which case
-  //    DestroyBrowser will be called first via
-  //    CefBrowserInfoManager::DestroyAllBrowsers.
+  // There are a few exceptions:
+  // 1. If the browser still exists at CefShutdown, in which case DestroyBrowser
+  //    is called via CefBrowserInfoManager::DestroyAllBrowsers.
   // 2. If a popup WebContents is still pending when the parent WebContents is
-  //    destroyed, in which case WebContentsDestroyed will be called first via
-  //    the parent WebContents destructor.
-  virtual void DestroyBrowser();
+  //    destroyed, in which case WebContentsDestroyed is called first via the
+  //    parent WebContents destructor.
+  void DestroyBrowser();
 
   // CefBrowserHost methods:
+  void CloseBrowser(bool force_close) override;
+  bool TryCloseBrowser() override;
+  CefWindowHandle GetWindowHandle() override;
+  CefWindowHandle GetOpenerWindowHandle() override;
+  void SendCaptureLostEvent() override;
+  bool CanExecuteChromeCommand(int command_id) override;
+  void ExecuteChromeCommand(int command_id,
+                            cef_window_open_disposition_t disposition) override;
   CefRefPtr<CefBrowser> GetBrowser() override;
   CefRefPtr<CefClient> GetClient() override;
   CefRefPtr<CefRequestContext> GetRequestContext() override;
@@ -293,9 +301,128 @@ class CefBrowserHostBase : public CefBrowserHost,
   void GetFrameNames(std::vector<CefString>& names) override;
   void SetAccessibilityState(cef_state_t accessibility_state) override;
 
-  // CefBrowserContentsDelegate::Observer methods:
-  void OnStateChanged(CefBrowserContentsState state_changed) override;
-  void OnWebContentsDestroyed(content::WebContents* web_contents) override;
+  // content::WebContentsDelegate methods.
+  content::WebContents* OpenURLFromTab(
+      content::WebContents* source,
+      const content::OpenURLParams& params,
+      base::OnceCallback<void(content::NavigationHandle&)>
+          navigation_handle_callback) override;
+  content::WebContents* AddNewContents(
+      content::WebContents* source,
+      std::unique_ptr<content::WebContents> new_contents,
+      const GURL& target_url,
+      WindowOpenDisposition disposition,
+      const blink::mojom::WindowFeatures& window_features,
+      bool user_gesture,
+      bool* was_blocked) override;
+  void LoadingStateChanged(content::WebContents* source,
+                           bool should_show_loading_ui) override;
+  void CloseContents(content::WebContents* source) override;
+  void SetContentsBounds(content::WebContents* source,
+                         const gfx::Rect& bounds) override;
+  void UpdateTargetURL(content::WebContents* source, const GURL& url) override;
+  bool DidAddMessageToConsole(content::WebContents* source,
+                              blink::mojom::ConsoleMessageLevel log_level,
+                              const std::u16string& message,
+                              int32_t line_no,
+                              const std::u16string& source_id) override;
+  void ContentsZoomChange(bool zoom_in) override;
+  void BeforeUnloadFired(content::WebContents* source,
+                         bool proceed,
+                         bool* proceed_to_fire_unload) override;
+  bool TakeFocus(content::WebContents* source, bool reverse) override;
+  void CanDownload(const GURL& url,
+                   const std::string& request_method,
+                   base::OnceCallback<void(bool)> callback) override;
+  content::KeyboardEventProcessingResult PreHandleKeyboardEvent(
+      content::WebContents* source,
+      const input::NativeWebKeyboardEvent& event) override;
+  bool HandleKeyboardEvent(content::WebContents* source,
+                           const input::NativeWebKeyboardEvent& event) override;
+  bool CanDragEnter(content::WebContents* source,
+                    const content::DropData& data,
+                    blink::DragOperationsMask operations_allowed) override;
+  void RendererUnresponsive(
+      content::WebContents* source,
+      content::RenderWidgetHost* render_widget_host,
+      base::RepeatingClosure hang_monitor_restarter) override;
+  void RendererResponsive(
+      content::WebContents* source,
+      content::RenderWidgetHost* render_widget_host) override;
+  content::JavaScriptDialogManager* GetJavaScriptDialogManager(
+      content::WebContents* source) override;
+  void RunFileChooser(content::RenderFrameHost* render_frame_host,
+                      scoped_refptr<content::FileSelectListener> listener,
+                      const blink::mojom::FileChooserParams& params) override;
+  void EnterFullscreenModeForTab(
+      content::RenderFrameHost* requesting_frame,
+      const blink::mojom::FullscreenOptions& options) override;
+  void ExitFullscreenModeForTab(content::WebContents* web_contents) override;
+  bool IsFullscreenForTabOrPending(
+      const content::WebContents* web_contents) override;
+  blink::mojom::DisplayMode GetDisplayMode(
+      const content::WebContents* web_contents) override;
+  void FindReply(content::WebContents* web_contents,
+                 int request_id,
+                 int number_of_matches,
+                 const gfx::Rect& selection_rect,
+                 int active_match_ordinal,
+                 bool final_update) override;
+  void UpdatePreferredSize(content::WebContents* source,
+                           const gfx::Size& pref_size) override;
+  void ResizeDueToAutoResize(content::WebContents* source,
+                             const gfx::Size& new_size) override;
+  void RequestMediaAccessPermission(
+      content::WebContents* web_contents,
+      const content::MediaStreamRequest& request,
+      content::MediaResponseCallback callback) override;
+  bool CheckMediaAccessPermission(content::RenderFrameHost* render_frame_host,
+                                  const url::Origin& security_origin,
+                                  blink::mojom::MediaStreamType type) override;
+  content::PictureInPictureResult EnterPictureInPicture(
+      content::WebContents* web_contents) override;
+  void ExitPictureInPicture() override;
+  bool IsBackForwardCacheSupported(content::WebContents& web_contents) override;
+  content::PreloadingEligibility IsPrerender2Supported(
+      content::WebContents& web_contents,
+      content::PreloadingTriggerType trigger_type) override;
+
+  // content::WebContentsObserver methods.
+  using content::WebContentsObserver::BeforeUnloadFired;
+  void RenderFrameCreated(content::RenderFrameHost* render_frame_host) override;
+  void RenderFrameHostChanged(content::RenderFrameHost* old_host,
+                              content::RenderFrameHost* new_host) override;
+  void RenderFrameHostStateChanged(
+      content::RenderFrameHost* host,
+      content::RenderFrameHost::LifecycleState old_state,
+      content::RenderFrameHost::LifecycleState new_state) override;
+  void RenderFrameDeleted(content::RenderFrameHost* render_frame_host) override;
+  void RenderWidgetCreated(
+      content::RenderWidgetHost* render_widget_host) override;
+  void RenderViewReady() override;
+  void PrimaryMainFrameRenderProcessGone(
+      base::TerminationStatus status) override;
+  void OnFrameFocused(content::RenderFrameHost* render_frame_host) override;
+  void PrimaryMainDocumentElementAvailable() override;
+  void LoadProgressChanged(double progress) override;
+  void OnAudioStateChanged(bool audible) override;
+  void DidStopLoading() override;
+  void DidFinishNavigation(
+      content::NavigationHandle* navigation_handle) override;
+  void DidFailLoad(content::RenderFrameHost* render_frame_host,
+                   const GURL& validated_url,
+                   int error_code) override;
+  void DidFinishLoad(content::RenderFrameHost* render_frame_host,
+                     const GURL& validated_url) override;
+  void TitleWasSet(content::NavigationEntry* entry) override;
+  void DidUpdateFaviconURL(
+      content::RenderFrameHost* render_frame_host,
+      const std::vector<blink::mojom::FaviconURLPtr>& candidates) override;
+  void OnWebContentsFocused(
+      content::RenderWidgetHost* render_widget_host) override;
+  void OnFocusChangedInPage(
+      const content::FocusedNodeDetails& details) override;
+  void WebContentsDestroyed() override;
 
   // Returns the frame object matching the specified |host| or nullptr if no
   // match is found. Must be called on the UI thread.
@@ -317,7 +444,7 @@ class CefBrowserHostBase : public CefBrowserHost,
 
   // Methods called from CefFrameHostImpl.
   void LoadMainFrameURL(const content::OpenURLParams& params);
-  virtual void OnSetFocus(cef_focus_source_t source) = 0;
+  void OnSetFocus(cef_focus_source_t source);
   void ViewText(const std::string& text);
 
   // Calls CefFileDialogManager methods.
@@ -337,33 +464,23 @@ class CefBrowserHostBase : public CefBrowserHost,
   std::optional<base::UnguessableToken>
   GetCurrentVimbrowserFileDialogActivationNonce() const;
 
-  // Called from AlloyBrowserHostImpl::GetJavaScriptDialogManager and
-  // ChromeBrowserDelegate::GetJavaScriptDialogManager.
   content::JavaScriptDialogManager* GetJavaScriptDialogManager();
 
-  // Called from SetAutoResizeEnabled and
-  // CefBrowserContentsDelegate::RenderViewReady.
-  void ConfigureAutoResize();
+  // Update the page's size after its host surface changed.
+  void WasResized();
 
-  // Called from CefBrowserContentsDelegate::FindReply.
-  bool HandleFindReply(int request_id,
-                       int number_of_matches,
-                       const gfx::Rect& selection_rect,
-                       int active_match_ordinal,
-                       bool final_update);
+  // Show or cancel the context menu. Must be called on the UI thread.
+  bool ShowContextMenu(const content::ContextMenuParams& params);
+  void CancelContextMenu();
 
-  const find_in_page::FindNotificationDetails& last_search_result() const {
-    return last_search_result_;
-  }
+  // Convert from view DIP coordinates to screen coordinates. If
+  // |want_dip_coords| is true return DIP instead of device (pixel) coordinates
+  // on Linux. Must be called on the UI thread.
+  gfx::Point GetScreenPoint(const gfx::Point& view, bool want_dip_coords) const;
 
-  // Called from CefBrowserInfoManager::MaybeAllowNavigation.
-  virtual bool MaybeAllowNavigation(content::RenderFrameHost* opener,
-                                    const content::OpenURLParams& params);
-
-  // Helpers for executing client callbacks. Must be called on the UI thread.
-  void OnAfterCreated();
-  void OnBeforeClose();
-  void OnBrowserDestroyed();
+  // Called for every navigation of this browser and its guests.
+  bool MaybeAllowNavigation(content::RenderFrameHost* opener,
+                            const content::OpenURLParams& params);
 
   // Ordinary network traffic needs no client callbacks. Unconfigured CEF
   // clients keep their original dispatch behavior.
@@ -394,18 +511,11 @@ class CefBrowserHostBase : public CefBrowserHost,
     return ax_viewport_collapse_;
   }
 
-  // Returns the runtime style of this browser.
-  virtual bool IsAlloyStyle() const = 0;
-  bool IsChromeStyle() const { return !IsAlloyStyle(); }
-
   // Accessors that must be called on the UI thread.
   content::WebContents* GetWebContents() const;
   content::BrowserContext* GetBrowserContext() const;
   CefBrowserPlatformDelegate* platform_delegate() const {
     return platform_delegate_.get();
-  }
-  CefBrowserContentsDelegate* contents_delegate() {
-    return &contents_delegate_;
   }
   CefMediaStreamRegistrar* GetMediaStreamRegistrar();
   CefDevToolsWindowRunner* GetDevToolsWindowRunner();
@@ -445,13 +555,71 @@ class CefBrowserHostBase : public CefBrowserHost,
   // Returns true if this browser is currently visible.
   bool IsVisible() const;
 
- protected:
+ private:
+  enum DestructionState {
+    DESTRUCTION_STATE_NONE = 0,
+    DESTRUCTION_STATE_PENDING,
+    DESTRUCTION_STATE_ACCEPTED,
+    DESTRUCTION_STATE_COMPLETED
+  };
+
+  // |owned_contents| is empty for a popup that Chromium still owns.
+  static CefRefPtr<CefBrowserHostBase> CreateInternal(
+      const CefBrowserSettings& settings,
+      CefRefPtr<CefClient> client,
+      content::WebContents* web_contents,
+      std::unique_ptr<content::WebContents> owned_contents,
+      scoped_refptr<CefBrowserInfo> browser_info,
+      CefRefPtr<CefBrowserHostBase> opener,
+      bool is_devtools_popup,
+      CefRefPtr<CefRequestContextImpl> request_context,
+      std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate);
+
+  CefBrowserHostBase(
+      const CefBrowserSettings& settings,
+      CefRefPtr<CefClient> client,
+      content::WebContents* web_contents,
+      scoped_refptr<CefBrowserInfo> browser_info,
+      CefRefPtr<CefBrowserHostBase> opener,
+      CefRefPtr<CefRequestContextImpl> request_context,
+      std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate);
+
+  // Associate the WebContents with this browser.
+  void InitializeBrowser();
+
+  // Give the platform delegate an opportunity to create the host window.
+  bool CreateHostWindow();
+
+  // Complete WebContents tear-down. Any remaining objects that reference the
+  // WebContents (including RFH, etc) are cleared here.
+  void DestroyWebContents(content::WebContents* web_contents);
+
+  // Helpers for executing client callbacks. Must be called on the UI thread.
+  void OnAfterCreated();
+  void OnBeforeClose();
+  void OnBrowserDestroyed();
+  void OnAddressChange(const GURL& url);
+  void OnLoadStart(CefRefPtr<CefFrame> frame,
+                   ui::PageTransition transition_type);
+  void OnLoadEnd(CefRefPtr<CefFrame> frame,
+                 const GURL& url,
+                 int http_status_code);
+  void OnLoadError(CefRefPtr<CefFrame> frame, const GURL& url, int error_code);
+  void OnTitleChange(const std::u16string& title);
+  void OnFullscreenModeChange(bool fullscreen);
+
+  void SetHasDocument(bool has_document);
+  void SetFocusedFrame(CefRefPtr<CefFrameHostImpl> frame);
+
+  // Apply |auto_resize_| to the current view.
+  void ConfigureAutoResize();
+
   bool EnsureDevToolsProtocolManager();
   void InitializeDevToolsRegistrationOnUIThread(
       CefRefPtr<CefRegistration> registration);
 
   // Called from LoadMainFrameURL to perform the actual navigation.
-  virtual bool Navigate(const content::OpenURLParams& params);
+  bool Navigate(const content::OpenURLParams& params);
 
   // Called from ShowDevTools to perform the actual show.
   void ShowDevToolsOnUIThread(std::unique_ptr<CefShowDevToolsParams> params);
@@ -469,14 +637,33 @@ class CefBrowserHostBase : public CefBrowserHost,
   const bool is_views_hosted_;
   int opener_id_ = 0;
 
-  // Only accessed on the UI thread.
-  CefBrowserContentsDelegate contents_delegate_;
+  // Only set for browsers with their own native window.
+  CefWindowHandle opener_window_handle_ = kNullWindowHandle;
+  CefWindowHandle host_window_handle_ = kNullWindowHandle;
+
+  // The remaining members are only accessed on the UI thread unless otherwise
+  // indicated.
+  DestructionState destruction_state_ = DESTRUCTION_STATE_NONE;
+
+  // True if the OS window hosting the browser has been destroyed.
+  bool window_destroyed_ = false;
+
+  // True if currently in the OnSetFocus callback.
+  bool is_in_onsetfocus_ = false;
+
+  // True if the focus is currently on an editable field on the page.
+  bool focus_on_editable_field_ = false;
+
+  bool is_fullscreen_ = false;
+
   CefRefPtr<CefUnresponsiveProcessCallback> unresponsive_process_callback_;
   raw_ptr<RenderViewContextMenuObserver> context_menu_observer_ = nullptr;
 
   // Observers that want to be notified of changes to this object.
-  // Only accessed on the UI thread.
   base::ObserverList<Observer> observers_;
+
+  // Used for creating and managing context menus.
+  std::unique_ptr<CefMenuManager> menu_manager_;
 
   // Used for creating and managing file dialogs.
   std::unique_ptr<CefFileDialogManager> file_dialog_manager_;
@@ -488,14 +675,15 @@ class CefBrowserHostBase : public CefBrowserHost,
   // matches, the find selection rectangle, etc.
   find_in_page::FindNotificationDetails last_search_result_;
 
-  // Volatile state accessed from multiple threads. All access must be protected
-  // by |state_lock_|.
+  // Page state for CefBrowser methods called on any thread. Written on the UI
+  // thread, with |state_lock_| held, before the matching client callback. The
+  // UI thread may read it without the lock.
   base::Lock state_lock_;
   bool is_loading_ = false;
   bool can_go_back_ = false;
   bool can_go_forward_ = false;
   bool has_document_ = false;
-  bool is_fullscreen_ = false;
+  // The currently focused frame, or nullptr if the main frame is focused.
   CefRefPtr<CefFrameHostImpl> focused_frame_;
 
   // Used for managing DevTools instances without a frontend.
@@ -519,7 +707,6 @@ class CefBrowserHostBase : public CefBrowserHost,
   std::map<std::string, VimbrowserElementHandle>
       vimbrowser_element_handles_;
 
- private:
   IMPLEMENT_REFCOUNTING(CefBrowserHostBase);
 };
 

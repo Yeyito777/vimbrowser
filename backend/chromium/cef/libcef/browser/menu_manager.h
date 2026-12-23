@@ -19,13 +19,13 @@ class RenderFrameHost;
 class WebContents;
 }  // namespace content
 
-class AlloyBrowserHostImpl;
+class CefBrowserHostBase;
 class CefRunContextMenuCallback;
 
 class CefMenuManager : public CefMenuModelImpl::Delegate,
                        public content::WebContentsObserver {
  public:
-  CefMenuManager(AlloyBrowserHostImpl* browser,
+  CefMenuManager(CefBrowserHostBase* browser,
                  std::unique_ptr<CefMenuRunner> runner);
 
   CefMenuManager(const CefMenuManager&) = delete;
@@ -63,8 +63,8 @@ class CefMenuManager : public CefMenuModelImpl::Delegate,
   // Returns true if the specified id is a custom context menu command.
   bool IsCustomContextMenuCommand(int command_id);
 
-  // AlloyBrowserHostImpl pointer is guaranteed to outlive this object.
-  raw_ptr<AlloyBrowserHostImpl> browser_;
+  // CefBrowserHostBase pointer is guaranteed to outlive this object.
+  raw_ptr<CefBrowserHostBase> browser_;
 
   std::unique_ptr<CefMenuRunner> runner_;
 
