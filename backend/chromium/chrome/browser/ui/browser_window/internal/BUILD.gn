@@ -65,12 +65,6 @@ source_set("internal") {
     "//components/tabs:public",
   ]
 
-  if (is_win || is_mac) {
-    deps += [
-      "//chrome/browser/ui/pdf/infobar",
-    ]
-  }
-
   if (is_win || is_mac || is_linux) {
     deps += [ "//chrome/browser/ui/views/session_restore_infobar" ]
   }

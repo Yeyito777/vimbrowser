@@ -1886,10 +1886,7 @@ static_library("browser") {
       "component_updater/updater_state.h",
     ]
 
-    deps += [
-      "//chrome/browser/ui/pdf/infobar",
-      "//chrome/common/notifications",
-    ]
+    deps += [ "//chrome/common/notifications" ]
 
     # Any circular includes must depend on the target
     # "browser_public_dependencies".
