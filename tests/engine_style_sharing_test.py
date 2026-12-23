@@ -113,6 +113,12 @@ LAYOUT_CASES = {
                         '<div>extra&shy;ordinary&shy;ness</div>'
                         '<div style="overflow-wrap:anywhere">Unbreakablelongword</div>'
                         '<div style="text-align:justify">' + WORDS + '</div></div>',
+    # Layout shares the string of a block with one text, unless it is altered.
+    "whole text": f'<p>{WORDS.strip()}</p><p><b>{WORDS.strip()}</b></p><p>  {WORDS}\n</p>'
+                  f'<p style="text-transform:uppercase">stra&szlig;e {WORDS.strip()}</p>'
+                  '<p style="-webkit-text-security:disc">narrow secret</p>'
+                  '<pre style="white-space:pre-wrap">narrow\n  tab\there\n</pre>'
+                  '<p dir="rtl">narrow (a) one</p><p style="direction:rtl">narrow (b) two</p>',
     "absolute switch": '<div style="position:relative;display:grid;height:120px">'
                        f'<div class="flip">{WORDS}</div><div class="flip">{WORDS}'
                        '<div style="height:50%">half</div></div></div>',

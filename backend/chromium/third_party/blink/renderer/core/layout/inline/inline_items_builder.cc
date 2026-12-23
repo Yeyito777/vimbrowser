@@ -4,6 +4,7 @@
 
 #include "third_party/blink/renderer/core/layout/inline/inline_items_builder.h"
 
+#include <algorithm>
 #include <type_traits>
 
 #include "base/containers/adapters.h"
@@ -1700,10 +1701,35 @@ void InlineItemsBuilderTemplate<MappingBuilder>::Exit(LayoutObject* node) {
   }
 }
 
+namespace {
+
+// The text of a paragraph, label or cell is often one text node without any
+// collapsed spaces. Then |text_content| is a copy of the string that the
+// LayoutText, and usually the DOM, already has. Returns that one instead.
+String ShareTextOfLayoutText(const InlineItems& items, String text_content) {
+  const auto it = std::ranges::find_if(items, [](const auto& item) {
+    return item->Type() == InlineItem::kText;
+  });
+  if (it != items.end()) {
+    if (const auto* text = DynamicTo<LayoutText>((*it)->GetLayoutObject())) {
+      const String& transformed = text->TransformedText();
+      // Shaping has faster paths for 8-bit strings, so keep the same kind.
+      if (transformed.length() == text_content.length() &&
+          transformed.Is8Bit() == text_content.Is8Bit() &&
+          transformed == text_content) {
+        return transformed;
+      }
+    }
+  }
+  return text_content;
+}
+
+}  // namespace
+
 template <typename MappingBuilder>
 void InlineItemsBuilderTemplate<MappingBuilder>::DidFinishCollectInlines(
     InlineNodeData* data) {
-  data->text_content = ToString();
+  data->text_content = ShareTextOfLayoutText(*items_, ToString());
   data->has_non_orc_16bit_ = has_non_orc_16bit_;
 
   // Set |is_bidi_enabled_| for all UTF-16 strings for now, because at this

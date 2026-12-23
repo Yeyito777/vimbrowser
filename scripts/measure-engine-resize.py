@@ -8,6 +8,7 @@ to 8. Blink keeps up to 8 measured sizes for each card. "first_ms" is the median
 time of widths the cards have not had before, "repeat_ms" of those they have.
 Repeating should be faster than a first layout: if it is not, the cache is missing.
 "heap" is [objects, bytes] in Chromium's own memory dump, taken after a forced GC.
+"strings" is the same for the partition that has the text of nodes and lines.
 "built" is the page before any resizing.
 
 The builds run one after the other, since the times depend on the load.
@@ -101,7 +102,7 @@ def main():
         for stage, result in rounds.items():
             row = {key: round(result[key], 2) for key in ("first_ms", "repeat_ms") if key in result}
             heap = result["heap"]
-            row |= {"heap": heap["total"],
+            row |= {"heap": heap["total"], "strings": heap["buffer"],
                     "spaces": {k: heap["spaces"].get(k) for k in ("normal-32", "normal-64",
                                                                  "normal-128")}}
             report.setdefault(str(stage), {})[name] = row

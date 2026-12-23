@@ -101,7 +101,11 @@ def summarize(allocators):
         for total in (spaces[SPACES.get(space, space)], types[kind]):
             total[0] += int(attributes["object_count"]["value"], 16)
             total[1] += int(attributes["allocated_objects_size"]["value"], 16)
+    # Not on the Blink heap: strings, among them the text of nodes and lines.
+    buffer = allocators.get("partition_alloc/partitions/buffer", {}).get("attrs", {})
     return {"total": [sum(column) for column in zip(*spaces.values())] or [0, 0],
+            "buffer": [int(buffer[f"allocated_objects_{name}"]["value"], 16) if buffer else 0
+                       for name in ("count", "size")],
             "spaces": dict(spaces), "types": dict(types)}
 
 
@@ -155,6 +159,7 @@ def main():
         report[stage] = {
             "columns": ["objects", "bytes"],
             "total": heap["total"],
+            "buffer_partition": heap["buffer"],
             "saved": [b - a for a, b in zip(heap["total"], other["total"])],
             "saved_by_space": {k: v for k, v in saved("spaces").items() if any(v)},
             "layout": {"objects": count, "bytes": size,
