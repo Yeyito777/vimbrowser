@@ -3727,10 +3727,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"enable-global-vaapi-lock", flag_descriptions::kGlobalVaapiLockName,
-     flag_descriptions::kGlobalVaapiLockDescription, kOsCrOS | kOsLinux,
-     FEATURE_VALUE_TYPE(media::kGlobalVaapiLock)},
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
     {
         "ui-debug-tools",

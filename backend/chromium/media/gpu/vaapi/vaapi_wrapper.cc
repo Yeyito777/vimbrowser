@@ -399,15 +399,6 @@ bool IsThreadSafeDriver(media::VAImplementation implementation_type) {
   return kNoVaapiLockImplementations.contains(implementation_type);
 }
 
-bool UseGlobalVaapiLock(media::VAImplementation implementation_type) {
-  if (!media::VaapiWrapper::allow_disabling_global_lock_) {
-    return true;
-  }
-
-  return !IsThreadSafeDriver(implementation_type) ||
-         base::FeatureList::IsEnabled(media::kGlobalVaapiLock);
-}
-
 bool FillVADRMPRIMESurfaceDescriptor(const gfx::NativePixmap& pixmap,
                                      VADRMPRIMESurfaceDescriptor& descriptor) {
   UNSAFE_TODO(memset(&descriptor, 0, sizeof(VADRMPRIMESurfaceDescriptor)));
@@ -1092,9 +1083,6 @@ VASupportedProfiles::VASupportedProfiles()
       << "VADisplayStateSingleton hasn't been properly initialized";
 
   base::Lock* va_lock = display_state->va_lock();
-  if (!UseGlobalVaapiLock(display_state->implementation_type())) {
-    va_lock = nullptr;
-  }
 
   FillSupportedProfileInfos(va_lock, va_display,
                             display_state->vendor_string());
@@ -1382,12 +1370,7 @@ VASupportedImageFormats::VASupportedImageFormats()
     return;
   }
 
-  // Pointer to VADisplayStateSingleton's |va_lock_| member if using a global VA
-  // lock or if the implementation is not thread-safe.
   base::Lock* va_lock = display_state->va_lock();
-  if (!UseGlobalVaapiLock(display_state->implementation_type())) {
-    va_lock = nullptr;
-  }
 
   {
     base::AutoLockMaybe auto_lock(va_lock);
@@ -2908,12 +2891,7 @@ bool VaapiWrapper::BlitSurface(VASurfaceID va_surface_src_id,
 }
 
 // static
-bool VaapiWrapper::allow_disabling_global_lock_ = false;
-
-// static
-void VaapiWrapper::PreSandboxInitialization(bool allow_disabling_global_lock) {
-  allow_disabling_global_lock_ = allow_disabling_global_lock;
-
+void VaapiWrapper::PreSandboxInitialization() {
   VADisplayStateSingleton::PreSandboxInitialization();
 
   const std::string va_suffix(base::NumberToString(VA_MAJOR_VERSION + 1));
@@ -3020,11 +2998,6 @@ void VaapiWrapper::VaInitialize(
     const ReportErrorToUMACB& report_error_to_uma_cb) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   report_error_to_uma_cb_ = report_error_to_uma_cb;
-
-  DCHECK(va_lock_);
-  if (!UseGlobalVaapiLock(va_display_state_handle_->implementation_type())) {
-    va_lock_ = nullptr;
-  }
 }
 
 bool VaapiWrapper::HasContext() const {

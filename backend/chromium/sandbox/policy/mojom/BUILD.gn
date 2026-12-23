@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//media/gpu/args.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 
 mojom("mojom") {
@@ -10,9 +9,4 @@ mojom("mojom") {
     "context.mojom",
     "sandbox.mojom",
   ]
-
-  enabled_features = []
-  if (use_linux_video_acceleration) {
-    enabled_features += [ "enable_oop_video_accelerators" ]
-  }
 }

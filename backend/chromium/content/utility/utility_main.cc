@@ -43,21 +43,12 @@
 #include "content/common/gpu_pre_sandbox_hook_linux.h"
 #include "content/public/common/content_descriptor_keys.h"
 #include "content/utility/speech/speech_recognition_sandbox_hook_linux.h"
-#include "media/gpu/buildflags.h"
 #include "media/media_buildflags.h"
 #include "sandbox/policy/linux/sandbox_linux.h"
 #include "services/audio/audio_sandbox_hook_linux.h"
 #include "services/network/network_sandbox_hook_linux.h"
 #include "services/screen_ai/buildflags/buildflags.h"
 
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-#include "gpu/config/gpu_info_collector.h"
-#include "media/gpu/sandbox/hardware_video_encoding_sandbox_hook_linux.h"
-// gn check is not smart enough to realize that this include is guarded behind
-// some BUILDFLAG()s and the BUILD.gn dependencies correctly account for that.
-#include "third_party/angle/src/gpu_info_util/SystemInfo.h"  //nogncheck
-
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 
 
 #if BUILDFLAG(ENABLE_PRINTING)
@@ -110,18 +101,6 @@ std::vector<std::string> GetNetworkContextsParentDirectories() {
   return dirs;
 }
 
-bool ShouldUseAmdGpuPolicy(sandbox::mojom::Sandbox sandbox_type) {
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  if (sandbox_type == sandbox::mojom::Sandbox::kHardwareVideoEncoding) {
-    // The kHardwareVideoEncoding sandbox needs to know the GPU type in order to
-    // select the right policy.
-    gpu::GPUInfo gpu_info{};
-    gpu::CollectBasicGraphicsInfo(&gpu_info);
-    return angle::IsAMD(gpu_info.active_gpu().vendor_id);
-  }
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  return false;
-}
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
 
@@ -231,21 +210,11 @@ int UtilityMain(MainFunctionParams parameters) {
 #else
       NOTREACHED();
 #endif
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-    case sandbox::mojom::Sandbox::kHardwareVideoEncoding:
-      pre_sandbox_hook =
-          base::BindOnce(&media::HardwareVideoEncodingPreSandboxHook);
-      break;
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     default:
       break;
   }
   if (!sandbox::policy::IsUnsandboxedSandboxType(sandbox_type) &&
       (parameters.zygote_child || !pre_sandbox_hook.is_null())) {
-    sandbox_options.use_amd_specific_policies =
-        ShouldUseAmdGpuPolicy(sandbox_type);
     sandbox::policy::Sandbox::Initialize(
         sandbox_type, std::move(pre_sandbox_hook), sandbox_options);
   }

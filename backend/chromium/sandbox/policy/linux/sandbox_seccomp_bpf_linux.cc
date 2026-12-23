@@ -55,7 +55,6 @@
 
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#include "media/gpu/buildflags.h"    // nogncheck
 #include "media/media_buildflags.h"  // nogncheck
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
@@ -194,13 +193,6 @@ std::unique_ptr<BPFBasePolicy> SandboxSeccompBPF::PolicyForSandboxType(
       return std::make_unique<ScreenAIProcessPolicy>();
     case sandbox::mojom::Sandbox::kShapeDetection:
       return std::make_unique<UtilityProcessPolicy>();
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-    case sandbox::mojom::Sandbox::kHardwareVideoEncoding:
-      // TODO(b/255554267): we're using the GPU process sandbox policy for now
-      // as a transition step. However, we should create a policy that's tighter
-      // just for hardware video encoding.
-      return GetGpuProcessSandbox(options, MremapPolicy::kBlock);
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     case sandbox::mojom::Sandbox::kZygoteIntermediateSandbox:
     case sandbox::mojom::Sandbox::kNoSandbox:
@@ -246,9 +238,6 @@ void SandboxSeccompBPF::RunSandboxSanityChecks(
 #endif  // !defined(NDEBUG)
       return;
     }
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-    case sandbox::mojom::Sandbox::kHardwareVideoEncoding:
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     case sandbox::mojom::Sandbox::kShapeDetection:
     case sandbox::mojom::Sandbox::kScreenAI:

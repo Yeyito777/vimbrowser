@@ -86,7 +86,6 @@ component("policy") {
     deps += [
       ":chromecast_sandbox_allowlist_buildflags",
       "//media:media_buildflags",
-      "//media/gpu:buildflags",
       "//sandbox:sandbox_buildflags",
       "//sandbox/linux:sandbox_services",
       "//sandbox/linux:seccomp_bpf",

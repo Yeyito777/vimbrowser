@@ -3989,12 +3989,6 @@ inline constexpr char kV8VmFutureDescription[] =
 inline constexpr char kTaiyakiName[] = "Taiyaki";
 inline constexpr char kTaiyakiDescription[] = "Enables Taiyaki.";
 
-inline constexpr char kGlobalVaapiLockName[] =
-    "Global lock on the VA-API wrapper.";
-inline constexpr char kGlobalVaapiLockDescription[] =
-    "Enable or disable the global VA-API lock for platforms and paths that "
-    "support controlling this.";
-
 inline constexpr char kWalletServiceUseSandboxName[] =
     "Use Google Payments sandbox servers";
 inline constexpr char kWalletServiceUseSandboxDescription[] =

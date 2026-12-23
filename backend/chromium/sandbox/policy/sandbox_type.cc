@@ -13,7 +13,6 @@
 #include "sandbox/policy/switches.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#include "media/gpu/buildflags.h"  // nogncheck
 #include "media/media_buildflags.h"  // nogncheck
 #endif
 
@@ -51,13 +50,6 @@ constexpr char kProxyResolverSandbox[] = "proxy_resolver";
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 constexpr char kShapeDetectionSandbox[] = "shape_detection";
-// USE_LINUX_VIDEO_ACCELERATION implies IS_LINUX || IS_CHROMEOS, so this double
-// #if is redundant, however, we cannot include "media/gpu/buildflags.h" on all
-// platforms, only one those that need to evaluate the use..., hence this
-// pattern, here and elsewhere. This problem is specific to this file.
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-constexpr char kHardwareVideoEncodingSandbox[] = "hardware_video_encoding";
-#endif
 #endif
 
 
@@ -104,9 +96,6 @@ void SetCommandLineFlagsForSandboxType(base::CommandLine* command_line,
     case Sandbox::kAudio:
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     case Sandbox::kShapeDetection:
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-    case Sandbox::kHardwareVideoEncoding:
-#endif
 #endif
 #if BUILDFLAG(IS_MAC)
     case Sandbox::kMirroring:
@@ -217,10 +206,6 @@ std::string StringFromUtilitySandboxType(Sandbox sandbox_type) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     case Sandbox::kShapeDetection:
       return kShapeDetectionSandbox;
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-    case Sandbox::kHardwareVideoEncoding:
-      return kHardwareVideoEncodingSandbox;
-#endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
       // The following are not utility processes so should not occur.
     case Sandbox::kRenderer:
@@ -294,11 +279,6 @@ sandbox::mojom::Sandbox UtilitySandboxTypeFromString(
   if (sandbox_string == kShapeDetectionSandbox) {
     return Sandbox::kShapeDetection;
   }
-#if BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-  if (sandbox_string == kHardwareVideoEncodingSandbox) {
-    return Sandbox::kHardwareVideoEncoding;
-  }
-#endif
 #endif
   NOTREACHED()
       << "Command line does not provide a valid sandbox configuration: "
