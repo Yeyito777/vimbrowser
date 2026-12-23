@@ -324,8 +324,6 @@ class CC_EXPORT SchedulerStateMachine {
   void SetDeferBeginMainFrame(bool defer_begin_main_frame);
   void SetPauseRendering(bool pause_rendering);
 
-  void SetVideoNeedsBeginFrames(bool video_needs_begin_frames);
-
   bool ShouldThrottleSendBeginMainFrame() const;
 
   bool did_submit_in_last_frame() const { return did_submit_in_last_frame_; }
@@ -361,7 +359,6 @@ class CC_EXPORT SchedulerStateMachine {
 
  protected:
   bool BeginFrameRequiredForAction() const;
-  bool BeginFrameNeededForVideo() const;
   bool ProactiveBeginFrameWanted() const;
 
   // Indicates if we should post a deadline for drawing, and if we should delay
@@ -473,7 +470,6 @@ class CC_EXPORT SchedulerStateMachine {
   bool defer_begin_main_frame_ = false;
   bool pause_rendering_ = false;
   bool waiting_for_activation_after_rendering_resumed_ = false;
-  bool video_needs_begin_frames_ = false;
   bool last_commit_had_no_updates_ = false;
   bool active_tree_is_ready_to_draw_ = true;
   bool did_attempt_draw_in_last_frame_ = false;

@@ -495,15 +495,6 @@ void ProxyImpl::SetNeedsCommitOnImplThread(bool urgent) {
   scheduler_->SetNeedsBeginMainFrame(urgent);
 }
 
-void ProxyImpl::SetVideoNeedsBeginFrames(bool needs_begin_frames) {
-  TRACE_EVENT1("cc", "ProxyImpl::SetVideoNeedsBeginFrames",
-               "needs_begin_frames", needs_begin_frames);
-  DCHECK(IsImplThread());
-  // In tests the layer tree is destroyed after the scheduler is.
-  if (scheduler_)
-    scheduler_->SetVideoNeedsBeginFrames(needs_begin_frames);
-}
-
 void ProxyImpl::DidChangeBeginFrameSourcePaused(bool paused) {
   MainThreadTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&ProxyMain::DidChangeBeginFrameSourcePaused,

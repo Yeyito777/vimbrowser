@@ -58,7 +58,6 @@
 #include "cc/layers/layer_impl.h"
 #include "cc/layers/render_surface_impl.h"
 #include "cc/layers/surface_layer_impl.h"
-#include "cc/layers/video_layer_impl.h"
 #include "cc/layers/viewport.h"
 #include "cc/metrics/compositor_frame_reporting_controller.h"
 #include "cc/metrics/custom_metrics_recorder.h"
@@ -1400,8 +1399,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
       active_tree()->property_trees()->effect_tree().HasCopyRequests();
 
   bool have_missing_animated_tiles = false;
-  const bool compute_video_layer_preferred_interval =
-      !features::UseSurfaceLayerForVideo();
 
   if (settings_.enable_compositing_based_throttling) {
     throttle_decider_.Prepare();
@@ -1473,16 +1470,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
 
         frame->will_draw_layers.push_back(layer);
 
-        if (compute_video_layer_preferred_interval &&
-            layer->GetLayerType() == LayerType::kVideo) {
-          VideoLayerImpl* video_layer = static_cast<VideoLayerImpl*>(layer);
-          std::optional<base::TimeDelta> video_preferred_interval =
-              video_layer->GetPreferredRenderInterval();
-          if (video_preferred_interval) {
-            frame->video_layer_preferred_intervals[video_preferred_interval
-                                                       .value()]++;
-          }
-        }
         layer->NotifyKnownResourceIdsBeforeAppendQuads(known_resource_ids);
         layer->AppendQuads(context, target_render_pass, &append_quads_data);
         if (view_transition_capture_render_pass) {
@@ -2909,16 +2896,6 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
     frame->damage_reasons.Remove(DamageReason::kCompositorScroll);
   }
 
-  if (!frame->video_layer_preferred_intervals.empty() &&
-      frame->damage_reasons.Has(DamageReason::kVideoLayer)) {
-    for (auto& [video_interval, count] :
-         frame->video_layer_preferred_intervals) {
-      metadata.frame_interval_inputs.content_interval_info.push_back(
-          {viz::ContentFrameIntervalType::kVideo, video_interval, count - 1u});
-    }
-    frame->damage_reasons.Remove(DamageReason::kVideoLayer);
-  }
-
   if (frame->damage_reasons.Has(DamageReason::kAnimatedImage)) {
     std::optional<ImageAnimationController::ConsistentFrameDuration>
         animating_image_duration =
@@ -3039,14 +3016,8 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
 }
 
 void LayerTreeHostImpl::DidDrawAllLayers(const FrameData& frame) {
-  // TODO(lethalantidote): LayerImpl::DidDraw can be removed when
-  // VideoLayerImpl is removed.
   for (LayerImpl* layer : frame.will_draw_layers) {
     layer->DidDraw(resource_provider_.get());
-  }
-
-  for (VideoFrameController* it : video_frame_controllers_) {
-    it->DidDrawFrame();
   }
 }
 
@@ -3229,10 +3200,6 @@ bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
   Animate();
 
   image_animation_controller_.WillBeginImplFrame(args);
-
-  for (VideoFrameController* it : video_frame_controllers_) {
-    it->OnBeginFrame(args);
-  }
 
   return true;
 }
@@ -4901,27 +4868,6 @@ ScrollbarSet LayerTreeHostImpl::ScrollbarsFor(ElementId id) const {
 
 bool LayerTreeHostImpl::IsFluentOverlayScrollbar() const {
   return settings().enable_fluent_overlay_scrollbar;
-}
-
-void LayerTreeHostImpl::AddVideoFrameController(
-    VideoFrameController* controller) {
-  bool was_empty = video_frame_controllers_.empty();
-  video_frame_controllers_.insert(controller);
-  if (current_begin_frame_tracker_.DangerousMethodHasStarted() &&
-      !current_begin_frame_tracker_.DangerousMethodHasFinished()) {
-    controller->OnBeginFrame(current_begin_frame_tracker_.Current());
-  }
-  if (was_empty) {
-    client_->SetVideoNeedsBeginFrames(true);
-  }
-}
-
-void LayerTreeHostImpl::RemoveVideoFrameController(
-    VideoFrameController* controller) {
-  video_frame_controllers_.erase(controller);
-  if (video_frame_controllers_.empty()) {
-    client_->SetVideoNeedsBeginFrames(false);
-  }
 }
 
 void LayerTreeHostImpl::SetTreePriority(TreePriority priority) {

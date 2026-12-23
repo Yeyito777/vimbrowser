@@ -49,7 +49,6 @@
 #include "cc/scheduler/begin_frame_tracker.h"
 #include "cc/scheduler/commit_earlyout_reason.h"
 #include "cc/scheduler/draw_result.h"
-#include "cc/scheduler/video_frame_controller.h"
 #include "cc/tiles/tile_manager.h"
 #include "cc/tiles/tile_manager_client.h"
 #include "cc/trees/animated_paint_worklet_tracker.h"
@@ -125,7 +124,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
                                     public LayerTreeFrameSinkClient,
                                     public BrowserControlsOffsetManagerClient,
                                     public ScrollbarAnimationControllerClient,
-                                    public VideoFrameControllerClient,
                                     public MutatorHostClient,
                                     public ImageAnimationController::Client,
                                     public CompositorDelegateForInput,
@@ -489,10 +487,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   ScrollbarSet ScrollbarsFor(ElementId scroll_element_id) const override;
   void DidChangeScrollbarVisibility() override;
   bool IsFluentOverlayScrollbar() const override;
-
-  // VideoBeginFrameSource implementation.
-  void AddVideoFrameController(VideoFrameController* controller) override;
-  void RemoveVideoFrameController(VideoFrameController* controller) override;
 
   // LayerTreeFrameSinkClient implementation.
   void SetBeginFrameSource(viz::BeginFrameSource* source) override;
@@ -1114,8 +1108,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   std::unique_ptr<MutatorHost> mutator_host_;
   std::unique_ptr<MutatorEvents> mutator_events_;
-  std::set<raw_ptr<VideoFrameController, SetExperimental>>
-      video_frame_controllers_;
   const raw_ptr<RasterDarkModeFilter> dark_mode_filter_;
 
   // Map from scroll element ID to scrollbar animation controller.

@@ -247,8 +247,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
       perfetto::EventContext& ctx,
       perfetto::protos::pbzero::ChromeCompositorSchedulerStateV2* state) const;
 
-  void SetVideoNeedsBeginFrames(bool video_needs_begin_frames);
-
   // When `SetIsScrolling` notifies of a scroll, and when
   // `SetWaitingForScrollEvent` notifies that we do not yet have input to
   // process, we will prioritize BeginImplFrameDeadlineMode::SCROLL over that of

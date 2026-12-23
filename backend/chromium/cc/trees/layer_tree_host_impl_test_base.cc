@@ -175,8 +175,6 @@ void LayerTreeHostImplTestBase::SetNeedsPrepareTilesOnImplThread() {
 void LayerTreeHostImplTestBase::SetNeedsCommitOnImplThread(bool urgent) {
   did_request_commit_ = true;
 }
-void LayerTreeHostImplTestBase::SetVideoNeedsBeginFrames(
-    bool needs_begin_frames) {}
 void LayerTreeHostImplTestBase::DidChangeBeginFrameSourcePaused(bool paused) {}
 void LayerTreeHostImplTestBase::SetDeferBeginMainFrameFromImpl(
     bool defer_begin_main_frame) {}

@@ -2990,11 +2990,6 @@ bool LayerTreeImpl::SmoothnessTakesPriority() const {
   return host_impl_->GetTreePriority() == SMOOTHNESS_TAKES_PRIORITY;
 }
 
-VideoFrameControllerClient* LayerTreeImpl::GetVideoFrameControllerClient()
-    const {
-  return host_impl_;
-}
-
 void LayerTreeImpl::UpdateImageDecodingHints(
     base::flat_map<PaintImage::Id, PaintImage::DecodingMode>
         decoding_mode_map) {

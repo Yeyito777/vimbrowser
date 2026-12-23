@@ -545,16 +545,6 @@ void SingleThreadProxy::SetNeedsCommitOnImplThread(bool urgent) {
   commit_requested_ = true;
 }
 
-void SingleThreadProxy::SetVideoNeedsBeginFrames(bool needs_begin_frames) {
-  DCHECK(!task_runner_provider_->HasImplThread() ||
-         task_runner_provider_->IsImplThread());
-  TRACE_EVENT1("cc", "SingleThreadProxy::SetVideoNeedsBeginFrames",
-               "needs_begin_frames", needs_begin_frames);
-  // In tests the layer tree is destroyed after the scheduler is.
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetVideoNeedsBeginFrames(needs_begin_frames);
-}
-
 void SingleThreadProxy::DidChangeBeginFrameSourcePaused(bool paused) {}
 
 bool SingleThreadProxy::IsInsideDraw() {

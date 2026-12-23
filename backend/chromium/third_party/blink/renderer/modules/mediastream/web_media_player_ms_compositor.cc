@@ -217,7 +217,6 @@ WebMediaPlayerMSCompositor::WebMediaPlayerMSCompositor(
     scoped_refptr<base::SequencedTaskRunner> video_task_runner,
     MediaStreamDescriptor* media_stream_descriptor,
     std::unique_ptr<WebVideoFrameSubmitter> submitter,
-    bool use_surface_layer,
     const base::WeakPtr<WebMediaPlayerMS>& player)
     : video_frame_compositor_task_runner_(video_frame_compositor_task_runner),
       video_task_runner_(video_task_runner),
@@ -230,20 +229,17 @@ WebMediaPlayerMSCompositor::WebMediaPlayerMSCompositor(
       dropped_frame_count_(0),
       is_screencast_(IsScreencastCapture(media_stream_descriptor)),
       stopped_(true),
-      render_started_(!stopped_) {
+      render_started_(!stopped_),
+      submitter_(std::move(submitter)) {
   weak_this_ = weak_ptr_factory_.GetWeakPtr();
-  if (use_surface_layer) {
-    submitter_ = std::move(submitter);
-
-    PostCrossThreadTask(
-        *video_frame_compositor_task_runner_, FROM_HERE,
-        CrossThreadBindOnce(&WebMediaPlayerMSCompositor::InitializeSubmitter,
-                            weak_this_));
-    update_submission_state_callback_ = base::BindPostTask(
-        video_frame_compositor_task_runner_,
-        ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
-            &WebMediaPlayerMSCompositor::SetIsSurfaceVisible, weak_this_)));
-  }
+  PostCrossThreadTask(
+      *video_frame_compositor_task_runner_, FROM_HERE,
+      CrossThreadBindOnce(&WebMediaPlayerMSCompositor::InitializeSubmitter,
+                          weak_this_));
+  update_submission_state_callback_ = base::BindPostTask(
+      video_frame_compositor_task_runner_,
+      ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
+          &WebMediaPlayerMSCompositor::SetIsSurfaceVisible, weak_this_)));
 
   auto* video_component = GetVideoComponent(media_stream_descriptor);
   const bool is_remote_video = video_component && video_component->Remote();
@@ -307,12 +303,6 @@ void WebMediaPlayerMSCompositor::EnableSubmission(
     bool force_submit) {
   DCHECK(video_frame_compositor_task_runner_->BelongsToCurrentThread());
 
-  // If we're switching to |submitter_| from some other client, then tell it.
-  if (video_frame_provider_client_ &&
-      video_frame_provider_client_ != submitter_.get()) {
-    video_frame_provider_client_->StopUsingProvider();
-  }
-
   submitter_->SetTransform(transformation);
   submitter_->SetForceSubmit(force_submit);
   submitter_->EnableSubmission(id);
@@ -323,9 +313,6 @@ void WebMediaPlayerMSCompositor::EnableSubmission(
 }
 
 void WebMediaPlayerMSCompositor::SetForceBeginFrames(bool enable) {
-  if (!submitter_)
-    return;
-
   if (!video_frame_compositor_task_runner_->BelongsToCurrentThread()) {
     PostCrossThreadTask(
         *video_frame_compositor_task_runner_, FROM_HERE,
@@ -349,8 +336,7 @@ void WebMediaPlayerMSCompositor::SetForceSubmit(bool force_submit) {
 
 void WebMediaPlayerMSCompositor::SetIsPageVisible(bool is_visible) {
   DCHECK(video_frame_compositor_task_runner_->BelongsToCurrentThread());
-  if (submitter_)
-    submitter_->SetIsPageVisible(is_visible);
+  submitter_->SetIsPageVisible(is_visible);
 }
 
 size_t WebMediaPlayerMSCompositor::total_frame_count() {
@@ -365,17 +351,6 @@ size_t WebMediaPlayerMSCompositor::dropped_frame_count() {
   DVLOG(1) << __func__ << ", " << dropped_frame_count_;
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   return dropped_frame_count_;
-}
-
-void WebMediaPlayerMSCompositor::SetVideoFrameProviderClient(
-    cc::VideoFrameProvider::Client* client) {
-  DCHECK(video_frame_compositor_task_runner_->BelongsToCurrentThread());
-  if (video_frame_provider_client_)
-    video_frame_provider_client_->StopUsingProvider();
-
-  video_frame_provider_client_ = client;
-  if (video_frame_provider_client_ && !stopped_)
-    video_frame_provider_client_->StartRendering();
 }
 
 void WebMediaPlayerMSCompositor::RecordFrameDecodedStats(
@@ -586,11 +561,6 @@ bool WebMediaPlayerMSCompositor::UpdateCurrentFrame(
   }
 
   return !current_frame_rendered_;
-}
-
-bool WebMediaPlayerMSCompositor::HasCurrentFrame() {
-  base::AutoLock auto_lock(current_frame_lock_);
-  return !!current_frame_;
 }
 
 scoped_refptr<media::VideoFrame> WebMediaPlayerMSCompositor::GetCurrentFrame() {
@@ -1076,12 +1046,7 @@ void WebMediaPlayerMSCompositor::CheckForFrameChanges(
   }
 
   if (new_frame_transform.has_value()) {
-    PostCrossThreadTask(
-        *main_task_runner_, FROM_HERE,
-        CrossThreadBindOnce(&WebMediaPlayerMS::OnTransformChanged, player_,
-                            *new_frame_transform));
-    if (submitter_)
-      submitter_->SetTransform(*new_frame_transform);
+    submitter_->SetTransform(*new_frame_transform);
   }
   if (new_frame_opacity.has_value()) {
     PostCrossThreadTask(*main_task_runner_, FROM_HERE,

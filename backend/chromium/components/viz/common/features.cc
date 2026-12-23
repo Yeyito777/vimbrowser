@@ -94,10 +94,6 @@ bool IsBackForwardTransitionsSameDocSharedImageEnabled() {
 }
 
 
-bool UseSurfaceLayerForVideo() {
-  return true;
-}
-
 bool ShouldOnBeginFrameThrottleVideo() {
   return base::FeatureList::IsEnabled(features::kOnBeginFrameThrottleVideo);
 }

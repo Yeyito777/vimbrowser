@@ -265,7 +265,6 @@ void SchedulerStateMachine::AsProtozeroInto(
       critical_begin_main_frame_to_activate_is_fast_);
   minor_state->set_main_thread_missed_last_deadline(
       main_thread_missed_last_deadline_);
-  minor_state->set_video_needs_begin_frames(video_needs_begin_frames_);
   minor_state->set_defer_begin_main_frame(defer_begin_main_frame_);
   minor_state->set_last_commit_had_no_updates(last_commit_had_no_updates_);
   minor_state->set_did_draw_in_last_frame(did_attempt_draw_in_last_frame_);
@@ -1124,10 +1123,6 @@ void SchedulerStateMachine::WillBeginLayerTreeFrameSinkCreation() {
   should_warm_up_ = false;
 }
 
-bool SchedulerStateMachine::BeginFrameNeededForVideo() const {
-  return video_needs_begin_frames_;
-}
-
 bool SchedulerStateMachine::BeginFrameNeeded() const {
   // If we shouldn't subscribe to BeginFrames it implies BeginFrames are not
   // needed.
@@ -1163,13 +1158,7 @@ bool SchedulerStateMachine::ShouldSubscribeToBeginFrames() const {
   if (!visible_)
     return false;
 
-  return BeginFrameRequiredForAction() || BeginFrameNeededForVideo() ||
-         ProactiveBeginFrameWanted();
-}
-
-void SchedulerStateMachine::SetVideoNeedsBeginFrames(
-    bool video_needs_begin_frames) {
-  video_needs_begin_frames_ = video_needs_begin_frames;
+  return BeginFrameRequiredForAction() || ProactiveBeginFrameWanted();
 }
 
 void SchedulerStateMachine::SetDeferBeginMainFrame(

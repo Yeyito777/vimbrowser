@@ -60,10 +60,6 @@ class CC_EXPORT VideoFrameProvider {
     virtual ~Client() {}
   };
 
-  // May be called from any thread, but there must be some external guarantee
-  // that the provider is not destroyed before this call returns.
-  virtual void SetVideoFrameProviderClient(Client* client) = 0;
-
   // Called by the client on a regular interval. Returns true if a new frame
   // will be available via GetCurrentFrame() which should be displayed within
   // the presentation interval [|deadline_min|, |deadline_max|].
@@ -72,10 +68,6 @@ class CC_EXPORT VideoFrameProvider {
   // sources, so it must be called by clients before calling GetCurrentFrame().
   virtual bool UpdateCurrentFrame(base::TimeTicks deadline_min,
                                   base::TimeTicks deadline_max) = 0;
-
-  // Returns true if GetCurrentFrame() will return a non-null frame and false
-  // otherwise. Aside from thread locks, the state won't change.
-  virtual bool HasCurrentFrame() = 0;
 
   // Returns the current frame, which may have been updated by a recent call to
   // UpdateCurrentFrame(). A call to this method does not ensure that the frame

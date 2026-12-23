@@ -29,10 +29,6 @@ class MappableSharedImageVideoFramePool;
 class MediaLog;
 }  // namespace media
 
-namespace cc {
-class VideoLayer;
-}
-
 namespace blink {
 
 using CreateSurfaceLayerBridgeCB =
@@ -89,8 +85,7 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
       media::GpuVideoAcceleratorFactories* gpu_factories,
       const WebString& sink_id,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
-      std::unique_ptr<WebVideoFrameSubmitter> submitter_,
-      bool use_surface_layer);
+      std::unique_ptr<WebVideoFrameSubmitter> submitter_);
 
   WebMediaPlayerMS(const WebMediaPlayerMS&) = delete;
   WebMediaPlayerMS& operator=(const WebMediaPlayerMS&) = delete;
@@ -192,7 +187,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
   void OnFirstFrameReceived(media::VideoTransformation video_transform,
                             bool is_opaque);
   void OnOpacityChanged(bool is_opaque);
-  void OnTransformChanged(media::VideoTransformation video_transform);
 
   // WebMediaStreamObserver implementation
   void TrackAdded(const WebString& track_id) override;
@@ -225,7 +219,7 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
 
   bool IsInPictureInPicture() const;
 
-  // Switch to SurfaceLayer, either initially or from VideoLayer.
+  // Creates the SurfaceLayer that displays the video.
   void ActivateSurfaceLayerForVideo(media::VideoTransformation video_transform);
 
   // Need repaint due to state change.
@@ -293,8 +287,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
 
   scoped_refptr<MediaStreamVideoRenderer> video_frame_provider_;  // Weak
 
-  scoped_refptr<cc::VideoLayer> video_layer_;
-
   scoped_refptr<MediaStreamAudioRenderer> audio_renderer_;  // Weak
   media::PaintCanvasVideoRenderer video_renderer_;
 
@@ -354,11 +346,7 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
 
   std::unique_ptr<WebVideoFrameSubmitter> submitter_;
 
-  // Whether the use of a surface layer instead of a video layer is enabled.
-  bool use_surface_layer_ = false;
-
-  // Owns the weblayer and obtains/maintains SurfaceIds for
-  // kUseSurfaceLayerForVideo feature.
+  // Owns the weblayer and obtains/maintains SurfaceIds.
   std::unique_ptr<WebSurfaceLayerBridge> bridge_;
 
   // Whether the video is known to be opaque or not.

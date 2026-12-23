@@ -81,8 +81,6 @@ const char* LayerTypeAsString(LayerType type) {
       return "cc::PaintedScrollbarLayerImpl";
     case LayerType::kNinePatchThumbScrollbar:
       return "cc::NinePatchThumbScrollbarLayerImpl";
-    case LayerType::kVideo:
-      return "cc::VideoLayerImpl";
     case LayerType::kViewTransitionContent:
       return "cc::ViewTransitionContentLayerImpl";
   }

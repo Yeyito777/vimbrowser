@@ -102,11 +102,8 @@ class PLATFORM_EXPORT VideoFrameCompositor : public media::VideoRendererSink,
 
   // cc::VideoFrameProvider implementation. These methods must be called on the
   // |task_runner_|.
-  void SetVideoFrameProviderClient(
-      cc::VideoFrameProvider::Client* client) override;
   bool UpdateCurrentFrame(base::TimeTicks deadline_min,
                           base::TimeTicks deadline_max) override;
-  bool HasCurrentFrame() override;
   scoped_refptr<media::VideoFrame> GetCurrentFrame() override;
   void PutCurrentFrame() override;
   base::TimeDelta GetPreferredRenderInterval() override;

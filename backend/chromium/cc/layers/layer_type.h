@@ -23,7 +23,6 @@ enum class LayerType : uint8_t {
   kSolidColorScrollbar,
   kPaintedScrollbar,
   kNinePatchThumbScrollbar,
-  kVideo,
   kViewTransitionContent,
 };
 

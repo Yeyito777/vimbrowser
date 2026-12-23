@@ -444,11 +444,6 @@ bool Scheduler::OnBeginFrameDerivedImpl(const viz::BeginFrameArgs& args) {
   return true;
 }
 
-void Scheduler::SetVideoNeedsBeginFrames(bool video_needs_begin_frames) {
-  state_machine_->SetVideoNeedsBeginFrames(video_needs_begin_frames);
-  ProcessScheduledActions();
-}
-
 void Scheduler::SetIsScrolling(bool is_scrolling) {
   state_machine_->set_is_scrolling(is_scrolling);
 }
