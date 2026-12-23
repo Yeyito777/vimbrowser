@@ -6,9 +6,7 @@ import("//build/buildflag_header.gni")
 import("//pdf/features.gni")
 import("//services/screen_ai/buildflags/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
-import("//testing/test.gni")
 import("//third_party/pdfium/pdfium.gni")
-import("//tools/grit/repack.gni")
 import("//v8/gni/v8.gni")
 
 # Generate a buildflag header for compile-time checking of PDF support.
@@ -45,29 +43,6 @@ if (enable_pdf) {
 
   config("pdfium_includes") {
     include_dirs = [ "//third_party/pdfium" ]
-  }
-
-  static_library("pdf") {
-    sources = [ "pdf.cc" ]
-
-    configs += [ ":strict" ]
-
-    public = [ "pdf.h" ]
-
-    public_deps = []
-
-    deps = [
-      ":features",
-      ":internal",
-      "//base",
-      "//build:chromeos_buildflags",
-      "//services/screen_ai/buildflags",
-      "//ui/gfx/geometry",
-    ]
-
-    if (is_chromeos && enable_screen_ai_service) {
-      public_deps = [ ":pdf_progressive_searchifier" ]
-    }
   }
 
   source_set("features") {
@@ -125,15 +100,12 @@ if (enable_pdf) {
       "paint_aggregator.h",
       "paint_manager.cc",
       "paint_manager.h",
-      "paint_ready_rect.cc",
       "paint_ready_rect.h",
       "parsed_params.cc",
       "parsed_params.h",
       "pdf_caret.cc",
       "pdf_caret.h",
       "pdf_caret_client.h",
-      "pdf_init.cc",
-      "pdf_init.h",
       "pdf_rect.cc",
       "pdf_rect.h",
       "pdf_transform.h",
@@ -152,7 +124,6 @@ if (enable_pdf) {
       "pdfium/pdfium_engine.cc",
       "pdfium/pdfium_engine.h",
       "pdfium/pdfium_engine_client.h",
-      "pdfium/pdfium_engine_exports.h",
       "pdfium/pdfium_form_filler.cc",
       "pdfium/pdfium_form_filler.h",
       "pdfium/pdfium_mem_buffer_file_write.cc",
@@ -278,17 +249,6 @@ if (enable_pdf) {
     }
   }
 
-  if (is_chromeos && enable_screen_ai_service) {
-    source_set("pdf_progressive_searchifier") {
-      public = [ "pdf_progressive_searchifier.h" ]
-
-      public_deps = [
-        "//services/screen_ai/public/mojom",
-        "//skia",
-      ]
-    }
-  }
-
   source_set("content_restriction") {
     # Exists separately to expose this header for testing.
     public = [ "content_restriction.h" ]
@@ -384,13 +344,6 @@ if (enable_pdf) {
     ]
   }
 
-  repack("pdf_unittests_pak") {
-    sources =
-        [ "$root_gen_dir/components/strings/components_strings_en-US.pak" ]
-    output = "$root_out_dir/pdf_tests_resources.pak"
-    deps = [ "//components/strings" ]
-  }
-
   fuzzer_test("pdf_dates_fuzzer") {
     sources = [ "pdf_utils/dates_fuzzer.cc" ]
 
@@ -400,10 +353,8 @@ if (enable_pdf) {
     ]
   }
 } else {
-  # Dummy groups when PDF support is disabled so targets can unconditionally
+  # Dummy group when PDF support is disabled so targets can unconditionally
   # depend on it.
   group("features") {
-  }
-  group("pdf") {
   }
 }

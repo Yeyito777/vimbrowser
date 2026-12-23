@@ -60,7 +60,6 @@
 #include "pdf/parsed_params.h"
 #include "pdf/pdf_accessibility_data_handler.h"
 #include "pdf/pdf_features.h"
-#include "pdf/pdf_init.h"
 #include "pdf/pdfium/pdfium_engine.h"
 #include "pdf/pdfium/pdfium_engine_client.h"
 #include "pdf/post_message_receiver.h"
@@ -186,9 +185,7 @@ class PerProcessInitializer final {
       return;
     }
 
-    DCHECK(!IsSDKInitializedViaPlugin());
     InitializeSDK(/*enable_v8=*/true, use_skia, FontMappingMode::kBlink);
-    SetIsSDKInitializedViaPlugin(true);
   }
 
   void Release() {
@@ -199,9 +196,7 @@ class PerProcessInitializer final {
       return;
     }
 
-    DCHECK(IsSDKInitializedViaPlugin());
     ShutdownSDK();
-    SetIsSDKInitializedViaPlugin(false);
   }
 
  private:
@@ -562,7 +557,7 @@ void PdfViewWebPlugin::DidOpen(std::unique_ptr<UrlLoader> loader,
       document_load_state_ = DocumentLoadState::kLoading;
       DocumentLoadFailed();
     }
-  } else if (result != Result::kErrorAborted) {
+  } else {
     DocumentLoadFailed();
   }
 }
@@ -1206,24 +1201,6 @@ void PdfViewWebPlugin::DidFormOpen(Result result) {
   form_loader_.reset();
 }
 
-void PdfViewWebPlugin::DidStartLoading() {
-  if (did_call_start_loading_) {
-    return;
-  }
-
-  client_->DidStartLoading();
-  did_call_start_loading_ = true;
-}
-
-void PdfViewWebPlugin::DidStopLoading() {
-  if (!did_call_start_loading_) {
-    return;
-  }
-
-  client_->DidStopLoading();
-  did_call_start_loading_ = false;
-}
-
 int PdfViewWebPlugin::GetContentRestrictions() const {
   int content_restrictions = kContentRestrictionCut | kContentRestrictionPaste;
   if (!engine_->HasPermission(DocumentPermission::kCopy)) {
@@ -1231,19 +1208,6 @@ int PdfViewWebPlugin::GetContentRestrictions() const {
   }
 
   return content_restrictions;
-}
-
-std::unique_ptr<UrlLoader> PdfViewWebPlugin::CreateUrlLoader() {
-  if (full_frame_) {
-    DidStartLoading();
-
-    // Disable save until the document is fully loaded, since it would generate
-    // an incomplete document. This needs to be done each time
-    // DidStartLoading() is called because that resets the content restrictions.
-    pdf_host_->UpdateContentRestrictions(kContentRestrictionSave);
-  }
-
-  return std::make_unique<UrlLoader>(weak_factory_.GetWeakPtr());
 }
 
 v8::Isolate* PdfViewWebPlugin::GetIsolate() {
@@ -1297,7 +1261,6 @@ void PdfViewWebPlugin::DocumentLoadComplete() {
     return;
   }
 
-  DidStopLoading();
   pdf_host_->UpdateContentRestrictions(GetContentRestrictions());
 }
 
@@ -1309,8 +1272,6 @@ void PdfViewWebPlugin::DocumentLoadFailed() {
 
   // Send a progress value of -1 to indicate a failure.
   SendLoadingProgress(-1);
-
-  DidStopLoading();
 
   paint_manager_.InvalidateRect(gfx::Rect(plugin_rect_.size()));
 }
@@ -1594,12 +1555,6 @@ blink::WebURL PdfViewWebPlugin::CompleteURL(
 net::SiteForCookies PdfViewWebPlugin::SiteForCookies() const {
   DCHECK(IsValid());
   return client_->SiteForCookies();
-}
-
-void PdfViewWebPlugin::SetReferrerForRequest(
-    blink::WebURLRequest& request,
-    const blink::WebURL& referrer_url) {
-  client_->SetReferrerForRequest(request, referrer_url);
 }
 
 std::unique_ptr<blink::WebAssociatedURLLoader>
@@ -2275,18 +2230,8 @@ void PdfViewWebPlugin::DoPaint(const std::vector<gfx::Rect>& paint_rects,
 
   engine_->PostPaint();
 
-  if (base::FeatureList::IsEnabled(features::kPdfBufferedPaintManager)) {
-    for (const gfx::Rect& ready_rect : ready_rects) {
-      ready.emplace_back(ready_rect, nullptr);
-    }
-  } else {
-    // TODO(crbug.com/40203030): Write pixels directly to the `SkSurface` in
-    // `PaintManager`, rather than using an intermediate `SkBitmap` and
-    // `SkImage`.
-    sk_sp<SkImage> painted_image = image_data_.asImage();
-    for (const gfx::Rect& ready_rect : ready_rects) {
-      ready.emplace_back(ready_rect, painted_image);
-    }
+  for (const gfx::Rect& ready_rect : ready_rects) {
+    ready.push_back({.rect = ready_rect});
   }
 
   InvalidateAfterPaintDone();
@@ -2301,13 +2246,8 @@ void PdfViewWebPlugin::PrepareForFirstPaint(
   // Fill the image data buffer with the background color.
   first_paint_ = false;
   image_data_.eraseColor(background_color_);
-  if (base::FeatureList::IsEnabled(features::kPdfBufferedPaintManager)) {
-    ready.emplace_back(gfx::SkIRectToRect(image_data_.bounds()), nullptr,
-                       /*flush_now=*/true);
-  } else {
-    ready.emplace_back(gfx::SkIRectToRect(image_data_.bounds()),
-                       image_data_.asImage(), /*flush_now=*/true);
-  }
+  ready.push_back({.rect = gfx::SkIRectToRect(image_data_.bounds()),
+                   .fill = background_color_});
 }
 
 void PdfViewWebPlugin::OnGeometryChanged(double old_zoom,
@@ -2409,10 +2349,8 @@ void PdfViewWebPlugin::ClearDeferredInvalidates() {
   deferred_invalidates_.clear();
 }
 
-SkBitmap* PdfViewWebPlugin::InstallBuffer(SkImageInfo image_info, void* data) {
-  image_data_.installPixels(image_info, data, image_info.minRowBytes());
-  first_paint_ = true;
-  return &image_data_;
+const SkBitmap& PdfViewWebPlugin::GetPaintedBitmap() const {
+  return image_data_;
 }
 
 void PdfViewWebPlugin::UpdateSnapshot(sk_sp<SkImage> snapshot) {
@@ -2511,24 +2449,20 @@ void PdfViewWebPlugin::OnViewportChanged(
                                                1.0f / new_device_scale)
                          .size();
 
-  SkAlphaType alpha_type =
-      UseSkiaPremultipliedAlpha() ? kPremul_SkAlphaType : kUnpremul_SkAlphaType;
-  paint_manager_.SetSize(plugin_rect_.size(), device_scale_, alpha_type);
-  // In the PdfBufferedPaintManager experiment, all these calculations and
-  // allocations are done in the PaintManager.
-  if (!base::FeatureList::IsEnabled(features::kPdfBufferedPaintManager)) {
-    // Initialize the image data buffer if the context size changes.
-    const gfx::Size old_image_size =
-        gfx::SkISizeToSize(image_data_.dimensions());
-    const gfx::Size new_image_size =
-        PaintManager::GetNewContextSize(old_image_size, plugin_rect_.size());
-    if (new_image_size != old_image_size) {
-      // Ignore the result. If the allocation fails, the image data buffer
-      // will be empty and the code below will handle that.
-      (void)image_data_.tryAllocPixels(SkImageInfo::MakeN32(
-          new_image_size.width(), new_image_size.height(), alpha_type));
-      first_paint_ = true;
-    }
+  paint_manager_.SetSize(plugin_rect_.size(), device_scale_);
+
+  // Initialize the image data buffer if the context size changes.
+  const gfx::Size old_image_size = gfx::SkISizeToSize(image_data_.dimensions());
+  const gfx::Size new_image_size =
+      PaintManager::GetNewContextSize(old_image_size, plugin_rect_.size());
+  if (new_image_size != old_image_size) {
+    // Ignore the result. If the allocation fails, the image data buffer will be
+    // empty and the code below will handle that.
+    (void)image_data_.tryAllocPixels(SkImageInfo::MakeN32(
+        new_image_size.width(), new_image_size.height(),
+        UseSkiaPremultipliedAlpha() ? kPremul_SkAlphaType
+                                    : kUnpremul_SkAlphaType));
+    first_paint_ = true;
   }
 
   // Skip updating the geometry if the new image data buffer is empty.

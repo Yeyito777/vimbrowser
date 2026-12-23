@@ -758,7 +758,6 @@ source_set("libcef_static") {
     "//ipc",
     "//media",
     "//net",
-    "//pdf",
     "//printing/buildflags",
     "//services/network:network_service",
     "//services/network/public/cpp",

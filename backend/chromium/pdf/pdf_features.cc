@@ -13,17 +13,6 @@ namespace chrome_pdf::features {
 
 BASE_FEATURE(kAccessiblePDFForm, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Reuse buffers in PaintManager.
-BASE_FEATURE(kPdfBufferedPaintManager, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// "Incremental loading" refers to loading the PDF as it arrives.
-// TODO(crbug.com/40123601): Remove this once incremental loading is fixed.
-BASE_FEATURE(kPdfIncrementalLoading, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// "Partial loading" refers to loading only specific parts of the PDF.
-// TODO(crbug.com/40123601): Remove this once partial loading is fixed.
-BASE_FEATURE(kPdfPartialLoading, base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kPdfPortfolio, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables PDF WebUI save to get PDF content from renderer in blocks.

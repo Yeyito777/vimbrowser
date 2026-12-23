@@ -185,10 +185,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   PdfCaret* caret() { return caret_.get(); }
 
-  // Replaces the normal DocumentLoader for testing. Must be called before
-  // HandleDocumentLoad().
-  void SetDocumentLoaderForTesting(std::unique_ptr<DocumentLoader> loader);
-
   // Returns the FontMappingMode set during PDFium SDK initialization.
   static FontMappingMode GetFontMappingMode();
 
@@ -478,8 +474,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 #endif  // BUILDFLAG(ENABLE_PDF_INK2)
 
   // DocumentLoader::Client:
-  std::unique_ptr<URLLoaderWrapper> CreateURLLoader() override;
-  void OnPendingRequestComplete() override;
   void OnNewDataReceived() override;
   void OnDocumentComplete() override;
   void OnDocumentCanceled() override;
@@ -545,7 +539,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   void UnsupportedFeature(const std::string& feature);
 
-  FPDF_AVAIL fpdf_availability() const;
   FPDF_DOCUMENT doc() const;
   FPDF_FORMHANDLE form() const;
 
@@ -694,12 +687,7 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   gfx::Size plugin_size() const;
 
-  // We finished getting the pdf file, so load it. This will complete
-  // asynchronously (due to password fetching) and may be run multiple times.
-  void LoadDocument();
-
-  // Try loading the document. Returns true if the document is successfully
-  // loaded or is already loaded otherwise it will return false. If there is a
+  // Tries to parse the document. Returns true on success. If there is a
   // password, then `password` is non-empty. If the document could not be loaded
   // and needs a password, `needs_password` will be set to true.
   bool TryLoadingDoc(const std::string& password, bool* needs_password);
@@ -711,9 +699,12 @@ class PDFiumEngine : public DocumentLoader::Client,
   // Called when the password has been retrieved.
   void OnGetPasswordComplete(const std::string& password);
 
-  // Continues loading the document when the password has been retrieved, or if
-  // there is no password. If there is no password, then `password` is empty.
+  // Retries loading with the password the user entered. An empty `password`
+  // means that the user gave up.
   void ContinueLoadingDocument(const std::string& password);
+
+  // Sets up the pages and form of a successfully parsed document.
+  void DocumentOpened();
 
   // Finishes loading the document. Recalculate the document size if there were
   // pages that were not previously available.
@@ -749,12 +740,7 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   void LoadBody();
 
-  void LoadPages();
-
   void LoadForm();
-
-  // Checks whether the document is optimized by linearization.
-  bool IsLinearized();
 
   // Calculates which pages should be displayed right now.
   void CalculateVisiblePages();
@@ -763,11 +749,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   // scrolled to. The cache is to be be used during the interval the PDF
   // plugin has not finished handling the scroll request.
   void ScrollToPage(int page);
-
-  // Checks if a page is now available, and if so marks it as such and returns
-  // true.  Otherwise, it will return false and will add the index to the given
-  // array if it's not already there.
-  bool CheckPageAvailable(uint32_t index, std::vector<uint32_t>* pending);
 
   // Helper function to get a given page's size in pixels.  Converting from
   // points to pixels are rounded down as part of generating integer values.
@@ -888,11 +869,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   // Highlight visible find results and selections.
   void DrawSelections(size_t progressive_index, SkBitmap& image_data) const;
-
-  // Paints an page that hasn't finished downloading.
-  void PaintUnavailablePage(int page_index,
-                            const gfx::Rect& dirty,
-                            SkBitmap& image_data);
 
   // Given a page index, returns the corresponding index in
   // `progressive_paints_`, or nullopt if it does not exist.
@@ -1101,11 +1077,7 @@ class PDFiumEngine : public DocumentLoader::Client,
   gfx::Rect caret_rect_;
 
   std::unique_ptr<DocumentLoader> doc_loader_;  // Main document's loader.
-  bool doc_loader_set_for_testing_ = false;
 
-  // Set to true if the user is being prompted for their password. Will be set
-  // to false after the user finishes getting their password.
-  bool getting_password_ = false;
   int password_tries_remaining_ = 0;
 
   // Needs to be above pages_, as destroying a page may call some methods of
@@ -1132,9 +1104,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   // The indexes of the pages currently visible.
   std::vector<uint32_t> visible_pages_;
-
-  // The indexes of the pages pending download.
-  std::vector<uint32_t> pending_pages_;
 
   // During handling of input events we don't want to unload any pages in
   // callbacks to us from PDFium, since the current page can change while PDFium
@@ -1183,8 +1152,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   std::optional<size_t> resume_find_index_;
 
   std::unique_ptr<PDFiumPermissions> permissions_;
-
-  gfx::Size default_page_size_;
 
   // Timer for touch long press detection.
   base::OneShotTimer touch_timer_;
@@ -1303,11 +1270,6 @@ class PDFiumEngine : public DocumentLoader::Client,
 
   // Stores parsed document metadata.
   DocumentMetadata doc_metadata_;
-
-  // While true, the document try to be opened and parsed after download each
-  // part. Else the document will be opened and parsed only on finish of
-  // downloading.
-  bool process_when_pending_request_complete_ = true;
 
   enum class RangeSelectionDirection { Left, Right };
   RangeSelectionDirection range_selection_direction_ =

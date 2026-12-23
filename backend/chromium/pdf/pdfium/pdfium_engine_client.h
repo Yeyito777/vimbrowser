@@ -28,7 +28,6 @@ class Vector2d;
 namespace chrome_pdf {
 
 class DocumentLayout;
-class UrlLoader;
 
 // The interface that's provided to the PDFium rendering engine.
 class PDFiumEngineClient {
@@ -137,9 +136,6 @@ class PDFiumEngineClient {
   virtual void SubmitForm(const std::string& url,
                           const void* data,
                           int length) {}
-
-  // Creates and returns new URL loader for partial document requests.
-  virtual std::unique_ptr<UrlLoader> CreateUrlLoader() = 0;
 
   // Returns the current V8 isolate, if any.
   virtual v8::Isolate* GetIsolate() = 0;

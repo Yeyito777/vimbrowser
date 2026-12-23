@@ -61,7 +61,6 @@ namespace blink {
 class WebAssociatedURLLoader;
 class WebInputEvent;
 class WebURL;
-class WebURLRequest;
 struct WebAssociatedURLLoaderOptions;
 }  // namespace blink
 
@@ -172,10 +171,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
     // Tells the embedder to allow the plugin to handle find requests.
     virtual void UsePluginAsFindHandler() = 0;
 
-    // Calls underlying WebLocalFrame::SetReferrerForRequest().
-    virtual void SetReferrerForRequest(blink::WebURLRequest& request,
-                                       const blink::WebURL& referrer_url) = 0;
-
     // Calls underlying WebLocalFrame::Alert().
     virtual void Alert(const blink::WebString& message) = 0;
 
@@ -207,12 +202,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
     // Returns whether the plugin container's frame exists.
     virtual bool HasFrame() const = 0;
-
-    // Notifies the frame's client that the plugin started loading.
-    virtual void DidStartLoading() = 0;
-
-    // Notifies the frame's client that the plugin stopped loading.
-    virtual void DidStopLoading() = 0;
 
     // Sends over a string to be recorded by user metrics as a computed action.
     // When you use this, you need to also update the rules for extracting known
@@ -360,7 +349,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void SubmitForm(const std::string& url,
                   const void* data,
                   int length) override;
-  std::unique_ptr<UrlLoader> CreateUrlLoader() override;
   v8::Isolate* GetIsolate() override;
   std::vector<SearchStringResult> SearchString(const std::u16string& needle,
                                                const std::u16string& haystack,
@@ -406,8 +394,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   bool IsValid() const override;
   blink::WebURL CompleteURL(const blink::WebString& partial_url) const override;
   net::SiteForCookies SiteForCookies() const override;
-  void SetReferrerForRequest(blink::WebURLRequest& request,
-                             const blink::WebURL& referrer_url) override;
   std::unique_ptr<blink::WebAssociatedURLLoader> CreateAssociatedURLLoader(
       const blink::WebAssociatedURLLoaderOptions& options) override;
 
@@ -419,7 +405,7 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   void OnPaint(const std::vector<gfx::Rect>& paint_rects,
                std::vector<PaintReadyRect>& ready,
                std::vector<gfx::Rect>& pending) override;
-  SkBitmap* InstallBuffer(SkImageInfo image_info, void* data) override;
+  const SkBitmap& GetPaintedBitmap() const override;
   void UpdateSnapshot(sk_sp<SkImage> snapshot) override;
   void UpdateScale(float scale) override;
   void UpdateLayerTransform(float scale,
@@ -560,10 +546,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   // Handles `Open()` result for `form_loader_`.
   void DidFormOpen(Result result);
-
-  // Sends start/stop loading notifications to the plugin's render frame.
-  void DidStartLoading();
-  void DidStopLoading();
 
   // Gets the content restrictions based on the permissions which `engine_` has.
   int GetContentRestrictions() const;
@@ -879,11 +861,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
   // Whether the plugin has received a viewport changed message. Nothing should
   // be painted until this is received.
   bool received_viewport_message_ = false;
-
-  // If true, the render frame has been notified that we're starting a network
-  // request so that it can start the throbber. It will be notified again once
-  // the document finishes loading.
-  bool did_call_start_loading_ = false;
 
   // The last document load progress value sent to the web page.
   double last_progress_sent_ = 0.0;

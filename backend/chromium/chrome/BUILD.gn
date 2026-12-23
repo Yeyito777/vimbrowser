@@ -1169,7 +1169,6 @@ group("dependencies") {
     "//components/variations/service",
     "//components/webui/about",
     "//content/public/child",
-    "//pdf",
     "//services/tracing/public/cpp",
     "//third_party/blink/public:blink_devtools_frontend_resources",
     "//third_party/blink/public:blink_devtools_inspector_resources",

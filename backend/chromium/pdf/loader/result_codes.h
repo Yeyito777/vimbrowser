@@ -13,8 +13,6 @@ namespace chrome_pdf {
 enum Result {
   kSuccess = 0,
   kErrorFailed = -2,
-  kErrorAborted = -3,
-  kErrorBadArgument = -4,
   kErrorNoAccess = -7,
 };
 

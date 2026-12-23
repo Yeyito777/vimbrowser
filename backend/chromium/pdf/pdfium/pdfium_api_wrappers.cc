@@ -14,20 +14,12 @@
 
 #include "base/check_op.h"
 #include "base/containers/span.h"
-#include "base/numerics/checked_math.h"
 #include "base/numerics/safe_conversions.h"
 #include "pdf/pdf_rect.h"
 #include "pdf/pdfium/pdfium_api_string_buffer_adapter.h"
-#include "printing/units.h"
 #include "third_party/pdfium/public/cpp/fpdf_scopers.h"
 #include "third_party/pdfium/public/fpdf_edit.h"
 #include "third_party/pdfium/public/fpdfview.h"
-#include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/geometry/vector2d.h"
-
-
-using printing::ConvertUnitFloat;
-using printing::kPointsPerInch;
 
 namespace chrome_pdf {
 
@@ -40,90 +32,6 @@ static_assert(PdfRect::offsetof_left() == offsetof(FS_RECTF, left));
 static_assert(PdfRect::offsetof_bottom() == offsetof(FS_RECTF, bottom));
 static_assert(PdfRect::offsetof_right() == offsetof(FS_RECTF, right));
 static_assert(PdfRect::offsetof_top() == offsetof(FS_RECTF, top));
-
-int GetRenderFlagsFromSettings(
-    const PDFiumEngineExports::RenderingSettings& settings) {
-  int flags = FPDF_ANNOT;
-  if (!settings.use_color) {
-    flags |= FPDF_GRAYSCALE;
-  }
-  if (settings.render_for_printing) {
-    flags |= FPDF_PRINTING;
-  }
-  return flags;
-}
-
-int CalculatePosition(FPDF_PAGE page,
-                      const PDFiumEngineExports::RenderingSettings& settings,
-                      gfx::Rect* dest) {
-  // settings.bounds is in terms of the max DPI. Convert page sizes to match.
-  const int dpi_x = settings.dpi.width();
-  const int dpi_y = settings.dpi.height();
-  const int dpi = std::max(dpi_x, dpi_y);
-  int page_width = static_cast<int>(
-      ConvertUnitFloat(FPDF_GetPageWidthF(page), kPointsPerInch, dpi));
-  int page_height = static_cast<int>(
-      ConvertUnitFloat(FPDF_GetPageHeightF(page), kPointsPerInch, dpi));
-
-  // Start by assuming that we will draw exactly to the bounds rect
-  // specified.
-  *dest = settings.bounds;
-
-  int rotate = 0;  // normal orientation.
-
-  // Auto-rotate landscape pages to print correctly.
-  if (settings.autorotate &&
-      (dest->width() > dest->height()) != (page_width > page_height)) {
-    rotate = 3;  // 90 degrees counter-clockwise.
-    std::swap(page_width, page_height);
-  }
-
-  // See if we need to scale the output
-  bool scale_to_bounds = false;
-  if (settings.fit_to_bounds &&
-      ((page_width > dest->width()) || (page_height > dest->height()))) {
-    scale_to_bounds = true;
-  } else if (settings.stretch_to_bounds &&
-             ((page_width < dest->width()) || (page_height < dest->height()))) {
-    scale_to_bounds = true;
-  }
-
-  if (scale_to_bounds) {
-    // If we need to maintain aspect ratio, calculate the actual width and
-    // height.
-    if (settings.keep_aspect_ratio) {
-      double scale_factor_x = page_width;
-      scale_factor_x /= dest->width();
-      double scale_factor_y = page_height;
-      scale_factor_y /= dest->height();
-      if (scale_factor_x > scale_factor_y) {
-        dest->set_height(page_height / scale_factor_x);
-      } else {
-        dest->set_width(page_width / scale_factor_y);
-      }
-    }
-  } else {
-    // We are not scaling to bounds. Draw in the actual page size. If the
-    // actual page size is larger than the bounds, the output will be
-    // clipped.
-    dest->set_width(page_width);
-    dest->set_height(page_height);
-  }
-
-  // Scale the bounds to device units if DPI is rectangular.
-  if (dpi_x != dpi_y) {
-    dest->set_width(dest->width() * dpi_x / dpi);
-    dest->set_height(dest->height() * dpi_y / dpi);
-  }
-
-  if (settings.center_in_bounds) {
-    gfx::Vector2d offset(
-        (settings.bounds.width() * dpi_x / dpi - dest->width()) / 2,
-        (settings.bounds.height() * dpi_y / dpi - dest->height()) / 2);
-    dest->Offset(offset);
-  }
-  return rotate;
-}
 
 }  // namespace
 
@@ -215,38 +123,5 @@ std::optional<PdfRect> GetTextCharBox(FPDF_TEXTPAGE text_page, int index) {
                  /*right=*/right,
                  /*top=*/top);
 }
-
-bool RenderPageToBitmap(FPDF_PAGE page,
-                        const PDFiumEngineExports::RenderingSettings& settings,
-                        void* bitmap_buffer) {
-  if (!page || !bitmap_buffer) {
-    return false;
-  }
-
-  constexpr int kBgraImageColorChannels = 4;
-  base::CheckedNumeric<int> stride = kBgraImageColorChannels;
-  stride *= settings.bounds.width();
-  if (!stride.IsValid()) {
-    return false;
-  }
-
-  gfx::Rect dest;
-  int rotate = CalculatePosition(page, settings, &dest);
-
-  ScopedFPDFBitmap bitmap(
-      FPDFBitmap_CreateEx(settings.bounds.width(), settings.bounds.height(),
-                          FPDFBitmap_BGRA, bitmap_buffer, stride.ValueOrDie()));
-  // Clear the bitmap
-  FPDFBitmap_FillRect(bitmap.get(), 0, 0, settings.bounds.width(),
-                      settings.bounds.height(), 0xFFFFFFFF);
-  // Shift top-left corner of bounds to (0, 0) if it's not there.
-  dest.set_origin(dest.origin() - settings.bounds.OffsetFromOrigin());
-
-  FPDF_RenderPageBitmap(bitmap.get(), page, dest.x(), dest.y(), dest.width(),
-                        dest.height(), rotate,
-                        GetRenderFlagsFromSettings(settings));
-  return true;
-}
-
 
 }  // namespace chrome_pdf

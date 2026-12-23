@@ -13,11 +13,9 @@
 #include "base/containers/span.h"
 #include "build/build_config.h"
 #include "pdf/pdf_rect.h"
-#include "pdf/pdfium/pdfium_engine_exports.h"
 #include "third_party/pdfium/public/cpp/fpdf_scopers.h"
 #include "third_party/pdfium/public/fpdf_edit.h"
 #include "third_party/pdfium/public/fpdfview.h"
-
 
 // This file contains wrapper functions that let callers use modern C++
 // constructs to interact with PDFium. This is easier than accessing PDFium C
@@ -57,14 +55,6 @@ std::u16string GetPageObjectMarkName(FPDF_PAGEOBJECTMARK mark);
 // Wrapper around FPDFText_GetCharBox(). Returns the bounds for text at `index`
 // in `text_page`, or std::nullopt on failure.
 std::optional<PdfRect> GetTextCharBox(FPDF_TEXTPAGE text_page, int index);
-
-// Wrapper around FPDF_RenderPageBitmap().
-// Renders `page` using `settings` into `bitmap_buffer`. Returns whether
-// rendering succeeded or not.
-bool RenderPageToBitmap(FPDF_PAGE page,
-                        const PDFiumEngineExports::RenderingSettings& settings,
-                        void* bitmap_buffer);
-
 
 }  // namespace chrome_pdf
 
