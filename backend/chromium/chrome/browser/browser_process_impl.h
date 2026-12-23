@@ -48,9 +48,6 @@ class SiteIsolationPrefsObserver;
 class SystemNotificationHelper;
 class ChromeFeatureListCreator;
 
-namespace breadcrumbs {
-class ApplicationBreadcrumbsLogger;
-}  // namespace breadcrumbs
 
 namespace embedder_support {
 class OriginTrialsSettingsStorage;
@@ -317,11 +314,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   // This must be destroyed before UnownedUserDataHost.
   std::unique_ptr<GlobalFeatures> features_;
-
-  // Observes application-wide events and logs them to breadcrumbs. Null if
-  // breadcrumbs logging is disabled.
-  std::unique_ptr<breadcrumbs::ApplicationBreadcrumbsLogger>
-      application_breadcrumbs_logger_;
 
   std::unique_ptr<os_crypt_async::OSCryptAsync> os_crypt_async_;
 

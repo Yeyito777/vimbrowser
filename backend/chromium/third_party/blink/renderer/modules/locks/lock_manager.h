@@ -7,7 +7,6 @@
 
 #include <optional>
 
-#include "third_party/blink/public/mojom/feature_observer/feature_observer.mojom-blink.h"
 #include "third_party/blink/public/mojom/locks/lock_manager.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
@@ -103,7 +102,6 @@ class LockManager final : public ScriptWrappable,
   HeapHashSet<Member<Lock>> held_locks_;
 
   HeapMojoRemote<mojom::blink::LockManager> service_;
-  HeapMojoRemote<mojom::blink::FeatureObserver> observer_;
 
   std::optional<bool> cached_allowed_;
 };

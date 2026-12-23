@@ -86,7 +86,6 @@
 #include "content/browser/digital_credentials/digital_identity_request_impl.h"
 #include "content/browser/dom_storage/dom_storage_context_wrapper.h"
 #include "content/browser/download/data_url_blob_reader.h"
-#include "content/browser/feature_observer.h"
 #include "content/browser/fenced_frame/automatic_beacon_info.h"
 #include "content/browser/fenced_frame/fenced_document_data.h"
 #include "content/browser/fenced_frame/fenced_frame.h"
@@ -189,7 +188,6 @@
 #include "content/public/browser/document_service_internal.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/error_navigation_trigger.h"
-#include "content/public/browser/feature_observer_client.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/media_device_id.h"
 #include "content/public/browser/network_service_util.h"
@@ -6142,69 +6140,6 @@ RenderFrameHostImpl::BackForwardCacheDisablingFeatureHandle
 RenderFrameHostImpl::RegisterBackForwardCacheDisablingNonStickyFeature(
     BackForwardCacheDisablingFeature feature) {
   return BackForwardCacheDisablingFeatureHandle(this, feature);
-}
-
-using HoldingBlockingIDBLockHandle =
-    RenderFrameHostImpl::HoldingBlockingIDBLockHandle;
-
-HoldingBlockingIDBLockHandle::HoldingBlockingIDBLockHandle() = default;
-
-HoldingBlockingIDBLockHandle::HoldingBlockingIDBLockHandle(
-    HoldingBlockingIDBLockHandle&& other) = default;
-
-HoldingBlockingIDBLockHandle::HoldingBlockingIDBLockHandle(
-    RenderFrameHostImpl* render_frame_host)
-    : render_frame_host_(render_frame_host->GetWeakPtr()) {
-  CHECK(render_frame_host_);
-  render_frame_host_->OnStartHoldingBlockingIDBLock();
-}
-
-HoldingBlockingIDBLockHandle::~HoldingBlockingIDBLockHandle() {
-  Reset();
-}
-
-bool HoldingBlockingIDBLockHandle::IsValid() const {
-  return render_frame_host_.get();
-}
-
-void HoldingBlockingIDBLockHandle::Reset() {
-  if (render_frame_host_) {
-    render_frame_host_->OnStopHoldingBlockingIDBLock();
-  }
-  render_frame_host_ = nullptr;
-}
-
-HoldingBlockingIDBLockHandle
-RenderFrameHostImpl::RegisterHoldingBlockingIDBLockHandle() {
-  return HoldingBlockingIDBLockHandle(this);
-}
-
-void RenderFrameHostImpl::OnStartHoldingBlockingIDBLock() {
-  CHECK_GE(holding_blocking_idb_lock_count_, 0);
-  if (++holding_blocking_idb_lock_count_ != 1) {
-    return;
-  }
-
-  if (auto* client =
-          GetContentClient()->browser()->GetFeatureObserverClient()) {
-    client->OnStartUsing(
-        GetGlobalId(),
-        blink::mojom::ObservedFeatureType::kBlockingIndexedDBLock);
-  }
-}
-
-void RenderFrameHostImpl::OnStopHoldingBlockingIDBLock() {
-  CHECK_GT(holding_blocking_idb_lock_count_, 0);
-  if (--holding_blocking_idb_lock_count_ != 0) {
-    return;
-  }
-
-  if (auto* client =
-          GetContentClient()->browser()->GetFeatureObserverClient()) {
-    client->OnStopUsing(
-        GetGlobalId(),
-        blink::mojom::ObservedFeatureType::kBlockingIndexedDBLock);
-  }
 }
 
 bool RenderFrameHostImpl::IsFrozen() {
@@ -14207,22 +14142,6 @@ void RenderFrameHostImpl::CreateAudioOutputStreamFactory(
       this, audio_system, media_stream_manager, std::move(receiver));
 }
 
-void RenderFrameHostImpl::GetFeatureObserver(
-    mojo::PendingReceiver<blink::mojom::FeatureObserver> receiver) {
-  if (!feature_observer_) {
-    // Lazy initialize because tests sets the overridden content client
-    // after the RFHI constructor.
-    auto* client = GetContentClient()->browser()->GetFeatureObserverClient();
-    if (!client) {
-      return;
-    }
-    feature_observer_ = std::make_unique<FeatureObserver>(
-        client,
-        GlobalRenderFrameHostId(GetProcess()->GetDeprecatedID(), routing_id_));
-  }
-  feature_observer_->GetFeatureObserver(std::move(receiver));
-}
-
 void RenderFrameHostImpl::BindRenderAccessibilityHost(
     mojo::PendingReceiver<blink::mojom::RenderAccessibilityHost> receiver) {
   // There must be an accessibility token as
@@ -15899,7 +15818,6 @@ void RenderFrameHostImpl::DidCommitNewDocument(
 
   renderer_reported_bfcache_blocking_details_.clear();
   browser_reported_bfcache_disabling_features_counts_.clear();
-  holding_blocking_idb_lock_count_ = 0;
 
   TakeNewDocumentPropertiesFromNavigation(navigation_request);
 

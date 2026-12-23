@@ -80,7 +80,6 @@ source_set("impl") {
     "//chrome/browser/ui/toolbar/chrome_labs",
     "//components/blocked_content",
     "//components/bookmarks/common",
-    "//components/breadcrumbs/core:status",
     "//components/browsing_data/core",
     "//components/certificate_transparency",
     "//components/commerce/core:prefs",

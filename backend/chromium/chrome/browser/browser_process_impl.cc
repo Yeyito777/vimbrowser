@@ -90,10 +90,6 @@
 #include "chrome/installer/util/google_update_settings.h"
 #include "components/activity_reporter/activity_reporter.h"
 #include "components/application_locale_storage/application_locale_storage.h"
-#include "components/breadcrumbs/core/application_breadcrumbs_logger.h"
-#include "components/breadcrumbs/core/breadcrumb_persistent_storage_util.h"
-#include "components/breadcrumbs/core/breadcrumbs_status.h"
-#include "components/breadcrumbs/core/crash_reporter_breadcrumb_observer.h"
 #include "components/component_updater/component_updater_service.h"
 #include "components/component_updater/timer_update_scheduler.h"
 #include "components/crash/core/common/crash_key.h"
@@ -378,11 +374,6 @@ void BrowserProcessImpl::StartTearDown() {
 
   // This expects to be destroyed before the task scheduler is torn down.
   SystemNetworkContextManager::DeleteInstance();
-
-  // The ApplicationBreadcrumbsLogger logs a shutdown event via a task when it
-  // is destroyed, so it should be destroyed before the task scheduler is torn
-  // down.
-  application_breadcrumbs_logger_.reset();
 }
 
 void BrowserProcessImpl::PostDestroyThreads() {
@@ -940,25 +931,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   InitializeNetworkTimeTracker();
 
   CreateNetworkQualityObserver();
-
-  base::FilePath user_data_dir;
-  bool result = base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir);
-  DCHECK(result);
-  if (breadcrumbs::MaybeEnableBasedOnChannel(local_state_.get(),
-                                             chrome::GetChannel())) {
-    // Start crash reporter listening for breadcrumb events. Collected
-    // breadcrumbs will be attached to crash reports.
-    breadcrumbs::CrashReporterBreadcrumbObserver::GetInstance();
-
-    application_breadcrumbs_logger_ =
-        std::make_unique<breadcrumbs::ApplicationBreadcrumbsLogger>(
-            user_data_dir, base::BindRepeating([] {
-              return ChromeMetricsServiceAccessor::
-                  IsMetricsAndCrashReportingEnabled();
-            }));
-  } else {
-    breadcrumbs::DeleteBreadcrumbFiles(user_data_dir);
-  }
 }
 
 void BrowserProcessImpl::CreateIconManager() {

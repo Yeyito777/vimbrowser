@@ -736,8 +736,6 @@ source_set("browser") {
     "download/save_types.h",
     "eye_dropper_chooser_impl.cc",
     "eye_dropper_chooser_impl.h",
-    "feature_observer.cc",
-    "feature_observer.h",
     "fenced_frame/automatic_beacon_info.cc",
     "fenced_frame/automatic_beacon_info.h",
     "fenced_frame/fenced_document_data.cc",

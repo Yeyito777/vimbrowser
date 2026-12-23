@@ -118,7 +118,6 @@
 #include "third_party/blink/public/mojom/contacts/contacts_manager.mojom.h"
 #include "third_party/blink/public/mojom/cookie_store/cookie_store.mojom.h"
 #include "third_party/blink/public/mojom/credentialmanagement/credential_manager.mojom.h"
-#include "third_party/blink/public/mojom/feature_observer/feature_observer.mojom.h"
 #include "third_party/blink/public/mojom/file/file_utilities.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_manager.mojom.h"
 #include "third_party/blink/public/mojom/filesystem/file_system.mojom.h"
@@ -664,9 +663,6 @@ void PopulateFrameBinders(bool allow_p2p,
 
   map->Add<blink::mojom::DevicePostureProvider>(&BindDevicePostureProvider);
 
-  map->Add<blink::mojom::FeatureObserver>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::GetFeatureObserver>);
-
   map->Add<blink::mojom::FileSystemAccessManager>(
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::GetFileSystemAccessManager>);
@@ -966,10 +962,6 @@ const url::Origin& GetContextForHost(DedicatedWorkerHost* host) {
 
 void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
                                     mojo::BinderMap* map) {
-  // Do nothing for interfaces that the renderer might request, but doesn't
-  // always expect to be bound.
-  map->Add<blink::mojom::FeatureObserver>(base::DoNothing());
-
   // static binders
 
   // worker host binders
@@ -1070,9 +1062,6 @@ url::Origin GetContextForHost(SharedWorkerHost* host) {
 }
 
 void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
-  // Do nothing for interfaces that the renderer might request, but doesn't
-  // always expect to be bound.
-  map->Add<blink::mojom::FeatureObserver>(base::DoNothing());
   // Ignore the pending receiver because it's not clear how to handle
   // notifications about content security (e.g., mixed contents and certificate
   // errors) on shared workers. Generally these notifications are routed to the
@@ -1164,9 +1153,6 @@ void PopulateServiceWorkerBinders(ServiceWorkerHost* host,
                                   mojo::BinderMap* map) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  // Do nothing for interfaces that the renderer might request, but doesn't
-  // always expect to be bound.
-  map->Add<blink::mojom::FeatureObserver>(base::DoNothing());
   // Ignore the pending receiver because it's not clear how to handle
   // notifications about content security (e.g., mixed contents and certificate
   // errors) on service workers. Generally these notifications are routed to the

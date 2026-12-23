@@ -143,7 +143,6 @@
 #include "third_party/blink/public/mojom/broadcastchannel/broadcast_channel.mojom.h"
 #include "third_party/blink/public/mojom/buckets/bucket_manager_host.mojom.h"
 #include "third_party/blink/public/mojom/dom_storage/storage_area.mojom.h"
-#include "third_party/blink/public/mojom/feature_observer/feature_observer.mojom-forward.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_manager.mojom-forward.h"
 #include "third_party/blink/public/mojom/filesystem/file_system.mojom-forward.h"
 #include "third_party/blink/public/mojom/font_access/font_access.mojom-forward.h"
@@ -249,7 +248,6 @@ class BrowsingContextState;
 class CodeCacheHostImpl;
 class CrossOriginEmbedderPolicyReporter;
 class CrossOriginOpenerPolicyAccessReportManager;
-class FeatureObserver;
 class FencedFrame;
 class FileSystemManagerImpl;
 class FrameTree;
@@ -1992,38 +1990,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void OnBackForwardCacheDisablingStickyFeatureUsed(
       BackForwardCacheDisablingFeature feature);
 
-  // Used to notify that a document is blocking another IDB transaction, which
-  // means that it must not be frozen.
-  class HoldingBlockingIDBLockHandle {
-   public:
-    HoldingBlockingIDBLockHandle();
-    HoldingBlockingIDBLockHandle(HoldingBlockingIDBLockHandle&&);
-    HoldingBlockingIDBLockHandle& operator=(
-        HoldingBlockingIDBLockHandle&& other) = default;
-
-    ~HoldingBlockingIDBLockHandle();
-
-    bool IsValid() const;
-
-    void Reset();
-
-   private:
-    friend class RenderFrameHostImpl;
-    explicit HoldingBlockingIDBLockHandle(
-        RenderFrameHostImpl* render_frame_host);
-
-    base::WeakPtr<RenderFrameHostImpl> render_frame_host_ = nullptr;
-  };
-
-  // Disables freezing for this document for the duration of the handle's
-  // lifetime.
-  HoldingBlockingIDBLockHandle RegisterHoldingBlockingIDBLockHandle();
-
-  // Invoked whenever a document starts/stops holding an IndexedDB lock that
-  // blocks other clients.
-  void OnStartHoldingBlockingIDBLock();
-  void OnStopHoldingBlockingIDBLock();
-
   // Returns true if this document is frozen. As opposed to IsActive() or
   // GetLifecycleState(), this considers if the document is frozen for reasons
   // other than BFCache.
@@ -2155,9 +2121,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void CreateAudioOutputStreamFactory(
       mojo::PendingReceiver<blink::mojom::RendererAudioOutputStreamFactory>
           receiver);
-
-  void GetFeatureObserver(
-      mojo::PendingReceiver<blink::mojom::FeatureObserver> receiver);
 
   void BindRenderAccessibilityHost(
       mojo::PendingReceiver<blink::mojom::RenderAccessibilityHost> receiver);
@@ -5010,9 +4973,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   base::flat_map<BackForwardCacheDisablingFeature, int>
       browser_reported_bfcache_disabling_features_counts_;
 
-  // Counts the number of blocking IndexedDB locks being currently held.
-  int holding_blocking_idb_lock_count_ = 0;
-
   // Holds prefetched signed exchanges for SignedExchangeSubresourcePrefetch.
   // They will be passed to the next navigation.
   scoped_refptr<PrefetchedSignedExchangeCache>
@@ -5060,10 +5020,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // The guest frame trees owned by this document.
   std::vector<std::unique_ptr<GuestPageHolderImpl>> guest_pages_;
-
-  // Tracking active features in this frame, for use in figuring out whether
-  // or not it can be frozen.
-  std::unique_ptr<FeatureObserver> feature_observer_;
 
   // Force renderer process foregrounded during initial loading phase
   // (crbug/351953350).

@@ -1028,8 +1028,6 @@ static_library("browser") {
     "//components/blocked_content",
     "//components/bookmarks/browser",
     "//components/bookmarks/managed",
-    "//components/breadcrumbs/core",
-    "//components/breadcrumbs/core:status",
     "//components/browsing_data/content",
     "//components/browsing_data/core",
     "//components/captive_portal/content",

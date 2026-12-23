@@ -227,7 +227,6 @@ class BrowserURLHandler;
 class ClientCertificateDelegate;
 class DevToolsManagerDelegate;
 class BtmService;
-class FeatureObserverClient;
 class FontAccessDelegate;
 class GuestPageHolder;
 class HidDelegate;
@@ -1408,13 +1407,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns a class to get notifications about media event. The embedder can
   // return nullptr if they're not interested.
   virtual MediaObserver* GetMediaObserver();
-
-  // Returns a class to observe usage of features. The embedder can return
-  // nullptr if they're not interested. The returned FeatureObserverClient must
-  // stay alive until BrowserMainParts::PostDestroyThreads() is called and
-  // threads are destroyed.  Its interface will always be called from the same
-  // sequence.
-  virtual FeatureObserverClient* GetFeatureObserverClient();
 
   // Returns true if the given page is allowed to open a window of the given
   // type. If true is returned, |no_javascript_access| will indicate whether
