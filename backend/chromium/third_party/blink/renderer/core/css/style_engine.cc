@@ -821,6 +821,22 @@ void StyleEngine::UpdateActiveStyle() {
   UpdateGlobalRuleSet();
 }
 
+void StyleEngine::UpdateGlobalRuleSet() {
+  DCHECK(!NeedsActiveStyleSheetUpdate());
+  if (!global_rule_set_ || !global_rule_set_->IsDirty()) {
+    return;
+  }
+  global_rule_set_->Update(GetDocument());
+
+  // Layout stores the first-line style of each block and inline box in its
+  // computed style, and later style changes are compared to it. That needs a
+  // style per element, so replace those shared before the first such rule.
+  if (UsesFirstLineRules() && resolver_ && resolver_->StopSharingStyles()) {
+    MarkAllElementsForStyleRecalc(StyleChangeReasonForTracing::Create(
+        style_change_reason::kActiveStylesheetsUpdate));
+  }
+}
+
 const ActiveStyleSheetVector StyleEngine::ActiveStyleSheetsForInspector() {
   if (GetDocument().IsActive()) {
     UpdateActiveStyle();

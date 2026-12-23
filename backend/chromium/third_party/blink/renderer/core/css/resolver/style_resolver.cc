@@ -2043,8 +2043,9 @@ const ComputedStyle* StyleResolver::FinishStyle(
   const ShaderInput shader_input = GetShaderInput(state);
 
   // Styles that refer to an element, or that later code extends for one
-  // element, are never shared. Pseudo-element styles of the element itself are
-  // checked below, once there is a style to ask.
+  // element, are never shared. StyleEngine::UpdateGlobalRuleSet() handles
+  // ::first-line rules that arrive after sharing started. Pseudo-element styles
+  // of the element itself are checked below, once there is a style to ask.
   static const bool sharing_enabled =
       base::FeatureList::IsEnabled(kVimbrowserStyleSharing);
   const bool can_share =
@@ -3324,6 +3325,12 @@ void StyleResolver::InvalidateMatchedPropertiesCache() {
   if (style_sharing_cache_) {
     style_sharing_cache_->Clear();
   }
+}
+
+bool StyleResolver::StopSharingStyles() {
+  const bool may_have_shared_styles = style_sharing_cache_ != nullptr;
+  style_sharing_cache_ = nullptr;
+  return may_have_shared_styles;
 }
 
 void StyleResolver::InvalidateMatchedPropertiesCacheForViewportUnits() {

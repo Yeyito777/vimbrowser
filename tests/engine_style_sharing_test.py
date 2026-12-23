@@ -311,15 +311,46 @@ function styleChecks() {
   moving[0].getAnimations().forEach(animation => animation.cancel());
   // These rules arrive once the styles are already shared. First-line styles
   // also depend on the ancestors, and stop sharing for the whole document.
+  const sheets = [];
   let late = '';
   for (const rule of ['section:has(> .cool) { font-weight: 700 }',
                       '.dark .row::before { content: "late" }',
                       '.warm::first-line { color: #0a0 }']) {
     late += rule;
     document.head.insertAdjacentHTML('beforeend', `<style>${rule}</style>`);
+    sheets.push(document.head.lastChild);
     check(`after ${rule}`, late);
   }
+  sheets.forEach(sheet => sheet.remove());
   for (const name in roots) roots[name].forEach(root => root.remove());
+  return errors;
+}
+// The bold text gets the size it already has. That only shows on the first line,
+// which layout detects by keeping the earlier first-line style of the same box.
+// Sharing has to end when the rule arrives, and may start again in round 2.
+function firstLineChecks() {
+  const errors = [];
+  const plain = '<div class="lead"><p class="row">A first line <b>with bold <i>and slanted</i> ' +
+      'words</b> that wraps <b>over several lines</b> of the paragraph.</p></div>';
+  const sized = plain.replaceAll('<b>', '<b style="font-size:14px">');
+  const rule = '.lead::first-line { font-size: 22px }';
+  for (const round of [1, 2]) {
+    const roots = [];
+    for (let i = 0; i < 40; ++i) roots.push(box(document, plain, 260));
+    const check = (label, html, css) => errors.push(...compare(
+        `round ${round}, ${label}`, sample(roots), html, geometry, 260, css));
+    check('no rule', plain, '');
+    document.head.insertAdjacentHTML('beforeend', `<style>${rule}</style>`);
+    const sheet = document.head.lastChild;
+    check('first-line rule', plain, rule);
+    const bold = roots.flatMap(root => [...root.querySelectorAll('b')]);
+    for (const element of bold) element.style.fontSize = '14px';
+    check('sized bold text', sized, rule);
+    for (const element of bold) element.removeAttribute('style');
+    check('bold text restored', plain, rule);
+    roots.forEach(root => root.remove());
+    sheet.remove();
+  }
   return errors;
 }
 function layoutChecks() {
@@ -402,9 +433,9 @@ def serve():
 
 
 @contextmanager
-def page(binary, shader):
+def page(binary, shader, switches=()):
     with serve() as port, launch(binary, url=f"http://127.0.0.1:{port}/",
-                                 switches=[f"--vimbrowser-shader={shader}"]) as browser:
+                                 switches=[f"--vimbrowser-shader={shader}", *switches]) as browser:
         tab = browser.json("tabs")["active_tabid"]
         until(lambda: browser.js(
             tab, "document.readyState==='complete' && typeof layoutChecks==='function'"),
@@ -436,19 +467,23 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("binary")
     parser.add_argument("--control", help="an earlier build that must give the same styles")
+    parser.add_argument("--no-sharing", action="store_true",
+                        help="run the same checks with sharing off, to tell engine quirks apart")
     args = parser.parse_args()
+    switches = ["--disable-features=VimbrowserStyleSharing"] if args.no_sharing else []
 
     def check(shader):
         on = json.dumps(shader == "on")
-        with page(args.binary, shader) as evaluate:
+        with page(args.binary, shader, switches) as evaluate:
             results = {"shader colours": evaluate(f"shaderChecks({on})")}
             if args.control:
                 with page(args.control, shader) as control:
                     results["control colours"] = control(f"shaderChecks({on})")
                     results["control styles"] = compare_builds(control, evaluate)
-            # The late rules of the style checks end sharing, so they come last.
             results["layout"] = evaluate("layoutChecks()")
+            # These add ::first-line rules, which end sharing, so they come last.
             results["styles"] = evaluate("styleChecks()")
+            results["first line"] = evaluate("firstLineChecks()")
         return results
 
     modes = ("off", "on")
