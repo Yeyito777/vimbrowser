@@ -24,7 +24,6 @@ import "services/network/public/mojom/originating_process_id.mojom";
 import "services/network/public/mojom/key_pinning.mojom";
 import "services/network/public/mojom/mutable_network_traffic_annotation_tag.mojom";
 import "services/network/public/mojom/net_log.mojom";
-import "services/network/public/mojom/network_annotation_monitor.mojom";
 import "services/network/public/mojom/network_change_manager.mojom";
 import "services/network/public/mojom/network_context.mojom";
 import "services/network/public/mojom/network_interface.mojom";
@@ -411,11 +410,6 @@ interface NetworkService {
   [EnableIf=is_linux]
   SetGssapiLibraryLoadObserver(
       pending_remote<GssapiLibraryLoadObserver> gssapi_library_load_observer);
-
-  // Set NetworkAnnotationMonitor remote. This allows network calls to be
-  // reported via `NotifyNetworkRequestWithAnnotation`.
-  SetNetworkAnnotationMonitor(
-      pending_remote<network.mojom.NetworkAnnotationMonitor> remote);
 
   // SetTpcdMetadataGrants syncs the TPCD Metadata Grants copy of the network
   // service with that of the browser.

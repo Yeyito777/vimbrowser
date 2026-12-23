@@ -1700,7 +1700,6 @@ mojom("mojom") {
     "key_pinning.mojom",
     "mdns_responder.mojom",
     "net_log.mojom",
-    "network_annotation_monitor.mojom",
     "network_context.mojom",
     "network_context_client.mojom",
     "network_quality_estimator_manager.mojom",

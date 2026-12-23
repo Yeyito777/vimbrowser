@@ -68,15 +68,6 @@ class CookieSettings;
 class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
     : public mojom::RestrictedCookieManager {
  public:
-  // Callback to record metrics about IPCs received.
-  class UmaMetricsUpdater {
-   public:
-    UmaMetricsUpdater();
-    virtual ~UmaMetricsUpdater();
-    // Called on the same sequence the RestrictedCookieManager was created on.
-    virtual void OnGetCookiesString() = 0;
-  };
-
   // All the pointers passed to the constructor are expected to point to
   // objects that will outlive `this`.
   //
@@ -93,9 +84,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
   // `first_party_set_metadata` should have been previously computed by
   // `ComputeFirstPartySetMetadata` using the same `origin`, `cookie_store` and
   // `isolation_info` as were passed in here.
-  //
-  // `metrics_updater` if not null will be used to record metrics about IPCs
-  // serviced.
   RestrictedCookieManager(
       mojom::RestrictedCookieManagerRole role,
       net::CookieStore* cookie_store,
@@ -105,8 +93,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
       const net::CookieSettingOverrides& cookie_setting_overrides,
       const net::CookieSettingOverrides& devtools_cookie_setting_overrides,
       mojo::PendingRemote<mojom::CookieAccessObserver> cookie_observer,
-      net::FirstPartySetMetadata first_party_set_metadata,
-      UmaMetricsUpdater* metrics_updater = nullptr);
+      net::FirstPartySetMetadata first_party_set_metadata);
 
   RestrictedCookieManager(const RestrictedCookieManager&) = delete;
   RestrictedCookieManager& operator=(const RestrictedCookieManager&) = delete;
@@ -376,8 +363,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
   // This class can optionally bind its Receiver. If that's the case it's stored
   // done with this variable.
   mojo::Receiver<mojom::RestrictedCookieManager> receiver_;
-
-  const raw_ptr<UmaMetricsUpdater> metrics_updater_;
 
   // The maximum number of cookies we will cache before we clear.
   size_t max_cookie_cache_count_;

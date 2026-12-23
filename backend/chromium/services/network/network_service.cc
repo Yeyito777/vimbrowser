@@ -212,42 +212,6 @@ void ResolveSystemDnsWithMojo(
                                std::move(results_cb_with_default_invoke));
 }
 
-// Creating an instance of this class starts exporting UMA data related to
-// RestrictedCookieManager. There should only be one instance of this class at a
-// time and it should be kept around for the duration of the program. This is
-// accomplished by having NetworkService own the instance.
-class RestrictedCookieManagerMetrics
-    : public RestrictedCookieManager::UmaMetricsUpdater {
- public:
-  RestrictedCookieManagerMetrics() {
-    histogram_ = base::Histogram::FactoryGet(
-        "Net.RestrictedCookieManager.GetCookiesString.Count30Seconds", 1, 10000,
-        50, base::HistogramBase::kUmaTargetedHistogramFlag);
-    timer_.Start(
-        FROM_HERE, base::Seconds(30),
-        base::BindRepeating(&RestrictedCookieManagerMetrics::OnTimerTick,
-                            base::Unretained(this)));
-  }
-  ~RestrictedCookieManagerMetrics() override = default;
-
- private:
-  void OnGetCookiesString() override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    ++get_cookies_string_count_;
-  }
-
-  void OnTimerTick() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    histogram_->Add(get_cookies_string_count_);
-    get_cookies_string_count_ = 0;
-  }
-
-  SEQUENCE_CHECKER(sequence_checker_);
-  uint64_t get_cookies_string_count_{0};
-  raw_ptr<base::HistogramBase> histogram_;
-  base::RepeatingTimer timer_;
-};
-
 }  // namespace
 
 // static
@@ -425,8 +389,6 @@ void NetworkService::Initialize(mojom::NetworkServiceParamsPtr params,
   sct_auditing_cache_ =
       std::make_unique<SCTAuditingCache>(kMaxSCTAuditingCacheEntries);
 #endif
-
-  metrics_updater_ = std::make_unique<RestrictedCookieManagerMetrics>();
 }
 
 NetworkService::~NetworkService() {
@@ -471,18 +433,6 @@ void NetworkService::ReplaceSystemDnsConfigForTesting(
   // Force-disable the system resolver so that HostResolverManager will actually
   // use the replacement config.
   host_resolver_manager_->DisableSystemResolverForTesting();  // IN-TEST
-}
-
-void NetworkService::SetNetworkAnnotationMonitor(
-    mojo::PendingRemote<network::mojom::NetworkAnnotationMonitor> remote) {
-  network_annotation_monitor_.Bind(std::move(remote));
-}
-
-void NetworkService::NotifyNetworkRequestWithAnnotation(
-    net::NetworkTrafficAnnotationTag traffic_annotation) {
-  if (network_annotation_monitor_.is_bound()) {
-    network_annotation_monitor_->Report(traffic_annotation.unique_id_hash_code);
-  }
 }
 
 void NetworkService::SetTestDohConfigForTesting(
@@ -1087,10 +1037,6 @@ NetworkService::GetDefaultURLLoaderNetworkServiceObserver() {
     return default_url_loader_network_service_observer_.get();
   }
   return nullptr;
-}
-
-void NetworkService::ResetMetricsUpdaterForTesting() {
-  metrics_updater_.reset();
 }
 
 // static

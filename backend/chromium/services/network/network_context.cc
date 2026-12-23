@@ -971,8 +971,7 @@ void NetworkContext::OnComputedFirstPartySetMetadata(
           role, url_request_context_->cookie_store(),
           cookie_manager_->cookie_settings(), origin, isolation_info,
           cookie_setting_overrides, devtools_cookie_setting_overrides,
-          std::move(cookie_observer), std::move(first_party_set_metadata),
-          network_service_->metrics_updater());
+          std::move(cookie_observer), std::move(first_party_set_metadata));
 
   auto callback = base::BindOnce(&NetworkContext::OnRCMDisconnect,
                                  base::Unretained(this), ptr.get());

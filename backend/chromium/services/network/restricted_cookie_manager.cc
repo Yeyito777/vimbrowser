@@ -164,9 +164,6 @@ void RunCallbackWithResponse(
 
 }  // namespace
 
-RestrictedCookieManager::UmaMetricsUpdater::UmaMetricsUpdater() = default;
-RestrictedCookieManager::UmaMetricsUpdater::~UmaMetricsUpdater() = default;
-
 // static
 void RestrictedCookieManager::ComputeFirstPartySetMetadata(
     const url::Origin& origin,
@@ -404,8 +401,7 @@ RestrictedCookieManager::RestrictedCookieManager(
     const net::CookieSettingOverrides& cookie_setting_overrides,
     const net::CookieSettingOverrides& devtools_cookie_setting_overrides,
     mojo::PendingRemote<mojom::CookieAccessObserver> cookie_observer,
-    net::FirstPartySetMetadata first_party_set_metadata,
-    UmaMetricsUpdater* metrics_updater)
+    net::FirstPartySetMetadata first_party_set_metadata)
     : role_(role),
       cookie_store_(cookie_store),
       cookie_settings_(cookie_settings),
@@ -423,7 +419,6 @@ RestrictedCookieManager::RestrictedCookieManager(
       cookie_partition_key_collection_(
           net::CookiePartitionKeyCollection(cookie_partition_key_)),
       receiver_(this),
-      metrics_updater_(metrics_updater),
       max_cookie_cache_count_(
           base::FeatureList::IsEnabled(features::kIncreaseCookieAccessCacheSize)
               ? features::kCookieAccessCacheSize.Get()
@@ -1057,10 +1052,6 @@ void RestrictedCookieManager::GetCookiesString(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   base::ElapsedTimer timer;
   // Checks done by GetAllForUrl
-
-  if (metrics_updater_) {
-    metrics_updater_->OnGetCookiesString();
-  }
 
   base::ReadOnlySharedMemoryRegion shared_memory_region;
   if (get_version_shared_memory) {
