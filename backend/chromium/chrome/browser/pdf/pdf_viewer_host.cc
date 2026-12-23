@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "base/json/json_writer.h"
+#include "base/no_destructor.h"
 #include "base/scoped_observation.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
@@ -139,9 +140,10 @@ class ViewerHost final : public content::DocumentUserData<ViewerHost>,
     // can never race a second IPC or turn scripting on against browser policy.
     stream_->set_allow_javascript(info->allow_javascript);
 
-    auto strings = pdf_extension_util::GetStrings();
-    strings.Merge(pdf_extension_util::GetAdditionalData(profile()));
-    info->strings_json = base::WriteJson(strings).value();
+    // The locale is fixed for the life of the process.
+    static const base::NoDestructor<std::string> strings(
+        base::WriteJson(pdf_extension_util::GetStrings()).value());
+    info->strings_json = *strings;
     info->default_zoom = info->initial_zoom = 1.0;
     if (auto* controller = zoom::ZoomController::FromWebContents(contents())) {
       if (IsFullPage()) {

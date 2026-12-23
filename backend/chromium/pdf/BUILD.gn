@@ -4,10 +4,13 @@
 
 import("//build/buildflag_header.gni")
 import("//pdf/features.gni")
-import("//services/screen_ai/buildflags/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/pdfium/pdfium.gni")
 import("//v8/gni/v8.gni")
+
+# These were removed. The arguments and build flags remain because Chrome code
+# outside //pdf still checks them.
+assert(!enable_pdf_ink2 && !enable_pdf_save_to_drive)
 
 # Generate a buildflag header for compile-time checking of PDF support.
 buildflag_header("buildflags") {
@@ -128,8 +131,6 @@ if (enable_pdf) {
       "pdfium/pdfium_form_filler.h",
       "pdfium/pdfium_mem_buffer_file_write.cc",
       "pdfium/pdfium_mem_buffer_file_write.h",
-      "pdfium/pdfium_ocr.cc",
-      "pdfium/pdfium_ocr.h",
       "pdfium/pdfium_page.cc",
       "pdfium/pdfium_page.h",
       "pdfium/pdfium_permissions.cc",
@@ -177,7 +178,6 @@ if (enable_pdf) {
       "//gin",
       "//pdf/loader",
       "//printing",
-      "//services/screen_ai/buildflags",
       "//third_party/blink/public:blink_headers",
       "//third_party/blink/public/common:headers",
       "//third_party/icu",
@@ -199,53 +199,6 @@ if (enable_pdf) {
       ]
 
       deps += [ "//components/services/font/public/cpp" ]
-    }
-
-    if (enable_pdf_ink2) {
-      sources += [
-        "draw_utils/page_boundary_intersect.cc",
-        "draw_utils/page_boundary_intersect.h",
-        "pdf_ink_annotation_mode.h",
-        "pdf_ink_brush.cc",
-        "pdf_ink_brush.h",
-        "pdf_ink_constants.h",
-        "pdf_ink_conversions.cc",
-        "pdf_ink_conversions.h",
-        "pdf_ink_cursor.cc",
-        "pdf_ink_cursor.h",
-        "pdf_ink_ids.h",
-        "pdf_ink_metrics_handler.cc",
-        "pdf_ink_metrics_handler.h",
-        "pdf_ink_module.cc",
-        "pdf_ink_module.h",
-        "pdf_ink_module_client.h",
-        "pdf_ink_transform.cc",
-        "pdf_ink_transform.h",
-        "pdf_ink_undo_redo_model.cc",
-        "pdf_ink_undo_redo_model.h",
-        "pdfium/pdfium_ink_reader.cc",
-        "pdfium/pdfium_ink_reader.h",
-        "pdfium/pdfium_ink_transform.cc",
-        "pdfium/pdfium_ink_transform.h",
-        "pdfium/pdfium_ink_writer.cc",
-        "pdfium/pdfium_ink_writer.h",
-      ]
-
-      public_deps += [ "//third_party/ink" ]
-    }
-
-    if (enable_screen_ai_service) {
-      sources += [
-        "pdfium/pdfium_on_demand_searchifier.cc",
-        "pdfium/pdfium_on_demand_searchifier.h",
-        "pdfium/pdfium_searchify.cc",
-        "pdfium/pdfium_searchify.h",
-        "pdfium/pdfium_searchify_font.cc",
-        "pdfium/pdfium_searchify_font.h",
-      ]
-
-      public_deps += [ "//services/screen_ai/public/mojom" ]
-      deps += [ "//services/screen_ai/public/cpp:utilities" ]
     }
   }
 
@@ -281,7 +234,6 @@ if (enable_pdf) {
 
     deps = [
       ":pdf_accessibility_constants_helper",
-      "//services/screen_ai/buildflags",
       "//skia",
       "//ui/gfx/geometry",
     ]
@@ -299,13 +251,6 @@ if (enable_pdf) {
       "post_message_receiver.h",
       "v8_value_converter.h",
     ]
-
-    if (enable_pdf_save_to_drive) {
-      sources += [
-        "save_data_buffer_handler_for_drive.cc",
-        "save_data_buffer_handler_for_drive.h",
-      ]
-    }
 
     friend = [ ":pdf_unittests" ]
 
@@ -332,7 +277,6 @@ if (enable_pdf) {
       "//pdf/loader",
       "//printing",
       "//services/network/public/mojom:url_loader_base",
-      "//services/screen_ai/buildflags",
       "//skia",
       "//third_party/blink/public:blink_headers",
       "//third_party/blink/public/common:headers",

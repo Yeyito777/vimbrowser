@@ -18,8 +18,6 @@ BASE_FEATURE(kPdfPortfolio, base::FEATURE_DISABLED_BY_DEFAULT);
 // Enables PDF WebUI save to get PDF content from renderer in blocks.
 BASE_FEATURE(kPdfGetSaveDataInBlocks, base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kPdfSearchifySave, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables accessibility tags in PDFs to be parsed and integrated into the
 // accessibility tree by Chrome's PDF Viewer. Accessibility tags provide
 // structure and semantics to the text found in a PDF, e.g. they could mark a
@@ -35,31 +33,5 @@ const base::FeatureParam<bool> kPdfUseSkiaPremultiplied{
 
 // Feature has no effect if Chrome is built with no XFA support.
 BASE_FEATURE(kPdfXfaSupport, base::FEATURE_DISABLED_BY_DEFAULT);
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-BASE_FEATURE(kPdfInk2, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables text annotations.
-const base::FeatureParam<bool> kPdfInk2TextAnnotations{
-    &kPdfInk2, "text-annotations", false};
-
-// Enables text highlighting with the Ink highlighter brush.
-const base::FeatureParam<bool> kPdfInk2TextHighlighting{
-    &kPdfInk2, "text-highlighting", true};
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-// Saves the PDF file to Google Drive.
-BASE_FEATURE(kPdfSaveToDrive, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables the survey for saving PDF to Google Drive.
-BASE_FEATURE(kPdfSaveToDriveSurvey, base::FEATURE_DISABLED_BY_DEFAULT);
-// The consumer survey trigger ID.
-const base::FeatureParam<std::string> kPdfSaveToDriveSurveyConsumerTriggerId{
-    &kPdfSaveToDriveSurvey, "consumer-trigger-id", ""};
-// The enterprise survey trigger ID.
-const base::FeatureParam<std::string> kPdfSaveToDriveSurveyEnterpriseTriggerId{
-    &kPdfSaveToDriveSurvey, "enterprise-trigger-id", ""};
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
 
 }  // namespace chrome_pdf::features

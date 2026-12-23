@@ -13,12 +13,10 @@ export enum ZoomBehavior {
   PROPAGATE_PARENT = 2,
 }
 
-// Keep in sync with pdf/mojom/pdf.mojom.
+// Keep in sync with ParseSaveRequestType() in pdf/pdf_view_web_plugin.cc.
 export enum SaveRequestType {
-  ANNOTATION = 'ANNOTATION',
   ORIGINAL = 'ORIGINAL',
   EDITED = 'EDITED',
-  SEARCHIFIED = 'SEARCHIFIED',
 }
 
 /** Exactly one channel per viewer document. No tab IDs or extension events. */

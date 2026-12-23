@@ -8,47 +8,24 @@
 #include <string>
 #include <vector>
 
-#include "base/feature_list.h"
-#include "base/strings/string_util.h"
 #include "base/values.h"
-#include "build/branding_buildflags.h"
-#include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
-#include "chrome/common/chrome_features.h"
 #include "chrome/browser/pdf/pdf_viewer_host.h"
-#include "chrome/common/url_constants.h"
-#include "chrome/grit/browser_resources.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/grit/pdf_resources_map.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/zoom/page_zoom_constants.h"
-#include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "pdf/buildflags.h"
-#include "pdf/pdf_features.h"
 #include "ui/base/l10n/l10n_util.h"
-#include "ui/base/resource/resource_bundle.h"
 #include "ui/base/webui/web_ui_util.h"
 #include "url/gurl.h"
-
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-#include "chrome/common/pref_names.h"
-#include "components/prefs/pref_service.h"
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
-#if BUILDFLAG(ENABLE_PDF_INK2) || BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-#include "chrome/browser/profiles/profile.h"
-#endif  // BUILDFLAG(ENABLE_PDF_INK2) || BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
 
 namespace pdf_extension_util {
 
 namespace {
-
-// Tags in the manifest to be replaced.
-const char kNameTag[] = "<NAME>";
 
 // Gets strings that are used both by the stand-alone PDF Viewer and the Print
 // Preview PDF Viewer.
@@ -70,7 +47,6 @@ base::DictValue GetCommonStrings() {
   }
 
   dict.Set("presetZoomFactors", zoom::GetPresetZoomFactorsAsJSON());
-  dict.Set("pdfOopifEnabled", "pdfOopifEnabled");
   return dict;
 }
 
@@ -112,7 +88,6 @@ base::DictValue GetPdfViewerStrings() {
       {"rotationStateLabel90", IDS_PDF_ROTATION_STATE_LABEL_90},
       {"rotationStateLabel180", IDS_PDF_ROTATION_STATE_LABEL_180},
       {"rotationStateLabel270", IDS_PDF_ROTATION_STATE_LABEL_270},
-      {"searchifyInProgress", IDS_PDF_SEARCHIFY_IN_PROGRESS},
       {"sidebarLabel", IDS_PDF_SIDEBAR_LABEL},
       {"thumbnailPageAriaLabel", IDS_PDF_THUMBNAIL_PAGE_ARIA_LABEL},
       {"tooltipAttachments", IDS_PDF_TOOLTIP_ATTACHMENTS},
@@ -123,182 +98,22 @@ base::DictValue GetPdfViewerStrings() {
       {"tooltipThumbnails", IDS_PDF_TOOLTIP_THUMBNAILS},
       {"zoomTextInputAriaLabel", IDS_PDF_ZOOM_TEXT_INPUT_ARIA_LABEL},
 
-#if BUILDFLAG(ENABLE_PDF_INK2)
-      {"annotationColorBlack", IDS_PDF_ANNOTATION_COLOR_BLACK},
-      {"annotationColorBlue", IDS_PDF_ANNOTATION_COLOR_BLUE},
-      {"annotationColorGreen", IDS_PDF_ANNOTATION_COLOR_GREEN},
-      {"annotationColorLightBlue", IDS_PDF_ANNOTATION_COLOR_LIGHT_BLUE},
-      {"annotationColorLightGreen", IDS_PDF_ANNOTATION_COLOR_LIGHT_GREEN},
-      {"annotationColorLightGrey", IDS_PDF_ANNOTATION_COLOR_LIGHT_GREY},
-      {"annotationColorLightOrange", IDS_PDF_ANNOTATION_COLOR_LIGHT_ORANGE},
-      {"annotationColorOrange", IDS_PDF_ANNOTATION_COLOR_ORANGE},
-      {"annotationColorRed", IDS_PDF_ANNOTATION_COLOR_RED},
-      {"annotationColorWhite", IDS_PDF_ANNOTATION_COLOR_WHITE},
-      {"annotationColorYellow", IDS_PDF_ANNOTATION_COLOR_YELLOW},
-      {"annotationEraser", IDS_PDF_ANNOTATION_ERASER},
-      {"annotationHighlighter", IDS_PDF_ANNOTATION_HIGHLIGHTER},
-      {"annotationPen", IDS_PDF_ANNOTATION_PEN},
-      {"annotationRedo", IDS_PDF_ANNOTATION_REDO},
-      {"annotationUndo", IDS_PDF_ANNOTATION_UNDO},
-      {"cancelButton", IDS_CANCEL},
-      {"ink2BrushColorBlue1", IDS_PDF_INK2_ANNOTATION_COLOR_BLUE_1},
-      {"ink2BrushColorBlue2", IDS_PDF_INK2_ANNOTATION_COLOR_BLUE_2},
-      {"ink2BrushColorBlue3", IDS_PDF_INK2_ANNOTATION_COLOR_BLUE_3},
-      {"ink2BrushColorDarkGrey1", IDS_PDF_INK2_ANNOTATION_COLOR_DARK_GREY_1},
-      {"ink2BrushColorDarkGrey2", IDS_PDF_INK2_ANNOTATION_COLOR_DARK_GREY_2},
-      {"ink2BrushColorGreen1", IDS_PDF_INK2_ANNOTATION_COLOR_GREEN_1},
-      {"ink2BrushColorGreen2", IDS_PDF_INK2_ANNOTATION_COLOR_GREEN_2},
-      {"ink2BrushColorGreen3", IDS_PDF_INK2_ANNOTATION_COLOR_GREEN_3},
-      {"ink2BrushColorLightRed", IDS_PDF_INK2_ANNOTATION_COLOR_LIGHT_RED},
-      {"ink2BrushColorLightYellow", IDS_PDF_INK2_ANNOTATION_COLOR_LIGHT_YELLOW},
-      {"ink2BrushColorRed1", IDS_PDF_INK2_ANNOTATION_COLOR_RED_1},
-      {"ink2BrushColorRed2", IDS_PDF_INK2_ANNOTATION_COLOR_RED_2},
-      {"ink2BrushColorRed3", IDS_PDF_INK2_ANNOTATION_COLOR_RED_3},
-      {"ink2BrushColorTan1", IDS_PDF_INK2_ANNOTATION_COLOR_TAN_1},
-      {"ink2BrushColorTan2", IDS_PDF_INK2_ANNOTATION_COLOR_TAN_2},
-      {"ink2BrushColorTan3", IDS_PDF_INK2_ANNOTATION_COLOR_TAN_3},
-      {"ink2BrushColorYellow1", IDS_PDF_INK2_ANNOTATION_COLOR_YELLOW_1},
-      {"ink2BrushColorYellow2", IDS_PDF_INK2_ANNOTATION_COLOR_YELLOW_2},
-      {"ink2BrushColorYellow3", IDS_PDF_INK2_ANNOTATION_COLOR_YELLOW_3},
-      {"ink2BrushSizeExtraThick", IDS_PDF_INK2_ANNOTATION_SIZE_EXTRA_THICK},
-      {"ink2BrushSizeExtraThin", IDS_PDF_INK2_ANNOTATION_SIZE_EXTRA_THIN},
-      {"ink2BrushSizeMedium", IDS_PDF_INK2_ANNOTATION_SIZE_MEDIUM},
-      {"ink2BrushSizeThick", IDS_PDF_INK2_ANNOTATION_SIZE_THICK},
-      {"ink2BrushSizeThin", IDS_PDF_INK2_ANNOTATION_SIZE_THIN},
-      {"ink2Color", IDS_PDF_INK2_ANNOTATION_COLOR},
-      {"ink2Draw", IDS_PDF_INK2_DRAW},
-      {"ink2Size", IDS_PDF_INK2_ANNOTATION_SIZE},
-      {"ink2TextAlignCenter", IDS_PDF_INK2_TEXT_ALIGN_CENTER},
-      {"ink2TextAlignLeft", IDS_PDF_INK2_TEXT_ALIGN_LEFT},
-      {"ink2TextAlignRight", IDS_PDF_INK2_TEXT_ALIGN_RIGHT},
-      {"ink2TextAlignment", IDS_PDF_INK2_TEXT_ALIGNMENT},
-      {"ink2TextAnnotation", IDS_PDF_INK2_TEXT_ANNOTATION},
-      {"ink2TextColor", IDS_PDF_INK2_TEXT_COLOR},
-      {"ink2TextColorCyan1", IDS_PDF_INK2_ANNOTATION_COLOR_CYAN_1},
-      {"ink2TextColorCyan2", IDS_PDF_INK2_ANNOTATION_COLOR_CYAN_2},
-      {"ink2TextColorCyan3", IDS_PDF_INK2_ANNOTATION_COLOR_CYAN_3},
-      {"ink2TextFont", IDS_PDF_INK2_TEXT_FONT},
-      {"ink2TextFontMonospace", IDS_PDF_INK2_TEXT_FONT_MONOSPACE},
-      {"ink2TextFontSansSerif", IDS_PDF_INK2_TEXT_FONT_SANS_SERIF},
-      {"ink2TextFontSerif", IDS_PDF_INK2_TEXT_FONT_SERIF},
-      {"ink2TextFontSize", IDS_PDF_INK2_TEXT_FONT_SIZE},
-      {"ink2TextStyleBold", IDS_PDF_INK2_TEXT_STYLE_BOLD},
-      {"ink2TextStyleItalic", IDS_PDF_INK2_TEXT_STYLE_ITALIC},
-      {"ink2TextStyles", IDS_PDF_INK2_TEXT_STYLES},
-      {"ink2Tool", IDS_PDF_INK2_ANNOTATION_TOOL},
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-      {"saveToDriveDialogCancelUploadButtonLabel",
-       IDS_SAVE_TO_DRIVE_DIALOG_CANCEL_UPLOAD_BUTTON_LABEL},
-      {"saveToDriveDialogConnectionErrorMessage",
-       IDS_SAVE_TO_DRIVE_DIALOG_CONNECTION_ERROR_MESSAGE},
-      {"saveToDriveDialogErrorTitle", IDS_SAVE_TO_DRIVE_DIALOG_ERROR_TITLE},
-      {"saveToDriveDialogManageStorageButtonLabel",
-       IDS_SAVE_TO_DRIVE_DIALOG_MANAGE_STORAGE_BUTTON_LABEL},
-      {"saveToDriveDialogOpenInDriveButtonLabel",
-       IDS_SAVE_TO_DRIVE_DIALOG_OPEN_IN_DRIVE_BUTTON_LABEL},
-      {"saveToDriveDialogRetryButtonLabel",
-       IDS_SAVE_TO_DRIVE_DIALOG_RETRY_BUTTON_LABEL},
-      {"saveToDriveDialogSessionTimeoutErrorMessage",
-       IDS_SAVE_TO_DRIVE_DIALOG_SESSION_TIMEOUT_ERROR_MESSAGE},
-      {"saveToDriveDialogStorageFullErrorMessage",
-       IDS_SAVE_TO_DRIVE_DIALOG_STORAGE_FULL_ERROR_MESSAGE},
-      {"saveToDriveDialogSuccessMessage",
-       IDS_SAVE_TO_DRIVE_DIALOG_SUCCESS_MESSAGE},
-      {"saveToDriveDialogSuccessTitle", IDS_SAVE_TO_DRIVE_DIALOG_SUCCESS_TITLE},
-      {"saveToDriveDialogUnknownErrorMessage",
-       IDS_SAVE_TO_DRIVE_DIALOG_UNKNOWN_ERROR_MESSAGE},
-      {"saveToDriveDialogUploadingTitle",
-       IDS_SAVE_TO_DRIVE_DIALOG_UPLOADING_TITLE},
-      {"tooltipSaveToDrive", IDS_PDF_TOOLTIP_SAVE_TO_DRIVE},
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
   };
   base::DictValue dict;
   for (const auto& resource : kPdfResources) {
     dict.Set(resource.name, l10n_util::GetStringUTF16(resource.id));
   }
 
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  std::u16string edit_string = l10n_util::GetStringUTF16(IDS_EDIT);
-  std::erase(edit_string, '&');
-  dict.Set("editButton", edit_string);
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
   webui::SetLoadTimeDataDefaults(g_browser_process->GetApplicationLocale(),
                                  &dict);
   return dict;
 }
 
-#if BUILDFLAG(ENABLE_PDF_INK2)
-bool IsPdfAnnotationsEnabledByPolicy(content::BrowserContext* context) {
-  PrefService* prefs =
-      context ? Profile::FromBrowserContext(context)->GetPrefs() : nullptr;
-  return !prefs || !prefs->IsManagedPreference(prefs::kPdfAnnotationsEnabled) ||
-         prefs->GetBoolean(prefs::kPdfAnnotationsEnabled);
-}
-
-bool IsPdfInk2AnnotationsEnabled(content::BrowserContext* context) {
-  return base::FeatureList::IsEnabled(chrome_pdf::features::kPdfInk2) &&
-         IsPdfAnnotationsEnabledByPolicy(context);
-}
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-bool IsPdfSaveToDriveEnabled(content::BrowserContext* context) {
-
-  return base::FeatureList::IsEnabled(chrome_pdf::features::kPdfSaveToDrive) &&
-         !Profile::FromBrowserContext(context)->IsOffTheRecord();
-}
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-
 }  // namespace
-
-std::string GetManifest() {
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  static constexpr char kExtensionName[] = "Chrome PDF Viewer";
-#else
-  static constexpr char kExtensionName[] = "Chromium PDF Viewer";
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-  std::string manifest_contents(
-      ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
-          IDR_PDF_MANIFEST));
-  DCHECK(manifest_contents.find(kNameTag) != std::string::npos);
-  base::ReplaceFirstSubstringAfterOffset(&manifest_contents, 0, kNameTag,
-                                         kExtensionName);
-
-  return manifest_contents;
-}
 
 base::DictValue GetStrings() {
   base::DictValue dict = GetCommonStrings();
   dict.Merge(GetPdfViewerStrings());
-  return dict;
-}
-
-base::DictValue GetAdditionalData(content::BrowserContext* context) {
-  // NOTE: This function should not include any data used for $i18n{}
-  // replacements. The i18n string resources should be added using GetStrings()
-  // above instead.
-  base::DictValue dict;
-  dict.Set(
-      "pdfSearchifySaveEnabled",
-      base::FeatureList::IsEnabled(chrome_pdf::features::kPdfSearchifySave));
-#if BUILDFLAG(ENABLE_PDF_INK2)
-  const bool use_ink2 = IsPdfInk2AnnotationsEnabled(context);
-  dict.Set("pdfInk2Enabled", use_ink2);
-  dict.Set("pdfTextAnnotationsEnabled",
-           use_ink2 && chrome_pdf::features::kPdfInk2TextAnnotations.Get());
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-  const bool save_to_drive_enabled = IsPdfSaveToDriveEnabled(context);
-  dict.Set("pdfSaveToDrive", save_to_drive_enabled);
-  dict.Set("pdfSaveToDriveHelpCenterURL",
-           chrome::kPdfViewerSaveToDriveHelpCenterURL);
-#endif
-
   return dict;
 }
 

@@ -6,7 +6,6 @@ import {assert} from 'chrome://resources/js/assert.js';
 import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
-import {ChangePageOrigin} from './viewer_bookmark.js';
 import {getCss} from './viewer_thumbnail.css.js';
 import {getHtml} from './viewer_thumbnail.html.js';
 
@@ -18,10 +17,6 @@ const PORTRAIT_WIDTH: number = 108;
 const LANDSCAPE_WIDTH: number = 140;
 
 const PDF_CANVAS_ID: string = 'pdf-canvas';
-
-// <if expr="enable_pdf_ink2">
-const INK2_CANVAS_ID: string = 'ink2-canvas';
-// </if>
 
 export const PAINTED_ATTRIBUTE: string = 'painted';
 
@@ -69,22 +64,10 @@ export class ViewerThumbnailElement extends CrLitElement {
       if (canvas) {
         this.styleCanvas_(canvas);
       }
-      // <if expr="enable_pdf_ink2">
-      const ink2Canvas = this.getInk2Canvas_();
-      if (ink2Canvas) {
-        this.styleCanvas_(ink2Canvas);
-      }
-      // </if>
     }
 
     if (changedProperties.has('isActive') && this.isActive) {
-      const scrollIntoViewOptions: ScrollIntoViewOptions = {
-        block: 'nearest',
-      };
-      if (document.documentElement.hasAttribute('pdfOopifEnabled')) {
-        scrollIntoViewOptions.container = 'nearest';
-      }
-      this.scrollIntoView(scrollIntoViewOptions);
+      this.scrollIntoView({block: 'nearest', container: 'nearest'});
     }
   }
 
@@ -121,20 +104,6 @@ export class ViewerThumbnailElement extends CrLitElement {
     this.setImageHelper_(canvas, imageData);
   }
 
-  // <if expr="enable_pdf_ink2">
-  set ink2Image(imageData: ImageData) {
-    let canvas = this.getInk2Canvas_();
-    if (!canvas) {
-      canvas = this.createCanvasHelper_(INK2_CANVAS_ID);
-      const canvasContainer =
-          this.$.thumbnail.querySelector('#canvas-container')!;
-      canvasContainer.insertBefore(canvas, canvasContainer.firstChild);
-    }
-
-    this.setImageHelper_(canvas, imageData);
-  }
-  // </if>
-
   clearImage() {
     if (!this.isPainted()) {
       return;
@@ -146,12 +115,6 @@ export class ViewerThumbnailElement extends CrLitElement {
     if (canvas) {
       canvas.remove();
     }
-    // <if expr="enable_pdf_ink2">
-    const ink2Canvas = this.getInk2Canvas_();
-    if (ink2Canvas) {
-      ink2Canvas.remove();
-    }
-    // </if>
     this.removeAttribute(PAINTED_ATTRIBUTE);
   }
 
@@ -162,12 +125,6 @@ export class ViewerThumbnailElement extends CrLitElement {
   private getCanvas_(): HTMLCanvasElement|null {
     return this.shadowRoot.querySelector('#' + PDF_CANVAS_ID);
   }
-
-  // <if expr="enable_pdf_ink2">
-  private getInk2Canvas_(): HTMLCanvasElement|null {
-    return this.shadowRoot.querySelector('#' + INK2_CANVAS_ID);
-  }
-  // </if>
 
   /**
    * Calculates the CSS size of the thumbnail depending on the rotation, the
@@ -216,7 +173,7 @@ export class ViewerThumbnailElement extends CrLitElement {
   protected onClick_() {
     this.fire(
         'change-page',
-        {page: this.pageNumber - 1, origin: ChangePageOrigin.THUMBNAIL});
+        {page: this.pageNumber - 1});
   }
 
   /**

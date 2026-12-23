@@ -3,111 +3,39 @@
 // found in the LICENSE file.
 
 // clang-format off
-// <if expr="enable_pdf_ink2">
-import 'chrome://resources/cr_elements/cr_page_selector/cr_page_selector.js';
-// </if>
-import 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
 import './elements/viewer_error_dialog.js';
 import './elements/viewer_password_dialog.js';
-// <if expr="enable_pdf_ink2">
-import './elements/ink_text_box.js';
-import './elements/viewer_bottom_toolbar.js';
-import './elements/viewer_side_panel.js';
-import './elements/viewer_text_bottom_toolbar.js';
-import './elements/viewer_text_side_panel.js';
-// </if>
 import './elements/viewer_pdf_sidenav.js';
 import './elements/viewer_properties_dialog.js';
-// <if expr="enable_pdf_save_to_drive">
-import './elements/viewer_save_to_drive_bubble.js';
-// </if> enable_pdf_save_to_drive
 import './elements/viewer_toolbar.js';
 
-import type {CrToastElement} from 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
-import {assert, assertNotReached, assertNotReachedCase} from 'chrome://resources/js/assert.js';
-import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+import {assert, assertNotReached} from 'chrome://resources/js/assert.js';
 import type {LoadTimeDataRaw} from 'chrome://resources/js/load_time_data.js';
 import {listenOnce} from 'chrome://resources/js/util.js';
 import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
-// <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
-import {BeforeUnloadProxyImpl} from './before_unload_proxy.js';
-// </if>
 import type {Bookmark} from './bookmark_type.js';
 import type {BrowserApi} from './browser_api.js';
 import {SaveRequestType} from './browser_api.js';
 import type {Attachment, DocumentMetadata, Point} from './constants.js';
-// <if expr="enable_pdf_ink2">
-import type {ExtendedKeyEvent} from './constants.js';
-// </if>
-// <if expr="enable_pdf_ink2">
-import {AnnotationMode} from './constants.js';
-// </if>
 import {FittingType, FormFieldFocusType} from './constants.js';
-// <if expr="enable_pdf_save_to_drive">
-import {SaveToDriveBubbleRequestType, SaveToDriveState} from './constants.js';
-// </if> enable_pdf_save_to_drive
 import type {MessageData, VimbrowserHintLink} from './controller.js';
 import {PluginController} from './controller.js';
-// <if expr="enable_pdf_ink2">
-import {PluginControllerEventType} from './controller.js';
-// </if>
-// <if expr="enable_pdf_ink2">
-import {TextBoxState} from './elements/ink_text_box.js';
-// </if>
 import type {ChangePageAndXyDetail, ChangePageDetail, NavigateDetail} from './elements/viewer_bookmark.js';
-import {ChangePageOrigin} from './elements/viewer_bookmark.js';
 import type {ViewerErrorDialogElement} from './elements/viewer_error_dialog.js';
 import type {ViewerPasswordDialogElement} from './elements/viewer_password_dialog.js';
-// <if expr="enable_pdf_save_to_drive">
-import type {ViewerSaveToDriveBubbleElement} from './elements/viewer_save_to_drive_bubble.js';
-// </if> enable_pdf_save_to_drive
-// <if expr="enable_pdf_ink2">
-import type {Ink2ThumbnailData} from './elements/viewer_thumbnail_bar.js';
-//</if>
 import type {ViewerToolbarElement} from './elements/viewer_toolbar.js';
-// <if expr="enable_pdf_ink2">
-import {Ink2Manager} from './ink2_manager.js';
-//</if>
 import {LocalStorageProxyImpl} from './local_storage_proxy.js';
 import {convertDocumentDimensionsMessage, convertFormFocusChangeMessage, convertLoadProgressMessage, convertSendKeyEventMessage} from './message_converter.js';
-import {record, recordEnumeration, UserAction} from './metrics.js';
 import {NavigatorDelegateImpl, PdfNavigatorImpl, WindowOpenDisposition} from './navigator.js';
 import type {PdfNavigator} from './navigator.js';
 import {LoadState} from './pdf_scripting_api.js';
 import {getCss} from './pdf_viewer.css.js';
 import {getHtml} from './pdf_viewer.html.js';
 import {PdfViewerBaseElement} from './pdf_viewer_base.js';
-// <if expr="enable_pdf_save_to_drive">
-import {PdfViewerPrivateProxyImpl} from './pdf_viewer_private_proxy.js';
-// </if>
 import type {DocumentDimensionsMessageData} from './pdf_viewer_utils.js';
-// <if expr="enable_pdf_save_to_drive">
-import {getSaveToDriveManageStorageUrl, getSaveToDriveOpenInDriveUrl} from './pdf_viewer_utils.js';
-// </if> enable_pdf_save_to_drive
 import {hasCtrlModifier, hasCtrlModifierOnly, shouldIgnoreKeyEvents, verifyPdfHeader} from './pdf_viewer_utils.js';
-// <if expr="enable_pdf_save_to_drive">
-import {recordSaveToDriveBubbleActionMetrics, recordSaveToDriveBubbleRetryMetrics, recordSaveToDriveMetrics, recordShowSaveToDriveBubbleMetrics} from './save_to_drive_metrics.js';
-// </if> enable_pdf_save_to_drive
 // clang-format on
-
-// <if expr="enable_pdf_save_to_drive">
-const SaveToDriveErrorType = chrome.pdfViewerPrivate.SaveToDriveErrorType;
-const SaveToDriveStatus = chrome.pdfViewerPrivate.SaveToDriveStatus;
-type SaveToDriveProgress = chrome.pdfViewerPrivate.SaveToDriveProgress;
-type SaveToDriveStatus = chrome.pdfViewerPrivate.SaveToDriveStatus;
-// </if> enable_pdf_save_to_drive
-
-/**
- * Keep in sync with the values for enum PDFPostMessageDataType in
- * tools/metrics/histograms/metadata/pdf/enums.xml.
- * These values are persisted to logs. Entries should not be renumbered, removed
- * or reused.
- */
-enum PostMessageDataType {
-  GET_SELECTED_TEXT = 0,
-  SELECT_ALL = 2,
-}
 
 interface EmailMessageData {
   type: string;
@@ -177,73 +105,12 @@ const BACKGROUND_COLOR: number = 0xff282828;
 // LINT.ThenChange(//components/pdf/resources/pdf_embedder.html:PdfBackgroundColor, //components/pdf/common/pdf_util.cc:PdfBackgroundColor)
 // clang-format on
 
-// <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
-function isEditedSaveRequestType(requestType: SaveRequestType): boolean {
-  return requestType === SaveRequestType.ANNOTATION ||
-      requestType === SaveRequestType.EDITED;
-}
-// </if>
-
-// <if expr="enable_pdf_save_to_drive">
-function convertNoErrorStatusToSaveToDriveState(status: SaveToDriveStatus):
-    SaveToDriveState {
-  switch (status) {
-    case SaveToDriveStatus.INITIATED:
-    case SaveToDriveStatus.FETCH_OAUTH:
-    case SaveToDriveStatus.FETCH_PARENT_FOLDER:
-    case SaveToDriveStatus.UPLOAD_STARTED:
-    case SaveToDriveStatus.UPLOAD_IN_PROGRESS:
-      return SaveToDriveState.UPLOADING;
-    case SaveToDriveStatus.UPLOAD_COMPLETED:
-      return SaveToDriveState.SUCCESS;
-    default:
-      return SaveToDriveState.UNINITIALIZED;
-  }
-}
-
-function convertSaveToDriveProgressToSaveToDriveState(
-    progress: SaveToDriveProgress): SaveToDriveState {
-  switch (progress.errorType) {
-    case SaveToDriveErrorType.NO_ERROR:
-      return convertNoErrorStatusToSaveToDriveState(progress.status);
-    case SaveToDriveErrorType.UNKNOWN_ERROR:
-      return SaveToDriveState.UNKNOWN_ERROR;
-    case SaveToDriveErrorType.QUOTA_EXCEEDED:
-      return SaveToDriveState.STORAGE_FULL_ERROR;
-    case SaveToDriveErrorType.OFFLINE:
-      return SaveToDriveState.CONNECTION_ERROR;
-    case SaveToDriveErrorType.OAUTH_ERROR:
-      return SaveToDriveState.SESSION_TIMEOUT_ERROR;
-    case SaveToDriveErrorType.ACCOUNT_CHOOSER_CANCELED:
-      return SaveToDriveState.UNINITIALIZED;
-    case SaveToDriveErrorType.PARENT_FOLDER_SELECTION_FAILED:
-      return SaveToDriveState.UNKNOWN_ERROR;
-    default:
-      assertNotReached();
-  }
-}
-
-function saveToDriveStateIsFinalState(state: SaveToDriveState): boolean {
-  switch (state) {
-    case SaveToDriveState.SUCCESS:
-    case SaveToDriveState.CONNECTION_ERROR:
-    case SaveToDriveState.STORAGE_FULL_ERROR:
-    case SaveToDriveState.SESSION_TIMEOUT_ERROR:
-    case SaveToDriveState.UNKNOWN_ERROR:
-      return true;
-    default:
-      return false;
-  }
-}
-// </if> enable_pdf_save_to_drive
-
 export interface PdfViewerElement {
   $: {
     content: HTMLElement,
     scroller: HTMLElement,
     sizer: HTMLElement,
     toolbar: ViewerToolbarElement,
-    searchifyProgress: CrToastElement,
   };
 }
 
@@ -266,12 +133,8 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       showErrorDialog: {type: Boolean},
       strings: {type: Object},
 
-      // <if expr="enable_pdf_ink2">
-      annotationMode_: {type: String},
-      // </if>
       attachments_: {type: Array},
       bookmarks_: {type: Array},
-      canSerializeDocument_: {type: Boolean},
       clockwiseRotations_: {type: Number},
 
       /** The number of pages in the PDF document. */
@@ -282,12 +145,7 @@ export class PdfViewerElement extends PdfViewerBaseElement {
 
       embedded_: {type: Boolean},
       fileName_: {type: String},
-      hadPassword_: {type: Boolean},
       hasEdits_: {type: Boolean},
-
-      // <if expr="enable_pdf_ink2">
-      hasCommittedInk2Edits_: {type: Boolean},
-      // </if>
 
       formFieldFocus_: {type: String},
 
@@ -297,30 +155,12 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       /** The number of the page being viewed (1-based). */
       pageNo_: {type: Number},
 
-      // <if expr="enable_pdf_ink2">
-      pdfInk2Enabled_: {type: Boolean},
-      // </if>
-
-      // <if expr="enable_pdf_save_to_drive">
-      pdfSaveToDriveEnabled_: {type: Boolean},
-      saveToDriveProgress_: {type: Object},
-      saveToDriveState_: {type: String},
-      // </if>
-
       showPasswordDialog_: {type: Boolean},
       showPropertiesDialog_: {type: Boolean},
       sidenavCollapsed_: {type: Boolean},
 
-      // <if expr="enable_pdf_ink2">
-      textboxState_: {type: Number},
-      // </if>
-
       title_: {type: String},
       twoUpViewEnabled_: {type: Boolean},
-
-      // <if expr="enable_pdf_ink2">
-      useSidePanelForInk_: {type: Boolean},
-      // </if>
 
       viewportZoom_: {type: Number},
       zoomBounds_: {type: Object},
@@ -328,12 +168,8 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   }
 
   beepCount: number = 0;
-  // <if expr="enable_pdf_ink2">
-  protected accessor annotationMode_: AnnotationMode = AnnotationMode.OFF;
-  // </if>
   protected accessor attachments_: Attachment[] = [];
   protected accessor bookmarks_: Bookmark[] = [];
-  private accessor canSerializeDocument_: boolean = false;
   private caretBrowsingEnabled_: boolean = false;
   protected accessor clockwiseRotations_: number = 0;
   protected accessor docLength_: number = 0;
@@ -355,39 +191,12 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   };
   protected accessor embedded_: boolean = false;
   protected accessor fileName_: string = '';
-  private accessor hadPassword_: boolean = false;
   protected accessor hasEdits_: boolean = false;
-  // <if expr="enable_pdf_ink2">
-  protected accessor hasCommittedInk2Edits_: boolean = false;
-  // `hasSavedEdits_` is true if the PDF has been saved with edits. Additional
-  // changes or saves of the document will not update this property.
-  private hasSavedEdits_: boolean = false;
-  // </if>
-  // <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
-  // `hasUnsavedEdits_` is set whenever the user makes edits to the PDF that
-  // have not been saved. This is used to determine whether to enable the
-  // beforeunload dialog when the user navigates away with unsaved changes.
-  private hasUnsavedEdits_: boolean = false;
-  // </if>
   protected accessor formFieldFocus_: FormFieldFocusType =
       FormFieldFocusType.NONE;
   protected accessor loadProgress_: number = 0;
   private navigator_: PdfNavigator|null = null;
   protected accessor pageNo_: number = 0;
-  // <if expr="enable_pdf_ink2">
-  protected accessor pdfInk2Enabled_: boolean = false;
-  // </if>
-  // <if expr="enable_pdf_save_to_drive">
-  protected accessor pdfSaveToDriveEnabled_: boolean = false;
-  protected accessor saveToDriveProgress_: SaveToDriveProgress = {
-    status: SaveToDriveStatus.NOT_STARTED,
-    errorType: SaveToDriveErrorType.NO_ERROR,
-  };
-  protected accessor saveToDriveState_: SaveToDriveState =
-      SaveToDriveState.UNINITIALIZED;
-  private saveToDriveRequestType_: SaveRequestType = SaveRequestType.ORIGINAL;
-  // </if>
-  private pdfSearchifySaveEnabled_: boolean = false;
   private pluginController_: PluginController = PluginController.getInstance();
   private vimbrowserHintOverlay_: HTMLElement|null = null;
   private vimbrowserHintScrollTarget_: HTMLElement|null = null;
@@ -399,28 +208,15 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   private vimbrowserSmoothScrollDy_: number = 0;
   private vimbrowserSmoothScrollLastTimestamp_: number|null = null;
   private vimbrowserSmoothScrollSubpixelY_: number = 0;
-  // <if expr="enable_pdf_ink2">
-  private restoreAnnotationMode_: AnnotationMode = AnnotationMode.OFF;
-  // </if>
-  // <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
-  private showBeforeUnloadDialog_: boolean = false;
-  // </if>
   protected accessor showPasswordDialog_: boolean = false;
   protected accessor showPropertiesDialog_: boolean = false;
   protected accessor sidenavCollapsed_: boolean;
 
-  // <if expr="enable_pdf_ink2">
-  protected accessor textboxState_: TextBoxState = TextBoxState.INACTIVE;
-  // </if>
   protected accessor title_: string = '';
   protected toolbarEnabled_: boolean = false;
   protected accessor twoUpViewEnabled_: boolean = false;
-  // <if expr="enable_pdf_ink2">
-  private accessor useSidePanelForInk_: boolean = false;
-  // </if>
   protected accessor viewportZoom_: number = 1;
   protected accessor zoomBounds_: ZoomBounds = {min: 0, max: 0};
-  private hasSearchifyText_: boolean = false;
 
   constructor() {
     super();
@@ -432,62 +228,13 @@ export class PdfViewerElement extends PdfViewerBaseElement {
         10));
   }
 
-  // <if expr="enable_pdf_ink2">
-  override willUpdate(changedProperties: PropertyValues<this>) {
-    super.willUpdate(changedProperties);
-
-    const changedPrivateProperties =
-        changedProperties as Map<PropertyKey, unknown>;
-    if (changedPrivateProperties.has('pdfInk2Enabled_') &&
-        this.pdfInk2Enabled_) {
-      // Set the viewport when PdfInk2 is enabled, if this happens after init().
-      Ink2Manager.getInstance().setViewport(this.viewport);
-    }
-  }
-  // </if>
-
   override updated(changedProperties: PropertyValues<this>) {
     super.updated(changedProperties);
 
     if (changedProperties.has('showErrorDialog') && this.showErrorDialog) {
       this.onErrorDialog_();
     }
-    // <if expr="enable_pdf_save_to_drive">
-    const changedPrivateProperties =
-        changedProperties as Map<PropertyKey, unknown>;
-    if (changedPrivateProperties.has('saveToDriveState_')) {
-      this.onSaveToDriveStateChanged_(
-          changedPrivateProperties.get('saveToDriveState_') as
-          SaveToDriveState);
-    }
-    // </if>
   }
-
-  // <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
-  override connectedCallback() {
-    super.connectedCallback();
-    this.tracker.add(window, 'beforeunload', this.onBeforeUnload_.bind(this));
-    // <if expr="enable_pdf_ink2">
-    const mediaQuery = window.matchMedia('(min-width: 960px)');
-    this.useSidePanelForInk_ = mediaQuery.matches;
-    this.tracker.add(mediaQuery, 'change', () => {
-      this.useSidePanelForInk_ = mediaQuery.matches;
-      // If we are in DRAW or TEXT annotation mode, record opening the
-      // UI that's opened by making the window narrower/wider.
-      if (this.annotationMode_ !== AnnotationMode.OFF) {
-        record(
-            this.useSidePanelForInk_ ? UserAction.OPEN_INK2_SIDE_PANEL :
-                                       UserAction.OPEN_INK2_BOTTOM_TOOLBAR);
-      }
-    });
-    // </if> enable_pdf_ink2
-  }
-
-  override disconnectedCallback() {
-    this.tracker.removeAll();
-    super.disconnectedCallback();
-  }
-  // </if> enable_pdf_ink2 or enable_pdf_save_to_drive
 
   getBackgroundColor(): number {
     return BACKGROUND_COLOR;
@@ -522,14 +269,9 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     browserApi.events.updateViewport.addListener(
         this.handleMaybeUpdateViewport_.bind(this));
 
-    // <if expr="enable_pdf_save_to_drive">
-    PdfViewerPrivateProxyImpl.getInstance().onSaveToDriveProgress.addListener(
-        this.handleSaveToDriveProgress_.bind(this));
-    // </if>
-
     this.embedded_ = this.browserApi!.getStreamInfo().embedded;
 
-    if (this.pdfOopifEnabled && !this.embedded_) {
+    if (!this.embedded_) {
       // Give the full page PDF viewer focus so it can handle keyboard events
       // immediately.
       window.focus();
@@ -573,14 +315,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
           e.preventDefault();
         }
         return;
-      // <if expr="enable_pdf_ink2">
-      case 'Enter':
-        if ((e as ExtendedKeyEvent).fromPlugin &&
-            this.isInTextAnnotationMode_()) {
-          this.maybeCreateTextAnnotation_();
-        }
-        return;
-      // </if>
       default:
         break;
     }
@@ -616,110 +350,10 @@ export class PdfViewerElement extends PdfViewerBaseElement {
           this.rotateClockwise();
         }
         return;
-      // <if expr="enable_pdf_ink2">
-      case 'z':
-        // <if expr="is_macosx">
-        if (e.metaKey && !e.ctrlKey && !e.altKey) {
-          if (e.shiftKey) {
-            this.$.toolbar.redo();
-          } else {
-            this.$.toolbar.undo();
-          }
-        }
-        // </if>  is_macosx
-        // <if expr="not is_macosx">
-        if (hasCtrlModifierOnly(e)) {
-          this.$.toolbar.undo();
-        }
-        // </if>  not is_macosx
-        return;
-      // <if expr="not is_macosx">
-      case 'y':
-        if (hasCtrlModifierOnly(e)) {
-          this.$.toolbar.redo();
-        }
-        return;
-      // </if>  not is_macosx
-      // </if>  enable_pdf_ink2
       default:
         break;
     }
   }
-
-  // <if expr="enable_pdf_ink2">
-  private maybeCreateTextAnnotation_(location?: Point) {
-    const created =
-        Ink2Manager.getInstance().initializeTextAnnotation(location);
-    if (!created && this.textboxState_ !== TextBoxState.INACTIVE) {
-      const textbox = this.shadowRoot.querySelector('ink-text-box');
-      assert(textbox);
-      textbox.commitTextAnnotation();
-    }
-  }
-
-  private recordEnterExitAnnotationModeMetrics_(
-      newAnnotationMode: AnnotationMode) {
-    // Record exit metrics if annotation mode is being changed from one of
-    // the ink annotation modes.
-    switch (this.annotationMode_) {
-      case AnnotationMode.DRAW:
-        record(UserAction.EXIT_INK2_ANNOTATION_MODE);
-        break;
-      case AnnotationMode.TEXT:
-        record(UserAction.EXIT_INK2_TEXT_ANNOTATION_MODE);
-        break;
-      case AnnotationMode.OFF:
-        break;
-      default:
-        assertNotReached();
-    }
-    // Record enter metrics if annotation mode is being changed to one of
-    // the ink annotation modes.
-    switch (newAnnotationMode) {
-      case AnnotationMode.DRAW:
-        record(UserAction.ENTER_INK2_ANNOTATION_MODE);
-        break;
-      case AnnotationMode.TEXT:
-        record(UserAction.ENTER_INK2_TEXT_ANNOTATION_MODE);
-        break;
-      case AnnotationMode.OFF:
-        break;
-      default:
-        assertNotReached();
-    }
-  }
-  // </if>
-
-  // <if expr="enable_pdf_ink2">
-  // Handles the annotation mode being updated from the toolbar buttons.
-  protected async onAnnotationModeUpdated_(e: CustomEvent<AnnotationMode>) {
-    assert(this.pdfInk2Enabled_);
-
-    const newAnnotationMode = e.detail;
-    if (newAnnotationMode === this.annotationMode_) {
-      return;
-    }
-
-    if (this.annotationMode_ === AnnotationMode.OFF) {
-      record(
-          this.useSidePanelForInk_ ? UserAction.OPEN_INK2_SIDE_PANEL :
-                                     UserAction.OPEN_INK2_BOTTOM_TOOLBAR);
-    }
-    if (this.restoreAnnotationMode_ === AnnotationMode.OFF) {
-      this.recordEnterExitAnnotationModeMetrics_(newAnnotationMode);
-    }
-    this.pluginController_.setAnnotationMode(newAnnotationMode);
-    if (newAnnotationMode === AnnotationMode.DRAW &&
-        !Ink2Manager.getInstance().isInitializationStarted()) {
-      await Ink2Manager.getInstance().initializeBrush();
-    }
-    if (newAnnotationMode === AnnotationMode.TEXT &&
-        !Ink2Manager.getInstance().isTextInitializationComplete()) {
-      await Ink2Manager.getInstance().initializeTextAnnotations();
-    }
-    this.annotationMode_ = newAnnotationMode;
-  }
-  // </if> enable_pdf_ink2
 
   protected onDisplayAnnotationsChanged_(e: CustomEvent<boolean>) {
     assert(this.currentController);
@@ -727,14 +361,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   }
 
   private async enterPresentationMode_(): Promise<void> {
-    // <if expr="enable_pdf_ink2">
-    // Exit annotation mode if it was enabled.
-    if (this.pdfInk2Enabled_ && this.annotationMode_ !== AnnotationMode.OFF) {
-      this.restoreAnnotationMode_ = this.annotationMode_;
-      this.$.toolbar.setAnnotationMode(AnnotationMode.OFF);
-    }
-    assert(this.annotationMode_ === AnnotationMode.OFF);
-    // </if>
 
     const scroller = this.$.scroller;
 
@@ -770,15 +396,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     // Set zoom back to original zoom before presentation mode.
     this.viewport.restoreZoomState();
 
-    // <if expr="enable_pdf_ink2">
-    // Enter annotation mode again if it was enabled before entering
-    // Presentation mode.
-    if (this.restoreAnnotationMode_ !== AnnotationMode.OFF) {
-      this.$.toolbar.setAnnotationMode(this.restoreAnnotationMode_);
-      assert(this.annotationMode_ !== AnnotationMode.OFF);
-      this.restoreAnnotationMode_ = AnnotationMode.OFF;
-    }
-    // </if>
   }
 
   protected async onPresentClick_() {
@@ -809,25 +426,17 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     const twoUpViewEnabled = e.detail;
     assert(this.currentController);
     this.currentController.setTwoUpView(twoUpViewEnabled);
-    record(
-        twoUpViewEnabled ? UserAction.TWO_UP_VIEW_ENABLE :
-                           UserAction.TWO_UP_VIEW_DISABLE);
   }
 
   /**
    * Moves the viewport to a point in a page. Called back after a
    * 'transformPagePointReply' is returned from the plugin.
-   * @param origin Identifier for the caller for logging purposes.
    * @param page The index of the page to go to. zero-based.
    * @param message Message received from the plugin containing the x and y to
    *     navigate to in screen coordinates.
    */
-  private goToPageAndXy_(
-      origin: ChangePageOrigin, page: number, message: Point) {
+  private goToPageAndXy_(page: number, message: Point) {
     this.viewport.goToPageAndXy(page, message.x, message.y);
-    if (origin === ChangePageOrigin.BOOKMARK) {
-      record(UserAction.FOLLOW_BOOKMARK);
-    }
   }
 
   /** @return The bookmarks. Used for testing. */
@@ -904,19 +513,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
 
     assert(this.currentController);
     this.currentController.viewportChanged();
-    // <if expr="enable_pdf_ink2">
-    if (this.pdfInk2Enabled_) {
-      const hasScrollbars = this.viewport.documentHasScrollbars();
-      const scrollbarWidthStyle = `${this.viewport.scrollbarWidth}px`;
-      this.style.setProperty(
-          '--vertical-scrollbar-width',
-          hasScrollbars.vertical ? scrollbarWidthStyle : '0px');
-      this.style.setProperty(
-          '--horizontal-scrollbar-width',
-          hasScrollbars.horizontal ? scrollbarWidthStyle : '0px');
-      Ink2Manager.getInstance().viewportChanged();
-    }
-    // </if>
     this.scheduleVimbrowserHintOverlayUpdate_();
   }
 
@@ -1200,29 +796,12 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   override handleStrings(strings: LoadTimeDataRaw) {
     super.handleStrings(strings);
 
-    // <if expr="enable_pdf_ink2">
-    this.pdfInk2Enabled_ = loadTimeData.getBoolean('pdfInk2Enabled');
-    // </if>
-    // <if expr="enable_pdf_save_to_drive">
-    this.pdfSaveToDriveEnabled_ = loadTimeData.getBoolean('pdfSaveToDrive');
-    // </if>
-    this.pdfSearchifySaveEnabled_ =
-        loadTimeData.getBoolean('pdfSearchifySaveEnabled');
     const presetZoomFactors = this.viewport.presetZoomFactors;
     assert(presetZoomFactors.length > 0);
     this.zoomBounds_.min = Math.round(presetZoomFactors[0]! * 100);
     this.zoomBounds_.max =
         Math.round(presetZoomFactors[presetZoomFactors.length - 1]! * 100);
 
-    // <if expr="enable_pdf_ink2">
-    if (this.pdfInk2Enabled_) {
-      this.updateComplete.then(() => {
-        this.registerHelpBubble(
-            'PdfHelpBubbleHandlerFactory::kPdfInkSignaturesDrawElementId',
-            this.$.toolbar.shadowRoot.querySelector<HTMLElement>('#annotate')!);
-      });
-    }
-    // </if>
   }
 
   override handleScriptingMessage(message: MessageEvent<any>) {
@@ -1234,25 +813,17 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       return true;
     }
 
-    let messageType;
     switch (message.data.type.toString()) {
       case 'getSelectedText':
-        messageType = PostMessageDataType.GET_SELECTED_TEXT;
         this.pluginController_.getSelectedText().then(
             this.handleSelectedTextReply.bind(this));
-        break;
+        return true;
       case 'selectAll':
-        messageType = PostMessageDataType.SELECT_ALL;
         this.pluginController_.selectAll();
-        break;
+        return true;
       default:
         return false;
     }
-
-    recordEnumeration(
-        'PDF.PostMessageDataType', messageType,
-        Object.keys(PostMessageDataType).length);
-    return true;
   }
 
   handlePluginMessage(e: CustomEvent<MessageData>) {
@@ -1284,32 +855,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
             '&body=' + emailData.body;
         this.handleNavigate_(href, WindowOpenDisposition.CURRENT_TAB);
         return;
-      case 'executedEditCommand':
-        const editCommandData = data as unknown as {editCommand: string};
-        const editCommand = editCommandData.editCommand;
-        switch (editCommand) {
-          case 'Cut':
-            record(UserAction.CUT);
-            return;
-          case 'Copy':
-            record(UserAction.COPY);
-            if (this.hasSearchifyText_) {
-              record(UserAction.COPY_SEARCHIFIED);
-            }
-            return;
-          case 'Paste':
-            record(UserAction.PASTE);
-            return;
-          default:
-            assertNotReached(
-                'Unknown executedEditCommand data received: ' + editCommand);
-        }
-      // <if expr="enable_pdf_ink2">
-      case 'finishInkStroke':
-        const modifiedData = data as unknown as {modified: boolean};
-        this.handleFinishInkStroke_(modifiedData.modified);
-        return;
-      // </if>
       case 'formFocusChange':
         const focusedData = convertFormFocusChangeMessage(data);
         this.formFieldFocus_ = focusedData.focused;
@@ -1345,58 +890,11 @@ export class PdfViewerElement extends PdfViewerBaseElement {
         // Editing mode can only be entered once, and cannot be exited.
         this.hasEdits_ = true;
         return;
-      case 'setHasSearchifyText':
-        this.hasSearchifyText_ = true;
-        return;
-      case 'showSearchifyInProgress':
-        if ((data as unknown as {
-              show: boolean,
-            }).show) {
-          this.$.searchifyProgress.show();
-        } else {
-          this.$.searchifyProgress.hide();
-        }
-        return;
-      // <if expr="enable_pdf_ink2">
-      case 'startInkStroke':
-        this.handleStartInkStroke_();
-        return;
-      // </if>
-      case 'startedFindInPage':
-        record(UserAction.FIND_IN_PAGE);
-        if (this.hasSearchifyText_) {
-          record(UserAction.FIND_IN_PAGE_SEARCHIFIED);
-        }
-        return;
       case 'touchSelectionOccurred':
         this.sendScriptingMessage({
           type: 'touchSelectionOccurred',
         });
         return;
-        // <if expr="enable_pdf_ink2">
-      case 'updateInk2Thumbnail':
-        const thumbnailData = data as unknown as Ink2ThumbnailData;
-        this.pluginController_.getEventTarget().dispatchEvent(
-            new CustomEvent<Ink2ThumbnailData>(
-                PluginControllerEventType.UPDATE_INK_THUMBNAIL,
-                {detail: thumbnailData}));
-        return;
-      case 'sendClickEvent':
-        // Ignore click events outside of text annotation mode.
-        if (this.annotationMode_ !== AnnotationMode.TEXT) {
-          return;
-        }
-        const location = data as unknown as Point;
-        // Clicks on a scrollbar should allow the plugin to take focus.
-        if (this.viewport.isPointOnScrollbar(location)) {
-          const textbox = this.shadowRoot.querySelector('ink-text-box');
-          assert(textbox);
-          textbox.blur();
-        } else {
-          this.maybeCreateTextAnnotation_(data as unknown as Point);
-        }
-        return;
-        // </if>
       default:
         assertNotReached('Unknown message type received: ' + data.type);
     }
@@ -1451,56 +949,12 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     this.navigator_!.navigate(url, disposition);
   }
 
-
-  // <if expr="enable_pdf_save_to_drive">
-  private handleSaveToDriveProgress_(
-      streamUrl: string, progress: SaveToDriveProgress) {
-    if (streamUrl !== this.browserApi!.getStreamInfo().streamUrl) {
-      return;
-    }
-    this.saveToDriveProgress_ = progress;
-    this.saveToDriveState_ =
-        convertSaveToDriveProgressToSaveToDriveState(progress);
-  }
-  // </if>
-
   /** Handles updating viewport params based on the `newUrl` provided. */
   private handleMaybeUpdateViewport_(newUrl: string) {
     assert(this.paramsParser);
     this.paramsParser.getViewportFromUrlParams(newUrl).then(
         params => this.handleUrlParams(params));
     this.maybeRenderTextDirectiveHighlights_(newUrl);
-  }
-
-  // <if expr="enable_pdf_ink2">
-  /** Handles the start of a new ink stroke in annotation mode. */
-  private handleStartInkStroke_() {
-    this.pluginController_.getEventTarget().dispatchEvent(
-        new CustomEvent(PluginControllerEventType.START_INK_STROKE));
-  }
-
-  /** Handles a new ink stroke in annotation mode. */
-  private handleFinishInkStroke_(modified: boolean) {
-    if (modified) {
-      this.hasCommittedInk2Edits_ = true;
-      this.hasUnsavedEdits_ = true;
-      this.setShowBeforeUnloadDialog_(true);
-    }
-    this.pluginController_.getEventTarget().dispatchEvent(new CustomEvent(
-        PluginControllerEventType.FINISH_INK_STROKE, {detail: modified}));
-  }
-  // </if>
-
-  /**
-   * Returns whether the PDF has entered editing mode or has committed ink2
-   * edits.
-   */
-  private hasCommittedEdits_(): boolean {
-    let hasEdits = this.hasEdits_;
-    // <if expr="enable_pdf_ink2">
-    hasEdits ||= this.hasCommittedInk2Edits_;
-    // </if>
-    return hasEdits;
   }
 
   /** Sets the document attachment data. */
@@ -1523,13 +977,12 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     // the current document is the child of a top-level document, hence using a
     // private API to set the tab title.
     // NOTE: Title should only be set for full-page PDFs.
-    if (this.pdfOopifEnabled && !this.embedded_) {
+    if (!this.embedded_) {
       this.browserApi!.setTitle(this.title_);
     } else {
       document.title = this.title_;
     }
 
-    this.canSerializeDocument_ = this.documentMetadata_.canSerializeDocument;
   }
 
   /**
@@ -1573,171 +1026,13 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   }
 
   private onSave_() {
-    let shouldSaveWithAnnotation = false;
-    // <if expr="enable_pdf_ink2">
-    if (this.pdfInk2Enabled_) {
-      shouldSaveWithAnnotation = this.hasCommittedInk2Edits_ ||
-          this.textboxState_ === TextBoxState.EDITED;
-    }
-    // </if>
-
-    let saveMode;
-    if (shouldSaveWithAnnotation) {
-      saveMode = SaveRequestType.ANNOTATION;
-    } else if (this.hasEdits_) {
-      saveMode = SaveRequestType.EDITED;
-    } else if (this.hasSearchifyText_ && this.pdfSearchifySaveEnabled_) {
-      saveMode = SaveRequestType.SEARCHIFIED;
-    } else {
-      saveMode = SaveRequestType.ORIGINAL;
-    }
-
-    this.save_(saveMode);
+    this.save_(
+        this.hasEdits_ ? SaveRequestType.EDITED : SaveRequestType.ORIGINAL);
   }
 
   protected onToolbarSave_(e: CustomEvent<SaveRequestType>) {
     this.save_(e.detail);
   }
-
-  // <if expr="enable_pdf_save_to_drive">
-  getStreamUrlForTesting(): string {
-    return this.browserApi!.getStreamInfo().streamUrl;
-  }
-
-  setOnSaveToDriveProgressListenerForTesting() {
-    PdfViewerPrivateProxyImpl.getInstance().onSaveToDriveProgress.addListener(
-        this.handleSaveToDriveProgress_.bind(this));
-  }
-
-  setPdfNavigatorForTesting(navigator: PdfNavigator) {
-    this.navigator_ = navigator;
-  }
-
-  // Calculates the save to Drive progress in percentage. Returns 0 if the PDF
-  // is not uploading to Drive.
-  protected getSaveToDriveProgress_(): number {
-    if (!this.isSaveToDriveUploading_()) {
-      return 0;
-    }
-    const fileSizeBytes = this.saveToDriveProgress_.fileSizeBytes ?? 0;
-    if (fileSizeBytes === 0) {
-      return 0;
-    }
-    const uploadedBytes = this.saveToDriveProgress_.uploadedBytes ?? 0;
-    return Math.round((uploadedBytes / fileSizeBytes) * 100);
-  }
-
-  protected isSaveToDriveUploading_(): boolean {
-    return this.saveToDriveState_ === SaveToDriveState.UPLOADING;
-  }
-
-  protected onSaveToDrive_(e: CustomEvent<SaveRequestType>) {
-    if (this.saveToDriveState_ === SaveToDriveState.UNINITIALIZED) {
-      PdfViewerPrivateProxyImpl.getInstance().saveToDrive(e.detail);
-      this.saveToDriveRequestType_ = e.detail;
-      let pdfInk2Enabled = false;
-      // <if expr="enable_pdf_ink2">
-      pdfInk2Enabled = this.pdfInk2Enabled_;
-      // </if>
-      recordSaveToDriveMetrics(
-          e.detail, this.hasCommittedEdits_(), pdfInk2Enabled);
-      return;
-    }
-    this.getSaveToDriveBubble_().showAt(
-        this.$.toolbar.getSaveToDriveBubbleAnchor());
-    recordShowSaveToDriveBubbleMetrics(this.saveToDriveState_);
-  }
-
-  protected onSaveToDriveBubbleAction_(
-      e: CustomEvent<SaveToDriveBubbleRequestType>) {
-    recordSaveToDriveBubbleActionMetrics(e.detail);
-    switch (e.detail) {
-      case SaveToDriveBubbleRequestType.CANCEL_UPLOAD:
-        PdfViewerPrivateProxyImpl.getInstance().saveToDrive(
-            /*saveRequestType=undefined*/);
-        this.saveToDriveState_ = SaveToDriveState.UNINITIALIZED;
-        break;
-      case SaveToDriveBubbleRequestType.MANAGE_STORAGE:
-        assert(this.saveToDriveProgress_.accountEmail);
-        this.handleNavigate_(
-            getSaveToDriveManageStorageUrl(
-                this.saveToDriveProgress_.accountEmail,
-                this.saveToDriveProgress_.accountIsManaged ?? false),
-            WindowOpenDisposition.NEW_FOREGROUND_TAB);
-        this.saveToDriveState_ = SaveToDriveState.UNINITIALIZED;
-        break;
-      case SaveToDriveBubbleRequestType.OPEN_IN_DRIVE:
-        assert(this.saveToDriveProgress_.accountEmail);
-        assert(this.saveToDriveProgress_.driveItemId);
-        this.handleNavigate_(
-            getSaveToDriveOpenInDriveUrl(
-                this.saveToDriveProgress_.accountEmail,
-                this.saveToDriveProgress_.driveItemId),
-            WindowOpenDisposition.NEW_FOREGROUND_TAB);
-        this.saveToDriveState_ = SaveToDriveState.UNINITIALIZED;
-        break;
-      case SaveToDriveBubbleRequestType.RETRY:
-        PdfViewerPrivateProxyImpl.getInstance().saveToDrive(
-            this.saveToDriveRequestType_);
-        recordSaveToDriveBubbleRetryMetrics(
-            this.saveToDriveRequestType_, this.hasCommittedEdits_());
-        break;
-      case SaveToDriveBubbleRequestType.DIALOG_CLOSED:
-        if (saveToDriveStateIsFinalState(this.saveToDriveState_)) {
-          this.saveToDriveState_ = SaveToDriveState.UNINITIALIZED;
-        }
-        break;
-      default:
-        console.warn(
-            'Saving to Drive bubble action is not implemented yet.', e.detail);
-        break;
-    }
-  }
-
-  private getSaveToDriveBubble_(): ViewerSaveToDriveBubbleElement {
-    const bubble =
-        this.shadowRoot.querySelector<ViewerSaveToDriveBubbleElement>(
-            'viewer-save-to-drive-bubble');
-    assert(bubble);
-    return bubble;
-  }
-
-  private onSaveToDriveStateChanged_(oldState: SaveToDriveState) {
-    const newState = this.saveToDriveState_;
-    if (saveToDriveStateIsFinalState(newState)) {
-      if (newState === SaveToDriveState.SUCCESS) {
-        this.onSaveSuccessful_(this.saveToDriveRequestType_);
-      } else if (oldState === SaveToDriveState.UPLOADING) {
-        // TODO(crbug.com/450600664): Fix an edge case where beforeunload dialog
-        // is still blocking if an EDITED upload is cancelled after a successful
-        // EDITED disk save.
-        // <if expr="enable_pdf_ink2">
-        this.onSaveFailedOrCancelled_(this.saveToDriveRequestType_);
-        // </if>
-      }
-      this.getSaveToDriveBubble_().showAt(
-          this.$.toolbar.getSaveToDriveBubbleAnchor(),
-          /*autoDismiss=*/ true);
-      return;
-    }
-
-    if (newState === SaveToDriveState.UPLOADING) {
-      // Block unloading the window if upload is in progress.
-      this.setShowBeforeUnloadDialog_(true);
-      if (isEditedSaveRequestType(this.saveToDriveRequestType_)) {
-        this.hasUnsavedEdits_ = false;
-      }
-      return;
-    }
-
-    assert(
-        newState === SaveToDriveState.UNINITIALIZED,
-        `Unexpected state: ${newState}`);
-    if (oldState !== SaveToDriveState.UPLOADING) {
-      this.setShowBeforeUnloadDialog_(this.hasUnsavedEdits_);
-    }
-  }
-  // </if> enable_pdf_save_to_drive
 
   protected onRotateLeft_() {
     this.rotateCounterclockwise();
@@ -1745,18 +1040,11 @@ export class PdfViewerElement extends PdfViewerBaseElement {
 
   protected onChangePage_(e: CustomEvent<ChangePageDetail>) {
     this.viewport.goToPage(e.detail.page);
-    if (e.detail.origin === ChangePageOrigin.BOOKMARK) {
-      record(UserAction.FOLLOW_BOOKMARK);
-    } else if (e.detail.origin === ChangePageOrigin.PAGE_SELECTOR) {
-      record(UserAction.PAGE_SELECTOR_NAVIGATE);
-    } else if (e.detail.origin === ChangePageOrigin.THUMBNAIL) {
-      record(UserAction.THUMBNAIL_NAVIGATE);
-    }
   }
 
   protected onChangePageAndXy_(e: CustomEvent<ChangePageAndXyDetail>) {
     const point = this.viewport.convertPageToScreen(e.detail.page, e.detail);
-    this.goToPageAndXy_(e.detail.origin, e.detail.page, point);
+    this.goToPageAndXy_(e.detail.page, point);
   }
 
   protected onNavigate_(e: CustomEvent<NavigateDetail>) {
@@ -1783,19 +1071,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
         LOCAL_STORAGE_SIDENAV_COLLAPSED_KEY,
         this.sidenavCollapsed_ ? '1' : '0');
   }
-
-  // <if expr="enable_pdf_ink2">
-  protected onStrokesUpdated_(e: CustomEvent<number>) {
-    this.hasCommittedInk2Edits_ = e.detail > 0;
-    this.hasUnsavedEdits_ = this.hasCommittedInk2Edits_;
-
-    // If the user already saved, always show the beforeunload dialog if the
-    // strokes have updated. If the user hasn't saved, only show the
-    // beforeunload dialog if there's edits.
-    this.setShowBeforeUnloadDialog_(
-        this.hasSavedEdits_ || this.shouldShowBeforeUnloadDialog_());
-  }
-  // </if>
 
   /**
    * Sends a message to the PDF plugin to highlight the provided text
@@ -1858,7 +1133,6 @@ export class PdfViewerElement extends PdfViewerBaseElement {
    * Saves the current PDF document to disk.
    */
   private async save_(requestType: SaveRequestType) {
-    this.recordSaveMetrics_(requestType);
     assert(this.currentController);
     if (requestType === SaveRequestType.ORIGINAL) {
       try {
@@ -1870,207 +1144,21 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       }
     }
 
-    // <if expr="enable_pdf_ink2">
-    // If there is an open textbox, call commitTextAnnotation(). This will fire
-    // a message to the plugin with the annotation, if it has been edited.
-    if (this.textboxState_ !== TextBoxState.INACTIVE) {
-      const textbox = this.shadowRoot.querySelector('ink-text-box');
-      assert(textbox);
-      textbox.commitTextAnnotation();
-    }
-
-    // `this.hasUnsavedEdits_` will be set back to true if save is disrupted for
-    // SaveRequestType.ANNOTATION or SaveRequestType.EDITED.
-    if (isEditedSaveRequestType(requestType)) {
-      this.hasUnsavedEdits_ = false;
-    }
-    // </if>
-
     const result = await this.currentController.save(requestType);
     if (result === null) {
       // The content controller handled the save internally.
       return;
     }
 
-    // <if expr="enable_pdf_ink2">
-    if (result.bypassSaveFileForTesting) {
-      // Only set by the mock plugin.
-      this.onSaveSuccessful_(requestType);
-      return;
-    }
-    // </if>
-
     this.downloadPdf_(
         new Blob([result.dataToSave], {type: 'application/pdf'}),
         result.fileName);
-  }
-
-  // <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
-  /**
-   * Performs required tasks after a successful save.
-   */
-  // <if expr="enable_pdf_ink2">
-  private onSaveSuccessful_(requestType: SaveRequestType) {
-  // </if>
-  // <if expr="not enable_pdf_ink2">
-  private onSaveSuccessful_(_requestType: SaveRequestType) {
-  // </if>
-    this.setShowBeforeUnloadDialog_(this.shouldShowBeforeUnloadDialog_());
-    // <if expr="enable_pdf_ink2">
-    this.hasSavedEdits_ =
-        this.hasSavedEdits_ || requestType === SaveRequestType.EDITED;
-    // </if> enable_pdf_ink2
-  }
-
-  /**
-   * Returns whether the beforeunload dialog should be shown.
-   */
-  private shouldShowBeforeUnloadDialog_(): boolean {
-    let showBeforeUnloadDialog = this.hasUnsavedEdits_;
-    // <if expr="enable_pdf_save_to_drive">
-    // If Save to Drive is uploading, block closing the window.
-    showBeforeUnloadDialog =
-        showBeforeUnloadDialog || this.isSaveToDriveUploading_();
-    // </if> enable_pdf_save_to_drive
-    return showBeforeUnloadDialog;
-  }
-  // </if> enable_pdf_ink2 or enable_pdf_save_to_drive
-
-  /**
-   * Records metrics for saving PDFs.
-   */
-  private recordSaveMetrics_(requestType: SaveRequestType) {
-    record(UserAction.SAVE);
-    switch (requestType) {
-      case SaveRequestType.ANNOTATION:
-        record(UserAction.SAVE_WITH_ANNOTATION);
-        // <if expr="enable_pdf_ink2">
-        if (this.pdfInk2Enabled_) {
-          record(UserAction.SAVE_WITH_INK2_ANNOTATION);
-        }
-        // </if>
-        break;
-      case SaveRequestType.ORIGINAL:
-        record(
-            this.hasCommittedEdits_() ? UserAction.SAVE_ORIGINAL :
-                                        UserAction.SAVE_ORIGINAL_ONLY);
-        break;
-      case SaveRequestType.EDITED:
-        record(UserAction.SAVE_EDITED);
-        break;
-      case SaveRequestType.SEARCHIFIED:
-        // TODO(crbug.com/382610226): Update metric after the code is updated to
-        // give users the option to save searchified or original PDF, and add
-        // test.
-        record(UserAction.SAVE_SEARCHIFIED);
-        break;
-      default:
-        assertNotReachedCase(requestType);
-    }
-  }
-
-  /**
-   * Updates the toolbar's annotation available flag depending on current
-   * conditions.
-   * @return Whether annotations are available.
-   */
-  protected annotationAvailable_(): boolean {
-    return this.canSerializeDocument_ && !this.hadPassword_;
   }
 
   /** @return Whether the PDF contents are rotated. */
   protected isRotated_(): boolean {
     return this.clockwiseRotations_ !== 0;
   }
-
-  // <if expr="enable_pdf_ink2">
-  protected isTextboxActive_(): boolean {
-    return this.textboxState_ !== TextBoxState.INACTIVE;
-  }
-
-  protected isInTextAnnotationMode_(): boolean {
-    return this.annotationMode_ === AnnotationMode.TEXT;
-  }
-
-  /**
-   * @return Whether the Ink bottom toolbar should be shown. It should never be
-   *     shown if the Ink side panel is shown.
-   */
-  protected shouldShowInkBottomToolbar_(): boolean {
-    return this.inInk2AnnotationMode_() && !this.useSidePanelForInk_;
-  }
-
-  /**
-   * @return Whether the Ink side panel should be shown. It should never be
-   *     shown if the Ink bottom toolbar is shown. It should be shown if the
-   *     window width is at least a certain width.
-   */
-  protected shouldShowInkSidePanel_(): boolean {
-    return this.inInk2AnnotationMode_() && this.useSidePanelForInk_;
-  }
-
-  protected hasInk2AnnotationEdits_(): boolean {
-    return this.textboxState_ === TextBoxState.EDITED ||
-        this.hasCommittedInk2Edits_;
-  }
-
-  /**
-   * Performs required tasks after a failed or cancelled save.
-   */
-  private onSaveFailedOrCancelled_(requestType: SaveRequestType) {
-    // Restore the original value of `hasUnsavedEdits_` and block closing the
-    // window if there are unsaved edits.
-    if (isEditedSaveRequestType(requestType)) {
-      this.hasUnsavedEdits_ = true;
-    }
-    this.setShowBeforeUnloadDialog_(this.shouldShowBeforeUnloadDialog_());
-  }
-
-  protected onTextBoxStateChanged_(e: CustomEvent<TextBoxState>) {
-    this.textboxState_ = e.detail;
-    if (e.detail === TextBoxState.EDITED) {
-      this.setShowBeforeUnloadDialog_(true);
-    }
-  }
-
-  /**
-   * @returns Whether the PDF viewer has Ink2 enabled and is in annotation mode.
-   */
-  private inInk2AnnotationMode_(): boolean {
-    return this.pdfInk2Enabled_ && this.annotationMode_ !== AnnotationMode.OFF;
-  }
-  // </if>
-
-  // <if expr="enable_pdf_ink2 or enable_pdf_save_to_drive">
-  /**
-   * Handles the `BeforeUnloadEvent` event.
-   * @param event The `BeforeUnloadEvent` object representing the event.
-   */
-  private onBeforeUnload_(event: BeforeUnloadEvent) {
-    // When a user tries to leave PDF with unsaved changes or when Save to Drive
-    // is in progress, show the 'Leave site' dialog. OOPIF PDF only, since
-    // MimeHandler handles the beforeunload event instead.
-    if (this.pdfOopifEnabled && this.showBeforeUnloadDialog_) {
-      BeforeUnloadProxyImpl.getInstance().preventDefault(event);
-    }
-  }
-
-  /**
-   * Sets whether to show the beforeunload dialog when navigating away from pdf.
-   * @param showDialog A boolean indicating whether to show the beforeunload
-   * dialog.
-   */
-  private setShowBeforeUnloadDialog_(showDialog: boolean) {
-    if (this.showBeforeUnloadDialog_ === showDialog) {
-      return;
-    }
-
-    this.showBeforeUnloadDialog_ = showDialog;
-    if (!this.pdfOopifEnabled) {
-      chrome.mimeHandlerPrivate.setShowBeforeUnloadDialog(showDialog);
-    }
-  }
-  // </if>
 }
 
 declare global {

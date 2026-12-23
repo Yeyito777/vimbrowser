@@ -1,7 +1,4 @@
 <!-- #html_wrapper_imports_start
-<if expr="enable_pdf_ink2">
-import {AnnotationMode} from '../constants.js';
-</if>
 #html_wrapper_imports_end -->
 
 <div id="toolbar">
@@ -49,61 +46,10 @@ import {AnnotationMode} from '../constants.js';
         aria-label="$i18n{tooltipRotateCCW}" title="$i18n{tooltipRotateCCW}"
         @click="${this.onRotateClick_}">
     </cr-icon-button>
-<if expr="enable_pdf_ink2">
-    ${this.showInk2Buttons_() ? html`
-      <span id="annotate-controls">
-        <span class="vertical-separator"></span>
-        ${this.pdfTextAnnotationsEnabled_ ? html`
-          <cr-icon-button id="text-annotate" iron-icon="pdf-ink:text-annotate"
-              class="annotate-button ${this.getActive_(AnnotationMode.TEXT)}"
-              @click="${this.onTextAnnotationClick_}"
-              ?disabled="${!this.annotationAvailable}"
-              aria-pressed="${this.getAriaPressed_(AnnotationMode.TEXT)}"
-              aria-label="$i18n{ink2TextAnnotation}"
-              title="$i18n{ink2TextAnnotation}">
-          </cr-icon-button>
-        ` : ''}
-        <cr-icon-button id="annotate" iron-icon="pdf-ink:annotate"
-            class="annotate-button ${this.getActive_(AnnotationMode.DRAW)}"
-            @click="${this.onAnnotationClick_}"
-            ?disabled="${!this.annotationAvailable}"
-            aria-pressed="${this.getAriaPressed_(AnnotationMode.DRAW)}"
-            aria-label="$i18n{ink2Draw}"
-            title="$i18n{ink2Draw}"></cr-icon-button>
-        <span class="vertical-separator"></span>
-        <cr-icon-button id="undo" ?disabled="${!this.computeEnableUndo_()}"
-            iron-icon="pdf:undo"
-            @click="${this.onUndoClick_}"
-            aria-label="$i18n{annotationUndo}"
-            title="$i18n{annotationUndo}"></cr-icon-button>
-        <cr-icon-button id="redo" ?disabled="${!this.computeEnableRedo_()}"
-            iron-icon="pdf:redo"
-            @click="${this.onRedoClick_}"
-            aria-label="$i18n{annotationRedo}"
-            title="$i18n{annotationRedo}"></cr-icon-button>
-      </span>` : ''}
-</if>
   </div>
   <div id="end">
-<if expr="enable_pdf_save_to_drive">
-    ${this.pdfSaveToDriveEnabled ? html`
-    <viewer-save-to-drive-controls id="save-to-drive"
-        .hasEdits="${this.hasEdits}"
-        .hasEnteredAnnotationMode="${this.hasEnteredAnnotationMode}"
-<if expr="enable_pdf_ink2">
-        .hasInk2Edits="${this.hasInk2Edits}"
-</if>
-        .isFormFieldFocused="${this.isFormFieldFocused_()}"
-        .progress="${this.saveToDriveProgress}"
-        .state="${this.saveToDriveState}">
-    </viewer-save-to-drive-controls>` : ''}
-</if>
     <viewer-download-controls id="downloads"
         .hasEdits="${this.hasEdits}"
-        .hasEnteredAnnotationMode="${this.hasEnteredAnnotationMode}"
-<if expr="enable_pdf_ink2">
-        .hasInk2Edits="${this.hasInk2Edits}"
-</if>
         .isFormFieldFocused="${this.isFormFieldFocused_()}">
     </viewer-download-controls>
     <cr-icon-button id="more" iron-icon="pdf:more"

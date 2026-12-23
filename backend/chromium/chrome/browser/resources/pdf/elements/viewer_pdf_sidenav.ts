@@ -15,7 +15,6 @@ import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 
 import type {Bookmark} from '../bookmark_type.js';
 import type {Attachment} from '../constants.js';
-import {record, UserAction} from '../metrics.js';
 
 import {getCss} from './viewer_pdf_sidenav.css.js';
 import {getHtml} from './viewer_pdf_sidenav.html.js';
@@ -133,17 +132,14 @@ export class ViewerPdfSidenavElement extends CrLitElement {
     const tabIdNumber = Number.parseInt(tabId, 10) as TabId;
     switch (tabIdNumber) {
       case TabId.THUMBNAIL:
-        record(UserAction.SELECT_SIDENAV_THUMBNAILS);
         this.selectedTab_ = 0;
         break;
 
       case TabId.OUTLINE:
-        record(UserAction.SELECT_SIDENAV_OUTLINE);
         this.selectedTab_ = 1;
         break;
 
       case TabId.ATTACHMENT:
-        record(UserAction.SELECT_SIDENAV_ATTACHMENT);
         this.selectedTab_ = this.tabs_.length - 1;
         break;
 

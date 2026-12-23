@@ -24,22 +24,13 @@ export const ViewerSaveControlsMixin = <T extends Constructor<CrLitElement>>(
     static get properties() {
       return {
         hasEdits: {type: Boolean},
-        hasEnteredAnnotationMode: {type: Boolean},
-        // <if expr="enable_pdf_ink2">
-        hasInk2Edits: {type: Boolean},
-        // </if>
         isFormFieldFocused: {type: Boolean},
       };
     }
 
     accessor hasEdits: boolean = false;
-    accessor hasEnteredAnnotationMode: boolean = false;
-    // <if expr="enable_pdf_ink2">
-    accessor hasInk2Edits: boolean = false;
-    // </if>
     accessor isFormFieldFocused: boolean = false;
     private waitForFormFocusChange_: PromiseResolver<boolean>|null = null;
-
 
     override updated(changedProperties: PropertyValues<this>) {
       super.updated(changedProperties);
@@ -54,11 +45,10 @@ export const ViewerSaveControlsMixin = <T extends Constructor<CrLitElement>>(
     }
 
     /**
-     * @return Promise that resolves with true if the PDF has edits and/or
-     *     annotations, and false otherwise.
+     * @return Promise that resolves to whether the PDF has edits.
      */
     private waitForEdits_(): Promise<boolean> {
-      if (this.hasEditsToSave_()) {
+      if (this.hasEdits) {
         return Promise.resolve(true);
       }
       if (!this.isFormFieldFocused) {
@@ -105,17 +95,7 @@ export const ViewerSaveControlsMixin = <T extends Constructor<CrLitElement>>(
     onSaveEditedClick() {
       this.getMenu().close();
 
-      // <if expr="enable_pdf_ink2">
-      // Only save as annotation when there are edits.
-      if (this.hasInk2Edits) {
-        this.dispatchSaveEvent_(SaveRequestType.ANNOTATION);
-        return;
-      }
-      // </if>
-
-      this.dispatchSaveEvent_(
-          this.hasEnteredAnnotationMode ? SaveRequestType.ANNOTATION :
-                                          SaveRequestType.EDITED);
+      this.dispatchSaveEvent_(SaveRequestType.EDITED);
     }
 
     onSaveOriginalClick() {
@@ -135,16 +115,6 @@ export const ViewerSaveControlsMixin = <T extends Constructor<CrLitElement>>(
       this.fire(this.getSaveEventType(), type);
     }
 
-    private hasEditsToSave_(): boolean {
-      // <if expr="enable_pdf_ink2">
-      return this.hasEnteredAnnotationMode || this.hasEdits ||
-          this.hasInk2Edits;
-      // </if>
-      // <if expr="not enable_pdf_ink2">
-      return this.hasEnteredAnnotationMode || this.hasEdits;
-      // </if>
-    }
-
     private showSaveMenu_() {
       this.getMenu().showAt(this.getSaveButton(), {
         anchorAlignmentX: AnchorAlignment.CENTER,
@@ -158,7 +128,7 @@ export const ViewerSaveControlsMixin = <T extends Constructor<CrLitElement>>(
      * @return The value for the aria-haspopup attribute for the button.
      */
     getAriaHasPopup(): string {
-      return this.hasEditsToSave_() ? 'menu' : 'false';
+      return this.hasEdits ? 'menu' : 'false';
     }
   }
   return ViewerSaveControlsMixin;
@@ -166,7 +136,6 @@ export const ViewerSaveControlsMixin = <T extends Constructor<CrLitElement>>(
 
 export interface ViewerSaveControlsMixinInterface {
   hasEdits: boolean;
-  hasEnteredAnnotationMode: boolean;
   isFormFieldFocused: boolean;
   getAriaHasPopup(): string;
   getMenu(): CrActionMenuElement;

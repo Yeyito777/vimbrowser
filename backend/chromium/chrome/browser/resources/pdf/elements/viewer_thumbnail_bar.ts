@@ -17,17 +17,6 @@ import type {ViewerThumbnailElement} from './viewer_thumbnail.js';
 import {getCss} from './viewer_thumbnail_bar.css.js';
 import {getHtml} from './viewer_thumbnail_bar.html.js';
 
-// <if expr="enable_pdf_ink2">
-export interface Ink2ThumbnailData {
-  type: string;
-  pageNumber: number;
-  isInk: boolean;
-  imageData: ArrayBuffer;
-  width: number;
-  height: number;
-}
-// </if>
-
 export interface ViewerThumbnailBarElement {
   $: {
     thumbnails: HTMLElement,
@@ -80,12 +69,6 @@ export class ViewerThumbnailBarElement extends CrLitElement {
         PluginControllerEventType.IS_ACTIVE_CHANGED,
         (e: CustomEvent<boolean>) => this.isPluginActive_ = e.detail);
 
-    // <if expr="enable_pdf_ink2">
-    this.tracker_.add(
-        this.pluginController_.getEventTarget(),
-        PluginControllerEventType.UPDATE_INK_THUMBNAIL,
-        this.handleUpdateInkThumbnail_.bind(this));
-    // </if>
   }
 
   override firstUpdated() {
@@ -242,21 +225,6 @@ export class ViewerThumbnailBarElement extends CrLitElement {
     }
   }
 
-  // <if expr="enable_pdf_ink2">
-  private handleUpdateInkThumbnail_(e: CustomEvent<Ink2ThumbnailData>) {
-    const data = e.detail;
-    const thumbnail = this.getThumbnailForPage(data.pageNumber);
-    if (thumbnail && thumbnail.isPainted()) {
-      const array = new Uint8ClampedArray(data.imageData);
-      const imageData = new ImageData(array, data.width);
-      if (data.isInk) {
-        thumbnail.ink2Image = imageData;
-      } else {
-        thumbnail.image = imageData;
-      }
-    }
-  }
-  // </if>
 }
 
 declare global {

@@ -19,23 +19,13 @@
 class GURL;
 
 namespace content {
-class BrowserContext;
 class RenderFrameHost;
 }
 
 namespace pdf_extension_util {
 
-// Return the extensions manifest for PDF. The manifest is loaded from
-// browser_resources.grd and certain fields are replaced based on what chrome
-// flags are enabled.
-std::string GetManifest();
-
 // Gets all strings used by the PDF Viewer.
 base::DictValue GetStrings();
-
-// Gets additional data used by the PDF Viewer UI. e.g. whether certain features
-// are enabled/disabled.
-base::DictValue GetAdditionalData(content::BrowserContext* context);
 
 // Returns the PDF Viewer resource entries.
 std::vector<webui::ResourcePath> GetResources();

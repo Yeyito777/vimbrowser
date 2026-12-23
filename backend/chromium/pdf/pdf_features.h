@@ -22,28 +22,11 @@ namespace chrome_pdf::features {
 BASE_DECLARE_FEATURE(kAccessiblePDFForm);
 BASE_DECLARE_FEATURE(kPdfGetSaveDataInBlocks);
 BASE_DECLARE_FEATURE(kPdfPortfolio);
-BASE_DECLARE_FEATURE(kPdfSearchifySave);
 BASE_DECLARE_FEATURE(kPdfTags);
 BASE_DECLARE_FEATURE(kPdfUseShowSaveFilePicker);
 BASE_DECLARE_FEATURE(kPdfUseSkiaRenderer);
 extern const base::FeatureParam<bool> kPdfUseSkiaPremultiplied;
 BASE_DECLARE_FEATURE(kPdfXfaSupport);
-
-#if BUILDFLAG(ENABLE_PDF_INK2)
-BASE_DECLARE_FEATURE(kPdfInk2);
-extern const base::FeatureParam<bool> kPdfInk2TextAnnotations;
-extern const base::FeatureParam<bool> kPdfInk2TextHighlighting;
-#endif  // BUILDFLAG(ENABLE_PDF_INK2)
-
-#if BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
-BASE_DECLARE_FEATURE(kPdfSaveToDrive);
-
-BASE_DECLARE_FEATURE(kPdfSaveToDriveSurvey);
-extern const base::FeatureParam<std::string>
-    kPdfSaveToDriveSurveyConsumerTriggerId;
-extern const base::FeatureParam<std::string>
-    kPdfSaveToDriveSurveyEnterpriseTriggerId;
-#endif  // BUILDFLAG(ENABLE_PDF_SAVE_TO_DRIVE)
 
 }  // namespace chrome_pdf::features
 

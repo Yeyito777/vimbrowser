@@ -15,7 +15,6 @@ import type {Point} from './constants.js';
 import {FittingType} from './constants.js';
 import type {ContentController, MessageData} from './controller.js';
 import {PluginController, PluginControllerEventType} from './controller.js';
-import {record, recordFitTo, UserAction} from './metrics.js';
 import type {OpenPdfParams} from './open_pdf_params_parser.js';
 import {OpenPdfParamsParser} from './open_pdf_params_parser.js';
 import {LoadState} from './pdf_scripting_api.js';
@@ -53,7 +52,6 @@ export abstract class PdfViewerBaseElement extends CrLitElement {
   protected lastViewportPosition: Point|null = null;
   protected originalUrl: string = '';
   protected paramsParser: OpenPdfParamsParser|null = null;
-  protected pdfOopifEnabled: boolean = false;
   accessor showErrorDialog: boolean = false;
   protected accessor strings: LoadTimeDataRaw|undefined;
   protected tracker: EventTracker = new EventTracker();
@@ -132,10 +130,6 @@ export abstract class PdfViewerBaseElement extends CrLitElement {
       content: HTMLElement) {
     this.browserApi = browserApi;
     this.originalUrl = this.browserApi.getStreamInfo().originalUrl;
-    this.pdfOopifEnabled =
-        document.documentElement.hasAttribute('pdfOopifEnabled');
-
-    record(UserAction.DOCUMENT_OPENED);
 
     // Create the viewport.
     const defaultZoom =
@@ -347,13 +341,6 @@ export abstract class PdfViewerBaseElement extends CrLitElement {
   }
 
   /**
-   * @return True if OOPIF PDF is enabled, false otherwise.
-   */
-  get isPdfOopifEnabled(): boolean {
-    return this.pdfOopifEnabled;
-  }
-
-  /**
    * @return Resolved when the load state reaches LOADED, rejects on FAILED.
    *     Returns null if no promise has been created, which is the case for
    *     initial load of the PDF.
@@ -495,22 +482,18 @@ export abstract class PdfViewerBaseElement extends CrLitElement {
   /** Requests to change the viewport fitting type. */
   protected onFitToChanged(e: CustomEvent<FittingType>) {
     this.viewport_!.setFittingType(e.detail);
-    recordFitTo(e.detail);
   }
 
   protected onZoomIn() {
     this.viewport_!.zoomIn();
-    record(UserAction.ZOOM_IN);
   }
 
   protected onZoomChanged(e: CustomEvent<number>) {
     this.viewport_!.setZoom(e.detail / 100);
-    record(UserAction.ZOOM_CUSTOM);
   }
 
   protected onZoomOut() {
     this.viewport_!.zoomOut();
-    record(UserAction.ZOOM_OUT);
   }
 
   /** Handles a selected text reply from the current controller. */
@@ -528,12 +511,10 @@ export abstract class PdfViewerBaseElement extends CrLitElement {
   }
 
   protected rotateClockwise() {
-    record(UserAction.ROTATE);
     this.currentController!.rotateClockwise();
   }
 
   protected rotateCounterclockwise() {
-    record(UserAction.ROTATE);
     this.currentController!.rotateCounterclockwise();
   }
 }
