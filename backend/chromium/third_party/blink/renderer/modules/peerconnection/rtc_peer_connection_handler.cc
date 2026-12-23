@@ -83,8 +83,6 @@ using webrtc::IceCandidate;
 using webrtc::MediaStreamInterface;
 using webrtc::PeerConnectionInterface;
 using webrtc::PeerConnectionObserver;
-using webrtc::StatsReport;
-using webrtc::StatsReports;
 
 namespace blink {
 

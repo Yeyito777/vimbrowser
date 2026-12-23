@@ -441,12 +441,11 @@ bool GpuDataManagerImplPrivate::GpuAccessAllowedForHardwareGpu(
 void GpuDataManagerImplPrivate::RequestMojoMediaVideoCapabilities() {
   base::OnceClosure task = base::BindOnce([]() {
     auto media_interface_proxy =
-        std::make_unique<FramelessMediaInterfaceProxy>(nullptr);
+        std::make_unique<FramelessMediaInterfaceProxy>();
 
     mojo::PendingRemote<media::mojom::VideoDecoder> pending_remote_decoder;
     media_interface_proxy->CreateVideoDecoder(
-        pending_remote_decoder.InitWithNewPipeAndPassReceiver(),
-        /*dst_video_decoder=*/{});
+        pending_remote_decoder.InitWithNewPipeAndPassReceiver());
     DCHECK(pending_remote_decoder.is_valid());
 
     mojo::Remote<media::mojom::VideoDecoder> remote_decoder(

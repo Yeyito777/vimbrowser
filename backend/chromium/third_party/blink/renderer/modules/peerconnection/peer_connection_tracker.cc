@@ -49,8 +49,6 @@
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/webrtc/api/stats/rtcstats_objects.h"
 
-using webrtc::StatsReport;
-using webrtc::StatsReports;
 
 namespace blink {
 
