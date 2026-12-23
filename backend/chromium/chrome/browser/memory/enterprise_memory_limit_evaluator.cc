@@ -56,11 +56,11 @@ void EnterpriseMemoryLimitEvaluator::RequestSample() {
 }
 
 void EnterpriseMemoryLimitEvaluator::OnMemoryDump(
-    bool success,
+    memory_instrumentation::mojom::RequestOutcome outcome,
     std::unique_ptr<memory_instrumentation::GlobalMemoryDump> dump) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // As before, a partial dump is still used: `success` is false when any one
-  // process failed to answer.
+  // As before, a partial dump is still used: `outcome` is a failure when any
+  // one process did not answer.
   if (!dump) {
     return;
   }
