@@ -10,14 +10,12 @@
 #include "base/feature_list.h"
 #include "build/build_config.h"
 #include "net/base/cronet_buildflags.h"
-#include "net/disk_cache/buildflags.h"
 #include "net/net_buildflags.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_constants.h"
 
 #if BUILDFLAG(IS_APPLE)
 #include "net/base/network_change_notifier_apple_buildflags.h"
 #endif  // BUILDFLAG(IS_APPLE)
-
 
 namespace net::features {
 
@@ -229,7 +227,6 @@ BASE_FEATURE(kShouldKillSessionOnAcceptChMalformed,
 
 BASE_FEATURE(kEnableWebsocketsOverHttp3, base::FEATURE_DISABLED_BY_DEFAULT);
 
-
 #if BUILDFLAG(IS_MAC)
 BASE_FEATURE(kTcpPortRandomizationMac, base::FEATURE_DISABLED_BY_DEFAULT);
 const base::FeatureParam<int> kTcpPortRandomizationReuseDelaySec{
@@ -413,91 +410,11 @@ constexpr base::FeatureParam<DiskCacheBackend>::Option
         {DiskCacheBackend::kDefault, "default"},
         {DiskCacheBackend::kSimple, "simple"},
         {DiskCacheBackend::kBlockfile, "blockfile"},
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-        {DiskCacheBackend::kSql, "sql"},
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
 };
 const base::FeatureParam<DiskCacheBackend> kDiskCacheBackendParam{
     &kDiskCacheBackendExperiment, "backend",
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-    DiskCacheBackend::kSql,
-#else   // ENABLE_DISK_CACHE_SQL_BACKEND
     DiskCacheBackend::kDefault,
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
     &kDiskCacheBackendOptions};
-
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheForceCheckpointThreshold,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheForceCheckpointThreshold",
-                   2000);
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheIdleCheckpointThreshold,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheIdleCheckpointThreshold",
-                   1000);
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheOptimisticWriteBufferSize,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheOptimisticWriteBufferSize",
-                   32 * 1024 * 1024);
-BASE_FEATURE_PARAM(bool,
-                   kSqlDiskCachePreloadDatabase,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCachePreloadDatabase",
-                   false);
-BASE_FEATURE_PARAM(bool,
-                   kSqlDiskCacheSynchronousOff,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheSynchronousOff",
-                   false);
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheShardCount,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheShardCount",
-                   3);
-BASE_FEATURE_PARAM(bool,
-                   kSqlDiskCacheLoadIndexOnInit,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheLoadIndexOnInit",
-                   false);
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheMaxWriteBufferTotalSize,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheMaxWriteBufferTotalSize",
-                   32 * 1024 * 1024);
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheMaxWriteBufferSizePerEntry,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheMaxWriteBufferSizePerEntry",
-                   512 * 1024);
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheMaxReadBufferTotalSize,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheMaxReadBufferTotalSize",
-                   32 * 1024 * 1024);
-BASE_FEATURE_PARAM(bool,
-                   kSqlDiskCacheSerialCheckpoint,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheSerialCheckpoint",
-                   true);
-BASE_FEATURE_PARAM(bool,
-                   kSqlDiskCacheSizeAndPriorityAwareEviction,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheSizeAndPriorityAwareEviction",
-                   true);
-BASE_FEATURE_PARAM(bool,
-                   kSqlDiskCacheReleaseMemoryAfterWrites,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheReleaseMemoryAfterWrites",
-                   true);
-BASE_FEATURE_PARAM(int,
-                   kSqlDiskCacheCacheSize,
-                   &kDiskCacheBackendExperiment,
-                   "SqlDiskCacheCacheSize",
-                   0);
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
 
 BASE_FEATURE(kIgnoreHSTSForLocalhost, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -516,7 +433,6 @@ const base::FeatureParam<base::TimeDelta>
         /*default_value=*/base::Days(1)};
 
 BASE_FEATURE(kHstsTopLevelNavigationsOnly, base::FEATURE_DISABLED_BY_DEFAULT);
-
 
 // This feature flag is overridden by WebView. This cannot be removed until the
 // feature is launched on WebView (https://crbug.com/382394774).
@@ -546,7 +462,6 @@ BASE_FEATURE(kHttpNoVarySearchDataUseNewAreEquivalent,
 BASE_FEATURE(kHttpCacheSkipUnusableEntry, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kReportingApiCorsOriginHeader, base::FEATURE_ENABLED_BY_DEFAULT);
-
 
 BASE_FEATURE(kSelfSignedLocalNetworkInterstitial,
              base::FEATURE_DISABLED_BY_DEFAULT);

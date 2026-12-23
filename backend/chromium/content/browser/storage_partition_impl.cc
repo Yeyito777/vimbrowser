@@ -123,7 +123,6 @@
 #include "net/base/features.h"
 #include "net/base/net_errors.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "net/disk_cache/buildflags.h"
 #include "net/ssl/client_cert_store.h"
 #include "services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom.h"
 #include "services/network/public/cpp/cors/origin_access_list.h"
@@ -1099,30 +1098,13 @@ StoragePartitionImpl::StoragePartitionImpl(
     const base::FilePath& partition_path,
     const base::FilePath& relative_partition_path,
     storage::SpecialStoragePolicy* special_storage_policy)
-    : performance_scenarios::MatchingScenarioObserver(
-          performance_scenarios::kDefaultIdleScenarios),
-      browser_context_(browser_context),
+    : browser_context_(browser_context),
       partition_path_(partition_path),
       config_(config),
       relative_partition_path_(relative_partition_path),
       special_storage_policy_(special_storage_policy),
       network_context_owner_(std::make_unique<NetworkContextOwner>()),
       deletion_helpers_running_(0) {
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-  // To run a database checkpoint when the browser is idle, the SQL disk cache
-  // uses PerformanceScenarioObserverList to detect the idle state.
-  if (base::FeatureList::IsEnabled(
-          net::features::kDiskCacheBackendExperiment) &&
-      net::features::kDiskCacheBackendParam.Get() ==
-          net::features::DiskCacheBackend::kSql) {
-    // `observer_list` may be null in tests.
-    if (auto observer_list =
-            performance_scenarios::PerformanceScenarioObserverList::GetForScope(
-                performance_scenarios::ScenarioScope::kGlobal)) {
-      performance_scenario_observation_.Observe(observer_list.get());
-    }
-  }
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
 }
 
 StoragePartitionImpl::~StoragePartitionImpl() {
@@ -3569,20 +3551,6 @@ base::UnguessableToken StoragePartitionImpl::GetPartitionUUIDPerStorageKey(
              ? partition_uuid_per_storage_key_[storage_key] =
                    base::UnguessableToken::Create()
              : uuid->second;
-}
-
-void StoragePartitionImpl::OnScenarioMatchChanged(
-    performance_scenarios::ScenarioScope scope,
-    bool matches_pattern) {
-  // If the scenario matches `performance_scenarios::kDefaultIdleScenarios` and
-  // the network context is available, call `NotifyBrowserIdle()`. It's
-  // possible to miss an idle notification if the browser becomes idle before
-  // the network context is initialized. This is not a problem because the idle
-  // state is also checked when data is committed to the cache, so a checkpoint
-  // will eventually be triggered.
-  if (matches_pattern && network_context_owner_->network_context.get()) {
-    network_context_owner_->network_context->NotifyBrowserIdle();
-  }
 }
 
 StoragePartitionImpl::URLLoaderNetworkContext::URLLoaderNetworkContext(

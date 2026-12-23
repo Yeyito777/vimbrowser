@@ -16,7 +16,6 @@
 #include "base/threading/thread.h"
 #include "build/buildflag.h"
 #include "net/base/cache_type.h"
-#include "net/disk_cache/buildflags.h"
 #include "net/disk_cache/disk_cache.h"
 #include "net/test/test_with_task_environment.h"
 #include "testing/gtest/include/gtest/gtest.h"
@@ -36,10 +35,6 @@ class Entry;
 class MemBackendImpl;
 class SimpleBackendImpl;
 class SimpleFileTracker;
-
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-class SqlBackendImpl;
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
 
 }  // namespace disk_cache
 
@@ -75,9 +70,6 @@ class DiskCacheTestWithCache : public DiskCacheTest {
     kBlockfile,
     kSimple,
     kMemory,
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-    kSql
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
   };
   static std::string BackendToTestName(BackendToTest backend_to_test);
 
@@ -109,9 +101,6 @@ class DiskCacheTestWithCache : public DiskCacheTest {
   void InitCache();
   void SimulateCrash();
   void SetTestMode();
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-  void LoadInMemoryIndex();
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
 
   void SetBackendToTest(BackendToTest backend_to_test) {
     backend_to_test_ = backend_to_test;
@@ -228,9 +217,6 @@ class DiskCacheTestWithCache : public DiskCacheTest {
   raw_ptr<disk_cache::BackendImpl> cache_impl_ = nullptr;
   std::unique_ptr<disk_cache::SimpleFileTracker> simple_file_tracker_;
   raw_ptr<disk_cache::SimpleBackendImpl> simple_cache_impl_ = nullptr;
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-  raw_ptr<disk_cache::SqlBackendImpl> sql_cache_impl_ = nullptr;
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
   raw_ptr<disk_cache::MemBackendImpl> mem_cache_ = nullptr;
 
   uint32_t mask_ = 0;

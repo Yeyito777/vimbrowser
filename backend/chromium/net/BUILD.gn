@@ -135,12 +135,6 @@ buildflag_header("cronet_buildflags") {
   flags = [ "CRONET_BUILD=$is_cronet_build" ]
 }
 
-buildflag_header("disk_cache_buildflags") {
-  header = "buildflags.h"
-  header_dir = "net/disk_cache/"
-  flags = [ "ENABLE_DISK_CACHE_SQL_BACKEND=$enable_disk_cache_sql_backend" ]
-}
-
 proto_library("device_bound_sessions_storage_proto") {
   proto_in_dir = "//"
   sources = [ "device_bound_sessions/proto/storage.proto" ]
@@ -150,7 +144,6 @@ source_set("net_features") {
   sources = [ "base/features.h" ]
   deps = [
     ":buildflags",
-    ":disk_cache_buildflags",
     ":net_export_header",
     "//base",
     "//crypto:buildflags",
@@ -1212,7 +1205,6 @@ component("net") {
   ]
 
   public_deps = [
-    ":disk_cache_buildflags",
     ":net_export_header",
     ":net_features",
     ":net_public_deps",
@@ -1677,45 +1669,6 @@ component("net") {
 
   if (!is_cronet_build) {
     deps += [ "//mojo/public/cpp/bindings:default_construct_tag" ]
-  }
-
-  if (enable_disk_cache_sql_backend) {
-    sources += [
-      "disk_cache/sql/cache_entry_key.cc",
-      "disk_cache/sql/cache_entry_key.h",
-      "disk_cache/sql/entry_db_handle.cc",
-      "disk_cache/sql/entry_db_handle.h",
-      "disk_cache/sql/entry_write_buffer.cc",
-      "disk_cache/sql/entry_write_buffer.h",
-      "disk_cache/sql/eviction_candidate_aggregator.cc",
-      "disk_cache/sql/eviction_candidate_aggregator.h",
-      "disk_cache/sql/exclusive_operation_coordinator.cc",
-      "disk_cache/sql/exclusive_operation_coordinator.h",
-      "disk_cache/sql/indexed_pair_set.h",
-      "disk_cache/sql/sql_backend_aliases.h",
-      "disk_cache/sql/sql_backend_constants.h",
-      "disk_cache/sql/sql_backend_impl.cc",
-      "disk_cache/sql/sql_backend_impl.h",
-      "disk_cache/sql/sql_entry_impl.cc",
-      "disk_cache/sql/sql_entry_impl.h",
-      "disk_cache/sql/sql_persistent_store.cc",
-      "disk_cache/sql/sql_persistent_store.h",
-      "disk_cache/sql/sql_persistent_store_backend.cc",
-      "disk_cache/sql/sql_persistent_store_backend.h",
-      "disk_cache/sql/sql_persistent_store_backend_shard.cc",
-      "disk_cache/sql/sql_persistent_store_backend_shard.h",
-      "disk_cache/sql/sql_persistent_store_in_memory_index.cc",
-      "disk_cache/sql/sql_persistent_store_in_memory_index.h",
-      "disk_cache/sql/sql_persistent_store_queries.h",
-      "disk_cache/sql/sql_read_cache_memory_monitor.cc",
-      "disk_cache/sql/sql_read_cache_memory_monitor.h",
-      "disk_cache/sql/sql_write_buffer_memory_monitor.cc",
-      "disk_cache/sql/sql_write_buffer_memory_monitor.h",
-    ]
-    deps += [
-      "//components/performance_manager/scenario_api",
-      "//sql",
-    ]
   }
 }
 

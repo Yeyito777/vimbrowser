@@ -16,7 +16,6 @@
 #include "build/build_config.h"
 #include "crypto/crypto_buildflags.h"
 #include "net/base/net_export.h"
-#include "net/disk_cache/buildflags.h"
 #include "net/net_buildflags.h"
 
 namespace net::features {
@@ -315,7 +314,6 @@ NET_EXPORT BASE_DECLARE_FEATURE(kShouldKillSessionOnAcceptChMalformed);
 
 NET_EXPORT BASE_DECLARE_FEATURE(kEnableWebsocketsOverHttp3);
 
-
 #if BUILDFLAG(IS_MAC)
 // Whether or not to enable TCP port randomization on macOS by choosing a
 // randomized ephemeral source port.
@@ -508,57 +506,10 @@ enum class DiskCacheBackend {
   kDefault,
   kSimple,
   kBlockfile,
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-  kSql,
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
 };
 NET_EXPORT BASE_DECLARE_FEATURE(kDiskCacheBackendExperiment);
 NET_EXPORT extern const base::FeatureParam<DiskCacheBackend>
     kDiskCacheBackendParam;
-
-#if BUILDFLAG(ENABLE_DISK_CACHE_SQL_BACKEND)
-// If the number of pages recorded in the WAL file of the SQL disk cache's DB
-// exceeds this value, a checkpoint is executed on committing data.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                      kSqlDiskCacheForceCheckpointThreshold);
-// If the number of pages recorded in the WAL file of the SQL disk cache's DB
-// exceeds this value and the browser is idle, a checkpoint is executed.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                      kSqlDiskCacheIdleCheckpointThreshold);
-// While the memory usage for the buffer doesn't exceed the number of bytes
-// specified by this param, the SQL backend executes optimistic writes.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                      kSqlDiskCacheOptimisticWriteBufferSize);
-// Disables synchronous writes in the WAL file of the SQL disk cache's DB.
-// This is faster but less safe.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(bool, kSqlDiskCacheSynchronousOff);
-// Enables the database preloading for the SQL disk cache backend.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(bool, kSqlDiskCachePreloadDatabase);
-// The number of shards for the SQL disk cache.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int, kSqlDiskCacheShardCount);
-// Loads the in-memory index on initialization.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(bool, kSqlDiskCacheLoadIndexOnInit);
-// The maximum size of the write buffer for all entries.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                      kSqlDiskCacheMaxWriteBufferTotalSize);
-// The maximum size of the write buffer for a single entry.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int,
-                                      kSqlDiskCacheMaxWriteBufferSizePerEntry);
-// The maximum size of the read buffer for all entries.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int, kSqlDiskCacheMaxReadBufferTotalSize);
-// Execute the checkpoint serially.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(bool, kSqlDiskCacheSerialCheckpoint);
-// Whether to use size and priority aware eviction for the SQL disk cache.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(
-    bool,
-    kSqlDiskCacheSizeAndPriorityAwareEviction);
-// Whether to aggressively release SQLite's cached memory after writes.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(bool,
-                                      kSqlDiskCacheReleaseMemoryAfterWrites);
-// The size of in-memory cache of SQLite database. 0 invokes SQLite's default.
-// See https://sqlite.org/pragma.html#pragma_cache_size for more details.
-NET_EXPORT BASE_DECLARE_FEATURE_PARAM(int, kSqlDiskCacheCacheSize);
-#endif  // ENABLE_DISK_CACHE_SQL_BACKEND
 
 // If enabled, ignore Strict-Transport-Security for [*.]localhost hosts.
 NET_EXPORT BASE_DECLARE_FEATURE(kIgnoreHSTSForLocalhost);
@@ -578,7 +529,6 @@ NET_EXPORT extern const base::FeatureParam<base::TimeDelta>
 
 // When enabled HSTS upgrades will only apply to top-level navigations.
 NET_EXPORT BASE_DECLARE_FEATURE(kHstsTopLevelNavigationsOnly);
-
 
 // Whether or not to apply No-Vary-Search processing in the HTTP disk cache.
 NET_EXPORT BASE_DECLARE_FEATURE(kHttpCacheNoVarySearch);
@@ -616,7 +566,6 @@ NET_EXPORT BASE_DECLARE_FEATURE(kExcludeLargeBodyReports);
 // Website Set to access partitioned non-cookie storage. See
 // https://github.com/explainers-by-googlers/related-website-partition-api.
 NET_EXPORT BASE_DECLARE_FEATURE(kRelatedWebsitePartitionAPI);
-
 
 // Enables a special interstitial for self signed cert errors in local network
 // URLs.
