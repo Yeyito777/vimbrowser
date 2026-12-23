@@ -160,6 +160,8 @@ component("cpp") {
     "synthetic_response_util.h",
     "timing_allow_origin_parser.cc",
     "timing_allow_origin_parser.h",
+    "tracker_list.cc",
+    "tracker_list.h",
     "trust_token_http_headers.cc",
     "trust_token_http_headers.h",
     "unencoded_digests.cc",

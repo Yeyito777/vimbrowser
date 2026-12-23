@@ -173,7 +173,7 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
     net::CookieSettingOverrides cookie_setting_overrides,
     const std::optional<base::UnguessableToken>& network_restrictions_id,
     std::string_view debug_tag) {
-  return CreateParams(
+  auto params = CreateParams(
       process,
       frame_origin,  // origin
       frame_origin,  // request_initiator_origin_lock
@@ -193,6 +193,9 @@ URLLoaderFactoryParamsHelper::CreateForFrame(
       trust_token_redemption_policy, cookie_setting_overrides, debug_tag,
       /*require_cross_site_request_for_cookies=*/false,
       /*is_for_service_worker=*/false, network_restrictions_id);
+  params->block_trackers =
+      GetContentClient()->browser()->ShouldBlockTrackers(frame);
+  return params;
 }
 
 // static
@@ -208,7 +211,7 @@ URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
     network::mojom::TrustTokenOperationPolicyVerdict
         trust_token_redemption_policy,
     net::CookieSettingOverrides cookie_setting_overrides) {
-  return CreateParams(
+  auto params = CreateParams(
       frame->GetProcess(),
       isolated_world_origin,  // origin
       main_world_origin,      // request_initiator_origin_lock
@@ -231,6 +234,9 @@ URLLoaderFactoryParamsHelper::CreateForIsolatedWorld(
       /*require_cross_site_request_for_cookies=*/false,
       /*is_for_service_worker=*/false,
       /*TODO(crbug.com/447954811): network_restrictions_id*/ std::nullopt);
+  params->block_trackers =
+      GetContentClient()->browser()->ShouldBlockTrackers(frame);
+  return params;
 }
 
 network::mojom::URLLoaderFactoryParamsPtr

@@ -37,6 +37,7 @@
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/request_mode.h"
 #include "services/network/public/cpp/resource_request.h"
+#include "services/network/public/cpp/tracker_list.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/resource_scheduler/resource_scheduler_client.h"
 #include "services/network/shared_dictionary/shared_dictionary_manager.h"
@@ -247,6 +248,7 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
           params->devtools_cookie_setting_overrides),
       is_main_frame_origin_recently_accessed_(
           params->is_main_frame_origin_recently_accessed),
+      block_trackers_(params->block_trackers),
       origin_access_list_(origin_access_list),
       network_restrictions_id_(params->network_restrictions_id) {
   TRACE_EVENT("loading", "CorsURLLoaderFactory::CorsURLLoaderFactory",
@@ -397,6 +399,14 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
     return;
   }
 
+  // CorsURLLoader repeats this check for each redirect.
+  if (block_trackers_ && IsTrackerRequest(resource_request.url,
+                                          resource_request.resource_type)) {
+    mojo::Remote<mojom::URLLoaderClient>(std::move(client))
+        ->OnComplete(URLLoaderCompletionStatus(net::ERR_ABORTED));
+    return;
+  }
+
   if (base::FeatureList::IsEnabled(
           net::features::kUpdateIsMainFrameOriginRecentlyAccessed) &&
       is_main_frame_origin_recently_accessed_) {
@@ -493,7 +503,7 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
         shared_dictionary_observer_ ? shared_dictionary_observer_.get()
                                     : nullptr,
         context_, network_restrictions_id_, factory_cookie_setting_overrides_,
-        devtools_cookie_setting_overrides_);
+        devtools_cookie_setting_overrides_, block_trackers_);
     auto* raw_loader = loader.get();
     OnCorsURLLoaderCreated(std::move(loader));
     raw_loader->Start();

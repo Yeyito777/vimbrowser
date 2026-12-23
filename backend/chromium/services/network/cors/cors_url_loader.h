@@ -89,7 +89,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
       NetworkContext* context,
       std::optional<base::UnguessableToken> network_restrictions_id,
       net::CookieSettingOverrides factory_cookie_setting_overrides,
-      net::CookieSettingOverrides devtools_cookie_setting_overrides);
+      net::CookieSettingOverrides devtools_cookie_setting_overrides,
+      bool block_trackers);
 
   CorsURLLoader(const CorsURLLoader&) = delete;
   CorsURLLoader& operator=(const CorsURLLoader&) = delete;
@@ -343,6 +344,9 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
   std::optional<URLLoaderCompletionStatus> deferred_completion_status_;
   const net::CookieSettingOverrides factory_cookie_setting_overrides_;
   const net::CookieSettingOverrides devtools_cookie_setting_overrides_;
+
+  // Whether redirects to tracker hosts are aborted.
+  const bool block_trackers_;
 
   // Used to provide weak pointers of this class for synchronously calling
   // URLLoaderClient methods. This should be reset any time

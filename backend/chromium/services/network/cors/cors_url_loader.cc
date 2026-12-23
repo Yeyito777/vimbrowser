@@ -43,6 +43,7 @@
 #include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/cpp/request_mode.h"
 #include "services/network/public/cpp/timing_allow_origin_parser.h"
+#include "services/network/public/cpp/tracker_list.h"
 #include "services/network/public/mojom/devtools_observer.mojom.h"
 #include "services/network/public/mojom/early_hints.mojom.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
@@ -300,7 +301,8 @@ CorsURLLoader::CorsURLLoader(
     NetworkContext* context,
     std::optional<base::UnguessableToken> network_restrictions_id,
     net::CookieSettingOverrides factory_cookie_setting_overrides,
-    net::CookieSettingOverrides devtools_cookie_setting_overrides)
+    net::CookieSettingOverrides devtools_cookie_setting_overrides,
+    bool block_trackers)
     : receiver_(this, std::move(loader_receiver)),
       process_id_(process_id),
       request_id_(request_id),
@@ -328,7 +330,8 @@ CorsURLLoader::CorsURLLoader(
       shared_dictionary_storage_(std::move(shared_dictionary_storage)),
       shared_dictionary_observer_(shared_dictionary_observer),
       factory_cookie_setting_overrides_(factory_cookie_setting_overrides),
-      devtools_cookie_setting_overrides_(devtools_cookie_setting_overrides) {
+      devtools_cookie_setting_overrides_(devtools_cookie_setting_overrides),
+      block_trackers_(block_trackers) {
   TRACE_EVENT("loading", "CorsURLLoader::CorsURLLoader",
               net::NetLogWithSourceToFlow(net_log_), "url", request_.url.spec(),
               "process_id", process_id_, "request_id", request_id_,
@@ -478,6 +481,12 @@ void CorsURLLoader::FollowRedirect(
 
   const std::string original_method = std::move(request_.method);
   request_.UpdateOnRedirect(redirect_info_);
+
+  if (block_trackers_ &&
+      IsTrackerRequest(request_.url, request_.resource_type)) {
+    HandleComplete(URLLoaderCompletionStatus(net::ERR_ABORTED));
+    return;
+  }
 
   // The request method can be changed to "GET". In this case we need to
   // reset the request body manually.

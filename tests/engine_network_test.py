@@ -17,6 +17,17 @@ from urllib.parse import urlsplit
 from engine_harness import launch, until
 
 
+# Every peer answers a URL on the message port it came with.
+AGENT = """const answer = e => fetch(e.data).then(r => r.text(), () => 'failed')
+    .then(text => e.ports[0].postMessage(text));"""
+SCRIPTS = {
+    "/worker.js": AGENT + "onmessage = answer;",
+    "/shared.js": AGENT + "onconnect = e => { e.ports[0].onmessage = answer; };",
+    "/service.js": AGENT + "onmessage = e => e.waitUntil(answer(e));",
+}
+PEERS = "page frame framed_worker worker shared service".split()
+
+
 class Fixture(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -40,9 +51,15 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             if not self.server.release.wait(15):
                 self.send_error(504)
                 return
-        if path == "/redirect":
+        location = {
+            "/redirect": self.server.tracker + "/after-redirect",
+            "/hop": "/headers?hopped",
+            "/frame-hop": f"http://localhost:{self.server.server_port}/frame-hop-2",
+            "/frame-hop-2": "/headers?framed",
+        }.get(path)
+        if location:
             self.send_response(302)
-            self.send_header("Location", self.server.tracker + "/after-redirect")
+            self.send_header("Location", location)
         else:
             self.send_response(200)
         if path == "/page":
@@ -51,9 +68,28 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         if path == "/style":
             kind = "text/css"
             data = b"body { --fixture: allowed; }"
+        if path == "/frame":
+            kind = "text/html"
+            data = (f"<!doctype html><script>{AGENT}"
+                    "const worker = new Worker('/worker.js');"
+                    "onmessage = e => e.data.worker"
+                    "  ? worker.postMessage(e.data.worker, [e.ports[0]]) : answer(e);"
+                    "</script>").encode()
+        if path in SCRIPTS:
+            kind = "text/javascript"
+            data = SCRIPTS[path].encode()
+        if path == "/headers":
+            seen = {name.lower(): value for name, value in self.headers.items()}
+            data = json.dumps(seen).encode()
+            self.server.headers[parsed.query] = seen
+        if path == "/hop":
+            self.send_header("Set-Cookie", "hop=set; Path=/; SameSite=Lax")
+        if path == "/frame-hop-2":
+            self.send_header("Set-Cookie", "strict=set; Path=/; SameSite=Strict")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", kind)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        if path != "/private":
+            self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -63,6 +99,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
 def fixture():
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
         server.received = []
+        server.headers = {}
         server.waiting = threading.Event()
         server.release = threading.Event()
         server.tracker = f"http://stats.tapad.com:{server.server_port}"
@@ -163,6 +200,152 @@ def verify_wait(b, tab, server, root, net):
             raise AssertionError("pending capture survived tab removal")
 
 
+def verify_paths(b, server, root):
+    """Every kind of requester, before, during and after a live capture.
+
+    With capture off, page and worker requests go straight to the network
+    service. Turning it on has to reach documents and workers already running.
+    """
+    local = f"http://localhost:{server.server_port}"
+    tracker = server.tracker
+
+    def open_page(*command):
+        tab = b.json(*command)["tabs"][-1]["id"]
+        until(lambda: b.js(tab, "document.title") == "Loopback", "peer page")
+        assert resolve(b, tab, f"""(async () => {{
+            const frame = document.createElement('iframe');
+            frame.src = '{local}/frame';
+            const loaded = new Promise(done => frame.onload = done);
+            document.body.append(frame);
+            await loaded;
+            const worker = new Worker('/worker.js');
+            const shared = new SharedWorker('/shared.js').port;
+            shared.start();
+            await navigator.serviceWorker.register('/service.js');
+            const service = (await navigator.serviceWorker.ready).active;
+            const send = {{
+                frame: (url, port) => frame.contentWindow.postMessage(url, '*', [port]),
+                framed_worker: (url, port) =>
+                    frame.contentWindow.postMessage({{worker: url}}, '*', [port]),
+                worker: (url, port) => worker.postMessage(url, [port]),
+                shared: (url, port) => shared.postMessage(url, [port]),
+                service: (url, port) => service.postMessage(url, [port]),
+            }};
+            window.ask = (peer, url) => peer === 'page'
+                ? fetch(url).then(r => r.text(), () => 'failed')
+                : new Promise(done => {{
+                    const channel = new MessageChannel();
+                    channel.port1.onmessage = e => done(e.data);
+                    send[peer](url, channel.port2);
+                }});
+            return 'ready';
+        }})()""") == {"value": "ready"}
+        return tab
+
+    def ask(tab, peer, url):
+        return resolve(b, tab, f"ask('{peer}', {json.dumps(url)})")["value"]
+
+    def hit(path):
+        return any(p == path for _, p, _ in server.received)
+
+    def recorded(tab):
+        return {r["url"]: r for r in b.json("network", tab, "list")["requests"]}
+
+    def check_peers(tab, phase, captured):
+        urls = {}
+        for peer in PEERS:
+            base = local if peer in ("frame", "framed_worker") else root
+            urls[peer] = f"{base}/plain?{phase}-{peer}"
+            assert ask(tab, peer, urls[peer]) == "seen:", (phase, peer)
+            # Shared and service workers belong to no tab. They are neither
+            # captured nor filtered.
+            owned = peer not in ("shared", "service")
+            for kind, url in (("direct", f"{tracker}/{phase}-{peer}"),
+                              ("hop", f"{base}/redirect?{phase}-{peer}")):
+                server.received.clear()
+                result = ask(tab, peer, url)
+                path = f"/{phase}-{peer}" if kind == "direct" else "/after-redirect"
+                assert result == ("failed" if owned else "seen:"), (phase, peer, kind)
+                assert hit(path) != owned, (phase, peer, kind)
+        if captured:
+            wanted = {urls[p] for p in PEERS if p not in ("shared", "service")}
+            until(lambda: wanted <= {u for u, r in recorded(tab).items()
+                                     if r["complete"]}, f"{phase} records")
+        seen = recorded(tab)
+        for peer in PEERS:
+            assert (urls[peer] in seen) == (
+                captured and peer not in ("shared", "service")), (phase, peer)
+
+    def semantics(tab, phase):
+        """What the server and the page see must not depend on capture."""
+        def fetched(url, options="{}"):
+            return resolve(b, tab, f"fetch({json.dumps(url)}, {options})"
+                                   ".then(r => r.text())")
+        result = {}
+        b.js(tab, "document.cookie = 'hop=; Path=/; Max-Age=0'; 1")
+        sent = json.loads(fetched(f"/hop?{phase}")["value"])
+        # The cookie set by the redirect goes out on the next request.
+        assert "hop=set" in sent["cookie"], sent
+        assert sent["referer"] == root + "/page", sent
+        result["redirected"] = sent
+        result["posted"] = json.loads(
+            fetched("/headers?post", "{method: 'POST', body: 'x'}")["value"])
+        assert result["posted"]["origin"] == root
+        crossed = json.loads(fetched(local + "/headers?cross")["value"])
+        assert crossed["origin"] == root and "cookie" not in crossed, crossed
+        assert crossed["referer"] == root + "/", crossed
+        result["crossed"] = crossed
+        # CORS still decides what a page may read.
+        assert "error" in fetched(local + "/private")
+        assert fetched("/private") == {"value": "seen:"}
+        assert resolve(b, tab, f"fetch('{local}/private', {{mode: 'no-cors'}})"
+                               ".then(r => r.type)") == {"value": "opaque"}
+        # A subframe redirected across sites stays third-party.
+        server.headers.pop("framed", None)
+        b.js(tab, """{ const f = document.createElement('iframe');
+            f.src = '/frame-hop'; document.body.append(f); } 1""")
+        until(lambda: "framed" in server.headers, "redirected frame")
+        assert "strict=set" not in server.headers["framed"].get("cookie", "")
+        return result
+
+    tab = open_page("open-background-tab", root + "/page")
+    targets = b.browser_cdp("Target.getTargets")["targetInfos"]
+    assert any(t["type"] == "iframe" and t["url"].startswith(local) for t in targets), targets
+    named = open_page("open-background-context-tab", "netpaths", root + "/page?named")
+    other = f"{root}/plain?named-"
+    b.js(tab, "document.cookie = 'jar=default; Path=/'; 1")
+
+    check_peers(tab, "before", False)
+    before = semantics(tab, "before")
+    # This request starts on the direct path and must finish after the switch.
+    server.waiting.clear()
+    server.release.clear()
+    b.js(tab, "window.held = ask('page', '/gate'); 1")
+    assert server.waiting.wait(5)
+    b.json("network", tab, "capture", "on")
+    server.release.set()
+    assert resolve(b, tab, "held") == {"value": "seen:"}
+    check_peers(tab, "during", True)
+    during = semantics(tab, "during")
+    assert during == before, (before, during)
+
+    # Capture belongs to one tab, and named contexts have their own cookies.
+    assert ask(named, "page", other + "off") == "seen:"
+    assert other + "off" not in recorded(tab) and not recorded(named)
+    b.json("network", named, "capture", "on")
+    check_peers(named, "named", True)
+    sent = json.loads(ask(named, "page", "/headers?named"))
+    assert "jar=default" not in sent.get("cookie", ""), sent
+    assert not any("named-page" in url for url in recorded(tab))
+
+    b.json("network", tab, "capture", "off")
+    check_peers(tab, "after", False)
+    assert semantics(tab, "after") == before
+    # The other tab is still capturing.
+    assert ask(named, "page", other + "still") == "seen:"
+    until(lambda: other + "still" in recorded(named), "independent capture")
+
+
 def run(binary, wrap):
     with fixture() as server:
         root = f"http://127.0.0.1:{server.server_port}"
@@ -233,6 +416,7 @@ def run(binary, wrap):
             assert net("wait", root + "/echo", 2000, cursor)["request"]["id"] > cursor
             verify_record(b, tab, root, net)
             verify_wait(b, tab, server, root, net)
+            verify_paths(b, server, root)
             if wrap:
                 count = 1008
                 batch = resolve(b, tab, f"""(async () => {{
@@ -262,7 +446,7 @@ def run(binary, wrap):
             assert net("capture", "off")["global_enabled"]
             assert get(tracker + "/optout") == {"value":"seen:"} and hit("/optout")
             assert net("wait", tracker + "/optout", 2000)["matched"]
-    print("PASS network blocking, redirect, exemptions, per-tab capture, event wait, timeout, close, clear, global modes"
+    print("PASS network blocking, redirect, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, event wait, timeout, close, clear, global modes"
           + (", ring rollover" if wrap else ""))
 
 

@@ -379,6 +379,12 @@ void ChromeContentBrowserClientCef::OverrideWebPreferences(
   web_contents->SetPageBaseBackgroundColor(base_background_color);
 }
 
+bool ChromeContentBrowserClientCef::ShouldBlockTrackers(
+    content::RenderFrameHost* frame) {
+  auto browser = CefBrowserHostBase::GetBrowserForHost(frame);
+  return browser && browser->request_policy().block_trackers;
+}
+
 void ChromeContentBrowserClientCef::WillCreateURLLoaderFactory(
     content::BrowserContext* browser_context,
     content::RenderFrameHost* frame,
@@ -436,6 +442,27 @@ void ChromeContentBrowserClientCef::WillCreateURLLoaderFactory(
       mojo::FusePipes(std::move(local_override->overridden_factory_receiver),
                       std::move(remote));
     }
+  }
+
+  // Page and worker requests need the browser-side proxy only while their tab
+  // is capturing. SetRequestPolicy() replaces live factories when that changes,
+  // and the network service blocks trackers. Shared and service workers have no
+  // tab. Factories without a |header_client| keep the proxy: they serve
+  // non-network schemes, which can't be replaced later, or CefURLRequest.
+  switch (type) {
+    case URLLoaderFactoryType::kDocumentSubResource:
+    case URLLoaderFactoryType::kWorkerSubResource:
+    case URLLoaderFactoryType::kServiceWorkerSubResource:
+      if (header_client) {
+        auto browser =
+            frame ? CefBrowserHostBase::GetBrowserForHost(frame) : nullptr;
+        if (!browser || !browser->request_policy().capture) {
+          return;
+        }
+      }
+      break;
+    default:
+      break;
   }
 
   auto request_handler = net_service::CreateInterceptedRequestHandler(

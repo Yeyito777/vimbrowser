@@ -491,8 +491,7 @@ void InterceptedRequest::Restart() {
     std::ignore = header_client_receiver_.Unbind();
   }
 
-  current_request_uses_header_client_ =
-      factory_->url_loader_header_client_receiver_.is_bound();
+  current_request_uses_header_client_ = false;
 
   const bool is_cross_origin =
       request_.request_initiator &&
@@ -884,9 +883,16 @@ void InterceptedRequest::ContinueAfterIntercept() {
     return;
   }
 
-  // A redirect may need the header client even if this response does not.
-  const uint32_t options =
-      options_ | network::mojom::kURLLoadOptionUseHeaderClient;
+  // The network service waits for the header client twice per response, so use
+  // it only when a client handler needs the raw headers. Each redirect starts a
+  // new loader and decides again.
+  current_request_uses_header_client_ =
+      intercept_request_ &&
+      factory_->url_loader_header_client_receiver_.is_bound();
+  uint32_t options = options_;
+  if (current_request_uses_header_client_) {
+    options |= network::mojom::kURLLoadOptionUseHeaderClient;
+  }
   auto client = proxied_client_receiver_.BindNewPipeAndPassRemote();
   // If the service dies before OnComplete, settle the fetch. Normal completion
   // and redirects both reset this receiver and cancel its disconnect handler.
@@ -1052,7 +1058,9 @@ void InterceptedRequest::ContinueToBeforeRedirect(
   const auto original_method = request_.method;
 
   net::RedirectInfo new_redirect_info = redirect_info;
-  if (redirect_url.is_valid()) {
+  // Keep the network service's first-party result unless a client handler picked
+  // another URL.
+  if (redirect_url.is_valid() && redirect_url != redirect_info.new_url) {
     new_redirect_info.new_url = redirect_url;
     new_redirect_info.new_site_for_cookies =
         net::SiteForCookies::FromUrl(redirect_url);

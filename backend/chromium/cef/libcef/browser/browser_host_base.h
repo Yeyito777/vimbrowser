@@ -487,12 +487,13 @@ class CefBrowserHostBase final : public CefBrowserHost,
   struct RequestPolicy {
     bool block_trackers = false;
     bool capture = true;
+    bool operator==(const RequestPolicy&) const = default;
   };
   static_assert(std::atomic<RequestPolicy>::is_always_lock_free);
 
-  void SetRequestPolicy(RequestPolicy policy) {
-    request_policy_.store(policy, std::memory_order_release);
-  }
+  // Also replaces the URLLoaderFactories of live pages and their workers. Must
+  // be called on the UI thread.
+  void SetRequestPolicy(RequestPolicy policy);
   RequestPolicy request_policy() const {
     return request_policy_.load(std::memory_order_acquire);
   }
