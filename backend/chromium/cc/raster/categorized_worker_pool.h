@@ -140,8 +140,6 @@ class CC_EXPORT CategorizedWorkerPoolJob : public CategorizedWorkerPool {
 
   // Overridden from TaskGraphRunner:
   void ScheduleTasks(NamespaceToken token, TaskGraph* graph) override;
-  void ExternalDependencyCompletedForTask(NamespaceToken token,
-                                          scoped_refptr<Task> task) override;
 
   // Runs a task from one of the provided categories. Categories listed first
   // have higher priority.

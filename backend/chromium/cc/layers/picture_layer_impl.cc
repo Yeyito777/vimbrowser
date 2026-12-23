@@ -258,8 +258,7 @@ bool PictureLayerImpl::AppendQuadForTile(
   bool has_draw_quad = false;
   if (*iter && iter->draw_info().IsReadyToDraw()) {
     const TileDrawInfo& draw_info = iter->draw_info();
-    // Mark the tile used for raster. This is used to reclaim old prepaint
-    // tiles in TileManager.
+    // Reported in TileManager memory dumps.
     iter->mark_used();
 
     switch (draw_info.mode()) {

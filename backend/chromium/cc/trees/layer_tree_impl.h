@@ -115,7 +115,6 @@ class CC_EXPORT LayerTreeImpl {
   void ReleaseResources();
   void OnPurgeMemory();
   void RecreateTileResources();
-  void SetVisible(bool visible);
 
   // Methods called by the layer tree that pass-through or access LTHI.
   // ---------------------------------------------------------------------------

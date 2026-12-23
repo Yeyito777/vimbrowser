@@ -27,10 +27,6 @@ CC_BASE_EXPORT extern const base::FeatureParam<int>
 // Use DMSAA instead of MSAA for rastering tiles.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kUseDMSAAForTiles);
 
-// When no frames are produced in a certain time interval, reclaim prepaint
-// tiles.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kReclaimPrepaintTilesWhenIdle);
-
 // Feature to reduce the area in which invisible tiles are kept around.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kSmallerInterestArea);
 
@@ -38,18 +34,9 @@ constexpr static int kDefaultInterestAreaSizeInPixels = 3000;
 constexpr static int kDefaultInterestAreaSizeInPixelsWhenEnabled = 500;
 CC_BASE_EXPORT extern const base::FeatureParam<int> kInterestAreaSizeInPixels;
 
-// When enabled, old prepaint tiles in the "eventually" region get reclaimed
-// after some time.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kReclaimOldPrepaintTiles);
-CC_BASE_EXPORT extern const base::FeatureParam<int> kReclaimDelayInSeconds;
-
 // When enabled, TileManager running into OOM will forcibly mark tiles as OOM so
 // that it doesn't wait for resource releases that will never come.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kTileOOMFreezeMitigation);
-
-// When a LayerTreeHostImpl is not visible, clear its transferable resources
-// that haven't been imported into viz.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kClearCanvasResourcesInBackground);
 
 // Currently there is a race between OnBeginFrames from the GPU process and
 // input arriving from the Browser process. Due to this we can start to produce
@@ -135,10 +122,6 @@ CC_BASE_EXPORT extern const base::FeatureParam<std::string>
 // When enabled, LCD text is allowed with some filters and backdrop filters.
 // Killswitch M135.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kAllowLCDTextWithFilter);
-
-// When enabled, and an image decode is requested by both a tile task and
-// explicitly via img.decode(), it will be decoded only once.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kPreventDuplicateImageDecodes);
 
 // When enabled, fix bug where an image decode cache entry last use timestamp is
 // initialized to 0 instead of now.
@@ -272,11 +255,6 @@ CC_BASE_EXPORT extern const char kEmitForDamagingScrolls[];
 // instead.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(
     kOrderScrollJankV4EventMetricsByArrivedInRendererCompositor);
-
-// When enabled, GpuImageDecodeCache will release its lock during the expensive
-// transfer cache entry serialization and upload steps, as well as during
-// raster dark mode filter generation.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kUnlockDuringGpuImageOperations);
 
 // Controls whether ProxyMain will post a state change to the cc/scheduler when
 // idle time is requested.

@@ -101,14 +101,11 @@ TaskGraph::~TaskGraph() = default;
 TaskGraph::Node::Node(scoped_refptr<Task> new_task,
                       uint16_t category,
                       uint16_t priority,
-                      uint32_t dependencies,
-                      bool has_external_dependency)
+                      uint32_t dependencies)
     : task(std::move(new_task)),
       category(category),
       priority(priority),
-      dependencies(dependencies),
-      has_external_dependency(has_external_dependency) {
-}
+      dependencies(dependencies) {}
 
 TaskGraph::Node::Node(Node&& other) = default;
 TaskGraph::Node::~Node() = default;

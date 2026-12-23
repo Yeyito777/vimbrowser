@@ -248,13 +248,11 @@ void InsertNodeForTask(TaskGraph* graph,
                        TileTask* task,
                        uint16_t category,
                        uint16_t priority,
-                       size_t dependencies,
-                       bool has_external_dependency = false) {
+                       size_t dependencies) {
   TRACE_EVENT("cc", __PRETTY_FUNCTION__, "category", category, "deps",
               dependencies);
   DCHECK(!std::ranges::contains(graph->nodes, task, &TaskGraph::Node::task));
-  graph->nodes.emplace_back(task, category, priority, dependencies,
-                            has_external_dependency);
+  graph->nodes.emplace_back(task, category, priority, dependencies);
 }
 
 class TaskSetFinishedTaskImpl : public TileTask {
@@ -368,12 +366,8 @@ TileManager::TileManager(
       all_tiles_that_need_to_be_rasterized_are_scheduled_(true),
       did_check_for_completed_tasks_since_last_schedule_tasks_(true),
       did_oom_on_last_assign_(false),
-      image_controller_(
-          origin_task_runner,
-          std::move(image_worker_task_runner),
-          base::BindRepeating(
-              &TileManager::ExternalDependencyCompletedForRasterTask,
-              base::Unretained(this))),
+      image_controller_(origin_task_runner,
+                        std::move(image_worker_task_runner)),
       decoded_image_tracker_(&image_controller_, origin_task_runner),
       checker_image_tracker_(&image_controller_,
                              this,
@@ -435,123 +429,6 @@ void TileManager::FinishTasksAndCleanUp() {
   locked_image_tasks_.clear();
 }
 
-void TileManager::ScheduleReduceTileMemoryWhenIdle(
-    base::TimeDelta time_since_last_active) {
-  if (!base::FeatureList::IsEnabled(features::kReclaimPrepaintTilesWhenIdle) ||
-      has_pending_idle_task_) {
-    return;
-  }
-
-  has_pending_idle_task_ = true;
-  base::TimeDelta delay = kDelayBeforeTimeReclaim - time_since_last_active;
-
-  TaskRunnerWithOverride()->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(&TileManager::ReduceTileMemoryWhenIdle,
-                     ready_to_draw_callback_weak_ptr_factory_.GetWeakPtr()),
-      delay);
-}
-
-// static
-base::TimeDelta TileManager::GetTrimPrepaintTilesDelay() {
-  return base::Seconds(::features::kReclaimDelayInSeconds.Get());
-}
-
-void TileManager::ScheduleTrimPrepaintTiles() {
-  if (!base::FeatureList::IsEnabled(features::kReclaimOldPrepaintTiles) ||
-      has_pending_tile_trimming_task_) {
-    return;
-  }
-
-  has_pending_tile_trimming_task_ = true;
-  TaskRunnerWithOverride()->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(&TileManager::TrimPrepaintTiles,
-                     ready_to_draw_callback_weak_ptr_factory_.GetWeakPtr()),
-      GetTrimPrepaintTilesDelay());
-}
-
-void TileManager::ReduceTileMemoryWhenIdle() {
-  has_pending_idle_task_ = false;
-
-  base::TimeDelta time_since_last_active =
-      NowWithOverride() - last_active_time_;
-
-  if (time_since_last_active < kDelayBeforeTimeReclaim) {
-    ScheduleReduceTileMemoryWhenIdle(time_since_last_active);
-    return;
-  }
-
-  MemoryUsage limit(0, 0);
-  MemoryUsage usage(resource_pool_->memory_usage_bytes(),
-                    resource_pool_->resource_count());
-
-  // Ensures that all the resources that are not at least as important as this
-  // one are evicted.
-  constexpr TilePriority kVisiblePriority =
-      TilePriority(HIGH_RESOLUTION, TilePriority::NOW, 0);
-  // Note: we don't need to flush anything here, even though this is a case
-  // where frames are not being produced. The resource pool will itself issue a
-  // flush after a few seconds when a resource becomes unused.
-  FreeTileResourcesWithLowerPriorityUntilUsageIsWithinLimit(
-      nullptr, limit, kVisiblePriority, &usage);
-}
-
-void TileManager::TrimPrepaintTiles() {
-  has_pending_tile_trimming_task_ = false;
-
-  std::unique_ptr<EvictionTilePriorityQueue> eviction_priority_queue =
-      client_->BuildEvictionQueue();
-  bool has_eligible_used_tiles = false;
-  for (; !eviction_priority_queue->IsEmpty(); eviction_priority_queue->Pop()) {
-    const auto& prioritized_tile = eviction_priority_queue->Top();
-    Tile* tile = prioritized_tile.tile();
-    // Evict tiles that haven't been used in a while, that are not close to the
-    // viewport or part of the skewport (the SOON tiles).
-    //
-    // The last part of the eligibility condition is to make sure that we are
-    // not evicting a tile that would be re-rasterized at the next frame. Since
-    // it violates the current memory policy, it will not get rasterized. In
-    // practice, as of 2023, the memory policy generally doesn't allow tiles are
-    // not in the SOON bin to be rasterized anyway, but this is to ensure that
-    // we are not wasting CPU and GPU time.
-    bool eligible =
-        prioritized_tile.priority().priority_bin > TilePriority::SOON &&
-        TilePriorityViolatesMemoryPolicy(prioritized_tile.priority());
-    if (!eligible) {
-      continue;
-    }
-
-    if (!tile->used()) {
-      // Note: we may want to add `DCHECK(!tile->required_for_draw())` but it is
-      // not possible, as some tiles in the EVENTUALLY priority bin are marked
-      // as required for draw.
-      //
-      // This is the case if they are part of a non-drawing layer, in which case
-      // PictureLayerTiling::ComputePriorityForTile() sets the bin to EVENTUALLY
-      // regardless (because the client doesn't have valid priorities).
-      // We don't want to keep these tiles, so no DCHECK() or exclusion here.
-      FreeResourcesForTileAndNotifyClientIfTileWasReadyToDraw(tile);
-    } else {
-      // Tile has been used recently, reset this so that if it's not used until
-      // the next reclaim task, then we know it has been at least
-      // `kPrepaintTilesTrimDelay` since the last time it was used, and thus can
-      // be reclaimed.
-      tile->clear_used();
-      has_eligible_used_tiles = true;
-    }
-  }
-
-  // Reschedule the task, since there are tiles that would be eligible to evict
-  // if they were old enough. Note that we don't choose the smallest delay
-  // possible to make progress, on purpose, resource reclaim can wait. Eligible
-  // tiles are marked as "not used" above, so unless they are used before the
-  // next scheduled task, they will be reclaimed then.
-  if (has_eligible_used_tiles) {
-    ScheduleTrimPrepaintTiles();
-  }
-}
-
 void TileManager::SetResources(ResourcePool* resource_pool,
                                ImageDecodeCache* image_decode_cache,
                                TaskGraphRunner* task_graph_runner,
@@ -565,11 +442,7 @@ void TileManager::SetResources(ResourcePool* resource_pool,
   pending_raster_queries_ = pending_raster_queries;
   resource_pool_ = resource_pool;
   image_controller_.SetImageDecodeCache(image_decode_cache);
-  tile_task_manager_ = TileTaskManagerImpl::Create(
-      task_graph_runner,
-      base::BindRepeating(
-          &TileManager::ExternalDependencyCompletedForNonRasterTask,
-          base::Unretained(this)));
+  tile_task_manager_ = TileTaskManagerImpl::Create(task_graph_runner);
   raster_buffer_provider_ = raster_buffer_provider;
 }
 
@@ -641,29 +514,9 @@ void TileManager::DidFinishRunningAllTileTasks(base::TimeTicks start_time,
   more_tiles_need_prepare_check_notifier_.Schedule();
 }
 
-void TileManager::ExternalDependencyCompletedForNonRasterTask(
-    scoped_refptr<TileTask> dependent) {
-  image_controller_.ExternalDependencyCompletedForTask(std::move(dependent));
-}
-
-void TileManager::ExternalDependencyCompletedForRasterTask(
-    scoped_refptr<TileTask> dependent) {
-  // We may get here during the scope of FinishTasksAndCleanUp(), in which case
-  // tile_task_manager_ will already have been reset to null. If that is the
-  // case, we expect any outstanding raster tasks to have been canceled.
-  CHECK(tile_task_manager_ || dependent->state().IsCanceled());
-  if (tile_task_manager_) {
-    tile_task_manager_->ExternalDependencyCompletedForTask(
-        std::move(dependent));
-  }
-}
-
 bool TileManager::PrepareTiles(
     const GlobalStateThatImpactsTilePriority& state) {
   ++prepare_tiles_count_;
-  last_active_time_ = NowWithOverride();
-  ScheduleReduceTileMemoryWhenIdle(base::TimeDelta());
-  ScheduleTrimPrepaintTiles();
 
   TRACE_EVENT1("cc,benchmark", "TileManager::PrepareTiles", "prepare_tiles_id",
                prepare_tiles_count_);
@@ -1027,8 +880,6 @@ TileManager::PrioritizedWorkToSchedule TileManager::AssignGpuMemoryToTiles() {
       }
 
       tile->raster_task_ = std::move(raster_task);
-      // Even if the tile is pre-paint, mark it used here to make sure that the
-      // next reclaim task doesn't evict it right away.
       tile->mark_used();
     }
 
@@ -1378,7 +1229,6 @@ void TileManager::ScheduleTasks(PrioritizedWorkToSchedule work_to_schedule) {
     DCHECK_EQ(all_count, 0u);
     for (const auto& task : graph_.nodes) {
       DCHECK_EQ(0u, task.dependencies);
-      DCHECK(!task.has_external_dependency);
       DCHECK(task.task == required_for_activation_done_task.get() ||
              task.task == required_for_draw_done_task.get() ||
              task.task == all_done_task.get());
@@ -1585,23 +1435,18 @@ void TileManager::InsertNodeForDecodeTask(TileTask* task,
                                           uint16_t priority,
                                           bool use_foreground_category) {
   uint32_t dependency_count = 0u;
-  bool has_external_dependency = false;
   if (task->dependencies().size()) {
     DCHECK_EQ(task->dependencies().size(), 1u);
     auto* dependency = task->dependencies()[0].get();
     if (!dependency->HasCompleted()) {
-      if (dependency->IsRasterTask()) {
-        InsertNodeForDecodeTask(dependency, priority, use_foreground_category);
-        graph_.edges.emplace_back(dependency, task);
-      } else {
-        has_external_dependency = true;
-      }
+      InsertNodeForDecodeTask(dependency, priority, use_foreground_category);
+      graph_.edges.emplace_back(dependency, task);
       dependency_count = 1u;
     }
   }
   InsertNodeForTask(&graph_, task,
                     TaskCategoryForTileTask(task, use_foreground_category),
-                    priority, dependency_count, has_external_dependency);
+                    priority, dependency_count);
 }
 
 void TileManager::InsertNodesForRasterTask(TileTask* raster_task,
@@ -2202,13 +2047,6 @@ void TileManager::ActivationStateAsValueInto(
   state->EndArray();
 }
 
-void TileManager::SetOverridesForTesting(
-    scoped_refptr<base::TaskRunner> task_runner_for_testing,
-    const base::TickClock* clock) {
-  task_runner_for_testing_ = task_runner_for_testing;
-  tick_clock_for_testing_ = clock;
-}
-
 bool TileManager::OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                                base::trace_event::ProcessMemoryDump* pmd) {
   if (args.level_of_detail !=
@@ -2262,16 +2100,6 @@ bool TileManager::OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
 bool TileManager::ShouldRasterOccludedTiles() const {
   return (global_state_.memory_limit_policy != ALLOW_NOTHING &&
           global_state_.memory_limit_policy != ALLOW_ABSOLUTE_MINIMUM);
-}
-
-base::TimeTicks TileManager::NowWithOverride() const {
-  return tick_clock_for_testing_ ? tick_clock_for_testing_->NowTicks()
-                                 : base::TimeTicks::Now();
-}
-
-base::TaskRunner* TileManager::TaskRunnerWithOverride() const {
-  return task_runner_for_testing_ ? task_runner_for_testing_.get()
-                                  : task_runner_;
 }
 
 TileManager::MemoryUsage::MemoryUsage()

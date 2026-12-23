@@ -463,9 +463,6 @@ class GpuImageDecodeTaskImpl : public TileTask {
   }
 
   // Overridden from TileTask:
-  bool IsRasterTask() const override {
-    return task_type_ == ImageDecodeCache::TaskType::kInRaster;
-  }
   void OnTaskCompleted() override {
     cache_->OnImageDecodeTaskCompleted(image_, task_type_, client_id_);
   }
@@ -1713,21 +1710,11 @@ scoped_refptr<TileTask> GpuImageDecodeCache::GetImageDecodeTaskAndRef(
         this, draw_image, tracing_info, task_type, client_id);
     if (for_raster) {
       raster_task_map[client_id] = result;
-      if (stand_alone_task) {
-        // If the existing stand-alone task hasn't started yet, make the new
-        // raster task primary.
-        if (stand_alone_task->state().IsNew()) {
-          result->SetExternalDependent(stand_alone_task);
-          image_data->RecordSpeculativeDecodeRasterTaskTakeover();
-        } else {
-          stand_alone_task->SetExternalDependent(result);
-        }
+      if (stand_alone_task && stand_alone_task->state().IsNew()) {
+        image_data->RecordSpeculativeDecodeRasterTaskTakeover();
       }
     } else {
       stand_alone_task_map[client_id] = result;
-      if (raster_task && !raster_task->HasCompleted()) {
-        raster_task->SetExternalDependent(result);
-      }
     }
   }
 
@@ -2135,20 +2122,10 @@ void GpuImageDecodeCache::GenerateDarkModeFilter(const DrawImage& draw_image,
   if (image_data->decode.decode_failure)
     return;
 
-  sk_sp<ColorFilter> filter;
   const SkPixmap& pixmap = image_data->decode.pixmaps(AuxImage::kDefault)[0];
   const SkIRect& src = draw_image.src_rect();
-
-  if (base::FeatureList::IsEnabled(features::kUnlockDuringGpuImageOperations)) {
-    // Release the lock while calling ApplyToImage as it can be expensive.
-    scoped_refptr<ImageData> image_data_ref(image_data);
-    base::AutoUnlock unlock(lock_);
-    filter = dark_mode_filter_->ApplyToImage(pixmap, src);
-  } else {
-    filter = dark_mode_filter_->ApplyToImage(pixmap, src);
-  }
-
-  image_data->decode.dark_mode_color_filter_cache[src] = std::move(filter);
+  image_data->decode.dark_mode_color_filter_cache[src] =
+      dark_mode_filter_->ApplyToImage(pixmap, src);
 }
 
 void GpuImageDecodeCache::UploadImageIfNecessary(const DrawImage& draw_image,
@@ -2255,38 +2232,15 @@ void GpuImageDecodeCache::UploadImageIfNecessary(const DrawImage& draw_image,
   if (!image_entry.IsValid())
     return;
 
-  scoped_refptr<ImageData> image_data_holder(image_data);
-  bool uploaded = false;
-  auto upload_image_entry_func = [&image_entry, &uploaded, this]() {
-    uint32_t size = image_entry.SerializedSize();
-    base::span<uint8_t> data =
-        context_->ContextSupport()->MapTransferCacheEntry(size);
-    if (!data.empty()) {
-      bool succeeded = image_entry.Serialize(data);
-      DCHECK(succeeded);
-      context_->ContextSupport()->UnmapAndCreateTransferCacheEntry(
-          image_entry.UnsafeType(), image_entry.Id());
-      uploaded = true;
-    }
-  };
-
-  if (base::FeatureList::IsEnabled(features::kUnlockDuringGpuImageOperations)) {
-    base::AutoUnlock unlock(lock_);
-    upload_image_entry_func();
-  } else {
-    upload_image_entry_func();
-  }
-
-  if (uploaded) {
-    // If we unlocked during the upload, another thread may have uploaded the
-    // image while we were working. If that happened, we should simply delete
-    // the entry we just created, as it is now redundant.
-    if (image_data->HasUploadedData()) {
-      context_->ContextSupport()->DeleteTransferCacheEntry(
-          image_entry.UnsafeType(), image_entry.Id());
-    } else {
-      image_data->upload.SetTransferCacheId(image_entry.Id());
-    }
+  uint32_t size = image_entry.SerializedSize();
+  base::span<uint8_t> data =
+      context_->ContextSupport()->MapTransferCacheEntry(size);
+  if (!data.empty()) {
+    bool succeeded = image_entry.Serialize(data);
+    DCHECK(succeeded);
+    context_->ContextSupport()->UnmapAndCreateTransferCacheEntry(
+        image_entry.UnsafeType(), image_entry.Id());
+    image_data->upload.SetTransferCacheId(image_entry.Id());
   } else {
     // Transfer cache entry can fail due to a lost gpu context or failure
     // to allocate shared memory.  Handle this gracefully.  Mark this

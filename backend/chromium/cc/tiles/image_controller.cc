@@ -23,11 +23,8 @@ ImageController::ImageDecodeRequestId
 
 ImageController::ImageController(
     scoped_refptr<base::SequencedTaskRunner> origin_task_runner,
-    scoped_refptr<base::SequencedTaskRunner> worker_task_runner,
-    base::RepeatingCallback<void(scoped_refptr<TileTask>)>
-        notify_external_dependent)
-    : worker_task_runner_(std::move(worker_task_runner)),
-      notify_external_dependent_(std::move(notify_external_dependent)) {
+    scoped_refptr<base::SequencedTaskRunner> worker_task_runner)
+    : worker_task_runner_(std::move(worker_task_runner)) {
   worker_state_ = std::make_unique<WorkerState>(std::move(origin_task_runner),
                                                 weak_ptr_factory_.GetWeakPtr());
   // base::Unretained is safe because `worker_state_` is guaranteed to be
@@ -56,24 +53,11 @@ ImageController::WorkerState::WorkerState(
     : origin_task_runner(std::move(origin_task_runner)), weak_ptr(weak_ptr) {}
 ImageController::WorkerState::~WorkerState() = default;
 
-void ImageController::ForEachDecodeRequest(
-    base::FunctionRef<void(ImageDecodeRequest&)> func) {
-  worker_state_->lock.AssertAcquired();
-  std::ranges::for_each(
-      worker_state_->image_decode_queue.begin(),
-      worker_state_->image_decode_queue.end(), func,
-      &std::pair<const ImageDecodeRequestId, ImageDecodeRequest>::second);
-  std::ranges::for_each(orphaned_decode_requests_.begin(),
-                        orphaned_decode_requests_.end(), func);
-}
-
 void ImageController::StopWorkerTasks() {
   // We can't have worker threads without a cache_ or a worker_task_runner_, so
   // terminate early.
   if (!cache_ || !worker_task_runner_)
     return;
-
-  TileTask::Vector external_dependents;
 
   {
     base::AutoLock hold(worker_state_->lock);
@@ -111,9 +95,6 @@ void ImageController::StopWorkerTasks() {
       if (request.task && !request.task->HasCompleted()) {
         request.task->OnTaskCompleted();
         request.task->DidComplete();
-        if (auto& dependent = request.task->external_dependent()) {
-          external_dependents.push_back(std::move(dependent));
-        }
       }
 
       if (request.need_unref) {
@@ -144,9 +125,6 @@ void ImageController::StopWorkerTasks() {
         if (!request.task->HasCompleted()) {
           request.task->OnTaskCompleted();
           request.task->DidComplete();
-          if (auto& dependent = request.task->external_dependent()) {
-            external_dependents.push_back(std::move(dependent));
-          }
         }
       }
 
@@ -161,22 +139,11 @@ void ImageController::StopWorkerTasks() {
     }
     worker_state_->image_decode_queue.clear();
   }
-
-  for (auto& dependent : external_dependents) {
-    dependent->ExternalDependencyCompleted();
-    notify_external_dependent_.Run(dependent);
-  }
 }
 
 bool ImageController::HasReadyToRunTask() const {
   worker_state_->lock.AssertAcquired();
-  return std::ranges::any_of(
-      worker_state_->image_decode_queue.begin(),
-      worker_state_->image_decode_queue.end(),
-      [](const ImageDecodeRequest& request) -> bool {
-        return !request.has_external_dependency;
-      },
-      &std::pair<const ImageDecodeRequestId, ImageDecodeRequest>::second);
+  return !worker_state_->image_decode_queue.empty();
 }
 
 bool ImageController::HasReadyToRunTaskForTesting() const {
@@ -185,7 +152,6 @@ bool ImageController::HasReadyToRunTaskForTesting() const {
 }
 
 void ImageController::FlushDecodeTasksForTesting() {
-  TileTask::Vector external_dependents;
   std::vector<base::OnceClosure> callbacks;
   {
     base::AutoLock hold(worker_state_->lock);
@@ -206,18 +172,10 @@ void ImageController::FlushDecodeTasksForTesting() {
          worker_state_->requests_needing_completion) {
       ImageDecodeRequest& request = request_to_complete.second;
       ImageDecodeResult result = CompleteTaskForRequest(request);
-      if (request.task && request.task->external_dependent()) {
-        external_dependents.emplace_back(
-            std::move(request.task->external_dependent()));
-      }
       callbacks.emplace_back(
           base::BindOnce(std::move(request.callback), request.id, result));
     }
     worker_state_->requests_needing_completion.clear();
-  }
-  for (auto& dependent : external_dependents) {
-    dependent->ExternalDependencyCompleted();
-    notify_external_dependent_.Run(dependent);
   }
   for (auto& callback : callbacks) {
     std::move(callback).Run();
@@ -253,10 +211,6 @@ void ImageController::ConvertImagesToTasks(
   DCHECK(cache_);
   *has_at_raster_images = false;
 
-  // We may read/write stand-alone decode image tasks if they are duplicates of
-  // raster tasks.
-  base::AutoLock hold(worker_state_->lock);
-
   for (auto it = sync_decoded_images->begin();
        it != sync_decoded_images->end();) {
     // PaintWorklet images should not be included in this set; they have already
@@ -268,14 +222,6 @@ void ImageController::ConvertImagesToTasks(
     *has_at_raster_images |= result.is_at_raster_decode;
 
     if (result.task) {
-      if (scoped_refptr<TileTask>& dependent =
-              result.task->external_dependent()) {
-        ForEachDecodeRequest([&dependent](ImageDecodeRequest& request) -> void {
-          if (request.task == dependent) {
-            request.has_external_dependency = true;
-          }
-        });
-      }
       tasks->push_back(std::move(result.task));
     }
     if (result.need_unref) {
@@ -333,7 +279,7 @@ ImageController::ImageDecodeRequestId ImageController::QueueImageDecode(
     if (!cache_) {
       orphaned_decode_requests_.emplace_back(
           id, draw_image, std::move(callback), /*task=*/nullptr,
-          /*need_unref=*/false, /*has_external_dependency=*/false);
+          /*need_unref=*/false);
       return id;
     }
     result = cache_->GetOutOfRasterDecodeTaskForImageAndRef(
@@ -344,27 +290,12 @@ ImageController::ImageDecodeRequestId ImageController::QueueImageDecode(
 
   // Schedule the task and signal that there is more work.
   base::AutoLock hold(worker_state_->lock);
-  bool has_external_dependency =
-      result.task && !result.task->dependencies().empty();
-  CHECK(!has_external_dependency ||
-        result.task->dependencies()[0]->IsRasterTask());
-  worker_state_->image_decode_queue[id] = ImageDecodeRequest(
-      id, draw_image, std::move(callback), std::move(result.task),
-      result.need_unref, has_external_dependency);
+  worker_state_->image_decode_queue[id] =
+      ImageDecodeRequest(id, draw_image, std::move(callback),
+                         std::move(result.task), result.need_unref);
   ScheduleImageDecodeOnWorkerIfNeeded();
 
   return id;
-}
-
-void ImageController::ExternalDependencyCompletedForTask(
-    scoped_refptr<TileTask> task) {
-  base::AutoLock hold(worker_state_->lock);
-  ForEachDecodeRequest([&task](ImageDecodeRequest& request) -> void {
-    if (request.task == task) {
-      request.has_external_dependency = false;
-    }
-  });
-  ScheduleImageDecodeOnWorkerIfNeeded();
 }
 
 void ImageController::UnlockImageDecode(ImageDecodeRequestId id) {
@@ -399,15 +330,6 @@ void ImageController::ProcessNextImageDecodeWithLock(
 
   // Take the next request from the queue.
   auto decode_it = worker_state->image_decode_queue.begin();
-  CHECK(decode_it != worker_state->image_decode_queue.end());
-  // Skip tasks that have an unmet external dependency.
-  while (decode_it != worker_state->image_decode_queue.end() &&
-         decode_it->second.has_external_dependency) {
-    decode_it++;
-  }
-  if (decode_it == worker_state->image_decode_queue.end()) {
-    return;
-  }
 
   // Notify that the task will need completion. Note that there are two cases
   // where we process this. First, we might complete this task as a response to
@@ -449,7 +371,6 @@ void ImageController::ProcessNextImageDecodeWithLock(
 void ImageController::ImageDecodeCompleted(ImageDecodeRequestId id) {
   ImageDecodedCallback callback;
   ImageDecodeResult result;
-  scoped_refptr<TileTask> external_dependent;
   {
     base::AutoLock hold(worker_state_->lock);
 
@@ -460,9 +381,6 @@ void ImageController::ImageDecodeCompleted(ImageDecodeRequestId id) {
     id = request_it->first;
     ImageDecodeRequest& request = request_it->second;
     result = CompleteTaskForRequest(request);
-    if (request.task) {
-      external_dependent = std::move(request.task->external_dependent());
-    }
 
     // Finally, save the callback so we can run it without the lock, and erase
     // the request from |requests_needing_completion_|.
@@ -470,11 +388,6 @@ void ImageController::ImageDecodeCompleted(ImageDecodeRequestId id) {
     worker_state_->requests_needing_completion.erase(request_it);
 
     ScheduleImageDecodeOnWorkerIfNeeded();
-  }
-
-  if (external_dependent) {
-    external_dependent->ExternalDependencyCompleted();
-    notify_external_dependent_.Run(std::move(external_dependent));
   }
 
   // Finally run the requested callback.
@@ -531,8 +444,6 @@ void ImageController::GenerateTasksForOrphanedRequests() {
                                                          request.draw_image);
       request.need_unref = result.need_unref;
       request.task = result.task;
-      request.has_external_dependency =
-          result.task && !result.task->dependencies().empty();
     }
     worker_state_->image_decode_queue[request.id] = std::move(request);
   }
@@ -555,14 +466,12 @@ ImageController::ImageDecodeRequest::ImageDecodeRequest(
     const DrawImage& draw_image,
     ImageDecodedCallback callback,
     scoped_refptr<TileTask> task,
-    bool need_unref,
-    bool has_external_dependency)
+    bool need_unref)
     : id(id),
       draw_image(draw_image),
       callback(std::move(callback)),
       task(std::move(task)),
-      need_unref(need_unref),
-      has_external_dependency(has_external_dependency) {}
+      need_unref(need_unref) {}
 ImageController::ImageDecodeRequest::ImageDecodeRequest(
     ImageDecodeRequest&& other) = default;
 ImageController::ImageDecodeRequest::~ImageDecodeRequest() = default;

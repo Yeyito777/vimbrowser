@@ -321,24 +321,6 @@ void CategorizedWorkerPoolJob::ScheduleTasks(NamespaceToken token,
   }
 }
 
-void CategorizedWorkerPoolJob::ExternalDependencyCompletedForTask(
-    NamespaceToken token,
-    scoped_refptr<Task> task) {
-  base::JobHandle* job_handle_to_notify = nullptr;
-  {
-    base::AutoLock lock(lock_);
-    if (work_queue_.ExternalDependencyCompletedForTask(token,
-                                                       std::move(task))) {
-      // If the task became ready to run, we may need to tell its JobHandle to
-      // start a worker.
-      job_handle_to_notify = GetJobHandleToNotifyWithLockAcquired();
-    }
-  }
-  if (job_handle_to_notify) {
-    job_handle_to_notify->NotifyConcurrencyIncrease();
-  }
-}
-
 base::JobHandle* CategorizedWorkerPoolJob::ScheduleTasksWithLockAcquired(
     NamespaceToken token,
     TaskGraph* graph) {
