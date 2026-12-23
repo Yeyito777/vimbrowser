@@ -8,12 +8,7 @@
 
 #include "chrome/browser/file_select_helper.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
-#include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/web_contents.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
@@ -36,47 +31,8 @@ WebContents* ChromeWebContentsHandler::OpenURLFromTab(
     const OpenURLParams& params,
     base::OnceCallback<void(content::NavigationHandle&)>
         navigation_handle_callback) {
-  if (!context) {
-    return nullptr;
-  }
-
-  Profile* profile = Profile::FromBrowserContext(context);
-
-  Browser* browser = chrome::FindTabbedBrowser(profile, false);
-  const bool browser_created = !browser;
-  if (!browser) {
-    if (Browser::GetCreationStatusForProfile(profile) !=
-        Browser::CreationStatus::kOk) {
-      return nullptr;
-    }
-    // TODO(erg): OpenURLParams should pass a user_gesture flag, pass it to
-    // CreateParams, and pass the real value to nav_params below.
-    browser = Browser::Create(
-        Browser::CreateParams(Browser::TYPE_NORMAL, profile, true));
-  }
-  NavigateParams nav_params(browser, params.url, params.transition);
-  nav_params.FillNavigateParamsFromOpenURLParams(params);
-  if (source && source->IsCrashed() &&
-      params.disposition == WindowOpenDisposition::CURRENT_TAB &&
-      ui::PageTransitionCoreTypeIs(params.transition,
-                                   ui::PAGE_TRANSITION_LINK)) {
-    nav_params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
-  } else {
-    nav_params.disposition = params.disposition;
-  }
-  nav_params.window_action = NavigateParams::WindowAction::kShowWindow;
-  base::WeakPtr<content::NavigationHandle> navigation_handle =
-      Navigate(&nav_params);
-  if (navigation_handle_callback && navigation_handle) {
-    std::move(navigation_handle_callback).Run(*navigation_handle);
-  }
-
-  // Close the browser if chrome::Navigate created a new one.
-  if (browser_created && (browser != nav_params.browser)) {
-    browser->window()->Close();
-  }
-
-  return nav_params.navigated_or_inserted_contents;
+  // There is no Chrome window to open the URL in.
+  return nullptr;
 }
 
 // Creates a new tab with |new_contents|. |context| is the browser context that
@@ -92,38 +48,7 @@ void ChromeWebContentsHandler::AddNewContents(
     const GURL& target_url,
     WindowOpenDisposition disposition,
     const blink::mojom::WindowFeatures& window_features,
-    bool user_gesture) {
-  if (!context) {
-    return;
-  }
-
-  Profile* profile = Profile::FromBrowserContext(context);
-
-  Browser* browser = chrome::FindTabbedBrowser(profile, false);
-  const bool browser_created = !browser;
-  if (!browser) {
-    // The request can be triggered by Captive portal when browser is not ready
-    // (https://crbug.com/1141608).
-    if (Browser::GetCreationStatusForProfile(profile) !=
-        Browser::CreationStatus::kOk) {
-      return;
-    }
-    browser = Browser::Create(
-        Browser::CreateParams(Browser::TYPE_NORMAL, profile, user_gesture));
-  }
-  NavigateParams params(browser, std::move(new_contents));
-  params.source_contents = source;
-  params.disposition = disposition;
-  params.window_features = window_features;
-  params.window_action = NavigateParams::WindowAction::kShowWindow;
-  params.user_gesture = user_gesture;
-  Navigate(&params);
-
-  // Close the browser if chrome::Navigate created a new one.
-  if (browser_created && (browser != params.browser)) {
-    browser->window()->Close();
-  }
-}
+    bool user_gesture) {}
 
 void ChromeWebContentsHandler::RunFileChooser(
     content::RenderFrameHost* render_frame_host,

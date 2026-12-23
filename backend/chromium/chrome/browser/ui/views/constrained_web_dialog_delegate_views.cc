@@ -7,14 +7,13 @@
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/renderer_preferences_util.h"
-#include "chrome/browser/ui/blocked_content/popunder_preventer.h"
 #include "chrome/browser/ui/browser_element_identifiers.h"
-#include "chrome/browser/ui/browser_window.h"
 #include "chrome/browser/ui/webui/chrome_web_contents_handler.h"
 #include "chrome/browser/ui/webui/constrained_web_dialog_ui.h"
 #include "components/constrained_window/constrained_window_views.h"
 #include "components/input/native_web_keyboard_event.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
+#include "components/zoom/zoom_controller.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
@@ -96,11 +95,6 @@ class ConstrainedDialogWebView : public views::WebView,
   void UpdateAccessibleNameForRootView();
 
   base::WeakPtr<content::WebContents> initiator_web_contents_;
-
-  // Showing a dialog should not activate, but on the Mac it does
-  // (https://crbug.com/1073587). Make sure it cannot be used to generate a
-  // popunder.
-  PopunderPreventer popunder_preventer_;
 
   std::unique_ptr<ConstrainedWebDialogDelegateViews> impl_;
 
@@ -363,7 +357,6 @@ ConstrainedDialogWebView::ConstrainedDialogWebView(
     const gfx::Size& max_size)
     : views::WebView(browser_context),
       initiator_web_contents_(web_contents->GetWeakPtr()),
-      popunder_preventer_(web_contents),
       impl_(std::make_unique<ConstrainedWebDialogDelegateViews>(
           browser_context,
           std::move(delegate),

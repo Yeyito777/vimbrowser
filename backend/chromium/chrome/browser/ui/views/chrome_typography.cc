@@ -4,7 +4,6 @@
 
 #include "chrome/browser/ui/views/chrome_typography.h"
 
-#include "chrome/browser/ui/views/location_bar/location_bar_view.h"
 #include "ui/base/default_style.h"
 #include "ui/base/pointer/touch_ui_controller.h"
 #include "ui/base/resource/resource_bundle.h"
@@ -60,7 +59,7 @@ void ApplyCommonFontStyles(int context,
       int desired_font_size = is_touch_ui ? 15 : 14;
       const int omnibox_primary_delta =
           GetFontSizeDeltaBoundedByAvailableHeight(
-              LocationBarView::GetAvailableTextHeight(), desired_font_size);
+              /*available_height=*/0, desired_font_size);
       details.size_delta = omnibox_primary_delta;
       if (context == CONTEXT_DEEMPHASIZED) {
         --details.size_delta;

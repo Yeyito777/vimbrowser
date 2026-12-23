@@ -55,8 +55,6 @@
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/devtools/devtools_window.h"
-#include "chrome/browser/page_info/web_view_side_panel_throttle.h"
 #include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
 
 
@@ -245,8 +243,6 @@ void CreateAndAddChromeThrottlesForNavigation(
         registry, std::make_unique<ChromeSecurityBlockingPageFactory>(),
         profile);
   }
-
-  MaybeCreateAndAddWebViewSidePanelThrottle(registry);
 
   auto* privacy_sandbox_settings =
       PrivacySandboxSettingsFactory::GetForProfile(profile);

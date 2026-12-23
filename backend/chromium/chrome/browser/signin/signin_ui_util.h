@@ -11,13 +11,11 @@
 #include "base/auto_reset.h"
 #include "base/functional/callback_forward.h"
 #include "build/buildflag.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "components/signin/public/base/signin_buildflags.h"
 #include "components/signin/public/base/signin_metrics.h"
 
 struct AccountInfo;
 struct CoreAccountInfo;
-class Browser;
 class Profile;
 class ProfileAttributesEntry;
 class ProfileAttributesStorage;
@@ -35,9 +33,6 @@ class SigninUiDelegate;
 // Returns the username of the primary account or an empty string if there is
 // no primary account.
 std::u16string GetAuthenticatedUsername(Profile* profile);
-
-// Shows a learn more page for signin errors.
-void ShowSigninErrorLearnMorePage(Profile* profile);
 
 // Shows a reauth page/dialog to reauthanticate a primary account in error
 // state.
@@ -113,13 +108,6 @@ std::vector<AccountInfo> GetOrderedAccountsForDisplay(
 AccountInfo GetSingleAccountForPromos(
     const signin::IdentityManager* identity_manager);
 
-
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-// Returns an existing re-usable Dice signin tab with the given access point.
-content::WebContents* GetSignInTabWithAccessPoint(
-    BrowserWindowInterface* browser_window_interface,
-    signin_metrics::AccessPoint access_point);
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 // Returns the short user identity to display for |profile|. It is based on the
 // current unconsented primary account (if exists).

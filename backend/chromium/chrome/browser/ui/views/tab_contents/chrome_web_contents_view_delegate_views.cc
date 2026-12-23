@@ -9,15 +9,9 @@
 
 #include "chrome/browser/defaults.h"
 #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
-#include "chrome/browser/ui/aura/tab_contents/web_drag_bookmark_handler_aura.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/sad_tab_helper.h"
 #include "chrome/browser/ui/tab_contents/chrome_web_contents_menu_helper.h"
 #include "chrome/browser/ui/tab_contents/chrome_web_contents_view_handle_drop.h"
 #include "chrome/browser/ui/views/renderer_context_menu/render_view_context_menu_views.h"
-#include "chrome/browser/ui/views/sad_tab_view.h"
 #include "chrome/browser/ui/views/tab_contents/chrome_web_contents_view_focus_helper.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_frame_host.h"
@@ -37,16 +31,7 @@ ChromeWebContentsViewDelegateViews::~ChromeWebContentsViewDelegateViews() =
     default;
 
 gfx::NativeWindow ChromeWebContentsViewDelegateViews::GetNativeWindow() {
-  Browser* browser = chrome::FindBrowserWithTab(web_contents_);
-  return browser ? browser->window()->GetNativeWindow() : nullptr;
-}
-
-content::WebDragDestDelegate*
-ChromeWebContentsViewDelegateViews::GetDragDestDelegate() {
-  // We install a chrome specific handler to intercept bookmark drags for the
-  // bookmark manager/extension API.
-  bookmark_handler_ = std::make_unique<WebDragBookmarkHandlerAura>();
-  return bookmark_handler_.get();
+  return nullptr;
 }
 
 ChromeWebContentsViewFocusHelper*

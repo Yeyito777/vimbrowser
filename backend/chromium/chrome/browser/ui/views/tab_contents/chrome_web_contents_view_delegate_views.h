@@ -18,7 +18,6 @@ class ChromeWebContentsViewFocusHelper;
 
 namespace content {
 class WebContents;
-class WebDragDestDelegate;
 class RenderFrameHost;
 }  // namespace content
 
@@ -40,7 +39,6 @@ class ChromeWebContentsViewDelegateViews
 
   // Overridden from WebContentsViewDelegate:
   gfx::NativeWindow GetNativeWindow() override;
-  content::WebDragDestDelegate* GetDragDestDelegate() override;
   void StoreFocus() override;
   bool RestoreFocus() override;
   void ResetStoredFocus() override;
@@ -69,9 +67,6 @@ class ChromeWebContentsViewDelegateViews
   // The context menu is reset every time we show it, but we keep a pointer to
   // between uses so that it won't go out of scope before we're done with it.
   std::unique_ptr<RenderViewContextMenuBase> context_menu_;
-
-  // The chrome specific delegate that receives events from WebDragDest.
-  std::unique_ptr<content::WebDragDestDelegate> bookmark_handler_;
 
   raw_ptr<content::WebContents> web_contents_;
 

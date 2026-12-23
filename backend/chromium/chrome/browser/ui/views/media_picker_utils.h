@@ -16,8 +16,6 @@ class DialogDelegate;
 class Widget;
 }  // namespace views
 
-class Browser;
-
 // Returns whether the media picker dialog can show as a web modal window.
 bool MediaPickerCanShowAsWebModal(content::WebContents* web_contents);
 
@@ -25,8 +23,7 @@ bool MediaPickerCanShowAsWebModal(content::WebContents* web_contents);
 // If `web_contents` is not a background page then the dialog will be shown
 // modal to the `web_contents`. Otherwise, the dialog is shown in a separate
 // window.
-views::Widget* CreateMediaPickerDialogWidget(Browser* browser,
-                                             content::WebContents* web_contents,
+views::Widget* CreateMediaPickerDialogWidget(content::WebContents* web_contents,
                                              views::DialogDelegate* delegate,
                                              gfx::NativeWindow context,
                                              gfx::NativeView parent);

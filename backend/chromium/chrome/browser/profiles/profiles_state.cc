@@ -34,7 +34,6 @@
 #include "content/public/browser/browsing_data_remover.h"
 #include "ui/base/l10n/l10n_util.h"
 
-#include "chrome/browser/ui/browser.h"
 
 #include <algorithm>
 #include <optional>
@@ -147,11 +146,6 @@ void UpdateProfileName(Profile* profile,
                           base::UTF16ToUTF8(new_profile_name));
 }
 
-
-bool IsRegularOrGuestSession(const BrowserWindowInterface* browser) {
-  const Profile* profile = browser->GetProfile();
-  return profile->IsRegularProfile() || profile->IsGuestSession();
-}
 
 bool IsGuestModeRequested(const base::CommandLine& command_line,
                           PrefService* local_state,

@@ -29,11 +29,7 @@
 #include "chrome/browser/signin/account_consistency_mode_manager.h"
 #include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/signin/signin_util.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/browser/ui/browser_navigator_params.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_features.h"
-#include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/pref_names.h"
 #include "components/feature_engagement/public/tracker.h"
@@ -146,15 +142,6 @@ std::u16string GetAuthenticatedUsername(Profile* profile) {
   }
 
   return base::UTF8ToUTF16(user_display_name);
-}
-
-void ShowSigninErrorLearnMorePage(Profile* profile) {
-  static const char kSigninErrorLearnMoreUrl[] =
-      "https://support.google.com/chrome/answer/1181420?";
-  NavigateParams params(profile, GURL(kSigninErrorLearnMoreUrl),
-                        ui::PAGE_TRANSITION_LINK);
-  params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
-  Navigate(&params);
 }
 
 void ShowReauthForPrimaryAccountWithAuthError(
@@ -470,27 +457,6 @@ AccountInfo GetSingleAccountForPromos(
   return AccountInfo();
 }
 
-
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-
-content::WebContents* GetSignInTabWithAccessPoint(
-    BrowserWindowInterface* browser_window_interface,
-    signin_metrics::AccessPoint access_point) {
-  TabStripModel* tab_strip =
-      browser_window_interface->GetFeatures().tab_strip_model();
-  int tab_count = tab_strip->count();
-  for (int tab_index = 0; tab_index < tab_count; ++tab_index) {
-    content::WebContents* web_contents = tab_strip->GetWebContentsAt(tab_index);
-    DiceTabHelper* tab_helper = DiceTabHelper::FromWebContents(web_contents);
-    if (tab_helper && tab_helper->signin_access_point() == access_point &&
-        tab_helper->IsChromeSigninPage()) {
-      return web_contents;
-    }
-  }
-  return nullptr;
-}
-
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 std::u16string GetShortProfileIdentityToDisplay(
     const ProfileAttributesEntry& profile_attributes_entry,

@@ -6,7 +6,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/strings/utf_string_conversions.h"
-#include "chrome/browser/ui/blocked_content/popunder_preventer.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
 #include "chrome/browser/ui/login/login_handler.h"
 #include "chrome/browser/ui/views/login_view.h"
@@ -47,7 +46,6 @@ class LoginHandlerViews : public LoginHandler {
 
  private:
   raw_ptr<LoginHandlerViewsDialog> dialog_ = nullptr;
-  std::unique_ptr<PopunderPreventer> popunder_preventer_;
 };
 
 }  // namespace
@@ -96,8 +94,7 @@ LoginHandlerViews::LoginHandlerViews(
     const net::AuthChallengeInfo& auth_info,
     content::WebContents* web_contents,
     content::LoginDelegate::LoginAuthRequiredCallback auth_required_callback)
-    : LoginHandler(auth_info, web_contents, std::move(auth_required_callback)),
-      popunder_preventer_(std::make_unique<PopunderPreventer>(web_contents)) {}
+    : LoginHandler(auth_info, web_contents, std::move(auth_required_callback)) {}
 
 LoginHandlerViews::~LoginHandlerViews() {
   // LoginHandler cannot call CloseDialog because the subclass will already have
@@ -134,7 +131,6 @@ void LoginHandlerViews::CloseDialog() {
     dialog_->CloseDialog();
     dialog_ = nullptr;
   }
-  popunder_preventer_ = nullptr;
 }
 
 }  // namespace

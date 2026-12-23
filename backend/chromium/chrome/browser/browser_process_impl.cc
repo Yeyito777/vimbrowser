@@ -145,7 +145,6 @@
 
 #include "chrome/browser/devtools/devtools_auto_opener.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
-#include "chrome/browser/ui/browser_finder.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
