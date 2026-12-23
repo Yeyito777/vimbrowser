@@ -276,7 +276,6 @@ static_library("ui") {
     "//components/custom_handlers",
     "//components/device_event_log",
     "//components/device_signals/core/browser",
-    "//components/download/content/factory",
     "//components/download/content/public",
     "//components/embedder_support",
     "//components/embedder_support:user_agent",

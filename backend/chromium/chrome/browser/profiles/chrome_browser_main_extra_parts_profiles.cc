@@ -20,7 +20,6 @@
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
-#include "chrome/browser/download/background_download_service_factory.h"
 #include "chrome/browser/download/download_core_service_factory.h"
 #include "chrome/browser/engagement/site_engagement_service_factory.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
@@ -191,7 +190,6 @@ void RegisterVimbrowserProfileServices() {
   // into consideration buildflags, repeating buildflags is ok):
   AccountConsistencyModeManagerFactory::GetInstance();
   apps::AppServiceProxyFactory::GetInstance();
-  BackgroundDownloadServiceFactory::GetInstance();
   BitmapFetcherServiceFactory::GetInstance();
 #if defined(TOOLKIT_VIEWS)
   BookmarkExpandedStateTrackerFactory::GetInstance();

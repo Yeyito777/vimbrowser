@@ -39,7 +39,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
       ash::kChromeUIDeviceEmulatorHost,
 #endif
       kChromeUIDeviceLogHost,
-      kChromeUIDownloadInternalsHost,
       kChromeUIFamilyLinkUserInternalsHost,
       kChromeUIFlagsHost,
       kChromeUIHistoryHost,

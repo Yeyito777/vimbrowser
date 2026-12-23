@@ -25,10 +25,6 @@ class DownloadManagerUtils {
   static std::unique_ptr<download::InProgressDownloadManager>
   RetrieveInProgressDownloadManager(Profile* profile);
 
-  // Initializes the SimpleDownloadManager that is associated with |key| whenver
-  // possible.
-  static void InitializeSimpleDownloadManager(ProfileKey* key);
-
   // Creates an InProgressDownloadManager for a particular |key| if it doesn't
   // exist and return the pointer.
   static download::InProgressDownloadManager* GetInProgressDownloadManager(

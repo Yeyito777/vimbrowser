@@ -26,11 +26,6 @@ COMPONENTS_DOWNLOAD_EXPORT bool IsBackoffInDownloadingEnabled();
 COMPONENTS_DOWNLOAD_EXPORT BASE_DECLARE_FEATURE(
     kDownloadNotificationServiceUnifiedAPI);
 
-// Whether in-progress download manager will be used to initialize download
-// service.
-COMPONENTS_DOWNLOAD_EXPORT BASE_DECLARE_FEATURE(
-    kUseInProgressDownloadManagerForDownloadService);
-
 // Whether download resumption is allowed when there are no strong validators.
 COMPONENTS_DOWNLOAD_EXPORT BASE_DECLARE_FEATURE(
     kAllowDownloadResumptionWithoutStrongValidators);
