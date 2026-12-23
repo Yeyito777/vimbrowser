@@ -4,6 +4,7 @@
 
 #include "chrome/browser/ui/views/webid/fedcm_account_selection_view_desktop.h"
 
+#include <algorithm>
 #include <memory>
 #include <optional>
 
@@ -12,14 +13,8 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/net/system_network_context_manager.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/tabs/inactive_window_mouse_event_controller.h"
-#include "chrome/browser/ui/tabs/public/tab_dialog_manager.h"
-#include "chrome/browser/ui/tabs/public/tab_features.h"
-#include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
-#include "chrome/browser/ui/views/frame/browser_view.h"
-#include "chrome/browser/ui/views/interaction/browser_elements_views.h"
 #include "chrome/browser/ui/views/webid/account_selection_bubble_view.h"
 #include "chrome/browser/ui/views/webid/account_selection_modal_view.h"
 #include "chrome/browser/ui/views/webid/account_selection_view_base.h"
@@ -29,17 +24,27 @@
 #include "chrome/browser/ui/webid/identity_ui_utils.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/constrained_window/constrained_window_views.h"
-#include "components/tabs/public/tab_interface.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
+#include "content/public/browser/page_navigator.h"
+#include "content/public/browser/visibility.h"
+#include "content/public/browser/web_contents.h"
 #include "services/metrics/public/cpp/ukm_builders.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom.h"
 #include "ui/base/l10n/l10n_util.h"
+#include "ui/base/page_transition_types.h"
+#include "ui/base/window_open_disposition.h"
+#include "ui/display/display.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/views/bubble/bubble_dialog_delegate_view.h"
+#include "ui/views/controls/webview/webview.h"
+#include "ui/views/view.h"
 #include "ui/views/view_utils.h"
+#include "ui/views/widget/native_widget.h"
 #include "ui/views/widget/widget.h"
 #include "ui/views/window/dialog_delegate.h"
+#include "ui/views/window/frame_view.h"
+#include "ui/views/window/non_client_view.h"
 
 // static
 int AccountSelectionView::GetBrandIconMinimumSize(
@@ -66,24 +71,48 @@ namespace webid {
 
 using DismissReason = content::IdentityRequestDialogController::DismissReason;
 
-FedCmAccountSelectionView::FedCmAccountSelectionView(
-    AccountSelectionView::Delegate* delegate,
-    tabs::TabInterface* tab)
-    : AccountSelectionView(delegate),
-      content::WebContentsObserver(delegate->GetWebContents()),
-      tab_(tab) {
-  tab_subscriptions_.push_back(tab_->RegisterDidActivate(
-      base::BindRepeating(&FedCmAccountSelectionView::TabForegrounded,
-                          weak_ptr_factory_.GetWeakPtr())));
-  tab_subscriptions_.push_back(tab_->RegisterWillDiscardContents(
-      base::BindRepeating(&FedCmAccountSelectionView::WillDiscardContents,
-                          weak_ptr_factory_.GetWeakPtr())));
-  tab_subscriptions_.push_back(tab_->RegisterWillDetach(base::BindRepeating(
-      &FedCmAccountSelectionView::WillDetach, weak_ptr_factory_.GetWeakPtr())));
-  tab_subscriptions_.push_back(tab_->RegisterModalUIChanged(
-      base::BindRepeating(&FedCmAccountSelectionView::ModalUIChanged,
-                          weak_ptr_factory_.GetWeakPtr())));
+namespace {
+
+// Returns the view under `view` that shows `contents`.
+views::View* FindPageView(views::View* view,
+                          const content::WebContents* contents) {
+  if (auto* web_view = views::AsViewClass<views::WebView>(view);
+      web_view && web_view->web_contents() == contents) {
+    return web_view;
+  }
+  for (views::View* child : view->children()) {
+    if (views::View* page_view = FindPageView(child, contents)) {
+      return page_view;
+    }
+  }
+  return nullptr;
 }
+
+// The shell can keep background tabs drawn underneath the active one, so a
+// drawn page is only the active one if no later sibling covers it.
+bool IsActivePageView(const views::View* page_view) {
+  if (!page_view->IsDrawn() || page_view->bounds().IsEmpty() ||
+      !page_view->parent()) {
+    return false;
+  }
+  bool above_page = false;
+  for (const views::View* sibling : page_view->parent()->children()) {
+    if (sibling == page_view) {
+      above_page = true;
+    } else if (above_page && sibling->GetVisible() &&
+               sibling->bounds().Intersects(page_view->bounds())) {
+      return false;
+    }
+  }
+  return true;
+}
+
+}  // namespace
+
+FedCmAccountSelectionView::FedCmAccountSelectionView(
+    AccountSelectionView::Delegate* delegate)
+    : AccountSelectionView(delegate),
+      content::WebContentsObserver(delegate->GetWebContents()) {}
 
 FedCmAccountSelectionView::~FedCmAccountSelectionView() {
   Close(/*notify_delegate=*/false, /*hide_widget=*/false);
@@ -97,32 +126,13 @@ void FedCmAccountSelectionView::ShowDialogWidget() {
     input_protector_ = std::make_unique<views::InputEventActivationProtector>();
   }
 
-  if (!tab_->CanShowModalUI()) {
-    return;
-  }
-
   input_protector_->VisibilityChanged(true);
-  auto params = std::make_unique<tabs::TabDialogManager::Params>();
-  params->close_on_navigate = true;
-  params->close_on_detach = true;
-  params->block_new_modal = false;
-  params->disable_input = true;
-  params->should_show_callback = base::BindRepeating(
-      &FedCmAccountSelectionView::ShouldShowDialog, base::Unretained(this));
-  if (dialog_type_ == DialogType::BUBBLE) {
-    params->disable_input = false;
-    params->get_dialog_bounds = base::BindRepeating(
-        &FedCmAccountSelectionView::GetDialogBounds, base::Unretained(this));
-    // Features may not be available under some unit tests. Check first.
-    if (auto* features = tab_->GetTabFeatures()) {
-      if (auto* inactive_event_controller =
-              features->inactive_window_mouse_event_controller()) {
-        tab_accept_mouse_events_ =
-            inactive_event_controller->AcceptMouseEventsWhileWindowInactive();
-      }
-    }
+  if (dialog_type_ == DialogType::MODAL) {
+    scoped_ignore_input_events_ =
+        web_contents()->IgnoreInputEvents(std::nullopt);
   }
-  ShowDialog(GetDialogWidget(), std::move(params));
+  dialog_widget_->Show();
+  dialog_widget_->StackAtTop();
 
   if (accounts_widget_shown_callback_) {
     std::move(accounts_widget_shown_callback_).Run();
@@ -135,7 +145,7 @@ bool FedCmAccountSelectionView::Show(
     const std::vector<IdentityRequestAccountPtr>& accounts,
     blink::mojom::RpMode rp_mode,
     const std::vector<IdentityRequestAccountPtr>& new_accounts) {
-  if (!tab_) {
+  if (!GetAnchorView()) {
     delegate_->OnDismiss(DismissReason::kOther);
     return false;
   }
@@ -334,7 +344,7 @@ bool FedCmAccountSelectionView::ShowFailureDialog(
     blink::mojom::RpContext rp_context,
     blink::mojom::RpMode rp_mode,
     const content::IdentityProviderMetadata& idp_metadata) {
-  if (!tab_) {
+  if (!GetAnchorView()) {
     delegate_->OnDismiss(DismissReason::kOther);
     return false;
   }
@@ -372,7 +382,7 @@ bool FedCmAccountSelectionView::ShowErrorDialog(
     blink::mojom::RpMode rp_mode,
     const content::IdentityProviderMetadata& idp_metadata,
     const std::optional<TokenError>& error) {
-  if (!tab_) {
+  if (!GetAnchorView()) {
     delegate_->OnDismiss(DismissReason::kOther);
     return false;
   }
@@ -405,7 +415,7 @@ bool FedCmAccountSelectionView::ShowLoadingDialog(
     const std::string& idp_etld_plus_one,
     blink::mojom::RpContext rp_context,
     blink::mojom::RpMode rp_mode) {
-  if (!tab_) {
+  if (!GetAnchorView()) {
     delegate_->OnDismiss(DismissReason::kOther);
     return false;
   }
@@ -438,7 +448,7 @@ bool FedCmAccountSelectionView::ShowVerifyingDialog(
     const IdentityRequestAccountPtr& account,
     Account::SignInMode sign_in_mode,
     blink::mojom::RpMode rp_mode) {
-  if (!tab_) {
+  if (!GetAnchorView()) {
     return false;
   }
 
@@ -489,12 +499,15 @@ bool FedCmAccountSelectionView::ShowVerifyingDialog(
 }
 
 void FedCmAccountSelectionView::ShowUrl(LinkType link_type, const GURL& url) {
-  Browser* browser = chrome::FindBrowserWithTab(delegate_->GetWebContents());
-  TabStripModel* tab_strip_model = browser->tab_strip_model();
-
-  DCHECK(tab_strip_model);
-  // Add a tab for the URL at the end of the tab strip, in the foreground.
-  tab_strip_model->delegate()->AddTabAt(url, -1, true);
+  if (!url.SchemeIsHTTPOrHTTPS()) {
+    return;
+  }
+  web_contents()->OpenURL(
+      content::OpenURLParams(url, content::Referrer(),
+                             WindowOpenDisposition::NEW_FOREGROUND_TAB,
+                             ui::PAGE_TRANSITION_LINK,
+                             /*is_renderer_initiated=*/false),
+      /*navigation_handle_callback=*/{});
 
   switch (link_type) {
     case LinkType::TERMS_OF_SERVICE:
@@ -537,7 +550,6 @@ void FedCmAccountSelectionView::CreateOrUpdateViewAndWidget(
   }
 
   CHECK(!dialog_widget_);
-  CHECK(tab_);
   if (!account_selection_view_ || !parked_dialog_view_) {
     account_selection_view_ =
         CreateDialogView(has_modal_support, rp_data, idp_title, rp_context,
@@ -765,7 +777,25 @@ content::WebContents* FedCmAccountSelectionView::ShowModalDialog(
   // exit out of the entire FedCM flow.
   bool user_close_cancels_flow =
       GetSheetType() != webid::SheetType::kAccountSelection;
-  return popup_window_->ShowPopupWindow(url, user_close_cancels_flow);
+  if (content::WebContents* popup =
+          popup_window_->ShowPopupWindow(url, user_close_cancels_flow)) {
+    return popup;
+  }
+
+  // The shell opened the page as an ordinary tab, which FedCM can't follow.
+  // Leave the dialog in place for when the user comes back, unless the request
+  // needs an answer from the popup to finish.
+  popup_window_.reset();
+  if (state_ == State::VERIFYING || state_ == State::AUTO_REAUTHN) {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&FedCmAccountSelectionView::Close,
+                                  weak_ptr_factory_.GetWeakPtr(),
+                                  /*notify_delegate=*/true,
+                                  /*hide_widget=*/false));
+  } else {
+    UpdateDialogVisibilityAndPosition();
+  }
+  return nullptr;
 }
 
 void FedCmAccountSelectionView::CloseModalDialog() {
@@ -833,46 +863,107 @@ bool FedCmAccountSelectionView::CanFitInWebContents() {
 }
 
 void FedCmAccountSelectionView::UpdateDialogPosition() {
-  // Features may not be available under some unit tests. Check first.
-  if (auto* features = tab_->GetTabFeatures()) {
-    features->tab_dialog_manager()->UpdateModalDialogBounds();
+  // Don't move the dialog while it is being dragged.
+  if (!dialog_widget_ || dialog_widget_->HasCapture()) {
+    return;
+  }
+  views::View* page_view = GetAnchorView();
+  if (!page_view || page_view->GetWidget()->IsMinimized()) {
+    return;
+  }
+  dialog_widget_->SetBounds(GetDialogBounds());
+}
+
+void FedCmAccountSelectionView::OnVisibilityChanged(
+    content::Visibility visibility) {
+  if (visibility == content::Visibility::HIDDEN) {
+    HideDialogWidget();
+  } else {
+    ScheduleHostUpdate();
   }
 }
 
-void FedCmAccountSelectionView::WillDiscardContents(
-    tabs::TabInterface* tab,
-    content::WebContents* old_contents,
-    content::WebContents* new_contents) {
-  // The lifetime of FedCmAccountSelectionView is (indirectly) scoped to the
-  // lifetime of the WebContents. If the WebContents will be destroyed, then
-  // FedCmAccountSelectionView will eventually be destroyed as well. Clear the
-  // tab and subscription to avoid doing unnecessary work.
-  tab_ = nullptr;
-  tab_subscriptions_.clear();
+void FedCmAccountSelectionView::WebContentsDestroyed() {
+  // The request goes away with the page, so there is nobody to notify.
+  Close(/*notify_delegate=*/false, /*hide_widget=*/false);
+}
+
+void FedCmAccountSelectionView::OnWidgetBoundsChanged(
+    views::Widget* widget,
+    const gfx::Rect& new_bounds) {
+  UpdateDialogPosition();
+}
+
+void FedCmAccountSelectionView::OnWidgetShowStateChanged(
+    views::Widget* widget) {
+  ScheduleHostUpdate();
+}
+
+void FedCmAccountSelectionView::OnWidgetVisibilityChanged(views::Widget* widget,
+                                                          bool visible) {
+  ScheduleHostUpdate();
+}
+
+void FedCmAccountSelectionView::OnWidgetDestroying(views::Widget* widget) {
+  // Window-scoped UI goes away with its window. This may delete `this`.
   Close(/*notify_delegate=*/true, /*hide_widget=*/false);
 }
 
-void FedCmAccountSelectionView::WillDetach(
-    tabs::TabInterface* tab,
-    tabs::TabInterface::DetachReason reason) {
-  // Whether we clear tab_ depends on whether the tab is going to be destroyed,
-  // or re-inserted into another window.
-  switch (reason) {
-    case tabs::TabInterface::DetachReason::kDelete:
-      tab_ = nullptr;
-      tab_subscriptions_.clear();
-      break;
-    case tabs::TabInterface::DetachReason::kInsertIntoOtherWindow:
-      break;
+void FedCmAccountSelectionView::OnChildViewRemoved(views::View* observed_view,
+                                                   views::View* child) {
+  ScheduleHostUpdate();
+}
+
+void FedCmAccountSelectionView::OnChildViewReordered(views::View* observed_view,
+                                                     views::View* child) {
+  ScheduleHostUpdate();
+}
+
+void FedCmAccountSelectionView::OnViewLayoutInvalidated(
+    views::View* observed_view) {
+  ScheduleHostUpdate();
+}
+
+void FedCmAccountSelectionView::OnViewIsDeleting(views::View* observed_view) {
+  page_container_observation_.Reset();
+  ScheduleHostUpdate();
+}
+
+void FedCmAccountSelectionView::ScheduleHostUpdate() {
+  // Tab switches change several views in a row; look at the end result.
+  if (host_update_pending_ || !dialog_widget_) {
+    return;
   }
-  // If the tab is going to be detached from the window then we must clear all
-  // window-scoped UI.
-  Close(/*notify_delegate=*/true, /*hide_widget=*/false);
+  host_update_pending_ = true;
+  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE, base::BindOnce(&FedCmAccountSelectionView::UpdateHost,
+                                weak_ptr_factory_.GetWeakPtr()));
 }
 
-void FedCmAccountSelectionView::ModalUIChanged(tabs::TabInterface* tab) {
-  if (tab == tab_.get()) {
-    UpdateDialogVisibilityAndPosition();
+void FedCmAccountSelectionView::UpdateHost() {
+  host_update_pending_ = false;
+  if (!dialog_widget_) {
+    return;
+  }
+  views::View* page_view = GetAnchorView();
+  if (!page_view ||
+      !host_widget_observation_.IsObservingSource(page_view->GetWidget())) {
+    // The page left its window. This may delete `this`.
+    Close(/*notify_delegate=*/true, /*hide_widget=*/false);
+    return;
+  }
+  ObservePageContainer(page_view);
+  UpdateDialogVisibilityAndPosition();
+}
+
+void FedCmAccountSelectionView::ObservePageContainer(views::View* page_view) {
+  views::View* container = page_view->parent();
+  if (container && page_container_observation_.IsObservingSource(container)) {
+    return;
+  }
+  page_container_observation_.Reset();
+  if (container) {
+    page_container_observation_.Observe(container);
   }
 }
 
@@ -967,11 +1058,13 @@ bool FedCmAccountSelectionView::HasDialogContentsViewForTesting() const {
 std::unique_ptr<views::Widget> FedCmAccountSelectionView::CreateDialogWidget() {
   std::unique_ptr<views::Widget> dialog_widget;
   CHECK(account_selection_view_);
+  views::View* page_view = GetAnchorView();
+  CHECK(page_view);
   if (dialog_type_ == DialogType::BUBBLE) {
     widget_delegate_ = std::make_unique<AccountSelectionBubbleDelegate>(
         base::WrapUnique(views::AsViewClass<AccountSelectionBubbleView>(
             parked_dialog_view_.release())),
-        GetAnchorView());
+        page_view);
     dialog_widget = base::WrapUnique(views::BubbleDialogDelegate::CreateBubble(
         widget_delegate_.get()->AsBubbleDialogDelegate(),
         views::Widget::InitParams::CLIENT_OWNS_WIDGET));
@@ -981,15 +1074,23 @@ std::unique_ptr<views::Widget> FedCmAccountSelectionView::CreateDialogWidget() {
     widget_delegate_ = std::make_unique<AccountSelectionModalDelegate>(
         base::WrapUnique(views::AsViewClass<AccountSelectionModalView>(
             parked_dialog_view_.release())));
-    gfx::NativeWindow top_level_native_window =
-        web_contents()->GetTopLevelNativeWindow();
-    views::Widget* top_level_widget =
-        views::Widget::GetWidgetForNativeWindow(top_level_native_window);
     dialog_widget = base::WrapUnique(views::DialogDelegate::CreateDialogWidget(
         widget_delegate_.get()->AsDialogDelegate(),
         /*context=*/gfx::NativeWindow(),
-        /*parent=*/top_level_widget->GetNativeView()));
+        /*parent=*/page_view->GetWidget()->GetNativeView()));
+    // Used when the contents change size.
+    widget_delegate_->set_desired_bounds_delegate(
+        base::BindRepeating(&FedCmAccountSelectionView::GetModalBounds,
+                            base::Unretained(this)));
   }
+  dialog_widget->SetNativeWindowProperty(
+      views::kWidgetIdentifierKey,
+      const_cast<void*>(
+          constrained_window::kConstrainedWindowWidgetIdentifier));
+
+  host_widget_observation_.Reset();
+  host_widget_observation_.Observe(page_view->GetWidget());
+  ObservePageContainer(page_view);
 
   pip_occlusion_observation_ =
       std::make_unique<ScopedPictureInPictureOcclusionObservation>(this);
@@ -1012,28 +1113,6 @@ FedCmAccountSelectionView::CreatePopupWindow() {
                                                 this);
 }
 
-void FedCmAccountSelectionView::ShowDialog(
-    views::Widget* widget,
-    std::unique_ptr<tabs::TabDialogManager::Params> params) {
-  tab_->GetTabFeatures()->tab_dialog_manager()->ShowDialog(widget,
-                                                           std::move(params));
-}
-
-void FedCmAccountSelectionView::UpdateDialogVisibility(
-    bool requested_visibility) {
-  if (auto* features = tab_->GetTabFeatures()) {
-    features->tab_dialog_manager()->UpdateDialogVisibility(
-        requested_visibility);
-  }
-}
-
-bool FedCmAccountSelectionView::IsDialogManaged(views::Widget* widget) {
-  if (auto* features = tab_->GetTabFeatures()) {
-    return features->tab_dialog_manager()->IsDialogManaged(widget);
-  }
-  return false;
-}
-
 scoped_refptr<network::SharedURLLoaderFactory>
 FedCmAccountSelectionView::GetURLLoaderFactory() {
   return SystemNetworkContextManager::GetInstance()
@@ -1041,8 +1120,15 @@ FedCmAccountSelectionView::GetURLLoaderFactory() {
 }
 
 views::View* FedCmAccountSelectionView::GetAnchorView() {
-  return BrowserElementsViews::From(tab_->GetBrowserWindowInterface())
-      ->RetrieveView(kActiveContentsWebViewRetrievalId);
+  if (!web_contents() || web_contents()->IsBeingDestroyed()) {
+    return nullptr;
+  }
+  views::Widget* host_widget = views::Widget::GetWidgetForNativeWindow(
+      web_contents()->GetTopLevelNativeWindow());
+  if (!host_widget || host_widget->IsClosed()) {
+    return nullptr;
+  }
+  return FindPageView(host_widget->GetRootView(), web_contents());
 }
 
 AccountSelectionViewBase* FedCmAccountSelectionView::CreateDialogView(
@@ -1092,9 +1178,10 @@ void FedCmAccountSelectionView::PrimaryMainFrameWasResized(bool width_changed) {
 }
 
 void FedCmAccountSelectionView::HideDialogWidget() {
-  UpdateDialogVisibility(false);
+  if (dialog_widget_) {
+    dialog_widget_->Hide();
+  }
   scoped_ignore_input_events_.reset();
-  tab_accept_mouse_events_.reset();
   // TODO(crbug.com/331166928): This is only null in one test. Fix the test to
   // match production.
   if (input_protector_) {
@@ -1105,12 +1192,6 @@ void FedCmAccountSelectionView::HideDialogWidget() {
 base::WeakPtr<FedCmAccountSelectionView>
 FedCmAccountSelectionView::GetWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
-}
-
-void FedCmAccountSelectionView::TabForegrounded(tabs::TabInterface* tab) {
-  if (tab == tab_) {
-    UpdateDialogVisibilityAndPosition();
-  }
 }
 
 void FedCmAccountSelectionView::ShowMultiAccountPicker(
@@ -1224,6 +1305,8 @@ void FedCmAccountSelectionView::CloseWidget(bool notify_delegate,
     parked_dialog_view_.reset();
   }
   scoped_ignore_input_events_.reset();
+  page_container_observation_.Reset();
+  host_widget_observation_.Reset();
   dialog_widget_.reset();
   widget_delegate_.reset();
 
@@ -1249,27 +1332,21 @@ void FedCmAccountSelectionView::UpdateDialogVisibilityAndPosition() {
     return;
   }
 
-  bool should_show_dialog = tab_->IsActivated();
-
-  ShouldShowDialog(should_show_dialog);
-
-  if (should_show_dialog) {
-    if (!dialog_widget_) {
-      dialog_widget_ = CreateDialogWidget();
-      dialog_widget_->MakeCloseSynchronous(
-          base::BindOnce(&FedCmAccountSelectionView::OnUserClosedDialog,
-                         base::Unretained(this)));
-    }
-    UpdateDialogPosition();
-    if (!dialog_widget_->IsVisible() &&
-        !IsDialogManaged(dialog_widget_.get())) {
-      ShowDialogWidget();
-    }
-    UpdateDialogVisibility(true);
+  if (!ShouldShowDialog()) {
+    HideDialogWidget();
     return;
   }
 
-  HideDialogWidget();
+  if (!dialog_widget_) {
+    dialog_widget_ = CreateDialogWidget();
+    dialog_widget_->MakeCloseSynchronous(
+        base::BindOnce(&FedCmAccountSelectionView::OnUserClosedDialog,
+                       base::Unretained(this)));
+  }
+  UpdateDialogPosition();
+  if (!dialog_widget_->IsVisible()) {
+    ShowDialogWidget();
+  }
 }
 
 void FedCmAccountSelectionView::ResetDialogWidgetStateOnAnyShow() {
@@ -1278,38 +1355,70 @@ void FedCmAccountSelectionView::ResetDialogWidgetStateOnAnyShow() {
 }
 
 gfx::Rect FedCmAccountSelectionView::GetDialogBounds() {
-  if (auto* bubble = widget_delegate_.get()->AsBubbleDialogDelegate()) {
+  if (auto* bubble = widget_delegate_->AsBubbleDialogDelegate()) {
     return bubble->GetBubbleBounds();
   }
-  NOTREACHED();
+  return GetModalBounds();
 }
 
-void FedCmAccountSelectionView::ShouldShowDialog(bool& should_show) {
+gfx::Rect FedCmAccountSelectionView::GetModalBounds() {
+  views::Widget* dialog = dialog_widget_.get();
+  const gfx::Size size = dialog->GetRootView()->GetPreferredSize({});
+  views::View* page_view = GetAnchorView();
+  if (!page_view) {
+    return gfx::Rect(size);
+  }
+
+  // Center the dialog on the page, in the coordinates of the host window.
+  gfx::Point origin(std::max(0, (page_view->width() - size.width()) / 2),
+                    std::max(0, (page_view->height() - size.height()) / 2));
+  views::View::ConvertPointToWidget(page_view, &origin);
+  if (dialog->non_client_view()) {
+    // Align the first row of pixels inside the border, the apparent top.
+    origin.Offset(0,
+                  -dialog->non_client_view()->frame_view()->GetInsets().top());
+  }
+  gfx::Rect bounds(origin, size);
+
+  // The dialog is a child of the host window on Linux and a window of its own
+  // on Mac.
+  if (dialog->is_top_level()) {
+    views::Widget* host_widget = page_view->GetWidget();
+    bounds.Offset(
+        host_widget->GetClientAreaBoundsInScreen().OffsetFromOrigin());
+    if (auto display = host_widget->GetNearestDisplay()) {
+      bounds.AdjustToFit(display->work_area());
+    }
+  }
+  return bounds;
+}
+
+bool FedCmAccountSelectionView::ShouldShowDialog() {
   if (!can_show_widget_) {
-    should_show = false;
-    return;
+    return false;
   }
 
-  if (dialog_type_ == DialogType::BUBBLE) {
-    // Hide the bubble dialog if it can't fit.
-    if (!CanFitInWebContents()) {
-      should_show = false;
-    }
-
-    // Or if a popup is showing.
-    if (popup_window_) {
-      should_show = false;
-    }
-
-    // Or if we want to hide until Show*() is called.
-    if (hide_dialog_widget_after_idp_login_popup_) {
-      should_show = false;
-    }
-
-    if (!tab_->CanShowModalUI()) {
-      should_show = false;
-    }
+  // Only the active tab of a window on screen may show the dialog.
+  views::View* page_view = GetAnchorView();
+  if (!page_view || !IsActivePageView(page_view) ||
+      !page_view->GetWidget()->IsVisible() ||
+      page_view->GetWidget()->IsMinimized() ||
+      web_contents()->GetVisibility() == content::Visibility::HIDDEN) {
+    return false;
   }
+
+  // Wait for any other dialog on this page.
+  if (auto* manager = web_modal::WebContentsModalDialogManager::FromWebContents(
+          web_contents());
+      manager && manager->IsDialogActive()) {
+    return false;
+  }
+
+  // Hide the bubble dialog if it can't fit, if a popup is showing, or if we
+  // want to hide until Show*() is called.
+  return dialog_type_ != DialogType::BUBBLE ||
+         (CanFitInWebContents() && !popup_window_ &&
+          !hide_dialog_widget_after_idp_login_popup_);
 }
 
 }  // namespace webid

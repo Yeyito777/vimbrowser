@@ -68,6 +68,10 @@ content::WebContents* FedCmModalDialogView::ShowPopupWindow(
       ui::PAGE_TRANSITION_AUTO_TOPLEVEL, /*is_renderer_initiated=*/false);
   popup_window_ = source_window_->GetDelegate()->OpenURLFromTab(
       source_window_, params, /*navigation_handle_callback=*/{});
+  if (popup_window_ == source_window_) {
+    // The page navigated itself instead; never close it as if it was a popup.
+    popup_window_ = nullptr;
+  }
 
   if (!popup_window_) {
     UMA_HISTOGRAM_ENUMERATION(

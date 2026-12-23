@@ -25,12 +25,11 @@ source_set("webid") {
     "//chrome/app/resources:platform_locale_settings",
     "//chrome/app/resources:platform_locale_settings_grit",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui/browser_window",
     "//chrome/browser/webid",
     "//components/favicon/content",
     "//components/favicon/core",
     "//components/permissions",
-    "//components/tabs:public",
+    "//content/public/common",
     "//skia",
     "//ui/base",
   ]
