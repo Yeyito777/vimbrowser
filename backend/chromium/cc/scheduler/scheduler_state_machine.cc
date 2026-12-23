@@ -204,9 +204,6 @@ SchedulerStateMachine::ActionToProtozeroEnum(Action action) {
           CC_SCHEDULER_ACTION_V2_BEGIN_LAYER_TREE_FRAME_SINK_CREATION;
     case Action::PREPARE_TILES:
       return pbzeroSchedulerAction::CC_SCHEDULER_ACTION_V2_PREPARE_TILES;
-    case Action::INVALIDATE_LAYER_TREE_FRAME_SINK:
-      return pbzeroSchedulerAction::
-          CC_SCHEDULER_ACTION_V2_INVALIDATE_LAYER_TREE_FRAME_SINK;
     case Action::PERFORM_IMPL_SIDE_INVALIDATION:
       return pbzeroSchedulerAction::
           CC_SCHEDULER_ACTION_V2_PERFORM_IMPL_SIDE_INVALIDATION;
@@ -252,8 +249,6 @@ void SchedulerStateMachine::AsProtozeroInto(
   minor_state->set_wants_begin_main_frame_not_expected(
       wants_begin_main_frame_not_expected_);
   minor_state->set_did_commit_during_frame(did_commit_during_frame_);
-  minor_state->set_did_invalidate_layer_tree_frame_sink(
-      did_invalidate_layer_tree_frame_sink_);
   minor_state->set_did_perform_impl_side_invalidaion(
       did_perform_impl_side_invalidation_);
   minor_state->set_did_prepare_tiles(did_prepare_tiles_);
@@ -269,7 +264,6 @@ void SchedulerStateMachine::AsProtozeroInto(
   minor_state->set_visible(visible_);
   minor_state->set_begin_frame_source_paused(begin_frame_source_paused_);
   minor_state->set_can_draw(can_draw_);
-  minor_state->set_resourceless_draw(resourceless_draw_);
   minor_state->set_has_pending_tree(has_pending_tree_);
   minor_state->set_pending_tree_is_ready_for_activation(
       pending_tree_is_ready_for_activation_);
@@ -301,13 +295,9 @@ void SchedulerStateMachine::AsProtozeroInto(
 
 bool SchedulerStateMachine::PendingDrawsShouldBeAborted() const {
   // Normally when |visible_| is false or |begin_frame_source_paused_| is true,
-  // pending activations will be forced and draws will be aborted. However,
-  // when the embedder is Android WebView, software draws could be scheduled by
-  // the Android OS at any time and draws should not be aborted in this case.
+  // pending activations will be forced and draws will be aborted.
   bool is_layer_tree_frame_sink_lost =
       (layer_tree_frame_sink_state_ == LayerTreeFrameSinkState::NONE);
-  if (resourceless_draw_)
-    return is_layer_tree_frame_sink_lost || !can_draw_;
 
   // These are all the cases where we normally cannot or do not want
   // to draw but, if |needs_redraw_| is true and we do not draw to
@@ -396,10 +386,6 @@ bool SchedulerStateMachine::ShouldDraw() const {
   if (did_draw_)
     return false;
 
-  // Don't draw if an early check determined the frame does not have damage.
-  if (skip_draw_)
-    return false;
-
   // Don't draw if we are waiting on the first commit after a surface.
   if (layer_tree_frame_sink_state_ != LayerTreeFrameSinkState::ACTIVE)
     return false;
@@ -427,11 +413,6 @@ bool SchedulerStateMachine::ShouldDraw() const {
     return true;
 
   return needs_redraw_;
-}
-
-bool SchedulerStateMachine::ShouldActivateSyncTreeBeforeDraw() const {
-  return (!settings_.using_synchronous_renderer_compositor &&
-          active_tree_needs_first_draw_);
 }
 
 bool SchedulerStateMachine::ShouldActivateSyncTree() const {
@@ -574,11 +555,6 @@ bool SchedulerStateMachine::CouldSendBeginMainFrame() const {
     return false;
 
   return true;
-}
-
-bool SchedulerStateMachine::ShouldBeginMainFrameWhenIdle() const {
-  return (!settings_.using_synchronous_renderer_compositor &&
-          begin_impl_frame_state_ == BeginImplFrameState::IDLE);
 }
 
 bool SchedulerStateMachine::ShouldSendBeginMainFrame() const {
@@ -744,27 +720,6 @@ bool SchedulerStateMachine::ShouldPrepareTiles() const {
   return needs_prepare_tiles_;
 }
 
-bool SchedulerStateMachine::ShouldInvalidateLayerTreeFrameSink() const {
-  // Do not invalidate more than once per begin frame.
-  if (did_invalidate_layer_tree_frame_sink_)
-    return false;
-
-  // Only the synchronous compositor requires invalidations.
-  if (!settings_.using_synchronous_renderer_compositor)
-    return false;
-
-  // Invalidations are only performed inside a BeginFrame.
-  if (begin_impl_frame_state_ != BeginImplFrameState::INSIDE_BEGIN_FRAME)
-    return false;
-
-  // Don't invalidate for draw if we cannnot draw.
-  // TODO(sunnyps): needs_prepare_tiles_ is needed here because PrepareTiles is
-  // called only inside the deadline / draw phase. We could remove this if we
-  // allowed PrepareTiles to happen in OnBeginImplFrame.
-  return (needs_redraw_ && !PendingDrawsShouldBeAborted()) ||
-         needs_prepare_tiles_;
-}
-
 SchedulerStateMachine::Action SchedulerStateMachine::NextAction() const {
   if (ShouldSendBeginMainFrame())
     return Action::SEND_BEGIN_MAIN_FRAME;
@@ -787,8 +742,6 @@ SchedulerStateMachine::Action SchedulerStateMachine::NextAction() const {
     return Action::PERFORM_IMPL_SIDE_INVALIDATION;
   if (ShouldPrepareTiles())
     return Action::PREPARE_TILES;
-  if (ShouldInvalidateLayerTreeFrameSink())
-    return Action::INVALIDATE_LAYER_TREE_FRAME_SINK;
   if (ShouldBeginLayerTreeFrameSinkCreation())
     return Action::BEGIN_LAYER_TREE_FRAME_SINK_CREATION;
   if (ShouldNotifyBeginMainFrameNotExpectedUntil())
@@ -1089,9 +1042,7 @@ void SchedulerStateMachine::DidDrawInternal(DrawResult draw_result) {
     case DrawResult::kAbortedCantDraw:
       if (consecutive_cant_draw_count_++ < 3u) {
         needs_redraw_ = true;
-      } else if (!settings_.using_synchronous_renderer_compositor) {
-        // We cannot enforce this for WebView, as we cannot prevent the
-        // application from attempting to force draws when we are unable to.
+      } else {
         DUMP_WILL_BE_NOTREACHED()
             << consecutive_cant_draw_count_ << " consecutve draws"
             << " with DrawResult::kAbortedCantDraw result";
@@ -1184,13 +1135,6 @@ void SchedulerStateMachine::WillBeginLayerTreeFrameSinkCreation() {
   DCHECK(!active_tree_needs_first_draw_);
 
   should_warm_up_ = false;
-}
-
-void SchedulerStateMachine::WillInvalidateLayerTreeFrameSink() {
-  DCHECK(!did_invalidate_layer_tree_frame_sink_);
-  did_invalidate_layer_tree_frame_sink_ = true;
-  last_frame_number_invalidate_layer_tree_frame_sink_performed_ =
-      current_frame_number_;
 }
 
 bool SchedulerStateMachine::BeginFrameNeededForVideo() const {
@@ -1344,7 +1288,6 @@ void SchedulerStateMachine::OnBeginImplFrame(const viz::BeginFrameArgs& args) {
   did_notify_begin_main_frame_not_expected_soon_ = false;
   did_send_begin_main_frame_for_current_frame_ = false;
   did_commit_during_frame_ = false;
-  did_invalidate_layer_tree_frame_sink_ = false;
   did_perform_impl_side_invalidation_ = false;
   waiting_for_scroll_event_ = false;
 
@@ -1366,7 +1309,6 @@ void SchedulerStateMachine::OnBeginImplFrameIdle() {
 
   // Count any prepare tiles that happens in commits in between frames. We want
   // to prevent a prepare tiles during the next frame's deadline in that case.
-  // This also allows synchronous compositor to do one PrepareTiles per draw.
   // This is same as the old prepare tiles funnel behavior.
   did_prepare_tiles_ = false;
 
@@ -1385,8 +1327,8 @@ SchedulerStateMachine::BeginImplFrameDeadlineMode
 SchedulerStateMachine::CurrentBeginImplFrameDeadlineMode() const {
   const bool outside_begin_frame =
       begin_impl_frame_state_ != BeginImplFrameState::INSIDE_BEGIN_FRAME;
-  if (settings_.using_synchronous_renderer_compositor || outside_begin_frame) {
-    // No deadline for synchronous compositor, or when outside the begin frame.
+  if (outside_begin_frame) {
+    // No deadline when outside the begin frame.
     return BeginImplFrameDeadlineMode::NONE;
   } else if (ShouldBlockDeadlineIndefinitely()) {
     // We do not want to wait for a deadline because we're waiting for full
@@ -1581,17 +1523,8 @@ void SchedulerStateMachine::SetBeginFrameSourcePaused(bool paused) {
   }
 }
 
-void SchedulerStateMachine::SetResourcelessSoftwareDraw(
-    bool resourceless_draw) {
-  resourceless_draw_ = resourceless_draw;
-}
-
 void SchedulerStateMachine::SetCanDraw(bool can_draw) {
   can_draw_ = can_draw;
-}
-
-void SchedulerStateMachine::SetSkipDraw(bool skip_draw) {
-  skip_draw_ = skip_draw;
 }
 
 void SchedulerStateMachine::SetNeedsRedraw() {

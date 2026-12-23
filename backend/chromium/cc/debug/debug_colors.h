@@ -51,9 +51,6 @@ class CC_DEBUG_EXPORT DebugColors {
   static SkColor4f OOMTileBorderColor();
   static int OOMTileBorderWidth(float device_scale_factor);
 
-  static SkColor4f DirectPictureBorderColor();
-  static int DirectPictureBorderWidth(float device_scale_factor);
-
   static SkColor4f CompressedTileBorderColor();
   static int CompressedTileBorderWidth(float device_scale_factor);
 

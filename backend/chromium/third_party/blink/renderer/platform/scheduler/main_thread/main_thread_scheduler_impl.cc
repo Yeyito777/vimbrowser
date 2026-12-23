@@ -15,7 +15,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/message_loop/message_pump.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
@@ -33,7 +32,6 @@
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
-#include "build/build_config.h"
 #include "cc/base/features.h"
 #include "components/performance_manager/scenario_api/performance_scenario_observer.h"
 #include "components/performance_manager/scenario_api/performance_scenarios.h"
@@ -90,53 +88,6 @@ BASE_FEATURE(kBusyLoopAggressiveAfterCommittedLoad,
 BASE_FEATURE(kLowerPriorityForCompositorGestures,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-
-// If set, the PerformanceHelper determines when to boost CPU performance,
-// either via affinity or ADPF hints. It's a slightly different mechanism to
-// RestrictMainThreadBigCoreAffinity, but does much the same thing.
-BASE_FEATURE(kUsePerformanceHelper, base::FEATURE_DISABLED_BY_DEFAULT);
-
-enum class PerformanceHintMode {
-  kNone = 0,
-  kCompositor = 1,
-};
-constexpr base::FeatureParam<
-    PerformanceHintMode>::Option kUsePerformanceHelperModeOption[] = {
-    {PerformanceHintMode::kNone, "none"},
-    // IMPORTANT: Must be used in conjunction with
-    // "EnableAdpfEfficiencyMode:mode/adaptive" to take effect on Android.
-    {PerformanceHintMode::kCompositor, "compositor"},
-};
-
-[[maybe_unused]] const base::FeatureParam<PerformanceHintMode>
-    kUsePerformanceHelperParam{
-        &kUsePerformanceHelper,
-        "helper_mode",
-        PerformanceHintMode::kCompositor,
-        &kUsePerformanceHelperModeOption,
-    };
-
-const base::FeatureParam<base::TimeDelta> kPageLoadBoostParam{
-    &kUsePerformanceHelper, "page_load_boost", base::Seconds(3.0)};
-const base::FeatureParam<base::TimeDelta> kUserInputBoostParam{
-    &kUsePerformanceHelper, "user_input_boost", base::Seconds(0.5)};
-const base::FeatureParam<base::TimeDelta> kScrollBoostParam{
-    &kUsePerformanceHelper, "scroll_boost", base::Seconds(0.2)};
-
-namespace {
-PerformanceHintMode GetPerformanceHelperMode() {
-  // Devices with 3 classes of CPU are eligible to use affinity hints. Devices
-  // with a Google SoC are currently eligible to use ADPF. Establish whether
-  // we're in one of these groups before querying the UsePerformanceHelper
-  // feature, as then we'll be assigned an arm of the experiment. Keep
-  // ineligible devices as the control.
-  if (!base::FeatureList::IsEnabled(kUsePerformanceHelper)) {
-    return PerformanceHintMode::kNone;
-  }
-
-  return kUsePerformanceHelperParam.Get();
-}
-}  // namespace
 
 using base::sequence_manager::TaskQueue;
 using base::sequence_manager::TaskTimeObserver;
@@ -378,20 +329,6 @@ MainThreadSchedulerImpl::MainThreadSchedulerImpl(
   // the main thread scheduler.
   memory_purge_task_queue_->SetQueuePriority(
       ComputePriority(memory_purge_task_queue_.get()));
-
-
-  PerformanceHelper::Params perf_params = {
-      .loading_boost = kPageLoadBoostParam.Get(),
-      .scrolling_boost = kScrollBoostParam.Get(),
-      .input_boost = kUserInputBoostParam.Get(),
-      .callback = GetPerformanceHelperMode() != PerformanceHintMode::kNone
-                      ? base::BindRepeating(
-                            &MainThreadSchedulerImpl::ApplyPerformanceState,
-                            base::Unretained(this))
-                      : base::NullCallback()};
-  performance_helper_.Configure(std::move(perf_params));
-  // Start in high-performance mode.
-  performance_helper_.Add(PerformanceHelper::BoostType::kPageLoad);
 }
 
 MainThreadSchedulerImpl::~MainThreadSchedulerImpl() {
@@ -514,11 +451,6 @@ MainThreadSchedulerImpl::MainThreadOnly::MainThreadOnly(
       pause_timers_for_webview(
           false,
           MakeNamedTrack("Scheduler.PauseTimersForWebview", this),
-          &main_thread_scheduler_impl->tracing_controller_,
-          YesNoStateToString),
-      restrict_cpu_performance(
-          false,
-          MakeNamedTrack("Scheduler.RestrictCPUPerformance", this),
           &main_thread_scheduler_impl->tracing_controller_,
           YesNoStateToString),
       background_status_changed_at(now),
@@ -953,29 +885,6 @@ void MainThreadSchedulerImpl::WillBeginFrame(const viz::BeginFrameArgs& args) {
   if (helper_.IsShutdown())
     return;
 
-  // Determine e.g. which gesture/loading thing is happening during this frame,
-  // then (perhaps) uncap the CPU's performance for this and a few subsequent
-  // frames. Only takes effect on Android platforms.
-  const base::TimeTicks time_now = base::TimeTicks::LowResolutionNow();
-  switch (main_thread_only().current_use_case) {
-    case UseCase::kEarlyLoading:
-    case UseCase::kLoading:
-      performance_helper_.Add(PerformanceHelper::BoostType::kPageLoad,
-                              time_now);
-      break;
-    case UseCase::kSynchronizedGesture:
-    case UseCase::kMainThreadCustomInputHandling:
-      performance_helper_.Add(PerformanceHelper::BoostType::kScroll, time_now);
-      break;
-    case UseCase::kDiscreteInputResponse:
-      performance_helper_.Add(PerformanceHelper::BoostType::kTapOrTyping,
-                              time_now);
-      break;
-    default:
-  }
-  // Calls ::ApplyPerformanceState if something's changed.
-  performance_helper_.Check(time_now);
-
   EndIdlePeriod();
   main_thread_only().estimated_next_frame_begin =
       args.frame_time + args.interval;
@@ -1015,7 +924,6 @@ void MainThreadSchedulerImpl::BeginFrameNotExpectedSoon() {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("renderer.scheduler"),
                "MainThreadSchedulerImpl::BeginFrameNotExpectedSoon");
   helper_.CheckOnValidThread();
-  performance_helper_.Check();
   if (helper_.IsShutdown())
     return;
 
@@ -1053,7 +961,6 @@ void MainThreadSchedulerImpl::BeginMainFrameNotExpectedUntil(
     // TODO(rmcilroy): Consider reducing the idle period based on the runtime of
     // the next pending delayed tasks (as currently done in for long idle times)
     idle_helper_.StartShortIdlePeriod(now, time);
-    performance_helper_.Check(time);
   }
 }
 
@@ -2176,8 +2083,6 @@ void MainThreadSchedulerImpl::DidCommitProvisionalLoad(
       }
     }
   }
-
-  performance_helper_.Add(PerformanceHelper::BoostType::kPageLoad);
 }
 
 void MainThreadSchedulerImpl::OnMainFramePaint() {
@@ -2697,25 +2602,9 @@ void MainThreadSchedulerImpl::UpdateCompositorTaskQueuePriority() {
   }
 }
 
-void MainThreadSchedulerImpl::ApplyPerformanceState(
-    const bool prefer_efficient_scheduling) {
-  DCHECK(base::FeatureList::IsEnabled(kUsePerformanceHelper));
-  bool should_send_to_compositor = true;
-  // Emit for tracking.
-  main_thread_only().restrict_cpu_performance = prefer_efficient_scheduling;
-  if (should_send_to_compositor) {
-    for (const auto& widget_scheduler : main_thread_only().widget_schedulers) {
-      widget_scheduler->RequestEfficientScheduling(prefer_efficient_scheduling);
-    }
-  }
-}
-
 void MainThreadSchedulerImpl::MaybeUpdatePolicyOnTaskCompleted(
     MainThreadTaskQueue* queue,
     const base::sequence_manager::TaskQueue::TaskTiming& task_timing) {
-  // Re-restrict CPU performance if required.
-  performance_helper_.Check();
-
   bool needs_policy_update = false;
 
   bool should_prioritize_ipc_tasks =

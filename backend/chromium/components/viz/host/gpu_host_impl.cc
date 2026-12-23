@@ -186,9 +186,6 @@ GpuHostImpl::~GpuHostImpl() {
   SendOutstandingReplies();
 }
 
-void GpuHostImpl::NotifyWorkloadIncrease() {
-}
-
 // static
 void GpuHostImpl::InitFontRenderParams(const gfx::FontRenderParams& params) {
   DCHECK(!GetFontRenderParams().Get());

@@ -145,11 +145,6 @@ std::unique_ptr<LayerImpl> HeadsUpDisplayLayerImpl::CreateLayerImpl(
 bool HeadsUpDisplayLayerImpl::WillDraw(
     DrawMode draw_mode,
     viz::ClientResourceProvider* resource_provider) {
-  if (draw_mode == DRAW_MODE_RESOURCELESS_SOFTWARE &&
-      !LayerImpl::WillDraw(draw_mode, resource_provider)) {
-    return false;
-  }
-
   int max_texture_size = layer_tree_impl()->max_texture_size();
   // TODO(crbug.com/40176440): Support 2D scales in heads up layers.
   internal_contents_scale_ = GetIdealContentsScaleKey();
@@ -202,10 +197,6 @@ void HeadsUpDisplayLayerImpl::UpdateHudTexture(
   // and we need to get a new pointer for the next frame. It would become
   // dangling after drawing completes.
   placeholder_quad_ = nullptr;
-
-  if (draw_mode == DRAW_MODE_RESOURCELESS_SOFTWARE) {
-    return;
-  }
 
   // Update state that will be drawn.
   UpdateHudContents();

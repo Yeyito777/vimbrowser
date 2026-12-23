@@ -24,9 +24,6 @@ const char kDeadlineToSynchronizeSurfaces[] =
 // values are: skia, system, none. Default to skia.
 const char kDelegatedInkRenderer[] = "delegated-ink-renderer";
 
-// Disables reporting of frame timing via ADPF, even if supported on the device.
-const char kDisableAdpf[] = "disable-adpf";
-
 // Disables begin frame limiting in both cc scheduler and display scheduler.
 // Also implies --disable-gpu-vsync (see //ui/gl/gl_switches.h).
 // TODO(ananta/jonross/sunnyps)

@@ -25,7 +25,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
-#include "build/build_config.h"
 #include "cc/base/features.h"
 #include "components/input/utils.h"
 #include "components/viz/common/constants.h"
@@ -42,7 +41,6 @@
 #include "components/viz/service/frame_sinks/frame_counter.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
-#include "components/viz/service/performance_hint/hint_session.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "components/viz/service/surfaces/surface_reference.h"
 #include "components/viz/service/transitions/surface_animation_manager.h"
@@ -414,10 +412,6 @@ bool CompositorFrameSinkSupport::IsVideoCaptureStarted() {
   return number_clients_capturing_ > 0;
 }
 
-std::vector<Thread> CompositorFrameSinkSupport::GetThreads() {
-  return threads_;
-}
-
 void CompositorFrameSinkSupport::OnSurfaceDestroyed(Surface* surface) {
   pending_surfaces_.erase(surface);
 
@@ -610,40 +604,6 @@ bool CompositorFrameSinkSupport::WantsAnimateOnlyBeginFrames() const {
   return wants_animate_only_begin_frames_;
 }
 
-void CompositorFrameSinkSupport::SetThreads(
-    bool from_untrusted_client,
-    std::vector<Thread> unverified_threads) {
-  if (!from_untrusted_client) {
-    threads_ = std::move(unverified_threads);
-    return;
-  }
-  base::flat_set<base::PlatformThreadId> thread_ids;
-  for (const auto& thread : unverified_threads) {
-    thread_ids.insert(base::PlatformThreadId(thread.id));
-  }
-  frame_sink_manager_->VerifySandboxedThreadIds(
-      thread_ids,
-      base::BindOnce(
-          &CompositorFrameSinkSupport::UpdateThreadIdsPostVerification,
-          weak_factory_.GetWeakPtr(), unverified_threads));
-}
-
-void CompositorFrameSinkSupport::UpdateThreadIdsPostVerification(
-    std::vector<Thread> threads,
-    bool passed_verification) {
-  if (passed_verification) {
-    threads_ = std::move(threads);
-  } else {
-    std::vector<base::PlatformThreadId> thread_ids;
-    for (const auto& thread : threads) {
-      thread_ids.push_back(thread.id);
-    }
-    TRACE_EVENT_INSTANT("viz,android.adpf",
-                        "FailedToUpdateThreadIdsPostVerification", "thread_ids",
-                        thread_ids);
-  }
-}
-
 void CompositorFrameSinkSupport::DidNotProduceFrame(const BeginFrameAck& ack) {
   TRACE_EVENT(
       "viz,benchmark,graphics.pipeline", "Graphics.Pipeline",
@@ -750,13 +710,6 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
   pending_received_frame_times_.emplace(
       frame.metadata.frame_token,
       std::make_unique<PendingFrameDetails>(now_time, surface_manager_));
-
-#if BUILDFLAG(IS_ANDROID)
-  // If the renderer thread has requested a temporary boost for
-  // interaction, we ask ADPF to temporarily lift CPU capacity restrictions.
-  frame_sink_manager_->SetPreferEfficientScheduling(
-      frame.metadata.prefer_efficient_scheduling);
-#endif
 
   // Override the has_damage flag (ignoring invalid data from clients).
   frame.metadata.begin_frame_ack.has_damage = true;

@@ -8,7 +8,6 @@
 #include "components/viz/common/quads/debug_border_draw_quad.h"
 #include "components/viz/common/quads/draw_quad.h"
 #include "components/viz/common/quads/largest_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/shared_element_draw_quad.h"
 #include "components/viz/common/quads/shared_quad_state.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
@@ -52,11 +51,6 @@ QuadList::Iterator QuadList::InsertCopyBeforeDrawQuad(Iterator at,
       const auto copy = *DebugBorderDrawQuad::MaterialCast(*at);
       return InsertBeforeAndInvalidateAllPointers<DebugBorderDrawQuad>(
           at, count, copy);
-    }
-    case DrawQuad::Material::kPictureContent: {
-      const auto copy = *PictureDrawQuad::MaterialCast(*at);
-      return InsertBeforeAndInvalidateAllPointers<PictureDrawQuad>(at, count,
-                                                                   copy);
     }
     case DrawQuad::Material::kTextureContent: {
       const auto copy = *TextureDrawQuad::MaterialCast(*at);

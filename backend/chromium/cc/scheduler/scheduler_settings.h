@@ -37,9 +37,6 @@ class CC_EXPORT SchedulerSettings {
   // tests).
   bool commit_to_active_tree = false;
 
-  // This is enabled for android-webview.
-  bool using_synchronous_renderer_compositor = false;
-
   // Turning this on effectively disables pipelining of compositor frame
   // production stages by waiting for each stage to complete before producing
   // the frame. This is enabled for headless-mode and some tests, and disabled

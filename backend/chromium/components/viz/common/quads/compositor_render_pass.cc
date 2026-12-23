@@ -21,7 +21,6 @@
 #include "components/viz/common/quads/debug_border_draw_quad.h"
 #include "components/viz/common/quads/draw_quad.h"
 #include "components/viz/common/quads/largest_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/shared_element_draw_quad.h"
 #include "components/viz/common/quads/shared_quad_state.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
@@ -159,9 +158,6 @@ DrawQuad* CompositorRenderPass::CopyFromAndAppendDrawQuad(
   switch (quad->material) {
     case DrawQuad::Material::kDebugBorder:
       quad_list.AllocateAndCopyFrom(DebugBorderDrawQuad::MaterialCast(quad));
-      break;
-    case DrawQuad::Material::kPictureContent:
-      quad_list.AllocateAndCopyFrom(PictureDrawQuad::MaterialCast(quad));
       break;
     case DrawQuad::Material::kTextureContent:
       quad_list.AllocateAndCopyFrom(TextureDrawQuad::MaterialCast(quad));

@@ -63,7 +63,6 @@ class CapturableFrameSink;
 class CompositorFrameSinkSupport;
 class FrameSinkBundleImpl;
 class GmbVideoFramePoolContextProvider;
-class HintSessionFactory;
 class InputManager;
 class OutputSurfaceProvider;
 class SharedImageInterfaceProvider;
@@ -101,8 +100,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     bool run_all_compositor_stages_before_draw = false;
     bool log_capture_pipeline_in_webrtc = false;
     DebugRendererSettings debug_renderer_settings;
-    base::ProcessId host_process_id = base::kNullProcessId;
-    raw_ptr<HintSessionFactory> hint_session_factory = nullptr;
     size_t max_uncommitted_frames = 0;
   };
   explicit FrameSinkManagerImpl(const InitParams& params);
@@ -374,14 +371,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // Called when video capture stops on the target frame sink with |id|.
   void OnCaptureStopped(const FrameSinkId& id);
 
-  // Invokes the callback with `true` if thread IDs do belong to neither this
-  // process nor the host (i.e. browser) process. Invokes the callback with
-  // `false` otherwise, or on any unexpected errors. Only implemented on
-  // Android.
-  void VerifySandboxedThreadIds(
-      const base::flat_set<base::PlatformThreadId>& thread_ids,
-      base::OnceCallback<void(bool)> verification_callback);
-
   // Manages transferring ownership of SurfaceAnimationManager for
   // cross-document navigations where a transition could be initiated on one
   // CompositorFrameSink but animations are executed on a different
@@ -439,12 +428,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void RequestBeginFrameForGpuService(bool toggle);
 
   GpuServiceImpl* GetGpuService();
-
-#if BUILDFLAG(IS_ANDROID)
-  // Android: if true, opts the current ADPF session (held by viz) into
-  // power-efficient scheduling.
-  void SetPreferEfficientScheduling(bool prefer_efficient_scheduling) const;
-#endif
 
 #if BUILDFLAG(IS_MAC)
   // This is called after SetSupportedDisplayLinkId() in the browser process.
@@ -585,15 +568,10 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // This is viz-global instance of DebugRendererSettings.
   DebugRendererSettings debug_settings_;
 
-  base::ProcessId host_process_id_;
-
   DisplayHitTestQueryMap display_hit_test_query_;
 
   // List of observers caring about updates to HitTest regions.
   base::ObserverList<HitTestRegionObserver> hit_test_region_observers_;
-
-  // Performance hint session factory of this viz instance.
-  const raw_ptr<HintSessionFactory> hint_session_factory_;
 
   // Contains registered frame sink ids, debug labels and synchronization
   // labels. Map entries will be created when frame sink is registered and

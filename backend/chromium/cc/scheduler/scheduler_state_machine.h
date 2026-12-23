@@ -70,9 +70,8 @@ class CC_EXPORT SchedulerStateMachine {
   // the deadline should run.
   // LINT.IfChange(BeginImplFrameDeadlineMode)
   enum class BeginImplFrameDeadlineMode {
-    NONE = 0,       // No deadline should be scheduled e.g. for synchronous
-                    // compositor.
-    IMMEDIATE = 1,  // Deadline should be scheduled to run immediately.
+    NONE = 0,             // No deadline should be scheduled.
+    IMMEDIATE = 1,        // Deadline should be scheduled to run immediately.
     WAIT_FOR_SCROLL = 2,  // Deadline should be delayed as we are expecting
                           // input for a scroll.
     REGULAR = 3,          // Deadline should be scheduled to run at the deadline
@@ -145,7 +144,6 @@ class CC_EXPORT SchedulerStateMachine {
     DRAW_ABORT,
     BEGIN_LAYER_TREE_FRAME_SINK_CREATION,
     PREPARE_TILES,
-    INVALIDATE_LAYER_TREE_FRAME_SINK,
     NOTIFY_BEGIN_MAIN_FRAME_NOT_EXPECTED_UNTIL,
     NOTIFY_BEGIN_MAIN_FRAME_NOT_EXPECTED_SOON,
   };
@@ -167,7 +165,6 @@ class CC_EXPORT SchedulerStateMachine {
   void WillDraw();
   void WillBeginLayerTreeFrameSinkCreation();
   void WillPrepareTiles();
-  void WillInvalidateLayerTreeFrameSink();
   void WillPerformImplSideInvalidation();
 
   void DidDraw(DrawResult draw_result);
@@ -232,15 +229,10 @@ class CC_EXPORT SchedulerStateMachine {
   // Indicates that a redraw is required, either due to the impl tree changing
   // or the screen being damaged and simply needing redisplay. Note that if the
   // changes in the impl tree has not been activated yet, then |needs_redraw()|
-  // can return false. For checking any invalidations, check
-  // |did_invalidate_layer_tree_frame_sink()|.
+  // can return false.
   void SetNeedsRedraw();
   bool needs_redraw() const { return needs_redraw_; }
 
-
-  bool did_invalidate_layer_tree_frame_sink() const {
-    return did_invalidate_layer_tree_frame_sink_;
-  }
 
   // Indicates that prepare-tiles is required. This guarantees another
   // PrepareTiles will occur shortly (even if no redraw is required).
@@ -297,18 +289,10 @@ class CC_EXPORT SchedulerStateMachine {
   // from NextAction if the client rejects the BeginMainFrame message.
   void BeginMainFrameAborted(CommitEarlyOutReason reason);
 
-  // For Android WebView, resourceless software draws are allowed even when
-  // invisible.
-  void SetResourcelessSoftwareDraw(bool resourceless_draw);
-
   // Indicates whether drawing would, at this time, make sense.
   // CanDraw can be used to suppress flashes or checkerboarding
   // when such behavior would be undesirable.
   void SetCanDraw(bool can);
-
-  // For Android WebView, indicates that the draw should be skipped because the
-  // frame sink is not ready to receive frames.
-  void SetSkipDraw(bool skip);
 
   // Indicates that the pending tree is ready for activation. Returns whether
   // the notification received updated the state for the current pending tree,
@@ -376,8 +360,6 @@ class CC_EXPORT SchedulerStateMachine {
     return pending_tree_is_ready_for_activation_;
   }
 
-  bool resourceless_draw() const { return resourceless_draw_; }
-
   void set_is_scrolling(bool is_scrolling) { is_scrolling_ = is_scrolling; }
   void set_waiting_for_scroll_event(bool waiting_for_scroll_event) {
     waiting_for_scroll_event_ = waiting_for_scroll_event;
@@ -416,13 +398,10 @@ class CC_EXPORT SchedulerStateMachine {
   bool ShouldDraw() const;
   virtual bool CheckShouldDraw() const;
   bool ShouldActivateSyncTree() const;
-  virtual bool ShouldActivateSyncTreeBeforeDraw() const;
   bool ShouldSendBeginMainFrame() const;
-  virtual bool ShouldBeginMainFrameWhenIdle() const;
   bool ShouldCommit() const;
   bool ShouldRunPostCommit() const;
   virtual bool ShouldPrepareTiles() const;
-  virtual bool ShouldInvalidateLayerTreeFrameSink() const;
   bool ShouldNotifyBeginMainFrameNotExpectedUntil() const;
   bool ShouldNotifyBeginMainFrameNotExpectedSoon() const;
 
@@ -451,7 +430,6 @@ class CC_EXPORT SchedulerStateMachine {
   int last_frame_number_submit_performed_ = -1;
   int last_frame_number_draw_performed_ = -1;
   int last_frame_number_begin_main_frame_sent_ = -1;
-  int last_frame_number_invalidate_layer_tree_frame_sink_performed_ = -1;
 
   base::TimeTicks last_begin_impl_frame_time_;
   base::TimeTicks last_sent_begin_main_frame_time_;
@@ -478,7 +456,6 @@ class CC_EXPORT SchedulerStateMachine {
   bool did_notify_begin_main_frame_not_expected_soon_ = true;
 
   bool did_commit_during_frame_ = false;
-  bool did_invalidate_layer_tree_frame_sink_ = false;
   bool did_perform_impl_side_invalidation_ = false;
   bool did_prepare_tiles_ = false;
 
@@ -493,9 +470,7 @@ class CC_EXPORT SchedulerStateMachine {
   bool visible_ = false;
   bool should_warm_up_ = false;
   bool begin_frame_source_paused_ = false;
-  bool resourceless_draw_ = false;
   bool can_draw_ = false;
-  bool skip_draw_ = false;
   bool has_pending_tree_ = false;
   bool pending_tree_is_ready_for_activation_ = false;
   bool active_tree_needs_first_draw_ = false;

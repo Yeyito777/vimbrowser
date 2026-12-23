@@ -65,13 +65,6 @@ void NinePatchThumbScrollbarLayerImpl::PushPropertiesTo(LayerImpl* layer) {
       track_and_buttons_ui_resource_id_);
 }
 
-bool NinePatchThumbScrollbarLayerImpl::WillDraw(
-    DrawMode draw_mode,
-    viz::ClientResourceProvider* resource_provider) {
-  DCHECK(draw_mode != DRAW_MODE_RESOURCELESS_SOFTWARE);
-  return LayerImpl::WillDraw(draw_mode, resource_provider);
-}
-
 void NinePatchThumbScrollbarLayerImpl::AppendQuads(
     const AppendQuadsContext& context,
     viz::CompositorRenderPass* render_pass,

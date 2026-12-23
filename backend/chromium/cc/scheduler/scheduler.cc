@@ -28,7 +28,6 @@
 #include "cc/metrics/compositor_timing_history.h"
 #include "cc/scheduler/headless_scheduler_state_machine.h"
 #include "cc/scheduler/scheduler_state_machine.h"
-#include "cc/scheduler/webview_scheduler_state_machine.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/delay_based_time_source.h"
 #include "services/tracing/public/cpp/perfetto/macros.h"
@@ -61,10 +60,6 @@ Scheduler::Scheduler(
       begin_impl_frame_tracker_(FROM_HERE) {
   if (settings.wait_for_all_pipeline_stages_before_draw) {
     state_machine_ = std::make_unique<HeadlessSchedulerStateMachine>(settings);
-  } else if (settings.using_synchronous_renderer_compositor &&
-             base::FeatureList::IsEnabled(
-                 features::kWebviewSchedulerStateMachine)) {
-    state_machine_ = std::make_unique<WebviewSchedulerStateMachine>(settings);
   } else {
     state_machine_ = std::make_unique<SchedulerStateMachine>(settings);
   }
@@ -189,15 +184,9 @@ void Scheduler::SetNeedsPrepareTiles() {
 }
 
 void Scheduler::DidSubmitCompositorFrame(SubmitInfo& submit_info) {
-  // Hardware and software draw may occur at the same frame simultaneously for
-  // Android WebView. There is no need to call DidSubmitCompositorFrame here for
-  // software draw.
-  if (!settings_.using_synchronous_renderer_compositor ||
-      !state_machine_->resourceless_draw()) {
-    compositor_frame_reporting_controller_->DidSubmitCompositorFrame(
-        submit_info, begin_main_frame_args_.frame_id,
-        last_activate_origin_frame_args_.frame_id);
-  }
+  compositor_frame_reporting_controller_->DidSubmitCompositorFrame(
+      submit_info, begin_main_frame_args_.frame_id,
+      last_activate_origin_frame_args_.frame_id);
   state_machine_->DidSubmitCompositorFrame();
 
   // There is no need to call ProcessScheduledActions here because
@@ -335,8 +324,6 @@ void Scheduler::StartOrStopBeginFrames() {
     if (begin_frame_source_)
       begin_frame_source_->RemoveObserver(this);
     // We're going idle so drop pending begin frame.
-    if (settings_.using_synchronous_renderer_compositor)
-      FinishImplFrameSynchronous();
     CancelPendingBeginFrameTask();
 
     compositor_timing_history_->BeginImplFrameNotExpectedSoon();
@@ -428,11 +415,6 @@ bool Scheduler::OnBeginFrameDerivedImpl(const viz::BeginFrameArgs& args) {
       "viz::BeginFrameArgs",
       perfetto::Flow::Global(args.frame_time.since_origin().InMicroseconds()));
 
-  if (settings_.using_synchronous_renderer_compositor) {
-    BeginImplFrameSynchronous(args);
-    return true;
-  }
-
   bool inside_previous_begin_frame =
       state_machine_->begin_impl_frame_state() ==
       SchedulerStateMachine::BeginImplFrameState::INSIDE_BEGIN_FRAME;
@@ -478,28 +460,6 @@ void Scheduler::SetIsScrolling(bool is_scrolling) {
 
 void Scheduler::SetWaitingForScrollEvent(bool waiting_for_scroll_event) {
   state_machine_->set_waiting_for_scroll_event(waiting_for_scroll_event);
-}
-
-void Scheduler::OnDrawForLayerTreeFrameSink(bool resourceless_software_draw,
-                                            bool skip_draw) {
-  DCHECK(settings_.using_synchronous_renderer_compositor);
-  if (state_machine_->begin_impl_frame_state() ==
-      SchedulerStateMachine::BeginImplFrameState::INSIDE_BEGIN_FRAME) {
-    DCHECK(needs_finish_frame_for_synchronous_compositor_);
-  } else {
-    DCHECK_EQ(state_machine_->begin_impl_frame_state(),
-              SchedulerStateMachine::BeginImplFrameState::IDLE);
-    DCHECK(!needs_finish_frame_for_synchronous_compositor_);
-  }
-  DCHECK(!begin_impl_frame_deadline_timer_.IsRunning());
-
-  state_machine_->SetResourcelessSoftwareDraw(resourceless_software_draw);
-  state_machine_->SetSkipDraw(skip_draw);
-  OnBeginImplFrameDeadline();
-
-  state_machine_->OnBeginImplFrameIdle();
-  ProcessScheduledActions();
-  state_machine_->SetResourcelessSoftwareDraw(false);
 }
 
 // This is separate from BeginImplFrameWithDeadline() because we only want at
@@ -609,44 +569,8 @@ void Scheduler::BeginImplFrameWithDeadline(const viz::BeginFrameArgs& args) {
   BeginImplFrame(adjusted_args, now);
 }
 
-void Scheduler::BeginImplFrameSynchronous(const viz::BeginFrameArgs& args) {
-  // Finish the previous frame (if needed) before starting a new one.
-  FinishImplFrameSynchronous();
-
-  TRACE_EVENT1("cc,benchmark", "Scheduler::BeginImplFrame", "args",
-               args.AsValue());
-  // The main thread currently can't commit before we draw with the
-  // synchronous compositor, so never consider the BeginMainFrame fast.
-  state_machine_->SetCriticalBeginMainFrameToActivateIsFast(false);
-  begin_main_frame_args_ = args;
-  begin_main_frame_args_.on_critical_path = !ImplLatencyTakesPriority();
-
-  viz::BeginFrameArgs adjusted_args = args;
-  adjusted_args.deadline -= compositor_timing_history_->DrawDurationEstimate();
-  adjusted_args.deadline -= kDeadlineFudgeFactor;
-
-  BeginImplFrame(adjusted_args, Now());
-  compositor_timing_history_->WillFinishImplFrame(
-      state_machine_->needs_redraw());
-  bool waiting_for_main =
-      !(deadline_mode_ ==
-            SchedulerStateMachine::BeginImplFrameDeadlineMode::IMMEDIATE ||
-        deadline_mode_ ==
-            SchedulerStateMachine::BeginImplFrameDeadlineMode::WAIT_FOR_SCROLL);
-  compositor_frame_reporting_controller_->OnFinishImplFrame(
-      adjusted_args.frame_id, waiting_for_main);
-  // Delay the call to |FinishFrame()| if a draw is anticipated, so that it is
-  // called after the draw happens (in |OnDrawForLayerTreeFrameSink()|).
-  needs_finish_frame_for_synchronous_compositor_ = true;
-  if (!state_machine_->did_invalidate_layer_tree_frame_sink()) {
-    // If there was no invalidation, then finish the frame immediately.
-    FinishImplFrameSynchronous();
-  }
-}
-
 void Scheduler::FinishImplFrame() {
   TRACE_EVENT0("cc", __PRETTY_FUNCTION__);
-  DCHECK(!needs_finish_frame_for_synchronous_compositor_);
   state_machine_->OnBeginImplFrameIdle();
 
   // Send ack before calling ProcessScheduledActions() because it might send an
@@ -741,9 +665,8 @@ void Scheduler::ScheduleBeginImplFrameDeadline() {
   base::TimeTicks new_deadline;
   switch (deadline_mode_) {
     case DeadlineMode::NONE:
-      // NONE is returned when deadlines aren't used (synchronous compositor),
-      // or when outside a begin frame. In either case deadline task shouldn't
-      // be posted or should be cancelled already.
+      // NONE is returned when outside a begin frame. The deadline task
+      // shouldn't be posted or should be cancelled already.
       DCHECK(!begin_impl_frame_deadline_timer_.IsRunning());
       return;
     case DeadlineMode::BLOCKED: {
@@ -833,35 +756,22 @@ void Scheduler::OnBeginImplFrameDeadline() {
     //     order to wait for more user-input before starting the next commit.
     // * Creating a new OutputSurface will not occur during the deadline in
     //     order to allow the state machine to "settle" first.
-    if (!settings_.using_synchronous_renderer_compositor) {
-      compositor_timing_history_->WillFinishImplFrame(
-          state_machine_->needs_redraw());
-      bool waiting_for_main =
-          !(deadline_mode_ ==
-                SchedulerStateMachine::BeginImplFrameDeadlineMode::IMMEDIATE ||
-            deadline_mode_ == SchedulerStateMachine::
-                                  BeginImplFrameDeadlineMode::WAIT_FOR_SCROLL);
-      compositor_frame_reporting_controller_->OnFinishImplFrame(
-          begin_main_frame_args_.frame_id, waiting_for_main);
-    }
+    compositor_timing_history_->WillFinishImplFrame(
+        state_machine_->needs_redraw());
+    bool waiting_for_main = !(
+        deadline_mode_ ==
+            SchedulerStateMachine::BeginImplFrameDeadlineMode::IMMEDIATE ||
+        deadline_mode_ ==
+            SchedulerStateMachine::BeginImplFrameDeadlineMode::WAIT_FOR_SCROLL);
+    compositor_frame_reporting_controller_->OnFinishImplFrame(
+        begin_main_frame_args_.frame_id, waiting_for_main);
 
     state_machine_->OnBeginImplFrameDeadline();
     client_->OnBeginImplFrameDeadline();
   }
   ProcessScheduledActions();
 
-  if (settings_.using_synchronous_renderer_compositor)
-    FinishImplFrameSynchronous();
-  else
-    FinishImplFrame();
-}
-
-void Scheduler::FinishImplFrameSynchronous() {
-  DCHECK(settings_.using_synchronous_renderer_compositor);
-  if (needs_finish_frame_for_synchronous_compositor_) {
-    needs_finish_frame_for_synchronous_compositor_ = false;
-    FinishImplFrame();
-  }
+  FinishImplFrame();
 }
 
 void Scheduler::DrawIfPossible() {
@@ -1010,11 +920,6 @@ void Scheduler::ProcessScheduledActions() {
       case SchedulerStateMachine::Action::PREPARE_TILES:
         state_machine_->WillPrepareTiles();
         client_->ScheduledActionPrepareTiles();
-        break;
-      case SchedulerStateMachine::Action::INVALIDATE_LAYER_TREE_FRAME_SINK:
-        state_machine_->WillInvalidateLayerTreeFrameSink();
-        client_->ScheduledActionInvalidateLayerTreeFrameSink(
-            state_machine_->RedrawPending());
         break;
     }
   } while (action != SchedulerStateMachine::Action::NONE);

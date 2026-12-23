@@ -232,14 +232,7 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
   }
   float device_scale_factor() const { return device_scale_factor_; }
 
-  void SetRootScaleAndTransform(float device_scale_factor,
-                                const gfx::Transform& device_transform);
-  void set_device_transform_scale_factor(float device_transform_scale_factor) {
-    device_transform_scale_factor_ = device_transform_scale_factor;
-  }
-  float device_transform_scale_factor() const {
-    return device_transform_scale_factor_;
-  }
+  void SetRootScale(float device_scale_factor);
 
   void UpdateOuterViewportContainerBoundsDelta();
 
@@ -358,11 +351,10 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
       TransformNode* parent_node);
 
   // When to_screen transform has perspective, the transform node's sublayer
-  // scale is calculated using page scale factor, device scale factor and the
-  // scale factor of device transform. So we need to store them explicitly.
+  // scale is calculated using page scale factor and device scale factor. So we
+  // need to store them explicitly.
   float page_scale_factor_;
   float device_scale_factor_;
-  float device_transform_scale_factor_;
   std::vector<int> nodes_affected_by_outer_viewport_bounds_delta_;
   std::vector<int> nodes_affected_by_safe_area_inset_bottom_;
   std::vector<TransformCachedNodeData> cached_data_;

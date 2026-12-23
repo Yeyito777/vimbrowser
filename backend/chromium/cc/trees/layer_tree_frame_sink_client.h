@@ -26,8 +26,6 @@ struct HitTestRegionList;
 
 namespace cc {
 
-struct ManagedMemoryPolicy;
-
 class CC_EXPORT LayerTreeFrameSinkClient {
  public:
   // Pass the begin frame source for the client to observe.  Client does not own
@@ -66,26 +64,6 @@ class CC_EXPORT LayerTreeFrameSinkClient {
   // it encounter an error. In this case the LayerTreeFrameSink (and the
   // viz::RasterContextProviders) must be recreated.
   virtual void DidLoseLayerTreeFrameSink() = 0;
-
-  // For SynchronousCompositor (WebView) to ask the layer compositor to submit
-  // a new CompositorFrame synchronously.
-  virtual void OnDraw(const gfx::Transform& transform,
-                      const gfx::Rect& viewport,
-                      bool resourceless_software_draw,
-                      bool skip_draw) = 0;
-
-  // For SynchronousCompositor (WebView) to set how much memory the compositor
-  // can use without changing visibility.
-  virtual void SetMemoryPolicy(const ManagedMemoryPolicy& policy) = 0;
-
-  // For SynchronousCompositor (WebView) to change which tiles should be
-  // included in submitted CompositorFrames independently of what the viewport
-  // is.
-  // |viewport_rect| is in device viewport space.
-  // |transform| transforms from from device viewport space to screen space.
-  virtual void SetExternalTilePriorityConstraints(
-      const gfx::Rect& viewport_rect,
-      const gfx::Transform& transform) = 0;
 
   // Notification that the compositor frame transition directive has been
   // processed.

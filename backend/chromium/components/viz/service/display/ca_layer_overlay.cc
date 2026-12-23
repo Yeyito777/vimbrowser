@@ -255,8 +255,6 @@ class CALayerOverlayProcessorInternal {
                                       ca_layer_overlay, skip);
       case DrawQuad::Material::kDebugBorder:
         return gfx::kCALayerFailedDebugBoarder;
-      case DrawQuad::Material::kPictureContent:
-        return gfx::kCALayerFailedPictureContent;
       case DrawQuad::Material::kAggregatedRenderPass:
         return FromRenderPassQuad(
             resource_provider, AggregatedRenderPassDrawQuad::MaterialCast(quad),

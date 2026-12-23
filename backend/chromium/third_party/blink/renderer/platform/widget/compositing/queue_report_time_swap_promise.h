@@ -8,7 +8,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "cc/trees/swap_promise.h"
 
 namespace blink {
@@ -42,9 +41,6 @@ class QueueReportTimeSwapPromise : public cc::SwapPromise {
   int source_frame_number_;
   DrainCallback drain_callback_;
   base::OnceClosure swap_callback_;
-#if BUILDFLAG(IS_ANDROID)
-  const bool call_swap_on_activate_;
-#endif
   scoped_refptr<base::SingleThreadTaskRunner> compositor_task_runner_;
 };
 

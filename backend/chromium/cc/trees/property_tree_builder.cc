@@ -308,8 +308,7 @@ bool PropertyTreeBuilderContext::AddTransformNodeIfNeeded(
     DCHECK(parent_offset.IsZero());
     DCHECK(layer->transform().IsIdentity());
 
-    transform_tree_->SetRootScaleAndTransform(
-        transform_tree_->device_scale_factor(), gfx::Transform());
+    transform_tree_->SetRootScale(transform_tree_->device_scale_factor());
   } else {
     node->local = layer->transform();
     node->origin = layer->transform_origin();
@@ -807,11 +806,10 @@ void PropertyTreeBuilderContext::BuildPropertyTrees() {
   if (!property_trees_->needs_rebuild()) {
     clip_tree_->SetViewportClip(
         gfx::RectF(layer_tree_host_->device_viewport_rect()));
-    // SetRootScaleAndTransform will be incorrect if the root layer has
+    // SetRootScale will be incorrect if the root layer has
     // non-zero position, so ensure it is zero.
     DCHECK(root_layer_->position().IsOrigin());
-    transform_tree_->SetRootScaleAndTransform(
-        layer_tree_host_->device_scale_factor(), gfx::Transform());
+    transform_tree_->SetRootScale(layer_tree_host_->device_scale_factor());
     return;
   }
 

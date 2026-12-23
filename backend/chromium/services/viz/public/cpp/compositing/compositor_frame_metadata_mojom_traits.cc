@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "build/build_config.h"
 #include "services/viz/public/cpp/compositing/begin_frame_args_mojom_traits.h"
 #include "services/viz/public/cpp/compositing/compositor_frame_transition_directive_mojom_traits.h"
 #include "services/viz/public/cpp/compositing/selection_mojom_traits.h"
@@ -60,7 +59,6 @@ bool StructTraits<viz::mojom::CompositorFrameMetadataDataView,
   out->send_frame_token_to_embedder = data.send_frame_token_to_embedder();
   out->min_page_scale_factor = data.min_page_scale_factor();
   out->is_mobile_optimized = data.is_mobile_optimized();
-  out->prefer_efficient_scheduling = data.prefer_efficient_scheduling();
   out->is_software = data.is_software();
   out->top_controls_visible_height = data.top_controls_visible_height();
 

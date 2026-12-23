@@ -11,7 +11,6 @@
 #include "components/viz/common/quads/aggregated_render_pass_draw_quad.h"
 #include "components/viz/common/quads/compositor_render_pass_draw_quad.h"
 #include "components/viz/common/quads/debug_border_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/surface_draw_quad.h"
 #include "components/viz/common/quads/texture_draw_quad.h"
@@ -35,7 +34,6 @@ struct MaxSize<> {
 constexpr size_t kLargestDrawQuadSize =
     MaxSize<viz::AggregatedRenderPassDrawQuad,
             viz::DebugBorderDrawQuad,
-            viz::PictureDrawQuad,
             viz::CompositorRenderPassDrawQuad,
             viz::SolidColorDrawQuad,
             viz::SurfaceDrawQuad,
@@ -58,7 +56,6 @@ struct MaxAlign<> {
 constexpr size_t kLargestDrawQuadAlignment =
     MaxAlign<viz::AggregatedRenderPassDrawQuad,
              viz::DebugBorderDrawQuad,
-             viz::PictureDrawQuad,
              viz::CompositorRenderPassDrawQuad,
              viz::SolidColorDrawQuad,
              viz::SurfaceDrawQuad,

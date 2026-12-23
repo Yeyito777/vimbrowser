@@ -187,8 +187,6 @@ void WidgetBase::InitializeCompositing(
   main_thread_compositor_task_runner_ =
       page_scheduler.GetAgentGroupScheduler().CompositorTaskRunner();
 
-  main_thread_id_ = base::PlatformThread::CurrentId();
-
   auto* compositing_thread_scheduler =
       ThreadScheduler::CompositorThreadScheduler();
 
@@ -235,12 +233,10 @@ void WidgetBase::InitializeCompositing(
   // (e.g.  popups, plugins) must forward their input directly through
   // WidgetBaseInputHandler.
   bool uses_input_handler = frame_widget;
-  base::PlatformThreadId io_thread_id = Platform::Current()->GetIOThreadId();
   widget_input_handler_manager_ = WidgetInputHandlerManager::Create(
       weak_ptr_factory_.GetWeakPtr(), std::move(frame_widget_input_handler),
       never_composited_, widget_compositing_thread_scheduler, widget_scheduler_,
-      uses_input_handler, client_->AllowsScrollResampling(), io_thread_id,
-      main_thread_id_);
+      uses_input_handler, client_->AllowsScrollResampling());
 
   const base::CommandLine& command_line =
       *base::CommandLine::ForCurrentProcess();
@@ -732,11 +728,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
               .InitWithNewPipeAndPassReceiver(),
           std::move(render_frame_metadata_client_remote));
 
-  params.embedder_params->io_thread_id = Platform::Current()->GetIOThreadId();
-  if (base::FeatureList::IsEnabled(::features::kEnableADPFRendererMain)) {
-    params.embedder_params->main_thread_id = main_thread_id_;
-  }
-
   params.embedder_params->compositor_task_runner =
       Platform::Current()->CompositorThreadTaskRunner();
   if (for_web_tests && !params.embedder_params->compositor_task_runner) {
@@ -784,7 +775,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
           ::features::kInternalBeginFrameSourceOnManyDidNotProduceFrame) &&
       !params.embedder_params->synthetic_begin_frame_source &&
       !settings.single_thread_proxy_scheduler &&
-      !settings.using_synchronous_renderer_compositor &&
       !command_line.HasSwitch(switches::kAllowPreCommitInput)) {
     static const uint64_t num_did_not_produce_frame = static_cast<uint64_t>(
         ::features::kNumDidNotProduceFrameBeforeInternalBeginFrameSource.Get());
@@ -1833,13 +1823,6 @@ bool WidgetBase::AreMainFramesPausedOrDeferred() const {
   cc::LayerTreeHost* host = LayerTreeHost();
   CHECK(host);
   return host->MainFrameUpdatesAreDeferred() || host->IsRenderingPaused();
-}
-
-void WidgetBase::RequestEfficientScheduling(
-    const bool prefer_efficient_scheduling) const {
-  if (LayerTreeHost()) [[likely]] {
-    LayerTreeHost()->RequestEfficientScheduling(prefer_efficient_scheduling);
-  }
 }
 
 }  // namespace blink

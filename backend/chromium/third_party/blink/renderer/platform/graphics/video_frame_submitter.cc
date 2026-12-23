@@ -13,7 +13,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/threading/platform_thread.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "cc/metrics/video_playback_roughness_reporter.h"
@@ -136,12 +135,6 @@ class VideoFrameSubmitter::FrameSinkBundleProxy
     }
     bundle_->DidNotProduceFrame(frame_sink_id_.sink_id(), ack);
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  void SetThreads(const Vector<viz::Thread>& threads) override {
-    bundle_->SetThreads(frame_sink_id_.sink_id(), threads);
-  }
-#endif
 
  private:
   const base::WeakPtr<VideoFrameSinkBundle> bundle_;
@@ -643,15 +636,6 @@ void VideoFrameSubmitter::StartSubmitting() {
 
   remote_frame_sink_.set_disconnect_handler(base::BindOnce(
       &VideoFrameSubmitter::OnContextLost, base::Unretained(this)));
-
-#if BUILDFLAG(IS_ANDROID)
-  Vector<viz::Thread> threads;
-  threads.push_back(viz::Thread{base::PlatformThread::CurrentId(),
-                                viz::Thread::Type::kVideo});
-  threads.push_back(viz::Thread{Platform::Current()->GetIOThreadId(),
-                                viz::Thread::Type::kIO});
-  compositor_frame_sink_->SetThreads(threads);
-#endif
 
   UpdateSubmissionState();
 }

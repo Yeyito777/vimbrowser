@@ -13,7 +13,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "build/build_config.h"
 #include "components/viz/service/frame_sinks/compositor_frame_sink_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "mojo/public/cpp/bindings/receiver.h"
@@ -329,15 +328,6 @@ void FrameSinkBundleImpl::Submit(
     }
   }
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void FrameSinkBundleImpl::SetThreads(uint32_t sink_id,
-                                     const std::vector<Thread>& threads) {
-  if (auto* sink = GetFrameSink(sink_id)) {
-    sink->SetThreads(threads);
-  }
-}
-#endif
 
 void FrameSinkBundleImpl::EnqueueDidReceiveCompositorFrameAck(
     uint32_t sink_id,

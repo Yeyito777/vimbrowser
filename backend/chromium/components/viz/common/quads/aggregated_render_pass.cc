@@ -20,7 +20,6 @@
 #include "components/viz/common/quads/debug_border_draw_quad.h"
 #include "components/viz/common/quads/draw_quad.h"
 #include "components/viz/common/quads/largest_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/shared_quad_state.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/surface_draw_quad.h"
@@ -119,9 +118,6 @@ DrawQuad* AggregatedRenderPass::CopyFromAndAppendDrawQuad(
   switch (quad->material) {
     case DrawQuad::Material::kDebugBorder:
       CopyFromAndAppendTypedDrawQuad<DebugBorderDrawQuad>(quad);
-      break;
-    case DrawQuad::Material::kPictureContent:
-      CopyFromAndAppendTypedDrawQuad<PictureDrawQuad>(quad);
       break;
     case DrawQuad::Material::kTextureContent:
       CopyFromAndAppendTypedDrawQuad<TextureDrawQuad>(quad);

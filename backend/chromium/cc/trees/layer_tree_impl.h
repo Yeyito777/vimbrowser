@@ -114,7 +114,6 @@ class CC_EXPORT LayerTreeImpl {
   void Shutdown();
   void ReleaseResources();
   void OnPurgeMemory();
-  void ReleaseTileResources();
   void RecreateTileResources();
   void SetVisible(bool visible);
 
@@ -154,7 +153,6 @@ class CC_EXPORT LayerTreeImpl {
   const viz::BeginFrameArgs& CreatedBeginFrameArgs() const;
   void SetCreatedBeginFrameArgs(viz::BeginFrameArgs other);
   base::TimeDelta CurrentBeginFrameInterval() const;
-  const gfx::Rect ViewportRectForTilePriority() const;
   std::unique_ptr<ScrollbarAnimationController>
   CreateScrollbarAnimationController(ElementId scroll_element_id,
                                      float initial_opacity);
@@ -438,10 +436,6 @@ class CC_EXPORT LayerTreeImpl {
   // trees and we shouldn't need to reach out to LayerTreeHostImpl.
   gfx::Rect GetDeviceViewport() const;
 
-  // This accessor is the same as above, except it only ever returns the
-  // internal (i.e. not external) device viewport.
-  gfx::Rect internal_device_viewport() { return device_viewport_rect_; }
-
   void SetDisplayColorSpaces(
       const gfx::DisplayColorSpaces& display_color_spaces);
 
@@ -508,10 +502,6 @@ class CC_EXPORT LayerTreeImpl {
   }
   bool needs_update_draw_properties() const {
     return needs_update_draw_properties_;
-  }
-
-  bool is_in_resourceless_software_draw_mode() {
-    return (host_impl_->GetDrawMode() == DRAW_MODE_RESOURCELESS_SOFTWARE);
   }
 
   void set_needs_full_tree_sync(bool needs) { needs_full_tree_sync_ = needs; }
@@ -771,10 +761,6 @@ class CC_EXPORT LayerTreeImpl {
 
   AnimatedPaintWorkletTracker& paint_worklet_tracker() {
     return host_impl_->paint_worklet_tracker();
-  }
-
-  const gfx::Transform& DrawTransform() const {
-    return host_impl_->DrawTransform();
   }
 
   bool IsInSynchronousComposite() const {

@@ -156,13 +156,6 @@ class CC_EXPORT InputHandlerClient {
   virtual void Animate(base::TimeTicks time) = 0;
   virtual void ReconcileElasticOverscrollAndRootScroll() = 0;
   virtual void SetPrefersReducedMotion(bool prefers_reduced_motion) = 0;
-  virtual void UpdateRootLayerStateForSynchronousInputHandler(
-      const gfx::PointF& total_scroll_offset,
-      const gfx::PointF& max_scroll_offset,
-      const gfx::SizeF& scrollable_size,
-      float page_scale_factor,
-      float min_page_scale_factor,
-      float max_page_scale_factor) = 0;
   virtual void DeliverInputForBeginFrame(const viz::BeginFrameArgs& args) = 0;
   virtual void DeliverInputForHighLatencyMode() = 0;
   virtual void DeliverInputForDeadline() = 0;
@@ -350,16 +343,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   // If the hit test failed, an invalid element ID is returned.
   virtual ElementId FindFrameElementIdAtPoint(
       const gfx::PointF& mouse_position);
-
-  // Requests a callback to UpdateRootLayerStateForSynchronousInputHandler()
-  // giving the current root scroll and page scale information.
-  virtual void RequestUpdateForSynchronousInputHandler();
-
-  // Called when the root scroll offset has been changed in the synchronous
-  // input handler by the application (outside of input event handling). Offset
-  // is expected in "content/page coordinates".
-  virtual void SetSynchronousInputHandlerRootScrollOffset(
-      const gfx::PointF& root_content_offset);
 
   virtual void PinchGestureBegin(const gfx::Point& anchor,
                                  ui::ScrollInputType source);
@@ -550,7 +533,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   void DidActivatePendingTree() override;
   void DidFinishImplFrame() override;
   void OnBeginImplFrameDeadline() override;
-  void RootLayerStateMayHaveChanged() override;
   void DidRegisterScrollbar(ElementId scroll_element_id,
                             ScrollbarOrientation orientation) override;
   void DidUnregisterScrollbar(ElementId scroll_element_id,
@@ -593,8 +575,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   void SetNeedsCommit();
   LayerTreeImpl& ActiveTree();
   LayerTreeImpl& ActiveTree() const;
-
-  void UpdateRootLayerStateForSynchronousInputHandler();
 
   // Called during ScrollBegin once a scroller was successfully latched to
   // (i.e.  it can and will consume scroll delta on the compositor thread). The

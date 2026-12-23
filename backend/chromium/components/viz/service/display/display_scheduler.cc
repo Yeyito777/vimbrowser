@@ -20,32 +20,10 @@
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
-#include "components/viz/service/performance_hint/hint_session.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "ui/gfx/presentation_feedback.h"
 
 namespace viz {
-
-namespace {
-
-base::TimeDelta ComputeAdpfTarget(const BeginFrameArgs& args) {
-  if (args.possible_deadlines) {
-    const auto& deadline = args.possible_deadlines->GetPreferredDeadline();
-    // Arbitrarily use 75% of the deadline for CPU work.
-    return deadline.latch_delta * 3 / 4;
-  }
-  return base::Milliseconds(12);
-}
-
-bool AdpfCanUseSetThreads() {
-#if BUILDFLAG(IS_ANDROID)
-  return android_get_device_api_level() >= __ANDROID_API_U__;
-#else
-  return false;
-#endif
-}
-
-}  // namespace
 
 class DisplayScheduler::BeginFrameObserver : public BeginFrameObserverBase {
  public:
@@ -82,7 +60,6 @@ class DisplayScheduler::BeginFrameObserver : public BeginFrameObserverBase {
 DisplayScheduler::DisplayScheduler(BeginFrameSource* begin_frame_source,
                                    base::SingleThreadTaskRunner* task_runner,
                                    PendingSwapParams pending_swap_params,
-                                   HintSessionFactory* hint_session_factory,
                                    bool wait_for_all_surfaces_before_draw)
     : begin_frame_observer_(std::make_unique<BeginFrameObserver>(this)),
       begin_frame_source_(begin_frame_source),
@@ -99,7 +76,6 @@ DisplayScheduler::DisplayScheduler(BeginFrameSource* begin_frame_source,
       wait_for_all_surfaces_before_draw_(wait_for_all_surfaces_before_draw),
       observing_begin_frame_source_(false),
       last_targeted_latch_time_(),
-      hint_session_factory_(hint_session_factory),
       tick_clock_(base::DefaultTickClock::GetInstance()) {
   if (base::FeatureList::IsEnabled(features::kDisplaySchedulerAsClient)) {
     begin_frame_source_->SetSchedulerClient(this);
@@ -107,11 +83,6 @@ DisplayScheduler::DisplayScheduler(BeginFrameSource* begin_frame_source,
   begin_frame_deadline_timer_.SetTaskRunner(task_runner);
   begin_frame_deadline_closure_ = base::BindRepeating(
       &DisplayScheduler::OnBeginFrameDeadline, weak_ptr_factory_.GetWeakPtr());
-  session_states_.emplace_back(HintSession::SessionType::kAnimation);
-  if (base::FeatureList::IsEnabled(
-          features::kEnableADPFSeparateRendererMainSession)) {
-    session_states_.emplace_back(HintSession::SessionType::kRendererMain);
-  }
 }
 
 DisplayScheduler::~DisplayScheduler() {
@@ -132,13 +103,6 @@ void DisplayScheduler::SetTickClockForTesting(  // IN-TEST
 base::TimeTicks DisplayScheduler::NowTicks() const {
   return tick_clock_->NowTicks();
 }
-
-DisplayScheduler::AdpfSessionState::AdpfSessionState(
-    HintSession::SessionType type)
-    : type(type) {}
-DisplayScheduler::AdpfSessionState::AdpfSessionState(AdpfSessionState&&) =
-    default;
-DisplayScheduler::AdpfSessionState::~AdpfSessionState() = default;
 
 void DisplayScheduler::SetDamageTracker(DisplayDamageTracker* damage_tracker) {
   DisplaySchedulerBase::SetDamageTracker(damage_tracker);
@@ -210,65 +174,6 @@ void DisplayScheduler::OutputSurfaceLost() {
   TRACE_EVENT0("viz", "DisplayScheduler::OutputSurfaceLost");
   output_surface_lost_ = true;
   ScheduleBeginFrameDeadline();
-}
-
-void DisplayScheduler::MaybeCreateHintSessions(
-    base::flat_set<base::PlatformThreadId> animation_thread_ids,
-    base::flat_set<base::PlatformThreadId> renderer_main_thread_ids) {
-  if (!hint_session_factory_)
-    return;
-
-  if (!renderer_main_thread_ids.empty() &&
-      !base::FeatureList::IsEnabled(
-          features::kEnableADPFSeparateRendererMainSession)) {
-    animation_thread_ids.insert(renderer_main_thread_ids.begin(),
-                                renderer_main_thread_ids.end());
-    renderer_main_thread_ids.clear();
-  }
-
-  const auto adpf_target = ComputeAdpfTarget(current_begin_frame_args_);
-  for (auto& state : session_states_) {
-    auto thread_ids = state.type == HintSession::SessionType::kAnimation
-                          ? animation_thread_ids
-                          : renderer_main_thread_ids;
-
-    // Use SetThreads whenever possible - it's cheaper than recreating the
-    // session.
-    if (state.hint_session && state.thread_ids != thread_ids &&
-        AdpfCanUseSetThreads()) {
-      state.thread_ids = std::move(thread_ids);
-      state.hint_session->SetThreads(hint_session_factory_->GetSessionThreadIds(
-          state.thread_ids, state.type));
-      continue;
-    }
-    // If SetThreads cannot be used, (re)create the ADPF session - this is a
-    // more a expensive operation.
-    if ((!state.create_session_for_current_thread_ids_failed &&
-         !state.hint_session) ||
-        state.thread_ids != thread_ids) {
-      state.hint_session.reset();
-      state.thread_ids = std::move(thread_ids);
-      state.hint_session = hint_session_factory_->CreateSession(
-          state.thread_ids, adpf_target, state.type);
-      state.create_session_for_current_thread_ids_failed = !state.hint_session;
-    }
-  }
-}
-
-void DisplayScheduler::ReportFrameTime(
-    base::TimeDelta frame_time,
-    base::flat_set<base::PlatformThreadId> animation_thread_ids,
-    base::flat_set<base::PlatformThreadId> renderer_main_thread_ids,
-    base::TimeTicks draw_start,
-    HintSession::BoostType boost_type) {
-  MaybeCreateHintSessions(std::move(animation_thread_ids),
-                          std::move(renderer_main_thread_ids));
-  for (const auto& state : session_states_) {
-    if (state.hint_session) {
-      state.hint_session->ReportCpuCompletionTime(frame_time, draw_start,
-                                                  boost_type);
-    }
-  }
 }
 
 void DisplayScheduler::OnPresentationFeedback(
@@ -345,13 +250,6 @@ bool DisplayScheduler::DrawAndSwap() {
     params.deadline = selected_deadline;
     params.preferred_deadline = deadlines.GetPreferredDeadline();
   }
-  if (current_begin_frame_args_.throttled_adjusted_frame_time !=
-      base::TimeTicks()) {
-    params.throttled_adjusted_frame_time =
-        current_begin_frame_args_.throttled_adjusted_frame_time;
-  } else if (current_begin_frame_args_.is_throttled) {
-    params.throttled_adjusted_frame_time = base::TimeTicks::Now();
-  }
   bool success = client_ && client_->DrawAndSwap(params);
   if (!success)
     return false;
@@ -417,13 +315,6 @@ void DisplayScheduler::OnBeginFrameContinuation(const BeginFrameArgs& args) {
 
   // Schedule the deadline.
   current_begin_frame_args_ = args;
-  const auto adpf_target = ComputeAdpfTarget(args);
-  for (auto& state : session_states_) {
-    if (state.hint_session) {
-      state.hint_session->UpdateTargetDuration(adpf_target);
-    }
-  }
-
   current_begin_frame_args_.deadline -=
       BeginFrameArgs::DefaultEstimatedDisplayDrawTime(args.interval);
 
@@ -639,19 +530,6 @@ void DisplayScheduler::ScheduleBeginFrameDeadline() {
 
   // Determine the deadline we want to use.
   BeginFrameDeadlineMode deadline_mode = AdjustedBeginFrameDeadlineMode();
-
-  if (deadline_mode == BeginFrameDeadlineMode::kLate &&
-      pending_swaps_ >= MaxPendingSwaps()) {
-    current_begin_frame_args_.is_throttled = true;
-    current_begin_frame_args_.throttled_adjusted_frame_time = base::TimeTicks();
-  } else if (current_begin_frame_args_.is_throttled) {
-    // Chrome can re-enter ScheduleBeginFrameDeadline after being throttled.
-    // For example in a 30fps video scenario it can happen when all active
-    // surfaces are ready and the buffer is freed at that point.
-    current_begin_frame_args_.is_throttled = false;
-    current_begin_frame_args_.throttled_adjusted_frame_time =
-        base::TimeTicks::Now();
-  }
 
   base::TimeTicks desired_deadline =
       DesiredBeginFrameDeadlineTime(deadline_mode, current_begin_frame_args_);

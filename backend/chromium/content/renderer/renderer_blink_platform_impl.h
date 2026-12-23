@@ -16,7 +16,6 @@
 #include "base/containers/id_map.h"
 #include "base/memory/raw_ptr.h"
 #include "base/synchronization/lock.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/thread_annotations.h"
@@ -249,7 +248,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
       std::vector<blink::WebContentSecurityPolicyHeader>* csp) override;
   bool IsFilePickerAllowedForCrossOriginSubframe(
       const blink::WebSecurityOrigin& origin) override;
-  base::PlatformThreadId GetIOThreadId() const override;
   scoped_refptr<base::SingleThreadTaskRunner> VideoFrameCompositorTaskRunner()
       override;
   void OnV8HeapLastResortGC() override;
@@ -285,10 +283,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
 
   // NOT OWNED
   raw_ptr<blink::scheduler::WebThreadScheduler> main_thread_scheduler_;
-
-  // Event that signals `io_thread_id_` is set and ready to be read.
-  mutable base::WaitableEvent io_thread_id_ready_event_;
-  base::PlatformThreadId io_thread_id_ = base::kInvalidThreadId;
 
   // Thread to run the VideoFrameCompositor on.
   std::unique_ptr<base::Thread> video_frame_compositor_thread_;

@@ -402,12 +402,8 @@ class CC_EXPORT LayerImpl {
   // if that's not appropriate.
   virtual void OnPurgeMemory();
 
-  // Release tile resources held by this layer. Called when a rendering mode
-  // switch has occurred and tiles are no longer valid.
-  virtual void ReleaseTileResources();
-
-  // Recreate tile resources held by this layer after they were released by a
-  // ReleaseTileResources call.
+  // Recreate tile resources held by this layer after they were released by
+  // ReleaseResources().
   virtual void RecreateTileResources();
 
   virtual std::unique_ptr<LayerImpl> CreateLayerImpl(

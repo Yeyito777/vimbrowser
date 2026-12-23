@@ -786,13 +786,7 @@ void GpuServiceImpl::CloseChannel(int32_t client_id) {
   gpu_channel_manager_->RemoveChannel(client_id);
 }
 
-void GpuServiceImpl::SetWakeUpGpuClosure(base::RepeatingClosure closure) {
-  wake_up_closure_ = std::move(closure);
-}
-
 void GpuServiceImpl::WakeUpGpu() {
-  if (wake_up_closure_)
-    wake_up_closure_.Run();
   if (main_runner_->BelongsToCurrentThread()) {
     WakeUpGpuOnMainThread();
     return;

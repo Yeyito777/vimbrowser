@@ -33,7 +33,6 @@ mojom("mojom") {
     "compositing/shared_quad_state.mojom",
     "compositing/subtree_capture_id.mojom",
     "compositing/texture_releaser.mojom",
-    "compositing/thread.mojom",
     "compositing/transferable_resource.mojom",
     "compositing/vertical_scroll_direction.mojom",
     "compositing/video_detector_observer.mojom",
@@ -43,14 +42,6 @@ mojom("mojom") {
     "hit_test/hit_test_region_list.mojom",
     "hit_test/input_target_client.mojom",
   ]
-
-  # Used in thread.mojom
-  enabled_features = []
-  if (is_fuchsia || is_apple) {
-    enabled_features += [ "thread_id_is_64_bit" ]
-  } else {
-    enabled_features += [ "thread_id_is_32_bit" ]
-  }
 
   public_deps = [
     ":surfaces",
@@ -456,19 +447,6 @@ mojom("mojom") {
         "//ui/gfx/geometry/mojom",
       ]
     },
-    {
-      types = [
-        {
-          mojom = "viz.mojom.Thread"
-          cpp = "::viz::Thread"
-        },
-      ]
-      traits_headers =
-          [ "//services/viz/public/cpp/compositing/thread_mojom_traits.h" ]
-      traits_sources =
-          []
-      traits_public_deps = [ "//components/viz/common" ]
-    },
   ]
   blink_cpp_typemaps = shared_cpp_typemaps
   blink_cpp_typemaps += [
@@ -528,17 +506,6 @@ mojom("mojom") {
         },
       ]
       traits_headers = [ "//services/viz/public/cpp/compositing/frame_timing_details_mojom_traits.h" ]
-      traits_public_deps = [ "//components/viz/common" ]
-    },
-    {
-      types = [
-        {
-          mojom = "viz.mojom.Thread"
-          cpp = "::viz::Thread"
-        },
-      ]
-      traits_headers =
-          [ "//services/viz/public/cpp/compositing/thread_mojom_traits.h" ]
       traits_public_deps = [ "//components/viz/common" ]
     },
     {

@@ -34,7 +34,6 @@ class AggregatedRenderPassDrawQuad;
 class DebugBorderDrawQuad;
 class DelegatedInkPointRendererBase;
 class DelegatedInkHandler;
-class PictureDrawQuad;
 class SkiaOutputSurface;
 class SolidColorDrawQuad;
 class TextureDrawQuad;
@@ -227,7 +226,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   // pass-through RenderPass.
   void DrawDebugBorderQuad(const DebugBorderDrawQuad* quad,
                            DrawQuadParams* params);
-  void DrawPictureQuad(const PictureDrawQuad* quad, DrawQuadParams* params);
 
   // Solid-color quads are not batchable, but can be drawn directly in place of
   // a RenderPass (hence it takes the optional DrawRPDQParams).

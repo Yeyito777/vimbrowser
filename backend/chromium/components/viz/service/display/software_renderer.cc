@@ -9,12 +9,14 @@
 #include <utility>
 #include <vector>
 
+#include "base/containers/flat_map.h"
 #include "base/memory/raw_ptr.h"
 #include "base/process/memory.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "cc/base/math_util.h"
-#include "cc/paint/image_provider.h"
+#include "cc/paint/filter_operations.h"
+#include "cc/paint/paint_filter.h"
 #include "cc/paint/render_surface_filters.h"
 #include "components/viz/common/display/renderer_settings.h"
 #include "components/viz/common/features.h"
@@ -23,7 +25,6 @@
 #include "components/viz/common/quads/aggregated_render_pass_draw_quad.h"
 #include "components/viz/common/quads/compositor_render_pass_draw_quad.h"
 #include "components/viz/common/quads/debug_border_draw_quad.h"
-#include "components/viz/common/quads/picture_draw_quad.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/texture_draw_quad.h"
 #include "components/viz/common/quads/tile_draw_quad.h"
@@ -36,7 +37,6 @@
 #include "components/viz/service/display/software_output_device.h"
 #include "skia/ext/image_operations.h"
 #include "skia/ext/legacy_display_globals.h"
-#include "skia/ext/opacity_filter_canvas.h"
 #include "third_party/skia/include/core/SkCPURecorder.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkColor.h"
@@ -77,33 +77,6 @@ sk_sp<SkColorFilter> MakeOpacityFilter(float alpha, sk_sp<SkColorFilter> in) {
     return in;
   }
 }
-
-class AnimatedImagesProvider : public cc::ImageProvider {
- public:
-  AnimatedImagesProvider(
-      const PictureDrawQuad::ImageAnimationMap* image_animation_map)
-      : image_animation_map_(image_animation_map) {}
-  ~AnimatedImagesProvider() override = default;
-
-  ImageProvider::ScopedResult GetRasterContent(
-      const cc::DrawImage& draw_image) override {
-    // TODO(xidachen): Ensure this function works for paint worklet generated
-    // images.
-    const auto& paint_image = draw_image.paint_image();
-    auto it = image_animation_map_->find(paint_image.stable_id());
-    size_t frame_index = it == image_animation_map_->end()
-                             ? cc::PaintImage::kDefaultFrameIndex
-                             : it->second;
-    return ScopedResult(cc::DecodedDrawImage(
-        paint_image.GetSkImageForFrame(
-            frame_index, cc::PaintImage::kDefaultGeneratorClientId),
-        nullptr, SkSize::Make(0, 0), SkSize::Make(1.f, 1.f),
-        draw_image.filter_quality(), true /* is_budgeted */));
-  }
-
- private:
-  raw_ptr<const PictureDrawQuad::ImageAnimationMap> image_animation_map_;
-};
 
 }  // namespace
 
@@ -333,9 +306,6 @@ void SoftwareRenderer::DoDrawQuad(const DrawQuad* quad,
     case DrawQuad::Material::kDebugBorder:
       DrawDebugBorderQuad(DebugBorderDrawQuad::MaterialCast(quad));
       break;
-    case DrawQuad::Material::kPictureContent:
-      DrawPictureQuad(PictureDrawQuad::MaterialCast(quad));
-      break;
     case DrawQuad::Material::kCompositorRenderPass:
       // At this point, all RenderPassDrawQuads should be converted to
       // AggregatedRenderPassDrawQuads.
@@ -386,46 +356,6 @@ void SoftwareRenderer::DrawDebugBorderQuad(const DebugBorderDrawQuad* quad) {
   current_paint_.setStrokeWidth(quad->width);
 
   current_canvas_->drawPath(path, current_paint_);
-}
-
-void SoftwareRenderer::DrawPictureQuad(const PictureDrawQuad* quad) {
-  current_canvas_->concat(SkMatrix::RectToRect(
-      gfx::RectFToSkRect(quad->tex_coord_rect), gfx::RectToSkRect(quad->rect)));
-
-  const bool needs_transparency =
-      SkScalarRoundToInt(quad->shared_quad_state->opacity * 255) < 255;
-  const bool disable_image_filtering = quad->nearest_neighbor;
-
-  TRACE_EVENT0("viz", "SoftwareRenderer::DrawPictureQuad");
-
-  SkCanvas* raster_canvas = current_canvas_;
-
-  std::optional<skia::OpacityFilterCanvas> opacity_canvas;
-  if (needs_transparency || disable_image_filtering) {
-    // TODO(aelias): This isn't correct in all cases. We should detect these
-    // cases and fall back to a persistent bitmap backing
-    // (http://crbug.com/280374).
-    // TODO(vmpstr): Fold this canvas into playback and have raster source
-    // accept a set of settings on playback that will determine which canvas to
-    // apply. (http://crbug.com/594679)
-    opacity_canvas.emplace(raster_canvas, quad->shared_quad_state->opacity,
-                           disable_image_filtering);
-    raster_canvas = &*opacity_canvas;
-  }
-
-  // Treat all subnormal values as zero for performance.
-  cc::ScopedSubnormalFloatDisabler disabler;
-
-  // Use an image provider to select the correct frame for animated images.
-  AnimatedImagesProvider image_provider(&quad->image_animation_map);
-
-  raster_canvas->save();
-  raster_canvas->translate(-quad->content_rect.x(), -quad->content_rect.y());
-  raster_canvas->clipRect(gfx::RectToSkRect(quad->content_rect));
-  raster_canvas->scale(quad->contents_scale, quad->contents_scale);
-  quad->display_item_list->Raster(raster_canvas, &image_provider,
-                                  &quad->raster_inducing_scroll_offsets);
-  raster_canvas->restore();
 }
 
 void SoftwareRenderer::DrawSolidColorQuad(const SolidColorDrawQuad* quad) {
@@ -490,8 +420,6 @@ void SoftwareRenderer::DrawTextureQuad(const TextureDrawQuad* quad) {
 DBG_FLAG_FBOOL("software.toggle.capture", software_toggle_capture)
 
 void SoftwareRenderer::DrawTileQuad(const TileDrawQuad* quad) {
-  // |resource_provider_| can be NULL in resourceless software draws, which
-  // should never produce tile quads in the first place.
   DCHECK(resource_provider_);
   DCHECK(IsSoftwareResource(quad->resource_id));
 

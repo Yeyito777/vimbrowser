@@ -29,7 +29,6 @@
 #include "base/trace_event/trace_event.h"
 #include "components/input/utils.h"
 #include "components/viz/common/features.h"
-#include "components/viz/common/performance_hint_utils.h"
 #include "components/viz/common/surfaces/subtree_capture_id.h"
 #include "components/viz/common/surfaces/video_capture_target.h"
 #include "components/viz/service/display/overdraw_tracker.h"
@@ -40,7 +39,6 @@
 #include "components/viz/service/frame_sinks/video_capture/capturable_frame_sink.h"
 #include "components/viz/service/frame_sinks/video_capture/frame_sink_video_capturer_impl.h"
 #include "components/viz/service/input/input_manager.h"
-#include "components/viz/service/performance_hint/hint_session.h"
 #include "components/viz/service/surfaces/pending_copy_output_request.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom.h"
@@ -99,8 +97,6 @@ FrameSinkManagerImpl::FrameSinkManagerImpl(const InitParams& params)
           params.run_all_compositor_stages_before_draw),
       log_capture_pipeline_in_webrtc_(params.log_capture_pipeline_in_webrtc),
       debug_settings_(params.debug_renderer_settings),
-      host_process_id_(params.host_process_id),
-      hint_session_factory_(params.hint_session_factory),
       frame_sink_manager_receiver_(std::in_place_type<Receiver>, this) {
   if (mojo::IsDirectReceiverSupported() && mojo::IsAsyncIOSupported() &&
       features::IsVizDirectCompositorThreadIpcFrameSinkManagerEnabled()) {
@@ -268,8 +264,7 @@ void FrameSinkManagerImpl::CreateRootCompositorFrameSink(
   // Creating RootCompositorFrameSinkImpl can fail and return null.
   auto root_compositor_frame_sink = RootCompositorFrameSinkImpl::Create(
       std::move(params), this, output_surface_provider_, restart_id_,
-      run_all_compositor_stages_before_draw_, &debug_settings_,
-      hint_session_factory_);
+      run_all_compositor_stages_before_draw_, &debug_settings_);
 
   if (root_compositor_frame_sink) {
     root_sink_map_[frame_sink_id] = std::move(root_compositor_frame_sink);
@@ -1062,16 +1057,6 @@ void FrameSinkManagerImpl::DiscardPendingCopyOfOutputRequests(
   }
 }
 
-#if BUILDFLAG(IS_ANDROID)
-void FrameSinkManagerImpl::SetPreferEfficientScheduling(
-    bool prefer_efficient_scheduling) const {
-  if (hint_session_factory_) {
-    hint_session_factory_->SetPreferPowerEfficientScheduling(
-        prefer_efficient_scheduling);
-  }
-}
-#endif
-
 void FrameSinkManagerImpl::OnCaptureStarted(const FrameSinkId& id) {
   if (captured_frame_sink_ids_.insert(id).second) {
     UpdateThrottling();
@@ -1083,29 +1068,6 @@ void FrameSinkManagerImpl::OnCaptureStarted(const FrameSinkId& id) {
 void FrameSinkManagerImpl::OnCaptureStopped(const FrameSinkId& id) {
   captured_frame_sink_ids_.erase(id);
   UpdateThrottling();
-}
-
-void FrameSinkManagerImpl::VerifySandboxedThreadIds(
-    const base::flat_set<base::PlatformThreadId>& thread_ids,
-    base::OnceCallback<void(bool)> verification_callback) {
-#if BUILDFLAG(IS_ANDROID)
-  if (!CheckThreadIdsDoNotBelongToCurrentProcess(thread_ids)) {
-    // At least one thread belongs to the GPU process, verification failed.
-    std::move(verification_callback).Run(false);
-    return;
-  }
-  // GPU check passed, now do an async check for the Browser process.
-  static_assert(
-      std::is_same_v<int32_t, base::PlatformThreadId::UnderlyingType>);
-  std::vector<int32_t> tids;
-  tids.reserve(thread_ids.size());
-  std::transform(thread_ids.begin(), thread_ids.end(), std::back_inserter(tids),
-                 [](const base::PlatformThreadId& tid) { return tid.raw(); });
-  client_->VerifyThreadIdsDoNotBelongToHost(tids,
-                                            std::move(verification_callback));
-#else
-  std::move(verification_callback).Run(false);
-#endif
 }
 
 #if BUILDFLAG(IS_ANDROID)

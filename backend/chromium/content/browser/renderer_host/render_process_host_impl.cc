@@ -3574,7 +3574,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       // should also be added to
       // chrome/browser/ash/login/chrome_restart_request.cc.
       switches::kCCScrollAnimationDurationForTesting,
-      switches::kCheckDamageEarly,
       switches::kDisableCheckerImaging,
       switches::kDisableCompositedAntialiasing,
       switches::kDisableThreadedAnimation,

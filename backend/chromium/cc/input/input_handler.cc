@@ -476,12 +476,6 @@ InputHandlerScrollResult InputHandler::ScrollUpdate(
           ? OverscrollBehavior(OverscrollBehavior::Type::kNone)
           : ActiveTree().overscroll_behavior();
 
-  if (scroll_result.did_scroll) {
-    // Scrolling can change the root scroll offset, so inform the synchronous
-    // input handler.
-    UpdateRootLayerStateForSynchronousInputHandler();
-  }
-
   if (!has_received_scroll_update_for_sequence_ && scroll_result.did_scroll &&
       base::ShouldRecordSubsampledMetric(0.01)) {
     UMA_HISTOGRAM_COUNTS("Input.FirstGestureScrollUpdate.DeltaY",
@@ -785,44 +779,6 @@ ElementId InputHandler::FindFrameElementIdAtPoint(
   return ActiveTree().FindFrameElementIdAtPoint(device_viewport_point);
 }
 
-void InputHandler::RequestUpdateForSynchronousInputHandler() {
-  UpdateRootLayerStateForSynchronousInputHandler();
-}
-
-void InputHandler::SetSynchronousInputHandlerRootScrollOffset(
-    const gfx::PointF& root_content_offset) {
-  TRACE_EVENT2("cc", "InputHandler::SetSynchronousInputHandlerRootScrollOffset",
-               "offset_x", root_content_offset.x(), "offset_y",
-               root_content_offset.y());
-
-  gfx::Vector2dF physical_delta =
-      root_content_offset - GetViewport().TotalScrollOffset();
-  physical_delta.Scale(ActiveTree().page_scale_factor_for_scroll());
-
-  gfx::Vector2dF consumed_delta =
-      GetViewport()
-          .ScrollBy(physical_delta,
-                    /*viewport_point=*/gfx::Point(),
-                    /*is_direct_manipulation=*/false,
-                    /*affect_browser_controls=*/false,
-                    /*scroll_outer_viewport=*/true)
-          .consumed_delta;
-  if (consumed_delta.IsZero()) {
-    return;
-  }
-
-  compositor_delegate_->DidScrollContent(OuterViewportScrollNode()->element_id,
-                                         /*animated=*/false,
-                                         consumed_delta);
-  SetNeedsCommit();
-
-  // After applying the synchronous input handler's scroll offset, tell it what
-  // we ended up with.
-  UpdateRootLayerStateForSynchronousInputHandler();
-
-  compositor_delegate_->SetNeedsFullViewportRedraw();
-}
-
 void InputHandler::PinchGestureBegin(const gfx::Point& anchor,
                                      ui::ScrollInputType source) {
   DCHECK(source == ui::ScrollInputType::kTouchscreen ||
@@ -867,9 +823,6 @@ void InputHandler::PinchGestureUpdate(float magnify_delta,
   GetViewport().PinchUpdate(magnify_delta, anchor);
   SetNeedsCommit();
   compositor_delegate_->DidUpdatePinchZoom();
-  // Pinching can change the root scroll offset, so inform the synchronous input
-  // handler.
-  UpdateRootLayerStateForSynchronousInputHandler();
 }
 
 void InputHandler::PinchGestureEnd(const gfx::Point& anchor) {
@@ -1338,10 +1291,6 @@ void InputHandler::DidActivatePendingTree() {
   if (scroll_elasticity_helper_) {
     scroll_elasticity_helper_->ApplyStretchAmountsToActive();
   }
-
-  // Activation can change the root scroll offset, so inform the synchronous
-  // input handler.
-  UpdateRootLayerStateForSynchronousInputHandler();
 }
 
 void InputHandler::DidFinishImplFrame() {
@@ -1357,10 +1306,6 @@ void InputHandler::OnBeginImplFrameDeadline() {
   if (input_handler_client_) {
     input_handler_client_->DeliverInputForDeadline();
   }
-}
-
-void InputHandler::RootLayerStateMayHaveChanged() {
-  UpdateRootLayerStateForSynchronousInputHandler();
 }
 
 void InputHandler::DidRegisterScrollbar(ElementId scroll_element_id,
@@ -2291,16 +2236,6 @@ ScrollNode* InputHandler::FindNodeToLatch(ScrollState* scroll_state,
   }
 
   return scroll_node;
-}
-
-void InputHandler::UpdateRootLayerStateForSynchronousInputHandler() {
-  if (!input_handler_client_)
-    return;
-  input_handler_client_->UpdateRootLayerStateForSynchronousInputHandler(
-      ActiveTree().TotalScrollOffset(), ActiveTree().TotalMaxScrollOffset(),
-      ActiveTree().ScrollableSize(), ActiveTree().current_page_scale_factor(),
-      ActiveTree().min_page_scale_factor(),
-      ActiveTree().max_page_scale_factor());
 }
 
 void InputHandler::DidLatchToScroller(const ScrollState& scroll_state,

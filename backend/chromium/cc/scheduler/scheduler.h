@@ -71,8 +71,6 @@ class SchedulerClient {
   virtual void ScheduledActionActivateSyncTree() = 0;
   virtual void ScheduledActionBeginLayerTreeFrameSinkCreation() = 0;
   virtual void ScheduledActionPrepareTiles() = 0;
-  virtual void ScheduledActionInvalidateLayerTreeFrameSink(
-      bool needs_redraw) = 0;
   virtual void ScheduledActionPerformImplSideInvalidation() = 0;
   // Called when the scheduler is done processing a frame. Note that the
   // BeginFrameArgs instance passed may not necessarily be the same instance
@@ -119,9 +117,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   // BeginFrameObserverBase
   void OnBeginFrameSourcePausedChanged(bool paused) override;
   bool OnBeginFrameDerivedImpl(const viz::BeginFrameArgs& args) override;
-
-  void OnDrawForLayerTreeFrameSink(bool resourceless_software_draw,
-                                   bool skip_draw);
 
   const SchedulerSettings& settings() const { return settings_; }
 
@@ -351,8 +346,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
 
   bool stopped_ = false;
 
-  bool needs_finish_frame_for_synchronous_compositor_ = false;
-
   // Keeps track of the begin frame interval from the last BeginFrameArgs to
   // arrive so that |client_| can be informed about changes.
   base::TimeDelta last_frame_interval_;
@@ -391,8 +384,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   void AdvanceCommitStateIfPossible();
 
   void BeginImplFrameWithDeadline(const viz::BeginFrameArgs& args);
-  void BeginImplFrameSynchronous(const viz::BeginFrameArgs& args);
-  void FinishImplFrameSynchronous();
   void BeginImplFrame(const viz::BeginFrameArgs& args, base::TimeTicks now);
   void FinishImplFrame();
   void SendDidNotProduceFrame(const viz::BeginFrameArgs& args,

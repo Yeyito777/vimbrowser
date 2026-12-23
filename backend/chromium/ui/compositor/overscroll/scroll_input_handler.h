@@ -34,13 +34,6 @@ class COMPOSITOR_EXPORT ScrollInputHandler : public cc::InputHandlerClient {
   void Animate(base::TimeTicks time) override;
   void ReconcileElasticOverscrollAndRootScroll() override;
   void SetPrefersReducedMotion(bool prefers_reduced_motion) override;
-  void UpdateRootLayerStateForSynchronousInputHandler(
-      const gfx::PointF& total_scroll_offset,
-      const gfx::PointF& max_scroll_offset,
-      const gfx::SizeF& scrollable_size,
-      float page_scale_factor,
-      float min_page_scale_factor,
-      float max_page_scale_factor) override;
   void DeliverInputForBeginFrame(const viz::BeginFrameArgs& args) override;
   void DeliverInputForHighLatencyMode() override;
   void DeliverInputForDeadline() override;

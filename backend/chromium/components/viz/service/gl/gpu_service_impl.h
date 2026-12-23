@@ -129,9 +129,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   // accordingly. This can safely be called from any thread.
   void DisableGpuCompositing();
 
-  // Set a closure to be called on each WakeUpGpu on the IO thread.
-  void SetWakeUpGpuClosure(base::RepeatingClosure closure);
-
   // mojom::GpuService:
   void EstablishGpuChannel(int32_t client_id,
                            uint64_t client_tracing_id,
@@ -305,8 +302,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   gpu::DawnContextProvider* dawn_context_provider() const { return nullptr; }
 #endif
 
-  base::ProcessId host_process_id() const { return host_process_id_; }
-
 
   using PriorityChangedCallback =
       base::RepeatingCallback<void(base::Process::Priority /*priority*/)>;
@@ -460,10 +455,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   mojo::Receiver<mojom::GpuService> receiver_{this};
 
   PriorityChangedCallback priority_changed_callback_;
-
-  base::ProcessId host_process_id_ = base::kNullProcessId;
-
-  base::RepeatingClosure wake_up_closure_;
 
   std::string shader_prefix_key_;
 
