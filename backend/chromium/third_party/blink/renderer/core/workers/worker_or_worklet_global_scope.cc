@@ -306,8 +306,6 @@ void WorkerOrWorkletGlobalScope::CountUse(WebFeature feature) {
       type = WorkerOrWorkletInterfaceNameType::kSharedWorkerGlobalScope;
     } else if (IsServiceWorkerGlobalScope()) {
       type = WorkerOrWorkletInterfaceNameType::kServiceWorkerGlobalScope;
-    } else if (IsAnimationWorkletGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kAnimationWorkletGlobalScope;
     } else if (IsAudioWorkletGlobalScope()) {
       type = WorkerOrWorkletInterfaceNameType::kAudioWorkletGlobalScope;
     } else if (IsLayoutWorkletGlobalScope()) {

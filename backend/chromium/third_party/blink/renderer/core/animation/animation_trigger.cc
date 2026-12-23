@@ -4,6 +4,7 @@
 
 #include "third_party/blink/renderer/core/animation/animation_trigger.h"
 
+#include "cc/animation/animation_host.h"
 #include "cc/animation/animation_id_provider.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/animation/animation.h"

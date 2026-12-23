@@ -12,7 +12,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "cc/animation/animation.h"
 #include "cc/animation/animation_delegate.h"
-#include "cc/animation/worklet_animation.h"
 #include "third_party/blink/renderer/platform/graphics/compositor_element_id.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -33,12 +32,6 @@ class PLATFORM_EXPORT CompositorAnimation : public cc::AnimationDelegate {
   // passed in to ensure the same id is used.
   static std::unique_ptr<CompositorAnimation> Create(
       std::optional<int> replaced_cc_animation_id = std::nullopt);
-  static std::unique_ptr<CompositorAnimation> CreateWorkletAnimation(
-      cc::WorkletAnimationId,
-      const String& name,
-      double playback_rate,
-      std::unique_ptr<cc::AnimationOptions>,
-      std::unique_ptr<cc::AnimationEffectTimings> effect_timings);
 
   explicit CompositorAnimation(scoped_refptr<cc::Animation>);
   CompositorAnimation(const CompositorAnimation&) = delete;
@@ -64,7 +57,6 @@ class PLATFORM_EXPORT CompositorAnimation : public cc::AnimationDelegate {
   void PauseKeyframeModel(int keyframe_model_id, base::TimeDelta time_offset);
   void AbortKeyframeModel(int keyframe_model_id);
 
-  void UpdatePlaybackRate(double playback_rate);
 
  private:
   // cc::AnimationDelegate implementation.

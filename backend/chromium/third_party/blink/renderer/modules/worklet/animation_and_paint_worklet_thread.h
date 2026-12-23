@@ -14,14 +14,11 @@ namespace blink {
 
 class WorkerReportingProxy;
 
-// Represents the shared backing thread that is used by both animation worklets
-// and off-thread paint worklets. This thread participates in the Blink garbage
-// collection process.
+// Represents the shared backing thread for off-thread paint worklets. This
+// thread participates in the Blink garbage collection process.
 class MODULES_EXPORT AnimationAndPaintWorkletThread final
     : public WorkerThread {
  public:
-  static std::unique_ptr<AnimationAndPaintWorkletThread>
-  CreateForAnimationWorklet(WorkerReportingProxy&);
   static std::unique_ptr<AnimationAndPaintWorkletThread> CreateForPaintWorklet(
       WorkerReportingProxy&);
   ~AnimationAndPaintWorkletThread() override;
@@ -35,12 +32,7 @@ class MODULES_EXPORT AnimationAndPaintWorkletThread final
   GetWorkletThreadHolderForTesting();
 
  private:
-  enum class WorkletType {
-    kAnimation,
-    kPaint,
-  };
-
-  explicit AnimationAndPaintWorkletThread(WorkletType, WorkerReportingProxy&);
+  explicit AnimationAndPaintWorkletThread(WorkerReportingProxy&);
 
   WorkerOrWorkletGlobalScope* CreateWorkerGlobalScope(
       std::unique_ptr<GlobalScopeCreationParams>) final;
@@ -53,8 +45,6 @@ class MODULES_EXPORT AnimationAndPaintWorkletThread final
 
   void EnsureSharedBackingThread();
   void ClearSharedBackingThread();
-
-  WorkletType worklet_type_;
 };
 
 }  // namespace blink

@@ -262,7 +262,6 @@ class V8UnionStringOrTrustedHTML;
 class ViewportData;
 class VisitedLinkState;
 class WebMouseEvent;
-class WorkletAnimationController;
 class V8VisibilityState;
 
 template <typename EventType>
@@ -1677,7 +1676,6 @@ class CORE_EXPORT Document : public ContainerNode,
   DocumentTimeline& Timeline() const;
   DocumentTimeline* ExistingTimeline() const;
   PendingAnimations& GetPendingAnimations();
-  WorkletAnimationController& GetWorkletAnimationController();
 
   void AttachCompositorTimeline(cc::AnimationTimeline*) const;
 

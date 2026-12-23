@@ -145,9 +145,7 @@
 #include "third_party/blink/renderer/core/timing/window_performance.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_utils.h"
-#include "third_party/blink/renderer/platform/graphics/animation_worklet_mutator_dispatcher_impl.h"
 #include "third_party/blink/renderer/platform/graphics/color_space_gamut.h"
-#include "third_party/blink/renderer/platform/graphics/compositor_mutator_client.h"
 #include "third_party/blink/renderer/platform/graphics/paint_worklet_paint_dispatcher.h"
 #include "third_party/blink/renderer/platform/heap/cross_thread_handle.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
@@ -409,7 +407,6 @@ void WebFrameWidgetImpl::Close(DetachReason detach_reason) {
     animation_frame_timing_monitor_.Clear();
   }
 
-  mutator_dispatcher_ = nullptr;
   local_root_ = nullptr;
   // Shut down the widget, but potentially delay the release of the resources
   // for LayerTreeView if we're closing because of a navigation. This is to
@@ -3243,20 +3240,6 @@ void WebFrameWidgetImpl::SetRootLayer(scoped_refptr<cc::Layer> layer) {
   if (ForMainFrame()) {
     View()->DidChangeRootLayer(root_layer_exists);
   }
-}
-
-base::WeakPtr<AnimationWorkletMutatorDispatcherImpl>
-WebFrameWidgetImpl::EnsureCompositorMutatorDispatcher(
-    scoped_refptr<base::SingleThreadTaskRunner> mutator_task_runner) {
-  if (!mutator_task_runner_) {
-    mutator_task_runner_ = std::move(mutator_task_runner);
-    widget_base_->LayerTreeHost()->SetLayerTreeMutator(
-        AnimationWorkletMutatorDispatcherImpl::CreateCompositorThreadClient(
-            mutator_dispatcher_, mutator_task_runner_));
-  }
-
-  DCHECK(mutator_task_runner_);
-  return mutator_dispatcher_;
 }
 
 HitTestResult WebFrameWidgetImpl::CoreHitTestResultAt(

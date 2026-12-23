@@ -326,42 +326,6 @@
       name: "AIClassifierAPI",
       status: "test",
     },
-    // Whether to automatically build an APC content_extraction tree on load.
-    {
-      name: "AIPageContentBuildOnLoadForTesting",
-    },
-    // Whether to enforce geometry invariants in AIPageContentAgent.
-    // Only supported for DCHECK-enabled builds.
-    {
-      name: "AIPageContentCheckGeometry",
-      status: "test"
-    },
-    // Ensures that text content extracted from DOM nodes are valid UTF-8 Before
-    // providing them to consumers of AIPageContent.
-    {
-      name: "AIPageContentConvertNodeTextToUtf8",
-      status: "stable"
-    },
-    {
-      name: "AIPageContentIncludeSVGSubtree",
-      status: "stable"
-    },
-    // Use MapToVisualRectInAncestorSpace for outer bounding boxes, for
-    // math consistent with visual bounding boxes.
-    {
-      name: "AIPageContentOuterBoxMapToAncestorSpace",
-    },
-    {
-      name: "AIPageContentPaidContentAnnotation",
-      status: "stable"
-    },
-    // Clamp AIPageContent visible bounding boxes to the local-root viewport
-    // after visual-viewport mapping to normalize viewport-relative geometry.
-    {
-      name: "AIPageContentVisualViewportClamp",
-      status: "stable",
-      implied_by: ["AIPageContentBuildOnLoadForTesting"],
-    },
     {
       // vimbrowser: built-in AI / translation web APIs are removed.
       name: "AIPromptAPI",
@@ -551,9 +515,6 @@
       name: "AnimationTrigger",
       status: "stable",
       implied_by: ["EventTrigger", "TimelineTrigger"],
-    },
-    {
-      name: "AnimationWorklet",
     },
     {
       name: "AnonymousIframe",

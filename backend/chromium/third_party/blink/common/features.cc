@@ -29,18 +29,6 @@ namespace blink::features {
 // `RuntimeEnabledFeatures)`, they should still be ordered in this section based
 // on the identifier name of the generated feature.
 
-// Controls whether to include information about the page's open popup in
-// AIPageContent.
-BASE_FEATURE(kAIPageContentIncludePopupWindows,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Controls whether a missing subframe while generating the APC proto is
-// silently dropped. If false, the entire APC is considered failed when this
-// happens. When true, the subframe is simply skipped but the rest of APC
-// generation is unaffected.
-BASE_FEATURE(kAIPageContentMissingSubframesFailSilently,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Controls the capturing of the Ad-Auction-Signals header, and the maximum
 // allowed Ad-Auction-Signals header value.
 BASE_FEATURE(kAdAuctionSignals, base::FEATURE_ENABLED_BY_DEFAULT);
@@ -944,8 +932,6 @@ BASE_FEATURE_PARAM(int,
                    &kForceWebContentsDarkMode,
                    "background_lightness_threshold",
                    -1);
-
-BASE_FEATURE(kFrameMetadataObserver, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kFreezeSharedWorker, base::FEATURE_DISABLED_BY_DEFAULT);
 

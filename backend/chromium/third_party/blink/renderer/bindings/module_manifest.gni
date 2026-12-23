@@ -21,22 +21,6 @@ blink_module_manifest = [
     test_idls = [ "testing/internals_accessibility" ]
   },
   {
-    name = "animationworklet"
-    interfaces = [
-      "animation_worklet_global_scope",
-      "worklet_animation",
-      "worklet_animation_effect",
-      "worklet_group_effect",
-    ]
-    supplements = [ "css_animation_worklet" ]
-    extra_callback_functions = [
-      "animate_callback",
-      "animator_constructor",
-      "state_callback",
-    ]
-    unions = [ "union_workletanimationeffect_workletgroupeffect" ]
-  },
-  {
     name = "audio_output_devices"
     supplements = [ "html_media_element_audio_output_device" ]
   },
@@ -166,10 +150,6 @@ blink_module_manifest = [
     dictionaries = [ "clipboard_change_event_init" ]
     supplements = [ "navigator_clipboard" ]
     extra_dictionaries = [ "clipboard_read_options" ]
-  },
-  {
-    name = "content_extraction"
-    test_idls = [ "testing/internals_content_extraction" ]
   },
   {
     name = "cookie_store"
