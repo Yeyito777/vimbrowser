@@ -150,6 +150,11 @@ RESIZE_CASES = {
                       f'</td><td style="font-size:20px">{WORDS}</td><td><div>{WORDS}</div></td>'
                       '</tr><tr><td colspan="2" style="height:60px">tall</td><td rowspan="2">'
                       f'{WORDS}</td></tr></table>',
+    # Cells count for the baseline of a row only if they have content.
+    "empty and block cells": '<table><tr style="vertical-align:baseline">'
+                             f'<td style="{EDGES};padding-bottom:30px"></td><td><p>{WORDS}</p>'
+                             f'</td><td style="font-size:20px">{WORDS}</td><td><i style='
+                             '"position:absolute">abs</i></td></tr></table>',
     "scrolling items": '<div style="display:grid;grid-template-columns:1fr 1fr">'
                        f'<div style="overflow:hidden;height:50px;{EDGES}">{WORDS * 2}</div>'
                        '<div style="overflow:scroll;height:50px"><p style="width:150%">'
