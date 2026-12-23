@@ -145,7 +145,6 @@ static const unsigned kBackgroundObscurationTestMaxDepth = 4;
 
 struct SameSizeAsLayoutBox : public LayoutBoxModelObject {
   PhysicalOffset frame_location_;
-  PhysicalSize frame_size_;
   PhysicalSize previous_size;
   MinMaxSizes intrinsic_logical_widths;
   Member<void*> min_max_sizes_cache;
@@ -1014,7 +1013,7 @@ DISABLE_CFI_PERF
 LayoutUnit LayoutBox::ClientWidth() const {
   NOT_DESTROYED();
   // We need to clamp negative values. This function may be called during layout
-  // before frame_size_ gets the final proper value. Another reason: While
+  // before the size gets the final proper value. Another reason: While
   // border side values are currently limited to 2^20px (a recent change in the
   // code), if this limit is raised again in the future, we'd have ill effects
   // of saturated arithmetic otherwise.
@@ -1032,7 +1031,7 @@ DISABLE_CFI_PERF
 LayoutUnit LayoutBox::ClientHeight() const {
   NOT_DESTROYED();
   // We need to clamp negative values. This function can be called during layout
-  // before frame_size_ gets the final proper value. The scrollbar may be wider
+  // before the size gets the final proper value. The scrollbar may be wider
   // than the padding box. Another reason: While border side values are
   // currently limited to 2^20px (a recent change in the code), if this limit is
   // raised again in the future, we'd have ill effects of saturated arithmetic
@@ -3908,24 +3907,25 @@ LayoutUnit LayoutBox::OffsetTop(const Element* parent) const {
 
 PhysicalSize LayoutBox::StitchedSize() const {
   NOT_DESTROYED();
+  if (single_result_) [[likely]] {
+    return single_result_->GetPhysicalFragment().Size();
+  }
+  if (!PhysicalFragmentCount()) {
+    return PhysicalSize();
+  }
   if (!HasValidCachedGeometry()) {
     // const_cast in order to update the cached value.
     const_cast<LayoutBox*>(this)->SetHasValidCachedGeometry(true);
-    const_cast<LayoutBox*>(this)->frame_size_ = ComputeSize();
+    rare_data_->fragmented_size_ = ComputeFragmentedSize();
   }
-  return frame_size_;
+  return rare_data_->fragmented_size_;
 }
 
-PhysicalSize LayoutBox::ComputeSize() const {
+PhysicalSize LayoutBox::ComputeFragmentedSize() const {
   NOT_DESTROYED();
   const auto& results = GetLayoutResults();
-  if (results.size() == 0) {
-    return PhysicalSize();
-  }
+  DCHECK_GT(results.size(), 1u);
   const auto& first_fragment = results[0]->GetPhysicalFragment();
-  if (results.size() == 1u) {
-    return first_fragment.Size();
-  }
   WritingModeConverter converter(first_fragment.Style().GetWritingDirection());
   const BlockBreakToken* previous_break_token = nullptr;
   LogicalSize size;

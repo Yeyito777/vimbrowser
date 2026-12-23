@@ -3,12 +3,16 @@
 
 Linux: python3 tests/engine_style_sharing_test.py build-ci/Release/vimbrowser
 
+Give an earlier build with --control to compare every computed style with it
+too, including the colours made by the page shader.
+
 The engine starts sharing finished styles once a document has styled a few
 dozen elements. Every case is repeated in a large document and compared with
 one copy in a small frame, where nothing is shared. The layout part resizes the
 large document through many widths and compares it to a frame laid out once.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -31,6 +35,24 @@ body { margin: 0; font: 14px/20px sans-serif; --gap: 3px; background: #fff }
 .shadow { box-shadow: 1px 2px 3px rgba(200, 10, 10, .4); border-radius: 8px }
 .fade { background: linear-gradient(currentcolor, transparent) }
 a:visited { color: #808 }
+.pick::selection { color: #123456; background: #fedcba }
+.cool .pick::selection { background: #abcdef }
+.item { display: list-item }
+.item::marker { color: #c00 }
+.tail::after { content: "tail"; color: #0a0 }
+.near { position: relative; width: 200px; height: 60px }
+.far { position: relative; width: 120px; height: 90px; padding: 6px }
+.pin { position: absolute; right: 10%; width: 50%; height: 50%; margin: auto }
+.shape { fill: currentcolor; stroke: #0a7; stroke-width: 2 }
+svg { display: block }
+.out { position: absolute; right: 4px; height: 50% }
+
+.hue { background: #804040; color: #804040; border: 2px solid #00aa00; height: 100% }
+.leaf { background: #408040; color: transparent }
+.paper { background: #ddd; border: 1px solid transparent }
+.tint { background: #804040 }
+.small { width: 300px; height: 50px }
+.large { width: 700px; height: 400px }
 """
 
 STYLE_CASES = {
@@ -52,6 +74,19 @@ STYLE_CASES = {
     "transition": '<p class="move">x</p>',
     "form control": '<input value="x"><button>x</button>',
     "inert": '<div inert><p class="row">x</p></div>',
+    "selection": '<p class="row pick">x</p>',
+    "selection by ancestor": '<div class="cool"><p class="row pick">x</p></div>',
+    "marker": '<ul><li class="item">x</li><li class="item">y</li></ul>',
+    "pseudo-element beside a plain sibling":
+        '<div><p class="row">x</p><p class="row tail">x</p><p class="row">x</p></div>',
+    # The same style resolves to other lengths in each containing block.
+    "absolute": '<div class="near"><i class="pin">x</i></div>',
+    "absolute in a larger box": '<div class="far"><i class="pin">x</i></div>',
+    "svg": '<div class="warm"><svg width="80" height="30"><g class="shape"><rect width="9" '
+           'height="9"/><rect width="9" height="9" fill="#00f"/><text y="20">x<tspan>y</tspan>'
+           '</text></g></svg></div>',
+    "svg with another colour": '<div class="cool"><svg width="80" height="30"><g class="shape">'
+                               '<rect width="9" height="9"/><text y="20">x</text></g></svg></div>',
 }
 
 WORDS = "Layout keeps words together until a narrow column wraps 日本語 مرحبا them. "
@@ -78,19 +113,60 @@ LAYOUT_CASES = {
                         '<div>extra&shy;ordinary&shy;ness</div>'
                         '<div style="overflow-wrap:anywhere">Unbreakablelongword</div>'
                         '<div style="text-align:justify">' + WORDS + '</div></div>',
+    "absolute switch": '<div style="position:relative;display:grid;height:120px">'
+                       f'<div class="flip">{WORDS}</div><div class="flip">{WORDS}'
+                       '<div style="height:50%">half</div></div></div>',
+    "absolute in inline": f'<div>{WORDS}<span style="position:relative">{WORDS}'
+                          '<i style="position:absolute;right:0;bottom:0;width:50%">abs</i>'
+                          f'</span>{WORDS}</div>',
+    "svg": '<svg viewBox="0 0 200 80" style="width:100%"><g transform="translate(3 4)">'
+           '<rect width="50%" height="9"/><text x="90" y="30" text-anchor="middle">Drawn '
+           '<tspan dy="8">label</tspan></text><foreignObject x="10" y="40" width="120" '
+           f'height="40"><p>{WORDS}</p></foreignObject></g></svg>',
 }
+
+# Shader colours that must not change, as (selector, property, off, on).
+SHADER_HTML = (
+    '<div class="small"><p class="hue" style="margin:0">x</p></div>'
+    '<div class="large"><p class="hue" style="margin:0">x</p></div>'
+    '<p class="leaf">x</p><p class="paper">x</p><p class="shadow">x</p>'
+    '<div class="tint"><p class="paper">x</p></div><div class="dark"><p class="paper">x</p></div>')
+SHADER_COLORS = [
+    (".small .hue", "color", "rgb(128, 64, 64)", "rgb(232, 125, 125)"),
+    (".small .hue", "background-color", "rgb(128, 64, 64)", "rgb(57, 19, 19)"),
+    (".small .hue", "border-top-color", "rgb(0, 170, 0)", "rgb(29, 155, 240)"),
+    (".leaf", "background-color", "rgb(64, 128, 64)", "rgb(19, 57, 19)"),
+    (".leaf", "color", "rgba(0, 0, 0, 0)", "rgba(255, 255, 255, 0)"),
+    (":scope > .paper", "background-color", "rgb(221, 221, 221)", "rgb(9, 13, 53)"),
+    (":scope > .paper", "color", "rgb(0, 0, 0)", "rgb(255, 255, 255)"),
+    (":scope > .paper", "border-top-color", "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"),
+    # Only a transparent or very dark parent makes a grey box stand out.
+    (".dark > .paper", "background-color", "rgb(221, 221, 221)", "rgb(9, 13, 53)"),
+    (".tint > .paper", "background-color", "rgb(221, 221, 221)", "rgb(0, 5, 15)"),
+    (".small", "background-color", "rgba(0, 0, 0, 0)", "rgba(0, 5, 15, 0)"),
+    (".shadow", "border-top-left-radius", "8px", "0px"),
+    (".shadow", "box-shadow", "rgba(200, 10, 10, 0.4) 1px 2px 3px 0px",
+     "rgba(9, 13, 53, 0.4) 1px 2px 3px 0px"),
+    # The shader reads the size of the previous layout: chromatic when first
+    # styled, then dark because the box is large.
+    (".large .hue", "background-color", "rgb(128, 64, 64)",
+     ["rgb(57, 19, 19)", "rgb(0, 5, 15)", "rgb(0, 5, 15)"]),
+]
 
 SCRIPT = r"""
 const COPIES = 16;
+const PSEUDOS = ['::before', '::after', '::first-line', '::selection', '::marker'];
+const PSEUDO_VALUES = ['content', 'color', 'background-color', 'display', 'width', 'font-weight'];
 // The first copies are styled before sharing starts, the last ones after it.
 const sample = list => [list[0], list.at(-2), list.at(-1)];
 function dump(root) {
   const view = root.ownerDocument.defaultView;
   return [root, ...root.querySelectorAll('*')].map(element =>
-    ['', '::before', '::first-line'].map(pseudo => {
+    ['', ...PSEUDOS].map(pseudo => {
       const style = view.getComputedStyle(element, pseudo || null);
       const values = {};
-      for (const name of style) values[name] = style.getPropertyValue(name);
+      for (const name of pseudo ? PSEUDO_VALUES : style)
+        values[name] = style.getPropertyValue(name);
       values['--gap'] = style.getPropertyValue('--gap');
       return values;
     }));
@@ -98,7 +174,7 @@ function dump(root) {
 function geometry(root) {
   const origin = root.getBoundingClientRect(), found = [];
   const add = rects => found.push([...rects].map(r =>
-    [r.x - origin.x, r.y - origin.y, r.width, r.height].map(v => Math.round(v * 64) / 64)));
+    [r.x - origin.x, r.y - origin.y, r.width, r.height]));
   const walker = root.ownerDocument.createTreeWalker(root);
   while (walker.nextNode()) {
     const node = walker.currentNode;
@@ -110,6 +186,8 @@ function geometry(root) {
   return found;
 }
 function difference(actual, expected, path = '') {
+  // Far down the page, SVG positions have fewer bits left for the fraction.
+  if (typeof expected === 'number' && Math.abs(actual - expected) < 1 / 64) return null;
   if (typeof expected !== 'object' || expected === null)
     return Object.is(actual, expected) ? null : `${path}: ${actual} != ${expected}`;
   for (const key of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
@@ -148,12 +226,51 @@ function compare(name, roots, html, read, width, css = '') {
   });
   return errors.slice(0, 2);
 }
-function styleChecks() {
-  const errors = [], roots = {};
+function styleBoxes() {
+  const roots = {};
   // Interleave the cases, so that similar styles compete for the same entries.
   for (let i = 0; i < COPIES; ++i)
     for (const name in STYLE_CASES)
       (roots[name] ??= []).push(box(document, STYLE_CASES[name], 300));
+  return roots;
+}
+// Every style of the last copies, to compare with another build.
+let table;
+function styleTable() {
+  const roots = styleBoxes();
+  table = {};
+  for (const name in roots) table[name] = dump(roots[name].at(-1));
+  for (const name in roots) roots[name].forEach(root => root.remove());
+  return Object.keys(table);
+}
+function shaderChecks(on) {
+  const errors = [], roots = [];
+  for (let i = 0; i < COPIES; ++i) roots.push(box(document, SHADER_HTML, 800));
+  const near = (actual, expected) => {
+    // Colours made from HSL may round either way.
+    const numbers = /[\d.]+/g, list = actual.match(numbers), wanted = expected.match(numbers);
+    return actual.replace(numbers, '#') === expected.replace(numbers, '#') &&
+        list.every((value, i) => Math.abs(value - wanted[i]) <= (wanted[i] > 1 ? 1 : 0));
+  };
+  ['', '1px', ''].forEach((spacing, round) => {
+    document.body.style.letterSpacing = spacing;
+    for (const [selector, property, off, shaded] of SHADER_COLORS) {
+      const expected = !on ? off : Array.isArray(shaded) ? shaded[round] : shaded;
+      roots.forEach((root, copy) => {
+        const actual = getComputedStyle(root.querySelector(selector)).getPropertyValue(property);
+        if (!near(actual, expected))
+          errors.push(`round ${round}, copy ${copy}, ${selector} ${property}: ` +
+                      `${actual} != ${expected}`);
+      });
+    }
+    document.body.offsetHeight;
+  });
+  document.body.removeAttribute('style');
+  roots.forEach(root => root.remove());
+  return errors;
+}
+function styleChecks() {
+  const errors = [], roots = styleBoxes();
   const check = (label, css) => {
     for (const name in STYLE_CASES)
       errors.push(...compare(`${label}: ${name}`, sample(roots[name]), STYLE_CASES[name],
@@ -161,15 +278,30 @@ function styleChecks() {
   };
   check('initial');
   // Changing one element must not reach the others that had the same style.
-  const last = name => roots[name].slice(-2).map(root => root.querySelector('p'));
+  const last = (name, selector = 'p') =>
+      roots[name].slice(-2).map(root => root.querySelector(selector));
+  const alone = (label, [changed, sibling], change, restore) => {
+    const own = dump(changed), other = dump(sibling);
+    change(changed);
+    if (!difference(dump(changed), own)) errors.push(`${label} had no effect`);
+    const reached = difference(dump(sibling), other);
+    if (reached) errors.push(`${label} reached a sibling: ${reached}`);
+    restore(changed);
+    const left = difference(dump(changed), own);
+    if (left) errors.push(`${label} was not undone: ${left}`);
+  };
+  const toggle = name => element => element.classList.toggle(name);
   const rows = last('inherited colour');
-  const before = dump(rows[1]);
-  rows[0].style.color = 'rgb(1, 2, 3)';
-  rows[0].style.setProperty('--gap', '20px');
-  if (!difference(dump(rows[0]), before)) errors.push('an inline change had no effect');
-  if (difference(dump(rows[1]), before)) errors.push('an inline change reached a sibling');
-  rows[0].removeAttribute('style');
-  check('after an inline change');
+  alone('an inline change', rows,
+        row => { row.style.color = '#a0f'; row.style.setProperty('--gap', '20px'); },
+        row => row.removeAttribute('style'));
+  alone('a new ::after', rows, toggle('tail'), toggle('tail'));
+  alone('a new ::selection', rows, toggle('pick'), toggle('pick'));
+  alone('leaving the flow', rows, toggle('pin'), toggle('pin'));
+  alone('returning to the flow', last('absolute', '.pin'), toggle('pin'), toggle('pin'));
+  alone('an SVG attribute', last('svg', 'rect'),
+        rect => rect.setAttribute('fill', '#f80'), rect => rect.removeAttribute('fill'));
+  check('after changing single elements');
   const moving = last('transition');
   moving[0].style.opacity = '0';
   if (getComputedStyle(moving[0]).opacity <= 0) errors.push('the transition did not start');
@@ -178,10 +310,15 @@ function styleChecks() {
   moving[0].removeAttribute('style');
   moving[0].getAnimations().forEach(animation => animation.cancel());
   // These rules arrive once the styles are already shared. First-line styles
-  // also depend on the ancestors.
-  const late = '.warm::first-line { color: #0a0 } section:has(> .cool) { font-weight: 700 }';
-  document.head.insertAdjacentHTML('beforeend', `<style>${late}</style>`);
-  check('after late rules', late);
+  // also depend on the ancestors, and stop sharing for the whole document.
+  let late = '';
+  for (const rule of ['section:has(> .cool) { font-weight: 700 }',
+                      '.dark .row::before { content: "late" }',
+                      '.warm::first-line { color: #0a0 }']) {
+    late += rule;
+    document.head.insertAdjacentHTML('beforeend', `<style>${rule}</style>`);
+    check(`after ${rule}`, late);
+  }
   for (const name in roots) roots[name].forEach(root => root.remove());
   return errors;
 }
@@ -202,6 +339,15 @@ function layoutChecks() {
                              geometry, 333));
   };
   check('after resizing', html => html);
+  const flips = document.querySelectorAll('.flip');
+  const flipped = html => html.replaceAll('class="flip"', 'class="flip out"');
+  for (const element of flips) element.classList.add('out');
+  check('out of flow', flipped);
+  resize(290);
+  resize(333);
+  check('out of flow after resizing', flipped);
+  for (const element of flips) element.classList.remove('out');
+  check('back in flow', html => html);
   // Edit text that older measurements were made for, then return to a width
   // they covered.
   for (const root of all) {
@@ -230,6 +376,8 @@ def serve():
             f"const CSS={json.dumps(CSS)};"
             f"const STYLE_CASES={script_json(STYLE_CASES)};"
             f"const LAYOUT_CASES={script_json(LAYOUT_CASES)};"
+            f"const SHADER_HTML={script_json(SHADER_HTML)};"
+            f"const SHADER_COLORS={script_json(SHADER_COLORS)};"
             f"{SCRIPT}</script>").encode()
 
     class Handler(BaseHTTPRequestHandler):
@@ -253,25 +401,63 @@ def serve():
         server.shutdown()
 
 
+@contextmanager
+def page(binary, shader):
+    with serve() as port, launch(binary, url=f"http://127.0.0.1:{port}/",
+                                 switches=[f"--vimbrowser-shader={shader}"]) as browser:
+        tab = browser.json("tabs")["active_tabid"]
+        until(lambda: browser.js(
+            tab, "document.readyState==='complete' && typeof layoutChecks==='function'"),
+            "the test page")
+
+        # A JSON string is not subject to the reply's array limits.
+        yield lambda code: json.loads(browser.js(tab, f"JSON.stringify({code})"))
+
+
+def compare_builds(control, evaluate):
+    """Compare every computed style of the shared copies with another build."""
+    errors = []
+    names = evaluate("styleTable()")
+    assert control("styleTable()") == names
+    for name in names:
+        key = json.dumps(name)
+        for index in range(evaluate(f"table[{key}].length")):
+            actual, expected = (run(f"table[{key}][{index}]") for run in (evaluate, control))
+            for part, (new, old) in enumerate(zip(actual, expected)):
+                errors += [f"{name}, element {index}, style {part}, {field}: "
+                           f"{new.get(field)} != {old.get(field)}"
+                           for field in sorted(new.keys() | old.keys())
+                           if new.get(field) != old.get(field)]
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("binary")
+    parser.add_argument("--control", help="an earlier build that must give the same styles")
     args = parser.parse_args()
-    for shader in ("off", "on"):
-        with serve() as port, launch(args.binary, url=f"http://127.0.0.1:{port}/",
-                                     switches=[f"--vimbrowser-shader={shader}"]) as browser:
-            tab = browser.json("tabs")["active_tabid"]
-            until(lambda: browser.js(
-                tab, "document.readyState==='complete' && typeof layoutChecks==='function'"),
-                "the test page")
-            background = browser.js(tab, "getComputedStyle(document.body).backgroundColor")
-            assert (background == "rgb(255, 255, 255)") == (shader == "off"), background
-            for name in ("styleChecks", "layoutChecks"):
-                # A JSON string is not subject to the reply's array limits.
-                errors = json.loads(browser.js(tab, f"JSON.stringify({name}())"))
-                assert not errors, f"shader {shader}:\n" + "\n".join(errors[:20])
-            print(f"shader {shader}: styles and geometry match", flush=True)
+
+    def check(shader):
+        on = json.dumps(shader == "on")
+        with page(args.binary, shader) as evaluate:
+            results = {"shader colours": evaluate(f"shaderChecks({on})")}
+            if args.control:
+                with page(args.control, shader) as control:
+                    results["control colours"] = control(f"shaderChecks({on})")
+                    results["control styles"] = compare_builds(control, evaluate)
+            # The late rules of the style checks end sharing, so they come last.
+            results["layout"] = evaluate("layoutChecks()")
+            results["styles"] = evaluate("styleChecks()")
+        return results
+
+    modes = ("off", "on")
+    with ThreadPoolExecutor(2) as pool:
+        outcomes = list(pool.map(check, modes))
+    for shader, results in zip(modes, outcomes):
+        errors = [f"{name}: {error}" for name, found in results.items() for error in found]
+        assert not errors, f"shader {shader}, {len(errors)} errors:\n" + "\n".join(errors[:20])
+        print(f"shader {shader}: {', '.join(results)} match", flush=True)
 
 
 if __name__ == "__main__":

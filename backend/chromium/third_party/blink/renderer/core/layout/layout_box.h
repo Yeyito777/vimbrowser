@@ -106,13 +106,17 @@ struct LayoutBoxRareData final : public GarbageCollected<LayoutBoxRareData> {
 
   // Only populated while the box has more than one layout result.
   HeapVector<Member<const LayoutResult>> fragmented_results_;
+
+  // The stitched size of `fragmented_results_`. Only valid if
+  // LayoutObject::HasValidCachedGeometry() is true.
+  PhysicalSize fragmented_size_;
 };
 
 // LayoutBox implements the full CSS box model.
 //
 // LayoutBoxModelObject only introduces some abstractions for LayoutInline and
 // LayoutBox. The logic for the model is in LayoutBox, e.g. the storage for the
-// rectangle and offset forming the CSS box (frame_location_ and frame_size_)
+// offset of the CSS box (frame_location_), whose size is that of its fragments,
 // and the getters for the different boxes.
 //
 // LayoutBox is also the uppermost class to support scrollbars, however the
@@ -1402,8 +1406,8 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   BackgroundPaintLocation ComputeBackgroundPaintLocation(
       bool needs_root_element_group) const;
 
-  // Compute the border-box size from physical fragments.
-  PhysicalSize ComputeSize() const;
+  // Computes the border-box size of a box with several physical fragments.
+  PhysicalSize ComputeFragmentedSize() const;
   void InvalidateCachedGeometry();
 
   // Clear LayoutObject fields of physical fragments.
@@ -1418,11 +1422,8 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
   // offsets etc.
   PhysicalOffset frame_location_;
 
-  // TODO(crbug.com/1353190): Remove frame_size_.
-  PhysicalSize frame_size_;
-
  private:
-  // Previous value of frame_size_, updated after paint invalidation.
+  // Previous value of StitchedSize(), updated after paint invalidation.
   PhysicalSize previous_size_;
 
  protected:
