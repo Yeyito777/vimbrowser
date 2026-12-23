@@ -59,7 +59,6 @@ source_set("internal") {
     "//chrome/browser/ui/web_applications",
     "//chrome/browser/ui/web_applications:launch_utils",
     "//chrome/browser/ui/webui_browser",
-    "//components/breadcrumbs/core:status",
     "//components/profile_metrics",
     "//components/search",
     "//components/tabs:public",
