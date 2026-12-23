@@ -2,11 +2,11 @@
 // builtin Code objects per group, the Wasm code lookup cache per isolate, and
 // the return address cache on stacks with more call sites than it has entries.
 #include <algorithm>
-#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
-#include <latch>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <thread>
@@ -208,8 +208,11 @@ void CheckIsolate(v8::Isolate *engine, const std::string &id) {
 void TestSharing() {
   constexpr int kThreads = 4;
   constexpr int kDisposeOrder[kThreads] = {2, 0, 3, 1};
-  std::latch ready(kThreads);
-  std::atomic<int> disposed = 0;
+  // std::latch and atomic waits need atomic.cpp, which our libc++ leaves out.
+  std::mutex mutex;
+  std::condition_variable changed;
+  int ready = 0;
+  int disposed = 0;
   i::Address *tables[kThreads] = {};
   i::IsolateGroup *groups[kThreads] = {};
   std::vector<std::thread> threads;
@@ -219,23 +222,35 @@ void TestSharing() {
       {
         v8::Isolate::Scope entered(engine);
         CheckIsolate(engine, std::to_string(id));
-        tables[id] = Internal(engine)->builtin_table();
-        groups[id] = Internal(engine)->isolate_group();
-        ready.arrive_and_wait();
+        {
+          std::unique_lock<std::mutex> lock(mutex);
+          tables[id] = Internal(engine)->builtin_table();
+          groups[id] = Internal(engine)->isolate_group();
+          ++ready;
+          changed.notify_all();
+          while (ready != kThreads)
+            changed.wait(lock);
+        }
         for (int peer = 0; peer < kThreads; ++peer)
           CHECK_EQ(groups[id] == groups[peer], tables[id] == tables[peer]);
         int turn = 0;
         while (kDisposeOrder[turn] != id) {
-          disposed.wait(turn);
+          {
+            std::unique_lock<std::mutex> lock(mutex);
+            while (disposed <= turn)
+              changed.wait(lock);
+          }
           ++turn;
           CheckIsolate(engine, std::to_string(id));
         }
         // Later disposals must not have overtaken this one.
-        CHECK_EQ(disposed.load(), turn);
+        std::lock_guard<std::mutex> lock(mutex);
+        CHECK_EQ(disposed, turn);
       }
       Dispose(engine);
+      std::lock_guard<std::mutex> lock(mutex);
       ++disposed;
-      disposed.notify_all();
+      changed.notify_all();
     });
   }
   for (auto &thread : threads)
