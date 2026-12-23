@@ -99,7 +99,6 @@
 #if BUILDFLAG(IS_MAC)
 #include "base/apple/foundation_util.h"
 #include "chrome/app/chrome_main_mac.h"
-#include "chrome/browser/chrome_browser_application_mac.h"
 #include "chrome/browser/mac/code_sign_clone_manager.h"
 #include "chrome/browser/mac/relauncher.h"
 #include "chrome/browser/shell_integration.h"
@@ -897,30 +896,7 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
   if (exit_code.has_value())
     return exit_code;
 
-#if BUILDFLAG(IS_MAC)
-  // Tell Cocoa to finish its initialization, which we want to do manually
-  // instead of calling NSApplicationMain(). The primary reason is that NSAM()
-  // never returns, which would leave all the objects currently on the stack
-  // in scoped_ptrs hanging and never cleaned up. We then load the main nib
-  // directly. The main event loop is run from common code using the
-  // MessageLoop API, which works out ok for us because it's a wrapper around
-  // CFRunLoop.
-
-  // Initialize NSApplication using the custom subclass.
-  chrome_browser_application_mac::RegisterBrowserCrApp();
-
-  if (l10n_util::GetLocaleOverride().empty()) {
-    // The browser process only wants to support the language Cocoa will use,
-    // so force the app locale to be overridden with that value. This must
-    // happen before the ResourceBundle is loaded, which happens in
-    // ChromeBrowserMainParts::PreEarlyInitialization().
-    // Don't do this if the locale is already set, which is done by integration
-    // tests to ensure tests always run with the same locale.
-    l10n_util::OverrideLocaleWithCocoaLocale();
-  }
-#endif
-
-
+  // CEF overrides this, and its client creates the NSApplication on Mac.
   // Do not interrupt startup.
   return std::nullopt;
 }

@@ -35,7 +35,6 @@ class Display;
 }  // namespace display
 
 #if !BUILDFLAG(IS_ANDROID)
-class AutoPipSettingOverlayView;
 class PictureInPictureOcclusionTracker;
 class PictureInPictureWindow;
 class ScopedDisallowPictureInPicture;
@@ -198,10 +197,6 @@ class PictureInPictureWindowManager {
   void NotifyObserversOnEnterPictureInPicture();
 
 #if !BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<AutoPipSettingOverlayView> GetOverlayView(
-      views::View* anchor_view,
-      views::BubbleBorder::Arrow arrow);
-
   // Returns the PictureInPictureOcclusionTracker, which can inform observers
   // when a widget has been occluded by a video or document picture-in-picture
   // window.

@@ -667,7 +667,6 @@ if (is_mac) {
 
   bundle_data("chrome_framework_helpers") {
     sources = [
-      "$root_out_dir/app_mode_loader",
       "$root_out_dir/chrome_crashpad_handler",
       "$root_out_dir/web_app_shortcut_copier",
     ]
@@ -675,7 +674,6 @@ if (is_mac) {
     outputs = [ "{{bundle_contents_dir}}/Helpers/{{source_file_part}}" ]
 
     public_deps = [
-      "//chrome/app_shim:app_mode_loader",
       "//chrome/browser/web_applications/os_integration/mac:web_app_shortcut_copier",
       "//components/crash/core/app:chrome_crashpad_handler",
     ]
@@ -724,7 +722,6 @@ if (is_mac) {
 
     public_deps = [
       ":packed_resources",
-      "//chrome/app_shim:app_mode_loader_plist_bundle_data",
       "//chrome/browser/mac:install",
     ]
 

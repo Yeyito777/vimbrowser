@@ -10,7 +10,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/timer/timer.h"
-#include "chrome/browser/picture_in_picture/auto_pip_setting_overlay_view.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_widget_fade_animator.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window.h"
 #include "components/global_media_controls/public/views/media_progress_view.h"
@@ -19,7 +18,6 @@
 #include "ui/display/display.h"
 #include "ui/display/display_observer.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/views/view_observer.h"
 #include "ui/views/widget/widget.h"
 
 
@@ -53,13 +51,8 @@ class ToggleCameraButton;
 class VideoOverlayWindowViews : public content::VideoOverlayWindow,
                                 public views::Widget,
                                 public display::DisplayObserver,
-                                public views::ViewObserver,
-                                public PictureInPictureWindow,
-                                public AutoPipSettingOverlayView::Delegate {
+                                public PictureInPictureWindow {
  public:
-  using GetOverlayViewCb =
-      base::RepeatingCallback<std::unique_ptr<AutoPipSettingOverlayView>()>;
-
   static std::unique_ptr<VideoOverlayWindowViews> Create(
       content::VideoPictureInPictureWindowController* controller);
 
@@ -124,19 +117,11 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   void OnDisplayMetricsChanged(const display::Display& display,
                                uint32_t changed_metrics) override;
 
-  // views::ViewObserver:
-  void OnViewVisibilityChanged(views::View* observed_view,
-                               views::View* starting_view,
-                               bool visible) override;
-
   // PictureInPictureWindow:
   void SetForcedTucking(bool tuck) override;
 #if BUILDFLAG(IS_MAC)
   void OnAnyBrowserEnteredFullscreen() override;
 #endif  // BUILDFLAG(IS_MAC)
-
-  // AutoPipSettingOverlayView::Delegate:
-  void OnAutoPipSettingOverlayViewHidden() override;
 
   bool ControlsHitTestContainsPoint(const gfx::Point& point);
 
@@ -227,14 +212,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   void StopForcingControlsVisibleForTesting();
 
   void FireEnableControlsAfterMoveTimerForTesting();
-
-  void set_overlay_view_cb_for_testing(GetOverlayViewCb get_overlay_view_cb) {
-    get_overlay_view_cb_ = std::move(get_overlay_view_cb);
-  }
-
-  AutoPipSettingOverlayView* get_overlay_view_for_testing() {
-    return overlay_view_;
-  }
 
   PictureInPictureWidgetFadeAnimator* get_fade_animator_for_testing() {
     return fade_animator_.get();
@@ -335,13 +312,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   // is in motion. This will change the move status and set the control
   // visibility to the last requested state.
   void ReEnableControlsAfterMove();
-
-  // Returns true if and only if `overlay_view_` is currently shown.  In
-  // practice, the is the allow / block UI for auto-pip.
-  bool IsOverlayViewShown() const;
-
-  // Removes the `overlay_view_` if it exists.
-  void RemoveOverlayViewIfExists();
 
   void OnProgressDragStateChanged(global_media_controls::DragState drag_state);
   void ChangePlaybackStateForProgressDrag(
@@ -478,7 +448,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   raw_ptr<views::Label> live_status_ = nullptr;
   raw_ptr<OverlayWindowLiveCaptionButton> live_caption_button_ = nullptr;
   raw_ptr<OverlayWindowLiveCaptionDialog> live_caption_dialog_ = nullptr;
-  raw_ptr<AutoPipSettingOverlayView> overlay_view_ = nullptr;
   raw_ptr<views::View> title_view_ = nullptr;
 
 
@@ -538,10 +507,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   // scrim must be animated together.
   std::unique_ptr<OverlayControlsFadeAnimation>
       title_and_top_scrim_fade_animation_;
-
-  // Callback to get / create an overlay view.  This is a callback to let tests
-  // provide alternate implementations.
-  GetOverlayViewCb get_overlay_view_cb_;
 
   // Used to animate the Picture-in-Picture window creation.
   std::unique_ptr<PictureInPictureWidgetFadeAnimator> fade_animator_;

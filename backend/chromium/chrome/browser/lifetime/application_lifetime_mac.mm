@@ -2,14 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// This file contains the penultimate pieces of the Mac shutdown puzzle. For
-// an in-depth overview of the Mac shutdown path, see the comment above
-// -[BrowserCrApplication terminate:].
+// This file contains the penultimate pieces of the Mac shutdown puzzle.
 
 #include "chrome/browser/lifetime/application_lifetime.h"
 
+#import <AppKit/AppKit.h>
+
 #include "base/check.h"
-#import "chrome/browser/chrome_browser_application_mac.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "ui/views/widget/widget.h"
 

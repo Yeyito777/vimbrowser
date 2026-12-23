@@ -199,10 +199,6 @@ class PictureInPictureBrowserFrameView : public BrowserFrameView,
     close_reason_ = close_reason;
   }
 
-  AutoPipSettingOverlayView* get_auto_pip_setting_overlay_view_for_testing() {
-    return auto_pip_setting_overlay_;
-  }
-
   // `BrowserViewLayout` provides a maximum dialog size which is used to scale
   // dialogs to fit their parent widgets.  We don't directly know (or want to
   // know) how it does this.  Instead, assume that it's a constant difference
@@ -230,7 +226,6 @@ class PictureInPictureBrowserFrameView : public BrowserFrameView,
   virtual gfx::Insets FrameBorderInsets() const;
 
  private:
-  // Show `auto_pip_setting_overlay_` if we have it, and have a widget.
   void ShowOverlayIfNeeded();
 
   void EnforceTucking();
@@ -403,8 +398,6 @@ class PictureInPictureBrowserFrameView : public BrowserFrameView,
   // Used to monitor key and mouse events from native window.
   std::unique_ptr<WindowEventObserver> window_event_observer_;
 
-  // If non-null, this displays the allow / block setting overlay for autopip.
-  raw_ptr<AutoPipSettingOverlayView> auto_pip_setting_overlay_ = nullptr;
 
   // Animates programmatic changes to bounds (e.g. via `resizeTo()` or
   // `resizeBy()` calls).

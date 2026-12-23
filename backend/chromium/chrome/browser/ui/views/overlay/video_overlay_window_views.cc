@@ -85,9 +85,6 @@ constexpr gfx::Size kMinWindowSize(284, 160);
 
 constexpr int kOverlayBorderThickness = 10;
 
-// Minimum padding between the overlay view, if shown, and the window.
-constexpr gfx::Size kOverlayViewPadding(64, 46);
-
 // Size for action buttons.
 constexpr gfx::Size kActionButtonSize(28, 28);
 
@@ -393,9 +390,6 @@ VideoOverlayWindowViews::VideoOverlayWindowViews(
 }
 
 VideoOverlayWindowViews::~VideoOverlayWindowViews() {
-  if (overlay_view_) {
-    overlay_view_->RemoveObserver(this);
-  }
   display::Screen::Get()->RemoveObserver(this);
   PictureInPictureWindowManager::GetInstance()->OnPictureInPictureWindowHidden(
       this);
@@ -493,14 +487,6 @@ void VideoOverlayWindowViews::OnNativeBlur() {
 }
 
 gfx::Size VideoOverlayWindowViews::GetMinimumSize() const {
-  if (IsOverlayViewShown()) {
-    // Make sure that our minimum is sufficiently large to enclose the bubble,
-    // plus some margin to make it look nicer.
-    gfx::Size overlay_size =
-        overlay_view_->GetBubbleSize() + kOverlayViewPadding;
-    overlay_size.SetToMax(min_size_);
-    return overlay_size;
-  }
   return min_size_;
 }
 
@@ -732,7 +718,7 @@ void VideoOverlayWindowViews::UpdateControlsVisibility(bool is_visible,
 
   // If the overlay view is shown, then the other controls are always hidden.
   const bool wanted_visibility =
-      !IsOverlayViewShown() && force_controls_visible_.value_or(is_visible);
+      force_controls_visible_.value_or(is_visible);
 
   // The title and scrim can be hidden if the overlay window is trusted or meets
   // the user interaction criteria.
@@ -843,20 +829,6 @@ void VideoOverlayWindowViews::OnDisplayMetricsChanged(
   }
 }
 
-void VideoOverlayWindowViews::OnViewVisibilityChanged(
-    views::View* observed_view,
-    views::View* starting_view,
-    bool visible) {
-  // If the visibility is changing due to a parent view/widget, then we don't
-  // care about it.
-  if (starting_view != overlay_view_) {
-    return;
-  }
-
-  // The visibility of `overlay_view_` affects our minimum size.
-  OnSizeConstraintsChanged();
-}
-
 void VideoOverlayWindowViews::SetForcedTucking(bool tuck) {
   if (!tucker_) {
     tucker_ = std::make_unique<PictureInPictureTucker>(*this);
@@ -874,11 +846,6 @@ void VideoOverlayWindowViews::OnAnyBrowserEnteredFullscreen() {
   MoveToActiveFullscreenSpace();
 }
 #endif  // BUILDFLAG(IS_MAC)
-
-void VideoOverlayWindowViews::OnAutoPipSettingOverlayViewHidden() {
-  // If there is an existing overlay view, remove it now.
-  RemoveOverlayViewIfExists();
-}
 
 gfx::Rect VideoOverlayWindowViews::GetWorkAreaForWindow() const {
   return display::Screen::Get()
@@ -932,15 +899,6 @@ void VideoOverlayWindowViews::UpdateMaxSize(const gfx::Rect& work_area) {
 
 bool VideoOverlayWindowViews::ControlsHitTestContainsPoint(
     const gfx::Point& point) {
-  if (overlay_view_) {
-    // Let the overlay view consume this event if it wants to.  If not, then
-    // ignore any of our controls as well.  This will still permit dragging the
-    // window by any parts that aren't consumed by the overlay view.
-    gfx::Point point_in_screen =
-        views::View::ConvertPointToScreen(non_client_view(), point);
-    return overlay_view_->WantsEvent(point_in_screen);
-  }
-
   if (!AreControlsVisible()) {
     return false;
   }
@@ -1362,10 +1320,6 @@ void VideoOverlayWindowViews::UpdateLayerBoundsWithLetterboxing(
     video_view_->layer()->SetSurfaceSize(video_bounds.size());
   }
 
-  if (IsOverlayViewShown()) {
-    overlay_view_->SetBoundsRect(gfx::Rect(GetBounds().size()));
-  }
-
   // Notify the controller that the bounds have changed.
   controller_->UpdateLayerBounds();
 }
@@ -1618,28 +1572,6 @@ void VideoOverlayWindowViews::ShowInactive() {
 
   views::Widget::SetVisibleOnAllWorkspaces(true);
 
-  // If there is an existing overlay view, remove it now.
-  RemoveOverlayViewIfExists();
-
-  // TODO(crbug.com/40278613): Confirm whether the anchor should remain as
-  // FLOAT.
-  auto overlay_view =
-      get_overlay_view_cb_
-          ? get_overlay_view_cb_.Run()
-          : PictureInPictureWindowManager::GetInstance()->GetOverlayView(
-                window_background_view_, views::BubbleBorder::Arrow::FLOAT);
-  // Re-add it if needed.
-  if (overlay_view) {
-    overlay_view_ = GetContentsView()->AddChildView(std::move(overlay_view));
-    overlay_view_->views::View::AddObserver(this);
-    overlay_view_->set_delegate(this);
-    // Also update the bounds, since that's already happened for everything
-    // else, potentially, during widget resize.
-    overlay_view_->SetBoundsRect(gfx::Rect(GetBounds().size()));
-    overlay_view_->ShowBubble(GetNativeView());
-    SetBounds(CalculateAndUpdateWindowBounds());
-  }
-
   // When the window is first shown, make the title and top controls
   // visible for a few seconds.
   initial_title_hide_timer_.Start(
@@ -1666,8 +1598,6 @@ void VideoOverlayWindowViews::ShowInactive() {
 }
 
 void VideoOverlayWindowViews::Hide() {
-  // If there is an existing overlay view, remove it now.
-  RemoveOverlayViewIfExists();
   views::Widget::Hide();
   if (fade_animator_) {
     fade_animator_->CancelAndReset();
@@ -2173,21 +2103,6 @@ void VideoOverlayWindowViews::MaybeUnregisterFrameSinkHierarchy() {
     DCHECK(GetCurrentFrameSinkId());
     GetCompositor()->RemoveChildFrameSink(*GetCurrentFrameSinkId());
     has_registered_frame_sink_hierarchy_ = false;
-  }
-}
-
-bool VideoOverlayWindowViews::IsOverlayViewShown() const {
-  return overlay_view_ && overlay_view_->GetVisible();
-}
-
-void VideoOverlayWindowViews::RemoveOverlayViewIfExists() {
-  if (overlay_view_) {
-    // Remove and delete the outgoing view.  Note the trailing `T` on the method
-    // name -- this removes `overlay_view_` and returns a unique_ptr to it which
-    // we then discard.  Without the `T`, it returns nothing and frees nothing.
-    overlay_view_->RemoveObserver(this);
-    GetContentsView()->RemoveChildViewT(overlay_view_.ExtractAsDangling());
-    OnSizeConstraintsChanged();
   }
 }
 

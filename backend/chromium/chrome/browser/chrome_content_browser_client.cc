@@ -356,7 +356,6 @@
 
 #include "chrome/browser/devtools/chrome_devtools_manager_delegate.h"
 #include "chrome/browser/devtools/devtools_availability_checker.h"
-#include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/dialogs/browser_dialogs.h"
@@ -4035,10 +4034,7 @@ ChromeContentBrowserClient::MaybeGetScopedPictureInPictureTucker(
 media::PictureInPictureEventsInfo::AutoPipInfo
 ChromeContentBrowserClient::GetAutoPipInfo(
     const content::WebContents& web_contents) const {
-  auto* auto_pip_tab_helper =
-      AutoPictureInPictureTabHelper::FromWebContents(&web_contents);
-  return auto_pip_tab_helper ? auto_pip_tab_helper->GetAutoPipInfo()
-                             : media::PictureInPictureEventsInfo::AutoPipInfo();
+  return media::PictureInPictureEventsInfo::AutoPipInfo();
 }
 
 void ChromeContentBrowserClient::RegisterRendererPreferenceWatcher(

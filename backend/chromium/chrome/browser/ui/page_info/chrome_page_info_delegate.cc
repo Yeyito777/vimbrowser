@@ -14,7 +14,6 @@
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
-#include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
@@ -294,10 +293,7 @@ HostContentSettingsMap* ChromePageInfoDelegate::GetContentSettings() {
 }
 
 bool ChromePageInfoDelegate::HasAutoPictureInPictureBeenRegistered() {
-  auto* auto_pip_tab_helper =
-      AutoPictureInPictureTabHelper::FromWebContents(web_contents_);
-  return auto_pip_tab_helper &&
-         auto_pip_tab_helper->HasAutoPictureInPictureBeenRegistered();
+  return false;
 }
 
 security_state::SecurityLevel ChromePageInfoDelegate::GetSecurityLevel() {

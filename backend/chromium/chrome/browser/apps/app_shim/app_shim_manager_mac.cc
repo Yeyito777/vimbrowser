@@ -31,7 +31,6 @@
 #include "base/strings/sys_string_conversions.h"
 #include "base/types/expected.h"
 #include "base/types/expected_macros.h"
-#include "chrome/browser/app_controller_mac.h"
 #include "chrome/browser/apps/app_shim/app_shim_host_bootstrap_mac.h"
 #include "chrome/browser/apps/app_shim/app_shim_host_mac.h"
 #include "chrome/browser/apps/app_shim/app_shim_listener.h"
@@ -1067,18 +1066,6 @@ void AppShimManager::OnShimProcessConnectedAndAllLaunchesDone(
     app_shim_observer_->OnShimProcessConnectedAndAllLaunchesDone(
         bootstrap->GetAppShimPid(), result);
   }
-
-  // If the browser process was launched by the App Shim in hidden mode, the
-  // browser process should not stay alive indefinitely after all Browser
-  // instances have been closed. Calling ResetKeepAliveWhileHidden() lets
-  // the browser process terminate itself when no more Browsers or other
-  // ScopedKeepAlives exist.
-  //
-  // At this point, if chrome was launched by an App Shim we would have finished
-  // creating any browser windows or other ScopedKeepAlive instances that
-  // resulted from the app shim launch, so now is a good time to stop the
-  // browser process from keeping itself alive indefinitely.
-  app_controller_mac::ResetKeepAliveWhileHidden();
 
   // If we failed because the profile was locked, launch the profile manager.
   if (result == chrome::mojom::AppShimLaunchResult::kProfileLocked) {

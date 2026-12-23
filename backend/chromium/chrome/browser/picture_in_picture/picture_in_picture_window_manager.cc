@@ -27,10 +27,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/task/sequenced_task_runner.h"
-// TODO(crbug.com/421608904): include auto_picture_in_picture_tab_helper for
-// Android when supporting document PiP.
-#include "chrome/browser/picture_in_picture/auto_picture_in_picture_tab_helper.h"
-#include "chrome/browser/picture_in_picture/auto_pip_setting_overlay_view.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_occlusion_tracker.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window.h"
 #include "media/base/media_switches.h"
@@ -58,23 +54,6 @@ constexpr double kMaxWindowSizeRatio = 0.8;
 // can take up by request of the website. The user can still manually resize to
 // `kMaxWindowSizeRatio`.
 constexpr double kMaxSiteRequestedWindowSizeRatio = 0.25;
-
-// Returns true if a document picture-in-picture window should be focused upon
-// opening it.
-bool ShouldFocusPictureInPictureWindow(const NavigateParams& params) {
-  // All document picture-in-picture openings must have a source_contents.
-  CHECK(params.source_contents);
-
-  const auto* auto_picture_in_picture_tab_helper =
-      AutoPictureInPictureTabHelper::FromWebContents(params.source_contents);
-  if (!auto_picture_in_picture_tab_helper) {
-    return true;
-  }
-
-  // The picture-in-picture window should be focused unless it's opened by the
-  // AutoPictureInPictureTabHelper.
-  return !auto_picture_in_picture_tab_helper->IsInAutoPictureInPicture();
-}
 
 // Returns the maximum area in pixels that the site can request a
 // picture-in-picture window to be.
@@ -201,13 +180,6 @@ bool PictureInPictureWindowManager::ExitPictureInPictureViaWindowUi(
     UiBehavior behavior) {
   if (!pip_window_controller_) {
     return false;
-  }
-
-  // The user manually closed the pip window, so let the tab helper know in case
-  // the auto-pip permission dialog was visible.
-  if (auto* tab_helper = AutoPictureInPictureTabHelper::FromWebContents(
-          pip_window_controller_->GetWebContents())) {
-    tab_helper->OnUserClosedWindow();
   }
 
   switch (behavior) {
@@ -547,12 +519,9 @@ gfx::Size PictureInPictureWindowManager::GetMaximumWindowSize(
 
 // static
 void PictureInPictureWindowManager::SetWindowParams(NavigateParams& params) {
-  // Always show document picture-in-picture in a new window. When this is
-  // not opened via the AutoPictureInPictureTabHelper, focus the window.
-  params.window_action =
-      ShouldFocusPictureInPictureWindow(params)
-          ? NavigateParams::WindowAction::kShowWindow
-          : NavigateParams::WindowAction::kShowWindowInactive;
+  // Always show document picture-in-picture in a new, focused window.
+  CHECK(params.source_contents);
+  params.window_action = NavigateParams::WindowAction::kShowWindow;
 }
 
 // static
@@ -629,55 +598,6 @@ void PictureInPictureWindowManager::DocumentWebContentsDestroyed() {
   document_web_contents_observer_.reset();
   if (pip_window_controller_)
     pip_window_controller_ = nullptr;
-}
-
-std::unique_ptr<AutoPipSettingOverlayView>
-PictureInPictureWindowManager::GetOverlayView(
-    views::View* anchor_view,
-    views::BubbleBorder::Arrow arrow) {
-  // This should probably CHECK, but tests often can't set the controller.
-  if (!pip_window_controller_) {
-    return nullptr;
-  }
-
-  // It would be nice to create this in `EnterPictureInPicture*`, but detecting
-  // auto-pip while pip is in the process of opening doesn't work.
-  //
-  // Remember that this can be called more than once per pip window instance,
-  // such as on theme change in some cases or on Linux at any time at all, when
-  // the window frame is destroyed and recreated.  Thus, one must be careful not
-  // to get confused between the user closing the pip window and the pip window
-  // closing itself.  Otherwise, these events would adjust the embargo counter
-  // incorrectly.  As it is, we explicitly call back when the user closes the
-  // pip window for that purpose.
-
-  auto* const web_contents = pip_window_controller_->GetWebContents();
-  CHECK(web_contents);
-
-  auto* auto_pip_tab_helper =
-      AutoPictureInPictureTabHelper::FromWebContents(web_contents);
-  if (!auto_pip_tab_helper) {
-    return nullptr;
-  }
-
-  // See if we should display the allow / block UI.  This might call back the
-  // close cb, if the pip window should be blocked.
-  auto overlay_view = auto_pip_tab_helper->CreateOverlayPermissionViewIfNeeded(
-      base::BindOnce(&PictureInPictureWindowManager::ExitPictureInPictureSoon),
-      anchor_view, arrow);
-
-  if (!overlay_view) {
-    // It's already allowed or blocked / embargoed.
-    return nullptr;
-  }
-
-  // We need to ask the user.
-  if (auto* pip_contents = GetChildWebContents()) {
-    // For document pip, block input too while the permission dialog is shown.
-    overlay_view->IgnoreInputEvents(pip_contents);
-  }
-
-  return overlay_view;
 }
 
 PictureInPictureOcclusionTracker*
