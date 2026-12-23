@@ -76,15 +76,6 @@ void SingleThreadTaskGraphRunner::ScheduleTasks(NamespaceToken token,
   }
 }
 
-void SingleThreadTaskGraphRunner::ExternalDependencyCompletedForTask(
-    NamespaceToken token,
-    scoped_refptr<Task> task) {
-  base::AutoLock lock(lock_);
-  if (work_queue_.ExternalDependencyCompletedForTask(token, std::move(task))) {
-    has_ready_to_run_tasks_cv_.Signal();
-  }
-}
-
 void SingleThreadTaskGraphRunner::WaitForTasksToFinishRunning(
     NamespaceToken token) {
   TRACE_EVENT0("cc",

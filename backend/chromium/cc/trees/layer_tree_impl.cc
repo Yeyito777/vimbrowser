@@ -201,14 +201,6 @@ void LayerTreeImpl::RecreateTileResources() {
     layer->RecreateTileResources();
 }
 
-void LayerTreeImpl::SetVisible(bool visible) {
-  if (!visible) {
-    for (auto* layer : *this) {
-      layer->SetInInvisibleLayerTree();
-    }
-  }
-}
-
 void LayerTreeImpl::DidUpdateScrollOffset(
     ElementId id,
     bool pushed_from_main_or_pending_tree) {

@@ -62,13 +62,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
                                viz::ReleaseCallback release_callback);
   bool NeedSetTransferableResource() const;
 
-  void SetInInvisibleLayerTree() override;
-  // Whether the resource may be evicted in background. If it returns true, main
-  // is responsible for making sure that the resource is imported again after a
-  // visibility change.
-  static bool MayEvictResourceInBackground(
-      viz::TransferableResource::ResourceSource source);
-
   bool blend_background_color() const { return blend_background_color_; }
   bool force_texture_to_opaque() const { return force_texture_to_opaque_; }
 
@@ -83,7 +76,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
   TextureLayerImpl(LayerTreeImpl* tree_impl, int id);
 
   void FreeTransferableResource();
-  void OnResourceEvicted();
 
   bool blend_background_color_ = false;
   bool force_texture_to_opaque_ = false;

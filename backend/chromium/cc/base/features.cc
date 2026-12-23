@@ -44,8 +44,6 @@ BASE_FEATURE(kUseDMSAAForTiles,
 #endif
 );
 
-BASE_FEATURE(kReclaimPrepaintTilesWhenIdle, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // This saves memory on all platforms, but while on Android savings are
 // significant (~10MiB or more of foreground memory), on desktop they were
 // small, so only enable on Android.
@@ -57,15 +55,7 @@ BASE_FEATURE(kSmallerInterestArea, base::FEATURE_DISABLED_BY_DEFAULT);
 const base::FeatureParam<int> kInterestAreaSizeInPixels{
     &kSmallerInterestArea, "size_in_pixels", kDefaultInterestAreaSizeInPixels};
 
-BASE_FEATURE(kReclaimOldPrepaintTiles, base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<int> kReclaimDelayInSeconds{&kSmallerInterestArea,
-                                                     "reclaim_delay_s", 30};
-
 BASE_FEATURE(kTileOOMFreezeMitigation, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kClearCanvasResourcesInBackground,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kWaitForLateScrollEvents, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -111,8 +101,6 @@ const base::FeatureParam<std::string> kNewContentForCheckerboardedScrollsParam(
     kNewContentForCheckerboardedScrollsPerScroll);
 
 BASE_FEATURE(kAllowLCDTextWithFilter, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kPreventDuplicateImageDecodes, base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kInitImageDecodeLastUseTime, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -226,9 +214,6 @@ const base::FeatureParam<std::string> kHistogramEmissionPolicy(
     kEmitForDamagingScrolls);
 
 BASE_FEATURE(kOrderScrollJankV4EventMetricsByArrivedInRendererCompositor,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kUnlockDuringGpuImageOperations,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kMainIdleBypassScheduler, base::FEATURE_ENABLED_BY_DEFAULT);

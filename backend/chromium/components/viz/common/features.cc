@@ -155,12 +155,6 @@ BASE_FEATURE(kUseDisplaySDRMaxLuminanceNits, base::FEATURE_DISABLED_BY_DEFAULT);
 // which can saves hundreds of MiB of memory with bfcache entries.
 BASE_FEATURE(kHideDelegatedFrameHostMac, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// When enabled, ClientResourceProvider will attempt to unlock and delete
-// TransferableResources that have been returned as a part of eviction.
-//
-// Enabled by default 03/2014, kept to run a holdback experiment.
-BASE_FEATURE(kEvictionUnlocksResources, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // If enabled, FrameRateDecider will toggle to half framerate if there's only
 // one video on screen whose framerate is lower than the display vsync and in
 // perfect cadence.
@@ -171,14 +165,6 @@ BASE_FEATURE(kSingleVideoFrameRateThrottling,
 // be established due to said gpu process exiting.
 BASE_FEATURE(kShutdownForFailedChannelCreation,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, ClientResourceProvider will allow for the batching of
-// callbacks. So that the client can perform a series of individual releases,
-// but have ClientResourceProvider coordinate the callbacks. This allows all of
-// the Main-thread callbacks to be batched into a single jump to that thread.
-//
-// When disabled each callback will perform its own separate post task.
-BASE_FEATURE(kBatchResourceRelease, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables IPCs to directly target Viz's compositor thread for non-root
 // CompositorFrameSink messages without hopping through the IO thread first.

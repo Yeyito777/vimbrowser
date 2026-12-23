@@ -8,13 +8,10 @@
 #include <utility>
 
 #include "base/debug/stack_trace.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/bind_post_task.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/gpu/raster_context_provider.h"
 #include "components/viz/common/resources/returned_resource.h"
 #include "gpu/GLES2/gl2extchromium.h"
@@ -27,103 +24,6 @@
 
 namespace viz {
 
-namespace {
-
-void CustomUmaHistogramMemoryKB(const char* name, int sample) {
-  // Based on UmaHistogramMemoryKB, but with a starting bucket for under 1 MB.
-  // This gives granularity for smaller resources that are held around. Vs 0 KB
-  // representing an estimation error.
-  base::UmaHistogramCustomCounts(name, sample, 0, 500000, 50);
-}
-
-void ReportResourceSourceUsage(TransferableResource::ResourceSource source,
-                               size_t usage) {
-  const size_t usage_in_kb = usage / 1024u;
-  switch (source) {
-    case TransferableResource::ResourceSource::kUnknown:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.Unknown", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kAR:
-      CustomUmaHistogramMemoryKB("Memory.Renderer.EvictedLockedResources.AR",
-                                 usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kCanvas:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.Canvas", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kDrawingBuffer:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.DrawingBuffer", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kExoBuffer:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.ExoBuffer", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kHeadsUpDisplay:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.HeadsUpDisplay", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kImageLayerBridge:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.ImageLayerBridge",
-          usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kPPBGraphics3D:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.PPBGraphics3D", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kPepperGraphics2D:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.PepperGraphics2D",
-          usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kViewTransition:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.ViewTransition", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kStaleContent:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.StaleContent", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kTest:
-      CustomUmaHistogramMemoryKB("Memory.Renderer.EvictedLockedResources.Test",
-                                 usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kTileRasterTask:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.TileRasterTask", usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kUI:
-      CustomUmaHistogramMemoryKB("Memory.Renderer.EvictedLockedResources.UI",
-                                 usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kVideo:
-      CustomUmaHistogramMemoryKB("Memory.Renderer.EvictedLockedResources.Video",
-                                 usage_in_kb);
-      break;
-    case TransferableResource::ResourceSource::kWebGPUSwapBuffer:
-      CustomUmaHistogramMemoryKB(
-          "Memory.Renderer.EvictedLockedResources.WebGPUSwapBuffer",
-          usage_in_kb);
-      break;
-  }
-}
-
-class ScopedBatchResourcesReleaseImpl
-    : public ClientResourceProvider::ScopedBatchResourcesRelease {
- public:
-  using ScopedBatchResourcesRelease::ScopedBatchResourcesRelease;
-  explicit ScopedBatchResourcesReleaseImpl(
-      base::OnceClosure batch_release_callback);
-};
-
-ScopedBatchResourcesReleaseImpl::ScopedBatchResourcesReleaseImpl(
-    base::OnceClosure batch_release_callback)
-    : ScopedBatchResourcesRelease(std::move(batch_release_callback)) {}
-
-}  // namespace
-
 struct ClientResourceProvider::ImportedResource {
   TransferableResource resource;
   ReleaseCallback impl_release_callback;
@@ -134,8 +34,6 @@ struct ClientResourceProvider::ImportedResource {
   gpu::SyncToken returned_sync_token;
   bool returned_lost = false;
 
-  ResourceEvictedCallback evicted_callback;
-
 #if DCHECK_IS_ON()
   base::debug::StackTrace stack_trace;
 #endif
@@ -143,16 +41,14 @@ struct ClientResourceProvider::ImportedResource {
   ImportedResource(ResourceId id,
                    const TransferableResource& resource,
                    ReleaseCallback impl_release_callback,
-                   ReleaseCallback main_thread_release_callback,
-                   ResourceEvictedCallback evicted_callback)
+                   ReleaseCallback main_thread_release_callback)
       : resource(resource),
         impl_release_callback(std::move(impl_release_callback)),
         main_thread_release_callback(std::move(main_thread_release_callback)),
         // If the resource is immediately deleted, it returns the same SyncToken
         // it came with. The client may need to wait on that before deleting the
         // backing or reusing it.
-        returned_sync_token(resource.sync_token()),
-        evicted_callback(std::move(evicted_callback)) {
+        returned_sync_token(resource.sync_token()) {
     // We should never have no ReleaseCallback.
     CHECK(this->impl_release_callback || this->main_thread_release_callback);
     // Replace the |resource| id with the local id from this
@@ -182,22 +78,6 @@ struct ClientResourceProvider::ImportedResource {
   }
 };
 
-ClientResourceProvider::ScopedBatchResourcesRelease::
-    ScopedBatchResourcesRelease(
-        ClientResourceProvider::ScopedBatchResourcesRelease&& other) = default;
-
-ClientResourceProvider::ScopedBatchResourcesRelease::
-    ~ScopedBatchResourcesRelease() {
-  if (batch_release_callback_) {
-    std::move(batch_release_callback_).Run();
-  }
-}
-
-ClientResourceProvider::ScopedBatchResourcesRelease::
-    ScopedBatchResourcesRelease(
-        base::OnceCallback<void()> batch_release_callback)
-    : batch_release_callback_(std::move(batch_release_callback)) {}
-
 ClientResourceProvider::ClientResourceProvider() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 }
@@ -221,10 +101,6 @@ ClientResourceProvider::~ClientResourceProvider() {
   // ShutdownAndReleaseAllResources() will help, as it will report which
   // resources were imported without being removed as well.
   DCHECK(imported_resources_.empty());
-
-  // It is possible that we were deleted while a `ScopedBatchResourcesRelease`
-  // was still being held. This ensures the callbacks are ran.
-  BatchResourceRelease();
 }
 
 void ClientResourceProvider::PrepareSendToParent(
@@ -343,8 +219,7 @@ void ClientResourceProvider::ReceiveReturnsFromParent(
 ResourceId ClientResourceProvider::ImportResource(
     const TransferableResource& resource,
     ReleaseCallback impl_release_callback,
-    ReleaseCallback main_thread_release_callback,
-    ResourceEvictedCallback evicted_callback) {
+    ReleaseCallback main_thread_release_callback) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
   // Clients are not allowed to import any empty resource.
@@ -352,8 +227,7 @@ ResourceId ClientResourceProvider::ImportResource(
   ResourceId id = id_generator_.GenerateNextId();
   auto result = imported_resources_.emplace(
       id, ImportedResource(id, resource, std::move(impl_release_callback),
-                           std::move(main_thread_release_callback),
-                           std::move(evicted_callback)));
+                           std::move(main_thread_release_callback)));
   CHECK(result.second);  // If false, the id was already in the map.
   return id;
 }
@@ -364,22 +238,13 @@ void ClientResourceProvider::RemoveImportedResource(ResourceId id) {
   CHECK(it != imported_resources_.end());
   ImportedResource& imported = it->second;
   imported.marked_for_deletion = true;
-  // We clear the callback here, as we will hold onto `imported` until it has
-  // been returned. Which could occur after the lifetime of the importer.
-  imported.evicted_callback = ResourceEvictedCallback();
   if (imported.exported_count == 0) {
-    TakeOrRunResourceReleases(batch_release_callbacks_, imported);
+    imported.RunReleaseCallbacks();
     imported_resources_.erase(it);
   }
 }
 
 void ClientResourceProvider::ReleaseAllExportedResources(bool lose) {
-  const bool batch =
-      base::FeatureList::IsEnabled(features::kBatchResourceRelease);
-  if (batch) {
-    batch_main_release_callbacks_.reserve(imported_resources_.size());
-  }
-
   for (auto it = imported_resources_.begin();
        it != imported_resources_.end();) {
     ImportedResource& imported = it->second;
@@ -397,21 +262,13 @@ void ClientResourceProvider::ReleaseAllExportedResources(bool lose) {
       continue;
     }
 
-    TakeOrRunResourceReleases(batch, imported);
+    imported.RunReleaseCallbacks();
     // Was exported and removed by the client, so erase it.
     it = imported_resources_.erase(it);
   }
-
-  BatchResourceRelease();
 }
 
 void ClientResourceProvider::ShutdownAndReleaseAllResources() {
-  const bool batch =
-      base::FeatureList::IsEnabled(features::kBatchResourceRelease);
-  if (batch) {
-    batch_main_release_callbacks_.reserve(imported_resources_.size());
-  }
-
   for (auto& pair : imported_resources_) {
     ImportedResource& imported = pair.second;
 
@@ -427,10 +284,9 @@ void ClientResourceProvider::ShutdownAndReleaseAllResources() {
 #endif
 
     imported.returned_lost = true;
-    TakeOrRunResourceReleases(batch, imported);
+    imported.RunReleaseCallbacks();
   }
   imported_resources_.clear();
-  BatchResourceRelease();
 }
 
 void ClientResourceProvider::ValidateResource(ResourceId id) const {
@@ -444,94 +300,6 @@ bool ClientResourceProvider::InUseByConsumer(ResourceId id) {
   CHECK(it != imported_resources_.end());
   ImportedResource& imported = it->second;
   return imported.exported_count > 0 || imported.returned_lost;
-}
-
-void ClientResourceProvider::SetEvicted(bool evicted) {
-  if (evicted_ == evicted) {
-    return;
-  }
-  evicted_ = evicted;
-  HandleEviction();
-}
-
-void ClientResourceProvider::SetVisible(bool visible) {
-  if (visible_ == visible) {
-    return;
-  }
-  visible_ = visible;
-  HandleEviction();
-}
-
-ClientResourceProvider::ScopedBatchResourcesRelease
-ClientResourceProvider::CreateScopedBatchResourcesRelease() {
-  // Typically `batch_release_callbacks_` will remain `true` until the callback
-  // `BatchResourceRelease` is called.
-  //
-  // However other internal batching can lead to this being `false` as bot
-  // `ReleaseAllExportedResources` and `ShutdownAndReleaseAllResources`.
-  batch_release_callbacks_ =
-      base::FeatureList::IsEnabled(features::kBatchResourceRelease);
-  return ScopedBatchResourcesReleaseImpl(
-      base::BindOnce(&ClientResourceProvider::BatchResourceRelease,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void ClientResourceProvider::HandleEviction() {
-  // The eviction and visibility change messages are racy. The Renderer
-  // Main-thread can be slow enough that we are still considered visible when
-  // the eviction signal is received. We do not count the locked resources
-  // solely when evicted. Instead we await the visibility change, as the Main
-  // thread may be in the process of unlocking resources, and the visibility
-  // change itself will attempt to free more resources.
-  if (!evicted_ || visible_) {
-    return;
-  }
-  int locked = 0;
-  size_t total_mem = 0u;
-  std::unordered_map<TransferableResource::ResourceSource, size_t>
-      mem_per_source;
-  std::vector<ResourceId> ids_to_unlock;
-  for (auto& [id, imported] : imported_resources_) {
-    if (!imported.marked_for_deletion) {
-      ++locked;
-      auto resource_source = imported.resource.resource_source;
-      size_t resource_mem = imported.resource.GetFormat().EstimatedSizeInBytes(
-          imported.resource.GetSize());
-      total_mem += resource_mem;
-      mem_per_source[resource_source] += resource_mem;
-
-      if (!base::FeatureList::IsEnabled(features::kEvictionUnlocksResources) ||
-          !imported.evicted_callback) {
-        continue;
-      }
-      // We can't call imported.evicted_callback here, nor can we save them and
-      // them in a for-loop after. This is because callbacks may trigger
-      // ClientResourceProvider::RemoveImportedResource().
-      ids_to_unlock.push_back(id);
-    }
-  }
-
-  for (const auto id : ids_to_unlock) {
-    auto imported = imported_resources_.find(id);
-    if (imported == imported_resources_.end()) {
-      continue;
-    }
-    std::move(imported->second.evicted_callback).Run();
-  }
-
-  // Only report when there are locked resources. Evictions where all resources
-  // can be released are not interesting
-  if (!locked) {
-    return;
-  }
-  size_t total_mem_in_kb = total_mem / 1024u;
-  CustomUmaHistogramMemoryKB("Memory.Renderer.EvictedLockedResources.Total",
-                             total_mem_in_kb);
-  for (auto& [source, size] : mem_per_source) {
-    if (size) {
-      ReportResourceSourceUsage(source, size);
-    }
-  }
 }
 
 void ClientResourceProvider::BatchMainReleaseCallbacks(
@@ -554,32 +322,6 @@ void ClientResourceProvider::BatchMainReleaseCallbacks(
     for (auto& cb : release_callbacks) {
       std::move(cb).Run();
     }
-  }
-}
-
-void ClientResourceProvider::BatchResourceRelease() {
-  batch_release_callbacks_ = false;
-  if (!batch_main_release_callbacks_.empty()) {
-    BatchMainReleaseCallbacks(std::move(batch_main_release_callbacks_));
-  }
-  batch_main_release_callbacks_.clear();
-}
-
-void ClientResourceProvider::TakeOrRunResourceReleases(
-    bool batch,
-    ImportedResource& imported) {
-  if (batch) {
-    if (imported.impl_release_callback) {
-      std::move(imported.impl_release_callback)
-          .Run(imported.returned_sync_token, imported.returned_lost);
-    }
-    if (imported.main_thread_release_callback) {
-      batch_main_release_callbacks_.push_back(
-          base::BindOnce(std::move(imported.main_thread_release_callback),
-                         imported.returned_sync_token, imported.returned_lost));
-    }
-  } else {
-    imported.RunReleaseCallbacks();
   }
 }
 

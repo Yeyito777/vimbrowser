@@ -98,10 +98,6 @@ class CC_EXPORT TaskGraphWorkQueue {
   // Returns the next task to run for the given category.
   PrioritizedTask GetNextTaskToRun(uint16_t category);
 
-  // Returns `true` if the task became ready to run.
-  bool ExternalDependencyCompletedForTask(NamespaceToken token,
-                                          scoped_refptr<Task> task);
-
   // Marks a task as completed, adding it to its namespace's list of completed
   // tasks and updating the list of |ready_to_run_namespaces|.
   void CompleteTask(PrioritizedTask completed_task);
@@ -128,17 +124,10 @@ class CC_EXPORT TaskGraphWorkQueue {
                                 &TaskNamespace::ReadyTasks::value_type::second);
   }
 
-  static bool HasTasksBlockedOnExternalDependencyInNamespace(
-      const TaskNamespace* task_namespace) {
-    return std::ranges::any_of(task_namespace->graph.nodes,
-                               &TaskGraph::Node::has_external_dependency);
-  }
-
   static bool HasFinishedRunningTasksInNamespace(
       const TaskNamespace* task_namespace) {
     return task_namespace->running_tasks.empty() &&
-           !HasReadyToRunTasksInNamespace(task_namespace) &&
-           !HasTasksBlockedOnExternalDependencyInNamespace(task_namespace);
+           !HasReadyToRunTasksInNamespace(task_namespace);
   }
 
   bool HasReadyToRunTasks() const {
@@ -204,9 +193,10 @@ class CC_EXPORT TaskGraphWorkQueue {
   static bool DependencyMismatch(const TaskGraph* graph);
 
  private:
+  // Returns true if the task became ready to run. The caller must then restore
+  // the heap property of `ready_to_run_namespaces_`.
   bool DecrementNodeDependencies(TaskGraph::Node& node,
-                                 TaskNamespace* task_namespace,
-                                 bool rebuild_heap);
+                                 TaskNamespace* task_namespace);
 
   // Helper class used to provide NamespaceToken comparison to TaskNamespaceMap.
   class CompareToken {

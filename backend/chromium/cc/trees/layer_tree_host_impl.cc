@@ -682,15 +682,7 @@ void LayerTreeHostImpl::FinishCommit(
     const ThreadUnsafeCommitState& unsafe_state) {
   TRACE_EVENT0("cc,benchmark", "LayerTreeHostImpl::FinishCommit");
   LayerTreeImpl* tree = sync_tree();
-  {
-    // Instead of individual `Layer::PushPropertiesTo` triggering separate
-    // thread hops to the main-thread, to complete releasing resources. Batch
-    // all of them together for after `PullPropertiesFrom` completes.
-    viz::ClientResourceProvider::ScopedBatchResourcesRelease
-        scoped_resource_release =
-            resource_provider_->CreateScopedBatchResourcesRelease();
-    tree->PullPropertiesFrom(state, unsafe_state);
-  }
+  tree->PullPropertiesFrom(state, unsafe_state);
 
   // Check whether the impl scroll animating nodes were removed by the commit.
   mutator_host()->HandleRemovedScrollAnimatingElements(CommitsToActiveTree());
@@ -2281,7 +2273,6 @@ void LayerTreeHostImpl::OnSurfaceEvicted(
     return;
   }
   evicted_local_surface_id_ = local_surface_id;
-  resource_provider_->SetEvicted(true);
   client_->OnCanDrawStateChanged(CanDraw());
 }
 
@@ -3784,9 +3775,6 @@ void LayerTreeHostImpl::SetVisible(bool visible) {
     PrepareTiles();
     tile_manager_.decoded_image_tracker().UnlockAllImages();
   }
-
-  active_tree_->SetVisible(visible);
-  resource_provider_->SetVisible(visible);
 }
 
 void LayerTreeHostImpl::SetNeedsOneBeginImplFrame() {
@@ -4586,9 +4574,6 @@ void LayerTreeHostImpl::UpdateChildLocalSurfaceId() {
       GetCurrentLocalSurfaceId().IsNewerThanOrEmbeddingChanged(
           evicted_local_surface_id_)) {
     evicted_local_surface_id_ = viz::LocalSurfaceId();
-    if (resource_provider_) {
-      resource_provider_->SetEvicted(false);
-    }
   }
 }
 

@@ -11,14 +11,11 @@
 #include <utility>
 #include <vector>
 
-#include "base/feature_list.h"
 #include "base/logging.h"
-#include "cc/base/features.h"
 #include "cc/trees/layer_tree_frame_sink.h"
 #include "cc/trees/layer_tree_impl.h"
 #include "cc/trees/occlusion.h"
 #include "components/viz/client/client_resource_provider.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/texture_draw_quad.h"
 #include "components/viz/common/resources/platform_color.h"
@@ -85,25 +82,10 @@ bool TextureLayerImpl::WillDraw(
   if (own_resource_) {
     DCHECK(!resource_id_);
     if (!transferable_resource_.is_empty()) {
-      // Currently only Canvas supports releases resources in response to
-      // eviction. Other sources will be add once they can support this. Some
-      // complexity arises here from WebGL/WebGPU textures, as they do not
-      // necessarily maintain the data needed to rebuild the resources.
-      base::OnceClosure evicted_cb = viz::ResourceEvictedCallback();
-      if (base::FeatureList::IsEnabled(features::kEvictionUnlocksResources) &&
-          transferable_resource_.resource_source ==
-              viz::TransferableResource::ResourceSource::kCanvas) {
-        evicted_cb = base::BindOnce(&TextureLayerImpl::OnResourceEvicted,
-                                    base::Unretained(this));
-        DCHECK(MayEvictResourceInBackground(
-            transferable_resource_.resource_source));
-      }
-
       resource_id_ = resource_provider->ImportResource(
           transferable_resource_,
           /* impl_thread_release_callback= */ viz::ReleaseCallback(),
-          /* main_thread_release_callback= */ std::move(release_callback_),
-          /* evicted_callback= */ std::move(evicted_cb));
+          /* main_thread_release_callback= */ std::move(release_callback_));
       DCHECK(resource_id_);
     }
     own_resource_ = false;
@@ -239,50 +221,6 @@ void TextureLayerImpl::FreeTransferableResource() {
     resource_provider->RemoveImportedResource(resource_id_);
     resource_id_ = viz::kInvalidResourceId;
   }
-}
-
-void TextureLayerImpl::OnResourceEvicted() {
-  // Once we are evicted we want to remove it to unlock the memory. This will
-  // allow it to be released upon the next return. We also clear out the
-  // `resource_id_` so we don't attempt to delete it a second time when any
-  // future resource is pushed and ready to be imported.
-  if (resource_id_) {
-    auto* resource_provider = layer_tree_impl()->resource_provider();
-    resource_provider->RemoveImportedResource(resource_id_);
-  }
-  resource_id_ = viz::kInvalidResourceId;
-}
-
-void TextureLayerImpl::SetInInvisibleLayerTree() {
-  // With canvas hibernation, main will release the resource, which will be
-  // recreated once visibility changes. Don't hold onto it.
-  //
-  // Only do it when the resource has not been imported, meaning that it's not
-  // visible.
-  //
-  // In this case, main is responsible for giving us the transferable resource
-  // (and making sure that the layer properties are pushed) next time the tree
-  // becomes visible. See CanvasRenderingContext2D::PageVisibilityChanged().
-  if (base::FeatureList::IsEnabled(
-          features::kClearCanvasResourcesInBackground) &&
-      transferable_resource_.resource_source ==
-          viz::TransferableResource::ResourceSource::kCanvas &&
-      own_resource_) {
-    DCHECK(
-        MayEvictResourceInBackground(transferable_resource_.resource_source));
-    if (!transferable_resource_.GetIsSoftware()) {
-      FreeTransferableResource();
-    }
-  }
-}
-
-// static
-bool TextureLayerImpl::MayEvictResourceInBackground(
-    viz::TransferableResource::ResourceSource source) {
-  return source == viz::TransferableResource::ResourceSource::kCanvas &&
-         (base::FeatureList::IsEnabled(
-              features::kClearCanvasResourcesInBackground) ||
-          base::FeatureList::IsEnabled(features::kEvictionUnlocksResources));
 }
 
 }  // namespace cc

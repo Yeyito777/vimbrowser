@@ -149,7 +149,6 @@ class CC_EXPORT Tile {
   void set_tiling(const PictureLayerTiling* tiling) { tiling_ = tiling; }
 
   void mark_used() { used_ = true; }
-  void clear_used() { used_ = false; }
   bool used() const { return used_; }
   bool deleted() const { return deleted_; }
 

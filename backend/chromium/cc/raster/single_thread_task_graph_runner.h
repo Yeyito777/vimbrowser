@@ -31,8 +31,6 @@ class CC_EXPORT SingleThreadTaskGraphRunner
   // Overridden from TaskGraphRunner:
   NamespaceToken GenerateNamespaceToken() override;
   void ScheduleTasks(NamespaceToken token, TaskGraph* graph) override;
-  void ExternalDependencyCompletedForTask(NamespaceToken token,
-                                          scoped_refptr<Task> task) override;
   void WaitForTasksToFinishRunning(NamespaceToken token) override;
   void CollectCompletedTasks(NamespaceToken token,
                              Task::Vector* completed_tasks) override;

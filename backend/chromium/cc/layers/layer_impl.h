@@ -519,8 +519,6 @@ class CC_EXPORT LayerImpl {
 
   virtual viz::ViewTransitionElementResourceId ViewTransitionResourceId() const;
 
-  virtual void SetInInvisibleLayerTree() {}
-
   enum : uint8_t {
     kChangedPropertyTreeIndex = 1 << 0,
     kChangedGeneralProperty = 1 << 1,
