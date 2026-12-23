@@ -233,19 +233,11 @@ void Display::PresentationGroupTiming::AddPresentationHelper(
 
 void Display::PresentationGroupTiming::OnDraw(
     base::TimeTicks frame_time,
-    base::TimeDelta interval,
     base::TimeTicks draw_start_timestamp,
-    int64_t choreographer_vsync_id,
-    int64_t swap_trace_id,
-    std::optional<PossibleDeadline> deadline,
-    std::optional<PossibleDeadline> preferred) {
+    int64_t swap_trace_id) {
   frame_time_ = frame_time;
-  interval_ = interval;
   draw_start_timestamp_ = draw_start_timestamp;
-  choreographer_vsync_id_ = choreographer_vsync_id;
   swap_trace_id_ = swap_trace_id;
-  deadline_ = std::move(deadline);
-  preferred_ = std::move(preferred);
 }
 
 void Display::PresentationGroupTiming::OnSwap(gfx::SwapTimings timings) {
@@ -945,10 +937,9 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     PresentationGroupTiming& presentation_group_timing =
         pending_presentation_group_timings_.emplace_back();
 
-    presentation_group_timing.OnDraw(
-        params.begin_frame_args.frame_time, params.begin_frame_args.interval,
-        draw_timer->start_time(), params.choreographer_vsync_id.value_or(0),
-        display_trace_id, params.deadline, params.preferred_deadline);
+    presentation_group_timing.OnDraw(params.begin_frame_args.frame_time,
+                                     draw_timer->start_time(),
+                                     display_trace_id);
 
     bool has_interactive_frame = false;
     bool has_animated_frame = false;
@@ -979,7 +970,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     swap_frame_data.latency_info = std::move(frame.latency_info);
     swap_frame_data.seq =
         current_surface_id_.local_surface_id().parent_sequence_number();
-    swap_frame_data.choreographer_vsync_id = params.choreographer_vsync_id;
     swap_frame_data.swap_trace_id = display_trace_id;
     swap_frame_data.display_hdr_headroom =
         display_color_spaces_.GetHDRMaxLuminanceRelative();
@@ -1246,14 +1236,6 @@ void Display::DidReceivePresentationFeedback(
   }
 
   presentation_group_timing.OnPresent(copy_feedback);
-  if (scheduler_) {
-    scheduler_->OnPresentationFeedback(
-        copy_feedback, presentation_group_timing.choreographer_vsync_id(),
-        presentation_group_timing.frame_time(),
-        presentation_group_timing.interval(),
-        presentation_group_timing.deadline(),
-        presentation_group_timing.preferred());
-  }
   pending_presentation_group_timings_.erase(group_it);
 }
 
@@ -1276,7 +1258,7 @@ void Display::DidFinishFrame(const BeginFrameAck& ack) {
   // Prevent a delegated ink trail from staying on the screen
   // for more than one frame by forcing a new frame to be produced.
   if (!renderer_->GetDelegatedInkTrailDamageRect().IsEmpty()) {
-    scheduler_->SetNeedsOneBeginFrame(BeginFrameArgs(), /*needs_draw=*/true);
+    scheduler_->SetNeedsOneBeginFrame(/*needs_draw=*/true);
   }
 
   frame_sequence_number_ = ack.frame_id.sequence_number;
@@ -1307,11 +1289,10 @@ void Display::ForceImmediateDrawAndSwapIfPossible() {
     scheduler_->ForceImmediateSwapIfPossible();
 }
 
-void Display::SetNeedsOneBeginFrame(const BeginFrameArgs& args) {
+void Display::SetNeedsOneBeginFrame() {
   if (scheduler_)
-    scheduler_->SetNeedsOneBeginFrame(args, /*needs_draw=*/false);
+    scheduler_->SetNeedsOneBeginFrame(/*needs_draw=*/false);
 }
-
 
 void Display::DisableGPUAccessByDefault() {
   DCHECK(resource_provider_);

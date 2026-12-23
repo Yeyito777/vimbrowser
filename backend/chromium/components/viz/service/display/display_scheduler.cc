@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "base/auto_reset.h"
-#include "base/feature_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/notimplemented.h"
 #include "base/task/delay_policy.h"
@@ -17,11 +16,9 @@
 #include "base/time/default_tick_clock.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
-#include "ui/gfx/presentation_feedback.h"
 
 namespace viz {
 
@@ -46,11 +43,7 @@ class DisplayScheduler::BeginFrameObserver : public BeginFrameObserverBase {
   }
 
   bool OnBeginFrameDerivedImpl(const BeginFrameArgs& args) override {
-    if (base::FeatureList::IsEnabled(features::kDisplaySchedulerAsClient)) {
-      return true;
-    } else {
-      return scheduler_->OnBeginFrame(args);
-    }
+    return scheduler_->OnBeginFrame(args);
   }
 
  private:
@@ -75,20 +68,13 @@ DisplayScheduler::DisplayScheduler(BeginFrameSource* begin_frame_source,
       pending_swap_params_(std::move(pending_swap_params)),
       wait_for_all_surfaces_before_draw_(wait_for_all_surfaces_before_draw),
       observing_begin_frame_source_(false),
-      last_targeted_latch_time_(),
       tick_clock_(base::DefaultTickClock::GetInstance()) {
-  if (base::FeatureList::IsEnabled(features::kDisplaySchedulerAsClient)) {
-    begin_frame_source_->SetSchedulerClient(this);
-  }
   begin_frame_deadline_timer_.SetTaskRunner(task_runner);
   begin_frame_deadline_closure_ = base::BindRepeating(
       &DisplayScheduler::OnBeginFrameDeadline, weak_ptr_factory_.GetWeakPtr());
 }
 
 DisplayScheduler::~DisplayScheduler() {
-  if (base::FeatureList::IsEnabled(features::kDisplaySchedulerAsClient)) {
-    begin_frame_source_->SetSchedulerClient(nullptr);
-  }
   // It is possible for DisplayScheduler to be destroyed while there's an
   // in-flight swap. So always mark the gpu as not busy during destruction.
   begin_frame_source_->SetIsGpuBusy(false);
@@ -176,31 +162,6 @@ void DisplayScheduler::OutputSurfaceLost() {
   ScheduleBeginFrameDeadline();
 }
 
-void DisplayScheduler::OnPresentationFeedback(
-    const gfx::PresentationFeedback& feedback,
-    int64_t choreographer_vsync_id,
-    base::TimeTicks frame_time,
-    base::TimeDelta interval,
-    std::optional<PossibleDeadline> deadline,
-    std::optional<PossibleDeadline> preferred) {
-  if (deadline.has_value() && !feedback.failed()) {
-    base::TimeTicks target_latch_time = frame_time + deadline->latch_delta;
-    // The `feedback.latch_timestamp` can be later than the `target_latch_time
-    // = it->frame_time + it->deadline.latch_delta`. This could be because we
-    // missed the latch, measured by `feedback.ready_timestamp`. If we did not
-    // miss that, then we could be enqueue in Android SurfaceControl, either
-    // due to missed a buffer in the past, or an underlying delay in the OS.
-    // If the delta between the latch times is larger than `it->interval` we
-    // can detect this issue. It currently happens too often to emit a metric
-    // or trace for.
-    if (feedback.ready_timestamp > target_latch_time) {
-      TRACE_EVENT_INSTANT1("viz", "DisplayScheduler::ReadyAfterTargetLatch",
-                           TRACE_EVENT_SCOPE_THREAD, "delta",
-                           feedback.ready_timestamp - target_latch_time);
-    }
-  }
-}
-
 bool DisplayScheduler::DrawAndSwap() {
   TRACE_EVENT0("viz", "DisplayScheduler::DrawAndSwap");
   DCHECK_LT(pending_swaps_,
@@ -212,44 +173,6 @@ bool DisplayScheduler::DrawAndSwap() {
   params.begin_frame_args = current_begin_frame_args_;
   params.expected_display_time = current_frame_display_time();
   params.max_pending_swaps = MaxPendingSwaps();
-  if (current_begin_frame_args_.possible_deadlines) {
-    auto& deadlines = *current_begin_frame_args_.possible_deadlines;
-    auto selected_deadline = deadlines.GetPreferredDeadline();
-
-    if (base::FeatureList::IsEnabled(features::kSelectFutureFrameDeadline)) {
-      base::TimeTicks now = NowTicks();
-      base::TimeTicks preferred_latch_time =
-          current_begin_frame_args_.frame_time + selected_deadline.latch_delta;
-
-      // The `possible_deadlines.vsync_id` are different for each VSync we
-      // receive. However they map to overlapping latch times.
-      //
-      // VSync 1 vsync_id: 0, 1, 2, 3, 4
-      // VSync 2 vsync_id:    5, 6, 7, 8, 9
-      //
-      // When swapping a buffer, targeting the same `latch_time` does not
-      // replace it. Instead it is enqueued for the next available time.
-      //
-      // So we want to select the next available `latch_time` that we have not
-      // submitted to.
-      if (last_targeted_latch_time_ > preferred_latch_time ||
-          last_targeted_latch_time_ > now || preferred_latch_time < now) {
-        for (const auto& deadline : deadlines.deadlines) {
-          base::TimeTicks latch_time =
-              current_begin_frame_args_.frame_time + deadline.latch_delta;
-          if (latch_time > last_targeted_latch_time_ && latch_time > now) {
-            selected_deadline = deadline;
-            break;
-          }
-        }
-      }
-    }
-    last_targeted_latch_time_ =
-        current_begin_frame_args_.frame_time + selected_deadline.latch_delta;
-    params.choreographer_vsync_id = selected_deadline.vsync_id;
-    params.deadline = selected_deadline;
-    params.preferred_deadline = deadlines.GetPreferredDeadline();
-  }
   bool success = client_ && client_->DrawAndSwap(params);
   if (!success)
     return false;
@@ -329,60 +252,27 @@ int DisplayScheduler::MaxPendingSwaps() const {
   constexpr base::TimeDelta k72HzInterval = base::Microseconds(14000);
   constexpr base::TimeDelta k90HzInterval = base::Microseconds(11500);
   constexpr base::TimeDelta k120HzInterval = base::Microseconds(8500);
-  int param_max_pending_swaps;
   if (current_begin_frame_args_.interval < k120HzInterval &&
       pending_swap_params_.max_pending_swaps_120hz) {
-    param_max_pending_swaps =
-        pending_swap_params_.max_pending_swaps_120hz.value();
-  } else if (current_begin_frame_args_.interval < k90HzInterval &&
-             pending_swap_params_.max_pending_swaps_90hz) {
-    param_max_pending_swaps =
-        pending_swap_params_.max_pending_swaps_90hz.value();
-  } else if (current_begin_frame_args_.interval < k72HzInterval &&
-             pending_swap_params_.max_pending_swaps_72hz) {
-    param_max_pending_swaps =
-        pending_swap_params_.max_pending_swaps_72hz.value();
-  } else {
-    param_max_pending_swaps = pending_swap_params_.max_pending_swaps;
+    return *pending_swap_params_.max_pending_swaps_120hz;
   }
-  if (!current_begin_frame_args_.possible_deadlines) {
-    return param_max_pending_swaps;
+  if (current_begin_frame_args_.interval < k90HzInterval &&
+      pending_swap_params_.max_pending_swaps_90hz) {
+    return *pending_swap_params_.max_pending_swaps_90hz;
   }
-
-  // Estimate the max pending swap based on the frame rate and presentation
-  // time.
-  const auto& deadline =
-      current_begin_frame_args_.possible_deadlines->GetPreferredDeadline();
-  int64_t total_time_nanos = deadline.present_delta.InNanoseconds();
-  int64_t interval_nanos = current_begin_frame_args_.interval.InNanoseconds();
-  // Assuming no frames are dropped, then:
-  // * A new frame is started every `interval_nanos`.
-  // * A buffer is returned after its present time is passed.
-  // This gives us the formula that number of pending swaps needed (ie the
-  // max) is the number of new frames that can be started before the buffer
-  // for a frame is returned: total_time_nanos / interval_nanos.
-  // However present time is generally not an exact multiple of interval, and
-  // here the 0.8 constant is chosen to bias rounding up.
-  int deadline_max_pending_swaps =
-      (total_time_nanos + 0.8 * interval_nanos) / interval_nanos;
-  return std::clamp(deadline_max_pending_swaps, 1, param_max_pending_swaps);
+  if (current_begin_frame_args_.interval < k72HzInterval &&
+      pending_swap_params_.max_pending_swaps_72hz) {
+    return *pending_swap_params_.max_pending_swaps_72hz;
+  }
+  return pending_swap_params_.max_pending_swaps;
 }
 
-void DisplayScheduler::SetNeedsOneBeginFrame(const BeginFrameArgs& args,
-                                             bool needs_draw) {
+void DisplayScheduler::SetNeedsOneBeginFrame(bool needs_draw) {
   // If we are not currently observing BeginFrames because needs_draw_ is false,
   // we will stop observing again after one BeginFrame in AttemptDrawAndSwap().
   StartObservingBeginFrames();
   if (needs_draw)
     needs_draw_ = true;
-  if (base::FeatureList::IsEnabled(features::kNoLateBeginFrames) &&
-      args.IsValid() &&
-      (!begin_frame_observer_->LastUsedBeginFrameArgs().IsValid() ||
-       args.frame_id.sequence_number >
-           begin_frame_observer_->LastUsedBeginFrameArgs()
-               .frame_id.sequence_number)) {
-    OnBeginFrame(args);
-  }
 }
 
 void DisplayScheduler::MaybeStartObservingBeginFrames() {
@@ -393,15 +283,6 @@ void DisplayScheduler::MaybeStartObservingBeginFrames() {
 void DisplayScheduler::StartObservingBeginFrames() {
   if (!observing_begin_frame_source_) {
     begin_frame_source_->AddObserver(begin_frame_observer_.get());
-    // TODO(crbug.com/40900977): Some tests still have reliance on Missed
-    // begin frames. We should update the test helpers.
-    if (base::FeatureList::IsEnabled(features::kDisplaySchedulerAsClient)) {
-      auto args = begin_frame_observer_->LastUsedBeginFrameArgs();
-      if (args.IsValid() && args.type == BeginFrameArgs::MISSED &&
-          args.frame_time > current_begin_frame_args_.frame_time) {
-        OnBeginFrame(begin_frame_observer_->LastUsedBeginFrameArgs());
-      }
-    }
     observing_begin_frame_source_ = true;
   }
 }
@@ -616,12 +497,6 @@ void DisplayScheduler::DidReceiveSwapBuffersAck() {
   TRACE_EVENT_END(
       "viz", /* DisplayScheduler:pending_swaps */ perfetto::Track(swap_id));
   ScheduleBeginFrameDeadline();
-}
-
-void DisplayScheduler::OnBeginFrameForScheduling(const BeginFrameArgs& args) {
-  if (observing_begin_frame_source_) {
-    OnBeginFrame(args);
-  }
 }
 
 }  // namespace viz

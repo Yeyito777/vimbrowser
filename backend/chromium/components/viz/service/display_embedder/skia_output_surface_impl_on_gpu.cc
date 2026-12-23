@@ -2176,13 +2176,6 @@ void SkiaOutputSurfaceImplOnGpu::SwapBuffersInternal(
   bool skip_present = draw_render_pass_failed_;
   draw_render_pass_failed_ = false;
 
-  if (!skip_present && frame) {
-    if (presenter_) {
-      presenter_->SetChoreographerVsyncIdForNextFrame(
-          frame->choreographer_vsync_id);
-    }
-  }
-
   bool sync_cpu =
       gpu::ShouldVulkanSyncCpuForSkiaSubmit(vulkan_context_provider_);
 

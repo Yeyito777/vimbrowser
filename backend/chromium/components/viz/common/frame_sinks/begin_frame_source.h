@@ -136,16 +136,6 @@ class VIZ_COMMON_EXPORT DynamicBeginFrameDeadlineOffsetSource {
 // all BeginFrameSources *must* provide.
 class VIZ_COMMON_EXPORT BeginFrameSource {
  public:
-  // The `SchedulerClient` will be notified of the `BeginFrame` after all
-  // `BeginFrameObservers` have first been notified. Thus guaranteeing that we
-  // will know the expected state of the observers for making scheduling
-  // decisions.
-  class VIZ_COMMON_EXPORT SchedulerClient {
-   public:
-    virtual ~SchedulerClient() = default;
-    virtual void OnBeginFrameForScheduling(const BeginFrameArgs& args) = 0;
-  };
-
   // The `InputClient` will be notified of the `BeginFrame` before any
   // `BeginFrameObservers` have been notified. This is used for prioritizing
   // input handling (e.g. flings) to minimize latency. Only one `InputClient`
@@ -214,7 +204,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   // RequestCallbackOnGpuAvailable() for more details.
   void SetIsGpuBusy(bool busy);
 
-  void SetSchedulerClient(SchedulerClient* scheduler_client);
   void SetInputClient(InputClient* input_client);
 
   // BeginFrameObservers use DidFinishFrame to provide back pressure to a frame
@@ -256,9 +245,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
 #if BUILDFLAG(IS_MAC)
   void RecordBeginFrameSourceAccuracy(base::TimeDelta delta);
 #endif
-  // Notify the `SchedulerClient` of the `BeginFrame`. This is to be called by
-  // subclasses only after having first called all observers.
-  void IssueBeginFrameToSchedulerClient(const BeginFrameArgs& args);
 
   // Notify the `InputClient` of the `BeginFrame`. This is to be called by
   // subclasses before notifying any observers.
@@ -296,7 +282,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   // every 3600 frames, which is equivalent to every minute on a 60Hz monitors .
   int frames_since_last_recording_ = 0;
 #endif
-  raw_ptr<SchedulerClient> scheduler_client_ = nullptr;
   raw_ptr<InputClient> input_client_ = nullptr;
 };
 

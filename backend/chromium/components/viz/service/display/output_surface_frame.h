@@ -41,7 +41,6 @@ class VIZ_SERVICE_EXPORT OutputSurfaceFrame {
   // Optional content area for SwapWithBounds. Rectangles may overlap.
   std::vector<gfx::Rect> content_bounds;
   std::vector<ui::LatencyInfo> latency_info;
-  std::optional<int64_t> choreographer_vsync_id;
   // FrameData for the GLSurface.
   gfx::FrameData data;
   // Metadata containing information to draw a delegated ink trail using

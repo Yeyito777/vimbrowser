@@ -21,14 +21,12 @@
 #include "components/viz/service/display/display_scheduler_base.h"
 #include "components/viz/service/display/pending_swap_params.h"
 #include "components/viz/service/viz_service_export.h"
-#include "ui/gfx/presentation_feedback.h"
 
 namespace viz {
 
 class VIZ_SERVICE_EXPORT DisplayScheduler
     : public DisplaySchedulerBase,
-      public DynamicBeginFrameDeadlineOffsetSource,
-      public BeginFrameSource::SchedulerClient {
+      public DynamicBeginFrameDeadlineOffsetSource {
  public:
   // `max_pending_swaps_120hz`, if positive, is used as the number of pending
   // swaps while running at 120hz. Otherwise, this will fallback to
@@ -47,18 +45,10 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   void SetDamageTracker(DisplayDamageTracker* damage_tracker) override;
   void SetVisible(bool visible) override;
   void ForceImmediateSwapIfPossible() override;
-  void SetNeedsOneBeginFrame(const BeginFrameArgs& args,
-                             bool needs_draw) override;
+  void SetNeedsOneBeginFrame(bool needs_draw) override;
   void DidSwapBuffers() override;
   void DidReceiveSwapBuffersAck() override;
   void OutputSurfaceLost() override;
-  void OnPresentationFeedback(
-      const gfx::PresentationFeedback& feedback,
-      int64_t choreographer_vsync_id,
-      base::TimeTicks frame_time,
-      base::TimeDelta interval,
-      std::optional<PossibleDeadline> deadline,
-      std::optional<PossibleDeadline> preferred) override;
 
   // DisplayDamageTracker::Delegate implementation.
   void OnDisplayDamaged(SurfaceId surface_id) override;
@@ -67,9 +57,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
 
   // DynamicBeginFrameDeadlineOffsetSource:
   base::TimeDelta GetDeadlineOffset(base::TimeDelta interval) const override;
-
-  // BeginFrameSource::SchedulerClient implementation.
-  void OnBeginFrameForScheduling(const BeginFrameArgs& args) override;
 
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 
@@ -156,8 +143,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   bool wait_for_all_surfaces_before_draw_;
 
   bool observing_begin_frame_source_;
-
-  base::TimeTicks last_targeted_latch_time_;
 
   raw_ptr<const base::TickClock> tick_clock_;
 

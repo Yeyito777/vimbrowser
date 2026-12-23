@@ -1097,21 +1097,8 @@ void CompositorFrameSinkSupport::OnBeginFrame(const BeginFrameArgs& args) {
         data->set_step(perfetto::protos::pbzero::ChromeGraphicsPipeline::
                            StepName::STEP_ISSUE_BEGIN_FRAME);
         data->set_surface_frame_trace_id(trace_id);
-        auto* possible_deadlines = data->set_possible_deadlines();
-        possible_deadlines->set_frame_time_us(
+        data->set_possible_deadlines()->set_frame_time_us(
             args.frame_time.since_origin().InMicroseconds());
-        if (args.possible_deadlines.has_value()) {
-          for (const PossibleDeadline& deadline :
-               args.possible_deadlines->deadlines) {
-            auto* timeline = possible_deadlines->add_frame_timeline();
-            timeline->set_vsync_id(deadline.vsync_id);
-            timeline->set_latch_delta_us(deadline.latch_delta.InMicroseconds());
-            timeline->set_present_delta_us(
-                deadline.present_delta.InMicroseconds());
-          }
-          possible_deadlines->set_preferred_frame_timeline_index(
-              args.possible_deadlines->preferred_index);
-        }
       });
 
   CheckPendingSurfaces();
