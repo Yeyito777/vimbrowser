@@ -760,7 +760,6 @@ void FrameNodeImpl::DocumentProperties::Reset(FrameNodeImpl* frame_node,
   }
 
   // Update other properties.
-  has_nonempty_beforeunload = false;
   // Network is busy on navigation.
   network_almost_idle.SetAndMaybeNotify(frame_node, false);
 }
