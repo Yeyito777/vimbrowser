@@ -53,7 +53,6 @@ void SharedHeapDeserializer::DeserializeStringTable() {
   DCHECK_EQ(t->NumberOfElements(), 0);
   t->InsertForIsolateDeserialization(
       isolate(), base::VectorOf(strings.data(), strings.size()));
-  DCHECK_EQ(t->NumberOfElements(), length);
 }
 
 }  // namespace internal

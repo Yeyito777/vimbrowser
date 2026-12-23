@@ -11,7 +11,9 @@
 
 #include "include/v8-platform.h"
 #include "src/base/macros.h"
+#include "src/base/vector.h"
 #include "src/common/globals.h"
+#include "src/handles/handles.h"
 #include "src/heap/allocation-result.h"
 #include "src/heap/allocation-stats.h"
 #include "src/heap/base-page.h"
@@ -23,8 +25,10 @@
 namespace v8 {
 namespace internal {
 
+class InternalizedString;
 class MemoryAllocator;
 class ReadOnlyHeap;
+class ReadOnlyStringTable;
 class SharedReadOnlySpace;
 class SnapshotByteSource;
 
@@ -80,7 +84,7 @@ struct CastTraits<ReadOnlyPage> {
 // Artifacts used to construct a new SharedReadOnlySpace
 class ReadOnlyArtifacts final {
  public:
-  ReadOnlyArtifacts() = default;
+  ReadOnlyArtifacts();
 
   ~ReadOnlyArtifacts();
 
@@ -133,6 +137,12 @@ class ReadOnlyArtifacts final {
     return external_pointer_registry_;
   }
 
+  // Returns the table of internalized read-only strings, creating it from
+  // {strings} for the first isolate. The caller must hold the group's mutex.
+  const ReadOnlyStringTable* EnsureStringTable(
+      Isolate* isolate,
+      const base::Vector<DirectHandle<InternalizedString>>& strings);
+
   void InitializeChecksum(SnapshotData* read_only_snapshot_data);
   void VerifyChecksum(SnapshotData* read_only_snapshot_data,
                       bool read_only_heap_created);
@@ -146,6 +156,7 @@ class ReadOnlyArtifacts final {
   std::unique_ptr<ReadOnlyHeap> read_only_heap_;
   uint32_t initial_next_unique_sfi_id_ = 0;
   std::vector<ExternalPointerRegistryEntry> external_pointer_registry_;
+  std::unique_ptr<const ReadOnlyStringTable> string_table_;
 #ifdef DEBUG
   // The checksum of the blob the read-only heap was deserialized from, if
   // any.

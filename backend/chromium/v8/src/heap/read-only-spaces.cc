@@ -24,11 +24,14 @@
 #include "src/heap/read-only-heap.h"
 #include "src/objects/heap-object.h"
 #include "src/objects/objects-inl.h"
+#include "src/objects/string-table.h"
 #include "src/snapshot/snapshot-data.h"
 #include "src/snapshot/snapshot-utils.h"
 
 namespace v8 {
 namespace internal {
+
+ReadOnlyArtifacts::ReadOnlyArtifacts() = default;
 
 ReadOnlyArtifacts::~ReadOnlyArtifacts() {
   // SharedReadOnlySpace is aware that it doesn't actually own the pages.
@@ -63,6 +66,16 @@ void ReadOnlyArtifacts::VerifyHeapAndSpaceRelationships(Isolate* isolate) {
   // Confirm the Isolate is using the shared ReadOnlyHeap and ReadOnlySpace.
   DCHECK_EQ(read_only_heap(), isolate->read_only_heap());
   DCHECK_EQ(shared_read_only_space(), isolate->heap()->read_only_space());
+}
+
+const ReadOnlyStringTable* ReadOnlyArtifacts::EnsureStringTable(
+    Isolate* isolate,
+    const base::Vector<DirectHandle<InternalizedString>>& strings) {
+  isolate->isolate_group()->mutex()->AssertHeld();
+  if (!string_table_) {
+    string_table_ = std::make_unique<const ReadOnlyStringTable>(strings);
+  }
+  return string_table_.get();
 }
 
 void ReadOnlyArtifacts::set_read_only_heap(
