@@ -200,7 +200,9 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   private pluginController_: PluginController = PluginController.getInstance();
   private vimbrowserHintOverlay_: HTMLElement|null = null;
   private vimbrowserHintScrollTarget_: HTMLElement|null = null;
-  private vimbrowserHintOverlayGeneration_: number = 0;
+  private vimbrowserHintLinkLayer_: HTMLElement = document.createElement('div');
+  /** The page range whose links were last requested, or empty if none. */
+  private vimbrowserHintPages_: string = '';
   private vimbrowserHintOverlayUpdateRequest_: number|null = null;
   private vimbrowserPdfScrollByHook_:
       ((dy: number, instant?: boolean) => boolean)|null = null;
@@ -531,7 +533,15 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     overlay.style.height = '100%';
     overlay.style.pointerEvents = 'none';
     overlay.style.zIndex = '1';
+    // Targets outside the plugin must not be clickable or extend the scroller.
+    overlay.style.overflow = 'clip';
     this.$.content.appendChild(overlay);
+
+    const layer = this.vimbrowserHintLinkLayer_;
+    layer.style.position = 'absolute';
+    layer.style.left = '0';
+    layer.style.top = '0';
+    layer.style.transformOrigin = '0 0';
     this.vimbrowserHintOverlay_ = overlay;
     return overlay;
   }
@@ -547,11 +557,9 @@ export class PdfViewerElement extends PdfViewerBaseElement {
       return;
     }
 
-    // The rectangles returned by the PDF plugin are in the plugin viewport's
-    // coordinate space. The <embed> itself can be horizontally centered inside
-    // #content when the document is narrower than the available viewport. Anchor
-    // our DOM overlay to the actual embed box instead of #content so hint labels
-    // land on the painted PDF pixels.
+    // The <embed> can be horizontally centered inside #content when the document
+    // is narrower than the available viewport. Anchor the overlay to the actual
+    // embed box so hint labels land on the painted PDF pixels.
     const contentRect = this.$.content.getBoundingClientRect();
     const pluginRect = plugin.getBoundingClientRect();
     overlay.style.left = `${pluginRect.left - contentRect.left}px`;
@@ -729,28 +737,42 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     });
   }
 
+  /**
+   * Moves the link targets with the document. They are only rebuilt when a
+   * different set of pages is in view, so scrolling within it is one transform.
+   */
   private async updateVimbrowserHintOverlay_() {
-    const generation = ++this.vimbrowserHintOverlayGeneration_;
     const overlay = this.ensureVimbrowserHintOverlay_();
     this.updateVimbrowserHintOverlayGeometry_(overlay);
     if (this.loadProgress_ !== 100 || !this.currentController) {
       overlay.replaceChildren();
+      this.vimbrowserHintPages_ = '';
       return;
     }
 
-    let links: VimbrowserHintLink[] = [];
-    try {
-      links = (await this.pluginController_.getVimbrowserHintLinks()).links;
-    } catch (_error) {
-      return;
+    const layer = this.vimbrowserHintLinkLayer_;
+    if (!layer.isConnected) {
+      overlay.replaceChildren(this.ensureVimbrowserHintScrollTarget_(), layer);
     }
-    if (generation !== this.vimbrowserHintOverlayGeneration_) {
-      return;
-    }
+    const {x, y} = this.viewport.position;
+    const left = this.getVimbrowserPdfDocumentHorizontalOffset_() - x;
+    layer.style.transform =
+        `translate(${left}px, ${-y}px) scale(${this.viewport.getZoom()})`;
 
-    overlay.replaceChildren(this.ensureVimbrowserHintScrollTarget_());
-    for (const link of links) {
-      overlay.appendChild(this.createVimbrowserHintLinkElement_(link));
+    const range = this.viewport.getVisiblePageRange();
+    if (!range) {
+      return;
+    }
+    const pages = `${range.first}-${range.last}`;
+    if (pages === this.vimbrowserHintPages_) {
+      return;
+    }
+    this.vimbrowserHintPages_ = pages;
+    const {links} = await this.pluginController_.getVimbrowserHintLinks(
+        range.first, range.last);
+    if (pages === this.vimbrowserHintPages_) {
+      layer.replaceChildren(
+          ...links.map(link => this.createVimbrowserHintLinkElement_(link)));
     }
   }
 
@@ -760,11 +782,10 @@ export class PdfViewerElement extends PdfViewerBaseElement {
     element.className = 'vimbrowser-pdf-link-hint-target';
     element.setAttribute('aria-label', 'PDF link');
     element.style.position = 'absolute';
-    element.style.left =
-        `${link.x + this.getVimbrowserPdfDocumentHorizontalOffset_()}px`;
+    element.style.left = `${link.x}px`;
     element.style.top = `${link.y}px`;
-    element.style.width = `${Math.max(1, link.width)}px`;
-    element.style.height = `${Math.max(1, link.height)}px`;
+    element.style.width = `${link.width}px`;
+    element.style.height = `${link.height}px`;
     element.style.margin = '0';
     element.style.padding = '0';
     element.style.border = '0';
@@ -911,6 +932,10 @@ export class PdfViewerElement extends PdfViewerBaseElement {
   override setDocumentDimensions(documentDimensions:
                                      DocumentDimensionsMessageData): void {
     super.setDocumentDimensions(documentDimensions);
+
+    // The links moved, even if the same pages are in view.
+    this.vimbrowserHintPages_ = '';
+    this.scheduleVimbrowserHintOverlayUpdate_();
 
     // If the document dimensions are received, the password was correct and the
     // password dialog can be dismissed.

@@ -3376,38 +3376,45 @@ gfx::Rect PDFiumEngine::GetPageScreenRect(int page_index) const {
 }
 
 std::vector<PDFiumEngine::VimbrowserHintLink>
-PDFiumEngine::GetVimbrowserHintLinks() {
+PDFiumEngine::GetVimbrowserHintLinks(size_t first_page, size_t last_page) {
   std::vector<VimbrowserHintLink> hint_links;
-  if (!plugin_size_.has_value()) {
-    return hint_links;
-  }
-
-  const gfx::Rect plugin_viewport(gfx::Point(), *plugin_size_);
-  const gfx::Rect visible_document_rect = GetVisibleRect();
-  for (uint32_t page_index : visible_pages_) {
-    PDFiumPage* page = GetPage(page_index);
-    if (!page) {
+  for (size_t i = first_page; i <= last_page && i < pages_.size(); ++i) {
+    PDFiumPage* page = pages_[i].get();
+    const gfx::RectF page_rect(page->rect());
+    if (page_rect.IsEmpty()) {
       continue;
     }
 
     for (const PDFiumPage::VimbrowserLinkRect& link_rect :
          page->GetVimbrowserLinkRects()) {
-      gfx::Rect document_rect = link_rect.rect;
-      if (document_rect.IsEmpty() ||
-          !document_rect.Intersects(visible_document_rect)) {
-        continue;
+      // Page link rectangles ignore the view rotation: the unrotated page is
+      // stretched over `page_rect`. Rotate them as fractions of the page.
+      gfx::RectF rect(link_rect.rect);
+      rect.Offset(-page_rect.x(), -page_rect.y());
+      rect.InvScale(page_rect.width(), page_rect.height());
+      switch (GetCurrentOrientation()) {
+        case PageOrientation::kOriginal:
+          break;
+        case PageOrientation::kClockwise90:
+          rect = gfx::RectF(1 - rect.bottom(), rect.x(), rect.height(),
+                            rect.width());
+          break;
+        case PageOrientation::kClockwise180:
+          rect = gfx::RectF(1 - rect.right(), 1 - rect.bottom(), rect.width(),
+                            rect.height());
+          break;
+        case PageOrientation::kClockwise270:
+          rect = gfx::RectF(rect.y(), 1 - rect.right(), rect.height(),
+                            rect.width());
+          break;
       }
-
-      gfx::Rect viewport_rect = GetScreenRect(document_rect);
-      viewport_rect.Intersect(plugin_viewport);
-      if (viewport_rect.IsEmpty()) {
-        continue;
-      }
+      rect.Scale(page_rect.width(), page_rect.height());
+      rect.Offset(page_rect.x(), page_rect.y());
 
       hint_links.push_back(VimbrowserHintLink{
-          .page_index = page_index,
+          .page_index = static_cast<uint32_t>(i),
           .link_index = link_rect.index_in_page,
-          .rect = viewport_rect,
+          .rect = rect,
       });
     }
   }

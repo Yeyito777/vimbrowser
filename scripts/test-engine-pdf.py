@@ -79,6 +79,10 @@ def make_pdf(padding=0):
         # changing page contents or invalidating the cross-reference offsets.
         objects.append(b"<</Length %d>>stream\n" % padding +
                        b"x" * padding + b"\nendstream")
+    return write_pdf(objects)
+
+
+def write_pdf(objects):
     data = bytearray(b"%PDF-1.7\n")
     offsets = []
     for i, body in enumerate(objects, 1):
@@ -90,6 +94,53 @@ def make_pdf(padding=0):
     data += b"trailer\n<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % (
         len(objects) + 1, xref)
     return bytes(data)
+
+
+def links_pdf(base):
+    """Five pages, each with one link to /linked-N in a different place."""
+    count = 5
+    objects = [b"<</Type/Catalog/Pages 2 0 R>>",
+               b"<</Type/Pages/Count %d/Kids[%s]>>" % (
+                   count, b" ".join(b"%d 0 R" % (3 + i) for i in range(count)))]
+    for i in range(count):
+        left, bottom, right, top = link_rect(i)
+        objects.append(
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Annots[<</Type/Annot"
+            b"/Subtype/Link/Border[0 0 0]/Rect[%d %d %d %d]"
+            b"/A<</S/URI/URI(%s/linked-%d)>>>>]>>" % (
+                left, bottom, right, top, base.encode(), i))
+    return write_pdf(objects)
+
+
+def link_rect(page):
+    return 72, 600 - 40 * page, 272, 630 - 40 * page
+
+
+# Compares the hint targets with the link positions worked out from the page
+# geometry. Returns how many links are wholly in view, or a mismatch.
+LINK_TARGETS = """(() => {
+    const v = viewer, view = v.viewport_, plugin = v.plugin_.getBoundingClientRect();
+    const targets = [...v.shadowRoot.querySelectorAll('.vimbrowser-pdf-link-hint-target')]
+        .map(e => [e, e.getBoundingClientRect()]);
+    const near = 3 * Math.max(1, view.getZoom());
+    let seen = 0;
+    for (const [i, [left, bottom, right, top]] of %s.entries()) {
+        let [a, b, c, d] = [left / 612, 1 - top / 792, right / 612, 1 - bottom / 792];
+        for (let turn = view.getClockwiseRotations(); turn > 0; turn--)
+            [a, b, c, d] = [1 - d, a, 1 - b, c];
+        const page = view.getPageScreenRect(i);
+        const want = [plugin.x + page.x + a * page.width, plugin.y + page.y + b * page.height,
+                      plugin.x + page.x + c * page.width, plugin.y + page.y + d * page.height];
+        if (want[0] < plugin.left || want[1] < plugin.top ||
+            want[2] > plugin.right || want[3] > plugin.bottom) continue;
+        const hit = v.shadowRoot.elementFromPoint((want[0] + want[2]) / 2, (want[1] + want[3]) / 2);
+        const found = targets.find(([e, r]) => e === hit &&
+            [r.left, r.top, r.right, r.bottom].every((n, k) => Math.abs(n - want[k]) <= near));
+        if (!found) return JSON.stringify({page: i, want, targets: targets.map(t => t[1])});
+        seen++;
+    }
+    return seen;
+})()""" % json.dumps([link_rect(i) for i in range(5)])
 
 
 PDF = make_pdf()
@@ -198,7 +249,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path == "/denied.pdf" and self.server.replace_denied.is_set():
             body = b'<!doctype html><body id="replacement"><iframe src="about:blank"></iframe>'
         elif self.path == "/inline" or self.path.endswith(".pdf"):
-            body = LARGE_PDF if self.path == "/large.pdf" else PDF
+            body = {"/large.pdf": LARGE_PDF, "/links.pdf": self.server.links_pdf}.get(
+                self.path, PDF)
             mime = "application/pdf"
             if self.path == "/binary.pdf":
                 mime = "application/octet-stream"
@@ -255,7 +307,7 @@ def wait(label, fn, timeout=15):
     raise AssertionError(f"{label}: last result {value!r}")
 
 
-def exercise(release, profile, base, server, disabled=False):
+def exercise(release, profile, base, server, disabled=False, scale=1):
     downloads = profile / "downloads"
     downloads.mkdir(parents=True)
     if disabled:
@@ -274,6 +326,7 @@ def exercise(release, profile, base, server, disabled=False):
         with os.fdopen(read) as ready:
             env["DISPLAY"] = ":" + str(int(ready.readline()))
         browser = subprocess.Popen(["./vimbrowser", "--disable-gpu",
+                                    f"--force-device-scale-factor={scale}",
                                     f"--profile-dir={profile}",
                                     base + ("/disabled" if disabled else "/")],
                                    cwd=release, env=env, start_new_session=True)
@@ -308,7 +361,59 @@ def exercise(release, profile, base, server, disabled=False):
                     found.append((f["id"], info))
             return found if len(found) == count else None
 
+        def check_links():
+            name = f"at scale {scale}"
+            ipc("open", tab, base + "/links.pdf")
+            fid = wait(f"links PDF {name}", lambda: next((
+                f["id"] for f in frames() if f["url"] == VIEWER and
+                js("window.viewer?.loadProgress_ === 100 && viewer.viewport_.pageDimensions_"
+                   ".length === 5", f["id"])), None))
+            assert abs(js("devicePixelRatio", fid) - scale) < 0.01
+
+            def placed(label, change, applied="true"):
+                js(change + "; 0", fid)
+
+                def matches():
+                    if not js(applied, fid):
+                        return False
+                    seen = js(LINK_TARGETS, fid)
+                    if not isinstance(seen, (int, float)) or seen < 1:
+                        raise ValueError(seen)
+                    return True
+                wait(f"link targets {label} {name}", matches)
+
+            placed("on load", "viewer.viewport_.setZoom(0.7)",
+                   "Math.abs(viewer.viewport_.getZoom() - 0.7) < 0.01")
+            # Scrolling within the same pages moves the targets it already has.
+            js("""window.target = viewer.shadowRoot.querySelector(
+                    '.vimbrowser-pdf-link-hint-target'); 0""", fid)
+            placed("after scrolling", "viewer.viewport_.scrollBy({x: 0, y: 10})",
+                   "viewer.viewport_.position.y >= 9")
+            kept = js("window.target.isConnected", fid)
+            placed("after zooming", "viewer.viewport_.setZoom(0.6)",
+                   "Math.abs(viewer.viewport_.getZoom() - 0.6) < 0.01")
+            placed("on a later page", "viewer.viewport_.goToPage(3)",
+                   "viewer.viewport_.getMostVisiblePage() === 3")
+            # Small enough that whole pages fit in the view, whichever way up.
+            placed("in two-page view", "viewer.viewport_.setZoom(0.3);"
+                   "viewer.pluginController_.setTwoUpView(true)",
+                   "viewer.viewport_.twoUpViewEnabled()")
+            for turns in (1, 2, 3):
+                placed(f"after {turns} turns", "viewer.pluginController_.rotateClockwise()",
+                       f"viewer.viewport_.getClockwiseRotations() === {turns}")
+            assert kept, "scrolling rebuilt the link targets"
+            print("PASS scrolling keeps the link targets")
+            js("viewer.viewport_.goToPage(0); 0", fid)
+            placed("before following a link", "0",
+                   "viewer.viewport_.getMostVisiblePage() < 2")
+            js("""viewer.shadowRoot.querySelector(
+                    '.vimbrowser-pdf-link-hint-target').click(); 0""", fid)
+            wait("link target opens its link", lambda: js("location.pathname === '/linked-0'"))
+
         tab = wait("startup", lambda: json.loads(ipc("tabs"))["tabs"][0]["id"])
+        if scale != 1:
+            check_links()
+            return
         if disabled:
             wait("disabled PDF embed page", lambda: js(
                 "location.pathname === '/disabled' && document.readyState === 'complete'"))
@@ -645,6 +750,8 @@ def exercise(release, profile, base, server, disabled=False):
              lambda: large.exists() and large.stat().st_size == len(LARGE_PDF))
         assert large.read_bytes() == LARGE_PDF
 
+        check_links()
+
         # The same bytes must honor the second profile's own JavaScript rule.
         # A rendered form edit proves that the viewer still works when only
         # document scripts are blocked.
@@ -698,8 +805,10 @@ if __name__ == "__main__":
         try:
             release = build.resolve() / "Release"
             base = f"http://127.0.0.1:{server.server_port}"
+            server.links_pdf = links_pdf(base)
             exercise(release, Path(temp) / "enabled", base, server)
             exercise(release, Path(temp) / "disabled", base, server, disabled=True)
+            exercise(release, Path(temp) / "scaled", base, server, scale=2)
         finally:
             server.finish_response.set()
             server.shutdown()

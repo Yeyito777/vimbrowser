@@ -1247,16 +1247,21 @@ void PdfViewWebPlugin::HandleDisplayAnnotationsMessage(
 
 void PdfViewWebPlugin::HandleGetVimbrowserHintLinksMessage(
     const base::DictValue& message) {
+  const int first_page = message.FindInt("firstPage").value();
+  const int last_page = message.FindInt("lastPage").value();
   base::ListValue links;
-  for (const PDFiumEngine::VimbrowserHintLink& link :
-       engine_->GetVimbrowserHintLinks()) {
-    links.Append(base::DictValue()
-                     .Set("pageIndex", base::checked_cast<int>(link.page_index))
-                     .Set("linkIndex", base::checked_cast<int>(link.link_index))
-                     .Set("x", link.rect.x())
-                     .Set("y", link.rect.y())
-                     .Set("width", link.rect.width())
-                     .Set("height", link.rect.height()));
+  if (first_page >= 0 && last_page >= first_page) {
+    for (const PDFiumEngine::VimbrowserHintLink& link :
+         engine_->GetVimbrowserHintLinks(first_page, last_page)) {
+      links.Append(
+          base::DictValue()
+              .Set("pageIndex", base::checked_cast<int>(link.page_index))
+              .Set("linkIndex", base::checked_cast<int>(link.link_index))
+              .Set("x", static_cast<double>(link.rect.x()))
+              .Set("y", static_cast<double>(link.rect.y()))
+              .Set("width", static_cast<double>(link.rect.width()))
+              .Set("height", static_cast<double>(link.rect.height())));
+    }
   }
   client_->PostMessage(
       PrepareReplyMessage(message).Set("links", std::move(links)));

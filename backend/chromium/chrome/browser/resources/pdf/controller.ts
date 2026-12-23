@@ -45,6 +45,7 @@ interface ThumbnailMessageData {
   height: number;
 }
 
+/** A link's rectangle, in document coordinates at 100% zoom. */
 export interface VimbrowserHintLink {
   pageIndex: number;
   linkIndex: number;
@@ -56,6 +57,12 @@ export interface VimbrowserHintLink {
 
 export interface VimbrowserHintLinksMessageData extends MessageData {
   links: VimbrowserHintLink[];
+}
+
+interface GetVimbrowserHintLinksMessage extends MessageData {
+  type: 'getVimbrowserHintLinks';
+  firstPage: number;
+  lastPage: number;
 }
 
 interface ActivateVimbrowserHintLinkMessage extends MessageData {
@@ -300,8 +307,14 @@ export class PluginController implements ContentController {
     return this.postMessageWithReply_({type: 'getSelectedText'});
   }
 
-  getVimbrowserHintLinks(): Promise<VimbrowserHintLinksMessageData> {
-    return this.postMessageWithReply_({type: 'getVimbrowserHintLinks'});
+  getVimbrowserHintLinks(firstPage: number, lastPage: number):
+      Promise<VimbrowserHintLinksMessageData> {
+    const message: GetVimbrowserHintLinksMessage = {
+      type: 'getVimbrowserHintLinks',
+      firstPage,
+      lastPage,
+    };
+    return this.postMessageWithReply_(message);
   }
 
   activateVimbrowserHintLink(
