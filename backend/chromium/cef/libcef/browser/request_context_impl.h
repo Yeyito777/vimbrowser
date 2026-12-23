@@ -135,12 +135,12 @@ class CefRequestContextImpl : public CefRequestContext {
 
   const CefRequestContextSettings& settings() const { return config_.settings; }
 
-  // Called from CefBrowserContentsDelegate::RenderFrameCreated when a render
+  // Called from CefBrowserHostBase::RenderFrameCreated when a render
   // frame is created.
   void OnRenderFrameCreated(const content::GlobalRenderFrameHostId& global_id,
                             bool is_main_frame);
 
-  // Called from CefBrowserContentsDelegate::RenderFrameDeleted when a render
+  // Called from CefBrowserHostBase::RenderFrameDeleted when a render
   // frame is deleted.
   void OnRenderFrameDeleted(const content::GlobalRenderFrameHostId& global_id,
                             bool is_main_frame);

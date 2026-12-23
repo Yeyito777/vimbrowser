@@ -10,7 +10,7 @@
 #include "base/logging.h"
 #include "base/notimplemented.h"
 #include "cef/grit/cef_strings.h"
-#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
+#include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/context_menu_params_impl.h"
 #include "cef/libcef/browser/menu_runner.h"
 #include "cef/libcef/browser/thread_util.h"
@@ -91,7 +91,7 @@ class CefRunContextMenuCallbackImpl : public CefRunContextMenuCallback {
 
 }  // namespace
 
-CefMenuManager::CefMenuManager(AlloyBrowserHostImpl* browser,
+CefMenuManager::CefMenuManager(CefBrowserHostBase* browser,
                                std::unique_ptr<CefMenuRunner> runner)
     : content::WebContentsObserver(browser->web_contents()),
       browser_(browser),

@@ -8,12 +8,15 @@
 #include <tuple>
 
 #include "base/logging.h"
+#include "base/notimplemented.h"
 #include "base/unguessable_token.h"
 #include "cef/libcef/browser/browser_info_manager.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/hang_monitor.h"
 #include "cef/libcef/browser/image_impl.h"
+#include "cef/libcef/browser/menu_manager.h"
+#include "cef/libcef/browser/menu_runner.h"
 #include "cef/libcef/browser/navigation_entry_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/frame_util.h"
@@ -36,7 +39,6 @@
 #include "ui/base/resource/resource_scale_factor.h"
 #include "ui/gfx/image/image_skia.h"
 #include "ui/shell_dialogs/select_file_policy.h"
-
 
 namespace {
 
@@ -78,6 +80,133 @@ class WebContentsUserDataAdapter : public base::SupportsUserData::Data {
 };
 
 }  // namespace
+
+// static
+CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdentifier(int browser_id) {
+  // Verify that the context is in a valid state.
+  if (!CONTEXT_STATE_VALID()) {
+    DCHECK(false) << "context not valid";
+    return nullptr;
+  }
+
+  if (browser_id <= 0) {
+    return nullptr;
+  }
+
+  return CefBrowserHostBase::GetBrowserForBrowserId(browser_id).get();
+}
+
+void CefBrowserCreateParams::SetWindowInfo(
+    const CefWindowInfo& new_window_info) {
+  window_info = std::make_unique<CefWindowInfo>(new_window_info);
+  window_info->runtime_style = CEF_RUNTIME_STYLE_ALLOY;
+}
+
+// static
+CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::Create(
+    CefBrowserCreateParams& create_params) {
+  std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate =
+      CefBrowserPlatformDelegate::Create(create_params);
+  CHECK(platform_delegate);
+
+  // vimbrowser: browser-created popups (DevTools frontends, CDP new targets)
+  // have an opener.
+  CefRefPtr<CefBrowserHostBase> opener = create_params.opener;
+  const bool is_devtools_popup = opener && create_params.is_devtools_popup;
+
+  scoped_refptr<CefBrowserInfo> info =
+      CefBrowserInfoManager::GetInstance()->CreateBrowserInfo(!!opener);
+
+  // This call may modify |create_params|.
+  auto owned_contents =
+      CefBrowserPlatformDelegate::CreateWebContents(create_params);
+  auto* web_contents = owned_contents.get();
+
+  auto request_context_impl =
+      static_cast<CefRequestContextImpl*>(create_params.request_context.get());
+
+  CefRefPtr<CefBrowserHostBase> browser = CreateInternal(
+      create_params.settings, create_params.client, web_contents,
+      std::move(owned_contents), info, opener, is_devtools_popup,
+      request_context_impl, std::move(platform_delegate));
+  if (!browser) {
+    return nullptr;
+  }
+
+  GURL url = url_util::MakeGURL(create_params.url, /*fixup=*/true);
+
+  if (!url.is_empty()) {
+    content::OpenURLParams params(url, content::Referrer(),
+                                  WindowOpenDisposition::CURRENT_TAB,
+                                  CefFrameHostImpl::kPageTransitionExplicit,
+                                  /*is_renderer_initiated=*/false);
+    browser->LoadMainFrameURL(params);
+  }
+
+  return browser;
+}
+
+// static
+CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::CreateInternal(
+    const CefBrowserSettings& settings,
+    CefRefPtr<CefClient> client,
+    content::WebContents* web_contents,
+    std::unique_ptr<content::WebContents> owned_contents,
+    scoped_refptr<CefBrowserInfo> browser_info,
+    CefRefPtr<CefBrowserHostBase> opener,
+    bool is_devtools_popup,
+    CefRefPtr<CefRequestContextImpl> request_context,
+    std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate) {
+  CEF_REQUIRE_UIT();
+  DCHECK(web_contents);
+  DCHECK(browser_info);
+  DCHECK(request_context);
+  DCHECK(platform_delegate);
+
+  // The platform delegate holds its view weakly. Retain a newly created
+  // popup view through the handoff, including early returns.
+  CefRefPtr<CefBrowserView> popup_view;
+  // If |opener| is non-NULL it must be a popup window.
+  DCHECK(!opener.get() || browser_info->is_popup());
+
+  if (opener) {
+    if (!opener->platform_delegate_) {
+      // The opener window is being destroyed. Cancel the popup.
+      return nullptr;
+    }
+
+    // Give the opener browser's platform delegate an opportunity to modify the
+    // new browser's platform delegate.
+    popup_view = opener->platform_delegate_->CreatePopupView(
+        settings, client, platform_delegate.get(), is_devtools_popup);
+  }
+
+  platform_delegate->WebContentsCreated(web_contents,
+                                        std::move(owned_contents));
+
+  CefRefPtr<CefBrowserHostBase> browser = new CefBrowserHostBase(
+      settings, client, web_contents, browser_info, opener, request_context,
+      std::move(platform_delegate));
+  browser->InitializeBrowser();
+
+  if (!browser->CreateHostWindow()) {
+    return nullptr;
+  }
+
+  // The popup's own client attaches its view to the tab strip. Defer
+  // navigations until the client has adopted the new browser.
+  {
+    auto navigation_lock = browser_info->CreateNavigationLock();
+    browser->OnAfterCreated();
+  }
+  if (popup_view && opener->platform_delegate_) {
+    opener->platform_delegate_->PopupBrowserCreated(
+        browser->platform_delegate(), browser.get(), is_devtools_popup);
+  }
+  browser->platform_delegate_->NotifyBrowserCreated();
+
+  return browser;
+}
 
 // static
 CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::FromBrowser(
@@ -226,22 +355,43 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetLikelyFocusedBrowser() {
 CefBrowserHostBase::CefBrowserHostBase(
     const CefBrowserSettings& settings,
     CefRefPtr<CefClient> client,
-    std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate,
+    content::WebContents* web_contents,
     scoped_refptr<CefBrowserInfo> browser_info,
-    CefRefPtr<CefRequestContextImpl> request_context)
+    CefRefPtr<CefBrowserHostBase> opener,
+    CefRefPtr<CefRequestContextImpl> request_context,
+    std::unique_ptr<CefBrowserPlatformDelegate> platform_delegate)
     : settings_(settings),
       client_(client),
       platform_delegate_(std::move(platform_delegate)),
       browser_info_(browser_info),
       request_context_(request_context),
-      is_views_hosted_(platform_delegate_->IsViewsHosted()),
-      contents_delegate_(browser_info_) {
+      is_views_hosted_(platform_delegate_->IsViewsHosted()) {
   CEF_REQUIRE_UIT();
   DCHECK(!browser_info_->browser().get());
   browser_info_->SetBrowser(this);
 
-  contents_delegate_.AddObserver(this);
+  Observe(web_contents);
+
+  // The observer is registered too late for the initial frame and widget.
+  // The frame must exist before OnAfterCreated is called for a new browser.
+  browser_info_->MaybeCreateFrame(web_contents->GetPrimaryMainFrame());
+  RenderWidgetCreated(web_contents->GetRenderViewHost()->GetWidget());
+
+  if (opener) {
+    opener_id_ = opener->GetIdentifier();
+
+    if (!is_views_hosted_) {
+      // GetOpenerWindowHandle() only returns a value for non-views-hosted
+      // popup browsers.
+      opener_window_handle_ = opener->GetWindowHandle();
+    }
+  }
+
+  // Associate the platform delegate with this browser.
+  platform_delegate_->BrowserCreated(this);
 }
+
+CefBrowserHostBase::~CefBrowserHostBase() = default;
 
 void CefBrowserHostBase::InitializeBrowser() {
   CEF_REQUIRE_UIT();
@@ -293,14 +443,32 @@ void CefBrowserHostBase::DestroyWebContents(
 void CefBrowserHostBase::DestroyBrowser() {
   CEF_REQUIRE_UIT();
 
+  destruction_state_ = DESTRUCTION_STATE_COMPLETED;
+
+  // Destroy any platform constructs first.
+  if (javascript_dialog_manager_) {
+    javascript_dialog_manager_->Destroy();
+  }
+  if (menu_manager_) {
+    menu_manager_->Destroy();
+  }
+
+  // Disassociate the platform delegate from this browser. This will trigger
+  // WebContents destruction in most cases.
+  platform_delegate_->BrowserDestroyed(this);
+
+  // Delete objects created by the platform delegate that may be referenced by
+  // the WebContents.
+  file_dialog_manager_.reset();
+  javascript_dialog_manager_.reset();
+  menu_manager_.reset();
+
   // The WebContents should no longer be observed.
-  DCHECK(!contents_delegate_.web_contents());
+  DCHECK(!web_contents());
 
   media_stream_registrar_.reset();
 
   platform_delegate_.reset();
-
-  contents_delegate_.RemoveObserver(this);
 
   if (unresponsive_process_callback_) {
     hang_monitor::Detach(unresponsive_process_callback_);
@@ -309,6 +477,161 @@ void CefBrowserHostBase::DestroyBrowser() {
 
   CefBrowserInfoManager::GetInstance()->RemoveBrowserInfo(browser_info_);
   browser_info_->BrowserDestroyed();
+}
+
+void CefBrowserHostBase::CloseBrowser(bool force_close) {
+  if (CEF_CURRENTLY_ON_UIT()) {
+    // Exit early if a close attempt is already pending and this method is
+    // called again from somewhere other than WindowDestroyed().
+    if (destruction_state_ >= DESTRUCTION_STATE_PENDING &&
+        !window_destroyed_) {
+      if (force_close && destruction_state_ == DESTRUCTION_STATE_PENDING) {
+        // Upgrade the destruction state.
+        destruction_state_ = DESTRUCTION_STATE_ACCEPTED;
+      }
+      return;
+    }
+
+    if (destruction_state_ < DESTRUCTION_STATE_ACCEPTED) {
+      destruction_state_ = (force_close ? DESTRUCTION_STATE_ACCEPTED
+                                        : DESTRUCTION_STATE_PENDING);
+    }
+
+    content::WebContents* contents = web_contents();
+    if (contents && contents->NeedToFireBeforeUnloadOrUnloadEvents()) {
+      // Will result in a call to BeforeUnloadFired() and, if the close isn't
+      // canceled, CloseContents().
+      contents->DispatchBeforeUnload(false /* auto_cancel */);
+    } else {
+      CloseContents(contents);
+    }
+  } else {
+    CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::CloseBrowser,
+                                          this, force_close));
+  }
+}
+
+bool CefBrowserHostBase::TryCloseBrowser() {
+  if (!CEF_CURRENTLY_ON_UIT()) {
+    DCHECK(false) << "called on invalid thread";
+    return false;
+  }
+
+  // Protect against multiple requests to close while the close is pending.
+  if (destruction_state_ <= DESTRUCTION_STATE_PENDING) {
+    if (destruction_state_ == DESTRUCTION_STATE_NONE) {
+      // Request that the browser close.
+      CloseBrowser(false);
+    }
+
+    // Cancel the close.
+    return false;
+  }
+
+  // Allow the close.
+  return true;
+}
+
+CefWindowHandle CefBrowserHostBase::GetWindowHandle() {
+  if (is_views_hosted_ && CEF_CURRENTLY_ON_UIT()) {
+    // Always return the most up-to-date window handle for a views-hosted
+    // browser since it may change if the view is re-parented.
+    if (platform_delegate_) {
+      return platform_delegate_->GetHostWindowHandle();
+    }
+  }
+  return host_window_handle_;
+}
+
+CefWindowHandle CefBrowserHostBase::GetOpenerWindowHandle() {
+  return opener_window_handle_;
+}
+
+bool CefBrowserHostBase::CanExecuteChromeCommand(int command_id) {
+  return false;
+}
+
+void CefBrowserHostBase::ExecuteChromeCommand(
+    int command_id,
+    cef_window_open_disposition_t disposition) {
+  NOTIMPLEMENTED();
+}
+
+void CefBrowserHostBase::WasResized() {
+  if (!CEF_CURRENTLY_ON_UIT()) {
+    CEF_POST_TASK(CEF_UIT,
+                  base::BindOnce(&CefBrowserHostBase::WasResized, this));
+    return;
+  }
+
+  if (platform_delegate_) {
+    platform_delegate_->WasResized();
+  }
+}
+
+void CefBrowserHostBase::SendCaptureLostEvent() {
+  if (!CEF_CURRENTLY_ON_UIT()) {
+    CEF_POST_TASK(
+        CEF_UIT,
+        base::BindOnce(&CefBrowserHostBase::SendCaptureLostEvent, this));
+    return;
+  }
+
+  if (platform_delegate_) {
+    platform_delegate_->SendCaptureLostEvent();
+  }
+}
+
+void CefBrowserHostBase::WindowDestroyed() {
+  CEF_REQUIRE_UIT();
+  DCHECK(!window_destroyed_);
+  window_destroyed_ = true;
+
+  // Destroy objects that may reference the window.
+  menu_manager_.reset(nullptr);
+
+  CloseBrowser(true);
+}
+
+bool CefBrowserHostBase::WillBeDestroyed() const {
+  CEF_REQUIRE_UIT();
+  return destruction_state_ >= DESTRUCTION_STATE_ACCEPTED;
+}
+
+void CefBrowserHostBase::CancelContextMenu() {
+  CEF_REQUIRE_UIT();
+  if (menu_manager_) {
+    menu_manager_->CancelContextMenu();
+  }
+}
+
+bool CefBrowserHostBase::ShowContextMenu(
+    const content::ContextMenuParams& params) {
+  CEF_REQUIRE_UIT();
+  if (!menu_manager_.get() && platform_delegate_) {
+    menu_manager_ = std::make_unique<CefMenuManager>(
+        this, platform_delegate_->CreateMenuRunner());
+  }
+  return menu_manager_->CreateContextMenu(params);
+}
+
+bool CefBrowserHostBase::CreateHostWindow() {
+  // |host_window_handle_| will not change after initial host creation for
+  // non-views-hosted browsers.
+  const bool success = platform_delegate_->CreateHostWindow();
+  if (success && !is_views_hosted_) {
+    host_window_handle_ = platform_delegate_->GetHostWindowHandle();
+  }
+  return success;
+}
+
+gfx::Point CefBrowserHostBase::GetScreenPoint(const gfx::Point& view,
+                                                bool want_dip_coords) const {
+  CEF_REQUIRE_UIT();
+  if (platform_delegate_) {
+    return platform_delegate_->GetScreenPoint(view, want_dip_coords);
+  }
+  return gfx::Point();
 }
 
 CefRefPtr<CefBrowser> CefBrowserHostBase::GetBrowser() {
@@ -910,7 +1233,7 @@ bool CefBrowserHostBase::IsRenderProcessUnresponsive() {
 }
 
 cef_runtime_style_t CefBrowserHostBase::GetRuntimeStyle() {
-  return IsAlloyStyle() ? CEF_RUNTIME_STYLE_ALLOY : CEF_RUNTIME_STYLE_CHROME;
+  return CEF_RUNTIME_STYLE_ALLOY;
 }
 
 void CefBrowserHostBase::SetAxViewportCollapse(bool enabled) {
@@ -1205,33 +1528,6 @@ void CefBrowserHostBase::SetAccessibilityState(
   }
 }
 
-void CefBrowserHostBase::OnStateChanged(CefBrowserContentsState state_changed) {
-  // Make sure that CefBrowser state is consistent before the associated
-  // CefClient callback is executed.
-  base::AutoLock lock_scope(state_lock_);
-  if ((state_changed & CefBrowserContentsState::kNavigation) ==
-      CefBrowserContentsState::kNavigation) {
-    is_loading_ = contents_delegate_.is_loading();
-    can_go_back_ = contents_delegate_.can_go_back();
-    can_go_forward_ = contents_delegate_.can_go_forward();
-  }
-  if ((state_changed & CefBrowserContentsState::kDocument) ==
-      CefBrowserContentsState::kDocument) {
-    has_document_ = contents_delegate_.has_document();
-  }
-  if ((state_changed & CefBrowserContentsState::kFullscreen) ==
-      CefBrowserContentsState::kFullscreen) {
-    is_fullscreen_ = contents_delegate_.is_fullscreen();
-  }
-  if ((state_changed & CefBrowserContentsState::kFocusedFrame) ==
-      CefBrowserContentsState::kFocusedFrame) {
-    focused_frame_ = contents_delegate_.focused_frame();
-  }
-}
-
-void CefBrowserHostBase::OnWebContentsDestroyed(
-    content::WebContents* web_contents) {}
-
 CefRefPtr<CefFrame> CefBrowserHostBase::GetFrameForHost(
     const content::RenderFrameHost* host) {
   CEF_REQUIRE_UIT();
@@ -1282,6 +1578,33 @@ void CefBrowserHostBase::LoadMainFrameURL(
 
   if (Navigate(params)) {
     OnSetFocus(FOCUS_SOURCE_NAVIGATION);
+  }
+}
+
+void CefBrowserHostBase::OnSetFocus(cef_focus_source_t source) {
+  if (!CEF_CURRENTLY_ON_UIT()) {
+    CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::OnSetFocus,
+                                          this, source));
+    return;
+  }
+
+  // SetFocus() might be called while inside the OnSetFocus() callback. If so,
+  // don't re-enter the callback.
+  if (is_in_onsetfocus_) {
+    return;
+  }
+
+  if (auto handler = client_ ? client_->GetFocusHandler() : nullptr) {
+    is_in_onsetfocus_ = true;
+    const bool handled = handler->OnSetFocus(this, source);
+    is_in_onsetfocus_ = false;
+    if (handled) {
+      return;
+    }
+  }
+
+  if (platform_delegate_) {
+    platform_delegate_->SetFocus(true);
   }
 }
 
@@ -1374,34 +1697,6 @@ CefBrowserHostBase::GetJavaScriptDialogManager() {
   return javascript_dialog_manager_.get();
 }
 
-bool CefBrowserHostBase::HandleFindReply(int request_id,
-                                         int number_of_matches,
-                                         const gfx::Rect& selection_rect,
-                                         int active_match_ordinal,
-                                         bool final_update) {
-  auto web_contents = GetWebContents();
-  if (!web_contents) {
-    return false;
-  }
-
-  auto find_in_page =
-      find_in_page::FindTabHelper::FromWebContents(web_contents);
-
-  find_in_page->HandleFindReply(request_id, number_of_matches, selection_rect,
-                                active_match_ordinal, final_update);
-  if (!(find_in_page->find_result() == last_search_result_)) {
-    last_search_result_ = find_in_page->find_result();
-    return true;
-  }
-  return false;
-}
-
-bool CefBrowserHostBase::MaybeAllowNavigation(
-    content::RenderFrameHost* opener,
-    const content::OpenURLParams& params) {
-  return true;
-}
-
 void CefBrowserHostBase::OnAfterCreated() {
   CEF_REQUIRE_UIT();
   if (client_) {
@@ -1446,7 +1741,7 @@ SkColor CefBrowserHostBase::GetBackgroundColor() const {
 
 content::WebContents* CefBrowserHostBase::GetWebContents() const {
   CEF_REQUIRE_UIT();
-  return contents_delegate_.web_contents();
+  return web_contents();
 }
 
 content::BrowserContext* CefBrowserHostBase::GetBrowserContext() const {
@@ -1531,7 +1826,7 @@ bool CefBrowserHostBase::IsVisible() const {
 
 bool CefBrowserHostBase::EnsureDevToolsProtocolManager() {
   CEF_REQUIRE_UIT();
-  if (!contents_delegate_.web_contents()) {
+  if (!web_contents()) {
     return false;
   }
 
@@ -1561,7 +1856,7 @@ void CefBrowserHostBase::InitializeDevToolsRegistrationOnUIThread(
 
 bool CefBrowserHostBase::EnsureFileDialogManager() {
   CEF_REQUIRE_UIT();
-  if (!contents_delegate_.web_contents()) {
+  if (!web_contents()) {
     return false;
   }
 

@@ -15,7 +15,6 @@
 #include "base/no_destructor.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/values.h"
-#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/browser_info.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
@@ -176,7 +175,7 @@ CefDevToolsFrontend* CefDevToolsFrontend::Show(
     base::OnceClosure destroyed_callback) {
   CEF_REQUIRE_UIT();
   content::WebContents* inspected_contents = inspected_browser->GetWebContents();
-  if (!inspected_contents || !inspected_browser->IsAlloyStyle()) {
+  if (!inspected_contents) {
     return nullptr;
   }
 
@@ -196,8 +195,8 @@ CefDevToolsFrontend* CefDevToolsFrontend::Show(
   create_params.settings = new_settings;
   create_params.request_context = inspected_browser->GetRequestContext();
 
-  CefRefPtr<AlloyBrowserHostImpl> frontend_browser =
-      AlloyBrowserHostImpl::Create(create_params);
+  CefRefPtr<CefBrowserHostBase> frontend_browser =
+      CefBrowserHostBase::Create(create_params);
   if (!frontend_browser || !frontend_browser->GetWebContents()) {
     return nullptr;
   }
@@ -217,7 +216,7 @@ CefDevToolsFrontend* CefDevToolsFrontend::Show(
 }
 
 CefDevToolsFrontend::CefDevToolsFrontend(
-    AlloyBrowserHostImpl* frontend_browser,
+    CefBrowserHostBase* frontend_browser,
     content::WebContents* inspected_contents,
     const CefPoint& inspect_element_at,
     base::OnceClosure destroyed_callback)
@@ -277,7 +276,7 @@ void CefDevToolsFrontend::Focus() {
 
 void CefDevToolsFrontend::Close() {
   CEF_POST_TASK(CEF_UIT,
-                base::BindOnce(&AlloyBrowserHostImpl::CloseBrowser,
+                base::BindOnce(&CefBrowserHostBase::CloseBrowser,
                                frontend_browser_, /*force_close=*/true));
 }
 

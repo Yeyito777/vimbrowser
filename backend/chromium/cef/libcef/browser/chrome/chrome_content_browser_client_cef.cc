@@ -11,7 +11,6 @@
 #include "base/path_service.h"
 #include "cef/include/wrapper/cef_library_loader.h"
 #include "cef/libcef/browser/browser_host_base.h"
-#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/certificate_query.h"
 #include "cef/libcef/browser/chrome/cef_vimbrowser_host.h"
 #include "cef/libcef/browser/context.h"
@@ -345,7 +344,7 @@ bool ChromeContentBrowserClientCef::CanCreateWindow(
     return false;
   }
 
-  return AlloyBrowserHostImpl::PreparePopup(
+  return CefBrowserHostBase::PreparePopup(
       opener, target_url, referrer, frame_name, disposition, features,
       user_gesture, no_javascript_access, on_created);
 }

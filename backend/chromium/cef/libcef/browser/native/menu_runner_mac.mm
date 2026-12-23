@@ -2,11 +2,11 @@
 // reserved. Use of this source code is governed by a BSD-style license that can
 // be found in the LICENSE file.
 
+#include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/native/menu_runner_mac.h"
 
 #import "base/mac/scoped_sending_event.h"
 #include "base/task/current_thread.h"
-#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "ui/gfx/geometry/point.h"
 #import "ui/menus/cocoa/menu_controller.h"
 
@@ -15,7 +15,7 @@ CefMenuRunnerMac::CefMenuRunnerMac() {}
 CefMenuRunnerMac::~CefMenuRunnerMac() {}
 
 bool CefMenuRunnerMac::RunContextMenu(
-    AlloyBrowserHostImpl* browser,
+    CefBrowserHostBase* browser,
     CefMenuModelImpl* model,
     const content::ContextMenuParams& params) {
   // Create a menu controller based on the model.

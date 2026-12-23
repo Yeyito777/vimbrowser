@@ -15,7 +15,7 @@
 #include "cef/include/cef_client.h"
 #include "content/public/browser/web_contents_observer.h"
 
-class AlloyBrowserHostImpl;
+class CefBrowserHostBase;
 class CefBrowserHostBase;
 class DevToolsEyeDropper;
 class DevToolsUIBindings;
@@ -70,7 +70,7 @@ class CefDevToolsFrontend : public content::WebContentsObserver {
   void ShowCertificateViewer(const std::string& cert_chain);
 
  private:
-  CefDevToolsFrontend(AlloyBrowserHostImpl* frontend_browser,
+  CefDevToolsFrontend(CefBrowserHostBase* frontend_browser,
                       content::WebContents* inspected_contents,
                       const CefPoint& inspect_element_at,
                       base::OnceClosure destroyed_callback);
@@ -85,7 +85,7 @@ class CefDevToolsFrontend : public content::WebContentsObserver {
       content::NavigationHandle* navigation_handle) override;
   void WebContentsDestroyed() override;
 
-  CefRefPtr<AlloyBrowserHostImpl> frontend_browser_;
+  CefRefPtr<CefBrowserHostBase> frontend_browser_;
   base::WeakPtr<content::WebContents> inspected_contents_;
   scoped_refptr<content::DevToolsAgentHost> agent_host_;
   raw_ptr<DevToolsUIBindings> bindings_ = nullptr;

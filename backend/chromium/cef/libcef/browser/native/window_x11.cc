@@ -10,7 +10,6 @@
 #include "ui/base/x/x11_util.h"
 // clang-format on
 
-#include "cef/libcef/browser/alloy/alloy_browser_host_impl.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "net/base/network_interfaces.h"
@@ -431,7 +430,7 @@ void CefWindowX11::ProcessXEvent(const x11::Event& event) {
           if (browser_) {
             // Force the browser to be destroyed and release the reference
             // added in PlatformCreateWindow().
-            AlloyBrowserHostImpl::FromBaseChecked(browser_)->WindowDestroyed();
+            browser_->WindowDestroyed();
           }
 
           delete this;
