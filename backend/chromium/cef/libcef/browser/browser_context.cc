@@ -19,7 +19,6 @@
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/cef_switches.h"
-#include "cef/libcef/common/frame_util.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/prefs/session_startup_pref.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
@@ -99,8 +98,9 @@ struct CefBrowserContext::Pending {
   base::WeakPtrFactory<Pending> weak_factory{this};
 };
 
-CefBrowserContext::CefBrowserContext(const CefRequestContextSettings& settings)
-    : settings_(settings),
+CefBrowserContext::CefBrowserContext(CefRequestContextImpl* request_context)
+    : request_contexts_{request_context},
+      settings_(request_context->settings()),
       cache_path_(CefString(&settings_.cache_path)),
       iothread_state_(base::MakeRefCounted<CefIOThreadState>()),
       cookieable_schemes_(MakeSupportedSchemes(settings_)),
@@ -114,20 +114,22 @@ CefBrowserContext::CefBrowserContext(const CefRequestContextSettings& settings)
 
 CefBrowserContext::~CefBrowserContext() {
   CEF_REQUIRE_UIT();
-  DCHECK_EQ(request_count_, 0u);
+  DCHECK(request_contexts_.empty());
   DCHECK(!profile_);
 }
 
-void CefBrowserContext::AddCefRequestContext() {
+void CefBrowserContext::AddCefRequestContext(
+    CefRequestContextImpl* request_context) {
   CEF_REQUIRE_UIT();
-  CHECK_GT(request_count_, 0u);
-  ++request_count_;
+  CHECK(!request_contexts_.empty());
+  request_contexts_.push_back(request_context);
 }
 
-void CefBrowserContext::RemoveCefRequestContext() {
+void CefBrowserContext::RemoveCefRequestContext(
+    CefRequestContextImpl* request_context) {
   CEF_REQUIRE_UIT();
-  CHECK_GT(request_count_, 0u);
-  if (--request_count_ != 0) {
+  CHECK_EQ(std::erase(request_contexts_, request_context), 1u);
+  if (!request_contexts_.empty()) {
     return;
   }
 
@@ -285,32 +287,14 @@ CefBrowserContext* CefBrowserContext::FromProfile(const Profile* profile) {
   return FromBrowserContext(profile);
 }
 
-void CefBrowserContext::OnRenderFrameCreated(
-    CefRequestContextImpl* request_context,
-    const content::GlobalRenderFrameHostId& global_id,
-    bool is_main_frame) {
+CefRefPtr<CefRequestContextHandler> CefBrowserContext::GetHandler() const {
   CEF_REQUIRE_UIT();
-  DCHECK(frame_util::IsValidGlobalId(global_id));
-
-  CefRefPtr<CefRequestContextHandler> handler = request_context->GetHandler();
-  if (handler) {
-    CEF_POST_TASK(CEF_IOT, base::BindOnce(&CefIOThreadState::AddHandler,
-                                          iothread_state_, global_id, handler));
+  for (const auto& request_context : request_contexts_) {
+    if (auto handler = request_context->GetHandler()) {
+      return handler;
+    }
   }
-}
-
-void CefBrowserContext::OnRenderFrameDeleted(
-    CefRequestContextImpl* request_context,
-    const content::GlobalRenderFrameHostId& global_id,
-    bool is_main_frame) {
-  CEF_REQUIRE_UIT();
-  DCHECK(frame_util::IsValidGlobalId(global_id));
-
-  CefRefPtr<CefRequestContextHandler> handler = request_context->GetHandler();
-  if (handler) {
-    CEF_POST_TASK(CEF_IOT, base::BindOnce(&CefIOThreadState::RemoveHandler,
-                                          iothread_state_, global_id));
-  }
+  return nullptr;
 }
 
 void CefBrowserContext::RegisterSchemeHandlerFactory(

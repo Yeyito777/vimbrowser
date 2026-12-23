@@ -11,33 +11,12 @@
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/net/scheme_registration.h"
 #include "content/public/browser/browser_thread.h"
-#include "content/public/browser/global_routing_id.h"
 #include "url/gurl.h"
 
 CefIOThreadState::CefIOThreadState() = default;
 
 CefIOThreadState::~CefIOThreadState() {
   CEF_REQUIRE_IOT();
-}
-
-void CefIOThreadState::AddHandler(
-    const content::GlobalRenderFrameHostId& global_id,
-    CefRefPtr<CefRequestContextHandler> handler) {
-  CEF_REQUIRE_IOT();
-  handler_map_.AddHandler(global_id, handler);
-}
-
-void CefIOThreadState::RemoveHandler(
-    const content::GlobalRenderFrameHostId& global_id) {
-  CEF_REQUIRE_IOT();
-  handler_map_.RemoveHandler(global_id);
-}
-
-CefRefPtr<CefRequestContextHandler> CefIOThreadState::GetHandler(
-    const content::GlobalRenderFrameHostId& global_id,
-    bool require_frame_match) const {
-  CEF_REQUIRE_IOT();
-  return handler_map_.GetHandler(global_id, require_frame_match);
 }
 
 void CefIOThreadState::RegisterSchemeHandlerFactory(

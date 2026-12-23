@@ -79,7 +79,6 @@
 
 namespace content {
 class BrowserContext;
-struct GlobalRenderFrameHostId;
 }  // namespace content
 
 class CefRequestContextImpl;
@@ -109,15 +108,9 @@ class CefBrowserContext final : public ProfileObserver {
   bool IsInitialized() const;
   void StoreOrTriggerInitCallback(base::OnceClosure callback);
 
-  // Called from CefRequestContextImpl::OnRenderFrameCreated.
-  void OnRenderFrameCreated(CefRequestContextImpl* request_context,
-                            const content::GlobalRenderFrameHostId& global_id,
-                            bool is_main_frame);
-
-  // Called from CefRequestContextImpl::OnRenderFrameDeleted.
-  void OnRenderFrameDeleted(CefRequestContextImpl* request_context,
-                            const content::GlobalRenderFrameHostId& global_id,
-                            bool is_main_frame);
+  // Returns the first handler among the request contexts sharing this profile,
+  // for requests that no browser made (e.g. from service workers).
+  CefRefPtr<CefRequestContextHandler> GetHandler() const;
 
   // Called from CefRequestContextImpl methods of the same name.
   void RegisterSchemeHandlerFactory(const CefString& scheme_name,
@@ -154,10 +147,10 @@ class CefBrowserContext final : public ProfileObserver {
   // The constructing request owns the first reference. Only request contexts
   // own this object, on the UI thread. Unregister synchronously at last release
   // so another request can open the same path before DeleteSoon runs.
-  explicit CefBrowserContext(const CefRequestContextSettings& settings);
+  explicit CefBrowserContext(CefRequestContextImpl* request_context);
   ~CefBrowserContext() override;
-  void AddCefRequestContext();
-  void RemoveCefRequestContext();
+  void AddCefRequestContext(CefRequestContextImpl* request_context);
+  void RemoveCefRequestContext(CefRequestContextImpl* request_context);
 
   struct Pending;
   void Open(Profile* primary);
@@ -166,7 +159,7 @@ class CefBrowserContext final : public ProfileObserver {
   void OnProfileWillBeDestroyed(Profile* profile) override;
 
   bool ready_ = false;
-  size_t request_count_ = 1;
+  std::vector<raw_ptr<CefRequestContextImpl>> request_contexts_;
   raw_ptr<Profile> profile_ = nullptr;
   std::unique_ptr<ScopedProfileKeepAlive> profile_keep_alive_;
   base::WeakPtr<Pending> pending_;

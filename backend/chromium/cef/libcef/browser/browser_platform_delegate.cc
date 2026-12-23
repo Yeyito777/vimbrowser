@@ -408,8 +408,8 @@ gfx::Point CefBrowserPlatformDelegate::GetDialogPosition(
   if (browser_view_ && GetWindowWidget()) {
     // Offset relative to the top-level content view.
     origin = browser_view_->root_view()->GetBoundsInScreen().origin();
-    view_util::ConvertPointFromScreen(GetWindowWidget()->GetRootView(), &origin,
-                                      /*input_pixel_coords=*/false);
+    view_util::ConvertPointFromScreen(GetWindowWidget()->GetRootView(),
+                                      &origin);
   }
   return gfx::Point(origin.x() + (max_size.width() - size.width()) / 2,
                     origin.y() + (max_size.height() - size.height()) / 2);

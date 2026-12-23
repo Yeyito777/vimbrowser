@@ -17,7 +17,6 @@
 #endif
 #endif
 
-#include "cef/libcef/browser/geometry_util.h"
 #include "cef/libcef/browser/image_impl.h"
 #include "cef/libcef/browser/views/widget.h"
 #include "cef/libcef/browser/views/window_impl.h"
@@ -61,7 +60,7 @@ class ClientViewEx : public views::ClientView {
   ClientViewEx& operator=(const ClientViewEx&) = delete;
 
   views::CloseRequestResult OnWindowCloseRequested() override {
-    return view_->window_delegate()->CanWidgetClose()
+    return view_->window_impl()->CanWidgetClose()
                ? views::CloseRequestResult::kCanClose
                : views::CloseRequestResult::kCannotClose;
   }
@@ -98,9 +97,8 @@ class NativeFrameViewEx : public views::NativeFrameView {
     }
 
     if (!view_->IsFrameless()) {
-      if (auto titlebar_height = view_->GetTitlebarHeight(/*required=*/true)) {
-        window_bounds.Inset(gfx::Insets::TLBR(-(*titlebar_height), 0, 0, 0));
-      }
+      window_bounds.Inset(
+          gfx::Insets::TLBR(-view_->GetTitlebarHeight(), 0, 0, 0));
     }
 
     return window_bounds;
@@ -447,21 +445,19 @@ class CefWindowWidgetDelegate : public views::WidgetDelegate {
 };
 
 CefWindowView::CefWindowView(CefWindowDelegate* cef_delegate,
-                             Delegate* window_delegate)
-    : ParentClass(cef_delegate),
-      window_delegate_(window_delegate) {
-  DCHECK(window_delegate_);
+                             CefWindowImpl* window_impl)
+    : ParentClass(cef_delegate), window_impl_(window_impl) {
+  DCHECK(window_impl_);
 }
 
 CefWindowView::~CefWindowView() = default;
 
-void CefWindowView::CreateWidget(gfx::AcceleratedWidget parent_widget) {
+void CefWindowView::CreateWidget() {
   DCHECK(!GetWidget());
 
   // |widget| is owned by the CefWindowWidgetDelegate and will be destroyed in
   // response to a native destruction message.
-  CefWidget* cef_widget = CefWidget::Create(this);
-  views::Widget* widget = cef_widget->GetWidget();
+  auto* widget = new CefWidget(this);
 
   views::Widget::InitParams params(
       views::Widget::InitParams::CLIENT_OWNS_WIDGET);
@@ -472,25 +468,7 @@ void CefWindowView::CreateWidget(gfx::AcceleratedWidget parent_widget) {
   bool can_activate = true;
   bool can_resize = true;
 
-  const bool has_native_parent = parent_widget != gfx::kNullAcceleratedWidget;
-  if (has_native_parent) {
-    params.parent_widget = parent_widget;
-
-    // Remove the window frame.
-    is_frameless_ = true;
-
-    // See CalculateWindowStylesFromInitParams in
-    // ui/views/widget/widget_hwnd_utils.cc for the conversion of |params| to
-    // Windows style flags.
-    // - Set the WS_CHILD flag.
-    params.child = true;
-    // - Set the WS_VISIBLE flag.
-    params.type = views::Widget::InitParams::TYPE_CONTROL;
-    // - Don't set the WS_EX_COMPOSITED flag.
-    params.opacity = views::Widget::InitParams::WindowOpacity::kOpaque;
-  } else {
-    params.type = views::Widget::InitParams::TYPE_WINDOW;
-  }
+  params.type = views::Widget::InitParams::TYPE_WINDOW;
 
   if (cef_delegate()) {
     CefRefPtr<CefWindow> cef_window = GetCefWindow();
@@ -508,83 +486,79 @@ void CefWindowView::CreateWidget(gfx::AcceleratedWidget parent_widget) {
     }
 #endif
 
-    if (has_native_parent) {
-      DCHECK(!params.bounds.IsEmpty());
-    } else {
-      is_frameless_ = cef_delegate()->IsFrameless(cef_window);
+    is_frameless_ = cef_delegate()->IsFrameless(cef_window);
 
-      params.native_widget =
-          view_util::CreateNativeWidget(widget, cef_window, cef_delegate());
+    params.native_widget =
+        view_util::CreateNativeWidget(widget, cef_window, cef_delegate());
 
-      can_resize = cef_delegate()->CanResize(cef_window);
+    can_resize = cef_delegate()->CanResize(cef_window);
 
-      const auto show_state = cef_delegate()->GetInitialShowState(cef_window);
-      switch (show_state) {
-        case CEF_SHOW_STATE_NORMAL:
-          params.show_state = ui::mojom::WindowShowState::kNormal;
-          break;
-        case CEF_SHOW_STATE_MINIMIZED:
-          params.show_state = ui::mojom::WindowShowState::kMinimized;
-          break;
-        case CEF_SHOW_STATE_MAXIMIZED:
-          params.show_state = ui::mojom::WindowShowState::kMaximized;
-          break;
-        case CEF_SHOW_STATE_FULLSCREEN:
-          params.show_state = ui::mojom::WindowShowState::kFullscreen;
-          break;
-        case CEF_SHOW_STATE_HIDDEN:
+    const auto show_state = cef_delegate()->GetInitialShowState(cef_window);
+    switch (show_state) {
+      case CEF_SHOW_STATE_NORMAL:
+        params.show_state = ui::mojom::WindowShowState::kNormal;
+        break;
+      case CEF_SHOW_STATE_MINIMIZED:
+        params.show_state = ui::mojom::WindowShowState::kMinimized;
+        break;
+      case CEF_SHOW_STATE_MAXIMIZED:
+        params.show_state = ui::mojom::WindowShowState::kMaximized;
+        break;
+      case CEF_SHOW_STATE_FULLSCREEN:
+        params.show_state = ui::mojom::WindowShowState::kFullscreen;
+        break;
+      case CEF_SHOW_STATE_HIDDEN:
 #if BUILDFLAG(IS_MAC)
-          params.show_state = ui::mojom::WindowShowState::kHidden;
+        params.show_state = ui::mojom::WindowShowState::kHidden;
 #else
-          params.show_state = ui::mojom::WindowShowState::kMinimized;
+        params.show_state = ui::mojom::WindowShowState::kMinimized;
 #endif
-          break;
-        case CEF_SHOW_STATE_NUM_VALUES:
-          DCHECK(false);
-          break;
-      }
+        break;
+      case CEF_SHOW_STATE_NUM_VALUES:
+        DCHECK(false);
+        break;
+    }
 
-      bool is_menu = false;
-      bool can_activate_menu = true;
-      CefRefPtr<CefWindow> parent_window = cef_delegate()->GetParentWindow(
-          cef_window, &is_menu, &can_activate_menu);
-      if (parent_window && !parent_window->IsSame(cef_window)) {
-        CefWindowImpl* parent_window_impl =
-            static_cast<CefWindowImpl*>(parent_window.get());
-        params.parent = view_util::GetNativeView(parent_window_impl->widget());
+    bool is_menu = false;
+    bool can_activate_menu = true;
+    CefRefPtr<CefWindow> parent_window = cef_delegate()->GetParentWindow(
+        cef_window, &is_menu, &can_activate_menu);
+    if (parent_window && !parent_window->IsSame(cef_window)) {
+      CefWindowImpl* parent_window_impl =
+          static_cast<CefWindowImpl*>(parent_window.get());
+      params.parent = view_util::GetNativeView(parent_window_impl->widget());
 
-        // Aura uses the same types for NativeView and NativeWindow, which can
-        // be confusing. Verify that we set |params.parent| correctly (to the
-        // expected internal::NativeWidgetPrivate) for Widget::Init usage.
-        DCHECK(views::Widget::GetWidgetForNativeView(params.parent));
+      // Aura uses the same types for NativeView and NativeWindow, which can
+      // be confusing. Verify that we set |params.parent| correctly (to the
+      // expected internal::NativeWidgetPrivate) for Widget::Init usage.
+      DCHECK(views::Widget::GetWidgetForNativeView(params.parent));
 
-        if (is_menu) {
-          // Don't clip the window to parent bounds.
-          params.type = views::Widget::InitParams::TYPE_MENU;
+      if (is_menu) {
+        // Don't clip the window to parent bounds.
+        params.type = views::Widget::InitParams::TYPE_MENU;
 
-          // Don't set "always on top" for the window.
-          params.z_order = ui::ZOrderLevel::kNormal;
+        // Don't set "always on top" for the window.
+        params.z_order = ui::ZOrderLevel::kNormal;
 
-          can_activate = can_activate_menu;
-        } else {
-          // Create a top-level window that is moveable and can exceed the
-          // bounds of the parent window. By not setting |params.child| here we
-          // cause OnBeforeWidgetInit to create a views::DesktopNativeWidgetAura
-          // instead of a views::NativeWidgetAura. We need to use this desktop
-          // variant with browser windows to get proper focus and shutdown
-          // behavior.
+        can_activate = can_activate_menu;
+      } else {
+        // Create a top-level window that is moveable and can exceed the
+        // bounds of the parent window. By not setting |params.child| here we
+        // cause OnBeforeWidgetInit to create a views::DesktopNativeWidgetAura
+        // instead of a views::NativeWidgetAura. We need to use this desktop
+        // variant with browser windows to get proper focus and shutdown
+        // behavior.
 
 #if !BUILDFLAG(IS_LINUX)
-          // SetModalType doesn't work on Linux (no implementation in
-          // DesktopWindowTreeHostLinux::InitModalType). See the X11-specific
-          // implementation below that may work with some window managers.
-          if (cef_delegate()->IsWindowModalDialog(cef_window)) {
-            params.delegate->SetModalType(ui::mojom::ModalType::kWindow);
-          }
+        // SetModalType doesn't work on Linux (no implementation in
+        // DesktopWindowTreeHostLinux::InitModalType). See the X11-specific
+        // implementation below that may work with some window managers.
+        if (cef_delegate()->IsWindowModalDialog(cef_window)) {
+          params.delegate->SetModalType(ui::mojom::ModalType::kWindow);
+        }
 #endif
 
-          host_widget = parent_window_impl->widget();
-        }
+        host_widget = parent_window_impl->widget();
       }
     }
   }
@@ -619,7 +593,7 @@ void CefWindowView::CreateWidget(gfx::AcceleratedWidget parent_widget) {
     DCHECK(widget->widget_delegate()->CanActivate());
   }
 
-  cef_widget->Initialized();
+  widget->Initialized();
 
 #if BUILDFLAG(IS_LINUX)
 #if BUILDFLAG(SUPPORTS_OZONE_X11)
@@ -675,9 +649,7 @@ void CefWindowView::CreateWidget(gfx::AcceleratedWidget parent_widget) {
 }
 
 CefRefPtr<CefWindow> CefWindowView::GetCefWindow() const {
-  CefRefPtr<CefWindow> window = GetCefPanel()->AsWindow();
-  DCHECK(window);
-  return window;
+  return window_impl_.get();
 }
 
 void CefWindowView::DeleteDelegate() {
@@ -688,7 +660,7 @@ void CefWindowView::DeleteDelegate() {
   // resolve correctly.
   RemoveAllChildViews();
 
-  window_delegate_->OnWindowViewDeleted();
+  window_impl_->OnWindowViewDeleted();
 }
 
 bool CefWindowView::CanMinimize() const {
@@ -728,18 +700,13 @@ void CefWindowView::WindowClosing() {
 #endif
 #endif
 
-  window_delegate_->OnWindowClosing();
-}
-
-views::View* CefWindowView::GetContentsView() {
-  // |this| will be the "Contents View" hosted by the Widget via ClientView and
-  // RootView.
-  return this;
+  window_impl_->OnWindowClosing();
 }
 
 views::ClientView* CefWindowView::CreateClientView(views::Widget* widget) {
-  return new ClientViewEx(widget, GetContentsView(),
-                          weak_ptr_factory_.GetWeakPtr());
+  // |this| will be the "Contents View" hosted by the Widget via ClientView and
+  // RootView.
+  return new ClientViewEx(widget, this, weak_ptr_factory_.GetWeakPtr());
 }
 
 std::unique_ptr<views::FrameView> CefWindowView::CreateFrameView(
@@ -831,8 +798,8 @@ void CefWindowView::OnWidgetBoundsChanged(views::Widget* widget,
 display::Display CefWindowView::GetDisplay() const {
   const views::Widget* widget = GetWidget();
   if (widget) {
-    return view_util::GetDisplayMatchingBounds(
-        widget->GetWindowBoundsInScreen(), false);
+    return display::Screen::Get()->GetDisplayMatching(
+        widget->GetWindowBoundsInScreen());
   }
   return display::Display();
 }
@@ -919,12 +886,6 @@ void CefWindowView::MoveOverlaysIfNecessary() {
   }
 }
 
-void CefWindowView::InvalidateExclusionRegions() {
-  if (last_dialog_top_inset_ != -1) {
-    last_dialog_top_y_ = last_dialog_top_inset_ = -1;
-  }
-}
-
 void CefWindowView::SetDraggableRegions(
     const std::vector<CefDraggableRegion>& regions) {
   if (regions.empty() && !draggable_region_) {
@@ -932,11 +893,8 @@ void CefWindowView::SetDraggableRegions(
     return;
   }
 
-  InvalidateExclusionRegions();
-
   if (regions.empty()) {
     draggable_region_.reset();
-    draggable_rects_.clear();
     return;
   }
 
@@ -947,16 +905,7 @@ void CefWindowView::SetDraggableRegions(
          region.bounds.x + region.bounds.width,
          region.bounds.y + region.bounds.height},
         region.draggable ? SkRegion::kUnion_Op : SkRegion::kDifference_Op);
-
-    if (region.draggable) {
-      draggable_rects_.emplace_back(region.bounds.x, region.bounds.y,
-                                    region.bounds.width, region.bounds.height);
-    }
   }
-}
-
-void CefWindowView::OnOverlayBoundsChanged() {
-  InvalidateExclusionRegions();
 }
 
 views::FrameView* CefWindowView::GetFrameView() const {
@@ -988,74 +937,6 @@ gfx::Rect CefWindowView::GetClientAreaBoundsInScreen() const {
   return bounds;
 }
 
-void CefWindowView::UpdateBoundingBox(gfx::Rect* bounds,
-                                      bool add_titlebar_height) const {
-  // Max distance from the edges of |bounds| to qualify for subtraction.
-  const int kMaxDistance = 10;
-
-  for (auto& overlay_host : overlay_hosts_) {
-    *bounds = SubtractOverlayFromBoundingBox(*bounds, overlay_host->bounds(),
-                                             kMaxDistance);
-  }
-
-  for (auto& rect : draggable_rects_) {
-    *bounds = SubtractOverlayFromBoundingBox(*bounds, rect, kMaxDistance);
-  }
-
-  if (auto titlebar_height = GetTitlebarHeight(add_titlebar_height)) {
-    gfx::Insets inset;
-    if (add_titlebar_height) {
-      inset.set_top(*titlebar_height);
-    } else if (bounds->y() < *titlebar_height) {
-      inset.set_top(*titlebar_height - bounds->y());
-    }
-
-    if (!inset.IsEmpty()) {
-      bounds->Inset(inset);
-    }
-  }
-}
-
-void CefWindowView::UpdateFindBarBoundingBox(gfx::Rect* bounds) const {
-#if BUILDFLAG(IS_MAC)
-  // For framed windows on macOS we must add the titlebar height.
-  const bool add_titlebar_height = !is_frameless_;
-#else
-  const bool add_titlebar_height = false;
-#endif
-
-  UpdateBoundingBox(bounds, add_titlebar_height);
-}
-
-void CefWindowView::UpdateDialogTopInset(int* dialog_top_y) const {
-  if (*dialog_top_y == last_dialog_top_y_ && last_dialog_top_inset_ != -1) {
-    // Return the cached value.
-    *dialog_top_y = last_dialog_top_inset_;
-    return;
-  }
-
-  const views::Widget* widget = GetWidget();
-  if (!widget) {
-    return;
-  }
-
-  gfx::Rect bounds(widget->GetSize());
-  if (*dialog_top_y > 0) {
-    // Start with the value computed in
-    // BrowserViewLayout::LayoutBookmarkAndInfoBars.
-    gfx::Insets inset;
-    inset.set_top(*dialog_top_y);
-    bounds.Inset(inset);
-  }
-
-  UpdateBoundingBox(&bounds, /*add_titlebar_height=*/false);
-
-  last_dialog_top_y_ = *dialog_top_y;
-  last_dialog_top_inset_ = bounds.y();
-
-  *dialog_top_y = bounds.y();
-}
-
 views::Widget* CefWindowView::host_widget() const {
   if (host_widget_destruction_observer_) {
     return host_widget_destruction_observer_->widget();
@@ -1063,27 +944,17 @@ views::Widget* CefWindowView::host_widget() const {
   return nullptr;
 }
 
-std::optional<float> CefWindowView::GetTitlebarHeight(bool required) const {
-  if (cef_delegate()) {
-    float title_bar_height = 0;
-    const bool has_title_bar_height =
-        cef_delegate()->GetTitlebarHeight(GetCefWindow(), &title_bar_height);
-    if (has_title_bar_height) {
-      return title_bar_height;
-    }
-  }
-
 #if BUILDFLAG(IS_MAC)
-  if (required) {
-    // For framed windows on macOS we must include the titlebar height in the
-    // UpdateFindBarBoundingBox() calculation.
-    return view_util::GetNSWindowTitleBarHeight(
-        const_cast<views::Widget*>(GetWidget()));
+float CefWindowView::GetTitlebarHeight() const {
+  float height = 0;
+  if (cef_delegate() &&
+      cef_delegate()->GetTitlebarHeight(GetCefWindow(), &height)) {
+    return height;
   }
-#endif
-
-  return std::nullopt;
+  return view_util::GetNSWindowTitleBarHeight(
+      const_cast<views::Widget*>(GetWidget()));
 }
+#endif
 
 void CefWindowView::OnThemeColorsChanged(bool chrome_theme) {
   if (cef_delegate()) {

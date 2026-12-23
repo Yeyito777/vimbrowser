@@ -15,7 +15,6 @@
 #include "cef/libcef/browser/views/fill_layout_impl.h"
 #include "cef/libcef/browser/views/layout_util.h"
 #include "cef/libcef/browser/views/view_util.h"
-#include "cef/libcef/browser/views/widget.h"
 #include "cef/libcef/browser/views/window_view.h"
 #include "components/constrained_window/constrained_window_views.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
@@ -90,17 +89,16 @@ class CefUnhandledKeyEventHandler : public ui::EventHandler {
 // static
 CefRefPtr<CefWindow> CefWindow::CreateTopLevelWindow(
     CefRefPtr<CefWindowDelegate> delegate) {
-  return CefWindowImpl::Create(delegate, gfx::kNullAcceleratedWidget);
+  return CefWindowImpl::Create(delegate);
 }
 
 // static
 CefRefPtr<CefWindowImpl> CefWindowImpl::Create(
-    CefRefPtr<CefWindowDelegate> delegate,
-    gfx::AcceleratedWidget parent_widget) {
+    CefRefPtr<CefWindowDelegate> delegate) {
   CEF_REQUIRE_UIT_RETURN(nullptr);
   CefRefPtr<CefWindowImpl> window = new CefWindowImpl(delegate);
   window->Initialize();
-  window->CreateWidget(parent_widget);
+  window->CreateWidget();
   return window;
 }
 
@@ -120,7 +118,7 @@ void CefWindowImpl::ShowAsBrowserModalDialog(
         static_cast<CefBrowserViewImpl*>(browser_view.get());
 
     // |browser_view| must belong to the host widget.
-    auto* host_widget = cef_window_view()->host_widget();
+    auto* host_widget = root_view()->host_widget();
     CHECK(host_widget &&
           browser_view_impl->root_view()->GetWidget() == host_widget);
 
@@ -235,19 +233,10 @@ void CefWindowImpl::Restore() {
 void CefWindowImpl::SetFullscreen(bool fullscreen) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (widget_ && fullscreen != widget_->IsFullscreen()) {
-    if (CefWidget::GetForWidget(widget_)->ToggleFullscreenMode()) {
-      // Received special handling.
-      return;
-    }
-
-    // Call the Widget method directly with Alloy style, or Chrome style
-    // when no BrowserView exists.
     widget_->SetFullscreen(fullscreen);
 
-    // Use a synchronous callback notification on Windows/Linux. Chrome style
-    // on Windows/Linux gets notified synchronously via ChromeBrowserDelegate
-    // callbacks when a BrowserView exists. MacOS (both runtime styles) gets
-    // notified asynchronously via CefNativeWidgetMac callbacks.
+    // Use a synchronous callback notification on Linux. MacOS gets notified
+    // asynchronously via CefNativeWidgetMac callbacks.
 #if !BUILDFLAG(IS_MAC)
     if (delegate()) {
       delegate()->OnWindowFullscreenTransition(this, /*is_completed=*/true);
@@ -675,11 +664,7 @@ void CefWindowImpl::ThemeChanged() {
 
 cef_runtime_style_t CefWindowImpl::GetRuntimeStyle() {
   CEF_REQUIRE_VALID_RETURN(CEF_RUNTIME_STYLE_DEFAULT);
-  return cef_window_view() ? CEF_RUNTIME_STYLE_ALLOY : CEF_RUNTIME_STYLE_DEFAULT;
-}
-
-CefWindowView* CefWindowImpl::cef_window_view() const {
-  return static_cast<CefWindowView*>(root_view());
+  return CEF_RUNTIME_STYLE_ALLOY;
 }
 
 CefWindowImpl::CefWindowImpl(CefRefPtr<CefWindowDelegate> delegate)
@@ -690,13 +675,13 @@ CefWindowView* CefWindowImpl::CreateRootView() {
 }
 
 void CefWindowImpl::InitializeRootView() {
-  cef_window_view()->Initialize();
+  root_view()->Initialize();
 }
 
-void CefWindowImpl::CreateWidget(gfx::AcceleratedWidget parent_widget) {
+void CefWindowImpl::CreateWidget() {
   DCHECK(!widget_);
 
-  root_view()->CreateWidget(parent_widget);
+  root_view()->CreateWidget();
   widget_ = root_view()->GetWidget();
   DCHECK(widget_);
 

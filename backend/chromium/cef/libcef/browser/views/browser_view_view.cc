@@ -8,9 +8,9 @@
 #include "ui/base/metadata/metadata_impl_macros.h"
 
 CefBrowserViewView::CefBrowserViewView(CefBrowserViewDelegate* cef_delegate,
-                                       Delegate* browser_view_delegate)
-    : ParentClass(cef_delegate), browser_view_delegate_(browser_view_delegate) {
-  DCHECK(browser_view_delegate_);
+                                       CefBrowserViewImpl* browser_view)
+    : ParentClass(cef_delegate), browser_view_(browser_view) {
+  DCHECK(browser_view_);
 }
 
 void CefBrowserViewView::ViewHierarchyChanged(
@@ -35,11 +35,11 @@ void CefBrowserViewView::ViewHierarchyChanged(
 
 void CefBrowserViewView::OnBoundsChanged(const gfx::Rect& previous_bounds) {
   ParentClass::OnBoundsChanged(previous_bounds);
-  browser_view_delegate_->OnBoundsChanged();
+  browser_view_->OnBoundsChanged();
 }
 
 void CefBrowserViewView::OnGestureEvent(ui::GestureEvent* event) {
-  if (browser_view_delegate_->OnGestureEvent(event)) {
+  if (browser_view_->OnGestureEvent(event)) {
     return;
   }
   ParentClass::OnGestureEvent(event);
@@ -47,12 +47,12 @@ void CefBrowserViewView::OnGestureEvent(ui::GestureEvent* event) {
 
 void CefBrowserViewView::AddedToWidget() {
   ParentClass::AddedToWidget();
-  browser_view_delegate_->AddedToWidget();
+  browser_view_->AddedToWidget();
 }
 
 void CefBrowserViewView::RemovedFromWidget() {
   ParentClass::RemovedFromWidget();
-  browser_view_delegate_->RemovedFromWidget();
+  browser_view_->RemovedFromWidget();
 }
 
 BEGIN_METADATA(WebViewEx)

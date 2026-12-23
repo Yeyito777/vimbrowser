@@ -25,7 +25,6 @@ class MenuButton;
 
 class CefWindowImpl
     : public CefPanelImpl<CefWindowView, CefWindow, CefWindowDelegate>,
-      public CefWindowView::Delegate,
       public ui::AcceleratorTarget {
  public:
   using ParentClass = CefPanelImpl<CefWindowView, CefWindow, CefWindowDelegate>;
@@ -33,10 +32,8 @@ class CefWindowImpl
   CefWindowImpl(const CefWindowImpl&) = delete;
   CefWindowImpl& operator=(const CefWindowImpl&) = delete;
 
-  // Create a new CefWindow instance. |delegate| may be nullptr. |parent_widget|
-  // will be used when creating a Chrome child window.
-  static CefRefPtr<CefWindowImpl> Create(CefRefPtr<CefWindowDelegate> delegate,
-                                         gfx::AcceleratedWidget parent_widget);
+  // Create a new CefWindow instance. |delegate| may be nullptr.
+  static CefRefPtr<CefWindowImpl> Create(CefRefPtr<CefWindowDelegate> delegate);
 
   // CefWindow methods:
   void Show() override;
@@ -109,10 +106,12 @@ class CefWindowImpl
   bool IsDrawn() override;
   void SetBackgroundColor(cef_color_t color) override;
 
-  // CefWindowView::Delegate methods:
-  bool CanWidgetClose() override;
-  void OnWindowClosing() override;
-  void OnWindowViewDeleted() override;
+  // Called from CefWindowView. Returns true if the Widget can be closed.
+  bool CanWidgetClose();
+  // Called from CefWindowView when the platform window is closing.
+  void OnWindowClosing();
+  // Called from CefWindowView when it is about to be deleted.
+  void OnWindowViewDeleted();
 
   // CefViewAdapter methods:
   std::string GetDebugType() override { return "Window"; }
@@ -132,8 +131,6 @@ class CefWindowImpl
                 cef_menu_anchor_position_t anchor_position);
   void MenuClosed();
 
-  CefWindowView* cef_window_view() const;
-
   views::Widget* widget() const { return widget_; }
   bool initialized() const { return initialized_; }
 
@@ -148,7 +145,7 @@ class CefWindowImpl
   void InitializeRootView() override;
 
   // Initialize the Widget.
-  void CreateWidget(gfx::AcceleratedWidget parent_widget);
+  void CreateWidget();
 
   raw_ptr<views::Widget> widget_ = nullptr;
 

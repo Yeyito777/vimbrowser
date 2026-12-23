@@ -17,6 +17,7 @@
 #include "cef/libcef/browser/prefs/browser_prefs.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/app_manager.h"
+#include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/net/scheme_registration.h"
 #include "cef/libcef/common/net_service/net_service_util.h"
 #include "cef/libcef/common/request_impl.h"
@@ -32,7 +33,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
-#include "ipc/constants.mojom.h"
 #include "net/base/load_flags.h"
 #include "net/http/http_status_code.h"
 #include "services/network/public/cpp/originating_process_id.h"
@@ -253,7 +253,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     void Initialize(content::BrowserContext* browser_context,
                     CefRefPtr<CefBrowserHostBase> browser,
                     CefRefPtr<CefFrame> frame,
-                    const content::GlobalRenderFrameHostId& global_id,
+                    int render_process_id,
                     bool is_navigation,
                     bool is_download,
                     const url::Origin& request_initiator,
@@ -278,9 +278,13 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
         // These references will be released in OnDestroyed().
         browser_ = browser;
         frame_ = frame;
+        context_handler_ = browser->request_context()->GetHandler();
+      } else if (frame_util::IsValidChildId(render_process_id)) {
+        // Made by a renderer but not by a browser's frame, e.g. by a service
+        // worker.
+        context_handler_ = cef_browser_context->GetHandler();
       }
 
-      global_id_ = global_id;
       is_navigation_ = is_navigation;
       is_download_ = is_download;
       request_initiator_ = request_initiator.Serialize();
@@ -320,7 +324,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     CefRefPtr<CefBrowserHostBase> browser_;
     scoped_refptr<CefIOThreadState> iothread_state_;
     CefBrowserContext::CookieableSchemes cookieable_schemes_;
-    content::GlobalRenderFrameHostId global_id_;
+    CefRefPtr<CefRequestContextHandler> context_handler_;
     bool is_navigation_ = true;
     bool is_download_ = false;
     CefString request_initiator_;
@@ -1230,10 +1234,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 
     if (!handler) {
       // Maybe the request context wants to handle it?
-      CefRefPtr<CefRequestContextHandler> context_handler =
-          init_state_->iothread_state_->GetHandler(
-              init_state_->global_id_, /*require_frame_match=*/false);
-      if (context_handler) {
+      if (const auto& context_handler = init_state_->context_handler_) {
         if (!requestPtr) {
           requestPtr = MakeRequest(request, request_id, true);
         }
@@ -1306,6 +1307,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       init_state_->browser_ = nullptr;
       init_state_->ResetFrame();
     }
+    init_state_->context_handler_ = nullptr;
 
     // Execute cancel callbacks and delete pending and in-progress requests.
     // This may result in the request being torn down sooner, or it may be
@@ -1375,11 +1377,6 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
   CefRefPtr<CefBrowserHostBase> browserPtr;
   CefRefPtr<CefFrame> framePtr;
 
-  // Default to handlers for the same process in case |frame| doesn't have an
-  // associated CefBrowserHost.
-  content::GlobalRenderFrameHostId global_id(render_process_id,
-                                             IPC::mojom::kRoutingIdNone);
-
   // |frame| may be nullptr for service worker requests.
   if (frame) {
     browserPtr = CefBrowserHostBase::GetBrowserForHost(frame);
@@ -1389,15 +1386,14 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
       if (!framePtr) {
         framePtr = browserPtr->GetMainFrame();
       }
-      global_id = frame->GetGlobalId();
     }
   }
 
   auto init_state =
       std::make_unique<InterceptedRequestHandlerWrapper::InitState>();
-  init_state->Initialize(browser_context, browserPtr, framePtr, global_id,
-                         is_navigation, is_download, request_initiator,
-                         base::RepeatingClosure());
+  init_state->Initialize(browser_context, browserPtr, framePtr,
+                         render_process_id, is_navigation, is_download,
+                         request_initiator, base::RepeatingClosure());
 
   auto wrapper = std::make_unique<InterceptedRequestHandlerWrapper>();
   wrapper->init_helper()->MaybeSetInitialized(std::move(init_state));
@@ -1448,13 +1444,6 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
   CefRefPtr<CefBrowserHostBase> browserPtr;
   CefRefPtr<CefFrame> framePtr;
 
-  // Default to handlers for the same process in case |frame| doesn't have an
-  // associated CefBrowserHost.
-  // TODO: Change to content::ChildProcessId usage once supported by
-  // GlobalRenderFrameHostId. See https://crbug.com/379869738.
-  content::GlobalRenderFrameHostId global_id(
-      frame->GetProcess()->GetDeprecatedID(), IPC::mojom::kRoutingIdNone);
-
   browserPtr = CefBrowserHostBase::GetBrowserForHost(frame);
   if (browserPtr) {
     // May return nullptr for excluded view requests.
@@ -1462,7 +1451,6 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
     if (!framePtr) {
       framePtr = browserPtr->GetMainFrame();
     }
-    global_id = frame->GetGlobalId();
   }
 
   const bool is_navigation = ui::PageTransitionIsNewNavigation(
@@ -1476,8 +1464,9 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
 
   auto init_state =
       std::make_unique<InterceptedRequestHandlerWrapper::InitState>();
-  init_state->Initialize(browser_context, browserPtr, framePtr, global_id,
-                         is_navigation, is_download, request_initiator,
+  init_state->Initialize(browser_context, browserPtr, framePtr,
+                         frame->GetProcess()->GetDeprecatedID(), is_navigation,
+                         is_download, request_initiator,
                          unhandled_request_callback);
 
   auto wrapper = std::make_unique<InterceptedRequestHandlerWrapper>();

@@ -18,8 +18,8 @@ CefRefPtr<CefDisplay> CefDisplay::GetDisplayNearestPoint(
     const CefPoint& point,
     bool input_pixel_coords) {
   CEF_REQUIRE_UIT_RETURN(nullptr);
-  return new CefDisplayImpl(view_util::GetDisplayNearestPoint(
-      gfx::Point(point.x, point.y), input_pixel_coords));
+  return new CefDisplayImpl(display::Screen::Get()->GetDisplayNearestPoint(
+      gfx::Point(point.x, point.y)));
 }
 
 // static
@@ -27,9 +27,8 @@ CefRefPtr<CefDisplay> CefDisplay::GetDisplayMatchingBounds(
     const CefRect& bounds,
     bool input_pixel_coords) {
   CEF_REQUIRE_UIT_RETURN(nullptr);
-  return new CefDisplayImpl(view_util::GetDisplayMatchingBounds(
-      gfx::Rect(bounds.x, bounds.y, bounds.width, bounds.height),
-      input_pixel_coords));
+  return new CefDisplayImpl(display::Screen::Get()->GetDisplayMatching(
+      gfx::Rect(bounds.x, bounds.y, bounds.width, bounds.height)));
 }
 
 // static

@@ -70,8 +70,8 @@ CefRefPtr<CefBrowserView> CefBrowserView::CreateBrowserView(
     const CefBrowserSettings& settings,
     CefRefPtr<CefRequestContext> request_context,
     CefRefPtr<CefBrowserViewDelegate> delegate) {
-  return CefBrowserViewImpl::Create(CefWindowInfo(), client, url, settings,
-                                    request_context, delegate);
+  return CefBrowserViewImpl::Create(client, url, settings, request_context,
+                                    delegate);
 }
 
 // static
@@ -88,7 +88,6 @@ CefRefPtr<CefBrowserView> CefBrowserView::GetForBrowser(
 
 // static
 CefRefPtr<CefBrowserViewImpl> CefBrowserViewImpl::Create(
-    const CefWindowInfo& window_info,
     CefRefPtr<CefClient> client,
     const CefString& url,
     const CefBrowserSettings& settings,
@@ -110,8 +109,12 @@ CefRefPtr<CefBrowserViewImpl> CefBrowserViewImpl::Create(
 
   CefRefPtr<CefBrowserViewImpl> browser_view =
       new CefBrowserViewImpl(delegate);
-  browser_view->SetPendingBrowserCreateParams(
-      window_info, client, url, settings, request_context);
+  auto params = std::make_unique<CefBrowserCreateParams>();
+  params->client = client;
+  params->url = url;
+  params->settings = settings;
+  params->request_context = request_context;
+  browser_view->pending_browser_create_params_ = std::move(params);
   browser_view->Initialize();
   browser_view->SetDefaults(settings);
   return browser_view;
@@ -371,21 +374,6 @@ bool CefBrowserViewImpl::OnGestureEvent(ui::GestureEvent* event) {
 CefBrowserViewImpl::CefBrowserViewImpl(
     CefRefPtr<CefBrowserViewDelegate> delegate)
     : ParentClass(delegate), weak_ptr_factory_(this) {}
-
-void CefBrowserViewImpl::SetPendingBrowserCreateParams(
-    const CefWindowInfo& window_info,
-    CefRefPtr<CefClient> client,
-    const CefString& url,
-    const CefBrowserSettings& settings,
-    CefRefPtr<CefRequestContext> request_context) {
-  DCHECK(!pending_browser_create_params_);
-  pending_browser_create_params_ = std::make_unique<CefBrowserCreateParams>();
-  pending_browser_create_params_->SetWindowInfo(window_info);
-  pending_browser_create_params_->client = client;
-  pending_browser_create_params_->url = url;
-  pending_browser_create_params_->settings = settings;
-  pending_browser_create_params_->request_context = request_context;
-}
 
 void CefBrowserViewImpl::SetDefaults(const CefBrowserSettings& settings) {
   SetBackgroundColor(

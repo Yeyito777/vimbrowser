@@ -12,10 +12,6 @@
 #include "cef/libcef/browser/net_service/cookie_manager_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 
-namespace content {
-struct GlobalRenderFrameHostId;
-}
-
 namespace pref_helper {
 class Registrar;
 }
@@ -134,16 +130,6 @@ class CefRequestContextImpl : public CefRequestContext {
   cef_color_variant_t GetChromeColorSchemeVariant() override;
 
   const CefRequestContextSettings& settings() const { return config_.settings; }
-
-  // Called from CefBrowserHostBase::RenderFrameCreated when a render
-  // frame is created.
-  void OnRenderFrameCreated(const content::GlobalRenderFrameHostId& global_id,
-                            bool is_main_frame);
-
-  // Called from CefBrowserHostBase::RenderFrameDeleted when a render
-  // frame is deleted.
-  void OnRenderFrameDeleted(const content::GlobalRenderFrameHostId& global_id,
-                            bool is_main_frame);
 
  private:
   friend class CefRequestContext;
