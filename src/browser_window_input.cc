@@ -15,6 +15,7 @@
 
 #include "browser_window.h"
 #include "browser_window_internal.h"
+#include "json_output.h"
 
 #include <sys/random.h>
 

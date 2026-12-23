@@ -18,6 +18,7 @@
 #include "browser_font_settings.h"
 #include "browser_window.h"
 #include "config.h"
+#include "json_output.h"
 #include "include/cef_app.h"
 #include "include/cef_callback.h"
 #include "include/cef_parser.h"
@@ -396,46 +397,6 @@ bool ShouldOpenDispositionInTab(
   default:
     return false;
   }
-}
-
-std::string JsonEscape(std::string_view text) {
-  std::string out;
-  out.reserve(text.size() + 8);
-  for (unsigned char c : text) {
-    switch (c) {
-    case '"':
-      out += "\\\"";
-      break;
-    case '\\':
-      out += "\\\\";
-      break;
-    case '\b':
-      out += "\\b";
-      break;
-    case '\f':
-      out += "\\f";
-      break;
-    case '\n':
-      out += "\\n";
-      break;
-    case '\r':
-      out += "\\r";
-      break;
-    case '\t':
-      out += "\\t";
-      break;
-    default:
-      if (c < 0x20) {
-        constexpr char kHex[] = "0123456789abcdef";
-        out += "\\u00";
-        out.push_back(kHex[(c >> 4) & 0xf]);
-        out.push_back(kHex[c & 0xf]);
-      } else {
-        out.push_back(static_cast<char>(c));
-      }
-    }
-  }
-  return out;
 }
 
 std::string BuildChatgptAutoSubmitScript(std::string_view prompt,

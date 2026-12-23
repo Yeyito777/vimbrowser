@@ -1,12 +1,10 @@
 #pragma once
 
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -227,21 +225,6 @@ int TextColumns(const std::string &value);
 std::string ShellRead(const char *command);
 bool ShellWrite(const char *command, const std::string &text);
 std::string ReadClipboardText();
-std::string JsonEscape(std::string_view text);
-void AppendJsonEscaped(std::string &out, std::string_view text);
-void AppendJsonString(std::string &out, std::string_view text);
-
-template <typename Integer>
-void AppendJsonNumber(std::string &out, Integer value) {
-  char buffer[32];
-  auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value);
-  if (ec == std::errc()) {
-    out.append(buffer, ptr);
-  }
-}
-
-void AppendJsonNumber(std::string &out, double value);
-void AppendJsonBool(std::string &out, bool value);
 std::string IpcSocketPathForStatePath(const std::string &state_path);
 std::string IpcVersionJson();
 std::string IpcCommandsJson();

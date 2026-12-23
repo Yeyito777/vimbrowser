@@ -49,7 +49,7 @@ pkg_check_modules(SCORE_CAIRO REQUIRED IMPORTED_TARGET cairo)
 pkg_check_modules(SCORE_RSVG REQUIRED IMPORTED_TARGET librsvg-2.0)
 
 if(OS_MAC)
-  # std::to_chars for floating point (browser_window_internal.cc) needs the
+  # std::to_chars for floating point (json_output.cc) needs the
   # macOS 13.3+ libc++ availability; CEF's default deployment target is 12.0.
   list(TRANSFORM CEF_COMPILER_FLAGS REPLACE "^-mmacosx-version-min=.*$" "-mmacosx-version-min=13.3")
   set(CMAKE_OSX_DEPLOYMENT_TARGET "13.3")
@@ -101,6 +101,8 @@ set(VIMBROWSER_SRCS
   src/config.h
   src/ipc_server.cc
   src/ipc_server.h
+  src/json_output.cc
+  src/json_output.h
   src/shortcuts.c
   src/shortcuts.h
   src/sidebar_model.h
@@ -300,6 +302,11 @@ if(BUILD_TESTING)
   target_link_libraries(vimbrowser-ipc-server-test PRIVATE Threads::Threads)
   add_test(NAME vimbrowser-ipc-server COMMAND vimbrowser-ipc-server-test)
   set_tests_properties(vimbrowser-ipc-server PROPERTIES TIMEOUT 20)
+
+  add_executable(vimbrowser-json-output-test tests/json_output_test.cc src/json_output.cc)
+  target_include_directories(vimbrowser-json-output-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_compile_options(vimbrowser-json-output-test PRIVATE -UNDEBUG)
+  add_test(NAME vimbrowser-json-output COMMAND vimbrowser-json-output-test)
 
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)

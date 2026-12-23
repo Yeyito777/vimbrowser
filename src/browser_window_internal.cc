@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
-#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -35,6 +34,7 @@
 #include "include/views/cef_button.h"
 #include "include/wrapper/cef_closure_task.h"
 #include "ipc_server.h"
+#include "json_output.h"
 #include "shortcuts.h"
 #include "theme.h"
 
@@ -947,112 +947,6 @@ std::string ReadClipboardText() {
                    "xsel -b -o 2>/dev/null || "
                    "wl-paste -n 2>/dev/null) | head -c 1048576");
 #endif
-}
-
-std::string JsonEscape(std::string_view text) {
-  std::string out;
-  out.reserve(text.size() + 8);
-  for (unsigned char c : text) {
-    switch (c) {
-    case '"':
-      out += "\\\"";
-      break;
-    case '\\':
-      out += "\\\\";
-      break;
-    case '\b':
-      out += "\\b";
-      break;
-    case '\f':
-      out += "\\f";
-      break;
-    case '\n':
-      out += "\\n";
-      break;
-    case '\r':
-      out += "\\r";
-      break;
-    case '\t':
-      out += "\\t";
-      break;
-    default:
-      if (c < 0x20) {
-        constexpr char kHex[] = "0123456789abcdef";
-        out += "\\u00";
-        out.push_back(kHex[(c >> 4) & 0xf]);
-        out.push_back(kHex[c & 0xf]);
-      } else {
-        out.push_back(static_cast<char>(c));
-      }
-    }
-  }
-  return out;
-}
-
-void AppendJsonEscaped(std::string &out, std::string_view text) {
-  const char *chunk_start = text.data();
-  const char *const end = text.data() + text.size();
-  for (const char *current = chunk_start; current != end; ++current) {
-    const unsigned char c = static_cast<unsigned char>(*current);
-    if (c != '\\' && c != '"' && c >= 0x20) {
-      continue;
-    }
-
-    out.append(chunk_start, static_cast<size_t>(current - chunk_start));
-    switch (c) {
-    case '\\':
-      out += "\\\\";
-      break;
-    case '"':
-      out += "\\\"";
-      break;
-    case '\n':
-      out += "\\n";
-      break;
-    case '\r':
-      out += "\\r";
-      break;
-    case '\t':
-      out += "\\t";
-      break;
-    default:
-      if (c < 0x20) {
-        static constexpr char kHex[] = "0123456789abcdef";
-        out += "\\u00";
-        out.push_back(kHex[(c >> 4) & 0xf]);
-        out.push_back(kHex[c & 0xf]);
-      } else {
-        out.push_back(static_cast<char>(c));
-      }
-      break;
-    }
-    chunk_start = current + 1;
-  }
-  out.append(chunk_start, static_cast<size_t>(end - chunk_start));
-}
-
-void AppendJsonString(std::string &out, std::string_view text) {
-  out.push_back('"');
-  AppendJsonEscaped(out, text);
-  out.push_back('"');
-}
-
-void AppendJsonNumber(std::string &out, double value) {
-  char buffer[64];
-  auto [ptr, ec] = std::to_chars(std::begin(buffer), std::end(buffer), value);
-  if (ec == std::errc()) {
-    out.append(buffer, ptr);
-  } else {
-    out += "0";
-  }
-}
-
-void AppendJsonBool(std::string &out, bool value) {
-  if (value) {
-    out.append("true", 4);
-  } else {
-    out.append("false", 5);
-  }
 }
 
 std::string IpcSocketPathForStatePath(const std::string &state_path) {
