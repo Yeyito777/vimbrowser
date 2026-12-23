@@ -306,6 +306,8 @@ def _ParseMojoms(mojom_files,
   logging.info('Parsing %d .mojom into ASTs', len(mojom_files_to_parse))
   map_args = ((mojom_abspath, enabled_features)
               for mojom_abspath in mojom_files_to_parse)
+  if mojom_files_to_parse:
+    parser.PrepareGrammar()
   for mojom_abspath, ast in _Shard(_ParseAstHelper, map_args):
     loaded_mojom_asts[mojom_abspath] = ast
 
