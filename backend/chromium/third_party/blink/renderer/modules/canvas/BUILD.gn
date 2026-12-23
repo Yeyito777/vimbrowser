@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 import("//ui/gl/features.gni")
 
@@ -65,19 +64,4 @@ blink_modules_sources("canvas") {
   }
   allow_circular_includes_from =
       [ "//third_party/blink/renderer/modules/webcodecs" ]
-}
-
-fuzzer_test("canvas_fuzzer") {
-  sources = [ "canvas_fuzzer.cc" ]
-  seed_corpuses = [ "//third_party/blink/web_tests/fast/canvas" ]
-  deps = [
-    "../../platform:blink_fuzzer_test_support",
-    "//base/test:test_support",
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/core:testing",
-    "//third_party/blink/renderer/platform:test_support",
-  ]
-
-  # Disabled due to many false positives (crbug.com/1124824).
-  additional_configs = [ "//testing/libfuzzer:no_clusterfuzz" ]
 }

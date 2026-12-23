@@ -3,8 +3,6 @@
 # found in the LICENSE file.
 
 import("//third_party/blink/renderer/modules/modules.gni")
-import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
-import("//third_party/protobuf/proto_library.gni")
 
 blink_modules_sources("media_capabilities") {
   sources = [
@@ -16,8 +14,4 @@ blink_modules_sources("media_capabilities") {
     "//third_party/blink/renderer/modules/encryptedmedia",
     "//third_party/blink/renderer/modules/mediarecorder",
   ]
-}
-
-fuzzable_proto_library("fuzzer_media_configuration_proto") {
-  sources = [ "fuzzer_media_configuration.proto" ]
 }
