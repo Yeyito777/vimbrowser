@@ -709,6 +709,26 @@ export class Viewport {
   }
 
   /**
+   * @return The first and last page with any part in the viewport's vertical
+   *     range, or null if there is none.
+   */
+  getVisiblePageRange(): {first: number, last: number}|null {
+    const {y, height} = this.getViewportRect_();
+    let first = -1;
+    let last = -1;
+    for (const [i, page] of this.pageDimensions_.entries()) {
+      if (page.y >= y + height) {
+        break;
+      }
+      if (page.y + page.height > y) {
+        first = first === -1 ? i : first;
+        last = i;
+      }
+    }
+    return first === -1 ? null : {first, last};
+  }
+
+  /**
    * Get the page at a given y position. If there are multiple pages
    * overlapping the given y-coordinate, returns one of the two of them (does
    * a binary search so returns whichever of the two happens to be hit first).

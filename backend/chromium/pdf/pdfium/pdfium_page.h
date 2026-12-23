@@ -265,10 +265,14 @@ class PDFiumPage {
   uint32_t index() const { return index_; }
 
   const gfx::Rect& rect() const { return rect_; }
-  void set_rect(const gfx::Rect& r) { rect_ = r; }
-
-  void set_calculated_links(bool calculated_links) {
-    calculated_links_ = calculated_links;
+  // Link rectangles are cached in document coordinates, so they only hold for
+  // the current rectangle.
+  void set_rect(const gfx::Rect& r) {
+    if (r != rect_) {
+      rect_ = r;
+      links_.clear();
+      calculated_links_ = false;
+    }
   }
 
   FPDF_PAGE page() const { return page_.get(); }

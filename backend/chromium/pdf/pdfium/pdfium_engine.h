@@ -113,7 +113,7 @@ class PDFiumEngine : public DocumentLoader::Client,
   struct VimbrowserHintLink {
     uint32_t page_index = 0;
     uint32_t link_index = 0;
-    gfx::Rect rect;
+    gfx::RectF rect;
   };
 
   // Maximum number of parameters a nameddest view can contain.
@@ -277,9 +277,11 @@ class PDFiumEngine : public DocumentLoader::Client,
   // border areas and bottom separator.
   virtual gfx::Rect GetPageScreenRect(int page_index) const;
 
-  // Returns currently-visible PDF link annotations in plugin viewport
-  // coordinates for vimbrowser's native hint overlay.
-  std::vector<VimbrowserHintLink> GetVimbrowserHintLinks();
+  // Returns the links on a range of pages, in document coordinates as displayed
+  // at 100% zoom, for vimbrowser's native hint overlay. They do not depend on
+  // the scroll position, zoom or device scale.
+  std::vector<VimbrowserHintLink> GetVimbrowserHintLinks(size_t first_page,
+                                                         size_t last_page);
 
   // Activates a link returned by GetVimbrowserHintLinks().
   bool ActivateVimbrowserHintLink(uint32_t page_index,
