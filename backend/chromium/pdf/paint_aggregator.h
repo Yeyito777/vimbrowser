@@ -113,6 +113,10 @@ class PaintAggregator {
 
     // Whether the scroll damage rect has been added to `paint_rects` yet.
     bool synthesized_scroll_damage_rect = false;
+
+    // Whether a whole rect was dropped from `paint_rects` because it scrolled
+    // out of view. Scrolling back must repaint what it covered.
+    bool dropped_paint_rect = false;
   };
 
   // Computes the rect damaged by scrolling within `update_.scroll_rect` by

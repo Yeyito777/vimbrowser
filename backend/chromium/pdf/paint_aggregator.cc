@@ -181,7 +181,7 @@ void PaintAggregator::ScrollRect(const gfx::Rect& clip_rect,
   // it gets scrolled back into view. We either need to not do this clipping or
   // disallow combining scrolls that occur in different directions with
   // invalidations that happen in-between. This code really needs some tests...
-  if (!update_.paint_rects.empty()) {
+  if (!update_.paint_rects.empty() || update_.dropped_paint_rect) {
     if (IsNegative(amount.x()) != IsNegative(update_.scroll_delta.x()) ||
         IsNegative(amount.y()) != IsNegative(update_.scroll_delta.y())) {
       InvalidateRect(clip_rect);
@@ -229,6 +229,7 @@ void PaintAggregator::ScrollRect(const gfx::Rect& clip_rect,
     // The rect may have been scrolled out of view.
     if (update_.paint_rects[i].IsEmpty()) {
       update_.paint_rects.erase(update_.paint_rects.begin() + i);
+      update_.dropped_paint_rect = true;
       i--;
     }
   }
