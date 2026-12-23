@@ -27,7 +27,6 @@
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "base/types/optional_ref.h"
 #include "base/types/pass_key.h"
-#include "build/build_config.h"
 #include "cc/base/features.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/metrics/event_metrics.h"
@@ -52,11 +51,6 @@
 #include "third_party/blink/renderer/platform/widget/widget_base.h"
 #include "third_party/blink/renderer/platform/widget/widget_base_client.h"
 #include "ui/latency/latency_info.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "third_party/blink/renderer/platform/widget/compositing/android_webview/synchronous_compositor_registry.h"
-#include "third_party/blink/renderer/platform/widget/input/synchronous_compositor_proxy.h"
-#endif
 
 namespace blink {
 
@@ -189,80 +183,6 @@ void SuppressEvent(
 
 }  // namespace
 
-#if BUILDFLAG(IS_ANDROID)
-class SynchronousCompositorProxyRegistry
-    : public SynchronousCompositorRegistry {
- public:
-  explicit SynchronousCompositorProxyRegistry(
-      scoped_refptr<base::SingleThreadTaskRunner> compositor_task_runner,
-      base::PlatformThreadId io_thread_id,
-      base::PlatformThreadId main_thread_id)
-      : compositor_thread_default_task_runner_(
-            std::move(compositor_task_runner)),
-        io_thread_id_(io_thread_id),
-        main_thread_id_(main_thread_id) {}
-
-  ~SynchronousCompositorProxyRegistry() override {
-    // Ensure the proxy has already been release on the compositor thread
-    // before destroying this object.
-    DCHECK(!proxy_);
-  }
-
-  void CreateProxy(InputHandlerProxy* handler) {
-    DCHECK(compositor_thread_default_task_runner_->BelongsToCurrentThread());
-    proxy_ = std::make_unique<SynchronousCompositorProxy>(handler);
-
-    proxy_->Init();
-
-    if (base::FeatureList::IsEnabled(::features::kWebViewEnableADPF)) {
-      Vector<viz::Thread> renderer_threads;
-      renderer_threads.push_back(viz::Thread{base::PlatformThread::CurrentId(),
-                                             viz::Thread::Type::kCompositor});
-      if (io_thread_id_ != base::kInvalidThreadId) {
-        renderer_threads.push_back(
-            viz::Thread{io_thread_id_, viz::Thread::Type::kIO});
-      }
-      proxy_->SetThreads(renderer_threads);
-    }
-
-    if (sink_)
-      proxy_->SetLayerTreeFrameSink(sink_);
-  }
-
-  SynchronousCompositorProxy* proxy() { return proxy_.get(); }
-
-  void RegisterLayerTreeFrameSink(
-      SynchronousLayerTreeFrameSink* layer_tree_frame_sink) override {
-    DCHECK(compositor_thread_default_task_runner_->BelongsToCurrentThread());
-    DCHECK_EQ(nullptr, sink_);
-    sink_ = layer_tree_frame_sink;
-    if (proxy_)
-      proxy_->SetLayerTreeFrameSink(layer_tree_frame_sink);
-  }
-
-  void UnregisterLayerTreeFrameSink(
-      SynchronousLayerTreeFrameSink* layer_tree_frame_sink) override {
-    DCHECK(compositor_thread_default_task_runner_->BelongsToCurrentThread());
-    DCHECK_EQ(layer_tree_frame_sink, sink_);
-    sink_ = nullptr;
-  }
-
-  void DestroyProxy() {
-    DCHECK(compositor_thread_default_task_runner_->BelongsToCurrentThread());
-    proxy_.reset();
-  }
-
- private:
-  scoped_refptr<base::SingleThreadTaskRunner>
-      compositor_thread_default_task_runner_;
-  std::unique_ptr<SynchronousCompositorProxy> proxy_;
-  raw_ptr<SynchronousLayerTreeFrameSink> sink_ = nullptr;
-  base::PlatformThreadId io_thread_id_;
-  base::PlatformThreadId main_thread_id_;
-};
-
-#endif
-
 scoped_refptr<WidgetInputHandlerManager> WidgetInputHandlerManager::Create(
     base::WeakPtr<WidgetBase> widget,
     base::WeakPtr<mojom::blink::FrameWidgetInputHandler>
@@ -271,15 +191,13 @@ scoped_refptr<WidgetInputHandlerManager> WidgetInputHandlerManager::Create(
     CompositorThreadScheduler* compositor_thread_scheduler,
     scoped_refptr<scheduler::WidgetScheduler> widget_scheduler,
     bool uses_input_handler,
-    bool allow_scroll_resampling,
-    base::PlatformThreadId io_thread_id,
-    base::PlatformThreadId main_thread_id) {
+    bool allow_scroll_resampling) {
   DCHECK(widget_scheduler);
   auto manager = base::MakeRefCounted<WidgetInputHandlerManager>(
       base::PassKey<WidgetInputHandlerManager>(), std::move(widget),
       std::move(frame_widget_input_handler), never_composited,
       compositor_thread_scheduler, std::move(widget_scheduler),
-      allow_scroll_resampling, io_thread_id, main_thread_id);
+      allow_scroll_resampling);
 
   manager->InitializeInputEventSuppressionStates();
   if (uses_input_handler)
@@ -304,9 +222,7 @@ WidgetInputHandlerManager::WidgetInputHandlerManager(
     bool never_composited,
     CompositorThreadScheduler* compositor_thread_scheduler,
     scoped_refptr<scheduler::WidgetScheduler> widget_scheduler,
-    bool allow_scroll_resampling,
-    base::PlatformThreadId io_thread_id,
-    base::PlatformThreadId main_thread_id)
+    bool allow_scroll_resampling)
     : widget_(std::move(widget)),
       frame_widget_input_handler_(std::move(frame_widget_input_handler)),
       widget_scheduler_(std::move(widget_scheduler)),
@@ -327,16 +243,7 @@ WidgetInputHandlerManager::WidgetInputHandlerManager(
           widget_scheduler_,
           /*allow_raf_aligned_input=*/!never_composited)),
       allow_scroll_resampling_(allow_scroll_resampling),
-      ignore_hidden_input_(IgnoreHiddenInput()) {
-#if BUILDFLAG(IS_ANDROID)
-  if (compositor_thread_default_task_runner_) {
-    synchronous_compositor_registry_ =
-        std::make_unique<SynchronousCompositorProxyRegistry>(
-            compositor_thread_default_task_runner_, io_thread_id,
-            main_thread_id);
-  }
-#endif
-}
+      ignore_hidden_input_(IgnoreHiddenInput()) {}
 
 void WidgetInputHandlerManager::OnFirstContentfulPaint(
     const base::TimeTicks& first_paint_time) {
@@ -401,16 +308,11 @@ void WidgetInputHandlerManager::OnDevToolsSessionConnectionChanged(
 }
 
 void WidgetInputHandlerManager::InitInputHandler() {
-  bool sync_compositing = false;
-#if BUILDFLAG(IS_ANDROID)
-  sync_compositing =
-      Platform::Current()->IsSynchronousCompositingEnabledForAndroidWebView();
-#endif
   uses_input_handler_ = true;
-  base::OnceClosure init_closure = base::BindOnce(
-      &WidgetInputHandlerManager::InitOnInputHandlingThread,
-      weak_ptr_factory_.GetWeakPtr(),
-      widget_->LayerTreeHost()->GetDelegateForInput(), sync_compositing);
+  base::OnceClosure init_closure =
+      base::BindOnce(&WidgetInputHandlerManager::InitOnInputHandlingThread,
+                     weak_ptr_factory_.GetWeakPtr(),
+                     widget_->LayerTreeHost()->GetDelegateForInput());
   InputThreadTaskRunner()->PostTask(FROM_HERE, std::move(init_closure));
 }
 
@@ -500,10 +402,6 @@ bool WidgetInputHandlerManager::RequestedMainFramePending() {
 }
 
 void WidgetInputHandlerManager::WillShutdown() {
-#if BUILDFLAG(IS_ANDROID)
-  if (synchronous_compositor_registry_)
-    synchronous_compositor_registry_->DestroyProxy();
-#endif
   input_handler_proxy_.reset();
   dropped_event_counts_timer_.reset();
 }
@@ -570,22 +468,6 @@ WidgetInputHandlerManager::GetVizWidgetInputHandlerHost() {
   }
   return nullptr;
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void WidgetInputHandlerManager::AttachSynchronousCompositor(
-    mojo::PendingRemote<mojom::blink::SynchronousCompositorControlHost>
-        control_host,
-    mojo::PendingAssociatedRemote<mojom::blink::SynchronousCompositorHost> host,
-    mojo::PendingAssociatedReceiver<mojom::blink::SynchronousCompositor>
-        compositor_request) {
-  DCHECK(synchronous_compositor_registry_);
-  if (synchronous_compositor_registry_->proxy()) {
-    synchronous_compositor_registry_->proxy()->BindChannel(
-        std::move(control_host), std::move(host),
-        std::move(compositor_request));
-  }
-}
-#endif
 
 void WidgetInputHandlerManager::ObserveGestureEventOnMainThread(
     const WebGestureEvent& gesture_event,
@@ -999,8 +881,7 @@ void WidgetInputHandlerManager::OnDeferCommitsChanged(
 }
 
 void WidgetInputHandlerManager::InitOnInputHandlingThread(
-    const base::WeakPtr<cc::CompositorDelegateForInput>& compositor_delegate,
-    bool sync_compositing) {
+    const base::WeakPtr<cc::CompositorDelegateForInput>& compositor_delegate) {
   DCHECK(InputThreadTaskRunner()->BelongsToCurrentThread());
   DCHECK(uses_input_handler_);
 
@@ -1017,13 +898,6 @@ void WidgetInputHandlerManager::InitOnInputHandlingThread(
 
   input_handler_proxy_ =
       std::make_unique<InputHandlerProxy>(*input_handler.get(), this);
-
-#if BUILDFLAG(IS_ANDROID)
-  if (sync_compositing) {
-    DCHECK(synchronous_compositor_registry_);
-    synchronous_compositor_registry_->CreateProxy(input_handler_proxy_.get());
-  }
-#endif
 }
 
 void WidgetInputHandlerManager::BindChannel(
@@ -1340,14 +1214,6 @@ WidgetInputHandlerManager::InputThreadTaskRunner(TaskRunnerType type) const {
   }
   return main_thread_task_runner_;
 }
-
-#if BUILDFLAG(IS_ANDROID)
-SynchronousCompositorRegistry*
-WidgetInputHandlerManager::GetSynchronousCompositorRegistry() {
-  DCHECK(synchronous_compositor_registry_);
-  return synchronous_compositor_registry_.get();
-}
-#endif
 
 void WidgetInputHandlerManager::ClearClient() {
   first_paint_max_delay_timer_.reset();

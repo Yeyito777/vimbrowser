@@ -11,7 +11,6 @@ import "services/viz/public/mojom/compositing/compositor_frame_sink.mojom";
 import "services/viz/public/mojom/compositing/local_surface_id.mojom";
 import "services/viz/public/mojom/compositing/frame_timing_details.mojom";
 import "services/viz/public/mojom/compositing/returned_resource.mojom";
-import "services/viz/public/mojom/compositing/thread.mojom";
 import "services/viz/public/mojom/hit_test/hit_test_region_list.mojom";
 
 // Encapsulates either a single SubmitCompositorFrame call or a single
@@ -58,11 +57,6 @@ interface FrameSinkBundle {
   // submitting frames at the same time.
   [UnlimitedSize]
   Submit(array<BundledFrameSubmission> submissions);
-
-  // Corresponds to a single message of the same name on CompositorFrameSink
-  // for the identified sink.
-  [EnableIf=is_android]
-  SetThreads(uint32 sink_id, array<Thread> threads);
 };
 
 // A set of ReturnedResources belonging to a specific frame sink.

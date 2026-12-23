@@ -7,11 +7,8 @@
 #include <utility>
 
 #include "base/command_line.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/synchronization/waitable_event.h"
-#include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/hang_watcher.h"
 #include "base/threading/platform_thread_metrics.h"
@@ -26,7 +23,6 @@
 #include "components/viz/service/frame_sinks/gmb_video_frame_pool_context_provider_impl.h"
 #include "components/viz/service/frame_sinks/shared_image_interface_provider.h"
 #include "components/viz/service/gl/gpu_service_impl.h"
-#include "components/viz/service/performance_hint/hint_session.h"
 #include "gpu/command_buffer/service/scheduler_sequence.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
@@ -121,57 +117,6 @@ VizCompositorThreadRunnerImpl::~VizCompositorThreadRunnerImpl() {
   thread_->Stop();
 }
 
-bool VizCompositorThreadRunnerImpl::CreateHintSessionFactory(
-    base::flat_set<base::PlatformThreadId> thread_ids,
-    base::RepeatingClosure* wake_up_closure) {
-  base::WaitableEvent event;
-  task_runner_->PostTask(
-      FROM_HERE, base::BindOnce(&VizCompositorThreadRunnerImpl::
-                                    CreateHintSessionFactoryOnCompositorThread,
-                                base::Unretained(this), std::move(thread_ids),
-                                wake_up_closure, &event));
-  event.Wait();
-  return !!*wake_up_closure;
-}
-
-void VizCompositorThreadRunnerImpl::CreateHintSessionFactoryOnCompositorThread(
-    base::flat_set<base::PlatformThreadId> thread_ids,
-    base::RepeatingClosure* wake_up_closure,
-    base::WaitableEvent* event) {
-  thread_ids.insert(base::PlatformThread::CurrentId());
-  auto hint_session_factory = HintSessionFactory::Create(std::move(thread_ids));
-  // Written this way so finch only considers the experiment active on device
-  // which supports hint session.
-  if (hint_session_factory) {
-    hint_session_factory_ = std::move(hint_session_factory);
-    *wake_up_closure = base::BindPostTask(
-        task_runner_,
-        base::BindRepeating(
-            &VizCompositorThreadRunnerImpl::WakeUpOnCompositorThread,
-            weak_factory_.GetWeakPtr()));
-  }
-  event->Signal();
-}
-
-void VizCompositorThreadRunnerImpl::NotifyWorkloadIncrease() {
-  task_runner_->PostTask(
-      FROM_HERE, base::BindOnce(&VizCompositorThreadRunnerImpl::
-                                    NotifyWorkloadIncreaseOnCompositorThread,
-                                base::Unretained(this)));
-}
-
-void VizCompositorThreadRunnerImpl::NotifyWorkloadIncreaseOnCompositorThread() {
-  if (hint_session_factory_) {
-    hint_session_factory_->NotifyWorkloadIncrease();
-  }
-}
-
-void VizCompositorThreadRunnerImpl::WakeUpOnCompositorThread() {
-  DCHECK(task_runner_->BelongsToCurrentThread());
-  if (hint_session_factory_)
-    hint_session_factory_->WakeUp();
-}
-
 base::SingleThreadTaskRunner* VizCompositorThreadRunnerImpl::task_runner() {
   return task_runner_.get();
 }
@@ -237,10 +182,6 @@ void VizCompositorThreadRunnerImpl::CreateFrameSinkManagerOnCompositorThread(
   init_params.log_capture_pipeline_in_webrtc =
       features::ShouldWebRtcLogCapturePipeline();
   init_params.debug_renderer_settings = params->debug_renderer_settings;
-  if (gpu_service) {
-    init_params.host_process_id = gpu_service->host_process_id();
-  }
-  init_params.hint_session_factory = hint_session_factory_.get();
 
   frame_sink_manager_ = std::make_unique<FrameSinkManagerImpl>(init_params);
   frame_sink_manager_->BindAndSetClient(
@@ -267,10 +208,7 @@ void VizCompositorThreadRunnerImpl::
 void VizCompositorThreadRunnerImpl::TearDownOnCompositorThread() {
   DCHECK(task_runner_->BelongsToCurrentThread());
 
-  weak_factory_.InvalidateWeakPtrs();
-
   frame_sink_manager_.reset();
-  hint_session_factory_.reset();
   output_surface_provider_.reset();
   gmb_video_frame_pool_context_provider_.reset();
 }

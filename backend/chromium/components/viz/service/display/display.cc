@@ -17,7 +17,6 @@
 #include <variant>
 
 #include "base/check.h"
-#include "base/containers/flat_set.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
@@ -54,7 +53,6 @@
 #include "components/viz/service/display/display_resource_provider_skia.h"
 #include "components/viz/service/display/display_resource_provider_software.h"
 #include "components/viz/service/display/display_scheduler.h"
-#include "components/viz/service/display/display_utils.h"
 #include "components/viz/service/display/frame_interval_decider.h"
 #include "components/viz/service/display/frame_interval_matchers.h"
 #include "components/viz/service/display/null_renderer.h"
@@ -237,58 +235,30 @@ void Display::PresentationGroupTiming::OnDraw(
     base::TimeTicks frame_time,
     base::TimeDelta interval,
     base::TimeTicks draw_start_timestamp,
-    base::flat_set<base::PlatformThreadId> animation_thread_ids,
-    base::flat_set<base::PlatformThreadId> renderer_main_thread_ids,
-    HintSession::BoostType boost_type,
     int64_t choreographer_vsync_id,
     int64_t swap_trace_id,
     std::optional<PossibleDeadline> deadline,
-    std::optional<PossibleDeadline> preferred,
-    base::TimeTicks throttled_adjusted_frame_time) {
+    std::optional<PossibleDeadline> preferred) {
   frame_time_ = frame_time;
   interval_ = interval;
   draw_start_timestamp_ = draw_start_timestamp;
-  animation_thread_ids_ = std::move(animation_thread_ids);
-  renderer_main_thread_ids_ = std::move(renderer_main_thread_ids);
-  boost_type_ = boost_type;
   choreographer_vsync_id_ = choreographer_vsync_id;
   swap_trace_id_ = swap_trace_id;
   deadline_ = std::move(deadline);
   preferred_ = std::move(preferred);
-  throttled_adjusted_frame_time_ = throttled_adjusted_frame_time;
 }
 
-void Display::PresentationGroupTiming::OnSwap(gfx::SwapTimings timings,
-                                              DisplaySchedulerBase* scheduler) {
+void Display::PresentationGroupTiming::OnSwap(gfx::SwapTimings timings) {
   swap_timings_ = timings;
 
-  if (timings.swap_start.is_null() || frame_time_.is_inf())
+  if (timings.swap_start.is_null() || frame_time_.is_inf()) {
     return;
-
-  auto frame_latency = timings.swap_start - frame_time_;
-  if (throttled_adjusted_frame_time_ != base::TimeTicks() &&
-      base::FeatureList::IsEnabled(features::kEnableADPFIgnoreThrottledTime)) {
-    // Ignore the time spent between the swap throttled event and the next
-    // ScheduleBeginFrameDeadline.
-    // If frame rendering was throttled due to too many pending swaps,
-    // reporting a long frame duration (implying a heavy CPU workload) may
-    // mislead the system scheduler.
-    frame_latency = timings.swap_start - throttled_adjusted_frame_time_;
-    TRACE_EVENT_INSTANT(
-        "android.adpf", "AdjustFrameLatency", "delta_ms",
-        (throttled_adjusted_frame_time_ - frame_time_).InMillisecondsF(),
-        "latency_ms", frame_latency.InMillisecondsF());
   }
+
+  const base::TimeDelta frame_latency = timings.swap_start - frame_time_;
   if (frame_latency < base::Seconds(0)) {
     LOG(ERROR) << "Frame latency is negative: "
                << frame_latency.InMillisecondsF() << " ms";
-    return;
-  }
-  // Can be nullptr in unittests.
-  if (scheduler) {
-    scheduler->ReportFrameTime(frame_latency, std::move(animation_thread_ids_),
-                               std::move(renderer_main_thread_ids_),
-                               draw_start_timestamp_, boost_type_);
   }
 }
 
@@ -975,72 +945,10 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     PresentationGroupTiming& presentation_group_timing =
         pending_presentation_group_timings_.emplace_back();
 
-    const auto& main_surfaces =
-        surface_manager_->GetSurfacesReferencedByParent(current_surface_id_);
-
-    bool has_interactive_surface = false;
-    for (const auto& surface_id : aggregator_->previous_contained_surfaces()) {
-      surface = surface_manager_->GetSurfaceForId(surface_id);
-      if (surface && surface->HasActiveFrame() &&
-          surface->GetActiveFrameMetadata().is_handling_interaction) {
-        has_interactive_surface = true;
-        break;
-      }
-    }
-
-    base::flat_set<base::PlatformThreadId> animation_thread_ids;
-    base::flat_set<base::PlatformThreadId> renderer_main_thread_ids;
-    for (const auto& surface_id : aggregator_->previous_contained_surfaces()) {
-      surface = surface_manager_->GetSurfaceForId(surface_id);
-      if (surface) {
-        // current_surface_id_ is the root surface, and its threads are Browser
-        // threads. Browser threads should always be in the ADPF session.
-        // Direct children of the root surface correspond to Renderers for main
-        // frames.
-        const bool is_for_main_frame =
-            surface_id == current_surface_id_ ||
-            main_surfaces.find(surface_id) != main_surfaces.end();
-        if (surface_id != current_surface_id_) {
-          const bool is_handling_interaction =
-              surface->HasActiveFrame() &&
-              surface->GetActiveFrameMetadata().is_handling_interaction;
-          // If there's at least one frame handling an interaction, include
-          // only interactive Renderers. Otherwise include the main frame
-          // Renderer.
-          const bool should_be_included =
-              is_handling_interaction ||
-              (!has_interactive_surface && is_for_main_frame);
-          if (!should_be_included) {
-            continue;
-          }
-        }
-        std::vector<Thread> surface_threads = surface->GetThreads();
-        for (const auto& thread : surface_threads) {
-          if (thread.type == Thread::Type::kMain &&
-              surface_id != current_surface_id_) {
-            renderer_main_thread_ids.insert(thread.id);
-          } else {
-            animation_thread_ids.insert(thread.id);
-          }
-        }
-      }
-    }
-
-    if (IsScroll(frame.latency_info) &&
-        base::FeatureList::IsEnabled(
-            features::kEnableADPFScrollNoRendererMain)) {
-      // Exclude renderer main thread(s) from the session during a scroll.
-      renderer_main_thread_ids.clear();
-    }
-
     presentation_group_timing.OnDraw(
         params.begin_frame_args.frame_time, params.begin_frame_args.interval,
-        draw_timer->start_time(), std::move(animation_thread_ids),
-        std::move(renderer_main_thread_ids),
-        /*boost_type=*/HintSession::BoostType::kDefault,
-        params.choreographer_vsync_id.value_or(0), display_trace_id,
-        params.deadline, params.preferred_deadline,
-        params.throttled_adjusted_frame_time);
+        draw_timer->start_time(), params.choreographer_vsync_id.value_or(0),
+        display_trace_id, params.deadline, params.preferred_deadline);
 
     bool has_interactive_frame = false;
     bool has_animated_frame = false;
@@ -1207,7 +1115,7 @@ void Display::DidReceiveSwapBuffersAck(
   if (params.swap_trace_id != -1) {
     for (auto& group_timing : pending_presentation_group_timings_) {
       if (group_timing.swap_trace_id() == params.swap_trace_id) {
-        group_timing.OnSwap(timings, scheduler_.get());
+        group_timing.OnSwap(timings);
         draw_start_timestamp = group_timing.draw_start_timestamp();
         break;
       }
@@ -1215,7 +1123,7 @@ void Display::DidReceiveSwapBuffersAck(
   } else {
     for (auto& group_timing : pending_presentation_group_timings_) {
       if (!group_timing.HasSwapped()) {
-        group_timing.OnSwap(timings, scheduler_.get());
+        group_timing.OnSwap(timings);
         draw_start_timestamp = group_timing.draw_start_timestamp();
         break;
       }

@@ -9,11 +9,9 @@
 
 #include "base/containers/flat_set.h"
 #include "base/memory/raw_ptr.h"
-#include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/service/display/display_damage_tracker.h"
-#include "components/viz/service/performance_hint/hint_session.h"
 #include "components/viz/service/viz_service_export.h"
 #include "ui/gfx/presentation_feedback.h"
 
@@ -39,7 +37,6 @@ struct VIZ_SERVICE_EXPORT DrawAndSwapParams {
   std::optional<int64_t> choreographer_vsync_id;
   std::optional<PossibleDeadline> deadline;
   std::optional<PossibleDeadline> preferred_deadline;
-  base::TimeTicks throttled_adjusted_frame_time;
 };
 
 class VIZ_SERVICE_EXPORT DisplaySchedulerClient {
@@ -66,14 +63,6 @@ class VIZ_SERVICE_EXPORT DisplaySchedulerBase
   virtual void DidSwapBuffers() = 0;
   virtual void DidReceiveSwapBuffersAck() = 0;
   virtual void OutputSurfaceLost() = 0;
-  // ReportFrameTime can use ADPF hints. If ADPF hints are used they will be run
-  // with the |boost_type| boost type.
-  virtual void ReportFrameTime(
-      base::TimeDelta frame_time,
-      base::flat_set<base::PlatformThreadId> animation_thread_ids,
-      base::flat_set<base::PlatformThreadId> renderer_main_thread_ids,
-      base::TimeTicks draw_start,
-      HintSession::BoostType boost_type) = 0;
   virtual void OnPresentationFeedback(
       const gfx::PresentationFeedback& feedback,
       int64_t choreographer_vsync_id,

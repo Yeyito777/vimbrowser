@@ -20,7 +20,6 @@
 #include "components/viz/common/features.h"
 #include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/gl/gpu_log_message_manager.h"
-#include "components/viz/service/performance_hint/hint_session.h"
 #include "gpu/command_buffer/common/shm_count.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/ipc/service/gpu_init.h"
@@ -200,45 +199,6 @@ void VizMainImpl::CreateGpuService(
       dependencies_.shutdown_event);
 
   gpu_service_->Bind(std::move(pending_receiver));
-
-  {
-    // Gather the thread IDs of display GPU, and IO for performance hint.
-    // These are the viz threads that are on the critical path of all frames.
-    base::flat_set<base::PlatformThreadId> gpu_process_thread_ids;
-
-    // Add the current (GPU Main, or in-process GPU) thread and Compositor GPU
-    // thread IDs.
-    base::PlatformThreadId main_thread_id = base::PlatformThread::CurrentId();
-    gpu_process_thread_ids.insert(main_thread_id);
-
-    CompositorGpuThread* compositor_gpu_thread =
-        gpu_service_->compositor_gpu_thread();
-
-    if (compositor_gpu_thread) {
-      gpu_process_thread_ids.insert(compositor_gpu_thread->GetThreadId());
-    }
-
-    // Add IO thread ID.
-    base::WaitableEvent event;
-    base::PlatformThreadId io_thread_id = base::kInvalidThreadId;
-    io_task_runner()->PostTask(
-        FROM_HERE, base::BindOnce(
-                       [](base::PlatformThreadId* io_thread_id,
-                          base::WaitableEvent* event) {
-                         *io_thread_id = base::PlatformThread::CurrentId();
-                         event->Signal();
-                       },
-                       &io_thread_id, &event));
-    event.Wait();
-    gpu_process_thread_ids.insert(io_thread_id);
-    viz_compositor_thread_runner_->SetIOThreadId(io_thread_id);
-
-    base::RepeatingClosure wake_up_closure;
-    if (viz_compositor_thread_runner_->CreateHintSessionFactory(
-            std::move(gpu_process_thread_ids), &wake_up_closure)) {
-      gpu_service_->SetWakeUpGpuClosure(std::move(wake_up_closure));
-    }
-  }
 
   if (!pending_frame_sink_manager_params_.is_null()) {
     CreateFrameSinkManagerInternal(

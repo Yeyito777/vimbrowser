@@ -9,7 +9,6 @@
 #include <optional>
 
 #include "base/memory/scoped_refptr.h"
-#include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
@@ -22,13 +21,11 @@
 
 namespace base {
 class Thread;
-class WaitableEvent;
 }  // namespace base
 
 namespace viz {
 class FrameSinkManagerImpl;
 class GmbVideoFramePoolContextProvider;
-class HintSessionFactory;
 class OutputSurfaceProvider;
 class SharedImageInterfaceProvider;
 
@@ -51,23 +48,11 @@ class VizCompositorThreadRunnerImpl : public VizCompositorThreadRunner {
 
   // VizCompositorThreadRunner overrides.
   base::SingleThreadTaskRunner* task_runner() override;
-  bool CreateHintSessionFactory(
-      base::flat_set<base::PlatformThreadId> thread_ids,
-      base::RepeatingClosure* wake_up_closure) override;
-  void SetIOThreadId(base::PlatformThreadId io_thread_id) override {}
-  void SetGpuMainThreadId(base::PlatformThreadId gpu_main_thread_id) override {}
-  void NotifyWorkloadIncrease() override;
   void CreateFrameSinkManager(mojom::FrameSinkManagerParamsPtr params,
                               GpuServiceImpl* gpu_service) override;
   void RequestBeginFrameForGpuService(bool toggle) override;
 
  private:
-  void CreateHintSessionFactoryOnCompositorThread(
-      base::flat_set<base::PlatformThreadId> thread_ids,
-      base::RepeatingClosure* wake_up_closure,
-      base::WaitableEvent* event);
-  void NotifyWorkloadIncreaseOnCompositorThread();
-  void WakeUpOnCompositorThread();
   void CreateFrameSinkManagerOnCompositorThread(
       mojom::FrameSinkManagerParamsPtr params,
       GpuServiceImpl* gpu_service);
@@ -84,14 +69,12 @@ class VizCompositorThreadRunnerImpl : public VizCompositorThreadRunner {
       shared_image_interface_provider_;
 
   // Start variables to be accessed only on |task_runner_|.
-  std::unique_ptr<HintSessionFactory> hint_session_factory_;
   std::unique_ptr<OutputSurfaceProvider> output_surface_provider_;
   // `gmb_video_frame_pool_context_provider_` depends on
   // `gpu_memory_buffer_manager_`. It must be created last, deleted first.
   std::unique_ptr<GmbVideoFramePoolContextProvider>
       gmb_video_frame_pool_context_provider_;
   std::unique_ptr<FrameSinkManagerImpl> frame_sink_manager_;
-  base::WeakPtrFactory<VizCompositorThreadRunnerImpl> weak_factory_{this};
   // End variables to be accessed only on |task_runner_|.
 };
 

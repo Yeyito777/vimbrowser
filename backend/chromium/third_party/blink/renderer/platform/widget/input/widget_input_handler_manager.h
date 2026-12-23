@@ -40,8 +40,6 @@ class WidgetScheduler;
 }  // namespace scheduler
 
 class CompositorThreadScheduler;
-class SynchronousCompositorRegistry;
-class SynchronousCompositorProxyRegistry;
 class WebInputEventAttribution;
 class WidgetBase;
 
@@ -79,9 +77,7 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
       CompositorThreadScheduler* compositor_thread_scheduler,
       scoped_refptr<scheduler::WidgetScheduler> widget_scheduler,
       bool needs_input_handler,
-      bool allow_scroll_resampling,
-      base::PlatformThreadId io_thread_id,
-      base::PlatformThreadId main_thread_id);
+      bool allow_scroll_resampling);
 
   WidgetInputHandlerManager(
       base::PassKey<WidgetInputHandlerManager>,
@@ -91,9 +87,7 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
       bool never_composited,
       CompositorThreadScheduler* compositor_thread_scheduler,
       scoped_refptr<scheduler::WidgetScheduler> widget_scheduler,
-      bool allow_scroll_resampling,
-      base::PlatformThreadId io_thread_id,
-      base::PlatformThreadId main_thread_id);
+      bool allow_scroll_resampling);
   WidgetInputHandlerManager(const WidgetInputHandlerManager&) = delete;
   WidgetInputHandlerManager& operator=(const WidgetInputHandlerManager&) =
       delete;
@@ -137,18 +131,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
 
   mojom::blink::WidgetInputHandlerHost* GetWidgetInputHandlerHost();
   mojom::blink::WidgetInputHandlerHost* GetVizWidgetInputHandlerHost();
-
-#if BUILDFLAG(IS_ANDROID)
-  void AttachSynchronousCompositor(
-      mojo::PendingRemote<mojom::blink::SynchronousCompositorControlHost>
-          control_host,
-      mojo::PendingAssociatedRemote<mojom::blink::SynchronousCompositorHost>
-          host,
-      mojo::PendingAssociatedReceiver<mojom::blink::SynchronousCompositor>
-          compositor_request);
-
-  SynchronousCompositorRegistry* GetSynchronousCompositorRegistry();
-#endif
 
   void InvokeInputProcessedCallback();
   void InputWasProcessed(const gfx::PresentationFeedback& feedback);
@@ -226,8 +208,7 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
 
   void InitInputHandler();
   void InitOnInputHandlingThread(
-      const base::WeakPtr<cc::CompositorDelegateForInput>& compositor_delegate,
-      bool sync_compositing);
+      const base::WeakPtr<cc::CompositorDelegateForInput>& compositor_delegate);
   void BindChannel(
       mojo::PendingReceiver<mojom::blink::WidgetInputHandler> receiver);
 
@@ -434,11 +415,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   bool recorded_event_metric_for_paint_timing_ = false;
 
   unsigned dropped_pointer_down_ = 0;
-
-#if BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<SynchronousCompositorProxyRegistry>
-      synchronous_compositor_registry_;
-#endif
 
   // Whether to use ScrollPredictor to resample scroll events. This is false for
   // web_tests to ensure that scroll deltas are not timing-dependent.

@@ -17,7 +17,6 @@
 #include "base/notimplemented.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "build/build_config.h"
@@ -98,8 +97,7 @@ RootCompositorFrameSinkImpl::Create(
     OutputSurfaceProvider* output_surface_provider,
     uint32_t restart_id,
     bool run_all_compositor_stages_before_draw,
-    const DebugRendererSettings* debug_settings,
-    HintSessionFactory* hint_session_factory) {
+    const DebugRendererSettings* debug_settings) {
   // First create an output surface.
   mojo::Remote<mojom::DisplayClient> display_client(
       std::move(params->display_client));
@@ -186,7 +184,7 @@ RootCompositorFrameSinkImpl::Create(
   DCHECK_GT(capabilities.pending_swap_params.max_pending_swaps, 0);
   auto scheduler = std::make_unique<DisplayScheduler>(
       begin_frame_source, task_runner.get(), capabilities.pending_swap_params,
-      hint_session_factory, run_all_compositor_stages_before_draw);
+      run_all_compositor_stages_before_draw);
 
 #if !BUILDFLAG(IS_APPLE)
   auto* output_surface_ptr = output_surface.get();

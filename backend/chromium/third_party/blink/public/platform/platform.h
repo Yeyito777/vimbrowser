@@ -440,10 +440,6 @@ class BLINK_PLATFORM_EXPORT Platform {
     return nullptr;
   }
 
-  virtual base::PlatformThreadId GetIOThreadId() const {
-    return base::kInvalidThreadId;
-  }
-
   // Returns the sequenced task runner used to funnel video frames from
   // MediaStreamVideoSource. It may conditionally be the same as the result
   // from GetIOTaskRunner().

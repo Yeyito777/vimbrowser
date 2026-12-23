@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "build/build_config.h"
 #include "services/viz/public/mojom/compositing/compositor_frame_sink.mojom-blink.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
 #include "third_party/blink/public/mojom/frame_sinks/embedded_frame_sink.mojom-blink.h"
@@ -185,13 +184,6 @@ void VideoFrameSinkBundle::DidNotProduceFrame(uint32_t sink_id,
     FlushMessages();
   }
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void VideoFrameSinkBundle::SetThreads(uint32_t sink_id,
-                                      const Vector<viz::Thread>& threads) {
-  bundle_->SetThreads(sink_id, threads);
-}
-#endif
 
 void VideoFrameSinkBundle::FlushNotifications(
     Vector<viz::mojom::blink::BundledReturnedResourcesPtr> acks,

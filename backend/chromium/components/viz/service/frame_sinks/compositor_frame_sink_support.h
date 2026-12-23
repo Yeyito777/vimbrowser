@@ -136,9 +136,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // client.
   void SetBundle(const FrameSinkBundleId& bundle_id);
 
-  void SetThreads(bool from_untrusted_client,
-                  std::vector<Thread> unverified_threads);
-
   FrameSinkThrottler& GetThrottlerForTesting() { return throttler_; }
   const FrameSinkThrottler& GetThrottlerForTesting() const {
     return throttler_;
@@ -185,7 +182,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
                           const gfx::SwapTimings& swap_timings,
                           const gfx::PresentationFeedback& feedback) override;
   bool IsVideoCaptureStarted() override;
-  std::vector<Thread> GetThreads() override;
 
   // mojom::CompositorFrameSink helpers.
   void SetNeedsBeginFrame(bool needs_begin_frame);
@@ -346,9 +342,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   // Posts a task to invoke DestroySelf() ASAP.
   void ScheduleSelfDestruction();
-
-  void UpdateThreadIdsPostVerification(std::vector<Thread> threads,
-                                       bool passed_verification);
 
   void ForAllReservedResourceDelegates(
       base::FunctionRef<void(ReservedResourceDelegate&)> func);
@@ -528,8 +521,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // `kVizReservedRangeStartId`.
   raw_ptr<ReservedResourceDelegate> external_reserved_resource_delegate_ =
       nullptr;
-
-  std::vector<Thread> threads_;
 
   // Number of frames skipped during throttling since last BeginFrame sent.
   uint64_t frames_throttled_since_last_ = 0;

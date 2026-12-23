@@ -943,13 +943,6 @@ bool Surface::IsVideoCaptureOnFromClient() {
   return surface_client_->IsVideoCaptureStarted();
 }
 
-std::vector<Thread> Surface::GetThreads() {
-  if (!surface_client_)
-    return {};
-
-  return surface_client_->GetThreads();
-}
-
 void Surface::UnrefFrameResourcesAndRunCallbacks(
     std::optional<FrameData> frame_data) {
   if (!frame_data || !surface_client_)

@@ -11,8 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ref.h"
-#include "base/threading/platform_thread.h"
-#include "build/build_config.h"
 #include "components/viz/common/features.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
@@ -185,12 +183,6 @@ void CompositorFrameSinkImpl::DidNotProduceFrame(
 void CompositorFrameSinkImpl::NotifyNewLocalSurfaceIdExpectedWhilePaused() {
   support_->NotifyNewLocalSurfaceIdExpectedWhilePaused();
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void CompositorFrameSinkImpl::SetThreads(const std::vector<Thread>& threads) {
-  support_->SetThreads(/*from_untrusted_client=*/true, threads);
-}
-#endif
 
 void CompositorFrameSinkImpl::OnClientConnectionLost() {
   // The client that owns this CompositorFrameSink is either shutting down or

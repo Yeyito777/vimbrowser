@@ -13,7 +13,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/current_thread.h"
-#include "base/threading/platform_thread.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
@@ -25,7 +24,6 @@
 #include "components/viz/common/hit_test/hit_test_region_list.h"
 #include "components/viz/common/quads/compositor_frame.h"
 #include "gpu/command_buffer/client/shared_image_interface.h"
-#include "services/viz/public/mojom/compositing/thread.mojom.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 
@@ -77,10 +75,6 @@ AsyncLayerTreeFrameSink::AsyncLayerTreeFrameSink(
       use_direct_client_receiver_(params->use_direct_client_receiver),
       synthetic_begin_frame_source_(
           std::move(params->synthetic_begin_frame_source)),
-#if BUILDFLAG(IS_ANDROID)
-      io_thread_id_(params->io_thread_id),
-      main_thread_id_(params->main_thread_id),
-#endif
       pipes_(std::move(params->pipes)),
       wants_animate_only_begin_frames_(params->wants_animate_only_begin_frames),
       auto_needs_begin_frame_(params->auto_needs_begin_frame),
@@ -152,18 +146,6 @@ bool AsyncLayerTreeFrameSink::BindToClient(LayerTreeFrameSinkClient* client) {
                 compositor_task_runner_.get()),
             viz::BeginFrameSource::kNotRestartableId);
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  std::vector<viz::Thread> threads;
-  threads.push_back(
-      {base::PlatformThread::CurrentId(), viz::Thread::Type::kCompositor});
-  if (io_thread_id_ != base::kInvalidThreadId)
-    threads.push_back({io_thread_id_, viz::Thread::Type::kIO});
-  if (main_thread_id_ != base::kInvalidThreadId) {
-    threads.push_back({main_thread_id_, viz::Thread::Type::kMain});
-  }
-  compositor_frame_sink_ptr_->SetThreads(threads);
-#endif
 
   return true;
 }

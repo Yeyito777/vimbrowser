@@ -25,9 +25,6 @@
 
 namespace viz {
 
-class HintSession;
-class HintSessionFactory;
-
 class VIZ_SERVICE_EXPORT DisplayScheduler
     : public DisplaySchedulerBase,
       public DynamicBeginFrameDeadlineOffsetSource,
@@ -39,7 +36,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   DisplayScheduler(BeginFrameSource* begin_frame_source,
                    base::SingleThreadTaskRunner* task_runner,
                    PendingSwapParams pending_swap_params,
-                   HintSessionFactory* hint_session_factory = nullptr,
                    bool wait_for_all_surfaces_before_draw = false);
 
   DisplayScheduler(const DisplayScheduler&) = delete;
@@ -56,12 +52,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   void DidSwapBuffers() override;
   void DidReceiveSwapBuffersAck() override;
   void OutputSurfaceLost() override;
-  void ReportFrameTime(
-      base::TimeDelta frame_time,
-      base::flat_set<base::PlatformThreadId> animation_thread_ids,
-      base::flat_set<base::PlatformThreadId> renderer_main_thread_ids,
-      base::TimeTicks draw_start,
-      HintSession::BoostType boost_type) override;
   void OnPresentationFeedback(
       const gfx::PresentationFeedback& feedback,
       int64_t choreographer_vsync_id,
@@ -140,9 +130,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   void DidFinishFrame(bool did_draw);
   // Updates |has_pending_surfaces_| and returns whether its value changed.
   bool UpdateHasPendingSurfaces();
-  void MaybeCreateHintSessions(
-      base::flat_set<base::PlatformThreadId> animation_thread_ids,
-      base::flat_set<base::PlatformThreadId> renderer_main_thread_ids);
 
   std::unique_ptr<BeginFrameObserver> begin_frame_observer_;
   raw_ptr<BeginFrameSource> begin_frame_source_;
@@ -172,21 +159,7 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
 
   base::TimeTicks last_targeted_latch_time_;
 
-  const raw_ptr<HintSessionFactory> hint_session_factory_;
-
   raw_ptr<const base::TickClock> tick_clock_;
-
-  struct AdpfSessionState {
-    base::flat_set<base::PlatformThreadId> thread_ids;
-    std::unique_ptr<HintSession> hint_session;
-    bool create_session_for_current_thread_ids_failed = false;
-    HintSession::SessionType type;
-
-    explicit AdpfSessionState(HintSession::SessionType type);
-    AdpfSessionState(AdpfSessionState&&);
-    ~AdpfSessionState();
-  };
-  std::vector<AdpfSessionState> session_states_;
 
   base::WeakPtrFactory<DisplayScheduler> weak_ptr_factory_{this};
 };

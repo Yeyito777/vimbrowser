@@ -16,7 +16,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/observer_list.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/common/gpu/context_lost_observer.h"
@@ -249,15 +248,11 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
     void OnDraw(base::TimeTicks frame_time,
                 base::TimeDelta interval,
                 base::TimeTicks draw_start_timestamp,
-                base::flat_set<base::PlatformThreadId> animation_thread_ids,
-                base::flat_set<base::PlatformThreadId> renderer_main_thread_ids,
-                HintSession::BoostType boost_type,
                 int64_t choreographer_vsync_id,
                 int64_t swap_trace_id,
                 std::optional<PossibleDeadline> deadline,
-                std::optional<PossibleDeadline> preferred,
-                base::TimeTicks throttled_adjusted_frame_time);
-    void OnSwap(gfx::SwapTimings timings, DisplaySchedulerBase* scheduler);
+                std::optional<PossibleDeadline> preferred);
+    void OnSwap(gfx::SwapTimings timings);
     bool HasSwapped() const { return !swap_timings_.is_null(); }
     void OnPresent(const gfx::PresentationFeedback& feedback);
 
@@ -280,17 +275,13 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
     base::TimeTicks frame_time_;
     base::TimeDelta interval_;
     base::TimeTicks draw_start_timestamp_;
-    base::flat_set<base::PlatformThreadId> animation_thread_ids_;
-    base::flat_set<base::PlatformThreadId> renderer_main_thread_ids_;
     gfx::SwapTimings swap_timings_;
     std::vector<std::unique_ptr<Surface::PresentationHelper>>
         presentation_helpers_;
-    HintSession::BoostType boost_type_;
     int64_t choreographer_vsync_id_ = 0;
     int64_t swap_trace_id_ = 0;
     std::optional<PossibleDeadline> deadline_;
     std::optional<PossibleDeadline> preferred_;
-    base::TimeTicks throttled_adjusted_frame_time_;
   };
 
   void InitializeRenderer();

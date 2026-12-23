@@ -96,7 +96,6 @@ viz_component("common") {
     "hit_test/hit_test_region_list.h",
     "hit_test/hit_test_region_observer.h",
     "input/viz_touch_state.h",
-    "performance_hint_utils.h",
     "quads/aggregated_render_pass.cc",
     "quads/aggregated_render_pass.h",
     "quads/aggregated_render_pass_draw_quad.cc",

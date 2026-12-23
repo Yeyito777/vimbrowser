@@ -53,9 +53,6 @@ class CompositorFrameSinkImpl : public mojom::CompositorFrameSink {
       uint64_t submit_time) override;
   void DidNotProduceFrame(const BeginFrameAck& begin_frame_ack) override;
   void NotifyNewLocalSurfaceIdExpectedWhilePaused() override;
-#if BUILDFLAG(IS_ANDROID)
-  void SetThreads(const std::vector<Thread>& threads) override;
-#endif
 
  private:
   void OnClientConnectionLost();

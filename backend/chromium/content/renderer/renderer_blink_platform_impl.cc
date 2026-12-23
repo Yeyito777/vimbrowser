@@ -26,7 +26,6 @@
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/synchronization/lock.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -235,28 +234,9 @@ RendererBlinkPlatformImpl::RendererBlinkPlatformImpl(
   }
 #endif
 
-  auto io_task_runner = GetIOTaskRunner();
-  if (io_task_runner) {
-    io_task_runner->PostTask(
-        FROM_HERE, base::BindOnce(
-                       [](base::PlatformThreadId* id,
-                          base::WaitableEvent* io_thread_id_ready_event) {
-                         *id = base::PlatformThread::CurrentId();
-                         io_thread_id_ready_event->Signal();
-                       },
-                       &io_thread_id_, &io_thread_id_ready_event_));
-  } else {
-    // Match the `Wait` in destructor even if there is no IO runner.
-    io_thread_id_ready_event_.Signal();
-  }
 }
 
-RendererBlinkPlatformImpl::~RendererBlinkPlatformImpl() {
-  base::ScopedAllowBaseSyncPrimitives allow;
-  // Ensure task posted to IO thread is finished because it contains
-  // pointers to fields of `this`.
-  io_thread_id_ready_event_.Wait();
-}
+RendererBlinkPlatformImpl::~RendererBlinkPlatformImpl() = default;
 
 void RendererBlinkPlatformImpl::Shutdown() {}
 
@@ -1098,20 +1078,6 @@ void RendererBlinkPlatformImpl::AppendContentSecurityPolicy(
 bool RendererBlinkPlatformImpl::IsFilePickerAllowedForCrossOriginSubframe(
     const blink::WebSecurityOrigin& origin) {
   return GetContentClient()->IsFilePickerAllowedForCrossOriginSubframe(origin);
-}
-
-base::PlatformThreadId RendererBlinkPlatformImpl::GetIOThreadId() const {
-  auto io_task_runner = GetIOTaskRunner();
-  if (!io_task_runner) {
-    return base::kInvalidThreadId;
-  }
-  // Cannot be called from IO thread due to potential deadlock.
-  CHECK(!io_task_runner->BelongsToCurrentThread());
-  {
-    base::ScopedAllowBaseSyncPrimitives allow;
-    io_thread_id_ready_event_.Wait();
-  }
-  return io_thread_id_;
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>

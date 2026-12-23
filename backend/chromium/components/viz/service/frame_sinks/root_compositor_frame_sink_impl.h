@@ -39,7 +39,6 @@ class Display;
 class OutputSurfaceProvider;
 class ExternalBeginFrameSource;
 class FrameSinkManagerImpl;
-class HintSessionFactory;
 class SyntheticBeginFrameSource;
 class VSyncParameterListener;
 
@@ -57,8 +56,7 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
       OutputSurfaceProvider* output_surface_provider,
       uint32_t restart_id,
       bool run_all_compositor_stages_before_draw,
-      const DebugRendererSettings* debug_settings,
-      HintSessionFactory* hint_session_factory);
+      const DebugRendererSettings* debug_settings);
 
   RootCompositorFrameSinkImpl(const RootCompositorFrameSinkImpl&) = delete;
   RootCompositorFrameSinkImpl& operator=(const RootCompositorFrameSinkImpl&) =
