@@ -120,7 +120,6 @@
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/headless/headless_mode_util.h"
-#include "chrome/browser/metrics/desktop_session_duration/desktop_session_duration_tracker.h"
 #include "components/headless/select_file_dialog/headless_select_file_dialog.h"
 #include "ui/gfx/switches.h"
 #endif
@@ -483,10 +482,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
 #pragma clang diagnostic pop
 
 #endif  // BUILDFLAG(IS_MAC)
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  metrics::DesktopSessionDurationTracker::Initialize();
-#endif
 
   // Add Site Isolation switches as dictated by policy.
   auto* command_line = base::CommandLine::ForCurrentProcess();

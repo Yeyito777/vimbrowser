@@ -46,7 +46,6 @@ source_set("internal") {
     "//chrome/browser/ui/tabs",
     "//chrome/browser/ui/tabs:tab_list_bridge",
     "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/tabs/organization",
     "//chrome/browser/ui/tabs/projects:impl",
     "//chrome/browser/ui/tabs/tab_strip_api",
     "//chrome/browser/ui/tabs/tab_strip_api:impl_header",

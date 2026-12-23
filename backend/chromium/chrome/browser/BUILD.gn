@@ -1433,12 +1433,6 @@ static_library("browser") {
     "lifetime/application_lifetime_desktop.h",
     "media/audio_ducker.h",
     "memory/oom_memory_details.h",
-    "metrics/browser_activity_watcher.cc",
-    "metrics/browser_activity_watcher.h",
-    "metrics/desktop_session_duration/audible_contents_tracker.cc",
-    "metrics/desktop_session_duration/chrome_visibility_observer.cc",
-    "metrics/desktop_session_duration/desktop_session_duration_tracker.cc",
-    "metrics/first_web_contents_profiler_base.h",
     "new_tab_page/modules/modules_constants.h",
     "new_tab_page/modules/modules_switches.cc",
     "new_tab_page/modules/modules_switches.h",
@@ -1497,11 +1491,9 @@ static_library("browser") {
     "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/importer",
     "//chrome/browser/importer:impl",
-    "//chrome/browser/metrics/desktop_session_duration",
     "//chrome/browser/new_tab_page/chrome_colors",
     "//chrome/browser/performance_manager/public/user_tuning",
     "//chrome/browser/policy:path_parser",
-    "//chrome/browser/resource_coordinator",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_list",
@@ -1529,7 +1521,6 @@ static_library("browser") {
     "//chrome/browser/ui/tabs:tab_model_impl",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/tabs:tab_strip_impl",
-    "//chrome/browser/ui/tabs/organization:impl",
     "//chrome/browser/ui/tabs/tab_group_home",
     "//chrome/browser/ui/tabs/tab_strip_api",
     "//chrome/browser/ui/tabs/tab_strip_api:impl",
@@ -1637,15 +1628,6 @@ static_library("browser") {
 
     # TODO(crbug.com/369756821): Remove this circular dependency when //c/b/feature_engagement
     # gets modularized.
-
-    # TODO(crbug.com/364501603): Remove this circular dependency when the following files get
-    # componentized:
-    # - c/b/resource_coordinator/tab_lifecycle_unit_source.h"
-    # - c/b/resource_coordinator/tab_manager.h"
-    # - c/b/resource_coordinator/time.h"
-    # - c/b/enterprise/browser_management/management_service_factory.h"
-    # - c/b/page_content_annotations/page_content_annotations_service_factory.h"
-    "//chrome/browser/ui/tabs/organization:impl",
 
     "//chrome/browser/ui/browser_window/internal",
 
@@ -2614,7 +2596,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/predictors:resource_prefetch_predictor_proto",
     "//chrome/browser/predictors/lcp_critical_path_predictor:lcp_critical_path_predictor_proto",
     "//chrome/browser/regional_capabilities",
-    "//chrome/browser/resource_coordinator:mojo_bindings",
     "//chrome/browser/ui/webui/app_service_internals:mojo_bindings",
     "//chrome/browser/ui/webui/location_internals:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
