@@ -76,9 +76,6 @@ class VIZ_SERVICE_EXPORT CALayerOverlayProcessor {
   // CARenderer fails (so that we can use the tone mapping provided by macOS).
   const bool enable_hdr_underlays_;
 
-  size_t layer_limit_with_many_videos_ = 0;
-  size_t layer_limit_default_ = 0;
-
   // The error code in ProcessForCALayerOverlays()
   gfx::CALayerResult ca_layer_result_ = gfx::kCALayerSuccess;
 };

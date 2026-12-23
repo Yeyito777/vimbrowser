@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "base/notreached.h"
-#include "cc/base/features.h"
 #include "cc/tiles/picture_layer_tiling_set.h"
 #include "cc/tiles/tile.h"
 #include "cc/tiles/tile_priority.h"
@@ -29,15 +28,8 @@ std::unique_ptr<TilingSetRasterQueueAll> TilingSetRasterQueueAll::Create(
   DCHECK(tiling_set);
 
   // Early out if the tiling set has no tiles needing raster.
-  if (features::IsCCSlimmingEnabled()) {
-    if (tiling_set->all_tiles_done()) {
-      return nullptr;
-    }
-  } else {
-    if (!tiling_set->num_tilings()) {
-      return base::WrapUnique(
-          new TilingSetRasterQueueAll(nullptr, nullptr, is_drawing_layer));
-    }
+  if (tiling_set->all_tiles_done()) {
+    return nullptr;
   }
 
   const PictureLayerTilingClient* client = tiling_set->client();
@@ -68,8 +60,7 @@ std::unique_ptr<TilingSetRasterQueueAll> TilingSetRasterQueueAll::Create(
       active_non_ideal_pending_high_res_tiling->has_tiles() &&
       !active_non_ideal_pending_high_res_tiling->all_tiles_done();
 
-  if (!use_high_res_tiling && !use_active_non_ideal_pending_high_res_tiling &&
-      features::IsCCSlimmingEnabled()) {
+  if (!use_high_res_tiling && !use_active_non_ideal_pending_high_res_tiling) {
     return nullptr;
   }
 
@@ -86,22 +77,15 @@ TilingSetRasterQueueAll::TilingSetRasterQueueAll(
     PictureLayerTiling* active_non_ideal_pending_high_res_tiling,
     bool is_drawing_layer)
     : current_stage_(0), is_drawing_layer_(is_drawing_layer) {
-  if (!high_res_tiling && !active_non_ideal_pending_high_res_tiling) {
-    DCHECK(!features::IsCCSlimmingEnabled());
-    return;
-  }
+  DCHECK(high_res_tiling || active_non_ideal_pending_high_res_tiling);
 
   // Make the tiling iterators.
   if (high_res_tiling) {
     MakeTilingIterator(HIGH_RES, high_res_tiling);
-  } else if (!features::IsCCSlimmingEnabled()) {
-    iterators_[HIGH_RES].emplace();
   }
   if (active_non_ideal_pending_high_res_tiling) {
     MakeTilingIterator(ACTIVE_NON_IDEAL_PENDING_HIGH_RES,
                        active_non_ideal_pending_high_res_tiling);
-  } else if (!features::IsCCSlimmingEnabled()) {
-    iterators_[ACTIVE_NON_IDEAL_PENDING_HIGH_RES].emplace();
   }
 
   // Set up the stages.

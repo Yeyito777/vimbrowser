@@ -15,7 +15,6 @@
 namespace features {
 
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kComputeRasterTranslateForExternalScale);
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kSynchronizedScrolling);
 
 // When enabled, the scheduler will allow deferring impl invalidation frames
 // for N frames (default 1) to reduce contention with main frames, allowing
@@ -27,12 +26,7 @@ CC_BASE_EXPORT extern const base::FeatureParam<int>
 // Use DMSAA instead of MSAA for rastering tiles.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kUseDMSAAForTiles);
 
-// Feature to reduce the area in which invisible tiles are kept around.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kSmallerInterestArea);
-
 constexpr static int kDefaultInterestAreaSizeInPixels = 3000;
-constexpr static int kDefaultInterestAreaSizeInPixelsWhenEnabled = 500;
-CC_BASE_EXPORT extern const base::FeatureParam<int> kInterestAreaSizeInPixels;
 
 // When enabled, TileManager running into OOM will forcibly mark tiles as OOM so
 // that it doesn't wait for resource releases that will never come.
@@ -53,11 +47,6 @@ CC_BASE_EXPORT extern const base::FeatureParam<double>
 // image map.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kPreserveDiscardableImageMapQuality);
 
-// Kill switch for a bunch of optimizations for cc-slimming project.
-// Please see crbug.com/335450599 for more details.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kCCSlimming);
-// Check if the above feature is enabled. For performance purpose.
-CC_BASE_EXPORT bool IsCCSlimmingEnabled();
 
 // Modes for `kWaitForLateScrollEvents` changing event dispatch. Where the
 // default is to just always enqueue scroll events.
@@ -173,11 +162,6 @@ CC_BASE_EXPORT extern const base::FeatureParam<int>
 // tasks.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kFastPathNoRaster);
 
-// When enabled, the LayerTreeHost will expect to use layer lists instead of
-// layer trees by default; the caller can explicitly opt into enabled or
-// disabled if need be to override this.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kUseLayerListsByDefault);
-
 // When enabled, the default programmatic scroll animation curve can be
 // overridden with extra params.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(kProgrammaticScrollAnimationOverride);
@@ -247,15 +231,6 @@ CC_BASE_EXPORT extern const base::FeatureParam<std::string>
 CC_BASE_EXPORT extern const char kEmitForAllScrolls[];
 CC_BASE_EXPORT extern const char kEmitForDamagingScrolls[];
 
-// When disabled, the scroll jank V4 metric orders scroll starts, updates and
-// ends within a single frame based on their
-// `EventMetrics::DispatchStage::kGenerated` timestamps. When enabled, it orders
-// them based on their
-// `EventMetrics::DispatchStage::kArrivedInRendererCompositor` timestamps
-// instead.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(
-    kOrderScrollJankV4EventMetricsByArrivedInRendererCompositor);
-
 // Controls whether ProxyMain will post a state change to the cc/scheduler when
 // idle time is requested.
 // When enabled, ProxyMain will try to determine if it's safe to idle using it's
@@ -265,16 +240,10 @@ CC_BASE_EXPORT BASE_DECLARE_FEATURE(kMainIdleBypassScheduler);
 
 // When enabled, UKM will be reported for compositor frames.
 
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kBrowserControlsSmoothScroll);
-
 // When enabled, browser controls height changed that does not request animation
 // will cancel the ongoing animation.
 CC_BASE_EXPORT BASE_DECLARE_FEATURE(
     kBrowserControlsHeightChangeCancelAnimations);
-
-// When enabled, the browser controls will snap to their fully shown or hidden
-// positions on scroll instead of moving exactly by the scroll delta.
-CC_BASE_EXPORT BASE_DECLARE_FEATURE(kBrowserControlsScrollSnapAnimation);
 
 }  // namespace features
 

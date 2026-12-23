@@ -79,8 +79,6 @@ cc_component("cc") {
     "input/scroll_state_data.h",
     "input/scroll_utils.cc",
     "input/scroll_utils.h",
-    "input/scroll_velocity_tracker.cc",
-    "input/scroll_velocity_tracker.h",
     "input/scrollbar.h",
     "input/scrollbar_animation_controller.cc",
     "input/scrollbar_animation_controller.h",

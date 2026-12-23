@@ -17,7 +17,6 @@
 #include "base/memory/read_only_shared_memory_region.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/default_tick_clock.h"
 #include "base/time/time.h"
@@ -205,7 +204,6 @@ FrameSinkVideoCapturerImpl::FrameSinkVideoCapturerImpl(
     GmbVideoFramePoolContextProvider* gmb_video_frame_pool_context_provider,
     mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
     std::unique_ptr<media::VideoCaptureOracle> oracle,
-    bool log_to_webrtc,
     uint32_t capture_version_source)
     : frame_sink_manager_(frame_sink_manager),
       copy_request_source_(base::UnguessableToken::Create()),
@@ -214,13 +212,8 @@ FrameSinkVideoCapturerImpl::FrameSinkVideoCapturerImpl(
       gmb_video_frame_pool_context_provider_(
           gmb_video_frame_pool_context_provider),
       feedback_weak_factory_(oracle_.get()),
-      log_to_webrtc_(log_to_webrtc),
       capture_version_source_(capture_version_source) {
   CHECK(oracle_);
-  if (log_to_webrtc_) {
-    oracle_->SetLogCallback(base::BindRepeating(
-        &FrameSinkVideoCapturerImpl::OnLog, base::Unretained(this)));
-  }
   // Instantiate a default base::OneShotTimer instance.
   refresh_frame_retry_timer_.emplace();
 
@@ -689,10 +682,6 @@ void FrameSinkVideoCapturerImpl::RefreshInternal(
   if (size != oracle_->source_size()) {
     oracle_->SetSourceSize(size);
     InvalidateEntireSource();
-    OnLog(
-        base::StringPrintf("FrameSinkVideoCapturerImpl::RefreshInternal() "
-                           "changed active frame size: %s",
-                           size.ToString().c_str()));
   }
 
   MaybeCaptureFrame(event, gfx::Rect(), clock_->NowTicks(),
@@ -731,9 +720,6 @@ void FrameSinkVideoCapturerImpl::OnFrameDamaged(
   } else {
     oracle_->SetSourceSize(size);
     InvalidateEntireSource();
-    OnLog(base::StringPrintf(
-        "FrameSinkVideoCapturerImpl::OnFrameDamaged() changed frame size: %s",
-        size.ToString().c_str()));
   }
 
   MaybeCaptureFrame(VideoCaptureOracle::kCompositorUpdate, damage_rect,
@@ -1039,38 +1025,6 @@ void FrameSinkVideoCapturerImpl::MaybeCaptureFrame(
   // If the frame is a resurrected one, just deliver it since it already
   // contains the most up-to-date capture of the source content.
   if (can_resurrect_content) {
-    if (log_to_webrtc_) {
-      std::string strides = "";
-      switch (frame->format()) {
-        case media::PIXEL_FORMAT_I420:
-          strides = base::StringPrintf("strideY:%d StrideU:%d StrideV:%d",
-                                       frame->stride(VideoFrame::Plane::kY),
-                                       frame->stride(VideoFrame::Plane::kU),
-                                       frame->stride(VideoFrame::Plane::kV));
-          break;
-        case media::PIXEL_FORMAT_ARGB:
-        case media::PIXEL_FORMAT_RGBAF16:
-          strides = base::StringPrintf("strideARGB:%d",
-                                       frame->stride(VideoFrame::Plane::kARGB));
-          break;
-        case media::PIXEL_FORMAT_NV12:
-          strides = base::StringPrintf("strideY:%d StrideUV:%d",
-                                       frame->stride(VideoFrame::Plane::kY),
-                                       frame->stride(VideoFrame::Plane::kUV));
-          break;
-        default:
-          strides = "strides:???";
-      }
-      consumer_->OnLog(base::StringPrintf(
-          "FrameSinkVideoCapturerImpl: Resurrecting frame format=%s "
-          "frame_coded_size: %s "
-          "frame_visible_rect: %s frame_natural_size: %s %s",
-          VideoPixelFormatToString(frame->format()).c_str(),
-          frame->coded_size().ToString().c_str(),
-          frame->visible_rect().ToString().c_str(),
-          frame->natural_size().ToString().c_str(), strides.c_str()));
-    }
-
     FrameCapture frame_capture(
         capture_frame_number, oracle_frame_number, content_version_,
         content_rect, *region_properties, std::move(frame), capture_begin_time);
@@ -1214,24 +1168,6 @@ void FrameSinkVideoCapturerImpl::MaybeCaptureFrame(
   // being captured.
   dirty_rect_ = gfx::Rect();
 
-  if (log_to_webrtc_) {
-    const std::string format = media::VideoPixelFormatToString(pixel_format_);
-    // NV12 is currently supported only via MappableSI, everything else is
-    // returned as a bitmap:
-    const bool is_bitmap =
-        buffer_format_preference_ == mojom::BufferFormatPreference::kDefault;
-    consumer_->OnLog(base::StringPrintf(
-        "FrameSinkVideoCapturerImpl: Sending CopyRequest: "
-        "format=%s (%s) area:%s "
-        "scale_from: %s "
-        "scale_to: %s "
-        "frame pool utilization: %d",
-        format.c_str(), is_bitmap ? "bitmap" : "mappable SharedImage",
-        request->area().ToString().c_str(),
-        request->scale_from().ToString().c_str(),
-        request->scale_to().ToString().c_str(), utilization_pct));
-  }
-
   const SubtreeCaptureId subtree_id =
       IsSubtreeCapture(target_->sub_target)
           ? std::get<SubtreeCaptureId>(target_->sub_target)
@@ -1252,53 +1188,6 @@ void FrameSinkVideoCapturerImpl::DidCopyFrame(
 
   scoped_refptr<media::VideoFrame>& frame = frame_capture.frame;
   const gfx::Rect& content_rect = frame_capture.content_rect;
-
-  if (log_to_webrtc_ && consumer_) {
-    std::string format = "";
-    std::string strides = "";
-    switch (result->format()) {
-      case CopyOutputResult::Format::I420_PLANES:
-        format = "I420";
-        strides = base::StringPrintf("strideY:%d StrideU:%d StrideV:%d",
-                                     frame->stride(VideoFrame::Plane::kY),
-                                     frame->stride(VideoFrame::Plane::kU),
-                                     frame->stride(VideoFrame::Plane::kV));
-        break;
-      case CopyOutputResult::Format::NV12:
-        format = "NV12";
-        strides = base::StringPrintf("strideY:%d StrideUV:%d",
-                                     frame->stride(VideoFrame::Plane::kY),
-                                     frame->stride(VideoFrame::Plane::kUV));
-        break;
-      case CopyOutputResult::Format::RGBA:
-        strides = base::StringPrintf("strideARGB:%d",
-                                     frame->stride(VideoFrame::Plane::kARGB));
-
-        switch (result->destination()) {
-          case CopyOutputResult::Destination::kSystemMemory:
-            format = "ARGB_Bitmap";
-            break;
-          case CopyOutputResult::Destination::kSharedImage:
-            format = "ARGB_Texture";
-            break;
-        }
-        break;
-      case CopyOutputResult::Format::RGBAF16:
-        format = "RGBAF16_Texture";
-        strides = base::StringPrintf("strideARGB:%d",
-                                     frame->stride(VideoFrame::Plane::kARGB));
-        break;
-    }
-    consumer_->OnLog(base::StringPrintf(
-        "FrameSinkVideoCapturerImpl: got CopyOutputResult: format=%s size:%s "
-        "frame_coded_size: %s frame_visible_rect: %s frame_natural_size: %s "
-        "content_rect: %s %s",
-        format.c_str(), result->size().ToString().c_str(),
-        frame->coded_size().ToString().c_str(),
-        frame->visible_rect().ToString().c_str(),
-        frame->natural_size().ToString().c_str(),
-        content_rect.ToString().c_str(), strides.c_str()));
-  }
 
   // Stop() should have canceled any outstanding copy requests. So, by reaching
   // this point, `consumer_` should be bound.
@@ -1604,12 +1493,6 @@ gfx::Rect FrameSinkVideoCapturerImpl::ExpandRectToI420SubsampleBoundaries(
   const int r = rect.right() + (rect.right() & 1);
   const int b = rect.bottom() + (rect.bottom() & 1);
   return gfx::Rect(x, y, r - x, b - y);
-}
-
-void FrameSinkVideoCapturerImpl::OnLog(const std::string& message) {
-  if (log_to_webrtc_ && consumer_) {
-    consumer_->OnLog(message);
-  }
 }
 
 bool FrameSinkVideoCapturerImpl::ShouldMark(const media::VideoFrame& frame,

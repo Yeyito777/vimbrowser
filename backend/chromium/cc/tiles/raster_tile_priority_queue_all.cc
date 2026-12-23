@@ -8,7 +8,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/notreached.h"
-#include "cc/base/features.h"
 #include "cc/tiles/tiling_set_raster_queue_all.h"
 
 namespace cc {
@@ -52,13 +51,12 @@ void CreateTilingSetRasterQueues(
     std::vector<std::unique_ptr<TilingSetRasterQueueAll>>* queues) {
   DCHECK(queues->empty());
 
-  const bool cc_slimming_enabled = features::IsCCSlimmingEnabled();
   for (PictureLayerImpl* layer : layers) {
     if (!layer->HasValidTilePriorities())
       continue;
 
     PictureLayerTilingSet* tiling_set = layer->picture_layer_tiling_set();
-    if (cc_slimming_enabled && tiling_set->all_tiles_done()) {
+    if (tiling_set->all_tiles_done()) {
       continue;
     }
     std::unique_ptr<TilingSetRasterQueueAll> tiling_set_queue =

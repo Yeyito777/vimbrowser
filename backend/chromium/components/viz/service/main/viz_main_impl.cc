@@ -17,7 +17,6 @@
 #include "base/trace_event/memory_dump_manager.h"
 #include "build/build_config.h"
 #include "components/viz/common/buildflags.h"
-#include "components/viz/common/features.h"
 #include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/gl/gpu_log_message_manager.h"
 #include "gpu/command_buffer/common/shm_count.h"
@@ -75,13 +74,6 @@ VizMainImpl::VizMainImpl(Delegate* delegate,
           base::SingleThreadTaskRunner::GetCurrentDefault()) {
   DCHECK(gpu_init_);
 
-  // Null hypothesis finch testing. This code has no functional purpose.
-  // See: crbug.com/354724066
-  if (base::FeatureList::IsEnabled(features::kVizNullHypothesis)) {
-    VLOG(1) << "VizNullHypothesis is enabled (not a warning)";
-  } else {
-    VLOG(1) << "VizNullHypothesis is disabled (not a warning)";
-  }
   // TODO(crbug.com/41252481): Remove this when Mus Window Server and GPU are
   // split into separate processes. Until then this is necessary to be able to
   // run Mushrome (chrome with mus) with Mus running in the browser process.

@@ -16,7 +16,6 @@
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "components/viz/common/features.h"
 #include "components/viz/common/switches.h"
 #include "components/viz/service/display_embedder/output_surface_provider_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
@@ -63,16 +62,6 @@ std::unique_ptr<VizCompositorThreadType> CreateAndStartCompositorThread() {
 
   std::unique_ptr<base::Thread> thread;
   base::Thread::Options thread_options;
-  // DirectReceiver requires an I/O MessagePump, or the pump to expose an
-  // IOWatcher like MessagePumpAndroid.
-  const bool should_use_io_pump =
-      features::IsVizWithIoMessagePumpEnabled() ||
-      (mojo::IsDirectReceiverSupported() &&
-       (features::IsVizDirectCompositorThreadIpcNonRootEnabled() ||
-        features::IsVizDirectCompositorThreadIpcFrameSinkManagerEnabled()));
-  if (should_use_io_pump) {
-    thread_options.message_pump_type = base::MessagePumpType::IO;
-  }
 #if BUILDFLAG(IS_OZONE)
   auto* platform = ui::OzonePlatform::GetInstance();
   thread_options.message_pump_type =
@@ -179,8 +168,6 @@ void VizCompositorThreadRunnerImpl::CreateFrameSinkManagerOnCompositorThread(
   init_params.restart_id = params->restart_id;
   init_params.run_all_compositor_stages_before_draw =
       run_all_compositor_stages_before_draw;
-  init_params.log_capture_pipeline_in_webrtc =
-      features::ShouldWebRtcLogCapturePipeline();
   init_params.debug_renderer_settings = params->debug_renderer_settings;
 
   frame_sink_manager_ = std::make_unique<FrameSinkManagerImpl>(init_params);

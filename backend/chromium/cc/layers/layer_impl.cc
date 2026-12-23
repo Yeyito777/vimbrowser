@@ -756,11 +756,7 @@ void LayerImpl::SetNeedsPushProperties(uint8_t changed_props) {
     return;
   }
 
-  if (::features::IsCCSlimmingEnabled()) {
-    changed_properties_ |= changed_props;
-  } else {
-    changed_properties_ = LayerImpl::kChangedAllProperties;
-  }
+  changed_properties_ |= changed_props;
   if (!needs_push_properties_) {
     needs_push_properties_ = true;
     layer_tree_impl()->AddLayerShouldPushProperties(this);

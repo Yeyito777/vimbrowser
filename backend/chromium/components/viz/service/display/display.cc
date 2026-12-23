@@ -520,20 +520,9 @@ void Display::InitializeRenderer() {
   renderer_->Initialize();
   renderer_->SetVisible(visible_);
 
-  SurfaceAggregator::ExtraPassForReadbackOption extra_pass_option =
-      SurfaceAggregator::ExtraPassForReadbackOption::kNone;
-  if (output_surface_->capabilities().root_is_vulkan_secondary_command_buffer) {
-    extra_pass_option =
-        base::FeatureList::IsEnabled(features::kWebViewVulkanIntermediateBuffer)
-            ? SurfaceAggregator::ExtraPassForReadbackOption::kAlwaysAddPass
-            : SurfaceAggregator::ExtraPassForReadbackOption::
-                  kAddPassForReadback;
-  }
-  const bool prevent_merging_surfaces_to_root_pass = false;
   aggregator_ = std::make_unique<SurfaceAggregator>(
       surface_manager_, resource_provider_.get(),
-      overlay_processor_->NeedsSurfaceDamageRectList(), extra_pass_option,
-      prevent_merging_surfaces_to_root_pass);
+      overlay_processor_->NeedsSurfaceDamageRectList());
 
   aggregator_->set_output_is_secure(output_is_secure_);
   aggregator_->SetDisplayColorSpaces(display_color_spaces_);

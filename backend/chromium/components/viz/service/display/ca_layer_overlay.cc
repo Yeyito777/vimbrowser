@@ -29,21 +29,12 @@ namespace {
 // quads are promoted to CALayers. At extremes, corruption can occur.
 // https://crbug.com/1022116
 
-// The default CALayer number allowed for CoreAnimation when kCALayerNewLimit is
-// disabled.
+// The CALayer number allowed for CoreAnimation.
 constexpr size_t kLayerLimitDefault = 128;
 
-// The new limit if kCALayerNewLimit is enabled. It can be overridden by the
-// "default" feature parameters.
-constexpr size_t kLayerNewLimitDefault = 1024;
-
-// The default CALayer number allowed for CoreAnimation with many videos (video
-// count >= kMaxNumVideos) when kCALayerNewLimit is disabled.
+// The CALayer number allowed for CoreAnimation with many videos (video
+// count >= kMaxNumVideos).
 constexpr size_t kLayerLimitWithManyVideos = 300;
-
-// The new limit with many videos if kCALayerNewLimit is enabled. It can be
-// overridden by the "many-video" feature parameters.
-constexpr size_t kLayerNewLimitWithManyVideos = 1024;
 
 // If there are too many RenderPassDrawQuads, we shouldn't use Core
 // Animation to present them as individual layers, since that potentially
@@ -297,25 +288,7 @@ BASE_FEATURE(kHDRUnderlays,
 CALayerOverlayProcessor::CALayerOverlayProcessor()
     : overlays_allowed_(ui::RemoteLayerAPISupported()),
       enable_ca_renderer_(base::FeatureList::IsEnabled(kCARenderer)),
-      enable_hdr_underlays_(base::FeatureList::IsEnabled(kHDRUnderlays)) {
-  layer_limit_default_ = kLayerLimitDefault;
-  layer_limit_with_many_videos_ = kLayerLimitWithManyVideos;
-  if (base::FeatureList::IsEnabled(features::kCALayerNewLimit)) {
-    layer_limit_default_ = kLayerNewLimitDefault;
-    const int layer_limit_default_field_trial =
-        features::kCALayerNewLimitDefault.Get();
-    if (layer_limit_default_field_trial > 0) {
-      layer_limit_default_ = layer_limit_default_field_trial;
-    }
-
-    const int layer_limit_with_many_videos_field_trial =
-        features::kCALayerNewLimitManyVideos.Get();
-    layer_limit_with_many_videos_ = kLayerNewLimitWithManyVideos;
-    if (layer_limit_with_many_videos_field_trial > 0) {
-      layer_limit_with_many_videos_ = layer_limit_with_many_videos_field_trial;
-    }
-  }
-}
+      enable_hdr_underlays_(base::FeatureList::IsEnabled(kHDRUnderlays)) {}
 
 bool CALayerOverlayProcessor::AreClipSettingsValid(
     const OverlayCandidate& ca_layer_overlay,
@@ -448,8 +421,8 @@ bool CALayerOverlayProcessor::ProcessForCALayerOverlays(
 
   // Fails if there are more draw quads than allowed for CoreAnimation.
   size_t max_number = (yuv_draw_quad_count < kMaxNumVideos)
-                          ? layer_limit_default_
-                          : layer_limit_with_many_videos_;
+                          ? kLayerLimitDefault
+                          : kLayerLimitWithManyVideos;
   if (num_visible_quads > max_number) {
     result = gfx::kCALayerFailedTooManyQuads;
   }

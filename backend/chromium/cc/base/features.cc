@@ -23,10 +23,6 @@ std::atomic<bool> s_is_eligible_for_throttle_main_frame_to_60hz = false;
 BASE_FEATURE(kComputeRasterTranslateForExternalScale,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Whether the compositor should attempt to sync with the scroll handlers before
-// submitting a frame.
-BASE_FEATURE(kSynchronizedScrolling, base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kDeferImplInvalidation, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // TODO(crbug.com/446920991): Reduce back to 1 frame delay once we have a
@@ -44,17 +40,6 @@ BASE_FEATURE(kUseDMSAAForTiles,
 #endif
 );
 
-// This saves memory on all platforms, but while on Android savings are
-// significant (~10MiB or more of foreground memory), on desktop they were
-// small, so only enable on Android.
-//
-// Disabled 04/2024 as it regresses checkerboarding metrics. Feature kept around
-// to find a better balance between checkerboarding and memory.
-BASE_FEATURE(kSmallerInterestArea, base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<int> kInterestAreaSizeInPixels{
-    &kSmallerInterestArea, "size_in_pixels", kDefaultInterestAreaSizeInPixels};
-
 BASE_FEATURE(kTileOOMFreezeMitigation, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kWaitForLateScrollEvents, base::FEATURE_ENABLED_BY_DEFAULT);
@@ -64,13 +49,6 @@ const base::FeatureParam<double> kWaitForLateScrollEventsDeadlineRatio{
 
 BASE_FEATURE(kPreserveDiscardableImageMapQuality,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kCCSlimming, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsCCSlimmingEnabled() {
-  static const bool enabled = base::FeatureList::IsEnabled(kCCSlimming);
-  return enabled;
-}
 
 constexpr const char kScrollEventDispatchModeDispatchScrollEventsImmediately[] =
     "DispatchScrollEventsImmediately";
@@ -138,8 +116,6 @@ const base::FeatureParam<int> kRenderThrottledFrameIntervalHz{
     &kRenderThrottleFrameRate, "render-throttled-frame-interval-hz", 30};
 
 BASE_FEATURE(kFastPathNoRaster, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kUseLayerListsByDefault, base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kProgrammaticScrollAnimationOverride,
              base::FEATURE_ENABLED_BY_DEFAULT);
@@ -213,19 +189,11 @@ const base::FeatureParam<std::string> kHistogramEmissionPolicy(
     "histogram_emission_policy",
     kEmitForDamagingScrolls);
 
-BASE_FEATURE(kOrderScrollJankV4EventMetricsByArrivedInRendererCompositor,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kMainIdleBypassScheduler, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // When enabled, UKM will be reported for compositor frames.
 
-BASE_FEATURE(kBrowserControlsSmoothScroll, base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kBrowserControlsHeightChangeCancelAnimations,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kBrowserControlsScrollSnapAnimation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 }  // namespace features

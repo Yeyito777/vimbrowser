@@ -46,7 +46,6 @@
 #include "components/viz/service/surfaces/surface_observer.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/ipc/common/surface_handle.h"
-#include "mojo/public/cpp/bindings/direct_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
@@ -98,7 +97,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     raw_ptr<GmbVideoFramePoolContextProvider> gmb_context_provider = nullptr;
     uint32_t restart_id = BeginFrameSource::kNotRestartableId;
     bool run_all_compositor_stages_before_draw = false;
-    bool log_capture_pipeline_in_webrtc = false;
     DebugRendererSettings debug_renderer_settings;
     size_t max_uncommitted_frames = 0;
   };
@@ -332,9 +330,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   void OnFrameSinkMobileOptimizedChanged(const FrameSinkId& frame_sink_id,
                                          bool is_mobile_optimized);
 
-  void OnFrameSinkInteractionChanged(const FrameSinkId& frame_sink_id,
-                                     bool is_handling_interaction);
-
   // Returns ids of all FrameSinks that were registered.
   std::vector<FrameSinkId> GetRegisteredFrameSinkIds() const;
 
@@ -419,10 +414,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
 
   const gfx::Size& copy_output_request_result_size_for_testing() const {
     return copy_output_request_result_size_for_testing_;
-  }
-
-  base::flat_set<FrameSinkId> interactive_frame_sink_ids_for_testing() const {
-    return interactive_frame_sink_ids_;
   }
 
   void RequestBeginFrameForGpuService(bool toggle);
@@ -524,10 +515,8 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // Applies throttling to all descendants of `throttled_roots`, and disables
   // throttling for all descendants of `captured_roots` (e.g. during video
   // capture).
-  void ApplyThrottlingRules(
-      const base::flat_set<FrameSinkId>& throttled_roots,
-      const base::flat_set<FrameSinkId>& captured_roots,
-      const base::flat_set<FrameSinkId>& interacting_roots);
+  void ApplyThrottlingRules(const base::flat_set<FrameSinkId>& throttled_roots,
+                            const base::flat_set<FrameSinkId>& captured_roots);
 
   // Check to see if |throttle_interval_| has any effect. For example if
   // |global_throttle_interval_| is longer then |throttle_interval| it will
@@ -561,9 +550,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
 
   // Whether display scheduler should wait for all pipeline stages before draw.
   const bool run_all_compositor_stages_before_draw_;
-
-  // Whether capture pipeline should emit log messages to webrtc log.
-  const bool log_capture_pipeline_in_webrtc_;
 
   // This is viz-global instance of DebugRendererSettings.
   DebugRendererSettings debug_settings_;
@@ -619,10 +605,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // The ids of the frame sinks that are currently being captured.
   // These frame sinks should not be throttled.
   base::flat_set<FrameSinkId> captured_frame_sink_ids_;
-  // The ids of the frame sinks that are currently handling interaction.
-  // These frame sinks should not be throttled, and other frame sinks may be
-  // throttled when this set is not empty.
-  base::flat_set<FrameSinkId> interactive_frame_sink_ids_;
 
   // Ids of the frame sinks that have been requested to throttle.
   base::flat_set<FrameSinkId> frame_sink_ids_to_throttle_;
@@ -664,9 +646,7 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   //     |client_|. Used for some unit tests.
   raw_ptr<mojom::FrameSinkManagerClient, DanglingUntriaged> client_ = nullptr;
 
-  using Receiver = mojo::Receiver<mojom::FrameSinkManager>;
-  using DirectReceiver = mojo::DirectReceiver<mojom::FrameSinkManager>;
-  std::variant<Receiver, DirectReceiver> frame_sink_manager_receiver_;
+  mojo::Receiver<mojom::FrameSinkManager> frame_sink_manager_receiver_;
   mojo::Receiver<mojom::FrameSinksMetricsRecorder> metrics_receiver_{this};
   mojo::Receiver<mojom::FrameSinkManagerTestApi> test_api_receiver_{this};
 

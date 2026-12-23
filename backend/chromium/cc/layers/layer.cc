@@ -22,7 +22,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "cc/base/features.h"
 #include "cc/base/simple_enclosed_region.h"
 #include "cc/layers/layer_impl.h"
 #include "cc/layers/picture_layer.h"
@@ -232,9 +231,6 @@ void Layer::SetNeedsFullTreeSync() {
 
 void Layer::SetNeedsPushProperties(uint8_t changed_props) {
   uint8_t& changed = changed_properties_.Write(*this);
-  if (!::features::IsCCSlimmingEnabled()) {
-    changed_props = kChangedAllProperties;
-  }
   if ((changed & changed_props) != changed_props) {
     if (!changed && IsAttached()) {
       layer_tree_host()->AddLayerShouldPushProperties(this);

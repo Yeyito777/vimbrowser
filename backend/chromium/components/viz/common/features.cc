@@ -47,12 +47,6 @@ const char kMaxOverlaysParam[] = "max_overlays";
 
 BASE_FEATURE(kDelegatedCompositing, base::FEATURE_DISABLED_BY_DEFAULT);
 
-const char kDrawQuadSplit[] = "num_of_splits";
-
-// If enabled, overrides the maximum number (exclusive) of quads one draw quad
-// can be split into during occlusion culling.
-BASE_FEATURE(kDrawQuadSplitLimit, base::FEATURE_DISABLED_BY_DEFAULT);
-
 constexpr base::FeatureParam<DelegatedCompositingMode>::Option
     kDelegatedCompositingModeOption[] = {
         {DelegatedCompositingMode::kFull, "full"},
@@ -66,36 +60,7 @@ const base::FeatureParam<DelegatedCompositingMode>
 };
 
 
-// Submit CompositorFrame from SynchronousLayerTreeFrameSink directly to viz in
-// WebView.
-BASE_FEATURE(kVizFrameSubmissionForWebView, base::FEATURE_DISABLED_BY_DEFAULT);
 
-
-// Whether we should log extra debug information to webrtc native log.
-BASE_FEATURE(kWebRtcLogCapturePipeline, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Used to debug Android WebView Vulkan composite. Composite to an intermediate
-// buffer and draw the intermediate buffer to the secondary command buffer.
-BASE_FEATURE(kWebViewVulkanIntermediateBuffer,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-
-#if BUILDFLAG(IS_APPLE)
-// Increase the max CALayer number allowed for CoreAnimation.
-// * If this feature is disabled, then the default limit is 128 quads,
-//   unless there are 5 or more video elements present, in which case
-//   the limit is 300.
-// * If this feature is enabled, then these limits are 512, and can be
-// overridden by the "default" and "many-videos"
-//   feature parameters.
-BASE_FEATURE(kCALayerNewLimit, base::FEATURE_DISABLED_BY_DEFAULT);
-// Set FeatureParam default to -1. CALayerOverlayProcessor choose the default in
-// ca_layer_overlay.cc When it's < 0.
-const base::FeatureParam<int> kCALayerNewLimitDefault{&kCALayerNewLimit,
-                                                      "default", -1};
-const base::FeatureParam<int> kCALayerNewLimitManyVideos{&kCALayerNewLimit,
-                                                         "many-videos", -1};
-#endif
 
 #if BUILDFLAG(IS_MAC)
 // Whether the presentation should be delayed until the next DisplayLink
@@ -108,11 +73,6 @@ BASE_FEATURE(kVSyncAlignedPresent, base::FEATURE_ENABLED_BY_DEFAULT);
 // CopyOutputRequests to be actually fulfilled.
 BASE_FEATURE(kAckCopyOutputRequestEarlyForViewTransition,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If enabled, other frame sinks are throttled when a frame sink is handling
-// user interaction.
-BASE_FEATURE(kThrottleFrameSinksOnInteraction,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kAllowUndamagedNonrootRenderPassToSkip,
 #if BUILDFLAG(IS_MAC)
@@ -141,56 +101,12 @@ const base::FeatureParam<int>
     kNumCooldownFramesForAckOnSurfaceActivationDuringInteraction{
         &kAckOnSurfaceActivationWhenInteractive, "frames", 3};
 
-// When enabled, SDR maximum luminance nits of then current display will be used
-// as the HDR metadata NDWL nits for PQ content (if none was specified). This
-// has the effect that its "opts-out" PQ content from being affected by the OS'
-// SDR white level (effectively the OS' brightness setting). This behavior is
-// preferred on Windows, to avoid flicker when entering/leaving overlays
-// (https://crbug.com/40285630) but otherwise is undesirable behavior
-// (https://crbug.com/40266959 and https://crbug.com/486121442).
-BASE_FEATURE(kUseDisplaySDRMaxLuminanceNits, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// On mac, when the RenderWidgetHostViewMac is hidden, also hide the
-// DelegatedFrameHost. Among other things, it unlocks the compositor frames,
-// which can saves hundreds of MiB of memory with bfcache entries.
-BASE_FEATURE(kHideDelegatedFrameHostMac, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// If enabled, FrameRateDecider will toggle to half framerate if there's only
-// one video on screen whose framerate is lower than the display vsync and in
-// perfect cadence.
-BASE_FEATURE(kSingleVideoFrameRateThrottling,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Remove gpu process reference if gpu context is loss, and gpu channel cannot
 // be established due to said gpu process exiting.
 BASE_FEATURE(kShutdownForFailedChannelCreation,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables IPCs to directly target Viz's compositor thread for non-root
-// CompositorFrameSink messages without hopping through the IO thread first.
-BASE_FEATURE(kVizDirectCompositorThreadIpcNonRoot,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables IPCs to directly target Viz's compositor thread for FrameSinkManager
-// messages and, in turn, all interfaces associated with it e.g. root compositor
-// frame sink, display private - skipping the IO thread hop.
-BASE_FEATURE(kVizDirectCompositorThreadIpcFrameSinkManager,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-// Switches the message pump to base::MessagePumpType::IO on the Viz thread.
-BASE_FEATURE(kVizWithIoMessagePump, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Null Hypothesis test for viz. This will be used in an meta experiment to
-// judge finch variation.
-BASE_FEATURE(kVizNullHypothesis, base::FEATURE_DISABLED_BY_DEFAULT);
-
-
-
-// Enables prioritization of the BeginFrame InputClient (like
-// FlingSchedulerAndroid) so it can dispatch events before the renderer
-// receives its BeginFrame.
-BASE_FEATURE(kFlingSchedulingImprovements, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables optimizations in `DirectRenderer` and `OcclusionCuller` that reuses
 // pre-existing loops to access filter data from `AggregatedRenderPassDrawQuad`.
@@ -199,17 +115,6 @@ BASE_FEATURE(kFlingSchedulingImprovements, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kRpdqFilterLookupOptimizations, base::FEATURE_ENABLED_BY_DEFAULT);
 
 
-int DrawQuadSplitLimit() {
-  constexpr int kDefaultDrawQuadSplitLimit = 5;
-  constexpr int kMinDrawQuadSplitLimit = 1;
-  constexpr int kMaxDrawQuadSplitLimit = 15;
-
-  const int split_limit = base::GetFieldTrialParamByFeatureAsInt(
-      kDrawQuadSplitLimit, kDrawQuadSplit, kDefaultDrawQuadSplitLimit);
-  return std::clamp(split_limit, kMinDrawQuadSplitLimit,
-                    kMaxDrawQuadSplitLimit);
-}
-
 bool IsBackForwardTransitionsSameDocSharedImageEnabled() {
   return base::FeatureList::IsEnabled(
       kBackForwardTransitionsSameDocSharedImage);
@@ -217,27 +122,6 @@ bool IsBackForwardTransitionsSameDocSharedImageEnabled() {
 
 bool IsDelegatedCompositingEnabled() {
   return base::FeatureList::IsEnabled(kDelegatedCompositing);
-}
-
-bool IsVizDirectCompositorThreadIpcNonRootEnabled() {
-  return base::FeatureList::IsEnabled(kVizDirectCompositorThreadIpcNonRoot);
-}
-
-bool IsVizDirectCompositorThreadIpcFrameSinkManagerEnabled() {
-  return base::FeatureList::IsEnabled(
-      kVizDirectCompositorThreadIpcFrameSinkManager);
-}
-
-bool IsVizWithIoMessagePumpEnabled() {
-  return base::FeatureList::IsEnabled(kVizWithIoMessagePump);
-}
-
-bool IsUsingVizFrameSubmissionForWebView() {
-  return base::FeatureList::IsEnabled(kVizFrameSubmissionForWebView);
-}
-
-bool ShouldWebRtcLogCapturePipeline() {
-  return base::FeatureList::IsEnabled(kWebRtcLogCapturePipeline);
 }
 
 
@@ -256,11 +140,6 @@ int MaxOverlaysConsidered() {
 
 bool ShouldOnBeginFrameThrottleVideo() {
   return base::FeatureList::IsEnabled(features::kOnBeginFrameThrottleVideo);
-}
-
-bool ShouldThrottleWhenInteractiveFrameSinks() {
-  return base::FeatureList::IsEnabled(
-      features::kThrottleFrameSinksOnInteraction);
 }
 
 bool ShouldAckOnSurfaceActivationWhenInteractive() {

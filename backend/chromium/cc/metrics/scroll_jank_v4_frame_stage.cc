@@ -16,7 +16,6 @@
 #include "base/rand_util.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "cc/base/features.h"
 #include "cc/metrics/event_metrics.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
@@ -32,9 +31,6 @@ ScrollJankV4FrameStage::List CalculateStagesImpl(
     bool skip_non_damaging_events) {
   ScrollJankV4FrameStage::List stages;
 
-  const bool orderByArrivedInRendererCompositor = base::FeatureList::IsEnabled(
-      features::kOrderScrollJankV4EventMetricsByArrivedInRendererCompositor);
-
   // Any scroll updates (real or synthetic).
   //
   // This handles cases when we have multiple scroll events. Events for dropped
@@ -44,17 +40,13 @@ ScrollJankV4FrameStage::List CalculateStagesImpl(
   // These timestamps are used to decide the relative ordering of scroll starts,
   // updates and ends.
   //
-  // If `orderByArrivedInRendererCompositor` is false, these are
-  // `EventMetrics::DispatchStage::kGenerated` timestamps. If
-  // `orderByArrivedInRendererCompositor` is true, these are
-  // `EventMetrics::DispatchStage::kArrivedInRendererCompositor` timestamps.
+  // These are `EventMetrics::DispatchStage::kGenerated` timestamps.
   base::TimeTicks first_input_ordering_ts = base::TimeTicks::Max();
   base::TimeTicks last_input_ordering_ts = base::TimeTicks::Min();
 
   // Real scroll updates.
   //
-  // The timestamps are always `EventMetrics::DispatchStage::kGenerated`
-  // timestamps, regardless of `orderByArrivedInRendererCompositor`.
+  // The timestamps are `EventMetrics::DispatchStage::kGenerated` timestamps.
   bool had_real_input = false;
   base::TimeTicks first_real_input_generation_ts = base::TimeTicks::Max();
   base::TimeTicks last_real_input_generation_ts = base::TimeTicks::Min();
@@ -75,10 +67,7 @@ ScrollJankV4FrameStage::List CalculateStagesImpl(
   // These timestamps are used to decide the relative ordering of scroll starts,
   // updates and ends.
   //
-  // If `orderByArrivedInRendererCompositor` is false, these are
-  // `EventMetrics::DispatchStage::kGenerated` timestamps. If
-  // `orderByArrivedInRendererCompositor` is true, these are
-  // `EventMetrics::DispatchStage::kArrivedInRendererCompositor` timestamps.
+  // These are `EventMetrics::DispatchStage::kGenerated` timestamps.
   std::optional<base::TimeTicks> scroll_start_ordering_ts = std::nullopt;
   std::optional<base::TimeTicks> scroll_end_ordering_ts = std::nullopt;
 
@@ -162,14 +151,6 @@ ScrollJankV4FrameStage::List CalculateStagesImpl(
     EventMetrics::EventType event_type = event->type();
     base::TimeTicks generation_ts = event->GetDispatchStageTimestamp(
         EventMetrics::DispatchStage::kGenerated);
-    std::optional<base::TimeTicks> arrived_in_renderer_compositor_ts =
-        orderByArrivedInRendererCompositor
-            ? std::make_optional(event->GetDispatchStageTimestamp(
-                  EventMetrics::DispatchStage::kArrivedInRendererCompositor))
-            : std::nullopt;
-    base::TimeTicks& ordering_ts = arrived_in_renderer_compositor_ts.has_value()
-                                       ? *arrived_in_renderer_compositor_ts
-                                       : generation_ts;
 
     if (event_type == EventMetrics::EventType::kGestureScrollEnd ||
         event_type == EventMetrics::EventType::kInertialGestureScrollEnd) {
@@ -182,7 +163,7 @@ ScrollJankV4FrameStage::List CalculateStagesImpl(
         DCHECK(!scroll_event->scroll_jank_v4_result_id().has_value());
         scroll_event->set_scroll_jank_v4_result_id(result_id);
       }
-      scroll_end_ordering_ts = ordering_ts;
+      scroll_end_ordering_ts = generation_ts;
       continue;
     }
     if (skip_non_damaging_events && !event->caused_frame_update()) {
@@ -200,7 +181,7 @@ ScrollJankV4FrameStage::List CalculateStagesImpl(
 
     // Earliest is always applied, even when the scroll update failed to
     // successfully produce a scroll.
-    first_input_ordering_ts = std::min(first_input_ordering_ts, ordering_ts);
+    first_input_ordering_ts = std::min(first_input_ordering_ts, generation_ts);
     bool is_synthetic = scroll_update->is_synthetic();
     if (is_synthetic) {
       base::TimeTicks begin_frame_ts =
@@ -227,10 +208,10 @@ ScrollJankV4FrameStage::List CalculateStagesImpl(
                       "CalculateStages: Multiple scroll starts in a "
                       "single frame (unexpected)");
           scroll_start_ordering_ts =
-              std::min(ordering_ts, *scroll_start_ordering_ts);
+              std::min(generation_ts, *scroll_start_ordering_ts);
           break;
         }
-        scroll_start_ordering_ts = ordering_ts;
+        scroll_start_ordering_ts = generation_ts;
         break;
       case EventMetrics::EventType::kGestureScrollUpdate:
         break;
