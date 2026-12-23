@@ -3911,6 +3911,7 @@ v8_header_set("v8_internal_headers") {
     "src/compiler/turboshaft/opmasks.h",
     "src/compiler/turboshaft/phase.h",
     "src/compiler/turboshaft/pipelines.h",
+    "src/compiler/turboshaft/prefix.h",
     "src/compiler/turboshaft/pretenuring-propagation-reducer.h",
     "src/compiler/turboshaft/reducer-traits.h",
     "src/compiler/turboshaft/register-allocation-phase.h",
@@ -5667,7 +5668,7 @@ v8_cluster_source_set("v8_compiler_for_mksnapshot_source_set") {
 # The src/compiler files with default behavior.
 v8_cluster_source_set("v8_compiler") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/compiler/turboshaft/graph.h"
+    precompiled_source = "//v8/src/compiler/turboshaft/prefix.h"
   }
 
   visibility = [ ":*" ]  # Only targets in this file can depend on this.
@@ -5731,7 +5732,7 @@ group("v8_tracing") {
 
 v8_cluster_source_set("v8_base_without_compiler") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//v8/src/execution/isolate.h"
+    precompiled_source = "//v8/src/objects/objects-inl.h"
   }
 
   # Only targets in this file and gcmole can depend on this.
