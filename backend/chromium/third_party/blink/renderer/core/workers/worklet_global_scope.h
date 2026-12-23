@@ -10,6 +10,7 @@
 #include "base/task/single_thread_task_runner.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/blob/blob_url_store.mojom-blink-forward.h"
+#include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
@@ -19,7 +20,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/loader/fetch/code_cache_host.h"
-#include "third_party/blink/renderer/platform/mojo/browser_interface_broker_proxy_impl.h"
 #include "third_party/blink/renderer/platform/wtf/casting.h"
 
 namespace blink {
@@ -208,10 +208,6 @@ class CORE_EXPORT WorkletGlobalScope : public WorkerOrWorkletGlobalScope {
   // requests both to fetch code cache when loading resources
   // and to store generated code cache to disk.
   std::unique_ptr<CodeCacheHost> code_cache_host_;
-
-  // The interface through which the worklet may request interfaces from the
-  // browser. It's currently only set for SharedStorageWorklet.
-  blink::BrowserInterfaceBrokerProxyImpl browser_interface_broker_proxy_;
 
   // A PendingRemote for use in threaded worklets that gets created from the
   // parent frame's BrowserInterfaceBroker and used when instantiating the

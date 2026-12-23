@@ -101,8 +101,6 @@ ResourceRequestHead::ResourceRequestHead(const KURL& url)
       keepalive_(false),
       browsing_topics_(false),
       ad_auction_headers_(false),
-      shared_storage_writable_opted_in_(false),
-      shared_storage_writable_eligible_(false),
       allow_stale_response_(false),
       skip_service_worker_(false),
       download_to_cache_only_(false),
@@ -224,7 +222,6 @@ std::unique_ptr<ResourceRequest> ResourceRequestHead::CreateRedirectRequest(
   request->SetKeepalive(GetKeepalive());
   request->SetBrowsingTopics(GetBrowsingTopics());
   request->SetAdAuctionHeaders(GetAdAuctionHeaders());
-  request->SetSharedStorageWritableOptedIn(GetSharedStorageWritableOptedIn());
   request->SetPriority(Priority());
   request->SetPriorityIncremental(PriorityIncremental());
 
@@ -510,31 +507,6 @@ bool ResourceRequestHead::NeedsHTTPOrigin() const {
   // For non-GET and non-HEAD methods, always send an Origin header so the
   // server knows we support this feature.
   return true;
-}
-
-bool ResourceRequest::IsFeatureEnabledForSubresourceRequestAssumingOptIn(
-    const network::PermissionsPolicy* policy,
-    network::mojom::PermissionsPolicyFeature feature,
-    const url::Origin& origin) {
-  if (!policy) {
-    return false;
-  }
-
-  bool browsing_topics_opted_in =
-      (feature == network::mojom::PermissionsPolicyFeature::kBrowsingTopics ||
-       feature == network::mojom::PermissionsPolicyFeature::
-                      kBrowsingTopicsBackwardCompatible) &&
-      GetBrowsingTopics();
-  bool shared_storage_opted_in =
-      feature == network::mojom::PermissionsPolicyFeature::kSharedStorage &&
-      GetSharedStorageWritableOptedIn();
-
-  if (!browsing_topics_opted_in && !shared_storage_opted_in) {
-    return false;
-  }
-
-  return policy->IsFeatureEnabledForOrigin(
-      feature, origin, /*override_default_policy_to_all=*/true);
 }
 
 }  // namespace blink

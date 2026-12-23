@@ -3097,12 +3097,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       NavigationRequest& navigation_request,
       blink::mojom::AutomaticBeaconType event_type);
 
-  // Determines if this RenderFrameHostImpl is allowed to read from Shared
-  // Storage. Only true if this RenderFrameHostImpl is in a fenced frame tree,
-  // and if its closest fenced frame root ancestor and all nested fenced frame
-  // roots have disabled untrusted network access.
-  bool CanReadFromSharedStorage();
-
   // If this RenderFrameHost is a local root (i.e., either the main frame or a
   // subframe in a different process than its parent), this returns the
   // RenderWidgetHost corresponding to this frame. Otherwise this returns null.
@@ -3111,12 +3105,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Main frame: RenderWidgetHost is owned by the RenderViewHost.
   // Subframe: RenderWidgetHost is owned by this RenderFrameHost.
   RenderWidgetHostImpl* GetLocalRenderWidgetHost() const;
-
-  // Called by `SharedStorageHeaderObserver` to add operation deferral callbacks
-  // to `deferred_shared_storage_header_callbacks_` to be run by
-  // `RunDeferredSharedStorageHeaderCallbacks()` after commit.
-  void AddDeferredSharedStorageHeaderCallback(
-      base::OnceCallback<void(NavigationOrDocumentHandle*)> callback);
 
   // Determine what frames in the frame tree have their network revoked. If this
   // function determines the network has been revoked for a frame, it will mark
@@ -5364,11 +5352,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Listens for changes to DeviceBoundSessions on this page.
   std::unique_ptr<DeviceBoundSessionObserver> device_bound_session_observer_;
-
-  // Deferred shared storage operations to run after navigation commit in the
-  // event of a race between navigation and subresource request(s).
-  std::deque<base::OnceCallback<void(NavigationOrDocumentHandle*)>>
-      deferred_shared_storage_header_callbacks_;
 
 
   // Tracks the page that initiates Protected Audience auction. This is set

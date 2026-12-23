@@ -3178,11 +3178,6 @@
       status: "stable",
     },
     {
-      name: "InterestGroupsInSharedStorageWorklet",
-      public: true,
-      status: "stable",
-    },
-    {
       // If enabled, BeginMainFrame will always be requested when there are
       // active IntersectionObservers and also active composited animations.
       name: "IntersectionObserverCompositedAnimationsForceMainFrames",
@@ -4850,18 +4845,6 @@
       name: "SharedArrayBufferUnrestrictedAccessAllowed",
       base_feature: "none",
       public: true,
-    },
-    {
-      // vimbrowser: Privacy Sandbox web APIs are removed.
-      name: "SharedStorageAPI",
-      base_feature: "none",
-      public: true,
-      status: "test",
-    },
-    {
-      name: "SharedStorageWebLocks",
-      depends_on: ["SharedStorageAPI"],
-      status: "stable",
     },
     {
       name: "SharedWorker",
