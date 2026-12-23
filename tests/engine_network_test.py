@@ -10,6 +10,7 @@ from contextlib import contextmanager
 import http.server
 import json
 import socket
+import tempfile
 import threading
 import time
 from urllib.parse import urlsplit
@@ -446,7 +447,20 @@ def run(binary, wrap):
             assert net("capture", "off")["global_enabled"]
             assert get(tracker + "/optout") == {"value":"seen:"} and hit("/optout")
             assert net("wait", tracker + "/optout", 2000)["matched"]
-    print("PASS network blocking, redirect, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, event wait, timeout, close, clear, global modes"
+        # Blocking must not depend on the CORS loader, which this flag bypasses.
+        # Chromium honours the flag only with an explicit data directory.
+        with tempfile.TemporaryDirectory(prefix="vb-engine-data-") as data, launch(
+                binary, url=url, switches=(*flags, "--disable-web-security",
+                                           f"--user-data-dir={data}")) as b:
+            tab = b.json("tabs")["active_tabid"]
+            until(lambda: b.js(tab, "document.title") == "Loopback", "local page")
+            private = f"http://localhost:{server.server_port}/private"
+            assert get(private) == {"value": "seen:"}, "the flag had no effect"
+            server.received.clear()
+            assert "error" in get(tracker + "/unsafe") and not hit("/unsafe")
+            assert "error" in get("/redirect") and hit("/redirect")
+            assert not hit("/after-redirect")
+    print("PASS network blocking, redirect, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
           + (", ring rollover" if wrap else ""))
 
 
