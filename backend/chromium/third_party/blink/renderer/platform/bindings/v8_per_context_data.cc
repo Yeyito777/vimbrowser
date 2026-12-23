@@ -55,8 +55,7 @@ constexpr char kContextLabel[] = "V8PerContextData::context_";
 V8PerContextData::V8PerContextData(v8::Local<v8::Context> context)
     : isolate_(v8::Isolate::GetCurrent()),
       context_holder_(std::make_unique<gin::ContextHolder>(isolate_)),
-      context_(isolate_, context),
-      activity_logger_(nullptr) {
+      context_(isolate_, context) {
   context_holder_->SetContext(context);
   context_.Get().AnnotateStrongRetainer(kContextLabel);
 

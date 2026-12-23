@@ -131,11 +131,6 @@ def _build_supported_extended_attributes():
         E("LegacyWindowAlias_RuntimeEnabled",
           applicable_to=[T.INTERFACE],
           forms=F.IDENT),
-        E("LogActivity",
-          applicable_to=[T.ATTRIBUTE, T.OPERATION],
-          forms=[F.NO_ARGS, F.IDENT],
-          values=["GetterOnly", "SetterOnly"]),
-        E("LogAllWorlds", applicable_to=[T.OPERATION]),
         E("Measure",
           applicable_to=[
               T.ATTRIBUTE, T.CONSTANT, T.CONSTRUCTOR, T.DICTIONARY_MEMBER,

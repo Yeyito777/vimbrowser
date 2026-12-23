@@ -1326,10 +1326,6 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
         params, factory, ResourceRequestBlockedReason::kOther, client);
   }
 
-  if (resource_load_observer_) {
-    resource_load_observer_->DidStartRequest(params, factory.GetType());
-  }
-
   // Otherwise, we assume we can send network requests and the fetch client's
   // settings object's origin is non-null.
   DCHECK(properties_->GetFetchClientSettingsObject().GetSecurityOrigin());

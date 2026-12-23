@@ -241,8 +241,6 @@ CORE_EXPORT void PerformAttributeSetCEReactionsReflectTypeStringOrNull(
     const v8::FunctionCallbackInfo<v8::Value>& info,
     const QualifiedName& content_attribute);
 
-CORE_EXPORT void CountWebDXFeature(v8::Isolate* isolate, WebDXFeature feature);
-
 // Allows for checking whether for any named properties using
 // `receiver.HasAnyNamedProperties()` if it exists. Defaults to `true` if the
 // method doesn't exist.

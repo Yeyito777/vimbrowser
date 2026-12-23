@@ -360,8 +360,6 @@ void HTMLFormElement::UpdateMcpDefinitionsIfNeeded() {
 Node::InsertionNotificationRequest HTMLFormElement::InsertedInto(
     ContainerNode& insertion_point) {
   HTMLElement::InsertedInto(insertion_point);
-  LogAddElementIfIsolatedWorldAndInDocument("form", html_names::kMethodAttr,
-                                            html_names::kActionAttr);
   if (insertion_point.isConnected()) {
     InvalidateAncestorFormsForAutofill(ParentElementOrShadowRoot());
     GetDocument().MarkTopLevelFormsDirty();
@@ -938,7 +936,6 @@ void HTMLFormElement::ParseAttribute(
   const QualifiedName& name = params.name;
   if (name == html_names::kActionAttr) {
     attributes_.ParseAction(params.new_value);
-    LogUpdateAttributeIfIsolatedWorldAndInDocument("form", params);
 
     // If we're not upgrading insecure requests, and the new action attribute is
     // pointing to an insecure "action" location from a secure page it is marked

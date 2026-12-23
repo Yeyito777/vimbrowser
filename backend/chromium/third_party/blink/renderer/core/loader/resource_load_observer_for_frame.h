@@ -31,7 +31,6 @@ class CORE_EXPORT ResourceLoadObserverForFrame final
   ~ResourceLoadObserverForFrame() override;
 
   // ResourceLoadObserver implementation.
-  void DidStartRequest(const FetchParameters&, ResourceType) override;
   void WillSendRequest(const ResourceRequest&,
                        const ResourceResponse& redirect_response,
                        ResourceType,

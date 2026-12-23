@@ -66,7 +66,6 @@
 #include "third_party/blink/renderer/platform/bindings/origin_trial_features.h"
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
-#include "third_party/blink/renderer/platform/bindings/v8_dom_activity_logger.h"
 #include "third_party/blink/renderer/platform/bindings/v8_dom_wrapper.h"
 #include "third_party/blink/renderer/platform/bindings/v8_private_property.h"
 #include "third_party/blink/renderer/platform/bindings/v8_set_return_value.h"
@@ -195,11 +194,9 @@ void LocalWindowProxy::Initialize() {
 
   scoped_refptr<const SecurityOrigin> origin;
   if (world_->IsMainWorld()) {
-    // This also updates the ActivityLogger for the main world.
     UpdateDocumentForMainWorld();
     origin = GetFrame()->DomWindow()->GetSecurityOrigin();
   } else {
-    UpdateActivityLogger();
     origin = world_->IsolatedWorldSecurityOrigin(
         GetFrame()->DomWindow()->GetAgentClusterID());
     SetSecurityToken(origin.get());
@@ -360,14 +357,6 @@ void LocalWindowProxy::UpdateDocumentProperty() {
             .Set(context->Global(), document_wrapper));
 }
 
-void LocalWindowProxy::UpdateActivityLogger() {
-  script_state_->PerContextData()->SetActivityLogger(
-      V8DOMActivityLogger::ActivityLogger(
-          world_->GetWorldId(), GetFrame()->GetDocument()
-                                    ? GetFrame()->GetDocument()->baseURI()
-                                    : KURL()));
-}
-
 void LocalWindowProxy::SetSecurityToken(const SecurityOrigin* origin) {
   // The security token is a fast path optimization for cross-context v8 checks.
   // If two contexts have the same token, then the SecurityOrigins can access
@@ -454,7 +443,6 @@ void LocalWindowProxy::UpdateDocument() {
 
 void LocalWindowProxy::UpdateDocumentForMainWorld() {
   DCHECK(world_->IsMainWorld());
-  UpdateActivityLogger();
   UpdateDocumentProperty();
   UpdateSecurityOrigin(GetFrame()->DomWindow()->GetSecurityOrigin());
 }

@@ -102,9 +102,6 @@ class LocalWindowProxy final : public WindowProxy {
   // for the current document on the global object.
   void UpdateDocumentProperty();
 
-  // Updates Activity Logger for the current context.
-  void UpdateActivityLogger();
-
   LocalFrame* GetFrame() const {
     return To<LocalFrame>(WindowProxy::GetFrame());
   }

@@ -41,9 +41,6 @@ class PLATFORM_EXPORT ResourceLoadObserver
  public:
   virtual ~ResourceLoadObserver() = default;
 
-  // Called when ResourceFetcher::RequestResource is called.
-  virtual void DidStartRequest(const FetchParameters&, ResourceType) = 0;
-
   // Called when the request is about to be sent. This is called on initial and
   // every redirect request.
   virtual void WillSendRequest(const ResourceRequest&,

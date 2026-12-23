@@ -704,20 +704,9 @@ Usage: The possible usage is `[ImplementedAs=XXX]`, where XXX is a method name i
 
 Method names in Blink default to being the same as the name in an IDL file. In some cases this is not possible, e.g., `delete` is a C++ reserved word. In such cases, you can explicitly specify the method name in Blink by `[ImplementedAs]`. Generally the `[ImplementedAs]` name should be in lowerCamelCase. You should _not_ use `[ImplementedAs]` simply to avoid renaming Blink methods.
 
-### [LogActivity]
-
-Summary: logs activity, using V8PerContextData::activityLogger. Widely used. Interacts with `[PerWorldBindings]`, `[LogAllWorlds]`.
-
-Usage:
-
-* Valid values for attributes are: `GetterOnly`, `SetterOnly`, (no value)
-* Valid values for methods are: (no value)
-
-For methods all calls are logged, and by default for attributes all access (calls to getter or setter) are logged, but this can be restricted to just read (getter) or just write (setter).
-
 ### [Measure]
 
-Summary: Measures usage of a specific feature via `UseCounter`.
+Summary: Marks a feature that upstream counts via `UseCounter`. This fork reports no usage, so the generator emits nothing for `[Measure]` and `[MeasureAs]`. `[DeprecateAs]` still counts, because it reports to the page and DevTools.
 
 In order to measure usage of specific features, Chrome submits anonymous statistics through the Histogram recording system for users who opt-in to sharing usage statistics. This extended attribute hooks up a specific feature to this measurement system.
 

@@ -41,7 +41,6 @@
 #include "third_party/blink/renderer/core/url/dom_origin.h"
 #include "third_party/blink/renderer/core/url/dom_url_utils_read_only.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
-#include "third_party/blink/renderer/platform/bindings/v8_dom_activity_logger.h"
 #include "third_party/blink/renderer/platform/bindings/v8_dom_wrapper.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
@@ -305,20 +304,6 @@ void Location::SetLocation(const String& url,
         DOMExceptionCode::kSyntaxError,
         StrCat({"'", completed_url.GetString(), "' is not a valid URL."}));
     return;
-  }
-
-  V8DOMActivityLogger* activity_logger =
-      V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(
-          incumbent_window->GetIsolate());
-  if (activity_logger) {
-    Vector<String> argv;
-    argv.push_back("LocalDOMWindow");
-    argv.push_back("url");
-    argv.push_back(entered_document->Url());
-    argv.push_back(completed_url);
-    // We use the CurrentDOMWindow here. `dom_window` might be remote here.
-    activity_logger->LogEvent(CurrentDOMWindow(incumbent_window->GetIsolate()),
-                              "blinkSetAttribute", argv);
   }
 
   ResourceRequestHead resource_request(completed_url);

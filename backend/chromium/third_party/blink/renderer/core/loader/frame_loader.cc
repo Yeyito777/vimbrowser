@@ -116,7 +116,6 @@
 #include "third_party/blink/renderer/core/xml/parser/xml_document_parser.h"
 #include "third_party/blink/renderer/platform/bindings/dom_wrapper_world.h"
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
-#include "third_party/blink/renderer/platform/bindings/v8_dom_activity_logger.h"
 #include "third_party/blink/renderer/platform/exported/wrapped_resource_request.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/instance_counters.h"
@@ -926,21 +925,6 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
 
   if (frame_->IsMainFrame())
     LocalFrame::ConsumeTransientUserActivation(frame_);
-
-  // The main resource request gets logged here, because V8DOMActivityLogger
-  // is looked up based on the current v8::Context. When the request actually
-  // begins, the v8::Context may no longer be on the stack.
-  if (V8DOMActivityLogger* activity_logger =
-          V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(
-              frame_->DomWindow()->GetIsolate())) {
-    if (!DocumentLoader::WillLoadUrlAsEmpty(url)) {
-      Vector<String> argv;
-      argv.push_back("Main resource");
-      argv.push_back(url.GetString());
-      activity_logger->LogEvent(frame_->DomWindow(), "blinkRequestResource",
-                                argv);
-    }
-  }
 
   bool is_form_submission = request.GetClientNavigationReason() ==
                                 ClientNavigationReason::kFormSubmissionGet ||

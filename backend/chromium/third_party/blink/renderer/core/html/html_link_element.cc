@@ -133,8 +133,6 @@ void HTMLLinkElement::ParseAttribute(
     }
     HandleExpectBlockingChanges();
   } else if (name == html_names::kHrefAttr) {
-    // Log href attribute before logging resource fetching in process().
-    LogUpdateAttributeIfIsolatedWorldAndInDocument("link", params);
     HandleExpectHrefChanges(params.old_value, value);
     // We can respond to attribute mutations as usual, per the above code, but
     // the link fetch & processing model must not be re-invoked for idempotent
@@ -311,8 +309,6 @@ void HTMLLinkElement::Process(LinkLoadParameters::Reason reason) {
 Node::InsertionNotificationRequest HTMLLinkElement::InsertedInto(
     ContainerNode& insertion_point) {
   HTMLElement::InsertedInto(insertion_point);
-  LogAddElementIfIsolatedWorldAndInDocument("link", html_names::kRelAttr,
-                                            html_names::kHrefAttr);
   if (!insertion_point.isConnected())
     return kInsertionDone;
   DCHECK(isConnected());

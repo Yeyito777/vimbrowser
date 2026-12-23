@@ -276,7 +276,6 @@
 #include "third_party/blink/renderer/platform/bindings/dom_data_store.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
-#include "third_party/blink/renderer/platform/bindings/v8_dom_activity_logger.h"
 #include "third_party/blink/renderer/platform/bindings/v8_dom_wrapper.h"
 #include "third_party/blink/renderer/platform/bindings/v8_per_context_data.h"
 #include "third_party/blink/renderer/platform/geometry/calculation_value.h"
@@ -12045,112 +12044,6 @@ void Element::MapLanguageAttributeToLocale(
     AddPropertyToPresentationAttributeStyle(style, CSSPropertyID::kWebkitLocale,
                                             CSSValueID::kAuto);
   }
-}
-
-void Element::LogAddElementIfIsolatedWorldAndInDocument(
-    const char element[],
-    const QualifiedName& attr1) {
-  // TODO(crbug.com/361461518): Investigate the root cause of execution context
-  // is unexpectedly null.
-  if (!GetDocument().GetExecutionContext()) {
-    return;
-  }
-
-  if (!isConnected() ||
-      !V8DOMActivityLogger::HasActivityLoggerInIsolatedWorlds()) {
-    return;
-  }
-  V8DOMActivityLogger* activity_logger =
-      V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(
-          GetDocument().GetAgent().isolate());
-  if (!activity_logger) {
-    return;
-  }
-  Vector<String, 2> argv;
-  argv.push_back(element);
-  argv.push_back(FastGetAttribute(attr1));
-  activity_logger->LogEvent(GetDocument().GetExecutionContext(),
-                            "blinkAddElement", argv);
-}
-
-void Element::LogAddElementIfIsolatedWorldAndInDocument(
-    const char element[],
-    const QualifiedName& attr1,
-    const QualifiedName& attr2) {
-  // TODO(crbug.com/361461518): Investigate the root cause of execution context
-  // is unexpectedly null.
-  if (!GetDocument().GetExecutionContext()) {
-    return;
-  }
-
-  if (!isConnected() ||
-      !V8DOMActivityLogger::HasActivityLoggerInIsolatedWorlds()) {
-    return;
-  }
-  V8DOMActivityLogger* activity_logger =
-      V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(
-          GetDocument().GetAgent().isolate());
-  if (!activity_logger) {
-    return;
-  }
-  Vector<String, 3> argv;
-  argv.push_back(element);
-  argv.push_back(FastGetAttribute(attr1));
-  argv.push_back(FastGetAttribute(attr2));
-  activity_logger->LogEvent(GetDocument().GetExecutionContext(),
-                            "blinkAddElement", argv);
-}
-
-void Element::LogAddElementIfIsolatedWorldAndInDocument(
-    const char element[],
-    const QualifiedName& attr1,
-    const QualifiedName& attr2,
-    const QualifiedName& attr3) {
-  // TODO(crbug.com/361461518): Investigate the root cause of execution context
-  // is unexpectedly null.
-  if (!GetDocument().GetExecutionContext()) {
-    return;
-  }
-
-  if (!isConnected() ||
-      !V8DOMActivityLogger::HasActivityLoggerInIsolatedWorlds()) {
-    return;
-  }
-  V8DOMActivityLogger* activity_logger =
-      V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(
-          GetDocument().GetAgent().isolate());
-  if (!activity_logger) {
-    return;
-  }
-  Vector<String, 4> argv;
-  argv.push_back(element);
-  argv.push_back(FastGetAttribute(attr1));
-  argv.push_back(FastGetAttribute(attr2));
-  argv.push_back(FastGetAttribute(attr3));
-  activity_logger->LogEvent(GetDocument().GetExecutionContext(),
-                            "blinkAddElement", argv);
-}
-
-void Element::LogUpdateAttributeIfIsolatedWorldAndInDocument(
-    const char element[],
-    const AttributeModificationParams& params) {
-  if (!isConnected() ||
-      !V8DOMActivityLogger::HasActivityLoggerInIsolatedWorlds()) {
-    return;
-  }
-  V8DOMActivityLogger* activity_logger =
-      V8DOMActivityLogger::CurrentActivityLoggerIfIsolatedWorld(
-          GetDocument().GetAgent().isolate());
-  if (!activity_logger) {
-    return;
-  }
-  Vector<String, 4> argv;
-  argv.push_back(element);
-  argv.push_back(params.name.ToString());
-  argv.push_back(params.old_value);
-  argv.push_back(params.new_value);
-  activity_logger->LogEvent(GetDocument().GetExecutionContext(),
-                            "blinkSetAttribute", argv);
 }
 
 void Element::Trace(Visitor* visitor) const {

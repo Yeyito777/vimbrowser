@@ -386,7 +386,6 @@ void HTMLIFrameElement::ParseAttribute(
     }
 
     if (name == html_names::kSrcAttr) {
-      LogUpdateAttributeIfIsolatedWorldAndInDocument("iframe", params);
       if (src_ != value) {
         src_ = value;
         should_call_did_change_attributes = true;
@@ -535,7 +534,6 @@ Node::InsertionNotificationRequest HTMLIFrameElement::InsertedInto(
   if (html_doc && insertion_point.IsInDocumentTree()) {
     html_doc->AddNamedItem(name_);
   }
-  LogAddElementIfIsolatedWorldAndInDocument("iframe", html_names::kSrcAttr);
   return result;
 }
 
