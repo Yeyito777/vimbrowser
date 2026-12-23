@@ -218,6 +218,38 @@ void OnCheckExistingDownloadPathDone(download::DownloadTargetInfo target_info,
   std::move(callback).Run(std::move(target_info));
 }
 
+// Whether `download` is of a type Chrome opened in one of its own tabs instead
+// of handing it to another application.
+bool PrefersOpeningInBrowser(DownloadItem* download,
+                             const DownloadPrefs& prefs) {
+#if BUILDFLAG(IS_LINUX)
+  if (download->GetOriginalMimeType() == "application/x-x509-user-cert") {
+    return true;
+  }
+#endif
+  const base::FilePath& path = download->GetTargetFilePath();
+  if (path.MatchesExtension(FILE_PATH_LITERAL(".pdf"))) {
+    if (prefs.ShouldOpenPdfInSystemReader()) {
+      return false;
+    }
+  } else if (!path.MatchesExtension(FILE_PATH_LITERAL(".htm")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".html")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".shtm")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".shtml")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".svg")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".xht")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".xhtm")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".xhtml")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".xsl")) &&
+             !path.MatchesExtension(FILE_PATH_LITERAL(".xslt"))) {
+    return false;
+  }
+  const std::string mime_type = download->GetMimeType();
+  return !mime_type.empty() &&
+         DownloadTargetDeterminer::DetermineIfHandledSafelyHelper(
+             download, path, mime_type);
+}
+
 void OnCheckDownloadAllowedFailed(
     content::CheckDownloadAllowedCallback check_download_allowed_cb) {
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
@@ -508,6 +540,12 @@ void ChromeDownloadManagerDelegate::OpenDownload(DownloadItem* download) {
 
   if (!IsMostRecentDownloadItemAtFilePath(download))
     return;
+  // There is no tab to open these in, and opening them automatically in some
+  // other application is not something the user asked for.
+  if (PrefersOpeningInBrowser(download, *download_prefs_)) {
+    return;
+  }
+
   RecordDownloadOpen(DOWNLOAD_OPEN_METHOD_DEFAULT_PLATFORM,
                      download->GetMimeType());
   base::FilePath platform_path(
