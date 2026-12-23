@@ -4176,8 +4176,8 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     // layout results, by reading out the post-layout results from the children.
     ADD_BOOLEAN_BITFIELD(has_broken_spine_, HasBrokenSpine);
 
-    // True if LayoutBox::frame_size_ has the latest value computed from its
-    // physical fragments.
+    // True if LayoutBoxRareData::fragmented_size_ has the latest value computed
+    // from the physical fragments of a box that has several of them.
     // This is set to false when the cached layout results change.
     ADD_BOOLEAN_BITFIELD(has_valid_cached_geometry_, HasValidCachedGeometry);
 
