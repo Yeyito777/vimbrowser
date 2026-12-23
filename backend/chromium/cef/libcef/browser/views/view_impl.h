@@ -36,7 +36,6 @@
 //
 //   views::View =>
 //   CefViewView<views::View, CefPanelDelegate> =>
-//   CefPanelView<views::View, CefPanelDelegate> =>
 //   CefBasicPanelView.
 //
 // Example 2: In some cases an intermediary type is required to meet CEF
@@ -232,7 +231,7 @@
 //    * Using existing files as a model (for example, CefBasicPanelView), create
 //      a CefFooBarView class at cef/libcef/browser/views/foo_bar_view.[cc|h].
 //      This class:
-//      * Extends CefPanelView<views::FooBar, CefFooBarDelegate>.
+//      * Extends CefViewView<views::FooBar, CefFooBarDelegate>.
 //      * Overrides the views::FooBar::OnTaskDone method to execute the
 //        CefFooBarDelegate::OnTaskDone callback:
 //
@@ -707,7 +706,7 @@ CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointToScreen(CefPoint& point) {
 CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointFromScreen(CefPoint& point) {
   CEF_REQUIRE_VALID_RETURN(false);
   gfx::Point gfx_point = gfx::Point(point.x, point.y);
-  if (!view_util::ConvertPointFromScreen(root_view(), &gfx_point, false)) {
+  if (!view_util::ConvertPointFromScreen(root_view(), &gfx_point)) {
     return false;
   }
   point = CefPoint(gfx_point.x(), gfx_point.y());

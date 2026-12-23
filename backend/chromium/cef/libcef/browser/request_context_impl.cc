@@ -182,7 +182,7 @@ CefRequestContextImpl::~CefRequestContextImpl() {
   CEF_REQUIRE_UIT();
 
   if (browser_context_) {
-    browser_context_->RemoveCefRequestContext();
+    browser_context_->RemoveCefRequestContext(this);
   }
 }
 
@@ -199,7 +199,7 @@ CefRequestContextImpl::CreateGlobalRequestContext(
   CefString(&config.settings.cache_path) = profile.GetPath().value();
   CefRefPtr<CefRequestContextImpl> impl =
       new CefRequestContextImpl(std::move(config));
-  impl->browser_context_ = new CefBrowserContext(impl->config_.settings);
+  impl->browser_context_ = new CefBrowserContext(impl.get());
   impl->browser_context_->Open(&profile);
   return impl;
 }
@@ -690,18 +690,6 @@ cef_color_variant_t CefRequestContextImpl::GetChromeColorSchemeVariant() {
   return CEF_COLOR_VARIANT_SYSTEM;
 }
 
-void CefRequestContextImpl::OnRenderFrameCreated(
-    const content::GlobalRenderFrameHostId& global_id,
-    bool is_main_frame) {
-  browser_context_->OnRenderFrameCreated(this, global_id, is_main_frame);
-}
-
-void CefRequestContextImpl::OnRenderFrameDeleted(
-    const content::GlobalRenderFrameHostId& global_id,
-    bool is_main_frame) {
-  browser_context_->OnRenderFrameDeleted(this, global_id, is_main_frame);
-}
-
 // static
 CefRefPtr<CefRequestContextImpl>
 CefRequestContextImpl::GetOrCreateRequestContext(Config&& config) {
@@ -744,12 +732,12 @@ void CefRequestContextImpl::Initialize() {
   }
 
   if (browser_context_) {
-    browser_context_->AddCefRequestContext();
+    browser_context_->AddCefRequestContext(this);
     config_.settings = browser_context_->settings();
     // Keep the previous owner until our reference has been added.
     config_.other = nullptr;
   } else {
-    browser_context_ = new CefBrowserContext(config_.settings);
+    browser_context_ = new CefBrowserContext(this);
     browser_context_->Open(nullptr);
   }
 

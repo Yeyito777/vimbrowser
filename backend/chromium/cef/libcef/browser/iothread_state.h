@@ -6,15 +6,13 @@
 #define CEF_LIBCEF_BROWSER_IOTHREAD_STATE_H_
 #pragma once
 
-#include "cef/include/cef_request_context.h"
-#include "cef/include/cef_request_context_handler.h"
-#include "cef/include/cef_scheme.h"
-#include "cef/libcef/browser/request_context_handler_map.h"
-#include "content/public/browser/browser_thread.h"
+#include <map>
+#include <string>
+#include <utility>
 
-namespace content {
-struct GlobalRenderFrameHostId;
-}
+#include "base/memory/ref_counted.h"
+#include "cef/include/cef_scheme.h"
+#include "content/public/browser/browser_thread.h"
 
 class GURL;
 
@@ -30,14 +28,6 @@ class CefIOThreadState : public base::RefCountedThreadSafe<
   CefIOThreadState(const CefIOThreadState&) = delete;
   CefIOThreadState& operator=(const CefIOThreadState&) = delete;
 
-  // See comments in CefRequestContextHandlerMap.
-  void AddHandler(const content::GlobalRenderFrameHostId& global_id,
-                  CefRefPtr<CefRequestContextHandler> handler);
-  void RemoveHandler(const content::GlobalRenderFrameHostId& global_id);
-  CefRefPtr<CefRequestContextHandler> GetHandler(
-      const content::GlobalRenderFrameHostId& global_id,
-      bool require_frame_match) const;
-
   // Manage scheme handler factories associated with this context.
   void RegisterSchemeHandlerFactory(const std::string& scheme_name,
                                     const std::string& domain_name,
@@ -51,9 +41,6 @@ class CefIOThreadState : public base::RefCountedThreadSafe<
   friend class base::DeleteHelper<CefIOThreadState>;
 
   ~CefIOThreadState();
-
-  // Map IDs to CefRequestContextHandler objects.
-  CefRequestContextHandlerMap handler_map_;
 
   // Map (scheme, domain) to factories.
   using SchemeHandlerFactoryMap = std::map<std::pair<std::string, std::string>,

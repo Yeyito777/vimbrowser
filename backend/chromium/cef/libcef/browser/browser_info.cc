@@ -59,7 +59,6 @@ void CefBrowserInfo::WebContentsDestroyed() {
     // Keep browser_ for the network destruction observer until BrowserDestroyed.
     is_closing_ = true;
     frames.swap(frames_);
-    frame_ids_.clear();
     main = std::move(main_frame_);
   }
   for (auto& [id, info] : frames) {
@@ -105,13 +104,10 @@ void CefBrowserInfo::MaybeCreateFrame(content::RenderFrameHost* host) {
   CefRefPtr<CefFrameHostImpl> displaced;
   {
     base::AutoLock lock_scope(lock_);
-    const auto id = host->GetGlobalId();
-    auto [it, created] = frames_.try_emplace(id);
+    auto [it, created] = frames_.try_emplace(host->GetGlobalId());
     auto& info = it->second;
     if (created) {
       info.frame = new CefFrameHostImpl(this, host);
-      frame_ids_.emplace(host->GetGlobalFrameToken(), id);
-      browser_->request_context()->OnRenderFrameCreated(id, info.frame->IsMain());
     }
     // A pending navigation may create a renderer before it commits. Never
     // advertise that frame or change the active main frame prematurely.
@@ -155,15 +151,12 @@ void CefBrowserInfo::RemoveFrame(content::RenderFrameHost* host) {
   bool keep_identity;
   {
     base::AutoLock lock_scope(lock_);
-    const auto id = host->GetGlobalId();
-    auto it = frames_.find(id);
+    auto it = frames_.find(host->GetGlobalId());
     if (it == frames_.end()) {
       return;
     }
     frame = std::move(it->second.frame);
     keep_identity = frame == main_frame_;
-    browser_->request_context()->OnRenderFrameDeleted(id, frame->IsMain());
-    frame_ids_.erase(host->GetGlobalFrameToken());
     frames_.erase(it);
   }
   frame->Detach(keep_identity);
@@ -228,15 +221,12 @@ CefRefPtr<CefFrameHostImpl> CefBrowserInfo::GetFrameForGlobalId(
 CefRefPtr<CefFrameHostImpl> CefBrowserInfo::GetFrameForGlobalToken(
     const content::GlobalRenderFrameHostToken& global_token) const {
   base::AutoLock lock_scope(lock_);
-  const auto id = frame_ids_.find(global_token);
-  if (id == frame_ids_.end()) {
-    return nullptr;
+  for (const auto& [id, info] : frames_) {
+    if (info.frame->frame_token() == global_token) {
+      return info.state == State::kActive ? info.frame : nullptr;
+    }
   }
-  const auto it = frames_.find(id->second);
-  if (it == frames_.end() || it->second.state != State::kActive) {
-    return nullptr;
-  }
-  return it->second.frame;
+  return nullptr;
 }
 
 CefBrowserInfo::FrameHostList CefBrowserInfo::GetAllFrames() const {

@@ -320,11 +320,7 @@ source_set("libcef_static_unittested") {
   sources = [
     "libcef/browser/devtools/devtools_util.cc",
     "libcef/browser/devtools/devtools_util.h",
-    "libcef/browser/geometry_util.cc",
-    "libcef/browser/geometry_util.h",
   ]
-
-  deps = [ "//ui/gfx/geometry" ]
 
   public_deps = [
     # Support relative include paths.
@@ -483,8 +479,6 @@ source_set("libcef_static") {
               "libcef/browser/prefs/renderer_prefs.h",
               "libcef/browser/print_settings_impl.cc",
               "libcef/browser/process_util_impl.cc",
-              "libcef/browser/request_context_handler_map.cc",
-              "libcef/browser/request_context_handler_map.h",
               "libcef/browser/request_context_impl.cc",
               "libcef/browser/request_context_impl.h",
               "libcef/browser/scheme_impl.cc",
@@ -522,8 +516,6 @@ source_set("libcef_static") {
               "libcef/browser/views/browser_view_view.h",
               "libcef/browser/views/button_impl.h",
               "libcef/browser/views/button_view.h",
-              "libcef/browser/views/color_provider_tracker.cc",
-              "libcef/browser/views/color_provider_tracker.h",
               "libcef/browser/views/display_impl.cc",
               "libcef/browser/views/display_impl.h",
               "libcef/browser/views/fill_layout_impl.cc",
@@ -544,7 +536,6 @@ source_set("libcef_static") {
               "libcef/browser/views/overlay_view_host.cc",
               "libcef/browser/views/overlay_view_host.h",
               "libcef/browser/views/panel_impl.h",
-              "libcef/browser/views/panel_view.h",
               "libcef/browser/views/scroll_view_impl.cc",
               "libcef/browser/views/scroll_view_impl.h",
               "libcef/browser/views/scroll_view_view.cc",
@@ -562,8 +553,6 @@ source_set("libcef_static") {
               "libcef/browser/views/widget.cc",
               "libcef/browser/views/widget.h",
               "libcef/browser/views/widget_destruction_observer.h",
-              "libcef/browser/views/widget_impl.cc",
-              "libcef/browser/views/widget_impl.h",
               "libcef/browser/views/window_impl.cc",
               "libcef/browser/views/window_impl.h",
               "libcef/browser/views/window_view.cc",

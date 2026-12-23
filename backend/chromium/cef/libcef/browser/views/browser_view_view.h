@@ -20,6 +20,8 @@ class WebViewEx : public views::WebView {
   WebViewEx() : views::WebView(nullptr) {}
 };
 
+class CefBrowserViewImpl;
+
 class CefBrowserViewView
     : public CefViewView<WebViewEx, CefBrowserViewDelegate> {
   METADATA_HEADER(CefBrowserViewView, WebViewEx)
@@ -30,27 +32,9 @@ class CefBrowserViewView
   CefBrowserViewView(const CefBrowserViewView&) = delete;
   CefBrowserViewView& operator=(const CefBrowserViewView&) = delete;
 
-  class Delegate {
-   public:
-    // Called when the BrowserView is added or removed from a Widget.
-    virtual void AddedToWidget() = 0;
-    virtual void RemovedFromWidget() = 0;
-
-    // Called when the BrowserView bounds have changed.
-    virtual void OnBoundsChanged() = 0;
-
-    // Called when the BrowserView receives a gesture event.
-    // Returns true if the gesture was handled.
-    virtual bool OnGestureEvent(ui::GestureEvent* event) = 0;
-
-   protected:
-    virtual ~Delegate() = default;
-  };
-
-  // |cef_delegate| may be nullptr.
-  // |browser_view_delegate| must be non-nullptr.
+  // |cef_delegate| may be nullptr. |browser_view| must be non-nullptr.
   CefBrowserViewView(CefBrowserViewDelegate* cef_delegate,
-                     Delegate* browser_view_delegate);
+                     CefBrowserViewImpl* browser_view);
 
   // View methods:
   void ViewHierarchyChanged(
@@ -62,7 +46,7 @@ class CefBrowserViewView
 
  private:
   // Not owned by this object.
-  raw_ptr<Delegate> browser_view_delegate_;
+  raw_ptr<CefBrowserViewImpl> browser_view_;
 };
 
 #endif  // CEF_LIBCEF_BROWSER_VIEWS_BROWSER_VIEW_VIEW_H_

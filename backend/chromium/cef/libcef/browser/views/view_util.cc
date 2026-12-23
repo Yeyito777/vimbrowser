@@ -209,18 +209,6 @@ CefRefPtr<CefWindow> GetWindowFor(views::Widget* widget) {
   return window;
 }
 
-display::Display GetDisplayNearestPoint(const gfx::Point& point,
-                                        bool input_pixel_coords) {
-  gfx::Point find_point = point;
-  return display::Screen::Get()->GetDisplayNearestPoint(find_point);
-}
-
-display::Display GetDisplayMatchingBounds(const gfx::Rect& bounds,
-                                          bool input_pixel_coords) {
-  gfx::Rect find_bounds = bounds;
-  return display::Screen::Get()->GetDisplayMatching(find_bounds);
-}
-
 void ConvertPointFromPixels(gfx::Point* point, float device_scale_factor) {
   *point = gfx::ToFlooredPoint(
       gfx::ScalePoint(gfx::PointF(*point), 1.0f / device_scale_factor));
@@ -242,23 +230,17 @@ bool ConvertPointToScreen(views::View* view,
   views::View::ConvertPointToScreen(view, point);
 
   if (output_pixel_coords) {
-    const display::Display& display = GetDisplayNearestPoint(*point, false);
-    ConvertPointToPixels(point, display.device_scale_factor());
+    ConvertPointToPixels(point, display::Screen::Get()
+                                    ->GetDisplayNearestPoint(*point)
+                                    .device_scale_factor());
   }
 
   return true;
 }
 
-bool ConvertPointFromScreen(views::View* view,
-                            gfx::Point* point,
-                            bool input_pixel_coords) {
+bool ConvertPointFromScreen(views::View* view, gfx::Point* point) {
   if (!view->GetWidget()) {
     return false;
-  }
-
-  if (input_pixel_coords) {
-    const display::Display& display = GetDisplayNearestPoint(*point, true);
-    ConvertPointFromPixels(point, display.device_scale_factor());
   }
 
   views::View::ConvertPointFromScreen(view, point);

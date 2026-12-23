@@ -166,8 +166,6 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
   // Most tabs have just one frame. Keep entries inline in the index and
   // never retain pointers to them across insertions or removals.
   base::flat_map<content::GlobalRenderFrameHostId, FrameInfo> frames_;
-  base::flat_map<content::GlobalRenderFrameHostToken,
-                 content::GlobalRenderFrameHostId> frame_ids_;
 
   // The current main frame.
   CefRefPtr<CefFrameHostImpl> main_frame_;

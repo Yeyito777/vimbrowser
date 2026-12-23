@@ -291,7 +291,6 @@ void CefOverlayViewHost::SetOverlayBounds(const gfx::Rect& bounds) {
   widget_origin.Offset(host_client_bounds.x() - host_window_bounds.x(),
                        host_client_bounds.y() - host_window_bounds.y());
   widget_->SetBounds(gfx::Rect(widget_origin, bounds_.size()));
-  window_view_->OnOverlayBoundsChanged();
 
   bounds_changing_ = false;
 }

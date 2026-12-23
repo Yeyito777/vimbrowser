@@ -16,10 +16,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/views/view.h"
 
-namespace display {
-class Display;
-}
-
 namespace gfx {
 class Point;
 }
@@ -82,17 +78,6 @@ void ResumeOwnership(CefRefPtr<CefView> view);
 // Returns the Window associated with |widget|.
 CefRefPtr<CefWindow> GetWindowFor(views::Widget* widget);
 
-// Returns the Display nearest |point|. Set |input_pixel_coords| to true if
-// |point| is in pixel coordinates instead of density independent pixels (DIP).
-display::Display GetDisplayNearestPoint(const gfx::Point& point,
-                                        bool input_pixel_coords);
-
-// Returns the Display that most closely intersects |bounds|.  Set
-// |input_pixel_coords| to true if |bounds| is in pixel coordinates instead of
-// density independent pixels (DIP).
-display::Display GetDisplayMatchingBounds(const gfx::Rect& bounds,
-                                          bool input_pixel_coords);
-
 // Convert |point| from pixel coordinates to density independent pixels (DIP)
 // using |device_scale_factor|.
 void ConvertPointFromPixels(gfx::Point* point, float device_scale_factor);
@@ -100,7 +85,6 @@ void ConvertPointFromPixels(gfx::Point* point, float device_scale_factor);
 // Convert |point| to pixel coordinates from density independent pixels (DIP)
 // using |device_scale_factor|.
 void ConvertPointToPixels(gfx::Point* point, float device_scale_factor);
-
 
 // Convert |point| from |view| to screen coordinates. If |output_pixel_coords|
 // is true then |point| will be output in pixel coordinates instead of density
@@ -110,13 +94,9 @@ bool ConvertPointToScreen(views::View* view,
                           gfx::Point* point,
                           bool output_pixel_coords);
 
-// Convert |point| from screen to |view| coordinates. Set |input_pixel_coords|
-// to true when |point| is being input in pixel coordinates instead of density
-// independent pixels (DIP). Returns false if |view| does not currently belong
-// to a Widget.
-bool ConvertPointFromScreen(views::View* view,
-                            gfx::Point* point,
-                            bool input_pixel_coords);
+// Convert |point| from screen to |view| coordinates. Returns false if |view|
+// does not currently belong to a Widget.
+bool ConvertPointFromScreen(views::View* view, gfx::Point* point);
 
 // Convert |point| from |view| to window (Widget) coordinates. Returns false if
 // |view| does not currently belong to a Widget.

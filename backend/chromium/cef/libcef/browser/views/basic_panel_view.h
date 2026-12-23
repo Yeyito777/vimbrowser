@@ -7,13 +7,13 @@
 #pragma once
 
 #include "cef/include/views/cef_panel_delegate.h"
-#include "cef/libcef/browser/views/panel_view.h"
+#include "cef/libcef/browser/views/view_view.h"
 
-class CefBasicPanelView : public CefPanelView<views::View, CefPanelDelegate> {
+class CefBasicPanelView : public CefViewView<views::View, CefPanelDelegate> {
   METADATA_HEADER(CefBasicPanelView, views::View)
 
  public:
-  using ParentClass = CefPanelView<views::View, CefPanelDelegate>;
+  using ParentClass = CefViewView<views::View, CefPanelDelegate>;
 
   // |cef_delegate| may be nullptr.
   explicit CefBasicPanelView(CefPanelDelegate* cef_delegate);

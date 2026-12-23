@@ -25,8 +25,7 @@ class CefWindowImpl;
 class Profile;
 
 class CefBrowserViewImpl
-    : public CefViewImpl<views::View, CefBrowserView, CefBrowserViewDelegate>,
-      public CefBrowserViewView::Delegate {
+    : public CefViewImpl<views::View, CefBrowserView, CefBrowserViewDelegate> {
  public:
   using ParentClass =
       CefViewImpl<views::View, CefBrowserView, CefBrowserViewDelegate>;
@@ -37,9 +36,7 @@ class CefBrowserViewImpl
   ~CefBrowserViewImpl() override;
 
   // Create a new CefBrowserView instance. |delegate| may be nullptr.
-  // |window_info| will only be used when creating a Chrome child window.
   static CefRefPtr<CefBrowserViewImpl> Create(
-      const CefWindowInfo& window_info,
       CefRefPtr<CefClient> client,
       const CefString& url,
       const CefBrowserSettings& settings,
@@ -81,11 +78,12 @@ class CefBrowserViewImpl
   std::string GetDebugType() override { return "BrowserView"; }
   void GetDebugInfo(base::DictValue* info, bool include_children) override;
 
-  // CefBrowserViewView::Delegate methods:
-  void AddedToWidget() override;
-  void RemovedFromWidget() override;
-  void OnBoundsChanged() override;
-  bool OnGestureEvent(ui::GestureEvent* event) override;
+  // Called from CefBrowserViewView.
+  void AddedToWidget();
+  void RemovedFromWidget();
+  void OnBoundsChanged();
+  // Returns true if the gesture was handled.
+  bool OnGestureEvent(ui::GestureEvent* event);
 
   // Return the WebView representation of this object.
   views::WebView* web_view() const;
@@ -93,10 +91,6 @@ class CefBrowserViewImpl
 
   // Return the CefWindowImpl hosting this object.
   CefWindowImpl* cef_window_impl() const;
-
-  // vimbrowser: Alloy style only.
-  bool IsAlloyStyle() const { return true; }
-  bool IsChromeStyle() const { return false; }
 
   base::WeakPtr<CefBrowserViewImpl> GetWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
@@ -107,13 +101,6 @@ class CefBrowserViewImpl
   // Always call Initialize() after creation.
   // |delegate| may be nullptr.
   explicit CefBrowserViewImpl(CefRefPtr<CefBrowserViewDelegate> delegate);
-
-  void SetPendingBrowserCreateParams(
-      const CefWindowInfo& window_info,
-      CefRefPtr<CefClient> client,
-      const CefString& url,
-      const CefBrowserSettings& settings,
-      CefRefPtr<CefRequestContext> request_context);
 
   void SetDefaults(const CefBrowserSettings& settings);
 

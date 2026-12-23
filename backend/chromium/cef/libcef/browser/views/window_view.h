@@ -6,66 +6,49 @@
 #define CEF_LIBCEF_BROWSER_VIEWS_WINDOW_VIEW_H_
 #pragma once
 
-#include <optional>
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "build/build_config.h"
 #include "cef/include/views/cef_window.h"
 #include "cef/include/views/cef_window_delegate.h"
 #include "cef/libcef/browser/views/overlay_view_host.h"
-#include "cef/libcef/browser/views/panel_view.h"
+#include "cef/libcef/browser/views/view_view.h"
 #include "cef/libcef/browser/views/widget_destruction_observer.h"
 #include "third_party/skia/include/core/SkRegion.h"
 #include "ui/display/display.h"
 #include "ui/views/widget/widget_delegate.h"
 #include "ui/views/widget/widget_observer.h"
 
+class CefWindowImpl;
 class CefWindowWidgetDelegate;
 
 // Owned by the Widget, via CefWindowWidgetDelegate.
-class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
+class CefWindowView : public CefViewView<views::View, CefWindowDelegate>,
                       public views::WidgetObserver {
   METADATA_HEADER(CefWindowView, views::View)
 
  public:
-  using ParentClass = CefPanelView<views::View, CefWindowDelegate>;
+  using ParentClass = CefViewView<views::View, CefWindowDelegate>;
 
-  class Delegate {
-   public:
-    // Returns true to signal that the Widget can be closed.
-    virtual bool CanWidgetClose() = 0;
-
-    // Called when the underlying platform window is closing.
-    virtual void OnWindowClosing() = 0;
-
-    // Called when the WindowView is about to be deleted.
-    virtual void OnWindowViewDeleted() = 0;
-
-   protected:
-    virtual ~Delegate() = default;
-  };
-
-  // |cef_delegate| may be nullptr.
-  // |window_delegate| must be non-nullptr.
-  CefWindowView(CefWindowDelegate* cef_delegate, Delegate* window_delegate);
+  // |cef_delegate| may be nullptr. |window_impl| must be non-nullptr.
+  CefWindowView(CefWindowDelegate* cef_delegate, CefWindowImpl* window_impl);
   ~CefWindowView() override;
 
   CefWindowView(const CefWindowView&) = delete;
   CefWindowView& operator=(const CefWindowView&) = delete;
 
   // Create the Widget.
-  void CreateWidget(gfx::AcceleratedWidget parent_widget);
+  void CreateWidget();
 
-  // Returns the CefWindow associated with this view. See comments on
-  // CefViewView::GetCefView.
+  // Returns the CefWindow associated with this view.
   CefRefPtr<CefWindow> GetCefWindow() const;
 
   // views::WidgetDelegate methods forwarded from CefWindowWidgetDelegate:
   bool CanMinimize() const;
   bool CanMaximize() const;
   void WindowClosing();
-  views::View* GetContentsView();
   views::ClientView* CreateClientView(views::Widget* widget);
   std::unique_ptr<views::FrameView> CreateFrameView(views::Widget* widget);
   bool ShouldDescendIntoChildForEventHandling(gfx::NativeView child,
@@ -112,9 +95,6 @@ class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
   void SetDraggableRegions(const std::vector<CefDraggableRegion>& regions);
   SkRegion* draggable_region() const { return draggable_region_.get(); }
 
-  // Called from CefOverlayViewHost::SetOverlayBounds().
-  void OnOverlayBoundsChanged();
-
   // Returns the FrameView for this Window. May be nullptr.
   views::FrameView* GetFrameView() const;
 
@@ -122,13 +102,9 @@ class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
   // correction required for a custom-drawn FrameView.
   gfx::Rect GetClientAreaBoundsInScreen() const;
 
-  // Optionally modify the bounding box for the Chrome Find bar.
-  void UpdateFindBarBoundingBox(gfx::Rect* bounds) const;
-
-  // Optionally modify the top inset for Chrome dialogs.
-  void UpdateDialogTopInset(int* dialog_top_y) const;
-
-  std::optional<float> GetTitlebarHeight(bool required) const;
+#if BUILDFLAG(IS_MAC)
+  float GetTitlebarHeight() const;
+#endif
   bool IsFrameless() const { return is_frameless_; }
 
   // Called before ThemeChanged() for native or Chrome theme changes.
@@ -138,11 +114,7 @@ class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
   // during initialization and destruction.
   views::Widget* host_widget() const;
 
-  // vimbrowser: Alloy style only.
-  bool IsAlloyStyle() const { return true; }
-  bool IsChromeStyle() const { return false; }
-
-  Delegate* window_delegate() const { return window_delegate_.get(); }
+  CefWindowImpl* window_impl() const { return window_impl_; }
 
  private:
   friend class CefWindowWidgetDelegate;
@@ -151,12 +123,9 @@ class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
   void DeleteDelegate();
 
   void MoveOverlaysIfNecessary();
-  void InvalidateExclusionRegions();
-
-  void UpdateBoundingBox(gfx::Rect* bounds, bool add_titlebar_height) const;
 
   // Not owned by this object.
-  raw_ptr<Delegate> window_delegate_;
+  raw_ptr<CefWindowImpl> window_impl_;
 
   // True if the window is frameless. It might still be resizable and draggable.
   bool is_frameless_ = false;
@@ -166,10 +135,6 @@ class CefWindowView : public CefPanelView<views::View, CefWindowDelegate>,
   CefRefPtr<CefImage> window_app_icon_;
 
   std::unique_ptr<SkRegion> draggable_region_;
-  std::vector<gfx::Rect> draggable_rects_;
-
-  mutable int last_dialog_top_y_ = -1;
-  mutable int last_dialog_top_inset_ = -1;
 
   // Tracks the Widget that hosts us, if we're a modal dialog.
   std::unique_ptr<WidgetDestructionObserver> host_widget_destruction_observer_;
