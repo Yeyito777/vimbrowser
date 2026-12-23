@@ -30,9 +30,6 @@ BASE_FEATURE(kDownloadNotificationServiceUnifiedAPI,
              base::FEATURE_DISABLED_BY_DEFAULT
 );
 
-BASE_FEATURE(kUseInProgressDownloadManagerForDownloadService,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kAllowDownloadResumptionWithoutStrongValidators,
              base::FEATURE_DISABLED_BY_DEFAULT
 );

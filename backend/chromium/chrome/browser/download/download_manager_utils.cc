@@ -16,8 +16,6 @@
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_key.h"
-#include "chrome/browser/transition_manager/full_browser_transition_manager.h"
-#include "components/download/public/common/download_features.h"
 #include "components/download/public/common/in_progress_download_manager.h"
 #include "components/download/public/common/simple_download_manager_coordinator.h"
 #include "content/public/browser/browser_context.h"
@@ -56,14 +54,6 @@ bool IgnoreOriginSecurityCheck(const GURL& url) {
   return true;
 }
 
-// Some ChromeOS browser tests doesn't initialize DownloadManager when profile
-// is created, and cause the download request to fail. This method helps us
-// ensure that the DownloadManager will be created after profile creation.
-void GetDownloadManagerOnProfileCreation(Profile* profile) {
-  content::DownloadManager* manager = profile->GetDownloadManager();
-  DCHECK(manager);
-}
-
 void BindWakeLockProvider(
     mojo::PendingReceiver<device::mojom::WakeLockProvider> receiver) {
   content::GetDeviceService().BindWakeLockProvider(std::move(receiver));
@@ -80,18 +70,6 @@ DownloadManagerUtils::RetrieveInProgressDownloadManager(Profile* profile) {
   if (GetRetrieveInProgressDownloadManagerCallback())
     GetRetrieveInProgressDownloadManagerCallback().Run(map[key].get());
   return std::move(map[key]);
-}
-
-// static
-void DownloadManagerUtils::InitializeSimpleDownloadManager(ProfileKey* key) {
-  if (base::FeatureList::IsEnabled(
-          download::features::
-              kUseInProgressDownloadManagerForDownloadService)) {
-    GetInProgressDownloadManager(key);
-  } else {
-    FullBrowserTransitionManager::Get()->RegisterCallbackOnProfileCreation(
-        key, base::BindOnce(&GetDownloadManagerOnProfileCreation));
-  }
 }
 
 // static

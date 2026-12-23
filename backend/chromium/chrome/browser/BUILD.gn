@@ -228,12 +228,8 @@ static_library("browser") {
     "component_updater/trust_token_key_commitments_component_installer.h",
     "defaults.cc",
     "defaults.h",
-    "download/background_download_service_factory.cc",
-    "download/background_download_service_factory.h",
     "download/chrome_download_manager_delegate.cc",
     "download/chrome_download_manager_delegate.h",
-    "download/deferred_client_wrapper.cc",
-    "download/deferred_client_wrapper.h",
     "download/download_confirmation_reason.h",
     "download/download_confirmation_result.h",
     "download/download_core_service.cc",
@@ -784,10 +780,6 @@ static_library("browser") {
     # TODO(crbug.com/353332589): Remove this circular dependencies when the following
     # headers are componentized:
     # - c/b/download/download_request_limiter.h
-    # - c/b/download/background_download_service_factory.h
-
-    # TODO(crbug.com/353332589): Remove this circular dependencies when the following
-    # headers get componentized:
     # - c/b/webapps/installable/installable_utils.h
     "//chrome/browser/background_sync:impl",
 
@@ -1065,10 +1057,8 @@ static_library("browser") {
     "//components/device_event_log",
     "//components/device_signals/core/browser",
     "//components/domain_reliability:prefs",
-    "//components/download/content/factory",
     "//components/download/content/public",
     "//components/download/database",
-    "//components/download/public/background_service:public",
     "//components/embedder_support",
     "//components/embedder_support:content_settings",
     "//components/embedder_support:user_agent",

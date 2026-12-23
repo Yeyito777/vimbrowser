@@ -75,14 +75,14 @@ component("public") {
   public_deps = [
     ":interfaces",
     "//base",
-    "//components/download/network",
-    "//components/download/public/background_service:public",
     "//components/keyed_service/core",
     "//components/services/quarantine/public/mojom",
     "//mojo/public/cpp/bindings",
+    "//net",
     "//services/device/public/mojom",
     "//services/network/public/cpp",
     "//services/network/public/mojom:url_loader_base",
+    "//url",
   ]
 
   deps = [
@@ -91,7 +91,6 @@ component("public") {
     "//components/services/quarantine",
     "//crypto",
     "//mojo/public/c/system",
-    "//net",
     "//services/metrics/public/cpp:metrics_cpp",
     "//services/network/public/cpp",
     "//ui/base",

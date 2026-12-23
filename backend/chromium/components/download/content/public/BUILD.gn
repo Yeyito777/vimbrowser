@@ -6,16 +6,11 @@ source_set("public") {
   sources = [
     "all_download_item_notifier.cc",
     "all_download_item_notifier.h",
-    "download_navigation_observer.cc",
-    "download_navigation_observer.h",
   ]
 
   public_deps = [ "//base" ]
 
-  deps = [
-    "//components/download/public/background_service:public",
-    "//content/public/browser",
-  ]
+  deps = [ "//content/public/browser" ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }

@@ -121,7 +121,6 @@ inline constexpr char kChromeUIDiceWebSigninInterceptHost[] =
     "signin-dice-web-intercept.top-chrome";
 inline constexpr char kChromeUIDiceWebSigninInterceptURL[] =
     "chrome://signin-dice-web-intercept.top-chrome/";
-inline constexpr char kChromeUIDownloadInternalsHost[] = "download-internals";
 inline constexpr char kChromeUIDownloadsHost[] = "downloads";
 inline constexpr char kChromeUIDownloadsURL[] = "chrome://downloads/";
 inline constexpr char kChromeUIEDUCoexistenceLoginURLV2[] =
