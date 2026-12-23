@@ -57,7 +57,6 @@
 #include "cc/trees/image_animation_controller.h"
 #include "cc/trees/layer_tree_frame_sink_client.h"
 #include "cc/trees/layer_tree_host.h"
-#include "cc/trees/layer_tree_mutator.h"
 #include "cc/trees/layer_tree_settings.h"
 #include "cc/trees/managed_memory_policy.h"
 #include "cc/trees/mutator_host_client.h"
@@ -270,7 +269,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void StopSequence(FrameSequenceTrackerType type) override;
   void PinchBegin() const override;
   void PinchEnd() const override;
-  void TickScrollAnimations() const override;
   void ScrollbarAnimationMouseLeave(ElementId element_id) const override;
   void ScrollbarAnimationMouseMove(
       ElementId element_id,
@@ -405,9 +403,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool RunsOnCurrentThread() const override;
 
   void ScrollOffsetAnimationFinished(ElementId element_id) override;
-
-  void NotifyAnimationWorkletStateChange(AnimationWorkletMutationState state,
-                                         ElementListType tree_type) override;
 
   virtual bool PrepareTiles();
 
@@ -771,8 +766,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void AutoScrollAnimationCreate(const ScrollNode& scroll_node,
                                  const gfx::PointF& target_offset,
                                  float autoscroll_velocity);
-
-  void SetLayerTreeMutator(std::unique_ptr<LayerTreeMutator> mutator);
 
   void SetPaintWorkletLayerPainter(
       std::unique_ptr<PaintWorkletLayerPainter> painter);

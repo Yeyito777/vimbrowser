@@ -7,8 +7,8 @@
 #include <memory>
 #include <vector>
 
+#include "cc/animation/animation.h"
 #include "cc/animation/animation_id_provider.h"
-#include "cc/animation/worklet_animation.h"
 #include "cc/trees/property_tree.h"
 #include "cc/trees/scroll_node.h"
 #include "ui/gfx/geometry/point_f.h"
@@ -152,11 +152,6 @@ void ScrollTimeline::PushPropertiesTo(AnimationTimeline* impl_timeline) {
 void ScrollTimeline::ActivateTimeline() {
   active_id_.Write(*this) = pending_id_.Read(*this);
   active_offsets_.Write(*this) = pending_offsets_.Read(*this);
-  for (auto& kv : id_to_animation_map_.Write(*this)) {
-    auto& animation = kv.second;
-    if (animation->IsWorkletAnimation())
-      ToWorkletAnimation(animation.get())->ReleasePendingTreeLock();
-  }
 }
 
 bool ScrollTimeline::TickScrollLinkedAnimations(
@@ -178,10 +173,6 @@ bool ScrollTimeline::TickScrollLinkedAnimations(
   for (auto& animation : ticking_animations) {
     if (animation->animation_timeline() != this)
       continue;
-    // Worklet animations are ticked at a later stage.
-    if (animation->IsWorkletAnimation())
-      continue;
-
     if (!animation->IsScrollLinkedAnimation())
       continue;
 

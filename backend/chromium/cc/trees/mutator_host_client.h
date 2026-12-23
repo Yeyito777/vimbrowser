@@ -24,13 +24,6 @@ class FilterOperations;
 
 enum class ElementListType { ACTIVE, PENDING };
 
-enum class AnimationWorkletMutationState {
-  STARTED,
-  COMPLETED_WITH_UPDATE,
-  COMPLETED_NO_UPDATE,
-  CANCELED
-};
-
 class MutatorHostClient : public ProtectedSequenceSynchronizer {
  public:
   virtual bool IsElementInPropertyTrees(ElementId element_id,
@@ -69,10 +62,6 @@ class MutatorHostClient : public ProtectedSequenceSynchronizer {
                                    float maximum_scale) = 0;
 
   virtual void ScrollOffsetAnimationFinished(ElementId element_id) = 0;
-
-  virtual void NotifyAnimationWorkletStateChange(
-      AnimationWorkletMutationState state,
-      ElementListType tree_type) = 0;
 
   virtual void OnCustomPropertyMutated(
       PaintWorkletInput::PropertyKey property_key,

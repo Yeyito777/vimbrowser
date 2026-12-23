@@ -1702,13 +1702,6 @@ DrawResult LayerTreeHostImpl::PrepareToDraw(FrameData* frame) {
     input_delegate_->WillDraw();
   }
 
-  // Tick worklet animations here, just before draw, to give animation worklets
-  // as much time as possible to produce their output for this frame. Note that
-  // an animation worklet is asked to produce its output at the beginning of the
-  // frame along side other animations but its output arrives asynchronously so
-  // we tick worklet animations and apply that output here instead.
-  mutator_host_->TickWorkletAnimations();
-
   bool ok = active_tree_->UpdateDrawProperties(
       /*update_tiles=*/true, /*update_image_animation_controller=*/true);
   DCHECK(ok) << "UpdateDrawProperties failed during draw";
@@ -4118,11 +4111,6 @@ LayerTreeHostImpl::CreateRasterBufferProvider() {
       raster_caps_.tile_overlay_candidate);
 }
 
-void LayerTreeHostImpl::SetLayerTreeMutator(
-    std::unique_ptr<LayerTreeMutator> mutator) {
-  mutator_host_->SetLayerTreeMutator(std::move(mutator));
-}
-
 void LayerTreeHostImpl::SetPaintWorkletLayerPainter(
     std::unique_ptr<PaintWorkletLayerPainter> painter) {
   paint_worklet_painter_ = std::move(painter);
@@ -4173,7 +4161,6 @@ LayerTreeHostImpl::TakeCompletedImageDecodeRequests() {
 std::unique_ptr<MutatorEvents> LayerTreeHostImpl::TakeMutatorEvents() {
   std::unique_ptr<MutatorEvents> events = mutator_host_->CreateEvents();
   std::swap(events, mutator_events_);
-  mutator_host_->TakeTimeUpdatedEvents(events.get());
   return events;
 }
 
@@ -4745,11 +4732,6 @@ bool LayerTreeHostImpl::ScrollbarAnimationMouseUp(ElementId element_id) const {
     return true;
   }
   return false;
-}
-
-void LayerTreeHostImpl::TickScrollAnimations() const {
-  return mutator_host_->TickScrollAnimations(CurrentBeginFrameArgs().frame_time,
-                                             GetScrollTree());
 }
 
 double LayerTreeHostImpl::PredictViewportBoundsDelta(
@@ -5780,21 +5762,6 @@ void LayerTreeHostImpl::ElasticOverscrollAnimationFinished(
     ElementId finished_id) {
   if (input_delegate_) {
     input_delegate_->ElasticOverscrollAnimationFinished(finished_id);
-  }
-}
-
-void LayerTreeHostImpl::NotifyAnimationWorkletStateChange(
-    AnimationWorkletMutationState state,
-    ElementListType tree_type) {
-  client_->NotifyAnimationWorkletStateChange(state, tree_type);
-  if (state != AnimationWorkletMutationState::CANCELED) {
-    // We have at least one active worklet animation. We need to request a new
-    // frame to keep the animation ticking.
-    SetNeedsOneBeginImplFrame();
-    if (state == AnimationWorkletMutationState::COMPLETED_WITH_UPDATE &&
-        tree_type == ElementListType::ACTIVE) {
-      SetNeedsRedraw(/*animation_only=*/false, /*skip_if_inside_draw=*/false);
-    }
   }
 }
 

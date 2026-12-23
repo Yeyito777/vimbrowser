@@ -22,7 +22,6 @@ namespace cc {
 
 class MutatorEvents;
 class MutatorHostClient;
-class LayerTreeMutator;
 class PropertyTrees;
 class ScrollTree;
 
@@ -51,9 +50,6 @@ class MutatorHost {
 
   virtual void SetMutatorHostClient(MutatorHostClient* client) = 0;
 
-  virtual void SetLayerTreeMutator(
-      std::unique_ptr<LayerTreeMutator> mutator) = 0;
-
   virtual void PushPropertiesTo(MutatorHost* host_impl,
                                 const PropertyTrees& property_trees) = 0;
 
@@ -71,15 +67,8 @@ class MutatorHost {
                               const ScrollTree& scroll_tree,
                               bool is_active_tree,
                               MutatorEvents* events) = 0;
-  // Tick animations that depends on scroll offset.
-  virtual void TickScrollAnimations(base::TimeTicks monotonic_time,
-                                    const ScrollTree& scroll_tree) = 0;
-  virtual void TickWorkletAnimations() = 0;
   virtual bool UpdateAnimationState(bool start_ready_animations,
                                     MutatorEvents* events) = 0;
-  // Returns TIME_UPDATED events generated in this frame to be handled by
-  // BeginMainFrame.
-  virtual void TakeTimeUpdatedEvents(MutatorEvents* events) = 0;
   virtual void PromoteScrollTimelinesPendingToActive() = 0;
 
   virtual std::unique_ptr<MutatorEvents> CreateEvents() = 0;

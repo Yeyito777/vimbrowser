@@ -472,12 +472,6 @@ void SingleThreadProxy::QueueImageDecode(int request_id,
   host_impl_->QueueImageDecode(request_id, image, speculative);
 }
 
-void SingleThreadProxy::SetMutator(std::unique_ptr<LayerTreeMutator> mutator) {
-  DCHECK(task_runner_provider_->IsMainThread());
-  DebugScopedSetImplThread impl(task_runner_provider_);
-  host_impl_->SetLayerTreeMutator(std::move(mutator));
-}
-
 void SingleThreadProxy::SetPaintWorkletLayerPainter(
     std::unique_ptr<PaintWorkletLayerPainter> painter) {
   NOTREACHED();
@@ -708,15 +702,6 @@ void SingleThreadProxy::DidPresentCompositorFrameOnImplThread(
   if (scheduler_on_impl_thread_) {
     scheduler_on_impl_thread_->DidPresentCompositorFrame(frame_token, details);
   }
-}
-
-void SingleThreadProxy::NotifyAnimationWorkletStateChange(
-    AnimationWorkletMutationState state,
-    ElementListType element_list_type) {
-  DCHECK(!task_runner_provider_->HasImplThread() ||
-         task_runner_provider_->IsImplThread());
-  DebugScopedSetMainThread main(task_runner_provider_);
-  layer_tree_host_->NotifyAnimationWorkletStateChange(state, element_list_type);
 }
 
 void SingleThreadProxy::NotifyPaintWorkletStateChange(

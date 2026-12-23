@@ -30,7 +30,6 @@
 #include "cc/layers/layer.h"
 #include "cc/tiles/raster_dark_mode_filter.h"
 #include "cc/trees/layer_tree_host.h"
-#include "cc/trees/layer_tree_mutator.h"
 #include "cc/trees/paint_holding_reason.h"
 #include "cc/trees/presentation_time_callback_buffer.h"
 #include "cc/trees/render_frame_metadata_observer.h"

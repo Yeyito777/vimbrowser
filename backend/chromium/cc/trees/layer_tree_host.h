@@ -78,7 +78,6 @@ class PropertyTreeDelegate;
 class LayerTreeHostImpl;
 class LayerTreeHostImplClient;
 class LayerTreeHostSingleThreadClient;
-class LayerTreeMutator;
 class MutatorEvents;
 class MutatorHost;
 class PaintWorkletLayerPainter;
@@ -226,10 +225,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Returns the settings used by this host. These settings are constants given
   // at startup.
   const LayerTreeSettings& GetSettings() const;
-
-  // Sets the LayerTreeMutator interface used to directly mutate the compositor
-  // state on the compositor thread. (Compositor-Worker)
-  void SetLayerTreeMutator(std::unique_ptr<LayerTreeMutator> mutator);
 
   // Sets the LayerTreePainter interface used to dispatch the JS paint callback
   // to a worklet thread.
@@ -913,9 +908,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   bool RunsOnCurrentThread() const override;
 
   void ScrollOffsetAnimationFinished(ElementId element_id) override {}
-
-  void NotifyAnimationWorkletStateChange(AnimationWorkletMutationState state,
-                                         ElementListType tree_type) override {}
 
   void QueueImageDecode(const DrawImage& image,
                         base::OnceCallback<void(bool)> callback,

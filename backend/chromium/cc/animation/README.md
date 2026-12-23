@@ -212,9 +212,7 @@ container.  [cc::AnimationEvents][] are passed to the MAIN thread as part of
 [BeginMainFrame][] arguments.
 1. **Event Dispatch.**
 On the MAIN thread, events are dispatched to [cc::KeyframeModel][]s to ensure
-they are synchronized to their counterparts on the IMPL side. TIME_UPDATED
-events skip this step since [cc::KeyframeModel][]s of worklet animations
-don't participate in generating and reacting to these events.
+they are synchronized to their counterparts on the IMPL side.
 1. **Event Delegation.**
 After the events are dispatched, they are delegated to
 [cc::AnimationDelegate][], the final destination of the events on cc:animation's
