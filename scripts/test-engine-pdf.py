@@ -389,7 +389,12 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
                 return first if not differing(first, grab()) else None
 
             place = "JSON.stringify(viewer.viewport_.position)"
-            for label, step in (("down", 7), ("up", -5)):
+            # Start from pixels painted at the top, then take the top of the page
+            # out of view and back. Its rounding must not change on the way.
+            js("""viewer.viewport_.setPosition({x: 0, y: 0});
+                viewer.viewport_.setZoom(0.9); viewer.viewport_.setZoom(0.7); 0""", fid)
+            assert js(place, fid) == '{"x":0,"y":0}'
+            for label, step in (("down", 7), ("up", -8)):
                 # The plugin frees its paint buffer after two idle seconds.
                 time.sleep(2.5)
                 before = wait("page settled", settled)

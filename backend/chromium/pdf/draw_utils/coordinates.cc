@@ -106,10 +106,12 @@ gfx::Rect GetScreenRect(const gfx::Rect& rect,
                         double zoom) {
   DCHECK_GT(zoom, 0);
 
-  int x = static_cast<int>(rect.x() * zoom - position.x());
-  int y = static_cast<int>(rect.y() * zoom - position.y());
-  int right = static_cast<int>(ceil(rect.right() * zoom - position.x()));
-  int bottom = static_cast<int>(ceil(rect.bottom() * zoom - position.y()));
+  // Round before applying `position`, so that scrolling only moves the result.
+  // Its size must not change, since scrolled pixels are kept.
+  int x = static_cast<int>(floor(rect.x() * zoom)) - position.x();
+  int y = static_cast<int>(floor(rect.y() * zoom)) - position.y();
+  int right = static_cast<int>(ceil(rect.right() * zoom)) - position.x();
+  int bottom = static_cast<int>(ceil(rect.bottom() * zoom)) - position.y();
   return gfx::Rect(x, y, right - x, bottom - y);
 }
 
