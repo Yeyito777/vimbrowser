@@ -14,7 +14,7 @@
 #include "base/files/file_path.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/timer/timer.h"
+#include "base/time/time.h"
 #include "base/types/expected.h"
 #include "net/base/net_errors.h"
 #include "net/base/net_export.h"
@@ -23,7 +23,6 @@
 #include "net/disk_cache/blockfile/eviction.h"
 #include "net/disk_cache/blockfile/in_flight_backend_io.h"
 #include "net/disk_cache/blockfile/rankings.h"
-#include "net/disk_cache/blockfile/stats.h"
 #include "net/disk_cache/blockfile/stress_support.h"
 #include "net/disk_cache/disk_cache.h"
 #include "net/net_buildflags.h"
@@ -176,9 +175,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   // A user data block is being created, extended or truncated.
   void ModifyStorageSize(int32_t old_size, int32_t new_size);
 
-  // Logs requests that are denied due to being too big.
-  void TooMuchStorageRequested(int32_t size);
-
   // Returns true if a temporary buffer is allowed to be extended.
   bool IsAllocAllowed(int current_size, int new_size);
 
@@ -191,7 +187,7 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   }
 
   // Returns true if this instance seems to be under heavy load.
-  bool IsLoaded() const;
+  bool IsLoaded();
 
   bool read_only() const {
     return read_only_;
@@ -200,29 +196,14 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   // Returns a weak pointer to this object.
   base::WeakPtr<BackendImpl> GetWeakPtr();
 
-  // Returns true if we should perform a periodic stat update. The caller must
-  // call this function only once per run (because it returns always the same
-  // thing on a given run).
-  bool ShouldUpdateStats();
-
-  // Reset stat ratios on first eviction.
-  void FirstEviction();
-
   // Reports a critical error (and disables the cache).
   void CriticalError(int error);
 
   // Reports an uncommon, recoverable error.
   void ReportError(int error);
 
-  // Called when an interesting event should be logged (counted).
-  void OnEvent(Stats::Counters an_event);
-
   // Keeps track of payload access (doesn't include metadata).
-  void OnRead(int bytes);
-  void OnWrite(int bytes);
-
-  // Timer callback to calculate usage statistics.
-  void OnStatsTimer();
+  void OnBytesTransferred(int bytes);
 
   // Handles the pending asynchronous IO count.
   void IncrementIoCount();
@@ -257,9 +238,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   // Trims an entry (all if |empty| is true) from the list of deleted
   // entries. This method should be called directly on the cache thread.
   void TrimDeletedListForTest(bool empty);
-
-  // Only intended for testing
-  base::RepeatingTimer* GetTimerForTest();
 
   // Performs a simple self-check, and returns the number of dirty items
   // or an error code (negative value).
@@ -306,7 +284,7 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   // iterator. Performing operations on an entry that modify the entry may
   // result in loops in the iteration, skipped entries or similar.
   std::unique_ptr<Iterator> CreateIterator() override;
-  void GetStats(StatsItems* stats) override;
+  void GetStats(base::StringPairs* stats) override;
   void OnExternalCacheHit(const std::string& key) override;
 
  private:
@@ -318,8 +296,12 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   bool InitBackingStore(bool* file_created);
   void AdjustMaxCacheSize(int table_len);
 
-  bool InitStats();
-  void StoreStats();
+  // Keeps track of the entries opened or created.
+  void OnEntryUsed();
+
+  // Starts a new load window, and updates `user_load_`, if the current window
+  // is over.
+  void UpdateLoad();
 
   // Deletes the cache and starts again.
   void RestartCache(bool failure);
@@ -368,12 +350,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   void DecreaseNumRefs();
   void IncreaseNumEntries();
   void DecreaseNumEntries();
-
-  // Dumps current cache statistics to the log.
-  void LogStats();
-
-  // Perform some periodic upkeep tasks on the stats.
-  void UpdateStats();
 
   // Upgrades the index file to version 2.1 (from 2.0)
   void UpgradeTo2_1();
@@ -437,13 +413,12 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   Eviction eviction_;  // Handler of the eviction algorithm.
   EntriesMap open_entries_;  // Map of open entries.
   int num_refs_;  // Number of referenced cache entries.
-  int max_refs_;  // Max number of referenced cache entries.
   int num_pending_io_;  // Number of pending IO operations.
-  int entry_count_;  // Number of entries accessed lately.
-  int byte_count_;  // Number of bytes read/written lately.
+  int entry_count_;  // Entries accessed since `load_window_start_`.
+  int64_t byte_count_;  // Bytes read/written since `load_window_start_`.
   int buffer_bytes_;  // Total size of the temporary entries' buffers.
-  int up_ticks_ = 0;  // The number of timer ticks received (OnStatsTimer).
-  int should_update_ = 0;  // Used to determine when to reset statistics.
+  base::TimeTicks init_time_;  // When this instance was first initialized.
+  base::TimeTicks load_window_start_;  // Start of the current load window.
   uint32_t user_flags_;  // Flags set by the user.
   bool init_ = false;    // controls the initialization of the system.
   bool restarted_ = false;
@@ -452,7 +427,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
       false;  // Prevents updates of the rankings data (used by tools).
   bool disabled_ = false;
   bool new_eviction_ = false;  // What eviction algorithm should be used.
-  bool first_timer_ = true;    // True if the timer has not been called.
   bool user_load_ =
       false;  // True if we see a high load coming from the caller.
 
@@ -461,8 +435,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
 
   raw_ptr<net::NetLog> net_log_;
 
-  Stats stats_;  // Usage statistics.
-  std::unique_ptr<base::RepeatingTimer> timer_;  // Usage timer.
   base::WeakPtrFactory<BackendImpl> ptr_factory_{this};
 };
 

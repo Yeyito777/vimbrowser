@@ -1048,8 +1048,7 @@ int EntryImpl::InternalReadData(int index,
 
   UpdateRank(false);
 
-  backend_->OnEvent(Stats::READ_DATA);
-  backend_->OnRead(buf_len);
+  backend_->OnBytesTransferred(buf_len);
 
   Addr address(entry_.Data()->data_addr[index]);
   int eof = address.is_initialized() ? entry_size : 0;
@@ -1126,9 +1125,6 @@ int EntryImpl::InternalWriteData(int index,
   if (offset > max_file_size || buf_len > max_file_size ||
       !base::CheckAdd(offset, buf_len).AssignIfValid(&end_offset) ||
       end_offset > max_file_size) {
-    int size = base::CheckAdd(offset, buf_len)
-                   .ValueOrDefault(std::numeric_limits<int32_t>::max());
-    backend_->TooMuchStorageRequested(size);
     return net::ERR_FAILED;
   }
 
@@ -1144,8 +1140,7 @@ int EntryImpl::InternalWriteData(int index,
 
   UpdateRank(true);
 
-  backend_->OnEvent(Stats::WRITE_DATA);
-  backend_->OnWrite(buf_len);
+  backend_->OnBytesTransferred(buf_len);
 
   if (user_buffers_[index].get()) {
     // Complete the operation locally.

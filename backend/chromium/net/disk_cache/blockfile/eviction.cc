@@ -88,7 +88,6 @@ void Eviction::Init(BackendImpl* backend) {
   max_size_ = LowWaterAdjust(backend_->max_size_);
   index_size_ = backend->mask_ + 1;
   new_eviction_ = backend->new_eviction_;
-  first_trim_ = true;
   trimming_ = false;
   delay_trim_ = false;
   trim_delays_ = 0;
@@ -242,28 +241,6 @@ bool Eviction::ShouldTrimDeleted() {
   return (!test_mode_ && header_->lru.sizes[Rankings::DELETED] > max_length);
 }
 
-void Eviction::ReportTrimTimes(EntryImpl* entry) {
-  if (first_trim_) {
-    first_trim_ = false;
-
-    if (header_->lru.filled)
-      return;
-
-    header_->lru.filled = 1;
-
-    if (header_->create_time) {
-      // This is the first entry that we have to evict, generate some noise.
-      backend_->FirstEviction();
-    } else {
-      // This is an old file, but we may want more reports from this user so
-      // lets save some create_time. Conversion cannot fail here.
-      const base::Time time_2009_3_1 =
-          base::Time::FromInternalValue(12985574400000000);
-      header_->create_time = time_2009_3_1.ToInternalValue();
-    }
-  }
-}
-
 Rankings::List Eviction::GetListForEntry(EntryImpl* entry) {
   return Rankings::NO_USE;
 }
@@ -274,7 +251,6 @@ bool Eviction::EvictEntry(CacheRankingsBlock* node, bool empty,
   if (!entry)
     return false;
 
-  ReportTrimTimes(entry.get());
   if (empty || !new_eviction_) {
     entry->DoomImpl();
   } else {
@@ -287,9 +263,6 @@ bool Eviction::EvictEntry(CacheRankingsBlock* node, bool empty,
     entry->entry()->Store();
     rankings_->Insert(entry->rankings(), Rankings::DELETED);
   }
-  if (!empty)
-    backend_->OnEvent(Stats::TRIM_ENTRY);
-
   return true;
 }
 

@@ -37,7 +37,6 @@
 #include "base/threading/thread.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
-#include "base/timer/timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/expected.h"
 #include "net/base/net_errors.h"
@@ -62,8 +61,15 @@ const char kIndexName[] = "index";
 const int k64kEntriesStore = 240 * 1000 * 1000;
 const int kBaseTableLen = 64 * 1024;
 
-// Avoid trimming the cache for the first 5 minutes (10 timer ticks).
-const int kTrimDelay = 10;
+// Avoid trimming the cache for the first minutes after startup.
+constexpr base::TimeDelta kTrimDelay = base::Seconds(330);
+
+// The caller is considered to be under heavy load when the last full window of
+// this length saw more use than the limits below. These values cover about
+// 99.5% of the population (Oct 2011).
+constexpr base::TimeDelta kLoadWindow = base::Seconds(30);
+constexpr int kLoadEntryCount = 300;
+constexpr int64_t kLoadByteCount = 7 * 1024 * 1024;
 
 BASE_FEATURE(kBlockfileCacheBackendDumpWithoutCrashing,
              base::FEATURE_DISABLED_BY_DEFAULT);
@@ -228,10 +234,6 @@ void BackendImpl::Init(CompletionOnceCallback callback) {
 int BackendImpl::SyncInit() {
   TRACE_EVENT0("disk_cache", "BackendImpl::SyncInit");
 
-#if defined(NET_BUILD_STRESS_CACHE)
-  // Start evictions right away.
-  up_ticks_ = kTrimDelay * 2;
-#endif
   DCHECK(!init_);
   if (init_)
     return net::ERR_FAILED;
@@ -242,13 +244,13 @@ int BackendImpl::SyncInit() {
     return net::ERR_FAILED;
   }
 
-  num_refs_ = num_pending_io_ = max_refs_ = 0;
-  entry_count_ = byte_count_ = 0;
+  num_refs_ = num_pending_io_ = 0;
+  entry_count_ = 0;
+  byte_count_ = 0;
 
-  bool should_create_timer = false;
   if (!restarted_) {
     buffer_bytes_ = 0;
-    should_create_timer = true;
+    init_time_ = load_window_start_ = TimeTicks::Now();
   }
 
   init_ = true;
@@ -318,11 +320,8 @@ int BackendImpl::SyncInit() {
 
   eviction_.Init(this);
 
-  // stats_ and rankings_ may end up calling back to us so we better be enabled.
+  // rankings_ may end up calling back to us so we better be enabled.
   disabled_ = false;
-  if (!InitStats())
-    return net::ERR_FAILED;
-
   disabled_ = !rankings_.Init(this, new_eviction_);
 
 #if defined(STRESS_CACHE_EXTENDED_VALIDATION)
@@ -341,15 +340,6 @@ int BackendImpl::SyncInit() {
 
   FlushIndex();
 
-  if (!disabled_ && should_create_timer) {
-    // Create a recurrent timer of 30 secs.
-    DCHECK(background_queue_.BackgroundIsCurrentSequence());
-    int timer_delay = unit_test_ ? 1000 : 30000;
-    timer_ = std::make_unique<base::RepeatingTimer>();
-    timer_->Start(FROM_HERE, base::Milliseconds(timer_delay), this,
-                  &BackendImpl::OnStatsTimer);
-  }
-
   return disabled_ ? net::ERR_FAILED : net::OK;
 }
 
@@ -358,10 +348,8 @@ void BackendImpl::CleanupCache() {
   TRACE_EVENT0("disk_cache", "BackendImpl::CleanupCache");
 
   eviction_.Stop();
-  timer_.reset();
 
   if (init_) {
-    StoreStats();
     if (data_)
       data_->header.crash = 0;
 
@@ -415,7 +403,6 @@ int BackendImpl::SyncDoomAllEntries() {
 
   // This is not really an error, but it is an interesting condition.
   ReportError(ERR_CACHE_DOOMED);
-  stats_.OnEvent(Stats::DOOM_CACHE);
   if (!num_refs_) {
     RestartCache(false);
     return disabled_ ? net::ERR_FAILED : net::OK;
@@ -482,7 +469,6 @@ int BackendImpl::SyncDoomEntriesSince(const base::Time initial_time) {
   if (disabled_)
     return net::ERR_FAILED;
 
-  stats_.OnEvent(Stats::DOOM_RECENT);
   for (;;) {
     auto iterator = std::make_unique<Rankings::Iterator>();
     scoped_refptr<EntryImpl> entry = OpenNextEntryImpl(iterator.get());
@@ -544,14 +530,12 @@ scoped_refptr<EntryImpl> BackendImpl::OpenEntryImpl(const std::string& key) {
   }
 
   if (!cache_entry) {
-    stats_.OnEvent(Stats::OPEN_MISS);
     return nullptr;
   }
 
   eviction_.OnOpenEntry(cache_entry.get());
-  entry_count_++;
+  OnEntryUsed();
 
-  stats_.OnEvent(Stats::OPEN_HIT);
   return cache_entry;
 }
 
@@ -599,7 +583,6 @@ scoped_refptr<EntryImpl> BackendImpl::CreateEntryImpl(const std::string& key) {
   int num_blocks = EntryImpl::NumBlocksForEntry(key.size());
   if (!block_files_.CreateBlock(BLOCK_256, num_blocks, &entry_address)) {
     LOG(ERROR) << "Create entry failed " << key.c_str();
-    stats_.OnEvent(Stats::CREATE_ERROR);
     return nullptr;
   }
 
@@ -607,7 +590,6 @@ scoped_refptr<EntryImpl> BackendImpl::CreateEntryImpl(const std::string& key) {
   if (!block_files_.CreateBlock(RANKINGS, 1, &node_address)) {
     block_files_.DeleteBlock(entry_address, false);
     LOG(ERROR) << "Create entry failed " << key.c_str();
-    stats_.OnEvent(Stats::CREATE_ERROR);
     return nullptr;
   }
 
@@ -619,7 +601,6 @@ scoped_refptr<EntryImpl> BackendImpl::CreateEntryImpl(const std::string& key) {
     block_files_.DeleteBlock(entry_address, false);
     block_files_.DeleteBlock(node_address, false);
     LOG(ERROR) << "Create entry failed " << key.c_str();
-    stats_.OnEvent(Stats::CREATE_ERROR);
     return nullptr;
   }
 
@@ -632,7 +613,7 @@ scoped_refptr<EntryImpl> BackendImpl::CreateEntryImpl(const std::string& key) {
   cache_entry->entry()->Store();
   cache_entry->rankings()->Store();
   IncreaseNumEntries();
-  entry_count_++;
+  OnEntryUsed();
 
   // Link this entry through the index.
   if (parent.get()) {
@@ -644,7 +625,6 @@ scoped_refptr<EntryImpl> BackendImpl::CreateEntryImpl(const std::string& key) {
   // Link this entry through the lists.
   eviction_.OnCreateEntry(cache_entry.get());
 
-  stats_.OnEvent(Stats::CREATE_HIT);
   FlushIndex();
   return cache_entry;
 }
@@ -842,7 +822,6 @@ void BackendImpl::InternalDoomEntry(EntryImpl* entry) {
     if (!new_eviction_) {
       DecreaseNumEntries();
     }
-    stats_.OnEvent(Stats::DOOM_ENTRY);
   }
 
   if (parent_entry) {
@@ -916,7 +895,8 @@ void BackendImpl::OnEntryDestroyEnd() {
 void BackendImpl::OnSyncBackendOpComplete() {
   if (consider_evicting_at_op_end_) {
     if (data_->header.num_bytes > max_size_ && !read_only_ &&
-        (up_ticks_ > kTrimDelay || user_flags_ & kNoRandom))
+        (TimeTicks::Now() - init_time_ >= kTrimDelay ||
+         user_flags_ & kNoRandom))
       eviction_.TrimCache(false);
     consider_evicting_at_op_end_ = false;
   }
@@ -950,13 +930,6 @@ void BackendImpl::ModifyStorageSize(int32_t old_size, int32_t new_size) {
     AddStorageSize(new_size - old_size);
 
   FlushIndex();
-
-  // Update the usage statistics.
-  stats_.ModifyStorageStats(old_size, new_size);
-}
-
-void BackendImpl::TooMuchStorageRequested(int32_t size) {
-  stats_.ModifyStorageStats(0, size);
 }
 
 bool BackendImpl::IsAllocAllowed(int current_size, int new_size) {
@@ -977,42 +950,16 @@ void BackendImpl::BufferDeleted(int size) {
   DCHECK_GE(size, 0);
 }
 
-bool BackendImpl::IsLoaded() const {
+bool BackendImpl::IsLoaded() {
   if (user_flags_ & kNoLoadProtection)
     return false;
 
+  UpdateLoad();
   return (num_pending_io_ > 5 || user_load_);
 }
 
 base::WeakPtr<BackendImpl> BackendImpl::GetWeakPtr() {
   return ptr_factory_.GetWeakPtr();
-}
-
-// Previously this method was used to determine when to report histograms, so
-// the logic is surprisingly convoluted.
-bool BackendImpl::ShouldUpdateStats() {
-  if (should_update_) {
-    return should_update_ == 2;
-  }
-
-  should_update_++;
-  int64_t last_report = stats_.GetCounter(Stats::LAST_REPORT);
-  Time last_time = Time::FromInternalValue(last_report);
-  if (!last_report || (Time::Now() - last_time).InDays() >= 7) {
-    stats_.SetCounter(Stats::LAST_REPORT, Time::Now().ToInternalValue());
-    should_update_++;
-    return true;
-  }
-  return false;
-}
-
-void BackendImpl::FirstEviction() {
-  DCHECK(data_->header.create_time);
-  if (!GetEntryCountSync()) {
-    return;  // This is just for unit tests.
-  }
-
-  stats_.ResetRatios();
 }
 
 void BackendImpl::CriticalError(int error) {
@@ -1021,8 +968,6 @@ void BackendImpl::CriticalError(int error) {
   if (disabled_)
     return;
 
-  stats_.OnEvent(Stats::FATAL_ERROR);
-  LogStats();
   ReportError(error);
 
   // Setting the index table length to an invalid value will force re-creation
@@ -1081,59 +1026,32 @@ void BackendImpl::ReportError(int error) {
   }
 }
 
-void BackendImpl::OnEvent(Stats::Counters an_event) {
-  stats_.OnEvent(an_event);
-}
-
-void BackendImpl::OnRead(int32_t bytes) {
+void BackendImpl::OnBytesTransferred(int bytes) {
   DCHECK_GE(bytes, 0);
+  UpdateLoad();
   byte_count_ += bytes;
-  if (byte_count_ < 0)
-    byte_count_ = std::numeric_limits<int32_t>::max();
 }
 
-void BackendImpl::OnWrite(int32_t bytes) {
-  // We use the same implementation as OnRead... just log the number of bytes.
-  OnRead(bytes);
+void BackendImpl::OnEntryUsed() {
+  UpdateLoad();
+  entry_count_++;
 }
 
-void BackendImpl::OnStatsTimer() {
-  if (disabled_)
+void BackendImpl::UpdateLoad() {
+  const TimeTicks now = TimeTicks::Now();
+  const base::TimeDelta elapsed = now - load_window_start_;
+  if (elapsed < kLoadWindow) {
     return;
-
-  stats_.OnEvent(Stats::TIMER);
-  int64_t time = stats_.GetCounter(Stats::TIMER);
-  int64_t current = stats_.GetCounter(Stats::OPEN_ENTRIES);
-
-  // OPEN_ENTRIES is a sampled average of the number of open entries, avoiding
-  // the bias towards 0.
-  if (num_refs_ && (current != num_refs_)) {
-    int64_t diff = (num_refs_ - current) / 50;
-    if (!diff)
-      diff = num_refs_ > current ? 1 : -1;
-    current = current + diff;
-    stats_.SetCounter(Stats::OPEN_ENTRIES, current);
-    stats_.SetCounter(Stats::MAX_ENTRIES, max_refs_);
   }
 
-  // These values cover about 99.5% of the population (Oct 2011).
-  user_load_ = (entry_count_ > 300 || byte_count_ > 7 * 1024 * 1024);
+  // The counters describe the window that started at `load_window_start_`. If
+  // that is not the last full window, nothing used the cache during that one.
+  user_load_ =
+      elapsed < 2 * kLoadWindow &&
+      (entry_count_ > kLoadEntryCount || byte_count_ > kLoadByteCount);
   entry_count_ = 0;
   byte_count_ = 0;
-  up_ticks_++;
-
-  if (!data_)
-    first_timer_ = false;
-  if (first_timer_) {
-    first_timer_ = false;
-    if (ShouldUpdateStats()) {
-      UpdateStats();
-    }
-  }
-
-  // Save stats to disk at 5 min intervals.
-  if (time % 10 == 0)
-    StoreStats();
+  load_window_start_ = now - elapsed % kLoadWindow;
 }
 
 void BackendImpl::IncrementIoCount() {
@@ -1186,10 +1104,6 @@ void BackendImpl::TrimForTest(bool empty) {
 void BackendImpl::TrimDeletedListForTest(bool empty) {
   eviction_.SetTestMode();
   eviction_.TrimDeletedList(empty);
-}
-
-base::RepeatingTimer* BackendImpl::GetTimerForTest() {
-  return timer_.get();
 }
 
 int BackendImpl::SelfCheck() {
@@ -1336,7 +1250,7 @@ std::unique_ptr<Backend::Iterator> BackendImpl::CreateIterator() {
   return std::make_unique<IteratorImpl>(GetBackgroundQueue());
 }
 
-void BackendImpl::GetStats(StatsItems* stats) {
+void BackendImpl::GetStats(base::StringPairs* stats) {
   if (disabled_)
     return;
 
@@ -1361,8 +1275,6 @@ void BackendImpl::GetStats(StatsItems* stats) {
   item.first = "Cache type";
   item.second = "Blockfile Cache";
   stats->push_back(item);
-
-  stats_.GetItems(stats);
 }
 
 void BackendImpl::OnExternalCacheHit(const std::string& key) {
@@ -1488,74 +1400,8 @@ void BackendImpl::AdjustMaxCacheSize(int table_len) {
   max_size_ = std::min(max_size_, MaxStorageSizeForTable(table_len));
 }
 
-bool BackendImpl::InitStats() {
-  Addr address(data_->header.stats);
-  int size = stats_.StorageSize();
-
-  if (!address.is_initialized()) {
-    FileType file_type = Addr::RequiredFileType(size);
-    DCHECK_NE(file_type, EXTERNAL);
-    int num_blocks = Addr::RequiredBlocks(size, file_type);
-
-    if (!CreateBlock(file_type, num_blocks, &address))
-      return false;
-
-    data_->header.stats = address.value();
-    return stats_.Init(base::span<uint8_t>(), address);
-  }
-
-  if (!address.is_block_file()) {
-    NOTREACHED();
-  }
-
-  // Load the required data.
-  size = address.num_blocks() * address.BlockSize();
-  MappedFile* file = File(address);
-  if (!file)
-    return false;
-
-  auto data = base::HeapArray<uint8_t>::Uninit(size);
-  size_t offset = address.start_block() * address.BlockSize() +
-                  kBlockHeaderSize;
-  if (!file->Read(data.as_span(), offset)) {
-    return false;
-  }
-
-  if (!stats_.Init(data.as_span(), address)) {
-    return false;
-  }
-  if (GetCacheType() == net::DISK_CACHE && ShouldUpdateStats()) {
-    stats_.InitSizeHistogram();
-  }
-  return true;
-}
-
-void BackendImpl::StoreStats() {
-  int size = stats_.StorageSize();
-  auto data = base::HeapArray<uint8_t>::Uninit(size);
-  Addr address;
-  size = stats_.SerializeStats(data.as_span(), &address);
-  DCHECK(size);
-  if (!address.is_initialized())
-    return;
-
-  MappedFile* file = File(address);
-  if (!file)
-    return;
-
-  size_t offset = address.start_block() * address.BlockSize() +
-                  kBlockHeaderSize;
-  file->Write(data.as_span().first(static_cast<size_t>(size)),
-              offset);  // ignore result.
-}
-
 void BackendImpl::RestartCache(bool failure) {
   TRACE_EVENT0("disk_cache", "BackendImpl::RestartCache");
-
-  int64_t errors = stats_.GetCounter(Stats::FATAL_ERROR);
-  int64_t full_dooms = stats_.GetCounter(Stats::DOOM_CACHE);
-  int64_t partial_dooms = stats_.GetCounter(Stats::DOOM_RECENT);
-  int64_t last_report = stats_.GetCounter(Stats::LAST_REPORT);
 
   PrepareForRestart();
   if (failure) {
@@ -1570,11 +1416,8 @@ void BackendImpl::RestartCache(bool failure) {
   // trying to re-enable the cache.
   if (unit_test_) {
     init_ = true;  // Let the destructor do proper cleanup.
-  } else if (SyncInit() == net::OK) {
-    stats_.SetCounter(Stats::FATAL_ERROR, errors);
-    stats_.SetCounter(Stats::DOOM_CACHE, full_dooms);
-    stats_.SetCounter(Stats::DOOM_RECENT, partial_dooms);
-    stats_.SetCounter(Stats::LAST_REPORT, last_report);
+  } else {
+    SyncInit();
   }
 }
 
@@ -1836,7 +1679,6 @@ scoped_refptr<EntryImpl> BackendImpl::ResurrectEntry(
     scoped_refptr<EntryImpl> deleted_entry) {
   if (ENTRY_NORMAL == deleted_entry->entry()->Data()->state) {
     deleted_entry = nullptr;
-    stats_.OnEvent(Stats::CREATE_MISS);
     return nullptr;
   }
 
@@ -1844,9 +1686,8 @@ scoped_refptr<EntryImpl> BackendImpl::ResurrectEntry(
   // previously deleted.
 
   eviction_.OnCreateEntry(deleted_entry.get());
-  entry_count_++;
+  OnEntryUsed();
 
-  stats_.OnEvent(Stats::RESURRECT_HIT);
   return deleted_entry;
 }
 
@@ -1860,7 +1701,6 @@ void BackendImpl::DestroyInvalidEntry(EntryImpl* entry) {
 
   if (!new_eviction_)
     DecreaseNumEntries();
-  stats_.OnEvent(Stats::INVALID_ENTRY);
 }
 
 void BackendImpl::AddStorageSize(int32_t bytes) {
@@ -1875,8 +1715,6 @@ void BackendImpl::SubstractStorageSize(int32_t bytes) {
 
 void BackendImpl::IncreaseNumRefs() {
   num_refs_++;
-  if (max_refs_ < num_refs_)
-    max_refs_ = num_refs_;
 }
 
 void BackendImpl::DecreaseNumRefs() {
@@ -1900,43 +1738,6 @@ void BackendImpl::DecreaseNumEntries() {
     STRESS_NOTREACHED();
     data_->header.num_entries = 0;
   }
-}
-
-void BackendImpl::LogStats() {
-  StatsItems stats;
-  GetStats(&stats);
-
-  for (const auto& stat : stats)
-    VLOG(1) << stat.first << ": " << stat.second;
-}
-
-void BackendImpl::UpdateStats() {
-  // Previously this function was used to periodically emit histograms, however
-  // now it just performs some regular maintenance on the cache statistics.
-  stats_.SetCounter(Stats::MAX_ENTRIES, 0);
-  stats_.SetCounter(Stats::FATAL_ERROR, 0);
-  stats_.SetCounter(Stats::DOOM_CACHE, 0);
-  stats_.SetCounter(Stats::DOOM_RECENT, 0);
-
-  int64_t total_hours = stats_.GetCounter(Stats::TIMER) / 120;
-  if (!data_->header.create_time || !data_->header.lru.filled) {
-    return;
-  }
-
-  int64_t use_hours = stats_.GetCounter(Stats::LAST_REPORT_TIMER) / 120;
-  stats_.SetCounter(Stats::LAST_REPORT_TIMER, stats_.GetCounter(Stats::TIMER));
-
-  // We may see users with no use_hours at this point if this is the first time
-  // we are running this code.
-  if (use_hours)
-    use_hours = total_hours - use_hours;
-
-  if (!use_hours || !GetEntryCountSync() || !data_->header.num_bytes) {
-    return;
-  }
-
-  stats_.ResetRatios();
-  stats_.SetCounter(Stats::TRIM_ENTRY, 0);
 }
 
 void BackendImpl::UpgradeTo2_1() {

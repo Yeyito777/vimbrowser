@@ -601,8 +601,6 @@ bool Rankings::GetRanking(CacheRankingsBlock* rankings) {
     return false;
   }
 
-  backend_->OnEvent(Stats::OPEN_RANKINGS);
-
   // Note that if the cache is in read_only mode, open entries are not marked
   // as dirty, except when an entry is doomed. We have to look for open entries.
   if (!backend_->read_only() && !rankings->Data()->dirty)

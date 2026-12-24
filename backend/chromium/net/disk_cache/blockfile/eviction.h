@@ -56,7 +56,6 @@ class Eviction {
   void DelayedTrim();
   bool ShouldTrim();
   bool ShouldTrimDeleted();
-  void ReportTrimTimes(EntryImpl* entry);
   Rankings::List GetListForEntry(EntryImpl* entry);
   bool EvictEntry(CacheRankingsBlock* node, bool empty, Rankings::List list);
 
@@ -87,7 +86,6 @@ class Eviction {
   int trim_delays_;
   int index_size_;
   bool new_eviction_;
-  bool first_trim_;
   bool trimming_;
   bool delay_trim_;
   bool init_ = false;

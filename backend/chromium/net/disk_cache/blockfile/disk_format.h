@@ -86,7 +86,7 @@ struct NET_EXPORT_PRIVATE IndexHeader {
   int32_t old_v2_num_bytes;  // Total size of the stored data, in versions 2.x
   int32_t last_file;         // Last external file created.
   int32_t this_id;           // Id for all entries being changed (dirty flag).
-  CacheAddr stats;           // Storage for usage data.
+  CacheAddr stats;           // Unused. Older versions kept usage data there.
   int32_t table_len;         // Actual size of the table (0 == kIndexTablesize).
   int32_t crash;             // Signals a previous crash.
   int32_t experiment;        // Id of an ongoing test.
