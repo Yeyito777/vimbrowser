@@ -27,7 +27,6 @@
 #include "third_party/icu/source/common/unicode/unistr.h"
 #include "third_party/icu/source/i18n/unicode/regex.h"
 #include "third_party/icu/source/i18n/unicode/uspoof.h"
-#include "url/url_features.h"
 
 namespace url_formatter {
 

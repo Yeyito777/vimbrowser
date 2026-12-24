@@ -19,7 +19,6 @@
 #include "base/bits.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/utf_string_conversion_utils.h"
-#include "url/url_features.h"
 
 namespace url {
 

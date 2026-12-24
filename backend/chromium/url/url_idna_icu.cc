@@ -17,7 +17,6 @@
 #include "third_party/icu/source/common/unicode/utypes.h"
 #include "url/url_canon_icu.h"
 #include "url/url_canon_internal.h"  // for _itoa_s
-#include "url/url_features.h"
 
 namespace url {
 
@@ -46,8 +45,7 @@ namespace {
 // for more details.
 UIDNA* CreateIDNA() {
   // Enable options matching https://url.spec.whatwg.org/#idna.
-  // Note that ContextJ checks are enabled or disabled based on
-  // IsUsingIDNAContextJRules() in IDNToASCII().
+  // Note that IDNToASCII() ignores ContextJ errors.
   uint32_t options = UIDNA_CHECK_BIDI | UIDNA_NONTRANSITIONAL_TO_ASCII |
                      UIDNA_NONTRANSITIONAL_TO_UNICODE | UIDNA_CHECK_CONTEXTJ;
   UErrorCode err = U_ZERO_ERROR;
@@ -114,10 +112,8 @@ bool IDNToASCII(std::u16string_view src, CanonOutputW* output) {
     info.errors &= ~UIDNA_ERROR_LABEL_TOO_LONG;
     info.errors &= ~UIDNA_ERROR_DOMAIN_NAME_TOO_LONG;
 
-    // Clear any ContextJ error if the feature isn't enabled.
-    if (!url::IsUsingIDNAContextJRules()) {
-      info.errors &= ~UIDNA_ERROR_CONTEXTJ;
-    }
+    // ContextJ errors are not failures.
+    info.errors &= ~UIDNA_ERROR_CONTEXTJ;
 
     if (U_SUCCESS(err) && info.errors == 0) {
       // Per WHATWG URL, it is a failure if the ToASCII output is empty.

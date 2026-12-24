@@ -521,10 +521,8 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
       http_cache_backend = std::make_unique<HttpCache::DefaultBackend>(
           DISK_CACHE, backend_type, http_cache_params_.file_operations_factory,
           http_cache_params_.path, http_cache_params_.max_size,
-          http_cache_params_.reset_cache, cache_encryption_delegate_.get());
-      if (base::FeatureList::IsEnabled(features::kHttpCacheNoVarySearch) &&
-          features::kHttpCacheNoVarySearchPersistenceEnabled.Get() &&
-          !http_cache_params_.no_vary_search_path.empty()) {
+          cache_encryption_delegate_.get());
+      if (!http_cache_params_.no_vary_search_path.empty()) {
         CHECK(!http_cache_params_.path.empty());
         file_operations = NoVarySearchCacheStorageFileOperations::Create(
             http_cache_params_.no_vary_search_path, http_cache_params_.path);
