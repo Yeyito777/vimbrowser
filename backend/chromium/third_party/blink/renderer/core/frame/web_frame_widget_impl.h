@@ -292,8 +292,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   bool ShouldHandleImeEvents() override;
   void SetEditCommandsForNextKeyEvent(
       Vector<mojom::blink::EditCommandPtr> edit_commands) override;
-  Vector<ui::mojom::blink::ImeTextSpanInfoPtr> GetImeTextSpansInfo(
-      const std::vector<ui::ImeTextSpan>& ime_text_spans) override;
   void RequestMouseLock(
       bool has_transient_user_activation,
       bool request_unadjusted_movement,
@@ -847,14 +845,6 @@ class CORE_EXPORT WebFrameWidgetImpl
                         GetStringAtPointCallback callback) override;
 #endif
 
-  // mojom::blink::FrameWidgetInputHandler overrides.
-  void AddImeTextSpansToExistingText(
-      uint32_t start,
-      uint32_t end,
-      const Vector<ui::ImeTextSpan>& ime_text_spans) override;
-  void ClearImeTextSpansByType(uint32_t start,
-                               uint32_t end,
-                               ui::ImeTextSpan::Type type) override;
   void SetCompositionFromExistingText(
       int32_t start,
       int32_t end,
@@ -883,7 +873,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void SelectAll() override;
   void CollapseSelection() override;
   void Replace(const String& word) override;
-  void ReplaceMisspelling(const String& word) override;
   void SelectRange(const gfx::Point& base_in_dips,
                    const gfx::Point& extent_in_dips) override;
   void AdjustSelectionByCharacterOffset(

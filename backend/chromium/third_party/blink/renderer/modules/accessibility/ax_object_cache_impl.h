@@ -1216,9 +1216,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   // Help de-dupe processing of repetitive events.
   HashSet<AXID> nodes_with_pending_children_changed_;
 
-  // Nodes with document markers that have received accessibility updates.
-  HashSet<AXID> nodes_with_spelling_or_grammar_markers_;
-
   // Container nodes with an bad aria-hidden="true" usage, where the aria-hidden
   // will be ignored so that the user can navigate the page.
   // Example, aria-hidden="true" on an element, where focus has gone inside

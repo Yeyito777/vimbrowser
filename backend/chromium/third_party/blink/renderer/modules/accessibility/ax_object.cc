@@ -311,21 +311,9 @@ const AtomicString& AriaTokenAttributeFromValue(const QualifiedName& attribute,
 int32_t ToAXMarkerType(DocumentMarker::MarkerType marker_type) {
   ax::mojom::blink::MarkerType result;
   switch (marker_type) {
-    case DocumentMarker::kSpelling:
-      result = ax::mojom::blink::MarkerType::kSpelling;
-      break;
-    case DocumentMarker::kGrammar:
-      result = ax::mojom::blink::MarkerType::kGrammar;
-      break;
     case DocumentMarker::kTextFragment:
     case DocumentMarker::kTextMatch:
       result = ax::mojom::blink::MarkerType::kTextMatch;
-      break;
-    case DocumentMarker::kActiveSuggestion:
-      result = ax::mojom::blink::MarkerType::kActiveSuggestion;
-      break;
-    case DocumentMarker::kSuggestion:
-      result = ax::mojom::blink::MarkerType::kSuggestion;
       break;
     case DocumentMarker::kCustomHighlight:
       result = ax::mojom::blink::MarkerType::kHighlight;
@@ -5378,7 +5366,7 @@ AXObject* AXObject::PreviousOnLine() const {
   return nullptr;
 }
 
-std::optional<const DocumentMarker::MarkerType>
+std::optional<ax::mojom::blink::MarkerType>
 AXObject::GetAriaSpellingOrGrammarMarker() const {
   // TODO(accessibility) It looks like we are walking ancestors when we
   // shouldn't need to do that. At the most we should need get this via
@@ -5395,10 +5383,10 @@ AXObject::GetAriaSpellingOrGrammarMarker() const {
   if (iter == UnignoredAncestorsEnd())
     return std::nullopt;
   if (EqualIgnoringAsciiCase(aria_invalid_value, "spelling")) {
-    return DocumentMarker::kSpelling;
+    return ax::mojom::blink::MarkerType::kSpelling;
   }
   if (EqualIgnoringAsciiCase(aria_invalid_value, "grammar")) {
-    return DocumentMarker::kGrammar;
+    return ax::mojom::blink::MarkerType::kGrammar;
   }
   return std::nullopt;
 }

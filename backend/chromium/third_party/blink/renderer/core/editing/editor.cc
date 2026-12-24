@@ -64,7 +64,6 @@
 #include "third_party/blink/renderer/core/editing/selection_template.h"
 #include "third_party/blink/renderer/core/editing/serializers/serialization.h"
 #include "third_party/blink/renderer/core/editing/set_selection_options.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
 #include "third_party/blink/renderer/core/editing/visible_position.h"
 #include "third_party/blink/renderer/core/editing/visible_units.h"
 #include "third_party/blink/renderer/core/events/keyboard_event.h"
@@ -460,7 +459,6 @@ void Editor::RespondToChangedContents(const Position& position) {
     cache->HandleEditableTextContentChanged(position.AnchorNode());
   }
 
-  GetSpellChecker().RespondToChangedContents();
   frame_->Client()->DidChangeContents();
 }
 
@@ -975,7 +973,6 @@ Range* Editor::FindRangeOfString(
 }
 
 void Editor::RespondToChangedSelection() {
-  GetSpellChecker().RespondToChangedSelection();
   SyncSelection(blink::SyncCondition::kNotForced);
   SetStartNewKillRingSequence(true);
 }
@@ -994,10 +991,6 @@ void Editor::SyncSelection(SyncCondition force_sync) {
     frame_->Client()->DidChangeSelection(
         !GetFrameSelection().GetSelectionInDOMTree().IsRange(), force_sync);
   }
-}
-
-SpellChecker& Editor::GetSpellChecker() const {
-  return GetFrame().GetSpellChecker();
 }
 
 FrameSelection& Editor::GetFrameSelection() const {

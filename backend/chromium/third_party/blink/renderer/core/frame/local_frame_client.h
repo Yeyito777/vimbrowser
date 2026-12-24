@@ -103,8 +103,6 @@ class WebMediaPlayerClient;
 class WebMediaPlayerSource;
 class WebPluginContainerImpl;
 class WebServiceWorkerProvider;
-class WebSpellCheckPanelHostClient;
-class WebTextCheckClient;
 class URLLoader;
 class ResourceLoadInfoNotifierWrapper;
 enum class SyncCondition;
@@ -287,9 +285,7 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
 
   virtual void AbortClientNavigation(bool for_new_navigation) {}
 
-  virtual WebSpellCheckPanelHostClient* SpellCheckPanelHostClient() const = 0;
 
-  virtual WebTextCheckClient* GetTextCheckerClient() const = 0;
 
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   GetURLLoaderFactory() = 0;

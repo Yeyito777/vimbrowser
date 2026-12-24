@@ -448,7 +448,6 @@ class CONTENT_EXPORT WebContentsImpl
   void ScrollToTopOfDocument() override;
   void ScrollToBottomOfDocument() override;
   void Replace(const std::u16string& word) override;
-  void ReplaceMisspelling(const std::u16string& word) override;
   void NotifyContextMenuClosed(
       const GURL& link_followed,
       const std::optional<blink::Impression>&) override;

@@ -40,7 +40,6 @@ namespace blink {
   V(FormatBlock)                                  \
   V(ForwardDelete)                                \
   V(HiliteColor)                                  \
-  V(IgnoreSpelling)                               \
   V(Indent)                                       \
   V(InsertBacktab)                                \
   V(InsertHorizontalRule)                         \

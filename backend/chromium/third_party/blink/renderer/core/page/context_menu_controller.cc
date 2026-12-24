@@ -42,7 +42,6 @@
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom-blink.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_plugin.h"
-#include "third_party/blink/public/web/web_text_check_client.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_impl.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element_traversal.h"
@@ -57,7 +56,6 @@
 #include "third_party/blink/renderer/core/editing/markers/document_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/document_marker_controller.h"
 #include "third_party/blink/renderer/core/editing/selection_controller.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
 #include "third_party/blink/renderer/core/events/mouse_event.h"
 #include "third_party/blink/renderer/core/execution_context/agent.h"
 #include "third_party/blink/renderer/core/exported/web_plugin_container_impl.h"
@@ -706,38 +704,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
 
   if (result.IsContentEditable()) {
     data.is_editable = true;
-    SpellChecker& spell_checker = selected_frame->GetSpellChecker();
-
-    // Spellchecker adds spelling markers to misspelled words and attaches
-    // suggestions to these markers in the background. Therefore, when a
-    // user right-clicks a mouse on a word, Chrome just needs to find a
-    // spelling marker on the word instead of spellchecking it.
-    std::pair<String, String> misspelled_word_and_description =
-        spell_checker.SelectMisspellingAsync();
-    const String& misspelled_word = misspelled_word_and_description.first;
-    if (misspelled_word.length()) {
-      data.misspelled_word = WebString(misspelled_word).Utf16();
-      const String& description = misspelled_word_and_description.second;
-      if (description.length()) {
-        // Suggestions were cached for the misspelled word (not true for
-        // Hunspell or Windows platform spellcheck).
-        Vector<String> suggestions = description.SplitSkippingEmpty('\n');
-        data.dictionary_suggestions = base::ToVector(
-            suggestions, [](const String& s) { return WebString(s).Utf16(); });
-      } else if (spell_checker.GetTextCheckerClient()) {
-        // No suggestions cached for the misspelled word. Retrieve suggestions
-        // for it (Windows platform spellchecker will do this later from
-        // SpellingMenuObserver::InitMenu on the browser process side to avoid a
-        // blocking IPC here).
-        size_t misspelled_offset, misspelled_length;
-        std::vector<WebString> suggestions;
-        spell_checker.GetTextCheckerClient()->CheckSpelling(
-            WebString::FromUTF16(data.misspelled_word), misspelled_offset,
-            misspelled_length, &suggestions);
-        data.dictionary_suggestions =
-            base::ToVector(suggestions, &WebString::Utf16);
-      }
-    }
   }
 
   if (EditingStyle::SelectionHasStyle(*selected_frame,

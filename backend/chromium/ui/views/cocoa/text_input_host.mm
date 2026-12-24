@@ -325,7 +325,7 @@ void TextInputHost::SetCompositionText(const std::u16string& text,
   // render text implementation supports thick underlines and discontinuous
   // underlines for consecutive characters. See http://crbug.com/612675.
   composition.ime_text_spans.emplace_back(
-      ui::ImeTextSpan::Type::kComposition, 0, text.length(),
+      0, text.length(),
       ui::ImeTextSpan::Thickness::kThin,
       ui::ImeTextSpan::UnderlineStyle::kSolid, SK_ColorTRANSPARENT);
   text_input_client_->SetCompositionText(composition);

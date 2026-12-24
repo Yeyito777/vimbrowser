@@ -40,7 +40,6 @@
 #include "third_party/blink/renderer/core/editing/markers/composition_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/document_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/document_marker_group.h"
-#include "third_party/blink/renderer/core/editing/markers/suggestion_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/text_match_marker.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_map.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
@@ -52,7 +51,6 @@ namespace blink {
 class Document;
 class DocumentMarkerList;
 class Highlight;
-class SuggestionMarkerProperties;
 
 class CORE_EXPORT DocumentMarkerController final
     : public GarbageCollected<DocumentMarkerController> {
@@ -61,12 +59,6 @@ class CORE_EXPORT DocumentMarkerController final
   DocumentMarkerController(const DocumentMarkerController&) = delete;
   DocumentMarkerController& operator=(const DocumentMarkerController&) = delete;
 
-  void AddSpellingMarker(const EphemeralRange&,
-                         const String& description = g_empty_string,
-                         bool should_hide_suggestion_menu = false);
-  void AddGrammarMarker(const EphemeralRange&,
-                        const String& description = g_empty_string,
-                        bool should_hide_suggestion_menu = false);
   void AddTextMatchMarker(const EphemeralRange&, TextMatchMarker::MatchStatus);
   void AddCompositionMarker(const EphemeralRange&,
                             Color underline_color,
@@ -74,14 +66,6 @@ class CORE_EXPORT DocumentMarkerController final
                             ui::mojom::ImeTextSpanUnderlineStyle,
                             Color text_color,
                             Color background_color);
-  void AddActiveSuggestionMarker(const EphemeralRange&,
-                                 Color underline_color,
-                                 ui::mojom::ImeTextSpanThickness,
-                                 ui::mojom::ImeTextSpanUnderlineStyle,
-                                 Color text_color,
-                                 Color background_color);
-  void AddSuggestionMarker(const EphemeralRange&,
-                           const SuggestionMarkerProperties&);
   void AddTextFragmentMarker(const EphemeralRange&);
   void AddCustomHighlightMarker(const EphemeralRange&,
                                 const String& highlight_name,
@@ -95,15 +79,6 @@ class CORE_EXPORT DocumentMarkerController final
   void RemoveMarkersForNode(
       const Text&,
       DocumentMarker::MarkerTypes = DocumentMarker::MarkerTypes::All());
-  void RemoveSpellingMarkersUnderWords(const Vector<String>& words);
-  void RemoveSuggestionMarkerByTag(const Text&, int32_t marker_tag);
-  void RemoveSuggestionMarkerByType(
-      const EphemeralRangeInFlatTree& range,
-      const SuggestionMarker::SuggestionType& type);
-  void RemoveSuggestionMarkerByType(
-      const SuggestionMarker::SuggestionType& type);
-  // Removes suggestion marker with |RemoveOnFinishComposing::kRemove|.
-  void RemoveSuggestionMarkerInRangeOnFinish(const EphemeralRangeInFlatTree&);
   // Returns true if markers within a range are found.
   bool SetTextMatchMarkersActive(const EphemeralRange&, bool);
   // Returns true if markers within a range defined by a text node,

@@ -78,12 +78,6 @@ class CORE_EXPORT InputMethodController final
   void SetCompositionFromExistingText(const Vector<ImeTextSpan>& ime_text_spans,
                                       unsigned composition_start,
                                       unsigned composition_end);
-  void AddImeTextSpansToExistingText(const Vector<ImeTextSpan>& ime_text_spans,
-                                     unsigned text_start,
-                                     unsigned text_end);
-  void ClearImeTextSpansByType(ImeTextSpan::Type type,
-                               unsigned text_start,
-                               unsigned text_end);
 
   // Deletes ongoing composing text if any, inserts specified text, and
   // changes the selection according to relativeCaretPosition, which is
@@ -258,14 +252,6 @@ class CORE_EXPORT InputMethodController final
                            bool show_handle = false,
                            bool show_context_menu = false);
 
-  // There are few cases we need to remove suggestion markers which are also in
-  // composing range. (SuggestionSpan with FLAG_AUTO_CORRECTION and
-  // Spanned#SPAN_COMPOSING)
-  //   1) FinishComposingText()
-  //   2) CommitText()
-  //   3) SetComposingText() (SetComposition())
-  void RemoveSuggestionMarkerInCompositionRange();
-
   void DispatchCompositionUpdateEvent(LocalFrame& frame, const String& text);
   void DispatchBeforeInputFromComposition(EventTarget* target,
                                           InputEvent::InputType input_type,
@@ -276,8 +262,6 @@ class CORE_EXPORT InputMethodController final
       TypingCommand::Options options,
       TypingCommand::TextCompositionType composition_type);
   void DispatchCompositionEndEvent(LocalFrame& frame, const String& text);
-
-  std::vector<ui::ImeTextSpan> GetImeTextSpans() const;
 
   FRIEND_TEST_ALL_PREFIXES(InputMethodControllerTest,
                            InputModeOfFocusedElement);

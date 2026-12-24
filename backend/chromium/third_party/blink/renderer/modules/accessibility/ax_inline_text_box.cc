@@ -349,10 +349,10 @@ void AXInlineTextBox::SerializeMarkerAttributes(
   std::vector<int32_t> marker_ends;
 
   // First use ARIA markers for spelling/grammar if available.
-  std::optional<DocumentMarker::MarkerType> aria_marker_type =
+  std::optional<ax::mojom::blink::MarkerType> aria_marker_type =
       GetAriaSpellingOrGrammarMarker();
   if (aria_marker_type) {
-    marker_types.push_back(ToAXMarkerType(aria_marker_type.value()));
+    marker_types.push_back(static_cast<int32_t>(aria_marker_type.value()));
     highlight_types.push_back(
         static_cast<int32_t>(ax::mojom::blink::HighlightType::kNone));
     marker_starts.push_back(ax_range.Start().TextOffset());
@@ -380,9 +380,7 @@ void AXInlineTextBox::SerializeMarkerAttributes(
       ToPositionInFlatTree(dom_range_end));
   DCHECK(dom_range.IsNotNull());
   const DocumentMarker::MarkerTypes markers_used_by_accessibility(
-      DocumentMarker::kSpelling | DocumentMarker::kGrammar |
-      DocumentMarker::kTextMatch | DocumentMarker::kActiveSuggestion |
-      DocumentMarker::kSuggestion | DocumentMarker::kTextFragment |
+      DocumentMarker::kTextMatch | DocumentMarker::kTextFragment |
       DocumentMarker::kCustomHighlight);
   // "MarkersIntersectingRange" performs a binary search through the document
   // markers list for markers in the given range and of the given types. It
@@ -394,9 +392,6 @@ void AXInlineTextBox::SerializeMarkerAttributes(
   for (const auto& node_marker_pair : node_marker_pairs) {
     DCHECK_EQ(ParentObject()->GetNode(), node_marker_pair.first);
     const DocumentMarker* marker = node_marker_pair.second;
-
-    if (aria_marker_type == marker->GetType())
-      continue;
 
     // The document markers are represented by DOM offsets in this object's
     // static text parent. We need to translate to text offsets in the

@@ -856,12 +856,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
 // Enables predicting momentum phase events (flings) in ScrollPredictor.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kResampleScrollEventsForFling);
 
-// This bypasses restrictions on selection sources and allows the spelling and
-// grammar checks to proceed for testing purposes.
-// https://explainers-by-googlers.github.io/user-dictionary-leaks/
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kUnrestrictSpellingAndGrammarForTesting);
-
 // Aggregated flag for the restriction on HTTP Link headers on subresource
 // responses. See crbug.com/417529151 for details.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kRestrictLinkHeaderOnSubresource);

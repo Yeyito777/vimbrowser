@@ -41,12 +41,6 @@ String HighlightTypeToString(HighlightLayerType type) {
     case HighlightLayerType::kCustom:
       result.Append("custom");
       break;
-    case HighlightLayerType::kGrammar:
-      result.Append("grammar");
-      break;
-    case HighlightLayerType::kSpelling:
-      result.Append("spelling");
-      break;
     case HighlightLayerType::kTargetText:
       result.Append("target");
       break;
@@ -106,10 +100,6 @@ enum PseudoId HighlightLayer::PseudoId() const {
       return kPseudoIdNone;
     case HighlightLayerType::kCustom:
       return kPseudoIdHighlight;
-    case HighlightLayerType::kGrammar:
-      return kPseudoIdGrammarError;
-    case HighlightLayerType::kSpelling:
-      return kPseudoIdSpellingError;
     case HighlightLayerType::kTargetText:
       return kPseudoIdTargetText;
     case HighlightLayerType::kSearchText:
@@ -361,8 +351,6 @@ HeapVector<HighlightLayer> HighlightOverlay::ComputeLayers(
     const PaintInfo& paint_info,
     const LayoutSelectionStatus* selection,
     const DocumentMarkerVector& custom,
-    const DocumentMarkerVector& grammar,
-    const DocumentMarkerVector& spelling,
     const DocumentMarkerVector& target,
     const DocumentMarkerVector& search) {
   const HighlightRegistry* registry =
@@ -372,8 +360,7 @@ HeapVector<HighlightLayer> HighlightOverlay::ComputeLayers(
 
   const auto* text_node = DynamicTo<Text>(node);
   if (!text_node) {
-    DCHECK(custom.empty() && grammar.empty() && spelling.empty() &&
-           target.empty() && search.empty())
+    DCHECK(custom.empty() && target.empty() && search.empty())
         << "markers can not be painted without a valid Text node";
     if (selection) {
       layers.emplace_back(HighlightLayerType::kSelection);
@@ -400,10 +387,6 @@ HeapVector<HighlightLayer> HighlightOverlay::ComputeLayers(
       layer_count++;
     }
   }
-  if (!grammar.empty())
-    layers.emplace_back(HighlightLayerType::kGrammar);
-  if (!spelling.empty())
-    layers.emplace_back(HighlightLayerType::kSpelling);
   if (!target.empty())
     layers.emplace_back(HighlightLayerType::kTargetText);
   if (!search.empty() &&
@@ -457,8 +440,6 @@ Vector<HighlightEdge> HighlightOverlay::ComputeEdges(
     const HeapVector<HighlightLayer>& layers,
     const LayoutSelectionStatus* selection,
     const DocumentMarkerVector& custom,
-    const DocumentMarkerVector& grammar,
-    const DocumentMarkerVector& spelling,
     const DocumentMarkerVector& target,
     const DocumentMarkerVector& search) {
   const HighlightRegistry* registry =
@@ -484,16 +465,14 @@ Vector<HighlightEdge> HighlightOverlay::ComputeEdges(
   // stored in terms of Text nodes anyway, so this check should never fail.
   const auto* text_node = DynamicTo<Text>(node);
   if (!text_node) {
-    DCHECK(custom.empty() && grammar.empty() && spelling.empty() &&
-           target.empty() && search.empty())
+    DCHECK(custom.empty() && target.empty() && search.empty())
         << "markers can not be painted without a valid Text node";
   } else if (is_generated_text_fragment) {
     // Custom highlights and marker-based highlights are defined in terms of
     // DOM ranges in a Text node. Generated text either has no Text node or does
     // not derive its content from the Text node (e.g. ellipsis, soft hyphens).
     // TODO(crbug.com/17528) handle ::first-letter
-    DCHECK(custom.empty() && grammar.empty() && spelling.empty() &&
-           target.empty() && search.empty())
+    DCHECK(custom.empty() && target.empty() && search.empty())
         << "no marker can ever apply to fragment items with generated text";
   } else {
     DCHECK(layout_object);
@@ -522,52 +501,6 @@ Vector<HighlightEdge> HighlightOverlay::ComputeEdges(
                           HighlightEdgeType::kEnd);
     }
 
-    if (!grammar.empty()) {
-      mapping_context.Reset();
-      uint16_t layer_index =
-          HighlightLayerIndex(layers, HighlightLayerType::kGrammar);
-      for (const auto& marker : grammar) {
-        std::optional<TextOffsetRange> marker_offsets =
-            mapping_context.GetTextContentOffsets(*marker);
-        if (!marker_offsets) {
-          continue;
-        }
-        const unsigned content_start = marker_offsets->start;
-        const unsigned content_end = marker_offsets->end;
-        if (content_start >= content_end) {
-          continue;
-        }
-        result.emplace_back(HighlightRange{content_start, content_end},
-                            HighlightLayerType::kGrammar, layer_index,
-                            HighlightEdgeType::kStart);
-        result.emplace_back(HighlightRange{content_start, content_end},
-                            HighlightLayerType::kGrammar, layer_index,
-                            HighlightEdgeType::kEnd);
-      }
-    }
-    if (!spelling.empty()) {
-      mapping_context.Reset();
-      uint16_t layer_index =
-          HighlightLayerIndex(layers, HighlightLayerType::kSpelling);
-      for (const auto& marker : spelling) {
-        std::optional<TextOffsetRange> marker_offsets =
-            mapping_context.GetTextContentOffsets(*marker);
-        if (!marker_offsets) {
-          continue;
-        }
-        const unsigned content_start = marker_offsets->start;
-        const unsigned content_end = marker_offsets->end;
-        if (content_start >= content_end) {
-          continue;
-        }
-        result.emplace_back(HighlightRange{content_start, content_end},
-                            HighlightLayerType::kSpelling, layer_index,
-                            HighlightEdgeType::kStart);
-        result.emplace_back(HighlightRange{content_start, content_end},
-                            HighlightLayerType::kSpelling, layer_index,
-                            HighlightEdgeType::kEnd);
-      }
-    }
     if (!target.empty()) {
       mapping_context.Reset();
       uint16_t layer_index =

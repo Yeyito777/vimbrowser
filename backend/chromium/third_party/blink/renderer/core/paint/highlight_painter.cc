@@ -80,115 +80,6 @@ const LayoutSelectionStatus* GetSelectionStatus(
   return &selection->Status();
 }
 
-// Returns true if the styles for the given spelling or grammar pseudo require
-// the full overlay painting algorithm.
-bool HasNonTrivialSpellingGrammarStyles(const FragmentItem& fragment_item,
-                                        Node* node,
-                                        const ComputedStyle& originating_style,
-                                        PseudoId pseudo) {
-  DCHECK(pseudo == kPseudoIdSpellingError || pseudo == kPseudoIdGrammarError);
-  if (const ComputedStyle* pseudo_style =
-          HighlightStyleUtils::HighlightPseudoStyle(originating_style,
-                                                    pseudo)) {
-    const Document& document = node->GetDocument();
-    // If the ‘color’, ‘-webkit-text-fill-color’, ‘-webkit-text-stroke-color’,
-    // or ‘-webkit-text-stroke-width’ differs from the originating style.
-    Color pseudo_color = HighlightStyleUtils::ResolveColor(
-        document, originating_style, pseudo_style, pseudo,
-        GetCSSPropertyColor(), {}, SearchTextIsActiveMatch::kNo);
-    if (pseudo_color !=
-        originating_style.VisitedDependentColor(GetCSSPropertyColor())) {
-      return true;
-    }
-    if (HighlightStyleUtils::ResolveColor(document, originating_style,
-                                          pseudo_style, pseudo,
-                                          GetCSSPropertyWebkitTextFillColor(),
-                                          {}, SearchTextIsActiveMatch::kNo) !=
-        originating_style.VisitedDependentColor(
-            GetCSSPropertyWebkitTextFillColor())) {
-      return true;
-    }
-    if (HighlightStyleUtils::ResolveColor(document, originating_style,
-                                          pseudo_style, pseudo,
-                                          GetCSSPropertyWebkitTextStrokeColor(),
-                                          {}, SearchTextIsActiveMatch::kNo) !=
-        originating_style.VisitedDependentColor(
-            GetCSSPropertyWebkitTextStrokeColor())) {
-      return true;
-    }
-    if (pseudo_style->TextStrokeWidth() != originating_style.TextStrokeWidth())
-      return true;
-    // If there is a background color.
-    if (!HighlightStyleUtils::ResolveColor(
-             document, originating_style, pseudo_style, pseudo,
-             GetCSSPropertyBackgroundColor(), {}, SearchTextIsActiveMatch::kNo)
-             .IsFullyTransparent()) {
-      return true;
-    }
-    // If the ‘text-shadow’ is not ‘none’.
-    if (pseudo_style->TextShadow())
-      return true;
-
-    // If the ‘text-decoration-line’ is not ‘spelling-error’ or ‘grammar-error’,
-    // depending on the pseudo. ‘text-decoration-color’ can vary without hurting
-    // the optimisation, and for these line types, we ignore all other text
-    // decoration related properties anyway.
-    if (pseudo_style->TextDecorationsInEffect() !=
-        (pseudo == kPseudoIdSpellingError
-             ? TextDecorationLine::kSpellingError
-             : TextDecorationLine::kGrammarError)) {
-      return true;
-    }
-    // If any of the originating line decorations would need to be recolored.
-    for (const AppliedTextDecoration& decoration :
-         originating_style.AppliedTextDecorations()) {
-      if (decoration.GetColor() != pseudo_color) {
-        return true;
-      }
-    }
-    // ‘text-emphasis-color’ should be meaningless for highlight pseudos, but
-    // in our current impl, it sets the color of originating emphasis marks.
-    // This means we can only use kFastSpellingGrammar if the color is the same
-    // as in the originating style, or there are no emphasis marks.
-    // TODO(crbug.com/1147859) clean up when spec issue is resolved again
-    // https://github.com/w3c/csswg-drafts/issues/7101
-    if (originating_style.GetTextEmphasisMark() != TextEmphasisMark::kNone &&
-        HighlightStyleUtils::ResolveColor(document, originating_style,
-                                          pseudo_style, pseudo,
-                                          GetCSSPropertyTextEmphasisColor(), {},
-                                          SearchTextIsActiveMatch::kNo) !=
-            originating_style.VisitedDependentColor(
-                GetCSSPropertyTextEmphasisColor())) {
-      return true;
-    }
-    // If the SVG-only fill- and stroke-related properties differ from their
-    // values in the originating style. These checks must be skipped outside of
-    // SVG content, because the initial ‘fill’ is ‘black’, not ‘currentColor’.
-    if (fragment_item.IsSvgText()) {
-      // If the ‘fill’ is ‘currentColor’, assume that it differs from the
-      // originating style, even if the current color actually happens to
-      // match. This simplifies the logic until we know it performs poorly.
-      if (pseudo_style->FillPaint().HasCurrentColor())
-        return true;
-      // If the ‘fill’ differs from the originating style.
-      if (pseudo_style->FillPaint() != originating_style.FillPaint())
-        return true;
-      // If the ‘stroke’ is ‘currentColor’, assume that it differs from the
-      // originating style, even if the current color actually happens to
-      // match. This simplifies the logic until we know it performs poorly.
-      if (pseudo_style->StrokePaint().HasCurrentColor())
-        return true;
-      // If the ‘stroke’ differs from the originating style.
-      if (pseudo_style->StrokePaint() != originating_style.StrokePaint())
-        return true;
-      // If the ‘stroke-width’ differs from the originating style.
-      if (pseudo_style->StrokeWidth() != originating_style.StrokeWidth())
-        return true;
-    }
-  }
-  return false;
-}
-
 TextPaintStyle TextPaintStyleForTextMatch(const TextMatchMarker& marker,
                                           const ComputedStyle& style,
                                           const Document& document,
@@ -452,12 +343,6 @@ HighlightPainter::HighlightPainter(
           target_ = controller->MarkersFor(
               *text_node, DocumentMarker::kTextFragment,
               fragment_dom_offsets_->start, fragment_dom_offsets_->end);
-          spelling_ = controller->MarkersFor(
-              *text_node, DocumentMarker::kSpelling,
-              fragment_dom_offsets_->start, fragment_dom_offsets_->end);
-          grammar_ = controller->MarkersFor(
-              *text_node, DocumentMarker::kGrammar,
-              fragment_dom_offsets_->start, fragment_dom_offsets_->end);
         }
         if (RuntimeEnabledFeatures::SearchTextHighlightPseudoEnabled() &&
             !fragment_item_.IsSvgText()) {
@@ -484,11 +369,11 @@ HighlightPainter::HighlightPainter(
     layers_ = HighlightOverlay::ComputeLayers(
         layout_object_->GetDocument(), node_, originating_style_,
         originating_text_style_, paint_info_, selection_status, custom_,
-        grammar_, spelling_, target_, search_);
+        target_, search_);
     Vector<HighlightEdge> edges = HighlightOverlay::ComputeEdges(
         node_, layout_object_, fragment_item_.IsGeneratedText(),
-        fragment_dom_offsets_, layers_, selection_status, custom_, grammar_,
-        spelling_, target_, search_);
+        fragment_dom_offsets_, layers_, selection_status, custom_, target_,
+        search_);
     parts_ =
         HighlightOverlay::ComputeParts(fragment_paint_info_, layers_, edges);
 
@@ -586,9 +471,7 @@ void HighlightPainter::PaintNonCssMarkers(Phase phase) {
             text_style, foreground_auto_dark_mode_);
       } break;
 
-      case DocumentMarker::kComposition:
-      case DocumentMarker::kActiveSuggestion:
-      case DocumentMarker::kSuggestion: {
+      case DocumentMarker::kComposition: {
         // Editing markers are transient and reflect uncommitted content, so do
         // not draw them.
         if (paint_info_.IsPrivacyPreserving()) {
@@ -614,16 +497,13 @@ void HighlightPainter::PaintNonCssMarkers(Phase phase) {
               LayoutUnit(font_data->GetFontMetrics().Height()),
               node_->GetDocument().InDarkMode());
         }
-        if (marker->GetType() == DocumentMarker::kComposition &&
-            !styleable_marker.TextColor().IsFullyTransparent() &&
+        if (!styleable_marker.TextColor().IsFullyTransparent() &&
             RuntimeEnabledFeatures::CompositionForegroundMarkersEnabled()) {
           PaintTextForCompositionMarker(text, styleable_marker.TextColor(),
                                         paint_start_offset, paint_end_offset);
         }
         break;
       }
-      case DocumentMarker::kSpelling:
-      case DocumentMarker::kGrammar:
       case DocumentMarker::kTextFragment:
       case DocumentMarker::kCustomHighlight:
         NOTREACHED();
@@ -641,12 +521,12 @@ HighlightPainter::Case HighlightPainter::ComputePaintCase() const {
   }
 
   // This can yield false positives (weakening the optimisations below) if all
-  // non-spelling/grammar/selection highlights are outside the text fragment.
+  // non-selection highlights are outside the text fragment.
   if (!target_.empty() || !search_.empty() || !custom_.empty()) {
     return kOverlay;
   }
 
-  if (selection_ && spelling_.empty() && grammar_.empty()) {
+  if (selection_) {
     const ComputedStyle* pseudo_style =
         HighlightStyleUtils::HighlightPseudoStyle(originating_style_,
                                                   kPseudoIdSelection);
@@ -659,129 +539,7 @@ HighlightPainter::Case HighlightPainter::ComputePaintCase() const {
                : kOverlay;
   }
 
-  if (!spelling_.empty() || !grammar_.empty()) {
-    // If there is a selection too, we must use the overlay painting algorithm.
-    if (selection_)
-      return kOverlay;
-
-    // If there are only spelling and/or grammar highlights, and they use the
-    // default style that only adds decorations without adding a background or
-    // changing the text color, we don’t need the expense of overlay painting.
-    bool spelling_ok =
-        spelling_.empty() ||
-        !HasNonTrivialSpellingGrammarStyles(
-            fragment_item_, node_, originating_style_, kPseudoIdSpellingError);
-    bool grammar_ok =
-        grammar_.empty() ||
-        !HasNonTrivialSpellingGrammarStyles(
-            fragment_item_, node_, originating_style_, kPseudoIdGrammarError);
-    return spelling_ok && grammar_ok ? kFastSpellingGrammar : kOverlay;
-  }
-
-  DCHECK(!selection_ && target_.empty() && spelling_.empty() &&
-         grammar_.empty() && custom_.empty());
   return kNoHighlights;
-}
-
-void HighlightPainter::FastPaintSpellingGrammarDecorations() {
-  DCHECK_EQ(paint_case_, kFastSpellingGrammar);
-  CHECK(node_);
-  const auto& text_node = To<Text>(*node_);
-  const StringView text = cursor_.CurrentText();
-
-  // ::spelling-error overlay is drawn on top of ::grammar-error overlay.
-  // https://drafts.csswg.org/css-pseudo-4/#highlight-backgrounds
-  FastPaintSpellingGrammarDecorations(text_node, text, grammar_);
-  FastPaintSpellingGrammarDecorations(text_node, text, spelling_);
-}
-
-void HighlightPainter::FastPaintSpellingGrammarDecorations(
-    const Text& text_node,
-    const StringView& text,
-    const DocumentMarkerVector& markers) {
-  const MarkerRangeMappingContext mapping_context(text_node, *layout_object_,
-                                                  *fragment_dom_offsets_);
-  for (const DocumentMarker* marker : markers) {
-    std::optional<TextOffsetRange> marker_offsets =
-        mapping_context.GetTextContentOffsets(*marker);
-    if (!marker_offsets || (marker_offsets->start == marker_offsets->end)) {
-      continue;
-    }
-    PaintOneSpellingGrammarDecoration(
-        marker->GetType(), text, marker_offsets->start, marker_offsets->end);
-  }
-}
-
-void HighlightPainter::PaintOneSpellingGrammarDecoration(
-    DocumentMarker::MarkerType type,
-    const StringView& text,
-    unsigned paint_start_offset,
-    unsigned paint_end_offset) {
-  if (node_->GetDocument().Printing()) {
-    return;
-  }
-
-  if (!fragment_item_.IsSvgText()) {
-    if (const auto* pseudo_style = HighlightStyleUtils::HighlightPseudoStyle(
-            originating_style_, PseudoFor(type))) {
-      const TextPaintStyle text_style =
-          HighlightStyleUtils::HighlightPaintingStyle(
-              node_->GetDocument(), originating_style_, pseudo_style, node_,
-              PseudoFor(type), originating_text_style_, paint_info_,
-              SearchTextIsActiveMatch::kNo)
-              .style;
-      PaintOneSpellingGrammarDecoration(type, text, paint_start_offset,
-                                        paint_end_offset, *pseudo_style,
-                                        text_style, nullptr);
-      return;
-    }
-  }
-
-  // If they are not yet implemented (as is the case for SVG), or they have no
-  // styles (as there can be for non-HTML content or for HTML content with the
-  // wrong root), use the originating style with the decorations override set
-  // to a synthesised AppliedTextDecoration.
-  //
-  // For the synthesised decoration, just like with our real spelling/grammar
-  // decorations, the ‘text-decoration-style’, ‘text-decoration-thickness’, and
-  // ‘text-underline-offset’ are irrelevant.
-  //
-  // SVG painting currently ignores ::selection styles, and will malfunction
-  // or crash if asked to paint decorations introduced by highlight pseudos.
-  // TODO(crbug.com/1147859) is SVG spec ready for highlight decorations?
-  // TODO(crbug.com/1147859) https://github.com/w3c/svgwg/issues/894
-  const AppliedTextDecoration synthesised{
-      LineFor(type), {}, ColorFor(type), {}, {}};
-  PaintOneSpellingGrammarDecoration(type, text, paint_start_offset,
-                                    paint_end_offset, originating_style_,
-                                    originating_text_style_, &synthesised);
-}
-
-void HighlightPainter::PaintOneSpellingGrammarDecoration(
-    DocumentMarker::MarkerType marker_type,
-    const StringView& text,
-    unsigned paint_start_offset,
-    unsigned paint_end_offset,
-    const ComputedStyle& style,
-    const TextPaintStyle& text_style,
-    const AppliedTextDecoration* decoration_override) {
-  // When painting decorations on the spelling/grammar fast path, the part and
-  // the decoration have the same range, so we can use the same rect for both
-  // clipping the canvas and painting the decoration.
-  const HighlightRange range{paint_start_offset, paint_end_offset};
-  const LineRelativeRect rect = LineRelativeWorldRect(range);
-
-  std::optional<TextDecorationInfo> decoration_info{};
-  decoration_painter_.UpdateDecorationInfo(decoration_info, fragment_item_,
-                                           style, rect, decoration_override);
-
-  GraphicsContextStateSaver saver{paint_info_.context};
-  ClipToPartRect(rect);
-
-  decoration_painter_.PaintExceptLineThrough(
-      *decoration_info, text_style,
-      fragment_paint_info_.Slice(paint_start_offset, paint_end_offset),
-      LineFor(marker_type));
 }
 
 void HighlightPainter::PaintOriginatingShadow(
@@ -992,34 +750,8 @@ void HighlightPainter::PaintHighlightBackground(
 
 PseudoId HighlightPainter::PseudoFor(DocumentMarker::MarkerType type) {
   switch (type) {
-    case DocumentMarker::kSpelling:
-      return kPseudoIdSpellingError;
-    case DocumentMarker::kGrammar:
-      return kPseudoIdGrammarError;
     case DocumentMarker::kTextFragment:
       return kPseudoIdTargetText;
-    default:
-      NOTREACHED();
-  }
-}
-
-TextDecorationLine HighlightPainter::LineFor(DocumentMarker::MarkerType type) {
-  switch (type) {
-    case DocumentMarker::kSpelling:
-      return TextDecorationLine::kSpellingError;
-    case DocumentMarker::kGrammar:
-      return TextDecorationLine::kGrammarError;
-    default:
-      NOTREACHED();
-  }
-}
-
-Color HighlightPainter::ColorFor(DocumentMarker::MarkerType type) {
-  switch (type) {
-    case DocumentMarker::kSpelling:
-      return LayoutTheme::GetTheme().PlatformSpellingMarkerUnderlineColor();
-    case DocumentMarker::kGrammar:
-      return LayoutTheme::GetTheme().PlatformGrammarMarkerUnderlineColor();
     default:
       NOTREACHED();
   }

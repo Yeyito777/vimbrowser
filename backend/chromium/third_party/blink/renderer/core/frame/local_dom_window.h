@@ -42,8 +42,6 @@
 #include "third_party/blink/renderer/core/css/parser/css_parser_mode.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/events/event_target.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
-#include "third_party/blink/renderer/core/editing/suggestion/text_suggestion_controller.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -468,10 +466,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   InputMethodController& GetInputMethodController() const {
     return *input_method_controller_;
   }
-  TextSuggestionController& GetTextSuggestionController() const {
-    return *text_suggestion_controller_;
-  }
-  SpellChecker& GetSpellChecker() const { return *spell_checker_; }
 
   void ClearIsolatedWorldCSPForTesting(int32_t world_id);
 
@@ -640,8 +634,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   std::unique_ptr<FrameOrWorkerScheduler> detached_scheduler_;
 
   Member<InputMethodController> input_method_controller_;
-  Member<SpellChecker> spell_checker_;
-  Member<TextSuggestionController> text_suggestion_controller_;
 
   // Map from isolated world IDs to their ContentSecurityPolicy instances.
   Member<GCedHeapHashMap<int, Member<ContentSecurityPolicy>>>

@@ -72,7 +72,6 @@
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
 #include "third_party/blink/renderer/core/editing/serializers/markup_accumulator.h"
 #include "third_party/blink/renderer/core/editing/serializers/serialization.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
 #include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/events/command_event.h"
 #include "third_party/blink/renderer/core/events/keyboard_event.h"
@@ -874,19 +873,7 @@ void HTMLElement::AttributeChanged(const AttributeModificationParams& params) {
   if (params.name == html_names::kHiddenAttr && !params.new_value.IsNull()) {
     if (AdjustedFocusedElementInTreeScope() == this)
       blur();
-  } else if (params.name == html_names::kSpellcheckAttr) {
-    if (GetDocument().GetFrame()) {
-      GetDocument().GetFrame()->GetSpellChecker().RespondToChangedEnablement(
-          *this, IsSpellCheckingEnabled());
-    }
   } else if (params.name == html_names::kContenteditableAttr) {
-    if (GetDocument().GetFrame()) {
-      GetDocument()
-          .GetFrame()
-          ->GetSpellChecker()
-          .RemoveSpellingAndGrammarMarkers(
-              *this, SpellChecker::ElementsType::kOnlyNonEditable);
-    }
     if (AdjustedFocusedElementInTreeScope() != this)
       return;
     // The attribute change may cause IsFocusable() to return false

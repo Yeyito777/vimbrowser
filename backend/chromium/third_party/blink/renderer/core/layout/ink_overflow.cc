@@ -640,27 +640,6 @@ LogicalRect InkOverflow::ComputeDecorationOverflow(
     accumulated_bound.Unite(custom_bound);
   }
 
-  DocumentMarkerVector spelling_markers = controller->MarkersFor(
-      *text_node, DocumentMarker::kSpelling, fragment_dom_offsets.start,
-      fragment_dom_offsets.end);
-  if (!spelling_markers.empty()) {
-    LogicalRect spelling_bound = ComputeMarkerOverflow(
-        spelling_markers, DocumentMarker::kSpelling, fragment_item,
-        fragment_dom_offsets, text_node, *layout_object, style, scaled_font,
-        container_offset, ink_overflow, inline_context, writing_mode);
-    accumulated_bound.Unite(spelling_bound);
-  }
-
-  DocumentMarkerVector grammar_markers = controller->MarkersFor(
-      *text_node, DocumentMarker::kGrammar, fragment_dom_offsets.start,
-      fragment_dom_offsets.end);
-  if (!grammar_markers.empty()) {
-    LogicalRect grammar_bound = ComputeMarkerOverflow(
-        grammar_markers, DocumentMarker::kGrammar, fragment_item,
-        fragment_dom_offsets, text_node, *layout_object, style, scaled_font,
-        container_offset, ink_overflow, inline_context, writing_mode);
-    accumulated_bound.Unite(grammar_bound);
-  }
   return accumulated_bound;
 }
 
@@ -732,9 +711,7 @@ LogicalRect InkOverflow::ComputeMarkerOverflow(
       pseudo_style ? pseudo_style->TextShadow() : nullptr;
   bool has_pseudo_decorations =
       pseudo_style && pseudo_style->HasAppliedTextDecorations();
-  bool is_spelling_or_grammar =
-      type == DocumentMarker::kSpelling || type == DocumentMarker::kGrammar;
-  if (has_pseudo_decorations || is_spelling_or_grammar || text_shadow) {
+  if (has_pseudo_decorations || text_shadow) {
     MarkerRangeMappingContext mapping_context(*text_node, layout_object,
                                               fragment_dom_offsets);
     for (const auto& marker : markers) {
@@ -748,16 +725,6 @@ LogicalRect InkOverflow::ComputeMarkerOverflow(
         decoration_bound = ComputeAppliedDecorationOverflow(
             *pseudo_style, scaled_font, offset_in_container, ink_overflow,
             inline_context);
-      } else if (is_spelling_or_grammar) {
-        const AppliedTextDecoration synthesised{
-            HighlightPainter::LineFor(type),
-            {},
-            HighlightPainter::ColorFor(type),
-            {},
-            {}};
-        decoration_bound = ComputeAppliedDecorationOverflow(
-            style, scaled_font, offset_in_container, ink_overflow,
-            inline_context, &synthesised);
       }
       accumulated_bound.Unite(decoration_bound);
       if (text_shadow) [[unlikely]] {

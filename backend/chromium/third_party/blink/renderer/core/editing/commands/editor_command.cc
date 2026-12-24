@@ -64,7 +64,6 @@
 #include "third_party/blink/renderer/core/editing/selection_modifier.h"
 #include "third_party/blink/renderer/core/editing/selection_template.h"
 #include "third_party/blink/renderer/core/editing/set_selection_options.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
 #include "third_party/blink/renderer/core/editing/visible_position.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -716,14 +715,6 @@ static bool ExecuteForwardDelete(LocalFrame& frame,
       return true;
   }
   NOTREACHED();
-}
-
-static bool ExecuteIgnoreSpelling(LocalFrame& frame,
-                                  Event*,
-                                  EditorCommandSource,
-                                  const String&) {
-  frame.GetSpellChecker().IgnoreSpelling();
-  return true;
 }
 
 static bool ExecuteIndent(LocalFrame& frame,
@@ -1591,9 +1582,6 @@ static const EditorInternalCommand* InternalCommand(
       {EditingCommandType::kHiliteColor, StyleCommands::ExecuteBackColor,
        Supported, EnabledInRichlyEditableText, StateNone, ValueStateOrNull,
        kNotTextInsertion, CanNotExecuteWhenDisabled},
-      {EditingCommandType::kIgnoreSpelling, ExecuteIgnoreSpelling,
-       SupportedFromMenuOrKeyBinding, EnabledInEditableText, StateNone,
-       ValueStateOrNull, kNotTextInsertion, CanNotExecuteWhenDisabled},
       {EditingCommandType::kIndent, ExecuteIndent, Supported,
        EnabledInRichlyEditableText, StateNone, ValueStateOrNull,
        kNotTextInsertion, CanNotExecuteWhenDisabled},
@@ -2046,27 +2034,6 @@ bool Editor::ExecuteCommand(const String& command_name) {
   if (command_name == "DeleteForward") {
     return CreateCommand(AtomicString("ForwardDelete")).Execute();
   }
-  if (command_name == "AdvanceToNextMisspelling") {
-    // TODO(editing-dev): Use of UpdateStyleAndLayout
-    // needs to be audited. see http://crbug.com/590369 for more details.
-    GetFrame().GetDocument()->UpdateStyleAndLayout(
-        DocumentUpdateReason::kEditing);
-
-    // We need to pass false here or else the currently selected word will never
-    // be skipped.
-    GetSpellChecker().AdvanceToNextMisspelling(false);
-    return true;
-  }
-  if (command_name == "ToggleSpellPanel") {
-    // TODO(editing-dev): Use of UpdateStyleAndLayout
-    // needs to be audited.
-    // see http://crbug.com/590369 for more details.
-    GetFrame().GetDocument()->UpdateStyleAndLayout(
-        DocumentUpdateReason::kEditing);
-
-    GetSpellChecker().ShowSpellingGuessPanel();
-    return true;
-  }
   return CreateCommand(command_name).Execute();
 }
 
@@ -2084,16 +2051,6 @@ bool Editor::ExecuteCommand(const String& command_name, const String& value) {
     return GetFrame().GetEventHandler().BubblingScroll(
         mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode,
         ui::ScrollGranularity::kScrollByDocument);
-  }
-
-  if (command_name == "ToggleSpellPanel") {
-    // TODO(editing-dev): Use of UpdateStyleAndLayout
-    // needs to be audited. see http://crbug.com/590369 for more details.
-    GetFrame().GetDocument()->UpdateStyleAndLayout(
-        DocumentUpdateReason::kEditing);
-
-    GetSpellChecker().ShowSpellingGuessPanel();
-    return true;
   }
 
   return CreateCommand(command_name).Execute(value);

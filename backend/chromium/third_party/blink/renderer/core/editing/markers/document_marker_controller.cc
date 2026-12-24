@@ -37,19 +37,11 @@
 #include "third_party/blink/renderer/core/dom/text.h"
 #include "third_party/blink/renderer/core/editing/ephemeral_range.h"
 #include "third_party/blink/renderer/core/editing/iterators/text_iterator.h"
-#include "third_party/blink/renderer/core/editing/markers/active_suggestion_marker.h"
-#include "third_party/blink/renderer/core/editing/markers/active_suggestion_marker_list_impl.h"
 #include "third_party/blink/renderer/core/editing/markers/composition_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/composition_marker_list_impl.h"
 #include "third_party/blink/renderer/core/editing/markers/custom_highlight_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/custom_highlight_marker_list_impl.h"
-#include "third_party/blink/renderer/core/editing/markers/grammar_marker.h"
-#include "third_party/blink/renderer/core/editing/markers/grammar_marker_list_impl.h"
 #include "third_party/blink/renderer/core/editing/markers/sorted_document_marker_list_editor.h"
-#include "third_party/blink/renderer/core/editing/markers/spelling_marker.h"
-#include "third_party/blink/renderer/core/editing/markers/spelling_marker_list_impl.h"
-#include "third_party/blink/renderer/core/editing/markers/suggestion_marker.h"
-#include "third_party/blink/renderer/core/editing/markers/suggestion_marker_list_impl.h"
 #include "third_party/blink/renderer/core/editing/markers/text_fragment_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/text_fragment_marker_list_impl.h"
 #include "third_party/blink/renderer/core/editing/markers/text_match_marker.h"
@@ -71,18 +63,10 @@ namespace {
 DocumentMarker::MarkerTypeIndex MarkerTypeToMarkerIndex(
     DocumentMarker::MarkerType type) {
   switch (type) {
-    case DocumentMarker::kSpelling:
-      return DocumentMarker::kSpellingMarkerIndex;
-    case DocumentMarker::kGrammar:
-      return DocumentMarker::kGrammarMarkerIndex;
     case DocumentMarker::kTextMatch:
       return DocumentMarker::kTextMatchMarkerIndex;
     case DocumentMarker::kComposition:
       return DocumentMarker::kCompositionMarkerIndex;
-    case DocumentMarker::kActiveSuggestion:
-      return DocumentMarker::kActiveSuggestionMarkerIndex;
-    case DocumentMarker::kSuggestion:
-      return DocumentMarker::kSuggestionMarkerIndex;
     case DocumentMarker::kTextFragment:
       return DocumentMarker::kTextFragmentMarkerIndex;
     case DocumentMarker::kCustomHighlight:
@@ -94,16 +78,8 @@ DocumentMarker::MarkerTypeIndex MarkerTypeToMarkerIndex(
 
 DocumentMarkerList* CreateListForType(DocumentMarker::MarkerType type) {
   switch (type) {
-    case DocumentMarker::kActiveSuggestion:
-      return MakeGarbageCollected<ActiveSuggestionMarkerListImpl>();
     case DocumentMarker::kComposition:
       return MakeGarbageCollected<CompositionMarkerListImpl>();
-    case DocumentMarker::kSpelling:
-      return MakeGarbageCollected<SpellingMarkerListImpl>();
-    case DocumentMarker::kGrammar:
-      return MakeGarbageCollected<GrammarMarkerListImpl>();
-    case DocumentMarker::kSuggestion:
-      return MakeGarbageCollected<SuggestionMarkerListImpl>();
     case DocumentMarker::kTextMatch:
       return MakeGarbageCollected<TextMatchMarkerListImpl>();
     case DocumentMarker::kTextFragment:
@@ -197,28 +173,6 @@ bool DocumentMarkerController::HasAnyMarkersForText(const Text& text) const {
 DocumentMarkerController::DocumentMarkerController(Document& document)
     : document_(&document) {}
 
-void DocumentMarkerController::AddSpellingMarker(
-    const EphemeralRange& range,
-    const String& description,
-    bool should_hide_suggestion_menu) {
-  AddMarkerInternal(range, [&description, &should_hide_suggestion_menu](
-                               int start_offset, int end_offset) {
-    return MakeGarbageCollected<SpellingMarker>(
-        start_offset, end_offset, description, should_hide_suggestion_menu);
-  });
-}
-
-void DocumentMarkerController::AddGrammarMarker(
-    const EphemeralRange& range,
-    const String& description,
-    bool should_hide_suggestion_menu) {
-  AddMarkerInternal(range, [&description, &should_hide_suggestion_menu](
-                               int start_offset, int end_offset) {
-    return MakeGarbageCollected<GrammarMarker>(
-        start_offset, end_offset, description, should_hide_suggestion_menu);
-  });
-}
-
 void DocumentMarkerController::AddTextMatchMarker(
     const EphemeralRange& range,
     TextMatchMarker::MatchStatus match_status) {
@@ -252,33 +206,6 @@ void DocumentMarkerController::AddCompositionMarker(
                           start_offset, end_offset, underline_color, thickness,
                           underline_style, text_color, background_color);
                     });
-}
-
-void DocumentMarkerController::AddActiveSuggestionMarker(
-    const EphemeralRange& range,
-    Color underline_color,
-    ui::mojom::ImeTextSpanThickness thickness,
-    ui::mojom::ImeTextSpanUnderlineStyle underline_style,
-    Color text_color,
-    Color background_color) {
-  DCHECK(!document_->NeedsLayoutTreeUpdate());
-  AddMarkerInternal(range,
-                    [underline_color, thickness, underline_style, text_color,
-                     background_color](int start_offset, int end_offset) {
-                      return MakeGarbageCollected<ActiveSuggestionMarker>(
-                          start_offset, end_offset, underline_color, thickness,
-                          underline_style, text_color, background_color);
-                    });
-}
-
-void DocumentMarkerController::AddSuggestionMarker(
-    const EphemeralRange& range,
-    const SuggestionMarkerProperties& properties) {
-  DCHECK(!document_->NeedsLayoutTreeUpdate());
-  AddMarkerInternal(range, [&properties](int start_offset, int end_offset) {
-    return MakeGarbageCollected<SuggestionMarker>(start_offset, end_offset,
-                                                  properties);
-  });
 }
 
 void DocumentMarkerController::AddTextFragmentMarker(
@@ -882,89 +809,8 @@ void DocumentMarkerController::MergeOverlappingMarkers(
 
 DocumentMarkerVector DocumentMarkerController::ComputeMarkersToPaint(
     const Text& text) const {
-  DocumentMarker::MarkerTypes excluded_highlight_pseudos =
-      DocumentMarker::MarkerTypes::HighlightPseudos();
-  DocumentMarkerVector markers_to_paint{};
-
-  // We don't render composition or spelling markers that overlap suggestion
-  // markers.
-  // Note: DocumentMarkerController::MarkersFor() returns markers sorted by
-  // start offset.
-  const DocumentMarkerVector& suggestion_markers =
-      MarkersFor(text, DocumentMarker::MarkerTypes::Suggestion());
-  if (suggestion_markers.empty()) {
-    // If there are no suggestion markers, we can return early as a minor
-    // performance optimization.
-    markers_to_paint.append_range(MarkersFor(
-        text, DocumentMarker::MarkerTypes::AllBut(
-                  DocumentMarker::MarkerTypes(DocumentMarker::kSuggestion |
-                                              DocumentMarker::kCustomHighlight))
-                  .Subtract(excluded_highlight_pseudos)));
-    return markers_to_paint;
-  }
-
-  const DocumentMarkerVector& markers_overridden_by_suggestion_markers =
-      MarkersFor(text,
-                 DocumentMarker::MarkerTypes(DocumentMarker::kComposition |
-                                             DocumentMarker::kSpelling)
-                     .Subtract(excluded_highlight_pseudos));
-
-  Vector<unsigned> suggestion_starts;
-  Vector<unsigned> suggestion_ends;
-  for (const DocumentMarker* suggestion_marker : suggestion_markers) {
-    suggestion_starts.push_back(suggestion_marker->StartOffset());
-    suggestion_ends.push_back(suggestion_marker->EndOffset());
-  }
-
-  // StartOffsets are already sorted.
-  std::sort(suggestion_ends.begin(), suggestion_ends.end());
-
-  unsigned suggestion_starts_index = 0;
-  unsigned suggestion_ends_index = 0;
-  unsigned number_suggestions_currently_inside = 0;
-
-  for (DocumentMarker* marker : markers_overridden_by_suggestion_markers) {
-    while (suggestion_starts_index < suggestion_starts.size() &&
-           suggestion_starts[suggestion_starts_index] <=
-               marker->StartOffset()) {
-      ++suggestion_starts_index;
-      ++number_suggestions_currently_inside;
-    }
-    while (suggestion_ends_index < suggestion_ends.size() &&
-           suggestion_ends[suggestion_ends_index] <= marker->StartOffset()) {
-      ++suggestion_ends_index;
-      --number_suggestions_currently_inside;
-    }
-
-    // At this point, number_suggestions_currently_inside should be equal to the
-    // number of suggestion markers overlapping the point marker->StartOffset()
-    // (marker endpoints don't count as overlapping).
-
-    // Marker is overlapped by a suggestion marker, do not paint.
-    if (number_suggestions_currently_inside) {
-      continue;
-    }
-
-    // Verify that no suggestion marker starts before the current marker ends.
-    if (suggestion_starts_index < suggestion_starts.size() &&
-        suggestion_starts[suggestion_starts_index] < marker->EndOffset()) {
-      continue;
-    }
-
-    markers_to_paint.push_back(marker);
-  }
-
-  markers_to_paint.append_range(suggestion_markers);
-
-  markers_to_paint.append_range(MarkersFor(
-      text,
-      DocumentMarker::MarkerTypes::AllBut(
-          DocumentMarker::MarkerTypes(
-              DocumentMarker::kComposition | DocumentMarker::kSpelling |
-              DocumentMarker::kSuggestion | DocumentMarker::kCustomHighlight))
-          .Subtract(excluded_highlight_pseudos)));
-
-  return markers_to_paint;
+  return MarkersFor(text, DocumentMarker::MarkerTypes::AllBut(
+                              DocumentMarker::MarkerTypes::HighlightPseudos()));
 }
 
 bool DocumentMarkerController::PossiblyHasTextMatchMarkers() const {
@@ -1067,131 +913,6 @@ void DocumentMarkerController::RemoveMarkersForNode(
       RemoveMarkersFromList(iterator, type);
     }
   }
-}
-
-void DocumentMarkerController::RemoveSpellingMarkersUnderWords(
-    const Vector<String>& words) {
-  for (DocumentMarker::MarkerType type :
-       DocumentMarker::MarkerTypes::Misspelling()) {
-    MarkerMap* marker_map = markers_[MarkerTypeToMarkerIndex(type)];
-    if (!marker_map) {
-      continue;
-    }
-    HeapHashSet<WeakMember<Text>> nodes_to_remove;
-    for (auto& node_markers : *marker_map) {
-      const Text& text = *node_markers.key;
-      DocumentMarkerList* const list = node_markers.value;
-      if (To<SpellCheckMarkerListImpl>(list)->RemoveMarkersUnderWords(
-              text.data(), words)) {
-        InvalidateVisualOverflowForNode(text, type);
-        InvalidatePaintForNode(text);
-        if (list->IsEmpty()) {
-          nodes_to_remove.insert(node_markers.key);
-        }
-      }
-    }
-    if (nodes_to_remove.size()) {
-      for (auto node : nodes_to_remove) {
-        marker_map->erase(node);
-      }
-      nodes_to_remove.clear();
-      DidRemoveNodeFromMap(type);
-    }
-  }
-}
-
-void DocumentMarkerController::RemoveSuggestionMarkerInRangeOnFinish(
-    const EphemeralRangeInFlatTree& range) {
-  // MarkersIntersectingRange() might be expensive. In practice, we hope we will
-  // only check one node for composing range.
-  const HeapVector<std::pair<Member<const Text>, Member<DocumentMarker>>>&
-      node_marker_pairs = MarkersIntersectingRange(
-          range, DocumentMarker::MarkerTypes::Suggestion());
-  MarkerMap* marker_map =
-      markers_[MarkerTypeToMarkerIndex(DocumentMarker::kSuggestion)];
-  for (const auto& node_marker_pair : node_marker_pairs) {
-    auto* suggestion_marker =
-        To<SuggestionMarker>(node_marker_pair.second.Get());
-    if (suggestion_marker->NeedsRemovalOnFinishComposing()) {
-      const Text& text = *node_marker_pair.first;
-      DocumentMarkerList* const list = FindMarkers(marker_map, &text);
-      // RemoveMarkerByTag() might be expensive. In practice, we have at most
-      // one suggestion marker needs to be removed.
-      To<SuggestionMarkerListImpl>(list)->RemoveMarkerByTag(
-          suggestion_marker->Tag());
-      InvalidatePaintForNode(text);
-      if (list->IsEmpty()) {
-        marker_map->erase(&text);
-        DidRemoveNodeFromMap(DocumentMarker::kSuggestion);
-      }
-    }
-  }
-}
-
-void DocumentMarkerController::RemoveSuggestionMarkerByType(
-    const EphemeralRangeInFlatTree& range,
-    const SuggestionMarker::SuggestionType& type) {
-  // MarkersIntersectingRange() might be expensive. In practice, we hope we will
-  // only check one node for the range.
-  const HeapVector<std::pair<Member<const Text>, Member<DocumentMarker>>>&
-      node_marker_pairs = MarkersIntersectingRange(
-          range, DocumentMarker::MarkerTypes::Suggestion());
-  MarkerMap* marker_map =
-      markers_[MarkerTypeToMarkerIndex(DocumentMarker::kSuggestion)];
-  for (const auto& node_marker_pair : node_marker_pairs) {
-    const Text& text = *node_marker_pair.first;
-    DocumentMarkerList* const list = FindMarkers(marker_map, &text);
-    // RemoveMarkerByType() might be expensive. In practice, we have at most
-    // one suggestion marker needs to be removed.
-    To<SuggestionMarkerListImpl>(list)->RemoveMarkerByType(type);
-    InvalidatePaintForNode(text);
-    if (list->IsEmpty()) {
-      marker_map->erase(node_marker_pair.first);
-      DidRemoveNodeFromMap(DocumentMarker::kSuggestion);
-    }
-  }
-}
-
-void DocumentMarkerController::RemoveSuggestionMarkerByType(
-    const SuggestionMarker::SuggestionType& type) {
-  if (!PossiblyHasMarkers(DocumentMarker::kSuggestion)) {
-    return;
-  }
-  MarkerMap* marker_map =
-      markers_[MarkerTypeToMarkerIndex(DocumentMarker::kSuggestion)];
-  DCHECK(marker_map);
-  for (const auto& node_markers : *marker_map) {
-    DocumentMarkerList* const list = node_markers.value;
-    if (To<SuggestionMarkerListImpl>(list)->RemoveMarkerByType(type)) {
-      InvalidatePaintForNode(*node_markers.key);
-      if (list->IsEmpty()) {
-        marker_map->erase(node_markers.key);
-        DidRemoveNodeFromMap(DocumentMarker::kSuggestion);
-      }
-      return;
-    }
-  }
-}
-
-void DocumentMarkerController::RemoveSuggestionMarkerByTag(const Text& text,
-                                                           int32_t marker_tag) {
-  if (!PossiblyHasMarkers(DocumentMarker::kSuggestion)) {
-    return;
-  }
-  MarkerMap* marker_map =
-      markers_[MarkerTypeToMarkerIndex(DocumentMarker::kSuggestion)];
-  DCHECK(marker_map);
-
-  DocumentMarkerList* markers = marker_map->at(&text);
-  auto* const list = To<SuggestionMarkerListImpl>(markers);
-  if (!list->RemoveMarkerByTag(marker_tag)) {
-    return;
-  }
-  if (list->IsEmpty()) {
-    marker_map->erase(&text);
-    DidRemoveNodeFromMap(DocumentMarker::kSuggestion);
-  }
-  InvalidatePaintForNode(text);
 }
 
 void DocumentMarkerController::RemoveMarkersOfTypes(

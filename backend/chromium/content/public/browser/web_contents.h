@@ -983,9 +983,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Replaces the currently selected word or a word around the cursor.
   virtual void Replace(const std::u16string& word) = 0;
 
-  // Replaces the misspelling in the current selection.
-  virtual void ReplaceMisspelling(const std::u16string& word) = 0;
-
   // Let the renderer know that the menu has been closed.
   virtual void NotifyContextMenuClosed(
       const GURL& link_followed,

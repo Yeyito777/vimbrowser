@@ -858,12 +858,6 @@
       status: "stable",
     },
     {
-      // If focus is not at canonical position then spellcheck should be deactivated.
-      // crbug.com/396485529
-      name: "CheckForCanonicalPositionInIdleSpellCheck",
-      status: "stable",
-    },
-    {
       name: "CheckVisibilityExtraProperties",
       status: "stable",
     },
@@ -2398,10 +2392,6 @@
       status: "stable",
     },
     {
-      name: "FindFirstMisspellingEndWhenNonEditable",
-      status: "stable",
-    },
-    {
       name: "FirstLineOnListItem",
       status: "stable",
     },
@@ -3001,14 +2991,6 @@
       // https://crbug.com/469111735
       name: "LazyLoadVideoAndAudio",
       status: "experimental",
-    },
-    {
-      // Allow triggering the word suggestion from left click.
-      // From crbug.com/433209485
-      name: "LeftClickToHandleSuggestion",
-      status: {
-        "Android": "stable"
-      }
     },
     {
       // Makes light dismiss for popovers and dialogs use the click event

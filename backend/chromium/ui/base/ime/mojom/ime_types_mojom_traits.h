@@ -42,7 +42,6 @@ struct COMPONENT_EXPORT(IME_SHARED_MOJOM_TRAITS)
 template <>
 struct COMPONENT_EXPORT(IME_SHARED_MOJOM_TRAITS)
     StructTraits<ui::mojom::ImeTextSpanDataView, ui::ImeTextSpan> {
-  static ui::ImeTextSpan::Type type(const ui::ImeTextSpan& c) { return c.type; }
   static size_t start_offset(const ui::ImeTextSpan& c) {
     return c.start_offset;
   }
@@ -61,32 +60,8 @@ struct COMPONENT_EXPORT(IME_SHARED_MOJOM_TRAITS)
   static uint32_t background_color(const ui::ImeTextSpan& c) {
     return c.background_color;
   }
-  static uint32_t suggestion_highlight_color(const ui::ImeTextSpan& c) {
-    return c.suggestion_highlight_color;
-  }
-  static bool remove_on_finish_composing(const ui::ImeTextSpan& c) {
-    return c.remove_on_finish_composing;
-  }
-  static bool interim_char_selection(const ui::ImeTextSpan& c) {
-    return c.interim_char_selection;
-  }
-  static std::vector<std::string> suggestions(const ui::ImeTextSpan& c) {
-    return c.suggestions;
-  }
-  static bool should_hide_suggestion_menu(const ui::ImeTextSpan& c) {
-    return c.should_hide_suggestion_menu;
-  }
 
   static bool Read(ui::mojom::ImeTextSpanDataView data, ui::ImeTextSpan* out);
-};
-
-template <>
-struct COMPONENT_EXPORT(IME_SHARED_MOJOM_TRAITS)
-    EnumTraits<ui::mojom::ImeTextSpanType, ui::ImeTextSpan::Type> {
-  static ui::mojom::ImeTextSpanType ToMojom(
-      ui::ImeTextSpan::Type ime_text_span_type);
-  static bool FromMojom(ui::mojom::ImeTextSpanType input,
-                        ui::ImeTextSpan::Type* out);
 };
 
 template <>

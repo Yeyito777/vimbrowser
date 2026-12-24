@@ -3887,50 +3887,6 @@ WebFrameWidgetImpl::GetLastCursorAnchorInfoForTesting() {
 void WebFrameWidgetImpl::UpdateCursorAnchorInfo(bool update_requested) {
 }
 
-void WebFrameWidgetImpl::AddImeTextSpansToExistingText(
-    uint32_t start,
-    uint32_t end,
-    const Vector<ui::ImeTextSpan>& ime_text_spans) {
-  WebLocalFrame* focused_frame = FocusedWebLocalFrameInWidget();
-  if (!focused_frame) {
-    return;
-  }
-  focused_frame->AddImeTextSpansToExistingText(base::ToVector(ime_text_spans),
-                                               start, end);
-}
-
-Vector<ui::mojom::blink::ImeTextSpanInfoPtr>
-WebFrameWidgetImpl::GetImeTextSpansInfo(
-    const std::vector<ui::ImeTextSpan>& ime_text_spans) {
-  auto* focused_frame = FocusedWebLocalFrameInWidget();
-  if (!focused_frame)
-    return Vector<ui::mojom::blink::ImeTextSpanInfoPtr>();
-
-  Vector<ui::mojom::blink::ImeTextSpanInfoPtr> ime_text_spans_info;
-
-  for (const auto& ime_text_span : ime_text_spans) {
-    gfx::Rect rect;
-    auto length = base::checked_cast<wtf_size_t>(ime_text_span.end_offset -
-                                                 ime_text_span.start_offset);
-    focused_frame->FirstRectForCharacterRange(
-        base::checked_cast<wtf_size_t>(ime_text_span.start_offset), length,
-        rect);
-
-    ime_text_spans_info.push_back(ui::mojom::blink::ImeTextSpanInfo::New(
-        ime_text_span, widget_base_->BlinkSpaceToEnclosedDIPs(rect)));
-  }
-  return ime_text_spans_info;
-}
-
-void WebFrameWidgetImpl::ClearImeTextSpansByType(uint32_t start,
-                                                 uint32_t end,
-                                                 ui::ImeTextSpan::Type type) {
-  WebLocalFrame* focused_frame = FocusedWebLocalFrameInWidget();
-  if (!focused_frame)
-    return;
-  focused_frame->ClearImeTextSpansByType(type, start, end);
-}
-
 void WebFrameWidgetImpl::SetCompositionFromExistingText(
     int32_t start,
     int32_t end,
@@ -4149,15 +4105,6 @@ void WebFrameWidgetImpl::Replace(const String& word) {
   // need to explicitly notify about the selection change.
   focused_frame->Client()->SyncSelectionIfRequired(
       blink::SyncCondition::kNotForced);
-}
-
-void WebFrameWidgetImpl::ReplaceMisspelling(const String& word) {
-  WebLocalFrame* focused_frame = FocusedWebLocalFrameInWidget();
-  if (!focused_frame)
-    return;
-  if (!focused_frame->HasSelection())
-    return;
-  focused_frame->ReplaceMisspelledRange(word);
 }
 
 void WebFrameWidgetImpl::SelectRange(const gfx::Point& base_in_dips,

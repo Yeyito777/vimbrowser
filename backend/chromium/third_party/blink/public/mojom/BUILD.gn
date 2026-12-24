@@ -97,7 +97,6 @@ mojom("mojom_platform") {
     "input/input_event.mojom",
     "input/input_event_result.mojom",
     "input/input_handler.mojom",
-    "input/input_host.mojom",
     "input/pointer_lock_context.mojom",
     "input/pointer_lock_result.mojom",
     "input/scroll_direction.mojom",
