@@ -46,10 +46,6 @@ class CONTENT_EXPORT SiteIsolationPolicy {
   // Returns true if isolated origins feature is enabled.
   static bool AreIsolatedOriginsEnabled();
 
-  // Returns true if strict origin isolation is enabled. Controls whether site
-  // isolation uses origins instead of scheme and eTLD+1.
-  static bool IsStrictOriginIsolationEnabled();
-
   // Returns true if error page isolation is enabled.
   static bool IsErrorPageIsolationEnabled(bool in_main_frame);
 
@@ -68,9 +64,6 @@ class CONTENT_EXPORT SiteIsolationPolicy {
   // origin isolation on low-memory Android devices.
   static bool IsProcessIsolationForOriginAgentClusterEnabled();
 
-  // Returns true if the OriginAgentCluster header will be respected.
-  static bool IsOriginAgentClusterEnabled();
-
   // Returns true if the feature OriginKeyedProcessesByDefault is enabled, and
   // StrictSiteIsolation is also enabled (the latter will default to false on
   // Android).
@@ -84,10 +77,6 @@ class CONTENT_EXPORT SiteIsolationPolicy {
   // enterprise policy forbidding it.
   static bool AreOriginAgentClustersEnabledByDefault(
       BrowserContext* browser_context);
-
-  // Returns true if Cross-Origin-Opener-Policy headers may be used as
-  // heuristics for turning on site isolation.
-  static bool IsSiteIsolationForCOOPEnabled();
 
   // Return true if sites that were isolated due to COOP headers should be
   // persisted across restarts.
@@ -114,10 +103,6 @@ class CONTENT_EXPORT SiteIsolationPolicy {
   // Forces AreOriginKeyedProcessesEnabledByDefault() to not let command line or
   // enterprise overrides bypass the memory checks.
   static void IgnoreOriginKeyedProcessOverridesForTesting();
-
-  // Returns true when process-isolation of fenced frames from their embedders
-  // is enabled.
-  static bool IsProcessIsolationForFencedFramesEnabled();
 
   // Returns true if site isolation is enabled and is at least as strict as
   // site-per-process.

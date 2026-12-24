@@ -36,21 +36,10 @@ class StoredPage : public SiteInstanceGroup::Observer {
   using RenderViewHostImplSafeRefSet =
       std::set<base::SafeRef<RenderViewHostImpl>>;
 
-  // A delegate class for various state change callbacks.
-  class Delegate {
-   public:
-    // Callback to indicate when we've removed watching a RenderViewHostImpl.
-    // This can happen when a RenderFrameProxyHost is no longer needed
-    // and terminates.
-    virtual void RenderViewHostNoLongerStored(RenderViewHostImpl* rvh) = 0;
-  };
-
   StoredPage(std::unique_ptr<RenderFrameHostImpl> rfh,
              RenderFrameProxyHostMap proxy_hosts,
              RenderViewHostImplSafeRefSet render_view_hosts);
   ~StoredPage() override;
-
-  void SetDelegate(Delegate* delegate);
 
   // SiteInstanceGroup::Observer overrides:
   void ActiveFrameCountIsZero(SiteInstanceGroup* site_instance_group) override;
@@ -118,8 +107,6 @@ class StoredPage : public SiteInstanceGroup::Observer {
   // Additional parameters to send with SetPageLifecycleState calls when
   // we're restoring a page from the back-forward cache.
   blink::mojom::PageRestoreParamsPtr page_restore_params_;
-
-  raw_ptr<Delegate> delegate_ = nullptr;
 
   // View transition state to use when the page is activated, either via BFCache
   // activation or prerender activation.

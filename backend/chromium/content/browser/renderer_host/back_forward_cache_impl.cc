@@ -65,22 +65,6 @@
 
 namespace content {
 
-class RenderProcessHostInternalObserver;
-
-// Allows overriding the sizes of back/forward cache.
-// Sizes set via this feature's parameters take precedence over others.
-// Enables BackForwardCache size for
-//  - desktop: https://crbug.com/1291435.
-//  - android: https://crbug.com/1395281.
-BASE_FEATURE(kBackForwardCacheSize, base::FEATURE_ENABLED_BY_DEFAULT);
-// Sets BackForwardCache cache_size=6.
-const base::FeatureParam<int> kBackForwardCacheSizeCacheSize{
-    &kBackForwardCacheSize, "cache_size", 6};
-// Disables EnforceCacheSizeLimitInternal() with foreground_cache_size=0, as
-// the BFCachePolicy manager takes care of pruning for foreground tabs as well.
-const base::FeatureParam<int> kBackForwardCacheSizeForegroundCacheSize{
-    &kBackForwardCacheSize, "foreground_cache_size", 0};
-
 namespace {
 
 using blink::scheduler::WebSchedulerTrackedFeature;
@@ -111,44 +95,7 @@ const base::FeatureParam<ChildProcessImportance>::Option
         {ChildProcessImportance::PERCEPTIBLE, "PERCEPTIBLE"},
         {ChildProcessImportance::NORMAL, "NORMAL"}};
 
-// Defines the binding strength for a processes holding cached pages. The value
-// is read from an experiment parameter value. Ideally this would be lower than
-// the one for processes holding the foreground page and similar to that of
-// background tabs so that the OS will hopefully kill the foreground tab last.
-// The default importance is set to MODERATE.
-const base::FeatureParam<ChildProcessImportance> kChildProcessImportanceParam{
-    &features::kBackForwardCache, "process_binding_strength",
-    ChildProcessImportance::MODERATE, &child_process_importance_options};
 #endif
-
-WebSchedulerTrackedFeatures SupportedFeaturesImpl() {
-  WebSchedulerTrackedFeatures features;
-  if (!IsBackForwardCacheEnabled()) {
-    return features;
-  }
-
-  static constexpr base::FeatureParam<std::string> supported_features(
-      &features::kBackForwardCache, "supported_features", "");
-  std::vector<std::string> tokens =
-      base::SplitString(supported_features.Get(), ",", base::TRIM_WHITESPACE,
-                        base::SPLIT_WANT_NONEMPTY);
-  for (const std::string& token : tokens) {
-    auto feature = blink::scheduler::StringToFeature(token);
-    if (feature.has_value()) {
-      features.Put(feature.value());
-    } else if (!blink::scheduler::IsRemovedFeature(token)) {
-      // |feature| might not have its value when the user is in an experimental
-      // group with the feature, and the feature is already removed.
-      DLOG(WARNING) << "Invalid feature string: " << token;
-    }
-  }
-  return features;
-}
-
-WebSchedulerTrackedFeatures SupportedFeatures() {
-  static WebSchedulerTrackedFeatures features = SupportedFeaturesImpl();
-  return features;
-}
 
 bool IgnoresOutstandingNetworkRequestForTesting() {
   if (!IsBackForwardCacheEnabled()) {
@@ -262,11 +209,6 @@ std::string GetAllowedURLList() {
   // Avoid activating BackForwardCache trial for checking the parameters
   // associated with it.
   if (!IsBackForwardCacheEnabled()) {
-    if (base::FeatureList::IsEnabled(
-            kRecordBackForwardCacheMetricsWithoutEnabling)) {
-      return base::GetFieldTrialParamValueByFeature(
-          kRecordBackForwardCacheMetricsWithoutEnabling, "allowed_websites");
-    }
     return "";
   }
 
@@ -348,18 +290,6 @@ void RequestRecordTimeToVisible(RenderFrameHostImpl* rfh,
   }
 }
 
-// Returns true if any of the processes associated with the RenderViewHosts in
-// this Entry are foregrounded.
-bool HasForegroundedProcess(BackForwardCacheImpl::Entry& entry) {
-  for (const auto& rvh : entry.render_view_hosts()) {
-    if (rvh->GetProcess()->GetPriority() !=
-        base::Process::Priority::kBestEffort) {
-      return true;
-    }
-  }
-  return false;
-}
-
 // Returns true if all of the RenderViewHosts in this Entry have received the
 // acknowledgement from renderer.
 bool AllRenderViewHostsReceivedAckFromRenderer(
@@ -372,104 +302,8 @@ bool AllRenderViewHostsReceivedAckFromRenderer(
   return true;
 }
 
-// Behavior on pages with cache-control:no-store specified by flags.
-enum class CacheControlNoStoreExperimentLevel {
-  // No experiments for cache-control:no-store are running.
-  kDoNotStore = 1,
-  // Only the metrics gathering experiment is on.
-  kStoreAndEvictUponRestore = 2,
-  // Restore the entry only when cookies have not changed while in cache.
-  kStoreAndRestoreUnlessCookieChange = 3,
-  // Restore the entry only when HTTP Only cookies have not changed while in
-  // cache.
-  kStoreAndRestoreUnlessHTTPOnlyCookieChange = 4,
-};
-
-const char kCacheControlNoStoreExperimentLevelName[] = "level";
-
-static constexpr base::FeatureParam<CacheControlNoStoreExperimentLevel>::Option
-    cache_control_levels[] = {
-        {CacheControlNoStoreExperimentLevel::kStoreAndEvictUponRestore,
-         "store-and-evict"},
-        {CacheControlNoStoreExperimentLevel::kStoreAndRestoreUnlessCookieChange,
-         "restore-unless-cookie-change"},
-        {CacheControlNoStoreExperimentLevel::
-             kStoreAndRestoreUnlessHTTPOnlyCookieChange,
-         "restore-unless-http-only-cookie-change"},
-};
-const base::FeatureParam<CacheControlNoStoreExperimentLevel>
-    cache_control_level{
-        &features::kCacheControlNoStoreEnterBackForwardCache,
-        kCacheControlNoStoreExperimentLevelName,
-        CacheControlNoStoreExperimentLevel::kStoreAndRestoreUnlessCookieChange,
-        &cache_control_levels};
-
-CacheControlNoStoreExperimentLevel GetCacheControlNoStoreLevel() {
-  if (!IsBackForwardCacheEnabled() ||
-      !base::FeatureList::IsEnabled(
-          features::kCacheControlNoStoreEnterBackForwardCache)) {
-    return CacheControlNoStoreExperimentLevel::kDoNotStore;
-  }
-  return cache_control_level.Get();
-}
-
-const char kCacheControlNoStoreTimeToLiveName[] = "ttl";
-
-// This param controls the TTL for pages with "Cache-Control: no-store".
-const base::FeatureParam<base::TimeDelta> cache_control_no_store_ttl{
-    &features::kCacheControlNoStoreEnterBackForwardCache,
-    kCacheControlNoStoreTimeToLiveName, base::Minutes(3)};
-
-base::TimeDelta GetCacheControlNoStoreTTL() {
-  return cache_control_no_store_ttl.Get();
-}
-
-// Describes the behavior of BackForwardCacheImpl when handling the prioritized
-// entry. The prioritized entry is the BFCache entry that will be kept alive
-// even if it is out of the cache limit.
-enum class BackForwardCachePrioritizedEntryExperimentLevel {
-  // No special prioritization logic.
-  kDoNotPrioritize = 0,
-  // Allow one extra prioritized entry to avoid eviction.
-  // If the cache limit enforced is 0 (e.g. due to critical memory pressure),
-  // the prioritized entry will be evicted as well.
-  kPrioritizeUnlessShouldClearAll = 1,
-  // Allow one extra prioritized entry to avoid eviction.
-  // If the cache limit enforced is 0 (e.g. due to critical memory pressure),
-  // and there is no other entry to evict, the prioritized entry will be evicted
-  // as well.
-  kPrioritizeUnlessShouldClearAllAndNoEviction = 2,
-};
-
-const char kBackForwardCachePrioritizedEntryExperimentLevelName[] = "level";
-
-static constexpr base::FeatureParam<
-    BackForwardCachePrioritizedEntryExperimentLevel>::Option
-    prioritized_entry_levels[] = {
-        {BackForwardCachePrioritizedEntryExperimentLevel::kDoNotPrioritize,
-         "do-not-prioritize"},
-        {BackForwardCachePrioritizedEntryExperimentLevel::
-             kPrioritizeUnlessShouldClearAll,
-         "prioritize-unless-should-clear-all"},
-        {BackForwardCachePrioritizedEntryExperimentLevel::
-             kPrioritizeUnlessShouldClearAllAndNoEviction,
-         "prioritize-unless-should-clear-all-and-no-eviction"},
-};
-const base::FeatureParam<BackForwardCachePrioritizedEntryExperimentLevel>
-    prioritized_entry_level{
-        &kBackForwardCachePrioritizedEntry,
-        kBackForwardCachePrioritizedEntryExperimentLevelName,
-        BackForwardCachePrioritizedEntryExperimentLevel::kDoNotPrioritize,
-        &prioritized_entry_levels};
-
-BackForwardCachePrioritizedEntryExperimentLevel
-GetBackForwardCachePrioritizedEntryExperimentLevel() {
-  if (!IsBackForwardCacheEnabled() ||
-      !base::FeatureList::IsEnabled(kBackForwardCachePrioritizedEntry)) {
-    return BackForwardCachePrioritizedEntryExperimentLevel::kDoNotPrioritize;
-  }
-  return prioritized_entry_level.Get();
-}
+// The time to live of pages with "Cache-Control: no-store".
+constexpr base::TimeDelta kCacheControlNoStoreTTL = base::Minutes(3);
 
 bool IsSameOriginForTreeResult(RenderFrameHostImpl* rfh,
                                const url::Origin& main_document_origin) {
@@ -513,50 +347,6 @@ void MarkNoWithMultipleFeatures(BackForwardCacheCanStoreDocumentResult* result,
   DCHECK(features == features_added);
 }
 
-// Feature that controls if the BFCache reacts to memory pressure.
-BASE_FEATURE(kBFCachePerformanceManagerPolicy,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// The foregrounded tab's cache limit on moderate memory pressure. The negative
-// value means no limit.
-int ForegroundCacheSizeOnModeratePressure() {
-  static constexpr base::FeatureParam<int>
-      foreground_cache_size_on_moderate_pressure{
-          &kBFCachePerformanceManagerPolicy,
-          "foreground_cache_size_on_moderate_pressure", 3};
-  return foreground_cache_size_on_moderate_pressure.Get();
-}
-
-// The backgrounded tab's cache limit on moderate memory pressure. The negative
-// value means no limit.
-int BackgroundCacheSizeOnModeratePressure() {
-  static constexpr base::FeatureParam<int>
-      background_cache_size_on_moderate_pressure{
-          &kBFCachePerformanceManagerPolicy,
-          "background_cache_size_on_moderate_pressure", 1};
-  return background_cache_size_on_moderate_pressure.Get();
-}
-
-// The foregrounded tab's cache limit on critical memory pressure. The negative
-// value means no limit.
-int ForegroundCacheSizeOnCriticalPressure() {
-  static constexpr base::FeatureParam<int>
-      foreground_cache_size_on_critical_pressure{
-          &kBFCachePerformanceManagerPolicy,
-          "foreground_cache_size_on_critical_pressure", 0};
-  return foreground_cache_size_on_critical_pressure.Get();
-}
-
-// The backgrounded tab's cache limit on critical memory pressure. The negative
-// value means no limit.
-int BackgroundCacheSizeOnCriticalPressure() {
-  static constexpr base::FeatureParam<int>
-      background_cache_size_on_critical_pressure{
-          &kBFCachePerformanceManagerPolicy,
-          "background_cache_size_on_critical_pressure", 0};
-  return background_cache_size_on_critical_pressure.Get();
-}
-
 }  // namespace
 
 // static
@@ -570,7 +360,6 @@ BlockListedFeatures BackForwardCacheImpl::GetAllowedFeatures(
   if (IgnoresOutstandingNetworkRequestForTesting()) {
     result.PutAll(GetNetworkWebSchedulerTrackedFeatures());
   }
-  result.PutAll(SupportedFeatures());
   if (requested_features == RequestedFeatures::kOnlySticky) {
     // Add non-sticky disallowed features.
     WebSchedulerTrackedFeatures non_sticky =
@@ -581,9 +370,6 @@ BlockListedFeatures BackForwardCacheImpl::GetAllowedFeatures(
                                    blink::scheduler::StickyFeatures()));
     }
     result.PutAll(non_sticky);
-  }
-  if (IsUnloadAllowed()) {
-    result.Put(WebSchedulerTrackedFeature::kUnloadHandler);
   }
   // When not under "Cache-Control: no-store" context, the features listed in
   // `GetDisallowedForCacheControlNoStoreFeatures()` should be considered as
@@ -603,13 +389,9 @@ BlockListedFeatures BackForwardCacheImpl::GetDisallowedFeatures(
   if (!IgnoresOutstandingNetworkRequestForTesting()) {
     result.PutAll(GetNetworkWebSchedulerTrackedFeatures());
   }
-  result.RemoveAll(SupportedFeatures());
   if (requested_features == RequestedFeatures::kOnlySticky) {
     // Remove all non-sticky features from |result|.
     result = Intersection(result, blink::scheduler::StickyFeatures());
-  }
-  if (IsUnloadAllowed()) {
-    result.Remove(WebSchedulerTrackedFeature::kUnloadHandler);
   }
   // When under "Cache-Control: no-store" context, the features listed in
   // `GetDisallowedForCacheControlNoStoreFeatures()` should be considered as
@@ -658,11 +440,6 @@ void BackForwardCacheImpl::Entry::WriteIntoTrace(
   dict.Add("render_frame_host", render_frame_host());
 }
 
-void BackForwardCacheImpl::RenderProcessPriorityChanged(
-    RenderProcessHostImpl* host) {
-  EnforceCacheSizeLimit();
-}
-
 BackForwardCacheTestDelegate::BackForwardCacheTestDelegate() {
   DCHECK(!g_bfcache_disabled_test_observer);
   g_bfcache_disabled_test_observer = this;
@@ -684,13 +461,10 @@ BackForwardCacheImpl::BackForwardCacheImpl(BrowserContext* browser_context)
           ->browser()
           ->ShouldAllowBackForwardCacheForCacheControlNoStorePage(
               browser_context) &&
-      GetCacheControlNoStoreLevel() >
-          CacheControlNoStoreExperimentLevel::kDoNotStore;
+      IsBackForwardCacheEnabled();
 
-  if (base::FeatureList::IsEnabled(kBFCachePerformanceManagerPolicy)) {
-    memory_pressure_listener_registration_.emplace(
-        base::MemoryPressureListenerTag::kBackForwardCacheImpl, this);
-  }
+  memory_pressure_listener_registration_.emplace(
+      base::MemoryPressureListenerTag::kBackForwardCacheImpl, this);
 }
 
 BackForwardCacheImpl::~BackForwardCacheImpl() {
@@ -701,7 +475,6 @@ base::TimeDelta BackForwardCacheImpl::GetTimeToLiveInBackForwardCache(
     CacheControlNoStoreContext ccns_context) {
   // We use the following order of priority if multiple values exist:
   // - The embedder-supplied time to live.
-  // - Infinite if kBackForwardCacheNoTimeEviction is enabled.
   // - Default value otherwise, kDefaultTimeToLiveInBackForwardCacheInSeconds or
   // kDefaultTimeForCacheControlNoStorePageToLiveInBackForwardCacheInSeconds
   // depending on if the page's main frame has "Cache-Control: no-store" header
@@ -710,12 +483,8 @@ base::TimeDelta BackForwardCacheImpl::GetTimeToLiveInBackForwardCache(
     return embedder_supplied_time_to_live_.value();
   }
 
-  if (base::FeatureList::IsEnabled(kBackForwardCacheNoTimeEviction)) {
-    return base::TimeDelta::Max();
-  }
-
   if (ccns_context == kInCCNSContext) {
-    return GetCacheControlNoStoreTTL();
+    return kCacheControlNoStoreTTL;
   } else {
     return base::Seconds(kDefaultTimeToLiveInBackForwardCacheInSeconds);
   }
@@ -730,32 +499,7 @@ size_t BackForwardCacheImpl::GetCacheSize() {
     return embedder_supplied_cache_size_.value();
   }
 
-  if (base::FeatureList::IsEnabled(kBackForwardCacheSize)) {
-    return kBackForwardCacheSizeCacheSize.Get();
-  }
-
-  return 0;
-}
-
-size_t BackForwardCacheImpl::GetForegroundedEntriesCacheSize() {
-  if (!IsBackForwardCacheEnabled()) {
-    return 0;
-  }
-
-  if (embedder_supplied_cache_size_.has_value()) {
-    // If the embedder supplied a limit (which should affect `GetCacheSize()`),
-    // don't use a foreground-specific limit.
-    return 0;
-  }
-
-  if (base::FeatureList::IsEnabled(kBackForwardCacheSize)) {
-    return kBackForwardCacheSizeForegroundCacheSize.Get();
-  }
-  return 0;
-}
-
-bool BackForwardCacheImpl::UsingForegroundBackgroundCacheSizeLimit() {
-  return GetForegroundedEntriesCacheSize() > 0;
+  return 6;
 }
 
 BackForwardCacheImpl::Entry* BackForwardCacheImpl::FindMatchingEntry(
@@ -811,17 +555,9 @@ void BackForwardCacheImpl::UpdateCanStoreToIncludeCacheControlNoStore(
                   kCacheControlNoStoreHTTPOnlyCookieModified);
   } else if (cookie_change_info.cookie_modification_count >
              cookie_change_info.cookie_modification_removing_count) {
-    // JavaScript cookies are modified but not HTTP cookies. Only restore based
-    // on the experiment level.
-    if (GetCacheControlNoStoreLevel() <=
-        CacheControlNoStoreExperimentLevel::
-            kStoreAndRestoreUnlessCookieChange) {
-      result.No(BackForwardCacheMetrics::NotRestoredReason::
-                    kCacheControlNoStoreCookieModified);
-    }
-  } else if (GetCacheControlNoStoreLevel() ==
-             CacheControlNoStoreExperimentLevel::kStoreAndEvictUponRestore) {
-    result.No(BackForwardCacheMetrics::NotRestoredReason::kCacheControlNoStore);
+    // JavaScript cookies are modified but not HTTP cookies.
+    result.No(BackForwardCacheMetrics::NotRestoredReason::
+                  kCacheControlNoStoreCookieModified);
   }
 }
 
@@ -1085,15 +821,13 @@ void BackForwardCacheImpl::NotRestoredReasonBuilder::
         rfh->back_forward_cache_disabled_reasons());
   }
 
-  if (!IsUnloadAllowed()) {
-    const bool has_unload_handler = rfh->has_unload_handler();
-    if (has_unload_handler) {
-      // Note that pages with unload handlers are cached on android.
-      result.No(rfh->GetParent() ? BackForwardCacheMetrics::NotRestoredReason::
-                                       kUnloadHandlerExistsInSubFrame
-                                 : BackForwardCacheMetrics::NotRestoredReason::
-                                       kUnloadHandlerExistsInMainFrame);
-    }
+  const bool has_unload_handler = rfh->has_unload_handler();
+  if (has_unload_handler) {
+    // Note that pages with unload handlers are cached on android.
+    result.No(rfh->GetParent() ? BackForwardCacheMetrics::NotRestoredReason::
+                                     kUnloadHandlerExistsInSubFrame
+                               : BackForwardCacheMetrics::NotRestoredReason::
+                                     kUnloadHandlerExistsInMainFrame);
   }
 
   // When it's not the final decision for putting a page in the back-forward
@@ -1332,14 +1066,12 @@ void BackForwardCacheImpl::StoreEntry(
         entry->render_frame_host()->GetRenderWidgetHost();
     ChildProcessImportance current_importance = rwh->importance();
     rwh->SetImportance(
-        std::min(current_importance, kChildProcessImportanceParam.Get()));
+        std::min(current_importance, ChildProcessImportance::MODERATE));
   }
 #endif
 
   entry->render_frame_host()->DidEnterBackForwardCache();
-  entry->SetStoredPageDelegate(this);
   entries_.push_front(std::move(entry));
-  AddProcessesForEntry(*entries_.front());
   // Evict the page again if anyone is already waiting for a lock it holds.
   if (auto* lock_manager = entries_.front()
                                ->render_frame_host()
@@ -1355,16 +1087,6 @@ void BackForwardCacheImpl::EnforceCacheSizeLimit() {
     return;
   }
 
-  if (UsingForegroundBackgroundCacheSizeLimit()) {
-    // First enforce the foregrounded limit. The idea is that we need to
-    // strictly enforce the limit on pages using foregrounded processes because
-    // Android will not kill a foregrounded process, however it will kill a
-    // backgrounded process if there is memory pressure, so we can allow more of
-    // those to be kept in the cache.
-    EnforceCacheSizeLimitInternal(
-        GetForegroundedEntriesCacheSize(),
-        BackForwardCacheMetrics::NotRestoredReason::kForegroundCacheLimit);
-  }
   EnforceCacheSizeLimitInternal(
       GetCacheSize(), BackForwardCacheMetrics::NotRestoredReason::kCacheLimit);
 }
@@ -1377,20 +1099,8 @@ size_t BackForwardCacheImpl::EnforceCacheSizeLimitInternal(
     size_t limit,
     BackForwardCacheMetrics::NotRestoredReason reason) {
   using NotRestoredReason = BackForwardCacheMetrics::NotRestoredReason;
-  using Level = BackForwardCachePrioritizedEntryExperimentLevel;
 
   size_t count = 0;
-  bool did_evict_any_entry = false;
-  auto prioritized_level = GetBackForwardCachePrioritizedEntryExperimentLevel();
-  // Indicates whether we should skip the initial rounds of eviction (the
-  // for-loop below). Note that even if this boolean value is true, the
-  // prioritized entry may still be evicted if the level is
-  // `kPrioritizeUnlessShouldClearAllAndNoEviction` and there is no other
-  // eviction.
-  bool should_skip_eviction_for_prioritized_entry =
-      (prioritized_level == Level::kPrioritizeUnlessShouldClearAll &&
-       limit > 0) ||
-      prioritized_level == Level::kPrioritizeUnlessShouldClearAllAndNoEviction;
 
   for (auto stored_entry_iter = entries_.begin();
        stored_entry_iter != entries_.end(); stored_entry_iter++) {
@@ -1398,12 +1108,6 @@ size_t BackForwardCacheImpl::EnforceCacheSizeLimitInternal(
     RenderFrameHostImpl* rfh = stored_entry->render_frame_host();
     // Skip the entry if it's already evicted.
     if (rfh->is_evicted_from_back_forward_cache()) {
-      continue;
-    }
-    // Skip the entry if it doesn't have foregrounded progress and the eviction
-    // is against foreground limit.
-    if (reason == NotRestoredReason::kForegroundCacheLimit &&
-        !HasForegroundedProcess(*stored_entry)) {
       continue;
     }
     // Skip the entry if any of the RenderViewHosts in this Entry haven't
@@ -1421,40 +1125,8 @@ size_t BackForwardCacheImpl::EnforceCacheSizeLimitInternal(
     }
 
     if (++count > limit) {
-      if (should_skip_eviction_for_prioritized_entry) {
-        // Handle the latest prioritized entry outside the limit specially and
-        // keep it not-evicted.
-        if (GetContentClient()->browser()->ShouldPrioritizeForBackForwardCache(
-                rfh->GetBrowserContext(), rfh->GetLastCommittedURL())) {
-          // If the prioritized_entry_ is already taken by some other entry,
-          // we have to evict the current one.
-          if (prioritized_entry_ == entries_.end() ||
-              prioritized_entry_ == stored_entry_iter) {
-            prioritized_entry_ = stored_entry_iter;
-            continue;
-          }
-        }
-      }
-      did_evict_any_entry = true;
       rfh->EvictFromBackForwardCacheWithReason(reason);
     }
-  }
-
-  // The `prioritized_entry_` should be evicted if
-  if (
-      // the prioritized entry is set
-      prioritized_entry_ != entries_.end() &&
-      // the cache limit is 0 (e.g. due to critical memory pressure)
-      limit == 0 &&
-      // the level is `prioritize-unless-should-clear-all-and-no-eviction`
-      prioritized_level ==
-          Level::kPrioritizeUnlessShouldClearAllAndNoEviction &&
-      // no other entry was evicted
-      !did_evict_any_entry) {
-    prioritized_entry_->get()
-        ->render_frame_host()
-        ->EvictFromBackForwardCacheWithReason(reason);
-    prioritized_entry_ = entries_.end();
   }
   return count;
 }
@@ -1541,12 +1213,7 @@ std::unique_ptr<BackForwardCacheImpl::Entry> BackForwardCacheImpl::RestoreEntry(
                       "BackForwardCache::RestoreEntry_matched_entry", "entry",
                       entry);
 
-  entry->SetStoredPageDelegate(nullptr);
-  if (prioritized_entry_ == matching_entry) {
-    prioritized_entry_ = entries_.end();
-  }
   entries_.erase(matching_entry);
-  RemoveProcessesForEntry(*entry);
   base::TimeTicks start_time = page_restore_params->navigation_start;
   entry->SetPageRestoreParams(std::move(page_restore_params));
   RequestRecordTimeToVisible(entry->render_frame_host(), start_time);
@@ -1597,11 +1264,6 @@ void BackForwardCacheImpl::FlushCacheControlNoStoreEntries(
 }
 
 void BackForwardCacheImpl::Shutdown() {
-  if (UsingForegroundBackgroundCacheSizeLimit()) {
-    for (auto& entry : entries_) {
-      RemoveProcessesForEntry(*entry.get());
-    }
-  }
   entries_.clear();
 }
 
@@ -1771,17 +1433,6 @@ bool BackForwardCacheImpl::HasPotentiallyMatchingEntry(
   return false;
 }
 
-void BackForwardCacheImpl::RenderViewHostNoLongerStored(
-    RenderViewHostImpl* rvh) {
-  // `AddProcessesForEntry` are gated on
-  // `UsingForegroundBackgroundCacheSizeLimit` in adding entries to the
-  // `observed_processes_` list so we have the same conditional here.
-  if (!UsingForegroundBackgroundCacheSizeLimit()) {
-    return;
-  }
-  RenderViewHostNoLongerStoredInternal(rvh);
-}
-
 bool BackForwardCacheImpl::IsForwardEntry(const std::unique_ptr<Entry>& entry,
                                           NavigationControllerImpl& controller,
                                           int current_nav_entry_index) {
@@ -1855,29 +1506,22 @@ void BackForwardCacheImpl::OnMemoryPressure(
   // entry.
   RenderFrameHostImpl* rfh = entries_.front()->render_frame_host();
 
-  int cache_size = -1;
+  size_t cache_size;
   BackForwardCache::NotRestoredReason reason;
   bool foregrounded = rfh->delegate()->GetVisibility() == Visibility::VISIBLE;
   switch (memory_pressure_level) {
     case base::MEMORY_PRESSURE_LEVEL_MODERATE:
-      cache_size = foregrounded ? ForegroundCacheSizeOnModeratePressure()
-                                : BackgroundCacheSizeOnModeratePressure();
+      cache_size = foregrounded ? 3 : 1;
       reason = BackForwardCache::NotRestoredReason::
           kCacheLimitPrunedOnModerateMemoryPressure;
       break;
     case base::MEMORY_PRESSURE_LEVEL_CRITICAL:
-      cache_size = foregrounded ? ForegroundCacheSizeOnCriticalPressure()
-                                : BackgroundCacheSizeOnCriticalPressure();
+      cache_size = 0;
       reason = BackForwardCache::NotRestoredReason::
           kCacheLimitPrunedOnCriticalMemoryPressure;
       break;
     default:
       NOTREACHED();
-  }
-
-  // Do not flush BFCache if cache_size is negative (such as -1).
-  if (cache_size < 0) {
-    return;
   }
 
   // Do not flush the BFCache if there's a pending navigation as this could stop
@@ -1905,55 +1549,14 @@ void BackForwardCacheImpl::OnMemoryPressure(
       number_of_cached_entries);
 }
 
-void BackForwardCacheImpl::RenderViewHostNoLongerStoredInternal(
-    RenderViewHostImpl* rvh) {
-  RenderProcessHostImpl* process =
-      static_cast<RenderProcessHostImpl*>(rvh->GetProcess());
-  // Remove 1 instance of this process from the multiset.
-  observed_processes_.erase(observed_processes_.find(process));
-  if (observed_processes_.find(process) == observed_processes_.end()) {
-    process->RemoveInternalObserver(this);
-  }
-}
-
-void BackForwardCacheImpl::AddProcessesForEntry(Entry& entry) {
-  if (!UsingForegroundBackgroundCacheSizeLimit()) {
-    return;
-  }
-  for (const auto& rvh : entry.render_view_hosts()) {
-    RenderProcessHostImpl* process =
-        static_cast<RenderProcessHostImpl*>(rvh->GetProcess());
-    if (observed_processes_.find(process) == observed_processes_.end()) {
-      process->AddInternalObserver(this);
-    }
-    observed_processes_.insert(process);
-  }
-}
-
-void BackForwardCacheImpl::RemoveProcessesForEntry(Entry& entry) {
-  if (!UsingForegroundBackgroundCacheSizeLimit()) {
-    return;
-  }
-  for (const auto& rvh : entry.render_view_hosts()) {
-    RenderViewHostNoLongerStoredInternal(&*rvh);
-  }
-}
-
 void BackForwardCacheImpl::DestroyEvictedFrames() {
   TRACE_EVENT0("navigation", "BackForwardCache::DestroyEvictedFrames");
   if (entries_.empty()) {
     return;
   }
 
-  std::erase_if(entries_, [this](std::unique_ptr<Entry>& entry) {
-    if (entry->render_frame_host()->is_evicted_from_back_forward_cache()) {
-      if (prioritized_entry_->get() == entry.get()) {
-        prioritized_entry_ = entries_.end();
-      }
-      RemoveProcessesForEntry(*entry);
-      return true;
-    }
-    return false;
+  std::erase_if(entries_, [](std::unique_ptr<Entry>& entry) {
+    return entry->render_frame_host()->is_evicted_from_back_forward_cache();
   });
 }
 
@@ -2081,11 +1684,6 @@ bool BackForwardCacheImpl::
     }
   }
   return false;
-}
-
-// Static
-bool BackForwardCacheImpl::IsUnloadAllowed() {
-  return base::FeatureList::IsEnabled(kBackForwardCacheUnloadAllowed);
 }
 
 // static
@@ -2271,20 +1869,6 @@ BackForwardCacheCanStoreTreeResult::GetWebExposedNotRestoredReasonsInternal(
               exposed_cross_origin_iframe_index));
     }
   } else {
-    // This is a cross-origin document. This might or might not be the randomly
-    // selected document that is going to be exposed.
-    if (!FlattenTree().CanRestore() && exposed_cross_origin_iframe_index == 0 &&
-        base::FeatureList::IsEnabled(kAllowCrossOriginNotRestoredReasons)) {
-      // This is the randomly selected cross-origin iframe / subtree
-      // blocking bfcache.
-      // Note that we need to flatten the tree in order to check the eligibility
-      // of the cross-origin subtree. Add "masked" to this frame to signal that
-      // this is the blocking frame.
-      blink::mojom::BFCacheBlockingDetailedReasonPtr masked_reason =
-          blink::mojom::BFCacheBlockingDetailedReason::New();
-      masked_reason->name = "masked";
-      not_restored_reasons->reasons.push_back(std::move(masked_reason));
-    }
     // Decrease the index now that we saw a cross-origin iframe.
     exposed_cross_origin_iframe_index--;
     // Do not iterate through the children now that we have encountered a
@@ -2305,19 +1889,9 @@ bool BackForwardCacheCanStoreTreeResult::HasUnexposedCrossOriginBlockingIframe(
     int& exposed_cross_origin_iframe_index) {
   if (!IsSameOrigin()) {
     // This is a cross-origin subtree.
-    // Check if this document is the randomly selected one.
-    bool randomly_selected =
-        exposed_cross_origin_iframe_index == 0 &&
-        base::FeatureList::IsEnabled(kAllowCrossOriginNotRestoredReasons);
     exposed_cross_origin_iframe_index--;
-    if (!FlattenTree().CanRestore() && !randomly_selected) {
-      // When this cross-origin subtree is blocking and is not randomly
-      // selected, this is an unexposed cross-origin blocking iframe.
-      return true;
-    } else {
-      // We do not have unexposed blocking frame in this cross-origin subtree.
-      return false;
-    }
+    // A blocking iframe here is an unexposed cross-origin blocking iframe.
+    return !FlattenTree().CanRestore();
     // Note that we do not go into cross-origin iframe's subframes.
   } else {
     // Recursively check the subtrees for the same origin iframes.

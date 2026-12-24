@@ -98,14 +98,11 @@ RenderProcessImpl::RenderProcessImpl()
     v8::V8::SetFlagsFromString(optimize_flag.data(), optimize_flag.size());
   }
 
-  bool enable_shared_array_buffer_unconditionally =
-      base::FeatureList::IsEnabled(features::kSharedArrayBuffer);
-
   // Bypass the SAB restriction when enabled by Enterprise Policy.
-  if (!enable_shared_array_buffer_unconditionally &&
+  const bool enable_shared_array_buffer_unconditionally =
       base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kSharedArrayBufferUnrestrictedAccessAllowed)) {
-    enable_shared_array_buffer_unconditionally = true;
+          switches::kSharedArrayBufferUnrestrictedAccessAllowed);
+  if (enable_shared_array_buffer_unconditionally) {
     blink::WebRuntimeFeatures::EnableSharedArrayBufferUnrestrictedAccessAllowed(
         true);
   }

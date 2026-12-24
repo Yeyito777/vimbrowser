@@ -933,15 +933,6 @@ AgentClusterKey SiteInfo::GetAgentClusterKeyForURL(
   // Blink's origin (which ignores the hostname in this case - see
   // https://crbug.com/776160).
   if (!origin.host().empty() && origin.scheme() != url::kFileScheme) {
-    // For Strict Origin Isolation, use the full origin instead of site for all
-    // HTTP/HTTPS URLs.
-    // TODO(crbug.com/433443082): This should return an origin-keyed
-    // AgentClusterKey instead of a site-keyed one.
-    if (SiteIsolationPolicy::IsStrictOriginIsolationEnabled() &&
-        origin.GetURL().SchemeIsHTTPOrHTTPS()) {
-      return AgentClusterKey::CreateSiteKeyed(origin.GetURL(), oac_status);
-    }
-
     // For isolated sandboxed iframes in per-origin mode we just return a
     // site-keyed AgentClusterKey with a site URL that is the origin, as we
     // should be using the full origin for the SiteInstance, but we don't need

@@ -65,18 +65,6 @@ bool ShouldCompareEffectiveURLs(BrowserContext* browser_context,
 
 SiteInstanceId::Generator g_site_instance_id_generator;
 
-// Produce a crash report stack trace when GetProcess() is called on a
-// SiteInstance that does not have a bound process.
-// These calls should either be replaced with GetOrCreateProcess() if process
-// creation was intentional, or the caller should be changed to avoid
-// unnecessarily creating a process.
-BASE_FEATURE(kTraceSiteInstanceGetProcessCreation,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Whether to crash if GetProcess is called on a SiteInstance without a process.
-const base::FeatureParam<bool> kCrashOnGetProcessCreation{
-    &kTraceSiteInstanceGetProcessCreation, "crash_on_creation", true};
-
 }  // namespace
 
 // static
@@ -240,13 +228,11 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForFencedFrame(
     SiteInstanceImpl* embedder_site_instance) {
   DCHECK(embedder_site_instance);
   BrowserContext* browser_context = embedder_site_instance->GetBrowserContext();
-  bool should_isolate_fenced_frames =
-      SiteIsolationPolicy::IsProcessIsolationForFencedFramesEnabled();
   scoped_refptr<SiteInstanceImpl> site_instance =
       base::WrapRefCounted(new SiteInstanceImpl(new BrowsingInstance(
           browser_context, embedder_site_instance->GetWebExposedIsolationInfo(),
           embedder_site_instance->GetSecurityPrincipal().IsGuest(),
-          /*is_fenced=*/should_isolate_fenced_frames,
+          /*is_fenced=*/false,
           embedder_site_instance->IsFixedStoragePartition())));
 
   // Give the new fenced frame SiteInstance the same site url as its embedder's
@@ -254,11 +240,6 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForFencedFrame(
   // this in the default SiteInstance case as the url will be invalid; process
   // reuse will still happen below though, as the embedder's SiteInstance's
   // process will not be locked to any site.
-  // Note: Even when process isolation for fenced frames is enabled, we will
-  // still be able to reuse the embedder's process below, because we set its
-  // SiteInfo to be the embedder's SiteInfo, and |is_fenced| will be false. The
-  // process will change after the first navigation (the new SiteInstance will
-  // have a SiteInfo with is_fenced set to true).
   if (!embedder_site_instance->IsDefaultSiteInstance()) {
     site_instance->SetSite(embedder_site_instance->GetSiteInfo());
   } else if (embedder_site_instance->GetSecurityPrincipal().IsGuest()) {
@@ -266,11 +247,6 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForFencedFrame(
     // we reuse the embedder's SiteInfo above. When the embedder is
     // a default SiteInstance, we explicitly create a SiteInfo through
     // CreateForGuest.
-    // TODO(crbug.com/40230422): When we support fenced frame process isolation
-    // with partial or no site isolation modes, we will be able to reach this
-    // code path and will need to also set is_fenced for the SiteInfo created
-    // below.
-    DCHECK(!should_isolate_fenced_frames);
     site_instance->SetSite(SiteInfo::CreateForGuest(
         browser_context, embedder_site_instance->GetSecurityPrincipal()
                              .GetStoragePartitionConfig()));
@@ -413,16 +389,7 @@ bool SiteInstanceImpl::HasProcess() {
 }
 
 RenderProcessHost* SiteInstanceImpl::GetProcess() {
-  // TODO(crbug.com/388998723):
-  // Change this function to either add a CHECK(HasProcess()) or return null if
-  // there is no bound process after collecting and fixing any
-  // DumpWithoutCrashing reports.
-  if (!HasProcess() &&
-      base::FeatureList::IsEnabled(kTraceSiteInstanceGetProcessCreation)) {
-    if (kCrashOnGetProcessCreation.Get()) {
-      CHECK(false);
-    }
-  }
+  CHECK(HasProcess());
   return GetOrCreateProcess(ProcessAllocationContext{
       ProcessAllocationSource::kNoProcessCreationExpected});
 }
@@ -430,7 +397,6 @@ RenderProcessHost* SiteInstanceImpl::GetProcess() {
 RenderProcessHost* SiteInstanceImpl::GetOrCreateProcess(
     const ProcessAllocationContext& context) {
   if (!HasProcess() &&
-      base::FeatureList::IsEnabled(kTraceSiteInstanceGetProcessCreation) &&
       context.source == ProcessAllocationSource::kNoProcessCreationExpected) {
     base::debug::DumpWithoutCrashing();
   }
@@ -1309,15 +1275,13 @@ bool SiteInstanceImpl::IsSameSite(const IsolationContext& isolation_context,
   if (src_origin.scheme() != dest_origin.scheme())
     return false;
 
-  // Rely on an origin comparison if StrictOriginIsolation is enabled for all
-  // URLs, or if we're comparing against a sandboxed iframe in a per-origin
-  // mode. Due to an earlier check, at this point
+  // Rely on an origin comparison if we're comparing against a sandboxed iframe
+  // in a per-origin mode. Due to an earlier check, at this point
   // `real_src_url_info.is_sandboxed` and `real_dest_url_info.is_sandboxed` are
   // known to have the same value.
-  if (SiteIsolationPolicy::IsStrictOriginIsolationEnabled() ||
-      (real_src_url_info.is_sandboxed &&
-       blink::features::kIsolateSandboxedIframesGroupingParam.Get() ==
-           blink::features::IsolateSandboxedIframesGrouping::kPerOrigin)) {
+  if (real_src_url_info.is_sandboxed &&
+      blink::features::kIsolateSandboxedIframesGroupingParam.Get() ==
+          blink::features::IsolateSandboxedIframesGrouping::kPerOrigin) {
     return src_origin == dest_origin;
   }
 

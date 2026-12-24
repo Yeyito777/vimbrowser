@@ -36,7 +36,6 @@
 #include "content/browser/blob_storage/file_backed_blob_factory_worker_impl.h"
 #include "content/browser/child_process_launcher.h"
 #include "content/browser/renderer_host/media/aec_dump_manager_impl.h"
-#include "content/browser/renderer_host/render_process_host_internal_observer.h"
 #include "content/browser/storage_partition_impl.h"
 #include "content/browser/tracing/tracing_service_controller.h"
 #include "content/common/buildflags.h"
@@ -356,7 +355,7 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   // Return the set of previously stored data for a `frame_token`.
   // The routing ID and frame tokens were stored on the IO thread via the
-  // RenderMessageFilter::GenerateSingleFrameRoutingInfo mojo call. Returns
+  // RenderMessageFilter::GenerateFrameRoutingInfos mojo call. Returns
   // false if `frame_token` was not found in the token table.
   bool TakeStoredDataForFrameToken(
       const blink::LocalFrameToken& frame_token,
@@ -364,9 +363,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       base::UnguessableToken& devtools_frame_token,
       blink::DocumentToken& document_token,
       std::unique_ptr<base::UnguessableToken>& sandbox_origin_token);
-
-  void AddInternalObserver(RenderProcessHostInternalObserver* observer);
-  void RemoveInternalObserver(RenderProcessHostInternalObserver* observer);
 
   // Register/unregister the host identified by the host id in the global host
   // list.
@@ -1228,7 +1224,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   base::ObserverList<RenderProcessHostObserver> observers_;
 
   // The observers watching content-internal events.
-  base::ObserverList<RenderProcessHostInternalObserver> internal_observers_;
 
   // True if sudden termination is allowed at the process level.
   // Note: There may be frame-level disablers not tracked here.
@@ -1404,24 +1399,5 @@ class CONTENT_EXPORT RenderProcessHostImpl
 };
 
 }  // namespace content
-
-namespace base {
-
-template <>
-struct ScopedObservationTraits<content::RenderProcessHostImpl,
-                               content::RenderProcessHostInternalObserver> {
-  static void AddObserver(
-      content::RenderProcessHostImpl* source,
-      content::RenderProcessHostInternalObserver* observer) {
-    source->AddInternalObserver(observer);
-  }
-  static void RemoveObserver(
-      content::RenderProcessHostImpl* source,
-      content::RenderProcessHostInternalObserver* observer) {
-    source->RemoveInternalObserver(observer);
-  }
-};
-
-}  // namespace base
 
 #endif  // CONTENT_BROWSER_RENDERER_HOST_RENDER_PROCESS_HOST_IMPL_H_

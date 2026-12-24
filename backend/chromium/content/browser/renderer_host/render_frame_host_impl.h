@@ -228,8 +228,6 @@ class UkmRecorder;
 
 namespace features {
 
-CONTENT_EXPORT BASE_DECLARE_FEATURE(kDoNotEvictOnAXLocationChange);
-
 }  // namespace features
 
 namespace content {
@@ -1400,11 +1398,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       base::OnceClosure callback) {
     on_process_before_unload_completed_for_testing_ = std::move(callback);
   }
-
-  // Indicates that this process wants the |untrusted_stack_trace| parameter of
-  // FrameHost.DidAddMessageToConsole() to be filled in as much as possible for
-  // log_level == kError messages.
-  void SetWantErrorMessageStackTrace();
 
   // Listens to the change events of the cookies associated with the domain of
   // the specified URL during initialization. It also contains the information
@@ -3154,8 +3147,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
       mojo::PendingRemote<blink::mojom::NavigationStateKeepAliveHandle>
           initiator_navigation_state_keep_alive_handle,
-      mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-          renderer_cancellation_listener,
       mojo::PendingReceiver<
           blink::mojom::NavigationResumeDeferredCommitListener>
           deferred_commit_resume_listener) override;

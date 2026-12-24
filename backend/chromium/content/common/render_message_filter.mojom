@@ -25,11 +25,7 @@ struct FrameRoutingInfo {
 // This interface contains synchronous calls the renderer needs to
 // block on and should be serviced quickly.
 interface RenderMessageFilter {
-  // Generates a FrameRoutingInfo object. A subsequent call to
-  // `FrameHost::CreateChildFrame` is expected after this call.
-  [Sync] GenerateSingleFrameRoutingInfo() => (FrameRoutingInfo info);
-
-  // Similar to `GenerateSingleFrameRoutingInfo` but returns multiple
-  // FrameRoutingInfo objects that can be later used.
+  // Generates FrameRoutingInfo objects that can be used later. A call to
+  // `FrameHost::CreateChildFrame` is expected for each of them.
   [Sync] GenerateFrameRoutingInfos() => (array<FrameRoutingInfo> info_array);
 };

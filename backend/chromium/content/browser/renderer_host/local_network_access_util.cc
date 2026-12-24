@@ -41,50 +41,16 @@ FeatureState FeatureStateForContext(RequestContext request_context) {
         return FeatureState::kEnabled;
 
       case RequestContext::kWorker:
-        if (!base::FeatureList::IsEnabled(
-                features::kLocalNetworkAccessForWorkers)) {
-          return FeatureState::kDisabled;
-        }
-        if (base::FeatureList::IsEnabled(
-                features::kLocalNetworkAccessForWorkersWarningOnly)) {
-          return FeatureState::kWarningOnly;
-        }
         return FeatureState::kEnabled;
 
       case RequestContext::kSubframeNavigation:
-        if (!base::FeatureList::IsEnabled(
-                features::kLocalNetworkAccessForSubframeNavigations)) {
-          return FeatureState::kDisabled;
-        }
-        if (base::FeatureList::IsEnabled(
-                features::
-                    kLocalNetworkAccessForSubframeNavigationsWarningOnly)) {
-          return FeatureState::kWarningOnly;
-        }
         return FeatureState::kEnabled;
 
       case RequestContext::kFencedFrameNavigation:
-        if (!base::FeatureList::IsEnabled(
-                features::kLocalNetworkAccessForFencedFrameNavigations)) {
-          return FeatureState::kDisabled;
-        }
-        if (base::FeatureList::IsEnabled(
-                features::
-                    kLocalNetworkAccessForFencedFrameNavigationsWarningOnly)) {
-          return FeatureState::kWarningOnly;
-        }
         return FeatureState::kEnabled;
 
       case RequestContext::kMainFrameNavigation:
-        if (!base::FeatureList::IsEnabled(
-                features::kLocalNetworkAccessForNavigations)) {
-          return FeatureState::kDisabled;
-        }
-        if (base::FeatureList::IsEnabled(
-                features::kLocalNetworkAccessForNavigationsWarningOnly)) {
-          return FeatureState::kWarningOnly;
-        }
-        return FeatureState::kEnabled;
+        return FeatureState::kDisabled;
     }
   } else {
     // TODO(crbug.com/394636065): clean this up once we remove the

@@ -318,8 +318,6 @@
 
 namespace features {
 
-BASE_FEATURE(kDoNotEvictOnAXLocationChange, base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace features
 
 namespace content {
@@ -385,7 +383,7 @@ namespace {
 // processed by the renderer process.
 constexpr base::TimeDelta kUnloadTimeout = base::Milliseconds(500);
 
-constexpr base::TimeDelta kSubframeProcessShutdownDelay = base::Seconds(2);
+constexpr base::TimeDelta kSubframeProcessShutdownDelay = base::Seconds(10);
 static_assert(kSubframeProcessShutdownDelay + kUnloadTimeout <
                   RenderProcessHostImpl::kKeepAliveHandleFactoryTimeout,
               "The maximum process shutdown delay should not exceed the "
@@ -655,10 +653,6 @@ base::TimeDelta GetSubframeProcessShutdownDelay(BrowserContext* browser_context,
     return kZeroDelay;
   }
 
-  if (base::FeatureList::IsEnabled(features::kSubframeProcessShutdownDelay)) {
-    return base::Seconds(features::kSubframeProcessShutdownDelaySeconds.Get());
-  }
-
   return kSubframeProcessShutdownDelay;
 }
 
@@ -702,24 +696,6 @@ GURL GetLastDocumentURL(
   // For all other navigations, the document URL should be the same as the URL
   // that is used to commit.
   return params.url;
-}
-
-// Return true when `mode` is enabled for kAvoidUnnecessaryBeforeUnloadCheckSync
-// feature (see: https://crbug.com/396998476).
-bool IsAvoidUnnecessaryBeforeUnloadCheckSyncEnabledFor(
-    features::AvoidUnnecessaryBeforeUnloadCheckSyncMode mode) {
-  if (!GetContentClient()
-           ->browser()
-           ->SupportsAvoidUnnecessaryBeforeUnloadCheckSync()) {
-    return false;
-  }
-
-  if (!base::FeatureList::IsEnabled(
-          features::kAvoidUnnecessaryBeforeUnloadCheckSync)) {
-    return false;
-  }
-
-  return features::kAvoidUnnecessaryBeforeUnloadCheckSyncMode.Get() == mode;
 }
 
 // Returns true if `host` has the Window Management permission granted.
@@ -1546,8 +1522,6 @@ class PendingNavigation {
       opener_keep_alive_handle_;
   scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory_;
   mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client_;
-  mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-      renderer_cancellation_listener_;
   mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
       deferred_commit_resume_listener_;
 
@@ -1556,8 +1530,6 @@ class PendingNavigation {
       blink::mojom::BeginNavigationParamsPtr begin_navigation_params,
       scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
-      mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-          renderer_cancellation_listener,
       mojo::PendingReceiver<
           blink::mojom::NavigationResumeDeferredCommitListener>
           deferred_commit_resume_listener,
@@ -1569,8 +1541,6 @@ PendingNavigation::PendingNavigation(
     blink::mojom::BeginNavigationParamsPtr begin_navigation_params,
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
-    mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-        renderer_cancellation_listener,
     mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
         deferred_commit_resume_listener,
     RenderFrameHostImpl* initiator_frame)
@@ -1578,8 +1548,6 @@ PendingNavigation::PendingNavigation(
       begin_navigation_params_(std::move(begin_navigation_params)),
       blob_url_loader_factory_(std::move(blob_url_loader_factory)),
       navigation_client_(std::move(navigation_client)),
-      renderer_cancellation_listener_(
-          std::move(renderer_cancellation_listener)),
       deferred_commit_resume_listener_(
           std::move(deferred_commit_resume_listener)) {
   if (initiator_frame) {
@@ -2875,10 +2843,6 @@ WeakDocumentPtr RenderFrameHostImpl::GetWeakDocumentPtr() {
   return WeakDocumentPtr(document_associated_data_->GetWeakPtr());
 }
 
-void RenderFrameHostImpl::SetWantErrorMessageStackTrace() {
-  GetMojomFrameInRenderer()->SetWantErrorMessageStackTrace();
-}
-
 void RenderFrameHostImpl::ExecuteMediaPlayerActionAtLocation(
     const gfx::Point& location,
     const blink::mojom::MediaPlayerAction& action) {
@@ -3778,22 +3742,8 @@ bool RenderFrameHostImpl::CreateRenderFrame(
   // clear the frame name. This below informs the renderer at frame creation.
   NavigationRequest* navigation_request =
       frame_tree_node()->navigation_request();
-  BrowserContext* context =
-      frame_tree_node()->navigator().controller().GetBrowserContext();
-
-  bool should_clear_browsing_instance_name =
-      navigation_request &&
-      (navigation_request->browsing_context_group_swap()
-           .ShouldClearWindowName() ||
-       (navigation_request->commit_params()
-            .is_cross_site_cross_browsing_context_group &&
-        base::FeatureList::IsEnabled(
-            features::kClearCrossSiteCrossBrowsingContextGroupWindowName) &&
-        GetContentClient()
-            ->browser()
-            ->IsClearWindowNameForNewBrowsingContextGroupAllowed(context)));
-
-  if (should_clear_browsing_instance_name) {
+  if (navigation_request && navigation_request->browsing_context_group_swap()
+                                .ShouldClearWindowName()) {
     params->replication_state->name = "";
     // The "swaps" only affect main frames, that have an empty unique name.
     DCHECK(params->replication_state->unique_name.empty());
@@ -4062,7 +4012,6 @@ void RenderFrameHostImpl::Init() {
         std::move(pending_navigation->blob_url_loader_factory_),
         std::move(pending_navigation->navigation_client_),
         EnsurePrefetchedSignedExchangeCache(), initiator_process_id,
-        std::move(pending_navigation->renderer_cancellation_listener_),
         std::move(pending_navigation->deferred_commit_resume_listener_));
     // DO NOT ADD CODE after this, as `this` might be deleted if an early
     // RenderFrameHost swap was performed when starting the navigation above.
@@ -4354,12 +4303,8 @@ void RenderFrameHostImpl::DidNavigate(
   //
   // The URL is set regardless of whether it's for a net error or not.
   SetLastCommittedUrl(params.url);
-  // The origin is only updated for cross-document navigations.
-  if (!was_within_same_document ||
-      !features::IsEnforceSameDocumentOriginInvariantsEnabled()) {
-    SetLastCommittedOrigin(params.origin,
-                           params.has_potentially_trustworthy_unique_origin);
-  }
+  SetLastCommittedOrigin(params.origin,
+                         params.has_potentially_trustworthy_unique_origin);
 
   // If the navigation was a cross-document navigation and it's not the
   // synchronous about:blank commit, then it committed a document that is not
@@ -5208,12 +5153,7 @@ bool RenderFrameHostImpl::VerifyFencedFrameFocusChange(
   // TODO(crbug.com/40274134): We will later badmessage the renderer, but, for
   // now, we will dump without crashing to monitor if any legitimate cases are
   // reaching this point.
-  if (base::FeatureList::IsEnabled(features::kFencedFramesEnforceFocus)) {
-    bad_message::ReceivedBadMessage(
-        GetProcess(), bad_message::RFH_FOCUS_ACROSS_FENCED_BOUNDARY);
-  } else {
-    base::debug::DumpWithoutCrashing();
-  }
+  base::debug::DumpWithoutCrashing();
   return false;
 }
 
@@ -5594,8 +5534,7 @@ void RenderFrameHostImpl::ResetOwnedNavigationRequests(
     // yet.
     DCHECK(same_document_navigation_requests_.empty());
 
-    if (ShouldQueueNavigationsWhenPendingCommitRFHExists() &&
-        HasPendingCommitForCrossDocumentNavigation()) {
+    if (HasPendingCommitForCrossDocumentNavigation()) {
       // With navigation queueing, pending commit navigations shouldn't get
       // canceled, unless the FrameTreeNode or renderer process
       // is gone/will be gone soon.
@@ -7674,10 +7613,7 @@ bool RenderFrameHostImpl::IsInactiveAndDisallowActivation(uint64_t reason) {
       // page is in back/forward cache, because `HandleAXLocationChange()` will
       // continue to process accessibility location changes unless
       // kDoNotEvictOnAXLocationChange is off.
-      if (base::FeatureList::IsEnabled(
-              features::kDoNotEvictOnAXLocationChange)) {
-        CHECK_NE(reason, kAXLocationChange);
-      }
+      CHECK_NE(reason, kAXLocationChange);
       BackForwardCacheCanStoreDocumentResult can_store_flat;
       can_store_flat.NoDueToDisallowActivation(reason);
       EvictFromBackForwardCacheWithFlattenedReasons(can_store_flat);
@@ -8100,8 +8036,7 @@ void RenderFrameHostImpl::MaybeIsolateForUserActivation() {
     // The SiteInfo flag above should guarantee that we've already passed all
     // the isolation eligibility checks, such as having the corresponding
     // feature enabled or satisfying memory requirements.
-    DCHECK(base::FeatureList::IsEnabled(
-        features::kSiteIsolationForCrossOriginOpenerPolicy));
+    DCHECK(false);
 
     bool is_same_origin_activation =
         GetParent() ? GetMainFrame()->GetLastCommittedOrigin().IsSameOriginWith(
@@ -9195,8 +9130,6 @@ void RenderFrameHostImpl::BeginNavigation(
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
     mojo::PendingRemote<blink::mojom::NavigationStateKeepAliveHandle>
         initiator_navigation_state_keep_alive_handle,
-    mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-        renderer_cancellation_listener,
     mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
         deferred_commit_resume_listener) {
   TRACE_EVENT("navigation", "RenderFrameHostImpl::BeginNavigation",
@@ -9294,7 +9227,6 @@ void RenderFrameHostImpl::BeginNavigation(
     pending_navigate_ = std::make_unique<PendingNavigation>(
         std::move(validated_common_params), std::move(begin_params),
         std::move(blob_url_loader_factory), std::move(navigation_client),
-        std::move(renderer_cancellation_listener),
         std::move(deferred_commit_resume_listener), initiator_frame);
     return;
   }
@@ -9319,8 +9251,7 @@ void RenderFrameHostImpl::BeginNavigation(
       frame_tree_node(), std::move(validated_common_params),
       std::move(begin_params), std::move(blob_url_loader_factory),
       std::move(navigation_client), EnsurePrefetchedSignedExchangeCache(),
-      initiator_process_id, std::move(renderer_cancellation_listener),
-      std::move(deferred_commit_resume_listener));
+      initiator_process_id, std::move(deferred_commit_resume_listener));
 }
 
 void RenderFrameHostImpl::SubresourceResponseStarted(
@@ -9528,14 +9459,6 @@ void RenderFrameHostImpl::HandleAXLocationChanges(
     return;
   }
 
-  if (!base::FeatureList::IsEnabled(features::kDoNotEvictOnAXLocationChange)) {
-    // If the flag is off, we should evict the back/forward cache entry.
-    if (IsInactiveAndDisallowActivation(
-            DisallowActivationReasonId::kAXLocationChange)) {
-      return;
-    }
-  }
-
   ui::BrowserAccessibilityManager* manager =
       GetOrCreateBrowserAccessibilityManager();
   if (manager) {
@@ -9607,13 +9530,6 @@ CanCommitStatus RenderFrameHostImpl::CanCommitOriginAndUrl(
     return CanCommitStatus::CANNOT_COMMIT_URL;
   }
 
-  // Same-document navigations cannot change origins.
-  if (features::IsEnforceSameDocumentOriginInvariantsEnabled() &&
-      is_same_document_navigation && origin != GetLastCommittedOrigin()) {
-    LogCanCommitOriginAndUrlFailureReason("cross_origin_same_document");
-    return CanCommitStatus::CANNOT_COMMIT_ORIGIN;
-  }
-
   // MHTML subframes can supply URLs at commit time that do not match the
   // process lock. For example, it can be either "cid:..." or arbitrary URL at
   // which the frame was at the time of generating the MHTML
@@ -9644,11 +9560,9 @@ CanCommitStatus RenderFrameHostImpl::CanCommitOriginAndUrl(
   // TODO(crbug.com/40580002): Remove this block in favor of the enforcement
   // above once kEnforceSameDocumentOriginInvariants and
   // kTreatMhtmlInitialDocumentLoadsAsCrossDocument finish launching.
-  if (!features::IsEnforceSameDocumentOriginInvariantsEnabled()) {
-    if (is_same_document_navigation && origin != GetLastCommittedOrigin()) {
-      LogCanCommitOriginAndUrlFailureReason("cross_origin_same_document");
-      return CanCommitStatus::CANNOT_COMMIT_ORIGIN;
-    }
+  if (is_same_document_navigation && origin != GetLastCommittedOrigin()) {
+    LogCanCommitOriginAndUrlFailureReason("cross_origin_same_document");
+    return CanCommitStatus::CANNOT_COMMIT_ORIGIN;
   }
 
   // Give the client a chance to disallow URLs from committing.
@@ -9935,16 +9849,8 @@ RenderFrameHostImpl::CheckOrDispatchBeforeUnloadForFrame(
   // Only run beforeunload in frames that have registered a beforeunload
   // handler. See description of SendBeforeUnload() for details on simulating
   // beforeunload for legacy reasons.
-  //
-  // If `kAvoidUnnecessaryBeforeUnloadCheckSync` is enabled with
-  // `kWithoutSendBeforeUnload` mode and there is no beforeunload handler for
-  // the navigating frame, then do not simulate a beforeunload handler, and
-  // navigation can continue.
   const bool run_beforeunload_for_legacy_frame =
-      rfh == this && !rfh->has_before_unload_handler_ &&
-      !IsAvoidUnnecessaryBeforeUnloadCheckSyncEnabledFor(
-          features::AvoidUnnecessaryBeforeUnloadCheckSyncMode::
-              kWithoutSendBeforeUnload);
+      rfh == this && !rfh->has_before_unload_handler_;
 
   const bool should_run_beforeunload =
       rfh->has_before_unload_handler_ || run_beforeunload_for_legacy_frame;
@@ -9999,10 +9905,6 @@ RenderFrameHostImpl::CheckOrDispatchBeforeUnloadForFrame(
     // Wait to schedule until all frames have been processed. The legacy
     // beforeunload is not needed if another frame has a beforeunload
     // handler.
-    // Note for `kAvoidUnnecessaryBeforeUnloadCheckSync` feature:
-    // `run_beforeunload_for_legacy_frame` is never true if
-    // `kAvoidUnnecessaryBeforeUnloadCheckSync` is enabled with
-    // `kWithoutSendBeforeUnload` mode.
     *run_beforeunload_for_legacy = true;
     return FrameIterationAction::kContinue;
   }
@@ -10055,8 +9957,7 @@ void RenderFrameHostImpl::StartPendingDeletionOnSubtree(
       {"Navigation.StartPendingDeletionOnSubtree.", histogram_suffix}));
   DCHECK(IsPendingDeletion());
 
-  if (pending_deletion_reason == PendingDeletionReason::kFrameDetach ||
-      !ShouldAvoidRedundantNavigationCancellations()) {
+  if (pending_deletion_reason == PendingDeletionReason::kFrameDetach) {
     // Reset all navigations happening in the FrameTreeNode only when entering
     // "pending deletion" state due to frame detach if the
     // kStopCancellingNavigationsOnCommitAndNewNavigation flag is enabled, or
@@ -10068,8 +9969,6 @@ void RenderFrameHostImpl::StartPendingDeletionOnSubtree(
         .DiscardSpeculativeRFH(reason);
     ResetOwnedNavigationRequests(reason);
   } else {
-    CHECK(pending_deletion_reason == PendingDeletionReason::kSwappedOut ||
-          ShouldAvoidRedundantNavigationCancellations());
     // The pending deletion state is caused by swapping out the RFH. Reset only
     // the navigations that are owned by or will be using the swapped out RFH,
     // and also reset all navigations happening in the descendant frames.
@@ -13017,28 +12916,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     base::debug::DumpWithoutCrashing();
   }
 
-  // For same-document navigations, the committed origin and insecure-request
-  // policy must be identical to the values that were already present in the
-  // FrameTreeNode / RenderFrameHost before this commit.
-  if (is_same_document_navigation &&
-      features::IsEnforceSameDocumentOriginInvariantsEnabled()) {
-    if (params->insecure_request_policy !=
-        frame_tree_node_->current_replication_state().insecure_request_policy) {
-      bad_message::ReceivedBadMessage(
-          GetProcess(),
-          bad_message::RFH_SAME_DOC_INSECURE_REQUEST_POLICY_CHANGE);
-      return false;
-    }
-
-    if (params->insecure_navigations_set !=
-        frame_tree_node_->current_replication_state()
-            .insecure_navigations_set) {
-      bad_message::ReceivedBadMessage(
-          GetProcess(), bad_message::RFH_SAME_DOC_INSECURE_NAV_SET_CHANGE);
-      return false;
-    }
-  }
-
   // A matching NavigationRequest should have been found, unless in a few very
   // specific cases:
   // 1) This was a synchronous about:blank navigation triggered by browsing
@@ -14094,12 +13971,10 @@ void RenderFrameHostImpl::DidCommitNavigation(
   DCHECK(!IsInBackForwardCache());
 
   // TODO(https://crbug.com/445585641): Make this enforceable on Android.
-  if (base::FeatureList::IsEnabled(kCheckDocumentSequenceNumber)) {
-    if (params->document_sequence_number == -1) {
-      bad_message::ReceivedBadMessage(
-          GetProcess(), bad_message::RFH_INVALID_DOCUMENT_SEQUENCE_NUMBER);
-      return;
-    }
+  if (params->document_sequence_number == -1) {
+    bad_message::ReceivedBadMessage(
+        GetProcess(), bad_message::RFH_INVALID_DOCUMENT_SEQUENCE_NUMBER);
+    return;
   }
 
   std::unique_ptr<NavigationRequest> request;
@@ -14312,21 +14187,14 @@ void RenderFrameHostImpl::SendBeforeUnload(
     // the stack (CHECK(!in_navigate_to_pending_entry_)).
     //
     // The following `is_eligible_for_avoid_unnecessary_beforeunload` flag is
-    // used to allow synchronous continuation of navigation if the value of
-    // kAvoidUnnecessaryBeforeUnloadCheckSyncMode is either
-    // kWithSendBeforeUnload or kWithoutSendBeforeUnload (To understand these
-    // modes, please refer to the code comment of the
-    // `AvoidUnnecessaryBeforeUnloadCheckSyncMode` enum in the header file).
+    // used to allow synchronous continuation of navigation.
     const bool is_eligible_for_avoid_unnecessary_beforeunload =
         is_waiting_for_beforeunload_completion_ &&
         unload_ack_is_for_navigation_ &&
         GetContentClient()
             ->browser()
             ->SupportsAvoidUnnecessaryBeforeUnloadCheckSync();
-    if (is_eligible_for_avoid_unnecessary_beforeunload &&
-        IsAvoidUnnecessaryBeforeUnloadCheckSyncEnabledFor(
-            features::AvoidUnnecessaryBeforeUnloadCheckSyncMode::
-                kWithSendBeforeUnload)) {
+    if (is_eligible_for_avoid_unnecessary_beforeunload) {
       std::move(continue_navigation_closure).Run();
       return;
     }
@@ -14875,17 +14743,7 @@ bool ShouldVerify(const std::string& param) {
   // Check for all params when DCHECK is on, to have full coverage on bots.
   return true;
 #else
-  if (param == "origin") {
-    // Always enable checking origin. To disable checking origin, turn off the
-    // VerifyDidCommitParams flag.
-    return true;
-  }
-
-  // For other params, default to disable checking the param. However, it's
-  // possible to force-enable checking the param via the VerifyDidCommitParams
-  // flag's param.
-  return GetFieldTrialParamByFeatureAsBool(features::kVerifyDidCommitParams,
-                                           param, false);
+  return param == "origin";
 #endif
 }
 
@@ -14941,13 +14799,6 @@ void RenderFrameHostImpl::
         const mojom::DidCommitProvisionalLoadParams& params,
         const mojom::DidCommitSameDocumentNavigationParamsPtr
             same_document_params) {
-#if !DCHECK_IS_ON()
-  // Only check for the flag if DCHECK is not enabled, so that we will always
-  // verify the params for tests.
-  if (!base::FeatureList::IsEnabled(features::kVerifyDidCommitParams)) {
-    return;
-  }
-#endif
   // Check if these values from DidCommitProvisionalLoadParams sent by the
   // renderer can be calculated entirely in the browser side:
   // - method
@@ -16126,12 +15977,7 @@ bool RenderFrameHostImpl::ShouldChangeRenderFrameHostOnSameSiteNavigation()
     return false;
   }
 
-  return ShouldCreateNewRenderFrameHostOnSameSiteNavigation(
-      is_main_frame(), is_local_root(), has_committed_any_navigation(),
-      must_be_replaced_for_crash(),
-      /*client_overrides_level=*/client_result ==
-          ContentBrowserClient::ShouldAllowSameSiteRenderFrameHostChangeResult::
-              kAllowedOverrideLevel);
+  return has_committed_any_navigation();
 }
 
 std::optional<mojo::UrgentMessageScope>

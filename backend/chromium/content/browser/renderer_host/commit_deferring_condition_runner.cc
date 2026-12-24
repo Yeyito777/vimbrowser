@@ -110,10 +110,8 @@ void CommitDeferringConditionRunner::RegisterDeferringConditions(
   AddCondition(
       ViewTransitionCommitDeferringCondition::MaybeCreate(navigation_request));
 
-  if (ShouldAvoidRedundantNavigationCancellations()) {
-    AddCondition(ConcurrentNavigationsCommitDeferringCondition::MaybeCreate(
-        navigation_request));
-  }
+  AddCondition(ConcurrentNavigationsCommitDeferringCondition::MaybeCreate(
+      navigation_request));
 
   // The BFCache deferring condition should run after all other conditions
   // since it'll disable eviction on a cached renderer.

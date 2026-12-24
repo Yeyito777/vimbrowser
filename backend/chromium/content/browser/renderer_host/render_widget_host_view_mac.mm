@@ -94,13 +94,6 @@ namespace content {
 
 namespace {
 
-// If enabled, when the text input state changes `[NSApp updateWindows]` is
-// called after a delay. This is done as `updateWindows` can be quite
-// costly, and if the text input state is changing rapidly there is no need to
-// update it immediately.
-BASE_FEATURE(kDelayUpdateWindowsAfterTextInputStateChanged,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 // LINT.IfChange(GetCachedFirstRectResult)
@@ -756,13 +749,8 @@ void RenderWidgetHostViewMac::OnUpdateTextInputStateCalled(
 
     // Let AppKit cache the new input context to make IMEs happy.
     // See http://crbug.com/73039.
-    if (base::FeatureList::IsEnabled(
-            kDelayUpdateWindowsAfterTextInputStateChanged)) {
-      update_windows_timer_.Start(FROM_HERE, base::Milliseconds(100), this,
-                                  &RenderWidgetHostViewMac::UpdateWindowsNow);
-    } else {
-      [NSApp updateWindows];
-    }
+    update_windows_timer_.Start(FROM_HERE, base::Milliseconds(100), this,
+                                &RenderWidgetHostViewMac::UpdateWindowsNow);
   }
 }
 

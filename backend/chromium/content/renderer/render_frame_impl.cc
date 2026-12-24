@@ -1028,15 +1028,6 @@ WindowOpenDisposition NavigationPolicyToDisposition(
   NOTREACHED() << "Unexpected WebNavigationPolicy";
 }
 
-bool ShouldNotifySubresourceResponseStarted(
-    const blink::RendererPreferences& pref) {
-  if (!base::FeatureList::IsEnabled(
-          features::kReduceSubresourceResponseStartedIPC)) {
-    return true;
-  }
-  return pref.send_subresource_notification;
-}
-
 // Initialize the WebFrameWidget with compositing. Only local root frames
 // create a widget.
 void InitializeFrameWidgetForFrame(
@@ -2009,12 +2000,6 @@ void RenderFrameImpl::SnapshotAccessibilityTree(
   std::move(callback).Run(response);
 }
 
-void RenderFrameImpl::SetWantErrorMessageStackTrace() {
-  want_error_message_stack_trace_ = true;
-  GetAgentGroupScheduler().Isolate()->SetCaptureStackTraceForUncaughtExceptions(
-      true);
-}
-
 void RenderFrameImpl::NotifyObserversOfFailedProvisionalLoad() {
   for (auto& observer : observers_)
     observer.DidFailProvisionalLoad();
@@ -2133,14 +2118,7 @@ void RenderFrameImpl::NotifyResourceResponseReceived(
     uint32_t cert_status,
     network::mojom::RequestDestination request_destination) {
   if (!blink::IsRequestDestinationFrame(request_destination)) {
-    bool notify = ShouldNotifySubresourceResponseStarted(
-        GetWebView()->GetRendererPreferences());
-    UMA_HISTOGRAM_BOOLEAN(
-        "Renderer.ReduceSubresourceResponseIPC.DidNotifyBrowser", notify);
-    if (notify) {
-      GetFrameHost()->SubresourceResponseStarted(final_response_url,
-                                                 cert_status);
-    }
+    GetFrameHost()->SubresourceResponseStarted(final_response_url, cert_status);
   }
 }
 
@@ -3355,8 +3333,7 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
 
 void RenderFrameImpl::WillDetach(blink::DetachReason detach_reason) {
   if (detach_reason == blink::DetachReason::kNavigation) {
-    if (navigation_client_impl_ &&
-        ShouldQueueNavigationsWhenPendingCommitRFHExists()) {
+    if (navigation_client_impl_) {
       navigation_client_impl_->ResetWithoutCancelling();
     }
   }
@@ -3420,32 +3397,6 @@ void RenderFrameImpl::DidMatchCSS(
     const std::vector<blink::WebString>& stopped_matching_selectors) {
   for (auto& observer : observers_)
     observer.DidMatchCSS(newly_matching_selectors, stopped_matching_selectors);
-}
-
-bool RenderFrameImpl::ShouldReportDetailedMessageForSourceAndSeverity(
-    blink::mojom::ConsoleMessageLevel log_level,
-    const blink::WebString& source) {
-  if (want_error_message_stack_trace_ &&
-      log_level == blink::mojom::ConsoleMessageLevel::kError) {
-    return true;
-  }
-  return GetContentClient()->renderer()->ShouldReportDetailedMessageForSource(
-      source.Utf16());
-}
-
-void RenderFrameImpl::DidAddMessageToConsole(
-    const blink::WebConsoleMessage& message,
-    const blink::WebString& source_name,
-    unsigned source_line,
-    const blink::WebString& stack_trace) {
-  if (ShouldReportDetailedMessageForSourceAndSeverity(message.level,
-                                                      source_name)) {
-    for (auto& observer : observers_) {
-      observer.DetailedConsoleMessageAdded(
-          message.text.Utf16(), source_name.Utf16(), stack_trace.Utf16(),
-          source_line, message.level);
-    }
-  }
 }
 
 void RenderFrameImpl::DidCreateDocumentLoader(
@@ -5620,16 +5571,12 @@ void RenderFrameImpl::BeginNavigationInternal(
       navigation_client_remote;
   BindNavigationClientForNewNavigation(
       navigation_client_remote.InitWithNewEndpointAndPassReceiver());
-  mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-      renderer_cancellation_listener_receiver;
-  navigation_client_impl_->SetUpRendererInitiatedNavigation(
-      renderer_cancellation_listener_receiver.InitWithNewPipeAndPassRemote());
+  navigation_client_impl_->SetUpRendererInitiatedNavigation();
 
   GetFrameHost()->BeginNavigation(
       std::move(common_params), std::move(begin_params),
       std::move(blob_url_token), std::move(navigation_client_remote),
       std::move(initiator_navigation_state_keep_alive_handle),
-      std::move(renderer_cancellation_listener_receiver),
       std::move(resume_defer_commit_listener));
 }
 

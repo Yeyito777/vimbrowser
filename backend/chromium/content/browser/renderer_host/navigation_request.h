@@ -115,7 +115,6 @@ class CONTENT_EXPORT NavigationRequest
     : public NavigationHandle,
       public NavigationURLLoaderDelegate,
       public CommitDeferringConditionRunner::Delegate,
-      public mojom::NavigationRendererCancellationListener,
       private RenderProcessHostObserver {
  public:
   // Keeps track of the various stages of a NavigationRequest.
@@ -297,8 +296,6 @@ class CONTENT_EXPORT NavigationRequest
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
       scoped_refptr<PrefetchedSignedExchangeCache>
           prefetched_signed_exchange_cache,
-      mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-          renderer_cancellation_listener,
       mojo::PendingReceiver<
           blink::mojom::NavigationResumeDeferredCommitListener>
           deferred_commit_resume_listener);
@@ -478,10 +475,6 @@ class CONTENT_EXPORT NavigationRequest
   std::optional<url::Origin> GetOriginToCommit() override;
   bool NeedsUrlLoader() override;
   // End of NavigationHandle implementation.
-
-  // mojom::NavigationRendererCancellationListener implementation:
-  void RendererCancellationWindowEnded() override;
-  // End of mojom::NavigationRendererCancellationListener implementation.
 
   void RegisterCommitDeferringConditionForTesting(
       std::unique_ptr<CommitDeferringCondition> condition);
@@ -749,22 +742,6 @@ class CONTENT_EXPORT NavigationRequest
   // Whether this navigation is queued, waiting for an existing pending commit
   // RenderFrameHost to finish navigating.
   bool IsQueued() const { return !!resume_commit_closure_; }
-
-  void set_renderer_cancellation_window_ended_callback(
-      base::OnceClosure callback) {
-    DCHECK(!renderer_cancellation_window_ended());
-    renderer_cancellation_window_ended_callback_ = std::move(callback);
-  }
-
-  bool renderer_cancellation_window_ended() const {
-    return renderer_cancellation_window_ended_;
-  }
-
-  // Returns true if this navigation should wait for the renderer-initiated
-  // navigation cancellation window to end before committing, and returns false
-  // otherwise. See comment for `renderer_cancellation_listener_` for more
-  // details.
-  bool ShouldWaitForRendererCancellationWindowToEnd();
 
   // Sets the READY_TO_COMMIT -> DID_COMMIT timeout. Resets the timeout to the
   // default value if |timeout| is zero.
@@ -1645,8 +1622,6 @@ class CONTENT_EXPORT NavigationRequest
       bool was_opener_suppressed,
       bool is_pdf,
       bool is_embedder_initiated_fenced_frame_navigation = false,
-      mojo::PendingReceiver<mojom::NavigationRendererCancellationListener>
-          renderer_cancellation_listener = mojo::NullReceiver(),
       mojo::PendingReceiver<
           blink::mojom::NavigationResumeDeferredCommitListener>
           deferred_commit_resume_listener = mojo::NullReceiver());
@@ -2866,23 +2841,6 @@ class CONTENT_EXPORT NavigationRequest
   // before navigation commit will be communicated back to the renderer process.
   // NOTE: these feature changes will apply to the "to-be-created" document.
   blink::RuntimeFeatureStateContext runtime_feature_state_context_;
-
-  // Renderer-initiated navigations can be canceled until the JS task that
-  // started the navigation finishes. See RendererCancellationThrottle for more
-  // details. The window of time in which the renderer can cancel the navigation
-  // is called the "cancellation window" and the navigation can't commit until
-  // the cancellation window ended, which `renderer_cancellation_listener_`
-  // listens to. `renderer_cancellation_window_ended_` is true if the
-  // cancellation window had ended. If
-  // `renderer_cancellation_window_ended_callback_` is set, the navigation is
-  // being deferred by RendererCancellationThrottle to wait for the cancellation
-  // window to finish or for the navigation to get canceled. If it is set when
-  // the cancellation window ended, the callback will be run, to resume the
-  // navigation.
-  mojo::Receiver<mojom::NavigationRendererCancellationListener>
-      renderer_cancellation_listener_{this};
-  bool renderer_cancellation_window_ended_ = false;
-  base::OnceClosure renderer_cancellation_window_ended_callback_;
 
   // Whether a Cookie header added to this request should not be overwritten by
   // the network service.
