@@ -1660,9 +1660,14 @@ void LayoutObject::MarkParentForSpannerOrOutOfFlowPositionedChange() {
   // character in the inline items list. We need to ensure we collect the
   // inline items again to either collect or drop the OOF-positioned object.
   //
+  // Only the items of the formatting context that |object| establishes or is
+  // in, though. If |object| is an inline-block, a line around it has an item
+  // for the inline-block, which doesn't change. That line may even be in the
+  // middle of layout, when a size container inside it updates its children.
+  //
   // Note that this isn't necessary if we're dealing with a column spanner here,
   // but in order to keep things simple, we'll make no difference.
-  object->SetNeedsCollectInlines();
+  object->SetChildNeedsCollectInlines();
 
   const LayoutBlock* containing_block = ContainingBlock();
   while (object != containing_block) {

@@ -83,7 +83,7 @@ void LayoutBlockFlow::StyleDidChange(
     if (old_style->InitialLetter().IsNormal() !=
         new_style.InitialLetter().IsNormal()) [[unlikely]] {
       if (LayoutObject* parent = Parent()) {
-        parent->SetNeedsCollectInlines();
+        parent->SetChildNeedsCollectInlines();
       }
     }
   }
