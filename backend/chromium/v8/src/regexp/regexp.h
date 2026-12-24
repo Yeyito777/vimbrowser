@@ -118,12 +118,6 @@ class RegExp final : public AllStatic {
               DirectHandle<String> subject, int index,
               DirectHandle<RegExpMatchInfo> last_match_info);
 
-  V8_EXPORT_PRIVATE V8_WARN_UNUSED_RESULT static std::optional<int>
-  ExperimentalOneshotExec(Isolate* isolate, DirectHandle<JSRegExp> regexp,
-                          DirectHandle<String> subject, int index,
-                          int32_t* result_offsets_vector,
-                          uint32_t result_offsets_vector_length);
-
   // Called directly from generated code through ExternalReference.
   V8_EXPORT_PRIVATE static intptr_t AtomExecRaw(
       Isolate* isolate, Address /* AtomRegExpData */ data_address,
@@ -135,15 +129,13 @@ class RegExp final : public AllStatic {
   static constexpr int kInternalRegExpSuccess = 1;
   static constexpr int kInternalRegExpException = -1;
   static constexpr int kInternalRegExpRetry = -2;
-  static constexpr int kInternalRegExpFallbackToExperimental = -3;
-  static constexpr int kInternalRegExpSmallestResult = -3;
+  static constexpr int kInternalRegExpSmallestResult = -2;
 
   enum IrregexpResult : int32_t {
     RE_FAILURE = kInternalRegExpFailure,
     RE_SUCCESS = kInternalRegExpSuccess,
     RE_EXCEPTION = kInternalRegExpException,
     RE_RETRY = kInternalRegExpRetry,
-    RE_FALLBACK_TO_EXPERIMENTAL = kInternalRegExpFallbackToExperimental,
   };
 
   // Set last match info.  If match is nullptr, then setting captures is

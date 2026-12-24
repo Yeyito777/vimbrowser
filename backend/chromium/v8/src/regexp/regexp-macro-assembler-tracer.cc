@@ -613,11 +613,6 @@ void RegExpMacroAssemblerTracer::set_backtrack_limit(uint32_t backtrack_limit) {
   assembler_->set_backtrack_limit(backtrack_limit);
 }
 
-void RegExpMacroAssemblerTracer::set_can_fallback(bool val) {
-  RegExpMacroAssembler::set_can_fallback(val);
-  assembler_->set_can_fallback(val);
-}
-
 RegExpMacroAssembler::IrregexpImplementation
     RegExpMacroAssemblerTracer::Implementation() {
   return assembler_->Implementation();

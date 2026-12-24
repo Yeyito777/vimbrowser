@@ -98,8 +98,6 @@ enum class IsolateFieldId : uint8_t;
   V(address_of_builtin_subclassing_flag, "v8_flags.builtin_subclassing")       \
   V(address_of_double_abs_constant, "double_absolute_constant")                \
   V(address_of_double_neg_constant, "double_negate_constant")                  \
-  V(address_of_enable_experimental_regexp_engine,                              \
-    "address_of_enable_experimental_regexp_engine")                            \
   V(address_of_fp16_abs_constant, "fp16_absolute_constant")                    \
   V(address_of_fp16_neg_constant, "fp16_negate_constant")                      \
   V(address_of_float_abs_constant, "float_absolute_constant")                  \
@@ -486,8 +484,6 @@ enum class IsolateFieldId : uint8_t;
   V(re_grow_stack, "NativeRegExpMacroAssembler::GrowStack()")                  \
   V(re_word_character_map, "RegExpMacroAssembler::word_character_map")         \
   V(re_match_for_call_from_js, "IrregexpInterpreter::MatchForCallFromJs")      \
-  V(re_experimental_match_for_call_from_js,                                    \
-    "ExperimentalRegExp::MatchForCallFromJs")                                  \
   V(re_atom_exec_raw, "RegExp::AtomExecRaw")                                   \
   V(allocate_regexp_result_vector, "RegExpResultVector::Allocate")             \
   V(free_regexp_result_vector, "RegExpResultVector::Free")                     \

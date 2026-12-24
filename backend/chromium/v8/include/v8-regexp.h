@@ -21,10 +21,8 @@ class V8_EXPORT RegExp : public Object {
   /**
    * Regular expression flag bits. They can be or'ed to enable a set
    * of flags.
-   * The kLinear value ('l') is experimental and can only be used with
-   * --enable-experimental-regexp-engine.  RegExps with kLinear flag are
-   *  guaranteed to be executed in asymptotic linear time wrt. the length of
-   *  the subject string.
+   * The kLinear value ('l') belongs to an engine that this build does not have
+   * and must not be used.
    */
   enum Flags {
     kNone = 0,

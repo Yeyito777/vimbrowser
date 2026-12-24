@@ -1088,12 +1088,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
                              int capture_count, uint32_t backtrack_limit,
                              uint32_t bit_field);
 
-  // Creates a new FixedArray that holds the data associated with the
-  // experimental regexp and stores it in the regexp.
-  void SetRegExpExperimentalData(DirectHandle<JSRegExp> regexp,
-                                 DirectHandle<String> source,
-                                 JSRegExp::Flags flags, int capture_count);
-
   DirectHandle<RegExpData> NewAtomRegExpData(DirectHandle<String> source,
                                              JSRegExp::Flags flags,
                                              DirectHandle<String> pattern);
@@ -1102,9 +1096,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
                                            int capture_count,
                                            uint32_t backtrack_limit,
                                            uint32_t bit_field);
-  DirectHandle<RegExpData> NewExperimentalRegExpData(
-      DirectHandle<String> source, JSRegExp::Flags flags, int capture_count);
-
   // Returns the value for a known global constant (a property of the global
   // object which is neither configurable nor writable) like 'undefined'.
   // Returns a null handle when the given name is unknown.

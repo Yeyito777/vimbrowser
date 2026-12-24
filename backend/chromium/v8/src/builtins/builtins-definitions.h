@@ -1038,7 +1038,6 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   TFS(RegExpExecAtom, NeedsContext::kYes, kRegExp, kString, kLastIndex,        \
       kMatchInfo)                                                              \
   ASM(RegExpInterpreterTrampoline, RegExpTrampoline)                           \
-  ASM(RegExpExperimentalTrampoline, RegExpTrampoline)                          \
                                                                                \
   /* Set */                                                                    \
   TFS(FindOrderedHashSetEntry, NeedsContext::kYes, kTable, kKey)               \

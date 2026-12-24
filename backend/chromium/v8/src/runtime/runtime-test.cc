@@ -1849,9 +1849,6 @@ RUNTIME_FUNCTION(Runtime_RegexpTypeTag) {
       case RegExpData::Type::IRREGEXP:
         type_str = "IRREGEXP";
         break;
-      case RegExpData::Type::EXPERIMENTAL:
-        type_str = "EXPERIMENTAL";
-        break;
       default:
         UNREACHABLE();
     }

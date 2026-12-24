@@ -18,6 +18,10 @@ namespace v8::internal {
 // Order is important! Sorted in alphabetic order by the flag char. Note this
 // means that flag bits are shuffled. Take care to keep them contiguous when
 // adding/removing flags.
+//
+// Upstream's experimental linear-time engine is not part of this build, so 'l'
+// is rejected everywhere. Its bit stays reserved: the bits of the later flags
+// are part of the format of serialized values, which are stored on disk.
 #define REGEXP_FLAG_LIST(V)                         \
   V(has_indices, HasIndices, hasIndices, 'd', 7)    \
   V(global, Global, global, 'g', 0)                 \

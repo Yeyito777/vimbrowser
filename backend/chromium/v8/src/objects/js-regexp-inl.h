@@ -90,7 +90,6 @@ int RegExpData::capture_count() const {
   switch (type_tag()) {
     case Type::ATOM:
       return 0;
-    case Type::EXPERIMENTAL:
     case Type::IRREGEXP:
       return TrustedCast<IrRegExpData>(*this)->capture_count();
   }
@@ -159,8 +158,6 @@ SMI_ACCESSORS(IrRegExpData, backtrack_limit, kBacktrackLimitOffset)
 DEF_PRIMITIVE_ACCESSORS(IrRegExpData, bit_field, kBitFieldOffset, uint32_t)
 BIT_FIELD_ACCESSORS(IrRegExpData, bit_field, can_be_zero_length,
                     IrRegExpData::Bits::CanBeZeroLengthBit)
-BIT_FIELD_ACCESSORS(IrRegExpData, bit_field, is_linear_executable,
-                    IrRegExpData::Bits::IsLinearExecutableBit)
 
 }  // namespace internal
 }  // namespace v8

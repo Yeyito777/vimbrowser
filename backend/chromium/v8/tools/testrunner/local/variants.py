@@ -30,7 +30,6 @@ ALL_VARIANT_FLAGS = {
     "infra_staging": [],
     "interpreted_regexp": ["--regexp-interpret-all"],
     "stress_regexp_jit": ["--regexp-tier-up-ticks=0"],
-    "experimental_regexp": ["--default-to-experimental-regexp-engine"],
     # TODO(437003349): Remove once the project is complete.
     "regexp_assemble_from_bc": ["--regexp-assemble-from-bytecode"],
     "jitless": ["--jitless", "--wasm-jitless-if-available-for-testing"],
@@ -296,7 +295,6 @@ INCOMPATIBLE_FLAGS_PER_VARIANT = {
     ],
     "interpreted_regexp": ["--regexp-tier-up"],
     "stress_regexp_jit": ["--regexp-interpret-all"],
-    "experimental_regexp": ["--no-enable-experimental-regexp-engine"],
     "regexp_assemble_from_bc": [
         "--no-regexp-tier-up", "--regexp-interpret-all", "--jitless"
     ],

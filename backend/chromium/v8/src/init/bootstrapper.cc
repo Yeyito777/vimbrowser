@@ -262,7 +262,6 @@ class Genesis {
   HARMONY_SHIPPING(DECLARE_FEATURE_INITIALIZATION)
   JAVASCRIPT_SHIPPING_FEATURES(DECLARE_FEATURE_INITIALIZATION)
 #undef DECLARE_FEATURE_INITIALIZATION
-  void InitializeGlobal_regexp_linear_flag();
   void InitializeGlobal_sharedarraybuffer();
 #if V8_ENABLE_WEBASSEMBLY
   void InitializeWasmJSPI();
@@ -5130,7 +5129,6 @@ void Genesis::InitializeExperimentalGlobal() {
   HARMONY_INPROGRESS(FEATURE_INITIALIZE_GLOBAL)
   JAVASCRIPT_INPROGRESS_FEATURES(FEATURE_INITIALIZE_GLOBAL)
 #undef FEATURE_INITIALIZE_GLOBAL
-  InitializeGlobal_regexp_linear_flag();
   InitializeGlobal_sharedarraybuffer();
 
   InitializeGlobal_queueMicrotask();
@@ -5998,21 +5996,6 @@ void Genesis::InitializeGlobal_js_base_64() {
                         Builtin::kUint8ArrayPrototypeToHex, 0, kDontAdapt);
   SimpleInstallFunction(isolate(), uint8_array_prototype, "setFromHex",
                         Builtin::kUint8ArrayPrototypeSetFromHex, 1, kDontAdapt);
-}
-
-void Genesis::InitializeGlobal_regexp_linear_flag() {
-  if (!v8_flags.enable_experimental_regexp_engine) return;
-
-  DirectHandle<JSFunction> regexp_fun(native_context()->regexp_function(),
-                                      isolate());
-  DirectHandle<JSObject> regexp_prototype(
-      Cast<JSObject>(regexp_fun->instance_prototype()), isolate());
-  SimpleInstallGetter(isolate(), regexp_prototype,
-                      isolate()->factory()->linear_string(),
-                      Builtin::kRegExpPrototypeLinearGetter, kAdapt);
-
-  // Store regexp prototype map again after change.
-  native_context()->set_regexp_prototype_map(regexp_prototype->map());
 }
 
 #ifdef V8_INTL_SUPPORT

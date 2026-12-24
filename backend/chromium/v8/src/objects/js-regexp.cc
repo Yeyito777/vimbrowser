@@ -441,15 +441,4 @@ void IrRegExpData::DiscardCompiledCodeForSerialization() {
   clear_uc16_bytecode();
 }
 
-void IrRegExpData::SetBytecodeForExperimental(
-    Isolate* isolate, Tagged<TrustedByteArray> bytecode) {
-  set_latin1_bytecode(bytecode);
-  set_uc16_bytecode(bytecode);
-
-  Tagged<Code> trampoline =
-      *BUILTIN_CODE(isolate, RegExpExperimentalTrampoline);
-  set_latin1_code(trampoline);
-  set_uc16_code(trampoline);
-}
-
 }  // namespace v8::internal
