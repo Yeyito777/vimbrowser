@@ -39,10 +39,4 @@ std::unique_ptr<ProfilePolicyConnector> CreateAndInitProfilePolicyConnector(
   return connector;
 }
 
-void PushProfilePolicyConnectorProviderForTesting(
-    ConfigurationPolicyProvider* provider) {
-  std::list<ConfigurationPolicyProvider*>* test_providers = GetTestProviders();
-  test_providers->push_back(provider);
-}
-
 }  // namespace policy

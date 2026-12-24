@@ -614,27 +614,6 @@ void VideoOverlayWindowViews::ReEnableControlsAfterMove() {
   queued_controls_visibility_status_.reset();
 }
 
-void VideoOverlayWindowViews::ForceControlsVisibleForTesting(
-    bool controls_visible,
-    std::optional<bool> title_and_scrim_visible) {
-  force_controls_visible_ = controls_visible;
-  force_title_and_scrim_visible_ = title_and_scrim_visible;
-  UpdateControlsVisibility(controls_visible, /*should_animate=*/false);
-}
-
-void VideoOverlayWindowViews::StopForcingControlsVisibleForTesting() {
-  force_controls_visible_.reset();
-  force_title_and_scrim_visible_.reset();
-}
-
-void VideoOverlayWindowViews::FireEnableControlsAfterMoveTimerForTesting() {
-  if (!enable_controls_after_move_timer_.IsRunning()) {
-    return;
-  }
-  enable_controls_after_move_timer_.Stop();
-  ReEnableControlsAfterMove();
-}
-
 bool VideoOverlayWindowViews::AreControlsVisible() const {
   // If we're animating to a visibility state, then we'll act as if we're in
   // that state.
@@ -750,21 +729,6 @@ void VideoOverlayWindowViews::UpdateControlsBounds() {
       FROM_HERE, base::Seconds(1),
       base::BindOnce(&VideoOverlayWindowViews::OnUpdateControlsBounds,
                      base::Unretained(this)));
-}
-
-bool VideoOverlayWindowViews::IsLayoutPendingForTesting() const {
-  return update_controls_bounds_timer_ &&
-         update_controls_bounds_timer_->IsRunning();
-}
-
-void VideoOverlayWindowViews::FinishTuckAnimationForTesting() {
-  if (tucker_) {
-    tucker_->FinishAnimationForTesting();  // IN-TEST
-  }
-}
-
-bool VideoOverlayWindowViews::AreTitleAndScrimVisibleForTesting() const {
-  return AreTitleAndScrimVisible();
 }
 
 void VideoOverlayWindowViews::OnDisplayMetricsChanged(
@@ -1852,107 +1816,6 @@ void VideoOverlayWindowViews::CloseAndPauseIfAvailable() {
           : PictureInPictureWindowManager::UiBehavior::kCloseWindowOnly);
 }
 
-PlaybackImageButton*
-VideoOverlayWindowViews::play_pause_controls_view_for_testing() const {
-  return play_pause_controls_view_;
-}
-
-SimpleOverlayWindowImageButton*
-VideoOverlayWindowViews::replay_10_seconds_button_for_testing() const {
-  return replay_10_seconds_button_;
-}
-
-SimpleOverlayWindowImageButton*
-VideoOverlayWindowViews::forward_10_seconds_button_for_testing() const {
-  return forward_10_seconds_button_;
-}
-
-SimpleOverlayWindowImageButton*
-VideoOverlayWindowViews::next_track_controls_view_for_testing() const {
-  return next_track_controls_view_;
-}
-
-SimpleOverlayWindowImageButton*
-VideoOverlayWindowViews::previous_track_controls_view_for_testing() const {
-  return previous_track_controls_view_;
-}
-
-ToggleMicrophoneButton*
-VideoOverlayWindowViews::toggle_microphone_button_for_testing() const {
-  return toggle_microphone_button_;
-}
-
-ToggleCameraButton* VideoOverlayWindowViews::toggle_camera_button_for_testing()
-    const {
-  return toggle_camera_button_;
-}
-
-HangUpButton* VideoOverlayWindowViews::hang_up_button_for_testing() const {
-  return hang_up_button_;
-}
-
-global_media_controls::MediaProgressView*
-VideoOverlayWindowViews::progress_view_for_testing() const {
-  return progress_view_;
-}
-
-views::Label* VideoOverlayWindowViews::timestamp_for_testing() const {
-  return timestamp_;
-}
-
-views::Label* VideoOverlayWindowViews::live_status_for_testing() const {
-  return live_status_;
-}
-
-views::ImageView* VideoOverlayWindowViews::favicon_view_for_testing() const {
-  return favicon_view_;
-}
-
-views::Label* VideoOverlayWindowViews::origin_for_testing() const {
-  return origin_;
-}
-
-CloseImageButton* VideoOverlayWindowViews::close_button_for_testing() const {
-  return close_controls_view_;
-}
-
-OverlayWindowMinimizeButton*
-VideoOverlayWindowViews::minimize_button_for_testing() const {
-  return minimize_button_;
-}
-
-OverlayWindowBackToTabButton*
-VideoOverlayWindowViews::back_to_tab_button_for_testing() const {
-  return back_to_tab_button_;
-}
-
-gfx::Point VideoOverlayWindowViews::close_image_position_for_testing() const {
-  return close_controls_view_->origin();
-}
-
-
-VideoOverlayWindowViews::PlaybackState
-VideoOverlayWindowViews::playback_state_for_testing() const {
-  return playback_state_for_testing_;
-}
-
-ui::Layer* VideoOverlayWindowViews::video_layer_for_testing() const {
-  return video_view_->layer();
-}
-
-views::View* VideoOverlayWindowViews::title_view_for_testing() const {
-  return title_view_;
-}
-
-views::View* VideoOverlayWindowViews::controls_top_scrim_view_for_testing()
-    const {
-  return controls_top_scrim_view_;
-}
-
-base::OneShotTimer&
-VideoOverlayWindowViews::initial_title_hide_timer_for_testing() {
-  return initial_title_hide_timer_;
-}
 
 const viz::FrameSinkId* VideoOverlayWindowViews::GetCurrentFrameSinkId() const {
   if (auto* surface = video_view_->layer()->GetSurfaceId()) {

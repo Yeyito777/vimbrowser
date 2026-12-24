@@ -49,9 +49,6 @@ class NativeDesktopMediaList final : public DesktopMediaListBase {
   void HideList() override;
   void ShowDelegatedList() override;
 
-  scoped_refptr<base::SingleThreadTaskRunner> GetCapturerTaskRunnerForTesting()
-      const;
-
  private:
   typedef std::map<content::DesktopMediaID, uint32_t> ImageHashesMap;
 

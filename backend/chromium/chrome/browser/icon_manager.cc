@@ -30,14 +30,6 @@ IconManager::IconManager() = default;
 
 IconManager::~IconManager() = default;
 
-gfx::Image* IconManager::LookupIconFromFilepath(const base::FilePath& file_path,
-                                                IconLoader::IconSize size,
-                                                float scale) {
-  // Since loading the icon is synchronous on Chrome OS (and doesn't require
-  // disk access), if it hasn't already been loaded, load immediately.
-  return DoLookupIconFromFilepath(file_path, size, scale);
-}
-
 base::CancelableTaskTracker::TaskId IconManager::LoadIcon(
     const base::FilePath& file_path,
     IconLoader::IconSize size,
@@ -56,22 +48,6 @@ base::CancelableTaskTracker::TaskId IconManager::LoadIcon(
                      std::move(callback_runner), file_path, size, scale));
 
   return id;
-}
-
-gfx::Image* IconManager::DoLookupIconFromFilepath(
-    const base::FilePath& file_path,
-    IconLoader::IconSize size,
-    float scale) {
-  auto group_it = group_cache_.find(file_path);
-  if (group_it == group_cache_.end())
-    return nullptr;
-
-  CacheKey key(group_it->second, size, scale);
-  auto icon_it = icon_cache_.find(key);
-  if (icon_it == icon_cache_.end())
-    return nullptr;
-
-  return &icon_it->second;
 }
 
 void IconManager::OnIconLoaded(IconRequestCallback callback,

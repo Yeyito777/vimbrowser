@@ -35,26 +35,12 @@ class NotificationDisplayServiceImpl : public NotificationDisplayService {
   static NotificationDisplayServiceImpl* GetForProfile(Profile* profile);
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
-  virtual void ProcessNotificationOperation(
-      NotificationOperation operation,
-      NotificationHandler::Type notification_type,
-      const GURL& origin,
-      const std::string& notification_id,
-      const std::optional<int>& action_index,
-      const std::optional<std::u16string>& reply,
-      const std::optional<bool>& by_user,
-      const std::optional<bool>& is_suspicious,
-      base::OnceClosure on_completed_cb);
-
   void Shutdown() override;
   void Display(NotificationHandler::Type notification_type,
                const message_center::Notification& notification,
                std::unique_ptr<NotificationCommon::Metadata> metadata) override;
   void Close(NotificationHandler::Type notification_type,
              const std::string& notification_id) override;
-  void GetDisplayed(DisplayedNotificationsCallback callback) override;
-  void GetDisplayedForOrigin(const GURL& origin,
-                             DisplayedNotificationsCallback callback) override;
   void AddObserver(Observer* observer) override;
   void RemoveObserver(Observer* observer) override;
 

@@ -17,16 +17,3 @@ void UnifiedAutoplayConfig::RegisterProfilePrefs(
   registry->RegisterBooleanPref(prefs::kBlockAutoplayEnabled, true);
 }
 
-// static
-bool UnifiedAutoplayConfig::ShouldBlockAutoplay(Profile* profile) {
-  return !IsBlockAutoplayUserModifiable(profile) ||
-         profile->GetPrefs()->GetBoolean(prefs::kBlockAutoplayEnabled);
-}
-
-// static
-bool UnifiedAutoplayConfig::IsBlockAutoplayUserModifiable(Profile* profile) {
-  HostContentSettingsMap* settings_map =
-      HostContentSettingsMapFactory::GetForProfile(profile);
-  return settings_map->GetDefaultContentSetting(
-             ContentSettingsType::SOUND, nullptr) != CONTENT_SETTING_BLOCK;
-}

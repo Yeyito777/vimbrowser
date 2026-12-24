@@ -129,12 +129,6 @@ LoggingDestination LoggingDestFromCommandLine(
 
 }  // anonymous namespace
 
-LoggingDestination DetermineLoggingDestination(
-    const base::CommandLine& command_line) {
-  bool unused = false;
-  return LoggingDestFromCommandLine(command_line, unused);
-}
-
 
 void InitChromeLogging(const base::CommandLine& command_line,
                        OldFileDeletionState delete_old_log_file) {

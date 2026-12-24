@@ -924,7 +924,3 @@ void NativeDesktopMediaList::OnAuraThumbnailCaptured(const DesktopMediaID& id,
 
 #endif  // defined(USE_AURA)
 
-scoped_refptr<base::SingleThreadTaskRunner>
-NativeDesktopMediaList::GetCapturerTaskRunnerForTesting() const {
-  return thread_.task_runner();
-}

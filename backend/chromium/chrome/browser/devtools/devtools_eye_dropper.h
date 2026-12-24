@@ -43,7 +43,6 @@ class DevToolsEyeDropper : public content::WebContentsObserver,
                               content::RenderFrameHost* new_host) override;
 
   void ResetFrame();
-  void FrameUpdated(const SkBitmap&);
   bool HandleMouseEvent(const blink::WebMouseEvent& event);
   void UpdateCursor();
 

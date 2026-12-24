@@ -21,10 +21,6 @@ constexpr base::TimeDelta RecentlyAudibleHelper::kRecentlyAudibleTimeout;
 
 RecentlyAudibleHelper::~RecentlyAudibleHelper() = default;
 
-bool RecentlyAudibleHelper::WasEverAudible() const {
-  return !last_audible_time_.is_null();
-}
-
 bool RecentlyAudibleHelper::IsCurrentlyAudible() const {
   return last_audible_time_.is_max();
 }
@@ -39,12 +35,6 @@ bool RecentlyAudibleHelper::WasRecentlyAudible() const {
   base::TimeTicks recently_audible_time_limit =
       last_audible_time_ + kRecentlyAudibleTimeout;
   return tick_clock_->NowTicks() < recently_audible_time_limit;
-}
-
-base::CallbackListSubscription
-RecentlyAudibleHelper::RegisterRecentlyAudibleChangedCallback(
-    const Callback& callback) {
-  return callback_list_.Add(callback);
 }
 
 RecentlyAudibleHelper::RecentlyAudibleHelper(content::WebContents* contents)
@@ -107,26 +97,6 @@ void RecentlyAudibleHelper::SetTickClockForTesting(
   } else {
     tick_clock_ = GetDefaultTickClock();
   }
-}
-
-void RecentlyAudibleHelper::SetCurrentlyAudibleForTesting() {
-  recently_audible_timer_.Stop();
-  last_audible_time_ = base::TimeTicks::Max();
-  callback_list_.Notify(true);
-}
-
-void RecentlyAudibleHelper::SetRecentlyAudibleForTesting() {
-  TransitionToNotCurrentlyAudible();
-}
-
-void RecentlyAudibleHelper::SetNotRecentlyAudibleForTesting() {
-  last_audible_time_ = tick_clock_->NowTicks() - kRecentlyAudibleTimeout;
-  recently_audible_timer_.Stop();
-  callback_list_.Notify(false);
-}
-
-void RecentlyAudibleHelper::FireRecentlyAudibleTimerForTesting() {
-  OnRecentlyAudibleTimerFired();
 }
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(RecentlyAudibleHelper);

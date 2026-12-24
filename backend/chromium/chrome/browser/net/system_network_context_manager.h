@@ -116,11 +116,6 @@ class SystemNetworkContextManager {
   // NetworkService, and for those using the network service (if enabled).
   void DisableQuic();
 
-  // Returns an mojo::PendingReceiver<SSLConfigClient> that can be passed as a
-  // NetworkContextParam.
-  mojo::PendingReceiver<network::mojom::SSLConfigClient>
-  GetSSLConfigClientReceiver();
-
   // Adds a CookieEncryptionManager mojo remote to the specified
   // `network_context_params`.
   void AddCookieEncryptionManagerToNetworkContextParams(
@@ -163,38 +158,8 @@ class SystemNetworkContextManager {
   // SystemNetworkContextManager.
   static bool IsNetworkSandboxEnabled();
 
-  // Flushes all pending SSL configuration changes.
-  void FlushSSLConfigManagerForTesting();
-
-  // Flushes all pending proxy configuration changes.
-  void FlushProxyConfigMonitorForTesting();
-
-  // Call |FlushForTesting()| on Network Service related interfaces. For test
-  // use only.
-  void FlushNetworkInterfaceForTesting();
-
-
-  static network::mojom::HttpAuthStaticParamsPtr
-  GetHttpAuthStaticParamsForTesting();
-  static network::mojom::HttpAuthDynamicParamsPtr
-  GetHttpAuthDynamicParamsForTesting();
-
-  // Enables Certificate Transparency and enforcing the Chrome Certificate
-  // Transparency Policy. For test use only. Use std::nullopt_t to reset to
-  // the default state.
-  static void SetEnableCertificateTransparencyForTesting(
-      std::optional<bool> enabled);
-
-  // Reloads the static CT log lists but overriding the log list update time
-  // with the current time. For test use only.
-  void SetCTLogListTimelyForTesting();
 
   static bool IsCertificateTransparencyEnabled();
-
-  static void set_stub_resolver_config_reader_for_testing(
-      StubResolverConfigReader* reader) {
-    stub_resolver_config_reader_for_testing_ = reader;
-  }
 
   // Returns true if a previous launch of the network service with the current
   // major version (milestone) has failed to fully reach mojo and IPC startup
@@ -286,9 +251,6 @@ class SystemNetworkContextManager {
   std::unique_ptr<NetworkProcessLaunchWatcher> network_process_launch_watcher_;
 
   StubResolverConfigReader stub_resolver_config_reader_;
-  static StubResolverConfigReader* stub_resolver_config_reader_for_testing_;
-
-  static std::optional<bool> certificate_transparency_enabled_for_testing_;
 
 
 #if BUILDFLAG(IS_LINUX)

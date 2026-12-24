@@ -43,9 +43,6 @@ class FirstPartySetsPolicyServiceFactory : public ProfileKeyedServiceFactory {
 
   static FirstPartySetsPolicyServiceFactory* GetInstance();
 
-  // Stores `test_factory` to inject test logic into BuildServiceInstanceFor.
-  void SetTestingFactoryForTesting(GlobalTestingFactory test_factory);
-
  private:
   friend base::NoDestructor<FirstPartySetsPolicyServiceFactory>;
 

@@ -48,18 +48,9 @@ class CertificateViewerDialog : public ui::WebDialogDelegate {
       content::WebContents* web_contents,
       gfx::NativeWindow parent);
 
-  static CertificateViewerDialog* ShowConstrainedWithMetadata(
-      bssl::UniquePtr<CRYPTO_BUFFER> cert,
-      chrome_browser_server_certificate_database::CertificateMetadata
-          cert_metadata,
-      CertMetadataModificationsCallback modifications_callback,
-      content::WebContents* web_contents,
-      gfx::NativeWindow parent);
-
   using MockShowCallback = base::RepeatingCallback<void(
       std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> certs,
       content::WebContents* web_contents)>;
-  static void MockForTesting(MockShowCallback callback);
 
   CertificateViewerDialog(const CertificateViewerDialog&) = delete;
   CertificateViewerDialog& operator=(const CertificateViewerDialog&) = delete;

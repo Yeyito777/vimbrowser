@@ -94,14 +94,12 @@ class ProfileImpl : public Profile {
   std::vector<Profile*> GetAllOffTheRecordProfiles() override;
   void DestroyOffTheRecordProfile(Profile* otr_profile) override;
   bool HasOffTheRecordProfile(const OTRProfileID& otr_profile_id) override;
-  bool HasAnyOffTheRecordProfile() override;
   Profile* GetOriginalProfile() override;
   const Profile* GetOriginalProfile() const override;
   bool IsChild() const override;
   PrefService* GetPrefs() override;
   const PrefService* GetPrefs() const override;
   ChromeZoomLevelPrefs* GetZoomLevelPrefs() override;
-  PrefService* GetReadOnlyOffTheRecordPrefs() override;
   policy::ProfilePolicyConnector* GetProfilePolicyConnector() override;
   const policy::ProfilePolicyConnector* GetProfilePolicyConnector()
       const override;
@@ -119,7 +117,6 @@ class ProfileImpl : public Profile {
 
   bool IsNewProfile() const override;
 
-  void SetCreationTimeForTesting(base::Time creation_time) override;
   void RecordPrimaryMainFrameNavigation() override {}
 
  protected:
@@ -175,7 +172,6 @@ class ProfileImpl : public Profile {
   // destructed first.
   scoped_refptr<user_prefs::PrefRegistrySyncable> pref_registry_;
   std::unique_ptr<PrefService> prefs_;
-  std::unique_ptr<PrefService> dummy_otr_prefs_;
   PrefChangeRegistrar pref_change_registrar_;
 
   std::map<OTRProfileID, std::unique_ptr<Profile>> otr_profiles_;

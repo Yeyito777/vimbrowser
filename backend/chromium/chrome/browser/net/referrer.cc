@@ -161,12 +161,4 @@ void ReferrerValue::SubresourceIsNeeded() {
   subresource_use_rate_ += 1 - kWeightingForOldConnectsExpectedValue;
 }
 
-void ReferrerValue::ReferrerWasObserved() {
-  subresource_use_rate_ *= kWeightingForOldConnectsExpectedValue;
-  // Note: the use rate is temporarilly possibly incorect, as we need to find
-  // out if we really end up connecting.  This will happen in a few hundred
-  // milliseconds (when content arrives, etc.).
-  // Value of subresource_use_rate_ should be sampled before this call.
-}
-
 }  // namespace chrome_browser_net

@@ -38,7 +38,6 @@ class DownloadStatusUpdater;
 class GlobalFeatures;
 class GpuModeManager;
 class IconManager;
-class MediaFileSystemRegistry;
 class NotificationUIManager;
 class PrefService;
 class ProfileManager;
@@ -108,10 +107,6 @@ class BrowserProcess {
   // to normal shutdown and saves any state that must be saved before system
   // shutdown.
   virtual void EndSession() = 0;
-
-  // Ensures |local_state()| was flushed to disk and then posts |reply| back on
-  // the current sequence.
-  virtual void FlushLocalStateAndReply(base::OnceClosure reply) = 0;
 
   virtual metrics::ClonedInstallDetector& cloned_install_detector() = 0;
 
@@ -191,12 +186,6 @@ class BrowserProcess {
   // Obtain the browser instance of OSCryptAsync, which should be used for data
   // encryption.
   virtual os_crypt_async::OSCryptAsync* os_crypt_async() = 0;
-
-  // Add an additional OSCryptAsync provider for use in tests. Should only be
-  // called once, during startup.
-  virtual void set_additional_os_crypt_async_provider_for_test(
-      size_t precedence,
-      std::unique_ptr<os_crypt_async::KeyProvider> provider) = 0;
 
   // Returns the feature controllers scoped to this browser process.
   virtual GlobalFeatures* GetFeatures() = 0;

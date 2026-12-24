@@ -45,22 +45,6 @@ class NssService : public KeyedService {
   NssService& operator=(const NssService&) = delete;
   ~NssService() override;
 
-  // Returns an `NssCertDatabaseGetter` that may only be invoked on the IO
-  // thread. To avoid UAF, the getter must be immediately posted to the IO
-  // thread and then invoked.  While the returned getter must be invoked on
-  // the IO thread, this method itself may only be invoked on the UI thread,
-  // where the NssService lives.
-  virtual NssCertDatabaseGetter CreateNSSCertDatabaseGetterForIOThread();
-
-  // Unsafely returns the `NssCertDatabase` directly to the caller (on the UI
-  // thread). This is unsafe, because if the `content::BrowserContext` / this
-  // `KeyedService` has begun shutting down, the `NssCertDatabase` may no
-  // longer be valid. For unit tests, this is simply a convenience helper when
-  // running everything on a single thread, but is not safe to use for
-  // production.
-  void UnsafelyGetNSSCertDatabaseForTesting(
-      base::OnceCallback<void(net::NSSCertDatabase*)> callback);
-
  private:
 };
 

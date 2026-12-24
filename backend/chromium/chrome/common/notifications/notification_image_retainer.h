@@ -46,37 +46,11 @@ class NotificationImageRetainer {
   NotificationImageRetainer();
   virtual ~NotificationImageRetainer();
 
-  // Deletes all the remaining files in image_dir_ due to previous unclean
-  // shutdowns.
-  virtual void CleanupFilesFromPrevSessions();
-
-  // Stores an |image| on disk in a temporary (short-lived) file. Returns the
-  // path to the file created, which will be valid for a few seconds only. It
-  // will be deleted either after a short timeout or after a restart of Chrome.
-  // The function returns an empty FilePath if file creation fails.
-  virtual base::FilePath RegisterTemporaryImage(const gfx::Image& image);
-
-  // Returns a closure that, when run, performs cleanup operations. This closure
-  // must be run on the notification sequence.
-  base::OnceClosure GetCleanupTask();
-
   const base::FilePath& image_dir() { return image_dir_; }
 
  private:
   using NameAndTime = std::pair<base::FilePath, base::TimeTicks>;
   using NamesAndTimes = std::vector<NameAndTime>;
-
-  // Deletes expired (older than a pre-defined threshold) files.
-  void DeleteExpiredFiles();
-
-  // A collection of names (note: not full paths) to registered image files
-  // in image_dir_, each of which must stay valid for a short time while the
-  // Notification Center processes them. Each file has a corresponding
-  // registration timestamp. Files in this collection that have outlived the
-  // required minimum lifespan are scheduled for deletion periodically by
-  // |deletion_timer_|. The items in this collection are sorted by increasing
-  // registration time.
-  NamesAndTimes registered_images_;
 
   // The task runner used to handle file deletion.
   scoped_refptr<base::SequencedTaskRunner> deletion_task_runner_;

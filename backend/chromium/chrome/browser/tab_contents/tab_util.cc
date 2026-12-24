@@ -14,29 +14,4 @@ using content::SiteInstance;
 
 namespace tab_util {
 
-scoped_refptr<SiteInstance> GetSiteInstanceForNewTab(Profile* profile,
-                                                     GURL url) {
-  // Rewrite the |url| if necessary, to ensure that the SiteInstance is
-  // associated with a |url| that will actually be loaded.  For example,
-  // |url| set to chrome://newtab/ might actually result in a navigation to a
-  // different URL like chrome://new-tab-page.
-  content::BrowserURLHandler::GetInstance()->RewriteURLIfNecessary(&url,
-                                                                   profile);
-
-  // If |url| is a WebUI or extension, we set the SiteInstance up front so that
-  // we don't end up with an extra process swap on the first navigation.
-  if (ChromeWebUIControllerFactory::GetInstance()->UseWebUIForURL(profile, url))
-    return SiteInstance::CreateForURL(profile, url);
-
-  // We used to share the SiteInstance for same-site links opened in new tabs,
-  // to leverage the in-memory cache and reduce process creation.  It now
-  // appears that it is more useful to have such links open in a new process,
-  // so we create new tabs in a new BrowsingInstance.
-  // Create a new SiteInstance for the |url| unless it is not desirable.
-  if (!SiteInstance::ShouldAssignSiteForURL(url))
-    return nullptr;
-
-  return SiteInstance::CreateForURL(profile, url);
-}
-
 }  // namespace tab_util

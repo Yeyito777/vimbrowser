@@ -60,31 +60,3 @@ void ProcessResourceUsage::OnRefreshDone(
   RunPendingRefreshCallbacks();
 }
 
-bool ProcessResourceUsage::ReportsV8MemoryStats() const {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  if (stats_)
-    return stats_->reports_v8_stats;
-  return false;
-}
-
-size_t ProcessResourceUsage::GetV8MemoryAllocated() const {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  if (stats_ && stats_->reports_v8_stats)
-    return stats_->v8_bytes_allocated;
-  return 0;
-}
-
-size_t ProcessResourceUsage::GetV8MemoryUsed() const {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  if (stats_ && stats_->reports_v8_stats)
-    return stats_->v8_bytes_used;
-  return 0;
-}
-
-blink::WebCacheResourceTypeStats
-ProcessResourceUsage::GetBlinkMemoryCacheStats() const {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  if (stats_ && stats_->web_cache_stats)
-    return stats_->web_cache_stats->To<blink::WebCacheResourceTypeStats>();
-  return {};
-}

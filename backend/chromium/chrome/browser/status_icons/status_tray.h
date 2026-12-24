@@ -48,9 +48,6 @@ class StatusTray {
   // icon so it can be cleaned up safely.
   std::unique_ptr<StatusIcon> RemoveStatusIcon(StatusIcon* icon);
 
-  // Checks if a status icon of a specific type exists in the status tray.
-  bool HasStatusIconOfTypeForTesting(StatusIconType type) const;
-
  protected:
   struct StatusIconWithType {
     StatusIconWithType(std::unique_ptr<StatusIcon> status_icon,

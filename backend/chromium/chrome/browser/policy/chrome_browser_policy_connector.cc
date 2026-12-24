@@ -60,12 +60,6 @@ bool ChromeBrowserPolicyConnector::HasMachineLevelPolicies() {
   return false;
 }
 
-void ChromeBrowserPolicyConnector::RefreshPlatformPolicies() {
-  if (ConfigurationPolicyProvider* platform_provider = GetPlatformProvider()) {
-    platform_provider->RefreshPolicies(policy::PolicyFetchReason::kUserRequest);
-  }
-}
-
 // static
 void ChromeBrowserPolicyConnector::EnablePlatformPolicySupport(
     const std::string& id) {

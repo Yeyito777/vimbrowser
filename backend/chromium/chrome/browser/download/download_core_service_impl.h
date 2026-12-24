@@ -32,8 +32,6 @@ class DownloadCoreServiceImpl : public DownloadCoreService {
 
   // DownloadCoreService
   ChromeDownloadManagerDelegate* GetDownloadManagerDelegate() override;
-  DownloadHistory* GetDownloadHistory() override;
-  bool HasCreatedDownloadManager() override;
 
   // KeyedService
   void Shutdown() override;

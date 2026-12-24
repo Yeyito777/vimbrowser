@@ -42,14 +42,8 @@ class AcceleratorsCocoa {
   const_iterator const begin() { return accelerators_.begin(); }
   const_iterator const end() { return accelerators_.end(); }
 
-  // Returns NULL if there is no accelerator for the command.
-  const ui::Accelerator* GetAcceleratorForCommand(int command_id);
-
   // Returns the singleton instance.
   static AcceleratorsCocoa* GetInstance();
-
-  // Informs AcceleratorsCocoa that it's constructing accelerators for a PWA.
-  static void CreateForPWA(bool flag);
 
  private:
   friend struct base::DefaultSingletonTraits<AcceleratorsCocoa>;

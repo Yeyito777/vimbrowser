@@ -132,7 +132,3 @@ void CurrentTabDesktopMediaList::OnCaptureHandled(
   OnRefreshComplete();
 }
 
-void CurrentTabDesktopMediaList::ResetLastHashForTesting() {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  last_hash_.reset();
-}

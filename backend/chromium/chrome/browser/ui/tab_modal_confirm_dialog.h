@@ -22,11 +22,6 @@ class TabModalConfirmDialog : public TabModalConfirmDialogCloseDelegate {
   static TabModalConfirmDialog* Create(
       std::unique_ptr<TabModalConfirmDialogDelegate> delegate,
       content::WebContents* web_contents);
-  // Accepts the dialog.
-  virtual void AcceptTabModalDialog() = 0;
-
-  // Cancels the dialog.
-  virtual void CancelTabModalDialog() = 0;
 
   // TabModalConfirmDialogCloseDelegate:
   // Closes the dialog.

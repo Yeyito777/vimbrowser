@@ -34,9 +34,6 @@ class SystemNotificationHelper {
   // Closes a notification which isn't tied to a normal user profile.
   void Close(const std::string& notification_id);
 
-  void SetSystemServiceForTesting(
-      std::unique_ptr<NotificationDisplayService> service);
-
  private:
   // The global system NotificationDisplayService, not bound to any profile.
   std::unique_ptr<NotificationDisplayService> system_service_;

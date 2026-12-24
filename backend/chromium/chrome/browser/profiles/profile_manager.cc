@@ -229,23 +229,6 @@ Profile* ProfileManager::GetPrimaryProfileIfLoaded() {
                  : nullptr;
 }
 
-// static
-Profile* ProfileManager::GetPrimaryProfileAllowedByPolicy() {
-  return MaybeForceOffTheRecordMode(GetPrimaryProfile());
-}
-
-// static
-Profile* ProfileManager::MaybeForceOffTheRecordMode(Profile* profile) {
-  if (!profile)
-    return nullptr;
-  if (profile->IsGuestSession() || profile->IsSystemProfile() ||
-      IncognitoModePrefs::GetAvailability(profile->GetPrefs()) ==
-          policy::IncognitoModeAvailability::kForced) {
-    return profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
-  }
-  return profile;
-}
-
 void ProfileManager::AddObserver(ProfileManagerObserver* observer) {
   observers_.AddObserver(observer);
 }
@@ -410,28 +393,6 @@ Profile* ProfileManager::GetProfileByPath(const base::FilePath& path) const {
 }
 
 // static
-Profile* ProfileManager::GetProfileFromProfileKey(ProfileKey* profile_key) {
-  Profile* profile = g_browser_process->profile_manager()->GetProfileByPath(
-      profile_key->GetPath());
-  if (profile->GetProfileKey() == profile_key)
-    return profile;
-
-  for (Profile* otr : profile->GetAllOffTheRecordProfiles()) {
-    if (otr->GetProfileKey() == profile_key)
-      return otr;
-  }
-
-  NOTREACHED() << "An invalid profile key is passed.";
-}
-
-std::map<ProfileKeepAliveOrigin, int> ProfileManager::GetKeepAlivesByPath(
-    const base::FilePath& path) {
-  ProfileInfo* profile_info = GetProfileInfoByPath(path);
-  return profile_info ? profile_info->keep_alives
-                      : std::map<ProfileKeepAliveOrigin, int>();
-}
-
-// static
 base::FilePath ProfileManager::GetGuestProfilePath() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -463,14 +424,6 @@ std::unique_ptr<Profile> ProfileManager::CreateProfileHelper(
 std::unique_ptr<Profile> ProfileManager::CreateProfileAsyncHelper(
     const base::FilePath& path) {
   return Profile::CreateProfile(path, this, Profile::CreateMode::kAsynchronous);
-}
-
-bool ProfileManager::HasKeepAliveForTesting(Profile* profile,
-                                            ProfileKeepAliveOrigin origin) {
-  DCHECK(profile);
-  ProfileInfo* info = GetProfileInfoByPath(profile->GetPath());
-  DCHECK(info);
-  return info->keep_alives[origin] > 0;
 }
 
 bool ProfileManager::AddKeepAlive(Profile* profile,
@@ -881,10 +834,4 @@ void ProfileManager::SetNonPersonalProfilePrefs(Profile* profile) {
   prefs->SetBoolean(bookmarks::prefs::kEditBookmarksEnabled, false);
   prefs->SetBoolean(bookmarks::prefs::kShowBookmarkBar, false);
   prefs->ClearPref(DefaultSearchManager::kDefaultSearchProviderDataPrefName);
-}
-
-ProfileManagerWithoutInit::ProfileManagerWithoutInit(
-    const base::FilePath& user_data_dir)
-    : ProfileManager(user_data_dir) {
-  set_do_final_services_init(false);
 }

@@ -61,13 +61,6 @@ std::unique_ptr<GlobalFeatures> GlobalFeatures::CreateGlobalFeatures() {
 
 GlobalFeatures::~GlobalFeatures() = default;
 
-// static
-void GlobalFeatures::ReplaceGlobalFeaturesForTesting(
-    GlobalFeaturesFactory factory) {
-  GlobalFeatures::GlobalFeaturesFactory& f = GetFactory();
-  f = std::move(factory);
-}
-
 void GlobalFeatures::PreBrowserProcessInit() {
 }
 
@@ -106,20 +99,6 @@ void GlobalFeatures::PostDestroyThreads() {
 std::unique_ptr<system_permission_settings::PlatformHandle>
 GlobalFeatures::CreateSystemPermissionsPlatformHandle() {
   return system_permission_settings::PlatformHandle::Create();
-}
-
-// static
-ui::UserDataFactoryWithOwner<BrowserProcess>&
-GlobalFeatures::GetUserDataFactoryForTesting() {
-  return GetUserDataFactory();
-}
-
-// static
-ui::UserDataFactoryWithOwner<BrowserProcess>&
-GlobalFeatures::GetUserDataFactory() {
-  static base::NoDestructor<ui::UserDataFactoryWithOwner<BrowserProcess>>
-      factory;
-  return *factory;
 }
 
 GlobalFeatures::GlobalFeatures() = default;

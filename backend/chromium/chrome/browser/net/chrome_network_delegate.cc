@@ -44,7 +44,3 @@ bool ChromeNetworkDelegate::IsAccessAllowed(
           IsAccessAllowedInternal(absolute_path, profile_path));
 }
 
-// static
-void ChromeNetworkDelegate::EnableAccessToAllFilesForTesting(bool enabled) {
-  g_access_to_all_files_enabled = enabled;
-}

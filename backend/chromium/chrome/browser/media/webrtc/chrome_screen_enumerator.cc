@@ -79,13 +79,6 @@ ChromeScreenEnumerator::ChromeScreenEnumerator() = default;
 
 ChromeScreenEnumerator::~ChromeScreenEnumerator() = default;
 
-#if BUILDFLAG(IS_LINUX)
-void ChromeScreenEnumerator::SetDesktopCapturerForTesting(
-    std::unique_ptr<webrtc::DesktopCapturer> capturer) {
-  g_desktop_capturer_for_testing.Get() = std::move(capturer);
-}
-
-#endif  // BUILDFLAG(IS_LINUX)
 
 void ChromeScreenEnumerator::EnumerateScreens(
     blink::mojom::MediaStreamType stream_type,

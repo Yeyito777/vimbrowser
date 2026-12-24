@@ -112,12 +112,6 @@ std::optional<base::TimeDelta>
     ProfileDestroyer::destroy_profile_timeout_override_;
 
 // static
-void ProfileDestroyer::SetDestroyProfileTimeoutForTesting(  // IN-TEST
-    base::TimeDelta timeout) {
-  destroy_profile_timeout_override_ = timeout;
-}
-
-// static
 base::TimeDelta ProfileDestroyer::GetDestroyProfileTimeout() {
   return destroy_profile_timeout_override_.value_or(
       base::Seconds(kTimerDelaySeconds));

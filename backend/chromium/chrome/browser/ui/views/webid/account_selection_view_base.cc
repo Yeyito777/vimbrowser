@@ -315,10 +315,6 @@ void AccountHoverButton::SetDisabledOpacity() {
   }
 }
 
-bool AccountHoverButton::HasDisabledOpacity() {
-  return is_appear_disabled_;
-}
-
 void AccountHoverButton::ReplaceSecondaryViewWithSpinner() {
   has_spinner_ = true;
   static_cast<AccountHoverButtonSecondaryView*>(secondary_view())

@@ -62,40 +62,6 @@ uint32_t ProbeMessage::Checksum(const std::string& str) const {
   return ret;
 }
 
-void ProbeMessage::GenerateProbeRequest(const ProbePacket_Token& token,
-                                        uint32_t group_id,
-                                        uint32_t probe_size,
-                                        uint32_t pacing_interval_micros,
-                                        uint32_t number_probe_packets,
-                                        ProbePacket* probe_packet) {
-  DCHECK_LE(number_probe_packets, kMaxNumberProbePackets);
-  DCHECK_LE(probe_size, kMaxProbePacketBytes);
-  DCHECK_LE(pacing_interval_micros, kMaxPacingIntervalMicros);
-
-  SetPacketHeader(ProbePacket_Type_PROBE_REQUEST, probe_packet);
-  *(probe_packet->mutable_token()) = token;
-  probe_packet->set_group_id(group_id);
-  probe_packet->set_probe_size_bytes(probe_size);
-  probe_packet->set_pacing_interval_micros(pacing_interval_micros);
-  probe_packet->set_number_probe_packets(number_probe_packets);
-
-  // Add padding to mitigate amplification attack.
-  std::string* padding = probe_packet->mutable_padding();
-  int padding_size = probe_size - probe_packet->ByteSizeLong();
-  padding->append(std::string(std::max(0, padding_size), 0));
-  probe_packet->mutable_header()->set_checksum(Checksum(*padding));
-  DVLOG(3) << "Request size " << probe_packet->ByteSizeLong() << " probe size "
-           << probe_size;
-  DCHECK_LE(probe_size, probe_packet->ByteSizeLong());
-}
-
-void ProbeMessage::SetPacketHeader(ProbePacket_Type packet_type,
-                                   ProbePacket* probe_packet) const {
-  ProbePacket_Header* header = probe_packet->mutable_header();
-  header->set_version(kVersion);
-  header->set_type(packet_type);
-}
-
 std::string ProbeMessage::Encode(const std::string& input) const {
 
   std::string output(input.size(), 0);
@@ -108,13 +74,6 @@ std::string ProbeMessage::Encode(const std::string& input) const {
     }
   }
   return output;
-}
-
-std::string ProbeMessage::MakeEncodedPacket(
-    const ProbePacket& probe_packet) const {
-  std::string output;
-  probe_packet.SerializeToString(&output);
-  return Encode(output);
 }
 
 }  // namespace chrome_browser_net

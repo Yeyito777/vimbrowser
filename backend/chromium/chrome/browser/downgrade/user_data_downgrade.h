@@ -27,20 +27,6 @@ extern const base::FilePath::StringViewType kDowngradeLastVersionFile;
 // The name of the Snapshot directory.
 extern const base::FilePath::StringViewType kSnapshotsDir;
 
-// Returns the path to the "Last Version" file in |user_data_dir|.
-base::FilePath GetLastVersionFile(const base::FilePath& user_data_dir);
-
-// Returns the value contained in the "Last Version" file in |user_data_dir|, or
-// a null value if the file does not exist, cannot be read, or does not contain
-// a version number.
-std::optional<base::Version> GetLastVersion(
-    const base::FilePath& user_data_dir);
-
-// Return the disk cache directory override if one is set via administrative
-// policy or a command line switch; otherwise, an empty path (the disk cache is
-// within the User Data directory).
-base::FilePath GetDiskCacheDir();
-
 // Returns the versions that have a complete snapshot available.
 base::flat_set<base::Version> GetAvailableSnapshots(
     const base::FilePath& snapshot_dir);

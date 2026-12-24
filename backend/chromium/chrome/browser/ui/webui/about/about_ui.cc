@@ -77,54 +77,6 @@ constexpr char kStringsJsPath[] = "strings.js";
 
 // Individual about handlers ---------------------------------------------------
 
-namespace about_ui {
-
-void AppendHeader(std::string* output, const std::string& unescaped_title) {
-  output->append("<!DOCTYPE HTML>\n<html>\n<head>\n");
-  output->append("<meta charset='utf-8'>\n");
-  output->append("<meta name='color-scheme' content='light dark'>\n");
-  if (!unescaped_title.empty()) {
-    output->append("<title>");
-    output->append(base::EscapeForHTML(unescaped_title));
-    output->append("</title>\n");
-  }
-}
-
-void AppendBody(std::string* output) {
-  output->append("</head>\n<body>\n");
-}
-
-void AppendFooter(std::string* output) {
-  output->append("</body>\n</html>\n");
-}
-
-}  // namespace about_ui
-
-using about_ui::AppendBody;
-using about_ui::AppendFooter;
-using about_ui::AppendHeader;
-
-namespace {
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_OPENBSD)
-std::string AboutLinuxProxyConfig() {
-  std::string data;
-  AppendHeader(&data,
-               l10n_util::GetStringUTF8(IDS_ABOUT_LINUX_PROXY_CONFIG_TITLE));
-  data.append("<style>body { max-width: 70ex; padding: 2ex 5ex; }</style>");
-  AppendBody(&data);
-  base::FilePath binary = base::CommandLine::ForCurrentProcess()->GetProgram();
-  data.append(
-      l10n_util::GetStringFUTF8(IDS_ABOUT_LINUX_PROXY_CONFIG_BODY,
-                                l10n_util::GetStringUTF16(IDS_PRODUCT_NAME),
-                                base::ASCIIToUTF16(binary.BaseName().value())));
-  AppendFooter(&data);
-  return data;
-}
-#endif
-
-}  // namespace
-
 AboutUIConfigBase::AboutUIConfigBase(std::string_view host)
     : DefaultWebUIConfig(content::kChromeUIScheme, host) {}
 
@@ -133,14 +85,6 @@ CreditsUIConfig::CreditsUIConfig()
 
 ChromeUILicenseConfig::ChromeUILicenseConfig()
     : AboutUIConfigBase(chrome::kChromeUILicenseHost) {}
-
-TermsUIConfig::TermsUIConfig()
-    : AboutUIConfigBase(chrome::kChromeUITermsHost) {}
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_OPENBSD)
-LinuxProxyConfigUI::LinuxProxyConfigUI()
-    : AboutUIConfigBase(chrome::kChromeUILinuxProxyConfigHost) {}
-#endif
 
 
 // AboutUIHTMLSource ----------------------------------------------------------
@@ -177,14 +121,6 @@ void AboutUIHTMLSource::StartDataRequest(
       response =
           ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(idr);
     }
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_OPENBSD)
-  } else if (source_name_ == chrome::kChromeUILinuxProxyConfigHost) {
-    response = AboutLinuxProxyConfig();
-#endif
-  } else if (source_name_ == chrome::kChromeUITermsHost) {
-    response =
-        ui::ResourceBundle::GetSharedInstance().LoadLocalizedResourceString(
-            IDS_TERMS_HTML);
   }
   else if (source_name_ == chrome::kChromeUILicenseHost) {
     response =

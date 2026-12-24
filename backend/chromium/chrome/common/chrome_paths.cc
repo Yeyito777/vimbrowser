@@ -36,8 +36,6 @@
 
 namespace {
 
-std::optional<bool> g_override_using_default_data_directory_for_testing;
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 // The path to the external extension <id>.json files.
 // /usr/share seems like a good choice, see: http://www.pathname.com/fhs/
@@ -58,11 +56,6 @@ const base::FilePath::CharType kComponentUpdatedWidevineCdmHint[] =
     FILE_PATH_LITERAL("latest-component-updated-widevine-cdm");
 #endif  // BUILDFLAG(ENABLE_WIDEVINE)
 
-
-base::FilePath& GetInvalidSpecifiedUserDataDirInternal() {
-  static base::NoDestructor<base::FilePath> s;
-  return *s;
-}
 
 // Gets the path for bundled implementations of components. Note that these
 // implementations should not be used if higher-versioned component-updated
@@ -378,10 +371,6 @@ bool PathProvider(int key, base::FilePath* result) {
 }
 
 std::optional<bool> IsUsingDefaultDataDirectory() {
-  if (g_override_using_default_data_directory_for_testing.has_value()) {
-    return g_override_using_default_data_directory_for_testing.value();
-  }
-
   base::FilePath user_data_dir;
   if (!base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir)) {
     return std::nullopt;
@@ -395,23 +384,10 @@ std::optional<bool> IsUsingDefaultDataDirectory() {
   return user_data_dir == default_user_data_dir;
 }
 
-void SetUsingDefaultUserDataDirectoryForTesting(
-    std::optional<bool> is_default) {
-  g_override_using_default_data_directory_for_testing = is_default;
-}
-
 // This cannot be done as a static initializer sadly since Visual Studio will
 // eliminate this object file if there is no direct entry point into it.
 void RegisterPathProvider() {
   base::PathService::RegisterProvider(PathProvider, PATH_START, PATH_END);
-}
-
-void SetInvalidSpecifiedUserDataDir(const base::FilePath& user_data_dir) {
-  GetInvalidSpecifiedUserDataDirInternal() = user_data_dir;
-}
-
-const base::FilePath& GetInvalidSpecifiedUserDataDir() {
-  return GetInvalidSpecifiedUserDataDirInternal();
 }
 
 }  // namespace chrome

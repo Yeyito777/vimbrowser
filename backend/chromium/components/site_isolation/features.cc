@@ -47,15 +47,9 @@ BASE_FEATURE(kSiteIsolationForOAuthSites,
 );
 
 #if BUILDFLAG(IS_ANDROID)
-const char kStrictSiteIsolationMemoryThresholdParamName[] =
-    "strict_site_isolation_threshold_mb";
-const char kPartialSiteIsolationMemoryThresholdParamName[] =
-    "partial_site_isolation_threshold_mb";
 
 #endif  // BUILDFLAG(IS_ANDROID)
 
-const char kOriginIsolationMemoryThresholdParamName[] =
-    "origin_isolation_threshold_mb";
 
 }  // namespace features
 }  // namespace site_isolation

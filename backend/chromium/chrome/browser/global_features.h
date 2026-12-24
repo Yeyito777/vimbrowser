@@ -45,7 +45,6 @@ class GlobalFeatures {
   // Call this method to stub out GlobalFeatures for tests.
   using GlobalFeaturesFactory =
       base::RepeatingCallback<std::unique_ptr<GlobalFeatures>()>;
-  static void ReplaceGlobalFeaturesForTesting(GlobalFeaturesFactory factory);
 
   // Each of these is called exactly once to initialize features.
   // `PreBrowserProcessInit()` happens very early in
@@ -87,9 +86,6 @@ class GlobalFeatures {
   }
 #endif
 
-  static ui::UserDataFactoryWithOwner<BrowserProcess>&
-  GetUserDataFactoryForTesting();
-
  protected:
   GlobalFeatures();
 
@@ -100,8 +96,6 @@ class GlobalFeatures {
   virtual std::unique_ptr<system_permission_settings::PlatformHandle>
   CreateSystemPermissionsPlatformHandle();
  private:
-  static ui::UserDataFactoryWithOwner<BrowserProcess>& GetUserDataFactory();
-
   // Features will each have a controller. e.g.
   // std::unique_ptr<FooFeature> foo_feature_;
 

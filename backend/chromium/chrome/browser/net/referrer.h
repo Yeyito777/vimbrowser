@@ -44,20 +44,7 @@ class ReferrerValue {
   // will increase the value of the expected subresource_use_rate_
   void SubresourceIsNeeded();
 
-  // Record the fact that the referrer of this subresource was observed. This
-  // will diminish the expected subresource_use_rate_ (and will only be
-  // counteracted later if we really needed this subresource as a consequence
-  // of our associated referrer.)
-  void ReferrerWasObserved();
-
-  int64_t navigation_count() const { return navigation_count_; }
   double subresource_use_rate() const { return subresource_use_rate_; }
-
-  int64_t preconnection_count() const { return preconnection_count_; }
-  void IncrementPreconnectionCount() { ++preconnection_count_; }
-
-  int64_t preresolution_count() const { return preresolution_count_; }
-  void preresolution_increment() { ++preresolution_count_; }
 
  private:
   const base::Time birth_time_;

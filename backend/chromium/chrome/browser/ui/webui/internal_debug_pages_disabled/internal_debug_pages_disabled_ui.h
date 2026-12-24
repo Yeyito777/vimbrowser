@@ -14,14 +14,6 @@
 class GURL;
 class InternalDebugPagesDisabledUI;
 
-class InternalDebugPagesDisabledUIConfig
-    : public content::DefaultWebUIConfig<InternalDebugPagesDisabledUI> {
- public:
-  InternalDebugPagesDisabledUIConfig()
-      : DefaultWebUIConfig(content::kChromeUIScheme,
-                           chrome::kChromeUIInternalDebugPagesDisabledHost) {}
-};
-
 class InternalDebugPagesDisabledUI : public content::WebUIController {
  public:
   explicit InternalDebugPagesDisabledUI(content::WebUI* web_ui,

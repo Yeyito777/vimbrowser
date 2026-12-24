@@ -14,7 +14,6 @@ class KeyWindowNotifier {
  public:
   class Observer : public base::CheckedObserver {
    public:
-    virtual void OnNoKeyWindow() = 0;
   };
 
   KeyWindowNotifier();
@@ -25,10 +24,6 @@ class KeyWindowNotifier {
 
   void AddObserver(Observer* obs);
   void RemoveObserver(Observer* obs);
-
-  // This notification is sent when the app has no key window, such as when
-  // all windows are closed but the app is still active.
-  void NotifyNoKeyWindow();
 
  private:
   base::ObserverList<Observer> observers_;

@@ -28,10 +28,6 @@ class ProfileDestroyer : public content::RenderProcessHostObserver {
   static void DestroyOriginalProfileWhenAppropriate(
       std::unique_ptr<Profile> profile);
 
-  // Overrides the timeout for destroying a profile. This is used in tests to
-  // prevent the timeout from firing prematurely.
-  static void SetDestroyProfileTimeoutForTesting(base::TimeDelta timeout);
-
   // Destroys the given off-the-record profile either instantly, or after a
   // short delay waiting for dependent renderer process hosts to destroy.
   // `profile` should not be used after this call.

@@ -377,27 +377,6 @@ CertificateViewerDialog* CertificateViewerDialog::ShowConstrained(
 }
 
 // static
-CertificateViewerDialog* CertificateViewerDialog::ShowConstrainedWithMetadata(
-    bssl::UniquePtr<CRYPTO_BUFFER> cert,
-    chrome_browser_server_certificate_database::CertificateMetadata
-        cert_metadata,
-    CertMetadataModificationsCallback modifications_callback,
-    content::WebContents* web_contents,
-    gfx::NativeWindow parent) {
-  std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> certs;
-  certs.push_back(std::move(cert));
-
-  return CertificateViewerDialog::ShowConstrained(
-      std::move(certs), std::move(cert_metadata),
-      std::move(modifications_callback), web_contents, parent);
-}
-
-// static
-void CertificateViewerDialog::MockForTesting(MockShowCallback callback) {
-  GetMockCallbackInstance() = std::move(callback);
-}
-
-// static
 CertificateViewerDialog* CertificateViewerDialog::ShowConstrained(
     std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> certs,
     std::optional<

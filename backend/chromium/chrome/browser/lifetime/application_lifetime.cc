@@ -52,10 +52,6 @@ void AttemptUserExit() {
   AttemptExitInternal(false);
 }
 
-void AttemptRelaunch() {
-  AttemptRestart();
-}
-
 void AttemptExit() {
   AttemptExitInternal(true);
 }

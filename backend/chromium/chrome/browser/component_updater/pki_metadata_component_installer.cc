@@ -457,21 +457,6 @@ void PKIMetadataComponentInstallerService::NotifyMtcMetadataConfigured() {
   }
 }
 
-bool PKIMetadataComponentInstallerService::WriteCRSDataForTesting(
-    const base::FilePath& path,
-    const std::string& contents) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  install_dir_ = path;
-  return base::WriteFile(path.Append(kCRSProtoFileName), contents);
-}
-
-bool PKIMetadataComponentInstallerService::WriteMtcMetadataForTesting(
-    const base::FilePath& path,
-    const std::string& contents) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  fastpush_install_dir_ = path;
-  return base::WriteFile(path.Append(kMtcMetadataProtoFileName), contents);
-}
 #endif  // BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
 
 void PKIMetadataComponentInstallerService::ReconfigureAfterNetworkRestart() {
@@ -512,14 +497,6 @@ void PKIMetadataComponentInstallerService::OnFastpushComponentReady(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   fastpush_install_dir_ = install_dir;
   ConfigureMtcMetadata();
-}
-
-bool PKIMetadataComponentInstallerService::WriteCTDataForTesting(
-    const base::FilePath& path,
-    const std::string& contents) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  install_dir_ = path;
-  return base::WriteFile(path.Append(kCTConfigProtoFileName), contents);
 }
 
 void PKIMetadataComponentInstallerService::AddObserver(Observer* observer) {

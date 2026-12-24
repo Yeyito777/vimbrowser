@@ -29,14 +29,6 @@ class DownloadCoreService : public KeyedService {
 
   // Get the download manager delegate, creating it if it doesn't already exist.
   virtual ChromeDownloadManagerDelegate* GetDownloadManagerDelegate() = 0;
-
-  // Get the interface to the history system. Returns NULL if profile is
-  // incognito or if the DownloadManager hasn't been created yet or if there is
-  // no HistoryService for profile. Virtual for testing.
-  virtual DownloadHistory* GetDownloadHistory() = 0;
-
-  // Has a download manager been created?
-  virtual bool HasCreatedDownloadManager() = 0;
 };
 
 #endif  // CHROME_BROWSER_DOWNLOAD_DOWNLOAD_CORE_SERVICE_H_

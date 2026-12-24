@@ -234,12 +234,6 @@ const AcceleratorMapping kDevToolsAcceleratorMap[] = {
 #endif  // !BUILDFLAG(IS_MAC)
 };
 
-const int kRepeatableCommandIds[] = {
-    IDC_FIND_NEXT,           IDC_FIND_PREVIOUS,       IDC_FOCUS_NEXT_PANE,
-    IDC_FOCUS_PREVIOUS_PANE, IDC_MOVE_TAB_NEXT,       IDC_MOVE_TAB_PREVIOUS,
-    IDC_SELECT_NEXT_TAB,     IDC_SELECT_PREVIOUS_TAB,
-};
-
 std::vector<AcceleratorMapping>* GetAcceleratorsPointer() {
   static base::NoDestructor<std::vector<AcceleratorMapping>> accelerators;
   return accelerators.get();
@@ -287,36 +281,3 @@ std::vector<AcceleratorMapping> GetAcceleratorList() {
   return *accelerators;
 }
 
-void ClearAcceleratorListForTesting() {
-  std::vector<AcceleratorMapping>* accelerators = GetAcceleratorsPointer();
-  accelerators->clear();
-}
-
-bool GetStandardAcceleratorForCommandId(int command_id,
-                                        ui::Accelerator* accelerator) {
-#if BUILDFLAG(IS_MAC)
-  // On macOS, the cut/copy/paste accelerators are defined in the main menu
-  // built in main_menu_builder.mm and the accelerator is user configurable. All
-  // of this is handled by CommandDispatcher.
-  NOTREACHED();
-#else
-  // The standard Ctrl-X, Ctrl-V and Ctrl-C are not defined as accelerators
-  // anywhere else.
-  switch (command_id) {
-    case IDC_CUT:
-      *accelerator = ui::Accelerator(ui::VKEY_X, ui::EF_PLATFORM_ACCELERATOR);
-      return true;
-    case IDC_COPY:
-      *accelerator = ui::Accelerator(ui::VKEY_C, ui::EF_PLATFORM_ACCELERATOR);
-      return true;
-    case IDC_PASTE:
-      *accelerator = ui::Accelerator(ui::VKEY_V, ui::EF_PLATFORM_ACCELERATOR);
-      return true;
-  }
-  return false;
-#endif
-}
-
-bool IsCommandRepeatable(int command_id) {
-  return std::ranges::contains(kRepeatableCommandIds, command_id);
-}

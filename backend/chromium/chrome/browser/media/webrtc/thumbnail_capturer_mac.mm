@@ -349,11 +349,6 @@ class API_AVAILABLE(macos(13.2)) ThumbnailCapturerMac
   NSArray<SCWindow*>* SortOrderByCGWindowList(
       NSArray<SCWindow*>* current_windows) const;
 
-  // Returns the supplied list of windows sorted so that new windows (i.e., not
-  // currently in shareable_windows_) are put last in the list.
-  NSArray<SCWindow*>* SortOrderByNewWindowsLast(
-      NSArray<SCWindow*>* current_windows) const;
-
   bool IsShareable(SCWindow* window) const;
   NSArray<SCWindow*>* FilterOutUnshareable(NSArray<SCWindow*>* windows);
   void OnCapturedFrame(base::apple::ScopedCFTypeRef<CGImageRef> image,

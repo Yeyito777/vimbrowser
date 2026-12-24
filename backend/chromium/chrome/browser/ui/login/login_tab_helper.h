@@ -42,9 +42,6 @@ class LoginTabHelper : public content::WebContentsObserver,
   // prompt to avoid origin confusion.
   bool ShouldDisplayURL() const;
 
-  // Returns true if an auth prompt is currently visible.
-  bool IsShowingPrompt() const;
-
   // Called when a response is received for a main-frame navigation with an auth
   // challenge. Rewrites the response to a blank page, on top of which
   // DidFinishNavigation() shows a login prompt.

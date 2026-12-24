@@ -199,8 +199,3 @@ base::OnceClosure ShowSSLClientCertificateSelector(
   return selector->GetCancellationCallback();
 }
 
-void SetShowSSLClientCertificateSelectorHookForTest(
-    ShowSSLClientCertificateSelectorTestingHook hook) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  GetShowSSLClientCertificateSelectorTestingHook() = std::move(hook);
-}

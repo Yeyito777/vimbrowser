@@ -26,12 +26,6 @@ class VisibilityTimerTabHelper
 
   ~VisibilityTimerTabHelper() override;
 
-  // Runs |task| after the WebContents has been visible for a consecutive
-  // duration of at least |visible_delay|.
-  void PostTaskAfterVisibleDelay(const base::Location& from_here,
-                                 base::OnceClosure task,
-                                 base::TimeDelta visible_delay);
-
   // WebContentsObserver:
   void OnVisibilityChanged(content::Visibility visibility) override;
 

@@ -38,11 +38,6 @@ class CurrentTabDesktopMediaList : public DesktopMediaListBase {
   void OnCaptureHandled(uint32_t hash,
                         const std::optional<gfx::ImageSkia>& image);
 
-  // It's hard for tests to control what kind of image is given by the mock.
-  // Normally it just returns the same thing again and again. To simulate a
-  // new frame, we can just forget the last one.
-  void ResetLastHashForTesting();
-
   // This "list" tracks a single view - the one represented by these variables.
   const content::DesktopMediaID media_id_;
 

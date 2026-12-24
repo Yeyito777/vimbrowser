@@ -123,14 +123,6 @@ class ScreenshotFlow : public content::WebContentsObserver,
   // copying to the clipboard or saving.
   void Start(ScreenshotCaptureCallback flow_callback);
 
-  // Runs the screen capture flow, capturing the entire viewport rather than
-  // a region selected by the user.
-  void StartFullscreenCapture(ScreenshotCaptureCallback flow_callback);
-
-  // Runs the screen capture flow, allowing the user to select a region, but
-  // does not capture a screenshot, only returns the selected rect.
-  void StartForRegionSelection(RegionSelectionCallback flow_callback);
-
   // Exits capture mode without running any callbacks.
   void CancelCapture();
 
@@ -188,11 +180,6 @@ class ScreenshotFlow : public content::WebContentsObserver,
   void RunScreenshotCompleteCallback(ScreenshotCaptureResultCode result_code,
                                      gfx::Rect bounds,
                                      gfx::Image image);
-
-  // Completes the region selection process and runs the
-  // |region_selection_callback_|.
-  void CompleteRegionSelection(ScreenshotCaptureResultCode result_code,
-                               const gfx::Rect& region);
 
   // Paints the screenshot selection layer. The user's selection is left
   // unpainted to be hollowed out. |invalidation_region| specifies an optional
