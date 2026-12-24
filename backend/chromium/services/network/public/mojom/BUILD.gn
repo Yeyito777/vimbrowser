@@ -1524,7 +1524,6 @@ mojom("mojom") {
     "cache_encryption_provider.mojom",
     "cert_verifier_service.mojom",
     "cert_verifier_service_updater.mojom",
-    "connection_change_observer_client.mojom",
     "cookie_encryption_provider.mojom",
     "ct_policy.mojom",
     "default_credentials.mojom",
@@ -1775,21 +1774,6 @@ mojom("mojom") {
           [ "//services/network/public/cpp/hash_value_mojom_traits.h" ]
       traits_sources =
           [ "//services/network/public/cpp/hash_value_mojom_traits.cc" ]
-      traits_public_deps = [ "//net" ]
-    },
-    {
-      types = [
-        {
-          mojom = "network.mojom.ConnectionKeepAliveConfig"
-          cpp = "::net::ConnectionKeepAliveConfig"
-        },
-        {
-          mojom = "network.mojom.NetworkChangeEvent"
-          cpp = "::net::NetworkChangeEvent"
-        },
-      ]
-      traits_headers = [ "//services/network/public/cpp/connection_change_observer_client_mojom_traits.h" ]
-      traits_sources = [ "//services/network/public/cpp/connection_change_observer_client_mojom_traits.cc" ]
       traits_public_deps = [ "//net" ]
     },
     {

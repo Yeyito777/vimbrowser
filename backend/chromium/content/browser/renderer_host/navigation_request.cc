@@ -168,7 +168,6 @@
 #include "services/network/public/cpp/supports_loading_mode/supports_loading_mode_parser.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
 #include "services/network/public/mojom/supports_loading_mode.mojom.h"
@@ -1919,8 +1918,7 @@ NavigationRequest::NavigationRequest(
           1, common_params_->url, network::mojom::CredentialsMode::kInclude,
           GetIsolationInfo().network_anonymization_key(),
           /*network_restrictions_id=*/std::nullopt,
-          net::MutableNetworkTrafficAnnotationTag(),
-          /*keepalive_config=*/std::nullopt, mojo::NullRemote());
+          net::MutableNetworkTrafficAnnotationTag());
     }
   }
 

@@ -34,7 +34,6 @@
 #include "mojo/public/cpp/bindings/remote_set.h"
 #include "mojo/public/cpp/bindings/unique_receiver_set.h"
 #include "net/base/network_isolation_key.h"
-#include "net/base/reconnect_notifier.h"
 #include "net/cert/cert_verifier.h"
 #include "net/cert/cert_verify_result.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -56,7 +55,6 @@
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/network/public/cpp/transferable_directory.h"
 #include "services/network/public/mojom/clear_data_filter.mojom-forward.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom.h"
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/cookie_manager.mojom-shared.h"
 #include "services/network/public/mojom/host_resolver.mojom.h"
@@ -373,10 +371,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       mojom::CredentialsMode credentials_mode,
       const net::NetworkAnonymizationKey& network_anonymization_key,
       const std::optional<base::UnguessableToken>& network_restrictions_id,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-      const std::optional<net::ConnectionKeepAliveConfig>& keepalive_config,
-      mojo::PendingRemote<mojom::ConnectionChangeObserverClient>
-          connection_change_observer_client) override;
+      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation)
+      override;
 #if BUILDFLAG(IS_P2P_ENABLED)
   void CreateP2PSocketManager(
       const net::NetworkAnonymizationKey& network_anonymization_key,
@@ -508,10 +504,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
           http_auth_dynamic_network_service_params);
 
   const net::HttpAuthPreferences* GetHttpAuthPreferences() const;
-
-  // Remove the `observer` from `connection_change_observers_`.
-  void RemoveConnectionChangeObserver(
-      const net::ConnectionChangeNotifier::Observer* observer);
 
   size_t NumOpenWebTransports() const;
 
@@ -845,13 +837,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   std::set<std::unique_ptr<cors::CorsURLLoaderFactory>,
            base::UniquePtrComparator>
       url_loader_factories_;
-
-  // Keep track of the existing `ConnectionChangeNotifiers`. These will be later
-  // passed on to the corresponding session pools so that we can notify the
-  // observers about reconnect events.
-  std::set<std::unique_ptr<net::ConnectionChangeNotifier::Observer>,
-           base::UniquePtrComparator>
-      connection_change_observers_;
 
   std::unique_ptr<url_matcher::URLMatcher> url_matcher_;
 

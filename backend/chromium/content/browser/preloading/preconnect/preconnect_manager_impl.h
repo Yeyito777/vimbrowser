@@ -22,7 +22,6 @@
 #include "content/public/browser/preconnect_request.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "net/base/network_anonymization_key.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom.h"
 #include "url/gurl.h"
 
 namespace network::mojom {
@@ -60,9 +59,6 @@ struct CONTENT_EXPORT PreresolveJob {
       net::NetworkAnonymizationKey network_anonymization_key,
       net::NetworkTrafficAnnotationTag traffic_annotation_tag,
       std::optional<content::StoragePartitionConfig> storage_partition_config,
-      std::optional<net::ConnectionKeepAliveConfig> keepalive_config,
-      mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-          connection_change_observer_client,
       PreresolveInfo* info,
       base::optional_ref<base::UnguessableToken> network_restrictions_id);
 
@@ -88,9 +84,6 @@ struct CONTENT_EXPORT PreresolveJob {
   // The default for the profile is used if this is absent.
   std::optional<content::StoragePartitionConfig> storage_partition_config;
 
-  std::optional<net::ConnectionKeepAliveConfig> keepalive_config;
-  mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-      connection_change_observer_client;
   // Raw pointer usage is fine here because even though PreresolveJob can
   // outlive PreresolveInfo. It's only accessed on PreconnectManager class
   // context and PreresolveInfo lifetime is tied to PreconnectManager.
@@ -137,10 +130,8 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
       net::NetworkAnonymizationKey network_anonymization_key,
       net::NetworkTrafficAnnotationTag traffic_annotation,
       const content::StoragePartitionConfig* storage_partition_config,
-      base::optional_ref<base::UnguessableToken> network_restrictions_id,
-      std::optional<net::ConnectionKeepAliveConfig> keepalive_config,
-      mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-          connection_change_observer_client) override;
+      base::optional_ref<base::UnguessableToken> network_restrictions_id)
+      override;
 
   void Stop(const GURL& url) override;
 
@@ -161,10 +152,7 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
       bool allow_credentials,
       const net::NetworkAnonymizationKey& network_anonymization_key,
       const net::NetworkTrafficAnnotationTag& traffic_annotation,
-      const content::StoragePartitionConfig* storage_partition_config,
-      std::optional<net::ConnectionKeepAliveConfig> keepalive_config,
-      mojo::PendingRemote<network::mojom::ConnectionChangeObserverClient>
-          connection_change_observer_client) const;
+      const content::StoragePartitionConfig* storage_partition_config) const;
   std::unique_ptr<ResolveHostClientImpl> PreresolveUrl(
       const GURL& url,
       const net::NetworkAnonymizationKey& network_anonymization_key,

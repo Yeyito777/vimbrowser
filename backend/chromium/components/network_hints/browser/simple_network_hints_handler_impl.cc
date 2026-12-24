@@ -22,7 +22,6 @@
 #include "net/dns/public/resolve_error_info.h"
 #include "net/log/net_log_with_source.h"
 #include "services/network/public/cpp/resolve_host_client_base.h"
-#include "services/network/public/mojom/connection_change_observer_client.mojom.h"
 #include "services/network/public/mojom/host_resolver.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "url/gurl.h"
@@ -173,8 +172,7 @@ void SimpleNetworkHintsHandlerImpl::Preconnect(const url::SchemeHostPort& url,
                             : network::mojom::CredentialsMode::kOmit,
           network_anonymization_key,
           render_frame_host->GetNetworkRestrictionsID(),
-          net::MutableNetworkTrafficAnnotationTag(),
-          /*keepalive_config=*/std::nullopt, mojo::NullRemote());
+          net::MutableNetworkTrafficAnnotationTag());
 }
 
 }  // namespace network_hints

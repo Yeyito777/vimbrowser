@@ -160,7 +160,6 @@ HttpStreamFactory::JobController::JobController(
       enable_alternative_services_(enable_alternative_services),
       delay_main_job_with_available_spdy_session_(
           delay_main_job_with_available_spdy_session),
-      management_config_(http_request_info.connection_management_config),
       request_info_(http_request_info),
       allowed_bad_certs_(allowed_bad_certs),
       net_log_(NetLogWithSource::Make(
@@ -876,7 +875,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
         session_, request_info_, IDLE, proxy_info_, allowed_bad_certs_,
         destination, is_websocket_, enable_ip_based_pooling_for_h2_,
         net_log_.net_log(), NextProto::kProtoUnknown,
-        quic::ParsedQuicVersion::Unsupported(), management_config_);
+        quic::ParsedQuicVersion::Unsupported());
     // When there is an valid alternative service info, and `preconnect_job`
     // has no existing QUIC session, create a job for the alternative service.
     if (advertised_alt_svc_.info.protocol() != NextProto::kProtoUnknown &&
@@ -892,8 +891,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
           this, PRECONNECT, session_, request_info_, IDLE, proxy_info_,
           allowed_bad_certs_, std::move(alternative_destination), is_websocket_,
           enable_ip_based_pooling_for_h2_, session_->net_log(),
-          advertised_alt_svc_.info.protocol(), quic_version,
-          management_config_);
+          advertised_alt_svc_.info.protocol(), quic_version);
     } else {
       main_job_ = std::move(preconnect_job);
 
@@ -902,8 +900,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
             this, PRECONNECT, session_, request_info_, IDLE, proxy_info_,
             allowed_bad_certs_, std::move(destination), is_websocket_,
             enable_ip_based_pooling_for_h2_, net_log_.net_log(),
-            NextProto::kProtoUnknown, quic::ParsedQuicVersion::Unsupported(),
-            management_config_);
+            NextProto::kProtoUnknown, quic::ParsedQuicVersion::Unsupported());
       }
     }
     main_job_->Preconnect(num_streams_);
@@ -936,7 +933,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
           // Not an alternative service -- pass `kProtoUnknown`.
           NextProto::kProtoUnknown,
           // Version from the existing session.
-          ws_quic_version, management_config_);
+          ws_quic_version);
       net_log_.AddEvent(
           NetLogEventType::HTTP_STREAM_JOB_CONTROLLER_WS_OVER_H3_CREATED, [&] {
             return base::DictValue().Set("destination",
@@ -958,8 +955,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
       this, MAIN, session_, request_info_, priority_, proxy_info_,
       allowed_bad_certs_, std::move(destination), is_websocket_,
       enable_ip_based_pooling_for_h2_, net_log_.net_log(),
-      NextProto::kProtoUnknown, quic::ParsedQuicVersion::Unsupported(),
-      management_config_);
+      NextProto::kProtoUnknown, quic::ParsedQuicVersion::Unsupported());
 
   // Alternative Service can only be set for HTTPS requests while Alternative
   // Proxy is set for HTTP requests.
@@ -986,7 +982,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
         this, ALTERNATIVE, session_, request_info_, priority_, proxy_info_,
         allowed_bad_certs_, std::move(alternative_destination), is_websocket_,
         enable_ip_based_pooling_for_h2_, net_log_.net_log(),
-        advertised_alt_svc_.info.protocol(), quic_version, management_config_);
+        advertised_alt_svc_.info.protocol(), quic_version);
   }
 
   if (dns_alpn_h3_job_enabled && !main_job_->using_quic()) {
@@ -997,8 +993,7 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
         this, DNS_ALPN_H3, session_, request_info_, priority_, proxy_info_,
         allowed_bad_certs_, std::move(dns_alpn_h3_destination), is_websocket_,
         enable_ip_based_pooling_for_h2_, net_log_.net_log(),
-        NextProto::kProtoUnknown, quic::ParsedQuicVersion::Unsupported(),
-        management_config_);
+        NextProto::kProtoUnknown, quic::ParsedQuicVersion::Unsupported());
   }
 
   ClearInappropriateJobs();

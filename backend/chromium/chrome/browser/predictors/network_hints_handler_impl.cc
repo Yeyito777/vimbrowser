@@ -90,8 +90,7 @@ void NetworkHintsHandlerImpl::Preconnect(const url::SchemeHostPort& url,
       url.GetURL(), allow_credentials,
       GetPendingNetworkAnonymizationKey(render_frame_host),
       kNetworkHintsTrafficAnnotation, /*storage_partition_config=*/nullptr,
-      network_restrictions_id,
-      /*keepalive_config=*/std::nullopt, mojo::NullRemote());
+      network_restrictions_id);
 }
 
 NetworkHintsHandlerImpl::NetworkHintsHandlerImpl(

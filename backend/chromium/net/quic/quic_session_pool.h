@@ -37,7 +37,6 @@
 #include "net/base/network_change_notifier.h"
 #include "net/base/proxy_chain.h"
 #include "net/base/proxy_server.h"
-#include "net/base/reconnect_notifier.h"
 #include "net/base/session_usage.h"
 #include "net/cert/cert_database.h"
 #include "net/dns/public/secure_dns_policy.h"
@@ -163,7 +162,6 @@ class NET_EXPORT_PRIVATE QuicSessionRequest {
               const NetLogWithSource& net_log,
               NetErrorDetails* net_error_details,
               MultiplexedSessionCreationInitiator session_creation_initiator,
-              std::optional<ConnectionManagementConfig> management_config,
               CompletionOnceCallback callback);
 
   // This function must be called after Request() returns ERR_IO_PENDING.
@@ -341,7 +339,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       quic::ParsedQuicVersion quic_version,
       std::optional<NetworkTrafficAnnotationTag> proxy_annotation_tag,
       MultiplexedSessionCreationInitiator session_creation_initiator,
-      std::optional<ConnectionManagementConfig> management_config,
       const HttpUserAgentSettings* http_user_agent_settings,
       RequestPriority priority,
       bool use_dns_aliases,
@@ -526,14 +523,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   bool HasActiveSession(const QuicSessionKey& session_key) const;
   bool HasActiveJob(const QuicSessionKey& session_key) const;
 
-  // Methods to notify the ConnectionChangeObserver about connection changing
-  // events. `NotifyOnNetworkEvent` will notify all of the notifiers on network
-  // change events, since it affects all the connections. Otherwise, the events
-  // are specific to each connection.
-  void NotifyOnNetworkEvent(net::NetworkChangeEvent event);
-  void NotifyOnSessionClosed(const QuicSessionKey& session_key) const;
-  void NotifyOnConnectionFailure(const QuicSessionKey& session_key) const;
-
   // Returns whether we have an existing session to the same server id as
   // `session_key`. This is used to determine whether we have an existing
   // session to the host but with different `QuicSessionKey`.
@@ -557,8 +546,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       base::TimeTicks dns_resolution_end_time,
       const NetLogWithSource& net_log,
       raw_ptr<QuicChromiumClientSession>* session,
-      MultiplexedSessionCreationInitiator preconnet_origin,
-      std::optional<ConnectionManagementConfig> connection_management_config);
+      MultiplexedSessionCreationInitiator preconnet_origin);
   // Note: QUIC session create methods that complete asynchronously, we can't
   // pass raw pointers as parameters because we can't guarantee that these raw
   // pointers outlive `this` since we use nested callbacks in these methods. See
@@ -576,8 +564,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       base::TimeTicks dns_resolution_start_time,
       base::TimeTicks dns_resolution_end_time,
       const NetLogWithSource& net_log,
-      MultiplexedSessionCreationInitiator session_creation_initiator,
-      std::optional<ConnectionManagementConfig> connection_management_config);
+      MultiplexedSessionCreationInitiator session_creation_initiator);
   int CreateSessionOnProxyStream(
       CreateSessionCallback callback,
       QuicSessionAliasKey key,
@@ -603,7 +590,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       const NetLogWithSource& net_log,
       std::unique_ptr<DatagramClientSocket> socket,
       MultiplexedSessionCreationInitiator session_creation_initiator,
-      std::optional<ConnectionManagementConfig> connection_management_config,
       int rv);
   base::expected<QuicChromiumClientSession*, int> CreateSessionHelper(
       QuicSessionAliasKey key,
@@ -617,8 +603,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       quic::QuicPacketLength session_max_packet_length,
       const NetLogWithSource& net_log,
       std::unique_ptr<DatagramClientSocket> socket,
-      MultiplexedSessionCreationInitiator session_creation_initiator,
-      std::optional<ConnectionManagementConfig> connection_management_config);
+      MultiplexedSessionCreationInitiator session_creation_initiator);
 
   // Called when the Job for the given key has created and confirmed a session.
   void ActivateSession(const QuicSessionAliasKey& key,
@@ -793,8 +778,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_ = nullptr;
 
-  std::map<QuicSessionKey, std::unique_ptr<ConnectionChangeNotifier>>
-      connection_change_notifier_;
 
   // This needs to be below `task_runner_`, since in some tests, it often points
   // to a TickClock owned by the TestMockTimeTaskRunner that `task_runner_`

@@ -114,7 +114,6 @@ HttpStreamFactory::Job::Job(
     quic::ParsedQuicVersion quic_version,
     bool is_websocket,
     bool enable_ip_based_pooling_for_h2,
-    std::optional<ConnectionManagementConfig> management_config,
     NetLog* net_log)
     : request_info_(request_info),
       priority_(priority),
@@ -149,8 +148,7 @@ HttpStreamFactory::Job::Job(
       spdy_session_key_(
           using_quic_
               ? SpdySessionKey()
-              : GetSpdySessionKey(proxy_info_.proxy_chain(), request_info_)),
-      management_config_(management_config) {
+              : GetSpdySessionKey(proxy_info_.proxy_chain(), request_info_)) {
   // Websocket `destination` schemes should be converted to HTTP(S).
   DCHECK(base::EqualsCaseInsensitiveASCII(destination_.scheme(),
                                           url::kHttpScheme) ||
@@ -754,12 +752,6 @@ int HttpStreamFactory::Job::DoInitConnectionImpl() {
       }
     }
     if (existing_spdy_session_) {
-      // If we have a session, and we have a connection management config, add
-      // it to the session pool.
-      if (management_config_.has_value()) {
-        session_->spdy_session_pool()->AddConnectionManagementConfig(
-            spdy_session_key_, management_config_.value());
-      }
       // Stop watching for SpdySessions.
       spdy_session_request_.reset();
 
@@ -865,7 +857,7 @@ int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
       request_info_.socket_tag, request_info_.network_anonymization_key,
       request_info_.secure_dns_policy, require_dns_https_alpn,
       server_cert_verifier_flags, request_info_.url, net_log_,
-      &net_error_details_, initiator, management_config_,
+      &net_error_details_, initiator,
       io_callback_);
   if (rv == OK) {
     using_existing_quic_session_ = true;
@@ -920,22 +912,6 @@ int HttpStreamFactory::Job::DoInitConnectionComplete(int result) {
   // No need to continue waiting for a session, once a connection is
   // established.
   spdy_session_request_.reset();
-
-  if (!using_quic_ && management_config_.has_value()) {
-    // If `DoInitConnection` has completed successfully, we should have a
-    // session in the pool. Note that we cannot rely on `result`, since we would
-    // always get `OK` for preconnects in this situation.
-    if (session_->spdy_session_pool()->FindAvailableSession(
-            spdy_session_key_, enable_ip_based_pooling_for_h2_, is_websocket_,
-            net_log_)) {
-      session_->spdy_session_pool()->AddConnectionManagementConfig(
-          spdy_session_key_, management_config_.value());
-    } else if (management_config_->connection_change_observer) {
-      // If we do not have a session, then we should notify the
-      // ConnectionChangeObserver that the connection establishment has failed.
-      management_config_->connection_change_observer->OnConnectionFailed();
-    }
-  }
 
   if ((job_type_ == PRECONNECT) || (job_type_ == PRECONNECT_DNS_ALPN_H3)) {
     if (using_quic_) {
@@ -1157,12 +1133,6 @@ int HttpStreamFactory::Job::DoCreateStream() {
             /* is_websocket = */ false, net_log_);
   }
   if (existing_spdy_session_) {
-    // If we have a session, and we have a connection management config, add
-    // it to the session pool.
-    if (management_config_.has_value()) {
-      session_->spdy_session_pool()->AddConnectionManagementConfig(
-          spdy_session_key_, management_config_.value());
-    }
     // We picked up an existing session, so we don't need our socket.
     if (connection_->socket()) {
       connection_->socket()->Disconnect();
@@ -1189,8 +1159,7 @@ int HttpStreamFactory::Job::DoCreateStream() {
   int rv =
       session_->spdy_session_pool()->CreateAvailableSessionFromSocketHandle(
           spdy_session_key_, std::move(connection_), net_log_, initiator,
-          &spdy_session, management_config_,
-          SpdySessionInitiator::kHttpStreamFactoryJob);
+          &spdy_session, SpdySessionInitiator::kHttpStreamFactoryJob);
 
   if (rv != OK) {
     return rv;
@@ -1293,13 +1262,12 @@ HttpStreamFactory::JobFactory::CreateJob(
     bool enable_ip_based_pooling_for_h2,
     NetLog* net_log,
     NextProto alternative_protocol,
-    quic::ParsedQuicVersion quic_version,
-    std::optional<ConnectionManagementConfig> management_config) {
+    quic::ParsedQuicVersion quic_version) {
   return std::make_unique<HttpStreamFactory::Job>(
       delegate, job_type, session, request_info, priority, proxy_info,
       allowed_bad_certs, std::move(destination), alternative_protocol,
       quic_version, is_websocket, enable_ip_based_pooling_for_h2,
-      management_config, net_log);
+      net_log);
 }
 
 bool HttpStreamFactory::Job::ShouldThrottleConnectForSpdy() const {
