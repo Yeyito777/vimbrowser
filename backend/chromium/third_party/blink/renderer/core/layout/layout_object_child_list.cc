@@ -124,24 +124,33 @@ LayoutObject* LayoutObjectChildList::RemoveChildNode(
   // dirty the tree's structure and the code running here would force an
   // untimely rebuilding, leaving |oldChild| dangling.
 
-  if (old_child->PreviousSibling())
-    old_child->PreviousSibling()->SetNextSibling(old_child->NextSibling());
-  if (old_child->NextSibling())
-    old_child->NextSibling()->SetPreviousSibling(old_child->PreviousSibling());
-
-  if (FirstChild() == old_child)
-    first_child_ = old_child->NextSibling();
-  if (LastChild() == old_child)
-    last_child_ = old_child->PreviousSibling();
-
-  old_child->SetPreviousSibling(nullptr);
-  old_child->SetNextSibling(nullptr);
-  old_child->SetParent(nullptr);
+  Unlink(*old_child);
 
   old_child->RegisterSubtreeChangeListenerOnDescendants(
       old_child->ConsumesSubtreeChangeNotification());
 
   return old_child;
+}
+
+void LayoutObjectChildList::Unlink(LayoutObject& old_child) {
+  LayoutObject* previous_sibling = old_child.PreviousSibling();
+  LayoutObject* next_sibling = old_child.NextSibling();
+  if (previous_sibling) {
+    previous_sibling->SetNextSibling(next_sibling);
+  } else {
+    DCHECK_EQ(FirstChild(), &old_child);
+    first_child_ = next_sibling;
+  }
+  if (next_sibling) {
+    next_sibling->SetPreviousSibling(previous_sibling);
+  } else {
+    DCHECK_EQ(LastChild(), &old_child);
+    last_child_ = previous_sibling;
+  }
+
+  old_child.SetPreviousSibling(nullptr);
+  old_child.SetNextSibling(nullptr);
+  old_child.SetParent(nullptr);
 }
 
 DISABLE_CFI_PERF

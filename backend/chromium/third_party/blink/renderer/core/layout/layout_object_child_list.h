@@ -49,6 +49,8 @@ class LayoutObjectChildList {
   LayoutObject* RemoveChildNode(LayoutObject* owner,
                                 LayoutObject*,
                                 bool notify_layout_object = true);
+  // Takes the child out of the list, without telling anyone.
+  void Unlink(LayoutObject& old_child);
   void InsertChildNode(LayoutObject* owner,
                        LayoutObject* new_child,
                        LayoutObject* before_child,

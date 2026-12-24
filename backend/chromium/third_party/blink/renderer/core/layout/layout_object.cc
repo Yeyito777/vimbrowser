@@ -766,6 +766,36 @@ void LayoutObject::AddChild(LayoutObject* new_child,
   }
 }
 
+enum FindReferencingScrollAnchorsBehavior { kDontClear, kClear };
+static bool FindReferencingScrollAnchors(LayoutObject*,
+                                         FindReferencingScrollAnchorsBehavior);
+
+void LayoutObject::Remove() {
+  NOT_DESTROYED();
+  LayoutObject* parent = Parent();
+  if (!parent) {
+    return;
+  }
+  if (!GetDocument().IsDetached()) [[likely]] {
+    parent->RemoveChild(this);
+    return;
+  }
+
+  // The document is shutting down. It won't be laid out or painted again, so
+  // there is no point in telling the rest of the tree what has changed.
+  if (HasLayer()) {
+    PaintLayer* layer = To<LayoutBoxModelObject>(this)->Layer();
+    if (PaintLayer* parent_layer = layer->Parent()) {
+      parent_layer->RemoveChild(layer);
+    }
+  }
+  if (bitfields_.IsScrollAnchorObject()) {
+    bitfields_.SetIsScrollAnchorObject(false);
+    FindReferencingScrollAnchors(this, kClear);
+  }
+  parent->VirtualChildren()->Unlink(*this);
+}
+
 void LayoutObject::RemoveChild(LayoutObject* old_child) {
   NOT_DESTROYED();
 #if DCHECK_IS_ON()
@@ -4022,8 +4052,6 @@ void LayoutObject::InsertedIntoTree() {
     Parent()->MarkMayContainAnchor();
   }
 }
-
-enum FindReferencingScrollAnchorsBehavior { kDontClear, kClear };
 
 static bool FindReferencingScrollAnchors(
     LayoutObject* layout_object,
