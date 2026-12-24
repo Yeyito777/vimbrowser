@@ -14,7 +14,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/fullscreen.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/media/fullscreen_video_element.mojom-blink.h"
 #include "third_party/blink/public/mojom/reporting/reporting.mojom-blink.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-blink-forward.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
@@ -54,7 +53,6 @@ class LocalFrameMojoHandler
     : public GarbageCollected<LocalFrameMojoHandler>,
       public mojom::blink::LocalFrame,
       public mojom::blink::LocalMainFrame,
-      public mojom::blink::FullscreenVideoElementHandler,
       public mojom::blink::DevicePostureClient {
  public:
   explicit LocalFrameMojoHandler(blink::LocalFrame& frame);
@@ -93,9 +91,6 @@ class LocalFrameMojoHandler
       mojo::PendingAssociatedReceiver<mojom::blink::LocalFrame> receiver);
   void BindToMainFrameReceiver(
       mojo::PendingAssociatedReceiver<mojom::blink::LocalMainFrame> receiver);
-  void BindFullscreenVideoElementReceiver(
-      mojo::PendingAssociatedReceiver<
-          mojom::blink::FullscreenVideoElementHandler> receiver);
 
   // blink::mojom::LocalFrame overrides:
   void GetTextSurroundingSelection(
@@ -300,9 +295,6 @@ class LocalFrameMojoHandler
       double randomized_trigger_rate,
       mojom::blink::ConfidenceLevel confidence) final;
 
-  // mojom::FullscreenVideoElementHandler implementation:
-  void RequestFullscreenVideoElement() final;
-
   // DevicePostureClient implementation:
   void OnPostureChanged(mojom::blink::DevicePostureType posture) final;
 
@@ -344,10 +336,6 @@ class LocalFrameMojoHandler
   HeapMojoAssociatedReceiver<mojom::blink::LocalMainFrame,
                              LocalFrameMojoHandler>
       main_frame_receiver_{this, nullptr};
-  // LocalFrameMojoHandler can be reused by multiple ExecutionContext.
-  HeapMojoAssociatedReceiver<mojom::blink::FullscreenVideoElementHandler,
-                             LocalFrameMojoHandler>
-      fullscreen_video_receiver_{this, nullptr};
 };
 
 class ActiveURLMessageFilter : public mojo::MessageFilter {

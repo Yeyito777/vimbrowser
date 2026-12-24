@@ -452,7 +452,6 @@ mojom("mojo_bindings") {
   disable_variants = true
 
   sources = [
-    "chrome_render_frame.mojom",
     "net/net_error_page_support.mojom",
     "net_benchmarking.mojom",
     "network_diagnostics.mojom",

@@ -31,7 +31,6 @@
 #include "chrome/common/webui_url_constants.h"
 #include "components/crash/core/common/crash_key.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
-#include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/web_cache/renderer/web_cache_impl.h"
 #include "content/public/common/buildflags.h"
@@ -39,7 +38,6 @@
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_frame_visitor.h"
 #include "content/public/renderer/render_thread.h"
-#include "content/public/renderer/window_features_converter.h"
 #include "printing/buildflags/buildflags.h"
 #include "services/service_manager/public/cpp/binder_registry.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
@@ -77,21 +75,6 @@ static const size_t kMaxIndexChars = 65535;
 static constexpr base::TimeDelta kLocationChangeInterval = base::Seconds(10);
 
 namespace {
-
-#if BUILDFLAG(IS_ANDROID)
-base::Lock& GetFrameHeaderMapLock() {
-  static base::NoDestructor<base::Lock> s;
-  return *s;
-}
-
-using FrameHeaderMap = std::map<blink::LocalFrameToken, std::string>;
-
-FrameHeaderMap& GetFrameHeaderMap() {
-  GetFrameHeaderMapLock().AssertAcquired();
-  static base::NoDestructor<FrameHeaderMap> s;
-  return *s;
-}
-#endif
 
 // Renderers can handle multiple pages, especially in low-memory conditions.
 // Record crash keys for a few origins, in the hope of finding more culprit
@@ -146,29 +129,9 @@ ChromeRenderFrameObserver::ChromeRenderFrameObserver(
     web_cache::WebCacheImpl* web_cache_impl)
     : content::RenderFrameObserver(render_frame),
       web_cache_impl_(web_cache_impl) {
-  render_frame->GetAssociatedInterfaceRegistry()
-      ->AddInterface<chrome::mojom::ChromeRenderFrame>(base::BindRepeating(
-          &ChromeRenderFrameObserver::OnRenderFrameObserverRequest,
-          base::Unretained(this)));
-
-  // Don't do anything else for subframes.
-  if (!render_frame->IsMainFrame())
-    return;
-
-
 }
 
 ChromeRenderFrameObserver::~ChromeRenderFrameObserver() = default;
-
-#if BUILDFLAG(IS_ANDROID)
-std::string ChromeRenderFrameObserver::GetCCTClientHeader(
-    const blink::LocalFrameToken& frame_token) {
-  base::AutoLock auto_lock(GetFrameHeaderMapLock());
-  auto frame_map = GetFrameHeaderMap();
-  auto iter = frame_map.find(frame_token);
-  return iter == frame_map.end() ? std::string() : iter->second;
-}
-#endif
 
 void ChromeRenderFrameObserver::OnInterfaceRequestForFrame(
     const std::string& interface_name,
@@ -247,52 +210,7 @@ void ChromeRenderFrameObserver::OnDestruct() {
   delete this;
 }
 
-void ChromeRenderFrameObserver::WillDetach(blink::DetachReason detach_reason) {
-#if BUILDFLAG(IS_ANDROID)
-  base::AutoLock auto_lock(GetFrameHeaderMapLock());
-  GetFrameHeaderMap().erase(
-      render_frame()->GetWebFrame()->GetLocalFrameToken());
-#endif
-}
-
-void ChromeRenderFrameObserver::SetWindowFeatures(
-    blink::mojom::WindowFeaturesPtr window_features) {
-  render_frame()->GetWebView()->SetWindowFeatures(
-      content::ConvertMojoWindowFeaturesToWebWindowFeatures(*window_features));
-}
-
-void ChromeRenderFrameObserver::RequestReloadImageForContextNode() {
-  WebLocalFrame* frame = render_frame()->GetWebFrame();
-  // TODO(dglazkov): This code is clearly in the wrong place. Need
-  // to investigate what it is doing and fix (http://crbug.com/41250588).
-  WebNode context_node = frame->ContextMenuImageNode();
-  if (!context_node.IsNull()) {
-    frame->ReloadImage(context_node);
-  }
-}
-
-#if BUILDFLAG(IS_ANDROID)
-void ChromeRenderFrameObserver::SetCCTClientHeader(const std::string& header) {
-  auto* web_frame = render_frame()->GetWebFrame();
-  if (!web_frame) {
-    return;
-  }
-  base::AutoLock auto_lock(GetFrameHeaderMapLock());
-  GetFrameHeaderMap()[web_frame->GetLocalFrameToken()] = header;
-}
-#endif
-
-void ChromeRenderFrameObserver::SetShouldDeferMediaLoad(bool should_defer) {
-  prerender::SetShouldDeferMediaLoad(render_frame(), should_defer);
-}
-
 void ChromeRenderFrameObserver::SetClientSidePhishingDetection() {
-}
-
-void ChromeRenderFrameObserver::OnRenderFrameObserverRequest(
-    mojo::PendingAssociatedReceiver<chrome::mojom::ChromeRenderFrame>
-        receiver) {
-  receivers_.Add(this, std::move(receiver));
 }
 
 bool ChromeRenderFrameObserver::ShouldCapturePageTextForPhishing(

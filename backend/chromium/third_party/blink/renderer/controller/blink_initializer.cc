@@ -294,9 +294,6 @@ void BlinkInitializer::InitLocalFrame(LocalFrame& frame) const {
       &DevToolsFrontendImpl::BindMojoRequest, WrapWeakPersistent(&frame)));
 
   frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
-      &LocalFrame::PauseSubresourceLoading, WrapWeakPersistent(&frame)));
-
-  frame.GetInterfaceRegistry()->AddInterface(BindRepeating(
       &AnnotationAgentContainerImpl::BindReceiver, WrapWeakPersistent(&frame)));
   ModulesInitializer::InitLocalFrame(frame);
 }

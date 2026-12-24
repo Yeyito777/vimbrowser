@@ -133,8 +133,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   virtual bool IsOrdinary() const;
 
   bool IsExemptFromBudgetBasedThrottling() const override;
-  std::unique_ptr<blink::mojom::blink::PauseSubresourceLoadingHandle>
-  GetPauseSubresourceLoadingHandle() override;
 
   void OnStartedUsingNonStickyFeature(
       SchedulingPolicy::Feature feature,
@@ -223,25 +221,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   friend class ResourceLoadingTaskRunnerHandleImpl;
   friend class ::blink::MainThreadSchedulerTest;
 
-  // A class that adds and removes itself from the passed in weak pointer. While
-  // one exists, resource loading is paused.
-  class PauseSubresourceLoadingHandleImpl
-      : public blink::mojom::blink::PauseSubresourceLoadingHandle {
-   public:
-    // This object takes a reference in |frame_scheduler| preventing resource
-    // loading in the frame until the reference is released during destruction.
-    explicit PauseSubresourceLoadingHandleImpl(
-        base::WeakPtr<FrameSchedulerImpl> frame_scheduler);
-    PauseSubresourceLoadingHandleImpl(
-        const PauseSubresourceLoadingHandleImpl&) = delete;
-    PauseSubresourceLoadingHandleImpl& operator=(
-        const PauseSubresourceLoadingHandleImpl&) = delete;
-    ~PauseSubresourceLoadingHandleImpl() override;
-
-   private:
-    base::WeakPtr<FrameSchedulerImpl> frame_scheduler_;
-  };
-
   AgentGroupSchedulerImpl& GetAgentGroupSchedulerImpl();
 
   // Invoked by the parent page scheduler when its visibility changes to
@@ -265,9 +244,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   void UpdateQueuePolicy(
       MainThreadTaskQueue* queue,
       base::sequence_manager::TaskQueue::QueueEnabledVoter* voter);
-
-  void AddPauseSubresourceLoadingHandle();
-  void RemovePauseSubresourceLoadingHandle();
 
   void OnAddedAggressiveThrottlingOptOut();
   void OnRemovedAggressiveThrottlingOptOut();
@@ -352,8 +328,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   TraceableState<FrameOriginType,
                  TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
       frame_origin_type_;
-  TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
-      subresource_loading_paused_;
   perfetto::NamedTrack url_track_;
   TraceableState<ThrottlingType,
                  TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
@@ -363,7 +337,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   int aggressive_throttling_opt_out_count_;
   TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
       opted_out_from_aggressive_throttling_;
-  size_t subresource_loading_pause_count_;
 
   BackForwardCacheDisablingFeatureTracker
       back_forward_cache_disabling_feature_tracker_;

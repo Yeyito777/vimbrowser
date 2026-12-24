@@ -2259,10 +2259,6 @@ void DocumentLoader::DidCommitNavigation() {
       GetFrame()->GetDocument()->ShouldMarkFontPerformance())
     FontPerformance::Reset();
 
-  // When a new navigation commits in the frame, subresource loading should be
-  // resumed.
-  frame_->ResumeSubresourceLoading();
-
   Document* document = frame_->GetDocument();
   InteractiveDetector* interactive_detector =
       InteractiveDetector::From(*document);

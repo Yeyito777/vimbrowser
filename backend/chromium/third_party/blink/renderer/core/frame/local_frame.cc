@@ -540,7 +540,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(system_clipboard_);
   visitor->Trace(virtual_keyboard_overlay_changed_observers_);
   visitor->Trace(widget_creation_observers_);
-  visitor->Trace(pause_handle_receivers_);
   visitor->Trace(frame_color_overlay_);
   visitor->Trace(mojo_handler_);
   visitor->Trace(text_fragment_handler_);
@@ -2742,20 +2741,6 @@ void LocalFrame::UpdateAdHighlight() {
   } else {
     SetFrameColorOverlay(SK_ColorTRANSPARENT);
   }
-}
-
-void LocalFrame::PauseSubresourceLoading(
-    mojo::PendingReceiver<mojom::blink::PauseSubresourceLoadingHandle>
-        receiver) {
-  auto handle = GetFrameScheduler()->GetPauseSubresourceLoadingHandle();
-  if (!handle)
-    return;
-  pause_handle_receivers_.Add(std::move(handle), std::move(receiver),
-                              GetTaskRunner(blink::TaskType::kInternalDefault));
-}
-
-void LocalFrame::ResumeSubresourceLoading() {
-  pause_handle_receivers_.Clear();
 }
 
 void LocalFrame::UpdateBackForwardCacheDisablingFeatures(

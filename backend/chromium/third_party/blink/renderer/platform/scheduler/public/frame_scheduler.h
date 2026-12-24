@@ -9,7 +9,6 @@
 
 #include "base/memory/scoped_refptr.h"
 #include "base/unguessable_token.h"
-#include "third_party/blink/public/mojom/loader/pause_subresource_loading_handle.mojom-blink.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
 #include "third_party/blink/renderer/platform/scheduler/public/frame_or_worker_scheduler.h"
@@ -149,11 +148,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
   virtual bool IsExemptFromBudgetBasedThrottling() const = 0;
 
   FrameScheduler* ToFrameScheduler() override { return this; }
-
-  // Returns a handle that prevents resource loading as long as the handle
-  // exists.
-  virtual std::unique_ptr<blink::mojom::blink::PauseSubresourceLoadingHandle>
-  GetPauseSubresourceLoadingHandle() = 0;
 
   // Returns the list of active features which currently tracked by the
   // scheduler for back-forward cache metrics.
