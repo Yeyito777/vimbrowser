@@ -327,10 +327,7 @@ bool ListedElement::RecalcWillValidate() const {
   return data_list_ancestor_state_ ==
              DataListAncestorState::kNotInsideDataList &&
          !element.IsDisabledFormControl() &&
-         (!is_readonly_ ||
-          (RuntimeEnabledFeatures::
-               ElementSpecificReadOnlyConstraintValidationEnabled() &&
-           !ReadOnlyPreventsConstraintValidation()));
+         (!is_readonly_ || !ReadOnlyPreventsConstraintValidation());
 }
 
 bool ListedElement::WillValidate() const {

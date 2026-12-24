@@ -279,8 +279,7 @@ void HTMLIFrameElement::ParseAttribute(
       should_call_did_change_attributes = true;
       UseCounter::Count(GetDocument(), WebFeature::kIFrameCSPAttribute);
     }
-  } else if (name == html_names::kCredentiallessAttr &&
-             RuntimeEnabledFeatures::AnonymousIframeEnabled()) {
+  } else if (name == html_names::kCredentiallessAttr) {
     bool new_value = !value.IsNull();
     if (credentialless_ != new_value) {
       credentialless_ = new_value;

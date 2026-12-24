@@ -372,7 +372,6 @@ HTMLFormControlElement::popoverTargetElement() {
 }
 
 bool HTMLFormControlElement::IsValidInterestInvoker(Element& target) const {
-  DCHECK(RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled());
   // Buttons need to be enabled in order to support interest invokers.
   return !IsDisabledFormControl();
 }

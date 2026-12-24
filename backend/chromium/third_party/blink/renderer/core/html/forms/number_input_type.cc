@@ -236,10 +236,8 @@ void NumberInputType::HandleBeforeTextInsertedEvent(
   Locale& locale = GetLocale();
 
   String normalized_input = event.GetText();
-  if (RuntimeEnabledFeatures::NumberInputFullWidthCharsEnabled()) {
-    // Normalize full-width digits and minus sign to ASCII
-    normalized_input = NormalizeFullWidthNumberChars(normalized_input);
-  }
+  // Normalize full-width digits and minus sign to ASCII
+  normalized_input = NormalizeFullWidthNumberChars(normalized_input);
 
   // If the cleaned up text doesn't match input text, don't insert partial input
   // since it could be an incorrect paste.

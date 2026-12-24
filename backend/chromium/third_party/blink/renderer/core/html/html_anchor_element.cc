@@ -96,18 +96,6 @@ FocusableState HTMLAnchorElementBase::SupportsFocus(
   return HTMLElement::SupportsFocus(update_behavior);
 }
 
-bool HTMLAnchorElementBase::ShouldHaveFocusAppearance() const {
-  if (RuntimeEnabledFeatures::AnchorFocusRingFixEnabled()) {
-    // When this flag is removed, we can remove
-    // HTMLAnchorElementBase::ShouldHaveFocusAppearance.
-    return HTMLElement::ShouldHaveFocusAppearance();
-  }
-  // TODO(crbug.com/1444450): Can't this be done with focus-visible now?
-  return (GetDocument().LastFocusType() != mojom::blink::FocusType::kMouse) ||
-         HTMLElement::SupportsFocus(UpdateBehavior::kNoneForFocusManagement) !=
-             FocusableState::kNotFocusable;
-}
-
 FocusableState HTMLAnchorElementBase::IsFocusableState(
     UpdateBehavior update_behavior) const {
   if (!IsFocusableStyle(update_behavior)) {
@@ -217,16 +205,12 @@ void HTMLAnchorElementBase::AttributeChanged(
     return;
   if (params.name != html_names::kHrefAttr)
     return;
-  if (RuntimeEnabledFeatures::LinkBlurImprovementEnabled()) {
-    if (!IsLink() && AdjustedFocusedElementInTreeScope() == this) {
-      // Removing the href attribute might make this element no longer
-      // focusable, but other attributes like tabindex can keep it focusable.
-      // Style and layout are needed in order to check focusability.
-      GetDocument().UpdateStyleAndLayoutTree();
-      GetDocument().ClearFocusedElementIfNeeded();
-    }
-  } else if (!IsLink() && AdjustedFocusedElementInTreeScope() == this) {
-    blur();
+  if (!IsLink() && AdjustedFocusedElementInTreeScope() == this) {
+    // Removing the href attribute might make this element no longer
+    // focusable, but other attributes like tabindex can keep it focusable.
+    // Style and layout are needed in order to check focusability.
+    GetDocument().UpdateStyleAndLayoutTree();
+    GetDocument().ClearFocusedElementIfNeeded();
   }
 }
 
@@ -466,7 +450,6 @@ void HTMLAnchorElementBase::NavigateToHyperlink(
 }
 
 bool HTMLAnchorElementBase::IsValidInterestInvoker(Element& target) const {
-  DCHECK(RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled());
   // Anchor elements that don't have the `href` attribute are not interactive,
   // so they can't support `interestfor`.
   return IsLink();
@@ -484,8 +467,7 @@ void HTMLAnchorElementBase::HandleClick(MouseEvent& event) {
                       WebFeature::kAnchorClickDispatchForNonConnectedNode);
     // Disconnected <area> elements should not trigger navigation.
     // https://html.spec.whatwg.org/multipage/links.html#cannot-navigate
-    if (RuntimeEnabledFeatures::DisallowDisconnectedAreaNavigationEnabled() &&
-        IsA<HTMLAreaElement>(this)) {
+    if (IsA<HTMLAreaElement>(this)) {
       return;
     }
   }

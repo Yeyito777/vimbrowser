@@ -102,9 +102,7 @@ void RangeInputType::CountUsage() {
 
 void RangeInputType::DidRecalcStyle(const StyleRecalcChange) {
   if (const ComputedStyle* style = GetElement().GetComputedStyle()) {
-    if (RuntimeEnabledFeatures::
-            NonStandardAppearanceValueSliderVerticalEnabled() &&
-        style->EffectiveAppearance() == AppearanceValue::kSliderVertical) {
+    if (style->EffectiveAppearance() == AppearanceValue::kSliderVertical) {
       UseCounter::Count(GetElement().GetDocument(),
                         WebFeature::kInputTypeRangeVerticalAppearance);
     } else {
@@ -224,9 +222,7 @@ void RangeInputType::HandleKeydownEvent(KeyboardEvent& event) {
     writing_direction = style->GetWritingDirection();
     // `appearance: slider-vertical` is equivalent to `writing-mode:
     // vertical-rl; direction: rtl`.
-    if (RuntimeEnabledFeatures::
-            NonStandardAppearanceValueSliderVerticalEnabled() &&
-        writing_direction.IsHorizontal() &&
+    if (writing_direction.IsHorizontal() &&
         style->EffectiveAppearance() == AppearanceValue::kSliderVertical) {
       writing_direction = {WritingMode::kVerticalRl, TextDirection::kRtl};
     }

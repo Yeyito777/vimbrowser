@@ -46,11 +46,6 @@ ImageData* ImageData::ValidateAndCreate(
     ValidateAndCreateParams params,
     ExceptionState& exception_state) {
   gfx::Size size;
-  if (params.require_canvas_floating_point &&
-      !RuntimeEnabledFeatures::CanvasFloatingPointEnabled()) {
-    exception_state.ThrowTypeError("Overload resolution failed.");
-    return nullptr;
-  }
 
   if (!width) {
     exception_state.ThrowDOMException(

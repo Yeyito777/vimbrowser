@@ -45,11 +45,6 @@ namespace blink {
 
 namespace {
 
-bool CanAssignToOptGroupSlot(const Node& node) {
-  return node.HasTagName(html_names::kOptionTag) ||
-         node.HasTagName(html_names::kHrTag);
-}
-
 HTMLLegendElement* FirstChildLegend(const HTMLOptGroupElement& optgroup) {
   return Traversal<HTMLLegendElement>::FirstChild(optgroup);
 }
@@ -226,10 +221,7 @@ void HTMLOptGroupElement::ManuallyAssignSlots() {
   for (Node& child : NodeTraversal::ChildrenOf(*this)) {
     if (!child.IsSlotable())
       continue;
-    if (RuntimeEnabledFeatures::CustomizableSelectListboxEnabled() ||
-        customizable_select_rendering_ || CanAssignToOptGroupSlot(child)) {
-      opt_group_nodes.push_back(child);
-    }
+    opt_group_nodes.push_back(child);
   }
   opt_group_slot_->Assign(opt_group_nodes);
 }
@@ -244,23 +236,15 @@ void HTMLOptGroupElement::UpdateGroupLabel() {
   // see fast/forms/select/listbox-appearance-basic.html. If the author provides
   // a <legend> element which replaces the label attribute, then set the label
   // to display:none.
-  // The ContainsOnlyWhitespaceOrEmpty() check here was shortsightedly added for
-  // CustomizableSelect to remove the empty line behavior, but we want to remove
-  // it for CustomizableSelectListbox.
-  if ((!RuntimeEnabledFeatures::CustomizableSelectListboxEnabled() &&
-       label_text.ContainsOnlyWhitespaceOrEmpty()) ||
-      FirstChildLegend(*this)) {
-    if (customizable_select_rendering_ ||
-        RuntimeEnabledFeatures::CustomizableSelectListboxEnabled()) {
-      // If the author uses <legend> to label the <optgroup> instead of the
-      // label attribute, then we don't want extra space being taken up for the
-      // unused label attribute.
-      // TODO(crbug.com/383841336): Consider replacing this with UA style rules
-      // if we can make the label attribute become a part like pseudo-element,
-      // and add more tests for the label attribute with base appearance
-      // rendering.
-      label.SetInlineStyleProperty(CSSPropertyID::kDisplay, "none");
-    }
+  if (FirstChildLegend(*this)) {
+    // If the author uses <legend> to label the <optgroup> instead of the
+    // label attribute, then we don't want extra space being taken up for the
+    // unused label attribute.
+    // TODO(crbug.com/383841336): Consider replacing this with UA style rules
+    // if we can make the label attribute become a part like pseudo-element,
+    // and add more tests for the label attribute with base appearance
+    // rendering.
+    label.SetInlineStyleProperty(CSSPropertyID::kDisplay, "none");
   } else {
     label.RemoveInlineStyleProperty(CSSPropertyID::kDisplay);
   }

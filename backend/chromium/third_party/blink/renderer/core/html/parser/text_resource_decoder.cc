@@ -349,9 +349,7 @@ void TextResourceDecoder::AutoDetectEncodingIfAllowed(
     if (options_.GetContentType() == TextResourceDecoderOptions::kHTMLContent ||
         options_.GetContentType() == TextResourceDecoderOptions::kXMLContent) {
       const AtomicString& charset = detected_encoding.GetName();
-      if (charset == "ISO-2022-JP" &&
-          RuntimeEnabledFeatures::
-              RemoveCharsetAutoDetectionForISO2022JPEnabled()) {
+      if (charset == "ISO-2022-JP") {
         // Auto-detection of ISO-2022-JP is disabled: crbug.com/40089450
         return;
       }
