@@ -46,6 +46,9 @@ Finch seed fetching, model delivery, Chrome session restore and the Chrome
 extension host have been removed. Local histograms, Perfetto and DevTools
 remain available. Child histogram deltas are requested from live processes.
 
+`navigator.registerProtocolHandler` is not supported. The method exists, but
+the shell has no place to keep or choose handlers, so the call has no effect.
+
 The PDF viewer still uses its fixed internal origin. It speaks to a
 document-specific browser interface. Keeping that origin does not enable
 general extensions. An external-PDF preference change updates the current

@@ -467,12 +467,116 @@ void BrowserWindow::ApplyActiveBrowserSelection() {
     // through BrowserClient without changing focus_area_ or page key routing.
     if (focus_area_ == FocusArea::kWebView ||
         focus_area_ == FocusArea::kTabSidebar) {
-      tab.view->RequestFocus();
+      FocusPage(tab);
     }
     SyncA26KeyboardForActivePage();
   }
+  UpdateCrashNotice();
   UpdateFpsIndicator();
   UpdateStatusBar();
+}
+
+void BrowserWindow::ReloadTab(Tab* tab, bool ignore_cache) {
+  CefRefPtr<CefBrowser> browser =
+      tab && tab->client ? tab->client->browser() : nullptr;
+  if (!browser) return;
+  tab->reload = Tab::Reload{std::chrono::steady_clock::now(), ignore_cache};
+  if (ignore_cache) {
+    browser->ReloadIgnoreCache();
+  } else {
+    browser->Reload();
+  }
+}
+
+void BrowserWindow::FocusPage(Tab& tab) {
+  if (!tab.crashed) {
+    if (tab.view) tab.view->RequestFocus();
+    return;
+  }
+  // The page can no longer pass keys to the shell.
+  UpdateCrashNotice();
+  if (crash_notice_keys_) crash_notice_keys_->RequestFocus();
+}
+
+void BrowserWindow::FocusPageIfShown(Tab& tab) {
+  if (tab.id == tabs_.active_id() && tab.id == tabs_.visible_id() &&
+      mode_ == Mode::kNormal &&
+      (focus_area_ == FocusArea::kWebView ||
+       focus_area_ == FocusArea::kTabSidebar)) {
+    FocusPage(tab);
+  }
+}
+
+void BrowserWindow::OnClientPageCrashed(BrowserClient* client) {
+  const auto index = IndexOfClient(client);
+  if (!index || window_close_pending_) return;
+  Tab& tab = tabs_[*index];
+  tab.crashed = true;
+  tab.focused_editable_node = false;
+  tab.focused_editable_purpose = "text";
+  tab.has_scroll_target = false;
+  tab.scroll_target_is_pdf_viewport = false;
+  if (native_context_menu_ && native_context_menu_->client == client) {
+    CancelNativeContextMenu();
+  }
+  StopPageNativeHintsForClient(client);
+  // A reload sent while the renderer was already dying is cancelled with it,
+  // since the new page starts out in the same process. Send it again, once: a
+  // page that crashes while loading has taken over and cleared this.
+  constexpr auto kLostReload = std::chrono::seconds(5);
+  if (const auto reload = std::exchange(tab.reload, std::nullopt);
+      reload && std::chrono::steady_clock::now() - reload->sent < kLostReload) {
+    // CEF does not navigate during this callback.
+    CefPostTask(TID_UI, base::BindOnce(
+        [](base::WeakPtr<BrowserWindow> self, uint64_t tab_id,
+           bool ignore_cache) {
+          if (!self) return;
+          const auto found = self->tabs_.Find(tab_id);
+          if (!found || !self->tabs_[*found].crashed) return;
+          self->ReloadTab(&self->tabs_[*found], ignore_cache);
+          self->tabs_[*found].reload.reset();
+        }, weak_factory_.GetWeakPtr(), tab.id, reload->ignore_cache));
+  }
+  UpdateCrashNotice();
+  FocusPageIfShown(tab);
+}
+
+void BrowserWindow::OnClientPageReplaced(BrowserClient* client) {
+  const auto index = IndexOfClient(client);
+  if (!index) return;
+  Tab& tab = tabs_[*index];
+  tab.reload.reset();
+  if (!tab.crashed) return;
+  tab.crashed = false;
+  UpdateCrashNotice();
+  FocusPageIfShown(tab);
+}
+
+void BrowserWindow::UpdateCrashNotice() {
+  if (!crash_notice_overlay_ || !content_panel_ || !content_inner_panel_) return;
+  const size_t shown = tabs_.visible_index();
+  const bool crashed = shown < tabs_.size() && shown == tabs_.active_index() &&
+                       tabs_[shown].crashed;
+  const bool visible = crash_notice_overlay_->IsVisible();
+  // macOS puts an overlay on top when it appears, so do not cover an open
+  // command line. Closing that comes back here.
+  const bool show = crashed && (visible || mode_ == Mode::kNormal);
+  if (show) {
+    const CefRect outer = content_panel_->GetBounds();
+    const CefRect inner = content_inner_panel_->GetBounds();
+    crash_notice_overlay_->SetBounds(CefRect(outer.x + inner.x, 0, inner.width,
+                                             inner.height));
+    if (crash_notice_panel_->GetLayout()) crash_notice_panel_->Layout();
+  }
+  if (show == visible) return;
+  crash_notice_overlay_->SetVisible(show);
+  if (!show) return;
+  for (const auto& indicator : {mode_indicator_overlay_, fps_indicator_overlay_}) {
+    if (indicator && indicator->IsVisible()) {
+      indicator->SetVisible(false);
+      indicator->SetVisible(true);
+    }
+  }
 }
 
 void BrowserWindow::ScheduleStateSave() {
@@ -731,7 +835,7 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
       (focus_area_ == FocusArea::kWebView ||
        focus_area_ == FocusArea::kTabSidebar) &&
       tabs_[tabs_.active_index()].view) {
-    tabs_[tabs_.active_index()].view->RequestFocus();
+    FocusPage(tabs_[tabs_.active_index()]);
   }
   SaveState();
   if (closing_active && tabs_.size() > kSidebarMaxRenderedRows &&

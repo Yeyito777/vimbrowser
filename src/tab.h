@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -31,6 +32,14 @@ struct Tab : SavedTab {
   bool is_loading = false;
   bool can_go_back = false;
   bool can_go_forward = false;
+  // The renderer of the page died and nothing has replaced it yet.
+  bool crashed = false;
+  // The last reload, until a page takes over.
+  struct Reload {
+    std::chrono::steady_clock::time_point sent;
+    bool ignore_cache;
+  };
+  std::optional<Reload> reload;
   bool has_scroll_target = false;
   int scroll_target_x = 0;
   int scroll_target_y = 0;

@@ -480,6 +480,7 @@ void BrowserWindow::OnClientLoadStart(BrowserClient *client,
   // navigation can never leave the shell routing keys to an obsolete hint
   // matcher.
   StopPageNativeHintsForClient(client);
+  OnClientPageReplaced(client);
   CancelFileChooserUploadForClient(
       client, "navigation", "armed tab navigated before file selection");
   if (a26_shell_ && ActiveTab() && ActiveTab()->client.get() == client) {
@@ -822,7 +823,7 @@ void BrowserWindow::ClearDevToolsViewState() {
   if (focus_area_ == FocusArea::kDevTools) {
     focus_area_ = FocusArea::kWebView;
     if (Tab *tab = ActiveTab(); tab && tab->view) {
-      tab->view->RequestFocus();
+      FocusPage(*tab);
     }
   }
 }
@@ -1305,6 +1306,27 @@ void BrowserWindow::BuildChrome() {
     BuildA26Chrome();
   }
 
+  // Covers a crashed page. It comes before the other overlays, which stay above
+  // it. Below the label, a field takes the keys the page would have passed on.
+  crash_notice_panel_ = CefPanel::CreatePanel(this);
+  crash_notice_panel_->SetID(kCrashNoticePanelId);
+  crash_notice_panel_->SetToFillLayout();
+  crash_notice_keys_ = CefTextfield::CreateTextfield(this);
+  crash_notice_keys_->SetID(kCrashNoticeKeysId);
+  crash_notice_keys_->SetReadOnly(true);
+  crash_notice_keys_->SetFocusable(true);
+  crash_notice_keys_->SetAccessibleName("Page crashed");
+  crash_notice_panel_->AddChildView(crash_notice_keys_);
+  crash_notice_label_ = CefLabelButton::CreateLabelButton(this, "Page crashed");
+  crash_notice_label_->SetID(kCrashNoticeLabelId);
+  crash_notice_panel_->AddChildView(crash_notice_label_);
+  RestyleView(crash_notice_panel_);
+  RestyleView(crash_notice_keys_);
+  RestyleView(crash_notice_label_);
+  crash_notice_overlay_ = window_->AddOverlayView(
+      crash_notice_panel_, CEF_DOCKING_MODE_CUSTOM, false);
+  crash_notice_overlay_->SetVisible(false);
+
   command_panel_ = CefPanel::CreatePanel(this);
   command_panel_->SetID(kCommandPanelId);
   command_panel_->SetBackgroundColor(theme::kAppBg);
@@ -1647,6 +1669,10 @@ void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   autocomplete_overlay_ = nullptr;
   command_separator_overlay_ = nullptr;
   command_overlay_ = nullptr;
+  crash_notice_overlay_ = nullptr;
+  crash_notice_label_ = nullptr;
+  crash_notice_keys_ = nullptr;
+  crash_notice_panel_ = nullptr;
   fps_indicator_label_ = nullptr;
   fps_indicator_panel_ = nullptr;
   media_permission_deny_button_ = nullptr;
@@ -2425,7 +2451,7 @@ void BrowserWindow::OnButtonPressed(CefRefPtr<CefButton> button) {
       if (browser->IsLoading()) {
         browser->StopLoad();
       } else {
-        browser->Reload();
+        ReloadTab(ActiveTab(), false);
       }
     }
     FinishA26ChromeAction();
@@ -2483,6 +2509,9 @@ void BrowserWindow::OnButtonStateChanged(CefRefPtr<CefButton> button) {
 
 bool BrowserWindow::OnKeyEvent(CefRefPtr<CefTextfield> textfield,
                                const CefKeyEvent &event) {
+  if (textfield && textfield->GetID() == kCrashNoticeKeysId) {
+    return HandleBrowserKeyEvent(event);
+  }
   if (HandleNativeContextMenuKey(event)) {
     return true;
   }
@@ -3812,6 +3841,7 @@ void BrowserWindow::Layout() {
   if (status_content_panel_ && status_content_panel_->GetLayout()) {
     status_content_panel_->Layout();
   }
+  UpdateCrashNotice();
   UpdateStatusBar();
   laid_out_content_width_ = actual_content_width;
   laid_out_content_height_ = main_height;
@@ -3965,7 +3995,7 @@ void BrowserWindow::SetFocusArea(FocusArea area) {
   focus_area_ = area;
   if (focus_area_ == FocusArea::kWebView) {
     if (Tab *tab = ActiveTab(); tab && tab->view) {
-      tab->view->RequestFocus();
+      FocusPage(*tab);
     }
   } else if (focus_area_ == FocusArea::kDevTools && devtools_browser_view_) {
     devtools_browser_view_->RequestFocus();
@@ -4048,7 +4078,7 @@ void BrowserWindow::CloseDevTools() {
   if (focus_area_ == FocusArea::kDevTools) {
     focus_area_ = FocusArea::kWebView;
     if (Tab *tab = ActiveTab(); tab && tab->view) {
-      tab->view->RequestFocus();
+      FocusPage(*tab);
     }
   }
   UpdateModeIndicator();
@@ -4112,6 +4142,13 @@ bool BrowserWindow::HandleWebsiteModeKey(const CefKeyEvent &event) {
 
   if (native_hints_active_) {
     return false;
+  }
+
+  // There is nothing to type into or to hint on a crashed page.
+  const Tab* page = ActiveTab();
+  if (page && page->crashed && website_mode_ != vim::Mode::kWebsiteNormal) {
+    website_mode_ = vim::Mode::kWebsiteNormal;
+    UpdateModeIndicator();
   }
 
   if (IsRawKeyDown(event)) {
@@ -4508,7 +4545,7 @@ bool BrowserWindow::StartNativeHints(const CefKeyEvent &event) {
   }
 
   Tab *tab = ActiveTab();
-  if (!tab || !tab->client || !tab->client->browser()) {
+  if (!tab || !tab->client || !tab->client->browser() || tab->crashed) {
     return false;
   }
 
@@ -4869,12 +4906,10 @@ bool BrowserWindow::HandleWebsiteCommandKey(const CefKeyEvent &event) {
       browser->GoForward();
     return true;
   case 'r':
-    if (CefRefPtr<CefBrowser> browser = ActiveBrowser())
-      browser->Reload();
+    ReloadTab(ActiveTab(), false);
     return true;
   case 'R':
-    if (CefRefPtr<CefBrowser> browser = ActiveBrowser())
-      browser->ReloadIgnoreCache();
+    ReloadTab(ActiveTab(), true);
     return true;
   case 'p':
     OpenClipboard(false);
@@ -5019,6 +5054,12 @@ void BrowserWindow::RestyleView(CefRefPtr<CefView> view) {
     StyleA26UrlField(a26_url_field_);
   } else if (id == kRootPanelId || id == kMainPanelId) {
     view->SetBackgroundColor(theme::kAppBg);
+  } else if (id == kCrashNoticePanelId) {
+    view->SetBackgroundColor(theme::kAppBg);
+  } else if (id == kCrashNoticeKeysId && crash_notice_keys_) {
+    crash_notice_keys_->SetBackgroundColor(theme::kAppBg);
+  } else if (id == kCrashNoticeLabelId && crash_notice_label_) {
+    StylePermissionButton(crash_notice_label_, theme::kDim, theme::kAppBg);
   } else if (id == kModeIndicatorPanelId) {
     view->SetBackgroundColor(theme::kUserBg);
   } else if (id == kModeIndicatorFieldId && mode_indicator_label_) {
@@ -5373,7 +5414,7 @@ void BrowserWindow::SyncA26KeyboardForActivePage() {
   website_mode_ = vim::Mode::kInsert;
   focus_area_ = FocusArea::kWebView;
   if (tab->view) {
-    tab->view->RequestFocus();
+    FocusPage(*tab);
   }
   if (tab->client && tab->client->browser() &&
       tab->client->browser()->GetHost()) {
@@ -5406,7 +5447,7 @@ void BrowserWindow::RestoreA26PageFocus(uint64_t generation, uint64_t tab_id) {
       !tab->client->browser()->GetHost()) {
     return;
   }
-  tab->view->RequestFocus();
+  FocusPage(*tab);
   tab->client->browser()->GetHost()->SetFocus(true);
 }
 

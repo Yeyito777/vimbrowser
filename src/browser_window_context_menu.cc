@@ -763,10 +763,10 @@ bool BrowserWindow::OnNativeContextMenuCommand(
       if (target_browser) target_browser->GoForward();
       return true;
     case MENU_ID_RELOAD:
-      if (target_browser) target_browser->Reload();
+      if (auto index = IndexOfClient(menu.client)) ReloadTab(&tabs_[*index], false);
       return true;
     case MENU_ID_RELOAD_NOCACHE:
-      if (target_browser) target_browser->ReloadIgnoreCache();
+      if (auto index = IndexOfClient(menu.client)) ReloadTab(&tabs_[*index], true);
       return true;
     case MENU_ID_STOPLOAD:
       if (target_browser) target_browser->StopLoad();

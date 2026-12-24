@@ -1030,6 +1030,9 @@ void BrowserClient::OnLoadError(CefRefPtr<CefBrowser> browser,
   if (!frame->IsMain()) {
     return;
   }
+  if (owner_ && error_code != ERR_ABORTED) {
+    owner_->OnClientPageReplaced(this);
+  }
 
   std::cerr << "vimbrowser: load failed: " << failed_url.ToString() << " "
             << error_text.ToString() << std::endl;
@@ -1156,6 +1159,16 @@ void BrowserClient::OnEditableFocusChanged(CefRefPtr<CefBrowser>,
 
 void BrowserClient::OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser>) {
   if (owner_) owner_->NotifyPageReady(tab_id_);
+}
+
+void BrowserClient::OnRenderProcessTerminated(CefRefPtr<CefBrowser>,
+                                              TerminationStatus status,
+                                              int error_code,
+                                              const CefString &error_string) {
+  std::cerr << "vimbrowser: page crashed: tab " << tab_id_ << " status "
+            << status << " " << error_string.ToString() << " (" << error_code
+            << ")" << std::endl;
+  if (owner_) owner_->OnClientPageCrashed(this);
 }
 
 bool BrowserClient::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,

@@ -326,6 +326,7 @@ class CefBrowserHostBase final : public CefBrowserHost,
   void BeforeUnloadFired(content::WebContents* source,
                          bool proceed,
                          bool* proceed_to_fire_unload) override;
+  bool ShouldFocusPageAfterCrash(content::WebContents* source) override;
   bool TakeFocus(content::WebContents* source, bool reverse) override;
   content::KeyboardEventProcessingResult PreHandleKeyboardEvent(
       content::WebContents* source,

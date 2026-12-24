@@ -471,6 +471,18 @@ void CefBrowserHostBase::BeforeUnloadFired(content::WebContents* source,
   }
 }
 
+bool CefBrowserHostBase::ShouldFocusPageAfterCrash(
+    content::WebContents* source) {
+  // A page in the background can recover too. Only the client knows whether
+  // this one may have the keyboard.
+  if (auto c = client_) {
+    if (auto handler = c->GetFocusHandler()) {
+      return !handler->OnSetFocus(this, FOCUS_SOURCE_NAVIGATION);
+    }
+  }
+  return true;
+}
+
 bool CefBrowserHostBase::TakeFocus(content::WebContents* source, bool reverse) {
   if (auto c = client_) {
     if (auto handler = c->GetFocusHandler()) {

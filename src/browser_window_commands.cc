@@ -406,17 +406,11 @@ void BrowserWindow::CommitCommand() {
         return;
       }
       if (command == ":reload") {
-        finish([&] {
-          if (CefRefPtr<CefBrowser> browser = ActiveBrowser())
-            browser->Reload();
-        });
+        finish([&] { ReloadTab(ActiveTab(), false); });
         return;
       }
       if (command == ":reload-force") {
-        finish([&] {
-          if (CefRefPtr<CefBrowser> browser = ActiveBrowser())
-            browser->ReloadIgnoreCache();
-        });
+        finish([&] { ReloadTab(ActiveTab(), true); });
         return;
       }
       if (command == ":q" || command == ":wq") {
@@ -668,7 +662,7 @@ void BrowserWindow::CancelCommand() {
     // next sidebar key.
     if (focus_area_ == FocusArea::kWebView ||
         focus_area_ == FocusArea::kTabSidebar) {
-      tab->view->RequestFocus();
+      FocusPage(*tab);
     }
   }
   if (focus_area_ == FocusArea::kDevTools && devtools_browser_view_) {

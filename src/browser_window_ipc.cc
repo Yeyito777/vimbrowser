@@ -2570,7 +2570,7 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   // empty document fields together without keeping a second copy per tab.
   if (!tab.client) {
     AppendJsonString(out, tab.url);
-    out += R"(,"title":"","loading":false,"can_go_back":false,"can_go_forward":false)";
+    out += R"(,"title":"","loading":false,"crashed":false,"can_go_back":false,"can_go_forward":false)";
     AppendFrameRate(out, {});
     out += '}';
     return;
@@ -2586,6 +2586,8 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   AppendJsonString(out, VisibleTitle(browser));
   out += ",\"loading\":";
   AppendJsonBool(out, browser && browser->IsLoading());
+  out += ",\"crashed\":";
+  AppendJsonBool(out, tab.crashed);
   out += ",\"can_go_back\":";
   AppendJsonBool(out, browser && browser->CanGoBack());
   out += ",\"can_go_forward\":";
@@ -3285,10 +3287,10 @@ std::string BrowserWindow::HandleSyncIpcCommand(
     }
     if (command == "reload") {
       SetTabActivity(tab.id);
-      browser->Reload();
+      ReloadTab(&tab, false);
     } else if (command == "reload-ignore-cache") {
       SetTabActivity(tab.id);
-      browser->ReloadIgnoreCache();
+      ReloadTab(&tab, true);
     } else if (command == "back") {
       SetTabActivity(tab.id);
       if (browser->CanGoBack())
@@ -4180,11 +4182,13 @@ std::string BrowserWindow::IpcStatusJson() const {
   std::string_view context;
   std::string title;
   bool audible = false;
+  bool crashed = false;
   if (tabs_.active_index() < tabs_.size()) {
     const Tab &tab = tabs_[tabs_.active_index()];
     url = tab.url;
     context = tab.context;
     audible = tab.audible;
+    crashed = tab.crashed;
     if (tab.client) {
       rate = tab.client->frame_rate();
       title = VisibleTitle(tab.client->browser());
@@ -4206,6 +4210,8 @@ std::string BrowserWindow::IpcStatusJson() const {
   }
   out += ",\"audible\":";
   AppendJsonBool(out, audible);
+  out += ",\"crashed\":";
+  AppendJsonBool(out, crashed);
   out += ",\"showfps\":";
   AppendJsonBool(out, show_fps_indicator_);
   out += ",\"showstatusline\":";

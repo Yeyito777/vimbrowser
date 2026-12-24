@@ -144,6 +144,7 @@ shell_tests=(
   permission
   https_first
   dialog_keys
+  crash
   download
   pdf_load
   form_reload

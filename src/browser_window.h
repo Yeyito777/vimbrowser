@@ -54,6 +54,10 @@ class BrowserWindow final : public CefWindowDelegate,
   void OnClientBeforeClose(BrowserClient* client);
   void OnClientLoadStart(BrowserClient* client, const std::string& url);
   void OnClientLoadEnd(BrowserClient* client);
+  // The renderer of the main frame died.
+  void OnClientPageCrashed(BrowserClient* client);
+  // A new page or an error page took the place of the previous one.
+  void OnClientPageReplaced(BrowserClient* client);
   void NotifyPageReady(uint64_t tab_id);
   void OnClientAddressChange(BrowserClient* client, const std::string& url);
   void OnClientAudioStateChanged(BrowserClient* client, bool audible);
@@ -376,6 +380,11 @@ class BrowserWindow final : public CefWindowDelegate,
                        bool force_update);
   void ScheduleActiveBrowserSync();
   void ApplyActiveBrowserSelection();
+  void ReloadTab(Tab* tab, bool ignore_cache);
+  // Gives the keyboard to the page, or to the notice in place of a crashed one.
+  void FocusPage(Tab& tab);
+  void FocusPageIfShown(Tab& tab);
+  void UpdateCrashNotice();
   void ScheduleStateSave();
   void FlushScheduledState();
   void ActivateRelative(int delta);
@@ -827,6 +836,10 @@ class BrowserWindow final : public CefWindowDelegate,
   CefRefPtr<CefTextfield> sidebar_spacer_;
   CefRefPtr<CefPanel> content_panel_;
   CefRefPtr<CefPanel> content_inner_panel_;
+  CefRefPtr<CefPanel> crash_notice_panel_;
+  CefRefPtr<CefTextfield> crash_notice_keys_;
+  CefRefPtr<CefLabelButton> crash_notice_label_;
+  CefRefPtr<CefOverlayController> crash_notice_overlay_;
   CefRefPtr<CefPanel> devtools_panel_;
   CefRefPtr<CefPanel> devtools_content_panel_;
   CefRefPtr<CefBrowserView> devtools_browser_view_;

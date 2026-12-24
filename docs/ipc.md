@@ -149,6 +149,7 @@ Returns canonical app/tab state as JSON. Fields include:
   "title": "Example Domain",
   "context": null,
   "audible": false,
+  "crashed": false,
   "showfps": false,
   "shader": true,
   "fps_has_sample": true,
@@ -181,6 +182,7 @@ Returns all tabs as JSON:
       "url": "https://example.com/",
       "title": "Example Domain",
       "loading": false,
+      "crashed": false,
       "can_go_back": true,
       "can_go_forward": false,
       "fps_has_sample": true,
@@ -204,6 +206,10 @@ Notes:
   the shell's current focus area.
 - `audible` mirrors Chromium's current per-tab audible state and drives the
   sidebar audio indicator.
+- `crashed` is true once the renderer of a tab's page has died, until a new page
+  or an error page takes its place. `reload` brings the page back. The same
+  field in `status` describes the active tab. A dead cross-site frame does not
+  set it.
 - `context` is `null` for the default profile or the named isolated request
   context for that tab. The same field in `status` describes the active tab.
 - `folder_id` is the tab's durable sidebar folder (`0` is the root).
