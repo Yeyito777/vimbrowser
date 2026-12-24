@@ -27,7 +27,7 @@
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_surface.h"
-
+#include "ui/gl/gl_surface_egl.h"
 
 using ui::GetLastEGLErrorString;
 

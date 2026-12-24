@@ -4,9 +4,11 @@
 
 #include "ui/gl/scoped_egl_image.h"
 
+#include "base/check_op.h"
 #include "base/logging.h"
 #include "ui/gl/egl_util.h"
 #include "ui/gl/gl_bindings.h"
+#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_utils.h"
 
 namespace gl {
