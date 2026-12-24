@@ -49,7 +49,6 @@ class MEDIA_GPU_EXPORT PlatformVideoFramePool : public DmabufVideoFramePool {
                                             const gfx::Rect& visible_rect,
                                             const gfx::Size& natural_size,
                                             size_t max_num_frames,
-                                            bool use_protected,
                                             bool use_linear_buffers) override;
   scoped_refptr<FrameResource> GetFrame() override;
   VideoFrame::StorageType GetFrameStorageType() const override;
@@ -95,8 +94,7 @@ class MEDIA_GPU_EXPORT PlatformVideoFramePool : public DmabufVideoFramePool {
   size_t GetTotalNumFrames_Locked() const EXCLUSIVE_LOCKS_REQUIRED(lock_);
   bool IsSameFormat_Locked(VideoPixelFormat format,
                            const gfx::Size& coded_size,
-                           const gfx::Rect& visible_rect,
-                           bool use_protected) const
+                           const gfx::Rect& visible_rect) const
       EXCLUSIVE_LOCKS_REQUIRED(lock_);
   bool IsExhausted_Locked() EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
@@ -132,12 +130,8 @@ class MEDIA_GPU_EXPORT PlatformVideoFramePool : public DmabufVideoFramePool {
   // The maximum number of frames created by the pool.
   size_t max_num_frames_ GUARDED_BY(lock_) = 0;
 
-  // If we are using HW protected buffers.
-  bool use_protected_ GUARDED_BY(lock_) = false;
-
   // True if we need to allocate GPU buffers in a way that is accessible from
-  // the CPU with a linear layout. Can not be changed during Initialize() unless
-  // |use_protected| also changes.
+  // the CPU with a linear layout. Can not be changed during Initialize().
   std::optional<bool> use_linear_buffers_ GUARDED_BY(lock_);
 
   // Callback which is called when the pool is not exhausted.

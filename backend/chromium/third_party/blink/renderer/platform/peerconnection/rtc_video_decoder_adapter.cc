@@ -27,7 +27,6 @@
 #include "media/base/media_log.h"
 #include "media/base/media_switches.h"
 #include "media/base/media_util.h"
-#include "media/base/platform_features.h"
 #include "media/base/supported_types.h"
 #include "media/base/video_decoder.h"
 #include "media/base/video_types.h"
@@ -159,17 +158,10 @@ std::optional<RTCVideoDecoderFallbackReason> NeedSoftwareFallback(
     const media::VideoCodec codec,
     const media::DecoderBuffer& buffer,
     const media::VideoDecoderType decoder_type) {
-  // Fall back to software decoding if there's no support for VP9 spatial
-  // layers. See https://crbug.com/webrtc/9304.
-  const bool is_spatial_layer_buffer =
-      buffer.side_data() && !buffer.side_data()->spatial_layers.empty();
-  if (codec == media::VideoCodec::kVP9 && is_spatial_layer_buffer &&
-      !media::IsVp9kSVCHWDecodingEnabled()) {
-    return RTCVideoDecoderFallbackReason::kSpatialLayers;
-  }
-
-  if (codec == media::VideoCodec::kAV1 && is_spatial_layer_buffer) {
-    // No hardware decoder supports AV1 SVC stream.
+  // No hardware decoder supports VP9 (https://crbug.com/webrtc/9304) or AV1
+  // spatial layers.
+  if ((codec == media::VideoCodec::kVP9 || codec == media::VideoCodec::kAV1) &&
+      buffer.side_data() && !buffer.side_data()->spatial_layers.empty()) {
     return RTCVideoDecoderFallbackReason::kSpatialLayers;
   }
   return std::nullopt;

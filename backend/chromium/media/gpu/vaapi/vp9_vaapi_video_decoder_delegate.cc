@@ -23,21 +23,12 @@ using DecodeStatus = VP9Decoder::VP9Accelerator::Status;
 
 VP9VaapiVideoDecoderDelegate::VP9VaapiVideoDecoderDelegate(
     VaapiDecodeSurfaceHandler* const vaapi_dec,
-    scoped_refptr<VaapiWrapper> vaapi_wrapper,
-    ProtectedSessionUpdateCB on_protected_session_update_cb,
-    CdmContext* cdm_context,
-    EncryptionScheme encryption_scheme)
-    : VaapiVideoDecoderDelegate(vaapi_dec,
-                                std::move(vaapi_wrapper),
-                                std::move(on_protected_session_update_cb),
-                                cdm_context,
-                                encryption_scheme) {}
+    scoped_refptr<VaapiWrapper> vaapi_wrapper)
+    : VaapiVideoDecoderDelegate(vaapi_dec, std::move(vaapi_wrapper)) {}
 
 VP9VaapiVideoDecoderDelegate::~VP9VaapiVideoDecoderDelegate() {
   DCHECK(!picture_params_);
   DCHECK(!slice_params_);
-  DCHECK(!crypto_params_);
-  DCHECK(!protected_params_);
 }
 
 scoped_refptr<VP9Picture> VP9VaapiVideoDecoderDelegate::CreateVP9Picture() {
@@ -186,11 +177,6 @@ DecodeStatus VP9VaapiVideoDecoderDelegate::SubmitDecode(
   const VaapiVP9Picture* vaapi_pic = pic->AsVaapiVP9Picture();
   const bool success =
       vaapi_wrapper_->MapAndCopyAndExecute(vaapi_pic->va_surface_id(), buffers);
-  if (!success && NeedsProtectedSessionRecovery())
-    return DecodeStatus::kTryAgain;
-
-  if (success && IsEncryptedSession())
-    ProtectedDecodedSucceeded();
 
   return success ? DecodeStatus::kOk : DecodeStatus::kFail;
 }
@@ -211,8 +197,6 @@ void VP9VaapiVideoDecoderDelegate::OnVAContextDestructionSoon() {
   // that will be destroyed soon.
   picture_params_.reset();
   slice_params_.reset();
-  crypto_params_.reset();
-  protected_params_.reset();
 }
 
 }  // namespace media

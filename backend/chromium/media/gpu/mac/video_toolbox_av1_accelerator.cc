@@ -32,8 +32,7 @@ VideoToolboxAV1Accelerator::~VideoToolboxAV1Accelerator() {
 }
 
 AV1Decoder::AV1Accelerator::Status VideoToolboxAV1Accelerator::SetStream(
-    base::span<const uint8_t> stream,
-    const DecryptConfig* decrypt_config) {
+    base::span<const uint8_t> stream) {
   DVLOG(3) << __func__;
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 

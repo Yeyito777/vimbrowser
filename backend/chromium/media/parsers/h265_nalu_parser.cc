@@ -30,7 +30,6 @@ H265NaluParser::~H265NaluParser() {}
 void H265NaluParser::Reset() {
   stream_ = {};
   encrypted_ranges_.clear();
-  previous_nalu_range_.clear();
 }
 
 void H265NaluParser::SetStream(base::span<const uint8_t> stream) {
@@ -44,7 +43,6 @@ void H265NaluParser::SetEncryptedStream(
   CHECK(!stream.empty());
 
   stream_ = stream;
-  previous_nalu_range_.clear();
 
   encrypted_ranges_.clear();
   const uint8_t* start = stream.data();
@@ -137,20 +135,7 @@ H265NaluParser::Result H265NaluParser::AdvanceToNextNALU(H265NALU* nalu) {
            << " at: " << reinterpret_cast<const void*>(nalu->data.data())
            << " size: " << nalu->data.size();
 
-  previous_nalu_range_.clear();
-  previous_nalu_range_.Add(nalu->data.data(),
-                           base::to_address(nalu->data.end()));
   return kOk;
-}
-
-std::vector<SubsampleEntry> H265NaluParser::GetCurrentSubsamples() {
-  DCHECK_EQ(previous_nalu_range_.size(), 1u)
-      << "This should only be called after a "
-         "successful call to AdvanceToNextNalu()";
-
-  auto intersection = encrypted_ranges_.IntersectionWith(previous_nalu_range_);
-  return EncryptedRangesToSubsampleEntry(
-      previous_nalu_range_.start(0), previous_nalu_range_.end(0), intersection);
 }
 
 }  // namespace media

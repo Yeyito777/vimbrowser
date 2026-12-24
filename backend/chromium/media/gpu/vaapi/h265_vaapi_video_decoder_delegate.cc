@@ -8,7 +8,6 @@
 #include "base/containers/span.h"
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
-#include "media/base/cdm_context.h"
 #include "media/gpu/macros.h"
 #include "media/gpu/vaapi/vaapi_common.h"
 #include "media/gpu/vaapi/vaapi_decode_surface_handler.h"
@@ -39,15 +38,8 @@ using DecodeStatus = H265Decoder::H265Accelerator::Status;
 
 H265VaapiVideoDecoderDelegate::H265VaapiVideoDecoderDelegate(
     VaapiDecodeSurfaceHandler* const vaapi_dec,
-    scoped_refptr<VaapiWrapper> vaapi_wrapper,
-    ProtectedSessionUpdateCB on_protected_session_update_cb,
-    CdmContext* cdm_context,
-    EncryptionScheme encryption_scheme)
-    : VaapiVideoDecoderDelegate(vaapi_dec,
-                                std::move(vaapi_wrapper),
-                                std::move(on_protected_session_update_cb),
-                                cdm_context,
-                                encryption_scheme) {
+    scoped_refptr<VaapiWrapper> vaapi_wrapper)
+    : VaapiVideoDecoderDelegate(vaapi_dec, std::move(vaapi_wrapper)) {
   ref_pic_list_pocs_.reserve(kMaxRefIdxActive);
 }
 
@@ -324,8 +316,7 @@ DecodeStatus H265VaapiVideoDecoderDelegate::SubmitSlice(
     const H265Picture::Vector& ref_pic_set_st_curr_before,
     scoped_refptr<H265Picture> pic,
     const uint8_t* data,
-    size_t size,
-    const std::vector<SubsampleEntry>& subsamples) {
+    size_t size) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (drop_frame_) {
@@ -457,16 +448,6 @@ DecodeStatus H265VaapiVideoDecoderDelegate::SubmitSlice(
   }
   SHDR_TO_SP(five_minus_max_num_merge_cand);
 
-  // TODO(jkardatzke): Remove this guard once Chrome has libva uprev'd to 2.6.0.
-
-  if (IsTranscrypted()) {
-    // We use the encrypted region of the data as the actual slice data.
-    CHECK_EQ(subsamples.size(), 1u);
-    last_slice_data_ = UNSAFE_TODO(data + subsamples[0].clear_bytes);
-    last_slice_size_ = subsamples[0].cypher_bytes;
-    last_transcrypt_params_ = GetDecryptKeyId();
-    return DecodeStatus::kOk;
-  }
   last_slice_data_ = data;
   last_slice_size_ = size;
   return DecodeStatus::kOk;
@@ -490,11 +471,6 @@ DecodeStatus H265VaapiVideoDecoderDelegate::SubmitDecode(
   const bool success = vaapi_wrapper_->ExecuteAndDestroyPendingBuffers(
       vaapi_pic->va_surface_id());
   ref_pic_list_pocs_.clear();
-  if (!success && NeedsProtectedSessionRecovery())
-    return DecodeStatus::kTryAgain;
-
-  if (success && IsEncryptedSession())
-    ProtectedDecodedSucceeded();
 
   return success ? DecodeStatus::kOk : DecodeStatus::kFail;
 }
@@ -517,17 +493,6 @@ void H265VaapiVideoDecoderDelegate::Reset() {
   drop_frame_ = false;
   last_slice_data_ = nullptr;
   last_slice_size_ = 0;
-  last_transcrypt_params_.clear();
-}
-
-DecodeStatus H265VaapiVideoDecoderDelegate::SetStream(
-    base::span<const uint8_t> /*stream*/,
-    const DecryptConfig* decrypt_config) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!decrypt_config)
-    return Status::kOk;
-  return SetDecryptConfig(decrypt_config->Clone()) ? Status::kOk
-                                                   : Status::kFail;
 }
 
 void H265VaapiVideoDecoderDelegate::FillVAPicture(
@@ -588,21 +553,11 @@ bool H265VaapiVideoDecoderDelegate::SubmitPriorSliceDataIfPresent(
   if (last_slice)
     slice_param_.LongSliceFlags.fields.LastSliceOfPic = 1;
 
-  bool success;
-  if (IsTranscrypted()) {
-    success = vaapi_wrapper_->SubmitBuffers(
-        {{VAProtectedSliceDataBufferType, last_transcrypt_params_.length(),
-          last_transcrypt_params_.data()},
-         {VASliceParameterBufferType, sizeof(slice_param_), &slice_param_},
-         {VASliceDataBufferType, last_slice_size_, last_slice_data_.get()}});
-  } else {
-    success = vaapi_wrapper_->SubmitBuffers(
-        {{VASliceParameterBufferType, sizeof(slice_param_), &slice_param_},
-         {VASliceDataBufferType, last_slice_size_, last_slice_data_.get()}});
-  }
+  const bool success = vaapi_wrapper_->SubmitBuffers(
+      {{VASliceParameterBufferType, sizeof(slice_param_), &slice_param_},
+       {VASliceDataBufferType, last_slice_size_, last_slice_data_.get()}});
   last_slice_data_ = nullptr;
   last_slice_size_ = 0;
-  last_transcrypt_params_.clear();
   return success;
 }
 

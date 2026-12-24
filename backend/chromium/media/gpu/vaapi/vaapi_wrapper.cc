@@ -56,7 +56,6 @@
 #include "media/gpu/vaapi/va_stubs.h"
 #include "media/media_buildflags.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
-#include "third_party/libva_protected_content/va_protected_content.h"
 #include "third_party/libyuv/include/libyuv.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/geometry/rect.h"
@@ -1262,7 +1261,6 @@ int VaapiWrapper::GetMaxNumDecoderInstances() {
 base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
     CodecMode mode,
     VAProfile va_profile,
-    EncryptionScheme encryption_scheme,
     const ReportErrorToUMACB& report_error_to_uma_cb) {
   if (!VASupportedProfiles::Get().IsProfileSupported(mode, va_profile)) {
     DVLOG(1) << "Unsupported va_profile: " << vaProfileStr(va_profile);
@@ -1288,8 +1286,9 @@ base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
   auto vaapi_wrapper = base::MakeRefCounted<VaapiWrapper>(
       base::PassKey<VaapiWrapper>(), std::move(va_display_state_handle), mode);
   vaapi_wrapper->VaInitialize(report_error_to_uma_cb);
-  if (vaapi_wrapper->Initialize(va_profile, encryption_scheme))
+  if (vaapi_wrapper->Initialize(va_profile)) {
     return vaapi_wrapper;
+  }
 
   LOG(ERROR) << "Failed to create VaapiWrapper for va_profile: "
              << vaProfileStr(va_profile);
@@ -1304,10 +1303,9 @@ base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus>
 VaapiWrapper::CreateForVideoCodec(
     CodecMode mode,
     VideoCodecProfile profile,
-    EncryptionScheme encryption_scheme,
     const ReportErrorToUMACB& report_error_to_uma_cb) {
   const VAProfile va_profile = ProfileToVAProfile(profile);
-  return Create(mode, va_profile, encryption_scheme, report_error_to_uma_cb);
+  return Create(mode, va_profile, report_error_to_uma_cb);
 }
 
 // static
@@ -1394,26 +1392,6 @@ uint32_t VaapiWrapper::SharedImageFormatToVARTFormat(
   NOTREACHED() << "Unsupported format: " << format.ToString();
 }
 
-bool VaapiWrapper::CreateProtectedSession(
-    EncryptionScheme encryption,
-    const std::vector<uint8_t>& hw_config,
-    std::vector<uint8_t>* hw_identifier_out) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  NOTIMPLEMENTED() << "Protected content mode not supported";
-  return false;
-}
-
-bool VaapiWrapper::IsProtectedSessionDead() {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return false;
-}
-
-
-
-void VaapiWrapper::DestroyProtectedSession() {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-}
-
 bool VaapiWrapper::CreateContext(const gfx::Size& size) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(2) << "Creating context";
@@ -1436,28 +1414,22 @@ bool VaapiWrapper::CreateContext(const gfx::Size& size) {
       flag, empty_va_surfaces_ids_pointer, empty_va_surfaces_ids_size,
       &va_context_id_);
   VA_LOG_ON_ERROR(va_res, VaapiFunctions::kVACreateContext);
-  if (va_res != VA_STATUS_SUCCESS)
-    return false;
-
-  // If we have a protected session already, attach it to this new context.
-  return MaybeAttachProtectedSession_Locked();
+  return va_res == VA_STATUS_SUCCESS;
 }
 
 std::unique_ptr<ScopedVASurface> VaapiWrapper::CreateVASurfaceForFrameResource(
-    const FrameResource& frame,
-    bool protected_content) {
+    const FrameResource& frame) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   auto pixmap = frame.GetNativePixmapDmaBuf();
   if (!pixmap) {
     LOG(ERROR) << "Failed to create NativePixmap from FrameResource";
     return nullptr;
   }
-  return CreateVASurfaceForPixmap(std::move(pixmap), protected_content);
+  return CreateVASurfaceForPixmap(std::move(pixmap));
 }
 
 std::unique_ptr<ScopedVASurface> VaapiWrapper::CreateVASurfaceForPixmap(
-    scoped_refptr<const gfx::NativePixmap> pixmap,
-    bool protected_content) {
+    scoped_refptr<const gfx::NativePixmap> pixmap) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   auto shared_image_format = pixmap->GetSharedImageFormat();
   if (!SharedImageFormatToVAFourCC(shared_image_format)) {
@@ -1467,14 +1439,12 @@ std::unique_ptr<ScopedVASurface> VaapiWrapper::CreateVASurfaceForPixmap(
 
   // TODO(b/233894465): use the DRM_PRIME_2 API with the Mesa Gallium driver
   // when AMD supports it.
-  // TODO(b/233924862): use the DRM_PRIME_2 API with protected content.
   // TODO(b/233929647): use the DRM_PRIME_2 API with the i965 driver.
   // TODO(b/236746283): remove the kNoModifier check.
   const bool use_drm_prime_2 =
       (GetImplementationType() == VAImplementation::kIntelIHD ||
        GetImplementationType() == VAImplementation::kChromiumFakeDriver ||
        GetImplementationType() == VAImplementation::kMesaGallium) &&
-      !protected_content &&
       pixmap->GetFormatModifier() != gfx::NativePixmapHandle::kNoModifier;
 
   union {
@@ -1490,21 +1460,11 @@ std::unique_ptr<ScopedVASurface> VaapiWrapper::CreateVASurfaceForPixmap(
       return nullptr;
   }
 
-  unsigned int va_format = base::strict_cast<unsigned int>(
+  const unsigned int va_format = base::strict_cast<unsigned int>(
       SharedImageFormatToVARTFormat(shared_image_format));
   if (!va_format) {
     LOG(ERROR) << "Failed to get the VA RT format from the buffer format";
     return nullptr;
-  }
-
-  if (protected_content) {
-    if (GetImplementationType() == VAImplementation::kMesaGallium) {
-      va_format |= VA_RT_FORMAT_PROTECTED;
-    } else {
-      va_attrib_extbuf_and_fd.va_attrib_extbuf.flags =
-          VA_SURFACE_EXTBUF_DESC_PROTECTED |
-          VA_SURFACE_EXTBUF_DESC_ENABLE_TILING;
-    }
   }
 
   std::vector<VASurfaceAttrib> va_attribs(2);
@@ -1928,8 +1888,7 @@ VaapiWrapper::~VaapiWrapper() {
   }
 }
 
-bool VaapiWrapper::Initialize(VAProfile va_profile,
-                              EncryptionScheme encryption_scheme) {
+bool VaapiWrapper::Initialize(VAProfile va_profile) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   base::AutoLockMaybe auto_lock(va_lock_.get());
   std::vector<VAConfigAttrib> required_attribs = GetRequiredAttribs(va_profile);
@@ -2129,14 +2088,6 @@ bool VaapiWrapper::MapAndCopy_Locked(VABufferID va_buffer_id,
   }
 
   return UNSAFE_TODO(memcpy(mapping->data(), va_buffer.data, va_buffer.size));
-}
-
-bool VaapiWrapper::MaybeAttachProtectedSession_Locked() {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  MAYBE_ASSERT_ACQUIRED(va_lock_);
-  if (va_context_id_ == VA_INVALID_ID)
-    return true;
-  return true;
 }
 
 }  // namespace media

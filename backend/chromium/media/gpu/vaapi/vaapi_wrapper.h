@@ -29,7 +29,6 @@
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
 #include "media/base/decoder_status.h"
-#include "media/base/encryption_scheme.h"
 #include "media/base/supported_video_decoder_config.h"
 #include "media/base/video_codecs.h"
 #include "media/gpu/chromeos/fourcc.h"
@@ -183,7 +182,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   static base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> Create(
       CodecMode mode,
       VAProfile va_profile,
-      EncryptionScheme encryption_scheme,
       const ReportErrorToUMACB& report_error_to_uma_cb);
 
   // Create VaapiWrapper for VideoCodecProfile. It maps VideoCodecProfile
@@ -195,7 +193,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   static base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus>
   CreateForVideoCodec(CodecMode mode,
                       VideoCodecProfile profile,
-                      EncryptionScheme encryption_scheme,
                       const ReportErrorToUMACB& report_error_to_uma_cb);
 
   VaapiWrapper(base::PassKey<VaapiWrapper>,
@@ -219,31 +216,10 @@ class MEDIA_GPU_EXPORT VaapiWrapper
 
   static uint32_t SharedImageFormatToVARTFormat(viz::SharedImageFormat format);
 
-  // Attempts to create a protected session that will be attached to the
-  // decoding context to enable encrypted video decoding. If it cannot be
-  // attached now, it will be attached when the decoding context is created or
-  // re-created. |encryption| should be the encryption scheme from the
-  // DecryptConfig. |hw_config| should have been obtained from the OEMCrypto
-  // implementation via the CdmFactoryDaemonProxy. |hw_identifier_out| is an
-  // output parameter which will return session specific information which can
-  // be passed through the ChromeOsCdmContext to retrieve encrypted key
-  // information. Returns true on success and false otherwise.
-  bool CreateProtectedSession(media::EncryptionScheme encryption,
-                              const std::vector<uint8_t>& hw_config,
-                              std::vector<uint8_t>* hw_identifier_out);
-  // Returns true if and only if we have created a protected session and
-  // querying libva indicates that our protected session is no longer alive,
-  // otherwise this will return false.
-  bool IsProtectedSessionDead();
-  // If we have a protected session, destroys it immediately. This should be
-  // used as part of recovering dead protected sessions.
-  void DestroyProtectedSession();
-
   // Creates a VAContextID of |size| (unless it's a Vpp context in which case
   // |size| is ignored and 0x0 is used instead). The client is responsible for
   // releasing said context via DestroyContext(), or it will be released on
-  // dtor. If a valid |va_protected_session_id_| exists, it will be attached to
-  // the newly created |va_context_id_| as well.
+  // dtor.
   [[nodiscard]] virtual bool CreateContext(const gfx::Size& size);
 
   // Destroys the context identified by |va_context_id_|.
@@ -254,22 +230,17 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // |frame|->StorageType() must either be STORAGE_MAPPABLE_SHARED_IMAGE or
   // STORAGE_DMABUFS. The ownership of the surface is transferred to the caller.
   // A caller can destroy |frame| after this method returns and the underlying
-  // buffer will be kept alive by the ScopedVASurface. |protected_content|
-  // should only be true if the format needs VA_RT_FORMAT_PROTECTED (currently
-  // only true for AMD).
+  // buffer will be kept alive by the ScopedVASurface.
   std::unique_ptr<ScopedVASurface> CreateVASurfaceForFrameResource(
-      const FrameResource& frame,
-      bool protected_content);
+      const FrameResource& frame);
 
   // Creates a self-releasing ScopedVASurface from |pixmap|. The created object
   // shares the ownership of the underlying buffer represented by |pixmap|. The
   // ownership of the surface is transferred to the caller. A caller can destroy
   // |pixmap| after this method returns and the underlying buffer will be kept
-  // alive by the VASurface. |protected_content| should only be true if the
-  // format needs VA_RT_FORMAT_PROTECTED (currently only true for AMD).
+  // alive by the VASurface.
   virtual std::unique_ptr<ScopedVASurface> CreateVASurfaceForPixmap(
-      scoped_refptr<const gfx::NativePixmap> pixmap,
-      bool protected_content = false);
+      scoped_refptr<const gfx::NativePixmap> pixmap);
 
   // Creates a self-releasing ScopedVASurface with specified usage hints. The
   // ownership of the surface is transferred to the caller. |size| should be
@@ -342,18 +313,14 @@ class MEDIA_GPU_EXPORT VaapiWrapper
 
   // Blits |va_surface_src_id| into |va_surface_dst_id| applying pixel format
   // conversion, cropping and scaling if needed. |src_rect| and |dest_rect| are
-  // optional. They can be used to specify the area used in the blit. If
-  // |va_protected_session_id| is provided and is not VA_INVALID_ID, the
-  // corresponding protected session is attached to the VPP context prior to
-  // submitting the VPP buffers and detached after submitting those buffers.
+  // optional. They can be used to specify the area used in the blit.
   [[nodiscard]] virtual bool BlitSurface(
       VASurfaceID va_surface_src_id,
       const gfx::Size& va_surface_src_size,
       VASurfaceID va_surface_dst_id,
       const gfx::Size& va_surface_dst_size,
       std::optional<gfx::Rect> src_rect = std::nullopt,
-      std::optional<gfx::Rect> dest_rect = std::nullopt
-  );
+      std::optional<gfx::Rect> dest_rect = std::nullopt);
 
   // Initialize static data before sandbox is enabled.
   static void PreSandboxInitialization();
@@ -385,8 +352,7 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // provides that number to prevent that erroneous behaviour during Create().
   static int GetMaxNumDecoderInstances();
 
-  [[nodiscard]] bool Initialize(VAProfile va_profile,
-                                EncryptionScheme encryption_scheme);
+  [[nodiscard]] bool Initialize(VAProfile va_profile);
   void Deinitialize();
   void VaInitialize(const ReportErrorToUMACB& report_error_to_uma_cb);
 
@@ -437,10 +403,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // into it.
   [[nodiscard]] bool MapAndCopy_Locked(VABufferID va_buffer_id,
                                        const VABufferDescriptor& va_buffer)
-      EXCLUSIVE_LOCKS_REQUIRED(va_lock_);
-
-  // If a protected session is active, attaches it to the decoding context.
-  [[nodiscard]] bool MaybeAttachProtectedSession_Locked()
       EXCLUSIVE_LOCKS_REQUIRED(va_lock_);
 
   // Tracks the number of decoder instances globally in the process.

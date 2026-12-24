@@ -59,10 +59,6 @@ class MEDIA_GPU_EXPORT AcceleratedVideoDecoder {
                     // properly. E.g. allocate buffers with the new resolution.
     kRanOutOfStreamData,  // Need more stream data to proceed.
     kRanOutOfSurfaces,    // Waiting for the client to free up output surfaces.
-    kTryAgain,  // The accelerator needs additional data (independently
-    // provided) in order to proceed. This may be a new key in order to decrypt
-    // encrypted data, or existing hardware resources freed so that they can be
-    // reused. Decoding can resume once the data has been provided.
   };
 
   // Try to decode more of the stream, returning decoded frames asynchronously.

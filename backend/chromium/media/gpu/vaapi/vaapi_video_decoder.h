@@ -22,8 +22,6 @@
 #include "base/sequence_checker.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
-#include "media/base/callback_registry.h"
-#include "media/base/cdm_context.h"
 #include "media/base/status.h"
 #include "media/base/supported_video_decoder_config.h"
 #include "media/base/video_aspect_ratio.h"
@@ -75,7 +73,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
   bool IsPlatformDecoder() const override;
   // VideoDecoderMixin implementation, specific part.
   void ApplyResolutionChange() override;
-  bool NeedsTranscryption() override;
 
   // VaapiDecodeSurfaceHandler implementation.
   std::unique_ptr<VASurfaceHandle> CreateSurface() override;
@@ -114,8 +111,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
     kUninitialized,        // not initialized yet or initialization failed.
     kWaitingForInput,      // waiting for input buffers.
     kWaitingForOutput,     // waiting for output buffers.
-    kWaitingForProtected,  // waiting on something related to protected content,
-                           // either setup, full sample parsing or key loading.
     kDecoding,             // decoding buffers.
     kChangingResolution,   // need to change resolution, waiting for pipeline to
                            // be flushed.
@@ -146,10 +141,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
   void ReleaseVideoFrame(VASurfaceID surface_id);
   // Callback for the frame pool to notify us when a frame becomes available.
   void NotifyFrameAvailable();
-  // Callback from accelerator to indicate the protected state has been updated
-  // so we can proceed or fail.
-  void ProtectedSessionUpdate(bool success);
-
   // Flushes |decoder_|, blocking until all pending decode tasks have been
   // executed and all frames have been output.
   void Flush();
@@ -167,14 +158,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
   // MediaLog and to LOG(ERROR).
   void SetErrorState(std::string message);
 
-  // Callback for the CDM to notify |this|.
-  void OnCdmContextEvent(CdmContext::Event event);
-
-  // This is a callback from ApplyResolutionChange() when we need to query the
-  // browser process for the screen sizes.
-  void ApplyResolutionChangeWithScreenSizes(
-      const std::vector<gfx::Size>& screen_resolution);
-
   // Private static helper to allow using weak ptr instead of an unretained ptr.
   static CroStatus::Or<scoped_refptr<FrameResource>> AllocateCustomFrameProxy(
       base::WeakPtr<VaapiVideoDecoder> decoder,
@@ -182,7 +165,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
       const gfx::Size& coded_size,
       const gfx::Rect& visible_rect,
       const gfx::Size& natural_size,
-      bool use_protected,
       bool use_linear_buffers,
       bool needs_detiling,
       base::TimeDelta timestamp);
@@ -195,7 +177,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
       const gfx::Size& coded_size,
       const gfx::Rect& visible_rect,
       const gfx::Size& natural_size,
-      bool use_protected,
       bool use_linear_buffers,
       bool needs_detiling,
       base::TimeDelta timestamp);
@@ -212,10 +193,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
 
   // Callback used to notify the client when a frame is available for output.
   PipelineOutputCB output_cb_ GUARDED_BY_CONTEXT(sequence_checker_);
-
-  // Callback used to notify the client when we have lost decode context and
-  // request a reset (Used in protected decoding).
-  WaitingCB waiting_cb_ GUARDED_BY_CONTEXT(sequence_checker_);
 
   // Bitstream information, written during Initialize().
   VideoCodecProfile profile_ GUARDED_BY_CONTEXT(sequence_checker_) =
@@ -255,21 +232,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
   base::flat_map<base::UnguessableToken, std::unique_ptr<ScopedVASurface>>
       allocated_va_surfaces_ GUARDED_BY_CONTEXT(sequence_checker_);
 
-  // We need to use a CdmContextRef so that we destruct
-  // |cdm_event_cb_registration_| before the CDM is destructed. The CDM has
-  // mechanisms to ensure destruction on the proper thread.
-  //
-  // For clarity, the MojoVideoDecoderService does hold a reference to both the
-  // decoder and the CDM to ensure the CDM doesn't get destructed before the
-  // decoder; however, in the VideoDecoderPipeline, which owns the
-  // VaapiVideoDecoder, it uses an asynchronous destructor to destroy the
-  // pipeline (and thus the VaapiVideoDecoder) on the decoder thread.
-  std::unique_ptr<CdmContextRef> cdm_context_ref_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-
-  EncryptionScheme encryption_scheme_ GUARDED_BY_CONTEXT(sequence_checker_);
-
-
   // Platform and codec specific video decoder.
   std::unique_ptr<AcceleratedVideoDecoder> decoder_
       GUARDED_BY_CONTEXT(sequence_checker_);
@@ -281,10 +243,6 @@ class VaapiVideoDecoder : public VideoDecoderMixin,
   // Dangling in VideoDecoderTest.* on chromeos-amd64-generic-rel-gtest
   raw_ptr<VaapiVideoDecoderDelegate, DanglingUntriaged> decoder_delegate_
       GUARDED_BY_CONTEXT(sequence_checker_) = nullptr;
-
-  // This is used on AMD protected content implementations to indicate that the
-  // DecoderBuffers we receive have been transcrypted and need special handling.
-  bool transcryption_ GUARDED_BY_CONTEXT(sequence_checker_) = false;
 
   // See VP9Decoder for information on this.
   bool ignore_resolution_changes_to_smaller_for_testing_

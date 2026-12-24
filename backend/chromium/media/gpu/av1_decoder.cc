@@ -124,15 +124,8 @@ gfx::HdrMetadataCta861_3 ToGfxCta861_3(const libgav1::ObuMetadataHdrCll& cll) {
 }
 }  // namespace
 
-scoped_refptr<AV1Picture> AV1Decoder::AV1Accelerator::CreateAV1PictureSecure(
-    bool apply_grain,
-    uint64_t secure_handle) {
-  return nullptr;
-}
-
 AV1Decoder::AV1Accelerator::Status AV1Decoder::AV1Accelerator::SetStream(
-    base::span<const uint8_t> stream,
-    const DecryptConfig* decrypt_config) {
+    base::span<const uint8_t> stream) {
   return Status::kOk;
 }
 
@@ -181,9 +174,7 @@ void AV1Decoder::Reset() {
   state_ = std::make_unique<libgav1::DecoderState>();
   ClearReferenceFrames();
   parser_.reset();
-  decrypt_config_.reset();
   decoder_buffer_.reset();
-  secure_handle_ = 0;
 
   buffer_pool_ = std::make_unique<libgav1::BufferPool>(
       /*on_frame_buffer_size_changed=*/nullptr,
@@ -200,6 +191,12 @@ void AV1Decoder::SetStream(int32_t id,
   stream_id_ = id;
   ClearCurrentFrame();
 
+  if (decoder_buffer_->is_encrypted()) {
+    // Only software decodes encrypted streams, after the CDM decrypted them.
+    on_error_ = true;
+    return;
+  }
+
   parser_ = base::WrapUnique(new (std::nothrow) libgav1::ObuParser(
       base::span(*decoder_buffer_).data(), decoder_buffer_->size(),
       kDefaultOperatingPoint, buffer_pool_.get(), state_.get()));
@@ -210,20 +207,9 @@ void AV1Decoder::SetStream(int32_t id,
 
   if (current_sequence_header_)
     parser_->set_sequence_header(*current_sequence_header_);
-  if (decoder_buffer_->decrypt_config()) {
-    decrypt_config_ = decoder_buffer_->decrypt_config()->Clone();
-  } else {
-    decrypt_config_.reset();
-  }
-  if (decoder_buffer_->side_data() &&
-      decoder_buffer_->side_data()->secure_handle) {
-    secure_handle_ = decoder_buffer_->side_data()->secure_handle;
-  } else {
-    secure_handle_ = 0;
-  }
 
   const AV1Accelerator::Status status =
-      accelerator_->SetStream(*decoder_buffer_, decrypt_config_.get());
+      accelerator_->SetStream(*decoder_buffer_);
   if (status != AV1Accelerator::Status::kOk) {
     on_error_ = true;
     return;
@@ -234,7 +220,6 @@ void AV1Decoder::ClearCurrentFrame() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   current_frame_.reset();
   current_frame_header_.reset();
-  pending_pic_.reset();
 }
 
 AcceleratedVideoDecoder::DecodeResult AV1Decoder::Decode() {
@@ -254,19 +239,6 @@ AcceleratedVideoDecoder::DecodeResult AV1Decoder::DecodeInternal() {
   }
   while (parser_->HasData() || current_frame_header_) {
     absl::Cleanup clear_current_frame = [this] { ClearCurrentFrame(); };
-    if (pending_pic_) {
-      const AV1Accelerator::Status status = DecodeAndOutputPicture(
-          std::move(pending_pic_), parser_->tile_buffers());
-      if (status == AV1Accelerator::Status::kFail)
-        return kDecodeError;
-      if (status == AV1Accelerator::Status::kTryAgain) {
-        std::move(clear_current_frame).Cancel();
-        return kTryAgain;
-      }
-      // Continue so that we force |clear_current_frame| to run before moving
-      // on.
-      continue;
-    }
     if (!current_frame_header_) {
       libgav1::StatusCode status_code = parser_->ParseOneFrame(&current_frame_);
       if (status_code != libgav1::kStatusOk) {
@@ -493,11 +465,8 @@ AcceleratedVideoDecoder::DecodeResult AV1Decoder::DecodeInternal() {
 
     DCHECK(current_sequence_header_->film_grain_params_present ||
            !frame_header.film_grain_params.apply_grain);
-    auto pic = secure_handle_ ? accelerator_->CreateAV1PictureSecure(
-                                    frame_header.film_grain_params.apply_grain,
-                                    secure_handle_)
-                              : accelerator_->CreateAV1Picture(
-                                    frame_header.film_grain_params.apply_grain);
+    auto pic = accelerator_->CreateAV1Picture(
+        frame_header.film_grain_params.apply_grain);
     if (!pic) {
       std::move(clear_current_frame).Cancel();
       return kRanOutOfSurfaces;
@@ -514,15 +483,9 @@ AcceleratedVideoDecoder::DecodeResult AV1Decoder::DecodeInternal() {
     }
 
     pic->frame_header = frame_header;
-    if (decrypt_config_)
-      pic->set_decrypt_config(decrypt_config_->Clone());
-    const AV1Accelerator::Status status =
-        DecodeAndOutputPicture(std::move(pic), parser_->tile_buffers());
-    if (status == AV1Accelerator::Status::kFail)
+    if (DecodeAndOutputPicture(std::move(pic), parser_->tile_buffers()) !=
+        AV1Accelerator::Status::kOk) {
       return kDecodeError;
-    if (status == AV1Accelerator::Status::kTryAgain) {
-      std::move(clear_current_frame).Cancel();
-      return kTryAgain;
     }
   }
   return kRanOutOfStreamData;
@@ -603,8 +566,6 @@ AV1Decoder::AV1Accelerator::Status AV1Decoder::DecodeAndOutputPicture(
       accelerator_->SubmitDecode(*pic, *current_sequence_header_, ref_frames_,
                                  tile_buffers, *decoder_buffer_);
   if (status != AV1Accelerator::Status::kOk) {
-    if (status == AV1Accelerator::Status::kTryAgain)
-      pending_pic_ = std::move(pic);
     return status;
   }
 

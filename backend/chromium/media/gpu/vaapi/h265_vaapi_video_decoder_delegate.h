@@ -26,12 +26,8 @@ class H265Picture;
 class H265VaapiVideoDecoderDelegate : public H265Decoder::H265Accelerator,
                                       public VaapiVideoDecoderDelegate {
  public:
-  H265VaapiVideoDecoderDelegate(
-      VaapiDecodeSurfaceHandler* vaapi_dec,
-      scoped_refptr<VaapiWrapper> vaapi_wrapper,
-      ProtectedSessionUpdateCB on_protected_session_update_cb,
-      CdmContext* cdm_context,
-      EncryptionScheme encryption_scheme);
+  H265VaapiVideoDecoderDelegate(VaapiDecodeSurfaceHandler* vaapi_dec,
+                                scoped_refptr<VaapiWrapper> vaapi_wrapper);
 
   H265VaapiVideoDecoderDelegate(const H265VaapiVideoDecoderDelegate&) = delete;
   H265VaapiVideoDecoderDelegate& operator=(
@@ -60,13 +56,10 @@ class H265VaapiVideoDecoderDelegate : public H265Decoder::H265Accelerator,
                      const H265Picture::Vector& ref_pic_set_st_curr_before,
                      scoped_refptr<H265Picture> pic,
                      const uint8_t* data,
-                     size_t size,
-                     const std::vector<SubsampleEntry>& subsamples) override;
+                     size_t size) override;
   Status SubmitDecode(scoped_refptr<H265Picture> pic) override;
   bool OutputPicture(scoped_refptr<H265Picture> pic) override;
   void Reset() override;
-  Status SetStream(base::span<const uint8_t> stream,
-                   const DecryptConfig* decrypt_config) override;
   bool IsChromaSamplingSupported(VideoChromaSampling chroma_sampling) override;
 
  private:
@@ -97,12 +90,10 @@ class H265VaapiVideoDecoderDelegate : public H265Decoder::H265Accelerator,
   // |slice_param_| filled.
   raw_ptr<const uint8_t> last_slice_data_{nullptr};
   size_t last_slice_size_{0};
-  std::string last_transcrypt_params_;
 
   // Indicate that a frame is dropped because it's not decodable
   // (RASL frame). This is updated every SubmitFrameMetadata().
   bool drop_frame_ = false;
-
 };
 
 }  // namespace media

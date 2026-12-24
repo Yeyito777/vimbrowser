@@ -123,8 +123,7 @@ std::string VaapiImageProcessorBackend::type() const {
 }
 
 const ScopedVASurface* VaapiImageProcessorBackend::GetOrCreateSurfaceForFrame(
-    const FrameResource& frame,
-    bool use_protected) {
+    const FrameResource& frame) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(backend_sequence_checker_);
   const auto& tracking_token = frame.tracking_token();
   const auto iter = allocated_va_surfaces_.find(tracking_token);
@@ -142,8 +141,7 @@ const ScopedVASurface* VaapiImageProcessorBackend::GetOrCreateSurfaceForFrame(
   }
 
   DCHECK(vaapi_wrapper_);
-  auto va_surface =
-      vaapi_wrapper_->CreateVASurfaceForFrameResource(frame, use_protected);
+  auto va_surface = vaapi_wrapper_->CreateVASurfaceForFrameResource(frame);
   if (!va_surface) {
     VLOGF(1) << "Failed to create VASurface from frame";
     return nullptr;
@@ -166,14 +164,9 @@ void VaapiImageProcessorBackend::ProcessFrame(
                output_frame->AsHumanReadableString());
 
   if (!vaapi_wrapper_) {
-    // Note that EncryptionScheme::kUnencrypted is fine even for the use case
-    // where the VPP is needed for processing protected content after decoding.
-    // That's because when calling VaapiWrapper::BlitSurface(), we re-use the
-    // protected session ID created at decoding time.
     auto vaapi_wrapper =
         VaapiWrapper::Create(
             VaapiWrapper::kVideoProcess, VAProfileNone,
-            EncryptionScheme::kUnencrypted,
             base::BindRepeating(&ReportVaapiErrorToUMA,
                                 "Media.VaapiImageProcessorBackend.VAAPIError"))
             .value_or(nullptr);
@@ -193,7 +186,6 @@ void VaapiImageProcessorBackend::ProcessFrame(
     vaapi_wrapper_ = std::move(vaapi_wrapper);
   }
 
-  bool use_protected = false;
 
   if (needs_context_ && !vaapi_wrapper_->CreateContext(gfx::Size())) {
     VLOGF(1) << "Failed to create context for VPP";
@@ -205,13 +197,13 @@ void VaapiImageProcessorBackend::ProcessFrame(
   DCHECK(input_frame);
   DCHECK(output_frame);
   const ScopedVASurface* src_va_surface =
-      GetOrCreateSurfaceForFrame(*input_frame, use_protected);
+      GetOrCreateSurfaceForFrame(*input_frame);
   if (!src_va_surface) {
     error_cb_.Run();
     return;
   }
   const ScopedVASurface* dst_va_surface =
-      GetOrCreateSurfaceForFrame(*output_frame, use_protected);
+      GetOrCreateSurfaceForFrame(*output_frame);
   if (!dst_va_surface) {
     error_cb_.Run();
     return;
