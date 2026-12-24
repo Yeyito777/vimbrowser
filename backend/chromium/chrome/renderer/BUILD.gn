@@ -96,7 +96,6 @@ static_library("renderer") {
 
   public_deps = [
     "//components/signin/public/base:signin_buildflags",
-    "//components/touch_to_search:buildflags",
   ]
 
   deps = [

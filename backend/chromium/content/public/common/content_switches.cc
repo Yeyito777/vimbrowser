@@ -516,10 +516,6 @@ const char kNoUnsandboxedZygote[] = "no-unsandboxed-zygote";
 // zygote to work.
 const char kNoZygote[] = "no-zygote";
 
-// Overrides the language detection result determined based on the page
-// contents.
-const char kOverrideLanguageDetection[] = "override-language-detection";
-
 // Renderer process that runs the non-PPAPI PDF plugin.
 const char kPdfRenderer[] = "pdf-renderer";
 

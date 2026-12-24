@@ -150,8 +150,6 @@ component("accessibility_internal") {
     "ax_export.h",
     "ax_hypertext.cc",
     "ax_hypertext.h",
-    "ax_language_detection.cc",
-    "ax_language_detection.h",
     "ax_node.cc",
     "ax_node.h",
     "ax_node_position.cc",
@@ -197,7 +195,6 @@ component("accessibility_internal") {
   deps = [
     "//base",
     "//components/crash/core/common:crash_key",
-    "//third_party/cld_3/src/src:cld_3",
   ]
 
   public_deps = [
