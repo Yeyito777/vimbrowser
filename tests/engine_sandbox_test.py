@@ -139,6 +139,17 @@ def attempts(pid, secret, browser):
         }
 
 
+def all_filtered(pid):
+    """Is the system call filter on every thread?"""
+    for thread in Path(f"/proc/{pid}/task").iterdir():
+        try:
+            if "Seccomp:\t2\n" not in (thread / "status").read_text():
+                return False
+        except (FileNotFoundError, ProcessLookupError):
+            pass  # It ended.
+    return True
+
+
 def inspect(b):
     """{role: [what the kernel says about each such process]}"""
     roles = {p["id"]: p["type"] for p in b.browser_cdp("SystemInfo.getProcessInfo")["processInfo"]}
@@ -160,7 +171,7 @@ def inspect(b):
             role = "zygote (plain)" if "--no-zygote-sandbox" in args else "zygote"
         found.setdefault(role, []).append({
             "pid": child.pid, "namespaces": all(spaces.values()), "any namespace": any(spaces.values()),
-            "root": root == "/", "filter": status["Seccomp"].strip() == "2",
+            "root": root == "/", "filter": status["Seccomp"].strip() == "2" and all_filtered(child.pid),
             "privileges": status["NoNewPrivs"].strip() != "1",
             "capabilities": int(status["CapEff"], 16),
             "switch": "--no-sandbox" in args,
@@ -185,8 +196,8 @@ def check_confined(found):
                 assert p["namespaces"] and not p["root"], note
             elif role in ("GPU", "broker"):
                 # Needs the real /dev and drivers: a filter and a broker with a
-                # list of files instead of namespaces. Chromium goes on without
-                # both if threads run already, as they do with Mesa's drivers.
+                # list of files instead of namespaces. With other GPUs
+                # than AMD's, Chromium goes on without both if threads run already.
                 assert not p["privileges"] and not p["capabilities"], note
                 assert p["filter"] or (role == "GPU" and "broker" not in found), note
             else:
@@ -223,13 +234,18 @@ def session(binary, scratch, sandbox):
         until(lambda: "audio.mojom.AudioService" in inspect(b), "audio service")
         found = inspect(b)
         if sandbox:
-            time.sleep(1)  # The GPU process confines itself a moment after its start.
+            # The GPU process confines itself a moment after its start, or says
+            # why not. With an AMD GPU or software rendering (vendor 0) it has to.
+            warned = "called with multiple threads in process gpu-process"
+            log = b.profile / "browser.log"
+            until(lambda: inspect(b)["GPU"][0]["filter"] or
+                  warned in log.read_text(errors="replace"), "GPU process filter")
             found = inspect(b)
             check_confined(found)
             gpu_confined = found["GPU"][0]["filter"]
+            vendors = {d["vendorId"] for d in b.browser_cdp("SystemInfo.getInfo")["gpu"]["devices"]}
+            assert gpu_confined or vendors - {0, 0x1002}, "GPU process without its filter"
             if not gpu_confined:
-                log = (b.profile / "browser.log").read_text(errors="replace")
-                assert "called with multiple threads in process gpu-process" in log, log
                 print("NOTE the GPU process has threads already and runs without its filter",
                       flush=True)
         else:

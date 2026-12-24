@@ -98,16 +98,19 @@ The sandbox needs unprivileged user namespaces, not the setuid
 | Process | With the sandbox |
 | --- | --- |
 | Renderer, storage, Widevine and other services | own user, process and network namespaces, empty root, system call filter |
-| GPU | system call filter, and a broker that opens a fixed list of files, or none: see below. The drivers need the real `/dev` and `/sys` |
+| GPU | system call filter, and a broker that opens a fixed list of files; not with every driver, see below. The drivers need the real `/dev` and `/sys` |
 | Zygote | namespaces and an empty root, no filter: it forks the processes above |
 | Plain zygote | none. It forks the GPU process, which confines itself after it has loaded its drivers |
 | Network, audio, video capture | none, as in Chrome on Linux. They reach the network, the sound server and cameras for the others |
 | Browser | none |
 
-The GPU process confines itself after it has loaded its driver, and only while it
-has a single thread. Mesa's drivers start their own, so on an AMD GPU it always
-runs without the filter, and with software rendering it sometimes does.
-Chromium only logs `InitializeSandbox() called with multiple threads`.
+The GPU process confines itself after it has loaded its driver. Mesa's drivers
+have started threads by then. Chromium leaves a GPU process with threads without
+a filter and only logs `InitializeSandbox() called with multiple threads`. Here
+the filter goes on all threads with AMD GPUs and with software rendering
+(`StartSandboxLinux` in `content/gpu/gpu_main.cc`). With other vendors' GPUs it
+is as in Chromium, because nobody has tried their drivers behind the filter.
+Mesa then can't use its shader cache in `~/.cache`, which all programs share.
 `--gpu-sandbox-start-early` confines it first, but then it cannot load the
 driver and the browser draws in software.
 
