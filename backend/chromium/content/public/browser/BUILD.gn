@@ -270,7 +270,6 @@ source_set("browser_sources") {
     "prefetch_service_delegate.h",
     "preload_pipeline_info.h",
     "preloading.h",
-    "preloading_data.h",
     "preloading_trigger_type.h",
     "presentation_receiver_flags.h",
     "private_aggregation_data_model.cc",

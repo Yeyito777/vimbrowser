@@ -47,7 +47,6 @@ PrefetchServableState PrefetchMatchResolverAction::ToServableState() const {
         case PrefetchContainer::LoadState::kEligible:
         case PrefetchContainer::LoadState::kDeterminedHead:
         case PrefetchContainer::LoadState::kCompleted:
-        case PrefetchContainer::LoadState::kFailedHeldback:
         case PrefetchContainer::LoadState::kFailedIneligible:
         case PrefetchContainer::LoadState::kFailedDeterminedHead:
         case PrefetchContainer::LoadState::kFailed:
@@ -110,9 +109,6 @@ int GetCodeOfPrefetchServableStateAndPrefetchMatchResolverActionForDebug(
       break;
     case PrefetchContainer::LoadState::kCompleted:
       action_prefetch_container_load_state_int = 5;
-      break;
-    case PrefetchContainer::LoadState::kFailedHeldback:
-      action_prefetch_container_load_state_int = 6;
       break;
     case PrefetchContainer::LoadState::kFailedIneligible:
       action_prefetch_container_load_state_int = 7;

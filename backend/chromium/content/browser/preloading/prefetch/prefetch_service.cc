@@ -39,7 +39,6 @@
 #include "content/browser/preloading/prefetch/prefetch_status.h"
 #include "content/browser/preloading/prefetch/prefetch_streaming_url_loader.h"
 #include "content/browser/preloading/prefetch/prefetch_type.h"
-#include "content/browser/preloading/preloading_attempt_impl.h"
 #include "content/browser/preloading/proxy_lookup_client_impl.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/browser_context.h"
@@ -177,52 +176,6 @@ void RecordPrefetchProxyPrefetchMainframeConnectTime(
 void RecordPrefetchProxyPrefetchMainframeRespCode(int response_code) {
   base::UmaHistogramSparse("PrefetchProxy.Prefetch.Mainframe.RespCode",
                            response_code);
-}
-
-// Returns true if the prefetch is heldback, and set the holdback status
-// correspondingly.
-bool CheckAndSetPrefetchHoldbackStatus(PrefetchContainer& prefetch_container) {
-  if (!prefetch_container.request().attempt()) {
-    return false;
-  }
-
-  bool devtools_client_exist = [&] {
-    // Currently DevTools only supports when the prefetch is initiated by
-    // renderer.
-    auto* renderer_initiator_info =
-        prefetch_container.request().GetRendererInitiatorInfo();
-    if (!renderer_initiator_info) {
-      return false;
-    }
-    RenderFrameHostImpl* initiator_rfh =
-        renderer_initiator_info->GetRenderFrameHost();
-    return initiator_rfh &&
-           RenderFrameDevToolsAgentHost::GetFor(initiator_rfh) != nullptr;
-  }();
-
-  // Normally PreloadingAttemptImpl::ShouldHoldback() eventually computes its
-  // `holdback_status_`, but we forcely set the status in some special cases
-  // below, by calling PreloadingAttemptImpl::SetHoldbackStatus().
-  // As its comment describes, this is expected to be called only once.
-  //
-  // Note that, alternatively, determining holdback status can be done in
-  // triggers, e.g. in `PreloadingAttemptImpl::ctor()`. For more details, see
-  // https://crbug.com/406123867
-
-  if (devtools_client_exist) {
-    // When developers debug Speculation Rules Prefetch using DevTools,
-    // always set status to kAllowed for developer experience.
-    prefetch_container.request().attempt()->SetHoldbackStatus(
-        PreloadingHoldbackStatus::kAllowed);
-  }
-
-  if (prefetch_container.request().attempt()->ShouldHoldback()) {
-    prefetch_container.SetLoadState(
-        PrefetchContainer::LoadState::kFailedHeldback);
-    prefetch_container.SetPrefetchStatus(PrefetchStatus::kPrefetchHeldback);
-    return true;
-  }
-  return false;
 }
 
 BrowserContext* BrowserContextFromFrameTreeNodeId(
@@ -745,13 +698,6 @@ void PrefetchService::CheckHasServiceWorker(CheckEligibilityParams params) {
   // calling `CheckHasServiceWorker`.
   auto has_registration_for_storage_key =
       service_worker_context->MaybeHasRegistrationForStorageKey(key);
-  if (auto* preloading_attempt =
-          static_cast<PreloadingAttemptImpl*>(params.request().attempt())) {
-    preloading_attempt->SetServiceWorkerRegisteredCheck(
-        has_registration_for_storage_key
-            ? PreloadingAttemptImpl::ServiceWorkerRegisteredCheck::kPath
-            : PreloadingAttemptImpl::ServiceWorkerRegisteredCheck::kOriginOnly);
-  }
   if (!has_registration_for_storage_key) {
     OnGotServiceWorkerResult(std::move(params), base::Time::Now(),
                              ServiceWorkerCapability::NO_SERVICE_WORKER);
@@ -785,12 +731,6 @@ void PrefetchService::OnGotServiceWorkerResult(
   TRACE_EVENT_BEGIN("loading", "PrefetchService::OnGotServiceWorkerResult",
                     params.request().preload_pipeline_info().GetTrack());
 
-  if (auto* preloading_attempt =
-          static_cast<PreloadingAttemptImpl*>(params.request().attempt())) {
-    const auto duration =
-        base::Time::Now() - check_has_service_worker_start_time;
-    preloading_attempt->SetServiceWorkerRegisteredCheckDuration(duration);
-  }
   // Note that after ServiceWorker+Prefetch support is implemented,
   // - For ServiceWorker-eligible prefetches,
   //   `ServiceWorkerCapability::NO_SERVICE_WORKER` is passed here and thus the
@@ -1241,18 +1181,13 @@ void PrefetchService::EvictPrefetch(base::PassKey<PrefetchScheduler>,
   ResetPrefetchContainer(prefetch_container.GetWeakPtr());
 }
 
-bool PrefetchService::StartSinglePrefetch(
+void PrefetchService::StartSinglePrefetch(
     base::PassKey<PrefetchScheduler>,
     PrefetchContainer& prefetch_container) {
-  return StartSinglePrefetch(prefetch_container);
+  StartSinglePrefetch(prefetch_container);
 }
 
-bool PrefetchService::StartSinglePrefetchForTesting(
-    PrefetchContainer& prefetch_container) {
-  return StartSinglePrefetch(prefetch_container);
-}
-
-bool PrefetchService::StartSinglePrefetch(
+void PrefetchService::StartSinglePrefetch(
     PrefetchContainer& prefetch_container) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK_EQ(prefetch_container.GetLoadState(),
@@ -1263,12 +1198,6 @@ bool PrefetchService::StartSinglePrefetch(
   // Do not prefetch for a Holdback control group. Called after the checks in
   // `PopNextPrefetchContainer` because we want to compare against the
   // prefetches that would have been dispatched.
-  if (CheckAndSetPrefetchHoldbackStatus(prefetch_container)) {
-    DVLOG(1) << prefetch_container
-             << ": not prefetched (holdback control group)";
-    return false;
-  }
-
   prefetch_container.OnPrefetchStarted();
 
   // Checks if the `PrefetchContainer` has a specific TTL (Time-to-Live)
@@ -1322,8 +1251,6 @@ bool PrefetchService::StartSinglePrefetch(
   }
 
   MaybeSetPrefetchMatchMissedTimeForMetrics(prefetch_container);
-
-  return true;
 }
 
 void PrefetchService::SendPrefetchRequest(

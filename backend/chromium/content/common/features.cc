@@ -416,15 +416,6 @@ BASE_FEATURE(kPermissionsPolicyVerificationInContent,
 // if the relevant cookie values have changed.
 BASE_FEATURE(kPrefetchCookieIndices, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Preloading holdback feature disables preloading (e.g., preconnect, prefetch,
-// and prerender) on all predictors. This is useful in comparing the impact of
-// blink::features::kPrerender2 experiment with and without them.
-
-// This Feature allows configuring preloading features via a parameter string.
-// See content/browser/preloading/preloading_config.cc to see how to use this
-// feature.
-BASE_FEATURE(kPreloadingConfig, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // This feature makes it so that having pending views increase the priority of a
 // RenderProcessHost even when there is a priority override.
 BASE_FEATURE(kPriorityOverridePendingViews, base::FEATURE_ENABLED_BY_DEFAULT);

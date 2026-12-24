@@ -12,8 +12,6 @@
 #include "content/browser/devtools/protocol/preload.h"
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
-#include "content/browser/preloading/preloading.h"
-#include "content/browser/preloading/preloading_config.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/prefetch_service_delegate.h"
@@ -282,7 +280,6 @@ void PreloadHandler::SendInitialPreloadEnabledState() {
   }
 
   auto* delegate = prefetch_service->GetPrefetchServiceDelegate();
-  auto& config = PreloadingConfig::GetInstance();
 
   // TODO(crbug.com/40246462): Add more grainularity to
   // PreloadingEligibility to distinguish PreloadHoldback and
@@ -292,15 +289,8 @@ void PreloadHandler::SendInitialPreloadEnabledState() {
   frontend_->PreloadEnabledStateUpdated(
       !delegate->IsPreloadingPrefEnabled(), delegate->IsDataSaverEnabled(),
       delegate->IsBatterySaverEnabled(),
-      // Keep them in alphabetical order.
-      config.ShouldHoldback(
-          PreloadingType::kPrefetch,
-          content::content_preloading_predictor::kSpeculationRules),
-      config.ShouldHoldback(
-          PreloadingType::kPrerender,
-          content::content_preloading_predictor::kSpeculationRules));
-  // TODO(https://crbug.com/428500219): Set holdback status for
-  // prerender-until-script.
+      /*disabled_by_holdback_prefetch_speculation_rules=*/false,
+      /*disabled_by_holdback_prerender_speculation_rules=*/false);
 }
 
 void PreloadHandler::SendCurrentPreloadStatus() {

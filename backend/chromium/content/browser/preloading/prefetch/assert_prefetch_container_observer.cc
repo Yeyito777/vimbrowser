@@ -27,7 +27,7 @@ AssertPrefetchContainerObserver::~AssertPrefetchContainerObserver() {
 void AssertPrefetchContainerObserver::UpdateObservedLoadState() {
   using T = PrefetchContainerLoadState;
   // Currently `PrefetchContainer::Observer` doesn't have corresponding
-  // notifications when transitioning to `kStarted` or `kFailedHeldback`.
+  // notifications when transitioning to `kStarted`.
   // Therefore `observed_load_state_` transitions directly from `kEligible` to
   // e.g. `kDeterminedHead`, skipping `kStarted`.
   static const base::NoDestructor<base::StateTransitions<T>> transitions(
@@ -35,7 +35,6 @@ void AssertPrefetchContainerObserver::UpdateObservedLoadState() {
           {T::kNotStarted, {T::kEligible, T::kFailedIneligible}},
           {T::kEligible, {T::kDeterminedHead, T::kFailedDeterminedHead}},
           {T::kFailedIneligible, {}},
-          {T::kFailedHeldback, {}},
           {T::kStarted, {}},
           {T::kDeterminedHead, {T::kCompleted, T::kFailed}},
           {T::kFailedDeterminedHead, {T::kFailed}},
@@ -60,7 +59,7 @@ void AssertPrefetchContainerObserver::OnWillBeDestroyed(
     using T = PrefetchContainerLoadState;
     static const base::NoDestructor<base::StateTransitions<T>> transitions(
         base::StateTransitions<T>({
-            {T::kEligible, {T::kFailedHeldback, T::kStarted}},
+            {T::kEligible, {T::kStarted}},
         }));
     CHECK_STATE_TRANSITION(transitions, observed_load_state_,
                            prefetch_container_->GetLoadState());

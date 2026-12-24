@@ -100,12 +100,11 @@ struct PrefetchResponseSizes {
 // - `base::StateTransitions` in `PrefetchContainer::SetLoadState()` and
 // - `AssertPrefetchContainerObserver`.
 //
-// Note: there are related states like `request().attempt()`'s triggering
-// outcome and failure info, `PrefetchStatus` etc., but prefer using
+// Note: there are related states like `PrefetchStatus`, but prefer using
 // `PrefetchContainerLoadState` as long as possible.
 // These other states intentionally don't directly affect
 // `PrefetchContainerLoadState` and `PrefetchResponseReader`'s servability.
-// (e.g. it can be servable even if `request().attempt()` has a failure)
+// (e.g. it can be servable even if `PrefetchStatus` is a failure)
 //
 // TODO(https://crbug.com/432518638): Make `PrefetchContainerLoadState` and
 // `PrefetchResponseReader::LoadState` more strictly/directly correspond and
@@ -119,25 +118,20 @@ enum class PrefetchContainerLoadState {
   kNotStarted,
 
   // --- Phase 2. The eligibility check for the initial request has completed.
-  // Non-redirect `PrefetchContainer::OnEligibilityCheckComplete()` and
-  // `PreloadingAttempt::SetEligibility()` have been called.
+  // Non-redirect `PrefetchContainer::OnEligibilityCheckComplete()` has been
+  // called.
   // [Observer] `PrefetchContainer::Observer::OnGotInitialEligibility()`.
 
   kEligible,
   // [Final state]
   kFailedIneligible,
 
-  // --- Phase 3. The holdback check has completed.
-  // `PrefetchService::StartSinglePrefetch()` has been called.
-
-  // [Final state] Heldback due to `PreloadingAttempt::ShouldHoldback()`.
-  kFailedHeldback,
+  // --- Phase 3. `PrefetchService::StartSinglePrefetch()` has been called.
 
   // Prefetch is started. On or after this state:
   // - `PrefetchContainer` has corresponding `PrefetchResponseReader`(s), and
   //   `PrefetchContainerLoadState` and `PrefetchResponseReader::LoadState` are
   //   aligned.
-  // - `PreloadingAttempt::SetFailureReason()` can be called.
   kStarted,
 
   // --- Phase 4. The non-redirect prefetch response is determined.
@@ -338,10 +332,8 @@ class CONTENT_EXPORT PrefetchContainer {
   void SetPrefetchMatchMissedTimeForMetrics(base::TimeTicks time);
 
   // The status of the current prefetch. Note that |HasPrefetchStatus| will be
-  // initially false until |SetPrefetchStatus| is called. |SetPrefetchStatus|
-  // also sets |request().attempt()| PreloadingTriggeringOutcome and
-  // PreloadingFailureReason. It is only safe to call after
-  // `OnEligibilityCheckComplete`.
+  // initially false until |SetPrefetchStatus| is called. It is only
+  // safe to call after `OnEligibilityCheckComplete`.
   void SetPrefetchStatus(PrefetchStatus prefetch_status);
   bool HasPrefetchStatus() const { return prefetch_status_.has_value(); }
   PrefetchStatus GetPrefetchStatus() const;
@@ -621,13 +613,9 @@ class CONTENT_EXPORT PrefetchContainer {
   void SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
       PrefetchStatus prefetch_status);
 
-  // Updates `request().attempt()`'s outcome and failure reason based on
-  // `new_prefetch_status`.
-  // This should only be called after the prefetch is started, because
-  // `request().attempt()` is degined to record the outcome or failure of
-  // started triggers.
-  void SetTriggeringOutcomeAndFailureReasonFromStatus(
-      PrefetchStatus new_prefetch_status);
+  // Checks that a started prefetch may move to `new_prefetch_status`, and
+  // records it if it is final.
+  void CheckAndRecordStatusAfterStart(PrefetchStatus new_prefetch_status);
 
   template <typename Method, typename... Args>
   void NotifyObservers(Method method, const Args&... args) {

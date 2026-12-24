@@ -5,140 +5,12 @@
 #ifndef CONTENT_PUBLIC_BROWSER_PRELOADING_H_
 #define CONTENT_PUBLIC_BROWSER_PRELOADING_H_
 
-#include <cstdint>
-#include <string_view>
-
-#include "content/common/content_export.h"
-
 namespace content {
 
 // If you change any of the following enums or static variables, please follow
 // the process in go/preloading-dashboard-updates to update the mapping
 // reflected in dashboard, or if you are not a Googler, please file an FYI bug
 // on https://crbug.new with component Internals>Preload.
-
-// Defines the different types of preloading speedup techniques. Preloading is a
-// holistic term to define all the speculative operations the browser does for
-// loading content before a page navigates to make navigation faster.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange
-enum class PreloadingType {
-  // No PreloadingType is present. This may include other preloading operations
-  // which will be added later to PreloadingType as we expand.
-  kUnspecified = 0,
-
-  // Establishes a connection (including potential TLS handshake) with an
-  // origin.
-  kPreconnect = 2,
-
-  // Prefetch operation comes after Preresolve and Preconnect. Chrome spends a
-  // significant amount time idle, waiting for the main frame HTML fetch. The
-  // prefetch preloading operation fetches the HTML before the user starts
-  // navigating in order to load the page much faster.
-  kPrefetch = 3,
-
-  // This speedup technique comes with the most impact and overhead. We preload
-  // and render a page before the user navigates to it. This will make the next
-  // page navigation nearly instant as we would activate a fully prepared
-  // RenderFrameHost. Both resources are fetched and JS is executed.
-  kPrerender = 4,
-
-  // Like prerendering, it fetches resources in advance; but unlike prerendering
-  // it does not execute JavaScript or render any part of the page in advance.
-  // NoState prefetch only supports the GET HTTP method and doesn't cache
-  // resources with the no-store cache-control header.
-  kNoStatePrefetch = 5,
-
-  // 6 was kLinkPreview.
-
-  // Like prerendering, it fetches resources in advance; but unlike prerendering
-  // it does not execute JavaScript. It is designed to replace kNoStatePrefetch.
-  kPrerenderUntilScript = 7,
-};
-// LINT.ThenChange()
-
-// Defines various triggering mechanisms which triggers different preloading
-// operations mentioned in preloading.h. The integer portion is used for UKM
-// logging, and the string portion is used to dynamically compose UMA histogram
-// names. Embedders are allowed to define more predictors.
-class CONTENT_EXPORT PreloadingPredictor {
- public:
-  constexpr PreloadingPredictor(int64_t ukm_value, std::string_view name)
-      : ukm_value_(ukm_value), name_(name) {}
-  int64_t ukm_value() const { return ukm_value_; }
-  std::string_view name() const { return name_; }
-
-  constexpr bool operator==(const PreloadingPredictor& other) const {
-    // There's no need to compare name_ since every PreloadingPredictor has a
-    // distinct ukm_value_.
-    return other.ukm_value_ == ukm_value_;
-  }
-
-  constexpr std::strong_ordering operator<=>(
-      const PreloadingPredictor& other) const {
-    // There's no need to compare name_ since every PreloadingPredictor has a
-    // distinct ukm_value_.
-    return other.ukm_value_ <=> ukm_value_;
-  }
-
- private:
-  int64_t ukm_value_;
-  std::string_view name_;
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// Advance numbering by +1 when adding a new element.
-//
-// To add additional predictors in content-internals and embedders, wrap the
-// new `PreloadingPredictor` in the corresponding namespaces:
-// - `content_preloading_predictor` for content-internals;
-// - `chrome_preloading_predictor` for Chrome.
-//
-// See `content/browser/preloading/preloading.h` and
-// `chrome/browser/preloading/chrome_preloading.h` for examples.
-//
-// Please limit content-public `PreloadingPredictor` between 0 to 49
-// (inclusive) as 50 and beyond are reserved for content-internal and embedders.
-// Both the value and the name should be unique across all the namespaces.
-//
-// The embedder `PreloadingPredictor` definitions should start at 100 (see
-// `chrome/browser/preloading/chrome_preloading.h` for example).
-//
-// LINT.IfChange
-namespace preloading_predictor {
-// No PreloadingTrigger is present. This may include the small percentage of
-// usages of browser triggers, link-rel, OptimizationGuideService e.t.c which
-// will be added later as a separate elements.
-inline constexpr PreloadingPredictor kUnspecified(0, "Unspecified");
-
-// Preloading is triggered by OnPointerDown event heuristics.
-inline constexpr PreloadingPredictor kUrlPointerDownOnAnchor(
-    1,
-    "UrlPointerDownOnAnchor");
-
-// Preloading is triggered by OnPointerHover event heuristics.
-inline constexpr PreloadingPredictor kUrlPointerHoverOnAnchor(
-    2,
-    "UrlPointerHoverOnAnchor");
-
-// Preloading was triggered by embedding a keyword for the rel attribute of
-// the <link> HTML element to hint to browsers that the user might need it for
-// next navigation.
-inline constexpr PreloadingPredictor kLinkRel(3, "LinkRel");
-
-// When overscroll that could trigger a back navigation starts.
-inline constexpr PreloadingPredictor kBackGestureNavigation(
-    4,
-    "BackGestureNavigation");
-
-// IDs 5-7 were used by the retired model and viewport experiments.
-}  // namespace preloading_predictor
-// LINT.ThenChange()
 
 // Defines if a preloading operation is eligible for a given preloading
 // trigger.
@@ -286,31 +158,6 @@ enum class PreloadingEligibility {
 };
 // LINT.ThenChange()
 
-// The outcome of the holdback check. This is not part of eligibility status to
-// clarify that this check needs to happen after we are done verifying the
-// eligibility of a preloading attempt. In general, eligibility checks can be
-// reordered, but the holdback check always needs to come after verifying that
-// the preloading attempt was eligible.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange
-enum class PreloadingHoldbackStatus {
-  // The preloading holdback status has not been set yet. This should only
-  // happen when the preloading attempt was not eligible.
-  kUnspecified = 0,
-
-  // The preload was eligible to be triggered and was not disabled via a field
-  // trial holdback. Given enough time, the preload will trigger.
-  kAllowed = 1,
-
-  // The preload was eligible to be triggered but was disabled via a field
-  // trial holdback. This is useful for measuring the impact of preloading.
-  kHoldback = 2,
-};
-// LINT.ThenChange()
-
 // Defines the post-triggering outcome once the preloading operation is
 // triggered.
 //
@@ -352,7 +199,7 @@ enum class PreloadingTriggeringOutcome {
   kTriggeredButOutcomeUnknown = 7,
 
   // A preloading feature (e.g., prefetch) completed successfully and was
-  // upgraded to Prerender. For PreloadingType::kPrefetch this is different from
+  // upgraded to Prerender. For a prefetch this is different from
   // kSuccess reason which only tracks when the navigation directly uses the
   // Prefetch. Please note that this doesn't ensure Prerender was successful.
   kTriggeredButUpgradedToPrerender = 8,
@@ -370,43 +217,6 @@ enum class PreloadingTriggeringOutcome {
   kMaxValue = kNoOp,
 };
 // LINT.ThenChange()
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange
-enum class PreloadingFailureReason {
-  // The failure reason is unspecified if the triggering outcome is not
-  // kFailure.
-  kUnspecified = 0,
-
-  // This constant is used to define the value from which specifying preloading
-  // types can add more enums beyond this value. We mask it by 100 to avoid
-  // usage of the same numbers for logging. The semantics of values beyond 100
-  // can vary by preloading type (for example 101 might mean "the page was
-  // destroyed" for prerender, but "the user already had cookies for a
-  // cross-origin prefetch"
-  // for prefetch).
-  //
-  // Values between kPreloadingFailureReasonCommonEnd (included) and
-  // kPreloadingFailureReasonContentEnd (excluded) are reserved for enums
-  // defined in //content.
-  kPreloadingFailureReasonCommonEnd = 100,
-
-  // Values beyond this value are for failure reasons defined by the embedder.
-  // The semantics of those values can vary by preloading type (1000 can mean
-  // "limit exceeded" for preconnect but "cancelled" for prerender).
-  kPreloadingFailureReasonContentEnd = 1000,
-};
-// LINT.ThenChange()
-
-// Types of URL match:
-// Exact match: the URLs are matching exactly.
-// NoVarySearch match: No-Vary-Search header allows for inexact match by
-// ignoring some query parameters, or the order of query parameters present
-// in URLs.
-// Custom match: custom URL matching provided by a url matching predicate.
-enum class UrlMatchType { kExact, kNoVarySearch, kURLPredicateMatch };
 
 }  // namespace content
 

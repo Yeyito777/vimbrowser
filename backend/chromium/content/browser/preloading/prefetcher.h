@@ -17,7 +17,6 @@ namespace content {
 
 class RenderFrameHost;
 class RenderFrameHostImpl;
-class PreloadingPredictor;
 
 // Handles speculation-rules bases prefetches.
 class CONTENT_EXPORT Prefetcher {
@@ -35,8 +34,7 @@ class CONTENT_EXPORT Prefetcher {
   void ProcessCandidatesForPrefetch(
       std::vector<blink::mojom::SpeculationCandidatePtr>& candidates);
 
-  bool MaybePrefetch(blink::mojom::SpeculationCandidatePtr candidate,
-                     const PreloadingPredictor& enacting_predictor);
+  bool MaybePrefetch(blink::mojom::SpeculationCandidatePtr candidate);
 
   // Whether the prefetch attempt for target |url| failed or discarded.
   bool IsPrefetchAttemptFailedOrDiscarded(const GURL& url);

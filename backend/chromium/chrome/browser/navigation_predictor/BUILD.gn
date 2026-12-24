@@ -31,7 +31,6 @@ source_set("impl") {
   deps = [
     ":navigation_predictor",
     "//chrome/browser/predictors",
-    "//chrome/browser/preloading",
     "//chrome/browser/preloading:prefs",
     "//chrome/browser/profiles:profile",
     "//components/prefs",

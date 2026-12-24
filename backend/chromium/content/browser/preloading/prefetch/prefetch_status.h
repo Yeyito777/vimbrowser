@@ -5,7 +5,6 @@
 #ifndef CONTENT_BROWSER_PRELOADING_PREFETCH_PREFETCH_STATUS_H_
 #define CONTENT_BROWSER_PRELOADING_PREFETCH_PREFETCH_STATUS_H_
 
-#include "content/public/browser/preloading.h"
 
 namespace content {
 
@@ -252,22 +251,6 @@ enum class PrefetchStatus {
   kMaxValue = kPrefetchEvictedAfterBrowsingDataRemoved,
 };
 // LINT.ThenChange(/tools/metrics/histograms/enums.xml)
-
-// Mapping from `PrefetchStatus` to `PreloadingFailureReason`.
-static_assert(
-    static_cast<int>(PrefetchStatus::kMaxValue) +
-        static_cast<int>(
-            PreloadingFailureReason::kPreloadingFailureReasonCommonEnd) <=
-    static_cast<int>(
-        PreloadingFailureReason::kPreloadingFailureReasonContentEnd));
-
-inline PreloadingFailureReason ToPreloadingFailureReason(
-    PrefetchStatus prefetch_container_metrics) {
-  return static_cast<PreloadingFailureReason>(
-      static_cast<int>(prefetch_container_metrics) +
-      static_cast<int>(
-          PreloadingFailureReason::kPreloadingFailureReasonCommonEnd));
-}
 
 }  // namespace content
 

@@ -22,9 +22,7 @@ class PrefetchContainer;
 class PrefetchHandleImpl;
 class PrefetchService;
 class PrefetchType;
-class PreloadingPredictor;
 class SpeculationRulesTags;
-enum class PreloadingType;
 
 // Manages the state of and tracks metrics about prefetches for a single page
 // load.
@@ -54,13 +52,11 @@ class CONTENT_EXPORT PrefetchDocumentManager
 
   // Attempts to prefetch the given candidate. Returns true if a new prefetch
   // for the candidate's URL is started.
-  bool MaybePrefetch(blink::mojom::SpeculationCandidatePtr candidate,
-                     const PreloadingPredictor& enacting_predictor);
+  bool MaybePrefetch(blink::mojom::SpeculationCandidatePtr candidate);
 
   // Starts the process to prefetch |url| with the given |prefetch_type|.
   void PrefetchUrl(const GURL& url,
                    const PrefetchType& prefetch_type,
-                   const PreloadingPredictor& enacting_predictor,
                    const blink::mojom::Referrer& referrer,
                    std::optional<SpeculationRulesTags> speculation_rules_tags,
                    const network::mojom::NoVarySearchPtr& no_vary_search_hint);

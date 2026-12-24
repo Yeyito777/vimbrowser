@@ -218,13 +218,8 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   void EvictPrefetch(base::PassKey<PrefetchScheduler>,
                      PrefetchContainer& prefetch_container);
   // Starts the loading of `prefetch_container`.
-  //
-  // Returns true iff a prefetch is started and the caller should regard this is
-  // active.
-  bool StartSinglePrefetch(base::PassKey<PrefetchScheduler>,
+  void StartSinglePrefetch(base::PassKey<PrefetchScheduler>,
                            PrefetchContainer& prefetch_container);
-
-  bool StartSinglePrefetchForTesting(PrefetchContainer& prefetch_container);
 
   PrefetchScheduler& GetPrefetchSchedulerForTesting() { return *scheduler_; }
 
@@ -310,7 +305,7 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // or equal to zero, the prefetch is kept indefinitely.
   void OnPrefetchTimeout(base::WeakPtr<PrefetchContainer> prefetch);
 
-  bool StartSinglePrefetch(PrefetchContainer& prefetch_container);
+  void StartSinglePrefetch(PrefetchContainer& prefetch_container);
 
   // Creates a new URL loader and starts a network request for
   // |prefetch_container|. |MakePrefetchRequest| must have been previously

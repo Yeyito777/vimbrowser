@@ -35,7 +35,6 @@
 #include "content/browser/preloading/prefetch/prefetch_streaming_url_loader.h"
 #include "content/browser/preloading/prefetch/prefetch_type.h"
 #include "content/browser/preloading/prefetch/prefetch_url_loader_factory_utils.h"
-#include "content/browser/preloading/preloading_attempt_impl.h"
 #include "content/browser/preloading/preloading_trigger_type_impl.h"
 #include "content/browser/preloading/proxy_lookup_client_impl.h"
 #include "content/browser/preloading/speculation_rules/speculation_rules_tags.h"
@@ -358,7 +357,7 @@ PrefetchContainer::TriggeringOutcomeFromStatusForServingHandle(
 
 // Please follow go/preloading-dashboard-updates if a new outcome enum or a
 // failure reason enum is added.
-void PrefetchContainer::SetTriggeringOutcomeAndFailureReasonFromStatus(
+void PrefetchContainer::CheckAndRecordStatusAfterStart(
     PrefetchStatus new_prefetch_status) {
   std::optional<PrefetchStatus> old_prefetch_status = prefetch_status_;
   if (old_prefetch_status &&
@@ -404,87 +403,6 @@ void PrefetchContainer::SetTriggeringOutcomeAndFailureReasonFromStatus(
       new_prefetch_status == PrefetchStatus::kPrefetchResponseUsed) {
     MaybeRecordPrefetchStatusToUMA(new_prefetch_status);
   }
-
-  if (request().attempt()) {
-    switch (new_prefetch_status) {
-      case PrefetchStatus::kPrefetchNotFinishedInTime:
-        request().attempt()->SetTriggeringOutcome(
-            PreloadingTriggeringOutcome::kRunning);
-        break;
-      case PrefetchStatus::kPrefetchSuccessful:
-        // A successful prefetch means the response is ready to be used for the
-        // next navigation.
-        request().attempt()->SetTriggeringOutcome(
-            PreloadingTriggeringOutcome::kReady);
-        break;
-      case PrefetchStatus::kPrefetchResponseUsed:
-        if (old_prefetch_status && old_prefetch_status.value() !=
-                                       PrefetchStatus::kPrefetchSuccessful) {
-          // If the new prefetch status is |kPrefetchResponseUsed| or
-          // |kPrefetchUsedNoProbe| but the previous status is not
-          // |kPrefetchSuccessful|, then temporarily update the triggering
-          // outcome to |kReady| to ensure valid triggering outcome state
-          // transitions. This can occur in cases where the prefetch is served
-          // before the body is fully received.
-          request().attempt()->SetTriggeringOutcome(
-              PreloadingTriggeringOutcome::kReady);
-        }
-        request().attempt()->SetTriggeringOutcome(
-            PreloadingTriggeringOutcome::kSuccess);
-        break;
-      // A decoy is considered eligible because a network request is made for
-      // it. It is considered as a failure as the final response is never
-      // served.
-      case PrefetchStatus::kPrefetchIsPrivacyDecoy:
-      case PrefetchStatus::kPrefetchFailedNetError:
-      case PrefetchStatus::kPrefetchFailedNon2XX:
-      case PrefetchStatus::kPrefetchFailedMIMENotSupported:
-      case PrefetchStatus::kPrefetchFailedInvalidRedirect:
-      case PrefetchStatus::kPrefetchFailedIneligibleRedirect:
-      case PrefetchStatus::kPrefetchNotUsedProbeFailed:
-      case PrefetchStatus::kPrefetchNotUsedCookiesChanged:
-      // TODO(adithyas): This would report 'eviction' as a failure even though
-      // the initial prefetch succeeded, consider introducing a different
-      // PreloadingTriggerOutcome for eviction.
-      case PrefetchStatus::kPrefetchEvictedAfterCandidateRemoved:
-      case PrefetchStatus::kPrefetchEvictedForNewerPrefetch:
-      case PrefetchStatus::kPrefetchIsStale:
-      case PrefetchStatus::kPrefetchEvictedAfterBrowsingDataRemoved:
-        request().attempt()->SetFailureReason(
-            ToPreloadingFailureReason(new_prefetch_status));
-        break;
-      case PrefetchStatus::kPrefetchHeldback:
-      case PrefetchStatus::kPrefetchNotStarted:
-        // `kPrefetchNotStarted` is set in
-        // `PrefetchService::OnGotEligibilityForNonRedirect()` when the
-        // container is pushed onto the prefetch queue, which occurs before the
-        // holdback status is determined in
-        // `PrefetchService::StartSinglePrefetch`. After the container is queued
-        // and before it is sent for prefetch, the only status change is when
-        // the container is popped from the queue but heldback. This is covered
-        // by attempt's holdback status. For these two reasons this
-        // PrefetchStatus does not fire a `SetTriggeringOutcome`.
-        break;
-      case PrefetchStatus::kPrefetchIneligibleUserHasServiceWorker:
-      case PrefetchStatus::
-          kPrefetchIneligibleUserHasServiceWorkerNoFetchHandler:
-      case PrefetchStatus::kPrefetchIneligibleRedirectFromServiceWorker:
-      case PrefetchStatus::kPrefetchIneligibleRedirectToServiceWorker:
-      case PrefetchStatus::kPrefetchIneligibleSchemeIsNotHttps:
-      case PrefetchStatus::kPrefetchIneligibleNonDefaultStoragePartition:
-      case PrefetchStatus::kPrefetchIneligibleHostIsNonUnique:
-      case PrefetchStatus::kPrefetchIneligibleDataSaverEnabled:
-      case PrefetchStatus::kPrefetchIneligibleBatterySaverEnabled:
-      case PrefetchStatus::kPrefetchIneligiblePreloadingDisabled:
-      case PrefetchStatus::kPrefetchIneligibleExistingProxy:
-      case PrefetchStatus::kPrefetchIneligibleUserHasCookies:
-      case PrefetchStatus::kPrefetchIneligibleRetryAfter:
-      case PrefetchStatus::kPrefetchIneligiblePrefetchProxyNotAvailable:
-      case PrefetchStatus::
-          kPrefetchIneligibleSameSiteCrossOriginPrefetchRequiredProxy:
-        NOTIMPLEMENTED();
-    }
-  }
 }
 
 void PrefetchContainer::SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
@@ -515,23 +433,19 @@ void PrefetchContainer::SetPrefetchMatchMissedTimeForMetrics(
 }
 
 void PrefetchContainer::SetPrefetchStatus(PrefetchStatus prefetch_status) {
-  // The concept of `PreloadingAttempt`'s `PreloadingTriggeringOutcome` is to
-  // record the outcomes of started triggers. Therefore, this should
-  // only be called once prefetching has actually started, and not for
-  // ineligible or eligibled but not started triggers (e.g., holdback triggers,
-  // triggers waiting on a queue).
+  // Only the outcomes of prefetches that have actually started are recorded,
+  // not of ineligible ones or those waiting on a queue.
   switch (GetLoadState()) {
     case LoadState::kStarted:
     case LoadState::kDeterminedHead:
     case LoadState::kFailedDeterminedHead:
     case LoadState::kCompleted:
     case LoadState::kFailed:
-      SetTriggeringOutcomeAndFailureReasonFromStatus(prefetch_status);
+      CheckAndRecordStatusAfterStart(prefetch_status);
       break;
     case LoadState::kNotStarted:
     case LoadState::kEligible:
     case LoadState::kFailedIneligible:
-    case LoadState::kFailedHeldback:
       break;
   }
   SetPrefetchStatusWithoutUpdatingTriggeringOutcome(prefetch_status);
@@ -590,9 +504,8 @@ void PrefetchContainer::SetLoadState(LoadState new_load_state) {
     static const base::NoDestructor<base::StateTransitions<T>> transitions(
         base::StateTransitions<T>({
             {T::kNotStarted, {T::kEligible, T::kFailedIneligible}},
-            {T::kEligible, {T::kStarted, T::kFailedHeldback}},
+            {T::kEligible, {T::kStarted}},
             {T::kFailedIneligible, {}},
-            {T::kFailedHeldback, {}},
             {T::kStarted, {T::kDeterminedHead, T::kFailedDeterminedHead}},
             {T::kDeterminedHead, {T::kCompleted, T::kFailed}},
             {T::kFailedDeterminedHead, {T::kFailed}},
@@ -617,11 +530,6 @@ void PrefetchContainer::SetLoadState(LoadState new_load_state) {
       break;
     case LoadState::kStarted:
       TRACE_EVENT_BEGIN("loading", "PrefetchContainer::LoadState::kStarted",
-                        request_->preload_pipeline_info().GetTrack());
-      break;
-    case LoadState::kFailedHeldback:
-      TRACE_EVENT_BEGIN("loading",
-                        "PrefetchContainer::LoadState::kFailedHeldback",
                         request_->preload_pipeline_info().GetTrack());
       break;
     case LoadState::kDeterminedHead:
@@ -687,12 +595,6 @@ void PrefetchContainer::OnEligibilityCheckComplete(
       MaybeRecordPrefetchStatusToUMA(new_prefetch_status);
       SetPrefetchStatusWithoutUpdatingTriggeringOutcome(new_prefetch_status);
       OnInitialPrefetchFailedIneligible(eligibility);
-    }
-
-    if (request().attempt()) {
-      // Please follow go/preloading-dashboard-updates if a new eligibility is
-      // added.
-      request().attempt()->SetEligibility(eligibility);
     }
 
     prefetch_container_metrics_.time_initial_eligibility_got =
@@ -925,7 +827,6 @@ const PrefetchResponseReader* PrefetchContainer::GetNonRedirectResponseReader()
     case LoadState::kNotStarted:
     case LoadState::kEligible:
     case LoadState::kFailedIneligible:
-    case LoadState::kFailedHeldback:
     case LoadState::kStarted:
       // Either the last `PrefetchResponseReader` is for a redirect response, or
       // for a final response not yet receiving its header.
@@ -1167,7 +1068,6 @@ PrefetchMatchResolverAction PrefetchContainer::GetMatchResolverAction() const {
           PrefetchMatchResolverAction::ActionKind::kMaybeServe, load_state_,
           is_expired);
     }
-    case LoadState::kFailedHeldback:
     case LoadState::kFailedIneligible:
     case LoadState::kFailed:
       return PrefetchMatchResolverAction(
@@ -1214,9 +1114,6 @@ void PrefetchContainer::SimulatePrefetchEligibleForTest() {
 }
 
 void PrefetchContainer::SimulatePrefetchStartedForTest() {
-  if (request().attempt()) {
-    request().attempt()->SetHoldbackStatus(PreloadingHoldbackStatus::kAllowed);
-  }
   OnPrefetchStarted();
 }
 
@@ -1697,8 +1594,6 @@ std::ostream& operator<<(std::ostream& ostream,
       return ostream << "Completed";
     case PrefetchContainer::LoadState::kFailed:
       return ostream << "Failed";
-    case PrefetchContainer::LoadState::kFailedHeldback:
-      return ostream << "FailedHeldback";
   }
 }
 
@@ -1745,7 +1640,6 @@ bool PrefetchContainer::ShouldWaitForNoVarySearchHeader(const GURL& url) const {
     case LoadState::kFailedDeterminedHead:
     case LoadState::kFailed:
     case LoadState::kFailedIneligible:
-    case LoadState::kFailedHeldback:
       return false;
   }
 }
@@ -1773,28 +1667,6 @@ void PrefetchContainer::OnUnregisterCandidate(
 
   RecordPrefetchPotentialCandidateServingResultHistogram(serving_result);
 
-  // Note that `PreloadingAttemptImpl::SetIsAccurateTriggering()` is called for
-  // prefetch in
-  //
-  // - A. `PreloadingDataImpl::DidStartNavigation()`
-  // - B. Here
-  //
-  // A covers prefetches that satisfy `bool(GetNonRedirectHead())` at that
-  // timing. B covers almost all ones that were once potentially matching to the
-  // navigation, including that was `kBlockUntilHead` state.
-  //
-  // Note that multiple calls are safe and set a correct value.
-  //
-  // Historical note: Before No-Vary-Search hint, the decision to use a
-  // prefetched response was made at A. With No-Vary-Search hint the decision to
-  // use an in-flight prefetched response is delayed until the headers are
-  // received from the server. This happens after `DidStartNavigation()`. At
-  // this point in the code we have already decided we are going to use the
-  // prefetch, so we can safely call `SetIsAccurateTriggering()`.
-  if (request().attempt()) {
-    static_cast<PreloadingAttemptImpl*>(request().attempt())
-        ->SetIsAccurateTriggering(navigated_url);
-  }
 }
 
 void PrefetchContainer::NotifyPrefetchRequestWillBeSent(

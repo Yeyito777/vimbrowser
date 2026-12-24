@@ -37,14 +37,13 @@ void Prefetcher::ProcessCandidatesForPrefetch(
   prefetch_document_manager->ProcessCandidates(candidates);
 }
 
-bool Prefetcher::MaybePrefetch(blink::mojom::SpeculationCandidatePtr candidate,
-                               const PreloadingPredictor& enacting_predictor) {
+bool Prefetcher::MaybePrefetch(
+    blink::mojom::SpeculationCandidatePtr candidate) {
   PrefetchDocumentManager* prefetch_document_manager =
       PrefetchDocumentManager::GetOrCreateForCurrentDocument(
           &render_frame_host());
 
-  return prefetch_document_manager->MaybePrefetch(std::move(candidate),
-                                                  enacting_predictor);
+  return prefetch_document_manager->MaybePrefetch(std::move(candidate));
 }
 
 }  // namespace content

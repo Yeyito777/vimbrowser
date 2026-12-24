@@ -14,9 +14,6 @@
 #include "content/browser/preloading/prefetch/prefetch_request.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
 #include "content/browser/preloading/preload_pipeline_info_impl.h"
-#include "content/browser/preloading/preloading.h"
-#include "content/browser/preloading/preloading_attempt_impl.h"
-#include "content/browser/preloading/preloading_data_impl.h"
 #include "content/browser/preloading/preloading_trigger_type_impl.h"
 #include "content/browser/preloading/speculation_rules/speculation_rules_tags.h"
 #include "content/browser/preloading/speculation_rules/speculation_rules_util.h"
@@ -140,11 +137,8 @@ void PrefetchDocumentManager::ProcessCandidates(
 
   for (auto& [prefetch_url, prefetch_type, referrer, no_vary_search_hint,
               tags] : prefetches) {
-    // Immediate candidates are enacted by the same predictor that creates them.
-    const PreloadingPredictor enacting_predictor =
-        GetPredictorForPreloadingTriggerType(prefetch_type.trigger_type());
-    PrefetchUrl(prefetch_url, prefetch_type, enacting_predictor, referrer,
-                std::move(tags), no_vary_search_hint);
+    PrefetchUrl(prefetch_url, prefetch_type, referrer, std::move(tags),
+                no_vary_search_hint);
   }
 
   if (PrefetchService* prefetch_service = GetPrefetchService()) {
@@ -153,23 +147,20 @@ void PrefetchDocumentManager::ProcessCandidates(
 }
 
 bool PrefetchDocumentManager::MaybePrefetch(
-    blink::mojom::SpeculationCandidatePtr candidate,
-    const PreloadingPredictor& enacting_predictor) {
+    blink::mojom::SpeculationCandidatePtr candidate) {
   if (candidate->action != blink::mojom::SpeculationAction::kPrefetch) {
     return false;
   }
 
   PrefetchUrlParams params(candidate);
-  PrefetchUrl(params.prefetch_url, params.prefetch_type, enacting_predictor,
-              params.referrer, std::move(params.tags),
-              params.no_vary_search_hint);
+  PrefetchUrl(params.prefetch_url, params.prefetch_type, params.referrer,
+              std::move(params.tags), params.no_vary_search_hint);
   return true;
 }
 
 void PrefetchDocumentManager::PrefetchUrl(
     const GURL& url,
     const PrefetchType& prefetch_type,
-    const PreloadingPredictor& enacting_predictor,
     const blink::mojom::Referrer& referrer,
     std::optional<SpeculationRulesTags> speculation_rules_tags,
     const network::mojom::NoVarySearchPtr& mojo_no_vary_search_hint) {
@@ -191,33 +182,11 @@ void PrefetchDocumentManager::PrefetchUrl(
     return;
   }
 
-  auto* web_contents = WebContents::FromRenderFrameHost(&render_frame_host());
-  auto* preloading_data =
-      PreloadingDataImpl::GetOrCreateForWebContents(web_contents);
-
-  const PreloadingPredictor creating_predictor =
-      GetPredictorForPreloadingTriggerType(prefetch_type.trigger_type());
-  PreloadingURLMatchCallback matcher =
-      PreloadingDataImpl::GetPrefetchServiceMatcher(
-          *prefetch_service, PrefetchKey(document_token_, url));
-
-  auto* attempt =
-      static_cast<PreloadingAttemptImpl*>(preloading_data->AddPreloadingAttempt(
-          creating_predictor, enacting_predictor, PreloadingType::kPrefetch,
-          std::move(matcher),
-          web_contents->GetPrimaryMainFrame()->GetPageUkmSourceId()));
-
-  attempt->SetSpeculationEagerness(prefetch_type.GetEagerness());
-  CHECK(!IsImmediateSpeculationEagerness(prefetch_type.GetEagerness()) ||
-        creating_predictor == enacting_predictor);
-
-  // `PreloadingPrediction` is added in `PreloadingDecider`.
-
   auto request = PrefetchRequest::CreateRendererInitiated(
       static_cast<RenderFrameHostImpl&>(render_frame_host()), document_token_,
       url, prefetch_type, referrer, std::move(speculation_rules_tags),
-      std::move(no_vary_search_hint), weak_method_factory_.GetWeakPtr(), PreloadPipelineInfo::Create(),
-      attempt->GetWeakPtr());
+      std::move(no_vary_search_hint), weak_method_factory_.GetWeakPtr(),
+      PreloadPipelineInfo::Create());
 
   referring_page_metrics_.prefetch_attempted_count++;
 
