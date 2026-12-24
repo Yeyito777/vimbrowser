@@ -289,10 +289,6 @@ struct NetworkContextParams {
   // If false, the referrer of requests is never populated.
   bool enable_referrers = true;
 
-  // If true, requests initiated with referrers that don't match their referrer
-  // policy will fail.
-  bool validate_referrer_policy_on_initial_request = true;
-
   // Handles PAC script execution. If not populated, will attempt to use
   // platform implementation to execute PAC scripts, if available (Only
   // available on Windows and Mac).
@@ -608,14 +604,6 @@ struct URLLoaderFactoryParams {
 
   // Opaque Response Blocking (ORB) configuration.
   bool is_orb_enabled = true;
-
-  // Whether |isolated_world_origin| from network::ResourceRequest should be
-  // ignored.  Set |ignore_isolated_world_origin| to |false| to allow isolated
-  // worlds to bypass CORS security checks via OriginAccessList.
-  //
-  // TODO(crbug.com/40137011): Remove the `ignore_isolated_world_origin`
-  // field once Chrome Platform Apps are gone.
-  bool ignore_isolated_world_origin = true;
 
   // If `true`, this factory is being created for a context that isn't
   // considered to be of the web. "Site"-based features, like Fetch

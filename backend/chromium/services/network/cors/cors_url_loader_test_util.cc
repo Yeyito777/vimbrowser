@@ -133,7 +133,6 @@ void TestURLLoaderFactory::Clone(
 CorsURLLoaderTestBase::ResetFactoryParams::ResetFactoryParams() {
   mojom::URLLoaderFactoryParams params;
   is_trusted = params.is_trusted;
-  ignore_isolated_world_origin = params.ignore_isolated_world_origin;
   client_security_state = std::move(params.client_security_state);
 
   mojom::URLLoaderFactoryOverride factory_override;
@@ -288,8 +287,6 @@ void CorsURLLoaderTestBase::ResetFactory(std::optional<url::Origin> initiator,
   factory_params->is_trusted = params.is_trusted;
   factory_params->process_id = process_id;
   factory_params->is_orb_enabled = !process_id.is_browser();
-  factory_params->ignore_isolated_world_origin =
-      params.ignore_isolated_world_origin;
   factory_params->factory_override = mojom::URLLoaderFactoryOverride::New();
   factory_params->factory_override->overriding_factory =
       test_url_loader_factory_receiver_->BindNewPipeAndPassRemote();

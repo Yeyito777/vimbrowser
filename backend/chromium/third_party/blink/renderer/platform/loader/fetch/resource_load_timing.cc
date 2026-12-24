@@ -23,9 +23,9 @@ network::mojom::blink::LoadTimingInfoPtr ResourceLoadTiming::ToMojo() const {
               connect_end_, ssl_start_, ssl_end_),
           send_start_, send_end_, receive_headers_start_, receive_headers_end_,
           receive_non_informational_headers_start_, receive_early_hints_start_,
-          push_start_, push_end_, worker_start_, worker_ready_,
-          worker_fetch_start_, worker_respond_with_settled_,
-          worker_router_evaluation_start_, worker_cache_lookup_start_);
+          worker_start_, worker_ready_, worker_fetch_start_,
+          worker_respond_with_settled_, worker_router_evaluation_start_,
+          worker_cache_lookup_start_);
   return timing;
 }
 
@@ -118,14 +118,6 @@ void ResourceLoadTiming::SetSslStart(base::TimeTicks ssl_start) {
 
 void ResourceLoadTiming::SetSslEnd(base::TimeTicks ssl_end) {
   ssl_end_ = ssl_end;
-}
-
-void ResourceLoadTiming::SetPushStart(base::TimeTicks push_start) {
-  push_start_ = push_start;
-}
-
-void ResourceLoadTiming::SetPushEnd(base::TimeTicks push_end) {
-  push_end_ = push_end;
 }
 
 void ResourceLoadTiming::SetDiscoveryTime(base::TimeTicks discovery_time) {

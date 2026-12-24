@@ -836,8 +836,8 @@ static std::unique_ptr<protocol::Network::ResourceTiming> BuildObjectForTiming(
           timing.CalculateMillisecondDelta(timing.ReceiveHeadersStart()))
       .setReceiveHeadersEnd(
           timing.CalculateMillisecondDelta(timing.ReceiveHeadersEnd()))
-      .setPushStart(timing.PushStart().since_origin().InSecondsF())
-      .setPushEnd(timing.PushEnd().since_origin().InSecondsF())
+      .setPushStart(0)
+      .setPushEnd(0)
       .build();
 }
 

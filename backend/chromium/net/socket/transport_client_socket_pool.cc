@@ -256,7 +256,8 @@ int TransportClientSocketPool::RequestSocket(
   NetLogTcpClientSocketPoolRequestedSocket(net_log, group_id);
 
   std::unique_ptr<Request> request = std::make_unique<Request>(
-      handle, std::move(callback), proxy_auth_callback, priority, respect_limits, NORMAL, std::move(params), proxy_annotation_tag, net_log);
+      handle, std::move(callback), proxy_auth_callback, priority,
+      respect_limits, NORMAL, std::move(params), proxy_annotation_tag, net_log);
 
   // Cleanup any timed-out idle sockets.
   CleanupIdleSockets(false, nullptr /* net_log_reason_utf8 */);
@@ -301,8 +302,9 @@ int TransportClientSocketPool::RequestSockets(
                    [&] { return NetLogGroupIdParams(group_id); });
 
   Request request(nullptr /* no handle */, CompletionOnceCallback(),
-                  ProxyAuthCallback(), IDLE, RespectLimits::ENABLED, NO_IDLE_SOCKETS, std::move(params),
-                  proxy_annotation_tag, net_log);
+                  ProxyAuthCallback(), IDLE, RespectLimits::ENABLED,
+                  NO_IDLE_SOCKETS, std::move(params), proxy_annotation_tag,
+                  net_log);
 
   // Cleanup any timed-out idle sockets.
   CleanupIdleSockets(false, nullptr /* net_log_reason_utf8 */);
@@ -1599,9 +1601,9 @@ void TransportClientSocketPool::Group::OnBackupJobTimerFired(
 
   Request* request = unbound_requests_.FirstMax().value().get();
   std::unique_ptr<ConnectJob> owned_backup_job =
-      client_socket_pool_->CreateConnectJob(
-          group_id, request->socket_params(), request->proxy_annotation_tag(),
-          request->priority(), this);
+      client_socket_pool_->CreateConnectJob(group_id, request->socket_params(),
+                                            request->proxy_annotation_tag(),
+                                            request->priority(), this);
   owned_backup_job->net_log().AddEvent(
       NetLogEventType::SOCKET_POOL_CONNECT_JOB_CREATED, [&] {
         return NetLogCreateConnectJobParams(true /* backup_job */, &group_id_);

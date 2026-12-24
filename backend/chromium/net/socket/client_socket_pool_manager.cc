@@ -128,8 +128,9 @@ int InitSocketPoolHelper(
   }
 
   return socket_handle->Init(connection_group, std::move(socket_params),
-                             proxy_annotation, request_priority, respect_limits, std::move(callback),
-                             proxy_auth_callback, pool, net_log);
+                             proxy_annotation, request_priority, respect_limits,
+                             std::move(callback), proxy_auth_callback, pool,
+                             net_log);
 }
 
 }  // namespace
@@ -196,7 +197,8 @@ int InitSocketHandleForHttpRequest(
   return InitSocketPoolHelper(
       std::move(endpoint), request_load_flags, request_priority, session,
       proxy_info, allowed_bad_certs, privacy_mode,
-      std::move(network_anonymization_key), secure_dns_policy, net_log, 0, socket_handle, HttpNetworkSession::NORMAL_SOCKET_POOL,
+      std::move(network_anonymization_key), secure_dns_policy, net_log, 0,
+      socket_handle, HttpNetworkSession::NORMAL_SOCKET_POOL,
       std::move(callback), proxy_auth_callback);
 }
 
@@ -223,10 +225,9 @@ int InitSocketHandleForWebSocketRequest(
   return InitSocketPoolHelper(
       std::move(endpoint), request_load_flags, request_priority, session,
       proxy_info, allowed_bad_certs, privacy_mode,
-      std::move(network_anonymization_key), SecureDnsPolicy::kAllow,
-      net_log, 0, socket_handle,
-      HttpNetworkSession::WEBSOCKET_SOCKET_POOL, std::move(callback),
-      proxy_auth_callback);
+      std::move(network_anonymization_key), SecureDnsPolicy::kAllow, net_log, 0,
+      socket_handle, HttpNetworkSession::WEBSOCKET_SOCKET_POOL,
+      std::move(callback), proxy_auth_callback);
 }
 
 int PreconnectSocketsForHttpRequest(
@@ -250,9 +251,9 @@ int PreconnectSocketsForHttpRequest(
   return InitSocketPoolHelper(
       std::move(endpoint), request_load_flags, request_priority, session,
       proxy_info, allowed_bad_certs, privacy_mode,
-      std::move(network_anonymization_key), secure_dns_policy, net_log, num_preconnect_streams, nullptr,
-      HttpNetworkSession::NORMAL_SOCKET_POOL, std::move(callback),
-      ClientSocketPool::ProxyAuthCallback());
+      std::move(network_anonymization_key), secure_dns_policy, net_log,
+      num_preconnect_streams, nullptr, HttpNetworkSession::NORMAL_SOCKET_POOL,
+      std::move(callback), ClientSocketPool::ProxyAuthCallback());
 }
 
 }  // namespace net

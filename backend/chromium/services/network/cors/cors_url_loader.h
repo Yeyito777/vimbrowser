@@ -71,7 +71,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
       uint32_t options,
       DeleteCallback delete_callback,
       ResourceRequest resource_request,
-      bool ignore_isolated_world_origin,
       bool skip_cors_enabled_scheme_check,
       mojo::PendingRemote<mojom::URLLoaderClient> client,
       const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,

@@ -53,11 +53,8 @@ base::optional_ref<const network::PermissionsPolicy> GetPermissionsPolicy(
 
 NetworkServiceNetworkDelegate::NetworkServiceNetworkDelegate(
     bool enable_referrers,
-    bool validate_referrer_policy_on_initial_request,
     NetworkContext* network_context)
     : enable_referrers_(enable_referrers),
-      validate_referrer_policy_on_initial_request_(
-          validate_referrer_policy_on_initial_request),
       network_context_(network_context) {}
 
 NetworkServiceNetworkDelegate::~NetworkServiceNetworkDelegate() = default;
@@ -289,9 +286,6 @@ bool NetworkServiceNetworkDelegate::
   // TODO(mmenke): Once the network service has shipped on all platforms,
   // consider moving this logic into URLLoader, and removing this method from
   // NetworkDelegate. Can just have a DCHECK in URLRequest instead.
-  if (!validate_referrer_policy_on_initial_request_)
-    return false;
-
   LOG(ERROR) << "Cancelling request to " << target_url
              << " with invalid referrer " << referrer_url;
   // Record information to help debug issues like http://crbug.com/422871.

@@ -378,8 +378,7 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // net_error code.
   // TODO(liza): Remove this once QuicSessionPool::Job calls
   // ConnectAndConfigureSocket.
-  int ConfigureSocket(DatagramClientSocket* socket,
-                      IPEndPoint addr);
+  int ConfigureSocket(DatagramClientSocket* socket, IPEndPoint addr);
 
   // Creates a datagram socket. |source| is the NetLogSource for the entity
   // trying to create the socket, if it has one.

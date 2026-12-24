@@ -34,7 +34,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkServiceNetworkDelegate
   // |network_context| is guaranteed to outlive this class.
   NetworkServiceNetworkDelegate(
       bool enable_referrers,
-      bool validate_referrer_policy_on_initial_request,
       NetworkContext* network_context);
 
   NetworkServiceNetworkDelegate(const NetworkServiceNetworkDelegate&) = delete;
@@ -119,7 +118,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkServiceNetworkDelegate
                              const GURL& effective_url);
 
   bool enable_referrers_;
-  bool validate_referrer_policy_on_initial_request_;
   raw_ptr<NetworkContext> network_context_;
 
   mutable base::WeakPtrFactory<NetworkServiceNetworkDelegate> weak_ptr_factory_{

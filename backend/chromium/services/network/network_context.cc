@@ -1822,9 +1822,8 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
       *command_line, nullptr, std::move(cert_verifier)));
 
   std::unique_ptr<NetworkServiceNetworkDelegate> network_delegate =
-      std::make_unique<NetworkServiceNetworkDelegate>(
-          params_->enable_referrers,
-          params_->validate_referrer_policy_on_initial_request, this);
+      std::make_unique<NetworkServiceNetworkDelegate>(params_->enable_referrers,
+                                                      this);
   network_delegate_ = network_delegate.get();
   builder.set_network_delegate(std::move(network_delegate));
 
@@ -1879,8 +1878,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
       cache_params.type =
           net::URLRequestContextBuilder::HttpCacheParams::IN_MEMORY;
     } else {
-      // Network-bound NetworkContexts should not persist state on disk.
-
       cache_params.path = *params_->file_paths->http_cache_directory;
       if (params_->file_paths->no_vary_search_directory) {
         cache_params.no_vary_search_path =
@@ -1949,7 +1946,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                           &network::mojom::NetworkContextFilePaths::
                               http_server_properties_file_name,
                           http_server_properties_file_name)) {
-    // Network-bound NetworkContexts should not persist state on disk.
     scoped_refptr<JsonPrefStore> json_pref_store(new JsonPrefStore(
         http_server_properties_file_name, nullptr,
         base::ThreadPool::CreateSequencedTaskRunner(
@@ -1999,7 +1995,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                           &network::mojom::NetworkContextFilePaths::
                               transport_security_persister_file_name,
                           transport_security_persister_file_name)) {
-    // Network-bound NetworkContexts should not persist state on disk.
     builder.set_transport_security_persister_file_path(
         transport_security_persister_file_name);
   }
@@ -2030,7 +2025,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                               reporting_and_nel_store_database_name,
                           reporting_and_nel_store_database_name) &&
       (reporting_enabled || nel_enabled)) {
-    // Network-bound NetworkContexts should not persist state on disk.
     scoped_refptr<base::SequencedTaskRunner> client_task_runner =
         base::SingleThreadTaskRunner::GetCurrentDefault();
     scoped_refptr<base::SequencedTaskRunner> background_task_runner =
@@ -2176,9 +2170,6 @@ NetworkContext::MakeSessionCleanupCookieStore() const {
       crypto_delegate = std::make_unique<CookieOSCryptAsyncDelegate>(
           std::move(params_->cookie_encryption_provider));
     } else {
-      // A cookie crypto delegate should not be created on Android to
-      // match the behavior of cookie_config::GetCookieCryptoDelegate().
-      // See https://crbug.com/449652881
       NOTREACHED();
     }
   }

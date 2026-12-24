@@ -76,10 +76,10 @@ int ClientSocketHandle::Init(
   group_id_ = group_id;
   CompletionOnceCallback io_complete_callback =
       base::BindOnce(&ClientSocketHandle::OnIOComplete, base::Unretained(this));
-  int rv = pool_->RequestSocket(
-      group_id, std::move(socket_params), proxy_annotation_tag, priority,
-      respect_limits, this, std::move(io_complete_callback),
-      proxy_auth_callback, net_log);
+  int rv = pool_->RequestSocket(group_id, std::move(socket_params),
+                                proxy_annotation_tag, priority, respect_limits,
+                                this, std::move(io_complete_callback),
+                                proxy_auth_callback, net_log);
   if (rv == ERR_IO_PENDING) {
     callback_ = std::move(callback);
   } else {

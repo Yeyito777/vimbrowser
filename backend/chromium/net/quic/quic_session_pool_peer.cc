@@ -53,7 +53,8 @@ bool QuicSessionPoolPeer::HasActiveSession(
     bool require_dns_https_alpn,
     bool disable_cert_verification_network_fetches) {
   return pool->HasActiveSession(QuicSessionKey(
-      server_id, privacy_mode, proxy_chain, session_usage, network_anonymization_key, SecureDnsPolicy::kAllow,
+      server_id, privacy_mode, proxy_chain, session_usage,
+      network_anonymization_key, SecureDnsPolicy::kAllow,
       require_dns_https_alpn, disable_cert_verification_network_fetches));
 }
 
@@ -61,11 +62,11 @@ bool QuicSessionPoolPeer::HasActiveJob(QuicSessionPool* pool,
                                        const quic::QuicServerId& server_id,
                                        PrivacyMode privacy_mode,
                                        bool require_dns_https_alpn) {
-  return pool->HasActiveJob(QuicSessionKey(
-      server_id, privacy_mode, ProxyChain::Direct(), SessionUsage::kDestination,
-      NetworkAnonymizationKey(), SecureDnsPolicy::kAllow,
-      require_dns_https_alpn,
-      /*disable_cert_verification_network_fetches=*/false));
+  return pool->HasActiveJob(
+      QuicSessionKey(server_id, privacy_mode, ProxyChain::Direct(),
+                     SessionUsage::kDestination, NetworkAnonymizationKey(),
+                     SecureDnsPolicy::kAllow, require_dns_https_alpn,
+                     /*disable_cert_verification_network_fetches=*/false));
 }
 
 // static
@@ -96,9 +97,10 @@ QuicChromiumClientSession* QuicSessionPoolPeer::GetActiveSession(
     SessionUsage session_usage,
     bool require_dns_https_alpn,
     bool disable_cert_verification_network_fetches) {
-  QuicSessionKey session_key(
-      server_id, privacy_mode, proxy_chain, session_usage, network_anonymization_key, SecureDnsPolicy::kAllow,
-      require_dns_https_alpn, disable_cert_verification_network_fetches);
+  QuicSessionKey session_key(server_id, privacy_mode, proxy_chain,
+                             session_usage, network_anonymization_key,
+                             SecureDnsPolicy::kAllow, require_dns_https_alpn,
+                             disable_cert_verification_network_fetches);
   DCHECK(pool->HasActiveSession(session_key));
   return pool->active_sessions_[session_key];
 }

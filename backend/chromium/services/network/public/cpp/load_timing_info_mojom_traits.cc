@@ -38,8 +38,6 @@ bool StructTraits<network::mojom::LoadTimingInfoDataView, net::LoadTimingInfo>::
          data.ReadReceiveNonInformationalHeadersStart(
              &out->receive_non_informational_headers_start) &&
          data.ReadFirstEarlyHintsTime(&out->first_early_hints_time) &&
-         data.ReadPushStart(&out->push_start) &&
-         data.ReadPushEnd(&out->push_end) &&
          data.ReadServiceWorkerStartTime(&out->service_worker_start_time) &&
          data.ReadServiceWorkerReadyTime(&out->service_worker_ready_time) &&
          data.ReadServiceWorkerRouterEvaluationStart(

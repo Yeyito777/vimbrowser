@@ -139,8 +139,7 @@ class HttpStreamFactory::Job
   //   if the socket does not use HTTP/2, then the Job fails.
   // * `alternative_protocol == kProtoQUIC` means that the Job can pool to an
   //   existing QUIC connection or open a new one.
-  // Note that this can be overwritten by specifying a QUIC proxy in
-  // `proxy_info`, or by setting
+  // Note that this can be overwritten by setting
   // HttpNetworkSession::Params::origins_to_force_quic_on.
   Job(Delegate* delegate,
       JobType job_type,

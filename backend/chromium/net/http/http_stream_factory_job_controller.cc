@@ -1339,8 +1339,8 @@ HttpStreamFactory::JobController::GetAdvertisedAltSvcInternal(
     QuicSessionKey session_key(
         HostPortPair::FromURL(request_info.url), request_info.privacy_mode,
         proxy_info_.proxy_chain(), SessionUsage::kDestination,
-        request_info.network_anonymization_key,
-        request_info.secure_dns_policy, /*require_dns_https_alpn=*/false,
+        request_info.network_anonymization_key, request_info.secure_dns_policy,
+        /*require_dns_https_alpn=*/false,
         disable_cert_verification_network_fetches());
 
     GURL destination = CreateAltSvcUrl(

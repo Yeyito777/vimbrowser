@@ -163,7 +163,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   const bool disable_web_security_;
   const OriginatingProcessId process_id_;
   const std::optional<url::Origin> request_initiator_origin_lock_;
-  const bool ignore_isolated_world_origin_;
   net::IsolationInfo isolation_info_;
   const bool automatically_assign_isolation_info_;
   const std::string debug_tag_;

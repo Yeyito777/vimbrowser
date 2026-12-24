@@ -163,7 +163,6 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
       disable_web_security_(params->disable_web_security),
       process_id_(params->process_id),
       request_initiator_origin_lock_(params->request_initiator_origin_lock),
-      ignore_isolated_world_origin_(params->ignore_isolated_world_origin),
       isolation_info_(params->isolation_info),
       automatically_assign_isolation_info_(
           params->automatically_assign_isolation_info),
@@ -378,16 +377,16 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
         std::move(receiver), process_id_, request_id, options,
         base::BindOnce(&CorsURLLoaderFactory::DestroyCorsURLLoader,
                        base::Unretained(this)),
-        std::move(resource_request), ignore_isolated_world_origin_,
+        std::move(resource_request),
         factory_override_ &&
             factory_override_->ShouldSkipCorsEnabledSchemeCheck(),
         std::move(client), traffic_annotation, inner_url_loader_factory,
         factory_override_ ? nullptr : network_loader_factory_.get(),
         origin_access_list_, *isolation_info_ptr, std::move(devtools_observer),
         client_security_state_.get(), &url_loader_network_service_observer_,
-        cross_origin_embedder_policy_, shared_dictionary_storage,
-        context_, factory_cookie_setting_overrides_,
-        devtools_cookie_setting_overrides_, block_trackers_);
+        cross_origin_embedder_policy_, shared_dictionary_storage, context_,
+        factory_cookie_setting_overrides_, devtools_cookie_setting_overrides_,
+        block_trackers_);
     auto* raw_loader = loader.get();
     OnCorsURLLoaderCreated(std::move(loader));
     raw_loader->Start();
