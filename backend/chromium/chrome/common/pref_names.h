@@ -948,11 +948,6 @@ inline constexpr char kScreenCaptureWithoutGestureAllowedForOrigins[] =
     "media.screen_capture_without_gesture_allowed_for_origins";
 #endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 
-// Integer that holds the value of the next persistent notification ID to be
-// used.
-inline constexpr char kNotificationNextPersistentId[] =
-    "persistent_notifications.next_id";
-
 // Boolean that specifies whether Signed HTTP Exchange (SXG) loading is enabled.
 inline constexpr char kSignedHTTPExchangeEnabled[] =
     "web_package.signed_exchange.enabled";

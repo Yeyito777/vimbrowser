@@ -100,7 +100,6 @@
 #include "content/browser/media/frameless_media_interface_proxy.h"
 #include "content/browser/media/media_internals.h"
 #include "content/browser/network_service_instance_impl.h"
-#include "content/browser/notifications/platform_notification_context_impl.h"
 #include "content/browser/permissions/permission_service_context.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/process_reuse_policy.h"
@@ -2034,35 +2033,6 @@ void RenderProcessHostImpl::CreatePermissionService(
 
   permission_service_context_->CreateServiceForWorker(origin,
                                                       std::move(receiver));
-}
-
-void RenderProcessHostImpl::CreateNotificationService(
-    GlobalRenderFrameHostId rfh_id,
-    const RenderProcessHost::NotificationServiceCreatorType creator_type,
-    const blink::StorageKey& storage_key,
-    mojo::PendingReceiver<blink::mojom::NotificationService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHost* rfh = RenderFrameHost::FromID(rfh_id);
-  WeakDocumentPtr weak_document_ptr =
-      rfh ? rfh->GetWeakDocumentPtr() : WeakDocumentPtr();
-  switch (creator_type) {
-    case RenderProcessHost::NotificationServiceCreatorType::kServiceWorker:
-    case RenderProcessHost::NotificationServiceCreatorType::kSharedWorker:
-    case RenderProcessHost::NotificationServiceCreatorType::kDedicatedWorker: {
-      storage_partition_impl_->GetPlatformNotificationContext()->CreateService(
-          this, storage_key, /*document_url=*/GURL(), weak_document_ptr,
-          creator_type, std::move(receiver));
-      break;
-    }
-    case RenderProcessHost::NotificationServiceCreatorType::kDocument: {
-      CHECK(rfh);
-
-      storage_partition_impl_->GetPlatformNotificationContext()->CreateService(
-          this, storage_key, rfh->GetLastCommittedURL(), weak_document_ptr,
-          creator_type, std::move(receiver));
-      break;
-    }
-  }
 }
 
 

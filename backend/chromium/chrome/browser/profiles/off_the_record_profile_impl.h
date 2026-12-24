@@ -77,8 +77,6 @@ class OffTheRecordProfileImpl : public Profile {
   scoped_refptr<base::SequencedTaskRunner> GetIOTaskRunner() override;
   content::DownloadManagerDelegate* GetDownloadManagerDelegate() override;
   storage::SpecialStoragePolicy* GetSpecialStoragePolicy() override;
-  content::PlatformNotificationService* GetPlatformNotificationService()
-      override;
   content::StorageNotificationService* GetStorageNotificationService() override;
   content::SSLHostStateDelegate* GetSSLHostStateDelegate() override;
   content::PermissionControllerDelegate* GetPermissionControllerDelegate()

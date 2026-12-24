@@ -81,7 +81,6 @@ vimbrowser_link_dead_sources = [
   "//chrome/browser/metrics/metrics_memory_details.cc",
   "//chrome/browser/net/secure_dns_util.cc",
   "//chrome/browser/new_tab_page/modules/modules_switches.cc",
-  "//chrome/browser/notifications/notification_handler.cc",
   "//chrome/browser/permissions/notifications_permission_revocation_config.cc",
   "//chrome/browser/power_bookmarks/power_bookmark_service_factory.cc",
   "//chrome/browser/process_resource_usage.cc",

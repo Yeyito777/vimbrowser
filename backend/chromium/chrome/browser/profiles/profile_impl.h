@@ -58,8 +58,6 @@ class ProfileImpl : public Profile {
       const base::FilePath& partition_path) override;
   content::DownloadManagerDelegate* GetDownloadManagerDelegate() override;
   storage::SpecialStoragePolicy* GetSpecialStoragePolicy() override;
-  content::PlatformNotificationService* GetPlatformNotificationService()
-      override;
   content::StorageNotificationService* GetStorageNotificationService() override;
   content::SSLHostStateDelegate* GetSSLHostStateDelegate() override;
   content::BrowsingDataRemoverDelegate* GetBrowsingDataRemoverDelegate()

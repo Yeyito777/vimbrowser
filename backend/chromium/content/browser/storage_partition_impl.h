@@ -28,7 +28,6 @@
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/dom_storage/dom_storage_context_wrapper.h"
 #include "content/browser/locks/lock_manager.h"
-#include "content/browser/notifications/platform_notification_context_impl.h"
 #include "content/browser/service_worker/service_worker_context_wrapper.h"
 #include "content/browser/worker_host/dedicated_worker_service_impl.h"
 #include "content/common/content_export.h"
@@ -153,7 +152,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       override;
   HostZoomMap* GetHostZoomMap() override;
   ZoomLevelDelegate* GetZoomLevelDelegate() override;
-  PlatformNotificationContextImpl* GetPlatformNotificationContext() override;
   leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProvider() override;
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   CdmStorageDataModel* GetCdmStorageDataModel() override;
@@ -616,7 +614,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   scoped_refptr<storage::SpecialStoragePolicy> special_storage_policy_;
   std::unique_ptr<HostZoomLevelContext, BrowserThread::DeleteOnUIThread>
       host_zoom_level_context_;
-  scoped_refptr<PlatformNotificationContextImpl> platform_notification_context_;
   scoped_refptr<BackgroundSyncContextImpl> background_sync_context_;
   std::unique_ptr<BroadcastChannelService> broadcast_channel_service_;
   scoped_refptr<BlobRegistryWrapper> blob_registry_;

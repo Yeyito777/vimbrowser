@@ -74,7 +74,6 @@ struct GlobalRenderFrameHostId;
 class HostZoomLevelContext;
 class HostZoomMap;
 class InterestGroupManager;
-class PlatformNotificationContext;
 class PrivateAggregationDataModel;
 class ServiceWorkerContext;
 class SharedWorkerService;
@@ -148,7 +147,6 @@ class CONTENT_EXPORT StoragePartition {
   GetDevToolsBackgroundServicesContext() = 0;
   virtual HostZoomMap* GetHostZoomMap() = 0;
   virtual ZoomLevelDelegate* GetZoomLevelDelegate() = 0;
-  virtual PlatformNotificationContext* GetPlatformNotificationContext() = 0;
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   virtual CdmStorageDataModel* GetCdmStorageDataModel() = 0;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
