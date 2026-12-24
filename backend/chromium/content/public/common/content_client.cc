@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "base/memory/ref_counted_memory.h"
+#include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/utf_string_conversions.h"
