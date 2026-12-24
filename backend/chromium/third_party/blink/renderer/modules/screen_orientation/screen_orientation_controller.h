@@ -79,7 +79,6 @@ class MODULES_EXPORT ScreenOrientationController final
   void UnlockOrientationInternal();
 
   Member<ScreenOrientation> orientation_;
-  bool active_lock_ = false;
   HeapMojoAssociatedRemote<device::mojom::blink::ScreenOrientation>
       screen_orientation_service_;
   std::unique_ptr<WebLockOrientationCallback> pending_callback_;

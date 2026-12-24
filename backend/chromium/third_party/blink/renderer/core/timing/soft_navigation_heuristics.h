@@ -157,11 +157,6 @@ class CORE_EXPORT SoftNavigationHeuristics
   // attribution. Only set when `IsPrePaintBasedAttributionEnabled()` is true.
   Member<SoftNavigationPaintAttributionTracker> paint_attribution_tracker_;
 
-  // This count is incremented when a soft navigation is sent to the
-  // frame client for reporting, so that it will be monotonically increasing
-  // as it arrives in the browser process.
-  uint64_t soft_navigation_count_ = 0;
-
   // `task_attribution_tracker_` is cleared during `Shutdown()` (frame detach),
   // which should happen before the tracker is destroyed, since its lifetime is
   // tied to the lifetime of the isolate/main thread.

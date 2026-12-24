@@ -93,9 +93,6 @@ class PLATFORM_EXPORT ScrollPredictor {
   // frame. Used purely to calculate relative movement.
   gfx::PointF last_raw_synthetic_pos_;
 
-  // Timestamp of the last resampled event.
-  base::TimeTicks last_resample_time_;
-
   // Whether current scroll event should be resampled.
   bool should_resample_scroll_events_ = false;
 

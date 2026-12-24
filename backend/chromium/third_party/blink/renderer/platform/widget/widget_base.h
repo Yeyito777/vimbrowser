@@ -492,9 +492,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   gfx::Rect frame_control_bounds_;
   gfx::Rect frame_selection_bounds_;
 
-  // Stores the current text input flags of |webwidget_|.
-  int text_input_flags_ = 0;
-
   // Indicates whether currently focused input field has next/previous focusable
   // form input field.
   int next_previous_flags_;

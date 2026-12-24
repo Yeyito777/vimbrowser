@@ -402,7 +402,6 @@ class UserMediaProcessor::RequestInfo final
   void SetAudioCaptureSettings(const blink::AudioCaptureSettings& settings,
                                bool is_content_capture) {
     DCHECK(settings.HasValue());
-    is_audio_content_capture_ = is_content_capture;
     audio_capture_settings_ = settings;
   }
   const blink::VideoCaptureSettings& video_capture_settings() const {
@@ -527,7 +526,6 @@ class UserMediaProcessor::RequestInfo final
   Member<UserMediaRequest> request_;
   State state_ = State::kNotSentForGeneration;
   blink::AudioCaptureSettings audio_capture_settings_;
-  bool is_audio_content_capture_ = false;
   blink::VideoCaptureSettings video_capture_settings_;
   bool is_video_content_capture_ = false;
   Member<GCedMediaStreamDescriptorVector> descriptors_;

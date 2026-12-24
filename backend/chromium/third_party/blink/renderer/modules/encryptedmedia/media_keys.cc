@@ -176,13 +176,11 @@ class GetStatusForPolicyResultPromise
   GetStatusForPolicyResultPromise(
       ScriptPromiseResolver<V8MediaKeyStatus>* resolver,
       const MediaKeysConfig& config,
-      WebString min_hdcp_version,
       MediaKeys* media_keys)
       : ContentDecryptionModuleResultPromise(resolver,
                                              config,
                                              EmeApiType::kGetStatusForPolicy),
-        media_keys_(media_keys),
-        min_hdcp_version_(min_hdcp_version) {}
+        media_keys_(media_keys) {}
 
   ~GetStatusForPolicyResultPromise() override = default;
 
@@ -205,8 +203,6 @@ class GetStatusForPolicyResultPromise
   // Keeping a reference to MediaKeys to prevent GC from collecting it while
   // the promise is pending.
   Member<MediaKeys> media_keys_;
-
-  WebString min_hdcp_version_;
 };
 
 MediaKeys::MediaKeys(
@@ -383,8 +379,8 @@ ScriptPromise<V8MediaKeyStatus> MediaKeys::getStatusForPolicy(
       MakeGarbageCollected<ScriptPromiseResolver<V8MediaKeyStatus>>(
           script_state, exception_state.GetContext());
   GetStatusForPolicyResultPromise* result =
-      MakeGarbageCollected<GetStatusForPolicyResultPromise>(
-          resolver, config_, min_hdcp_version, this);
+      MakeGarbageCollected<GetStatusForPolicyResultPromise>(resolver, config_,
+                                                            this);
   auto promise = resolver->Promise();
 
   // Run the following steps asynchronously. See GetStatusForPolicyTask().

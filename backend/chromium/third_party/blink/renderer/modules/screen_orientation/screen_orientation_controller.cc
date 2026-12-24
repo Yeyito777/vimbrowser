@@ -212,7 +212,6 @@ void ScreenOrientationController::unlock() {
 
 void ScreenOrientationController::ContextDestroyed() {
   pending_callback_.reset();
-  active_lock_ = false;
 }
 
 void ScreenOrientationController::Trace(Visitor* visitor) const {
@@ -269,14 +268,11 @@ void ScreenOrientationController::LockOrientationInternal(
       orientation,
       BindOnce(&ScreenOrientationController::OnLockOrientationResult,
                WrapWeakPersistent(this), ++request_id_));
-
-  active_lock_ = true;
 }
 
 void ScreenOrientationController::UnlockOrientationInternal() {
   CancelPendingLocks();
   screen_orientation_service_->UnlockOrientation();
-  active_lock_ = false;
 }
 
 }  // namespace blink

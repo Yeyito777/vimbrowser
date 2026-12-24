@@ -347,7 +347,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
     scoped_refptr<base::SingleThreadTaskRunner>
         video_frame_compositor_task_runner,
     WebContentDecryptionModule* initial_cdm,
-    bool embedded_media_experience_enabled,
     CreateSurfaceLayerBridgeCB create_bridge_callback,
     scoped_refptr<viz::RasterContextProvider> raster_context_provider,
     bool is_background_suspend_enabled,
@@ -376,7 +375,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       vfc_task_runner_(std::move(video_frame_compositor_task_runner)),
       compositor_(std::move(compositor)),
       renderer_factory_(std::move(renderer_factory)),
-      embedded_media_experience_enabled_(embedded_media_experience_enabled),
       create_bridge_callback_(std::move(create_bridge_callback)),
       is_background_suspend_enabled_(is_background_suspend_enabled),
       is_background_video_playback_enabled_(

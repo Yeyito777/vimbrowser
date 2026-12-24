@@ -107,9 +107,7 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
     };
 
     FontLoadHistograms()
-        : blank_paint_time_recorded_(false),
-          is_long_limit_exceeded_(false),
-          data_source_(kFromUnknown) {}
+        : blank_paint_time_recorded_(false), data_source_(kFromUnknown) {}
     void LoadStarted();
     void FallbackFontPainted(DisplayPeriod);
     void LongLimitExceeded();
@@ -134,7 +132,6 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
     // WebFont.BlankTextShownTime to be reported incorrectly when the web font
     // fallbacks immediately. See https://crbug.com/591304
     bool blank_paint_time_recorded_;
-    bool is_long_limit_exceeded_;
     DataSource data_source_;
   };
 

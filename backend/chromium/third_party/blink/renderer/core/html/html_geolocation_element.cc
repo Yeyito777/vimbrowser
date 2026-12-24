@@ -171,7 +171,6 @@ void HTMLGeolocationElement::GetCurrentPosition() {
     return;
   }
 
-  is_geolocation_request_in_progress_ = true;
   ShowInProgressAppearance();
   auto* dom_window = GetDocument().domWindow();
   if (!dom_window) {
@@ -190,7 +189,6 @@ void HTMLGeolocationElement::WatchPosition() {
     return;
   }
 
-  is_geolocation_request_in_progress_ = true;
   ShowInProgressAppearance();
 
   if (watch_id_) {
@@ -204,7 +202,6 @@ void HTMLGeolocationElement::WatchPosition() {
 
 void HTMLGeolocationElement::CurrentPositionCallback(
     base::expected<Geoposition*, GeolocationPositionError*> position) {
-  is_geolocation_request_in_progress_ = false;
   MaybeHideInProgressAppearance();
   if (position.has_value()) {
     position_ = position.value();

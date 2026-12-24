@@ -33,9 +33,7 @@
 namespace blink {
 
 DocumentParser::DocumentParser(Document* document)
-    : state_(kParsingState),
-      document_was_loaded_as_part_of_navigation_(false),
-      document_(document) {
+    : state_(kParsingState), document_(document) {
   DCHECK(document);
 }
 

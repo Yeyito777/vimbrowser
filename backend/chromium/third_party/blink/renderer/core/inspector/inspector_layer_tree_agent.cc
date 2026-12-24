@@ -246,9 +246,7 @@ static std::unique_ptr<protocol::LayerTree::Layer> BuildObjectForLayer(
 InspectorLayerTreeAgent::InspectorLayerTreeAgent(
     InspectedFrames* inspected_frames,
     Client* client)
-    : inspected_frames_(inspected_frames),
-      client_(client),
-      suppress_layer_paint_events_(false) {}
+    : inspected_frames_(inspected_frames), client_(client) {}
 
 InspectorLayerTreeAgent::~InspectorLayerTreeAgent() = default;
 
@@ -370,8 +368,6 @@ protocol::Response InspectorLayerTreeAgent::compositingReasons(
 
 protocol::Response InspectorLayerTreeAgent::makeSnapshot(const String& layer_id,
                                                          String* snapshot_id) {
-  suppress_layer_paint_events_ = true;
-
   // If we hit a devtool break point in the middle of document lifecycle, for
   // example, https://crbug.com/788219, this will prevent crash when clicking
   // the "layer" panel.
@@ -383,8 +379,6 @@ protocol::Response InspectorLayerTreeAgent::makeSnapshot(const String& layer_id,
 
   inspected_frames_->Root()->View()->UpdateAllLifecyclePhases(
       DocumentUpdateReason::kInspector);
-
-  suppress_layer_paint_events_ = false;
 
   const cc::Layer* layer = nullptr;
   protocol::Response response = LayerById(layer_id, layer);

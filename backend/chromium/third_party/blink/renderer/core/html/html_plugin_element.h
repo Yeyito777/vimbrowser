@@ -143,7 +143,6 @@ class CORE_EXPORT HTMLPlugInElement
 
   String service_type_;
   String url_;
-  KURL loaded_url_;
   Member<HTMLImageLoader> image_loader_;
   bool is_delaying_load_event_;
 

@@ -102,11 +102,6 @@ struct CORE_EXPORT InlineNodeData final : InlineItemsData {
   // done to pick up block-level static-position behaviour.
   unsigned is_block_level_ : 1;
 
-  // True if changes to an item may affect different layout of earlier lines.
-  // May not be able to use line caches even when the line or earlier lines are
-  // not dirty.
-  unsigned changes_may_affect_earlier_lines_ : 1;
-
   unsigned is_bisect_line_break_disabled_ : 1;
   unsigned is_score_line_break_disabled_ : 1;
 };

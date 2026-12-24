@@ -90,7 +90,6 @@ class CORE_EXPORT HTMLGeolocationElement final
   // The ids always start from 1. 0 means that the watch is not set.
   int watch_id_ = 0;
   bool did_autolocate_trigger_request = false;
-  bool is_geolocation_request_in_progress_ = false;
   base::TimeTicks in_progress_appearance_started_time_;
 
   Member<Geoposition> position_;

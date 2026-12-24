@@ -16,19 +16,10 @@ BrowserControls::BrowserControls(Page& page)
     : page_(&page),
       top_shown_ratio_(0),
       bottom_shown_ratio_(0),
-      baseline_top_content_offset_(0),
-      baseline_bottom_content_offset_(0),
-      accumulated_scroll_delta_(0),
       permitted_state_(cc::BrowserControlsState::kBoth) {}
 
 void BrowserControls::Trace(Visitor* visitor) const {
   visitor->Trace(page_);
-}
-
-void BrowserControls::ResetBaseline() {
-  accumulated_scroll_delta_ = 0;
-  baseline_top_content_offset_ = ContentOffset();
-  baseline_bottom_content_offset_ = BottomContentOffset();
 }
 
 float BrowserControls::UnreportedSizeAdjustment() {

@@ -301,7 +301,6 @@ class PLATFORM_EXPORT PaintArtifactCompositor final
   bool should_always_update_on_scroll_ = false;
 
   UpdateType needs_update_ = UpdateType::kFull;
-  UpdateType previous_update_for_testing_ = UpdateType::kNone;
 
   LCDTextPreference lcd_text_preference_ = LCDTextPreference::kIgnored;
   float device_pixel_ratio_ = 1.f;

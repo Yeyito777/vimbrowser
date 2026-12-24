@@ -255,7 +255,6 @@ class BLINK_COMMON_EXPORT ThrottlingURLLoader
 
   DeferredStage deferred_stage_ = DEFERRED_NONE;
   bool loader_completed_ = false;
-  bool did_receive_response_ = false;
 
   struct ThrottleEntry {
     ThrottleEntry(ThrottlingURLLoader* loader,
@@ -363,8 +362,6 @@ class BLINK_COMMON_EXPORT ThrottlingURLLoader
 
   // The latest request URL from where we expect a response
   GURL response_url_;
-
-  bool response_intercepted_ = false;
 
   // Whether URLLoaderClient's OnReceiveResponse() has been called. It must be
   // called at most once. It is added to debug crbug.com/463388771.

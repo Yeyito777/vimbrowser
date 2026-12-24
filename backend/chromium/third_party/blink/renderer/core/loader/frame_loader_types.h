@@ -31,8 +31,6 @@
 
 namespace blink {
 
-enum ShouldSendReferrer { kMaybeSendReferrer, kNeverSendReferrer };
-
 enum LoadStartType {
   kNavigationToDifferentDocument,
   kNavigationWithinSameDocument

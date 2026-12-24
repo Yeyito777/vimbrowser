@@ -112,8 +112,6 @@ class PLATFORM_EXPORT ShapeResultSpacing final {
   unsigned expansion_opportunity_count_ = 0;
   JustificationContext justification_context_;
   bool has_spacing_ = false;
-  bool is_letter_spacing_applied_ = false;
-  bool is_word_spacing_applied_ = false;
   bool normalize_space_ = false;
   bool allow_tabs_ = false;
   bool allow_word_spacing_anywhere_ = false;

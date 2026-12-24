@@ -382,17 +382,16 @@ class CSSTransitionProxy : public AnimationProxy {
 // <timeline-range percent>. In the later case, we store the specified
 // offset on the Keyframe, and delay the resolution that offset until later.
 // (See ResolveTimelineOffset).
-bool SetOffsets(Keyframe& keyframe, const KeyframeOffset& offset) {
+void SetOffsets(Keyframe& keyframe, const KeyframeOffset& offset) {
   if (offset.name == TimelineOffset::NamedRange::kNone) {
     keyframe.SetOffset(offset.percent);
-    return false;
+    return;
   }
 
   TimelineOffset timeline_offset(offset.name,
                                  Length::Percent(100 * offset.percent));
   keyframe.SetOffset(std::nullopt);
   keyframe.SetTimelineOffset(timeline_offset);
-  return true;
 }
 
 // Processes keyframe rules, extracting the timing function and properties being
@@ -407,8 +406,7 @@ StringKeyframeVector ProcessKeyframesRule(
     const Document& document,
     const ComputedStyle* parent_style,
     TimingFunction* default_timing_function,
-    WritingDirectionMode writing_direction,
-    bool& has_named_range_keyframes) {
+    WritingDirectionMode writing_direction) {
   StringKeyframeVector keyframes;
   const HeapVector<Member<StyleRuleKeyframe>>& style_keyframes =
       keyframes_rule->Keyframes();
@@ -417,7 +415,7 @@ StringKeyframeVector ProcessKeyframesRule(
     const Vector<KeyframeOffset>& offsets = style_keyframe->Keys();
     DCHECK(!offsets.empty());
 
-    has_named_range_keyframes |= SetOffsets(*keyframe, offsets[0]);
+    SetOffsets(*keyframe, offsets[0]);
     keyframe->SetEasing(default_timing_function);
     const CSSPropertyValueSet& properties = style_keyframe->Properties();
     for (const CSSPropertyValue& property_reference : properties.Properties()) {
@@ -466,7 +464,7 @@ StringKeyframeVector ProcessKeyframesRule(
     // The last keyframe specified at a given offset is used.
     for (wtf_size_t j = 1; j < offsets.size(); ++j) {
       StringKeyframe* clone = To<StringKeyframe>(keyframe->Clone());
-      has_named_range_keyframes |= SetOffsets(*clone, offsets[j]);
+      SetOffsets(*clone, offsets[j]);
       keyframes.push_back(clone);
     }
   }
@@ -566,11 +564,9 @@ StringKeyframeEffectModel* CreateKeyframeEffectModel(
   // 6. Perform a stable sort of the keyframe blocks in the @keyframes rule by
   //    the offset specified in the keyframe selector, and iterate over the
   //    result in reverse applying the following steps:
-  bool has_named_range_keyframes = false;
   keyframes = ProcessKeyframesRule(keyframes_rule, find_result.tree_scope,
                                    element.GetDocument(), parent_style,
-                                   default_timing_function, writing_direction,
-                                   has_named_range_keyframes);
+                                   default_timing_function, writing_direction);
 
   std::optional<double> last_offset;
   wtf_size_t merged_frame_count = 0;
@@ -704,7 +700,7 @@ StringKeyframeEffectModel* CreateKeyframeEffectModel(
   // generated in effect.getKeyframes().
 
   auto* model = MakeGarbageCollected<CssKeyframeEffectModel>(
-      keyframes, composite, default_timing_function, has_named_range_keyframes);
+      keyframes, composite, default_timing_function);
   if (animation_index > 0 && model->HasSyntheticKeyframes()) {
     UseCounter::Count(element.GetDocument(),
                       WebFeature::kCSSAnimationsStackedNeutralKeyframe);

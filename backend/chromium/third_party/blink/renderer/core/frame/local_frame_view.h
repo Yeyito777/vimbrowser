@@ -200,8 +200,6 @@ class CORE_EXPORT LocalFrameView final
   // Returns true if commits will be deferred for first contentful paint.
   bool WillDoPaintHoldingForFCP() const;
 
-  void IncBlockLayoutCount() { ++block_layout_count_for_testing_; }
-
   void CountObjectsNeedingLayout(unsigned& needs_layout_objects,
                                  unsigned& total_objects,
                                  bool& is_partial);
@@ -1036,8 +1034,6 @@ class CORE_EXPORT LocalFrameView final
   LayoutSubtreeRootList layout_subtree_root_list_;
 
   bool layout_scheduling_enabled_;
-  unsigned layout_count_for_testing_;
-  uint32_t block_layout_count_for_testing_ = 0;
   HeapTaskRunnerTimer<LocalFrameView> update_plugins_timer_;
 
   bool first_layout_ = true;
@@ -1169,8 +1165,6 @@ class CORE_EXPORT LocalFrameView final
   // frame updates and repaints.
   Member<PaintControllerPersistentData> paint_controller_persistent_data_;
   Member<PaintArtifactCompositor> paint_artifact_compositor_;
-
-  MainThreadScrollingReasons main_thread_scrolling_reasons_;
 
   // From the beginning of the document, how many frames have painted.
   size_t paint_frame_count_;

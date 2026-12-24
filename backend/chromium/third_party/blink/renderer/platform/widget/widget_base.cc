@@ -1013,7 +1013,6 @@ void WidgetBase::UpdateTextInputStateInternal(bool show_virtual_keyboard,
     text_input_mode_ = new_mode;
     vk_policy_ = new_vk_policy;
     can_compose_inline_ = new_can_compose_inline;
-    text_input_flags_ = new_info.flags;
     frame_control_bounds_ = control_bounds.value_or(gfx::Rect());
     // Selection bounds are not populated in non-EditContext scenarios.
     // It is communicated to IMEs via |WidgetBase::UpdateSelectionBounds|.
@@ -1035,7 +1034,6 @@ void WidgetBase::ClearTextInputState() {
   text_input_type_ = ui::TextInputType::TEXT_INPUT_TYPE_NONE;
   text_input_mode_ = ui::TextInputMode::TEXT_INPUT_MODE_DEFAULT;
   can_compose_inline_ = false;
-  text_input_flags_ = 0;
   next_previous_flags_ = kInvalidNextPreviousFlagsValue;
 }
 
