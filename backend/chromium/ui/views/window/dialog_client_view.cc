@@ -384,11 +384,12 @@ void DialogClientView::ButtonPressed(ui::mojom::DialogButton type,
   DCHECK(type == ui::mojom::DialogButton::kOk ||
          type == ui::mojom::DialogButton::kCancel);
   // Vimbrowser: on macOS, Return presses the default button whichever button
-  // has the focus. In a dialog that starts on Cancel, such as a file permission
-  // prompt, Return on the focused "Don't Allow" must not allow.
+  // has the focus, and buttons only take the focus if full keyboard access is
+  // on. In a dialog that starts on Cancel, such as a file permission prompt,
+  // Return must not allow unless the focus has moved to the allowing button.
   if (type == ui::mojom::DialogButton::kOk && event.IsKeyEvent() &&
       event.AsKeyEvent()->key_code() == ui::VKEY_RETURN && cancel_button_ &&
-      cancel_button_->HasFocus() &&
+      !ok_button_->HasFocus() &&
       delegate->GetInitiallyFocusedView() == cancel_button_) {
     type = ui::mojom::DialogButton::kCancel;
   }
