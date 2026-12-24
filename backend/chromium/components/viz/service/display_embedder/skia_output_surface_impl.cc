@@ -34,7 +34,6 @@
 #include "components/viz/common/resources/release_callback.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/resources/transferable_resource.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/external_use_client.h"
 #include "components/viz/service/display/output_surface_client.h"
 #include "components/viz/service/display/output_surface_frame.h"
@@ -741,9 +740,6 @@ SkiaOutputSurfaceImpl::CreateImageContext(const TransferableResource& resource,
                                             client_id);
 }
 
-DBG_FLAG_FBOOL("skia_gpu.swap_buffers.force_disable_makecurrent",
-               force_disable_makecurrent)
-
 void SkiaOutputSurfaceImpl::SwapBuffers(OutputSurfaceFrame frame) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(!current_paint_);
@@ -757,9 +753,7 @@ void SkiaOutputSurfaceImpl::SwapBuffers(OutputSurfaceFrame frame) {
   // unconditionally, both for historical reasons and edge cases too.
   // Now, we call MakeCurrent here only appropriated, and delay it in some other
   // circumstances.
-  bool make_current =
-      capabilities_.present_requires_make_current &&
-      !force_disable_makecurrent();  // Defaults to false.
+  bool make_current = capabilities_.present_requires_make_current;
 
   EnqueueGpuTask(std::move(callback), std::move(resource_sync_tokens_),
                  make_current,

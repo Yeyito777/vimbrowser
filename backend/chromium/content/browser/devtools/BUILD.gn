@@ -4,7 +4,6 @@
 
 import("//build/config/compiler/pgo/pgo.gni")
 import("//build/config/devtools.gni")
-import("//components/viz/common/debugger/viz_debugger.gni")
 import("//content/browser/devtools/features.gni")
 import("//device/bluetooth/emulation/buildflags.gni")
 import("//third_party/blink/public/public_features.gni")
@@ -52,8 +51,7 @@ if (enable_devtools_frontend) {
   }
 }
 
-# Here we concatenate the viz_debugger.pdl and native_profiling.pdl
-# into our browser protocol. This technique is nearly identical to what is
+# Here we concatenate native_profiling.pdl into our browser protocol. This technique is nearly identical to what is
 # done for cros_protocol.pdl in chrome/browser/devtools
 _concatenated_protocol_path =
     "$root_gen_dir/content/browser/devtools/protocol.json"
@@ -68,12 +66,6 @@ action("concatenate_protocols") {
   outputs = [ output_file ]
 
   args = [ rebase_path(_blink_protocol_path, root_build_dir) ]
-  if (use_viz_debugger) {
-    _visual_debugger_pdl = "//components/viz/common/debugger/viz_debugger.pdl"
-    inputs += [ _visual_debugger_pdl ]
-    args += [ rebase_path(_visual_debugger_pdl, root_build_dir) ]
-  }
-
   if (use_clang_profiling_inside_sandbox && chrome_pgo_phase == 1) {
     native_profiling_pdl = "//content/browser/native_profiling.pdl"
     inputs += [ native_profiling_pdl ]
@@ -157,13 +149,6 @@ inspector_protocol_generate("protocol_sources") {
     "protocol/tracing.cc",
     "protocol/tracing.h",
   ]
-
-  if (use_viz_debugger) {
-    outputs += [
-      "protocol/visual_debugger.cc",
-      "protocol/visual_debugger.h",
-    ]
-  }
 
   if (chrome_pgo_phase == 1) {
     outputs += [

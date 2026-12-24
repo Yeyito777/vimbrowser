@@ -42,7 +42,6 @@
 #include "components/viz/service/display_embedder/skia_output_device.h"
 #include "components/viz/service/display_embedder/skia_output_device_offscreen.h"
 #include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
-#include "components/viz/service/display_embedder/skia_output_surface_impl_on_gpu_debug_capture.h"
 #include "components/viz/service/display_embedder/skia_render_copy_results.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -1813,8 +1812,6 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
   ScheduleCheckReadbackCompletion();
 }
 
-DBG_FLAG_FBOOL("skia_gpu.buffer_capture.enable", buffer_capture)
-
 void SkiaOutputSurfaceImplOnGpu::BeginAccessImages(
     const std::vector<raw_ptr<ImageContextImpl, VectorExperimental>>&
         image_contexts,
@@ -1825,11 +1822,6 @@ void SkiaOutputSurfaceImplOnGpu::BeginAccessImages(
 
   bool is_gl = gpu_preferences_.gr_context_type == gpu::GrContextType::kGL;
   for (ImageContextImpl* context : image_contexts) {
-    if (buffer_capture()) {
-      AttemptDebuggerBufferCapture(context, context_state_.get(),
-                                   shared_image_representation_factory_.get());
-    }
-
     // Prepare for accessing render pass.
     context->BeginAccessIfNecessary(context_state_.get(),
                                     shared_image_representation_factory_.get(),

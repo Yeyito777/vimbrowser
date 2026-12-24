@@ -5,8 +5,6 @@
 module viz.mojom;
 
 import "components/discardable_memory/public/mojom/discardable_shared_memory_manager.mojom";
-import "components/viz/service/debugger/mojom/viz_debugger.mojom";
-import "mojo/public/mojom/base/values.mojom";
 import "mojo/public/mojom/base/shared_memory.mojom";
 import "services/viz/public/mojom/compositing/compositing_mode_watcher.mojom";
 import "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom";
@@ -62,19 +60,4 @@ interface VizMain {
       gfx.mojom.SubpixelRendering subpixel_rendering,
       float text_contrast,
       float text_gamma);
-
-  // Initiates the devtools enabled stream connection for the Viz Debugger.
-  // This is only called if the flag --enable-viz-devtools is used.
-  [EnableIf=use_viz_debugger]
-  StartDebugStream(pending_remote<VizDebugOutput> viz_debug);
-
-  // Sends debug filtering information to the active Viz Debugger instance.
-  // This is only called if the flag --enable-viz-devtools is used.
-  [EnableIf=use_viz_debugger]
-  FilterDebugStream(mojo_base.mojom.DictionaryValue filterData);
-
-  // Ends the Viz debugging session. This is only called if the flag
-  // --enable-viz-devtools is used.
-  [EnableIf=use_viz_debugger]
-  StopDebugStream();
 };

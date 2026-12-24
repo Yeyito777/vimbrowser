@@ -15,8 +15,6 @@ mojom("gl") {
     "gpu_service.mojom",
   ]
 
-  parser_deps = [ "//components/viz/common:buildflags" ]
-
   public_deps = [
     "//gpu/ipc/common:interfaces",
     "//gpu/ipc/common:surface_handle",

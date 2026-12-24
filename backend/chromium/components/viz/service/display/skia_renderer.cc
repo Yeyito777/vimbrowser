@@ -51,7 +51,6 @@
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/skia_helper.h"
 #include "components/viz/common/viz_utils.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/delegated_ink_handler.h"
 #include "components/viz/service/display/delegated_ink_point_renderer_skia.h"
 #include "components/viz/service/display/display_resource_provider.h"
@@ -392,66 +391,6 @@ bool RenderPassRemainsTransparent(SkBlendMode blendMode) {
 }
 
 }  // namespace
-
-// A helper class to emit Viz debugger messages that has access to SkiaRenderer
-// internals.
-class SkiaRenderer::VizDebuggerLog {
- public:
-  static void DebugLogDumpRenderPassBackings(
-      const base::flat_map<AggregatedRenderPassId, RenderPassBacking>&
-          render_pass_backings) {
-    bool enabled;
-    DBG_CONNECTED_OR_TRACING(enabled);
-    if (enabled) {
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "render_pass_backings_ = [");
-      for (auto& [render_pass_id, backing] : render_pass_backings) {
-        base::trace_event::TracedValueJSON value;
-        base::trace_event::TracedValue::Dictionary(
-            {
-                {"size", backing.size.ToString()},
-                {"generate_mipmap", backing.generate_mipmap},
-                {"color_space", backing.color_space.ToString()},
-                {"alpha_type",
-                 backing.alpha_type == RenderPassAlphaType::kPremul ? "premul"
-                                                                    : "opaque"},
-                {"format", backing.format.ToString()},
-                {"mailbox", backing.mailbox.ToDebugString()},
-                {"is_root", backing.is_root},
-                {"is_scanout", backing.is_scanout},
-                {"drawn_rect", backing.drawn_rect.ToString()},
-            })
-            .WriteToValue(&value);
-        DBG_LOG("renderer.skia.render_pass_backings", "%" PRIu64 ": %s",
-                render_pass_id.value(), value.ToFormattedJSON().c_str());
-      }
-      DBG_LOG("renderer.skia.render_pass_backings", "]");
-    }
-  }
-
-  static void DebugLogNewRenderPassBacking(
-      const AggregatedRenderPassId& render_pass_id,
-      const RenderPassRequirements& requirements) {
-    bool enabled;
-    DBG_CONNECTED_OR_TRACING(enabled);
-    if (enabled) {
-      base::trace_event::TracedValueJSON value;
-      base::trace_event::TracedValue::Dictionary(
-          {
-              {"size", requirements.size.ToString()},
-              {"generate_mipmap", requirements.generate_mipmap},
-              {"format", requirements.format.ToString()},
-              {"color_space", requirements.color_space.ToString()},
-              {"alpha_type", static_cast<int>(requirements.alpha_type)},
-              {"is_scanout", requirements.is_scanout},
-          })
-          .WriteToValue(&value);
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "allocate backing for render_pass %" PRIu64 ", %s",
-              render_pass_id.value(), value.ToFormattedJSON().c_str());
-    }
-  }
-};
 
 SkiaRenderer::RenderPassBacking::RenderPassBacking() = default;
 
@@ -966,8 +905,6 @@ void SkiaRenderer::FinishDrawingFrame() {
   current_canvas_ = nullptr;
 
   swap_buffer_rect_ = current_frame()->root_damage_rect;
-
-  VizDebuggerLog::DebugLogDumpRenderPassBackings(render_pass_backings_);
 
   ScheduleOverlays();
   debug_tint_modulate_count_++;
@@ -2486,9 +2423,6 @@ void SkiaRenderer::ScheduleOverlays() {
       if (auto backing = GetRenderPassBackingForDirectScanout(
               overlay.rpdq->render_pass_id);
           backing) {
-        DBG_LOG("delegated.overlay.log",
-                "Pass %" PRIu64 ": RPDQ overlay can scanout directly",
-                overlay.rpdq->render_pass_id.value());
 
         // SkiaRenderer might've allocated a larger backing than our render
         // pass' requested size.
@@ -3091,9 +3025,6 @@ void SkiaRenderer::UpdateRenderPassTextures(
     auto render_pass_it = render_passes_in_frame.find(backing_id);
     if (render_pass_it == render_passes_in_frame.end()) {
       passes_to_delete.push_back(backing_id);
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "render_pass %" PRIu64 " is no longer in frame",
-              backing_id.value());
       continue;
     }
 
@@ -3117,15 +3048,6 @@ void SkiaRenderer::UpdateRenderPassTextures(
         !no_change_in_alpha_type || !no_change_in_color_space ||
         !scanout_appropriate) {
       passes_to_delete.push_back(backing_id);
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "render_pass %" PRIu64
-              " allocation part not appropriate:%s%s%s%s%s%s",
-              backing_id.value(), !size_appropriate ? " size" : "",
-              !mipmap_appropriate ? " mipmap" : "",
-              !no_change_in_format ? " format" : "",
-              !no_change_in_alpha_type ? " alpha_type" : "",
-              !no_change_in_color_space ? " color_space" : "",
-              !scanout_appropriate ? " scanout" : "");
     }
   }
 
@@ -3194,8 +3116,6 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
       requirements.format, requirements.size, requirements.color_space,
       requirements.alpha_type, usage, "RenderPassBacking",
       gpu::kNullSurfaceHandle);
-
-  VizDebuggerLog::DebugLogNewRenderPassBacking(render_pass_id, requirements);
 
   render_pass_backings_.emplace(
       render_pass_id,

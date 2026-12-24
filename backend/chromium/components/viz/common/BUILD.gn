@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/buildflag_header.gni")
-import("//components/viz/common/debugger/viz_debugger.gni")
 import("//components/viz/viz.gni")
 import("//gpu/vulkan/features.gni")
 import("//skia/features.gni")
@@ -11,11 +9,6 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 
 import("//third_party/inspector_protocol/inspector_protocol.gni")
-
-buildflag_header("buildflags") {
-  header = "buildflags.h"
-  flags = [ "USE_VIZ_DEBUGGER=$use_viz_debugger" ]
-}
 
 if (enable_vulkan) {
   viz_component("vulkan_context_provider") {
@@ -218,7 +211,6 @@ viz_component("common") {
   ]
 
   public_deps = [
-    ":buildflags",
     "//components/viz/common/resources:shared_image_format",
     "//gpu/command_buffer/client",
     "//gpu/command_buffer/common",
