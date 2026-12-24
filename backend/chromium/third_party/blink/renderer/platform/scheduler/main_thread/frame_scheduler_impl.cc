@@ -641,6 +641,14 @@ scoped_refptr<base::SingleThreadTaskRunner> FrameSchedulerImpl::GetTaskRunner(
 scoped_refptr<MainThreadTaskQueue> FrameSchedulerImpl::GetTaskQueue(
     TaskType type) {
   QueueTraits queue_traits = CreateQueueTraitsForTaskType(type);
+  if (parent_page_scheduler_ && parent_page_scheduler_->IsSVGImage()) {
+    // Two queues are enough: pages can have hundreds of images, and the traits
+    // other than virtual time make no difference to them.
+    return frame_task_queue_controller_->GetTaskQueue(
+        queue_traits.can_run_when_virtual_time_paused
+            ? LoadingTaskQueueTraits()
+            : DeferrableTaskQueueTraits());
+  }
   queue_traits = queue_traits.SetCanBeDeferredForRendering(
       ComputeCanBeDeferredForRendering(queue_traits.can_be_deferred, type));
   return frame_task_queue_controller_->GetTaskQueue(queue_traits);

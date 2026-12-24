@@ -29,6 +29,9 @@ class PLATFORM_EXPORT PageScheduler {
 
     // An "ordinary" page is a fully-featured page owned by a web view.
     virtual bool IsOrdinary() const = 0;
+    // The page of an SVG image, which runs no scripts and is never frozen,
+    // paused or throttled.
+    virtual bool IsSVGImage() const { return false; }
     virtual void OnSetPageFrozen(bool is_frozen) = 0;
   };
 
