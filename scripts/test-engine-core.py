@@ -368,7 +368,7 @@ def connect(port, browser, url):
     raise TimeoutError('no CDP target for local fixture')
 
 
-def test(ws, args, env, port, initial_shader):
+def test(ws, args, env, port, initial_shader, fixture_url):
     serial = 0
 
     def call(method, *, channel=ws, **params):
@@ -596,8 +596,16 @@ def test(ws, args, env, port, initial_shader):
         return probe
 
     call('Emulation.setDeviceMetricsOverride', width=900, height=700, deviceScaleFactor=1, mobile=False)
-    js("new Promise(done=>document.readyState==='complete'?done(true):"
-       "window.addEventListener('load',()=>done(true),{once:true}))")
+    # CDP can advertise the navigation's target URL while the renderer is
+    # still on the initial, already complete, empty document.
+    deadline = time.monotonic() + 30
+    while True:
+        state = js('[location.href, document.readyState, typeof paint]')
+        if state == [fixture_url, 'complete', 'function']:
+            break
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f'fixture {fixture_url} did not load: {state}')
+        time.sleep(.04)
     if initial_shader == 'off':
         js('paint()')
         color = js('getComputedStyle(document.body).color')
@@ -706,7 +714,7 @@ def main():
         try:
             ws = connect(port, browser, page.as_uri())
             try:
-                results = test(ws, args, env, port, initial_shader)
+                results = test(ws, args, env, port, initial_shader, page.as_uri())
             finally:
                 ws.close()
         finally:
