@@ -10,7 +10,6 @@
 
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "content/browser/media/capture/pip_screen_capture_coordinator.h"
 #include "content/browser/media/media_web_contents_observer.h"
 #include "content/browser/media/session/media_session_impl.h"
 #include "content/browser/picture_in_picture/picture_in_picture_session.h"
@@ -54,9 +53,6 @@ void DocumentPictureInPictureWindowControllerImpl::SetChildWebContents(
       GetChildWebContents(),
       base::BindOnce(&DocumentPictureInPictureWindowControllerImpl::Close,
                      weak_factory_.GetWeakPtr(), /*should_pause_video=*/true),
-      base::BindOnce(&DocumentPictureInPictureWindowControllerImpl::
-                         OnChildContentsFirstVisible,
-                     weak_factory_.GetWeakPtr()),
       base::BindOnce(&DocumentPictureInPictureWindowControllerImpl::
                          OnChildContentsDestroyed,
                      weak_factory_.GetWeakPtr()));
@@ -164,10 +160,6 @@ void DocumentPictureInPictureWindowControllerImpl::NotifyClosedAndStopObserving(
   child_contents_ = nullptr;
   child_contents_observer_.reset();
 
-  if (auto* coordinator = PipScreenCaptureCoordinator::GetInstance()) {
-    coordinator->OnPipClosed();
-  }
-
   WebContentsImpl* web_contents_impl = GetWebContentsImpl();
 
   // If the opener is being destroyed, then don't dispatch anything to it.
@@ -188,22 +180,6 @@ void DocumentPictureInPictureWindowControllerImpl::NotifyClosedAndStopObserving(
   Observe(/*web_contents=*/nullptr);
 }
 
-void DocumentPictureInPictureWindowControllerImpl::
-    OnChildContentsFirstVisible() {
-  WebContentsImpl* web_contents_impl = GetWebContentsImpl();
-  if (!web_contents_impl) {
-    return;
-  }
-
-  if (auto* coordinator = PipScreenCaptureCoordinator::GetInstance()) {
-    if (child_contents_) {
-      coordinator->OnPipShown(
-          *child_contents_,
-          web_contents_impl->GetPrimaryMainFrame()->GetGlobalId());
-    }
-  }
-}
-
 void DocumentPictureInPictureWindowControllerImpl::OnChildContentsDestroyed() {
   NotifyClosedAndStopObserving(true);
   // Make extra sure that the raw pointer is cleared, to avoid UAF.
@@ -220,11 +196,9 @@ WEB_CONTENTS_USER_DATA_KEY_IMPL(DocumentPictureInPictureWindowControllerImpl);
 DocumentPictureInPictureWindowControllerImpl::ChildContentsObserver::
     ChildContentsObserver(WebContents* web_contents,
                           base::OnceClosure force_close_cb,
-                          base::OnceClosure contents_visible_cb,
                           base::OnceClosure contents_destroyed_cb)
     : WebContentsObserver(web_contents),
       force_close_cb_(std::move(force_close_cb)),
-      contents_visible_cb_(std::move(contents_visible_cb)),
       contents_destroyed_cb_(std::move(contents_destroyed_cb)) {}
 
 DocumentPictureInPictureWindowControllerImpl::ChildContentsObserver::
@@ -248,10 +222,6 @@ void DocumentPictureInPictureWindowControllerImpl::ChildContentsObserver::
   }
 
   // Allow a command-line flag to opt-out of navigation throttling.
-  if (base::FeatureList::IsEnabled(
-          media::kDocumentPictureInPictureNavigation)) {
-    return;
-  }
 
   // We allow the synchronous about:blank commit to succeed, since that is part
   // of most initial navigations. Subsequent navigations to about:blank are
@@ -267,14 +237,6 @@ void DocumentPictureInPictureWindowControllerImpl::ChildContentsObserver::
   // Don't run `force_close_cb` from within the observer, since closing
   // `web_contents` is not allowed during an observer callback.
   GetUIThreadTaskRunner({})->PostTask(FROM_HERE, std::move(force_close_cb_));
-}
-
-void DocumentPictureInPictureWindowControllerImpl::ChildContentsObserver::
-    OnVisibilityChanged(Visibility visibility) {
-  // Trigger the callback the first time the window becomes visible.
-  if (visibility == Visibility::VISIBLE && contents_visible_cb_) {
-    std::move(contents_visible_cb_).Run();
-  }
 }
 
 void DocumentPictureInPictureWindowControllerImpl::ChildContentsObserver::

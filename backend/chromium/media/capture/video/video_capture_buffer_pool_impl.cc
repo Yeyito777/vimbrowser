@@ -283,22 +283,8 @@ VideoCaptureBufferPoolImpl::ReserveForProducerInternal(
   }
 
   // Create the new tracker.
-  VideoCaptureBufferType buffer_type = buffer_type_;
-#if BUILDFLAG(IS_MAC)
-  // If MediaFoundationD3D11VideoCapture or VideoCaptureDeviceAVFoundation fails
-  // to produce NV12 as is expected on these platforms when the target buffer
-  // type is `kGpuMemoryBuffer`, a shared memory buffer may be sent instead.
-  if (buffer_type == VideoCaptureBufferType::kGpuMemoryBuffer &&
-      pixel_format != PIXEL_FORMAT_NV12
-#if BUILDFLAG(IS_MAC)
-      && base::FeatureList::IsEnabled(kFallbackToSharedMemoryIfNotNv12OnMac)
-#endif
-  ) {
-    buffer_type = VideoCaptureBufferType::kSharedMemory;
-  }
-#endif
   std::unique_ptr<VideoCaptureBufferTracker> tracker =
-      buffer_tracker_factory_->CreateTracker(buffer_type);
+      buffer_tracker_factory_->CreateTracker(buffer_type_);
   if (!tracker || !tracker->Init(dimensions, pixel_format, strides)) {
     DLOG(ERROR) << "Error initializing VideoCaptureBufferTracker";
     return VideoCaptureDevice::Client::ReserveResult::kAllocationFailed;

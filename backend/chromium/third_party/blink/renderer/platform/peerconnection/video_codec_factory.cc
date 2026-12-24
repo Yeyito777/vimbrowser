@@ -257,9 +257,7 @@ CreateWebrtcVideoEncoderFactoryForUmaLogging(
     media::GpuVideoAcceleratorFactories* gpu_factories) {
   if (gpu_factories && gpu_factories->IsGpuVideoEncodeAcceleratorEnabled() &&
       Platform::Current()->IsWebRtcHWEncodingEnabled()) {
-    return std::make_unique<RTCVideoEncoderFactory>(
-        gpu_factories,
-        /*override_disabled_profiles=*/true);
+    return std::make_unique<RTCVideoEncoderFactory>(gpu_factories);
   }
 
   // EncoderAdapter without HW encoder will always return powerEfficient=false
@@ -277,8 +275,8 @@ CreateWebrtcVideoDecoderFactoryForUmaLogging(
       Platform::Current()->IsWebRtcHWDecodingEnabled();
 
   if (use_hw_decoding) {
-    return std::make_unique<RTCVideoDecoderFactory>(
-        gpu_factories, render_color_space, /*override_disabled_profiles=*/true);
+    return std::make_unique<RTCVideoDecoderFactory>(gpu_factories,
+                                                    render_color_space);
   }
 
   // DecoderAdapter without HW decoder will always return powerEfficient=false

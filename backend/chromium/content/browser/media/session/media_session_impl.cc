@@ -966,11 +966,6 @@ MediaSessionImpl::MediaSessionImpl(WebContents* web_contents)
       is_ducking_(false),
       ducking_volume_multiplier_(kDefaultDuckingVolumeMultiplier),
       routed_service_(nullptr) {
-  if (base::FeatureList::IsEnabled(media::kAudioDucking)) {
-    ducking_volume_multiplier_ =
-        1.0 -
-        (std::clamp(media::kAudioDuckingAttenuation.Get(), 0, 100) / 100.0);
-  }
   if (web_contents && web_contents->GetPrimaryMainFrame() &&
       web_contents->GetPrimaryMainFrame()->GetView()) {
     focused_ = web_contents->GetPrimaryMainFrame()->GetView()->HasFocus();
@@ -1774,13 +1769,6 @@ void MediaSessionImpl::RebuildAndNotifyActionsChanged() {
         media_session::mojom::MediaSessionAction::kExitPictureInPicture);
   }
 
-  if (base::FeatureList::IsEnabled(
-          media::kGlobalMediaControlsSeamlessTransfer) &&
-      IsAudioOutputDeviceSwitchingSupported()) {
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kSwitchAudioDevice);
-  }
-
   if (actions_ == actions)
     return;
 
@@ -2173,9 +2161,7 @@ void MediaSessionImpl::MaybeEnterBrowserInitiatedAutomaticPictureInPicture() {
 
 bool MediaSessionImpl::IsBrowserInitiatedPictureInPictureEnabled() const {
   return base::FeatureList::IsEnabled(
-             blink::features::kBrowserInitiatedAutomaticPictureInPicture) ||
-         base::FeatureList::IsEnabled(
-             media::kBrowserInitiatedAutomaticPictureInPictureDryRun);
+             blink::features::kBrowserInitiatedAutomaticPictureInPicture);
 }
 
 void MediaSessionImpl::NotifyPlayerOfAutoPictureInPictureInfo(

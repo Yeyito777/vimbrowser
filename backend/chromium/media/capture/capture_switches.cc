@@ -30,11 +30,8 @@ bool IsVideoCaptureUseGpuMemoryBufferEnabled() {
              switches::kVideoCaptureUseGpuMemoryBuffer);
 }
 
-
 }  // namespace switches
 
 namespace features {
-
-BASE_FEATURE(kExcludePipFromScreenCapture, base::FEATURE_DISABLED_BY_DEFAULT);
 
 }  // namespace features

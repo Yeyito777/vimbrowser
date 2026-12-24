@@ -244,10 +244,6 @@ EncoderStatus VaapiVideoEncodeAccelerator::Initialize(
   }
 
   if (config.bitrate.mode() == Bitrate::Mode::kVariable) {
-    if (!base::FeatureList::IsEnabled(kChromeOSHWVBREncoding)) {
-      MEDIA_LOG(ERROR, media_log.get()) << "Variable bitrate is disabled.";
-      return {EncoderStatus::Codes::kEncoderInitializationError};
-    }
     if (codec != VideoCodec::kH264) {
       MEDIA_LOG(ERROR, media_log.get())
           << "Variable bitrate is only supported with H264 encoding.";

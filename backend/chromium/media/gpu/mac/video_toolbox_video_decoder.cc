@@ -66,7 +66,7 @@ bool SupportsAV1() {
 
 #if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
 bool SupportsHEVC() {
-  return base::FeatureList::IsEnabled(media::kPlatformHEVCDecoderSupport);
+  return true;
 }
 #endif  // BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
 

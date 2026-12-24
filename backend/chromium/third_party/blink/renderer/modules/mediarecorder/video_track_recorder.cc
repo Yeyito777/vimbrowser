@@ -254,9 +254,7 @@ std::optional<media::VideoCodecProfile> GetMediaVideoCodecProfileForSwEncoder(
     media::VideoCodec codec) {
   switch (codec) {
     case media::VideoCodec::kH264:
-      return media::IsOpenH264SoftwareEncoderEnabled()
-                 ? std::optional(media::H264PROFILE_BASELINE)
-                 : std::nullopt;
+      return media::H264PROFILE_BASELINE;
     case media::VideoCodec::kVP8:
       return media::VP8PROFILE_ANY;
     case media::VideoCodec::kVP9:

@@ -25,8 +25,6 @@ namespace audio {
 class LoopbackCoordinator;
 class LoopbackSignalProviderInterface;
 
-BASE_DECLARE_FEATURE(kRestrictOwnAudioAddChromiumBack);
-
 // Mixes the loopback audio with audio from a primary source and forwards the
 // result to a pre-configured callback. It can also be configured not to include
 // the audio from the primary source. The mixing is always driven by the

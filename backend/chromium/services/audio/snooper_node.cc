@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/numerics/checked_math.h"
 #include "base/trace_event/trace_event.h"
-#include "media/audio/audio_features.h"
 #include "media/base/audio_bus.h"
 #include "media/base/audio_timestamp_helper.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
@@ -79,11 +78,7 @@ SnooperNode::SnooperNode(const media::AudioParameters& input_params,
                      ? ChannelMixStrategy::kBefore
                      : ChannelMixStrategy::kAfter)),
       channel_mixer_(input_params_, output_params_),
-      input_skip_threshold_(
-          base::FeatureList::IsEnabled(
-              features::kWebAudioRemoveAudioDestinationResampler)
-              ? input_bus_duration_
-              : input_bus_duration_ / 2),
+      input_skip_threshold_(input_bus_duration_),
       output_skip_threshold_(output_bus_duration_ / 2) {
   TRACE_EVENT2("audio", "SnooperNode::SnooperNode", "input_params",
                input_params.AsHumanReadableString(), "output_params",

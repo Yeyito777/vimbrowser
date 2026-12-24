@@ -38,7 +38,6 @@
 #include "content/public/browser/web_ui.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
-#include "media/audio/audio_features.h"
 #include "media/base/audio_parameters.h"
 #include "media/base/media_log_record.h"
 #include "media/base/media_switches.h"
@@ -506,16 +505,7 @@ void MediaInternals::SendGeneralAudioInformation() {
       features::kAudioServiceSandbox,
       GetContentClient()->browser()->ShouldSandboxAudioService());
 #if BUILDFLAG(CHROME_WIDE_ECHO_CANCELLATION)
-  std::string chrome_wide_echo_cancellation_value_string =
-      media::IsChromeWideEchoCancellationEnabled() ? "Enabled" : "Disabled";
-  audio_info_data.Set(media::kChromeWideEchoCancellation.name,
-                      base::Value(chrome_wide_echo_cancellation_value_string));
-#endif
-#if BUILDFLAG(IS_MAC)
-  std::string system_echo_cancellation_value_string =
-      media::IsSystemEchoCancellationEnforced() ? "Enabled" : "Disabled";
-  audio_info_data.Set(media::kEnforceSystemEchoCancellation.name,
-                      base::Value(system_echo_cancellation_value_string));
+  audio_info_data.Set("ChromeWideEchoCancellation", base::Value("Enabled"));
 #endif
   std::u16string audio_info_update =
       SerializeUpdate("media.updateGeneralAudioInformation", audio_info_data);

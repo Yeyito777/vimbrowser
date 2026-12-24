@@ -130,9 +130,7 @@ class MediaVideoTaskWrapper {
     // automatic call to Initialize() after Flush() destroys the codec;
     // invalidating any unrendered output buffers.
     // See https://crbug.com/474398415
-    if (decoder_ && !decoder_factory_needs_update_ &&
-        base::FeatureList::IsEnabled(
-            media::kWebCodecsDecoderFlushOptimizations)) {
+    if (decoder_ && !decoder_factory_needs_update_) {
       selector_->PrependDecoder(std::move(decoder_));
     }
 

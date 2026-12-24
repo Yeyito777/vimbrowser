@@ -62,12 +62,9 @@
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 
-
 using base::TimeTicks;
 
 namespace blink {
-
-BASE_FEATURE(kMediaRecorderSeekableWebm, base::FEATURE_ENABLED_BY_DEFAULT);
 
 namespace {
 
@@ -431,7 +428,6 @@ bool MediaRecorderHandler::CanSupportMimeTypeForCodec(const String& type,
           (parsed_result && parsed_result->profile ==
                                 media::VideoCodecProfile::HEVCPROFILE_MAIN) &&
           // Only if the feature is enabled.
-          base::FeatureList::IsEnabled(media::kMediaRecorderHEVCSupport) &&
           // Only `mkv` and `mp4` are supported, `webm` is not supported.
           !EqualIgnoringAsciiCase(type, "video/webm") &&
           // Only if there are platform HEVC main profile support.
@@ -590,8 +586,7 @@ bool MediaRecorderHandler::Start(int timeslice,
             add_parameter_sets_in_bitstream_, write_callback),
         optional_timeslice);
 
-  } else if (timeslice_.is_max() &&
-             base::FeatureList::IsEnabled(kMediaRecorderSeekableWebm)) {
+  } else if (timeslice_.is_max()) {
     // Write a seekable WebM instead of a live one.
     auto delegate = std::make_unique<media::MemoryWebmMuxerDelegate>(
         write_callback, BindOnce(&MediaRecorderHandler::OnStarted,

@@ -27,7 +27,6 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
 #include "desktop_media_picker.h"
-#include "media/audio/audio_features.h"
 #include "media/base/media_switches.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -91,10 +90,9 @@ bool DesktopMediaPickerController::IsSystemAudioCaptureSupported() {
     return false;
   }
 #if BUILDFLAG(IS_MAC)
-  return media::IsMacCatapSystemLoopbackCaptureSupported() &&
-         base::FeatureList::IsEnabled(media::kMacCatapLoopbackAudioForScreenShare);
+  return media::IsMacCatapSystemLoopbackCaptureSupported();
 #elif BUILDFLAG(IS_LINUX)
-  return base::FeatureList::IsEnabled(media::kPulseaudioLoopbackForScreenShare);
+  return false;
 #else
   return true;
 #endif

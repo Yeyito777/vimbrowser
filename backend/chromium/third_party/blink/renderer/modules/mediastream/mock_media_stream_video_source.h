@@ -25,7 +25,6 @@ class MockMediaStreamVideoSource : public blink::MediaStreamVideoSource {
 
   ~MockMediaStreamVideoSource() override;
 
-  MOCK_METHOD1(DoSetMutedState, void(bool muted_state));
   MOCK_METHOD0(OnEncodedSinkEnabled, void());
   MOCK_METHOD0(OnEncodedSinkDisabled, void());
   MOCK_METHOD0(OnRequestKeyFrame, void());
@@ -82,10 +81,6 @@ class MockMediaStreamVideoSource : public blink::MediaStreamVideoSource {
   int max_requested_width() const { return format_.frame_size.width(); }
   float max_requested_frame_rate() const { return format_.frame_rate; }
 
-  void SetMutedState(bool muted_state) override {
-    blink::MediaStreamVideoSource::SetMutedState(muted_state);
-    DoSetMutedState(muted_state);
-  }
 
   void EnableStopForRestart() { can_stop_for_restart_ = true; }
   void DisableStopForRestart() { can_stop_for_restart_ = false; }

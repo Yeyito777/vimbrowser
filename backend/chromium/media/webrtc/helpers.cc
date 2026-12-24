@@ -15,7 +15,6 @@
 #include "build/chromecast_buildflags.h"
 #include "components/optimization_guide/machine_learning_tflite_buildflags.h"
 #include "media/base/media_switches.h"
-#include "media/webrtc/webrtc_features.h"
 #include "third_party/webrtc/api/audio/audio_processing.h"
 #include "third_party/webrtc/api/audio/builtin_audio_processing_builder.h"
 #include "third_party/webrtc/api/audio/echo_canceller3_config.h"
@@ -27,17 +26,6 @@ namespace {
 
 using Agc1Mode = webrtc::AudioProcessing::Config::GainController1::Mode;
 
-using DownmixMethod =
-    ::webrtc::AudioProcessing::Config::Pipeline::DownmixMethod;
-const base::FeatureParam<DownmixMethod>::Option kDownmixMethodOptions[] = {
-    {DownmixMethod::kAverageChannels, "average"},
-    {DownmixMethod::kUseFirstChannel, "first"}};
-constexpr DownmixMethod kDefaultDownmixMethod =
-    webrtc::AudioProcessing::Config::Pipeline{}.capture_downmix_method;
-const base::FeatureParam<DownmixMethod> kWebRtcApmDownmixMethodParam = {
-    &::features::kWebRtcApmDownmixCaptureAudioMethod, "method",
-    kDefaultDownmixMethod, &kDownmixMethodOptions};
-
 void ConfigAutomaticGainControl(const AudioProcessingSettings& settings,
                                 webrtc::AudioProcessing::Config& apm_config) {
   if (!settings.automatic_gain_control) {
@@ -48,17 +36,8 @@ void ConfigAutomaticGainControl(const AudioProcessingSettings& settings,
   }
 
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  const bool kInputVolumeAdjustmentOverrideAllowed = true;
-#endif
-
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   // Use AGC2 digital and input volume controller.
-  // TODO(crbug.com/40872787): Remove `kWebRtcAllowInputVolumeAdjustment` safely
-  // and set `input_volume_controller.enabled` true.
-  apm_config.gain_controller2.input_volume_controller.enabled =
-      !kInputVolumeAdjustmentOverrideAllowed ||
-      base::FeatureList::IsEnabled(
-          ::features::kWebRtcAllowInputVolumeAdjustment);
+  apm_config.gain_controller2.input_volume_controller.enabled = true;
   // Enable AGC2 digital.
   apm_config.gain_controller2.enabled = true;
   apm_config.gain_controller2.adaptive_digital.enabled = true;
@@ -120,8 +99,6 @@ CreateWebRtcAudioProcessingModule(
   }
 
   webrtc::AudioProcessing::Config apm_config;
-  apm_config.pipeline.capture_downmix_method =
-      kWebRtcApmDownmixMethodParam.Get();
   apm_config.noise_suppression.enabled = settings.noise_suppression;
   apm_config.noise_suppression.level =
       webrtc::AudioProcessing::Config::NoiseSuppression::Level::kHigh;
@@ -140,14 +117,16 @@ CreateWebRtcAudioProcessingModule(
 
 #if BUILDFLAG(SYSTEM_LOOPBACK_AS_AEC_REFERENCE)
   if (settings.use_loopback_aec_reference) {
-    added_delay = media::GetAecAddedDelay();
-    int num_filters = media::GetAecDelayNumFilters();
+    // Delay in milliseconds added to the capture signal, and number of delay
+    // filters used to estimate the remaining delay.
+    added_delay = base::Milliseconds(170);
+    constexpr int kNumFilters = 6;
     // If we are using system loopback as AEC reference, we delay the capture
     // signal so that the reference signal arrives before the capture signal.
     // AEC considers the delay to be provided at 16 kHz sample rate.
     aec3_config.delay.fixed_capture_delay_samples =
         added_delay.InMilliseconds() * 16;
-    aec3_config.delay.num_filters = num_filters;
+    aec3_config.delay.num_filters = kNumFilters;
     multichannel_aec3_config.delay.fixed_capture_delay_samples =
         aec3_config.delay.fixed_capture_delay_samples;
     multichannel_aec3_config.delay.num_filters = aec3_config.delay.num_filters;

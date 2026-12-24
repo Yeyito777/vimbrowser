@@ -155,11 +155,7 @@ EncoderStatus SetUpAomConfig(VideoCodecProfile profile,
   config.g_lag_in_frames = 0;
   config.rc_max_quantizer = 56;
   config.rc_min_quantizer = 10;
-  // Only if latency_mode is real time, a frame might be dropped.
-  config.rc_dropframe_thresh =
-      opts.latency_mode == VideoEncoder::LatencyMode::Realtime
-          ? GetDefaultVideoEncoderDropFrameThreshold()
-          : 0;
+  config.rc_dropframe_thresh = 0;
 
   config.rc_undershoot_pct = 50;
   config.rc_overshoot_pct = 50;

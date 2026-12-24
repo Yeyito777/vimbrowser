@@ -73,8 +73,8 @@ VideoRendererImpl::VideoRendererImpl(
       have_renderered_frames_(false),
       last_frame_opaque_(false),
       painted_first_frame_(false),
-      min_buffered_frames_(initial_buffering_size_.value()),
-      max_buffered_frames_(initial_buffering_size_.value()) {
+      min_buffered_frames_(kInitialBufferingSize),
+      max_buffered_frames_(kInitialBufferingSize) {
   DCHECK(create_video_decoders_cb_);
 }
 
@@ -136,7 +136,7 @@ void VideoRendererImpl::Flush(base::OnceClosure callback) {
   // and |low_delay_| mode disable automatic preroll adjustments.
   if (!latency_hint_.has_value() && !low_delay_) {
     min_buffered_frames_ = max_buffered_frames_ =
-        initial_buffering_size_.value();
+        kInitialBufferingSize;
   }
 }
 
@@ -456,7 +456,7 @@ void VideoRendererImpl::OnTimeStopped() {
     // |low_delay_| mode disables automatic increases. In these cases the site
     // is expressing a desire to manually control/minimize the buffering
     // threshold for HAVE_ENOUGH.
-    const size_t kMaxUnderflowGrowth = 2 * initial_buffering_size_.value();
+    const size_t kMaxUnderflowGrowth = 2 * kInitialBufferingSize;
     if (!latency_hint_.has_value() && !low_delay_) {
       DCHECK_EQ(min_buffered_frames_, max_buffered_frames_);
 
@@ -496,7 +496,7 @@ void VideoRendererImpl::SetLatencyHint(
     // Restore default values.
     // NOTE |initial_buffering_size_| the default max, not the max overall.
     min_buffered_frames_ = max_buffered_frames_ =
-        initial_buffering_size_.value();
+        kInitialBufferingSize;
     MEDIA_LOG(DEBUG, media_log_)
         << "Video latency hint cleared. Default buffer size ("
         << min_buffered_frames_ << " frames) restored";
@@ -506,7 +506,7 @@ void VideoRendererImpl::SetLatencyHint(
     // to avoid needless churn since the "bare minimum" buffering doesn't
     // fluctuate with changes to FPS.
     min_buffered_frames_ = 1;
-    max_buffered_frames_ = initial_buffering_size_.value();
+    max_buffered_frames_ = kInitialBufferingSize;
     MEDIA_LOG(DEBUG, media_log_)
         << "Video latency hint set:" << *latency_hint << ". "
         << "Effective buffering latency: 1 frame";
@@ -558,7 +558,7 @@ void VideoRendererImpl::UpdateLatencyHintBufferingCaps_Locked(
 
   // Use initial capacity limit if possible. Increase if needed.
   max_buffered_frames_ =
-      std::max(min_buffered_frames_, initial_buffering_size_.value());
+      std::max(min_buffered_frames_, kInitialBufferingSize);
 
   if (!is_latency_hint_media_logged_) {
     is_latency_hint_media_logged_ = true;

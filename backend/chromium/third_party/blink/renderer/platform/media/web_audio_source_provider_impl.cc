@@ -26,10 +26,6 @@
 
 namespace blink {
 
-// TODO(crbug.com/420150619): Re-enable this feature.
-BASE_FEATURE(kDelayStopForMediaElementSourceNode,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // TeeFilter is a RenderCallback implementation that allows for a client to get
 // a copy of the data being rendered by the |renderer_| on Render(). This class
 // also holds on to the necessary audio parameters.
@@ -144,15 +140,13 @@ void WebAudioSourceProviderImpl::SetClient(
 
   base::AutoLock auto_lock(sink_lock_);
   if (client) {
-    if (!base::FeatureList::IsEnabled(kDelayStopForMediaElementSourceNode)) {
-      // Detach the audio renderer from normal playback.
-      if (sink_) {
-        sink_->Stop();
+    // Detach the audio renderer from normal playback.
+    if (sink_) {
+      sink_->Stop();
 
-        // It's not possible to resume an element after disconnection, so just
-        // drop the sink entirely for now.
-        sink_ = nullptr;
-      }
+      // It's not possible to resume an element after disconnection, so just
+      // drop the sink entirely for now.
+      sink_ = nullptr;
     }
 
     // The client will now take control by calling provideInput() periodically.
@@ -232,30 +226,6 @@ void WebAudioSourceProviderImpl::ProvideInput(
     bus_wrapper_->ZeroFramesPartial(frames, number_of_frames - frames);
 
   bus_wrapper_->Scale(volume_);
-}
-
-void WebAudioSourceProviderImpl::ConnectToDestinationReady() {
-  if (!base::FeatureList::IsEnabled(kDelayStopForMediaElementSourceNode)) {
-    return;
-  }
-
-  if (!client_) {
-    return;
-  }
-
-  base::AutoLock auto_lock(sink_lock_);
-  if (!sink_) {
-    return;
-  }
-
-  // If client is set and sink is playing, then we finally stop the sink at this
-  // time. It is expected that the newly connected node, which is calling this
-  // method, will start the audio output.
-  sink_->Stop();
-
-  // It's not possible to resume an element after disconnection, so just
-  // drop the sink entirely for now.
-  sink_ = nullptr;
 }
 
 void WebAudioSourceProviderImpl::Initialize(

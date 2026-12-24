@@ -151,7 +151,7 @@ bool SanitizeResponse(const std::string& key_system,
     return false;
   }
 
-  if (media::IsClearKey(key_system) || media::IsExternalClearKey(key_system)) {
+  if (media::IsClearKey(key_system)) {
     std::string key_string(response.begin(), response.end());
     media::KeyIdAndKeyPairs keys;
     auto session_type = media::CdmSessionType::kTemporary;

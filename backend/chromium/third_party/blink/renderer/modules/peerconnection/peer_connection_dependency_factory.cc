@@ -33,7 +33,6 @@
 #include "media/base/media_permission.h"
 #include "media/media_buildflags.h"
 #include "media/video/gpu_video_accelerator_factories.h"
-#include "media/webrtc/webrtc_features.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -730,11 +729,6 @@ void PeerConnectionDependencyFactory::CreatePeerConnectionFactory() {
   base::WaitableEvent& worker_thread_started_event =
       StaticDeps().InitializeWorkerThread();
   StaticDeps().InitializeSignalingThread();
-
-  if (!::features::IsOpenH264SoftwareEncoderEnabledForWebRTC()) {
-    // Feature is to be disabled.
-    webrtc::DisableRtcUseH264();
-  }
 
   EnsureWebRtcAudioDeviceImpl();
 

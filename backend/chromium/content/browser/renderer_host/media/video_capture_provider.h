@@ -34,17 +34,6 @@ class VideoCaptureProvider {
   virtual std::unique_ptr<VideoCaptureDeviceLauncher>
   CreateDeviceLauncher() = 0;
 
-  // Opens a native screen capture picker on platforms where
-  // NativeScreenCapturePicker is available. It is an error to call this method
-  // on platforms where NativeScreenCapturePicker is not available.
-  virtual void OpenNativeScreenCapturePicker(
-      DesktopMediaID::Type type,
-      base::OnceCallback<void(DesktopMediaID::Id)> created_callback,
-      base::OnceCallback<void(webrtc::DesktopCapturer::Source)> picker_callback,
-      base::OnceCallback<void()> cancel_callback,
-      base::OnceCallback<void()> error_callback) = 0;
-
-  virtual void CloseNativeScreenCapturePicker(DesktopMediaID device_id) = 0;
 };
 
 }  // namespace content

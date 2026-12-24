@@ -137,10 +137,6 @@ bool IsBackgroundSuspendEnabled(const WebMediaPlayerImpl* wmpi) {
   return wmpi->IsBackgroundMediaSuspendEnabled();
 }
 
-bool IsResumeBackgroundVideosEnabled() {
-  return base::FeatureList::IsEnabled(media::kResumeBackgroundVideo);
-}
-
 bool IsNetworkStateError(WebMediaPlayer::NetworkState state) {
   bool result = state == WebMediaPlayer::kNetworkStateFormatError ||
                 state == WebMediaPlayer::kNetworkStateNetworkError ||
@@ -434,10 +430,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
   always_enable_overlays_ = base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kForceVideoOverlays);
 
-  if (base::FeatureList::IsEnabled(media::kOverlayFullscreenVideo))
-    overlay_mode_ = OverlayMode::kUseAndroidOverlay;
-  else
-    overlay_mode_ = OverlayMode::kNoOverlays;
+  overlay_mode_ = OverlayMode::kUseAndroidOverlay;
 
   delegate_id_ = delegate_->AddObserver(this);
   delegate_->SetIdle(delegate_id_, true);
@@ -527,7 +520,6 @@ void WebMediaPlayerImpl::Shutdown() {
   // These hold Unretained(this), so must be destructed here.
   video_decode_stats_reporter_.reset();
   memory_usage_reporting_timer_.Stop();
-  background_pause_timer_.Stop();
   update_background_status_cb_.Cancel();
   media_log_->OnWebMediaPlayerDestroyed();
 
@@ -786,15 +778,10 @@ void WebMediaPlayerImpl::Play() {
   DVLOG(1) << __func__;
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
-  // User initiated play unlocks background video playback.
-  if (frame_->HasTransientUserActivation())
-    video_locked_when_paused_when_hidden_ = false;
-
   // TODO(sandersd): Do we want to reset the idle timer here?
   delegate_->SetIdle(delegate_id_, false);
   paused_ = false;
   pipeline_controller_->SetPlaybackRate(playback_rate_);
-  background_pause_timer_.Stop();
 
   if (video_decode_stats_reporter_)
     video_decode_stats_reporter_->OnPlaying();
@@ -819,10 +806,6 @@ void WebMediaPlayerImpl::Pause(PauseReason pause_reason) {
     visibility_pause_reason_.reset();
   }
 
-  // User initiated pause locks background videos.
-  if (frame_->HasTransientUserActivation())
-    video_locked_when_paused_when_hidden_ = true;
-
   pipeline_controller_->SetPlaybackRate(0.0);
 
   // For states <= kReadyStateHaveMetadata, we may not have a renderer yet.
@@ -846,15 +829,13 @@ void WebMediaPlayerImpl::OnFrozen() {
 
   // This may be the last chance `main_task_runner_` gets to execute, so we
   // should kick off release of all media resources.
-  if (base::FeatureList::IsEnabled(media::kSuspendMediaForFrozenFrames)) {
-    if (demuxer_manager_->HasDataSource()) {
-      demuxer_manager_->StopPreloading();
-    }
-
-    was_suspended_for_frame_closed_or_frozen_ = true;
-    UpdateBackgroundVideoOptimizationState();
-    UpdatePlayState();
+  if (demuxer_manager_->HasDataSource()) {
+    demuxer_manager_->StopPreloading();
   }
+
+  was_suspended_for_frame_closed_or_frozen_ = true;
+  UpdateBackgroundVideoOptimizationState();
+  UpdatePlayState();
 }
 
 void WebMediaPlayerImpl::Seek(double seconds) {
@@ -1858,8 +1839,6 @@ void WebMediaPlayerImpl::OnProgress() {
 }
 
 bool WebMediaPlayerImpl::CanPlayThrough() {
-  if (!base::FeatureList::IsEnabled(media::kSpecCompliantCanPlayThrough))
-    return true;
   if (GetDemuxerType() == media::DemuxerType::kChunkDemuxer)
     return true;
   if (demuxer_manager_->DataSourceFullyBuffered()) {
@@ -2055,20 +2034,11 @@ void WebMediaPlayerImpl::OnVideoAverageKeyframeDistanceUpdate() {
 void WebMediaPlayerImpl::OnPageHidden() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
-  // Backgrounding a video requires a user gesture to resume playback.
-  if (IsPageHidden()) {
-    video_locked_when_paused_when_hidden_ = true;
-  }
-
   if (video_decode_stats_reporter_)
     video_decode_stats_reporter_->OnHidden();
 
   UpdateBackgroundVideoOptimizationState();
   UpdatePlayState();
-
-  // Schedule suspended playing media to be paused if the user doesn't come back
-  // to it within some timeout period to avoid any autoplay surprises.
-  ScheduleIdlePauseTimer();
 
   // Notify the compositor of our page visibility status.
   PostCrossThreadTask(
@@ -2088,10 +2058,6 @@ void WebMediaPlayerImpl::SuspendForFrameClosed() {
 
 void WebMediaPlayerImpl::OnPageShown() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  background_pause_timer_.Stop();
-
-  // Foreground videos don't require user gesture to continue playback.
-  video_locked_when_paused_when_hidden_ = false;
 
   was_suspended_for_frame_closed_or_frozen_ = false;
 
@@ -2145,10 +2111,6 @@ void WebMediaPlayerImpl::OnIdleTimeout() {
 
 void WebMediaPlayerImpl::OnFrameShown() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  background_pause_timer_.Stop();
-
-  // Foreground videos don't require user gesture to continue playback.
-  video_locked_when_paused_when_hidden_ = false;
 
   was_suspended_for_frame_closed_or_frozen_ = false;
 
@@ -2164,21 +2126,12 @@ void WebMediaPlayerImpl::OnFrameShown() {
 void WebMediaPlayerImpl::OnFrameHidden() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
-  // Backgrounding a video requires a user gesture to resume playback.
-  if (IsFrameHidden()) {
-    video_locked_when_paused_when_hidden_ = true;
-  }
-
   if (video_decode_stats_reporter_) {
     video_decode_stats_reporter_->OnHidden();
   }
 
   UpdateBackgroundVideoOptimizationState();
   UpdatePlayState();
-
-  // Schedule suspended playing media to be paused if the user doesn't come back
-  // to it within some timeout period to avoid any autoplay surprises.
-  ScheduleIdlePauseTimer();
 }
 
 void WebMediaPlayerImpl::SetVolumeMultiplier(double multiplier) {
@@ -2666,11 +2619,9 @@ WebMediaPlayerImpl::UpdatePlayState_ComputePlayState(
   // if the remote controls are available sooner.
 
   // Background videos with audio don't have remote controls if background
-  // suspend is enabled and resuming background videos is not (original Android
-  // behavior).
+  // suspend is enabled.
   bool backgrounded_video_has_no_remote_controls =
-      IsBackgroundSuspendEnabled(this) && !IsResumeBackgroundVideosEnabled() &&
-      is_backgrounded && HasVideo();
+      IsBackgroundSuspendEnabled(this) && is_backgrounded && HasVideo();
   bool have_current_data = highest_ready_state_ >= kReadyStateHaveCurrentData;
   bool can_play = !has_error && have_current_data;
   bool has_remote_controls =
@@ -2813,42 +2764,14 @@ void WebMediaPlayerImpl::OnMediaThreadMemoryDump(
   CreateAllocation(pmd, player_id, "demuxer", demuxer->GetMemoryUsage());
 }
 
-void WebMediaPlayerImpl::ScheduleIdlePauseTimer() {
-  if (!base::FeatureList::IsEnabled(media::kPauseBackgroundTimer)) {
-    return;
-  }
-
-  // Only schedule the pause timer if we're not paused or paused but going to
-  // resume when foregrounded, and are suspended and have audio.
-  if ((paused_ && !IsPausedBecausePageHidden()) ||
-      !pipeline_controller_->IsSuspended() || !HasAudio()) {
-    return;
-  }
-
-
-  // Idle timeout chosen arbitrarily.
-  background_pause_timer_.Start(
-      FROM_HERE, base::Seconds(5),
-      BindOnce(&MediaPlayerClient::PausePlayback, Unretained(client_),
-               PauseReason::kSuspendedPlayerIdleTimeout));
-}
-
 bool WebMediaPlayerImpl::IsPageHidden() const {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  if (base::FeatureList::IsEnabled(media::kSuspendMediaForFrozenFrames)) {
-    return delegate_->IsPageHidden();
-  }
-  return delegate_->IsPageHidden() &&
-         !was_suspended_for_frame_closed_or_frozen_;
+  return delegate_->IsPageHidden();
 }
 
 bool WebMediaPlayerImpl::IsFrameHidden() const {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-  if (base::FeatureList::IsEnabled(media::kSuspendMediaForFrozenFrames)) {
-    return delegate_->IsFrameHidden();
-  }
-  return delegate_->IsFrameHidden() &&
-         !was_suspended_for_frame_closed_or_frozen_;
+  return delegate_->IsFrameHidden();
 }
 
 bool WebMediaPlayerImpl::IsPausedBecausePageHidden() const {
@@ -2964,11 +2887,8 @@ bool WebMediaPlayerImpl::ShouldPausePlaybackWhenHidden() const {
   if (!is_background_video_playback_enabled_)
     return true;
 
-  // If suspending background video, pause any video that's not unlocked to play
-  // in the background.
   if (IsBackgroundSuspendEnabled(this)) {
-    return !preserve_audio || (IsResumeBackgroundVideosEnabled() &&
-                               video_locked_when_paused_when_hidden_);
+    return !preserve_audio;
   }
 
   if (HasVideo() && IsVideoBeingCaptured())
@@ -3174,10 +3094,6 @@ bool WebMediaPlayerImpl::HasUnmutedAudio() const {
   // depending on whether the user muted the player.
   const bool has_been_audible = !client_->WasAlwaysMuted();
 
-  if (base::FeatureList::IsEnabled(
-          media::kPauseMutedBackgroundAudio)) {
-    return HasAudio() && has_been_audible && volume_ > 0.;
-  }
   return HasAudio() && has_been_audible;
 }
 

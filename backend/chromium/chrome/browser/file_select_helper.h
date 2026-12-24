@@ -23,7 +23,6 @@
 
 
 class Profile;
-class ScopedDisallowPictureInPicture;
 class ScopedTuckPictureInPicture;
 
 namespace content {
@@ -310,10 +309,6 @@ class FileSelectHelper : public base::RefCountedThreadSafe<
 
   // Set to false in unit tests since there is no WebContents.
   bool abort_on_missing_web_contents_in_tests_ = true;
-
-  // When not null, this prevents picture-in-picture windows from opening.
-  std::unique_ptr<ScopedDisallowPictureInPicture>
-      scoped_disallow_picture_in_picture_;
 
   // When not null, this tucks picture-in-picture windows out of the way.
   std::unique_ptr<ScopedTuckPictureInPicture> scoped_tuck_picture_in_picture_;

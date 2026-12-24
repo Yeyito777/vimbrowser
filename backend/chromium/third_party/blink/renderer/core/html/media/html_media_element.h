@@ -123,7 +123,6 @@ class CORE_EXPORT HTMLMediaElement
     kPaused_RemovedFromDocument,
     kPaused_AutoplayAutoPause,
     kPaused_PageHidden,
-    kPaused_SuspendedPlayerIdleTimeout,
     kPaused_PauseRequestedByUser,
     kPaused_PauseRequestedInternally,
     kPaused_FrameFrozen,
@@ -430,10 +429,6 @@ class CORE_EXPORT HTMLMediaElement
   // media player inspector context, so that media DevTool logs are routed using
   // the correct execution context.
   ExecutionContext* GetExecutionContextForPlayer() const;
-
-  // WebAudio audio destination node is connected. The HTMLMediaElement could
-  // stop the sink at this time if it is still playing.
-  void ConnectToDestinationReady();
 
  protected:
   // Assert the correct order of the children in shadow dom when DCHECK is on.
@@ -892,9 +887,6 @@ class CORE_EXPORT HTMLMediaElement
   // Whether the media content is encrypted.
   bool is_encrypted_media_ = false;
 
-  // Whether webaudio destination is connected.
-  bool is_audio_destination_connected_ = false;
-
   Member<AudioTrackList> audio_tracks_;
   Member<VideoTrackList> video_tracks_;
   Member<TextTrackList> text_tracks_;
@@ -951,19 +943,12 @@ class CORE_EXPORT HTMLMediaElement
     void SetClient(AudioSourceProviderClient*) override;
     void ProvideInput(AudioBus*, int frames_to_process) override;
 
-    void ConnectToDestinationReady() override;
-
     void Trace(Visitor*) const;
 
    private:
     base::Lock provide_input_lock;
     scoped_refptr<WebAudioSourceProviderImpl> web_audio_source_provider_
         GUARDED_BY(provide_input_lock);
-
-    // Resampling case, connect to the destination can be called before
-    // `audio_source_provider_` is ready. We have to call it during
-    // `audio_source_provider_` assignment.
-    bool connection_to_destination_ready_ = false;
 
     Member<AudioClientImpl> client_;
   };

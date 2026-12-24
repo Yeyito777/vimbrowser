@@ -16,14 +16,11 @@
 #include "base/apple/scoped_cftyperef.h"
 #include "base/apple/scoped_mach_port.h"
 #include "base/compiler_specific.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/mac/mac_util.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/strings/strcat.h"
-#include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -32,29 +29,11 @@
 #include "media/base/audio_bus.h"
 #include "media/base/audio_timestamp_helper.h"
 #include "media/base/data_buffer.h"
-#include "media/base/media_switches.h"
 #include "media/base/sample_format.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "media/audio/mac/core_audio_util_mac.h"
 
-namespace {
-extern "C" {
-// See:
-// https://trac.webkit.org/browser/webkit/trunk/Source/WebCore/PAL/pal/spi/cf/CoreAudioSPI.h?rev=228264
-OSStatus AudioDeviceDuck(AudioDeviceID inDevice,
-                         Float32 inDuckedLevel,
-                         const AudioTimeStamp* __nullable inStartTime,
-                         Float32 inRampDuration) __attribute__((weak_import));
-}
-
-void UndoDucking(AudioDeviceID output_device_id) {
-  if (AudioDeviceDuck != nullptr) {
-    // Ramp the volume back up over half a second.
-    AudioDeviceDuck(output_device_id, 1.0, nullptr, 0.5);
-  }
-}
-}  // namespace
 #endif
 
 namespace media {
@@ -109,16 +88,6 @@ static std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-static OSStatus OnGetPlayoutData(void* in_ref_con,
-                                 AudioUnitRenderActionFlags* flags,
-                                 const AudioTimeStamp* time_stamp,
-                                 UInt32 bus_number,
-                                 UInt32 num_frames,
-                                 AudioBufferList* io_data) {
-  *flags |= kAudioUnitRenderAction_OutputIsSilence;
-  return noErr;
-}
-
 // See "Technical Note TN2091 - Device input using the HAL Output Audio
 // Unit"
 // http://developer.apple.com/library/mac/#technotes/tn2091/_index.html
@@ -145,31 +114,6 @@ AUAudioInputStream::AUAudioInputStream(
   CHECK(log_callback_ != AudioManager::LogCallback());
   DVLOG(1) << __FUNCTION__ << " this " << this << " params "
            << input_params.AsHumanReadableString();
-
-#if BUILDFLAG(IS_MAC)
-  if (!(input_params.effects() & AudioParameters::ECHO_CANCELLER)) {
-    LogMessageEverywhere(__FUNCTION__, "No voice processing requested");
-  } else if (!IsEchoCancellationSupported(audio_device_id, input_params)) {
-    LogMessageEverywhere(
-        __FUNCTION__,
-        "Can't apply voice processing, echo cancellation not supported");
-  } else {
-    const bool got_default_device = AudioManagerMac::GetDefaultOutputDevice(
-        &output_device_id_for_aec_, log_callback_);
-    if (got_default_device) {
-      use_voice_processing_ = true;
-      LogMessageEverywhere(
-          __FUNCTION__,
-          base::StringPrintf(
-              "Voice processing: on, output_device_id_for_aec_: 0x%x",
-              output_device_id_for_aec_));
-    } else {
-      LogMessageEverywhere(
-          __FUNCTION__,
-          "Can't apply voice processing, default output device not found");
-    }
-  }
-#endif
 
   // Set up the desired (output) format specified by the client.
   format_.mSampleRate = input_params.sample_rate();
@@ -234,16 +178,13 @@ AudioInputStream::OpenOutcome AUAudioInputStream::Open() {
       manager_->HardwareSampleRateForDevice(input_device_id_);
   DCHECK_EQ(sample_rate, format_.mSampleRate);
 
-  log_callback_.Run(base::StrCat(
-      {"AU in: Open using ", use_voice_processing_ ? "VPAU" : "AUHAL"}));
+  log_callback_.Run("AU in: Open using AUHAL");
 
-  const bool success =
-      use_voice_processing_ ? OpenVoiceProcessingAU() : OpenAUHAL();
-
-  if (!success)
+  if (!OpenAUHAL()) {
     return OpenOutcome::kFailed;
+  }
 
-    // The hardware latency is fixed and will not change during the call.
+  // The hardware latency is fixed and will not change during the call.
 #if BUILDFLAG(IS_MAC)
   hardware_latency_ = CoreAudioUtilMac::GetHardwareLatency(
       audio_unit_, input_device_id_, kAudioDevicePropertyScopeInput,
@@ -450,151 +391,6 @@ bool AUAudioInputStream::OpenAUHAL() {
   return true;
 }
 
-bool AUAudioInputStream::OpenVoiceProcessingAU() {
-  // Start by obtaining an AudioOuputUnit using an AUHAL component description.
-
-  // Description for the Audio Unit we want to use (AUHAL in this case).
-  // The kAudioUnitSubType_HALOutput audio unit interfaces to any audio device.
-  // The user specifies which audio device to track. The audio unit can do
-  // input from the device as well as output to the device. Bus 0 is used for
-  // the output side, bus 1 is used to get audio input from the device.
-  AudioComponentDescription desc = {kAudioUnitType_Output,
-                                    kAudioUnitSubType_VoiceProcessingIO,
-                                    kAudioUnitManufacturer_Apple, 0, 0};
-
-  // Find a component that meets the description in |desc|.
-  AudioComponent comp = AudioComponentFindNext(nullptr, &desc);
-  DCHECK(comp);
-  if (!comp) {
-    HandleError(kAudioUnitErr_NoConnection);
-    return false;
-  }
-
-  // Get access to the service provided by the specified Audio Unit.
-  OSStatus result = AudioComponentInstanceNew(comp, &audio_unit_);
-  if (result) {
-    HandleError(result);
-    return false;
-  }
-
-  // Next, set the audio device to be the Audio Unit's input device.
-  result =
-      AudioUnitSetProperty(audio_unit_, kAudioOutputUnitProperty_CurrentDevice,
-                           kAudioUnitScope_Global, AUElement::INPUT,
-                           &input_device_id_, sizeof(input_device_id_));
-
-  if (result != noErr) {
-    HandleError(result);
-    return false;
-  }
-
-  // Followed by the audio device to be the Audio Unit's output device.
-  result = AudioUnitSetProperty(
-      audio_unit_, kAudioOutputUnitProperty_CurrentDevice,
-      kAudioUnitScope_Global, AUElement::OUTPUT, &output_device_id_for_aec_,
-      sizeof(output_device_id_for_aec_));
-
-  if (result != noErr) {
-    HandleError(result);
-    return false;
-  }
-
-  // Register the input procedure for the AUHAL. This procedure will be called
-  // when the AUHAL has received new data from the input device.
-  AURenderCallbackStruct callback;
-  callback.inputProc = &DataIsAvailable;
-  callback.inputProcRefCon = this;
-
-  result = AudioUnitSetProperty(
-      audio_unit_, kAudioOutputUnitProperty_SetInputCallback,
-      kAudioUnitScope_Global, AUElement::INPUT, &callback, sizeof(callback));
-  if (result != noErr) {
-    HandleError(result);
-    return false;
-  }
-
-  callback.inputProc = OnGetPlayoutData;
-  callback.inputProcRefCon = this;
-  result = AudioUnitSetProperty(
-      audio_unit_, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input,
-      AUElement::OUTPUT, &callback, sizeof(callback));
-  if (result != noErr) {
-    HandleError(result);
-    return false;
-  }
-
-  // Get the stream format for the selected input device and ensure that the
-  // sample rate of the selected input device matches the desired (given at
-  // construction) sample rate. We should not rely on sample rate conversion
-  // in the AUHAL, only *simple* conversions, e.g., 32-bit float to 16-bit
-  // signed integer format.
-  AudioStreamBasicDescription input_device_format = {0};
-  result =
-      manager_->GetInputDeviceStreamFormat(audio_unit_, &input_device_format);
-  if (result != noErr) {
-    HandleError(result);
-    return false;
-  }
-
-  DVLOG(1) << "Input device stream format: " << input_device_format;
-  if (input_device_format.mSampleRate != format_.mSampleRate) {
-    LOG(ERROR)
-        << "Input device's sample rate does not match the client's sample rate";
-    result = kAudioUnitErr_FormatNotSupported;
-    HandleError(result);
-    return false;
-  }
-
-  // Modify the IO buffer size if not already set correctly for the selected
-  // device. The status of other active audio input and output streams is
-  // involved in the final setting.
-  if (!manager_->MaybeChangeBufferSize(input_device_id_, audio_unit_, 1,
-                                       input_params_.frames_per_buffer())) {
-    result = kAudioUnitErr_FormatNotSupported;
-    HandleError(result);
-    return false;
-  }
-
-  // If the requested number of frames is out of range, the closest valid buffer
-  // size will be set instead. Check the current setting and log a warning for a
-  // non perfect match. Any such mismatch will be compensated for in
-  // OnDataIsAvailable().
-#if BUILDFLAG(IS_MAC)
-  UInt32 buffer_frame_size = 0;
-  UInt32 property_size = sizeof(buffer_frame_size);
-  result = AudioUnitGetProperty(
-      audio_unit_, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global,
-      AUElement::OUTPUT, &buffer_frame_size, &property_size);
-  LOG_IF(WARNING, buffer_frame_size !=
-                      static_cast<UInt32>(input_params_.frames_per_buffer()))
-      << "AUHAL is using best match of IO buffer size: " << buffer_frame_size;
-
-  // Set up the the desired input and output format.
-  // For obtaining input from a device, the device format is always expressed
-  // on the output scope of the AUHAL's Element 1.
-  result = ConfigureFormatForVoiceProcessing();
-  if (result != noErr) {
-    base::UmaHistogramEnumeration(kChosenSampleFormatHistogram,
-                                  kUnknownSampleFormat);
-    HandleError(result);
-    return false;
-  }
-  base::UmaHistogramEnumeration(kChosenSampleFormatHistogram, sample_format_);
-
-  // Finally, initialize the audio unit and ensure that it is ready to render.
-  // Allocates memory according to the maximum number of audio frames
-  // it can produce in response to a single render call.
-  result = AudioUnitInitialize(audio_unit_);
-  if (result != noErr) {
-    HandleError(result);
-    return false;
-  }
-
-  UndoDucking(output_device_id_for_aec_);
-#endif
-  return true;
-}
-
 OSStatus AUAudioInputStream::SetInputStreamFormat(
     const AudioStreamBasicDescription& format,
     SampleFormat uma_format) {
@@ -620,38 +416,6 @@ AudioStreamBasicDescription AUAudioInputStream::GetFallbackFormat(
   return s16;
 }
 
-OSStatus AUAudioInputStream::ConfigureFormatForVoiceProcessing() {
-  // The built-in device claims to be stereo. VPAU claims 5 channels (for me)
-  // but refuses to work in stereo. Just accept stereo for now, use mono
-  // internally and upmix.
-  AudioStreamBasicDescription mono_format = format_;
-  if (format_.mChannelsPerFrame == 2) {
-    mono_format.mChannelsPerFrame = 1;
-    mono_format.mBytesPerPacket = mono_format.mBitsPerChannel / 8;
-    mono_format.mBytesPerFrame = mono_format.mBytesPerPacket;
-  }
-
-  OSStatus result = SetInputStreamFormat(mono_format, kSampleFormatF32);
-
-  if (result == noErr) {
-    return AudioUnitSetProperty(audio_unit_, kAudioUnitProperty_StreamFormat,
-                                kAudioUnitScope_Input, AUElement::OUTPUT,
-                                &mono_format, sizeof(mono_format));
-  }
-
-  LOG(WARNING) << "F32 format rejected for VPAU. Falling back to S16.";
-
-  mono_format = GetFallbackFormat(mono_format);
-  format_ = GetFallbackFormat(format_);
-  result = SetInputStreamFormat(mono_format, kSampleFormatS16);
-  if (result == noErr) {
-    result = AudioUnitSetProperty(audio_unit_, kAudioUnitProperty_StreamFormat,
-                                  kAudioUnitScope_Input, AUElement::OUTPUT,
-                                  &mono_format, sizeof(mono_format));
-  }
-  return result;
-}
-
 OSStatus AUAudioInputStream::ConfigureFormat() {
   OSStatus result = SetInputStreamFormat(format_, kSampleFormatF32);
 
@@ -663,43 +427,6 @@ OSStatus AUAudioInputStream::ConfigureFormat() {
 
   format_ = GetFallbackFormat(format_);
   return SetInputStreamFormat(format_, kSampleFormatS16);
-}
-
-void AUAudioInputStream::SetSystemAGC(bool enable) {
-  DVLOG(1) << __FUNCTION__ << " this " << this << " enable=" << enable;
-  UInt32 current_agc_setting;
-  UInt32 property_size = sizeof(current_agc_setting);
-  OSStatus result = AudioUnitGetProperty(
-      audio_unit_, kAUVoiceIOProperty_VoiceProcessingEnableAGC,
-      kAudioUnitScope_Global, AUElement::INPUT, &current_agc_setting,
-      &property_size);
-  if (result != noErr) {
-    HandleError(result);
-    LogMessageEverywhere(__FUNCTION__, "Error reading System AGC property");
-    return;
-  }
-
-  LogMessageEverywhere(__FUNCTION__,
-                       base::StringPrintf("Default System AGC property: %s",
-                                          current_agc_setting ? "On" : "Off"));
-
-  if (current_agc_setting != enable) {
-    UInt32 new_agc_setting = enable;
-    result = AudioUnitSetProperty(audio_unit_,
-                                  kAUVoiceIOProperty_VoiceProcessingEnableAGC,
-                                  kAudioUnitScope_Global, AUElement::INPUT,
-                                  &new_agc_setting, sizeof(new_agc_setting));
-
-    if (result != noErr) {
-      HandleError(result);
-      LogMessageEverywhere(__FUNCTION__, "Error setting System AGC property");
-      return;
-    }
-
-    LogMessageEverywhere(
-        __FUNCTION__, base::StringPrintf("Changed System AGC property to: %s",
-                                         new_agc_setting ? "On" : "Off"));
-  }
 }
 
 void AUAudioInputStream::Start(AudioInputCallback* callback) {
@@ -730,9 +457,7 @@ void AUAudioInputStream::Start(AudioInputCallback* callback) {
   sink_ = callback;
   last_success_time_ = base::TimeTicks::Now();
 
-  // Don't disable built-in noise suppression when using VPAU.
-  if (!use_voice_processing_ &&
-      !(input_params_.effects() & AudioParameters::NOISE_SUPPRESSION) &&
+  if (!(input_params_.effects() & AudioParameters::NOISE_SUPPRESSION) &&
       manager_->DeviceSupportsAmbientNoiseReduction(input_device_id_)) {
     noise_reduction_suppressed_ =
         manager_->SuppressNoiseReduction(input_device_id_);
@@ -746,12 +471,6 @@ void AUAudioInputStream::Start(AudioInputCallback* callback) {
     return;
   }
   DCHECK(IsRunning()) << "Audio unit started OK but is not yet running";
-
-  // System AGC control only works with VoiceProcessingIO
-  if (use_voice_processing_) {
-    SetSystemAGC(input_params_.effects() &
-                 AudioParameters::AUTOMATIC_GAIN_CONTROL);
-  }
 
   // For UMA stat purposes, start a one-shot timer which detects when input
   // callbacks starts indicating if input audio recording starts as intended.
@@ -847,142 +566,7 @@ bool AUAudioInputStream::IsMuted() {
 
 void AUAudioInputStream::SetOutputDeviceForAec(
     const std::string& output_device_id) {
-#if BUILDFLAG(IS_MAC)
-  if (!use_voice_processing_) {
-    DVLOG(1) << __FUNCTION__ << " this " << this
-             << ": voice processing disabled";
-    return;
-  }
-
-  AudioDeviceID audio_device_id =
-      AudioManagerMac::GetAudioDeviceIdByUId(false, output_device_id);
-  if (audio_device_id == output_device_id_for_aec_) {
-    DVLOG(1) << __FUNCTION__ << " this " << this
-             << ": same device : " << output_device_id << " (0x" << std::hex
-             << output_device_id_for_aec_ << ")";
-    return;
-  }
-
-  if (audio_device_id == kAudioObjectUnknown) {
-    LogMessageEverywhere(
-        __FUNCTION__,
-        base::StringPrintf("Unable to resolve output device id for AEC: %s",
-                           output_device_id));
-    return;
-  }
-
-  if (CoreAudioUtilMac(log_callback_).GetDeviceTransportType(audio_device_id) !=
-      kAudioDeviceTransportTypeAggregate) {
-    output_device_id_for_aec_ = audio_device_id;
-  } else {
-    // If the selected device is an aggregate device, try to use the first
-    // output device of the aggregate device instead.
-    const AudioDeviceID audio_subdevice_id =
-        AudioManagerMac::FindFirstOutputSubdevice(audio_device_id);
-
-    if (audio_subdevice_id == kAudioObjectUnknown) {
-      LogMessageEverywhere(
-          __FUNCTION__, base::StringPrintf("AU in: Unable to find an output "
-                                           "subdevice in aggregate device '%s'",
-                                           output_device_id));
-      return;
-    }
-    if (audio_subdevice_id == output_device_id_for_aec_) {
-      DVLOG(1) << __FUNCTION__ << " this " << this
-               << ": same subdevice in aggregare:" << output_device_id << " (0x"
-               << std::hex << output_device_id_for_aec_ << ")";
-      return;
-    }
-    output_device_id_for_aec_ = audio_subdevice_id;
-  }
-
-  LogMessageEverywhere(
-      __FUNCTION__,
-      base::StringPrintf("AU in: Output device for AEC changed to '%s' (0x%x)",
-                         output_device_id.c_str(), output_device_id_for_aec_));
-
-  // Only restart the stream if it has previously been started.
-  if (audio_unit_) {
-    ReinitializeVoiceProcessingAudioUnit();
-  }
-#endif
-}
-
-// static
-bool AUAudioInputStream::IsEchoCancellationSupported(
-    AudioDeviceID audio_device_id,
-    const AudioParameters& params) {
-#if BUILDFLAG(IS_MAC)
-  if (!media::IsSystemEchoCancellationEnforced()) {
-    return false;
-  }
-
-  // VoiceProcessingIO cannot be used on aggregate devices, since it creates
-  // an aggregate device itself.  It also only runs in mono, but we allow
-  // upmixing to stereo since we can't claim a device works either in stereo
-  // without echo cancellation or mono with echo cancellation.
-
-  if (!(params.channel_layout() == CHANNEL_LAYOUT_MONO ||
-        params.channel_layout() == CHANNEL_LAYOUT_STEREO)) {
-    VLOG(1) << "Can't appply echo cancellation to channel layout "
-            << params.channel_layout();
-    return false;
-  }
-
-  std::optional<uint32_t> device_transport_type =
-      CoreAudioUtilMac().GetDeviceTransportType(audio_device_id);
-  if (!device_transport_type) {
-    VLOG(1) << "Failed to get device transport type for device 0x" << std::hex
-            << audio_device_id;
-    return false;
-  }
-
-  if (*device_transport_type == kAudioDeviceTransportTypeAggregate) {
-    VLOG(1) << "Can't appply echo cancellation to an aggregare device 0x"
-            << std::hex << audio_device_id;
-    return false;
-  }
-
-  return true;
-#else
-  return false;
-#endif
-}
-
-void AUAudioInputStream::ReinitializeVoiceProcessingAudioUnit() {
-  DCHECK(use_voice_processing_);
-  DCHECK(audio_unit_);
-
-  const bool was_running = IsRunning();
-  OSStatus result = noErr;
-
-  if (was_running) {
-    result = AudioOutputUnitStop(audio_unit_);
-    DCHECK_EQ(result, noErr);
-  }
-
-  CloseAudioUnit();
-
-  // Reset things to a state similar to before the audio unit was opened.
-  // Most of these will be no-ops if the audio unit was opened but not started.
-  SetInputCallbackIsActive(false);
-  ReportAndResetStats();
-  got_input_callback_ = false;
-
-  OpenVoiceProcessingAU();
-
-  if (was_running) {
-    result = AudioOutputUnitStart(audio_unit_);
-    if (result != noErr) {
-      OSSTATUS_DLOG(ERROR, result) << "Failed to start acquiring data";
-      Stop();
-      return;
-    }
-  }
-
-  log_callback_.Run(base::StringPrintf(
-      "AU in: Successfully reinitialized AEC for output device id=0x%x.",
-      output_device_id_for_aec_));
+  // Echo cancellation happens in WebRTC, not in the audio unit.
 }
 
 // static
@@ -1050,29 +634,10 @@ OSStatus AUAudioInputStream::OnDataIsAvailable(
   // Since it happens on the input bus, the |&audio_buffer_list_| parameter is
   // a reference to the preallocated audio buffer list that the audio unit
   // renders into.
-  OSStatus result;
-  if (use_voice_processing_ && format_.mChannelsPerFrame != 1) {
-    // Use the first part of the output buffer for mono data...
-    AudioBufferList mono_buffer_list;
-    mono_buffer_list.mNumberBuffers = 1;
-    AudioBuffer* mono_buffer = mono_buffer_list.mBuffers;
-    mono_buffer->mNumberChannels = 1;
-    mono_buffer->mDataByteSize =
-        audio_buffer->mDataByteSize / audio_buffer->mNumberChannels;
-    mono_buffer->mData = audio_buffer->mData;
-
-    TRACE_EVENT_BEGIN0("audio", "AudioUnitRender");
-    result = AudioUnitRender(audio_unit_, flags, time_stamp, bus_number,
-                             number_of_frames, &mono_buffer_list);
-    TRACE_EVENT_END0("audio", "AudioUnitRender");
-    // ... then upmix it by copying it out to two channels.
-    UpmixMonoToStereoInPlace(audio_buffer, format_.mBitsPerChannel / 8);
-  } else {
-    TRACE_EVENT_BEGIN0("audio", "AudioUnitRender");
-    result = AudioUnitRender(audio_unit_, flags, time_stamp, bus_number,
-                             number_of_frames, &audio_buffer_list_);
-    TRACE_EVENT_END0("audio", "AudioUnitRender");
-  }
+  TRACE_EVENT_BEGIN0("audio", "AudioUnitRender");
+  OSStatus result = AudioUnitRender(audio_unit_, flags, time_stamp, bus_number,
+                           number_of_frames, &audio_buffer_list_);
+  TRACE_EVENT_END0("audio", "AudioUnitRender");
 
   if (result == noErr) {
     // Update time of successful call to AudioUnitRender().
@@ -1284,50 +849,6 @@ void AUAudioInputStream::ReportAndResetStats() {
                                   number_of_frames_provided_);
   }
   number_of_frames_provided_ = 0;
-}
-
-// TODO(ossu): Ideally, we'd just use the mono stream directly. However, since
-// mono or stereo (may) depend on if we want to run the echo canceller, and
-// since we can't provide two sets of AudioParameters for a device, this is the
-// best we can do right now.
-//
-// The algorithm works by copying a sample at offset N to 2*N and 2*N + 1, e.g.:
-//  ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ----
-// | a1 | a2 | a3 | b1 | b2 | b3 | c1 | c2 | c3 | -- | -- | -- | -- | -- | ...
-//  ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ----
-//  into
-//  ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ----
-// | a1 | a2 | a3 | a1 | a2 | a3 | b1 | b2 | b3 | b1 | b2 | b3 | c1 | c2 | ...
-//  ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ----
-//
-// To support various different sample sizes, this is done byte-by-byte. Only
-// the first half of the buffer will be used as input. It is expected to contain
-// mono audio. The second half is output only. Since the data is expanding, the
-// algorithm starts copying from the last sample. Otherwise it would overwrite
-// data not already copied.
-void AUAudioInputStream::UpmixMonoToStereoInPlace(AudioBuffer* audio_buffer,
-                                                  int bytes_per_sample) {
-  constexpr int channels = 2;
-  DCHECK_EQ(audio_buffer->mNumberChannels, static_cast<UInt32>(channels));
-  const int total_bytes = audio_buffer->mDataByteSize;
-  const int frames = total_bytes / bytes_per_sample / channels;
-  char* byte_ptr = reinterpret_cast<char*>(audio_buffer->mData);
-  for (int i = frames - 1; i >= 0; --i) {
-    int in_offset = (bytes_per_sample * i);
-    int out_offset = (channels * bytes_per_sample * i);
-    for (int b = 0; b < bytes_per_sample; ++b) {
-      const char byte = UNSAFE_TODO(byte_ptr[in_offset + b]);
-      UNSAFE_TODO(byte_ptr[out_offset + b]) = byte;
-      UNSAFE_TODO(byte_ptr[out_offset + bytes_per_sample + b]) = byte;
-    }
-  }
-}
-
-void AUAudioInputStream::LogMessageEverywhere(const char* function_name,
-                                              const std::string& message) {
-  log_callback_.Run("AU in" + base::StringPrintf(" [this=%p] ", this) +
-                    message);
-  VLOG(1) << function_name << " [this=" << this << "] " << message;
 }
 
 }  // namespace media

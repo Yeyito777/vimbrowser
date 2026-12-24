@@ -21,9 +21,6 @@ MEDIA_EXPORT bool IsClearKey(const std::string& key_system);
 MEDIA_EXPORT bool IsSubKeySystemOf(const std::string& key_system,
                                    const std::string& base);
 
-// Returns true if |key_system| is External Clear Key, false otherwise.
-MEDIA_EXPORT bool IsExternalClearKey(const std::string& key_system);
-
 }  // namespace media
 
 #endif  // MEDIA_BASE_KEY_SYSTEM_NAMES_H_

@@ -17,30 +17,18 @@
 #include "base/apple/bridging.h"
 #include "base/apple/foundation_util.h"
 #include "base/apple/scoped_cftyperef.h"
-#include "base/barrier_closure.h"
 #include "base/containers/adapters.h"
 #include "base/containers/flat_map.h"
-#include "base/feature_list.h"
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/timer/timer.h"
-#include "chrome/browser/media/webrtc/delegated_source_list_capturer.h"
-#include "chrome/browser/media/webrtc/desktop_capturer_wrapper.h"
 #include "chrome/browser/media/webrtc/desktop_media_list_base.h"
-#include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
-#include "content/public/browser/browser_thread.h"
-#include "content/public/browser/desktop_capture.h"
-#include "content/public/browser/global_routing_id.h"
-#include "content/public/browser/render_frame_host.h"
-#include "content/public/browser/web_contents.h"
-#include "media/base/media_switches.h"
 #include "media/capture/video_capture_types.h"
 #include "third_party/webrtc/modules/desktop_capture/mac/desktop_frame_utils.h"
 
@@ -50,17 +38,6 @@ using SampleCallback =
 
 namespace {
 
-// These features enable the use of ScreenCaptureKit to produce thumbnails in
-// the getDisplayMedia picker. The `kScreenCaptureKitStreamPicker*` features are
-// used to produce thumbnails of specific windows, while the
-// `kScreenCaptureKitPickerScreen` feature is used to produce thumbnails of the
-// entire screen. This is distinct from `kUseSCContentSharingPicker`, which uses
-// the native macOS picker.
-BASE_FEATURE(kScreenCaptureKitStreamPickerSonoma,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kScreenCaptureKitPickerScreen, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Default max frame rate that is used when capturing thumbnails. This is per
 // source so the combined frame rate can be higher if there are multiple
 // sources.
@@ -69,88 +46,6 @@ constexpr int kThumbnailCapturerMacMaxFrameRate = 1;
 // Refresh interval that is used to query for the list of shareable content.
 constexpr base::TimeDelta kThumbnailCapturerMacRefreshTimerInterval =
     base::Milliseconds(250);
-
-content::DesktopMediaID::Type ConvertToDesktopMediaIDType(
-    DesktopMediaList::Type type) {
-  switch (type) {
-    case DesktopMediaList::Type::kScreen:
-      return content::DesktopMediaID::Type::TYPE_SCREEN;
-    case DesktopMediaList::Type::kWindow:
-      return content::DesktopMediaID::Type::TYPE_WINDOW;
-    case DesktopMediaList::Type::kWebContents:
-    case DesktopMediaList::Type::kCurrentTab:
-      return content::DesktopMediaID::Type::TYPE_WEB_CONTENTS;
-    case DesktopMediaList::Type::kNone:
-      break;
-  }
-  NOTREACHED();
-}
-
-// The minimum window size that is still considered to be a shareable window.
-// Windows with smaller height or width are filtered out.
-constexpr int kThumbnailCapturerMacMinWindowSize = 40;
-
-// The maximum number of sources that can be captured in each capture cycle
-// if the capture mode is set to kSCScreenshotManager.  This is also the
-// maximum number of capture calls that can be in-flight simultaneously.
-// By having a limit and cycling through what windows are captured we get a
-// graceful degradation.
-constexpr size_t kThumbnailCapturerMacMaxSourcesPerCycle = 25;
-
-std::map<content::DesktopMediaID::Id,
-         std::optional<content::DesktopMediaID::Id>>
-GetPipIdToExcludeFromScreenCaptureOnUIThread(
-    std::vector<content::DesktopMediaID::Id> screen_ids,
-    content::GlobalRenderFrameHostId render_frame_host_id,
-    PipWebContentsGetter pip_web_contents_getter,
-    PipWindowToExcludeForScreenCaptureGetter
-        pip_window_to_exclude_for_screen_capture_getter) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  content::WebContents* web_contents = pip_web_contents_getter.Run();
-  if (!web_contents) {
-    return {};
-  }
-
-  // The PiP window is eligible for exclusion only if the current tab owns the
-  // PiP window.
-  content::GlobalRenderFrameHostId pip_owner_render_frame_host_id =
-      web_contents->GetPrimaryMainFrame()->GetGlobalId();
-  if (pip_owner_render_frame_host_id != render_frame_host_id) {
-    return {};
-  }
-
-  std::map<content::DesktopMediaID::Id,
-           std::optional<content::DesktopMediaID::Id>>
-      screen_exclude_pip_ids;
-  for (const auto& screen_id : screen_ids) {
-    std::optional<content::DesktopMediaID::Id> excluded_id =
-        pip_window_to_exclude_for_screen_capture_getter.Run(screen_id);
-    screen_exclude_pip_ids[screen_id] = excluded_id;
-  }
-  return screen_exclude_pip_ids;
-}
-
-// Given SCShareableContent and an optional `DesktopMediaID::Id`, returns an
-// array containing the SCWindow object corresponding to the provided ID.
-// Returns an empty array if the ID is not provided or no matching window is
-// found.
-API_AVAILABLE(macos(12.3))
-NSArray<SCWindow*>* ConvertWindowIDToSCWindows(
-    SCShareableContent* content,
-    std::optional<content::DesktopMediaID::Id> excluded_window_id) {
-  if (!excluded_window_id) {
-    return @[];
-  }
-
-  for (SCWindow* window_to_check in content.windows) {
-    if (window_to_check.windowID ==
-        static_cast<CGWindowID>(*excluded_window_id)) {
-      return @[ window_to_check ];
-    }
-  }
-  return @[];
-}
 
 bool API_AVAILABLE(macos(12.3))
     IsWindowFullscreen(SCWindow* window, NSArray<SCDisplay*>* displays) {
@@ -414,28 +309,10 @@ void ScreenshotManagerCapturer::SCScreenshotCaptureSource(
                             completionHandler:handler];
 }
 
-// Context object to hold the results of the asynchronous operations (PiP IDs
-// and shareable content) so they can be processed together when both complete.
-struct API_AVAILABLE(macos(12.3)) UpdateContext
-    : public base::RefCountedThreadSafe<UpdateContext> {
-  std::map<content::DesktopMediaID::Id,
-           std::optional<content::DesktopMediaID::Id>>
-      pip_ids;
-  SCShareableContent* __strong content;
-
- private:
-  friend class base::RefCountedThreadSafe<UpdateContext>;
-  ~UpdateContext() = default;
-};
-
 class API_AVAILABLE(macos(13.2)) ThumbnailCapturerMac
     : public ThumbnailCapturer {
  public:
-  ThumbnailCapturerMac(DesktopMediaList::Type type,
-                       content::GlobalRenderFrameHostId render_frame_host_id,
-                       PipWebContentsGetter pip_web_contents_getter,
-                       PipWindowToExcludeForScreenCaptureGetter
-                           pip_window_to_exclude_for_screen_capture_getter);
+  explicit ThumbnailCapturerMac(DesktopMediaList::Type type);
   ~ThumbnailCapturerMac() override;
 
   void Start(Consumer* callback) override;
@@ -453,16 +330,10 @@ class API_AVAILABLE(macos(13.2)) ThumbnailCapturerMac
 
   void SelectSources(const std::vector<SourceId>& ids,
                      gfx::Size thumbnail_size) override;
-  void SetSortWindowListForTesting(bool sort) { sort_window_list_ = sort; }
 
  private:
   void UpdateWindowsList();
-  void OnUpdateComplete(scoped_refptr<UpdateContext> context);
-
-  void GetPipIds(scoped_refptr<UpdateContext> context,
-                 base::RepeatingClosure barrier);
-  void GetShareableContent(scoped_refptr<UpdateContext> context,
-                           base::RepeatingClosure barrier);
+  void OnShareableContent(SCShareableContent* content);
 
   void GetDisplaySourceList(SourceList* sources) const;
   void GetWindowSourceList(SourceList* sources) const;
@@ -490,7 +361,6 @@ class API_AVAILABLE(macos(13.2)) ThumbnailCapturerMac
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
   DesktopMediaList::Type type_;
-  const content::GlobalRenderFrameHostId render_frame_host_id_;
   int max_frame_rate_;
   raw_ptr<Consumer> consumer_;
   int shareable_content_callbacks_ = 0;
@@ -503,40 +373,19 @@ class API_AVAILABLE(macos(13.2)) ThumbnailCapturerMac
   NSArray<SCWindow*>* __strong shareable_windows_;
   NSArray<SCDisplay*>* __strong shareable_displays_;
 
-  // A cache of the PiP window IDs that should be excluded from the capture of
-  // the specified `desktop_id`.
-  NSDictionary<NSNumber*, NSArray<SCWindow*>*>* __strong
-      excluded_windows_by_screen_ = @{};
-
   base::RepeatingTimer refresh_timer_;
 
-  // Used for testing to disable the sorting of windows using CGWindowList.
-  bool sort_window_list_ = true;
   bool update_in_progress_ = false;
 
   std::unique_ptr<ScreenshotManagerCapturer> screenshot_manager_capturer_;
 
-  // Used for dependency injection.
-  PipWebContentsGetter pip_web_contents_getter_;
-  PipWindowToExcludeForScreenCaptureGetter
-      pip_window_to_exclude_for_screen_capture_getter_;
-
   base::WeakPtrFactory<ThumbnailCapturerMac> weak_factory_{this};
 };
 
-ThumbnailCapturerMac::ThumbnailCapturerMac(
-    DesktopMediaList::Type type,
-    content::GlobalRenderFrameHostId render_frame_host_id,
-    PipWebContentsGetter pip_web_contents_getter,
-    PipWindowToExcludeForScreenCaptureGetter
-        pip_window_to_exclude_for_screen_capture_getter)
+ThumbnailCapturerMac::ThumbnailCapturerMac(DesktopMediaList::Type type)
     : type_(type),
-      render_frame_host_id_(render_frame_host_id),
       max_frame_rate_(kThumbnailCapturerMacMaxFrameRate),
-      shareable_windows_([[NSArray<SCWindow*> alloc] init]),
-      pip_web_contents_getter_(std::move(pip_web_contents_getter)),
-      pip_window_to_exclude_for_screen_capture_getter_(
-          std::move(pip_window_to_exclude_for_screen_capture_getter)) {
+      shareable_windows_([[NSArray<SCWindow*> alloc] init]) {
   CHECK(type_ == DesktopMediaList::Type::kWindow ||
         type_ == DesktopMediaList::Type::kScreen);
 }
@@ -650,62 +499,14 @@ void ThumbnailCapturerMac::UpdateWindowsList() {
   }
   update_in_progress_ = true;
 
-  const bool is_screen_capture = type_ == DesktopMediaList::Type::kScreen;
-  auto context = base::MakeRefCounted<UpdateContext>();
-  // The barrier closure will be called once for PiP IDs (if kScreen) and once
-  // for shareable content.
-  auto barrier = base::BarrierClosure(
-      is_screen_capture ? 2 : 1,
-      base::BindPostTask(task_runner_,
-                         base::BindOnce(&ThumbnailCapturerMac::OnUpdateComplete,
-                                        weak_factory_.GetWeakPtr(), context)));
-
-  if (is_screen_capture) {
-    GetPipIds(context, barrier);
-  }
-
-  GetShareableContent(context, barrier);
-}
-
-void ThumbnailCapturerMac::GetPipIds(scoped_refptr<UpdateContext> context,
-                                     base::RepeatingClosure barrier) {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-
-  std::vector<content::DesktopMediaID::Id> screen_ids;
-  for (SCDisplay* display in shareable_displays_) {
-    screen_ids.push_back(display.displayID);
-  }
-
-  content::GetUIThreadTaskRunner({})->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&GetPipIdToExcludeFromScreenCaptureOnUIThread, screen_ids,
-                     render_frame_host_id_, pip_web_contents_getter_,
-                     pip_window_to_exclude_for_screen_capture_getter_),
-      base::BindOnce(
-          [](scoped_refptr<UpdateContext> context,
-             base::RepeatingClosure barrier,
-             std::map<content::DesktopMediaID::Id,
-                      std::optional<content::DesktopMediaID::Id>> pip_ids) {
-            context->pip_ids = std::move(pip_ids);
-            barrier.Run();
-          },
-          context, barrier));
-}
-
-void ThumbnailCapturerMac::GetShareableContent(
-    scoped_refptr<UpdateContext> context,
-    base::RepeatingClosure barrier) {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-
   auto handler = base::CallbackToBlock(base::BindOnce(
-      [](scoped_refptr<UpdateContext> context, base::RepeatingClosure barrier,
-         SCShareableContent* content, NSError* error) {
-        if (content && !error) {
-          context->content = content;
-        }
-        barrier.Run();
-      },
-      context, barrier));
+      [](base::OnceCallback<void(SCShareableContent*)> callback,
+         SCShareableContent* content,
+         NSError* error) { std::move(callback).Run(error ? nil : content); },
+      base::BindPostTask(
+          task_runner_,
+          base::BindOnce(&ThumbnailCapturerMac::OnShareableContent,
+                         weak_factory_.GetWeakPtr()))));
 
   // Exclude desktop windows (e.g., background image and deskktop icons) and
   // windows that are not on screen (e.g., minimized and behind fullscreen
@@ -715,14 +516,9 @@ void ThumbnailCapturerMac::GetShareableContent(
                                                completionHandler:handler];
 }
 
-void ThumbnailCapturerMac::OnUpdateComplete(
-    scoped_refptr<UpdateContext> context) {
+void ThumbnailCapturerMac::OnShareableContent(SCShareableContent* content) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   update_in_progress_ = false;
-  std::map<content::DesktopMediaID::Id,
-           std::optional<content::DesktopMediaID::Id>>
-      excluded_pip_ids_by_screen = std::move(context->pip_ids);
-  SCShareableContent* content = context->content;
 
   ++shareable_content_callbacks_;
   if (!content) {
@@ -733,15 +529,6 @@ void ThumbnailCapturerMac::OnUpdateComplete(
 
   shareable_displays_ = [content displays];
   UpdateShareableWindows([content windows]);
-
-  auto* excluded_windows_by_screen =
-      [[NSMutableDictionary<NSNumber*, NSArray<SCWindow*>*> alloc] init];
-  for (auto const& [screen_id, pip_id] : excluded_pip_ids_by_screen) {
-    [excluded_windows_by_screen
-        setObject:ConvertWindowIDToSCWindows(content, pip_id)
-           forKey:@(screen_id)];
-  }
-  excluded_windows_by_screen_ = excluded_windows_by_screen;
 
   // TODO(crbug.com/40278456): Only call update if the list is changed:
   // windows opened/closed, order of the list, and title.
@@ -765,11 +552,7 @@ SCContentFilter* ThumbnailCapturerMac::GetDisplayContentFilter(
     return nil;
   }
   frame = [display frame];
-  NSArray<SCWindow*>* excluded_windows =
-      [excluded_windows_by_screen_ objectForKey:@(source_id)];
-  return [[SCContentFilter alloc]
-       initWithDisplay:display
-      excludingWindows:excluded_windows ? excluded_windows : @[]];
+  return [[SCContentFilter alloc] initWithDisplay:display excludingWindows:@[]];
 }
 
 SCContentFilter* ThumbnailCapturerMac::GetWindowContentFilter(
@@ -785,10 +568,6 @@ SCContentFilter* ThumbnailCapturerMac::GetWindowContentFilter(
 
 NSArray<SCWindow*>* ThumbnailCapturerMac::SortOrderByCGWindowList(
     NSArray<SCWindow*>* current_windows) const {
-  if (!sort_window_list_) {
-    return current_windows;
-  }
-
   // Only get on screen, non-desktop windows.
   // According to
   // https://developer.apple.com/documentation/coregraphics/cgwindowlistoption/1454105-optiononscreenonly
@@ -866,15 +645,6 @@ void ThumbnailCapturerMac::OnCapturedFrame(
                                       source_id);
 }
 
-bool ShouldUseSCContentSharingPicker() {
-  if (@available(macOS 15.0, *)) {
-    if (base::FeatureList::IsEnabled(media::kUseSCContentSharingPicker)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 }  // namespace
 
 bool ShouldUseThumbnailCapturerMac(DesktopMediaList::Type type) {
@@ -883,12 +653,8 @@ bool ShouldUseThumbnailCapturerMac(DesktopMediaList::Type type) {
   if (@available(macOS 14.4, *)) {
     switch (type) {
       case DesktopMediaList::Type::kWindow:
-        return ShouldUseSCContentSharingPicker() ||
-               base::FeatureList::IsEnabled(
-                   kScreenCaptureKitStreamPickerSonoma);
       case DesktopMediaList::Type::kScreen:
-        return ShouldUseSCContentSharingPicker() ||
-               base::FeatureList::IsEnabled(kScreenCaptureKitPickerScreen);
+        return true;
       case DesktopMediaList::Type::kNone:
       case DesktopMediaList::Type::kCurrentTab:
       case DesktopMediaList::Type::kWebContents:
@@ -901,60 +667,10 @@ bool ShouldUseThumbnailCapturerMac(DesktopMediaList::Type type) {
 // Creates a ThumbnailCapturerMac object. Must only be called if
 // ShouldUseThumbnailCapturerMac() returns true.
 std::unique_ptr<ThumbnailCapturer> CreateThumbnailCapturerMac(
-    DesktopMediaList::Type type,
-    content::WebContents* web_contents) {
+    DesktopMediaList::Type type) {
   CHECK(ShouldUseThumbnailCapturerMac(type));
-  if (ShouldUseSCContentSharingPicker()) {
-    return std::make_unique<DesktopCapturerWrapper>(
-        std::make_unique<DelegatedSourceListCapturer>(
-            ConvertToDesktopMediaIDType(type)));
-  }
-
-  content::GlobalRenderFrameHostId render_frame_host_id;
-  if (web_contents) {
-    render_frame_host_id = web_contents->GetPrimaryMainFrame()->GetGlobalId();
-  }
-
   if (@available(macOS 14.4, *)) {
-    auto pip_web_contents_getter = base::BindRepeating([]() {
-      return PictureInPictureWindowManager::GetInstance()->GetWebContents();
-    });
-    auto pip_window_to_exclude_getter =
-        base::BindRepeating([](content::DesktopMediaID::Id screen_id) {
-          return content::desktop_capture::
-              GetPipWindowToExcludeFromScreenCapture(screen_id);
-        });
-
-    return std::make_unique<ThumbnailCapturerMac>(
-        type, render_frame_host_id, std::move(pip_web_contents_getter),
-        std::move(pip_window_to_exclude_getter));
-  }
-  NOTREACHED();
-}
-
-std::unique_ptr<ThumbnailCapturer> CreateThumbnailCapturerMacForTesting(
-    DesktopMediaList::Type type,
-    content::GlobalRenderFrameHostId render_frame_host_id,
-    PipWebContentsGetter pip_web_contents_getter,
-    PipWindowToExcludeForScreenCaptureGetter
-        pip_window_to_exclude_for_screen_capture_getter) {
-  if (@available(macOS 14.4, *)) {
-    if (!pip_web_contents_getter) {
-      pip_web_contents_getter = base::BindRepeating(
-          []() -> content::WebContents* { return nullptr; });
-    }
-    if (!pip_window_to_exclude_for_screen_capture_getter) {
-      pip_window_to_exclude_for_screen_capture_getter = base::BindRepeating(
-          [](content::DesktopMediaID::Id)
-              -> std::optional<content::DesktopMediaID::Id> {
-            return std::nullopt;
-          });
-    }
-    auto capturer = std::make_unique<ThumbnailCapturerMac>(
-        type, render_frame_host_id, std::move(pip_web_contents_getter),
-        std::move(pip_window_to_exclude_for_screen_capture_getter));
-    capturer->SetSortWindowListForTesting(false);  // IN-TEST
-    return capturer;
+    return std::make_unique<ThumbnailCapturerMac>(type);
   }
   NOTREACHED();
 }

@@ -18,8 +18,6 @@ class LocalFrame;
 class MediaStreamSource;
 class MediaStreamTrack;
 
-MODULES_EXPORT BASE_DECLARE_FEATURE(kGetDisplayMediaScreenScaleFactor);
-
 class MODULES_EXPORT MediaStreamUtils {
   STATIC_ONLY(MediaStreamUtils);
 

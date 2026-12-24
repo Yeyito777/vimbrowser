@@ -48,9 +48,6 @@ class CodecWorkerImpl {
       : thread_("CodecWorker"),
         event_(base::WaitableEvent::ResetPolicy::AUTOMATIC) {
     base::Thread::Options options;
-    if (base::FeatureList::IsEnabled(kAomVpxUsePresentationThreadType)) {
-      options.thread_type = base::ThreadType::kPresentation;
-    }
     thread_.StartWithOptions(std::move(options));
   }
 

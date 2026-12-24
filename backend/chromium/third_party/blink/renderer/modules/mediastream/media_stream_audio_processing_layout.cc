@@ -92,14 +92,12 @@ media::AudioProcessingSettings ComputeWebrtcProcessingSettings(
 
   out.noise_suppression =
       properties.noise_suppression &&
-      (media::IsSystemEchoCancellationEnforcedAndAllowNsInTandem() ||
-       !(enabled_platform_effects & media::AudioParameters::NOISE_SUPPRESSION));
+      !(enabled_platform_effects & media::AudioParameters::NOISE_SUPPRESSION);
 
   out.automatic_gain_control =
       properties.auto_gain_control &&
-      (media::IsSystemEchoCancellationEnforcedAndAllowAgcInTandem() ||
-       !(enabled_platform_effects &
-         media::AudioParameters::AUTOMATIC_GAIN_CONTROL));
+      !(enabled_platform_effects &
+        media::AudioParameters::AUTOMATIC_GAIN_CONTROL);
 
   out.multi_channel_capture_processing = multichannel_processing;
 

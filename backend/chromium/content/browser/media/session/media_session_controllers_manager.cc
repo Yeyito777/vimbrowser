@@ -17,8 +17,7 @@ namespace {
 
 bool IsMediaSessionEnabled() {
   return base::FeatureList::IsEnabled(
-             media_session::features::kMediaSessionService) ||
-         base::FeatureList::IsEnabled(media::kInternalMediaSession);
+             media_session::features::kMediaSessionService);
 }
 
 }  // namespace

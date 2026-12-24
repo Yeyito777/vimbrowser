@@ -200,14 +200,6 @@ static bool CanBlock(const KeySystemInfo& key_system_info) {
     return true;
   }
 
-  // For External Clear Key, it is either implemented as a library CDM (Clear
-  // Key CDM), which is covered above, or by using AesDecryptor remotely, e.g.
-  // via MojoCdm. In both cases, we can block. This is only used for testing.
-  if (base::FeatureList::IsEnabled(kExternalClearKeyForTesting) &&
-      IsExternalClearKey(key_system_info.GetBaseKeySystemName())) {
-    return true;
-  }
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   // When library CDMs are enabled, we are either using AesDecryptor, or using
   // the library CDM hosted in a sandboxed process. In both cases distinctive

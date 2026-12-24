@@ -51,7 +51,6 @@
 #include "media/parsers/h264_parser.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "media/video/video_encode_accelerator.h"
-#include "media/webrtc/webrtc_features.h"
 #include "third_party/blink/public/common/buildflags.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/allow_discouraged_type.h"
@@ -261,9 +260,7 @@ bool ConvertKbpsToBps(uint32_t bitrate_kbps, uint32_t* bitrate_bps) {
 uint8_t GetDropFrameThreshold(const webrtc::VideoCodec& codec_settings) {
   // This drop frame threshold is same as WebRTC.
   // https://source.chromium.org/chromium/chromium/src/+/main:third_party/webrtc/modules/video_coding/codecs/vp9/libvpx_vp9_encoder.cc
-  if (codec_settings.GetFrameDropEnabled() &&
-      base::FeatureList::IsEnabled(
-          media::kWebRTCHardwareVideoEncoderFrameDrop)) {
+  if (codec_settings.GetFrameDropEnabled()) {
     return 30;
   }
   return 0;
@@ -503,10 +500,7 @@ bool CreateSpatialLayersConfig(
     case webrtc::kVideoCodecH265: {
       int number_of_temporal_layers = 1;
       if (!IsValidTemporalSVC(scalability_mode, number_of_temporal_layers) ||
-          (number_of_temporal_layers == 2 &&
-           !base::FeatureList::IsEnabled(::features::kWebRtcH265L1T2)) ||
-          (number_of_temporal_layers == 3 &&
-           !base::FeatureList::IsEnabled(::features::kWebRtcH265L1T3))) {
+          number_of_temporal_layers > 1) {
         return false;
       }
       return SetLayerConfigForTemporalScalability(

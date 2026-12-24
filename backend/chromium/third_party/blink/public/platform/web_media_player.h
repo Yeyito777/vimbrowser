@@ -149,9 +149,6 @@ class WebMediaPlayer {
     kFrameFrozen,
     // The player's frame is not rendered.
     kFrameHidden,
-    // The player has been backgrounded for too long and will be paused to save
-    // resources.
-    kSuspendedPlayerIdleTimeout,
     kEndOfPlayback,
     // HTMLMediaElement::pause() was called.
     kPauseCalled,

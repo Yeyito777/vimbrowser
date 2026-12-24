@@ -5,7 +5,6 @@
 #ifndef CONTENT_BROWSER_MEDIA_CAPTURE_CAPTURE_UTIL_MAC_H_
 #define CONTENT_BROWSER_MEDIA_CAPTURE_CAPTURE_UTIL_MAC_H_
 
-#include "content/browser/media/capture/pip_screen_capture_coordinator_proxy.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/desktop_media_id.h"
 
@@ -14,19 +13,9 @@ class VideoCaptureDevice;
 }  // namespace media
 
 namespace content {
-class WebContents;
 
 std::unique_ptr<media::VideoCaptureDevice> CONTENT_EXPORT
-CreateScreenCaptureKitDeviceMac(
-    const DesktopMediaID& source,
-    std::unique_ptr<PipScreenCaptureCoordinatorProxy>
-        pip_screen_capture_coordinator_proxy);
-
-// Returns the windowNumber property of the window associated to
-// |web_contents| if there is an associated window with a positive
-// windowNumber, or nullopt otherwise.
-std::optional<DesktopMediaID::Id> GetNativeWindowIdMac(
-    WebContents& web_contents);
+CreateScreenCaptureKitDeviceMac(const DesktopMediaID& source);
 
 }  // namespace content
 

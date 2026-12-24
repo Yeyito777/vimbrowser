@@ -24,15 +24,10 @@
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 #include "third_party/blink/renderer/platform/wtf/thread_safe_ref_counted.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
-#include "third_party/webrtc_overrides/low_precision_timer.h"
-
 
 namespace blink {
 
 class VideoTrackAdapterSettings;
-
-MODULES_EXPORT BASE_DECLARE_FEATURE(kScaleFrameForGetDisplayMedia);
-MODULES_EXPORT BASE_DECLARE_FEATURE(kMediaStreamTrackEmptyVideoFrameMonitor);
 
 // VideoTrackAdapter is a helper class used by MediaStreamVideoSource used for
 // adapting the video resolution from a source implementation to the resolution
@@ -46,8 +41,6 @@ MODULES_EXPORT BASE_DECLARE_FEATURE(kMediaStreamTrackEmptyVideoFrameMonitor);
 class MODULES_EXPORT VideoTrackAdapter
     : public ThreadSafeRefCounted<VideoTrackAdapter> {
  public:
-  using OnMutedCallback = base::RepeatingCallback<void(bool mute_state)>;
-
   VideoTrackAdapter(scoped_refptr<base::SequencedTaskRunner> video_task_runner,
                     bool is_video_desktop_capture_type);
 
@@ -57,9 +50,7 @@ class MODULES_EXPORT VideoTrackAdapter
   // Register |track| to receive video frames in and |encoded_frame_callback|
   // and in |frame_callback| with a resolution within the boundaries of the
   // arguments, and settings updates in |settings_callback|. Must be called on
-  // the main render thread. |source_frame_rate| is used to calculate a prudent
-  // interval to check for passing frames and inform of the result via
-  // |on_muted_state_callback|.
+  // the main render thread.
   void AddTrack(const MediaStreamVideoTrack* track,
                 MediaStreamVideoSourceCallbacks video_stream_fallbacks,
                 const VideoTrackAdapterSettings& settings);
@@ -94,14 +85,6 @@ class MODULES_EXPORT VideoTrackAdapter
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return video_task_runner_.get();
   }
-
-  // Start monitor that frames are delivered to this object. I.E, that
-  // |DeliverFrameOnVideoTaskRunner| is called with a frame rate of
-  // |source_frame_rate|. |on_muted_callback| is triggered on the main render
-  // thread.
-  void StartFrameMonitoring(double source_frame_rate,
-                            const OnMutedCallback& on_muted_callback);
-  void StopFrameMonitoring();
 
   void SetSourceFrameSize(const gfx::Size& source_frame_size);
 
@@ -159,16 +142,7 @@ class MODULES_EXPORT VideoTrackAdapter
       const MediaStreamVideoTrack* track,
       const VideoTrackAdapterSettings& settings);
 
-  using OnMutedInternalCallback = CrossThreadFunction<void(bool mute_state)>;
-  void StartFrameMonitoringOnVideoTaskRunner(
-      OnMutedInternalCallback on_muted_state_callback,
-      double source_frame_rate);
-  void StopFrameMonitoringOnVideoTaskRunner();
   void SetSourceFrameSizeOnVideoTaskRunner(const gfx::Size& frame_size);
-
-  // Compare |old_frame_counter_snapshot_| with the current |frame_counter_|,
-  // and inform of the situation (muted, not muted) via |on_muted_callback_|.
-  void CheckFramesReceivedOnVideoTaskRunner();
 
   // |thread_checker_| is bound to the main render thread.
   SEQUENCE_CHECKER(sequence_checker_);
@@ -185,23 +159,6 @@ class MODULES_EXPORT VideoTrackAdapter
   class VideoFrameResolutionAdapter;
   using FrameAdapters = Vector<scoped_refptr<VideoFrameResolutionAdapter>>;
   FrameAdapters adapters_;
-
-  // Is non-null while frame monitoring. It is only accessed on the video task
-  // runner.
-  std::unique_ptr<LowPrecisionTimer> monitoring_frame_rate_timer_;
-  OnMutedInternalCallback on_muted_callback_;
-
-  // Keeps track of it frames have been received. It is only accessed on the
-  // video task runner.
-  bool muted_state_;
-
-  // Running frame counter, accessed on the video task runner.
-  uint64_t frame_counter_;
-  uint64_t old_frame_counter_snapshot_;
-
-  // Frame rate configured on the video source, accessed on the video task
-  // runner.
-  float source_frame_rate_;
 
   // Resolution configured on the video source, accessed on the video task
   // runner.

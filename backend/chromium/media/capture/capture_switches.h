@@ -16,12 +16,9 @@ CAPTURE_EXPORT extern const char kDisableVideoCaptureUseGpuMemoryBuffer[];
 
 CAPTURE_EXPORT bool IsVideoCaptureUseGpuMemoryBufferEnabled();
 
-
 }  // namespace switches
 
 namespace features {
-
-CAPTURE_EXPORT BASE_DECLARE_FEATURE(kExcludePipFromScreenCapture);
 
 }  // namespace features
 

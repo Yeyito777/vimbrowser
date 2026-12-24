@@ -320,10 +320,7 @@ bool IsDecoderDolbyAc4Supported(const AudioType& type) {
 }
 
 bool IsEncoderH264BuiltInVideoType(const VideoType& type) {
-  if (!IsOpenH264SoftwareEncoderEnabled()) {
-    return false;
-  }
-
+#if BUILDFLAG(ENABLE_OPENH264)
   switch (type.profile) {
     case H264PROFILE_BASELINE:
     case H264PROFILE_MAIN:
@@ -343,6 +340,9 @@ bool IsEncoderH264BuiltInVideoType(const VideoType& type) {
     default:
       NOTREACHED();
   }
+#else
+  return false;
+#endif  // BUILDFLAG(ENABLE_OPENH264)
 }
 
 bool IsEncoderVp8BuiltInVideoType(const VideoType& type) {
@@ -577,7 +577,7 @@ bool IsDecoderBuiltInVideoCodec(VideoCodec codec) {
 bool MayHaveAndAllowSelectOSSoftwareEncoder(VideoCodec codec) {
   // Allow OS software encoding when we don't have an equivalent
   // software encoder.
-  const bool kHasBundledH264Encoder = IsOpenH264SoftwareEncoderEnabled();
+  constexpr bool kHasBundledH264Encoder = BUILDFLAG(ENABLE_OPENH264);
   constexpr bool kHasOSSoftwareH264Encoder =
       BUILDFLAG(IS_MAC) || BUILDFLAG(IS_ANDROID);
   constexpr bool kHasOSSoftwareHEVCEncoder =

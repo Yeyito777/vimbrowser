@@ -14,9 +14,6 @@ namespace content {
 std::unique_ptr<NativeScreenCapturePicker>
 MaybeCreateNativeScreenCapturePicker() {
 #if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(media::kUseSCContentSharingPicker)) {
-    return CreateNativeScreenCapturePickerMac();
-  }
 #endif
   return nullptr;
 }

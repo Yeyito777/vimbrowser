@@ -16,7 +16,6 @@ source_set("webrtc") {
     "capture_policy_utils.h",
     "chrome_screen_enumerator.cc",
     "chrome_screen_enumerator.h",
-    "delegated_source_list_capturer.h",
     "desktop_capturer_wrapper.cc",
     "desktop_capturer_wrapper.h",
     "desktop_media_list.cc",
@@ -55,11 +54,6 @@ source_set("webrtc") {
     "webrtc_event_log_manager.h",
     "window_icon_util.h",
   ]
-
-  # vimbrowser: link-dead on Linux, but the macOS ScreenCaptureKit thumbnail capturer uses it.
-  if (is_mac) {
-    sources += [ "delegated_source_list_capturer.cc" ]
-  }
 
   public_deps = [
     "//base",

@@ -21,9 +21,7 @@ namespace media {
 
 H265NALU::H265NALU() = default;
 
-H265NaluParser::H265NaluParser()
-    : validate_extended_bitstream_(
-          base::FeatureList::IsEnabled(kExtendedVideoBitstreamValidation)) {
+H265NaluParser::H265NaluParser() {
   Reset();
 }
 
@@ -131,8 +129,7 @@ H265NaluParser::Result H265NaluParser::AdvanceToNextNALU(H265NALU* nalu) {
 
   READ_BITS_OR_RETURN(6, &nalu->nal_unit_type);
   READ_BITS_OR_RETURN(6, &nalu->nuh_layer_id);
-  IN_RANGE_IF_OR_RETURN(nalu->nuh_layer_id, 0, 62,
-                        validate_extended_bitstream_);
+  IN_RANGE_OR_RETURN(nalu->nuh_layer_id, 0, 62);
   READ_BITS_OR_RETURN(3, &nalu->nuh_temporal_id_plus1);
   TRUE_OR_RETURN(nalu->nuh_temporal_id_plus1 != 0);
 

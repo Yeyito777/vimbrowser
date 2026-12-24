@@ -16,7 +16,6 @@
 #include "base/threading/thread_checker.h"
 #include "base/timer/timer.h"
 #include "content/browser/media/capture/io_surface_capture_device_base_mac.h"
-#include "content/browser/media/capture/pip_screen_capture_coordinator_proxy.h"
 #include "content/browser/media/capture/screen_capture_kit_fullscreen_module.h"
 #include "content/public/common/content_features.h"
 #include "third_party/webrtc/modules/desktop_capture/desktop_capture_types.h"
@@ -125,32 +124,6 @@ gfx::Size CreateEvenSize(const gfx::Size& original_size) {
   return {width, height};
 }
 
-// Given SCShareableContent, a PipScreenCaptureCoordinatorProxy and a media
-// source, returns an array containing the SCWindow object to be excluded from
-// the capture. Otherwise, returns an empty array.
-API_AVAILABLE(macos(12.3))
-NSArray<SCWindow*>* GetWindowsToExclude(
-    SCShareableContent* content,
-    content::PipScreenCaptureCoordinatorProxy* proxy,
-    const content::DesktopMediaID& source) {
-  if (!proxy) {
-    return @[];
-  }
-
-  std::optional<content::DesktopMediaID::Id> excluded_window_id =
-      proxy->WindowToExclude(source);
-
-  if (!excluded_window_id.has_value()) {
-    return @[];
-  }
-
-  for (SCWindow* window_to_check in content.windows) {
-    if (window_to_check.windowID == *excluded_window_id) {
-      return @[ window_to_check ];
-    }
-  }
-  return @[];
-}
 }  // namespace
 
 API_AVAILABLE(macos(12.3))
@@ -248,29 +221,13 @@ namespace content {
 
 namespace {
 
-BASE_FEATURE(kScreenCaptureKitFullDesktopFallback,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
     : public IOSurfaceCaptureDeviceBase,
-      public ScreenCaptureKitResetStreamInterface,
-      public content::PipScreenCaptureCoordinatorProxy::Observer {
+      public ScreenCaptureKitResetStreamInterface {
  public:
-  using StreamCallback =
-      base::OnceCallback<void(content::DesktopMediaID::Id, SCStream*)>;
-
-  explicit ScreenCaptureKitDeviceMac(
-      const DesktopMediaID& source,
-      SCContentFilter* filter,
-      StreamCallback stream_created_callback,
-      std::unique_ptr<content::PipScreenCaptureCoordinatorProxy>
-          pip_screen_capture_coordinator_proxy)
+  explicit ScreenCaptureKitDeviceMac(const DesktopMediaID& source)
       : source_(source),
-        filter_(filter),
-        stream_created_callback_(std::move(stream_created_callback)),
-        device_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()),
-        pip_screen_capture_coordinator_proxy_(
-            std::move(pip_screen_capture_coordinator_proxy)) {
+        device_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()) {
     SampleCallback sample_callback = base::BindPostTask(
         device_task_runner_,
         base::BindRepeating(&ScreenCaptureKitDeviceMac::OnStreamSample,
@@ -282,18 +239,12 @@ class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
     helper_ = [[ScreenCaptureKitDeviceHelper alloc]
         initWithSampleCallback:sample_callback
                  errorCallback:error_callback];
-    if (pip_screen_capture_coordinator_proxy_) {
-      pip_screen_capture_coordinator_proxy_->AddObserver(this);
-    }
   }
   ScreenCaptureKitDeviceMac(const ScreenCaptureKitDeviceMac&) = delete;
   ScreenCaptureKitDeviceMac& operator=(const ScreenCaptureKitDeviceMac&) =
       delete;
   ~ScreenCaptureKitDeviceMac() override {
     DCHECK(device_task_runner_->RunsTasksInCurrentSequence());
-    if (pip_screen_capture_coordinator_proxy_) {
-      pip_screen_capture_coordinator_proxy_->RemoveObserver(this);
-    }
   }
 
   void OnShareableContentCreated(SCShareableContent* content) {
@@ -315,10 +266,8 @@ class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
           // fallback. See https://crbug.com/325530044.
           if (source_.id == display.displayID ||
               source_.id == webrtc::kFullDesktopScreenId) {
-            NSArray<SCWindow*>* excluded_windows = GetWindowsToExclude(
-                content, pip_screen_capture_coordinator_proxy_.get(), source_);
             filter = [[SCContentFilter alloc] initWithDisplay:display
-                                             excludingWindows:excluded_windows];
+                                             excludingWindows:@[]];
             stream_config_content_size_ =
                 gfx::Size(display.width, display.height);
             break;
@@ -391,9 +340,6 @@ class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
             FROM_HERE, "Failed addStreamOutput");
         return;
       }
-    }
-    if (stream_created_callback_) {
-      std::move(stream_created_callback_).Run(source_.id, stream_);
     }
 
     auto stream_started_callback = base::BindPostTask(
@@ -558,87 +504,18 @@ class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
                       FROM_HERE, "Error on updateConfiguration");
   }
 
-  void OnShareableContentForFilterUpdate(SCShareableContent* content) {
+  // IOSurfaceCaptureDeviceBase:
+  void OnStart() override {
     DCHECK(device_task_runner_->RunsTasksInCurrentSequence());
-
-    if (!content || !stream_) {
-      return;
-    }
-
-    SCDisplay* display = nullptr;
-    for (SCDisplay* d in content.displays) {
-      if (source_.id == d.displayID ||
-          source_.id == webrtc::kFullDesktopScreenId) {
-        display = d;
-        break;
-      }
-    }
-
-    if (!display) {
-      return;
-    }
-
-    NSArray<SCWindow*>* excluded_windows = GetWindowsToExclude(
-        content, pip_screen_capture_coordinator_proxy_.get(), source_);
-    SCContentFilter* filter =
-        [[SCContentFilter alloc] initWithDisplay:display
-                                excludingWindows:excluded_windows];
-
-    [stream_
-        updateContentFilter:filter
-          completionHandler:^(NSError* _Nullable error) {
-            if (error) {
-              DLOG(ERROR)
-                  << "Failed to update content filter for PiP window change.";
-            }
-          }];
-  }
-
-  // PipScreenCaptureCoordinatorProxy::Observer:
-  void OnStateChanged(
-      const std::optional<DesktopMediaID::Id>& new_pip_window_id,
-      const GlobalRenderFrameHostId& new_pip_owner_render_frame_host_id,
-      const std::vector<PipScreenCaptureCoordinatorProxy::CaptureInfo>&
-          captures) override {
-    DCHECK(device_task_runner_->RunsTasksInCurrentSequence());
-
-    if (!stream_) {
-      return;
-    }
-
-    if (source_.type != DesktopMediaID::TYPE_SCREEN) {
-      return;
-    }
-
     auto content_callback = base::BindPostTask(
         device_task_runner_,
         base::BindRepeating(
-            &ScreenCaptureKitDeviceMac::OnShareableContentForFilterUpdate,
+            &ScreenCaptureKitDeviceMac::OnShareableContentCreated,
             weak_factory_.GetWeakPtr()));
     auto handler = ^(SCShareableContent* content, NSError* error) {
       content_callback.Run(content);
     };
     [SCShareableContent getShareableContentWithCompletionHandler:handler];
-  }
-
-  // IOSurfaceCaptureDeviceBase:
-  void OnStart() override {
-    DCHECK(device_task_runner_->RunsTasksInCurrentSequence());
-    if (filter_) {
-      // SCContentSharingPicker is used where filter_ is set on creation.
-      CreateStream(filter_);
-    } else {
-      // Chrome picker is used.
-      auto content_callback = base::BindPostTask(
-          device_task_runner_,
-          base::BindRepeating(
-              &ScreenCaptureKitDeviceMac::OnShareableContentCreated,
-              weak_factory_.GetWeakPtr()));
-      auto handler = ^(SCShareableContent* content, NSError* error) {
-        content_callback.Run(content);
-      };
-      [SCShareableContent getShareableContentWithCompletionHandler:handler];
-    }
   }
   void OnStop() override {
     DCHECK(device_task_runner_->RunsTasksInCurrentSequence());
@@ -697,8 +574,6 @@ class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
 
  private:
   const DesktopMediaID source_;
-  SCContentFilter* const filter_;
-  StreamCallback stream_created_callback_;
   const scoped_refptr<base::SingleThreadTaskRunner> device_task_runner_;
 
   // The actual format of the video frames that are sent to `client`.
@@ -718,8 +593,6 @@ class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
   // If this happens, the module will call the ResetStreamTo function.
   std::unique_ptr<ScreenCaptureKitFullscreenModule> fullscreen_module_;
 
-  std::unique_ptr<PipScreenCaptureCoordinatorProxy>
-      pip_screen_capture_coordinator_proxy_;
   bool is_resetting_ = false;
 
   // The stream that does the capturing.
@@ -733,12 +606,8 @@ class API_AVAILABLE(macos(12.3)) ScreenCaptureKitDeviceMac
 // Although ScreenCaptureKit is available in 12.3 there were some bugs that
 // were not fixed until 13.2.
 API_AVAILABLE(macos(13.2))
-std::unique_ptr<media::VideoCaptureDevice> CreateScreenCaptureKitDeviceMac(
-    const DesktopMediaID& source,
-    SCContentFilter* filter,
-    ScreenCaptureKitDeviceMac::StreamCallback callback,
-    std::unique_ptr<content::PipScreenCaptureCoordinatorProxy>
-        pip_screen_capture_coordinator_proxy) {
+std::unique_ptr<media::VideoCaptureDevice> CreateScreenCaptureKitDevice(
+    const DesktopMediaID& source) {
   switch (source.type) {
     case DesktopMediaID::TYPE_SCREEN:
       // ScreenCaptureKitDeviceMac only supports a single display at a time.
@@ -747,10 +616,7 @@ std::unique_ptr<media::VideoCaptureDevice> CreateScreenCaptureKitDeviceMac(
       // capturing the first display in the list returned from
       // getShareableContent. https://crbug.com/1178360 and
       // https://crbug.com/325530044
-      if ((source.id == webrtc::kFullDesktopScreenId &&
-           !base::FeatureList::IsEnabled(
-               kScreenCaptureKitFullDesktopFallback)) ||
-          source.id == webrtc::kInvalidScreenId) {
+      if (source.id == webrtc::kInvalidScreenId) {
         return nullptr;
       }
       break;
@@ -767,9 +633,7 @@ std::unique_ptr<media::VideoCaptureDevice> CreateScreenCaptureKitDeviceMac(
                                      ? SCREEN_CAPTURER_CREATED_WITH_AUDIO
                                      : SCREEN_CAPTURER_CREATED_WITHOUT_AUDIO);
 
-  return std::make_unique<ScreenCaptureKitDeviceMac>(
-      source, filter, std::move(callback),
-      std::move(pip_screen_capture_coordinator_proxy));
+  return std::make_unique<ScreenCaptureKitDeviceMac>(source);
 }
 
 }  // namespace content

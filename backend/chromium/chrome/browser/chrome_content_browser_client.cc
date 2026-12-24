@@ -506,31 +506,10 @@ blink::mojom::AutoplayPolicy DetermineWebContentsAutoplayPolicy(
 
   // If we can show a setting to disable autoplay policy and are currently set
   // to `kDocumentUserActivationRequired`, return the user preference.
-  if (base::FeatureList::IsEnabled(media::kAutoplayDisableSettings) &&
-      current_policy ==
-          blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired) {
-    return UnifiedAutoplayConfig::ShouldBlockAutoplay(profile)
-               ? blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired
-               : blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
-  }
 
   // Allow Autoplay if the user provided mic/cam access. This is for cases such
   // as received-video-call rings occurring before the user interacted with the
   // page.
-  if (base::FeatureList::IsEnabled(media::kAutoplayBypassForMicCamera)) {
-    const HostContentSettingsMap* const content_settings =
-        HostContentSettingsMapFactory::GetForProfile(profile);
-    const GURL& url = web_contents->GetLastCommittedURL();
-
-    if (content_settings->GetContentSetting(
-            url, url, ContentSettingsType::MEDIASTREAM_MIC) ==
-            CONTENT_SETTING_ALLOW ||
-        content_settings->GetContentSetting(
-            url, url, ContentSettingsType::MEDIASTREAM_CAMERA) ==
-            CONTENT_SETTING_ALLOW) {
-      return blink::mojom::AutoplayPolicy::kNoUserGestureRequired;
-    }
-  }
 
   return current_policy;
 }
@@ -2838,19 +2817,6 @@ ChromeContentBrowserClient::GetNavigationUIData(
 std::unique_ptr<media::ScreenEnumerator>
 ChromeContentBrowserClient::CreateScreenEnumerator() const {
   return std::make_unique<ChromeScreenEnumerator>();
-}
-
-bool ChromeContentBrowserClient::EnforceSystemAudioEchoCancellation() {
-  // TODO(b/270042522): This is a short term solution to enforce the system
-  // audio cancellation.
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CRAS)
-  bool system_aec_enabled = false;
-  ash::CrosSettings::Get()->GetBoolean(ash::kDeviceSystemAecEnabled,
-                                       &system_aec_enabled);
-  return system_aec_enabled;
-#else
-  return false;
-#endif
 }
 
 std::unique_ptr<content::DevToolsManagerDelegate>
