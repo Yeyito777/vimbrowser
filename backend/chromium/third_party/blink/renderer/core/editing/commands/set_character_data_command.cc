@@ -4,43 +4,26 @@
 
 #include "third_party/blink/renderer/core/editing/commands/set_character_data_command.h"
 
+#include "third_party/blink/renderer/core/dom/text.h"
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
-#include "third_party/blink/renderer/core/layout/layout_text.h"
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
 
 namespace blink {
 
-SetCharacterDataCommand::SetCharacterDataCommand(
-    Text* node,
-    unsigned offset,
-    unsigned count,
-    const String& text,
-    PasswordEchoBehavior password_echo_behavior)
+SetCharacterDataCommand::SetCharacterDataCommand(Text* node,
+                                                 unsigned offset,
+                                                 unsigned count,
+                                                 const String& text)
     : SimpleEditCommand(node->GetDocument()),
       node_(node),
       offset_(offset),
       count_(count),
-      new_text_(text),
-      password_echo_behavior_(password_echo_behavior) {
+      new_text_(text) {
   DCHECK(node_);
   DCHECK_LE(offset_, node_->length());
   DCHECK_LE(offset_ + count_, node_->length());
   // Callers shouldn't be trying to perform no-op replacements
   DCHECK(!(count == 0 && text.length() == 0));
-}
-
-bool SetCharacterDataCommand::ShouldEchoPassword() const {
-  const Settings* settings = GetDocument().GetSettings();
-  switch (password_echo_behavior_) {
-    case PasswordEchoBehavior::kEchoIfPasswordEchoPhysicalEnabled:
-      return settings && settings->GetPasswordEchoEnabledPhysical();
-    case PasswordEchoBehavior::kEchoIfPasswordEchoTouchEnabled:
-      return settings && settings->GetPasswordEchoEnabledTouch();
-    case PasswordEchoBehavior::kDoNotEcho:
-      return false;
-  }
-  NOTREACHED();
 }
 
 void SetCharacterDataCommand::DoApply(EditingState*) {
@@ -55,14 +38,6 @@ void SetCharacterDataCommand::DoApply(EditingState*) {
       node_->substringData(offset_, count_, exception_state);
   if (exception_state.HadException())
     return;
-
-  if (ShouldEchoPassword()) {
-    LayoutText* layout_text = node_->GetLayoutObject();
-    if (layout_text && layout_text->IsSecure()) {
-      layout_text->MomentarilyRevealLastTypedCharacter(offset_ +
-                                                       new_text_.length() - 1);
-    }
-  }
 
   node_->replaceData(offset_, count_, new_text_, IGNORE_EXCEPTION_FOR_TESTING);
 }

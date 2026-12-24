@@ -242,9 +242,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
     return StyleRef().TextTransform() != ETextTransform::kNone;
   }
 
-  void MomentarilyRevealLastTypedCharacter(
-      unsigned last_typed_character_offset);
-
   bool IsAllCollapsibleWhitespace() const;
 
   void RemoveAndDestroyTextBoxes();

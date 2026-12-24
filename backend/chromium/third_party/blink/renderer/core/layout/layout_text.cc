@@ -42,7 +42,6 @@
 #include "third_party/blink/renderer/core/editing/text_affinity.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/layout/geometry/logical_rect.h"
 #include "third_party/blink/renderer/core/layout/geometry/writing_mode_converter.h"
 #include "third_party/blink/renderer/core/layout/inline/abstract_inline_text_box.h"
@@ -62,7 +61,6 @@
 #include "third_party/blink/renderer/core/paint/object_paint_invalidator.h"
 #include "third_party/blink/renderer/platform/fonts/character_range.h"
 #include "third_party/blink/renderer/platform/heap/disallow_new_wrapper.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread_scheduler.h"
 #include "third_party/blink/renderer/platform/text/character.h"
@@ -88,59 +86,6 @@ struct SameSizeAsLayoutText : public LayoutObject {
 };
 
 ASSERT_SIZE(LayoutText, SameSizeAsLayoutText);
-
-class SecureTextTimer;
-typedef HeapHashMap<WeakMember<const LayoutText>, Member<SecureTextTimer>>
-    SecureTextTimerMap;
-static SecureTextTimerMap& GetSecureTextTimers() {
-  using SecureTextTimerMapHolder = DisallowNewWrapper<SecureTextTimerMap>;
-  DEFINE_STATIC_LOCAL(const Persistent<SecureTextTimerMapHolder>, holder,
-                      (MakeGarbageCollected<SecureTextTimerMapHolder>()));
-  return holder->Value();
-}
-
-class SecureTextTimer final : public GarbageCollected<SecureTextTimer>,
-                              public TimerBase {
- public:
-  explicit SecureTextTimer(LayoutText* layout_text)
-      : TimerBase(layout_text->GetDocument().GetTaskRunner(
-            TaskType::kUserInteraction)),
-        layout_text_(layout_text),
-        last_typed_character_offset_(-1) {}
-
-  static SecureTextTimer* ActiveInstanceFor(const LayoutText* layout_text) {
-    auto it = GetSecureTextTimers().find(layout_text);
-    if (it != GetSecureTextTimers().end()) {
-      SecureTextTimer* secure_text_timer = it->value;
-      if (secure_text_timer && secure_text_timer->IsActive()) {
-        return secure_text_timer;
-      }
-    }
-    return nullptr;
-  }
-
-  void RestartWithNewText(unsigned last_typed_character_offset) {
-    last_typed_character_offset_ = last_typed_character_offset;
-    if (Settings* settings = layout_text_->GetDocument().GetSettings()) {
-      StartOneShot(base::Seconds(settings->GetPasswordEchoDurationInSeconds()),
-                   FROM_HERE);
-    }
-  }
-  void Invalidate() { last_typed_character_offset_ = -1; }
-  unsigned LastTypedCharacterOffset() { return last_typed_character_offset_; }
-
-  void Trace(Visitor* visitor) const { visitor->Trace(layout_text_); }
-
- private:
-  void Fired() override {
-    DCHECK(GetSecureTextTimers().Contains(layout_text_));
-    // Forcing setting text as it may be masked later
-    layout_text_->ForceSetText(layout_text_->TransformedText());
-  }
-
-  Member<LayoutText> layout_text_;
-  int last_typed_character_offset_;
-};
 
 class SelectionDisplayItemClient
     : public GarbageCollected<SelectionDisplayItemClient>,
@@ -273,9 +218,6 @@ void LayoutText::RemoveAndDestroyTextBoxes() {
 
 void LayoutText::WillBeDestroyed() {
   NOT_DESTROYED();
-
-  if (SecureTextTimer* timer = GetSecureTextTimers().Take(this))
-    timer->Stop();
 
   GetSelectionDisplayItemClientMap().erase(this);
 
@@ -935,12 +877,6 @@ std::pair<String, TextOffsetMap> LayoutText::SecureText(const String& plain,
     return std::make_pair(plain, TextOffsetMap());
   }
 
-  int last_typed_character_offset_to_reveal = -1;
-  if (auto* secure_text_timer = SecureTextTimer::ActiveInstanceFor(this)) {
-    last_typed_character_offset_to_reveal =
-        secure_text_timer->LastTypedCharacterOffset();
-  }
-
   StringBuilder builder;
   // `mask` always needs a 16bit buffer.
   builder.Reserve16BitCapacity(plain.length());
@@ -948,15 +884,6 @@ std::pair<String, TextOffsetMap> LayoutText::SecureText(const String& plain,
   for (unsigned offset = 0; offset < plain.length();) {
     unsigned cluster_size = LengthOfGraphemeCluster(plain, offset);
     unsigned next_offset = offset + cluster_size;
-    if (last_typed_character_offset_to_reveal >= 0) {
-      unsigned last_typed_offset =
-          base::checked_cast<unsigned>(last_typed_character_offset_to_reveal);
-      if (offset <= last_typed_offset && last_typed_offset < next_offset) {
-        builder.Append(StringView(plain, offset, cluster_size));
-        offset = next_offset;
-        continue;
-      }
-    }
     builder.Append(mask);
     offset = next_offset;
     if (cluster_size != 1) {
@@ -1042,23 +969,9 @@ void LayoutText::TextDidChange() {
 void LayoutText::TextDidChangeWithoutInvalidation() {
   NOT_DESTROYED();
   TextOffsetMap offset_map;
-  Settings* settings = GetDocument().GetSettings();
-  const bool is_password_echo_enabled =
-      settings && (settings->GetPasswordEchoEnabledPhysical() ||
-                   settings->GetPasswordEchoEnabledTouch());
-  String original_text =
-      (RuntimeEnabledFeatures::UseOriginalDomOffsetsForOffsetMapEnabled() &&
-       !OriginalText().empty() && is_password_echo_enabled)
-          ? OriginalText()
-          : text_;
-  wtf_size_t original_length = original_text.length();
-  text_ = TransformAndSecureText(original_text, offset_map);
+  wtf_size_t original_length = text_.length();
+  text_ = TransformAndSecureText(text_, offset_map);
   SetVariableLengthTransformResult(original_length, offset_map);
-  if (auto* secure_text_timer = SecureTextTimer::ActiveInstanceFor(this)) {
-    // text_ may be updated later before timer fires. We invalidate the
-    // last_typed_character_offset_ to avoid inconsistency.
-    secure_text_timer->Invalidate();
-  }
 
   if (AXObjectCache* cache = GetDocument().ExistingAXObjectCache())
     cache->TextChanged(this);
@@ -1347,19 +1260,6 @@ bool LayoutText::IsAfterNonCollapsedCharacter(unsigned text_offset) const {
   }
 
   return false;
-}
-
-void LayoutText::MomentarilyRevealLastTypedCharacter(
-    unsigned last_typed_character_offset) {
-  NOT_DESTROYED();
-  auto it = GetSecureTextTimers().find(this);
-  SecureTextTimer* secure_text_timer =
-      it != GetSecureTextTimers().end() ? it->value : nullptr;
-  if (!secure_text_timer) {
-    secure_text_timer = MakeGarbageCollected<SecureTextTimer>(this);
-    GetSecureTextTimers().insert(this, secure_text_timer);
-  }
-  secure_text_timer->RestartWithNewText(last_typed_character_offset);
 }
 
 AbstractInlineTextBox* LayoutText::FirstAbstractInlineTextBox() {
