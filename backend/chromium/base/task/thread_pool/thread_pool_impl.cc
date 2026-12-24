@@ -227,6 +227,9 @@ void ThreadPoolImpl::Start(const ThreadPoolInstance::InitParams& init_params,
   // tasks that can run in foreground pools to ensure that there is always
   // room for incoming foreground tasks and to minimize the performance impact
   // of best-effort tasks.
+  if (init_params.reclaim_all_but_one_worker) {
+    foreground_thread_group_->ReclaimAllButOneWorker();
+  }
   foreground_thread_group_.get()->Start(
       foreground_threads, max_best_effort_tasks,
       init_params.suggested_reclaim_time, service_thread_task_runner,

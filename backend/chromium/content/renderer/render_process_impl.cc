@@ -67,8 +67,13 @@ GetThreadPoolInitParams() {
   size_t desired_num_threads =
       std::max(kMaxNumThreadsInForegroundPoolLowerBound,
                content::GetMinForegroundThreadsInRendererThreadPool());
-  return std::make_unique<base::ThreadPoolInstance::InitParams>(
+  auto params = std::make_unique<base::ThreadPoolInstance::InitParams>(
       desired_num_threads);
+  // Loading a page starts all of these threads. With many tabs open that is
+  // thousands of threads that never run again, each with a stack, a malloc
+  // cache and its kernel structures.
+  params->reclaim_all_but_one_worker = true;
+  return params;
 }
 
 #if BUILDFLAG(DCHECK_IS_CONFIGURABLE)

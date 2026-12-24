@@ -89,6 +89,12 @@ class BASE_EXPORT ThreadPoolInstance {
     // *TaskLatencyMicroseconds.Renderer* histograms.
     TimeDelta suggested_reclaim_time =
         Seconds(30);
+
+    // Whether all workers of the foreground group but one end when they have
+    // been idle for `suggested_reclaim_time`. Otherwise only those that were
+    // added beyond `max_num_foreground_threads` do. For processes of which
+    // there are many, most of them idle.
+    bool reclaim_all_but_one_worker = false;
   };
 
   // Used to restrict the maximum number of concurrent tasks that can run in a
