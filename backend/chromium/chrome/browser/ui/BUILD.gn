@@ -318,7 +318,6 @@ static_library("ui") {
     "//ui/accessibility",
     "//ui/base",
     "//ui/base:data_exchange",
-    "//ui/base/accelerators/global_accelerator_listener",
     "//ui/base/clipboard",
     "//ui/base/ime",
     "//ui/base/interaction",

@@ -44,8 +44,6 @@ class InputMethod;
 class InputController;
 class KeyEvent;
 class PlatformClipboard;
-class PlatformGlobalShortcutListener;
-class PlatformGlobalShortcutListenerDelegate;
 class PlatformKeyboardHook;
 class PlatformMenuUtils;
 class PlatformScreen;
@@ -294,8 +292,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   virtual gl::GLDisplayEglUtil* GetGLDisplayEglUtil();
   virtual PlatformMenuUtils* GetPlatformMenuUtils();
   virtual PlatformUtils* GetPlatformUtils();
-  virtual PlatformGlobalShortcutListener* GetPlatformGlobalShortcutListener(
-      PlatformGlobalShortcutListenerDelegate* delegate);
   // Returns the keyboard hook that captures the specified keys.  See more in
   // ui::KeyboardHook.  However, unlike that interface, Ozone tries to register
   // the hook that it has created, and returns the one only if it was registered
