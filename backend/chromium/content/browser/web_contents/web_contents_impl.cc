@@ -7272,10 +7272,6 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
   return true;
 }
 
-bool WebContentsImpl::CompletedFirstVisuallyNonEmptyPaint() {
-  return GetPrimaryPage().did_first_visually_non_empty_paint();
-}
-
 void WebContentsImpl::OnDidDownloadImage(
     base::WeakPtr<RenderFrameHostImpl> rfh,
     ImageDownloadCallback callback,

@@ -70,7 +70,6 @@ source_set("browser_process") {
   ]
   deps = [
     "//base",
-    "//chrome/browser/status_icons",
   ]
   public_deps = [
     "//build:chromeos_buildflags",
@@ -767,8 +766,6 @@ static_library("browser") {
     "//chrome/browser/safe_browsing:metrics_collector",
     "//chrome/browser/site_protection",
     "//chrome/browser/site_protection:utils",
-    "//chrome/browser/status_icons",
-    "//chrome/browser/status_icons:impl",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/touch_to_fill/password_manager",
@@ -1160,10 +1157,6 @@ static_library("browser") {
     "sessions/restore_on_startup_policy_handler.h",
     "ssl/ssl_client_auth_observer.cc",
     "ssl/ssl_client_auth_observer.h",
-    "storage/storage_notification_service_factory.cc",
-    "storage/storage_notification_service_factory.h",
-    "storage/storage_notification_service_impl.cc",
-    "storage/storage_notification_service_impl.h",
   ]
 
   #!is_android

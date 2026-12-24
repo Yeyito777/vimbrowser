@@ -60,7 +60,6 @@ class CONTENT_EXPORT BrowserAccessibilityState {
   // Allows or disallows changes to the AXMode. This is useful for tests that
   // want to ensure that the AXMode is not changed after a certain point.
   virtual void SetAXModeChangeAllowed(bool allow) = 0;
-  virtual bool IsAXModeChangeAllowed() const = 0;
 
   // Enables or disables activation of accessibility from interactions with the
   // platform's accessibility integration. Such activations are disabled by

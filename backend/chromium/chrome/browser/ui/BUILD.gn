@@ -177,7 +177,6 @@ static_library("ui") {
     "//chrome/browser/resources:dev_ui_resources",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/site_protection",
-    "//chrome/browser/status_icons",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",

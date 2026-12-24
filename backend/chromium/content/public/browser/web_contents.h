@@ -1169,11 +1169,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Tells the WebContents whether the context menu is showing.
   virtual void SetShowingContextMenu(bool showing) = 0;
 
-
-  // Returns true if the WebContents has completed its first meaningful paint
-  // since the last navigation.
-  virtual bool CompletedFirstVisuallyNonEmptyPaint() = 0;
-
   // TODO(crbug.com/41379215): This is a simple mitigation to validate
   // that an action that requires a user gesture actually has one in the
   // trustworthy browser process, rather than relying on the untrustworthy

@@ -278,10 +278,6 @@ void BrowserAccessibilityStateImpl::SetAXModeChangeAllowed(bool allowed) {
   ui::AXPlatformNode::SetAXModeChangeAllowed(allowed);
 }
 
-bool BrowserAccessibilityStateImpl::IsAXModeChangeAllowed() const {
-  return allow_ax_mode_changes_;
-}
-
 void BrowserAccessibilityStateImpl::SetActivationFromPlatformEnabled(
     bool enabled) {
   if (activation_from_platform_enabled_ == enabled) {

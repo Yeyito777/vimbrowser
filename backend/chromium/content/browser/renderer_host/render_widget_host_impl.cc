@@ -2984,25 +2984,6 @@ void RenderWidgetHostImpl::OnUnconfirmedTapConvertedToTap() {
   }
 }
 
-void RenderWidgetHostImpl::UpdateElementFocusForStylusWriting(
-) {
-  if (blink_frame_widget_) {
-    auto callback = base::BindOnce(
-        &RenderWidgetHostImpl::OnUpdateElementFocusForStylusWritingHandled,
-        weak_factory_.GetWeakPtr());
-    blink_frame_widget_->OnStartStylusWriting(
-        std::move(callback));
-  }
-}
-
-void RenderWidgetHostImpl::OnUpdateElementFocusForStylusWritingHandled(
-    blink::mojom::StylusWritingFocusResultPtr focus_result) {
-  if (!view_) {
-    return;
-  }
-  view_->OnEditElementFocusedForStylusWriting(std::move(focus_result));
-}
-
 void RenderWidgetHostImpl::SetMouseCapture(bool capture) {
   if (!delegate_ || !delegate_->GetInputEventRouter()) {
     return;

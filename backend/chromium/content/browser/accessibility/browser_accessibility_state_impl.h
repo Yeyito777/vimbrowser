@@ -67,7 +67,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForProcess(
       ui::AXMode mode) override;
   void SetAXModeChangeAllowed(bool allowed) override;
-  bool IsAXModeChangeAllowed() const override;
   void SetActivationFromPlatformEnabled(bool enabled) override;
   void NotifyWebContentsPreferencesChanged() const override;
 

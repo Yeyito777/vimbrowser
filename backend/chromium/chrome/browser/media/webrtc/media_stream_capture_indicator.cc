@@ -16,27 +16,15 @@
 #include "base/notreached.h"
 #include "base/observer_list.h"
 #include "build/build_config.h"
-#include "chrome/app/chrome_command_ids.h"
-#include "chrome/browser/browser_process.h"
 #include "chrome/browser/media/webrtc/capture_policy_utils.h"
 #include "chrome/browser/media/webrtc/same_origin_observer.h"
-#include "chrome/browser/status_icons/status_icon.h"
-#include "chrome/browser/status_icons/status_tray.h"
 #include "chrome/browser/tab_contents/tab_util.h"
-#include "components/url_formatter/elide_url.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
-#include "ui/gfx/image/image_skia.h"
-
-#include "chrome/grit/branded_strings.h"
-#include "components/vector_icons/vector_icons.h"
-#include "ui/base/l10n/l10n_util.h"
-#include "ui/gfx/color_palette.h"
-#include "ui/gfx/paint_vector_icon.h"
 
 using content::BrowserThread;
 using content::WebContents;
@@ -68,16 +56,6 @@ std::unique_ptr<SameOriginObserver> MaybeCreateSameOriginObserverForTabCapture(
       capturer_web_contents->GetPrimaryMainFrame()->GetLastCommittedOrigin();
   return std::make_unique<SameOriginObserver>(
       captured_contents, capturer_origin, std::move(stop_callback));
-}
-
-std::u16string GetTitle(WebContents* web_contents) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!web_contents)
-    return std::u16string();
-
-  return url_formatter::FormatUrlForSecurityDisplay(
-      web_contents->GetLastCommittedURL());
 }
 
 bool IsDeviceCapturingTab(const blink::MediaStreamDevice& device) {
@@ -363,8 +341,6 @@ void MediaStreamCaptureIndicator::WebContentsDeviceUsage::AddDevices(
   if (web_contents()) {
     web_contents()->NotifyNavigationStateChanged(content::INVALIDATE_TYPE_TAB);
   }
-
-  indicator_->UpdateNotificationUserInterface();
 }
 
 void MediaStreamCaptureIndicator::WebContentsDeviceUsage::RemoveDevices(
@@ -394,8 +370,6 @@ void MediaStreamCaptureIndicator::WebContentsDeviceUsage::RemoveDevices(
   if (web_contents() && !web_contents()->IsBeingDestroyed()) {
     web_contents()->NotifyNavigationStateChanged(content::INVALIDATE_TYPE_TAB);
   }
-
-  indicator_->UpdateNotificationUserInterface();
 }
 
 void MediaStreamCaptureIndicator::WebContentsDeviceUsage::StopMediaCapturing(
@@ -545,20 +519,6 @@ MediaStreamCaptureIndicator::RegisterMediaStream(
                                     std::move(application_title), media_id);
 }
 
-void MediaStreamCaptureIndicator::ExecuteCommand(int command_id,
-                                                 int event_flags) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  const int index =
-      command_id - IDC_MEDIA_CONTEXT_MEDIA_STREAM_CAPTURE_LIST_FIRST;
-  DCHECK_LE(0, index);
-  DCHECK_GT(static_cast<int>(command_targets_.size()), index);
-  WebContents* web_contents = command_targets_[index];
-  if (usage_map_.contains(web_contents)) {
-    web_contents->GetDelegate()->ActivateContents(web_contents);
-  }
-}
-
 bool MediaStreamCaptureIndicator::CheckUsage(
     content::WebContents* web_contents,
     const WebContentsDeviceUsagePredicate& pred) const {
@@ -649,123 +609,5 @@ void MediaStreamCaptureIndicator::UnregisterWebContents(
       observer.OnIsCapturingDisplayChanged(web_contents, false);
   }
   usage_map_.erase(web_contents);
-  UpdateNotificationUserInterface();
 }
 
-void MediaStreamCaptureIndicator::MaybeCreateStatusTrayIcon(bool audio,
-                                                            bool video) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (status_icon_)
-    return;
-
-  // If there is no browser process, we should not create the status tray.
-  if (!g_browser_process)
-    return;
-
-  StatusTray* status_tray = g_browser_process->status_tray();
-  if (!status_tray)
-    return;
-
-  gfx::ImageSkia image;
-  std::u16string tool_tip;
-  GetStatusTrayIconInfo(audio, video, &image, &tool_tip);
-  DCHECK(!image.isNull());
-  DCHECK(!tool_tip.empty());
-
-  status_icon_ = status_tray->CreateStatusIcon(
-      StatusTray::MEDIA_STREAM_CAPTURE_ICON, image, tool_tip);
-}
-
-void MediaStreamCaptureIndicator::MaybeDestroyStatusTrayIcon() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!status_icon_)
-    return;
-
-  // If there is no browser process, we should not do anything.
-  if (!g_browser_process)
-    return;
-
-  StatusTray* status_tray = g_browser_process->status_tray();
-  if (status_tray != nullptr) {
-    std::unique_ptr<StatusIcon> removed_icon =
-        status_tray->RemoveStatusIcon(status_icon_);
-    status_icon_ = nullptr;
-    removed_icon.reset();
-  }
-}
-
-void MediaStreamCaptureIndicator::UpdateNotificationUserInterface() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  std::unique_ptr<StatusIconMenuModel> menu(new StatusIconMenuModel(this));
-  bool audio = false;
-  bool video = false;
-  int command_id = IDC_MEDIA_CONTEXT_MEDIA_STREAM_CAPTURE_LIST_FIRST;
-  command_targets_.clear();
-
-  for (const auto& it : usage_map_) {
-    // Check if any audio and video devices have been used.
-    const WebContentsDeviceUsage& usage = *it.second;
-    if (!usage.IsCapturingAudio() && !usage.IsCapturingVideo())
-      continue;
-
-    WebContents* const web_contents = it.first;
-
-    // The audio/video icon is shown for extensions or on Android. For
-    // regular tabs on desktop, we show an indicator in the tab icon.
-
-    audio = audio || usage.IsCapturingAudio();
-    video = video || usage.IsCapturingVideo();
-
-    command_targets_.push_back(web_contents);
-    menu->AddItem(command_id, GetTitle(web_contents));
-
-    // If the menu item is not a label, enable it.
-    menu->SetCommandIdEnabled(command_id, command_id != IDC_MinimumLabelValue);
-
-    // If reaching the maximum number, no more item will be added to the menu.
-    if (command_id == IDC_MEDIA_CONTEXT_MEDIA_STREAM_CAPTURE_LIST_LAST)
-      break;
-    ++command_id;
-  }
-
-  if (command_targets_.empty()) {
-    MaybeDestroyStatusTrayIcon();
-    return;
-  }
-
-  // The icon will take the ownership of the passed context menu.
-  MaybeCreateStatusTrayIcon(audio, video);
-  if (status_icon_) {
-    status_icon_->SetContextMenu(std::move(menu));
-  }
-}
-
-void MediaStreamCaptureIndicator::GetStatusTrayIconInfo(
-    bool audio,
-    bool video,
-    gfx::ImageSkia* image,
-    std::u16string* tool_tip) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK(audio || video);
-  DCHECK(image);
-  DCHECK(tool_tip);
-
-  int message_id = 0;
-  const gfx::VectorIcon* icon = nullptr;
-  if (audio && video) {
-    message_id = IDS_MEDIA_STREAM_STATUS_TRAY_TEXT_AUDIO_AND_VIDEO;
-    icon = &vector_icons::kVideocamIcon;
-  } else if (audio && !video) {
-    message_id = IDS_MEDIA_STREAM_STATUS_TRAY_TEXT_AUDIO_ONLY;
-    icon = &vector_icons::kMicIcon;
-  } else if (!audio && video) {
-    message_id = IDS_MEDIA_STREAM_STATUS_TRAY_TEXT_VIDEO_ONLY;
-    icon = &vector_icons::kVideocamIcon;
-  }
-
-  *tool_tip = l10n_util::GetStringUTF16(message_id);
-  *image = gfx::CreateVectorIcon(*icon, 16, gfx::kGoogleGrey700);
-}

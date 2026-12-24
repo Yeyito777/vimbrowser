@@ -338,7 +338,6 @@ source_set("libcef_static") {
               "libcef/browser/permission_prompt.h",
               "libcef/browser/prefs/browser_prefs.cc",
               "libcef/browser/prefs/browser_prefs.h",
-              "libcef/browser/prefs/pref_names.h",
               "libcef/browser/prefs/renderer_prefs.cc",
               "libcef/browser/prefs/renderer_prefs.h",
               "libcef/browser/request_context_impl.cc",

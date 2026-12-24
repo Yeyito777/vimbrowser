@@ -623,11 +623,6 @@ DownloadRequestLimiter* BrowserProcessImpl::download_request_limiter() {
   return download_request_limiter_.get();
 }
 
-StatusTray* BrowserProcessImpl::status_tray() {
-  // vimbrowser: no status-area (tray) icons.
-  return nullptr;
-}
-
 component_updater::ComponentUpdateService*
 BrowserProcessImpl::component_updater() {
   if (component_updater_) {

@@ -456,7 +456,6 @@ class CONTENT_EXPORT WebContentsImpl
   void ClearFocusedElement() override;
   bool IsShowingContextMenu() override;
   void SetShowingContextMenu(bool showing) override;
-  bool CompletedFirstVisuallyNonEmptyPaint() override;
   void UpdateFaviconURL(
       RenderFrameHostImpl* source,
       const std::vector<blink::mojom::FaviconURLPtr>& candidates) override;

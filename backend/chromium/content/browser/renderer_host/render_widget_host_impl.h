@@ -768,8 +768,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   void OnImeCancelComposition() override;
   void OnStartStylusWriting() override;
   void OnUnconfirmedTapConvertedToTap() override;
-  void UpdateElementFocusForStylusWriting(
-      ) override;
   bool IsAutoscrollInProgress() override;
   void SetMouseCapture(bool capture) override;
   void SetAutoscrollSelectionActiveInMainFrame(
@@ -1078,13 +1076,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
       const content::CopyFromSurfaceResult& result);
 
   void OnSnapshotReceived(int snapshot_id, gfx::Image image);
-
-  // This is called after the renderer attempts to focus content eligible for
-  // handwriting via mojom::blink::FrameWidget::OnStartStylusWriting. If content
-  // eligible for stylus handwriting has focus, then `focus_result` will be set,
-  // otherwise it will be nullptr.
-  void OnUpdateElementFocusForStylusWritingHandled(
-      blink::mojom::StylusWritingFocusResultPtr focus_result);
 
   // Called by the RenderProcessHost to handle the case when the process
   // changed its state of being blocked.

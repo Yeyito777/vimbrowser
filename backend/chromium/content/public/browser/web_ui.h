@@ -126,9 +126,6 @@ class CONTENT_EXPORT WebUI {
     CallJavascriptFunctionUnsafe(function_name, args);
   }
 
-  // Returns the WebUIConfig for the WebUI, if one exists.
-  virtual WebUIConfig* GetWebUIConfig() = 0;
-
  private:
   template <typename T>
   static T GetValue(const base::Value& value);

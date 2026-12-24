@@ -8,9 +8,6 @@
 #include <optional>
 
 #include "base/no_destructor.h"
-#include "build/build_config.h"
-#include "build/chromeos_buildflags.h"
-#include "chrome/browser/ui/browser_navigator_params.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/permissions/permissions_client.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
@@ -33,63 +30,17 @@ class ChromePermissionsClient : public permissions::PermissionsClient {
       content::BrowserContext* browser_context) override;
   permissions::PermissionDecisionAutoBlocker* GetPermissionDecisionAutoBlocker(
       content::BrowserContext* browser_context) override;
-  permissions::ObjectPermissionContextBase* GetChooserContext(
-      content::BrowserContext* browser_context,
-      ContentSettingsType type) override;
   double GetSiteEngagementScore(content::BrowserContext* browser_context,
                                 const GURL& origin) override;
-  void AreSitesImportant(
-      content::BrowserContext* browser_context,
-      std::vector<std::pair<url::Origin, bool>>* urls) override;
-  bool IsCookieDeletionDisabled(content::BrowserContext* browser_context,
-                                const GURL& origin) override;
-  permissions::IconId GetOverrideIconId(
-      permissions::RequestType request_type) override;
-  std::optional<url::Origin> GetAutoApprovalOrigin(
-      content::BrowserContext* browser_context) override;
   std::optional<permissions::PermissionAction> GetAutoApprovalStatus(
       content::BrowserContext* browser_context,
       const GURL& origin) override;
-#if BUILDFLAG(IS_ANDROID)
-  bool IsDseOrigin(content::BrowserContext* browser_context,
-                   const url::Origin& origin) override;
-  std::unique_ptr<PermissionMessageDelegate> MaybeCreateMessageUI(
-      content::WebContents* web_contents,
-      ContentSettingsType type,
-      base::WeakPtr<permissions::PermissionPromptAndroid> prompt) override;
-  void RepromptForAndroidPermissions(
-      content::WebContents* web_contents,
-      const std::vector<ContentSettingsType>& content_settings_types,
-      const std::vector<ContentSettingsType>& filtered_content_settings_types,
-      const std::vector<std::string>& required_permissions,
-      const std::vector<std::string>& optional_permissions,
-      PermissionsUpdatedCallback callback) override;
-  int MapToJavaDrawableId(int resource_id) override;
-  favicon::FaviconService* GetFaviconService(
-      content::BrowserContext* browser_context) override;
-  const std::u16string GetClientApplicationName() const override;
-#else
   std::unique_ptr<permissions::PermissionPrompt> CreatePrompt(
       content::WebContents* web_contents,
       permissions::PermissionPrompt::Delegate* delegate) override;
-#endif
 
   bool HasDevicePermission(ContentSettingsType type) const override;
   bool CanRequestDevicePermission(ContentSettingsType type) const override;
-  bool IsPermissionBlockedByDevicePolicy(
-      content::WebContents* web_contents,
-      PermissionSetting setting,
-      const content_settings::SettingInfo& info,
-      ContentSettingsType type) const override;
-  bool IsPermissionAllowedByDevicePolicy(
-      content::WebContents* web_contents,
-      PermissionSetting setting,
-      const content_settings::SettingInfo& info,
-      ContentSettingsType type) const override;
-  bool IsSystemDenied(ContentSettingsType type) const override;
-  bool CanPromptSystemPermission(ContentSettingsType type) const override;
-  bool IsActorOperatingOnWebContents(
-      content::WebContents* web_contents) const override;
 
  private:
   friend base::NoDestructor<ChromePermissionsClient>;

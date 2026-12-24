@@ -39,14 +39,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouterClient {
       const std::optional<std::vector<gfx::Rect>>& character_bounds) = 0;
   // Initiate stylus handwriting.
   virtual void OnStartStylusWriting() = 0;
-  // Update which editable element has focus for stylus writing. When
-  // `focus_widget_rect_in_dips` is provided, sets focus and caret position
-  // based on a hit test performed with that rect. Otherwise fallback to the
-  // Element CurrentTouchDownElement() and use default focus caret position.
-  // Caret position is only updated if the target element doesn't already have
-  // focus.
-  virtual void UpdateElementFocusForStylusWriting(
-      ) = 0;
 
   virtual void OnUnconfirmedTapConvertedToTap() = 0;
 };
