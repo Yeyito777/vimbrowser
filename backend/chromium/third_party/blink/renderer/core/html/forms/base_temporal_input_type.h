@@ -41,9 +41,9 @@ class ExceptionState;
 
 // A super class of date, datetime, datetime-local, month, time, and week types.
 // TODO(tkent): A single temporal input type creates two InputTypeView instances
-// unnecessarily.  One is ChooserOnlyTemporalInputTypeView or
-// MultipleFieldsTemporalInputType, and another is BaseTemporalInputType, which
-// inherits from InputTypeView through InputType.  The latter is not used.
+// unnecessarily.  One is MultipleFieldsTemporalInputType, and another is
+// BaseTemporalInputType, which inherits from InputTypeView through InputType.
+// The latter is not used.
 class BaseTemporalInputType : public InputType {
  public:
   String VisibleValue() const override;

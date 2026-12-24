@@ -81,7 +81,6 @@
 #include "third_party/blink/renderer/core/html/forms/date_time_chooser.h"
 #include "third_party/blink/renderer/core/html/forms/date_time_chooser_client.h"
 #include "third_party/blink/renderer/core/html/forms/date_time_chooser_impl.h"
-#include "third_party/blink/renderer/core/html/forms/external_date_time_chooser.h"
 #include "third_party/blink/renderer/core/html/forms/external_popup_menu.h"
 #include "third_party/blink/renderer/core/html/forms/file_chooser.h"
 #include "third_party/blink/renderer/core/html/forms/html_form_element.h"
@@ -204,7 +203,6 @@ ChromeClientImpl::~ChromeClientImpl() {
 
 void ChromeClientImpl::Trace(Visitor* visitor) const {
   visitor->Trace(popup_opening_observers_);
-  visitor->Trace(external_date_time_chooser_);
   visitor->Trace(commit_observers_);
   ChromeClient::Trace(visitor);
 }
@@ -313,9 +311,7 @@ void ChromeClientImpl::SetKeyboardFocusURL(Element* new_focus_element) {
       new_focus_element && new_focus_element->GetDocument().LastFocusType() ==
                                mojom::blink::FocusType::kMouse;
   if (new_focus_element && new_focus_element->IsLiveLink() &&
-      new_focus_element->ShouldHaveFocusAppearance() &&
-      (!RuntimeEnabledFeatures::ClickFocusDoesntPersistStatusBubbleEnabled() ||
-       !is_mouse_focus)) {
+      new_focus_element->ShouldHaveFocusAppearance() && !is_mouse_focus) {
     focus_url = new_focus_element->HrefURL();
   }
   web_view_->SetKeyboardFocusURL(focus_url);
@@ -752,19 +748,9 @@ ColorChooser* ChromeClientImpl::OpenColorChooser(
     ColorChooserClient* chooser_client,
     const Color&) {
   NotifyPopupOpeningObservers();
-  ColorChooserUIController* controller = nullptr;
-
-  if (RuntimeEnabledFeatures::PagePopupEnabled()) {
-    controller = MakeGarbageCollected<ColorChooserPopupUIController>(
-        frame, this, chooser_client);
-  } else {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-    NOTREACHED() << "Page popups should be enabled on all but Android or iOS";
-#else
-    controller =
-        MakeGarbageCollected<ColorChooserUIController>(frame, chooser_client);
-#endif
-  }
+  ColorChooserUIController* controller =
+      MakeGarbageCollected<ColorChooserPopupUIController>(frame, this,
+                                                          chooser_client);
   controller->OpenUI();
   return controller;
 }
@@ -774,25 +760,8 @@ DateTimeChooser* ChromeClientImpl::OpenDateTimeChooser(
     DateTimeChooserClient* picker_client,
     const DateTimeChooserParameters& parameters) {
   NotifyPopupOpeningObservers();
-  if (RuntimeEnabledFeatures::InputMultipleFieldsUIEnabled()) {
-    return MakeGarbageCollected<DateTimeChooserImpl>(frame, picker_client,
-                                                     parameters);
-  }
-
-  // JavaScript may try to open a date time chooser while one is already open.
-  if (external_date_time_chooser_ &&
-      external_date_time_chooser_->IsShowingDateTimeChooserUI())
-    return nullptr;
-
-  external_date_time_chooser_ =
-      MakeGarbageCollected<ExternalDateTimeChooser>(picker_client);
-  external_date_time_chooser_->OpenDateTimeChooser(frame, parameters);
-  return external_date_time_chooser_.Get();
-}
-
-ExternalDateTimeChooser*
-ChromeClientImpl::GetExternalDateTimeChooserForTesting() {
-  return external_date_time_chooser_.Get();
+  return MakeGarbageCollected<DateTimeChooserImpl>(frame, picker_client,
+                                                   parameters);
 }
 
 void ChromeClientImpl::OpenFileChooser(
@@ -971,7 +940,6 @@ PopupMenu* ChromeClientImpl::OpenPopupMenu(LocalFrame& frame,
     return MakeGarbageCollected<ExternalPopupMenu>(frame, select);
   }
 
-  DCHECK(RuntimeEnabledFeatures::PagePopupEnabled());
   return MakeGarbageCollected<InternalPopupMenu>(this, select);
 }
 
