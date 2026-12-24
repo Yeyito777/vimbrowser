@@ -30,7 +30,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) VirtualKeyboardControllerStub final
   void DismissVirtualKeyboard() override;
   void AddObserver(VirtualKeyboardControllerObserver* observer) override;
   void RemoveObserver(VirtualKeyboardControllerObserver* observer) override;
-  bool IsKeyboardVisible() override;
 
  private:
   base::ObserverList<VirtualKeyboardControllerObserver>::Unchecked observers_;

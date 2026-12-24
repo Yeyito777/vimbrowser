@@ -35,16 +35,12 @@ class COMPONENT_EXPORT(UI_BASE_IME) InputMethodBase : public InputMethod {
 
   ~InputMethodBase() override;
 
-  // Overriden from InputMethod.
-  void SetImeKeyEventDispatcher(
-      ImeKeyEventDispatcher* ime_key_event_dispatcher) override;
   void OnFocus() override;
   void OnBlur() override;
 
   void SetFocusedTextInputClient(TextInputClient* client) override;
   void DetachTextInputClient(TextInputClient* client) override;
   TextInputClient* GetTextInputClient() const override;
-  void SetVirtualKeyboardBounds(const gfx::Rect& new_bounds) override;
 
   // If a derived class overrides this method, it should call parent's
   // implementation.
@@ -56,8 +52,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) InputMethodBase : public InputMethod {
   void RemoveObserver(InputMethodObserver* observer) override;
 
   VirtualKeyboardController* GetVirtualKeyboardController() override;
-  void SetVirtualKeyboardControllerForTesting(
-      std::unique_ptr<VirtualKeyboardController> controller) override;
 
  protected:
   explicit InputMethodBase(ImeKeyEventDispatcher* ime_key_event_dispatcher);

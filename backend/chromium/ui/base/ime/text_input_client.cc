@@ -14,8 +14,4 @@ namespace ui {
 TextInputClient::~TextInputClient() {
 }
 
-bool TextInputClient::CanInsertImage() {
-  return false;
-}
-
 }  // namespace ui

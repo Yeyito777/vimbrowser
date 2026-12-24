@@ -8,24 +8,11 @@
 #include <memory>
 
 #include "base/component_export.h"
-#include "base/functional/callback_forward.h"
 
 namespace ui {
 
 class LinuxInputMethodContext;
 class LinuxInputMethodContextDelegate;
-
-using LinuxInputMethodContextFactory =
-    base::RepeatingCallback<std::unique_ptr<ui::LinuxInputMethodContext>(
-        LinuxInputMethodContextDelegate*)>;
-
-// Callers may set the returned reference to set the factory.
-COMPONENT_EXPORT(UI_BASE_IME_LINUX)
-LinuxInputMethodContextFactory& GetInputMethodContextFactoryForOzone();
-
-// The test context factory has higher precedence than the ozone factory.
-COMPONENT_EXPORT(UI_BASE_IME_LINUX)
-LinuxInputMethodContextFactory& GetInputMethodContextFactoryForTest();
 
 // Returns a platform specific input method context.
 COMPONENT_EXPORT(UI_BASE_IME_LINUX)

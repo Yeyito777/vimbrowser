@@ -35,11 +35,6 @@ InputMethodBase::~InputMethodBase() {
   observer_list_.Notify(&InputMethodObserver::OnInputMethodDestroyed, this);
 }
 
-void InputMethodBase::SetImeKeyEventDispatcher(
-    ImeKeyEventDispatcher* ime_key_event_dispatcher) {
-  ime_key_event_dispatcher_ = ime_key_event_dispatcher;
-}
-
 void InputMethodBase::OnFocus() {
 }
 
@@ -58,12 +53,6 @@ void InputMethodBase::DetachTextInputClient(TextInputClient* client) {
 
 TextInputClient* InputMethodBase::GetTextInputClient() const {
   return text_input_client_;
-}
-
-void InputMethodBase::SetVirtualKeyboardBounds(const gfx::Rect& new_bounds) {
-  keyboard_bounds_ = new_bounds;
-  if (text_input_client_)
-    text_input_client_->EnsureCaretNotInRect(keyboard_bounds_);
 }
 
 void InputMethodBase::OnTextInputTypeChanged(TextInputClient* client) {
@@ -105,11 +94,6 @@ void InputMethodBase::RemoveObserver(InputMethodObserver* observer) {
 
 VirtualKeyboardController* InputMethodBase::GetVirtualKeyboardController() {
   return keyboard_controller_.get();
-}
-
-void InputMethodBase::SetVirtualKeyboardControllerForTesting(
-    std::unique_ptr<VirtualKeyboardController> controller) {
-  keyboard_controller_ = std::move(controller);
 }
 
 bool InputMethodBase::IsTextInputClientFocused(const TextInputClient* client) {
