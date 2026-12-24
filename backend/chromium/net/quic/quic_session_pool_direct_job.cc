@@ -29,7 +29,6 @@ QuicSessionPool::DirectJob::DirectJob(
     QuicSessionAliasKey key,
     std::unique_ptr<CryptoClientConfigHandle> client_config_handle,
     RequestPriority priority,
-    bool use_dns_aliases,
     bool require_dns_https_alpn,
     int cert_verify_flags,
     MultiplexedSessionCreationInitiator session_creation_initiator,
@@ -44,7 +43,6 @@ QuicSessionPool::DirectJob::DirectJob(
               NetLogSourceType::QUIC_SESSION_POOL_DIRECT_JOB)),
       quic_version_(std::move(quic_version)),
       host_resolver_(host_resolver),
-      use_dns_aliases_(use_dns_aliases),
       require_dns_https_alpn_(require_dns_https_alpn),
       cert_verify_flags_(cert_verify_flags),
       session_creation_initiator_(session_creation_initiator) {
@@ -153,9 +151,9 @@ int QuicSessionPool::DirectJob::DoResolveHostComplete(int rv) {
     if (!endpoint_quic_version.IsKnown()) {
       continue;
     }
-    if (pool_->HasMatchingIpSession(key_, endpoint.ip_endpoints,
-                                    resolve_host_request_->GetDnsAliasResults(),
-                                    use_dns_aliases_)) {
+    if (pool_->HasMatchingIpSession(
+            key_, endpoint.ip_endpoints,
+            resolve_host_request_->GetDnsAliasResults())) {
       LogConnectionIpPooling(true);
       return OK;
     }
@@ -188,15 +186,13 @@ int QuicSessionPool::DirectJob::DoAttemptSession() {
   }
 
   std::set<std::string> dns_aliases =
-      use_dns_aliases_ ? resolve_host_request_->GetDnsAliasResults()
-                       : std::set<std::string>();
+      resolve_host_request_->GetDnsAliasResults();
   // Passing an empty `crypto_client_config_handle` is safe because this job
   // already owns a handle.
   session_attempt_ = std::make_unique<QuicSessionAttempt>(
       this, endpoint_result.ip_endpoints.front(), endpoint_result.metadata,
       std::move(quic_version_used), cert_verify_flags_,
       dns_resolution_start_time_, dns_resolution_end_time_,
-      use_dns_aliases_,
       std::move(dns_aliases), /*crypto_client_config_handle=*/nullptr,
       session_creation_initiator_);
 

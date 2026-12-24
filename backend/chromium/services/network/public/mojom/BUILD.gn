@@ -1489,7 +1489,6 @@ mojom("mojom") {
     "system_dns_resolution.mojom",
     "tcp_socket.mojom",
     "tls_socket.mojom",
-    "transferable_directory.mojom",
     "transferable_socket.mojom",
     "url_loader_factory.mojom",
   ]
@@ -1667,21 +1666,6 @@ mojom("mojom") {
       traits_sources =
           [ "//services/network/public/cpp/net_log_mojom_traits.cc" ]
       traits_public_deps = [ "//net" ]
-    },
-    {
-      types = [
-        {
-          mojom = "network.mojom.TransferableDirectory"
-          cpp = "::network::TransferableDirectory"
-          move_only = true
-        },
-      ]
-      traits_headers = [
-        "//services/network/public/cpp/transferable_directory_mojom_traits.h",
-      ]
-      traits_sources = [
-        "//services/network/public/cpp/transferable_directory_mojom_traits.cc",
-      ]
     },
     {
       types = [

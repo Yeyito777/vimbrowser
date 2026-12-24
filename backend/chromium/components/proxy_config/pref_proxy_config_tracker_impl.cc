@@ -26,7 +26,6 @@
 #include "net/base/proxy_server.h"
 #include "net/base/proxy_string_util.h"
 #include "net/base/url_util.h"
-#include "net/net_buildflags.h"
 #include "url/gurl.h"
 #include "url/url_constants.h"
 
@@ -680,18 +679,7 @@ bool PrefProxyConfigTrackerImpl::PrefConfigToNetConfig(
         return true;
       }
 
-      bool allow_bracketed_proxy_chains = false;
-      bool allow_quic_proxy_support = false;
-
-#if BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
-      allow_bracketed_proxy_chains = true;
-#endif  // BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
-#if BUILDFLAG(ENABLE_QUIC_PROXY_SUPPORT)
-      allow_quic_proxy_support = true;
-#endif  // BUILDFLAG(ENABLE_QUIC_PROXY_SUPPORT)
-
-      proxy_config.proxy_rules().ParseFromString(
-          proxy_server, allow_bracketed_proxy_chains, allow_quic_proxy_support);
+      proxy_config.proxy_rules().ParseFromString(proxy_server);
 
       std::string proxy_bypass;
       if (proxy_dict.GetBypassList(&proxy_bypass)) {

@@ -223,9 +223,8 @@ void CreateNetworkContextInternal(
       grant_access_result != SandboxGrantResult::kMigrationAlreadySucceeded) {
     PLOG(ERROR) << "Encountered error while migrating network context data or "
                    "granting sandbox access for "
-                << (params->file_paths
-                        ? params->file_paths->data_directory.path()
-                        : base::FilePath())
+                << (params->file_paths ? params->file_paths->data_directory
+                                       : base::FilePath())
                 << ". Result: " << static_cast<int>(grant_access_result);
   }
 
@@ -240,18 +239,6 @@ void CreateNetworkContextInternal(
     DCHECK(params->file_paths->unsandboxed_data_path.has_value());
     params->file_paths->data_directory =
         *params->file_paths->unsandboxed_data_path;
-  }
-
-  if (network::TransferableDirectory::IsOpenForTransferRequired()) {
-    if (params->file_paths) {
-      if (params->file_paths->http_cache_directory) {
-        params->file_paths->http_cache_directory->OpenForTransfer();
-      }
-      if (params->file_paths->shared_dictionary_directory) {
-        params->file_paths->shared_dictionary_directory->OpenForTransfer();
-      }
-      params->file_paths->data_directory.OpenForTransfer();
-    }
   }
 
   // This might recreate g_client if the network service needed to be restarted.
@@ -860,11 +847,11 @@ void CreateNetworkContextInNetworkService(
           FILE_PATH_LITERAL("No_Vary_Search");
 
       params->file_paths->no_vary_search_directory =
-          params->file_paths->http_cache_directory->path().Append(
+          params->file_paths->http_cache_directory->Append(
               kNoVarySearchDirectoryName);
     }
     params->file_paths->http_cache_directory =
-        params->file_paths->http_cache_directory->path().Append(
+        params->file_paths->http_cache_directory->Append(
             kCacheDataDirectoryName);
   }
 

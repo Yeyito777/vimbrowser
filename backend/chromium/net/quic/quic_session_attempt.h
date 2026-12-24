@@ -62,7 +62,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
       int cert_verify_flags,
       base::TimeTicks dns_resolution_start_time,
       base::TimeTicks dns_resolution_end_time,
-      bool use_dns_aliases,
       std::set<std::string> dns_aliases,
       std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle,
       MultiplexedSessionCreationInitiator session_creation_initiator);
@@ -122,7 +121,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
   const base::TimeTicks dns_resolution_start_time_;
   const base::TimeTicks dns_resolution_end_time_;
   const bool was_alternative_service_recently_broken_;
-  const bool use_dns_aliases_;
   std::set<std::string> dns_aliases_;
   std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle_;
 

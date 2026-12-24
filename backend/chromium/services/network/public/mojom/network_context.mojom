@@ -56,7 +56,6 @@ import "services/network/public/mojom/site_for_cookies.mojom";
 import "services/network/public/mojom/ssl_config.mojom";
 import "services/network/public/mojom/storage_access_api.mojom";
 import "services/network/public/mojom/tcp_socket.mojom";
-import "services/network/public/mojom/transferable_directory.mojom";
 import "services/network/public/mojom/url_loader.mojom";
 import "services/network/public/mojom/url_loader_factory.mojom";
 import "services/network/public/mojom/url_loader_network_service_observer.mojom";
@@ -193,17 +192,17 @@ struct NetworkContextFilePaths {
   // This field is used only when `shared_dictionary_enabled` field is set to
   // true. If this field is empty, shared dictionaries will be stored in-memory
   // only.
-  TransferableDirectory? shared_dictionary_directory;
+  mojo_base.mojom.FilePath? shared_dictionary_directory;
 
   // Points to the HTTP cache directory. Ignored if the cache is disabled.
   // If null and the cache is enabled, an in-memory database is used.
-  TransferableDirectory? http_cache_directory;
+  mojo_base.mojom.FilePath? http_cache_directory;
 
   // Points to the directory used for persisting the No-Vary-Search cache for
   // the HTTP cache. Ignored if the cache is disabled or `http_cache_directory`
   // is null. If left null, will be set to a subdirectory of
   // `http_cache_directory` automatically by the network service.
-  TransferableDirectory? no_vary_search_directory;
+  mojo_base.mojom.FilePath? no_vary_search_directory;
 
   // Points to a path that contains all the network service files and databases
   // as listed below. If this network context is running inside a sandboxed
@@ -211,7 +210,7 @@ struct NetworkContextFilePaths {
   // since the sandboxed network service will have full access to this path.
   // This should be a different path for each different network context running
   // inside the network service.
-  TransferableDirectory data_directory;
+  mojo_base.mojom.FilePath data_directory;
 
   // Points to a path that might contain existing network service data files and
   // databases from network contexts created with the same `data_directory`.

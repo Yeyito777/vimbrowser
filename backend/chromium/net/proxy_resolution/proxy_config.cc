@@ -35,17 +35,11 @@ void AddProxyListToValue(const char* name,
 // Split the |uri_list| on commas and add each entry to |proxy_list| in turn.
 void AddProxyURIListToProxyList(std::string_view uri_list,
                                 ProxyList* proxy_list,
-                                ProxyServer::Scheme default_scheme,
-                                bool allow_bracketed_proxy_chains,
-                                bool is_quic_allowed) {
+                                ProxyServer::Scheme default_scheme) {
   base::StringViewTokenizer proxy_uri_list(uri_list, ",");
   while (proxy_uri_list.GetNext()) {
     proxy_list->AddProxyChain(
-        allow_bracketed_proxy_chains
-            ? MultiProxyUrisToProxyChain(proxy_uri_list.token(), default_scheme,
-                                         is_quic_allowed)
-            : ProxyUriToProxyChain(proxy_uri_list.token(), default_scheme,
-                                   is_quic_allowed));
+        ProxyUriToProxyChain(proxy_uri_list.token(), default_scheme));
   }
 }
 
@@ -90,9 +84,7 @@ void ProxyConfig::ProxyRules::Apply(const GURL& url, ProxyInfo* result) const {
   }
 }
 
-void ProxyConfig::ProxyRules::ParseFromString(std::string_view proxy_rules,
-                                              bool allow_bracketed_proxy_chains,
-                                              bool is_quic_allowed) {
+void ProxyConfig::ProxyRules::ParseFromString(std::string_view proxy_rules) {
   // Reset.
   type = Type::EMPTY;
   single_proxies = ProxyList();
@@ -120,9 +112,8 @@ void ProxyConfig::ProxyRules::ParseFromString(std::string_view proxy_rules,
         if (type == Type::PROXY_LIST_PER_SCHEME) {
           continue;  // Unexpected.
         }
-        AddProxyURIListToProxyList(
-            url_scheme, &single_proxies, ProxyServer::SCHEME_HTTP,
-            allow_bracketed_proxy_chains, is_quic_allowed);
+        AddProxyURIListToProxyList(url_scheme, &single_proxies,
+                                   ProxyServer::SCHEME_HTTP);
         type = Type::PROXY_LIST;
         return;
       }
@@ -148,8 +139,7 @@ void ProxyConfig::ProxyRules::ParseFromString(std::string_view proxy_rules,
 
       if (entry) {
         AddProxyURIListToProxyList(proxy_server_for_scheme.token(), entry,
-                                   default_scheme, allow_bracketed_proxy_chains,
-                                   is_quic_allowed);
+                                   default_scheme);
       }
     }
   }

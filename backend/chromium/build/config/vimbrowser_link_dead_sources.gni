@@ -1125,8 +1125,6 @@ vimbrowser_link_dead_sources = [
   "//out/*/gen/services/network/public/mojom/system_dns_resolution.mojom-blink.cc",
   "//out/*/gen/services/network/public/mojom/tcp_socket.mojom-blink.cc",
   "//out/*/gen/services/network/public/mojom/tls_socket.mojom-blink.cc",
-  "//out/*/gen/services/network/public/mojom/transferable_directory.mojom-blink.cc",
-  "//out/*/gen/services/network/public/mojom/transferable_directory.mojom.cc",
   "//out/*/gen/services/network/public/mojom/transferable_socket.mojom-blink.cc",
   "//out/*/gen/services/network/public/mojom/transferable_socket.mojom-shared.cc",
   "//out/*/gen/services/network/public/mojom/transferable_socket.mojom.cc",
