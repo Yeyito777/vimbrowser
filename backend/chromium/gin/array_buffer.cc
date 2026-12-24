@@ -27,8 +27,6 @@
 namespace gin {
 
 // ArrayBufferAllocator -------------------------------------------------------
-partition_alloc::PartitionRoot* ArrayBufferAllocator::partition_ = nullptr;
-
 void* ArrayBufferAllocator::Allocate(size_t length) {
   constexpr partition_alloc::AllocFlags flags =
       partition_alloc::AllocFlags::kZeroFill |
@@ -55,16 +53,16 @@ void* ArrayBufferAllocator::AllocateInternal(size_t length) {
 #else
   constexpr auto new_flags = flags;
 #endif
-  return partition_->AllocInline<new_flags>(length,
+  return Partition()->AllocInline<new_flags>(length,
                                             "gin::ArrayBufferAllocator");
 }
 
 void ArrayBufferAllocator::Free(void* data, size_t length) {
 #ifdef V8_ENABLE_SANDBOX
   // See |AllocateMemoryWithFlags|.
-  partition_->Free<partition_alloc::FreeFlags::kNoMemoryToolOverride>(data);
+  Partition()->Free<partition_alloc::FreeFlags::kNoMemoryToolOverride>(data);
 #else
-  partition_->Free(data);
+  Partition()->Free(data);
 #endif
 }
 
@@ -75,15 +73,14 @@ ArrayBufferAllocator* ArrayBufferAllocator::SharedInstance() {
 }
 
 // static
-void ArrayBufferAllocator::InitializePartition() {
-  partition_alloc::PartitionOptions opts;
-  opts.backup_ref_ptr = partition_alloc::PartitionOptions::kDisabled;
-  opts.use_configurable_pool = partition_alloc::PartitionOptions::kAllowed;
-
-  static base::NoDestructor<partition_alloc::PartitionAllocator>
-      partition_allocator(opts);
-
-  partition_ = partition_allocator->root();
+partition_alloc::PartitionRoot* ArrayBufferAllocator::Partition() {
+  static base::NoDestructor<partition_alloc::PartitionAllocator> allocator([] {
+    partition_alloc::PartitionOptions opts;
+    opts.backup_ref_ptr = partition_alloc::PartitionOptions::kDisabled;
+    opts.use_configurable_pool = partition_alloc::PartitionOptions::kAllowed;
+    return opts;
+  }());
+  return allocator->root();
 }
 
 // ArrayBuffer ----------------------------------------------------------------
