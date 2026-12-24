@@ -28,19 +28,11 @@ GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference) {
         supports_angle, init_displays, gpu_preference);
   }
 
-  switch (GetGLImplementation()) {
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL:
-      return GetDisplayEGL(gpu_preference);
-    default:
-      NOTREACHED();
-  }
+  NOTREACHED();
 }
 
 bool InitializeStaticGLBindings(GLImplementationParts implementation) {
-  // Prevent reinitialization with a different implementation. Once the gpu
-  // unit tests have initialized with kGLImplementationMock, we don't want to
-  // later switch to another GL implementation.
+  // Prevent reinitialization with a different implementation.
   DCHECK_EQ(kGLImplementationNone, GetGLImplementation());
 
   if (HasGLOzone(implementation)) {
@@ -48,15 +40,7 @@ bool InitializeStaticGLBindings(GLImplementationParts implementation) {
         ->InitializeStaticGLBindings(implementation);
   }
 
-  switch (implementation.gl) {
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL:
-      SetGLImplementationParts(implementation);
-      InitializeStaticGLBindingsGL();
-      return true;
-    default:
-      NOTREACHED();
-  }
+  NOTREACHED();
 }
 
 void ShutdownGLPlatform(GLDisplay* display) {

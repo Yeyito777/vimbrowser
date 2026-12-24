@@ -134,10 +134,7 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
   // to initialize the default display per-GPU first.
   // We may be requesting a new GPU/display, so get or initialize the display.
   gl::GLDisplay* display =
-      gl::init::GetOrInitializeGLOneOffPlatformImplementation(
-          /*fallback_to_software_gl=*/false, /*disable_gl_drawing=*/false,
-          /*init_extensions=*/true,
-          /*gpu_preference=*/gpu_preference);
+      gl::init::GetOrInitializeGLOneOffPlatformImplementation(gpu_preference);
 
   // If the user queries a key to create a distinct display on this GPU,
   // check if this display already exists, and if not, initialize it from

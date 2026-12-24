@@ -197,8 +197,6 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
 
   GLShareGroup* share_group();
 
-  static bool LosesAllContextsOnContextLost();
-
   // Returns the last GLContext made current.
   static GLContext* GetCurrent();
 

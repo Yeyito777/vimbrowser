@@ -78,12 +78,6 @@ std::string GLImplementationParts::GLString() const {
   switch (gl) {
     case GLImplementation::kGLImplementationNone:
       return "none";
-    case GLImplementation::kGLImplementationEGLGLES2:
-      return "egl-gles2";
-    case GLImplementation::kGLImplementationMockGL:
-      return "mock-gl";
-    case GLImplementation::kGLImplementationStubGL:
-      return "stub-gl";
     case GLImplementation::kGLImplementationDisabled:
       return "disabled";
     case GLImplementation::kGLImplementationEGLANGLE:
@@ -100,8 +94,6 @@ std::string GLImplementationParts::ANGLEString() const {
       return "opengl";
     case ANGLEImplementation::kOpenGLES:
       return "opengles";
-    case ANGLEImplementation::kNull:
-      return "null";
     case ANGLEImplementation::kVulkan:
       return "vulkan";
     case ANGLEImplementation::kSwiftShader:
@@ -121,8 +113,6 @@ const struct {
   const char* angle_name;
   GLImplementationParts implementation;
 } kGLImplementationNamePairs[] = {
-    {kGLImplementationEGLName, kANGLEImplementationNoneName,
-     GLImplementationParts(kGLImplementationEGLGLES2)},
     {kGLImplementationANGLEName, kANGLEImplementationNoneName,
      GLImplementationParts(ANGLEImplementation::kDefault)},
     {kGLImplementationANGLEName, kANGLEImplementationDefaultName,
@@ -131,32 +121,18 @@ const struct {
      GLImplementationParts(ANGLEImplementation::kOpenGL)},
     {kGLImplementationANGLEName, kANGLEImplementationOpenGLEGLName,
      GLImplementationParts(ANGLEImplementation::kOpenGL)},
-    {kGLImplementationANGLEName, kANGLEImplementationOpenGLNULLName,
-     GLImplementationParts(ANGLEImplementation::kOpenGL)},
     {kGLImplementationANGLEName, kANGLEImplementationOpenGLESName,
      GLImplementationParts(ANGLEImplementation::kOpenGLES)},
     {kGLImplementationANGLEName, kANGLEImplementationOpenGLESEGLName,
      GLImplementationParts(ANGLEImplementation::kOpenGLES)},
-    {kGLImplementationANGLEName, kANGLEImplementationOpenGLESNULLName,
-     GLImplementationParts(ANGLEImplementation::kOpenGLES)},
     {kGLImplementationANGLEName, kANGLEImplementationVulkanName,
      GLImplementationParts(ANGLEImplementation::kVulkan)},
-    {kGLImplementationANGLEName, kANGLEImplementationVulkanNULLName,
-     GLImplementationParts(ANGLEImplementation::kVulkan)},
     {kGLImplementationANGLEName, kANGLEImplementationMetalName,
-     GLImplementationParts(ANGLEImplementation::kMetal)},
-    {kGLImplementationANGLEName, kANGLEImplementationMetalNULLName,
      GLImplementationParts(ANGLEImplementation::kMetal)},
     {kGLImplementationANGLEName, kANGLEImplementationSwiftShaderName,
      GLImplementationParts(ANGLEImplementation::kSwiftShader)},
     {kGLImplementationANGLEName, kANGLEImplementationSwiftShaderForWebGLName,
      GLImplementationParts(ANGLEImplementation::kSwiftShader)},
-    {kGLImplementationANGLEName, kANGLEImplementationNullName,
-     GLImplementationParts(ANGLEImplementation::kNull)},
-    {kGLImplementationMockName, kANGLEImplementationNoneName,
-     GLImplementationParts(kGLImplementationMockGL)},
-    {kGLImplementationStubName, kANGLEImplementationNoneName,
-     GLImplementationParts(kGLImplementationStubGL)},
     {kGLImplementationDisabledName, kANGLEImplementationNoneName,
      GLImplementationParts(kGLImplementationDisabled)}};
 
@@ -216,8 +192,7 @@ GLImplementationParts GetNamedGLImplementation(const std::string& gl_name,
   return GLImplementationParts(kGLImplementationNone);
 }
 
-GLImplementationParts GetSoftwareGLImplementation(
-    const base::CommandLine* command_line) {
+GLImplementationParts GetSoftwareGLImplementation() {
   // TODO(crbug.com/40277080): Return ANGLEImplementation::kNone in the fallback
   // case and handle all tests relies on fallback to SwiftShader behaviour.
   return GLImplementationParts(ANGLEImplementation::kSwiftShader);
@@ -225,30 +200,6 @@ GLImplementationParts GetSoftwareGLImplementation(
 
 bool IsSoftwareGLImplementation(GLImplementationParts implementation) {
   return implementation.angle == ANGLEImplementation::kSwiftShader;
-}
-
-GL_EXPORT bool IsSwiftShaderGLImplementation(
-    GLImplementationParts implementation) {
-  return implementation.angle == ANGLEImplementation::kSwiftShader;
-}
-
-void SetGLImplementationCommandLineSwitches(
-    const GLImplementationParts& implementation,
-    base::CommandLine* command_line) {
-  // Avoid duplicating the GL implementation switches. Multiples are not
-  // handled.
-  command_line->RemoveSwitch(switches::kUseGL);
-  command_line->RemoveSwitch(switches::kUseANGLE);
-  command_line->AppendSwitchASCII(
-      switches::kUseGL, gl::GetGLImplementationGLName(implementation));
-  command_line->AppendSwitchASCII(
-      switches::kUseANGLE, gl::GetGLImplementationANGLEName(implementation));
-}
-
-void SetSoftwareGLCommandLineSwitches(base::CommandLine* command_line) {
-  GLImplementationParts implementation =
-      GetSoftwareGLImplementation(command_line);
-  SetGLImplementationCommandLineSwitches(implementation, command_line);
 }
 
 void SetSoftwareWebGLCommandLineSwitches(base::CommandLine* command_line) {
@@ -276,20 +227,15 @@ GL_EXPORT bool HasRequestedSoftwareGLImplementationFromCommandLine(
 std::optional<GLImplementationParts>
 GetRequestedGLImplementationFromCommandLine(
     const base::CommandLine* command_line) {
-  bool overrideUseSoftwareGL =
-      command_line->HasSwitch(switches::kOverrideUseSoftwareGLForTests);
 #if BUILDFLAG(IS_LINUX)
   if (std::getenv("RUNNING_UNDER_RR")) {
     // https://rr-project.org/ is a Linux-only record-and-replay debugger that
     // is unhappy when things like GPU drivers write directly into the
     // process's address space.  Using swiftshader helps ensure that doesn't
     // happen and keeps Chrome and linux-chromeos usable with rr.
-    overrideUseSoftwareGL = true;
+    return GetSoftwareGLImplementation();
   }
 #endif
-  if (overrideUseSoftwareGL) {
-    return GetSoftwareGLImplementation(command_line);
-  }
 
   if (!command_line->HasSwitch(switches::kUseGL) &&
       !command_line->HasSwitch(switches::kUseANGLE)) {
@@ -397,14 +343,6 @@ STDCALL GLFunctionPointerType GetGLProcAddress(const char* name) {
   return NULL;
 }
 
-void SetNullDrawGLBindings(bool enabled) {
-  SetNullDrawGLBindingsEnabled(enabled);
-}
-
-bool HasInitializedNullDrawGLBindings() {
-  return GetNullDrawBindingsEnabled();
-}
-
 std::string FilterGLExtensionList(
     const char* extensions,
     const std::vector<std::string>& disabled_extensions) {
@@ -420,14 +358,6 @@ std::string FilterGLExtensionList(
   std::erase_if(extension_vec, is_disabled);
 
   return base::JoinString(extension_vec, " ");
-}
-
-DisableNullDrawGLBindings::DisableNullDrawGLBindings() {
-  initial_enabled_ = SetNullDrawGLBindingsEnabled(false);
-}
-
-DisableNullDrawGLBindings::~DisableNullDrawGLBindings() {
-  SetNullDrawGLBindingsEnabled(initial_enabled_);
 }
 
 GLWindowSystemBindingInfo::GLWindowSystemBindingInfo() = default;

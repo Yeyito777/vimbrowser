@@ -529,12 +529,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
   DCHECK(context->share_group() == share_group.get());
   gpu_feature_info_.ApplyToGLContext(context.get());
 
-  // This should be either:
-  // (1) a real GL context, or
-  // (2) a mock/stub context.
-  DCHECK(context->GetHandle() ||
-         gl::GetGLImplementation() == gl::kGLImplementationMockGL ||
-         gl::GetGLImplementation() == gl::kGLImplementationStubGL);
+  DCHECK(context->GetHandle());
 
   if (!context->MakeCurrent(surface.get())) {
     LOG(ERROR)
@@ -621,9 +616,7 @@ void GpuChannelManager::OnContextLost(
 
   context_lost_time_ = lost_time;
   // Lose all other contexts.
-  if (gl::GLContext::LosesAllContextsOnContextLost()) {
-    delegate_->LoseAllContexts();
-  }
+  delegate_->LoseAllContexts();
 
   // Allow a new GPU process to launch: ANGLE doesn't support recovering from
   // context lost very well.

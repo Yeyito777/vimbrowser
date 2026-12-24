@@ -45,24 +45,15 @@ class EGLDisplayPlatform {
   bool valid_;
 };
 
-// If adding a new type, also add it to EGLDisplayType in
-// tools/metrics/histograms/metadata/gpu/enums.xml. Don't remove or reorder
-// entries.
 enum DisplayType {
   DEFAULT = 0,
   ANGLE_OPENGL = 5,
   ANGLE_OPENGLES = 6,
-  ANGLE_NULL = 7,
-  ANGLE_OPENGL_NULL = 9,
-  ANGLE_OPENGLES_NULL = 10,
   ANGLE_VULKAN = 11,
-  ANGLE_VULKAN_NULL = 12,
   ANGLE_SWIFTSHADER = 14,
   ANGLE_OPENGL_EGL = 15,
   ANGLE_OPENGLES_EGL = 16,
   ANGLE_METAL = 17,
-  ANGLE_METAL_NULL = 18,
-  DISPLAY_TYPE_MAX = 20,
 };
 
 enum DisplayPlatform {

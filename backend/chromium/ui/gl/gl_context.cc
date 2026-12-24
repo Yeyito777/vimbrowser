@@ -238,19 +238,6 @@ GLShareGroup* GLContext::share_group() {
   return share_group_.get();
 }
 
-bool GLContext::LosesAllContextsOnContextLost() {
-  switch (GetGLImplementation()) {
-    case kGLImplementationEGLGLES2:
-    case kGLImplementationEGLANGLE:
-      return true;
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL:
-      return false;
-    default:
-      NOTREACHED();
-  }
-}
-
 GLContext* GLContext::GetCurrent() {
   return current_context;
 }
@@ -281,11 +268,7 @@ void GLContext::SetCurrent(GLSurface* surface) {
     GLSurface::ClearCurrent();
   }
 
-  // Leave the real GL api current so that unit tests work correctly.
-  // TODO(sievers): Remove this, but needs all gpu_unittest classes
-  // to create and make current a context.
-  if (!surface && GetGLImplementation() != kGLImplementationMockGL &&
-      GetGLImplementation() != kGLImplementationStubGL) {
+  if (!surface) {
     SetThreadLocalCurrentGL(nullptr);
   }
 }

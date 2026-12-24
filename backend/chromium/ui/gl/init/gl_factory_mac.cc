@@ -12,12 +12,10 @@
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context_egl.h"
-#include "ui/gl/gl_context_stub.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_share_group.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_surface_egl.h"
-#include "ui/gl/gl_surface_stub.h"
 #include "ui/gl/gl_switches.h"
 
 namespace gl {
@@ -44,18 +42,6 @@ scoped_refptr<GLContext> CreateGLContext(GLShareGroup* share_group,
     case kGLImplementationEGLANGLE:
       return InitializeGLContext(new GLContextEGL(share_group),
                                  compatible_surface, attribs);
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL: {
-      scoped_refptr<GLContextStub> stub_context =
-          base::MakeRefCounted<GLContextStub>(share_group);
-      if (GetGLImplementation() == kGLImplementationStubGL) {
-        stub_context->SetUseStubApi(true);
-      }
-      // The stub ctx needs to be initialized so that the gl::GLContext can
-      // store the |compatible_surface|.
-      stub_context->Initialize(compatible_surface, attribs);
-      return stub_context;
-    }
     default:
       NOTREACHED();
   }
@@ -69,9 +55,6 @@ scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplay* display,
       NOTIMPLEMENTED() << "No onscreen support on Mac.";
       return nullptr;
     }
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL:
-      return InitializeGLSurface(new GLSurfaceStub());
     default:
       NOTREACHED();
   }
@@ -90,9 +73,6 @@ scoped_refptr<GLSurface> CreateOffscreenGLSurface(GLDisplay* display,
         return InitializeGLSurface(new PbufferGLSurfaceEGL(display_egl, size));
       }
     }
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL:
-      return InitializeGLSurface(new GLSurfaceStub());
     default:
       NOTREACHED();
   }

@@ -2123,59 +2123,6 @@ def GenerateMockHeader(file, functions, set_name):
 
   file.write('\n')
 
-def GenerateStubHeader(file, functions):
-  """Generates gl_stub_autogen_gl.h"""
-
-  # Write file header.
-  file.write(LICENSE_AND_HEADER +
-"""
-
-#ifndef UI_GL_GL_STUB_AUTOGEN_GL_H_
-#define UI_GL_GL_STUB_AUTOGEN_GL_H_
-
-""")
-
-
-  # Write API declaration.
-  for func in functions:
-    args = func['arguments']
-    if args == 'void':
-      args = ''
-    return_type = func['return_type'];
-    file.write('  %s gl%sFn(%s) override' % (return_type, func['known_as'][2:],
-                                             args))
-    if return_type == 'void':
-      file.write(' {}\n');
-    else:
-      file.write(';\n');
-
-  file.write('\n')
-  file.write('#endif  // UI_GL_GL_STUB_AUTOGEN_GL_H_')
-
-def GenerateStubSource(file, functions):
-  """Generates gl_stub_autogen_gl.cc"""
-
-  # Write file header.
-  file.write(LICENSE_AND_HEADER)
-  file.write('\n#include "ui/gl/gl_stub_api_base.h"\n\n')
-  file.write('namespace gl {\n\n')
-
-  # Write API declaration.
-  for func in functions:
-    return_type = func['return_type'];
-    if return_type == 'void':
-      continue
-    args = func['arguments']
-    if args == 'void':
-      args = ''
-    file.write('%s GLStubApiBase::gl%sFn(%s) {\n' % (return_type,
-                                                     func['known_as'][2:],
-                                                     args))
-    file.write('  return 0;\n');
-    file.write('}\n\n');
-
-  file.write('\n}  // namespace gl\n')
-
 
 def GenerateSource(file, functions, set_name, used_extensions,
                    used_client_extensions, options):
@@ -2991,18 +2938,6 @@ def main(argv):
                                     'gl_enums_implementation_autogen.h'),
                        'w')
     GenerateEnumUtils(header_file, enum_header_filenames)
-    header_file.close()
-    ClangFormat(header_file.name)
-
-    header_file = open(
-        os.path.join(directory, 'gl_stub_autogen_gl.h'), 'w')
-    GenerateStubHeader(header_file, GL_FUNCTIONS)
-    header_file.close()
-    ClangFormat(header_file.name)
-
-    header_file = open(
-        os.path.join(directory, 'gl_stub_autogen_gl.cc'), 'w')
-    GenerateStubSource(header_file, GL_FUNCTIONS)
     header_file.close()
     ClangFormat(header_file.name)
   return 0

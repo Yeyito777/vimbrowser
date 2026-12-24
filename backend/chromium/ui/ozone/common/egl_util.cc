@@ -24,16 +24,17 @@ EGL_GetProcAddress(const char* procname);
 namespace ui {
 namespace {
 
+#if !BUILDFLAG(USE_STATIC_ANGLE)
+#if BUILDFLAG(USE_OPENGL_APITRACE)
 const base::FilePath::CharType kDefaultEglSoname[] =
     FILE_PATH_LITERAL("libEGL.so.1");
 const base::FilePath::CharType kDefaultGlesSoname[] =
     FILE_PATH_LITERAL("libGLESv2.so.2");
-#if !BUILDFLAG(USE_STATIC_ANGLE)
+#endif  // BUILDFLAG(USE_OPENGL_APITRACE)
 const base::FilePath::CharType kAngleEglSoname[] =
     FILE_PATH_LITERAL("libEGL.so");
 const base::FilePath::CharType kAngleGlesSoname[] =
     FILE_PATH_LITERAL("libGLESv2.so");
-#endif  // !BUILDFLAG(USE_STATIC_ANGLE)
 
 bool LoadEGLGLES2Bindings(const base::FilePath& egl_library_path,
                           const base::FilePath& gles_library_path) {
@@ -80,32 +81,23 @@ bool LoadEGLGLES2Bindings(const base::FilePath& egl_library_path,
 
   return true;
 }
+#endif  // !BUILDFLAG(USE_STATIC_ANGLE)
 
 }  // namespace
 
-bool LoadDefaultEGLGLES2Bindings(
-    const gl::GLImplementationParts& implementation) {
-  base::FilePath glesv2_path;
-  base::FilePath egl_path;
-
-  if (implementation.gl == gl::kGLImplementationEGLANGLE) {
+bool LoadANGLEBindings() {
 #if BUILDFLAG(USE_STATIC_ANGLE)
-    gl::SetGLGetProcAddressProc(&EGL_GetProcAddress);
-    return true;
+  gl::SetGLGetProcAddressProc(&EGL_GetProcAddress);
+  return true;
 #else
-    base::FilePath module_path;
-    if (!base::PathService::Get(base::DIR_ASSETS, &module_path))
-      return false;
-
-    glesv2_path = module_path.Append(kAngleGlesSoname);
-    egl_path = module_path.Append(kAngleEglSoname);
-#endif  // BUILDFLAG(USE_STATIC_ANGLE)
-  } else {
-    glesv2_path = base::FilePath(kDefaultGlesSoname);
-    egl_path = base::FilePath(kDefaultEglSoname);
+  base::FilePath module_path;
+  if (!base::PathService::Get(base::DIR_ASSETS, &module_path)) {
+    return false;
   }
 
-  return LoadEGLGLES2Bindings(egl_path, glesv2_path);
+  return LoadEGLGLES2Bindings(module_path.Append(kAngleEglSoname),
+                              module_path.Append(kAngleGlesSoname));
+#endif  // BUILDFLAG(USE_STATIC_ANGLE)
 }
 
 EGLConfig ChooseEGLConfig(EGLDisplay display, const int32_t* attributes) {

@@ -11,7 +11,6 @@ enum class ANGLEImplementation {
   kNone = 0,
   kOpenGL = 3,
   kOpenGLES = 4,
-  kNull = 5,
   kVulkan = 6,
   kSwiftShader = 7,
   kMetal = 8,
