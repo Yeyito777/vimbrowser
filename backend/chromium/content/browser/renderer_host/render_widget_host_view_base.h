@@ -203,6 +203,10 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
 
   WidgetType GetWidgetType();
 
+  // Whether this popup leaves the keyboard and the pointer to the page.
+  bool is_passive_popup() const { return is_passive_popup_; }
+  void set_is_passive_popup(bool is_passive) { is_passive_popup_ = is_passive; }
+
   virtual void SendInitialPropertiesIfNeeded() {}
 
   // Called when screen information or native widget bounds change.
@@ -540,6 +544,7 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
 
   // Whether this view is a frame or a popup.
   WidgetType widget_type_ = WidgetType::kFrame;
+  bool is_passive_popup_ = false;
 
   // Cached information about the renderer's display environment.
   display::ScreenInfos screen_infos_;

@@ -2201,7 +2201,7 @@ RenderWidgetHostViewAura::GetTouchSelectionControllerClientManager() {
 }
 
 bool RenderWidgetHostViewAura::NeedsInputGrab() {
-  return widget_type_ == WidgetType::kPopup;
+  return widget_type_ == WidgetType::kPopup && !is_passive_popup();
 }
 
 bool RenderWidgetHostViewAura::NeedsMouseCapture() {

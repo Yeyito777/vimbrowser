@@ -147,4 +147,12 @@ Vector<char> ChooserResourceLoader::GetListPickerJS() {
 #endif
 }
 
+Vector<char> ChooserResourceLoader::GetDataListPickerStyleSheet() {
+  return UncompressResourceAsBinary(IDR_DATA_LIST_PICKER_CSS);
+}
+
+Vector<char> ChooserResourceLoader::GetDataListPickerJS() {
+  return UncompressResourceAsBinary(IDR_DATA_LIST_PICKER_JS);
+}
+
 }  // namespace blink

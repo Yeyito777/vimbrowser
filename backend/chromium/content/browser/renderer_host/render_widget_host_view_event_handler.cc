@@ -80,7 +80,8 @@ void MarkUnchangedTouchPointsAsStationary(blink::WebTouchEvent* event,
 bool NeedsInputGrab(content::RenderWidgetHostViewBase* view) {
   if (!view)
     return false;
-  return view->GetWidgetType() == content::WidgetType::kPopup;
+  return view->GetWidgetType() == content::WidgetType::kPopup &&
+         !view->is_passive_popup();
 }
 
 }  // namespace

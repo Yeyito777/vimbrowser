@@ -808,6 +808,8 @@ class CONTENT_EXPORT WebContentsImpl
   KeyboardEventProcessingResult PreHandleKeyboardEvent(
       const input::NativeWebKeyboardEvent& event) override;
   bool HandleMouseEvent(const blink::WebMouseEvent& event) override;
+  std::optional<KeyboardEventProcessingResult> PreHandleKeyForPassivePopup(
+      const input::NativeWebKeyboardEvent& event);
   bool HandleKeyboardEvent(const input::NativeWebKeyboardEvent& event) override;
   bool HandleWheelEvent(const blink::WebMouseWheelEvent& event) override;
   bool PreHandleGestureEvent(const blink::WebGestureEvent& event) override;
@@ -1712,6 +1714,11 @@ class CONTENT_EXPORT WebContentsImpl
   base::flat_map<viz::FrameSinkId,
                  raw_ptr<RenderWidgetHostImpl, SetExperimental>>
       created_widgets_;
+
+  // The popup last shown that leaves the keyboard to the page, and whether a
+  // key has moved its selection.
+  base::WeakPtr<RenderWidgetHostViewBase> passive_popup_;
+  bool passive_popup_has_selection_ = false;
 
   // When a new tab is created asynchronously, stores the OpenURLParams needed
   // to continue loading the page once the tab is ready.
