@@ -4,43 +4,16 @@
 
 #include "ui/gl/gl_display_egl_util.h"
 
-#include "base/no_destructor.h"
-
 namespace gl {
 
 namespace {
 
-static GLDisplayEglUtil* g_instance = nullptr;
-
-class GLDisplayEglUtilStub : public GLDisplayEglUtil {
- public:
-  static GLDisplayEglUtilStub* GetInstance() {
-    static base::NoDestructor<GLDisplayEglUtilStub> instance;
-    return instance.get();
-  }
-  void GetPlatformExtraDisplayAttribs(
-      EGLenum platform_type,
-      std::vector<EGLAttrib>* attributes) override {}
-
-  void ChoosePlatformCustomAlphaAndBufferSize(EGLint* alpha_size,
-                                              EGLint* buffer_size) override {}
-
- private:
-  friend base::NoDestructor<GLDisplayEglUtilStub>;
-
-  GLDisplayEglUtilStub() = default;
-  ~GLDisplayEglUtilStub() override = default;
-  GLDisplayEglUtilStub(const GLDisplayEglUtilStub& util) = delete;
-  GLDisplayEglUtilStub& operator=(const GLDisplayEglUtilStub& util) = delete;
-};
+GLDisplayEglUtil* g_instance = nullptr;
 
 }  // namespace
 
 // static
 GLDisplayEglUtil* GLDisplayEglUtil::GetInstance() {
-  // If a platform specific impl is not set, create a stub instance.
-  if (!g_instance)
-    SetInstance(GLDisplayEglUtilStub::GetInstance());
   return g_instance;
 }
 

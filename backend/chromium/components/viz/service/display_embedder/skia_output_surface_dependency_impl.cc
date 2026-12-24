@@ -95,11 +95,11 @@ SkiaOutputSurfaceDependencyImpl::CreatePresenter() {
 }
 #endif
 
-scoped_refptr<gl::GLSurface> SkiaOutputSurfaceDependencyImpl::CreateGLSurface(
-    gl::GLSurfaceFormat format) {
+scoped_refptr<gl::GLSurface>
+SkiaOutputSurfaceDependencyImpl::CreateGLSurface() {
   CHECK(!IsOffscreen());
   return gpu::ImageTransportSurface::CreateNativeGLSurface(
-      GetSharedContextState()->display(), surface_handle_, format);
+      GetSharedContextState()->display(), surface_handle_);
 }
 
 scoped_refptr<base::SingleThreadTaskRunner>

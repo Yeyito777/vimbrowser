@@ -24,9 +24,10 @@ GLSurfaceEglReadbackX11::GLSurfaceEglReadbackX11(gl::GLDisplayEGL* display,
       window_(static_cast<x11::Window>(window)),
       connection_(x11::Connection::Get()) {}
 
-bool GLSurfaceEglReadbackX11::Initialize(gl::GLSurfaceFormat format) {
-  if (!GLSurfaceEglReadback::Initialize(format))
+bool GLSurfaceEglReadbackX11::Initialize() {
+  if (!GLSurfaceEglReadback::Initialize()) {
     return false;
+  }
 
   // We don't need to reinitialize |window_graphics_context_|.
   if (window_graphics_context_ != kNoGC)

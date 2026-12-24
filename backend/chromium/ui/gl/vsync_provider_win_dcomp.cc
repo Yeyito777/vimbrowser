@@ -65,8 +65,4 @@ bool VSyncProviderWinDComp::SupportGetVSyncParametersIfAvailable() const {
   return true;
 }
 
-bool VSyncProviderWinDComp::IsHWClock() const {
-  return true;
-}
-
 }  // namespace gl

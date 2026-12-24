@@ -18,7 +18,7 @@ class GLSurfaceMock : public gl::GLSurface {
   GLSurfaceMock(const GLSurfaceMock&) = delete;
   GLSurfaceMock& operator=(const GLSurfaceMock&) = delete;
 
-  MOCK_METHOD1(Initialize, bool(gl::GLSurfaceFormat format));
+  MOCK_METHOD0(Initialize, bool());
   MOCK_METHOD0(Destroy, void());
   MOCK_METHOD4(Resize,
                bool(const gfx::Size& size,
@@ -39,14 +39,11 @@ class GLSurfaceMock : public gl::GLSurface {
   MOCK_METHOD0(SupportsPostSubBuffer, bool());
   MOCK_METHOD0(GetSize, gfx::Size());
   MOCK_METHOD0(GetHandle, void*());
-  MOCK_METHOD0(GetBackingFramebufferObject, unsigned int());
   MOCK_METHOD1(OnMakeCurrent, bool(gl::GLContext* context));
   MOCK_METHOD1(SetBackbufferAllocation, bool(bool allocated));
   MOCK_METHOD1(SetFrontbufferAllocation, void(bool allocated));
-  MOCK_METHOD0(GetShareHandle, void*());
   MOCK_METHOD0(GetDisplay, void*());
   MOCK_METHOD0(GetConfig, void*());
-  MOCK_METHOD0(GetFormat, gl::GLSurfaceFormat());
 
  protected:
   ~GLSurfaceMock() override;

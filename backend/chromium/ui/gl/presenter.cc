@@ -16,10 +16,6 @@ namespace gl {
 Presenter::Presenter() = default;
 Presenter::~Presenter() = default;
 
-bool Presenter::SupportsPlaneGpuFences() const {
-  return false;
-}
-
 bool Presenter::ScheduleOverlayPlane(
     OverlayImage image,
     std::unique_ptr<gfx::GpuFence> gpu_fence,
@@ -36,7 +32,6 @@ bool Presenter::ScheduleCALayer(
   return false;
 }
 #endif
-
 
 bool Presenter::Resize(const gfx::Size& size,
                        float scale_factor,

@@ -21,7 +21,6 @@ class COMPONENT_EXPORT(UI_BASE_X) XrandrIntervalOnlyVSyncProvider
   bool GetVSyncParametersIfAvailable(base::TimeTicks* timebase,
                                      base::TimeDelta* interval) override;
   bool SupportGetVSyncParametersIfAvailable() const override;
-  bool IsHWClock() const override;
 };
 
 }  // namespace ui

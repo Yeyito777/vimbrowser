@@ -8,25 +8,20 @@
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
 
-
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 
 #include <memory>
 #include <vector>
 
-#include "base/command_line.h"
-#include "base/containers/queue.h"
 #include "base/time/time.h"
 #include "ui/gfx/frame_data.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/vsync_provider.h"
-#include "ui/gl/egl_timestamps.h"
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_export.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_surface_overlay.h"
-
 
 namespace gl {
 
@@ -43,7 +38,6 @@ class GL_EXPORT GLSurfaceEGL : public GLSurface {
   // Implement GLSurface.
   GLDisplayEGL* GetGLDisplay() override;
   EGLConfig GetConfig() override;
-  GLSurfaceFormat GetFormat() override;
 
   EGLDisplay GetEGLDisplay();
 
@@ -53,13 +47,11 @@ class GL_EXPORT GLSurfaceEGL : public GLSurface {
   ~GLSurfaceEGL() override;
 
   EGLConfig config_ = nullptr;
-  GLSurfaceFormat format_;
   raw_ptr<GLDisplayEGL> display_ = nullptr;
 };
 
 // Encapsulates an EGL surface bound to a view.
-class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurfaceEGL,
-                                         public EGLTimestampClient {
+class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurfaceEGL {
  public:
   NativeViewGLSurfaceEGL(GLDisplayEGL* display,
                          EGLNativeWindowType window,
@@ -69,15 +61,12 @@ class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurfaceEGL,
   NativeViewGLSurfaceEGL& operator=(const NativeViewGLSurfaceEGL&) = delete;
 
   // Implement GLSurface.
-  bool Initialize(GLSurfaceFormat format) override;
-  bool SupportsSwapTimestamps() const override;
-  void SetEnableSwapTimestamps() override;
+  bool Initialize() override;
   void Destroy() override;
   bool Resize(const gfx::Size& size,
               float scale_factor,
               const gfx::ColorSpace& color_space,
               bool has_alpha) override;
-  bool Recreate() override;
   bool IsOffscreen() override;
   gfx::SwapResult SwapBuffers(PresentationCallback callback,
                               gfx::FrameData data) override;
@@ -91,68 +80,20 @@ class GL_EXPORT NativeViewGLSurfaceEGL : public GLSurfaceEGL,
                                 PresentationCallback callback,
                                 gfx::FrameData data) override;
   bool OnMakeCurrent(GLContext* context) override;
-  gfx::VSyncProvider* GetVSyncProvider() override;
   void SetVSyncEnabled(bool enabled) override;
   gfx::SurfaceOrigin GetOrigin() const override;
-  EGLTimestampClient* GetEGLTimestampClient() override;
-
-  // EGLTimestampClient implementation.
-  bool IsEGLTimestampSupported() const override;
-
-  bool GetFrameTimestampInfoIfAvailable(base::TimeTicks* presentation_time,
-                                        base::TimeDelta* composite_interval,
-                                        base::TimeTicks* writes_done_time,
-                                        uint32_t* presentation_flags,
-                                        int frame_id) override;
-
-
-  // Takes care of the platform dependant bits, of any, for creating the window.
-  virtual bool InitializeNativeWindow();
 
  protected:
   ~NativeViewGLSurfaceEGL() override;
 
   EGLNativeWindowType window_ = 0;
-  gfx::Size size_ = gfx::Size(1, 1);
-  bool enable_fixed_size_angle_ = true;
-
-  GLSurfacePresentationHelper* presentation_helper() const {
-    return presentation_helper_.get();
-  }
 
  private:
-  struct SwapInfo {
-    bool frame_id_is_valid;
-    EGLuint64KHR frame_id;
-  };
-
-  void UpdateSwapEvents(EGLuint64KHR newFrameId, bool newFrameIdIsValid);
-  void TraceSwapEvents(EGLuint64KHR oldFrameId);
-
-  // Some platforms may provide a custom implementation of vsync provider.
-  virtual std::unique_ptr<gfx::VSyncProvider> CreateVsyncProviderInternal();
-
   EGLSurface surface_ = nullptr;
   bool supports_post_sub_buffer_ = false;
-  bool supports_swap_buffer_with_damage_ = false;
   gfx::SurfaceOrigin surface_origin_ = gfx::SurfaceOrigin::kBottomLeft;
 
-  std::unique_ptr<gfx::VSyncProvider> vsync_provider_external_;
-  std::unique_ptr<gfx::VSyncProvider> vsync_provider_internal_;
-
-  // Stored in separate vectors so we can pass the egl timestamps
-  // directly to the EGL functions.
-  bool use_egl_timestamps_ = false;
-  std::vector<EGLint> supported_egl_timestamps_;
-  std::vector<const char*> supported_event_names_;
-
-  // PresentationFeedback support.
-  int presentation_feedback_index_ = -1;
-  int composition_start_index_ = -1;
-  int writes_done_index_ = -1;
-  uint32_t presentation_flags_ = 0;
-
-  base::queue<SwapInfo> swap_info_queue_;
+  const std::unique_ptr<gfx::VSyncProvider> vsync_provider_;
 
   bool vsync_enabled_ = true;
   std::unique_ptr<GLSurfacePresentationHelper> presentation_helper_;
@@ -167,7 +108,7 @@ class GL_EXPORT PbufferGLSurfaceEGL : public GLSurfaceEGL {
   PbufferGLSurfaceEGL& operator=(const PbufferGLSurfaceEGL&) = delete;
 
   // Implement GLSurface.
-  bool Initialize(GLSurfaceFormat format) override;
+  bool Initialize() override;
   void Destroy() override;
   bool IsOffscreen() override;
   gfx::SwapResult SwapBuffers(PresentationCallback callback,
@@ -178,7 +119,6 @@ class GL_EXPORT PbufferGLSurfaceEGL : public GLSurfaceEGL {
               const gfx::ColorSpace& color_space,
               bool has_alpha) override;
   EGLSurface GetHandle() override;
-  void* GetShareHandle() override;
 
  protected:
   ~PbufferGLSurfaceEGL() override;
@@ -199,7 +139,7 @@ class GL_EXPORT SurfacelessEGL : public GLSurfaceEGL {
   SurfacelessEGL& operator=(const SurfacelessEGL&) = delete;
 
   // Implement GLSurface.
-  bool Initialize(GLSurfaceFormat format) override;
+  bool Initialize() override;
   void Destroy() override;
   bool IsOffscreen() override;
   bool IsSurfaceless() const override;
@@ -211,7 +151,6 @@ class GL_EXPORT SurfacelessEGL : public GLSurfaceEGL {
               const gfx::ColorSpace& color_space,
               bool has_alpha) override;
   EGLSurface GetHandle() override;
-  void* GetShareHandle() override;
 
  protected:
   ~SurfacelessEGL() override;

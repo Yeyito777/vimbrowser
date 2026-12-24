@@ -15,7 +15,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_implementation.h"
-#include "ui/gl/gl_surface_format.h"
 #include "ui/gl/init/gl_init_export.h"
 #include "ui/gl/presenter.h"
 

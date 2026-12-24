@@ -75,7 +75,7 @@ class ImageTransportSurfaceOverlayMacEGL : public gl::Presenter {
   ~ImageTransportSurfaceOverlayMacEGL() override;
 
   gfx::SwapResult SwapBuffersInternal(
-      gl::GLSurface::SwapCompletionCallback completion_callback,
+      SwapCompletionCallback completion_callback,
       gl::GLSurface::PresentationCallback presentation_callback);
 
   void BufferPresented(gl::GLSurface::PresentationCallback callback,
