@@ -50,12 +50,6 @@
     "messages": [1000],
   },
 
-  "chrome/app/resources/locale_settings.grd": {
-    # Big alignment since strings (previous item) are frequently added.
-    "META": {"align": 1000},
-    "messages": [2000],
-  },
-
   # These each start with the same resource id because we only use one
   # file for each build (chromiumos, google_chromeos, linux, mac, or win).
   "chrome/app/resources/locale_settings_chromiumos.grd": {
@@ -1105,8 +1099,6 @@
     "messages": [7020],
   },
   "components/components_locale_settings.grd": {
-    "META": {"join": 2},
-    "includes": [7040],
     "messages": [7060],
   },
   "components/components_strings.grd": {
@@ -1161,9 +1153,6 @@
   },
   "components/resources/components_scaled_resources.grd": {
     "structures": [7240],
-  },
-  "components/resources/dev_ui_components_resources.grd": {
-    "includes": [7260],
   },
   "<(SHARED_INTERMEDIATE_DIR)/components/autofill/core/browser/autofill_and_password_manager_internals/resources.grd": {
     "META": {"sizes": {"includes": [5]}},

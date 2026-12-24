@@ -190,35 +190,26 @@
     <messages fallback_to_english="true">
       <part file="blocked_content_strings.grdp" />
       <part file="bookmark_bar_strings.grdp" />
-      <part file="bookmark_component_strings.grdp" />
-      <part file="browsing_data_strings.grdp" />
       <part file="components_settings_strings.grdp" />
       <part file="dialog_strings.grdp" />
       <part file="enterprise_strings.grdp" />
       <part file="error_page_strings.grdp" />
       <part file="fullscreen_control_strings.grdp" />
-      <part file="history_strings.grdp" />
       <part file="javascript_dialogs_strings.grdp" />
       <part file="login_dialog_strings.grdp" />
       <part file="media_message_center_strings.grdp" />
       <part file="new_or_sad_tab_strings.grdp" />
-      <part file="omnibox_strings.grdp" />
       <part file="page_info_strings.grdp" />
       <part file="pdf_strings.grdp" />
       <part file="permissions_strings.grdp" />
       <part file="policy_strings.grdp" />
       <part file="protocol_handler_strings.grdp" />
-      <part file="search_engine_choice_strings.grdp" />
       <part file="security_interstitials_strings.grdp" />
       <part file="site_settings_strings.grdp" />
       <part file="ssl_errors_strings.grdp" />
-      <part file="subresource_filter_strings.grdp" />
       <part file="tab_groups_strings.grdp" />
-      <part file="undo_strings.grdp" />
-      <part file="user_data_importer_strings.grdp" />
       <part file="version_ui_strings.grdp" />
       <part file="webapps_strings.grdp" />
-      <part file="collaboration_strings.grdp" />
 
       <!-- Generic terms -->
       <message name="IDS_CANCEL" desc="Used for Cancel on buttons">
@@ -226,9 +217,6 @@
       </message>
       <message name="IDS_CLOSE" desc="A generic term for Close on buttons and menus.">
         Close
-      </message>
-      <message name="IDS_DONE" desc="A generic term for Done on buttons and menus.">
-        Done
       </message>
       <message name="IDS_LEARN_MORE" desc="Learn more text">
         Learn more
@@ -243,47 +231,15 @@
       <message name="IDS_PLUGIN_NOT_SUPPORTED" desc="The placeholder text for an unsupported plugin.">
         This plugin is not supported
       </message>
-        <if expr="not use_titlecase">
-          <message name="IDS_PRINT" desc="The text label of the Print... menu item. Opens a dialog box to select print settings">
-            &amp;Print...
-          </message>
-        </if>
-        <if expr="use_titlecase">
-          <message name="IDS_PRINT" desc="In Title Case: The text label of the Print... menu item. Opens a dialog box to select print settings">
-            &amp;Print...
-          </message>
-        </if>
-      <if expr="not use_titlecase">
-        <message name="IDS_RECENTLY_CLOSED" desc="The section header for the Recently Closed section of the Recent Tabs menu.">
-          Recently closed
-        </message>
-      </if>
-      <if expr="use_titlecase">
-        <message name="IDS_RECENTLY_CLOSED" desc="In Title Case: The section header for the Recently Closed section of the Recent Tabs menu.">
-          Recently Closed
-        </message>
-      </if>
 
       <!-- Accessibility labels for generic items -->
       <message name="IDS_ACCNAME_BACK" desc="The accessible name for the back button.">
         Back
       </message>
-      <message name="IDS_ACCNAME_FORWARD" desc="The accessible name for the forward button.">
-        Forward
-      </message>
-      <message name="IDS_ACCNAME_CLOSE" desc="The accessible name for the Close button.">
-        Close
-      </message>
       <message name="IDS_ACCNAME_OPEN" desc="The accessible name for the Open button.">
         Open
       </message>
-      <message name="IDS_ACCNAME_LOCATION" desc="The accessible name for the editable-text portion of the omnibox.">
-        Address and search bar
-      </message>
 
-      <message name="IDS_CONTENT_BOOKMARK_PARSER_SERVICE_DISPLAY_NAME" desc="The display name (in the system task manager, etc) of the service process used for parsing a bookmarks file.">
-        Content Bookmark Parser Service
-      </message>
       <message name="IDS_UNZIP_SERVICE_DISPLAY_NAME" desc="The display name (in the system task manager, etc) of the service process used for unzipping files.">
         Unzip Service
       </message>

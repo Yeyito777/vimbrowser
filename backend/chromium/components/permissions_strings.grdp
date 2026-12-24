@@ -8,9 +8,6 @@
   <message name="IDS_GEOLOCATION_INFOBAR_PERMISSION_FRAGMENT" desc="Permission fragment used in the permission bubble, after 'This site wants to:' asking for permission to access the user's physical location.">
     Know your location
   </message>
-  <message name="IDS_MOTION_AND_LIGHT_SENSORS_PERMISSION_FRAGMENT" desc="Permission fragment used in the permission bubble, after 'This site wants to:' asking for permission to access the device's sensors.">
-    Use your motion and light sensors
-  </message>
   <message name="IDS_MOTION_SENSORS_PERMISSION_FRAGMENT" desc="Permission fragment used in the permission bubble, after 'This site wants to:' asking for permission to access the device's sensors.">
     Use your motion sensors
   </message>
@@ -86,15 +83,6 @@
   <message name="IDS_LOOPBACK_NETWORK_PERMISSION_FRAGMENT" desc="Permission fragment shown in the permissions bubble when a web page requests to access the user's current device.">
     Access other apps and services on this device
   </message>
-  <message name="IDS_PERMISSION_ALLOW" desc="Label on button to allow a permissions request.">
-    Allow
-  </message>
-  <message name="IDS_PERMISSION_ALLOW_THIS_TIME" desc="Label on button to one time grant in a one-time granting use case">
-    Allow this time
-  </message>
-  <message name="IDS_PERMISSION_ALLOW_EVERY_VISIT" desc="Label on button to permanent grant in a one-time granting use case">
-    Allow on every visit
-  </message>
   <message name="IDS_PERMISSION_DONT_ALLOW" desc="Label on button to permanent deny in a one-time granting use case">
     Don't allow
   </message>
@@ -150,9 +138,6 @@
     </message>
     <message name="IDS_WEB_APP_INSTALLATION_PERMISSION_CHIP" desc="Chip UI text representing a request from a website to install web apps.">
       Install web apps?
-    </message>
-    <message name="IDS_MOTION_AND_LIGHT_SENSORS_PERMISSION_CHIP" desc="Button text representing a request for using motion sensors from a website. When clicked, shows a permission prompt bubble with more information. This string is displayed in a constrained space, so we do not distinguish between motion and light sensors here. The dialog hanging off of this chip will make that distinction.">
-      Use sensors?
     </message>
     <message name="IDS_MOTION_SENSORS_PERMISSION_CHIP" desc="Button text representing a request for using motion sensors from a website. When clicked, shows a permission prompt bubble with more information.">
       Use motion sensors?
@@ -282,15 +267,6 @@
     </message>
     <message name="IDS_PERMISSIONS_WEB_INSTALL_NOT_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT" is_accessibility_with_no_ui="true" desc="Announcement to screen readers confirming that a web app installation permission requested has been denied.">
       Install web apps not allowed
-    </message>
-    <message name="IDS_PERMISSIONS_MOTION_AND_LIGHT_SENSORS_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT" is_accessibility_with_no_ui="true" desc="Announcement to screen readers confirming that a motion sensors permission requested has been granted.">
-      Motion and light sensors allowed
-    </message>
-    <message name="IDS_PERMISSIONS_MOTION_AND_LIGHT_SENSORS_ALLOWED_ONCE_CONFIRMATION_SCREENREADER_ANNOUNCEMENT" is_accessibility_with_no_ui="true" desc="Announcement to screen readers confirming that a motion sensors permission requested has been granted for one time.">
-     Motion and light sensors allowed for now
-    </message>
-    <message name="IDS_PERMISSIONS_MOTION_AND_LIGHT_SENSORS_NOT_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT" is_accessibility_with_no_ui="true" desc="Announcement to screen readers confirming that a motion sensors permission requested has been denied.">
-     Motion and light sensors not allowed
     </message>
     <message name="IDS_PERMISSIONS_MOTION_SENSORS_ALLOWED_CONFIRMATION_SCREENREADER_ANNOUNCEMENT" is_accessibility_with_no_ui="true" desc="Announcement to screen readers confirming that a motion sensors permission requested has been granted.">
       Motion sensors allowed
