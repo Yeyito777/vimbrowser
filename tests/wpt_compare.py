@@ -1118,17 +1118,20 @@ def run_batch(binary, tests, ip, multiplier=1):
 def close_tabs(tools, keep):
     """Closes everything the test opened. A tab that closes later would take
     the focus from the next test's tab."""
-    asked, deadline = set(), time.monotonic() + 15
+    asked, deadline = {}, time.monotonic() + 15
     while True:
         left = {t["targetId"] for t in tools.call("Target.getTargets")["targetInfos"]
                 if t["type"] == "page"} - keep
         if not left:
             return
-        if time.monotonic() > deadline:
+        now = time.monotonic()
+        if now > deadline:
             raise TimeoutError(f"{len(left)} tabs did not close")
-        for target in left - asked:
-            tools.post("Target.closeTarget", targetId=target)
-        asked |= left
+        for target in left:
+            # A navigation that commits just then loses the request, also in Chrome.
+            if now - asked.get(target, 0) > 2:
+                tools.post("Target.closeTarget", targetId=target)
+                asked[target] = now
         time.sleep(0.005)
 
 
