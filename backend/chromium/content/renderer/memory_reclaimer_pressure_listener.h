@@ -6,6 +6,7 @@
 #define CONTENT_RENDERER_MEMORY_RECLAIMER_PRESSURE_LISTENER_H_
 
 #include "base/memory/memory_pressure_listener.h"
+#include "base/timer/timer.h"
 
 namespace content {
 
@@ -19,6 +20,8 @@ class MemoryReclaimerPressureListener : public base::MemoryPressureListener {
  private:
   base::AsyncMemoryPressureListenerRegistration
       memory_pressure_listener_registration_;
+  // Runs malloc_trim() after critical pressure, with glibc only.
+  base::OneShotTimer trim_timer_;
 };
 
 }  // namespace content
