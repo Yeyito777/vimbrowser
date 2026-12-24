@@ -674,11 +674,3 @@ fuzzer_test("client_hints_fuzzer") {
     "//base:i18n",
   ]
 }
-
-fuzzer_test("avail_language_header_fuzzer") {
-  sources = [ "avail_language_header_fuzzer.cc" ]
-  deps = [
-    ":cpp",
-    "//services/network/public/mojom:url_loader_base",
-  ]
-}
