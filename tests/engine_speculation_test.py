@@ -84,10 +84,19 @@ def fixture():
             thread.join()
 
 
+def between(b, tab, expression):
+    """Evaluate while a navigation may replace the document."""
+    try:
+        return b.js(tab, expression)
+    except RuntimeError as error:  # Between two documents.
+        assert "ERR " in str(error), error
+        return None
+
+
 def go(b, tab, path):
     b.js(tab, f"location.assign({json.dumps(path)}); true")
-    until(lambda: b.js(tab, "location.pathname + document.readyState") == path + "complete",
-          f"navigation to {path}")
+    until(lambda: between(b, tab, "location.pathname + document.readyState") ==
+          path + "complete", f"navigation to {path}")
 
 
 def devtools_reasons(b, url, count):
@@ -153,7 +162,7 @@ def credentials(b, tab):
 def run(binary):
     with fixture() as (server, root), launch(binary, url=root + "/") as b:
         tab = b.json("tabs")["active_tabid"]
-        until(lambda: b.js(tab, "document.title") == "start", "first page")
+        until(lambda: between(b, tab, "document.title") == "start", "first page")
 
         def hits(path):
             return [purpose for p, purpose in server.hits if p == path]
