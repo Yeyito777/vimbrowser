@@ -39,7 +39,6 @@ broken HelpBubbleHandlerFactory linux
 broken HelpBubbleHandlerFactory mac
 broken ImeRenderWidgetHost linux
 broken ImeRenderWidgetHost mac
-broken MacNotificationActionHandler mac  # nothing starts the notification service
 broken MdnsListenClient linux
 broken MdnsListenClient mac
 broken MediaEngagementScoreDetailsProvider linux
