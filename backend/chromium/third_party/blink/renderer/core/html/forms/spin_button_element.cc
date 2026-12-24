@@ -49,7 +49,6 @@ SpinButtonElement::SpinButtonElement(Document& document,
       spin_button_owner_(&spin_button_owner),
       capturing_(false),
       up_down_state_(kDown),
-      press_starting_state_(kDown),
       should_recalc_up_down_state_(false),
       repeating_timer_(document.GetTaskRunner(TaskType::kInternalDefault),
                        this,
@@ -198,7 +197,6 @@ bool SpinButtonElement::MatchesReadWritePseudoClass() const {
 }
 
 void SpinButtonElement::StartRepeatingTimer() {
-  press_starting_state_ = up_down_state_;
   Page* page = GetDocument().GetPage();
   DCHECK(page);
   ScrollbarTheme& theme = page->GetScrollbarTheme();

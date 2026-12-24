@@ -20,15 +20,13 @@ FrameQueueTransferringOptimizer<NativeFrameType>::
     FrameQueueTransferringOptimizer(
         FrameQueueHost* host,
         scoped_refptr<base::SequencedTaskRunner> host_runner,
-        wtf_size_t max_queue_size,
         ConnectHostCallback connect_host_callback,
         CrossThreadOnceClosure transferred_source_destroyed_callback)
     : host_(host),
       host_runner_(std::move(host_runner)),
       connect_host_callback_(std::move(connect_host_callback)),
       transferred_source_destroyed_callback_(
-          std::move(transferred_source_destroyed_callback)),
-      max_queue_size_(max_queue_size) {}
+          std::move(transferred_source_destroyed_callback)) {}
 
 template <typename NativeFrameType>
 UnderlyingSourceBase*

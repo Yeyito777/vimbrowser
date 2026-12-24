@@ -166,8 +166,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
                                 // image frame from ImageIO yet.
   bool have_frame_count_ : 1;
 
-  bool default_frame_has_alpha_ : 1;
-
   RepetitionCountStatus repetition_count_status_;
   int repetition_count_;  // How many total animation loops we should do.  This
                           // will be cAnimationNone if this image type is

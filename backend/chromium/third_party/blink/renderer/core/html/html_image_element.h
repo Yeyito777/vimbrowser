@@ -237,12 +237,7 @@ class CORE_EXPORT HTMLImageElement
   Member<HTMLSourceElement> source_;
   LayoutDisposition layout_disposition_;
   bool form_was_set_by_parser_ : 1;
-  bool element_created_by_parser_ : 1;
   bool is_fallback_image_ : 1;
-  // This flag indicates if the image violates one or more optimized image
-  // policies. When any policy is violated, the image should be rendered as a
-  // placeholder image.
-  bool is_legacy_format_or_unoptimized_image_ : 1;
   bool is_ad_related_ : 1;
   bool is_lcp_element_ : 1;
   bool is_auto_sized_ : 1;

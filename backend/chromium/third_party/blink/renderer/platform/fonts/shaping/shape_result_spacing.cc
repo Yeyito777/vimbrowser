@@ -120,13 +120,11 @@ TextRunLayoutUnit ShapeResultSpacing::ComputeSpacing(unsigned index,
   if (has_letter_spacing && !Character::TreatAsZeroWidthSpace(character) &&
       apply_letter_spacing) {
     spacing += letter_spacing_;
-    is_letter_spacing_applied_ = true;
   }
 
   if (treat_as_space && (allow_word_spacing_anywhere_ || index ||
                          character == uchar::kNoBreakSpace)) {
     spacing += word_spacing_;
-    is_word_spacing_applied_ = true;
   }
 
   return spacing;

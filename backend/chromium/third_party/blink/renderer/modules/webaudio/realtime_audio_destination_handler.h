@@ -153,10 +153,6 @@ class MODULES_EXPORT RealtimeAudioDestinationHandler final
   // silence detection is active. Access only from the audio render thread.
   bool is_detecting_silence_ = true;
 
-  // Represents the silence detection status for integration tests. Access only
-  // from the main thread.
-  bool is_silence_detection_active_for_testing_ = true;
-
   // If true, attempt to update the echo cancellation reference the next time
   // the platform destination is started.
   bool update_echo_cancellation_on_next_start_ = false;

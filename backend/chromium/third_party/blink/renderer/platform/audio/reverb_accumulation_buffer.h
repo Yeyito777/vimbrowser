@@ -68,7 +68,6 @@ class ReverbAccumulationBuffer final {
  private:
   AudioFloatArray buffer_;
   uint32_t read_index_;
-  uint32_t read_time_frame_;  // for debugging (frame on continuous timeline)
 };
 
 }  // namespace blink

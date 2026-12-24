@@ -503,8 +503,6 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
       return false;
     }
 
-    popup_overlays_skipped_ = true;
-
     return true;
   }
 
@@ -1333,7 +1331,6 @@ function main(metadata) {
   Document* document_;
 
   mutable HeapHashSet<WeakMember<const Element>> shadow_template_elements_;
-  mutable bool popup_overlays_skipped_ = false;
 
   // Elements with links rewritten via appendAttribute method.
   HeapHashSet<Member<const Element>> elements_with_rewritten_links_;

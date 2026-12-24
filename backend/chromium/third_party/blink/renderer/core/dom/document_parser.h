@@ -118,10 +118,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
   // preloads that may be pending.
   virtual void FlushPendingPreloads() {}
 
-  void SetDocumentWasLoadedAsPartOfNavigation() {
-    document_was_loaded_as_part_of_navigation_ = true;
-  }
-
   void SetIsPreloading(bool is_preloading) { is_preloading_ = is_preloading; }
   bool IsPreloading() const { return is_preloading_; }
 
@@ -139,7 +135,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
     kDetachedState
   };
   ParserState state_;
-  bool document_was_loaded_as_part_of_navigation_;
   bool is_preloading_ = false;
 
   // Every DocumentParser needs a pointer back to the document.

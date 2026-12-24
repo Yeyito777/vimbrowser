@@ -739,7 +739,6 @@ void ChromeClientImpl::DidCompleteFileChooser(FileChooser& chooser) {
 
 void ChromeClientImpl::SetCursor(const ui::Cursor& cursor,
                                  LocalFrame* local_frame) {
-  last_set_mouse_cursor_for_testing_ = cursor;
   SetCursorInternal(cursor, local_frame);
 }
 

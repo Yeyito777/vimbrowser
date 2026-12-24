@@ -220,11 +220,6 @@ void DynamicModuleResolver::ResolveDynamically(
   // <specdef label="fetch-an-import()-module-script-graph"
   // href="https://html.spec.whatwg.org/C/#fetch-an-import()-module-script-graph">
 
-  // https://wicg.github.io/import-maps/#wait-for-import-maps
-  // 1.2. Set document’s acquiring import maps to false. [spec text]
-  modulator_->SetAcquiringImportMapsState(
-      Modulator::AcquiringImportMapsState::kAfterModuleScriptLoad);
-
   // <spec label="fetch-an-import()-module-script-graph" step="1">Let url be the
   // result of resolving a module specifier given base URL and specifier.</spec>
   KURL url = modulator_->ResolveModuleSpecifier(

@@ -77,8 +77,7 @@ InteractiveDetector::InteractiveDetector(
       time_to_interactive_timer_(
           document.GetTaskRunner(TaskType::kInternalDefault),
           this,
-          &InteractiveDetector::TimeToInteractiveTimerFired),
-      initially_hidden_(document.hidden()) {}
+          &InteractiveDetector::TimeToInteractiveTimerFired) {}
 
 void InteractiveDetector::SetNavigationStartTime(
     base::TimeTicks navigation_start_time) {
@@ -535,7 +534,6 @@ void InteractiveDetector::CheckTimeToInteractiveReached() {
 
   interactive_time_ = std::max(
       {interactive_candidate, page_event_times_.dom_content_loaded_end});
-  interactive_detection_time_ = clock_->NowTicks();
   OnTimeToInteractiveDetected();
 }
 

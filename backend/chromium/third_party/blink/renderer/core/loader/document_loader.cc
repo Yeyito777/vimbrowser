@@ -3027,7 +3027,6 @@ void DocumentLoader::CreateParserPostCommit() {
 
   GetFrameLoader().DispatchDidClearDocumentOfWindowObject();
 
-  parser_->SetDocumentWasLoadedAsPartOfNavigation();
   if (was_discarded_)
     document->SetWasDiscarded(true);
   document->MaybeHandleHttpRefresh(

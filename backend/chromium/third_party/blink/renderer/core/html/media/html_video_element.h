@@ -214,9 +214,6 @@ class CORE_EXPORT HTMLVideoElement final
   // a video being in regular Picture-in-Picture mode.
   bool is_auto_picture_in_picture_ : 1 = false;
 
-  // Whether this element is in overlay fullscreen mode.
-  bool in_overlay_fullscreen_video_ : 1 = false;
-
   // Whether the video element should be considered as fullscreen with regards
   // to display type and other UI features. This does not mean the DOM element
   // is fullscreen.

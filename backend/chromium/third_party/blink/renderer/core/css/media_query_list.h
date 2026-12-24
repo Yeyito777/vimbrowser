@@ -91,7 +91,6 @@ class CORE_EXPORT MediaQueryList final
   Member<MediaQuerySet> media_;
   using ListenerList = HeapLinkedHashSet<Member<MediaQueryListListener>>;
   ListenerList listeners_;
-  bool matches_dirty_;
   bool matches_;
 };
 

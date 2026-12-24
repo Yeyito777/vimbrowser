@@ -411,7 +411,6 @@ void SoftNavigationHeuristics::MaybeCommitNavigationOrEmitSoftNavigationEntry(
   CHECK(performance);
   performance->IncrementNavigationId();
   context->StartSlicingPerformanceTimeline(performance->NavigationId());
-  ++soft_navigation_count_;
   base::UmaHistogramEnumeration(kPageLoadInternalSoftNavigationOutcome,
                                 SoftNavigationOutcome::kSoftNavigationDetected);
 

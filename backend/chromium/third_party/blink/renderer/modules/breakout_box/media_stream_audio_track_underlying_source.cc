@@ -200,7 +200,7 @@ std::unique_ptr<ReadableStreamTransferringOptimizer>
 MediaStreamAudioTrackUnderlyingSource::GetTransferringOptimizer() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return std::make_unique<AudioDataQueueTransferOptimizer>(
-      this, GetRealmRunner(), MaxQueueSize(),
+      this, GetRealmRunner(),
       CrossThreadBindOnce(
           &MediaStreamAudioTrackUnderlyingSource::OnSourceTransferStarted,
           WrapCrossThreadWeakPersistent(this)),

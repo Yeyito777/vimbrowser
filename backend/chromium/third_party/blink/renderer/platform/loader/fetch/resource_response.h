@@ -277,10 +277,6 @@ class PLATFORM_EXPORT ResourceResponse final {
     cors_exposed_header_names_ = header_names;
   }
 
-  void SetDidServiceWorkerNavigationPreload(bool value) {
-    did_service_worker_navigation_preload_ = value;
-  }
-
   bool DidUseSharedDictionary() const { return did_use_shared_dictionary_; }
   void SetDidUseSharedDictionary(bool value) {
     did_use_shared_dictionary_ = value;
@@ -517,10 +513,6 @@ class PLATFORM_EXPORT ResourceResponse final {
 
   // Was the resource fetched over a ServiceWorker.
   bool was_fetched_via_service_worker_ : 1;
-
-  // True if service worker navigation preload was performed due to
-  // the request for this resource.
-  bool did_service_worker_navigation_preload_ : 1;
 
   // True if a shared dictionary was used to decompress the response body.
   bool did_use_shared_dictionary_ : 1;

@@ -40,7 +40,6 @@ MediaQueryList::MediaQueryList(ExecutionContext* context,
       ExecutionContextLifecycleObserver(context),
       matcher_(matcher),
       media_(media),
-      matches_dirty_(true),
       matches_(false) {
   matcher_->AddMediaQueryList(this);
   UpdateMatches();
@@ -88,7 +87,6 @@ void MediaQueryList::ContextDestroyed() {
 
 bool MediaQueryList::MediaFeaturesChanged(
     HeapVector<Member<MediaQueryListListener>>* listeners_to_notify) {
-  matches_dirty_ = true;
   if (!UpdateMatches()) {
     return false;
   }
@@ -99,7 +97,6 @@ bool MediaQueryList::MediaFeaturesChanged(
 }
 
 bool MediaQueryList::UpdateMatches() {
-  matches_dirty_ = false;
   if (matches_ != matcher_->Evaluate(media_.Get())) {
     matches_ = !matches_;
     return true;

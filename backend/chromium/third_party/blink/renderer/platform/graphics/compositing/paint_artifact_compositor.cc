@@ -1144,7 +1144,6 @@ void PaintArtifactCompositor::Update(
   // Mark the property trees as having been rebuilt.
   host->property_trees()->set_needs_rebuild(false);
   host->property_trees()->ResetCachedData();
-  previous_update_for_testing_ = needs_update_;
 
   UpdateDebugInfo();
   painted_scroll_translations_.clear();
@@ -1208,7 +1207,6 @@ bool PaintArtifactCompositor::TryFastPathUpdate(
       return false;
   }
 
-  previous_update_for_testing_ = needs_update_;
   needs_update_ = UpdateType::kNone;
 
   DVLOG(3) << "PaintArtifactCompositor::TryFastPathUpdate() done\n"

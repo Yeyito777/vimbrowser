@@ -119,7 +119,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       scoped_refptr<base::SingleThreadTaskRunner>
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
-      bool embedded_media_experience_enabled,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
       bool is_background_suspend_enabled,
@@ -751,9 +750,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // Pipeline media duration overridden by tests.
   std::optional<base::TimeDelta> pipeline_media_duration_for_test_;
-
-  // Whether embedded media experience is currently enabled.
-  bool embedded_media_experience_enabled_ = false;
 
   CreateSurfaceLayerBridgeCB create_bridge_callback_;
 

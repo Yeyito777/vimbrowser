@@ -187,9 +187,6 @@ struct WebPreferences {
   [EnableIf=is_android]
   bool spellcheck_enabled_by_default;
 
-  [EnableIf=is_android]
-  bool embedded_media_experience_enabled;
-
   // Enable 8 (#RRGGBBAA) and 4 (#RGBA) value hex colors in CSS Android
   // WebView quirk (http://crbug.com/618472).
   [EnableIf=is_android]

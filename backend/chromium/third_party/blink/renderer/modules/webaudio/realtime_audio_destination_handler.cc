@@ -324,7 +324,6 @@ void RealtimeAudioDestinationHandler::SetDetectSilence(bool detect_silence) {
   DCHECK(IsMainThread());
 
   platform_destination_->SetDetectSilence(detect_silence);
-  is_silence_detection_active_for_testing_ = detect_silence;
 }
 
 uint32_t RealtimeAudioDestinationHandler::GetCallbackBufferSize() const {

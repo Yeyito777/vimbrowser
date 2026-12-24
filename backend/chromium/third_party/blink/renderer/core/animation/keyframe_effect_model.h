@@ -385,7 +385,6 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
   mutable bool has_synthetic_keyframes_ = false;
   mutable bool needs_compositor_keyframes_snapshot_ = true;
   mutable bool has_revert_ = false;
-  mutable bool has_named_range_keyframes_ = false;
 
   // The timeline and animation ranges last used to resolve
   // named range offsets. (See ResolveTimelineOffsets).
@@ -402,12 +401,10 @@ class KeyframeEffectModel : public KeyframeEffectModelBase {
   KeyframeEffectModel(
       const KeyframeVector& keyframes,
       CompositeOperation composite = kCompositeReplace,
-      scoped_refptr<TimingFunction> default_keyframe_easing = nullptr,
-      bool has_named_range_keyframes = false)
+      scoped_refptr<TimingFunction> default_keyframe_easing = nullptr)
       : KeyframeEffectModelBase(composite, std::move(default_keyframe_easing)) {
     keyframes_.append_range(keyframes);
     IndexKeyframesAndResolveComputedOffsets();
-    has_named_range_keyframes_ = has_named_range_keyframes;
   }
 
   KeyframeEffectModelBase* Clone() override {

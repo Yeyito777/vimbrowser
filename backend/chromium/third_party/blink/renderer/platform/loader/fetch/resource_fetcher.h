@@ -596,7 +596,6 @@ class PLATFORM_EXPORT ResourceFetcher
   bool auto_load_images_ : 1;
   bool allow_stale_resources_ : 1;
   bool image_fetched_ : 1;
-  bool stale_while_revalidate_enabled_ : 1;
   // 28 bits left (decrease the count when you add bit fields above)
 
   static constexpr uint32_t kKeepaliveInflightBytesQuota = 64 * 1024;

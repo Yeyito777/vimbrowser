@@ -55,6 +55,9 @@ class CORE_EXPORT ContextFeatureSettings final
     DCHECK(enable_mojo_js_);
     enable_mojo_js_file_system_access_helper_ = enable;
   }
+  bool isMojoJSFileSystemAccessHelperEnabled() const {
+    return enable_mojo_js_file_system_access_helper_;
+  }
 
   void Trace(Visitor*) const override;
 
