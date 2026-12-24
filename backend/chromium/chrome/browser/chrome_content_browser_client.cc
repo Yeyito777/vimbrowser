@@ -65,7 +65,6 @@
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
-#include "chrome/browser/data_saver/data_saver.h"
 #include "chrome/browser/defaults.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_prefs.h"
@@ -81,7 +80,6 @@
 #include "chrome/browser/media/prefs/capture_device_ranking.h"
 #include "chrome/browser/media/unified_autoplay_config.h"
 #include "chrome/browser/media/webrtc/capture_policy_utils.h"
-#include "chrome/browser/media/webrtc/chrome_screen_enumerator.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/media_device_salt_service_factory.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
@@ -1210,11 +1208,6 @@ bool ChromeContentBrowserClient::IsIsolatedContextAllowedForUrl(
   return false;
 }
 
-bool ChromeContentBrowserClient::IsMultiCaptureAllowed(
-    content::RenderFrameHost* render_frame_host) {
-  return false;
-}
-
 bool ChromeContentBrowserClient::IsFileAccessAllowed(
     const base::FilePath& path,
     const base::FilePath& absolute_path,
@@ -1450,15 +1443,6 @@ std::string ChromeContentBrowserClient::GetAcceptLangs(
 
 gfx::ImageSkia ChromeContentBrowserClient::GetDefaultFavicon() {
   return favicon::GetDefaultFavicon().AsImageSkia();
-}
-
-bool ChromeContentBrowserClient::IsDataSaverEnabled(
-    content::BrowserContext* browser_context) {
-  if (!browser_context || browser_context->IsOffTheRecord()) {
-    return false;
-  }
-
-  return data_saver::IsDataSaverEnabled();
 }
 
 void ChromeContentBrowserClient::UpdateRendererPreferencesForWorker(
@@ -2130,8 +2114,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->strict_mixed_content_checking = true;
   }
 
-  web_prefs->data_saver_enabled = IsDataSaverEnabled(profile);
-
   if (web_contents) {
 
   }
@@ -2393,11 +2375,6 @@ std::unique_ptr<content::NavigationUIData>
 ChromeContentBrowserClient::GetNavigationUIData(
     content::NavigationHandle* navigation_handle) {
   return std::make_unique<ChromeNavigationUIData>(navigation_handle);
-}
-
-std::unique_ptr<media::ScreenEnumerator>
-ChromeContentBrowserClient::CreateScreenEnumerator() const {
-  return std::make_unique<ChromeScreenEnumerator>();
 }
 
 std::unique_ptr<content::DevToolsManagerDelegate>

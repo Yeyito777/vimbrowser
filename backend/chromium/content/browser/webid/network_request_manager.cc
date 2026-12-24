@@ -10,7 +10,6 @@
 #include "base/strings/string_util.h"
 #include "base/types/optional_ref.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
-#include "content/browser/webid/flags.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/url_util.h"
 #include "net/http/http_status_code.h"
@@ -316,14 +315,9 @@ NetworkRequestManager::CreateCredentialedResourceRequest(
   resource_request->credentials_mode =
       network::mojom::CredentialsMode::kInclude;
   resource_request->trusted_params = network::ResourceRequest::TrustedParams();
-  net::IsolationInfo::RequestType request_type =
-      net::IsolationInfo::RequestType::kOther;
-  if (webid::IsSameSiteLaxEnabled()) {
-    // We use kMainFrame so that we can send SameSite=Lax cookies.
-    request_type = net::IsolationInfo::RequestType::kMainFrame;
-  }
   resource_request->trusted_params->isolation_info = net::IsolationInfo::Create(
-      request_type, /*top_frame_origin=*/target_origin,
+      net::IsolationInfo::RequestType::kOther,
+      /*top_frame_origin=*/target_origin,
       /*frame_origin=*/target_origin, site_for_cookies);
   DCHECK(client_security_state_);
   resource_request->trusted_params->client_security_state =

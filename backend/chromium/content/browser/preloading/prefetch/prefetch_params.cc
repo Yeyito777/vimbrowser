@@ -13,10 +13,6 @@ base::TimeDelta PrefetchTimeoutDuration() {
   return base::Milliseconds(10 * 1000);
 }
 
-bool PrefetchStartsSpareRenderer() {
-  return true;
-}
-
 base::TimeDelta PrefetchContainerDefaultTtlInPrefetchService() {
   // A value of 0 or less, indicates that |PrefetchService| should keep the
   // prefetch forever.

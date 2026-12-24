@@ -46,7 +46,6 @@
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_utils.h"
 #include "media/audio/audio_manager.h"
-#include "media/capture/content/screen_enumerator.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "net/base/isolation_info.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -283,11 +282,6 @@ bool ContentBrowserClient::ShouldIsolateErrorPage(bool in_main_frame) {
   return in_main_frame;
 }
 
-std::unique_ptr<media::ScreenEnumerator>
-ContentBrowserClient::CreateScreenEnumerator() const {
-  return nullptr;
-}
-
 std::vector<url::Origin>
 ContentBrowserClient::GetOriginsRequiringDedicatedProcess() {
   return std::vector<url::Origin>();
@@ -319,11 +313,6 @@ bool ContentBrowserClient::IsTopChromeWebUIURL(const GURL& url) {
 bool ContentBrowserClient::IsIsolatedContextAllowedForUrl(
     BrowserContext* browser_context,
     const GURL& lock_url) {
-  return false;
-}
-
-bool ContentBrowserClient::IsMultiCaptureAllowed(
-    content::RenderFrameHost* render_frame_host) {
   return false;
 }
 
@@ -431,11 +420,6 @@ bool ContentBrowserClient::OverrideWebPreferencesAfterNavigation(
 bool ContentBrowserClient::WebPreferencesNeedUpdateForColorRelatedStateChanges(
     WebContents& web_contents,
     const SiteInstance& main_frame_site) const {
-  return false;
-}
-
-bool ContentBrowserClient::IsDataSaverEnabled(BrowserContext* context) {
-  DCHECK(context);
   return false;
 }
 

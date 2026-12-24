@@ -155,19 +155,12 @@ enum class PrefetchStatus {
   // See crbug.com/1266876 for more details.
   // kPrefetchFailedRedirectsDisabled = 35,
 
-  // The prefetch was not made because the user requested that the browser use
-  // less data.
-  kPrefetchIneligibleDataSaverEnabled = 37,
-
   // The URL is not eligible to be prefetched, because in the default network
   // context it is configured to use a proxy server.
   kPrefetchIneligibleExistingProxy = 38,
 
   // Prefetch not supported in Guest or Incognito mode.
   // OBSOLETE: kPrefetchIneligibleBrowserContextOffTheRecord = 39,
-
-  // Whether this prefetch is heldback for counterfactual logging.
-  kPrefetchHeldback = 40,
 
   // DEPRECATED
   // kPrefetchAllowed = 41,
@@ -189,9 +182,6 @@ enum class PrefetchStatus {
   // The prefetch was not made because prefetches exceeded the limit per
   // page.
   // kPrefetchFailedPerPageLimitExceeded = 45,
-
-  // The prefetch was not made because the `Battery Saver` setting was enabled.
-  kPrefetchIneligibleBatterySaverEnabled = 47,
 
   // The prefetch was not made because preloading was disabled.
   kPrefetchIneligiblePreloadingDisabled = 48,

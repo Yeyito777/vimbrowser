@@ -2051,27 +2051,6 @@ void MediaStreamManager::SetUpRequest(const std::string& label) {
     }
   }
 
-  if (request->stream_controls().request_all_screens) {
-    std::unique_ptr<media::ScreenEnumerator> screen_enumerator =
-        GetContentClient()->browser()->CreateScreenEnumerator();
-    if (!screen_enumerator) {
-      HandleAccessRequestResponse(
-          label, media::AudioParameters(), blink::mojom::StreamDevicesSet(),
-          blink::mojom::MediaStreamRequestResult::NOT_SUPPORTED);
-      return;
-    }
-
-    // The screen enumerator lives on the IO thread.
-    // It is safe to bind base::Unretained(this) because MediaStreamManager is
-    // owned by BrowserMainLoop.
-    screen_enumerator->EnumerateScreens(
-        request->video_type(),
-        base::BindOnce(&MediaStreamManager::HandleAccessRequestResponse,
-                       base::Unretained(this), label,
-                       media::AudioParameters()));
-    return;
-  }
-
   ReadOutputParamsAndPostRequestToUI(label, request, MediaDeviceEnumeration());
 }
 

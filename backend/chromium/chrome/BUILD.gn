@@ -145,8 +145,6 @@ if (!is_mac) {
         ":dependencies",
         "//chrome/common:version_header",
 
-        # Needed to use the master_preferences functions
-        "//chrome/installer/util:with_no_strings",
         "//content/public/app",
       ]
 

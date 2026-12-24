@@ -14,8 +14,6 @@ source_set("webrtc") {
   sources = [
     "capture_policy_utils.cc",
     "capture_policy_utils.h",
-    "chrome_screen_enumerator.cc",
-    "chrome_screen_enumerator.h",
     "desktop_capturer_wrapper.cc",
     "desktop_capturer_wrapper.h",
     "desktop_media_list.cc",

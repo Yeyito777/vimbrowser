@@ -73,22 +73,14 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
                        ::blink::mojom::MediaStreamRequestResult>;
 
   // Performs checks / computations that need to be done on the UI
-  // thread (i.e. if a select all screens request is permitted and
-  // the computation of the device salt and origin).
+  // thread (i.e. the
+  // computation of the device salt and origin).
   static void GenerateStreamsChecksOnUIThread(
       GlobalRenderFrameHostId render_frame_host_id,
-      bool request_all_screens,
       base::OnceCallback<void(MediaDeviceSaltAndOriginCallback)>
           get_salt_and_origin_cb,
       base::OnceCallback<void(GenerateStreamsUIThreadCheckResult)>
           result_callback);
-
-  static void CheckRequestAllScreensAllowed(
-      base::OnceCallback<void(MediaDeviceSaltAndOriginCallback)>
-          get_salt_and_origin_cb,
-      base::OnceCallback<void(GenerateStreamsUIThreadCheckResult)>
-          result_callback,
-      RenderFrameHost* render_frame_host);
 
   static void CheckStreamsPermissionResultReceived(
       base::OnceCallback<void(MediaDeviceSaltAndOriginCallback)>
