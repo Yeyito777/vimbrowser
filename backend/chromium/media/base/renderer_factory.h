@@ -10,7 +10,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "media/base/media_export.h"
 #include "media/base/media_resource.h"
-#include "media/base/overlay_info.h"
 #include "media/base/renderer.h"
 #include "ui/gfx/color_space.h"
 
@@ -44,7 +43,6 @@ class MEDIA_EXPORT RendererFactory {
       const scoped_refptr<base::TaskRunner>& worker_task_runner,
       AudioRendererSink* audio_renderer_sink,
       VideoRendererSink* video_renderer_sink,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& target_color_space) = 0;
 };
 

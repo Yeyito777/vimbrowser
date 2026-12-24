@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "media/base/decoder.h"
 #include "media/base/media_log.h"
-#include "media/base/overlay_info.h"
 #include "media/base/supported_video_decoder_config.h"
 #include "media/mojo/clients/mojo_video_decoder.h"
 #include "media/video/gpu_video_accelerator_factories.h"
@@ -59,7 +58,6 @@ MojoCodecFactory::~MojoCodecFactory() = default;
 std::unique_ptr<VideoDecoder> MojoCodecFactory::CreateVideoDecoder(
     GpuVideoAcceleratorFactories* gpu_factories,
     MediaLog* media_log,
-    RequestOverlayInfoCB request_overlay_info_cb,
     const gfx::ColorSpace& rendering_color_space) {
   DCHECK(video_decode_accelerator_enabled_);
   DCHECK(interface_factory_.is_bound());
@@ -67,9 +65,9 @@ std::unique_ptr<VideoDecoder> MojoCodecFactory::CreateVideoDecoder(
   mojo::PendingRemote<mojom::VideoDecoder> video_decoder;
   interface_factory_->CreateVideoDecoder(
       video_decoder.InitWithNewPipeAndPassReceiver());
-  return std::make_unique<MojoVideoDecoder>(
-      media_task_runner_, gpu_factories, media_log, std::move(video_decoder),
-      std::move(request_overlay_info_cb), rendering_color_space);
+  return std::make_unique<MojoVideoDecoder>(media_task_runner_, gpu_factories,
+                                            media_log, std::move(video_decoder),
+                                            rendering_color_space);
 }
 
 #if BUILDFLAG(IS_MAC)

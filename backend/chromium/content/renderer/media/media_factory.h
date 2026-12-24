@@ -17,7 +17,6 @@
 #include "media/base/key_systems.h"
 #include "media/base/key_systems_support_registration.h"
 #include "media/base/media_player_logging_id.h"
-#include "media/base/routing_token_callback.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/buildflags.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
@@ -60,10 +59,7 @@ class MediaInterfaceFactory;
 class MediaFactory {
  public:
   // Create a MediaFactory to assist the |render_frame| with media tasks.
-  // |request_routing_token_cb| bound to |render_frame| IPC functions for
-  // obtaining overlay tokens.
-  MediaFactory(RenderFrameImpl* render_frame,
-               media::RequestRoutingTokenCallback request_routing_token_cb);
+  explicit MediaFactory(RenderFrameImpl* render_frame);
   ~MediaFactory();
 
   // Creates a new WebMediaPlayer for the given |source| (either a stream or
@@ -136,7 +132,6 @@ class MediaFactory {
   std::unique_ptr<MediaInterfaceFactory> media_interface_factory_;
 
   // Injected callback for requesting overlay routing tokens.
-  media::RequestRoutingTokenCallback request_routing_token_cb_;
 
   // Manages play, pause notifications for WebMediaPlayer implementations; its
   // lifetime is tied to the RenderFrame via the RenderFrameObserver interface.

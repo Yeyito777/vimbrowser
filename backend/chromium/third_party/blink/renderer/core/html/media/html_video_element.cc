@@ -359,13 +359,6 @@ void HTMLVideoElement::UpdatePictureInPictureAvailability() {
 // TODO(zqzhang): this callback could be used to hide native controls instead of
 // using a settings. See `HTMLMediaElement::onMediaControlsEnabledChange`.
 void HTMLVideoElement::SetPersistentState(bool persistent) {
-  SetPersistentStateInternal(persistent);
-  if (auto* wmp = GetWebMediaPlayer()) {
-    wmp->SetPersistentState(persistent);
-  }
-}
-
-void HTMLVideoElement::SetPersistentStateInternal(bool persistent) {
   is_auto_picture_in_picture_ = persistent;
 
   if (persistent) {

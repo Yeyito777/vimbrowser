@@ -249,10 +249,6 @@ mojom("mojom") {
           mojom = "media.mojom.HdcpVersion"
           cpp = "::media::HdcpVersion"
         },
-        {
-          mojom = "media.mojom.OverlayInfo"
-          cpp = "::media::OverlayInfo"
-        },
       ]
       traits_headers = [ "//media/base/ipc/media_param_traits_macros.h" ]
       traits_public_deps = [ "//media/base/ipc" ]

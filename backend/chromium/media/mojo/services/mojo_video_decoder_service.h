@@ -15,7 +15,6 @@
 #include "base/unguessable_token.h"
 #include "media/base/cdm_context.h"
 #include "media/base/decoder_status.h"
-#include "media/base/overlay_info.h"
 #include "media/base/video_decoder.h"
 #include "media/mojo/mojom/video_decoder.mojom.h"
 #include "media/mojo/services/media_mojo_export.h"
@@ -63,7 +62,6 @@ class MEDIA_MOJO_EXPORT MojoVideoDecoderService final
                   InitializeCallback callback) final;
   void Decode(mojom::DecoderBufferPtr buffer, DecodeCallback callback) final;
   void Reset(ResetCallback callback) final;
-  void OnOverlayInfoChanged(const OverlayInfo& overlay_info) final;
 
  private:
   // Helper methods so that we can bind them with a weak pointer to avoid
@@ -86,9 +84,6 @@ class MEDIA_MOJO_EXPORT MojoVideoDecoderService final
   void OnDecoderOutput(scoped_refptr<VideoFrame> frame);
 
   void OnDecoderWaiting(WaitingReason reason);
-
-  void OnDecoderRequestedOverlayInfo(
-      ProvideOverlayInfoCB provide_overlay_info_cb);
 
   // Whether this instance is active (Decode() was called at least once).
   bool is_active_instance_ = false;
@@ -126,7 +121,6 @@ class MEDIA_MOJO_EXPORT MojoVideoDecoderService final
   InitializeCallback init_cb_;
   ResetCallback reset_cb_;
 
-  ProvideOverlayInfoCB provide_overlay_info_cb_;
 
   base::WeakPtr<MojoVideoDecoderService> weak_this_;
   base::WeakPtrFactory<MojoVideoDecoderService> weak_factory_{this};

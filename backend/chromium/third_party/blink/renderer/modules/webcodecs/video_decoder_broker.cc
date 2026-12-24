@@ -209,15 +209,6 @@ class MediaVideoTaskWrapper {
         std::move(external_decoder_factory));
   }
 
-  void OnRequestOverlayInfo(media::ProvideOverlayInfoCB overlay_info_cb) {
-    DVLOG(2) << __func__;
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    // Android overlays are not supported.
-    if (overlay_info_cb)
-      std::move(overlay_info_cb).Run(media::OverlayInfo());
-  }
-
   std::vector<std::unique_ptr<media::VideoDecoder>> OnCreateDecoders() {
     DVLOG(2) << __func__;
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -232,8 +223,6 @@ class MediaVideoTaskWrapper {
     if (decoder_factory_) {
       decoder_factory_->CreateVideoDecoders(
           media_task_runner_, gpu_factories_, media_log_.get(),
-          blink::BindRepeating(&MediaVideoTaskWrapper::OnRequestOverlayInfo,
-                               weak_factory_.GetWeakPtr()),
           target_color_space_, &video_decoders);
     }
 

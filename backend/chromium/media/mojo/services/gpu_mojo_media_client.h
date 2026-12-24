@@ -36,7 +36,6 @@ using GetCommandBufferStubCB =
 struct VideoDecoderTraits {
   scoped_refptr<base::SequencedTaskRunner> task_runner;
   std::unique_ptr<MediaLog> media_log;
-  RequestOverlayInfoCB request_overlay_info_cb;
   const raw_ptr<const gfx::ColorSpace> target_color_space;
 
   // Windows decoders need to ensure that the cache is populated.
@@ -48,7 +47,6 @@ struct VideoDecoderTraits {
   VideoDecoderTraits(
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       std::unique_ptr<MediaLog> media_log,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace* target_color_space,
       GetConfigCacheCB get_cached_configs_cb,
       GetCommandBufferStubCB get_command_buffer_stub_cb);
@@ -103,7 +101,6 @@ class MEDIA_MOJO_EXPORT GpuMojoMediaClient : public MojoMediaClient {
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       MediaLog* media_log,
       mojom::CommandBufferIdPtr command_buffer_id,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& target_color_space) final;
   std::unique_ptr<CdmFactory> CreateCdmFactory(
       mojom::FrameInterfaceFactory* interface_provider) final;

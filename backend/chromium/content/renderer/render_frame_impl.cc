@@ -1705,10 +1705,7 @@ RenderFrameImpl::RenderFrameImpl(CreateParams params)
       weak_wrapper_resource_load_info_notifier_(
           std::make_unique<blink::WeakWrapperResourceLoadInfoNotifier>(this)),
       navigation_client_impl_(nullptr),
-      media_factory_(
-          this,
-          base::BindRepeating(&RenderFrameImpl::RequestOverlayRoutingToken,
-                              base::Unretained(this))),
+      media_factory_(this),
       devtools_frame_token_(params.devtools_frame_token) {
   TRACE_EVENT("navigation", "RenderFrameImpl::RenderFrameImpl",
               perfetto::Flow::FromPointer(this));
@@ -5161,11 +5158,6 @@ void RenderFrameImpl::OnWriteMHTMLComplete(
                 "mismatching enums: " #a)
 #undef STATIC_ASSERT_ENUM
 #endif
-
-void RenderFrameImpl::RequestOverlayRoutingToken(
-    media::RoutingTokenCallback callback) {
-  std::move(callback).Run(GetWebFrame()->GetFrameToken().value());
-}
 
 void RenderFrameImpl::OpenURL(std::unique_ptr<blink::WebNavigationInfo> info) {
   // A valid RequestorOrigin is always expected to be present.

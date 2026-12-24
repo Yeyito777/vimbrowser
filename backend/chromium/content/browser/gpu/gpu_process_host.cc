@@ -267,7 +267,6 @@ static const char* const kSwitchNames[] = {
     switches::kNoXshm,
 #endif
     switches::kGpuWatchdogTimeoutSeconds,
-    switches::kForceVideoOverlays,
     switches::kSkiaGraphiteDawnBackend,
 #if BUILDFLAG(USE_V4L2_CODEC)
     switches::kHardwareVideoDecodeFrameRate,

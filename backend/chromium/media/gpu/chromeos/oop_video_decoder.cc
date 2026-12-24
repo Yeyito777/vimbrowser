@@ -1215,11 +1215,6 @@ void OOPVideoDecoder::OnWaiting(WaitingReason reason) {
     waiting_cb_.Run(reason);
 }
 
-void OOPVideoDecoder::RequestOverlayInfo() {
-  DVLOGF(4);
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-}
-
 void OOPVideoDecoder::AddLogRecord(const MediaLogRecord& event) {
   VLOGF(2);
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

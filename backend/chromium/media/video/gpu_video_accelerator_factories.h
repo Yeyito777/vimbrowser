@@ -21,7 +21,6 @@
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/ipc/common/gpu_channel.mojom.h"
 #include "media/base/media_export.h"
-#include "media/base/overlay_info.h"
 #include "media/base/supported_video_decoder_config.h"
 #include "media/base/video_decoder.h"
 #include "media/base/video_types.h"
@@ -136,8 +135,7 @@ class MEDIA_EXPORT GpuVideoAcceleratorFactories {
   virtual void NotifyDecoderSupportKnown(base::OnceClosure callback) = 0;
 
   virtual std::unique_ptr<media::VideoDecoder> CreateVideoDecoder(
-      MediaLog* media_log,
-      RequestOverlayInfoCB request_overlay_info_cb) = 0;
+      MediaLog* media_log) = 0;
 
   // Returns the supported video decoder configs. It is required that all
   // clients check IsDecoderSupportKnown() before calling this method.

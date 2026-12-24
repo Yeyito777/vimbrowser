@@ -340,8 +340,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::ReportBadMessageCallback* process_mismatch_callback = nullptr);
 
   static RenderFrameHostImpl* FromAXTreeID(ui::AXTreeID ax_tree_id);
-  static RenderFrameHostImpl* FromOverlayRoutingToken(
-      const base::UnguessableToken& token);
 
   // Clears the all prefetched cached signed exchanges.
   static void ClearAllPrefetchedSignedExchangeCache();
@@ -1578,19 +1576,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void SetVisibilityForChildViews(bool visible);
 
   const blink::LocalFrameToken& GetTopFrameToken();
-
-  // Returns an unguessable token for this RFHI.  This provides a temporary way
-  // to identify a RenderFrameHost that's compatible with IPC.  Else, one needs
-  // to send pid + RoutingID, but one cannot send pid.  One can get it from the
-  // channel, but this makes it much harder to get wrong.
-  // Once media switches to mojo, we should be able to remove this in favor of
-  // sending a mojo overlay factory. Note that this value should only be shared
-  // with the renderer process that hosts the frame and other utility processes;
-  // it should specifically *not* be shared with any renderer processes that
-  // do not host the frame.
-  const base::UnguessableToken& GetOverlayRoutingToken() const {
-    return frame_token_.value();
-  }
 
   // Binds the receiver end of the BrowserInterfaceBroker interface through
   // which services provided by this RenderFrameHost are exposed to the

@@ -78,7 +78,6 @@ class MojoMediaClientImpl : public MojoMediaClient {
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       MediaLog* media_log,
       mojom::CommandBufferIdPtr command_buffer_id,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& target_color_space,
       mojo::PendingRemote<mojom::VideoDecoder> oop_video_decoder) final {
     // For out-of-process video decoding, |command_buffer_id| is not used and

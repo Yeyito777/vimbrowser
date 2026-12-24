@@ -13,7 +13,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "media/base/overlay_info.h"
 #include "media/base/supported_audio_decoder_config.h"
 #include "media/base/supported_video_decoder_config.h"
 #include "media/media_buildflags.h"
@@ -72,7 +71,6 @@ class MEDIA_MOJO_EXPORT MojoMediaClient {
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       MediaLog* media_log,
       mojom::CommandBufferIdPtr command_buffer_id,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& target_color_space);
 
   // Returns the CdmFactory to be used by MojoCdmService. |frame_interfaces|

@@ -89,10 +89,6 @@ const char kFailAudioStreamCreation[] = "fail-audio-stream-creation";
 const char kFakeBackgroundBlurTogglePeriod[] =
     "fake-background-blur-toggle-period";
 
-// Force media player using SurfaceView instead of SurfaceTexture on Android.
-// Note: This is used by the Cast playback pipeline and must be kept.
-const char kForceVideoOverlays[] = "force-video-overlays";
-
 // Allows explicitly specifying MSE audio/video buffer sizes as megabytes.
 // Default values are 150M for video and 12M for audio.
 const char kMSEAudioBufferSizeLimitMb[] = "mse-audio-buffer-size-limit-mb";

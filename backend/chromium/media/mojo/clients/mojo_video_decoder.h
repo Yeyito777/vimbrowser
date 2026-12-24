@@ -46,7 +46,6 @@ class MojoVideoDecoder final : public VideoDecoder,
       GpuVideoAcceleratorFactories* gpu_factories,
       MediaLog* media_log,
       mojo::PendingRemote<mojom::VideoDecoder> pending_remote_decoder,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& target_color_space);
 
   MojoVideoDecoder(const MojoVideoDecoder&) = delete;
@@ -78,7 +77,6 @@ class MojoVideoDecoder final : public VideoDecoder,
       bool can_read_without_stalling,
       const std::optional<base::UnguessableToken>& release_token) final;
   void OnWaiting(WaitingReason reason) final;
-  void RequestOverlayInfo() final;
 
   void set_writer_capacity_for_testing(uint32_t capacity) {
     writer_capacity_ = capacity;
@@ -104,9 +102,6 @@ class MojoVideoDecoder final : public VideoDecoder,
   void InitializeRemoteDecoder(const VideoDecoderConfig& config,
                                bool low_delay,
                                std::optional<base::UnguessableToken> cdm_id);
-
-  // Forwards |overlay_info| to the remote decoder.
-  void OnOverlayInfoChanged(const OverlayInfo& overlay_info);
 
   // Cleans up callbacks and blocks future calls.
   void Stop();
@@ -146,8 +141,6 @@ class MojoVideoDecoder final : public VideoDecoder,
   bool remote_decoder_bound_ = false;
   bool has_connection_error_ = false;
   mojo::AssociatedReceiver<mojom::VideoDecoderClient> client_receiver_{this};
-  RequestOverlayInfoCB request_overlay_info_cb_;
-  bool overlay_info_requested_ = false;
   gfx::ColorSpace target_color_space_;
 
   bool initialized_ = false;

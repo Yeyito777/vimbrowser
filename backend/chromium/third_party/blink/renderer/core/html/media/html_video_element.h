@@ -224,7 +224,6 @@ class CORE_EXPORT HTMLVideoElement final
   void OnIntersectionChangedForLazyLoad(
       const HeapVector<Member<IntersectionObserverEntry>>& entries);
 
-  void SetPersistentStateInternal(bool persistent);
 
   // Creates a |MediaVideoVisibilityTracker| if one does not already exist.
   void CreateVisibilityTrackerIfNeeded();
