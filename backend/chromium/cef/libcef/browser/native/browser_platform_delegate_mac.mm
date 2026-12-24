@@ -12,11 +12,12 @@
 #include "cef/libcef/browser/native/smooth_scroll.h"
 #include "components/input/native_web_keyboard_event.h"
 #include "content/browser/renderer_host/render_widget_host_view_mac.h"
+#include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/web_contents.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
 #include "ui/events/base_event_utils.h"
-#include "ui/latency/latency_info.h"
 
 namespace {
 
@@ -149,8 +150,17 @@ void CefBrowserPlatformDelegate::RenderViewReady() {
 }
 
 void CefBrowserPlatformDelegate::SendKeyEvent(const CefKeyEvent& event) {
-  if (auto* view = GetHostView(web_contents_)) {
-    view->ForwardKeyboardEvent(TranslateWebKeyEvent(event), ui::LatencyInfo());
+  if (!web_contents_) {
+    return;
+  }
+  // RenderWidgetHostViewMac only knows which widget gets a key while AppKit is
+  // dispatching one, and would drop this event.
+  auto* frame = web_contents_->GetFocusedFrame();
+  if (!frame) {
+    frame = web_contents_->GetPrimaryMainFrame();
+  }
+  if (auto* host = frame ? frame->GetRenderWidgetHost() : nullptr) {
+    host->ForwardKeyboardEvent(TranslateWebKeyEvent(event));
   }
 }
 
