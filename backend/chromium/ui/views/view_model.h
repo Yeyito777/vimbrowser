@@ -48,42 +48,19 @@ class VIEWS_EXPORT ViewModelBase {
   // of the model *after* the view at |index| is removed.
   void Move(size_t index, size_t target_index);
 
-  // Variant of Move() that leaves the bounds as is. That is, after invoking
-  // this the bounds of the view at |target_index| (and all other indices) are
-  // exactly the same as the bounds of the view at |target_index| before
-  // invoking this.
-  void MoveViewOnly(size_t index, size_t target_index);
-
   // Returns the number of views.
   size_t view_size() const { return entries_.size(); }
 
   // Removes and deletes all the views.
   void Clear();
 
-  void set_ideal_bounds(size_t index, const gfx::Rect& bounds) {
-    check_index(index);
-    entries_[index].ideal_bounds = bounds;
-  }
-
   const gfx::Rect& ideal_bounds(size_t index) const {
     check_index(index);
     return entries_[index].ideal_bounds;
   }
 
-  // Returns the index of the specified view, or nullopt if the view isn't in
-  // the model.
-  std::optional<size_t> GetIndexOfView(const View* view) const;
-
  protected:
   ViewModelBase();
-
-  // Returns the view at the specified index. Note: Most users should use
-  // view_at() in the subclass, to get a view of the correct type. (Do not call
-  // ViewAtBase then static_cast to the desired type.)
-  View* ViewAtBase(size_t index) const {
-    check_index(index);
-    return entries_[index].view;
-  }
 
   // Adds |view| to this model. This does not add |view| to a view hierarchy,
   // only to this model.
@@ -114,9 +91,6 @@ class ViewModelT : public ViewModelBase {
   // Adds |view| to this model. This does not add |view| to a view hierarchy,
   // only to this model.
   void Add(T* view, size_t index) { AddUnsafe(view, index); }
-
-  // Returns the view at the specified index.
-  T* view_at(size_t index) const { return static_cast<T*>(ViewAtBase(index)); }
 };
 
 // ViewModel is a collection of views with no specfic type. If all views have

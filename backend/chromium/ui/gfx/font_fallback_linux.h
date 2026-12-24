@@ -13,11 +13,6 @@
 
 namespace gfx {
 
-// Exposed fallback font caches methods for testing.
-COMPONENT_EXPORT(GFX) size_t GetFallbackFontEntriesCacheSizeForTesting();
-COMPONENT_EXPORT(GFX) size_t GetFallbackFontListCacheSizeForTesting();
-COMPONENT_EXPORT(GFX) void ClearAllFontFallbackCachesForTesting();
-
 struct COMPONENT_EXPORT(GFX) FallbackFontData {
   std::string name;
   base::FilePath filepath;

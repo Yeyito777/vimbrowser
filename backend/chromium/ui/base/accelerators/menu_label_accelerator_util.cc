@@ -32,12 +32,4 @@ char16_t GetMnemonic(const std::u16string& label) {
   return 0;
 }
 
-std::u16string EscapeMenuLabelAmpersands(const std::u16string& label) {
-  std::u16string ret;
-  static const char16_t kAmps[] = {'&', 0};
-  static const char16_t kTwoAmps[] = {'&', '&', 0};
-  base::ReplaceChars(label, kAmps, kTwoAmps, &ret);
-  return ret;
-}
-
 }  // namespace ui

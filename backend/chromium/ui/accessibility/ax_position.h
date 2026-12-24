@@ -1244,51 +1244,6 @@ class AXPosition {
     }
   }
 
-  // Returns true if this position is at the start or right before content that
-  // is laid out using "display: inline-block".
-  bool AtStartOfInlineBlock() const {
-    AXPositionInstance text_position = AsLeafTextPosition();
-    switch (text_position->kind_) {
-      case AXPositionKind::NULL_POSITION:
-        return false;
-      case AXPositionKind::TREE_POSITION:
-        NOTREACHED();
-      case AXPositionKind::TEXT_POSITION: {
-        if (text_position->AtStartOfAnchor()) {
-          AXPositionInstance previous_position =
-              text_position->CreatePreviousLeafTreePosition();
-
-          // Check that this position is not the start of the first anchor.
-          if (!previous_position->IsNullPosition()) {
-            previous_position = text_position->CreatePreviousLeafTreePosition(
-                base::BindRepeating(&AbortMoveAtStartOfInlineBlock));
-
-            // If we get a null position here it means we have crossed an inline
-            // block's start, thus this position is located at such start.
-            if (previous_position->IsNullPosition())
-              return true;
-          }
-        }
-        if (text_position->AtEndOfAnchor()) {
-          AXPositionInstance next_position =
-              text_position->CreateNextLeafTreePosition();
-
-          // Check that this position is not the end of the last anchor.
-          if (!next_position->IsNullPosition()) {
-            next_position = text_position->CreateNextLeafTreePosition(
-                base::BindRepeating(&AbortMoveAtStartOfInlineBlock));
-
-            // If we get a null position here it means we have crossed an inline
-            // block's start, thus this position is located at such start.
-            if (next_position->IsNullPosition())
-              return true;
-          }
-        }
-        return false;
-      }
-    }
-  }
-
   // Page boundaries are only supported in certain content types, e.g. PDF
   // documents.
   bool AtStartOfPage() const {
@@ -1341,65 +1296,6 @@ class AXPosition {
         return next_text_position->IsNullPosition();
       }
     }
-  }
-
-  // Returns true if this position is at the start of the current accessibility
-  // tree, such as the current iframe, webpage, PDF document, dialog or window.
-  // Note that the current webpage could be made up of multiple accessibility
-  // trees stitched together, e.g. an out-of-process iframe will be in its own
-  // accessibility tree. For the purposes of this method, we don't distinguish
-  // between out-of-process and in-process iframes, treating them both as tree
-  // boundaries.
-  bool AtStartOfAXTree() const {
-    if (IsNullPosition() || !AtStartOfAnchor())
-      return false;
-
-    AXPositionInstance previous_anchor = CreatePreviousAnchorPosition();
-    // The start of the whole content should also be the start of an AXTree.
-    if (previous_anchor->IsNullPosition())
-      return true;
-
-    return previous_anchor->tree_id() != tree_id();
-  }
-
-  // Returns true if this position is at the end of the current accessibility
-  // tree, such as the current iframe, webpage, PDF document, dialog or window.
-  // Note that the current webpage could be made up of multiple accessibility
-  // trees stitched together, e.g. an out-of-process iframe will be in its own
-  // accessibility tree. For the purposes of this method, we don't distinguish
-  // between out-of-process and in-process iframes, treating them both as tree
-  // boundaries.
-  bool AtEndOfAXTree() const {
-    if (IsNullPosition() || !IsLeaf() || !AtEndOfAnchor())
-      return false;
-
-    return *CreatePositionAtEndOfAXTree() == *this;
-  }
-
-  // Returns true if this position is at the start of all content. This might
-  // refer to e.g. a single webpage (made up of multiple iframes), or a PDF
-  // document. Note that the current webpage could be made up of multiple
-  // accessibility trees stitched together, so even though a position could be
-  // at the start of a specific accessibility tree, it might not be at the start
-  // of the whole content.
-  bool AtStartOfContent() const {
-    if (IsNullPosition() || !AtStartOfAnchor())
-      return false;
-
-    return *CreatePositionAtStartOfContent() == *this;
-  }
-
-  // Returns true if this position is at the end of all content. This might
-  // refer to e.g. a single webpage (made up of multiple iframes), or a PDF
-  // document. Note that the current webpage could be made up of multiple
-  // accessibility trees stitched together, so even though a position could be
-  // at the end of a specific accessibility tree, it might not be at the end of
-  // the whole content.
-  bool AtEndOfContent() const {
-    if (IsNullPosition() || !AtEndOfAnchor())
-      return false;
-
-    return *CreatePositionAtEndOfContent() == *this;
   }
 
   // This method finds the lowest common ancestor node in the accessibility tree
@@ -2453,24 +2349,6 @@ class AXPosition {
         << "`CreatePositionAtStartOfAXTree` should not cross any tree "
            "boundaries, neither return the null position.";
     return root_position;
-  }
-
-  // Creates a position at the end of this position's accessibility tree, e.g.
-  // at the end of the current iframe, PDF plugin, Views tree, dialog, etc. We
-  // don't distinguish between out-of-process and in-process iframes, treating
-  // them both as tree boundaries.
-  //
-  // For a similar method that does not stop at iframe boundaries, see
-  // `CreatePositionAtEndOfContent()`.
-  AXPositionInstance CreatePositionAtEndOfAXTree() const {
-    AXPositionInstance root_position =
-        AsTreePosition()->CreateAXTreeRootAncestorPosition(
-            ax::mojom::MoveDirection::kBackward);
-    AXPositionInstance last_position =
-        root_position->CreatePositionAtEndOfAnchor()->AsLeafTreePosition();
-    if (IsTextPosition())
-      last_position = last_position->AsTextPosition();
-    return last_position;
   }
 
   // Creates a position at the start of all content, e.g. at the start of the
@@ -4394,16 +4272,6 @@ class AXPosition {
            other_tree_position_ancestor->child_index_;
   }
 
-  // A valid position can become invalid if the underlying tree structure
-  // changes. This is expected behavior, but it is sometimes necessary to
-  // maintain valid positions. This method modifies an invalid position that is
-  // beyond MaxTextOffset to snap to MaxTextOffset.
-  void SnapToMaxTextOffsetIfBeyond() {
-    int max_text_offset = MaxTextOffset();
-    if (text_offset_ > max_text_offset)
-      text_offset_ = max_text_offset;
-  }
-
   bool IsInEmptyObject() const {
     if (IsNullPosition())
       return false;
@@ -5675,91 +5543,6 @@ class AXPosition {
     return !position->IsIgnored() && position->AtEndOfWord();
   }
 
-  // Helper to check if a position is in a context where spelling/grammar
-  // markers can be reliably checked. Only InlineTextBox nodes qualify because
-  // marker data (kMarkerTypes/kMarkerStarts/kMarkerEnds) is stored on the
-  // parent StaticText, and the InlineTextBox helper converts box-relative
-  // offsets to parent coordinates for accurate range checking. StaticText
-  // itself is excluded because during tree traversal, InlineTextBox->StaticText
-  // (parent) transitions would produce false marker boundary detections.
-  static bool IsMarkerCapableNode(const AXPosition& pos) {
-    AXNode* anchor = pos.GetAnchor();
-    if (!anchor) {
-      return false;
-    }
-    return anchor->GetRole() == ax::mojom::Role::kInlineTextBox;
-  }
-
-  // Helper to check if a specific text offset is within a spelling/grammar
-  // marker. For InlineTextBoxes, converts the offset to parent coordinates.
-  // Returns true if the offset is within any spelling/grammar marker range.
-  // This version takes a separate offset parameter for flexibility.
-  static bool IsOffsetInSpellingOrGrammarMarkerAt(const AXPosition& pos,
-                                                  int offset) {
-    AXNode* anchor = pos.GetAnchor();
-    if (!anchor) {
-      return false;
-    }
-
-    if (anchor->GetRole() == ax::mojom::Role::kInlineTextBox) {
-      AXNode* parent = anchor->GetUnignoredParent();
-      if (!parent) {
-        return false;
-      }
-
-      // Convert box-relative offset to parent-relative offset.
-      int box_start = ComputeTextStartOfChildInParent(anchor, parent);
-      int parent_offset = box_start + offset;
-
-      const std::vector<int32_t>& marker_types = parent->GetIntListAttribute(
-          ax::mojom::IntListAttribute::kMarkerTypes);
-      const std::vector<int>& marker_starts = parent->GetIntListAttribute(
-          ax::mojom::IntListAttribute::kMarkerStarts);
-      const std::vector<int>& marker_ends =
-          parent->GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerEnds);
-
-      for (size_t i = 0; i < marker_types.size(); ++i) {
-        ax::mojom::MarkerType marker_type =
-            static_cast<ax::mojom::MarkerType>(marker_types[i]);
-        if (marker_type == ax::mojom::MarkerType::kSpelling ||
-            marker_type == ax::mojom::MarkerType::kGrammar) {
-          if (i < marker_starts.size() && i < marker_ends.size() &&
-              parent_offset >= marker_starts[i] &&
-              parent_offset < marker_ends[i]) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    // For StaticText or other nodes, check if offset is in any marker range.
-    const std::vector<int32_t>& marker_types =
-        anchor->GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerTypes);
-    const std::vector<int>& marker_starts =
-        anchor->GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerStarts);
-    const std::vector<int>& marker_ends =
-        anchor->GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerEnds);
-
-    for (size_t i = 0; i < marker_types.size(); ++i) {
-      if (marker_types[i] ==
-              static_cast<int32_t>(ax::mojom::MarkerType::kSpelling) ||
-          marker_types[i] ==
-              static_cast<int32_t>(ax::mojom::MarkerType::kGrammar)) {
-        if (i < marker_starts.size() && i < marker_ends.size() &&
-            offset >= marker_starts[i] && offset < marker_ends[i]) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  // Helper using the position's own text_offset.
-  static bool IsOffsetInSpellingOrGrammarMarker(const AXPosition& pos) {
-    return IsOffsetInSpellingOrGrammarMarkerAt(pos, pos.text_offset());
-  }
-
   // Returns a bitmask of spelling/grammar marker types active at the given
   // offset. For InlineTextBox nodes, converts box-relative offset to parent
   // StaticText coordinates. Returns 0 if no relevant markers are active.
@@ -5832,66 +5615,6 @@ class AXPosition {
       }
     }
     return result;
-  }
-
-  // Helper to check if a position is in a spelling/grammar marker context.
-  // For InlineTextBoxes, checks if any markers overlap with the box's range.
-  static bool HasSpellingOrGrammarMarkers(const AXPosition& pos) {
-    AXNode* anchor = pos.GetAnchor();
-    if (!anchor) {
-      return false;
-    }
-
-    // For InlineTextBox nodes, check if any markers overlap with this box's
-    // character range, not just if the parent has any markers.
-    if (anchor->GetRole() == ax::mojom::Role::kInlineTextBox) {
-      AXNode* parent = anchor->GetUnignoredParent();
-      if (!parent) {
-        return false;
-      }
-
-      // Calculate this box's offset range within the parent.
-      int box_start = 0;
-      for (size_t c = 0; c < parent->GetChildCount(); ++c) {
-        if (parent->GetChildAtIndex(c) == anchor) {
-          break;
-        }
-        box_start += parent->GetChildAtIndex(c)->GetTextContentLengthUTF16();
-      }
-      int box_end = box_start + anchor->GetTextContentLengthUTF16();
-
-      const std::vector<int32_t>& marker_types = parent->GetIntListAttribute(
-          ax::mojom::IntListAttribute::kMarkerTypes);
-      const std::vector<int>& marker_starts = parent->GetIntListAttribute(
-          ax::mojom::IntListAttribute::kMarkerStarts);
-      const std::vector<int>& marker_ends =
-          parent->GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerEnds);
-
-      for (size_t i = 0; i < marker_types.size(); ++i) {
-        ax::mojom::MarkerType marker_type =
-            static_cast<ax::mojom::MarkerType>(marker_types[i]);
-        if (marker_type == ax::mojom::MarkerType::kSpelling ||
-            marker_type == ax::mojom::MarkerType::kGrammar) {
-          // Check if this marker overlaps with the box's range.
-          if (i < marker_starts.size() && i < marker_ends.size() &&
-              marker_ends[i] > box_start && marker_starts[i] < box_end) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    // For StaticText or other nodes, check if they have any markers.
-    const std::vector<int32_t>& marker_types =
-        anchor->GetIntListAttribute(ax::mojom::IntListAttribute::kMarkerTypes);
-    for (int32_t type : marker_types) {
-      if (type == static_cast<int32_t>(ax::mojom::MarkerType::kSpelling) ||
-          type == static_cast<int32_t>(ax::mojom::MarkerType::kGrammar)) {
-        return true;
-      }
-    }
-    return false;
   }
 
   static bool DefaultAbortMovePredicate(const AXPosition& move_from,
@@ -6095,36 +5818,6 @@ class AXPosition {
         return IsRootLike(move_from_role) && IsRootLike(move_to_role) &&
                !move_from.IsIgnored() && !move_to.IsIgnored();
     }
-  }
-
-  static bool AbortMoveAtStartOfInlineBlock(const AXPosition& move_from,
-                                            const AXPosition& move_to,
-                                            const AXMoveType move_type,
-                                            const AXMoveDirection direction) {
-    if (move_from.IsNullPosition() || move_to.IsNullPosition())
-      return true;
-
-    // These will only be available if AXMode has kHTML set.
-    const bool move_from_is_inline_block =
-        move_from.GetAnchor()->GetStringAttribute(
-            ax::mojom::StringAttribute::kDisplay) == "inline-block";
-    const bool move_to_is_inline_block =
-        move_to.GetAnchor()->GetStringAttribute(
-            ax::mojom::StringAttribute::kDisplay) == "inline-block";
-
-    switch (direction) {
-      case AXMoveDirection::kNextInTree:
-        // When moving forward, break if we enter an inline block.
-        return move_to_is_inline_block &&
-               (move_type == AXMoveType::kDescendant ||
-                move_type == AXMoveType::kSibling);
-      case AXMoveDirection::kPreviousInTree:
-        // When moving backward, break if we exit an inline block.
-        return move_from_is_inline_block &&
-               (move_type == AXMoveType::kAncestor ||
-                move_type == AXMoveType::kSibling);
-    }
-    NOTREACHED();
   }
 
   static const std::vector<int32_t>& GetSentenceStartOffsetsFunc(

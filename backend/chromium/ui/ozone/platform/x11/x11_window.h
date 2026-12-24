@@ -107,7 +107,6 @@ class X11Window : public PlatformWindow,
   bool ShouldUseNativeFrame() const override;
   void SetCursor(scoped_refptr<PlatformCursor> cursor) override;
   void MoveCursorTo(const gfx::Point& location) override;
-  void ConfineCursorToBounds(const gfx::Rect& bounds) override;
   void SetRestoredBoundsInDIP(const gfx::Rect& bounds) final;
   gfx::Rect GetRestoredBoundsInDIP() const final;
   bool ShouldWindowContentsBeTransparent() const override;
@@ -124,17 +123,12 @@ class X11Window : public PlatformWindow,
   void SizeConstraintsChanged() override;
   void SetOpacity(float opacity) override;
   bool CanSetDecorationInsets() const override;
-  void SetOpaqueRegion(
-      std::optional<std::vector<gfx::Rect>> region_px) override;
   void SetInputRegion(std::optional<std::vector<gfx::Rect>> region_px) override;
-  void NotifyStartupComplete(const std::string& startup_id) override;
 
   // WorkspaceExtension:
   std::string GetWorkspace() const override;
   void SetVisibleOnAllWorkspaces(bool always_visible) override;
   bool IsVisibleOnAllWorkspaces() const override;
-  void SetWorkspaceExtensionDelegate(
-      WorkspaceExtensionDelegate* delegate) override;
 
   // X11Extension:
   bool IsSyncExtensionAvailable() const override;
@@ -142,10 +136,6 @@ class X11Window : public PlatformWindow,
   void OnCompleteSwapAfterResize(const gfx::Size& new_size) override;
   gfx::Rect GetXRootWindowOuterBounds() const override;
   void LowerXWindow() override;
-  void SetOverrideRedirect(bool override_redirect) override;
-  bool CanResetOverrideRedirect() const override;
-  void SetX11ExtensionDelegate(X11ExtensionDelegate* delegate) override;
-  bool IsWmSyncActiveForTest() override;
 
   // x11::EventObserver:
   void OnEvent(const x11::Event& event) override;
@@ -226,9 +216,6 @@ class X11Window : public PlatformWindow,
   gfx::Size GetSize() override;
 
   void QuitDragLoop();
-
-  // Handles `event` as an Atk Key Event
-  bool HandleAsAtkEvent(const x11::Event& event);
 
   // Adjusts |requested_size_in_pixels| to avoid the WM "feature" where setting
   // the window size to the monitor size causes the WM to set the EWMH for

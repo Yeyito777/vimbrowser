@@ -291,71 +291,17 @@ void ViewAccessibility::SetReadOnly(bool read_only) {
   }
 }
 
-bool ViewAccessibility::GetIsPruned() const {
-  return pruned_;
-}
-
-void ViewAccessibility::SetCharacterOffsets(
-    const std::vector<int32_t>& offsets) {
-  data_.AddIntListAttribute(ax::mojom::IntListAttribute::kCharacterOffsets,
-                            offsets);
-
-  OnIntListAttributeChanged(ax::mojom::IntListAttribute::kCharacterOffsets,
-                            offsets);
-}
-
 const std::vector<int32_t>& ViewAccessibility::GetCharacterOffsets() const {
   return data_.GetIntListAttribute(
       ax::mojom::IntListAttribute::kCharacterOffsets);
-}
-
-void ViewAccessibility::SetWordStarts(const std::vector<int32_t>& offsets) {
-  data_.AddIntListAttribute(ax::mojom::IntListAttribute::kWordStarts, offsets);
-
-  OnIntListAttributeChanged(ax::mojom::IntListAttribute::kWordStarts, offsets);
 }
 
 const std::vector<int32_t>& ViewAccessibility::GetWordStarts() const {
   return data_.GetIntListAttribute(ax::mojom::IntListAttribute::kWordStarts);
 }
 
-void ViewAccessibility::SetWordEnds(const std::vector<int32_t>& offsets) {
-  data_.AddIntListAttribute(ax::mojom::IntListAttribute::kWordEnds, offsets);
-
-  OnIntListAttributeChanged(ax::mojom::IntListAttribute::kWordEnds, offsets);
-}
-
 const std::vector<int32_t>& ViewAccessibility::GetWordEnds() const {
   return data_.GetIntListAttribute(ax::mojom::IntListAttribute::kWordEnds);
-}
-
-void ViewAccessibility::ClearTextOffsets() {
-  data_.RemoveIntListAttribute(ax::mojom::IntListAttribute::kCharacterOffsets);
-  data_.RemoveIntListAttribute(ax::mojom::IntListAttribute::kWordStarts);
-  data_.RemoveIntListAttribute(ax::mojom::IntListAttribute::kWordEnds);
-
-  OnIntListAttributeChanged(ax::mojom::IntListAttribute::kCharacterOffsets,
-                            std::nullopt);
-  OnIntListAttributeChanged(ax::mojom::IntListAttribute::kWordStarts,
-                            std::nullopt);
-  OnIntListAttributeChanged(ax::mojom::IntListAttribute::kWordEnds,
-                            std::nullopt);
-}
-
-void ViewAccessibility::SetControlIds(const std::vector<int32_t>& ids) {
-  data_.AddIntListAttribute(ax::mojom::IntListAttribute::kControlsIds, ids);
-}
-
-void ViewAccessibility::RemoveControlIds() {
-  data_.RemoveIntListAttribute(ax::mojom::IntListAttribute::kControlsIds);
-}
-
-void ViewAccessibility::SetClipsChildren(bool clips_children) {
-  data_.AddBoolAttribute(ax::mojom::BoolAttribute::kClipsChildren,
-                         clips_children);
-
-  OnBoolAttributeChanged(ax::mojom::BoolAttribute::kClipsChildren,
-                         clips_children);
 }
 
 void ViewAccessibility::SetClassName(const std::string& class_name) {
@@ -521,11 +467,6 @@ void ViewAccessibility::SetRoleDescription(
 void ViewAccessibility::SetRoleDescription(
     const std::string& role_description) {
   SetRoleDescription(base::UTF8ToUTF16(role_description));
-}
-
-std::u16string ViewAccessibility::GetRoleDescription() const {
-  return data_.GetString16Attribute(
-      ax::mojom::StringAttribute::kRoleDescription);
 }
 
 void ViewAccessibility::RemoveRoleDescription() {
@@ -757,54 +698,10 @@ void ViewAccessibility::SetTableColumnCount(int column_count) {
                         column_count);
 }
 
-void ViewAccessibility::SetAriaTableRowCount(int row_count) {
-  data_.AddIntAttribute(ax::mojom::IntAttribute::kAriaRowCount, row_count);
-
-  OnIntAttributeChanged(ax::mojom::IntAttribute::kAriaRowCount, row_count);
-}
-
-void ViewAccessibility::SetAriaTableColumnCount(int column_count) {
-  data_.AddIntAttribute(ax::mojom::IntAttribute::kAriaColumnCount,
-                        column_count);
-
-  OnIntAttributeChanged(ax::mojom::IntAttribute::kAriaColumnCount,
-                        column_count);
-}
-
-void ViewAccessibility::ClearTableRowCount() {
-  data_.RemoveIntAttribute(ax::mojom::IntAttribute::kTableRowCount);
-
-  OnIntAttributeChanged(ax::mojom::IntAttribute::kTableRowCount, std::nullopt);
-}
-
-void ViewAccessibility::ClearTableColumnCount() {
-  data_.RemoveIntAttribute(ax::mojom::IntAttribute::kTableColumnCount);
-
-  OnIntAttributeChanged(ax::mojom::IntAttribute::kTableColumnCount,
-                        std::nullopt);
-}
-
-void ViewAccessibility::ClearAriaTableRowCount() {
-  data_.RemoveIntAttribute(ax::mojom::IntAttribute::kAriaRowCount);
-
-  OnIntAttributeChanged(ax::mojom::IntAttribute::kAriaRowCount, std::nullopt);
-}
-
-void ViewAccessibility::ClearAriaTableColumnCount() {
-  data_.RemoveIntAttribute(ax::mojom::IntAttribute::kAriaColumnCount);
-
-  OnIntAttributeChanged(ax::mojom::IntAttribute::kAriaColumnCount,
-                        std::nullopt);
-}
-
 void ViewAccessibility::SetTableRowIndex(int cell_index) {
   data_.AddIntAttribute(ax::mojom::IntAttribute::kTableRowIndex, cell_index);
 
   OnIntAttributeChanged(ax::mojom::IntAttribute::kTableRowIndex, cell_index);
-}
-
-int ViewAccessibility::GetTableRowIndex() const {
-  return data_.GetIntAttribute(ax::mojom::IntAttribute::kTableRowIndex);
 }
 
 void ViewAccessibility::SetTableCellColumnIndex(int cell_index) {
@@ -842,13 +739,6 @@ void ViewAccessibility::SetSortDirection(
 
   OnIntAttributeChanged(ax::mojom::IntAttribute::kSortDirection,
                         static_cast<int>(sort_direction));
-}
-
-void ViewAccessibility::ClearDescriptionAndDescriptionFrom() {
-  data_.SetDescriptionExplicitlyEmpty();
-
-  OnStringAttributeChanged(ax::mojom::StringAttribute::kDescription,
-                           std::nullopt);
 }
 
 void ViewAccessibility::RemoveDescription() {
@@ -996,23 +886,6 @@ void ViewAccessibility::RemoveKeyShortcuts() {
   data_.RemoveStringAttribute(ax::mojom::StringAttribute::kKeyShortcuts);
 }
 
-void ViewAccessibility::SetAccessKey(const std::string& access_key) {
-  data_.AddStringAttribute(ax::mojom::StringAttribute::kAccessKey, access_key);
-}
-
-void ViewAccessibility::RemoveAccessKey() {
-  data_.RemoveStringAttribute(ax::mojom::StringAttribute::kAccessKey);
-}
-
-void ViewAccessibility::SetChildTreeNodeAppId(const std::string& app_id) {
-  data_.AddStringAttribute(ax::mojom::StringAttribute::kChildTreeNodeAppId,
-                           app_id);
-}
-
-void ViewAccessibility::RemoveChildTreeNodeAppId() {
-  data_.RemoveStringAttribute(ax::mojom::StringAttribute::kChildTreeNodeAppId);
-}
-
 void ViewAccessibility::SetIsSelected(bool selected) {
   if (data_.HasBoolAttribute(ax::mojom::BoolAttribute::kSelected) &&
       selected == data_.GetBoolAttribute(ax::mojom::BoolAttribute::kSelected)) {
@@ -1039,11 +912,6 @@ void ViewAccessibility::SetIsModal(bool modal) {
   data_.AddBoolAttribute(ax::mojom::BoolAttribute::kModal, modal);
 }
 
-void ViewAccessibility::AddHTMLAttributes(
-    std::pair<std::string, std::string> attribute) {
-  data_.html_attributes.push_back(attribute);
-}
-
 void ViewAccessibility::SetIsIgnored(bool is_ignored) {
   if (is_ignored == should_be_ignored_) {
     return;
@@ -1067,30 +935,6 @@ void ViewAccessibility::OverrideNativeWindowTitle(const std::u16string& title) {
   OverrideNativeWindowTitle(base::UTF16ToUTF8(title));
 }
 
-void ViewAccessibility::SetNextFocus(Widget* widget) {
-  if (widget) {
-    next_focus_ = widget->GetWeakPtr();
-  } else {
-    next_focus_ = nullptr;
-  }
-}
-
-void ViewAccessibility::SetPreviousFocus(Widget* widget) {
-  if (widget) {
-    previous_focus_ = widget->GetWeakPtr();
-  } else {
-    previous_focus_ = nullptr;
-  }
-}
-
-Widget* ViewAccessibility::GetNextWindowFocus() const {
-  return next_focus_.get();
-}
-
-Widget* ViewAccessibility::GetPreviousWindowFocus() const {
-  return previous_focus_.get();
-}
-
 void ViewAccessibility::SetShowContextMenu(bool show_context_menu) {
   if (show_context_menu) {
     data_.AddAction(ax::mojom::Action::kShowContextMenu);
@@ -1107,14 +951,6 @@ void ViewAccessibility::SetShowContextMenu(bool show_context_menu) {
 void ViewAccessibility::SetContainerLiveStatus(const std::string& status) {
   data_.AddStringAttribute(ax::mojom::StringAttribute::kContainerLiveStatus,
                            status);
-}
-
-void ViewAccessibility::RemoveContainerLiveStatus() {
-  if (!data_.HasStringAttribute(
-          ax::mojom::StringAttribute::kContainerLiveStatus)) {
-    return;
-  }
-  data_.RemoveStringAttribute(ax::mojom::StringAttribute::kContainerLiveStatus);
 }
 
 void ViewAccessibility::SetValue(const std::string& value) {
@@ -1169,11 +1005,6 @@ void ViewAccessibility::RemoveDefaultActionVerb() {
 
   OnIntAttributeChanged(ax::mojom::IntAttribute::kDefaultActionVerb,
                         std::nullopt);
-}
-
-void ViewAccessibility::SetAutoComplete(const std::string& autocomplete) {
-  data_.AddStringAttribute(ax::mojom::StringAttribute::kAutoComplete,
-                           autocomplete);
 }
 
 void ViewAccessibility::SetHasFocusableAncestor(bool ancestor_focusable) {
@@ -1300,14 +1131,6 @@ void ViewAccessibility::OnViewHasNewAncestor(const View* new_ancestor) {
   }
 }
 
-void ViewAccessibility::SetRootViewURL(const std::string& url) {
-  CHECK(view_);
-  CHECK(!view_->parent())
-      << "This method should only be called on the RootView.";
-  data_.AddStringAttribute(ax::mojom::StringAttribute::kUrl, url);
-  OnStringAttributeChanged(ax::mojom::StringAttribute::kUrl, url);
-}
-
 void ViewAccessibility::SetRootViewIsReadyToNotifyEvents() {
   CHECK(view_);
   CHECK(!view_->parent())
@@ -1354,13 +1177,6 @@ ui::AXTreeID ViewAccessibility::GetChildTreeID() const {
   return child_tree_id ? child_tree_id.value() : ui::AXTreeIDUnknown();
 }
 
-void ViewAccessibility::RemoveChildTreeID() {
-  data_.RemoveStringAttribute(ax::mojom::StringAttribute::kChildTreeId);
-
-  OnStringAttributeChanged(ax::mojom::StringAttribute::kChildTreeId,
-                           std::string());
-}
-
 void ViewAccessibility::SetChildTreeScaleFactor(float scale_factor) {
   if (data_.HasChildTreeID()) {
     data_.AddFloatAttribute(ax::mojom::FloatAttribute::kChildTreeScale,
@@ -1400,26 +1216,11 @@ ui::AXPlatformNodeId ViewAccessibility::GetUniqueId() const {
   return unique_id_;
 }
 
-AtomicViewAXTreeManager*
-ViewAccessibility::GetAtomicViewAXTreeManagerForTesting() const {
-  return nullptr;
-}
-
 Widget* ViewAccessibility::GetWidget() const {
   if (!view_) {
     return nullptr;
   }
   return view_->GetWidget();
-}
-
-ViewAccessibility* ViewAccessibility::GetViewAccessibilityParent() const {
-  if (!view_) {
-    return nullptr;
-  }
-  if (auto* parent = view_->parent()) {
-    return &parent->GetViewAccessibility();
-  }
-  return nullptr;
 }
 
 gfx::NativeViewAccessible ViewAccessibility::GetFocusedDescendant() {
@@ -1474,11 +1275,6 @@ void ViewAccessibility::FireNativeEvent(ax::mojom::Event event_type) {
 const ViewAccessibility::AccessibilityEventsCallback&
 ViewAccessibility::accessibility_events_callback() const {
   return accessibility_events_callback_;
-}
-
-void ViewAccessibility::set_accessibility_events_callback(
-    ViewAccessibility::AccessibilityEventsCallback callback) {
-  accessibility_events_callback_ = std::move(callback);
 }
 
 void ViewAccessibility::CompleteCacheInitializationRecursive() {
@@ -1819,10 +1615,6 @@ bool ViewAccessibility::GetIsHovered() const {
   return data_.HasState(ax::mojom::State::kHovered);
 }
 
-void ViewAccessibility::SetPopupForId(ui::AXPlatformNodeId popup_for_id) {
-  data_.AddIntAttribute(ax::mojom::IntAttribute::kPopupForId, popup_for_id);
-}
-
 void ViewAccessibility::SetTextDirection(int text_direction) {
   CHECK_GE(text_direction,
            static_cast<int32_t>(ax::mojom::WritingDirection::kMinValue));
@@ -1922,19 +1714,10 @@ void ViewAccessibility::SetLiveRelevant(const std::string& live_relevant) {
                            live_relevant);
 }
 
-void ViewAccessibility::RemoveLiveRelevant() {
-  data_.RemoveStringAttribute(ax::mojom::StringAttribute::kLiveRelevant);
-}
-
 void ViewAccessibility::SetContainerLiveRelevant(
     const std::string& live_relevant) {
   data_.AddStringAttribute(ax::mojom::StringAttribute::kContainerLiveRelevant,
                            live_relevant);
-}
-
-void ViewAccessibility::RemoveContainerLiveRelevant() {
-  data_.RemoveStringAttribute(
-      ax::mojom::StringAttribute::kContainerLiveRelevant);
 }
 
 ui::AXAttributeChangedCallbacks*

@@ -48,7 +48,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeThemeFluent
   // Gets/sets whether arrow icons are treated as available for metric
   // computations.
   bool GetArrowIconsAvailable() const;
-  void SetArrowIconsAvailableForTesting(bool available);
 
  protected:
   NativeThemeFluent();

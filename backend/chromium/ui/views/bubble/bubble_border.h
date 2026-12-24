@@ -115,14 +115,6 @@ class VIEWS_EXPORT BubbleBorder : public Border {
 
   static bool has_arrow(Arrow a) { return a < NONE; }
 
-  static bool is_arrow_on_left(Arrow a) {
-    return has_arrow(a) && (a == LEFT_CENTER || !(a & (RIGHT | CENTER)));
-  }
-
-  static bool is_arrow_on_top(Arrow a) {
-    return has_arrow(a) && (a == TOP_CENTER || !(a & (BOTTOM | CENTER)));
-  }
-
   static bool is_arrow_on_horizontal(Arrow a) {
     return a >= NONE ? false : !(int{a} & VERTICAL);
   }
@@ -151,12 +143,6 @@ class VIEWS_EXPORT BubbleBorder : public Border {
       const std::optional<bool>& draw_border_stroke = std::nullopt,
       Shadow shadow_type = Shadow::STANDARD_SHADOW);
 
-  // Draws a border and shadow outside the |rect| on |canvas|. |color_provider|
-  // is passed into GetBorderAndShadowFlags to obtain the shadow color.
-  static void DrawBorderAndShadow(SkRect rect,
-                                  gfx::Canvas* canvas,
-                                  const ui::ColorProvider* color_provider);
-
   void set_rounded_corners(const gfx::RoundedCornersF& radii) {
     rounded_corners_ = radii;
   }
@@ -168,7 +154,6 @@ class VIEWS_EXPORT BubbleBorder : public Border {
   void set_arrow(Arrow arrow) { arrow_ = arrow; }
   Arrow arrow() const { return arrow_; }
 
-  void set_visible_arrow(bool visible_arrow) { visible_arrow_ = visible_arrow; }
   bool visible_arrow() const { return visible_arrow_; }
 
   // Sets whether to draw the border stroke. Passing `nullopt` uses the default
@@ -194,9 +179,6 @@ class VIEWS_EXPORT BubbleBorder : public Border {
     md_shadow_elevation_ = shadow_elevation;
   }
 
-  // Set a flag to avoid the bubble's shadow overlapping the anchor.
-  void set_avoid_shadow_overlap(bool value) { avoid_shadow_overlap_ = value; }
-
   // Sets an explicit insets value to be used.
   void set_insets(const gfx::Insets& insets) { insets_ = insets; }
 
@@ -210,44 +192,6 @@ class VIEWS_EXPORT BubbleBorder : public Border {
   gfx::Insets GetInsets() const override;
   gfx::Size GetMinimumSize() const override;
   void OnViewThemeChanged(View* view) override;
-
-  // Sets and activates the visible `arrow`. The position of the visible arrow
-  // on the edge of the `popup_bounds` is determined using the
-  // `anchor_rect`. While the side of the arrow is already determined by
-  // `arrow`, the placement along the side is chosen to point towards the
-  // `anchor_rect`. For a horizontal bubble with an arrow on either the left
-  // or right side, the arrow is placed to point towards the vertical center of
-  // `anchor_rect`. For a vertical arrow that is either on top of below the
-  // bubble, the placement depends on the specifics of `arrow`:
-  //
-  //  * A right-aligned arrow (TOP_RIGHT, BOTTOM_RIGHT) optimizes the arrow
-  //  position to point at the right edge of the `element_bounds`.
-  //  * A center-aligned arrow (TOP_CENTER, BOTTOM_CENTER) points towards the
-  //  horizontal center of `element_bounds`.
-  //  * Otherwise, the arrow points towards the left edge of `element_bounds`.
-  //
-  // If it is not possible for the arrow to point towards the targeted point
-  // because there is no overlap between the bubble and the element in the
-  // significant direction, the arrow is placed at the most extreme allowed
-  // position that is closest to the targeted point.
-  //
-  // Note that `popup_bounds` can be slightly shifted to accommodate appended
-  // arrow and make the whole popup visually pointing to the anchor element.
-  // `popup_min_y` limits this shift, which can be used to prevent overlapping
-  // the browser top elements (e.g., the address bar). The `popup_bounds`
-  // initial value is expected to not violate the `popup_min_y` restriction.
-  //
-  // Returns false if the arrow cannot be added due to missing space on the
-  // bubble border.
-  bool AddArrowToBubbleCornerAndPointTowardsAnchor(const gfx::Rect& anchor_rect,
-                                                   gfx::Rect& popup_bounds,
-                                                   int popup_min_y);
-
-  // Returns a constant reference to the |visible_arrow_rect_| for teseting
-  // purposes.
-  const gfx::Rect& GetVisibibleArrowRectForTesting() {
-    return visible_arrow_rect_;
-  }
 
  private:
   FRIEND_TEST_ALL_PREFIXES(BubbleBorderTest, GetSizeForContentsSizeTest);

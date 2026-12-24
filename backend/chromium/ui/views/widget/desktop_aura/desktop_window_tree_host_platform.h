@@ -165,7 +165,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
                             ui::PlatformWindowState new_state) override;
   void OnCloseRequest() override;
   void OnAcceleratedWidgetAvailable(gfx::AcceleratedWidget widget) override;
-  void OnWillDestroyAcceleratedWidget() override;
   bool OnRotateFocus(ui::PlatformWindowDelegate::RotateDirection direction,
                      bool reset) override;
   void OnActivationChanged(bool active) override;
@@ -174,8 +173,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   bool CanMaximize() const override;
   bool CanFullscreen() const override;
   SkPath GetWindowMaskForWindowShapeInPixels() override;
-  std::optional<ui::OwnedWindowAnchor> GetOwnedWindowAnchorAndRectInDIP()
-      override;
   gfx::Rect ConvertRectToPixels(const gfx::Rect& rect_in_dip) const override;
   gfx::Rect ConvertRectToDIP(const gfx::Rect& rect_in_pixels) const override;
   gfx::PointF ConvertScreenPointToLocalDIP(
@@ -185,10 +182,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
 
   // ui::WorkspaceExtensionDelegate:
   void OnWorkspaceChanged() override;
-
-  DesktopWindowTreeHostPlatform* window_parent() const {
-    return window_parent_;
-  }
 
   // Tells the window manager to lower the |platform_window()| owned by this
   // host down the stack so that it does not obscure any sibling windows.
@@ -203,8 +196,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
 
   // See comment for variable open_windows_.
   static std::list<gfx::AcceleratedWidget>& open_windows();
-
-  static bool has_open_windows();
 
   // These are not general purpose methods and must be used with care. Please
   // make sure you understand the rounding direction before using.

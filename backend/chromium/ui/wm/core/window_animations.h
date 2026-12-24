@@ -52,11 +52,6 @@ COMPONENT_EXPORT(UI_WM)
 int GetWindowVisibilityAnimationType(aura::Window* window);
 
 COMPONENT_EXPORT(UI_WM)
-void SetWindowVisibilityCustomAnimation(
-    aura::Window* window,
-    WindowVisibilityAnimationCallback callback);
-
-COMPONENT_EXPORT(UI_WM)
 void SetWindowVisibilityAnimationTransition(
     aura::Window* window,
     WindowVisibilityAnimationTransition transition);
@@ -73,10 +68,6 @@ void SetWindowVisibilityAnimationDuration(aura::Window* window,
 COMPONENT_EXPORT(UI_WM)
 base::TimeDelta GetWindowVisibilityAnimationDuration(
     const aura::Window& window);
-
-COMPONENT_EXPORT(UI_WM)
-void SetWindowVisibilityAnimationVerticalPosition(aura::Window* window,
-                                                  float position);
 
 class ImplicitHidingWindowAnimationObserver;
 // A wrapper of ui::ScopedLayerAnimationSettings for implicit hiding animations.

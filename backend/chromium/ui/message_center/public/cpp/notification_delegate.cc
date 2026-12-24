@@ -11,51 +11,7 @@ namespace message_center {
 
   // NotificationDelegate:
 
-NotificationDelegate* NotificationDelegate::GetDelegateForParentCopy() {
-  return this;
-}
-
 // ThunkNotificationDelegate:
-
-ThunkNotificationDelegate::ThunkNotificationDelegate(
-    base::WeakPtr<NotificationObserver> impl)
-    : impl_(impl) {}
-
-void ThunkNotificationDelegate::Close(bool by_user) {
-  if (impl_)
-    impl_->Close(by_user);
-}
-
-void ThunkNotificationDelegate::Click(
-    const std::optional<int>& button_index,
-    const std::optional<std::u16string>& reply) {
-  if (impl_)
-    impl_->Click(button_index, reply);
-}
-
-void ThunkNotificationDelegate::SettingsClick() {
-  if (impl_)
-    impl_->SettingsClick();
-}
-
-void ThunkNotificationDelegate::DisableNotification() {
-  if (impl_)
-    impl_->DisableNotification();
-}
-
-void ThunkNotificationDelegate::ExpandStateChanged(bool expanded) {
-  // Not implemented by default.
-}
-
-void ThunkNotificationDelegate::SnoozeButtonClicked() {
-  // Not implemented by default.
-}
-
-NotificationDelegate* ThunkNotificationDelegate::GetDelegateForParentCopy() {
-  return this;
-}
-
-ThunkNotificationDelegate::~ThunkNotificationDelegate() = default;
 
 // HandleNotificationClickDelegate:
 

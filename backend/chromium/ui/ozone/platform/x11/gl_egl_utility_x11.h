@@ -23,7 +23,6 @@ class GLEGLUtilityX11 : public PlatformGLEGLUtility {
       std::vector<EGLAttrib>* display_attributes) override;
   void ChooseEGLAlphaAndBufferSize(EGLint* alpha_size,
                                    EGLint* buffer_size) override;
-  bool HasVisualManager() override;
   std::optional<base::ScopedEnvironmentVariableOverride>
   MaybeGetScopedDisplayUnsetForVulkan() override;
 };

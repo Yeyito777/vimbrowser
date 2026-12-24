@@ -218,17 +218,6 @@ Widget* AXVirtualView::GetWidget() const {
   return nullptr;
 }
 
-ViewAccessibility* AXVirtualView::GetViewAccessibilityParent() const {
-  if (parent_view_) {
-    return parent_view_;
-  }
-  if (virtual_parent_view_) {
-    return virtual_parent_view_;
-  }
-  // This virtual view hasn't been added to a parent view yet.
-  return nullptr;
-}
-
 std::string AXVirtualView::GetDebugString() const {
   View* owner_view = GetOwnerView();
   if (!owner_view) {
@@ -432,11 +421,6 @@ bool AXVirtualView::AccessibilityPerformAction(const ui::AXActionData& data) {
   return result;
 }
 
-bool AXVirtualView::ShouldIgnoreHoveredStateForTesting() {
-  // TODO(nektar): Implement.
-  return false;
-}
-
 bool AXVirtualView::IsOffscreen() const {
   // TODO(nektar): Implement.
   return false;
@@ -445,12 +429,6 @@ bool AXVirtualView::IsOffscreen() const {
 ui::AXPlatformNodeId AXVirtualView::GetUniqueId() const {
   // The unique ID is held in the `ViewAccessibility`.
   return ViewAccessibility::GetUniqueId();
-}
-
-// Virtual views need to implement this function in order for accessibility
-// events to be routed correctly.
-gfx::AcceleratedWidget AXVirtualView::GetTargetForNativeAccessibilityEvent() {
-  return gfx::kNullAcceleratedWidget;
 }
 
 std::vector<int32_t> AXVirtualView::GetColHeaderNodeIds() const {

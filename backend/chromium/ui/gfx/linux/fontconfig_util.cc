@@ -157,10 +157,6 @@ FcConfig* GetGlobalFontConfig() {
   return GlobalFontConfig::GetInstance()->Get();
 }
 
-void OverrideGlobalFontConfigForTesting(FcConfig* config) {
-  return GlobalFontConfig::GetInstance()->OverrideForTesting(config);
-}
-
 std::string GetFontName(FcPattern* pattern) {
   return GetFontConfigPropertyAsString(pattern, FC_FAMILY);
 }

@@ -238,15 +238,6 @@ ElementTrackerFrameworkDelegate* ElementTracker::GetFrameworkDelegate() {
   return static_cast<ElementTrackerFrameworkDelegate*>(GetElementTracker());
 }
 
-TrackedElement* ElementTracker::GetUniqueElement(ElementIdentifier id,
-                                                 ElementContext context) {
-  const auto it = element_data_.find(LookupKey(Unwrap(id), context));
-  if (it == element_data_.end() || it->second.num_elements() == 0)
-    return nullptr;
-  DCHECK_EQ(1U, it->second.num_elements());
-  return it->second.elements().front();
-}
-
 TrackedElement* ElementTracker::GetFirstMatchingElement(
     ElementIdentifier id,
     ElementContext context) {
@@ -263,34 +254,6 @@ TrackedElement* ElementTracker::GetElementInAnyContext(ElementIdentifier id) {
     }
   }
   return nullptr;
-}
-
-ElementTracker::ElementList ElementTracker::GetAllMatchingElements(
-    ElementIdentifier id,
-    ElementContext context) {
-  const auto it = element_data_.find(LookupKey(Unwrap(id), context));
-  ElementList result;
-  if (it != element_data_.end()) {
-    std::ranges::copy(it->second.elements(), std::back_inserter(result));
-  }
-  return result;
-}
-
-ElementTracker::ElementList ElementTracker::GetAllMatchingElementsInAnyContext(
-    ElementIdentifier id) {
-  ElementList result;
-  for (const auto& [key, data] : element_data_) {
-    if (key.first == Unwrap(id)) {
-      std::ranges::copy(data.elements(), std::back_inserter(result));
-    }
-  }
-  return result;
-}
-
-bool ElementTracker::IsElementVisible(ElementIdentifier id,
-                                      ElementContext context) {
-  const auto it = element_data_.find(LookupKey(Unwrap(id), context));
-  return it != element_data_.end() && it->second.num_elements() > 0;
 }
 
 ElementTracker::Contexts ElementTracker::GetAllContextsForTesting() const {

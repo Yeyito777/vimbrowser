@@ -105,24 +105,14 @@ class VIEWS_EXPORT NormalizedInsets {
         cross_(cross_leading, cross_trailing) {}
 
   constexpr int main_leading() const { return main_.leading(); }
-  void set_main_leading(int main_leading) { main_.set_leading(main_leading); }
 
   constexpr int main_trailing() const { return main_.trailing(); }
-  void set_main_trailing(int main_trailing) {
-    main_.set_trailing(main_trailing);
-  }
 
   constexpr int main_size() const { return main_.size(); }
 
   constexpr int cross_leading() const { return cross_.leading(); }
-  void set_cross_leading(int cross_leading) {
-    cross_.set_leading(cross_leading);
-  }
 
   constexpr int cross_trailing() const { return cross_.trailing(); }
-  void set_cross_trailing(int cross_trailing) {
-    cross_.set_trailing(cross_trailing);
-  }
 
   constexpr int cross_size() const { return cross_.size(); }
 
@@ -212,12 +202,6 @@ class VIEWS_EXPORT NormalizedRect {
 
   constexpr int max_main() const { return origin_.main() + size_.main(); }
   constexpr int max_cross() const { return origin_.cross() + size_.cross(); }
-
-  Span GetMainSpan() const;
-  void SetMainSpan(const Span& span);
-  void AlignMain(const Span& container,
-                 LayoutAlignment alignment,
-                 const Inset1D& margins = Inset1D());
 
   Span GetCrossSpan() const;
   void SetCrossSpan(const Span& span);

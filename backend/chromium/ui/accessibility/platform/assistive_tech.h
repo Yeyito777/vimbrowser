@@ -39,8 +39,6 @@ enum class AssistiveTech {
 
 // Returns true if the given assistive tech is a screen reader.
 COMPONENT_EXPORT(AX_PLATFORM) bool IsScreenReader(AssistiveTech assistive_tech);
-COMPONENT_EXPORT(AX_PLATFORM)
-std::string_view GetAssistiveTechString(AssistiveTech assistive_tech);
 
 }  // namespace ui
 

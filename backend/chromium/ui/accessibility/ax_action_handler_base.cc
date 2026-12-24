@@ -9,10 +9,6 @@
 
 namespace ui {
 
-bool AXActionHandlerBase::RequiresPerformActionPointInPixels() const {
-  return false;
-}
-
 AXActionHandlerBase::AXActionHandlerBase()
     : AXActionHandlerBase(AXTreeIDUnknown()) {}
 

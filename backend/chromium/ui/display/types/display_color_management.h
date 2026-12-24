@@ -31,9 +31,6 @@ class DISPLAY_TYPES_EXPORT GammaCurve {
   // `g`.
   static GammaCurve MakeConcat(const GammaCurve& f, const GammaCurve& g);
 
-  // Return a gamma curve with the specified exponent.
-  static GammaCurve MakeGamma(float gamma);
-
   // Return a linear curve that scales each component as specified.
   static GammaCurve MakeScale(float red, float green, float blue);
 
@@ -51,9 +48,6 @@ class DISPLAY_TYPES_EXPORT GammaCurve {
 
   // Display as a string for debugging.
   std::string ToString() const;
-
-  // Convert to a string for use with action logger tests.
-  std::string ToActionString(const std::string& prefix) const;
 
   // Return the backing lookup table.
   const std::vector<GammaRampRGBEntry>& lut() const { return lut_; }

@@ -83,11 +83,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) OsSettingsProvider {
   static base::CallbackListSubscription RegisterOsSettingsChangedCallback(
       base::RepeatingCallback<SettingsChangedCallbackT> cb);
 
-  // Returns whether the dark color scheme is available at an OS level.
-  // NOTE: Even if this is false, it may be reasonable for Chrome to use a dark
-  // theme; see comments on `PreferredColorScheme()` below.
-  virtual bool DarkColorSchemeAvailable() const;
-
   // Returns preferred color scheme based on OS-level factors, or
   // `kNoPreference` if not set/applicable. This is not affected by e.g.
   // `switches::kForceDarkMode`; that should be handled at the `NativeTheme`

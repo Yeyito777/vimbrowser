@@ -84,11 +84,6 @@ void WidgetFadeAnimator::CancelFadeOut() {
   widget_->SetOpacity(1.0f);
 }
 
-base::CallbackListSubscription WidgetFadeAnimator::AddFadeCompleteCallback(
-    FadeCompleteCallback callback) {
-  return fade_complete_callbacks_.Add(callback);
-}
-
 void WidgetFadeAnimator::AnimationProgressed(const gfx::Animation* animation) {
   // Get the value of the animation with a material ease applied.
   double value =

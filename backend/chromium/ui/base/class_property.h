@@ -132,9 +132,6 @@ class COMPONENT_EXPORT(UI_BASE) PropertyHandler {
   // different keys.
   void AcquireAllPropertiesFrom(PropertyHandler&& other);
 
-  // Returns the value of all properties with a non-default value.
-  std::set<const void*> GetAllPropertyKeys() const;
-
  protected:
   friend class subtle::PropertyHelper;
 

@@ -129,18 +129,6 @@ class COMPOSITOR_EXPORT ImplicitAnimationObserver
   // waiting for.
   void StopObservingImplicitAnimations();
 
-  // Returns whether animation for |property| was aborted.
-  // Note that if the property wasn't animated, then it couldn't have been
-  // aborted, so this will return false for that property.
-  bool WasAnimationAbortedForProperty(
-      LayerAnimationElement::AnimatableProperty property) const;
-
-  // Returns whether animation for |property| was completed successfully.
-  // Note that if the property wasn't animated, then it couldn't have been
-  // completed, so this will return false for that property.
-  bool WasAnimationCompletedForProperty(
-      LayerAnimationElement::AnimatableProperty property) const;
-
  private:
   enum AnimationStatus {
     ANIMATION_STATUS_UNKNOWN,
@@ -165,8 +153,6 @@ class COMPOSITOR_EXPORT ImplicitAnimationObserver
 
   void UpdatePropertyAnimationStatus(LayerAnimationSequence* sequence,
                                      AnimationStatus status);
-  AnimationStatus AnimationStatusForProperty(
-      LayerAnimationElement::AnimatableProperty property) const;
 
   bool active_ = false;
 

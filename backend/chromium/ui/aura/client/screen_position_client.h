@@ -36,13 +36,6 @@ class AURA_EXPORT ScreenPositionClient {
                                       gfx::PointF* point) = 0;
   void ConvertPointToScreen(const Window* window, gfx::Point* point);
   void ConvertPointFromScreen(const Window* window, gfx::Point* point);
-  // Converts the |screen_point| from root window host's coordinate of
-  // into screen coordinate space.
-  // A typical example of using this function instead of ConvertPointToScreen is
-  // when X's native input is captured by a drag operation.
-  // See the comments for ash::GetRootWindowRelativeToWindow for details.
-  virtual void ConvertHostPointToScreen(Window* root_window,
-                                        gfx::Point* point) = 0;
   // Sets the bounds of the window. The implementation is responsible for
   // finding out and translating the right coordinates for the |window|.
   // `display` may be invalid on Windows platform and the implementation needs

@@ -23,10 +23,6 @@ void GLEGLUtilityX11::ChooseEGLAlphaAndBufferSize(EGLint* alpha_size,
   ChoosePlatformCustomAlphaAndBufferSize(alpha_size, buffer_size);
 }
 
-bool GLEGLUtilityX11::HasVisualManager() {
-  return true;
-}
-
 std::optional<base::ScopedEnvironmentVariableOverride>
 GLEGLUtilityX11::MaybeGetScopedDisplayUnsetForVulkan() {
   // Unset DISPLAY env, so the vulkan can be initialized successfully, if the

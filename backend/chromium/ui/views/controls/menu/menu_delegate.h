@@ -91,7 +91,6 @@ class VIEWS_EXPORT MenuDelegate {
   virtual bool SupportsCommand(int id) const;
   virtual bool IsCommandEnabled(int id) const;
   virtual bool IsCommandVisible(int id) const;
-  virtual bool GetContextualLabel(int id, std::u16string* out) const;
   virtual void ExecuteCommand(int id) {}
 
   // Executes the specified command. mouse_event_flags give the flags of the

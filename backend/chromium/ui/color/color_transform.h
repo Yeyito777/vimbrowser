@@ -71,13 +71,6 @@ ColorTransform BlendForMinContrast(
     float contrast_ratio = color_utils::kMinimumReadableContrastRatio);
 
 // A transform which blends the result of |transform| toward the color with max
-// contrast until it has contrast of at least |contrast_ratio| with its original
-// value.
-COMPONENT_EXPORT(COLOR)
-ColorTransform BlendForMinContrastWithSelf(ColorTransform transform,
-                                           float contrast_ratio);
-
-// A transform which blends the result of |transform| toward the color with max
 // contrast by |alpha|.
 COMPONENT_EXPORT(COLOR)
 ColorTransform BlendTowardMaxContrast(ColorTransform transform, SkAlpha alpha);

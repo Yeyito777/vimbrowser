@@ -71,12 +71,4 @@ SkColor ColorMixer::GetResultColor(ColorId id) const {
   return i->second.GenerateResult(input_color, *(mixer ? mixer : this));
 }
 
-std::set<ColorId> ColorMixer::GetDefinedColorIds() const {
-  std::set<ColorId> color_ids;
-  std::ranges::transform(recipes_, std::inserter(color_ids, color_ids.end()),
-                         &std::pair<const ColorId, ColorRecipe>::first);
-
-  return color_ids;
-}
-
 }  // namespace ui

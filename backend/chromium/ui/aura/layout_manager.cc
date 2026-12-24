@@ -14,9 +14,4 @@ LayoutManager::LayoutManager() {
 LayoutManager::~LayoutManager() {
 }
 
-void LayoutManager::SetChildBoundsDirect(aura::Window* child,
-                                         const gfx::Rect& bounds) {
-  child->SetBoundsInternal(bounds);
-}
-
 }  // namespace aura

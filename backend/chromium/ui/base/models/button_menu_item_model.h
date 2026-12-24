@@ -34,7 +34,6 @@ class COMPONENT_EXPORT(UI_BASE) ButtonMenuItemModel {
     // Performs the action associated with the specified command id.
     virtual void ExecuteCommand(int command_id, int event_flags) = 0;
     virtual bool IsCommandIdEnabled(int command_id) const;
-    virtual bool DoesCommandIdDismissMenu(int command_id) const;
 
     // AcceleratorProvider overrides:
     // By default, returns false for all commands. Can be further overridden.
@@ -52,24 +51,6 @@ class COMPONENT_EXPORT(UI_BASE) ButtonMenuItemModel {
   ButtonMenuItemModel& operator=(const ButtonMenuItemModel&) = delete;
 
   ~ButtonMenuItemModel();
-
-  // Adds a button that will emit |command_id|. All buttons created through
-  // this method will have the same size, based on the largest button.
-  void AddGroupItemWithStringId(int command_id, int string_id);
-
-  // Adds a button that has an icon instead of a label. Note that the image
-  // itself must be separately configured by platform-specific code; this method
-  // simply serves to add a blank item in the menu with a specified
-  // |command_id|.
-  void AddImageItem(int command_id);
-
-  // Adds a non-clickable button with a desensitized label that doesn't do
-  // anything. Usually combined with IsItemForCommandIdDynamic() to add
-  // information.
-  void AddButtonLabel(int command_id, int string_id);
-
-  // Adds a small horizontal space.
-  void AddSpace();
 
   // Returns the number of items for iteration.
   size_t GetItemCount() const;
@@ -90,24 +71,14 @@ class COMPONENT_EXPORT(UI_BASE) ButtonMenuItemModel {
   // Returns the current label value for the button at |index|.
   std::u16string GetLabelAt(size_t index) const;
 
-  // If the button at |index| should have its size equalized along with all
-  // other items that have their PartOfGroup bit set.
-  bool PartOfGroup(size_t index) const;
-
   // Called when the item at the specified index has been activated.
   void ActivatedAt(size_t index);
 
   // Returns the enabled state of the button at |index|.
   bool IsEnabledAt(size_t index) const;
 
-  // Returns whether clicking on the button at |index| dismisses the menu.
-  bool DismissesMenuAt(size_t index) const;
-
   // Returns the enabled state of the command specified by |command_id|.
   bool IsCommandIdEnabled(int command_id) const;
-
-  // Returns whether clicking on |command_id| dismisses the menu.
-  bool DoesCommandIdDismissMenu(int command_id) const;
 
   const std::u16string& label() const { return item_label_; }
 

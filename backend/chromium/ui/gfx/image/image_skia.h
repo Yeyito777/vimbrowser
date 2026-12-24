@@ -97,20 +97,8 @@ class COMPONENT_EXPORT(GFX) ImageSkia {
   // |EnsureRepsForSupportedScales()| first.
   ImageSkia DeepCopy() const;
 
-  // Returns true if this object is backed by the same ImageSkiaStorage as
-  // |other|. Will also return true if both images are isNull().
-  bool BackedBySameObjectAs(const gfx::ImageSkia& other) const;
-
-  // Returns a pointer that identifies the backing ImageSkiaStorage. Comparing
-  // the results of this method from two ImageSkia objects is equivalent to
-  // using BackedBySameObjectAs().
-  const void* GetBackingObject() const;
-
   // Adds |image_rep| to the image reps contained by this object.
   void AddRepresentation(const gfx::ImageSkiaRep& image_rep);
-
-  // Removes the image rep of |scale| if present.
-  void RemoveRepresentation(float scale);
 
   // Returns true if the object owns an image rep whose density matches
   // |scale| exactly.
@@ -160,10 +148,6 @@ class COMPONENT_EXPORT(GFX) ImageSkia {
   // supported scale factors. This method is defined as const as
   // the state change in the storage is agnostic to the caller.
   void EnsureRepsForSupportedScales() const;
-
-  // Clears cached representations for non-supported scale factors that are
-  // based on |scale|.
-  void RemoveUnsupportedRepresentationsForScale(float scale);
 
   // Returns true if the image storage is uniquely owned.
   bool IsUniquelyOwned() const;

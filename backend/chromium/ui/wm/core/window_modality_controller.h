@@ -55,7 +55,6 @@ class COMPONENT_EXPORT(UI_WM) WindowModalityController
   void OnKeyEvent(ui::KeyEvent* event) override;
   void OnMouseEvent(ui::MouseEvent* event) override;
   void OnTouchEvent(ui::TouchEvent* event) override;
-  std::string_view GetLogContext() const override;
 
   // Overridden from aura::EnvObserver:
   void OnWindowInitialized(aura::Window* window) override;

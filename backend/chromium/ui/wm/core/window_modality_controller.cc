@@ -137,10 +137,6 @@ void WindowModalityController::OnTouchEvent(ui::TouchEvent* event) {
     event->SetHandled();
 }
 
-std::string_view WindowModalityController::GetLogContext() const {
-  return "WindowModalityController";
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // WindowModalityController, aura::EnvObserver implementation:
 

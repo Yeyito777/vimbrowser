@@ -32,13 +32,6 @@ void StubWindow::InitDelegate(PlatformWindowDelegate* delegate,
     delegate_->OnAcceleratedWidgetAvailable(gfx::kNullAcceleratedWidget);
 }
 
-void StubWindow::InitDelegateWithWidget(PlatformWindowDelegate* delegate,
-                                        gfx::AcceleratedWidget widget) {
-  DCHECK(delegate);
-  delegate_ = delegate;
-  delegate_->OnAcceleratedWidgetAvailable(widget);
-}
-
 void StubWindow::Show(bool inactive) {}
 
 void StubWindow::Hide() {}
@@ -124,8 +117,6 @@ bool StubWindow::ShouldUseNativeFrame() const {
 void StubWindow::SetCursor(scoped_refptr<PlatformCursor> cursor) {}
 
 void StubWindow::MoveCursorTo(const gfx::Point& location) {}
-
-void StubWindow::ConfineCursorToBounds(const gfx::Rect& bounds) {}
 
 void StubWindow::SetRestoredBoundsInDIP(const gfx::Rect& bounds) {}
 

@@ -177,9 +177,6 @@ class VIEWS_EXPORT AnimationBuilder {
   // `AnimationBuilder` instance's life cycle.
   AnimationSequenceBlock& GetCurrentSequence();
 
-  static void SetObserverDeletedCallbackForTesting(
-      base::RepeatingClosure deleted_closure);
-
  private:
   struct Value;
 

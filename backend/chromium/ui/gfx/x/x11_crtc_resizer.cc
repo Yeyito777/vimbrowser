@@ -139,23 +139,6 @@ void X11CrtcResizer::DisableCrtc(x11::RandR::Crtc crtc) {
   });
 }
 
-void X11CrtcResizer::UpdateActiveCrtcs(x11::RandR::Crtc crtc,
-                                       x11::RandR::Mode mode,
-                                       const gfx::Size& new_size) {
-  updated_crtcs_.insert(crtc);
-
-  // Find |crtc| in |active_crtcs_| and adjust its mode and size.
-  auto iter = std::ranges::find(active_crtcs_, crtc, &CrtcInfo::crtc);
-
-  // |crtc| was returned by GetCrtcForOutput() so it should definitely be in
-  // the list.
-  DCHECK(iter != active_crtcs_.end());
-
-  iter->mode = mode;
-  RelayoutCrtcs(iter->crtc, new_size);
-  NormalizeCrtcs();
-}
-
 void X11CrtcResizer::UpdateActiveCrtc(x11::RandR::Crtc crtc,
                                       x11::RandR::Mode mode,
                                       const gfx::Rect& new_rect) {
@@ -194,15 +177,6 @@ void X11CrtcResizer::RemoveActiveCrtc(x11::RandR::Crtc crtc) {
   auto to_remove = std::ranges::remove(active_crtcs_, crtc, &CrtcInfo::crtc);
   DCHECK(!to_remove.empty());
   active_crtcs_.erase(to_remove.begin(), to_remove.end());
-}
-
-void X11CrtcResizer::RelayoutCrtcs(x11::RandR::Crtc crtc_to_resize,
-                                   const gfx::Size& new_size) {
-  if (LayoutIsVertical()) {
-    PackVertically(new_size, crtc_to_resize);
-  } else {
-    PackHorizontally(new_size, crtc_to_resize);
-  }
 }
 
 void X11CrtcResizer::DisableChangedCrtcs() {
@@ -340,140 +314,11 @@ void X11CrtcResizer::UpdateRootWindow(x11::Window root) {
   ApplyActiveCrtcs();
 }
 
-void X11CrtcResizer::SetCrtcsForTest(
-    std::vector<x11::RandR::GetCrtcInfoReply> crtcs) {
-  int id = 1;
-  for (const auto& crtc : crtcs) {
-    AddCrtcFromReply(static_cast<x11::RandR::Crtc>(id), crtc);
-    id++;
-  }
-}
-
-std::vector<gfx::Rect> X11CrtcResizer::GetCrtcsForTest() const {
-  std::vector<gfx::Rect> result;
-  for (const auto& crtc_info : active_crtcs_) {
-    result.emplace_back(crtc_info.x, crtc_info.y, crtc_info.width,
-                        crtc_info.height);
-  }
-  return result;
-}
-
 void X11CrtcResizer::AddCrtcFromReply(
     x11::RandR::Crtc crtc,
     const x11::RandR::GetCrtcInfoReply& reply) {
   active_crtcs_.emplace_back(crtc, reply.x, reply.y, reply.width, reply.height,
                              reply.mode, reply.rotation, reply.outputs);
-}
-
-bool X11CrtcResizer::LayoutIsVertical() const {
-  if (active_crtcs_.size() <= 1) {
-    return false;
-  }
-
-  // For simplicity, just pick 2 CRTCs arbitrarily.
-  auto iter1 = active_crtcs_.begin();
-  auto iter2 = std::next(iter1);
-
-  // The cases:
-  // --[---]--------
-  // --------[---]--
-  // and:
-  // --------[---]--
-  // --[---]--------
-  // are not vertically stacked. The case where the CRTCs are exactly touching
-  // is also not vertically stacked, because it comes from a horizontal
-  // packing of CRTCs:
-  // --[---]-------
-  // -------[---]--
-  // All other cases have overlapping projections so they are considered
-  // vertically stacked.
-  auto left1 = iter1->x;
-  auto right1 = iter1->x + iter1->width;
-  auto left2 = iter2->x;
-  auto right2 = iter2->x + iter2->width;
-
-  return right1 > left2 && right2 > left1;
-}
-
-void X11CrtcResizer::PackVertically(const gfx::Size& new_size,
-                                    x11::RandR::Crtc resized_crtc) {
-  // Before applying the new size, test for any current alignments to
-  // decide which alignment should be preserved, if any.
-  DCHECK(!active_crtcs_.empty());
-  bool is_left_aligned = true;
-  bool is_middle_aligned = true;
-  bool is_right_aligned = true;
-  auto first_crtc_left = active_crtcs_.front().x;
-  auto first_crtc_middle = first_crtc_left + active_crtcs_.front().width / 2;
-  auto first_crtc_right = first_crtc_left + active_crtcs_.front().width;
-  for (const auto& crtc_info : active_crtcs_) {
-    auto crtc_left = crtc_info.x;
-    auto crtc_middle = crtc_info.x + crtc_info.width / 2;
-    auto crtc_right = crtc_info.x + crtc_info.width;
-    if (crtc_left != first_crtc_left) {
-      is_left_aligned = false;
-    }
-    if (abs(crtc_middle - first_crtc_middle) > 1) {
-      is_middle_aligned = false;
-    }
-    if (crtc_right != first_crtc_right) {
-      is_right_aligned = false;
-    }
-  }
-
-  // Apply the new size.
-  for (auto& crtc_info : active_crtcs_) {
-    if (crtc_info.crtc == resized_crtc) {
-      crtc_info.width = new_size.width();
-      crtc_info.height = new_size.height();
-      break;
-    }
-  }
-
-  // Sort vertically before packing.
-  std::ranges::sort(active_crtcs_, std::less<>(), &CrtcInfo::y);
-
-  // Pack the CRTCs by setting their y-offsets. If necessary, change the
-  // x-offset for right-alignment.
-  int current_y = 0;
-  for (auto& crtc_info : active_crtcs_) {
-    crtc_info.y = current_y;
-    current_y += crtc_info.height;
-
-    // Place all monitors, respecting any alignment preference. If there are
-    // multiple possible alignments, prioritize left, then right, then middle.
-    // TODO(crbug.com/40225767): Implement a more sophisticated algorithm that
-    // tries to preserve pairwise alignment. It is not enough to leave the
-    // x-offsets unchanged here - this tends to result in the monitors being
-    // arranged roughly diagonally, wasting lots of space. Some amount of
-    // horizontal compression is needed to prevent this from happening.
-    if (is_left_aligned) {
-      crtc_info.x = 0;
-    } else if (is_right_aligned) {
-      crtc_info.x = -crtc_info.width;
-    } else if (is_middle_aligned) {
-      crtc_info.x = -crtc_info.width / 2;
-    } else {
-      // The current implementation left-aligns the CRTCs if no other
-      // alignment is detected.
-      // TODO(crbug.com/40225767): A future enhancement may be to detect and
-      // report one of {left, middle, right, none}. The "none" case (for
-      // vertical and horizontal layouts) could be treated as a
-      // client-controlled layout, where the host does not attempt any
-      // repositioning. In this case, the host could still support
-      // resize-to-fit, but in a simplified way - resize would be allowed
-      // whenever it creates no overlaps.
-      crtc_info.x = 0;
-    }
-  }
-}
-
-void X11CrtcResizer::PackHorizontally(const gfx::Size& new_size,
-                                      x11::RandR::Crtc resized_crtc) {
-  gfx::Size new_size_transposed(new_size.height(), new_size.width());
-  Transpose();
-  PackVertically(new_size_transposed, resized_crtc);
-  Transpose();
 }
 
 void X11CrtcResizer::Transpose() {

@@ -55,10 +55,6 @@ struct BitSet32 {
   // Result is undefined if all bits are unmarked.
   inline uint32_t first_marked_bit() const { return clz(value); }
 
-  // Finds the first unmarked bit in the set.
-  // Result is undefined if all bits are marked.
-  inline uint32_t first_unmarked_bit() const { return clz(~value); }
-
   // Finds the last marked bit in the set.
   // Result is undefined if all bits are unmarked.
   inline uint32_t last_marked_bit() const { return 31 - ctz(value); }
@@ -69,15 +65,6 @@ struct BitSet32 {
   inline uint32_t clear_first_marked_bit() {
     uint32_t n = first_marked_bit();
     clear_bit(n);
-    return n;
-  }
-
-  // Finds the first unmarked bit in the set and marks it.  Returns the bit
-  // index.
-  // Result is undefined if all bits are marked.
-  inline uint32_t mark_first_unmarked_bit() {
-    uint32_t n = first_unmarked_bit();
-    mark_bit(n);
     return n;
   }
 

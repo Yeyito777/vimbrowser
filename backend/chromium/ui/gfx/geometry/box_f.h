@@ -75,7 +75,6 @@ class COMPONENT_EXPORT(GEOMETRY) BoxF {
   void set_height(float height) { height_ = height < 0 ? 0 : height; }
 
   constexpr float depth() const { return depth_; }
-  void set_depth(float depth) { depth_ = depth < 0 ? 0 : depth; }
 
   constexpr float right() const { return x() + width(); }
   constexpr float bottom() const { return y() + height(); }
@@ -116,8 +115,6 @@ class COMPONENT_EXPORT(GEOMETRY) BoxF {
   float height_;
   float depth_;
 };
-
-COMPONENT_EXPORT(GEOMETRY) BoxF UnionBoxes(const BoxF& a, const BoxF& b);
 
 inline BoxF ScaleBox(const BoxF& b,
                      float x_scale,

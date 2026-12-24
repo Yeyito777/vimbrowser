@@ -17,12 +17,6 @@ DEFINE_UI_CLASS_PROPERTY_KEY(SystemModalExtension*,
 
 SystemModalExtension::~SystemModalExtension() = default;
 
-void SystemModalExtension::SetSystemModalExtension(
-    PlatformWindow* window,
-    SystemModalExtension* extension) {
-  window->SetProperty(kSystemModalExtensionKey, extension);
-}
-
 SystemModalExtension* GetSystemModalExtension(const PlatformWindow& window) {
   return window.GetProperty(kSystemModalExtensionKey);
 }

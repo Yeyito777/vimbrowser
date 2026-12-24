@@ -30,10 +30,7 @@ component("idle") {
   ]
 
   sources = [
-    "idle.cc",
     "idle.h",
-    "idle_internal.cc",
-    "idle_internal.h",
     "idle_polling_service.cc",
     "idle_polling_service.h",
     "idle_time_provider.h",

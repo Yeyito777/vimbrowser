@@ -49,14 +49,6 @@ class VIEWS_EXPORT HighlightPathGenerator {
   virtual std::optional<gfx::RRectF> GetRoundRect(const gfx::RectF& rect);
   std::optional<gfx::RRectF> GetRoundRect(const View* view);
 
-  void set_use_contents_bounds(bool use_contents_bounds) {
-    use_contents_bounds_ = use_contents_bounds;
-  }
-
-  void set_use_mirrored_rect(bool use_mirrored_rect) {
-    use_mirrored_rect_ = use_mirrored_rect;
-  }
-
  private:
   const gfx::Insets insets_;
 

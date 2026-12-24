@@ -38,11 +38,6 @@ CreateVectorImageButtonWithNativeTheme(
 VIEWS_EXPORT std::unique_ptr<ImageButton> CreateVectorImageButton(
     Button::PressedCallback callback);
 
-// Creates a ToggleImageButton with an ink drop and a centered image in
-// preparation for applying a vector icon from SetImageFromVectorIcon below.
-VIEWS_EXPORT std::unique_ptr<ToggleImageButton> CreateVectorToggleImageButton(
-    Button::PressedCallback callback);
-
 // Configures an existing ImageButton with an ink drop and a centered image in
 // preparation for applying a vector icon with SetImageFromVectorIcon below.
 VIEWS_EXPORT void ConfigureVectorImageButton(ImageButton* button);

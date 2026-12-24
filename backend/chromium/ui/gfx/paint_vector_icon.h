@@ -72,16 +72,6 @@ ImageSkia CreateVectorIconWithBadge(const VectorIcon& icon,
                                     SkColor color,
                                     const VectorIcon& badge_icon);
 
-#if defined(GFX_VECTOR_ICONS_UNSAFE) || defined(IS_GFX_IMPL)
-// Takes a string of the format expected of .icon files and renders onto
-// a canvas. This should only be used as a debugging aid and should never be
-// used in production code.
-COMPONENT_EXPORT(GFX)
-ImageSkia CreateVectorIconFromSource(const std::string& source,
-                                     int dip_size,
-                                     SkColor color);
-#endif
-
 }  // namespace gfx
 
 #endif  // UI_GFX_PAINT_VECTOR_ICON_H_

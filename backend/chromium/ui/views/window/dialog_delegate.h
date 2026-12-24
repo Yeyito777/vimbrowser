@@ -393,12 +393,6 @@ class VIEWS_EXPORT DialogDelegate : public WidgetDelegate {
   void set_margins(const gfx::Insets& margins) {
     set_frame_margins({.contents = margins});
   }
-  void set_title_margins(const gfx::Insets& title_margins) {
-    set_frame_margins({.title = title_margins});
-  }
-  void set_footnote_margins(const gfx::Insets& footnote_margins) {
-    set_frame_margins({.footnote = footnote_margins});
-  }
 
   // The margins between the content and the inside of the border.
   // Also includes title and footnote margins.
@@ -447,11 +441,6 @@ class VIEWS_EXPORT DialogDelegate : public WidgetDelegate {
   // about DialogClientView. Do not call these before OnWidgetInitialized().
   views::MdTextButton* GetOkButton() const;
   views::MdTextButton* GetCancelButton() const;
-  views::View* GetExtraView() const;
-
-  // Helper for accessing the footnote view. Unlike the three methods just
-  // above, this *is* safe to call before OnWidgetInitialized().
-  views::View* GetFootnoteViewForTesting() const;
 
   // Add or remove an observer notified by calls to DialogModelChanged().
   void AddObserver(DialogObserver* observer);
@@ -503,16 +492,6 @@ class VIEWS_EXPORT DialogDelegate : public WidgetDelegate {
   // case of Widget::ClosedReason == kAcceptButtonClicked.
   void SetAcceptCallback(base::OnceClosure callback);
 
-  // Called when the user presses the dialog's "OK" button or presses the dialog
-  // accept accelerator, if there is one. Callbacks can return true to close the
-  // dialog, false to leave the dialog open.
-  // Most use cases can use |Widget::MakeCloseSynchronous| instead, and handle
-  // the case of Widget::ClosedReason == kAcceptButtonClicked.
-  // Currently, there is no other mechanism to handle the accept and not close
-  // the dialog. This should eventually be replaced with a new method
-  // SetUserDidAcceptCallback() which does nothing other than run the callback.
-  void SetAcceptCallbackWithClose(base::RepeatingCallback<bool()> callback);
-
   // Called when the user cancels the dialog, which can happen either by:
   //   * Clicking the Cancel button, if there is one, or
   //   * Closing the dialog with the Esc key, if the dialog has a close button
@@ -523,10 +502,6 @@ class VIEWS_EXPORT DialogDelegate : public WidgetDelegate {
   // DEPRECATED: use |Widget::MakeCloseSynchronous| instead, and handle the
   // case of Widget::ClosedReason != kAcceptButtonClicked.
   void SetCancelCallback(base::OnceClosure callback);
-  // Currently, there is no other mechanism to handle the cancel and not close
-  // the dialog. This should eventually be replaced with a new method
-  // SetUserDidCancelCallback() which does nothing other than run the callback.
-  void SetCancelCallbackWithClose(base::RepeatingCallback<bool()> callback);
 
   // Called when:
   // * The user presses the dialog's close button, if it has one
@@ -610,13 +585,6 @@ class VIEWS_EXPORT DialogDelegate : public WidgetDelegate {
   // Returns whether the delegate's CancelDialog() should be called instead of
   // closing the Widget when Esc is pressed. Called by DialogClientView.
   bool EscShouldCancelDialog() const;
-
-  // Explicitly sets the behavior of `EscShouldCancelDialog()`.
-  // Useful if something other than the default logic is needed.
-  void set_esc_should_cancel_dialog_override(
-      std::optional<bool> esc_should_cancel_dialog_override) {
-    esc_should_cancel_dialog_override_ = esc_should_cancel_dialog_override;
-  }
 
   // Returns the corner radius that is used for this dialog.
   int GetCornerRadius() const;
@@ -848,7 +816,6 @@ template View* DialogDelegate::SetExtraView<View>(std::unique_ptr<View>);
 template View* DialogDelegate::SetFootnoteView<View>(std::unique_ptr<View>);
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, DialogDelegateView, View)
-VIEW_BUILDER_PROPERTY(ax::mojom::Role, AccessibleWindowRole)
 VIEW_BUILDER_PROPERTY(std::u16string, AccessibleTitle)
 VIEW_BUILDER_PROPERTY(bool, CanMaximize)
 VIEW_BUILDER_PROPERTY(bool, CanMinimize)
@@ -856,21 +823,15 @@ VIEW_BUILDER_PROPERTY(bool, CanResize)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, ExtraView)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, FootnoteView)
 VIEW_BUILDER_PROPERTY(bool, FocusTraversesOut)
-VIEW_BUILDER_PROPERTY(bool, EnableArrowKeyTraversal)
 VIEW_BUILDER_PROPERTY(ui::ImageModel, Icon)
-VIEW_BUILDER_PROPERTY(ui::ImageModel, AppIcon)
 VIEW_BUILDER_PROPERTY(ui::mojom::ModalType, ModalType)
 VIEW_BUILDER_PROPERTY(WidgetDelegate::OwnedByWidgetPassKey, OwnedByWidget)
 VIEW_BUILDER_PROPERTY(bool, ShowCloseButton)
-VIEW_BUILDER_PROPERTY(bool, ShowIcon)
 VIEW_BUILDER_PROPERTY(bool, ShowTitle)
 VIEW_BUILDER_OVERLOAD_METHOD_CLASS(WidgetDelegate,
                                    SetTitle,
                                    const std::u16string&)
 VIEW_BUILDER_OVERLOAD_METHOD_CLASS(WidgetDelegate, SetTitle, int)
-#if defined(USE_AURA)
-VIEW_BUILDER_PROPERTY(bool, CenterTitle)
-#endif
 VIEW_BUILDER_PROPERTY(int, Buttons)
 VIEW_BUILDER_PROPERTY(int, DefaultButton)
 VIEW_BUILDER_METHOD(SetButtonLabel, ui::mojom::DialogButton, std::u16string)

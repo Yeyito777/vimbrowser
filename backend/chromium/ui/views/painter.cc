@@ -129,42 +129,6 @@ void SolidRoundRectPainter::Paint(gfx::Canvas* canvas, const gfx::Size& size) {
 
 // SolidFocusPainter -----------------------------------------------------------
 
-class SolidFocusPainter : public Painter {
- public:
-  SolidFocusPainter(SkColor color, int thickness, const gfx::InsetsF& insets);
-
-  SolidFocusPainter(const SolidFocusPainter&) = delete;
-  SolidFocusPainter& operator=(const SolidFocusPainter&) = delete;
-
-  ~SolidFocusPainter() override;
-
-  // Painter:
-  gfx::Size GetMinimumSize() const override;
-  void Paint(gfx::Canvas* canvas, const gfx::Size& size) override;
-
- private:
-  const SkColor color_;
-  const int thickness_;
-  const gfx::InsetsF insets_;
-};
-
-SolidFocusPainter::SolidFocusPainter(SkColor color,
-                                     int thickness,
-                                     const gfx::InsetsF& insets)
-    : color_(color), thickness_(thickness), insets_(insets) {}
-
-SolidFocusPainter::~SolidFocusPainter() = default;
-
-gfx::Size SolidFocusPainter::GetMinimumSize() const {
-  return gfx::Size();
-}
-
-void SolidFocusPainter::Paint(gfx::Canvas* canvas, const gfx::Size& size) {
-  gfx::RectF rect((gfx::Rect(size)));
-  rect.Inset(insets_);
-  canvas->DrawSolidFocusRect(rect, color_, thickness_);
-}
-
 // ImagePainter ---------------------------------------------------------------
 
 // ImagePainter stores and paints nine images as a scalable grid.
@@ -206,40 +170,6 @@ gfx::Size ImagePainter::GetMinimumSize() const {
 void ImagePainter::Paint(gfx::Canvas* canvas, const gfx::Size& size) {
   nine_painter_->Paint(canvas, gfx::Rect(size));
 }
-
-class PaintedLayer : public ui::LayerOwner, public ui::LayerDelegate {
- public:
-  explicit PaintedLayer(std::unique_ptr<Painter> painter);
-
-  PaintedLayer(const PaintedLayer&) = delete;
-  PaintedLayer& operator=(const PaintedLayer&) = delete;
-
-  ~PaintedLayer() override;
-
-  // LayerDelegate:
-  void OnPaintLayer(const ui::PaintContext& context) override;
-  void OnDeviceScaleFactorChanged(float old_device_scale_factor,
-                                  float new_device_scale_factor) override;
-
- private:
-  std::unique_ptr<Painter> painter_;
-};
-
-PaintedLayer::PaintedLayer(std::unique_ptr<Painter> painter)
-    : painter_(std::move(painter)) {
-  SetLayer(std::make_unique<ui::Layer>(ui::LAYER_TEXTURED));
-  layer()->set_delegate(this);
-}
-
-PaintedLayer::~PaintedLayer() = default;
-
-void PaintedLayer::OnPaintLayer(const ui::PaintContext& context) {
-  ui::PaintRecorder recorder(context, layer()->size());
-  painter_->Paint(recorder.canvas(), layer()->size());
-}
-
-void PaintedLayer::OnDeviceScaleFactorChanged(float old_device_scale_factor,
-                                              float new_device_scale_factor) {}
 
 }  // namespace
 
@@ -283,17 +213,6 @@ std::unique_ptr<Painter> Painter::CreateSolidRoundRectPainter(
 }
 
 // static
-std::unique_ptr<Painter> Painter::CreateSolidRoundRectPainterWithVariableRadius(
-    SkColor color,
-    gfx::RoundedCornersF radii,
-    const gfx::Insets& insets,
-    SkBlendMode blend_mode,
-    bool antialias) {
-  return std::make_unique<SolidRoundRectPainter>(
-      color, SK_ColorTRANSPARENT, radii, insets, blend_mode, antialias, false);
-}
-
-// static
 std::unique_ptr<Painter> Painter::CreateRoundRectWith1PxBorderPainter(
     SkColor bg_color,
     SkColor stroke_color,
@@ -320,42 +239,9 @@ std::unique_ptr<Painter> Painter::CreateRoundRectWith1PxBorderPainter(
 }
 
 // static
-std::unique_ptr<Painter> Painter::CreateImagePainter(
-    const gfx::ImageSkia& image,
-    const gfx::Insets& insets) {
-  return std::make_unique<ImagePainter>(image, insets);
-}
-
-// static
 std::unique_ptr<Painter> Painter::CreateImageGridPainter(
     const int image_ids[]) {
   return std::make_unique<ImagePainter>(image_ids);
-}
-
-// static
-std::unique_ptr<Painter> Painter::CreateSolidFocusPainter(
-    SkColor color,
-    const gfx::Insets& insets) {
-  // Before Canvas::DrawSolidFocusRect correctly inset the rect's bounds based
-  // on the thickness, callers had to add 1 to the bottom and right insets.
-  // Subtract that here so it works the same way with the new
-  // Canvas::DrawSolidFocusRect.
-  const gfx::InsetsF corrected_insets(insets - gfx::Insets::TLBR(0, 0, 1, 1));
-  return std::make_unique<SolidFocusPainter>(color, 1, corrected_insets);
-}
-
-// static
-std::unique_ptr<Painter> Painter::CreateSolidFocusPainter(
-    SkColor color,
-    int thickness,
-    const gfx::InsetsF& insets) {
-  return std::make_unique<SolidFocusPainter>(color, thickness, insets);
-}
-
-// static
-std::unique_ptr<ui::LayerOwner> Painter::CreatePaintedLayer(
-    std::unique_ptr<Painter> painter) {
-  return std::make_unique<PaintedLayer>(std::move(painter));
 }
 
 }  // namespace views

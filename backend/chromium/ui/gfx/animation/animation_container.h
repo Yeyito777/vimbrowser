@@ -59,7 +59,6 @@ class ANIMATION_EXPORT AnimationContainer
   bool is_running() const { return !elements_.empty(); }
 
   void SetAnimationRunner(std::unique_ptr<AnimationRunner> runner);
-  AnimationRunner* animation_runner_for_testing() { return runner_.get(); }
   bool has_custom_animation_runner() const {
     return has_custom_animation_runner_;
   }

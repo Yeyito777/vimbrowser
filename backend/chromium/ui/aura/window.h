@@ -279,11 +279,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // target transform is the same as the current transform.
   gfx::Rect GetBoundsInRootWindow() const;
 
-  // Similar to `GetBoundsInRootWindow()` except that the returned value is
-  // calculated using the current transform. If there is no animation ongoing,
-  // this function returns the same value as `GetBoundsInRootWindow()`.
-  gfx::Rect GetActualBoundsInRootWindow() const;
-
   // Returns the window's bounds in screen coordinates. The returned
   // value is calculated using the target transform. The target transform is the
   // end value of a transform animation. If there is no animation ongoing, the
@@ -292,11 +287,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // is platform dependent and defined in the implementation of the
   // |aura::client::ScreenPositionClient| interface.
   gfx::Rect GetBoundsInScreen() const;
-
-  // Similar to `GetBoundsInScreen()` except that the returned value is
-  // calculated using the current transform. If there is no animation ongoing,
-  // this function returns the same value as `GetBoundsInScreen()`.
-  gfx::Rect GetActualBoundsInScreen() const;
 
   // Note: Must be called after initializing the window.
   void SetTransform(const gfx::Transform& transform);
@@ -476,9 +466,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   std::unique_ptr<ui::Layer> RecreateLayer() override;
   void SetLayer(std::unique_ptr<ui::Layer> layer) override;
 
-#if DCHECK_IS_ON()
-#endif
-
   // Returns true if there was state needing to be cleaned up.
   bool CleanupGestureState();
 
@@ -519,43 +506,9 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
 
   // Starts/Ends occlusion state tracking.
   void TrackOcclusionState();
-  void UntrackOcclusionState();
-
-  // Notifies observers of the state of a resize loop.
-  void NotifyResizeLoopStarted();
-  void NotifyResizeLoopEnded();
-
-  // Notifies observers of the state of a move loop.
-  void NotifyMoveLoopStarted();
-  void NotifyMoveLoopEnded();
 
   // ui::GestureConsumer:
   bool RequiresDoubleTapGestureEvents() const override;
-
-  // Sets the regions of this window to consider opaque when computing the
-  // occlusion of underneath windows. Opaque regions can only be set for a
-  // transparent() window, and cannot extend outside of the window bounds.
-  // Opaque regions are relative to the window, i.e. the top-left corner of the
-  // window is considered to be the point (0, 0). If
-  // |opaque_regions_for_occlusion| is empty, the window is considered fully
-  // transparent. Opaque regions do not affect what parts of the window are
-  // visible; they only affect occlusion tracking of underneath windows. An
-  // example use case for this is when a window is made transparent because of
-  // rounded corners, and therefore does not contribute to occlusion. But,
-  // almost all of that window could be opaque and we would want it to
-  // contribute to occlusion. Occlusion tracking can affect rendering, page
-  // behaviour, and triggering for Picture-in-picture, for example. Clients
-  // should set the opaque regions for occlusion if they have transparent
-  // regions, but want to specify that certain areas of them are completely
-  // opaque. Clients that use the window shape API should also specify their
-  // shape region as a region for occlusion, if it is opaque. The opaque regions
-  // for occlusion for a window do not affect occlusion for that window itself,
-  // only what parts of other windows that window occludes.
-  // TODO: Currently, we only support one Rect in
-  //       |opaque_regions_for_occlusion|. Supporting multiple Rects will
-  //       enable window shape based occlusion.
-  void SetOpaqueRegionsForOcclusion(
-      const std::vector<gfx::Rect>& opaque_regions_for_occlusion);
 
   const std::vector<gfx::Rect>& opaque_regions_for_occlusion() const {
     return opaque_regions_for_occlusion_;
@@ -716,8 +669,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   void SetY(int y);
 
   void SetLayoutManagerImpl(std::unique_ptr<LayoutManager> layout_manager);
-
-  bool GetCapture() const;
 
   viz::SurfaceId GetSurfaceId() const;
 

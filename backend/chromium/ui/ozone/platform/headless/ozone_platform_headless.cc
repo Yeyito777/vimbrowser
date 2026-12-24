@@ -70,13 +70,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
   ui::SurfaceFactoryOzone* GetSurfaceFactoryOzone() override {
     return surface_factory_.get();
   }
-  OverlayManagerOzone* GetOverlayManager() override {
-    return overlay_manager_.get();
-  }
-  CursorFactory* GetCursorFactory() override { return cursor_factory_.get(); }
-  InputController* GetInputController() override {
-    return input_controller_.get();
-  }
   GpuPlatformSupportHost* GetGpuPlatformSupportHost() override {
     return gpu_platform_support_host_.get();
   }

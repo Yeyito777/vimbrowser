@@ -28,24 +28,14 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) StubKeyboardLayoutEngine
   StubKeyboardLayoutEngine();
   ~StubKeyboardLayoutEngine() override;
 
-  // KeyboardLayoutEngineOzone:
-  std::string_view GetLayoutName() const override;
-  bool CanSetCurrentLayout() const override;
   void SetCurrentLayoutByName(
       const std::string& layout_name,
       base::OnceCallback<void(bool success)> callback) override;
-  bool SetCurrentLayoutFromBuffer(const char* keymap_string,
-                                  size_t size) override;
-  bool UsesISOLevel5Shift() const override;
-  bool UsesAltGr() const override;
   bool Lookup(DomCode dom_code,
               int flags,
               DomKey* dom_key,
               KeyboardCode* key_code) const override;
   void SetInitCallbackForTest(base::OnceClosure closure) override;
-
-  void SetCustomLookupTableForTesting(
-      const std::vector<CustomLookupEntry>& table);
 
  private:
   std::vector<CustomLookupEntry> custom_lookup_;

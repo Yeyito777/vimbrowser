@@ -473,26 +473,6 @@ ClipboardNonBacked::~ClipboardNonBacked() {
   UnregisterInstance(this);
 }
 
-const ClipboardData* ClipboardNonBacked::GetClipboardData(
-    DataTransferEndpoint* data_dst,
-    ClipboardBuffer buffer) const {
-  DCHECK(CalledOnValidThread());
-
-  const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
-  if (!clipboard_internal.IsReadAllowed(data_dst, std::nullopt)) {
-    return nullptr;
-  }
-
-  return clipboard_internal.GetData();
-}
-
-std::unique_ptr<ClipboardData> ClipboardNonBacked::WriteClipboardData(
-    std::unique_ptr<ClipboardData> data,
-    ClipboardBuffer buffer) {
-  DCHECK(CalledOnValidThread());
-  return GetInternalClipboard(buffer).WriteData(std::move(data));
-}
-
 void ClipboardNonBacked::OnPreShutdown() {}
 
 void ClipboardNonBacked::GetSource(ClipboardBuffer buffer,

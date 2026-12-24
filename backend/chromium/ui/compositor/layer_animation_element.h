@@ -173,7 +173,6 @@ class COMPOSITOR_EXPORT LayerAnimationElement {
   void set_effective_start_time(base::TimeTicks start_time) {
     effective_start_time_ = start_time;
   }
-  base::TimeTicks effective_start_time() const { return effective_start_time_; }
 
   // This must be called before the first call to Progress. If starting the
   // animation involves dispatching to another thread, then this will proceed

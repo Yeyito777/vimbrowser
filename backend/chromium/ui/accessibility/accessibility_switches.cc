@@ -35,16 +35,6 @@ const char kEnableMagnifierDebugDrawRect[] = "enable-magnifier-debug-draw-rect";
 const char kEnableMacAccessibilityAPIMigration[] =
     "enable-mac-accessibility-api-migration";
 
-bool IsExperimentalAccessibilitySwitchAccessTextEnabled() {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-      ::switches::kEnableExperimentalAccessibilitySwitchAccessText);
-}
-
-bool IsMagnifierDebugDrawRectEnabled() {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-      ::switches::kEnableMagnifierDebugDrawRect);
-}
-
 const char kGenerateAccessibilityTestExpectations[] =
     "generate-accessibility-test-expectations";
 

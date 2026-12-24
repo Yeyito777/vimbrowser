@@ -25,24 +25,6 @@ class VIEWS_EXPORT TreeViewDrawingProvider {
  public:
   TreeViewDrawingProvider();
   virtual ~TreeViewDrawingProvider();
-
-  // These methods return the colors that should be used to draw specific parts
-  // of the node |node| in TreeView |tree_view|.
-  virtual SkColor GetBackgroundColorForNode(TreeView* tree_view,
-                                            ui::TreeModelNode* node);
-  virtual SkColor GetTextColorForNode(TreeView* tree_view,
-                                      ui::TreeModelNode* node);
-  virtual SkColor GetAuxiliaryTextColorForNode(TreeView* tree_view,
-                                               ui::TreeModelNode* node);
-
-  // The auxiliary text for a node is descriptive text drawn on the trailing end
-  // of the node's row in the treeview.
-  virtual std::u16string GetAuxiliaryTextForNode(TreeView* tree_view,
-                                                 ui::TreeModelNode* node);
-
-  // This method returns whether the icon for |node| should be drawn.
-  virtual bool ShouldDrawIconForNode(TreeView* tree_view,
-                                     ui::TreeModelNode* node);
 };
 
 }  // namespace views

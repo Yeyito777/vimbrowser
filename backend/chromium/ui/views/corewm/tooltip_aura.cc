@@ -109,23 +109,6 @@ void TooltipAura::SetMaxWidth(int width) {
   max_width_ = width;
 }
 
-// static
-void TooltipAura::AdjustToCursor(gfx::Rect* anchor_point) {
-  // TODO(crbug.com/40254494): Should adjust with actual cursor size.
-  anchor_point->Offset(kCursorOffsetX, kCursorOffsetY);
-}
-
-const gfx::RenderText* TooltipAura::GetRenderTextForTest() const {
-  DCHECK(widget_);
-  return widget_->GetTooltipView()->render_text();
-}
-
-void TooltipAura::GetAccessibleNodeDataForTest(ui::AXNodeData* node_data) {
-  DCHECK(widget_);
-  widget_->GetTooltipView()->GetViewAccessibility().GetAccessibleNodeData(
-      node_data);
-}
-
 gfx::Rect TooltipAura::GetTooltipBounds(const gfx::Size& tooltip_size,
                                         const gfx::Point& anchor_point,
                                         const TooltipTrigger trigger,

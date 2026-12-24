@@ -88,9 +88,6 @@ class COMPONENT_EXPORT(UI_BASE_IDENTIFIER) UniqueIdentifier final {
   // be registered but aren't calling `GetName()` or `GetRawValue()`.
   static void RegisterKnownIdentifier(UniqueIdentifier element_dentifier);
 
-  // Clears out the cache of known identifiers.
-  static void ClearKnownIdentifiersForTesting();
-
  private:
   using KnownIdentifiers = std::set<const internal::UniqueIdentifierProvider*>;
 

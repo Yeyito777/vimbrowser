@@ -19,10 +19,6 @@ class StubOverlayManager : public OverlayManagerOzone {
   StubOverlayManager& operator=(const StubOverlayManager&) = delete;
 
   ~StubOverlayManager() override;
-
-  // OverlayManagerOzone:
-  std::unique_ptr<OverlayCandidatesOzone> CreateOverlayCandidates(
-      gfx::AcceleratedWidget w) override;
 };
 
 }  // namespace ui

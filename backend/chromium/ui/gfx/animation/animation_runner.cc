@@ -78,8 +78,4 @@ void AnimationRunner::Step(base::TimeTicks tick) {
   step_.Run(tick);
 }
 
-void AnimationRunner::SetAnimationTimeForTesting(base::TimeTicks time) {
-  step_.Run(time);
-}
-
 }  // namespace gfx

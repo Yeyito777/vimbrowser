@@ -119,8 +119,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatform {
   // An a11y action was used in web content.
   void OnActionFromAssistiveTech();
 
-  void DetachFromThreadForTesting();
-
  private:
   friend class ::ui::AXPlatformNode;
   FRIEND_TEST_ALL_PREFIXES(AXPlatformTest, Observer);

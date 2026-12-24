@@ -61,21 +61,10 @@ void OneShotAccessibilityTreeSearch::SetResultLimit(size_t result_limit) {
   result_limit_ = result_limit;
 }
 
-void OneShotAccessibilityTreeSearch::SetSearchLimit(size_t search_limit) {
-  DCHECK(!did_search_);
-  search_limit_ = search_limit;
-}
-
 void OneShotAccessibilityTreeSearch::SetImmediateDescendantsOnly(
     bool immediate_descendants_only) {
   DCHECK(!did_search_);
   immediate_descendants_only_ = immediate_descendants_only;
-}
-
-void OneShotAccessibilityTreeSearch::SetCanWrapToLastElement(
-    bool can_wrap_to_last_element) {
-  DCHECK(!did_search_);
-  can_wrap_to_last_element_ = can_wrap_to_last_element;
 }
 
 void OneShotAccessibilityTreeSearch::SetOnscreenOnly(bool onscreen_only) {

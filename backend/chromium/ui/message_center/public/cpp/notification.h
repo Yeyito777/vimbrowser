@@ -348,25 +348,11 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   // Can be empty if the notification is requested by an extension or
   // Chrome app.
   const GURL& origin_url() const { return origin_url_; }
-  void set_origin_url(const GURL& origin_url) { origin_url_ = origin_url; }
 
   // A display string for the source of the notification.
   const std::u16string& display_source() const { return display_source_; }
-  void set_display_source(const std::u16string& display_source) {
-    display_source_ = display_source;
-  }
-
-  bool allow_group() const { return allow_group_; }
-  void set_allow_group(bool allow_group) { allow_group_ = allow_group; }
-
-  bool group_child() const { return group_child_; }
-  bool group_parent() const { return group_parent_; }
 
   const NotifierId& notifier_id() const { return notifier_id_; }
-
-  void set_profile_id(const std::string& profile_id) {
-    notifier_id_.profile_id = profile_id;
-  }
 
   // Begin unpacked values from optional_fields.
   int priority() const { return optional_fields_.priority; }
@@ -376,9 +362,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   // non-Android platforms.
   const std::vector<int>& vibration_pattern() const {
     return optional_fields_.vibration_pattern;
-  }
-  void set_vibration_pattern(const std::vector<int>& vibration_pattern) {
-    optional_fields_.vibration_pattern = vibration_pattern;
   }
 
   // This property currently only works in platforms that support native
@@ -401,18 +384,8 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
     return optional_fields_.context_message;
   }
 
-  void set_context_message(const std::u16string& context_message) {
-    optional_fields_.context_message = context_message;
-  }
-
-  // Decides if the notification origin should be used as a context message
-  bool UseOriginAsContextMessage() const;
-
   const std::vector<NotificationItem>& items() const {
     return optional_fields_.items;
-  }
-  void set_items(const std::vector<NotificationItem>& items) {
-    optional_fields_.items = items;
   }
 
   int progress() const { return optional_fields_.progress; }
@@ -420,9 +393,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
 
   std::u16string progress_status() const {
     return optional_fields_.progress_status;
-  }
-  void set_progress_status(const std::u16string& progress_status) {
-    optional_fields_.progress_status = progress_status;
   }
 
   // End unpacked values.
@@ -441,10 +411,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   bool small_image_needs_additional_masking() const {
     return optional_fields_.small_image_needs_additional_masking;
   }
-  void set_small_image_needs_additional_masking(bool needs_additional_masking) {
-    optional_fields_.small_image_needs_additional_masking =
-        needs_additional_masking;
-  }
 
   const gfx::VectorIcon& vector_small_image() const {
     return *optional_fields_.vector_small_image;
@@ -459,23 +425,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   const gfx::VectorIcon& parent_vector_small_image() const {
     return *optional_fields_.parent_vector_small_image;
   }
-  void set_parent_vector_small_image(const gfx::VectorIcon& image) {
-    optional_fields_.parent_vector_small_image = &image;
-  }
-
-  // Mask the color of |small_image| to the given |color|.
-  // If |vector_small_image| is available, it returns the vector image
-  // filled by the |color|.
-  // Otherwise, it uses alpha channel of the rasterized |small_image| for
-  // masking.
-  gfx::Image GenerateMaskedSmallIcon(int dip_size,
-                                     SkColor mask_color,
-                                     SkColor background_color,
-                                     SkColor foreground_color) const;
-
-  gfx::Image GetMaskedSmallImage(const gfx::ImageSkia& small_image,
-                                 SkColor background_color,
-                                 SkColor foreground_color) const;
 
   // Buttons, with icons fetched asynchronously.
   const std::vector<ButtonInfo>& buttons() const {
@@ -508,20 +457,12 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   std::optional<SkColor> accent_color() const {
     return optional_fields_.accent_color;
   }
-  void set_accent_color(SkColor accent_color) {
-    optional_fields_.accent_color = accent_color;
-  }
 
   std::optional<ui::ColorId> accent_color_id() const {
     return optional_fields_.accent_color_id;
   }
   void set_accent_color_id(ui::ColorId accent_color_id) {
     optional_fields_.accent_color_id = accent_color_id;
-  }
-
-  bool should_show_settings_button() const {
-    return optional_fields_.settings_button_handler !=
-           SettingsButtonHandler::NONE;
   }
 
   void set_settings_button_handler(SettingsButtonHandler handler) {
@@ -535,62 +476,14 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   FullscreenVisibility fullscreen_visibility() const {
     return optional_fields_.fullscreen_visibility;
   }
-  void set_fullscreen_visibility(FullscreenVisibility visibility) {
-    optional_fields_.fullscreen_visibility = visibility;
-  }
 
   NotificationScenario scenario() const { return optional_fields_.scenario; }
-  void set_scenario(NotificationScenario scenario) {
-    optional_fields_.scenario = scenario;
-  }
 
   NotificationDelegate* delegate() const { return delegate_.get(); }
-
-  const RichNotificationData& rich_notification_data() const {
-    return optional_fields_;
-  }
 
   void set_delegate(scoped_refptr<NotificationDelegate> delegate) {
     DCHECK(!delegate_);
     delegate_ = delegate;
-  }
-
-  // Set the priority to SYSTEM. The system priority user needs to call this
-  // method explicitly, to avoid setting it accidentally.
-  void SetSystemPriority();
-
-  // Set the notification as a group child. This means it can only be displayed
-  // inside a group notification.
-  void SetGroupChild();
-
-  // Set the notification as a group parent. This means the message view
-  // associated with this notification will act as a container for all
-  // notifications that are part of its group.
-  void SetGroupParent();
-
-  // Set `group_child_` to false so it's back to it's
-  // default state.
-  void ClearGroupChild();
-
-  // Set `group_parent_` to false so it's back to it's
-  // default state.
-  void ClearGroupParent();
-
-
-  const std::string& custom_view_type() const { return custom_view_type_; }
-  void set_custom_view_type(const std::string& custom_view_type) {
-    DCHECK_EQ(type(), NotificationType::NOTIFICATION_TYPE_CUSTOM);
-    custom_view_type_ = custom_view_type;
-  }
-
-  // Gets the element ID that should be used for the view that hosts this
-  // notification.
-  ui::ElementIdentifier host_view_element_id() const {
-    return host_view_element_id_;
-  }
-  void set_host_view_element_id(
-      const ui::ElementIdentifier host_view_element_id) {
-    host_view_element_id_ = host_view_element_id;
   }
 
  protected:

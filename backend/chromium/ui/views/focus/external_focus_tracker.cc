@@ -42,13 +42,6 @@ void ExternalFocusTracker::OnWillChangeFocus(View* focused_before,
 void ExternalFocusTracker::OnDidChangeFocus(View* focused_before,
                                             View* focused_now) {}
 
-void ExternalFocusTracker::FocusLastFocusedExternalView() {
-  View* last_focused_view = last_focused_view_tracker_->view();
-  if (last_focused_view) {
-    last_focused_view->RequestFocus();
-  }
-}
-
 void ExternalFocusTracker::SetFocusManager(FocusManager* focus_manager) {
   if (focus_manager_) {
     focus_manager_->RemoveFocusChangeListener(this);

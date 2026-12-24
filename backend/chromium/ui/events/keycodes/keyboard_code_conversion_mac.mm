@@ -810,19 +810,6 @@ KeyboardCode KeyboardCodeFromNSEvent(NSEvent* event) {
   return KeyboardCodeFromKeyCode(event.keyCode);
 }
 
-int ISOKeyboardKeyCodeMap(int native_key_code) {
-  // macOS will swap 'Backquote' and 'IntlBackslash' if it's an ISO keyboard.
-  // https://crbug.com/600607
-  switch (native_key_code) {
-    case kVK_ISO_Section:
-      return kVK_ANSI_Grave;
-    case kVK_ANSI_Grave:
-      return kVK_ISO_Section;
-    default:
-      return native_key_code;
-  }
-}
-
 DomCode DomCodeFromNSEvent(NSEvent* event) {
   return ui::KeycodeConverter::NativeKeycodeToDomCode(event.keyCode);
 }

@@ -28,9 +28,6 @@ class EventMonitorAura : public EventMonitor {
 
   ~EventMonitorAura() override;
 
-  // EventMonitor:
-  gfx::Point GetLastMouseLocation() override;
-
  protected:
   // Removes the pre-target handler. Called by window monitors on window close.
   void TearDown();

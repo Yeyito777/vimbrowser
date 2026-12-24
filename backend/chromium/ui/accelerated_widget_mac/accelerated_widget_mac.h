@@ -48,9 +48,6 @@ class ACCELERATED_WIDGET_MAC_EXPORT AcceleratedWidgetMac
   // interface, or nullptr if none are available.
   const gfx::CALayerParams* GetCALayerParams() const;
 
-  // Return true if the last frame swapped has a size in DIP of |dip_size|.
-  bool HasFrameOfSize(const gfx::Size& dip_size) const;
-
   // If |suspended| is true, then ignore all new frames that come in until
   // a call is made with |suspended| as false.
   void SetSuspended(bool suspended);

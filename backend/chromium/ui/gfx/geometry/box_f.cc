@@ -61,10 +61,4 @@ void BoxF::ExpandTo(const BoxF& box) {
   ExpandTo(box.origin(), gfx::Point3F(box.right(), box.bottom(), box.front()));
 }
 
-BoxF UnionBoxes(const BoxF& a, const BoxF& b) {
-  BoxF result = a;
-  result.Union(b);
-  return result;
-}
-
 }  // namespace gfx

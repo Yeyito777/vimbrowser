@@ -17,10 +17,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) SystemModalExtension {
 
  protected:
   virtual ~SystemModalExtension();
-
-  // Sets the pointer to the extension as a property of the PlatformWindow.
-  static void SetSystemModalExtension(PlatformWindow* window,
-                                      SystemModalExtension* extension);
 };
 
 COMPONENT_EXPORT(PLATFORM_WINDOW)

@@ -29,9 +29,6 @@ class COMPONENT_EXPORT(OZONE_BASE) PlatformGLEGLUtility {
   virtual void ChooseEGLAlphaAndBufferSize(EGLint* alpha_size,
                                            EGLint* buffer_size) = 0;
 
-  // X11 specific; returns whether the platform supports visuals.
-  virtual bool HasVisualManager();
-
   // X11 specific; returns scoped unset display env variable if vulkan surface
   // is not supported.
   virtual std::optional<base::ScopedEnvironmentVariableOverride>

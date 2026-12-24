@@ -966,12 +966,7 @@ void NativeWidgetAura::SetCursor(const ui::Cursor& cursor) {
 }
 
 bool NativeWidgetAura::IsMouseEventsEnabled() const {
-  if (!window_) {
-    return false;
-  }
-  aura::client::CursorClient* cursor_client =
-      aura::client::GetCursorClient(window_->GetRootWindow());
-  return cursor_client ? cursor_client->IsMouseEventsEnabled() : true;
+  return window_;
 }
 
 bool NativeWidgetAura::IsMouseButtonDown() const {
@@ -1240,26 +1235,6 @@ void NativeWidgetAura::OnWindowPropertyChanged(aura::Window* window,
 
   if (delegate_ && key == aura::client::kWindowWorkspaceKey) {
     delegate_->OnNativeWidgetWorkspaceChanged();
-  }
-}
-
-void NativeWidgetAura::OnResizeLoopStarted(aura::Window* window) {
-  if (delegate_) {
-    delegate_->OnNativeWidgetBeginUserBoundsChange();
-    delegate_->OnNativeWidgetUserResizeStarted();
-  }
-}
-
-void NativeWidgetAura::OnResizeLoopEnded(aura::Window* window) {
-  if (delegate_) {
-    delegate_->OnNativeWidgetEndUserBoundsChange();
-    delegate_->OnNativeWidgetUserResizeEnded();
-  }
-}
-
-void NativeWidgetAura::OnMoveLoopStarted(aura::Window* window) {
-  if (delegate_) {
-    delegate_->OnNativeWidgetBeginUserBoundsChange();
   }
 }
 

@@ -115,10 +115,6 @@ class DISPLAY_EXPORT DisplayLayout final {
 
   std::unique_ptr<DisplayLayout> Copy() const;
 
-  // Swaps the primary display so it is |new_primary_id|. This modifies the
-  // display placements such so they are anchored on |new_primary_id|.
-  void SwapPrimaryDisplay(int64_t new_primary_id);
-
   // Test if the |layout| has the same placement list. Other fields such
   // as mirrored, primary_id are ignored.
   bool HasSamePlacementList(const DisplayLayout& layout) const;
@@ -128,16 +124,6 @@ class DISPLAY_EXPORT DisplayLayout final {
 
   // Returns string representation of the layout for debugging/testing.
   std::string ToString() const;
-
-  // Returns the DisplayPlacement entry matching |display_id| if it exists,
-  // otherwise returns a DisplayPlacement with an invalid display id.
-  DisplayPlacement FindPlacementById(int64_t display_id) const;
-
-  // Creates a display::DisplayPlacement value for |rectangle| relative to the
-  // |reference| rectangle.
-  static DisplayPlacement CreatePlacementForRectangles(
-      const gfx::Rect& reference,
-      const gfx::Rect& rectangle);
 
  private:
   // Apply the display placement to |display_list|.

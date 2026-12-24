@@ -621,15 +621,6 @@ int GetWindowVisibilityAnimationType(aura::Window* window) {
   return window->GetProperty(kWindowVisibilityAnimationTypeKey);
 }
 
-void SetWindowVisibilityCustomAnimation(
-    aura::Window* window,
-    WindowVisibilityAnimationCallback callback) {
-  SetWindowVisibilityAnimationType(
-      window,
-      WindowVisibilityAnimationType::WINDOW_VISIBILITY_ANIMATION_TYPE_CUSTOM);
-  window->SetProperty(kWindowVisibilityCustomAnimationKey, callback);
-}
-
 void SetWindowVisibilityAnimationTransition(
     aura::Window* window,
     WindowVisibilityAnimationTransition transition) {
@@ -652,11 +643,6 @@ void SetWindowVisibilityAnimationDuration(aura::Window* window,
 base::TimeDelta GetWindowVisibilityAnimationDuration(
     const aura::Window& window) {
   return window.GetProperty(kWindowVisibilityAnimationDurationKey);
-}
-
-void SetWindowVisibilityAnimationVerticalPosition(aura::Window* window,
-                                                  float position) {
-  window->SetProperty(kWindowVisibilityAnimationVerticalPositionKey, position);
 }
 
 bool AnimateOnChildWindowVisibilityChanged(aura::Window* window, bool visible) {

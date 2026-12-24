@@ -44,11 +44,6 @@ SurfaceFactoryOzone::CreatePlatformWindowSurface(
   return nullptr;
 }
 
-std::unique_ptr<OverlaySurface> SurfaceFactoryOzone::CreateOverlaySurface(
-    gfx::AcceleratedWidget widget) {
-  return nullptr;
-}
-
 std::unique_ptr<SurfaceOzoneCanvas> SurfaceFactoryOzone::CreateCanvasForWidget(
     gfx::AcceleratedWidget widget) {
   return nullptr;
@@ -79,19 +74,6 @@ SurfaceFactoryOzone::CreateNativePixmapFromHandle(
     gfx::NativePixmapHandle handle) {
   return nullptr;
 }
-
-scoped_refptr<gfx::NativePixmap>
-SurfaceFactoryOzone::CreateNativePixmapForProtectedBufferHandle(
-    gfx::AcceleratedWidget widget,
-    gfx::Size size,
-    viz::SharedImageFormat format,
-    gfx::NativePixmapHandle handle) {
-  return nullptr;
-}
-
-void SurfaceFactoryOzone::SetGetProtectedNativePixmapDelegate(
-    const GetProtectedNativePixmapCallback&
-        get_protected_native_pixmap_callback) {}
 
 bool SurfaceFactoryOzone::SupportsDrmModifiersFilter() const {
   return false;

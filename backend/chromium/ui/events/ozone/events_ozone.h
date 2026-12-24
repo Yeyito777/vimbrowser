@@ -37,9 +37,6 @@ EVENTS_EXPORT EventResult
 DispatchEventFromNativeUiEvent(const PlatformEvent& native_event,
                                base::OnceCallback<void(ui::Event*)> callback);
 
-// Disable native level event handling including dispatch,
-// capture or mouse movements for tests.
-EVENTS_EXPORT void DisableNativeUiEventDispatchForTest();
 EVENTS_EXPORT bool IsNativeUiEventDispatchDisabled();
 
 // Event::Properties constants for IBus-GTK and fcitx-GTK.
@@ -63,14 +60,6 @@ constexpr uint8_t kPropertyKeyboardImeIgnoredFlag =
 // Sets the `flags` as keyboard ime flag property to given `properties`.
 EVENTS_EXPORT void SetKeyboardImeFlagProperty(KeyEvent::Properties* properties,
                                               uint8_t flags);
-
-// Sets the keyboard ime flags to the given `event`'s properties.
-// `flags` should be the bitwise-or of the flags defined just above.
-EVENTS_EXPORT void SetKeyboardImeFlags(KeyEvent* event, uint8_t flags);
-
-// Returns the keyboard ime flags for the given `event`. If it does not have,
-// 0 will be returned.
-EVENTS_EXPORT uint8_t GetKeyboardImeFlags(const KeyEvent& event);
 
 }  // namespace ui
 

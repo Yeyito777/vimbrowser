@@ -107,9 +107,6 @@ class VIEWS_EXPORT TabbedPane : public FlexLayoutView {
   // |tab_index|.
   void MaybeSetFocusedView(size_t tab_index);
 
-  // Gets the scroll view containing the tab strip, if it exists
-  ScrollView* GetScrollView();
-
   // Gets the orientation of the tab alignment.
   Orientation GetOrientation() const;
 
@@ -118,10 +115,6 @@ class VIEWS_EXPORT TabbedPane : public FlexLayoutView {
 
   // Returns the tab at the given index.
   TabbedPaneTab* GetTabAt(size_t index);
-
-  // Returns the View associated with a specific tab.
-  const views::View* GetTabContents(size_t index) const;
-  views::View* GetTabContentsForTesting(size_t index);
 
   // Updates the view's accessible name based on the currently selected tab's
   // title.
@@ -186,11 +179,7 @@ class VIEWS_EXPORT TabbedPaneTab : public View {
   void SetSelected(bool selected);
 
   std::u16string_view GetTitleText() const;
-  void SetTitleText(std::u16string_view text);
 
-  void SetTitleMargin(const gfx::Insets& margin);
-  void SetIconMargin(const gfx::Insets& margin);
-  void SetTabOutsets(const gfx::Outsets& outsets);
   void SetHeight(int height);
 
   // Overridden from View:
@@ -205,8 +194,6 @@ class VIEWS_EXPORT TabbedPaneTab : public View {
   void OnBlur() override;
   bool OnKeyPressed(const ui::KeyEvent& event) override;
   void OnThemeChanged() override;
-
-  void UpdateEnabledColor(bool enabled);
 
  private:
   enum class State {
@@ -318,9 +305,6 @@ class VIEWS_EXPORT TabbedPaneTabStrip : public View,
   // Sets the default flex of the tab strip. Useful for adding custom padding
   // instead of expecting the tab strip to stretch across its parent container.
   void SetDefaultFlex(int flex);
-
-  // Sets how far apart the tabs will be positioned.
-  void SetTabSpacing(int spacing);
 
   TabbedPane::Orientation GetOrientation() const;
   TabbedPane::TabStripStyle GetStyle() const;

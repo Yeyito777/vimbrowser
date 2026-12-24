@@ -79,11 +79,6 @@ void MenuClosureAnimationMac::AdvanceAnimation() {
   }
 }
 
-// static
-void MenuClosureAnimationMac::DisableAnimationsForTesting() {
-  g_disable_animations_for_testing = true;
-}
-
 void MenuClosureAnimationMac::AnimationProgressed(
     const gfx::Animation* animation) {
   // Walk up the menu from |menu_|, fading the NSWindows for all its ancestor

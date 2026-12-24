@@ -179,7 +179,6 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframedColorAnimationCurve
 
   using Keyframes = std::vector<std::unique_ptr<ColorKeyframe>>;
   const Keyframes& keyframes() const { return keyframes_; }
-  const Keyframes& keyframes_for_testing() const { return keyframes_; }
 
  private:
   KeyframedColorAnimationCurve();
@@ -211,9 +210,6 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframedFloatAnimationCurve
   void SetTimingFunction(std::unique_ptr<TimingFunction> timing_function) {
     timing_function_ = std::move(timing_function);
   }
-  TimingFunction* timing_function_for_testing() const {
-    return timing_function_.get();
-  }
   double scaled_duration() const { return scaled_duration_; }
   void set_scaled_duration(double scaled_duration) {
     scaled_duration_ = scaled_duration;
@@ -234,7 +230,6 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframedFloatAnimationCurve
 
   using Keyframes = std::vector<std::unique_ptr<FloatKeyframe>>;
   const Keyframes& keyframes() const { return keyframes_; }
-  const Keyframes& keyframes_for_testing() const { return keyframes_; }
 
  private:
   KeyframedFloatAnimationCurve();

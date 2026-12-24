@@ -56,9 +56,4 @@ ScopedPasswordInputEnabler::~ScopedPasswordInputEnabler() {
   }
 }
 
-// static
-bool ScopedPasswordInputEnabler::IsPasswordInputEnabled() {
-  return g_password_input_counter > 0;
-}
-
 }  // namespace ui

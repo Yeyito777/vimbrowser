@@ -102,10 +102,6 @@ void InkDropHighlight::FadeOut(const base::TimeDelta& duration) {
   AnimateFade(AnimationType::kFadeOut, duration);
 }
 
-test::InkDropHighlightTestApi* InkDropHighlight::GetTestApi() {
-  return nullptr;
-}
-
 void InkDropHighlight::AnimateFade(AnimationType animation_type,
                                    const base::TimeDelta& duration) {
   last_animation_initiated_was_fade_in_ =

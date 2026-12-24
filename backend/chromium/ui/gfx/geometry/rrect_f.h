@@ -174,10 +174,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) RRectF {
 
   explicit operator SkRRect() const { return skrrect_; }
 
-  static RRectF ToEnclosingRRectF(const RRectF& rrect);
-  static RRectF ToEnclosingRRectFIgnoringError(const RRectF& rrect,
-                                               float error = 0.001f);
-
  private:
   void GetAllRadii(base::span<SkVector, 4> radii) const;
 

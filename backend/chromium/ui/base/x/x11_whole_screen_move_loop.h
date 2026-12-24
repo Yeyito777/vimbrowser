@@ -64,8 +64,6 @@ class COMPONENT_EXPORT(UI_BASE_X) X11WholeScreenMoveLoop
   // Creates an input-only window to be used during the drag.
   void CreateDragInputWindow(x11::Connection* connection);
 
-  void PostDispatchIfNeeded(const ui::MouseEvent& event);
-
   raw_ptr<X11MoveLoopDelegate> delegate_;
 
   // Are we running a nested run loop from RunMoveLoop()?

@@ -16,39 +16,8 @@
 
 namespace gfx {
 
-namespace {
-
-class PaddedImageSource : public CanvasImageSource {
- public:
-  PaddedImageSource(const ImageSkia& image, const Insets& insets)
-      : CanvasImageSource(Size(image.width() + insets.width(),
-                               image.height() + insets.height())),
-        image_(image),
-        insets_(insets) {}
-
-  PaddedImageSource(const PaddedImageSource&) = delete;
-  PaddedImageSource& operator=(const PaddedImageSource&) = delete;
-
-  // CanvasImageSource:
-  void Draw(Canvas* canvas) override {
-    canvas->DrawImageInt(image_, insets_.left(), insets_.top());
-  }
-
- private:
-  const ImageSkia image_;
-  const Insets insets_;
-};
-
-}  // namespace
-
 ////////////////////////////////////////////////////////////////////////////////
 // CanvasImageSource
-
-// static
-ImageSkia CanvasImageSource::CreatePadded(const ImageSkia& image,
-                                          const Insets& insets) {
-  return MakeImageSkia<PaddedImageSource>(image, insets);
-}
 
 CanvasImageSource::CanvasImageSource(const Size& size) : size_(size) {}
 

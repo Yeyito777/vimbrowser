@@ -94,8 +94,6 @@ class VIEWS_EXPORT SquareInkDropRipple : public InkDropRipple {
   // ink drop.
   using InkDropTransforms = std::array<gfx::Transform, PAINTED_SHAPE_COUNT>;
 
-  float GetCurrentOpacity() const;
-
   // InkDropRipple:
   void AnimateStateChange(InkDropState old_ink_drop_state,
                           InkDropState new_ink_drop_state) override;
@@ -131,10 +129,6 @@ class VIEWS_EXPORT SquareInkDropRipple : public InkDropRipple {
 
   // Calculates a Transform for a rectangle layer.
   gfx::Transform CalculateRectTransform(float x_scale, float y_scale) const;
-
-  // Updates all of the Transforms in |transforms_out| to the current Transforms
-  // of the painted shape Layers.
-  void GetCurrentTransforms(InkDropTransforms* transforms_out) const;
 
   // Updates all of the Transforms in |transforms_out| with the target
   // Transforms for the ACTIVATED animation.

@@ -304,18 +304,12 @@ class COMPONENT_EXPORT(GFX) RenderText {
   SkColor selection_color() const { return selection_color_; }
   void set_selection_color(SkColor color) { selection_color_ = color; }
 
-  SkColor selection_background_focused_color() const {
-    return selection_background_focused_color_;
-  }
   void set_selection_background_focused_color(SkColor color) {
     selection_background_focused_color_ = color;
   }
 
   bool symmetric_selection_visual_bounds() const {
     return symmetric_selection_visual_bounds_;
-  }
-  void set_symmetric_selection_visual_bounds(bool symmetric) {
-    symmetric_selection_visual_bounds_ = symmetric;
   }
 
   bool focused() const { return focused_; }
@@ -372,15 +366,8 @@ class COMPONENT_EXPORT(GFX) RenderText {
   void SetElideBehavior(ElideBehavior elide_behavior);
   ElideBehavior elide_behavior() const { return elide_behavior_; }
 
-  // When display text is elided, determines how whitespace is handled.
-  // If std::nullopt is specified, the default elision for the current elide
-  // behavior will be applied.
-  void SetWhitespaceElision(std::optional<bool> elide_whitespace);
-  std::optional<bool> whitespace_elision() const { return whitespace_elision_; }
-
   // Get or set the flags that control display of accelerator characters.
   void SetDrawStringsFlags(int flags);
-  int draw_strings_flags() const { return draw_strings_flags_; }
 
   const Rect& display_rect() const { return display_rect_; }
   void SetDisplayRect(const Rect& r);
@@ -463,17 +450,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   void SetColor(SkColor value);
   void ApplyColor(SkColor value, const Range& range);
 
-  // DEPRECATED.
-  // Set the baseline style over the entire text or a logical character range.
-  // The |range| should be valid, non-reversed, and within [0, text().length()].
-  // TODO(tapted): Remove this. The only client is moving to
-  // ApplyFontSizeOverride.
-  void SetBaselineStyle(BaselineStyle value);
-  void ApplyBaselineStyle(BaselineStyle value, const Range& range);
-
-  // Alters the font size in |range|.
-  void ApplyFontSizeOverride(int font_size_override, const Range& range);
-
   // Set various text styles over the entire text or a logical character range.
   // The respective |style| is applied if |value| is true, or removed if false.
   // The |range| should be valid, non-reversed, and within [0, text().length()].
@@ -485,18 +461,11 @@ class COMPONENT_EXPORT(GFX) RenderText {
 
   // Set the fill style over the entire text or a logical character range.
   void SetFillStyle(cc::PaintFlags::Style fill_style);
-  void ApplyFillStyle(cc::PaintFlags::Style fill_style, const Range& range);
 
   // Set the stroke width over the entire text or a logical character range.
   // Stroke width only applies to stroke styles and must be >= 0 to have an
   // effect.
   void SetStrokeWidth(SkScalar stroke_width);
-  void ApplyStrokeWidth(SkScalar stroke_width, const Range& range);
-
-  // Replace the elided text by an ellipsis. This property is getting rewritten
-  // by the use of SetElideBehavior(...).
-  void SetEliding(bool value);
-  void ApplyEliding(bool value, const Range& range);
 
   // Returns whether this style is enabled consistently across the entire
   // RenderText.
@@ -660,8 +629,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // Retrieves the text in the given |range|.
   std::u16string_view GetTextFromRange(const Range& range) const;
 
-  void set_strike_thickness_factor(SkScalar f) { strike_thickness_factor_ = f; }
-
   // Return the line index that contains the argument; or the index of the last
   // line if the |caret| exceeds the text length.
   virtual size_t GetLineContainingCaret(const SelectionModel& caret) = 0;
@@ -673,20 +640,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // Expands |range| to its nearest word boundaries and returns the resulting
   // range. Maintains directionality of |range|.
   Range ExpandRangeToWordBoundary(const Range& range) const;
-
-  // Specify the width/height of a glyph for test. The width/height of glyphs is
-  // very platform-dependent and environment-dependent. Otherwise multiline text
-  // will become really flaky.
-  void set_glyph_width_for_test(float width) { glyph_width_for_test_ = width; }
-  void set_glyph_height_for_test(float height) {
-    glyph_height_for_test_ = height;
-  }
-
-  // Specify whether missing glyphs introduce additional run breaks. Glyph
-  // support is very platform-dependent and this allows for consistent testing.
-  void ignore_missing_glyph_breaks_for_test(bool enabled) {
-    ignore_missing_glyph_breaks_for_test_ = enabled;
-  }
 
  protected:
   RenderText();

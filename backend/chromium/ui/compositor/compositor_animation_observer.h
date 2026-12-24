@@ -28,15 +28,10 @@ class COMPOSITOR_EXPORT CompositorAnimationObserver {
   void Check();
   void ResetIfActive();
 
-  bool is_active_for_test() const { return !!start_; }
-
   // This must be set before adding to the compositor.
   void set_check_active_duration(bool check_active_duration) {
     check_active_duration_ = check_active_duration;
   }
-
-  // Disables
-  static void DisableCheckActiveDuration();
 
  protected:
   virtual void NotifyFailure();

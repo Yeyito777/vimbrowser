@@ -156,20 +156,6 @@ std::unique_ptr<views::InkDropMask> InkDropHost::CreateInkDropMask() const {
                                                   GetHighlightPath(host_view_));
 }
 
-void InkDropHost::SetCreateMaskCallback(
-    base::RepeatingCallback<std::unique_ptr<InkDropMask>()> callback) {
-  create_ink_drop_mask_callback_ = std::move(callback);
-}
-
-void InkDropHost::ToggleAttentionState(bool attention_on) {
-  in_attention_state_ = attention_on;
-
-  // Calling HostSizeChanged() will force the new mask and color to be fetched.
-  // TODO(collinbaker): Consider adding explicit way to recreate mask instead
-  // of relying on HostSizeChanged() to do so.
-  GetInkDrop()->HostSizeChanged(host_view_->size());
-}
-
 SkColor InkDropHost::GetBaseColor() const {
   // TODO(crbug.com/359904341): provide a fallback color provider for tests
   // that don't care about colors.
@@ -226,10 +212,6 @@ void InkDropHost::SetLayerRegion(LayerRegion region) {
   ink_drop_.reset();
 }
 
-LayerRegion InkDropHost::GetLayerRegion() const {
-  return layer_region_;
-}
-
 void InkDropHost::SetVisibleOpacity(float visible_opacity) {
   if (visible_opacity == ink_drop_visible_opacity_) {
     return;
@@ -255,19 +237,11 @@ void InkDropHost::SetSmallCornerRadius(int small_radius) {
   ink_drop_small_corner_radius_ = small_radius;
 }
 
-int InkDropHost::GetSmallCornerRadius() const {
-  return ink_drop_small_corner_radius_;
-}
-
 void InkDropHost::SetLargeCornerRadius(int large_radius) {
   if (large_radius == ink_drop_large_corner_radius_) {
     return;
   }
   ink_drop_large_corner_radius_ = large_radius;
-}
-
-int InkDropHost::GetLargeCornerRadius() const {
-  return ink_drop_large_corner_radius_;
 }
 
 void InkDropHost::AnimateToState(InkDropState state,

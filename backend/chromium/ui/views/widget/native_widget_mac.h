@@ -267,10 +267,6 @@ class VIEWS_EXPORT NativeWidgetMac : public internal::NativeWidgetPrivate,
   // Optional hook for subclasses invoked by WindowDestroying().
   virtual void OnWindowDestroying(gfx::NativeWindow window) {}
 
-  internal::NativeWidgetDelegate* delegate_for_testing() {
-    return delegate_.get();
-  }
-
   // Return the mojo interface for the NSWindow. The interface may be
   // implemented in-process or out-of-process.
   remote_cocoa::mojom::NativeWidgetNSWindow* GetNSWindowMojo() const;

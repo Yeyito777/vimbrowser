@@ -229,17 +229,6 @@ class COLOR_SPACE_EXPORT ColorSpace {
                       RangeID::FULL);
   }
 
-  // HLG uses the BT.2020 primaries with the ARIB_STD_B67 transfer function.
-  static constexpr ColorSpace CreateHLG() {
-    return ColorSpace(PrimaryID::BT2020, TransferID::HLG, MatrixID::RGB,
-                      RangeID::FULL);
-  }
-
-  // An extended sRGB ColorSpace that matches the sRGB EOTF but extends to
-  // 4.99x the headroom of SDR brightness. Designed for a 10 bpc buffer format.
-  // Uses P3 primaries. An HDR ColorSpace suitable for blending and compositing.
-  static ColorSpace CreateExtendedSRGB10Bit();
-
   // TODO(ccameron): Remove these, and replace with more generic constructors.
   static constexpr ColorSpace CreateJpeg() {
     // TODO(ccameron): Determine which primaries and transfer function were
@@ -299,11 +288,6 @@ class COLOR_SPACE_EXPORT ColorSpace {
   // stripped off.
   ColorSpace GetAsFullRangeRGB() const;
 
-  // Return a color space where all values are bigger/smaller by the given
-  // factor. If you convert colors from SRGB to SRGB.GetScaledColorSpace(2.0)
-  // everything will be half as bright in linear lumens.
-  ColorSpace GetScaledColorSpace(float factor) const;
-
   // Return true if blending in |this| is close enough to blending in sRGB to
   // be considered acceptable (only PQ and nearly-linear transfer functions
   // return false).
@@ -317,21 +301,11 @@ class COLOR_SPACE_EXPORT ColorSpace {
   // (if possible).
   ColorSpace GetAsHDR() const;
 
-  // Return this color space with the specified transfer function.
-  ColorSpace GetWithTransferFunction(TransferID) const;
-  ColorSpace GetWithTransferFunction(const skcms_TransferFunction&,
-                                     bool is_hdr) const;
-
   // This will return nullptr for non-RGB spaces, spaces with non-FULL
   // range, unspecified spaces, and spaces that require but are not provided
   // and SDR white level.
   sk_sp<SkColorSpace> ToSkColorSpace(
       std::optional<float> sdr_white_level = std::nullopt) const;
-
-  // Return a GLcolorSpace value that is valid for the lifetime of |this|. This
-  // function is used to serialize ColorSpace objects across the GPU command
-  // buffer.
-  const _GLcolorSpace* AsGLColorSpace() const;
 
   // For YUV color spaces, return the closest SkYUVColorSpace. Returns true if a
   // close match is found. Otherwise, leaves *out unchanged and returns false.
@@ -380,15 +354,6 @@ class COLOR_SPACE_EXPORT ColorSpace {
 
   // Returns the current range ID.
   RangeID GetRangeID() const;
-
-  // Returns true if the transfer function is defined by an
-  // skcms_TransferFunction which is extended to all real values. This is true
-  // unless the color space has a non-RGB matrix.
-  bool HasExtendedSkTransferFn() const;
-
-  // Returns true if the transfer function values of this color space match
-  // those of the passed in skcms_TransferFunction.
-  bool IsTransferFunctionEqualTo(const skcms_TransferFunction& fn) const;
 
   // Returns true if each color in |other| can be expressed in this color space.
   bool Contains(const ColorSpace& other) const;

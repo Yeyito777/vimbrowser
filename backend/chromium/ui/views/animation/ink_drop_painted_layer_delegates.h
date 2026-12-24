@@ -121,39 +121,6 @@ class VIEWS_EXPORT RoundedRectangleLayerDelegate
   int corner_radius_;
 };
 
-// A BasePaintedLayerDelegate that paints a shadow around the outside of a
-// specified roundrect, and also fills the round rect.
-class VIEWS_EXPORT BorderShadowLayerDelegate : public BasePaintedLayerDelegate {
- public:
-  BorderShadowLayerDelegate(const std::vector<gfx::ShadowValue>& shadows,
-                            const gfx::Rect& shadowed_area_bounds,
-                            SkColor fill_color,
-                            int corner_radius);
-
-  BorderShadowLayerDelegate(const BorderShadowLayerDelegate&) = delete;
-  BorderShadowLayerDelegate& operator=(const BorderShadowLayerDelegate&) =
-      delete;
-
-  ~BorderShadowLayerDelegate() override;
-
-  // BasePaintedLayerDelegate:
-  gfx::RectF GetPaintedBounds() const override;
-  gfx::Vector2dF GetCenteringOffset() const override;
-  void OnPaintLayer(const ui::PaintContext& context) override;
-
- private:
-  gfx::Rect GetTotalRect() const;
-
-  const std::vector<gfx::ShadowValue> shadows_;
-
-  // The bounds of the shadowed area.
-  const gfx::Rect bounds_;
-
-  const SkColor fill_color_;
-
-  const int corner_radius_;
-};
-
 }  // namespace views
 
 #endif  // UI_VIEWS_ANIMATION_INK_DROP_PAINTED_LAYER_DELEGATES_H_

@@ -141,43 +141,13 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
         static_cast<const BubbleFrameView*>(this)->title());
   }
 
-  Label* default_title() { return default_title_.get(); }
-
-  void SetContentMargins(const gfx::Insets& content_margins);
-  gfx::Insets GetContentMargins() const;
-
-  // Sets a custom header view for the dialog. If there is an existing header
-  // view it will be deleted. The header view will be inserted above the title,
-  // so outside the content bounds. If there is a close button, it will be shown
-  // in front of the header view and will overlap with it. The title will be
-  // shown below the header and / or the close button, depending on which is
-  // lower. An example usage for a header view would be a banner image.
-  void SetHeaderView(std::unique_ptr<View> view);
-
   // Sets a custom footnote view for the dialog. If there is an existing
   // footnote view it will be deleted. The footnote will be rendered at the
   // bottom of the bubble, after the content view. It is separated by a 1 dip
   // line and has a solid background by being embedded in a
   // FootnoteContainerView. An example footnote would be some help text.
   void SetFootnoteView(std::unique_ptr<View> view);
-  View* GetFootnoteView() const;
   void SetFootnoteMargins(const gfx::Insets& footnote_margins);
-  gfx::Insets GetFootnoteMargins() const;
-
-  void SetPreferredArrowAdjustment(PreferredArrowAdjustment adjustment);
-  PreferredArrowAdjustment GetPreferredArrowAdjustment() const;
-
-  // TODO(crbug.com/40100380): remove this in favor of using
-  // Widget::InitParams::accept_events. In the mean time, don't add new uses of
-  // this flag.
-  bool hit_test_transparent() const { return hit_test_transparent_; }
-  void set_hit_test_transparent(bool hit_test_transparent) {
-    hit_test_transparent_ = hit_test_transparent;
-  }
-
-  void set_use_anchor_window_bounds(bool use_anchor_window_bounds) {
-    use_anchor_window_bounds_ = use_anchor_window_bounds;
-  }
 
   // Set the corner radius of the bubble border.
   void SetRoundedCorners(const gfx::RoundedCornersF& radii);
@@ -185,10 +155,7 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
 
   // Set the arrow of the bubble border.
   void SetArrow(BubbleBorder::Arrow arrow);
-  BubbleBorder::Arrow GetArrow() const;
 
-  // Specify whether the frame should include a visible, caret-shaped arrow.
-  void SetDisplayVisibleArrow(bool display_visible_arrow);
   bool GetDisplayVisibleArrow() const;
 
   // Set the background color of the bubble border.
@@ -213,8 +180,6 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
   Button* close_button() { return close_; }
   const Button* close_button() const { return close_; }
 
-  View* GetHeaderViewForTesting() const { return header_view_; }
-
   // Update the |view_shown_time_stamp_| of input protector. A short time
   // from this point onward, input event will be ignored.
   void UpdateInputProtectorTimeStamp();
@@ -226,13 +191,7 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
 
   BubbleBorder* bubble_border() const { return bubble_border_; }
 
-  // Returns the client_view insets from the frame view.
-  gfx::Insets GetClientViewInsets() const;
-
   using HitTestCallback = base::RepeatingCallback<int(const gfx::Point& point)>;
-  void set_non_client_hit_test_cb(HitTestCallback non_client_hit_test_cb) {
-    non_client_hit_test_cb_ = std::move(non_client_hit_test_cb);
-  }
 
  protected:
   // Returns the available screen bounds if the frame were to show in |rect|.
@@ -246,9 +205,6 @@ class VIEWS_EXPORT BubbleFrameView : public FrameView {
   // area when HasTitle() returns false and/or ShouldShowCloseButton() returns
   // true. Returns false by default.
   virtual bool ExtendClientIntoTitle() const;
-
-  bool IsCloseButtonVisible() const;
-  gfx::Rect GetCloseButtonMirroredBounds() const;
 
   // Helper function that gives the corner radius values that should be applied
   // to the BubbleFrameView's client view. These values depend on the amount of

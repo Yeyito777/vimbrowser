@@ -74,16 +74,6 @@ RectF ConvertRectToPixels(const RectF& rect_in_dips,
   return ScaleRect(rect_in_dips, device_scale_factor);
 }
 
-InsetsF ConvertInsetsToDips(const gfx::Insets& insets_in_pixels,
-                            float device_scale_factor) {
-  return ScaleInsets(InsetsF(insets_in_pixels), 1.f / device_scale_factor);
-}
-
-InsetsF ConvertInsetsToDips(const gfx::InsetsF& insets_in_pixels,
-                            float device_scale_factor) {
-  return ScaleInsets(insets_in_pixels, 1.f / device_scale_factor);
-}
-
 InsetsF ConvertInsetsToPixels(const gfx::Insets& insets_in_dips,
                               float device_scale_factor) {
   return ScaleInsets(InsetsF(insets_in_dips), device_scale_factor);

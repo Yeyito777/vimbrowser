@@ -118,14 +118,6 @@ void WindowCache::BeginDestroyTimer(std::unique_ptr<WindowCache> self) {
       kDestroyTimerInterval);
 }
 
-void WindowCache::SyncForTest() {
-  do {
-    // Perform a blocking sync to prevent spinning while waiting for replies.
-    connection_->Sync();
-    connection_->DispatchAll();
-  } while (!pending_requests_.empty());
-}
-
 Window WindowCache::GetWindowAtPoint(gfx::Point point_px,
                                      Window window,
                                      const base::flat_set<Window>* ignore) {

@@ -30,20 +30,16 @@ class VIEWS_EXPORT BoxLayoutView : public View {
   BoxLayout::Orientation GetOrientation() const;
 
   void SetMainAxisAlignment(BoxLayout::MainAxisAlignment main_axis_alignment);
-  BoxLayout::MainAxisAlignment GetMainAxisAlignment() const;
 
   void SetCrossAxisAlignment(
       BoxLayout::CrossAxisAlignment cross_axis_alignment);
-  BoxLayout::CrossAxisAlignment GetCrossAxisAlignment() const;
 
   void SetInsideBorderInsets(const gfx::Insets& insets);
   const gfx::Insets& GetInsideBorderInsets() const;
 
   void SetMinimumCrossAxisSize(int size);
-  int GetMinimumCrossAxisSize() const;
 
   void SetBetweenChildSpacing(int spacing);
-  int GetBetweenChildSpacing() const;
 
   void SetCollapseMarginsSpacing(bool collapse_margins_spacing);
   bool GetCollapseMarginsSpacing() const;

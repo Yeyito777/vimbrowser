@@ -13,9 +13,6 @@ void OverlayCandidatesOzone::CheckOverlaySupport(
   NOTREACHED();
 }
 
-void OverlayCandidatesOzone::ObserveHardwareCapabilities(
-    ui::HardwareCapabilitiesCallback receive_callback) {}
-
 OverlayCandidatesOzone::~OverlayCandidatesOzone() = default;
 
 }  // namespace ui

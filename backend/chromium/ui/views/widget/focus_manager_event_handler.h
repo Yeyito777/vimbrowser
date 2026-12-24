@@ -32,7 +32,6 @@ class FocusManagerEventHandler : public ui::EventHandler {
 
   // Implementation of ui::EventHandler:
   void OnKeyEvent(ui::KeyEvent* event) override;
-  std::string_view GetLogContext() const override;
 
  private:
   base::WeakPtr<Widget> widget_;

@@ -22,9 +22,6 @@ class VIEWS_EXPORT NativeThemeDelegate {
  public:
   virtual ~NativeThemeDelegate() = default;
 
-  // Get the native theme part that should be drawn.
-  virtual ui::NativeTheme::Part GetThemePart() const = 0;
-
   // Get the rectangle that should be painted.
   virtual gfx::Rect GetThemePaintRect() const = 0;
 

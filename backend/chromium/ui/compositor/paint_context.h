@@ -65,8 +65,6 @@ class COMPOSITOR_EXPORT PaintContext {
   const gfx::Vector2d& PaintOffset() const { return offset_; }
 #endif
 
-  const gfx::Rect& InvalidationForTesting() const { return invalidation_; }
-
  private:
   // The Recorder classes need access to the internal canvas and friends, but we
   // don't want to expose them on this class so that people must go through the
@@ -81,9 +79,6 @@ class COMPOSITOR_EXPORT PaintContext {
   // Returns a rect with the given size in the space of the context's
   // containing layer.
   gfx::Rect ToLayerSpaceBounds(const gfx::Size& size_in_context) const;
-
-  // Returns the given rect translated by the layer space offset.
-  gfx::Rect ToLayerSpaceRect(const gfx::Rect& rect) const;
 
   raw_ptr<cc::DisplayItemList> list_;
   // The device scale of the frame being painted. Used to determine which bitmap

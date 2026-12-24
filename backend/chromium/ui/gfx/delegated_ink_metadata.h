@@ -71,9 +71,6 @@ class COMPONENT_EXPORT(GFX) DelegatedInkMetadata {
   base::TimeTicks frame_time() const { return frame_time_; }
   std::uint64_t render_pass_id() const { return render_pass_id_; }
   bool is_hovering() const { return is_hovering_; }
-  void set_render_pass_id(std::uint64_t render_pass_id) {
-    render_pass_id_ = render_pass_id;
-  }
   void set_frame_time(base::TimeTicks frame_time) { frame_time_ = frame_time; }
   uint64_t trace_id() const {
     // Use mask to distinguish from DelegatedInkPoint::trace_id().

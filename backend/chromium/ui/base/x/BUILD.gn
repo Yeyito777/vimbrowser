@@ -88,7 +88,6 @@ component("x") {
     "//ui/gfx:gfx_switches",
     "//ui/gfx/geometry",
     "//ui/gfx/x",
-    "//ui/platform_window/common",
     "//ui/strings:ui_strings_grit",
   ]
 

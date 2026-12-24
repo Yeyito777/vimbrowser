@@ -355,11 +355,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) InteractionSequence {
     // this method.
     Builder& SetContext(ElementContext context);
 
-    // Sets the default step start mode for this sequence. This will acquire
-    // a default value if not set; for subsequences, the value of the parent
-    // sequence is inherited instead if no value is set.
-    Builder& SetDefaultStepStartMode(StepStartMode step_start_mode);
-
     // Creates the InteractionSequence. You must call Start() to initiate the
     // sequence; sequences cannot be re-used, and a Builder is no longer valid
     // after Build() is called.
@@ -390,17 +385,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) InteractionSequence {
     // `SetElement()` or equivalent is required for all step types except
     // `kCustomEvent`.
     StepBuilder& SetElement(ElementSpecifier element_specifier);
-
-    // Sets the unique identifier for this step. Either this or
-    // SetElementName() is required for all step types except kCustomEvent.
-    // DEPRECATED: use `SetElement()`.
-    StepBuilder& SetElementID(ElementIdentifier element_id);
-
-    // Sets the step to refer to a named element instead of an
-    // ElementIdentifier. Either this or SetElementID() is required for all
-    // step types other than kCustomEvent.
-    // DEPRECATED: use `SetElement()`.
-    StepBuilder& SetElementName(std::string_view name);
 
     // Sets the context for the step; useful for setting up the initial
     // element of the sequence if you do not know the context ahead of time, or
@@ -476,16 +460,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) InteractionSequence {
     StepBuilder& SetStepStartMode(StepStartMode step_start_mode) &;
     StepBuilder&& SetStepStartMode(StepStartMode step_start_mode) &&;
 
-    // Sets the callback called at the end of the step. Guaranteed to be called
-    // if the start callback is called, before the start callback of the next
-    // step or the sequence aborted or completed callback. Also called if this
-    // object is destroyed while the step is still in-process.
-    StepBuilder& SetEndCallback(StepEndCallback end_callback);
-
-    // Sets the callback called at the end of the step. Convenience method if
-    // you don't need the parameter.
-    StepBuilder& SetEndCallback(base::OnceClosure end_callback);
-
     // Sets the description of the step.
     StepBuilder& SetDescription(std::string_view description) &;
     StepBuilder&& SetDescription(std::string_view description) &&;
@@ -503,39 +477,12 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) InteractionSequence {
     std::unique_ptr<Step> step_;
   };
 
-  // Returns a step with the following values already set, typically used as the
-  // first step in a sequence (because the first element is usually present):
-  //   ElementID: element->identifier()
-  //   MustBeVisibleAtStart: true
-  //   MustRemainVisible: true
-  //
-  // This is a convenience method and also removes the need to call
-  // Builder::SetContext(). Specific framework implementations may provide
-  // wrappers around this method that allow direct conversion from framework UI
-  // elements (e.g. a views::View) to the target element.
-  static std::unique_ptr<Step> WithInitialElement(
-      TrackedElement* element,
-      StepStartCallback start_callback = StepStartCallback(),
-      StepEndCallback end_callback = StepEndCallback());
-
   ~InteractionSequence();
 
   // Starts the sequence. All of the elements in the sequence must belong to the
   // same top-level application window (which includes menus, bubbles, etc.
   // associated with that window).
   void Start();
-
-  // Starts the sequence and does not return until the sequence either
-  // completes or aborts. Events on the current thread continue to be processed
-  // while the method is waiting, so this will not e.g. block the browser UI
-  // thread from handling inputs.
-  //
-  // This is a test-only method since production code applications should
-  // always run asynchronously.
-  void RunSynchronouslyForTesting();
-
-  // Returns whether the current step uses ContextMode::kAny.
-  bool IsCurrentStepInAnyContextForTesting() const;
 
   // Returns whether the current step is using "immediate" execution mode.
   bool IsCurrentStepImmediateForTesting() const;

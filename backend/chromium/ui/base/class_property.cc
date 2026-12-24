@@ -32,13 +32,6 @@ void PropertyHandler::AcquireAllPropertiesFrom(PropertyHandler&& other) {
   other.prop_map_.clear();
 }
 
-std::set<const void*> PropertyHandler::GetAllPropertyKeys() const {
-  std::set<const void*> keys;
-  std::ranges::transform(prop_map_, std::inserter(keys, keys.end()),
-                         &PropMap::value_type::first);
-  return keys;
-}
-
 PropertyHandler* PropertyHandler::GetParentHandler() const {
   // If you plan on using cascading properties, you must override this method
   // to return the "parent" handler. If you want to use cascading properties in

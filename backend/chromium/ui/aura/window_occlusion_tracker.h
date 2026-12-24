@@ -195,29 +195,11 @@ class AURA_EXPORT WindowOcclusionTracker : public ui::LayerAnimationObserver,
   // Stop tracking the occlusion state of `window`.
   void Untrack(Window* window);
 
-  // Compute the occlusion state and occluded region that |window| will have
-  // once all bounds, transform, opacity, and visibility animations have
-  // completed. |window| must be a window that has its occlusion state tracked.
-  OcclusionData ComputeTargetOcclusionForWindow(Window* window);
-
-  // Returns true if there are ignored animating windows.
-  bool HasIgnoredAnimatingWindows() const { return !animated_windows_.empty(); }
-
   // Set the factory to create WindowOcclusionChangeBuilder.
   using OcclusionChangeBuilderFactory =
       base::RepeatingCallback<std::unique_ptr<WindowOcclusionChangeBuilder>()>;
-  void set_occlusion_change_builder_factory(
-      OcclusionChangeBuilderFactory factory) {
-    occlusion_change_builder_factory_ = std::move(factory);
-  }
 
   bool IsPaused() const { return num_pause_occlusion_tracking_; }
-
-  bool IsObservingWindowTreeHostsForTest() const;
-
-  void set_num_tracked_windows_count_check_for_test(bool check) {
-    num_tracked_windows_count_check_ = check;
-  }
 
  private:
   friend class test::WindowOcclusionTrackerTestApi;
@@ -428,7 +410,6 @@ class AURA_EXPORT WindowOcclusionTracker : public ui::LayerAnimationObserver,
                                       Window* new_root) override;
   void OnWindowRemoved(Window* window) override;
   void OnWindowLayerRecreated(Window* window) override;
-  void OnWindowOpaqueRegionsForOcclusionChanged(Window* window) override;
 
   // WindowTreeHostObserver
   void OnOcclusionStateChanged(WindowTreeHost* host,

@@ -27,16 +27,6 @@ void RecordPointerDigitizerTypeOnStartup(const PointerDevice& device) {
   base::UmaHistogramEnumeration("Input.Digitizer.OnStartup", device.digitizer);
 }
 
-void RecordPointerDigitizerTypeOnConnected(const PointerDevice& device) {
-  base::UmaHistogramEnumeration("Input.Digitizer.OnConnected",
-                                device.digitizer);
-}
-
-void RecordPointerDigitizerTypeOnDisconnected(const PointerDevice& device) {
-  base::UmaHistogramEnumeration("Input.Digitizer.OnDisconnected",
-                                device.digitizer);
-}
-
 void RecordMaxTouchPointsHistogram(const char* histogram_name, int32_t sample) {
   // Record max touch points. Maximum value is 30, after which the values will
   // be recorded in an overflow bucket. The maximum of 30 is chosen based on 3
@@ -104,11 +94,6 @@ void TouchUiController::TouchUiScoperForTesting::UpdateState(bool enabled) {
                                        : TouchUiState::kDisabled);
 }
 
-void TouchUiController::TouchUiScoperForTesting::UpdateTabletMode(
-    bool enabled) {
-  controller_->SetTabletMode(enabled);
-}
-
 // static
 TouchUiController* TouchUiController::Get() {
   static base::NoDestructor<TouchUiController> instance([] {
@@ -143,15 +128,6 @@ TouchUiController::TouchUiController(TouchUiState touch_ui_state)
 
 TouchUiController::~TouchUiController() = default;
 
-void TouchUiController::OnTabletModeToggled(bool enabled) {
-  const bool was_touch_ui = touch_ui();
-  tablet_mode_ = enabled;
-  if (touch_ui() != was_touch_ui) {
-    TouchUiChanged();
-  }
-}
-
-
 base::CallbackListSubscription TouchUiController::RegisterCallback(
     const base::RepeatingClosure& closure) {
   return touch_mode_callback_list_.Add(closure);
@@ -183,26 +159,7 @@ void TouchUiController::TouchUiChanged() {
   touch_mode_callback_list_.Notify();
 }
 
-
 #if BUILDFLAG(USE_BLINK)
-void TouchUiController::OnPointerDeviceConnected(PointerDevice::Key key) {
-  if (const std::optional<PointerDevice> device = GetPointerDevice(key)) {
-    RecordPointerDigitizerTypeOnConnected(*device);
-    RecordPointerDigitizerTypeMaxTouchPoints(*device);
-    last_known_pointer_devices_.emplace_back(*device);
-  }
-}
-
-void TouchUiController::OnPointerDeviceDisconnected(PointerDevice::Key key) {
-  // Iterative search should be fine because `last_known_pointer_devices_` is
-  // expected to be a very small set.
-  const auto iter = std::find(last_known_pointer_devices_.begin(),
-                              last_known_pointer_devices_.end(), key);
-  if (iter != last_known_pointer_devices_.end()) {
-    RecordPointerDigitizerTypeOnDisconnected(*iter);
-    last_known_pointer_devices_.erase(iter);
-  }
-}
 
 int TouchUiController::MaxTouchPoints() const {
   return ::ui::MaxTouchPoints();
@@ -215,11 +172,6 @@ std::optional<PointerDevice> TouchUiController::GetPointerDevice(
 
 std::vector<PointerDevice> TouchUiController::GetPointerDevices() const {
   return ::ui::GetPointerDevices();
-}
-
-const std::vector<PointerDevice>&
-TouchUiController::GetLastKnownPointerDevicesForTesting() const {
-  return last_known_pointer_devices_;
 }
 
 void TouchUiController::OnInitializePointerDevices() {

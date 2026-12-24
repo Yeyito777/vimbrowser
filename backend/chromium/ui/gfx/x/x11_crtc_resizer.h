@@ -43,14 +43,6 @@ class COMPONENT_EXPORT(X11) X11CrtcResizer {
   void DisableCrtc(x11::RandR::Crtc crtc);
 
   // This operates only on |active_crtcs_| without making any X server calls.
-  // It sets the new mode and width/height for the given CRTC. And it changes
-  // any xy-offsets as needed, to avoid overlaps between CRTCs.
-  // This method calls NormalizeCrtcs() so you don't need to call it manually.
-  void UpdateActiveCrtcs(x11::RandR::Crtc crtc,
-                         x11::RandR::Mode mode,
-                         const gfx::Size& new_size);
-
-  // This operates only on |active_crtcs_| without making any X server calls.
   // It sets the new mode, offsets and width/height for the given CRTC. Unlike
   // UpdateActiveCrtcs, this method does not change any xy-offsets to avoid
   // overlaps.
@@ -101,14 +93,6 @@ class COMPONENT_EXPORT(X11) X11CrtcResizer {
   // re-activate all CRTCs.
   void UpdateRootWindow(x11::Window root);
 
-  // Initializes the active CRTCs from a list of fake X11 replies. As the
-  // replies don't include the CRTC IDs, these will be created sequentially
-  // as 1, 2, ...
-  void SetCrtcsForTest(std::vector<x11::RandR::GetCrtcInfoReply> crtcs);
-
-  // Returns the stored CRTCs as a list of rectangles.
-  std::vector<gfx::Rect> GetCrtcsForTest() const;
-
  private:
   // Information for an active CRTC, from RRGetCrtcInfo response. When
   // modifying a CRTC, the information here can reconstruct the original
@@ -147,33 +131,6 @@ class COMPONENT_EXPORT(X11) X11CrtcResizer {
   // Adds a new active CRTC from a reply to RRGetCrtcInfo.
   void AddCrtcFromReply(x11::RandR::Crtc crtc,
                         const x11::RandR::GetCrtcInfoReply& reply);
-
-  // Adjusts CRTC offsets to accommodate the new size of the CRTC. This should
-  // position the CRTCs such that they do not overlap after the CRTC is given
-  // its new size. The implementation may set negative xy-coordinates, or it
-  // may leave a gap between all CRTCs and the top (or left) desktop edge.
-  // NormalizeCrtcs() will be called afterwards to fix both these issues.
-  // The implementation may also re-order |active_crtcs_|, for example, a
-  // stacking-algorithm may want to sort the list first.
-  // |crtc_to_resize| points to the CRTC being resized.
-  // |new_size| is the new size of |crtc_to_resize|. This method is responsible
-  // for setting the new width/height values of the CRTC.
-  void RelayoutCrtcs(x11::RandR::Crtc crtc_to_resize,
-                     const gfx::Size& new_size);
-
-  // Returns true if the CRTCs appear to be roughly laid out vertically.
-  bool LayoutIsVertical() const;
-
-  // Stacks the CRTCs vertically without gaps. The CRTC being resized should
-  // have the old width/height, so that right-alignment can be detected and
-  // preserved. If they are not all right-aligned, this will position the
-  // monitors against the left edge of the desktop.
-  // On return, the CRTC being resized will have the new width/height.
-  void PackVertically(const gfx::Size& new_size, x11::RandR::Crtc resized_crtc);
-
-  // Behaves similarly, but stacks the CRTCs horizontally.
-  void PackHorizontally(const gfx::Size& new_size,
-                        x11::RandR::Crtc resized_crtc);
 
   // Transposes all the CRTCs by swapping x and y coordinates. This allows
   // the vertical layout code to be re-used for horizontal layout.

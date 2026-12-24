@@ -41,13 +41,6 @@ class COMPONENT_EXPORT(UI_BASE_X) SelectionRequestor {
                                        std::vector<uint8_t>* out_data,
                                        x11::Atom* out_type);
 
-  // Requests |target| from |selection|, passing |parameter| as a parameter to
-  // XConvertSelection().
-  void PerformBlockingConvertSelectionWithParameter(
-      x11::Atom selection,
-      x11::Atom target,
-      const std::vector<x11::Atom>& parameter);
-
   // Returns the first of |types| offered by the current owner of |selection|.
   // Returns an empty SelectionData object if none of |types| are available.
   SelectionData RequestAndWaitForTypes(x11::Atom selection,

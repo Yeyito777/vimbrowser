@@ -125,10 +125,6 @@ OsSettingsProvider::RegisterOsSettingsChangedCallback(
   return GetOsSettingsChangedCallbacks()->Add(std::move(cb));
 }
 
-bool OsSettingsProvider::DarkColorSchemeAvailable() const {
-  return true;
-}
-
 NativeTheme::PreferredColorScheme OsSettingsProvider::PreferredColorScheme()
     const {
   if (ForcedColorsActive()) {

@@ -190,19 +190,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
       Delegate* delegate,
       LoadResources load_resources);
 
-  // Initialize the ResourceBundle using the given file region. If |region| is
-  // MemoryMappedFile::Region::kWholeFile, the entire |pak_file| is used.
-  // This allows the use of this function in a sandbox without local file
-  // access (as on Android).
-  static void InitSharedInstanceWithPakFileRegion(
-      base::File pak_file,
-      const base::MemoryMappedFile::Region& region);
-
-  // Initializes resource bundle by loading the primary data pack from the
-  // specified buffer. This does not infer the locale or access any files.
-  static void InitSharedInstanceWithBuffer(base::span<const uint8_t> buffer,
-                                           ResourceScaleFactor scale_factor);
-
   // Initialize the ResourceBundle using given data pack path for testing.
   static void InitSharedInstanceWithPakPath(const base::FilePath& path);
 
@@ -237,11 +224,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // UI thread to clean up resources before destruction.
   void CleanupOnUIThread();
 
-  // Loads a secondary locale data pack using the given file region.
-  void LoadAdditionalLocaleDataWithPakFileRegion(
-      base::File pak_file,
-      const base::MemoryMappedFile::Region& region);
-
   // Check if the .pak for the given locale exists.
   static bool LocaleDataPakExists(std::string_view locale, Gender gender);
 
@@ -255,28 +237,10 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   void AddDataPackFromPath(const base::FilePath& path,
                            ResourceScaleFactor scale_factor);
 
-  // Same as above but using only a region (offset + size) of the file.
-  void AddDataPackFromFileRegion(base::File file,
-                                 const base::MemoryMappedFile::Region& region,
-                                 ResourceScaleFactor scale_factor);
-
-  // Same as above but using contents of the given buffer.
-  void AddDataPackFromBuffer(base::span<const uint8_t> buffer,
-                             ResourceScaleFactor scale_factor);
-
   // Same as AddDataPackFromPath but does not log an error if the pack fails to
   // load.
   void AddOptionalDataPackFromPath(const base::FilePath& path,
                                    ResourceScaleFactor scale_factor);
-
-  // Changes the locale for an already-initialized ResourceBundle, returning the
-  // name of the newly-loaded locale, or an empty string if initialization
-  // failed (e.g. resource bundle not found or corrupted). Future calls to get
-  // strings will return the strings for this new locale. This has no effect on
-  // existing or future image resources. |locale_resources_data_| is protected
-  // by a lock for the duration of the swap, as GetLocalizedString() may be
-  // concurrently invoked on another thread.
-  std::string ReloadLocaleResources(const std::string& pref_locale);
 
   // Gets image with the specified resource_id from the current module data.
   // Returns a pointer to a shared instance of gfx::ImageSkia. This shared
@@ -362,10 +326,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // resource_id is not found.
   std::u16string GetLocalizedString(int resource_id);
 
-  // Get a localized resource (for example, localized image logo) given a
-  // resource id.
-  base::RefCountedMemory* LoadLocalizedResourceBytes(int resource_id) const;
-
   // Returns a font list derived from the platform-specific "Base" font list.
   // The result is always cached and exists for the lifetime of the process.
   const gfx::FontList& GetFontListWithDelta(int size_delta);
@@ -377,23 +337,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // Deprecated. Returns fonts using hard-coded size deltas implied by |style|.
   const gfx::FontList& GetFontList(FontStyle style);
   const gfx::Font& GetFont(FontStyle style);
-
-  // Resets and reloads the cached fonts.  This is useful when the fonts of the
-  // system have changed, for example, when the locale has changed.
-  void ReloadFonts();
-
-  // Overrides the path to the pak file from which the locale resources will be
-  // loaded. Pass an empty path to undo.
-  void OverrideLocalePakForTest(const base::FilePath& pak_path);
-
-  // Overrides a localized string resource with the given string. If no delegate
-  // is present, the |string| will be returned when getting the localized string
-  // |resource_id|. If |ReloadLocaleResources| is called, all overrides are
-  // cleared. This is intended to be used in conjunction with field trials and
-  // the variations service to experiment with different UI strings. This method
-  // is not thread safe!
-  void OverrideLocaleStringResource(int resource_id,
-                                    const std::u16string& string);
 
   // Returns the full pathname of the locale file to load, which may be a
   // compressed locale file ending in .gz. Returns an empty path if |app_locale|
@@ -407,23 +350,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // Returns the maximum scale factor currently loaded.
   // Returns k100Percent if no resource is loaded.
   ResourceScaleFactor GetMaxResourceScaleFactor() const;
-
-  // Checks whether overriding locale strings is supported. This will fail with
-  // a DCHECK if the first string resource has already been queried.
-  void CheckCanOverrideStringResources();
-
-  // Sets whether this ResourceBundle should mangle localized strings or not.
-  void set_mangle_localized_strings_for_test(bool mangle) {
-    mangle_localized_strings_ = mangle;
-  }
-
-  const std::string& GetLoadedLocale() const { return loaded_locale_; }
-#if DCHECK_IS_ON()
-  // Gets whether overriding locale strings is supported.
-  bool get_can_override_locale_string_resources_for_test() {
-    return can_override_locale_string_resources_;
-  }
-#endif
 
   const base::FilePath& GetOverriddenPakPath() const;
 
@@ -518,7 +444,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // Returns an empty image for when a resource cannot be loaded. This is a
   // bright red bitmap.
   gfx::Image& GetEmptyImage();
-  const ui::ImageModel& GetEmptyImageModel();
 
   // If mangling of localized strings is enabled, mangles |str| to make it
   // longer and to add begin and end markers so that any truncation of it is

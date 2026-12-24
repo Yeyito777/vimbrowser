@@ -69,9 +69,6 @@ class DISPLAY_EXPORT Screen {
   // Returns the current absolute position of the mouse pointer.
   virtual gfx::Point GetCursorScreenPoint() = 0;
 
-  // Allows tests to override the cursor point location on the screen.
-  virtual void SetCursorScreenPointForTesting(const gfx::Point& point);
-
   // Returns true if the cursor is directly over |window|.
   virtual bool IsWindowUnderCursor(gfx::NativeWindow window) = 0;
 
@@ -125,13 +122,6 @@ class DISPLAY_EXPORT Screen {
   // A real display will be reported via DisplayObserver when it is connected.
   virtual Display GetPrimaryDisplay() const = 0;
 
-  // Returns a suggested display to use when creating a new window. On most
-  // platforms just returns the primary display.
-  Display GetDisplayForNewWindows() const;
-
-  // Sets the suggested display to use when creating a new window.
-  virtual void SetDisplayForNewWindows(int64_t display_id);
-
   // Returns ScreenInfos, attempting to set the current ScreenInfo to the
   // display corresponding to `nearest_id`.  The returned result is guaranteed
   // to be non-empty.  This function also performs fallback to ensure the result
@@ -179,20 +169,10 @@ class DISPLAY_EXPORT Screen {
   virtual gfx::Rect ScreenToDIPRectInWindow(gfx::NativeWindow window,
                                             const gfx::Rect& screen_rect) const;
 
-  // Converts |dip_rect| to screen coordinates in the context of |window|
-  // clamping to the enclosing rect if the coordinates do not fall on pixel
-  // boundaries. If |window| is null, the primary display is used as the
-  // context.
-  virtual gfx::Rect DIPToScreenRectInWindow(gfx::NativeWindow window,
-                                            const gfx::Rect& dip_rect) const;
-
   // Returns true if the display with |display_id| is found and returns that
   // display in |display|. Otherwise returns false and |display| remains
   // untouched.
   bool GetDisplayWithDisplayId(int64_t display_id, Display* display) const;
-
-  virtual void SetPanelRotationForTesting(int64_t display_id,
-                                          Display::Rotation rotation);
 
   // Depending on a platform, a client can listen to global workspace changes
   // by implementing and setting self as a DisplayObserver. It is also possible
@@ -215,13 +195,7 @@ class DISPLAY_EXPORT Screen {
   // Returns true when running in headless mode.
   virtual bool IsHeadless() const;
 
-
  protected:
-  void set_shutdown(bool shutdown) { shutdown_ = shutdown; }
-  int64_t display_id_for_new_windows() const {
-    return display_id_for_new_windows_;
-  }
-
  private:
   friend class ScopedDisplayForNewWindows;
 

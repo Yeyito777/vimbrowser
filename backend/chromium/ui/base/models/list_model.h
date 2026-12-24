@@ -46,16 +46,6 @@ class ListModel {
     return AddAt(item_count(), std::move(item));
   }
 
-  // Removes the item at |index| from |items_| without deleting it.
-  // Returns a scoped pointer containing the removed item.
-  std::unique_ptr<ItemType> RemoveAt(size_t index) {
-    DCHECK_LT(index, item_count());
-    std::unique_ptr<ItemType> item = std::move(items_[index]);
-    items_.erase(items_.begin() + index);
-    NotifyItemsRemoved(index, 1);
-    return item;
-  }
-
   // Removes all items from the model without deleting them.
   // Returns a vector containing the removed items.
   ItemList RemoveAll() {
@@ -63,12 +53,6 @@ class ListModel {
     result.swap(items_);
     NotifyItemsRemoved(0, result.size());
     return result;
-  }
-
-  // Removes the item at |index| from |items_| and deletes it.
-  void DeleteAt(size_t index) {
-    std::unique_ptr<ItemType> item = RemoveAt(index);
-    // |item| will be deleted on destruction.
   }
 
   // Removes and deletes all items from the model.
@@ -111,10 +95,6 @@ class ListModel {
 
   void NotifyItemMoved(size_t index, size_t target_index) {
     observers_.Notify(&ListModelObserver::ListItemMoved, index, target_index);
-  }
-
-  void NotifyItemsChanged(size_t start, size_t count) {
-    observers_.Notify(&ListModelObserver::ListItemsChanged, start, count);
   }
 
   size_t item_count() const { return items_.size(); }

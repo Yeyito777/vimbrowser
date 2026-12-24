@@ -145,10 +145,6 @@ InkDropContainerView::InkDropContainerView() {
 
 InkDropContainerView::~InkDropContainerView() = default;
 
-bool InkDropContainerView::GetAutoMatchParentBounds() const {
-  return auto_match_parent_bounds_;
-}
-
 void InkDropContainerView::SetAutoMatchParentBounds(
     bool auto_match_parent_bounds) {
   if (auto_match_parent_bounds_ == auto_match_parent_bounds) {

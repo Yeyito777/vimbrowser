@@ -40,8 +40,6 @@ class VIEWS_EXPORT TouchSelectionControllerImpl
   // TouchSelectionController:
   void SelectionChanged() override;
 
-  void ShowQuickMenuImmediatelyForTesting();
-
  private:
   friend class TouchSelectionControllerImplTest;
 
@@ -109,19 +107,6 @@ class VIEWS_EXPORT TouchSelectionControllerImpl
   // Gets the handle that is currently being dragged, or nullptr if no handle is
   // being dragged.
   EditingHandleView* GetDraggingHandle();
-
-  // Convenience methods for testing.
-  gfx::NativeView GetCursorHandleNativeView();
-  gfx::SelectionBound::Type GetSelectionHandle1Type();
-  gfx::Rect GetSelectionHandle1Bounds();
-  gfx::Rect GetSelectionHandle2Bounds();
-  gfx::Rect GetCursorHandleBounds();
-  bool IsSelectionHandle1Visible();
-  bool IsSelectionHandle2Visible();
-  bool IsCursorHandleVisible();
-  gfx::Rect GetExpectedHandleBounds(const gfx::SelectionBound& bound);
-  View* GetHandle1View();
-  View* GetHandle2View();
 
   raw_ptr<ui::TouchEditable> client_view_ = nullptr;
   raw_ptr<Widget> client_widget_ = nullptr;

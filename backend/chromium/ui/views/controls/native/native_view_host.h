@@ -86,13 +86,6 @@ class VIEWS_EXPORT NativeViewHost : public View {
   // Returns the parent accessible object to this host's native view.
   gfx::NativeViewAccessible GetParentAccessible();
 
-  // Fast resizing will move the native view and clip its visible region, this
-  // will result in white areas and will not resize the content (so scrollbars
-  // will be all wrong and content will flow offscreen). Only use this
-  // when you're doing extremely quick, high-framerate vertical resizes
-  // and don't care about accuracy. Make sure you do a real resize at the
-  // end. USE WITH CAUTION.
-  void set_fast_resize(bool fast_resize) { fast_resize_ = fast_resize; }
   bool fast_resize() const { return fast_resize_; }
 
   gfx::NativeView native_view() const { return native_view_; }

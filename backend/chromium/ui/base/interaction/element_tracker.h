@@ -133,15 +133,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementTracker
   // Gets the delegate to be used by specific UI frameworks to send events.
   static ElementTrackerFrameworkDelegate* GetFrameworkDelegate();
 
-  // Returns either the one element matching the given `id` and `context`, or
-  // null if there are none. Will generate an error if there is more than one
-  // element with `id` in `context`. Only visible elements are returned.
-  //
-  // Use when you want to verify that there's only one matching element in the
-  // given context.
-  TrackedElement* GetUniqueElement(ElementIdentifier id,
-                                   ElementContext context);
-
   // Returns the same result as GetUniqueElement() except that no error is
   // generated if there is more than one matching element.
   //
@@ -153,18 +144,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementTracker
   // Returns an element with identifier `id` from any context, or null if not
   // found. Contexts are not guaranteed to be searched in any particular order.
   TrackedElement* GetElementInAnyContext(ElementIdentifier id);
-
-  // Returns a list of all visible elements with identifier `id` in `context`.
-  // The list may be empty.
-  ElementList GetAllMatchingElements(ElementIdentifier id,
-                                     ElementContext context);
-
-  // Returns all known elements with the given `id`. The context for each can
-  // be retrieved from the TrackedElement itself. No order is guaranteed.
-  ElementList GetAllMatchingElementsInAnyContext(ElementIdentifier id);
-
-  // Returns whether an element with identifier `id` in `context` is visible.
-  bool IsElementVisible(ElementIdentifier id, ElementContext context);
 
   // Adds a callback that will be called whenever an element with identifier
   // `id` in `context` becomes visible.
@@ -307,13 +286,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) SafeElementReference {
   }
   bool operator==(const TrackedElement* other) const {
     return element_ == other;
-  }
-
-  // Gets the held element as type T if present, null if not present or not a T.
-  template <typename T>
-    requires std::derived_from<T, TrackedElement>
-  T* get_as() const {
-    return element_ ? element_->AsA<T>() : nullptr;
   }
 
  private:

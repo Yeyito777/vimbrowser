@@ -66,10 +66,6 @@ ScreensaverStateObserver::ScreensaverStateObserver() {
 
 ScreensaverStateObserver::~ScreensaverStateObserver() = default;
 
-bool ScreensaverStateObserver::IsScreensaverRunning() const {
-  return is_screensaver_running_.load(std::memory_order_relaxed);
-}
-
 void ScreensaverStateObserver::RefreshScreensaverState() {
   UpdateScreensaverState();
 }

@@ -30,14 +30,6 @@ EventType EventTypeFromNative(const PlatformEvent& native_event) {
   return event->type();
 }
 
-gfx::Point EventSystemLocationFromNative(const PlatformEvent& native_event) {
-  const ui::LocatedEvent* e =
-      static_cast<const ui::LocatedEvent*>(native_event);
-  DCHECK(e->IsMouseEvent() || e->IsTouchEvent() || e->IsGestureEvent() ||
-         e->IsScrollEvent());
-  return e->location();
-}
-
 gfx::PointF EventLocationFromNative(const PlatformEvent& native_event) {
   const ui::LocatedEvent* e =
       static_cast<const ui::LocatedEvent*>(native_event);

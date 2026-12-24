@@ -32,29 +32,6 @@ static bool IsUninitializedBitmap(const SkBitmap& bitmap) {
 }
 
 // static
-SkBitmap SkBitmapOperations::CreateInvertedBitmap(const SkBitmap& image) {
-  if (IsUninitializedBitmap(image))
-    return image;
-  CHECK_EQ(image.colorType(), kN32_SkColorType);
-
-  SkBitmap inverted;
-  inverted.allocN32Pixels(image.width(), image.height());
-
-  for (int y = 0; y < image.height(); ++y) {
-    base::span<uint32_t> image_row = UNSAFE_SKBITMAP_GETADDR32(image, 0, y);
-    base::span<uint32_t> dst_row = UNSAFE_SKBITMAP_GETADDR32(inverted, 0, y);
-
-    for (int x = 0; x < image.width(); ++x) {
-      uint32_t image_pixel = image_row[x];
-      dst_row[x] = (image_pixel & 0xFF000000) |
-                   (0x00FFFFFF - (image_pixel & 0x00FFFFFF));
-    }
-  }
-
-  return inverted;
-}
-
-// static
 SkBitmap SkBitmapOperations::CreateBlendedBitmap(const SkBitmap& first,
                                                  const SkBitmap& second,
                                                  double alpha) {
@@ -560,21 +537,6 @@ SkBitmap SkBitmapOperations::CreateTiledBitmap(const SkBitmap& source,
 }
 
 // static
-SkBitmap SkBitmapOperations::DownsampleByTwoUntilSize(const SkBitmap& bitmap,
-                                                      int min_w, int min_h) {
-  if ((bitmap.width() <= min_w) || (bitmap.height() <= min_h) ||
-      (min_w < 0) || (min_h < 0))
-    return bitmap;
-
-  // Since bitmaps are refcounted, this copy will be fast.
-  SkBitmap current = bitmap;
-  while ((current.width() >= min_w * 2) && (current.height() >= min_h * 2) &&
-         (current.width() > 1) && (current.height() > 1))
-    current = DownsampleByTwo(current);
-  return current;
-}
-
-// static
 SkBitmap SkBitmapOperations::DownsampleByTwo(const SkBitmap& bitmap) {
   if (IsUninitializedBitmap(bitmap))
     return bitmap;
@@ -651,52 +613,6 @@ SkBitmap SkBitmapOperations::DownsampleByTwo(const SkBitmap& bitmap) {
 }
 
 // static
-SkBitmap SkBitmapOperations::UnPreMultiply(const SkBitmap& bitmap) {
-  if (IsUninitializedBitmap(bitmap))
-    return bitmap;
-  CHECK_EQ(bitmap.colorType(), kN32_SkColorType);
-
-  if (bitmap.alphaType() != kPremul_SkAlphaType)
-    return bitmap;
-
-  const SkImageInfo& opaque_info =
-      bitmap.info().makeAlphaType(kUnpremul_SkAlphaType);
-  SkBitmap opaque_bitmap;
-  opaque_bitmap.allocPixels(opaque_info);
-
-  for (int y = 0; y < opaque_bitmap.height(); y++) {
-    for (int x = 0; x < opaque_bitmap.width(); x++) {
-      uint32_t src_pixel = *bitmap.getAddr32(x, y);
-      uint32_t* dst_pixel = opaque_bitmap.getAddr32(x, y);
-      SkColor unmultiplied = SkUnPreMultiply::PMColorToColor(src_pixel);
-      *dst_pixel = unmultiplied;
-    }
-  }
-
-  return opaque_bitmap;
-}
-
-// static
-SkBitmap SkBitmapOperations::CreateTransposedBitmap(const SkBitmap& image) {
-  if (IsUninitializedBitmap(image))
-    return image;
-  CHECK_EQ(image.colorType(), kN32_SkColorType);
-
-  SkBitmap transposed;
-  transposed.allocN32Pixels(image.height(), image.width());
-
-  for (int y = 0; y < image.height(); ++y) {
-    base::span<uint32_t> image_row = UNSAFE_SKBITMAP_GETADDR32(image, 0, y);
-    for (int x = 0; x < image.width(); ++x) {
-      uint32_t* dst = transposed.getAddr32(y, x);
-      *dst = image_row[x];
-    }
-  }
-
-  return transposed;
-}
-
-// static
 SkBitmap SkBitmapOperations::CreateColorMask(const SkBitmap& bitmap,
                                              SkColor c) {
   CHECK_EQ(bitmap.colorType(), kN32_SkColorType);
@@ -711,47 +627,6 @@ SkBitmap SkBitmapOperations::CreateColorMask(const SkBitmap& bitmap,
   paint.setColorFilter(SkColorFilters::Blend(c, SkBlendMode::kSrcIn));
   canvas.drawImage(bitmap.asImage(), 0, 0, SkSamplingOptions(), &paint);
   return color_mask;
-}
-
-// static
-SkBitmap SkBitmapOperations::CreateDropShadow(
-    const SkBitmap& bitmap,
-    const gfx::ShadowValues& shadows) {
-  CHECK_EQ(bitmap.colorType(), kN32_SkColorType);
-
-  // Shadow margin insets are negative values because they grow outside.
-  // Negate them here as grow direction is not important and only pixel value
-  // is of interest here.
-  gfx::Insets shadow_margin = -gfx::ShadowValue::GetMargin(shadows);
-
-  SkBitmap image_with_shadow;
-  image_with_shadow.allocN32Pixels(bitmap.width() + shadow_margin.width(),
-                                   bitmap.height() + shadow_margin.height());
-  image_with_shadow.eraseARGB(0, 0, 0, 0);
-
-  SkCanvas canvas(image_with_shadow, SkSurfaceProps{});
-  canvas.translate(SkIntToScalar(shadow_margin.left()),
-                   SkIntToScalar(shadow_margin.top()));
-
-  SkPaint paint;
-  for (size_t i = 0; i < shadows.size(); ++i) {
-    const gfx::ShadowValue& shadow = shadows[i];
-    SkBitmap shadow_image = SkBitmapOperations::CreateColorMask(bitmap,
-                                                                shadow.color());
-
-    // The blur is halved to produce a shadow that correctly fits within the
-    // |shadow_margin|.
-    SkScalar sigma = SkDoubleToScalar(shadow.blur() / 2);
-    paint.setImageFilter(SkImageFilters::Blur(sigma, sigma, nullptr));
-
-    canvas.saveLayer(0, &paint);
-    canvas.drawImage(shadow_image.asImage(), SkIntToScalar(shadow.x()),
-                     SkIntToScalar(shadow.y()));
-    canvas.restore();
-  }
-
-  canvas.drawImage(bitmap.asImage(), 0, 0);
-  return image_with_shadow;
 }
 
 // static

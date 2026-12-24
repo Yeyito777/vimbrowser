@@ -38,18 +38,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE) GamepadProviderOzone {
   // This function must be called on UI thread.
   void DispatchGamepadEvent(const GamepadEvent& event);
 
-  // Add observer to gamepad provider. This function must be called on UI
-  // thread.
-  void AddGamepadObserver(GamepadObserver* observer);
-
-  // Remove observer from gamepad provider. This function must be called on UI
-  // thread.
-  void RemoveGamepadObserver(GamepadObserver* observer);
-
-  // Get the list of currently connected gamepad devices. This function must be
-  // called on UI thread.
-  std::vector<GamepadDevice> GetGamepadDevices();
-
  private:
   GamepadProviderOzone();
 

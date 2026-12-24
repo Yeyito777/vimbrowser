@@ -182,11 +182,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
       std::unique_ptr<TableView> table,
       bool has_border = true);
 
-  // Returns a new Builder<ScrollView> that contains the |table| constructed
-  // from the given Builder<TableView>.
-  static Builder<ScrollView> CreateScrollViewBuilderWithTable(
-      Builder<TableView>&& table);
-
   // Initialize the table with the appropriate data.
   void Init(ui::TableModel* model,
             const std::vector<ui::TableColumn>& columns,
@@ -203,17 +198,8 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   void SetColumns(const std::vector<ui::TableColumn>& columns);
 
   void SetTableType(TableType table_type);
-  TableType GetTableType() const;
 
   void SetSingleSelection(bool single_selection);
-  bool GetSingleSelection() const;
-
-  // Sets the TableGrouper. TableView does not own |grouper| (common use case is
-  // to have TableModel implement TableGrouper).
-  void SetGrouper(TableGrouper* grouper);
-
-  // Determines whether to draw the TableGrouper on the left side of the table.
-  void SetGrouperVisibility(bool visible);
 
   // Returns the number of rows in the TableView.
   size_t GetRowCount() const;
@@ -234,10 +220,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   // Changes the visibility of the specified column (by id).
   void SetColumnVisibility(int id, bool is_visible);
   bool IsColumnVisible(int id) const;
-
-  // Returns true if the column with the specified id is known (either visible
-  // or not).
-  bool HasColumn(int id) const;
 
   // Returns whether an active row and column have been set.
   bool GetHasFocusIndicator() const;
@@ -287,21 +269,9 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   // Maps from the index in terms of the view to that of the model.
   size_t ViewToModel(size_t view_index) const;
 
-  void SetRowPadding(views::DistanceMetric distance_metric);
   int GetRowHeight() const { return row_height_; }
 
-  bool GetSelectOnRemove() const;
   void SetSelectOnRemove(bool select_on_remove);
-
-  // WARNING: this function forces a sort on every paint, and is therefore
-  // expensive! It assumes you are calling SchedulePaint() at intervals for
-  // the whole table. If your model is properly notifying the table, this is
-  // not needed. This is only used in th extremely rare case, where between the
-  // time the SchedulePaint() is called and the paint is processed, the
-  // underlying data may change. Also, this only works if the number of rows
-  // remains the same.
-  bool GetSortOnPaint() const;
-  void SetSortOnPaint(bool sort_on_paint);
 
   // TODO(crbug.com/406294165): Experimental, do not use in prod until bug is
   // fixed. If enabled, hovering over a row causes the row's background color to
@@ -310,13 +280,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
 
   // Returns true if it was manually enabled via SetMouseHoveringEnabled().
   bool IsHoverEffectEnabled() const;
-
-  // Updates whether table rows will render with alternating colors. Enabling
-  // only works on macOS, other platforms results in a no-op.
-  void SetAlternatingRowColorsEnabled(
-      base::PassKey<task_manager::TaskManagerView> key,
-      bool enabled);
-  void SetAlternatingRowColorsEnabledForTesting(bool enabled);
 
   // Returns the proper ax sort direction.
   ax::mojom::SortDirection GetFirstSortDescriptorDirection() const;
@@ -336,10 +299,8 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
 
   bool header_row_is_active() const { return header_row_is_active_; }
 
-  void SetHeaderStyle(const TableHeaderStyle& style);
   const TableHeaderStyle& header_style() const { return header_style_; }
 
-  void SetTableStyle(const TableStyle& style);
   const TableStyle& table_style() const { return table_style_; }
 
   ui::ColorId BackgroundColorId() const;
@@ -447,12 +408,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
 
   // Returns the bounds of the active cell.
   gfx::Rect GetActiveCellBounds() const;
-
-  // Adjusts |bounds| based on where the text should be painted. |bounds| comes
-  // from GetCellBounds() and |visible_column_index| is the corresponding column
-  // (in terms of |visible_columns_|).
-  void AdjustCellBoundsForText(size_t visible_column_index,
-                               gfx::Rect* bounds) const;
 
   // Creates |header_| if necessary.
   void CreateHeaderIfNecessary(ScrollView* scroll_view);
@@ -605,12 +560,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   // Creates a virtual accessibility view that is used to expose information
   // about this header to assistive software.
   std::unique_ptr<AXVirtualView> CreateHeaderAccessibilityView();
-
-  // Updates the accessibility data for |ax_row| to match the data in the view
-  // at |view_index| in the table. Returns false if row data not changed.
-  bool UpdateVirtualAccessibilityRowData(AXVirtualView* ax_row,
-                                         int view_index,
-                                         int model_index);
 
   // Installs a focus ring on the TableView.
   void InstallFocusRing();
@@ -766,10 +715,8 @@ VIEW_BUILDER_PROPERTY(const std::vector<ui::TableColumn>&,
 VIEW_BUILDER_PROPERTY(ui::TableModel*, Model)
 VIEW_BUILDER_PROPERTY(TableType, TableType)
 VIEW_BUILDER_PROPERTY(bool, SingleSelection)
-VIEW_BUILDER_PROPERTY(TableGrouper*, Grouper)
 VIEW_BUILDER_PROPERTY(TableViewObserver*, Observer)
 VIEW_BUILDER_PROPERTY(bool, SelectOnRemove)
-VIEW_BUILDER_PROPERTY(bool, SortOnPaint)
 VIEW_BUILDER_METHOD(SetColumnVisibility, int, bool)
 VIEW_BUILDER_METHOD(SetVisibleColumnWidth, int, int)
 END_VIEW_BUILDER

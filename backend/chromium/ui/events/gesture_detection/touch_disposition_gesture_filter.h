@@ -71,8 +71,6 @@ class GESTURE_DETECTION_EXPORT TouchDispositionGestureFilter {
   friend class GestureScrollUpdatesCompensatedTest;
 
   using AckTimestampOverride = base::AutoReset<base::TimeTicks>;
-  static AckTimestampOverride OverrideReferenceTimestampForTesting(
-      base::TimeTicks reference_timestamp);
 
  private:
   // A single GestureSequence corresponds to all gestures created
@@ -116,8 +114,6 @@ class GESTURE_DETECTION_EXPORT TouchDispositionGestureFilter {
   void SendAckedEvents();
   GestureSequence& Head();
   GestureSequence& Tail();
-  float GestureScrollUpdateCompensationFactor(
-      const GestureEventDataPacket& packet) const;
 
   raw_ptr<TouchDispositionGestureFilterClient> client_;
   base::queue<GestureSequence> sequences_;

@@ -53,12 +53,6 @@ class COMPONENT_EXPORT(UI_MENUS) IsNewFeatureAtValue {
   /* implicit */ operator bool() const { return value_; }
   bool operator!() const { return !value_; }
 
-  static IsNewFeatureAtValue create_for_test(bool value) {
-    IsNewFeatureAtValue result;
-    result.value_ = value;
-    return result;
-  }
-
  private:
   explicit IsNewFeatureAtValue(bool value) : value_(value) {}
 
@@ -135,21 +129,9 @@ class COMPONENT_EXPORT(UI_MENUS) SimpleMenuModel : public MenuModel {
   // Methods for adding items to the model.
   void AddItem(int command_id, const std::u16string& label);
   void AddItemWithStringId(int command_id, int string_id);
-  void AddItemWithIcon(int command_id,
-                       const std::u16string& label,
-                       const ui::ImageModel& icon);
-  void AddItemWithStringIdAndIcon(int command_id,
-                                  int string_id,
-                                  const ui::ImageModel& icon);
   void AddCheckItem(int command_id, const std::u16string& label);
   void AddCheckItemWithStringId(int command_id, int string_id);
   void AddRadioItem(int command_id, const std::u16string& label, int group_id);
-  void AddRadioItemWithStringId(int command_id, int string_id, int group_id);
-  void AddHighlightedItemWithIcon(int command_id,
-                                  const std::u16string& label,
-                                  const ui::ImageModel& icon);
-  void AddTitle(const std::u16string& label);
-  void AddTitleWithStringId(int string_id);
 
   // Adds a separator of the specified type to the model.
   // - Adding a separator after another separator is always invalid if they
@@ -158,59 +140,15 @@ class COMPONENT_EXPORT(UI_MENUS) SimpleMenuModel : public MenuModel {
   //   or SPACING. NORMAL separators are silently ignored if the model is empty.
   void AddSeparator(MenuSeparatorType separator_type);
 
-  // These methods take pointers to various sub-models. These models should be
-  // owned by the same owner of this SimpleMenuModel.
-  void AddButtonItem(int command_id, ButtonMenuItemModel* model);
   void AddSubMenu(int command_id,
                   const std::u16string& label,
                   MenuModel* model);
   void AddSubMenuWithStringId(int command_id, int string_id, MenuModel* model);
-  void AddSubMenuWithIcon(int command_id,
-                          const std::u16string& label,
-                          MenuModel* model,
-                          const ImageModel& icon);
-  void AddSubMenuWithStringIdAndIcon(int command_id,
-                                     int string_id,
-                                     MenuModel* model,
-                                     const ui::ImageModel& icon);
-  void AddActionableSubMenu(int command_id,
-                            const std::u16string& label,
-                            MenuModel* model);
-  void AddActionableSubmenuWithStringIdAndIcon(int command_id,
-                                               int string_id,
-                                               MenuModel* model,
-                                               const ui::ImageModel& icon);
 
   // Methods for inserting items into the model.
   void InsertItemAt(size_t index, int command_id, const std::u16string& label);
   void InsertItemWithStringIdAt(size_t index, int command_id, int string_id);
-  void InsertCheckItemAt(size_t index,
-                         int command_id,
-                         const std::u16string& label);
-  void InsertCheckItemWithStringIdAt(size_t index,
-                                     int command_id,
-                                     int string_id);
-  void InsertRadioItemAt(size_t index,
-                         int command_id,
-                         const std::u16string& label,
-                         int group_id);
-  void InsertRadioItemWithStringIdAt(size_t index,
-                                     int command_id,
-                                     int string_id,
-                                     int group_id);
-  void InsertTitleWithStringIdAt(size_t index, int string_id);
   void InsertSeparatorAt(size_t index, MenuSeparatorType separator_type);
-  void InsertSubMenuAt(size_t index,
-                       int command_id,
-                       const std::u16string& label,
-                       MenuModel* model);
-  void InsertSubMenuWithStringIdAt(size_t index,
-                                   int command_id,
-                                   int string_id,
-                                   MenuModel* model);
-
-  // Remove item at specified index from the model.
-  void RemoveItemAt(size_t index);
 
   // Sets the icon for the item at |index|.
   void SetIcon(size_t index, const ui::ImageModel& icon);
@@ -218,17 +156,8 @@ class COMPONENT_EXPORT(UI_MENUS) SimpleMenuModel : public MenuModel {
   // Sets the label for the item at |index|.
   void SetLabel(size_t index, const std::u16string& label);
 
-  // Sets an accelerator for the item at |index|.
-  //
-  // Delegate's accelerator will be preferred over one set this way (in case the
-  // former is set).
-  void SetAcceleratorAt(size_t index, const ui::Accelerator& accelerator);
-
   // Sets the minor text for the item at |index|.
   void SetMinorText(size_t index, const std::u16string& minor_text);
-
-  // Sets whether the minor text at |index| should be rendered as a URL.
-  void SetMinorTextIsUrlAt(size_t index, bool is_url);
 
   // Sets the minor icon for the item at |index|.
   void SetMinorIcon(size_t index, const ui::ImageModel& minor_icon);
@@ -236,41 +165,8 @@ class COMPONENT_EXPORT(UI_MENUS) SimpleMenuModel : public MenuModel {
   // Sets whether the item at |index| is enabled.
   void SetEnabledAt(size_t index, bool enabled);
 
-  // Sets whether the item at |index| is visible.
-  void SetVisibleAt(size_t index, bool visible);
-
-  // Sets whether the item at |index| should have a new badge.
-  void SetIsNewFeatureAt(size_t index,
-                         IsNewFeatureAtValue is_new_feature,
-                         NewBadgeType new_badge_type = NewBadgeType::kNew);
-
-  // Sets whether the item at |index| is may have mnemonics.
-  void SetMayHaveMnemonicsAt(size_t index, bool may_have_mnemonics);
-
-  // Sets the accessible name of item at |index|.
-  void SetAccessibleNameAt(size_t index, std::u16string accessible_name);
-
-  // Sets an application-window unique identifier associated with this menu item
-  // allowing it to be tracked without knowledge of menu-specific command IDs.
-  void SetElementIdentifierAt(size_t index, ElementIdentifier unique_id);
-
-  // Sets the callback that will be run after the menu item has been executed.
-  void SetExecuteCallbackAt(size_t index,
-                            base::RepeatingCallback<void(int)> callback);
-
   // Clears all items. Note that it does not free MenuModel of submenu.
   void Clear();
-
-  // Returns the index of the item that has the given |command_id|. Returns
-  // nullopt if not found.
-  std::optional<size_t> GetIndexOfCommandId(int command_id) const;
-
-  // Sets whether an accelerator will be displayed for item at |index|
-  // disregarding of the platform.
-  // Can be used to violate platform UI expectations. Any usage should be agreed
-  // with the Mac team.
-  void SetForceShowAcceleratorForItemAt(size_t index,
-                                        bool force_show_accelerator_for_item);
 
   // Overridden from MenuModel:
   base::WeakPtr<ui::MenuModel> AsWeakPtr() override;

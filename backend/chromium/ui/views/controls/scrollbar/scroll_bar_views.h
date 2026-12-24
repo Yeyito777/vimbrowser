@@ -30,8 +30,6 @@ class VIEWS_EXPORT ScrollBarViews : public ScrollBar {
 
   ~ScrollBarViews() override;
 
-  static int GetVerticalScrollBarWidth(const ui::NativeTheme* theme);
-
  protected:
   // View overrides:
   void OnPaint(gfx::Canvas* canvas) override;

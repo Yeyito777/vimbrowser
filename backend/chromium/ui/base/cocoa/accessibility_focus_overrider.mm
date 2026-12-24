@@ -46,11 +46,4 @@ void AccessibilityFocusOverrider::UpdateOverriddenKeyElement() {
   }
 }
 
-// static
-id AccessibilityFocusOverrider::GetFocusedUIElement() {
-  if (g_overridden_focused_element)
-    return g_overridden_focused_element->GetAccessibilityFocusedUIElement();
-  return nil;
-}
-
 }  // namespace ui

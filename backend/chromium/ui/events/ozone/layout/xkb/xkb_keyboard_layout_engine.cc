@@ -656,49 +656,10 @@ XkbKeyboardLayoutEngine::~XkbKeyboardLayoutEngine() {
   }
 }
 
-std::string_view XkbKeyboardLayoutEngine::GetLayoutName() const {
-  return current_layout_name_;
-}
-
-bool XkbKeyboardLayoutEngine::CanSetCurrentLayout() const {
-  return false;
-}
-
 void XkbKeyboardLayoutEngine::SetCurrentLayoutByName(
     const std::string& layout_name,
     base::OnceCallback<void(bool success)> callback) {
   NOTIMPLEMENTED();
-}
-
-void XkbKeyboardLayoutEngine::OnKeymapLoaded(
-    base::OnceCallback<void(bool success)> callback,
-    const std::string& layout_name,
-    std::unique_ptr<char, base::FreeDeleter> keymap_str) {
-  if (keymap_str) {
-    xkb_keymap* keymap = xkb_keymap_new_from_string(
-        xkb_context_.get(), keymap_str.get(), XKB_KEYMAP_FORMAT_TEXT_V1,
-        XKB_KEYMAP_COMPILE_NO_FLAGS);
-    XkbKeymapEntry entry = {layout_name, keymap};
-    xkb_keymaps_.push_back(entry);
-    if (layout_name == current_layout_name_) {
-      SetKeymap(keymap);
-      std::move(callback).Run(/*success=*/true);
-    } else {
-      std::move(callback).Run(/*success=*/false);
-    }
-  } else {
-    LOG(FATAL) << "Keymap file failed to load: " << layout_name;
-  }
-}
-
-bool XkbKeyboardLayoutEngine::UsesISOLevel5Shift() const {
-  // NOTIMPLEMENTED();
-  return false;
-}
-
-bool XkbKeyboardLayoutEngine::UsesAltGr() const {
-  // NOTIMPLEMENTED();
-  return false;
 }
 
 bool XkbKeyboardLayoutEngine::Lookup(DomCode dom_code,
@@ -793,23 +754,6 @@ void XkbKeyboardLayoutEngine::SetInitCallbackForTest(
   keymap_init_closure_for_test_ = std::move(closure);
 }
 
-bool XkbKeyboardLayoutEngine::SetCurrentLayoutFromBuffer(
-    const char* keymap_string,
-    size_t size) {
-  xkb_keymap* keymap = xkb_keymap_new_from_buffer(
-      xkb_context_.get(), keymap_string, size, XKB_KEYMAP_FORMAT_TEXT_V1,
-      XKB_KEYMAP_COMPILE_NO_FLAGS);
-  if (!keymap)
-    return false;
-
-  SetKeymap(keymap);
-
-  // Store the keymap that will be unrefed either on dtor or if a new keymap is
-  // created.
-  key_map_from_buffer_.reset(keymap);
-  return true;
-}
-
 void XkbKeyboardLayoutEngine::SetKeymap(xkb_keymap* keymap) {
   xkb_state_.reset(xkb_state_new(keymap));
   xkb_modifier_converter_ = XkbModifierConverter::CreateFromKeymap(keymap);
@@ -867,72 +811,6 @@ void XkbKeyboardLayoutEngine::SetKeymap(xkb_keymap* keymap) {
 xkb_mod_mask_t XkbKeyboardLayoutEngine::EventFlagsToXkbFlags(
     int ui_flags) const {
   return xkb_modifier_converter_.MaskFromUiFlags(ui_flags);
-}
-
-int XkbKeyboardLayoutEngine::UpdateModifiers(uint32_t depressed,
-                                             uint32_t latched,
-                                             uint32_t locked,
-                                             uint32_t group) {
-  auto* state = xkb_state_.get();
-  xkb_state_update_mask(state, depressed, latched, locked, 0, 0, group);
-  auto component = static_cast<xkb_state_component>(XKB_STATE_MODS_DEPRESSED |
-                                                    XKB_STATE_MODS_LATCHED |
-                                                    XKB_STATE_MODS_LOCKED);
-  xkb_mod_index_t num_mods =
-      xkb_keymap_num_mods(xkb_state_get_keymap(xkb_state_.get()));
-  xkb_mod_mask_t mask = 0;
-  for (xkb_mod_index_t i = 0; i < num_mods; ++i) {
-    if (xkb_state_mod_index_is_active(state, i, component))
-      mask |= (1 << i);
-  }
-  layout_index_ = group;
-  return xkb_modifier_converter_.UiFlagsFromMask(mask);
-}
-
-DomCode XkbKeyboardLayoutEngine::GetDomCodeByKeysym(
-    uint32_t keysym,
-    const std::optional<std::vector<std::string_view>>& modifiers) const {
-  // Look up all candidates.
-  auto range = std::equal_range(
-      xkb_keysym_map_.begin(), xkb_keysym_map_.end(), XkbKeysymMapEntry{keysym},
-      [](const XkbKeysymMapEntry& entry1, const XkbKeysymMapEntry& entry2) {
-        return entry1.xkb_keysym < entry2.xkb_keysym;
-      });
-  if (range.first != range.second) {
-    // If modifier is not given, use the first entry, which is smallest keycode.
-    // This is just for backward compatibility.
-    if (!modifiers.has_value())
-      return KeycodeConverter::NativeKeycodeToDomCode(range.first->xkb_keycode);
-    xkb_mod_mask_t xkb_modifiers =
-        xkb_modifier_converter_.MaskFromNames(*modifiers);
-    // Note: value is already in the lexicographical order, so smaller keycode
-    // comes first.
-    for (std::unique_ptr<xkb_state, XkbStateDeleter> xkb_state(
-             xkb_state_new(xkb_state_get_keymap(xkb_state_.get())));
-         range.first != range.second; ++range.first) {
-      xkb_keycode_t xkb_keycode = range.first->xkb_keycode;
-      xkb_layout_index_t xkb_layout = range.first->xkb_layout;
-      // The argument does not have any info about the layout, so we assume the
-      // current layout here.
-      if (xkb_layout != layout_index_)
-        continue;
-      xkb_state_update_mask(xkb_state.get(), xkb_modifiers, 0, 0, 0, 0,
-                            xkb_layout);
-      const xkb_keysym_t* out_keysyms;
-      int num_syms =
-          xkb_state_key_get_syms(xkb_state.get(), xkb_keycode, &out_keysyms);
-      for (int i = 0; i < num_syms; ++i) {
-        if (UNSAFE_TODO(out_keysyms[i]) == keysym) {
-          return KeycodeConverter::NativeKeycodeToDomCode(xkb_keycode);
-        }
-      }
-    }
-  }
-
-  VLOG(1) << "No Keycode found for the keysym: " << keysym << ", modifiers: "
-          << (modifiers.has_value() ? base::JoinString(modifiers.value(), ",")
-                                    : "(no modifiers)");
-  return DomCode::NONE;
 }
 
 bool XkbKeyboardLayoutEngine::XkbLookup(xkb_keycode_t xkb_keycode,
@@ -1042,26 +920,6 @@ char16_t XkbKeyboardLayoutEngine::XkbSubCharacter(xkb_keycode_t xkb_keycode,
   if (!XkbLookup(xkb_keycode, flags, &keysym, &character))
     character = kNone;
   return character;
-}
-
-void XkbKeyboardLayoutEngine::ParseLayoutName(const std::string& layout_name,
-                                              std::string* layout_id,
-                                              std::string* layout_variant) {
-  size_t dash_index = layout_name.find('-');
-  size_t parentheses_index = layout_name.find('(');
-  *layout_id = layout_name;
-  *layout_variant = "";
-  if (parentheses_index != std::string::npos) {
-    *layout_id = layout_name.substr(0, parentheses_index);
-    size_t close_index = layout_name.find(')', parentheses_index);
-    if (close_index == std::string::npos)
-      close_index = layout_name.size();
-    *layout_variant = layout_name.substr(parentheses_index + 1,
-                                         close_index - parentheses_index - 1);
-  } else if (dash_index != std::string::npos) {
-    *layout_id = layout_name.substr(0, dash_index);
-    *layout_variant = layout_name.substr(dash_index + 1);
-  }
 }
 
 }  // namespace ui

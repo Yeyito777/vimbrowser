@@ -295,23 +295,6 @@ void TouchFactory::ResetForTest() {
   SetTouchscreensEnabled(true);
 }
 
-void TouchFactory::SetTouchDeviceForTest(const std::vector<int>& devices) {
-  touch_device_lookup_.clear();
-  touch_device_list_.clear();
-  for (int device_id : devices) {
-    auto device = static_cast<x11::Input::DeviceId>(device_id);
-    touch_device_lookup_.insert(device);
-    touch_device_list_[device] = {true, EventPointerType::kTouch};
-  }
-  SetTouchscreensEnabled(true);
-}
-
-void TouchFactory::SetPointerDeviceForTest(const std::vector<int>& devices) {
-  pointer_device_lookup_.clear();
-  for (int device : devices)
-    pointer_device_lookup_.insert(static_cast<x11::Input::DeviceId>(device));
-}
-
 void TouchFactory::SetTouchscreensEnabled(bool enabled) {
   touch_screens_enabled_ = enabled;
   DeviceDataManager::GetInstance()->SetTouchscreensEnabled(enabled);

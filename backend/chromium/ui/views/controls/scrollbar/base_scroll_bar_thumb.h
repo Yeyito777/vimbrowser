@@ -50,11 +50,6 @@ class VIEWS_EXPORT BaseScrollBarThumb : public View {
   // Gets the position of the thumb on the x or y axis.
   int GetPosition() const;
 
-  // Sets whether a drag that starts on the scroll thumb and then moves far
-  // outside the thumb should "snap back" to the original scroll position.
-  void SetSnapBackOnDragOutside(bool value);
-  bool GetSnapBackOnDragOutside() const;
-
   // View:
   gfx::Size CalculatePreferredSize(
       const SizeBounds& available_size) const override = 0;

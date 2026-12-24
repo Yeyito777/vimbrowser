@@ -219,14 +219,6 @@ void MessageBoxView::SetCheckBoxLabel(const std::u16string& label) {
   ResetLayoutManager();
 }
 
-void MessageBoxView::SetCheckBoxSelected(bool selected) {
-  // Only update the checkbox's state after the checkbox is shown.
-  if (!checkbox_->GetVisible()) {
-    return;
-  }
-  checkbox_->SetChecked(selected);
-}
-
 void MessageBoxView::SetLink(const std::u16string& text,
                              Link::ClickedCallback callback) {
   DCHECK(!text.empty());
@@ -248,15 +240,6 @@ void MessageBoxView::SetInterRowVerticalSpacing(int spacing) {
   }
 
   inter_row_vertical_spacing_ = spacing;
-  ResetLayoutManager();
-}
-
-void MessageBoxView::SetMessageWidth(int width) {
-  if (message_width_ == width) {
-    return;
-  }
-
-  message_width_ = width;
   ResetLayoutManager();
 }
 

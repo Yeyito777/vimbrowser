@@ -62,8 +62,4 @@ void EventHandler::OnGestureEvent(GestureEvent* event) {
 void EventHandler::OnCancelMode(CancelModeEvent* event) {
 }
 
-std::string_view EventHandler::GetLogContext() const {
-  return "(Unknown EventHandler)"; // Please override
-}
-
 }  // namespace ui

@@ -16,15 +16,6 @@ COMPONENT_EXPORT(GFX)
 Transform OverlayTransformToTransform(OverlayTransform overlay_transform,
                                       const SizeF& viewport_bounds);
 
-COMPONENT_EXPORT(GFX)
-OverlayTransform InvertOverlayTransform(OverlayTransform transform);
-
-// Returns result of applying `t1`, followed by `t2`. May return invalid if
-// there inputs contain invalid.
-COMPONENT_EXPORT(GFX)
-OverlayTransform OverlayTransformsConcat(OverlayTransform t1,
-                                         OverlayTransform t2);
-
 }  // namespace gfx
 
 #endif  // UI_GFX_OVERLAY_TRANSFORM_UTILS_H_

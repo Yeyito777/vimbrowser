@@ -11,6 +11,4 @@ AXPlatformTreeManager::AXPlatformTreeManager(std::unique_ptr<AXTree> tree)
 
 AXPlatformTreeManager::~AXPlatformTreeManager() = default;
 
-void AXPlatformTreeManager::FireSentinelEventForTesting() {}
-
 }  // namespace ui

@@ -45,13 +45,7 @@ class COMPOSITOR_EXPORT CompositorLockManager {
       base::TimeDelta timeout,
       base::OnceClosure release_callback);
 
-  void set_allow_locks_to_extend_timeout(bool allowed) {
-    allow_locks_to_extend_timeout_ = allowed;
-  }
-
   bool IsLocked() const { return !active_locks_.empty(); }
-
-  void TimeoutLocksForTesting() { TimeoutLocks(); }
 
  private:
   friend class CompositorLock;

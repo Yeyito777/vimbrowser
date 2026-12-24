@@ -65,7 +65,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNode {
   // Disallow any updates to the AXMode when needing to force a certain AXMode,
   // like during testing.
   static void SetAXModeChangeAllowed(bool allow);
-  static bool IsAXModeChangeAllowed();
 
   // Return the focused object in any UI popup overlaying content, or null.
   static gfx::NativeViewAccessible GetPopupFocusOverride();

@@ -110,25 +110,12 @@ double Animation::TimerControl::GetNormalizedCurrentCycleProgress() const {
   return current_cycle_progress_ / total_duration_;
 }
 
-double Animation::TimerControl::GetNormalizedStartOffset() const {
-  return current_cycle_.start_offset / total_duration_;
-}
-
 double Animation::TimerControl::GetNormalizedEndOffset() const {
   return current_cycle_.end_offset / total_duration_;
 }
 
 bool Animation::TimerControl::IsPlayingInReverse() const {
   return should_reverse_ && completed_cycles_ % 2;
-}
-
-// static
-Animation::CycleBoundaries Animation::CycleBoundaries::FullCycle(
-    const Animation& animation) {
-  return {
-      /*start_offset=*/base::TimeDelta(),
-      /*duration=*/animation.GetAnimationDuration(),
-  };
 }
 
 // static
@@ -140,15 +127,6 @@ Animation::PlaybackConfig Animation::PlaybackConfig::CreateDefault(
       /*initial_completed_cycles=*/0,
       /*style=*/Animation::Style::kLoop,
       /*ignore_reduced_motion=*/false);
-}
-
-// static
-Animation::PlaybackConfig Animation::PlaybackConfig::CreateWithStyle(
-    Style style,
-    const Animation& animation) {
-  PlaybackConfig config = CreateDefault(animation);
-  config.style = style;
-  return config;
 }
 
 Animation::PlaybackConfig::PlaybackConfig() = default;
@@ -260,11 +238,6 @@ void Animation::Pause() {
   state_ = PlayState::kPaused;
 }
 
-void Animation::ResumePlaying() {
-  DCHECK(state_ == PlayState::kPaused);
-  state_ = PlayState::kScheduleResume;
-}
-
 void Animation::Stop() {
   state_ = PlayState::kStopped;
   timer_control_.reset(nullptr);
@@ -290,40 +263,6 @@ std::optional<float> Animation::GetCurrentProgress() const {
       } else {
         return std::nullopt;
       }
-  }
-}
-
-std::optional<int> Animation::GetNumCompletedCycles() const {
-  if (state_ == PlayState::kStopped)
-    return std::nullopt;
-
-  // This can happen if Start() has been called but a single frame has not been
-  // painted yet.
-  if (!timer_control_)
-    return playback_config_.initial_completed_cycles;
-
-  if (state_ == PlayState::kEnded) {
-    DCHECK_EQ(playback_config_.style, Style::kLinear);
-    return 1;
-  }
-
-  return timer_control_->completed_cycles();
-}
-
-std::optional<Animation::PlaybackConfig> Animation::GetPlaybackConfig() const {
-  if (state_ == PlayState::kStopped) {
-    return std::nullopt;
-  } else {
-    return playback_config_;
-  }
-}
-
-std::optional<Animation::CycleBoundaries> Animation::GetCurrentCycleBoundaries()
-    const {
-  if (state_ == PlayState::kStopped || !timer_control_) {
-    return std::nullopt;
-  } else {
-    return timer_control_->current_cycle();
   }
 }
 

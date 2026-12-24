@@ -89,37 +89,12 @@ class AURA_EXPORT Env : public ui::EventTarget {
   }
   ui::ContextFactory* context_factory() { return context_factory_; }
 
-  // Sets |initial_throttle_input_on_resize| the next time Env is created. This
-  // is only useful in tests that need to disable input resize.
-  static void set_initial_throttle_input_on_resize_for_testing(
-      bool throttle_input) {
-    initial_throttle_input_on_resize_ = throttle_input;
-  }
-  void set_throttle_input_on_resize_for_testing(bool throttle_input) {
-    throttle_input_on_resize_ = throttle_input;
-  }
-  bool throttle_input_on_resize() const { return throttle_input_on_resize_; }
-
   ui::GestureRecognizer* gesture_recognizer() {
     return gesture_recognizer_.get();
   }
-  void SetGestureRecognizer(
-      std::unique_ptr<ui::GestureRecognizer> gesture_recognizer);
-
-  // Returns the location of last mouse or touch event. Note that touch makes
-  // sense only during pressed state, and this will fallback to to the
-  // 'fallback' value, or mouse pointer location in the case of a missing touch
-  // state.
-  gfx::Point GetLastPointerPoint(ui::mojom::DragEventSource event_source,
-                                 aura::Window* window,
-                                 std::optional<gfx::Point> fallback);
 
   // Get WindowOcclusionTracker instance. Create one if not yet created.
   WindowOcclusionTracker* GetWindowOcclusionTracker();
-
-  // Pause/unpause window occlusion tracking.
-  void PauseWindowOcclusionTracking();
-  void UnpauseWindowOcclusionTracking();
 
   // Add, remove, or notify EventObservers. EventObservers are essentially
   // pre-target EventHandlers that can not modify the events nor alter dispatch.

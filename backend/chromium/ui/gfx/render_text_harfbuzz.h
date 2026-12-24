@@ -206,9 +206,6 @@ class TextRunList {
   // Get the run index applicable to |position| (at or preceeding |position|).
   size_t GetRunIndexAt(size_t position) const;
 
-  // Returns true if any of the runs in the list have a missing glyph.
-  bool HasMissingGlyphs() const { return MissingGlyphCount() > 0; }
-
   // Returns the count of all missing glyphs across all runs.
   size_t MissingGlyphCount() const {
     size_t count = 0;

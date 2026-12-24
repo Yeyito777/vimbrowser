@@ -171,10 +171,6 @@ const std::vector<InputDevice>& DeviceDataManager::GetUncategorizedDevices()
   return uncategorized_devices_;
 }
 
-bool DeviceDataManager::AreDeviceListsComplete() const {
-  return device_lists_complete_;
-}
-
 int64_t DeviceDataManager::GetTargetDisplayForTouchDevice(
     int touch_device_id) const {
   auto iter = touch_map_.find(touch_device_id);
@@ -310,26 +306,12 @@ bool DeviceDataManager::HasObserver(InputDeviceEventObserver* observer) {
   return observers_.HasObserver(observer);
 }
 
-void DeviceDataManager::ResetDeviceListsForTest() {
-  touchscreen_devices_.clear();
-  keyboard_devices_.clear();
-  mouse_devices_.clear();
-  pointing_stick_devices_.clear();
-  touchpad_devices_.clear();
-  uncategorized_devices_.clear();
-  device_lists_complete_ = false;
-}
-
 void DeviceDataManager::SetTouchscreensEnabled(bool enabled) {
   touch_screens_enabled_ = enabled;
 }
 
 bool DeviceDataManager::AreTouchscreensEnabled() const {
   return touch_screens_enabled_;
-}
-
-bool DeviceDataManager::AreTouchscreenTargetDisplaysValid() const {
-  return are_touchscreen_target_displays_valid_;
 }
 
 }  // namespace ui

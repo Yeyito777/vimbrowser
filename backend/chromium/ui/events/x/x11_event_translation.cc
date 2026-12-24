@@ -303,37 +303,4 @@ std::unique_ptr<Event> BuildEventFromXEvent(const x11::Event& xev) {
   return event;
 }
 
-// Convenience function that translates XEvent into ui::KeyEvent
-std::unique_ptr<KeyEvent> BuildKeyEventFromXEvent(const x11::Event& xev) {
-  auto event = BuildEventFromXEvent(xev);
-  if (!event || !event->IsKeyEvent())
-    return nullptr;
-  return std::unique_ptr<KeyEvent>{event.release()->AsKeyEvent()};
-}
-
-// Convenience function that translates XEvent into ui::MouseEvent
-std::unique_ptr<MouseEvent> BuildMouseEventFromXEvent(const x11::Event& xev) {
-  auto event = BuildEventFromXEvent(xev);
-  if (!event || !event->IsMouseEvent())
-    return nullptr;
-  return std::unique_ptr<MouseEvent>{event.release()->AsMouseEvent()};
-}
-
-// Convenience function that translates XEvent into ui::TouchEvent
-std::unique_ptr<TouchEvent> BuildTouchEventFromXEvent(const x11::Event& xev) {
-  auto event = BuildEventFromXEvent(xev);
-  if (!event || !event->IsTouchEvent())
-    return nullptr;
-  return std::unique_ptr<TouchEvent>{event.release()->AsTouchEvent()};
-}
-
-// Convenience function that translates XEvent into ui::MouseWheelEvent
-std::unique_ptr<MouseWheelEvent> BuildMouseWheelEventFromXEvent(
-    const x11::Event& xev) {
-  auto event = BuildEventFromXEvent(xev);
-  if (!event || !event->IsMouseWheelEvent())
-    return nullptr;
-  return std::unique_ptr<MouseWheelEvent>{event.release()->AsMouseWheelEvent()};
-}
-
 }  // namespace ui

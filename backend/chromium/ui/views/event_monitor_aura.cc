@@ -51,24 +51,6 @@ class WindowMonitorAura : public EventMonitorAura, public aura::WindowObserver {
 
 }  // namespace
 
-// static
-std::unique_ptr<EventMonitor> EventMonitor::CreateApplicationMonitor(
-    ui::EventObserver* event_observer,
-    gfx::NativeWindow context,
-    const std::set<ui::EventType>& types) {
-  return std::make_unique<EventMonitorAura>(event_observer,
-                                            aura::Env::GetInstance(), types);
-}
-
-// static
-std::unique_ptr<EventMonitor> EventMonitor::CreateWindowMonitor(
-    ui::EventObserver* event_observer,
-    gfx::NativeWindow target_window,
-    const std::set<ui::EventType>& types) {
-  return std::make_unique<WindowMonitorAura>(event_observer, target_window,
-                                             types);
-}
-
 EventMonitorAura::EventMonitorAura(ui::EventObserver* event_observer,
                                    ui::EventTarget* event_target,
                                    const std::set<ui::EventType>& types)
@@ -80,10 +62,6 @@ EventMonitorAura::EventMonitorAura(ui::EventObserver* event_observer,
 
 EventMonitorAura::~EventMonitorAura() {
   TearDown();
-}
-
-gfx::Point EventMonitorAura::GetLastMouseLocation() {
-  return aura::Env::GetInstance()->last_mouse_location();
 }
 
 void EventMonitorAura::TearDown() {

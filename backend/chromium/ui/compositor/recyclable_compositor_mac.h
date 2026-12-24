@@ -53,9 +53,6 @@ class COMPOSITOR_EXPORT RecyclableCompositorMac
                      int64_t display_id);
 
  private:
-  // Invalidate the compositor's surface information.
-  void InvalidateSurface();
-
   // ui::CompositorObserver implementation:
   void OnCompositingDidCommit(ui::Compositor* compositor) override;
 

@@ -42,15 +42,6 @@ class COMPONENT_EXPORT(UI_BASE) TimeFormat {
   static std::u16string Simple(Format format,
                                Length length,
                                const base::TimeDelta& delta);
-  // Return a localized string of approximate time duration, formatted as a
-  // single number, e.g. in English "2 hours ago".  Currently, all combinations
-  // of format and length are implemented.
-  // If |use_month_and_year| is false. biggest unit is the day. If it is true,
-  // "month" and "year" are also used.
-  static std::u16string SimpleWithMonthAndYear(Format format,
-                                               Length length,
-                                               const base::TimeDelta& delta,
-                                               bool use_month_and_year);
 
   // Equivalent to
   // DetailedWithMonthAndYear(format, length, cutoff, delta, false);
@@ -99,24 +90,6 @@ class COMPONENT_EXPORT(UI_BASE) TimeFormat {
                                                  int cutoff,
                                                  const base::TimeDelta& delta,
                                                  bool use_month_and_year);
-
-  // For displaying a relative time in the past.  This method returns either
-  // "Today", "Yesterday", or an empty string if it's older than that.  Returns
-  // the empty string for days in the future.
-  //
-  // TODO(brettw): This should be able to handle days in the future like
-  //    "Tomorrow".
-  // TODO(tc): This should be able to do things like "Last week".  This
-  //    requires handling singluar/plural for all languages.
-  //
-  // The second parameter is optional, it is midnight of "Now" for relative day
-  // computations: Time::Now().LocalMidnight()
-  // If std::nullopt, the current day's midnight will be retrieved, which can be
-  // slow. If many items are being processed, it is best to get the current
-  // time once at the beginning and pass it for each computation.
-  static std::u16string RelativeDate(
-      base::Time time,
-      std::optional<base::Time> optional_midnight_today);
 };
 
 }  // namespace ui

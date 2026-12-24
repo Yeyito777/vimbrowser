@@ -101,17 +101,4 @@ GestureProviderAura::GetAndResetPendingGestures() {
   return result;
 }
 
-void GestureProviderAura::OnTouchEnter(const ui::TouchEvent& event) {
-  auto touch_event = std::make_unique<TouchEvent>(
-      EventType::kTouchPressed, gfx::Point(), ui::EventTimeForNow(),
-      event.pointer_details(), EF_IS_SYNTHESIZED);
-  gfx::PointF point(event.x(), event.y());
-  touch_event->set_location_f(point);
-  touch_event->set_root_location_f(point);
-
-  OnTouchEvent(touch_event.get());
-  OnTouchEventAck(touch_event->unique_event_id(), true /* event_consumed */,
-                  false /* is_source_touch_event_set_blocking */);
-}
-
 }  // namespace ui

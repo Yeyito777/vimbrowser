@@ -118,25 +118,18 @@ class WEBVIEW_EXPORT WebDialogView : public ClientView,
   Widget* GetWidget() override;
   const Widget* GetWidget() const override;
 
-  // ui::WebDialogDelegate:
-  ui::mojom::ModalType GetDialogModalType() const override;
   std::u16string GetDialogTitle() const override;
   GURL GetDialogContentURL() const override;
   void GetWebUIMessageHandlers(
       std::vector<content::WebUIMessageHandler*>* handlers) override;
   void GetDialogSize(gfx::Size* size) const override;
-  void GetMinimumDialogSize(gfx::Size* size) const override;
   std::string GetDialogArgs() const override;
   void OnDialogShown(content::WebUI* webui) override;
   void OnDialogClosed(const std::string& json_retval) override;
   void OnDialogCloseFromWebUI(const std::string& json_retval) override;
-  void OnCloseContents(content::WebContents* source,
-                       bool* out_close_dialog) override;
   bool ShouldShowDialogTitle() const override;
-  bool ShouldCenterDialogTitleText() const override;
   bool HandleContextMenu(content::RenderFrameHost& render_frame_host,
                          const content::ContextMenuParams& params) override;
-  FrameKind GetWebDialogFrameKind() const override;
 
   // content::WebContentsDelegate:
   void SetContentsBounds(content::WebContents* source,
@@ -177,19 +170,12 @@ class WEBVIEW_EXPORT WebDialogView : public ClientView,
                                   const url::Origin& security_origin,
                                   blink::mojom::MediaStreamType type) override;
 
-  void SetWebViewCornersRadii(const gfx::RoundedCornersF& radii);
-
  private:
   friend class WebDialogViewUnitTest;
   FRIEND_TEST_ALL_PREFIXES(WebDialogBrowserTest, WebContentRendered);
 
-  // Initializes the contents of the dialog.
-  void InitDialog();
-
   // Accessor used by metadata only.
   ObservableWebView* GetWebView() const { return web_view_; }
-
-  void NotifyDialogWillClose();
 
   void UpdateAccessibleNameForRootView();
 

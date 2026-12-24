@@ -20,10 +20,6 @@
 #include "ui/views/metadata/view_factory.h"
 #include "ui/views/style/typography.h"
 
-namespace actions {
-class ActionItem;
-}
-
 namespace views {
 
 enum class PropertyEffects;
@@ -52,25 +48,12 @@ class VIEWS_EXPORT MdTextButton : public LabelButton {
   // Sets the background color id to use. Cannot be called if
   // `bg_color_override_` has already been set.
   void SetBgColorIdOverride(const std::optional<ui::ColorId> color_id);
-  std::optional<ui::ColorId> GetBgColorIdOverride() const;
 
   // Sets the background color to use. Cannot be called if
   // `bg_color_id_override_` has already been set.
   // TODO(crbug.com/40259212): Get rid of SkColor versions of these functions in
   // favor of the ColorId versions.
   void SetBgColorOverrideDeprecated(const std::optional<SkColor>& color);
-  std::optional<SkColor> GetBgColorOverrideDeprecated() const;
-
-  // Sets the border stroke color id to use.
-  void SetStrokeColorIdOverride(const std::optional<ui::ColorId> color_id);
-  std::optional<ui::ColorId> GetStrokeColorIdOverride() const;
-
-  // Sets the border color to use. Cannot be called if
-  // `stroke_color_id_override_` has already been set.
-  // TODO(crbug.com/40259212): Get rid of SkColor versions of these functions in
-  // favor of the ColorId versions.
-  void SetStrokeColorOverrideDeprecated(const std::optional<SkColor>& color);
-  std::optional<SkColor> GetStrokeColorOverrideDeprecated() const;
 
   // Override the default corner radius (or radii) (received from the
   // `LayoutProvider` for `ShapeContextTokens::kButtonRadius`) of the round rect
@@ -78,10 +61,6 @@ class VIEWS_EXPORT MdTextButton : public LabelButton {
   void SetCornerRadii(const gfx::RoundedCornersF& radii);
   void SetCornerRadius(float radius);
   gfx::RoundedCornersF GetCornerRadii() const;
-
-  // See |custom_padding_|.
-  void SetCustomPadding(const std::optional<gfx::Insets>& padding);
-  std::optional<gfx::Insets> GetCustomPadding() const;
 
   // LabelButton:
   void OnThemeChanged() override;
@@ -91,7 +70,6 @@ class VIEWS_EXPORT MdTextButton : public LabelButton {
   void StateChanged(ButtonState old_state) override;
   void SetImageModel(ButtonState for_state,
                      const std::optional<ui::ImageModel>& image_model) override;
-  std::unique_ptr<ActionViewInterface> GetActionViewInterface() override;
 
  protected:
   // View:
@@ -138,24 +116,10 @@ class VIEWS_EXPORT MdTextButton : public LabelButton {
   bool use_text_color_for_icon_ = true;
 };
 
-class VIEWS_EXPORT MdTextButtonActionViewInterface
-    : public LabelButtonActionViewInterface {
- public:
-  explicit MdTextButtonActionViewInterface(MdTextButton* action_view);
-  ~MdTextButtonActionViewInterface() override = default;
-
-  // LabelButtonActionViewInterface:
-  void ActionItemChangedImpl(actions::ActionItem* action_item) override;
-
- private:
-  raw_ptr<MdTextButton> action_view_;
-};
-
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, MdTextButton, LabelButton)
 VIEW_BUILDER_PROPERTY(gfx::RoundedCornersF, CornerRadii)
 VIEW_BUILDER_PROPERTY(std::optional<SkColor>, BgColorOverrideDeprecated)
 VIEW_BUILDER_PROPERTY(std::optional<ui::ColorId>, BgColorIdOverride)
-VIEW_BUILDER_PROPERTY(std::optional<gfx::Insets>, CustomPadding)
 VIEW_BUILDER_PROPERTY(ui::ButtonStyle, Style)
 END_VIEW_BUILDER
 

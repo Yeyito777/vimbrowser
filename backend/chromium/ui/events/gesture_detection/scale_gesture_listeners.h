@@ -24,21 +24,6 @@ class GESTURE_DETECTION_EXPORT ScaleGestureListener {
                           const MotionEvent& e) = 0;
 };
 
-// A convenience class to extend when you only want to listen for a subset of
-// scaling-related events. This implements all methods in
-// |ScaleGestureListener| but does nothing.
-// |OnScale()| returns false so that a subclass can retrieve the accumulated
-// scale factor in an overridden |OnScaleEnd()|.
-// |OnScaleBegin() returns true.
-class GESTURE_DETECTION_EXPORT SimpleScaleGestureListener
-    : public ScaleGestureListener {
- public:
-  // ScaleGestureListener implementation.
-  bool OnScale(const ScaleGestureDetector&, const MotionEvent&) override;
-  bool OnScaleBegin(const ScaleGestureDetector&, const MotionEvent&) override;
-  void OnScaleEnd(const ScaleGestureDetector&, const MotionEvent&) override;
-};
-
 }  // namespace ui
 
 #endif  // UI_EVENTS_GESTURE_DETECTION_SCALE_GESTURE_LISTENERS_H_

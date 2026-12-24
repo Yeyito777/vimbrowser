@@ -24,9 +24,6 @@ KEYCODES_X_EXPORT KeyboardCode KeyboardCodeFromXKeysym(unsigned int keysym);
 
 KEYCODES_X_EXPORT DomCode CodeFromXEvent(const x11::Event& xev);
 
-// Returns a character on a standard US PC keyboard from an XEvent.
-KEYCODES_X_EXPORT uint16_t GetCharacterFromXEvent(const x11::Event& xev);
-
 // Returns DomKey and character from an XEvent.
 KEYCODES_X_EXPORT DomKey GetDomKeyFromXEvent(const x11::Event& xev);
 

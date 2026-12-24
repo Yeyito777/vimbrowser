@@ -201,10 +201,6 @@ PageTransition PageTransitionGetQualifier(PageTransition type);
 COMPONENT_EXPORT(UI_BASE)
 bool PageTransitionIsWebTriggerable(PageTransition type);
 
-// Return a string version of the core type values.
-COMPONENT_EXPORT(UI_BASE)
-const char* PageTransitionGetCoreTransitionString(PageTransition type);
-
 // Ban operator== and operator!= as it's way too easy to forget to strip the
 // qualifiers. Use PageTransitionCoreTypeIs() instead or, in rare cases,
 // PageTransitionTypeIncludingQualifiersIs().

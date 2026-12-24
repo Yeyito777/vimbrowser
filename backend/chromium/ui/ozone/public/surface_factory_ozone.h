@@ -89,10 +89,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
   virtual std::unique_ptr<PlatformWindowSurface> CreatePlatformWindowSurface(
       gfx::AcceleratedWidget window);
 
-  // Creates an overlay surface for a platform window.
-  virtual std::unique_ptr<OverlaySurface> CreateOverlaySurface(
-      gfx::AcceleratedWidget window);
-
   // Create SurfaceOzoneCanvas for the specified gfx::AcceleratedWidget.
   //
   // Note: The platform must support creation of SurfaceOzoneCanvas from the
@@ -134,18 +130,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
       viz::SharedImageFormat format,
       gfx::NativePixmapHandle handle);
 
-  // A temporary solution that allows protected NativePixmap management to be
-  // handled outside the Ozone platform (crbug.com/771863).
-  // The current implementation uses dummy NativePixmaps as transparent handles
-  // to separate NativePixmaps with actual contents. This method takes
-  // a NativePixmapHandle to such a dummy pixmap, and creates a NativePixmap
-  // instance for it.
-  virtual scoped_refptr<gfx::NativePixmap>
-  CreateNativePixmapForProtectedBufferHandle(gfx::AcceleratedWidget widget,
-                                             gfx::Size size,
-                                             viz::SharedImageFormat format,
-                                             gfx::NativePixmapHandle handle);
-
   // This callback can be used by implementations of this interface to query
   // for a NativePixmap for the given NativePixmapHandle, instead of importing
   // it via standard means. This happens if an external service is maintaining
@@ -156,14 +140,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
   using GetProtectedNativePixmapCallback =
       base::RepeatingCallback<scoped_refptr<gfx::NativePixmap>(
           const gfx::NativePixmapHandle& handle)>;
-  // Called by an external service to set the GetProtectedNativePixmapCallback,
-  // to be used by the implementation when importing NativePixmapHandles.
-  // TODO(posciak): crbug.com/778555, move this to platform-specific
-  // implementation(s) and make protected pixmap handling transparent to the
-  // clients of this interface, removing the need for this callback.
-  virtual void SetGetProtectedNativePixmapDelegate(
-      const GetProtectedNativePixmapCallback&
-          get_protected_native_pixmap_callback);
 
   // Returns whether the platform supports an external filter on DRM modifiers.
   virtual bool SupportsDrmModifiersFilter() const;

@@ -28,10 +28,6 @@ PrefixSelector::PrefixSelector(PrefixDelegate* delegate, View* host_view)
 
 PrefixSelector::~PrefixSelector() = default;
 
-void PrefixSelector::OnViewBlur() {
-  ClearText();
-}
-
 bool PrefixSelector::ShouldContinueSelection() const {
   const base::TimeTicks now(tick_clock_->NowTicks());
   constexpr auto kTimeBeforeClearing = base::Seconds(1);
@@ -88,12 +84,6 @@ gfx::Rect PrefixSelector::GetCaretBounds() const {
   views::View::ConvertRectToScreen(host_view_, &rect);
   return rect;
 }
-
-gfx::Rect PrefixSelector::GetSelectionBoundingBox() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return gfx::Rect();
-}
-
 
 bool PrefixSelector::GetCompositionCharacterBounds(size_t index,
                                                    gfx::Rect* rect) const {
@@ -163,12 +153,6 @@ bool PrefixSelector::IsTextEditCommandEnabled(
 
 void PrefixSelector::SetTextEditCommandForNextKeyEvent(
     ui::TextEditCommand command) {}
-
-ukm::SourceId PrefixSelector::GetClientSourceForMetrics() const {
-  // TODO(shend): Implement this method.
-  NOTIMPLEMENTED_LOG_ONCE();
-  return ukm::SourceId();
-}
 
 bool PrefixSelector::ShouldDoLearning() {
   // TODO(https://crbug.com/311180): Implement this method.

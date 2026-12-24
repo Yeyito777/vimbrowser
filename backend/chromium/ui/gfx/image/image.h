@@ -134,9 +134,6 @@ class COMPONENT_EXPORT(GFX) Image {
   ImageSkia AsImageSkia() const;
 
   // Same as ToNSImage(), but returns nil if this image is empty.
-#if BUILDFLAG(IS_MAC)
-  NSImage* AsNSImage() const;
-#endif
 
   // Inspects the representations map to see if the given type exists.
   bool HasRepresentation(RepresentationType type) const;

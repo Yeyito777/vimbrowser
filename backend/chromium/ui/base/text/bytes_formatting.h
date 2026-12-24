@@ -21,13 +21,6 @@ namespace ui {
 //   FormatBytes(base::ByteSize(101479)) => "99.1 kB"
 COMPONENT_EXPORT(UI_BASE) std::u16string FormatBytes(base::ByteSize bytes);
 
-// Simple call to return a speed as a string in human-readable format.
-//
-// For example:
-//   FormatSpeed(base::ByteSize(512)) => "512 B/s"
-//   FormatSpeed(base::ByteSize(101479)) => "99.1 kB/s"
-COMPONENT_EXPORT(UI_BASE) std::u16string FormatSpeed(base::ByteSize bytes);
-
 // Less-Simple API -------------------------------------------------------------
 
 enum class DataUnits {
@@ -52,16 +45,6 @@ COMPONENT_EXPORT(UI_BASE) DataUnits GetByteDisplayUnits(base::ByteSize bytes);
 //   FormatBytes(base::KiB(10), DataUnits::kMebibyte, false) => "0.1"
 COMPONENT_EXPORT(UI_BASE)
 std::u16string FormatBytesWithUnits(base::ByteSize bytes,
-                                    DataUnits units,
-                                    bool show_units);
-
-// As above, but with "/s" units for speed values.
-//
-// For example:
-//   FormatSpeed(base::ByteSize(512), DataUnits::kKibibyte, true) => "0.5 kB/s"
-//   FormatSpeed(base::KiB(10), DataUnits::kMebibyte, false) => "0.1"
-COMPONENT_EXPORT(UI_BASE)
-std::u16string FormatSpeedWithUnits(base::ByteSize bytes,
                                     DataUnits units,
                                     bool show_units);
 

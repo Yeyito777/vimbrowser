@@ -109,26 +109,6 @@ class COMPONENT_EXPORT(GFX) Canvas {
 
   virtual ~Canvas();
 
-  // Recreates the backing platform canvas with DIP |size| and |image_scale_|.
-  // If the canvas is not opaque, it is explicitly cleared.
-  // TODO(pkotwicz): Push the image_scale into skia::PlatformCanvas such that
-  // this method can be private.
-  void RecreateBackingCanvas(const Size& size,
-                             float image_scale,
-                             bool is_opaque);
-
-  // Compute the size required to draw some text with the provided fonts.
-  // Attempts to fit the text with the provided width and height. Increases
-  // height and then width as needed to make the text fit. This method
-  // supports multiple lines. On Skia only a line_height can be specified and
-  // specifying a 0 value for it will cause the default height to be used.
-  static void SizeStringInt(std::u16string_view text,
-                            const FontList& font_list,
-                            int* width,
-                            int* height,
-                            int line_height,
-                            int flags);
-
   // This is same as SizeStringInt except that fractional size is returned.
   // See comment in GetStringWidthF for its usage.
   static void SizeStringFloat(std::u16string_view text,
@@ -198,10 +178,6 @@ class COMPONENT_EXPORT(GFX) Canvas {
   // transform.
   void SaveLayerAlpha(uint8_t alpha);
   void SaveLayerAlpha(uint8_t alpha, const Rect& layer_bounds);
-
-  // Like SaveLayerAlpha but draws the layer with an arbitrary set of
-  // PaintFlags once Restore() is called.
-  void SaveLayerWithFlags(const cc::PaintFlags& flags);
 
   // Restores the drawing state after a call to Save*(). It is an error to
   // call Restore() more times than Save*().
@@ -279,9 +255,6 @@ class COMPONENT_EXPORT(GFX) Canvas {
   // Draws a line that's a single DIP. At fractional scale factors, this is
   // floored to the nearest integral number of pixels.
   void DrawSharpLine(PointF p1, PointF p2, SkColor color);
-
-  // As above, but draws a single pixel at all scale factors.
-  void Draw1pxLine(PointF p1, PointF p2, SkColor color);
 
   // Draws a circle with the given |flags| parameters.
   // DEPRECATED in favor of the RectF version below.
@@ -376,16 +349,6 @@ class COMPONENT_EXPORT(GFX) Canvas {
                            bool filter,
                            const cc::PaintFlags& flags);
 
-  // Draws an |image| with the top left corner at |x| and |y|, clipped to
-  // |path|.
-  // Parameters are specified relative to current canvas scale not in pixels.
-  // Thus, x is 2 pixels if canvas scale = 2 & |x| = 1.
-  void DrawImageInPath(const ImageSkia& image,
-                       int x,
-                       int y,
-                       const SkPath& path,
-                       const cc::PaintFlags& flags);
-
   // Draws the frame of the |skottie| animation specified by the normalized time
   // instant t [0->first frame .. 1->last frame] onto the region corresponded by
   // |dst| in the canvas. |images| is a map from asset id to the corresponding
@@ -414,11 +377,6 @@ class COMPONENT_EXPORT(GFX) Canvas {
                                SkColor color,
                                const Rect& display_rect,
                                int flags);
-
-  // Draws a |rect| in the specified region with the specified |color|. The
-  // width of the stroke is |thickness| dip, but the actual pixel width will be
-  // floored to ensure an integral value.
-  void DrawSolidFocusRect(RectF rect, SkColor color, int thickness);
 
   // Tiles the image in the specified region.
   // Parameters are specified relative to current canvas scale not in pixels.

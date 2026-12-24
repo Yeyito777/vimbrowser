@@ -32,16 +32,8 @@ class WEBVIEW_EXPORT SimpleWebView {
   // Initializes the view. Should be attached to a Widget before call.
   virtual void Init() = 0;
 
-  // Creates a widget delegate for the view.
-  virtual std::unique_ptr<WidgetDelegate> MakeWidgetDelegate() = 0;
-
   // Starts loading the given URL.
   virtual void StartLoad(const GURL& url) = 0;
-
-  // Takes the underlying view. This will transfer ownership of the view to the
-  // caller and the SimpleWebView instance will be destroyed.
-  virtual std::unique_ptr<View> TakeView(
-      std::unique_ptr<SimpleWebView> self) = 0;
 };
 
 }  // namespace views

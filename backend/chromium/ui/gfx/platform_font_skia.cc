@@ -192,12 +192,6 @@ void PlatformFontSkia::EnsuresDefaultFontIsInitialized() {
 }
 
 // static
-void PlatformFontSkia::ReloadDefaultFont() {
-  // Reset the scoped_refptr.
-  GetDefaultFont() = nullptr;
-}
-
-// static
 void PlatformFontSkia::SetDefaultFontDescription(
     const std::string& font_description) {
   delete default_font_description_;

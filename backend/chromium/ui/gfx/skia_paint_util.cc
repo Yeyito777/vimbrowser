@@ -58,20 +58,6 @@ sk_sp<cc::PaintShader> CreateImageRepShaderForScale(
   }
 }
 
-sk_sp<cc::PaintShader> CreateGradientShader(const gfx::Point& start_point,
-                                            const gfx::Point& end_point,
-                                            SkColor start_color,
-                                            SkColor end_color) {
-  // TODO(crbug.com/40219248): Remove FromColor and make all SkColor4f.
-  SkColor4f grad_colors[2] = {SkColor4f::FromColor(start_color),
-                              SkColor4f::FromColor(end_color)};
-  SkPoint grad_points[2] = {gfx::PointToSkPoint(start_point),
-                            gfx::PointToSkPoint(end_point)};
-
-  return cc::PaintShader::MakeLinearGradient(grad_points, grad_colors, nullptr,
-                                             2, SkTileMode::kClamp);
-}
-
 // This is copied from
 // third_party/WebKit/Source/platform/graphics/skia/SkiaUtils.h
 static SkScalar RadiusToSigma(double radius) {

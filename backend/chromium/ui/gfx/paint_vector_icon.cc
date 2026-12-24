@@ -494,11 +494,4 @@ ImageSkia CreateVectorIconWithBadge(const VectorIcon& icon,
   return CreateVectorIcon(IconDescription(icon, dip_size, color, &badge_icon));
 }
 
-ImageSkia CreateVectorIconFromSource(const std::string& source,
-                                     int dip_size,
-                                     SkColor color) {
-  return CanvasImageSource::MakeImageSkia<VectorIconSource>(source, dip_size,
-                                                            color);
-}
-
 }  // namespace gfx
