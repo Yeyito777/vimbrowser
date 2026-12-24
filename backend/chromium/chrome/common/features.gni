@@ -16,7 +16,6 @@ import("//device/vr/buildflags/buildflags.gni")
 import("//media/media_options.gni")
 import("//net/features.gni")
 import("//pdf/features.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//services/screen_ai/buildflags/features.gni")
 import("//ui/base/ui_features.gni")
 import("//ui/webui/webui_features.gni")
@@ -69,12 +68,12 @@ chrome_grit_defines = [
   "enable_cardboard=$enable_cardboard",
   "enable_compose=false",  # vimbrowser: Compose is removed.
   "enable_openxr=$enable_openxr",
-  "enable_printing=$enable_printing",
+  "enable_printing=false",
   "enable_pdf_ink2=$enable_pdf_ink2",
   "enable_pdf_save_to_drive=$enable_pdf_save_to_drive",
   "enable_dice_support=$enable_dice_support",
   "enable_pdf=$enable_pdf",
-  "enable_print_preview=$enable_print_preview",
+  "enable_print_preview=false",
   "enable_screen_capture=$enable_screen_capture",
   "enable_supervised_users=$enable_supervised_users",
   "enable_vr=$enable_vr",

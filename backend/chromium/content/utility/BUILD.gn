@@ -6,7 +6,6 @@ import("//build/config/chromeos/ui_mode.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
-import("//printing/buildflags/buildflags.gni")
 
 source_set("utility") {
   # Only the public target should depend on this. All other targets (even
@@ -46,7 +45,6 @@ source_set("utility") {
     "//media:media_buildflags",
     "//mojo/public/cpp/bindings",
     "//net",
-    "//printing/buildflags",
     "//sandbox",
     "//services/audio",
     "//services/data_decoder:lib",
@@ -81,9 +79,6 @@ source_set("utility") {
       "//media/mojo/services",
       "//services/network:network_sandbox_hook",
     ]
-    if (enable_oop_printing) {
-      deps += [ "//printing:printing_sandbox_hook" ]
-    }
   }
 
   # PAC execution is done in process on Android.

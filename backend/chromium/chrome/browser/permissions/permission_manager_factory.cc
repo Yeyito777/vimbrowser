@@ -37,10 +37,6 @@
 #endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
 
 
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-#include "chrome/browser/printing/web_api/web_printing_permission_context.h"
-#endif  // BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-
 namespace {
 
 
@@ -110,11 +106,6 @@ permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
   permission_contexts[ContentSettingsType::WEB_APP_INSTALLATION] =
       std::make_unique<permissions::WebAppInstallationPermissionContext>(
           profile);
-
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-  permission_contexts[ContentSettingsType::WEB_PRINTING] =
-      std::make_unique<WebPrintingPermissionContext>(profile);
-#endif  // BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
 
   return permission_contexts;
 }

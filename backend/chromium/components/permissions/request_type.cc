@@ -80,10 +80,6 @@ const gfx::VectorIcon& GetIconIdDesktop(RequestType type) {
       return vector_icons::kSensorsChromeRefreshIcon;
     case RequestType::kWebAppInstallation:
       return vector_icons::kInstallDesktopIcon;
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-    case RequestType::kWebPrinting:
-      return vector_icons::kPrinterIcon;
-#endif
     case RequestType::kStorageAccess:
     case RequestType::kTopLevelStorageAccess:
       return vector_icons::kStorageAccessIcon;
@@ -217,10 +213,6 @@ std::optional<RequestType> ContentSettingsTypeToRequestTypeIfExists(
       return RequestType::kTopLevelStorageAccess;
     case ContentSettingsType::FILE_SYSTEM_WRITE_GUARD:
       return RequestType::kFileSystemAccess;
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-    case ContentSettingsType::WEB_PRINTING:
-      return RequestType::kWebPrinting;
-#endif
     case ContentSettingsType::FEDERATED_IDENTITY_API:
       return RequestType::kIdentityProvider;
     default:
@@ -301,10 +293,6 @@ std::optional<ContentSettingsType> RequestTypeToContentSettingsType(
       return ContentSettingsType::STORAGE_ACCESS;
     case RequestType::kVrSession:
       return ContentSettingsType::VR;
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-    case RequestType::kWebPrinting:
-      return ContentSettingsType::WEB_PRINTING;
-#endif
     case RequestType::kWindowManagement:
       return ContentSettingsType::WINDOW_MANAGEMENT;
     case RequestType::kTopLevelStorageAccess:
@@ -418,10 +406,6 @@ const char* PermissionKeyForRequestType(permissions::RequestType request_type) {
       return "top_level_storage_access";
     case permissions::RequestType::kVrSession:
       return "vr_session";
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_CUPS)
-    case RequestType::kWebPrinting:
-      return "web_printing";
-#endif
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
     case permissions::RequestType::kWebAppInstallation:
       return "web_app_installation";

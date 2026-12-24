@@ -10,16 +10,11 @@
 
 #include "base/component_export.h"
 #include "base/memory/weak_ptr.h"
-#include "printing/buildflags/buildflags.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_key.h"
 #include "ui/gfx/font_render_params.h"
 #include "ui/linux/linux_ui.h"
 #include "ui/qt/qt_interface.h"
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "printing/printing_context_linux.h"  // nogncheck
-#endif
 
 namespace qt {
 
@@ -43,11 +38,6 @@ class QtUi : public ui::LinuxUiAndTheme, QtInterface::Delegate {
                                    int size,
                                    float scale) const override;
   base::flat_map<std::string, std::string> GetKeyboardLayoutMap() override;
-#if BUILDFLAG(ENABLE_PRINTING)
-  std::unique_ptr<printing::PrintDialogLinuxInterface> CreatePrintDialog(
-      printing::PrintingContextLinux* context) override;
-  gfx::Size GetPdfPaperSize(printing::PrintingContextLinux* context) override;
-#endif
   ui::SelectFileDialog* CreateSelectFileDialog(
       void* listener,
       std::unique_ptr<ui::SelectFilePolicy> policy) const override;

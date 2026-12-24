@@ -34,7 +34,6 @@ clang_use_chrome_plugins=false
 disable_fieldtrial_testing_config=true
 enable_backup_ref_ptr_support=false
 enable_downgrade_processing=false
-enable_printing=false
 enable_resource_allowlist_generation=false
 enable_widevine=true
 # Sites such as X/Twitter and Steam serve MP4/H.264/AAC media.  Chromium's
@@ -127,10 +126,6 @@ ozone_platform="x11"
 ozone_platform_headless=true
 ozone_platform_x11=true
 
-# Approved removals in vimbrowser-debloat-todo.md: printing (CUPS), matching
-# Chromium's own build/args/headless.gn. (Web Bluetooth, H04, needs no arg:
-# nothing links //device/bluetooth any more, so use_bluez is not declared.)
-use_cups=false
 # Linux uses Ganesh/GL. Blink includes WebGPU bindings and context
 # providers only with Dawn. macOS needs Dawn/Metal for Graphite too.
 use_dawn=false

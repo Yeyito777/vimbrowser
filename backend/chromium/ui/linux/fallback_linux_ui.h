@@ -27,11 +27,6 @@ class FallbackLinuxUi : public LinuxUiAndTheme {
                                    int size,
                                    float scale) const override;
   base::flat_map<std::string, std::string> GetKeyboardLayoutMap() override;
-#if BUILDFLAG(ENABLE_PRINTING)
-  std::unique_ptr<printing::PrintDialogLinuxInterface> CreatePrintDialog(
-      printing::PrintingContextLinux* context) override;
-  gfx::Size GetPdfPaperSize(printing::PrintingContextLinux* context) override;
-#endif
   ui::SelectFileDialog* CreateSelectFileDialog(
       void* listener,
       std::unique_ptr<ui::SelectFilePolicy> policy) const override;

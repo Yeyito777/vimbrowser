@@ -28,7 +28,6 @@ component("views") {
     "//components/keep_alive_registry",
     "//components/vector_icons",
     "//content/public/browser",
-    "//printing/buildflags",
     "//services/screen_ai/buildflags",
     "//skia",
     "//ui/base",

@@ -18,7 +18,6 @@
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
 #include "pdf/buildflags.h"
-#include "printing/buildflags/buildflags.h"
 #include "rlz/buildflags/buildflags.h"
 
 namespace prefs {
@@ -525,19 +524,6 @@ inline constexpr char kPrintingBackgroundGraphicsDefault[] =
 inline constexpr char kPrintingPaperSizeDefault[] =
     "printing.paper_size_default";
 
-#if BUILDFLAG(ENABLE_PRINTING)
-// Boolean controlling whether printing is enabled.
-inline constexpr char kPrintingEnabled[] = "printing.enabled";
-#endif  // BUILDFLAG(ENABLE_PRINTING)
-
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-// Boolean controlling whether making platform printing calls from a
-// PrintBackend service instead of from the browser process is allowed by
-// policy.
-inline constexpr char kOopPrintDriversAllowedByPolicy[] =
-    "printing.oop_print_drivers_allowed_by_policy";
-#endif
-
 // Boolean controlling whether print preview is disabled.
 inline constexpr char kPrintPreviewDisabled[] =
     "printing.print_preview_disabled";
@@ -552,21 +538,6 @@ inline constexpr char kPrintPreviewDefaultDestinationSelectionRules[] =
 // in Print Preview when printing a PDF.
 inline constexpr char kPrintPdfAsImageAvailability[] =
     "printing.print_pdf_as_image_availability";
-#endif
-
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-// An integer resolution to use for DPI when rasterizing PDFs with "Print to
-// image".
-inline constexpr char kPrintRasterizePdfDpi[] = "printing.rasterize_pdf_dpi";
-
-// Boolean controlling whether the "Print as image" option should default to set
-// in Print Preview when printing a PDF.
-inline constexpr char kPrintPdfAsImageDefault[] =
-    "printing.print_pdf_as_image_default";
-#endif
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_PRINTING)
-
 #endif
 
 #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)

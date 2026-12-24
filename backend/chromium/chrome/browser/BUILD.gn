@@ -25,7 +25,6 @@ import("//crypto/features.gni")
 import("//media/gpu/args.gni")
 import("//net/features.gni")
 import("//pdf/features.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//rlz/buildflags/buildflags.gni")
 import("//sandbox/features.gni")
 import("//services/screen_ai/buildflags/features.gni")
@@ -1112,7 +1111,6 @@ static_library("browser") {
     "//mojo/public/cpp/bindings",
     "//net",
     "//net:extras",
-    "//printing/buildflags",
     "//rlz/buildflags",
     "//services/audio/public/cpp",
     "//services/cert_verifier:lib",
@@ -1896,7 +1894,6 @@ static_library("browser") {
   if (is_chrome_for_testing) {
     deps += [ "//chrome/browser/chrome_for_testing" ]
   }
-
 }
 
 # These are the dependencies for the "browser" target that are outside of

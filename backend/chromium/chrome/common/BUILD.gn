@@ -15,7 +15,6 @@ import("//device/vr/buildflags/buildflags.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//pdf/features.gni")
-import("//printing/buildflags/buildflags.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/widevine/cdm/widevine.gni")
 
@@ -302,7 +301,6 @@ static_library("non_code_constants") {
 
   public_deps = [
     "//build:branding_buildflags",
-    "//printing/buildflags",
     "//ui/base:buildflags",
   ]
 }
@@ -350,7 +348,6 @@ static_library("url_constants") {
     "//components/supervised_user/core/common:buildflags",
     "//content/public/common",
     "//net:buildflags",
-    "//printing/buildflags",
   ]
   deps = [
     "//components/safe_browsing/core/common",
@@ -394,7 +391,6 @@ static_library("constants") {
     "//components/policy/core/common:policy_path_constants",
     "//content/public/common:buildflags",
     "//media:media_buildflags",
-    "//printing/buildflags",
     "//third_party/widevine/cdm:buildflags",
   ]
 

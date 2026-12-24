@@ -114,7 +114,6 @@
 #include "content/public/common/content_switches.h"
 #include "media/media_buildflags.h"
 #include "pdf/buildflags.h"
-#include "printing/buildflags/buildflags.h"
 
 #include "chrome/browser/download/default_download_dir_policy_handler.h"
 #include "chrome/browser/download/download_auto_open_policy_handler.h"
@@ -142,10 +141,6 @@
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_pref_names.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
-
-#if BUILDFLAG(ENABLE_PRINTING)
-#include "chrome/browser/policy/printing_restrictions_policy_handler.h"
-#endif
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
@@ -230,16 +225,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
     base::Value::Type::LIST },
   { key::kNetworkPredictionOptions, prefetch::prefs::kNetworkPredictionOptions,
     base::Value::Type::INTEGER },
-#if BUILDFLAG(ENABLE_PRINTING)
-  { key::kPrintingEnabled,
-    prefs::kPrintingEnabled,
-    base::Value::Type::BOOLEAN },
-#endif // BUILDFLAG(ENABLE_PRINTING)
-#if BUILDFLAG(ENABLE_OOP_PRINTING)
-  { key::kOopPrintDriversAllowed,
-    prefs::kOopPrintDriversAllowedByPolicy,
-    base::Value::Type::BOOLEAN },
-#endif
   { key::kSafeBrowsingAllowlistDomains,
     prefs::kSafeBrowsingAllowlistDomains,
     base::Value::Type::LIST },
@@ -554,14 +539,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kPrintHeaderFooter,
     prefs::kPrintHeaderFooter,
     base::Value::Type::BOOLEAN },
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  { key::kPrintPdfAsImageDefault,
-    prefs::kPrintPdfAsImageDefault,
-    base::Value::Type::BOOLEAN },
-    { key::kPrintRasterizePdfDpi,
-      prefs::kPrintRasterizePdfDpi,
-      base::Value::Type::INTEGER },
-#endif  // BUILDFLAGS(ENABLE_PRINT_PREVIEW)
   { key::kPrinterTypeDenyList,
     prefs::kPrinterTypeDenyList,
     base::Value::Type::LIST },
@@ -1322,14 +1299,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
   handlers->AddHandler(
       std::make_unique<web_app::WebAppUserInstallPolicyHandler>());
 
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  handlers->AddHandler(
-      std::make_unique<PrintingAllowedBackgroundGraphicsModesPolicyHandler>());
-  handlers->AddHandler(
-      std::make_unique<PrintingBackgroundGraphicsDefaultPolicyHandler>());
-  handlers->AddHandler(
-      std::make_unique<PrintingPaperSizeDefaultPolicyHandler>());
-#endif
   handlers->AddHandler(std::make_unique<SimpleSchemaValidatingPolicyHandler>(
       key::kRegisteredProtocolHandlers,
       custom_handlers::prefs::kPolicyRegisteredProtocolHandlers, chrome_schema,
@@ -1568,9 +1537,6 @@ std::unique_ptr<ConfigurationPolicyHandlerList> BuildHandlerList(
       SimpleSchemaValidatingPolicyHandler::RECOMMENDED_PROHIBITED,
       SimpleSchemaValidatingPolicyHandler::MANDATORY_ALLOWED));
 #endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-#if BUILDFLAG(ENABLE_PRINT_PREVIEW)
-  handlers->AddHandler(std::make_unique<PrintPdfAsImageDefaultPolicyHandler>());
-#endif
 
 #if BUILDFLAG(ENABLE_SPELLCHECK)
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
