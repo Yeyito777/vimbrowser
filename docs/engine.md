@@ -78,14 +78,18 @@ fit inside the string object. Embedded zeros are significant. The native
 `vimbrowser_crl_storage_check` test covers lengths from 0 through 255,
 truncation, issuer replacement and lookups after the input buffer is gone.
 
-## The sandbox on Linux
+## The sandbox
 
 `VIMBROWSER_SANDBOX=1` starts the engine in Chromium's sandbox. Without it, or
 with `0`, every process has the user's full rights: the shell has passed
-`no_sandbox` since its first commit. The browser does not start if the kernel
-lacks a part of the sandbox, if it runs as root, or if a switch such as
-`--no-sandbox` or `--no-zygote` contradicts the choice. It needs unprivileged
-user namespaces, not the setuid `chrome-sandbox`.
+`no_sandbox` since its first commit. The browser does not start if a part of the
+sandbox is missing or if a switch such as `--no-sandbox` contradicts the choice.
+Chromium's fallback to a network process without a sandbox is off with it.
+
+### Linux
+
+The sandbox needs unprivileged user namespaces, not the setuid
+`chrome-sandbox`, and does not work as root.
 
 | Process | With the sandbox |
 | --- | --- |
@@ -98,12 +102,25 @@ user namespaces, not the setuid `chrome-sandbox`.
 
 `--enable-features=NetworkServiceSandbox,AudioServiceSandbox` also puts a filter
 and a broker around the network and audio services. Chrome has both off on
-Linux. After a failed start Chromium runs the network service without its
-sandbox, and the shell cannot tell.
+Linux.
 
 `tests/engine_sandbox_test.py` reads the state of each process from `/proc` and
 makes system calls inside a live renderer, GPU process and storage service.
 The A26 phone runs as root and without a zygote, so it stays unsandboxed.
+
+### macOS
+
+The browser sends each helper its policy through a pipe. The helper applies it
+with `libcef_sandbox.dylib` before it loads the framework, and ends if that
+fails. The policies are `backend/chromium/sandbox/policy/mac/*.sb`. All helpers
+get one, the network and audio services too, except the video capture service,
+which reaches the cameras as in Chrome. The browser process has none.
+
+This needs no entitlements while the app is signed without the hardened runtime.
+With it, the renderers would need `allow-jit`, and the framework's libraries a
+signature of the app's team.
+
+`tests/engine_sandbox_mac_test.py` asks the kernel what each process may do.
 
 ## Layout memory
 

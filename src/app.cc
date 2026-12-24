@@ -8,9 +8,10 @@
 
 namespace vimbrowser {
 
-App::App(WindowSession session, bool disable_gpu)
+App::App(WindowSession session, bool disable_gpu, bool sandbox)
     : session_(std::make_unique<WindowSession>(std::move(session))),
       disable_gpu_(disable_gpu),
+      sandbox_(sandbox),
       a26_shell_(session_->a26_shell) {}
 
 void App::OnBeforeCommandLineProcessing(
@@ -30,9 +31,13 @@ void App::OnBeforeCommandLineProcessing(
     if (!disabled.empty()) {
       disabled += ',';
     }
+    disabled += "Translate,MediaRouter";
+    if (sandbox_) {
+      // Chromium's answer to a network process that fails to start twice.
+      disabled += ",RestartNetworkServiceUnsandboxedForFailedLaunch";
+    }
     command_line->RemoveSwitch("disable-features");
-    command_line->AppendSwitchWithValue("disable-features",
-                                        disabled + "Translate,MediaRouter");
+    command_line->AppendSwitchWithValue("disable-features", disabled);
   }
   if (!command_line->HasSwitch("autoplay-policy")) {
     // Restored tabs still require a user gesture to start playing media.

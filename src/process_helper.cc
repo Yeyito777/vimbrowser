@@ -3,6 +3,7 @@
 #if defined(__linux__)
 #include <X11/Xlib.h>
 #elif defined(__APPLE__)
+#include "include/cef_sandbox_mac.h"
 #include "include/wrapper/cef_library_loader.h"
 #endif
 
@@ -21,6 +22,20 @@ __attribute__((no_stack_protector))
 #endif
 int main(int argc, char* argv[]) {
 #if defined(__APPLE__)
+  // The browser names the pipe with this process's policy when it wants it
+  // confined. Enter the sandbox before loading the framework, or not at all.
+  CefScopedSandboxContext sandbox;
+  for (int i = 1; i < argc; ++i) {
+    constexpr char kSeatbeltClient[] = "--seatbelt-client=";
+    if (!std::strncmp(argv[i], kSeatbeltClient, sizeof(kSeatbeltClient) - 1)) {
+      if (!sandbox.Initialize(argc, argv)) {
+        std::fputs("vimbrowser: cannot enter the sandbox\n", stderr);
+        return 1;
+      }
+      break;
+    }
+  }
+
   CefScopedLibraryLoader library_loader;
   if (!library_loader.LoadInHelper()) {
     return 1;

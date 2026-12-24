@@ -10,7 +10,7 @@ namespace vimbrowser {
 
 class App final : public CefApp, public CefBrowserProcessHandler {
 public:
-  App(WindowSession session, bool disable_gpu);
+  App(WindowSession session, bool disable_gpu, bool sandbox);
 
   CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override {
     return this;
@@ -26,6 +26,7 @@ public:
 private:
   std::unique_ptr<WindowSession> session_;
   const bool disable_gpu_;
+  const bool sandbox_;
   const bool a26_shell_;
 
   IMPLEMENT_REFCOUNTING(App);

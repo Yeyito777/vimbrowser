@@ -1,9 +1,9 @@
 #pragma once
 
-// VIMBROWSER_SANDBOX=1 runs web content in Chromium's sandbox. Chromium goes on
-// without a namespace or without its system call filter when the kernel lacks
-// one, so check for all of them first: asked for, the sandbox is whole or the
-// browser does not start.
+// VIMBROWSER_SANDBOX=1 runs web content in Chromium's sandbox. On Linux Chromium
+// goes on without a namespace or without its system call filter when the kernel
+// lacks one, so check for all of them first: asked for, the sandbox is whole or
+// the browser does not start.
 
 #include <cstdlib>
 #include <string>
@@ -19,6 +19,11 @@
 
 #include <cerrno>
 #include <cstring>
+#elif defined(__APPLE__)
+#include <unistd.h>
+
+// From libSystem, without a public header. Chromium uses it the same way.
+extern "C" int sandbox_check(pid_t pid, const char* operation, int type, ...);
 #endif
 
 namespace vimbrowser {
@@ -78,10 +83,27 @@ inline std::string MissingSandboxSupport() {
   }
   return {};
 }
+#elif defined(__APPLE__)
+// Every macOS has the sandbox. The helpers enter it with a library of the
+// framework, and end if they can't.
+inline std::string MissingSandboxSupport(const std::string& exe_dir) {
+  if (sandbox_check(getpid(), nullptr, 0) != 0) {
+    return "the browser runs inside another sandbox already";
+  }
+  const std::string library =
+      exe_dir + "/../Frameworks/Chromium Embedded Framework.framework/"
+                "Libraries/libcef_sandbox.dylib";
+  if (access(library.c_str(), R_OK) != 0) {
+    return "cannot read " + library;
+  }
+  return {};
+}
 #endif
 
+// `exe_dir` is the directory of the browser's own executable.
 inline SandboxChoice ChooseSandbox([[maybe_unused]] int argc,
-                                   [[maybe_unused]] char* const argv[]) {
+                                   [[maybe_unused]] char* const argv[],
+                                   [[maybe_unused]] const std::string& exe_dir) {
   const char* const wish = std::getenv("VIMBROWSER_SANDBOX");
   const std::string_view value = wish ? wish : "";
   if (value.empty() || value == "0") {
@@ -90,7 +112,7 @@ inline SandboxChoice ChooseSandbox([[maybe_unused]] int argc,
   if (value != "1") {
     return {false, "VIMBROWSER_SANDBOX must be 0 or 1"};
   }
-#if defined(__linux__)
+#if defined(__linux__) || defined(__APPLE__)
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg(argv[i]);
     if (arg == "--") {
@@ -108,12 +130,17 @@ inline SandboxChoice ChooseSandbox([[maybe_unused]] int argc,
       }
     }
   }
-  if (std::string missing = MissingSandboxSupport(); !missing.empty()) {
+#if defined(__linux__)
+  const std::string missing = MissingSandboxSupport();
+#else
+  const std::string missing = MissingSandboxSupport(exe_dir);
+#endif
+  if (!missing.empty()) {
     return {false, "VIMBROWSER_SANDBOX=1: " + missing};
   }
   return {true, {}};
 #else
-  return {false, "VIMBROWSER_SANDBOX=1 works on Linux only"};
+  return {false, "VIMBROWSER_SANDBOX=1 works on Linux and macOS only"};
 #endif
 }
 

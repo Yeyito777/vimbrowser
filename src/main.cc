@@ -412,7 +412,7 @@ int main(int argc, char* argv[]) {
   }
 #endif
   const vimbrowser::SandboxChoice sandbox =
-      vimbrowser::ChooseSandbox(argc, argv);
+      vimbrowser::ChooseSandbox(argc, argv, exe_dir);
   if (!sandbox.error.empty()) {
     std::cerr << "vimbrowser: " << sandbox.error << std::endl;
     return 1;
@@ -455,7 +455,8 @@ int main(int argc, char* argv[]) {
   auto session = vimbrowser::LoadSession(config);
   setenv("VIMBROWSER_STATE_PATH", session.state_path.c_str(), 1);
   CefRefPtr<vimbrowser::App> app(
-      new vimbrowser::App(std::move(session), config.disable_gpu));
+      new vimbrowser::App(std::move(session), config.disable_gpu,
+                          sandbox.enabled));
 
   CefSettings settings;
   settings.no_sandbox = !sandbox.enabled;
