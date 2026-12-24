@@ -13,10 +13,6 @@ namespace omnibox {
 
 void RegisterProfilePrefs(PrefRegistrySimple* registry);
 
-// Registers the omnibox prefs that are stored in Local State. These prefs are
-// not tied to a specific profile.
-void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
-
 }  // namespace omnibox
 
 #endif  // COMPONENTS_OMNIBOX_BROWSER_OMNIBOX_PREFS_H_

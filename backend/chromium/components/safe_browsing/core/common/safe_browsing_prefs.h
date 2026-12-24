@@ -23,14 +23,6 @@ class Time;
 }
 
 namespace prefs {
-// A list of times at which CSD pings were sent.
-inline constexpr char kSafeBrowsingCsdPingTimestamps[] =
-    "safebrowsing.csd_ping_timestamps";
-
-// A list of times at which intelligent scans were sent.
-inline constexpr char kSafeBrowsingCsdIntelligentScanTimestamps[] =
-    "safebrowsing.csd_intelligent_scan_timestamps";
-
 // Boolean that is true when deep scanning is allowed.
 inline constexpr char kSafeBrowsingDeepScanningEnabled[] =
     "safebrowsing.deep_scanning_enabled";
@@ -80,28 +72,6 @@ inline constexpr char kSafeBrowsingSawInterstitialScoutReporting[] =
 inline constexpr char kSafeBrowsingScoutReportingEnabled[] =
     "safebrowsing.scout_reporting_enabled";
 
-// Boolean indicating whether Safe Browsing Scout reporting was enabled at the
-// time that extended reporting was deprecated.
-inline constexpr char kSafeBrowsingScoutReportingEnabledWhenDeprecated[] =
-    "safebrowsing.scout_reporting_enabled_when_deprecated";
-
-// Dictionary containing safe browsing triggers and the list of times they have
-// fired recently. The keys are TriggerTypes (4-byte ints) and the values are
-// lists of doubles.
-inline constexpr char kSafeBrowsingTriggerEventTimestamps[] =
-    "safebrowsing.trigger_event_timestamps";
-
-// Dictionary that records the origin and navigation ID pairs of unhandled gaia
-// password reuses. The keys are origin strings and the ID values are 8-byte
-// ints. Only set/update if a Chrome user reuses their Gaia password on a
-// phishing site.
-inline constexpr char kSafeBrowsingUnhandledGaiaPasswordReuses[] =
-    "safebrowsing.unhandled_sync_password_reuses";
-
-// Integer timestamp of next time the PasswordCaptured event should be logged.
-inline constexpr char kSafeBrowsingNextPasswordCaptureEventLogTime[] =
-    "safebrowsing.next_password_capture_event_log_time";
-
 // List of domains where Safe Browsing should trust. That means Safe Browsing
 // won't check for malware/phishing/Uws on resources on these domains, or
 // trigger warnings. Used for enterprise only.
@@ -128,11 +98,6 @@ inline constexpr char kPasswordProtectionLoginURLs[] =
 inline constexpr char kPasswordProtectionWarningTrigger[] =
     "safebrowsing.password_protection_warning_trigger";
 
-// Last time Chrome refreshes advanced protection status for sign-in users (in
-// microseconds);
-inline constexpr char kAdvancedProtectionLastRefreshInUs[] =
-    "safebrowsing.advanced_protection_last_refresh";
-
 // Boolean that indicates if Chrome is allowed to provide extra
 // features to users enrolled in the Advanced Protection Program.
 inline constexpr char kAdvancedProtectionAllowed[] =
@@ -148,64 +113,9 @@ inline constexpr char kSafeBrowsingMetricsLastLogTime[] =
 inline constexpr char kSafeBrowsingEventTimestamps[] =
     "safebrowsing.event_timestamps";
 
-// A timestamp indicating the expiration time of the Oblivious HTTP key used by
-// hash prefix real time URL check.
-inline constexpr char kSafeBrowsingHashRealTimeOhttpExpirationTime[] =
-    "safebrowsing.hash_real_time_ohttp_expiration_time";
-
-// The Oblivious HTTP key used by hash prefix real time URL check.
-inline constexpr char kSafeBrowsingHashRealTimeOhttpKey[] =
-    "safebrowsing.hash_real_time_ohttp_key";
-
-// The URL that was used to fetch the Oblivious HTTP key. This is only used to
-// determine if the key needs to be refetched because the URL changed.
-inline constexpr char kSafeBrowsingHashRealTimeOhttpKeyFetchUrl[] =
-    "safebrowsing.hash_real_time_ohttp_key_fetch_url";
-
 // Boolean indicating whether users can receive surveys.
 inline constexpr char kSafeBrowsingSurveysEnabled[] =
     "safebrowsing.surveys_enabled";
-
-// A timestamp indicating the last time the account tailored security boolean
-// was updated. The value is owned by the Account and is updated by the sync
-// system.
-inline constexpr char kAccountTailoredSecurityUpdateTimestamp[] =
-    "safebrowsing.aesb_update_time_windows_epoch_micros";
-
-// Timestamp indicating when the next time the sync flow retry can happen is.
-// This value is managed by the ChromeTailoredSecurityService.
-inline constexpr char kTailoredSecurityNextSyncFlowTimestamp[] =
-    "safebrowsing.aesb_next_sync_flow_timestamp";
-
-// Timestamp indicating the last time the tailored security sync flow ran.
-inline constexpr char kTailoredSecuritySyncFlowLastRunTime[] =
-    "safebrowsing.aesb_sync_flow_start_timestamp";
-
-// Integer that maps to TailoredSecurityUserInteractionState. Indicates the
-// last known state of the tailored security sync flow.
-// TODO(crbug.com/40925236): remove this preference value.
-inline constexpr char kTailoredSecuritySyncFlowLastUserInteractionState[] =
-    "safebrowsing.aesb_sync_flow_last_user_interaction_state";
-
-// Integer that maps to TailoredSecurityRetryState. Indicates the last
-// known state of the tailored security sync flow retry mechanism.
-inline constexpr char kTailoredSecuritySyncFlowRetryState[] =
-    "safebrowsing.aesb_sync_flow_retry_state";
-
-// Timestamp indicating when the last user interaction state was observed as
-// having the value of `UNSET`. It is possible that this value will never be
-// set. This will only be set for syncing users where the retry detection logic
-// ran and no outcome was set -- indicating that tailored security with retry
-// capabilities had never run.
-inline constexpr char kTailoredSecuritySyncFlowObservedOutcomeUnsetTimestamp[] =
-    "safebrowsing.aesb_sync_flow_observed_outcome_unset_timestamp";
-
-// Whether the user was shown the notification that they may want to enable
-// Enhanced Safe Browsing due to their account tailored security state.
-// This value is only relevant to the tailored security flow for non-syncing
-// users.
-inline constexpr char kAccountTailoredSecurityShownNotification[] =
-    "safebrowsing.aesb_shown_notification";
 
 // Whether a profile has been checked as to whether it should be migrated to
 // the enhanced security bundle. The migration checking is triggered by the
@@ -218,21 +128,6 @@ inline constexpr char kBundledSettingsCheckedMigrateUserToEnhancedBundle[] =
 // Protection is enabled and it was enabled through the Tailored Security flow.
 inline constexpr char kEnhancedProtectionEnabledViaTailoredSecurity[] =
     "safebrowsing.esb_enabled_via_tailored_security";
-
-// Safe Browsing Synced Enhanced Protection preferences
-// Indicates the last known state of the Safe Browsing Synced Enhanced
-// Protection retry mechanism. Integer that maps to
-// MessageRetryHandler::RetryState. This value is managed by the
-// SafeBrowsingPrefChangeHandler.
-inline constexpr char kSafeBrowsingSyncedEnhancedProtectionRetryState[] =
-    "safebrowsing.esb_as_a_synced_setting_retry_state";
-
-// Timestamp indicating when the next time the retry can happen is.
-// Value maps to MessageRetryHandler::next_retry_timestamp_pref.
-// This value is managed by the SafeBrowsingPrefChangeHandler.
-inline constexpr char
-    kSafeBrowsingSyncedEnhancedProtectionNextRetryTimestamp[] =
-        "safebrowsing.esb_as_a_synced_setting_next_retry_timestamp";
 
 // A boolean indicating if Enhanced Protection setting was changed on the
 // current device through the settings UI page.
@@ -265,22 +160,6 @@ inline constexpr char kExtensionTelemetryConfig[] =
 inline constexpr char kExtensionTelemetryFileData[] =
     "safebrowsing.extension_telemetry_file_data";
 
-// The last time the search hijacking heuristic was checked.
-inline constexpr char kExtensionTelemetrySearchHijackingLastCheckTime[] =
-    "safebrowsing.extension_telemetry.search_hijacking_last_check_time";
-
-// The data associated with a search hijacking signal.
-inline constexpr char kExtensionTelemetrySearchHijackingSignalData[] =
-    "safebrowsing.extension_telemetry.search_hijacking_signal_data";
-
-// The number of omnibox searches observed.
-inline constexpr char kExtensionTelemetrySearchHijackingOmniboxSearchCount[] =
-    "safebrowsing.extension_telemetry.search_hijacking_omnibox_search_count";
-
-// The number of SERP landings observed.
-inline constexpr char kExtensionTelemetrySearchHijackingSerpLandingCount[] =
-    "safebrowsing.extension_telemetry.search_hijacking_serp_landing_count";
-
 // A boolean indicating if hash-prefix real-time lookups are allowed by policy.
 // If false, the lookups will instead be hash-prefix database lookups. If true,
 // there is no such override; the hash-prefix real-time lookups might still not
@@ -288,21 +167,9 @@ inline constexpr char kExtensionTelemetrySearchHijackingSerpLandingCount[] =
 inline constexpr char kHashPrefixRealTimeChecksAllowedByPolicy[] =
     "safebrowsing.hash_prefix_real_time_checks_allowed_by_policy";
 
-// Records a mapping from app names to most recent redirect to that
-// app. This is used to avoid sending reports of external app redirects
-// for common apps.
-inline constexpr char kExternalAppRedirectTimestamps[] =
-    "safe_browsing.external_app_redirect_timestamps";
-
 // Integer that maps to SecuritySettingsBundleSetting. Indicates what bundle
 // the user is in.
 inline constexpr char kSecuritySettingsBundle[] = "safebrowsing.bundle";
-
-// An enum indicating the state of the security settings bundling migration
-// toast. We show this toast to ESB users when migrated to the Enhanced group.
-// See SecuritySettingsBundleToastState for values.
-inline constexpr char kSecuritySettingsBundleMigrationToastState[] =
-    "safebrowsing.bundled_settings.migration_toast_state";
 
 // A boolean indicating whether the user selected on chrome://settings to
 // disable the JavaScript optimizer on unfamiliar sites for improved security.
@@ -310,14 +177,6 @@ inline constexpr char kSecuritySettingsBundleMigrationToastState[] =
 // browsing habits.
 inline constexpr char kJavascriptOptimizerBlockedForUnfamiliarSites[] =
     "safebrowsing.javascript_optimizer_blocked_for_unfamiliar_sites";
-
-// A boolean indicating whether this profile had the automatic JavaScript
-// optimizer control enabled by the kMigrateToBlockV8OptimizerOnUnfamiliarSites
-// feature. This preference value is used to ensure that a profile is only
-// migrated one time.
-inline constexpr char
-    kMigratedToJavascriptOptimizerBlockedForUnfamiliarSites[] =
-        "safebrowsing.javascript_optimizer_setting_migration_complete";
 
 }  // namespace prefs
 
@@ -501,9 +360,6 @@ void RecordExtendedReportingMetrics(const PrefService& prefs);
 
 // Registers user preferences related to Safe Browsing.
 void RegisterProfilePrefs(PrefRegistrySimple* registry);
-
-// Registers local state prefs related to Safe Browsing.
-void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
 
 // Records whether the user has changed the Safe Browsing setting on this
 // device.

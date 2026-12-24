@@ -51,16 +51,3 @@ static_library("public") {
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }
-
-source_set("prefs") {
-  sources = [
-    "pref_names.cc",
-    "pref_names.h",
-  ]
-
-  deps = [
-    "//base",
-    "//components/pref_registry",
-    "//components/prefs",
-  ]
-}

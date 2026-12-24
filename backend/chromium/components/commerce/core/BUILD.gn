@@ -5,17 +5,3 @@
 source_set("pref_names") {
   sources = [ "pref_names.h" ]
 }
-
-source_set("prefs") {
-  sources = [
-    "prefs.cc",
-    "prefs.h",
-  ]
-
-  deps = [
-    ":pref_names",
-    "//base",
-    "//components/pref_registry",
-    "//components/prefs",
-  ]
-}

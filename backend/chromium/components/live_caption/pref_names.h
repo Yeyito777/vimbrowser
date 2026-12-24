@@ -20,9 +20,6 @@ namespace prefs {
 // Live Caption is not available on Android, so exclude these unneeded
 // kLiveCaption*  prefs.
 #if !defined(ANDROID)
-// Whether the Live Caption bubble is expanded.
-inline constexpr char kLiveCaptionBubbleExpanded[] =
-    "accessibility.captions.live_caption_bubble_expanded";
 
 // Whether the Live Caption feature is enabled.
 inline constexpr char kLiveCaptionEnabled[] =
@@ -31,22 +28,6 @@ inline constexpr char kLiveCaptionEnabled[] =
 // The language to use with the Live Caption feature.
 inline constexpr char kLiveCaptionLanguageCode[] =
     "accessibility.captions.live_caption_language";
-
-// Whether offensive words are masked.
-inline constexpr char kLiveCaptionMaskOffensiveWords[] =
-    "accessibility.captions.live_caption_mask_offensive_words";
-
-// The list of origins that should not display an error message when using the
-// Media Foundation renderer.
-inline constexpr char kLiveCaptionMediaFoundationRendererErrorSilenced[] =
-    "accessibility.captions.live_caption_media_foundation_renderer_error_"
-    "silenced";
-
-// Whether the Headless Caption exploration is enabled.  Unlike
-// `kLiveCaptionEnabled`, this does not imply that the UI is visible.  Both
-// prefs may be enabled at once.
-inline constexpr char kHeadlessCaptionEnabled[] =
-    "accessibility.captions.headless_caption_enabled";
 
 const std::string GetLiveCaptionLanguageCode(PrefService* profile_prefs);
 bool IsLanguageCodeForLiveCaption(speech::LanguageCode language_code,

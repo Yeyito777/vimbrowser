@@ -94,7 +94,6 @@ void PrefProvider::RegisterProfilePrefs(
   registry->RegisterIntegerPref(
       prefs::kContentSettingsVersion,
       ContentSettingsPattern::kContentSettingsPatternVersion);
-  registry->RegisterBooleanPref(prefs::kInContextCookieControlsOpened, false);
   registry->RegisterBooleanPref(kGeolocationMigrateExceptionsPref, false);
 
   WebsiteSettingsRegistry* website_settings =

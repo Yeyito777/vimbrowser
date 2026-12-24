@@ -88,14 +88,6 @@ inline constexpr char kSkipParentApprovalToInstallExtensions[] =
 // TODO(b/342097235): this pref is being deprecated.
 inline constexpr char kSupervisedUserId[] = "profile.managed_user_id";
 
-// Maps host names to whether the host is manually allowed or blocked.
-inline constexpr char kSupervisedUserManualHosts[] =
-    "profile.managed.manual_hosts";
-
-// Maps URLs to whether the URL is manually allowed or blocked.
-inline constexpr char kSupervisedUserManualURLs[] =
-    "profile.managed.manual_urls";
-
 // Integer pref to record the day id (number of days since origin of time) when
 // supervised user metrics were last recorded.
 inline constexpr char kSupervisedUserMetricsDayId[] =
@@ -109,21 +101,6 @@ inline constexpr char kSupervisedUserSafeSites[] = "profile.managed.safe_sites";
 // the format.
 inline constexpr char kSupervisedUserSharedSettings[] =
     "profile.managed.shared_settings";
-
-// An integer pref specifying the fallback behavior for sites outside of content
-// packs (see SupervisedUserFilter::FilteringBehavior). One of:
-// 0: Allow (does nothing)
-// 1: Warn [Deprecated]
-// 2: Block
-// 3: Invalid
-inline constexpr char kDefaultSupervisedUserFilteringBehavior[] =
-    "profile.managed.default_filtering_behavior";
-
-// A string pref that stores the family member role of the primary account
-// as per kids_management::FamilyRole or
-// `supervised_user::kDefaultEmptyFamilyMemberRole` if not in a Family group.
-inline constexpr char kFamilyLinkUserMemberRole[] =
-    "profile.family_member_role";
 
 }  // namespace prefs
 

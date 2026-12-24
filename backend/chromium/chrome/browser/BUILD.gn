@@ -689,7 +689,6 @@ static_library("browser") {
 
     # TODO(crbug.com/430804948): Remove this circular dependency when profiles/profile_manager.h
     # gets componentized.
-    "//chrome/browser/subscription_eligibility",
   ]
 
   public_deps = [
@@ -822,14 +821,11 @@ static_library("browser") {
     "//chrome/browser/status_icons:impl",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/strike_database",
-    "//chrome/browser/subscription_eligibility",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/touch_to_fill/password_manager",
     "//chrome/browser/ui",
     "//chrome/browser/ui:browser_element_identifiers",
     "//chrome/browser/ui:ui_features",
-    "//chrome/browser/ui/actions",
-    "//chrome/browser/ui/actions:actions_headers",
     "//chrome/browser/ui/blocked_content",
     "//chrome/browser/ui/blocked_content:impl",
     "//chrome/browser/ui/color:color_headers",
@@ -924,7 +920,6 @@ static_library("browser") {
     "//components/encrypted_messages",
     "//components/enterprise",
     "//components/enterprise/browser/data_region",
-    "//components/enterprise/browser/identifiers",
     "//components/enterprise/common/proto:connectors_proto",
     "//components/enterprise/content",
     "//components/error_page/common",
@@ -1271,10 +1266,8 @@ static_library("browser") {
     "//chrome/browser/policy:path_parser",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
-    "//chrome/browser/ui/actions:actions_headers",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/page_action:icon_type",
-    "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/tab_sharing",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
@@ -1309,7 +1302,6 @@ static_library("browser") {
     "//chrome/browser/smart_card",
 
     # TODO(crbug.com/345487716): Remove this circular dependency.
-    "//chrome/browser/ui/read_anything",
 
     # TODO(crbug.com/359593415): //c/b/ui/apps/chrome_app_delegate.cc includes
     # - //c/b/app_mode/app_mode_utils.h,
@@ -2016,7 +2008,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
     "//chrome/browser/ui/webui/side_panel/bookmarks:mojo_bindings",
     "//chrome/browser/ui/webui/side_panel/comments:mojo_bindings",
-    "//chrome/browser/ui/webui/tab_search:mojo_bindings",
     "//chrome/browser/ui/webui/web_app_internals:mojo_bindings",
     "//components/browser_apis/tab_strip:mojom",
   ]

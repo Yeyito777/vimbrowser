@@ -10,12 +10,6 @@
 // policy.
 const char EnterpriseSearchManager::kSiteSearchSettingsPrefName[] =
     "site_search_settings.template_url_data";
-// A list to hold the keywords of site search engines which the user
-// has overridden.
-const char
-    EnterpriseSearchManager::kSiteSearchSettingsOverriddenKeywordsPrefName[] =
-        "site_search_settings.overridden_keywords";
-
 // A dictionary to hold all TemplateURL data related to the enterprise search
 // aggregator defined by policy.
 const char
@@ -31,7 +25,6 @@ const char EnterpriseSearchManager::
 void EnterpriseSearchManager::RegisterProfilePrefs(
     user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterListPref(kSiteSearchSettingsPrefName);
-  registry->RegisterListPref(kSiteSearchSettingsOverriddenKeywordsPrefName);
   registry->RegisterListPref(kEnterpriseSearchAggregatorSettingsPrefName);
   registry->RegisterBooleanPref(
       kEnterpriseSearchAggregatorSettingsRequireShortcutPrefName, false);

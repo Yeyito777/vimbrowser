@@ -54,16 +54,11 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
   // The default pref store should hold values that configure default browsing
   // behavior.
   registry->RegisterStringPref(prefs::kSupervisedUserId, std::string());
-  registry->RegisterDictionaryPref(prefs::kSupervisedUserManualHosts);
-  registry->RegisterDictionaryPref(prefs::kSupervisedUserManualURLs);
-  registry->RegisterIntegerPref(prefs::kDefaultSupervisedUserFilteringBehavior,
-                                /*FilteringBehavior::kAllow*/ 0);
   registry->RegisterBooleanPref(prefs::kSupervisedUserSafeSites, false);
   for (const char* pref : kCustodianInfoPrefs) {
     registry->RegisterStringPref(pref, std::string());
   }
   registry->RegisterBooleanPref(prefs::kChildAccountStatusKnown, false);
-  registry->RegisterStringPref(prefs::kFamilyLinkUserMemberRole, std::string());
         // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX))
 }
 

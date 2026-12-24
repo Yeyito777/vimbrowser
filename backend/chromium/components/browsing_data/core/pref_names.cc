@@ -34,17 +34,10 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterBooleanPref(kDeleteCookiesBasic, true);
   registry->RegisterBooleanPref(kDeletePasswords, false);
   registry->RegisterBooleanPref(kDeleteFormData, false);
-  registry->RegisterIntegerPref(
-      kClearBrowsingDataHistoryNoticeShownTimes, 0);
 
   registry->RegisterBooleanPref(kDeleteDownloadHistory, true);
   registry->RegisterBooleanPref(kDeleteHostedAppsData, false);
   registry->RegisterBooleanPref(kDeleteSiteSettings, false);
-
-
-
-  registry->RegisterIntegerPref(kLastClearBrowsingDataTab, 0);
-  registry->RegisterBooleanPref(kQuickDeleteEverUsed, false);
 }
 
 

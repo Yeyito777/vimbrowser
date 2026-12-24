@@ -13,8 +13,6 @@ namespace side_search_prefs {
 
 extern const char kSideSearchEnabled[];
 
-void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
-
 }  // namespace side_search_prefs
 
 #endif  // CHROME_BROWSER_UI_SIDE_SEARCH_SIDE_SEARCH_PREFS_H_

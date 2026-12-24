@@ -13,7 +13,6 @@ class PrefRegistrySyncable;
 class EnterpriseSearchManager {
  public:
   static const char kSiteSearchSettingsPrefName[];
-  static const char kSiteSearchSettingsOverriddenKeywordsPrefName[];
   static const char kEnterpriseSearchAggregatorSettingsPrefName[];
   static const char
       kEnterpriseSearchAggregatorSettingsRequireShortcutPrefName[];

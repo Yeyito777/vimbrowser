@@ -16,9 +16,6 @@ extern const char kDomainReliabilityAllowedByPolicy[];
 
 }  // namespace prefs
 
-// Registers local state prefs related to Domain Reliability.
-void RegisterPrefs(PrefRegistrySimple* registry);
-
 }  // namespace domain_reliability
 
 #endif  // COMPONENTS_DOMAIN_RELIABILITY_DOMAIN_RELIABILITY_PREFS_H_

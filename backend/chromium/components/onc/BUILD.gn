@@ -8,13 +8,9 @@ component("onc") {
   sources = [
     "onc_constants.cc",
     "onc_constants.h",
-    "onc_pref_names.cc",
-    "onc_pref_names.h",
   ]
 
   deps = [
     "//base",
-    "//components/pref_registry",
-    "//components/prefs",
   ]
 }

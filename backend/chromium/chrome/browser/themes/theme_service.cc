@@ -162,9 +162,6 @@ void ThemeService::RegisterProfilePrefs(
                                 BUILDFLAG(IS_CHROMEOS));
   registry->RegisterBooleanPref(prefs::kSyncingThemePrefsMigratedToNonSyncing,
                                 false);
-  registry->RegisterBooleanPref(prefs::kShouldReadIncomingSyncingThemePrefs,
-                                true);
-  registry->RegisterStringPref(prefs::kSavedLocalTheme, "");
 }
 
 ThemeService::ThemeService(Profile* profile, const ThemeHelper& theme_helper)

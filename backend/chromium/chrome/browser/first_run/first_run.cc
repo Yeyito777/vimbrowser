@@ -180,16 +180,6 @@ MasterPrefs::MasterPrefs() = default;
 
 MasterPrefs::~MasterPrefs() = default;
 
-void RegisterProfilePrefs(
-    user_prefs::PrefRegistrySyncable* registry) {
-  registry->RegisterBooleanPref(prefs::kImportAutofillFormData, false);
-  registry->RegisterBooleanPref(prefs::kImportBookmarks, false);
-  registry->RegisterBooleanPref(prefs::kImportHistory, false);
-  registry->RegisterBooleanPref(prefs::kImportHomepage, false);
-  registry->RegisterBooleanPref(prefs::kImportSavedPasswords, false);
-  registry->RegisterBooleanPref(prefs::kImportSearchEngine, false);
-}
-
 bool IsChromeFirstRun() {
   if (g_first_run == internal::FIRST_RUN_UNKNOWN) {
     const base::CommandLine* command_line =

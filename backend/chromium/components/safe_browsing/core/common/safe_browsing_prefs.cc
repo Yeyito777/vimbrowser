@@ -245,19 +245,12 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
       ::prefs::kBundledSettingsCheckedMigrateUserToEnhancedBundle, false);
   registry->RegisterBooleanPref(
       prefs::kJavascriptOptimizerBlockedForUnfamiliarSites, false);
-  registry->RegisterBooleanPref(
-      prefs::kMigratedToJavascriptOptimizerBlockedForUnfamiliarSites, false);
 
   // TODO(crbug.com/422747384): Implement correct logic to set bundle level
   // based on user's safe browsing status.
   registry->RegisterIntegerPref(
       prefs::kSecuritySettingsBundle,
       static_cast<int>(SecuritySettingsBundleSetting::STANDARD));
-  registry->RegisterIntegerPref(
-      prefs::kSecuritySettingsBundleMigrationToastState,
-      static_cast<int>(SecuritySettingsBundleToastState::kNone));
-  registry->RegisterListPref(prefs::kSafeBrowsingCsdPingTimestamps);
-  registry->RegisterListPref(prefs::kSafeBrowsingCsdIntelligentScanTimestamps);
   registry->RegisterBooleanPref(prefs::kSafeBrowsingScoutReportingEnabled,
                                 false);
   registry->RegisterBooleanPref(
@@ -280,36 +273,14 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
   }
   registry->RegisterBooleanPref(prefs::kSafeBrowsingProceedAnywayDisabled,
                                 false);
-  registry->RegisterIntegerPref(
-      prefs::kSafeBrowsingSyncedEnhancedProtectionRetryState,
-      TailoredSecurityRetryState::UNSET);
-  registry->RegisterTimePref(
-      prefs::kSafeBrowsingSyncedEnhancedProtectionNextRetryTimestamp,
-      base::Time());
   registry->RegisterDictionaryPref(prefs::kSafeBrowsingIncidentsSent);
-  registry->RegisterDictionaryPref(
-      prefs::kSafeBrowsingUnhandledGaiaPasswordReuses);
-  registry->RegisterInt64Pref(
-      prefs::kSafeBrowsingNextPasswordCaptureEventLogTime, 0);
   registry->RegisterListPref(prefs::kSafeBrowsingAllowlistDomains);
   registry->RegisterStringPref(prefs::kPasswordProtectionChangePasswordURL, "");
   registry->RegisterListPref(prefs::kPasswordProtectionLoginURLs);
   registry->RegisterIntegerPref(prefs::kPasswordProtectionWarningTrigger,
                                 PASSWORD_PROTECTION_OFF);
-  registry->RegisterInt64Pref(prefs::kAdvancedProtectionLastRefreshInUs, 0);
-  registry->RegisterBooleanPref(prefs::kAdvancedProtectionAllowed, true);
   registry->RegisterInt64Pref(prefs::kSafeBrowsingMetricsLastLogTime, 0);
   registry->RegisterDictionaryPref(prefs::kSafeBrowsingEventTimestamps);
-  registry->RegisterTimePref(
-      prefs::kSafeBrowsingHashRealTimeOhttpExpirationTime, base::Time());
-  registry->RegisterStringPref(prefs::kSafeBrowsingHashRealTimeOhttpKey, "");
-  registry->RegisterStringPref(prefs::kSafeBrowsingHashRealTimeOhttpKeyFetchUrl,
-                               "");
-  registry->RegisterTimePref(
-      prefs::kAccountTailoredSecurityUpdateTimestamp, base::Time(),
-      user_prefs::PrefRegistrySyncable::SYNCABLE_PRIORITY_PREF);
-  registry->RegisterBooleanPref(
-      prefs::kAccountTailoredSecurityShownNotification, false);
   registry->RegisterBooleanPref(
       prefs::kEnhancedProtectionEnabledViaTailoredSecurity, false);
   registry->RegisterBooleanPref(
@@ -317,39 +288,15 @@ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterTimePref(
       prefs::kSafeBrowsingSyncedEnhancedProtectionUpdateTimestamp,
       base::Time());
-  registry->RegisterTimePref(prefs::kTailoredSecuritySyncFlowLastRunTime,
-                             base::Time());
-  registry->RegisterTimePref(prefs::kTailoredSecurityNextSyncFlowTimestamp,
-                             base::Time());
-  // TODO(crbug.com/40925236): remove sync flow last user interaction pref.
-  registry->RegisterIntegerPref(
-      prefs::kTailoredSecuritySyncFlowLastUserInteractionState,
-      TailoredSecurityRetryState::UNSET);
-  registry->RegisterIntegerPref(prefs::kTailoredSecuritySyncFlowRetryState,
-                                TailoredSecurityRetryState::UNSET);
-  registry->RegisterTimePref(
-      prefs::kTailoredSecuritySyncFlowObservedOutcomeUnsetTimestamp,
-      base::Time());
 
   registry->RegisterTimePref(prefs::kExtensionTelemetryLastUploadTime,
                              base::Time());
   registry->RegisterDictionaryPref(prefs::kExtensionTelemetryConfig);
   registry->RegisterDictionaryPref(prefs::kExtensionTelemetryFileData);
-  registry->RegisterTimePref(
-      prefs::kExtensionTelemetrySearchHijackingLastCheckTime, base::Time());
-  registry->RegisterDictionaryPref(
-      prefs::kExtensionTelemetrySearchHijackingSignalData);
-  registry->RegisterIntegerPref(
-      prefs::kExtensionTelemetrySearchHijackingOmniboxSearchCount, 0);
-  registry->RegisterIntegerPref(
-      prefs::kExtensionTelemetrySearchHijackingSerpLandingCount, 0);
   registry->RegisterBooleanPref(prefs::kHashPrefixRealTimeChecksAllowedByPolicy,
                                 true);
   registry->RegisterBooleanPref(prefs::kSafeBrowsingSurveysEnabled, true);
   registry->RegisterBooleanPref(prefs::kSafeBrowsingDeepScanningEnabled, true);
-  registry->RegisterBooleanPref(
-      prefs::kSafeBrowsingScoutReportingEnabledWhenDeprecated, false);
-  registry->RegisterDictionaryPref(prefs::kExternalAppRedirectTimestamps);
 }
 
 const base::DictValue& GetExtensionTelemetryConfig(const PrefService& prefs) {
@@ -372,10 +319,6 @@ base::Time GetLastUploadTimeForExtensionTelemetry(PrefService& prefs) {
 void SetLastUploadTimeForExtensionTelemetry(PrefService& prefs,
                                             const base::Time& time) {
   prefs.SetTime(prefs::kExtensionTelemetryLastUploadTime, time);
-}
-
-void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
-  registry->RegisterDictionaryPref(prefs::kSafeBrowsingTriggerEventTimestamps);
 }
 
 void SetExtendedReportingPrefAndMetric(
