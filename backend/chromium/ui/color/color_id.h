@@ -482,7 +482,6 @@
   E_CPONLY(kColorTableForeground) \
   E_CPONLY(kColorTableForegroundSelectedFocused) \
   E_CPONLY(kColorTableForegroundSelectedUnfocused) \
-  E_CPONLY(kColorTableGroupingIndicator) \
   E_CPONLY(kColorTableHeaderBackground) \
   E_CPONLY(kColorTableHeaderForeground) \
   E_CPONLY(kColorTableHeaderSeparator) \

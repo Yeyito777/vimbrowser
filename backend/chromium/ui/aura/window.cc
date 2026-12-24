@@ -41,7 +41,6 @@
 #include "ui/aura/client/visibility_client.h"
 #include "ui/aura/client/window_stacking_client.h"
 #include "ui/aura/env.h"
-#include "ui/aura/layout_manager.h"
 #include "ui/aura/scoped_keyboard_hook.h"
 #include "ui/aura/window_delegate.h"
 #include "ui/aura/window_event_dispatcher.h"
@@ -175,10 +174,6 @@ Window::~Window() {
     RemoveObserver(&observer);
     observer.OnWindowDestroyed(this);
   }
-
-  // Delete the LayoutManager before properties. This way if the LayoutManager
-  // depends upon properties existing the properties are still valid.
-  layout_manager_.reset();
 
   ClearProperties();
 
@@ -370,10 +365,6 @@ void Window::SetTransform(const gfx::Transform& transform) {
   layer()->SetTransform(transform);
 }
 
-void Window::SetLayoutManager(std::nullptr_t) {
-  SetLayoutManagerImpl(nullptr);
-}
-
 std::unique_ptr<WindowTargeter> Window::SetEventTargeter(
     std::unique_ptr<WindowTargeter> targeter) {
   std::unique_ptr<WindowTargeter> old_targeter = std::move(targeter_);
@@ -387,19 +378,14 @@ std::unique_ptr<WindowTargeter> Window::SetEventTargeter(
 
 void Window::SetBounds(const gfx::Rect& new_bounds) {
   CHECK(layer());
-  if (parent_ && parent_->layout_manager()) {
-    parent_->layout_manager()->SetChildBounds(this, new_bounds);
-  } else {
-    // Ensure we don't go smaller than our minimum bounds.
-    gfx::Rect final_bounds(new_bounds);
-    if (delegate_) {
-      const gfx::Size& min_size = delegate_->GetMinimumSize();
-      final_bounds.set_width(std::max(min_size.width(), final_bounds.width()));
-      final_bounds.set_height(std::max(min_size.height(),
-                                       final_bounds.height()));
-    }
-    SetBoundsInternal(final_bounds);
+  // Ensure we don't go smaller than our minimum bounds.
+  gfx::Rect final_bounds(new_bounds);
+  if (delegate_) {
+    const gfx::Size& min_size = delegate_->GetMinimumSize();
+    final_bounds.set_width(std::max(min_size.width(), final_bounds.width()));
+    final_bounds.set_height(std::max(min_size.height(), final_bounds.height()));
   }
+  SetBoundsInternal(final_bounds);
 }
 
 void Window::SetBoundsInScreen(const gfx::Rect& new_bounds_in_screen,
@@ -469,8 +455,6 @@ void Window::AddChild(Window* child) {
   layer()->Add(child->layer());
 
   children_.push_back(child);
-  if (layout_manager_)
-    layout_manager_->OnWindowAddedToLayout(child);
   for (WindowObserver& observer : observers_)
     observer.OnWindowAdded(child);
   child->OnParentChanged();
@@ -912,8 +896,6 @@ void Window::SetVisibleInternal(bool visible) {
     layer()->SetVisible(visible);
   visible_ = visible;
   SchedulePaint();
-  if (parent_ && parent_->layout_manager_)
-    parent_->layout_manager_->OnChildWindowVisibilityChanged(this, visible);
 
   if (delegate_)
     delegate_->OnWindowTargetVisibilityChanged(visible);
@@ -948,8 +930,6 @@ void Window::Paint(const ui::PaintContext& context) {
 }
 
 void Window::RemoveChildImpl(Window* child, Window* new_parent) {
-  if (layout_manager_)
-    layout_manager_->OnWillRemoveWindowFromLayout(child);
   for (WindowObserver& observer : observers_)
     observer.OnWillRemoveWindow(child);
   Window* root_window = child->GetRootWindow();
@@ -964,8 +944,6 @@ void Window::RemoveChildImpl(Window* child, Window* new_parent) {
   CHECK(i != children_.end());
   children_.erase(i);
   child->OnParentChanged();
-  if (layout_manager_)
-    layout_manager_->OnWindowRemovedFromLayout(child);
   for (WindowObserver& observer : observers_)
     observer.OnWindowRemoved(child);
 }
@@ -1312,8 +1290,6 @@ void Window::OnLayerBoundsChanged(const gfx::Rect& old_bounds,
     }
   }
 
-  if (layout_manager_)
-    layout_manager_->OnWindowResized();
   if (delegate_)
     delegate_->OnBoundsChanged(old_bounds, bounds_);
   for (auto& observer : observers_)
@@ -1606,18 +1582,6 @@ void Window::SetY(int y) {
   if (y == bounds().y())
     return;
   SetBounds({bounds().x(), y, bounds().width(), bounds().height()});
-}
-
-void Window::SetLayoutManagerImpl(
-    std::unique_ptr<LayoutManager> layout_manager) {
-  layout_manager_ = std::move(layout_manager);
-  if (!layout_manager_)
-    return;
-  // If we're changing to a new layout manager, ensure it is aware of all the
-  // existing child windows.
-  for (Windows::const_iterator it = children_.begin(); it != children_.end();
-       ++it)
-    layout_manager_->OnWindowAddedToLayout(*it);
 }
 
 bool Window::GetVisible() const {

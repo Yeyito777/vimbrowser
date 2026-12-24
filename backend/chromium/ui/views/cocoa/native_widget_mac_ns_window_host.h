@@ -49,7 +49,6 @@ class RecyclableCompositorMac;
 
 namespace views {
 
-class ImmersiveModeRevealClient;
 class NativeWidgetMac;
 class NativeWidgetMacEventMonitor;
 class TextInputHost;
@@ -531,8 +530,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
 
   std::unique_ptr<TooltipManager> tooltip_manager_;
   std::unique_ptr<TextInputHost> text_input_host_;
-
-  base::WeakPtr<ImmersiveModeRevealClient> immersive_mode_reveal_client_;
 
   std::u16string window_title_;
 

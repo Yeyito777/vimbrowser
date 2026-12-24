@@ -47,7 +47,6 @@ class PlatformGlobalShortcutListenerDelegate;
 class PlatformKeyboardHook;
 class PlatformMenuUtils;
 class PlatformScreen;
-class PlatformSessionManager;
 class PlatformUserInputMonitor;
 class PlatformUtils;
 class SurfaceFactoryOzone;
@@ -213,10 +212,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
 
     // Allows overriding whether per window scaling is enabled in tests.
     static SupportsForTest override_supports_per_window_scaling_for_test;
-
-    // Whether windowing system level session management is supported. If set,
-    // GetSessionManager method must return a valid object.
-    bool supports_session_management = false;
 
     // Linux only, but see a TODO in BrowserDesktopWindowTreeHostLinux.
     // Determines whether the platform supports the global application menu.

@@ -8,7 +8,6 @@
 #include <set>
 
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/aura/client/capture_client.h"
 #include "ui/views/views_export.h"
 
@@ -49,8 +48,6 @@ class VIEWS_EXPORT DesktopCaptureClient : public aura::client::CaptureClient {
   void ReleaseCapture(aura::Window* window) override;
   aura::Window* GetCaptureWindow() override;
   aura::Window* GetGlobalCaptureWindow() override;
-  void AddObserver(aura::client::CaptureClientObserver* observer) override;
-  void RemoveObserver(aura::client::CaptureClientObserver* observer) override;
 
  private:
   using Comparator = bool (*)(const base::WeakPtr<DesktopCaptureClient>&,
@@ -62,8 +59,6 @@ class VIEWS_EXPORT DesktopCaptureClient : public aura::client::CaptureClient {
 
   // The global set of DesktopCaptureClients.
   static ClientSet* clients_;
-
-  base::ObserverList<aura::client::CaptureClientObserver>::Unchecked observers_;
 
   base::WeakPtrFactory<DesktopCaptureClient> weak_factory_{this};
 };

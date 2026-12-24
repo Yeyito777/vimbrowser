@@ -9,12 +9,10 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/observer_list.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/compositor/layer.h"
 #include "ui/views/animation/ink_drop_host.h"
 #include "ui/views/animation/ink_drop_impl.h"
-#include "ui/views/animation/ink_drop_observer.h"
 #include "ui/views/property_effects.h"
 #include "ui/views/view.h"
 #include "ui/views/view_class_properties.h"
@@ -116,26 +114,7 @@ void InkDrop::UseInkDropWithoutAutoHighlight(InkDropHost* host,
                           highlight_on_hover, highlight_on_focus));
 }
 
-void InkDrop::AddObserver(InkDropObserver* observer) {
-  CHECK(observer);
-  observers_.AddObserver(observer);
-}
-
-void InkDrop::RemoveObserver(InkDropObserver* observer) {
-  CHECK(observer);
-  observers_.RemoveObserver(observer);
-}
-
 InkDrop::InkDrop() = default;
-
-void InkDrop::NotifyInkDropAnimationStarted() {
-  observers_.Notify(&InkDropObserver::InkDropAnimationStarted);
-}
-
-void InkDrop::NotifyInkDropRippleAnimationEnded(InkDropState ink_drop_state) {
-  observers_.Notify(&InkDropObserver::InkDropRippleAnimationEnded,
-                    ink_drop_state);
-}
 
 InkDropContainerView::InkDropContainerView() {
   // Ensure the container View is found as the EventTarget instead of this.

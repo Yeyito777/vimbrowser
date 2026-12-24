@@ -9,7 +9,6 @@ component("aura") {
   public = [
     "client/aura_constants.h",
     "client/capture_client.h",
-    "client/capture_client_observer.h",
     "client/capture_delegate.h",
     "client/cursor_client.h",
     "client/cursor_client_observer.h",
@@ -23,7 +22,6 @@ component("aura") {
     "client/focus_client.h",
     "client/screen_position_client.h",
     "client/transient_window_client.h",
-    "client/transient_window_client_observer.h",
     "client/visibility_client.h",
     "client/window_parenting_client.h",
     "client/window_stacking_client.h",
@@ -34,7 +32,6 @@ component("aura") {
     "event_injector.h",
     "host_frame_rate_throttler.h",
     "input_state_lookup.h",
-    "layout_manager.h",
     "native_window_occlusion_tracker.h",
     "null_window_targeter.h",
     "scoped_enable_unadjusted_mouse_events.h",

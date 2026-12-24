@@ -254,9 +254,6 @@ class VIEWS_EXPORT Textfield : public View,
   gfx::HorizontalAlignment GetHorizontalAlignment() const;
   void SetHorizontalAlignment(gfx::HorizontalAlignment alignment);
 
-  // Displays a virtual keyboard or alternate input view if enabled.
-  void ShowVirtualKeyboardIfEnabled();
-
   // Gets the selected logical text range.
   const gfx::Range& GetSelectedRange() const;
 
@@ -415,11 +412,9 @@ class VIEWS_EXPORT Textfield : public View,
 #endif
   bool GetTextFromRange(const gfx::Range& range,
                         std::u16string* text) const override;
-  void OnInputMethodChanged() override;
   bool ChangeTextDirectionAndLayoutAlignment(
       base::i18n::TextDirection direction) override;
   void ExtendSelectionAndDelete(size_t before, size_t after) override;
-  void EnsureCaretNotInRect(const gfx::Rect& rect) override;
   bool IsTextEditCommandEnabled(ui::TextEditCommand command) const override;
   void SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) override;
   bool ShouldDoLearning() override;
@@ -505,7 +500,7 @@ class VIEWS_EXPORT Textfield : public View,
 
   void AddedToWidget() override;
 
-  // Convenience method to call TextfieldController::OnBeforeUserAction();
+  // Marks the start of a user action that may change the text.
   void OnBeforeUserAction();
 
   // Convenience method to call TextfieldController::OnAfterUserAction();
