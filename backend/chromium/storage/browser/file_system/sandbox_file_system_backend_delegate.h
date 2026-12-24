@@ -61,7 +61,6 @@ class FileSystemUsageCache;
 class ObfuscatedFileUtil;
 class ObfuscatedFileUtilMemoryDelegate;
 class QuotaManagerProxy;
-class QuotaReservationManager;
 class SandboxQuotaObserver;
 class SpecialStoragePolicy;
 
@@ -113,17 +112,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileSystemBackendDelegate
   // This method can only be called on the file thread.
   StorageKeyEnumerator* CreateStorageKeyEnumerator();
 
-  // Gets a base directory path of the sandboxed filesystem that is
-  // specified by `storage_key` and `type`.
-  // (The path is similar to the origin's root path but doesn't contain
-  // the 'unique' part.)
-  // Returns an empty path if the given type is invalid.
-  // This method can only be called on the file thread.
-  base::FilePath GetBaseDirectoryForStorageKeyAndType(
-      const blink::StorageKey& storage_key,
-      FileSystemType type,
-      bool create);
-
   // Gets a base directory path of the sandboxed filesystem that is specified by
   // `bucket_locator` and `type`. Returns an empty path if invalid or directory
   // does not exist when `create` is false.
@@ -168,9 +156,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileSystemBackendDelegate
   int64_t GetBucketUsageOnFileTaskRunner(FileSystemContext* context,
                                          const BucketLocator& bucket_locator,
                                          FileSystemType type) override;
-  scoped_refptr<QuotaReservation> CreateQuotaReservationOnFileTaskRunner(
-      const blink::StorageKey& storage_key,
-      FileSystemType type) override;
 
   // Adds an observer for the secified |type| of a file system, bound to
   // |task_runner|.
@@ -200,8 +185,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileSystemBackendDelegate
   void StickyInvalidateUsageCache(const blink::StorageKey& storage_key,
                                   FileSystemType type);
 
-  void CollectOpenFileSystemMetrics(base::File::Error error_code);
-
   base::SequencedTaskRunner* file_task_runner() {
     return file_task_runner_.get();
   }
@@ -227,7 +210,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileSystemBackendDelegate
   base::WeakPtr<ObfuscatedFileUtilMemoryDelegate> memory_file_util_delegate();
 
  private:
-  friend class QuotaBackendImpl;
   friend class SandboxQuotaObserver;
   friend class SandboxFileSystemBackendDelegateTest;
   friend class SandboxFileSystemTestHelper;
@@ -275,7 +257,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileSystemBackendDelegate
   std::unique_ptr<AsyncFileUtil> sandbox_file_util_;
   std::unique_ptr<FileSystemUsageCache> file_system_usage_cache_;
   std::unique_ptr<SandboxQuotaObserver> quota_observer_;
-  std::unique_ptr<QuotaReservationManager> quota_reservation_manager_;
 
   const scoped_refptr<SpecialStoragePolicy> special_storage_policy_;
 
@@ -292,10 +273,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileSystemBackendDelegate
   std::map<FileSystemType, UpdateObserverList> update_observers_;
   std::map<FileSystemType, ChangeObserverList> change_observers_;
   std::map<FileSystemType, AccessObserverList> access_observers_;
-
-  base::Time next_release_time_for_open_filesystem_stat_;
-
-  base::WeakPtrFactory<SandboxFileSystemBackendDelegate> weak_factory_{this};
 };
 
 }  // namespace storage

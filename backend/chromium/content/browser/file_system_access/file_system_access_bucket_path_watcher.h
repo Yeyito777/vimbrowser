@@ -39,8 +39,6 @@ class FileSystemAccessBucketPathWatcher : public FileSystemAccessChangeSource,
 
   // storage::FileChangeObserver:
   void OnCreateFile(const storage::FileSystemURL& url) override;
-  void OnCreateFileFrom(const storage::FileSystemURL& url,
-                        const storage::FileSystemURL& src) override;
   void OnMoveFileFrom(const storage::FileSystemURL& url,
                       const storage::FileSystemURL& src) override;
   void OnRemoveFile(const storage::FileSystemURL& url) override;

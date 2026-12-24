@@ -19,8 +19,6 @@
 #include "base/time/time.h"
 #include "base/types/expected.h"
 #include "base/types/pass_key.h"
-#include "components/file_access/scoped_file_access.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "net/base/completion_once_callback.h"
 #include "net/base/net_errors.h"
 #include "storage/browser/file_system/file_stream_reader.h"
@@ -40,14 +38,11 @@ namespace storage {
 class COMPONENT_EXPORT(STORAGE_BROWSER) LocalFileStreamReader
     : public FileStreamReader {
  public:
-  LocalFileStreamReader(
-      scoped_refptr<base::TaskRunner> task_runner,
-      const base::FilePath& file_path,
-      int64_t initial_offset,
-      const base::Time& expected_modification_time,
-      base::PassKey<FileStreamReader> pass_key,
-      file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-          file_access);
+  LocalFileStreamReader(scoped_refptr<base::TaskRunner> task_runner,
+                        const base::FilePath& file_path,
+                        int64_t initial_offset,
+                        const base::Time& expected_modification_time,
+                        base::PassKey<FileStreamReader> pass_key);
   ~LocalFileStreamReader() override;
 
   // FileStreamReader overrides.
@@ -60,14 +55,9 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) LocalFileStreamReader
   void Open(net::CompletionOnceCallback callback);
 
   // Callbacks that are chained from Open for Read.
-  void OnScopedFileAccessRequested(
-      net::CompletionOnceCallback callback,
-      file_access::ScopedFileAccess scoped_file_access);
   void DidVerifyForOpen(net::CompletionOnceCallback callback,
-                        file_access::ScopedFileAccess scoped_file_access,
                         base::expected<int64_t, net::Error> get_length_result);
-  void DidOpenFileStream(file_access::ScopedFileAccess /*scoped_file_access*/,
-                         net::Error result);
+  void DidOpenFileStream(net::Error result);
   void DidSeekFileStream(base::expected<int64_t, net::Error> seek_result);
   void DidOpenForRead(net::IOBuffer* buf,
                       int buf_len,
@@ -85,8 +75,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) LocalFileStreamReader
   const int64_t initial_offset_;
   const base::Time expected_modification_time_;
   bool has_pending_open_ = false;
-  file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-      file_access_;
   base::WeakPtrFactory<LocalFileStreamReader> weak_factory_{this};
 };
 

@@ -475,7 +475,6 @@ FileSystemAccessLockManager::RootLocator::FromFileSystemURL(
   EntryPathType path_type;
   switch (url.type()) {
     case storage::kFileSystemTypeLocal:
-    case storage::kFileSystemTypeTest:
       DCHECK(!url.bucket());
       path_type = EntryPathType::kLocal;
       break;

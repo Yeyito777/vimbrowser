@@ -130,7 +130,6 @@ class CONTENT_EXPORT SharedWorkerServiceImpl : public SharedWorkerService {
           content_security_policies,
       blink::mojom::FetchClientSettingsObjectPtr
           outside_fetch_client_settings_object,
-      const std::string& storage_domain,
       const blink::MessagePortChannel& message_port,
       scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
       const std::optional<blink::StorageKey>& storage_key_override);

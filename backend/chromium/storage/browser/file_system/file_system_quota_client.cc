@@ -33,10 +33,9 @@ namespace storage {
 
 namespace {
 
-static const FileSystemType kTemporaryAndPersistentAndSyncable[] = {
+static const FileSystemType kTemporaryAndPersistent[] = {
     kFileSystemTypeTemporary,
     kFileSystemTypePersistent,
-    kFileSystemTypeSyncable,
 };
 
 template <typename T>
@@ -224,7 +223,7 @@ std::vector<FileSystemType> FileSystemQuotaClient::GetFileSystemTypes() const {
   std::vector<FileSystemType> backend_types =
       file_system_context_->GetFileSystemTypes();
   std::vector<FileSystemType> fs_types;
-  for (auto fs_type : kTemporaryAndPersistentAndSyncable) {
+  for (auto fs_type : kTemporaryAndPersistent) {
     if (std::ranges::contains(backend_types, fs_type)) {
       fs_types.push_back(fs_type);
     }

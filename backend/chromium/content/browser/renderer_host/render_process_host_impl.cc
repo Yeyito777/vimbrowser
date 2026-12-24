@@ -2047,7 +2047,7 @@ void RenderProcessHostImpl::BindFileBackedBlobFactory(
         std::make_unique<FileBackedBlobFactoryWorkerImpl>(browser_context_,
                                                           GetDeprecatedID());
   }
-  file_backed_blob_factory_->BindReceiver(std::move(receiver), origin.GetURL());
+  file_backed_blob_factory_->BindReceiver(std::move(receiver));
 }
 
 void RenderProcessHostImpl::GetSandboxedFileSystemForBucket(

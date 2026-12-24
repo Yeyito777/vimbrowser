@@ -36,9 +36,7 @@ namespace download {
 class InProgressDownloadManager;
 }
 
-namespace storage {
-class ExternalMountPoints;
-}
+namespace storage {}
 
 namespace leveldb_proto {
 class ProtoDatabaseProvider;
@@ -112,11 +110,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   ~BrowserContext() override;
 
   DownloadManager* GetDownloadManager();
-
-  // Returns BrowserContext specific external mount points. It may return
-  // nullptr if the context doesn't have any BrowserContext specific external
-  // mount points. Currently, non-nullptr value is returned only on ChromeOS.
-  storage::ExternalMountPoints* GetMountPoints();
 
   // Returns a BrowsingDataRemover that can schedule data deletion tasks
   // for this |context|.

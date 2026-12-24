@@ -14,9 +14,6 @@
 #include "content/common/navigation_params_utils.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
-#include "storage/browser/file_system/external_mount_points.h"
-#include "storage/browser/file_system/file_system_url.h"
-#include "storage/common/file_system/file_system_util.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
 #include "url/url_constants.h"
 
@@ -25,13 +22,6 @@ namespace content {
 namespace {
 const char kConsoleError[] = "Not allowed to navigate top frame to %s URL: %s";
 const char kAnyFrameConsoleError[] = "Not allowed to navigate to %s URL: %s";
-
-bool IsExternalMountedFile(const GURL& url) {
-  storage::FileSystemURL file_system_url =
-      storage::ExternalMountPoints::GetSystemInstance()->CrackURL(
-          url, blink::StorageKey::CreateFirstParty(url::Origin::Create(url)));
-  return file_system_url.is_valid();
-}
 }  // namespace
 
 BlockedSchemeNavigationThrottle::BlockedSchemeNavigationThrottle(
@@ -57,7 +47,6 @@ BlockedSchemeNavigationThrottle::WillStartRequest() {
 
   if (base::FeatureList::IsEnabled(
           blink::features::kFileSystemUrlNavigationForChromeAppsOnly) &&
-      !IsExternalMountedFile(request->GetURL()) &&
       (url::Origin::Create(request->GetURL()) ==
        request->GetInitiatorOrigin()) &&
       GetContentClient()->browser()->IsFileSystemURLNavigationAllowed(
@@ -133,14 +122,6 @@ void BlockedSchemeNavigationThrottle::MaybeCreateAndAdd(
           blink::features::kFileSystemUrlNavigation) &&
       handle.IsRendererInitiated() &&
       handle.GetURL().SchemeIs(url::kFileSystemScheme)) {
-    registry.AddThrottle(
-        std::make_unique<BlockedSchemeNavigationThrottle>(registry));
-    return;
-  }
-  // Block any external mounted files.
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kFileSystemUrlNavigation) &&
-      IsExternalMountedFile(handle.GetURL())) {
     registry.AddThrottle(
         std::make_unique<BlockedSchemeNavigationThrottle>(registry));
   }

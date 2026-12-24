@@ -30,7 +30,6 @@
 #include "content/public/common/drop_data.h"
 #include "content/public/common/url_constants.h"
 #include "net/base/filename_util.h"
-#include "storage/browser/file_system/external_mount_points.h"
 #include "storage/browser/file_system/file_permission_policy.h"
 #include "storage/browser/file_system/file_system_backend.h"
 #include "storage/browser/file_system/file_system_context.h"
@@ -40,6 +39,7 @@
 #include "storage/browser/file_system/isolated_context.h"
 #include "storage/browser/quota/quota_manager.h"
 #include "storage/browser/quota/quota_manager_proxy.h"
+#include "storage/common/file_system/file_system_util.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/leveldatabase/leveldb_chrome.h"
 #include "url/gurl.h"
@@ -73,17 +73,6 @@ scoped_refptr<storage::FileSystemContext> CreateFileSystemContext(
     const base::FilePath& profile_path,
     bool is_incognito,
     scoped_refptr<storage::QuotaManagerProxy> quota_manager_proxy) {
-  // Setting up additional filesystem backends.
-  std::vector<std::unique_ptr<storage::FileSystemBackend>> additional_backends;
-  GetContentClient()->browser()->GetAdditionalFileSystemBackends(
-      browser_context, profile_path, &additional_backends);
-
-  // Set up the auto mount handlers for url requests.
-  std::vector<storage::URLRequestAutoMountHandler>
-      url_request_auto_mount_handlers;
-  GetContentClient()->browser()->GetURLRequestAutoMountHandlers(
-      &url_request_auto_mount_handlers);
-
   auto options = CreateBrowserFileSystemOptions(
       browser_context->CanUseDiskWhenOffTheRecord() ? false : is_incognito);
   auto file_system_context = storage::FileSystemContext::Create(
@@ -91,10 +80,8 @@ scoped_refptr<storage::FileSystemContext> CreateFileSystemContext(
       base::ThreadPool::CreateSequencedTaskRunner(
           {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
            base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN}),
-      browser_context->GetMountPoints(),
       browser_context->GetSpecialStoragePolicy(),
-      std::move(quota_manager_proxy), std::move(additional_backends),
-      url_request_auto_mount_handlers, profile_path, options);
+      std::move(quota_manager_proxy), profile_path, options);
 
   for (const storage::FileSystemType& type :
        file_system_context->GetFileSystemTypes()) {

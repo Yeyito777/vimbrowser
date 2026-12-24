@@ -15,8 +15,6 @@
 #include "base/functional/callback_forward.h"
 #include "base/functional/callback_helpers.h"
 #include "base/types/expected.h"
-#include "components/file_access/scoped_file_access.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "components/services/storage/public/cpp/filesystem/filesystem_proxy.h"
 #include "net/base/completion_once_callback.h"
 #include "net/base/net_errors.h"
@@ -54,9 +52,7 @@ class FileStreamReader {
       scoped_refptr<base::TaskRunner> task_runner,
       const base::FilePath& file_path,
       int64_t initial_offset,
-      const base::Time& expected_modification_time,
-      file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-          file_access = base::NullCallback());
+      const base::Time& expected_modification_time);
 
   // Verify if the underlying file has not been modified.
   COMPONENT_EXPORT(STORAGE_BROWSER)

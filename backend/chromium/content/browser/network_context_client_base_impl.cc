@@ -10,7 +10,6 @@
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool.h"
 #include "build/build_config.h"
-#include "components/file_access/scoped_file_access.h"
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/network_context_client_base.h"
@@ -30,8 +29,7 @@ void HandleFileUploadRequest(
     const std::vector<base::FilePath>& file_paths,
     network::mojom::NetworkContextClient::OnFileUploadRequestedCallback
         callback,
-    scoped_refptr<base::TaskRunner> task_runner,
-    file_access::ScopedFileAccess scoped_file_access) {
+    scoped_refptr<base::TaskRunner> task_runner) {
   std::vector<base::File> files;
   uint32_t file_flags = base::File::FLAG_OPEN | base::File::FLAG_READ |
                         (async ? base::File::FLAG_ASYNC : 0);
@@ -61,36 +59,17 @@ void HandleFileUploadRequest(
 
 }  // namespace
 
-void OnScopedFilesAccessAcquired(
-    network::OriginatingProcessId process_id,
-    bool async,
-    const std::vector<base::FilePath>& file_paths,
-    network::mojom::NetworkContextClient::OnFileUploadRequestedCallback
-        callback,
-    file_access::ScopedFileAccess scoped_file_access) {
-  if (!scoped_file_access.is_allowed()) {
-    std::move(callback).Run(net::Error::ERR_ACCESS_DENIED, /*files=*/{});
-    return;
-  }
-  base::ThreadPool::PostTask(
-      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_BLOCKING},
-      base::BindOnce(&HandleFileUploadRequest, process_id, async, file_paths,
-                     std::move(callback),
-                     base::SequencedTaskRunner::GetCurrentDefault(),
-                     std::move(scoped_file_access)));
-}
-
 void NetworkContextOnFileUploadRequested(
     network::OriginatingProcessId process_id,
     bool async,
     const std::vector<base::FilePath>& file_paths,
-    const GURL& destination_url,
     network::mojom::NetworkContextClient::OnFileUploadRequestedCallback
         callback) {
-  GetContentClient()->browser()->RequestFilesAccess(
-      file_paths, destination_url,
-      base::BindOnce(&OnScopedFilesAccessAcquired, process_id, async,
-                     file_paths, std::move(callback)));
+  base::ThreadPool::PostTask(
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_BLOCKING},
+      base::BindOnce(&HandleFileUploadRequest, process_id, async, file_paths,
+                     std::move(callback),
+                     base::SequencedTaskRunner::GetCurrentDefault()));
 }
 
 NetworkContextClientBase::NetworkContextClientBase() = default;
@@ -103,7 +82,7 @@ void NetworkContextClientBase::OnFileUploadRequested(
     const GURL& destination_url,
     OnFileUploadRequestedCallback callback) {
   NetworkContextOnFileUploadRequested(process_id, async, file_paths,
-                                      destination_url, std::move(callback));
+                                      std::move(callback));
 }
 
 void NetworkContextClientBase::OnCanSendReportingReports(

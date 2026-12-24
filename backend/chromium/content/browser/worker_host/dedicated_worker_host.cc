@@ -376,11 +376,6 @@ void DedicatedWorkerHost::StartScriptLoad(
     client_security_state = creator_worker->client_security_state()->Clone();
   }
 
-  // Get a storage domain.
-  auto partition_domain =
-      nearest_ancestor_render_frame_host->GetSiteInstance()->GetPartitionDomain(
-          storage_partition_impl);
-
   TRACE_EVENT_BEGIN("loading", "WorkerScriptFetcher CreateAndStart",
                     perfetto::Track::FromPointer(this));
   WorkerScriptFetcher::CreateAndStart(
@@ -394,8 +389,8 @@ void DedicatedWorkerHost::StartScriptLoad(
       network::mojom::RequestDestination::kWorker,
       storage_partition_impl->GetServiceWorkerContext(),
       service_worker_handle_.get(), std::move(blob_url_loader_factory), nullptr,
-      storage_partition_impl, partition_domain,
-      DedicatedWorkerDevToolsAgentHost::GetFor(this), token_.value(),
+      storage_partition_impl, DedicatedWorkerDevToolsAgentHost::GetFor(this),
+      token_.value(),
       /*require_cross_site_request_for_cookies=*/false,
       storage_access_api_status,
       base::BindOnce(&DedicatedWorkerHost::DidStartScriptLoad,
@@ -917,11 +912,6 @@ void DedicatedWorkerHost::UpdateSubresourceLoaderFactories() {
     return;
   }
 
-  // Get a storage domain.
-  auto partition_domain =
-      ancestor_render_frame_host->GetSiteInstance()->GetPartitionDomain(
-          storage_partition_impl);
-
   // If this is a nested worker, there is no creator frame and
   // |creator_render_frame_host| will be null.
   const content::GlobalRenderFrameHostId* const render_frame_host_id =
@@ -935,7 +925,7 @@ void DedicatedWorkerHost::UpdateSubresourceLoaderFactories() {
       subresource_loader_factories = WorkerScriptFetcher::CreateFactoryBundle(
           WorkerScriptFetcher::LoaderType::kSubResource,
           worker_process_host_->GetDeprecatedID(), storage_partition_impl,
-          partition_domain, file_url_support_,
+          file_url_support_,
           /*filesystem_url_support=*/true, creator_render_frame_host,
           storage_key_);
 

@@ -11,7 +11,6 @@ component("common") {
     "database/database_identifier.h",
     "file_system/file_system_info.cc",
     "file_system/file_system_info.h",
-    "file_system/file_system_mount_option.h",
     "file_system/file_system_types.h",
     "file_system/file_system_util.cc",
     "file_system/file_system_util.h",

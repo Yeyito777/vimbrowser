@@ -31,9 +31,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilDelegate {
   virtual bool IsLink(const base::FilePath& file_path) = 0;
   virtual bool PathExists(const base::FilePath& path) = 0;
 
-  virtual NativeFileUtil::CopyOrMoveMode CopyOrMoveModeForDestination(
-      const FileSystemURL& dest_url,
-      bool copy) = 0;
   virtual base::File CreateOrOpen(const base::FilePath& path,
                                   uint32_t file_flags) = 0;
   virtual base::File::Error EnsureFileExists(const base::FilePath& path,
@@ -48,16 +45,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilDelegate {
                                   const base::Time& last_modified_time) = 0;
   virtual base::File::Error Truncate(const base::FilePath& path,
                                      int64_t length) = 0;
-  virtual base::File::Error CopyOrMoveFile(
-      const base::FilePath& src_path,
-      const base::FilePath& dest_path,
-      FileSystemOperation::CopyOrMoveOptionSet options,
-      NativeFileUtil::CopyOrMoveMode mode) = 0;
-  virtual base::File::Error CopyInForeignFile(
-      const base::FilePath& src_path,
-      const base::FilePath& dest_path,
-      FileSystemOperation::CopyOrMoveOptionSet options,
-      NativeFileUtil::CopyOrMoveMode mode) = 0;
   virtual base::File::Error DeleteFile(const base::FilePath& path) = 0;
 };
 

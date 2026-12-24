@@ -21,7 +21,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/pass_key.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
 #include "components/services/storage/public/cpp/buckets/constants.h"
 #include "components/services/storage/public/cpp/quota_client_callback_wrapper.h"
@@ -29,8 +28,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
-#include "storage/browser/file_system/copy_or_move_file_validator.h"
-#include "storage/browser/file_system/external_mount_points.h"
 #include "storage/browser/file_system/file_permission_policy.h"
 #include "storage/browser/file_system/file_stream_reader.h"
 #include "storage/browser/file_system/file_stream_writer.h"
@@ -39,12 +36,9 @@
 #include "storage/browser/file_system/file_system_operation_runner.h"
 #include "storage/browser/file_system/file_system_options.h"
 #include "storage/browser/file_system/file_system_quota_client.h"
-#include "storage/browser/file_system/file_system_request_info.h"
 #include "storage/browser/file_system/file_system_url.h"
 #include "storage/browser/file_system/isolated_context.h"
 #include "storage/browser/file_system/isolated_file_system_backend.h"
-#include "storage/browser/file_system/mount_points.h"
-#include "storage/browser/file_system/quota/quota_reservation.h"
 #include "storage/browser/file_system/sandbox_file_system_backend.h"
 #include "storage/browser/quota/quota_manager_proxy.h"
 #include "storage/browser/quota/special_storage_policy.h"
@@ -98,28 +92,14 @@ int FileSystemContext::GetPermissionPolicy(FileSystemType type) {
   switch (type) {
     case kFileSystemTypeTemporary:
     case kFileSystemTypePersistent:
-    case kFileSystemTypeSyncable:
       return FILE_PERMISSION_SANDBOX;
 
-    case kFileSystemTypeLocalForPlatformApp:
     case kFileSystemTypeLocal:
-    case kFileSystemTypeProvided:
-    case kFileSystemTypeDeviceMediaAsFileStorage:
-    case kFileSystemTypeDriveFs:
-    case kFileSystemTypeArcContent:
-    case kFileSystemTypeArcDocumentsProvider:
-    case kFileSystemTypeSmbFs:
-    case kFileSystemTypeFuseBox:
       return FILE_PERMISSION_USE_FILE_PERMISSION;
 
-    case kFileSystemTypeDeviceMedia:
-    case kFileSystemTypeLocalMedia:
-      return FILE_PERMISSION_USE_FILE_PERMISSION;
-
-    // Following types are only accessed via IsolatedFileSystem, and
-    // don't have their own permission policies.
+    // Following type is only accessed via IsolatedFileSystem, and
+    // doesn't have its own permission policy.
     case kFileSystemTypeDragged:
-    case kFileSystemTypeForTransientFile:
       return FILE_PERMISSION_ALWAYS_DENY;
 
     // Following types only appear as mount_type, and will not be
@@ -129,10 +109,6 @@ int FileSystemContext::GetPermissionPolicy(FileSystemType type) {
       return FILE_PERMISSION_ALWAYS_DENY;
 
     // Following types should not be used to access files by FileAPI clients.
-    case kFileSystemTypeTest:
-    case kFileSystemTypeSyncableForInternalSync:
-    case kFileSystemInternalTypeEnumEnd:
-    case kFileSystemInternalTypeEnumStart:
     case kFileSystemTypeUnknown:
       return FILE_PERMISSION_ALWAYS_DENY;
   }
@@ -142,19 +118,14 @@ int FileSystemContext::GetPermissionPolicy(FileSystemType type) {
 scoped_refptr<FileSystemContext> FileSystemContext::Create(
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
     scoped_refptr<base::SequencedTaskRunner> file_task_runner,
-    scoped_refptr<ExternalMountPoints> external_mount_points,
     scoped_refptr<SpecialStoragePolicy> special_storage_policy,
     scoped_refptr<QuotaManagerProxy> quota_manager_proxy,
-    std::vector<std::unique_ptr<FileSystemBackend>> additional_backends,
-    const std::vector<URLRequestAutoMountHandler>& auto_mount_handlers,
     const base::FilePath& partition_path,
     const FileSystemOptions& options) {
   auto context = base::MakeRefCounted<FileSystemContext>(
       std::move(io_task_runner), std::move(file_task_runner),
-      std::move(external_mount_points), std::move(special_storage_policy),
-      std::move(quota_manager_proxy), std::move(additional_backends),
-      auto_mount_handlers, partition_path, options,
-      base::PassKey<FileSystemContext>());
+      std::move(special_storage_policy), std::move(quota_manager_proxy),
+      partition_path, options, base::PassKey<FileSystemContext>());
   context->Initialize();
   return context;
 }
@@ -162,11 +133,8 @@ scoped_refptr<FileSystemContext> FileSystemContext::Create(
 FileSystemContext::FileSystemContext(
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
     scoped_refptr<base::SequencedTaskRunner> file_task_runner,
-    scoped_refptr<ExternalMountPoints> external_mount_points,
     scoped_refptr<SpecialStoragePolicy> special_storage_policy,
     scoped_refptr<QuotaManagerProxy> quota_manager_proxy,
-    std::vector<std::unique_ptr<FileSystemBackend>> additional_backends,
-    const std::vector<URLRequestAutoMountHandler>& auto_mount_handlers,
     const base::FilePath& partition_path,
     const FileSystemOptions& options,
     base::PassKey<FileSystemContext>)
@@ -189,9 +157,7 @@ FileSystemContext::FileSystemContext(
           env_override_.get())),
       sandbox_backend_(
           std::make_unique<SandboxFileSystemBackend>(sandbox_delegate_.get())),
-      additional_backends_(std::move(additional_backends)),
-      auto_mount_handlers_(auto_mount_handlers),
-      external_mount_points_(std::move(external_mount_points)),
+      isolated_backend_(std::make_unique<IsolatedFileSystemBackend>()),
       partition_path_(partition_path),
       is_incognito_(options.is_incognito()),
       operation_runner_(std::make_unique<FileSystemOperationRunner>(
@@ -201,34 +167,12 @@ FileSystemContext::FileSystemContext(
           std::make_unique<mojo::Receiver<mojom::QuotaClient>>(
               quota_client_wrapper_.get())) {
   RegisterBackend(sandbox_backend_.get());
-
-  for (const auto& backend : additional_backends_)
-    RegisterBackend(backend.get());
-
-  // If the embedder's additional backends already provide support for
-  // kFileSystemTypeLocal and kFileSystemTypeLocalForPlatformApp then
-  // IsolatedFileSystemBackend does not need to handle them. For example, on
-  // Chrome OS the additional backend ash::FileSystemBackend handles these
-  // types.
-  isolated_backend_ = std::make_unique<IsolatedFileSystemBackend>(
-      !backend_map_.contains(kFileSystemTypeLocal),
-      !backend_map_.contains(kFileSystemTypeLocalForPlatformApp));
   RegisterBackend(isolated_backend_.get());
 }
 
 void FileSystemContext::Initialize() {
   sandbox_backend_->Initialize(this);
   isolated_backend_->Initialize(this);
-  for (const auto& backend : additional_backends_)
-    backend->Initialize(this);
-
-  // Additional mount points must be added before regular system-wide
-  // mount points.
-  if (external_mount_points_)
-    url_crackers_.push_back(external_mount_points_.get());
-  url_crackers_.push_back(ExternalMountPoints::GetSystemInstance());
-  url_crackers_.push_back(IsolatedContext::GetInstance());
-
   if (!quota_manager_proxy_)
     return;
 
@@ -254,18 +198,6 @@ void FileSystemContext::Initialize() {
             self->quota_client_receiver_->Bind(std::move(receiver));
           },
           base::RetainedRef(this), std::move(quota_client_receiver)));
-}
-
-scoped_refptr<QuotaReservation>
-FileSystemContext::CreateQuotaReservationOnFileTaskRunner(
-    const blink::StorageKey& storage_key,
-    FileSystemType type) {
-  DCHECK(default_file_task_runner()->RunsTasksInCurrentSequence());
-  FileSystemBackend* backend = GetFileSystemBackend(type);
-  if (!backend || !backend->GetQuotaUtil())
-    return scoped_refptr<QuotaReservation>();
-  return backend->GetQuotaUtil()->CreateQuotaReservationOnFileTaskRunner(
-      storage_key, type);
 }
 
 void FileSystemContext::Shutdown() {
@@ -300,18 +232,6 @@ AsyncFileUtil* FileSystemContext::GetAsyncFileUtil(FileSystemType type) const {
   return backend->GetAsyncFileUtil(type);
 }
 
-CopyOrMoveFileValidatorFactory*
-FileSystemContext::GetCopyOrMoveFileValidatorFactory(
-    FileSystemType type,
-    base::File::Error* error_code) const {
-  DCHECK(error_code);
-  *error_code = base::File::FILE_OK;
-  FileSystemBackend* backend = GetFileSystemBackend(type);
-  if (!backend)
-    return nullptr;
-  return backend->GetCopyOrMoveFileValidatorFactory(type, error_code);
-}
-
 FileSystemBackend* FileSystemContext::GetFileSystemBackend(
     FileSystemType type) const {
   auto found = backend_map_.find(type);
@@ -321,14 +241,6 @@ FileSystemBackend* FileSystemContext::GetFileSystemBackend(
   SCOPED_CRASH_KEY_NUMBER("398002857", "file_system_type", type);
   base::debug::DumpWithoutCrashing();
   return nullptr;
-}
-
-WatcherManager* FileSystemContext::GetWatcherManager(
-    FileSystemType type) const {
-  FileSystemBackend* backend = GetFileSystemBackend(type);
-  if (!backend)
-    return nullptr;
-  return backend->GetWatcherManager(type);
 }
 
 bool FileSystemContext::IsSandboxFileSystem(FileSystemType type) const {
@@ -491,26 +403,6 @@ void FileSystemContext::ResolveURL(const FileSystemURL& url,
                      url, std::move(callback)));
 }
 
-void FileSystemContext::AttemptAutoMountForURLRequest(
-    const FileSystemRequestInfo& request_info,
-    StatusCallback callback) {
-  const FileSystemURL filesystem_url(request_info.url,
-                                     request_info.storage_key);
-  if (filesystem_url.type() == kFileSystemTypeExternal) {
-    for (auto& handler : auto_mount_handlers_) {
-      auto split_callback = base::SplitOnceCallback(std::move(callback));
-      callback = std::move(split_callback.first);
-      if (handler.Run(request_info, filesystem_url,
-                      std::move(split_callback.second))) {
-        // The `callback` will be run if true was returned.
-        return;
-      }
-    }
-  }
-  // If every handler returned false, then `callback` was not run yet.
-  std::move(callback).Run(base::File::FILE_ERROR_NOT_FOUND);
-}
-
 void FileSystemContext::DeleteFileSystem(const blink::StorageKey& storage_key,
                                          FileSystemType type,
                                          StatusCallback callback) {
@@ -559,17 +451,14 @@ std::unique_ptr<FileStreamReader> FileSystemContext::CreateFileStreamReader(
     const FileSystemURL& url,
     int64_t offset,
     int64_t max_bytes_to_read,
-    const base::Time& expected_modification_time,
-    file_access::ScopedFileAccessDelegate::RequestFilesAccessIOCallback
-        file_access) {
+    const base::Time& expected_modification_time) {
   if (!url.is_valid())
     return nullptr;
   FileSystemBackend* backend = GetFileSystemBackend(url.type());
   if (!backend)
     return nullptr;
   return backend->CreateFileStreamReader(url, offset, max_bytes_to_read,
-                                         expected_modification_time, this,
-                                         std::move(file_access));
+                                         expected_modification_time, this);
 }
 
 std::unique_ptr<FileStreamWriter> FileSystemContext::CreateFileStreamWriter(
@@ -664,47 +553,25 @@ FileSystemURL FileSystemContext::CrackFileSystemURL(
   if (!url.is_valid())
     return FileSystemURL();
 
-  // The returned value in case there is no crackers which can crack the url.
-  // This is valid situation for non isolated/external file systems.
-  FileSystemURL current = url;
-
-  // File system may be mounted multiple times (e.g., an isolated filesystem on
-  // top of an external filesystem). Hence cracking needs to be iterated.
-  for (;;) {
-    FileSystemURL cracked = current;
-    for (MountPoints* url_cracker : url_crackers_) {
-      if (!url_cracker->HandlesFileSystemMountType(current.type()))
-        continue;
-      cracked = url_cracker->CrackFileSystemURL(current);
-      if (cracked.is_valid())
-        break;
-    }
-    if (cracked == current)
-      break;
-    current = cracked;
+  // Nothing mounts external file systems.
+  if (url.type() == kFileSystemTypeExternal) {
+    return FileSystemURL();
   }
-  return current;
+
+  if (url.type() == kFileSystemTypeIsolated) {
+    return IsolatedContext::GetInstance()->CrackFileSystemURL(url);
+  }
+
+  return url;
 }
 
 void FileSystemContext::RegisterBackend(FileSystemBackend* backend) {
-  const FileSystemType mount_types[] = {
-      kFileSystemTypeTemporary,
-      kFileSystemTypePersistent,
-      kFileSystemTypeIsolated,
-      kFileSystemTypeExternal,
+  const FileSystemType types[] = {
+      kFileSystemTypeTemporary, kFileSystemTypePersistent,
+      kFileSystemTypeIsolated,  kFileSystemTypeLocal,
+      kFileSystemTypeDragged,
   };
-  // Register file system backends for public mount types.
-  for (const auto& mount_type : mount_types) {
-    if (backend->CanHandleType(mount_type)) {
-      const bool inserted =
-          backend_map_.insert(std::make_pair(mount_type, backend)).second;
-      DCHECK(inserted);
-    }
-  }
-  // Register file system backends for internal types.
-  for (int t = kFileSystemInternalTypeEnumStart + 1;
-       t < kFileSystemInternalTypeEnumEnd; ++t) {
-    FileSystemType type = static_cast<FileSystemType>(t);
+  for (const auto& type : types) {
     if (backend->CanHandleType(type)) {
       const bool inserted =
           backend_map_.insert(std::make_pair(type, backend)).second;

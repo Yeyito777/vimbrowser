@@ -18,7 +18,6 @@
 #include "base/time/time.h"
 #include "base/types/pass_key.h"
 #include "storage/browser/file_system/async_file_util.h"
-#include "storage/browser/file_system/copy_or_move_hook_delegate.h"
 #include "storage/browser/file_system/copy_or_move_operation_delegate.h"
 #include "storage/browser/file_system/file_observers.h"
 #include "storage/browser/file_system/file_system_backend.h"
@@ -95,40 +94,30 @@ void FileSystemOperationImpl::CreateDirectory(const FileSystemURL& url,
                      base::File::FILE_ERROR_FAILED));
 }
 
-void FileSystemOperationImpl::Copy(
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    ErrorBehavior error_behavior,
-    std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-    StatusCallback callback) {
-  DCHECK(copy_or_move_hook_delegate);
+void FileSystemOperationImpl::Copy(const FileSystemURL& src_url,
+                                   const FileSystemURL& dest_url,
+                                   CopyOrMoveOptionSet options,
+                                   StatusCallback callback) {
   CheckOperationType(OperationType::kCopy);
   DCHECK(!recursive_operation_delegate_);
 
   recursive_operation_delegate_ = std::make_unique<CopyOrMoveOperationDelegate>(
       file_system_context(), src_url, dest_url,
-      CopyOrMoveOperationDelegate::OPERATION_COPY, options, error_behavior,
-      std::move(copy_or_move_hook_delegate),
+      CopyOrMoveOperationDelegate::OPERATION_COPY, options,
       base::BindOnce(&FileSystemOperationImpl::DidFinishOperation,
                      weak_factory_.GetWeakPtr(), std::move(callback)));
   recursive_operation_delegate_->RunRecursively();
 }
 
-void FileSystemOperationImpl::Move(
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    ErrorBehavior error_behavior,
-    std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-    StatusCallback callback) {
-  DCHECK(copy_or_move_hook_delegate);
+void FileSystemOperationImpl::Move(const FileSystemURL& src_url,
+                                   const FileSystemURL& dest_url,
+                                   CopyOrMoveOptionSet options,
+                                   StatusCallback callback) {
   CheckOperationType(OperationType::kMove);
   DCHECK(!recursive_operation_delegate_);
   recursive_operation_delegate_ = std::make_unique<CopyOrMoveOperationDelegate>(
       file_system_context(), src_url, dest_url,
-      CopyOrMoveOperationDelegate::OPERATION_MOVE, options, error_behavior,
-      std::move(copy_or_move_hook_delegate),
+      CopyOrMoveOperationDelegate::OPERATION_MOVE, options,
       base::BindOnce(&FileSystemOperationImpl::DidFinishOperation,
                      weak_factory_.GetWeakPtr(), std::move(callback)));
   recursive_operation_delegate_->RunRecursively();
@@ -295,22 +284,6 @@ void FileSystemOperationImpl::CreateSnapshotFile(
                                        std::move(callback));
 }
 
-void FileSystemOperationImpl::CopyInForeignFile(
-    const base::FilePath& src_local_disk_file_path,
-    const FileSystemURL& dest_url,
-    StatusCallback callback) {
-  CheckOperationType(OperationType::kCopyInForeignFile);
-
-  auto split_callback = base::SplitOnceCallback(std::move(callback));
-  GetBucketSpaceRemainingAndRunTask(
-      dest_url,
-      base::BindOnce(&FileSystemOperationImpl::DoCopyInForeignFile,
-                     weak_factory_.GetWeakPtr(), src_local_disk_file_path,
-                     dest_url, std::move(split_callback.first)),
-      base::BindOnce(std::move(split_callback.second),
-                     base::File::FILE_ERROR_FAILED));
-}
-
 void FileSystemOperationImpl::RemoveFile(const FileSystemURL& url,
                                          StatusCallback callback) {
   CheckOperationType(OperationType::kRemove);
@@ -327,31 +300,6 @@ void FileSystemOperationImpl::RemoveDirectory(const FileSystemURL& url,
       std::move(operation_context_), url,
       base::BindOnce(&FileSystemOperationImpl::DidFinishOperation,
                      weak_factory_.GetWeakPtr(), std::move(callback)));
-}
-
-void FileSystemOperationImpl::CopyFileLocal(
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    const CopyFileProgressCallback& progress_callback,
-    StatusCallback callback) {
-  CheckOperationType(OperationType::kCopy);
-  // Don't just DCHECK src_url.IsInSameFileSystem(dest_url). We don't care if
-  // the two URLs are mounted in two different isolated file systems. As long
-  // as their origin and type are the same, they are part of the same file
-  // system, and local operations are allowed. See https://crbug.com/1396116.
-  DCHECK(src_url.origin() == dest_url.origin() ||
-         (src_url.origin().opaque() && dest_url.origin().opaque()));
-  DCHECK_EQ(src_url.type(), dest_url.type());
-
-  auto split_callback = base::SplitOnceCallback(std::move(callback));
-  GetBucketSpaceRemainingAndRunTask(
-      dest_url,
-      base::BindOnce(&FileSystemOperationImpl::DoCopyFileLocal,
-                     weak_factory_.GetWeakPtr(), src_url, dest_url, options,
-                     progress_callback, std::move(split_callback.first)),
-      base::BindOnce(std::move(split_callback.second),
-                     base::File::FILE_ERROR_FAILED));
 }
 
 void FileSystemOperationImpl::MoveFileLocal(const FileSystemURL& src_url,
@@ -455,35 +403,12 @@ void FileSystemOperationImpl::DoCreateDirectory(const FileSystemURL& url,
                      std::move(callback)));
 }
 
-void FileSystemOperationImpl::DoCopyFileLocal(
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    const CopyFileProgressCallback& progress_callback,
-    StatusCallback callback) {
-  async_file_util_->CopyFileLocal(
-      std::move(operation_context_), src_url, dest_url, options,
-      progress_callback,
-      base::BindOnce(&FileSystemOperationImpl::DidFinishOperation, weak_ptr_,
-                     std::move(callback)));
-}
-
 void FileSystemOperationImpl::DoMoveFileLocal(const FileSystemURL& src_url,
                                               const FileSystemURL& dest_url,
                                               CopyOrMoveOptionSet options,
                                               StatusCallback callback) {
   async_file_util_->MoveFileLocal(
       std::move(operation_context_), src_url, dest_url, options,
-      base::BindOnce(&FileSystemOperationImpl::DidFinishOperation, weak_ptr_,
-                     std::move(callback)));
-}
-
-void FileSystemOperationImpl::DoCopyInForeignFile(
-    const base::FilePath& src_local_disk_file_path,
-    const FileSystemURL& dest_url,
-    StatusCallback callback) {
-  async_file_util_->CopyInForeignFile(
-      std::move(operation_context_), src_local_disk_file_path, dest_url,
       base::BindOnce(&FileSystemOperationImpl::DidFinishOperation, weak_ptr_,
                      std::move(callback)));
 }

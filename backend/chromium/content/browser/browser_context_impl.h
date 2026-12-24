@@ -22,9 +22,7 @@ class VideoDecodePerfHistory;
 class WebrtcVideoPerfHistory;
 }  // namespace media
 
-namespace storage {
-class ExternalMountPoints;
-}  // namespace storage
+namespace storage {}  // namespace storage
 
 namespace perfetto::protos::pbzero {
 class ChromeBrowserContext;
@@ -67,8 +65,6 @@ class CONTENT_EXPORT BrowserContextImpl {
   }
 
   BrowsingDataRemoverImpl* GetBrowsingDataRemover();
-
-  storage::ExternalMountPoints* GetMountPoints();
 
   DownloadManager* GetDownloadManager();
   void SetDownloadManagerForTesting(

@@ -24,7 +24,6 @@ COMPONENT_EXPORT(STORAGE_COMMON) extern const char kPersistentDir[];
 COMPONENT_EXPORT(STORAGE_COMMON) extern const char kTemporaryDir[];
 COMPONENT_EXPORT(STORAGE_COMMON) extern const char kExternalDir[];
 COMPONENT_EXPORT(STORAGE_COMMON) extern const char kIsolatedDir[];
-COMPONENT_EXPORT(STORAGE_COMMON) extern const char kTestDir[];
 
 class COMPONENT_EXPORT(STORAGE_COMMON) VirtualPath {
  public:
@@ -104,12 +103,6 @@ std::string GetFileSystemName(const GURL& origin_url, FileSystemType type);
 COMPONENT_EXPORT(STORAGE_COMMON)
 std::string GetFileSystemTypeString(FileSystemType type);
 
-// Sets type to FileSystemType enum that corresponds to the string name.
-// Returns false if the |type_string| is invalid.
-COMPONENT_EXPORT(STORAGE_COMMON)
-bool GetFileSystemPublicType(const std::string& type_string,
-                             blink::WebFileSystemType* type);
-
 // Encodes |file_path| to a string.
 // Following conditions should be held:
 //  - StringToFilePath(FilePathToString(path)) == path
@@ -128,18 +121,6 @@ COMPONENT_EXPORT(STORAGE_COMMON)
 std::string GetIsolatedFileSystemName(const GURL& origin_url,
                                       const std::string& filesystem_id);
 
-// Find the file system id from |filesystem_name|. Should only be used by
-// platform apps. This function will return false if the file system name is
-// not of the form {origin}:Isolated_{id}, and will also check that there is an
-// origin and id present. It will not check that the origin or id are valid.
-COMPONENT_EXPORT(STORAGE_COMMON)
-bool CrackIsolatedFileSystemName(const std::string& filesystem_name,
-                                 std::string* filesystem_id);
-
-// Validates the given isolated file system id.
-COMPONENT_EXPORT(STORAGE_COMMON)
-bool ValidateIsolatedFileSystemId(const std::string& filesystem_id);
-
 // Returns the root URI for an isolated filesystem for origin |origin_url|
 // and |filesystem_id|. If the |optional_root_name| is given the resulting
 // root URI will point to the subfolder within the isolated filesystem.
@@ -148,12 +129,6 @@ std::string GetIsolatedFileSystemRootURIString(
     const GURL& origin_url,
     const std::string& filesystem_id,
     const std::string& optional_root_name);
-
-// Returns the root URI for an external filesystem for origin |origin_url|
-// and |mount_name|.
-COMPONENT_EXPORT(STORAGE_COMMON)
-std::string GetExternalFileSystemRootURIString(const GURL& origin_url,
-                                               const std::string& mount_name);
 
 // Translates the net::Error to base::File::Error.
 COMPONENT_EXPORT(STORAGE_COMMON)

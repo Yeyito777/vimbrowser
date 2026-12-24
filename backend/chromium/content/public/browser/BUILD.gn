@@ -425,7 +425,6 @@ source_set("browser_sources") {
     "//base",
     "//build:chromecast_buildflags",
     "//components/download/public/common:public",
-    "//components/file_access",
     "//components/services/storage/privileged/mojom",
     "//components/services/storage/public/mojom",
     "//content/public/common:buildflags",

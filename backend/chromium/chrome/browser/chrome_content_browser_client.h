@@ -26,7 +26,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "chrome/common/renderer_configuration.mojom.h"
-#include "components/file_access/scoped_file_access.h"
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
@@ -295,11 +294,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool AllowCompressionDictionaryTransport(
       content::BrowserContext* context) override;
   bool AllowSharedWorkerBlobURLFix(content::BrowserContext* context) override;
-  void RequestFilesAccess(
-      const std::vector<base::FilePath>& files,
-      const GURL& destination_url,
-      base::OnceCallback<void(file_access::ScopedFileAccess)>
-          continuation_callback) override;
   void AllowWorkerFileSystem(
       const GURL& url,
       content::BrowserContext* browser_context,
@@ -411,13 +405,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       std::vector<std::string>* additional_schemes) override;
   void GetSchemesBypassingSecureContextCheckAllowlist(
       std::set<std::string>* schemes) override;
-  void GetURLRequestAutoMountHandlers(
-      std::vector<storage::URLRequestAutoMountHandler>* handlers) override;
-  void GetAdditionalFileSystemBackends(
-      content::BrowserContext* browser_context,
-      const base::FilePath& storage_partition_path,
-      std::vector<std::unique_ptr<storage::FileSystemBackend>>*
-          additional_backends) override;
   std::unique_ptr<content::DevToolsManagerDelegate>
   CreateDevToolsManagerDelegate() override;
   void UpdateDevToolsBackgroundServiceExpiration(

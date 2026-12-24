@@ -32,9 +32,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilDiskDelegate
   bool IsLink(const base::FilePath& file_path) override;
   bool PathExists(const base::FilePath& path) override;
 
-  NativeFileUtil::CopyOrMoveMode CopyOrMoveModeForDestination(
-      const FileSystemURL& dest_url,
-      bool copy) override;
   base::File CreateOrOpen(const base::FilePath& path,
                           uint32_t file_flags) override;
   base::File::Error EnsureFileExists(const base::FilePath& path,
@@ -49,16 +46,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilDiskDelegate
                           const base::Time& last_modified_time) override;
   base::File::Error Truncate(const base::FilePath& path,
                              int64_t length) override;
-  base::File::Error CopyOrMoveFile(
-      const base::FilePath& src_path,
-      const base::FilePath& dest_path,
-      FileSystemOperation::CopyOrMoveOptionSet options,
-      NativeFileUtil::CopyOrMoveMode mode) override;
-  base::File::Error CopyInForeignFile(
-      const base::FilePath& src_path,
-      const base::FilePath& dest_path,
-      FileSystemOperation::CopyOrMoveOptionSet options,
-      NativeFileUtil::CopyOrMoveMode mode) override;
   base::File::Error DeleteFile(const base::FilePath& path) override;
 };
 

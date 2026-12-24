@@ -13,9 +13,7 @@
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/metrics/histogram.h"
-#include "components/file_access/scoped_file_access_delegate.h"
 #include "storage/browser/file_system/async_file_util_adapter.h"
-#include "storage/browser/file_system/copy_or_move_file_validator.h"
 #include "storage/browser/file_system/file_stream_reader.h"
 #include "storage/browser/file_system/file_stream_writer.h"
 #include "storage/browser/file_system/file_system_context.h"
@@ -72,20 +70,6 @@ AsyncFileUtil* SandboxFileSystemBackend::GetAsyncFileUtil(FileSystemType type) {
   return delegate_->file_util();
 }
 
-WatcherManager* SandboxFileSystemBackend::GetWatcherManager(
-    FileSystemType type) {
-  return nullptr;
-}
-
-CopyOrMoveFileValidatorFactory*
-SandboxFileSystemBackend::GetCopyOrMoveFileValidatorFactory(
-    FileSystemType type,
-    base::File::Error* error_code) {
-  DCHECK(error_code);
-  *error_code = base::File::FILE_OK;
-  return nullptr;
-}
-
 std::unique_ptr<FileSystemOperation>
 SandboxFileSystemBackend::CreateFileSystemOperation(
     OperationType type,
@@ -118,20 +102,13 @@ bool SandboxFileSystemBackend::SupportsStreaming(
   return delegate_->file_system_options().is_incognito();
 }
 
-bool SandboxFileSystemBackend::HasInplaceCopyImplementation(
-    FileSystemType type) const {
-  return false;
-}
-
 std::unique_ptr<FileStreamReader>
 SandboxFileSystemBackend::CreateFileStreamReader(
     const FileSystemURL& url,
     int64_t offset,
     int64_t max_bytes_to_read,
     const base::Time& expected_modification_time,
-    FileSystemContext* context,
-    file_access::ScopedFileAccessDelegate::
-        RequestFilesAccessIOCallback /*file_access*/) const {
+    FileSystemContext* context) const {
   DCHECK(CanHandleType(url.type()));
   DCHECK(delegate_);
   return delegate_->CreateFileStreamReader(url, offset,

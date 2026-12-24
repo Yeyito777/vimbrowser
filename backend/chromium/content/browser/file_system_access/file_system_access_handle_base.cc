@@ -58,8 +58,7 @@ FileSystemAccessHandleBase::FileSystemAccessHandleBase(
   // We support sandboxed file system and local file systems on all platforms.
   DCHECK(url_.type() == storage::kFileSystemTypeLocal ||
          url_.type() == storage::kFileSystemTypeTemporary ||
-         url_.mount_type() == storage::kFileSystemTypeExternal ||
-         url_.type() == storage::kFileSystemTypeTest)
+         url_.mount_type() == storage::kFileSystemTypeExternal)
       << url_.type();
 
   if (ShouldTrackUsage(url_)) {

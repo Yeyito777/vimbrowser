@@ -302,15 +302,6 @@ void BrowserContextImpl::SetPermissionControllerForTesting(
   permission_controller_ = std::move(permission_controller);
 }
 
-storage::ExternalMountPoints* BrowserContextImpl::GetMountPoints() {
-  // Ensure that these methods are called on the UI thread, except for
-  // unittests where a UI thread might not have been created.
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI) ||
-         !BrowserThread::IsThreadInitialized(BrowserThread::UI));
-
-  return nullptr;
-}
-
 PrefetchService* BrowserContextImpl::GetPrefetchService() {
   if (!prefetch_service_) {
     prefetch_service_ = std::make_unique<PrefetchService>(self_);

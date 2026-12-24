@@ -19,12 +19,12 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "storage/browser/blob/shareable_file_reference.h"
-#include "storage/browser/file_system/copy_or_move_hook_delegate.h"
 #include "storage/browser/file_system/file_observers.h"
 #include "storage/browser/file_system/file_stream_writer.h"
 #include "storage/browser/file_system/file_system_context.h"
 #include "storage/browser/file_system/file_system_operation.h"
 #include "storage/browser/file_system/file_writer_delegate.h"
+#include "storage/browser/file_system/flush_policy.h"
 
 namespace storage {
 
@@ -94,14 +94,10 @@ OperationID FileSystemOperationRunner::CreateDirectory(
   return id;
 }
 
-OperationID FileSystemOperationRunner::Copy(
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    ErrorBehavior error_behavior,
-    std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-    StatusCallback callback) {
-  DCHECK(copy_or_move_hook_delegate);
+OperationID FileSystemOperationRunner::Copy(const FileSystemURL& src_url,
+                                            const FileSystemURL& dest_url,
+                                            CopyOrMoveOptionSet options,
+                                            StatusCallback callback) {
   base::File::Error error = base::File::FILE_OK;
   std::unique_ptr<FileSystemOperation> operation =
       file_system_context_->CreateFileSystemOperation(OperationType::kCopy,
@@ -115,21 +111,16 @@ OperationID FileSystemOperationRunner::Copy(
   }
   PrepareForWrite(id, dest_url);
   PrepareForRead(id, src_url);
-  operation_raw->Copy(src_url, dest_url, options, error_behavior,
-                      std::move(copy_or_move_hook_delegate),
+  operation_raw->Copy(src_url, dest_url, options,
                       base::BindOnce(&FileSystemOperationRunner::DidFinish,
                                      weak_ptr_, id, std::move(callback)));
   return id;
 }
 
-OperationID FileSystemOperationRunner::Move(
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    ErrorBehavior error_behavior,
-    std::unique_ptr<CopyOrMoveHookDelegate> copy_or_move_hook_delegate,
-    StatusCallback callback) {
-  DCHECK(copy_or_move_hook_delegate);
+OperationID FileSystemOperationRunner::Move(const FileSystemURL& src_url,
+                                            const FileSystemURL& dest_url,
+                                            CopyOrMoveOptionSet options,
+                                            StatusCallback callback) {
   base::File::Error error = base::File::FILE_OK;
   std::unique_ptr<FileSystemOperation> operation =
       file_system_context_->CreateFileSystemOperation(OperationType::kMove,
@@ -143,8 +134,7 @@ OperationID FileSystemOperationRunner::Move(
   }
   PrepareForWrite(id, dest_url);
   PrepareForWrite(id, src_url);
-  operation_raw->Move(src_url, dest_url, options, error_behavior,
-                      std::move(copy_or_move_hook_delegate),
+  operation_raw->Move(src_url, dest_url, options,
                       base::BindOnce(&FileSystemOperationRunner::DidFinish,
                                      weak_ptr_, id, std::move(callback)));
   return id;
@@ -283,7 +273,7 @@ OperationID FileSystemOperationRunner::Write(
   }
 
   auto writer_delegate = std::make_unique<FileWriterDelegate>(
-      std::move(writer), url.mount_option().flush_policy());
+      std::move(writer), FlushPolicy::NO_FLUSH_ON_COMPLETION);
 
   std::unique_ptr<BlobReader> blob_reader;
   if (blob)
@@ -323,7 +313,7 @@ OperationID FileSystemOperationRunner::WriteStream(
   }
 
   auto writer_delegate = std::make_unique<FileWriterDelegate>(
-      std::move(writer), url.mount_option().flush_policy());
+      std::move(writer), FlushPolicy::NO_FLUSH_ON_COMPLETION);
 
   PrepareForWrite(id, url);
   operation_raw->Write(url, std::move(writer_delegate), std::move(data_pipe),
@@ -450,29 +440,6 @@ OperationID FileSystemOperationRunner::CreateSnapshotFile(
   return id;
 }
 
-OperationID FileSystemOperationRunner::CopyInForeignFile(
-    const base::FilePath& src_local_disk_path,
-    const FileSystemURL& dest_url,
-    StatusCallback callback) {
-  base::File::Error error = base::File::FILE_OK;
-  std::unique_ptr<FileSystemOperation> operation =
-      file_system_context_->CreateFileSystemOperation(
-          OperationType::kCopyInForeignFile, dest_url, &error);
-  FileSystemOperation* operation_raw = operation.get();
-  OperationID id = BeginOperation(std::move(operation));
-  base::AutoReset<bool> beginning(&is_beginning_operation_, true);
-  if (!operation_raw) {
-    DidFinish(id, std::move(callback), error);
-    return id;
-  }
-  PrepareForWrite(id, dest_url);
-  operation_raw->CopyInForeignFile(
-      src_local_disk_path, dest_url,
-      base::BindOnce(&FileSystemOperationRunner::DidFinish, weak_ptr_, id,
-                     std::move(callback)));
-  return id;
-}
-
 OperationID FileSystemOperationRunner::RemoveFile(const FileSystemURL& url,
                                                   StatusCallback callback) {
   base::File::Error error = base::File::FILE_OK;
@@ -511,32 +478,6 @@ OperationID FileSystemOperationRunner::RemoveDirectory(
   operation_raw->RemoveDirectory(
       url, base::BindOnce(&FileSystemOperationRunner::DidFinish, weak_ptr_, id,
                           std::move(callback)));
-  return id;
-}
-
-OperationID FileSystemOperationRunner::CopyFileLocal(
-    const FileSystemURL& src_url,
-    const FileSystemURL& dest_url,
-    CopyOrMoveOptionSet options,
-    const CopyFileProgressCallback& progress_callback,
-    StatusCallback callback) {
-  base::File::Error error = base::File::FILE_OK;
-  std::unique_ptr<FileSystemOperation> operation =
-      file_system_context_->CreateFileSystemOperation(OperationType::kCopy,
-                                                      src_url, &error);
-  FileSystemOperation* operation_raw = operation.get();
-  OperationID id = BeginOperation(std::move(operation));
-  base::AutoReset<bool> beginning(&is_beginning_operation_, true);
-  if (!operation_raw) {
-    DidFinish(id, std::move(callback), error);
-    return id;
-  }
-  PrepareForRead(id, src_url);
-  PrepareForWrite(id, dest_url);
-  operation_raw->CopyFileLocal(
-      src_url, dest_url, options, progress_callback,
-      base::BindOnce(&FileSystemOperationRunner::DidFinish, weak_ptr_, id,
-                     std::move(callback)));
   return id;
 }
 

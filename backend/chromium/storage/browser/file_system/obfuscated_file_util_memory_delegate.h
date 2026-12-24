@@ -56,9 +56,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilMemoryDelegate
   bool IsLink(const base::FilePath& file_path) override;
   bool PathExists(const base::FilePath& path) override;
 
-  NativeFileUtil::CopyOrMoveMode CopyOrMoveModeForDestination(
-      const FileSystemURL& dest_url,
-      bool copy) override;
   base::File CreateOrOpen(const base::FilePath& path,
                           uint32_t file_flags) override;
   base::File::Error EnsureFileExists(const base::FilePath& path,
@@ -73,16 +70,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilMemoryDelegate
                           const base::Time& last_modified_time) override;
   base::File::Error Truncate(const base::FilePath& path,
                              int64_t length) override;
-  base::File::Error CopyOrMoveFile(
-      const base::FilePath& src_path,
-      const base::FilePath& dest_path,
-      FileSystemOperation::CopyOrMoveOptionSet options,
-      NativeFileUtil::CopyOrMoveMode mode) override;
-  base::File::Error CopyInForeignFile(
-      const base::FilePath& src_path,
-      const base::FilePath& dest_path,
-      FileSystemOperation::CopyOrMoveOptionSet options,
-      NativeFileUtil::CopyOrMoveMode mode) override;
   base::File::Error DeleteFile(const base::FilePath& path) override;
 
   // Returns the total number of bytes used by all the files under |path|.
@@ -106,9 +93,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilMemoryDelegate
                 scoped_refptr<net::IOBuffer> buf,
                 int buf_len);
 
-  base::File::Error CreateFileForTesting(const base::FilePath& path,
-                                         base::span<const char> content);
-
   base::WeakPtr<ObfuscatedFileUtilMemoryDelegate> GetWeakPtr() {
     return weak_factory_.GetWeakPtr();
   }
@@ -123,15 +107,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) ObfuscatedFileUtilMemoryDelegate
 
   // Creates or opens a file specified in |dp|.
   void CreateOrOpenInternal(const DecomposedPath& dp, uint32_t file_flags);
-
-  // Moves a directory from |src_dp| to |dest_dp|.
-  bool MoveDirectoryInternal(const DecomposedPath& src_dp,
-                             const DecomposedPath& dest_dp);
-
-  // Copies or moves a file from |src_dp| to |dest_dp|.
-  bool CopyOrMoveFileInternal(const DecomposedPath& src_dp,
-                              const DecomposedPath& dest_dp,
-                              bool move);
 
   SEQUENCE_CHECKER(sequence_checker_);
 
