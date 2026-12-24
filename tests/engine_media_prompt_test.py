@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The shell's camera and microphone prompt, with real keys on a private Xvfb.
 
-Someone typing, or holding a key, when the prompt appears never answers it: only
-a new press after a pause does. Escape always dismisses at once. The prompt only
+Someone typing, clicking or holding a key when the prompt appears never answers
+it: only a new press after a pause does. Escape always dismisses at once. The prompt only
 shows over the page that asked, not over another tab, a command line or DevTools
 in use, and goes away with that page. The IPC `key` command answers without a
 pause, and only allow and deny are remembered.
@@ -51,8 +51,8 @@ def solid(image, colour):
     return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 0 if v else 255)
 
 
-def media_buttons(image):
-    """The media prompt's allow and deny buttons, or [] without a prompt.
+def media_prompt(image):
+    """The media prompt's corner and its allow and deny buttons, or None.
 
     A blank page is as dark as the prompt, so look for its border: two lines of
     exactly its width, one height apart.
@@ -72,9 +72,14 @@ def media_buttons(image):
         found = [box(solid(image.crop(inside), colour)) for colour in (ALLOW, DENY)]
         if all(area and filled > 0.6 and area[2] - area[0] > 80 and area[3] - area[1] > 15
                for area, filled in found):
-            return [(inside[0] + a[0], inside[1] + a[1], inside[0] + a[2], inside[1] + a[3])
-                    for a, _ in found]
-    return []
+            return (x, y), [(inside[0] + a[0], inside[1] + a[1],
+                             inside[0] + a[2], inside[1] + a[3]) for a, _ in found]
+    return None
+
+
+def media_buttons(image):
+    found = media_prompt(image)
+    return found[1] if found else []
 
 
 class Page:
@@ -119,6 +124,13 @@ class Page:
 
     def gone(self):
         until(lambda: not self.shows(), "media prompt closed")
+
+    def origin_line(self):
+        """Picture of the prompt's origin line, once it can take an answer."""
+        self.settles()
+        image = self.native.shot()
+        (x, y), _ = media_prompt(image)
+        return image.crop((x + 1, y + 30, x + WIDTH - 1, y + 52))
 
     def unanswered(self, why):
         assert answer(self.b, self.tab) is None, (why, answer(self.b, self.tab))
@@ -228,6 +240,90 @@ def click_allows(binary):
         p.gone()
         p.ask()
         assert settled(p.b, p.tab, "remembered grant") == GRANTED
+
+
+def rapid_clicks(binary):
+    """Someone clicking away where Allow comes up never answers, until they pause."""
+    with opened(binary) as p:
+        p.ask()
+        (left, top, right, bottom), _ = p.settles()
+        p.press("Escape")
+        assert settled(p.b, p.tab, "Escape") == REFUSED
+        p.gone()
+
+        def click():
+            for kind in (X.ButtonPress, X.ButtonRelease):
+                xtest.fake_input(p.native.x, kind, 1)
+                p.native.x.sync()
+        at = (left + right) // 2, (top + bottom) // 2
+        p.native.click(p.window, *at)
+        seen_at, slowest, last = None, 0, time.monotonic()
+        started = last
+        p.ask()
+        while seen_at is None or time.monotonic() < seen_at + 2:
+            click()
+            now = time.monotonic()
+            slowest, last = max(slowest, now - last), now
+            time.sleep(KEY_EVERY)
+            if seen_at is None and p.shows():
+                seen_at = time.monotonic()
+            assert time.monotonic() < started + 20, "no prompt while clicking"
+        assert slowest < 0.4, f"the test itself paused for {slowest:.2f} s"
+        p.unanswered("clicking through the prompt")
+        assert p.shows(), "clicking away must not close the prompt"
+        time.sleep(0.7)  # The pause that makes the next click deliberate.
+        p.native.click(p.window, *at)
+        assert settled(p.b, p.tab, "click after a pause") == GRANTED
+        p.gone()
+        assert len(decisions(p.b)) == 1, decisions(p.b)
+
+
+def long_origin(binary):
+    """A site too long to show keeps its end and port, which say whose it is."""
+    with opened(binary) as p:
+        def line(start, end, port=p.port):
+            host = ".".join((start, "a" * 60, "b" * 60, end, "localhost"))
+            path = f"/{start}-{end}-{port}"  # New each time, to tell the pages apart.
+            p.b.js(p.tab, f"location.href = 'http://{host}:{port}{path}'; true")
+            active_page(p.b, path)
+            p.ask()
+            picture = p.origin_line()
+            p.press("Escape")
+            assert settled(p.b, p.tab, "Escape") == REFUSED
+            p.gone()
+            return picture.tobytes()
+
+        shown = line("accounts-google-com", "evil")
+        assert line("accounts-example-com", "evil") == shown, "only the hidden start differs"
+        assert line("accounts-google-com", "good") != shown, "the site's end must be shown"
+        with site() as port:
+            assert line("accounts-google-com", "evil", port) != shown, "the port must be shown"
+        assert not decisions(p.b), decisions(p.b)
+
+
+def closed_tab(binary):
+    """Closing a tab takes its prompt along and leaves the next tab's alone."""
+    with opened(binary) as p:
+        first = p.tab
+        other = p.b.json("open-background-context-tab-brief", "isolated",
+                         f"http://localhost:{p.port}/other")["tab"]["id"]
+        p.b.ipc("tab-focus", other)
+        active_page(p.b, "/other")
+        assert p.b.js(other, ASK)
+        p.appears()
+        p.b.ipc("tab-close", other)
+        p.gone()
+        p.b.ipc("tab-focus", first)
+        active_page(p.b, "/home")
+        time.sleep(0.7)  # Past the pause, had a prompt stayed.
+        p.press("n")
+        assert not decisions(p.b), decisions(p.b)
+        p.ask()
+        p.settles()
+        p.press("a")
+        assert settled(p.b, first, "the remaining tab's own prompt") == GRANTED
+        saved, = decisions(p.b).values()
+        assert saved.startswith(f"http://127.0.0.1:{p.port}"), saved
 
 
 def automation(binary):
@@ -351,8 +447,8 @@ def no_origin(binary):
 
 
 CASES = {run.__name__.replace("_", " "): run for run in (
-    typing, held, answers, click_allows, automation, other_tab, command_line,
-    devtools, navigation, no_origin)}
+    typing, held, answers, click_allows, rapid_clicks, long_origin, automation,
+    other_tab, closed_tab, command_line, devtools, navigation, no_origin)}
 
 
 def main():

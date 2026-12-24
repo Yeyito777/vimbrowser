@@ -44,6 +44,7 @@
 #include "include/views/cef_button.h"
 #include "include/wrapper/cef_closure_task.h"
 #include "ipc_server.h"
+#include "origin_text.h"
 #include "shortcuts.h"
 #include "theme.h"
 
@@ -209,17 +210,6 @@ std::string MediaPermissionNameList(uint32_t permissions) {
     out += names[i];
   }
   return out;
-}
-
-std::string DisplayMediaPermissionOrigin(const std::string &origin) {
-  if (origin.empty()) {
-    return "this page";
-  }
-  std::string display = origin;
-  while (display.size() > 1 && display.back() == '/') {
-    display.pop_back();
-  }
-  return display;
 }
 
 void StylePermissionButton(CefRefPtr<CefLabelButton> button, cef_color_t text,
@@ -2458,8 +2448,7 @@ void BrowserWindow::OnButtonPressed(CefRefPtr<CefButton> button) {
   }
   if (id == kMediaPermissionAllowButtonId ||
       id == kMediaPermissionDenyButtonId) {
-    if (std::chrono::steady_clock::now() - media_permission_input_at_ >=
-        kMediaPermissionPause) {
+    if (MediaPermissionInputAfterPause()) {
       ResolveActiveMediaPermissionRequest(id == kMediaPermissionAllowButtonId,
                                           true);
     }
@@ -3094,21 +3083,21 @@ void BrowserWindow::UpdateMediaPermissionPrompt() {
   const MediaPermissionRequest &request = *active_media_permission_;
   const std::string devices =
       MediaPermissionNameList(request.requested_permissions);
-  const std::string origin = DisplayMediaPermissionOrigin(request.origin);
-  const std::string short_origin = Ellipsize(origin, 76);
+  // The longest that fits after "origin: ".
+  const std::string origin = OriginText(request.origin, 76);
 
   if (media_permission_title_field_) {
     media_permission_title_field_->SetText(
         request.mock ? "test: permission modal" : "permission: " + devices);
   }
   if (media_permission_origin_field_) {
-    media_permission_origin_field_->SetText("origin: " + short_origin);
+    media_permission_origin_field_->SetText("origin: " + origin);
   }
   if (media_permission_body_field_) {
+    const std::string wants = " wants to use " + devices + ".";
+    const bool fits = origin.size() + wants.size() <= 84;
     media_permission_body_field_->SetText(
-        Ellipsize(request.mock ? "mock page wants to use " + devices + "."
-                               : origin + " wants to use " + devices + ".",
-                  84));
+        (request.mock ? "mock page" : fits ? origin : "this site") + wants);
   }
   if (media_permission_allow_button_) {
     media_permission_allow_button_->SetText("[a] allow");
@@ -3150,11 +3139,11 @@ void BrowserWindow::ResolveActiveMediaPermissionRequest(bool allow,
 
   const std::string devices =
       MediaPermissionNameList(request.requested_permissions);
-  const std::string origin = DisplayMediaPermissionOrigin(request.origin);
+  const std::string origin = OriginText(request.origin, 72);
   SetStatusOutput(std::string(request.mock ? "test permission modal: "
                                            : "media permission: ") +
                   (allow ? "allowed " : "denied ") + devices +
-                  (request.mock ? "" : " for " + Ellipsize(origin, 72)));
+                  (request.mock ? "" : " for " + origin));
 
   if (request.callback) {
     request.callback->Continue(allow ? request.requested_permissions
@@ -3174,11 +3163,11 @@ void BrowserWindow::DismissActiveMediaPermissionRequest() {
 
   const std::string devices =
       MediaPermissionNameList(request.requested_permissions);
-  const std::string origin = DisplayMediaPermissionOrigin(request.origin);
+  const std::string origin = OriginText(request.origin, 72);
   SetStatusOutput(std::string(request.mock ? "test permission modal: dismissed "
                                            : "media permission: dismissed ") +
                   devices +
-                  (request.mock ? "" : " for " + Ellipsize(origin, 72)));
+                  (request.mock ? "" : " for " + origin));
 
   if (request.callback) {
     request.callback->Cancel();
@@ -3247,6 +3236,14 @@ void BrowserWindow::CancelAllMediaPermissionRequests() {
   }
 }
 
+// Someone typing or clicking away when the prompt appears must not answer it,
+// however long they go on: only a key or click after a pause counts.
+bool BrowserWindow::MediaPermissionInputAfterPause() {
+  const auto now = std::chrono::steady_clock::now();
+  return now - std::exchange(media_permission_input_at_, now) >=
+         kMediaPermissionPause;
+}
+
 bool BrowserWindow::HandleMediaPermissionPromptKey(const CefKeyEvent &event) {
   if (!active_media_permission_) {
     return false;
@@ -3259,12 +3256,8 @@ bool BrowserWindow::HandleMediaPermissionPromptKey(const CefKeyEvent &event) {
     DismissActiveMediaPermissionRequest();
     return true;
   }
-  // Someone typing when the prompt appears must not answer it: only a new key
-  // press after a pause counts.
-  const auto now = std::chrono::steady_clock::now();
-  const bool paused = now - media_permission_input_at_ >= kMediaPermissionPause;
-  media_permission_input_at_ = now;
-  if (!paused || (event.modifiers & EVENTFLAG_IS_REPEAT)) {
+  if (!MediaPermissionInputAfterPause() ||
+      (event.modifiers & EVENTFLAG_IS_REPEAT)) {
     return true;
   }
   if (IsEnterKey(event)) {

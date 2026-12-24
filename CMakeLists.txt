@@ -103,6 +103,7 @@ set(VIMBROWSER_SRCS
   src/ipc_server.h
   src/json_output.cc
   src/json_output.h
+  src/origin_text.h
   src/shortcuts.c
   src/shortcuts.h
   src/sidebar_model.h
@@ -316,6 +317,11 @@ if(BUILD_TESTING)
   target_include_directories(vimbrowser-json-output-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   target_compile_options(vimbrowser-json-output-test PRIVATE -UNDEBUG)
   add_test(NAME vimbrowser-json-output COMMAND vimbrowser-json-output-test)
+
+  add_executable(vimbrowser-origin-text-test tests/origin_text_test.cc)
+  target_include_directories(vimbrowser-origin-text-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_compile_options(vimbrowser-origin-text-test PRIVATE -UNDEBUG)
+  add_test(NAME vimbrowser-origin-text COMMAND vimbrowser-origin-text-test)
 
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)

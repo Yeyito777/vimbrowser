@@ -492,6 +492,23 @@ A camera, microphone or screen prompt takes `key y`, `key n` and `key escape` at
 once, but shows only while the requesting tab is active and neither the command
 line nor DevTools has focus.
 
+An answer with `y` or `n`, like one given with the keyboard or mouse, is
+remembered. `escape` refuses once. A remembered answer:
+
+- belongs to the origin (scheme, host and port) of the frame that asked. Its
+  subdomains and other ports ask for themselves.
+- covers microphone, camera, screen audio and screen video separately. A request
+  for two of them is only answered from memory when both have the same answer.
+- applies in every tab. Isolated contexts share it, and answers given in them are
+  saved with the rest.
+- applies wherever that origin is embedded, as long as the embedding page
+  delegates the device to the frame (`allow="microphone"`). The prompt names the
+  frame's origin, not the page around it.
+- for screens, allows later captures of the whole screen without asking.
+- does not expire. It stays in the profile's `state` file as a
+  `media_permission_grant` or `media_permission_deny` line. No command forgets
+  it; remove the line while the browser is closed.
+
 ### Existing scalar/toggle commands
 
 #### `fps`

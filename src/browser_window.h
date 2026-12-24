@@ -693,6 +693,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void ResolveActiveMediaPermissionRequest(bool allow, bool remember);
   void DismissActiveMediaPermissionRequest();
   void CancelAllMediaPermissionRequests();
+  bool MediaPermissionInputAfterPause();
   bool HandleMediaPermissionPromptKey(const CefKeyEvent& event);
   void EnsureContextMenuViews();
   void BuildNativeContextMenuItems(NativeContextMenu* menu);
@@ -737,7 +738,8 @@ class BrowserWindow final : public CefWindowDelegate,
   CommandAutocompleteState command_autocomplete_;
   std::vector<MediaPermissionRequest> queued_media_permissions_;
   std::optional<MediaPermissionRequest> active_media_permission_;
-  // When the prompt appeared, last saw a key or came back with its window.
+  // When the prompt appeared, last saw a key or click, or came back with its
+  // window.
   std::chrono::steady_clock::time_point media_permission_input_at_;
   Mode mode_ = Mode::kNormal;
   FocusArea focus_area_ = FocusArea::kWebView;
