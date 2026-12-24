@@ -40,6 +40,10 @@ for helper in "${helpers[@]}"; do
   codesign --force --deep --sign "${identity}" --timestamp=none "${helper}"
 done
 
+# The shell loads this for a MuseScore download.
+codesign --force --sign "${identity}" --timestamp=none \
+  "${app}/Contents/Frameworks/libvimbrowser-musescore.dylib"
+
 # Sign the outer bundle last so its resource seal records the final nested-code
 # signatures. Do not use --deep here; recursively replacing the CEF framework's
 # working ad-hoc signature recreates the dlopen failure above.

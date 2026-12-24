@@ -444,4 +444,5 @@ Subprocesses run through the `vimbrowser Helper*.app` bundles in
 `vimbrowser.app/Contents/Frameworks/`. All five bundles share one compiled
 entry point with the Linux helper. The browser resolves the command-line
 policy and CEF passes it to the child processes.
-Window management, profiles and MuseScore export live in the main app.
+Window management and profiles live in the main app. MuseScore downloads load
+`libvimbrowser-musescore.dylib` from the same directory.

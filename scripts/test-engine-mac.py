@@ -20,6 +20,26 @@ def run(*args):
     subprocess.run(args, check=True, cwd=ROOT)
 
 
+def imports(binary):
+    output = subprocess.check_output(["/usr/bin/otool", "-L", binary], text=True)
+    return [s.strip().split(" (", 1)[0] for s in output.splitlines()[1:]]
+
+
+def check_musescore(app):
+    """The downloader's libraries must not load when the browser starts."""
+    foreign = [lib for lib in imports(app / "Contents/MacOS/vimbrowser")
+               if "libcurl" in lib or not lib.startswith(("/usr/lib/", "/System/Library/"))]
+    if foreign:
+        raise RuntimeError(f"The browser loads {foreign} at every start")
+    library = app / "Contents/Frameworks/libvimbrowser-musescore.dylib"
+    symbols = subprocess.check_output(["/usr/bin/nm", "-gUj", library], text=True).split()
+    if "_VimbrowserDownloadMuseScorePdf" not in symbols:
+        raise RuntimeError(f"Unexpected exports of the MuseScore library: {symbols}")
+    if not any("librsvg" in lib for lib in imports(library)):
+        raise RuntimeError("The MuseScore library doesn't use librsvg")
+    print("PASS browser loads system libraries only; MuseScore library is separate")
+
+
 def check_helpers(app, scratch):
     frameworks = app / "Contents/Frameworks"
     names = {"vimbrowser Helper" + (f" ({role})" if role else "")
@@ -37,12 +57,11 @@ def check_helpers(app, scratch):
         # otool can parse the parentheses in helper names as archive members.
         binary = scratch / "helper"
         shutil.copyfile(bundle / "MacOS" / name, binary)
-        output = subprocess.check_output(["/usr/bin/otool", "-L", binary], text=True)
-        imports = [s.strip().split(" (", 1)[0] for s in output.splitlines()[1:]]
-        if not imports or any("libcurl" in lib or not lib.startswith(
-                ("/usr/lib/", "/System/Library/")) for lib in imports):
-            raise RuntimeError(f"Unexpected dependencies for {name}: {imports}")
-        print(f"PASS {name} ({binary.stat().st_size:,} bytes, {len(imports)} system libraries)")
+        libraries = imports(binary)
+        if not libraries or any("libcurl" in lib or not lib.startswith(
+                ("/usr/lib/", "/System/Library/")) for lib in libraries):
+            raise RuntimeError(f"Unexpected dependencies for {name}: {libraries}")
+        print(f"PASS {name} ({binary.stat().st_size:,} bytes, {len(libraries)} system libraries)")
 
 
 def main():
@@ -74,6 +93,7 @@ def main():
     python = sys.executable
     with tempfile.TemporaryDirectory(prefix="vb-test-", dir="/tmp") as tmp:
         scratch = Path(tmp)
+        check_musescore(binary.parents[2])
         # Use the installer's own signature and architecture checks against
         # a disposable destination, even if the installed browser is running.
         run(python, "scripts/install-mac-app-when-stopped.py", "--check",

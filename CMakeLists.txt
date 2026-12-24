@@ -90,9 +90,9 @@ SET_CEF_TARGET_OUT_DIR()
 include(scripts/cef-runtime.cmake)
 
 # Keep the downloader's native headers and compile options local to this file.
-# On Linux it is a library of its own that the shell loads for a download, so
-# that curl, librsvg and their dependencies aren't loaded at every start.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# It is a library of its own that the shell loads for a download, so that curl,
+# librsvg and their dependencies aren't loaded at every start.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR OS_MAC)
   add_library(vimbrowser_musescore MODULE)
   target_compile_definitions(vimbrowser_musescore PRIVATE VIMBROWSER_MUSESCORE_LIBRARY)
   set_target_properties(vimbrowser_musescore PROPERTIES
@@ -101,7 +101,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     LIBRARY_OUTPUT_DIRECTORY "${CEF_TARGET_OUT_DIR}"
     CXX_VISIBILITY_PRESET hidden
   )
-  install(TARGETS vimbrowser_musescore LIBRARY DESTINATION bin)
+  if(OS_MAC)
+    # Staged beside the helpers; the app build copies and signs it.
+    set_target_properties(vimbrowser_musescore PROPERTIES
+      SUFFIX ".dylib"
+      LIBRARY_OUTPUT_DIRECTORY "${CEF_TARGET_OUT_DIR}/.helpers"
+    )
+  else()
+    install(TARGETS vimbrowser_musescore LIBRARY DESTINATION bin)
+  endif()
 else()
   add_library(vimbrowser_musescore STATIC)
 endif()
@@ -110,6 +118,10 @@ target_sources(vimbrowser_musescore PRIVATE
   src/musescore_downloader.h
 )
 SET_COMMON_TARGET_PROPERTIES(vimbrowser_musescore)
+if(OS_MAC)
+  # CEF's flags are for executables (-pie).
+  set_property(TARGET vimbrowser_musescore PROPERTY LINK_FLAGS "")
+endif()
 target_link_libraries(vimbrowser_musescore PRIVATE
   PkgConfig::SCORE_CURL PkgConfig::SCORE_CAIRO PkgConfig::SCORE_RSVG
 )
@@ -214,7 +226,6 @@ if(OS_MAC)
   )
   target_link_libraries(vimbrowser PRIVATE
     libcef_dll_wrapper
-    vimbrowser_musescore
     ${CEF_STANDARD_LIBS}
   )
   set_target_properties(vimbrowser PROPERTIES
@@ -303,6 +314,19 @@ if(OS_MAC)
       VERBATIM
     )
   endforeach()
+
+  add_dependencies(vimbrowser vimbrowser_musescore)
+  set_property(TARGET vimbrowser APPEND PROPERTY LINK_DEPENDS
+    "$<TARGET_FILE:vimbrowser_musescore>"
+  )
+  add_custom_command(
+    TARGET vimbrowser
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+            "$<TARGET_FILE:vimbrowser_musescore>"
+            "${VIMBROWSER_APP}/Contents/Frameworks/"
+    VERBATIM
+  )
 
   # CMake/linker ad-hoc signs the main executable before the framework and
   # helper bundles are copied. Sign nested code inside-out, keeping CEF's large

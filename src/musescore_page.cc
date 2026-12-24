@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#if defined(__linux__)
+#if defined(__linux__) || defined(__APPLE__)
 #include <dlfcn.h>
 #endif
 
@@ -115,9 +115,9 @@ std::filesystem::path DefaultMuseScoreDownloadDirectory() {
   return std::filesystem::current_path() / "musescore-sheets";
 }
 
-#if defined(__linux__)
-// curl, librsvg and what they need are 37 libraries. Load them for a download,
-// not at every start.
+#if defined(__linux__) || defined(__APPLE__)
+// curl, librsvg and what they need are 37 libraries on Linux. Load them for a
+// download, not at every start.
 MuseScorePdfResult DownloadMuseScorePdf(
     const std::string& title,
     const std::vector<std::string>& urls,
@@ -127,14 +127,23 @@ MuseScorePdfResult DownloadMuseScorePdf(
       const std::string&, const std::vector<std::string>&,
       const std::filesystem::path&, const MuseScoreProgressCallback&,
       MuseScorePdfResult*);
+#if defined(__APPLE__)
+  constexpr char kLibrary[] =
+      "@executable_path/../Frameworks/libvimbrowser-musescore.dylib";
+#else
   // Found through the executable's $ORIGIN run path.
-  static void* const library =
-      dlopen("libvimbrowser-musescore.so", RTLD_NOW | RTLD_LOCAL);
-  static const auto download = reinterpret_cast<Download>(
+  constexpr char kLibrary[] = "libvimbrowser-musescore.so";
+#endif
+  // Never closed: loading it again returns the same library.
+  void* const library = dlopen(kLibrary, RTLD_NOW | RTLD_LOCAL);
+  const auto download = reinterpret_cast<Download>(
       library ? dlsym(library, "VimbrowserDownloadMuseScorePdf") : nullptr);
   MuseScorePdfResult result;
   if (!download) {
-    result.error = "libvimbrowser-musescore.so could not be loaded";
+    // For example a package it needs was removed since the build.
+    const char* reason = dlerror();
+    result.error = "the MuseScore library could not be loaded: " +
+                   std::string(reason ? reason : "unknown error");
     return result;
   }
   download(title, urls, download_directory, progress, &result);
