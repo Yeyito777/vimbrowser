@@ -39,15 +39,13 @@ class Map_Data {
       return false;
     }
 
-    if (!ValidatePointerNonNullable(object->keys, 0, validation_context) ||
-        !ValidateContainer(object->keys, validation_context,
-                           validate_params->key_validate_params)) {
+    if (!ValidateContainer(object->keys, validation_context,
+                           validate_params->key_validate_params, 0)) {
       return false;
     }
 
-    if (!ValidatePointerNonNullable(object->values, 1, validation_context) ||
-        !ValidateContainer(object->values, validation_context,
-                           validate_params->element_validate_params)) {
+    if (!ValidateContainer(object->values, validation_context,
+                           validate_params->element_validate_params, 1)) {
       return false;
     }
 

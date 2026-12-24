@@ -18,6 +18,11 @@
 {%- macro serialize(struct, struct_display_name, input_field_pattern, fragment,
         send_validation_compiler_setting, input_may_be_temp=False) -%}
   {{fragment}}.Allocate();
+{#- Fields which add nothing to the message are written through a pointer to the
+    struct, |data|. Serializing an object may move the message in memory, so the
+    pointer is only good until then. #}
+{%- set data = fragment ~ "_data" %}
+{%- set ns = namespace(declared=False, valid=False) %}
 {%- for pf in struct.packed.packed_fields_in_ordinal_order %}
 
 {%-   if pf|is_nullable_value_kind_packed_field %}
@@ -29,25 +34,31 @@
 {%-       set name = original_field.name %}
 {%-       set kind = original_field.kind %}
 {%-       set serializer_type = value_pf.field.kind|unmapped_type_for_serializer %}
-  {{fragment}}->{{has_value_pf.field.name}} = {{input_field}}.has_value();
+{%-       if not ns.valid %}
+
+  {{"" if ns.declared else "auto* "}}{{data}} = {{fragment}}.data();
+{%-         set ns.declared = True %}
+{%-         set ns.valid = True %}
+{%-       endif %}
+  {{data}}->{{has_value_pf.field.name}} = {{input_field}}.has_value();
 
 {%-       if kind|is_enum_kind %}
   if ({{input_field}}.has_value()) {
     {%- set serialization_args =
         [input_field + ".value()",
-        "&" + fragment + "->" + value_pf.field.name]
+        "&" + data + "->" + value_pf.field.name]
     %}
     {{send_validation_macros.get_serialize_call(
       "default",
       serializer_type,
       serialization_args)|indent(4)}}
   } else {
-    {{fragment}}->{{value_pf.field.name}} =
+    {{data}}->{{value_pf.field.name}} =
         static_cast<int32_t>({{serializer_type}}::kMinValue);
   }
 {%-       else %}
   if ({{input_field}}.has_value()) {
-    {{fragment}}->{{value_pf.field.name}} = {{input_field}}.value();
+    {{data}}->{{value_pf.field.name}} = {{input_field}}.value();
   }
 {%-       endif %}
 {%-     endif %}
@@ -59,6 +70,7 @@
 {%-     set serializer_type = kind|unmapped_type_for_serializer %}
 
 {%-     if kind|is_object_kind or kind|is_any_handle_or_interface_kind %}
+{%-       set ns.valid = False %}
 {%-       set original_input_field = input_field_pattern|format(name) %}
 {%-       set input_field = "in_%s"|format(name) if input_may_be_temp
                                                  else original_input_field %}
@@ -86,8 +98,7 @@
       serializer_type,
       serialization_args)|indent(2)}}
 
-  {{fragment}}->{{name}}.Set(
-      {{name}}_fragment.is_null() ? nullptr : {{name}}_fragment.data());
+  {{name}}_fragment.EncodeTo(&{{fragment}}->{{name}});
 {%-       elif kind|is_union_kind %}
   mojo::internal::MessageFragment<decltype({{fragment}}->{{name}})>
       {{name}}_fragment({{fragment}}.message());
@@ -116,8 +127,7 @@
       serializer_type,
       serialization_args)|indent(2)}}
 
-  {{fragment}}->{{name}}.Set(
-      {{name}}_fragment.is_null() ? nullptr : {{name}}_fragment.data());
+  {{name}}_fragment.EncodeTo(&{{fragment}}->{{name}});
 {%-       endif %}
 {%-       if not kind|is_nullable_kind%}
 
@@ -159,9 +169,15 @@
 {%-       endif %}
 
 {%-     elif kind|is_enum_kind %}
+{%-       if not ns.valid %}
+
+  {{"" if ns.declared else "auto* "}}{{data}} = {{fragment}}.data();
+{%-         set ns.declared = True %}
+{%-         set ns.valid = True %}
+{%-       endif %}
 {%-       set serialization_args =
             [input_field,
-            "&" + fragment + "->" + name]
+            "&" + data + "->" + name]
 %}
 
   {{send_validation_macros.get_serialize_call(
@@ -169,8 +185,14 @@
       serializer_type,
       serialization_args)|indent(2)}}
 {%-     else %}
+{%-       if not ns.valid %}
 
-  {{fragment}}->{{name}} = {{input_field}};
+  {{"" if ns.declared else "auto* "}}{{data}} = {{fragment}}.data();
+{%-         set ns.declared = True %}
+{%-         set ns.valid = True %}
+{%-       endif %}
+
+  {{data}}->{{name}} = {{input_field}};
 {%-     endif %}
 {%-   endif %}
 {%- endfor %}
