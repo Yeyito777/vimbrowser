@@ -58,7 +58,6 @@
 #include "components/zoom/zoom_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "chrome/browser/captive_portal/captive_portal_service_factory.h"
@@ -68,10 +67,6 @@
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_tab_helper.h"
 #include "chrome/browser/offline_pages/recent_tab_helper.h"
-#endif
-
-#if BUILDFLAG(ENABLE_RLZ)
-#include "chrome/browser/rlz/chrome_rlz_tracker_web_contents_observer.h"
 #endif
 
 using content::WebContents;
@@ -108,10 +103,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
 
 
   chrome_browser_net::NetErrorTabHelper::CreateForWebContents(web_contents);
-#if BUILDFLAG(ENABLE_RLZ)
-  ChromeRLZTrackerWebContentsObserver::CreateForWebContentsIfNeeded(
-      web_contents);
-#endif
   ChromeSecurityStateTabHelper::CreateForWebContents(web_contents);
   client_hints::ClientHintsWebContentsObserver::CreateForWebContents(
       web_contents);

@@ -36,17 +36,12 @@
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/tracing_controller.h"
 #include "content/public/common/content_switches.h"
-#include "rlz/buildflags/buildflags.h"
 
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 #include "chrome/browser/first_run/upgrade_util.h"
 #endif
 
-
-#if BUILDFLAG(ENABLE_RLZ)
-#include "components/rlz/rlz_tracker.h"  // nogncheck crbug.com/1125897
-#endif
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX) && BUILDFLAG(CLANG_PGO_PROFILING)
 #include "base/run_loop.h"
@@ -155,10 +150,6 @@ ShutdownType GetShutdownType() {
 bool ShutdownPreThreadsStop() {
   bool restart_last_session = RecordShutdownInfoPrefs();
   g_browser_process->local_state()->CommitPendingWrite();
-
-#if BUILDFLAG(ENABLE_RLZ)
-  rlz::RLZTracker::CleanupRlz();
-#endif
 
   return restart_last_session;
 }

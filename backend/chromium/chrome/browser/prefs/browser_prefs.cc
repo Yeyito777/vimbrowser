@@ -48,7 +48,6 @@
 #include "chrome/browser/profiles/chrome_version_service.h"
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
 #include "chrome/browser/ssl/ssl_config_service_manager.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/ui/browser_ui_prefs.h"
@@ -112,7 +111,6 @@
 #include "content/public/common/buildflags.h"
 #include "net/http/http_server_properties_manager.h"
 #include "pdf/buildflags.h"
-#include "rlz/buildflags/buildflags.h"
 
 #include "cef/libcef/browser/prefs/browser_prefs.h"
 
@@ -818,9 +816,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
                              base::ListValue());
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-#if BUILDFLAG(ENABLE_RLZ)
-  ChromeRLZTrackerDelegate::RegisterProfilePrefs(registry);
-#endif
 
   UnifiedAutoplayConfig::RegisterProfilePrefs(registry);
 
