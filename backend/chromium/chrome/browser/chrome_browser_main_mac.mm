@@ -8,17 +8,13 @@
 
 #include <memory>
 
-#include "base/apple/bundle_locations.h"
 #import "base/apple/foundation_util.h"
-#include "base/base_paths.h"
 #include "base/check_op.h"
 #include "base/command_line.h"
-#include "base/files/file_path.h"
 #include "base/functional/bind.h"
 #include "base/i18n/rtl.h"
 #include "base/mac/mac_util.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/path_service.h"
 #include "base/strings/sys_string_conversions.h"
 #include "build/branding_buildflags.h"
 #include "chrome/browser/browser_process.h"
@@ -48,28 +44,7 @@
 
 // ChromeBrowserMainPartsMac ---------------------------------------------------
 
-namespace {
-
-base::FilePath GetBundlePath() {
-  if (!base::apple::AmIBundled()) {
-    return base::FilePath();
-  }
-  return base::apple::OuterBundlePath();
-}
-
-base::FilePath GetMainExecutableName() {
-  if (!base::apple::AmIBundled()) {
-    return base::FilePath();
-  }
-  base::FilePath path;
-  base::PathService::Get(base::FILE_EXE, &path);
-  return path.BaseName();
-}
-
-}  // namespace
-
-ChromeBrowserMainPartsMac::ChromeBrowserMainPartsMac()
-    : code_sign_clone_manager_(GetBundlePath(), GetMainExecutableName()) {}
+ChromeBrowserMainPartsMac::ChromeBrowserMainPartsMac() = default;
 
 ChromeBrowserMainPartsMac::~ChromeBrowserMainPartsMac() = default;
 

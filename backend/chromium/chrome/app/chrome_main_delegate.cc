@@ -98,7 +98,6 @@
 #if BUILDFLAG(IS_MAC)
 #include "base/apple/foundation_util.h"
 #include "chrome/app/chrome_main_mac.h"
-#include "chrome/browser/mac/code_sign_clone_manager.h"
 #include "chrome/browser/mac/relauncher.h"
 #include "chrome/browser/shell_integration.h"
 #include "components/crash/core/common/objc_zombie.h"
@@ -784,8 +783,6 @@ std::variant<int, content::MainFunctionParams> ChromeMainDelegate::RunProcess(
 #if BUILDFLAG(IS_MAC)
   static const MainFunction kMainFunctions[] = {
       {switches::kRelauncherProcess, mac_relauncher::internal::RelauncherMain},
-      {switches::kCodeSignCloneCleanupProcess,
-       code_sign_clone_manager::internal::ChromeCodeSignCloneCleanupMain},
   };
 
   for (size_t i = 0; i < std::size(kMainFunctions); ++i) {
