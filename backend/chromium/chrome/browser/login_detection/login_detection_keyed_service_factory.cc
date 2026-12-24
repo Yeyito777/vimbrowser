@@ -14,10 +14,6 @@ namespace login_detection {
 namespace {
 
 ProfileSelections BuildLoginDetectionProfileSelection() {
-  if (!IsLoginDetectionFeatureEnabled()) {
-    return ProfileSelections::BuildNoProfilesSelected();
-  }
-
   return ProfileSelections::Builder()
       .WithRegular(ProfileSelection::kOriginalOnly)
       // TODO(crbug.com/40257657): Check if this service is needed in Guest

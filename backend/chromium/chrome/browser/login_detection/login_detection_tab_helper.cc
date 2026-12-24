@@ -53,8 +53,6 @@ void LoginDetectionTabHelper::MaybeCreateForWebContents(
       web_contents->GetBrowserContext()->IsOffTheRecord()) {
     return;
   }
-  if (!IsLoginDetectionFeatureEnabled())
-    return;
   LoginDetectionTabHelper::CreateForWebContents(web_contents);
 }
 
@@ -64,9 +62,7 @@ LoginDetectionTabHelper::LoginDetectionTabHelper(
       content::WebContentsUserData<LoginDetectionTabHelper>(*web_contents),
       oauth_login_detector_(std::make_unique<OAuthLoginDetector>()),
       ukm_source_id_(
-          web_contents->GetPrimaryMainFrame()->GetPageUkmSourceId()) {
-  DCHECK(IsLoginDetectionFeatureEnabled());
-}
+          web_contents->GetPrimaryMainFrame()->GetPageUkmSourceId()) {}
 
 LoginDetectionTabHelper::~LoginDetectionTabHelper() = default;
 
