@@ -842,6 +842,9 @@ class DispatchTableGL : angle::NonCopyable
   protected:
     virtual void *loadProcAddress(const std::string &function) const = 0;
 
+    // Out of line, so that the thousands of lookups do not each build a std::string in place.
+    void *loadProc(const char *function) const;
+
     void initProcsDesktopGL(const gl::Version &version, const std::set<std::string> &extensions);
     void initProcsGLES(const gl::Version &version, const std::set<std::string> &extensions);
     void initProcsSharedExtensions(const std::set<std::string> &extensions);

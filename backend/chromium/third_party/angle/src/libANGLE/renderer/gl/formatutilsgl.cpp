@@ -32,7 +32,7 @@ SupportRequirement::SupportRequirement(const SupportRequirement &other) = defaul
 
 SupportRequirement &SupportRequirement::operator=(const SupportRequirement &other) = default;
 
-SupportRequirement::~SupportRequirement() = default;
+ANGLE_NOINLINE SupportRequirement::~SupportRequirement() = default;
 
 InternalFormat::InternalFormat() : texture(), filter(), textureAttachment(), renderbuffer() {}
 
@@ -40,10 +40,13 @@ InternalFormat::InternalFormat(const InternalFormat &other) = default;
 
 InternalFormat::~InternalFormat() {}
 
+// The helpers below are called for every column of the format table. They stay out of line so that
+// BuildInternalFormatInfoMap() is a list of calls.
+
 // supported = version || vertexExt
-static inline SupportRequirement VersionOrExts(uint8_t major,
-                                               uint8_t minor,
-                                               const std::string &versionExt)
+static ANGLE_NOINLINE SupportRequirement VersionOrExts(uint8_t major,
+                                                       uint8_t minor,
+                                                       const char *versionExt)
 {
     SupportRequirement requirement;
     requirement.version = gl::Version(major, minor);
@@ -52,10 +55,10 @@ static inline SupportRequirement VersionOrExts(uint8_t major,
 }
 
 // supported = requiredExt && (version || requiredWithoutVersionExt)
-static inline SupportRequirement ExtAndVersionOrExt(const std::string &requiredExt,
-                                                    uint8_t major,
-                                                    uint8_t minor,
-                                                    const std::string &requiredWithoutVersionExt)
+static ANGLE_NOINLINE SupportRequirement ExtAndVersionOrExt(const char *requiredExt,
+                                                            uint8_t major,
+                                                            uint8_t minor,
+                                                            const char *requiredWithoutVersionExt)
 {
     SupportRequirement requirement;
     requirement.requiredExtensions.resize(1);
@@ -66,7 +69,7 @@ static inline SupportRequirement ExtAndVersionOrExt(const std::string &requiredE
 }
 
 // supported = version
-static inline SupportRequirement VersionOnly(uint8_t major, uint8_t minor)
+static ANGLE_NOINLINE SupportRequirement VersionOnly(uint8_t major, uint8_t minor)
 {
     SupportRequirement requirement;
     requirement.version = gl::Version(major, minor);
@@ -74,7 +77,7 @@ static inline SupportRequirement VersionOnly(uint8_t major, uint8_t minor)
 }
 
 // supported = any one of sets in exts
-static inline SupportRequirement ExtsOnly(const std::vector<std::string> &exts)
+static ANGLE_NOINLINE SupportRequirement ExtsOnly(const std::vector<std::string> &exts)
 {
     SupportRequirement requirement;
     requirement.version = gl::Version();
@@ -87,19 +90,19 @@ static inline SupportRequirement ExtsOnly(const std::vector<std::string> &exts)
 }
 
 // supported = ext
-static inline SupportRequirement ExtsOnly(const std::string &ext)
+static ANGLE_NOINLINE SupportRequirement ExtsOnly(const char *ext)
 {
-    return ExtsOnly(std::vector<std::string>({ext}));
+    return ExtsOnly(std::vector<std::string>{std::string(ext)});
 }
 
 // supported = ext1 || ext2
-static inline SupportRequirement ExtsOnly(const std::string &ext1, const std::string &ext2)
+static ANGLE_NOINLINE SupportRequirement ExtsOnly(const char *ext1, const char *ext2)
 {
-    return ExtsOnly(std::vector<std::string>({ext1, ext2}));
+    return ExtsOnly(std::vector<std::string>{std::string(ext1), std::string(ext2)});
 }
 
 // supported = true
-static inline SupportRequirement AlwaysSupported()
+static ANGLE_NOINLINE SupportRequirement AlwaysSupported()
 {
     SupportRequirement requirement;
     requirement.version = gl::Version();
@@ -107,7 +110,7 @@ static inline SupportRequirement AlwaysSupported()
 }
 
 // supported = false
-static inline SupportRequirement NeverSupported()
+static ANGLE_NOINLINE SupportRequirement NeverSupported()
 {
     SupportRequirement requirement;
     requirement.version =
@@ -125,15 +128,15 @@ typedef std::pair<GLenum, InternalFormatInfo> InternalFormatInfoPair;
 typedef std::map<GLenum, InternalFormatInfo> InternalFormatInfoMap;
 
 // A helper function to insert data into the format map with fewer characters.
-static inline void InsertFormatMapping(InternalFormatInfoMap *map,
-                                       GLenum internalFormat,
-                                       const SupportRequirement &desktopTexture,
-                                       const SupportRequirement &desktopFilter,
-                                       const SupportRequirement &desktopRender,
-                                       const SupportRequirement &esTexture,
-                                       const SupportRequirement &esFilter,
-                                       const SupportRequirement &esTextureAttachment,
-                                       const SupportRequirement &esRenderbufferAttachment)
+static ANGLE_NOINLINE void InsertFormatMapping(InternalFormatInfoMap *map,
+                                               GLenum internalFormat,
+                                               const SupportRequirement &desktopTexture,
+                                               const SupportRequirement &desktopFilter,
+                                               const SupportRequirement &desktopRender,
+                                               const SupportRequirement &esTexture,
+                                               const SupportRequirement &esFilter,
+                                               const SupportRequirement &esTextureAttachment,
+                                               const SupportRequirement &esRenderbufferAttachment)
 {
     InternalFormatInfo formatInfo;
     formatInfo.glInfo.texture = desktopTexture;
