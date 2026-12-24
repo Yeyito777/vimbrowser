@@ -12,7 +12,6 @@ include_rules = [
   "+components/guest_view/buildflags",
   "+components/passage_embeddings/core/passage_embeddings_types.h",
   "+components/prefs",
-  "+components/privacy_sandbox",
   "+components/resources/android",
   "+components/safety_check/safety_check.h",
   "+components/strings",

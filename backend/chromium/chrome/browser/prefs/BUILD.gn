@@ -94,7 +94,6 @@ source_set("impl") {
     "//components/permissions",
     "//components/policy/core/browser",
     "//components/pref_registry",
-    "//components/privacy_sandbox:privacy_sandbox_prefs",
     "//components/proxy_config",
     "//components/safe_browsing/core/common",
     "//components/safe_browsing/core/common:safe_browsing_prefs",

@@ -47,10 +47,6 @@ source_set("configs") {
     "//third_party/abseil-cpp:absl",
   ]
 
-  deps += [
-    "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
-  ]
-
   if (enable_session_service) {
     deps += []
   }

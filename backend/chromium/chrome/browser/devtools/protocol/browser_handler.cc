@@ -13,7 +13,6 @@
 #include "chrome/browser/devtools/devtools_dock_tile.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "components/privacy_sandbox/privacy_sandbox_attestations/privacy_sandbox_attestations.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/devtools_agent_host.h"
@@ -109,7 +108,7 @@ protocol::Response BrowserHandler::AddPrivacySandboxEnrollmentOverride(
     return Response::InvalidParams("Invalid URL");
   }
 
-  privacy_sandbox::PrivacySandboxAttestations::GetInstance()->AddOverride(
-      net::SchemefulSite(url_to_add));
+  // vimbrowser: the Privacy Sandbox APIs are removed, so there is no enrollment
+  // to override.
   return Response::Success();
 }

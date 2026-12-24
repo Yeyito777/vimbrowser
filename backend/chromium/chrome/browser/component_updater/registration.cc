@@ -22,7 +22,6 @@
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
 #include "chrome/browser/component_updater/mei_preload_component_installer.h"
 #include "chrome/browser/component_updater/pki_metadata_component_installer.h"
-#include "chrome/browser/component_updater/privacy_sandbox_attestations_component_installer.h"
 #include "chrome/browser/component_updater/ssl_error_assistant_component_installer.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_paths.h"
@@ -88,7 +87,6 @@ void RegisterComponentsForUpdate() {
 #endif  // BUILDFLAG(ENABLE_WIDEVINE_CDM_COMPONENT)
 
   RegisterFirstPartySetsComponent(cus);
-  RegisterPrivacySandboxAttestationsComponent(cus);
   RegisterSSLErrorAssistantComponent(cus);
 
 

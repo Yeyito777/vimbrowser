@@ -78,6 +78,11 @@ inline constexpr char kHttpsUpgradeFallbacks[] = "https_upgrade_fallbacks";
 // A dictionary containing information about HTTPS Upgrade related navigations.
 inline constexpr char kHttpsUpgradeNavigations[] = "https_upgrade_navigations";
 
+// A boolean specifying whether Related Website Sets are used. Set by the
+// RelatedWebsiteSetsEnabled policy.
+inline constexpr char kPrivacySandboxRelatedWebsiteSetsEnabled[] =
+    "privacy_sandbox.first_party_sets_enabled";
+
 // This is the profile creation time.
 inline constexpr char kProfileCreationTime[] = "profile.creation_time";
 

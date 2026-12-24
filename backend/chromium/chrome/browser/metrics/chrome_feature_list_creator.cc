@@ -33,7 +33,6 @@
 #include "components/network_time/network_time_tracker.h"
 #include "components/prefs/json_pref_store.h"
 #include "components/prefs/pref_registry_simple.h"
-#include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/variations/field_trial_config/field_trial_util.h"
 #include "components/variations/variations_crash_keys.h"
 #include "components/variations/variations_switches.h"
@@ -70,10 +69,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
     // State to override the feature with.
     base::FeatureList::OverrideState override_state;
   } chrome_layer_override_info[] = {
-      // Override for --privacy-sandbox-ads-apis.
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(privacy_sandbox::kOverridePrivacySandboxSettingsLocalTesting),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       // Override for --devtools-greendev-ui.
       {switches::kEnableDevToolsGreenDevUi,
        std::cref(features::kDevToolsGreenDevUi),

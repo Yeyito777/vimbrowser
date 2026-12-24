@@ -13,7 +13,6 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/live_caption/pref_names.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
-#include "components/privacy_sandbox/privacy_sandbox_prefs.h"
 #include "components/sync_preferences/syncable_prefs_database.h"
 
 namespace browser_sync {
@@ -131,7 +130,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     // This is not exposed in a header.
     // TODO(crbug.com/40896017): Declare this in the corresponding header.
     {"webauthn.cablev2_pairings", {AccountPrefAccess::kStandard}},
-    {prefs::kBlockAll3pcToggleEnabled, {AccountPrefAccess::kStandard}},
     {prefs::kHttpsFirstModeIncognito, {AccountPrefAccess::kStandard}},
     {prefs::kHttpsFirstBalancedMode, {AccountPrefAccess::kStandard}},
 });

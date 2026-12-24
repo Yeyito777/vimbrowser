@@ -374,20 +374,6 @@ inline constexpr const char16_t kPreloadingLearnMoreUrl[] =
 inline constexpr char kPrivacyLearnMoreURL[] =
     "https://support.google.com/chrome?p=settings_privacy";
 
-// "Chrome Settings" URL for Ad Topics page
-inline constexpr char kPrivacySandboxAdTopicsURL[] =
-    "chrome://settings/adPrivacy/interests";
-
-// "Chrome Settings" URL for Managing Topics page
-inline constexpr char kPrivacySandboxManageTopicsURL[] =
-    "chrome://settings/adPrivacy/interests/manage";
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-// The Privacy Sandbox homepage.
-inline constexpr char16_t kPrivacySandboxURL[] =
-    u"https://www.privacysandbox.com/";
-#endif
-
 // The URL for the Learn More link of the non-CWS bubble.
 inline constexpr char kRemoveNonCWSExtensionURL[] =
     "https://support.google.com/chrome?p=ui_remove_non_cws_extensions";

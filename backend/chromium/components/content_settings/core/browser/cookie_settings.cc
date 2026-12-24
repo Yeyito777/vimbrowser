@@ -29,7 +29,6 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/prefs/pref_service.h"
-#include "components/privacy_sandbox/privacy_sandbox_features.h"
 #include "components/tpcd/metadata/browser/manager.h"
 #include "net/base/schemeful_site.h"
 #include "net/cookies/cookie_setting_override.h"

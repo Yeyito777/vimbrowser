@@ -171,7 +171,6 @@ source_set("browser_sources") {
     "host_zoom_map.h",
     "installability_error.cc",
     "installability_error.h",
-    "interest_group_api_operation.h",
     "interest_group_manager.h",
     "internal_webui_config.cc",
     "internal_webui_config.h",

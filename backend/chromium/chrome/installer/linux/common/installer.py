@@ -631,26 +631,6 @@ class InstallerConfig:
                     StandardPermissions.REGULAR,
                 ))
 
-        # Privacy Sandbox Attestation
-        psa_manifest = (
-            self.output_dir /
-            "PrivacySandboxAttestationsPreloaded/manifest.json")
-        if psa_manifest.exists():
-            artifacts.append(
-                Artifact(
-                    "PrivacySandboxAttestationsPreloaded/manifest.json",
-                    "PrivacySandboxAttestationsPreloaded/manifest.json",
-                    ArtifactType.RESOURCE,
-                    StandardPermissions.REGULAR,
-                ))
-            artifacts.append(
-                Artifact(
-                    "PrivacySandboxAttestationsPreloaded/privacy-sandbox-attestations.dat",
-                    "PrivacySandboxAttestationsPreloaded/privacy-sandbox-attestations.dat",
-                    ArtifactType.RESOURCE,
-                    StandardPermissions.REGULAR,
-                ))
-
         # MEI Preload
         mei_manifest = self.output_dir / "MEIPreload/manifest.json"
         if mei_manifest.exists():

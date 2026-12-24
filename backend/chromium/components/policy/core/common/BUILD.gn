@@ -31,7 +31,6 @@ source_set("policy_namespace_internal") {
 source_set("internal") {
   visibility = [
     "//components/policy/*",
-    "//components/privacy_sandbox/*",
   ]
 
   configs += [ "//components/policy:component_implementation" ]
