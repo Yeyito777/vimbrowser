@@ -60,45 +60,6 @@ class CC_EXPORT ImageDecodeCache {
     const TilePriority::PriorityBin requesting_tile_bin = TilePriority::NOW;
   };
 
-  static devtools_instrumentation::ScopedImageDecodeTask::TaskType
-  ToScopedTaskType(TaskType task_type) {
-    using ScopedTaskType =
-        devtools_instrumentation::ScopedImageDecodeTask::TaskType;
-    switch (task_type) {
-      case TaskType::kInRaster:
-        return ScopedTaskType::kInRaster;
-      case TaskType::kOutOfRaster:
-        return ScopedTaskType::kOutOfRaster;
-    }
-    NOTREACHED();
-  }
-
-  static devtools_instrumentation::ScopedImageDecodeTask::ImageType
-  ToScopedImageType(ImageType image_type) {
-    using ScopedImageType =
-        devtools_instrumentation::ScopedImageDecodeTask::ImageType;
-    switch (image_type) {
-      case ImageType::kAVIF:
-        return ScopedImageType::kAvif;
-      case ImageType::kBMP:
-        return ScopedImageType::kBmp;
-      case ImageType::kGIF:
-        return ScopedImageType::kGif;
-      case ImageType::kICO:
-        return ScopedImageType::kIco;
-      case ImageType::kJPEG:
-        return ScopedImageType::kJpeg;
-      case ImageType::kJXL:
-        return ScopedImageType::kJxl;
-      case ImageType::kPNG:
-        return ScopedImageType::kPng;
-      case ImageType::kWEBP:
-        return ScopedImageType::kWebP;
-      case ImageType::kInvalid:
-        return ScopedImageType::kOther;
-    }
-  }
-
   virtual ~ImageDecodeCache() {}
 
   struct CC_EXPORT TaskResult {
@@ -179,10 +140,6 @@ class CC_EXPORT ImageDecodeCache {
   // image can directly be used for raster (for instance bitmaps in a software
   // draw).
   virtual bool UseCacheForDrawImage(const DrawImage& image) const = 0;
-
-  // Should be called periodically to record statistics about cache use and
-  // performance.
-  virtual void RecordStats() = 0;
 
   // Returns a unique id that can be used to request upload/decode tasks for
   // images' uploading/decoding. This can be optionally used by ImageDecodeCache

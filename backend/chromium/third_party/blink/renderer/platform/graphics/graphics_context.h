@@ -96,7 +96,6 @@ struct ImageDrawOptions {
                             Image::ImageClampingMode clamping_mode,
                             Image::ImageDecodingMode decode_mode,
                             bool apply_dark_mode,
-                            bool may_be_lcp_candidate,
                             ImageNodeAnimationInfo image_node_animation_info)
       : dark_mode_filter(dark_mode_filter),
         sampling_options(sampling_options),
@@ -104,7 +103,6 @@ struct ImageDrawOptions {
         clamping_mode(clamping_mode),
         decode_mode(decode_mode),
         apply_dark_mode(apply_dark_mode),
-        may_be_lcp_candidate(may_be_lcp_candidate),
         image_node_animation_info(image_node_animation_info) {}
   DarkModeFilter* dark_mode_filter = nullptr;
   SkSamplingOptions sampling_options;
@@ -112,7 +110,6 @@ struct ImageDrawOptions {
   Image::ImageClampingMode clamping_mode = Image::kClampImageToSourceRect;
   Image::ImageDecodingMode decode_mode = Image::kSyncDecode;
   bool apply_dark_mode = false;
-  bool may_be_lcp_candidate = false;
   ImageNodeAnimationInfo image_node_animation_info;
 };
 

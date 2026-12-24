@@ -99,7 +99,6 @@ class MutatorHost;
 class PageScaleAnimation;
 class RasterTilePriorityQueue;
 class RasterBufferProvider;
-class RasterQueryQueue;
 class RenderFrameMetadataObserver;
 class RenderingStatsInstrumentation;
 class ResourcePool;
@@ -213,7 +212,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   virtual void CommitComplete();
   virtual void UpdateAnimationState(bool start_ready_animations);
   void PullLayerTreeHostPropertiesFrom(const CommitState&);
-  void RecordGpuRasterizationHistogram();
   bool Mutate(base::TimeTicks monotonic_time);
   void ActivateAnimations();
   void Animate();
@@ -846,9 +844,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   void MaybeFlushPendingWork();
   void PostDelayedFlushPendingWork();
 
-  // Returns whether the LayerTreeHostImpl is running on a renderer process.
-  bool RunningOnRendererProcess() const;
-
   // Returns the most up to date display color spaces.
   gfx::DisplayColorSpaces GetDisplayColorSpaces() const;
 
@@ -924,7 +919,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   std::unique_ptr<RasterBufferProvider> raster_buffer_provider_;
   std::unique_ptr<ResourcePool> resource_pool_;
-  std::unique_ptr<RasterQueryQueue> pending_raster_queries_;
   std::unique_ptr<ImageDecodeCacheHolder> image_decode_cache_holder_;
 
   GlobalStateThatImpactsTilePriority global_tile_state_;

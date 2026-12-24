@@ -48,7 +48,6 @@ namespace cc {
 class EvictionTilePriorityQueue;
 class ImageDecodeCache;
 class RasterBufferProvider;
-class RasterQueryQueue;
 class TaskGraphRunner;
 class TileManagerClient;
 class TileTaskManager;
@@ -93,7 +92,6 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
               base::SequencedTaskRunner* origin_task_runner,
               scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
               size_t scheduled_raster_task_limit,
-              bool running_on_renderer_process,
               const TileManagerSettings& tile_manager_settings);
 
   TileManager(const TileManager&) = delete;
@@ -123,8 +121,7 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
                     ImageDecodeCache* image_decode_cache,
                     TaskGraphRunner* task_graph_runner,
                     RasterBufferProvider* raster_buffer_provider,
-                    bool use_gpu_rasterization,
-                    RasterQueryQueue* pending_raster_queries);
+                    bool use_gpu_rasterization);
 
   // This causes any completed raster work to finalize, so that tiles get up to
   // date draw information.
@@ -260,8 +257,7 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
 
   void DidFinishRunningTileTasksRequiredForActivation();
   void DidFinishRunningTileTasksRequiredForDraw();
-  void DidFinishRunningAllTileTasks(base::TimeTicks start_time,
-                                    bool has_pending_queries);
+  void DidFinishRunningAllTileTasks();
 
   scoped_refptr<TileTask> CreateTaskSetFinishedTask(
       void (TileManager::*callback)());
@@ -289,8 +285,6 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
   void CheckForCompletedTasksAndIssueSignals();
   void CheckPendingGpuWorkAndIssueSignals();
   void IssueSignals();
-  void ScheduleCheckRasterFinishedQueries();
-  void CheckRasterFinishedQueries();
 
   bool ShouldRasterOccludedTiles() const;
 
@@ -308,11 +302,9 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
   raw_ptr<RasterBufferProvider> raster_buffer_provider_;
   GlobalStateThatImpactsTilePriority global_state_;
   size_t scheduled_raster_task_limit_;
-  const bool running_on_renderer_process_;
 
   const TileManagerSettings tile_manager_settings_;
   bool use_gpu_rasterization_;
-  raw_ptr<RasterQueryQueue> pending_raster_queries_ = nullptr;
 
   std::unordered_map<Tile::Id, raw_ptr<Tile, CtnExperimental>> tiles_;
 
@@ -356,14 +348,6 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
   int num_of_tiles_with_checker_images_ = 0;
 
   GURL active_url_;
-
-  base::MetricsSubSampler metrics_sub_sampler_;
-  float metrics_sampling_rate_ = .01;
-
-  // The callback scheduled to poll whether the GPU side work for pending tiles
-  // has completed.
-  bool has_pending_queries_ = false;
-  base::CancelableOnceClosure check_pending_tile_queries_callback_;
 
   // We need two WeakPtrFactory objects as the invalidation pattern of each is
   // different. The |task_set_finished_weak_ptr_factory_| is invalidated any

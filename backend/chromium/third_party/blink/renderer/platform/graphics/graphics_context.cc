@@ -476,10 +476,10 @@ void GraphicsContext::DrawImage(
 
   SkSamplingOptions sampling = ComputeSamplingOptions(image, dest, src);
   DarkModeFilter* dark_mode_filter = GetDarkModeFilterForImage(auto_dark_mode);
-  ImageDrawOptions draw_options(
-      dark_mode_filter, sampling, should_respect_image_orientation,
-      clamping_mode, decode_mode, auto_dark_mode.enabled,
-      paint_timing_info.image_may_be_lcp_candidate, image_node_animation_info);
+  ImageDrawOptions draw_options(dark_mode_filter, sampling,
+                                should_respect_image_orientation, clamping_mode,
+                                decode_mode, auto_dark_mode.enabled,
+                                image_node_animation_info);
   image.Draw(canvas_, image_flags, dest, src, draw_options);
   SetImagePainted(paint_timing_info.report_paint_timing);
 }
@@ -517,8 +517,7 @@ void GraphicsContext::DrawImageRRect(
   DarkModeFilter* dark_mode_filter = GetDarkModeFilterForImage(auto_dark_mode);
   ImageDrawOptions draw_options(
       dark_mode_filter, sampling, respect_orientation, clamping_mode,
-      decode_mode, auto_dark_mode.enabled,
-      paint_timing_info.image_may_be_lcp_candidate, image_node_animation_info);
+      decode_mode, auto_dark_mode.enabled, image_node_animation_info);
 
   bool use_shader = (visible_src == src_rect) &&
                     (respect_orientation == kDoNotRespectImageOrientation ||
@@ -593,7 +592,7 @@ void GraphicsContext::DrawImageTiled(
   ImageDrawOptions draw_options(
       dark_mode_filter, sampling, respect_orientation,
       Image::kClampImageToSourceRect, Image::kSyncDecode,
-      auto_dark_mode.enabled, paint_timing_info.image_may_be_lcp_candidate,
+      auto_dark_mode.enabled,
       // DrawPattern didn't use image animation information.
       // An minor edge case exists - tiled image is updated when change
       // image animation with border-image: round. That is neither

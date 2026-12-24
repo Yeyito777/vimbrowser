@@ -14,8 +14,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/rand_util.h"
 #include "base/task/delay_policy.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -311,7 +309,6 @@ void Scheduler::StartOrStopBeginFrames() {
     // We're going idle so drop pending begin frame.
     CancelPendingBeginFrameTask();
 
-    compositor_timing_history_->BeginImplFrameNotExpectedSoon();
     compositor_frame_reporting_controller_->OnStoppedRequestingBeginFrames();
     devtools_instrumentation::NeedsBeginFrameChanged(layer_tree_host_id_,
                                                      false);
@@ -705,10 +702,6 @@ void Scheduler::ScheduleBeginImplFrameDeadline() {
                  SchedulerStateMachine::BeginImplFrameDeadlineModeToString(
                      deadline_mode_));
     deadline_ = new_deadline;
-    if (base::ShouldRecordSubsampledMetric(0.001)) {
-      UMA_HISTOGRAM_ENUMERATION("Compositing.Scheduler.DeadlineMode",
-                                deadline_mode_);
-    }
     static const unsigned char* debug_tracing_enabled =
         TRACE_EVENT_API_GET_CATEGORY_GROUP_ENABLED(
             TRACE_DISABLED_BY_DEFAULT("cc.debug.scheduler"));
@@ -734,8 +727,6 @@ void Scheduler::OnBeginImplFrameDeadline() {
     //     order to wait for more user-input before starting the next commit.
     // * Creating a new OutputSurface will not occur during the deadline in
     //     order to allow the state machine to "settle" first.
-    compositor_timing_history_->WillFinishImplFrame(
-        state_machine_->needs_redraw());
     compositor_frame_reporting_controller_->OnFinishImplFrame(
         begin_main_frame_args_.frame_id);
 

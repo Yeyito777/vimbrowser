@@ -95,17 +95,12 @@ GpuRasterBufferProvider::GpuRasterBufferProvider(
     scoped_refptr<gpu::SharedImageInterface> sii,
     viz::RasterContextProvider* compositor_context_provider,
     viz::RasterContextProvider* worker_context_provider,
-    bool is_overlay_candidate,
-    RasterQueryQueue* const pending_raster_queries,
-    float raster_metric_probability)
+    bool is_overlay_candidate)
     : sii_(sii),
       compositor_context_provider_(compositor_context_provider),
       worker_context_provider_(worker_context_provider),
       tile_overlay_candidate_(is_overlay_candidate),
-      pending_raster_queries_(pending_raster_queries),
-      raster_metric_probability_(raster_metric_probability),
       is_using_dmsaa_(BUILDFLAG(IS_LINUX)) {
-  DCHECK(pending_raster_queries);
   DCHECK(compositor_context_provider);
   CHECK(worker_context_provider);
 }
@@ -180,39 +175,8 @@ void GpuRasterBufferProvider::RasterBufferImpl::PlaybackOnWorkerThread(
     const gfx::AxisTransform2d& transform,
     const RasterSource::PlaybackSettings& playback_settings,
     const GURL& url) {
-  RasterQuery query;
-  PlaybackOnWorkerThreadInternal(raster_source, raster_full_rect,
-                                 raster_dirty_rect, new_content_id, transform,
-                                 playback_settings, url, &query);
-
-  if (query.raster_duration_query_id) {
-    // Note that it is important to scope the raster context lock to
-    // PlaybackOnWorkerThreadInternal and release it before calling this
-    // function to avoid a deadlock in
-    // RasterQueryQueue::CheckRasterFinishedQueries which acquires the raster
-    // context lock while holding a lock used in the function.
-    client_->pending_raster_queries_->Append(std::move(query));
-  }
-}
-
-void GpuRasterBufferProvider::RasterBufferImpl::PlaybackOnWorkerThreadInternal(
-    const RasterSource* raster_source,
-    const gfx::Rect& raster_full_rect,
-    const gfx::Rect& raster_dirty_rect,
-    uint64_t new_content_id,
-    const gfx::AxisTransform2d& transform,
-    const RasterSource::PlaybackSettings& playback_settings,
-    const GURL& url,
-    RasterQuery* query) {
   viz::RasterContextProvider::ScopedRasterContextLock scoped_context(
       client_->worker_context_provider_, url.possibly_invalid_spec().c_str());
-  gpu::raster::RasterInterface* ri =
-      client_->worker_context_provider_->RasterInterface();
-  DCHECK(ri);
-
-  const bool measure_raster_metric = client_->metrics_subsampler_.ShouldSample(
-      client_->raster_metric_probability_);
-
   gfx::Rect playback_rect = raster_full_rect;
   if (resource_has_previous_content_) {
     playback_rect.Intersect(raster_dirty_rect);
@@ -220,25 +184,8 @@ void GpuRasterBufferProvider::RasterBufferImpl::PlaybackOnWorkerThreadInternal(
   DCHECK(!playback_rect.IsEmpty())
       << "Why are we rastering a tile that's not dirty?";
 
-  if (measure_raster_metric) {
-    // Use a query to time the GPU side work for rasterizing this tile.
-    ri->GenQueriesEXT(1, &query->raster_duration_query_id);
-    DCHECK_GT(query->raster_duration_query_id, 0u);
-    ri->BeginQueryEXT(GL_COMMANDS_ISSUED_CHROMIUM,
-                      query->raster_duration_query_id);
-  }
-
-  {
-    std::optional<base::ElapsedTimer> timer;
-    if (measure_raster_metric)
-      timer.emplace();
-    RasterizeSource(raster_source, raster_full_rect, playback_rect, transform,
-                    playback_settings);
-    if (measure_raster_metric) {
-      query->worker_raster_duration = timer->Elapsed();
-      ri->EndQueryEXT(GL_COMMANDS_ISSUED_CHROMIUM);
-    }
-  }
+  RasterizeSource(raster_source, raster_full_rect, playback_rect, transform,
+                  playback_settings);
 }
 
 void GpuRasterBufferProvider::RasterBufferImpl::RasterizeSource(

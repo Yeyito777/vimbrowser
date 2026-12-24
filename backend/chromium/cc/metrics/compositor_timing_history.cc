@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
 namespace cc {
 namespace {
@@ -31,126 +30,10 @@ const double kCommitToReadyToActivateEstimationPercentile = 90.0;
 const double kActivateEstimationPercentile = 90.0;
 const double kDrawEstimationPercentile = 90.0;
 
-// ~90 VSync aligned UMA buckets.
-const int kUMAVSyncBuckets[] = {
-    // Powers of two from 0 to 2048 us @ 50% precision
-    1,
-    2,
-    4,
-    8,
-    16,
-    32,
-    64,
-    128,
-    256,
-    512,
-    1024,
-    2048,
-    // Every 8 Hz from 256 Hz to 128 Hz @ 3-6% precision
-    3906,
-    4032,
-    4167,
-    4310,
-    4464,
-    4630,
-    4808,
-    5000,
-    5208,
-    5435,
-    5682,
-    5952,
-    6250,
-    6579,
-    6944,
-    7353,
-    // Every 4 Hz from 128 Hz to 64 Hz @ 3-6% precision
-    7813,
-    8065,
-    8333,
-    8621,
-    8929,
-    9259,
-    9615,
-    10000,
-    10417,
-    10870,
-    11364,
-    11905,
-    12500,
-    13158,
-    13889,
-    14706,
-    // Every 2 Hz from 64 Hz to 32 Hz @ 3-6% precision
-    15625,
-    16129,
-    16667,
-    17241,
-    17857,
-    18519,
-    19231,
-    20000,
-    20833,
-    21739,
-    22727,
-    23810,
-    25000,
-    26316,
-    27778,
-    29412,
-    // Every 1 Hz from 32 Hz to 1 Hz @ 3-33% precision
-    31250,
-    32258,
-    33333,
-    34483,
-    35714,
-    37037,
-    38462,
-    40000,
-    41667,
-    43478,
-    45455,
-    47619,
-    50000,
-    52632,
-    55556,
-    58824,
-    62500,
-    66667,
-    71429,
-    76923,
-    83333,
-    90909,
-    100000,
-    111111,
-    125000,
-    142857,
-    166667,
-    200000,
-    250000,
-    333333,
-    500000,
-    // Powers of two from 1s to 32s @ 50% precision
-    1000000,
-    2000000,
-    4000000,
-    8000000,
-    16000000,
-    32000000,
-};
-
-#define UMA_HISTOGRAM_CUSTOM_TIMES_VSYNC_ALIGNED(name, sample) \
-  do {                                                         \
-    UMA_HISTOGRAM_CUSTOM_ENUMERATION(                          \
-        name "2", sample.InMicroseconds(),                     \
-        std::vector<int>(std::begin(kUMAVSyncBuckets),         \
-                         std::end(kUMAVSyncBuckets)));         \
-  } while (false)
-
 }  // namespace
 
-CompositorTimingHistory::CompositorTimingHistory(UMACategory uma_category)
+CompositorTimingHistory::CompositorTimingHistory()
     : enabled_(false),
-      compositor_drawing_continuously_(false),
       begin_main_frame_queue_duration_history_(kDurationHistorySize),
       begin_main_frame_queue_duration_critical_history_(kDurationHistorySize),
       begin_main_frame_queue_duration_not_critical_history_(
@@ -161,8 +44,7 @@ CompositorTimingHistory::CompositorTimingHistory(UMACategory uma_category)
       commit_to_ready_to_activate_duration_history_(kDurationHistorySize),
       activate_duration_history_(kDurationHistorySize),
       draw_duration_history_(kDurationHistorySize),
-      pending_tree_is_impl_side_(false),
-      uma_category_(uma_category) {}
+      pending_tree_is_impl_side_(false) {}
 
 CompositorTimingHistory::~CompositorTimingHistory() = default;
 
@@ -172,13 +54,6 @@ base::TimeTicks CompositorTimingHistory::Now() const {
 
 void CompositorTimingHistory::SetRecordingEnabled(bool enabled) {
   enabled_ = enabled;
-}
-
-void CompositorTimingHistory::SetCompositorDrawingContinuously(bool active) {
-  if (active == compositor_drawing_continuously_)
-    return;
-  draw_end_time_prev_ = base::TimeTicks();
-  compositor_drawing_continuously_ = active;
 }
 
 base::TimeDelta
@@ -251,15 +126,6 @@ CompositorTimingHistory::BeginMainFrameQueueToActivateCriticalEstimate() const {
          CommitDurationEstimate() + CommitToReadyToActivateDurationEstimate() +
          ActivateDurationEstimate() +
          BeginMainFrameQueueDurationCriticalEstimate();
-}
-
-void CompositorTimingHistory::WillFinishImplFrame(bool needs_redraw) {
-  if (!needs_redraw)
-    SetCompositorDrawingContinuously(false);
-}
-
-void CompositorTimingHistory::BeginImplFrameNotExpectedSoon() {
-  SetCompositorDrawingContinuously(false);
 }
 
 void CompositorTimingHistory::WillBeginMainFrame(
@@ -395,14 +261,6 @@ void CompositorTimingHistory::DidDraw() {
     base::TimeDelta draw_duration = draw_end_time - draw_start_time_;
     draw_duration_history_.InsertSample(draw_duration);
   }
-
-  SetCompositorDrawingContinuously(true);
-  if (!draw_end_time_prev_.is_null() && uma_category_ == RENDERER_UMA) {
-    base::TimeDelta draw_interval = draw_end_time - draw_end_time_prev_;
-    UMA_HISTOGRAM_CUSTOM_TIMES_VSYNC_ALIGNED("Scheduling.Renderer.DrawInterval",
-                                             draw_interval);
-  }
-  draw_end_time_prev_ = draw_end_time;
 
   draw_start_time_ = base::TimeTicks();
 }

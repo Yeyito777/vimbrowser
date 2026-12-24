@@ -15,7 +15,6 @@
 #include "base/time/time.h"
 #include "cc/raster/raster_buffer.h"
 #include "cc/raster/raster_buffer_provider.h"
-#include "cc/raster/raster_query_queue.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "gpu/command_buffer/common/sync_token.h"
 
@@ -35,14 +34,11 @@ namespace cc {
 
 class CC_EXPORT GpuRasterBufferProvider : public RasterBufferProvider {
  public:
-  static constexpr float kRasterMetricProbability = 0.01;
   GpuRasterBufferProvider(
       scoped_refptr<gpu::SharedImageInterface> sii,
       viz::RasterContextProvider* compositor_context_provider,
       viz::RasterContextProvider* worker_context_provider,
-      bool is_overlay_candidate,
-      RasterQueryQueue* const pending_raster_queries,
-      float raster_metric_probability = kRasterMetricProbability);
+      bool is_overlay_candidate);
   GpuRasterBufferProvider(const GpuRasterBufferProvider&) = delete;
   ~GpuRasterBufferProvider() override;
 
@@ -96,16 +92,6 @@ class CC_EXPORT GpuRasterBufferProvider : public RasterBufferProvider {
         const RasterSource::PlaybackSettings& playback_settings,
         const GURL& url);
 
-    void PlaybackOnWorkerThreadInternal(
-        const RasterSource* raster_source,
-        const gfx::Rect& raster_full_rect,
-        const gfx::Rect& raster_dirty_rect,
-        uint64_t new_content_id,
-        const gfx::AxisTransform2d& transform,
-        const RasterSource::PlaybackSettings& playback_settings,
-        const GURL& url,
-        RasterQuery* query);
-
     void RasterizeSource(
         const RasterSource* raster_source,
         const gfx::Rect& raster_full_rect,
@@ -125,12 +111,6 @@ class CC_EXPORT GpuRasterBufferProvider : public RasterBufferProvider {
   const raw_ptr<viz::RasterContextProvider> compositor_context_provider_;
   const raw_ptr<viz::RasterContextProvider> worker_context_provider_;
   const bool tile_overlay_candidate_;
-
-  const raw_ptr<RasterQueryQueue> pending_raster_queries_;
-
-  const double raster_metric_probability_;
-  // Accessed with the worker context lock acquired.
-  base::MetricsSubSampler metrics_subsampler_;
   bool is_using_dmsaa_ = false;
 };
 

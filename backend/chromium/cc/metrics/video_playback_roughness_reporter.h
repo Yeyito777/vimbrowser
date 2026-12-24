@@ -84,10 +84,6 @@ class CC_EXPORT VideoPlaybackRoughnessReporter {
   void ProcessFrameWindow();
   void Reset();
 
-  void set_is_media_stream(bool is_media_stream) {
-    is_media_stream_ = is_media_stream;
-  }
-
   // A lower bound on how many frames can be in ConsecutiveFramesWindow
   static constexpr int kMinWindowSize = 6;
 
@@ -116,7 +112,6 @@ class CC_EXPORT VideoPlaybackRoughnessReporter {
     FrameInfo();
     FrameInfo(const FrameInfo&);
     TokenType token = 0;
-    std::optional<base::TimeTicks> decode_time;
     std::optional<base::TimeTicks> presentation_time;
     std::optional<base::TimeDelta> actual_duration;
     std::optional<base::TimeDelta> intended_duration;
@@ -168,7 +163,6 @@ class CC_EXPORT VideoPlaybackRoughnessReporter {
   // actual duration, calculated for all frames in the reporting interval.
   base::TimeDelta max_single_frame_error_;
 
-  bool is_media_stream_ = false;
 };
 
 }  // namespace cc

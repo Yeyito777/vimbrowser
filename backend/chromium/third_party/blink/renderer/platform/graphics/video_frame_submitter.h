@@ -169,7 +169,6 @@ class PLATFORM_EXPORT VideoFrameSubmitter
   void ClearFrameResources();
 
   raw_ptr<cc::VideoFrameProvider> video_frame_provider_ = nullptr;
-  bool is_media_stream_ = false;
   scoped_refptr<viz::RasterContextProvider> context_provider_;
   scoped_refptr<gpu::SharedImageInterface> shared_image_interface_;
   mojo::Remote<viz::mojom::blink::CompositorFrameSink> remote_frame_sink_;
