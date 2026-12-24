@@ -45,12 +45,9 @@ class LinuxInputMethodContext;
 class LinuxInputMethodContextDelegate;
 class LinuxUiTheme;
 class NativeTheme;
-class NavButtonProvider;
 class PrimaryPastePrefObserver;
 class SelectFileDialog;
 class SelectFilePolicy;
-class WindowButtonOrderObserver;
-class WindowFrameProvider;
 enum class TextEditCommand;
 
 // Adapter class with targets to render like different toolkits. Set by any
@@ -181,15 +178,6 @@ class COMPONENT_EXPORT(LINUX_UI) LinuxUi {
   // Indicates if animations are enabled by the toolkit.
   virtual bool AnimationsEnabled() const = 0;
 
-  // Notifies the observer about changes about how window buttons should be
-  // laid out.
-  virtual void AddWindowButtonOrderObserver(
-      WindowButtonOrderObserver* observer) = 0;
-
-  // Removes the observer from the LinuxUI's list.
-  virtual void RemoveWindowButtonOrderObserver(
-      WindowButtonOrderObserver* observer) = 0;
-
   // What action we should take when the user clicks on the non-client area.
   // |source| describes the type of click.
   virtual WindowFrameAction GetWindowFrameAction(
@@ -201,10 +189,6 @@ class COMPONENT_EXPORT(LINUX_UI) LinuxUi {
   // The threshold for moving the mouse after pressing down in the non-client
   // area after which a window drag is initiated.
   virtual int GetWindowDragThresholdPx() const = 0;
-
-  // Returns the command line flags that should be copied to subprocesses
-  // to have the same toolkit and version as this process.
-  virtual std::vector<std::string> GetCmdLineFlagsForCopy() const = 0;
 
  protected:
   struct CmdLineArgs {
@@ -287,29 +271,12 @@ class COMPONENT_EXPORT(LINUX_UI) LinuxUiTheme {
   virtual void GetInactiveSelectionBgColor(SkColor* color) const = 0;
   virtual void GetInactiveSelectionFgColor(SkColor* color) const = 0;
 
-  // Only used on GTK to indicate if the dark GTK theme variant is
-  // preferred.
-  virtual bool PreferDarkTheme() const = 0;
-
   // Override the toolkit's dark mode preference.  Used when the dark mode
   // setting is provided by org.freedesktop.appearance instead of the toolkit.
   virtual void SetDarkTheme(bool dark) = 0;
 
   // Override the toolkit's accent color.
   virtual void SetAccentColor(std::optional<SkColor> accent_color) = 0;
-
-  // Returns a new NavButtonProvider, or nullptr if the underlying
-  // toolkit does not support drawing client-side navigation buttons.
-  virtual std::unique_ptr<NavButtonProvider> CreateNavButtonProvider() = 0;
-
-  // Returns a WindowFrameProvider, or nullptr if the underlying toolkit does
-  // not support drawing client-side window decorations. |solid_frame| indicates
-  // if transparency is unsupported and the frame should be rendered opaque.
-  // The returned object is not owned by the caller and will remain alive until
-  // the process ends.
-  virtual WindowFrameProvider* GetWindowFrameProvider(bool solid_frame,
-                                                      bool tiled,
-                                                      bool maximized) = 0;
 
  protected:
   LinuxUiTheme();
@@ -348,18 +315,6 @@ struct ScopedObservationTraits<ui::LinuxUi, ui::DeviceScaleFactorObserver> {
   static void RemoveObserver(ui::LinuxUi* source,
                              ui::DeviceScaleFactorObserver* observer) {
     source->RemoveDeviceScaleFactorObserver(observer);
-  }
-};
-
-template <>
-struct ScopedObservationTraits<ui::LinuxUi, ui::WindowButtonOrderObserver> {
-  static void AddObserver(ui::LinuxUi* source,
-                          ui::WindowButtonOrderObserver* observer) {
-    source->AddWindowButtonOrderObserver(observer);
-  }
-  static void RemoveObserver(ui::LinuxUi* source,
-                             ui::WindowButtonOrderObserver* observer) {
-    source->RemoveWindowButtonOrderObserver(observer);
   }
 };
 

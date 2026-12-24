@@ -89,8 +89,6 @@ component("gtk") {
     "input_method_context_impl_gtk.h",
     "native_theme_gtk.cc",
     "native_theme_gtk.h",
-    "nav_button_provider_gtk.cc",
-    "nav_button_provider_gtk.h",
     "os_settings_provider_gtk.cc",
     "os_settings_provider_gtk.h",
     "select_file_dialog_linux_gtk.cc",
@@ -98,8 +96,6 @@ component("gtk") {
     "settings_provider.h",
     "settings_provider_gtk.cc",
     "settings_provider_gtk.h",
-    "window_frame_provider_gtk.cc",
-    "window_frame_provider_gtk.h",
   ]
 
   defines = [ "IS_GTK_IMPL" ]

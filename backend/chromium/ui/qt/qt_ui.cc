@@ -45,7 +45,6 @@
 #include "ui/linux/device_scale_factor_observer.h"
 #include "ui/linux/linux_ui.h"
 #include "ui/linux/linux_ui_delegate.h"
-#include "ui/linux/nav_button_provider.h"
 #include "ui/qt/native_theme_qt.h"
 #include "ui/qt/os_settings_provider_qt.h"
 #include "ui/qt/qt_interface.h"
@@ -367,32 +366,6 @@ void QtUi::SetAccentColor(std::optional<SkColor> accent_color) {
 DISABLE_CFI_VCALL
 bool QtUi::AnimationsEnabled() const {
   return shim_->GetAnimationDurationMs() > 0;
-}
-
-void QtUi::AddWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {
-  if (fallback_linux_ui_) {
-    fallback_linux_ui_->AddWindowButtonOrderObserver(observer);
-  }
-}
-
-void QtUi::RemoveWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {
-  if (fallback_linux_ui_) {
-    fallback_linux_ui_->RemoveWindowButtonOrderObserver(observer);
-  }
-}
-
-std::unique_ptr<ui::NavButtonProvider> QtUi::CreateNavButtonProvider() {
-  // QT prefers server-side decorations.
-  return nullptr;
-}
-
-ui::WindowFrameProvider* QtUi::GetWindowFrameProvider(bool solid_frame,
-                                                      bool tiled,
-                                                      bool maximized) {
-  // QT prefers server-side decorations.
-  return nullptr;
 }
 
 base::flat_map<std::string, std::string> QtUi::GetKeyboardLayoutMap() {

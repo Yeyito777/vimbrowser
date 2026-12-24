@@ -7,7 +7,6 @@
 
 namespace base {
 class CommandLine;
-class Environment;
 }  // namespace base
 
 namespace ui {
@@ -18,12 +17,6 @@ namespace ui {
 // X11, WAYLAND_DISPLAY for Wayland, etc, in order to determine which Ozone
 // platform backend must be selected.
 void SetOzonePlatformForLinuxIfNeeded(base::CommandLine& command_line);
-
-// Returns true if Wayland display variable or socket file is available.
-bool HasWaylandDisplay(base::Environment& env);
-
-// Returns true if X11 display variable or socket file is available.
-bool HasX11Display(base::Environment& env);
 
 }  // namespace ui
 

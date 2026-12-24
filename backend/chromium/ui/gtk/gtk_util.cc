@@ -192,10 +192,6 @@ const char* GtkCssMenuItem() {
   return GtkCheckVersion(4) ? "modelbutton.flat" : "menuitem";
 }
 
-const char* GtkCssMenuScrollbar() {
-  return GtkCheckVersion(4) ? "scrollbar range" : "scrollbar trough";
-}
-
 bool GtkInitFromCommandLine(int* argc, char** argv) {
   // Callers should have already called setlocale(LC_ALL, "") and
   // setlocale(LC_NUMERIC, "C") by now. Chrome does this in
@@ -221,11 +217,6 @@ void SetGtkTransientForAura(GtkWidget* dialog,
   // We also set the |parent| as a property of |dialog|, so that we can unlink
   // the two later.
   g_object_set_data(G_OBJECT(dialog), kAuraTransientParent, parent);
-}
-
-aura::Window* GetAuraTransientParent(GtkWidget* dialog) {
-  return reinterpret_cast<aura::Window*>(
-      g_object_get_data(G_OBJECT(dialog), kAuraTransientParent));
 }
 
 void ClearAuraTransientParent(GtkWidget* dialog,
