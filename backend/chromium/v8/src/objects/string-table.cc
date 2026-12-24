@@ -91,6 +91,15 @@ bool ReadOnlyStringTable::Contains(PtrComprCageBase cage_base,
   }
 }
 
+void ReadOnlyStringTable::IterateElements(RootVisitor* visitor) const {
+  for (uint32_t index = 0; index <= mask_; ++index) {
+    if (entries_[index].string == kEmpty) continue;
+    OffHeapObjectSlot slot(&entries_[index].string);
+    visitor->VisitCompressedRootPointers(Root::kStringTable, nullptr, slot,
+                                         slot + 1);
+  }
+}
+
 class StringTable::OffHeapStringHashSet
     : public OffHeapHashTableBase<OffHeapStringHashSet> {
  public:
@@ -867,6 +876,10 @@ void StringTable::IterateElementsRange(RootVisitor* visitor, int start,
   isolate_->heap()->safepoint()->AssertActive();
   data_.load(std::memory_order_relaxed)
       ->IterateElementsRange(visitor, start, end);
+}
+
+void StringTable::IterateReadOnlyElements(RootVisitor* visitor) const {
+  if (read_only_table_) read_only_table_->IterateElements(visitor);
 }
 
 void StringTable::DropOldData() {

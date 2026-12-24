@@ -40,6 +40,7 @@
 #include "src/objects/objects.h"
 #include "src/objects/prototype.h"
 #include "src/objects/slots-inl.h"
+#include "src/objects/string-table.h"
 #include "src/objects/struct-inl.h"
 #include "src/objects/transitions-inl.h"
 #include "src/objects/visitors.h"
@@ -2634,6 +2635,7 @@ bool V8HeapExplorer::IterateAndExtractReferences(
   // string tables as strong retainers. Move IterateWeakRoots after
   // SetVisitingWeakRoots.
   heap_->IterateWeakRoots(&extractor, {});
+  heap_->isolate()->string_table()->IterateReadOnlyElements(&extractor);
   extractor.SetVisitingWeakRoots();
   heap_->IterateWeakGlobalHandles(&extractor);
 

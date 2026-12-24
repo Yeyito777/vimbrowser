@@ -67,6 +67,8 @@ class ReadOnlyStringTable final {
   bool Contains(PtrComprCageBase cage_base,
                 Tagged<InternalizedString> string) const;
 
+  void IterateElements(RootVisitor* visitor) const;
+
  private:
   // Keeping the hash next to the string means that a probe only touches the
   // string itself if it is almost certainly the right one.
@@ -134,6 +136,9 @@ class V8_EXPORT_PRIVATE StringTable {
   // or while in a Heap safepoint.
   void IterateElements(RootVisitor* visitor);
   void IterateElementsRange(RootVisitor* visitor, int start, int end);
+  // The two above leave out the strings of the ReadOnlyStringTable, which a GC
+  // doesn't need to see.
+  void IterateReadOnlyElements(RootVisitor* visitor) const;
   void DropOldData();
   void NotifyElementsRemoved(int count);
 
