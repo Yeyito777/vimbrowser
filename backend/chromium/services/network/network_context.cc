@@ -2207,7 +2207,7 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
     quic_context->params()->idle_connection_timeout =
         base::Seconds(params_->quic_idle_connection_timeout_seconds.value());
   }
-  network_session_configurator::ParseCommandLineAndFieldTrials(
+  network_session_configurator::ParseCommandLine(
       *base::CommandLine::ForCurrentProcess(), is_quic_force_disabled,
       &session_params, quic_context->params());
 

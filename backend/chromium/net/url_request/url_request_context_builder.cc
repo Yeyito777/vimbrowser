@@ -299,15 +299,6 @@ std::unique_ptr<URLRequestContext> URLRequestContextBuilder::Build() {
     host_resolver_ = HostResolver::CreateStandaloneNetworkBoundResolver(
         context->net_log(), bound_network_, manager_options_);
 
-    if (!quic_context_) {
-      set_quic_context(std::make_unique<QuicContext>());
-    }
-    auto* quic_params = quic_context_->params();
-    // QUIC sessions for this context should not be closed (or go away) after a
-    // network change.
-    quic_params->close_sessions_on_ip_change = false;
-    quic_params->goaway_sessions_on_ip_change = false;
-
     // Objects used by network sessions for this context shouldn't listen to
     // network changes.
     http_network_session_params_.ignore_ip_address_changes = true;

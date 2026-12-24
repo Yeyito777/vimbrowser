@@ -509,8 +509,6 @@ int QuicChromiumClientSession::Handle::RequestStream(
     return ERR_CONNECTION_CLOSED;
   }
 
-  requires_confirmation |= session_->gquic_zero_rtt_disabled();
-
   // std::make_unique does not work because the StreamRequest constructor
   // is private.
   stream_request_ = base::WrapUnique(
@@ -879,8 +877,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     std::unique_ptr<QuicServerInfo> server_info,
     QuicSessionAliasKey session_alias_key,
     bool require_confirmation,
-    quic::QuicTime::Delta retransmittable_on_wire_timeout,
-    int multi_port_probing_interval,
     int yield_after_packets,
     quic::QuicTime::Delta yield_after_duration,
     int cert_verify_flags,
@@ -893,8 +889,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     base::SequencedTaskRunner* task_runner,
     std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
     const ConnectionEndpointMetadata& metadata,
-    bool enable_origin_frame,
-    bool allow_server_preferred_address,
     MultiplexedSessionCreationInitiator session_creation_initiator,
     const NetLogWithSource& net_log)
     : quic::QuicSpdyClientSessionBase(connection,
@@ -913,7 +907,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
       transport_security_state_(transport_security_state),
       ssl_config_service_(ssl_config_service),
       server_info_(std::move(server_info)),
-      enable_origin_frame_(enable_origin_frame),
       task_runner_(task_runner),
       net_log_(NetLogWithSource::Make(net_log.net_log(),
                                       NetLogSourceType::QUIC_SESSION)),
@@ -926,7 +919,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
       path_validation_writer_delegate_(this, task_runner_),
       ech_config_list_(metadata.ech_config_list),
       trust_anchor_ids_(metadata.trust_anchor_ids),
-      allow_server_preferred_address_(allow_server_preferred_address),
       session_creation_initiator_(session_creation_initiator) {
   auto* socket_raw = socket.get();
   packet_readers_.push_back(std::make_unique<QuicChromiumPacketReader>(
@@ -956,16 +948,8 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     connection->SetMaxPacketLength(connection->max_packet_length() -
                                    kAdditionalOverheadForIPv6);
   }
-  if (multi_port_probing_interval > 0) {
-    connection->SetMultiPortProbingInterval(
-        quic::QuicTime::Delta::FromSeconds(multi_port_probing_interval));
-  }
   connect_timing_.domain_lookup_start = dns_resolution_start_time;
   connect_timing_.domain_lookup_end = dns_resolution_end_time;
-  if (!retransmittable_on_wire_timeout.IsZero()) {
-    connection->set_initial_retransmittable_on_wire_timeout(
-        retransmittable_on_wire_timeout);
-  }
 }
 
 QuicChromiumClientSession::~QuicChromiumClientSession() {
@@ -1104,9 +1088,6 @@ void QuicChromiumClientSession::OnAcceptChFrameReceivedViaAlps(
 }
 
 void QuicChromiumClientSession::OnOriginFrame(const quic::OriginFrame& frame) {
-  if (!enable_origin_frame_) {
-    return;
-  }
   // The max size of an origin in ASCII serializaion can be 64kB. Choose a
   // relatively small limit on total number of received origins.
   static constexpr uint32_t kMaxOriginCount = 20;
@@ -1906,16 +1887,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
   }
 
   if (OneRttKeysAvailable()) {
-    // QUIC connections should not timeout while there are open streams,
-    // since PING frames are sent to prevent timeouts. If, however, the
-    // connection timed out with open streams then QUIC traffic has become
-    // blackholed. Alternatively, if too many retransmission timeouts occur
-    // then QUIC traffic has become blackholed.
-    if (session_pool_ && (error == quic::QUIC_TOO_MANY_RTOS ||
-                          (error == quic::QUIC_NETWORK_IDLE_TIMEOUT &&
-                           GetNumActiveStreams() > 0))) {
-      session_pool_->OnBlackholeAfterHandshakeConfirmed(this);
-    }
     UMA_HISTOGRAM_COUNTS_100(
         "Net.QuicSession.CryptoRetransmitCount.HandshakeConfirmed",
         connection()->GetStats().crypto_retransmit_count);
@@ -2756,13 +2727,6 @@ base::DictValue QuicChromiumClientSession::GetInfoAsValue(
   return dict;
 }
 
-bool QuicChromiumClientSession::gquic_zero_rtt_disabled() const {
-  if (!session_pool_) {
-    return false;
-  }
-  return session_pool_->gquic_zero_rtt_disabled();
-}
-
 std::unique_ptr<QuicChromiumClientSession::Handle>
 QuicChromiumClientSession::CreateHandle(url::SchemeHostPort destination) {
   return std::make_unique<QuicChromiumClientSession::Handle>(
@@ -2980,9 +2944,6 @@ void QuicChromiumClientSession::OnServerPreferredAddressAvailable(
           connection_id(),
           "Ignored server preferred address received via proxied connection");
     });
-    return;
-  }
-  if (!allow_server_preferred_address_) {
     return;
   }
 

@@ -18,15 +18,12 @@ struct HttpNetworkSessionParams;
 
 namespace network_session_configurator {
 
-// Helper functions to configure HttpNetworkSessionParams based on field
-// trials and command line.
-
-// Configure |params| based on field trials and command line,
-// and forcing (policy or other command line) arguments.
-void ParseCommandLineAndFieldTrials(const base::CommandLine& command_line,
-                                    bool is_quic_force_disabled,
-                                    net::HttpNetworkSessionParams* params,
-                                    net::QuicParams* quic_params);
+// Configures |params| and |quic_params| from features, the command line and
+// forcing (policy) arguments.
+void ParseCommandLine(const base::CommandLine& command_line,
+                      bool is_quic_force_disabled,
+                      net::HttpNetworkSessionParams* params,
+                      net::QuicParams* quic_params);
 
 // Returns the URLRequestContextBuilder::HttpCacheParams::Type that the disk
 // cache should use.
