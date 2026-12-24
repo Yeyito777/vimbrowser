@@ -27,7 +27,7 @@ namespace ipcz {
 namespace {
 
 // Fixed allocation size for each NodeLink's primary shared buffer. (128 kB)
-constexpr size_t kPrimaryBufferSize = 128 * 1024;
+constexpr size_t kPrimaryBufferSize = 64 * 1024;
 
 // The front of the primary buffer is reserved for special current and future
 // uses which require synchronous availability throughout a link's lifetime.
@@ -119,7 +119,11 @@ struct IPCZ_ALIGN(8) NodeLinkMemory::PrimaryBuffer {
   // allocation. Additional allocators for this and other block sizes may be
   // adopted by a NodeLinkMemory over its lifetime, but these remain fixed
   // within the primary buffer.
-  std::array<uint8_t, 64 * 1484> mem_for_64_byte_blocks;
+  //
+  // Most links have fewer than 20 portals, and the busiest ones of a page have
+  // about 250. A renderer has five to seven links, so a link should not start
+  // with much more than it needs.
+  std::array<uint8_t, 64 * 460> mem_for_64_byte_blocks;
   std::array<uint8_t, 256 * 9> mem_for_256_byte_blocks;
   std::array<uint8_t, 512 * 8> mem_for_512_byte_blocks;
   std::array<uint8_t, 1024 * 4> mem_for_1k_blocks;

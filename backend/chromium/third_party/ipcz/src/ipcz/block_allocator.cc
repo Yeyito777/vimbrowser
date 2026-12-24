@@ -6,7 +6,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <limits>
 #include <thread>
 
@@ -78,11 +77,11 @@ BlockAllocator& BlockAllocator::operator=(const BlockAllocator&) = default;
 BlockAllocator::~BlockAllocator() = default;
 
 void BlockAllocator::InitializeRegion() const {
-  // By zeroing the entire region, every block effectively points to its
-  // immediate successor as the next free block. See comments on the `next`
-  // field if BlockHeader.
-  IPCZ_UNSAFE_TODO(memset(region_.data(), 0, region_.size()));
-
+  // In a zeroed region, every block effectively points to its immediate
+  // successor as the next free block. See comments on the `next` field of
+  // BlockHeader. Memory fresh from the driver is zero already, and writing the
+  // zeros again would only make every page of it resident.
+  //
   // Ensure that the last block points back to the unallocatable first block,
   // indicating the end of the free-list.
   free_block_at(last_block_index()).SetNextFreeBlock(kFrontBlockIndex);
