@@ -122,6 +122,19 @@ struct PtrComprCageReservationParams
 };
 #endif  // V8_COMPRESS_POINTERS
 
+// static
+void* IsolateGroup::operator new(size_t size) {
+  static_assert(alignof(IsolateGroup) <= 2 * kSystemPointerSize);
+  void* memory = base::Calloc(1, size);
+  if (memory == nullptr) {
+    V8::FatalProcessOutOfMemory(nullptr, "IsolateGroup");
+  }
+  return memory;
+}
+
+// static
+void IsolateGroup::operator delete(void* memory) { base::Free(memory); }
+
 IsolateGroup::~IsolateGroup() {
   DCHECK_EQ(reference_count_.load(), 0);
   DCHECK(isolates_.empty());

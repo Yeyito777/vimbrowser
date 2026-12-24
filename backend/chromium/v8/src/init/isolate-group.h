@@ -6,6 +6,7 @@
 #define V8_INIT_ISOLATE_GROUP_H_
 
 #include <memory>
+#include <type_traits>
 
 #include "absl/container/flat_hash_set.h"
 #include "include/v8-memory-span.h"
@@ -177,10 +178,13 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
     // (in essence, for the read-only or shared pages).
     static constexpr uintptr_t kReadOnlyOrSharedEntryIsolateSentinel = -1;
 
-    BasePage* metadata_ = nullptr;
-    Isolate* isolate_ = nullptr;
+    // Not initialized here: IsolateGroup::operator new() hands out zeroed
+    // memory, see there.
+    BasePage* metadata_;
+    Isolate* isolate_;
   };
   static_assert(sizeof(BasePageTableEntry) == 2 * kSystemPointerSize);
+  static_assert(std::is_trivially_default_constructible_v<BasePageTableEntry>);
 #endif  // V8_ENABLE_SANDBOX
 
   // InitializeOncePerProcess should be called early on to initialize the
@@ -358,6 +362,11 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
 
   IsolateGroup() = default;
   ~IsolateGroup();
+
+  // The metadata table takes half a megabyte, of which a process uses a few
+  // pages. Relying on the allocator for the zeros leaves the others untouched.
+  static void* operator new(size_t size);
+  static void operator delete(void* memory);
   IsolateGroup(const IsolateGroup&) = delete;
   IsolateGroup& operator=(const IsolateGroup&) = delete;
 
@@ -419,7 +428,7 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
   Sandbox* sandbox_ = nullptr;
   CodePointerTable code_pointer_table_;
   BasePageTableEntry metadata_pointer_table_
-      [MemoryChunkConstants::kMetadataPointerTableSize]{};
+      [MemoryChunkConstants::kMetadataPointerTableSize];
 #ifdef V8_ENABLE_PARTITION_ALLOC
   PABackedSandboxedArrayBufferAllocator backend_allocator_;
 #else
