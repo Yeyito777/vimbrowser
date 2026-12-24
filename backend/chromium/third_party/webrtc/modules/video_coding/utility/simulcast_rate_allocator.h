@@ -16,18 +16,16 @@
 
 #include <vector>
 
-#include "api/environment/environment.h"
 #include "api/units/data_rate.h"
 #include "api/video/video_bitrate_allocation.h"
 #include "api/video/video_bitrate_allocator.h"
 #include "api/video_codecs/video_codec.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 
 namespace webrtc {
 
 class SimulcastRateAllocator : public VideoBitrateAllocator {
  public:
-  SimulcastRateAllocator(const Environment& env, const VideoCodec& codec);
+  explicit SimulcastRateAllocator(const VideoCodec& codec);
   ~SimulcastRateAllocator() override;
 
   SimulcastRateAllocator(const SimulcastRateAllocator&) = delete;
@@ -37,9 +35,7 @@ class SimulcastRateAllocator : public VideoBitrateAllocator {
       VideoBitrateAllocationParameters parameters) override;
   const VideoCodec& GetCodec() const;
 
-  static float GetTemporalRateAllocation(int num_layers,
-                                         int temporal_id,
-                                         bool base_heavy_tl3_alloc);
+  static float GetTemporalRateAllocation(int num_layers, int temporal_id);
 
   void SetLegacyConferenceMode(bool mode) override;
 
@@ -60,7 +56,6 @@ class SimulcastRateAllocator : public VideoBitrateAllocator {
   int NumTemporalStreams(size_t simulcast_id) const;
 
   const VideoCodec codec_;
-  const RateControlSettings rate_control_settings_;
   std::vector<bool> stream_enabled_;
   bool legacy_conference_mode_;
 };

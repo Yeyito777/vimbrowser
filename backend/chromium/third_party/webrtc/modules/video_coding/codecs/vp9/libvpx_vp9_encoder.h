@@ -23,7 +23,6 @@
 
 #include "api/environment/environment.h"
 #include "api/fec_controller_override.h"
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/video/encoded_image.h"
 #include "api/video/video_bitrate_allocation.h"
@@ -40,11 +39,7 @@
 #include "modules/video_coding/include/video_codec_interface.h"
 #include "modules/video_coding/svc/scalable_video_controller.h"
 #include "modules/video_coding/svc/simulcast_to_svc_converter.h"
-#include "modules/video_coding/utility/frame_sampler.h"
 #include "modules/video_coding/utility/framerate_controller_deprecated.h"
-#include "rtc_base/containers/flat_map.h"
-#include "rtc_base/experiments/encoder_info_settings.h"
-#include "rtc_base/experiments/psnr_experiment.h"
 #include "third_party/libvpx/source/libvpx/vpx/vp8cx.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_codec.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_encoder.h"
@@ -163,17 +158,14 @@ class LibvpxVp9Encoder : public VideoEncoder {
   uint8_t num_active_spatial_layers_;  // Number of actively encoded SLs
   uint8_t first_active_layer_;
   uint8_t last_active_layer_;
-  bool layer_deactivation_requires_key_frame_;
   bool is_svc_;
   InterLayerPredMode inter_layer_pred_;
-  const bool trusted_rate_controller_;
   vpx_svc_frame_drop_t svc_drop_frame_;
   bool first_frame_in_picture_;
   VideoBitrateAllocation current_bitrate_allocation_;
   bool ss_info_needed_;
   bool force_all_active_layers_;
 
-  const bool enable_svc_for_simulcast_;
   std::optional<SimulcastToSvcConverter> simulcast_to_svc_converter_;
 
   std::unique_ptr<ScalableVideoController> svc_controller_;
@@ -201,60 +193,23 @@ class LibvpxVp9Encoder : public VideoEncoder {
   // `svc_config_` stores factors ignoring top inactive layers.
   std::vector<int> scaling_factors_num_, scaling_factors_den_;
 
-  const struct QualityScalerExperiment {
-    int low_qp;
-    int high_qp;
-    bool enabled;
-  } quality_scaler_experiment_;
-  static QualityScalerExperiment ParseQualityScalerConfig(
-      const FieldTrialsView& trials);
-
-  // Flags that can affect speed vs quality tradeoff, and are configureable per
-  // resolution ranges.
+  // Speed vs quality tradeoff for a range of resolutions.
   struct PerformanceFlags {
-    // If false, a lookup will be made in `settings_by_resolution` base on the
-    // highest currently active resolution, and the overall speed then set to
-    // to the `base_layer_speed` matching that entry.
-    // If true, each active resolution will have it's speed and deblock_mode set
-    // based on it resolution, and the high layer speed configured for non
-    // base temporal layer frames.
-    bool use_per_layer_speed = false;
-
-    struct ParameterSet {
-      int base_layer_speed = -1;  // Speed setting for TL0.
-      int high_layer_speed = -1;  // Speed setting for TL1-TL3.
-      //  0 = deblock all temporal layers (TL)
-      //  1 = disable deblock for top-most TL
-      //  2 = disable deblock for all TLs
-      int deblock_mode = 0;
-      bool allow_denoising = true;
-    };
-    // Map from min pixel count to settings for that resolution and above.
-    // E.g. if you want some settings A if below wvga (640x360) and some other
-    // setting B at wvga and above, you'd use map {{0, A}, {230400, B}}.
-    flat_map<int, ParameterSet> settings_by_resolution;
+    int base_layer_speed = -1;  // Speed setting for TL0.
+    int high_layer_speed = -1;  // Speed setting for TL1-TL3.
+    //  0 = deblock all temporal layers (TL)
+    //  1 = disable deblock for top-most TL
+    //  2 = disable deblock for all TLs
+    int deblock_mode = 0;
+    bool allow_denoising = true;
   };
-  // Performance flags, ordered by `min_pixel_count`.
-  const PerformanceFlags performance_flags_;
-  // Caching of of `speed_configs_`, where index i maps to the resolution as
-  // specified in `codec_.spatialLayer[i]`.
-  std::vector<PerformanceFlags::ParameterSet>
-      performance_flags_by_spatial_index_;
+  // Index i maps to the resolution as specified in `codec_.spatialLayer[i]`.
+  std::vector<PerformanceFlags> performance_flags_by_spatial_index_;
   void UpdatePerformanceFlags();
-  static PerformanceFlags ParsePerformanceFlagsFromTrials(
-      const FieldTrialsView& trials);
-  static PerformanceFlags GetDefaultPerformanceFlags();
 
   int num_steady_state_frames_;
   // Only set config when this flag is set.
   bool config_changed_;
-
-  const LibvpxVp9EncoderInfoSettings encoder_info_override_;
-
-  // Determine whether the frame should be sampled for PSNR.
-  // TODO(webrtc:388070060): Remove after rollout.
-  const PsnrExperiment psnr_experiment_;
-  FrameSampler psnr_frame_sampler_;
 };
 
 }  // namespace webrtc

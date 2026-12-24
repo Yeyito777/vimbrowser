@@ -42,12 +42,9 @@ class EncodeUsageResource : public VideoStreamEncoderResource,
   void StartCheckForOveruse(CpuOveruseOptions options);
   void StopCheckForOveruse();
 
-  void SetTargetFrameRate(std::optional<double> target_frame_rate);
   void OnEncodeStarted(const VideoFrame& cropped_frame,
                        int64_t time_when_first_seen_us);
-  void OnEncodeCompleted(uint32_t timestamp,
-                         int64_t time_sent_in_us,
-                         int64_t capture_time_us,
+  void OnEncodeCompleted(int64_t capture_time_us,
                          std::optional<int> encode_duration_us);
 
   // OveruseFrameDetectorObserverInterface implementation.
@@ -55,12 +52,9 @@ class EncodeUsageResource : public VideoStreamEncoderResource,
   void AdaptDown() override;
 
  private:
-  int TargetFrameRateAsInt();
-
   const std::unique_ptr<OveruseFrameDetector> overuse_detector_
       RTC_GUARDED_BY(encoder_queue());
   bool is_started_ RTC_GUARDED_BY(encoder_queue());
-  std::optional<double> target_frame_rate_ RTC_GUARDED_BY(encoder_queue());
 };
 
 }  // namespace webrtc

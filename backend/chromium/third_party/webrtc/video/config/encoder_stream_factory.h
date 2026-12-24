@@ -13,8 +13,6 @@
 #include <optional>
 #include <vector>
 
-#include "api/field_trials_view.h"
-#include "api/units/data_rate.h"
 #include "api/video/resolution.h"
 #include "api/video_codecs/video_encoder.h"
 #include "call/adaptation/video_source_restrictions.h"
@@ -22,32 +20,27 @@
 
 namespace webrtc {
 
-class EncoderStreamFactory
-    : public VideoEncoderConfig::VideoStreamFactoryInterface {
+class EncoderStreamFactory {
  public:
-  EncoderStreamFactory(
+  explicit EncoderStreamFactory(
       const VideoEncoder::EncoderInfo& encoder_info,
       std::optional<VideoSourceRestrictions> restrictions = std::nullopt);
 
   std::vector<VideoStream> CreateEncoderStreams(
-      const FieldTrialsView& trials,
       int width,
       int height,
-      const VideoEncoderConfig& encoder_config) override;
+      const VideoEncoderConfig& encoder_config);
 
  private:
   std::vector<VideoStream> CreateDefaultVideoStreams(
       int width,
       int height,
-      const VideoEncoderConfig& encoder_config,
-      const std::optional<DataRate>& experimental_min_bitrate) const;
+      const VideoEncoderConfig& encoder_config) const;
 
   std::vector<VideoStream> CreateSimulcastOrConferenceModeScreenshareStreams(
-      const FieldTrialsView& trials,
       int width,
       int height,
-      const VideoEncoderConfig& encoder_config,
-      const std::optional<DataRate>& experimental_min_bitrate) const;
+      const VideoEncoderConfig& encoder_config) const;
 
   Resolution GetLayerResolutionFromScaleResolutionDownTo(
       int in_frame_width,
@@ -55,7 +48,6 @@ class EncoderStreamFactory
       Resolution scale_resolution_down_to) const;
 
   std::vector<Resolution> GetStreamResolutions(
-      const FieldTrialsView& trials,
       int width,
       int height,
       const VideoEncoderConfig& encoder_config) const;
@@ -65,6 +57,5 @@ class EncoderStreamFactory
 };
 
 }  //  namespace webrtc
-
 
 #endif  // VIDEO_CONFIG_ENCODER_STREAM_FACTORY_H_

@@ -17,7 +17,6 @@
 #include <string>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/ref_count.h"
 #include "api/scoped_refptr.h"
 #include "api/video/resolution.h"
@@ -146,22 +145,6 @@ class VideoEncoderConfig {
     kScreen,
   };
 
-  class VideoStreamFactoryInterface : public RefCountInterface {
-   public:
-    // An implementation should return a std::vector<VideoStream> with the
-    // wanted VideoStream settings for the given video resolution.
-    // The size of the vector may not be larger than
-    // `encoder_config.number_of_streams`.
-    virtual std::vector<VideoStream> CreateEncoderStreams(
-        const FieldTrialsView& field_trials,
-        int frame_width,
-        int frame_height,
-        const VideoEncoderConfig& encoder_config) = 0;
-
-   protected:
-    ~VideoStreamFactoryInterface() override {}
-  };
-
   VideoEncoderConfig& operator=(VideoEncoderConfig&&) = default;
   VideoEncoderConfig& operator=(const VideoEncoderConfig&) = delete;
 
@@ -183,10 +166,6 @@ class VideoEncoderConfig {
   VideoCodecType codec_type;
   SdpVideoFormat video_format;
 
-  // Note: This factory can be unset, and VideoStreamEncoder will
-  // then use the EncoderStreamFactory. The factory is only set by
-  // tests.
-  scoped_refptr<VideoStreamFactoryInterface> video_stream_factory;
   std::vector<SpatialLayer> spatial_layers;
   ContentType content_type;
   bool frame_drop_enabled;
@@ -202,7 +181,7 @@ class VideoEncoderConfig {
   double bitrate_priority;
 
   // The simulcast layer's configurations set by the application for this video
-  // sender. These are modified by the video_stream_factory before being passed
+  // sender. These are modified by the EncoderStreamFactory before being passed
   // down to lower layers for the video encoding.
   // `simulcast_layers` is also used for configuring non-simulcast (when there
   // is a single VideoStream).

@@ -112,7 +112,6 @@ class ChannelSendInterface {
   // encoded frames before sending them out the network.
   virtual void SetEncoderToPacketizerFrameTransformer(
       scoped_refptr<webrtc::FrameTransformerInterface> frame_transformer) = 0;
-
 };
 
 std::unique_ptr<ChannelSendInterface> CreateChannelSend(

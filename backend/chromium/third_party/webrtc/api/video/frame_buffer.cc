@@ -67,10 +67,8 @@ bool IsLastFrameInTemporalUnit(const FrameIteratorT& it) {
 }
 }  // namespace
 
-FrameBuffer::FrameBuffer(int max_size,
-                         int max_decode_history)
-    : max_size_(max_size),
-      decoded_frame_history_(max_decode_history) {}
+FrameBuffer::FrameBuffer(int max_size, int max_decode_history)
+    : max_size_(max_size), decoded_frame_history_(max_decode_history) {}
 
 bool FrameBuffer::InsertFrame(std::unique_ptr<EncodedFrame> frame) {
   if (!ValidReferences(*frame)) {

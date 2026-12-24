@@ -849,8 +849,6 @@ bool RTCPeerConnectionHandler::Initialize(
   configuration_.set_prerenderer_smoothing(
       !blink::Platform::Current()->RTCSmoothnessAlgorithmEnabled());
 
-  configuration_.set_experiment_cpu_load_estimator(true);
-
   // Configure optional SRTP configurations enabled via the command line.
   webrtc::CryptoOptions crypto_options;
   crypto_options.srtp.enable_gcm_crypto_suites = true;

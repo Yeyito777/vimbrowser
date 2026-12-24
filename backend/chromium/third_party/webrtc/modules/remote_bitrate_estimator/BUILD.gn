@@ -43,7 +43,6 @@ rtc_library("remote_bitrate_estimator") {
     "../../rtc_base:checks",
     "../../rtc_base:logging",
     "../../rtc_base:safe_minmax",
-    "../../rtc_base/experiments:field_trial_parser",
     "../../rtc_base/synchronization:mutex",
     "../../system_wrappers",
     "../../system_wrappers:metrics",
@@ -91,7 +90,6 @@ rtc_library("transport_sequence_number_feedback_generator") {
     "../rtp_rtcp:rtp_rtcp_format",
   ]
 }
-
 
 if (!build_with_chromium) {
   rtc_library("bwe_rtp") {

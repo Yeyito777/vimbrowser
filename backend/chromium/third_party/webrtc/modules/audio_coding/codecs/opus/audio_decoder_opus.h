@@ -24,8 +24,7 @@ namespace webrtc {
 
 class AudioDecoderOpusImpl final : public AudioDecoder {
  public:
-  explicit AudioDecoderOpusImpl(size_t num_channels,
-                                int sample_rate_hz);
+  explicit AudioDecoderOpusImpl(size_t num_channels, int sample_rate_hz);
 
   ~AudioDecoderOpusImpl() override;
 
@@ -41,6 +40,7 @@ class AudioDecoderOpusImpl final : public AudioDecoder {
   bool PacketHasFec(const uint8_t* encoded, size_t encoded_len) const override;
   int SampleRateHz() const override;
   size_t Channels() const override;
+
  protected:
   int DecodeInternal(const uint8_t* encoded,
                      size_t encoded_len,

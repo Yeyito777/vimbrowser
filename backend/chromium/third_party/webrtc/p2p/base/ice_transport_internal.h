@@ -203,7 +203,6 @@ struct RTC_EXPORT IceConfig {
 
   VpnPreference vpn_preference = VpnPreference::kDefault;
 
-
   IceConfig();
   IceConfig(TimeDelta receiving_timeout,
             TimeDelta backup_connection_ping_interval,

@@ -16,7 +16,6 @@
 #include <cstdlib>
 #include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "rtc_base/logging.h"
@@ -35,77 +34,54 @@ constexpr double kP00 = 1.0;
 constexpr double kP11 = 1e10;
 constexpr double kStartResidualVariance = 3000 * 3000;
 
+// -- Hard reset behaviour --
+
+// If a frame has not been received within this timeout, do a full reset.
+constexpr TimeDelta kHardResetTimeout = TimeDelta::Seconds(10);
+
+// A jump in the RTP timestamp of this magnitude, not accounted for by the
+// passage of time, is considered a source clock replacement and will
+// trigger a filter reset. 900000 ticks = 10 seconds.
+constexpr int kHardResetRtpTimestampJumpThreshold = 900'000;
+
+// -- Hard outlier rejection --
+
+// Number of frames to wait before starting to update the residual
+// statistics. 300 frames = 10 seconds@30fps.
+constexpr int kOutlierRejectionStartupDelay = 300;
+
+// Number of consecutive frames that are allowed to be treated as outliers.
+// If more frames than these are outliers, hard outlier rejection stops
+// and soft outlier attentuation starts.
+// 150 frames = 5 seconds@30fps.
+constexpr int kOutlierRejectionMaxConsecutive = 150;
+
+// Smoothing factor for the residual statistics.
+// Half-life is log(0.5)/log(0.999) ~= 693 frames ~= 23 seconds@30fps.
+constexpr double kOutlierRejectionForgettingFactor = 0.999;
+
+// Reject outliers based on this number of standard deviations of the filtered
+// residuals.
+constexpr double kOutlierRejectionStdDev = 2.0;
+
+// -- Soft outlier attenuation --
+
+// Alarm on sudden delay change if the (filtered; see below) accumulated
+// residuals are larger than this number of RTP ticks. After the
+// startup period, an alarm will result in a reset of the offset variance.
+constexpr int kAlarmThreshold = 60000;  // 666 ms <=> 20 frames@30fps.
+
+// Acceptable level of per-frame drift in the detector (in RTP ticks).
+constexpr int kAccDrift = 6600;  // 73 ms <=> 2.2 frames@30fps.
+
+// Max limit on residuals in the detector (in RTP ticks).
+// TODO(brandtr): Increase from this unreasonably low value.
+constexpr double kAccMaxError = 7000;  // 77 ms <=> 2.3 frames@30fps.
+
 }  // namespace
 
-TimestampExtrapolator::Config TimestampExtrapolator::Config::ParseAndValidate(
-    const FieldTrialsView& field_trials) {
-  // Parse.
-  Config config;
-  config.Parser()->Parse(field_trials.Lookup(kFieldTrialsKey));
-
-  // Validate.
-  Config defaults;
-  if (config.hard_reset_timeout <= TimeDelta::Zero()) {
-    RTC_LOG(LS_WARNING) << "Skipping invalid hard_reset_timeout="
-                        << config.hard_reset_timeout;
-    config.hard_reset_timeout = defaults.hard_reset_timeout;
-  }
-  if (config.hard_reset_rtp_timestamp_jump_threshold <= 0) {
-    RTC_LOG(LS_WARNING)
-        << "Skipping invalid hard_reset_rtp_timestamp_jump_threshold="
-        << config.hard_reset_rtp_timestamp_jump_threshold;
-    config.hard_reset_rtp_timestamp_jump_threshold =
-        defaults.hard_reset_rtp_timestamp_jump_threshold;
-  }
-  if (config.outlier_rejection_startup_delay < 0) {
-    RTC_LOG(LS_WARNING) << "Skipping invalid outlier_rejection_startup_delay="
-                        << config.outlier_rejection_startup_delay;
-    config.outlier_rejection_startup_delay =
-        defaults.outlier_rejection_startup_delay;
-  }
-  if (config.outlier_rejection_max_consecutive <= 0) {
-    RTC_LOG(LS_WARNING) << "Skipping invalid outlier_rejection_max_consecutive="
-                        << config.outlier_rejection_max_consecutive;
-    config.outlier_rejection_max_consecutive =
-        defaults.outlier_rejection_max_consecutive;
-  }
-  if (config.outlier_rejection_forgetting_factor < 0 ||
-      config.outlier_rejection_forgetting_factor >= 1) {
-    RTC_LOG(LS_WARNING)
-        << "Skipping invalid outlier_rejection_forgetting_factor="
-        << config.outlier_rejection_forgetting_factor;
-    config.outlier_rejection_forgetting_factor =
-        defaults.outlier_rejection_forgetting_factor;
-  }
-  if (config.outlier_rejection_stddev.has_value() &&
-      *config.outlier_rejection_stddev <= 0) {
-    RTC_LOG(LS_WARNING) << "Skipping invalid outlier_rejection_stddev="
-                        << *config.outlier_rejection_stddev;
-    config.outlier_rejection_stddev = defaults.outlier_rejection_stddev;
-  }
-  if (config.alarm_threshold <= 0) {
-    RTC_LOG(LS_WARNING) << "Skipping invalid alarm_threshold="
-                        << config.alarm_threshold;
-    config.alarm_threshold = defaults.alarm_threshold;
-  }
-  if (config.acc_drift < 0) {
-    RTC_LOG(LS_WARNING) << "Skipping invalid acc_drift=" << config.acc_drift;
-    config.acc_drift = defaults.acc_drift;
-  }
-  if (config.acc_max_error <= 0) {
-    RTC_LOG(LS_WARNING) << "Skipping invalid acc_max_error="
-                        << config.acc_max_error;
-    config.acc_max_error = defaults.acc_max_error;
-  }
-
-  return config;
-}
-
-TimestampExtrapolator::TimestampExtrapolator(
-    Timestamp start,
-    const FieldTrialsView& field_trials)
-    : config_(Config::ParseAndValidate(field_trials)),
-      start_(Timestamp::Zero()),
+TimestampExtrapolator::TimestampExtrapolator(Timestamp start)
+    : start_(Timestamp::Zero()),
       prev_(Timestamp::Zero()),
       packet_count_(0),
       residual_mean_(0),
@@ -148,7 +124,7 @@ void TimestampExtrapolator::Reset(Timestamp start) {
 
 void TimestampExtrapolator::Update(Timestamp now, uint32_t ts90khz) {
   // Hard reset based local clock timeouts.
-  if (now - prev_ > config_.hard_reset_timeout) {
+  if (now - prev_ > kHardResetTimeout) {
     Reset(now);
   } else {
     prev_ = now;
@@ -156,18 +132,17 @@ void TimestampExtrapolator::Update(Timestamp now, uint32_t ts90khz) {
 
   const int64_t unwrapped_ts90khz = unwrapper_.Unwrap(ts90khz);
 
-  // Hard reset based on large RTP timestamp jumps. This is only enabled if
-  // outlier rejection is enabled, since that feature would by itself
-  // consistently block any long-term static offset changes due to, e.g.,
-  // remote clock source replacements.
-  if (config_.OutlierRejectionEnabled() && prev_unwrapped_timestamp_) {
+  // Hard reset based on large RTP timestamp jumps, since outlier rejection
+  // would by itself consistently block any long-term static offset changes due
+  // to, e.g., remote clock source replacements.
+  if (prev_unwrapped_timestamp_) {
     // Predict the expected RTP timestamp change based on elapsed wall clock
     // time.
     int64_t expected_rtp_diff =
         static_cast<int64_t>((now - prev_).ms() * w_[0]);
     int64_t actual_rtp_diff = unwrapped_ts90khz - *prev_unwrapped_timestamp_;
     int64_t rtp_jump = actual_rtp_diff - expected_rtp_diff;
-    if (std::abs(rtp_jump) > config_.hard_reset_rtp_timestamp_jump_threshold) {
+    if (std::abs(rtp_jump) > kHardResetRtpTimestampJumpThreshold) {
       RTC_LOG(LS_WARNING) << "Large jump in RTP timestamp detected at "
                           << unwrapped_ts90khz
                           << ". Difference between actual and expected change: "
@@ -194,10 +169,9 @@ void TimestampExtrapolator::Update(Timestamp now, uint32_t ts90khz) {
 
   // Hard outlier rejection: reject outliers and avoid updating the filter state
   // for frames whose residuals are too large.
-  if (config_.OutlierRejectionEnabled() && OutlierDetection(residual)) {
+  if (OutlierDetection(residual)) {
     ++outliers_consecutive_count_;
-    if (outliers_consecutive_count_ <=
-        config_.outlier_rejection_max_consecutive) {
+    if (outliers_consecutive_count_ <= kOutlierRejectionMaxConsecutive) {
       // This appears to be a transient spike. Reject it.
       return;
     } else {
@@ -206,7 +180,7 @@ void TimestampExtrapolator::Update(Timestamp now, uint32_t ts90khz) {
       SoftReset();
     }
   }
-  // Frame is an inlier, or we have reached `outlier_rejection_max_consecutive`.
+  // Frame is an inlier, or we have reached `kOutlierRejectionMaxConsecutive`.
   outliers_consecutive_count_ = 0;
 
   // Soft outlier attenuation: boost the filter's uncertainty if the integrated
@@ -217,15 +191,6 @@ void TimestampExtrapolator::Update(Timestamp now, uint32_t ts90khz) {
     // Force the filter to adjust its offset parameter by changing
     // the uncertainties. Don't do this during startup.
     SoftReset();
-  }
-
-  // If hard outlier rejection is enabled, we handle large RTP timestamp jumps
-  // above.
-  if (!config_.OutlierRejectionEnabled() &&
-      (prev_unwrapped_timestamp_ &&
-       unwrapped_ts90khz < prev_unwrapped_timestamp_)) {
-    // Drop reordered frames.
-    return;
   }
 
   // Update recursive least squares filter.
@@ -296,21 +261,12 @@ std::optional<Timestamp> TimestampExtrapolator::ExtrapolateLocalTime(
 }
 
 void TimestampExtrapolator::SoftReset() {
-  if (config_.reset_full_cov_on_alarm) {
-    p_[0][0] = kP00;
-    p_[0][1] = p_[1][0] = 0;
-  }
   p_[1][1] = kP11;
 }
 
 bool TimestampExtrapolator::OutlierDetection(double residual) {
-  if (!config_.outlier_rejection_stddev.has_value()) {
-    return false;
-  }
-
-  if (packet_count_ >= config_.outlier_rejection_startup_delay) {
-    double threshold =
-        *config_.outlier_rejection_stddev * std::sqrt(residual_variance_);
+  if (packet_count_ >= kOutlierRejectionStartupDelay) {
+    double threshold = kOutlierRejectionStdDev * std::sqrt(residual_variance_);
     // Outlier frames trigger the alarm.
     // We intentionally use a symmetric detection here, meaning that
     // significantly early frames are also alarmed on. The main reason is to
@@ -322,14 +278,14 @@ bool TimestampExtrapolator::OutlierDetection(double residual) {
   }
 
   // Update residual statistics only with inliers.
-  double forgetting_factor = config_.outlier_rejection_forgetting_factor;
-  residual_mean_ =
-      forgetting_factor * residual_mean_ + (1.0 - forgetting_factor) * residual;
+  residual_mean_ = kOutlierRejectionForgettingFactor * residual_mean_ +
+                   (1.0 - kOutlierRejectionForgettingFactor) * residual;
   double residual_deviation = residual - residual_mean_;
   double squared_residual_deviation = residual_deviation * residual_deviation;
   residual_variance_ =
-      std::max(forgetting_factor * residual_variance_ +
-                   (1.0 - forgetting_factor) * squared_residual_deviation,
+      std::max(kOutlierRejectionForgettingFactor * residual_variance_ +
+                   (1.0 - kOutlierRejectionForgettingFactor) *
+                       squared_residual_deviation,
                1.0);
 
   return false;
@@ -337,15 +293,14 @@ bool TimestampExtrapolator::OutlierDetection(double residual) {
 
 bool TimestampExtrapolator::DelayChangeDetection(double residual) {
   // CUSUM detection of sudden delay changes
-  double acc_max_error = static_cast<double>(config_.acc_max_error);
-  residual = (residual > 0) ? std::min(residual, acc_max_error)
-                            : std::max(residual, -acc_max_error);
-  detector_accumulator_pos_ = std::max(
-      detector_accumulator_pos_ + residual - config_.acc_drift, double{0});
-  detector_accumulator_neg_ = std::min(
-      detector_accumulator_neg_ + residual + config_.acc_drift, double{0});
-  if (detector_accumulator_pos_ > config_.alarm_threshold ||
-      detector_accumulator_neg_ < -config_.alarm_threshold) {
+  residual = (residual > 0) ? std::min(residual, kAccMaxError)
+                            : std::max(residual, -kAccMaxError);
+  detector_accumulator_pos_ =
+      std::max(detector_accumulator_pos_ + residual - kAccDrift, double{0});
+  detector_accumulator_neg_ =
+      std::min(detector_accumulator_neg_ + residual + kAccDrift, double{0});
+  if (detector_accumulator_pos_ > kAlarmThreshold ||
+      detector_accumulator_neg_ < -kAlarmThreshold) {
     // Alarm
     detector_accumulator_pos_ = detector_accumulator_neg_ = 0;
     return true;

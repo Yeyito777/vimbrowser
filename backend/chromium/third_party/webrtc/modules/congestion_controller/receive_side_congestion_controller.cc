@@ -92,8 +92,7 @@ ReceiveSideCongestionController::ReceiveSideCongestionController(
           env_,
           &remb_throttler_)),
       using_absolute_send_time_(false),
-      packets_since_absolute_send_time_(0) {
-}
+      packets_since_absolute_send_time_(0) {}
 
 void ReceiveSideCongestionController::OnReceivedPacket(
     const RtpPacketReceived& packet,

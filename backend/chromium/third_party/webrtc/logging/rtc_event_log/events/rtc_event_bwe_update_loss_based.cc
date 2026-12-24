@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-
 namespace webrtc {
 
 RtcEventBweUpdateLossBased::RtcEventBweUpdateLossBased(int32_t bitrate_bps,

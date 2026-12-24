@@ -17,7 +17,6 @@
 #include <tuple>
 #include <vector>
 
-#include "api/environment/environment.h"
 #include "api/units/data_rate.h"
 #include "api/video/video_bitrate_allocation.h"
 #include "api/video/video_bitrate_allocator.h"
@@ -27,7 +26,6 @@
 #include "api/video_codecs/simulcast_stream.h"
 #include "api/video_codecs/video_codec.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 
 namespace webrtc {
 namespace {
@@ -40,10 +38,6 @@ const float kLayerRateAllocation[kMaxTemporalStreams][kMaxTemporalStreams] = {
     {0.25f, 0.4f, 0.6f, 1.0f}  // 4 layers {25%, 15%, 20%, 40%}
 };
 
-const float kBaseHeavy3TlRateAllocation[kMaxTemporalStreams] = {
-    0.6f, 0.8f, 1.0f, 1.0f  // 3 layers {60%, 20%, 20%}
-};
-
 const uint32_t kLegacyScreenshareTl0BitrateKbps = 200;
 const uint32_t kLegacyScreenshareTl1BitrateKbps = 1000;
 
@@ -51,25 +45,17 @@ constexpr double kVideoHysteresisFactor = 1.2;
 constexpr double kScreenshareHysteresisFactor = 1.35;
 }  // namespace
 
-float SimulcastRateAllocator::GetTemporalRateAllocation(
-    int num_layers,
-    int temporal_id,
-    bool base_heavy_tl3_alloc) {
+float SimulcastRateAllocator::GetTemporalRateAllocation(int num_layers,
+                                                        int temporal_id) {
   RTC_CHECK_GT(num_layers, 0);
   RTC_CHECK_LE(num_layers, kMaxTemporalStreams);
   RTC_CHECK_GE(temporal_id, 0);
   RTC_CHECK_LT(temporal_id, num_layers);
-  if (num_layers == 3 && base_heavy_tl3_alloc) {
-    return kBaseHeavy3TlRateAllocation[temporal_id];
-  }
   return kLayerRateAllocation[num_layers - 1][temporal_id];
 }
 
-SimulcastRateAllocator::SimulcastRateAllocator(const Environment& env,
-                                               const VideoCodec& codec)
-    : codec_(codec),
-      rate_control_settings_(env.field_trials()),
-      legacy_conference_mode_(false) {}
+SimulcastRateAllocator::SimulcastRateAllocator(const VideoCodec& codec)
+    : codec_(codec), legacy_conference_mode_(false) {}
 
 SimulcastRateAllocator::~SimulcastRateAllocator() = default;
 
@@ -285,10 +271,7 @@ std::vector<uint32_t> SimulcastRateAllocator::DefaultTemporalLayerAllocation(
   std::vector<uint32_t> bitrates;
   for (size_t i = 0; i < num_temporal_layers; ++i) {
     float layer_bitrate =
-        bitrate_kbps *
-        GetTemporalRateAllocation(
-            num_temporal_layers, i,
-            rate_control_settings_.Vp8BaseHeavyTl3RateAllocation());
+        bitrate_kbps * GetTemporalRateAllocation(num_temporal_layers, i);
     bitrates.push_back(static_cast<uint32_t>(layer_bitrate + 0.5));
   }
 

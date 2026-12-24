@@ -17,7 +17,6 @@
 #include <optional>
 #include <utility>
 
-#include "api/field_trials_view.h"
 #include "api/rtp_packet_infos.h"
 #include "api/sequence_checker.h"
 #include "api/units/timestamp.h"
@@ -70,7 +69,6 @@ class VCMDecodedFrameCallback : public DecodedImageCallback {
   VCMDecodedFrameCallback(
       VCMTiming* timing,
       Clock* clock,
-      const FieldTrialsView& field_trials,
       CorruptionScoreCalculator* corruption_score_calculator);
   ~VCMDecodedFrameCallback() override;
   void SetUserReceiveCallback(VCMReceiveCallback* receiveCallback);

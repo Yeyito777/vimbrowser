@@ -17,7 +17,6 @@
 #include <set>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/pending_task_safety_flag.h"
 #include "api/task_queue/task_queue_base.h"
@@ -73,8 +72,7 @@ class NackRequester final : public NackRequesterBase {
                 NackPeriodicProcessor* periodic_processor,
                 Clock* clock,
                 NackSender* nack_sender,
-                KeyFrameRequestSender* keyframe_request_sender,
-                const FieldTrialsView& field_trials);
+                KeyFrameRequestSender* keyframe_request_sender);
   ~NackRequester() override;
 
   void ProcessNacks() override;
@@ -95,13 +93,10 @@ class NackRequester final : public NackRequesterBase {
   // we have tried to nack this packet.
   struct NackInfo {
     NackInfo();
-    NackInfo(uint16_t seq_num,
-             uint16_t send_at_seq_num,
-             Timestamp created_at_time);
+    NackInfo(uint16_t seq_num, uint16_t send_at_seq_num);
 
     uint16_t seq_num;
     uint16_t send_at_seq_num;
-    Timestamp created_at_time;
     Timestamp sent_at_time;
     int retries;
   };
@@ -139,7 +134,6 @@ class NackRequester final : public NackRequesterBase {
   uint16_t newest_seq_num_ RTC_GUARDED_BY(worker_thread_);
 
   // Adds a delay before send nack on packet received.
-  const TimeDelta send_nack_delay_;
 
   ScopedNackPeriodicProcessorRegistration processor_registration_;
 

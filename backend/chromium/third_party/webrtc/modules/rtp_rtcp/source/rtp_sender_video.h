@@ -57,7 +57,8 @@ class RTPSenderVideo : public RTPVideoFrameSenderInterface {
     Config(const Config&) = delete;
     Config(Config&&) = default;
 
-    // All members of this struct are expected to outlive the RTPSenderVideo object they are passed to.
+    // All members of this struct are expected to outlive the RTPSenderVideo
+    // object they are passed to.
     Clock* clock = nullptr;
     RTPSender* rtp_sender = nullptr;
     // Some FEC data is duplicated here in preparation of moving FEC to

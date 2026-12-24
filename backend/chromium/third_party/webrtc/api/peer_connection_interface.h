@@ -367,13 +367,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
       media_config.video.enable_prerenderer_smoothing = enable;
     }
 
-    bool experiment_cpu_load_estimator() const {
-      return media_config.video.experiment_cpu_load_estimator;
-    }
-    void set_experiment_cpu_load_estimator(bool enable) {
-      media_config.video.experiment_cpu_load_estimator = enable;
-    }
-
     int audio_rtcp_report_interval_ms() const {
       return media_config.audio.rtcp_report_interval_ms;
     }

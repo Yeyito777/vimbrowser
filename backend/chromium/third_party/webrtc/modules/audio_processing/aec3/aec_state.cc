@@ -21,8 +21,6 @@
 
 #include "api/array_view.h"
 #include "api/audio/echo_canceller3_config.h"
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/aec3/block.h"
 #include "modules/audio_processing/aec3/delay_estimate.h"
@@ -37,22 +35,6 @@
 
 namespace webrtc {
 namespace {
-
-bool DeactivateInitialStateResetAtEchoPathChange(
-    const FieldTrialsView& field_trials) {
-  return field_trials.IsEnabled(
-      "WebRTC-Aec3DeactivateInitialStateResetKillSwitch");
-}
-
-bool FullResetAtEchoPathChange(const FieldTrialsView& field_trials) {
-  return !field_trials.IsEnabled("WebRTC-Aec3AecStateFullResetKillSwitch");
-}
-
-bool SubtractorAnalyzerResetAtEchoPathChange(
-    const FieldTrialsView& field_trials) {
-  return !field_trials.IsEnabled(
-      "WebRTC-Aec3AecStateSubtractorAnalyzerResetKillSwitch");
-}
 
 void ComputeAvgRenderReverb(
     const SpectrumBuffer& spectrum_buffer,
@@ -125,27 +107,17 @@ void AecState::GetResidualEchoScaling(ArrayView<float> residual_scaling) const {
                                           residual_scaling);
 }
 
-AecState::AecState(const Environment& env,
-                   const EchoCanceller3Config& config,
+AecState::AecState(const EchoCanceller3Config& config,
                    size_t num_capture_channels)
     : data_dumper_(new ApmDataDumper(instance_count_.fetch_add(1) + 1)),
       config_(config),
       num_capture_channels_(num_capture_channels),
-      deactivate_initial_state_reset_at_echo_path_change_(
-          DeactivateInitialStateResetAtEchoPathChange(env.field_trials())),
-      full_reset_at_echo_path_change_(
-          FullResetAtEchoPathChange(env.field_trials())),
-      subtractor_analyzer_reset_at_echo_path_change_(
-          SubtractorAnalyzerResetAtEchoPathChange(env.field_trials())),
       initial_state_(config_),
       delay_state_(config_, num_capture_channels_),
       transparent_state_(TransparentMode::Create(config_)),
       filter_quality_state_(config_, num_capture_channels_),
       erl_estimator_(2 * kNumBlocksPerSecond),
-      erle_estimator_(env,
-                      2 * kNumBlocksPerSecond,
-                      config_,
-                      num_capture_channels_),
+      erle_estimator_(2 * kNumBlocksPerSecond, config_, num_capture_channels_),
       filter_analyzer_(config_, num_capture_channels_),
       echo_audibility_(
           config_.echo_audibility.use_stationarity_properties_at_init),
@@ -161,9 +133,7 @@ void AecState::HandleEchoPathChange(
     capture_signal_saturation_ = false;
     strong_not_saturated_render_blocks_ = 0;
     blocks_with_active_render_ = 0;
-    if (!deactivate_initial_state_reset_at_echo_path_change_) {
-      initial_state_.Reset();
-    }
+    initial_state_.Reset();
     if (transparent_state_) {
       transparent_state_->Reset();
     }
@@ -175,16 +145,13 @@ void AecState::HandleEchoPathChange(
   // TODO(peah): Refine the reset scheme according to the type of gain and
   // delay adjustment.
 
-  if (full_reset_at_echo_path_change_ &&
-      echo_path_variability.delay_change !=
-          EchoPathVariability::DelayAdjustment::kNone) {
+  if (echo_path_variability.delay_change !=
+      EchoPathVariability::DelayAdjustment::kNone) {
     full_reset();
   } else if (echo_path_variability.gain_change) {
     erle_estimator_.Reset(false);
   }
-  if (subtractor_analyzer_reset_at_echo_path_change_) {
-    subtractor_output_analyzer_.HandleEchoPathChange();
-  }
+  subtractor_output_analyzer_.HandleEchoPathChange();
 }
 
 void AecState::Update(

@@ -39,9 +39,7 @@
 namespace webrtc {
 
 RtcEventLogImpl::RtcEventLogImpl(const Environment& env)
-    : RtcEventLogImpl(
-          env,
-          std::make_unique<RtcEventLogEncoderNewFormat>()) {}
+    : RtcEventLogImpl(env, std::make_unique<RtcEventLogEncoderNewFormat>()) {}
 
 RtcEventLogImpl::RtcEventLogImpl(const Environment& env,
                                  std::unique_ptr<RtcEventLogEncoder> encoder,

@@ -11,7 +11,6 @@
 #ifndef CALL_RTP_TRANSPORT_CONFIG_H_
 #define CALL_RTP_TRANSPORT_CONFIG_H_
 
-
 #include "api/environment/environment.h"
 #include "api/transport/bitrate_settings.h"
 #include "api/transport/network_types.h"

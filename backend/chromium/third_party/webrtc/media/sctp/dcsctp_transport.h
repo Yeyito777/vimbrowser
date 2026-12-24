@@ -77,7 +77,6 @@ class DcSctpTransport : public SctpTransportInternal,
   size_t buffered_amount_low_threshold(int sid) const override;
   void SetBufferedAmountLowThreshold(int sid, size_t bytes) override;
 
-
  private:
   // dcsctp::DcSctpSocketCallbacks
   dcsctp::SendPacketStatus SendPacketWithStatus(
@@ -150,8 +149,7 @@ class DcSctpTransport : public SctpTransportInternal,
   std::optional<std::vector<uint8_t>> local_init_;
   std::optional<std::vector<uint8_t>> remote_init_;
 
-  static dcsctp::DcSctpOptions CreateDcSctpOptions(
-      const SctpOptions& options);
+  static dcsctp::DcSctpOptions CreateDcSctpOptions(const SctpOptions& options);
 };
 
 }  // namespace webrtc

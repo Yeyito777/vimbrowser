@@ -24,7 +24,6 @@
 #include <vector>
 
 #include "absl/strings/match.h"
-#include "api/field_trials_view.h"
 #include "api/units/data_rate.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
@@ -65,10 +64,6 @@ const int64_t kMaxEncodedFrameWindowMs = 800;
 const uint32_t kMaxEncodedFrameTimestampDiff = 900000;  // 10 sec.
 const int64_t kBucketSizeMs = 100;
 const size_t kBucketCount = 10;
-
-const char kVp8ForcedFallbackEncoderFieldTrial[] =
-    "WebRTC-VP8-Forced-Fallback-Encoder-v2";
-const char kVp8SwCodecName[] = "libvpx";
 
 // Used by histograms. Values of entries should not be changed.
 enum HistogramCodecType {
@@ -120,61 +115,15 @@ void UpdateCodecTypeHistogram(const std::string& payload_name) {
                             kVideoMax);
 }
 
-bool IsForcedFallbackPossible(const CodecSpecificInfo* codec_info,
-                              int simulcast_index) {
-  return codec_info->codecType == kVideoCodecVP8 && simulcast_index == 0 &&
-         (codec_info->codecSpecific.VP8.temporalIdx == 0 ||
-          codec_info->codecSpecific.VP8.temporalIdx == kNoTemporalIdx);
-}
-
-std::optional<int> GetFallbackMaxPixels(const std::string& group) {
-  if (group.empty())
-    return std::nullopt;
-
-  int min_pixels;
-  int max_pixels;
-  int min_bps;
-  if (sscanf(group.c_str(), "-%d,%d,%d", &min_pixels, &max_pixels, &min_bps) !=
-      3) {
-    return std::optional<int>();
-  }
-
-  if (min_pixels <= 0 || max_pixels <= 0 || max_pixels < min_pixels)
-    return std::optional<int>();
-
-  return std::optional<int>(max_pixels);
-}
-
-std::optional<int> GetFallbackMaxPixelsIfFieldTrialEnabled(
-    const FieldTrialsView& field_trials) {
-  std::string group = field_trials.Lookup(kVp8ForcedFallbackEncoderFieldTrial);
-  return (absl::StartsWith(group, "Enabled"))
-             ? GetFallbackMaxPixels(group.substr(7))
-             : std::optional<int>();
-}
-
-std::optional<int> GetFallbackMaxPixelsIfFieldTrialDisabled(
-    const FieldTrialsView& field_trials) {
-  std::string group = field_trials.Lookup(kVp8ForcedFallbackEncoderFieldTrial);
-  return (absl::StartsWith(group, "Disabled"))
-             ? GetFallbackMaxPixels(group.substr(8))
-             : std::optional<int>();
-}
-
 }  // namespace
 
 SendStatisticsProxy::SendStatisticsProxy(
     Clock* clock,
     const VideoSendStream::Config& config,
-    VideoEncoderConfig::ContentType content_type,
-    const FieldTrialsView& field_trials)
+    VideoEncoderConfig::ContentType content_type)
     : clock_(clock),
       payload_name_(config.rtp.payload_name),
       rtp_config_(config.rtp),
-      fallback_max_pixels_(
-          GetFallbackMaxPixelsIfFieldTrialEnabled(field_trials)),
-      fallback_max_pixels_disabled_(
-          GetFallbackMaxPixelsIfFieldTrialDisabled(field_trials)),
       content_type_(content_type),
       start_(clock->CurrentTime()),
       encode_time_(kEncodeTimeWeigthFactor),
@@ -201,8 +150,6 @@ SendStatisticsProxy::~SendStatisticsProxy() {
   if (elapsed >= metrics::kMinRunTime)
     UpdateCodecTypeHistogram(payload_name_);
 }
-
-SendStatisticsProxy::FallbackEncoderInfo::FallbackEncoderInfo() = default;
 
 SendStatisticsProxy::Trackers::Trackers()
     : encoded_frame_rate(kBucketSizeMs, kBucketCount) {}
@@ -707,22 +654,6 @@ void SendStatisticsProxy::UmaSamplesContainer::UpdateHistograms(
     }
   }
 
-  if (fallback_info_.is_possible) {
-    // Double interval since there is some time before fallback may occur.
-    const TimeDelta kMinRunTime = 2 * metrics::kMinRunTime;
-    int64_t elapsed_ms = fallback_info_.elapsed_ms;
-    int fallback_time_percent =
-        fallback_active_counter_.Percent(kMinRunTime.ms());
-    if (fallback_time_percent != -1 && elapsed_ms >= kMinRunTime.ms()) {
-      RTC_HISTOGRAMS_PERCENTAGE(
-          kIndex, uma_prefix_ + "Encoder.ForcedSwFallbackTimeInPercent.Vp8",
-          fallback_time_percent);
-      RTC_HISTOGRAMS_COUNTS_100(
-          kIndex, uma_prefix_ + "Encoder.ForcedSwFallbackChangesPerMinute.Vp8",
-          fallback_info_.on_off_events * 60 / (elapsed_ms / 1000));
-    }
-  }
-
   AggregatedStats total_bytes_per_sec = total_byte_counter_.GetStats();
   if (total_bytes_per_sec.num_samples > kMinRequiredPeriodicSamples) {
     RTC_HISTOGRAMS_COUNTS_10000(kIndex, uma_prefix_ + "BitrateSentInKbps",
@@ -971,86 +902,6 @@ void SendStatisticsProxy::OnSetEncoderTargetRate(uint32_t bitrate_bps) {
   stats_.target_media_bitrate_bps = bitrate_bps;
 }
 
-void SendStatisticsProxy::UpdateEncoderFallbackStats(
-    const CodecSpecificInfo* codec_info,
-    int pixels,
-    int simulcast_index) {
-  UpdateFallbackDisabledStats(codec_info, pixels, simulcast_index);
-
-  if (!fallback_max_pixels_ || !uma_container_->fallback_info_.is_possible) {
-    return;
-  }
-
-  if (!IsForcedFallbackPossible(codec_info, simulcast_index)) {
-    uma_container_->fallback_info_.is_possible = false;
-    return;
-  }
-
-  FallbackEncoderInfo* fallback_info = &uma_container_->fallback_info_;
-
-  const int64_t now_ms = clock_->TimeInMilliseconds();
-  bool is_active = fallback_info->is_active;
-  if (encoder_changed_) {
-    // Implementation changed.
-    const bool last_was_vp8_software =
-        encoder_changed_->previous_encoder_implementation == kVp8SwCodecName;
-    is_active = encoder_changed_->new_encoder_implementation == kVp8SwCodecName;
-    encoder_changed_.reset();
-    if (!is_active && !last_was_vp8_software) {
-      // First or not a VP8 SW change, update stats on next call.
-      return;
-    }
-    if (is_active && (pixels > *fallback_max_pixels_)) {
-      // Pixels should not be above `fallback_max_pixels_`. If above skip to
-      // avoid fallbacks due to failure.
-      fallback_info->is_possible = false;
-      return;
-    }
-    stats_.has_entered_low_resolution = true;
-    ++fallback_info->on_off_events;
-  }
-
-  if (fallback_info->last_update_ms) {
-    int64_t diff_ms = now_ms - *(fallback_info->last_update_ms);
-    // If the time diff since last update is greater than `max_frame_diff_ms`,
-    // video is considered paused/muted and the change is not included.
-    if (diff_ms < fallback_info->max_frame_diff_ms) {
-      uma_container_->fallback_active_counter_.Add(fallback_info->is_active,
-                                                   diff_ms);
-      fallback_info->elapsed_ms += diff_ms;
-    }
-  }
-  fallback_info->is_active = is_active;
-  fallback_info->last_update_ms.emplace(now_ms);
-}
-
-void SendStatisticsProxy::UpdateFallbackDisabledStats(
-    const CodecSpecificInfo* codec_info,
-    int pixels,
-    int simulcast_index) {
-  if (!fallback_max_pixels_disabled_ ||
-      !uma_container_->fallback_info_disabled_.is_possible ||
-      stats_.has_entered_low_resolution) {
-    return;
-  }
-
-  if (!IsForcedFallbackPossible(codec_info, simulcast_index) ||
-      stats_.encoder_implementation_name == kVp8SwCodecName) {
-    uma_container_->fallback_info_disabled_.is_possible = false;
-    return;
-  }
-
-  if (pixels <= *fallback_max_pixels_disabled_ ||
-      uma_container_->fallback_info_disabled_.min_pixel_limit_reached) {
-    stats_.has_entered_low_resolution = true;
-  }
-}
-
-void SendStatisticsProxy::OnMinPixelLimitReached() {
-  MutexLock lock(&mutex_);
-  uma_container_->fallback_info_disabled_.min_pixel_limit_reached = true;
-}
-
 void SendStatisticsProxy::OnSendEncodedImage(
     const EncodedImage& encoded_image,
     const CodecSpecificInfo* codec_info) {
@@ -1070,11 +921,6 @@ void SendStatisticsProxy::OnSendEncodedImage(
   // `stats_.target_media_bitrate_bps` is set in
   // SendStatisticsProxy::OnSetEncoderTargetRate.
   stats_.total_encoded_bytes_target += round(target_frame_size_bytes);
-  if (codec_info) {
-    UpdateEncoderFallbackStats(
-        codec_info, encoded_image._encodedWidth * encoded_image._encodedHeight,
-        simulcast_idx);
-  }
 
   if (static_cast<size_t>(simulcast_idx) >= rtp_config_.ssrcs.size()) {
     RTC_LOG(LS_ERROR) << "Encoded image outside simulcast range ("
@@ -1192,10 +1038,6 @@ void SendStatisticsProxy::OnSendEncodedImage(
 void SendStatisticsProxy::OnEncoderImplementationChanged(
     EncoderImplementation implementation) {
   MutexLock lock(&mutex_);
-  encoder_changed_ = EncoderChangeEvent{
-      .previous_encoder_implementation =
-          stats_.encoder_implementation_name.value_or("unknown"),
-      .new_encoder_implementation = implementation.name};
   stats_.encoder_implementation_name = implementation.name;
   stats_.power_efficient_encoder = implementation.is_hardware_accelerated;
   // Clear cached scalability mode values, they may no longer be accurate.

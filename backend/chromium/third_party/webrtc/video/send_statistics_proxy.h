@@ -21,7 +21,6 @@
 #include <string>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "api/video/video_adaptation_counters.h"
@@ -65,8 +64,7 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
 
   SendStatisticsProxy(Clock* clock,
                       const VideoSendStream::Config& config,
-                      VideoEncoderConfig::ContentType content_type,
-                      const FieldTrialsView& field_trials);
+                      VideoEncoderConfig::ContentType content_type);
   ~SendStatisticsProxy() override;
 
   virtual VideoSendStream::Stats GetStats();
@@ -99,7 +97,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
 
   void OnEncoderInternalScalerUpdate(bool is_scaled) override;
 
-  void OnMinPixelLimitReached() override;
   void OnInitialQualityResolutionAdaptDown() override;
 
   void OnSuspendChange(bool is_suspended) override;
@@ -186,19 +183,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
     int pause_resume_events;
     bool last_paused_or_resumed;
     int64_t last_ms;
-  };
-  struct FallbackEncoderInfo {
-    FallbackEncoderInfo();
-    bool is_possible = true;
-    bool is_active = false;
-    int on_off_events = 0;
-    int64_t elapsed_ms = 0;
-    std::optional<int64_t> last_update_ms;
-    const int max_frame_diff_ms = 2000;
-  };
-  struct FallbackEncoderInfoDisabled {
-    bool is_possible = true;
-    bool min_pixel_limit_reached = false;
   };
   struct StatsTimer {
     void Start(int64_t now_ms);
@@ -312,20 +296,9 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
       std::optional<int> updated_quality_downscales)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_);
 
-  void UpdateEncoderFallbackStats(const CodecSpecificInfo* codec_info,
-                                  int pixels,
-                                  int simulcast_index)
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_);
-  void UpdateFallbackDisabledStats(const CodecSpecificInfo* codec_info,
-                                   int pixels,
-                                   int simulcast_index)
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_);
-
   Clock* const clock_;
   const std::string payload_name_;
   const RtpConfig rtp_config_;
-  const std::optional<int> fallback_max_pixels_;
-  const std::optional<int> fallback_max_pixels_disabled_;
   mutable Mutex mutex_;
   VideoEncoderConfig::ContentType content_type_ RTC_GUARDED_BY(mutex_);
   const Timestamp start_;
@@ -350,14 +323,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
   // Indicastes if the encoder internally downscales input image.
   bool internal_encoder_scaler_ RTC_GUARDED_BY(mutex_);
   Adaptations adaptation_limitations_ RTC_GUARDED_BY(mutex_);
-
-  struct EncoderChangeEvent {
-    std::string previous_encoder_implementation;
-    std::string new_encoder_implementation;
-  };
-  // Stores the last change in encoder implementation in an optional, so that
-  // the event can be consumed.
-  std::optional<EncoderChangeEvent> encoder_changed_;
 
   // Contains stats used for UMA histograms. These stats will be reset if
   // content type changes between real-time video and screenshare, since these
@@ -410,9 +375,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
     StatsTimer quality_adapt_timer_;
     BoolSampleCounter paused_time_counter_;
     TargetRateUpdates target_rate_updates_;
-    BoolSampleCounter fallback_active_counter_;
-    FallbackEncoderInfo fallback_info_;
-    FallbackEncoderInfoDisabled fallback_info_disabled_;
     ReportBlockStats report_block_stats_;
     const VideoSendStream::Stats start_stats_;
     size_t num_streams_;  // Number of configured streams to encoder.

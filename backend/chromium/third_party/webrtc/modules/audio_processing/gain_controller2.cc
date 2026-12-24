@@ -20,7 +20,6 @@
 #include "api/audio/audio_processing.h"
 #include "api/audio/audio_view.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "common_audio/include/audio_util.h"
 #include "modules/audio_processing/agc2/adaptive_digital_gain_controller.h"
 #include "modules/audio_processing/agc2/agc2_common.h"
@@ -46,22 +45,6 @@ constexpr int kLogLimiterStatsPeriodMs = 30'000;
 constexpr int kFrameLengthMs = 10;
 constexpr int kLogLimiterStatsPeriodNumFrames =
     kLogLimiterStatsPeriodMs / kFrameLengthMs;
-
-// Detects the available CPU features and applies any kill-switches.
-AvailableCpuFeatures GetAllowedCpuFeatures(
-    const FieldTrialsView& field_trials) {
-  AvailableCpuFeatures features = GetAvailableCpuFeatures();
-  if (field_trials.IsEnabled("WebRTC-Agc2SimdSse2KillSwitch")) {
-    features.sse2 = false;
-  }
-  if (field_trials.IsEnabled("WebRTC-Agc2SimdAvx2KillSwitch")) {
-    features.avx2 = false;
-  }
-  if (field_trials.IsEnabled("WebRTC-Agc2SimdNeonKillSwitch")) {
-    features.neon = false;
-  }
-  return features;
-}
 
 // Peak and RMS audio levels in dBFS.
 struct AudioLevels {
@@ -103,7 +86,7 @@ GainController2::GainController2(
     int sample_rate_hz,
     int num_channels,
     bool use_internal_vad)
-    : cpu_features_(GetAllowedCpuFeatures(env.field_trials())),
+    : cpu_features_(GetAvailableCpuFeatures()),
       data_dumper_(instance_count_.fetch_add(1) + 1),
       fixed_gain_applier_(
           /*hard_clip_samples=*/false,
@@ -118,8 +101,7 @@ GainController2::GainController2(
       config.adaptive_digital.enabled) {
     // Create dependencies.
     speech_level_estimator_ = SpeechLevelEstimator::Create(
-        env.field_trials(), &data_dumper_, config.adaptive_digital,
-        kAdjacentSpeechFramesThreshold);
+        &data_dumper_, config.adaptive_digital, kAdjacentSpeechFramesThreshold);
     if (use_internal_vad)
       vad_ = std::make_unique<VoiceActivityDetectorWrapper>(
           kVadResetPeriodMs, cpu_features_, sample_rate_hz);
@@ -128,7 +110,7 @@ GainController2::GainController2(
   if (config.input_volume_controller.enabled) {
     // Create controller.
     input_volume_controller_ = std::make_unique<InputVolumeController>(
-        num_channels, input_volume_controller_config, env.field_trials());
+        num_channels, input_volume_controller_config);
     // TODO(bugs.webrtc.org/7494): Call `Initialize` in ctor and remove method.
     input_volume_controller_->Initialize();
   }

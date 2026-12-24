@@ -11,10 +11,6 @@
 #ifndef MODULES_AUDIO_CODING_NETEQ_DELAY_MANAGER_H_
 #define MODULES_AUDIO_CODING_NETEQ_DELAY_MANAGER_H_
 
-#include <memory>
-#include <optional>
-
-#include "api/field_trials_view.h"
 #include "api/neteq/delay_manager_interface.h"
 #include "api/neteq/neteq_controller.h"
 #include "api/neteq/tick_timer.h"
@@ -25,22 +21,7 @@ namespace webrtc {
 
 class DelayManager : public DelayManagerInterface {
  public:
-  struct Config {
-    explicit Config(const FieldTrialsView& field_trials);
-    void Log();
-
-    // Options that can be configured via field trial.
-    double quantile = 0.95;
-    double forget_factor = 0.983;
-    std::optional<double> start_forget_weight = 2;
-    std::optional<int> resample_interval_ms = 500;
-
-    bool use_reorder_optimizer = true;
-    double reorder_forget_factor = 0.9993;
-    int ms_per_loss_percent = 20;
-  };
-
-  DelayManager(const Config& config, const TickTimer* tick_timer);
+  explicit DelayManager(const TickTimer* tick_timer);
 
   ~DelayManager() override = default;
 
@@ -65,7 +46,7 @@ class DelayManager : public DelayManagerInterface {
 
  private:
   UnderrunOptimizer underrun_optimizer_;
-  std::unique_ptr<ReorderOptimizer> reorder_optimizer_;
+  ReorderOptimizer reorder_optimizer_;
   int target_level_ms_ = 0;  // Currently preferred buffer level.
 };
 

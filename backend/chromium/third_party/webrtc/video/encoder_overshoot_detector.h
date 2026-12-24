@@ -37,10 +37,6 @@ class EncoderOvershootDetector {
   // frame in such a way that they can be sent onto the network at
   // `target_bitrate` without building growing queues.
   std::optional<double> GetNetworkRateUtilizationFactor(int64_t time_ms);
-  // This utilization factor is based just on actual encoded frame sizes in
-  // relation to ideal sizes. An undershoot may be compensated by an
-  // overshoot so that the average over time is close to `target_bitrate`.
-  std::optional<double> GetMediaRateUtilizationFactor(int64_t time_ms);
   void Reset();
 
  private:
@@ -57,26 +53,19 @@ class EncoderOvershootDetector {
   const int64_t window_size_ms_;
   int64_t time_last_update_ms_;
   struct BitrateUpdate {
-    BitrateUpdate(double network_utilization_factor,
-                  double media_utilization_factor,
-                  int64_t update_time_ms)
+    BitrateUpdate(double network_utilization_factor, int64_t update_time_ms)
         : network_utilization_factor(network_utilization_factor),
-          media_utilization_factor(media_utilization_factor),
           update_time_ms(update_time_ms) {}
     // The utilization factor based on strict network rate.
     double network_utilization_factor;
-    // The utilization based on average media rate.
-    double media_utilization_factor;
     int64_t update_time_ms;
   };
   void UpdateHistograms();
   std::deque<BitrateUpdate> utilization_factors_;
   double sum_network_utilization_factors_;
-  double sum_media_utilization_factors_;
   DataRate target_bitrate_;
   double target_framerate_fps_;
   int64_t network_buffer_level_bits_;
-  int64_t media_buffer_level_bits_;
   VideoCodecType codec_;
   bool is_screenshare_;
   int64_t frame_count_;

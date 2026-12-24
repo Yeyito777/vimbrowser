@@ -32,11 +32,11 @@
 // the list might be limited and older packet eliminated from the list).
 //
 // The NackTracker class has to know about the sample rate of the packets to
-// compute how old a packet is. So sample rate should be set as soon as the first
-// packet is received. If there is a change in the receive codec (sender changes
-// codec) then NackTracker should be reset. This is because NetEQ would flush
-// its buffer and re-transmission is meaning less for old packet. Therefore, in
-// that case, after reset the sampling rate has to be updated.
+// compute how old a packet is. So sample rate should be set as soon as the
+// first packet is received. If there is a change in the receive codec (sender
+// changes codec) then NackTracker should be reset. This is because NetEQ would
+// flush its buffer and re-transmission is meaning less for old packet.
+// Therefore, in that case, after reset the sampling rate has to be updated.
 //
 // Thread Safety
 // =============

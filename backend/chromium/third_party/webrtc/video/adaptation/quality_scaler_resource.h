@@ -14,7 +14,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/video/encoded_image.h"
 #include "api/video_codecs/video_encoder.h"
@@ -36,8 +35,7 @@ class QualityScalerResource : public VideoStreamEncoderResource,
 
   bool is_started() const;
 
-  void StartCheckForOveruse(VideoEncoder::QpThresholds qp_thresholds,
-                            const FieldTrialsView& field_trials);
+  void StartCheckForOveruse(VideoEncoder::QpThresholds qp_thresholds);
   void StopCheckForOveruse();
   void SetQpThresholds(VideoEncoder::QpThresholds qp_thresholds);
   void OnEncodeCompleted(const EncodedImage& encoded_image,

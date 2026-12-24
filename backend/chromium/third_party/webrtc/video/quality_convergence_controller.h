@@ -15,7 +15,6 @@
 #include <optional>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/video/video_codec_type.h"
 #include "video/quality_convergence_monitor.h"
@@ -26,8 +25,7 @@ class QualityConvergenceController {
  public:
   void Initialize(int number_of_layers,
                   std::optional<int> static_qp_threshold,
-                  VideoCodecType codec,
-                  const FieldTrialsView& trials);
+                  VideoCodecType codec);
 
   // Add the supplied `qp` value to the detection window for specified layer.
   // `is_refresh_frame` must only be `true` if the corresponding

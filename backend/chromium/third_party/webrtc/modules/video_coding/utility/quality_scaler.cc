@@ -15,14 +15,11 @@
 #include <memory>
 #include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/units/time_delta.h"
 #include "api/video_codecs/video_encoder.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/quality_scaler_settings.h"
-#include "rtc_base/experiments/quality_scaling_experiment.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/exp_filter.h"
 #include "rtc_base/weak_ptr.h"
@@ -31,10 +28,12 @@ namespace webrtc {
 
 namespace {
 // Threshold constant used until first downscale (to permit fast rampup).
-const int kMeasureMs = 2000;
-const float kSamplePeriodScaleFactor = 2.5;
+const int kSamplingPeriodMs = 2000;
+const double kSamplePeriodScaleFactor = 2.5;
 const int kFramedropPercentThreshold = 60;
 const size_t kMinFramesNeededToScale = 2 * 30;
+const float kAlphaHigh = 0.9995f;
+const float kAlphaLow = 0.9999f;
 
 }  // namespace
 
@@ -83,7 +82,6 @@ class QualityScaler::CheckQpTask {
   // CheckQpTask.
   struct Result {
     bool observed_enough_frames = false;
-    bool qp_usage_reported = false;
   };
 
   CheckQpTask(QualityScaler* quality_scaler, Result previous_task_result)
@@ -115,7 +113,6 @@ class QualityScaler::CheckQpTask {
             }
             case QualityScaler::CheckQpResult::kHighQp: {
               result_.observed_enough_frames = true;
-              result_.qp_usage_reported = true;
               quality_scaler_->fast_rampup_ = false;
               quality_scaler_->handler_->OnReportQpUsageHigh();
               quality_scaler_->ClearSamples();
@@ -123,7 +120,6 @@ class QualityScaler::CheckQpTask {
             }
             case QualityScaler::CheckQpResult::kLowQp: {
               result_.observed_enough_frames = true;
-              result_.qp_usage_reported = true;
               quality_scaler_->handler_->OnReportQpUsageLow();
               quality_scaler_->ClearSamples();
               break;
@@ -155,21 +151,13 @@ class QualityScaler::CheckQpTask {
   int64_t GetCheckingQpDelayMs() const {
     RTC_DCHECK_RUN_ON(&quality_scaler_->task_checker_);
     if (quality_scaler_->fast_rampup_) {
-      return quality_scaler_->sampling_period_ms_;
+      return kSamplingPeriodMs;
     }
-    if (quality_scaler_->experiment_enabled_ &&
-        !previous_task_result_.observed_enough_frames) {
+    if (!previous_task_result_.observed_enough_frames) {
       // Use half the interval while waiting for enough frames.
-      return quality_scaler_->sampling_period_ms_ / 2;
+      return kSamplingPeriodMs / 2;
     }
-    if (quality_scaler_->scale_factor_ &&
-        !previous_task_result_.qp_usage_reported) {
-      // Last CheckQp did not call AdaptDown/Up, possibly reduce interval.
-      return quality_scaler_->sampling_period_ms_ *
-             quality_scaler_->scale_factor_.value();
-    }
-    return quality_scaler_->sampling_period_ms_ *
-           quality_scaler_->initial_scale_factor_;
+    return kSamplingPeriodMs * kSamplePeriodScaleFactor;
   }
 
   QualityScaler* const quality_scaler_;
@@ -181,41 +169,15 @@ class QualityScaler::CheckQpTask {
 };
 
 QualityScaler::QualityScaler(QualityScalerQpUsageHandlerInterface* handler,
-                             VideoEncoder::QpThresholds thresholds,
-                             const FieldTrialsView& field_trials)
-    : QualityScaler(handler, thresholds, field_trials, kMeasureMs) {}
-
-// Protected ctor, should not be called directly.
-QualityScaler::QualityScaler(QualityScalerQpUsageHandlerInterface* handler,
-                             VideoEncoder::QpThresholds thresholds,
-                             const FieldTrialsView& field_trials,
-                             int64_t default_sampling_period_ms)
+                             VideoEncoder::QpThresholds thresholds)
     : handler_(handler),
       thresholds_(thresholds),
-      sampling_period_ms_(QualityScalerSettings(field_trials)
-                              .SamplingPeriodMs()
-                              .value_or(default_sampling_period_ms)),
       fast_rampup_(true),
       // Arbitrarily choose size based on 30 fps for 5 seconds.
-      average_qp_(QualityScalerSettings(field_trials)
-                      .AverageQpWindow()
-                      .value_or(5 * 30)),
-      framedrop_percent_media_opt_(5 * 30),
-      framedrop_percent_all_(5 * 30),
-      experiment_enabled_(QualityScalingExperiment::Enabled(field_trials)),
-      min_frames_needed_(QualityScalerSettings(field_trials)
-                             .MinFrames()
-                             .value_or(kMinFramesNeededToScale)),
-      initial_scale_factor_(QualityScalerSettings(field_trials)
-                                .InitialScaleFactor()
-                                .value_or(kSamplePeriodScaleFactor)),
-      scale_factor_(QualityScalerSettings(field_trials).ScaleFactor()) {
+      framedrop_percent_(5 * 30),
+      qp_smoother_high_(std::make_unique<QpSmoother>(kAlphaHigh)),
+      qp_smoother_low_(std::make_unique<QpSmoother>(kAlphaLow)) {
   RTC_DCHECK_RUN_ON(&task_checker_);
-  if (experiment_enabled_) {
-    config_ = QualityScalingExperiment::GetConfig(field_trials);
-    qp_smoother_high_.reset(new QpSmoother(config_.alpha_high));
-    qp_smoother_low_.reset(new QpSmoother(config_.alpha_low));
-  }
   RTC_DCHECK(handler_ != nullptr);
   StartNextCheckQpTask();
   RTC_LOG(LS_INFO) << "QP thresholds: low: " << thresholds_.low
@@ -243,26 +205,16 @@ void QualityScaler::SetQpThresholds(VideoEncoder::QpThresholds thresholds) {
   thresholds_ = thresholds;
 }
 
-void QualityScaler::ReportDroppedFrameByMediaOpt() {
+void QualityScaler::ReportDroppedFrame() {
   RTC_DCHECK_RUN_ON(&task_checker_);
-  framedrop_percent_media_opt_.AddSample(100);
-  framedrop_percent_all_.AddSample(100);
-}
-
-void QualityScaler::ReportDroppedFrameByEncoder() {
-  RTC_DCHECK_RUN_ON(&task_checker_);
-  framedrop_percent_all_.AddSample(100);
+  framedrop_percent_.AddSample(100);
 }
 
 void QualityScaler::ReportQp(int qp, int64_t time_sent_us) {
   RTC_DCHECK_RUN_ON(&task_checker_);
-  framedrop_percent_media_opt_.AddSample(0);
-  framedrop_percent_all_.AddSample(0);
-  average_qp_.AddSample(qp);
-  if (qp_smoother_high_)
-    qp_smoother_high_->Add(qp, time_sent_us);
-  if (qp_smoother_low_)
-    qp_smoother_low_->Add(qp, time_sent_us);
+  framedrop_percent_.AddSample(0);
+  qp_smoother_high_->Add(qp, time_sent_us);
+  qp_smoother_low_->Add(qp, time_sent_us);
 }
 
 QualityScaler::CheckQpResult QualityScaler::CheckQp() const {
@@ -272,30 +224,21 @@ QualityScaler::CheckQpResult QualityScaler::CheckQp() const {
 
   // If we have not observed at least this many frames we can't make a good
   // scaling decision.
-  const size_t frames = config_.use_all_drop_reasons
-                            ? framedrop_percent_all_.Size()
-                            : framedrop_percent_media_opt_.Size();
-  if (frames < min_frames_needed_) {
+  if (framedrop_percent_.Size() < kMinFramesNeededToScale) {
     return CheckQpResult::kInsufficientSamples;
   }
 
   // Check if we should scale down due to high frame drop.
   const std::optional<int> drop_rate =
-      config_.use_all_drop_reasons
-          ? framedrop_percent_all_.GetAverageRoundedDown()
-          : framedrop_percent_media_opt_.GetAverageRoundedDown();
+      framedrop_percent_.GetAverageRoundedDown();
   if (drop_rate && *drop_rate >= kFramedropPercentThreshold) {
     RTC_LOG(LS_INFO) << "Reporting high QP, framedrop percent " << *drop_rate;
     return CheckQpResult::kHighQp;
   }
 
   // Check if we should scale up or down based on QP.
-  const std::optional<int> avg_qp_high =
-      qp_smoother_high_ ? qp_smoother_high_->GetAvg()
-                        : average_qp_.GetAverageRoundedDown();
-  const std::optional<int> avg_qp_low =
-      qp_smoother_low_ ? qp_smoother_low_->GetAvg()
-                       : average_qp_.GetAverageRoundedDown();
+  const std::optional<int> avg_qp_high = qp_smoother_high_->GetAvg();
+  const std::optional<int> avg_qp_low = qp_smoother_low_->GetAvg();
   if (avg_qp_high && avg_qp_low) {
     RTC_LOG(LS_INFO) << "Checking average QP " << *avg_qp_high << " ("
                      << *avg_qp_low << ").";
@@ -312,13 +255,9 @@ QualityScaler::CheckQpResult QualityScaler::CheckQp() const {
 
 void QualityScaler::ClearSamples() {
   RTC_DCHECK_RUN_ON(&task_checker_);
-  framedrop_percent_media_opt_.Reset();
-  framedrop_percent_all_.Reset();
-  average_qp_.Reset();
-  if (qp_smoother_high_)
-    qp_smoother_high_->Reset();
-  if (qp_smoother_low_)
-    qp_smoother_low_->Reset();
+  framedrop_percent_.Reset();
+  qp_smoother_high_->Reset();
+  qp_smoother_low_->Reset();
 }
 
 QualityScalerQpUsageHandlerInterface::~QualityScalerQpUsageHandlerInterface() {}

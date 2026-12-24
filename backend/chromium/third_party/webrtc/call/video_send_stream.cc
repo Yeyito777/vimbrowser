@@ -110,9 +110,7 @@ VideoSendStream::Config::Config::~Config() = default;
 
 std::string VideoSendStream::Config::ToString() const {
   StringBuilder ss;
-  ss << "{encoder_settings: { experiment_cpu_load_estimator: "
-     << (encoder_settings.experiment_cpu_load_estimator ? "on" : "off") << "}}";
-  ss << ", rtp: " << rtp.ToString();
+  ss << "{rtp: " << rtp.ToString();
   ss << ", rtcp_report_interval_ms: " << rtcp_report_interval_ms;
   ss << ", send_transport: " << (send_transport ? "(Transport)" : "nullptr");
   ss << ", render_delay_ms: " << render_delay_ms;

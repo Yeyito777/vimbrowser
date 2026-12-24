@@ -16,7 +16,6 @@
 #include <optional>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/units/data_rate.h"
 #include "api/video/video_codec_constants.h"
@@ -32,7 +31,6 @@
 #include "modules/video_coding/include/video_coding_defines.h"
 #include "modules/video_coding/svc/scalability_mode_util.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/min_video_bitrate_experiment.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "video/config/video_encoder_config.h"
@@ -56,7 +54,6 @@ bool H265SupportsScalabilityMode(ScalabilityMode scalability_mode) {
 
 // TODO(sprang): Split this up and separate the codec specific parts.
 VideoCodec VideoCodecInitializer::SetupCodec(
-    const FieldTrialsView& field_trials,
     const VideoEncoderConfig& config,
     const std::vector<VideoStream>& streams) {
   static const int kEncoderMinBitrateKbps = 30;
@@ -377,22 +374,6 @@ VideoCodec VideoCodecInitializer::SetupCodec(
       RTC_DCHECK(!config.encoder_specific_settings)
           << "Encoder-specific settings for codec type not wired up.";
       break;
-  }
-
-  const std::optional<DataRate> experimental_min_bitrate =
-      GetExperimentalMinVideoBitrate(field_trials, video_codec.codecType);
-  if (experimental_min_bitrate) {
-    const int experimental_min_bitrate_kbps =
-        saturated_cast<int>(experimental_min_bitrate->kbps());
-    video_codec.minBitrate = experimental_min_bitrate_kbps;
-    video_codec.simulcastStream[0].minBitrate = experimental_min_bitrate_kbps;
-    if (video_codec.codecType == kVideoCodecVP9 ||
-#ifdef RTC_ENABLE_H265
-        video_codec.codecType == kVideoCodecH265 ||
-#endif
-        video_codec.codecType == kVideoCodecAV1) {
-      video_codec.spatialLayers[0].minBitrate = experimental_min_bitrate_kbps;
-    }
   }
 
   return video_codec;

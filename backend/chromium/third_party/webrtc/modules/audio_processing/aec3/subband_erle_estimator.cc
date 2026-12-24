@@ -19,8 +19,6 @@
 
 #include "api/array_view.h"
 #include "api/audio/echo_canceller3_config.h"
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
 #include "rtc_base/checks.h"
@@ -43,20 +41,13 @@ std::array<float, kFftLengthBy2Plus1> SetMaxErleBands(float max_erle_l,
   return max_erle;
 }
 
-bool EnableMinErleDuringOnsets(const FieldTrialsView& field_trials) {
-  return !field_trials.IsEnabled("WebRTC-Aec3MinErleDuringOnsetsKillSwitch");
-}
-
 }  // namespace
 
-SubbandErleEstimator::SubbandErleEstimator(const Environment& env,
-                                           const EchoCanceller3Config& config,
+SubbandErleEstimator::SubbandErleEstimator(const EchoCanceller3Config& config,
                                            size_t num_capture_channels)
     : use_onset_detection_(config.erle.onset_detection),
       min_erle_(config.erle.min),
       max_erle_(SetMaxErleBands(config.erle.max_l, config.erle.max_h)),
-      use_min_erle_during_onsets_(
-          EnableMinErleDuringOnsets(env.field_trials())),
       accum_spectra_(num_capture_channels),
       erle_(num_capture_channels),
       erle_onset_compensated_(num_capture_channels),
@@ -146,14 +137,6 @@ void SubbandErleEstimator::UpdateBands(
         if (is_erle_updated[k] && !accum_spectra_.low_render_energy[ch][k]) {
           if (coming_onset_[ch][k]) {
             coming_onset_[ch][k] = false;
-            if (!use_min_erle_during_onsets_) {
-              float alpha =
-                  new_erle[k] < erle_during_onsets_[ch][k] ? 0.3f : 0.15f;
-              erle_during_onsets_[ch][k] = SafeClamp(
-                  erle_during_onsets_[ch][k] +
-                      alpha * (new_erle[k] - erle_during_onsets_[ch][k]),
-                  min_erle_, max_erle_[k]);
-            }
           }
           hold_counters_[ch][k] = kBlocksForOnsetDetection;
         }

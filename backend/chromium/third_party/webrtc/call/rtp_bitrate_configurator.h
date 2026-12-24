@@ -66,7 +66,6 @@ class RtpBitrateConfigurator {
   // The config set by SetSdpBitrateParameters.
   // min >= 0, start != 0, max == -1 || max > 0
   BitrateConstraints base_bitrate_config_;
-
 };
 }  // namespace webrtc
 

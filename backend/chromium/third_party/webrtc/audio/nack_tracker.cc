@@ -26,7 +26,8 @@ const int kDefaultSampleRateKhz = 48;
 const int kMaxPacketSizeMs = 120;
 // RTT to assume before one has been measured.
 constexpr TimeDelta kDefaultRtt = TimeDelta::Millis(100);
-// Packets this much older than the latest received one are not worth asking for.
+// Packets this much older than the latest received one are not worth asking
+// for.
 constexpr TimeDelta kMaxNackDelay = TimeDelta::Seconds(1);
 
 }  // namespace

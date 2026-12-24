@@ -64,8 +64,6 @@ class EncoderRtcpFeedback : public RtcpIntraFrameObserver,
   RTC_NO_UNIQUE_ADDRESS SequenceChecker packet_delivery_queue_;
   std::vector<Timestamp> time_last_packet_delivery_queue_
       RTC_GUARDED_BY(packet_delivery_queue_);
-
-  const TimeDelta min_keyframe_send_interval_;
 };
 
 }  // namespace webrtc

@@ -254,8 +254,8 @@ struct RTC_EXPORT NetworkControlUpdate {
   ~NetworkControlUpdate();
 
   bool has_updates() const {
-    return pacer_config.has_value() ||
-           !probe_cluster_configs.empty() || target_rate.has_value();
+    return pacer_config.has_value() || !probe_cluster_configs.empty() ||
+           target_rate.has_value();
   }
 
   std::optional<PacerConfig> pacer_config;

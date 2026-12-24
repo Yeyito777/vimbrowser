@@ -16,7 +16,6 @@
 #include <memory>
 
 #include "absl/container/inlined_vector.h"
-#include "api/field_trials_view.h"
 #include "api/units/data_size.h"
 #include "api/units/time_delta.h"
 #include "api/video/video_bitrate_allocation.h"
@@ -44,9 +43,7 @@ class EncoderBitrateAdjuster {
   // build too much queue at the very start.
   static constexpr double kDefaultUtilizationFactor = 1.2;
 
-  EncoderBitrateAdjuster(const VideoCodec& codec_settings,
-                         const FieldTrialsView& field_trials,
-                         Clock& clock);
+  EncoderBitrateAdjuster(const VideoCodec& codec_settings, Clock& clock);
   ~EncoderBitrateAdjuster();
 
   // Adjusts the given rate allocation to make it paceable within the target
@@ -68,9 +65,6 @@ class EncoderBitrateAdjuster {
   void Reset();
 
  private:
-  const bool utilize_bandwidth_headroom_;
-  const bool use_newfangled_headroom_adjustment_;
-
   VideoEncoder::RateControlParameters current_rate_control_parameters_;
   // FPS allocation of temporal layers, per simulcast/spatial layer. Represented
   // as a Q8 fraction; 0 = 0%, 255 = 100%. See

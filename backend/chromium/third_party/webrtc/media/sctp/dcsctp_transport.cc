@@ -206,8 +206,7 @@ bool DcSctpTransport::Start(const SctpOptions& options) {
                     << ")";
 
   if (!socket_) {
-    dcsctp::DcSctpOptions dcsctp_options =
-        CreateDcSctpOptions(options);
+    dcsctp::DcSctpOptions dcsctp_options = CreateDcSctpOptions(options);
     if (options.local_init.has_value()) {
       local_init_ = *options.local_init;
     }

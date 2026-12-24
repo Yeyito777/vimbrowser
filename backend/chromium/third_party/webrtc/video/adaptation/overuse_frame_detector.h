@@ -18,8 +18,6 @@
 #include "api/environment/environment.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/task_queue_base.h"
-#include "api/units/time_delta.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/task_utils/repeating_task.h"
 #include "rtc_base/thread_annotations.h"
@@ -42,8 +40,6 @@ struct CpuOveruseOptions {
   // The maximum allowed interval between two frames before resetting
   // estimations.
   int frame_timeout_interval_ms = 1500;
-  // The minimum number of frames required.
-  int min_frame_samples = 120;
 
   // The number of initial process times required before
   // triggering an overuse/underuse.
@@ -51,8 +47,6 @@ struct CpuOveruseOptions {
   // The number of consecutive checks above the high threshold before triggering
   // an overuse.
   int high_threshold_consecutive_count = 2;
-  // New estimator enabled if this is set non-zero.
-  int filter_time_ms = 0;  // Time constant for averaging
 };
 
 class OveruseFrameDetectorObserverInterface {
@@ -90,42 +84,12 @@ class OveruseFrameDetector {
   // StartCheckForOveruse has been called.
   void StopCheckForOveruse();
 
-  // Defines the current maximum framerate targeted by the capturer. This is
-  // used to make sure the encode usage percent doesn't drop unduly if the
-  // capturer has quiet periods (for instance caused by screen capturers with
-  // variable capture rate depending on content updates), otherwise we might
-  // experience adaptation toggling.
-  virtual void OnTargetFramerateUpdated(int framerate_fps);
-
   // Called for each captured frame.
   void FrameCaptured(const VideoFrame& frame, int64_t time_when_first_seen_us);
 
   // Called for each sent frame.
-  void FrameSent(uint32_t timestamp,
-                 int64_t time_sent_in_us,
-                 int64_t capture_time_us,
+  void FrameSent(int64_t capture_time_us,
                  std::optional<int> encode_duration_us);
-
-  // Interface for cpu load estimation. Intended for internal use only.
-  class ProcessingUsage {
-   public:
-    virtual void Reset() = 0;
-    virtual void SetMaxSampleDiffMs(float diff_ms) = 0;
-    virtual void FrameCaptured(const VideoFrame& frame,
-                               int64_t time_when_first_seen_us,
-                               int64_t last_capture_time_us) = 0;
-    // Returns encode_time in us, if there's a new measurement.
-    virtual std::optional<int> FrameSent(
-        // These two argument used by old estimator.
-        uint32_t timestamp,
-        int64_t time_sent_in_us,
-        // And these two by the new estimator.
-        int64_t capture_time_us,
-        std::optional<int> encode_duration_us) = 0;
-
-    virtual int Value() = 0;
-    virtual ~ProcessingUsage() = default;
-  };
 
  protected:
   // Protected for test purposes.
@@ -135,6 +99,8 @@ class OveruseFrameDetector {
   CpuOveruseOptions options_;
 
  private:
+  class ProcessingUsage;
+
   void EncodedFrameTimeMeasured(int encode_duration_ms);
   bool IsOverusing(int encode_usage_percent);
   bool IsUnderusing(int encode_usage_percent, int64_t time_now);
@@ -159,7 +125,6 @@ class OveruseFrameDetector {
 
   // Number of pixels of last captured frame.
   int num_pixels_ RTC_GUARDED_BY(task_checker_);
-  int max_framerate_ RTC_GUARDED_BY(task_checker_);
   int64_t last_overuse_time_ms_ RTC_GUARDED_BY(task_checker_);
   int checks_above_threshold_ RTC_GUARDED_BY(task_checker_);
   int num_overuse_detections_ RTC_GUARDED_BY(task_checker_);
@@ -168,9 +133,6 @@ class OveruseFrameDetector {
   int current_rampup_delay_ms_ RTC_GUARDED_BY(task_checker_);
 
   std::unique_ptr<ProcessingUsage> usage_ RTC_PT_GUARDED_BY(task_checker_);
-
-  // If set by field trial, overrides CpuOveruseOptions::filter_time_ms.
-  FieldTrialOptional<TimeDelta> filter_time_constant_{"tau"};
 };
 
 }  // namespace webrtc

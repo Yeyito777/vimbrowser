@@ -19,8 +19,6 @@
 #include "api/array_view.h"
 #include "api/audio/echo_canceller3_config.h"
 #include "api/audio/neural_residual_echo_estimator.h"
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/aec3/aec_state.h"
 #include "modules/audio_processing/aec3/block.h"
@@ -33,37 +31,7 @@
 namespace webrtc {
 namespace {
 
-constexpr float kDefaultTransparentModeGain = 0.01f;
-
-float GetTransparentModeGain() {
-  return kDefaultTransparentModeGain;
-}
-
-float GetEarlyReflectionsDefaultModeGain(
-    const FieldTrialsView& field_trials,
-    const EchoCanceller3Config::EpStrength& config) {
-  if (field_trials.IsEnabled("WebRTC-Aec3UseLowEarlyReflectionsDefaultGain")) {
-    return 0.1f;
-  }
-  return config.default_gain;
-}
-
-float GetLateReflectionsDefaultModeGain(
-    const FieldTrialsView& field_trials,
-    const EchoCanceller3Config::EpStrength& config) {
-  if (field_trials.IsEnabled("WebRTC-Aec3UseLowLateReflectionsDefaultGain")) {
-    return 0.1f;
-  }
-  return config.default_gain;
-}
-
-bool UseErleOnsetCompensationInDominantNearend(
-    const FieldTrialsView& field_trials,
-    const EchoCanceller3Config::EpStrength& config) {
-  return config.erle_onset_compensation_in_dominant_nearend ||
-         field_trials.IsEnabled(
-             "WebRTC-Aec3UseErleOnsetCompensationInDominantNearend");
-}
+constexpr float kTransparentModeGain = 0.01f;
 
 // Computes the indexes that will be used for computing spectral power over
 // the blocks surrounding the delay.
@@ -167,23 +135,11 @@ void EchoGeneratingPower(size_t num_render_channels,
 }  // namespace
 
 ResidualEchoEstimator::ResidualEchoEstimator(
-    const Environment& env,
     const EchoCanceller3Config& config,
     size_t num_render_channels,
     NeuralResidualEchoEstimator* neural_residual_echo_estimator)
     : config_(config),
       num_render_channels_(num_render_channels),
-      early_reflections_transparent_mode_gain_(GetTransparentModeGain()),
-      late_reflections_transparent_mode_gain_(GetTransparentModeGain()),
-      early_reflections_general_gain_(
-          GetEarlyReflectionsDefaultModeGain(env.field_trials(),
-                                             config_.ep_strength)),
-      late_reflections_general_gain_(
-          GetLateReflectionsDefaultModeGain(env.field_trials(),
-                                            config_.ep_strength)),
-      erle_onset_compensation_in_dominant_nearend_(
-          UseErleOnsetCompensationInDominantNearend(env.field_trials(),
-                                                    config_.ep_strength)),
       neural_residual_echo_estimator_(neural_residual_echo_estimator) {
   Reset();
 }
@@ -247,7 +203,8 @@ void ResidualEchoEstimator::Estimate(
         }
       } else {
         const bool onset_compensated =
-            erle_onset_compensation_in_dominant_nearend_ || !dominant_nearend;
+            config_.ep_strength.erle_onset_compensation_in_dominant_nearend ||
+            !dominant_nearend;
         LinearEstimate(S2_linear, aec_state.Erle(onset_compensated), R2);
         LinearEstimate(S2_linear, aec_state.ErleUnbounded(), R2_unbounded);
       }
@@ -258,8 +215,7 @@ void ResidualEchoEstimator::Estimate(
       AddReverb(R2_unbounded);
     }
   } else {
-    const float echo_path_gain =
-        GetEchoPathGain(aec_state, /*gain_for_early_reflections=*/true);
+    const float echo_path_gain = GetEchoPathGain(aec_state);
 
     // When there is saturated echo, assume the same spectral content as is
     // present in the microphone signal.
@@ -389,8 +345,7 @@ void ResidualEchoEstimator::UpdateReverb(ReverbType reverb_type,
     echo_reverb_.UpdateReverb(
         render_power, aec_state.GetReverbFrequencyResponse(), reverb_decay);
   } else {
-    const float echo_path_gain =
-        GetEchoPathGain(aec_state, /*gain_for_early_reflections=*/false);
+    const float echo_path_gain = GetEchoPathGain(aec_state);
     echo_reverb_.UpdateReverbNoFreqShaping(render_power, echo_path_gain,
                                            reverb_decay);
   }
@@ -411,19 +366,10 @@ void ResidualEchoEstimator::AddReverb(
 }
 
 // Chooses the echo path gain to use.
-float ResidualEchoEstimator::GetEchoPathGain(
-    const AecState& aec_state,
-    bool gain_for_early_reflections) const {
-  float gain_amplitude;
-  if (aec_state.TransparentModeActive()) {
-    gain_amplitude = gain_for_early_reflections
-                         ? early_reflections_transparent_mode_gain_
-                         : late_reflections_transparent_mode_gain_;
-  } else {
-    gain_amplitude = gain_for_early_reflections
-                         ? early_reflections_general_gain_
-                         : late_reflections_general_gain_;
-  }
+float ResidualEchoEstimator::GetEchoPathGain(const AecState& aec_state) const {
+  const float gain_amplitude = aec_state.TransparentModeActive()
+                                   ? kTransparentModeGain
+                                   : config_.ep_strength.default_gain;
   return gain_amplitude * gain_amplitude;
 }
 

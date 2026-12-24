@@ -25,7 +25,6 @@
 #include "absl/container/inlined_vector.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller_override.h"
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
@@ -56,8 +55,6 @@
 #include "modules/video_coding/utility/simulcast_utility.h"
 #include "modules/video_coding/utility/vp8_constants.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
-#include "rtc_base/experiments/psnr_experiment.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "rtc_base/trace_event.h"
@@ -66,26 +63,12 @@
 #include "third_party/libvpx/source/libvpx/vpx/vpx_encoder.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_image.h"
 
-#if (defined(WEBRTC_ARCH_ARM) || defined(WEBRTC_ARCH_ARM64)) && \
-    (defined(WEBRTC_ANDROID) || defined(WEBRTC_IOS))
-#define MOBILE_ARM
-#endif
-
 namespace webrtc {
 namespace {
-#if defined(WEBRTC_IOS)
-constexpr char kVP8IosMaxNumberOfThreadFieldTrial[] =
-    "WebRTC-VP8IosMaxNumberOfThread";
-constexpr char kVP8IosMaxNumberOfThreadFieldTrialParameter[] = "max_thread";
-#endif
-
 namespace variable_framerate_screenshare {
 constexpr double kMinFps = 5.0;
 constexpr int kUndershootPct = 30;
 }  // namespace variable_framerate_screenshare
-
-constexpr char kVp8ForcePartitionResilience[] =
-    "WebRTC-VP8-ForcePartitionResilience";
 
 // QP is obtained from VP8-bitstream for HW, so the QP corresponds to the
 // bitstream range of [0, 127] and not the user-level range of [0,63].
@@ -103,7 +86,7 @@ constexpr int kRtpTicksPerMs = kVideoPayloadTypeFrequency / 1000;
 // bitrate overshoot compared to the nominal target. Otherwise we risk the
 // receivers incorrectly identifying the gap as a fault and they may needlessly
 // send keyframe requests to recover.
-constexpr TimeDelta kDefaultMaxFrameDropInterval = TimeDelta::Seconds(2);
+constexpr TimeDelta kMaxFrameDropInterval = TimeDelta::Seconds(2);
 
 // VP8 denoiser states.
 enum denoiserState : uint32_t {
@@ -276,20 +259,6 @@ class FrameDropConfigOverride {
   const uint32_t original_frame_drop_threshold_;
 };
 
-std::optional<TimeDelta> ParseFrameDropInterval(
-    const FieldTrialsView& field_trials) {
-  FieldTrialFlag disabled = FieldTrialFlag("Disabled");
-  FieldTrialParameter<TimeDelta> interval("interval",
-                                          kDefaultMaxFrameDropInterval);
-  ParseFieldTrial({&disabled, &interval},
-                  field_trials.Lookup("WebRTC-VP8-MaxFrameInterval"));
-  if (disabled.Get()) {
-    // Kill switch set, don't use any max frame interval.
-    return std::nullopt;
-  }
-  return interval.Get();
-}
-
 }  // namespace
 
 std::unique_ptr<VideoEncoder> CreateVp8Encoder(const Environment& env,
@@ -332,18 +301,11 @@ LibvpxVp8Encoder::LibvpxVp8Encoder(const Environment& env,
                                    std::unique_ptr<LibvpxInterface> interface)
     : env_(env),
       libvpx_(std::move(interface)),
-      rate_control_settings_(env_.field_trials()),
       resolution_bitrate_limits_(std::move(settings.resolution_bitrate_limits)),
       key_frame_request_(kMaxSimulcastStreams, false),
       last_encoder_output_time_(kMaxSimulcastStreams,
                                 Timestamp::MinusInfinity()),
-      framerate_controller_(variable_framerate_screenshare::kMinFps),
-      encoder_info_override_(env_.field_trials()),
-      max_frame_drop_interval_(ParseFrameDropInterval(env_.field_trials())),
-      android_specific_threading_settings_(env_.field_trials().IsEnabled(
-          "WebRTC-LibvpxVp8Encoder-AndroidSpecificThreadingSettings")),
-      psnr_experiment_(env.field_trials()),
-      psnr_frame_sampler_(psnr_experiment_.SamplingInterval()) {
+      framerate_controller_(variable_framerate_screenshare::kMinFps) {
   raw_images_.reserve(kMaxSimulcastStreams);
   encoded_images_.reserve(kMaxSimulcastStreams);
   send_stream_.reserve(kMaxSimulcastStreams);
@@ -415,18 +377,8 @@ void LibvpxVp8Encoder::SetRates(const RateControlParameters& parameters) {
   codec_.maxFramerate = static_cast<uint32_t>(parameters.framerate_fps + 0.5);
 
   if (encoders_.size() > 1) {
-    // If we have more than 1 stream, reduce the qp_max for the low resolution
-    // stream if frame rate is not too low. The trade-off with lower qp_max is
-    // possibly more dropped frames, so we only do this if the frame rate is
-    // above some threshold (base temporal layer is down to 1/4 for 3 layers).
-    // We may want to condition this on bitrate later.
-    if (rate_control_settings_.Vp8BoostBaseLayerQuality() &&
-        parameters.framerate_fps > 20.0) {
-      vpx_configs_[encoders_.size() - 1].rc_max_quantizer = 45;
-    } else {
-      // Go back to default value set in InitEncode.
-      vpx_configs_[encoders_.size() - 1].rc_max_quantizer = qp_max_;
-    }
+    // Go back to default value set in InitEncode.
+    vpx_configs_[encoders_.size() - 1].rc_max_quantizer = qp_max_;
   }
 
   for (size_t i = 0; i < encoders_.size(); ++i) {
@@ -558,7 +510,6 @@ int LibvpxVp8Encoder::InitEncode(const VideoCodec* inst,
       factory.Create(env_, *inst, settings, fec_controller_override_);
   RTC_DCHECK(frame_buffer_controller_);
 
-  number_of_cores_ = settings.number_of_cores;
   timestamp_ = 0;
   codec_ = *inst;
 
@@ -612,17 +563,6 @@ int LibvpxVp8Encoder::InitEncode(const VideoCodec* inst,
           ? VPX_ERROR_RESILIENT_DEFAULT
           : 0;
 
-  // Override the error resilience mode if this is not simulcast, but we are
-  // using temporal layers.
-  if (env_.field_trials().IsEnabled(kVp8ForcePartitionResilience) &&
-      (number_of_streams == 1) &&
-      (SimulcastUtility::NumberOfTemporalLayers(*inst, 0) > 1)) {
-    RTC_LOG(LS_INFO) << "Overriding g_error_resilient from "
-                     << vpx_configs_[0].g_error_resilient << " to "
-                     << VPX_ERROR_RESILIENT_PARTITIONS;
-    vpx_configs_[0].g_error_resilient = VPX_ERROR_RESILIENT_PARTITIONS;
-  }
-
   // rate control settings
   vpx_configs_[0].rc_dropframe_thresh = FrameDropThreshold(0);
   vpx_configs_[0].rc_end_usage = VPX_CBR;
@@ -633,10 +573,6 @@ int LibvpxVp8Encoder::InitEncode(const VideoCodec* inst,
       codec_.mode == VideoCodecMode::kScreensharing ? 12 : 2;
   if (inst->qpMax >= vpx_configs_[0].rc_min_quantizer) {
     qp_max_ = inst->qpMax;
-  }
-  if (rate_control_settings_.LibvpxVp8QpMax()) {
-    qp_max_ = std::max(rate_control_settings_.LibvpxVp8QpMax().value(),
-                       static_cast<int>(vpx_configs_[0].rc_min_quantizer));
   }
   vpx_configs_[0].rc_max_quantizer = qp_max_;
   vpx_configs_[0].rc_undershoot_pct = 100;
@@ -657,14 +593,8 @@ int LibvpxVp8Encoder::InitEncode(const VideoCodec* inst,
 
   // Allow the user to set the complexity for the base stream.
   switch (inst->GetVideoEncoderComplexity()) {
-    case VideoCodecComplexity::kComplexityHigh:
-      cpu_speed_[0] = -5;
-      break;
     case VideoCodecComplexity::kComplexityHigher:
       cpu_speed_[0] = -4;
-      break;
-    case VideoCodecComplexity::kComplexityMax:
-      cpu_speed_[0] = -3;
       break;
     default:
       cpu_speed_[0] = -6;
@@ -685,12 +615,6 @@ int LibvpxVp8Encoder::InitEncode(const VideoCodec* inst,
   // TODO(fbarchard): Consider number of Simulcast layers.
   vpx_configs_[0].g_threads = NumberOfThreads(
       vpx_configs_[0].g_w, vpx_configs_[0].g_h, settings.number_of_cores);
-  if (settings.encoder_thread_limit.has_value()) {
-    RTC_DCHECK_GE(settings.encoder_thread_limit.value(), 1);
-    vpx_configs_[0].g_threads = std::min(
-        vpx_configs_[0].g_threads,
-        static_cast<unsigned int>(settings.encoder_thread_limit.value()));
-  }
 
   // Creating a wrapper to the image - setting image data to NULL.
   // Actual pointer will be set in encode. Setting align to 1, as it
@@ -701,7 +625,7 @@ int LibvpxVp8Encoder::InitEncode(const VideoCodec* inst,
   // Note the order we use is different from webm, we have lowest resolution
   // at position 0 and they have highest resolution at position 0.
   const size_t stream_idx_cfg_0 = encoders_.size() - 1;
-  SimulcastRateAllocator init_allocator(env_, codec_);
+  SimulcastRateAllocator init_allocator(codec_);
   VideoBitrateAllocation allocation =
       init_allocator.Allocate(VideoBitrateAllocationParameters(
           inst->startBitrate * 1000, inst->maxFramerate));
@@ -793,61 +717,16 @@ int LibvpxVp8Encoder::InitEncode(const VideoCodec* inst,
 }
 
 int LibvpxVp8Encoder::GetCpuSpeed(int width, int height) {
-#ifdef MOBILE_ARM
-  // On mobile platform, use a lower speed setting for lower resolutions for
-  // CPUs with 4 or more cores.
-  RTC_DCHECK_GT(number_of_cores_, 0);
-
-  if (number_of_cores_ <= 3)
-    return -12;
-
-  if (width * height <= 352 * 288)
-    return -8;
-  else if (width * height <= 640 * 480)
-    return -10;
-  else
-    return -12;
-#else
-  // For non-ARM, increase encoding complexity (i.e., use lower speed setting)
+  // Increase encoding complexity (i.e., use lower speed setting)
   // if resolution is below CIF. Otherwise, keep the default/user setting
   // (`cpu_speed_default_`) set on InitEncode via VP8().complexity.
   if (width * height < 352 * 288)
     return (cpu_speed_default_ < -4) ? -4 : cpu_speed_default_;
   else
     return cpu_speed_default_;
-#endif
 }
 
 int LibvpxVp8Encoder::NumberOfThreads(int width, int height, int cpus) {
-#if defined(WEBRTC_ANDROID)
-  if (android_specific_threading_settings_) {
-    if (width * height >= 320 * 180) {
-      if (cpus >= 4) {
-        // 3 threads for CPUs with 4 and more cores since most of times only 4
-        // cores will be active.
-        return 3;
-      } else if (cpus == 3 || cpus == 2) {
-        return 2;
-      } else {
-        return 1;
-      }
-    }
-    return 1;
-  }
-#elif defined(WEBRTC_IOS)
-  std::string trial_string =
-      env_.field_trials().Lookup(kVP8IosMaxNumberOfThreadFieldTrial);
-  FieldTrialParameter<int> max_thread_number(
-      kVP8IosMaxNumberOfThreadFieldTrialParameter, 0);
-  ParseFieldTrial({&max_thread_number}, trial_string);
-  if (max_thread_number.Get() > 0) {
-    if (width * height < 320 * 180) {
-      return 1;  // Use single thread for small screens
-    }
-    // thread number must be less than or equal to the number of CPUs.
-    return std::min(cpus, max_thread_number.Get());
-  }
-#endif  // defined(WEBRTC_IOS)
   if (width * height >= 1920 * 1080 && cpus > 8) {
     return 8;  // 8 threads for 1080p on high perf machines.
   } else if (width * height > 1280 * 960 && cpus >= 6) {
@@ -891,11 +770,7 @@ int LibvpxVp8Encoder::InitAndSetControlSettings() {
   // for getting the denoised frame from the encoder and using that
   // when encoding lower resolution streams. Would it work with the
   // multi-res encoding feature?
-#ifdef MOBILE_ARM
-  denoiserState denoiser_state = kDenoiserOnYOnly;
-#else
-  denoiserState denoiser_state = kDenoiserOnAdaptive;
-#endif
+  const denoiserState denoiser_state = kDenoiserOnAdaptive;
   libvpx_->codec_control(
       &encoders_[0], VP8E_SET_NOISE_SENSITIVITY,
       codec_.VP8()->denoisingOn ? denoiser_state : kDenoiserOff);
@@ -1044,18 +919,15 @@ int LibvpxVp8Encoder::Encode(const VideoFrame& frame,
 
   // Check if any encoder risks timing out and force a frame in that case.
   std::vector<FrameDropConfigOverride> frame_drop_overrides_;
-  if (max_frame_drop_interval_.has_value()) {
-    Timestamp now = Timestamp::Micros(frame.timestamp_us());
-    for (size_t i = 0; i < send_stream_.size(); ++i) {
-      if (send_stream_[i] && FrameDropThreshold(i) > 0 &&
-          last_encoder_output_time_[i].IsFinite() &&
-          (now - last_encoder_output_time_[i]) >= *max_frame_drop_interval_) {
-        RTC_LOG(LS_INFO) << "Forcing frame to avoid timeout for stream " << i;
-        size_t encoder_idx = encoders_.size() - 1 - i;
-        frame_drop_overrides_.emplace_back(libvpx_.get(),
-                                           &encoders_[encoder_idx],
-                                           &vpx_configs_[encoder_idx], 0);
-      }
+  Timestamp now = Timestamp::Micros(frame.timestamp_us());
+  for (size_t i = 0; i < send_stream_.size(); ++i) {
+    if (send_stream_[i] && FrameDropThreshold(i) > 0 &&
+        last_encoder_output_time_[i].IsFinite() &&
+        (now - last_encoder_output_time_[i]) >= kMaxFrameDropInterval) {
+      RTC_LOG(LS_INFO) << "Forcing frame to avoid timeout for stream " << i;
+      size_t encoder_idx = encoders_.size() - 1 - i;
+      frame_drop_overrides_.emplace_back(libvpx_.get(), &encoders_[encoder_idx],
+                                         &vpx_configs_[encoder_idx], 0);
     }
   }
 
@@ -1091,15 +963,6 @@ int LibvpxVp8Encoder::Encode(const VideoFrame& frame,
   for (size_t i = 0; i < encoders_.size(); ++i) {
     flags[i] = send_key_frame ? VPX_EFLAG_FORCE_KF : EncodeFlags(tl_configs[i]);
   }
-
-#if defined(WEBRTC_ENCODER_PSNR_STATS) && defined(VPX_EFLAG_CALCULATE_PSNR)
-  if (psnr_experiment_.IsEnabled() &&
-      psnr_frame_sampler_.ShouldBeSampled(frame)) {
-    for (size_t i = 0; i < encoders_.size(); ++i) {
-      flags[i] |= VPX_EFLAG_CALCULATE_PSNR;
-    }
-  }
-#endif
 
   // Scale and map buffers and set `raw_images_` to hold pointers to the result.
   // Because `raw_images_` are set to hold pointers to the prepared buffers, we
@@ -1247,7 +1110,6 @@ int LibvpxVp8Encoder::GetEncodedPartitions(const VideoFrame& input_image,
        ++encoder_idx, --stream_idx) {
     vpx_codec_iter_t iter = nullptr;
     encoded_images_[encoder_idx].set_size(0);
-    encoded_images_[encoder_idx].set_psnr(std::nullopt);
     encoded_images_[encoder_idx].set_frame_type(
         VideoFrameType::kVideoFrameDelta);
     CodecSpecificInfo codec_specific;
@@ -1267,23 +1129,11 @@ int LibvpxVp8Encoder::GetEncodedPartitions(const VideoFrame& input_image,
     size_t encoded_pos = 0;
     while ((pkt = libvpx_->codec_get_cx_data(&encoders_[encoder_idx], &iter)) !=
            nullptr) {
-      switch (pkt->kind) {
-        case VPX_CODEC_CX_FRAME_PKT: {
-          RTC_CHECK_LE(encoded_pos + pkt->data.frame.sz, buffer->size());
-          memcpy(&buffer->data()[encoded_pos], pkt->data.frame.buf,
-                 pkt->data.frame.sz);
-          encoded_pos += pkt->data.frame.sz;
-          break;
-        }
-        case VPX_CODEC_PSNR_PKT:
-          // PSNR index: 0: total, 1: Y, 2: U, 3: V
-          encoded_images_[encoder_idx].set_psnr(
-              EncodedImage::Psnr({.y = pkt->data.psnr.psnr[1],
-                                  .u = pkt->data.psnr.psnr[2],
-                                  .v = pkt->data.psnr.psnr[3]}));
-          break;
-        default:
-          break;
+      if (pkt->kind == VPX_CODEC_CX_FRAME_PKT) {
+        RTC_CHECK_LE(encoded_pos + pkt->data.frame.sz, buffer->size());
+        memcpy(&buffer->data()[encoded_pos], pkt->data.frame.buf,
+               pkt->data.frame.sz);
+        encoded_pos += pkt->data.frame.sz;
       }
       // End of frame
       if (pkt->kind == VPX_CODEC_CX_FRAME_PKT &&
@@ -1361,22 +1211,11 @@ VideoEncoder::EncoderInfo LibvpxVp8Encoder::GetEncoderInfo() const {
   EncoderInfo info;
   info.supports_native_handle = false;
   info.implementation_name = "libvpx";
-  info.has_trusted_rate_controller =
-      rate_control_settings_.LibvpxVp8TrustedRateController();
+  info.has_trusted_rate_controller = true;
   info.is_hardware_accelerated = false;
   info.supports_simulcast = true;
   if (!resolution_bitrate_limits_.empty()) {
     info.resolution_bitrate_limits = resolution_bitrate_limits_;
-  }
-  if (encoder_info_override_.requested_resolution_alignment()) {
-    info.requested_resolution_alignment =
-        *encoder_info_override_.requested_resolution_alignment();
-    info.apply_alignment_to_all_simulcast_layers =
-        encoder_info_override_.apply_alignment_to_all_simulcast_layers();
-  }
-  if (!encoder_info_override_.resolution_bitrate_limits().empty()) {
-    info.resolution_bitrate_limits =
-        encoder_info_override_.resolution_bitrate_limits();
   }
 
   const bool enable_scaling =
@@ -1388,10 +1227,6 @@ VideoEncoder::EncoderInfo LibvpxVp8Encoder::GetEncoderInfo() const {
                               ? VideoEncoder::ScalingSettings(
                                     kLowVp8QpThreshold, kHighVp8QpThreshold)
                               : VideoEncoder::ScalingSettings::kOff;
-  if (rate_control_settings_.LibvpxVp8MinPixels()) {
-    info.scaling_settings.min_pixels_per_frame =
-        rate_control_settings_.LibvpxVp8MinPixels().value();
-  }
   info.preferred_pixel_formats = {VideoFrameBuffer::Type::kI420,
                                   VideoFrameBuffer::Type::kNV12};
 

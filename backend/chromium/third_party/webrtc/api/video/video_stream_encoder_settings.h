@@ -36,10 +36,6 @@ struct VideoStreamEncoderSettings {
       const VideoEncoder::Capabilities& capabilities)
       : capabilities(capabilities) {}
 
-  // Enables the new method to estimate the cpu load from encoding, used for
-  // cpu adaptation.
-  bool experiment_cpu_load_estimator = false;
-
   // Ownership stays with WebrtcVideoEngine (delegated from PeerConnection).
   VideoEncoderFactory* encoder_factory = nullptr;
 

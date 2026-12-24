@@ -44,8 +44,8 @@ constexpr TimeDelta kMaxRtcpFeedbackInterval = TimeDelta::Millis(5000);
 constexpr float kLowLossThreshold = 0.02f;
 constexpr float kHighLossThreshold = 0.1f;
 
-// When the round-trip time is above the limit, the rate drops to kRttDropFraction
-// of itself every kRttDropInterval, down to the floor.
+// When the round-trip time is above the limit, the rate drops to
+// kRttDropFraction of itself every kRttDropInterval, down to the floor.
 constexpr TimeDelta kRttLimit = TimeDelta::Seconds(3);
 constexpr double kRttDropFraction = 0.8;
 constexpr TimeDelta kRttDropInterval = TimeDelta::Seconds(1);
@@ -93,8 +93,7 @@ TimeDelta RttBasedBackoff::CorrectedRtt() const {
 
 RttBasedBackoff::~RttBasedBackoff() = default;
 
-SendSideBandwidthEstimation::SendSideBandwidthEstimation(
-    RtcEventLog* event_log)
+SendSideBandwidthEstimation::SendSideBandwidthEstimation(RtcEventLog* event_log)
     : lost_packets_since_last_loss_update_(0),
       expected_packets_since_last_loss_update_(0),
       current_target_(DataRate::Zero()),

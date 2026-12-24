@@ -17,7 +17,6 @@
 #include <optional>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/units/data_rate.h"
 #include "api/units/data_size.h"
 #include "api/units/time_delta.h"
@@ -29,7 +28,6 @@
 #include "api/video_codecs/video_encoder.h"
 #include "modules/video_coding/svc/scalability_mode_util.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/logging.h"
 #include "system_wrappers/include/clock.h"
 #include "video/encoder_overshoot_detector.h"
@@ -57,15 +55,9 @@ struct LayerRateInfo {
 };
 }  // namespace
 
-EncoderBitrateAdjuster::EncoderBitrateAdjuster(
-    const VideoCodec& codec_settings,
-    const FieldTrialsView& field_trials,
-    Clock& clock)
-    : utilize_bandwidth_headroom_(RateControlSettings(field_trials)
-                                      .BitrateAdjusterCanUseNetworkHeadroom()),
-      use_newfangled_headroom_adjustment_(!field_trials.IsDisabled(
-          "WebRTC-BitrateAdjusterUseNewfangledHeadroomAdjustment")),
-      frames_since_layout_change_(0),
+EncoderBitrateAdjuster::EncoderBitrateAdjuster(const VideoCodec& codec_settings,
+                                               Clock& clock)
+    : frames_since_layout_change_(0),
       min_bitrates_bps_{},
       codec_(codec_settings.codecType),
       codec_mode_(codec_settings.mode),
@@ -136,22 +128,19 @@ VideoBitrateAllocation EncoderBitrateAdjuster::AdjustRateAllocation(
         frames_since_layout_change_ = 0;
       }
     }
-    if (use_newfangled_headroom_adjustment_) {
-      // Instantiate average media rate trackers, one per active spatial layer.
-
-      DataRate spatial_layer_rate =
-          DataRate::BitsPerSec(rates.bitrate.GetSpatialLayerSum(si));
-      if (spatial_layer_rate.IsZero()) {
-        media_rate_trackers_[si].reset();
-      } else {
-        if (media_rate_trackers_[si] == nullptr) {
-          constexpr int kMaxDataPointsInUtilizationTrackers = 100;
-          media_rate_trackers_[si] = std::make_unique<RateUtilizationTracker>(
-              kMaxDataPointsInUtilizationTrackers, kWindowSize);
-        }
-        // Media rate trackers use the unadjusted target rate.
-        media_rate_trackers_[si]->OnDataRateChanged(spatial_layer_rate, now);
+    // Instantiate average media rate trackers, one per active spatial layer.
+    DataRate spatial_layer_rate =
+        DataRate::BitsPerSec(rates.bitrate.GetSpatialLayerSum(si));
+    if (spatial_layer_rate.IsZero()) {
+      media_rate_trackers_[si].reset();
+    } else {
+      if (media_rate_trackers_[si] == nullptr) {
+        constexpr int kMaxDataPointsInUtilizationTrackers = 100;
+        media_rate_trackers_[si] = std::make_unique<RateUtilizationTracker>(
+            kMaxDataPointsInUtilizationTrackers, kWindowSize);
       }
+      // Media rate trackers use the unadjusted target rate.
+      media_rate_trackers_[si]->OnDataRateChanged(spatial_layer_rate, now);
     }
   }
 
@@ -189,32 +178,21 @@ VideoBitrateAllocation EncoderBitrateAdjuster::AdjustRateAllocation(
               ->GetNetworkRateUtilizationFactor(now.ms())
               .value_or(kDefaultUtilizationFactor);
       layer_info.media_utilization_factor =
-          use_newfangled_headroom_adjustment_
-              ? media_rate_trackers_[si]
-                    ->GetRateUtilizationFactor(now)
-                    .value_or(kDefaultUtilizationFactor)
-              : overshoot_detectors_[si][0]
-                    ->GetMediaRateUtilizationFactor(now.ms())
-                    .value_or(kDefaultUtilizationFactor);
+          media_rate_trackers_[si]->GetRateUtilizationFactor(now).value_or(
+              kDefaultUtilizationFactor);
     } else if (layer_info.target_rate > DataRate::Zero()) {
       // Multiple temporal layers enabled for this simulcast/spatial layer.
-      // Update rate for each of them and make a weighted average of utilization
-      // factors, with bitrate fraction used as weight.
+      // Update rate for each of them and make a weighted average of link
+      // utilization factors, with bitrate fraction used as weight.
       // If any layer is missing a utilization factor, fall back to default.
       layer_info.link_utilization_factor = 0.0;
-      layer_info.media_utilization_factor = 0.0;
       for (size_t ti = 0; ti < active_tls[si]; ++ti) {
         RTC_DCHECK(overshoot_detectors_[si][ti]);
         const std::optional<double> ti_link_utilization_factor =
             overshoot_detectors_[si][ti]->GetNetworkRateUtilizationFactor(
                 now.ms());
-
-        const std::optional<double> ti_media_utilization_factor =
-            overshoot_detectors_[si][ti]->GetMediaRateUtilizationFactor(
-                now.ms());
-        if (!ti_link_utilization_factor || !ti_media_utilization_factor) {
+        if (!ti_link_utilization_factor) {
           layer_info.link_utilization_factor = kDefaultUtilizationFactor;
-          layer_info.media_utilization_factor = kDefaultUtilizationFactor;
           break;
         }
         const double weight =
@@ -222,15 +200,11 @@ VideoBitrateAllocation EncoderBitrateAdjuster::AdjustRateAllocation(
             layer_info.target_rate.bps();
         layer_info.link_utilization_factor +=
             weight * ti_link_utilization_factor.value();
-        layer_info.media_utilization_factor +=
-            weight * ti_media_utilization_factor.value();
       }
 
-      if (use_newfangled_headroom_adjustment_) {
-        layer_info.media_utilization_factor =
-            media_rate_trackers_[si]->GetRateUtilizationFactor(now).value_or(
-                kDefaultUtilizationFactor);
-      }
+      layer_info.media_utilization_factor =
+          media_rate_trackers_[si]->GetRateUtilizationFactor(now).value_or(
+              kDefaultUtilizationFactor);
     } else {
       RTC_DCHECK_NOTREACHED();
     }
@@ -250,11 +224,9 @@ VideoBitrateAllocation EncoderBitrateAdjuster::AdjustRateAllocation(
   }
 
   // Available link headroom that can be used to fill wanted overshoot.
-  DataRate available_headroom = DataRate::Zero();
-  if (utilize_bandwidth_headroom_) {
-    available_headroom = rates.bandwidth_allocation -
-                         DataRate::BitsPerSec(rates.bitrate.get_sum_bps());
-  }
+  const DataRate available_headroom =
+      rates.bandwidth_allocation -
+      DataRate::BitsPerSec(rates.bitrate.get_sum_bps());
 
   // All wanted overshoots are satisfied in the same proportion based on
   // available headroom.

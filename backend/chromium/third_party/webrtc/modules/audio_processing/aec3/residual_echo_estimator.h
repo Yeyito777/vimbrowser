@@ -17,7 +17,6 @@
 #include "api/array_view.h"
 #include "api/audio/echo_canceller3_config.h"
 #include "api/audio/neural_residual_echo_estimator.h"
-#include "api/environment/environment.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/aec3/aec_state.h"
 #include "modules/audio_processing/aec3/render_buffer.h"
@@ -28,7 +27,6 @@ namespace webrtc {
 class ResidualEchoEstimator {
  public:
   ResidualEchoEstimator(
-      const Environment& env,
       const EchoCanceller3Config& config,
       size_t num_render_channels,
       NeuralResidualEchoEstimator* neural_residual_echo_estimator);
@@ -70,16 +68,10 @@ class ResidualEchoEstimator {
   void AddReverb(ArrayView<std::array<float, kFftLengthBy2Plus1>> R2) const;
 
   // Gets the echo path gain to apply.
-  float GetEchoPathGain(const AecState& aec_state,
-                        bool gain_for_early_reflections) const;
+  float GetEchoPathGain(const AecState& aec_state) const;
 
   const EchoCanceller3Config config_;
   const size_t num_render_channels_;
-  const float early_reflections_transparent_mode_gain_;
-  const float late_reflections_transparent_mode_gain_;
-  const float early_reflections_general_gain_;
-  const float late_reflections_general_gain_;
-  const bool erle_onset_compensation_in_dominant_nearend_;
   std::array<float, kFftLengthBy2Plus1> X2_noise_floor_;
   std::array<int, kFftLengthBy2Plus1> X2_noise_floor_counter_;
   ReverbModel echo_reverb_;

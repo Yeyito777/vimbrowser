@@ -14,11 +14,8 @@
 #include <memory>
 #include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/video/video_codec_type.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/struct_parameters_parser.h"
-#include "rtc_base/logging.h"
 #include "video/quality_convergence_monitor.h"
 
 namespace webrtc {
@@ -30,36 +27,14 @@ constexpr int kVp8DefaultStaticQpThreshold = 15;
 constexpr int kVp9DefaultStaticQpThreshold = 32;
 constexpr int kAv1DefaultStaticQpThreshold = 60;
 
-struct StaticDetectionConfig {
-  // Overrides the static QP threshold if set to a higher value than what is
-  // reported by the encoder.
-  std::optional<int> static_qp_threshold_override;
-  std::unique_ptr<StructParametersParser> Parser();
-};
-
-std::unique_ptr<StructParametersParser> StaticDetectionConfig::Parser() {
-  // The empty comments ensures that each pair is on a separate line.
-  return StructParametersParser::Create("static_qp_threshold",
-                                        &static_qp_threshold_override);
-}
-
-int GetDefaultStaticQpThreshold(VideoCodecType codec,
-                                const FieldTrialsView& trials) {
-  StaticDetectionConfig static_config;
-  int default_static_qp_threhsold = 0;
+int GetDefaultStaticQpThreshold(VideoCodecType codec) {
   switch (codec) {
     case kVideoCodecVP8:
-      default_static_qp_threhsold = kVp8DefaultStaticQpThreshold;
-      static_config.Parser()->Parse(trials.Lookup("WebRTC-QCM-Static-VP8"));
-      break;
+      return kVp8DefaultStaticQpThreshold;
     case kVideoCodecVP9:
-      default_static_qp_threhsold = kVp9DefaultStaticQpThreshold;
-      static_config.Parser()->Parse(trials.Lookup("WebRTC-QCM-Static-VP9"));
-      break;
+      return kVp9DefaultStaticQpThreshold;
     case kVideoCodecAV1:
-      default_static_qp_threhsold = kAv1DefaultStaticQpThreshold;
-      static_config.Parser()->Parse(trials.Lookup("WebRTC-QCM-Static-AV1"));
-      break;
+      return kAv1DefaultStaticQpThreshold;
     case kVideoCodecGeneric:
     case kVideoCodecH264:
     case kVideoCodecH265:
@@ -67,34 +42,25 @@ int GetDefaultStaticQpThreshold(VideoCodecType codec,
       // always >= 0.
       return -1;
   }
-
-  if (static_config.static_qp_threshold_override.has_value()) {
-    RTC_LOG(LS_INFO) << "static_qp_threshold_override: "
-                     << *static_config.static_qp_threshold_override;
-    return *static_config.static_qp_threshold_override;
-  }
-
-  return default_static_qp_threhsold;
 }
 }  // namespace
 
 void QualityConvergenceController::Initialize(int number_of_layers,
                                               std::optional<int> encoder_min_qp,
-                                              VideoCodecType codec,
-                                              const FieldTrialsView& trials) {
+                                              VideoCodecType codec) {
   RTC_DCHECK(sequence_checker_.IsCurrent());
   RTC_CHECK(number_of_layers > 0);
   number_of_layers_ = number_of_layers;
   convergence_monitors_.clear();
 
-  int qp_threshold = GetDefaultStaticQpThreshold(codec, trials);
+  int qp_threshold = GetDefaultStaticQpThreshold(codec);
   if (encoder_min_qp.has_value()) {
     qp_threshold = std::max(qp_threshold, *encoder_min_qp);
   }
 
   for (int i = 0; i < number_of_layers_; ++i) {
     convergence_monitors_.push_back(
-        QualityConvergenceMonitor::Create(qp_threshold, codec, trials));
+        std::make_unique<QualityConvergenceMonitor>(qp_threshold, codec));
   }
   initialized_ = true;
 }

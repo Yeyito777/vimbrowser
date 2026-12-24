@@ -16,7 +16,6 @@
 
 #include <string>
 
-
 namespace webrtc {
 
 extern const size_t kMaxVarIntLengthBytes;

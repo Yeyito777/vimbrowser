@@ -53,8 +53,6 @@
 #include "call/adaptation/video_stream_input_state_provider.h"
 #include "modules/video_coding/utility/frame_dropper.h"
 #include "modules/video_coding/utility/qp_parser.h"
-#include "rtc_base/experiments/encoder_speed_experiment.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/thread_annotations.h"
 #include "video/adaptation/overuse_frame_detector.h"
@@ -85,7 +83,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   // TODO(bugs.webrtc.org/12000): Reporting of VideoBitrateAllocation is being
   // deprecated. Instead VideoLayersAllocation should be reported.
   enum class BitrateAllocationCallbackType {
-    kVideoBitrateAllocation,
     kVideoBitrateAllocationWhenScreenSharing,
     kVideoLayersAllocation
   };
@@ -308,7 +305,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   EncoderSink* sink_ = nullptr;
   const VideoStreamEncoderSettings settings_;
   const BitrateAllocationCallbackType allocation_cb_type_;
-  const RateControlSettings rate_control_settings_;
 
   VideoEncoderFactory::EncoderSelectorInterface* const
       encoder_selector_from_constructor_;
@@ -445,26 +441,15 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   VideoSourceSinkController video_source_sink_controller_
       RTC_GUARDED_BY(worker_queue_);
 
-  // Default bitrate limits in EncoderInfoSettings allowed.
-  const bool default_limits_allowed_;
-
   // QP parser is used to extract QP value from encoded frame when that is not
   // provided by encoder.
   QpParser qp_parser_;
-  const bool qp_parsing_allowed_;
 
   // The quality convergence controller is used to determine if a codec has
   // reached its target quality. This is used for screenshare to determine when
   // there's no need to continue encoding the same repeated frame.
   QualityConvergenceController quality_convergence_controller_
       RTC_GUARDED_BY(encoder_queue_);
-
-  // Enables encoder switching on initialization failures.
-  bool switch_encoder_on_init_failures_;
-
-  const std::optional<int> vp9_low_tier_core_threshold_;
-  const std::optional<int> experimental_encoder_thread_limit_;
-  const EncoderSpeedExperiment speed_experiment_;
 
   // This is a copy of restrictions (glorified max_pixel_count) set by
   // OnVideoSourceRestrictionsUpdated. It is used to scale down encoding

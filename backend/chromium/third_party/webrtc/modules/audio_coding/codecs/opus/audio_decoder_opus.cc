@@ -27,8 +27,7 @@ namespace webrtc {
 
 AudioDecoderOpusImpl::AudioDecoderOpusImpl(size_t num_channels,
                                            int sample_rate_hz)
-    : channels_(num_channels),
-      sample_rate_hz_(sample_rate_hz) {
+    : channels_(num_channels), sample_rate_hz_(sample_rate_hz) {
   RTC_DCHECK(num_channels == 1 || num_channels == 2);
   RTC_DCHECK(sample_rate_hz == 16000 || sample_rate_hz == 48000);
   const int error =

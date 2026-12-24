@@ -18,8 +18,6 @@
 #include <memory>
 
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/numerics/exp_filter.h"
 
 namespace webrtc {
@@ -151,7 +149,7 @@ class VCMNackMethod : public VCMProtectionMethod {
 
 class VCMFecMethod : public VCMProtectionMethod {
  public:
-  explicit VCMFecMethod(const FieldTrialsView& field_trials);
+  VCMFecMethod();
   ~VCMFecMethod() override;
   bool UpdateParameters(const VCMProtectionParameters* parameters) override;
   // Get the effective packet loss for ER
@@ -182,14 +180,11 @@ class VCMFecMethod : public VCMProtectionMethod {
   static constexpr int kMaxBytesPerFrameForFecLow = 400;
   // Max bytes/frame for frame size larger than VGA, ~200k at 25fps.
   static constexpr int kMaxBytesPerFrameForFecHigh = 1000;
-
-  const RateControlSettings rate_control_settings_;
 };
 
 class VCMNackFecMethod : public VCMFecMethod {
  public:
-  VCMNackFecMethod(const FieldTrialsView& field_trials,
-                   int64_t lowRttNackThresholdMs,
+  VCMNackFecMethod(int64_t lowRttNackThresholdMs,
                    int64_t highRttNackThresholdMs);
   ~VCMNackFecMethod() override;
   bool UpdateParameters(const VCMProtectionParameters* parameters) override;

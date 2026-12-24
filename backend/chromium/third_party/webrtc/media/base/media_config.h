@@ -64,13 +64,6 @@ struct MediaConfig {
     // Enables periodic bandwidth probing in application-limited region.
     bool periodic_alr_bandwidth_probing = false;
 
-    // Enables the new method to estimate the cpu load from encoding, used for
-    // cpu adaptation. This flag is intended to be controlled primarily by a
-    // Chrome origin-trial.
-    // TODO(bugs.webrtc.org/8504): If all goes well, the flag will be removed
-    // together with the old method of estimation.
-    bool experiment_cpu_load_estimator = false;
-
     // Time interval between RTCP report for video
     int rtcp_report_interval_ms = 1000;
 
@@ -101,8 +94,6 @@ struct MediaConfig {
                o.video.enable_prerenderer_smoothing &&
            video.periodic_alr_bandwidth_probing ==
                o.video.periodic_alr_bandwidth_probing &&
-           video.experiment_cpu_load_estimator ==
-               o.video.experiment_cpu_load_estimator &&
            video.rtcp_report_interval_ms == o.video.rtcp_report_interval_ms &&
            video.enable_send_packet_batching ==
                o.video.enable_send_packet_batching &&

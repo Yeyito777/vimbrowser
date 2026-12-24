@@ -29,7 +29,6 @@
 #include "api/array_view.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller_override.h"
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
 #include "api/units/data_rate.h"
@@ -143,9 +142,8 @@ void GetLowestAndHighestQualityStreamIndixes(
 std::vector<uint32_t> GetStreamStartBitratesKbps(const Environment& env,
                                                  const VideoCodec& codec) {
   VideoBitrateAllocation allocation =
-      SimulcastRateAllocator(env, codec)
-          .Allocate(VideoBitrateAllocationParameters(codec.startBitrate * 1000,
-                                                     codec.maxFramerate));
+      SimulcastRateAllocator(codec).Allocate(VideoBitrateAllocationParameters(
+          codec.startBitrate * 1000, codec.maxFramerate));
 
   int total_streams_count = CountAllStreams(codec);
   std::vector<uint32_t> start_bitrates;

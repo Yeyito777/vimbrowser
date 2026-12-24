@@ -11,92 +11,50 @@
 #include "video/quality_convergence_monitor.h"
 
 #include <cstddef>
-#include <memory>
 #include <numeric>
+#include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/video/video_codec_type.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/struct_parameters_parser.h"
 
 namespace webrtc {
 namespace {
-constexpr size_t kDefaultRecentWindowLength = 6;
-constexpr size_t kDefaultPastWindowLength = 6;
-constexpr float kDefaultAlpha = 0.06;
+// Window lengths of QP values to use when determining if refresh frames have
+// reached the target quality. The combined window length is `kPastWindowLength`
+// + `kRecentWindowLength`. The recent part of the window contains the most
+// recent samples. Once the recent buffer reaches this length, new samples will
+// pop the oldest samples in recent and move them to the past buffer. The
+// average of `QP_past` must be equal to or less than the average of `QP_recent`
+// to determine that target quality is reached. See the implementation in
+// `AddSample()`.
+constexpr size_t kRecentWindowLength = 6;
+constexpr size_t kPastWindowLength = 6;
 
-struct DynamicDetectionConfig {
-  bool enabled = false;
-  // alpha is a percentage of the codec-specific max QP value that is used to
-  // determine the dynamic QP threshold:
-  //   dynamic_qp_threshold = static_min_qp_threshold + alpha * max_QP
-  // Please note that although the static threshold is overridden, the dynamic
-  // threshold is calculated from static_min_qp_threshold reported by the
-  // encoder.
-  double alpha = kDefaultAlpha;
-  int recent_length = kDefaultRecentWindowLength;
-  int past_length = kDefaultPastWindowLength;
-  std::unique_ptr<StructParametersParser> Parser();
-};
+// A percentage of the codec-specific max QP value that is used to determine the
+// dynamic QP threshold:
+//   dynamic_qp_threshold = static_min_qp_threshold + kAlpha * max_QP
+constexpr float kAlpha = 0.06;
 
-std::unique_ptr<StructParametersParser> DynamicDetectionConfig::Parser() {
-  // The empty comments ensures that each pair is on a separate line.
-  return StructParametersParser::Create("enabled", &enabled,              //
-                                        "alpha", &alpha,                  //
-                                        "recent_length", &recent_length,  //
-                                        "past_length", &past_length);
-}
-
-QualityConvergenceMonitor::Parameters GetParameters(
-    int static_qp_threshold,
-    VideoCodecType codec,
-    const FieldTrialsView& trials) {
-  QualityConvergenceMonitor::Parameters params;
-  params.static_qp_threshold = static_qp_threshold;
-
-  DynamicDetectionConfig dynamic_config;
-  // Apply codec specific settings.
-  int max_qp = 0;
+std::optional<int> GetDynamicQpThreshold(int static_qp_threshold,
+                                         VideoCodecType codec) {
   switch (codec) {
     case kVideoCodecVP8:
-      dynamic_config.enabled = true;
-      dynamic_config.Parser()->Parse(trials.Lookup("WebRTC-QCM-Dynamic-VP8"));
-      max_qp = 127;
-      break;
+      return static_qp_threshold + 127 * double{kAlpha};
     case kVideoCodecVP9:
-      // Change to enabled by default for VP9.
-      dynamic_config.enabled = true;
-      dynamic_config.Parser()->Parse(trials.Lookup("WebRTC-QCM-Dynamic-VP9"));
-      max_qp = 255;
-      break;
     case kVideoCodecAV1:
-      // Change to enabled by default for AV1.
-      dynamic_config.enabled = true;
-      dynamic_config.Parser()->Parse(trials.Lookup("WebRTC-QCM-Dynamic-AV1"));
-      max_qp = 255;
-      break;
+      return static_qp_threshold + 255 * double{kAlpha};
     case kVideoCodecGeneric:
     case kVideoCodecH264:
     case kVideoCodecH265:
-      break;
+      return std::nullopt;
   }
-
-  if (dynamic_config.enabled) {
-    params.dynamic_detection_enabled = dynamic_config.enabled;
-    params.dynamic_qp_threshold =
-        static_qp_threshold + max_qp * dynamic_config.alpha;
-    params.recent_window_length = dynamic_config.recent_length;
-    params.past_window_length = dynamic_config.past_length;
-  }
-  return params;
 }
 }  // namespace
 
-QualityConvergenceMonitor::QualityConvergenceMonitor(const Parameters& params)
-    : params_(params) {
-  RTC_CHECK(
-      !params_.dynamic_detection_enabled ||
-      (params_.past_window_length > 0 && params_.recent_window_length > 0));
+QualityConvergenceMonitor::QualityConvergenceMonitor(int static_qp_threshold,
+                                                     VideoCodecType codec)
+    : static_qp_threshold_(static_qp_threshold),
+      dynamic_qp_threshold_(GetDynamicQpThreshold(static_qp_threshold, codec)) {
 }
 
 // Adds the sample to the algorithms detection window and runs the following
@@ -110,10 +68,10 @@ QualityConvergenceMonitor::QualityConvergenceMonitor(const Parameters& params)
 // - Let qp[n] be the corresponding QP value of the encoded video frame e[n].
 // - x[n] is a refresh frame if x[n] = x[n-1].
 // - qp_window is a list (or queue) of stored QP values, with size
-//   L <= past_window_length + recent_window_length.
+//   L <= kPastWindowLength + kRecentWindowLength.
 // - qp_window can be partioned into:
-//     qp_past = qp_window[ 0:end-recent_window_length ] and
-//     qp_recent = qp_window[ -recent_window_length:end ].
+//     qp_past = qp_window[ 0:end-kRecentWindowLength ] and
+//     qp_recent = qp_window[ -kRecentWindowLength:end ].
 // - Let dynamic_qp_threshold be a maximum QP value for which convergence
 //   is accepted.
 //
@@ -128,9 +86,9 @@ QualityConvergenceMonitor::QualityConvergenceMonitor(const Parameters& params)
 // 2. Check Previous Convergence: If x[n] is a refresh frame AND true was
 //    returned for x[n-1], return true.
 // 3. Update QP History: Append qp[n] to qp_window. If qp_window's length
-//    exceeds past_window_length + recent_window_length, remove the first
+//    exceeds kPastWindowLength + kRecentWindowLength, remove the first
 //    element.
-// 4. Check for Sufficient Data: If L <= recent_window_length, return false.
+// 4. Check for Sufficient Data: If L <= kRecentWindowLength, return false.
 // 5. Calculate Average QP: Calculate avg(qp_past) and avg(ap_recent).
 // 6. Determine Convergence: If avg(qp_past) <= dynamic_qp_threshold AND
 //    avg(qp_past) <= avg(qp_recent), return true. Otherwise, return false.
@@ -144,13 +102,13 @@ void QualityConvergenceMonitor::AddSample(int qp, bool is_refresh_frame) {
   }
 
   // 0. Check static threshold.
-  if (qp <= params_.static_qp_threshold) {
+  if (qp <= static_qp_threshold_) {
     at_target_quality_ = true;
     return;
   }
 
   // 1. Check for refresh frame and if dynamic detection is disabled.
-  if (!is_refresh_frame || !params_.dynamic_detection_enabled) {
+  if (!is_refresh_frame || !dynamic_qp_threshold_.has_value()) {
     qp_window_.clear();
     at_target_quality_ = false;
     return;
@@ -165,13 +123,12 @@ void QualityConvergenceMonitor::AddSample(int qp, bool is_refresh_frame) {
 
   // 3. Update QP history.
   qp_window_.push_back(qp);
-  if (qp_window_.size() >
-      params_.recent_window_length + params_.past_window_length) {
+  if (qp_window_.size() > kRecentWindowLength + kPastWindowLength) {
     qp_window_.pop_front();
   }
 
   // 4. Check for sufficient data.
-  if (qp_window_.size() <= params_.recent_window_length) {
+  if (qp_window_.size() <= kRecentWindowLength) {
     // No need to update state.
     RTC_CHECK(at_target_quality_ == false);
     return;
@@ -180,14 +137,14 @@ void QualityConvergenceMonitor::AddSample(int qp, bool is_refresh_frame) {
   // 5. Calculate average QP.
   float qp_past_average =
       std::accumulate(qp_window_.begin(),
-                      qp_window_.end() - params_.recent_window_length, 0.0) /
-      (qp_window_.size() - params_.recent_window_length);
+                      qp_window_.end() - kRecentWindowLength, 0.0) /
+      (qp_window_.size() - kRecentWindowLength);
   float qp_recent_average =
-      std::accumulate(qp_window_.end() - params_.recent_window_length,
-                      qp_window_.end(), 0.0) /
-      params_.recent_window_length;
+      std::accumulate(qp_window_.end() - kRecentWindowLength, qp_window_.end(),
+                      0.0) /
+      kRecentWindowLength;
   // 6. Determine convergence.
-  if (qp_past_average <= params_.dynamic_qp_threshold &&
+  if (qp_past_average <= *dynamic_qp_threshold_ &&
       qp_past_average <= qp_recent_average) {
     at_target_quality_ = true;
   }
@@ -195,16 +152,6 @@ void QualityConvergenceMonitor::AddSample(int qp, bool is_refresh_frame) {
 
 bool QualityConvergenceMonitor::AtTargetQuality() const {
   return at_target_quality_;
-}
-
-// Static
-std::unique_ptr<QualityConvergenceMonitor> QualityConvergenceMonitor::Create(
-    int static_qp_threshold,
-    VideoCodecType codec,
-    const FieldTrialsView& trials) {
-  Parameters params = GetParameters(static_qp_threshold, codec, trials);
-  return std::unique_ptr<QualityConvergenceMonitor>(
-      new QualityConvergenceMonitor(params));
 }
 
 }  // namespace webrtc

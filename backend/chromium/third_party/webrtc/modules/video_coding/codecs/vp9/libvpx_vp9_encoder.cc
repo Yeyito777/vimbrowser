@@ -29,7 +29,6 @@
 #include "api/array_view.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller_override.h"
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/transport/rtp/dependency_descriptor.h"
 #include "api/video/encoded_image.h"
@@ -63,10 +62,6 @@
 #include "modules/video_coding/utility/simulcast_rate_allocator.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/containers/flat_map.h"
-#include "rtc_base/experiments/field_trial_list.h"
-#include "rtc_base/experiments/field_trial_parser.h"
-#include "rtc_base/experiments/psnr_experiment.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "rtc_base/strings/string_builder.h"
@@ -74,11 +69,6 @@
 #include "third_party/libvpx/source/libvpx/vpx/vp8cx.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_encoder.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_image.h"
-
-#if (defined(WEBRTC_ARCH_ARM) || defined(WEBRTC_ARCH_ARM64)) && \
-    (defined(WEBRTC_ANDROID) || defined(WEBRTC_IOS))
-#define MOBILE_ARM
-#endif
 
 namespace webrtc {
 
@@ -235,16 +225,6 @@ vpx_svc_ref_frame_config_t Vp9References(
   return ref_config;
 }
 
-bool AllowDenoising() {
-#ifdef MOBILE_ARM
-  // Keep the denoiser disabled on mobile ARM devices. It increases encode time
-  // by up to 16%.
-  return false;
-#else
-  return true;
-#endif
-}
-
 }  // namespace
 
 void LibvpxVp9Encoder::EncoderOutputCodedPacketCallback(vpx_codec_cx_pkt* pkt,
@@ -274,26 +254,15 @@ LibvpxVp9Encoder::LibvpxVp9Encoder(const Environment& env,
       num_spatial_layers_(0),
       num_active_spatial_layers_(0),
       first_active_layer_(0),
-      layer_deactivation_requires_key_frame_(env.field_trials().IsEnabled(
-          "WebRTC-Vp9IssueKeyFrameOnLayerDeactivation")),
       is_svc_(false),
       inter_layer_pred_(InterLayerPredMode::kOn),
-      trusted_rate_controller_(RateControlSettings(env.field_trials())
-                                   .LibvpxVp9TrustedRateController()),
       first_frame_in_picture_(true),
       ss_info_needed_(false),
       force_all_active_layers_(false),
-      enable_svc_for_simulcast_(
-          !env.field_trials().IsDisabled("WebRTC-VP9-SvcForSimulcast")),
       is_flexible_mode_(false),
       variable_framerate_controller_(variable_framerate_screenshare::kMinFps),
-      quality_scaler_experiment_(ParseQualityScalerConfig(env.field_trials())),
-      performance_flags_(ParsePerformanceFlagsFromTrials(env.field_trials())),
       num_steady_state_frames_(0),
-      config_changed_(true),
-      encoder_info_override_(env.field_trials()),
-      psnr_experiment_(env.field_trials()),
-      psnr_frame_sampler_(psnr_experiment_.SamplingInterval()) {
+      config_changed_(true) {
   codec_ = {};
   memset(&svc_params_, 0, sizeof(vpx_svc_extra_cfg_t));
 }
@@ -341,12 +310,9 @@ bool LibvpxVp9Encoder::SetSvcRates(
       inter_layer_pred_ == InterLayerPredMode::kOnKeyPic;
   const bool lower_layers_enabled = new_layers.first < current_layers.first;
   const bool higher_layers_enabled = new_layers.second > current_layers.second;
-  const bool disabled_layers = new_layers.first > current_layers.first ||
-                               new_layers.second < current_layers.second;
 
   if (lower_layers_enabled ||
-      (higher_layers_enabled && layer_activation_requires_key_frame) ||
-      (disabled_layers && layer_deactivation_requires_key_frame_)) {
+      (higher_layers_enabled && layer_activation_requires_key_frame)) {
     force_key_frame_ = true;
   }
 
@@ -393,9 +359,9 @@ bool LibvpxVp9Encoder::SetSvcRates(
     }
   }
 
-  if (seen_active_layer && performance_flags_.use_per_layer_speed) {
+  if (seen_active_layer) {
     bool denoiser_on =
-        AllowDenoising() && codec_.VP9()->denoisingOn &&
+        codec_.VP9()->denoisingOn &&
         performance_flags_by_spatial_index_[num_active_spatial_layers_ - 1]
             .allow_denoising;
     libvpx_->codec_control(encoder_, VP9E_SET_NOISE_SENSITIVITY,
@@ -582,22 +548,20 @@ int LibvpxVp9Encoder::InitEncode(const VideoCodec* inst,
     codec_ = *inst;
   }
 
-  if (enable_svc_for_simulcast_ && codec_.numberOfSimulcastStreams > 1) {
+  if (codec_.numberOfSimulcastStreams > 1) {
     if (!SimulcastToSvcConverter::IsConfigSupported(codec_)) {
       return WEBRTC_VIDEO_CODEC_ERR_SIMULCAST_PARAMETERS_NOT_SUPPORTED;
     }
     RTC_LOG(LS_INFO) << "Rewriting simulcast config to SVC.";
-    current_bitrate_allocation_ =
-        SimulcastRateAllocator(env_, codec_)
-            .Allocate(VideoBitrateAllocationParameters(
-                codec_.startBitrate * 1000, codec_.maxFramerate));
+    current_bitrate_allocation_ = SimulcastRateAllocator(codec_).Allocate(
+        VideoBitrateAllocationParameters(codec_.startBitrate * 1000,
+                                         codec_.maxFramerate));
     simulcast_to_svc_converter_.emplace(codec_);
     codec_ = simulcast_to_svc_converter_->GetConfig();
   } else {
     current_bitrate_allocation_ =
-        SvcRateAllocator(codec_, env_.field_trials())
-            .Allocate(VideoBitrateAllocationParameters(
-                codec_.startBitrate * 1000, codec_.maxFramerate));
+        SvcRateAllocator(codec_).Allocate(VideoBitrateAllocationParameters(
+            codec_.startBitrate * 1000, codec_.maxFramerate));
     simulcast_to_svc_converter_ = std::nullopt;
   }
 
@@ -693,13 +657,9 @@ int LibvpxVp9Encoder::InitEncode(const VideoCodec* inst,
   // put some key-frames at will even in VPX_KF_DISABLED kf_mode.
   config_->kf_max_dist = codec_.VP9()->keyFrameInterval;
   config_->kf_min_dist = config_->kf_max_dist;
-  if (quality_scaler_experiment_.enabled) {
-    // In that experiment webrtc wide quality scaler is used instead of libvpx
-    // internal scaler.
-    config_->rc_resize_allowed = 0;
-  } else {
-    config_->rc_resize_allowed = codec_.VP9()->automaticResizeOn ? 1 : 0;
-  }
+  // The WebRTC wide quality scaler is used instead of the libvpx internal
+  // scaler.
+  config_->rc_resize_allowed = 0;
   // Determine number of threads based on the image size and #cores.
   config_->g_threads =
       NumberOfThreads(config_->g_w, config_->g_h, settings.number_of_cores);
@@ -767,12 +727,6 @@ int LibvpxVp9Encoder::NumberOfThreads(int width,
   } else if (width * height >= 640 * 360 && number_of_cores > 2) {
     return 2;
   } else {
-// Use 2 threads for low res on mobile ARM.
-#ifdef MOBILE_ARM
-    if (width * height >= 320 * 180 && number_of_cores > 2) {
-      return 2;
-    }
-#endif
     // 1 thread less than VGA.
     return 1;
   }
@@ -854,20 +808,18 @@ int LibvpxVp9Encoder::InitAndSetControlSettings() {
     return WEBRTC_VIDEO_CODEC_UNINITIALIZED;
   }
 
-  if (performance_flags_.use_per_layer_speed) {
-    for (int si = 0; si < num_spatial_layers_; ++si) {
-      svc_params_.speed_per_layer[si] =
-          performance_flags_by_spatial_index_[si].base_layer_speed;
-      svc_params_.loopfilter_ctrl[si] =
-          performance_flags_by_spatial_index_[si].deblock_mode;
-    }
-    bool denoiser_on =
-        AllowDenoising() && codec_.VP9()->denoisingOn &&
-        performance_flags_by_spatial_index_[num_spatial_layers_ - 1]
-            .allow_denoising;
-    libvpx_->codec_control(encoder_, VP9E_SET_NOISE_SENSITIVITY,
-                           denoiser_on ? 1 : 0);
+  for (int si = 0; si < num_spatial_layers_; ++si) {
+    svc_params_.speed_per_layer[si] =
+        performance_flags_by_spatial_index_[si].base_layer_speed;
+    svc_params_.loopfilter_ctrl[si] =
+        performance_flags_by_spatial_index_[si].deblock_mode;
   }
+  const bool denoiser_on =
+      codec_.VP9()->denoisingOn &&
+      performance_flags_by_spatial_index_[num_spatial_layers_ - 1]
+          .allow_denoising;
+  libvpx_->codec_control(encoder_, VP9E_SET_NOISE_SENSITIVITY,
+                         denoiser_on ? 1 : 0);
 
   libvpx_->codec_control(encoder_, VP8E_SET_MAX_INTRA_BITRATE_PCT,
                          rc_max_intra_target_);
@@ -880,8 +832,7 @@ int LibvpxVp9Encoder::InitAndSetControlSettings() {
   if (is_svc_) {
     libvpx_->codec_control(encoder_, VP9E_SET_SVC, 1);
     libvpx_->codec_control(encoder_, VP9E_SET_SVC_PARAMETERS, &svc_params_);
-  }
-  if (!is_svc_ || !performance_flags_.use_per_layer_speed) {
+  } else {
     libvpx_->codec_control(
         encoder_, VP8E_SET_CPUUSED,
         performance_flags_by_spatial_index_.rbegin()->base_layer_speed);
@@ -953,11 +904,6 @@ int LibvpxVp9Encoder::InitAndSetControlSettings() {
 
   // Turn on row-based multithreading.
   libvpx_->codec_control(encoder_, VP9E_SET_ROW_MT, 1);
-
-  if (AllowDenoising() && !performance_flags_.use_per_layer_speed) {
-    libvpx_->codec_control(encoder_, VP9E_SET_NOISE_SENSITIVITY,
-                           codec_.VP9()->denoisingOn ? 1 : 0);
-  }
 
   if (codec_.mode == VideoCodecMode::kScreensharing) {
     // Adjust internal parameters to screen content.
@@ -1107,7 +1053,7 @@ int LibvpxVp9Encoder::Encode(const VideoFrame& input_image,
     SetActiveSpatialLayers();
   }
 
-  if (is_svc_ && performance_flags_.use_per_layer_speed) {
+  if (is_svc_) {
     // Update speed settings that might depend on temporal index.
     bool speed_updated = false;
     for (int sl_idx = 0; sl_idx < num_spatial_layers_; ++sl_idx) {
@@ -1138,24 +1084,6 @@ int LibvpxVp9Encoder::Encode(const VideoFrame& input_image,
       return WEBRTC_VIDEO_CODEC_ERROR;
     }
 
-    if (!performance_flags_.use_per_layer_speed) {
-      // Not setting individual speeds per layer, find the highest active
-      // resolution instead and base the speed on that.
-      for (int i = num_spatial_layers_ - 1; i >= 0; --i) {
-        if (config_->ss_target_bitrate[i] > 0) {
-          int width = (scaling_factors_num_[i] * codec_.width) /
-                      scaling_factors_den_[i];
-          int height = (scaling_factors_num_[i] * codec_.height) /
-                       scaling_factors_den_[i];
-          int speed =
-              std::prev(performance_flags_.settings_by_resolution.lower_bound(
-                            width * height))
-                  ->second.base_layer_speed;
-          libvpx_->codec_control(encoder_, VP8E_SET_CPUUSED, speed);
-          break;
-        }
-      }
-    }
     config_changed_ = false;
   }
 
@@ -1245,12 +1173,6 @@ int LibvpxVp9Encoder::Encode(const VideoFrame& input_image,
   if (force_key_frame_) {
     flags = VPX_EFLAG_FORCE_KF;
   }
-#if defined(WEBRTC_ENCODER_PSNR_STATS) && defined(VPX_EFLAG_CALCULATE_PSNR)
-  if (psnr_experiment_.IsEnabled() &&
-      psnr_frame_sampler_.ShouldBeSampled(input_image)) {
-    flags |= VPX_EFLAG_CALCULATE_PSNR;
-  }
-#endif
 
   if (svc_controller_) {
     vpx_svc_ref_frame_config_t ref_config = Vp9References(layer_frames_);
@@ -1807,23 +1729,6 @@ void LibvpxVp9Encoder::GetEncodedLayerFrame(const vpx_codec_cx_pkt* pkt) {
   int qp = -1;
   libvpx_->codec_control(encoder_, VP8E_GET_LAST_QUANTIZER, &qp);
   encoded_image_.qp_ = qp;
-  // Pull PSNR which is not pushed for VP9.
-  // TODO: bugs.webrtc.org/388070060 - check SVC behavior.
-  // TODO: bugs.webrtc.org/388070060 - this is broken for simulcast which seems
-  // to be using kSVC.
-  vpx_codec_iter_t iter = nullptr;
-  const vpx_codec_cx_pkt_t* cx_data = nullptr;
-  encoded_image_.set_psnr(std::nullopt);
-  while ((cx_data = vpx_codec_get_cx_data(encoder_, &iter)) != nullptr) {
-    if (cx_data->kind == VPX_CODEC_PSNR_PKT) {
-      // PSNR index: 0: total, 1: Y, 2: U, 3: V
-      encoded_image_.set_psnr(
-          EncodedImage::Psnr({.y = cx_data->data.psnr.psnr[1],
-                              .u = cx_data->data.psnr.psnr[2],
-                              .v = cx_data->data.psnr.psnr[3]}));
-    }
-  }
-
   encoded_image_.set_end_of_temporal_unit(end_of_picture);
   DeliverBufferedFrame(end_of_picture);
 }
@@ -1886,14 +1791,13 @@ VideoEncoder::EncoderInfo LibvpxVp9Encoder::GetEncoderInfo() const {
   info.supports_native_handle = false;
   info.supports_simulcast = true;
   info.implementation_name = "libvpx";
-  if (quality_scaler_experiment_.enabled && inited_ &&
-      codec_.VP9().automaticResizeOn) {
-    info.scaling_settings = VideoEncoder::ScalingSettings(
-        quality_scaler_experiment_.low_qp, quality_scaler_experiment_.high_qp);
+  if (inited_ && codec_.VP9().automaticResizeOn) {
+    info.scaling_settings =
+        VideoEncoder::ScalingSettings(kLowVp9QpThreshold, kHighVp9QpThreshold);
   } else {
     info.scaling_settings = VideoEncoder::ScalingSettings::kOff;
   }
-  info.has_trusted_rate_controller = trusted_rate_controller_;
+  info.has_trusted_rate_controller = true;
   info.is_hardware_accelerated = false;
   if (inited_) {
     // Find the max configured fps of any active spatial layer.
@@ -1936,10 +1840,6 @@ VideoEncoder::EncoderInfo LibvpxVp9Encoder::GetEncoderInfo() const {
       info.min_qp = variable_framerate_screenshare::kMinQP;
     }
   }
-  if (!encoder_info_override_.resolution_bitrate_limits().empty()) {
-    info.resolution_bitrate_limits =
-        encoder_info_override_.resolution_bitrate_limits();
-  }
   return info;
 }
 
@@ -1956,26 +1856,8 @@ size_t LibvpxVp9Encoder::SteadyStateSize(int sid, int tid) {
       0.5);
 }
 
-// static
-LibvpxVp9Encoder::QualityScalerExperiment
-LibvpxVp9Encoder::ParseQualityScalerConfig(const FieldTrialsView& trials) {
-  FieldTrialFlag disabled = FieldTrialFlag("Disabled");
-  FieldTrialParameter<int> low_qp("low_qp", kLowVp9QpThreshold);
-  FieldTrialParameter<int> high_qp("hihg_qp", kHighVp9QpThreshold);
-  ParseFieldTrial({&disabled, &low_qp, &high_qp},
-                  trials.Lookup("WebRTC-VP9QualityScaler"));
-  QualityScalerExperiment config;
-  config.enabled = !disabled.Get();
-  RTC_LOG(LS_INFO) << "Webrtc quality scaler for vp9 is "
-                   << (config.enabled ? "enabled." : "disabled");
-  config.low_qp = low_qp.Get();
-  config.high_qp = high_qp.Get();
-
-  return config;
-}
-
 void LibvpxVp9Encoder::UpdatePerformanceFlags() {
-  flat_map<int, PerformanceFlags::ParameterSet> params_by_resolution;
+  flat_map<int, PerformanceFlags> params_by_resolution;
   if (codec_.GetVideoEncoderComplexity() ==
       VideoCodecComplexity::kComplexityLow) {
     // For low tier devices, always use speed 9. Only disable upper
@@ -1989,7 +1871,31 @@ void LibvpxVp9Encoder::UpdatePerformanceFlags() {
                                        .deblock_mode = 0,
                                        .allow_denoising = true};
   } else {
-    params_by_resolution = performance_flags_.settings_by_resolution;
+    // For smaller resolutions, use lower speed setting for the temporal base
+    // layer (get some coding gain at the cost of increased encoding
+    // complexity). Set encoder Speed 5 for TL0, encoder Speed 8 for upper
+    // temporal layers, and disable deblocking for upper-most temporal layers.
+    params_by_resolution[0] = {.base_layer_speed = 5,
+                               .high_layer_speed = 8,
+                               .deblock_mode = 1,
+                               .allow_denoising = true};
+
+    // Use speed 7 for QCIF and above.
+    // Set encoder Speed 7 for TL0, encoder Speed 8 for upper temporal layers,
+    // and enable deblocking for all temporal layers.
+    params_by_resolution[352 * 288] = {.base_layer_speed = 7,
+                                       .high_layer_speed = 8,
+                                       .deblock_mode = 0,
+                                       .allow_denoising = true};
+
+    // For very high resolution (1080p and up), turn the speed all the way up
+    // since this is very CPU intensive. Also disable denoising to save CPU, at
+    // these resolutions denoising appear less effective and hopefully you also
+    // have a less noisy video source at this point.
+    params_by_resolution[1920 * 1080] = {.base_layer_speed = 9,
+                                         .high_layer_speed = 9,
+                                         .deblock_mode = 0,
+                                         .allow_denoising = false};
   }
 
   const auto find_speed = [&](int min_pixel_count) {
@@ -2008,101 +1914,6 @@ void LibvpxVp9Encoder::UpdatePerformanceFlags() {
     performance_flags_by_spatial_index_.push_back(
         find_speed(codec_.width * codec_.height));
   }
-}
-
-// static
-LibvpxVp9Encoder::PerformanceFlags
-LibvpxVp9Encoder::ParsePerformanceFlagsFromTrials(
-    const FieldTrialsView& trials) {
-  struct Params : public PerformanceFlags::ParameterSet {
-    int min_pixel_count = 0;
-  };
-
-  FieldTrialStructList<Params> trials_list(
-      {FieldTrialStructMember("min_pixel_count",
-                              [](Params* p) { return &p->min_pixel_count; }),
-       FieldTrialStructMember("high_layer_speed",
-                              [](Params* p) { return &p->high_layer_speed; }),
-       FieldTrialStructMember("base_layer_speed",
-                              [](Params* p) { return &p->base_layer_speed; }),
-       FieldTrialStructMember("deblock_mode",
-                              [](Params* p) { return &p->deblock_mode; }),
-       FieldTrialStructMember("denoiser",
-                              [](Params* p) { return &p->allow_denoising; })},
-      {});
-
-  FieldTrialFlag per_layer_speed("use_per_layer_speed");
-
-  ParseFieldTrial({&trials_list, &per_layer_speed},
-                  trials.Lookup("WebRTC-VP9-PerformanceFlags"));
-
-  PerformanceFlags flags;
-  flags.use_per_layer_speed = per_layer_speed.Get();
-
-  constexpr int kMinSpeed = 1;
-  constexpr int kMaxSpeed = 9;
-  for (auto& f : trials_list.Get()) {
-    if (f.base_layer_speed < kMinSpeed || f.base_layer_speed > kMaxSpeed ||
-        f.high_layer_speed < kMinSpeed || f.high_layer_speed > kMaxSpeed ||
-        f.deblock_mode < 0 || f.deblock_mode > 2) {
-      RTC_LOG(LS_WARNING) << "Ignoring invalid performance flags: "
-                          << "min_pixel_count = " << f.min_pixel_count
-                          << ", high_layer_speed = " << f.high_layer_speed
-                          << ", base_layer_speed = " << f.base_layer_speed
-                          << ", deblock_mode = " << f.deblock_mode;
-      continue;
-    }
-    flags.settings_by_resolution[f.min_pixel_count] = f;
-  }
-
-  if (flags.settings_by_resolution.empty()) {
-    return GetDefaultPerformanceFlags();
-  }
-
-  return flags;
-}
-
-// static
-LibvpxVp9Encoder::PerformanceFlags
-LibvpxVp9Encoder::GetDefaultPerformanceFlags() {
-  PerformanceFlags flags;
-  flags.use_per_layer_speed = true;
-#ifdef MOBILE_ARM
-  // Speed 8 on all layers for all resolutions.
-  flags.settings_by_resolution[0] = {.base_layer_speed = 8,
-                                     .high_layer_speed = 8,
-                                     .deblock_mode = 0,
-                                     .allow_denoising = true};
-#else
-
-  // For smaller resolutions, use lower speed setting for the temporal base
-  // layer (get some coding gain at the cost of increased encoding complexity).
-  // Set encoder Speed 5 for TL0, encoder Speed 8 for upper temporal layers, and
-  // disable deblocking for upper-most temporal layers.
-  flags.settings_by_resolution[0] = {.base_layer_speed = 5,
-                                     .high_layer_speed = 8,
-                                     .deblock_mode = 1,
-                                     .allow_denoising = true};
-
-  // Use speed 7 for QCIF and above.
-  // Set encoder Speed 7 for TL0, encoder Speed 8 for upper temporal layers, and
-  // enable deblocking for all temporal layers.
-  flags.settings_by_resolution[352 * 288] = {.base_layer_speed = 7,
-                                             .high_layer_speed = 8,
-                                             .deblock_mode = 0,
-                                             .allow_denoising = true};
-
-  // For very high resolution (1080p and up), turn the speed all the way up
-  // since this is very CPU intensive. Also disable denoising to save CPU, at
-  // these resolutions denoising appear less effective and hopefully you also
-  // have a less noisy video source at this point.
-  flags.settings_by_resolution[1920 * 1080] = {.base_layer_speed = 9,
-                                               .high_layer_speed = 9,
-                                               .deblock_mode = 0,
-                                               .allow_denoising = false};
-
-#endif
-  return flags;
 }
 
 void LibvpxVp9Encoder::MaybeRewrapRawWithFormat(const vpx_img_fmt fmt,

@@ -393,7 +393,7 @@ class RTC_EXPORT Network {
   // Twice per Network in BasicPortAllocator if
   // PORTALLOCATOR_DISABLE_COSTLY_NETWORKS. Once in Port::Construct() (and when
   // Port::OnNetworkTypeChanged is called).
-  uint16_t GetCost(const FieldTrialsView& field_trials) const;
+  uint16_t GetCost() const;
 
   // A unique id assigned by the network manager, which may be signaled
   // to the remote side in the candidate.
@@ -617,8 +617,6 @@ class RTC_EXPORT BasicNetworkManager : public NetworkManagerBase,
   SocketFactory* absl_nonnull const socket_factory_;
   std::unique_ptr<NetworkMonitorInterface> network_monitor_
       RTC_GUARDED_BY(thread_);
-  bool allow_mac_based_ipv6_ RTC_GUARDED_BY(thread_) = false;
-  bool bind_using_ifname_ RTC_GUARDED_BY(thread_) = false;
 
   std::vector<NetworkMask> vpn_;
   scoped_refptr<PendingTaskSafetyFlag> task_safety_flag_;

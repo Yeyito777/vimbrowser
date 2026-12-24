@@ -95,10 +95,7 @@ RtpTransportControllerSend::RtpTransportControllerSend(
       task_queue_(TaskQueueBase::Current()),
       bitrate_configurator_(config.bitrate_config),
       pacer_started_(false),
-      pacer_(&env_.clock(),
-             &packet_router_,
-             TimeDelta::Millis(5),
-             3),
+      pacer_(&env_.clock(), &packet_router_, TimeDelta::Millis(5), 3),
       observer_(nullptr),
       last_report_block_time_(env_.clock().CurrentTime()),
       initial_config_(env_),
@@ -145,8 +142,7 @@ RtpVideoSenderInterface* RtpTransportControllerSend::CreateRtpVideoSender(
       rtcp_report_interval_ms, send_transport, observers,
       // TODO(holmer): Remove this circular dependency by injecting
       // the parts of RtpTransportControllerSendInterface that are really used.
-      this, std::move(fec_controller),
-      frame_encryption_config.frame_encryptor,
+      this, std::move(fec_controller), frame_encryption_config.frame_encryptor,
       frame_encryption_config.crypto_options, std::move(frame_transformer)));
   return video_rtp_senders_.back().get();
 }

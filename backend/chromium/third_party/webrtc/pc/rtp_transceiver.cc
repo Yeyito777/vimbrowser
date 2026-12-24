@@ -1157,14 +1157,6 @@ RtpTransceiver::GetNegotiatedHeaderExtensions() const {
                                               negotiated_header_extensions_);
 }
 
-std::vector<RtpHeaderExtensionCapability>
-RtpTransceiver::GetOfferedAndImplementedHeaderExtensions(
-    const MediaContentDescription* content) const {
-  RTC_DCHECK_RUN_ON(thread_);
-  return ModifyCapabilitiesAccordingToHeaders(header_extensions_to_negotiate_,
-                                              content->rtp_header_extensions());
-}
-
 // Helper function to determine mandatory-to-negotiate extensions.
 // See https://www.rfc-editor.org/rfc/rfc8834#name-header-extensions
 // and https://w3c.github.io/webrtc-extensions/#rtcrtptransceiver-interface
@@ -1217,23 +1209,6 @@ void RtpTransceiver::OnNegotiationUpdate(
   RTC_DCHECK(content);
   if (sdp_type == SdpType::kAnswer || sdp_type == SdpType::kPrAnswer) {
     negotiated_header_extensions_ = content->rtp_header_extensions();
-    if (env_.field_trials().IsEnabled(
-            "WebRTC-HeaderExtensionNegotiateMemory")) {
-      header_extensions_to_negotiate_ = GetNegotiatedHeaderExtensions();
-    }
-  } else if (sdp_type == SdpType::kOffer) {
-    if (env_.field_trials().IsEnabled(
-            "WebRTC-HeaderExtensionNegotiateMemory")) {
-      header_extensions_for_rollback_ = header_extensions_to_negotiate_;
-      header_extensions_to_negotiate_ =
-          GetOfferedAndImplementedHeaderExtensions(content);
-    }
-  } else if (sdp_type == SdpType::kRollback) {
-    if (env_.field_trials().IsEnabled(
-            "WebRTC-HeaderExtensionNegotiateMemory")) {
-      RTC_CHECK(!header_extensions_for_rollback_.empty());
-      header_extensions_to_negotiate_ = header_extensions_for_rollback_;
-    }
   }
 }
 

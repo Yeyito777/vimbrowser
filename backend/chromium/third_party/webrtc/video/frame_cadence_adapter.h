@@ -16,7 +16,6 @@
 #include <memory>
 #include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/metronome/metronome.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/units/time_delta.h"
@@ -83,8 +82,7 @@ class FrameCadenceAdapterInterface : public VideoSinkInterface<VideoFrame> {
       Clock* clock,
       TaskQueueBase* queue,
       Metronome* metronome,
-      TaskQueueBase* worker_queue,
-      const FieldTrialsView& field_trials);
+      TaskQueueBase* worker_queue);
 
   // Call before using the rest of the API.
   virtual void Initialize(Callback* callback) = 0;

@@ -10,36 +10,24 @@
 
 #include "video/adaptation/overuse_frame_detector.h"
 
-#include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
-#include <list>
 #include <map>
 #include <memory>
 #include <optional>
-#include <string>
 #include <tuple>
-#include <utility>
 
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/units/time_delta.h"
 #include "api/video/video_frame.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
-#include "rtc_base/numerics/exp_filter.h"
 #include "rtc_base/task_utils/repeating_task.h"
 #include "rtc_base/time_utils.h"
 #include "rtc_base/trace_event.h"
 #include "video/video_stream_encoder_observer.h"
-
-#if defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
-#include <mach/mach.h>
-#endif  // defined(WEBRTC_MAC) && !defined(WEBRTC_IOS)
 
 namespace webrtc {
 
@@ -58,185 +46,17 @@ const double kRampUpBackoffFactor = 2.0;
 // Max number of overuses detected before always applying the rampup delay.
 const int kMaxOverusesBeforeApplyRampupDelay = 4;
 
-// The maximum exponent to use in VCMExpFilter.
-const float kMaxExp = 7.0f;
-// Default value used before first reconfiguration.
-const int kDefaultFrameRate = 30;
-// Default sample diff, default frame rate.
-const float kDefaultSampleDiffMs = 1000.0f / kDefaultFrameRate;
-// A factor applied to the sample diff on OnTargetFramerateUpdated to determine
-// a max limit for the sample diff. For instance, with a framerate of 30fps,
-// the sample diff is capped to (1000 / 30) * 1.35 = 45ms. This prevents
-// triggering too soon if there are individual very large outliers.
-const float kMaxSampleDiffMarginFactor = 1.35f;
-// Minimum framerate allowed for usage calculation. This prevents crazy long
-// encode times from being accepted if the frame rate happens to be low.
-const int kMinFramerate = 7;
-const int kMaxFramerate = 30;
+}  // namespace
 
-// Class for calculating the processing usage on the send-side (the average
-// processing time of a frame divided by the average time difference between
-// captured frames).
-class SendProcessingUsage1 : public OveruseFrameDetector::ProcessingUsage {
+// Estimates the load as the share of time spent encoding.
+class OveruseFrameDetector::ProcessingUsage {
  public:
-  explicit SendProcessingUsage1(const CpuOveruseOptions& options)
-      : kWeightFactorFrameDiff(0.998f),
-        kWeightFactorProcessing(0.995f),
-        kInitialSampleDiffMs(40.0f),
-        options_(options),
-        count_(0),
-        last_processed_capture_time_us_(-1),
-        max_sample_diff_ms_(kDefaultSampleDiffMs * kMaxSampleDiffMarginFactor),
-        filtered_processing_ms_(new ExpFilter(kWeightFactorProcessing)),
-        filtered_frame_diff_ms_(new ExpFilter(kWeightFactorFrameDiff)) {
-    Reset();
-  }
-  ~SendProcessingUsage1() override {}
-
-  void Reset() override {
-    frame_timing_.clear();
-    count_ = 0;
-    last_processed_capture_time_us_ = -1;
-    max_sample_diff_ms_ = kDefaultSampleDiffMs * kMaxSampleDiffMarginFactor;
-    filtered_frame_diff_ms_->Reset(kWeightFactorFrameDiff);
-    filtered_frame_diff_ms_->Apply(1.0f, kInitialSampleDiffMs);
-    filtered_processing_ms_->Reset(kWeightFactorProcessing);
-    filtered_processing_ms_->Apply(1.0f, InitialProcessingMs());
-  }
-
-  void SetMaxSampleDiffMs(float diff_ms) override {
-    max_sample_diff_ms_ = diff_ms;
-  }
-
-  void FrameCaptured(const VideoFrame& frame,
-                     int64_t time_when_first_seen_us,
-                     int64_t last_capture_time_us) override {
-    if (last_capture_time_us != -1)
-      AddCaptureSample(1e-3 * (time_when_first_seen_us - last_capture_time_us));
-
-    frame_timing_.push_back(FrameTiming(
-        frame.timestamp_us(), frame.rtp_timestamp(), time_when_first_seen_us));
-  }
-
-  std::optional<int> FrameSent(
-      uint32_t timestamp,
-      int64_t time_sent_in_us,
-      int64_t /* capture_time_us */,
-      std::optional<int> /* encode_duration_us */) override {
-    std::optional<int> encode_duration_us;
-    // Delay before reporting actual encoding time, used to have the ability to
-    // detect total encoding time when encoding more than one layer. Encoding is
-    // here assumed to finish within a second (or that we get enough long-time
-    // samples before one second to trigger an overuse even when this is not the
-    // case).
-    static const int64_t kEncodingTimeMeasureWindowMs = 1000;
-    for (auto& it : frame_timing_) {
-      if (it.timestamp == timestamp) {
-        it.last_send_us = time_sent_in_us;
-        break;
-      }
-    }
-    // TODO(pbos): Handle the case/log errors when not finding the corresponding
-    // frame (either very slow encoding or incorrect wrong timestamps returned
-    // from the encoder).
-    // This is currently the case for all frames on ChromeOS, so logging them
-    // would be spammy, and triggering overuse would be wrong.
-    // https://crbug.com/350106
-    while (!frame_timing_.empty()) {
-      FrameTiming timing = frame_timing_.front();
-      if (time_sent_in_us - timing.capture_us <
-          kEncodingTimeMeasureWindowMs * kNumMicrosecsPerMillisec) {
-        break;
-      }
-      if (timing.last_send_us != -1) {
-        encode_duration_us.emplace(
-            static_cast<int>(timing.last_send_us - timing.capture_us));
-
-        if (last_processed_capture_time_us_ != -1) {
-          int64_t diff_us = timing.capture_us - last_processed_capture_time_us_;
-          AddSample(1e-3 * (*encode_duration_us), 1e-3 * diff_us);
-        }
-        last_processed_capture_time_us_ = timing.capture_us;
-      }
-      frame_timing_.pop_front();
-    }
-    return encode_duration_us;
-  }
-
-  int Value() override {
-    if (count_ < static_cast<uint32_t>(options_.min_frame_samples)) {
-      return static_cast<int>(InitialUsageInPercent() + 0.5f);
-    }
-    float frame_diff_ms = std::max(filtered_frame_diff_ms_->filtered(), 1.0f);
-    frame_diff_ms = std::min(frame_diff_ms, max_sample_diff_ms_);
-    float encode_usage_percent =
-        100.0f * filtered_processing_ms_->filtered() / frame_diff_ms;
-    return static_cast<int>(encode_usage_percent + 0.5);
-  }
-
- private:
-  struct FrameTiming {
-    FrameTiming(int64_t capture_time_us, uint32_t timestamp, int64_t now)
-        : capture_time_us(capture_time_us),
-          timestamp(timestamp),
-          capture_us(now),
-          last_send_us(-1) {}
-    int64_t capture_time_us;
-    uint32_t timestamp;
-    int64_t capture_us;
-    int64_t last_send_us;
-  };
-
-  void AddCaptureSample(float sample_ms) {
-    float exp = sample_ms / kDefaultSampleDiffMs;
-    exp = std::min(exp, kMaxExp);
-    filtered_frame_diff_ms_->Apply(exp, sample_ms);
-  }
-
-  void AddSample(float processing_ms, int64_t diff_last_sample_ms) {
-    ++count_;
-    float exp = diff_last_sample_ms / kDefaultSampleDiffMs;
-    exp = std::min(exp, kMaxExp);
-    filtered_processing_ms_->Apply(exp, processing_ms);
-  }
-
-  float InitialUsageInPercent() const {
-    // Start in between the underuse and overuse threshold.
-    return (options_.low_encode_usage_threshold_percent +
-            options_.high_encode_usage_threshold_percent) /
-           2.0f;
-  }
-
-  float InitialProcessingMs() const {
-    return InitialUsageInPercent() * kInitialSampleDiffMs / 100;
-  }
-
-  const float kWeightFactorFrameDiff;
-  const float kWeightFactorProcessing;
-  const float kInitialSampleDiffMs;
-
-  const CpuOveruseOptions options_;
-  std::list<FrameTiming> frame_timing_;
-  uint64_t count_;
-  int64_t last_processed_capture_time_us_;
-  float max_sample_diff_ms_;
-  std::unique_ptr<ExpFilter> filtered_processing_ms_;
-  std::unique_ptr<ExpFilter> filtered_frame_diff_ms_;
-};
-
-// New cpu load estimator.
-// TODO(bugs.webrtc.org/8504): For some period of time, we need to
-// switch between the two versions of the estimator for experiments.
-// When problems are sorted out, the old estimator should be deleted.
-class SendProcessingUsage2 : public OveruseFrameDetector::ProcessingUsage {
- public:
-  explicit SendProcessingUsage2(const CpuOveruseOptions& options)
+  explicit ProcessingUsage(const CpuOveruseOptions& options)
       : options_(options) {
     Reset();
   }
-  ~SendProcessingUsage2() override = default;
 
-  void Reset() override {
+  void Reset() {
     prev_time_us_ = -1;
     // Start in between the underuse and overuse threshold.
     load_estimate_ = (options_.low_encode_usage_threshold_percent +
@@ -244,16 +64,8 @@ class SendProcessingUsage2 : public OveruseFrameDetector::ProcessingUsage {
                      200.0;
   }
 
-  void SetMaxSampleDiffMs(float /* diff_ms */) override {}
-
-  void FrameCaptured(const VideoFrame& frame,
-                     int64_t time_when_first_seen_us,
-                     int64_t last_capture_time_us) override {}
-
-  std::optional<int> FrameSent(uint32_t /* timestamp */,
-                               int64_t /* time_sent_in_us */,
-                               int64_t capture_time_us,
-                               std::optional<int> encode_duration_us) override {
+  void FrameSent(int64_t capture_time_us,
+                 std::optional<int> encode_duration_us) {
     if (encode_duration_us) {
       int duration_per_frame_us =
           DurationPerInputFrame(capture_time_us, *encode_duration_us);
@@ -271,9 +83,9 @@ class SendProcessingUsage2 : public OveruseFrameDetector::ProcessingUsage {
       }
     }
     prev_time_us_ = capture_time_us;
-
-    return encode_duration_us;
   }
+
+  int Value() { return static_cast<int>(100.0 * load_estimate_ + 0.5); }
 
  private:
   void AddSample(double encode_time, double diff_time) {
@@ -285,7 +97,7 @@ class SendProcessingUsage2 : public OveruseFrameDetector::ProcessingUsage {
     //
     // where we must take care for small d, using the proper limit
     // (1 - exp(-d/tau)) / d = 1/tau - d/2tau^2 + O(d^2)
-    double tau = (1e-3 * options_.filter_time_ms);
+    constexpr double tau = 5.0;
     double e = diff_time / tau;
     double c;
     if (e < 0.0001) {
@@ -325,10 +137,6 @@ class SendProcessingUsage2 : public OveruseFrameDetector::ProcessingUsage {
     return increase;
   }
 
-  int Value() override {
-    return static_cast<int>(100.0 * load_estimate_ + 0.5);
-  }
-
   const CpuOveruseOptions options_;
   // Indexed by the capture timestamp, used as frame id.
   std::map<int64_t, int> max_encode_time_per_input_frame_;
@@ -336,146 +144,6 @@ class SendProcessingUsage2 : public OveruseFrameDetector::ProcessingUsage {
   int64_t prev_time_us_ = -1;
   double load_estimate_;
 };
-
-// Class used for manual testing of overuse, enabled via field trial flag.
-class OverdoseInjector : public OveruseFrameDetector::ProcessingUsage {
- public:
-  OverdoseInjector(const Environment& env,
-                   std::unique_ptr<OveruseFrameDetector::ProcessingUsage> usage,
-                   int64_t normal_period_ms,
-                   int64_t overuse_period_ms,
-                   int64_t underuse_period_ms)
-      : env_(env),
-        usage_(std::move(usage)),
-        normal_period_ms_(normal_period_ms),
-        overuse_period_ms_(overuse_period_ms),
-        underuse_period_ms_(underuse_period_ms),
-        state_(State::kNormal),
-        last_toggling_ms_(-1) {
-    RTC_DCHECK_GT(overuse_period_ms, 0);
-    RTC_DCHECK_GT(normal_period_ms, 0);
-    RTC_LOG(LS_INFO) << "Simulating overuse with intervals " << normal_period_ms
-                     << "ms normal mode, " << overuse_period_ms
-                     << "ms overuse mode.";
-  }
-
-  ~OverdoseInjector() override {}
-
-  void Reset() override { usage_->Reset(); }
-
-  void SetMaxSampleDiffMs(float diff_ms) override {
-    usage_->SetMaxSampleDiffMs(diff_ms);
-  }
-
-  void FrameCaptured(const VideoFrame& frame,
-                     int64_t time_when_first_seen_us,
-                     int64_t last_capture_time_us) override {
-    usage_->FrameCaptured(frame, time_when_first_seen_us, last_capture_time_us);
-  }
-
-  std::optional<int> FrameSent(
-      // These two argument used by old estimator.
-      uint32_t timestamp,
-      int64_t time_sent_in_us,
-      // And these two by the new estimator.
-      int64_t capture_time_us,
-      std::optional<int> encode_duration_us) override {
-    return usage_->FrameSent(timestamp, time_sent_in_us, capture_time_us,
-                             encode_duration_us);
-  }
-
-  int Value() override {
-    int64_t now_ms = env_.clock().TimeInMilliseconds();
-    if (last_toggling_ms_ == -1) {
-      last_toggling_ms_ = now_ms;
-    } else {
-      switch (state_) {
-        case State::kNormal:
-          if (now_ms > last_toggling_ms_ + normal_period_ms_) {
-            state_ = State::kOveruse;
-            last_toggling_ms_ = now_ms;
-            RTC_LOG(LS_INFO) << "Simulating CPU overuse.";
-          }
-          break;
-        case State::kOveruse:
-          if (now_ms > last_toggling_ms_ + overuse_period_ms_) {
-            state_ = State::kUnderuse;
-            last_toggling_ms_ = now_ms;
-            RTC_LOG(LS_INFO) << "Simulating CPU underuse.";
-          }
-          break;
-        case State::kUnderuse:
-          if (now_ms > last_toggling_ms_ + underuse_period_ms_) {
-            state_ = State::kNormal;
-            last_toggling_ms_ = now_ms;
-            RTC_LOG(LS_INFO) << "Actual CPU overuse measurements in effect.";
-          }
-          break;
-      }
-    }
-
-    std::optional<int> overried_usage_value;
-    switch (state_) {
-      case State::kNormal:
-        break;
-      case State::kOveruse:
-        overried_usage_value.emplace(250);
-        break;
-      case State::kUnderuse:
-        overried_usage_value.emplace(5);
-        break;
-    }
-
-    return overried_usage_value.value_or(usage_->Value());
-  }
-
- private:
-  const Environment env_;
-  const std::unique_ptr<OveruseFrameDetector::ProcessingUsage> usage_;
-  const int64_t normal_period_ms_;
-  const int64_t overuse_period_ms_;
-  const int64_t underuse_period_ms_;
-  enum class State { kNormal, kOveruse, kUnderuse } state_;
-  int64_t last_toggling_ms_;
-};
-
-std::unique_ptr<OveruseFrameDetector::ProcessingUsage> CreateProcessingUsage(
-    const Environment& env,
-    const CpuOveruseOptions& options) {
-  std::unique_ptr<OveruseFrameDetector::ProcessingUsage> instance;
-  if (options.filter_time_ms > 0) {
-    instance = std::make_unique<SendProcessingUsage2>(options);
-  } else {
-    instance = std::make_unique<SendProcessingUsage1>(options);
-  }
-  std::string toggling_interval =
-      env.field_trials().Lookup("WebRTC-ForceSimulatedOveruseIntervalMs");
-  if (!toggling_interval.empty()) {
-    int normal_period_ms = 0;
-    int overuse_period_ms = 0;
-    int underuse_period_ms = 0;
-    if (sscanf(toggling_interval.c_str(), "%d-%d-%d", &normal_period_ms,
-               &overuse_period_ms, &underuse_period_ms) == 3) {
-      if (normal_period_ms > 0 && overuse_period_ms > 0 &&
-          underuse_period_ms > 0) {
-        instance = std::make_unique<OverdoseInjector>(
-            env, std::move(instance), normal_period_ms, overuse_period_ms,
-            underuse_period_ms);
-      } else {
-        RTC_LOG(LS_WARNING)
-            << "Invalid (non-positive) normal/overuse/underuse periods: "
-            << normal_period_ms << " / " << overuse_period_ms << " / "
-            << underuse_period_ms;
-      }
-    } else {
-      RTC_LOG(LS_WARNING) << "Malformed toggling interval: "
-                          << toggling_interval;
-    }
-  }
-  return instance;
-}
-
-}  // namespace
 
 OveruseFrameDetector::OveruseFrameDetector(
     const Environment& env,
@@ -486,7 +154,6 @@ OveruseFrameDetector::OveruseFrameDetector(
       // TODO(bugs.webrtc.org/9078): Use std::optional
       last_capture_time_us_(-1),
       num_pixels_(0),
-      max_framerate_(kDefaultFrameRate),
       last_overuse_time_ms_(-1),
       checks_above_threshold_(0),
       num_overuse_detections_(0),
@@ -494,8 +161,6 @@ OveruseFrameDetector::OveruseFrameDetector(
       in_quick_rampup_(false),
       current_rampup_delay_ms_(kStandardRampUpDelayMs) {
   task_checker_.Detach();
-  ParseFieldTrial({&filter_time_constant_},
-                  env_.field_trials().Lookup("WebRTC-CpuLoadEstimator"));
 }
 
 OveruseFrameDetector::~OveruseFrameDetector() {}
@@ -546,23 +211,13 @@ bool OveruseFrameDetector::FrameTimeoutDetected(int64_t now_us) const {
 }
 
 void OveruseFrameDetector::ResetAll(int num_pixels) {
-  // Reset state, as a result resolution being changed. Do not however change
-  // the current frame rate back to the default.
+  // Reset state, as a result resolution being changed.
   RTC_DCHECK_RUN_ON(&task_checker_);
   num_pixels_ = num_pixels;
   usage_->Reset();
   last_capture_time_us_ = -1;
   num_process_times_ = 0;
   encode_usage_percent_ = std::nullopt;
-  OnTargetFramerateUpdated(max_framerate_);
-}
-
-void OveruseFrameDetector::OnTargetFramerateUpdated(int framerate_fps) {
-  RTC_DCHECK_RUN_ON(&task_checker_);
-  RTC_DCHECK_GE(framerate_fps, 0);
-  max_framerate_ = std::min(kMaxFramerate, framerate_fps);
-  usage_->SetMaxSampleDiffMs((1000 / std::max(kMinFramerate, max_framerate_)) *
-                             kMaxSampleDiffMarginFactor);
 }
 
 void OveruseFrameDetector::FrameCaptured(const VideoFrame& frame,
@@ -574,17 +229,13 @@ void OveruseFrameDetector::FrameCaptured(const VideoFrame& frame,
     ResetAll(frame.width() * frame.height());
   }
 
-  usage_->FrameCaptured(frame, time_when_first_seen_us, last_capture_time_us_);
   last_capture_time_us_ = time_when_first_seen_us;
 }
 
-void OveruseFrameDetector::FrameSent(uint32_t timestamp,
-                                     int64_t time_sent_in_us,
-                                     int64_t capture_time_us,
+void OveruseFrameDetector::FrameSent(int64_t capture_time_us,
                                      std::optional<int> encode_duration_us) {
   RTC_DCHECK_RUN_ON(&task_checker_);
-  encode_duration_us = usage_->FrameSent(timestamp, time_sent_in_us,
-                                         capture_time_us, encode_duration_us);
+  usage_->FrameSent(capture_time_us, encode_duration_us);
 
   if (encode_duration_us) {
     EncodedFrameTimeMeasured(*encode_duration_us / kNumMicrosecsPerMillisec);
@@ -650,14 +301,9 @@ void OveruseFrameDetector::CheckForOveruse(
 void OveruseFrameDetector::SetOptions(const CpuOveruseOptions& options) {
   RTC_DCHECK_RUN_ON(&task_checker_);
   options_ = options;
-
-  // Time constant config overridable by field trial.
-  if (filter_time_constant_) {
-    options_.filter_time_ms = filter_time_constant_->ms();
-  }
   // Force reset with next frame.
   num_pixels_ = 0;
-  usage_ = CreateProcessingUsage(env_, options);
+  usage_ = std::make_unique<ProcessingUsage>(options);
 }
 
 bool OveruseFrameDetector::IsOverusing(int usage_percent) {

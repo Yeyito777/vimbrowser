@@ -115,7 +115,6 @@ struct MediaSessionOptions {
   // Default is true for backwards compatibility with clients that use
   // this internal interface.
   bool use_obsolete_sctp_sdp = true;
-
 };
 
 }  //  namespace webrtc

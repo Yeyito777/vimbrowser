@@ -269,9 +269,8 @@ void LossBasedBweV2::UpdateBandwidthEstimate(
     current_best_estimate_.inherent_loss = 0;
   } else {
     current_best_estimate_ = best_candidate;
-    current_best_estimate_.loss_limited_bandwidth =
-        std::max(current_best_estimate_.loss_limited_bandwidth,
-                 GetInstantLowerBound());
+    current_best_estimate_.loss_limited_bandwidth = std::max(
+        current_best_estimate_.loss_limited_bandwidth, GetInstantLowerBound());
   }
 
   if (loss_based_result_.state == LossBasedState::kDecreasing &&
@@ -310,9 +309,8 @@ void LossBasedBweV2::UpdateBandwidthEstimate(
       last_hold_info_ = {
           .timestamp = last_send_time_most_recent_observation_ +
                        last_hold_info_.duration,
-          .duration =
-              std::min(kMaxHoldDuration, last_hold_info_.duration *
-                                             kHoldDurationFactor),
+          .duration = std::min(kMaxHoldDuration,
+                               last_hold_info_.duration * kHoldDurationFactor),
           .rate = bounded_bandwidth_estimate};
     }
     last_padding_info_ = PaddingInfo();
@@ -332,10 +330,9 @@ void LossBasedBweV2::UpdateBandwidthEstimate(
       (recovering_after_loss_timestamp_.IsInfinite() ||
        recovering_after_loss_timestamp_ + kDelayedIncreaseWindow <
            last_send_time_most_recent_observation_)) {
-    bandwidth_limit_in_current_window_ =
-        std::max(kCongestionControllerMinBitrate,
-                 current_best_estimate_.loss_limited_bandwidth *
-                     kMaxIncreaseFactor);
+    bandwidth_limit_in_current_window_ = std::max(
+        kCongestionControllerMinBitrate,
+        current_best_estimate_.loss_limited_bandwidth * kMaxIncreaseFactor);
     recovering_after_loss_timestamp_ = last_send_time_most_recent_observation_;
   }
 }
@@ -478,8 +475,7 @@ LossBasedBweV2::Derivatives LossBasedBweV2::GetDerivatives(
           (1.0 - loss_probability)));
     derivatives.second -=
         temporal_weight *
-        ((ToKiloBytes(observation.lost_size) /
-          std::pow(loss_probability, 2)) +
+        ((ToKiloBytes(observation.lost_size) / std::pow(loss_probability, 2)) +
          (ToKiloBytes(observation.size - observation.lost_size) /
           std::pow(1.0 - loss_probability, 2)));
   }
@@ -497,8 +493,7 @@ LossBasedBweV2::Derivatives LossBasedBweV2::GetDerivatives(
 double LossBasedBweV2::GetFeasibleInherentLoss(
     const ChannelParameters& channel_parameters) const {
   return std::min(
-      std::max(channel_parameters.inherent_loss,
-               kInherentLossLowerBound),
+      std::max(channel_parameters.inherent_loss, kInherentLossLowerBound),
       GetInherentLossUpperBound(channel_parameters.loss_limited_bandwidth));
 }
 
@@ -515,11 +510,9 @@ double LossBasedBweV2::GetInherentLossUpperBound(DataRate bandwidth) const {
 
 double LossBasedBweV2::AdjustBiasFactor(double loss_rate,
                                         double bias_factor) const {
-  return bias_factor *
-         (kLossThresholdOfHighBandwidthPreference - loss_rate) /
+  return bias_factor * (kLossThresholdOfHighBandwidthPreference - loss_rate) /
          (kBandwidthPreferenceSmoothingFactor +
-          std::abs(kLossThresholdOfHighBandwidthPreference -
-                   loss_rate));
+          std::abs(kLossThresholdOfHighBandwidthPreference - loss_rate));
 }
 
 double LossBasedBweV2::GetHighBandwidthBias(DataRate bandwidth) const {
@@ -571,9 +564,9 @@ DataRate LossBasedBweV2::GetInstantUpperBound() const {
 void LossBasedBweV2::CalculateInstantUpperBound() {
   DataRate instant_limit = max_bitrate_;
   if (average_reported_loss_ratio_ > kInstantUpperBoundLossOffset) {
-    instant_limit = kInstantUpperBoundBandwidthBalance /
-                    (average_reported_loss_ratio_ -
-                     kInstantUpperBoundLossOffset);
+    instant_limit =
+        kInstantUpperBoundBandwidthBalance /
+        (average_reported_loss_ratio_ - kInstantUpperBoundLossOffset);
   }
 
   cached_instant_upper_bound_ = instant_limit;
@@ -661,8 +654,7 @@ bool LossBasedBweV2::PushBackObservation(
   }
   observation.size = partial_observation_.size;
   observation.id = num_observations_++;
-  observations_[observation.id % kObservationWindowSize] =
-      observation;
+  observations_[observation.id % kObservationWindowSize] = observation;
 
   partial_observation_ = PartialObservation();
   UpdateAverageReportedLossRatio();

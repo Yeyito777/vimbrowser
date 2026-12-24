@@ -16,13 +16,14 @@
 #include <span>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/units/data_rate.h"
 #include "api/video/resolution.h"
 #include "api/video/video_codec_type.h"
 #include "video/config/video_encoder_config.h"
 
 namespace webrtc {
+
+inline constexpr int kDefaultMinVideoBitrateBps = 30000;
 
 // Gets the total maximum bitrate for the `streams`.
 DataRate GetTotalMaxBitrate(const std::vector<VideoStream>& streams);
@@ -39,7 +40,6 @@ size_t LimitSimulcastLayerCount(size_t min_num_layers,
                                 size_t max_num_layers,
                                 int width,
                                 int height,
-                                const FieldTrialsView& trials,
                                 VideoCodecType codec);
 
 // Gets simulcast settings.
@@ -47,10 +47,8 @@ std::vector<VideoStream> GetSimulcastConfig(
     std::span<const Resolution> resolutions,
     bool is_screenshare_with_conference_mode,
     bool temporal_layers_supported,
-    const FieldTrialsView& trials,
     VideoCodecType codec);
 
 }  //  namespace webrtc
-
 
 #endif  // VIDEO_CONFIG_SIMULCAST_H_

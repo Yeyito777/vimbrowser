@@ -41,7 +41,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   static std::optional<int> GetNewComplexity(
       const AudioEncoderOpusConfig& config);
 
-
   AudioEncoderOpusImpl(const Environment& env,
                        AudioEncoderOpusConfig config,
                        int payload_type);

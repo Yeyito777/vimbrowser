@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-
 namespace webrtc {
 
 RtcEventProbeClusterCreated::RtcEventProbeClusterCreated(int32_t id,

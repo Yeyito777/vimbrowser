@@ -17,7 +17,6 @@
 #include <vector>
 
 #include "api/adaptation/resource.h"
-#include "api/field_trials_view.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -27,10 +26,8 @@
 #include "call/adaptation/video_source_restrictions.h"
 #include "call/adaptation/video_stream_input_state.h"
 #include "call/adaptation/video_stream_input_state_provider.h"
-#include "rtc_base/experiments/balanced_degradation_settings.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/thread_annotations.h"
-#include "video/video_stream_encoder_observer.h"
 
 namespace webrtc {
 
@@ -123,9 +120,8 @@ class Adaptation final {
 // 3. Modify the stream's restrictions in one of the valid ways.
 class VideoStreamAdapter {
  public:
-  VideoStreamAdapter(VideoStreamInputStateProvider* input_state_provider,
-                     VideoStreamEncoderObserver* encoder_stats_observer,
-                     const FieldTrialsView& field_trials);
+  explicit VideoStreamAdapter(
+      VideoStreamInputStateProvider* input_state_provider);
   ~VideoStreamAdapter();
 
   VideoSourceRestrictions source_restrictions() const;
@@ -225,10 +221,6 @@ class VideoStreamAdapter {
   // Gets the input state which is the basis of all adaptations.
   // Thread safe.
   VideoStreamInputStateProvider* input_state_provider_;
-  // Used to signal when min pixel limit has been reached.
-  VideoStreamEncoderObserver* const encoder_stats_observer_;
-  // Decides the next adaptation target in DegradationPreference::BALANCED.
-  const BalancedDegradationSettings balanced_settings_;
   // To guard against applying adaptations that have become invalidated, an
   // Adaptation that is applied has to have a matching validation ID.
   int adaptation_validation_id_ RTC_GUARDED_BY(&sequence_checker_);

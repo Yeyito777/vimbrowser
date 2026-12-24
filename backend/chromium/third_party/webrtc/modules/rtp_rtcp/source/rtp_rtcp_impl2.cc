@@ -164,7 +164,6 @@ std::optional<uint32_t> ModuleRtpRtcpImpl2::RtxSsrc() const {
   return rtp_sender_ ? rtp_sender_->packet_generator.RtxSsrc() : std::nullopt;
 }
 
-
 void ModuleRtpRtcpImpl2::IncomingRtcpPacket(
     std::span<const uint8_t> rtcp_packet) {
   RTC_DCHECK_RUN_ON(&rtcp_thread_checker_);

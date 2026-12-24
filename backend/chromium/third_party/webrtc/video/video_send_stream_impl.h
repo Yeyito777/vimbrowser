@@ -25,7 +25,6 @@
 #include "api/call/bitrate_allocation.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller.h"
-#include "api/field_trials_view.h"
 #include "api/metronome/metronome.h"
 #include "api/rtp_parameters.h"
 #include "api/rtp_sender_interface.h"
@@ -49,7 +48,6 @@
 #include "call/video_send_stream.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/video_coding/include/video_codec_interface.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/task_utils/repeating_task.h"
 #include "rtc_base/thread_annotations.h"
@@ -66,16 +64,6 @@ class VideoSendStreamPeer;
 }  // namespace test
 
 namespace internal {
-
-// Pacing buffer config; overridden by ALR config if provided.
-struct PacingConfig {
-  explicit PacingConfig(const FieldTrialsView& field_trials);
-  PacingConfig(const PacingConfig&);
-  PacingConfig& operator=(const PacingConfig&) = default;
-  ~PacingConfig();
-  FieldTrialParameter<double> pacing_factor;
-  FieldTrialParameter<TimeDelta> max_pacing_delay;
-};
 
 // VideoSendStreamImpl implements webrtc::VideoSendStream.
 // It is created and destroyed on `worker queue`. The intent is to
@@ -220,7 +208,6 @@ class VideoSendStreamImpl : public webrtc::VideoSendStream,
   bool running_ RTC_GUARDED_BY(thread_checker_) = false;
 
   const bool has_alr_probing_;
-  const PacingConfig pacing_config_;
 
   TaskQueueBase* const worker_queue_;
 
@@ -239,8 +226,6 @@ class VideoSendStreamImpl : public webrtc::VideoSendStream,
   uint32_t encoder_max_bitrate_bps_ RTC_GUARDED_BY(thread_checker_);
   uint32_t encoder_target_rate_bps_ RTC_GUARDED_BY(thread_checker_);
   double encoder_bitrate_priority_ RTC_GUARDED_BY(thread_checker_);
-  const int encoder_av1_priority_bitrate_override_bps_
-      RTC_GUARDED_BY(thread_checker_);
 
   ScopedTaskSafety worker_queue_safety_;
 

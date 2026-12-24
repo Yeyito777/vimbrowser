@@ -17,7 +17,6 @@
 #include <optional>
 
 #include "absl/container/inlined_vector.h"
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/pending_task_safety_flag.h"
 #include "api/task_queue/task_queue_base.h"
@@ -31,7 +30,6 @@
 #include "modules/video_coding/timing/inter_frame_delay_variation_calculator.h"
 #include "modules/video_coding/timing/jitter_estimator.h"
 #include "modules/video_coding/timing/timing.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/thread_annotations.h"
 #include "system_wrappers/include/clock.h"
@@ -87,8 +85,7 @@ class VideoStreamBufferController {
       FrameSchedulingReceiver* receiver,
       TimeDelta max_wait_for_keyframe,
       TimeDelta max_wait_for_frame,
-      std::unique_ptr<FrameDecodeScheduler> frame_decode_scheduler,
-      const FieldTrialsView& field_trials);
+      std::unique_ptr<FrameDecodeScheduler> frame_decode_scheduler);
   virtual ~VideoStreamBufferController() = default;
 
   void Stop();
@@ -115,7 +112,6 @@ class VideoStreamBufferController {
   void MaybeScheduleFrameForRelease() RTC_RUN_ON(&worker_sequence_checker_);
 
   RTC_NO_UNIQUE_ADDRESS SequenceChecker worker_sequence_checker_;
-  const FieldTrialsView& field_trials_;
   Clock* const clock_;
   VideoStreamBufferControllerStatsObserver* const stats_proxy_;
   FrameSchedulingReceiver* const receiver_;
@@ -143,13 +139,6 @@ class VideoStreamBufferController {
   // fast-forwarded when the decoder is slow or hangs.
   bool decoder_ready_for_new_frame_ RTC_GUARDED_BY(&worker_sequence_checker_) =
       false;
-
-  // Maximum number of frames in the decode queue to allow pacing. If the
-  // queue grows beyond the max limit, pacing will be disabled and frames will
-  // be pushed to the decoder as soon as possible. This only has an effect
-  // when the low-latency rendering path is active, which is indicated by
-  // the frame's render time == 0.
-  FieldTrialParameter<unsigned> zero_playout_delay_max_decode_queue_size_;
 
   ScopedTaskSafety worker_safety_;
 };

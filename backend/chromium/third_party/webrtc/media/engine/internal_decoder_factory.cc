@@ -37,7 +37,7 @@ namespace {
 constexpr bool kDav1dIsIncluded = true;
 #else
 constexpr bool kDav1dIsIncluded = false;
-std::unique_ptr<VideoDecoder> CreateDav1dDecoder(const Environment& env) {
+std::unique_ptr<VideoDecoder> CreateDav1dDecoder() {
   return nullptr;
 }
 #endif
@@ -96,7 +96,7 @@ std::unique_ptr<VideoDecoder> InternalDecoderFactory::Create(
     return H264Decoder::Create();
 
   if (absl::EqualsIgnoreCase(format.name, kAv1CodecName) && kDav1dIsIncluded) {
-    return CreateDav1dDecoder(env);
+    return CreateDav1dDecoder();
   }
 
   RTC_DCHECK_NOTREACHED();

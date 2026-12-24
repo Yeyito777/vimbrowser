@@ -319,15 +319,13 @@ struct RTC_EXPORT PortConfiguration {
   ServerAddresses stun_servers;
   std::string username;
   std::string password;
-  bool use_turn_server_as_stun_server_disabled = false;
 
   typedef std::vector<RelayServerConfig> RelayList;
   RelayList relays;
 
   PortConfiguration(const ServerAddresses& stun_servers,
                     absl::string_view username,
-                    absl::string_view password,
-                    const FieldTrialsView* field_trials = nullptr);
+                    absl::string_view password);
 
   // Returns addresses of both the explicitly configured STUN servers,
   // and TURN servers that should be used as STUN servers.

@@ -32,7 +32,6 @@
 #include "api/audio/echo_control.h"
 #include "api/audio/neural_residual_echo_estimator.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/task_queue/task_queue_base.h"
 #include "common_audio/audio_converter.h"
@@ -79,11 +78,6 @@ bool SampleRateSupportsMultiBand(int sample_rate_hz) {
          sample_rate_hz == AudioProcessing::kSampleRate48kHz;
 }
 
-// Checks whether the high-pass filter should be done in the full-band.
-bool EnforceSplitBandHpf(const FieldTrialsView& field_trials) {
-  return field_trials.IsEnabled("WebRTC-FullBandHpfKillSwitch");
-}
-
 // Identify the native processing rate that best handles a sample rate.
 // Always returns one of 16000, 32000 and 48000 Hz.
 int SuitableProcessRate(int minimum_rate,
@@ -115,10 +109,6 @@ GainControl::Mode Agc1ConfigModeToInterfaceMode(
       return GainControl::kFixedDigital;
   }
   RTC_CHECK_NOTREACHED();
-}
-
-bool MinimizeProcessingForUnusedOutput(const FieldTrialsView& field_trials) {
-  return !field_trials.IsEnabled("WebRTC-MutedStateKillSwitch");
 }
 
 // Maximum lengths that frame of samples being passed from the render side to
@@ -465,14 +455,6 @@ AudioProcessingImpl::AudioProcessingImpl(
                   std::move(echo_detector),
                   std::move(capture_analyzer),
                   std::move(neural_residual_echo_estimator)),
-      constants_(
-          !env.field_trials().IsEnabled(
-              "WebRTC-ApmExperimentalMultiChannelRenderKillSwitch"),
-          !env.field_trials().IsEnabled(
-              "WebRTC-ApmExperimentalMultiChannelCaptureKillSwitch"),
-          EnforceSplitBandHpf(env.field_trials()),
-          MinimizeProcessingForUnusedOutput(env.field_trials()),
-          env.field_trials().IsEnabled("WebRTC-ApmEnforce48kHzProcessingRate")),
       capture_(),
       capture_nonlocked_() {
   RTC_LOG(LS_INFO) << "Injected APM submodules:"
@@ -613,8 +595,7 @@ void AudioProcessingImpl::InitializeLocked(const ProcessingConfig& config) {
   RTC_DCHECK(config_.pipeline.maximum_internal_processing_rate == 48000 ||
              config_.pipeline.maximum_internal_processing_rate == 32000);
   int max_splitting_rate = 48000;
-  if (config_.pipeline.maximum_internal_processing_rate == 32000 &&
-      !constants_.enforce_48_khz_max_internal_processing_rate) {
+  if (config_.pipeline.maximum_internal_processing_rate == 32000) {
     max_splitting_rate = config_.pipeline.maximum_internal_processing_rate;
   }
 
@@ -649,8 +630,7 @@ void AudioProcessingImpl::InitializeLocked(const ProcessingConfig& config) {
   if (submodule_states_.RenderMultiBandSubModulesActive()) {
     // By default, downmix the render stream to mono for analysis. This has been
     // demonstrated to work well for AEC in most practical scenarios.
-    const bool multi_channel_render = config_.pipeline.multi_channel_render &&
-                                      constants_.multi_channel_render_support;
+    const bool multi_channel_render = config_.pipeline.multi_channel_render;
     int render_processing_num_channels =
         multi_channel_render
             ? formats_.api_format.reverse_input_stream().num_channels()
@@ -773,8 +753,7 @@ size_t AudioProcessingImpl::num_input_channels() const {
 
 size_t AudioProcessingImpl::num_proc_channels() const {
   // Used as callback from submodules, hence locking is not allowed.
-  const bool multi_channel_capture = config_.pipeline.multi_channel_capture &&
-                                     constants_.multi_channel_capture_support;
+  const bool multi_channel_capture = config_.pipeline.multi_channel_capture;
   if (submodule_states_.EchoControllerEnabled() && !multi_channel_capture) {
     return 1;
   }
@@ -793,8 +772,7 @@ void AudioProcessingImpl::set_output_will_be_muted(bool muted) {
 
 void AudioProcessingImpl::HandleCaptureOutputUsedSetting(
     bool capture_output_used) {
-  capture_.capture_output_used =
-      capture_output_used || !constants_.minimize_processing_for_unused_output;
+  capture_.capture_output_used = capture_output_used;
 
   if (submodules_.agc_manager) {
     submodules_.agc_manager->HandleCaptureOutputUsedChange(
@@ -1224,8 +1202,7 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
   AudioBuffer* linear_aec_buffer = capture_.linear_aec_output.get();
 
   if (submodules_.high_pass_filter &&
-      config_.high_pass_filter.apply_in_full_band &&
-      !constants_.enforce_split_band_hpf) {
+      config_.high_pass_filter.apply_in_full_band) {
     submodules_.high_pass_filter->Process(capture_buffer,
                                           /*use_split_band_data=*/false);
   }
@@ -1288,8 +1265,7 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
     capture_buffer->SplitIntoFrequencyBands();
   }
 
-  const bool multi_channel_capture = config_.pipeline.multi_channel_capture &&
-                                     constants_.multi_channel_capture_support;
+  const bool multi_channel_capture = config_.pipeline.multi_channel_capture;
   if (submodules_.echo_controller && !multi_channel_capture) {
     // Force down-mixing of the number of channels after the detection of
     // capture signal saturation.
@@ -1299,8 +1275,7 @@ int AudioProcessingImpl::ProcessCaptureStreamLocked() {
   }
 
   if (submodules_.high_pass_filter &&
-      (!config_.high_pass_filter.apply_in_full_band ||
-       constants_.enforce_split_band_hpf)) {
+      !config_.high_pass_filter.apply_in_full_band) {
     submodules_.high_pass_filter->Process(capture_buffer,
                                           /*use_split_band_data=*/true);
   }
@@ -1780,8 +1755,7 @@ void AudioProcessingImpl::InitializeHighPassFilter(bool forced_reset) {
       config_.echo_canceller.enforce_high_pass_filtering;
   if (submodule_states_.HighPassFilteringRequired() ||
       high_pass_filter_needed_by_aec) {
-    bool use_full_band = config_.high_pass_filter.apply_in_full_band &&
-                         !constants_.enforce_split_band_hpf;
+    bool use_full_band = config_.high_pass_filter.apply_in_full_band;
     int rate = use_full_band ? proc_fullband_sample_rate_hz()
                              : proc_split_sample_rate_hz();
     size_t num_channels =
@@ -1842,12 +1816,10 @@ void AudioProcessingImpl::InitializeEchoController() {
           num_proc_channels(), kLinearOutputRateHz, num_proc_channels());
     }
 
-    if (!env_.field_trials().IsEnabled("WebRTC-PostFilterKillSwitch")) {
-      // Only creates a PostFilter if current sample-rate is high enough to
-      // require a filter.
-      submodules_.post_filter = PostFilter::CreateIfNeeded(
-          proc_sample_rate_hz(), num_proc_channels());
-    }
+    // Only creates a PostFilter if current sample-rate is high enough to
+    // require a filter.
+    submodules_.post_filter =
+        PostFilter::CreateIfNeeded(proc_sample_rate_hz(), num_proc_channels());
 
     return;
   }
