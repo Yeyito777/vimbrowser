@@ -39,11 +39,6 @@ enum class BookmarkEncryptionStage {
   kWriteBothReadOnlyClear,
 };
 
-// Return the name of the given bookmark encryption stage that should be used to
-// initialize kBookmarkEncryptionStageParam in tests.
-std::string GetBookmarkEncryptionStageNameForTesting(
-    BookmarkEncryptionStage stage);
-
 }  // namespace bookmarks
 
 #endif  // COMPONENTS_BOOKMARKS_COMMON_BOOKMARK_FEATURES_H_

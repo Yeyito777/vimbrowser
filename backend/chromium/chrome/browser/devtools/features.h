@@ -14,8 +14,6 @@ namespace features {
 BASE_DECLARE_FEATURE(kDevToolsConsoleInsights);
 extern const base::FeatureParam<std::string> kDevToolsConsoleInsightsModelId;
 extern const base::FeatureParam<double> kDevToolsConsoleInsightsTemperature;
-extern const base::FeatureParam<bool> kDevToolsConsoleInsightsOptIn;
-
 
 enum class DevToolsFreestylerUserTier {
   // Users who are internal testers or validators.
@@ -94,8 +92,6 @@ extern const base::FeatureParam<double> kDevToolsAiCodeCompletionStylesTemperatu
 extern const base::FeatureParam<DevToolsFreestylerUserTier>
     kDevToolsAiCodeCompletionStylesUserTier;
 
-BASE_DECLARE_FEATURE(kDevToolsSharedProcessInfobar);
-
 BASE_DECLARE_FEATURE(kDevToolsAnimationStylesInStylesTab);
 
 BASE_DECLARE_FEATURE(kDevToolsWellKnown);
@@ -116,8 +112,6 @@ extern const base::FeatureParam<bool> kDevToolsGdpProfilesStarterBadgeEnabled;
 BASE_DECLARE_FEATURE(kDevToolsEnableDurableMessages);
 
 BASE_DECLARE_FEATURE(kDevToolsAcceptDebuggingConnections);
-
-BASE_DECLARE_FEATURE(kDevToolsShowPolicyDialog);
 
 BASE_DECLARE_FEATURE(kDevToolsAiAssistanceContextSelectionAgent);
 

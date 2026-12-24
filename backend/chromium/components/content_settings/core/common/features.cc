@@ -17,9 +17,6 @@ namespace features {
 BASE_FEATURE(kSafetyCheckUnusedSitePermissions,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kSafetyCheckUnusedSitePermissionsForSupportedChooserPermissions,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 BASE_FEATURE(kActiveContentSettingExpiry, base::FEATURE_DISABLED_BY_DEFAULT);
 
 const base::FeatureParam<bool> kSafetyCheckUnusedSitePermissionsNoDelay{
@@ -33,29 +30,12 @@ const base::FeatureParam<bool> kSafetyCheckUnusedSitePermissionsWithDelay{
 BASE_FEATURE(kApproximateGeolocationPermission,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-const base::FeatureParam<int> kApproximateGeolocationPermissionPromptArm(
-    &features::kApproximateGeolocationPermission,
-    "prompt_arm",
-    0);
-
 BASE_FEATURE(kUserBypassUI, base::FEATURE_ENABLED_BY_DEFAULT);
 
 const base::FeatureParam<base::TimeDelta> kUserBypassUIExceptionExpiration{
     &kUserBypassUI, "expiration", base::Days(90)};
 
-const base::FeatureParam<int> kUserBypassUIReloadCount{&kUserBypassUI,
-                                                       "reload-count", 2};
-
-const base::FeatureParam<base::TimeDelta> kUserBypassUIReloadTime{
-    &kUserBypassUI, "reload-time", base::Seconds(30)};
-
-const base::FeatureParam<base::TimeDelta> kUserBypassUIReloadBubbleTimeout{
-    &kUserBypassUI, "reload-bubble-timeout", base::Seconds(5)};
-
-BASE_FEATURE(kUserBypassFeedback, base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kLeftHandSideActivityIndicators, base::FEATURE_ENABLED_BY_DEFAULT);
-
 
 BASE_FEATURE(kTrackingProtection3pcd, base::FEATURE_DISABLED_BY_DEFAULT);
 

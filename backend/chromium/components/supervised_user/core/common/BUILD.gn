@@ -27,18 +27,4 @@ static_library("common") {
     "//components/url_matcher",
     "//ui/base",
   ]
-
-  public_deps = [ ":features" ]
-}
-
-source_set("features") {
-  sources = [
-    "features.cc",
-    "features.h",
-  ]
-
-  deps = [
-    "//base",
-    "//build:branding_buildflags",
-  ]
 }

@@ -742,7 +742,6 @@ static_library("browser") {
     "//chrome/browser/content_settings:content_settings_util",
     "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
-    "//chrome/browser/contextmenu",
     "//chrome/browser/crash_upload_list",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/data_saver",
@@ -972,7 +971,6 @@ static_library("browser") {
     "//components/page_load_metrics/browser",
     "//components/page_load_metrics/google/browser",
     "//components/paint_preview/buildflags",
-    "//components/paint_preview/features",
     "//components/pdf/common:constants",
     "//components/pdf/common:util",
     "//components/performance_manager",
@@ -1048,10 +1046,8 @@ static_library("browser") {
     "//components/supervised_user/core/common",
     "//components/supervised_user/core/common:buildflags",
     "//components/sync/service",
-    "//components/sync_bookmarks",
     "//components/sync_preferences",
     "//components/sync_preferences:common_syncable_prefs_database",
-    "//components/sync_preferences:features",
     "//components/tab_groups",
     "//components/tpcd/metadata/browser",
     "//components/tpcd/metadata/browser:prefs",
@@ -1214,8 +1210,6 @@ static_library("browser") {
     "download/download_dir_policy_handler.h",
     "download/download_dir_util.cc",
     "download/download_dir_util.h",
-    "enterprise/data_protection/data_protection_features.cc",
-    "enterprise/data_protection/data_protection_features.h",
     "first_run/first_run.cc",
     "first_run/first_run.h",
     "first_run/first_run_features.cc",
@@ -1350,7 +1344,6 @@ static_library("browser") {
   ]
 
   deps += [
-    "//chrome/browser/default_browser",
     "//chrome/browser/shortcuts",
   ]
 
@@ -1548,7 +1541,6 @@ static_library("browser") {
       "profiles/guest_mode_policy_handler.h",
     ]
     deps += [
-      "//components/supervised_user/core/common:features",
       "//components/themes:policy",
     ]
   }

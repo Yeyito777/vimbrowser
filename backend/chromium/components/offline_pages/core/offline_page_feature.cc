@@ -20,27 +20,12 @@ const char kOfflinePagesUseTestingSnapshotDelay[] =
 
 namespace offline_pages {
 
-BASE_FEATURE(kOfflinePagesInDownloadHomeOpenInCctFeature,
-             "OfflinePagesInDownloadHomeOpenInCct",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kOfflinePagesNetworkStateLikelyUnknown,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-const char kPrefetchingOfflinePagesExperimentsOption[] = "exp";
 
 bool ShouldUseTestingSnapshotDelay() {
   base::CommandLine* cl = base::CommandLine::ForCurrentProcess();
   return cl->HasSwitch(kOfflinePagesUseTestingSnapshotDelay);
-}
-
-bool ShouldOfflinePagesInDownloadHomeOpenInCct() {
-  return base::FeatureList::IsEnabled(
-      kOfflinePagesInDownloadHomeOpenInCctFeature);
-}
-
-bool IsOnTheFlyMhtmlHashComputationEnabled() {
-  return false;
 }
 
 bool IsOfflinePagesNetworkStateLikelyUnknown() {

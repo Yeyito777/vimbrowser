@@ -21,239 +21,13 @@ BASE_FEATURE(kAllowEyeDropperWGCScreenCapture,
              base::FEATURE_DISABLED_BY_DEFAULT
 );
 
-BASE_FEATURE(kCreateNewTabGroupAppMenuTopLevel,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabStripDeclutter, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE(kGlassToolbar, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kDetachedTabs, base::FEATURE_DISABLED_BY_DEFAULT);
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-BASE_FEATURE(kDseIntegrity, base::FEATURE_ENABLED_BY_DEFAULT);
-// Enables the feature to remove the last confirmation dialog when relaunching
-// to update Chrome.
-BASE_FEATURE(kFewerUpdateConfirmations, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
-
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-// Shows an infobar at startup offering to pin Chrome to the taskbar (on
-// Windows) or the Dock (on MacOS).
-BASE_FEATURE(kOfferPinToTaskbarInfoBar, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kSeparateDefaultAndPinPrompt, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(int,
-                   kSeparateDefaultAndPinPromptRandSeed,
-                   &kSeparateDefaultAndPinPrompt,
-                   "random_seed",
-                   0);
-BASE_FEATURE_PARAM(int,
-                   kSeparateDefaultAndPinPromptPinMaxCount,
-                   &kSeparateDefaultAndPinPrompt,
-                   "pin_max_count",
-                   5);
-BASE_FEATURE_PARAM(int,
-                   kSeparateDefaultAndPinPromptPinCooldownDays,
-                   &kSeparateDefaultAndPinPrompt,
-                   "pin_cooldown_days",
-                   21);
-BASE_FEATURE_PARAM(int,
-                   kSeparateDefaultAndPinPromptDefaultMaxCount,
-                   &kSeparateDefaultAndPinPrompt,
-                   "default_max_count",
-                   5);
-BASE_FEATURE_PARAM(int,
-                   kSeparateDefaultAndPinPromptDefaultCooldownDays,
-                   &kSeparateDefaultAndPinPrompt,
-                   "default_cooldown_days",
-                   21);
-BASE_FEATURE_PARAM(int,
-                   kSeparateDefaultAndPinPromptMessageVersion,
-                   &kSeparateDefaultAndPinPrompt,
-                   "message_version",
-                   0);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-
-// Preloads a WebContents with a Top Chrome WebUI on BrowserView initialization,
-// so that it can be shown instantly at a later time when necessary.
-BASE_FEATURE(kPreloadTopChromeWebUI, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// An experiment to reduce the number of navigations when preloading WebUIs.
-BASE_FEATURE(kPreloadTopChromeWebUILessNavigations,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables exiting browser fullscreen (users putting the browser itself into the
-// fullscreen mode via the browser UI or shortcuts) with press-and-hold Esc.
-BASE_FEATURE(kPressAndHoldEscToExitBrowserFullscreen,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-#if BUILDFLAG(IS_MAC)
-// Add tab group colours when viewing tab groups using the top mac OS menu bar.
-BASE_FEATURE(kShowTabGroupsMacSystemMenu, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_MAC)
-
-BASE_FEATURE(kSideBySide, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kSideBySideLinkMenuNewBadge, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kSplitViewTabDraggingUpdates, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kShowDropTargetForTabDelay,
-                   &kSplitViewTabDraggingUpdates,
-                   "show_drop_target_for_tab_delay",
-                   base::Milliseconds(1000));
-
-BASE_FEATURE(kSplitViewDragAndDropVelocity, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kSplitViewDragAndDropMinDelay,
-                   &kSplitViewDragAndDropVelocity,
-                   "min_delay",
-                   base::Milliseconds(1000));
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kSplitViewDragAndDropMaxDelay,
-                   &kSplitViewDragAndDropVelocity,
-                   "max_delay",
-                   base::Milliseconds(1000));
-BASE_FEATURE_PARAM(int,
-                   kSplitViewDragAndDropMinDistanceThreshold,
-                   &kSplitViewDragAndDropVelocity,
-                   "min_distance_threshold",
-                   20);
-BASE_FEATURE_PARAM(int,
-                   kSplitViewDragAndDropMaxDistanceThreshold,
-                   &kSplitViewDragAndDropVelocity,
-                   "max_distance_threshold",
-                   20);
-
-BASE_FEATURE(kTabDuplicateMetrics, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables tabs to be frozen when collapsed.
-// https://crbug.com/1110108
-BASE_FEATURE(kTabGroupsCollapseFreezing, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabGroupMenuMoreEntryPoints, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsTabGroupMenuMoreEntryPointsEnabled() {
-  return base::FeatureList::IsEnabled(kTabGroupMenuMoreEntryPoints);
-}
-
-
-// Enables preview images in tab-hover cards.
-// https://crbug.com/928954
-BASE_FEATURE(kTabHoverCardImages,
-#if BUILDFLAG(IS_MAC)
-             base::FEATURE_DISABLED_BY_DEFAULT
-#else
-             base::FEATURE_ENABLED_BY_DEFAULT
-#endif
-);
-
-BASE_FEATURE(kTabGroupHoverCards, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabModalUsesDesktopWidget, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabOrganization, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsTabOrganization() {
-  return base::FeatureList::IsEnabled(features::kTabOrganization);
-}
-
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kTabOrganizationTriggerPeriod,
-                   &kTabOrganization,
-                   "trigger_period",
-                   base::Hours(6));
-
-BASE_FEATURE_PARAM(double,
-                   kTabOrganizationTriggerBackoffBase,
-                   &kTabOrganization,
-                   "backoff_base",
-                   2.0);
-
-BASE_FEATURE_PARAM(double,
-                   kTabOrganizationTriggerThreshold,
-                   &kTabOrganization,
-                   "trigger_threshold",
-                   7.0);
-
-BASE_FEATURE_PARAM(double,
-                   kTabOrganizationTriggerSensitivityThreshold,
-                   &kTabOrganization,
-                   "trigger_sensitivity_threshold",
-                   0.5);
-
-BASE_FEATURE_PARAM(bool,
-                   KTabOrganizationTriggerDemoMode,
-                   &kTabOrganization,
-                   "trigger_demo_mode",
-                   false);
-
-BASE_FEATURE(kTabOrganizationAppMenuItem, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabOrganizationModelStrategy, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabOrganizationUserInstruction,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabOrganizationEnableNudgeForEnterprise,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables creating a web app window when tearing off a tab with a url
-// controlled by a web app.
-BASE_FEATURE(kTearOffWebAppTabOpensWebAppWindow,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kThreeButtonPasswordSaveDialog, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kToolbarHeightSidePanel, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kSidePanelFlyoverAnimation, base::FEATURE_ENABLED_BY_DEFAULT);
-bool UseSidePanelFlyoverAnimation() {
-#if BUILDFLAG(IS_MAC)
-  // Mac can smoothly resize contents and does not need flyover.
-  return false;
-#else
-  return base::FeatureList::IsEnabled(kSidePanelFlyoverAnimation);
-#endif
-}
-
-// Enables enterprise profile badging for managed profiles on the toolbar avatar
-// and in the profile menu. On managed profiles, a building icon will be used as
-// a badge in the profile menu.
-BASE_FEATURE(kEnterpriseProfileBadgingForMenu,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables the management notice in the NTP footer if the custom policies are
-// set. This acts as a kill switch for "EnterpriseCustomLabelForBrowser" and
-// "EnterpriseLogoUrlForBrowser".
-BASE_FEATURE(kNTPFooterBadgingPolicies, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enables showing the EnterpriseCustomLabel` instead of the cloud policy
 // manager in the managed disclaimer "Managed by..." in the profile and app
 // menus.
 BASE_FEATURE(kEnterpriseManagementDisclaimerUsesCustomLabel,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kManagedProfileRequiredInterstitial,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables a web-based tab strip. See https://crbug.com/989131. Note this
-// feature only works when the ENABLE_WEBUI_TAB_STRIP buildflag is enabled.
-BASE_FEATURE(kWebUITabStrip,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-// The default value of this flag is aligned with platform behavior to handle
-// context menu with touch.
-// TODO(crbug.com/40796475): Enable this flag for all platforms after launch.
-BASE_FEATURE(kWebUITabStripContextMenuAfterTap,
-             base::FEATURE_ENABLED_BY_DEFAULT
-);
-
 #if BUILDFLAG(IS_MAC)
-BASE_FEATURE(kViewsFirstRunDialog, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kViewsJSAppModalDialog, base::FEATURE_DISABLED_BY_DEFAULT);
 #endif
@@ -261,16 +35,6 @@ BASE_FEATURE(kViewsJSAppModalDialog, base::FEATURE_DISABLED_BY_DEFAULT);
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 BASE_FEATURE(kUsePortalAccentColor, base::FEATURE_ENABLED_BY_DEFAULT);
 #endif
-
-BASE_FEATURE(kPageSpecificDataDialogRelatedInstalledAppsSection,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kEnableManagementPromotionBanner,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kEnablePolicyPromotionBanner, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kInlineFullscreenPerfExperiment, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kPageActionsMigration, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -388,20 +152,6 @@ BASE_FEATURE_PARAM(bool,
                    "bookmark_star",
                    false);
 
-BASE_FEATURE(kSavePasswordsContextualUi, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kByDateHistoryInSidePanel, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabStripBrowserApi, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kNonMilestoneUpdateToast, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kBookmarkTabGroupConversion, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsBookmarkTabGroupConversionEnabled() {
-  return base::FeatureList::IsEnabled(kBookmarkTabGroupConversion);
-}
-
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
 BASE_FEATURE(kSessionRestoreInfobar, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -410,33 +160,6 @@ BASE_FEATURE_PARAM(bool,
                    &kSessionRestoreInfobar,
                    "continue_session",
                    false);
-#endif
-
-BASE_FEATURE(kNewTabAddsToActiveGroup, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsNewTabAddsToActiveGroupEnabled() {
-  return base::FeatureList::IsEnabled(kNewTabAddsToActiveGroup);
-}
-
-
-BASE_FEATURE(kWhatsNewDesktopRefresh, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kTabGroupsFocusing, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE_PARAM(bool,
-                   kTabGroupsFocusingPinnedTabs,
-                   &kTabGroupsFocusing,
-                   "tab_groups_focusing_pinned_tabs",
-                   false);
-
-BASE_FEATURE_PARAM(bool,
-                   kTabGroupsFocusingDefaultToFocused,
-                   &kTabGroupsFocusing,
-                   "tab_groups_focusing_default_to_focused",
-                   false);
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-BASE_FEATURE(kUpdaterUI, base::FEATURE_DISABLED_BY_DEFAULT);
 #endif
 
 }  // namespace features

@@ -10,32 +10,11 @@
 
 namespace offline_pages {
 
-BASE_DECLARE_FEATURE(kBackgroundLoaderForDownloadsFeature);
-BASE_DECLARE_FEATURE(kOfflinePagesInDownloadHomeOpenInCctFeature);
-BASE_DECLARE_FEATURE(kOnTheFlyMhtmlHashComputationFeature);
 BASE_DECLARE_FEATURE(kOfflinePagesNetworkStateLikelyUnknown);
-
-// The parameter name used to find the experiment tag for prefetching offline
-// pages.
-extern const char kPrefetchingOfflinePagesExperimentsOption[];
 
 // Returns true if a command line for test has been set that shortens the
 // snapshot delay.
 bool ShouldUseTestingSnapshotDelay();
-
-// Controls whether offline pages opened from the Downloads Home should be
-// opened in CCTs instead of new tabs.
-bool ShouldOfflinePagesInDownloadHomeOpenInCct();
-
-// Returns an experiment tag provided by the field trial. This experiment tag
-// will be included in a custom header in all requests sent to Offline Prefetch
-// Server. The server will use this this optional tag to decide how to process
-// the request.
-std::string GetPrefetchingOfflinePagesExperimentTag();
-
-// Returns true if we are saving MHTML files to the target location and
-// calculating their content digests in one step.
-bool IsOnTheFlyMhtmlHashComputationEnabled();
 
 // Returns true if the network state returned by Android device APIs can't be
 // trusted. See https://crbug.com/1120144. In such cases, we want to disable

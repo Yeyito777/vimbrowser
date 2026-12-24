@@ -41,11 +41,6 @@
 
 namespace features {
 
-// Enable PDF OCR for Select-to-Speak. It will be disabled by default on
-// platforms other than ChromeOS as STS is available only on ChromeOS.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityPdfOcrForSelectToSpeak);
-AX_BASE_EXPORT bool IsAccessibilityPdfOcrForSelectToSpeakEnabled();
-
 // A replacement algorithm for AbstractInlineTextBox + InlineCursor for
 // AXInlineTextBox creation.
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityBlockFlowIterator);
@@ -55,30 +50,14 @@ AX_BASE_EXPORT BASE_DECLARE_FEATURE(
     kAccessibilityPruneRedundantInlineConnectivity);
 AX_BASE_EXPORT bool IsAccessibilityPruneRedundantInlineConnectivityEnabled();
 
-// Enables the addition of text formatting information to the Android
-// AccessibilityNodeInfo accessibility tree.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityTextFormatting);
-AX_BASE_EXPORT bool IsAccessibilityTextFormattingEnabled();
-
-// Enables handling of occluding views belonging to overlaid "
-// "browser's UI.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityHandleOccludingViews);
-AX_BASE_EXPORT bool IsAccessibilityHandleOccludingViewsEnabled();
-
 // Enables text change types for text changed events.
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityTextChangeTypes);
 AX_BASE_EXPORT bool IsAccessibilityTextChangeTypesEnabled();
-
-// Enables the addition of `labeledby` relationships in the accessibility tree.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityLabeledBy);
-AX_BASE_EXPORT bool IsAccessibilityLabeledByEnabled();
 
 // Expose the accessibility tree for views via an AXTree of AXNodes.
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityTreeForViews);
 AX_BASE_EXPORT bool IsAccessibilityTreeForViewsEnabled();
 
-// Serialize Views' accessibility data as soon as it changes.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kViewsAccessibilitySerializeOnDataChange);
 AX_BASE_EXPORT bool IsViewsAccessibilitySerializeOnDataChangeEnabled();
 
 // Experiment to measure the performance impact of various accessibility
@@ -97,10 +76,6 @@ enum class AccessibilityPerformanceMeasurementExperimentGroup {
 AX_BASE_EXPORT AccessibilityPerformanceMeasurementExperimentGroup
 GetAccessibilityPerformanceMeasurementExperimentGroup();
 
-// Use Alternative mechanism for acquiring image descriptions.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kImageDescriptionsAlternateRouting);
-AX_BASE_EXPORT bool IsImageDescriptionsAlternateRoutingEnabled();
-
 // Disable the accessibility engine after a certain
 // number of user input events spanning a minimum amount of time with no
 // accessibility API usage in that time.
@@ -109,7 +84,6 @@ AX_BASE_EXPORT bool IsAutoDisableAccessibilityEnabled();
 
 // Recognize "aria-virtualcontent" as a valid aria property.
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kEnableAccessibilityAriaVirtualContent);
-AX_BASE_EXPORT bool IsAccessibilityAriaVirtualContentEnabled();
 
 // Expose <summary>" as a heading instead of a button.
 // Two reasons to try this:
@@ -122,21 +96,10 @@ AX_BASE_EXPORT bool IsAccessibilityAriaVirtualContentEnabled();
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityExposeSummaryAsHeading);
 AX_BASE_EXPORT bool IsAccessibilityExposeSummaryAsHeadingEnabled();
 
-// Extension manifest v3 migration for network speech synthesis.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kExtensionManifestV3NetworkSpeechSynthesis);
-AX_BASE_EXPORT bool IsExtensionManifestV3NetworkSpeechSynthesisEnabled();
-
-
 // Expose document markers on inline text boxes in addition to
 // static nodes. (Note: This will make it possible for AXPosition in the browser
 // process to handle document markers, which will be platform agnositc)
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kUseAXPositionForDocumentMarkers);
-AX_BASE_EXPORT bool IsUseAXPositionForDocumentMarkersEnabled();
-
-// Randomly turn the accessibility engine on based on certain conditions. We do
-// not put this flag in chrome://flags so we can get the cleanest data possible.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAXRandomizedStressTests);
-AX_BASE_EXPORT bool IsAXRandomizedStressTestsEnabled();
 
 // Enable the experimental on-screen AXMode .
 // TODO(accessibility): Only turn on the experimental On-Screen mode for when
@@ -147,117 +110,10 @@ AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAccessibilityOnScreenMode);
 // Returns true if the on screen AXMode is enabled.
 AX_BASE_EXPORT bool IsAccessibilityOnScreenAXModeEnabled();
 
-
-
-
 // Use the AXTree fixing code, which may be an assortment of different
 // tools/methods to fix the AXTree. This is not available on Android.
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kAXTreeFixing);
 AX_BASE_EXPORT bool IsAXTreeFixingEnabled();
-
-// Open Read Anything side panel when the browser is opened, and
-// call distill after the navigation's load-complete event. (Note: The browser
-// is only being opened to render one webpage, for the sake of generating
-// training data for Screen2x data collection. The browser is intended to be
-// closed by the user who launches Chrome once the first distill call finishes
-// executing.)
-//
-// Note: This feature should be used along with 'ScreenAIDebugModeEnabled=true'
-// and --no-sandbox.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kDataCollectionModeForScreen2x);
-AX_BASE_EXPORT bool IsDataCollectionModeForScreen2xEnabled();
-
-// Enable Immersive Mode for Read Anything.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kImmersiveReadAnything);
-AX_BASE_EXPORT bool IsImmersiveReadAnythingEnabled();
-
-// Identify and annotate the main node of the AXTree where one was not already
-// provided.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kMainNodeAnnotations);
-AX_BASE_EXPORT bool IsMainNodeAnnotationsEnabled();
-
-enum class ReadAnythingMenuShuffleExperimentGroup {
-  kDefault,              // Leaves in default position
-  kPlaceWithSeparation,  // Adds a UI separator from previous element.
-  kPlaceAtBottom         // Places at bottom of context menu.
-};
-
-// Current usage of ReadAnything corresponds to fairly short sessions on
-// sites that are not naturally readable sites. We want to research whether
-// people are entering reading mode by accident. Given the proximity to
-// the Lens feature (and similar usage) in the context menu. We want to test
-// the hypothesis of whether or not people are clicking on the ReadAnything
-// menu item by mistake (targeting instead Lens).
-// The parameters allow us to see the effects if we separate Lens and
-// ReadAnything and if we take a more extreme position of sending ReadAnything
-// to the bottom.
-AX_BASE_EXPORT ReadAnythingMenuShuffleExperimentGroup
-GetReadAnythingMenuShuffleExperimentGroup();
-
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingMenuShuffleExperiment);
-AX_BASE_EXPORT bool IsReadAnythingMenuShuffleExperimentEnabled();
-
-// Enable phrase highlighting in Read Anything Read Aloud.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingReadAloudPhraseHighlighting);
-AX_BASE_EXPORT bool IsReadAnythingReadAloudPhraseHighlightingEnabled();
-
-// Enable TypeScript-based text segmentation in Read Anything Read Aloud.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingReadAloudTSTextSegmentation);
-AX_BASE_EXPORT bool IsReadAnythingReadAloudTSTextSegmentationEnabled();
-
-// Enable the omnibox entrypoint for Read Anything.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingOmniboxChip);
-AX_BASE_EXPORT bool IsReadAnythingOmniboxChipEnabled();
-
-// Enable the line focus feature for Read Anything.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingLineFocus);
-AX_BASE_EXPORT bool IsReadAnythingLineFocusEnabled();
-
-// Enable images to be distilled via algorithm. Should be disabled by
-// default.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingImagesViaAlgorithm);
-AX_BASE_EXPORT bool IsReadAnythingImagesViaAlgorithmEnabled();
-
-// Enable Reading Mode to work on Google Docs. Should be disabled by default.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingDocsIntegration);
-AX_BASE_EXPORT bool IsReadAnythingDocsIntegrationEnabled();
-
-// Enable "load more" button to show at the end of Reading Mode panel.
-// Should be disabled by default.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingDocsLoadMoreButton);
-AX_BASE_EXPORT bool IsReadAnythingDocsLoadMoreButtonEnabled();
-
-// Enable ReadabilityJS as the distillation source for Reading Mode.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingWithReadability);
-AX_BASE_EXPORT bool IsReadAnythingWithReadabilityEnabled();
-
-// Enable links when the Readability distillation source for Reading Mode.
-// Intended for safer rolling out of the Readability flag.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kReadAnythingWithReadabilityAllowLinks);
-AX_BASE_EXPORT bool IsReadAnythingWithReadabilityAllowLinksEnabled();
-
-// Write some ScreenAI library debug data in /tmp.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kScreenAIDebugMode);
-AX_BASE_EXPORT bool IsScreenAIDebugModeEnabled();
-
-// ScreenAI library's Main Content Extraction service is enabled.
-AX_BASE_EXPORT bool IsScreenAIMainContentExtractionEnabled();
-
-// ScreenAI library's OCR service is enabled.
-AX_BASE_EXPORT bool IsScreenAIOCREnabled();
-
-// Enables to use the Screen AI component available for testing.
-// If enabled, ScreenAI library will be loaded from //third_party/screen-ai.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kScreenAITestMode);
-AX_BASE_EXPORT bool IsScreenAITestModeEnabled();
-
-#if BUILDFLAG(IS_LINUX)
-// Enables advanced partition allocation checks in ScreenAI service.
-// TODO(crbug.com/418199684): Remove when the bug is fixed.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(
-    kScreenAIPartitionAllocAdvancedChecksEnabled);
-#endif  // BUILDFLAG(IS_LINUX)
-
 
 #if BUILDFLAG(IS_MAC)
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kMacAccessibilityAPIMigration);
@@ -276,13 +132,6 @@ AX_BASE_EXPORT bool IsAccessibilityRemoteUIAppEnabled();
 AX_BASE_EXPORT BASE_DECLARE_FEATURE(kBlockRootWindowAccessibleNameChangeEvent);
 AX_BASE_EXPORT bool IsBlockRootWindowAccessibleNameChangeEventEnabled();
 #endif  // BUILDFLAG(IS_MAC)
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-// Disable the wasm tts engine component to use dev version local extension
-// files.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kWasmTtsEngineAutoInstallDisabled);
-AX_BASE_EXPORT bool IsWasmTtsEngineAutoInstallDisabled();
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 }  // namespace features
 

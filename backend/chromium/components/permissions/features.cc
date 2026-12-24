@@ -10,14 +10,6 @@
 namespace permissions {
 namespace features {
 
-#if BUILDFLAG(IS_ANDROID)
-// Enables or disables usage of Window Management Web API.
-BASE_FEATURE(kAndroidWindowManagementWebApi, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Shows or hides the cancel button in the ItemChooserDialog.
-BASE_FEATURE(kAndroidItemChooserCancelButton, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_ANDROID)
-
 // Enables or disables whether pages with pending permission requests will
 // go into back/forward cache.
 BASE_FEATURE(kBackForwardCacheUnblockPermissionRequest,
@@ -34,20 +26,7 @@ BASE_FEATURE(kPermissionElementPromptPositioning,
 // Enables heuristic auto-grant for permissions.
 BASE_FEATURE(kPermissionHeuristicAutoGrant, base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kPermissionPredictionsV2, base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kPermissionsAIv4, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kPermissionsAIP92, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kPermissionOnDeviceNotificationPredictions,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kPermissionOnDeviceGeolocationPredictions,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kPermissionPromiseLifetimeModulationAndroid,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Controls whether to trigger showing a HaTS survey, with the given
 // `probability` and `trigger_id`. The `probability` parameter is defined and
@@ -71,9 +50,6 @@ BASE_FEATURE(kAllowMultipleOriginsForWebKioskPermissions,
 
 #if BUILDFLAG(IS_ANDROID)
 
-BASE_FEATURE(kPermissionDedicatedCpssSettingAndroid,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 #else
 
 // When enabled, chooser permissions grants will have a last visited timestamp
@@ -84,26 +60,10 @@ BASE_FEATURE(kRecordChooserPermissionLastVisitedTimestamps,
 
 #endif  // BUILDFLAG(IS_ANDROID)
 
-// When enabled, blocks condition to exclude auto granted permissions for
-// storage access exceptions. This will allow RWS permission grants to be
-// visible in the Embedded content settings page.
-BASE_FEATURE(kShowRelatedWebsiteSetsPermissionGrants,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kCpssUseTfliteSignatureRunner, base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kGlicActorPermissionsAutoReject, base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kSafetyHubUnusedPermissionRevocationForAllSurfaces,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-#if BUILDFLAG(IS_ANDROID)
-// When enabled, Chrome returns "DENIED" (instead of "ASK") as permission state
-// for notifications if Chrome does not have and cannot acquire app-level
-// permissions on Android.
-BASE_FEATURE(kReturnDeniedForNotificationsWhenNoAppLevelSettings,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
 
 // Only applicable if kApproximateGeolocationPermission is enabled. When
 // enabled, will use the returned accuracy from CPSS to select the initial value
@@ -133,11 +93,6 @@ const base::FeatureParam<PermissionElementPromptPosition>
         "PermissionElementPromptPositioningParam",
         PermissionElementPromptPosition::kWindowMiddle,
         &kPromptPositioningOptions};
-
-const base::FeatureParam<double> kPermissionPredictionsV2HoldbackChance(
-    &features::kPermissionPredictionsV2,
-    "holdback_chance",
-    0.3);
 
 // Specifies the `trigger_id` of the HaTS survey to trigger immediately after
 // the user has interacted with a permission prompt. Multiple values can be
@@ -274,13 +229,6 @@ const base::FeatureParam<std::string>
         &permissions::features::kPermissionsPromptSurvey,
         "initial_permission_status_filter", ""};
 
-// Comma separated url patterns which should be allowed for accessing web kiosk
-// browser permissions and device attributes API. If left empty no URL patterns
-// will be allowed.
-const base::FeatureParam<std::string> kWebKioskBrowserPermissionsAllowlist{
-    &permissions::features::kAllowMultipleOriginsForWebKioskPermissions,
-    "allowlist_urls", ""};
-
 const base::FeatureParam<bool> kPermissionsGestureGatedPromptsMuteNotifications{
     &permissions::features::kPermissionsGestureGatedPrompts,
     "mute_notifications", false};
@@ -288,11 +236,6 @@ const base::FeatureParam<bool> kPermissionsGestureGatedPromptsMuteNotifications{
 const base::FeatureParam<bool> kPermissionsGestureGatedPromptsMuteGeolocation{
     &permissions::features::kPermissionsGestureGatedPrompts, "mute_geolocation",
     false};
-
-#if !BUILDFLAG(IS_ANDROID)
-const base::FeatureParam<bool> kKeyboardLockPromptUIStyle{
-    &permissions::features::kKeyboardLockPrompt, "use_pepc_ui", true};
-#endif
 
 }  // namespace feature_params
 }  // namespace permissions

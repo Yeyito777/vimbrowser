@@ -77,14 +77,4 @@ bool ShouldVerifyEncryptedBookmarksDataOnLoad() {
   NOTREACHED();
 }
 
-std::string GetBookmarkEncryptionStageNameForTesting(  // IN-TEST
-    BookmarkEncryptionStage stage) {
-  for (const auto& pair : kBookmarkEncryptionStageMap) {
-    if (pair.second == stage) {
-      return std::string(pair.first);
-    }
-  }
-  NOTREACHED();
-}
-
 }  // namespace bookmarks

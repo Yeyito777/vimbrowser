@@ -6,8 +6,6 @@ static_library("enterprise") {
   sources = [
     "browser/reporting/common_pref_names.cc",
     "browser/reporting/common_pref_names.h",
-    "browser/reporting/reporting_features.cc",
-    "browser/reporting/reporting_features.h",
   ]
 
   configs += [

@@ -8,13 +8,7 @@
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
 
-
 namespace features {
-
-
-// This is used to enable an experiment for the bookmarks tree view in the
-// side panel, providing users with a hierarchical view of their bookmarks.
-BASE_FEATURE(kBookmarksTreeView, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables Certificate Transparency on Desktop and Android Browser (CT is
 // disabled in Android Webview, see aw_browser_context.cc).
@@ -57,46 +51,6 @@ BASE_FEATURE(kDestroyProfileOnBrowserClose,
              base::FEATURE_DISABLED_BY_DEFAULT);
 #endif
 
-// Enables showing the email of the flex org admin that setup CBCM in the
-// management disclosures.
-BASE_FEATURE(kFlexOrgManagementDisclosure,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables the Incoming Call Notifications scenario. When created by an
-// installed origin, an incoming call notification should have increased
-// priority, colored buttons, a ringtone, and a default "close" button.
-// Otherwise, if the origin is not installed, it should behave like the default
-// notifications, but with the added "Close" button. See
-// https://github.com/MicrosoftEdge/MSEdgeExplainers/blob/main/Notifications/notifications_actions_customization.md
-BASE_FEATURE(kIncomingCallNotifications,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Adds a "Snooze" action to mute notifications during screen sharing sessions.
-BASE_FEATURE(kMuteNotificationSnoozeAction, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// This feature enables monitoring of first-party network requests in order to
-// find possible violations. Example: A Chrome policy is set to disabled but the
-// network request controlled by that policy is observed.
-BASE_FEATURE(kNetworkAnnotationMonitoring, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Adds an "Unsubscribe" action to web push notifications that allows stopping
-// notifications from a given origin with a single tap (with an option to undo).
-BASE_FEATURE(kNotificationOneTapUnsubscribeOnDesktop,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-// When this feature is enabled, Chrome will register os_update_handler with
-// Omaha, to be run on OS upgrade.
-BASE_FEATURE(kRegisterOsUpdateHandlerWin, base::FEATURE_ENABLED_BY_DEFAULT);
-// When this feature is enabled, Chrome will install the
-// platform_experience_helper.
-BASE_FEATURE(kInstallPlatformExperienceHelperWin,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-// Enables app-menu item for reporting an unsafe site to Google.
-BASE_FEATURE(kReportUnsafeSite, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // When this feature is enabled, the network service will restart unsandboxed if
 // a previous attempt to launch it sandboxed failed.
 BASE_FEATURE(kRestartNetworkServiceUnsandboxedForFailedLaunch,
@@ -114,14 +68,5 @@ BASE_FEATURE(kSecretPortalKeyProviderUseForEncryption,
 BASE_FEATURE(kTriggerNetworkDataMigration,
              base::FEATURE_DISABLED_BY_DEFAULT
 );
-
-// Enables runtime detection of USB devices which provide a WebUSB landing page
-// descriptor.
-BASE_FEATURE(kWebUsbDeviceDetection, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// This flag enables the removal of IWAs surface captures from Chrome Tabs
-// category in getDisplayMedia() API. When disabled, IWAs surface captures
-// show both in Chrome Tabs and Windows.
-BASE_FEATURE(kRemovalOfIWAsFromTabCapture, base::FEATURE_ENABLED_BY_DEFAULT);
 
 }  // namespace features

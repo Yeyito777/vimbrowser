@@ -9,17 +9,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 
-
 namespace send_tab_to_self {
-
-BASE_FEATURE(kSendTabToSelfEnableNotificationTimeOut,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kSendTabToSelfPropagateFormFields,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kSendTabToSelfPropagateScrollPosition,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 
 }  // namespace send_tab_to_self

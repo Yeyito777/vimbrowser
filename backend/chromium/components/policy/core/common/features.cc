@@ -9,9 +9,6 @@ namespace policy::features {
 BASE_FEATURE(kPolicyBlocklistProceedUntilResponse,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-BASE_FEATURE(kProfileSeparationDomainExceptionListRetroactive,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Used to add a captive portal check in SafeSitesNavigationThrottle.
 BASE_FEATURE(kSafeSitesCaptivePortalCheck, base::FEATURE_ENABLED_BY_DEFAULT);
 

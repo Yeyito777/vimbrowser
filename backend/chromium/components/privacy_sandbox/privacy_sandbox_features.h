@@ -26,17 +26,6 @@ COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
 extern const char kPrivacySandboxSettings4NoticeRequiredName[];
 COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
 extern const char kPrivacySandboxSettings4RestrictedNoticeName[];
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const char kPrivacySandboxSettings4ForceShowConsentForTestingName[];
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const char kPrivacySandboxSettings4ForceShowNoticeRowForTestingName[];
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const char kPrivacySandboxSettings4ForceShowNoticeEeaForTestingName[];
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const char
-    kPrivacySandboxSettings4ForceShowNoticeRestrictedForTestingName[];
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const char kPrivacySandboxSettings4ShowSampleDataForTestingName[];
 
 // When true, the user will be shown a consent to enable the Privacy Sandbox
 // release 4, if they accept the APIs will become active. Only one of this and
@@ -53,34 +42,8 @@ extern const base::FeatureParam<bool> kPrivacySandboxSettings4NoticeRequired;
 COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
 extern const base::FeatureParam<bool> kPrivacySandboxSettings4RestrictedNotice;
 
-// Feature parameters which should exclusively be used for testing purposes.
-// Enabling any of these parameters may result in the Privacy Sandbox prefs
-// (unsynced) entering an unexpected state, requiring profile deletion to
-// resolve.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<bool>
-    kPrivacySandboxSettings4ForceShowConsentForTesting;
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<bool>
-    kPrivacySandboxSettings4ForceShowNoticeRowForTesting;
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<bool>
-    kPrivacySandboxSettings4ForceShowNoticeEeaForTesting;
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<bool>
-    kPrivacySandboxSettings4ForceShowNoticeRestrictedForTesting;
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<bool>
-    kPrivacySandboxSettings4ShowSampleDataForTesting;
-
 COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
 BASE_DECLARE_FEATURE(kOverridePrivacySandboxSettingsLocalTesting);
-
-// Disables any Privacy Sandbox related prompts. Should only be used for testing
-// purposes. This feature is used to support external automated testing using
-// Chrome, where additional prompts break behavior expectations.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kDisablePrivacySandboxPrompts);
 
 // Enables enforcement of Privacy Sandbox Enrollment/Attestations.
 COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
@@ -96,85 +59,14 @@ BASE_DECLARE_FEATURE(kDefaultAllowPrivacySandboxAttestations);
 COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
 extern const char kPrivacySandboxEnrollmentOverrides[];
 
-#if BUILDFLAG(IS_ANDROID)
-// Allow the Privacy Sandbox Attestations component to load the pre-installed
-// attestation list from Android APK assets.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPrivacySandboxAttestationsLoadFromAPKAsset);
-#endif
-
 // Prevents site-level exceptions from permitting Private Aggregation debug
 // reporting if third-party cookies are generally blocked.
 COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
 BASE_DECLARE_FEATURE(kPrivateAggregationDebugReportingIgnoreSiteExceptions);
 
-// Enables chrome://privacy-sandbox-internals DevUI page.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPrivacySandboxInternalsDevUI);
-
-// Enables chrome://privacy-sandbox-internals/related-website-internals DevUI
-// page. Relies on PrivacySandboxInternalsDevUI also being enabled.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kRelatedWebsiteSetsDevUI);
-
 // Privacy UX features start
 
-// Enables showing RWS UI.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kRelatedWebsiteSetsUi);
-
 // Privacy UX features end
-
-// Enables the notice storage for pref storage.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPsDualWritePrefsToNoticeStorage);
-
-// Enables Activity Type Storage
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPrivacySandboxActivityTypeStorage);
-
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const char kPrivacySandboxActivityTypeStorageLastNLaunchesName[];
-
-
-// Enables chrome://privacy-sandbox-internals/private-state-tokens DevUI
-// page. Relies on PrivacySandboxInternalsDevUI also being enabled.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPrivateStateTokensDevUI);
-
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<int>
-    kPrivacySandboxActivityTypeStorageLastNLaunches;
-
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const char kPrivacySandboxActivityTypeStorageWithinXDaysName[];
-
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<int>
-    kPrivacySandboxActivityTypeStorageWithinXDays;
-
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<bool>
-    kPrivacySandboxActivityTypeStorageSkipPreFirstTab;
-
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPrivacySandboxAdTopicsContentParity);
-
-#if BUILDFLAG(IS_ANDROID)
-// The delay in milliseconds between the first click and the next accepted
-// click.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-extern const base::FeatureParam<int> kPrivacySandboxDebouncingDelayMilliseconds;
-
-#endif  // BUILDFLAG(IS_ANDROID)
-
-// If true, displays the Ads APIs UX Enancements.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPrivacySandboxAdsApiUxEnhancements);
-
-// If true, enable showing notices through the notice framework.
-COMPONENT_EXPORT(PRIVACY_SANDBOX_FEATURES)
-BASE_DECLARE_FEATURE(kPrivacySandboxNoticeFramework);
 
 }  // namespace privacy_sandbox
 

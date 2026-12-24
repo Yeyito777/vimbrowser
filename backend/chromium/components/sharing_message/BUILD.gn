@@ -24,7 +24,6 @@ source_set("sharing_message") {
   deps = [
     ":buildflags",
     "//base",
-    "//components/sync_preferences:features",
   ]
   public_deps = [ ":buildflags" ]
 }

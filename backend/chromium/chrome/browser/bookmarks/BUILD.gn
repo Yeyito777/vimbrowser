@@ -46,7 +46,6 @@ source_set("impl") {
     "//components/pref_registry",
     "//components/prefs",
     "//components/sync/base",
-    "//components/sync_bookmarks",
     "//content/public/browser",
     "//ui/gfx",
   ]

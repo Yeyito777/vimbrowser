@@ -9,8 +9,6 @@ static_library("core") {
     "browsing_data_utils.cc",
     "browsing_data_utils.h",
     "clear_browsing_data_tab.h",
-    "features.cc",
-    "features.h",
     "pref_names.cc",
     "pref_names.h",
   ]
