@@ -66,8 +66,6 @@ component("gl") {
     "gl_bindings_autogen_gl.h",
     "gl_context.cc",
     "gl_context.h",
-    "gl_context_egl.cc",
-    "gl_context_egl.h",
     "gl_display.cc",
     "gl_display.h",
     "gl_display_egl_util.cc",

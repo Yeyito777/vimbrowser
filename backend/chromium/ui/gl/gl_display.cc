@@ -23,7 +23,7 @@
 #include "ui/gl/angle_platform_impl.h"
 #include "ui/gl/egl_util.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_context_egl.h"
+#include "ui/gl/gl_context.h"
 #include "ui/gl/gl_display_egl_util.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_implementation.h"
@@ -256,7 +256,6 @@ void GLDisplayEGL::Shutdown() {
 
   display_ = EGL_NO_DISPLAY;
   egl_surfaceless_context_supported_ = false;
-  egl_context_priority_supported_ = false;
   egl_android_native_fence_sync_supported_ = false;
 
 #if BUILDFLAG(IS_APPLE)
@@ -282,10 +281,6 @@ GLDisplayEGL* GLDisplayEGL::GetDisplayForCurrentContext() {
 
 bool GLDisplayEGL::IsEGLSurfacelessContextSupported() {
   return egl_surfaceless_context_supported_;
-}
-
-bool GLDisplayEGL::IsEGLContextPrioritySupported() {
-  return egl_context_priority_supported_;
 }
 
 bool GLDisplayEGL::IsAndroidNativeFenceSyncSupported() {
@@ -396,18 +391,6 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
 
 void GLDisplayEGL::InitializeCommon() {
   TRACE_EVENT("gpu,startup", "gl::GLDisplayEGL::InitializeCommon");
-  // According to https://source.android.com/compatibility/android-cdd.html the
-  // EGL_IMG_context_priority extension is mandatory for Virtual Reality High
-  // Performance support, but due to a bug in Android Nougat the extension
-  // isn't being reported even when it's present. As a fallback, check if other
-  // related extensions that were added for VR support are present, and assume
-  // that this implies context priority is also supported. See also:
-  // https://github.com/googlevr/gvr-android-sdk/issues/330
-  egl_context_priority_supported_ =
-      ext->b_EGL_IMG_context_priority ||
-      (ext->b_EGL_ANDROID_front_buffer_auto_refresh &&
-       ext->b_EGL_ANDROID_create_native_client_buffer);
-
   // Check if SurfacelessEGL is supported.
   egl_surfaceless_context_supported_ = ext->b_EGL_KHR_surfaceless_context;
 
@@ -426,7 +409,7 @@ void GLDisplayEGL::InitializeCommon() {
     scoped_refptr<GLSurface> surface =
         new SurfacelessEGL(this, gfx::Size(1, 1));
     scoped_refptr<GLContext> context = InitializeGLContext(
-        new GLContextEGL(nullptr), surface.get(), GLContextAttribs());
+        new GLContext(nullptr), surface.get(), GLContextAttribs());
     if (!context || !context->MakeCurrent(surface.get()))
       egl_surfaceless_context_supported_ = false;
 

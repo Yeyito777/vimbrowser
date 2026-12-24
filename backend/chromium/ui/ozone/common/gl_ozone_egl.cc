@@ -6,7 +6,6 @@
 
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
-#include "ui/gl/gl_context_egl.h"
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_egl_api_implementation.h"
 #include "ui/gl/gl_gl_api_implementation.h"
@@ -82,7 +81,7 @@ scoped_refptr<gl::GLContext> GLOzoneEGL::CreateGLContext(
     gl::GLShareGroup* share_group,
     gl::GLSurface* compatible_surface,
     const gl::GLContextAttribs& attribs) {
-  return gl::InitializeGLContext(new gl::GLContextEGL(share_group),
+  return gl::InitializeGLContext(new gl::GLContext(share_group),
                                  compatible_surface, attribs);
 }
 

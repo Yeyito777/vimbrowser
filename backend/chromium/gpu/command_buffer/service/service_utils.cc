@@ -130,12 +130,10 @@ gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
   // Request a specific context version instead of always 3.0
   if (IsWebGL2OrES3ContextType(context_type)) {
     attribs.client_major_es_version = 3;
-    attribs.client_minor_es_version = 0;
     attribs.allow_es_version_fallback = false;
   } else {
     DCHECK(IsWebGL1OrES2ContextType(context_type));
     attribs.client_major_es_version = 2;
-    attribs.client_minor_es_version = 0;
     attribs.allow_es_version_fallback = false;
   }
 
@@ -158,7 +156,6 @@ gl::GLContextAttribs GenerateGLContextAttribsForCompositor() {
   attribs.allow_client_arrays = true;
 
   attribs.client_major_es_version = 3;
-  attribs.client_minor_es_version = 0;
 
   return attribs;
 }
