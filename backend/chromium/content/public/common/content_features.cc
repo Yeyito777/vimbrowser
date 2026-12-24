@@ -560,11 +560,6 @@ BASE_FEATURE(kUserMediaCaptureOnFocus, base::FEATURE_DISABLED_BY_DEFAULT);
 // changes in icon urls.
 BASE_FEATURE(kWebAppPredictableAppUpdating, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// This is intended as a kill switch for the WebOTP Service feature. To enable
-// this feature, the experimental web platform features flag should be set.
-// vimbrowser: WebOTP is removed; content/browser/sms is not built.
-BASE_FEATURE(kWebOTP, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Trial to disable synchronous draw for synchronous compositor (ie Android
 // WebView).
 BASE_FEATURE(kWebViewAsyncDrawOnly, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -740,9 +735,6 @@ BASE_FEATURE(kWebBluetooth, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kWebBluetoothNewPermissionsBackend,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Controls which backend is used to retrieve OTP on Android. When disabled
-// we use User Consent API.
-BASE_FEATURE(kWebOtpBackendAuto, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables code caching for scripts used on WebUI pages.
 BASE_FEATURE(kWebUICodeCache, base::FEATURE_DISABLED_BY_DEFAULT);

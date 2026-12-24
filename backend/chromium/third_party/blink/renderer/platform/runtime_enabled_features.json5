@@ -5268,12 +5268,6 @@
       status: "stable",
     },
     {
-      name: "VideoFullscreenOrientationLock",
-    },
-    {
-      name: "VideoRotateToFullscreen",
-    },
-    {
       name: "ViewportHeightClientHintHeader",
       switchable: true,
       status: "stable",
@@ -5550,21 +5544,6 @@
       name: "WebNFC",
       public: true,
       status: {"Android": "stable", "iOS": "stable", "default": "test"},
-      base_feature: "none",
-    },
-    {
-      // vimbrowser: WebOTP is removed (no SMS source; content/browser/sms is
-      // not built).
-      name: "WebOTP",
-      public: true,
-      status: "test",
-      base_feature: "none",
-    },
-    {
-      name: "WebOTPAssertionFeaturePolicy",
-      depends_on: ["WebOTP"],
-      public: true,
-      status: "stable",
       base_feature: "none",
     },
     {

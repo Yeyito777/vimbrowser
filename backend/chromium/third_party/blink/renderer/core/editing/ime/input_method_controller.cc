@@ -1662,32 +1662,6 @@ int InputMethodController::TextInputFlags() const {
   return flags;
 }
 
-int InputMethodController::ComputeWebTextInputNextPreviousFlags() const {
-  if (!IsAvailable())
-    return kWebTextInputFlagNone;
-
-  Element* const element = GetDocument().FocusedElement();
-  if (!element)
-    return kWebTextInputFlagNone;
-
-  Page* page = GetDocument().GetPage();
-  if (!page)
-    return kWebTextInputFlagNone;
-
-  int flags = kWebTextInputFlagNone;
-  if (page->GetFocusController().NextFocusableElementForImeAndAutofill(
-          element, mojom::blink::FocusType::kForward)) {
-    flags |= kWebTextInputFlagHaveNextFocusableElement;
-  }
-
-  if (page->GetFocusController().NextFocusableElementForImeAndAutofill(
-          element, mojom::blink::FocusType::kBackward)) {
-    flags |= kWebTextInputFlagHavePreviousFocusableElement;
-  }
-
-  return flags;
-}
-
 ui::TextInputAction InputMethodController::InputActionOfFocusedElement() const {
   AtomicString action =
       GetEnterKeyHintAttribute(GetDocument().FocusedElement());

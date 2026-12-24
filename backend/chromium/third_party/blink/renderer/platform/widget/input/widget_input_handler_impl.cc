@@ -163,11 +163,6 @@ void WidgetInputHandlerImpl::ImeFinishComposingText(bool keep_selection) {
                                  keep_selection));
 }
 
-void WidgetInputHandlerImpl::RequestTextInputStateUpdate() {
-  RunOnMainThread(
-      base::BindOnce(&WidgetBase::ForceTextInputStateUpdate, widget_));
-}
-
 void WidgetInputHandlerImpl::RequestCompositionUpdates(bool immediate_request,
                                                        bool monitor_request) {
   RunOnMainThread(base::BindOnce(&WidgetBase::RequestCompositionUpdates,

@@ -247,7 +247,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   void UpdateSelectionBounds();
   void UpdateTextInputState();
   void ClearTextInputState();
-  void ForceTextInputStateUpdate();
   void RequestCompositionUpdates(bool immediate_request, bool monitor_updates);
   void UpdateCompositionInfo(bool immediate_request);
   void SetFocus(mojom::blink::FocusState focus_state);

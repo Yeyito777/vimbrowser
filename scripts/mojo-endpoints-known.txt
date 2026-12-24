@@ -37,8 +37,6 @@ broken HidConnectionClient linux  # optional; gamepads and security keys pass nu
 broken HidConnectionClient mac
 broken HidConnectionWatcher linux  # optional; gamepads and security keys pass null
 broken HidConnectionWatcher mac
-broken ImeRenderWidgetHost linux
-broken ImeRenderWidgetHost mac
 broken MediaEngagementScoreDetailsProvider linux
 broken MediaEngagementScoreDetailsProvider mac
 broken MtpManagerClient linux
@@ -51,8 +49,6 @@ broken ReceiveObserver linux
 broken ReceiveObserver mac
 broken ResetOnLoadObserver linux
 broken ResetOnLoadObserver mac
-broken ScreenOrientationListener linux  # filled in on Android only
-broken ScreenOrientationListener mac
 broken ServiceManagerListener linux
 broken ServiceManagerListener mac
 broken ShareTargetListener linux
@@ -85,8 +81,6 @@ broken WakeLockObserver linux
 broken WakeLockObserver mac
 broken WebAppInternalsHandler linux
 broken WebAppInternalsHandler mac
-broken WebOTPService linux  # feature off, the binder drops it
-broken WebOTPService mac
 broken WebSocketAuthenticationHandler linux  # optional; websocket.cc checks for it
 broken WebSocketAuthenticationHandler mac
 broken XRPresentationClient linux
@@ -94,6 +88,4 @@ broken XRPresentationClient mac
 broken XRSessionClient linux
 broken XRSessionClient mac
 stubbed DelegatedInkPointRenderer both
-stubbed ScreenOrientationListener both  # filled in on Android only
 stubbed WakeLockProvider both  # download delegate default; the real one overrides it
-stubbed WebOTPService both  # feature off, the binder drops it

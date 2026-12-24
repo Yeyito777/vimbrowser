@@ -66,58 +66,6 @@ FileSystemOptions CreateBrowserFileSystemOptions(bool is_incognito) {
                            additional_allowed_schemes);
 }
 
-bool CheckCanReadFileSystemFileOnUIThread(
-    std::unique_ptr<ChildProcessSecurityPolicyImpl::Handle>
-        security_policy_handle,
-    const storage::FileSystemURL& url) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return security_policy_handle->CanReadFileSystemFile(url);
-}
-
-void GrantReadAccessOnUIThread(
-    std::unique_ptr<ChildProcessSecurityPolicyImpl::Handle>
-        security_policy_handle,
-    const base::FilePath& platform_path) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // It is only possible to grant new permissions if the RenderProcessHost still
-  // exists by the time this task runs. If it does exist and doesn't yet have
-  // read access to the platform path that corresponds to the FileSystemURL that
-  // was verified in CheckCanReadFileSystemFileOnUIThread, grant access now.
-  ChildProcessId process_id = security_policy_handle->child_id();
-  if (RenderProcessHost::FromID(process_id) &&
-      !security_policy_handle->CanReadFile(platform_path)) {
-    ChildProcessSecurityPolicyImpl::GetInstance()->GrantReadFile(process_id,
-                                                                 platform_path);
-  }
-}
-
-// Helper function that used by GetPlatformPath() to get the platform
-// path, grant read access, and send return the path via a callback.
-void GetPlatformPathOnFileThread(
-    scoped_refptr<storage::FileSystemContext> context,
-    std::unique_ptr<ChildProcessSecurityPolicyImpl::Handle>
-        security_policy_handle,
-    const storage::FileSystemURL& url,
-    DoGetPlatformPathCB callback,
-    bool can_read_filesystem_file) {
-  DCHECK(context->default_file_task_runner()->RunsTasksInCurrentSequence());
-
-  if (!can_read_filesystem_file) {
-    std::move(callback).Run(base::FilePath());
-    return;
-  }
-
-  base::FilePath platform_path;
-  context->operation_runner()->SyncGetPlatformPath(url, &platform_path);
-
-  GetUIThreadTaskRunner({})->PostTaskAndReply(
-      FROM_HERE,
-      base::BindOnce(&GrantReadAccessOnUIThread,
-                     std::move(security_policy_handle), platform_path),
-      base::BindOnce(std::move(callback), platform_path));
-}
-
 }  // namespace
 
 scoped_refptr<storage::FileSystemContext> CreateFileSystemContext(
@@ -166,47 +114,6 @@ bool FileSystemURLIsValid(storage::FileSystemContext* context,
     return false;
 
   return context->GetFileSystemBackend(url.type()) != nullptr;
-}
-
-void DoGetPlatformPath(scoped_refptr<storage::FileSystemContext> context,
-                       std::unique_ptr<ChildProcessSecurityPolicyImpl::Handle>
-                           security_policy_handle,
-                       const GURL& path,
-                       const blink::StorageKey& storage_key,
-                       DoGetPlatformPathCB callback) {
-  DCHECK(context->default_file_task_runner()->RunsTasksInCurrentSequence());
-  DCHECK(callback);
-
-  storage::FileSystemURL url(context->CrackURL(path, storage_key));
-  if (!FileSystemURLIsValid(context.get(), url)) {
-    // Note: Posting a task here so this function always returns
-    // before the callback is called no matter which path is taken.
-    base::ThreadPool::PostTask(
-        FROM_HERE, base::BindOnce(std::move(callback), base::FilePath()));
-    return;
-  }
-
-  // Make sure if this file is ok to be read (in the current architecture
-  // which means roughly same as the renderer is allowed to get the platform
-  // path to the file).
-  //
-  // The access check for `url` runs on the UI thread using a duplicated
-  // ChildProcessSecurityPolicy::Handle, ensuring the SecurityState exists when
-  // the task runs. If the access check passes, the file thread will determine
-  // the platform path, then another Handle (which can be the one that was
-  // passed to this function) is needed on the UI thread to check and grant
-  // access to the platform path if needed. Using separate Handles for these
-  // tasks allows each task to own and delete their Handle independently.
-  std::unique_ptr<ChildProcessSecurityPolicyImpl::Handle> ui_handle =
-      std::make_unique<ChildProcessSecurityPolicyImpl::Handle>(
-          security_policy_handle->Duplicate());
-  GetUIThreadTaskRunner({})->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&CheckCanReadFileSystemFileOnUIThread,
-                     std::move(ui_handle), url),
-      base::BindOnce(&GetPlatformPathOnFileThread, std::move(context),
-                     std::move(security_policy_handle), url,
-                     std::move(callback)));
 }
 
 void PrepareDropDataForChildProcess(

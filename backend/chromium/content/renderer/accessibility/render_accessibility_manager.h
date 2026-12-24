@@ -67,7 +67,6 @@ class CONTENT_EXPORT RenderAccessibilityManager
 
   // blink::mojom::RenderAccessibility implementation.
   void SetMode(const ui::AXMode& ax_mode, uint32_t reset_token) override;
-  void FatalError() override;
   void HitTest(
       const gfx::Point& point,
       ax::mojom::Event event_to_fire,

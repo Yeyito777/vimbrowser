@@ -183,7 +183,6 @@ blink_module_manifest = [
       "identity_credential_error",
       "identity_provider",
       "navigator_login",
-      "otp_credential",
       "password_credential",
     ]
     dictionaries = [
@@ -198,7 +197,6 @@ blink_module_manifest = [
       "identity_credential_request_options",
       "identity_provider_account",
       "identity_provider_config",
-      "otp_credential_request_options",
       "password_credential_data",
     ]
     supplements = [
@@ -224,7 +222,6 @@ blink_module_manifest = [
       "identity_credential_request_options_mode",
       "identity_provider_request_options_format",
       "login_status",
-      "otp_credential_transport_type",
       "resolve_redirect_request_method",
     ]
     unions = [

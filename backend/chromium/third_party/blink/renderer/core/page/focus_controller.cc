@@ -971,36 +971,6 @@ HTMLSlotElement* ScopedFocusNavigation::FindFallbackScopeOwnerSlot(
   return nullptr;
 }
 
-// Checks whether |element| is an <iframe> and seems like a captcha based on
-// heuristics. The heuristics cannot be perfect and therefore is a subject to
-// change, e.g. adding a list of domains of captcha providers to be compared
-// with 'src' attribute.
-bool IsLikelyCaptchaIframe(const Element& element) {
-  auto* iframe_element = DynamicTo<HTMLIFrameElement>(element);
-  if (!iframe_element) {
-    return false;
-  }
-  DEFINE_STATIC_LOCAL(String, kCaptcha, ("captcha"));
-  return iframe_element->FastGetAttribute(html_names::kSrcAttr)
-             .contains(kCaptcha) ||
-         iframe_element->title().contains(kCaptcha) ||
-         iframe_element->GetIdAttribute().contains(kCaptcha) ||
-         iframe_element->GetNameAttribute().contains(kCaptcha);
-}
-
-// Checks whether |element| is a captcha <iframe> or enclosed with such an
-// <iframe>.
-bool IsLikelyWithinCaptchaIframe(const Element& element,
-                                 FocusController::OwnerMap& owner_map) {
-  if (IsLikelyCaptchaIframe(element)) {
-    return true;
-  }
-  ScopedFocusNavigation scope =
-      ScopedFocusNavigation::CreateFor(element, owner_map);
-  Element* scope_owner = scope.Owner();
-  return scope_owner && IsLikelyCaptchaIframe(*scope_owner);
-}
-
 inline void DispatchBlurEvent(const Document& document,
                               Element& focused_element) {
   focused_element.DispatchBlurEvent(nullptr, mojom::blink::FocusType::kPage);
@@ -1997,95 +1967,6 @@ bool FocusController::AdvanceFocusInDocumentOrder(
                              source_capabilities, FocusOptions::Create(),
                              FocusTrigger::kUserGesture));
   return true;
-}
-
-Element* FocusController::FindFocusableElementForImeAutofillAndTesting(
-    mojom::blink::FocusType type,
-    Element& element,
-    OwnerMap& owner_map) {
-  CHECK(type == mojom::blink::FocusType::kForward ||
-        type == mojom::blink::FocusType::kBackward);
-  ScopedFocusNavigation scope =
-      ScopedFocusNavigation::CreateFor(element, owner_map);
-  return FindFocusableElementAcrossFocusScopes(type, scope, owner_map);
-}
-
-Element* FocusController::NextFocusableElementForImeAndAutofill(
-    Element* element,
-    const mojom::blink::FocusType focus_type) {
-  // TODO(ajith.v) Due to crbug.com/781026 when next/previous element is far
-  // from current element in terms of tabindex, then it's signalling CPU load.
-  // Will investigate further for a proper solution later.
-  static const int kFocusTraversalThreshold = 50;
-  element->GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kFocus);
-  auto* html_element = DynamicTo<HTMLElement>(element);
-  if (!html_element)
-    return nullptr;
-
-  auto* form_control_element = DynamicTo<HTMLFormControlElement>(element);
-  if (!form_control_element && !html_element->isContentEditableForBinding())
-    return nullptr;
-
-  HTMLFormElement* form_owner = nullptr;
-  if (html_element->isContentEditableForBinding())
-    form_owner = Traversal<HTMLFormElement>::FirstAncestor(*element);
-  else
-    form_owner = form_control_element->formOwner();
-
-  OwnerMap owner_map;
-  Element* next_element = FindFocusableElementForImeAutofillAndTesting(
-      focus_type, *element, owner_map);
-  int traversal = 0;
-  for (; next_element && traversal < kFocusTraversalThreshold;
-       next_element = FindFocusableElementForImeAutofillAndTesting(
-           focus_type, *next_element, owner_map),
-       ++traversal) {
-    auto* next_html_element = DynamicTo<HTMLElement>(next_element);
-    if (!next_html_element)
-      continue;
-    if (next_html_element->isContentEditableForBinding()) {
-      if (form_owner) {
-        if (next_element->IsDescendantOf(form_owner)) {
-          // |element| and |next_element| belongs to the same <form> element.
-          return next_element;
-        }
-      } else {
-        if (!Traversal<HTMLFormElement>::FirstAncestor(*next_html_element)) {
-          // Neither this |element| nor the |next_element| has a form owner,
-          // i.e. belong to the virtual <form>less form.
-          return next_element;
-        }
-      }
-    }
-    // Captcha is a sort of an input field that should have user input as well.
-    if (IsLikelyWithinCaptchaIframe(*next_html_element, owner_map)) {
-      return next_element;
-    }
-    auto* next_form_control_element =
-        DynamicTo<HTMLFormControlElement>(next_element);
-    if (!next_form_control_element)
-      continue;
-    // If it is a submit button, then it is likely the end of the current form
-    // (i.e. no next input field to be focused). This return is especially
-    // important in a combined form where a single <form> element encloses
-    // several user forms (e.g. signin + signup).
-    if (next_form_control_element->CanBeSuccessfulSubmitButton()) {
-      return nullptr;
-    }
-    if (next_form_control_element->formOwner() != form_owner ||
-        next_form_control_element->IsDisabledOrReadOnly())
-      continue;
-    LayoutObject* layout = next_element->GetLayoutObject();
-    if (layout && layout->IsTextControl()) {
-      // TODO(crbug.com/1320441): Extend it for radio buttons and checkboxes.
-      return next_element;
-    }
-
-    if (IsA<HTMLSelectElement>(next_form_control_element)) {
-      return next_element;
-    }
-  }
-  return nullptr;
 }
 
 // static

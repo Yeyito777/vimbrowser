@@ -377,18 +377,6 @@ void FileSystemOperationImpl::MoveFileLocal(const FileSystemURL& src_url,
                      base::File::FILE_ERROR_FAILED));
 }
 
-base::File::Error FileSystemOperationImpl::SyncGetPlatformPath(
-    const FileSystemURL& url,
-    base::FilePath* platform_path) {
-  CheckOperationType(OperationType::kGetLocalPath);
-  if (!file_system_context()->IsSandboxFileSystem(url.type()))
-    return base::File::FILE_ERROR_INVALID_OPERATION;
-  FileSystemFileUtil* file_util =
-      file_system_context()->sandbox_delegate()->sync_file_util();
-  file_util->GetLocalFilePath(operation_context_.get(), url, platform_path);
-  return base::File::FILE_OK;
-}
-
 FileSystemOperationImpl::FileSystemOperationImpl(
     OperationType type,
     const FileSystemURL& url,

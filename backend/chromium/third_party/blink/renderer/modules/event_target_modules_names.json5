@@ -63,7 +63,6 @@
     "ServiceWorkerContainer",
     "ServiceWorkerGlobalScope",
     "ServiceWorkerRegistration",
-    "WebOTPService",
     "AudioContext",
     "AudioNode",
     "MIDIAccess",

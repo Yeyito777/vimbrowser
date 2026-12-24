@@ -1005,8 +1005,6 @@ class CORE_EXPORT HTMLMediaElement
   friend class HTMLMediaElementEventListenersTest;
   friend class HTMLVideoElement;
   friend class MediaControlInputElementTest;
-  friend class MediaControlsOrientationLockDelegateTest;
-  friend class MediaControlsRotateToFullscreenDelegateTest;
   friend class MediaControlLoadingPanelElementTest;
   friend class ContextMenuControllerTest;
   friend class HTMLVideoElementTest;
