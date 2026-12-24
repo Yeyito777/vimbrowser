@@ -95,8 +95,6 @@ source_set("audio") {
     sources += [
       "audio_processor_handler.cc",
       "audio_processor_handler.h",
-      "loopback_reference_manager.cc",
-      "loopback_reference_manager.h",
       "mixing_graph.cc",
       "mixing_graph.h",
       "mixing_graph_impl.cc",
@@ -116,6 +114,13 @@ source_set("audio") {
     ]
 
     public_deps += [ "//media/webrtc" ]
+  }
+
+  if (system_loopback_as_aec_reference_supported) {
+    sources += [
+      "loopback_reference_manager.cc",
+      "loopback_reference_manager.h",
+    ]
   }
 
   configs += [
