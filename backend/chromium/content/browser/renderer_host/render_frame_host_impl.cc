@@ -1726,14 +1726,6 @@ RenderFrameHostImpl* RenderFrameHostImpl::FromAXTreeID(
 }
 
 // static
-RenderFrameHostImpl* RenderFrameHostImpl::FromOverlayRoutingToken(
-    const base::UnguessableToken& token) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  auto it = GetTokenFrameMap().find(blink::LocalFrameToken(token));
-  return it == GetTokenFrameMap().end() ? nullptr : it->second;
-}
-
-// static
 void RenderFrameHostImpl::ClearAllPrefetchedSignedExchangeCache() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   RoutingIDFrameMap* frames = g_routing_id_frame_map.Pointer();

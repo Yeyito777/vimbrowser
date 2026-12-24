@@ -74,7 +74,6 @@ class MEDIA_MOJO_EXPORT OOPVideoDecoderService
                   InitializeCallback callback) final;
   void Decode(mojom::DecoderBufferPtr buffer, DecodeCallback callback) final;
   void Reset(ResetCallback callback) final;
-  void OnOverlayInfoChanged(const OverlayInfo& overlay_info) final;
 
   // mojom::VideoDecoderClient implementation.
   void OnVideoFrameDecoded(
@@ -82,7 +81,6 @@ class MEDIA_MOJO_EXPORT OOPVideoDecoderService
       bool can_read_without_stalling,
       const std::optional<base::UnguessableToken>& release_token) final;
   void OnWaiting(WaitingReason reason) final;
-  void RequestOverlayInfo() final;
 
   // mojom::MediaLog implementation.
   void AddLogRecord(const MediaLogRecord& event) final;

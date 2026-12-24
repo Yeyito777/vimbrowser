@@ -12,7 +12,6 @@
 #include "build/build_config.h"
 #include "media/base/decoder.h"
 #include "media/base/media_log.h"
-#include "media/base/overlay_info.h"
 #include "media/base/supported_video_decoder_config.h"
 #include "media/base/video_decoder.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
@@ -62,12 +61,10 @@ class MojoCodecFactory {
   // `gpu_factories` - pointer to the GpuVideoAcceleratorFactories that
   //    owns |this|.
   // `media_log` - process-wide pointer to log to chrome://media-internals log.
-  // `request_overlay_info_cb` - callback that gets the overlay information.
   // `rendering_color_space` - color space for the purpose of color conversion.
   std::unique_ptr<VideoDecoder> CreateVideoDecoder(
       GpuVideoAcceleratorFactories* gpu_factories,
       MediaLog* media_log,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& rendering_color_space);
 
 #if BUILDFLAG(IS_MAC)

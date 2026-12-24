@@ -27,7 +27,6 @@
 #include "media/base/media_log.h"
 #include "media/base/media_switches.h"
 #include "media/base/media_util.h"
-#include "media/base/overlay_info.h"
 #include "media/base/platform_features.h"
 #include "media/base/supported_types.h"
 #include "media/base/video_decoder.h"
@@ -74,12 +73,6 @@ void FinishWait(base::WaitableEvent* waiter, bool* result_out, bool result) {
   DVLOG(3) << __func__ << "(" << result << ")";
   *result_out = result;
   waiter->Signal();
-}
-
-void OnRequestOverlayInfo(media::ProvideOverlayInfoCB overlay_info_cb) {
-  // Android overlays are not supported.
-  if (overlay_info_cb)
-    std::move(overlay_info_cb).Run(media::OverlayInfo());
 }
 
 void RecordInitializationLatency(base::TimeDelta latency) {
@@ -272,8 +265,7 @@ void RTCVideoDecoderAdapter::Impl::Initialize(
     // the media-internals UI. The current log just discards all messages.
     media_log_ = std::make_unique<media::NullMediaLog>();
     start_time_ = start_time;
-    video_decoder_ = gpu_factories_->CreateVideoDecoder(
-        media_log_.get(), blink::BindRepeating(&OnRequestOverlayInfo));
+    video_decoder_ = gpu_factories_->CreateVideoDecoder(media_log_.get());
 
     if (!video_decoder_) {
       std::move(init_cb).Run(false);

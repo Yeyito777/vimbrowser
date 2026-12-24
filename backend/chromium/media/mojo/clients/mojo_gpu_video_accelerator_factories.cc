@@ -244,16 +244,15 @@ media::VideoDecoderType MojoGpuVideoAcceleratorFactories::GetDecoderType() {
 
 std::unique_ptr<media::VideoDecoder>
 MojoGpuVideoAcceleratorFactories::CreateVideoDecoder(
-    media::MediaLog* media_log,
-    media::RequestOverlayInfoCB request_overlay_info_cb) {
+    media::MediaLog* media_log) {
   DCHECK(video_decode_accelerator_enabled_);
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   if (CheckContextLost()) {
     return nullptr;
   }
 
-  return codec_factory_->CreateVideoDecoder(
-      this, media_log, request_overlay_info_cb, rendering_color_space_);
+  return codec_factory_->CreateVideoDecoder(this, media_log,
+                                            rendering_color_space_);
 }
 
 #if BUILDFLAG(IS_MAC)

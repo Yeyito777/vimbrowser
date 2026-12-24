@@ -78,8 +78,7 @@ class MojoGpuVideoAcceleratorFactories
   bool IsDecoderSupportKnown() override;
   void NotifyDecoderSupportKnown(base::OnceClosure callback) override;
   std::unique_ptr<media::VideoDecoder> CreateVideoDecoder(
-      media::MediaLog* media_log,
-      media::RequestOverlayInfoCB request_overlay_info_cb) override;
+      media::MediaLog* media_log) override;
   std::optional<media::SupportedVideoDecoderConfigs>
   GetSupportedVideoDecoderConfigs() override;
 #if BUILDFLAG(IS_MAC)

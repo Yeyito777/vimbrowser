@@ -47,7 +47,6 @@
 #include "media/base/memory_dump_provider_proxy.h"
 #include "media/base/output_device_info.h"
 #include "media/base/renderer.h"
-#include "media/base/routing_token_callback.h"
 #include "media/base/supported_types.h"
 #include "media/base/timestamp_constants.h"
 #include "media/base/video_frame.h"
@@ -348,7 +347,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
     scoped_refptr<base::SingleThreadTaskRunner>
         video_frame_compositor_task_runner,
     WebContentDecryptionModule* initial_cdm,
-    media::RequestRoutingTokenCallback request_routing_token_cb,
     bool embedded_media_experience_enabled,
     CreateSurfaceLayerBridgeCB create_bridge_callback,
     scoped_refptr<viz::RasterContextProvider> raster_context_provider,
@@ -382,7 +380,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       renderer_factory_(std::move(renderer_factory)),
       embedded_media_experience_enabled_(embedded_media_experience_enabled),
       create_bridge_callback_(std::move(create_bridge_callback)),
-      request_routing_token_cb_(std::move(request_routing_token_cb)),
       is_background_suspend_enabled_(is_background_suspend_enabled),
       is_background_video_playback_enabled_(
           is_background_video_playback_enabled),
@@ -424,13 +421,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
   buffered_data_source_host_ = std::make_unique<BufferedDataSourceHostImpl>(
       blink::BindRepeating(&WebMediaPlayerImpl::OnProgress, weak_this_),
       tick_clock_);
-
-  // If we're supposed to force video overlays, then make sure that they're
-  // enabled all the time.
-  always_enable_overlays_ = base::CommandLine::ForCurrentProcess()->HasSwitch(
-      switches::kForceVideoOverlays);
-
-  overlay_mode_ = OverlayMode::kUseAndroidOverlay;
 
   delegate_id_ = delegate_->AddObserver(this);
   delegate_->SetIdle(delegate_id_, true);
@@ -605,50 +595,12 @@ void WebMediaPlayerImpl::OnSurfaceIdUpdated(viz::SurfaceId surface_id) {
   }
 }
 
-void WebMediaPlayerImpl::EnableOverlay() {
-  overlay_enabled_ = true;
-  if (request_routing_token_cb_ &&
-      overlay_mode_ == OverlayMode::kUseAndroidOverlay) {
-    overlay_routing_token_is_pending_ = true;
-    token_available_cb_.Reset(blink::BindOnce(
-        &WebMediaPlayerImpl::OnOverlayRoutingToken, weak_this_));
-    request_routing_token_cb_.Run(token_available_cb_.callback());
-  }
-}
-
-void WebMediaPlayerImpl::DisableOverlay() {
-  overlay_enabled_ = false;
-  if (overlay_mode_ == OverlayMode::kUseAndroidOverlay) {
-    token_available_cb_.Cancel();
-    overlay_routing_token_is_pending_ = false;
-    overlay_routing_token_ = media::OverlayInfo::RoutingToken();
-  }
-  MaybeSendOverlayInfoToDecoder();
-}
-
 void WebMediaPlayerImpl::EnteredFullscreen() {
-  overlay_info_.is_fullscreen = true;
-
-  // `always_enable_overlays_` implies that we're already in overlay mode, so
-  // take no action here.  Otherwise, switch to an overlay if it's allowed and
-  // if it will display properly.
-  if (!always_enable_overlays_ && overlay_mode_ != OverlayMode::kNoOverlays &&
-      DoesOverlaySupportMetadata()) {
-    EnableOverlay();
-  }
-
-  MaybeSendOverlayInfoToDecoder();
+  is_fullscreen_ = true;
 }
 
 void WebMediaPlayerImpl::ExitedFullscreen() {
-  overlay_info_.is_fullscreen = false;
-
-  // If we're in overlay mode, then exit it unless we're supposed to allow
-  // overlays all the time.
-  if (!always_enable_overlays_ && overlay_enabled_)
-    DisableOverlay();
-
-  MaybeSendOverlayInfoToDecoder();
+  is_fullscreen_ = false;
 }
 
 void WebMediaPlayerImpl::BecameDominantVisibleContent(bool is_dominant) {
@@ -695,8 +647,6 @@ void WebMediaPlayerImpl::OnDisplayTypeChanged(
     }
   }
 
-  SetPersistentState(display_type ==
-                     WebMediaPlayer::DisplayType::kVideoPictureInPicture);
   UpdatePlayState();
 }
 
@@ -1685,16 +1635,6 @@ void WebMediaPlayerImpl::OnMetadata(const media::PipelineMetadata& metadata) {
   pipeline_metadata_ = metadata;
 
   if (HasVideo()) {
-    if (overlay_enabled_) {
-      // SurfaceView doesn't support rotated video, so transition back if
-      // the video is now rotated.  If `always_enable_overlays_`, we keep the
-      // overlay anyway so that the state machine keeps working.
-      // TODO(liberato): verify if compositor feedback catches this.  If so,
-      // then we don't need this check.
-      if (!always_enable_overlays_ && !DoesOverlaySupportMetadata())
-        DisableOverlay();
-    }
-
     ActivateSurfaceLayerForVideo();
   }
 
@@ -2139,12 +2079,6 @@ void WebMediaPlayerImpl::SetVolumeMultiplier(double multiplier) {
   SetVolume(volume_);
 }
 
-void WebMediaPlayerImpl::SetPersistentState(bool value) {
-  DVLOG(2) << __func__ << ": value=" << value;
-  overlay_info_.is_persistent_video = value;
-  MaybeSendOverlayInfoToDecoder();
-}
-
 void WebMediaPlayerImpl::SetPoster(const WebURL& poster) {
   has_poster_ = !poster.IsEmpty();
 }
@@ -2209,81 +2143,15 @@ void WebMediaPlayerImpl::NotifyDownloading(bool is_downloading) {
     SetReadyState(WebMediaPlayer::kReadyStateHaveEnoughData);
 }
 
-void WebMediaPlayerImpl::OnOverlayRoutingToken(
-    const base::UnguessableToken& token) {
-  DCHECK(overlay_mode_ == OverlayMode::kUseAndroidOverlay);
-  // TODO(liberato): `token` should already be a RoutingToken.
-  overlay_routing_token_is_pending_ = false;
-  overlay_routing_token_ = media::OverlayInfo::RoutingToken(token);
-  MaybeSendOverlayInfoToDecoder();
-}
-
-void WebMediaPlayerImpl::OnOverlayInfoRequested(
-    media::ProvideOverlayInfoCB provide_overlay_info_cb) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-  // If we get a non-null cb, a decoder is initializing and requires overlay
-  // info. If we get a null cb, a previously initialized decoder is
-  // unregistering for overlay info updates.
-  if (!provide_overlay_info_cb) {
-    provide_overlay_info_cb_.Reset();
-    return;
-  }
-
-  provide_overlay_info_cb_ = std::move(provide_overlay_info_cb);
-
-  // If we're using AndroidOverlay mode, we can always enable the overlay and
-  // the decoder can choose whether or not to use it.
-  if (overlay_mode_ == OverlayMode::kUseAndroidOverlay) {
-    always_enable_overlays_ = true;
-    if (!overlay_enabled_)
-      EnableOverlay();
-  }
-
-  // Send the overlay info if we already have it. If not, it will be sent later.
-  MaybeSendOverlayInfoToDecoder();
-}
-
-void WebMediaPlayerImpl::MaybeSendOverlayInfoToDecoder() {
-  // If the decoder didn't request overlay info, then don't send it.
-  if (!provide_overlay_info_cb_)
-    return;
-
-  // We should send the overlay info as long as we know it.  This includes the
-  // case where `!overlay_enabled_`, since we want to tell the decoder to avoid
-  // using overlays.  Assuming that the decoder has requested info, the only
-  // case in which we don't want to send something is if we've requested the
-  // info but not received it yet.  Then, we should wait until we do.
-  //
-  // Initialization requires this; AVDA should start with enough info to make an
-  // overlay, so that (pre-M) the initial codec is created with the right output
-  // surface; it can't switch later.
-  if (overlay_mode_ == OverlayMode::kUseAndroidOverlay) {
-    if (overlay_routing_token_is_pending_)
-      return;
-
-    overlay_info_.routing_token = overlay_routing_token_;
-  }
-
-  provide_overlay_info_cb_.Run(overlay_info_);
-}
-
 std::unique_ptr<media::Renderer> WebMediaPlayerImpl::CreateRenderer() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-  // Make sure that overlays are enabled if they're always allowed.
-  if (always_enable_overlays_)
-    EnableOverlay();
-
-  media::RequestOverlayInfoCB request_overlay_info_cb;
 
   media_log_->SetProperty<MediaLogProperty::kRendererName>(
       std::string("RendererImpl"));
 
   return renderer_factory_->CreateRenderer(
       media_task_runner_, worker_task_runner_, audio_source_provider_.get(),
-      compositor_.get(), std::move(request_overlay_info_cb),
-      client_->TargetColorSpace());
+      compositor_.get(), client_->TargetColorSpace());
 }
 
 std::optional<media::DemuxerType> WebMediaPlayerImpl::GetDemuxerType() const {
@@ -2567,7 +2435,7 @@ WebMediaPlayerImpl::UpdatePlayState_ComputePlayState(
   // TODO(sandersd): Make the delegate suspend idle players immediately when
   // hidden.
   bool idle_suspended = can_auto_suspend && is_stale && paused_ && !seeking_ &&
-                        !overlay_info_.is_fullscreen && !needs_first_frame_;
+                        !is_fullscreen_ && !needs_first_frame_;
 
   // If we're already suspended, see if we can wait for user interaction. Prior
   // to kReadyStateHaveMetadata, we require `is_stale` to remain suspended.
@@ -2790,11 +2658,6 @@ bool WebMediaPlayerImpl::ShouldResetVisibilityPauseReason(
 
 bool WebMediaPlayerImpl::IsStreaming() const {
   return demuxer_manager_->IsStreaming();
-}
-
-bool WebMediaPlayerImpl::DoesOverlaySupportMetadata() const {
-  return pipeline_metadata_.video_decoder_config.video_transformation() ==
-         media::kNoTransformation;
 }
 
 void WebMediaPlayerImpl::ForceStaleStateForTesting(ReadyState target_state) {

@@ -3220,7 +3220,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kForceDisplayColorProfile,
       switches::kForceHighContrast,
       switches::kForceRasterColorProfile,
-      switches::kForceVideoOverlays,
       switches::kFullMemoryCrashReport,
       switches::kGaiaUrl,
       switches::kIPCConnectionTimeout,

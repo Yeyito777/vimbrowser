@@ -56,7 +56,6 @@
 #include "content/renderer/local_resource_url_loader_factory.h"
 #include "content/renderer/media/media_factory.h"
 #include "content/renderer/navigation_client.h"
-#include "media/base/routing_token_callback.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
@@ -732,10 +731,6 @@ class CONTENT_EXPORT RenderFrameImpl
                            AccessibilityMessagesQueueWhileSwappedOut);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest, LocalChildFrameWasShown);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest, ZoomLimit);
-  FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest,
-                           TestOverlayRoutingTokenSendsLater);
-  FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest,
-                           TestOverlayRoutingTokenSendsNow);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplTest, SendUpdateCancelsPending);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameImplMojoJsDeathTest,
                            EnabledBindingsTampered);
@@ -952,8 +947,6 @@ class CONTENT_EXPORT RenderFrameImpl
 
   void RegisterMojoInterfaces();
 
-  // Send |callback| our AndroidOverlay routing token.
-  void RequestOverlayRoutingToken(media::RoutingTokenCallback callback);
 
   void BindWebUIReceiver(mojo::PendingReceiver<mojom::WebUI> receiver);
 
@@ -1375,9 +1368,6 @@ class CONTENT_EXPORT RenderFrameImpl
   mojom::StorageInfoPtr pending_storage_info_;
   // The storage key which |pending_storage_info_| is associated with.
   blink::StorageKey original_storage_key_;
-
-  // AndroidOverlay routing token from the browser, if we have one yet.
-  std::optional<base::UnguessableToken> overlay_routing_token_;
 
   // Used for devtools instrumentation and trace-ability. This token is
   // used to tag calls and requests in order to attribute them to the context

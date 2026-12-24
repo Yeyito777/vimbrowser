@@ -10,7 +10,6 @@
 
 #include "base/memory/scoped_refptr.h"
 #include "media/base/media_export.h"
-#include "media/base/overlay_info.h"
 #include "media/base/supported_video_decoder_config.h"
 
 namespace base {
@@ -51,7 +50,6 @@ class MEDIA_EXPORT DecoderFactory {
       scoped_refptr<base::SequencedTaskRunner> task_runner,
       GpuVideoAcceleratorFactories* gpu_factories,
       MediaLog* media_log,
-      RequestOverlayInfoCB request_overlay_info_cb,
       const gfx::ColorSpace& target_color_space,
       std::vector<std::unique_ptr<VideoDecoder>>* video_decoders);
 };

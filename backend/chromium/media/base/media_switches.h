@@ -50,7 +50,6 @@ MEDIA_EXPORT extern const char kDisableRTCSmoothnessAlgorithm[];
 MEDIA_EXPORT extern const char kEnableLiveCaptionPrefForTesting[];
 MEDIA_EXPORT extern const char kFailAudioStreamCreation[];
 MEDIA_EXPORT extern const char kFakeBackgroundBlurTogglePeriod[];
-MEDIA_EXPORT extern const char kForceVideoOverlays[];
 MEDIA_EXPORT extern const char kMSEAudioBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMSEVideoBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMuteAudio[];

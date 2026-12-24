@@ -279,7 +279,6 @@ static const char* const kSwitchNames[] = {
     switches::kGpuDriverBugListTestGroup,
     switches::kGpuWatchdogTimeoutSeconds,
     switches::kUseCmdDecoder,
-    switches::kForceVideoOverlays,
     switches::kSkiaGraphiteDawnBackend,
 #if BUILDFLAG(USE_V4L2_CODEC)
     switches::kHardwareVideoDecodeFrameRate,
