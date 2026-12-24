@@ -709,14 +709,6 @@ class CONTENT_EXPORT WebContentsImpl
                                          const url::Origin& origin,
                                          const GURL& resource_url) override;
   void ViewSource(RenderFrameHostImpl* frame) override;
-  void PrintCrossProcessSubframe(
-      const gfx::Rect& rect,
-      int document_cookie,
-      RenderFrameHostImpl* render_frame_host) override;
-  void CapturePaintPreviewOfCrossProcessSubframe(
-      const gfx::Rect& rect,
-      const base::UnguessableToken& guid,
-      RenderFrameHostImpl* render_frame_host) override;
   void ResourceLoadComplete(
       RenderFrameHostImpl* render_frame_host,
       const GlobalRequestID& request_id,

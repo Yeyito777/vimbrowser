@@ -170,10 +170,6 @@
       initial: false,
     },
     {
-      name: "shouldPrintBackgrounds",
-      initial: false,
-    },
-    {
       name: "shouldClearDocumentBackground",
       initial: true,
     },

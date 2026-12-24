@@ -1644,7 +1644,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetPasswordEchoEnabledPhysical(
       prefs.password_echo_enabled_physical);
   settings->SetPasswordEchoEnabledTouch(prefs.password_echo_enabled_touch);
-  settings->SetShouldPrintBackgrounds(prefs.should_print_backgrounds);
   settings->SetShouldClearDocumentBackground(
       prefs.should_clear_document_background);
   settings->SetEnableScrollAnimator(prefs.enable_scroll_animator);

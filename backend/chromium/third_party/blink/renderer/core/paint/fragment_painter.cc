@@ -33,47 +33,4 @@ void FragmentPainter::PaintOutline(const PaintInfo& paint_info,
                                     fragment.GetLayoutObject());
 }
 
-void FragmentPainter::AddURLRectIfNeeded(const PaintInfo& paint_info,
-                                         const PhysicalOffset& paint_offset) {
-  DCHECK(paint_info.ShouldAddUrlMetadata());
-
-  const PhysicalBoxFragment& fragment = PhysicalFragment();
-  if (fragment.Style().Visibility() != EVisibility::kVisible) {
-    return;
-  }
-
-  Node* node = fragment.GetNode();
-  if (!node || !node->IsLink())
-    return;
-
-  KURL url = To<Element>(node)->HrefURL();
-  if (!url.IsValid())
-    return;
-
-  auto outline_rects = fragment.GetLayoutObject()->OutlineRects(
-      nullptr, paint_offset, OutlineType::kIncludeBlockInkOverflow);
-  gfx::Rect rect = ToPixelSnappedRect(UnionRect(outline_rects));
-  if (rect.IsEmpty())
-    return;
-
-  const DisplayItemClient& display_item_client = GetDisplayItemClient();
-  if (DrawingRecorder::UseCachedDrawingIfPossible(
-          paint_info.context, display_item_client,
-          DisplayItem::kPrintedContentPDFURLRect))
-    return;
-
-  DrawingRecorder recorder(paint_info.context, display_item_client,
-                           DisplayItem::kPrintedContentPDFURLRect);
-
-  Document& document = fragment.GetLayoutObject()->GetDocument();
-  if (url.HasFragmentIdentifier() &&
-      EqualIgnoringFragmentIdentifier(url, document.BaseURL())) {
-    String fragment_name = url.FragmentIdentifier().ToString();
-    if (document.FindAnchor(fragment_name))
-      paint_info.context.SetURLFragmentForRect(fragment_name, rect);
-    return;
-  }
-  paint_info.context.SetURLForRect(url, rect);
-}
-
 }  // namespace blink

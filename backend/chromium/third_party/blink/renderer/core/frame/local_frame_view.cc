@@ -46,7 +46,6 @@
 #include "cc/tiles/frame_viewer_instrumentation.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/view_transition/view_transition_request.h"
-#include "components/paint_preview/common/paint_preview_tracker.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-blink.h"
@@ -84,7 +83,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/location.h"
 #include "third_party/blink/renderer/core/frame/page_scale_constraints_set.h"
-#include "third_party/blink/renderer/core/frame/pagination_state.h"
 #include "third_party/blink/renderer/core/frame/remote_frame.h"
 #include "third_party/blink/renderer/core/frame/remote_frame_view.h"
 #include "third_party/blink/renderer/core/frame/root_frame_viewport.h"
@@ -119,7 +117,6 @@
 #include "third_party/blink/renderer/core/layout/layout_object_inlines.h"
 #include "third_party/blink/renderer/core/layout/layout_shift_tracker.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_root.h"
 #include "third_party/blink/renderer/core/layout/text_autosizer.h"
@@ -319,7 +316,6 @@ void LocalFrameView::Trace(Visitor* visitor) const {
   visitor->Trace(scrollable_areas_with_scroll_node_);
   visitor->Trace(background_attachment_fixed_objects_);
   visitor->Trace(auto_size_info_);
-  visitor->Trace(pagination_state_);
   visitor->Trace(plugins_);
   visitor->Trace(scrollbars_);
   visitor->Trace(viewport_scrollable_area_);
@@ -840,9 +836,7 @@ void LocalFrameView::SetNeedsPaintPropertyUpdate() {
 }
 
 gfx::SizeF LocalFrameView::SmallViewportSizeForViewportUnits() const {
-  float zoom = 1;
-  if (!frame_->GetDocument() || !frame_->GetDocument()->Printing())
-    zoom = GetFrame().LayoutZoomFactor();
+  const float zoom = GetFrame().LayoutZoomFactor();
 
   auto* layout_view = GetLayoutView();
   if (!layout_view)
@@ -891,15 +885,8 @@ gfx::SizeF LocalFrameView::ViewportSizeForMediaQueries() const {
   if (!frame_->GetDocument()) {
     return gfx::SizeF(layout_size_);
   }
-  if (frame_->ShouldUsePaginatedLayout()) {
-    if (const LayoutView* layout_view = GetLayoutView()) {
-      return layout_view->PaginationViewportSizeForMediaQueries();
-    }
-  }
   gfx::SizeF viewport_size(layout_size_);
-  if (!frame_->GetDocument()->Printing()) {
-    viewport_size.Scale(1 / GetFrame().LayoutZoomFactor());
-  }
+  viewport_size.Scale(1 / GetFrame().LayoutZoomFactor());
   return viewport_size;
 }
 
@@ -1207,18 +1194,6 @@ AtomicString LocalFrameView::MediaType() const {
       !frame_->GetSettings()->GetMediaTypeOverride().empty())
     return AtomicString(frame_->GetSettings()->GetMediaTypeOverride());
   return media_type_;
-}
-
-void LocalFrameView::AdjustMediaTypeForPrinting(bool printing) {
-  if (printing) {
-    if (media_type_when_not_printing_.IsNull())
-      media_type_when_not_printing_ = media_type_;
-    SetMediaType(media_type_names::kPrint);
-  } else {
-    if (!media_type_when_not_printing_.IsNull())
-      SetMediaType(media_type_when_not_printing_);
-    media_type_when_not_printing_ = g_null_atom;
-  }
 }
 
 void LocalFrameView::AddBackgroundAttachmentFixedObject(
@@ -1792,7 +1767,7 @@ void LocalFrameView::PerformPostLayoutTasks(bool visual_viewport_size_changed) {
     return;
 
   ScheduleUpdatePluginsIfNecessary();
-  if (visual_viewport_size_changed && !document->Printing())
+  if (visual_viewport_size_changed)
     frame_->GetDocument()->EnqueueVisualViewportResizeEvent();
 }
 
@@ -1927,20 +1902,6 @@ LayoutEmbeddedContent* LocalFrameView::GetLayoutEmbeddedContent() const {
   return frame_->OwnerLayoutObject();
 }
 
-bool LocalFrameView::LoadAllLazyLoadedIframes() {
-  bool result = false;
-  ForAllChildViewsAndPlugins([&](EmbeddedContentView& view) {
-    if (auto* embed = view.GetLayoutEmbeddedContent()) {
-      if (auto* node = embed->GetNode()) {
-        if (auto* frame_owner = DynamicTo<HTMLFrameOwnerElement>(node)) {
-          result = result || frame_owner->LoadImmediatelyIfLazy();
-        }
-      }
-    }
-  });
-  return result;
-}
-
 void LocalFrameView::UpdateGeometriesIfNeeded() {
   if (!needs_update_geometries_)
     return;
@@ -2006,20 +1967,6 @@ bool LocalFrameView::UpdateAllLifecyclePhasesExceptPaint(
     DocumentUpdateReason reason) {
   return GetFrame().LocalFrameRoot().View()->UpdateLifecyclePhases(
       DocumentLifecycle::kPrePaintClean, reason);
-}
-
-bool LocalFrameView::UpdateLifecyclePhasesForPrinting() {
-  auto* local_frame_view_root = GetFrame().LocalFrameRoot().View();
-  bool result = local_frame_view_root->UpdateLifecyclePhases(
-      DocumentLifecycle::kPrePaintClean, DocumentUpdateReason::kPrinting);
-
-  if (local_frame_view_root != this && !IsAttached()) {
-    // We are printing a detached frame which is not reached above. Make sure
-    // the frame is ready for painting.
-    result = UpdateLifecyclePhases(DocumentLifecycle::kPrePaintClean,
-                                   DocumentUpdateReason::kPrinting);
-  }
-  return result;
 }
 
 bool LocalFrameView::UpdateLifecycleToLayoutClean(DocumentUpdateReason reason) {
@@ -2157,7 +2104,7 @@ bool LocalFrameView::UpdateLifecyclePhases(
     return false;
   }
 
-  // This must be called from the root frame, or a detached frame for printing,
+  // This must be called from the root frame, or a detached frame,
   // since it recurses down, not up. Otherwise the lifecycles of the frames
   // might be out of sync.
   DCHECK(frame_->IsLocalRoot() || !IsAttached());
@@ -2476,7 +2423,7 @@ void LocalFrameView::UpdateLifecyclePhasesInternal(
 
   DCHECK_EQ(target_state, DocumentLifecycle::kPaintClean);
   RunPaintLifecyclePhase(PaintBenchmarkMode::kNormal);
-  DCHECK(ShouldThrottleRendering() || AnyFrameIsPrintingOrPaintingPreview() ||
+  DCHECK(ShouldThrottleRendering() ||
          Lifecycle().GetState() == DocumentLifecycle::kPaintClean);
 }
 
@@ -2741,26 +2688,10 @@ bool LocalFrameView::RunPrePaintLifecyclePhase(
   return target_state > DocumentLifecycle::kPrePaintClean;
 }
 
-bool LocalFrameView::AnyFrameIsPrintingOrPaintingPreview() {
-  bool any_frame_is_printing_or_painting_preview = false;
-  ForAllNonThrottledLocalFrameViews(
-      [&any_frame_is_printing_or_painting_preview](LocalFrameView& frame_view) {
-        if (frame_view.GetFrame().GetDocument()->IsPrintingOrPaintingPreview())
-          any_frame_is_printing_or_painting_preview = true;
-      });
-  return any_frame_is_printing_or_painting_preview;
-}
-
 void LocalFrameView::RunPaintLifecyclePhase(PaintBenchmarkMode benchmark_mode) {
   DCHECK(ScriptForbiddenScope::WillBeScriptForbidden());
   DCHECK(LocalFrameTreeAllowsThrottling());
   TRACE_EVENT0("blink,benchmark", "LocalFrameView::RunPaintLifecyclePhase");
-  // While printing or capturing a paint preview of a document, the paint walk
-  // is done into a special canvas. There is no point doing a normal paint step
-  // (or animations update) when in this mode.
-  if (AnyFrameIsPrintingOrPaintingPreview())
-    return;
-
   bool needed_full_update = false;
   {
     // paint_controller will be constructed when PaintTree repaints, and will
@@ -3320,93 +3251,6 @@ void LocalFrameView::DisableAutoSizeMode() {
   auto_size_info_.Clear();
 }
 
-void LocalFrameView::ForceLayoutForPagination(float maximum_shrink_factor) {
-  pagination_state_ = MakeGarbageCollected<PaginationState>();
-
-  LayoutView* layout_view = GetLayoutView();
-  if (!layout_view) {
-    return;
-  }
-
-  Document& document = *frame_->GetDocument();
-  auto LayoutForPrinting = [&layout_view, &document]() {
-    document.GetStyleEngine().UpdateViewportSize();
-    document.MarkViewportUnitsDirty();
-    layout_view->SetNeedsLayoutAndIntrinsicWidthsRecalcAndFullPaintInvalidation(
-        layout_invalidation_reason::kPrintingChanged);
-    document.UpdateStyleAndLayout(DocumentUpdateReason::kPrinting);
-  };
-
-  // Need to update computed style before we can set the initial containing
-  // block size. A zoom factor may have been set, and it shouldn't be applied
-  // when printing, e.g. when resolving @page margins.
-  document.UpdateStyleAndLayoutTree();
-
-  // Set up the initial containing block size for pagination. This is defined as
-  // the page area size of the *first* page. [1] The size of the first page may
-  // not be fully known yet, e.g. if the first page is named [2] and given a
-  // specific size. Page names are resolved during layout. For now, set an
-  // initial containing block size based on the information that's currently
-  // available. If this turns out to be wrong, we need to set a new size and lay
-  // out again. See below.
-  //
-  // [1] https://www.w3.org/TR/css-page-3/#page-model
-  // [2] https://www.w3.org/TR/css-page-3/#using-named-pages
-  PhysicalSize initial_containing_block_size =
-      CalculateInitialContainingBlockSizeForPagination(document);
-  layout_view->SetInitialContainingBlockSizeForPrinting(
-      initial_containing_block_size);
-
-  LayoutForPrinting();
-
-  PhysicalSize new_initial_containing_block_size =
-      CalculateInitialContainingBlockSizeForPagination(document);
-  if (new_initial_containing_block_size != initial_containing_block_size) {
-    // If the first page was named (this isn't something we can detect without
-    // laying out first), and the size of the first page is different from what
-    // we got above, the initial containing block used was wrong (which affects
-    // e.g. elements with viewport units). Set a new size and lay out again.
-    layout_view->SetInitialContainingBlockSizeForPrinting(
-        new_initial_containing_block_size);
-
-    LayoutForPrinting();
-  }
-
-  // If we don't fit in the given page width, we'll lay out again. If we don't
-  // fit in the page width when shrunk, we will lay out at maximum shrink and
-  // clip extra content.
-  // FIXME: We are assuming a shrink-to-fit printing implementation. A cropping
-  // implementation should not do this!
-  float overall_scale_factor =
-      CalculateOverflowShrinkForPrinting(*layout_view, maximum_shrink_factor);
-
-  if (overall_scale_factor > 1.0) {
-    // Re-layout and apply the same scale factor to all pages.
-    // PaginationScaleFactor() has already been set to honor any scale factor
-    // from print settings. That has to be included as well.
-    layout_view->SetPaginationScaleFactor(layout_view->PaginationScaleFactor() *
-                                          overall_scale_factor);
-    PhysicalSize new_size =
-        CalculateInitialContainingBlockSizeForPagination(document);
-    layout_view->SetInitialContainingBlockSizeForPrinting(new_size);
-    LayoutForPrinting();
-  }
-
-  if (TextAutosizer* text_autosizer = document.GetTextAutosizer()) {
-    text_autosizer->UpdatePageInfo();
-  }
-  AdjustViewSize();
-  UpdateStyleAndLayout();
-}
-
-void LocalFrameView::DestroyPaginationLayout() {
-  if (!pagination_state_) {
-    return;
-  }
-  pagination_state_->DestroyAnonymousPageLayoutObjects();
-  pagination_state_ = nullptr;
-}
-
 gfx::Rect LocalFrameView::RootFrameToDocument(
     const gfx::Rect& rect_in_root_frame) {
   gfx::Point offset = RootFrameToDocument(rect_in_root_frame.origin());
@@ -3710,12 +3554,10 @@ void LocalFrameView::AttachToLayout() {
   if (auto* layout_view = GetLayoutView())
     layout_view->Layer()->SetNeedsCompositingInputsUpdate();
 
-  // We may have updated paint properties in detached frame subtree for
-  // printing (see UpdateLifecyclePhasesForPrinting()). The paint properties
-  // may change after the frame is attached.
+  // The paint properties of the subtree depend on whether it is attached.
   if (auto* layout_view = GetLayoutView()) {
     layout_view->AddSubtreePaintPropertyUpdateReason(
-        SubtreePaintPropertyUpdateReason::kPrinting);
+        SubtreePaintPropertyUpdateReason::kFrameAttachmentChanged);
   }
 }
 
@@ -3724,11 +3566,10 @@ void LocalFrameView::DetachFromLayout() {
   SetParentVisible(false);
   SetAttached(false);
 
-  // We may need update paint properties in detached frame subtree for printing.
-  // See UpdateLifecyclePhasesForPrinting().
+  // The paint properties of the subtree depend on whether it is attached.
   if (auto* layout_view = GetLayoutView()) {
     layout_view->AddSubtreePaintPropertyUpdateReason(
-        SubtreePaintPropertyUpdateReason::kPrinting);
+        SubtreePaintPropertyUpdateReason::kFrameAttachmentChanged);
   }
 }
 
@@ -3946,62 +3787,11 @@ LocalFrameView::EnsurePaintControllerPersistentData() {
   return *paint_controller_persistent_data_;
 }
 
-bool LocalFrameView::CapturePaintPreview(
-    GraphicsContext& context,
-    const gfx::Vector2d& paint_offset) const {
-  std::optional<base::UnguessableToken> maybe_embedding_token =
-      GetFrame().GetEmbeddingToken();
-
-  // Avoid crashing if a local frame doesn't have an embedding token.
-  // e.g. it was unloaded or hasn't finished loading (crbug/1103157).
-  if (!maybe_embedding_token.has_value())
-    return false;
-
-  // Ensure a recording canvas is properly created.
-  DrawingRecorder recorder(context, *GetFrame().OwnerLayoutObject(),
-                           DisplayItem::kDocumentBackground);
-  context.Save();
-  context.Translate(paint_offset.x(), paint_offset.y());
-  DCHECK(context.Canvas());
-
-  auto* tracker = context.Canvas()->GetPaintPreviewTracker();
-  DCHECK(tracker);  // |tracker| must exist or there is a bug upstream.
-
-  // Create a placeholder ID that maps to an embedding token.
-  context.Canvas()->recordCustomData(tracker->CreateContentForRemoteFrame(
-      FrameRect(), maybe_embedding_token.value()));
-  context.Restore();
-
-  // Send a request to the browser to trigger a capture of the frame.
-  GetFrame().GetLocalFrameHostRemote().CapturePaintPreviewOfSubframe(
-      FrameRect(), tracker->Guid());
-  return true;
-}
-
 void LocalFrameView::Paint(const PaintInfo& paint_info,
                            const CullRect& cull_rect,
                            const gfx::Vector2d& paint_offset) const {
   GraphicsContext& context = paint_info.context;
   PaintFlags paint_flags = paint_info.GetPaintFlags();
-  const auto* owner_layout_object = GetFrame().OwnerLayoutObject();
-  std::optional<Document::PaintPreviewScope> paint_preview;
-  if (owner_layout_object &&
-      owner_layout_object->GetDocument().GetPaintPreviewState() !=
-          Document::kNotPaintingPreview) {
-    paint_preview.emplace(
-        *GetFrame().GetDocument(),
-        owner_layout_object->GetDocument().GetPaintPreviewState(),
-        owner_layout_object->GetDocument()
-            .AreScrollbarsAllowedInPaintPreview());
-    // When capturing a Paint Preview we want to capture scrollable embedded
-    // content separately. Paint should stop here and ask the browser to
-    // coordinate painting such frames as a separate task.
-    if (LayoutViewport()->ScrollsOverflow()) {
-      // If capture fails we should fallback to capturing inline if possible.
-      if (CapturePaintPreview(context, paint_offset))
-        return;
-    }
-  }
 
   if (!cull_rect.Rect().Intersects(FrameRect()))
     return;
@@ -4014,18 +3804,6 @@ void LocalFrameView::Paint(const PaintInfo& paint_info,
 void LocalFrameView::PaintFrame(GraphicsContext& context,
                                 PaintFlags paint_flags) const {
   FramePainter(*this).Paint(context, paint_flags);
-}
-
-void LocalFrameView::PrintPage(GraphicsContext& context,
-                               wtf_size_t page_index,
-                               const CullRect& cull_rect) {
-  DCHECK(GetFrame().GetDocument()->Printing());
-  if (pagination_state_) {
-    pagination_state_->SetCurrentPageIndex(page_index);
-  }
-  const PaintFlags flags =
-      PaintFlag::kOmitCompositingInfo | PaintFlag::kAddUrlMetadata;
-  PaintOutsideOfLifecycle(context, flags, cull_rect);
 }
 
 static bool PaintOutsideOfLifecycleIsAllowed(GraphicsContext& context,
@@ -4052,11 +3830,6 @@ void LocalFrameView::PaintOutsideOfLifecycle(GraphicsContext& context,
   });
 
   {
-    if (pagination_state_) {
-      pagination_state_->UpdateContentAreaPropertiesForCurrentPage(
-          *GetLayoutView());
-    }
-
     bool disable_expansion = paint_flags & PaintFlag::kOmitCompositingInfo;
     OverriddenCullRectScope force_cull_rect(*GetLayoutView()->Layer(),
                                             cull_rect, disable_expansion);

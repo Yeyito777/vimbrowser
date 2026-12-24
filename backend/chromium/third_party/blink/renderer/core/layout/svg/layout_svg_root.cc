@@ -139,8 +139,7 @@ bool LayoutSVGRoot::IsEmbeddedThroughFrameContainingSVGDocument() const {
 double LayoutSVGRoot::LogicalSizeScaleFactorForPercentageLengths() const {
   NOT_DESTROYED();
   CHECK(IsDocumentElement());
-  if (!GetDocument().IsInOutermostMainFrame() ||
-      GetDocument().GetLayoutView()->ShouldUsePaginatedLayout()) {
+  if (!GetDocument().IsInOutermostMainFrame()) {
     return 1;
   }
   // This will return the zoom factor which is different from the typical usage

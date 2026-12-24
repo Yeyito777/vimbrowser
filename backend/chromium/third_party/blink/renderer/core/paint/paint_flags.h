@@ -18,13 +18,9 @@ enum : unsigned {
   // PaintPhase::kSelectionDragImage.
   kSelectionDragImageOnly = 1 << 0,
 
-  // Used when painting a drag-image, printing, etc. when we won't use the
-  // information for creating compositing layers.
+  // Used when painting a drag-image, an element capture, etc. when we won't use
+  // the information for creating compositing layers.
   kOmitCompositingInfo = 1 << 1,
-
-  // Used when printing or painting a preview to in order to add URL
-  // metadata for links.
-  kAddUrlMetadata = 1 << 2,
 
   // Used to paint a mask-based clip-path.
   kPaintingClipPathAsMask = 1 << 3,

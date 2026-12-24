@@ -1699,7 +1699,6 @@ component("platform") {
     "//cc/ipc",
     "//cc/mojo_embedder",
     "//components/input",
-    "//components/paint_preview/common",
     "//components/viz/client",
     "//components/viz/common",
     "//components/webrtc:net_address_utils",

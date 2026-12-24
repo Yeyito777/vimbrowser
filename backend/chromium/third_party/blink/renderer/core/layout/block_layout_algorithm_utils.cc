@@ -174,8 +174,8 @@ BlockContentAlignment ComputeContentAlignmentForBlock(
   if (!style.IsDisplayBlockContainer()) {
     return BlockContentAlignment::kStart;
   }
-  bool behave_like_table_cell = style.IsPageMarginBox();
-  return ComputeContentAlignment(style, behave_like_table_cell, use_counter);
+  return ComputeContentAlignment(style, /*behave_like_table_cell=*/false,
+                                 use_counter);
 }
 
 BlockContentAlignment ComputeContentAlignmentForTableCell(

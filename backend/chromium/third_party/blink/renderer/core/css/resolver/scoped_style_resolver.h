@@ -43,7 +43,6 @@
 namespace blink {
 
 class CounterStyleMap;
-class PageRuleCollector;
 class PartNames;
 class CascadeLayerMap;
 class StyleSheetContents;
@@ -115,7 +114,6 @@ class CORE_EXPORT ScopedStyleResolver final
   void CollectMatchingSlottedRules(ElementRuleCollector&);
   void CollectMatchingPartPseudoRules(ElementRuleCollector&,
                                       PartNames* part_names);
-  void MatchPageRules(PageRuleCollector&);
   void CollectFeaturesTo(RuleFeatureSet&,
                          HeapHashSet<Member<const StyleSheetContents>>&
                              visited_shared_style_sheet_contents) const;

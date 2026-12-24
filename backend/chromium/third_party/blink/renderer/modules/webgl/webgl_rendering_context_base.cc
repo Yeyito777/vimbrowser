@@ -1513,8 +1513,8 @@ bool WebGLRenderingContextBase::PushFrameWithCopy() {
     const int width = GetDrawingBuffer()->Size().width();
     const int height = GetDrawingBuffer()->Size().height();
     auto size = SkIRect::MakeWH(width, height);
-    submitted_frame = Host()->PushFrame(
-        resource_provider->ProduceCanvasResource(FlushReason::kOther), size);
+    submitted_frame =
+        Host()->PushFrame(resource_provider->ProduceCanvasResource(), size);
     resource_provider_has_content_for_frame_push_ = false;
   }
   MarkLayerComposited();
@@ -1794,8 +1794,7 @@ WebGLRenderingContextBase::PaintRenderingResultsToSnapshot(
 
 scoped_refptr<CanvasResource>
 WebGLRenderingContextBase::PaintRenderingResultsToResource(
-    SourceDrawingBuffer source_buffer,
-    FlushReason reason) {
+    SourceDrawingBuffer source_buffer) {
   if (isContextLost() || !GetDrawingBuffer()) {
     return nullptr;
   }
@@ -1807,7 +1806,7 @@ WebGLRenderingContextBase::PaintRenderingResultsToResource(
 
   auto* resource_provider =
       PaintRenderingResultsToResourceProvider(source_buffer);
-  return resource_provider ? resource_provider->ProduceCanvasResource(reason)
+  return resource_provider ? resource_provider->ProduceCanvasResource()
                            : nullptr;
 }
 

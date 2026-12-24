@@ -145,12 +145,6 @@ class CORE_EXPORT ConstraintSpaceBuilder final {
     orthogonal_fallback_inline_size_ = size;
   }
 
-  void SetPageName(const AtomicString& name) {
-    if (!name && !space_.rare_data_)
-      return;
-    EnsureRareData()->page_name = name;
-  }
-
   void SetFragmentainerBlockSize(LayoutUnit size) {
 #if DCHECK_IS_ON()
     DCHECK(!is_fragmentainer_block_size_set_);
@@ -215,9 +209,6 @@ class CORE_EXPORT ConstraintSpaceBuilder final {
       rare_data_->block_direction_fragmentation_type = kFragmentNone;
       rare_data_->is_block_fragmentation_forced_off = true;
     }
-  }
-  void DisableMonolithicOverflowPropagation() {
-    EnsureRareData()->is_monolithic_overflow_propagation_disabled = true;
   }
 
   void SetIsHiddenForPaint(bool is_hidden_for_paint) {
@@ -285,18 +276,6 @@ class CORE_EXPORT ConstraintSpaceBuilder final {
     if (fragmentation_type != FragmentationType::kFragmentNone) {
       EnsureRareData()->block_direction_fragmentation_type = fragmentation_type;
     }
-  }
-
-  void SetPaperEdgeAdjacentSides(LogicalBoxSides sides) {
-    auto* rare_data = EnsureRareData();
-    rare_data->is_adjacent_to_paper_edge_inline_start = sides.inline_start;
-    rare_data->is_adjacent_to_paper_edge_inline_end = sides.inline_end;
-    rare_data->is_adjacent_to_paper_edge_block_start = sides.block_start;
-    rare_data->is_adjacent_to_paper_edge_block_end = sides.block_end;
-  }
-
-  void SetSafePrintableInset(LayoutUnit inset) {
-    EnsureRareData()->safe_printable_inset = inset;
   }
 
   void SetRequiresContentBeforeBreaking(bool b) {

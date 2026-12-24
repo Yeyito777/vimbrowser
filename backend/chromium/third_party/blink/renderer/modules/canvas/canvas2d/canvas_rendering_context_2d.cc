@@ -519,13 +519,10 @@ void CanvasRenderingContext2D::WillDraw(
   }
 }
 
-std::optional<cc::PaintRecord> CanvasRenderingContext2D::FlushCanvas(
-    FlushReason reason) {
-  CanvasResourceProvider* provider = GetResourceProvider();
-  if (provider == nullptr) [[unlikely]] {
-    return std::nullopt;
+void CanvasRenderingContext2D::FlushCanvas() {
+  if (CanvasResourceProvider* provider = GetResourceProvider()) [[likely]] {
+    provider->FlushCanvas();
   }
-  return provider->FlushCanvas(reason);
 }
 
 bool CanvasRenderingContext2D::WillSetFont() const {
@@ -725,8 +722,7 @@ int CanvasRenderingContext2D::Height() const {
 
 scoped_refptr<CanvasResource>
 CanvasRenderingContext2D::PaintRenderingResultsToResource(
-    SourceDrawingBuffer source_buffer,
-    FlushReason reason) {
+    SourceDrawingBuffer source_buffer) {
   if (!IsResourceProviderValid()) {
     return nullptr;
   }
@@ -737,16 +733,7 @@ CanvasRenderingContext2D::PaintRenderingResultsToResource(
     return nullptr;
   }
 
-  return si_provider->ProduceCanvasResource(reason);
-}
-
-const std::optional<cc::PaintRecord>&
-CanvasRenderingContext2D::GetLastRecordingForCanvas2D() {
-  auto* provider = GetResourceProvider();
-  if (!provider) {
-    return empty_recording_;
-  }
-  return provider->LastRecording();
+  return si_provider->ProduceCanvasResource();
 }
 
 bool CanvasRenderingContext2D::CanCreateResourceProvider() {
@@ -1038,7 +1025,7 @@ void CanvasRenderingContext2D::FinalizeFrame(FlushReason reason) {
   HTMLCanvasElement* host = canvas();
   CHECK(host);
 
-  GetResourceProvider()->FlushCanvas(reason);
+  GetResourceProvider()->FlushCanvas();
   if (reason == FlushReason::kCanvasPushFrame) {
     if (host->IsDisplayed()) {
       // Make sure the GPU is never more than two animation frames behind.

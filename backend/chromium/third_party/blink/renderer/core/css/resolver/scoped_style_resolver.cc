@@ -37,7 +37,6 @@
 #include "third_party/blink/renderer/core/css/css_identifier_value.h"
 #include "third_party/blink/renderer/core/css/css_style_sheet.h"
 #include "third_party/blink/renderer/core/css/font_face.h"
-#include "third_party/blink/renderer/core/css/page_rule_collector.h"
 #include "third_party/blink/renderer/core/css/part_names.h"
 #include "third_party/blink/renderer/core/css/resolver/match_request.h"
 #include "third_party/blink/renderer/core/css/resolver/style_resolver.h"
@@ -337,15 +336,6 @@ void ScopedStyleResolver::CollectMatchingPartPseudoRules(
                       collector.CollectMatchingPartPseudoRules(match_request,
                                                                part_names);
                     });
-}
-
-void ScopedStyleResolver::MatchPageRules(PageRuleCollector& collector) {
-  // Currently, only @page rules in the document scope apply.
-  DCHECK(scope_->RootNode().IsDocumentNode());
-  for (const auto& [sheet, rule_set] : active_style_sheets_) {
-    collector.MatchPageRules(rule_set.Get(), CascadeOrigin::kAuthor, scope_,
-                             GetCascadeLayerMap());
-  }
 }
 
 void ScopedStyleResolver::RebuildCascadeLayerMap(

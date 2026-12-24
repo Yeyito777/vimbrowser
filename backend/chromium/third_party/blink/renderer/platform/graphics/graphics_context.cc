@@ -32,7 +32,6 @@
 #include "base/logging.h"
 #include "build/build_config.h"
 #include "cc/paint/color_filter.h"
-#include "components/paint_preview/common/paint_preview_tracker.h"
 #include "skia/ext/platform_canvas.h"
 #include "third_party/blink/public/mojom/frame/color_scheme.mojom-blink.h"
 #include "third_party/blink/renderer/platform/fonts/plain_text_painter.h"
@@ -53,10 +52,7 @@
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/text/text_run.h"
 #include "third_party/blink/renderer/platform/transforms/affine_transform.h"
-#include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
-#include "third_party/skia/include/core/SkAnnotation.h"
-#include "third_party/skia/include/core/SkData.h"
 #include "third_party/skia/include/core/SkRRect.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/pathops/SkPathOps.h"
@@ -228,14 +224,6 @@ GraphicsContext::~GraphicsContext() {
 #endif
 }
 
-void GraphicsContext::CopyConfigFrom(GraphicsContext& other) {
-  SetPrintingMetafile(other.printing_metafile_);
-  SetPaintPreviewTracker(other.paint_preview_tracker_);
-  SetPrinting(other.printing_);
-  SetPrintingInternalHeadersAndFooters(
-      other.printing_internal_headers_and_footers_);
-}
-
 DarkModeFilter* GraphicsContext::GetDarkModeFilter() {
   if (!dark_mode_filter_) {
     dark_mode_filter_ =
@@ -302,19 +290,6 @@ void GraphicsContext::SetInDrawingRecorder(bool val) {
   in_drawing_recorder_ = val;
 }
 
-void GraphicsContext::SetDOMNodeId(DOMNodeId new_node_id) {
-  DCHECK(NeedsDOMNodeId());
-  if (canvas_)
-    canvas_->setNodeId(new_node_id);
-
-  dom_node_id_ = new_node_id;
-}
-
-DOMNodeId GraphicsContext::GetDOMNodeId() const {
-  DCHECK(NeedsDOMNodeId());
-  return dom_node_id_;
-}
-
 void GraphicsContext::SetDrawLooper(sk_sp<cc::DrawLooper> draw_looper) {
   MutableState()->SetDrawLooper(std::move(draw_looper));
 }
@@ -376,14 +351,9 @@ void GraphicsContext::EndLayer() {
 void GraphicsContext::BeginRecording() {
   DCHECK(!canvas_);
   canvas_ = paint_recorder_.beginRecording();
-  if (printing_metafile_)
-    canvas_->SetPrintingMetafile(printing_metafile_);
-  if (paint_preview_tracker_)
-    canvas_->SetPaintPreviewTracker(paint_preview_tracker_);
 }
 
 PaintRecord GraphicsContext::EndRecording() {
-  canvas_->SetPrintingMetafile(nullptr);
   canvas_ = nullptr;
   return paint_recorder_.finishRecordingAsPicture();
 }
@@ -416,31 +386,17 @@ void GraphicsContext::DrawFocusRingRect(const SkRRect& rrect,
       width);
 }
 
-void GraphicsContext::SetPrinting(bool printing) {
-  printing_ = printing;
-}
-
-void GraphicsContext::SetPrintingInternalHeadersAndFooters(
-    bool printing_internal_headers_and_footers) {
-  printing_internal_headers_and_footers_ =
-      printing_internal_headers_and_footers;
-}
-
 void GraphicsContext::DrawText(const Font& font,
                                const TextFragmentPaintInfo& text_info,
                                const gfx::PointF& point,
                                const cc::PaintFlags& flags,
-                               DOMNodeId node_id,
                                const AutoDarkMode& auto_dark_mode) {
   DarkModeFlags dark_mode_flags(this, auto_dark_mode, flags);
   if (sk_sp<SkTextBlob> text_blob = paint_controller_.CachedTextBlob()) {
-    canvas_->drawTextBlob(text_blob, point.x(), point.y(), node_id,
-                          dark_mode_flags);
+    canvas_->drawTextBlob(text_blob, point.x(), point.y(), dark_mode_flags);
     return;
   }
-  font.DrawText(canvas_, text_info, point, node_id, dark_mode_flags,
-                printing_ ? Font::DrawType::kGlyphsAndClusters
-                          : Font::DrawType::kGlyphsOnly);
+  font.DrawText(canvas_, text_info, point, dark_mode_flags);
 }
 
 template <typename DrawTextFunc>
@@ -472,10 +428,9 @@ void GraphicsContext::DrawTextPasses(const DrawTextFunc& draw_text) {
 void GraphicsContext::DrawText(const Font& font,
                                const TextFragmentPaintInfo& text_info,
                                const gfx::PointF& point,
-                               DOMNodeId node_id,
                                const AutoDarkMode& auto_dark_mode) {
   DrawTextPasses([&](const cc::PaintFlags& flags) {
-    DrawText(font, text_info, point, flags, node_id, auto_dark_mode);
+    DrawText(font, text_info, point, flags, auto_dark_mode);
   });
 }
 
@@ -497,9 +452,7 @@ void GraphicsContext::DrawBidiText(const Font& font,
   DrawTextPasses([&](const cc::PaintFlags& flags) {
     if (PlainTextPainter::Shared().DrawWithBidiReorder(
             run, 0, run.length(), font, Font::kDoNotPaintIfFontNotReady,
-            *canvas_, point, DarkModeFlags(this, auto_dark_mode, flags),
-            printing_ ? Font::DrawType::kGlyphsAndClusters
-                      : Font::DrawType::kGlyphsOnly)) {
+            *canvas_, point, DarkModeFlags(this, auto_dark_mode, flags))) {
       paint_controller_.SetTextPainted();
     }
   });
@@ -608,9 +561,7 @@ cc::PaintFlags::FilterQuality GraphicsContext::ComputeFilterQuality(
     const gfx::RectF& dest,
     const gfx::RectF& src) const {
   InterpolationQuality resampling;
-  if (printing_) {
-    resampling = kInterpolationNone;
-  } else if (image.IsLazyDecoded()) {
+  if (image.IsLazyDecoded()) {
     resampling = GetDefaultInterpolationQuality();
   } else {
     resampling = ComputeInterpolationQuality(src.size(), dest.size(),
@@ -968,38 +919,6 @@ void GraphicsContext::Translate(float x, float y) {
 void GraphicsContext::Scale(float x, float y) {
   DCHECK(canvas_);
   canvas_->scale(ClampNonFiniteToZero(x), ClampNonFiniteToZero(y));
-}
-
-void GraphicsContext::SetURLForRect(const KURL& link,
-                                    const gfx::Rect& dest_rect) {
-  DCHECK(canvas_);
-
-  sk_sp<SkData> url(SkData::MakeWithCString(link.GetString().Utf8().c_str()));
-  canvas_->Annotate(cc::PaintCanvas::AnnotationType::kUrl,
-                    gfx::RectToSkRect(dest_rect), std::move(url));
-}
-
-void GraphicsContext::SetURLFragmentForRect(const String& dest_name,
-                                            const gfx::Rect& rect) {
-  DCHECK(canvas_);
-
-  sk_sp<SkData> sk_dest_name(SkData::MakeWithCString(dest_name.Utf8().c_str()));
-  canvas_->Annotate(cc::PaintCanvas::AnnotationType::kLinkToDestination,
-                    gfx::RectToSkRect(rect), std::move(sk_dest_name));
-}
-
-void GraphicsContext::SetURLDestinationLocation(const String& name,
-                                                const gfx::Point& location) {
-  DCHECK(canvas_);
-
-  // Paint previews don't make use of linked destinations.
-  if (paint_preview_tracker_)
-    return;
-
-  SkRect rect = SkRect::MakeXYWH(location.x(), location.y(), 0, 0);
-  sk_sp<SkData> sk_name(SkData::MakeWithCString(name.Utf8().c_str()));
-  canvas_->Annotate(cc::PaintCanvas::AnnotationType::kNameDestination, rect,
-                    std::move(sk_name));
 }
 
 void GraphicsContext::ConcatCTM(const AffineTransform& affine) {

@@ -73,34 +73,6 @@ class CORE_EXPORT PhysicalFragment : public GarbageCollected<PhysicalFragment> {
     // content is flowed into. https://www.w3.org/TR/css-multicol-1/#column-box
     // This is a fragmentainer.
     kColumnBox,
-    // The containing block of a page. Used by printing. This fragment includes
-    // a non-optional kPageBorderBox child, and up to 16 optional kPageMargin
-    // children (up to three for each of the four page edges, and one for each
-    // corner). This is the outermost part of what the spec refers to as "page
-    // box". It is sized with respect to the destination paper size (if any),
-    // not necessarily what @page size dictates. Responsible for painting any
-    // @page background, which should cover then entire page container.
-    // See https://drafts.csswg.org/css-page-3/#page-model
-    kPageContainer,
-    // The border box of a page. Used by printing. This is the innermost part of
-    // what the spec refers to as "page box". It is sized with respect to any
-    // given @page size when possible, and also honors scaling from print
-    // settings, and automatic shrink scaling to fit wide content (rather than
-    // overflowing). Responsible for painting any @page borders and outlines,
-    // and the document background (typically specified on BODY or the document
-    // root), which should cover the entire page border box. This fragment
-    // includes a non-optional kPageArea child.
-    // See https://drafts.csswg.org/css-page-3/#page-model
-    kPageBorderBox,
-    // Page margin fragment (e.g. author-specified header / footer). Used by
-    // printing.
-    kPageMargin,
-    // A page area fragment. Used by printing. This is a fragmentainer, into
-    // which document contents flow and get fragmented. It is sized with respect
-    // to any given @page size when possible, and also honors scaling from print
-    // settings, and automatic shrink scaling to fit wide content (rather than
-    // overflowing). Painting it may entail scaling it down to fit on paper.
-    kPageArea,
     kAtomicInline,
     kFloating,
     kOutOfFlowPositioned,
@@ -163,7 +135,7 @@ class CORE_EXPORT PhysicalFragment : public GarbageCollected<PhysicalFragment> {
     return IsBox() && GetBoxType() == BoxType::kColumnBox;
   }
   static bool IsFragmentainerBoxType(BoxType type) {
-    return type == BoxType::kColumnBox || type == BoxType::kPageArea;
+    return type == BoxType::kColumnBox;
   }
   bool IsFragmentainerBox() const {
     return IsBox() && IsFragmentainerBoxType(GetBoxType());

@@ -218,7 +218,6 @@ class CORE_EXPORT EmptyChromeClient : public ChromeClient {
                                  TextDirection,
                                  const gfx::Rect&) override {}
   void ClearKeyboardTriggeredTooltip(LocalFrame&) override {}
-  void PrintDelegate(LocalFrame*) override {}
   ColorChooser* OpenColorChooser(LocalFrame*,
                                  ColorChooserClient*,
                                  const Color&) override;

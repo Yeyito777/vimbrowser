@@ -58,9 +58,6 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(
     SetField(FieldId::kTableSectionRowOffsets).table_section_row_offsets =
         std::move(builder.table_section_row_offsets_);
   }
-  if (builder.page_name_) {
-    SetField(FieldId::kPageName).page_name = builder.page_name_;
-  }
 
   if (!builder.table_column_geometries_.empty()) {
     table_column_geometries_ = MakeGarbageCollected<GCedTableColumnGeometries>(
@@ -99,7 +96,6 @@ PhysicalFragmentRareData::PhysicalFragmentRareData(
   SET_IF_EXISTS(kTableSectionStartRowIndex, table_section_start_row_index,
                 other);
   SET_IF_EXISTS(kTableSectionRowOffsets, table_section_row_offsets, other);
-  SET_IF_EXISTS(kPageName, page_name, other);
   SET_IF_EXISTS(kMargins, margins, other);
   SET_IF_EXISTS(kOffsetFromRootFragmentationContext,
                 offset_from_root_fragmentation_context, other);
@@ -123,7 +119,6 @@ PhysicalFragmentRareData::~PhysicalFragmentRareData() = default;
     FUNC(kTableCellColumnIndex, table_cell_column_index);                   \
     FUNC(kTableSectionStartRowIndex, table_section_start_row_index);        \
     FUNC(kTableSectionRowOffsets, table_section_row_offsets);               \
-    FUNC(kPageName, page_name);                                             \
     FUNC(kMargins, margins);                                                \
     FUNC(kOffsetFromRootFragmentationContext,                               \
          offset_from_root_fragmentation_context);                           \

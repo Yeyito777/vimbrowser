@@ -46,7 +46,6 @@ const char kPlatformColorChange[] = "PlatformColorChange";
 const char kPluginChanged[] = "Plugin Changed";
 const char kPopoverVisibilityChange[] = "Popover Visibility Change";
 const char kPositionTryChange[] = "@position-try change";
-const char kPrinting[] = "Printing";
 const char kPropertyRegistration[] = "PropertyRegistration";
 const char kPseudoClass[] = "PseudoClass";
 const char kRelatedStyleRule[] = "Related style rule";

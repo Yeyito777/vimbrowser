@@ -39,6 +39,7 @@
 #include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_resource_provider.h"
+#include "third_party/blink/renderer/platform/graphics/flush_reason.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_types_3d.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/heap/prefinalizer.h"
@@ -200,8 +201,7 @@ class CORE_EXPORT CanvasRenderingContext
   // WebGL-specific methods
   virtual void ClearMarkedCanvasDirty() {}
   virtual scoped_refptr<CanvasResource> PaintRenderingResultsToResource(
-      SourceDrawingBuffer source_buffer,
-      FlushReason reason) {
+      SourceDrawingBuffer source_buffer) {
     NOTREACHED();
   }
 
@@ -255,9 +255,7 @@ class CORE_EXPORT CanvasRenderingContext
   void WillProcessTask(const base::PendingTask&, bool) final {}
 
   // Canvas2D-specific interface
-  virtual std::optional<cc::PaintRecord> FlushCanvas(FlushReason) {
-    NOTREACHED();
-  }
+  virtual void FlushCanvas() { NOTREACHED(); }
   virtual void RestoreCanvasMatrixClipStack(cc::PaintCanvas*) const {}
   virtual void Reset() {}
   virtual void RestoreFromInvalidSizeIfNeeded() {}
@@ -268,9 +266,6 @@ class CORE_EXPORT CanvasRenderingContext
   virtual int LayerCount() const { return 0; }
   virtual void DisableAccelerationForCanvas2D() { NOTREACHED(); }
 
-  virtual const std::optional<cc::PaintRecord>& GetLastRecordingForCanvas2D() {
-    return empty_recording_;
-  }
   virtual bool Is2DCanvasAccelerated() const { NOTREACHED(); }
 
   virtual void setFontForTesting(const String&) { NOTREACHED(); }
@@ -325,8 +320,6 @@ class CORE_EXPORT CanvasRenderingContext
 
   static CanvasPerformanceMonitor& GetCanvasPerformanceMonitor();
 
-  bool did_print_in_current_task() const { return did_print_in_current_task_; }
-
  protected:
   CanvasRenderingContext(CanvasRenderingContextHost*,
                          const CanvasContextCreationAttributesCore&,
@@ -340,15 +333,12 @@ class CORE_EXPORT CanvasRenderingContext
 
   std::optional<CanvasChildPaintRecord> GetChildPaintRecord(Element* element);
 
-  std::optional<cc::PaintRecord> empty_recording_;
-
  private:
   Member<CanvasRenderingContextHost> host_;
   CanvasContextCreationAttributesCore creation_attributes_;
 
   void RenderTaskEnded();
   bool did_draw_in_current_task_ = false;
-  bool did_print_in_current_task_ = false;
 
   const CanvasRenderingAPI canvas_rendering_type_;
 

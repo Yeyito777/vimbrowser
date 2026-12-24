@@ -31,8 +31,8 @@ String SubtreePaintPropertyUpdateReasonsToString(unsigned bitmask) {
     append("kContainerChainMayChange");
   if (bitmask & SubtreePaintPropertyUpdateReason::kPreviouslySkipped)
     append("kPreviouslySkipped");
-  if (bitmask & SubtreePaintPropertyUpdateReason::kPrinting)
-    append("kPrinting");
+  if (bitmask & SubtreePaintPropertyUpdateReason::kFrameAttachmentChanged)
+    append("kFrameAttachmentChanged");
   if (bitmask & SubtreePaintPropertyUpdateReason::kTransformStyleChanged)
     append("kTransformStyleChanged");
   result.Append(")");

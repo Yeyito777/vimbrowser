@@ -660,7 +660,7 @@ void TextAutosizer::UpdatePageInfo() {
       !base::FeatureList::IsEnabled(blink::features::kForceOffTextAutosizing) &&
       !document_->TextScaleMetaTagPresent();
 
-  if (!page_info_.setting_enabled_ || document_->Printing()) {
+  if (!page_info_.setting_enabled_) {
     page_info_.page_needs_autosizing_ = false;
   } else {
     auto* layout_view = document_->GetLayoutView();

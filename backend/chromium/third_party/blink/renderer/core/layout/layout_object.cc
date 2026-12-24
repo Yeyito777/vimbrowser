@@ -150,7 +150,6 @@
 #include "third_party/blink/renderer/platform/wtf/size_assertions.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
-#include "third_party/skia/include/docs/SkPDFDocument.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 
 namespace blink {
@@ -1231,29 +1230,14 @@ PaintLayer* LayoutObject::PaintingLayer(int max_depth) const {
     return object.Parent();
   };
   int depth = 0;
-  const LayoutObject* outermost = nullptr;
   for (const LayoutObject* current = this; current;
-       outermost = current, current = FindContainer(*current)) {
+       current = FindContainer(*current)) {
     if (max_depth != -1 && ++depth > max_depth) {
       return nullptr;
     }
     if (current->HasLayer() &&
         To<LayoutBoxModelObject>(current)->Layer()->IsSelfPaintingLayer())
       return To<LayoutBoxModelObject>(current)->Layer();
-  }
-
-  if (const auto* box = DynamicTo<LayoutBox>(outermost)) {
-    if (box->PhysicalFragmentCount()) {
-      // Only actual page content is attached to the layout tree. Page boxes and
-      // margin boxes are not, since they are not part of the DOM. Return the
-      // LayoutView paint layer for such objects.
-      const PhysicalBoxFragment& fragment = *box->GetPhysicalFragment(0);
-      if (fragment.GetBoxType() == PhysicalFragment::kPageContainer ||
-          fragment.GetBoxType() == PhysicalFragment::kPageBorderBox ||
-          fragment.GetBoxType() == PhysicalFragment::kPageMargin) {
-        return box->View()->Layer();
-      }
-    }
   }
 
   // TODO(crbug.com/365897): we should get rid of detached layout subtrees, at
@@ -2263,50 +2247,8 @@ void LayoutObject::DumpForBug478682594() const {
   base::debug::DumpWithoutCrashing();
 }
 
-DOMNodeId LayoutObject::OwnerNodeId(bool is_internal_content) const {
+DOMNodeId LayoutObject::OwnerNodeId() const {
   NOT_DESTROYED();
-  if (RuntimeEnabledFeatures::HTMLPrintingArtifactAnnotationsEnabled() &&
-      is_internal_content) {
-    if (auto* node = GetNode()) {
-      if (node->IsTextNode()) {
-        node = node->parentNode();
-      }
-      if (node->IsElementNode()) {
-        auto* element = DynamicTo<Element>(node);
-        if (element->GetIdAttribute() == keywords::kInternalPrintHeader) {
-          return SkPDF::NodeID::PaginationHeaderArtifact;
-        } else if (element->GetIdAttribute() ==
-                   keywords::kInternalPrintFooter) {
-          return SkPDF::NodeID::PaginationFooterArtifact;
-        } else if (element->GetIdAttribute() ==
-                   keywords::kInternalPrintPageNumber) {
-          return SkPDF::NodeID::PaginationArtifact;
-        }
-      }
-    }
-  }
-
-  // For SVG child elements inside an SVG root with role="img", use the SVG
-  // root's DOM node ID. This ensures that painted content from SVG children
-  // (e.g. <path>, <rect>) is associated with the SVG root's /Figure structure
-  // element in the tagged PDF, rather than being orphaned with their own
-  // node IDs that are not in the structure tree.
-  // See https://crbug.com/40883733.
-  if (IsSVGChild()) {
-    for (const LayoutObject* obj = Parent(); obj; obj = obj->Parent()) {
-      if (obj->IsSVGRoot()) {
-        if (auto* svg_element = DynamicTo<Element>(obj->GetNode())) {
-          const AtomicString& role =
-              svg_element->FastGetAttribute(html_names::kRoleAttr);
-          if (EqualIgnoringAsciiCase(role, "img")) {
-            return svg_element->GetDomNodeId();
-          }
-        }
-        break;
-      }
-    }
-  }
-
   return GetNode() ? GetNode()->GetDomNodeId() : kInvalidDOMNodeId;
 }
 
@@ -2852,7 +2794,6 @@ void LayoutObject::SetPseudoElementStyle(const LayoutObject& owner,
          pseudo_style->StyleType() == kPseudoIdMarker ||
          pseudo_style->StyleType() == kPseudoIdFirstLetter ||
          pseudo_style->StyleType() == kPseudoIdScrollMarkerGroup ||
-         pseudo_style->IsPageMarginBox() ||
          pseudo_style->StyleType() == kPseudoIdScrollMarker ||
          pseudo_style->StyleType() == kPseudoIdScrollButtonBlockStart ||
          pseudo_style->StyleType() == kPseudoIdScrollButtonInlineStart ||

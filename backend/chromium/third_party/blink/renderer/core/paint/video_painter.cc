@@ -28,10 +28,8 @@ void VideoPainter::PaintReplaced(const PaintInfo& paint_info,
   // TODO(crbug.com/419834322): Canvas drawElementImage does not yet draw video,
   // so force the poster until it does.
   bool force_video_poster =
-      layout_video_.GetDocument().GetPaintPreviewState() ==
-          Document::kPaintingPreviewSkipAcceleratedContent ||
-      (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-       (paint_info.GetPaintFlags() & PaintFlag::kPrivacyPreserving));
+      RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
+      (paint_info.GetPaintFlags() & PaintFlag::kPrivacyPreserving);
   bool should_display_poster =
       layout_video_.GetDisplayMode() == LayoutVideo::kPoster ||
       force_video_poster;
@@ -67,17 +65,8 @@ void VideoPainter::PaintReplaced(const PaintInfo& paint_info,
   PhysicalRect content_box_rect = layout_video_.PhysicalContentBoxRect();
   content_box_rect.Move(paint_offset);
 
-  if (layout_video_.GetDocument().GetPaintPreviewState() !=
-      Document::kNotPaintingPreview) {
-    // Create a canvas and draw a URL rect to it for the paint preview.
-    BoxDrawingRecorder recorder(context, layout_video_, paint_info.phase,
-                                paint_offset);
-    context.SetURLForRect(layout_video_.GetDocument().Url(),
-                          snapped_replaced_rect);
-  }
-
-  // Video frames are only painted in software for printing or capturing node
-  // images via web APIs.
+  // Video frames are only painted in software for capturing node images via web
+  // APIs.
   bool force_software_video_paint =
       paint_info.ShouldOmitCompositingInfo() && !force_video_poster;
 

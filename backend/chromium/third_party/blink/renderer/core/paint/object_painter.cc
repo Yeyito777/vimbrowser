@@ -60,54 +60,6 @@ void ObjectPainter::PaintInlineChildrenOutlines(const PaintInfo& paint_info) {
   }
 }
 
-void ObjectPainter::AddURLRectIfNeeded(const PaintInfo& paint_info,
-                                       const PhysicalOffset& paint_offset) {
-  DCHECK(paint_info.ShouldAddUrlMetadata());
-  if (!layout_object_.GetNode() || !layout_object_.GetNode()->IsLink() ||
-      layout_object_.StyleRef().Visibility() != EVisibility::kVisible) {
-    return;
-  }
-
-  KURL url = To<Element>(layout_object_.GetNode())->HrefURL();
-  if (!url.IsValid())
-    return;
-
-  auto outline_rects = layout_object_.OutlineRects(
-      nullptr, paint_offset, OutlineType::kIncludeBlockInkOverflow);
-  gfx::Rect bounding_rect = ToPixelSnappedRect(UnionRect(outline_rects));
-  if (bounding_rect.IsEmpty()) {
-    return;
-  }
-
-  if (DrawingRecorder::UseCachedDrawingIfPossible(
-          paint_info.context, layout_object_,
-          DisplayItem::kPrintedContentPDFURLRect))
-    return;
-
-  DrawingRecorder recorder(paint_info.context, layout_object_,
-                           DisplayItem::kPrintedContentPDFURLRect,
-                           bounding_rect);
-
-  Document& document = layout_object_.GetDocument();
-  String fragment_name;
-  if (url.HasFragmentIdentifier() &&
-      EqualIgnoringFragmentIdentifier(url, document.BaseURL())) {
-    fragment_name = url.FragmentIdentifier().ToString();
-    if (!document.FindAnchor(fragment_name)) {
-      return;
-    }
-  }
-
-  for (auto physical_rect : outline_rects) {
-    gfx::Rect rect = ToPixelSnappedRect(physical_rect);
-    if (fragment_name) {
-      paint_info.context.SetURLFragmentForRect(fragment_name, rect);
-    } else {
-      paint_info.context.SetURLForRect(url, rect);
-    }
-  }
-}
-
 void ObjectPainter::PaintAllPhasesAtomically(const PaintInfo& paint_info) {
   // Pass kSelectionDragImage and kTextClip to the descendants so that
   // they will paint for selection and text clip respectively. We don't need

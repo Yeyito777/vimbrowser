@@ -69,7 +69,6 @@ class PhysicalFragmentRareData
     kTableCellColumnIndex,
     kTableSectionStartRowIndex,
     kTableSectionRowOffsets,
-    kPageName,
     kMargins,
     kOffsetFromRootFragmentationContext,
 
@@ -90,7 +89,6 @@ class PhysicalFragmentRareData
       wtf_size_t table_cell_column_index;
       wtf_size_t table_section_start_row_index;
       Vector<LayoutUnit> table_section_row_offsets;
-      AtomicString page_name;
       PhysicalBoxStrut margins;
       PhysicalOffset offset_from_root_fragmentation_context;
     };

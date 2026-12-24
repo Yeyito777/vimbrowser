@@ -136,7 +136,7 @@ void OffscreenCanvasRenderingContext2D::FinalizeFrame(FlushReason reason) {
   if (!GetOrCreateResourceProvider()) {
     return;
   }
-  resource_provider_->FlushCanvas(reason);
+  resource_provider_->FlushCanvas();
   Host()->NotifyCachesOfSwitchingFrame();
 }
 
@@ -300,7 +300,7 @@ void OffscreenCanvasRenderingContext2D::Reset() {
 }
 
 scoped_refptr<CanvasResource>
-OffscreenCanvasRenderingContext2D::ProduceCanvasResource(FlushReason reason) {
+OffscreenCanvasRenderingContext2D::ProduceCanvasResource() {
   CanvasResourceProvider* provider = GetOrCreateResourceProvider();
   if (!provider) {
     return nullptr;
@@ -313,8 +313,7 @@ OffscreenCanvasRenderingContext2D::ProduceCanvasResource(FlushReason reason) {
     return nullptr;
   }
 
-  scoped_refptr<CanvasResource> frame =
-      si_provider->ProduceCanvasResource(reason);
+  scoped_refptr<CanvasResource> frame = si_provider->ProduceCanvasResource();
   if (!frame)
     return nullptr;
 
@@ -328,8 +327,7 @@ bool OffscreenCanvasRenderingContext2D::PushFrame() {
 
   SkIRect damage_rect(dirty_rect_for_commit_);
   FinalizeFrame(FlushReason::kOther);
-  bool ret = Host()->PushFrame(ProduceCanvasResource(FlushReason::kOther),
-                               damage_rect);
+  bool ret = Host()->PushFrame(ProduceCanvasResource(), damage_rect);
   dirty_rect_for_commit_.setEmpty();
   GetOffscreenFontCache().PruneLocalFontCache(kMaxCachedFonts);
   return ret;
@@ -511,10 +509,10 @@ bool OffscreenCanvasRenderingContext2D::ResolveFont(const String& new_font) {
   return true;
 }
 
-std::optional<cc::PaintRecord> OffscreenCanvasRenderingContext2D::FlushCanvas(
-    FlushReason reason) {
-  return resource_provider_ ? resource_provider_->FlushCanvas(reason)
-                            : std::nullopt;
+void OffscreenCanvasRenderingContext2D::FlushCanvas() {
+  if (resource_provider_) {
+    resource_provider_->FlushCanvas();
+  }
 }
 
 OffscreenCanvas* OffscreenCanvasRenderingContext2D::HostAsOffscreenCanvas()

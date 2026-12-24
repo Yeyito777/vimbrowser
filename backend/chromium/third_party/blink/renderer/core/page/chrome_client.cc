@@ -263,13 +263,8 @@ bool ChromeClient::Print(LocalFrame* frame) {
 
   DOMWindowPerformance::performance(*frame->DomWindow())->WillShowModalDialog();
 
-  // Suspend pages in case the client method runs a new event loop that would
-  // otherwise cause the load to continue while we're in the middle of
-  // executing JavaScript.
-  // TODO(crbug.com/956832): Remove this when it is safe to do so.
-  ScopedPagePauser pauser;
-
-  PrintDelegate(frame);
+  // Printing itself is not supported: there is no dialog to show.
+  NotifyPopupOpeningObservers();
   return true;
 }
 

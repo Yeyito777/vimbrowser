@@ -83,9 +83,7 @@ class MODULES_EXPORT PaintRenderingContext2D
 
   void reset() final;
 
-  std::optional<cc::PaintRecord> FlushCanvas(FlushReason) final {
-    return std::nullopt;
-  }
+  void FlushCanvas() final {}
 
   PaintRecord GetRecord();
 

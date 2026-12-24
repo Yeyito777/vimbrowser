@@ -60,9 +60,6 @@ WebString TestWebFrameContentDumper::DumpLayoutTreeAsText(
                 kLayoutAsTextShowLayerNesting;
   }
 
-  if (to_show & kLayoutAsTextPrinting)
-    behavior |= kLayoutAsTextPrintingMode;
-
   return ExternalRepresentation(To<WebLocalFrameImpl>(frame)->GetFrame(),
                                 behavior);
 }

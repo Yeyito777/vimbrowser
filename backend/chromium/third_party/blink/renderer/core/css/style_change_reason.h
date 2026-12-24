@@ -47,7 +47,6 @@ extern const char kPlatformColorChange[];
 extern const char kPluginChanged[];
 extern const char kPopoverVisibilityChange[];
 extern const char kPositionTryChange[];
-extern const char kPrinting[];
 extern const char kPropertyRegistration[];
 extern const char kPseudoClass[];
 extern const char kRelatedStyleRule[];

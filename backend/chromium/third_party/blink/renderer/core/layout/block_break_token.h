@@ -93,37 +93,9 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
     return sequence_number_;
   }
 
-  // The amount of monolithic fragmentainer overflow.
-  //
-  // Fragmentainer overflow occurs when there is monolithic content, and when
-  // printing, we record it here, in order to steer clear of it on subsequent
-  // pages.
-  //
-  // This value is only used (and set) when printing.
-  LayoutUnit MonolithicOverflow() const {
-    DCHECK(!is_repeated_actual_break_);
-    return monolithic_overflow_;
-  }
-
   const BreakTokenAlgorithmData* TokenData() const {
     DCHECK(!is_repeated_actual_break_);
     return data_.Get();
-  }
-
-  // Return the start block-offset for the next / first fragment to be generated
-  // for an OOF node. This is used for two purposes:
-  //
-  // 1. When there's a block-start inset too large for the node to produce a
-  // fragment in the current fragmentainer. This value will then be the
-  // remaining block-start inset to use in the next fragmentainer. This may
-  // repeat across multiple fragmentainers before all of the inset has been
-  // "eaten" and we're ready to produce a fragment.
-  //
-  // 2. Repeated fixed-positioned nodes (printing). Then the offset will be the
-  // same at every break token for the node.
-  LayoutUnit OofBlockStartOffset() const {
-    DCHECK(InputNode().IsOutOfFlowPositioned());
-    return oof_start_offset_.block_offset;
   }
 
   // Return the start inline-offset for the next fragment to be generated for an
@@ -134,6 +106,17 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
   LayoutUnit OofInlineStartOffset() const {
     DCHECK(InputNode().IsOutOfFlowPositioned());
     return oof_start_offset_.inline_offset;
+  }
+
+  // Return the start block-offset for the next fragment to be generated for an
+  // OOF node. This is non-zero when there's a block-start inset too large for
+  // the node to produce a fragment in the current fragmentainer. This value
+  // will then be the remaining block-start inset to use in the next
+  // fragmentainer. This may repeat across multiple fragmentainers before all of
+  // the inset has been "eaten" and we're ready to produce a fragment.
+  LayoutUnit OofBlockStartOffset() const {
+    DCHECK(InputNode().IsOutOfFlowPositioned());
+    return oof_start_offset_.block_offset;
   }
 
   // Return true if this is a break token that was produced without any
@@ -216,16 +199,8 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
     explicit MutableForOofFragmentation(const BlockBreakToken& break_token)
         : break_token_(const_cast<BlockBreakToken&>(break_token)) {}
 
-    // Merge the relevant parts (from the perspective of a fragmentainer that
-    // has been updated with additional OOF children) of the specified break
-    // token into this one.
-    void Merge(const BlockBreakToken&);
-
     void SetInlineStartOffset(LayoutUnit offset) {
       break_token_.oof_start_offset_.inline_offset = offset;
-    }
-    void SetBlockStartOffset(LayoutUnit offset) {
-      break_token_.oof_start_offset_.block_offset = offset;
     }
 
    private:
@@ -259,7 +234,6 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
   Member<BreakTokenAlgorithmData> data_;
 
   LayoutUnit consumed_block_size_;
-  LayoutUnit monolithic_overflow_;
   LogicalOffset oof_start_offset_;
   unsigned sequence_number_ = 0;
 

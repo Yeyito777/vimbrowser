@@ -1295,7 +1295,6 @@ void DisplayLockContext::NotifyRenderAffectingStateChanged() {
         !state(RenderAffectingState::kSubtreeHasFocus) &&
         !state(RenderAffectingState::kSubtreeHasSelection) &&
         !state(RenderAffectingState::kAutoStateUnlockedUntilLifecycle) &&
-        !state(RenderAffectingState::kAutoUnlockedForPrint) &&
         !state(RenderAffectingState::kSubtreeHasTopLayerElement) &&
         !state(RenderAffectingState::kDescendantIsViewTransitionElement) &&
         !state(RenderAffectingState::kDescendantIsAnchorTarget)));
@@ -1347,10 +1346,6 @@ void DisplayLockContext::Trace(Visitor* visitor) const {
   ElementRareDataField::Trace(visitor);
 }
 
-void DisplayLockContext::SetShouldUnlockAutoForPrint(bool flag) {
-  SetRenderAffectingState(RenderAffectingState::kAutoUnlockedForPrint, flag);
-}
-
 const char* DisplayLockContext::RenderAffectingStateName(int state) const {
   switch (static_cast<RenderAffectingState>(state)) {
     case RenderAffectingState::kLockRequested:
@@ -1363,8 +1358,6 @@ const char* DisplayLockContext::RenderAffectingStateName(int state) const {
       return "SubtreeHasSelection";
     case RenderAffectingState::kAutoStateUnlockedUntilLifecycle:
       return "AutoStateUnlockedUntilLifecycle";
-    case RenderAffectingState::kAutoUnlockedForPrint:
-      return "AutoUnlockedForPrint";
     case RenderAffectingState::kSubtreeHasTopLayerElement:
       return "SubtreeHasTopLayerElement";
     case RenderAffectingState::kDescendantIsViewTransitionElement:

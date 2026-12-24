@@ -347,7 +347,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   using DisplayItemClient::Invalidate;
   using DisplayItemClient::IsValid;
 
-  DOMNodeId OwnerNodeId(bool is_internal_content = false) const override;
+  DOMNodeId OwnerNodeId() const override;
 
  public:
   String DebugName() const final;
@@ -1168,7 +1168,7 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   // false if it's definitely *not* inside one.
   bool MightBeInsideFragmentationContext() const {
     NOT_DESTROYED();
-    return IsInsideMulticol() || (GetDocument().Printing() && !IsLayoutView());
+    return IsInsideMulticol();
   }
 
   // FIXME: Until all SVG layoutObjects can be subclasses of

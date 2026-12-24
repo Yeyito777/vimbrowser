@@ -119,12 +119,8 @@ class CORE_EXPORT LayoutView : public LayoutBlockFlow {
 
   // Based on LocalFrameView::LayoutSize, but:
   // - checks for null LocalFrameView
-  // - Accounts for printing layout
   // - scrollbar exclusion is compatible with root layer scrolling
   gfx::Size GetLayoutSize(IncludeScrollbarsInRect = kExcludeScrollbars) const;
-
-  // Same as above, but ignore print settings.
-  gfx::Size GetNonPrintingLayoutSize(IncludeScrollbarsInRect) const;
 
   int ViewHeight(
       IncludeScrollbarsInRect scrollbar_inclusion = kExcludeScrollbars) const {
@@ -201,26 +197,6 @@ class CORE_EXPORT LayoutView : public LayoutBlockFlow {
 
   bool IsFragmentationContextRoot() const override;
 
-  void SetInitialContainingBlockSizeForPrinting(PhysicalSize size) {
-    NOT_DESTROYED();
-    initial_containing_block_size_for_printing_ = size;
-  }
-  PhysicalSize InitialContainingBlockSizeForPrinting() const {
-    NOT_DESTROYED();
-    return initial_containing_block_size_for_printing_;
-  }
-
-  void SetPaginationScaleFactor(float factor) {
-    NOT_DESTROYED();
-    pagination_scale_factor_ = factor;
-  }
-  float PaginationScaleFactor() const {
-    NOT_DESTROYED();
-    return pagination_scale_factor_;
-  }
-
-  AtomicString NamedPageAtIndex(wtf_size_t page_index) const;
-
   PhysicalRect DocumentRect() const;
 
   // FIXME: This is a work around because the current implementation of counters
@@ -280,10 +256,6 @@ class CORE_EXPORT LayoutView : public LayoutBlockFlow {
   gfx::SizeF SubtractUnconditionalScrollbarsFromViewportUnits(
       const gfx::SizeF& viewport_size) const;
 
-  // Get the size to evaluate width and height media queries against when
-  // paginating / printing.
-  gfx::SizeF PaginationViewportSizeForMediaQueries() const;
-
   // Invalidates paint for the entire view, including composited descendants,
   // but not including child frames.
   // It is very likely you do not want to call this method.
@@ -323,12 +295,6 @@ class CORE_EXPORT LayoutView : public LayoutBlockFlow {
   void MapAncestorToLocal(const LayoutBoxModelObject*,
                           TransformState&,
                           MapCoordinatesFlags) const override;
-
-  static bool ShouldUsePaginatedLayout(const Document&);
-  bool ShouldUsePaginatedLayout() const {
-    NOT_DESTROYED();
-    return ShouldUsePaginatedLayout(GetDocument());
-  }
 
   void MapLocalToAncestor(const LayoutBoxModelObject* ancestor,
                           TransformState&,
@@ -386,22 +352,6 @@ class CORE_EXPORT LayoutView : public LayoutBlockFlow {
   PhysicalRect OverflowClipRectInternal(const PhysicalOffset& location,
                                         OverlayScrollbarClipBehavior,
                                         bool for_scroll_node) const;
-
-  // The page area (content area) size of the first page, when printing. This
-  // size should always be consulted when printing, also when not paginating
-  // (e.g. if it's a subframe).
-  PhysicalSize initial_containing_block_size_for_printing_;
-
-  // The scale factor that is applied to page area sizes. This affects the
-  // initial containing block size for print layout. Used to honor any scaling
-  // set in the print parameters, and to avoid/reduce inline axis overflow, by
-  // scaling up the page size for layout.
-  //
-  // Initial print layout will be generated based on the scaling specified in
-  // the print parameters. If this results in inline overflow, we'll increase
-  // the scale factor and relayout, to fit more content, as an attempt to avoid
-  // inline overflow.
-  float pagination_scale_factor_ = 1.0;
 
   Member<LocalFrameView> frame_view_;
   unsigned layout_counter_count_ = 0;

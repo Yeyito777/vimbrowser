@@ -890,22 +890,6 @@ std::string LayerTreeHost::LayersAsString() const {
   return layers;
 }
 
-bool LayerTreeHost::CaptureContent(std::vector<NodeInfo>* content) const {
-  DCHECK(IsMainThread());
-  if (visual_device_viewport_intersection_rect_.IsEmpty())
-    return false;
-
-  gfx::Rect rect =
-      gfx::Rect(visual_device_viewport_intersection_rect_.width(),
-                visual_device_viewport_intersection_rect_.height());
-  for (const auto* layer : *this) {
-    // Normally, the node won't be drawn in multiple layers, even it is, such as
-    // text strokes, the visual rect don't have too much different.
-    layer->CaptureContent(rect, content);
-  }
-  return true;
-}
-
 void LayerTreeHost::DidObserveFirstScrollDelay(
     int source_frame_number,
     base::TimeDelta first_scroll_delay,
@@ -1356,15 +1340,6 @@ void LayerTreeHost::SetViewportRectAndScale(
     SetPropertyTreesNeedRebuild();
     SetNeedsCommit();
   }
-}
-
-void LayerTreeHost::SetVisualDeviceViewportIntersectionRect(
-    const gfx::Rect& intersection_rect) {
-  DCHECK(IsMainThread());
-  if (intersection_rect == visual_device_viewport_intersection_rect_)
-    return;
-
-  visual_device_viewport_intersection_rect_ = intersection_rect;
 }
 
 void LayerTreeHost::SetVisualDeviceViewportSize(

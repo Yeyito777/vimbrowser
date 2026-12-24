@@ -20,7 +20,6 @@ namespace {
 struct SameSizeAsBlockBreakToken : BreakToken {
   Member<LayoutBox> data;
   LayoutUnit consumed_block_size;
-  LayoutUnit monolithic_overflow;
   LogicalOffset oof_start_offset;
   unsigned sequence_number;
   unsigned numbers[1];
@@ -72,7 +71,6 @@ BlockBreakToken::BlockBreakToken(PassKey key, BoxFragmentBuilder* builder)
   data_ = builder->break_token_data_;
   builder->break_token_data_ = nullptr;
   consumed_block_size_ = builder->consumed_block_size_;
-  monolithic_overflow_ = builder->monolithic_overflow_;
   sequence_number_ = builder->sequence_number_;
 
   // Place OOF break tokens first. They need to be visited before in-flow
@@ -100,16 +98,6 @@ BlockBreakToken::BlockBreakToken(PassKey key, BoxFragmentBuilder* builder)
 BlockBreakToken::BlockBreakToken(PassKey key, LayoutInputNode node)
     : BreakToken(kBlockBreakToken, node),
       const_num_children_(0) {}
-
-void BlockBreakToken::MutableForOofFragmentation::Merge(
-    const BlockBreakToken& new_break_token) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-  if (LayoutUnit monolithic_overflow = new_break_token.MonolithicOverflow()) {
-    DCHECK_GT(monolithic_overflow, LayoutUnit());
-    break_token_.monolithic_overflow_ =
-        std::max(break_token_.monolithic_overflow_, monolithic_overflow);
-  }
-}
 
 String BlockBreakToken::ToString(bool skip_node_info) const {
   StringBuilder string_builder;
@@ -145,12 +133,6 @@ String BlockBreakToken::ToString(bool skip_node_info) const {
   string_builder.Append(" consumed:");
   string_builder.Append(ConsumedBlockSize().ToString());
   string_builder.Append("px");
-
-  if (!is_repeated_actual_break_ && MonolithicOverflow()) {
-    string_builder.Append(" monolithic overflow:");
-    string_builder.Append(MonolithicOverflow().ToString());
-    string_builder.Append("px");
-  }
 
   return string_builder.ToString();
 }

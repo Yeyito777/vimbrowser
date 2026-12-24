@@ -570,10 +570,6 @@ void WebSettingsImpl::SetPasswordEchoDurationInSeconds(
   settings_->SetPasswordEchoDurationInSeconds(duration_in_seconds);
 }
 
-void WebSettingsImpl::SetShouldPrintBackgrounds(bool enabled) {
-  settings_->SetShouldPrintBackgrounds(enabled);
-}
-
 void WebSettingsImpl::SetShouldClearDocumentBackground(bool enabled) {
   settings_->SetShouldClearDocumentBackground(enabled);
 }

@@ -87,9 +87,6 @@ class CORE_EXPORT RemoteFrameView final
   void UpdateCompositingScaleFactor();
   float GetCompositingScaleFactor() const { return compositing_scale_factor_; }
 
-  uint32_t Print(const gfx::Rect&, cc::PaintCanvas*) const;
-  uint32_t CapturePaintPreview(const gfx::Rect&, cc::PaintCanvas*) const;
-
   void Trace(Visitor*) const override;
 
  protected:

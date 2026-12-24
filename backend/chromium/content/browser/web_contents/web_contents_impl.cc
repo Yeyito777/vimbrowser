@@ -6271,34 +6271,6 @@ blink::ColorProviderColorMaps WebContentsImpl::GetColorProviderColorMaps()
           forced_colors_source->GetColorMode(), forced_colors)};
 }
 
-void WebContentsImpl::PrintCrossProcessSubframe(
-    const gfx::Rect& rect,
-    int document_cookie,
-    RenderFrameHostImpl* subframe_host) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::PrintCrossProcessSubframe",
-                        "subframe", subframe_host);
-  // If there is no delegate such as in tests or during deletion, do nothing.
-  if (!delegate_) {
-    return;
-  }
-
-  delegate_->PrintCrossProcessSubframe(this, rect, document_cookie,
-                                       subframe_host);
-}
-
-void WebContentsImpl::CapturePaintPreviewOfCrossProcessSubframe(
-    const gfx::Rect& rect,
-    const base::UnguessableToken& guid,
-    RenderFrameHostImpl* render_frame_host) {
-  OPTIONAL_TRACE_EVENT1(
-      "content", "WebContentsImpl::CapturePaintPreviewOfCrossProcessSubframe",
-      "render_frame_host", render_frame_host);
-  if (!delegate_) {
-    return;
-  }
-  delegate_->CapturePaintPreviewOfSubframe(this, rect, guid, render_frame_host);
-}
-
 
 void WebContentsImpl::DOMContentLoaded(RenderFrameHostImpl* render_frame_host) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DOMContentLoaded",

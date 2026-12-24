@@ -630,7 +630,7 @@ gfx::Vector2dF TransformTree::AnchorPositionOffset(
 
   gfx::Vector2dF accumulated_offset(0, 0);
   for (ElementId container_id : data->adjustment_container_ids) {
-    int container_transform_id = kInvalidNodeId;
+    int container_transform_id = kRootPropertyNodeId;
     if (const ScrollNode* scroll_node =
             property_trees()->scroll_tree().FindNodeFromElementId(
                 container_id)) {

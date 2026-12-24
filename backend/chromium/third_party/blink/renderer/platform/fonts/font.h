@@ -25,7 +25,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_FONT_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_FONT_H_
 
-#include "cc/paint/node_id.h"
 #include "third_party/blink/renderer/platform/fonts/font_description.h"
 #include "third_party/blink/renderer/platform/fonts/font_fallback_iterator.h"
 #include "third_party/blink/renderer/platform/fonts/font_fallback_list.h"
@@ -77,8 +76,6 @@ class PLATFORM_EXPORT Font : public GarbageCollected<Font> {
     return font_description_;
   }
 
-  enum class DrawType { kGlyphsOnly, kGlyphsAndClusters };
-
   enum CustomFontNotReadyAction {
     kDoNotPaintIfFontNotReady,
     kUseFallbackIfFontNotReady
@@ -87,9 +84,7 @@ class PLATFORM_EXPORT Font : public GarbageCollected<Font> {
   void DrawText(cc::PaintCanvas*,
                 const TextFragmentPaintInfo&,
                 const gfx::PointF&,
-                cc::NodeId node_id,
-                const cc::PaintFlags&,
-                DrawType = DrawType::kGlyphsOnly) const;
+                const cc::PaintFlags&) const;
   void DrawEmphasisMarks(cc::PaintCanvas*,
                          const TextFragmentPaintInfo&,
                          const AtomicString& mark,

@@ -61,8 +61,6 @@ class WebCoalescedInputEvent;
 class WebDragData;
 class WebPluginContainer;
 class WebURLResponse;
-struct WebPrintParams;
-struct WebPrintPresetOptions;
 struct WebURLError;
 
 class WebPlugin {
@@ -139,29 +137,6 @@ class WebPlugin {
   virtual void DidReceiveData(base::span<const char> data) = 0;
   virtual void DidFinishLoading() = 0;
   virtual void DidFailLoading(const WebURLError&) = 0;
-
-  // Printing interface.
-  // Whether the plugin supports its own paginated print. The other print
-  // interface methods are called only if this method returns true.
-  virtual bool SupportsPaginatedPrint() { return false; }
-  // Returns true on success and sets the out parameter to the print preset
-  // options for the document.
-  virtual bool GetPrintPresetOptionsFromDocument(WebPrintPresetOptions*) {
-    return false;
-  }
-
-  // Begins a print session with the given `print_params`. A call to
-  // `PrintPage()` can only be made after after a successful call to
-  // `PrintBegin()`. Returns the number of pages required for the print output.
-  // A returned value of 0 indicates failure.
-  virtual int PrintBegin(const WebPrintParams& print_params) { return 0; }
-
-  // Prints the page specified by `page_index`, using the parameters passed to
-  // `PrintBegin()`, into `canvas`.
-  virtual void PrintPage(int page_index, cc::PaintCanvas* canvas) {}
-
-  // Ends the print session. Further calls to `PrintPages()` will fail.
-  virtual void PrintEnd() {}
 
   virtual bool HasSelection() const { return false; }
   virtual WebString SelectionAsText() const { return WebString(); }

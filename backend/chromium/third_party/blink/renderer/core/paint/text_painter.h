@@ -118,7 +118,6 @@ class CORE_EXPORT TextPainter {
                                  Color text_match_color);
   SvgTextPaintState* GetSvgState();
 
-  static Color TextColorForWhiteBackground(Color);
 
   static TextPaintStyle TextPaintingStyle(const Document&,
                                           const ComputedStyle&,

@@ -34,41 +34,6 @@ bool GetCanvasClipBounds(SkCanvas* canvas, gfx::Rect* clip_bounds) {
   return true;
 }
 
-template <typename Function>
-void IterateTextContent(const PaintOpBuffer& buffer,
-                        const Function& yield,
-                        const gfx::Rect& rect) {
-  if (!buffer.has_draw_text_ops())
-    return;
-  for (const PaintOp& op : buffer) {
-    if (op.GetType() == PaintOpType::kDrawTextBlob) {
-      yield(static_cast<const DrawTextBlobOp&>(op), rect);
-    } else if (op.GetType() == PaintOpType::kDrawRecord) {
-      IterateTextContent(static_cast<const DrawRecordOp&>(op).record.buffer(),
-                         yield, rect);
-    }
-  }
-}
-
-template <typename Function>
-void IterateTextContentByOffsets(const PaintOpBuffer& buffer,
-                                 const std::vector<size_t>& offsets,
-                                 const std::vector<gfx::Rect>& rects,
-                                 const Function& yield) {
-  DCHECK(buffer.has_draw_text_ops());
-  DCHECK_EQ(rects.size(), offsets.size());
-  size_t index = 0;
-  for (const PaintOp& op : PaintOpBuffer::OffsetIterator(buffer, offsets)) {
-    if (op.GetType() == PaintOpType::kDrawTextBlob) {
-      yield(static_cast<const DrawTextBlobOp&>(op), rects[index]);
-    } else if (op.GetType() == PaintOpType::kDrawRecord) {
-      IterateTextContent(static_cast<const DrawRecordOp&>(op).record.buffer(),
-                         yield, rects[index]);
-    }
-    ++index;
-  }
-}
-
 constexpr gfx::Rect kMaxBounds(std::numeric_limits<int>::max(),
                                std::numeric_limits<int>::max());
 
@@ -143,28 +108,6 @@ void DisplayItemList::SearchOpsByRect(
       visual_rects->push_back(visual_rect);
     }
   });
-}
-
-void DisplayItemList::CaptureContent(const gfx::Rect& rect,
-                                     std::vector<NodeInfo>* content) const {
-#if DCHECK_IS_ON()
-  DCHECK(IsFinalized());
-#endif
-
-  if (!paint_op_buffer_.has_draw_text_ops())
-    return;
-  std::vector<size_t> offsets;
-  std::vector<gfx::Rect> rects;
-  SearchOpsByRect(rect, &offsets, &rects);
-  IterateTextContentByOffsets(
-      paint_op_buffer_, offsets, rects,
-      [content](const DrawTextBlobOp& op, const gfx::Rect& rect) {
-        // Only union the rect if the current is the same as the last one.
-        if (!content->empty() && content->back().node_id == op.node_id)
-          content->back().visual_rect.Union(rect);
-        else
-          content->emplace_back(op.node_id, rect);
-      });
 }
 
 double DisplayItemList::AreaOfDrawText(const gfx::Rect& rect) const {

@@ -257,9 +257,6 @@ class CORE_EXPORT DisplayLockContext final
     return had_lifecycle_update_since_last_unlock_;
   }
 
-  // We unlock auto locks for printing, which is set here.
-  void SetShouldUnlockAutoForPrint(bool);
-
   void SetIsHiddenUntilFoundElement(bool is_hidden_until_found) {
     is_hidden_until_found_ = is_hidden_until_found;
   }
@@ -562,7 +559,6 @@ class CORE_EXPORT DisplayLockContext final
     kSubtreeHasFocus,
     kSubtreeHasSelection,
     kAutoStateUnlockedUntilLifecycle,
-    kAutoUnlockedForPrint,
     kSubtreeHasTopLayerElement,
     kDescendantIsViewTransitionElement,
     kDescendantIsAnchorTarget,

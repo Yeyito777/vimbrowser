@@ -656,7 +656,7 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   bool RectContainsTransformedRect(const gfx::RectF&, const SkIRect&) const;
 
-  virtual std::optional<cc::PaintRecord> FlushCanvas(FlushReason) = 0;
+  virtual void FlushCanvas() = 0;
 
   RespectImageOrientationEnum RespectImageOrientationInternal(
       CanvasImageSource*);
@@ -858,7 +858,7 @@ void Canvas2DRecorderContext::DrawInternal(
     // This happens if draw_func called flush() on the PaintCanvas. The flush
     // cannot be performed inside the scope of draw_func because it would break
     // the logic of CompositedDraw.
-    FlushCanvas(FlushReason::kOther);
+    FlushCanvas();
   }
 }
 

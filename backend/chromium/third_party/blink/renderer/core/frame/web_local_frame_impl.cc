@@ -139,10 +139,6 @@
 #include "third_party/blink/public/web/web_performance_metrics_for_nested_contexts.h"
 #include "third_party/blink/public/web/web_performance_metrics_for_reporting.h"
 #include "third_party/blink/public/web/web_plugin.h"
-#include "third_party/blink/public/web/web_print_client.h"
-#include "third_party/blink/public/web/web_print_page_description.h"
-#include "third_party/blink/public/web/web_print_params.h"
-#include "third_party/blink/public/web/web_print_preset_options.h"
 #include "third_party/blink/public/web/web_range.h"
 #include "third_party/blink/public/web/web_script_source.h"
 #include "third_party/blink/public/web/web_serialized_script_value.h"
@@ -180,8 +176,6 @@
 #include "third_party/blink/renderer/core/editing/set_selection_options.h"
 #include "third_party/blink/renderer/core/editing/text_affinity.h"
 #include "third_party/blink/renderer/core/editing/visible_position.h"
-#include "third_party/blink/renderer/core/events/after_print_event.h"
-#include "third_party/blink/renderer/core/events/before_print_event.h"
 #include "third_party/blink/renderer/core/events/touch_event.h"
 #include "third_party/blink/renderer/core/execution_context/window_agent.h"
 #include "third_party/blink/renderer/core/exported/web_dev_tools_agent_impl.h"
@@ -238,7 +232,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/frame_tree.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/print_context.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/paint/timing/paint_timing.h"
@@ -331,270 +324,6 @@ class DummyFrameOwner final : public GarbageCollected<DummyFrameOwner>,
 };
 
 }  // namespace
-
-// Simple class to override some of PrintContext behavior. Some of the methods
-// made virtual so that they can be overridden by ChromePluginPrintContext.
-class ChromePrintContext : public PrintContext {
- public:
-  explicit ChromePrintContext(LocalFrame* frame) : PrintContext(frame) {}
-  ChromePrintContext(const ChromePrintContext&) = delete;
-  ChromePrintContext& operator=(const ChromePrintContext&) = delete;
-
-  ~ChromePrintContext() override = default;
-
-  virtual WebPrintPageDescription GetPageDescription(uint32_t page_index) {
-    return GetFrame()->GetDocument()->GetPageDescription(page_index);
-  }
-
-  void SpoolSinglePage(cc::PaintCanvas* canvas, wtf_size_t page_index) {
-    // The page rect gets scaled and translated, so specify the entire
-    // print content area here as the recording rect.
-    PaintRecordBuilder builder;
-    GraphicsContext& context = builder.Context();
-    context.SetPrintingMetafile(canvas->GetPrintingMetafile());
-    context.SetPrinting(true);
-    if (frame_->GetDocument()->Printing()) {
-      context.SetPrintingInternalHeadersAndFooters(
-          frame_->GetPrintParams().printing_internal_headers_and_footers);
-    }
-    context.BeginRecording();
-    SpoolPage(context, page_index);
-    canvas->drawPicture(context.EndRecording());
-  }
-
-  void SpoolPagesWithBoundariesForTesting(cc::PaintCanvas* canvas,
-                                          const gfx::Size& spool_size_in_pixels,
-                                          const std::vector<uint32_t>* pages) {
-    gfx::Rect all_pages_rect(spool_size_in_pixels);
-
-    PaintRecordBuilder builder;
-    GraphicsContext& context = builder.Context();
-    context.SetPrintingMetafile(canvas->GetPrintingMetafile());
-    context.SetPrinting(true);
-    context.SetPrintingInternalHeadersAndFooters(
-        frame_->GetPrintParams().printing_internal_headers_and_footers);
-    context.BeginRecording();
-
-    // Fill the whole background by white.
-    context.FillRect(all_pages_rect, Color::kWhite, AutoDarkMode::Disabled());
-
-    std::vector<uint32_t> all_pages;
-    if (!pages) {
-      all_pages.reserve(PageCount());
-      all_pages.resize(PageCount());
-      std::iota(all_pages.begin(), all_pages.end(), 0);
-      pages = &all_pages;
-    }
-
-    int current_height = 0;
-    for (uint32_t page_index : *pages) {
-      if (page_index >= PageCount()) {
-        break;
-      }
-
-      // Draw a line for a page boundary if this isn't the first page.
-      if (page_index != pages->front()) {
-        const gfx::Rect boundary_line_rect(0, current_height - 1,
-                                           spool_size_in_pixels.width(), 1);
-        context.FillRect(boundary_line_rect, Color(0, 0, 255),
-                         AutoDarkMode::Disabled());
-      }
-
-      WebPrintPageDescription description =
-          GetFrame()->GetDocument()->GetPageDescription(page_index);
-
-      AffineTransform transform;
-      transform.Translate(0, current_height);
-
-      if (description.orientation == PageOrientation::kUpright) {
-        current_height += description.size.height() + 1;
-      } else {
-        if (description.orientation == PageOrientation::kRotateRight) {
-          transform.Translate(description.size.height(), 0);
-          transform.Rotate(90);
-        } else {
-          DCHECK_EQ(description.orientation, PageOrientation::kRotateLeft);
-          transform.Translate(0, description.size.width());
-          transform.Rotate(-90);
-        }
-        current_height += description.size.width() + 1;
-      }
-
-      context.Save();
-      context.ConcatCTM(transform);
-
-      SpoolPage(context, page_index);
-
-      context.Restore();
-    }
-
-    canvas->drawPicture(context.EndRecording());
-  }
-
- protected:
-  virtual void SpoolPage(GraphicsContext& context, wtf_size_t page_index) {
-    DispatchEventsForPrintingOnAllFrames();
-    if (!IsFrameValid()) {
-      return;
-    }
-
-    auto* frame_view = GetFrame()->View();
-    DCHECK(frame_view);
-    if (!frame_view->UpdateLifecyclePhasesForPrinting()) {
-      return;
-    }
-
-    if (!IsFrameValid() || page_index >= PageCount()) {
-      // TODO(crbug.com/452672): The number of pages may change after layout for
-      // pagination.
-      return;
-    }
-    gfx::Rect page_rect = PageRect(page_index);
-
-    // Cancel out the scroll offset used in screen mode.
-    gfx::Vector2d offset = frame_view->LayoutViewport()->ScrollOffsetInt();
-    context.Save();
-    context.Translate(static_cast<float>(offset.x()),
-                      static_cast<float>(offset.y()));
-
-    const LayoutView* layout_view = frame_view->GetLayoutView();
-
-    PaintRecordBuilder builder(context);
-
-    frame_view->PrintPage(builder.Context(), page_index, CullRect(page_rect));
-
-    auto property_tree_state =
-        layout_view->FirstFragment().LocalBorderBoxProperties();
-    OutputLinkedDestinations(builder.Context(), property_tree_state, page_rect);
-    context.DrawRecord(builder.EndRecording(property_tree_state.Unalias()));
-    context.Restore();
-  }
-
- private:
-  void DispatchEventsForPrintingOnAllFrames() {
-    HeapVector<Member<Document>> documents;
-    for (Frame* current_frame = GetFrame(); current_frame;
-         current_frame = current_frame->Tree().TraverseNext(GetFrame())) {
-      if (auto* current_local_frame = DynamicTo<LocalFrame>(current_frame))
-        documents.push_back(current_local_frame->GetDocument());
-    }
-
-    for (auto& doc : documents)
-      doc->DispatchMediaQueryListEvents();
-  }
-};
-
-// Simple class to override some of PrintContext behavior. This is used when
-// the frame hosts a plugin that supports custom printing. In this case, we
-// want to delegate all printing related calls to the plugin.
-class ChromePluginPrintContext final : public ChromePrintContext {
- public:
-  ChromePluginPrintContext(LocalFrame* frame, WebPluginContainerImpl* plugin)
-      : ChromePrintContext(frame), plugin_(plugin) {}
-
-  ~ChromePluginPrintContext() override = default;
-
-  void Trace(Visitor* visitor) const override {
-    visitor->Trace(plugin_);
-    ChromePrintContext::Trace(visitor);
-  }
-
-  const gfx::Rect& PageRect(wtf_size_t) const = delete;
-
-  WebPrintPageDescription GetPageDescription(uint32_t page_index) override {
-    // Plug-ins aren't really able to provide any page description apart from
-    // the "default" one. Yet, the printing code calls this function for
-    // plug-ins, which isn't ideal, but something we have to cope with for now.
-    return default_page_description_;
-  }
-
-  wtf_size_t PageCount() const override { return page_count_; }
-
-  void BeginPrintMode(const WebPrintParams& print_params) override {
-    default_page_description_ = print_params.default_page_description;
-    page_count_ = plugin_->PrintBegin(print_params);
-  }
-
-  void EndPrintMode() override {
-    plugin_->PrintEnd();
-    // TODO(junov): The following should not be necessary because
-    // the document's printing state does not need to be set when printing
-    // via a plugin. The problem is that WebLocalFrameImpl::DispatchBeforePrint
-    // modifies this state regardless of whether a plug-in is being used.
-    // This code should be refactored so that the print_context_ is in scope
-    // when  beforeprint/afterprint events are dispatched So that plug-in
-    // behavior can be differentiated. Also, should beforeprint/afterprint
-    // events even be dispatched when using a plug-in?
-    if (IsFrameValid())
-      GetFrame()->GetDocument()->SetPrinting(Document::kNotPrinting);
-  }
-
- protected:
-  void SpoolPage(GraphicsContext& context, wtf_size_t page_index) override {
-    PaintRecordBuilder builder(context);
-    plugin_->PrintPage(page_index, builder.Context());
-    context.DrawRecord(builder.EndRecording());
-  }
-
- private:
-  // Set when printing.
-  Member<WebPluginContainerImpl> plugin_;
-
-  WebPrintPageDescription default_page_description_;
-
-  wtf_size_t page_count_ = 0;
-};
-
-class PaintPreviewContext : public PrintContext {
- public:
-  explicit PaintPreviewContext(LocalFrame* frame) : PrintContext(frame) {
-    use_paginated_layout_ = false;
-  }
-  PaintPreviewContext(const PaintPreviewContext&) = delete;
-  PaintPreviewContext& operator=(const PaintPreviewContext&) = delete;
-  ~PaintPreviewContext() override = default;
-
-  bool Capture(cc::PaintCanvas* canvas,
-               const gfx::Rect& bounds,
-               bool include_linked_destinations) {
-    // This code is based on ChromePrintContext::SpoolSinglePage()/SpoolPage().
-    // It differs in that it:
-    //   1. Uses a different set of flags for painting and the graphics context.
-    //   2. Paints a single "page" of `bounds` size without applying print
-    //   modifications to the page.
-    //   3. Does no scaling.
-    if (!GetFrame()->GetDocument() ||
-        !GetFrame()->GetDocument()->GetLayoutView())
-      return false;
-    if (!GetFrame()->View()->UpdateLifecyclePhasesForPrinting()) {
-      return false;
-    }
-    if (!GetFrame()->GetDocument() ||
-        !GetFrame()->GetDocument()->GetLayoutView())
-      return false;
-    PaintRecordBuilder builder;
-    builder.Context().SetPaintPreviewTracker(canvas->GetPaintPreviewTracker());
-
-    LocalFrameView* frame_view = GetFrame()->View();
-    DCHECK(frame_view);
-
-    // This calls BeginRecording on |builder| with dimensions specified by the
-    // CullRect.
-    PaintFlags flags = PaintFlag::kOmitCompositingInfo;
-    if (include_linked_destinations)
-      flags |= PaintFlag::kAddUrlMetadata;
-
-    frame_view->PaintOutsideOfLifecycle(builder.Context(), flags,
-                                        CullRect(bounds));
-    PropertyTreeStateOrAlias property_tree_state =
-        frame_view->GetLayoutView()->FirstFragment().ContentsProperties();
-    if (include_linked_destinations) {
-      OutputLinkedDestinations(builder.Context(), property_tree_state, bounds);
-    }
-    canvas->drawPicture(builder.EndRecording(property_tree_state.Unalias()));
-    return true;
-  }
-};
 
 // Android WebView requires hit testing results on every touch event. This
 // pushes the hit test result to the callback that is registered.
@@ -779,13 +508,6 @@ void WebLocalFrameImpl::Close(DetachReason detach_reason) {
     dev_tools_agent_.Clear();
 
   self_keep_alive_.Clear();
-
-  if (print_context_)
-    PrintEnd();
-  print_client_.reset();
-#if DCHECK_IS_ON()
-  is_in_printing_ = false;
-#endif
 }
 
 WebString WebLocalFrameImpl::AssignedName() const {
@@ -1753,216 +1475,6 @@ WebPlugin* WebLocalFrameImpl::FocusedPluginIfInputMethodSupported() {
   return nullptr;
 }
 
-void WebLocalFrameImpl::DispatchBeforePrintEvent(
-    base::WeakPtr<WebPrintClient> print_client) {
-#if DCHECK_IS_ON()
-  DCHECK(!is_in_printing_) << "DispatchAfterPrintEvent() should have been "
-                              "called after the previous "
-                              "DispatchBeforePrintEvent() call.";
-  is_in_printing_ = true;
-#endif
-
-  print_client_ = print_client;
-
-  // Disable BackForwardCache when printing API is used for now. When the page
-  // navigates with BackForwardCache, we currently do not close the printing
-  // popup properly.
-  GetFrame()->GetFrameScheduler()->RegisterStickyFeature(
-      blink::SchedulingPolicy::Feature::kPrinting,
-      {blink::SchedulingPolicy::DisableBackForwardCache()});
-
-  GetFrame()->GetDocument()->SetPrinting(Document::kBeforePrinting);
-  DispatchPrintEventRecursively(event_type_names::kBeforeprint);
-  // In case the printing or print preview aborts for any reason, it is
-  // important not to leave the document in the kBeforePrinting state.
-  // See: crbug.com/1309595
-  if (GetFrame())
-    GetFrame()->GetDocument()->SetPrinting(Document::kNotPrinting);
-}
-
-void WebLocalFrameImpl::DispatchAfterPrintEvent() {
-#if DCHECK_IS_ON()
-  DCHECK(is_in_printing_) << "DispatchBeforePrintEvent() should be called "
-                             "before DispatchAfterPrintEvent().";
-  is_in_printing_ = false;
-#endif
-
-  print_client_.reset();
-
-  if (View())
-    DispatchPrintEventRecursively(event_type_names::kAfterprint);
-}
-
-void WebLocalFrameImpl::DispatchPrintEventRecursively(
-    const AtomicString& event_type) {
-  DCHECK(event_type == event_type_names::kBeforeprint ||
-         event_type == event_type_names::kAfterprint);
-
-  HeapVector<Member<Frame>> frames;
-  for (Frame* frame = frame_; frame; frame = frame->Tree().TraverseNext(frame_))
-    frames.push_back(frame);
-
-  for (auto& frame : frames) {
-    if (frame->IsRemoteFrame()) {
-      // TODO(tkent): Support remote frames. crbug.com/455764.
-      continue;
-    }
-    if (!frame->Tree().IsDescendantOf(frame_))
-      continue;
-    Event* event =
-        event_type == event_type_names::kBeforeprint
-            ? static_cast<Event*>(MakeGarbageCollected<BeforePrintEvent>())
-            : static_cast<Event*>(MakeGarbageCollected<AfterPrintEvent>());
-    To<LocalFrame>(frame.Get())->DomWindow()->DispatchEvent(*event);
-  }
-}
-
-WebPluginContainerImpl* WebLocalFrameImpl::GetPluginToPrintHelper(
-    const WebNode& constrain_to_node) {
-  if (constrain_to_node.IsNull()) {
-    // If this is a plugin document, check if the plugin supports its own
-    // printing. If it does, we will delegate all printing to that.
-    return GetFrame()->GetWebPluginContainer();
-  }
-
-  // We only support printing plugin nodes for now.
-  return To<WebPluginContainerImpl>(constrain_to_node.PluginContainer());
-}
-
-WebPlugin* WebLocalFrameImpl::GetPluginToPrint(
-    const WebNode& constrain_to_node) {
-  WebPluginContainerImpl* plugin_container =
-      GetPluginToPrintHelper(constrain_to_node);
-  return plugin_container ? plugin_container->Plugin() : nullptr;
-}
-
-bool WebLocalFrameImpl::WillPrintSoon() {
-  return GetFrame()->GetDocument()->WillPrintSoon();
-}
-
-uint32_t WebLocalFrameImpl::PrintBegin(const WebPrintParams& print_params,
-                                       const WebNode& constrain_to_node) {
-  WebPluginContainerImpl* plugin_container =
-      GetPluginToPrintHelper(constrain_to_node);
-  if (plugin_container && plugin_container->SupportsPaginatedPrint()) {
-    print_context_ = MakeGarbageCollected<ChromePluginPrintContext>(
-        GetFrame(), plugin_container);
-  } else {
-    print_context_ = MakeGarbageCollected<ChromePrintContext>(GetFrame());
-  }
-
-  print_context_->BeginPrintMode(print_params);
-
-  return print_context_->PageCount();
-}
-
-void WebLocalFrameImpl::PrintPage(uint32_t page_index,
-                                  cc::PaintCanvas* canvas) {
-  DCHECK(print_context_);
-  DCHECK(GetFrame());
-  DCHECK(GetFrame()->GetDocument());
-
-  print_context_->SpoolSinglePage(canvas, page_index);
-}
-
-void WebLocalFrameImpl::PrintEnd() {
-  DCHECK(print_context_);
-  print_context_->EndPrintMode();
-  print_context_.Clear();
-}
-
-bool WebLocalFrameImpl::GetPrintPresetOptionsForPlugin(
-    const WebNode& node,
-    WebPrintPresetOptions* preset_options) {
-  WebPluginContainerImpl* plugin_container = GetPluginToPrintHelper(node);
-  if (!plugin_container || !plugin_container->SupportsPaginatedPrint())
-    return false;
-
-  return plugin_container->GetPrintPresetOptionsFromDocument(preset_options);
-}
-
-bool WebLocalFrameImpl::CapturePaintPreview(const gfx::Rect& bounds,
-                                            cc::PaintCanvas* canvas,
-                                            bool include_linked_destinations,
-                                            bool skip_accelerated_content,
-                                            bool allow_scrollbars) {
-  bool success = false;
-  {
-    // Ignore paint timing while capturing a paint preview as it can change LCP
-    // see crbug.com/1323073.
-    IgnorePaintTimingScope scope;
-    IgnorePaintTimingScope::IncrementIgnoreDepth();
-
-    Document::PaintPreviewScope paint_preview(
-        *GetFrame()->GetDocument(),
-        skip_accelerated_content
-            ? Document::kPaintingPreviewSkipAcceleratedContent
-            : Document::kPaintingPreview,
-        allow_scrollbars);
-    GetFrame()->StartPaintPreview();
-    PaintPreviewContext* paint_preview_context =
-        MakeGarbageCollected<PaintPreviewContext>(GetFrame());
-    success = paint_preview_context->Capture(canvas, bounds,
-                                             include_linked_destinations);
-    GetFrame()->EndPaintPreview();
-  }
-  return success;
-}
-
-WebPrintPageDescription WebLocalFrameImpl::GetPageDescription(
-    uint32_t page_index) {
-  if (page_index >= print_context_->PageCount()) {
-    // TODO(crbug.com/452672): The number of pages may change after layout for
-    // pagination. Very bad, but let's avoid crashing. The GetPageDescription()
-    // API has no way of reporting failure, and the API user should be able to
-    // trust that the numbers of pages reported when generating print layout
-    // anyway. Due to Blink bugs, this isn't always the case, though. Get the
-    // description of the first page.
-    page_index = 0;
-  }
-  return print_context_->GetPageDescription(page_index);
-}
-
-gfx::Size WebLocalFrameImpl::SpoolSizeInPixelsForTesting(
-    const std::vector<uint32_t>& pages) {
-  int spool_width = 0;
-  int spool_height = 0;
-
-  for (uint32_t page_index : pages) {
-    // Make room for the 1px tall page separator.
-    if (page_index != pages.front())
-      spool_height++;
-
-    WebPrintPageDescription description =
-        GetFrame()->GetDocument()->GetPageDescription(page_index);
-    gfx::Size page_size = gfx::ToCeiledSize(description.size);
-    if (description.orientation == PageOrientation::kUpright) {
-      spool_width = std::max(spool_width, page_size.width());
-      spool_height += page_size.height();
-    } else {
-      spool_height += page_size.width();
-      spool_width = std::max(spool_width, page_size.height());
-    }
-  }
-  return gfx::Size(spool_width, spool_height);
-}
-
-gfx::Size WebLocalFrameImpl::SpoolSizeInPixelsForTesting(uint32_t page_count) {
-  std::vector<uint32_t> pages(page_count);
-  std::iota(pages.begin(), pages.end(), 0);
-  return SpoolSizeInPixelsForTesting(pages);
-}
-
-void WebLocalFrameImpl::PrintPagesForTesting(
-    cc::PaintCanvas* canvas,
-    const gfx::Size& spool_size_in_pixels,
-    const std::vector<uint32_t>* pages) {
-  DCHECK(print_context_);
-
-  print_context_->SpoolPagesWithBoundariesForTesting(
-      canvas, spool_size_in_pixels, pages);
-}
-
 gfx::Rect WebLocalFrameImpl::GetSelectionBoundsRectForTesting() const {
   DCHECK(GetFrame());  // Not valid after the Frame is detached.
   GetFrame()->View()->UpdateLifecycleToLayoutClean(
@@ -2203,7 +1715,6 @@ void WebLocalFrameImpl::Trace(Visitor* visitor) const {
   visitor->Trace(frame_);
   visitor->Trace(dev_tools_agent_);
   visitor->Trace(frame_widget_);
-  visitor->Trace(print_context_);
   visitor->Trace(input_method_controller_);
   visitor->Trace(current_history_item_);
 }
@@ -2500,10 +2011,6 @@ void WebLocalFrameImpl::DidFinish() {
   Client()->DidFinishLoad();
 }
 
-void WebLocalFrameImpl::DidFinishLoadForPrinting() {
-  Client()->DidFinishLoadForPrinting();
-}
-
 HitTestResult WebLocalFrameImpl::HitTestResultForVisualViewportPos(
     const gfx::Point& pos_in_viewport) {
   gfx::Point root_frame_point(
@@ -2763,8 +2270,6 @@ void WebLocalFrameImpl::WillBeDetached() {
     dev_tools_agent_->WillBeDestroyed();
   if (find_in_page_)
     find_in_page_->Dispose();
-  if (print_client_)
-    print_client_->WillBeDestroyed();
 
   for (auto& observer : observers_)
     observer.WebLocalFrameDetached();

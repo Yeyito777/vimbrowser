@@ -76,8 +76,6 @@ class PLATFORM_EXPORT DisplayItem {
     kImageAreaFocusRing,
     kOverflowControls,
     kFrameOverlay,
-    kPrintedContentDestinationLocations,
-    kPrintedContentPDFURLRect,
     kReflectionMask,
     kResizer,
     kSVGClip,

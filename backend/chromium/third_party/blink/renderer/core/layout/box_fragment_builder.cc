@@ -56,10 +56,8 @@ void BoxFragmentBuilder::SetInitialTextBoxTrim() {
 
   // Unless box-decoration-break is 'clone', box trimming specified inside a
   // fragmentation context will not apply at fragmentainer breaks in that
-  // fragmentation context. Additionally, this is always disabled for
-  // pagination, since our implementation is not able to paint outside the page
-  // area.
-  if (!space_.HasBlockFragmentation() || space_.IsPaginated()) {
+  // fragmentation context.
+  if (!space_.HasBlockFragmentation()) {
     should_text_box_trim_fragmentainer_start_ = false;
     should_text_box_trim_fragmentainer_end_ = false;
   } else {
@@ -494,61 +492,6 @@ void BoxFragmentBuilder::PropagateBreakInfo(
        !child_fragment.IsFloatingOrOutOfFlowPositioned()) ||
       child_layout_result.ShouldForceSameFragmentationFlow();
 
-  // If we're paginated, monolithic overflow will be placed on subsequent pages,
-  // even though there are no fragments for the content there. We need to be
-  // aware of such overflow when laying out subsequent pages, so that we can
-  // move past it, rather than overlapping with it. This approach works (kind
-  // of) because in our implementation, pages are stacked in the block
-  // direction, so that the block-start offset of the next page is the same as
-  // the block-end offset of the preceding page.
-  //
-  // We need to reserve space for monolithic overflow caused by any child that
-  // is in the same flow as its parent, so that subsequent content in this flow
-  // gets pushed below the monolithic overflow. If we're at the root, even
-  // include content from parallel flows, since we want to encompass everything
-  // in that case, in order to create enough pages for it.
-  //
-  // Some children disable this monolithic overflow propagation, if they are
-  // out-of-flow and inside another out-of-flow (so that the containing block
-  // chain is broken), and the outer out-of-flow has clipped overflow.
-  //
-  // TODO(mstensho): Figure out if the !IsFragmentainerBoxType() condition below
-  // makes any sense.
-  if (GetConstraintSpace().IsPaginated() &&
-      ((child_is_in_same_flow && !IsFragmentainerBoxType()) ||
-       Node().IsPaginatedRoot()) &&
-      (!child_box_fragment ||
-       !child_box_fragment->IsMonolithicOverflowPropagationDisabled())) {
-    DCHECK(GetConstraintSpace().HasKnownFragmentainerBlockSize());
-    // Include overflow inside monolithic content if this is for a page
-    // fragment. Otherwise just use the fragment size.
-    LayoutUnit block_size;
-    if (Node().IsPaginatedRoot() &&
-        !child_fragment.HasNonVisibleBlockOverflow()) {
-      // The root node is guaranteed to be block-level, so there should be a
-      // child box fragment here.
-      DCHECK(child_box_fragment);
-
-      LogicalBoxFragment logical_fragment(
-          child_box_fragment->Style().GetWritingDirection(),
-          *child_box_fragment);
-      block_size = logical_fragment.BlockEndScrollableOverflow();
-    } else {
-      LogicalFragment logical_fragment(
-          child_fragment.Style().GetWritingDirection(), child_fragment);
-      block_size = logical_fragment.BlockSize();
-    }
-    LayoutUnit fragment_block_end = offset.block_offset + block_size;
-    LayoutUnit fragmentainer_overflow =
-        fragment_block_end -
-        FragmentainerSpaceLeft(*this, /*is_for_children=*/false);
-    if (fragmentainer_overflow > LayoutUnit()) {
-      // This child overflows the page, because there's something monolithic
-      // inside.
-      ReserveSpaceForMonolithicOverflow(fragmentainer_overflow);
-    }
-  }
-
   if (IsBreakInside(token)) {
     if (child_is_in_same_flow) {
       has_inflow_child_break_inside_ = true;
@@ -636,10 +579,6 @@ void BoxFragmentBuilder::PropagateChildBreakValues(
   EBreakBetween break_after = JoinFragmentainerBreakValues(
       child_layout_result.FinalBreakAfter(), child_style.BreakAfter());
   SetPreviousBreakAfter(break_after);
-
-  AtomicString child_page_name =
-      PageNameForChildFragment(*this, To<PhysicalBoxFragment>(fragment));
-  SetPageNameIfNeeded(child_page_name);
 }
 
 void BoxFragmentBuilder::HandleOofsAndSpecialDescendants() {

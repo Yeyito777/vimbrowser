@@ -162,7 +162,6 @@ class WidgetBaseClient {
       const display::ScreenInfos& previous_original_screen_infos) {}
 
   // Return the viewport visible rect.
-  virtual gfx::Rect ViewportVisibleRect() = 0;
 
   // The screen orientation override.
   virtual std::optional<display::mojom::blink::ScreenOrientation>

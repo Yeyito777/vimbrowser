@@ -297,7 +297,7 @@ void SVGShapePainter::PaintMarker(const PaintInfo& paint_info,
   canvas->concat(transform.ToSkM44());
   if (SVGLayoutSupport::IsOverflowHidden(marker))
     canvas->clipRect(gfx::RectFToSkRect(marker.Viewport()));
-  PaintRecordBuilder builder(paint_info.context);
+  PaintRecordBuilder builder;
   // It's expensive to track the transformed paint cull rect for each
   // marker so just disable culling. The shape paint call will already
   // be culled if it is outside the paint info cull rect.

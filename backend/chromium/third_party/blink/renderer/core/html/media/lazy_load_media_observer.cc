@@ -62,32 +62,6 @@ void LazyLoadMediaObserver::StopMonitoring(Element* element) {
   }
 }
 
-bool LazyLoadMediaObserver::LoadAllImagesAndBlockLoadEvent(
-    Document& for_document) {
-  if (!lazy_load_intersection_observer_) {
-    return false;
-  }
-  bool resources_have_started_loading = false;
-  HeapVector<Member<Element>> to_be_unobserved;
-  for (const IntersectionObservation* observation :
-       lazy_load_intersection_observer_->Observations()) {
-    Element* element = observation->Target();
-    if (!IsDescendantOrSameDocument(element->GetDocument(), for_document)) {
-      continue;
-    }
-    if (auto* image_element = DynamicTo<HTMLImageElement>(element)) {
-      const_cast<HTMLImageElement*>(image_element)
-          ->LoadDeferredImageBlockingLoad();
-      resources_have_started_loading = true;
-    }
-    to_be_unobserved.push_back(element);
-  }
-  for (Element* element : to_be_unobserved) {
-    lazy_load_intersection_observer_->unobserve(element);
-  }
-  return resources_have_started_loading;
-}
-
 void LazyLoadMediaObserver::LoadIfNearViewport(
     const HeapVector<Member<IntersectionObserverEntry>>& entries) {
   DCHECK(!entries.empty());

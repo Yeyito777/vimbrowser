@@ -178,17 +178,9 @@ class CORE_EXPORT LayoutInputNode {
     return box_->IsMonolithic();
   }
 
-  AtomicString PageName() const {
-    return IsBlock() ? Style().Page() : AtomicString();
-  }
-
   bool IsScrollContainer() const {
     return IsBlock() && box_->IsScrollContainer();
   }
-
-  // Return true if this is the document root and it is paginated. A paginated
-  // root establishes a fragmentation context.
-  bool IsPaginatedRoot() const;
 
   bool CreatesNewFormattingContext() const {
     return IsBlock() && box_->CreatesNewFormattingContext();

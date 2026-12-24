@@ -54,7 +54,6 @@
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_shape.h"
 #include "third_party/blink/renderer/core/layout/svg/svg_layout_tree_as_text.h"
 #include "third_party/blink/renderer/core/layout/table/layout_table_cell.h"
-#include "third_party/blink/renderer/core/page/print_context.h"
 #include "third_party/blink/renderer/core/paint/fragment_data_iterator.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_paint_order_iterator.h"
@@ -694,28 +693,10 @@ String ExternalRepresentation(LocalFrame* frame,
     return String();
   auto* layout_box = To<LayoutBox>(layout_object);
 
-  PrintContext* print_context = MakeGarbageCollected<PrintContext>(frame);
-  bool is_text_printing_mode = !!(behavior & kLayoutAsTextPrintingMode);
-  if (is_text_printing_mode) {
-    gfx::SizeF page_size(layout_box->ClientWidth(), layout_box->ClientHeight());
-    print_context->BeginPrintMode(WebPrintParams(page_size));
-
-    // The lifecycle needs to be run again after changing printing mode,
-    // to account for any style updates due to media query change.
-    if (!(behavior & kLayoutAsTextDontUpdateLayout))
-      frame->View()->UpdateLifecyclePhasesForPrinting();
-  }
-
-  String representation =
-      ExternalRepresentation(layout_box, behavior, marked_layer);
-  if (is_text_printing_mode)
-    print_context->EndPrintMode();
-  return representation;
+  return ExternalRepresentation(layout_box, behavior, marked_layer);
 }
 
 String ExternalRepresentation(Element* element, LayoutAsTextBehavior behavior) {
-  // Doesn't support printing mode.
-  DCHECK(!(behavior & kLayoutAsTextPrintingMode));
   if (!(behavior & kLayoutAsTextDontUpdateLayout)) {
     element->GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kTest);
   }

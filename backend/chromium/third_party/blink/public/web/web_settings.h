@@ -194,7 +194,6 @@ class WebSettings {
   virtual void SetSelectionStrategy(SelectionStrategyType) = 0;
   virtual void SetSerifFontFamily(const WebString&,
                                   UScriptCode = USCRIPT_COMMON) = 0;
-  virtual void SetShouldPrintBackgrounds(bool) = 0;
   virtual void SetShouldClearDocumentBackground(bool) = 0;
   virtual void SetShowContextMenuOnMouseUp(bool) = 0;
   virtual void SetShrinksViewportContentToFit(bool) = 0;

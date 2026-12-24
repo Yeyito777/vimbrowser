@@ -9,8 +9,6 @@
 #include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
-#include "components/paint_preview/common/paint_preview_tracker.h"
-#include "printing/buildflags/buildflags.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -31,11 +29,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/transform_util.h"
 
-#if BUILDFLAG(ENABLE_PRINTING)
-// nogncheck because dependency on //printing is conditional upon
-// enable_printing flags.
-#include "printing/metafile_skia.h"  // nogncheck
-#endif
 
 namespace blink {
 
@@ -328,28 +321,6 @@ void RemoteFrameView::Paint(const PaintInfo& paint_info,
   GraphicsContext& context = paint_info.context;
 
   const auto& owner_layout_object = *GetFrame().OwnerLayoutObject();
-  if (owner_layout_object.GetDocument().IsPrintingOrPaintingPreview()) {
-    DrawingRecorder recorder(context, owner_layout_object,
-                             DisplayItem::kDocumentBackground);
-    context.Save();
-    context.Translate(paint_offset.x(), paint_offset.y());
-    DCHECK(context.Canvas());
-
-    uint32_t content_id = 0;
-    if (owner_layout_object.GetDocument().Printing()) {
-      // Inform the remote frame to print.
-      content_id = Print(FrameRect(), context.Canvas());
-    } else {
-      DCHECK_NE(Document::kNotPaintingPreview,
-                owner_layout_object.GetDocument().GetPaintPreviewState());
-      // Inform the remote frame to capture a paint preview.
-      content_id = CapturePaintPreview(FrameRect(), context.Canvas());
-    }
-    // Record the place holder id on canvas.
-    context.Canvas()->recordCustomData(content_id);
-    context.Restore();
-  }
-
   if (GetFrame().GetCcLayer() && !paint_info.IsPrivacyPreserving()) {
     RecordForeignLayer(
         context, owner_layout_object, DisplayItem::kForeignLayerRemoteFrame,
@@ -417,53 +388,6 @@ std::optional<NaturalSizingInfo> RemoteFrameView::GetNaturalDimensions() const {
 
 void RemoteFrameView::SetNaturalDimensions(const NaturalSizingInfo& size_info) {
   natural_sizing_info_ = size_info;
-}
-
-uint32_t RemoteFrameView::Print(const gfx::Rect& rect,
-                                cc::PaintCanvas* canvas) const {
-#if BUILDFLAG(ENABLE_PRINTING)
-  auto* metafile = canvas->GetPrintingMetafile();
-  DCHECK(metafile);
-
-  // Create a place holder content for the remote frame so it can be replaced
-  // with actual content later.
-  // TODO(crbug.com/1093929): Consider to use an embedding token which
-  // represents the state of the remote frame. See also comments on
-  // https://crrev.com/c/2245430/.
-  uint32_t content_id = metafile->CreateContentForRemoteFrame(
-      rect, remote_frame_->GetFrameToken().value());
-
-  // Inform browser to print the remote subframe.
-  remote_frame_->GetRemoteFrameHostRemote().PrintCrossProcessSubframe(
-      rect, metafile->GetDocumentCookie());
-  return content_id;
-#else
-  return 0;
-#endif
-}
-
-uint32_t RemoteFrameView::CapturePaintPreview(const gfx::Rect& rect,
-                                              cc::PaintCanvas* canvas) const {
-  auto* tracker = canvas->GetPaintPreviewTracker();
-  DCHECK(tracker);  // |tracker| must exist or there is a bug upstream.
-
-  // RACE: there is a possibility that the embedding token will be null and
-  // still be in a valid state. This can occur is the frame has recently
-  // navigated and the embedding token hasn't propagated from the FrameTreeNode
-  // to this HTMLFrameOwnerElement yet (over IPC). If the token is null the
-  // failure can be handled gracefully by simply ignoring the subframe in the
-  // result.
-  std::optional<base::UnguessableToken> maybe_embedding_token =
-      remote_frame_->GetEmbeddingToken();
-  if (!maybe_embedding_token.has_value())
-    return 0;
-  uint32_t content_id =
-      tracker->CreateContentForRemoteFrame(rect, maybe_embedding_token.value());
-
-  // Send a request to the browser to trigger a capture of the remote frame.
-  remote_frame_->GetRemoteFrameHostRemote()
-      .CapturePaintPreviewOfCrossProcessSubframe(rect, tracker->Guid());
-  return content_id;
 }
 
 void RemoteFrameView::Trace(Visitor* visitor) const {

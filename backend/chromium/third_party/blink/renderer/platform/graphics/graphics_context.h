@@ -36,7 +36,6 @@
 #include "third_party/blink/renderer/platform/geometry/dash_array.h"
 #include "third_party/blink/renderer/platform/graphics/dark_mode_filter.h"
 #include "third_party/blink/renderer/platform/graphics/dark_mode_settings.h"
-#include "third_party/blink/renderer/platform/graphics/dom_node_id.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_context_state.h"
 #include "third_party/blink/renderer/platform/graphics/image.h"
 #include "third_party/blink/renderer/platform/graphics/image_node_animation_info.h"
@@ -60,15 +59,10 @@ namespace cc {
 class ColorFilter;
 }
 
-namespace paint_preview {
-class PaintPreviewTracker;
-}  // namespace paint_preview
-
 namespace blink {
 
 class ContouredRect;
 class FloatRoundedRect;
-class KURL;
 class PaintController;
 class Path;
 class StrokeData;
@@ -189,18 +183,6 @@ class PLATFORM_EXPORT GraphicsContext {
   GraphicsContext& operator=(const GraphicsContext&) = delete;
   ~GraphicsContext();
 
-  // Copy configs such as printing, dark mode, etc. from another
-  // GraphicsContext.
-  void CopyConfigFrom(GraphicsContext&);
-
-  void SetPrintingMetafile(printing::MetafileSkia* metafile) {
-    printing_metafile_ = metafile;
-  }
-
-  void SetPaintPreviewTracker(paint_preview::PaintPreviewTracker* tracker) {
-    paint_preview_tracker_ = tracker;
-  }
-
   cc::PaintCanvas* Canvas() { return canvas_; }
   const cc::PaintCanvas* Canvas() const { return canvas_; }
 
@@ -277,14 +259,6 @@ class PLATFORM_EXPORT GraphicsContext {
         static_cast<cc::PaintFlags::FilterQuality>(
             ImageInterpolationQuality()));
   }
-
-  // Set to true if context is for printing. Bitmaps won't be resampled when
-  // printing to keep the best possible quality. When printing text will be
-  // provided along with glyphs.
-  void SetPrinting(bool);
-  // Set to true if the content painted into this context is internally-
-  // generated browser content for page headers and footers.
-  void SetPrintingInternalHeadersAndFooters(bool);
 
   // ---------- End state management methods -----------------
 
@@ -395,13 +369,11 @@ class PLATFORM_EXPORT GraphicsContext {
   void DrawText(const Font&,
                 const TextFragmentPaintInfo&,
                 const gfx::PointF&,
-                DOMNodeId,
                 const AutoDarkMode& auto_dark_mode);
   void DrawText(const Font&,
                 const TextFragmentPaintInfo&,
                 const gfx::PointF&,
                 const cc::PaintFlags&,
-                DOMNodeId,
                 const AutoDarkMode& auto_dark_mode);
 
   void DrawEmphasisMarks(const Font&,
@@ -476,31 +448,8 @@ class PLATFORM_EXPORT GraphicsContext {
         ComputeFilterQuality(image, dest, src), scale);
   }
 
-  // Sets target URL of a clickable area.
-  void SetURLForRect(const KURL&, const gfx::Rect&);
-
-  // Sets the destination of a clickable area of a URL fragment (in a URL
-  // pointing to the same web page). When the area is clicked, the page should
-  // be scrolled to the location set by setURLDestinationLocation() for the
-  // destination whose name is |name|.
-  void SetURLFragmentForRect(const String& name, const gfx::Rect&);
-
-  // Sets location of a URL destination (a.k.a. anchor) in the page.
-  void SetURLDestinationLocation(const String& name, const gfx::Point&);
-
   void SetInDrawingRecorder(bool);
   bool InDrawingRecorder() const { return in_drawing_recorder_; }
-
-  // Set the DOM Node Id on the canvas. This is used to associate
-  // the drawing commands with the structure tree for the page when
-  // creating a tagged PDF. Callers are responsible for restoring it.
-  void SetDOMNodeId(DOMNodeId);
-  DOMNodeId GetDOMNodeId() const;
-  bool NeedsDOMNodeId() const { return printing_; }
-
-  bool PrintingInternalHeadersAndFooters() const {
-    return printing_internal_headers_and_footers_;
-  }
 
  private:
   const GraphicsContextState* ImmutableState() const { return paint_state_; }
@@ -560,9 +509,6 @@ class PLATFORM_EXPORT GraphicsContext {
 
   PaintRecorder paint_recorder_;
 
-  printing::MetafileSkia* printing_metafile_ = nullptr;
-  paint_preview::PaintPreviewTracker* paint_preview_tracker_ = nullptr;
-
 #if DCHECK_IS_ON()
   int layer_count_ = 0;
   bool disable_destruction_checks_ = false;
@@ -570,12 +516,7 @@ class PLATFORM_EXPORT GraphicsContext {
 
   std::unique_ptr<DarkModeFilter> dark_mode_filter_;
 
-  bool printing_ = false;
-  bool printing_internal_headers_and_footers_ = false;
   bool in_drawing_recorder_ = false;
-
-  // The current node ID, which is used for marked content in a tagged PDF.
-  DOMNodeId dom_node_id_ = kInvalidDOMNodeId;
 };
 
 }  // namespace blink

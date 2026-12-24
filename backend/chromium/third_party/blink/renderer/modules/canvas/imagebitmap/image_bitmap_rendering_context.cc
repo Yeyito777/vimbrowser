@@ -225,8 +225,7 @@ bool ImageBitmapRenderingContext::PushFrame() {
       image->PaintImageForCurrentFrame(), 0, 0, SkSamplingOptions(),
       &paint_flags);
   scoped_refptr<CanvasResource> resource =
-      resource_provider_for_offscreen_canvas_->ProduceCanvasResource(
-          FlushReason::kOther);
+      resource_provider_for_offscreen_canvas_->ProduceCanvasResource();
   Host()->PushFrame(
       std::move(resource),
       SkIRect::MakeWH(image_layer_bridge_->GetImage()->Size().width(),

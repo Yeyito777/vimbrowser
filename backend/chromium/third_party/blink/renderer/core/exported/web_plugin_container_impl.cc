@@ -45,8 +45,6 @@
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/public/web/web_local_frame_client.h"
 #include "third_party/blink/public/web/web_plugin.h"
-#include "third_party/blink/public/web/web_print_params.h"
-#include "third_party/blink/public/web/web_print_preset_options.h"
 #include "third_party/blink/public/web/web_view_client.h"
 #include "third_party/blink/renderer/bindings/core/v8/sanitize_script_errors.h"
 #include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
@@ -423,38 +421,6 @@ void WebPluginContainerImpl::MaybeLostMouseLock() {
     }
     web_plugin_->DidLoseMouseLock();
   }
-}
-
-bool WebPluginContainerImpl::SupportsPaginatedPrint() const {
-  return web_plugin_->SupportsPaginatedPrint();
-}
-
-bool WebPluginContainerImpl::GetPrintPresetOptionsFromDocument(
-    WebPrintPresetOptions* preset_options) const {
-  return web_plugin_->GetPrintPresetOptionsFromDocument(preset_options);
-}
-
-int WebPluginContainerImpl::PrintBegin(
-    const WebPrintParams& print_params) const {
-  return web_plugin_->PrintBegin(print_params);
-}
-
-void WebPluginContainerImpl::PrintPage(int page_index, GraphicsContext& gc) {
-  if (DrawingRecorder::UseCachedDrawingIfPossible(
-          gc, *element_->GetLayoutObject(), DisplayItem::kWebPlugin))
-    return;
-
-  DrawingRecorder recorder(gc, *element_->GetLayoutObject(),
-                           DisplayItem::kWebPlugin, FrameRect());
-  gc.Save();
-
-  cc::PaintCanvas* canvas = gc.Canvas();
-  web_plugin_->PrintPage(page_index, canvas);
-  gc.Restore();
-}
-
-void WebPluginContainerImpl::PrintEnd() {
-  web_plugin_->PrintEnd();
 }
 
 void WebPluginContainerImpl::Copy() {

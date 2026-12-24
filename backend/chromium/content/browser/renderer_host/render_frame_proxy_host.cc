@@ -455,19 +455,6 @@ void RenderFrameProxyHost::DidFocusFrame() {
   frame_tree_node_->SetFocusedFrame(site_instance_group());
 }
 
-void RenderFrameProxyHost::CapturePaintPreviewOfCrossProcessSubframe(
-    const gfx::Rect& clip_rect,
-    const base::UnguessableToken& guid) {
-  RenderFrameHostImpl* rfh = frame_tree_node_->current_frame_host();
-  // Do not capture paint on behalf of inactive RenderFrameHost.
-  if (rfh->IsInactiveAndDisallowActivation(
-          DisallowActivationReasonId::kCapturePaintPreviewProxy)) {
-    return;
-  }
-  rfh->delegate()->CapturePaintPreviewOfCrossProcessSubframe(clip_rect, guid,
-                                                             rfh);
-}
-
 void RenderFrameProxyHost::SetIsInert(bool inert) {
   cross_process_frame_connector_->SetIsInert(inert);
 }
@@ -605,12 +592,6 @@ void RenderFrameProxyHost::RouteMessageEvent(
       translated_source_token, &source_origin,
       target_origin.has_value() ? &(*target_origin) : nullptr,
       std::move(message));
-}
-
-void RenderFrameProxyHost::PrintCrossProcessSubframe(const gfx::Rect& rect,
-                                                     int32_t document_cookie) {
-  RenderFrameHostImpl* rfh = frame_tree_node_->current_frame_host();
-  rfh->delegate()->PrintCrossProcessSubframe(rect, document_cookie, rfh);
 }
 
 void RenderFrameProxyHost::SynchronizeVisualProperties(

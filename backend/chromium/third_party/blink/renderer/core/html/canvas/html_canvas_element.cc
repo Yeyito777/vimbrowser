@@ -352,18 +352,8 @@ bool HTMLCanvasElement::PrepareTransferableResource(
     rate_limiter_->Reset();
   }
 
-  // The beforeprint event listener is sometimes scheduled in the same task
-  // as BeginFrame, which means that this code may sometimes be called between
-  // the event listener and its associated FinalizeFrame call. So in order to
-  // preserve the display list for printing, FlushRecording needs to know
-  // whether any printing occurred in the current task.
-  FlushReason reason = FlushReason::kCanvasPushFrame;
-  if (RenderingContext()->did_print_in_current_task() || IsPrinting()) {
-    reason = FlushReason::kCanvasPushFrameWhilePrinting;
-  }
-
   scoped_refptr<CanvasResource> frame =
-      RenderingContext()->PaintRenderingResultsToResource(kBackBuffer, reason);
+      RenderingContext()->PaintRenderingResultsToResource(kBackBuffer);
   if (!frame || !frame->IsValid()) {
     return false;
   }
@@ -747,7 +737,7 @@ void HTMLCanvasElement::InitializeLayerWithCSSProperties(cc::Layer* layer) {
   layer->SetDynamicRangeLimit(dynamic_range_limit_);
 }
 
-void HTMLCanvasElement::PostFinalizeFrame(FlushReason reason) {
+void HTMLCanvasElement::PostFinalizeFrame() {
   RecordCanvasSizeToUMA();
 
   if (IsWebGL()) {
@@ -761,7 +751,7 @@ void HTMLCanvasElement::PostFinalizeFrame(FlushReason reason) {
   if (LowLatencyEnabled() && (IsWebGL() || IsRenderingContext2D()) &&
       frame_dispatcher_ && !dirty_rect_.IsEmpty()) {
     if (scoped_refptr<CanvasResource> canvas_resource =
-            context_->PaintRenderingResultsToResource(kBackBuffer, reason)) {
+            context_->PaintRenderingResultsToResource(kBackBuffer)) {
       const gfx::Rect src_rect(Size());
       dirty_rect_.Intersect(src_rect);
       const gfx::Rect int_dirty = dirty_rect_;
@@ -1163,21 +1153,20 @@ void HTMLCanvasElement::Paint(GraphicsContext& context,
 
   // If the canvas is gpu composited, it has another way of getting to screen
   if (!PaintsIntoCanvasBuffer()) {
-    // For click-and-drag or printing we still want to draw
-    if (!(flatten_composited_layers ||
-          GetDocument().IsPrintingOrPaintingPreview())) {
+    // For click-and-drag we still want to draw
+    if (!flatten_composited_layers) {
       return;
     }
   }
 
   if (HasOffscreenCanvasFrame()) {
-    DCHECK(GetDocument().IsPrintingOrPaintingPreview());
-    scoped_refptr<StaticBitmapImage> image_for_printing =
+    scoped_refptr<StaticBitmapImage> image =
         OffscreenCanvasFrame()->Bitmap()->MakeUnaccelerated();
-    if (!image_for_printing)
+    if (!image) {
       return;
-    context.DrawImage(*image_for_printing, Image::kSyncDecode,
-                      ImageAutoDarkMode::Disabled(), ImagePaintTimingInfo(),
+    }
+    context.DrawImage(*image, Image::kSyncDecode, ImageAutoDarkMode::Disabled(),
+                      ImagePaintTimingInfo(),
                       gfx::RectF(ToPixelSnappedRect(r)));
     return;
   }
@@ -1187,40 +1176,6 @@ void HTMLCanvasElement::Paint(GraphicsContext& context,
 
 void HTMLCanvasElement::PaintInternal(GraphicsContext& context,
                                       const PhysicalRect& r) {
-  // For 2D Canvas, there are two ways of render Canvas for printing:
-  // display list or image snapshot. Display list allows better PDF printing
-  // and we prefer this method.
-  // Here are the requirements for display list to be used:
-  //    1. We must have had a full repaint of the Canvas after beforeprint
-  //       event has been fired. Otherwise, we don't have a PaintRecord.
-  //    2. CSS property 'image-rendering' must not be 'pixelated'.
-
-  // display list rendering: we replay the last full PaintRecord, if Canvas
-  // has been redraw since beforeprint happened.
-
-  // Note: Test coverage for this is assured by manual (non-automated)
-  // web test printing/manual/canvas2d-vector-text.html
-  // That test should be run manually against CLs that touch this code.
-  if (IsPrinting() && IsRenderingContext2D()) {
-    RenderingContext()->FlushCanvas(FlushReason::kPrinting);
-    // `FlushRecording` might be a no-op if a flush already happened before.
-    // Fortunately, the last flush recording was kept by the context.
-    const std::optional<cc::PaintRecord>& last_recording =
-        RenderingContext()->GetLastRecordingForCanvas2D();
-    if (last_recording.has_value() &&
-        filter_quality_ != cc::PaintFlags::FilterQuality::kNone) {
-      context.Canvas()->save();
-      context.Canvas()->translate(r.X(), r.Y());
-      context.Canvas()->scale(r.Width() / Size().width(),
-                              r.Height() / Size().height());
-      context.Canvas()->drawPicture(*last_recording);
-      context.Canvas()->restore();
-      UMA_HISTOGRAM_BOOLEAN("Blink.Canvas.2DPrintingAsVector", true);
-      return;
-    }
-    UMA_HISTOGRAM_BOOLEAN("Blink.Canvas.2DPrintingAsVector", false);
-  }
-
   // Grab a snapshot.
   scoped_refptr<StaticBitmapImage> snapshot =
       context_->PaintRenderingResultsToSnapshot(kFrontBuffer);
@@ -1252,10 +1207,6 @@ void HTMLCanvasElement::PaintInternal(GraphicsContext& context,
   if (IsWebGL() && PaintsIntoCanvasBuffer()) {
     context_->MarkLayerComposited();
   }
-}
-
-bool HTMLCanvasElement::IsPrinting() const {
-  return GetDocument().BeforePrintingOrPrinting();
 }
 
 const AtomicString HTMLCanvasElement::ImageSourceURL() const {

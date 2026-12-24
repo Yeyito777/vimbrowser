@@ -178,9 +178,7 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   // CanvasRenderingContext implementation
   bool IsComposited() const override;
   scoped_refptr<CanvasResource> PaintRenderingResultsToResource(
-      SourceDrawingBuffer source_buffer,
-      FlushReason reason) override;
-  const std::optional<cc::PaintRecord>& GetLastRecordingForCanvas2D() override;
+      SourceDrawingBuffer source_buffer) override;
 
   int Width() const final;
   int Height() const final;
@@ -255,7 +253,7 @@ class MODULES_EXPORT CanvasRenderingContext2D final
 
   void WillDrawImage(CanvasImageSource*, bool image_is_texture_backed) final;
 
-  std::optional<cc::PaintRecord> FlushCanvas(FlushReason) override;
+  void FlushCanvas() override;
 
   void Trace(Visitor*) const override;
 

@@ -131,8 +131,6 @@ static String SpecialDrawingTypeAsDebugString(DisplayItem::Type type) {
     DEBUG_STRING_CASE(ImageAreaFocusRing);
     DEBUG_STRING_CASE(OverflowControls);
     DEBUG_STRING_CASE(FrameOverlay);
-    DEBUG_STRING_CASE(PrintedContentDestinationLocations);
-    DEBUG_STRING_CASE(PrintedContentPDFURLRect);
     DEBUG_STRING_CASE(ReflectionMask);
     DEBUG_STRING_CASE(Resizer);
     DEBUG_STRING_CASE(SVGClip);

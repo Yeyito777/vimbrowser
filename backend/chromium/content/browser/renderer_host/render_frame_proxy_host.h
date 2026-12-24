@@ -214,9 +214,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
   void VisibilityChanged(blink::mojom::FrameVisibility visibility) override;
   void DidFocusFrame() override;
   void CheckCompleted() override;
-  void CapturePaintPreviewOfCrossProcessSubframe(
-      const gfx::Rect& clip_rect,
-      const base::UnguessableToken& guid) override;
   void SetIsInert(bool inert) override;
   void DidChangeOpener(
       const std::optional<blink::LocalFrameToken>& opener_frame_token) override;
@@ -227,8 +224,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
       const url::Origin& source_origin,
       const std::optional<url::Origin>& target_origin,
       blink::TransferableMessage message) override;
-  void PrintCrossProcessSubframe(const gfx::Rect& rect,
-                                 int document_cookie) override;
   void Detach() override;
   void UpdateViewportIntersection(
       blink::mojom::ViewportIntersectionStatePtr intersection_state,

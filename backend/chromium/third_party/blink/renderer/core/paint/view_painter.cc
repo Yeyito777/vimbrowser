@@ -10,7 +10,6 @@
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/paint/box_background_paint_context.h"
 #include "third_party/blink/renderer/core/paint/box_decoration_data.h"
@@ -46,13 +45,6 @@ void ViewPainter::PaintRootGroup(const PaintInfo& paint_info,
 
   Color base_background_color =
       layout_view.GetFrameView()->BaseBackgroundColor();
-  if (document.Printing() && base_background_color == Color::kWhite) {
-    // Leave a transparent background, assuming the paper or the PDF viewer
-    // background is white by default. This allows further customization of the
-    // background, e.g. in the case of https://crbug.com/498892.
-    return;
-  }
-
   bool should_clear_canvas =
       document.GetSettings() &&
       document.GetSettings()->GetShouldClearDocumentBackground();
@@ -76,13 +68,6 @@ void ViewPainter::PaintRootGroup(const PaintInfo& paint_info,
 
 void ViewPainter::PaintBoxDecorationBackground(const PaintInfo& paint_info) {
   if (box_fragment_.Style().Visibility() != EVisibility::kVisible) {
-    return;
-  }
-
-  if (box_fragment_.IsPaginatedRoot()) {
-    // When paginated, the background is painted for each individual page. The
-    // @page background is painted for the kPageContainer. The root view
-    // fragment itself paints no background.
     return;
   }
 
@@ -125,10 +110,8 @@ void ViewPainter::PaintBoxDecorationBackground(const PaintInfo& paint_info) {
 
   const Document& document = layout_view.GetDocument();
 
-  // When printing or painting a preview, paint the entire unclipped scrolling
-  // content area.
-  if (document.IsPrintingOrPaintingPreview() ||
-      !layout_view.GetFrameView()->GetFrame().ClipsContent()) {
+  // Paint the entire unclipped scrolling content area.
+  if (!layout_view.GetFrameView()->GetFrame().ClipsContent()) {
     background_rect.Unite(layout_view.DocumentRect());
   }
 
@@ -286,13 +269,6 @@ void ViewPainter::PaintRootElementGroup(
       !frame_view.BaseBackgroundColor().IsFullyTransparent();
   Color base_background_color =
       paints_base_background ? frame_view.BaseBackgroundColor() : Color();
-  if (document.Printing() && base_background_color == Color::kWhite) {
-    // Leave a transparent background, assuming the paper or the PDF viewer
-    // background is white by default. This allows further customization of the
-    // background, e.g. in the case of https://crbug.com/498892.
-    base_background_color = Color();
-    paints_base_background = false;
-  }
 
   Color root_element_background_color =
       style.VisitedDependentColor(GetCSSPropertyBackgroundColor());
@@ -300,17 +276,6 @@ void ViewPainter::PaintRootElementGroup(
   const LayoutObject* root_object =
       document.documentElement() ? document.documentElement()->GetLayoutObject()
                                  : nullptr;
-
-  // Special handling for print economy mode.
-  bool force_background_to_white =
-      BoxModelObjectPainter::ShouldForceWhiteBackgroundForPrintEconomy(document,
-                                                                       style);
-  if (force_background_to_white) {
-    // Leave a transparent background, assuming the paper or the PDF viewer
-    // background is white by default. This allows further customization of the
-    // background, e.g. in the case of https://crbug.com/498892.
-    return;
-  }
 
   AutoDarkMode auto_dark_mode(
       PaintAutoDarkMode(style, DarkModeFilter::ElementRole::kBackground));
@@ -345,13 +310,6 @@ void ViewPainter::PaintRootElementGroup(
     } else {
       background_image_offset = -root_object->FirstFragment().PaintOffset();
       background_image_offset += PhysicalOffset(paint_rect.origin());
-    }
-
-    if (box_fragment_.GetBoxType() == PhysicalFragment::kPageContainer) {
-      // Background image origin is at the border box edge. A page container
-      // fragment covers the entire page box. Add the offset to the page border
-      // box fragment, to get past the margins.
-      background_image_offset -= GetPageBorderBoxLink(box_fragment_).offset;
     }
   }
 
@@ -431,7 +389,7 @@ void ViewPainter::PaintRootElementGroup(
     context.FillRect(paint_rect, Color(), auto_dark_mode, SkBlendMode::kClear);
   }
 
-  BoxBackgroundPaintContext bg_paint_context(layout_view, &box_fragment_,
+  BoxBackgroundPaintContext bg_paint_context(layout_view,
                                              background_image_offset);
   BoxModelObjectPainter box_model_painter(layout_view);
   FillLayer::IterateFillLayersInReverseOrder(
@@ -452,9 +410,6 @@ const LayoutView& ViewPainter::GetLayoutView() const {
 }
 
 PhysicalRect ViewPainter::BackgroundRect() const {
-  if (box_fragment_.GetBoxType() == PhysicalFragment::kPageContainer) {
-    return box_fragment_.LocalRect();
-  }
   return GetLayoutView().BackgroundRect();
 }
 

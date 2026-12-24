@@ -118,7 +118,7 @@ class MODULES_EXPORT OffscreenCanvasRenderingContext2D final
   CanvasRenderingContextHost* GetCanvasRenderingContextHost() const override;
   ExecutionContext* GetTopExecutionContext() const override;
 
-  std::optional<cc::PaintRecord> FlushCanvas(FlushReason) override;
+  void FlushCanvas() override;
 
  protected:
   OffscreenCanvas* HostAsOffscreenCanvas() const final;
@@ -138,7 +138,7 @@ class MODULES_EXPORT OffscreenCanvasRenderingContext2D final
 
   bool IsPaintable() const final;
 
-  scoped_refptr<CanvasResource> ProduceCanvasResource(FlushReason);
+  scoped_refptr<CanvasResource> ProduceCanvasResource();
 
   CanvasResourceProvider* GetOrCreateResourceProvider() override;
   std::unique_ptr<CanvasResourceProvider> ReplaceResourceProvider(

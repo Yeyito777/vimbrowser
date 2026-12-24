@@ -44,8 +44,7 @@ void MathMLPainter::PaintStretchyOrLargeOperator(const PaintInfo& info,
   AutoDarkMode auto_dark_mode(
       PaintAutoDarkMode(style, DarkModeFilter::ElementRole::kForeground));
   info.context.DrawText(*style.GetFont(), text_fragment_paint_info,
-                        gfx::PointF(paint_offset), kInvalidDOMNodeId,
-                        auto_dark_mode);
+                        gfx::PointF(paint_offset), auto_dark_mode);
 }
 
 void MathMLPainter::PaintFractionBar(const PaintInfo& info,

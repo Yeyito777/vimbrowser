@@ -829,7 +829,7 @@ std::pair<gfx::MaskFilterInfo, bool> GetMaskFilterInfoPair(
 
 void UpdateRenderTarget(LayerTreeImpl* layer_tree_impl,
                         EffectTree* effect_tree) {
-  int last_backdrop_filter_disallowing_lcd_text = kInvalidNodeId;
+  int last_backdrop_filter_disallowing_lcd_text = kRootPropertyNodeId;
   base::flat_map<viz::ViewTransitionElementResourceId, int> resource_to_node;
 
   for (int i = kContentsRootPropertyNodeId;
@@ -880,7 +880,7 @@ void UpdateRenderTarget(LayerTreeImpl* layer_tree_impl,
     }
   }
 
-  if (last_backdrop_filter_disallowing_lcd_text == kInvalidNodeId) {
+  if (last_backdrop_filter_disallowing_lcd_text == kRootPropertyNodeId) {
     return;
   }
 
@@ -892,10 +892,10 @@ void UpdateRenderTarget(LayerTreeImpl* layer_tree_impl,
     EffectNode* node = effect_tree->Node(i);
     node->lcd_text_disallowed_by_backdrop_filter = current_target_id <= i;
     if (node->id == current_target_id)
-      current_target_id = kInvalidNodeId;
+      current_target_id = kRootPropertyNodeId;
     // While down to kContentsRootNodeId, move |current_target_id| forward if
     // |node| has backdrop filter.
-    if (current_target_id == kInvalidNodeId &&
+    if (current_target_id == kRootPropertyNodeId &&
         (node->has_potential_backdrop_filter_animation ||
          !node->backdrop_filters.AllowsLCDText())) {
       current_target_id = node->target_id;

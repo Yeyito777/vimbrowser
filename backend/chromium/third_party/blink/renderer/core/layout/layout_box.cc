@@ -1228,7 +1228,7 @@ void LayoutBox::UpdateAfterLayout() {
   SetNeedsOverflowRecalc(OverflowRecalcType::kOnlyVisualOverflowRecalc);
   SetScrollableOverflowFromLayoutResults();
 
-  if (IsLayoutView() && !GetDocument().Printing()) {
+  if (IsLayoutView()) {
     // Unlike every other layer, the root PaintLayer takes its size from the
     // layout viewport size. The call to AdjustViewSize() will update the
     // frame's contents size, which will also update the page's minimum scale
@@ -3157,8 +3157,7 @@ LayoutUnit LayoutBox::ContainingBlockLogicalHeightForPositioned(
 
   // Use viewport as container for top-level fixed-position elements.
   const auto* view = DynamicTo<LayoutView>(containing_block);
-  if (StyleRef().GetPosition() == EPosition::kFixed && view &&
-      !GetDocument().Printing()) {
+  if (StyleRef().GetPosition() == EPosition::kFixed && view) {
     if (LocalFrameView* frame_view = view->GetFrameView()) {
       // Don't use visibleContentRect since the PaintLayer's size has not been
       // set yet.
@@ -3783,12 +3782,6 @@ void LayoutBox::CopyVisualOverflowFromFragmentsWithoutInvalidations() {
 DISABLE_CFI_PERF
 bool LayoutBox::HasUnsplittableScrollingOverflow() const {
   NOT_DESTROYED();
-  // Fragmenting scrollbars is only problematic in interactive media, e.g.
-  // multicol on a screen. If we're printing, which is non-interactive media, we
-  // should allow objects with non-visible overflow to be paginated as normally.
-  if (GetDocument().Printing())
-    return false;
-
   // Treat any scrollable container as monolithic.
   return IsScrollContainer();
 }
@@ -3800,8 +3793,6 @@ bool LayoutBox::IsMonolithic() const {
   // level. (Likely same for Table and Grid).
   if (IsInline() || IsSemiReplaced() || HasUnsplittableScrollingOverflow() ||
       (Parent() && IsWritingModeRoot()) ||
-      (IsFixedPositioned() && GetDocument().Printing() &&
-       IsA<LayoutView>(Container())) ||
       ShouldApplySizeContainment() || IsFrameSet() ||
       StyleRef().HasLineClamp() || IsScrollMarkerGroup()) {
     return true;

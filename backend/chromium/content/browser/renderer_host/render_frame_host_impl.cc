@@ -8824,23 +8824,6 @@ void RenderFrameHostImpl::DidChangeFramePolicy(
   }
 }
 
-void RenderFrameHostImpl::CapturePaintPreviewOfSubframe(
-    const gfx::Rect& clip_rect,
-    const base::UnguessableToken& guid) {
-  if (IsInactiveAndDisallowActivation(
-          DisallowActivationReasonId::kCapturePaintPreview)) {
-    return;
-  }
-  // This should only be called on a subframe.
-  if (IsOutermostMainFrame()) {
-    bad_message::ReceivedBadMessage(
-        GetProcess(), bad_message::RFH_SUBFRAME_CAPTURE_ON_MAIN_FRAME);
-    return;
-  }
-
-  delegate()->CapturePaintPreviewOfCrossProcessSubframe(clip_rect, guid, this);
-}
-
 void RenderFrameHostImpl::SetCloseListener(
     mojo::PendingRemote<blink::mojom::CloseListener> listener) {
   CloseListenerHost::GetOrCreateForCurrentDocument(this)->SetListener(

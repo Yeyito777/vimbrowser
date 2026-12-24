@@ -520,7 +520,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void RunScriptsAtDocumentIdle() override;
   void DidHandleOnloadEvents() override;
   void DidFinishLoad() override;
-  void DidFinishLoadForPrinting() override;
   void DidFinishSameDocumentNavigation(
       blink::WebHistoryCommitType commit_type,
       bool is_synchronously_committed,
@@ -622,7 +621,6 @@ class CONTENT_EXPORT RenderFrameImpl
       blink::mojom::FrameVisibility render_status) override;
 
   blink::WebURL LastCommittedUrlForCompositor() override;
-  void ScriptedPrint() override;
 
   // Possibly defers the loading of media resources.
   //

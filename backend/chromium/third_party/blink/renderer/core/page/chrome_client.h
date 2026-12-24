@@ -629,7 +629,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
                                             const String& message,
                                             const String& default_value,
                                             String& result) = 0;
-  virtual void PrintDelegate(LocalFrame*) = 0;
   virtual Page* CreateWindowDelegate(LocalFrame*,
                                      const FrameLoadRequest&,
                                      const AtomicString& frame_name,

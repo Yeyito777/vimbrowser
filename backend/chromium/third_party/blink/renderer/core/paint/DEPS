@@ -14,10 +14,4 @@ specific_include_rules = {
     "+base/test/trace_event_analyzer.h",
     "+base/test/trace_test_utils.h",
   ],
-  "box_fragment_painter_test.cc": [
-    "+components/paint_preview/common/paint_preview_tracker.h",
-  ],
-  "video_painter_test.cc": [
-    "+components/paint_preview/common/paint_preview_tracker.h",
-  ],
 }

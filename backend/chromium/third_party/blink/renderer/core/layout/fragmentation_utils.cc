@@ -67,13 +67,6 @@ bool ShouldCloneBlockStartBorderPadding(const BoxFragmentBuilder& builder) {
   if (!previous_break_token) {
     return true;
   }
-  if (previous_break_token->MonolithicOverflow()) {
-    LayoutUnit space_left =
-        FragmentainerSpaceLeft(builder, /*is_for_children=*/false);
-    if (space_left < builder.BorderScrollbarPadding().BlockSum()) {
-      return false;
-    }
-  }
   return !previous_break_token->IsAtBlockEnd();
 }
 
@@ -93,15 +86,7 @@ bool IsForcedBreakValue(const ConstraintSpace& constraint_space,
     return false;
   if (break_value == EBreakBetween::kColumn)
     return constraint_space.BlockFragmentationType() == kFragmentColumn;
-  // TODO(mstensho): The innermost fragmentation type doesn't tell us everything
-  // here. We might want to force a break to the next page, even if we're in
-  // multicol (printing multicol, for instance).
-  if (break_value == EBreakBetween::kLeft ||
-      break_value == EBreakBetween::kPage ||
-      break_value == EBreakBetween::kRecto ||
-      break_value == EBreakBetween::kRight ||
-      break_value == EBreakBetween::kVerso)
-    return constraint_space.BlockFragmentationType() == kFragmentPage;
+  // Page breaks only take effect in paged media, which is not supported.
   return false;
 }
 
@@ -112,11 +97,7 @@ bool IsAvoidBreakValue(const ConstraintSpace& constraint_space,
     return constraint_space.HasBlockFragmentation();
   if (break_value == Property::kAvoidColumn)
     return constraint_space.BlockFragmentationType() == kFragmentColumn;
-  // TODO(mstensho): The innermost fragmentation type doesn't tell us everything
-  // here. We might want to avoid breaking to the next page, even if we're
-  // in multicol (printing multicol, for instance).
-  if (break_value == Property::kAvoidPage)
-    return constraint_space.BlockFragmentationType() == kFragmentPage;
+  // `avoid-page` only takes effect in paged media, which is not supported.
   return false;
 }
 // The properties break-after, break-before and break-inside may all specify
@@ -137,52 +118,20 @@ EBreakBetween CalculateBreakBetweenValue(LayoutInputNode child,
 
   // Since it's not an inline node, if we have a fragment at all, it has to be a
   // box fragment.
-  const PhysicalBoxFragment* box_fragment = nullptr;
   if (layout_result.Status() == LayoutResult::kSuccess) {
-    box_fragment =
-        &To<PhysicalBoxFragment>(layout_result.GetPhysicalFragment());
-    if (!box_fragment->IsFirstForNode()) {
+    const auto& box_fragment =
+        To<PhysicalBoxFragment>(layout_result.GetPhysicalFragment());
+    if (!box_fragment.IsFirstForNode()) {
       // If the node is resumed after a break, we are not *before* it anymore,
       // so ignore values. We normally don't even consider breaking before a
-      // resumed node, since there normally is no container separation. The
-      // normal place to resume is at the very start of the fragmentainer -
-      // cannot break there!  However, there are cases where a node is resumed
-      // at a location past the start of the fragmentainer, e.g. when printing
-      // monolithic overflowing content.
+      // resumed node, since there normally is no container separation.
       return EBreakBetween::kAuto;
     }
   }
 
   EBreakBetween break_before = JoinFragmentainerBreakValues(
       child.Style().BreakBefore(), layout_result.InitialBreakBefore());
-  break_before = builder.JoinedBreakBetweenValue(break_before);
-  const auto& space = builder.GetConstraintSpace();
-  if (space.IsPaginated() && box_fragment &&
-      !IsForcedBreakValue(builder.GetConstraintSpace(), break_before)) {
-    AtomicString current_name = builder.PageName();
-    if (current_name == g_null_atom) {
-      current_name = space.PageName();
-    }
-    // If the page name propagated from the child differs from what we already
-    // have, we need to break before the child.
-    AtomicString child_page_name =
-        PageNameForChildFragment(builder, *box_fragment);
-    if (child_page_name != current_name) {
-      return EBreakBetween::kPage;
-    }
-  }
-  return break_before;
-}
-
-AtomicString PageNameForChildFragment(const BoxFragmentBuilder& builder,
-                                      const PhysicalBoxFragment& child) {
-  if (const AtomicString propagated_name = child.PropagatedPageName()) {
-    return propagated_name;
-  }
-  if (const AtomicString& local_name = child.Style().Page()) {
-    return local_name;
-  }
-  return builder.GetConstraintSpace().PageName();
+  return builder.JoinedBreakBetweenValue(break_before);
 }
 
 bool ShouldAvoidBreakInside(const ConstraintSpace& space,
@@ -327,15 +276,11 @@ LogicalSize FragmentainerLogicalCapacity(
   return logical_size;
 }
 
-LogicalOffset GetFragmentainerProgression(const BoxFragmentBuilder& builder,
-                                          FragmentationType type) {
-  if (type == kFragmentColumn) {
-    LayoutUnit column_inline_progression = ColumnInlineProgression(
-        builder.Style(), builder.ChildAvailableSize().inline_size);
-    return LogicalOffset(column_inline_progression, LayoutUnit());
-  }
-  DCHECK_EQ(type, kFragmentPage);
-  return LogicalOffset(LayoutUnit(), builder.ChildAvailableSize().block_size);
+LogicalOffset GetFragmentainerProgression(const BoxFragmentBuilder& builder) {
+  return LogicalOffset(
+      ColumnInlineProgression(builder.Style(),
+                              builder.ChildAvailableSize().inline_size),
+      LayoutUnit());
 }
 
 void SetupSpaceBuilderForFragmentation(const ConstraintSpace& parent_space,
@@ -386,13 +331,6 @@ void SetupSpaceBuilderForFragmentation(const ConstraintSpace& parent_space,
     builder->SetShouldIgnoreForcedBreaks();
 
   builder->SetMinBreakAppeal(parent_space.MinBreakAppeal());
-
-  if (parent_space.IsPaginated()) {
-    if (AtomicString page_name = child.PageName())
-      builder->SetPageName(page_name);
-    else
-      builder->SetPageName(parent_space.PageName());
-  }
 }
 
 void SetupSpaceBuilderForFragmentation(
@@ -589,14 +527,9 @@ BreakStatus FinishFragmentation(BoxFragmentBuilder* builder) {
       builder->BorderScrollbarPadding().block_end;
   LayoutUnit subtractable_border_padding;
   if (!builder->ShouldPreventBreakBeforeBlockEndDecorations()) {
-    if (desired_block_size > trailing_border_padding ||
-        (previous_break_token && previous_break_token->MonolithicOverflow())) {
+    if (desired_block_size > trailing_border_padding) {
       // There is a last-resort breakpoint before trailing border and padding,
       // if progress can still be guaranteed.
-      //
-      // Note that we're always guaranteed progress if there's incoming
-      // monolithic overflow. We're going to move past monolithic overflow, and
-      // just add as many fragments we need in order to get past the overflow.
       subtractable_border_padding = trailing_border_padding;
     }
   }
@@ -714,20 +647,6 @@ BreakStatus FinishFragmentation(BoxFragmentBuilder* builder) {
       builder->SetIsAtBlockEnd();
     }
     return BreakStatus::kContinue;
-  }
-
-  if (!final_block_size && previous_break_token &&
-      previous_break_token->MonolithicOverflow()) {
-    // See if we've now managed to move past previous fragmentainer overflow, or
-    // if we need to steer clear of at least some of it in the next
-    // fragmentainer as well. This only happens when printing monolithic
-    // content.
-    LayoutUnit remaining_overflow =
-        previous_break_token->MonolithicOverflow() -
-        FragmentainerCapacity(*builder, /*is_for_children=*/false);
-    if (remaining_overflow > LayoutUnit()) {
-      builder->ReserveSpaceForMonolithicOverflow(remaining_overflow);
-    }
   }
 
   if (builder->ShouldBreakInside()) {
@@ -856,16 +775,6 @@ BreakStatus FinishFragmentationForFragmentainer(BoxFragmentBuilder* builder) {
     builder->SetFragmentBlockSize(block_size);
     consumed_block_size += fragmentainer_capacity;
     builder->SetConsumedBlockSize(consumed_block_size);
-
-    if (previous_break_token && previous_break_token->MonolithicOverflow()) {
-      // Add pages as long as there's monolithic overflow that requires it.
-      LayoutUnit remaining_overflow =
-          previous_break_token->MonolithicOverflow() -
-          FragmentainerCapacity(*builder, /*is_for_children=*/false);
-      if (remaining_overflow > LayoutUnit()) {
-        builder->ReserveSpaceForMonolithicOverflow(remaining_overflow);
-      }
-    }
   } else {
     LayoutUnit fragments_total_block_size = builder->FragmentsTotalBlockSize();
     // Just pass the value through. This is a fragmentainer, and fragmentainers
@@ -1611,16 +1520,15 @@ bool CanPaintMultipleFragments(const LayoutObject& layout_object) {
   }
 
   // There seems to be many issues preventing us from allowing repeated
-  // scrollable containers, so we need to disallow them (unless we're printing,
-  // in which case they're not really scrollable). Should we be able to fix all
-  // the issues some day (after removing the legacy layout code), we could
-  // change this policy. But for now we need to forbid this, which also means
-  // that we cannot paint repeated text input form elements (because they use
-  // scrollable containers internally) (if it makes sense at all to repeat form
-  // elements...).
-  if (layout_box->IsScrollContainer() &&
-      !layout_object.GetDocument().Printing())
+  // scrollable containers, so we need to disallow them. Should we be able to
+  // fix all the issues some day (after removing the legacy layout code), we
+  // could change this policy. But for now we need to forbid this, which also
+  // means that we cannot paint repeated text input form elements (because they
+  // use scrollable containers internally) (if it makes sense at all to repeat
+  // form elements...).
+  if (layout_box->IsScrollContainer()) {
     return false;
+  }
 
   // It's somewhat problematic and strange to repeat most kinds of
   // LayoutReplaced (how would that make sense for iframes, for instance?). For

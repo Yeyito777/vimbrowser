@@ -8,7 +8,6 @@
 #include "third_party/blink/renderer/core/layout/inline/inline_cursor.h"
 #include "third_party/blink/renderer/core/layout/layout_block.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/tree_traversal_utils.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
@@ -173,15 +172,9 @@ void UpdateBoxChildLocations(const PhysicalBoxFragment& parent_fragment,
       }
     } else {
       DCHECK(!child_box_fragment->IsFragmentainerBox());
-      const PhysicalBoxFragment* page_area = nullptr;
-      if (parent_fragment.IsFragmentainerBox()) {
-        // When calculating for pages, each page area is passed as parent
-        // fragment.
-        DCHECK_EQ(parent_fragment.GetBoxType(), PhysicalFragment::kPageArea);
-        page_area = &parent_fragment;
-      }
+      DCHECK(!parent_fragment.IsFragmentainerBox());
       SetChildLocation(parent_fragment, *child_box_fragment, child.offset,
-                       /*parent_fragmentainer=*/page_area,
+                       /*parent_fragmentainer=*/nullptr,
                        /*parent_fragmentainer_offset=*/PhysicalOffset(),
                        oof_descendants);
     }
@@ -367,44 +360,11 @@ void UpdateChildLayoutBoxLocations(const PhysicalBoxFragment& fragment) {
     return;
   }
 
-  // This is a root fragmentation context. It's either a multicol container that
-  // does not participate in an outer fragmentation context, or it's a paginated
-  // root. Everything inside has been laid out, and we can finally update the
-  // locations for all parts of the entire subtree that participate in this
-  // fragmentation context.
-  if (!fragment.IsPaginatedRoot()) {
-    // This is a multicol container.
-    UpdateOffsetsFromRootFragmentationContext(fragment, PhysicalOffset());
-  } else {
-    // This is a paginated root. Offsets in pagination are not web-exposed, but
-    // they are needed for PDF URL fragment target rectangles, and also by
-    // certain web_tests/printing/ tests.
-    const PhysicalBoxFragment* first_page_area = nullptr;
-    const BlockBreakToken* previous_break_token = nullptr;
-    for (const PhysicalFragmentLink& link : fragment.Children()) {
-      const auto& page_container = To<PhysicalBoxFragment>(*link.fragment);
-      const auto& page_area = GetPageArea(GetPageBorderBox(page_container));
-      if (!first_page_area) {
-        first_page_area = &page_area;
-      }
-      PhysicalRect rect = StitchedPageContentRect(page_area, *first_page_area,
-                                                  previous_break_token);
-
-      // A page area, being a fragmentainer, acts as the containing block for
-      // out-of-flow positioned descendants on the page. As such, its (stitched)
-      // offset from the first page will be needed, in order to calculate the
-      // location of any OOFs. We need to do this manually here, since we cannot
-      // process the page area as part of normal subtree processing, because the
-      // page area is the boundary between the page container coordinate system
-      // (with page margin boxes and so on), and the stitched coordinate system
-      // of the fragmented flow.
-      auto mutator = page_area.GetMutableForContainerLayout();
-      mutator.SetOffsetFromRootFragmentationContext(rect.offset);
-
-      UpdateOffsetsFromRootFragmentationContext(page_area, rect.offset);
-      previous_break_token = page_area.GetBreakToken();
-    }
-  }
+  // This is a multicol container that does not participate in an outer
+  // fragmentation context. Everything inside has been laid out, and we can
+  // finally update the locations for all parts of the entire subtree that
+  // participate in this fragmentation context.
+  UpdateOffsetsFromRootFragmentationContext(fragment, PhysicalOffset());
 }
 
 }  // namespace blink

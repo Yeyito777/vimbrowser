@@ -21,14 +21,12 @@
 #include "cc/paint/scoped_raster_flags.h"
 #include "cc/paint/skottie_wrapper.h"
 #include "skia/ext/legacy_display_globals.h"
-#include "third_party/skia/include/core/SkAnnotation.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
 #include "third_party/skia/include/core/SkPaint.h"
 #include "third_party/skia/include/core/SkPoint.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/core/SkTextBlob.h"
-#include "third_party/skia/include/docs/SkPDFDocument.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrRecordingContext.h"
 #include "third_party/skia/src/core/SkCanvasPriv.h"
@@ -405,60 +403,16 @@ void SkiaPaintCanvas::drawTextBlob(sk_sp<SkTextBlob> blob,
   FlushAfterDrawIfNeeded();
 }
 
-void SkiaPaintCanvas::drawTextBlob(sk_sp<SkTextBlob> blob,
-                                   SkScalar x,
-                                   SkScalar y,
-                                   NodeId node_id,
-                                   const PaintFlags& flags) {
-  if (node_id)
-    SkPDF::SetNodeId(canvas_, node_id);
-  drawTextBlob(blob, x, y, flags);
-  if (node_id)
-    SkPDF::SetNodeId(canvas_, 0);
-}
-
 void SkiaPaintCanvas::drawPicture(PaintRecord record) {
-  drawPicture(std::move(record), PlaybackCallbacks::CustomDataRasterCallback(),
-              /*local_ctm=*/true);
-}
-
-void SkiaPaintCanvas::drawPicture(PaintRecord record, bool local_ctm) {
-  drawPicture(std::move(record), PlaybackCallbacks::CustomDataRasterCallback(),
-              local_ctm);
+  drawPicture(std::move(record), /*local_ctm=*/true);
 }
 
 SkM44 SkiaPaintCanvas::getLocalToDevice() const {
   return canvas_->getLocalToDevice();
 }
 
-void SkiaPaintCanvas::Annotate(AnnotationType type,
-                               const SkRect& rect,
-                               sk_sp<SkData> data) {
-  switch (type) {
-    case AnnotationType::kUrl:
-      SkAnnotateRectWithURL(canvas_, rect, data.get());
-      break;
-    case AnnotationType::kLinkToDestination:
-      SkAnnotateLinkToDestination(canvas_, rect, data.get());
-      break;
-    case AnnotationType::kNameDestination: {
-      SkPoint point = SkPoint::Make(rect.x(), rect.y());
-      SkAnnotateNamedDestination(canvas_, point, data.get());
-      break;
-    }
-  }
-}
-
-void SkiaPaintCanvas::setNodeId(int node_id) {
-  SkPDF::SetNodeId(canvas_, node_id);
-}
-
-void SkiaPaintCanvas::drawPicture(
-    PaintRecord record,
-    PlaybackCallbacks::CustomDataRasterCallback custom_raster_callback,
-    bool local_ctm) {
+void SkiaPaintCanvas::drawPicture(PaintRecord record, bool local_ctm) {
   PlaybackCallbacks callbacks;
-  callbacks.custom_callback = custom_raster_callback;
   if (context_flushes_.enable) {
     callbacks.did_draw_op_callback = base::BindRepeating(
         &SkiaPaintCanvas::FlushAfterDrawIfNeeded, base::Unretained(this));

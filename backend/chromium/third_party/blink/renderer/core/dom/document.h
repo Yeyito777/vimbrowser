@@ -273,7 +273,6 @@ struct DraggableRegionValue;
 struct FocusParams;
 struct IconURL;
 struct TextDiffRange;
-struct WebPrintPageDescription;
 
 using MouseEventWithHitTestResults = EventWithHitTestResults<WebMouseEvent>;
 
@@ -787,11 +786,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void EnsurePaintLocationDataValidForNode(const Node*,
                                            DocumentUpdateReason reason);
 
-  // Gets the description for the specified page. This includes preferred page
-  // size and margins in pixels, assuming 96 pixels per inch. Updates layout as
-  // needed to get the description.
-  WebPrintPageDescription GetPageDescription(uint32_t page_index);
-
   ResourceFetcher* Fetcher() const { return fetcher_.Get(); }
 
   void Initialize();
@@ -998,49 +992,6 @@ class CORE_EXPORT Document : public ContainerNode,
   virtual DocumentParser* CreateParser();
   DocumentParser* Parser() const { return parser_.Get(); }
   ScriptableDocumentParser* GetScriptableDocumentParser() const;
-
-  // FinishingPrinting denotes that the non-printing layout state is being
-  // restored.
-  enum PrintingState {
-    kNotPrinting,
-    kBeforePrinting,
-    kPrinting,
-    kFinishingPrinting
-  };
-  bool Printing() const { return printing_ == kPrinting; }
-  bool BeforePrintingOrPrinting() const {
-    return printing_ == kPrinting || printing_ == kBeforePrinting;
-  }
-  bool FinishingOrIsPrinting() const {
-    return printing_ == kPrinting || printing_ == kFinishingPrinting;
-  }
-  void SetPrinting(PrintingState);
-  // Call this if printing is about to begin, so that any unloaded resources
-  // (such as lazy-loaded images) necessary for printing are requested and
-  // marked as blocking load. Returns whether any resources have started
-  // loading as a result.
-  bool WillPrintSoon();
-
-  enum PaintPreviewState {
-    // A paint preview is not in the process of being captured.
-    kNotPaintingPreview = 0,
-
-    // A paint preview is in the process of being captured.
-    kPaintingPreview,
-
-    // The same as `kPaintingPreview`, but where appropriate GPU accelerated
-    // content should be skipped during painting. This can reduce hangs and
-    // memory usage at the expense of a lower fidelity capture.
-    kPaintingPreviewSkipAcceleratedContent,
-  };
-  PaintPreviewState GetPaintPreviewState() const { return paint_preview_; }
-  bool AreScrollbarsAllowedInPaintPreview() const {
-    return allow_scrollbars_in_paint_preview_;
-  }
-  bool IsPrintingOrPaintingPreview() const {
-    return Printing() ||
-           GetPaintPreviewState() != Document::kNotPaintingPreview;
-  }
 
   enum CompatibilityMode { kQuirksMode, kLimitedQuirksMode, kNoQuirksMode };
 
@@ -2049,22 +2000,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void SetFindInPageActiveMatchNode(Node*);
   const Node* GetFindInPageActiveMatchNode() const;
 
-  class CORE_EXPORT PaintPreviewScope {
-    STACK_ALLOCATED();
-
-   public:
-    PaintPreviewScope(Document& document,
-                      PaintPreviewState state,
-                      bool allow_scrollbars);
-    ~PaintPreviewScope();
-
-    PaintPreviewScope(PaintPreviewScope&) = delete;
-    PaintPreviewScope& operator=(PaintPreviewScope&) = delete;
-
-   private:
-    Document& document_;
-  };
-
   // Does an element in this document have an HTML dir attribute (or its
   // implicit equivalent)?
   bool HasDirAttribute() const { return has_dir_attribute_; }
@@ -2250,8 +2185,6 @@ class CORE_EXPORT Document : public ContainerNode,
   friend class OffscreenCanvasRenderingAPIUkmMetricsTest;
   friend class DocumentStorageAccess;
   friend class InvalidateNodeListCachesScope;
-  FRIEND_TEST_ALL_PREFIXES(LazyLoadAutomaticImagesTest,
-                           LoadAllImagesIfPrinting);
   FRIEND_TEST_ALL_PREFIXES(FrameFetchContextSubresourceFilterTest,
                            DuringOnFreeze);
   FRIEND_TEST_ALL_PREFIXES(DictionaryLoadFromHeaderTest,
@@ -2494,7 +2427,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   // Initiates data loading for print that is dependent on style or layout.
   // Returns true if data loading has started.
-  bool InitiateStyleOrLayoutDependentLoadForPrint();
 
   // https://wicg.github.io/sanitizer-api/#framework
   // Common implementation for parseHTML and parseHTMLUnsafe.
@@ -2576,10 +2508,6 @@ class CORE_EXPORT Document : public ContainerNode,
   Member<DOMImplementation> implementation_;
 
   Member<CSSStyleSheet> elem_sheet_;
-
-  PrintingState printing_ = kNotPrinting;
-  PaintPreviewState paint_preview_ = kNotPaintingPreview;
-  bool allow_scrollbars_in_paint_preview_ = false;
 
   CompatibilityMode compatibility_mode_ = kNoQuirksMode;
   // This is cheaper than making setCompatibilityMode virtual.
@@ -3007,9 +2935,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   // Watches lazy loaded auto sized img elements for resizes.
   Member<ResizeObserver> lazy_loaded_auto_sized_img_observer_;
-
-  // Whether any resource loads that block printing are happening.
-  bool loading_for_print_ = false;
 
   // Document owns pending preloads, prefetches and modulepreloads initiated by
   // link header so that they won't be incidentally GC-ed and cancelled.

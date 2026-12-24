@@ -737,7 +737,7 @@ base::ByteSize CanvasResourceProviderSharedImage::EstimatedSizeInBytes() const {
 }
 
 scoped_refptr<CanvasResource>
-CanvasResourceProviderSharedImage::ProduceCanvasResource(FlushReason reason) {
+CanvasResourceProviderSharedImage::ProduceCanvasResource() {
   TRACE_EVENT0("blink",
                "CanvasResourceProviderSharedImage::ProduceCanvasResource");
   if (is_software_) {
@@ -747,7 +747,7 @@ CanvasResourceProviderSharedImage::ProduceCanvasResource(FlushReason reason) {
       return nullptr;
     }
 
-    FlushCanvas(reason);
+    FlushCanvas();
 
     // Note that the resource *must* be a CanvasResourceSharedImage as this
     // class creates CanvasResourceSharedImage instances exclusively.
@@ -765,7 +765,7 @@ CanvasResourceProviderSharedImage::ProduceCanvasResource(FlushReason reason) {
   // backing SharedImage). Hence, we must make sure that the SI is updated to
   // reflect the ops made in the current write access (if any) and give up any
   // such write access.
-  FlushCanvas(reason);
+  FlushCanvas();
   EndWriteAccess();
 
   return resource_;
@@ -851,7 +851,7 @@ scoped_refptr<StaticBitmapImage> CanvasResourceProviderSharedImage::Snapshot(
   }
 
   if (!cached_snapshot_) {
-    FlushCanvas(FlushReason::kOther);
+    FlushCanvas();
     EndWriteAccess();
     cached_snapshot_ = resource_->Bitmap();
 
@@ -1432,11 +1432,6 @@ void CanvasResourceProvider::SetRecorder(
 }
 
 void CanvasResourceProvider::FlushIfRecordingLimitExceeded() {
-  // When printing we avoid flushing if it is still possible to print in
-  // vector mode.
-  if (IsPrinting() && clear_frame_) {
-    return;
-  }
   if (recorder_->ReleasableOpBytesUsed() > max_recorded_op_bytes_ ||
       recorder_->ReleasableImageBytesUsed() > max_pinned_image_bytes_)
       [[unlikely]] {
@@ -1536,7 +1531,6 @@ void CanvasResourceProvider::RecordingCleared() {
   // is now safe to discard the old copy of canvas content on a subsequent
   // CopyOnWrite.
   must_preserve_content_on_copy_on_write_ = false;
-  clear_frame_ = true;
 }
 
 MemoryManagedPaintCanvas& CanvasResourceProvider::Canvas() {
@@ -1599,30 +1593,15 @@ ScopedRasterTimer CanvasResourceProvider::CreateScopedRasterTimer() {
                            always_enable_raster_timers_for_testing_);
 }
 
-std::optional<cc::PaintRecord> CanvasResourceProvider::FlushCanvas(
-    FlushReason reason /*=FlushReason::kOther*/) {
+void CanvasResourceProvider::FlushCanvas() {
   if (!recorder_->HasReleasableDrawOps()) {
-    return std::nullopt;
+    return;
   }
   auto timer = CreateScopedRasterTimer();
-  bool want_to_print = IsPrinting() || reason == FlushReason::kPrinting ||
-                       reason == FlushReason::kCanvasPushFrameWhilePrinting;
-  bool preserve_recording = want_to_print && clear_frame_;
-
-  // If a previous flush rasterized some paint ops, we lost part of the
-  // recording and must fallback to raster printing instead of vectorial
-  // printing.
-  clear_frame_ = false;
-  cc::PaintRecord recording;
-  recording = recorder_->ReleaseMainRecording();
-  RasterRecord(recording);
+  RasterRecord(recorder_->ReleaseMainRecording());
   // Images are locked for the duration of the rasterization, in case they get
   // used multiple times. We can unlock them once the rasterization is complete.
   ReleaseLockedImages();
-  last_recording_ =
-      preserve_recording ? std::optional(recording) : std::nullopt;
-
-  return recording;
 }
 
 void CanvasResourceProvider::UnacceleratedRasterRecord(
@@ -1728,16 +1707,8 @@ bool CanvasResourceProvider::UnacceleratedWritePixels(
 
   EnsureSkiaCanvas();
 
-  bool wrote_pixels = GetSkSurface()->getCanvas()->writePixels(
-      orig_info, pixels, row_bytes, x, y);
-
-  if (wrote_pixels) {
-    // WritePixels content is not saved in recording. Calling WritePixels
-    // therefore invalidates `last_recording_` because it's now missing that
-    // information.
-    last_recording_ = std::nullopt;
-  }
-  return wrote_pixels;
+  return GetSkSurface()->getCanvas()->writePixels(orig_info, pixels, row_bytes,
+                                                  x, y);
 }
 
 void CanvasResourceProvider::ClearAtCreation() {

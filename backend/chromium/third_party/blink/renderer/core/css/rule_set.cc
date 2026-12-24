@@ -916,11 +916,6 @@ static void AddRuleToIntervals(const T* value,
   intervals.push_back(RuleSet::Interval<T>(value, position));
 }
 
-void RuleSet::AddPageRule(StyleRulePage* rule, const CascadeLayer* layer) {
-  need_compaction_ = true;
-  page_rules_.push_back(CascadeLayered<StyleRulePage>(rule, layer));
-}
-
 void RuleSet::AddFontFaceRule(StyleRuleFontFace* rule,
                               const CascadeLayer* layer) {
   need_compaction_ = true;
@@ -992,8 +987,6 @@ void RuleSet::AddChildRules(StyleRule* parent_rule,
       AddStyleRule(style_rule, parent_rule, medium, mixins, add_rule_flags,
                    apply_mixins_stack, container_query, cascade_layer,
                    style_scope);
-    } else if (auto* page_rule = DynamicTo<StyleRulePage>(rule)) {
-      AddPageRule(page_rule, cascade_layer);
     } else if (auto* route_rule = DynamicTo<StyleRuleRoute>(rule)) {
       // TODO(crbug.com/436805487): Support removal of @route rules too.
       route_rule->CreateRouteIfNeeded(medium.GetMediaValues().GetDocument());
@@ -1434,8 +1427,8 @@ void RuleSet::AddFilteredRulesFromOtherSet(
     AddFilteredRulesFromOtherBucket(other, other.root_element_rules_,
                                     only_include, &root_element_rules_);
 
-    // We don't care about page_rules_ etc., since having those in a RuleSetDiff
-    // would mark it as unrepresentable anyway.
+    // We don't care about font_face_rules_ etc., since having those in a
+    // RuleSetDiff would mark it as unrepresentable anyway.
 
     need_compaction_ = true;
   }
@@ -1774,7 +1767,6 @@ void RuleSet::CompactRules() {
   slotted_pseudo_element_rules_.shrink_to_fit();
   active_view_transition_rules_.shrink_to_fit();
   overscroll_target_rules_.shrink_to_fit();
-  page_rules_.shrink_to_fit();
   font_face_rules_.shrink_to_fit();
   font_palette_values_rules_.shrink_to_fit();
   keyframes_rules_.shrink_to_fit();
@@ -1910,7 +1902,6 @@ void RuleSet::Trace(Visitor* visitor) const {
   visitor->Trace(slotted_pseudo_element_rules_);
   visitor->Trace(active_view_transition_rules_);
   visitor->Trace(overscroll_target_rules_);
-  visitor->Trace(page_rules_);
   visitor->Trace(font_face_rules_);
   visitor->Trace(font_palette_values_rules_);
   visitor->Trace(font_feature_values_rules_);

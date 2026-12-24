@@ -73,7 +73,6 @@
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/public/platform/web_content_settings_client.h"
-#include "third_party/blink/public/web/web_print_page_description.h"
 #include "third_party/blink/renderer/bindings/core/v8/capture_source_location.h"
 #include "third_party/blink/renderer/bindings/core/v8/frozen_array.h"
 #include "third_party/blink/renderer/bindings/core/v8/isolated_world_csp.h"
@@ -275,7 +274,6 @@
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/loader/cookie_jar.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
@@ -3057,11 +3055,6 @@ void Document::EnsurePaintLocationDataValidForNode(
   UpdateStyleAndLayoutForNode(node, reason);
 }
 
-WebPrintPageDescription Document::GetPageDescription(uint32_t page_index) {
-  View()->UpdateLifecycleToLayoutClean(DocumentUpdateReason::kUnknown);
-  return GetPageDescriptionFromLayout(*this, page_index);
-}
-
 void Document::ScheduleUseShadowTreeUpdate(SVGUseElement& element) {
   use_elements_needing_update_.insert(&element);
   ScheduleLayoutTreeUpdateIfNeeded();
@@ -3250,7 +3243,6 @@ void Document::Shutdown() {
 
   GetStyleEngine().DidDetach();
 
-  GetFrame()->DocumentDetached();
   GetFrame()->GetEventHandlerRegistry().DocumentDetached(*this);
   GetFrame()->Selection().ContextDestroyed();
 
@@ -3487,64 +3479,6 @@ void Document::DisplayNoneChangedForFrame() {
   if (GetLayoutView() && GetFrame()->Owner() &&
       !GetFrame()->Owner()->IsDisplayNone()) {
     GetLayoutView()->CacheScrollDimensions();
-  }
-}
-
-bool Document::WillPrintSoon() {
-  loading_for_print_ = LazyImageHelper::LoadAllImagesAndBlockLoadEvent(*this);
-
-  if (auto* view = View()) {
-    loading_for_print_ = loading_for_print_ || view->LoadAllLazyLoadedIframes();
-  }
-
-  loading_for_print_ =
-      loading_for_print_ || InitiateStyleOrLayoutDependentLoadForPrint();
-
-  return loading_for_print_;
-}
-
-bool Document::InitiateStyleOrLayoutDependentLoadForPrint() {
-  if (auto* view = View()) {
-    view->AdjustMediaTypeForPrinting(true);
-    GetStyleEngine().UpdateViewportSize();
-    UpdateStyleAndLayout(DocumentUpdateReason::kPrinting);
-    GetStyleResolver().LoadPaginationResources();
-    view->FlushAnyPendingPostLayoutTasks();
-
-    view->AdjustMediaTypeForPrinting(false);
-    GetStyleEngine().UpdateViewportSize();
-    UpdateStyleAndLayout(DocumentUpdateReason::kPrinting);
-
-    return fetcher_->BlockingRequestCount() > 0;
-  }
-
-  return false;
-}
-
-void Document::SetPrinting(PrintingState state) {
-  bool was_printing = Printing();
-  printing_ = state;
-  bool is_printing = Printing();
-
-  if (was_printing != is_printing) {
-    GetDisplayLockDocumentState().NotifyPrintingOrPreviewChanged();
-
-    // We force the color-scheme to light for printing.
-    ColorSchemeChanged();
-    // StyleResolver::InitialStyleForElement uses different zoom for printing.
-    GetStyleEngine().MarkViewportStyleDirty();
-    // Separate UA sheet for printing.
-    GetStyleEngine().MarkAllElementsForStyleRecalc(
-        StyleChangeReasonForTracing::Create(style_change_reason::kPrinting));
-
-    if (documentElement() && GetFrame() && !GetFrame()->IsMainFrame() &&
-        GetFrame()->Owner() && GetFrame()->Owner()->IsDisplayNone()) {
-      // In non-printing mode we do not generate style or layout objects for
-      // display:none iframes, yet we do when printing (see
-      // LayoutView::CanHaveChildren). Trigger a style recalc on the root
-      // element to create a layout tree for printing.
-      DisplayNoneChangedForFrame();
-    }
   }
 }
 
@@ -4274,14 +4208,6 @@ bool Document::CheckCompletedInternal() {
     // The compression dictionary is of low priority and shall be only loaded
     // when the browser is idle.
     FetchDictionaryFromLinkHeader();
-  } else if (loading_for_print_) {
-    loading_for_print_ = false;
-    GetFrame()->Client()->DispatchDidFinishLoadForPrinting();
-    // Refresh the page when the print preview pops up.
-    // DispatchDidFinishLoadForPrinting could detach this frame
-    if (!GetFrame()) {
-      return false;
-    }
   }
 
   if (auto* view = View()) {
@@ -5493,7 +5419,7 @@ void Document::LayoutViewportWasResized(const DocumentResizeOptions options) {
       !options.should_suppress_events) {
     EnqueueResizeEvent();
     EnqueueVisualViewportResizeEvent();
-    if (GetFrame()->IsMainFrame() && !Printing())
+    if (GetFrame()->IsMainFrame())
       probe::DidResizeMainFrame(GetFrame());
   }
 
@@ -9439,11 +9365,11 @@ void Document::UpdateForcedColors() {
 }
 
 bool Document::InForcedColorsMode() const {
-  return in_forced_colors_mode_ && !Printing();
+  return in_forced_colors_mode_;
 }
 
 bool Document::InDarkMode() {
-  return !InForcedColorsMode() && !Printing() &&
+  return !InForcedColorsMode() &&
          GetPreferredColorScheme() == mojom::blink::PreferredColorScheme::kDark;
 }
 
@@ -9534,21 +9460,6 @@ bool Document::DeferredCompositorCommitIsAllowed() const {
     return false;
   }
   return deferred_compositor_commit_is_allowed_;
-}
-
-Document::PaintPreviewScope::PaintPreviewScope(Document& document,
-                                               PaintPreviewState state,
-                                               bool allow_scrollbars)
-    : document_(document) {
-  document_.paint_preview_ = state;
-  document_.allow_scrollbars_in_paint_preview_ = allow_scrollbars;
-  document_.GetDisplayLockDocumentState().NotifyPrintingOrPreviewChanged();
-}
-
-Document::PaintPreviewScope::~PaintPreviewScope() {
-  document_.paint_preview_ = kNotPaintingPreview;
-  document_.allow_scrollbars_in_paint_preview_ = false;
-  document_.GetDisplayLockDocumentState().NotifyPrintingOrPreviewChanged();
 }
 
 Document::PendingJavascriptUrl::PendingJavascriptUrl(

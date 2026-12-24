@@ -55,19 +55,9 @@ struct CC_PAINT_EXPORT PlaybackCallbacks {
   PlaybackCallbacks(const PlaybackCallbacks&);
   PlaybackCallbacks& operator=(const PlaybackCallbacks&);
 
-  using CustomDataRasterCallback =
-      base::RepeatingCallback<void(SkCanvas* canvas, uint32_t id)>;
   using DidDrawOpCallback = base::RepeatingCallback<void()>;
-  // This callback returns
-  // - &op if no conversion;
-  // - a pointer (owned by the callback) to a new op;
-  // - null if the op should be discarded.
-  using ConvertOpCallback =
-      base::RepeatingCallback<const PaintOp*(const PaintOp& op)>;
 
-  CustomDataRasterCallback custom_callback;
   DidDrawOpCallback did_draw_op_callback;
-  ConvertOpCallback convert_op_callback;
 };
 
 struct CC_PAINT_EXPORT PlaybackParams {

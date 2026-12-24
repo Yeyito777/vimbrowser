@@ -38,7 +38,6 @@ class BoxBackgroundPaintContext {
   // Constructor for LayoutView where the coordinate space is different.
   BoxBackgroundPaintContext(
       const LayoutView&,
-      const PhysicalBoxFragment*,
       const PhysicalOffset& element_positioning_area_offset);
 
   // Generic constructor for all other elements.
@@ -101,7 +100,6 @@ class BoxBackgroundPaintContext {
   const ImageResourceObserver& ImageClient() const;
   const ComputedStyle& ImageStyle(const ComputedStyle& fragment_style) const;
 
-  bool ShouldSkipBackgroundIfWhite() const;
 
   static bool HasBackgroundFixedToViewport(const LayoutBoxModelObject&);
 

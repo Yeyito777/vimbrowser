@@ -186,7 +186,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   void ClearKeyboardTriggeredTooltip(LocalFrame&) override;
   void DispatchViewportPropertiesDidChange(
       const ViewportDescription&) const override;
-  void PrintDelegate(LocalFrame*) override;
   ColorChooser* OpenColorChooser(LocalFrame*,
                                  ColorChooserClient*,
                                  const Color&) override;

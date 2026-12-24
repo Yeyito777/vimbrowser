@@ -36,7 +36,6 @@ class ConstraintSpaceBuilder;
 
 enum FragmentationType {
   kFragmentNone,
-  kFragmentPage,
   kFragmentColumn,
   kFragmentRegion
 };
@@ -297,11 +296,6 @@ class CORE_EXPORT ConstraintSpace final {
     return rare_data_ ? rare_data_->TableSectionIndex() : kNotFound;
   }
 
-  // Return any current page name, specified on an ancestor, or here.
-  const AtomicString PageName() const {
-    return rare_data_ ? rare_data_->page_name : AtomicString();
-  }
-
   // If we're block-fragmented AND the fragmentainer block-size is known, return
   // the total block-size of the fragmentainer that is to be created. This value
   // is inherited by descendant constraint spaces, as long as we don't enter
@@ -496,52 +490,6 @@ class CORE_EXPORT ConstraintSpace final {
   // was disabled due to clipped overflow.
   bool IsBlockFragmentationForcedOff() const {
     return rare_data_ && rare_data_->is_block_fragmentation_forced_off;
-  }
-
-  // Return true if monolithic overflow isn't to be propagated when printing.
-  // This is required when there's a tall monolithic abspos inside another
-  // abspos (or relpos) that has clipped overflow. Normally (non-OOF) it's not
-  // necessary to set such a flag, since we check for clipping when propagating
-  // up the tree, but OOF fragmentation breaks the containing block chain, so
-  // that any clipping ancestor won't be seen.
-  bool IsMonolithicOverflowPropagationDisabled() const {
-    return rare_data_ &&
-           rare_data_->is_monolithic_overflow_propagation_disabled;
-  }
-
-  // Return true if the document is paginated (for printing).
-  bool IsPaginated() const {
-    // TODO(layout-dev): This will not work correctly if establishing a nested
-    // fragmentation context (e.g. multicol) when paginated.
-    return BlockFragmentationType() == kFragmentPage;
-  }
-
-  // Only for printing. Get the inset from the paper edges needed to guarantee
-  // that content is printable. Most printers have a small region along each
-  // edge of the paper edges that's not reliably printable, usually due to the
-  // printer's paper handling mechanism. Although these regions are the same on
-  // every page in real-world measurements, the value returned here is in the
-  // layout coordinate space, which means that any page-individual shrink factor
-  // is taken into account (if trying to print one of the pages as A3 on an A4
-  // sheet, for instance).
-  LayoutUnit SafePrintableInset() const {
-    return rare_data_ ? rare_data_->safe_printable_inset : LayoutUnit();
-  }
-
-  // Only for printing: Return which edges are adjacent to the paper sheet edge.
-  // If a single page per sheet is printed (i.e. not n-up mode), all four edges
-  // of the page box is adjacent to a paper sheet edge. Additionally, every
-  // @page margin box has two (corner page margin boxes) or one (other page
-  // margin boxes) edge adjacent to a paper sheet edge. This is where the
-  // `page-margin-safety` property may apply.
-  LogicalBoxSides PaperEdgeAdjacentSides() const {
-    if (!rare_data_) {
-      return LogicalBoxSides(false);
-    }
-    return LogicalBoxSides(rare_data_->is_adjacent_to_paper_edge_inline_start,
-                           rare_data_->is_adjacent_to_paper_edge_inline_end,
-                           rare_data_->is_adjacent_to_paper_edge_block_start,
-                           rare_data_->is_adjacent_to_paper_edge_block_end);
   }
 
   // Return true if we're not allowed to break until we have placed some
@@ -884,10 +832,8 @@ class CORE_EXPORT ConstraintSpace final {
           block_start_annotation_space(other.block_start_annotation_space),
           replaced_child_percentage_resolution_block_size(
               other.replaced_child_percentage_resolution_block_size),
-          page_name(other.page_name),
           fragmentainer_block_size(other.fragmentainer_block_size),
           fragmentainer_offset(other.fragmentainer_offset),
-          safe_printable_inset(other.safe_printable_inset),
           ignore_margins_for_stretch(other.ignore_margins_for_stretch),
           data_union_type(other.data_union_type),
           is_pushed_by_floats(other.is_pushed_by_floats),
@@ -898,8 +844,6 @@ class CORE_EXPORT ConstraintSpace final {
               other.block_direction_fragmentation_type),
           is_block_fragmentation_forced_off(
               other.is_block_fragmentation_forced_off),
-          is_monolithic_overflow_propagation_disabled(
-              other.is_monolithic_overflow_propagation_disabled),
           requires_content_before_breaking(
               other.requires_content_before_breaking),
           is_inside_balanced_columns(other.is_inside_balanced_columns),
@@ -928,14 +872,6 @@ class CORE_EXPORT ConstraintSpace final {
           should_force_margin_trim_end(other.should_force_margin_trim_end),
           decoration_percentage_resolution_type(
               other.decoration_percentage_resolution_type),
-          is_adjacent_to_paper_edge_inline_start(
-              other.is_adjacent_to_paper_edge_inline_start),
-          is_adjacent_to_paper_edge_inline_end(
-              other.is_adjacent_to_paper_edge_inline_end),
-          is_adjacent_to_paper_edge_block_start(
-              other.is_adjacent_to_paper_edge_block_start),
-          is_adjacent_to_paper_edge_block_end(
-              other.is_adjacent_to_paper_edge_block_end),
           line_clamp_ancestor_chain_(other.line_clamp_ancestor_chain_),
           subgrid_data_(other.subgrid_data_) {
       switch (GetDataUnionType()) {
@@ -1008,8 +944,6 @@ class CORE_EXPORT ConstraintSpace final {
               other.block_direction_fragmentation_type ||
           is_block_fragmentation_forced_off !=
               other.is_block_fragmentation_forced_off ||
-          is_monolithic_overflow_propagation_disabled !=
-              other.is_monolithic_overflow_propagation_disabled ||
           requires_content_before_breaking !=
               other.requires_content_before_breaking ||
           is_inside_balanced_columns != other.is_inside_balanced_columns ||
@@ -1035,15 +969,6 @@ class CORE_EXPORT ConstraintSpace final {
           should_force_margin_trim_end != other.should_force_margin_trim_end ||
           decoration_percentage_resolution_type !=
               other.decoration_percentage_resolution_type ||
-          safe_printable_inset != other.safe_printable_inset ||
-          is_adjacent_to_paper_edge_inline_start !=
-              other.is_adjacent_to_paper_edge_inline_start ||
-          is_adjacent_to_paper_edge_inline_end !=
-              other.is_adjacent_to_paper_edge_inline_end ||
-          is_adjacent_to_paper_edge_block_start !=
-              other.is_adjacent_to_paper_edge_block_start ||
-          is_adjacent_to_paper_edge_block_end !=
-              other.is_adjacent_to_paper_edge_block_end ||
           ignore_margins_for_stretch != other.ignore_margins_for_stretch ||
           !base::ValuesEquivalent(line_clamp_ancestor_chain_,
                                   other.line_clamp_ancestor_chain_) ||
@@ -1073,12 +998,11 @@ class CORE_EXPORT ConstraintSpace final {
     // Must be kept in sync with members checked within |MaySkipLayout|.
     bool IsInitialForMaySkipLayout() const {
       if (replaced_child_percentage_resolution_block_size != kIndefiniteSize ||
-          page_name || fragmentainer_block_size != kIndefiniteSize ||
-          fragmentainer_offset || safe_printable_inset || is_pushed_by_floats ||
-          is_restricted_block_size_table_cell || hide_table_cell_if_empty ||
+          fragmentainer_block_size != kIndefiniteSize || fragmentainer_offset ||
+          is_pushed_by_floats || is_restricted_block_size_table_cell ||
+          hide_table_cell_if_empty ||
           block_direction_fragmentation_type != kFragmentNone ||
           is_block_fragmentation_forced_off ||
-          is_monolithic_overflow_propagation_disabled ||
           requires_content_before_breaking || is_inside_balanced_columns ||
           should_ignore_forced_breaks || is_in_column_bfc || is_past_break ||
           min_break_appeal != kBreakAppealLastResort ||
@@ -1091,10 +1015,6 @@ class CORE_EXPORT ConstraintSpace final {
           should_text_box_trim_inside_when_line_clamp ||
           should_force_margin_trim_end ||
           decoration_percentage_resolution_type ||
-          is_adjacent_to_paper_edge_inline_start ||
-          is_adjacent_to_paper_edge_inline_end ||
-          is_adjacent_to_paper_edge_block_start ||
-          is_adjacent_to_paper_edge_block_end ||
           !ignore_margins_for_stretch.IsEmpty() || line_clamp_ancestor_chain_ ||
           subgrid_data_) {
         return false;
@@ -1327,10 +1247,8 @@ class CORE_EXPORT ConstraintSpace final {
     LayoutUnit replaced_child_percentage_resolution_block_size =
         kIndefiniteSize;
 
-    AtomicString page_name;
     LayoutUnit fragmentainer_block_size = kIndefiniteSize;
     LayoutUnit fragmentainer_offset;
-    LayoutUnit safe_printable_inset;
     LogicalBoxSides ignore_margins_for_stretch = {false, false, false, false};
 
     unsigned data_union_type : 3 = static_cast<unsigned>(DataUnionType::kNone);
@@ -1343,7 +1261,6 @@ class CORE_EXPORT ConstraintSpace final {
     unsigned block_direction_fragmentation_type : 2 =
         static_cast<unsigned>(kFragmentNone);
     unsigned is_block_fragmentation_forced_off : 1 = false;
-    unsigned is_monolithic_overflow_propagation_disabled : 1 = false;
     unsigned requires_content_before_breaking : 1 = false;
     unsigned is_inside_balanced_columns : 1 = false;
     unsigned should_ignore_forced_breaks : 1 = false;
@@ -1367,10 +1284,6 @@ class CORE_EXPORT ConstraintSpace final {
     unsigned should_force_margin_trim_end : 1 = false;
     unsigned decoration_percentage_resolution_type : 1 = static_cast<unsigned>(
         DecorationPercentageResolutionType::kContainingBlockInlineSize);
-    unsigned is_adjacent_to_paper_edge_inline_start : 1 = false;
-    unsigned is_adjacent_to_paper_edge_inline_end : 1 = false;
-    unsigned is_adjacent_to_paper_edge_block_start : 1 = false;
-    unsigned is_adjacent_to_paper_edge_block_end : 1 = false;
 
    private:
     struct BlockData {

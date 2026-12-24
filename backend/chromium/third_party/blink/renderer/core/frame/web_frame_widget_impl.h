@@ -791,7 +791,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void OrientationChanged() override;
   void DidUpdateSurfaceAndScreen(
       const display::ScreenInfos& previous_original_screen_infos) override;
-  gfx::Rect ViewportVisibleRect() override;
   std::optional<display::mojom::blink::ScreenOrientation>
   ScreenOrientationOverride() override;
   void WasHidden() override;
@@ -1136,7 +1135,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // This struct contains data that is only valid for child local root widgets.
   // You should use `child_data()` to access it.
   struct ChildLocalRootData {
-    gfx::Rect compositor_visible_rect;
     bool did_suspend_parsing = false;
   } child_local_root_data_;
 

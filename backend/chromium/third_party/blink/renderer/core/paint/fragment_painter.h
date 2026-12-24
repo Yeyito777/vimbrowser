@@ -29,7 +29,6 @@ class FragmentPainter {
                     const PhysicalOffset& paint_offset,
                     const ComputedStyle& style_to_use);
 
-  void AddURLRectIfNeeded(const PaintInfo&, const PhysicalOffset& paint_offset);
 
  private:
   const PhysicalBoxFragment& PhysicalFragment() const { return box_fragment_; }

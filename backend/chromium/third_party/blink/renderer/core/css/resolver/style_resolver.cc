@@ -54,8 +54,6 @@
 #include "base/memory/stack_allocated.h"
 #include "base/types/optional_util.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
-#include "third_party/blink/public/web/web_print_page_description.h"
-#include "third_party/blink/public/web/web_print_params.h"
 #include "third_party/blink/renderer/core/animation/css/compositor_keyframe_value_factory.h"
 #include "third_party/blink/renderer/core/animation/css/css_animations.h"
 #include "third_party/blink/renderer/core/animation/document_animations.h"
@@ -85,8 +83,6 @@
 #include "third_party/blink/renderer/core/css/element_rule_collector.h"
 #include "third_party/blink/renderer/core/css/font_face.h"
 #include "third_party/blink/renderer/core/css/out_of_flow_data.h"
-#include "third_party/blink/renderer/core/css/page_margins_style.h"
-#include "third_party/blink/renderer/core/css/page_rule_collector.h"
 #include "third_party/blink/renderer/core/css/part_names.h"
 #include "third_party/blink/renderer/core/css/post_style_update_scope.h"
 #include "third_party/blink/renderer/core/css/properties/computed_style_utils.h"
@@ -2715,233 +2711,6 @@ CompositorKeyframeValue* StyleResolver::CreateCompositorKeyframeValueSnapshot(
   return CompositorKeyframeValueFactory::Create(property, *style, offset);
 }
 
-// For now, viewport units are resolved differently for page / page margin
-// contexts [1], compared to when inside actual document contents [2]. Should we
-// be able to start resolving them the same way, this size change scope class
-// could go away.
-//
-// See https://github.com/w3c/csswg-drafts/issues/5437
-//
-// [1] The default page *box* size from print parameters, i.e. ignoring any
-// @page rules. This is inspired by what
-// https://drafts.csswg.org/mediaqueries-5/#width says for @media width, and
-// https://drafts.csswg.org/css-page-3/#page-size-prop ("Media queries do not
-// honor size: they assume the paper size that would be chosen if no @page rules
-// were specified"). It's important here that any @page rules are ignored, since
-// the 'size' property may also use viewport units, and then there would be
-// circular dependencies.
-//
-// [2] The actual page *area* size of the first page (after having taken @page
-// rules into account and considered named pages), aka the initial containing
-// block.
-class ViewportSizeChangeScopeForPrinting {
-  STACK_ALLOCATED();
-
- public:
-  explicit ViewportSizeChangeScopeForPrinting(Document* document)
-      : document_(document) {
-    // TODO(crbug.com/41477900): Being here without being in print mode seems
-    // kind of pointless, but InitiateStyleOrLayoutDependentLoadForPrint() in
-    // Document does that.
-    if (!document_->Printing()) {
-      return;
-    }
-
-    LayoutView* layout_view = document_->GetLayoutView();
-    document_icb_size_ = layout_view->InitialContainingBlockSizeForPrinting();
-
-    const LocalFrame* frame = document_->GetFrame();
-    auto page_context_viewport_size = PhysicalSize::FromSizeFRound(
-        frame->GetPrintParams().default_page_description.size);
-    layout_view->SetInitialContainingBlockSizeForPrinting(
-        page_context_viewport_size);
-    document->GetStyleEngine().UpdateViewportSize();
-  }
-  ~ViewportSizeChangeScopeForPrinting() {
-    if (!document_icb_size_) {
-      return;
-    }
-    document_->GetLayoutView()->SetInitialContainingBlockSizeForPrinting(
-        *document_icb_size_);
-    document_->GetStyleEngine().UpdateViewportSize();
-  }
-
- private:
-  Document* document_;
-  std::optional<PhysicalSize> document_icb_size_;
-};
-
-const ComputedStyle* StyleResolver::StyleForPage(uint32_t page_index,
-                                                 const AtomicString& page_name,
-                                                 float page_fitting_scale,
-                                                 bool ignore_author_style) {
-  // The page context inherits from the root element.
-  Element* root_element = GetDocument().documentElement();
-  if (!root_element) {
-    return InitialStyleForElement();
-  }
-  DCHECK(!GetDocument().NeedsLayoutTreeUpdateForNode(*root_element));
-  const ComputedStyle* parent_style =
-      ComputedStyle::NullifyEnsured(root_element->GetComputedStyle());
-  if (!parent_style) {
-    // The root is display:none. One page box will still be created, but no
-    // properties should apply.
-    return InitialStyleForElement();
-  }
-  StyleResolverState state(GetDocument(), *root_element,
-                           nullptr /* StyleRecalcContext */,
-                           StyleRequest(parent_style));
-  state.CreateNewStyle(*InitialStyleForElement(), *parent_style);
-
-  auto& builder = state.StyleBuilder();
-  // Page boxes are blocks.
-  builder.SetDisplay(EDisplay::kBlock);
-
-  // Temporarily set the viewport size to the size of the default page box
-  // specified in the print parameters.
-  ViewportSizeChangeScopeForPrinting use_default_page_box_size(&GetDocument());
-
-  STACK_UNINITIALIZED StyleCascade cascade(state);
-
-  PageRuleCollector collector(parent_style, CSSAtRuleID::kCSSAtRulePage,
-                              page_index, page_name,
-                              cascade.MutableMatchResult());
-
-  collector.MatchPageRules(
-      CSSDefaultStyleSheets::Instance().DefaultPrintStyle(),
-      CascadeOrigin::kUserAgent, nullptr /* tree_scope */,
-      nullptr /* layer_map */);
-
-  // Calling this function without being in print mode is unusual and special,
-  // but it happens from unit tests, if nothing else.
-  if (GetDocument().Printing()) {
-    auto* value = CSSNumericLiteralValue::Create(
-        page_fitting_scale, CSSPrimitiveValue::UnitType::kNumber);
-    StyleBuilder::ApplyProperty(GetCSSPropertyZoom(), state, *value);
-
-    const WebPrintParams& params = GetDocument().GetFrame()->GetPrintParams();
-    const WebPrintPageDescription& description =
-        params.default_page_description;
-    // Set margins from print settings. They may be overridden by author styles,
-    // unless params.ignore_css_margins is set.
-    auto* set =
-        MakeGarbageCollected<MutableCSSPropertyValueSet>(kHTMLStandardMode);
-    value = CSSNumericLiteralValue::Create(
-        description.margin_top, CSSPrimitiveValue::UnitType::kPixels);
-    set->SetProperty(CSSPropertyID::kMarginTop, *value,
-                     /*important=*/params.ignore_css_margins);
-    value = CSSNumericLiteralValue::Create(
-        description.margin_right, CSSPrimitiveValue::UnitType::kPixels);
-    set->SetProperty(CSSPropertyID::kMarginRight, *value,
-                     /*important=*/params.ignore_css_margins);
-    value = CSSNumericLiteralValue::Create(
-        description.margin_bottom, CSSPrimitiveValue::UnitType::kPixels);
-    set->SetProperty(CSSPropertyID::kMarginBottom, *value,
-                     /*important=*/params.ignore_css_margins);
-    value = CSSNumericLiteralValue::Create(
-        description.margin_left, CSSPrimitiveValue::UnitType::kPixels);
-    set->SetProperty(CSSPropertyID::kMarginLeft, *value,
-                     /*important=*/params.ignore_css_margins);
-    cascade.MutableMatchResult().AddMatchedProperties(
-        set, /*mixin_parameter_bindings=*/nullptr,
-        {.origin = CascadeOrigin::kUserAgent});
-  }
-
-  if (!ignore_author_style) {
-    if (ScopedStyleResolver* scoped_resolver =
-            GetDocument().GetScopedStyleResolver()) {
-      scoped_resolver->MatchPageRules(collector);
-    }
-  }
-
-  cascade.Apply();
-
-  state.LoadPendingResources();
-
-  // Now return the style.
-  return state.TakeStyle();
-}
-
-void StyleResolver::StyleForPageMargins(const ComputedStyle& page_style,
-                                        uint32_t page_index,
-                                        const AtomicString& page_name,
-                                        PageMarginsStyle* margins_style) {
-  Element* root_element = GetDocument().documentElement();
-  if (!root_element) {
-    return;
-  }
-
-  struct Entry {
-    PageMarginsStyle::MarginSlot slot;
-    CSSAtRuleID at_rule_id;
-  };
-  const Entry table[] = {
-      {PageMarginsStyle::TopLeft, CSSAtRuleID::kCSSAtRuleTopLeft},
-      {PageMarginsStyle::TopCenter, CSSAtRuleID::kCSSAtRuleTopCenter},
-      {PageMarginsStyle::TopRight, CSSAtRuleID::kCSSAtRuleTopRight},
-      {PageMarginsStyle::RightTop, CSSAtRuleID::kCSSAtRuleRightTop},
-      {PageMarginsStyle::RightMiddle, CSSAtRuleID::kCSSAtRuleRightMiddle},
-      {PageMarginsStyle::RightBottom, CSSAtRuleID::kCSSAtRuleRightBottom},
-      {PageMarginsStyle::BottomLeft, CSSAtRuleID::kCSSAtRuleBottomLeft},
-      {PageMarginsStyle::BottomCenter, CSSAtRuleID::kCSSAtRuleBottomCenter},
-      {PageMarginsStyle::BottomRight, CSSAtRuleID::kCSSAtRuleBottomRight},
-      {PageMarginsStyle::LeftTop, CSSAtRuleID::kCSSAtRuleLeftTop},
-      {PageMarginsStyle::LeftMiddle, CSSAtRuleID::kCSSAtRuleLeftMiddle},
-      {PageMarginsStyle::LeftBottom, CSSAtRuleID::kCSSAtRuleLeftBottom},
-      {PageMarginsStyle::TopLeftCorner, CSSAtRuleID::kCSSAtRuleTopLeftCorner},
-      {PageMarginsStyle::TopRightCorner, CSSAtRuleID::kCSSAtRuleTopRightCorner},
-      {PageMarginsStyle::BottomRightCorner,
-       CSSAtRuleID::kCSSAtRuleBottomRightCorner},
-      {PageMarginsStyle::BottomLeftCorner,
-       CSSAtRuleID::kCSSAtRuleBottomLeftCorner}};
-
-  // Temporarily set the viewport size to the size of the default page box
-  // specified in the print parameters.
-  ViewportSizeChangeScopeForPrinting use_default_page_box_size(&GetDocument());
-
-  for (const Entry& entry : table) {
-    StyleResolverState margin_state(GetDocument(), *root_element,
-                                    /*StyleRecalcContext=*/nullptr,
-                                    StyleRequest(&page_style));
-    margin_state.CreateNewStyle(*InitialStyleForElement(), page_style);
-    margin_state.StyleBuilder().SetDisplay(EDisplay::kBlock);
-    margin_state.StyleBuilder().SetIsPageMarginBox(true);
-
-    STACK_UNINITIALIZED StyleCascade margin_cascade(margin_state);
-    PageRuleCollector margin_rule_collector(
-        &page_style, entry.at_rule_id, page_index, page_name,
-        margin_cascade.MutableMatchResult());
-    margin_rule_collector.MatchPageRules(
-        CSSDefaultStyleSheets::Instance().DefaultPrintStyle(),
-        CascadeOrigin::kUserAgent, /*tree_scope=*/nullptr,
-        /*layer_map=*/nullptr);
-
-    if (ScopedStyleResolver* scoped_resolver =
-            GetDocument().GetScopedStyleResolver()) {
-      scoped_resolver->MatchPageRules(margin_rule_collector);
-    }
-
-    margin_cascade.Apply();
-
-    margin_state.LoadPendingResources();
-
-    (*margins_style)[entry.slot] = margin_state.TakeStyle();
-  }
-}
-
-void StyleResolver::LoadPaginationResources() {
-  // Compute style for pages and page margins (LoadPendingResources()), to
-  // initiate loading of resources only needed by printing.
-  //
-  // TODO(crbug.com/346799729): Make sure that all resources needed are
-  // loaded. As it is now, only resources needed on the first page (with no page
-  // name) will be loaded. Any resource inside a non-empty @page selector
-  // (unless it happens to match the first page) will be missing.
-  const ComputedStyle* page_style = StyleForPage(0, /*page_name=*/g_null_atom);
-  PageMarginsStyle ignored;
-  StyleForPageMargins(*page_style, 0, /*page_name=*/g_null_atom, &ignored);
-}
-
 const ComputedStyle& StyleResolver::InitialStyle() const {
   DCHECK(initial_style_);
   return *initial_style_;
@@ -2959,9 +2728,8 @@ ComputedStyleBuilder StyleResolver::CreateComputedStyleBuilderInheritingFrom(
 }
 
 float StyleResolver::InitialZoom() const {
-  const Document& document = GetDocument();
-  if (const LocalFrame* frame = document.GetFrame()) {
-    return !document.Printing() ? frame->LayoutZoomFactor() : 1;
+  if (const LocalFrame* frame = GetDocument().GetFrame()) {
+    return frame->LayoutZoomFactor();
   }
   return 1;
 }

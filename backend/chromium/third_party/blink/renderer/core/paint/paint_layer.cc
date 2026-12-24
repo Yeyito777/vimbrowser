@@ -261,9 +261,8 @@ String PaintLayer::DebugName() const {
   return GetLayoutObject().DebugName();
 }
 
-DOMNodeId PaintLayer::OwnerNodeId(bool) const {
-  return static_cast<const DisplayItemClient&>(GetLayoutObject())
-      .OwnerNodeId(false);
+DOMNodeId PaintLayer::OwnerNodeId() const {
+  return static_cast<const DisplayItemClient&>(GetLayoutObject()).OwnerNodeId();
 }
 
 bool PaintLayer::PaintsWithFilters() const {

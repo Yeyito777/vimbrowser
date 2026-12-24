@@ -214,14 +214,6 @@ interface RemoteFrameHost {
   // frame to see if the parent can be marked as completed loading.
   CheckCompleted();
 
-  // Sent by the renderer to request a paint preview of a subframe. |clip_rect|
-  // is the size of the frame in it's parent. |guid| is an an identifier for
-  // all the capture work (regardless of the process captures are happening in)
-  // that allows the results to be grouped together, even if there are multiple
-  // requests in-flight.
-  CapturePaintPreviewOfCrossProcessSubframe(
-    gfx.mojom.Rect clip_rect, mojo_base.mojom.UnguessableToken guid);
-
   // Sent by a parent frame to notify its child that the renderer has determined
   // the DOM subtree it represents is inert and should no longer process input
   // events.
@@ -269,15 +261,6 @@ interface RemoteFrameHost {
                     url.mojom.Origin source_origin,
                     url.mojom.Origin? target_origin,
                     blink.mojom.TransferableMessage message);
-
-  // Ask the frame host to print a cross-process subframe.
-  // The printed content of this subframe belongs to the document specified by
-  // its document cookie. Document cookie is a unique id for a printed document
-  // associated with a print job.
-  // The content will be rendered in the specified rectangular area in its
-  // parent frame.
-  PrintCrossProcessSubframe(
-      gfx.mojom.Rect frame_content_rect, int32 document_cookie);
 
   // Notifies the browser that a child frame is detached from the DOM.
   Detach();

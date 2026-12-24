@@ -92,9 +92,7 @@ bool Font::operator==(const Font& other) const {
 void Font::DrawText(cc::PaintCanvas* canvas,
                     const TextFragmentPaintInfo& text_info,
                     const gfx::PointF& point,
-                    cc::NodeId node_id,
-                    const cc::PaintFlags& flags,
-                    DrawType draw_type) const {
+                    const cc::PaintFlags& flags) const {
   // Don't draw anything while we are using custom fonts that are in the process
   // of loading.
   if (ShouldSkipDrawing())
@@ -103,11 +101,8 @@ void Font::DrawText(cc::PaintCanvas* canvas,
   // For performance avoid stack initialization on this large object.
   STACK_UNINITIALIZED ShapeResultBloberizer::FillGlyphsNG bloberizer(
       GetFontDescription(), text_info.text, text_info.from, text_info.to,
-      text_info.shape_result,
-      draw_type == Font::DrawType::kGlyphsOnly
-          ? ShapeResultBloberizer::Type::kNormal
-          : ShapeResultBloberizer::Type::kEmitText);
-  DrawTextBlobs(bloberizer.Blobs(), *canvas, point, flags, node_id);
+      text_info.shape_result, ShapeResultBloberizer::Type::kNormal);
+  DrawTextBlobs(bloberizer.Blobs(), *canvas, point, flags);
 }
 
 void Font::DrawEmphasisMarks(cc::PaintCanvas* canvas,
