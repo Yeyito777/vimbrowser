@@ -42,43 +42,6 @@ void FrameWidgetInputHandlerImpl::RunOnMainThread(base::OnceClosure closure) {
   }
 }
 
-void FrameWidgetInputHandlerImpl::AddImeTextSpansToExistingText(
-    uint32_t start,
-    uint32_t end,
-    const Vector<ui::ImeTextSpan>& ui_ime_text_spans) {
-  RunOnMainThread(base::BindOnce(
-      [](base::WeakPtr<WidgetBase> widget,
-         base::WeakPtr<mojom::blink::FrameWidgetInputHandler> handler,
-         uint32_t start, uint32_t end,
-         const Vector<ui::ImeTextSpan>& ui_ime_text_spans) {
-        DCHECK_EQ(!!widget, !!handler);
-        if (!widget) {
-          return;
-        }
-        ImeEventGuard guard(widget);
-        handler->AddImeTextSpansToExistingText(start, end, ui_ime_text_spans);
-      },
-      widget_, main_thread_frame_widget_input_handler_, start, end,
-      ui_ime_text_spans));
-}
-
-void FrameWidgetInputHandlerImpl::ClearImeTextSpansByType(
-    uint32_t start,
-    uint32_t end,
-    ui::ImeTextSpan::Type type) {
-  RunOnMainThread(base::BindOnce(
-      [](base::WeakPtr<WidgetBase> widget,
-         base::WeakPtr<mojom::blink::FrameWidgetInputHandler> handler,
-         uint32_t start, uint32_t end, ui::ImeTextSpan::Type type) {
-        DCHECK_EQ(!!widget, !!handler);
-        if (!widget)
-          return;
-        ImeEventGuard guard(widget);
-        handler->ClearImeTextSpansByType(start, end, type);
-      },
-      widget_, main_thread_frame_widget_input_handler_, start, end, type));
-}
-
 void FrameWidgetInputHandlerImpl::SetCompositionFromExistingText(
     int32_t start,
     int32_t end,
@@ -305,16 +268,6 @@ void FrameWidgetInputHandlerImpl::Replace(const String& word) {
          const String& word) {
         if (handler)
           handler->Replace(word);
-      },
-      main_thread_frame_widget_input_handler_, word));
-}
-
-void FrameWidgetInputHandlerImpl::ReplaceMisspelling(const String& word) {
-  RunOnMainThread(base::BindOnce(
-      [](base::WeakPtr<mojom::blink::FrameWidgetInputHandler> handler,
-         const String& word) {
-        if (handler)
-          handler->ReplaceMisspelling(word);
       },
       main_thread_frame_widget_input_handler_, word));
 }

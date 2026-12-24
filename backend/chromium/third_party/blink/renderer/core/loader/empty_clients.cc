@@ -155,15 +155,6 @@ std::unique_ptr<WebMediaPlayer> EmptyLocalFrameClient::CreateWebMediaPlayer(
   return nullptr;
 }
 
-WebTextCheckClient* EmptyLocalFrameClient::GetTextCheckerClient() const {
-  return text_check_client_;
-}
-
-void EmptyLocalFrameClient::SetTextCheckerClientForTesting(
-    WebTextCheckClient* client) {
-  text_check_client_ = client;
-}
-
 AssociatedInterfaceProvider*
 EmptyLocalFrameClient::GetRemoteNavigationAssociatedInterfaces() {
   if (!associated_interface_provider_) {

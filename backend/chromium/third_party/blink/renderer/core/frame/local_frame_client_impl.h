@@ -52,7 +52,6 @@ namespace blink {
 
 class WebDevToolsAgentImpl;
 class WebLocalFrameImpl;
-class WebSpellCheckPanelHostClient;
 
 class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
  public:
@@ -200,9 +199,7 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
 
   void AbortClientNavigation(bool for_new_navigation) override;
 
-  WebSpellCheckPanelHostClient* SpellCheckPanelHostClient() const override;
 
-  WebTextCheckClient* GetTextCheckerClient() const override;
 
   scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory() override;
   std::unique_ptr<URLLoader> CreateURLLoaderForTesting() override;

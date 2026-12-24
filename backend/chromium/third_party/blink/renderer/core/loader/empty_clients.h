@@ -45,7 +45,6 @@
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-blink-forward.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
-#include "third_party/blink/public/platform/web_spell_check_panel_host_client.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/remote_frame_client.h"
@@ -420,18 +419,12 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
   AssociatedInterfaceProvider* GetRemoteNavigationAssociatedInterfaces()
       override;
 
-  WebSpellCheckPanelHostClient* SpellCheckPanelHostClient() const override {
-    return nullptr;
-  }
-
   std::unique_ptr<WebServiceWorkerProvider> CreateServiceWorkerProvider()
       override;
   WebContentSettingsClient* GetContentSettingsClient() override {
     return nullptr;
   }
 
-  void SetTextCheckerClientForTesting(WebTextCheckClient*);
-  WebTextCheckClient* GetTextCheckerClient() const override;
 
   scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory()
       override {
@@ -476,24 +469,8 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
 
  protected:
   // Not owned
-  WebTextCheckClient* text_check_client_;
 
   std::unique_ptr<AssociatedInterfaceProvider> associated_interface_provider_;
-};
-
-class EmptySpellCheckPanelHostClient : public WebSpellCheckPanelHostClient {
-  USING_FAST_MALLOC(EmptySpellCheckPanelHostClient);
-
- public:
-  EmptySpellCheckPanelHostClient() = default;
-  EmptySpellCheckPanelHostClient(const EmptySpellCheckPanelHostClient&) =
-      delete;
-  EmptySpellCheckPanelHostClient& operator=(
-      const EmptySpellCheckPanelHostClient&) = delete;
-
-  void ShowSpellingUI(bool) override {}
-  bool IsShowingSpellingUI() override { return false; }
-  void UpdateSpellingUIWithMisspelledWord(const WebString&) override {}
 };
 
 CORE_EXPORT ChromeClient& GetStaticEmptyChromeClientInstance();

@@ -554,11 +554,7 @@ bool HighlightStyleUtils::ShouldInvalidateVisualOverflow(
     const LayoutObject& layout_object,
     DocumentMarker::MarkerType type) {
   // Custom highlights and selection are handled separately. Here we just need
-  // to handle spelling, grammar and target-text.
-  if (type == DocumentMarker::kSpelling || type == DocumentMarker::kGrammar) {
-    return true;
-  }
-
+  // to handle target-text.
   if (type != DocumentMarker::kTextFragment) {
     return false;
   }

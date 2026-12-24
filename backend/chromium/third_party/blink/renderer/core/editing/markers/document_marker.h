@@ -35,30 +35,22 @@
 
 namespace blink {
 
-// A range of a node within a document that is "marked", such as the range of a
-// misspelled word. It optionally includes a description that could be displayed
+// A range of a node within a document that is "marked", such as the range of
+// a find-in-page match. It optionally includes a description that could be displayed
 // in the user interface.
 class CORE_EXPORT DocumentMarker : public GarbageCollected<DocumentMarker> {
  public:
   enum MarkerTypeIndex {
-    kSpellingMarkerIndex = 0,
-    kGrammarMarkerIndex,
-    kTextMatchMarkerIndex,
+    kTextMatchMarkerIndex = 0,
     kCompositionMarkerIndex,
-    kActiveSuggestionMarkerIndex,
-    kSuggestionMarkerIndex,
     kTextFragmentMarkerIndex,
     kCustomHighlightMarkerIndex,
     kMarkerTypeIndexesCount
   };
 
   enum MarkerType : unsigned {
-    kSpelling = 1 << kSpellingMarkerIndex,
-    kGrammar = 1 << kGrammarMarkerIndex,
     kTextMatch = 1 << kTextMatchMarkerIndex,
     kComposition = 1 << kCompositionMarkerIndex,
-    kActiveSuggestion = 1 << kActiveSuggestionMarkerIndex,
-    kSuggestion = 1 << kSuggestionMarkerIndex,
     kTextFragment = 1 << kTextFragmentMarkerIndex,
     kCustomHighlight = 1 << kCustomHighlightMarkerIndex,
   };
@@ -120,21 +112,11 @@ class CORE_EXPORT DocumentMarker : public GarbageCollected<DocumentMarker> {
     }
 
     static MarkerTypes HighlightPseudos() {
-      return MarkerTypes(kTextFragment | kSpelling | kGrammar |
-                         kCustomHighlight);
+      return MarkerTypes(kTextFragment | kCustomHighlight);
     }
 
-    static MarkerTypes ActiveSuggestion() {
-      return MarkerTypes(kActiveSuggestion);
-    }
     static MarkerTypes Composition() { return MarkerTypes(kComposition); }
-    static MarkerTypes Grammar() { return MarkerTypes(kGrammar); }
-    static MarkerTypes Misspelling() {
-      return MarkerTypes(kSpelling | kGrammar);
-    }
-    static MarkerTypes Spelling() { return MarkerTypes(kSpelling); }
     static MarkerTypes TextMatch() { return MarkerTypes(kTextMatch); }
-    static MarkerTypes Suggestion() { return MarkerTypes(kSuggestion); }
     static MarkerTypes TextFragment() { return MarkerTypes(kTextFragment); }
     static MarkerTypes CustomHighlight() {
       return MarkerTypes(kCustomHighlight);

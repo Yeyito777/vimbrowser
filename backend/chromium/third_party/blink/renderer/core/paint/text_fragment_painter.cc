@@ -520,8 +520,7 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
 
   HighlightPainter::Case highlight_case = highlight_painter.PaintCase();
   switch (highlight_case) {
-    case HighlightPainter::kNoHighlights:
-    case HighlightPainter::kFastSpellingGrammar: {
+    case HighlightPainter::kNoHighlights: {
       // Fast path: just paint the text, including its decorations.
       // Shadows must paint before decorations, but painting shadows in their
       // own pass is less efficient, so only do it when decorations are present.
@@ -537,9 +536,6 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
                              ? TextPainter::kTextProperOnly
                              : TextPainter::kBothShadowsAndTextProper);
       decoration_painter.PaintOnlyLineThrough();
-      if (highlight_case == HighlightPainter::kFastSpellingGrammar) {
-        highlight_painter.FastPaintSpellingGrammarDecorations();
-      }
     } break;
     case HighlightPainter::kFastSelection:
       highlight_painter.Selection()->PaintSuppressingTextProperWhereSelected(
@@ -588,7 +584,6 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
       case HighlightPainter::kOverlay:
         // Do nothing, because PaintHighlightOverlays already painted it.
         break;
-      case HighlightPainter::kFastSpellingGrammar:
       case HighlightPainter::kNoHighlights:
         NOTREACHED();
     }

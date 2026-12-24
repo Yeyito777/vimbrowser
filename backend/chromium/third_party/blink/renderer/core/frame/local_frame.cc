@@ -118,13 +118,8 @@
 #include "third_party/blink/renderer/core/editing/ime/input_method_controller.h"
 #include "third_party/blink/renderer/core/editing/markers/document_marker.h"
 #include "third_party/blink/renderer/core/editing/markers/document_marker_controller.h"
-#include "third_party/blink/renderer/core/editing/markers/grammar_marker.h"
-#include "third_party/blink/renderer/core/editing/markers/spelling_marker.h"
 #include "third_party/blink/renderer/core/editing/serializers/create_markup_options.h"
 #include "third_party/blink/renderer/core/editing/serializers/serialization.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_check_requester.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
-#include "third_party/blink/renderer/core/editing/suggestion/text_suggestion_controller.h"
 #include "third_party/blink/renderer/core/editing/surrounding_text.h"
 #include "third_party/blink/renderer/core/editing/visible_position.h"
 #include "third_party/blink/renderer/core/editing/visible_selection.h"
@@ -258,28 +253,6 @@
 namespace blink {
 
 namespace {
-
-#if BUILDFLAG(IS_ANDROID)
-blink::DocumentMarkerVector ExtractSpellingMarkersFromDocumentMarkerVector(
-    const blink::DocumentMarkerVector& markers) {
-  blink::DocumentMarkerVector spelling_markers;
-  for (auto& marker : markers) {
-    if (marker->GetType() == DocumentMarker::MarkerType::kSpelling ||
-        marker->GetType() == DocumentMarker::MarkerType::kGrammar) {
-      spelling_markers.push_back(marker);
-    }
-
-    if (const auto* suggestion_marker =
-            DynamicTo<SuggestionMarker>(marker.Get())) {
-      if (suggestion_marker->IsMisspelling() ||
-          suggestion_marker->IsGrammarError()) {
-        spelling_markers.push_back(marker);
-      }
-    }
-  }
-  return spelling_markers;
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 // Max size in bytes of the Vector used in ForceSynchronousDocumentInstall to
 // buffer data before sending it to the HTML parser.
@@ -1879,10 +1852,6 @@ Document* LocalFrame::DocumentAtPoint(
   HitTestResult result = GetEventHandler().HitTestResultAtLocation(
       location, HitTestRequest::kReadOnly | HitTestRequest::kActive);
   return result.InnerNode() ? &result.InnerNode()->GetDocument() : nullptr;
-}
-
-void LocalFrame::RemoveSpellingMarkersUnderWords(const Vector<String>& words) {
-  GetSpellChecker().RemoveSpellingMarkersUnderWords(words);
 }
 
 String LocalFrame::GetLayerTreeAsTextForTesting(unsigned flags) const {
@@ -3762,19 +3731,9 @@ void LocalFrame::ExtractSmartClipDataInternal(const gfx::Rect& rect_in_viewport,
                                  View()->ViewportToFrame(end_point));
 }
 
-SpellChecker& LocalFrame::GetSpellChecker() const {
-  DCHECK(DomWindow());
-  return DomWindow()->GetSpellChecker();
-}
-
 InputMethodController& LocalFrame::GetInputMethodController() const {
   DCHECK(DomWindow());
   return DomWindow()->GetInputMethodController();
-}
-
-TextSuggestionController& LocalFrame::GetTextSuggestionController() const {
-  DCHECK(DomWindow());
-  return DomWindow()->GetTextSuggestionController();
 }
 
 void LocalFrame::WriteIntoTrace(perfetto::TracedValue ctx) const {
@@ -3970,30 +3929,5 @@ void LocalFrame::NotifyFrameVisibilityChanged(
     observer->FrameVisibilityChanged(visibility);
   }
 }
-
-// TODO(crbug.com/447973489) - Add test coverage for this method
-#if BUILDFLAG(IS_ANDROID)
-void LocalFrame::PerformFullContentSpellCheck() {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kAndroidSpellcheckFullApiBlink)) {
-    return;
-  }
-
-  ContainerNode* container_node = HighestEditableRoot(
-      Selection().ComputeVisibleSelectionInDOMTree().Start());
-  if (!container_node) {
-    return;
-  }
-
-  const EphemeralRange range(Position(container_node, 0),
-                             Position::LastPositionInNode(*container_node));
-
-  GetSpellChecker().GetSpellCheckRequester().RequestCheckingFor(
-      range,
-      ExtractSpellingMarkersFromDocumentMarkerVector(
-          GetDocument()->Markers().Markers()),
-      /*request_num=*/0, /*should_force_refresh=*/false);
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 }  // namespace blink

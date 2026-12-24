@@ -178,8 +178,6 @@ bool StructTraits<ui::mojom::ImeTextSpanDataView, ui::ImeTextSpan>::Read(
     ui::ImeTextSpan* out) {
   if (data.is_null())
     return false;
-  if (!data.ReadType(&out->type))
-    return false;
   out->start_offset = data.start_offset();
   out->end_offset = data.end_offset();
   out->underline_color = data.underline_color();
@@ -189,58 +187,7 @@ bool StructTraits<ui::mojom::ImeTextSpanDataView, ui::ImeTextSpan>::Read(
     return false;
   out->text_color = data.text_color();
   out->background_color = data.background_color();
-  out->suggestion_highlight_color = data.suggestion_highlight_color();
-  out->remove_on_finish_composing = data.remove_on_finish_composing();
-  out->interim_char_selection = data.interim_char_selection();
-  if (!data.ReadSuggestions(&out->suggestions))
-    return false;
-  out->should_hide_suggestion_menu = data.should_hide_suggestion_menu();
   return true;
-}
-
-// static
-ui::mojom::ImeTextSpanType
-EnumTraits<ui::mojom::ImeTextSpanType, ui::ImeTextSpan::Type>::ToMojom(
-    ui::ImeTextSpan::Type ime_text_span_type) {
-  switch (ime_text_span_type) {
-    case ui::ImeTextSpan::Type::kComposition:
-      return ui::mojom::ImeTextSpanType::kComposition;
-    case ui::ImeTextSpan::Type::kSuggestion:
-      return ui::mojom::ImeTextSpanType::kSuggestion;
-    case ui::ImeTextSpan::Type::kMisspellingSuggestion:
-      return ui::mojom::ImeTextSpanType::kMisspellingSuggestion;
-    case ui::ImeTextSpan::Type::kAutocorrect:
-      return ui::mojom::ImeTextSpanType::kAutocorrect;
-    case ui::ImeTextSpan::Type::kGrammarSuggestion:
-      return ui::mojom::ImeTextSpanType::kGrammarSuggestion;
-  }
-
-  NOTREACHED();
-}
-
-// static
-bool EnumTraits<ui::mojom::ImeTextSpanType, ui::ImeTextSpan::Type>::FromMojom(
-    ui::mojom::ImeTextSpanType type,
-    ui::ImeTextSpan::Type* out) {
-  switch (type) {
-    case ui::mojom::ImeTextSpanType::kComposition:
-      *out = ui::ImeTextSpan::Type::kComposition;
-      return true;
-    case ui::mojom::ImeTextSpanType::kSuggestion:
-      *out = ui::ImeTextSpan::Type::kSuggestion;
-      return true;
-    case ui::mojom::ImeTextSpanType::kMisspellingSuggestion:
-      *out = ui::ImeTextSpan::Type::kMisspellingSuggestion;
-      return true;
-    case ui::mojom::ImeTextSpanType::kAutocorrect:
-      *out = ui::ImeTextSpan::Type::kAutocorrect;
-      return true;
-    case ui::mojom::ImeTextSpanType::kGrammarSuggestion:
-      *out = ui::ImeTextSpan::Type::kGrammarSuggestion;
-      return true;
-  }
-
-  NOTREACHED();
 }
 
 // static

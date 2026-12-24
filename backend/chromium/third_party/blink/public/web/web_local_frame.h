@@ -101,9 +101,7 @@ class WebPerformanceMetricsForNestedContexts;
 class WebPlugin;
 class WebPrintClient;
 class WebRange;
-class WebSpellCheckPanelHostClient;
 class WebString;
-class WebTextCheckClient;
 class WebURL;
 class WebView;
 struct FramePolicy;
@@ -590,13 +588,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual void MoveCaretSelection(const gfx::Point&) = 0;
 
   virtual bool SetEditableSelectionOffsets(int start, int end) = 0;
-  virtual bool AddImeTextSpansToExistingText(
-      const std::vector<ui::ImeTextSpan>& ime_text_spans,
-      unsigned text_start,
-      unsigned text_end) = 0;
-  virtual bool ClearImeTextSpansByType(ui::ImeTextSpan::Type type,
-                                       unsigned text_start,
-                                       unsigned text_end) = 0;
   virtual bool SetCompositionFromExistingText(
       int composition_start,
       int composition_end,
@@ -622,15 +613,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // 2. This method does nothing if there are one or more invalid surrogate
   // pairs in the requested range.
   virtual void DeleteSurroundingTextInCodePoints(int before, int after) = 0;
-
-  // Spell-checking support -------------------------------------------------
-  virtual void SetTextCheckClient(WebTextCheckClient*) = 0;
-  virtual void SetSpellCheckPanelHostClient(WebSpellCheckPanelHostClient*) = 0;
-  virtual WebSpellCheckPanelHostClient* SpellCheckPanelHostClient() const = 0;
-  virtual void ReplaceMisspelledRange(const WebString&) = 0;
-  virtual void RemoveSpellingMarkers() = 0;
-  virtual void RemoveSpellingMarkersUnderWords(
-      const std::vector<WebString>& words) = 0;
 
   // Content Settings -------------------------------------------------------
 

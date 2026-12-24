@@ -51,13 +51,6 @@ class PLATFORM_EXPORT FrameWidgetInputHandlerImpl
       delete;
   ~FrameWidgetInputHandlerImpl() override;
 
-  void AddImeTextSpansToExistingText(
-      uint32_t start,
-      uint32_t end,
-      const Vector<ui::ImeTextSpan>& ime_text_spans) override;
-  void ClearImeTextSpansByType(uint32_t start,
-                               uint32_t end,
-                               ui::ImeTextSpan::Type type) override;
   void SetCompositionFromExistingText(
       int32_t start,
       int32_t end,
@@ -86,7 +79,6 @@ class PLATFORM_EXPORT FrameWidgetInputHandlerImpl
                            const String& media_format,
                            PasteFromImageBytesCallback callback) override;
   void Replace(const String& word) override;
-  void ReplaceMisspelling(const String& word) override;
   void Delete() override;
   void SelectAll() override;
   void CollapseSelection() override;

@@ -54,7 +54,6 @@
 #include "third_party/blink/renderer/core/dom/shadow_root.h"
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
 #include "third_party/blink/renderer/core/editing/visible_units.h"
 #include "third_party/blink/renderer/core/events/before_text_inserted_event.h"
 #include "third_party/blink/renderer/core/events/keyboard_event.h"
@@ -368,9 +367,7 @@ void HTMLInputElement::EndEditing() {
   if (!IsTextField())
     return;
 
-  LocalFrame* frame = GetDocument().GetFrame();
-  frame->GetSpellChecker().DidEndEditingOnTextField(this);
-  frame->GetPage()->GetChromeClient().DidEndEditingOnTextField(*this);
+  GetDocument().GetFrame()->GetPage()->GetChromeClient().DidEndEditingOnTextField(*this);
 }
 
 void HTMLInputElement::DispatchFocusInEvent(

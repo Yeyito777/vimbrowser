@@ -50,12 +50,9 @@
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
 #include "third_party/blink/renderer/core/editing/ime/edit_context.h"
 #include "third_party/blink/renderer/core/editing/markers/document_marker_controller.h"
-#include "third_party/blink/renderer/core/editing/markers/spell_check_marker.h"
-#include "third_party/blink/renderer/core/editing/markers/suggestion_marker_properties.h"
 #include "third_party/blink/renderer/core/editing/reveal_selection_scope.h"
 #include "third_party/blink/renderer/core/editing/selection_template.h"
 #include "third_party/blink/renderer/core/editing/set_selection_options.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
 #include "third_party/blink/renderer/core/editing/state_machines/backward_code_point_state_machine.h"
 #include "third_party/blink/renderer/core/editing/state_machines/forward_code_point_state_machine.h"
 #include "third_party/blink/renderer/core/events/composition_event.h"
@@ -308,42 +305,6 @@ int ComputeAutocapitalizeFlags(const Element* element) {
   return flags;
 }
 
-SuggestionMarker::SuggestionType ConvertImeTextSpanType(
-    ImeTextSpan::Type type) {
-  switch (type) {
-    case ImeTextSpan::Type::kAutocorrect:
-      return SuggestionMarker::SuggestionType::kAutocorrect;
-    case ImeTextSpan::Type::kGrammarSuggestion:
-      return SuggestionMarker::SuggestionType::kGrammar;
-    case ImeTextSpan::Type::kMisspellingSuggestion:
-      return SuggestionMarker::SuggestionType::kMisspelling;
-    case ImeTextSpan::Type::kComposition:
-    case ImeTextSpan::Type::kSuggestion:
-      return SuggestionMarker::SuggestionType::kNotMisspelling;
-  }
-}
-
-ImeTextSpan::Type ConvertSuggestionMarkerType(
-    SuggestionMarker::SuggestionType type) {
-  switch (type) {
-    case SuggestionMarker::SuggestionType::kAutocorrect:
-      return ImeTextSpan::Type::kAutocorrect;
-    case SuggestionMarker::SuggestionType::kGrammar:
-      return ImeTextSpan::Type::kGrammarSuggestion;
-    case SuggestionMarker::SuggestionType::kMisspelling:
-      return ImeTextSpan::Type::kMisspellingSuggestion;
-    case SuggestionMarker::SuggestionType::kNotMisspelling:
-      return ImeTextSpan::Type::kSuggestion;
-  }
-}
-
-// ImeTextSpans types that need to be provided to TextInputInfo can be added
-// here.
-bool ShouldGetImeTextSpans(ImeTextSpan::Type type) {
-  return type == ImeTextSpan::Type::kAutocorrect ||
-         type == ImeTextSpan::Type::kGrammarSuggestion;
-}
-
 }  // anonymous namespace
 
 enum class InputMethodController::TypingContinuation { kContinue, kEnd };
@@ -502,8 +463,6 @@ void InputMethodController::InsertTextDuringCompositionWithEvents(
 }
 
 void InputMethodController::Clear() {
-  RemoveSuggestionMarkerInCompositionRange();
-
   has_composition_ = false;
   if (composition_range_) {
     composition_range_->setStart(&GetDocument(), 0);
@@ -511,43 +470,6 @@ void InputMethodController::Clear() {
   }
   GetDocument().Markers().RemoveMarkersOfTypes(
       DocumentMarker::MarkerTypes::Composition());
-}
-
-void InputMethodController::ClearImeTextSpansByType(ImeTextSpan::Type type,
-                                                    unsigned text_start,
-                                                    unsigned text_end) {
-  Element* target = GetDocument().FocusedElement();
-  if (!target)
-    return;
-
-  Element* editable = GetFrame()
-                          .Selection()
-                          .ComputeVisibleSelectionInDOMTree()
-                          .RootEditableElement();
-  if (!editable)
-    return;
-
-  const EphemeralRange range =
-      PlainTextRange(text_start, text_end).CreateRange(*editable);
-  if (range.IsNull() ||
-      RootEditableElementOf(range.StartPosition()) != editable ||
-      RootEditableElementOf(range.EndPosition()) != editable) {
-    return;
-  }
-
-  switch (type) {
-    case ImeTextSpan::Type::kAutocorrect:
-    case ImeTextSpan::Type::kGrammarSuggestion:
-    case ImeTextSpan::Type::kMisspellingSuggestion:
-    case ImeTextSpan::Type::kSuggestion:
-      GetDocument().Markers().RemoveSuggestionMarkerByType(
-          ToEphemeralRangeInFlatTree(range), ConvertImeTextSpanType(type));
-      break;
-    case ImeTextSpan::Type::kComposition:
-      GetDocument().Markers().RemoveMarkersInRange(
-          range, DocumentMarker::MarkerTypes::Composition());
-      break;
-  }
 }
 
 void InputMethodController::ContextDestroyed() {
@@ -814,64 +736,10 @@ void InputMethodController::AddImeTextSpans(
     if (ephemeral_line_range.IsNull())
       continue;
 
-    switch (ime_text_span.GetType()) {
-      case ImeTextSpan::Type::kComposition: {
-        ImeTextSpanUnderlineStyle underline_style =
-            ime_text_span.InterimCharSelection()
-                ? ImeTextSpanUnderlineStyle::kSolid
-                : ime_text_span.UnderlineStyle();
-        GetDocument().Markers().AddCompositionMarker(
-            ephemeral_line_range, ime_text_span.UnderlineColor(),
-            ime_text_span.Thickness(), underline_style,
-            ime_text_span.TextColor(), ime_text_span.BackgroundColor());
-        break;
-      }
-      case ImeTextSpan::Type::kAutocorrect:
-      case ImeTextSpan::Type::kGrammarSuggestion:
-      case ImeTextSpan::Type::kSuggestion:
-      case ImeTextSpan::Type::kMisspellingSuggestion:
-        const SuggestionMarker::SuggestionType suggestion_type =
-            ConvertImeTextSpanType(ime_text_span.GetType());
-
-        // If spell-checking is disabled for an element, we ignore suggestion
-        // markers used to mark misspelled words, but allow other ones (e.g.,
-        // markers added by an IME to allow picking between multiple possible
-        // words, none of which is necessarily misspelled).
-        if (suggestion_type == SuggestionMarker::SuggestionType::kMisspelling &&
-            !SpellChecker::IsSpellCheckingEnabledAt(
-                ephemeral_line_range.StartPosition()))
-          continue;
-
-        // Do not add the grammar marker if it overlaps with existing spellcheck
-        // markers.
-        if (suggestion_type == SuggestionMarker::SuggestionType::kGrammar &&
-            !GetDocument()
-                 .Markers()
-                 .MarkersIntersectingRange(
-                     ToEphemeralRangeInFlatTree(ephemeral_line_range),
-                     DocumentMarker::MarkerTypes::Spelling())
-                 .empty()) {
-          continue;
-        }
-
-        GetDocument().Markers().AddSuggestionMarker(
-            ephemeral_line_range,
-            SuggestionMarkerProperties::Builder()
-                .SetType(suggestion_type)
-                .SetSuggestions(ime_text_span.Suggestions())
-                .SetHighlightColor(ime_text_span.SuggestionHighlightColor())
-                .SetUnderlineColor(ime_text_span.UnderlineColor())
-                .SetThickness(ime_text_span.Thickness())
-                .SetUnderlineStyle(ime_text_span.UnderlineStyle())
-                .SetTextColor(ime_text_span.TextColor())
-                .SetBackgroundColor(ime_text_span.BackgroundColor())
-                .SetRemoveOnFinishComposing(
-                    ime_text_span.NeedsRemovalOnFinishComposing())
-                .SetShouldHideSuggestionMenu(
-                    ime_text_span.ShouldHideSuggestionMenu())
-                .Build());
-        break;
-    }
+    GetDocument().Markers().AddCompositionMarker(
+        ephemeral_line_range, ime_text_span.UnderlineColor(),
+        ime_text_span.Thickness(), ime_text_span.UnderlineStyle(),
+        ime_text_span.TextColor(), ime_text_span.BackgroundColor());
   }
 }
 
@@ -1245,32 +1113,6 @@ void InputMethodController::SetCompositionFromExistingText(
   DispatchCompositionUpdateEvent(GetFrame(), ComposingText());
 }
 
-void InputMethodController::AddImeTextSpansToExistingText(
-    const Vector<ImeTextSpan>& ime_text_spans,
-    unsigned text_start,
-    unsigned text_end) {
-  Element* target = GetDocument().FocusedElement();
-  if (!target)
-    return;
-
-  Element* editable = GetFrame()
-                          .Selection()
-                          .ComputeVisibleSelectionInDOMTree()
-                          .RootEditableElement();
-  if (!editable)
-    return;
-
-  const EphemeralRange range =
-      PlainTextRange(text_start, text_end).CreateRange(*editable);
-  if (range.IsNull() ||
-      RootEditableElementOf(range.StartPosition()) != editable ||
-      RootEditableElementOf(range.EndPosition()) != editable) {
-    return;
-  }
-
-  AddImeTextSpans(ime_text_spans, editable, text_start);
-}
-
 EphemeralRange InputMethodController::CompositionEphemeralRange() const {
   if (!HasComposition())
     return EphemeralRange();
@@ -1360,13 +1202,6 @@ bool InputMethodController::SetEditableSelectionOffsets(
 
   return SetSelectionOffsets(selection_offsets, typing_continuation,
                              show_handle, show_context_menu);
-}
-
-void InputMethodController::RemoveSuggestionMarkerInCompositionRange() {
-  if (HasComposition()) {
-    GetDocument().Markers().RemoveSuggestionMarkerInRangeOnFinish(
-        EphemeralRangeInFlatTree(composition_range_.Get()));
-  }
 }
 
 PlainTextRange InputMethodController::CreateRangeForSelection(
@@ -1775,8 +1610,6 @@ WebTextInputInfo InputMethodController::TextInputInfo() const {
     info.selection_end = selection_plain_text_range.End();
   }
 
-  info.ime_text_spans = GetImeTextSpans();
-
   const EphemeralRange& range = CompositionEphemeralRange();
   const PlainTextRange& composition_plain_text_range =
       cached_text_input_info_.GetComposition(range);
@@ -2008,13 +1841,6 @@ WebTextInputType InputMethodController::TextInputType() const {
 
 void InputMethodController::WillChangeFocus() {
   FinishComposingText(kKeepSelection);
-
-  // Event handler might destroy document.
-  if (!IsAvailable())
-    return;
-
-  GetDocument().Markers().RemoveSuggestionMarkerByType(
-      SuggestionMarker::SuggestionType::kAutocorrect);
 }
 
 void InputMethodController::Trace(Visitor* visitor) const {
@@ -2023,101 +1849,6 @@ void InputMethodController::Trace(Visitor* visitor) const {
   visitor->Trace(composition_range_);
   visitor->Trace(active_edit_context_);
   ExecutionContextLifecycleObserver::Trace(visitor);
-}
-
-std::vector<ui::ImeTextSpan> InputMethodController::GetImeTextSpans() const {
-  DCHECK(!GetDocument().NeedsLayoutTreeUpdate());
-  Element* target = GetDocument().FocusedElement();
-  if (!target)
-    return std::vector<ui::ImeTextSpan>();
-
-  Element* editable = GetFrame()
-                          .Selection()
-                          .ComputeVisibleSelectionInDOMTree()
-                          .RootEditableElement();
-  if (!editable)
-    return std::vector<ui::ImeTextSpan>();
-
-  std::vector<ui::ImeTextSpan> ime_text_spans;
-
-  const EphemeralRange range = EphemeralRange::RangeOfContents(*editable);
-  if (range.IsNull())
-    return std::vector<ui::ImeTextSpan>();
-
-  // MarkersIntersectingRange() might be expensive. In practice, we hope we will
-  // only check one node for the range.
-  const HeapVector<std::pair<Member<const Text>, Member<DocumentMarker>>>&
-      node_marker_pairs = GetDocument().Markers().MarkersIntersectingRange(
-          ToEphemeralRangeInFlatTree(range),
-          DocumentMarker::MarkerTypes::Suggestion());
-
-  for (const std::pair<Member<const Text>, Member<DocumentMarker>>&
-           node_marker_pair : node_marker_pairs) {
-    SuggestionMarker* marker =
-        To<SuggestionMarker>(node_marker_pair.second.Get());
-    ImeTextSpan::Type type =
-        ConvertSuggestionMarkerType(marker->GetSuggestionType());
-    if (ShouldGetImeTextSpans(type)) {
-      const Text* node = node_marker_pair.first;
-      const EphemeralRange& marker_ephemeral_range =
-          EphemeralRange(Position(node, marker->StartOffset()),
-                         Position(node, marker->EndOffset()));
-      const PlainTextRange& marker_plain_text_range =
-          cached_text_input_info_.GetPlainTextRange(marker_ephemeral_range);
-
-      ime_text_spans.emplace_back(
-          ImeTextSpan(type, marker_plain_text_range.Start(),
-                      marker_plain_text_range.End(), Color::kTransparent,
-                      ImeTextSpanThickness::kNone,
-                      ImeTextSpanUnderlineStyle::kNone, Color::kTransparent,
-                      Color::kTransparent, Color::kTransparent, false, false,
-                      marker->Suggestions())
-              .ToUiImeTextSpan());
-    }
-  }
-
-#if BUILDFLAG(IS_ANDROID)
-  if (base::FeatureList::IsEnabled(
-          blink::features::kAndroidSpellcheckFullApiBlink)) {
-    const HeapVector<std::pair<Member<const Text>, Member<DocumentMarker>>>&
-        spelling_node_marker_pairs =
-            GetDocument().Markers().MarkersIntersectingRange(
-                ToEphemeralRangeInFlatTree(range),
-                DocumentMarker::MarkerTypes::Misspelling());
-
-    for (const std::pair<Member<const Text>, Member<DocumentMarker>>&
-             node_marker_pair : spelling_node_marker_pairs) {
-      SpellCheckMarker* marker =
-          To<SpellCheckMarker>(node_marker_pair.second.Get());
-      const Text* node = node_marker_pair.first;
-
-      // Spelling markers can only be grammar or spelling type. Hence if not
-      // grammar then default to spelling.
-      const ImeTextSpan::Type type =
-          (marker->GetType() == DocumentMarker::kGrammar)
-              ? ImeTextSpan::Type::kGrammarSuggestion
-              : ImeTextSpan::Type::kMisspellingSuggestion;
-      Vector<String> suggestions =
-          marker->Description().SplitSkippingEmpty('\n');
-
-      const EphemeralRange& marker_ephemeral_range =
-          EphemeralRange(Position(node, marker->StartOffset()),
-                         Position(node, marker->EndOffset()));
-      const PlainTextRange& marker_plain_text_range =
-          cached_text_input_info_.GetPlainTextRange(marker_ephemeral_range);
-
-      ime_text_spans.emplace_back(
-          ImeTextSpan(type, marker_plain_text_range.Start(),
-                      marker_plain_text_range.End(), Color::kTransparent,
-                      ImeTextSpanThickness::kNone,
-                      ImeTextSpanUnderlineStyle::kNone, Color::kTransparent,
-                      Color::kTransparent, Color::kTransparent, false, false,
-                      suggestions, marker->ShouldHideSuggestionMenu())
-              .ToUiImeTextSpan());
-    }
-  }
-#endif
-  return ime_text_spans;
 }
 
 }  // namespace blink

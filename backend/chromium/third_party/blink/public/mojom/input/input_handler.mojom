@@ -307,16 +307,6 @@ interface WidgetInputHandlerHost {
 // remain in order. See https://goo.gl/x4ee8A for more details.
 [DirectReceiver]
 interface FrameWidgetInputHandler {
-  // Adds text decorations between a given valid start and end offsets in the
-  // currently focused editable field.
-  AddImeTextSpansToExistingText(
-      uint32 start, uint32 end, array<ui.mojom.ImeTextSpan> ime_text_spans);
-
-  // Clears text decorations type between a given valid start and end offsets
-  // in the currently focused editable field.
-  ClearImeTextSpansByType(
-      uint32 start, uint32 end, ui.mojom.ImeTextSpanType type);
-
   // Sets the text composition to be between the given start and end offsets in
   // the currently focused editable field.
   SetCompositionFromExistingText(
@@ -386,9 +376,6 @@ interface FrameWidgetInputHandler {
   // Replaces the selected region or a word around the cursor with the
   // specified string.
   Replace(mojo_base.mojom.String16 word);
-
-  // Replaces the misspelling in the selected region with the specified string.
-  ReplaceMisspelling(mojo_base.mojom.String16 word);
 
   // Requests the renderer to select the region between two points.
   // Expects a SelectRange_ACK message when finished.

@@ -1842,9 +1842,6 @@ void LocalFrameMojoHandler::GetScrollPosition(
 }
 
 #if BUILDFLAG(IS_ANDROID)
-void LocalFrameMojoHandler::PerformFullContentSpellCheck() {
-  frame_->PerformFullContentSpellCheck();
-}
 #endif
 
 }  // namespace blink

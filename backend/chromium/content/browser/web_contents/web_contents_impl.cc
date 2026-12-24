@@ -4839,17 +4839,6 @@ void WebContentsImpl::Replace(const std::u16string& word) {
   input_handler->Replace(word);
 }
 
-void WebContentsImpl::ReplaceMisspelling(const std::u16string& word) {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::ReplaceMisspelling");
-  auto* input_handler = GetFocusedFrameWidgetInputHandler();
-  if (!input_handler) {
-    return;
-  }
-
-  last_interaction_time_ = ui::EventTimeForNow();
-  input_handler->ReplaceMisspelling(word);
-}
-
 void WebContentsImpl::NotifyContextMenuClosed(
     const GURL& link_followed,
     const std::optional<blink::Impression>& impression) {

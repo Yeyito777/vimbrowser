@@ -49,8 +49,6 @@
 #include "third_party/blink/renderer/core/editing/position_iterator.h"
 #include "third_party/blink/renderer/core/editing/selection_template.h"
 #include "third_party/blink/renderer/core/editing/set_selection_options.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
-#include "third_party/blink/renderer/core/editing/suggestion/text_suggestion_controller.h"
 #include "third_party/blink/renderer/core/editing/visible_position.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -132,13 +130,6 @@ PositionInFlatTreeWithAffinity PositionWithAffinityOfHitTestResult(
     const HitTestResult& hit_test_result) {
   return FromPositionInDOMTree<EditingInFlatTreeStrategy>(
       hit_test_result.GetPosition());
-}
-
-DocumentMarkerGroup* SpellCheckMarkerGroupAtPosition(
-    DocumentMarkerController& document_marker_controller,
-    const PositionInFlatTree& position) {
-  return document_marker_controller.FirstMarkerGroupAroundPosition(
-      position, DocumentMarker::MarkerTypes::Misspelling());
 }
 
 void MarkSelectionEndpointsForRepaint(const SelectionInFlatTree& selection) {
@@ -528,18 +519,6 @@ bool SelectionController::HandleSingleClick(
     return false;
   }
 
-  // SelectionControllerTest_SetCaretAtHitTestResultWithDisconnectedPosition
-  // makes the IsValidFor() check fail.
-  bool event_should_trigger_suggestion =
-      event.Event().FromTouch() ||
-      (RuntimeEnabledFeatures::LeftClickToHandleSuggestionEnabled() &&
-       event.Event().button == WebPointerProperties::Button::kLeft);
-  if (is_editable && event_should_trigger_suggestion &&
-      position_to_use.IsValidFor(*frame_->GetDocument())) {
-    frame_->GetTextSuggestionController().HandlePotentialSuggestionTap(
-        position_to_use.GetPosition());
-  }
-
   return false;
 }
 
@@ -811,59 +790,6 @@ bool SelectionController::SelectClosestWordFromHitTestResult(
           .Build());
 }
 
-void SelectionController::SelectClosestMisspellingFromHitTestResult(
-    const HitTestResult& result,
-    AppendTrailingWhitespace append_trailing_whitespace) {
-  Node* inner_node = result.InnerPossiblyPseudoNode();
-
-  if (!inner_node || !inner_node->GetLayoutObject())
-    return;
-
-  const PositionInFlatTreeWithAffinity pos =
-      CreateVisiblePosition(PositionWithAffinityOfHitTestResult(result))
-          .ToPositionWithAffinity();
-  if (pos.IsNull()) {
-    UpdateSelectionForMouseDownDispatchingSelectStart(
-        inner_node, SelectionInFlatTree(),
-        SetSelectionOptions::Builder()
-            .SetGranularity(TextGranularity::kWord)
-            .Build());
-    return;
-  }
-
-  const PositionInFlatTree& marker_position =
-      pos.GetPosition().ParentAnchoredEquivalent();
-  const DocumentMarkerGroup* const marker_group =
-      SpellCheckMarkerGroupAtPosition(inner_node->GetDocument().Markers(),
-                                      marker_position);
-  if (!marker_group) {
-    UpdateSelectionForMouseDownDispatchingSelectStart(
-        inner_node, SelectionInFlatTree(),
-        SetSelectionOptions::Builder()
-            .SetGranularity(TextGranularity::kWord)
-            .Build());
-    return;
-  }
-
-  const SelectionInFlatTree new_selection =
-      CreateVisibleSelection(
-          SelectionInFlatTree::Builder()
-              .Collapse(marker_group->StartPositionInFlatTree())
-              .Extend(marker_group->EndPositionInFlatTree())
-              .Build())
-          .AsSelection();
-  const SelectionInFlatTree& adjusted_selection =
-      append_trailing_whitespace == AppendTrailingWhitespace::kShouldAppend
-          ? AdjustSelectionWithTrailingWhitespace(new_selection)
-          : new_selection;
-  UpdateSelectionForMouseDownDispatchingSelectStart(
-      inner_node,
-      ExpandSelectionToRespectUserSelectAll(inner_node, adjusted_selection),
-      SetSelectionOptions::Builder()
-          .SetGranularity(TextGranularity::kWord)
-          .Build());
-}
-
 template <typename MouseEventObject>
 bool SelectionController::SelectClosestWordFromMouseEvent(
     const MouseEventObject* mouse_event,
@@ -883,20 +809,6 @@ bool SelectionController::SelectClosestWordFromMouseEvent(
                                             mouse_event->FromTouch()
                                                 ? SelectInputEventType::kTouch
                                                 : SelectInputEventType::kMouse);
-}
-
-template <typename MouseEventObject>
-void SelectionController::SelectClosestMisspellingFromMouseEvent(
-    const MouseEventObject* mouse_event,
-    const HitTestResult& hit_test_result) {
-  if (!mouse_down_may_start_select_)
-    return;
-
-  SelectClosestMisspellingFromHitTestResult(
-      hit_test_result, (mouse_event->ClickCount() == 2 &&
-                        frame_->GetEditor().IsSelectTrailingWhitespaceEnabled())
-                           ? AppendTrailingWhitespace::kShouldAppend
-                           : AppendTrailingWhitespace::kDontAppend);
 }
 
 template <typename MouseEventObject>
@@ -1341,20 +1253,6 @@ void SelectionController::HandleGestureTwoFingerTap(
   SetCaretAtHitTestResult(targeted_event.GetHitTestResult());
 }
 
-static bool HitTestResultIsMisspelled(const HitTestResult& result) {
-  PositionWithAffinity pos_with_affinity = result.GetPosition();
-  if (pos_with_affinity.IsNull())
-    return false;
-  // TODO(xiaochengh): Don't use |ParentAnchoredEquivalent()|.
-  const Position marker_position =
-      pos_with_affinity.GetPosition().ParentAnchoredEquivalent();
-  if (!SpellChecker::IsSpellCheckingEnabledAt(marker_position))
-    return false;
-  return SpellCheckMarkerGroupAtPosition(
-      result.InnerPossiblyPseudoNode()->GetDocument().Markers(),
-      ToPositionInFlatTree(marker_position));
-}
-
 template <typename MouseEventObject>
 void SelectionController::UpdateSelectionForContextMenuEvent(
     const MouseEventObject* mouse_event,
@@ -1380,11 +1278,6 @@ void SelectionController::UpdateSelectionForContextMenuEvent(
   // Context menu events are always allowed to perform a selection.
   base::AutoReset<bool> mouse_down_may_start_select_change(
       &mouse_down_may_start_select_, true);
-
-  if (mouse_event->GetMenuSourceType() != kMenuSourceTouchHandle &&
-      HitTestResultIsMisspelled(hit_test_result)) {
-    return SelectClosestMisspellingFromMouseEvent(mouse_event, hit_test_result);
-  }
 
   if (!frame_->GetEditor().Behavior().ShouldSelectOnContextualMenuClick())
     return;

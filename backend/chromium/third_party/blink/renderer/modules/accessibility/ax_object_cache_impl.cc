@@ -6398,41 +6398,13 @@ void AXObjectCacheImpl::HandleTextMarkerDataAdded(Node* start, Node* end) {
 
 void AXObjectCacheImpl::HandleTextMarkerDataAddedWithCleanLayout(Node* node) {
   Text* text_node = To<Text>(node);
-  // If non-spelling/grammar markers are present, assume that children changed
-  // should be called.
   DocumentMarkerController& marker_controller = GetDocument().Markers();
-  const DocumentMarker::MarkerTypes non_spelling_or_grammar_markers(
-      DocumentMarker::kTextMatch | DocumentMarker::kActiveSuggestion |
-      DocumentMarker::kSuggestion | DocumentMarker::kTextFragment |
+  const DocumentMarker::MarkerTypes markers_used_by_accessibility(
+      DocumentMarker::kTextMatch | DocumentMarker::kTextFragment |
       DocumentMarker::kCustomHighlight);
-  if (!marker_controller.MarkersFor(*text_node, non_spelling_or_grammar_markers)
+  if (!marker_controller.MarkersFor(*text_node, markers_used_by_accessibility)
            .empty()) {
     ChildrenChangedWithCleanLayout(node);
-    return;
-  }
-
-  // Spelling and grammar markers are removed and then readded in quick
-  // succession. By checking these here (on a slight delay), we can determine
-  // whether the presence of one of these markers actually changed, and only
-  // fire ChildrenChangedWithCleanLayout() if they did.
-  const DocumentMarker::MarkerTypes spelling_and_grammar_markers(
-      DocumentMarker::DocumentMarker::kSpelling |
-      DocumentMarker::DocumentMarker::kGrammar);
-  bool has_spelling_or_grammar_markers =
-      !marker_controller.MarkersFor(*text_node, spelling_and_grammar_markers)
-           .empty();
-  if (has_spelling_or_grammar_markers) {
-    if (nodes_with_spelling_or_grammar_markers_.insert(node->GetDomNodeId())
-            .is_new_entry) {
-      ChildrenChangedWithCleanLayout(node);
-    }
-  } else {
-    const auto& iter =
-        nodes_with_spelling_or_grammar_markers_.find(node->GetDomNodeId());
-    if (iter != nodes_with_spelling_or_grammar_markers_.end()) {
-      nodes_with_spelling_or_grammar_markers_.erase(iter);
-      ChildrenChangedWithCleanLayout(node);
-    }
   }
 }
 

@@ -3667,11 +3667,11 @@ void AXNodeObject::SerializeMarkerAttributes(ui::AXNodeData* node_data) const {
   std::vector<int32_t> marker_ends;
 
   // First use ARIA markers for spelling/grammar if available.
-  std::optional<DocumentMarker::MarkerType> aria_marker_type =
+  std::optional<ax::mojom::blink::MarkerType> aria_marker_type =
       GetAriaSpellingOrGrammarMarker();
   if (aria_marker_type) {
     AXRange range = AXRange::RangeOfContents(*this);
-    marker_types.push_back(ToAXMarkerType(aria_marker_type.value()));
+    marker_types.push_back(static_cast<int32_t>(aria_marker_type.value()));
     highlight_types.push_back(
         static_cast<int32_t>(ax::mojom::blink::HighlightType::kNone));
     marker_starts.push_back(range.Start().TextOffset());
@@ -3680,16 +3680,11 @@ void AXNodeObject::SerializeMarkerAttributes(ui::AXNodeData* node_data) const {
 
   DocumentMarkerController& marker_controller = GetDocument()->Markers();
   const DocumentMarker::MarkerTypes markers_used_by_accessibility(
-      DocumentMarker::kSpelling | DocumentMarker::kGrammar |
-      DocumentMarker::kTextMatch | DocumentMarker::kActiveSuggestion |
-      DocumentMarker::kSuggestion | DocumentMarker::kTextFragment |
+      DocumentMarker::kTextMatch | DocumentMarker::kTextFragment |
       DocumentMarker::kCustomHighlight);
   const DocumentMarkerVector markers =
       marker_controller.MarkersFor(*text_node, markers_used_by_accessibility);
   for (const DocumentMarker* marker : markers) {
-    if (aria_marker_type == marker->GetType())
-      continue;
-
     const Position start_position(*GetNode(), marker->StartOffset());
     const Position end_position(*GetNode(), marker->EndOffset());
     if (!start_position.IsValidFor(*GetDocument()) ||

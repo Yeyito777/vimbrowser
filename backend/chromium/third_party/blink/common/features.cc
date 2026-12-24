@@ -1633,9 +1633,6 @@ BASE_FEATURE_PARAM(bool,
 
 BASE_FEATURE(kRustyBmpFeature, base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kUnrestrictSpellingAndGrammarForTesting,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // https://html.spec.whatwg.org/multipage/system-state.html#safelisted-scheme
 BASE_FEATURE(kSafelistPaytoToRegisterProtocolHandler,
              base::FEATURE_DISABLED_BY_DEFAULT);

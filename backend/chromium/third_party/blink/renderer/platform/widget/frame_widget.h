@@ -166,10 +166,6 @@ class PLATFORM_EXPORT FrameWidget {
   virtual void UpdateCursorAnchorInfo(bool update_requested) = 0;
 
   virtual gfx::Range CompositionRange() = 0;
-  // Returns ime_text_spans and corresponding window coordinates for the list
-  // of given spans.
-  virtual Vector<ui::mojom::blink::ImeTextSpanInfoPtr> GetImeTextSpansInfo(
-      const std::vector<ui::ImeTextSpan>& ime_text_spans) = 0;
   virtual WebTextInputInfo TextInputInfo() = 0;
   virtual ui::mojom::blink::VirtualKeyboardVisibilityRequest
   GetLastVirtualKeyboardVisibilityRequest() = 0;

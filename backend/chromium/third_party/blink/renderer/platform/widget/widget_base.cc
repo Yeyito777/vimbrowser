@@ -1050,7 +1050,7 @@ void WidgetBase::UpdateTextInputStateInternal(bool show_virtual_keyboard,
   // shown.
   if (show_virtual_keyboard || reply_to_request ||
       text_input_type_ != new_type || text_input_mode_ != new_mode ||
-      text_input_info_ != new_info || !new_info.ime_text_spans.empty() ||
+      text_input_info_ != new_info ||
       can_compose_inline_ != new_can_compose_inline ||
       vk_policy_ != new_vk_policy ||
       (new_vk_policy == ui::mojom::VirtualKeyboardPolicy::MANUAL &&
@@ -1070,10 +1070,6 @@ void WidgetBase::UpdateTextInputStateInternal(bool show_virtual_keyboard,
     params->edit_context_control_bounds = control_bounds;
     params->edit_context_selection_bounds = selection_bounds;
 
-    if (!new_info.ime_text_spans.empty() && frame_widget) {
-      params->ime_text_spans_info =
-          frame_widget->GetImeTextSpansInfo(new_info.ime_text_spans);
-    }
     next_previous_flags_ = 0;
     params->flags |= next_previous_flags_;
     params->value = new_info.value;

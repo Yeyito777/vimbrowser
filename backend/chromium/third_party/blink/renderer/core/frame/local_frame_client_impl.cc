@@ -1000,15 +1000,6 @@ void LocalFrameClientImpl::AbortClientNavigation(bool for_new_navigation) {
   }
 }
 
-WebSpellCheckPanelHostClient* LocalFrameClientImpl::SpellCheckPanelHostClient()
-    const {
-  return web_frame_->SpellCheckPanelHostClient();
-}
-
-WebTextCheckClient* LocalFrameClientImpl::GetTextCheckerClient() const {
-  return web_frame_->GetTextCheckerClient();
-}
-
 scoped_refptr<network::SharedURLLoaderFactory>
 LocalFrameClientImpl::GetURLLoaderFactory() {
   return web_frame_->Client()->GetURLLoaderFactory();

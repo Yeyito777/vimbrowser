@@ -148,11 +148,9 @@ class NodeTraversal;
 class PerformanceMonitor;
 class PolicyContainer;
 class PostLayoutSnapshotClient;
-class SpellChecker;
 class StorageKey;
 class StyleEnvironmentVariables;
 class SystemClipboard;
-class TextSuggestionController;
 class VirtualKeyboardOverlayChangedObserver;
 class WebAutofillClient;
 class WebContentSettingsClient;
@@ -301,8 +299,6 @@ class CORE_EXPORT LocalFrame final
   FrameLoader& Loader() const;
   FrameSelection& Selection() const;
   InputMethodController& GetInputMethodController() const;
-  TextSuggestionController& GetTextSuggestionController() const;
-  SpellChecker& GetSpellChecker() const;
   FrameConsole& Console() const;
   BackgroundColorPaintImageGenerator* GetBackgroundColorPaintImageGenerator();
   BoxShadowPaintImageGenerator* GetBoxShadowPaintImageGenerator();
@@ -462,7 +458,6 @@ class CORE_EXPORT LocalFrame final
   PositionForPoint(const PhysicalOffset& frame_point);
   Document* DocumentAtPoint(const PhysicalOffset&);
 
-  void RemoveSpellingMarkersUnderWords(const Vector<String>& words);
 
   bool ShouldThrottleRendering() const;
 
@@ -917,7 +912,6 @@ class CORE_EXPORT LocalFrame final
   }
 
 #if BUILDFLAG(IS_ANDROID)
-  void PerformFullContentSpellCheck();
 #endif  // BUILDFLAG(IS_ANDROID)
  private:
   friend class FrameNavigationDisabler;

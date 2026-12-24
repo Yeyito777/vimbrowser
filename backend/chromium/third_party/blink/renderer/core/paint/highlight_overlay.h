@@ -27,8 +27,6 @@ class CORE_EXPORT HighlightOverlay {
   enum class HighlightLayerType : uint8_t {
     kOriginating,
     kCustom,
-    kGrammar,
-    kSpelling,
     kTargetText,
     kSearchText,
     kSearchTextActiveMatch,
@@ -221,8 +219,6 @@ class CORE_EXPORT HighlightOverlay {
       const PaintInfo& paint_info,
       const LayoutSelectionStatus* selection,
       const DocumentMarkerVector& custom,
-      const DocumentMarkerVector& grammar,
-      const DocumentMarkerVector& spelling,
       const DocumentMarkerVector& target,
       const DocumentMarkerVector& search);
 
@@ -236,8 +232,6 @@ class CORE_EXPORT HighlightOverlay {
       const HeapVector<HighlightLayer>& layers,
       const LayoutSelectionStatus* selection,
       const DocumentMarkerVector& custom,
-      const DocumentMarkerVector& grammar,
-      const DocumentMarkerVector& spelling,
       const DocumentMarkerVector& target,
       const DocumentMarkerVector& search);
 

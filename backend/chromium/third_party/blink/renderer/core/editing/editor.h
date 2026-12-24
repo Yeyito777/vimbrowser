@@ -53,7 +53,6 @@ class LocalFrame;
 class HitTestResult;
 class KeyboardEvent;
 class KillRing;
-class SpellChecker;
 enum class SyncCondition;
 class CSSPropertyValueSet;
 class TextEvent;
@@ -268,7 +267,6 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
     return *frame_;
   }
 
-  SpellChecker& GetSpellChecker() const;
   FrameSelection& GetFrameSelection() const;
 
   bool HandleEditingKeyboardEvent(KeyboardEvent*);

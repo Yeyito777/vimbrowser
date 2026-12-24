@@ -98,7 +98,6 @@ class WebNode;
 class WebPerformanceMetricsForNestedContexts;
 class WebPerformanceMetricsForReporting;
 class WebRemoteFrameImpl;
-class WebSpellCheckPanelHostClient;
 class WebView;
 class WebViewImpl;
 class WindowAgentFactory;
@@ -242,13 +241,6 @@ class CORE_EXPORT WebLocalFrameImpl final
 
 
   bool SetEditableSelectionOffsets(int start, int end) override;
-  bool AddImeTextSpansToExistingText(
-      const std::vector<ui::ImeTextSpan>& ime_text_spans,
-      unsigned text_start,
-      unsigned text_end) override;
-  bool ClearImeTextSpansByType(ui::ImeTextSpan::Type type,
-                               unsigned text_start,
-                               unsigned text_end) override;
   bool SetCompositionFromExistingText(
       int composition_start,
       int composition_end,
@@ -261,15 +253,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   void ReplaceSelection(const WebString&) override;
   void DeleteSurroundingText(int before, int after) override;
   void DeleteSurroundingTextInCodePoints(int before, int after) override;
-  void SetTextCheckClient(WebTextCheckClient*) override;
-  void SetSpellCheckPanelHostClient(WebSpellCheckPanelHostClient*) override;
-  WebSpellCheckPanelHostClient* SpellCheckPanelHostClient() const override {
-    return spell_check_panel_host_client_;
-  }
-  void ReplaceMisspelledRange(const WebString&) override;
-  void RemoveSpellingMarkers() override;
-  void RemoveSpellingMarkersUnderWords(
-      const std::vector<WebString>& words) override;
   WebContentSettingsClient* GetContentSettingsClient() const override;
   void SetContentSettingsClient(WebContentSettingsClient*) override;
   const mojom::RendererContentSettingsPtr& GetContentSettings() const override;
@@ -529,10 +512,6 @@ class CORE_EXPORT WebLocalFrameImpl final
 
   WebFrameWidgetImpl* FrameWidgetImpl() { return frame_widget_.Get(); }
 
-  WebTextCheckClient* GetTextCheckerClient() const {
-    return text_check_client_;
-  }
-
   FindInPage* GetFindInPage() const { return find_in_page_.Get(); }
 
   TextFinder* GetTextFinder() const;
@@ -692,9 +671,7 @@ class CORE_EXPORT WebLocalFrameImpl final
 
   WebInputMethodControllerImpl input_method_controller_;
 
-  WebTextCheckClient* text_check_client_;
 
-  WebSpellCheckPanelHostClient* spell_check_panel_host_client_;
 
   mojom::BackForwardCacheNotRestoredReasonsPtr not_restored_reasons_;
 

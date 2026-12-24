@@ -717,12 +717,12 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   virtual AXObject* PreviousOnLine() const;
 
   // Searches the object's ancestors for an aria-invalid attribute of type
-  // spelling or grammar, and returns a document marker representing the value
+  // spelling or grammar, and returns the marker type representing the value
   // of this attribute. As an optimization, goes up until the deepest line
   // breaking object which, in most cases, is the paragraph containing this
   // object.
-  std::optional<const DocumentMarker::MarkerType>
-  GetAriaSpellingOrGrammarMarker() const;
+  std::optional<ax::mojom::blink::MarkerType> GetAriaSpellingOrGrammarMarker()
+      const;
 
   // For all inline text objects: Returns the horizontal pixel offset of each
   // character in the object's text, rounded to the nearest integer. Negative

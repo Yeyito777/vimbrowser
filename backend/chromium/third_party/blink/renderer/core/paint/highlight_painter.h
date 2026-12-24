@@ -157,8 +157,8 @@ class CORE_EXPORT HighlightPainter {
     kNoHighlights,
     // Caller should use PaintOriginatingText and PaintHighlightOverlays.
     // This happens if there are highlights that may involve the text
-    // fragment, except in some situations with only spelling/grammar
-    // (kFastSpellingGrammar) or selection (kFastSelection).
+    // fragment, except in some situations with only selection
+    // (kFastSelection).
     kOverlay,
     // Caller should use PaintSelectedText only.
     // This happens if ShouldPaintSelectedTextOnly is true, such as when
@@ -170,21 +170,12 @@ class CORE_EXPORT HighlightPainter {
     // is a selection, and neither the selection nor the originating content
     // has any decorations.
     kFastSelection,
-    // Caller should use FastPaintSpellingGrammarDecorations.
-    // This happens if the only highlights that may involve the text fragment
-    // are spelling and/or grammar errors, they are completely unstyled (since
-    // the default style only adds a spelling or grammar decoration), and the
-    // originating content has no decorations.
-    kFastSpellingGrammar
   };
   Case PaintCase() const;
 
   static TextOffsetRange GetFragmentDOMOffsets(const Text& text,
                                                unsigned from,
                                                unsigned to);
-
-  // PaintCase() == kFastSpellingGrammar only
-  void FastPaintSpellingGrammarDecorations();
 
   void PaintOriginatingShadow(const TextPaintStyle&);
   void PaintHighlightOverlays(const TextPaintStyle&,
@@ -200,8 +191,6 @@ class CORE_EXPORT HighlightPainter {
 
   // Query various style pieces for the given marker type
   static PseudoId PseudoFor(DocumentMarker::MarkerType type);
-  static TextDecorationLine LineFor(DocumentMarker::MarkerType type);
-  static Color ColorFor(DocumentMarker::MarkerType type);
 
   SelectionPaintState* Selection() { return selection_; }
 
@@ -218,21 +207,6 @@ class CORE_EXPORT HighlightPainter {
                                            unsigned end_offset);
   const PhysicalRect ComputeBackgroundRectForSelection(unsigned start_offset,
                                                        unsigned end_offset);
-  void FastPaintSpellingGrammarDecorations(const Text& text_node,
-                                           const StringView& text,
-                                           const DocumentMarkerVector& markers);
-  void PaintOneSpellingGrammarDecoration(DocumentMarker::MarkerType,
-                                         const StringView& text,
-                                         unsigned paint_start_offset,
-                                         unsigned paint_end_offset);
-  void PaintOneSpellingGrammarDecoration(
-      DocumentMarker::MarkerType,
-      const StringView& text,
-      unsigned paint_start_offset,
-      unsigned paint_end_offset,
-      const ComputedStyle& style,
-      const TextPaintStyle& text_style,
-      const AppliedTextDecoration* decoration_override);
   LineRelativeRect LineRelativeWorldRect(
       const HighlightOverlay::HighlightRange&);
   LineRelativeRect LocalRectInWritingModeSpace(unsigned from,
@@ -278,8 +252,6 @@ class CORE_EXPORT HighlightPainter {
   DocumentMarkerVector markers_;
   DocumentMarkerVector search_;
   DocumentMarkerVector target_;
-  DocumentMarkerVector spelling_;
-  DocumentMarkerVector grammar_;
   DocumentMarkerVector custom_;
   HeapVector<HighlightLayer> layers_;
   HeapVector<HighlightPart> parts_;

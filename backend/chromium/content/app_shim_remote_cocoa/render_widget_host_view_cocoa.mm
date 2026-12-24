@@ -167,8 +167,8 @@ void ExtractUnderlines(NSAttributedString* string,
               ? ui::ImeTextSpan::Thickness::kThick
               : ui::ImeTextSpan::Thickness::kThin;
       ui::ImeTextSpan ui_ime_text_span = ui::ImeTextSpan(
-          ui::ImeTextSpan::Type::kComposition, range.location,
-          NSMaxRange(range), thickness, ui::ImeTextSpan::UnderlineStyle::kSolid,
+          range.location, NSMaxRange(range), thickness,
+          ui::ImeTextSpan::UnderlineStyle::kSolid,
           SK_ColorTRANSPARENT);
       ui_ime_text_span.underline_color = color;
       ime_text_spans->push_back(ui_ime_text_span);
@@ -2457,7 +2457,7 @@ extern NSString* NSTextInputReplacementRangeAttributeName;
     ExtractUnderlines(string, &_imeTextSpans);
   } else {
     // Use a thin black underline by default.
-    _imeTextSpans.emplace_back(ui::ImeTextSpan::Type::kComposition, 0, length,
+    _imeTextSpans.emplace_back(0, length,
                                ui::ImeTextSpan::Thickness::kThin,
                                ui::ImeTextSpan::UnderlineStyle::kSolid,
                                SK_ColorTRANSPARENT);

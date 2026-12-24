@@ -179,7 +179,6 @@
 #include "third_party/blink/renderer/core/editing/selection_template.h"
 #include "third_party/blink/renderer/core/editing/serializers/serialization.h"
 #include "third_party/blink/renderer/core/editing/set_selection_options.h"
-#include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
 #include "third_party/blink/renderer/core/editing/text_affinity.h"
 #include "third_party/blink/renderer/core/editing/visible_position.h"
 #include "third_party/blink/renderer/core/events/after_print_event.h"
@@ -1388,32 +1387,6 @@ void WebLocalFrameImpl::SetIsCaretBrowsingOverridden(bool overridden) {
   GetFrame()->SetIsCaretBrowsingOverridden(overridden);
 }
 
-void WebLocalFrameImpl::ReplaceMisspelledRange(const WebString& text) {
-  // If this caret selection has two or more markers, this function replace the
-  // range covered by the first marker with the specified word as Microsoft Word
-  // does.
-  if (GetFrame()->GetWebPluginContainer())
-    return;
-
-  // TODO(editing-dev): The use of UpdateStyleAndLayout
-  // needs to be audited.  see http://crbug.com/590369 for more details.
-  GetFrame()->GetDocument()->UpdateStyleAndLayout(
-      DocumentUpdateReason::kSpellCheck);
-
-  GetFrame()->GetSpellChecker().ReplaceMisspelledRange(text);
-}
-
-void WebLocalFrameImpl::RemoveSpellingMarkers() {
-  GetFrame()->GetSpellChecker().RemoveSpellingMarkers();
-}
-
-void WebLocalFrameImpl::RemoveSpellingMarkersUnderWords(
-    const std::vector<WebString>& words) {
-  Vector<String> converted_words;
-  converted_words.append_range(words);
-  GetFrame()->RemoveSpellingMarkersUnderWords(converted_words);
-}
-
 bool WebLocalFrameImpl::HasSelection() const {
   DCHECK(GetFrame());
   WebPluginContainerImpl* plugin_container =
@@ -1651,50 +1624,6 @@ bool WebLocalFrameImpl::SetEditableSelectionOffsets(int start, int end) {
 
   return GetFrame()->GetInputMethodController().SetEditableSelectionOffsets(
       PlainTextRange(start, end));
-}
-
-bool WebLocalFrameImpl::AddImeTextSpansToExistingText(
-    const std::vector<ui::ImeTextSpan>& ime_text_spans,
-    unsigned text_start,
-    unsigned text_end) {
-  TRACE_EVENT0("blink", "WebLocalFrameImpl::AddImeTextSpansToExistingText");
-
-  if (!GetFrame()->GetEditor().CanEdit())
-    return false;
-
-  InputMethodController& input_method_controller =
-      GetFrame()->GetInputMethodController();
-
-  // TODO(editing-dev): The use of UpdateStyleAndLayout
-  // needs to be audited.  See http://crbug.com/590369 for more details.
-  GetFrame()->GetDocument()->UpdateStyleAndLayout(
-      DocumentUpdateReason::kEditing);
-
-  input_method_controller.AddImeTextSpansToExistingText(
-      ImeTextSpanVectorBuilder::Build(ime_text_spans), text_start, text_end);
-
-  return true;
-}
-bool WebLocalFrameImpl::ClearImeTextSpansByType(ui::ImeTextSpan::Type type,
-                                                unsigned text_start,
-                                                unsigned text_end) {
-  TRACE_EVENT0("blink", "WebLocalFrameImpl::ClearImeTextSpansByType");
-
-  if (!GetFrame()->GetEditor().CanEdit())
-    return false;
-
-  InputMethodController& input_method_controller =
-      GetFrame()->GetInputMethodController();
-
-  // TODO(editing-dev): The use of UpdateStyleAndLayout
-  // needs to be audited.  See http://crbug.com/590369 for more details.
-  GetFrame()->GetDocument()->UpdateStyleAndLayout(
-      DocumentUpdateReason::kEditing);
-
-  input_method_controller.ClearImeTextSpansByType(ConvertUiTypeToType(type),
-                                                  text_start, text_end);
-
-  return true;
 }
 
 bool WebLocalFrameImpl::SetCompositionFromExistingText(
@@ -2245,7 +2174,6 @@ WebLocalFrameImpl::WebLocalFrameImpl(
           MakeGarbageCollected<FindInPage>(*this, interface_registry)),
       interface_registry_(interface_registry),
       input_method_controller_(*this),
-      spell_check_panel_host_client_(nullptr),
       not_restored_reasons_(
           mojom::BackForwardCacheNotRestoredReasonsPtr(nullptr)) {
   CHECK(client_);
@@ -3098,16 +3026,6 @@ void WebLocalFrameImpl::AddGenericIssueImpl(
   DCHECK(GetFrame());
   AuditsIssue::ReportGenericIssue(GetFrame(), error_type, violating_node_id,
                                   violating_node_attribute);
-}
-
-void WebLocalFrameImpl::SetTextCheckClient(
-    WebTextCheckClient* text_check_client) {
-  text_check_client_ = text_check_client;
-}
-
-void WebLocalFrameImpl::SetSpellCheckPanelHostClient(
-    WebSpellCheckPanelHostClient* spell_check_panel_host_client) {
-  spell_check_panel_host_client_ = spell_check_panel_host_client;
 }
 
 WebFrameWidgetImpl* WebLocalFrameImpl::LocalRootFrameWidget() {

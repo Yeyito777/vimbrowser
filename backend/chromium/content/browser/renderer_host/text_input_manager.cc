@@ -70,43 +70,6 @@ const ui::mojom::TextInputState* TextInputManager::GetTextInputState() const {
   return text_input_state_map_.at(active_view_).get();
 }
 
-gfx::Range TextInputManager::GetAutocorrectRange() const {
-  if (!active_view_)
-    return gfx::Range();
-
-  for (auto const& pair : text_input_state_map_) {
-    for (const auto& ime_text_span_info : pair.second->ime_text_spans_info) {
-      if (ime_text_span_info->span.type ==
-          ui::ImeTextSpan::Type::kAutocorrect) {
-        return gfx::Range(ime_text_span_info->span.start_offset,
-                          ime_text_span_info->span.end_offset);
-      }
-    }
-  }
-  return gfx::Range();
-}
-
-std::optional<ui::GrammarFragment> TextInputManager::GetGrammarFragment(
-    gfx::Range range) const {
-  if (!active_view_)
-    return std::nullopt;
-
-  for (const auto& ime_text_span_info :
-       text_input_state_map_.at(active_view_)->ime_text_spans_info) {
-    if (ime_text_span_info->span.type ==
-            ui::ImeTextSpan::Type::kGrammarSuggestion &&
-        ime_text_span_info->span.suggestions.size() > 0) {
-      auto span_range = gfx::Range(ime_text_span_info->span.start_offset,
-                                   ime_text_span_info->span.end_offset);
-      if (span_range.Contains(range)) {
-        return ui::GrammarFragment(span_range,
-                                   ime_text_span_info->span.suggestions[0]);
-      }
-    }
-  }
-  return std::nullopt;
-}
-
 const TextInputManager::SelectionRegion* TextInputManager::GetSelectionRegion(
     RenderWidgetHostViewBase* view) const {
   DCHECK(!view || IsRegistered(view));
@@ -195,12 +158,6 @@ void TextInputManager::UpdateTextInputState(
                ? text_input_state.edit_context_control_bounds->ToString()
                : ""));
   text_input_state_map_[view] = text_input_state.Clone();
-  for (const auto& ime_text_span_info :
-       text_input_state_map_[view]->ime_text_spans_info) {
-    const gfx::Rect& bounds = ime_text_span_info->bounds;
-    ime_text_span_info->bounds = gfx::Rect(
-        view->TransformPointToRootCoordSpace(bounds.origin()), bounds.size());
-  }
 
   // If |view| is different from |active_view| and its |TextInputState.type| is
   // not NONE, |active_view_| should change to |view|.
