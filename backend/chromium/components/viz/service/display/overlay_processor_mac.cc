@@ -43,7 +43,6 @@ gfx::Rect OverlayProcessorMac::GetAndResetOverlayDamage() {
 void OverlayProcessorMac::ProcessForOverlays(
     DisplayResourceProvider* resource_provider,
     AggregatedRenderPassList* render_passes,
-    const SkM44& output_color_matrix,
     const PrimaryPlaneParams& primary_plane_params,
     CandidateList* candidates,
     gfx::Rect* damage_rect,

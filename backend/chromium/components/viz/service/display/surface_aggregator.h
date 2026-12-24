@@ -82,7 +82,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
     return previous_contained_frame_sinks_;
   }
   void SetFullDamageForSurface(const SurfaceId& surface_id);
-  void set_output_is_secure(bool secure) { output_is_secure_ = secure; }
 
   // Set the color spaces for the created RenderPasses, which is propagated
   // to the output surface.
@@ -272,8 +271,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   // Will be true for duration of Aggregate() function.
   bool is_inside_aggregate_ = false;
-
-  bool output_is_secure_ = false;
 
   // The color space for the root render pass. If this is different from its
   // blending color space (e.g. for HDR), then a final render pass to convert

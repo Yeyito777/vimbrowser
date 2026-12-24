@@ -49,10 +49,6 @@ void FrameIntervalDecider::UpdateSettings(
                  [](const std::monostate& monostate) {},
                  [](const FixedIntervalSettings& fixed_interval_settings) {
                    CHECK(!fixed_interval_settings.supported_intervals.empty());
-                 },
-                 [](const ContinuousRangeSettings& continuous_range_settings) {
-                   CHECK_LE(continuous_range_settings.min_interval,
-                            continuous_range_settings.max_interval);
                  }),
              settings.interval_settings);
 
@@ -97,10 +93,6 @@ void FrameIntervalDecider::Decide(
             },
             [](const FixedIntervalSettings& fixed_interval_settings) -> Result {
               return ResultInterval{fixed_interval_settings.default_interval};
-            },
-            [](const ContinuousRangeSettings& continuous_range_settings)
-                -> Result {
-              return ResultInterval{continuous_range_settings.default_interval};
             }),
         settings_.interval_settings);
   }

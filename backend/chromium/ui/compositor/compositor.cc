@@ -46,7 +46,6 @@
 #include "components/viz/host/host_frame_sink_manager.h"
 #include "components/viz/host/renderer_settings_creation.h"
 #include "services/viz/privileged/mojom/compositing/display_private.mojom.h"
-#include "services/viz/privileged/mojom/compositing/vsync_parameter_observer.mojom.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "ui/base/ozone_buildflags.h"
 #include "ui/base/ui_base_features.h"
@@ -312,9 +311,6 @@ void Compositor::SetLayerTreeFrameSink(
     display_private_->Resize(size());
     display_private_->SetDisplayVisible(host_->IsVisible());
     display_private_->SetDisplayColorSpaces(display_color_spaces_);
-    display_private_->SetDisplayColorMatrix(
-        gfx::SkM44ToTransform(display_color_matrix_));
-    display_private_->SetOutputIsSecure(output_is_secure_);
 #if BUILDFLAG(IS_MAC)
     display_private_->SetVSyncDisplayID(display_id_);
 #endif
@@ -322,7 +318,6 @@ void Compositor::SetLayerTreeFrameSink(
       display_private_->SetDisplayVSyncParameters(vsync_timebase_,
                                                   vsync_interval_);
     }
-    display_private_->SetMaxVSyncAndVrr(max_vsync_interval_, vrr_state_);
   }
 
   MaybeUpdateObserveBeginFrame();
@@ -361,12 +356,6 @@ void Compositor::EnableAnimations() {
 
 cc::AnimationTimeline* Compositor::GetAnimationTimeline() const {
   return animation_timeline_.get();
-}
-
-void Compositor::SetDisplayColorMatrix(const SkM44& matrix) {
-  display_color_matrix_ = matrix;
-  if (display_private_)
-    display_private_->SetDisplayColorMatrix(gfx::SkM44ToTransform(matrix));
 }
 
 void Compositor::ScheduleFullRedraw() {
@@ -541,23 +530,6 @@ void Compositor::SetDisplayVSyncParameters(base::TimeTicks timebase,
   vsync_interval_ = interval;
   if (display_private_)
     display_private_->SetDisplayVSyncParameters(timebase, interval);
-}
-
-void Compositor::AddVSyncParameterObserver(
-    mojo::PendingRemote<viz::mojom::VSyncParameterObserver> observer) {
-  if (display_private_)
-    display_private_->AddVSyncParameterObserver(std::move(observer));
-}
-
-void Compositor::SetMaxVSyncAndVrr(
-    const std::optional<base::TimeDelta>& max_vsync_interval,
-    display::VariableRefreshRateState vrr_state) {
-  max_vsync_interval_ = max_vsync_interval;
-  vrr_state_ = vrr_state;
-
-  if (display_private_) {
-    display_private_->SetMaxVSyncAndVrr(max_vsync_interval, vrr_state);
-  }
 }
 
 void Compositor::SetAcceleratedWidget(gfx::AcceleratedWidget widget) {
@@ -770,12 +742,6 @@ void Compositor::OnCompleteSwapWithNewSize(const gfx::Size& size) {
       &CompositorObserver::OnCompositingCompleteSwapWithNewSize, this, size);
 }
 #endif  // BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
-
-void Compositor::SetOutputIsSecure(bool output_is_secure) {
-  output_is_secure_ = output_is_secure;
-  if (display_private_)
-    display_private_->SetOutputIsSecure(output_is_secure);
-}
 
 const cc::LayerTreeDebugState& Compositor::GetLayerTreeDebugState() const {
   return host_->GetDebugState();

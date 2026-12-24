@@ -21,13 +21,11 @@
 #include "gpu/command_buffer/service/gpu_task_scheduler_helper.h"
 #include "gpu/ipc/common/surface_handle.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
-#include "third_party/skia/include/core/SkM44.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/overlay_transform.h"
 #include "ui/gfx/surface_origin.h"
 #include "ui/latency/latency_info.h"
-
 
 namespace gfx {
 class ColorSpace;
@@ -56,7 +54,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
                 // the user.
     kHardware,  // The orientation same to the hardware.
   };
-
 
   struct Capabilities {
     Capabilities();
@@ -128,11 +125,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   // Downcasts to SkiaOutputSurface if it is one and returns nullptr otherwise.
   virtual SkiaOutputSurface* AsSkiaOutputSurface();
 
-  void set_color_matrix(const SkM44& color_matrix) {
-    color_matrix_ = color_matrix;
-  }
-  const SkM44& color_matrix() const { return color_matrix_; }
-
   // Only useful for GPU backend.
   virtual gpu::SurfaceHandle GetSurfaceHandle() const;
 
@@ -194,14 +186,12 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   virtual void SetDisplayTransformHint(gfx::OverlayTransform transform) = 0;
   virtual gfx::OverlayTransform GetDisplayTransform() = 0;
 
-
   // If set to true, the OutputSurface must deliver
   // OutputSurfaceclient::DidSwapWithSize notifications to its client.
   // OutputSurfaces which support delivering swap size notifications should
   // override this.
   virtual void SetNeedsSwapSizeNotifications(
       bool needs_swap_size_notifications);
-
 
   // Read back the contents of this output surface. This reads back the root
   // render pass and does not affect rendering in the ways that a copy request
@@ -216,9 +206,7 @@ class VIZ_SERVICE_EXPORT OutputSurface {
  private:
   const Type type_;
   std::unique_ptr<SoftwareOutputDevice> software_device_;
-  SkM44 color_matrix_;
 };
-
 
 }  // namespace viz
 

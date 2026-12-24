@@ -360,35 +360,9 @@ void Display::DisableSwapUntilResize(
     std::move(no_pending_swaps_callback).Run();
 }
 
-void Display::SetColorMatrix(const SkM44& matrix) {
-  if (output_surface_)
-    output_surface_->set_color_matrix(matrix);
-
-  // Force a redraw.
-  if (aggregator_) {
-    if (current_surface_id_.is_valid())
-      aggregator_->SetFullDamageForSurface(current_surface_id_);
-  }
-
-  damage_tracker_->SetRootSurfaceDamaged();
-}
-
 void Display::SetDisplayColorSpaces(
     const gfx::DisplayColorSpaces& display_color_spaces) {
   display_color_spaces_ = display_color_spaces;
-}
-
-void Display::SetOutputIsSecure(bool secure) {
-  if (secure == output_is_secure_)
-    return;
-  output_is_secure_ = secure;
-
-  if (aggregator_) {
-    aggregator_->set_output_is_secure(secure);
-    // Force a redraw.
-    if (current_surface_id_.is_valid())
-      aggregator_->SetFullDamageForSurface(current_surface_id_);
-  }
 }
 
 void Display::InitializeRenderer() {
@@ -417,7 +391,6 @@ void Display::InitializeRenderer() {
   aggregator_ = std::make_unique<SurfaceAggregator>(surface_manager_,
                                                     resource_provider_.get());
 
-  aggregator_->set_output_is_secure(output_is_secure_);
   aggregator_->SetMaxRenderTargetSize(
       output_surface_->capabilities().max_render_target_size);
 }
