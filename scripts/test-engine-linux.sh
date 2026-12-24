@@ -134,6 +134,7 @@ shell_tests=(
   pending
   workload
   style_sharing
+  color_scheme
   text_breaking
   text_fragment
   media
