@@ -46,6 +46,12 @@ class SerializedData {
   static constexpr uint32_t kMagicNumber =
       0xC0DE0000 ^ ExternalReferenceTable::kSize;
 
+  // What a code cache entry has to match besides the flags: V8's version and
+  // the builtins of this build. Bytecode and wasm code name runtime functions,
+  // builtins and external references by index, and those move between two
+  // builds of the same V8 version.
+  V8_EXPORT_PRIVATE static uint32_t BuildHash();
+
  protected:
   void SetHeaderValue(uint32_t offset, uint32_t value) {
     base::WriteLittleEndianValue(reinterpret_cast<Address>(data_) + offset,

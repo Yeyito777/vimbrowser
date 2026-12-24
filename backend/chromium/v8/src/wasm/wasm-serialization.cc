@@ -138,7 +138,7 @@ void WriteHeader(Writer* writer, WasmEnabledFeatures enabled_features,
                  const CompileTimeImports& compile_imports) {
   DCHECK_EQ(0, writer->bytes_written());
   writer->Write(SerializedData::kMagicNumber);
-  writer->Write(Version::Hash());
+  writer->Write(SerializedData::BuildHash());
   writer->Write(CpuFeatures::SupportedFeatures().ToIntegral());
   writer->Write(FlagList::Hash());
   writer->Write(enabled_features.ToIntegral());

@@ -5,6 +5,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -32,6 +33,8 @@
 #include "src/objects/number-string-cache-inl.h"
 #include "src/objects/shared-function-info-inl.h"
 #include "src/objects/string-inl.h"
+#include "src/snapshot/code-serializer.h"
+#include "src/utils/version.h"
 
 namespace {
 namespace i = v8::internal;
@@ -830,6 +833,62 @@ void TestProfiler() {
 }
 } // namespace
 
+// A code cache on disk outlives an update of the browser. One written by
+// another build of the same V8 version names builtins and runtime functions by
+// other indices, so it has to be refused like one of another version.
+bool CacheAccepted(std::vector<uint8_t> *cache, bool other_build) {
+  auto *engine = NewIsolate();
+  bool accepted = false;
+  {
+    v8::Isolate::Scope entered(engine);
+    v8::HandleScope handles(engine);
+    auto context = v8::Context::New(engine);
+    v8::Context::Scope scope(context);
+    auto text = v8::String::NewFromUtf8Literal(
+        engine, "(function (x) { return [x].map(y => y + 1)[0]; })(41)");
+    const bool create = cache->empty();
+    if (other_build) {
+      const uint32_t version = i::Version::Hash();
+      CHECK_NE(version, i::SerializedData::BuildHash());
+      std::memcpy(cache->data() + i::SerializedCodeData::kVersionHashOffset,
+                  &version, sizeof(version));
+    }
+    v8::ScriptCompiler::Source source(
+        text, create ? nullptr
+                     : new v8::ScriptCompiler::CachedData(
+                           cache->data(), static_cast<int>(cache->size())));
+    auto script =
+        v8::ScriptCompiler::CompileUnboundScript(
+            engine, &source,
+            create ? v8::ScriptCompiler::kNoCompileOptions
+                   : v8::ScriptCompiler::kConsumeCodeCache)
+            .ToLocalChecked();
+    auto result = script->BindToCurrentContext()
+                      ->Run(context)
+                      .ToLocalChecked()
+                      ->Int32Value(context)
+                      .FromJust();
+    CHECK_EQ(result, 42);
+    if (create) {
+      std::unique_ptr<v8::ScriptCompiler::CachedData> data(
+          v8::ScriptCompiler::CreateCodeCache(script));
+      cache->assign(data->data, data->data + data->length);
+    } else {
+      accepted = !source.GetCachedData()->rejected;
+    }
+  }
+  Dispose(engine);
+  return accepted;
+}
+
+void TestCodeCacheBuild() {
+  std::vector<uint8_t> cache;
+  CacheAccepted(&cache, false);
+  CHECK(CacheAccepted(&cache, false));
+  CHECK(!CacheAccepted(&cache, true));
+  std::printf("A code cache of another build is refused\n");
+}
+
 int main(int argc, char **argv) {
   CHECK_EQ(argc, 3);
   // Keep the progress of a run which aborts.
@@ -872,6 +931,7 @@ int main(int argc, char **argv) {
   Dispose(plain);
   TestNumberStringBuiltins();
   TestProfiler();
+  TestCodeCacheBuild();
   v8::V8::Dispose();
   v8::V8::DisposePlatform();
 }
