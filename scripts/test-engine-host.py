@@ -656,15 +656,16 @@ def check_recovery(release, root, env, url, retired):
     # None of Chrome's saved profile selections or deletion queues are
     # authoritative for a CEF context, including the pre-migration format.
     data = json.loads(state.read_text())
-    data["profile"].update(last_used="Decoy", last_active_profiles=["Decoy"])
-    data["profile"]["info_cache"].update({
+    profile = data.setdefault("profile", {})
+    profile.update(last_used="Decoy", last_active_profiles=["Decoy"])
+    profile.setdefault("info_cache", {}).update({
         "contexts-dormant": {"is_ephemeral": True},
         "contexts-invalid": {"is_ephemeral": "unknown"},
         "../link-target": {"is_ephemeral": True},
     })
     # Duplicate and non-string metadata must never turn into disk paths.
-    data["profile"]["profiles_order"] = ["Default", "Default", None, "../link-target"]
-    data["profile"]["profile_counts_reported"] = "1"
+    profile["profiles_order"] = ["Default", "Default", None, "../link-target"]
+    profile["profile_counts_reported"] = "1"
     data["profiles"] = {
         "profiles_deleted": [str(primary), str(cache / "contexts-host-test")],
         "profile_basenames_deleted": [
@@ -683,15 +684,14 @@ def check_recovery(release, root, env, url, retired):
     # Even an explicitly ephemeral or malformed primary must survive.
     valid_state = state.read_text()
     attributes = json.loads(valid_state)["profile"]
-    order = attributes["profiles_order"]
-    expected = {"Default", "contexts-host-test", "contexts-dormant", "contexts-invalid"}
-    if len(order) != len(expected) or set(order) != expected:
-        raise AssertionError(f"invalid profile order after recovery: {order}")
+    # This engine keeps no list of profiles, so Chrome's stays as it was found.
+    if attributes["profiles_order"] != profile["profiles_order"]:
+        raise AssertionError(f"startup rewrote the profile order: {attributes['profiles_order']}")
     if attributes.get("profile_counts_reported") != "1":
         raise AssertionError("profile census rewrote legacy metadata")
     for ephemeral in (True, "unknown"):
         data = json.loads(valid_state)
-        data["profile"]["info_cache"]["Default"]["is_ephemeral"] = ephemeral
+        data["profile"]["info_cache"].setdefault("Default", {})["is_ephemeral"] = ephemeral
         state.write_text(json.dumps(data))
         check_refusal(release, root, env, url)
         intact()

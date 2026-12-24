@@ -27,7 +27,6 @@ source_set("themes") {
   ]
   deps = [
     "//chrome/app/theme:theme_resources",
-    "//chrome/browser/new_tab_page/chrome_colors",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/common",
     "//components/keyed_service/content",

@@ -68,8 +68,6 @@
 #include "chrome/browser/prefs/profile_pref_store_manager.h"
 #include "chrome/browser/profiles/chrome_version_service.h"
 #include "chrome/browser/profiles/pref_service_builder_utils.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_destroyer.h"
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/profiles/profile_manager.h"
@@ -251,14 +249,6 @@ void ProfileImpl::RegisterProfilePrefs(
                                 safe_search_api::YOUTUBE_RESTRICT_OFF);
   registry->RegisterStringPref(prefs::kAllowedDomainsForApps, std::string());
 
-  registry->RegisterIntegerPref(prefs::kProfileAvatarIndex, -1);
-  // Whether a profile is using an avatar without having explicitely chosen it
-  // (i.e. was assigned by default by legacy profile creation).
-  registry->RegisterBooleanPref(prefs::kProfileUsingDefaultAvatar, true);
-  registry->RegisterBooleanPref(prefs::kProfileUsingGAIAAvatar, false);
-  // Whether a profile is using a default avatar name (eg. Pickles or Person 1).
-  registry->RegisterBooleanPref(prefs::kProfileUsingDefaultName, true);
-  registry->RegisterStringPref(prefs::kProfileName, std::string());
   uint32_t home_page_flags = user_prefs::PrefRegistrySyncable::SYNCABLE_PREF;
   registry->RegisterStringPref(prefs::kHomePage, std::string(),
                                home_page_flags);
@@ -387,44 +377,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
     prefs->SetTime(prefs::kProfileCreationTime, path_creation_time_);
 
   pref_change_registrar_.Init(prefs);
-  pref_change_registrar_.Add(
-      prefs::kSupervisedUserId,
-      base::BindRepeating(&ProfileImpl::UpdateSupervisedUserIdInStorage,
-                          base::Unretained(this)));
-
-  // Changes in the profile avatar.
-  pref_change_registrar_.Add(
-      prefs::kProfileAvatarIndex,
-      base::BindRepeating(&ProfileImpl::UpdateAvatarInStorage,
-                          base::Unretained(this)));
-  pref_change_registrar_.Add(
-      prefs::kProfileUsingDefaultAvatar,
-      base::BindRepeating(&ProfileImpl::UpdateAvatarInStorage,
-                          base::Unretained(this)));
-  pref_change_registrar_.Add(
-      prefs::kProfileUsingGAIAAvatar,
-      base::BindRepeating(&ProfileImpl::UpdateAvatarInStorage,
-                          base::Unretained(this)));
-
-  // Changes in the profile name.
-  pref_change_registrar_.Add(
-      prefs::kProfileUsingDefaultName,
-      base::BindRepeating(&ProfileImpl::UpdateNameInStorage,
-                          base::Unretained(this)));
-  pref_change_registrar_.Add(
-      prefs::kProfileName,
-      base::BindRepeating(&ProfileImpl::UpdateNameInStorage,
-                          base::Unretained(this)));
-
-  pref_change_registrar_.Add(
-      prefs::kForceEphemeralProfiles,
-      base::BindRepeating(&ProfileImpl::UpdateIsEphemeralInStorage,
-                          base::Unretained(this)));
-
-  // Initialize components that depend on the current value.
-  UpdateSupervisedUserIdInStorage();
-  UpdateIsEphemeralInStorage();
-
   auto* db_provider = GetDefaultStoragePartition()->GetProtoDatabaseProvider();
   key_->SetProtoDatabaseProvider(db_provider);
 
@@ -618,9 +570,6 @@ void ProfileImpl::OnLocaleReady(CreateMode create_mode) {
 
   // Migrate obsolete prefs.
   MigrateObsoleteProfilePrefs(GetPrefs(), GetPath());
-
-  g_browser_process->profile_manager()->InitProfileUserPrefs(this);
-
 
   SimpleDependencyManager::GetInstance()->CreateServices(GetProfileKey());
 
@@ -858,50 +807,4 @@ GURL ProfileImpl::GetHomePage() {
   if (!home_page.is_valid())
     return GURL(chrome::kChromeUINewTabURL);
   return home_page;
-}
-
-void ProfileImpl::UpdateSupervisedUserIdInStorage() {
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  ProfileAttributesEntry* entry = profile_manager->GetProfileAttributesStorage()
-                                      .GetProfileAttributesWithPath(GetPath());
-  if (entry)
-    entry->SetSupervisedUserId(GetPrefs()->GetString(prefs::kSupervisedUserId));
-}
-
-void ProfileImpl::UpdateNameInStorage() {
-  ProfileAttributesEntry* entry = g_browser_process->profile_manager()
-                                      ->GetProfileAttributesStorage()
-                                      .GetProfileAttributesWithPath(GetPath());
-  if (entry) {
-    entry->SetLocalProfileName(
-        base::UTF8ToUTF16(GetPrefs()->GetString(prefs::kProfileName)),
-        GetPrefs()->GetBoolean(prefs::kProfileUsingDefaultName));
-  }
-}
-
-void ProfileImpl::UpdateAvatarInStorage() {
-  ProfileAttributesEntry* entry = g_browser_process->profile_manager()
-                                      ->GetProfileAttributesStorage()
-                                      .GetProfileAttributesWithPath(GetPath());
-  if (entry) {
-    entry->SetAvatarIconIndex(
-        GetPrefs()->GetInteger(prefs::kProfileAvatarIndex));
-    entry->SetIsUsingDefaultAvatar(
-        GetPrefs()->GetBoolean(prefs::kProfileUsingDefaultAvatar));
-    entry->SetIsUsingGAIAPicture(
-        GetPrefs()->GetBoolean(prefs::kProfileUsingGAIAAvatar));
-  }
-}
-
-void ProfileImpl::UpdateIsEphemeralInStorage() {
-  ProfileAttributesEntry* entry = g_browser_process->profile_manager()
-                                      ->GetProfileAttributesStorage()
-                                      .GetProfileAttributesWithPath(GetPath());
-  // If a profile is omitted, it has to be ephemeral and thus setting the value
-  // based on the pref does not make any sense. Whenever the profile is set as
-  // non-omitted, it should also update IsEphemeral to respect this pref.
-  if (entry && !entry->IsOmitted()) {
-    entry->SetIsEphemeral(
-        GetPrefs()->GetBoolean(prefs::kForceEphemeralProfiles));
-  }
 }

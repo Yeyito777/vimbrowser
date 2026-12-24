@@ -609,18 +609,6 @@ inline constexpr char kImportDialogSavedPasswords[] =
 inline constexpr char kImportDialogSearchEngine[] =
     "import_dialog_search_engine";
 
-// Profile avatar and name
-inline constexpr char kProfileAvatarIndex[] = "profile.avatar_index";
-inline constexpr char kProfileName[] = "profile.name";
-// Whether a profile is using a default avatar name (eg. Pickles or Person 1)
-// because it was randomly assigned at profile creation time.
-inline constexpr char kProfileUsingDefaultName[] = "profile.using_default_name";
-// Whether a profile is using an avatar without having explicitly chosen it
-// (i.e. was assigned by default by legacy profile creation).
-inline constexpr char kProfileUsingDefaultAvatar[] =
-    "profile.using_default_avatar";
-inline constexpr char kProfileUsingGAIAAvatar[] = "profile.using_gaia_avatar";
-
 // A pref holding the list of printer types to be disabled.
 inline constexpr char kPrinterTypeDenyList[] =
     "printing.printer_type_deny_list";
@@ -928,12 +916,6 @@ inline constexpr char kProfileCreatedByVersion[] = "profile.created_by_version";
 // be used to display information about profiles without actually having to load
 // them.
 inline constexpr char kProfileAttributes[] = "profile.info_cache";
-
-// A list of the profiles that is ordered based on the user preferences. It is
-// stored using the storage key of each profile which is unique. The order can
-// be seen and modified on the profile picker using the drag and drop
-// functionality.
-inline constexpr char kProfilesOrder[] = "profile.profiles_order";
 
 // On Chrome OS, total number of non-Chrome user process crashes
 // since the last report.

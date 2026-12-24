@@ -23,7 +23,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/buildflags.h"
 
-class ProfileAttributesStorage;
 enum class ProfileKeepAliveOrigin;
 class ProfileManagerObserver;
 class ScopedProfileKeepAlive;
@@ -78,25 +77,6 @@ class ProfileManager : public Profile::Delegate {
   // Returns regular or off-the-record profile given its profile key.
   static Profile* GetProfileFromProfileKey(ProfileKey* profile_key);
 
-  // Returns total number of profiles available on this machine.
-  size_t GetNumberOfProfiles();
-
-  // Asynchronously loads an existing profile given its |profile_base_name|
-  // (which is the directory name within the user data directory), optionally in
-  // |incognito| mode. The |callback| will be called with the Profile when it
-  // has been loaded, or with a nullptr otherwise.
-  // Should be called on the UI thread.
-  // Unlike CreateProfileAsync this will not create a profile if one doesn't
-  // already exist on disk
-  // Returns true if the profile exists, but the final loaded profile will come
-  // as part of the callback.
-  bool LoadProfile(const base::FilePath& profile_base_name,
-                   bool incognito,
-                   ProfileLoadedCallback callback);
-  bool LoadProfileByPath(const base::FilePath& profile_path,
-                         bool incognito,
-                         ProfileLoadedCallback callback);
-
   // Creates or loads the profile located at |profile_path|.
   // Should be called on the UI thread.
   // Params:
@@ -139,21 +119,6 @@ class ProfileManager : public Profile::Delegate {
   // Returns the full path to be used for system profiles.
   static base::FilePath GetSystemProfilePath();
 #endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-
-  // Returns a ProfileAttributesStorage object which can be used to get
-  // information about profiles without having to load them from disk.
-  ProfileAttributesStorage& GetProfileAttributesStorage();
-
-  // Initializes user prefs of |profile|. This includes profile name and
-  // avatar values.
-  void InitProfileUserPrefs(Profile* profile);
-
-  // Register and add testing profile to the ProfileManager. Use ONLY in tests.
-  // This allows the creation of Profiles outside of the standard creation path
-  // for testing. If |addToStorage|, adds to ProfileAttributesStorage as well.
-  // Use ONLY in tests.
-  void RegisterTestingProfile(std::unique_ptr<Profile> profile,
-                              bool add_to_storage);
 
   const base::FilePath& user_data_dir() const { return user_data_dir_; }
 
@@ -317,16 +282,12 @@ class ProfileManager : public Profile::Delegate {
   // should be used carefully.
   Profile* GetProfileByPathInternal(const base::FilePath& path) const;
 
-  // Adds |profile| to the profile attributes storage if it hasn't been added
-  // yet.
-  void AddProfileToStorage(Profile* profile);
-
   // Apply settings for profiles created by the system rather than users: The
   // (desktop) Guest User profile and (desktop) System Profile.
   void SetNonPersonalProfilePrefs(Profile* profile);
 
-  // Destroy after |profile_attributes_storage_| since Profile destruction may
-  // trigger some observers to unregister themselves.
+  // Destroyed after |profiles_info_| since Profile destruction may trigger some
+  // observers to unregister themselves.
   // TODO(crbug.com/483557280, crbug.com/483559736): The observer is currently
   // rentrant. Investigate if reentrancy can be reduced or removed.
   base::ObserverList<
@@ -334,13 +295,6 @@ class ProfileManager : public Profile::Delegate {
       /*check_empty=*/true,
       base::ObserverListReentrancyPolicy::kAllowReentrancyUntriaged>
       observers_;
-
-  // Object to cache various information about profiles. Contains information
-  // about every profile which has been created for this instance of Chrome,
-  // if it has not been explicitly deleted. It must be destroyed after
-  // |profiles_info_| because ~ProfileInfo can trigger a chain of events leading
-  // to an access to this member.
-  std::unique_ptr<ProfileAttributesStorage> profile_attributes_storage_;
 
   // The path to the user data directory (DIR_USER_DATA).
   const base::FilePath user_data_dir_;

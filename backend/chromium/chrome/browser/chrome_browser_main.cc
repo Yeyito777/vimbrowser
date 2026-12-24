@@ -45,8 +45,6 @@
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/sessions/chrome_serialized_navigation_driver.h"
 #include "chrome/browser/ui/actions/chrome_actions.h"
@@ -205,10 +203,7 @@ Profile* LoadPrimaryProfile(ProfileManager& manager) {
   if (!profile) {
     return nullptr;
   }
-  auto* entry =
-      manager.GetProfileAttributesStorage().GetProfileAttributesWithPath(path);
-  if (!entry || entry->IsSigninRequired() || entry->IsEphemeral() ||
-      profile->GetPrefs()->GetBoolean(prefs::kForceEphemeralProfiles)) {
+  if (profile->GetPrefs()->GetBoolean(prefs::kForceEphemeralProfiles)) {
     LOG(ERROR) << "Cannot open Vimbrowser's primary profile";
     return nullptr;
   }

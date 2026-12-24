@@ -17,9 +17,7 @@ class ProfileManagerObserver : public base::CheckedObserver {
   // (on-the-record) profiles as the ProfileManager doesn't own the OTR profile.
   // For OTR profile creation, see
   // ProfileObserver::OnOffTheRecordProfileCreated().
-  // Unlike ProfileAttributesStorage::Observer::OnProfileAdded(), which is only
-  // called when a new user is first created, this is called once on every run
-  // of Chrome, provided that the Profile is in use.
+  // This is called once on every run, provided that the Profile is in use.
   virtual void OnProfileAdded(Profile* profile) {}
 
   // Called when the user deletes a profile and all associated data should be

@@ -4,48 +4,26 @@
 
 #include "chrome/browser/profiles/profiles_state.h"
 
-#include "base/check.h"
-#include "base/command_line.h"
 #include "base/files/file_path.h"
-#include "base/logging.h"
-#include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
-#include "build/chromeos_buildflags.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_selections.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/chrome_constants.h"
-#include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/grit/generated_resources.h"
-#include "components/browsing_data/content/browsing_data_helper.h"
 #include "components/prefs/pref_registry_simple.h"
-#include "components/prefs/pref_service.h"
-#include "content/public/browser/browsing_data_remover.h"
-#include "ui/base/l10n/l10n_util.h"
-
-
-#include <algorithm>
-#include <optional>
-#include <string_view>
-
 
 namespace profiles {
-
-bool IsMultipleProfilesEnabled() {
-  return true;
-}
 
 base::FilePath GetDefaultProfileDir(const base::FilePath& user_data_dir) {
   return user_data_dir.AppendASCII(chrome::kInitialProfile);
 }
 
 void RegisterPrefs(PrefRegistrySimple* registry) {
+  // What a previous Chrome said about a profile directory: still read to refuse
+  // ephemeral or malformed ones.
+  registry->RegisterDictionaryPref(prefs::kProfileAttributes);
   // Preferences about the user manager.
   registry->RegisterBooleanPref(prefs::kBrowserGuestModeEnabled, true);
   registry->RegisterBooleanPref(prefs::kBrowserGuestModeEnforced, false);
@@ -76,153 +54,7 @@ bool IsRegularUserProfile(Profile* profile) {
   return selections.ApplyProfileSelection(profile);
 }
 
-std::u16string GetAvatarNameForProfile(const base::FilePath& profile_path) {
-  if (profile_path == ProfileManager::GetGuestProfilePath()) {
-    return l10n_util::GetStringUTF16(IDS_GUEST_PROFILE_NAME);
-  }
-
-  ProfileAttributesStorage& storage =
-      g_browser_process->profile_manager()->GetProfileAttributesStorage();
-
-  ProfileAttributesEntry* entry =
-      storage.GetProfileAttributesWithPath(profile_path);
-  if (!entry)
-    return l10n_util::GetStringUTF16(IDS_SINGLE_PROFILE_DISPLAY_NAME);
-
-  const std::u16string profile_name_to_display = entry->GetName();
-  // If the user has set their local profile name on purpose.
-  bool is_default_name = entry->IsUsingDefaultName();
-  if (!is_default_name)
-    return profile_name_to_display;
-
-  // The profile is signed in and has a GAIA name.
-  const std::u16string gaia_name_to_display = entry->GetGAIANameToDisplay();
-  if (!gaia_name_to_display.empty())
-    return profile_name_to_display;
-
-  // For a single profile that does not have a GAIA name
-  // (most probably not signed in), with a default name
-  // (i.e. of the form Person %d) not manually set, it should display
-  // IDS_SINGLE_PROFILE_DISPLAY_NAME.
-  if (storage.GetNumberOfProfiles() == 1u)
-    return l10n_util::GetStringUTF16(IDS_SINGLE_PROFILE_DISPLAY_NAME);
-
-  // If the profile is signed in but does not have a GAIA name nor a custom
-  // local profile name, show the email address if it exists.
-  // Otherwise, show the profile name which is expected to be the local
-  // profile name.
-  const std::u16string email = entry->GetUserName();
-  return email.empty() ? profile_name_to_display : email;
-}
-
-void UpdateProfileName(Profile* profile,
-                       const std::u16string& new_profile_name) {
-  ProfileAttributesEntry* entry =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile->GetPath());
-  if (!entry) {
-    return;
-  }
-
-  if (new_profile_name == entry->GetLocalProfileName())
-    return;
-
-  // This is only called when updating the profile name through the UI,
-  // so we can assume the user has done this on purpose.
-  PrefService* pref_service = profile->GetPrefs();
-  pref_service->SetBoolean(prefs::kProfileUsingDefaultName, false);
-
-  // Updating the profile preference will cause the profile attributes storage
-  // to be updated for this preference.
-  pref_service->SetString(prefs::kProfileName,
-                          base::UTF16ToUTF8(new_profile_name));
-}
-
-
-bool IsGuestModeRequested(const base::CommandLine& command_line,
-                          PrefService* local_state,
-                          bool show_warning) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_MAC)
-  DCHECK(local_state);
-
-  // Check if guest mode enforcement commandline switch or policy are provided.
-  if (command_line.HasSwitch(switches::kGuest) ||
-      local_state->GetBoolean(prefs::kBrowserGuestModeEnforced)) {
-    // Check if guest mode is allowed by policy.
-    if (local_state->GetBoolean(prefs::kBrowserGuestModeEnabled))
-      return true;
-    if (show_warning) {
-      LOG(WARNING) << "Guest mode disabled by policy, launching a normal "
-                   << "browser session.";
-    }
-  }
-#endif
-  return false;
-}
-
-bool IsProfileCreationAllowed() {
-  const PrefService* const pref_service = g_browser_process->local_state();
-  DCHECK(pref_service);
-  return pref_service->GetBoolean(prefs::kBrowserAddPersonEnabled);
-}
-
-// Whether guest mode is globally disabled (for all entry points and users).
-bool IsGuestModeGloballyDisabledInternal() {
-  const PrefService* const pref_service = g_browser_process->local_state();
-  DCHECK(pref_service);
-  return !pref_service->GetBoolean(prefs::kBrowserGuestModeEnabled);
-}
-
-bool IsGuestModeEnabled() {
-  if (IsGuestModeGloballyDisabledInternal()) {
-    return false;
-  }
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  // If there are any supervised profiles, disable guest mode.
-  if (std::ranges::any_of(g_browser_process->profile_manager()
-                              ->GetProfileAttributesStorage()
-                              .GetAllProfilesAttributes(),
-                          [](const ProfileAttributesEntry* entry) {
-                            return entry->IsSupervised() && !entry->IsOmitted();
-                          })) {
-    return false;
-  }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-  return true;
-}
-
-bool IsGuestModeEnabled(const Profile& profile) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  ProfileAttributesEntry* profile_attributes =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile.GetPath());
-  if (profile_attributes && profile_attributes->IsSupervised()) {
-    return false;
-  }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-  return !IsGuestModeGloballyDisabledInternal();
-}
-
-bool IsProfileLocked(const base::FilePath& profile_path) {
-  ProfileAttributesEntry* entry =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile_path);
-  if (!entry) {
-    return false;
-  }
-
-  return entry->IsSigninRequired();
-}
-
 void RemoveBrowsingDataForProfile(const base::FilePath& profile_path) {
-
   Profile* profile =
       g_browser_process->profile_manager()->GetProfileByPath(profile_path);
   if (!profile)
@@ -233,14 +65,6 @@ void RemoveBrowsingDataForProfile(const base::FilePath& profile_path) {
     profile = profile->GetPrimaryOTRProfile(/*create_if_needed=*/true);
 
   profile->Wipe();
-}
-
-bool IsDemoSession() {
-  return false;
-}
-
-bool IsChromeAppKioskSession() {
-  return false;
 }
 
 }  // namespace profiles

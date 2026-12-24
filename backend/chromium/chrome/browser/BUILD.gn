@@ -876,7 +876,6 @@ static_library("browser") {
     # modularized.
     "//chrome/browser/assist_ranker",
     "//chrome/browser/assist_ranker:impl",
-    "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
     "//chrome/browser/ui/startup:startup_tab",
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
@@ -1281,11 +1280,9 @@ static_library("browser") {
     "//chrome/app/theme:chrome_unscaled_resources_grit",
     "//chrome/app/vector_icons",
     "//chrome/browser/accessibility/tree_fixing:prefs",
-    "//chrome/browser/device_notifications",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/icon_transcoder",
     "//chrome/browser/image_editor:image_editor_component_util",
-    "//chrome/browser/new_tab_page/chrome_colors",
     "//chrome/browser/performance_manager/public/user_tuning",
     "//chrome/browser/policy:path_parser",
     "//chrome/browser/smart_card",
@@ -1295,7 +1292,6 @@ static_library("browser") {
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/read_anything",
     "//chrome/browser/ui/tab_sharing",
-    "//chrome/browser/ui/webui/cr_components/theme_color_picker",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
     "//chrome/browser/web_applications",
@@ -1591,10 +1587,6 @@ static_library("browser") {
 
   if (is_linux || is_win || is_mac) {
     sources += [
-      "enterprise/profile_management/oidc_auth_response_capture_navigation_throttle.h",
-      "enterprise/profile_management/profile_management_features.cc",
-      "enterprise/profile_management/profile_management_features.h",
-      "enterprise/profile_management/profile_management_navigation_throttle.h",
       "enterprise/signin/enterprise_signin_prefs.cc",
       "enterprise/signin/enterprise_signin_prefs.h",
       "enterprise/signin/managed_profile_required_navigation_throttle.h",
@@ -2070,11 +2062,6 @@ static_library("browser_generated_files") {
 
   if (is_win || is_mac || is_linux) {
     public_deps += []
-  }
-
-  if (is_win || is_mac || is_linux) {
-    public_deps +=
-        [ "//chrome/browser/new_tab_page/chrome_colors:generate_colors_info" ]
   }
 
   if (is_win || is_linux || is_chromeos) {

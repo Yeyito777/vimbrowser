@@ -10,26 +10,6 @@
 
 class Profile;
 
-class ScopedDeviceManagerForTesting {
- public:
-  explicit ScopedDeviceManagerForTesting(const char* manager);
-  ~ScopedDeviceManagerForTesting();
-
- private:
-  const char* previous_manager_ = nullptr;
-};
-
-// Returns the enterprise domain of `profile` if one was found.
-// This function will try to get the hosted domain and fallback on the domain
-// of the email of the signed in account.
-std::optional<std::string> GetEnterpriseAccountDomain(const Profile& profile);
-
-// Returns nullopt if the device is not managed, the UTF8-encoded string
-// representation of the manager identity if available and an empty string if
-// the device is managed but the manager is not known or if the policy store
-// hasn't been loaded yet.
-std::optional<std::string> GetDeviceManagerIdentity();
-
 // Returns the UTF8-encoded string representation of the the entity that manages
 // `profile` or nullopt if unmanaged. For standard dasher domains, this will be
 // a domain name (ie foo.com). For FlexOrgs, this will be the email address of

@@ -9,76 +9,12 @@
 
 #include "base/feature_list.h"
 #include "build/build_config.h"
-#include "chrome/browser/browser_process.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
-#include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/pref_names.h"
 #include "components/policy/core/common/management/management_service.h"
 #include "components/prefs/pref_service.h"
-
-
-namespace {
-
-const char* g_device_manager_for_testing = nullptr;
-
-}  // namespace
-
-ScopedDeviceManagerForTesting::ScopedDeviceManagerForTesting(
-    const char* manager) {
-  previous_manager_ = g_device_manager_for_testing;
-  g_device_manager_for_testing = manager;
-}
-
-ScopedDeviceManagerForTesting::~ScopedDeviceManagerForTesting() {
-  g_device_manager_for_testing = previous_manager_;
-}
-
-std::optional<std::string> GetEnterpriseAccountDomain(const Profile& profile) {
-  if (g_browser_process->profile_manager()) {
-    ProfileAttributesEntry* entry =
-        g_browser_process->profile_manager()
-            ->GetProfileAttributesStorage()
-            .GetProfileAttributesWithPath(profile.GetPath());
-    if (std::optional<std::string> hosted_domain =
-            entry ? entry->GetHostedDomain() : std::nullopt;
-        hosted_domain.has_value() && !hosted_domain->empty()) {
-      return hosted_domain;
-    }
-  }
-
-  // vimbrowser: a profile has no signed-in account whose email could tell.
-  return std::nullopt;
-}
-
-std::optional<std::string> GetDeviceManagerIdentity() {
-  if (g_device_manager_for_testing) {
-    return g_device_manager_for_testing;
-  }
-
-  if (!policy::ManagementServiceFactory::GetForPlatform()->IsManaged()) {
-    return std::nullopt;
-  }
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  if (base::FeatureList::IsEnabled(
-          features::kEnterpriseManagementDisclaimerUsesCustomLabel)) {
-    std::string custom_management_label =
-        g_browser_process->local_state()
-            ? g_browser_process->local_state()->GetString(
-                  prefs::kEnterpriseCustomLabelForBrowser)
-            : std::string();
-    if (!custom_management_label.empty()) {
-      return custom_management_label;
-    }
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  // Platform policy identifies a managed device without a cloud domain.
-  return std::string();
-}
 
 std::optional<std::string> GetAccountManagerIdentity(Profile* profile) {
   if (!policy::ManagementServiceFactory::GetForProfile(profile)
@@ -98,5 +34,6 @@ std::optional<std::string> GetAccountManagerIdentity(Profile* profile) {
   }
 #endif
 
-  return GetEnterpriseAccountDomain(*profile);
+  // vimbrowser: a profile has no signed-in account whose domain could tell.
+  return std::nullopt;
 }

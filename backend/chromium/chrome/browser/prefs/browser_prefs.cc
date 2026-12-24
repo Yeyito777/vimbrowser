@@ -47,8 +47,6 @@
 #include "chrome/browser/preloading/prefetch/prefetch_service/prefetch_origin_decider.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
 #include "chrome/browser/profiles/chrome_version_service.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/rlz/chrome_rlz_tracker_delegate.h"
@@ -748,8 +746,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   omnibox::RegisterLocalStatePrefs(registry);
   policy::ManagementService::RegisterLocalStatePrefs(registry);
   PrefProxyConfigTrackerImpl::RegisterPrefs(registry);
-  ProfileAttributesEntry::RegisterLocalStatePrefs(registry);
-  ProfileAttributesStorage::RegisterPrefs(registry);
   ProfileNetworkContextService::RegisterLocalStatePrefs(registry);
   profiles::RegisterPrefs(registry);
   feature_engagement::RegisterLocalStatePrefs(registry);
@@ -1062,14 +1058,13 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // vimbrowser: send-tab-to-self is not built; keep its pref registered.
   registry->RegisterBooleanPref(
       send_tab_to_self::prefs::kInitialSendAnimationShown, false);
-  // vimbrowser: there is no browser sign-in. What stays registered is read by
-  // the profile attributes, set by policy or tracked by the preference hashes.
+  // vimbrowser: there is no browser sign-in. What stays registered is set by
+  // policy or tracked by the preference hashes.
   registry->RegisterStringPref(prefs::kGoogleServicesAccountId, std::string());
   registry->RegisterStringPref(prefs::kGoogleServicesLastSignedInUsername,
                                std::string());
   registry->RegisterStringPref(prefs::kGoogleServicesLastSyncingUsername,
                                std::string());
-  registry->RegisterBooleanPref(prefs::kSignedInWithCredentialProvider, false);
   registry->RegisterBooleanPref(prefs::kSigninAllowedOnNextStartup, true);
   tab_search_prefs::RegisterProfilePrefs(registry);
   ThemeService::RegisterProfilePrefs(registry);

@@ -8,8 +8,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
@@ -47,17 +45,6 @@ SessionStartupPref GetSessionStartupPref(const base::CommandLine& command_line,
     pref.type = SessionStartupPref::LAST;
   }
 
-  // A browser starting for a profile being unlocked should always restore.
-  if (!profile->IsGuestSession()) {
-    ProfileAttributesEntry* entry =
-        g_browser_process->profile_manager()
-            ->GetProfileAttributesStorage()
-            .GetProfileAttributesWithPath(profile->GetPath());
-
-    if (entry && entry->IsSigninRequired()) {
-      pref.type = SessionStartupPref::LAST;
-    }
-  }
   if ((pref.ShouldRestoreLastSession() && !pref.ShouldOpenUrls()) &&
       (profile->IsGuestSession() || profile->IsOffTheRecord())) {
     // We don't store session information when incognito. If the user has

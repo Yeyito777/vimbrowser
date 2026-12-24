@@ -96,11 +96,6 @@ source_set("profile_io_data") {
 source_set("profile_util") {
   sources = [
     "pref_service_builder_utils.h",
-    "profile_attributes_entry.h",
-    "profile_attributes_init_params.h",
-    "profile_attributes_storage.h",
-    "profile_attributes_storage_observer.h",
-    "profile_avatar_icon_util.h",
   ]
 
   public_deps = [
@@ -125,10 +120,6 @@ source_set("profile_util") {
 source_set("profile_util_impl") {
   sources = [
     "pref_service_builder_utils.cc",
-    "profile_attributes_entry.cc",
-    "profile_attributes_init_params.cc",
-    "profile_attributes_storage.cc",
-    "profile_avatar_icon_util.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]

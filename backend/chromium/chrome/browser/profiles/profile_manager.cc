@@ -33,7 +33,6 @@
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
-#include "base/strings/utf_string_conversions.h"
 #include "base/task/thread_pool.h"
 #include "base/trace_event/trace_event.h"
 #include "base/version_info/version_info.h"
@@ -46,16 +45,13 @@
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/prefs/incognito_mode_prefs.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
-#include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "chrome/browser/profiles/profile_attributes_init_params.h"
-#include "chrome/browser/profiles/profile_attributes_storage.h"
-#include "chrome/browser/profiles/profile_avatar_icon_util.h"
 #include "chrome/browser/profiles/profile_destroyer.h"
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/profiles/profile_manager_observer.h"
 #include "chrome/browser/profiles/profile_selections.h"
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
+#include "chrome/browser/signin/signin_util.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/webid/federated_identity_permission_context.h"
 #include "chrome/browser/webid/federated_identity_permission_context_factory.h"
@@ -66,9 +62,6 @@
 #include "chrome/common/logging_chrome.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
-#include "chrome/grit/branded_strings.h"
-#include "chrome/grit/generated_resources.h"
-#include "components/account_id/account_id.h"
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/browsing_data/core/pref_names.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
@@ -76,15 +69,10 @@
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/default_search_manager.h"
-#include "components/signin/public/base/signin_pref_names.h"
-#include "components/supervised_user/core/common/pref_names.h"
-#include "components/supervised_user/core/common/supervised_user_constants.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/content_switches.h"
-#include "google_apis/gaia/gaia_id.h"
-#include "ui/base/l10n/l10n_util.h"
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
 #include "chrome/browser/sessions/session_data_service.h"
@@ -132,22 +120,6 @@ void CaptureProfile(base::WeakPtr<Profile>* captured_profile,
     *captured_profile = profile->GetWeakPtr();
   }
   std::move(closure).Run();
-}
-
-// Once a profile is initialized through LoadProfile this method is executed.
-// It will then run |client_callback| with the right profile.
-void OnProfileInitialized(ProfileManager::ProfileLoadedCallback client_callback,
-                          bool incognito,
-                          Profile* profile) {
-  if (!profile) {
-    LOG(WARNING) << "Profile not loaded correctly";
-    std::move(client_callback).Run(nullptr);
-    return;
-  }
-
-  std::move(client_callback)
-      .Run(incognito ? profile->GetPrimaryOTRProfile(/*create_if_needed=*/true)
-                     : profile);
 }
 
 bool IsForceEphemeralProfilesEnabled(Profile* profile) {
@@ -298,33 +270,6 @@ Profile* ProfileManager::GetProfile(const base::FilePath& profile_dir) {
                      base::Unretained(this)));
 }
 
-size_t ProfileManager::GetNumberOfProfiles() {
-  return GetProfileAttributesStorage().GetNumberOfProfiles();
-}
-
-bool ProfileManager::LoadProfile(const base::FilePath& profile_base_name,
-                                 bool incognito,
-                                 ProfileLoadedCallback callback) {
-  const base::FilePath profile_path = user_data_dir().Append(profile_base_name);
-  return LoadProfileByPath(profile_path, incognito, std::move(callback));
-}
-
-bool ProfileManager::LoadProfileByPath(const base::FilePath& profile_path,
-                                       bool incognito,
-                                       ProfileLoadedCallback callback) {
-  ProfileAttributesEntry* entry =
-      GetProfileAttributesStorage().GetProfileAttributesWithPath(profile_path);
-  if (!entry) {
-    std::move(callback).Run(nullptr);
-    LOG(ERROR) << "Loading a profile path that does not exist";
-    return false;
-  }
-  CreateProfileAsync(
-      profile_path,
-      base::BindOnce(&OnProfileInitialized, std::move(callback), incognito));
-  return true;
-}
-
 void ProfileManager::CreateProfileAsync(
     const base::FilePath& profile_path,
     base::OnceCallback<void(Profile*)> initialized_callback,
@@ -435,12 +380,10 @@ bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
     return false;
   }
 
-  if (profile_attributes_storage_) {
-    auto* entry = profile_attributes_storage_->GetProfileAttributesWithPath(path);
-    if (entry && entry->IsSigninRequired()) {
-      LOG(ERROR) << "Cannot open a sign-in locked profile " << path;
-      return false;
-    }
+  // The BrowserSignin policy can force a sign-in this browser does not have.
+  if (signin_util::IsForceSigninEnabled()) {
+    LOG(ERROR) << "Cannot open a sign-in locked profile " << path;
+    return false;
   }
 
   // A previous Chrome deletion list cannot authorize deleting or redirecting
@@ -451,7 +394,7 @@ bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
   if (const auto* info = attributes.Find(path.BaseName().AsUTF8Unsafe())) {
     const auto* dict = info->GetIfDict();
     const auto* ephemeral =
-        dict ? dict->Find(ProfileAttributesEntry::kProfileIsEphemeral) : nullptr;
+        dict ? dict->Find("is_ephemeral") : nullptr;
     if (!dict || (ephemeral && ephemeral->GetIfBool().value_or(true))) {
       LOG(ERROR) << "Refusing ephemeral or invalid profile metadata for " << path;
       return false;
@@ -509,80 +452,6 @@ base::FilePath ProfileManager::GetSystemProfilePath() {
   return system_path.Append(chrome::kSystemProfileDir);
 }
 #endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-
-ProfileAttributesStorage& ProfileManager::GetProfileAttributesStorage() {
-  TRACE_EVENT0("browser", "ProfileManager::GetProfileAttributesStorage");
-  if (!profile_attributes_storage_) {
-    profile_attributes_storage_ = std::make_unique<ProfileAttributesStorage>(
-        g_browser_process->local_state(), user_data_dir_);
-  }
-  return *profile_attributes_storage_.get();
-}
-
-void ProfileManager::InitProfileUserPrefs(Profile* profile) {
-  TRACE_EVENT0("browser", "ProfileManager::InitProfileUserPrefs");
-  ProfileAttributesStorage& storage = GetProfileAttributesStorage();
-
-  if (!IsAllowedProfilePath(profile->GetPath())) {
-    LOG(WARNING) << "Failed to initialize prefs for a profile at invalid path: "
-                 << profile->GetPath().AsUTF8Unsafe();
-    return;
-  }
-
-  // User type can change during online sign in on Chrome OS. Propagate the
-  // change to the profile and remove stored profile attributes so they can be
-  // re-initialized later.
-
-  size_t avatar_index;
-  std::string profile_name;
-  std::string supervised_user_id;
-  if (profile->IsGuestSession()) {
-    profile_name = l10n_util::GetStringUTF8(IDS_PROFILES_GUEST_PROFILE_NAME);
-    avatar_index = 0;
-  } else {
-    ProfileAttributesEntry* entry =
-        storage.GetProfileAttributesWithPath(profile->GetPath());
-    // If the profile attributes storage has an entry for this profile, use the
-    // data in the profile attributes storage.
-    if (entry) {
-      avatar_index = entry->GetAvatarIconIndex();
-      profile_name = base::UTF16ToUTF8(entry->GetLocalProfileName());
-      supervised_user_id = entry->GetSupervisedUserId();
-    } else {
-      avatar_index = profiles::GetPlaceholderAvatarIndex();
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
-      profile_name = base::UTF16ToUTF8(storage.ChooseNameForNewProfile());
-#else
-      profile_name =
-          l10n_util::GetStringUTF8(IDS_PROFILE_MENU_PLACEHOLDER_PROFILE_NAME);
-#endif
-    }
-  }
-
-  // TODO(crbug.com/40175703): investigate whether these prefs are
-  // actually useful.
-  if (!profile->GetPrefs()->HasPrefPath(prefs::kProfileAvatarIndex))
-    profile->GetPrefs()->SetInteger(prefs::kProfileAvatarIndex, avatar_index);
-
-  if (!profile->GetPrefs()->HasPrefPath(prefs::kProfileName)) {
-    profile->GetPrefs()->SetString(prefs::kProfileName, profile_name);
-  }
-
-  if (!profile->GetPrefs()->HasPrefPath(prefs::kSupervisedUserId)) {
-    profile->GetPrefs()->SetString(prefs::kSupervisedUserId,
-                                   supervised_user_id);
-  }
-}
-
-void ProfileManager::RegisterTestingProfile(std::unique_ptr<Profile> profile,
-                                            bool add_to_storage) {
-  ProfileInfo* profile_info = RegisterOwnedProfile(std::move(profile));
-  profile_info->MarkProfileAsCreated(profile_info->GetRawProfile());
-  if (add_to_storage) {
-    InitProfileUserPrefs(profile_info->GetCreatedProfile());
-    AddProfileToStorage(profile_info->GetCreatedProfile());
-  }
-}
 
 std::unique_ptr<Profile> ProfileManager::CreateProfileHelper(
     const base::FilePath& path) {
@@ -746,8 +615,6 @@ void ProfileManager::DoFinalInit(ProfileInfo* profile_info,
 
   Profile* profile = profile_info->GetRawProfile();
   DoFinalInitForServices(profile, go_off_the_record);
-  AddProfileToStorage(profile);
-
   // Set the |created| flag now so that PROFILE_ADDED handlers can use
   // GetProfileByPath().
   //
@@ -1017,54 +884,6 @@ ProfileManager::ProfileInfo* ProfileManager::GetProfileInfoByPath(
     const base::FilePath& path) const {
   auto it = profiles_info_.find(path);
   return it != profiles_info_.end() ? it->second.get() : nullptr;
-}
-
-void ProfileManager::AddProfileToStorage(Profile* profile) {
-  TRACE_EVENT0("browser", "ProfileManager::AddProfileToCache");
-  if (profile->IsGuestSession() || profile->IsSystemProfile())
-    return;
-  if (!IsAllowedProfilePath(profile->GetPath())) {
-    LOG(WARNING) << "Failed to add to storage a profile at invalid path: "
-                 << profile->GetPath().AsUTF8Unsafe();
-    return;
-  }
-
-  ProfileAttributesStorage& storage = GetProfileAttributesStorage();
-  // |entry| below is put inside a pair of brackets for scoping, to avoid
-  // potential clashes of variable names.
-  {
-    ProfileAttributesEntry* entry =
-        storage.GetProfileAttributesWithPath(profile->GetPath());
-    if (entry) {
-      // A profile never has a signed-in Google account.
-      entry->SetAuthInfo(GaiaId(), std::u16string(),
-                         /*is_consented_primary_account=*/false);
-
-      entry->SetSignedInWithCredentialProvider(profile->GetPrefs()->GetBoolean(
-          prefs::kSignedInWithCredentialProvider));
-      return;
-    }
-  }
-
-  ProfileAttributesInitParams init_params;
-  init_params.profile_path = profile->GetPath();
-
-  // Profile name and avatar are set by InitProfileUserPrefs and stored in the
-  // profile. Use those values to setup the entry in profile attributes storage.
-  init_params.profile_name =
-      base::UTF8ToUTF16(profile->GetPrefs()->GetString(prefs::kProfileName));
-
-  init_params.icon_index =
-      profile->GetPrefs()->GetInteger(prefs::kProfileAvatarIndex);
-
-  init_params.supervised_user_id =
-      profile->GetPrefs()->GetString(prefs::kSupervisedUserId);
-
-  init_params.is_ephemeral = IsForceEphemeralProfilesEnabled(profile);
-  init_params.is_signed_in_with_credential_provider =
-      profile->GetPrefs()->GetBoolean(prefs::kSignedInWithCredentialProvider);
-
-  storage.AddProfile(std::move(init_params));
 }
 
 void ProfileManager::SetNonPersonalProfilePrefs(Profile* profile) {

@@ -158,12 +158,6 @@ class ProfileImpl : public Profile {
   // Does final prefs initialization and calls Init().
   void OnLocaleReady(CreateMode create_mode);
 
-  // Updates the ProfileAttributesStorage with the data from this profile.
-  void UpdateSupervisedUserIdInStorage();
-  void UpdateNameInStorage();
-  void UpdateAvatarInStorage();
-  void UpdateIsEphemeralInStorage();
-
   base::FilePath path_;
 
   base::Time path_creation_time_;

@@ -5,21 +5,10 @@
 #ifndef CHROME_BROWSER_PROFILES_PROFILES_STATE_H_
 #define CHROME_BROWSER_PROFILES_PROFILES_STATE_H_
 
-#include <string>
-
-#include "build/build_config.h"
-#include "build/chromeos_buildflags.h"
-
-#include <optional>
-#include <string_view>
-#include <vector>
-
 class PrefRegistrySimple;
-class PrefService;
 class Profile;
 
 namespace base {
-class CommandLine;
 class FilePath;
 }  // namespace base
 
@@ -28,9 +17,6 @@ namespace profiles {
 // Assortment of methods for dealing with profiles.
 // TODO(michaelpg): Most of these functions can be inlined or moved to more
 // appropriate locations.
-
-// Checks if multiple profiles is enabled.
-bool IsMultipleProfilesEnabled();
 
 // Returns the path to the default profile directory, based on the given
 // user data directory.
@@ -44,56 +30,9 @@ void RegisterPrefs(PrefRegistrySimple* registry);
 // profiles should use `Profile::IsRegularProfile()` instead.
 bool IsRegularUserProfile(Profile* profile);
 
-// Returns the display name of the specified on-the-record profile (or guest),
-// specified by |profile_path|, used in the avatar button or user manager. If
-// |profile_path| is the guest path, it will return IDS_GUEST_PROFILE_NAME. If
-// there is only one local profile present, it will return
-// IDS_SINGLE_PROFILE_DISPLAY_NAME, unless the profile has a user entered
-// custom name.
-std::u16string GetAvatarNameForProfile(const base::FilePath& profile_path);
-
-// Update the name of |profile| to |new_profile_name|. This updates the profile
-// preferences, which triggers an update in the ProfileAttributesStorage. This
-// method should be called when the user is explicitely changing the profile
-// name, as it will always set |prefs::kProfileUsingDefaultName| to false.
-void UpdateProfileName(Profile* profile,
-                       const std::u16string& new_profile_name);
-
-
-
-// Returns true if starting in guest mode is requested at startup (e.g. through
-// command line argument). If |show_warning| is true, send a warning if guest
-// mode is requested but not allowed by policy.
-bool IsGuestModeRequested(const base::CommandLine& command_line,
-                          PrefService* local_state,
-                          bool show_warning);
-
-// Returns true if profile creation is allowed by prefs.
-bool IsProfileCreationAllowed();
-
-// Returns true if guest mode is allowed by prefs, for an entry point not
-// associated with a specific profile.
-bool IsGuestModeEnabled();
-
-// Returns true if guest mode is allowed by prefs, for an entry point that is
-// associated with |profile|.
-bool IsGuestModeEnabled(const Profile& profile);
-
-// Returns true if sign in is required to browse as this profile.  Call with
-// profile->GetPath() if you have a profile pointer.
-// TODO(mlerman): Refactor appropriate calls to
-// ProfileAttributesStorage::IsSigninRequired to call here instead.
-bool IsProfileLocked(const base::FilePath& profile_path);
-
 // If the profile given by |profile_path| is loaded in the ProfileManager, use
 // a BrowsingDataRemover to delete all the Profile's data.
 void RemoveBrowsingDataForProfile(const base::FilePath& profile_path);
-
-// Returns true if the current session is a Demo session.
-bool IsDemoSession();
-
-// Returns true if the current session is a Chrome App Kiosk session.
-bool IsChromeAppKioskSession();
 
 }  // namespace profiles
 
