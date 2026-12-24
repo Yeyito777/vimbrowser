@@ -722,11 +722,11 @@ NavigationApi::DispatchResult NavigationApi::DispatchNavigateEvent(
   while (ongoing_navigate_event_) {
     AbortOngoingNavigation(script_state);
   }
-  CHECK(!ongoing_api_method_tracker_);
   if (!window_->GetFrame()) {
     // Removed by a listener for the end of the previous navigation.
     return DispatchResult::kAbort;
   }
+  CHECK(!ongoing_api_method_tracker_);
 
   const String& key = params->destination_item
                           ? params->destination_item->GetNavigationApiKey()
@@ -834,9 +834,16 @@ NavigationApi::DispatchResult NavigationApi::DispatchNavigateEvent(
     DispatchEvent(*navigate_event);
   }
 
+  if (!window_->GetFrame()) {
+    // A listener removed the frame. That aborts this navigation, except when
+    // it ran while the page was being unloaded: FrameLoader::StopAllLoaders()
+    // does nothing then.
+    ongoing_navigate_event_ = nullptr;
+    return DispatchResult::kAbort;
+  }
+
   if (navigate_event->defaultPrevented()) {
-    if (IsBackForwardOrRestore(params->frame_load_type) &&
-        window_->GetFrame()) {
+    if (IsBackForwardOrRestore(params->frame_load_type)) {
       window_->GetFrame()->ConsumeHistoryUserActivation();
     }
     if (!navigate_event->signal()->aborted()) {
