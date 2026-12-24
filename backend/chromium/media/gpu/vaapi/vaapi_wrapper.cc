@@ -29,10 +29,7 @@
 #include "base/containers/fixed_flat_set.h"
 #include "base/cpu.h"
 #include "base/environment.h"
-#include "base/feature_list.h"
 #include "base/files/scoped_file.h"
-#include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/metrics/histogram_macros.h"
@@ -40,21 +37,16 @@
 #include "base/numerics/checked_math.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/posix/eintr_wrapper.h"
-#include "base/strings/pattern.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/lock.h"
-#include "base/system/sys_info.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/pass_key.h"
 #include "base/version.h"
 #include "build/build_config.h"
-#include "media/base/limits.h"
 #include "media/base/media_switches.h"
-#include "media/base/platform_features.h"
 #include "media/base/video_codecs.h"
-#include "media/base/video_frame.h"
 #include "media/base/video_types.h"
 #include "media/gpu/chromeos/frame_resource.h"
 #include "media/gpu/macros.h"
@@ -73,11 +65,6 @@
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gfx/native_pixmap_handle.h"
 #include "ui/ozone/public/ozone_switches.h"
-
-
-#if BUILDFLAG(IS_LINUX)
-#include "base/strings/string_split.h"
-#endif
 
 using media_gpu_vaapi::InitializeStubs;
 using media_gpu_vaapi::IsVa_drmInitialized;
@@ -113,8 +100,7 @@ std::pair<base::ScopedFD, bool> LoadDrmFD(const base::FilePath& dev_path) {
   }
   // Skip NVIDIA device because their VA-API drivers do not support
   // Chromium and can sometimes cause crashes (see crbug.com/1492880).
-  if (base::EqualsCaseInsensitiveASCII(version_name, "nvidia-drm") &&
-      !base::FeatureList::IsEnabled(kVaapiOnNvidiaGPUs)) {
+  if (base::EqualsCaseInsensitiveASCII(version_name, "nvidia-drm")) {
     LOG(WARNING) << "Should skip nVidia device named: " << version_name;
     return std::make_pair(base::ScopedFD(drm_file.TakePlatformFile()),
                           /*should_skip=*/true);
@@ -388,17 +374,6 @@ media::VAImplementation VendorStringToImplementationType(
   return media::VAImplementation::kOther;
 }
 
-bool IsThreadSafeDriver(media::VAImplementation implementation_type) {
-  // Only iHD and Mesa Gallium are known to be thread safe at the moment.
-  // * Mesa Gallium: b/144877595
-  // * iHD: crbug.com/1123429.
-  constexpr auto kNoVaapiLockImplementations =
-      base::MakeFixedFlatSet<media::VAImplementation>(
-          {media::VAImplementation::kMesaGallium,
-           media::VAImplementation::kIntelIHD});
-  return kNoVaapiLockImplementations.contains(implementation_type);
-}
-
 bool FillVADRMPRIMESurfaceDescriptor(const gfx::NativePixmap& pixmap,
                                      VADRMPRIMESurfaceDescriptor& descriptor) {
   UNSAFE_TODO(memset(&descriptor, 0, sizeof(VADRMPRIMESurfaceDescriptor)));
@@ -555,9 +530,6 @@ bool FillVASurfaceAttribExternalBuffers(
 namespace media {
 
 namespace {
-// VAEntrypoint is an enumeration starting from 1, but has no "invalid" value.
-constexpr VAEntrypoint kVAEntrypointInvalid = static_cast<VAEntrypoint>(0);
-
 // Returns true if the SoC has a Gen8 GPU. CPU model ID's are referenced from
 // the following file in the kernel source: arch/x86/include/asm/intel-family.h.
 bool IsGen8Gpu() {
@@ -651,88 +623,13 @@ bool IsUsingHybridDriverForDecoding(VAProfile va_profile) {
   return va_profile == VAProfileVP9Profile0 && IsGen8Gpu();
 }
 
-// Returns true if the SoC is considered a low power one, i.e. it's an Intel
-// Pentium, Celeron, or a Core Y-series. See go/intel-socs-101 or
-// https://www.intel.com/content/www/us/en/processors/processor-numbers.html.
-bool IsLowPowerIntelProcessor() {
-  static const bool is_low_power_intel = []() {
-    constexpr int kPentiumAndLaterFamily = 0x06;
-    const base::CPU& cpuid = base::CPU::GetInstanceNoAllocation();
-    const bool is_core_y_processor =
-        base::MatchPattern(cpuid.cpu_brand(), "Intel(R) Core(TM) *Y CPU*");
-
-    return cpuid.family() == kPentiumAndLaterFamily &&
-           (cpuid.cpu_brand().contains("Pentium") ||
-            cpuid.cpu_brand().contains("Celeron") || is_core_y_processor);
-  }();
-
-  return is_low_power_intel;
-}
-
 bool IsModeDecoding(VaapiWrapper::CodecMode mode) {
   return mode == VaapiWrapper::CodecMode::kDecode
       ;
 }
 
-bool IsModeEncoding(VaapiWrapper::CodecMode mode) {
-  return mode == VaapiWrapper::CodecMode::kEncodeConstantBitrate ||
-         mode ==
-             VaapiWrapper::CodecMode::kEncodeConstantQuantizationParameter ||
-         mode == VaapiWrapper::CodecMode::kEncodeVariableBitrate;
-}
-
-// Fill VAImage's non-visible area with 0s.
-void FillNV12Padding(const VAImage& image,
-                     const gfx::Size& visible_size,
-                     uint8_t* data) {
-  CHECK_NE(data, nullptr);
-  CHECK_EQ(2u, image.num_planes);
-  CHECK_EQ(image.format.fourcc, base::checked_cast<uint32_t>(VA_FOURCC_NV12));
-  CHECK_LE(base::strict_cast<int>(image.width), media::limits::kMaxDimension);
-  CHECK_GE(base::strict_cast<int>(image.width), visible_size.width());
-  CHECK_LE(base::strict_cast<int>(image.height), media::limits::kMaxDimension);
-  CHECK_GE(base::strict_cast<int>(image.height), visible_size.height());
-
-  for (uint32_t plane = 0; plane < image.num_planes; plane++) {
-    uint8_t* plane_data = UNSAFE_TODO(data + image.offsets[plane]);
-    const int stride =
-        base::checked_cast<int>(UNSAFE_TODO(image.pitches[plane]));
-    const int visible_width_in_bytes =
-        plane == 0 ? visible_size.width()
-                   : 2 * ((visible_size.width() + 1) / 2);
-    const size_t visible_height =
-        VideoFrame::Rows(plane, PIXEL_FORMAT_NV12, visible_size.height());
-    const size_t image_height =
-        VideoFrame::Rows(plane, PIXEL_FORMAT_NV12, image.height);
-
-    // Fill 0 to the right non-visible area.
-    CHECK_GE(stride, visible_width_in_bytes);
-    libyuv::SetPlane(/*dst_y=*/UNSAFE_TODO(plane_data + visible_width_in_bytes),
-                     /*dst_stride_y=*/stride,
-                     /*width=*/stride - visible_width_in_bytes,
-                     /*height=*/base::checked_cast<int>(visible_height),
-                     /*value=*/0u);
-
-    // Fill 0 to the bottom non-visible area.
-    CHECK_GE(image_height, visible_height);
-    base::CheckedNumeric<size_t> num_bytes_above(visible_height);
-    num_bytes_above *= base::checked_cast<size_t>(stride);
-    libyuv::SetPlane(
-        /*dst_y=*/plane_data + num_bytes_above.ValueOrDie(),
-        /*dst_stride_y=*/stride,
-        /*width=*/stride,
-        /*height=*/base::checked_cast<int>(image_height - visible_height),
-        /*value=*/0u);
-  }
-}
-
-// Creates an AutoLock iff |va_lock_| is not null and the libva backend is
-// thread-safe.
-std::optional<base::AutoLock> AutoLockOnlyIfNeeded(base::Lock* lock) {
-  if (lock && !IsThreadSafeDriver(VaapiWrapper::GetImplementationType())) {
-    return std::optional<base::AutoLock>(*lock);
-  }
-  return std::nullopt;
+VAEntrypoint GetEntrypointForMode(VaapiWrapper::CodecMode mode) {
+  return IsModeDecoding(mode) ? VAEntrypointVLD : VAEntrypointVideoProc;
 }
 
 // Can't statically initialize the profile map:
@@ -774,46 +671,9 @@ VAProfile ProfileToVAProfile(VideoCodecProfile profile) {
   return maybe_profile->second;
 }
 
-bool IsVAProfileSupported(VAProfile va_profile, bool is_encoding) {
-  // VAProfileJPEGBaseline and VAProfileProtected are always recognized but are
-  // not video codecs per se.
-  if (va_profile == VAProfileJPEGBaseline) {
-    return true;
-  }
-  if (is_encoding) {
-    constexpr VAProfile kSupportableEncoderProfiles[] = {
-        VAProfileH264ConstrainedBaseline,
-        VAProfileH264Main,
-        VAProfileH264High,
-        VAProfileVP8Version0_3,
-        VAProfileVP9Profile0,
-        VAProfileAV1Profile0,
-    };
-    return std::ranges::contains(kSupportableEncoderProfiles, va_profile);
-  }
+bool IsVAProfileSupported(VAProfile va_profile) {
   return std::ranges::contains(GetProfileCodecMap(), va_profile,
                                &ProfileCodecMap::value_type::second);
-}
-
-bool IsBlockedDriver(VaapiWrapper::CodecMode mode,
-                     VAProfile va_profile,
-                     const std::string& va_vendor_string) {
-  if (!IsModeEncoding(mode)) {
-    return false;
-  }
-
-  if (mode == VaapiWrapper::CodecMode::kEncodeVariableBitrate) {
-    // The rate controller on grunt is not good enough to support VBR encoding,
-    // b/253988139.
-    const bool is_amd_stoney_ridge_driver =
-        va_vendor_string.find("stoney") != std::string::npos;
-    if (!base::FeatureList::IsEnabled(kChromeOSHWVBREncoding) ||
-        is_amd_stoney_ridge_driver) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 // Returns all the VAProfiles that the driver lists as supported, regardless of
@@ -871,87 +731,20 @@ std::vector<VAEntrypoint> GetEntryPointsForProfile(const base::Lock* va_lock,
   }
   va_entrypoints.resize(num_va_entrypoints);
 
-  const auto kAllowedEntryPoints = std::to_array<std::vector<VAEntrypoint>>({
-      {VAEntrypointVLD},  // kDecode.
-      {VAEntrypointEncSlice, VAEntrypointEncPicture,
-       VAEntrypointEncSliceLP},  // kEncodeConstantBitrate.
-      {VAEntrypointEncSlice,
-       VAEntrypointEncSliceLP},  // kEncodeConstantQuantizationParameter.
-      {VAEntrypointEncSlice,
-       VAEntrypointEncSliceLP},  // kEncodeVariableBitrate.
-      {VAEntrypointVideoProc}    // kVideoProcess.
-      ,
+  const VAEntrypoint allowed_entrypoint = GetEntrypointForMode(mode);
+  std::erase_if(va_entrypoints, [allowed_entrypoint](VAEntrypoint entrypoint) {
+    return entrypoint != allowed_entrypoint;
   });
-  static_assert(std::size(kAllowedEntryPoints) == VaapiWrapper::kCodecModeMax,
-                "");
-
-  std::vector<VAEntrypoint> entrypoints;
-  std::ranges::copy_if(va_entrypoints, std::back_inserter(entrypoints),
-                       [&kAllowedEntryPoints, mode](VAEntrypoint entry_point) {
-                         return std::ranges::contains(kAllowedEntryPoints[mode],
-                                                      entry_point);
-                       });
-  return entrypoints;
+  return va_entrypoints;
 }
 
-bool GetRequiredAttribs(const base::Lock* va_lock,
-                        VADisplay va_display,
-                        VaapiWrapper::CodecMode mode,
-                        VAProfile profile,
-                        VAEntrypoint entrypoint,
-                        std::vector<VAConfigAttrib>* required_attribs) {
-  MAYBE_ASSERT_ACQUIRED(va_lock);
-
-  // Choose a suitable VAConfigAttribRTFormat for every |mode|. For video
-  // processing, the supported surface attribs may vary according to which RT
-  // format is set.
+std::vector<VAConfigAttrib> GetRequiredAttribs(VAProfile profile) {
+  // For video processing, the supported surface attribs may vary according to
+  // which RT format is set.
   if (profile == VAProfileVP9Profile2 || profile == VAProfileVP9Profile3) {
-    required_attribs->push_back(
-        {VAConfigAttribRTFormat, VA_RT_FORMAT_YUV420_10BPP});
-  } else {
-    required_attribs->push_back({VAConfigAttribRTFormat, VA_RT_FORMAT_YUV420});
+    return {{VAConfigAttribRTFormat, VA_RT_FORMAT_YUV420_10BPP}};
   }
-
-
-  if (!IsModeEncoding(mode))
-    return true;
-
-  if (profile == VAProfileJPEGBaseline)
-    return true;
-
-  if (mode == VaapiWrapper::kEncodeConstantBitrate)
-    required_attribs->push_back({VAConfigAttribRateControl, VA_RC_CBR});
-  if (mode == VaapiWrapper::kEncodeConstantQuantizationParameter)
-    required_attribs->push_back({VAConfigAttribRateControl, VA_RC_CQP});
-  if (mode == VaapiWrapper::kEncodeVariableBitrate)
-    required_attribs->push_back({VAConfigAttribRateControl, VA_RC_VBR});
-
-  constexpr VAProfile kSupportedH264VaProfilesForEncoding[] = {
-      VAProfileH264ConstrainedBaseline, VAProfileH264Main, VAProfileH264High};
-  // VAConfigAttribEncPackedHeaders is H.264 specific.
-  if (std::ranges::contains(kSupportedH264VaProfilesForEncoding, profile)) {
-    // Encode with Packed header if the driver supports.
-    VAConfigAttrib attrib{};
-    attrib.type = VAConfigAttribEncPackedHeaders;
-    const VAStatus va_res =
-        vaGetConfigAttributes(va_display, profile, entrypoint, &attrib, 1);
-    if (va_res != VA_STATUS_SUCCESS) {
-      LOG(ERROR) << "vaGetConfigAttributes failed: " << vaProfileStr(profile);
-      return false;
-    }
-
-    const uint32_t packed_header_attributes =
-        (VA_ENC_PACKED_HEADER_SEQUENCE | VA_ENC_PACKED_HEADER_PICTURE |
-         VA_ENC_PACKED_HEADER_SLICE);
-    if ((packed_header_attributes & attrib.value) == packed_header_attributes) {
-      required_attribs->push_back(
-          {VAConfigAttribEncPackedHeaders, packed_header_attributes});
-    } else {
-      required_attribs->push_back(
-          {VAConfigAttribEncPackedHeaders, VA_ENC_PACKED_HEADER_NONE});
-    }
-  }
-  return true;
+  return {{VAConfigAttribRTFormat, VA_RT_FORMAT_YUV420}};
 }
 
 // Returns true if |va_profile| for |entrypoint| with |required_attribs| is
@@ -995,39 +788,25 @@ class VASupportedProfiles {
     gfx::Size min_resolution;
     gfx::Size max_resolution;
     std::vector<uint32_t> pixel_formats;
-    VaapiWrapper::InternalFormats supported_internal_formats;
   };
   static const VASupportedProfiles& Get();
 
   VASupportedProfiles(const VASupportedProfiles&) = delete;
   VASupportedProfiles& operator=(const VASupportedProfiles&) = delete;
 
-  // Determines if |mode| supports |va_profile| (and |va_entrypoint| if defined
-  // and valid). If so, returns a const pointer to its ProfileInfo, otherwise
-  // returns nullptr.
-  // TODO(hiroh): If VAEntrypoint is kVAEntrypointInvalid, the default entry
-  // point acquired by GetDefaultVaEntryPoint() is used. If the default entry
-  // point is not supported, the earlier supported entrypoint in
-  // |kAllowedEntryPopints| is used.
-  const ProfileInfo* IsProfileSupported(
-      VaapiWrapper::CodecMode mode,
-      VAProfile va_profile,
-      VAEntrypoint va_entrypoint = kVAEntrypointInvalid) const;
+  // Determines if |mode| supports |va_profile|. If so, returns a const pointer
+  // to its ProfileInfo, otherwise returns nullptr.
+  const ProfileInfo* IsProfileSupported(VaapiWrapper::CodecMode mode,
+                                        VAProfile va_profile) const;
 
  private:
   friend class base::NoDestructor<VASupportedProfiles>;
-
-  friend std::map<VAProfile, std::vector<VAEntrypoint>>
-  VaapiWrapper::GetSupportedConfigurationsForCodecModeForTesting(
-      CodecMode mode);
 
   VASupportedProfiles();
   ~VASupportedProfiles() = default;
 
   // Fills in |supported_profiles_|.
-  void FillSupportedProfileInfos(base::Lock* va_lock,
-                                 VADisplay va_display,
-                                 const std::string& va_vendor_string);
+  void FillSupportedProfileInfos(base::Lock* va_lock, VADisplay va_display);
 
   // Fills |profile_info| for |va_profile| and |entrypoint| with
   // |required_attribs|. If the return value is true, the operation was
@@ -1056,15 +835,9 @@ const VASupportedProfiles& VASupportedProfiles::Get() {
 
 const VASupportedProfiles::ProfileInfo* VASupportedProfiles::IsProfileSupported(
     VaapiWrapper::CodecMode mode,
-    VAProfile va_profile,
-    VAEntrypoint va_entrypoint) const {
-  auto iter = std::ranges::find_if(
-      UNSAFE_TODO(supported_profiles_[mode]),
-      [va_profile, va_entrypoint](const ProfileInfo& profile) {
-        return profile.va_profile == va_profile &&
-               (va_entrypoint == kVAEntrypointInvalid ||
-                profile.va_entrypoint == va_entrypoint);
-      });
+    VAProfile va_profile) const {
+  auto iter = std::ranges::find(UNSAFE_TODO(supported_profiles_[mode]),
+                                va_profile, &ProfileInfo::va_profile);
   if (iter != UNSAFE_TODO(supported_profiles_[mode]).end()) {
     return &*iter;
   }
@@ -1084,36 +857,26 @@ VASupportedProfiles::VASupportedProfiles()
 
   base::Lock* va_lock = display_state->va_lock();
 
-  FillSupportedProfileInfos(va_lock, va_display,
-                            display_state->vendor_string());
+  FillSupportedProfileInfos(va_lock, va_display);
 }
 
-void VASupportedProfiles::FillSupportedProfileInfos(
-    base::Lock* va_lock,
-    VADisplay va_display,
-    const std::string& va_vendor_string) {
+void VASupportedProfiles::FillSupportedProfileInfos(base::Lock* va_lock,
+                                                    VADisplay va_display) {
   base::AutoLockMaybe auto_lock(va_lock);
 
   const std::vector<VAProfile> va_profiles =
       GetSupportedVAProfiles(va_lock, va_display);
 
   constexpr VaapiWrapper::CodecMode kWrapperModes[] = {
-      VaapiWrapper::kDecode,
-      VaapiWrapper::kEncodeConstantBitrate,
-      VaapiWrapper::kEncodeConstantQuantizationParameter,
-      VaapiWrapper::kEncodeVariableBitrate,
-      VaapiWrapper::kVideoProcess};
+      VaapiWrapper::kDecode, VaapiWrapper::kVideoProcess};
   static_assert(std::size(kWrapperModes) == VaapiWrapper::kCodecModeMax, "");
 
   for (VaapiWrapper::CodecMode mode : kWrapperModes) {
     std::vector<ProfileInfo> supported_profile_infos;
 
     for (const auto& va_profile : va_profiles) {
-      if (IsBlockedDriver(mode, va_profile, va_vendor_string))
-        continue;
-
       if ((mode != VaapiWrapper::kVideoProcess) &&
-          !IsVAProfileSupported(va_profile, IsModeEncoding(mode))) {
+          !IsVAProfileSupported(va_profile)) {
         continue;
       }
 
@@ -1121,11 +884,8 @@ void VASupportedProfiles::FillSupportedProfileInfos(
           GetEntryPointsForProfile(va_lock, va_display, mode, va_profile);
 
       for (const auto& entrypoint : supported_entrypoints) {
-        std::vector<VAConfigAttrib> required_attribs;
-        if (!GetRequiredAttribs(va_lock, va_display, mode, va_profile,
-                                entrypoint, &required_attribs)) {
-          continue;
-        }
+        std::vector<VAConfigAttrib> required_attribs =
+            GetRequiredAttribs(va_profile);
         if (!AreAttribsSupported(va_lock, va_display, va_profile, entrypoint,
                                  required_attribs)) {
           continue;
@@ -1220,30 +980,19 @@ bool VASupportedProfiles::FillProfileInfo_Locked(
     return false;
   }
 
-  if (va_profile != VAProfileJPEGBaseline) {
-    // Set a reasonable minimum value for both encoding and decoding.
-    profile_info->min_resolution.SetToMax(gfx::Size(16, 16));
+  // Set a reasonable minimum value.
+  profile_info->min_resolution.SetToMax(gfx::Size(16, 16));
 
-    const bool is_encoding = entrypoint == VAEntrypointEncSliceLP ||
-                             entrypoint == VAEntrypointEncSlice;
-    const bool is_hybrid_decoding = entrypoint == VAEntrypointVLD &&
-                                    IsUsingHybridDriverForDecoding(va_profile);
-
-    // Using HW encoding for small resolutions is less efficient than using a SW
-    // encoder. Similarly, using the intel-hybrid-driver for decoding is less
-    // efficient than using a SW decoder. In both cases, increase
-    // |min_resolution| to QVGA + 1 which is an experimental lower threshold.
-    // This can be turned off with kVaapiVideoMinResolutionForPerformance for
-    // testing.
-    if ((is_encoding || is_hybrid_decoding) &&
-        base::FeatureList::IsEnabled(kVaapiVideoMinResolutionForPerformance)) {
-      constexpr gfx::Size kMinVideoResolution(320 + 1, 240 + 1);
-      profile_info->min_resolution.SetToMax(kMinVideoResolution);
-      DVLOG(2) << "Setting the minimum supported resolution for "
-               << vaProfileStr(va_profile)
-               << (is_encoding ? " encoding" : " decoding") << " to "
-               << profile_info->min_resolution.ToString();
-    }
+  // Using the intel-hybrid-driver for decoding is less efficient than using a
+  // SW decoder, so increase |min_resolution| to QVGA + 1 which is an
+  // experimental lower threshold.
+  if (entrypoint == VAEntrypointVLD &&
+      IsUsingHybridDriverForDecoding(va_profile)) {
+    constexpr gfx::Size kMinVideoResolution(320 + 1, 240 + 1);
+    profile_info->min_resolution.SetToMax(kMinVideoResolution);
+    DVLOG(2) << "Setting the minimum supported resolution for "
+             << vaProfileStr(va_profile) << " decoding to "
+             << profile_info->min_resolution.ToString();
   }
 
   // Create a new configuration to find the supported RT formats. We don't pass
@@ -1261,7 +1010,6 @@ bool VASupportedProfiles::FillProfileInfo_Locked(
       }
     }
   };
-  profile_info->supported_internal_formats = {};
   size_t max_num_config_attributes;
   if (!base::CheckedNumeric<int>(vaMaxNumConfigAttributes(va_display))
            .AssignIfValid(&max_num_config_attributes)) {
@@ -1279,176 +1027,22 @@ bool VASupportedProfiles::FillProfileInfo_Locked(
   VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAQueryConfigAttributes, false);
   for (int i = 0; i < num_config_attributes; i++) {
     const VAConfigAttrib& attrib = config_attributes[i];
-    if (attrib.type != VAConfigAttribRTFormat)
+    if (attrib.type != VAConfigAttribRTFormat) {
       continue;
-    if (attrib.value & VA_RT_FORMAT_YUV420)
-      profile_info->supported_internal_formats.yuv420 = true;
-    if (attrib.value & VA_RT_FORMAT_YUV420_10)
-      profile_info->supported_internal_formats.yuv420_10 = true;
-    if (attrib.value & VA_RT_FORMAT_YUV422)
-      profile_info->supported_internal_formats.yuv422 = true;
+    }
     // The Mesa Gallium backend doesn't support converting YUV 4:4:4 surfaces to
-    // any VAImage fourcc that we care about, so don't VA_RT_FORMAT_YUV444 on
-    // that driver.
-    if ((attrib.value & VA_RT_FORMAT_YUV444) && !is_mesa_gallium)
-      profile_info->supported_internal_formats.yuv444 = true;
+    // any VAImage fourcc that we care about, so don't count VA_RT_FORMAT_YUV444
+    // on that driver.
+    if ((attrib.value & (VA_RT_FORMAT_YUV420 | VA_RT_FORMAT_YUV420_10 |
+                         VA_RT_FORMAT_YUV422)) ||
+        ((attrib.value & VA_RT_FORMAT_YUV444) && !is_mesa_gallium)) {
+      return true;
+    }
     break;
   }
 
-  const bool is_any_profile_supported =
-      profile_info->supported_internal_formats.yuv420 ||
-      profile_info->supported_internal_formats.yuv420_10 ||
-      profile_info->supported_internal_formats.yuv422 ||
-      profile_info->supported_internal_formats.yuv444;
-  DLOG_IF(ERROR, !is_any_profile_supported)
-      << "No cool internal formats supported";
-  return is_any_profile_supported;
-}
-
-void DestroyVAImage(VADisplay va_display, const VAImage& image) {
-  if (image.image_id != VA_INVALID_ID)
-    vaDestroyImage(va_display, image.image_id);
-}
-
-// This class encapsulates fetching the list of supported output image formats
-// from the VAAPI driver, in a singleton way.
-class VASupportedImageFormats {
- public:
-  static const VASupportedImageFormats& Get();
-
-  VASupportedImageFormats(const VASupportedImageFormats&) = delete;
-  VASupportedImageFormats& operator=(const VASupportedImageFormats&) = delete;
-
-  bool IsImageFormatSupported(const VAImageFormat& va_format) const;
-
-  const std::vector<VAImageFormat>& GetSupportedImageFormats() const;
-
- private:
-  friend class base::NoDestructor<VASupportedImageFormats>;
-
-  VASupportedImageFormats();
-  ~VASupportedImageFormats() = default;
-
-  // Initialize the list of supported image formats.
-  bool InitSupportedImageFormats_Locked(const base::Lock* va_lock,
-                                        VADisplay va_display);
-
-  std::vector<VAImageFormat> supported_formats_;
-  const ReportErrorToUMACB report_error_to_uma_cb_;
-};
-
-// static
-const VASupportedImageFormats& VASupportedImageFormats::Get() {
-  static const base::NoDestructor<VASupportedImageFormats> image_formats;
-  return *image_formats;
-}
-
-bool VASupportedImageFormats::IsImageFormatSupported(
-    const VAImageFormat& va_image_format) const {
-  return std::ranges::contains(supported_formats_, va_image_format.fourcc,
-                               &VAImageFormat::fourcc);
-}
-
-const std::vector<VAImageFormat>&
-VASupportedImageFormats::GetSupportedImageFormats() const {
-#if DCHECK_IS_ON()
-  std::string formats_str;
-  for (size_t i = 0; i < supported_formats_.size(); i++) {
-    if (i > 0)
-      formats_str += ", ";
-    formats_str += FourccToString(supported_formats_[i].fourcc);
-  }
-  DVLOG(1) << "Supported image formats: " << formats_str;
-#endif
-  return supported_formats_;
-}
-
-VASupportedImageFormats::VASupportedImageFormats()
-    : report_error_to_uma_cb_(base::DoNothing()) {
-  auto display_state = VADisplayStateSingleton::GetHandle();
-  if (!display_state) {
-    return;
-  }
-
-  base::Lock* va_lock = display_state->va_lock();
-
-  {
-    base::AutoLockMaybe auto_lock(va_lock);
-    VADisplay va_display = display_state->va_display();
-    DCHECK(va_display)
-        << "VADisplayStateSingleton hasn't been properly initialized";
-
-    if (!InitSupportedImageFormats_Locked(va_lock, va_display))
-      LOG(ERROR) << "Failed to get supported image formats";
-  }
-}
-
-bool VASupportedImageFormats::InitSupportedImageFormats_Locked(
-    const base::Lock* va_lock,
-    VADisplay va_display) {
-  MAYBE_ASSERT_ACQUIRED(va_lock);
-
-  // Query the driver for the max number of image formats and allocate space.
-  const int max_image_formats = vaMaxNumImageFormats(va_display);
-  if (max_image_formats < 0) {
-    LOG(ERROR) << "vaMaxNumImageFormats returned: " << max_image_formats;
-    return false;
-  }
-  supported_formats_.resize(static_cast<size_t>(max_image_formats));
-
-  // Query the driver for the list of supported image formats.
-  int num_image_formats;
-  const VAStatus va_res = vaQueryImageFormats(
-      va_display, supported_formats_.data(), &num_image_formats);
-  VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAQueryImageFormats, false);
-  if (num_image_formats < 0 || num_image_formats > max_image_formats) {
-    LOG(ERROR) << "vaQueryImageFormats returned: " << num_image_formats;
-    supported_formats_.clear();
-    return false;
-  }
-
-  // Resize the list to the actual number of formats returned by the driver.
-  supported_formats_.resize(static_cast<size_t>(num_image_formats));
-  return true;
-}
-
-bool IsLowPowerEncSupported(VAProfile va_profile) {
-  constexpr VAProfile kSupportedLowPowerEncodeProfiles[] = {
-      VAProfileH264ConstrainedBaseline,
-      VAProfileH264Main,
-      VAProfileH264High,
-      VAProfileVP9Profile0,
-      VAProfileAV1Profile0,
-  };
-  if (!std::ranges::contains(kSupportedLowPowerEncodeProfiles, va_profile))
-    return false;
-
-  if ((IsGen95Gpu() || IsGen9Gpu()) &&
-      !base::FeatureList::IsEnabled(kVaapiLowPowerEncoderGen9x)) {
-    return false;
-  }
-
-  if (VASupportedProfiles::Get().IsProfileSupported(
-          VaapiWrapper::kEncodeConstantBitrate, va_profile,
-          VAEntrypointEncSliceLP)) {
-    return true;
-  }
+  DLOG(ERROR) << "No cool internal formats supported";
   return false;
-}
-
-bool IsVBREncodingSupported(VAProfile va_profile) {
-  auto mode = VaapiWrapper::CodecMode::kCodecModeMax;
-  switch (va_profile) {
-    case VAProfileH264ConstrainedBaseline:
-    case VAProfileH264Main:
-    case VAProfileH264High:
-      mode = VaapiWrapper::CodecMode::kEncodeVariableBitrate;
-      break;
-    default:
-      return false;
-  }
-
-  return VASupportedProfiles::Get().IsProfileSupported(mode, va_profile);
 }
 
 bool IsLibVACompatible(const base::Version& runtime,
@@ -1650,9 +1244,6 @@ VAImplementation VaapiWrapper::GetImplementationType() {
 
 // static
 int VaapiWrapper::GetMaxNumDecoderInstances() {
-  if (!base::FeatureList::IsEnabled(media::kLimitConcurrentDecoderInstances)) {
-    return std::numeric_limits<int>::max();
-  }
 
   // Chromebook "grunt", with an AMD Radeon R5 (Stoney Ridge) GPU, b/266003084.
   constexpr int kAMDStoneyRidgeMaxNumOfInstances = 10;
@@ -1687,8 +1278,7 @@ base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
     static const auto decoder_instances_limit =
         VaapiWrapper::GetMaxNumDecoderInstances();
     const bool can_create_decoder =
-        num_decoder_instances_.Increment() < decoder_instances_limit ||
-        !base::FeatureList::IsEnabled(media::kLimitConcurrentDecoderInstances);
+        num_decoder_instances_.Increment() < decoder_instances_limit;
     if (!can_create_decoder) {
       num_decoder_instances_.Decrement();
       return base::unexpected(DecoderStatus::Codes::kTooManyDecoders);
@@ -1721,52 +1311,6 @@ VaapiWrapper::CreateForVideoCodec(
 }
 
 // static
-std::vector<SVCScalabilityMode> VaapiWrapper::GetSupportedScalabilityModes(
-    VideoCodecProfile media_profile,
-    VAProfile va_profile) {
-  std::vector<SVCScalabilityMode> scalability_modes;
-  scalability_modes.push_back(SVCScalabilityMode::kL1T1);
-  return scalability_modes;
-}
-
-// static
-VideoEncodeAccelerator::SupportedProfiles
-VaapiWrapper::GetSupportedEncodeProfiles() {
-  VideoEncodeAccelerator::SupportedProfiles profiles;
-
-  for (const auto& [media_profile, va_profile] : GetProfileCodecMap()) {
-    DCHECK(va_profile != VAProfileNone);
-
-    const VASupportedProfiles::ProfileInfo* profile_info =
-        VASupportedProfiles::Get().IsProfileSupported(kEncodeConstantBitrate,
-                                                      va_profile);
-    if (!profile_info)
-      continue;
-
-    VideoEncodeAccelerator::SupportedProfile profile;
-    profile.profile = media_profile;
-    profile.min_resolution = profile_info->min_resolution;
-    profile.max_resolution = profile_info->max_resolution;
-    // Maximum framerate of encoded profile. This value is an arbitrary
-    // limit and not taken from HW documentation.
-    constexpr int kMaxEncoderFramerate = 30;
-    profile.max_framerate_numerator = kMaxEncoderFramerate;
-    profile.max_framerate_denominator = 1;
-    profile.rate_control_modes = media::VideoEncodeAccelerator::kConstantMode;
-    // This code assumes that the resolutions are the same between CBR and VBR.
-    // This is checked in a test in vaapi_unittest.cc: VbrAndCbrResolutionsMatch
-    if (IsVBREncodingSupported(va_profile)) {
-      profile.rate_control_modes |=
-          media::VideoEncodeAccelerator::kVariableMode;
-    }
-    profile.scalability_modes =
-        GetSupportedScalabilityModes(media_profile, va_profile);
-    profiles.push_back(profile);
-  }
-  return profiles;
-}
-
-// static
 VideoDecodeAccelerator::SupportedProfiles
 VaapiWrapper::GetSupportedDecodeProfiles() {
   VideoDecodeAccelerator::SupportedProfiles profiles;
@@ -1786,125 +1330,6 @@ VaapiWrapper::GetSupportedDecodeProfiles() {
     profiles.push_back(profile);
   }
   return profiles;
-}
-
-// static
-bool VaapiWrapper::IsDecodeSupported(VAProfile va_profile) {
-  return VASupportedProfiles::Get().IsProfileSupported(kDecode, va_profile);
-}
-
-// static
-VaapiWrapper::InternalFormats VaapiWrapper::GetDecodeSupportedInternalFormats(
-    VAProfile va_profile) {
-  const VASupportedProfiles::ProfileInfo* profile_info =
-      VASupportedProfiles::Get().IsProfileSupported(kDecode, va_profile);
-  if (!profile_info)
-    return InternalFormats{};
-  return profile_info->supported_internal_formats;
-}
-
-// static
-bool VaapiWrapper::IsDecodingSupportedForInternalFormat(
-    VAProfile va_profile,
-    unsigned int rt_format) {
-  static const VaapiWrapper::InternalFormats supported_internal_formats(
-      VaapiWrapper::GetDecodeSupportedInternalFormats(va_profile));
-  switch (rt_format) {
-    case VA_RT_FORMAT_YUV420:
-      return supported_internal_formats.yuv420;
-    case VA_RT_FORMAT_YUV420_10:
-      return supported_internal_formats.yuv420_10;
-    case VA_RT_FORMAT_YUV422:
-      return supported_internal_formats.yuv422;
-    case VA_RT_FORMAT_YUV444:
-      return supported_internal_formats.yuv444;
-  }
-  return false;
-}
-
-// static
-bool VaapiWrapper::GetSupportedResolutions(VAProfile va_profile,
-                                           CodecMode codec_mode,
-                                           gfx::Size& min_size,
-                                           gfx::Size& max_size) {
-  const VASupportedProfiles::ProfileInfo* profile_info =
-      VASupportedProfiles::Get().IsProfileSupported(codec_mode, va_profile);
-  if (!profile_info || profile_info->max_resolution.IsEmpty())
-    return false;
-
-  min_size = gfx::Size(std::max(1, profile_info->min_resolution.width()),
-                       std::max(1, profile_info->min_resolution.height()));
-  max_size = profile_info->max_resolution;
-  return true;
-}
-
-// static
-bool VaapiWrapper::GetJpegDecodeSuitableImageFourCC(unsigned int rt_format,
-                                                    uint32_t preferred_fourcc,
-                                                    uint32_t* suitable_fourcc) {
-  if (!IsDecodingSupportedForInternalFormat(VAProfileJPEGBaseline, rt_format))
-    return false;
-
-  // Work around some driver-specific conversion issues. If you add a workaround
-  // here, please update the VaapiJpegDecoderTest.MinimalImageFormatSupport
-  // test.
-  DCHECK_NE(VAImplementation::kInvalid, GetImplementationType());
-  if (GetImplementationType() == VAImplementation::kMesaGallium) {
-    // The VAAPI mesa state tracker only supports conversion from NV12 to YV12
-    // and IYUV (synonym of I420).
-    if (rt_format == VA_RT_FORMAT_YUV420) {
-      if (preferred_fourcc != VA_FOURCC_I420 &&
-          preferred_fourcc != VA_FOURCC_YV12) {
-        preferred_fourcc = VA_FOURCC_NV12;
-      }
-    } else if (rt_format == VA_RT_FORMAT_YUV422) {
-      preferred_fourcc = VA_FOURCC('Y', 'U', 'Y', 'V');
-    } else {
-      // Out of the three internal formats we care about (4:2:0, 4:2:2, and
-      // 4:4:4), this driver should only support the first two. Since we check
-      // for supported internal formats at the beginning of this function, we
-      // shouldn't get here.
-      NOTREACHED();
-    }
-  } else if (GetImplementationType() == VAImplementation::kIntelI965) {
-    // Workaround deduced from observations in samus and nocturne: we found that
-    //
-    // - For a 4:2:2 image, the internal format is 422H.
-    // - For a 4:2:0 image, the internal format is IMC3.
-    // - For a 4:4:4 image, the internal format is 444P.
-    //
-    // For these internal formats and an image format of either 422H or P010, an
-    // intermediate NV12 surface is allocated. Then, a conversion is made from
-    // {422H, IMC3, 444P} -> NV12 -> {422H, P010}. Unfortunately, the
-    // NV12 -> {422H, P010} conversion is unimplemented in
-    // i965_image_pl2_processing(). So, when |preferred_fourcc| is either 422H
-    // or P010, we can just fallback to I420.
-    //
-    if (preferred_fourcc == VA_FOURCC_422H ||
-        preferred_fourcc == VA_FOURCC_P010) {
-      preferred_fourcc = VA_FOURCC_I420;
-    }
-  } else if (GetImplementationType() == VAImplementation::kIntelIHD) {
-    // (b/159896972): iHD v20.1.1 cannot create Y216 and Y416 images from a
-    // decoded JPEG on gen 12. It is also failing to support Y800 format.
-    //
-    // (b/344835625): the VPP in MTL cannot be configured to output 422H.
-    if (preferred_fourcc == VA_FOURCC_Y216 ||
-        preferred_fourcc == VA_FOURCC_Y416 ||
-        preferred_fourcc == VA_FOURCC_Y800 ||
-        preferred_fourcc == VA_FOURCC_422H) {
-      preferred_fourcc = VA_FOURCC_I420;
-    }
-  }
-
-  if (!VASupportedImageFormats::Get().IsImageFormatSupported(
-          VAImageFormat{.fourcc = preferred_fourcc})) {
-    preferred_fourcc = VA_FOURCC_I420;
-  }
-
-  // After workarounds, assume the conversion is supported.
-  *suitable_fourcc = preferred_fourcc;
-  return true;
 }
 
 // static
@@ -1951,68 +1376,6 @@ std::vector<Fourcc> VaapiWrapper::GetVppSupportedFormats() {
 }
 
 // static
-bool VaapiWrapper::IsVppSupportedForJpegDecodedSurfaceToFourCC(
-    unsigned int rt_format,
-    uint32_t fourcc) {
-  if (!IsDecodingSupportedForInternalFormat(VAProfileJPEGBaseline, rt_format))
-    return false;
-
-
-  return IsVppFormatSupported(fourcc);
-}
-
-// static
-bool VaapiWrapper::IsJpegEncodeSupported() {
-  return VASupportedProfiles::Get().IsProfileSupported(kEncodeConstantBitrate,
-                                                       VAProfileJPEGBaseline);
-}
-
-// static
-bool VaapiWrapper::IsImageFormatSupported(const VAImageFormat& format) {
-  return VASupportedImageFormats::Get().IsImageFormatSupported(format);
-}
-
-// static
-const std::vector<VAImageFormat>&
-VaapiWrapper::GetSupportedImageFormatsForTesting() {
-  return VASupportedImageFormats::Get().GetSupportedImageFormats();
-}
-
-// static
-std::map<VAProfile, std::vector<VAEntrypoint>>
-VaapiWrapper::GetSupportedConfigurationsForCodecModeForTesting(CodecMode mode) {
-  std::map<VAProfile, std::vector<VAEntrypoint>> configurations;
-  for (const auto& supported_profile :
-       UNSAFE_TODO(VASupportedProfiles::Get().supported_profiles_[mode])) {
-    configurations[supported_profile.va_profile].push_back(
-        supported_profile.va_entrypoint);
-  }
-  return configurations;
-}
-
-// static
-VAEntrypoint VaapiWrapper::GetDefaultVaEntryPoint(CodecMode mode,
-                                                  VAProfile profile) {
-  switch (mode) {
-    case VaapiWrapper::kDecode:
-      return VAEntrypointVLD;
-    case VaapiWrapper::kEncodeConstantBitrate:
-    case VaapiWrapper::kEncodeConstantQuantizationParameter:
-    case VaapiWrapper::kEncodeVariableBitrate:
-      if (profile == VAProfileJPEGBaseline)
-        return VAEntrypointEncPicture;
-      DCHECK(IsModeEncoding(mode));
-      if (IsLowPowerEncSupported(profile))
-        return VAEntrypointEncSliceLP;
-      return VAEntrypointEncSlice;
-    case VaapiWrapper::kVideoProcess:
-      return VAEntrypointVideoProc;
-    case VaapiWrapper::kCodecModeMax:
-      NOTREACHED();
-  }
-}
-
-// static
 uint32_t VaapiWrapper::SharedImageFormatToVARTFormat(
     viz::SharedImageFormat format) {
   if (format == viz::SinglePlaneFormat::kBGRX_8888 ||
@@ -2029,60 +1392,6 @@ uint32_t VaapiWrapper::SharedImageFormatToVARTFormat(
     return VA_RT_FORMAT_YUV420_10BPP;
   }
   NOTREACHED() << "Unsupported format: " << format.ToString();
-}
-
-bool VaapiWrapper::CreateContextAndSurfaces(
-    unsigned int va_format,
-    const gfx::Size& size,
-    const std::vector<SurfaceUsageHint>& surface_usage_hints,
-    size_t num_surfaces,
-    std::vector<VASurfaceID>* va_surfaces) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DVLOG(2) << "Creating " << num_surfaces << " surfaces";
-  DCHECK(va_surfaces->empty());
-
-  if (va_context_id_ != VA_INVALID_ID) {
-    LOG(ERROR)
-        << "The current context should be destroyed before creating a new one";
-    return false;
-  }
-
-  if (!CreateSurfaces(va_format, size, surface_usage_hints, num_surfaces,
-                      va_surfaces)) {
-    return false;
-  }
-
-  const bool success = CreateContext(size);
-  if (!success)
-    DestroyContextAndSurfaces(*va_surfaces);
-  return success;
-}
-
-std::vector<std::unique_ptr<ScopedVASurface>>
-VaapiWrapper::CreateContextAndScopedVASurfaces(
-    unsigned int va_format,
-    const gfx::Size& size,
-    const std::vector<SurfaceUsageHint>& usage_hints,
-    size_t num_surfaces,
-    const std::optional<gfx::Size>& visible_size) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (va_context_id_ != VA_INVALID_ID) {
-    LOG(ERROR) << "The current context should be destroyed before creating a "
-                  "new one";
-    return {};
-  }
-
-  std::vector<std::unique_ptr<ScopedVASurface>> scoped_va_surfaces =
-      CreateScopedVASurfaces(va_format, size, usage_hints, num_surfaces,
-                             visible_size, /*va_fourcc=*/std::nullopt);
-  if (scoped_va_surfaces.empty())
-    return {};
-
-  if (CreateContext(size))
-    return scoped_va_surfaces;
-
-  DestroyContext();
-  return {};
 }
 
 bool VaapiWrapper::CreateProtectedSession(
@@ -2103,13 +1412,6 @@ bool VaapiWrapper::IsProtectedSessionDead() {
 
 void VaapiWrapper::DestroyProtectedSession() {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-}
-
-void VaapiWrapper::DestroyContextAndSurfaces(
-    std::vector<VASurfaceID> va_surfaces) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DestroyContext();
-  DestroySurfaces(va_surfaces);
 }
 
 bool VaapiWrapper::CreateContext(const gfx::Size& size) {
@@ -2136,14 +1438,6 @@ bool VaapiWrapper::CreateContext(const gfx::Size& size) {
   VA_LOG_ON_ERROR(va_res, VaapiFunctions::kVACreateContext);
   if (va_res != VA_STATUS_SUCCESS)
     return false;
-
-  // TODO(b/200779101): Remove low resolution i965 condition. This was
-  // added to avoid a duplicated frame specific to quality 7 at ~400kbps.
-  if (IsModeEncoding(mode_) && IsLowPowerIntelProcessor() &&
-      !(GetImplementationType() == VAImplementation::kIntelI965 &&
-        picture_size.GetArea() <= gfx::Size(320, 240).GetArea())) {
-    MaybeSetLowQualityEncoding_Locked();
-  }
 
   // If we have a protected session already, attach it to this new context.
   return MaybeAttachProtectedSession_Locked();
@@ -2175,8 +1469,7 @@ std::unique_ptr<ScopedVASurface> VaapiWrapper::CreateVASurfaceForPixmap(
   // when AMD supports it.
   // TODO(b/233924862): use the DRM_PRIME_2 API with protected content.
   // TODO(b/233929647): use the DRM_PRIME_2 API with the i965 driver.
-  // TODO(b/236746283): remove the kNoModifier check once the modifier is
-  // plumbed for JPEG decoding and encoding.
+  // TODO(b/236746283): remove the kNoModifier check.
   const bool use_drm_prime_2 =
       (GetImplementationType() == VAImplementation::kIntelIHD ||
        GetImplementationType() == VAImplementation::kChromiumFakeDriver ||
@@ -2244,53 +1537,6 @@ std::unique_ptr<ScopedVASurface> VaapiWrapper::CreateVASurfaceForPixmap(
   DVLOG(3) << __func__ << " " << va_surface_id;
   // VASurface shares an ownership of the buffer referred by the passed file
   // descriptor. |pixmap| can be released here.
-  return std::make_unique<ScopedVASurface>(this, va_surface_id, size,
-                                           va_format);
-}
-
-std::unique_ptr<ScopedVASurface> VaapiWrapper::CreateVASurfaceForUserPtr(
-    const gfx::Size& size,
-    uintptr_t* buffers,
-    size_t buffer_size) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  VASurfaceAttribExternalBuffers va_attrib_extbuf{};
-  va_attrib_extbuf.num_planes = 3;
-  va_attrib_extbuf.buffers = buffers;
-  va_attrib_extbuf.data_size = base::checked_cast<uint32_t>(buffer_size);
-  va_attrib_extbuf.num_buffers = 1u;
-  va_attrib_extbuf.width = base::checked_cast<uint32_t>(size.width());
-  va_attrib_extbuf.height = base::checked_cast<uint32_t>(size.height());
-  va_attrib_extbuf.offsets[0] = 0;
-  va_attrib_extbuf.offsets[1] = size.GetCheckedArea().ValueOrDie<uint32_t>();
-  va_attrib_extbuf.offsets[2] =
-      (size.GetCheckedArea() * 2).ValueOrDie<uint32_t>();
-  std::fill(va_attrib_extbuf.pitches, UNSAFE_TODO(va_attrib_extbuf.pitches + 3),
-            base::checked_cast<uint32_t>(size.width()));
-  va_attrib_extbuf.pixel_format = VA_FOURCC_RGBP;
-
-  std::vector<VASurfaceAttrib> va_attribs(2);
-  va_attribs[0].flags = VA_SURFACE_ATTRIB_SETTABLE;
-  va_attribs[0].type = VASurfaceAttribMemoryType;
-  va_attribs[0].value.type = VAGenericValueTypeInteger;
-  va_attribs[0].value.value.i = VA_SURFACE_ATTRIB_MEM_TYPE_USER_PTR;
-
-  va_attribs[1].flags = VA_SURFACE_ATTRIB_SETTABLE;
-  va_attribs[1].type = VASurfaceAttribExternalBufferDescriptor;
-  va_attribs[1].value.type = VAGenericValueTypePointer;
-  va_attribs[1].value.value.p = &va_attrib_extbuf;
-
-  VASurfaceID va_surface_id = VA_INVALID_ID;
-  const unsigned int va_format = VA_RT_FORMAT_RGBP;
-  {
-    base::AutoLockMaybe auto_lock(va_lock_.get());
-    VAStatus va_res = vaCreateSurfaces(
-        va_display_, va_format, base::checked_cast<unsigned int>(size.width()),
-        base::checked_cast<unsigned int>(size.height()), &va_surface_id, 1,
-        &va_attribs[0], va_attribs.size());
-    VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVACreateSurfaces_Importing,
-                         nullptr);
-  }
-  DVLOG(2) << __func__ << " " << va_surface_id;
   return std::make_unique<ScopedVASurface>(this, va_surface_id, size,
                                            va_format);
 }
@@ -2437,17 +1683,6 @@ VaapiWrapper::ExportVASurfaceAsNativePixmapDmaBuf(
                                                       scoped_va_surface.size());
 }
 
-bool VaapiWrapper::SyncSurface(VASurfaceID va_surface_id) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_NE(va_surface_id, VA_INVALID_ID);
-
-  base::AutoLockMaybe auto_lock(va_lock_.get());
-
-  VAStatus va_res = vaSyncSurface(va_display_, va_surface_id);
-  VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVASyncSurface, false);
-  return true;
-}
-
 bool VaapiWrapper::SubmitBuffer(VABufferType va_buffer_type,
                                 size_t size,
                                 const void* data) {
@@ -2537,106 +1772,6 @@ std::unique_ptr<ScopedVAImage> VaapiWrapper::CreateVaImage(
   return scoped_image;
 }
 
-bool VaapiWrapper::UploadVideoFrameToSurface(const VideoFrame& frame,
-                                             VASurfaceID va_surface_id,
-                                             const gfx::Size& va_surface_size)
-    NO_THREAD_SAFETY_ANALYSIS {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  TRACE_EVENT0("media,gpu", "VaapiWrapper::UploadVideoFrameToSurface");
-  std::optional<base::AutoLock> auto_lock =
-      AutoLockOnlyIfNeeded(va_lock_.get());
-  TRACE_EVENT0("media,gpu", "VaapiWrapper::UploadVideoFrameToSurfaceLocked");
-
-  if (frame.visible_rect().origin() != gfx::Point(0, 0)) {
-    LOG(ERROR) << "The origin of the frame's visible rectangle is not (0, 0), "
-               << "frame.visible_rect().origin()="
-               << frame.visible_rect().origin().ToString();
-    return false;
-  }
-
-  const gfx::Size visible_size = frame.visible_rect().size();
-  bool needs_va_put_image = false;
-  VAImage image;
-  VAStatus va_res = vaDeriveImage(va_display_, va_surface_id, &image);
-  if (va_res == VA_STATUS_ERROR_OPERATION_FAILED) {
-    DVLOG(4) << "vaDeriveImage failed and fallback to Create_PutImage";
-    constexpr VAImageFormat kImageFormatNV12{.fourcc = VA_FOURCC_NV12,
-                                             .byte_order = VA_LSB_FIRST,
-                                             .bits_per_pixel = 12};
-    VAImageFormat image_format = kImageFormatNV12;
-
-    va_res = vaCreateImage(va_display_, &image_format, va_surface_size.width(),
-                           va_surface_size.height(), &image);
-    VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVACreateImage, false);
-    needs_va_put_image = true;
-  }
-  absl::Cleanup vaimage_deleter =
-      [this, &image]() EXCLUSIVE_LOCKS_REQUIRED(va_lock_.get()) {
-        VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-        DestroyVAImage(va_display_, image);
-      };
-
-  if (image.format.fourcc != VA_FOURCC_NV12) {
-    LOG(ERROR) << "Unsupported image format: " << image.format.fourcc;
-    return false;
-  }
-
-  if (image.width % 2 != 0 || image.height % 2 != 0) {
-    LOG(ERROR) << "Buffer's width and height are not even, "
-               << "width=" << image.width << ", height=" << image.height;
-    return false;
-  }
-
-  if (!gfx::Rect(image.width, image.height).Contains(gfx::Rect(visible_size))) {
-    LOG(ERROR) << "Buffer too small to fit the frame.";
-    return false;
-  }
-
-  auto mapping = ScopedVABufferMapping::Create(auto_lock ? va_lock_ : nullptr,
-                                               va_display_, image.buf);
-  if (!mapping) {
-    return false;
-  }
-
-  uint8_t* image_ptr = static_cast<uint8_t*>(mapping->data());
-
-  int ret = 0;
-  {
-    TRACE_EVENT0("media,gpu", "VaapiWrapper::UploadVideoFrameToSurface_copy");
-
-    std::optional<base::AutoUnlock> auto_unlock;
-    if (auto_lock) {
-      auto_unlock.emplace(*va_lock_);
-    }
-
-    if (frame.format() == PIXEL_FORMAT_I420) {
-      ret = libyuv::I420ToNV12(
-          frame.data(VideoFrame::Plane::kY),
-          frame.stride(VideoFrame::Plane::kY),
-          frame.data(VideoFrame::Plane::kU),
-          frame.stride(VideoFrame::Plane::kU),
-          frame.data(VideoFrame::Plane::kV),
-          frame.stride(VideoFrame::Plane::kV),
-          UNSAFE_TODO(image_ptr + image.offsets[0]), image.pitches[0],
-          UNSAFE_TODO(image_ptr + image.offsets[1]), image.pitches[1],
-          visible_size.width(), visible_size.height());
-    } else {
-      LOG(ERROR) << "Unsupported pixel format: "
-                 << VideoPixelFormatToString(frame.format());
-      return false;
-    }
-
-    FillNV12Padding(image, visible_size, image_ptr);
-  }
-  if (needs_va_put_image) {
-    va_res = vaPutImage(va_display_, va_surface_id, image.image_id, 0, 0,
-                        visible_size.width(), visible_size.height(), 0, 0,
-                        visible_size.width(), visible_size.height());
-    VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAPutImage, false);
-  }
-  return ret == 0;
-}
-
 std::unique_ptr<ScopedVABuffer> VaapiWrapper::CreateVABuffer(VABufferType type,
                                                              size_t size) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -2649,157 +1784,6 @@ std::unique_ptr<ScopedVABuffer> VaapiWrapper::CreateVABuffer(VABufferType type,
   if (context_id == VA_INVALID_ID)
     return nullptr;
   return ScopedVABuffer::Create(va_lock_, va_display_, context_id, type, size);
-}
-
-uint64_t VaapiWrapper::GetEncodedChunkSize(VABufferID buffer_id,
-                                           VASurfaceID sync_surface_id)
-    NO_THREAD_SAFETY_ANALYSIS {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  TRACE_EVENT0("media,gpu", "VaapiWrapper::GetEncodedChunkSize");
-  std::optional<base::AutoLock> auto_lock =
-      AutoLockOnlyIfNeeded(va_lock_.get());
-  TRACE_EVENT0("media,gpu", "VaapiWrapper::GetEncodedChunkSizeLocked");
-  // vaSyncSurface() is not necessary on Intel platforms as long as there is a
-  // vaMapBuffer() like in ScopedVABufferMapping below.
-  // vaSyncSurface() synchronizes all active workloads (potentially many, e.g.
-  // for k-SVC encoding). On Intel, we'd rather use the more fine-grained
-  // vaMapBuffer() in ScopedVABufferMapping below. see b/184312032.
-  if (VaapiWrapper::GetImplementationType() != VAImplementation::kIntelI965 &&
-      VaapiWrapper::GetImplementationType() != VAImplementation::kIntelIHD) {
-    VAStatus va_res = vaSyncSurface(va_display_, sync_surface_id);
-    VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVASyncSurface, 0u);
-  }
-
-  auto mapping = ScopedVABufferMapping::Create(auto_lock ? va_lock_ : nullptr,
-                                               va_display_, buffer_id);
-  if (!mapping) {
-    return 0u;
-  }
-
-  uint64_t coded_data_size = 0;
-  for (auto* buffer_segment =
-           reinterpret_cast<VACodedBufferSegment*>(mapping->data());
-       buffer_segment; buffer_segment = reinterpret_cast<VACodedBufferSegment*>(
-                           buffer_segment->next)) {
-    coded_data_size += buffer_segment->size;
-  }
-  return coded_data_size;
-}
-
-bool VaapiWrapper::DownloadFromVABuffer(
-    VABufferID buffer_id,
-    std::optional<VASurfaceID> sync_surface_id,
-    uint8_t* target_ptr,
-    size_t target_size,
-    size_t* coded_data_size) NO_THREAD_SAFETY_ANALYSIS {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(target_ptr);
-  TRACE_EVENT0("media,gpu", "VaapiWrapper::DownloadFromVABuffer");
-  std::optional<base::AutoLock> auto_lock =
-      AutoLockOnlyIfNeeded(va_lock_.get());
-  TRACE_EVENT0("media,gpu", "VaapiWrapper::DownloadFromVABufferLocked");
-  // vaSyncSurface() is not necessary on Intel platforms as long as there is a
-  // vaMapBuffer() like in ScopedVABufferMapping below, see b/184312032.
-  // |sync_surface_id| will be nullopt because it has been synced already.
-  // vaSyncSurface() is not executed in the case.
-  if (sync_surface_id &&
-      GetImplementationType() != VAImplementation::kIntelI965 &&
-      GetImplementationType() != VAImplementation::kIntelIHD) {
-    TRACE_EVENT0("media,gpu", "VaapiWrapper::DownloadFromVABuffer_SyncSurface");
-    const VAStatus va_res = vaSyncSurface(va_display_, *sync_surface_id);
-    VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVASyncSurface, false);
-  }
-
-  auto mapping = ScopedVABufferMapping::Create(auto_lock ? va_lock_ : nullptr,
-                                               va_display_, buffer_id);
-  if (!mapping) {
-    return false;
-  }
-
-  auto* buffer_segment =
-      reinterpret_cast<VACodedBufferSegment*>(mapping->data());
-
-  // memcpy calls should be fast, unlocking and relocking for unmapping might
-  // cause another thread to acquire the lock and we'd have to wait delaying the
-  // notification that the encode is done.
-  {
-    TRACE_EVENT0("media,gpu", "VaapiWrapper::DownloadFromVABuffer_copy");
-    *coded_data_size = 0;
-
-    while (buffer_segment) {
-      DCHECK(buffer_segment->buf);
-
-      if (buffer_segment->size > target_size) {
-        LOG(ERROR) << "Insufficient output buffer size: " << target_size
-                   << ", the buffer segment size: " << buffer_segment->size;
-        break;
-      }
-      UNSAFE_TODO(
-          memcpy(target_ptr, buffer_segment->buf, buffer_segment->size));
-
-      UNSAFE_TODO(target_ptr += buffer_segment->size);
-      target_size -= buffer_segment->size;
-      *coded_data_size += buffer_segment->size;
-      buffer_segment =
-          reinterpret_cast<VACodedBufferSegment*>(buffer_segment->next);
-    }
-  }
-
-  return buffer_segment == nullptr;
-}
-
-bool VaapiWrapper::GetVAEncMaxNumOfRefFrames(VideoCodecProfile profile,
-                                             size_t* max_ref_frames) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const VAProfile va_profile = ProfileToVAProfile(profile);
-  VAConfigAttrib attrib;
-  attrib.type = VAConfigAttribEncMaxRefFrames;
-
-  base::AutoLockMaybe auto_lock(va_lock_.get());
-  VAStatus va_res = vaGetConfigAttributes(va_display_, va_profile,
-                                          va_entrypoint_, &attrib, 1);
-  VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAGetConfigAttributes, false);
-
-  *max_ref_frames = attrib.value;
-  return true;
-}
-
-bool VaapiWrapper::GetSupportedPackedHeaders(VideoCodecProfile profile,
-                                             bool& packed_sps,
-                                             bool& packed_pps,
-                                             bool& packed_slice,
-                                             bool& packed_raw) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const VAProfile va_profile = ProfileToVAProfile(profile);
-  VAConfigAttrib attrib{};
-  attrib.type = VAConfigAttribEncPackedHeaders;
-  base::AutoLockMaybe auto_lock(va_lock_.get());
-  const VAStatus va_res = vaGetConfigAttributes(va_display_, va_profile,
-                                                va_entrypoint_, &attrib, 1);
-  VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAGetConfigAttributes, false);
-  packed_sps = attrib.value & VA_ENC_PACKED_HEADER_SEQUENCE;
-  packed_pps = attrib.value & VA_ENC_PACKED_HEADER_PICTURE;
-  packed_slice = attrib.value & VA_ENC_PACKED_HEADER_SLICE;
-  packed_raw = attrib.value & VA_ENC_PACKED_HEADER_RAW_DATA;
-
-  return true;
-}
-
-bool VaapiWrapper::GetMinAV1SegmentSize(VideoCodecProfile profile,
-                                        uint32_t& min_seg_size) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const VAProfile va_profile = ProfileToVAProfile(profile);
-  VAConfigAttrib attrib{};
-  attrib.type = VAConfigAttribEncAV1Ext1;
-  base::AutoLockMaybe auto_lock(va_lock_.get());
-  const VAStatus va_res = vaGetConfigAttributes(va_display_, va_profile,
-                                                va_entrypoint_, &attrib, 1);
-  VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAGetConfigAttributes, false);
-
-  min_seg_size = reinterpret_cast<VAConfigAttribValEncAV1Ext1*>(&attrib.value)
-                     ->bits.min_segid_block_size_accepted;
-
-  return true;
 }
 
 bool VaapiWrapper::BlitSurface(VASurfaceID va_surface_src_id,
@@ -2929,8 +1913,7 @@ VaapiWrapper::VaapiWrapper(VADisplayStateHandle va_display_state_handle,
       va_display_(va_display_state_handle_
                       ? va_display_state_handle_->va_display()
                       : nullptr),
-      va_profile_(VAProfileNone),
-      va_entrypoint_(kVAEntrypointInvalid) {}
+      va_profile_(VAProfileNone) {}
 
 VaapiWrapper::~VaapiWrapper() {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -2948,34 +1931,12 @@ VaapiWrapper::~VaapiWrapper() {
 bool VaapiWrapper::Initialize(VAProfile va_profile,
                               EncryptionScheme encryption_scheme) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-#if DCHECK_IS_ON()
-  if (mode_ == kEncodeConstantQuantizationParameter) {
-    DCHECK_NE(va_profile, VAProfileJPEGBaseline)
-        << "JPEG Encoding doesn't support CQP bitrate control";
-  }
-  if (mode_ == kEncodeVariableBitrate) {
-    DCHECK_NE(va_profile, VAProfileJPEGBaseline)
-        << "JPEG Encoding doesn't support VBR bitrate control";
-  }
-#endif  // DCHECK_IS_ON()
-
-
-  const VAEntrypoint entrypoint = GetDefaultVaEntryPoint(mode_, va_profile);
-
   base::AutoLockMaybe auto_lock(va_lock_.get());
-  std::vector<VAConfigAttrib> required_attribs;
-  if (!GetRequiredAttribs(va_lock_, va_display_, mode_, va_profile, entrypoint,
-                          &required_attribs)) {
-    return false;
-  }
-
-
-  const VAStatus va_res =
-      vaCreateConfig(va_display_, va_profile, entrypoint,
-                     required_attribs.empty() ? nullptr : &required_attribs[0],
-                     required_attribs.size(), &va_config_id_);
+  std::vector<VAConfigAttrib> required_attribs = GetRequiredAttribs(va_profile);
+  const VAStatus va_res = vaCreateConfig(
+      va_display_, va_profile, GetEntrypointForMode(mode_),
+      required_attribs.data(), required_attribs.size(), &va_config_id_);
   va_profile_ = va_profile;
-  va_entrypoint_ = entrypoint;
 
   VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVACreateConfig, false);
   return true;
@@ -2998,11 +1959,6 @@ void VaapiWrapper::VaInitialize(
     const ReportErrorToUMACB& report_error_to_uma_cb) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   report_error_to_uma_cb_ = report_error_to_uma_cb;
-}
-
-bool VaapiWrapper::HasContext() const {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return va_context_id_ != VA_INVALID_ID;
 }
 
 void VaapiWrapper::DestroyContext() {
@@ -3055,68 +2011,6 @@ bool VaapiWrapper::CreateSurfaces(
   }
   VA_LOG_ON_ERROR(va_res, VaapiFunctions::kVACreateSurfaces_Allocating);
   return va_res == VA_STATUS_SUCCESS;
-}
-
-std::vector<std::unique_ptr<ScopedVASurface>>
-VaapiWrapper::CreateScopedVASurfaces(
-    unsigned int va_rt_format,
-    const gfx::Size& size,
-    const std::vector<SurfaceUsageHint>& usage_hints,
-    size_t num_surfaces,
-    const std::optional<gfx::Size>& visible_size,
-    const std::optional<uint32_t>& va_fourcc) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (kInvalidVaRtFormat == va_rt_format) {
-    LOG(ERROR) << "Invalid VA RT format to CreateScopedVASurface";
-    return {};
-  }
-
-  if (size.IsEmpty()) {
-    LOG(ERROR) << "Invalid visible size input to CreateScopedVASurface";
-    return {};
-  }
-
-  VASurfaceAttrib attribs[2];
-  unsigned int num_attribs = 1;
-  UNSAFE_TODO(memset(attribs, 0, sizeof(attribs)));
-  attribs[0].type = VASurfaceAttribUsageHint;
-  attribs[0].flags = VA_SURFACE_ATTRIB_SETTABLE;
-  attribs[0].value.type = VAGenericValueTypeInteger;
-  attribs[0].value.value.i = 0;
-  for (SurfaceUsageHint usage_hint : usage_hints)
-    attribs[0].value.value.i |= static_cast<int32_t>(usage_hint);
-
-  if (va_fourcc) {
-    num_attribs += 1;
-    attribs[1].type = VASurfaceAttribPixelFormat;
-    attribs[1].flags = VA_SURFACE_ATTRIB_SETTABLE;
-    attribs[1].value.type = VAGenericValueTypeInteger;
-    attribs[1].value.value.i = base::checked_cast<int32_t>(*va_fourcc);
-  }
-  base::AutoLockMaybe auto_lock(va_lock_.get());
-  std::vector<VASurfaceID> va_surface_ids(num_surfaces, VA_INVALID_ID);
-  const VAStatus va_res = vaCreateSurfaces(
-      va_display_, va_rt_format, base::checked_cast<unsigned int>(size.width()),
-      base::checked_cast<unsigned int>(size.height()), va_surface_ids.data(),
-      num_surfaces, attribs, num_attribs);
-  VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVACreateSurfaces_Allocating,
-                       std::vector<std::unique_ptr<ScopedVASurface>>{});
-
-  DCHECK(!std::ranges::contains(va_surface_ids, VA_INVALID_ID))
-      << "Invalid VA surface id after vaCreateSurfaces";
-
-  DCHECK(!visible_size.has_value() || !visible_size->IsEmpty());
-  std::vector<std::unique_ptr<ScopedVASurface>> scoped_va_surfaces;
-  scoped_va_surfaces.reserve(num_surfaces);
-  for (const VASurfaceID va_surface_id : va_surface_ids) {
-    auto scoped_va_surface = std::make_unique<ScopedVASurface>(
-        this, va_surface_id, visible_size.has_value() ? *visible_size : size,
-        va_rt_format);
-    DCHECK(scoped_va_surface->IsValid());
-    scoped_va_surfaces.push_back(std::move(scoped_va_surface));
-  }
-
-  return scoped_va_surfaces;
 }
 
 void VaapiWrapper::DestroySurfaces(std::vector<VASurfaceID> va_surfaces) {
@@ -3173,8 +2067,7 @@ bool VaapiWrapper::Execute_Locked(VASurfaceID va_surface_id,
   va_res = vaEndPicture(va_display_, va_context_id_);
   VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAEndPicture, false);
 
-  if (IsModeDecoding(mode_) && va_profile_ != VAProfileNone &&
-      va_profile_ != VAProfileJPEGBaseline) {
+  if (IsModeDecoding(mode_) && va_profile_ != VAProfileNone) {
     UMA_HISTOGRAM_TIMES("Media.PlatformVideoDecoding.Decode",
                         base::TimeTicks::Now() - decode_start_time);
   }
@@ -3236,43 +2129,6 @@ bool VaapiWrapper::MapAndCopy_Locked(VABufferID va_buffer_id,
   }
 
   return UNSAFE_TODO(memcpy(mapping->data(), va_buffer.data, va_buffer.size));
-}
-
-void VaapiWrapper::MaybeSetLowQualityEncoding_Locked() {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(IsModeEncoding(mode_));
-  MAYBE_ASSERT_ACQUIRED(va_lock_);
-
-  // Query if encoding quality (VAConfigAttribEncQualityRange) is supported, and
-  // if so, use the associated value for lowest quality and power consumption.
-  VAConfigAttrib attrib{};
-  attrib.type = VAConfigAttribEncQualityRange;
-  const VAStatus va_res = vaGetConfigAttributes(va_display_, va_profile_,
-                                                va_entrypoint_, &attrib, 1);
-  if (va_res != VA_STATUS_SUCCESS) {
-    LOG(ERROR) << "vaGetConfigAttributes failed: " << vaProfileStr(va_profile_);
-    return;
-  }
-  // From libva's va.h: 'A value less than or equal to 1 means that the
-  // encoder only has a single "quality setting,"'.
-  if (attrib.value == VA_ATTRIB_NOT_SUPPORTED || attrib.value <= 1u)
-    return;
-
-  const size_t temp_size = sizeof(VAEncMiscParameterBuffer) +
-                           sizeof(VAEncMiscParameterBufferQualityLevel);
-  std::vector<char> temp(temp_size);
-
-  auto* const va_buffer =
-      UNSAFE_TODO(reinterpret_cast<VAEncMiscParameterBuffer*>(temp.data()));
-  va_buffer->type = VAEncMiscParameterTypeQualityLevel;
-  auto* const enc_quality =
-      reinterpret_cast<VAEncMiscParameterBufferQualityLevel*>(va_buffer->data);
-  enc_quality->quality_level = attrib.value;
-
-  const bool success =
-      SubmitBuffer_Locked({VAEncMiscParameterBufferType, temp_size, va_buffer});
-  LOG_IF(ERROR, !success) << "Error setting encoding quality to "
-                          << enc_quality->quality_level;
 }
 
 bool VaapiWrapper::MaybeAttachProtectedSession_Locked() {

@@ -57,10 +57,8 @@
 #include "media/base/media_switches.h"
 #include "media/gpu/buildflags.h"
 #include "media/gpu/gpu_video_accelerator_util.h"
-#include "media/gpu/gpu_video_encode_accelerator_factory.h"
 #include "media/gpu/ipc/service/media_gpu_channel_manager.h"
 #include "media/mojo/services/gpu_mojo_media_client.h"
-#include "media/mojo/services/mojo_video_encode_accelerator_provider.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "skia/buildflags.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -79,6 +77,8 @@
 #include "url/gurl.h"
 
 #if BUILDFLAG(IS_APPLE)
+#include "media/gpu/gpu_video_encode_accelerator_factory.h"
+#include "media/mojo/services/mojo_video_encode_accelerator_provider.h"
 #include "ui/base/cocoa/quartz_util.h"
 #endif
 
@@ -382,6 +382,7 @@ void GpuServiceImpl::SetPriorityChangedCallback(
   priority_changed_callback_ = std::move(callback);
 }
 
+#if BUILDFLAG(IS_MAC)
 void GpuServiceImpl::CreateVideoEncodeAcceleratorProvider(
     mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
         vea_provider_receiver) {
@@ -390,21 +391,15 @@ void GpuServiceImpl::CreateVideoEncodeAcceleratorProvider(
   // Offload VEA providers to a dedicated runner. Things like loading profiles
   // and creating encoder might take quite some time, and they might block
   // processing of other mojo calls if executed on the current runner.
-  scoped_refptr<base::SequencedTaskRunner> runner;
-  // MayBlock() because MF VEA can take long time running GetSupportedProfiles()
-  if (base::FeatureList::IsEnabled(
-          media::kUseSequencedTaskRunnerForMojoVEAProvider)) {
-    runner = base::ThreadPool::CreateSequencedTaskRunner({base::MayBlock()});
-  } else {
-    runner = base::ThreadPool::CreateSingleThreadTaskRunner({base::MayBlock()});
-  }
   media::MojoVideoEncodeAcceleratorProvider::Create(
       std::move(vea_provider_receiver),
       base::BindRepeating(&media::GpuVideoEncodeAcceleratorFactory::CreateVEA),
       gpu_preferences_, gpu_channel_manager_->gpu_driver_bug_workarounds(),
-      gpu_info_.active_gpu(), std::move(runner),
+      gpu_info_.active_gpu(),
+      base::ThreadPool::CreateSequencedTaskRunner({base::MayBlock()}),
       media_gpu_channel_manager_->AsWeakPtr(), main_runner_);
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void GpuServiceImpl::GetVideoMemoryUsageStats(
     GetVideoMemoryUsageStatsCallback callback) {

@@ -59,13 +59,14 @@ class Gpu::GpuPtrIO {
     }
   }
 
-
+#if BUILDFLAG(IS_MAC)
   void CreateVideoEncodeAcceleratorProvider(
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
           receiver) {
     DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
     gpu_remote_->CreateVideoEncodeAcceleratorProvider(std::move(receiver));
   }
+#endif  // BUILDFLAG(IS_MAC)
 
  private:
   void ConnectionError();
@@ -282,7 +283,7 @@ std::unique_ptr<Gpu> Gpu::Create(
       new Gpu(std::move(remote), std::move(io_task_runner)));
 }
 
-
+#if BUILDFLAG(IS_MAC)
 void Gpu::CreateVideoEncodeAcceleratorProvider(
     mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
         vea_provider_receiver) {
@@ -292,6 +293,7 @@ void Gpu::CreateVideoEncodeAcceleratorProvider(
                                 base::Unretained(gpu_.get()),
                                 std::move(vea_provider_receiver)));
 }
+#endif  // BUILDFLAG(IS_MAC)
 
 void Gpu::EstablishGpuChannel(gpu::GpuChannelEstablishedCallback callback) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());

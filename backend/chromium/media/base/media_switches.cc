@@ -195,7 +195,6 @@ namespace media {
 #if BUILDFLAG(ENABLE_PLATFORM_HEVC)
 // Enables HEVC hardware accelerated decoding.
 BASE_FEATURE(kPlatformHEVCDecoderSupport, base::FEATURE_ENABLED_BY_DEFAULT);
-
 #endif  // BUILDFLAG(ENABLE_PLATFORM_HEVC)
 
 // Enable Media Capabilities with finch-parameters.
@@ -206,10 +205,6 @@ BASE_FEATURE(kMediaCapabilitiesWithParameters,
 // implementation.
 BASE_FEATURE(kWebrtcMediaCapabilitiesParameters,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-#else
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
 // Allows usage of OS-level (platform) audio encoders.
 BASE_FEATURE(kPlatformAudioEncoder,
@@ -238,10 +233,6 @@ BASE_FEATURE(kAcceleratedVideoDecodeLinux,
 #else
              base::FEATURE_DISABLED_BY_DEFAULT);
 #endif
-
-BASE_FEATURE(kAcceleratedVideoEncodeLinux,
-             "AcceleratedVideoEncoder",
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 #endif  // BUILDFLAG(IS_LINUX)
 
@@ -286,17 +277,6 @@ BASE_FEATURE(kUseGLForScaling, base::FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kPreferGLImageProcessor, base::FEATURE_DISABLED_BY_DEFAULT);
 #endif  // defined(ARCH_CPU_ARM_FAMILY)
 #endif  // BUILDFLAG(USE_LINUX_VIDEO_ACCELERATION)
-
-// SequencedTaskRunner isn't supported on Windows since the accelerator requires
-// a COM STA TaskRunner.
-// Use SequencedTaskRunner for MojoVideoEncodeAcceleratorProvider.
-BASE_FEATURE(kUseSequencedTaskRunnerForMojoVEAProvider,
-#if BUILDFLAG(IS_APPLE)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
 
 std::string GetEffectiveAutoplayPolicy(const base::CommandLine& command_line) {
   // Return the autoplay policy set in the command line, if any.

@@ -93,7 +93,6 @@ size_t EstimateRequiredRendererPipelineBuffers(bool low_delay,
 #endif
   static_assert(kExpectedNonLatencyPipelineDepth > limits::kMaxVideoFrames,
                 "kMaxVideoFrames is expected to be relatively small");
-  constexpr size_t kReducedNonLatencyPipelineDepth = 8;
 
   if (low_delay) {
     return limits::kMaxVideoFrames + 1;

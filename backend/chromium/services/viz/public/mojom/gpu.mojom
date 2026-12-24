@@ -10,6 +10,7 @@ import "gpu/ipc/common/shared_image_capabilities.mojom";
 import "gpu/ipc/common/sync_token.mojom";
 [EnableIf=is_chromeos]
 import "components/chromeos_camera/common/mjpeg_decode_accelerator.mojom";
+[EnableIf=is_mac]
 import "media/mojo/mojom/video_encode_accelerator.mojom";
 import "mojo/public/mojom/base/shared_memory.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
@@ -33,6 +34,7 @@ interface Gpu {
       pending_receiver<chromeos_camera.mojom.MjpegDecodeAccelerator> jda);
 
   // Creates a VideoEncodeAcceleratorProvider and binds it to |vea_provider|.
+  [EnableIf=is_mac]
   CreateVideoEncodeAcceleratorProvider(
       pending_receiver<media.mojom.VideoEncodeAcceleratorProvider>
           vea_provider);

@@ -118,6 +118,7 @@
 #include "media/media_buildflags.h"
 #include "media/mojo/clients/mojo_codec_factory.h"
 #include "media/mojo/clients/mojo_gpu_video_accelerator_factories.h"
+#include "media/mojo/mojom/interface_factory.mojom.h"
 #include "media/renderers/default_decoder_factory.h"
 #include "media/video/gpu_video_accelerator_factories.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
@@ -191,11 +192,6 @@
 #include <malloc/malloc.h>
 #else
 #include <malloc.h>
-#endif
-
-#if BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
-#include "media/mojo/clients/mojo_codec_factory_mojo_decoder.h"
-#include "media/mojo/mojom/interface_factory.mojom.h"
 #endif
 
 
@@ -857,15 +853,13 @@ media::GpuVideoAcceleratorFactories* RenderThreadImpl::GetGpuFactories() {
            .status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_VIDEO_DECODE] ==
        gpu::kGpuFeatureStatusEnabled);
 
+#if BUILDFLAG(IS_MAC)
   const bool enable_video_encode_accelerator =
-#if BUILDFLAG(IS_LINUX)
-      base::FeatureList::IsEnabled(media::kAcceleratedVideoEncodeLinux) &&
-#else
       !cmd_line->HasSwitch(switches::kDisableAcceleratedVideoEncode) &&
-#endif  // BUILDFLAG(IS_LINUX)
       (gpu_channel_host->gpu_feature_info()
            .status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_VIDEO_ENCODE] ==
        gpu::kGpuFeatureStatusEnabled);
+#endif  // BUILDFLAG(IS_MAC)
 
   const bool enable_gpu_memory_buffers =
       !is_gpu_compositing_disabled_ &&
@@ -874,15 +868,23 @@ media::GpuVideoAcceleratorFactories* RenderThreadImpl::GetGpuFactories() {
   bool enable_video_gpu_memory_buffers = enable_gpu_memory_buffers;
 
   auto codec_factory = CreateMediaMojoCodecFactory(
-      media_context_provider, enable_video_decode_accelerator,
-      enable_video_encode_accelerator);
+      media_context_provider, enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+  );
   gpu_factories_.push_back(media::MojoGpuVideoAcceleratorFactories::Create(
       std::move(gpu_channel_host),
       base::SingleThreadTaskRunner::GetCurrentDefault(),
       GetMediaSequencedTaskRunner(), std::move(media_context_provider),
       std::move(codec_factory), enable_video_gpu_memory_buffers,
-      enable_media_stream_gpu_memory_buffers, enable_video_decode_accelerator,
-      enable_video_encode_accelerator));
+      enable_media_stream_gpu_memory_buffers, enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+      ));
 
   gpu_factories_.back()->SetRenderingColorSpace(rendering_color_space_);
   return gpu_factories_.back().get();
@@ -1444,27 +1446,28 @@ gfx::ColorSpace RenderThreadImpl::GetRenderingColorSpace() {
 std::unique_ptr<media::MojoCodecFactory>
 RenderThreadImpl::CreateMediaMojoCodecFactory(
     scoped_refptr<viz::ContextProviderCommandBuffer> context_provider,
-    bool enable_video_decode_accelerator,
-    bool enable_video_encode_accelerator) {
+    bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+    ,
+    bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+) {
+#if BUILDFLAG(IS_MAC)
   mojo::PendingRemote<media::mojom::VideoEncodeAcceleratorProvider>
       vea_provider;
   gpu_->CreateVideoEncodeAcceleratorProvider(
       vea_provider.InitWithNewPipeAndPassReceiver());
+#endif  // BUILDFLAG(IS_MAC)
 
-#if BUILDFLAG(ENABLE_MOJO_VIDEO_DECODER)
   mojo::PendingRemote<media::mojom::InterfaceFactory> interface_factory;
   BindHostReceiver(interface_factory.InitWithNewPipeAndPassReceiver());
-  return std::make_unique<media::MojoCodecFactoryMojoDecoder>(
+  return std::make_unique<media::MojoCodecFactory>(
       GetMediaSequencedTaskRunner(), context_provider,
-      enable_video_decode_accelerator, enable_video_encode_accelerator,
-      std::move(vea_provider), std::move(interface_factory));
-#else
-  return std::make_unique<media::MojoCodecFactoryDefault>(
-      GetMediaSequencedTaskRunner(), context_provider,
-      enable_video_decode_accelerator, enable_video_encode_accelerator,
-      std::move(vea_provider));
-#endif
+      enable_video_decode_accelerator,
+#if BUILDFLAG(IS_MAC)
+      enable_video_encode_accelerator, std::move(vea_provider),
+#endif  // BUILDFLAG(IS_MAC)
+      std::move(interface_factory));
 }
-
 
 }  // namespace content

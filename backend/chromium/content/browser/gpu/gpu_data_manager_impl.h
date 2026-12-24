@@ -26,12 +26,14 @@
 #include "gpu/config/gpu_info.h"
 #include "gpu/config/gpu_mode.h"
 #include "media/base/supported_video_decoder_config.h"
-#include "media/video/video_encode_accelerator.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "third_party/blink/public/mojom/gpu/gpu.mojom.h"
 #include "ui/display/display_observer.h"
 #include "ui/gfx/gpu_extra_info.h"
 
+#if BUILDFLAG(IS_MAC)
+#include "media/video/video_encode_accelerator.h"
+#endif
 
 class GURL;
 
@@ -97,9 +99,11 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   void UpdateGpuExtraInfo(const gfx::GpuExtraInfo& gpu_extra_info);
   void UpdateMojoMediaVideoDecoderCapabilities(
       const media::SupportedVideoDecoderConfigs& configs);
+#if BUILDFLAG(IS_MAC)
   void UpdateMojoMediaVideoEncoderCapabilities(
       const media::VideoEncodeAccelerator::SupportedProfiles&
           supported_profiles);
+#endif  // BUILDFLAG(IS_MAC)
 
   gpu::GpuFeatureInfo GetGpuFeatureInfo() const;
 

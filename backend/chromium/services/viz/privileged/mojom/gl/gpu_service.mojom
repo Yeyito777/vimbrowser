@@ -11,12 +11,14 @@ import "gpu/ipc/common/memory_stats.mojom";
 import "gpu/ipc/common/shared_image_capabilities.mojom";
 import "gpu/ipc/common/surface_handle.mojom";
 import "gpu/ipc/common/sync_token.mojom";
-import "media/mojo/mojom/video_encode_accelerator.mojom";
 import "mojo/public/mojom/base/byte_string.mojom";
 import "mojo/public/mojom/base/process_id.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/buffer_types.mojom";
 import "ui/gl/mojom/gpu_preference.mojom";
+
+[EnableIf=is_mac]
+import "media/mojo/mojom/video_encode_accelerator.mojom";
 
 [EnableIf=is_chromeos]
 import "chromeos/ash/experiences/arc/mojom/protected_buffer_manager.mojom";
@@ -107,6 +109,7 @@ interface GpuService {
   UnregisterDCOMPSurfaceHandle(mojo_base.mojom.UnguessableToken token);
 
   // Creates a VideoEncodeAcceleratorProvider and binds it to |vea_provider|.
+  [EnableIf=is_mac]
   CreateVideoEncodeAcceleratorProvider(
       pending_receiver<media.mojom.VideoEncodeAcceleratorProvider> vea_provider);
 

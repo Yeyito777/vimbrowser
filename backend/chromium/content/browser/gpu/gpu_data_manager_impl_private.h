@@ -27,9 +27,12 @@
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/common/content_export.h"
 #include "media/base/supported_video_decoder_config.h"
-#include "media/video/video_encode_accelerator.h"
 #include "ui/display/display_observer.h"
 #include "ui/gl/gpu_preference.h"
+
+#if BUILDFLAG(IS_MAC)
+#include "media/video/video_encode_accelerator.h"
+#endif
 
 namespace base {
 class CommandLine;
@@ -75,9 +78,11 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   void UpdateGpuExtraInfo(const gfx::GpuExtraInfo& process_info);
   void UpdateMojoMediaVideoDecoderCapabilities(
       const media::SupportedVideoDecoderConfigs& configs);
+#if BUILDFLAG(IS_MAC)
   void UpdateMojoMediaVideoEncoderCapabilities(
       const media::VideoEncodeAccelerator::SupportedProfiles&
           supported_profiles);
+#endif  // BUILDFLAG(IS_MAC)
 
   gpu::GpuFeatureInfo GetGpuFeatureInfo() const;
   gpu::GpuFeatureInfo GetGpuFeatureInfoForHardwareGpu() const;

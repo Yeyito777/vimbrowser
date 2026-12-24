@@ -407,8 +407,12 @@ class CONTENT_EXPORT RenderThreadImpl
 
   std::unique_ptr<media::MojoCodecFactory> CreateMediaMojoCodecFactory(
       scoped_refptr<viz::ContextProviderCommandBuffer> context_provider,
-      bool enable_video_decode_accelerator,
-      bool enable_video_encode_accelerator);
+      bool enable_video_decode_accelerator
+#if BUILDFLAG(IS_MAC)
+      ,
+      bool enable_video_encode_accelerator
+#endif  // BUILDFLAG(IS_MAC)
+  );
 
   mojom::RenderMessageFilter* render_message_filter();
   void RequestNewItemsForFrameRoutingCache();
