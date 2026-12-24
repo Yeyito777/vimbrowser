@@ -5,12 +5,14 @@
 #ifndef UI_ACCESSIBILITY_AX_COMMON_H_
 #define UI_ACCESSIBILITY_AX_COMMON_H_
 
+#include "base/dcheck_is_on.h"
 #include "build/blink_buildflags.h"
 #include "build/build_config.h"
 
-#if (DCHECK_IS_ON() || !defined(OFFICIAL_BUILD)) && BUILDFLAG(USE_BLINK)
-// Enable fast fails on clusterfuzz and other builds used to debug Chrome,
-// in order to help narrow down illegal states more quickly.
+#if DCHECK_IS_ON() && BUILDFLAG(USE_BLINK)
+// Enable fast fails in builds used to debug the browser, in order to help
+// narrow down illegal states more quickly.
+// vimbrowser: Upstream does this in every non-official build. We ship one.
 #define AX_FAIL_FAST_BUILD() (1)
 #else
 #define AX_FAIL_FAST_BUILD() (0)
