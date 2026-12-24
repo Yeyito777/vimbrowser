@@ -553,11 +553,6 @@ bool RendererBlinkPlatformImpl::ShouldEnforceWebRTCRoutingPreferences() {
       ->ShouldEnforceWebRTCRoutingPreferences();
 }
 
-bool RendererBlinkPlatformImpl::UsesFakeCodecForPeerConnection() {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-      switches::kUseFakeCodecForPeerConnection);
-}
-
 bool RendererBlinkPlatformImpl::IsWebRtcEncryptionEnabled() {
   return !base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kDisableWebRtcEncryption);

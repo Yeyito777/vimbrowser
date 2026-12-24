@@ -3350,7 +3350,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kTestType,
       switches::kTouchEventFeatureDetection,
       switches::kUseCmdDecoder,
-      switches::kUseFakeCodecForPeerConnection,
       switches::kUseFakeUIForMediaStream,
       embedder_support::kUseMobileUserAgent,
       switches::kVideoCaptureUseGpuMemoryBuffer,

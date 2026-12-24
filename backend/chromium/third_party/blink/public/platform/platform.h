@@ -609,8 +609,6 @@ class BLINK_PLATFORM_EXPORT Platform {
     return nullptr;
   }
 
-  virtual bool UsesFakeCodecForPeerConnection() { return false; }
-
   virtual bool IsWebRtcEncryptionEnabled() { return true; }
 
   // TODO(qingsi): Consolidate the legacy |ip_handling_policy| with
