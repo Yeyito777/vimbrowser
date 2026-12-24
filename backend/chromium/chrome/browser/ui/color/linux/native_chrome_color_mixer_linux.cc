@@ -76,9 +76,6 @@ void AddNativeChromeColorMixer(ui::ColorProvider* provider,
   mixer[kColorBookmarkBarSeparator] = {kColorToolbarSeparatorDefault};
   mixer[kColorBookmarkButtonIcon] = {kColorToolbarButtonIconDefault};
   mixer[kColorBookmarkFavicon] = {kColorToolbarButtonIcon};
-  mixer[kColorInfoBarForeground] = {ui::kColorNativeLabelForeground};
-  mixer[kColorInfoBarContentAreaSeparator] = {
-      kColorToolbarContentAreaSeparator};
   mixer[kColorLocationBarBorder] =
       UseIfNonzeroAlpha(ui::kColorNativeTextfieldBorderUnfocused);
   mixer[kColorNewTabButtonBackgroundFrameActive] = {SK_ColorTRANSPARENT};

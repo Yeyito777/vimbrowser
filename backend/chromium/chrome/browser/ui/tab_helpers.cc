@@ -49,7 +49,6 @@
 #include "components/captive_portal/core/buildflags.h"
 #include "components/client_hints/browser/client_hints_web_contents_observer.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
-#include "components/infobars/content/content_infobar_manager.h"
 #include "components/javascript_dialogs/tab_modal_dialog_manager.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
@@ -109,9 +108,6 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
 
   // ZoomController comes before common tab helpers.
   zoom::ZoomController::CreateForWebContents(web_contents);
-
-  // infobars::ContentInfoBarManager comes before common tab helpers.
-  infobars::ContentInfoBarManager::CreateForWebContents(web_contents);
 
   Profile* profile =
       Profile::FromBrowserContext(web_contents->GetBrowserContext());

@@ -75,7 +75,6 @@ source_set("permissions") {
     "//components/content_settings/core/browser:cookie_settings",
     "//components/embedder_support:permissions",
     "//components/google/core/common",
-    "//components/infobars/content",
     "//components/keyed_service/content",
     "//components/permissions",
     "//components/permissions/prediction_service",

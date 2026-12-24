@@ -36,7 +36,6 @@ ts_library("build_ts") {
     "//chrome/browser/resources/extensions:build_ts",
     "//chrome/browser/resources/family_link_user_internals:build_ts",
     "//chrome/browser/resources/guest_view_shared:build_ts",
-    "//chrome/browser/resources/infobar_internals:build_ts",
     "//chrome/browser/resources/intro:build_ts",
     "//chrome/browser/resources/lens/overlay:build_ts",
     "//chrome/browser/resources/media_router/cast_feedback:build_ts",

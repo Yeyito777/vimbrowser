@@ -2244,15 +2244,6 @@ inline constexpr char kIgnoreGpuBlocklistDescription[] =
     "Overrides the built-in software rendering list and enables "
     "GPU-acceleration on unsupported system configurations.";
 
-inline constexpr char kInfobarPrioritizationName[] = "Infobar Prioritization";
-inline constexpr char kInfobarPrioritizationDescription[] =
-    "Shows the infobars by priority starting by critical ones by respecting a "
-    "given caps.";
-
-inline constexpr char kInfobarRefreshName[] = "Infobar Refresh";
-inline constexpr char kInfobarRefreshDescription[] =
-    "Renders infobars with a refreshed UI.";
-
 inline constexpr char kIncognitoScreenshotName[] = "Incognito Screenshot";
 inline constexpr char kIncognitoScreenshotDescription[] =
     "Enables Incognito screenshots on Android. It will also make Incognito "
@@ -5763,12 +5754,6 @@ inline constexpr char kSmartCardWebApiName[] = "Smart Card API";
 inline constexpr char kSmartCardWebApiDescription[] =
     "Enable access to the Smart Card API. See "
     "https://github.com/WICG/web-smart-card#readme for more information.";
-
-inline constexpr char kTabCaptureInfobarLinksName[] =
-    "Navigation links in the tab-sharing bar";
-inline constexpr char kTabCaptureInfobarLinksDescription[] =
-    "Enables quick-navigation links to the captured and capturing tab in the "
-    "tab-sharing bar.";
 
 inline constexpr char kTranslateOpenSettingsName[] = "Translate Open Settings";
 inline constexpr char kTranslateOpenSettingsDescription[] =

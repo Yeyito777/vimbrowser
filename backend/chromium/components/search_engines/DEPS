@@ -3,7 +3,6 @@ include_rules = [
   "+components/database_utils",
   "+components/google/core",
   "+components/grit/components_scaled_resources.h",
-  "+components/infobars/core",
   "+components/keyed_service/core",
   "+components/lens",
   "+components/regional_capabilities",

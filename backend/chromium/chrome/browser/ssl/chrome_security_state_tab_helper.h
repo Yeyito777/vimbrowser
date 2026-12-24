@@ -9,7 +9,6 @@
 
 #include "components/security_state/content/security_state_tab_helper.h"
 #include "components/security_state/core/security_state.h"
-#include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
 #include "third_party/blink/public/common/security/security_style.h"
 
@@ -29,8 +28,7 @@ class WebContents;
 //  - the HttpsOnlyModeTabHelper providing HTTPS-Only Mode data.
 //
 // Furthermove, it logs console warnings for private data on insecure pages.
-class ChromeSecurityStateTabHelper : public SecurityStateTabHelper,
-                                     public content::WebContentsObserver {
+class ChromeSecurityStateTabHelper : public SecurityStateTabHelper {
  public:
   // Creates a new `ChromeSecurityStateTabHelper` that can be accessed by using
   // the `SecurityStateTabHelper::From` method. It does not replace any existing
@@ -49,12 +47,8 @@ class ChromeSecurityStateTabHelper : public SecurityStateTabHelper,
 
   security_state::MaliciousContentStatus GetMaliciousContentStatus() override;
 
-  // content::WebContentsObserver:
-  void PrimaryPageChanged(content::Page& page) override;
-
  private:
   explicit ChromeSecurityStateTabHelper(content::WebContents* web_contents);
-
 };
 
 #endif  // CHROME_BROWSER_SSL_CHROME_SECURITY_STATE_TAB_HELPER_H_

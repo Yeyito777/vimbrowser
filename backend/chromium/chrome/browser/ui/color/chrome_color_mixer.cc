@@ -286,17 +286,6 @@ void AddChromeColorMixer(ui::ColorProvider* provider,
   mixer[kColorGlicInactiveTabUnderlineGradient3] =
       ui::HSLShift({kColorTabBackgroundActiveFrameInactive}, end);
 
-  mixer[kColorInfoBarBackground] = {kColorToolbar};
-  mixer[kColorInfoBarButtonIcon] = {kColorToolbarButtonIcon};
-  mixer[kColorInfoBarButtonIconDisabled] = {kColorToolbarButtonIconDisabled};
-  mixer[kColorInfoBarButtonIconHovered] = {kColorInfoBarButtonIcon};
-  mixer[kColorInfoBarContentAreaSeparator] =
-      ui::AlphaBlend(kColorInfoBarButtonIcon, kColorInfoBarBackground, 0x3A);
-  mixer[kColorInfoBarForeground] = {kColorToolbarText};
-  // kColorInfoBarIcon is referenced in //components/infobars, so
-  // we can't use a color id from the chrome namespace. Here we're
-  // overriding the default color with something more suitable.
-  mixer[ui::kColorInfoBarIcon] = {kColorToolbarButtonIcon};
   mixer[kColorIntentPickerItemBackgroundHovered] = ui::SetAlpha(
       ui::GetColorWithMaxContrast(ui::kColorDialogBackground), 0x0F);  // 6%.
   mixer[kColorIntentPickerItemBackgroundSelected] = ui::BlendForMinContrast(
@@ -334,8 +323,7 @@ void AddChromeColorMixer(ui::ColorProvider* provider,
       ui::kColorSysStateInactiveRing};
   mixer[kColorMultiContentsViewMiniToolbarForeground] = {kColorToolbarText};
   mixer[kColorOmniboxChipBackground] = {kColorTabBackgroundActiveFrameActive};
-  mixer[kColorOmniboxChipBlockedActivityIndicatorBackground] = {
-      kColorInfoBarBackground};
+  mixer[kColorOmniboxChipBlockedActivityIndicatorBackground] = {kColorToolbar};
   mixer[kColorOmniboxChipBlockedActivityIndicatorForeground] = {
       kColorTabForegroundActiveFrameActive};
   mixer[kColorOmniboxChipInUseActivityIndicatorBackground] = {
@@ -343,7 +331,7 @@ void AddChromeColorMixer(ui::ColorProvider* provider,
   mixer[kColorOmniboxChipInUseActivityIndicatorForeground] = {
       ui::kColorButtonForegroundProminent};
   mixer[kColorOmniboxChipOnSystemBlockedActivityIndicatorBackground] = {
-      kColorInfoBarBackground};
+      kColorToolbar};
   mixer[kColorOmniboxChipOnSystemBlockedActivityIndicatorForeground] =
       ui::PickGoogleColor(
           ui::kColorSysError,
@@ -1159,8 +1147,6 @@ void AddChromeColorMixer(ui::ColorProvider* provider,
   if (!ShouldApplyHighContrastColors(key)) {
     return;
   }
-  mixer[kColorInfoBarContentAreaSeparator] = {
-      kColorToolbarContentAreaSeparator};
   mixer[kColorLocationBarBorder] = {kColorToolbarText};
   mixer[kColorToolbar] = {dark_mode ? SK_ColorBLACK : SK_ColorWHITE};
   mixer[kColorToolbarContentAreaSeparator] = {kColorToolbarText};

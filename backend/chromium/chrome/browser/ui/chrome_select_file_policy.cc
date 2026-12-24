@@ -8,13 +8,8 @@
 #include "base/functional/callback.h"
 #include "base/logging.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/infobars/simple_alert_infobar_creator.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/grit/generated_resources.h"
-#include "components/infobars/content/content_infobar_manager.h"
-#include "components/infobars/core/infobar_delegate.h"
 #include "components/prefs/pref_service.h"
-#include "ui/base/l10n/l10n_util.h"
 
 ChromeSelectFilePolicy::ChromeSelectFilePolicy(
     content::WebContents* source_contents)
@@ -26,21 +21,7 @@ bool ChromeSelectFilePolicy::CanOpenSelectFileDialog() {
   return FileSelectDialogsAllowed();
 }
 
-void ChromeSelectFilePolicy::SelectFileDenied() {
-  // If the WebContents is in a browser window, show an infobar saying that
-  // file selection dialogs are disabled.
-  if (source_contents_) {
-    infobars::ContentInfoBarManager* infobar_manager =
-        infobars::ContentInfoBarManager::FromWebContents(source_contents_);
-    if (infobar_manager) {
-      CreateSimpleAlertInfoBar(
-          infobar_manager,
-          infobars::InfoBarDelegate::FILE_ACCESS_DISABLED_INFOBAR_DELEGATE,
-          nullptr,
-          l10n_util::GetStringUTF16(IDS_FILE_SELECTION_DIALOG_INFOBAR));
-    }
-  }
-}
+void ChromeSelectFilePolicy::SelectFileDenied() {}
 
 // static
 bool ChromeSelectFilePolicy::FileSelectDialogsAllowed() {

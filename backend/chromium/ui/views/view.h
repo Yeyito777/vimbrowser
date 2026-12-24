@@ -64,7 +64,6 @@
 #include "ui/views/views_export.h"
 
 class BrowserView;
-class InfoBarView;
 class OmniboxPopupPresenter;
 class OmniboxPopupViewViews;
 class StatusIconButtonLinux;
@@ -314,7 +313,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
     // These existing cases are "grandfathered in", but there shouldn't be more.
     // See comments atop class.
     friend class ::BrowserView;
-    friend class ::InfoBarView;
     friend class ::OmniboxPopupPresenter;
     friend class ::OmniboxPopupViewViews;
     friend class ::StatusIconButtonLinux;

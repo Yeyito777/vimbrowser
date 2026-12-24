@@ -35,7 +35,6 @@ BASE_DECLARE_FEATURE(kGlassToolbar);
 BASE_DECLARE_FEATURE(kDetachedTabs);
 
 // Controls whether the refreshed infobar is enabled.
-BASE_DECLARE_FEATURE(kInfobarRefresh);
 
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)

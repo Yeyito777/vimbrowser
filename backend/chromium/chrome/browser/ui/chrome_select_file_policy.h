@@ -12,8 +12,7 @@ namespace content {
 class WebContents;
 }
 
-// A chrome specific SelectFilePolicy that checks local_state(), and will
-// display an infobar on the weakly owned |source_contents|.
+// A chrome specific SelectFilePolicy that checks local_state().
 class ChromeSelectFilePolicy : public ui::SelectFilePolicy {
  public:
   explicit ChromeSelectFilePolicy(content::WebContents* source_contents);

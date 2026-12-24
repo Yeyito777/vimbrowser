@@ -5790,16 +5790,6 @@
     "expiry_milestone": 150
   },
   {
-    "name": "infobar-prioritization",
-    "owners": [ "top-chrome-desktop-ui@google.com","koretadaniel@chromium.org" ],
-    "expiry_milestone": 150
-  },
-  {
-    "name": "infobar-refresh",
-    "owners": [ "top-chrome-desktop-ui@google.com","musalmaan@chromium.org","koretadaniel@chromium.org" ],
-    "expiry_milestone": 150
-  },
-  {
     "name": "inline-pdf-v2",
     "owners": [ "rathomas@google.com", "clank-large-form-factors@google.com" ],
     "expiry_milestone": 150
@@ -9108,11 +9098,6 @@
     "name": "tab-bottom-sheet",
     "owners": [ "hitarthkothari@google.com", "ckitagawa@google.com", "clank-tab-dev@google.com"],
     "expiry_milestone": 151
-  },
-  {
-    "name": "tab-capture-infobar-links",
-    "owners": [ "tovep@chromium.org", "eladalon@chromium.org" ],
-    "expiry_milestone": 150
   },
   {
     "name": "tab-closure-method-refactor",

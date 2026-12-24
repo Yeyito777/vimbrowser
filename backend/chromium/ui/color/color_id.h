@@ -375,7 +375,6 @@
   E_CPONLY(kColorIconSecondary) \
   /* This is declared here so src/components/ can access it, but we expect */ \
   /* this to be set in the embedder. */ \
-  E_CPONLY(kColorInfoBarIcon) \
   E_CPONLY(kColorLabelForeground) \
   E_CPONLY(kColorLabelForegroundDisabled) \
   E_CPONLY(kColorLabelForegroundSecondary) \

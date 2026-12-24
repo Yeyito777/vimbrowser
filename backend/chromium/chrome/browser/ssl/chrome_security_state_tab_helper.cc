@@ -17,7 +17,6 @@
 #include "chrome/browser/net/qwac_web_contents_observer.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ssl/https_only_mode_tab_helper.h"
-#include "chrome/browser/ssl/known_interception_disclosure_infobar_delegate.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/secure_origin_allowlist.h"
@@ -60,8 +59,7 @@ void ChromeSecurityStateTabHelper::CreateForWebContents(
 
 ChromeSecurityStateTabHelper::ChromeSecurityStateTabHelper(
     content::WebContents* web_contents)
-    : SecurityStateTabHelper(web_contents, UsesEmbedderInformation(true)),
-      content::WebContentsObserver(web_contents) {}
+    : SecurityStateTabHelper(web_contents, UsesEmbedderInformation(true)) {}
 
 ChromeSecurityStateTabHelper::~ChromeSecurityStateTabHelper() = default;
 
@@ -72,7 +70,7 @@ ChromeSecurityStateTabHelper::GetVisibleSecurityState() {
   // Get the 2-QWAC state.
   QwacWebContentsObserver::QwacStatus* qwac_status =
       QwacWebContentsObserver::QwacStatus::GetForPage(
-          web_contents()->GetPrimaryPage());
+          GetWebContents().GetPrimaryPage());
   if (qwac_status && qwac_status->is_finished()) {
     state->two_qwac = qwac_status->verified_2qwac_cert();
   }
@@ -82,7 +80,7 @@ ChromeSecurityStateTabHelper::GetVisibleSecurityState() {
   state->malicious_content_status = GetMaliciousContentStatus();
 
   SafetyTipWebContentsObserver* safety_tip_web_contents_observer =
-      SafetyTipWebContentsObserver::FromWebContents(web_contents());
+      SafetyTipWebContentsObserver::FromWebContents(&GetWebContents());
   state->safety_tip_info =
       safety_tip_web_contents_observer
           ? safety_tip_web_contents_observer
@@ -93,7 +91,7 @@ ChromeSecurityStateTabHelper::GetVisibleSecurityState() {
   // If both the mixed form warnings are not disabled by policy we don't degrade
   // the lock icon for sites with mixed forms present.
   Profile* profile =
-      Profile::FromBrowserContext(web_contents()->GetBrowserContext());
+      Profile::FromBrowserContext(GetWebContents().GetBrowserContext());
   if (profile &&
       profile->GetPrefs()->GetBoolean(prefs::kMixedFormsWarningsEnabled)) {
     state->should_treat_displayed_mixed_forms_as_secure = true;
@@ -105,7 +103,7 @@ ChromeSecurityStateTabHelper::GetVisibleSecurityState() {
   // across multiple different navigations, potentially causing the wrong
   // security state to be computed.
   auto* https_only_mode_tab_helper =
-      HttpsOnlyModeTabHelper::FromWebContents(web_contents());
+      HttpsOnlyModeTabHelper::FromWebContents(&GetWebContents());
   if (https_only_mode_tab_helper &&
       (https_only_mode_tab_helper->is_navigation_upgraded() ||
        https_only_mode_tab_helper->is_navigation_fallback())) {
@@ -113,11 +111,6 @@ ChromeSecurityStateTabHelper::GetVisibleSecurityState() {
   }
 
   return state;
-}
-
-void ChromeSecurityStateTabHelper::PrimaryPageChanged(content::Page& page) {
-  net::CertStatus cert_status = GetVisibleSecurityState()->cert_status;
-  MaybeShowKnownInterceptionDisclosureDialog(web_contents(), cert_status);
 }
 
 security_state::MaliciousContentStatus

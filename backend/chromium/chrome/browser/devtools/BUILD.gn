@@ -89,7 +89,6 @@ static_library("devtools") {
 
   deps = [
     "//base",
-    "//chrome/browser/infobars",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
 
@@ -158,8 +157,6 @@ static_library("devtools") {
       "//chrome/browser/profiles:profile_util",
       "//chrome/browser/ui/dialogs:browser_dialogs",
       "//chrome/browser/ui/prefs",
-      "//components/infobars/content",
-      "//components/infobars/core",
       "//components/javascript_dialogs",
       "//components/language/core/browser",
       "//components/viz/host",
@@ -178,7 +175,6 @@ static_library("devtools") {
     "//chrome:resources",
     "//chrome:strings",
     "//chrome/app/theme:theme_resources",
-    "//chrome/browser/infobars",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_navigator_params_headers",
     "//chrome/browser/web_applications",

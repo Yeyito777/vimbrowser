@@ -37,7 +37,6 @@ namespace features {
 
 BASE_FEATURE(kExcludePipFromScreenCapture, base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kTabCaptureInfobarLinks, base::FEATURE_ENABLED_BY_DEFAULT);
 
 #if defined(WEBRTC_USE_PIPEWIRE)
 // Controls whether the PipeWire support for cameras is enabled on the

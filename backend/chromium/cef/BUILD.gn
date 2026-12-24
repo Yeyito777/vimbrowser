@@ -633,7 +633,6 @@ source_set("libcef_static") {
     "//components/favicon/core",
     "//components/find_in_page",
     "//components/google/core/common",
-    "//components/infobars/content",
     "//components/javascript_dialogs",
     "//components/keep_alive_registry",
     "//components/keyed_service/content",

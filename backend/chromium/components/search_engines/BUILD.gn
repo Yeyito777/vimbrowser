@@ -70,7 +70,6 @@ static_library("search_engines") {
     "//components/country_codes",
     "//components/crash/core/common:crash_key",
     "//components/database_utils",
-    "//components/infobars/core",
     "//components/metrics",
     "//components/omnibox/common",
     "//components/policy:generated",

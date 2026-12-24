@@ -101,10 +101,6 @@ enum ChromeDistanceMetric {
   DISTANCE_TOOLBAR_HEIGHT_SIDE_PANEL_CONTENT_RADIUS,
   // Horizontal padding between separator in the page info view.
   DISTANCE_HORIZONTAL_SEPARATOR_PADDING_PAGE_INFO_VIEW,
-  // Horizontal padding applied between the icon and label in the infobar.
-  DISTANCE_INFOBAR_HORIZONTAL_ICON_LABEL_PADDING,
-  // Height of info bars.
-  DISTANCE_INFOBAR_HEIGHT,
   // Horizontal padding applied between the icon and label in the permission
   // prompt.
   DISTANCE_PERMISSION_PROMPT_HORIZONTAL_ICON_LABEL_PADDING,
@@ -195,10 +191,6 @@ enum ChromeDistanceMetric {
   DISTANCE_FEATURE_FIRST_RUN_INFO_BOX_ROUNDED_BORDER_RADIUS,
   // Vertical spacing between infoboxes in the FFR dialog.
   DISTANCE_FEATURE_FIRST_RUN_INFO_BOX_VERTICAL,
-  // Vertical padding for the infobar buttons.
-  DISTANCE_INFOBAR_BUTTON_VERTICAL_PADDING,
-  // Horizontal padding for the infobar buttons.
-  DISTANCE_INFOBAR_BUTTON_HORIZONTAL_PADDING,
 };
 
 class ChromeLayoutProvider : public views::LayoutProvider {
