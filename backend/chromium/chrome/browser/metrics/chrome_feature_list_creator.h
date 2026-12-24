@@ -78,7 +78,6 @@ class ChromeFeatureListCreator {
   ChromeFeatureListCreator();
 
   void CreatePrefService();
-  void ConvertFlagsToSwitches();
   void CreateNetworkTimeTracker();
 
   void InstallFeatureList();

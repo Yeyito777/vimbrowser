@@ -15,7 +15,6 @@ component("feature_constants") {
   public_deps = [
     "//base",
     "//build:branding_buildflags",
-    "//components/webui/flags",
   ]
 }
 
@@ -49,7 +48,6 @@ static_library("public") {
     "//build:branding_buildflags",
     "//components/feed:feature_list",
     "//components/keyed_service/core",
-    "//components/webui/flags",
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 }

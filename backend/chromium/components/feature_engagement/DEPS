@@ -4,7 +4,6 @@ include_rules = [
   "+components/feature_engagement/features.h",
   "+components/keyed_service",
   "+components/leveldb_proto",
-  "+components/webui/flags",
   "+components/prefs",
   "+components/pref_registry",
 ]

@@ -101,32 +101,6 @@ source_set("global_features") {
   ]
 }
 
-source_set("flags") {
-  sources = [
-    "about_flags.h",
-    "flag_descriptions.h",
-  ]
-  public_deps = [
-    "//base",
-    "//base:debugging_buildflags",
-    "//build:branding_buildflags",
-    "//build:buildflag_header_h",
-    "//chrome/common:buildflags",
-    "//components/enterprise/buildflags",
-    "//components/paint_preview/buildflags",
-    "//components/signin/public/base:signin_buildflags",
-    "//components/webui/flags",
-    "//content/public/common",
-    "//device/vr/buildflags",
-    "//media:media_buildflags",
-    "//net:buildflags",
-    "//pdf:buildflags",
-    "//printing/buildflags",
-    "//skia:buildflags",
-    "//third_party/blink/public/common:buildflags",
-  ]
-}
-
 source_set("shell_integration") {
   sources = [ "shell_integration.h" ]
   deps = [
@@ -140,7 +114,6 @@ source_set("shell_integration") {
 # require many files from it. This makes linking more efficient.
 static_library("browser") {
   sources = [
-    "about_flags.cc",
     "accessibility/page_colors_controller.cc",
     "accessibility/page_colors_controller.h",
     "accessibility/prefers_default_scrollbar_styles_prefs.cc",
@@ -273,7 +246,6 @@ static_library("browser") {
     "enterprise/reporting/prefs.h",
     "enterprise/util/managed_browser_utils.cc",
     "enterprise/util/managed_browser_utils.h",
-    "expired_flags_list.h",
     "external_protocol/constants.cc",
     "external_protocol/constants.h",
     "file_select_helper.cc",
@@ -498,7 +470,6 @@ static_library("browser") {
     "shell_integration.cc",
     "signin/signin_util.cc",
     "signin/signin_util.h",
-    "site_isolation/about_flags.h",
     "site_isolation/prefs_observer.cc",
     "site_isolation/prefs_observer.h",
     "site_isolation/site_details.cc",
@@ -554,8 +525,6 @@ static_library("browser") {
     "tpcd/metadata/manager_factory.h",
     "transition_manager/full_browser_transition_manager.cc",
     "transition_manager/full_browser_transition_manager.h",
-    "unexpire_flags.cc",
-    "unexpire_flags.h",
     "universal_web_contents_observers.cc",
     "universal_web_contents_observers.h",
     "update_client/chrome_update_query_params_delegate.cc",
@@ -582,7 +551,6 @@ static_library("browser") {
   # Any circular includes must depend on the target
   # "browser_public_dependencies".
   allow_circular_includes_from = [
-
     # TODO(crbug.com/353332589): Remove this circular dependency once the
     # following headers get componentized:
     # c/b/policy/profile_policy_connector.h
@@ -652,7 +620,6 @@ static_library("browser") {
     # TODO(crbug.com/360599255): Remove this circular dependency when //c/b/content_settings
     # gets modularized.
     "//chrome/browser/ui/blocked_content:impl",
-
 
     # TODO(crbug.com/373646571): Remove this circular dependency when the following
     # directories get modularized:
@@ -760,13 +727,10 @@ static_library("browser") {
   deps = [
     ":active_use_util",
     ":browser_process",
-    ":expired_flags_list",
-    ":flags",
     ":font_pref",
     ":global_features",
-    ":vimbrowser_host",
     ":shell_integration",
-    ":unexpire_flags",
+    ":vimbrowser_host",
     "//base",
     "//base:build_time",
     "//base:i18n",
@@ -912,12 +876,14 @@ static_library("browser") {
     "//chrome/browser/webdata_services:impl",
     "//chrome/browser/webid",
     "//chrome/browser/webid:impl",
+    "//chrome/common:buildflags",
     "//components/activity_reporter",
     "//components/activity_reporter:buildflags",
     "//components/browser_apis/tab_strip:mojom",
     "//components/browser_apis/ui_controllers/toolbar:mojom",
     "//components/content_settings/browser/ui",
-    "//components/page_content_annotations/core:features",
+    "//net:buildflags",
+    "//pdf:buildflags",
 
     # TODO(crbug.com/369436587): Remove this dependency when
     # c/b/policy/configuration_policy_handler_list_factory.cc gets modularized.
@@ -1148,8 +1114,8 @@ static_library("browser") {
     "//components/user_manager",
     "//components/user_prefs",
     "//components/variations",
-    "//components/variations/field_trial_config",
     "//components/variations:command_line",
+    "//components/variations/field_trial_config",
     "//components/variations/service",
     "//components/vector_icons",
     "//components/version_info",
@@ -1167,7 +1133,6 @@ static_library("browser") {
     "//components/webrtc",
     "//components/webrtc_logging/browser",
     "//components/webui/chrome_urls",
-    "//components/webui/flags",
     "//components/zoom",
     "//content/public/browser",
     "//content/public/common",
@@ -1423,8 +1388,6 @@ static_library("browser") {
     # - //c/b/file_system_access/file_system_access_permission_request_manager.h
     # ... and more. Remove circular include entry when these directories get modularized.
 
-
-
     # TODO(crbug.com/434882143): Remove this circular dependency when the following files get
     # componentized:
     # - c/b/command_observer.h
@@ -1498,7 +1461,6 @@ static_library("browser") {
   # Any circular includes must depend on the target
   # "browser_public_dependencies".
   allow_circular_includes_from += [
-
     # TODO(crbug.com/369883710): Remove this circular dependency when profiles/profile_manager.h
     # gets componentized.
   ]
@@ -2019,9 +1981,7 @@ static_library("browser") {
       "sessions/session_data_service_factory.cc",
       "sessions/session_data_service_factory.h",
     ]
-    deps += [
-      "//components/tab_groups",
-    ]
+    deps += [ "//components/tab_groups" ]
   }
 
   if (use_nss_certs) {
@@ -2202,9 +2162,7 @@ static_library("browser_generated_files") {
 # Any source files may be added to primitives. The only requirement is that
 # there are no dependencies on //chrome/browser.
 source_set("primitives") {
-  sources = [
-    "platform_util.h",
-  ]
+  sources = [ "platform_util.h" ]
   public_deps = [
     "//base",
     "//chrome/common:buildflags",
@@ -2267,44 +2225,4 @@ grit("resources") {
   if (is_win || is_mac || is_linux || is_chromeos) {
     deps += [ "//services/resource_coordinator/public/mojom:mojom_js" ]
   }
-}
-
-action("expired_flags_list_gen") {
-  script = "//tools/flags/generate_expired_list.py"
-  sources = [ "flag-metadata.json" ]
-  inputs = [ "//chrome/VERSION" ]
-  outputs = [ "$root_gen_dir/chrome/browser/expired_flags_list.cc" ]
-  args = rebase_path(sources, root_build_dir) +
-         rebase_path(outputs, root_build_dir)
-}
-
-source_set("expired_flags_list") {
-  deps = [ ":expired_flags_list_gen" ]
-  sources = [ "$root_gen_dir/chrome/browser/expired_flags_list.cc" ]
-}
-
-action("unexpire_flags_gen") {
-  script = "//tools/flags/generate_unexpire_flags.py"
-  inputs = [
-    "//chrome/VERSION",
-    "//tools/flags/generate_unexpire_flags.py",
-  ]
-  outputs = [
-    "$root_gen_dir/chrome/browser/unexpire_flags_gen.cc",
-    "$root_gen_dir/chrome/browser/unexpire_flags_gen.h",
-    "$root_gen_dir/chrome/browser/unexpire_flags_gen.inc",
-  ]
-  args = rebase_path(outputs, root_build_dir)
-}
-
-source_set("unexpire_flags") {
-  deps = [
-    ":unexpire_flags_gen",
-    "//base",
-  ]
-  sources = [
-    "$root_gen_dir/chrome/browser/unexpire_flags_gen.cc",
-    "$root_gen_dir/chrome/browser/unexpire_flags_gen.h",
-    "$root_gen_dir/chrome/browser/unexpire_flags_gen.inc",
-  ]
 }

@@ -1207,6 +1207,12 @@ inline constexpr char kDeveloperToolsAvailabilityBlocklist[] =
 inline constexpr char kDevToolsLastOpenTimestamp[] =
     "devtools.last_open_timestamp";
 
+// Choices made for the DevTools > Settings > Experiments switches that the
+// browser keeps, as "name@1" (on) or "name@2" (off). The name is the one
+// chrome://flags used; other entries an older build left there are ignored.
+inline constexpr char kDevToolsHostExperiments[] =
+    "browser.enabled_labs_experiments";
+
 // Defines administrator-set availability of developer tools remote debugging.
 inline constexpr char kDevToolsRemoteDebuggingAllowed[] =
     "devtools.remote_debugging.allowed";

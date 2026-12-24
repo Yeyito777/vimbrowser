@@ -22,7 +22,6 @@
 #include "chrome/common/chrome_switches.h"
 #include "components/crash/core/common/crash_key.h"
 #include "components/crash/core/common/crash_keys.h"
-#include "components/webui/flags/flags_ui_switches.h"
 #include "content/public/common/content_switches.h"
 
 
@@ -126,8 +125,6 @@ bool IsBoringChromeSwitch(const std::string& flag) {
   static const auto kIgnoreSwitches = std::to_array<std::string_view>({
       kStringAnnotationsSwitch,
       switches::kEnableLogging,
-      switches::kFlagSwitchesBegin,
-      switches::kFlagSwitchesEnd,
       switches::kLoggingLevel,
       switches::kProcessType,
       switches::kV,

@@ -40,7 +40,6 @@ base::span<const base::cstring_view> ChromeURLHosts() {
 #endif
       kChromeUIDeviceLogHost,
       kChromeUIFamilyLinkUserInternalsHost,
-      kChromeUIFlagsHost,
       kChromeUIHistoryHost,
       kChromeUIInterstitialHost,
       kChromeUILicenseHost,

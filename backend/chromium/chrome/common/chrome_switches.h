@@ -117,7 +117,6 @@ extern const char kLaunchSimpleBrowserSwitch[];
 extern const char kMakeDefaultBrowser[];
 extern const char kMonitoringDestinationID[];
 extern const char kNoDefaultBrowserCheck[];
-extern const char kNoExperiments[];
 extern const char kNoFirstRun[];
 extern const char kNoPings[];
 extern const char kNoProxyServer[];

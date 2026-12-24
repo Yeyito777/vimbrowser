@@ -22,12 +22,12 @@ source_set("impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 
   deps = [
-    "//components/resources:components_resources_grit",
     ":about",
     "//chrome/browser:browser_process",
-    "//chrome/browser:flags",
     "//chrome/browser/profiles:profile",
     "//components/language/core/common",
+    "//components/resources:components_resources_grit",
     "//components/webui/about",
+    "//content/public/common",
   ]
 }

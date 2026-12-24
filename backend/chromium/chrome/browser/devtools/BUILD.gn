@@ -151,8 +151,8 @@ static_library("devtools") {
       "visual_logging.h",
     ]
     deps += [
+      "//build:branding_buildflags",
       "//chrome/browser:browser_process",
-      "//chrome/browser:flags",
       "//chrome/browser/profiles:profile",
       "//chrome/browser/profiles:profile_util",
       "//chrome/browser/ui/dialogs:browser_dialogs",
@@ -160,6 +160,8 @@ static_library("devtools") {
       "//components/javascript_dialogs",
       "//components/language/core/browser",
       "//components/viz/host",
+      "//content/public/common",
+      "//printing/buildflags",
       "//ui/shell_dialogs",
     ]
   }
@@ -168,8 +170,7 @@ static_library("devtools") {
     deps += [ "//components/webapps/isolated_web_apps:scheme" ]
   }
 
-  public_deps += [
-  ]
+  public_deps += []
   deps += [
     "//chrome:extra_resources",
     "//chrome:resources",
@@ -190,7 +191,6 @@ static_library("devtools") {
     "//components/sync_preferences",
     "//components/tabs:public",
     "//components/web_modal",
-    "//components/webui/flags",
     "//components/zoom",
     "//net",
     "//skia",
@@ -219,7 +219,6 @@ static_library("devtools") {
     "serialize_host_descriptions.cc",
     "serialize_host_descriptions.h",
   ]
-
 
   if (is_mac) {
     sources += [ "devtools_dock_tile_mac.mm" ]
@@ -261,5 +260,4 @@ static_library("devtools") {
   ]
 
   sources += rebase_path(_protocol_generated, ".", target_gen_dir)
-
 }

@@ -7,7 +7,9 @@
 #include <stddef.h>
 
 #include <algorithm>
+#include <array>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -25,6 +27,7 @@
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/strings/escape.h"
+#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -37,7 +40,6 @@
 #include "base/version_info/channel.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"
-#include "chrome/browser/about_flags.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/devtools/devtools_file_watcher.h"
 #include "chrome/browser/devtools/devtools_select_file_dialog.h"
@@ -62,7 +64,6 @@
 #include "components/prefs/scoped_user_pref_update.h"
 #include "components/search_engines/util.h"
 #include "components/prefs/pref_service.h"
-#include "components/webui/flags/pref_service_flags_storage.h"
 #include "components/zoom/page_zoom.h"
 #include "content/common/features.h"
 #include "content/public/browser/browser_task_traits.h"
@@ -427,6 +428,37 @@ GURL SanitizeFrontendURL(const GURL& url,
 
 constexpr base::TimeDelta kInitialBackoffDelay = base::Milliseconds(250);
 constexpr base::TimeDelta kMaxBackoffDelay = base::Seconds(10);
+
+// The switches in DevTools > Settings > Experiments that DevTools stores with
+// setChromeFlag() instead of in its own settings.
+constexpr char kDurableMessagesExperiment[] =
+    "devtools-enable-durable-messages";
+constexpr char kProtocolMonitorExperiment[] = "devtools-protocol-monitor";
+constexpr auto kHostExperiments = std::to_array<std::string_view>(
+    {kDurableMessagesExperiment, kProtocolMonitorExperiment});
+
+// The user's choice for one of kHostExperiments, if one was made.
+std::optional<bool> GetHostExperimentChoice(std::string_view name) {
+  for (const base::Value& entry : g_browser_process->local_state()->GetList(
+           prefs::kDevToolsHostExperiments)) {
+    if (!entry.is_string()) {
+      continue;
+    }
+    if (entry.GetString() == base::StrCat({name, "@1"})) {
+      return true;
+    }
+    if (entry.GetString() == base::StrCat({name, "@2"})) {
+      return false;
+    }
+  }
+  return std::nullopt;
+}
+
+bool IsHostExperimentEnabled(std::string_view name,
+                             const base::Feature& feature) {
+  return GetHostExperimentChoice(name).value_or(
+      base::FeatureList::IsEnabled(feature));
+}
 
 void StreamWrite(DevToolsUIBindings* bindings,
                  int stream_id,
@@ -1374,37 +1406,8 @@ void DevToolsUIBindings::GetSyncInformation(DispatchCallback callback) {
   std::move(callback).Run(&result);
 }
 
-bool DevToolsUIBindings::GetFeatureStateForDevTools(
-    const base::Feature& feature,
-    std::string enabled_by_flags,
-    std::string disabled_by_flags) {
-  bool enabled = base::FeatureList::IsEnabled(feature);
-  if (enabled_by_flags.find(feature.name) != std::string::npos) {
-    enabled = true;
-  }
-  if (disabled_by_flags.find(feature.name) != std::string::npos) {
-    enabled = false;
-  }
-  return enabled;
-}
-
 // static
 base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
-  base::CommandLine command_line(base::CommandLine::NO_PROGRAM);
-  PrefService* prefs = g_browser_process->local_state();
-  auto flags_storage =
-      std::make_unique<flags_ui::PrefServiceFlagsStorage>(prefs);
-
-  // Read from flags storage and create strings which list enabled and disabled
-  // features.
-  about_flags::GetCurrentFlagsState()->ConvertFlagsToSwitches(
-      flags_storage.get(), &command_line, flags_ui::kAddSentinels,
-      "enable-features", "disable-features");
-  std::string enabled_by_flags =
-      command_line.GetSwitchValueASCII("enable-features");
-  std::string disabled_by_flags =
-      command_line.GetSwitchValueASCII("disable-features");
-
   base::DictValue response_dict;
 
   // Google's AI features need a branded build and a signed-in account.
@@ -1579,8 +1582,8 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
       "devToolsEnableDurableMessages",
       base::DictValue().Set(
           "enabled",
-          GetFeatureStateForDevTools(::features::kDevToolsEnableDurableMessages,
-                                     enabled_by_flags, disabled_by_flags)));
+          IsHostExperimentEnabled(kDurableMessagesExperiment,
+                                  ::features::kDevToolsEnableDurableMessages)));
 
   base::DictValue devtools_well_known_dict;
   devtools_well_known_dict.Set(
@@ -1768,9 +1771,9 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
 
   response_dict.Set("devToolsProtocolMonitor",
                     base::DictValue().Set(
-                        "enabled", GetFeatureStateForDevTools(
-                                       ::features::kDevToolsProtocolMonitor,
-                                       enabled_by_flags, disabled_by_flags)));
+                        "enabled", IsHostExperimentEnabled(
+                                       kProtocolMonitorExperiment,
+                                       ::features::kDevToolsProtocolMonitor)));
 
   response_dict.Set("devToolsGeminiRebranding",
                     base::DictValue().Set(
@@ -1905,32 +1908,21 @@ void DevToolsUIBindings::RecordNewBadgeUsage(const std::string& feature_name) {
   // vimbrowser: no "new" badges (user_education is gone).
 }
 
-// static
-void DevToolsUIBindings::SetChromeFlagInternal(Profile* profile,
-                                               const std::string& flag_name,
-                                               bool value) {
-  PrefService* prefs = g_browser_process->local_state();
-  auto flags_storage =
-      std::make_unique<flags_ui::PrefServiceFlagsStorage>(prefs);
-
-  if (!about_flags::GetCurrentFlagsState()->FindFeatureEntryByName(flag_name)) {
-    return;
-  }
-
-  // The feature entry for a base::Feature has 3 states:
-  // Default (0), Enabled (1), and Disabled (2).
-  // Its internal name is constructed as:
-  // name-of-experiment + kMultiSeparator + state.
-  // See also the documentation in components/webui/flags/feature_entry.h.
-  const std::string internal_flag_name =
-      flag_name + flags_ui::kMultiSeparatorChar + (value ? "1" : "2");
-  about_flags::SetFeatureEntryEnabled(flags_storage.get(), internal_flag_name,
-                                      true);
-}
-
 void DevToolsUIBindings::SetChromeFlag(const std::string& flag_name,
                                        bool value) {
-  SetChromeFlagInternal(profile_, flag_name, value);
+  if (!std::ranges::contains(kHostExperiments, flag_name)) {
+    return;
+  }
+  base::ListValue choices;
+  for (std::string_view name : kHostExperiments) {
+    std::optional<bool> choice =
+        name == flag_name ? value : GetHostExperimentChoice(name);
+    if (choice) {
+      choices.Append(base::StrCat({name, *choice ? "@1" : "@2"}));
+    }
+  }
+  g_browser_process->local_state()->SetList(prefs::kDevToolsHostExperiments,
+                                            std::move(choices));
 }
 
 void DevToolsUIBindings::RequestRestart() {

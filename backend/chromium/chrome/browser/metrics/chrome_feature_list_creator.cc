@@ -21,7 +21,6 @@
 #include "base/time/default_tick_clock.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "chrome/browser/about_flags.h"
 #include "chrome/browser/devtools/features.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/first_run/first_run.h"
@@ -38,12 +37,10 @@
 #include "components/variations/field_trial_config/field_trial_util.h"
 #include "components/variations/variations_crash_keys.h"
 #include "components/variations/variations_switches.h"
-#include "components/webui/flags/pref_service_flags_storage.h"
 #include "content/public/common/content_switch_dependent_feature_overrides.h"
 #include "content/public/common/content_switches.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
-#include "ui/base/resource/resource_bundle.h"
 
 #if BUILDFLAG(IS_LINUX)
 #include "base/environment.h"
@@ -103,7 +100,6 @@ ChromeFeatureListCreator::~ChromeFeatureListCreator() = default;
 
 void ChromeFeatureListCreator::CreateFeatureList() {
   CreatePrefService();
-  ConvertFlagsToSwitches();
   SetupInitialPrefs();
   InstallFeatureList();
 }
@@ -172,20 +168,6 @@ void ChromeFeatureListCreator::CreatePrefService() {
       browser_policy_connector_.get());
 }
 
-void ChromeFeatureListCreator::ConvertFlagsToSwitches() {
-  // Convert active flags into switches. This needs to be done before
-  // ui::ResourceBundle::InitSharedInstanceWithLocale as some loaded resources
-  // are affected by experiment flags (--touch-optimized-ui in particular).
-  DCHECK(!ui::ResourceBundle::HasSharedInstance());
-  TRACE_EVENT0("startup", "ChromeFeatureListCreator::ConvertFlagsToSwitches");
-
-  flags_ui::PrefServiceFlagsStorage flags_storage(local_state_.get());
-
-  about_flags::ConvertFlagsToSwitches(&flags_storage,
-                                      base::CommandLine::ForCurrentProcess(),
-                                      flags_ui::kAddSentinels);
-}
-
 void ChromeFeatureListCreator::CreateNetworkTimeTracker() {
   // The NetworkTimeTracker is needed before the PrefService and
   // URLLoaderFactory can be fully initialized, so we only partially create it
@@ -226,9 +208,6 @@ void ChromeFeatureListCreator::InstallFeatureList() {
   }
 
   auto feature_list = std::make_unique<base::FeatureList>();
-  flags_ui::PrefServiceFlagsStorage storage(local_state_.get());
-  about_flags::RegisterAllFeatureVariationParameters(&storage, feature_list.get());
-
   // Explicit switches take precedence over switch-dependent platform defaults.
   feature_list->InitFromCommandLine(
       command.GetSwitchValueASCII(switches::kEnableFeatures),

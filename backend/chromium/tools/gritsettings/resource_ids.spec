@@ -1245,10 +1245,6 @@
     "META": {"sizes": {"includes": [10]}},
     "includes": [7450],
   },
-  "<(SHARED_INTERMEDIATE_DIR)/components/webui/flags/resources/resources.grd": {
-    "META": {"sizes": {"includes": [10]}},
-    "includes": [7455],
-  },
   "<(SHARED_INTERMEDIATE_DIR)/components/webui/internal_debug_pages_disabled/resources/resources.grd": {
     "META": {"sizes": {"includes": [5]}},
     "includes": [7460],

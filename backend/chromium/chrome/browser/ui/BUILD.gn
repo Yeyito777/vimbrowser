@@ -68,8 +68,6 @@ static_library("ui") {
     "webui/crashes/crashes_ui.h",
     "webui/engagement/site_engagement_ui.h",
     "webui/fileicon_source.h",
-    "webui/flags/flags_ui.h",
-    "webui/flags/flags_ui_handler.h",
     "webui/interstitials/interstitial_ui.h",
     "webui/log_web_ui_url.cc",
     "webui/log_web_ui_url.h",
@@ -125,6 +123,7 @@ static_library("ui") {
     ":ui_features",
     ":url_identity",
     "//base",
+    "//base:debugging_buildflags",
     "//base:i18n",
     "//base/allocator:buildflags",
     "//build:branding_buildflags",
@@ -143,7 +142,6 @@ static_library("ui") {
     "//chrome/browser:browser_process",
     "//chrome/browser:buildflags",
     "//chrome/browser:chrome_content_browser_client_parts",
-    "//chrome/browser:flags",
     "//chrome/browser:font_pref",
     "//chrome/browser:global_features",
     "//chrome/browser/bookmarks",
@@ -278,7 +276,6 @@ static_library("ui") {
     "//components/omnibox/browser",
     "//components/omnibox/browser:vector_icons",
     "//components/onc",
-    "//components/page_content_annotations/core:features",
     "//components/pdf/common:util",
     "//components/performance_manager",
     "//components/permissions",
@@ -343,13 +340,13 @@ static_library("ui") {
     "//components/webrtc_logging/browser",
     "//components/webui/about",
     "//components/webui/chrome_urls",
-    "//components/webui/flags",
     "//components/webui/version",
     "//components/zoom",
     "//content/public/common",
     "//crypto",
     "//gpu/config",
     "//media",
+    "//media:media_buildflags",
     "//net",
     "//printing/buildflags",
     "//rlz/buildflags",
@@ -469,7 +466,6 @@ static_library("ui") {
     # TODO(crbug.com/420905611): Remove this circular dependency when c/b/ui/browser_dialogs.h
     # gets componentized.
   ]
-
 
   if (is_win || is_linux || is_chromeos) {
     sources += [
@@ -627,9 +623,6 @@ static_library("ui") {
     # //c/b/ui/apps/directory_access_confirmation_dialog.cc includes
     # //c/b/ui/tab_modal_confirm_dialog_delegate.h.
 
-
-
-
     # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
     # subdirectories such as views and webui which are not modularized yet.
 
@@ -693,9 +686,7 @@ static_library("ui") {
   }
 
   if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [
-      "frame/window_frame_util.h",
-    ]
+    sources += [ "frame/window_frame_util.h" ]
     deps += [
       "//chrome/browser/lifetime:termination_notification",
       "//chrome/browser/themes",
@@ -724,10 +715,8 @@ static_library("ui") {
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     # Non-android and non-chromeos-ash circular deps.
     allow_circular_includes_from += [
-
       # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
       # subdirectories such as views and webui which are not modularized yet.
-
       # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
       # such as browser_window.h, browser.h and other files.
     ]
@@ -762,7 +751,6 @@ static_library("ui") {
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.mm",
     ]
-
 
     deps += [
       "//components/remote_cocoa/app_shim",
@@ -1067,9 +1055,7 @@ static_library("ui") {
     ]
 
     if (is_linux) {
-      sources += [
-        "views/chrome_views_delegate_linux.cc",
-      ]
+      sources += [ "views/chrome_views_delegate_linux.cc" ]
     }
 
     if (is_linux || is_chromeos) {
@@ -1134,9 +1120,7 @@ static_library("ui") {
       "//chrome/browser/shortcuts",
       "//ui/views/window/vector_icons",
     ]
-
   }
-
 
   if (use_aura) {
     sources += [
@@ -1154,7 +1138,6 @@ static_library("ui") {
       "//ui/wm",
     ]
 
-
     # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
     allow_circular_includes_from += [
       # TODO(361027501): //c/b/u/v/t/chrome_web_contents_view_delegate_views.cc
@@ -1163,9 +1146,9 @@ static_library("ui") {
   }
 
   sources += [
+    "views/chrome_javascript_app_modal_view_factory_views.cc",
     "webui/favicon_source.cc",
     "webui/favicon_source.h",
-    "views/chrome_javascript_app_modal_view_factory_views.cc",
   ]
 
   if (use_aura) {
@@ -1239,8 +1222,7 @@ static_library("ui") {
     # "chrome/browser/ui/browser.h" and
     # "chrome/browser/ui/browser_list.h"
     # are fully componentized.
-    allow_circular_includes_from +=
-        []
+    allow_circular_includes_from += []
   }
 }
 
@@ -1325,7 +1307,6 @@ source_set("ui_features") {
   deps = [
     "//chrome/common:chrome_features",
     "//components/search",
-    "//components/webui/flags",
     "//content/public/common",
     "//ui/base:features",
   ]
@@ -1366,7 +1347,6 @@ source_set("browser_navigator_params_headers") {
   deps = []
 }
 
-
 static_library("browser_element_identifiers") {
   sources = [
     "browser_element_identifiers.cc",
@@ -1377,5 +1357,4 @@ static_library("browser_element_identifiers") {
 }
 
 if (use_aura) {
-
 }

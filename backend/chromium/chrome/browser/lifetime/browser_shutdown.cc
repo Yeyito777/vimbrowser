@@ -22,7 +22,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "build/config/compiler/compiler_buildflags.h"
-#include "chrome/browser/about_flags.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/buildflags.h"
 #include "chrome/browser/lifetime/switch_utils.h"
@@ -225,9 +224,6 @@ void ShutdownPostThreadsStop(RestartMode restart_mode) {
     const base::CommandLine& old_cl(*base::CommandLine::ForCurrentProcess());
     base::CommandLine new_cl(old_cl.GetProgram());
     base::CommandLine::SwitchMap switches = old_cl.GetSwitches();
-
-    // Remove switches that shouldn't persist across any restart.
-    about_flags::RemoveFlagsSwitches(&switches);
 
     switch (restart_mode) {
       case RestartMode::kNoRestart:

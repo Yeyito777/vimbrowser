@@ -89,9 +89,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   static bool IsValidRemoteFrontendURL(const GURL& url);
 
   static base::DictValue GetHostConfigDictionary(Profile* profile);
-  static void SetChromeFlagInternal(Profile* profile,
-                                    const std::string& flag_name,
-                                    bool value);
 
   explicit DevToolsUIBindings(content::WebContents* web_contents);
 
@@ -309,10 +306,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
       base::OnceCallback<void(bool)> callback);
   void MaybeStartLogging();
   base::TimeDelta GetTimeSinceSessionStart();
-
-  static bool GetFeatureStateForDevTools(const base::Feature& feature,
-                                         std::string enabled_by_flags,
-                                         std::string disabled_by_flags);
 
   static DevToolsUIBindingsList& GetDevToolsUIBindings();
 
