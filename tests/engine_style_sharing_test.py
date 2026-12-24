@@ -587,14 +587,18 @@ def scrollbars(binary):
         def track():
             data = base64.b64decode(browser.json("screenshot", tab)["data"])
             image = Image.open(io.BytesIO(data)).convert("RGB")
-            shown = image.getpixel((400, 400)) == (0, 255, 0)
+            # The page's green, also as a P3 display of macOS gives it: (117, 251, 76).
+            r, g, b = image.getpixel((400, 400))
+            shown = g > 240 and r < 140 and b < 100
             return shown, [image.getpixel((192, y)) for y in range(60, 180)]
 
         def is_dark(colors):
             return colors.count(dark) > len(colors) // 2
 
         _, first = until(lambda: next((t for t in [track()] if t[0]), None), "the first picture")
-        errors = [f"dark with the shader off: {first[-1]}"] if dark in first else []
+        # Not an exact match: P3 displays shift it a little.
+        darkened = any(all(abs(x - y) < 8 for x, y in zip(c, dark)) for c in first)
+        errors = [f"dark with the shader off: {first[-1]}"] if darkened else []
         # macOS draws its own scrollbars.
         if not MAC and not errors:
             browser.ipc("shader", "on")

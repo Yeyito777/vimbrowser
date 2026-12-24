@@ -26,7 +26,7 @@ import urllib.request
 
 import websocket
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, until
 
 SOFTWARE_GL = ("--use-gl=angle", "--use-angle=swiftshader")
 PROCESSES = {"Browser", "Renderer", "GPU Process"}
@@ -200,7 +200,9 @@ def service_packets(trace):
             found[name] += number in packet
         if 6 in packet:
             clocks = {dict(fields(v))[1] for n, v in fields(packet[6]) if n == 1}
-            assert clocks >= {1, 3, 6}, f"clock snapshot without realtime, monotonic or boottime: {clocks}"
+            # Perfetto writes no realtime clock on macOS.
+            expected = {3, 6} if MAC else {1, 3, 6}
+            assert clocks >= expected, f"clock snapshot without realtime, monotonic or boottime: {clocks}"
         events |= {n for n, _ in fields(packet.get(69, b""))}
         stats = packet.get(35, stats)
     return found, events, stats
