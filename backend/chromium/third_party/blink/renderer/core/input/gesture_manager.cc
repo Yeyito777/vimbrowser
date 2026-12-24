@@ -7,7 +7,6 @@
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_pointer_event.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-blink.h"
-#include "third_party/blink/public/public_buildflags.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_mouse_event_init.h"
 #include "third_party/blink/renderer/core/annotation/annotation_agent_impl.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -30,17 +29,6 @@
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom-blink.h"
 #include "ui/gfx/geometry/point_conversions.h"
-
-#if BUILDFLAG(ENABLE_UNHANDLED_TAP)
-#include "third_party/blink/public/mojom/unhandled_tap_notifier/unhandled_tap_notifier.mojom-blink.h"
-#include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
-#include "third_party/blink/public/web/web_node.h"
-#include "third_party/blink/renderer/core/editing/frame_selection.h"
-#include "third_party/blink/renderer/core/editing/selection_template.h"
-#include "third_party/blink/renderer/core/editing/visible_selection.h"
-#include "third_party/blink/renderer/core/frame/local_frame_client.h"
-#include "third_party/blink/renderer/core/style/computed_style.h"
-#endif  // BUILDFLAG(ENABLE_UNHANDLED_TAP)
 
 namespace blink {
 
@@ -222,9 +210,6 @@ WebInputEventResult GestureManager::HandleGestureTap(
   const WebGestureEvent& gesture_event = targeted_event.Event();
   HitTestRequest::HitTestRequestType hit_type =
       GetHitTypeForGestureType(gesture_event.GetType());
-  uint64_t pre_dispatch_dom_tree_version =
-      frame_->GetDocument()->DomTreeVersion();
-  uint64_t pre_dispatch_style_version = frame_->GetDocument()->StyleVersion();
 
   HitTestResult current_hit_test = targeted_event.GetHitTestResult();
   const HitTestLocation& current_hit_test_location =
@@ -279,7 +264,6 @@ WebInputEventResult GestureManager::HandleGestureTap(
         frame_, HitTestLocation(adjusted_point), hit_type);
   }
 
-  // Capture data for showUnhandledTapUIIfNeeded.
   gfx::Point tapped_position =
       gfx::ToFlooredPoint(gesture_event.PositionInRootFrame());
   Node* tapped_node = current_hit_test.InnerNode();
@@ -430,21 +414,6 @@ WebInputEventResult GestureManager::HandleGestureTap(
         event_result == WebInputEventResult::kNotHandled) {
       return SendContextMenuEventForGesture(targeted_event);
     }
-  }
-
-  // Default case when tap that is not handled.
-  if (event_result == WebInputEventResult::kNotHandled && tapped_node &&
-      frame_->GetPage()) {
-    bool dom_tree_changed = pre_dispatch_dom_tree_version !=
-                            frame_->GetDocument()->DomTreeVersion();
-    bool style_changed =
-        pre_dispatch_style_version != frame_->GetDocument()->StyleVersion();
-
-    gfx::Point tapped_position_in_viewport =
-        frame_->GetPage()->GetVisualViewport().RootFrameToViewport(
-            tapped_position);
-    ShowUnhandledTapUIIfNeeded(dom_tree_changed, style_changed, tapped_node,
-                               tapped_position_in_viewport);
   }
 
   return event_result;
@@ -656,33 +625,6 @@ WebInputEventResult GestureManager::HandleGestureShowPress() {
       scrollable_area->CancelScrollAnimation();
   }
   return WebInputEventResult::kNotHandled;
-}
-
-void GestureManager::ShowUnhandledTapUIIfNeeded(
-    bool dom_tree_changed,
-    bool style_changed,
-    Node* tapped_node,
-    const gfx::Point& tapped_position_in_viewport) {
-#if BUILDFLAG(ENABLE_UNHANDLED_TAP)
-  WebNode web_node(tapped_node);
-  bool should_trigger = !dom_tree_changed && !style_changed &&
-                        tapped_node->IsTextNode() &&
-                        !web_node.IsContentEditable() &&
-                        !web_node.IsInsideFocusableElementOrARIAWidget();
-  // Renderer-side trigger-filtering to minimize messaging.
-  // The Browser may do additional trigger-filtering.
-  if (should_trigger) {
-    // Start setting up the Mojo interface connection.
-    mojo::Remote<mojom::blink::UnhandledTapNotifier> provider;
-    frame_->GetBrowserInterfaceBroker().GetInterface(
-        provider.BindNewPipeAndPassReceiver());
-
-    // Notify the Browser.
-    auto tapped_info =
-        mojom::blink::UnhandledTapInfo::New(tapped_position_in_viewport);
-    provider->ShowUnhandledTapUIIfNeeded(std::move(tapped_info));
-  }
-#endif  // BUILDFLAG(ENABLE_UNHANDLED_TAP)
 }
 
 PointerId GestureManager::GetPointerIdFromWebGestureEvent(

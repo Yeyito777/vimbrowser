@@ -68,14 +68,6 @@
 #include "third_party/blink/renderer/platform/wtf/wtf.h"
 #include "v8/include/v8.h"
 
-#if defined(USE_BLINK_EXTENSIONS_CHROMEOS)
-#include "third_party/blink/renderer/extensions/chromeos/chromeos_extensions.h"
-#endif
-
-#if defined(USE_BLINK_EXTENSIONS_WEBVIEW)
-#include "third_party/blink/renderer/extensions/webview/webview_extensions.h"
-#endif
-
 
 // #if expression should match the one in InitializeCommon
 #if !defined(ARCH_CPU_X86_64) && !defined(ARCH_CPU_ARM64) && BUILDFLAG(IS_WIN)
@@ -122,16 +114,6 @@ void InitializeCommon(Platform* platform, mojo::BinderMap* binders) {
   }
 #endif  // !defined(ARCH_CPU_X86_64) && !defined(ARCH_CPU_ARM64) &&
         // BUILDFLAG(IS_WIN)
-
-  // These Initialize() methods for renderer extensions initialize strings which
-  // must be done before calling CoreInitializer::Initialize() which is called
-  // by GetBlinkInitializer().Initialize() below.
-#if defined(USE_BLINK_EXTENSIONS_CHROMEOS)
-  ChromeOSExtensions::Initialize();
-#endif
-#if defined(USE_BLINK_EXTENSIONS_WEBVIEW)
-  WebViewExtensions::Initialize();
-#endif
 
   // BlinkInitializer::Initialize() must be called before InitializeMainThread
   GetBlinkInitializer().Initialize();
@@ -266,13 +248,6 @@ void BlinkInitializer::InitLocalFrame(LocalFrame& frame) const {
       &DevToolsFrontendImpl::BindMojoRequest, WrapWeakPersistent(&frame)));
 
   ModulesInitializer::InitLocalFrame(frame);
-}
-
-void BlinkInitializer::InitServiceWorkerGlobalScope(
-    ServiceWorkerGlobalScope& worker_global_scope) const {
-#if defined(USE_BLINK_EXTENSIONS_CHROMEOS)
-  ChromeOSExtensions::InitServiceWorkerGlobalScope(worker_global_scope);
-#endif
 }
 
 void BlinkInitializer::OnClearWindowObjectInMainWorld(
