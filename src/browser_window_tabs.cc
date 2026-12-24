@@ -14,6 +14,7 @@
 #include "browser_client.h"
 #include "config.h"
 #include "include/base/cef_callback.h"
+#include "include/cef_app.h"
 #include "include/cef_browser.h"
 #include "include/cef_request_context_handler.h"
 #include "include/internal/vimbrowser_private_api.h"
