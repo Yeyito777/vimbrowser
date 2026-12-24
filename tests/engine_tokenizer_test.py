@@ -93,7 +93,9 @@ def main():
             assert not got["failures"], got
             assert got["size"] > 1000 * args.rounds, got
         browser.js(tab, f"location.href='{origin}/lines'")
-        until(lambda: browser.js(tab, "document.title + document.readyState") == "linescomplete", "the page with line breaks")
+        # Not with JavaScript, which has no frame to run in while the page changes.
+        until(lambda: browser.json("status").get("title") == "lines", "the page with line breaks")
+        until(lambda: browser.js(tab, "document.readyState") == "complete", "the end of the page")
         got = json.loads(browser.js(tab, "JSON.stringify(lines)"))
         assert got == lines_page()[1], (got, lines_page()[1])
     print("tokenizer: ok")
