@@ -39,7 +39,6 @@
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "gin/array_buffer.h"
 #include "gin/gin_features.h"
 #include "partition_alloc/page_allocator.h"
 #include "partition_alloc/partition_address_space.h"
@@ -583,11 +582,6 @@ void V8Initializer::Initialize(IsolateHolder::ScriptMode mode,
       pool_base, pool_size);
   // TODO(saelo) maybe record the size of the Pool into UMA.
 #endif  // V8_ENABLE_SANDBOX
-
-  // Initialize the partition used by gin::ArrayBufferAllocator instances. This
-  // needs to happen now, after the V8 sandbox has been initialized, so that
-  // the partition is placed inside the configurable pool initialized above.
-  ArrayBufferAllocator::InitializePartition();
 }
 
 // static
