@@ -58,26 +58,6 @@ std::unique_ptr<SameOriginObserver> MaybeCreateSameOriginObserverForTabCapture(
       captured_contents, capturer_origin, std::move(stop_callback));
 }
 
-bool IsDeviceCapturingTab(const blink::MediaStreamDevice& device) {
-  return device.display_media_info &&
-         device.display_media_info->display_surface ==
-             media::mojom::DisplayCaptureSurfaceType::BROWSER;
-}
-
-bool IsDeviceCapturingWindow(const blink::MediaStreamDevice& device) {
-  return device.display_media_info &&
-         device.display_media_info->display_surface ==
-             media::mojom::DisplayCaptureSurfaceType::WINDOW;
-}
-
-// Returns if the passed |device| is capturing the whole display. This is
-// different from capturing a tab or a single window on a desktop.
-bool IsDeviceCapturingDisplay(const blink::MediaStreamDevice& device) {
-  return device.display_media_info &&
-         device.display_media_info->display_surface ==
-             media::mojom::DisplayCaptureSurfaceType::MONITOR;
-}
-
 typedef void (MediaStreamCaptureIndicator::Observer::*ObserverMethod)(
     content::WebContents* web_contents,
     bool value);
@@ -100,18 +80,7 @@ ObserverMethod GetObserverMethodToCall(const blink::MediaStreamDevice& device) {
     case blink::mojom::MediaStreamType::DISPLAY_AUDIO_CAPTURE:
     case blink::mojom::MediaStreamType::DISPLAY_VIDEO_CAPTURE_THIS_TAB:
     case blink::mojom::MediaStreamType::DISPLAY_VIDEO_CAPTURE_SET:
-      if (IsDeviceCapturingTab(device)) {
-        return &MediaStreamCaptureIndicator::Observer::OnIsCapturingTabChanged;
-      }
-      if (IsDeviceCapturingWindow(device)) {
-        return &MediaStreamCaptureIndicator::Observer::
-            OnIsCapturingWindowChanged;
-      }
-      if (IsDeviceCapturingDisplay(device)) {
-        return &MediaStreamCaptureIndicator::Observer::
-            OnIsCapturingDisplayChanged;
-      }
-      NOTREACHED();
+      return nullptr;
 
     case blink::mojom::MediaStreamType::NO_SERVICE:
     case blink::mojom::MediaStreamType::NUM_MEDIA_TYPES:
@@ -141,14 +110,10 @@ class MediaStreamCaptureIndicator::WebContentsDeviceUsage
   bool IsCapturingAudio() const { return audio_stream_count_ > 0; }
   bool IsCapturingVideo() const { return video_stream_count_ > 0; }
   bool IsMirroring() const { return mirroring_stream_count_ > 0; }
-  bool IsCapturingTab() const { return tab_stream_count_ > 0; }
-  bool IsCapturingWindow() const { return window_stream_count_ > 0; }
-  bool IsCapturingDisplay() const { return display_stream_count_ > 0; }
 
   std::unique_ptr<content::MediaStreamUI> RegisterMediaStream(
       const blink::mojom::StreamDevices& devices,
       std::unique_ptr<MediaStreamUI> ui,
-      const std::u16string application_title,
       const std::optional<content::DesktopMediaID>& media_id);
 
   // Increment ref-counts up based on the type of each device provided.
@@ -160,10 +125,11 @@ class MediaStreamCaptureIndicator::WebContentsDeviceUsage
   void RemoveDevices(const blink::mojom::StreamDevices& devices,
                      int stop_callback_id);
 
-  void StopMediaCapturing(int media_type);
+  void StopMediaCapturing();
 
  private:
-  int& GetStreamCount(const blink::MediaStreamDevice& device);
+  // Returns null for screen, window and tab capture, which is not counted.
+  int* GetStreamCount(const blink::MediaStreamDevice& device);
 
   void AddDevice(const blink::MediaStreamDevice& device);
 
@@ -180,9 +146,6 @@ class MediaStreamCaptureIndicator::WebContentsDeviceUsage
   int audio_stream_count_ = 0;
   int video_stream_count_ = 0;
   int mirroring_stream_count_ = 0;
-  int tab_stream_count_ = 0;
-  int window_stream_count_ = 0;
-  int display_stream_count_ = 0;
 
   std::map<int, base::OnceClosure> display_media_stop_callbacks_;
   std::map<int, base::OnceClosure> user_media_stop_callbacks_;
@@ -200,12 +163,10 @@ class MediaStreamCaptureIndicator::UIDelegate : public content::MediaStreamUI {
              base::WeakPtr<WebContentsDeviceUsage> device_usage,
              const blink::mojom::StreamDevices& devices,
              std::unique_ptr<::MediaStreamUI> ui,
-             const std::u16string application_title,
              std::optional<content::DesktopMediaID> media_id)
       : device_usage_(device_usage),
         devices_(devices),
         ui_(std::move(ui)),
-        application_title_(std::move(application_title)),
         stop_callback_id_(MediaStreamCaptureIndicator::g_stop_callback_id_++) {
     DCHECK_CURRENTLY_ON(BrowserThread::UI);
     DCHECK(devices_.audio_device.has_value() ||
@@ -269,14 +230,6 @@ class MediaStreamCaptureIndicator::UIDelegate : public content::MediaStreamUI {
                        const content::DesktopMediaID& media_id) override {
   }
 
-  void OnRegionCaptureRectChanged(
-      const std::optional<gfx::Rect>& region_capture_rect) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::UI);
-    if (ui_) {
-      ui_->OnRegionCaptureRectChanged(region_capture_rect);
-    }
-  }
-
   void SetFocus(const content::DesktopMediaID& media_id,
                 bool focus,
                 bool is_from_microtask,
@@ -284,8 +237,7 @@ class MediaStreamCaptureIndicator::UIDelegate : public content::MediaStreamUI {
 
   void StopCaptureDueToPolicy(content::WebContents* contents) {
     if (device_usage_) {
-      device_usage_->StopMediaCapturing(MediaType::kUserMedia |
-                                        MediaType::kDisplayMedia);
+      device_usage_->StopMediaCapturing();
     }
     capture_policy::ShowCaptureTerminatedDialog(contents);
   }
@@ -293,7 +245,6 @@ class MediaStreamCaptureIndicator::UIDelegate : public content::MediaStreamUI {
   base::WeakPtr<WebContentsDeviceUsage> device_usage_;
   const blink::mojom::StreamDevices devices_;
   const std::unique_ptr<::MediaStreamUI> ui_;
-  const std::u16string application_title_;
   bool started_ = false;
   const int stop_callback_id_;
   std::unique_ptr<SameOriginObserver> same_origin_observer_;
@@ -303,13 +254,12 @@ std::unique_ptr<content::MediaStreamUI>
 MediaStreamCaptureIndicator::WebContentsDeviceUsage::RegisterMediaStream(
     const blink::mojom::StreamDevices& devices,
     std::unique_ptr<MediaStreamUI> ui,
-    const std::u16string application_title,
     const std::optional<content::DesktopMediaID>& media_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  return std::make_unique<UIDelegate>(
-      web_contents(), weak_factory_.GetWeakPtr(), devices, std::move(ui),
-      std::move(application_title), media_id);
+  return std::make_unique<UIDelegate>(web_contents(),
+                                      weak_factory_.GetWeakPtr(), devices,
+                                      std::move(ui), media_id);
 }
 
 void MediaStreamCaptureIndicator::WebContentsDeviceUsage::AddDevices(
@@ -372,14 +322,9 @@ void MediaStreamCaptureIndicator::WebContentsDeviceUsage::RemoveDevices(
   }
 }
 
-void MediaStreamCaptureIndicator::WebContentsDeviceUsage::StopMediaCapturing(
-    int media_type) {
-  if (media_type & MediaType::kUserMedia) {
-    StopCallbacks(user_media_stop_callbacks_);
-  }
-  if (media_type & MediaType::kDisplayMedia) {
-    StopCallbacks(display_media_stop_callbacks_);
-  }
+void MediaStreamCaptureIndicator::WebContentsDeviceUsage::StopMediaCapturing() {
+  StopCallbacks(user_media_stop_callbacks_);
+  StopCallbacks(display_media_stop_callbacks_);
 }
 
 void MediaStreamCaptureIndicator::WebContentsDeviceUsage::StopCallbacks(
@@ -395,18 +340,18 @@ void MediaStreamCaptureIndicator::WebContentsDeviceUsage::StopCallbacks(
   stop_callbacks.clear();
 }
 
-int& MediaStreamCaptureIndicator::WebContentsDeviceUsage::GetStreamCount(
+int* MediaStreamCaptureIndicator::WebContentsDeviceUsage::GetStreamCount(
     const blink::MediaStreamDevice& device) {
   switch (device.type) {
     case blink::mojom::MediaStreamType::DEVICE_AUDIO_CAPTURE:
-      return audio_stream_count_;
+      return &audio_stream_count_;
 
     case blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE:
-      return video_stream_count_;
+      return &video_stream_count_;
 
     case blink::mojom::MediaStreamType::GUM_TAB_AUDIO_CAPTURE:
     case blink::mojom::MediaStreamType::GUM_TAB_VIDEO_CAPTURE:
-      return mirroring_stream_count_;
+      return &mirroring_stream_count_;
 
     case blink::mojom::MediaStreamType::GUM_DESKTOP_VIDEO_CAPTURE:
     case blink::mojom::MediaStreamType::GUM_DESKTOP_AUDIO_CAPTURE:
@@ -414,16 +359,7 @@ int& MediaStreamCaptureIndicator::WebContentsDeviceUsage::GetStreamCount(
     case blink::mojom::MediaStreamType::DISPLAY_AUDIO_CAPTURE:
     case blink::mojom::MediaStreamType::DISPLAY_VIDEO_CAPTURE_THIS_TAB:
     case blink::mojom::MediaStreamType::DISPLAY_VIDEO_CAPTURE_SET:
-      if (IsDeviceCapturingTab(device)) {
-        return tab_stream_count_;
-      }
-      if (IsDeviceCapturingWindow(device)) {
-        return window_stream_count_;
-      }
-      if (IsDeviceCapturingDisplay(device)) {
-        return display_stream_count_;
-      }
-      NOTREACHED();
+      return nullptr;
 
     case blink::mojom::MediaStreamType::NO_SERVICE:
     case blink::mojom::MediaStreamType::NUM_MEDIA_TYPES:
@@ -433,10 +369,13 @@ int& MediaStreamCaptureIndicator::WebContentsDeviceUsage::GetStreamCount(
 
 void MediaStreamCaptureIndicator::WebContentsDeviceUsage::AddDevice(
     const blink::MediaStreamDevice& device) {
-  int& stream_count = GetStreamCount(device);
-  ++stream_count;
+  int* stream_count = GetStreamCount(device);
+  if (!stream_count) {
+    return;
+  }
+  ++*stream_count;
 
-  if (web_contents() && stream_count == 1) {
+  if (web_contents() && *stream_count == 1) {
     ObserverMethod obs_func = GetObserverMethodToCall(device);
     DCHECK(obs_func);
     for (Observer& obs : indicator_->observers_)
@@ -446,11 +385,14 @@ void MediaStreamCaptureIndicator::WebContentsDeviceUsage::AddDevice(
 
 void MediaStreamCaptureIndicator::WebContentsDeviceUsage::RemoveDevice(
     const blink::MediaStreamDevice& device) {
-  int& stream_count = GetStreamCount(device);
-  --stream_count;
-  DCHECK_GE(stream_count, 0);
+  int* stream_count = GetStreamCount(device);
+  if (!stream_count) {
+    return;
+  }
+  --*stream_count;
+  DCHECK_GE(*stream_count, 0);
 
-  if (web_contents() && stream_count == 0) {
+  if (web_contents() && *stream_count == 0) {
     ObserverMethod obs_func = GetObserverMethodToCall(device);
     DCHECK(obs_func);
     for (Observer& obs : indicator_->observers_)
@@ -506,7 +448,6 @@ MediaStreamCaptureIndicator::RegisterMediaStream(
     content::WebContents* web_contents,
     const blink::mojom::StreamDevices& devices,
     std::unique_ptr<MediaStreamUI> ui,
-    const std::u16string application_title,
     std::optional<content::DesktopMediaID> media_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK(web_contents);
@@ -515,8 +456,7 @@ MediaStreamCaptureIndicator::RegisterMediaStream(
   if (!usage)
     usage = std::make_unique<WebContentsDeviceUsage>(this, web_contents);
 
-  return usage->RegisterMediaStream(devices, std::move(ui),
-                                    std::move(application_title), media_id);
+  return usage->RegisterMediaStream(devices, std::move(ui), media_id);
 }
 
 bool MediaStreamCaptureIndicator::CheckUsage(
@@ -548,39 +488,6 @@ bool MediaStreamCaptureIndicator::IsBeingMirrored(
   return CheckUsage(web_contents, &WebContentsDeviceUsage::IsMirroring);
 }
 
-bool MediaStreamCaptureIndicator::IsCapturingTab(
-    content::WebContents* web_contents) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return CheckUsage(web_contents, &WebContentsDeviceUsage::IsCapturingTab);
-}
-
-bool MediaStreamCaptureIndicator::IsCapturingWindow(
-    content::WebContents* web_contents) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return CheckUsage(web_contents, &WebContentsDeviceUsage::IsCapturingWindow);
-}
-
-bool MediaStreamCaptureIndicator::IsCapturingDisplay(
-    content::WebContents* web_contents) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return CheckUsage(web_contents, &WebContentsDeviceUsage::IsCapturingDisplay);
-}
-
-void MediaStreamCaptureIndicator::StopMediaCapturing(
-    content::WebContents* web_contents,
-    int media_type) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  // AllScreensMedia is an managed device feature, and should not be stopped
-  // unless fully discussed.
-  CHECK(!(media_type & MediaType::kAllScreensMedia))
-      << "AllScreensMedia should not be stopped by MediaStreamCaptureIndicator";
-
-  auto it = usage_map_.find(web_contents);
-  if (it != usage_map_.end()) {
-    it->second->StopMediaCapturing(media_type);
-  }
-}
-
 void MediaStreamCaptureIndicator::UnregisterWebContents(
     WebContents* web_contents) {
   if (IsCapturingVideo(web_contents)) {
@@ -594,19 +501,6 @@ void MediaStreamCaptureIndicator::UnregisterWebContents(
   if (IsBeingMirrored(web_contents)) {
     for (Observer& observer : observers_)
       observer.OnIsBeingMirroredChanged(web_contents, false);
-  }
-  if (IsCapturingTab(web_contents)) {
-    for (Observer& observer : observers_) {
-      observer.OnIsCapturingTabChanged(web_contents, false);
-    }
-  }
-  if (IsCapturingWindow(web_contents)) {
-    for (Observer& observer : observers_)
-      observer.OnIsCapturingWindowChanged(web_contents, false);
-  }
-  if (IsCapturingDisplay(web_contents)) {
-    for (Observer& observer : observers_)
-      observer.OnIsCapturingDisplayChanged(web_contents, false);
   }
   usage_map_.erase(web_contents);
 }

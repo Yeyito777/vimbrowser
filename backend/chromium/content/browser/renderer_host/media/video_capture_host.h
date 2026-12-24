@@ -78,8 +78,6 @@ class CONTENT_EXPORT VideoCaptureHost
                      const ReadyBuffer& buffer) override;
   void OnFrameDropped(const VideoCaptureControllerID& controller_id,
                       media::VideoCaptureFrameDropReason reason) override;
-  void OnFrameWithEmptyRegionCapture(
-      const VideoCaptureControllerID& controller_id) override;
   void OnEnded(const VideoCaptureControllerID& id) override;
   void OnStarted(const VideoCaptureControllerID& id) override;
   void OnStartedUsingGpuDecode(const VideoCaptureControllerID& id) override;
@@ -155,8 +153,6 @@ class CONTENT_EXPORT VideoCaptureHost
   std::map<base::UnguessableToken,
            mojo::Remote<media::mojom::VideoCaptureObserver>>
       device_id_to_observer_map_;
-
-  std::optional<gfx::Rect> region_capture_rect_;
 
   base::WeakPtrFactory<VideoCaptureHost> weak_factory_{this};
 };

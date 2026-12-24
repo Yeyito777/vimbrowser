@@ -39,10 +39,6 @@ class MediaStreamUI {
       base::OnceClosure stop_callback,
       content::MediaStreamUI::SourceCallback source_callback,
       const std::vector<content::DesktopMediaID>& media_ids) = 0;
-
-  // Called when Region Capture starts/stops, or when the cropped area changes.
-  virtual void OnRegionCaptureRectChanged(
-      const std::optional<gfx::Rect>& region_capture_rect) {}
 };
 
 // Keeps track of which WebContents are capturing media streams. Used to
@@ -70,12 +66,6 @@ class MediaStreamCaptureIndicator
                                            bool is_capturing_audio) {}
     virtual void OnIsBeingMirroredChanged(content::WebContents* web_contents,
                                           bool is_being_mirrored) {}
-    virtual void OnIsCapturingTabChanged(content::WebContents* web_contents,
-                                         bool is_capturing_tab) {}
-    virtual void OnIsCapturingWindowChanged(content::WebContents* web_contents,
-                                            bool is_capturing_window) {}
-    virtual void OnIsCapturingDisplayChanged(content::WebContents* web_contents,
-                                             bool is_capturing_display) {}
 
    protected:
     ~Observer() override;
@@ -94,7 +84,6 @@ class MediaStreamCaptureIndicator
       content::WebContents* web_contents,
       const blink::mojom::StreamDevices& devices,
       std::unique_ptr<MediaStreamUI> ui = nullptr,
-      const std::u16string application_title = std::u16string(),
       std::optional<content::DesktopMediaID> media_id = std::nullopt);
 
   // Returns true if |web_contents| is capturing video (e.g., webcam).
@@ -106,20 +95,6 @@ class MediaStreamCaptureIndicator
   // Returns true if |web_contents| itself is being mirrored (e.g., a source of
   // media for remote broadcast).
   bool IsBeingMirrored(content::WebContents* web_contents) const;
-
-  // Returns true if |web_contents| is capturing a a tab.
-  bool IsCapturingTab(content::WebContents* web_contents) const;
-
-  // Returns true if |web_contents| is capturing a desktop window or audio.
-  bool IsCapturingWindow(content::WebContents* web_contents) const;
-
-  // Returns true if |web_contents| is capturing a display.
-  bool IsCapturingDisplay(content::WebContents* web_contents) const;
-
-  // Called to stop media capturing of the |media_type|.
-  // |media_type| is underlying_type of MediaType.
-  void StopMediaCapturing(content::WebContents* web_contents,
-                          int media_type) const;
 
   // Adds/Removes observers. Observers needs to be removed during the lifetime
   // of this object.
