@@ -177,10 +177,6 @@ class TextIteratorAlgorithm {
     return behavior_.EmitsObjectReplacementCharacter();
   }
 
-  bool ExcludesAutofilledValue() const {
-    return behavior_.ExcludeAutofilledValue();
-  }
-
   bool DoesNotBreakAtReplacedElement() const {
     return behavior_.DoesNotBreakAtReplacedElement();
   }

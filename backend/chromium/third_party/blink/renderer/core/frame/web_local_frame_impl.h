@@ -39,7 +39,6 @@
 #include <vector>
 
 #include "base/dcheck_is_on.h"
-#include "base/observer_list.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
@@ -65,7 +64,6 @@
 #include "third_party/blink/public/platform/web_file_system_type.h"
 #include "third_party/blink/public/web/web_history_commit_type.h"
 #include "third_party/blink/public/web/web_local_frame.h"
-#include "third_party/blink/public/web/web_local_frame_observer.h"
 #include "third_party/blink/public/web/web_navigation_control.h"
 #include "third_party/blink/public/web/web_performance_metrics_for_nested_contexts.h"
 #include "third_party/blink/public/web/web_performance_metrics_for_reporting.h"
@@ -88,7 +86,6 @@ class ScrollableArea;
 class StorageKey;
 class TextFinder;
 class WebAssociatedURLLoader;
-class WebAutofillClient;
 class WebContentSettingsClient;
 class WebDevToolsAgentImpl;
 class WebFrameWidgetImpl;
@@ -122,10 +119,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       InterfaceRegistry*,
       const LocalFrameToken& frame_token) override;
   WebLocalFrameClient* Client() const override { return client_; }
-  void SetAutofillClient(WebAutofillClient*) override;
-  WebAutofillClient* AutofillClient() override;
-  void SetRecordReplayClient(WebRecordReplayClient*) override;
-  WebRecordReplayClient* RecordReplayClient() override;
   BrowserInterfaceBrokerProxy& GetBrowserInterfaceBroker() override;
   WebDocument GetDocument() const override;
   WebString AssignedName() const override;
@@ -498,7 +491,6 @@ class CORE_EXPORT WebLocalFrameImpl final
 
   // Scroll the focused editable element into the view.
   void ScrollFocusedEditableElementIntoView();
-  void ResetHasScrolledFocusedEditableIntoView();
 
   // Returns true if the frame is focused.
   bool IsFocused() const;
@@ -517,12 +509,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       const std::optional<gfx::Point>& host_context_menu_location);
 
   void Trace(Visitor*) const;
-
-  // Functions to add and remove observers for this object.
-  void AddObserver(WebLocalFrameObserver* observer);
-  void RemoveObserver(WebLocalFrameObserver* observer);
-
-  void WillSendSubmitEvent(const WebFormElement& form);
 
  protected:
   // WebLocalFrame protected overrides:
@@ -617,10 +603,6 @@ class CORE_EXPORT WebLocalFrameImpl final
 
   Member<WebDevToolsAgentImpl> dev_tools_agent_;
 
-  WebAutofillClient* autofill_client_ = nullptr;
-
-  WebRecordReplayClient* record_replay_client_ = nullptr;
-
   WebContentSettingsClient* content_settings_client_ = nullptr;
 
   Member<FindInPage> find_in_page_;
@@ -639,14 +621,7 @@ class CORE_EXPORT WebLocalFrameImpl final
   // cleared upon close().
   SelfKeepAlive<WebLocalFrameImpl> self_keep_alive_{this};
 
-  // Bookkeeping to suppress redundant scroll and focus requests for an already
-  // scrolled and focused editable node.
-  bool has_scrolled_focused_editable_node_into_rect_ = false;
-
   Member<HistoryItem> current_history_item_;
-
-  // All the registered observers.
-  base::ObserverList<WebLocalFrameObserver, true> observers_;
 };
 
 template <>

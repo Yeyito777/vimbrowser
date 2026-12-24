@@ -332,13 +332,6 @@ WebInputEventResult GestureManager::HandleGestureTap(
   }
 
   if (current_hit_test.InnerNode()) {
-    DCHECK(gesture_event.GetType() == WebInputEvent::Type::kGestureTap);
-    HitTestResult result = current_hit_test;
-    result.SetToShadowHostIfInUAShadowRoot();
-    frame_->GetChromeClient().OnMouseDown(*result.InnerNode());
-  }
-
-  if (current_hit_test.InnerNode()) {
     LocalFrame& main_frame = frame_->LocalFrameRoot();
     if (main_frame.View()) {
       main_frame.View()->UpdateAllLifecyclePhasesExceptPaint(

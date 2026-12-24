@@ -2188,9 +2188,6 @@ void AXObject::SerializeUnignoredAttributes(ui::AXNodeData* node_data,
     node_data->SetIsPopup(IsPopup());
   }
 
-  if (IsAutofillAvailable())
-    node_data->AddState(ax::mojom::blink::State::kAutofillAvailable);
-
   if (IsDefault())
     node_data->AddState(ax::mojom::blink::State::kDefault);
 
@@ -3368,10 +3365,6 @@ bool AXObject::IsTextField() const {
   if (IsDetached())
     return false;
   return IsAtomicTextField() || IsNonAtomicTextField();
-}
-
-bool AXObject::IsAutofillAvailable() const {
-  return false;
 }
 
 bool AXObject::IsClickable() const {

@@ -49,20 +49,13 @@ class CORE_EXPORT HTMLTextAreaElement final : public TextControlElement {
       const String&,
       TextFieldEventBehavior = TextFieldEventBehavior::kDispatchNoEvent,
       TextControlSetValueSelection =
-          TextControlSetValueSelection::kSetSelectionToEnd,
-      WebAutofillState = WebAutofillState::kNotFilled) override;
+          TextControlSetValueSelection::kSetSelectionToEnd) override;
   String valueForBinding() const { return Value(); }
   void setValueForBinding(const String&);
   String defaultValue() const;
   void setDefaultValue(const String&);
   int textLength() const { return Value().length(); }
   String InnerEditorValue() const override;
-
-  // Sets the suggested value and puts the element into
-  // WebAutofillState::kPreviewed state if |value| is non-empty, or
-  // WebAutofillState::kNotFilled otherwise.
-  // A null value indicates that the suggested value should be hidden.
-  void SetSuggestedValue(const String& value) override;
 
   // For ValidityState
   String validationMessage() const override;
@@ -94,8 +87,7 @@ class CORE_EXPORT HTMLTextAreaElement final : public TextControlElement {
   void SetNonDirtyValue(const String&, TextControlSetValueSelection);
   void SetValueCommon(const String&,
                       TextFieldEventBehavior,
-                      TextControlSetValueSelection,
-                      WebAutofillState autofill_state);
+                      TextControlSetValueSelection);
 
   bool IsPlaceholderVisible() const override { return is_placeholder_visible_; }
   void SetPlaceholderVisibility(bool) override;
@@ -127,8 +119,6 @@ class CORE_EXPORT HTMLTextAreaElement final : public TextControlElement {
 
   bool IsTextControl() const override { return true; }
   bool IsAutoDirectionalityFormAssociated() const final { return true; }
-  int scrollWidth() override;
-  int scrollHeight() override;
   void ChildrenChanged(const ChildrenChange&) override;
   void ParseAttribute(const AttributeModificationParams&) override;
   bool IsPresentationAttribute(const QualifiedName&) const override;
@@ -157,8 +147,6 @@ class CORE_EXPORT HTMLTextAreaElement final : public TextControlElement {
   bool ValueMissing(const String*) const;
   bool TooLong(const String*, NeedsToCheckDirtyFlag) const;
   bool TooShort(const String*, NeedsToCheckDirtyFlag) const;
-
-  void DidChangeIsCanvasOrInCanvasSubtree() final;
 
   unsigned rows_;
   unsigned cols_;

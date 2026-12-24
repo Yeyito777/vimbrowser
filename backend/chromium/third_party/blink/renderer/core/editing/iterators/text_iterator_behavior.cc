@@ -72,12 +72,6 @@ TextIteratorBehavior::Builder::SetEntersTextControls(bool value) {
 }
 
 TextIteratorBehavior::Builder&
-TextIteratorBehavior::Builder::SetExcludeAutofilledValue(bool value) {
-  behavior_.values_.bits.exclude_autofilled_value = value;
-  return *this;
-}
-
-TextIteratorBehavior::Builder&
 TextIteratorBehavior::Builder::SetForSelectionToString(bool value) {
   behavior_.values_.bits.for_selection_to_string = value;
   return *this;

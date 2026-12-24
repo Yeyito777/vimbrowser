@@ -50,7 +50,6 @@ class TextFieldInputType : public InputType,
  protected:
   TextFieldInputType(Type, HTMLInputElement&);
   ~TextFieldInputType() override;
-  bool CanSetSuggestedValue() override;
   void HandleKeydownEvent(KeyboardEvent&) override;
 
   bool IsInnerEditorValueEmpty() const final;
@@ -77,7 +76,7 @@ class TextFieldInputType : public InputType,
 
   virtual bool NeedsContainer() const { return false; }
   virtual String ConvertFromVisibleValue(const String&) const;
-  virtual void DidSetValueByUserEdit();
+  virtual void DidSetValueByUserEdit() {}
 
   void HandleKeydownEventForSpinButton(KeyboardEvent&);
   bool HandleKeydownForCustomizableCombobox(KeyboardEvent&);
@@ -91,7 +90,7 @@ class TextFieldInputType : public InputType,
   bool ShouldSubmitImplicitly(const Event&) final;
   bool ShouldRespectListAttribute() override;
   void ListAttributeTargetChanged() override;
-  HTMLElement* UpdatePlaceholderText(bool is_suggested_value) final;
+  HTMLElement* UpdatePlaceholderText() final;
   void SubtreeHasChanged() final;
   void OpenPopupView() override;
 

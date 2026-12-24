@@ -133,7 +133,7 @@ void WorkerInspectorController::AttachSession(DevToolsSession* session,
       session->V8Session());
   session->CreateAndAppend<InspectorAuditsAgent>(
       network_agent, thread_->GetInspectorIssueStorage(),
-      /*inspected_frames=*/nullptr, /*web_autofill_client=*/nullptr);
+      /*inspected_frames=*/nullptr);
   auto* inspector_agent = session->CreateAndAppend<InspectorInspectorAgent>();
   inspector_agents_.insert(session, inspector_agent);
   if (auto* worker_global_scope =

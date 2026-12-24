@@ -424,8 +424,6 @@ class CONTENT_EXPORT NavigationRequest
   bool IsCommitDeferringConditionDeferredForTesting() override;
   CommitDeferringCondition* GetCommitDeferringConditionForTesting() override;
   bool WasStartedFromContextMenu() override;
-  const GURL& GetSearchableFormURL() override;
-  const std::string& GetSearchableFormEncoding() override;
   ReloadType GetReloadType() const override;
   RestoreType GetRestoreType() const override;
   const GURL& GetBaseURLForDataURL() override;

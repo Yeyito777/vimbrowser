@@ -40,9 +40,6 @@ class CORE_EXPORT TextIteratorBehavior final {
     return values_.bits.emits_small_x_for_text_security;
   }
   bool EntersTextControls() const { return values_.bits.enters_text_controls; }
-  bool ExcludeAutofilledValue() const {
-    return values_.bits.exclude_autofilled_value;
-  }
   bool ForSelectionToString() const {
     return values_.bits.for_selection_to_string;
   }
@@ -96,7 +93,6 @@ class CORE_EXPORT TextIteratorBehavior final {
       bool emits_small_x_for_text_security : 1;
       bool enters_open_shadow_roots : 1;
       bool enters_text_controls : 1;
-      bool exclude_autofilled_value : 1;
       bool for_selection_to_string : 1;
       bool for_window_find : 1;
       bool ignores_style_visibility : 1;
@@ -132,7 +128,6 @@ class CORE_EXPORT TextIteratorBehavior::Builder final {
   Builder& SetEmitsSmallXForTextSecurity(bool);
   Builder& SetEntersOpenShadowRoots(bool);
   Builder& SetEntersTextControls(bool);
-  Builder& SetExcludeAutofilledValue(bool);
   Builder& SetForSelectionToString(bool);
   Builder& SetForWindowFind(bool);
   Builder& SetIgnoresStyleVisibility(bool);

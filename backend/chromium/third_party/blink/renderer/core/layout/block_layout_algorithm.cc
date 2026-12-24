@@ -420,7 +420,7 @@ MinMaxSizesResult BlockLayoutAlgorithm::ComputeMinMaxSizes(
     }
 
     if (child.IsTextControlPlaceholder()) {
-      if (Style().ApplyControlFixedSize(Node().GetDOMNode())) {
+      if (Style().ApplyControlFixedSize()) {
         continue;
       }
     }
@@ -3933,7 +3933,7 @@ BlockLayoutAlgorithm::HandleTextControlPlaceholder(
 
   const wtf_size_t kTextBlockIndex = 0u;
   LogicalSize available_size = ChildAvailableSize();
-  bool apply_fixed_size = Style().ApplyControlFixedSize(Node().GetDOMNode());
+  bool apply_fixed_size = Style().ApplyControlFixedSize();
   if (container_builder_.Children().size() > 0 && apply_fixed_size) {
     // The placeholder should have the width same as "editing-view-port"
     // element, which is the first grandchild of the text control.

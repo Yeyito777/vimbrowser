@@ -120,11 +120,9 @@ class CORE_EXPORT HTMLInputElement
   // isRadio, isFile.  If you want to check the input type, you may use
   // |input->FormControlType() == FormControlType::kInputImage|, etc.
 
-  // Returns whether this field is or has ever been a password field, or if
-  // autofill classified the field as password by predictions, so that its value
-  // can be protected from memorization by autofill or keyboards.
+  // Returns whether this field is or has ever been a password field, so that
+  // its value can be protected from memorization by keyboards.
   bool HasBeenPasswordField() const;
-  void MaybeSetHasBeenPasswordField();
 
   bool IsCheckable() const;
   bool checkedForBinding() const { return Checked(); }
@@ -132,8 +130,7 @@ class CORE_EXPORT HTMLInputElement
   bool Checked() const;
   void SetChecked(
       bool,
-      TextFieldEventBehavior = TextFieldEventBehavior::kDispatchNoEvent,
-      WebAutofillState = WebAutofillState::kNotFilled);
+      TextFieldEventBehavior = TextFieldEventBehavior::kDispatchNoEvent);
   void DispatchInputAndChangeEventIfNeeded();
 
   // 'indeterminate' is a state independent of the checked state that causes the
@@ -160,8 +157,7 @@ class CORE_EXPORT HTMLInputElement
       const String&,
       TextFieldEventBehavior = TextFieldEventBehavior::kDispatchNoEvent,
       TextControlSetValueSelection =
-          TextControlSetValueSelection::kSetSelectionToEnd,
-      WebAutofillState = WebAutofillState::kNotFilled) override;
+          TextControlSetValueSelection::kSetSelectionToEnd) override;
   String valueForBinding() const { return Value(); }
   void setValueForBinding(const String&, ExceptionState&);
   void SetValueForUser(const String&);
@@ -176,12 +172,6 @@ class CORE_EXPORT HTMLInputElement
   String SanitizeValue(const String&) const;
 
   String LocalizeValue(const String&) const;
-
-  // Sets the suggested value and puts the element into
-  // WebAutofillState::kPreviewed state if |value| is non-empty, or
-  // WebAutofillState::kNotFilled otherwise.
-  // A null value indicates that the suggested value should be hidden.
-  void SetSuggestedValue(const String& value) override;
 
   ScriptObject valueAsDate(ScriptState* script_state) const;
   void setValueAsDate(ScriptState* script_state,
@@ -323,7 +313,6 @@ class CORE_EXPORT HTMLInputElement
 
   const AtomicString& GetName() const final;
 
-  void EndEditing();
 
   static Vector<String> FilesFromFileInputFormControlState(
       const FormControlState&);
@@ -496,8 +485,6 @@ class CORE_EXPORT HTMLInputElement
   void AdjustStyle(ComputedStyleBuilder&) override;
 
   void MaybeReportPiiMetrics();
-
-  void DidChangeIsCanvasOrInCanvasSubtree() final;
 
   AtomicString name_;
   // The value string in |value| value mode.

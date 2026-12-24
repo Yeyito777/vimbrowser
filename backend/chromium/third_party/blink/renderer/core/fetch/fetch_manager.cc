@@ -843,12 +843,6 @@ void FetchManager::Loader::DidFinishLoading(uint64_t) {
 
   finished_ = true;
 
-  auto* window = DynamicTo<LocalDOMWindow>(GetExecutionContext());
-  if (window && window->GetFrame() &&
-      network::IsSuccessfulStatus(response_http_status_code_)) {
-    window->GetFrame()->GetPage()->GetChromeClient().AjaxSucceeded(
-        window->GetFrame());
-  }
   NotifyFinished();
 }
 

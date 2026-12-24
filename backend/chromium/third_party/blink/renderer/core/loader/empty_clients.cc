@@ -116,7 +116,6 @@ void EmptyLocalFrameClient::BeginNavigation(
     // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
     bool,
     mojom::blink::TriggeringEventInfo,
-    HTMLFormElement*,
     network::mojom::CSPDisposition,
     mojo::PendingRemote<mojom::blink::BlobURLToken>,
     base::TimeTicks,
@@ -130,8 +129,6 @@ void EmptyLocalFrameClient::BeginNavigation(
     bool has_rel_opener,
     mojo::PendingReceiver<
         mojom::blink::NavigationResumeDeferredCommitListener>) {}
-
-void EmptyLocalFrameClient::DispatchWillSendSubmitEvent(HTMLFormElement*) {}
 
 LocalFrame* EmptyLocalFrameClient::CreateFrame(const AtomicString&,
                                                HTMLFrameOwnerElement*) {

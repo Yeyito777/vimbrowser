@@ -530,12 +530,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   // For built-in HTML form validation messages.
   AXObject* ValidationMessageObjectIfInvalid();
 
-  WebAXAutofillSuggestionAvailability GetAutofillSuggestionAvailability(
-      AXID id) const;
-  void SetAutofillSuggestionAvailability(
-      AXID id,
-      WebAXAutofillSuggestionAvailability suggestion_availability);
-
   // Plugin support. These could in (along with the tree source/serializer
   // fields) move to their own subclass of AXObject.
   void AddPluginTreeToUpdate(ui::AXTreeUpdate* update);
@@ -1257,10 +1251,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   // serialization_in_flight_ has flipped to false and an immediate update has
   // been requested.
   bool serialize_immediately_after_current_serialization_ = false;
-
-  // Maps ids to their object's autofill suggestion availability.
-  HashMap<AXID, WebAXAutofillSuggestionAvailability>
-      autofill_suggestion_availability_map_;
 
   struct RadioButtonGroup : public GarbageCollected<RadioButtonGroup> {
     RadioButtonGroup(HTMLFormElement* form,

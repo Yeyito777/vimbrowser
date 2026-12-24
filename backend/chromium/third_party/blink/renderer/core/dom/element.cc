@@ -38,7 +38,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/scroll/scroll_enums.mojom-blink.h"
 #include "third_party/blink/public/mojom/scroll/scroll_into_view_params.mojom-blink.h"
-#include "third_party/blink/public/web/web_autofill_state.h"
 #include "third_party/blink/renderer/bindings/core/v8/dictionary.h"
 #include "third_party/blink/renderer/bindings/core/v8/frozen_array.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
@@ -2716,13 +2715,6 @@ double Element::scrollTop() {
     return 0;
   }
 
-  // Don't disclose scroll position in preview state. See crbug.com/1261689.
-  auto* select_element = DynamicTo<HTMLSelectElement>(this);
-  if (select_element && !select_element->UsesMenuList() &&
-      select_element->IsPreviewed()) {
-    return 0;
-  }
-
   LayoutBox* box = GetLayoutBoxForScrolling();
   if (!box) {
     return 0;
@@ -4338,7 +4330,6 @@ void Element::SetIsCanvasOrInCanvasSubtree(bool value) {
     return;
   }
   SetElementFlag(ElementFlags::kIsCanvasOrInCanvasSubtree, value);
-  DidChangeIsCanvasOrInCanvasSubtree();
 }
 
 void Element::RemovedFrom(ContainerNode& insertion_point) {

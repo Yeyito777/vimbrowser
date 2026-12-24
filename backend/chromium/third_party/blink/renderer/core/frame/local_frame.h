@@ -150,7 +150,6 @@ class StorageKey;
 class StyleEnvironmentVariables;
 class SystemClipboard;
 class VirtualKeyboardOverlayChangedObserver;
-class WebAutofillClient;
 class WebContentSettingsClient;
 class WebInputEventAttribution;
 class WebPluginContainerImpl;
@@ -490,7 +489,6 @@ class CORE_EXPORT LocalFrame final
   WebContentSettingsClient* GetContentSettingsClient();
   const mojom::RendererContentSettingsPtr& GetContentSettings() const;
 
-  WebAutofillClient* GetAutofillClient();
 
   PerformanceMonitor* GetPerformanceMonitor() {
     return performance_monitor_.Get();

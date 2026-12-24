@@ -136,42 +136,6 @@ void HTMLTextAreaElement::RestoreFormControlState(
   SetValue(state[0]);
 }
 
-int HTMLTextAreaElement::scrollWidth() {
-  if (SuggestedValue().empty())
-    return TextControlElement::scrollWidth();
-  // If in preview state, fake the scroll width to prevent that any information
-  // about the suggested content can be derived from the size.
-  GetDocument().UpdateStyleAndLayoutForNode(this,
-                                            DocumentUpdateReason::kJavaScript);
-  auto* editor = InnerEditorElement();
-  auto* editor_box = editor ? editor->GetLayoutBox() : nullptr;
-  auto* box = GetLayoutBox();
-  if (!box || !editor_box)
-    return TextControlElement::scrollWidth();
-  LayoutUnit width =
-      editor_box->ClientWidth() + box->PaddingLeft() + box->PaddingRight();
-  return AdjustForAbsoluteZoom::AdjustLayoutUnit(width, box->StyleRef())
-      .Round();
-}
-
-int HTMLTextAreaElement::scrollHeight() {
-  if (SuggestedValue().empty())
-    return TextControlElement::scrollHeight();
-  // If in preview state, fake the scroll height to prevent that any
-  // information about the suggested content can be derived from the size.
-  GetDocument().UpdateStyleAndLayoutForNode(this,
-                                            DocumentUpdateReason::kJavaScript);
-  auto* editor = InnerEditorElement();
-  auto* editor_box = editor ? editor->GetLayoutBox() : nullptr;
-  auto* box = GetLayoutBox();
-  if (!box || !editor_box)
-    return TextControlElement::scrollHeight();
-  LayoutUnit height =
-      editor_box->ClientHeight() + box->PaddingTop() + box->PaddingBottom();
-  return AdjustForAbsoluteZoom::AdjustLayoutUnit(height, box->StyleRef())
-      .Round();
-}
-
 void HTMLTextAreaElement::ChildrenChanged(const ChildrenChange& change) {
   HTMLElement::ChildrenChanged(change);
   if (is_dirty_)
@@ -383,7 +347,6 @@ void HTMLTextAreaElement::SubtreeHasChanged() {
   UpdateValue();
   CheckIfValueWasReverted(Value());
   SetNeedsValidityCheck();
-  SetAutofillState(WebAutofillState::kNotFilled);
   UpdatePlaceholderVisibility();
 
   if (HasDirectionAuto()) {
@@ -396,14 +359,6 @@ void HTMLTextAreaElement::SubtreeHasChanged() {
     CommitOpaqueRangeEdit();
   }
 
-  if (!IsFocused())
-    return;
-
-  DCHECK(GetDocument().IsActive());
-  if (value_.empty()) {
-    GetDocument().GetPage()->GetChromeClient().DidClearValueInTextField(*this);
-  }
-  GetDocument().GetPage()->GetChromeClient().DidChangeValueInTextField(*this);
 }
 
 void HTMLTextAreaElement::HandleBeforeTextInsertedEvent(
@@ -440,11 +395,6 @@ void HTMLTextAreaElement::HandleBeforeTextInsertedEvent(
   unsigned appendable_length =
       unsigned_max_length > base_length ? unsigned_max_length - base_length : 0;
   event->SetText(SanitizeUserInputValue(event->GetText(), appendable_length));
-
-  if (selection_length == current_length && selection_length != 0 &&
-      !event->GetText().empty()) {
-    GetDocument().GetPage()->GetChromeClient().DidClearValueInTextField(*this);
-  }
 }
 
 String HTMLTextAreaElement::SanitizeUserInputValue(const String& proposed_value,
@@ -480,46 +430,30 @@ String HTMLTextAreaElement::Value() const {
 }
 
 void HTMLTextAreaElement::setValueForBinding(const String& value) {
-  String old_value = this->Value();
-  bool was_autofilled = IsAutofilled();
-  bool value_changed = old_value != value;
-  SetValue(value, TextFieldEventBehavior::kDispatchNoEvent,
-           TextControlSetValueSelection::kSetSelectionToEnd,
-           was_autofilled && !value_changed ? WebAutofillState::kAutofilled
-                                            : WebAutofillState::kNotFilled);
-  if (Page* page = GetDocument().GetPage(); page && value_changed) {
-    page->GetChromeClient().JavaScriptChangedValue(*this, old_value,
-                                                   was_autofilled);
-  }
+  SetValue(value);
 }
 
 void HTMLTextAreaElement::SetValue(const String& value,
                                    TextFieldEventBehavior event_behavior,
-                                   TextControlSetValueSelection selection,
-                                   WebAutofillState autofill_state) {
-  SetValueCommon(value, event_behavior, selection, autofill_state);
+                                   TextControlSetValueSelection selection) {
+  SetValueCommon(value, event_behavior, selection);
   is_dirty_ = true;
 }
 
 void HTMLTextAreaElement::SetNonDirtyValue(
     const String& value,
     TextControlSetValueSelection selection) {
-  SetValueCommon(value, TextFieldEventBehavior::kDispatchNoEvent, selection,
-                 WebAutofillState::kNotFilled);
+  SetValueCommon(value, TextFieldEventBehavior::kDispatchNoEvent, selection);
   is_dirty_ = false;
 }
 
-void HTMLTextAreaElement::SetValueCommon(const String& new_value,
-                                         TextFieldEventBehavior event_behavior,
-                                         TextControlSetValueSelection selection,
-                                         WebAutofillState autofill_state) {
+void HTMLTextAreaElement::SetValueCommon(
+    const String& new_value,
+    TextFieldEventBehavior event_behavior,
+    TextControlSetValueSelection selection) {
   // Code elsewhere normalizes line endings added by the user via the keyboard
   // or pasting.  We normalize line endings coming from JavaScript here.
   String normalized_value = NormalizeLineEndingsToLF(new_value);
-
-  // Clear the suggested value. Use the base class version to not trigger a view
-  // update.
-  TextControlElement::SetSuggestedValue(String());
 
   // Return early because we don't want to trigger other side effects when the
   // value isn't changing. This is interoperable.
@@ -577,7 +511,6 @@ void HTMLTextAreaElement::SetValueCommon(const String& new_value,
                       std::min(end_of_string, selection_end));
   }
 
-  SetAutofillState(autofill_state);
   NotifyFormStateChanged();
   switch (event_behavior) {
     case TextFieldEventBehavior::kDispatchChangeEvent:
@@ -596,13 +529,6 @@ void HTMLTextAreaElement::SetValueCommon(const String& new_value,
     case TextFieldEventBehavior::kDispatchNoEvent:
       break;
   }
-
-  // We set the Autofilled state again because setting the autofill value
-  // triggers JavaScript events and the site may override the autofilled
-  // value, which resets the autofill state. Even if the website modifies the
-  // form control element's content during the autofill operation, we want the
-  // state to show as autofilled.
-  SetAutofillState(autofill_state);
 }
 
 String HTMLTextAreaElement::defaultValue() const {
@@ -619,31 +545,6 @@ String HTMLTextAreaElement::defaultValue() const {
 
 void HTMLTextAreaElement::setDefaultValue(const String& default_value) {
   setTextContent(default_value);
-}
-
-void HTMLTextAreaElement::SetSuggestedValue(const String& value) {
-  String sanitized_value = value;
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsInCanvasSubtree()) {
-    // Hide suggested values when under canvas, to prevent leaking this
-    // information to javascript.
-    sanitized_value = String();
-  }
-  SetAutofillState(!sanitized_value.empty() ? WebAutofillState::kPreviewed
-                                            : WebAutofillState::kNotFilled);
-  TextControlElement::SetSuggestedValue(sanitized_value);
-  SetNeedsStyleRecalc(
-      kSubtreeStyleChange,
-      StyleChangeReasonForTracing::Create(style_change_reason::kControlValue));
-}
-
-void HTMLTextAreaElement::DidChangeIsCanvasOrInCanvasSubtree() {
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsInCanvasSubtree()) {
-    // Hide suggested values when under canvas, to prevent leaking this
-    // information to javascript.
-    SetSuggestedValue(String());
-  }
 }
 
 String HTMLTextAreaElement::validationMessage() const {
@@ -770,8 +671,7 @@ String HTMLTextAreaElement::InnerEditorValue() const {
 HTMLElement* HTMLTextAreaElement::UpdatePlaceholderText() {
   HTMLElement* placeholder = PlaceholderElement();
   const String placeholder_text = GetPlaceholderValue();
-  const bool is_suggested_value = !SuggestedValue().empty();
-  if (!is_suggested_value && !FastHasAttribute(html_names::kPlaceholderAttr)) {
+  if (!FastHasAttribute(html_names::kPlaceholderAttr)) {
     if (placeholder)
       UserAgentShadowRoot()->RemoveChild(placeholder);
     return nullptr;
@@ -788,12 +688,6 @@ HTMLElement* HTMLTextAreaElement::UpdatePlaceholderText() {
         IsPlaceholderVisible() ? CSSValueID::kBlock : CSSValueID::kNone, true);
     UserAgentShadowRoot()->InsertBefore(placeholder, InnerEditorElement());
   }
-  if (is_suggested_value) {
-    placeholder->SetInlineStyleProperty(CSSPropertyID::kUserSelect,
-                                        CSSValueID::kNone, true);
-  } else {
-    placeholder->RemoveInlineStyleProperty(CSSPropertyID::kUserSelect);
-  }
   // https://html.spec.whatwg.org/multipage/form-elements.html#attr-textarea-placeholder
   String normalized_value = NormalizeLineEndingsToLF(placeholder_text);
   placeholder->setTextContent(normalized_value);
@@ -801,9 +695,7 @@ HTMLElement* HTMLTextAreaElement::UpdatePlaceholderText() {
 }
 
 String HTMLTextAreaElement::GetPlaceholderValue() const {
-  return !SuggestedValue().empty()
-             ? SuggestedValue()
-             : FastGetAttribute(html_names::kPlaceholderAttr);
+  return FastGetAttribute(html_names::kPlaceholderAttr);
 }
 
 bool HTMLTextAreaElement::IsInteractiveContent() const {
@@ -821,8 +713,7 @@ void HTMLTextAreaElement::CloneNonAttributePropertiesFrom(
   const auto& source_element = To<HTMLTextAreaElement>(source);
   SetValueCommon(source_element.Value(),
                  TextFieldEventBehavior::kDispatchNoEvent,
-                 TextControlSetValueSelection::kSetSelectionToStart,
-                 source_element.GetAutofillState());
+                 TextControlSetValueSelection::kSetSelectionToStart);
   is_dirty_ = source_element.is_dirty_;
   TextControlElement::CloneNonAttributePropertiesFrom(source, data);
 }

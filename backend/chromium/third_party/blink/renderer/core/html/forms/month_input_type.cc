@@ -117,10 +117,6 @@ bool MonthInputType::SetMillisecondToDateComponents(
   return date->SetMonthsSinceEpoch(value);
 }
 
-bool MonthInputType::CanSetSuggestedValue() {
-  return true;
-}
-
 void MonthInputType::WarnIfValueIsInvalid(const String& value) const {
   if (value != GetElement().SanitizeValue(value))
     AddWarningToConsole(

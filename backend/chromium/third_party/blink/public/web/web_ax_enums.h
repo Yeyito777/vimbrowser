@@ -73,13 +73,6 @@ enum WebAXRestriction {
   kWebAXRestrictionDisabled,
 };
 
-// Availability of Autofill/Autocomplete suggestions.
-enum class WebAXAutofillSuggestionAvailability {
-  kNoSuggestions = 0,
-  kAutofillAvailable,
-  kAutocompleteAvailable,
-};
-
 //
 // Sparse accessibility attributes
 //

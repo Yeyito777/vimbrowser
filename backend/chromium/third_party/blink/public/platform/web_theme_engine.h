@@ -119,7 +119,6 @@ class WebThemeEngine {
     bool is_listbox = false;
     SkColor background_color = gfx::kPlaceholderColor;
     bool has_border = false;
-    bool auto_complete_active = false;
     float zoom = 0;
   };
 

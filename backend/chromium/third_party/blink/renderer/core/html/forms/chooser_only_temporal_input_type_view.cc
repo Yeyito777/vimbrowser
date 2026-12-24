@@ -110,11 +110,7 @@ void ChooserOnlyTemporalInputTypeView::UpdateView() {
   auto* html_element = DynamicTo<HTMLElement>(node);
   if (!html_element)
     return;
-  String display_value;
-  if (!GetElement().SuggestedValue().IsNull())
-    display_value = GetElement().SuggestedValue();
-  else
-    display_value = input_type_->VisibleValue();
+  String display_value = input_type_->VisibleValue();
   if (display_value.empty()) {
     // Need to put something to keep text baseline.
     display_value = " ";

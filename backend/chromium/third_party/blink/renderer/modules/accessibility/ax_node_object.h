@@ -122,7 +122,6 @@ class MODULES_EXPORT AXNodeObject : public AXObject {
   bool IsAXNodeObject() const final;
 
   // Check object role or purpose.
-  bool IsAutofillAvailable() const override;
   bool IsDefault() const final;
   bool IsFieldset() const final;
   bool IsHovered() const final;
@@ -345,11 +344,6 @@ class MODULES_EXPORT AXNodeObject : public AXObject {
   // If we can't determine a useful role from the DOM node, attempt to determine
   // a role from the layout object.
   ax::mojom::blink::Role RoleFromLayoutObjectOrNode() const;
-
-  // Called when autofill/autocomplete suggestion availability changes on a form
-  // control.
-  void HandleAutofillSuggestionAvailabilityChanged(
-      WebAXAutofillSuggestionAvailability suggestion_availability) override;
 
   // Word boundaries are only exposed for inline text boxes and list markers.
   // This override implements word boundaries for list markers.

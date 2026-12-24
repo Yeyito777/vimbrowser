@@ -480,12 +480,6 @@ bool IsShadowContentRelevantForAccessibility(const Node* node) {
         return false;
       }
 
-      // <select>'s autofill preview should not be included in the accessibility
-      // tree.
-      if (element->ShadowPseudoId() ==
-          shadow_element_names::kSelectAutofillPreview) {
-        return false;
-      }
     }
   }
 
@@ -6703,26 +6697,6 @@ ax::mojom::blink::EventFrom AXObjectCacheImpl::ComputeEventFrom() {
   }
 
   return ax::mojom::blink::EventFrom::kPage;
-}
-
-WebAXAutofillSuggestionAvailability
-AXObjectCacheImpl::GetAutofillSuggestionAvailability(AXID id) const {
-  auto iter = autofill_suggestion_availability_map_.find(id);
-  if (iter == autofill_suggestion_availability_map_.end()) {
-    return WebAXAutofillSuggestionAvailability::kNoSuggestions;
-  }
-  return iter->value;
-}
-
-void AXObjectCacheImpl::SetAutofillSuggestionAvailability(
-    AXID id,
-    WebAXAutofillSuggestionAvailability suggestion_availability) {
-  WebAXAutofillSuggestionAvailability previous_suggestion_availability =
-      GetAutofillSuggestionAvailability(id);
-  if (suggestion_availability != previous_suggestion_availability) {
-    autofill_suggestion_availability_map_.Set(id, suggestion_availability);
-    MarkAXObjectDirty(ObjectFromAXID(id));
-  }
 }
 
 void AXObjectCacheImpl::AddPluginTreeToUpdate(ui::AXTreeUpdate* update) {

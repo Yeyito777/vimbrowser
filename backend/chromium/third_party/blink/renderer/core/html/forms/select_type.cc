@@ -262,7 +262,6 @@ class MenuListSelectType final : public SelectType {
   void DidBlur() override;
   void DidDetachLayoutTree() override;
   void DidRecalcStyle(const StyleRecalcChange change) override;
-  void DidSetSuggestedOption(HTMLOptionElement* option) override;
   void SaveLastSelection() override;
 
   void UpdateTextStyle() override { UpdateTextStyleInternal(); }
@@ -280,8 +279,6 @@ class MenuListSelectType final : public SelectType {
   bool IsAppearanceBasePicker() const override;
   bool PickerIsPopover() const override;
   void SetIsAppearanceBasePickerForDisplayNone(bool) override;
-  HTMLSelectElement::SelectAutofillPreviewElement* GetAutofillPreviewElement()
-      const override;
   Element& InnerElement() const override;
   void ShowPopup(PopupMenu::ShowEventType type) override;
   void HidePopup(SelectPopupHideBehavior) override;
@@ -311,8 +308,6 @@ class MenuListSelectType final : public SelectType {
   Member<const ComputedStyle> option_style_;
   Member<HTMLSlotElement> button_slot_;
   Member<PopoverElementForAppearanceBase> popover_;
-  Member<HTMLSelectElement::SelectAutofillPreviewElement> autofill_popover_;
-  Member<HTMLDivElement> autofill_popover_text_;
   Member<HTMLSlotElement> popover_options_slot_;
   // TODO(40146374): The option_slot_ can be removed when the CustomizableSelect
   // flag is removed.
@@ -328,8 +323,7 @@ class MenuListSelectType final : public SelectType {
 
 MenuListSelectType::MenuListSelectType(HTMLSelectElement& select)
     : SelectType(select) {
-  // MenuList selects always have two implicitly anchored elements: the
-  // ::picker and the autofill popover.
+  // MenuList selects always have an implicitly anchored element: the ::picker.
   select_->SetMayBeImplicitAnchor();
 }
 
@@ -339,8 +333,6 @@ void MenuListSelectType::Trace(Visitor* visitor) const {
   visitor->Trace(option_style_);
   visitor->Trace(button_slot_);
   visitor->Trace(popover_);
-  visitor->Trace(autofill_popover_);
-  visitor->Trace(autofill_popover_text_);
   visitor->Trace(popover_options_slot_);
   visitor->Trace(option_slot_);
   visitor->Trace(inner_element_);
@@ -605,19 +597,6 @@ void MenuListSelectType::CreateShadowSubtree(ShadowRoot& root) {
   popover_options_slot_->SetIdAttribute(
       shadow_element_names::kSelectPopoverOptions);
   popover_->AppendChild(popover_options_slot_);
-
-  autofill_popover_ =
-      MakeGarbageCollected<HTMLSelectElement::SelectAutofillPreviewElement>(
-          doc, select_);
-  autofill_popover_->SetShadowPseudoId(
-      shadow_element_names::kSelectAutofillPreview);
-  root.appendChild(autofill_popover_);
-  autofill_popover_->setAttribute(html_names::kPopoverAttr, keywords::kManual);
-
-  autofill_popover_text_ = MakeGarbageCollected<HTMLDivElement>(doc);
-  autofill_popover_text_->SetShadowPseudoId(
-      shadow_element_names::kSelectAutofillPreviewText);
-  autofill_popover_->appendChild(autofill_popover_text_);
 }
 
 void MenuListSelectType::ManuallyAssignSlots() {
@@ -707,11 +686,6 @@ void MenuListSelectType::SetIsAppearanceBasePickerForDisplayNone(bool value) {
                       WebFeature::kSelectElementPickerAppearanceBaseSelect);
   }
   is_appearance_base_picker_for_display_none_ = value;
-}
-
-HTMLSelectElement::SelectAutofillPreviewElement*
-MenuListSelectType::GetAutofillPreviewElement() const {
-  return autofill_popover_;
 }
 
 Element& MenuListSelectType::InnerElement() const {
@@ -921,25 +895,6 @@ void MenuListSelectType::DidBlur() {
   }
 }
 
-void MenuListSelectType::DidSetSuggestedOption(HTMLOptionElement* option) {
-  UpdateTextStyleAndContent();
-  if (native_popup_is_visible_) {
-    popup_->UpdateFromElement(PopupMenu::kBySelectionChange);
-  }
-  if (select_->IsAppearanceBase()) {
-    if (option) {
-      autofill_popover_->ShowPopoverInternal(select_, &ASSERT_NO_EXCEPTION);
-      autofill_popover_text_->setInnerText(option->label());
-    } else {
-      autofill_popover_text_->setInnerText(g_empty_string);
-      autofill_popover_->HidePopoverInternal(
-          /*invoker=*/nullptr, HidePopoverFocusBehavior::kNone,
-          HidePopoverTransitionBehavior::kNoEventsNoWaiting,
-          /*exception_state=*/nullptr);
-    }
-  }
-}
-
 void MenuListSelectType::SaveLastSelection() {
   select_->last_on_change_option_ = select_->SelectedOption();
 }
@@ -1121,11 +1076,6 @@ HTMLOptionElement* MenuListSelectType::OptionToBeShown() const {
   if (auto* option =
           select_->OptionAtListIndex(select_->index_to_select_on_cancel_))
     return option;
-  // In appearance:base-select mode, we don't want to reveal the suggested
-  // option anywhere except in autofill_popover_.
-  if (select_->suggested_option_ && !select_->IsAppearanceBase()) {
-    return select_->suggested_option_.Get();
-  }
   // TODO(tkent): We should not call OptionToBeShown() in IsMultiple() case.
   if (select_->IsMultiple())
     return select_->SelectedOption();
@@ -1232,7 +1182,6 @@ class ListBoxSelectType final : public SelectType {
                        bool should_update_popup) override;
   void OptionRemoved(HTMLOptionElement& option) override;
   void DidBlur() override;
-  void DidSetSuggestedOption(HTMLOptionElement* option) override;
   void SaveLastSelection() override;
   HTMLOptionElement* SpatialNavigationFocusedOption() override;
   HTMLOptionElement* ActiveSelectionEnd() const override;
@@ -1251,8 +1200,6 @@ class ListBoxSelectType final : public SelectType {
   bool IsAppearanceBasePicker() const override;
   bool PickerIsPopover() const override;
   void SetIsAppearanceBasePickerForDisplayNone(bool) override;
-  HTMLSelectElement::SelectAutofillPreviewElement* GetAutofillPreviewElement()
-      const override;
   void DidRecalcStyle(const StyleRecalcChange) override;
 
  private:
@@ -1599,19 +1546,6 @@ void ListBoxSelectType::DidBlur() {
   ClearLastOnChangeSelection();
 }
 
-void ListBoxSelectType::DidSetSuggestedOption(HTMLOptionElement* option) {
-  if (!select_->GetLayoutObject())
-    return;
-  // When ending preview state, don't leave the scroll position at the
-  // previewed element but return to the active selection end if it is
-  // defined or to the first selectable option. See crbug.com/1261689.
-  if (!option)
-    option = ActiveSelectionEnd();
-  if (!option)
-    option = FirstSelectableOption();
-  ScrollToOption(option);
-}
-
 void ListBoxSelectType::SaveLastSelection() {
   last_on_change_selection_.clear();
   for (auto& element : select_->GetListItems()) {
@@ -1940,12 +1874,6 @@ bool ListBoxSelectType::PickerIsPopover() const {
 void ListBoxSelectType::SetIsAppearanceBasePickerForDisplayNone(bool) {
   NOTREACHED() << " This method should only be called when the select "
                   "UsesMenuList(). ListBoxSelectType does not have a picker.";
-}
-
-HTMLSelectElement::SelectAutofillPreviewElement*
-ListBoxSelectType::GetAutofillPreviewElement() const {
-  // TODO(crbug.com/357649033): Implement this
-  return nullptr;
 }
 
 void ListBoxSelectType::DidRecalcStyle(const StyleRecalcChange) {

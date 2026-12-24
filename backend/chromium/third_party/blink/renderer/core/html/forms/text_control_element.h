@@ -82,7 +82,6 @@ class CORE_EXPORT TextControlElement : public HTMLFormControlElementWithState {
   String StrippedPlaceholder() const;
   HTMLElement* PlaceholderElement() const;
   void UpdatePlaceholderVisibility();
-  void UpdatePlaceholderShadowPseudoId(HTMLElement& placeholder);
   virtual String GetPlaceholderValue() const = 0;
 
   VisiblePosition VisiblePositionForIndex(int) const;
@@ -135,8 +134,7 @@ class CORE_EXPORT TextControlElement : public HTMLFormControlElementWithState {
       const String&,
       TextFieldEventBehavior = TextFieldEventBehavior::kDispatchNoEvent,
       TextControlSetValueSelection =
-          TextControlSetValueSelection::kSetSelectionToEnd,
-      WebAutofillState = WebAutofillState::kNotFilled) = 0;
+          TextControlSetValueSelection::kSetSelectionToEnd) = 0;
 
   TextControlInnerEditorElement* InnerEditorElement() const {
     return inner_editor_.Get();
@@ -173,16 +171,6 @@ class CORE_EXPORT TextControlElement : public HTMLFormControlElementWithState {
   // Check if, when dir=auto, we should use the value to define text direction.
   // For example, when value contains a bidirectional character.
   virtual bool IsAutoDirectionalityFormAssociated() const = 0;
-
-  // Set the value trimmed to the max length of the field and dispatch the input
-  // and change events. If |value| is empty, the autofill state is always
-  // set to WebAutofillState::kNotFilled.
-  void SetAutofillValue(const String& value,
-                        WebAutofillState = WebAutofillState::kAutofilled);
-
-  // A null value indicates that the suggested value should be hidden.
-  virtual void SetSuggestedValue(const String& value);
-  const String& SuggestedValue() const;
 
   void ScheduleSelectionchangeEvent();
 
@@ -348,9 +336,6 @@ class CORE_EXPORT TextControlElement : public HTMLFormControlElementWithState {
   unsigned cached_selection_start_;
   unsigned cached_selection_end_;
   TextFieldSelectionDirection cached_selection_direction_;
-
-  String suggested_value_;
-  String value_before_set_suggested_value_;
 
   // Snapshot taken at 'beforeinput' retained until the first observable change.
   // Selection defines the edit region; that change is treated as one replace
