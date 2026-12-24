@@ -144,8 +144,12 @@
 #endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#include <fcntl.h>
+
 #include "base/files/file_path_watcher_inotify.h"
+#include "base/files/scoped_file.h"
 #include "base/native_library.h"
+#include "base/posix/eintr_wrapper.h"
 #include "base/rand_util.h"
 #include "content/public/common/zygote/sandbox_support_linux.h"
 #include "sandbox/policy/linux/sandbox_linux.h"
@@ -308,17 +312,20 @@ void InitializeZygoteSandboxForBrowserProcess(
   if (!parsed_command_line.HasSwitch(switches::kNoUnsandboxedZygote)) {
     CreateUnsandboxedZygote(base::BindOnce(LaunchZygoteHelper));
   }
-  ZygoteCommunication* generic_zygote =
-      CreateGenericZygote(base::BindOnce(LaunchZygoteHelper));
-
-  // This operation is done through the ZygoteHostImpl as a proxy because of
-  // race condition concerns.
-  ZygoteHostImpl::GetInstance()->SetRendererSandboxStatus(
-      generic_zygote->GetSandboxStatus());
+  CreateGenericZygote(base::BindOnce(LaunchZygoteHelper));
 }
 #endif  // BUILDFLAG(USE_ZYGOTE)
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+
+// Linux enlarges a process's table of open files at 64, 128, 256 and 512
+// files. In a process with more than one thread, the open() or socket() that
+// needs it then waits for every CPU in the machine (synchronize_rcu), 15 to
+// 100 ms. Enlarge the table while there is one thread, which is free.
+void ReserveFileDescriptorTable() {
+  base::ScopedFD file(HANDLE_EINTR(open("/", O_PATH | O_CLOEXEC)));
+  base::ScopedFD last(fcntl(file.get(), F_DUPFD_CLOEXEC, 1023));
+}
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
 // Loads registered library CDMs but does not initialize them. This is needed by
@@ -467,6 +474,7 @@ NO_STACK_PROTECTOR int RunZygote(ContentMainDelegate* delegate) {
   if (!ZygoteMain(std::move(zygote_fork_delegates))) {
     return 1;
   }
+  ReserveFileDescriptorTable();
 
   // Zygote::HandleForkRequest may have reallocated the command
   // line so update it here with the new version.
@@ -860,6 +868,13 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
       base::CommandLine::ForCurrentProcess();
   std::string process_type =
       command_line->GetSwitchValueASCII(switches::kProcessType);
+
+#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+  // The zygote's children do this after they are forked.
+  if (process_type != switches::kZygoteProcess) {
+    ReserveFileDescriptorTable();
+  }
+#endif
 
 #if defined(ADDRESS_SANITIZER)
   base::debug::AsanService::GetInstance()->Initialize();
