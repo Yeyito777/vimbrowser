@@ -19,14 +19,11 @@
 #include "net/proxy_resolution/proxy_config_service_linux.h"
 #endif
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_LINUX)
 #include "net/traffic_annotation/network_traffic_annotation.h"
-#endif
 
 namespace net {
 
 namespace {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_LINUX)
 constexpr net::NetworkTrafficAnnotationTag kSystemProxyConfigTrafficAnnotation =
     net::DefineNetworkTrafficAnnotation("proxy_config_system", R"(
       semantics {
@@ -52,7 +49,6 @@ constexpr net::NetworkTrafficAnnotationTag kSystemProxyConfigTrafficAnnotation =
           "Using 'ProxySettings' policy can set Chrome to use specific "
           "proxy settings and avoid system proxy."
       })");
-#endif
 
 
 // Config getter that always returns direct settings.

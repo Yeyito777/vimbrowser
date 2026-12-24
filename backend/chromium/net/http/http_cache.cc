@@ -61,9 +61,7 @@
 #include "net/log/net_log_with_source.h"
 #include "url/origin.h"
 
-#if BUILDFLAG(IS_POSIX)
 #include <unistd.h>
-#endif
 
 namespace net {
 
@@ -140,87 +138,10 @@ disk_cache::BackendResult HttpCache::DefaultBackend::CreateBackend(
     NetLog* net_log,
     base::OnceCallback<void(disk_cache::BackendResult)> callback) {
   DCHECK_GE(max_bytes_, 0);
-  disk_cache::ResetHandling reset_handling =
-      hard_reset_ ? disk_cache::ResetHandling::kReset
-                  : disk_cache::ResetHandling::kResetOnError;
-  LOCAL_HISTOGRAM_BOOLEAN("HttpCache.HardReset", hard_reset_);
-#if BUILDFLAG(IS_ANDROID)
-  if (app_status_listener_getter_) {
-    return disk_cache::CreateCacheBackend(
-        type_, backend_type_, file_operations_factory_, path_, max_bytes_,
-        reset_handling, net_log, cache_encryption_delegate_,
-        std::move(callback), app_status_listener_getter_);
-  }
-#endif
   return disk_cache::CreateCacheBackend(
       type_, backend_type_, file_operations_factory_, path_, max_bytes_,
-      reset_handling, net_log, cache_encryption_delegate_, std::move(callback));
-}
-
-#if BUILDFLAG(IS_ANDROID)
-void HttpCache::DefaultBackend::SetAppStatusListenerGetter(
-    disk_cache::ApplicationStatusListenerGetter app_status_listener_getter) {
-  app_status_listener_getter_ = std::move(app_status_listener_getter);
-}
-#endif
-
-std::optional<CacheType> HttpCache::BackendFactory::GetCacheType() const {
-  return std::nullopt;
-}
-
-void HttpCache::BackendFactory::HasExistingFileToLoad(
-    base::OnceCallback<void(bool)> callback) {
-  std::move(callback).Run(false);
-}
-
-std::optional<CacheType> HttpCache::DefaultBackend::GetCacheType() const {
-  return type_;
-}
-
-void HttpCache::DefaultBackend::HasExistingFileToLoad(
-    base::OnceCallback<void(bool)> callback) {
-  if (path_.empty()) {
-    std::move(callback).Run(false);
-    return;
-  }
-
-  auto task_runner = base::ThreadPool::CreateSequencedTaskRunner(
-      {base::MayBlock(), base::WithBaseSyncPrimitives(),
-       base::TaskPriority::USER_BLOCKING,
-       base::TaskShutdownBehavior::BLOCK_SHUTDOWN});
-
-  std::unique_ptr<disk_cache::BackendFileOperations> file_ops;
-  if (file_operations_factory_) {
-    file_ops = file_operations_factory_->Create(task_runner);
-  } else {
-    file_ops = std::make_unique<disk_cache::TrivialFileOperations>();
-  }
-
-  task_runner->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(
-          [](std::unique_ptr<disk_cache::BackendFileOperations> ops,
-             base::FilePath path) {
-// On platforms other than Android, GrantSandboxAccessOnThreadPool()
-// is called when the browser process creates a NetworkContext, and that
-// function explicitly ensures the/ cache directory is created.
-// Thus we need to check if cache files actually exist.
-#if !BUILDFLAG(IS_ANDROID)
-            if (!ops->PathExists(path)) {
-              return false;
-            }
-            auto enumerator = ops->EnumerateFiles(path);
-            return enumerator && enumerator->Next().has_value();
-
-// For Android, we don't create the directory so checking
-// the directory is enough and we should minimize file operations
-// as much as possible during browser startup.
-#else
-            return ops->PathExists(path);
-#endif
-          },
-          std::move(file_ops), path_),
-      std::move(callback));
+      disk_cache::ResetHandling::kResetOnError, net_log,
+      cache_encryption_delegate_, std::move(callback));
 }
 
 //-----------------------------------------------------------------------------

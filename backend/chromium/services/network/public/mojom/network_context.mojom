@@ -69,9 +69,6 @@ import "url/mojom/origin.mojom";
 import "url/mojom/scheme_host_port.mojom";
 import "url/mojom/url.mojom";
 
-[EnableIf=is_chromeos]
-import "services/network/public/mojom/dhcp_wpad_url_client.mojom";
-
 [EnableIf=is_p2p_enabled]
 import "services/network/public/mojom/p2p.mojom";
 
@@ -138,17 +135,6 @@ struct CertVerifierServiceRemoteParams {
   // Receives notifications of changes to the CertVerifier.
   pending_receiver<cert_verifier.mojom.CertVerifierServiceClient>?
       cert_verifier_service_client_receiver;
-};
-
-// Callback interface for signaling that the provisional cookie store has
-// been closed and it's safe to open the cookie database file. Used by Android
-// WebView to synchronize cookie store handoff from the provisional store
-// to the Network Service's store.
-[EnableIf=is_android]
-interface CookieStoreReadyCallback {
-  // Called when the provisional cookie store has been fully closed and the
-  // cookie database file is available for the Network Service to open.
-  OnCookieStoreReady();
 };
 
 // Client to update the custom proxy config.
@@ -314,19 +300,6 @@ struct NetworkContextParams {
   pending_remote<proxy_resolver.mojom.ProxyResolverFactory>?
       proxy_resolver_factory;
 
-  // Handles all proxy resolution logic if the current proxy config comes from
-  // the operating system. Otherwise, or if this is not populated, proxy
-  // resolution is handled by Chrome as normal.
-  [EnableIf=is_win]
-  pending_remote<proxy_resolver.mojom.SystemProxyResolver>?
-      system_proxy_resolver;
-
-  // Retrieves the PAC script URL set via DHCP from the browser process. Only
-  // used if |proxy_resolver_factory| is set. Note: optional because some tests
-  // build their own NetworkContextParams and don't need a DHCP WPAD client.
-  [EnableIf=is_chromeos]
-  pending_remote<DhcpWpadUrlClient>? dhcp_wpad_url_client;
-
   // If true, cookies will be stored encrypted.
   bool enable_encrypted_cookies = true;
 
@@ -354,12 +327,6 @@ struct NetworkContextParams {
   // Enabled protocols. Note that these apply to all fetches, including those
   // used to fetch PAC scripts. Note that currently data URLs are always enabled
   // and file URLs are always disabled.
-
-  // Whether or not to check the Android platform's cleartext policy for
-  // requests. Under some conditions, Android may advise us to block cleartext
-  // traffic.
-  [EnableIf=is_android]
-  bool check_clear_text_permitted = false;
 
   // SSL configuration. |initial_proxy_config| is the initial SSL configuration
   // to use. If nullptr, uses the default configuration. Updated SSL
@@ -433,18 +400,6 @@ struct NetworkContextParams {
 
   // Parameters for constructing the cookie manager.
   CookieManagerParams? cookie_manager_params;
-
-  // Binds to the cookie manager associated with this network context, which
-  // should only be handed out to trusted processes.
-  [EnableIf=is_android]
-  pending_receiver<CookieManager>? cookie_manager;
-
-  // Callback interface for signaling that the provisional cookie store has
-  // been closed and it's safe to open the cookie database. Used by Android
-  // WebView to synchronize cookie store handoff from the provisional store
-  // to the Network Service's store.
-  [EnableIf=is_android]
-  pending_receiver<CookieStoreReadyCallback>? cookie_store_ready_callback;
 
   // When reporting is enabled, this sets the delay between sending reports.
   // When omitted a default value is used.

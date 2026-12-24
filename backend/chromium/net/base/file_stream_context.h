@@ -40,9 +40,7 @@
 #include "net/base/file_stream.h"
 #include "net/base/net_errors.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <errno.h>
-#endif
 
 namespace base {
 class FilePath;
@@ -53,9 +51,7 @@ namespace net {
 class IOBuffer;
 
 // Implementation for a FileStream. See file_stream.h for documentation.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 class FileStream::Context {
-#endif
 
  public:
   ////////////////////////////////////////////////////////////////////////////
@@ -67,9 +63,7 @@ class FileStream::Context {
   Context(base::File file, scoped_refptr<base::TaskRunner> task_runner);
   Context(const Context&) = delete;
   Context& operator=(const Context&) = delete;
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   ~Context();
-#endif
 
   int Read(IOBuffer* buf, int buf_len, CompletionOnceCallback callback);
 
@@ -162,7 +156,6 @@ class FileStream::Context {
 
   void OnFileOpened();
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // ReadFileImpl() is a simple wrapper around read() that handles EINTR
   // signals and calls RecordAndMapError() to map errno to net error codes.
   IOResult ReadFileImpl(scoped_refptr<IOBuffer> buf, int buf_len);
@@ -171,7 +164,6 @@ class FileStream::Context {
   // signals and calls MapSystemError() to map errno to net error codes.
   // It tries to write to completion.
   IOResult WriteFileImpl(scoped_refptr<IOBuffer> buf, int buf_len);
-#endif  // BUILDFLAG(IS_WIN)
 
   base::File file_;
   bool async_in_progress_ = false;

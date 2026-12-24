@@ -13,8 +13,6 @@
 
 namespace disk_cache {
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
 SimpleFileEnumerator::SimpleFileEnumerator(const base::FilePath& path)
     : path_(path), dir_(opendir(path.value().c_str())), has_error_(!dir_) {
   if (has_error_) {
@@ -68,28 +66,5 @@ std::optional<SimpleFileEnumerator::Entry> SimpleFileEnumerator::Next() {
   dir_ = nullptr;
   return std::nullopt;
 }
-
-#else
-SimpleFileEnumerator::SimpleFileEnumerator(const base::FilePath& path)
-    : enumerator_(path,
-                  /*recursive=*/false,
-                  base::FileEnumerator::FILES) {}
-SimpleFileEnumerator::~SimpleFileEnumerator() = default;
-
-bool SimpleFileEnumerator::HasError() const {
-  return enumerator_.GetError() != base::File::FILE_OK;
-}
-
-std::optional<SimpleFileEnumerator::Entry> SimpleFileEnumerator::Next() {
-  base::FilePath path = enumerator_.Next();
-  if (path.empty()) {
-    return std::nullopt;
-  }
-  base::FileEnumerator::FileInfo info = enumerator_.GetInfo();
-  return std::make_optional<Entry>(std::move(path), info.GetSize(),
-                                   /*last_accessed=*/base::Time(),
-                                   info.GetLastModifiedTime());
-}
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 }  // namespace disk_cache

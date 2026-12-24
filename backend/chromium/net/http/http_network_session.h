@@ -94,11 +94,7 @@ struct NET_EXPORT HttpNetworkSessionParams {
   // attempt to preserve active streams by marking all sessions as going
   // away, rather than explicitly closing them. Streams may still fail due
   // to a generated TCP reset.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_IOS)
-  bool spdy_go_away_on_ip_change = true;
-#else
   bool spdy_go_away_on_ip_change = false;
-#endif
   // If true, a setting parameter with reserved identifier will be sent in every
   // initial SETTINGS frame, see
   // https://tools.ietf.org/html/draft-bishop-httpbis-grease-00.

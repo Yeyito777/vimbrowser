@@ -36,9 +36,7 @@ class HttpAuthPreferences;
 
 class NET_EXPORT_PRIVATE HttpAuthHandlerNegotiate : public HttpAuthHandler {
  public:
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
   typedef GSSAPILibrary AuthLibrary;
-#endif
 
   class NET_EXPORT_PRIVATE Factory : public HttpAuthHandlerFactory {
    public:
