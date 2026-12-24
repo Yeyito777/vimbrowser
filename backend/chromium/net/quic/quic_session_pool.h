@@ -528,18 +528,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   // the commit description of crrev.com/c/5858326.
   using CreateSessionCallback = base::OnceCallback<void(
       base::expected<QuicChromiumClientSession*, int>)>;
-  int CreateSessionAsync(
-      CreateSessionCallback callback,
-      QuicSessionAliasKey key,
-      quic::ParsedQuicVersion quic_version,
-      int cert_verify_flags,
-      bool require_confirmation,
-      IPEndPoint peer_address,
-      ConnectionEndpointMetadata metadata,
-      base::TimeTicks dns_resolution_start_time,
-      base::TimeTicks dns_resolution_end_time,
-      const NetLogWithSource& net_log,
-      MultiplexedSessionCreationInitiator session_creation_initiator);
   int CreateSessionOnProxyStream(
       CreateSessionCallback callback,
       QuicSessionAliasKey key,
