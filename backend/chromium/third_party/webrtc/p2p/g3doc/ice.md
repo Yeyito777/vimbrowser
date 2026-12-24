@@ -50,8 +50,8 @@ following classes interact.
     [`webrtc::BasicPortAllocator`](https://source.chromium.org/chromium/chromium/src/+/main:third_party/webrtc/p2p/client/basic_port_allocator.h;l=29;drc=e27f3dea8293884701283a54f90f8a429ea99505).
 
 *   `webrtc::P2PTransportChannel` uses an
-    [`webrtc::IceControllerInterface`](https://source.chromium.org/chromium/chromium/src/+/main:third_party/webrtc/p2p/base/ice_controller_interface.h;l=73;drc=9438fb3fff97c803d1ead34c0e4f223db168526f)
-    to manage a set of connections. The `webrtc::IceControllerInterface`
+    [`webrtc::BasicIceController`](https://source.chromium.org/chromium/chromium/src/+/main:third_party/webrtc/p2p/base/ice_controller_interface.h;l=73;drc=9438fb3fff97c803d1ead34c0e4f223db168526f)
+    to manage a set of connections. The `webrtc::BasicIceController`
     decides which `webrtc::Connection` to send data on.
 
 ## Connection establishment

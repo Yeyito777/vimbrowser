@@ -121,14 +121,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
 
   TimeDelta Rtt() const;
 
-  TimeDelta UnwritableTimeout() const;
-  void SetUnwritableTimeout(std::optional<TimeDelta> value);
-  int unwritable_min_checks() const;
-  void set_unwritable_min_checks(const std::optional<int>& value);
-
-  TimeDelta InactiveTimeout() const;
-  void SetInactiveTimeout(std::optional<TimeDelta> value);
-
   // Gets the `ConnectionInfo` stats, where `best_connection` has not been
   // populated (default value false).
   ConnectionInfo stats();
@@ -209,9 +201,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   // a nomination value. The controlling agent gets its `acked_nomination_` set
   // when receiving a response to a nominating ping.
   bool nominated() const;
-
-  TimeDelta ReceivingTimeout() const;
-  void SetReceivingTimeout(std::optional<TimeDelta> receiving_timeout);
 
   // Deletes a `Connection` instance is by calling the `DestroyConnection`
   // method in `Port`.
@@ -328,20 +317,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   const EventBasedExponentialMovingAverage& GetRttEstimate() const {
     return rtt_estimate_;
   }
-
-  // Reset the connection to a state of a newly connected.
-  // - STATE_WRITE_INIT
-  // - receving = false
-  // - throw away all pending request
-  // - reset RttEstimate
-  //
-  // Keep the following unchanged:
-  // - connected
-  // - remote_candidate
-  // - statistics
-  //
-  // Does not trigger SignalStateChange
-  void ForgetLearnedState();
 
   void SendStunBindingResponse(const StunMessage* message);
   void SendGoogPingResponse(const StunMessage* message);
@@ -515,13 +490,8 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   std::vector<SentPing> pings_since_last_response_
       RTC_GUARDED_BY(network_thread_);
 
-  std::optional<TimeDelta> unwritable_timeout_ RTC_GUARDED_BY(network_thread_);
-  std::optional<int> unwritable_min_checks_ RTC_GUARDED_BY(network_thread_);
-  std::optional<TimeDelta> inactive_timeout_ RTC_GUARDED_BY(network_thread_);
-
   IceCandidatePairState state_ RTC_GUARDED_BY(network_thread_);
   // Time duration to switch from receiving to not receiving.
-  std::optional<TimeDelta> receiving_timeout_ RTC_GUARDED_BY(network_thread_);
   const Timestamp time_created_ RTC_GUARDED_BY(network_thread_);
   const TimeDelta delta_internal_unix_epoch_ RTC_GUARDED_BY(network_thread_);
   int num_pings_sent_ RTC_GUARDED_BY(network_thread_) = 0;

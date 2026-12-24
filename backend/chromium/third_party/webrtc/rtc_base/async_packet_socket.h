@@ -219,43 +219,6 @@ class RTC_EXPORT AsyncPacketSocket {
       address_ready_callbacks_;
 };
 
-// Listen socket, producing an AsyncPacketSocket when a peer connects.
-class RTC_EXPORT AsyncListenSocket {
- public:
-  enum class State {
-    kClosed,
-    kBound,
-  };
-
-  AsyncListenSocket() = default;
-  virtual ~AsyncListenSocket() = default;
-
-  // Returns current state of the socket.
-  virtual State GetState() const = 0;
-
-  // Returns current local address. Address may be set to null if the
-  // socket is not bound yet (GetState() returns kBinding).
-  virtual SocketAddress GetLocalAddress() const = 0;
-
-  void SubscribeNewConnection(
-      void* tag,
-      absl::AnyInvocable<void(AsyncListenSocket*, AsyncPacketSocket*)>
-          callback) {
-    new_connection_callbacks_.AddReceiver(tag, std::move(callback));
-  }
-  void UnsubscribeNewConnection(void* tag) {
-    new_connection_callbacks_.RemoveReceivers(tag);
-  }
-  void NotifyNewConnection(AsyncListenSocket* listen_socket,
-                           AsyncPacketSocket* packet_socket) {
-    new_connection_callbacks_.Send(listen_socket, packet_socket);
-  }
-
- private:
-  CallbackList<AsyncListenSocket*, AsyncPacketSocket*>
-      new_connection_callbacks_;
-};
-
 void CopySocketInformationToPacketInfo(size_t packet_size_bytes,
                                        const AsyncPacketSocket& socket_from,
                                        PacketInfo* info);

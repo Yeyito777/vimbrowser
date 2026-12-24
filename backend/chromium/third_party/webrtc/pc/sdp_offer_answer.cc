@@ -1471,10 +1471,7 @@ void SdpOfferAnswerHandler::Initialize(
     ConnectionContext* context,
     CodecLookupHelper* codec_lookup_helper) {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  // 100 kbps is used by default, but can be overriden by a non-standard
-  // RTCConfiguration value (not available on Web).
-  video_options_.screencast_min_bitrate_kbps =
-      configuration.screencast_min_bitrate.value_or(100);
+  video_options_.screencast_min_bitrate_kbps = 100;
 
   audio_options_.audio_jitter_buffer_max_packets =
       configuration.audio_jitter_buffer_max_packets;
@@ -1519,8 +1516,6 @@ void SdpOfferAnswerHandler::Initialize(
         CreateBuiltinVideoBitrateAllocatorFactory();
   }
   codec_lookup_helper_ = codec_lookup_helper;
-
-  max_sctp_streams_ = configuration.max_sctp_streams;
 }
 
 // ==================================================================
@@ -2847,39 +2842,11 @@ void SdpOfferAnswerHandler::AddIceCandidate(
       });
 }
 
-bool SdpOfferAnswerHandler::RemoveIceCandidate(const IceCandidate* candidate) {
-  TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::RemoveIceCandidate");
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  if (pc_->IsClosed() || !remote_description() || !candidate) {
-    RTC_LOG(LS_ERROR) << "RemoveIceCandidate: PeerConnection is closed.";
-    return false;
-  }
-
-  bool removed = mutable_remote_description()->RemoveCandidate(candidate);
-  // Remove the candidates from the transport controller.
-  // This involves a hop to the network thread - should we rather do this
-  // asynchronously?
-  transport_controller_s()->RemoveRemoteCandidate(candidate);
-  return removed;
-}
-
 void SdpOfferAnswerHandler::AddLocalIceCandidate(
     const IceCandidate* candidate) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   if (local_description()) {
     mutable_local_description()->AddCandidate(candidate);
-  }
-}
-
-void SdpOfferAnswerHandler::RemoveLocalIceCandidates(
-    absl::string_view mid,
-    const std::vector<Candidate>& candidates) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  if (local_description()) {
-    for (const auto& c : candidates) {
-      IceCandidate ice_candidate(mid, -1, c);
-      mutable_local_description()->RemoveCandidate(&ice_candidate);
-    }
   }
 }
 
@@ -4002,12 +3969,10 @@ void SdpOfferAnswerHandler::GetOptionsForOffer(
 
   GetOptionsForUnifiedPlanOffer(offer_answer_options, session_options);
 
-  // Apply ICE restart flag and renomination flag.
+  // Apply ICE restart flag.
   bool ice_restart = offer_answer_options.ice_restart || HasNewIceCredentials();
   for (auto& options : session_options->media_description_options) {
     options.transport_options.ice_restart = ice_restart;
-    options.transport_options.enable_ice_renomination =
-        pc_->configuration()->enable_ice_renomination;
   }
 
   session_options->rtcp_cname = rtcp_cname_;
@@ -4015,8 +3980,6 @@ void SdpOfferAnswerHandler::GetOptionsForOffer(
   session_options->pooled_ice_credentials =
       context_->network_thread()->BlockingCall(
           [this] { return port_allocator()->GetPooledIceCredentials(); });
-  session_options->offer_extmap_allow_mixed =
-      pc_->configuration()->offer_extmap_allow_mixed;
 
   // Allow fallback for using obsolete SCTP syntax.
   // Note that the default in `session_options` is true, while
@@ -4125,13 +4088,6 @@ void SdpOfferAnswerHandler::GetOptionsForUnifiedPlanOffer(
     }
   }
 
-  // Add a datachannel m-line first if explicitly asked even when no data
-  // channels exist.
-  if (pc_->configuration()->always_negotiate_data_channels &&
-      !pc_->sctp_mid()) {
-    MaybeNegotiateSctp(session_options);
-  }
-
   // Next, look for transceivers that are newly added (that is, are not stopped
   // and not associated). Reuse media sections marked as recyclable first,
   // otherwise append to the end of the offer. New media sections should be
@@ -4162,8 +4118,7 @@ void SdpOfferAnswerHandler::GetOptionsForUnifiedPlanOffer(
   }
   // Lastly, add a m-section if we have requested local data channels and an
   // m section does not already exist.
-  if (!pc_->configuration()->always_negotiate_data_channels &&
-      !pc_->sctp_mid() && data_channel_controller()->HasDataChannels()) {
+  if (!pc_->sctp_mid() && data_channel_controller()->HasDataChannels()) {
     MaybeNegotiateSctp(session_options);
   }
 }
@@ -4195,12 +4150,6 @@ void SdpOfferAnswerHandler::GetOptionsForAnswer(
   ExtractSharedMediaSessionOptions(offer_answer_options, session_options);
 
   GetOptionsForUnifiedPlanAnswer(offer_answer_options, session_options);
-
-  // Apply ICE renomination flag.
-  for (auto& options : session_options->media_description_options) {
-    options.transport_options.enable_ice_renomination =
-        pc_->configuration()->enable_ice_renomination;
-  }
 
   session_options->rtcp_cname = rtcp_cname_;
   session_options->crypto_options = pc_->GetCryptoOptions();
@@ -4490,7 +4439,7 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
           {.local_port = local_sctp_description->port(),
            .remote_port = remote_sctp_description->port(),
            .max_message_size = max_message_size,
-           .max_sctp_streams = max_sctp_streams_,
+           .max_sctp_streams = kMaxSctpStreams,
            .local_init = local_sctp_description->sctp_init(),
            .remote_init = remote_sctp_description->sctp_init()});
       if (!error.ok()) {

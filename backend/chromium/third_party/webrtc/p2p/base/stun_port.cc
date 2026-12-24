@@ -92,7 +92,7 @@ class StunBindingRequest : public StunRequest {
     if (WithinLifetime(env().clock().CurrentTime())) {
       port_->request_manager_.Send(std::make_unique<StunBindingRequest>(
                                        port_, server_addr_, start_time_),
-                                   /*delay=*/port_->stun_keepalive_delay());
+                                   /*delay=*/kStunKeepaliveInterval);
     }
   }
 
@@ -116,7 +116,7 @@ class StunBindingRequest : public StunRequest {
     if (WithinLifetime(now) && now - start_time_ < kRetryTimeout) {
       port_->request_manager_.Send(std::make_unique<StunBindingRequest>(
                                        port_, server_addr_, start_time_),
-                                   /*delay=*/port_->stun_keepalive_delay());
+                                   /*delay=*/kStunKeepaliveInterval);
     }
   }
   void OnTimeout() override {
@@ -190,7 +190,6 @@ UDPPort::UDPPort(const PortParametersRef& args,
       socket_(socket),
       error_(0),
       ready_(false),
-      stun_keepalive_delay_(kStunKeepaliveInterval),
       dscp_(DSCP_NO_CHANGE),
       emit_local_for_anyaddress_(emit_local_for_anyaddress) {}
 
@@ -208,7 +207,6 @@ UDPPort::UDPPort(const PortParametersRef& args,
       socket_(nullptr),
       error_(0),
       ready_(false),
-      stun_keepalive_delay_(kStunKeepaliveInterval),
       dscp_(DSCP_NO_CHANGE),
       emit_local_for_anyaddress_(emit_local_for_anyaddress) {}
 
@@ -374,10 +372,6 @@ ProtocolType UDPPort::GetProtocol() const {
 
 void UDPPort::GetStunStats(std::optional<StunStats>* stats) {
   *stats = stats_;
-}
-
-void UDPPort::set_stun_keepalive_delay(const std::optional<TimeDelta>& delay) {
-  stun_keepalive_delay_ = delay.value_or(kStunKeepaliveInterval);
 }
 
 void UDPPort::OnLocalAddressReady(AsyncPacketSocket* /* socket */,
@@ -648,33 +642,6 @@ bool UDPPort::HasStunCandidateWithAddress(const SocketAddress& addr) const {
       return true;
   }
   return false;
-}
-
-std::unique_ptr<StunPort> StunPort::Create(
-    const PortParametersRef& args,
-    uint16_t min_port,
-    uint16_t max_port,
-    const ServerAddresses& servers,
-    std::optional<TimeDelta> stun_keepalive_interval) {
-  // Using `new` to access a non-public constructor.
-  auto port = absl::WrapUnique(new StunPort(args, min_port, max_port, servers));
-  port->set_stun_keepalive_delay(stun_keepalive_interval);
-  if (!port->Init()) {
-    return nullptr;
-  }
-  return port;
-}
-
-StunPort::StunPort(const PortParametersRef& args,
-                   uint16_t min_port,
-                   uint16_t max_port,
-                   const ServerAddresses& servers)
-    : UDPPort(args, IceCandidateType::kSrflx, min_port, max_port, false) {
-  set_server_addresses(servers);
-}
-
-void StunPort::PrepareAddress() {
-  SendStunBindingRequests();
 }
 
 }  // namespace webrtc

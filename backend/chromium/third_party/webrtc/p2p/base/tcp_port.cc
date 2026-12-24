@@ -103,29 +103,17 @@ namespace webrtc {
 
 TCPPort::TCPPort(const PortParametersRef& args,
                  uint16_t min_port,
-                 uint16_t max_port,
-                 bool allow_listen)
-    : Port(args, IceCandidateType::kHost, min_port, max_port),
-      allow_listen_(allow_listen),
-      error_(0) {
+                 uint16_t max_port)
+    : Port(args, IceCandidateType::kHost, min_port, max_port), error_(0) {
   // TODO(mallinath) - Set preference value as per RFC 6544.
   // http://b/issue?id=7141794
-  if (allow_listen_) {
-    TryCreateServerSocket();
-  }
   // Set TCP_NODELAY (via OPT_NODELAY) for improved performance; this causes
   // small media packets to be sent immediately rather than being buffered up,
   // reducing latency.
   SetOption(Socket::OPT_NODELAY, 1);
 }
 
-TCPPort::~TCPPort() {
-  listen_socket_ = nullptr;
-  std::list<Incoming>::iterator it;
-  for (it = incoming_.begin(); it != incoming_.end(); ++it)
-    delete it->socket;
-  incoming_.clear();
-}
+TCPPort::~TCPPort() = default;
 
 Connection* TCPPort::CreateConnection(const Candidate& address,
                                       CandidateOrigin origin) {
@@ -154,48 +142,24 @@ Connection* TCPPort::CreateConnection(const Candidate& address,
     return nullptr;
   }
 
-  TCPConnection* conn = nullptr;
-  if (AsyncPacketSocket* socket = GetIncoming(address.address(), true)) {
-    // Incoming connection; we already created a socket and connected signals,
-    // so we need to hand off the "read packet" responsibility to
-    // TCPConnection.
-    socket->DeregisterReceivedPacketCallback();
-    conn = new TCPConnection(env(), NewWeakPtr(), address, socket);
-  } else {
-    // Outgoing connection, which will create a new socket.
-    conn = new TCPConnection(env(), NewWeakPtr(), address);
-  }
+  TCPConnection* conn = new TCPConnection(env(), NewWeakPtr(), address);
   AddOrReplaceConnection(conn);
   return conn;
 }
 
 void TCPPort::PrepareAddress() {
-  if (listen_socket_) {
-    // Socket may be in the CLOSED state if Listen()
-    // failed, we still want to add the socket address.
-    RTC_LOG(LS_VERBOSE) << "Preparing TCP address, current state: "
-                        << static_cast<int>(listen_socket_->GetState());
-    AddAddress(
-        listen_socket_->GetLocalAddress(), listen_socket_->GetLocalAddress(),
-        SocketAddress(), TCP_PROTOCOL_NAME, "", TCPTYPE_PASSIVE_STR,
-        IceCandidateType::kHost, ICE_TYPE_PREFERENCE_HOST_TCP, 0, "", true);
-  } else {
-    RTC_LOG(LS_INFO) << ToString()
-                     << ": Not listening due to firewall restrictions.";
-    // Note: We still add the address, since otherwise the remote side won't
-    // recognize our incoming TCP connections. According to
-    // https://tools.ietf.org/html/rfc6544#section-4.5, for active candidate,
-    // the port must be set to the discard port, i.e. 9. We can't be 100% sure
-    // which IP address will actually be used, so GetBestIP is as good as we
-    // can do.
-    // TODO(deadbeef): We could do something like create a dummy socket just to
-    // see what IP we get. But that may be overkill.
-    AddAddress(SocketAddress(Network()->GetBestIP(), DISCARD_PORT),
-               SocketAddress(Network()->GetBestIP(), 0), SocketAddress(),
-               TCP_PROTOCOL_NAME, "", TCPTYPE_ACTIVE_STR,
-               IceCandidateType::kHost, ICE_TYPE_PREFERENCE_HOST_TCP, 0, "",
-               true);
-  }
+  // Note: We add the address although we do not listen, since otherwise the
+  // remote side won't recognize our incoming TCP connections. According to
+  // https://tools.ietf.org/html/rfc6544#section-4.5, for active candidate,
+  // the port must be set to the discard port, i.e. 9. We can't be 100% sure
+  // which IP address will actually be used, so GetBestIP is as good as we
+  // can do.
+  // TODO(deadbeef): We could do something like create a dummy socket just to
+  // see what IP we get. But that may be overkill.
+  AddAddress(SocketAddress(Network()->GetBestIP(), DISCARD_PORT),
+             SocketAddress(Network()->GetBestIP(), 0), SocketAddress(),
+             TCP_PROTOCOL_NAME, "", TCPTYPE_ACTIVE_STR, IceCandidateType::kHost,
+             ICE_TYPE_PREFERENCE_HOST_TCP, 0, "", true);
 }
 
 int TCPPort::SendTo(const void* data,
@@ -225,14 +189,11 @@ int TCPPort::SendTo(const void* data,
       return SOCKET_ERROR;
     }
   } else {
-    socket = GetIncoming(addr);
-    if (!socket) {
-      RTC_LOG(LS_ERROR) << ToString()
-                        << ": Attempted to send to an unknown destination: "
-                        << addr.ToSensitiveString();
-      error_ = EHOSTUNREACH;
-      return SOCKET_ERROR;
-    }
+    RTC_LOG(LS_ERROR) << ToString()
+                      << ": Attempted to send to an unknown destination: "
+                      << addr.ToSensitiveString();
+    error_ = EHOSTUNREACH;
+    return SOCKET_ERROR;
   }
   AsyncSocketPacketOptions modified_options(options);
   CopyPortInformationToPacketInfo(&modified_options.info_signaled_after_sent);
@@ -274,90 +235,11 @@ ProtocolType TCPPort::GetProtocol() const {
   return PROTO_TCP;
 }
 
-void TCPPort::OnNewConnection(AsyncListenSocket* socket,
-                              AsyncPacketSocket* new_socket) {
-  RTC_DCHECK_EQ(socket, listen_socket_.get());
-
-  for (const auto& option : socket_options_) {
-    new_socket->SetOption(option.first, option.second);
-  }
-  Incoming incoming;
-  incoming.addr = new_socket->GetRemoteAddress();
-  incoming.socket = new_socket;
-  incoming.socket->RegisterReceivedPacketCallback(
-      [&](AsyncPacketSocket* socket, const ReceivedIpPacket& packet) {
-        OnReadPacket(socket, packet);
-      });
-  incoming.socket->SubscribeReadyToSend(
-      this, [this](AsyncPacketSocket* socket) { OnReadyToSend(socket); });
-  incoming.socket->SubscribeSentPacket(
-      this, [this](AsyncPacketSocket* socket, const SentPacketInfo& info) {
-        OnSentPacket(socket, info);
-      });
-
-  RTC_LOG(LS_VERBOSE) << ToString() << ": Accepted connection from "
-                      << incoming.addr.ToSensitiveString();
-  incoming_.push_back(incoming);
-}
-
-void TCPPort::TryCreateServerSocket() {
-  listen_socket_ = socket_factory()->CreateServerTcpSocket(
-      env(), SocketAddress(Network()->GetBestIP(), 0), min_port(), max_port(),
-      /*opts=*/0);
-  if (!listen_socket_) {
-    RTC_LOG(LS_WARNING)
-        << ToString()
-        << ": TCP server socket creation failed; continuing anyway.";
-    return;
-  }
-  listen_socket_->SubscribeNewConnection(
-      this, [this](AsyncListenSocket* listen_socket,
-                   AsyncPacketSocket* packet_socket) {
-        OnNewConnection(listen_socket, packet_socket);
-      });
-}
-
-AsyncPacketSocket* TCPPort::GetIncoming(const SocketAddress& addr,
-                                        bool remove) {
-  AsyncPacketSocket* socket = nullptr;
-  for (std::list<Incoming>::iterator it = incoming_.begin();
-       it != incoming_.end(); ++it) {
-    if (it->addr == addr) {
-      socket = it->socket;
-      if (remove)
-        incoming_.erase(it);
-      break;
-    }
-  }
-  return socket;
-}
-
-void TCPPort::OnReadPacket(AsyncPacketSocket* socket,
-                           const ReceivedIpPacket& packet) {
-  Port::OnReadPacket(packet, PROTO_TCP);
-}
-
-void TCPPort::OnSentPacket(AsyncPacketSocket* socket,
-                           const SentPacketInfo& sent_packet) {
-  NotifySentPacket(sent_packet);
-}
-
-void TCPPort::OnReadyToSend(AsyncPacketSocket* socket) {
-  Port::OnReadyToSend();
-}
-
-// TODO(qingsi): `kConnectionWriteConnectTimeout` is overriden by
-// `ice_unwritable_timeout` in IceConfig when determining the writability state.
-// Replace this constant with the config parameter assuming the default value if
-// we decide it is also applicable here.
 TCPConnection::TCPConnection(const Environment& env,
                              WeakPtr<Port> tcp_port,
-                             const Candidate& candidate,
-                             AsyncPacketSocket* socket)
+                             const Candidate& candidate)
     : Connection(env, std::move(tcp_port), 0, candidate),
-      socket_(socket),
       error_(0),
-      outgoing_(socket == nullptr),
       connection_pending_(false),
       pretending_to_be_writable_(false),
       reconnection_timeout_(kConnectionWriteConnectTimeout.ms()) {
@@ -368,20 +250,7 @@ TCPConnection::TCPConnection(const Environment& env,
   SubscribeDestroyed(
       this, [this](Connection* connection) { OnDestroyed(connection); });
 
-  if (outgoing_) {
-    CreateOutgoingTcpSocket();
-  } else {
-    // Incoming connections should match one of the network addresses. Same as
-    // what's being checked in OnConnect, but just DCHECKing here.
-    RTC_LOG(LS_VERBOSE) << ToString() << ": socket ipaddr: "
-                        << socket_->GetLocalAddress().ToSensitiveString()
-                        << ", port() Network:" << port()->Network()->ToString();
-    RTC_DCHECK(absl::c_any_of(
-        port()->Network()->GetIPs(), [this](const InterfaceAddress& addr) {
-          return socket_->GetLocalAddress().ipaddr() == addr;
-        }));
-    ConnectSocketSignals(socket);
-  }
+  CreateOutgoingTcpSocket();
 }
 
 TCPConnection::~TCPConnection() {
@@ -559,9 +428,9 @@ void TCPConnection::OnClose(AsyncPacketSocket* socket, int error) {
 
 void TCPConnection::MaybeReconnect() {
   RTC_DCHECK_RUN_ON(network_thread());
-  // Only reconnect for an outgoing TCPConnection when OnClose was signaled and
+  // Only reconnect when OnClose was signaled and
   // no outstanding reconnect is pending.
-  if (connected() || connection_pending_ || !outgoing_) {
+  if (connected() || connection_pending_) {
     return;
   }
 
@@ -595,7 +464,6 @@ void TCPConnection::OnDestroyed(Connection* c) {
 }
 
 void TCPConnection::CreateOutgoingTcpSocket() {
-  RTC_DCHECK(outgoing_);
   int opts = (remote_candidate().protocol() == SSLTCP_PROTOCOL_NAME)
                  ? PacketSocketFactory::OPT_TLS_FAKE
                  : 0;
@@ -631,21 +499,15 @@ void TCPConnection::CreateOutgoingTcpSocket() {
 }
 
 void TCPConnection::ConnectSocketSignals(AsyncPacketSocket* socket) {
-  // Incoming connections register SignalSentPacket and SignalReadyToSend
-  // directly on the port in TCPPort::OnNewConnection.
-  if (outgoing_) {
-    socket->SubscribeConnect(
-        this, [this](AsyncPacketSocket* socket) { OnConnect(socket); });
-    socket->SubscribeSentPacket(
-        this, [this](AsyncPacketSocket* socket, const SentPacketInfo& info) {
-          OnSentPacket(socket, info);
-        });
-    socket->SubscribeReadyToSend(
-        this, [this](AsyncPacketSocket* socket) { OnReadyToSend(socket); });
-  }
+  socket->SubscribeConnect(
+      this, [this](AsyncPacketSocket* socket) { OnConnect(socket); });
+  socket->SubscribeSentPacket(
+      this, [this](AsyncPacketSocket* socket, const SentPacketInfo& info) {
+        OnSentPacket(socket, info);
+      });
+  socket->SubscribeReadyToSend(
+      this, [this](AsyncPacketSocket* socket) { OnReadyToSend(socket); });
 
-  // For incoming connections, this re-register ReceivedPacketCallback to the
-  // connection instead of the port.
   socket->RegisterReceivedPacketCallback(
       [&](AsyncPacketSocket* socket, const ReceivedIpPacket& packet) {
         OnReadPacket(socket, packet);
@@ -658,12 +520,10 @@ void TCPConnection::ConnectSocketSignals(AsyncPacketSocket* socket) {
 }
 
 void TCPConnection::DisconnectSocketSignals(AsyncPacketSocket* socket) {
-  if (outgoing_) {
-    // Incoming connections do not register these signals in TCPConnection.
-    socket->UnsubscribeConnect(this);
-    socket->UnsubscribeReadyToSend(this);
-    socket->UnsubscribeSentPacket(this);
-  }
+  socket->UnsubscribeConnect(this);
+  socket->UnsubscribeReadyToSend(this);
+  socket->UnsubscribeSentPacket(this);
+
   socket->DeregisterReceivedPacketCallback();
   socket->UnsubscribeCloseEvent(this);
 }

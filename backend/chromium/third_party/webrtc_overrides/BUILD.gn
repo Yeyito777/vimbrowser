@@ -11,7 +11,6 @@ webrtc_configs = [ "//third_party/webrtc:common_config" ]
 webrtc_public_configs = [ "//third_party/webrtc:common_inherited_config" ]
 
 webrtc_public_deps = [
-  ":bridge_ice_controller",
   ":environment",
   ":init_webrtc",
   ":metrics",
@@ -54,7 +53,6 @@ webrtc_public_deps = [
   "//third_party/webrtc/api:set_remote_description_observer_interface",
   "//third_party/webrtc/api:simulated_network_api",
   "//third_party/webrtc/api:transport_api",
-  "//third_party/webrtc/api:turn_customizer",
   "//third_party/webrtc/api:video_track_source_proxy_factory",
   "//third_party/webrtc/api/adaptation:resource_adaptation_api",
   "//third_party/webrtc/api/audio:aec3_config",
@@ -121,7 +119,6 @@ webrtc_public_deps = [
   "//third_party/webrtc/modules/video_coding/svc:simulcast_to_svc_converter",
   "//third_party/webrtc/p2p:basic_port_allocator",
   "//third_party/webrtc/p2p:connection",
-  "//third_party/webrtc/p2p:ice_controller_interface",
   "//third_party/webrtc/p2p:ice_switch_reason",
   "//third_party/webrtc/p2p:ice_transport_internal",
   "//third_party/webrtc/p2p:p2p_constants",
@@ -314,51 +311,3 @@ source_set("system_time") {
   ]
 }
 
-source_set("bridge_ice_controller") {
-  visibility = [ ":*" ]
-  sources = [
-    # Tested in
-    # third_party/blink/renderer/platform/peerconnection/bridge_ice_controller_test.cc
-    "p2p/base/bridge_ice_controller.cc",
-    "p2p/base/bridge_ice_controller.h",
-    "p2p/base/bridge_ice_transport_factory.cc",
-    "p2p/base/bridge_ice_transport_factory.h",
-    "p2p/base/ice_connection.cc",
-    "p2p/base/ice_connection.h",
-    "p2p/base/ice_controller_observer.h",
-    "p2p/base/ice_interaction_interface.h",
-    "p2p/base/ice_ping_proposal.cc",
-    "p2p/base/ice_ping_proposal.h",
-    "p2p/base/ice_proposal.h",
-    "p2p/base/ice_prune_proposal.cc",
-    "p2p/base/ice_prune_proposal.h",
-    "p2p/base/ice_switch_proposal.cc",
-    "p2p/base/ice_switch_proposal.h",
-  ]
-  configs += [ "//third_party/webrtc:library_impl_config" ]
-  deps = [
-    "//base",
-    "//third_party/abseil-cpp:absl",
-    "//third_party/webrtc/api:array_view",
-    "//third_party/webrtc/api:candidate",
-    "//third_party/webrtc/api:ice_transport_interface",
-    "//third_party/webrtc/api:make_ref_counted",
-    "//third_party/webrtc/api:rtc_error",
-    "//third_party/webrtc/api:scoped_refptr",
-    "//third_party/webrtc/api/units:timestamp",
-    "//third_party/webrtc/p2p:active_ice_controller_factory_interface",
-    "//third_party/webrtc/p2p:active_ice_controller_interface",
-    "//third_party/webrtc/p2p:basic_ice_controller",
-    "//third_party/webrtc/p2p:connection",
-    "//third_party/webrtc/p2p:default_ice_transport_factory",
-    "//third_party/webrtc/p2p:ice_agent_interface",
-    "//third_party/webrtc/p2p:ice_controller_interface",
-    "//third_party/webrtc/p2p:ice_switch_reason",
-    "//third_party/webrtc/p2p:ice_transport_internal",
-    "//third_party/webrtc/p2p:p2p_transport_channel",
-    "//third_party/webrtc/p2p:transport_description",
-    "//third_party/webrtc/rtc_base:logging",
-    "//third_party/webrtc/rtc_base:stringutils",
-    "//third_party/webrtc/rtc_base/system:rtc_export",
-  ]
-}

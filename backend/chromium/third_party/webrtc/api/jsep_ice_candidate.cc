@@ -124,20 +124,6 @@ IceCandidateCollection IceCandidateCollection::Clone() const {
   return new_collection;
 }
 
-size_t IceCandidateCollection::remove(const IceCandidate* candidate) {
-  RTC_DCHECK(candidate);
-  RTC_DCHECK_RUN_ON(&sequence_checker_);
-  auto iter =
-      absl::c_find_if(candidates_, [&](const std::unique_ptr<IceCandidate>& c) {
-        return c->candidate().MatchesForRemoval(candidate->candidate());
-      });
-  if (iter != candidates_.end()) {
-    candidates_.erase(iter);
-    return 1u;
-  }
-  return 0u;
-}
-
 void IceCandidateCollection::RelinquishThreadOwnership() {
   sequence_checker_.Detach();
 }

@@ -417,11 +417,6 @@ bool Candidate::IsEquivalent(const Candidate& c) const {
          (network_id_ == c.network_id_);
 }
 
-bool Candidate::MatchesForRemoval(const Candidate& c) const {
-  return component_ == c.component_ && protocol_ == c.protocol_ &&
-         address_ == c.address_;
-}
-
 std::string Candidate::ToStringInternal(bool sensitive) const {
   StringBuilder ost;
   std::string address =

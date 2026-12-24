@@ -41,21 +41,15 @@ namespace webrtc {
 
 class TCPConnection;
 
-// Communicates using a local TCP port.
-//
-// This class is designed to allow subclasses to take advantage of the
-// connection management provided by this class.  A subclass should take of all
-// packet sending and preparation, but when a packet is received, it should
-// call this TCPPort::OnReadPacket (3 arg) to dispatch to a connection.
+// Makes outgoing TCP connections. We never listen, so all our candidates are
+// active ones.
 class TCPPort : public Port {
  public:
   static std::unique_ptr<TCPPort> Create(const PortParametersRef& args,
                                          uint16_t min_port,
-                                         uint16_t max_port,
-                                         bool allow_listen) {
+                                         uint16_t max_port) {
     // Using `new` to access a non-public constructor.
-    return absl::WrapUnique(
-        new TCPPort(args, min_port, max_port, allow_listen));
+    return absl::WrapUnique(new TCPPort(args, min_port, max_port));
   }
 
   ~TCPPort() override;
@@ -65,9 +59,6 @@ class TCPPort : public Port {
 
   void PrepareAddress() override;
 
-  // Options apply to accepted sockets.
-  // TODO(bugs.webrtc.org/13065): Apply also to outgoing and existing
-  // connections.
   int GetOption(Socket::Option opt, int* value) override;
   int SetOption(Socket::Option opt, int value) override;
   int GetError() override;
@@ -75,10 +66,7 @@ class TCPPort : public Port {
   ProtocolType GetProtocol() const override;
 
  protected:
-  TCPPort(const PortParametersRef& args,
-          uint16_t min_port,
-          uint16_t max_port,
-          bool allow_listen);
+  TCPPort(const PortParametersRef& args, uint16_t min_port, uint16_t max_port);
 
   // Handles sending using the local TCP socket.
   int SendTo(const void* data,
@@ -87,50 +75,21 @@ class TCPPort : public Port {
              const AsyncSocketPacketOptions& options,
              bool payload) override;
 
-  // Accepts incoming TCP connection.
-  void OnNewConnection(AsyncListenSocket* socket,
-                       AsyncPacketSocket* new_socket);
-
  private:
-  struct Incoming {
-    SocketAddress addr;
-    AsyncPacketSocket* socket;
-  };
-
-  void TryCreateServerSocket();
-
-  AsyncPacketSocket* GetIncoming(const SocketAddress& addr,
-                                 bool remove = false);
-
-  // Receives packet signal from the local TCP Socket.
-  void OnReadPacket(AsyncPacketSocket* socket, const ReceivedIpPacket& packet);
-
-  void OnSentPacket(AsyncPacketSocket* socket,
-                    const SentPacketInfo& sent_packet) override;
-
-  void OnReadyToSend(AsyncPacketSocket* socket);
-
-  bool allow_listen_;
-  std::unique_ptr<AsyncListenSocket> listen_socket_;
-  // Options to be applied to accepted sockets.
-  // TODO(bugs.webrtc:13065): Configure connect/accept in the same way, but
-  // currently, setting OPT_NODELAY for client sockets is done (unconditionally)
-  // by BasicPacketSocketFactory::CreateClientTcpSocket.
+  // Kept for GetOption() only: they are not applied to the sockets of the
+  // connections.
   flat_map<Socket::Option, int> socket_options_;
 
   int error_;
-  std::list<Incoming> incoming_;
 
   friend class TCPConnection;
 };
 
 class TCPConnection : public Connection {
  public:
-  // Connection is outgoing unless socket is specified
   TCPConnection(const Environment& env,
                 WeakPtr<Port> tcp_port,
-                const Candidate& candidate,
-                AsyncPacketSocket* socket = nullptr);
+                const Candidate& candidate);
   ~TCPConnection() override;
 
   int Send(const void* data,
@@ -182,7 +141,6 @@ class TCPConnection : public Connection {
 
   std::unique_ptr<AsyncPacketSocket> socket_;
   int error_;
-  const bool outgoing_;
 
   // Guard against multiple outgoing tcp connection during a reconnect.
   bool connection_pending_;

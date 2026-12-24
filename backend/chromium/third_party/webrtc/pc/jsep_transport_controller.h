@@ -94,10 +94,6 @@ class JsepTransportController final {
   };
 
   struct Config {
-    // If `redetermine_role_on_ice_restart` is true, ICE role is redetermined
-    // upon setting a local transport description that indicates an ICE
-    // restart.
-    bool redetermine_role_on_ice_restart = true;
     SSLProtocolVersion ssl_max_version = SSL_PROTOCOL_DTLS_12;
     // `crypto_options` is used to determine if created DTLS transports
     // negotiate GCM crypto suites or not.
@@ -141,10 +137,6 @@ class JsepTransportController final {
     absl::AnyInvocable<void(const webrtc::IceCandidateErrorEvent&) const>
         signal_ice_candidate_error =
             [](const webrtc::IceCandidateErrorEvent&) {};
-    absl::AnyInvocable<void(IceTransportInternal*,
-                            const std::vector<webrtc::Candidate>&) const>
-        signal_ice_candidates_removed =
-            [](IceTransportInternal*, const std::vector<webrtc::Candidate>&) {};
     absl::AnyInvocable<void(const webrtc::CandidatePairChangeEvent&) const>
         signal_ice_candidate_pair_changed =
             [](const webrtc::CandidatePairChangeEvent&) {};
@@ -207,12 +199,6 @@ class JsepTransportController final {
   DataChannelTransportInterface* GetDataChannelTransport(
       absl::string_view mid) const;
 
-  /*********************
-   * ICE-related methods
-   ********************/
-  // This method is public to allow PeerConnection to update it from
-  // SetConfiguration.
-  void SetIceConfig(const IceConfig& config);
   // Set the "needs-ice-restart" flag as described in JSEP. After the flag is
   // set, offers should generate new ufrags/passwords until an ICE restart
   // occurs.
@@ -231,9 +217,6 @@ class JsepTransportController final {
   void MaybeStartGathering();
   RTCError AddRemoteCandidates(absl::string_view mid,
                                const std::vector<Candidate>& candidates);
-  // Must be called on the signaling thread.
-  bool RemoveRemoteCandidate(const IceCandidate* candidate);
-
   /**********************
    * DTLS-related methods
    *********************/
@@ -273,10 +256,6 @@ class JsepTransportController final {
 
   // Always called via a blocking call from the signaling thread.
   bool NeedsIceRestart_n(absl::string_view mid) const
-      RTC_RUN_ON(network_thread_);
-
-  // Always called via a blocking call from the signaling thread.
-  bool RemoveRemoteCandidate_n(const IceCandidate* candidate)
       RTC_RUN_ON(network_thread_);
 
   // Always called via a blocking call from the signaling thread.
@@ -402,9 +381,6 @@ class JsepTransportController final {
   void OnTransportCandidateError_n(IceTransportInternal* transport,
                                    const IceCandidateErrorEvent& event)
       RTC_RUN_ON(network_thread_);
-  void OnTransportCandidatesRemoved_n(IceTransportInternal* transport,
-                                      const Candidates& candidates)
-      RTC_RUN_ON(network_thread_);
   void OnTransportRoleConflict_n(IceTransportInternal* transport)
       RTC_RUN_ON(network_thread_);
   void OnTransportStateChanged_n(IceTransportInternal* transport)
@@ -445,7 +421,6 @@ class JsepTransportController final {
 
   const Config config_;
 
-  IceConfig ice_config_;
   IceRole ice_role_ = ICEROLE_CONTROLLING;
   scoped_refptr<RTCCertificate> certificate_;
 

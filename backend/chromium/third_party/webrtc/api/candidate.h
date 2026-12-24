@@ -205,10 +205,6 @@ class RTC_EXPORT Candidate {
   // Determines whether this candidate is equivalent to the given one.
   bool IsEquivalent(const Candidate& c) const;
 
-  // Determines whether this candidate can be considered equivalent to the
-  // given one when looking for a matching candidate to remove.
-  bool MatchesForRemoval(const Candidate& c) const;
-
   std::string ToString() const { return ToStringInternal(false); }
 
   std::string ToSensitiveString() const { return ToStringInternal(true); }

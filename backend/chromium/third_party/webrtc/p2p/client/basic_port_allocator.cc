@@ -40,7 +40,6 @@
 #include "p2p/base/stun_port.h"
 #include "p2p/base/tcp_port.h"
 #include "p2p/base/turn_port.h"
-#include "p2p/client/relay_port_factory_interface.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/ip_address.h"
@@ -63,71 +62,6 @@ const int PHASE_RELAY = 1;
 const int PHASE_TCP = 2;
 
 const int kNumPhases = 3;
-
-// Gets protocol priority: UDP > TCP > SSLTCP == TLS.
-int GetProtocolPriority(ProtocolType protocol) {
-  switch (protocol) {
-    case PROTO_UDP:
-      return 2;
-    case PROTO_TCP:
-      return 1;
-    case PROTO_SSLTCP:
-    case PROTO_TLS:
-      return 0;
-    default:
-      RTC_DCHECK_NOTREACHED();
-      return 0;
-  }
-}
-// Gets address family priority:  IPv6 > IPv4 > Unspecified.
-int GetAddressFamilyPriority(int ip_family) {
-  switch (ip_family) {
-    case AF_INET6:
-      return 2;
-    case AF_INET:
-      return 1;
-    default:
-      RTC_DCHECK_NOTREACHED();
-      return 0;
-  }
-}
-
-// Returns positive if a is better, negative if b is better, and 0 otherwise.
-int ComparePort(const Port* a, const Port* b) {
-  int a_protocol = GetProtocolPriority(a->GetProtocol());
-  int b_protocol = GetProtocolPriority(b->GetProtocol());
-  int cmp_protocol = a_protocol - b_protocol;
-  if (cmp_protocol != 0) {
-    return cmp_protocol;
-  }
-
-  int a_family = GetAddressFamilyPriority(a->Network()->GetBestIP().family());
-  int b_family = GetAddressFamilyPriority(b->Network()->GetBestIP().family());
-  return a_family - b_family;
-}
-
-struct NetworkFilter {
-  using Predicate = std::function<bool(const Network*)>;
-  NetworkFilter(Predicate pred, absl::string_view description)
-      : predRemain([pred](const Network* network) { return !pred(network); }),
-        description(description) {}
-  Predicate predRemain;
-  const std::string description;
-};
-
-void FilterNetworks(std::vector<const Network*>* networks,
-                    NetworkFilter filter) {
-  auto start_to_remove =
-      std::partition(networks->begin(), networks->end(), filter.predRemain);
-  if (start_to_remove == networks->end()) {
-    return;
-  }
-  RTC_LOG(LS_INFO) << "Filtered out " << filter.description << " networks:";
-  for (auto it = start_to_remove; it != networks->end(); ++it) {
-    RTC_LOG(LS_INFO) << (*it)->ToString();
-  }
-  networks->erase(start_to_remove, networks->end());
-}
 
 bool IsAllowedByCandidateFilter(const Candidate& c, uint32_t filter) {
   // When binding to any address, before sending packets out, the getsockname
@@ -181,19 +115,14 @@ BasicPortAllocator::BasicPortAllocator(
     const Environment& env,
     NetworkManager* absl_nonnull network_manager,
     PacketSocketFactory* absl_nonnull socket_factory,
-    TurnCustomizer* absl_nullable turn_customizer,
-    RelayPortFactoryInterface* absl_nullable relay_port_factory,
     std::unique_ptr<LocalNetworkAccessPermissionFactoryInterface> absl_nullable
-        lna_permission_factory)
+    lna_permission_factory)
     : env_(env),
       network_manager_(network_manager),
       socket_factory_(socket_factory),
-      relay_port_factory_(relay_port_factory),
       lna_permission_factory_(std::move(lna_permission_factory)) {
   RTC_CHECK(socket_factory_);
   RTC_DCHECK(network_manager_);
-  SetConfiguration(ServerAddresses(), std::vector<RelayServerConfig>(), 0,
-                   NO_PRUNE, turn_customizer);
 }
 
 BasicPortAllocator::~BasicPortAllocator() {
@@ -211,22 +140,6 @@ void BasicPortAllocator::SetNetworkIgnoreMask(int network_ignore_mask) {
   network_ignore_mask_ = network_ignore_mask;
 }
 
-int BasicPortAllocator::GetNetworkIgnoreMask() const {
-  CheckRunOnValidThreadIfInitialized();
-  int mask = network_ignore_mask_;
-  switch (vpn_preference_) {
-    case VpnPreference::kOnlyUseVpn:
-      mask |= ~static_cast<int>(ADAPTER_TYPE_VPN);
-      break;
-    case VpnPreference::kNeverUseVpn:
-      mask |= static_cast<int>(ADAPTER_TYPE_VPN);
-      break;
-    default:
-      break;
-  }
-  return mask;
-}
-
 PortAllocatorSession* BasicPortAllocator::CreateSessionInternal(
     absl::string_view content_name,
     int component,
@@ -236,15 +149,6 @@ PortAllocatorSession* BasicPortAllocator::CreateSessionInternal(
   return new BasicPortAllocatorSession(this, std::string(content_name),
                                        component, std::string(ice_ufrag),
                                        std::string(ice_pwd));
-}
-
-void BasicPortAllocator::AddTurnServerForTesting(
-    const RelayServerConfig& turn_server) {
-  CheckRunOnValidThreadAndInitialized();
-  std::vector<RelayServerConfig> new_turn_servers = turn_servers();
-  new_turn_servers.push_back(turn_server);
-  SetConfiguration(stun_servers(), new_turn_servers, candidate_pool_size(),
-                   turn_port_prune_policy(), turn_customizer());
 }
 
 // BasicPortAllocatorSession
@@ -264,8 +168,7 @@ BasicPortAllocatorSession::BasicPortAllocatorSession(
       socket_factory_(allocator->socket_factory()),
       allocation_started_(false),
       network_manager_started_(false),
-      allocation_sequences_created_(false),
-      turn_port_prune_policy_(allocator->turn_port_prune_policy()) {
+      allocation_sequences_created_(false) {
   TRACE_EVENT0("webrtc",
                "BasicPortAllocatorSession::BasicPortAllocatorSession");
   allocator_->network_manager()->SubscribeNetworksChanged(
@@ -307,56 +210,23 @@ void BasicPortAllocatorSession::SetCandidateFilter(uint32_t filter) {
   if (filter == candidate_filter_) {
     return;
   }
-  uint32_t prev_filter = candidate_filter_;
+  // The filter has been CF_ALL so far, so there is no candidate that was held
+  // back and may be signaled now.
+  RTC_DCHECK_EQ(candidate_filter_, CF_ALL);
   candidate_filter_ = filter;
   for (PortData& port_data : ports_) {
     if (port_data.error() || port_data.pruned()) {
       continue;
     }
-    PortData::State cur_state = port_data.state();
-    bool found_signalable_candidate = false;
-    bool found_pairable_candidate = false;
-    Port* port = port_data.port();
-    for (const auto& c : port->Candidates()) {
-      if (!IsStopped() && !IsAllowedByCandidateFilter(c, prev_filter) &&
-          IsAllowedByCandidateFilter(c, filter)) {
-        // This candidate was not signaled because of not matching the previous
-        // filter (see OnCandidateReady below). Let the Port to fire the signal
-        // again.
-        //
-        // Note that
-        //  1) we would need the Port to enter the state of in-progress of
-        //     gathering to have candidates signaled;
-        //
-        //  2) firing the signal would also let the session set the port ready
-        //     if needed, so that we could form candidate pairs with candidates
-        //     from this port;
-        //
-        //  *  See again OnCandidateReady below for 1) and 2).
-        //
-        //  3) we only try to resurface candidates if we have not stopped
-        //     getting ports, which is always true for the continual gathering.
-        if (!found_signalable_candidate) {
-          found_signalable_candidate = true;
-          port_data.set_state(PortData::STATE_INPROGRESS);
-        }
-        port->NotifyCandidateReady(port, c);
-      }
-
-      if (CandidatePairable(c, port)) {
-        found_pairable_candidate = true;
-      }
-    }
-    // Restore the previous state.
-    port_data.set_state(cur_state);
     // Setting a filter may cause a ready port to become non-ready
     // if it no longer has any pairable candidates.
     //
-    // Note that we only set for the negative case here, since a port would be
-    // set to have pairable candidates when it signals a ready candidate, which
-    // requires the port is still in the progress of gathering/surfacing
-    // candidates, and would be done in the firing of the signal above.
-    if (!found_pairable_candidate) {
+    // Note that we only set for the negative case here, since a port is set to
+    // have pairable candidates when it signals a ready candidate.
+    Port* port = port_data.port();
+    if (absl::c_none_of(port->Candidates(), [&](const Candidate& c) {
+          return CandidatePairable(c, port);
+        })) {
       port_data.set_has_pairable_candidate(false);
     }
   }
@@ -369,19 +239,10 @@ void BasicPortAllocatorSession::StartGettingPorts() {
   network_thread_->PostTask(
       SafeTask(network_safety_.flag(), [this] { GetPortConfigurations(); }));
 
-  RTC_LOG(LS_INFO) << "Start getting ports with turn_port_prune_policy "
-                   << turn_port_prune_policy_;
+  RTC_LOG(LS_INFO) << "Start getting ports";
 }
 
 void BasicPortAllocatorSession::StopGettingPorts() {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  ClearGettingPorts();
-  // Note: this must be called after ClearGettingPorts because both may set the
-  // session state and we should set the state to STOPPED.
-  state_ = SessionState::STOPPED;
-}
-
-void BasicPortAllocatorSession::ClearGettingPorts() {
   RTC_DCHECK_RUN_ON(network_thread_);
   ++allocation_epoch_;
   for (uint32_t i = 0; i < sequences_.size(); ++i) {
@@ -389,7 +250,7 @@ void BasicPortAllocatorSession::ClearGettingPorts() {
   }
   network_thread_->PostTask(
       SafeTask(network_safety_.flag(), [this] { OnConfigStop(); }));
-  state_ = SessionState::CLEARED;
+  state_ = SessionState::STOPPED;
 }
 
 bool BasicPortAllocatorSession::IsGettingPorts() {
@@ -397,80 +258,9 @@ bool BasicPortAllocatorSession::IsGettingPorts() {
   return state_ == SessionState::GATHERING;
 }
 
-bool BasicPortAllocatorSession::IsCleared() const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  return state_ == SessionState::CLEARED;
-}
-
 bool BasicPortAllocatorSession::IsStopped() const {
   RTC_DCHECK_RUN_ON(network_thread_);
   return state_ == SessionState::STOPPED;
-}
-
-std::vector<const Network*> BasicPortAllocatorSession::GetFailedNetworks() {
-  RTC_DCHECK_RUN_ON(network_thread_);
-
-  std::vector<const Network*> networks = GetNetworks();
-  // A network interface may have both IPv4 and IPv6 networks. Only if
-  // neither of the networks has any connections, the network interface
-  // is considered failed and need to be regathered on.
-  std::set<std::string> networks_with_connection;
-  for (const PortData& data : ports_) {
-    Port* port = data.port();
-    if (!port->connections().empty()) {
-      networks_with_connection.insert(port->Network()->name());
-    }
-  }
-
-  std::erase_if(networks, [networks_with_connection](const Network* network) {
-    // If a network does not have any connection, it is
-    // considered failed.
-    return networks_with_connection.contains(network->name());
-  });
-  return networks;
-}
-
-void BasicPortAllocatorSession::RegatherOnFailedNetworks() {
-  RTC_DCHECK_RUN_ON(network_thread_);
-
-  // Find the list of networks that have no connection.
-  std::vector<const Network*> failed_networks = GetFailedNetworks();
-  if (failed_networks.empty()) {
-    return;
-  }
-
-  RTC_LOG(LS_INFO) << "Regather candidates on failed networks";
-
-  // Mark a sequence as "network failed" if its network is in the list of failed
-  // networks, so that it won't be considered as equivalent when the session
-  // regathers ports and candidates.
-  for (AllocationSequence* sequence : sequences_) {
-    if (!sequence->network_failed() &&
-        absl::c_linear_search(failed_networks, sequence->network())) {
-      sequence->set_network_failed();
-    }
-  }
-
-  Regather(failed_networks, IceRegatheringReason::NETWORK_FAILURE);
-}
-
-void BasicPortAllocatorSession::Regather(
-    const std::vector<const Network*>& networks,
-    IceRegatheringReason reason) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  // Remove ports from being used locally and send signaling to remove
-  // the candidates on the remote side.
-  std::vector<PortData*> ports_to_prune = GetUnprunedPorts(networks);
-  if (!ports_to_prune.empty()) {
-    RTC_LOG(LS_INFO) << "Prune " << ports_to_prune.size() << " ports";
-    PrunePortsAndRemoveCandidates(ports_to_prune);
-  }
-
-  if (allocation_started_ && network_manager_started_ && !IsStopped()) {
-    NotifyIceRegathering(this, reason);
-
-    DoAllocate();
-  }
 }
 
 void BasicPortAllocatorSession::GetCandidateStatsFromReadyPorts(
@@ -484,23 +274,6 @@ void BasicPortAllocatorSession::GetCandidateStatsFromReadyPorts(
       CandidateStats candidate_stats(allocator_->SanitizeCandidate(candidate),
                                      std::move(stun_stats));
       candidate_stats_list->push_back(std::move(candidate_stats));
-    }
-  }
-}
-
-void BasicPortAllocatorSession::SetStunKeepaliveIntervalForReadyPorts(
-    const std::optional<TimeDelta>& stun_keepalive_interval) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  auto ports = ReadyPorts();
-  for (PortInterface* port : ports) {
-    // The port type and protocol can be used to identify different subclasses
-    // of Port in the current implementation. Note that a TCPPort has the type
-    // IceCandidateType::kHost but uses the protocol PROTO_TCP.
-    if (port->Type() == IceCandidateType::kSrflx ||
-        (port->Type() == IceCandidateType::kHost &&
-         port->GetProtocol() == PROTO_UDP)) {
-      static_cast<UDPPort*>(port)->set_stun_keepalive_delay(
-          stun_keepalive_interval);
     }
   }
 }
@@ -586,11 +359,6 @@ void BasicPortAllocatorSession::GetPortConfigurations() {
     config->AddRelay(turn_server);
   }
   ConfigReady(std::move(config));
-}
-
-void BasicPortAllocatorSession::ConfigReady(PortConfiguration* config) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  ConfigReady(absl::WrapUnique(config));
 }
 
 void BasicPortAllocatorSession::ConfigReady(
@@ -684,58 +452,30 @@ std::vector<const Network*> BasicPortAllocatorSession::GetNetworks() {
     networks = network_manager->GetNetworks();
     // If network enumeration fails, use the ANY address as a fallback, so we
     // can at least try gathering candidates using the default route chosen by
-    // the OS. Or, if the PORTALLOCATOR_ENABLE_ANY_ADDRESS_PORTS flag is
-    // set, we'll use ANY address candidates either way.
-    if (networks.empty() ||
-        (flags() & PORTALLOCATOR_ENABLE_ANY_ADDRESS_PORTS)) {
-      std::vector<const Network*> any_address_networks =
-          network_manager->GetAnyAddressNetworks();
-      networks.insert(networks.end(), any_address_networks.begin(),
-                      any_address_networks.end());
+    // the OS.
+    if (networks.empty()) {
+      networks = network_manager->GetAnyAddressNetworks();
     }
     RTC_LOG(LS_INFO) << "Count of networks: " << networks.size();
     for (const Network* network : networks) {
       RTC_LOG(LS_INFO) << network->ToString();
     }
   }
-  // Filter out link-local networks if needed.
-  if (flags() & PORTALLOCATOR_DISABLE_LINK_LOCAL_NETWORKS) {
-    NetworkFilter link_local_filter(
-        [](const Network* network) { return IPIsLinkLocal(network->prefix()); },
-        "link-local");
-    FilterNetworks(&networks, link_local_filter);
-  }
-  // Do some more filtering, depending on the network ignore mask and "disable
-  // costly networks" flag.
-  NetworkFilter ignored_filter(
-      [this](const Network* network) {
-        return allocator_->GetNetworkIgnoreMask() & network->type();
-      },
-      "ignored");
-  FilterNetworks(&networks, ignored_filter);
-  if (flags() & PORTALLOCATOR_DISABLE_COSTLY_NETWORKS) {
-    uint16_t lowest_cost = kNetworkCostMax;
-    for (const Network* network : networks) {
-      // Don't determine the lowest cost from a link-local network.
-      // On iOS, a device connected to the computer will get a link-local
-      // network for communicating with the computer, however this network can't
-      // be used to connect to a peer outside the network.
-      if (IPIsLinkLocal(network->GetBestIP())) {
-        continue;
-      }
-      lowest_cost = std::min<uint16_t>(lowest_cost, network->GetCost());
+  // Filter by the network ignore mask.
+  auto ignored = std::partition(
+      networks.begin(), networks.end(), [this](const Network* network) {
+        return !(allocator_->GetNetworkIgnoreMask() & network->type());
+      });
+  if (ignored != networks.end()) {
+    RTC_LOG(LS_INFO) << "Filtered out ignored networks:";
+    for (auto it = ignored; it != networks.end(); ++it) {
+      RTC_LOG(LS_INFO) << (*it)->ToString();
     }
-    NetworkFilter costly_filter(
-        [lowest_cost, this](const Network* network) {
-          return network->GetCost() > lowest_cost + kNetworkCostLow;
-        },
-        "costly");
-    FilterNetworks(&networks, costly_filter);
+    networks.erase(ignored, networks.end());
   }
 
-  // Lastly, if we have a limit for the number of IPv6 network interfaces (by
-  // default, it's 5), pick IPv6 networks from different interfaces in a
-  // priority order and stick to the limit.
+  // Lastly, pick IPv6 networks from different interfaces in a priority order
+  // and stick to the limit of kMaxIPv6Networks.
   std::vector<const Network*> ipv6_networks;
   for (auto it = networks.begin(); it != networks.end();) {
     if ((*it)->prefix().family() == AF_INET6) {
@@ -745,16 +485,14 @@ std::vector<const Network*> BasicPortAllocatorSession::GetNetworks() {
     }
     ++it;
   }
-  ipv6_networks =
-      SelectIPv6Networks(ipv6_networks, allocator_->max_ipv6_networks());
+  ipv6_networks = SelectIPv6Networks(ipv6_networks);
   networks.insert(networks.end(), ipv6_networks.begin(), ipv6_networks.end());
   return networks;
 }
 
 std::vector<const Network*> BasicPortAllocatorSession::SelectIPv6Networks(
-    std::vector<const Network*>& all_ipv6_networks,
-    int max_ipv6_networks) {
-  if (static_cast<int>(all_ipv6_networks.size()) <= max_ipv6_networks) {
+    std::vector<const Network*>& all_ipv6_networks) {
+  if (static_cast<int>(all_ipv6_networks.size()) <= kMaxIPv6Networks) {
     return all_ipv6_networks;
   }
   // Adapter types are placed in priority order. Cellular type is an alias of
@@ -767,8 +505,8 @@ std::vector<const Network*> BasicPortAllocatorSession::SelectIPv6Networks(
   std::vector<const Network*> selected_networks;
   int adapter_types_pos = 0;
 
-  while (static_cast<int>(selected_networks.size()) < max_ipv6_networks &&
-         adapter_types_pos < adapter_types_cnt * max_ipv6_networks) {
+  while (static_cast<int>(selected_networks.size()) < kMaxIPv6Networks &&
+         adapter_types_pos < adapter_types_cnt * kMaxIPv6Networks) {
     int network_pos = 0;
     while (network_pos < static_cast<int>(all_ipv6_networks.size())) {
       if (adapter_types[adapter_types_pos % adapter_types_cnt] ==
@@ -816,19 +554,6 @@ void BasicPortAllocatorSession::DoAllocate() {
         sequence_flags |= PORTALLOCATOR_DISABLE_RELAY;
       }
 
-      if (!(sequence_flags & PORTALLOCATOR_ENABLE_IPV6) &&
-          networks[i]->GetBestIP().family() == AF_INET6) {
-        // Skip IPv6 networks unless the flag's been set.
-        continue;
-      }
-
-      if (!(sequence_flags & PORTALLOCATOR_ENABLE_IPV6_ON_WIFI) &&
-          networks[i]->GetBestIP().family() == AF_INET6 &&
-          networks[i]->type() == ADAPTER_TYPE_WIFI) {
-        // Skip IPv6 Wi-Fi networks unless the flag's been set.
-        continue;
-      }
-
       // Disable phases that would only create ports equivalent to
       // ones that we have already made.
       DisableEquivalentPhases(networks[i], config, &sequence_flags);
@@ -874,15 +599,10 @@ void BasicPortAllocatorSession::OnNetworksChanged() {
   if (!ports_to_prune.empty()) {
     RTC_LOG(LS_INFO) << "Prune " << ports_to_prune.size()
                      << " ports because their networks were gone";
-    PrunePortsAndRemoveCandidates(ports_to_prune);
+    PrunePorts(ports_to_prune);
   }
 
   if (allocation_started_ && !IsStopped()) {
-    if (network_manager_started_) {
-      // If the network manager has started, it must be regathering.
-      NotifyIceRegathering(this, IceRegatheringReason::NETWORK_CHANGE);
-    }
-
     DoAllocate();
   }
 
@@ -912,8 +632,6 @@ void BasicPortAllocatorSession::AddAllocatedPort(Port* port,
   RTC_LOG(LS_INFO) << "Adding allocated port for " << content_name();
   port->set_component(component());
   port->set_generation(generation());
-  port->set_send_retransmit_count_attribute(
-      (flags() & PORTALLOCATOR_ENABLE_STUN_RETRANSMIT_ATTRIBUTE) != 0);
 
   ports_.emplace_back(port, seq);
 
@@ -967,24 +685,12 @@ void BasicPortAllocatorSession::OnCandidateReady(Port* port,
   // Note: We should check whether any candidates may become ready after this
   // because there we will check whether the candidate is generated by the ready
   // ports, which may include this port.
-  bool pruned = false;
   if (CandidatePairable(c, port) && !data->has_pairable_candidate()) {
     data->set_has_pairable_candidate(true);
 
-    if (port->Type() == IceCandidateType::kRelay) {
-      if (turn_port_prune_policy_ == KEEP_FIRST_READY) {
-        pruned = PruneNewlyPairableTurnPort(data);
-      } else if (turn_port_prune_policy_ == PRUNE_BASED_ON_PRIORITY) {
-        pruned = PruneTurnPorts(port);
-      }
-    }
-
-    // If the current port is not pruned yet, SignalPortReady.
-    if (!data->pruned()) {
-      RTC_LOG(LS_INFO) << port->ToString() << ": Port ready.";
-      NotifyPortReady(this, port);
-      port->KeepAliveUntilPruned();
-    }
+    RTC_LOG(LS_INFO) << port->ToString() << ": Port ready.";
+    NotifyPortReady(this, port);
+    port->KeepAliveUntilPruned();
   }
 
   if (data->ready() && CheckCandidateFilter(c)) {
@@ -993,11 +699,6 @@ void BasicPortAllocatorSession::OnCandidateReady(Port* port,
     NotifyCandidatesReady(this, candidates);
   } else {
     RTC_LOG(LS_INFO) << "Discarding candidate because it doesn't match filter.";
-  }
-
-  // If we have pruned any port, maybe need to signal port allocation done.
-  if (pruned) {
-    MaybeSignalCandidatesAllocationDone();
   }
 }
 
@@ -1011,77 +712,6 @@ void BasicPortAllocatorSession::OnCandidateError(
   } else {
     NotifyCandidateError(this, event);
   }
-}
-
-Port* BasicPortAllocatorSession::GetBestTurnPortForNetwork(
-    absl::string_view network_name) const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  Port* best_turn_port = nullptr;
-  for (const PortData& data : ports_) {
-    if (data.port()->Network()->name() == network_name &&
-        data.port()->Type() == IceCandidateType::kRelay && data.ready() &&
-        (!best_turn_port || ComparePort(data.port(), best_turn_port) > 0)) {
-      best_turn_port = data.port();
-    }
-  }
-  return best_turn_port;
-}
-
-bool BasicPortAllocatorSession::PruneNewlyPairableTurnPort(
-    PortData* newly_pairable_port_data) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  RTC_DCHECK(newly_pairable_port_data->port()->Type() ==
-             IceCandidateType::kRelay);
-  // If an existing turn port is ready on the same network, prune the newly
-  // pairable port.
-  const std::string& network_name =
-      newly_pairable_port_data->port()->Network()->name();
-
-  for (PortData& data : ports_) {
-    if (data.port()->Network()->name() == network_name &&
-        data.port()->Type() == IceCandidateType::kRelay && data.ready() &&
-        &data != newly_pairable_port_data) {
-      RTC_LOG(LS_INFO) << "Port pruned: "
-                       << newly_pairable_port_data->port()->ToString();
-      newly_pairable_port_data->Prune();
-      return true;
-    }
-  }
-  return false;
-}
-
-bool BasicPortAllocatorSession::PruneTurnPorts(Port* newly_pairable_turn_port) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  // Note: We determine the same network based only on their network names. So
-  // if an IPv4 address and an IPv6 address have the same network name, they
-  // are considered the same network here.
-  const std::string& network_name = newly_pairable_turn_port->Network()->name();
-  Port* best_turn_port = GetBestTurnPortForNetwork(network_name);
-  // `port` is already in the list of ports, so the best port cannot be nullptr.
-  RTC_CHECK(best_turn_port != nullptr);
-
-  bool pruned = false;
-  std::vector<PortData*> ports_to_prune;
-  for (PortData& data : ports_) {
-    if (data.port()->Network()->name() == network_name &&
-        data.port()->Type() == IceCandidateType::kRelay && !data.pruned() &&
-        ComparePort(data.port(), best_turn_port) < 0) {
-      pruned = true;
-      if (data.port() != newly_pairable_turn_port) {
-        // These ports will be pruned in PrunePortsAndRemoveCandidates.
-        ports_to_prune.push_back(&data);
-      } else {
-        data.Prune();
-      }
-    }
-  }
-
-  if (!ports_to_prune.empty()) {
-    RTC_LOG(LS_INFO) << "Prune " << ports_to_prune.size()
-                     << " low-priority TURN ports";
-    PrunePortsAndRemoveCandidates(ports_to_prune);
-  }
-  return pruned;
 }
 
 void BasicPortAllocatorSession::PruneAllPorts() {
@@ -1218,29 +848,18 @@ BasicPortAllocatorSession::GetUnprunedPorts(
   return unpruned_ports;
 }
 
-void BasicPortAllocatorSession::PrunePortsAndRemoveCandidates(
+void BasicPortAllocatorSession::PrunePorts(
     const std::vector<PortData*>& port_data_list) {
   RTC_DCHECK_RUN_ON(network_thread_);
   std::vector<PortInterface*> pruned_ports;
-  std::vector<Candidate> removed_candidates;
   for (PortData* data : port_data_list) {
     // Prune the port so that it may be destroyed.
     data->Prune();
     pruned_ports.push_back(data->port());
-    if (data->has_pairable_candidate()) {
-      GetCandidatesFromPort(*data, &removed_candidates);
-      // Mark the port as having no pairable candidates so that its candidates
-      // won't be removed multiple times.
-      data->set_has_pairable_candidate(false);
-    }
+    data->set_has_pairable_candidate(false);
   }
   if (!pruned_ports.empty()) {
     NotifyPortsPruned(this, pruned_ports);
-  }
-  if (!removed_candidates.empty()) {
-    RTC_LOG(LS_INFO) << "Removed " << removed_candidates.size()
-                     << " candidates";
-    NotifyCandidatesRemoved(this, removed_candidates);
   }
 }
 
@@ -1264,20 +883,18 @@ AllocationSequence::AllocationSequence(
           std::move(port_allocation_complete_callback)) {}
 
 void AllocationSequence::Init() {
-  if (IsFlagSet(PORTALLOCATOR_ENABLE_SHARED_SOCKET)) {
-    BasicPortAllocator& allocator = *session_->allocator();
-    udp_socket_ = session_->socket_factory()->CreateUdpSocket(
-        allocator.env(), SocketAddress(network_->GetBestIP(), 0),
-        allocator.min_port(), allocator.max_port());
-    if (udp_socket_) {
-      udp_socket_->RegisterReceivedPacketCallback(
-          [&](AsyncPacketSocket* socket, const ReceivedIpPacket& packet) {
-            OnReadPacket(socket, packet);
-          });
-    }
-    // Continuing if `udp_socket_` is NULL, as local TCP and RelayPort using TCP
-    // are next available options to setup a communication channel.
+  BasicPortAllocator& allocator = *session_->allocator();
+  udp_socket_ = session_->socket_factory()->CreateUdpSocket(
+      allocator.env(), SocketAddress(network_->GetBestIP(), 0),
+      allocator.min_port(), allocator.max_port());
+  if (udp_socket_) {
+    udp_socket_->RegisterReceivedPacketCallback(
+        [&](AsyncPacketSocket* socket, const ReceivedIpPacket& packet) {
+          OnReadPacket(socket, packet);
+        });
   }
+  // Continuing if `udp_socket_` is NULL, as local TCP and RelayPort using TCP
+  // are next available options to setup a communication channel.
 }
 
 void AllocationSequence::Clear() {
@@ -1400,7 +1017,6 @@ void AllocationSequence::Process(int epoch) {
   switch (phase_) {
     case PHASE_UDP:
       CreateUDPPorts();
-      CreateStunPorts();
       break;
 
     case PHASE_RELAY:
@@ -1420,7 +1036,7 @@ void AllocationSequence::Process(int epoch) {
     ++phase_;
     session_->network_thread()->PostDelayedTask(
         SafeTask(safety_.flag(), [this, epoch = epoch_] { Process(epoch); }),
-        TimeDelta::Millis(session_->allocator()->step_delay()));
+        TimeDelta::Millis(kMinimumStepDelay));
   } else {
     // No allocation steps needed further if all phases in AllocationSequence
     // are completed. Cause further Process calls in the previous epoch to be
@@ -1441,19 +1057,18 @@ void AllocationSequence::CreateUDPPorts() {
   std::unique_ptr<UDPPort> port;
   bool emit_local_candidate_for_anyaddress =
       !IsFlagSet(PORTALLOCATOR_DISABLE_DEFAULT_LOCAL_CANDIDATE);
-  if (IsFlagSet(PORTALLOCATOR_ENABLE_SHARED_SOCKET) && udp_socket_) {
-    port = UDPPort::Create(
-        {.env = session_->allocator()->env(),
-         .network_thread = session_->network_thread(),
-         .socket_factory = session_->socket_factory(),
-         .network = network_,
-         .ice_username_fragment = session_->username(),
-         .ice_password = session_->password(),
-         .content_name = session_->content_name(),
-         .lna_permission_factory =
-             session_->allocator()->lna_permission_factory()},
-        udp_socket_.get(), emit_local_candidate_for_anyaddress,
-        session_->allocator()->stun_candidate_keepalive_interval());
+  if (udp_socket_) {
+    port =
+        UDPPort::Create({.env = session_->allocator()->env(),
+                         .network_thread = session_->network_thread(),
+                         .socket_factory = session_->socket_factory(),
+                         .network = network_,
+                         .ice_username_fragment = session_->username(),
+                         .ice_password = session_->password(),
+                         .content_name = session_->content_name(),
+                         .lna_permission_factory =
+                             session_->allocator()->lna_permission_factory()},
+                        udp_socket_.get(), emit_local_candidate_for_anyaddress);
   } else {
     port = UDPPort::Create(
         {.env = session_->allocator()->env(),
@@ -1466,26 +1081,21 @@ void AllocationSequence::CreateUDPPorts() {
          .lna_permission_factory =
              session_->allocator()->lna_permission_factory()},
         session_->allocator()->min_port(), session_->allocator()->max_port(),
-        emit_local_candidate_for_anyaddress,
-        session_->allocator()->stun_candidate_keepalive_interval());
+        emit_local_candidate_for_anyaddress);
   }
 
   if (port) {
     port->SetIceTiebreaker(session_->allocator()->ice_tiebreaker());
-    // If shared socket is enabled, STUN candidate will be allocated by the
-    // UDPPort.
-    if (IsFlagSet(PORTALLOCATOR_ENABLE_SHARED_SOCKET)) {
-      udp_port_ = port.get();
-      port->SubscribePortDestroyed(
-          this, [this](PortInterface* port) { OnPortDestroyed(port); });
-      // If STUN is not disabled, setting stun server address to port.
-      if (!IsFlagSet(PORTALLOCATOR_DISABLE_STUN)) {
-        if (config_ && !config_->StunServers().empty()) {
-          RTC_LOG(LS_INFO)
-              << "AllocationSequence: UDPPort will be handling the "
-                 "STUN candidate generation.";
-          port->set_server_addresses(config_->StunServers());
-        }
+    // The UDPPort allocates the STUN candidate too.
+    udp_port_ = port.get();
+    port->SubscribePortDestroyed(
+        this, [this](PortInterface* port) { OnPortDestroyed(port); });
+    // If STUN is not disabled, setting stun server address to port.
+    if (!IsFlagSet(PORTALLOCATOR_DISABLE_STUN)) {
+      if (config_ && !config_->StunServers().empty()) {
+        RTC_LOG(LS_INFO) << "AllocationSequence: UDPPort will be handling the "
+                            "STUN candidate generation.";
+        port->set_server_addresses(config_->StunServers());
       }
     }
 
@@ -1507,49 +1117,11 @@ void AllocationSequence::CreateTCPPorts() {
        .ice_username_fragment = session_->username(),
        .ice_password = session_->password(),
        .content_name = session_->content_name()},
-      session_->allocator()->min_port(), session_->allocator()->max_port(),
-      session_->allocator()->allow_tcp_listen());
+      session_->allocator()->min_port(), session_->allocator()->max_port());
   if (port) {
     port->SetIceTiebreaker(session_->allocator()->ice_tiebreaker());
     session_->AddAllocatedPort(port.release(), this);
     // Since TCPPort is not created using shared socket, `port` will not be
-    // added to the dequeue.
-  }
-}
-
-void AllocationSequence::CreateStunPorts() {
-  if (IsFlagSet(PORTALLOCATOR_DISABLE_STUN)) {
-    RTC_LOG(LS_VERBOSE) << "AllocationSequence: STUN ports disabled, skipping.";
-    return;
-  }
-
-  if (IsFlagSet(PORTALLOCATOR_ENABLE_SHARED_SOCKET)) {
-    return;
-  }
-
-  if (!(config_ && !config_->StunServers().empty())) {
-    RTC_LOG(LS_WARNING)
-        << "AllocationSequence: No STUN server configured, skipping.";
-    return;
-  }
-
-  std::unique_ptr<StunPort> port = StunPort::Create(
-      {.env = session_->allocator()->env(),
-       .network_thread = session_->network_thread(),
-       .socket_factory = session_->socket_factory(),
-       .network = network_,
-       .ice_username_fragment = session_->username(),
-       .ice_password = session_->password(),
-       .content_name = session_->content_name(),
-       .lna_permission_factory =
-           session_->allocator()->lna_permission_factory()},
-      session_->allocator()->min_port(), session_->allocator()->max_port(),
-      config_->StunServers(),
-      session_->allocator()->stun_candidate_keepalive_interval());
-  if (port) {
-    port->SetIceTiebreaker(session_->allocator()->ice_tiebreaker());
-    session_->AddAllocatedPort(port.release(), this);
-    // Since StunPort is not created using shared socket, `port` will not be
     // added to the dequeue.
   }
 }
@@ -1613,20 +1185,17 @@ void AllocationSequence::CreateTurnPort(const RelayServerConfig& config,
     args.content_name = session_->content_name();
     args.server_address = &(*relay_port);
     args.config = &config;
-    args.turn_customizer = session_->allocator()->turn_customizer();
     args.relative_priority = relative_priority;
     args.lna_permission_factory =
         session_->allocator()->lna_permission_factory();
 
-    std::unique_ptr<Port> port;
+    std::unique_ptr<TurnPort> port;
     // Shared socket mode must be enabled only for UDP based ports. Hence
     // don't pass shared socket for ports which will create TCP sockets.
     // TODO(mallinath) - Enable shared socket mode for TURN ports. Disabled
     // due to webrtc bug https://code.google.com/p/webrtc/issues/detail?id=3537
-    if (IsFlagSet(PORTALLOCATOR_ENABLE_SHARED_SOCKET) &&
-        relay_port->proto == PROTO_UDP && udp_socket_) {
-      port = session_->allocator()->relay_port_factory()->Create(
-          args, udp_socket_.get());
+    if (relay_port->proto == PROTO_UDP && udp_socket_) {
+      port = TurnPort::Create(args, udp_socket_.get());
 
       if (!port) {
         RTC_LOG(LS_WARNING) << "Failed to create relay port with "
@@ -1640,9 +1209,8 @@ void AllocationSequence::CreateTurnPort(const RelayServerConfig& config,
       port->SubscribePortDestroyed(
           this, [this](PortInterface* port) { OnPortDestroyed(port); });
     } else {
-      port = session_->allocator()->relay_port_factory()->Create(
-          args, session_->allocator()->min_port(),
-          session_->allocator()->max_port());
+      port = TurnPort::Create(args, session_->allocator()->min_port(),
+                              session_->allocator()->max_port());
 
       if (!port) {
         RTC_LOG(LS_WARNING) << "Failed to create relay port with "
@@ -1651,6 +1219,7 @@ void AllocationSequence::CreateTurnPort(const RelayServerConfig& config,
       }
     }
     RTC_DCHECK(port != nullptr);
+    port->SetTlsCertPolicy(config.tls_cert_policy);
     port->SetIceTiebreaker(session_->allocator()->ice_tiebreaker());
     session_->AddAllocatedPort(port.release(), this);
   }

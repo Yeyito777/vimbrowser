@@ -87,22 +87,6 @@ enum IceGatheringState {
   kIceGatheringComplete,
 };
 
-enum ContinualGatheringPolicy {
-  // All port allocator sessions will stop after a writable connection is found.
-  GATHER_ONCE = 0,
-  // The most recent port allocator session will keep on running.
-  GATHER_CONTINUALLY,
-};
-
-// ICE Nomination mode.
-enum class NominationMode {
-  REGULAR,         // Nominate once per ICE restart (Not implemented yet).
-  AGGRESSIVE,      // Nominate every connection except that it will behave as if
-                   // REGULAR when the remote is an ICE-LITE endpoint.
-  SEMI_AGGRESSIVE  // Our current implementation of the nomination algorithm.
-                   // The details are described in P2PTransportChannel.
-};
-
 // Utility method that checks if various required Candidate fields are filled in
 // and contain valid values. If conditions are not met, an RTCError with the
 // appropriated error number and description is returned. If the configuration
@@ -113,130 +97,6 @@ RTCError VerifyCandidate(const Candidate& cand);
 // for each one, stopping on the first error encounted and returning that error
 // value if so. On success returns RTCError::OK().
 RTCError VerifyCandidates(const Candidates& candidates);
-
-// Information about ICE configuration.
-// TODO(bugs.webrtc.org/15609): Define a public API for this.
-struct RTC_EXPORT IceConfig {
-  // The ICE connection receiving timeout value.
-  std::optional<TimeDelta> receiving_timeout;
-  // Time interval to ping a backup connection when the ICE channel is strongly
-  // connected.
-  std::optional<TimeDelta> backup_connection_ping_interval;
-
-  ContinualGatheringPolicy continual_gathering_policy = GATHER_ONCE;
-
-  bool gather_continually() const {
-    return continual_gathering_policy == GATHER_CONTINUALLY;
-  }
-
-  // Whether we should prioritize Relay/Relay candidate when nothing
-  // is writable yet.
-  bool prioritize_most_likely_candidate_pairs = false;
-
-  // Writable connections are pinged at a slower rate once stablized.
-  std::optional<TimeDelta> stable_writable_connection_ping_interval;
-
-  // If set to true, this means the ICE transport should presume TURN-to-TURN
-  // candidate pairs will succeed, even before a binding response is received.
-  bool presume_writable_when_fully_relayed = false;
-
-  // If true, after the ICE transport type (as the candidate filter used by the
-  // port allocator) is changed such that new types of ICE candidates are
-  // allowed by the new filter, e.g. from CF_RELAY to CF_ALL, candidates that
-  // have been gathered by the ICE transport but filtered out and not signaled
-  // to the upper layers, will be surfaced.
-  bool surface_ice_candidates_on_ice_transport_type_changed = false;
-
-  // Interval to check on all networks and to perform ICE regathering on any
-  // active network having no connection on it.
-  std::optional<TimeDelta> regather_on_failed_networks_interval;
-
-  // The time period in which we will not switch the selected connection
-  // when a new connection becomes receiving but the selected connection is not
-  // in case that the selected connection may become receiving soon.
-  std::optional<TimeDelta> receiving_switching_delay;
-
-  // TODO(honghaiz): Change the default to regular nomination.
-  // Default nomination mode if the remote does not support renomination.
-  NominationMode default_nomination_mode = NominationMode::SEMI_AGGRESSIVE;
-
-  // The interval at which ICE checks (STUN pings) will be sent for a candidate
-  // pair when it is both writable and receiving (strong connectivity). This
-  // parameter overrides the default value given by `kStrongPingInterval` in
-  // p2ptransport.h if set.
-  std::optional<TimeDelta> ice_check_interval_strong_connectivity;
-  // The interval \at which ICE checks (STUN pings) will be sent for a candidate
-  // pair when it is either not writable or not receiving (weak connectivity).
-  // This parameter overrides the default value given by `kWeakPingInterval` in
-  // p2ptransport.h if set.
-  std::optional<TimeDelta> ice_check_interval_weak_connectivity;
-  // ICE checks (STUN pings) will not be sent at higher rate (lower interval)
-  // than this, no matter what other settings there are.
-  //
-  // Note that this parameter overrides both the above check intervals for
-  // candidate pairs with strong or weak connectivity, if either of the above
-  // interval is shorter than the min interval.
-  std::optional<TimeDelta> ice_check_min_interval;
-  // The min time period for which a candidate pair must wait for response to
-  // connectivity checks before it becomes unwritable. This parameter
-  // overrides the default value given by `kConnectionWriteConnectTimeout`
-  // in port.h if set, when determining the writability of a candidate pair.
-  std::optional<TimeDelta> ice_unwritable_timeout;
-
-  // The min number of connectivity checks that a candidate pair must sent
-  // without receiving response before it becomes unwritable. This parameter
-  // overrides the default value given by `kConnectionWriteConnectTimeout` in
-  // port.h if set, when determining the writability of a candidate pair.
-  std::optional<int> ice_unwritable_min_checks;
-
-  // The min time period for which a candidate pair must wait for response to
-  // connectivity checks it becomes inactive. This parameter overrides the
-  // default value given by `kConnectionWriteTimeout` in port.h if set, when
-  // determining the writability of a candidate pair.
-  std::optional<TimeDelta> ice_inactive_timeout;
-
-  // The interval at which STUN candidates will resend STUN binding requests to
-  // keep NAT bindings open.
-  std::optional<TimeDelta> stun_keepalive_interval;
-
-  std::optional<AdapterType> network_preference;
-
-  VpnPreference vpn_preference = VpnPreference::kDefault;
-
-  IceConfig();
-  IceConfig(TimeDelta receiving_timeout,
-            TimeDelta backup_connection_ping_interval,
-            ContinualGatheringPolicy gathering_policy,
-            bool prioritize_most_likely_candidate_pairs,
-            TimeDelta stable_writable_connection_ping_interval,
-            bool presume_writable_when_fully_relayed,
-            TimeDelta regather_on_failed_networks_interval,
-            TimeDelta receiving_switching_delay);
-  // Construct an IceConfig object from an RTCConfiguration object.
-  // This will check the `config` settings and set the associated IceConfig
-  // member properties.
-  explicit IceConfig(const PeerConnectionInterface::RTCConfiguration& config);
-  ~IceConfig();
-
-  // Checks if the current configuration values are consistent.
-  RTCError IsValid() const;
-
-  // Helper getters for parameters with implementation-specific default value.
-  // By convention, parameters with default value are represented by
-  // std::optional and setting a parameter to null restores its default value.
-  TimeDelta receiving_timeout_or_default() const;
-  TimeDelta backup_connection_ping_interval_or_default() const;
-  TimeDelta stable_writable_connection_ping_interval_or_default() const;
-  TimeDelta regather_on_failed_networks_interval_or_default() const;
-  TimeDelta receiving_switching_delay_or_default() const;
-  TimeDelta ice_check_interval_strong_connectivity_or_default() const;
-  TimeDelta ice_check_interval_weak_connectivity_or_default() const;
-  TimeDelta ice_check_min_interval_or_default() const;
-  TimeDelta ice_unwritable_timeout_or_default() const;
-  int ice_unwritable_min_checks_or_default() const;
-  TimeDelta ice_inactive_timeout_or_default() const;
-  TimeDelta stun_keepalive_interval_or_default() const;
-};
 
 // IceTransportInternal is an internal abstract class that does ICE.
 // Once the public interface is supported,
@@ -274,19 +134,11 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
 
   virtual void SetRemoteIceMode(IceMode mode) = 0;
 
-  virtual void SetIceConfig(const IceConfig& config) = 0;
-  // Default implementation in order to allow downstream usage deletion.
-  // TODO: bugs.webrtc.org/367395350 - Make virtual when all downstream
-  // overrides are gone.
-  virtual const IceConfig& config() const { RTC_CHECK_NOTREACHED(); }
-
   // Start gathering candidates if not already started, or if an ICE restart
   // occurred.
   virtual void MaybeStartGathering() = 0;
 
   virtual void AddRemoteCandidate(const Candidate& candidate) = 0;
-
-  virtual void RemoveRemoteCandidate(const Candidate& candidate) = 0;
 
   virtual void RemoveAllRemoteCandidates() = 0;
 
@@ -331,13 +183,6 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
     candidate_error_callback_ = std::move(callback);
   }
 
-  void SetCandidatesRemovedCallback(
-      absl::AnyInvocable<void(IceTransportInternal*, const Candidates&)>
-          callback) {
-    RTC_DCHECK(!candidates_removed_callback_);
-    candidates_removed_callback_ = std::move(callback);
-  }
-
   void SetCandidatePairChangeCallback(
       absl::AnyInvocable<void(const CandidatePairChangeEvent&)> callback) {
     RTC_DCHECK(!candidate_pair_change_callback_);
@@ -375,9 +220,6 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
 
   absl::AnyInvocable<void(IceTransportInternal*, const IceCandidateErrorEvent&)>
       candidate_error_callback_;
-
-  absl::AnyInvocable<void(IceTransportInternal*, const Candidates&)>
-      candidates_removed_callback_;
 
   absl::AnyInvocable<void(const CandidatePairChangeEvent&)>
       candidate_pair_change_callback_;

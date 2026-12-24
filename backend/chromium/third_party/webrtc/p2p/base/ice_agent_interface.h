@@ -49,21 +49,6 @@ class IceAgentInterface {
   // the agent. If batching is necessary, use a more appropriate interface.
   virtual void UpdateState() = 0;
 
-  // Reset the given connections to a state of newly connected connections.
-  // - STATE_WRITE_INIT
-  // - receving = false
-  // - throw away all pending request
-  // - reset RttEstimate
-  //
-  // Keep the following unchanged:
-  // - connected
-  // - remote_candidate
-  // - statistics
-  //
-  // SignalStateChange will not be triggered.
-  virtual void ForgetLearnedStateForConnections(
-      ArrayView<const Connection* const> connections) = 0;
-
   // Send a STUN ping request for the given connection.
   virtual void SendPingRequest(const Connection* connection) = 0;
 

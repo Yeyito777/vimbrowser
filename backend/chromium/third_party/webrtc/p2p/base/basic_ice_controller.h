@@ -19,73 +19,109 @@
 #include <set>
 #include <vector>
 
-#include "api/array_view.h"
 #include "api/environment/environment.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "p2p/base/connection.h"
-#include "p2p/base/ice_controller_factory_interface.h"
-#include "p2p/base/ice_controller_interface.h"
 #include "p2p/base/ice_switch_reason.h"
 #include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/p2p_constants.h"
 #include "p2p/base/transport_description.h"
 #include "rtc_base/network.h"
-#include "rtc_base/network_constants.h"
 
 namespace webrtc {
 
-class BasicIceController : public IceControllerInterface {
+struct IceRecheckEvent {
+  IceRecheckEvent(IceSwitchReason _reason, int _recheck_delay_ms)
+      : reason(_reason), recheck_delay_ms(_recheck_delay_ms) {}
+
+  IceSwitchReason reason;
+  int recheck_delay_ms;
+};
+
+// Decides
+// - which connection to ping
+// - which connection to use
+// - which connection to prune
+//
+// The P2PTransportChannel owns (creates and destroys) Connections and gives
+// const pointers to them to this class using `AddConnection`. Anything that
+// changes a Connection is returned to the caller, who carries it out.
+//
+// When a Connection gets destroyed, `OnConnectionDestroyed` is called.
+class BasicIceController {
  public:
-  explicit BasicIceController(const IceControllerFactoryArgs& args);
-  ~BasicIceController() override;
+  struct Args {
+    Environment env;
+    std::function<IceTransportStateInternal()> ice_transport_state_func;
+    std::function<IceRole()> ice_role_func;
+    std::function<bool(const Connection*)> is_connection_pruned_func;
+  };
 
-  void SetIceConfig(const IceConfig& config) override;
-  void SetSelectedConnection(const Connection* selected_connection) override;
-  void AddConnection(const Connection* connection) override;
-  void OnConnectionDestroyed(const Connection* connection) override;
-  ArrayView<const Connection* const> GetConnections() const override {
-    return connections_;
-  }
+  // This represents the result of a switch call.
+  struct SwitchResult {
+    // Connection that we should (optionally) switch to.
+    std::optional<const Connection*> connection;
 
-  bool HasPingableConnection() const override;
+    // An optional recheck event for when a Switch() should be attempted again.
+    std::optional<IceRecheckEvent> recheck_event;
+  };
 
-  PingResult GetConnectionToPing(Timestamp last_ping_sent) override;
+  // This represents the result of a call to GetConnectionToPing.
+  struct PingResult {
+    PingResult(const Connection* conn, TimeDelta recheck_delay)
+        : connection(conn ? std::optional(conn) : std::nullopt),
+          recheck_delay_ms(recheck_delay.ms()) {}
 
+    // Connection that we should (optionally) ping.
+    const std::optional<const Connection*> connection;
+
+    // The delay before GetConnectionToPing() shall be called again.
+    //
+    // Since this class determines which connection to ping and only returns one
+    // connection at a time, the recheck_delay_ms does not have any obvious
+    // implication on bitrate for pings. E.g the recheck_delay will be shorter
+    // if there are more connections available.
+    const int recheck_delay_ms = 0;
+  };
+
+  explicit BasicIceController(const Args& args);
+  ~BasicIceController();
+
+  void SetSelectedConnection(const Connection* selected_connection);
+  void AddConnection(const Connection* connection);
+  void OnConnectionDestroyed(const Connection* connection);
+  // Is there a pingable connection ?
+  // This function is used to boot-strap pinging, after this returns true
+  // GetConnectionToPing() will be called periodically.
+  bool HasPingableConnection() const;
+
+  // Selects a connection to Ping, or nullptr if none.
+  PingResult GetConnectionToPing(Timestamp last_ping_sent);
+
+  // Compute the "STUN_ATTR_USE_CANDIDATE" for `conn`.
   bool GetUseCandidateAttr(const Connection* conn,
-                           NominationMode mode,
-                           IceMode remote_ice_mode) const override;
+                           IceMode remote_ice_mode) const;
 
+  // Check if we should switch to `connection`.
+  // This method is called for IceSwitchReasons that can switch directly
+  // i.e without resorting.
   SwitchResult ShouldSwitchConnection(IceSwitchReason reason,
-                                      const Connection* connection) override;
-  SwitchResult SortAndSwitchConnection(IceSwitchReason reason) override;
+                                      const Connection* connection);
+  // Sort connections and check if we should switch.
+  SwitchResult SortAndSwitchConnection(IceSwitchReason reason);
 
-  std::vector<const Connection*> PruneConnections() override;
+  std::vector<const Connection*> PruneConnections();
 
-  // These methods are only for tests.
-  const Connection* FindNextPingableConnection() override;
-  void MarkConnectionPinged(const Connection* conn) override;
+  void MarkConnectionPinged(const Connection* conn);
 
  private:
+  const Connection* FindNextPingableConnection();
+
   // A transport channel is weak if the current best connection is either
   // not receiving or not writable, or if there is no best connection at all.
   bool weak() const {
     return !selected_connection_ || selected_connection_->weak();
-  }
-
-  TimeDelta weak_ping_interval() const {
-    return std::max(config_.ice_check_interval_weak_connectivity_or_default(),
-                    config_.ice_check_min_interval_or_default());
-  }
-
-  TimeDelta strong_ping_interval() const {
-    return std::max(config_.ice_check_interval_strong_connectivity_or_default(),
-                    config_.ice_check_min_interval_or_default());
-  }
-
-  TimeDelta check_receiving_interval() const {
-    return std::max(kMinCheckReceivingInterval,
-                    config_.receiving_timeout_or_default() / 10);
   }
 
   const Connection* FindOldestConnectionNeedingTriggeredCheck(Timestamp now);
@@ -93,10 +129,6 @@ class BasicIceController : public IceControllerInterface {
   // be pinged first.
   const Connection* MorePingable(const Connection* conn1,
                                  const Connection* conn2);
-  // Select the connection which is Relay/Relay. If both of them are,
-  // UDP relay protocol takes precedence.
-  const Connection* MostLikelyToWork(const Connection* conn1,
-                                     const Connection* conn2);
   // Compare the last_ping_sent time and return the one least recently pinged.
   const Connection* LeastRecentlyPinged(const Connection* conn1,
                                         const Connection* conn2);
@@ -115,12 +147,9 @@ class BasicIceController : public IceControllerInterface {
   std::vector<const Connection*> GetBestWritableConnectionPerNetwork() const;
 
   bool ReadyToSend(const Connection* connection) const;
-  bool PresumedWritable(const Connection* conn) const;
 
-  int CompareCandidatePairNetworks(
-      const Connection* a,
-      const Connection* b,
-      std::optional<AdapterType> network_preference) const;
+  int CompareCandidatePairNetworks(const Connection* a,
+                                   const Connection* b) const;
 
   // The methods below return a positive value if `a` is preferable to `b`,
   // a negative value if `b` is preferable, and 0 if they're equally preferable.
@@ -150,8 +179,6 @@ class BasicIceController : public IceControllerInterface {
   std::function<IceTransportStateInternal()> ice_transport_state_func_;
   std::function<IceRole()> ice_role_func_;
   std::function<bool(const Connection*)> is_connection_pruned_func_;
-
-  IceConfig config_;
 
   // `connections_` is a sorted list with the first one always be the
   // `selected_connection_` when it's not nullptr. The combination of

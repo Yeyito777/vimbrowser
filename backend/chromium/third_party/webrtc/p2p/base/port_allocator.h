@@ -37,8 +37,6 @@
 
 namespace webrtc {
 
-class TurnCustomizer;
-
 // PortAllocator is responsible for allocating Port types for a given
 // P2PSocket. It also handles port freeing.
 //
@@ -54,9 +52,6 @@ enum {
   // Disable local TCP ports. This doesn't impact how we connect to relay
   // servers.
   PORTALLOCATOR_DISABLE_TCP = 0x08,
-  PORTALLOCATOR_ENABLE_IPV6 = 0x40,
-  PORTALLOCATOR_ENABLE_SHARED_SOCKET = 0x100,
-  PORTALLOCATOR_ENABLE_STUN_RETRANSMIT_ATTRIBUTE = 0x200,
   // When specified, we'll only allocate the STUN candidate for the public
   // interface as seen by regular http traffic and the HOST candidate associated
   // with the default local interface.
@@ -69,53 +64,18 @@ enum {
   // usually don't handle UDP, using UDP will leak the IP address.
   PORTALLOCATOR_DISABLE_UDP_RELAY = 0x1000,
 
-  // When multiple networks exist, do not gather candidates on the ones with
-  // high cost. So if both Wi-Fi and cellular networks exist, gather only on the
-  // Wi-Fi network. If a network type is "unknown", it has a cost lower than
-  // cellular but higher than Wi-Fi/Ethernet. So if an unknown network exists,
-  // cellular networks will not be used to gather candidates and if a Wi-Fi
-  // network is present, "unknown" networks will not be usd to gather
-  // candidates. Doing so ensures that even if a cellular network type was not
-  // detected initially, it would not be used if a Wi-Fi network is present.
-  PORTALLOCATOR_DISABLE_COSTLY_NETWORKS = 0x2000,
-
-  // When specified, do not collect IPv6 ICE candidates on Wi-Fi.
-  PORTALLOCATOR_ENABLE_IPV6_ON_WIFI = 0x4000,
-
-  // When this flag is set, ports not bound to any specific network interface
-  // will be used, in addition to normal ports bound to the enumerated
-  // interfaces. Without this flag, these "any address" ports would only be
-  // used when network enumeration fails or is disabled. But under certain
-  // conditions, these ports may succeed where others fail, so they may allow
-  // the application to work in a wider variety of environments, at the expense
-  // of having to allocate additional candidates.
-  PORTALLOCATOR_ENABLE_ANY_ADDRESS_PORTS = 0x8000,
-
-  // Exclude link-local network interfaces
-  // from considertaion after adapter enumeration.
-  PORTALLOCATOR_DISABLE_LINK_LOCAL_NETWORKS = 0x10000,
-};
-
-// Defines various reasons that have caused ICE regathering.
-enum class IceRegatheringReason {
-  NETWORK_CHANGE,      // Network interfaces on the device changed
-  NETWORK_FAILURE,     // Regather only on networks that have failed
-  OCCASIONAL_REFRESH,  // Periodic regather on all networks
-  MAX_VALUE
 };
 
 const uint32_t kDefaultPortAllocatorFlags = 0;
 
-const uint32_t kDefaultStepDelay = 1000;  // 1 sec step delay.
 // As per RFC 5245 Appendix B.1, STUN transactions need to be paced at certain
 // internal. Less than 20ms is not acceptable. We choose 50ms as our default.
 const uint32_t kMinimumStepDelay = 50;
 
 // Turning on IPv6 could make many IPv6 interfaces available for connectivity
-// check and delay the call setup time. kDefaultMaxIPv6Networks is the default
-// upper limit of IPv6 networks but could be changed by
-// set_max_ipv6_networks().
-constexpr int kDefaultMaxIPv6Networks = 5;
+// check and delay the call setup time. kMaxIPv6Networks is the upper
+// limit of IPv6 networks.
+constexpr int kMaxIPv6Networks = 5;
 
 // CF = CANDIDATE FILTER
 enum : uint32_t {
@@ -186,7 +146,6 @@ struct RTC_EXPORT RelayServerConfig {
   std::vector<std::string> tls_alpn_protocols;
   std::vector<std::string> tls_elliptic_curves;
   SSLCertificateVerifier* tls_cert_verifier = nullptr;
-  std::string turn_logging_id;
 };
 
 class RTC_EXPORT PortAllocatorSession {
@@ -224,36 +183,12 @@ class RTC_EXPORT PortAllocatorSession {
   // Whether the session is actively getting ports.
   virtual bool IsGettingPorts() = 0;
 
-  //
-  // NOTE: The group of methods below is only used for continual gathering.
-  //
-
-  // ClearGettingPorts should have the same immediate effect as
-  // StopGettingPorts, but if the implementation supports continual gathering,
-  // ClearGettingPorts allows additional ports/candidates to be gathered if the
-  // network conditions change.
-  virtual void ClearGettingPorts() = 0;
-  // Whether it is in the state where the existing gathering process is stopped,
-  // but new ones may be started (basically after calling ClearGettingPorts).
-  virtual bool IsCleared() const;
   // Whether the session has completely stopped.
   virtual bool IsStopped() const;
-  // Re-gathers candidates on networks that do not have any connections. More
-  // precisely, a network interface may have more than one IP addresses (e.g.,
-  // IPv4 and IPv6 addresses). Each address subnet will be used to create a
-  // network. Only if all networks of an interface have no connection, the
-  // implementation should start re-gathering on all networks of that interface.
-  virtual void RegatherOnFailedNetworks() {}
   // Get candidate-level stats from all candidates on the ready ports and return
   // the stats to the given list.
   virtual void GetCandidateStatsFromReadyPorts(
       CandidateStatsList* /* candidate_stats_list */) const {}
-  // Set the interval at which STUN candidates will resend STUN binding requests
-  // on the underlying ports to keep NAT bindings open.
-  // The default value of the interval in implementation is restored if a null
-  // optional value is passed.
-  virtual void SetStunKeepaliveIntervalForReadyPorts(
-      const std::optional<TimeDelta>& /* stun_keepalive_interval */) {}
   // Another way of getting the information provided by the signals below.
   //
   // Ports and candidates are not guaranteed to be in the same order as the
@@ -275,10 +210,8 @@ class RTC_EXPORT PortAllocatorSession {
     port_ready_callbacks_.Send(session, port);
   }
 
-  // Fires this signal when the network of the ports failed (either because the
-  // interface is down, or because there is no connection on the interface),
-  // or when TURN ports are pruned because a higher-priority TURN port becomes
-  // ready(pairable).
+  // Fires this signal when the network of the ports failed because the
+  // interface is down.
   [[deprecated]] void SubscribePortsPruned(
       absl::AnyInvocable<void(PortAllocatorSession*,
                               const std::vector<PortInterface*>&)> callback) {
@@ -326,23 +259,6 @@ class RTC_EXPORT PortAllocatorSession {
                             const IceCandidateErrorEvent& event) {
     candidate_error_callbacks_.Send(session, event);
   }
-  // Candidates should be signaled to be removed when the port that generated
-  // the candidates is removed.
-  [[deprecated]] void SubscribeCandidatesRemoved(
-      absl::AnyInvocable<void(PortAllocatorSession*,
-                              const std::vector<Candidate>&)> callback) {
-    candidates_removed_callbacks_.AddReceiver(std::move(callback));
-  }
-  void SubscribeCandidatesRemoved(
-      void* tag,
-      absl::AnyInvocable<void(PortAllocatorSession*,
-                              const std::vector<Candidate>&)> callback) {
-    candidates_removed_callbacks_.AddReceiver(tag, std::move(callback));
-  }
-  void NotifyCandidatesRemoved(PortAllocatorSession* session,
-                               const std::vector<Candidate>& candidates) {
-    candidates_removed_callbacks_.Send(session, candidates);
-  }
   [[deprecated]] void SubscribeCandidatesAllocationDone(
       absl::AnyInvocable<void(PortAllocatorSession*)> callback) {
     candidates_allocation_done_callbacks_.AddReceiver(std::move(callback));
@@ -354,23 +270,6 @@ class RTC_EXPORT PortAllocatorSession {
   }
   void NotifyCandidatesAllocationDone(PortAllocatorSession* session) {
     candidates_allocation_done_callbacks_.Send(session);
-  }
-
-  [[deprecated("Use SubscribeIceRegathering(void* tag, ...)")]]
-  void SubscribeIceRegathering(
-      absl::AnyInvocable<void(PortAllocatorSession*, IceRegatheringReason)>
-          callback) {
-    ice_regathering_callbacks_.AddReceiver(std::move(callback));
-  }
-  void SubscribeIceRegathering(
-      void* tag,
-      absl::AnyInvocable<void(PortAllocatorSession*, IceRegatheringReason)>
-          callback) {
-    ice_regathering_callbacks_.AddReceiver(tag, std::move(callback));
-  }
-  void NotifyIceRegathering(PortAllocatorSession* session,
-                            IceRegatheringReason reason) {
-    ice_regathering_callbacks_.Send(session, reason);
   }
 
   virtual uint32_t generation();
@@ -433,11 +332,7 @@ class RTC_EXPORT PortAllocatorSession {
       candidates_ready_callbacks_;
   CallbackList<PortAllocatorSession*, const IceCandidateErrorEvent&>
       candidate_error_callbacks_;
-  CallbackList<PortAllocatorSession*, const std::vector<Candidate>&>
-      candidates_removed_callbacks_;
   CallbackList<PortAllocatorSession*> candidates_allocation_done_callbacks_;
-  CallbackList<PortAllocatorSession*, IceRegatheringReason>
-      ice_regathering_callbacks_;
 };
 
 // Every method of PortAllocator (including the destructor) must be called on
@@ -470,22 +365,9 @@ class RTC_EXPORT PortAllocator {
   // FreezeCandidatePool hasn't been called, pooled sessions will be either
   // created or destroyed as necessary.
   //
-  // Returns true if the configuration could successfully be changed.
-  // Deprecated
-  bool SetConfiguration(const ServerAddresses& stun_servers,
+  void SetConfiguration(const ServerAddresses& stun_servers,
                         const std::vector<RelayServerConfig>& turn_servers,
-                        int candidate_pool_size,
-                        bool prune_turn_ports,
-                        TurnCustomizer* turn_customizer = nullptr,
-                        const std::optional<int>&
-                            stun_candidate_keepalive_interval = std::nullopt);
-  bool SetConfiguration(const ServerAddresses& stun_servers,
-                        const std::vector<RelayServerConfig>& turn_servers,
-                        int candidate_pool_size,
-                        PortPrunePolicy turn_port_prune_policy,
-                        TurnCustomizer* turn_customizer = nullptr,
-                        const std::optional<int>&
-                            stun_candidate_keepalive_interval = std::nullopt);
+                        int candidate_pool_size);
 
   const ServerAddresses& stun_servers() const {
     CheckRunOnValidThreadIfInitialized();
@@ -502,23 +384,12 @@ class RTC_EXPORT PortAllocator {
     return candidate_pool_size_;
   }
 
-  const std::optional<TimeDelta>& stun_candidate_keepalive_interval() const {
-    CheckRunOnValidThreadIfInitialized();
-    return stun_candidate_keepalive_interval_;
-  }
-
   // Sets the network types to ignore.
   // Values are defined by the AdapterType enum.
   // For instance, calling this with
   // ADAPTER_TYPE_ETHERNET | ADAPTER_TYPE_LOOPBACK will ignore Ethernet and
   // loopback interfaces.
   virtual void SetNetworkIgnoreMask(int network_ignore_mask) = 0;
-
-  // Set whether VPN connections should be preferred, avoided, mandated or
-  // blocked.
-  virtual void SetVpnPreference(VpnPreference preference) {
-    vpn_preference_ = preference;
-  }
 
   std::unique_ptr<PortAllocatorSession> CreateSession(
       absl::string_view content_name,
@@ -588,50 +459,6 @@ class RTC_EXPORT PortAllocator {
     return true;
   }
 
-  // Can be used to change the default numer of IPv6 network interfaces used
-  // (5). Can set to INT_MAX to effectively disable the limit.
-  //
-  // TODO(deadbeef): Applications shouldn't have to arbitrarily limit the
-  // number of available IPv6 network interfaces just because they could slow
-  // ICE down. We should work on making our ICE logic smarter (for example,
-  // prioritizing pinging connections that are most likely to work) so that
-  // every network interface can be used without impacting ICE's speed.
-  void set_max_ipv6_networks(int networks) {
-    CheckRunOnValidThreadIfInitialized();
-    max_ipv6_networks_ = networks;
-  }
-
-  int max_ipv6_networks() {
-    CheckRunOnValidThreadIfInitialized();
-    return max_ipv6_networks_;
-  }
-
-  // Delay between different candidate gathering phases (UDP, TURN, TCP).
-  // Defaults to 1 second, but PeerConnection sets it to 50ms.
-  // TODO(deadbeef): Get rid of this. Its purpose is to avoid sending too many
-  // STUN transactions at once, but that's already happening if you configure
-  // multiple STUN servers or have multiple network interfaces. We should
-  // implement some global pacing logic instead if that's our goal.
-  uint32_t step_delay() const {
-    CheckRunOnValidThreadIfInitialized();
-    return step_delay_;
-  }
-
-  void set_step_delay(uint32_t delay) {
-    CheckRunOnValidThreadIfInitialized();
-    step_delay_ = delay;
-  }
-
-  bool allow_tcp_listen() const {
-    CheckRunOnValidThreadIfInitialized();
-    return allow_tcp_listen_;
-  }
-
-  void set_allow_tcp_listen(bool allow_tcp_listen) {
-    CheckRunOnValidThreadIfInitialized();
-    allow_tcp_listen_ = allow_tcp_listen;
-  }
-
   uint32_t candidate_filter() {
     CheckRunOnValidThreadIfInitialized();
     return candidate_filter_;
@@ -641,34 +468,11 @@ class RTC_EXPORT PortAllocator {
   // they are created via CreateSession, and also pooled sessions when one is
   // taken via TakePooledSession.
   //
-  // A change in the candidate filter also fires a signal
-  // `SignalCandidateFilterChanged`, so that objects subscribed to this signal
-  // can, for example, update the candidate filter for sessions created by this
-  // allocator and already taken by the object.
-  //
-  // Specifically for the session taken by the ICE transport, we currently do
-  // not support removing candidate pairs formed with local candidates from this
-  // session that are disabled by the new candidate filter.
+  // Sessions already taken keep the filter they were given.
   void SetCandidateFilter(uint32_t filter);
   // Deprecated.
   // TODO(qingsi): Remove this after Chromium migrates to the new method.
   void set_candidate_filter(uint32_t filter) { SetCandidateFilter(filter); }
-
-  // Deprecated (by the next method).
-  bool prune_turn_ports() const {
-    CheckRunOnValidThreadIfInitialized();
-    return turn_port_prune_policy_ == PRUNE_BASED_ON_PRIORITY;
-  }
-
-  PortPrunePolicy turn_port_prune_policy() const {
-    CheckRunOnValidThreadIfInitialized();
-    return turn_port_prune_policy_;
-  }
-
-  TurnCustomizer* turn_customizer() {
-    CheckRunOnValidThreadIfInitialized();
-    return turn_customizer_;
-  }
 
   // Collect candidate stats from pooled allocator sessions. This can be used to
   // collect candidate stats without creating an offer/answer or setting local
@@ -680,16 +484,6 @@ class RTC_EXPORT PortAllocator {
 
   // Return IceParameters of the pooled sessions.
   std::vector<IceParameters> GetPooledIceCredentials();
-
-  // Fired when `candidate_filter_` changes.
-  void SubscribeCandidateFilterChanged(
-      void* tag,
-      absl::AnyInvocable<void(uint32_t, uint32_t)> callback) {
-    candidate_filter_callbacks_.AddReceiver(tag, std::move(callback));
-  }
-  void UnsubscribeCandidateFilterChanged(void* tag) {
-    candidate_filter_callbacks_.RemoveReceivers(tag);
-  }
 
  protected:
   // TODO(webrtc::13579): Remove std::string version once downstream users have
@@ -721,27 +515,14 @@ class RTC_EXPORT PortAllocator {
   uint32_t flags_;
   int min_port_;
   int max_port_;
-  int max_ipv6_networks_;
-  uint32_t step_delay_;
-  bool allow_tcp_listen_;
   uint32_t candidate_filter_;
-  std::string origin_;
   SequenceChecker thread_checker_;
-  VpnPreference vpn_preference_ = VpnPreference::kDefault;
 
  private:
   ServerAddresses stun_servers_;
   std::vector<RelayServerConfig> turn_servers_;
   int candidate_pool_size_ = 0;  // Last value passed into SetConfiguration.
   std::vector<std::unique_ptr<PortAllocatorSession>> pooled_sessions_;
-  PortPrunePolicy turn_port_prune_policy_ = NO_PRUNE;
-
-  // Customizer for TURN messages.
-  // The instance is owned by application and will be shared among
-  // all TurnPort(s) created.
-  TurnCustomizer* turn_customizer_ = nullptr;
-
-  std::optional<TimeDelta> stun_candidate_keepalive_interval_;
 
   // If true, TakePooledSession() will only return sessions that has same ice
   // credentials as requested.
@@ -751,11 +532,6 @@ class RTC_EXPORT PortAllocator {
   // if ice_credentials is nullptr.
   std::vector<std::unique_ptr<PortAllocatorSession>>::const_iterator
   FindPooledSession(const IceParameters* ice_credentials = nullptr) const;
-  void NotifyCandidateFilterChanged(uint32_t prev_filter, uint32_t cur_filter) {
-    candidate_filter_callbacks_.Send(prev_filter, cur_filter);
-  }
-
-  CallbackList<uint32_t, uint32_t> candidate_filter_callbacks_;
   // ICE tie breaker.
   uint64_t tiebreaker_;
 };

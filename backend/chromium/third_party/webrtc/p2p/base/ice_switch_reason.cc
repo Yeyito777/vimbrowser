@@ -18,8 +18,6 @@ std::string IceSwitchReasonToString(IceSwitchReason reason) {
   switch (reason) {
     case IceSwitchReason::REMOTE_CANDIDATE_GENERATION_CHANGE:
       return "remote candidate generation maybe changed";
-    case IceSwitchReason::NETWORK_PREFERENCE_CHANGE:
-      return "network preference changed";
     case IceSwitchReason::NEW_CONNECTION_FROM_LOCAL_CANDIDATE:
       return "new candidate pairs created from a new local candidate";
     case IceSwitchReason::NEW_CONNECTION_FROM_REMOTE_CANDIDATE:
@@ -36,8 +34,6 @@ std::string IceSwitchReasonToString(IceSwitchReason reason) {
       return "selected candidate pair destroyed";
     case IceSwitchReason::ICE_CONTROLLER_RECHECK:
       return "ice-controller-request-recheck";
-    case IceSwitchReason::APPLICATION_REQUESTED:
-      return "application requested";
     case IceSwitchReason::UNKNOWN:
     default:
       return "unknown";

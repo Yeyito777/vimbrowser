@@ -58,7 +58,6 @@
 #include "api/transport/bitrate_settings.h"
 #include "api/transport/data_channel_transport_interface.h"
 #include "api/transport/enums.h"
-#include "api/turn_customizer.h"
 #include "call/call.h"
 #include "call/payload_type.h"
 #include "call/payload_type_picker.h"
@@ -226,7 +225,6 @@ class PeerConnection : public PeerConnectionInternal,
   bool AddIceCandidate(const IceCandidate* candidate) override;
   void AddIceCandidate(std::unique_ptr<IceCandidate> candidate,
                        std::function<void(RTCError)> callback) override;
-  bool RemoveIceCandidate(const IceCandidate* candidate) override;
 
   RTCError SetBitrate(const BitrateSettings& bitrate) override;
   void ReconfigureBandwidthEstimation(
@@ -458,8 +456,8 @@ class PeerConnection : public PeerConnectionInternal,
   void CloseOnNetworkThread(
       std::vector<absl::AnyInvocable<void() &&>>& network_tasks);
   JsepTransportController* InitializeTransportController_n(
-      std::unique_ptr<JsepTransportController> controller,
-      const RTCConfiguration& configuration) RTC_RUN_ON(network_thread());
+      std::unique_ptr<JsepTransportController> controller)
+      RTC_RUN_ON(network_thread());
 
   scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>
   FindTransceiverBySender(scoped_refptr<RtpSenderInterface> sender)
@@ -485,11 +483,6 @@ class PeerConnection : public PeerConnectionInternal,
                            int error_code,
                            const std::string& error_text)
       RTC_RUN_ON(signaling_thread());
-  // Some local ICE candidates have been removed.
-  void OnIceCandidatesRemoved(absl::string_view mid,
-                              const std::vector<Candidate>& candidates)
-      RTC_RUN_ON(signaling_thread());
-
   void OnSelectedCandidatePairChanged(const CandidatePairChangeEvent& event)
       RTC_RUN_ON(signaling_thread());
 
@@ -499,24 +492,17 @@ class PeerConnection : public PeerConnectionInternal,
   }
 
   // Called when first configuring the port allocator.
-  struct InitializePortAllocatorResult {
-    bool enable_ipv6;
-  };
-  InitializePortAllocatorResult InitializePortAllocator_n(
+  void InitializePortAllocator_n(
       const ServerAddresses& stun_servers,
       const std::vector<RelayServerConfig>& turn_servers,
       const RTCConfiguration& configuration);
   // Called when SetConfiguration is called to apply the supported subset
   // of the configuration on the network thread.
-  bool ReconfigurePortAllocator_n(
+  void ReconfigurePortAllocator_n(
       const ServerAddresses& stun_servers,
       const std::vector<RelayServerConfig>& turn_servers,
       IceTransportsType type,
-      int candidate_pool_size,
-      PortPrunePolicy turn_port_prune_policy,
-      TurnCustomizer* turn_customizer,
-      std::optional<int> stun_candidate_keepalive_interval,
-      bool have_local_description);
+      int candidate_pool_size);
 
   // Starts output of an RTC event log to the given output object.
   // This function should only be called from the worker thread.
@@ -544,9 +530,6 @@ class PeerConnection : public PeerConnectionInternal,
       const std::vector<Candidate>& candidates) RTC_RUN_ON(signaling_thread());
   void OnTransportControllerCandidateError(const IceCandidateErrorEvent& event)
       RTC_RUN_ON(signaling_thread());
-  void OnTransportControllerCandidatesRemoved(
-      absl::string_view mid,
-      const std::vector<Candidate>& candidates) RTC_RUN_ON(signaling_thread());
   void OnTransportControllerCandidateChanged(
       const CandidatePairChangeEvent& event) RTC_RUN_ON(signaling_thread());
   void OnTransportControllerDtlsHandshakeError(SSLHandshakeError error);

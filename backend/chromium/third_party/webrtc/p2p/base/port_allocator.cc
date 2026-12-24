@@ -88,10 +88,6 @@ PortAllocatorSession::PortAllocatorSession(absl::string_view content_name,
 
 PortAllocatorSession::~PortAllocatorSession() = default;
 
-bool PortAllocatorSession::IsCleared() const {
-  return false;
-}
-
 bool PortAllocatorSession::IsStopped() const {
   return false;
 }
@@ -108,9 +104,6 @@ PortAllocator::PortAllocator()
     : flags_(kDefaultPortAllocatorFlags),
       min_port_(0),
       max_port_(0),
-      max_ipv6_networks_(kDefaultMaxIPv6Networks),
-      step_delay_(kDefaultStepDelay),
-      allow_tcp_listen_(true),
       candidate_filter_(CF_ALL),
       tiebreaker_(CreateRandomId64()) {
   // The allocator will be attached to a thread in Initialize.
@@ -130,28 +123,10 @@ void PortAllocator::set_restrict_ice_credentials_change(bool value) {
   restrict_ice_credentials_change_ = value;
 }
 
-// Deprecated
-bool PortAllocator::SetConfiguration(
+void PortAllocator::SetConfiguration(
     const ServerAddresses& stun_servers,
     const std::vector<RelayServerConfig>& turn_servers,
-    int candidate_pool_size,
-    bool prune_turn_ports,
-    TurnCustomizer* turn_customizer,
-    const std::optional<int>& stun_candidate_keepalive_interval) {
-  PortPrunePolicy turn_port_prune_policy =
-      prune_turn_ports ? PRUNE_BASED_ON_PRIORITY : NO_PRUNE;
-  return SetConfiguration(stun_servers, turn_servers, candidate_pool_size,
-                          turn_port_prune_policy, turn_customizer,
-                          stun_candidate_keepalive_interval);
-}
-
-bool PortAllocator::SetConfiguration(
-    const ServerAddresses& stun_servers,
-    const std::vector<RelayServerConfig>& turn_servers,
-    int candidate_pool_size,
-    PortPrunePolicy turn_port_prune_policy,
-    TurnCustomizer* turn_customizer,
-    const std::optional<int>& stun_candidate_keepalive_interval) {
+    int candidate_pool_size) {
   RTC_DCHECK_GE(candidate_pool_size, 0);
   RTC_DCHECK_LE(candidate_pool_size, static_cast<int>(UINT16_MAX));
   CheckRunOnValidThreadIfInitialized();
@@ -163,7 +138,6 @@ bool PortAllocator::SetConfiguration(
       (stun_servers != stun_servers_ || turn_servers != turn_servers_);
   stun_servers_ = stun_servers;
   turn_servers_ = turn_servers;
-  turn_port_prune_policy_ = turn_port_prune_policy;
 
   candidate_pool_size_ = candidate_pool_size;
 
@@ -173,26 +147,11 @@ bool PortAllocator::SetConfiguration(
     pooled_sessions_.clear();
   }
 
-  turn_customizer_ = turn_customizer;
-
   // If `candidate_pool_size_` is less than the number of pooled sessions, get
   // rid of the extras.
   while (candidate_pool_size_ < static_cast<int>(pooled_sessions_.size())) {
     pooled_sessions_.back().reset(nullptr);
     pooled_sessions_.pop_back();
-  }
-
-  // `stun_candidate_keepalive_interval_` will be used in STUN port allocation
-  // in future sessions. We also update the ready ports in the pooled sessions.
-  // Ports in sessions that are taken and owned by P2PTransportChannel will be
-  // updated there via IceConfig.
-  stun_candidate_keepalive_interval_ =
-      stun_candidate_keepalive_interval.has_value()
-          ? std::optional(TimeDelta::Millis(*stun_candidate_keepalive_interval))
-          : std::nullopt;
-  for (const auto& session : pooled_sessions_) {
-    session->SetStunKeepaliveIntervalForReadyPorts(
-        stun_candidate_keepalive_interval_);
   }
 
   // If `candidate_pool_size_` is greater than the number of pooled sessions,
@@ -207,7 +166,6 @@ bool PortAllocator::SetConfiguration(
     pooled_sessions_.push_back(
         std::unique_ptr<PortAllocatorSession>(pooled_session));
   }
-  return true;
 }
 
 std::unique_ptr<PortAllocatorSession> PortAllocator::CreateSession(
@@ -286,12 +244,7 @@ void PortAllocator::DiscardCandidatePool() {
 
 void PortAllocator::SetCandidateFilter(uint32_t filter) {
   CheckRunOnValidThreadIfInitialized();
-  if (candidate_filter_ == filter) {
-    return;
-  }
-  uint32_t prev_filter = candidate_filter_;
   candidate_filter_ = filter;
-  NotifyCandidateFilterChanged(prev_filter, filter);
 }
 
 void PortAllocator::GetCandidateStatsFromPooledSessions(

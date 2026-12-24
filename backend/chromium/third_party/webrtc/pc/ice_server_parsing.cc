@@ -391,11 +391,6 @@ RTCError ParseAndValidateIceServersFromConfiguration(
     turn_servers.resize(kMaxTurnServers);
   }
 
-  // Add the turn logging id to all turn servers
-  for (RelayServerConfig& turn_server : turn_servers) {
-    turn_server.turn_logging_id = configuration.turn_logging_id;
-  }
-
   return RTCError::OK();
 }
 

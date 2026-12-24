@@ -165,11 +165,6 @@ class IceCandidateCollection final {
   // Appends a collection of candidates.
   void Append(IceCandidateCollection collection);
 
-  // Removes the candidate that has a matching address and protocol.
-  //
-  // Returns the number of candidates that were removed.
-  size_t remove(const IceCandidate* candidate);
-
   const std::vector<std::unique_ptr<IceCandidate>>& candidates() const {
     return candidates_;
   }
@@ -273,14 +268,6 @@ class RTC_EXPORT SessionDescriptionInterface final {
   // that corresponds to `candidate.sdp_mid()` or
   // `candidate.sdp_mline_index()`.
   bool AddCandidate(const IceCandidate* candidate);
-
-  // Removes the first matching candidate (at most 1) from the description
-  // that meets the `Candidate::MatchesForRemoval()` requirement and matches
-  // either the `IceCandidate::sdp_mid()` property or
-  // `IceCandidate::sdp_mline_index()`.
-  //
-  // Returns false if no matching candidate was found (and removed).
-  bool RemoveCandidate(const IceCandidate* candidate);
 
   // Returns the number of m= sections in the session description.
   size_t number_of_mediasections() const;

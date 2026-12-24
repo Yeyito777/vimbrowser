@@ -290,22 +290,6 @@ bool SessionDescriptionInterface::AddCandidate(const IceCandidate* candidate) {
   return true;
 }
 
-bool SessionDescriptionInterface::RemoveCandidate(
-    const IceCandidate* candidate) {
-  RTC_DCHECK_RUN_ON(&sequence_checker_);
-  size_t index = 0u;
-  if (!GetMediasectionIndex(candidate, &index)) {
-    return false;
-  }
-  IceCandidateCollection& candidates = candidate_collection_[index];
-  if (!candidates.remove(candidate)) {
-    return false;
-  }
-  UpdateConnectionAddress(candidates,
-                          description()->contents()[index].media_description());
-  return true;
-}
-
 const IceCandidateCollection* SessionDescriptionInterface::candidates(
     size_t mediasection_index) const {
   RTC_DCHECK_RUN_ON(&sequence_checker_);

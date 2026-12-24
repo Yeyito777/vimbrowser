@@ -70,13 +70,6 @@ class RTC_EXPORT PacketSocketFactory {
       uint16_t min_port,
       uint16_t max_port) = 0;
 
-  virtual std::unique_ptr<AsyncListenSocket> CreateServerTcpSocket(
-      const Environment& env,
-      const SocketAddress& local_address,
-      uint16_t min_port,
-      uint16_t max_port,
-      int opts) = 0;
-
   virtual std::unique_ptr<AsyncPacketSocket> CreateClientTcpSocket(
       const Environment& env,
       const SocketAddress& local_address,

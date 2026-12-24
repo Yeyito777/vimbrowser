@@ -117,7 +117,6 @@
 #include "api/transport/bitrate_settings.h"
 #include "api/transport/enums.h"
 #include "api/transport/network_control.h"
-#include "api/turn_customizer.h"
 #include "api/units/time_delta.h"
 #include "api/video/video_bitrate_allocator_factory.h"
 #include "api/video_codecs/video_decoder_factory.h"
@@ -270,34 +269,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     kRtcpMuxPolicyRequire,
   };
 
-  enum TcpCandidatePolicy {
-    kTcpCandidatePolicyEnabled,
-    kTcpCandidatePolicyDisabled
-  };
-
-  enum CandidateNetworkPolicy {
-    kCandidateNetworkPolicyAll,
-    kCandidateNetworkPolicyLowCost
-  };
-
-  enum ContinualGatheringPolicy { GATHER_ONCE, GATHER_CONTINUALLY };
-
-  struct PortAllocatorConfig {
-    // For min_port and max_port, 0 means not specified.
-    int min_port = 0;
-    int max_port = 0;
-    uint32_t flags = 0;  // Same as kDefaultPortAllocatorFlags.
-  };
-
-  enum class RTCConfigurationType {
-    // A configuration that is safer to use, despite not having the best
-    // performance. Currently this is the default configuration.
-    kSafe,
-    // An aggressive configuration that has better performance, although it
-    // may be riskier and may need extra support in the application.
-    kAggressive
-  };
-
   // TODO(hbos): Change into class with private data and public getters.
   // TODO(nisse): In particular, accessing fields directly from an
   // application is brittle, since the organization mirrors the
@@ -313,7 +284,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
 
     RTCConfiguration();
     RTCConfiguration(const RTCConfiguration&);
-    explicit RTCConfiguration(RTCConfigurationType type);
     ~RTCConfiguration();
 
     bool operator==(const RTCConfiguration& o) const;
@@ -329,20 +299,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
       media_config.stats_timestamp_with_environment_clock = enable;
     }
 
-    bool cpu_adaptation() const {
-      return media_config.video.enable_cpu_adaptation;
-    }
-    void set_cpu_adaptation(bool enable) {
-      media_config.video.enable_cpu_adaptation = enable;
-    }
-
-    bool suspend_below_min_bitrate() const {
-      return media_config.video.suspend_below_min_bitrate;
-    }
-    void set_suspend_below_min_bitrate(bool enable) {
-      media_config.video.suspend_below_min_bitrate = enable;
-    }
-
     bool prerenderer_smoothing() const {
       return media_config.video.enable_prerenderer_smoothing;
     }
@@ -350,39 +306,8 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
       media_config.video.enable_prerenderer_smoothing = enable;
     }
 
-    int audio_rtcp_report_interval_ms() const {
-      return media_config.audio.rtcp_report_interval_ms;
-    }
-    void set_audio_rtcp_report_interval_ms(int audio_rtcp_report_interval_ms) {
-      media_config.audio.rtcp_report_interval_ms =
-          audio_rtcp_report_interval_ms;
-    }
-
-    int video_rtcp_report_interval_ms() const {
-      return media_config.video.rtcp_report_interval_ms;
-    }
-    void set_video_rtcp_report_interval_ms(int video_rtcp_report_interval_ms) {
-      media_config.video.rtcp_report_interval_ms =
-          video_rtcp_report_interval_ms;
-    }
-
-    // Settings for the port allcoator. Applied only if the port allocator is
-    // created by PeerConnectionFactory, not if it is injected with
-    // PeerConnectionDependencies
-    int min_port() const { return port_allocator_config.min_port; }
-    void set_min_port(int port) { port_allocator_config.min_port = port; }
-    int max_port() const { return port_allocator_config.max_port; }
-    void set_max_port(int port) { port_allocator_config.max_port = port; }
-    uint32_t port_allocator_flags() { return port_allocator_config.flags; }
-    void set_port_allocator_flags(uint32_t flags) {
-      port_allocator_config.flags = flags;
-    }
-
-    static const int kUndefined = -1;
     // Default maximum number of packets in the audio jitter buffer.
     static const int kAudioJitterBufferMaxPackets = 200;
-    // ICE connection receiving timeout for aggressive configuration.
-    static const int kAggressiveIceConnectionReceivingTimeout = 1000;
 
     ////////////////////////////////////////////////////////////////////////
     // The below few fields mirror the standard RTCConfiguration dictionary:
@@ -408,41 +333,9 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     // default will be used.
     //////////////////////////////////////////////////////////////////////////
 
-    // If set to true, don't gather IPv6 ICE candidates on Wi-Fi.
-    // Only intended to be used on specific devices. Certain phones disable IPv6
-    // when the screen is turned off and it would be better to just disable the
-    // IPv6 ICE candidates on Wi-Fi in those cases.
-    bool disable_ipv6_on_wifi = false;
-
-    // By default, the PeerConnection will use a limited number of IPv6 network
-    // interfaces, in order to avoid too many ICE candidate pairs being created
-    // and delaying ICE completion.
-    //
-    // Can be set to INT_MAX to effectively disable the limit.
-    int max_ipv6_networks = kDefaultMaxIPv6Networks;
-
-    // Exclude link-local network interfaces
-    // from consideration for gathering ICE candidates.
-    bool disable_link_local_networks = false;
-
-    // Minimum bitrate at which screencast video tracks will be encoded at.
-    // This means adding padding bits up to this bitrate, which can help
-    // when switching from a static scene to one with motion.
-    std::optional<int> screencast_min_bitrate;
-
     /////////////////////////////////////////////////
     // The below fields are not part of the standard.
     /////////////////////////////////////////////////
-
-    // Can be used to disable TCP candidate generation.
-    TcpCandidatePolicy tcp_candidate_policy = kTcpCandidatePolicyEnabled;
-
-    // Can be used to avoid gathering candidates for a "higher cost" network,
-    // if a lower cost one exists. For example, if both Wi-Fi and cellular
-    // interfaces are available, this could be used to avoid using the cellular
-    // interface.
-    CandidateNetworkPolicy candidate_network_policy =
-        kCandidateNetworkPolicyAll;
 
     // The maximum number of packets that can be stored in the NetEq audio
     // jitter buffer. Can be reduced to lower tolerated audio latency.
@@ -455,185 +348,20 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     // The minimum delay in milliseconds for the audio jitter buffer.
     int audio_jitter_buffer_min_delay_ms = 0;
 
-    // Timeout in milliseconds before an ICE candidate pair is considered to be
-    // "not receiving", after which a lower priority candidate pair may be
-    // selected.
-    int ice_connection_receiving_timeout = kUndefined;
-
-    // Interval in milliseconds at which an ICE "backup" candidate pair will be
-    // pinged. This is a candidate pair which is not actively in use, but may
-    // be switched to if the active candidate pair becomes unusable.
-    //
-    // This is relevant mainly to Wi-Fi/cell handoff; the application may not
-    // want this backup cellular candidate pair pinged frequently, since it
-    // consumes data/battery.
-    int ice_backup_candidate_pair_ping_interval = kUndefined;
-
-    // Can be used to enable continual gathering, which means new candidates
-    // will be gathered as network interfaces change. Note that if continual
-    // gathering is used, the candidate removal API should also be used, to
-    // avoid an ever-growing list of candidates.
-    ContinualGatheringPolicy continual_gathering_policy = GATHER_ONCE;
-
-    // If set to true, candidate pairs will be pinged in order of most likely
-    // to work (which means using a TURN server, generally), rather than in
-    // standard priority order.
-    bool prioritize_most_likely_ice_candidate_pairs = false;
-
     // Implementation defined settings. A public member only for the benefit of
     // the implementation. Applications must not access it directly, and should
     // instead use provided accessor methods, e.g., set_cpu_adaptation.
     struct MediaConfig media_config;
 
-    // If set to true, only one preferred TURN allocation will be used per
-    // network interface. UDP is preferred over TCP and IPv6 over IPv4. This
-    // can be used to cut down on the number of candidate pairings.
-    // Deprecated. TODO(webrtc:11026) Remove this flag once the downstream
-    // dependency is removed.
-    bool prune_turn_ports = false;
-
-    // The policy used to prune turn port.
-    PortPrunePolicy turn_port_prune_policy = NO_PRUNE;
-
-    PortPrunePolicy GetTurnPortPrunePolicy() const {
-      return prune_turn_ports ? PRUNE_BASED_ON_PRIORITY
-                              : turn_port_prune_policy;
-    }
-
-    // If set to true, this means the ICE transport should presume TURN-to-TURN
-    // candidate pairs will succeed, even before a binding response is received.
-    // This can be used to optimize the initial connection time, since the DTLS
-    // handshake can begin immediately.
-    bool presume_writable_when_fully_relayed = false;
-
-    // If true, "renomination" will be added to the ice options in the transport
-    // description.
-    // See: https://tools.ietf.org/html/draft-thatcher-ice-renomination-00
-    bool enable_ice_renomination = false;
-
-    // If true, the ICE role is re-determined when the PeerConnection sets a
-    // local transport description that indicates an ICE restart.
-    //
-    // This is standard RFC5245 ICE behavior, but causes unnecessary role
-    // thrashing, so an application may wish to avoid it. This role
-    // re-determining was removed in ICEbis (ICE v2).
-    bool redetermine_role_on_ice_restart = true;
-
-    // This flag is only effective when `continual_gathering_policy` is
-    // GATHER_CONTINUALLY.
-    //
-    // If true, after the ICE transport type is changed such that new types of
-    // ICE candidates are allowed by the new transport type, e.g. from
-    // IceTransportsType::kRelay to IceTransportsType::kAll, candidates that
-    // have been gathered by the ICE transport but not matching the previous
-    // transport type and as a result not observed by PeerConnectionObserver,
-    // will be surfaced to the observer.
-    bool surface_ice_candidates_on_ice_transport_type_changed = false;
-
-    // The following fields define intervals in milliseconds at which ICE
-    // connectivity checks are sent.
-    //
-    // We consider ICE is "strongly connected" for an agent when there is at
-    // least one candidate pair that currently succeeds in connectivity check
-    // from its direction i.e. sending a STUN ping and receives a STUN ping
-    // response, AND all candidate pairs have sent a minimum number of pings for
-    // connectivity (this number is implementation-specific). Otherwise, ICE is
-    // considered in "weak connectivity".
-    //
-    // Note that the above notion of strong and weak connectivity is not defined
-    // in RFC 5245, and they apply to our current ICE implementation only.
-    //
-    // 1) ice_check_interval_strong_connectivity defines the interval applied to
-    // ALL candidate pairs when ICE is strongly connected, and it overrides the
-    // default value of this interval in the ICE implementation;
-    // 2) ice_check_interval_weak_connectivity defines the counterpart for ALL
-    // pairs when ICE is weakly connected, and it overrides the default value of
-    // this interval in the ICE implementation;
-    // 3) ice_check_min_interval defines the minimal interval (equivalently the
-    // maximum rate) that overrides the above two intervals when either of them
-    // is less.
-    std::optional<int> ice_check_interval_strong_connectivity;
-    std::optional<int> ice_check_interval_weak_connectivity;
-    std::optional<int> ice_check_min_interval;
-
-    // The min time period for which a candidate pair must wait for response to
-    // connectivity checks before it becomes unwritable. This parameter
-    // overrides the default value in the ICE implementation if set.
-    std::optional<int> ice_unwritable_timeout;
-
-    // The min number of connectivity checks that a candidate pair must sent
-    // without receiving response before it becomes unwritable. This parameter
-    // overrides the default value in the ICE implementation if set.
-    std::optional<int> ice_unwritable_min_checks;
-
-    // The min time period for which a candidate pair must wait for response to
-    // connectivity checks it becomes inactive. This parameter overrides the
-    // default value in the ICE implementation if set.
-    std::optional<int> ice_inactive_timeout;
-
-    // The interval in milliseconds at which STUN candidates will resend STUN
-    // binding requests to keep NAT bindings open.
-    std::optional<int> stun_candidate_keepalive_interval;
-
-    // Optional TurnCustomizer.
-    // With this class one can modify outgoing TURN messages.
-    // The object passed in must remain valid until PeerConnection::Close() is
-    // called.
-    TurnCustomizer* turn_customizer = nullptr;
-
-    // Preferred network interface.
-    // A candidate pair on a preferred network has a higher precedence in ICE
-    // than one on an un-preferred network, regardless of priority or network
-    // cost.
-    std::optional<AdapterType> network_preference;
-
     // Defines advanced optional cryptographic settings related to SRTP and
     // frame encryption for native WebRTC.
     CryptoOptions crypto_options;
 
-    // Configure if we should include the SDP attribute extmap-allow-mixed in
-    // our offer on session level.
-    bool offer_extmap_allow_mixed = true;
-
-    // TURN logging identifier.
-    // This identifier is added to a TURN allocation
-    // and it intended to be used to be able to match client side
-    // logs with TURN server logs. It will not be added if it's an empty string.
-    std::string turn_logging_id;
-
     // Added to be able to control rollout of this feature.
     bool enable_implicit_rollback = false;
 
-    // The delay before doing a usage histogram report for long-lived
-    // PeerConnections. Used for testing only.
-    std::optional<int> report_usage_pattern_delay_ms;
-
-    // The ping interval (ms) when the connection is stable and writable. This
-    // parameter overrides the default value in the ICE implementation if set.
-    std::optional<int> stable_writable_connection_ping_interval_ms;
-
-    // Whether this PeerConnection will avoid VPNs (kAvoidVpn), prefer VPNs
-    // (kPreferVpn), only work over VPN (kOnlyUseVpn) or only work over non-VPN
-    // (kNeverUseVpn) interfaces. This controls which local interfaces the
-    // PeerConnection will prefer to connect over. Since VPN detection is not
-    // perfect, adherence to this preference cannot be guaranteed.
-    VpnPreference vpn_preference = VpnPreference::kDefault;
-
-    PortAllocatorConfig port_allocator_config;
-
     // The burst interval of the pacer, see TaskQueuePacedSender constructor.
     std::optional<TimeDelta> pacer_burst_interval;
-
-    // Always negotiate datachannels as the first m-line in the SDP even if
-    // no datachannel have been created yet.
-    // https://github.com/w3c/webrtc-pc/issues/3072
-    bool always_negotiate_data_channels = false;
-
-    // Number of SCTP streams to negotiate at SCTP connection establishment.
-    // Chiefly useful for testing what happens when you run out.
-    // This controls the announced_maximum_outgoing_streams parameter
-    // of the DcSctpOptions struct.
-    int max_sctp_streams = kMaxSctpStreams;
 
     //
     // Don't forget to update operator== if adding something.
@@ -971,8 +699,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   // projects.
   virtual void AddIceCandidate(std::unique_ptr<IceCandidate> candidate,
                                std::function<void(RTCError)> callback) {}
-  virtual bool RemoveIceCandidate(const IceCandidate* candidate) = 0;
-
   // SetBitrate limits the bandwidth allocated for all RTP streams sent by
   // this PeerConnection. Other limitations might affect these limits and
   // are respected (for example "b=AS" in SDP).
@@ -1157,10 +883,6 @@ class PeerConnectionObserver {
                                    const std::string& /* url */,
                                    int /* error_code */,
                                    const std::string& /* error_text */) {}
-
-  // Fired when an IceCandidate has been removed.
-  virtual void OnIceCandidateRemoved(const IceCandidate* candidate) {
-  }
 
   // Called when the ICE connection receiving status changes.
   virtual void OnIceConnectionReceivingChange(bool /* receiving */) {}

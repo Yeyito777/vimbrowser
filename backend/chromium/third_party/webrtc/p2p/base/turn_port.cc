@@ -31,7 +31,6 @@
 #include "api/task_queue/pending_task_safety_flag.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/transport/stun.h"
-#include "api/turn_customizer.h"
 #include "api/units/time_delta.h"
 #include "p2p/base/connection.h"
 #include "p2p/base/p2p_constants.h"
@@ -66,7 +65,6 @@ static const int TURN_ALLOCATE_REQUEST = STUN_ALLOCATE_REQUEST;
 // Attributes in comprehension-optional range,
 // ignored by TURN server that doesn't know about them.
 // https://tools.ietf.org/html/rfc5389#section-18.2
-const int STUN_ATTR_TURN_LOGGING_ID = 0xff05;
 
 // TODO(juberti): Extract to turnmessage.h
 static const int TURN_DEFAULT_PORT = 3478;
@@ -232,7 +230,6 @@ TurnPort::TurnPort(const PortParametersRef& args,
                    int server_priority,
                    const std::vector<std::string>& tls_alpn_protocols,
                    const std::vector<std::string>& tls_elliptic_curves,
-                   TurnCustomizer* customizer,
                    SSLCertificateVerifier* tls_cert_verifier)
     : Port(args, IceCandidateType::kRelay),
       server_address_(server_address),
@@ -252,8 +249,7 @@ TurnPort::TurnPort(const PortParametersRef& args,
       next_channel_number_(TURN_CHANNEL_NUMBER_START),
       state_(STATE_CONNECTING),
       server_priority_(server_priority),
-      allocate_mismatch_retries_(0),
-      turn_customizer_(customizer) {}
+      allocate_mismatch_retries_(0) {}
 
 TurnPort::TurnPort(const PortParametersRef& args,
                    uint16_t min_port,
@@ -263,7 +259,6 @@ TurnPort::TurnPort(const PortParametersRef& args,
                    int server_priority,
                    const std::vector<std::string>& tls_alpn_protocols,
                    const std::vector<std::string>& tls_elliptic_curves,
-                   TurnCustomizer* customizer,
                    SSLCertificateVerifier* tls_cert_verifier)
     : Port(args, IceCandidateType::kRelay, min_port, max_port),
       server_address_(server_address),
@@ -283,8 +278,7 @@ TurnPort::TurnPort(const PortParametersRef& args,
       next_channel_number_(TURN_CHANNEL_NUMBER_START),
       state_(STATE_CONNECTING),
       server_priority_(server_priority),
-      allocate_mismatch_retries_(0),
-      turn_customizer_(customizer) {}
+      allocate_mismatch_retries_(0) {}
 
 TurnPort::~TurnPort() {
   // TODO(juberti): Should this even be necessary?
@@ -333,10 +327,6 @@ TlsCertPolicy TurnPort::GetTlsCertPolicy() const {
 
 void TurnPort::SetTlsCertPolicy(TlsCertPolicy tls_cert_policy) {
   tls_cert_policy_ = tls_cert_policy;
-}
-
-void TurnPort::SetTurnLoggingId(absl::string_view turn_logging_id) {
-  turn_logging_id_ = std::string(turn_logging_id);
 }
 
 std::vector<std::string> TurnPort::GetTlsAlpnProtocols() const {
@@ -1339,32 +1329,6 @@ std::string TurnPort::ReconstructServerUrl() {
   return url.Release();
 }
 
-void TurnPort::TurnCustomizerMaybeModifyOutgoingStunMessage(
-    StunMessage* message) {
-  if (turn_customizer_ == nullptr) {
-    return;
-  }
-
-  turn_customizer_->MaybeModifyOutgoingStunMessage(this, message);
-}
-
-bool TurnPort::TurnCustomizerAllowChannelData(const void* data,
-                                              size_t size,
-                                              bool payload) {
-  if (turn_customizer_ == nullptr) {
-    return true;
-  }
-
-  return turn_customizer_->AllowChannelData(this, data, size, payload);
-}
-
-void TurnPort::MaybeAddTurnLoggingId(StunMessage* msg) {
-  if (!turn_logging_id_.empty()) {
-    msg->AddAttribute(std::make_unique<StunByteStringAttribute>(
-        STUN_ATTR_TURN_LOGGING_ID, turn_logging_id_));
-  }
-}
-
 TurnAllocateRequest::TurnAllocateRequest(TurnPort* port)
     : StunRequest(port->env(),
                   port->request_manager(),
@@ -1382,8 +1346,6 @@ TurnAllocateRequest::TurnAllocateRequest(TurnPort* port)
   } else {
     SetAuthenticationRequired(false);
   }
-  port_->MaybeAddTurnLoggingId(message);
-  port_->TurnCustomizerMaybeModifyOutgoingStunMessage(message);
 }
 
 void TurnAllocateRequest::OnSent() {
@@ -1579,7 +1541,6 @@ TurnRefreshRequest::TurnRefreshRequest(TurnPort* port, int lifetime /*= -1*/)
   }
 
   port_->AddRequestAuthInfo(message);
-  port_->TurnCustomizerMaybeModifyOutgoingStunMessage(message);
 }
 
 void TurnRefreshRequest::OnSent() {
@@ -1670,7 +1631,6 @@ TurnCreatePermissionRequest::TurnCreatePermissionRequest(
   message->AddAttribute(std::make_unique<StunXorAddressAttribute>(
       STUN_ATTR_XOR_PEER_ADDRESS, ext_addr_));
   port_->AddRequestAuthInfo(message);
-  port_->TurnCustomizerMaybeModifyOutgoingStunMessage(message);
 }
 
 TurnCreatePermissionRequest::~TurnCreatePermissionRequest() {
@@ -1743,7 +1703,6 @@ TurnChannelBindRequest::TurnChannelBindRequest(TurnPort* port,
   message->AddAttribute(std::make_unique<StunXorAddressAttribute>(
       STUN_ATTR_XOR_PEER_ADDRESS, ext_addr_));
   port_->AddRequestAuthInfo(message);
-  port_->TurnCustomizerMaybeModifyOutgoingStunMessage(message);
 }
 
 TurnChannelBindRequest::~TurnChannelBindRequest() {
@@ -1842,17 +1801,13 @@ int TurnEntry::Send(const void* data,
                     bool payload,
                     const AsyncSocketPacketOptions& options) {
   ByteBufferWriter buf;
-  if (state_ != STATE_BOUND ||
-      !port_->TurnCustomizerAllowChannelData(data, size, payload)) {
+  if (state_ != STATE_BOUND) {
     // If we haven't bound the channel yet, we have to use a Send Indication.
-    // The turn_customizer_ can also make us use Send Indication.
     TurnMessage msg(TURN_SEND_INDICATION);
     msg.AddAttribute(std::make_unique<StunXorAddressAttribute>(
         STUN_ATTR_XOR_PEER_ADDRESS, ext_addr_));
     msg.AddAttribute(
         std::make_unique<StunByteStringAttribute>(STUN_ATTR_DATA, data, size));
-
-    port_->TurnCustomizerMaybeModifyOutgoingStunMessage(&msg);
 
     const bool success = msg.Write(&buf);
     RTC_DCHECK(success);

@@ -48,24 +48,17 @@ extern const char CONNECTIONROLE_HOLDCONN_STR[];
 // RFC 6762, the .local pseudo-top-level domain used for mDNS names.
 extern const char LOCAL_TLD[];
 
-// Most of the following constants are the default values of IceConfig
-// paramters. See IceConfig for detailed definition.
-//
-// Default value IceConfig.ice_check_min_interval.
 inline constexpr TimeDelta kMinCheckReceivingInterval = TimeDelta::Millis(50);
-// Default value of IceConfig.receiving_timeout.
+// How long without a packet before a connection counts as not receiving, as
+// used for how often connections are checked.
 inline constexpr TimeDelta kReceivingTimeout = kMinCheckReceivingInterval * 50;
 // The next two ping intervals are at the ICE transport level.
 //
 // kStrongPingInterval is applied when the selected connection is both
 // writable and receiving.
-//
-// Default value of IceConfig.ice_check_interval_strong_connectivity.
 inline constexpr TimeDelta kStrongPingInterval = TimeDelta::Millis(480);
 // kWeakPingInterval is applied when the selected connection is either
 // not writable or not receiving.
-//
-// Defaul value of IceConfig.ice_check_interval_weak_connectivity.
 inline constexpr TimeDelta kWeakPingInterval = TimeDelta::Millis(48);
 // The next two ping intervals are at the candidate pair level.
 //
@@ -77,22 +70,20 @@ inline constexpr TimeDelta kStrongAndStableWritableConnectionPingInterval =
 // are stabilizing or the channel is weak.
 inline constexpr TimeDelta kWeakOrStabilizingWritableConnectionPingInterval =
     TimeDelta::Millis(900);
-// Default value of IceConfig.backup_connection_ping_interval
+// How often a connection that is kept as a backup is pinged.
 inline constexpr TimeDelta kBackupConnectionPingInterval =
     TimeDelta::Seconds(25);
-// Defualt value of IceConfig.receiving_switching_delay.
+// We do not leave the selected connection for one that is receiving until the
+// selected one has not been receiving for this long.
 inline constexpr TimeDelta kReceivingSwitchingDelay = TimeDelta::Seconds(1);
-// Default value of IceConfig.regather_on_failed_networks_interval.
-inline constexpr TimeDelta kRegatherOnFailedNetworksInterval =
-    TimeDelta::Seconds(5 * 60);
-// Default vaule of IceConfig.ice_unwritable_timeout.
+// A writable connection becomes unreliable when this many pings in a row have
+// failed and the first of them is this old.
 inline constexpr TimeDelta kConnectionWriteConnectTimeout =
     TimeDelta::Seconds(5);
-// Default vaule of IceConfig.ice_unwritable_min_checks.
 inline constexpr int kConnectionWriteConnectFailures = 5;  // 5 pings
-// Default value of IceConfig.ice_inactive_timeout;
+// A connection that is not writable times out after this long.
 inline constexpr TimeDelta kConnectionWriteTimeout = TimeDelta::Seconds(15);
-// Default value of IceConfig.stun_keepalive_interval;
+// How often STUN binding requests are sent to keep NAT bindings open.
 inline constexpr TimeDelta kStunKeepaliveInterval = TimeDelta::Seconds(10);
 
 inline constexpr int kMinPingsAtWeakPingInterval = 3;

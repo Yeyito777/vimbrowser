@@ -11,69 +11,55 @@
 #ifndef P2P_BASE_WRAPPING_ACTIVE_ICE_CONTROLLER_H_
 #define P2P_BASE_WRAPPING_ACTIVE_ICE_CONTROLLER_H_
 
-#include <memory>
-
 #include "api/task_queue/pending_task_safety_flag.h"
 #include "api/task_queue/task_queue_base.h"
-#include "p2p/base/active_ice_controller_interface.h"
+#include "p2p/base/basic_ice_controller.h"
 #include "p2p/base/connection.h"
 #include "p2p/base/ice_agent_interface.h"
-#include "p2p/base/ice_controller_factory_interface.h"
-#include "p2p/base/ice_controller_interface.h"
 #include "p2p/base/ice_switch_reason.h"
-#include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/transport_description.h"
 #include "rtc_base/thread_annotations.h"
 
 namespace webrtc {
 
-// WrappingActiveIceController provides the functionality of a legacy passive
-// ICE controller but packaged as an active ICE Controller.
-class WrappingActiveIceController : public ActiveIceControllerInterface {
+// Decides which connection the ICE transport pings, uses and prunes. It asks a
+// BasicIceController for each decision and applies it through the ICE agent.
+//
+// It is told by the ICE transport when
+//   - the state of a connection changes
+//   - a new connection should be selected as a result of an external event (eg.
+//     a different connection nominated by the remote peer)
+class WrappingActiveIceController {
  public:
-  // Constructs an active ICE controller wrapping an already constructed legacy
-  // ICE controller. Does not take ownership of the ICE agent, which must
-  // already exist and outlive the ICE controller.
-  WrappingActiveIceController(IceAgentInterface* ice_agent,
-                              std::unique_ptr<IceControllerInterface> wrapped);
-  // Constructs an active ICE controller that wraps over a legacy ICE
-  // controller. The legacy ICE controller is constructed through a factory, if
-  // one is supplied. If not, a default BasicIceController is wrapped instead.
   // Does not take ownership of the ICE agent, which must already exist and
   // outlive the ICE controller.
-  WrappingActiveIceController(
-      IceAgentInterface* ice_agent,
-      IceControllerFactoryInterface* wrapped_factory,
-      const IceControllerFactoryArgs& wrapped_factory_args);
-  ~WrappingActiveIceController() override;
+  WrappingActiveIceController(IceAgentInterface* ice_agent,
+                              const BasicIceController::Args& args);
+  ~WrappingActiveIceController();
 
-  void SetIceConfig(const IceConfig& config) override;
+  // Compute "STUN_ATTR_USE_CANDIDATE" for a STUN ping on the given connection.
   bool GetUseCandidateAttribute(const Connection* connection,
-                                NominationMode mode,
-                                IceMode remote_ice_mode) const override;
+                                IceMode remote_ice_mode) const;
 
-  void OnConnectionAdded(const Connection* connection) override;
-  void OnConnectionPinged(const Connection* connection) override;
-  void OnConnectionUpdated(const Connection* connection) override;
-  void OnConnectionSwitched(const Connection* connection) override;
-  void OnConnectionDestroyed(const Connection* connection) override;
+  void OnConnectionAdded(const Connection* connection);
+  void OnConnectionPinged(const Connection* connection);
+  void OnConnectionUpdated(const Connection* connection);
+  void OnConnectionSwitched(const Connection* connection);
+  void OnConnectionDestroyed(const Connection* connection);
 
-  void OnSortAndSwitchRequest(IceSwitchReason reason) override;
-  void OnImmediateSortAndSwitchRequest(IceSwitchReason reason) override;
+  void OnSortAndSwitchRequest(IceSwitchReason reason);
+  void OnImmediateSortAndSwitchRequest(IceSwitchReason reason);
   bool OnImmediateSwitchRequest(IceSwitchReason reason,
-                                const Connection* selected) override;
-
-  // Only for unit tests
-  const Connection* FindNextPingableConnection() override;
+                                const Connection* selected);
 
  private:
   void MaybeStartPinging();
   void SelectAndPingConnection();
-  void HandlePingResult(IceControllerInterface::PingResult result);
+  void HandlePingResult(BasicIceController::PingResult result);
 
   void SortAndSwitchToBestConnection(IceSwitchReason reason);
   void HandleSwitchResult(IceSwitchReason reason_for_switch,
-                          IceControllerInterface::SwitchResult result);
+                          BasicIceController::SwitchResult result);
   void UpdateStateOnConnectionsResorted();
 
   void PruneConnections();
@@ -86,8 +72,7 @@ class WrappingActiveIceController : public ActiveIceControllerInterface {
   const Connection* selected_connection_ RTC_GUARDED_BY(network_thread_) =
       nullptr;
 
-  std::unique_ptr<IceControllerInterface> wrapped_
-      RTC_GUARDED_BY(network_thread_);
+  BasicIceController wrapped_ RTC_GUARDED_BY(network_thread_);
   IceAgentInterface& agent_ RTC_GUARDED_BY(network_thread_);
 };
 
