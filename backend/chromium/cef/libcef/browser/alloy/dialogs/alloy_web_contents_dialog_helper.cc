@@ -19,6 +19,12 @@ AlloyWebContentsDialogHelper::AlloyWebContentsDialogHelper(
       ->SetDelegate(this);
 }
 
+AlloyWebContentsDialogHelper::~AlloyWebContentsDialogHelper() {
+  // Widget::Close() deletes a dialog in a later task. A dialog that was open
+  // when its tab closed would still point here by then, so it is deleted now.
+  observer_list_.Notify(&web_modal::ModalDialogHostObserver::OnHostDestroying);
+}
+
 base::RepeatingClosure
 AlloyWebContentsDialogHelper::GetBoundsChangedCallback() {
   return base::BindRepeating(&AlloyWebContentsDialogHelper::OnBoundsChanged,

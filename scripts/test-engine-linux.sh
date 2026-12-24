@@ -148,6 +148,7 @@ shell_tests=(
   google_login
   dialog_keys
   crash
+  dialog_close
   download
   pdf_load
   form_reload
