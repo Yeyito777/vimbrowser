@@ -49,17 +49,6 @@ class WebContentsDevToolsAgentHost::AutoAttacher
  public:
   AutoAttacher() = default;
 
-  void UpdateChildFrameTrees(bool update_target_info) {
-    if (!auto_attach())
-      return;
-    base::flat_set<scoped_refptr<DevToolsAgentHost>> pages =
-        UpdateAssociatedPages();
-    if (update_target_info) {
-      for (auto& page : pages)
-        DispatchTargetInfoChanged(page.get());
-    }
-  }
-
   void SetWebContents(WebContents* wc) {
     web_contents_ = wc;
     UpdateAssociatedPages();
@@ -181,11 +170,6 @@ void WebContentsDevToolsAgentHost::InnerDetach() {
   // We may or may not be destructed here, depending on embedders
   // potentially retaining references.
   Release();
-}
-
-void WebContentsDevToolsAgentHost::UpdateChildFrameTrees(
-    bool update_target_info) {
-  auto_attacher_->UpdateChildFrameTrees(update_target_info);
 }
 
 void WebContentsDevToolsAgentHost::InspectElement(RenderFrameHost* frame_host,
