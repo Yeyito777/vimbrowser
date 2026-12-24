@@ -278,6 +278,18 @@ int ListItemOrdinal::Value(const Node& item_node) const {
   return value_;
 }
 
+bool ListItemOrdinal::Refresh(const Node& item_node) {
+  const bool is_known = Type() == kUpdated;
+  const int old_value = value_;
+  SetType(kNeedsUpdate);
+  // In a reversed list, unknown values can precede known ones, and Value()
+  // would recurse through all of them.
+  if (!is_known || IsInReversedOrderedList(item_node)) {
+    return true;
+  }
+  return Value(item_node) != old_value;
+}
+
 // Invalidate one instance of |ListItemOrdinal|.
 void ListItemOrdinal::InvalidateSelf(const Node& item_node, ValueType type) {
   DCHECK_NE(type, kUpdated);
