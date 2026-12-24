@@ -35,21 +35,13 @@ CroStatus::Or<scoped_refptr<FrameResource>> DefaultCreateFrame(
     const gfx::Size& coded_size,
     const gfx::Rect& visible_rect,
     const gfx::Size& natural_size,
-    bool use_protected,
     bool use_linear_buffers,
     bool needs_detiling,
     base::TimeDelta timestamp) {
-  if (use_protected && use_linear_buffers) {
-    VLOGF(1) << "Linear buffers are unsupported when |use_protected| is true.";
-    return CroStatus::Codes::kFailedToCreateVideoFrame;
-  }
-
   scoped_refptr<FrameResource> frame = NativePixmapFrameResource::Create(
       format, coded_size, visible_rect, natural_size, timestamp,
-      use_protected
-          ? gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE
-          : (use_linear_buffers ? gfx::BufferUsage::SCANOUT_CPU_READ_WRITE
-                                : gfx::BufferUsage::SCANOUT_VDA_WRITE));
+      use_linear_buffers ? gfx::BufferUsage::SCANOUT_CPU_READ_WRITE
+                         : gfx::BufferUsage::SCANOUT_VDA_WRITE);
 
   if (!frame)
     return CroStatus::Codes::kFailedToCreateVideoFrame;
@@ -57,8 +49,6 @@ CroStatus::Or<scoped_refptr<FrameResource>> DefaultCreateFrame(
   // A SCANOUT usage was requested for the allocated |frame|, so there's a
   // possibility that it can be promoted to overlay, mark it so.
   frame->metadata().allow_overlay = true;
-  frame->metadata().protected_video = use_protected;
-  frame->metadata().hw_protected = use_protected;
 
 #if defined(ARCH_CPU_ARM_FAMILY)
   if (base::FeatureList::IsEnabled(media::kEnableProtectedVulkanDetiling)) {
@@ -126,7 +116,7 @@ scoped_refptr<FrameResource> PlatformVideoFramePool::GetFrame() {
     CroStatus::Or<scoped_refptr<FrameResource>> new_frame =
         create_frame_cb_.Run(
             format, coded_size, gfx::Rect(GetRectSizeFromOrigin(visible_rect_)),
-            coded_size, use_protected_, *use_linear_buffers_,
+            coded_size, *use_linear_buffers_,
             frame_layout_->fourcc() == Fourcc(Fourcc::MM21) ||
                 frame_layout_->fourcc() == Fourcc(Fourcc::MT2T),
             base::TimeDelta());
@@ -165,9 +155,6 @@ scoped_refptr<FrameResource> PlatformVideoFramePool::GetFrame() {
       base::BindOnce(&PlatformVideoFramePool::OnFrameReleasedThunk, weak_this_,
                      parent_task_runner_, std::move(origin_frame)));
 
-  DCHECK_EQ(wrapped_frame->metadata().protected_video, use_protected_);
-  DCHECK_EQ(wrapped_frame->metadata().hw_protected, use_protected_);
-
   return wrapped_frame;
 }
 
@@ -186,7 +173,6 @@ CroStatus::Or<GpuBufferLayout> PlatformVideoFramePool::Initialize(
     const gfx::Rect& visible_rect,
     const gfx::Size& natural_size,
     size_t max_num_frames,
-    bool use_protected,
     bool use_linear_buffers) {
   DVLOGF(4);
   base::AutoLock auto_lock(lock_);
@@ -198,15 +184,8 @@ CroStatus::Or<GpuBufferLayout> PlatformVideoFramePool::Initialize(
     return CroStatus::Codes::kFourccUnknownFormat;
   }
 
-  if (use_protected) {
-    VLOGF(1) << "Protected buffers unsupported";
-    return CroStatus::Codes::kProtectedContentUnsupported;
-  }
-
-  // |use_linear_buffers| does not change unless we are switching in or out of
-  // using protected content.
-  CHECK(use_protected != use_protected_ || !use_linear_buffers_ ||
-        *use_linear_buffers_ == use_linear_buffers);
+  // |use_linear_buffers| does not change.
+  CHECK(!use_linear_buffers_ || *use_linear_buffers_ == use_linear_buffers);
 
   // If the frame layout changed we need to allocate new frames so we will clear
   // the pool here. If only the visible rect or natural size changed, we don't
@@ -226,7 +205,7 @@ CroStatus::Or<GpuBufferLayout> PlatformVideoFramePool::Initialize(
   // allocation time (instead, they will be created at the moment of creating a
   // SharedImage). That means that we probably don't need to take the
   // |visible_rect| into account for IsSameFormat_Locked() any more.
-  if (!IsSameFormat_Locked(format, coded_size, visible_rect, use_protected)) {
+  if (!IsSameFormat_Locked(format, coded_size, visible_rect)) {
     DVLOGF(4) << "The video frame format is changed. Clearing the pool.";
     // This loop clears the free frames' tokens from
     // |frame_tracking_token_helper_|. The in-use frames' tokens will be cleared
@@ -236,8 +215,7 @@ CroStatus::Or<GpuBufferLayout> PlatformVideoFramePool::Initialize(
     }
     free_frames_.clear();
     auto maybe_frame = create_frame_cb_.Run(
-        format, coded_size, visible_rect, natural_size, use_protected,
-        use_linear_buffers,
+        format, coded_size, visible_rect, natural_size, use_linear_buffers,
         fourcc == Fourcc(Fourcc::MM21) || fourcc == Fourcc(Fourcc::MT2T),
         base::TimeDelta());
     if (!maybe_frame.has_value())
@@ -255,7 +233,6 @@ CroStatus::Or<GpuBufferLayout> PlatformVideoFramePool::Initialize(
   visible_rect_ = visible_rect;
   natural_size_ = natural_size;
   max_num_frames_ = max_num_frames;
-  use_protected_ = use_protected;
   use_linear_buffers_ = use_linear_buffers;
 
   // The pool might become available because of |max_num_frames_| increased.
@@ -356,8 +333,7 @@ void PlatformVideoFramePool::OnFrameReleased(
   frames_in_use_.erase(it);
 
   if (IsSameFormat_Locked(origin_frame->format(), origin_frame->coded_size(),
-                          origin_frame->visible_rect(),
-                          origin_frame->metadata().hw_protected)) {
+                          origin_frame->visible_rect())) {
     InsertFreeFrame_Locked(std::move(origin_frame));
   } else {
     frame_tracking_token_helper_.ClearToken(origin_frame->tracking_token());
@@ -384,10 +360,10 @@ size_t PlatformVideoFramePool::GetTotalNumFrames_Locked() const {
   return free_frames_.size() + frames_in_use_.size();
 }
 
-bool PlatformVideoFramePool::IsSameFormat_Locked(VideoPixelFormat format,
-                                                 const gfx::Size& coded_size,
-                                                 const gfx::Rect& visible_rect,
-                                                 bool use_protected) const {
+bool PlatformVideoFramePool::IsSameFormat_Locked(
+    VideoPixelFormat format,
+    const gfx::Size& coded_size,
+    const gfx::Rect& visible_rect) const {
   DVLOGF(4);
   lock_.AssertAcquired();
 
@@ -395,8 +371,7 @@ bool PlatformVideoFramePool::IsSameFormat_Locked(VideoPixelFormat format,
          frame_layout_->fourcc().ToVideoPixelFormat() == format &&
          frame_layout_->size() == coded_size &&
          GetRectSizeFromOrigin(visible_rect_) ==
-             GetRectSizeFromOrigin(visible_rect) &&
-         use_protected_ == use_protected;
+             GetRectSizeFromOrigin(visible_rect);
 }
 
 size_t PlatformVideoFramePool::GetPoolSizeForTesting() {

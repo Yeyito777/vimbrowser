@@ -50,8 +50,7 @@ class MEDIA_GPU_EXPORT VideoToolboxAV1Accelerator
                       const libgav1::Vector<libgav1::TileBuffer>& tile_buffers,
                       base::span<const uint8_t> data) override;
   bool OutputPicture(const AV1Picture& pic) override;
-  Status SetStream(base::span<const uint8_t> stream,
-                   const DecryptConfig* decrypt_config) override;
+  Status SetStream(base::span<const uint8_t> stream) override;
 
  private:
   bool ProcessFormat(const AV1Picture& pic,

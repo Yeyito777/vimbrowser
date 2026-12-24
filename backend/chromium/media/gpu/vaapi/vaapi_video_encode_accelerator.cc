@@ -39,7 +39,6 @@
 #include "media/base/format_utils.h"
 #include "media/base/media_log.h"
 #include "media/base/media_switches.h"
-#include "media/base/platform_features.h"
 #include "media/base/video_bitrate_allocation.h"
 #include "media/gpu/chromeos/platform_video_frame_utils.h"
 #include "media/gpu/gpu_video_encode_accelerator_helpers.h"
@@ -336,7 +335,7 @@ void VaapiVideoEncodeAccelerator::InitializeTask(const Config& config) {
 
     vaapi_wrapper_ =
         VaapiWrapper::CreateForVideoCodec(
-            mode, config.output_profile, EncryptionScheme::kUnencrypted,
+            mode, config.output_profile,
             base::BindRepeating(&ReportVaapiErrorToUMA,
                                 "Media.VaapiVideoEncodeAccelerator.VAAPIError"))
             .value_or(nullptr);
@@ -806,7 +805,6 @@ VaapiVideoEncodeAccelerator::CreateVppVaapiWrapper() {
   auto vpp_vaapi_wrapper =
       VaapiWrapper::Create(
           VaapiWrapper::kVideoProcess, VAProfileNone,
-          EncryptionScheme::kUnencrypted,
           base::BindRepeating(
               &ReportVaapiErrorToUMA,
               "Media.VaapiVideoEncodeAccelerator.Vpp.VAAPIError"))

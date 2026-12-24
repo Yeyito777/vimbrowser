@@ -12,36 +12,11 @@
 #include "build/build_config.h"
 #include "media/base/limits.h"
 #include "media/base/media_switches.h"
-#include "media/base/platform_features.h"
 #include "media/gpu/vp9_decoder.h"
 
 namespace media {
 
 namespace {
-bool GetSpatialLayerFrameSize(const DecoderBuffer& decoder_buffer,
-                              std::vector<uint32_t>& frame_sizes) {
-  frame_sizes.clear();
-
-  if (!decoder_buffer.side_data() ||
-      decoder_buffer.side_data()->spatial_layers.empty()) {
-    return true;
-  }
-
-  if (!media::IsVp9kSVCHWDecodingEnabled()) {
-    DLOG(ERROR) << "VP9 k-SVC hardware decoding is disabled";
-    return false;
-  }
-
-  size_t num_of_layers = decoder_buffer.side_data()->spatial_layers.size();
-  if (num_of_layers > 3u) {
-    DLOG(WARNING) << "The maximum number of spatial layers in VP9 is three";
-    return false;
-  }
-
-  frame_sizes = decoder_buffer.side_data()->spatial_layers;
-  return true;
-}
-
 VideoCodecProfile VP9ProfileToVideoCodecProfile(uint8_t profile) {
   switch (profile) {
     case 0:
@@ -92,11 +67,6 @@ VP9Decoder::VP9Accelerator::VP9Accelerator() {}
 
 VP9Decoder::VP9Accelerator::~VP9Accelerator() {}
 
-scoped_refptr<VP9Picture> VP9Decoder::VP9Accelerator::CreateVP9PictureSecure(
-    uint64_t secure_handle) {
-  return nullptr;
-}
-
 VP9Decoder::VP9Decoder(std::unique_ptr<VP9Accelerator> accelerator,
                        VideoCodecProfile profile,
                        const VideoColorSpace& container_color_space)
@@ -112,26 +82,21 @@ void VP9Decoder::SetStream(int32_t id,
                            scoped_refptr<DecoderBuffer> decoder_buffer) {
   CHECK(decoder_buffer);
   decoder_buffer_ = std::move(decoder_buffer);
-  const DecryptConfig* decrypt_config = decoder_buffer_->decrypt_config();
 
   DVLOG(4) << "New input stream id: " << id
            << ", buffer: " << decoder_buffer_->AsHumanReadableString();
   stream_id_ = id;
-  std::vector<uint32_t> frame_sizes;
-  if (!GetSpatialLayerFrameSize(*decoder_buffer_, frame_sizes)) {
+  // Only software decodes encrypted streams, after the CDM decrypted them, and
+  // k-SVC streams, whose buffers hold several spatial layers.
+  if (decoder_buffer_->is_encrypted() ||
+      (decoder_buffer_->side_data() &&
+       !decoder_buffer_->side_data()->spatial_layers.empty())) {
     SetError();
     return;
   }
-  if (decoder_buffer_->side_data() &&
-      decoder_buffer_->side_data()->secure_handle) {
-    secure_handle_ = decoder_buffer_->side_data()->secure_handle;
-  } else {
-    secure_handle_ = 0;
-  }
 
   parser_.SetStream(base::span(*decoder_buffer_).data(),
-                    decoder_buffer_->size(), frame_sizes,
-                    decrypt_config ? decrypt_config->Clone() : nullptr);
+                    decoder_buffer_->size());
 }
 
 bool VP9Decoder::Flush() {
@@ -142,15 +107,11 @@ bool VP9Decoder::Flush() {
 
 void VP9Decoder::Reset() {
   curr_frame_hdr_ = nullptr;
-  decrypt_config_.reset();
-  pending_pic_.reset();
 
   ref_frames_.Clear();
 
   parser_.Reset();
   decoder_buffer_.reset();
-
-  secure_handle_ = 0;
 
   if (state_ == kDecoding) {
     state_ = kAfterReset;
@@ -162,28 +123,13 @@ VP9Decoder::DecodeResult VP9Decoder::Decode() {
     if (state_ == kError)
       return kDecodeError;
 
-    // If we have a pending picture to decode, try that first.
-    if (pending_pic_) {
-      VP9Accelerator::Status status =
-          DecodeAndOutputPicture(std::move(pending_pic_));
-      if (status == VP9Accelerator::Status::kFail) {
-        SetError();
-        return kDecodeError;
-      }
-      if (status == VP9Accelerator::Status::kTryAgain)
-        return kTryAgain;
-    }
-
     // Read a new frame header if one is not awaiting decoding already.
     if (!curr_frame_hdr_) {
-      gfx::Size allocate_size;
       std::unique_ptr<Vp9FrameHeader> hdr(new Vp9FrameHeader());
-      Vp9Parser::Result res =
-          parser_.ParseNextFrame(hdr.get(), &allocate_size, &decrypt_config_);
+      Vp9Parser::Result res = parser_.ParseNextFrame(hdr.get());
       switch (res) {
         case Vp9Parser::kOk:
           curr_frame_hdr_ = std::move(hdr);
-          curr_frame_size_ = allocate_size;
           break;
 
         case Vp9Parser::kEOStream:
@@ -207,7 +153,6 @@ VP9Decoder::DecodeResult VP9Decoder::Decode() {
         state_ = kDecoding;
       } else {
         curr_frame_hdr_.reset();
-        decrypt_config_.reset();
         continue;
       }
     }
@@ -235,11 +180,11 @@ VP9Decoder::DecodeResult VP9Decoder::Decode() {
         return kDecodeError;
       }
 
-      decrypt_config_.reset();
       continue;
     }
 
-    gfx::Size new_pic_size = curr_frame_size_;
+    gfx::Size new_pic_size(curr_frame_hdr_->frame_width,
+                           curr_frame_hdr_->frame_height);
     gfx::Rect new_render_rect(curr_frame_hdr_->render_width,
                               curr_frame_hdr_->render_height);
     // For safety, check the validity of render size or leave it as pic size.
@@ -317,7 +262,6 @@ VP9Decoder::DecodeResult VP9Decoder::Decode() {
         }
 
         curr_frame_hdr_.reset();
-        decrypt_config_.reset();
         return kRanOutOfStreamData;
       }
 
@@ -336,12 +280,7 @@ VP9Decoder::DecodeResult VP9Decoder::Decode() {
       return kConfigChange;
     }
 
-    scoped_refptr<VP9Picture> pic;
-    if (secure_handle_) {
-      pic = accelerator_->CreateVP9PictureSecure(secure_handle_);
-    } else {
-      pic = accelerator_->CreateVP9Picture();
-    }
+    scoped_refptr<VP9Picture> pic = accelerator_->CreateVP9Picture();
     if (!pic) {
       return kRanOutOfSurfaces;
     }
@@ -350,20 +289,15 @@ VP9Decoder::DecodeResult VP9Decoder::Decode() {
     pic->set_visible_rect(new_render_rect);
     pic->set_bitstream_id(stream_id_);
 
-    pic->set_decrypt_config(std::move(decrypt_config_));
-
     // Set the color space for the picture.
     pic->set_colorspace(picture_color_space_);
 
     pic->frame_hdr = std::move(curr_frame_hdr_);
 
-    VP9Accelerator::Status status = DecodeAndOutputPicture(std::move(pic));
-    if (status == VP9Accelerator::Status::kFail) {
+    if (DecodeAndOutputPicture(std::move(pic)) != VP9Accelerator::Status::kOk) {
       SetError();
       return kDecodeError;
     }
-    if (status == VP9Accelerator::Status::kTryAgain)
-      return kTryAgain;
   }
 }
 
@@ -376,8 +310,6 @@ VP9Decoder::VP9Accelerator::Status VP9Decoder::DecodeAndOutputPicture(
   VP9Accelerator::Status status = accelerator_->SubmitDecode(
       pic, context.segmentation(), context.loop_filter(), ref_frames_);
   if (status != VP9Accelerator::Status::kOk) {
-    if (status == VP9Accelerator::Status::kTryAgain)
-      pending_pic_ = std::move(pic);
     return status;
   }
 

@@ -24,10 +24,8 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/raw_span.h"
-#include "media/base/decrypt_config.h"
 #include "media/base/media_export.h"
 #include "media/base/video_color_space.h"
-#include "ui/gfx/geometry/size.h"
 
 namespace media {
 
@@ -318,33 +316,6 @@ class MEDIA_EXPORT Vp9Parser {
     std::array<ReferenceSlot, kVp9NumRefFrames> ref_slots_;
   };
 
-  // Stores start pointer and size of each frame within the current superframe.
-  struct FrameInfo {
-    FrameInfo();
-    explicit FrameInfo(base::span<const uint8_t> data);
-    FrameInfo(FrameInfo&& other);
-    FrameInfo& operator=(FrameInfo&& other);
-
-    // Move-only type. Copying would require manual duplication of
-    // `other.decrypt_config`.
-    FrameInfo(const FrameInfo& other) = delete;
-    FrameInfo& operator=(const FrameInfo& other) = delete;
-
-    ~FrameInfo();
-
-    bool IsValid() const { return !data.empty(); }
-    void Reset() { data = {}; }
-
-    // Starting address of the frame.
-    base::raw_span<const uint8_t> data;
-
-    // Necessary height and width to decode the frame.
-    // This is filled only if the stream is SVC.
-    gfx::Size allocate_size;
-
-    std::unique_ptr<DecryptConfig> decrypt_config;
-  };
-
   Vp9Parser();
 
   Vp9Parser(const Vp9Parser&) = delete;
@@ -355,39 +326,16 @@ class MEDIA_EXPORT Vp9Parser {
   // Set a new stream buffer to read from, starting at |stream| and of size
   // |stream_size| in bytes. |stream| must point to the beginning of a single
   // frame or a single superframe, is owned by caller and must remain valid
-  // until the next call to SetStream(). |spatial_layer_frame_size| may be
-  // filled if the parsed stream is VP9 SVC. It stands for frame sizes of
-  // spatial layers. SVC frame might have multiple frames without superframe
-  // index. The info helps Vp9Parser detecting the beginning of each frame.
-  void SetStream(const uint8_t* stream,
-                 off_t stream_size,
-                 const std::vector<uint32_t>& spatial_layer_frame_size,
-                 std::unique_ptr<DecryptConfig> stream_config);
-
-  void SetStream(const uint8_t* stream,
-                 off_t stream_size,
-                 std::unique_ptr<DecryptConfig> stream_config);
+  // until the next call to SetStream().
+  void SetStream(const uint8_t* stream, off_t stream_size);
 
   // Parse the next frame in the current stream buffer, filling |fhdr| with
   // the parsed frame header and updating current segmentation and loop filter
-  // state. The necessary frame size to decode |fhdr| fills in |allocate_size|.
-  // The size can be larger than frame size of |fhdr| in the case of SVC stream.
-  // Also fills |frame_decrypt_config| _if_ the parser was set to use a super
-  // frame decrypt config.
+  // state.
   // Return kOk if a frame has successfully been parsed,
   //        kEOStream if there is no more data in the current stream buffer,
   //        kInvalidStream on error.
-  Result ParseNextFrame(Vp9FrameHeader* fhdr,
-                        gfx::Size* allocate_size,
-                        std::unique_ptr<DecryptConfig>* frame_decrypt_config);
-
-  // Perform the same superframe parsing logic, but don't attempt to parse
-  // the normal frame headers afterwards, and then only return the decrypt
-  // config, since the frame itself isn't useful for the testing.
-  // Returns |true| if a frame would have been sent to |ParseUncompressedHeader|
-  //         |false| if there was an error parsing the superframe.
-  std::unique_ptr<DecryptConfig> NextFrameDecryptContextForTesting();
-  std::string IncrementIVForTesting(std::string_view iv, uint32_t by);
+  Result ParseNextFrame(Vp9FrameHeader* fhdr);
 
   // Return current parsing context.
   const Context& context() const { return context_; }
@@ -395,50 +343,32 @@ class MEDIA_EXPORT Vp9Parser {
   // Clear parser state and return to an initialized state.
   void Reset();
 
-  // Determines if the passed in VP9 frame data contains a superframe or not.
-  static bool IsSuperframe(base::span<const uint8_t> stream,
-                           const DecryptConfig* decrypt_config);
-
-  // Extracts the frame information for a frame, if this is a superframe then
-  // the returned list will contain each of the frames in decode order. An empty
-  // list will be returned in the error case.
-  static base::circular_deque<FrameInfo> ExtractFrames(
-      base::span<const uint8_t> stream,
-      const DecryptConfig* decrypt_config);
 
  private:
-  base::circular_deque<FrameInfo> ParseSuperframe();
-  // Parses a frame in SVC stream with |spatial_layer_frame_size_|.
-  base::circular_deque<FrameInfo> ParseSVCFrame();
+  // Splits |stream_| into the frames of a superframe, in decode order. The
+  // result is empty on error.
+  base::circular_deque<base::raw_span<const uint8_t>> ParseSuperframe();
 
   // Returns true and populates |result| with the parsing result if parsing of
   // current frame is finished (possibly unsuccessfully). |fhdr| will only be
   // populated and valid if |result| is kOk.
-  bool ParseUncompressedHeader(const FrameInfo& frame_info,
+  bool ParseUncompressedHeader(base::span<const uint8_t> frame,
                                Vp9FrameHeader* fhdr,
-                               Result* result,
-                               Vp9Parser::Context* context);
+                               Result* result);
 
   int64_t GetQIndex(const Vp9QuantizationParams& quant, size_t segid) const;
   // Returns true if the setup to |context_| succeeded.
   bool SetupSegmentationDequant();
   void SetupLoopFilter();
-  // Returns true if the setup to |context| succeeded.
-  void UpdateSlots(Vp9Parser::Context* context);
+  void UpdateSlots();
 
   // Current address in the bitstream buffer.
   base::raw_span<const uint8_t> stream_;
 
-  // FrameInfo for the remaining frames in the current superframe to be parsed.
-  base::circular_deque<FrameInfo> frames_;
+  // The remaining frames in the current superframe to be parsed.
+  base::circular_deque<base::raw_span<const uint8_t>> frames_;
 
   Context context_;
-
-  // Encrypted stream info.
-  std::unique_ptr<DecryptConfig> stream_decrypt_config_;
-
-  // The frame size of each spatial layer.
-  std::vector<uint32_t> spatial_layer_frame_size_;
 
   Vp9FrameHeader curr_frame_header_;
 };

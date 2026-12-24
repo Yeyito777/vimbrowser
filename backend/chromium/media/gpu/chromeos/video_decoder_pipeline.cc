@@ -72,18 +72,13 @@ std::optional<Fourcc> PickRenderableFourcc(
 // Estimates the number of buffers needed in the output frame pool to fill the
 // Renderer pipeline (this pool may provide buffers to the VideoDecoder
 // directly or to the ImageProcessor, when this is instantiated).
-size_t EstimateRequiredRendererPipelineBuffers(bool low_delay,
-                                               bool use_protected) {
+size_t EstimateRequiredRendererPipelineBuffers(bool low_delay) {
   // kMaxVideoFrames is meant to be the number of VideoFrames needed to populate
   // the whole Renderer playback pipeline when there's no smoothing playback
   // queue, i.e. in low latency scenarios such as WebRTC etc. For non-low
   // latency scenarios, a large smoothing playback is used in the Renderer
   // process. Heuristically, the extra depth needed is in the range of 15 or
   // so, so we need to add a few extra buffers.
-  // For V4L2 secure playback, we need to limit the pipeline depth or we will
-  // run out of memory. We are going further than we are with the test because
-  // the memory consequences of using more are too great and so far have yielded
-  // no problems in testing.
   constexpr size_t kExpectedNonLatencyPipelineDepth = 16;
   static_assert(kExpectedNonLatencyPipelineDepth > limits::kMaxVideoFrames,
                 "kMaxVideoFrames is expected to be relatively small");
@@ -119,15 +114,6 @@ VideoDecoderMixin::VideoDecoderMixin(
 
 VideoDecoderMixin::~VideoDecoderMixin() = default;
 
-bool VideoDecoderMixin::NeedsTranscryption() {
-  return false;
-}
-
-CroStatus VideoDecoderMixin::AttachSecureBuffer(
-    scoped_refptr<DecoderBuffer>& buffer) {
-  return CroStatus::Codes::kOk;
-}
-
 void VideoDecoderMixin::Initialize(const VideoDecoderConfig& config,
                                    bool low_delay,
                                    CdmContext* cdm_context,
@@ -136,8 +122,6 @@ void VideoDecoderMixin::Initialize(const VideoDecoderConfig& config,
                                    const WaitingCB& waiting_cb) {
   NOTREACHED() << "FrameResource version of Initialize is used instead";
 }
-
-void VideoDecoderMixin::ReleaseSecureBuffer(uint64_t secure_handle) {}
 
 size_t VideoDecoderMixin::GetMaxOutputFramePoolSize() const {
   return std::numeric_limits<size_t>::max();
@@ -533,7 +517,7 @@ void VideoDecoderPipeline::InitializeTask(const VideoDecoderConfig& config,
   }
 
   estimated_num_buffers_for_renderer_ =
-      EstimateRequiredRendererPipelineBuffers(low_delay, config.is_encrypted());
+      EstimateRequiredRendererPipelineBuffers(low_delay);
 
 #if BUILDFLAG(USE_VAAPI)
   if (ignore_resolution_changes_to_smaller_for_testing_) {
@@ -841,7 +825,6 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
     const gfx::Size& decoder_natural_size,
     std::optional<gfx::Size> output_size,
     size_t num_codec_reference_frames,
-    bool use_protected,
     bool need_aux_frame_pool,
     std::optional<DmabufVideoFramePool::CreateFrameCB> allocator) {
   DVLOGF(3);
@@ -907,10 +890,9 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
              << " VideoFrames. No ImageProcessor needed.";
 
     CroStatus::Or<GpuBufferLayout> status_or_layout =
-        main_frame_pool_->Initialize(viable_candidate->fourcc,
-                                     viable_candidate->size,
-                                     decoder_visible_rect, decoder_natural_size,
-                                     num_pictures, use_protected);
+        main_frame_pool_->Initialize(
+            viable_candidate->fourcc, viable_candidate->size,
+            decoder_visible_rect, decoder_natural_size, num_pictures);
     if (!status_or_layout.has_value())
       return std::move(status_or_layout).error();
 
@@ -1005,7 +987,7 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
         auxiliary_frame_pool_->Initialize(
             image_processor->input_config().fourcc,
             image_processor->input_config().size, decoder_visible_rect,
-            decoder_natural_size, num_pictures, use_protected);
+            decoder_natural_size, num_pictures);
     if (!status_or_layout.has_value()) {
       // A PlatformVideoFramePool should never abort initialization.
       DCHECK_NE(status_or_layout.code(), CroStatus::Codes::kResetRequired);
@@ -1035,7 +1017,7 @@ VideoDecoderPipeline::PickDecoderOutputFormat(
            << num_buffers << " VideoFrames";
   auto status_or_image_processor = ImageProcessorWithPool::Create(
       std::move(image_processor), main_frame_pool_.get(), num_buffers,
-      use_protected, decoder_task_runner_);
+      decoder_task_runner_);
   if (!status_or_image_processor.has_value()) {
     DVLOGF(2) << "Unable to create ImageProcessorWithPool.";
     return std::move(status_or_image_processor).error();

@@ -263,14 +263,6 @@ struct DecoderBufferSideData {
   array<uint32> spatial_layers;
   array<uint8> alpha_data;
 
-  // Secure buffer handle corresponding to the decrypted contents of the
-  // associated DecoderBuffer. A non-zero value indicates this was set.
-  //
-  // Required by some hardware content protection mechanisms to ensure the
-  // decrypted buffer never leaves secure memory. When set, this DecoderBuffer
-  // generally carries the partially (headers in the clear) encrypted payload;
-  uint64 secure_handle;
-
   // These fields indicate the amount of data to discard after decoding.
   mojo_base.mojom.TimeDelta front_discard;
   mojo_base.mojom.TimeDelta back_discard;

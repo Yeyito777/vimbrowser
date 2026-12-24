@@ -125,8 +125,7 @@ VideoToolboxH264Accelerator::Status VideoToolboxH264Accelerator::SubmitSlice(
     const H264Picture::Vector& ref_pic_list1,
     scoped_refptr<H264Picture> pic,
     const uint8_t* data,
-    size_t size,
-    const std::vector<SubsampleEntry>& subsamples) {
+    size_t size) {
   DVLOG(3) << __func__;
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   slice_nalu_data_.push_back(UNSAFE_TODO(base::span(data, size)));

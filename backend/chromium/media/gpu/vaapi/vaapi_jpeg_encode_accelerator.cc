@@ -148,7 +148,6 @@ void VaapiJpegEncodeAccelerator::Encoder::Initialize(
   vaapi_wrapper_ =
       VaapiWrapper::Create(
           VaapiWrapper::kEncodeConstantBitrate, VAProfileJPEGBaseline,
-          EncryptionScheme::kUnencrypted,
           base::BindRepeating(&ReportVaapiErrorToUMA,
                               "Media.VaapiJpegEncodeAccelerator.VAAPIError"))
           .value_or(nullptr);
@@ -161,7 +160,6 @@ void VaapiJpegEncodeAccelerator::Encoder::Initialize(
   vpp_vaapi_wrapper_ =
       VaapiWrapper::Create(
           VaapiWrapper::kVideoProcess, VAProfileNone,
-          EncryptionScheme::kUnencrypted,
           base::BindRepeating(
               &ReportVaapiErrorToUMA,
               "Media.VaapiJpegEncodeAccelerator.Vpp.VAAPIError"))

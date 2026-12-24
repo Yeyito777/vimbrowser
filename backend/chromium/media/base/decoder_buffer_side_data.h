@@ -42,14 +42,6 @@ struct MEDIA_EXPORT DecoderBufferSideData {
   // ITU-T35 metadata.
   base::HeapArray<uint8_t> itu_t35_data;
 
-  // Secure buffer handle corresponding to the decrypted contents of the
-  // associated DecoderBuffer. A non-zero value indicates this was set.
-  //
-  // Required by some hardware content protection mechanisms to ensure the
-  // decrypted buffer never leaves secure memory. When set, this DecoderBuffer
-  // generally carries the partially (headers in the clear) encrypted payload;
-  uint64_t secure_handle = 0;
-
   // Duration of (audio) samples from the beginning and end of this frame
   // which should be discarded after decoding. A value of kInfiniteDuration
   // for the first value indicates the entire frame should be discarded; the

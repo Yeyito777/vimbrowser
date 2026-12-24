@@ -39,7 +39,6 @@
 #include "media/base/bitstream_buffer.h"
 #include "media/base/media_switches.h"
 #include "media/base/media_util.h"
-#include "media/base/platform_features.h"
 #include "media/base/supported_types.h"
 #include "media/base/svc_scalability_mode.h"
 #include "media/base/video_bitrate_allocation.h"
@@ -74,7 +73,6 @@
 #include "third_party/webrtc/modules/video_coding/codecs/h264/include/h264.h"
 #include "third_party/webrtc/modules/video_coding/include/video_error_codes.h"
 #include "third_party/webrtc/modules/video_coding/svc/create_scalability_structure.h"
-#include "third_party/webrtc/modules/video_coding/svc/simulcast_to_svc_converter.h"
 #include "third_party/webrtc/rtc_base/time_utils.h"
 
 namespace {
@@ -361,11 +359,6 @@ BASE_FEATURE(kVideoEncoderLimitsFramesInEncoder,
 // Reinitialization of the encoder will reuse the instance with the new
 // resolution. See b/1466102 for details.
 BASE_FEATURE(kKeepEncoderInstanceOnRelease, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, the supports_simulcast will be always reported to webrtc
-// and incoming simulcast codec config will be rewritten as an SVC config.
-BASE_FEATURE(kRtcVideoEncoderConvertSimulcastToSvc,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 }  // namespace features
 
 namespace {
@@ -395,8 +388,7 @@ bool CreateSpatialLayersConfig(
       gfx::Size(codec_settings.width, codec_settings.height);
 
   if (codec_settings.codecType == webrtc::kVideoCodecVP9 &&
-      codec_settings.VP9().numberOfSpatialLayers > 1 &&
-      !media::IsVp9kSVCHWEncodingEnabled()) {
+      codec_settings.VP9().numberOfSpatialLayers > 1) {
     DVLOG(1)
         << "VP9 SVC not yet supported by HW codecs, falling back to software.";
     return false;
@@ -441,8 +433,7 @@ bool CreateSpatialLayersConfig(
     case webrtc::kVideoCodecVP9:
       // Since one TL and one SL can be regarded as one simple stream,
       // SpatialLayer is not filled.
-      if (codec_settings.VP9().numberOfTemporalLayers > 1 ||
-          codec_settings.VP9().numberOfSpatialLayers > 1) {
+      if (codec_settings.VP9().numberOfTemporalLayers > 1) {
         std::optional<gfx::Size> top_res;
         spatial_layers->clear();
         for (size_t i = 0; i < codec_settings.VP9().numberOfSpatialLayers;
@@ -754,8 +745,6 @@ class RTCVideoEncoder::Impl : public media::VideoEncodeAccelerator::Client {
   void Drain(SignaledValue event);
   void DrainCompleted(bool success);
 
-  void SetSimulcastToSvcConverter(std::optional<webrtc::SimulcastToSvcConverter>
-                                      simulcast_to_svc_converter);
   void UpdateEncoderInfo(media::VideoEncoderInfo encoder_info);
 
  private:
@@ -1004,10 +993,6 @@ class RTCVideoEncoder::Impl : public media::VideoEncodeAccelerator::Client {
   raw_ptr<webrtc::EncodedImageCallback> encoded_image_callback_
       GUARDED_BY(lock_){nullptr};
 
-  // Used to rewrite the encoded image metadata to look like simulcast
-  // instead of SVC. Set only when simulcat config is emulated by SVC one.
-  std::optional<webrtc::SimulcastToSvcConverter> simulcast_to_svc_converter_;
-
   // They are bound to |gpu_task_runner_|, which is sequence checked by
   // |sequence_checker|.
   base::WeakPtr<Impl> weak_this_;
@@ -1210,11 +1195,6 @@ void RTCVideoEncoder::Impl::DrainCompleted(bool success) {
     NotifyErrorStatus({media::EncoderStatus::Codes::kEncoderInitializationError,
                        "Failed to flush VideoEncodeAccelerator"});
   }
-}
-
-void RTCVideoEncoder::Impl::SetSimulcastToSvcConverter(
-    std::optional<webrtc::SimulcastToSvcConverter> simulcast_to_svc_converter) {
-  simulcast_to_svc_converter_ = std::move(simulcast_to_svc_converter);
 }
 
 void RTCVideoEncoder::Impl::UpdateEncoderInfo(
@@ -1831,10 +1811,6 @@ void RTCVideoEncoder::Impl::BitstreamBufferReady(
       break;
   }
 
-  if (simulcast_to_svc_converter_) {
-    simulcast_to_svc_converter_->ConvertFrame(image, info);
-  }
-
   base::AutoLock lock(lock_);
   if (!encoded_image_callback_)
     return;
@@ -2181,10 +2157,6 @@ void RTCVideoEncoder::Impl::EncodeOneFrame(FrameChunk frame_chunk) {
   }
   pending_output_buffers_.clear();
 
-  if (simulcast_to_svc_converter_) {
-    simulcast_to_svc_converter_->EncodeStarted(frame_chunk.force_keyframe);
-  }
-
   frames_in_encoder_count_++;
   DVLOG(3) << "frames_in_encoder_count=" << frames_in_encoder_count_;
   video_encoder_->Encode(frame, frame_chunk.force_keyframe);
@@ -2409,13 +2381,7 @@ RTCVideoEncoder::RTCVideoEncoder(
   encoder_info_.fps_allocation[0] = {
       webrtc::VideoEncoder::EncoderInfo::kMaxFramerateFraction};
   DCHECK(encoder_info_.resolution_bitrate_limits.empty());
-  // Simulcast is supported for VP9 codec if svc is supported.
-  // Since this encoder is used for all codecs, need to always
-  // report true.
-  encoder_info_.supports_simulcast =
-      media::IsVp9kSVCHWEncodingEnabled() &&
-      base::FeatureList::IsEnabled(
-          features::kRtcVideoEncoderConvertSimulcastToSvc);
+  encoder_info_.supports_simulcast = false;
   encoder_info_.preferred_pixel_formats = {
       webrtc::VideoFrameBuffer::Type::kI420};
 
@@ -2558,46 +2524,25 @@ int32_t RTCVideoEncoder::InitEncode(
            << ", height=" << codec_settings->height
            << ", startBitrate=" << codec_settings->startBitrate;
 
-  // Try to rewrite the simulcast config as SVC one.
-  webrtc::VideoCodec converted_settings;
-  std::optional<webrtc::SimulcastToSvcConverter> simulcast_to_svc_converter;
-
-  int32_t initialization_error_message = WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
-
+  // No VEA currently supports simulcast.
   if (codec_settings->numberOfSimulcastStreams > 1) {
-    // No VEA currently supports simulcast. It, however, can be
-    // emulated with SVC VP9 if the streams have the same temporal
-    // settings and 4:2:1 scaling.
-    if (codec_settings->codecType != webrtc::kVideoCodecVP9 ||
-        !base::FeatureList::IsEnabled(
-            features::kRtcVideoEncoderConvertSimulcastToSvc) ||
-        !webrtc::SimulcastToSvcConverter::IsConfigSupported(*codec_settings)) {
-      return WEBRTC_VIDEO_CODEC_ERR_SIMULCAST_PARAMETERS_NOT_SUPPORTED;
-    }
-    simulcast_to_svc_converter.emplace(*codec_settings);
-    converted_settings = simulcast_to_svc_converter->GetConfig();
-    // If we've rewritten config, never report software fallback on errors.
-    // Let the WebRTC try to initialize each simulcast stream separately.
-    initialization_error_message =
-        WEBRTC_VIDEO_CODEC_ERR_SIMULCAST_PARAMETERS_NOT_SUPPORTED;
-  } else {
-    converted_settings = *codec_settings;
+    return WEBRTC_VIDEO_CODEC_ERR_SIMULCAST_PARAMETERS_NOT_SUPPORTED;
   }
 
   if (impl_) {
     if (!impl_initialized_ || has_error_ || !frame_size_change_supported_ ||
-        !CodecSettingsUsableForFrameSizeChange(converted_settings)) {
+        !CodecSettingsUsableForFrameSizeChange(*codec_settings)) {
       DVLOG(3) << __func__ << " ReleaseImpl";
       ReleaseImpl();
     }
   }
 
-  codec_settings_ = converted_settings;
+  codec_settings_ = *codec_settings;
 
   if (UseSoftwareForLowResolution(codec_settings_.codecType,
                                   codec_settings_.width,
                                   codec_settings_.height)) {
-    return initialization_error_message;
+    return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
   }
 
   if (codec_settings_.codecType == webrtc::kVideoCodecH264 &&
@@ -2624,7 +2569,7 @@ int32_t RTCVideoEncoder::InitEncode(
   auto inter_layer_pred = media::SVCInterLayerPredMode::kOff;
   if (!CreateSpatialLayersConfig(codec_settings_, &spatial_layers,
                                  &inter_layer_pred, &input_visible_size)) {
-    return initialization_error_message;
+    return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
   }
 
   // Fallback to SW if VEA does not support VP9/AV1 SVC encoding. For H.265,
@@ -2659,7 +2604,7 @@ int32_t RTCVideoEncoder::InitEncode(
                             media::VideoCodecProfileToVideoCodec(
                                 support_profile->profile)));
               })) {
-        return initialization_error_message;
+        return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
       }
     }
   }
@@ -2692,7 +2637,7 @@ int32_t RTCVideoEncoder::InitEncode(
     if (vea_supported_profiles.empty() || it == vea_supported_profiles.end()) {
       LOG(ERROR) << "Requested dimensions (" << input_visible_size.ToString()
                  << ") beyond accelerator limits.";
-      return initialization_error_message;
+      return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
     }
   }
 
@@ -2752,8 +2697,6 @@ int32_t RTCVideoEncoder::InitEncode(
   if (initialization_ret != WEBRTC_VIDEO_CODEC_OK) {
     ReleaseImpl();
     CHECK(!impl_);
-  } else {
-    impl_->SetSimulcastToSvcConverter(std::move(simulcast_to_svc_converter));
   }
   return initialization_ret;
 }
@@ -2906,12 +2849,7 @@ void RTCVideoEncoder::UpdateEncoderInfo(
       media_enc_info.has_trusted_rate_controller;
   encoder_info_.is_hardware_accelerated =
       media_enc_info.is_hardware_accelerated;
-  // Simulcast is supported via VP9 SVC
-  encoder_info_.supports_simulcast =
-      media_enc_info.supports_simulcast ||
-      (media::IsVp9kSVCHWEncodingEnabled() &&
-       base::FeatureList::IsEnabled(
-           features::kRtcVideoEncoderConvertSimulcastToSvc));
+  encoder_info_.supports_simulcast = media_enc_info.supports_simulcast;
   encoder_info_.is_qp_trusted = media_enc_info.reports_average_qp;
   encoder_info_.scaling_settings = VideoEncoder::ScalingSettings::kOff;
   if (encoder_info_.is_qp_trusted) {

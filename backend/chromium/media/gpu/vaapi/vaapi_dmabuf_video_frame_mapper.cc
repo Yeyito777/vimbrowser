@@ -136,10 +136,9 @@ scoped_refptr<VideoFrame> VaapiDmaBufVideoFrameMapper::MapFrame(
     int permissions) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (!vaapi_wrapper_) {
-    vaapi_wrapper_ =
-        VaapiWrapper::Create(VaapiWrapper::kVideoProcess, VAProfileNone,
-                             EncryptionScheme::kUnencrypted, base::DoNothing())
-            .value_or(nullptr);
+    vaapi_wrapper_ = VaapiWrapper::Create(VaapiWrapper::kVideoProcess,
+                                          VAProfileNone, base::DoNothing())
+                         .value_or(nullptr);
     if (!vaapi_wrapper_) {
       VLOGF(1) << "Failed to create VaapiWrapper";
       return nullptr;

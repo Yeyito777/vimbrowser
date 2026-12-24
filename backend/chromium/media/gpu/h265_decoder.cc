@@ -83,11 +83,6 @@ H265Decoder::H265Accelerator::H265Accelerator() = default;
 
 H265Decoder::H265Accelerator::~H265Accelerator() = default;
 
-scoped_refptr<H265Picture>
-H265Decoder::H265Accelerator::CreateH265PictureSecure(uint64_t secure_handle) {
-  return nullptr;
-}
-
 void H265Decoder::H265Accelerator::ProcessVPS(
     const H265VPS* vps,
     base::span<const uint8_t> vps_nalu_data) {}
@@ -99,12 +94,6 @@ void H265Decoder::H265Accelerator::ProcessSPS(
 void H265Decoder::H265Accelerator::ProcessPPS(
     const H265PPS* pps,
     base::span<const uint8_t> pps_nalu_data) {}
-
-H265Decoder::H265Accelerator::Status H265Decoder::H265Accelerator::SetStream(
-    base::span<const uint8_t> stream,
-    const DecryptConfig* decrypt_config) {
-  return H265Decoder::H265Accelerator::Status::kNotSupported;
-}
 
 bool H265Decoder::H265Accelerator::IsAlphaLayerSupported() {
   return false;
@@ -130,44 +119,27 @@ H265Decoder::~H265Decoder() = default;
     return H265Decoder::kDecodeError;  \
   } while (0)
 
-#define CHECK_ACCELERATOR_RESULT(func)                       \
-  do {                                                       \
-    H265Accelerator::Status result = (func);                 \
-    switch (result) {                                        \
-      case H265Accelerator::Status::kOk:                     \
-        break;                                               \
-      case H265Accelerator::Status::kTryAgain:               \
-        DVLOG(1) << #func " needs to try again";             \
-        return H265Decoder::kTryAgain;                       \
-      case H265Accelerator::Status::kFail: /* fallthrough */ \
-      case H265Accelerator::Status::kNotSupported:           \
-        SET_ERROR_AND_RETURN();                              \
-    }                                                        \
+#define CHECK_ACCELERATOR_RESULT(func)            \
+  do {                                            \
+    if ((func) != H265Accelerator::Status::kOk) { \
+      SET_ERROR_AND_RETURN();                     \
+    }                                             \
   } while (0)
 
 void H265Decoder::SetStream(int32_t id,
                             scoped_refptr<DecoderBuffer> decoder_buffer) {
   CHECK(decoder_buffer);
   decoder_buffer_ = std::move(decoder_buffer);
-  const DecryptConfig* decrypt_config = decoder_buffer_->decrypt_config();
 
   DVLOG(4) << "New input stream id: " << id
            << ", buffer: " << decoder_buffer_->AsHumanReadableString();
   stream_id_ = id;
-  decoder_buffer_has_been_changed_ = true;
-  if (decrypt_config) {
-    parser_.SetEncryptedStream(*decoder_buffer_, decrypt_config->subsamples());
-    current_decrypt_config_ = decrypt_config->Clone();
-  } else {
-    parser_.SetStream(*decoder_buffer_);
-    current_decrypt_config_ = nullptr;
+  if (decoder_buffer_->is_encrypted()) {
+    // Only software decodes encrypted streams, after the CDM decrypted them.
+    state_ = kError;
+    return;
   }
-  if (decoder_buffer_->side_data() &&
-      decoder_buffer_->side_data()->secure_handle) {
-    secure_handle_ = decoder_buffer_->side_data()->secure_handle;
-  } else {
-    secure_handle_ = 0;
-  }
+  parser_.SetStream(*decoder_buffer_);
 }
 
 void H265Decoder::Reset() {
@@ -195,7 +167,6 @@ void H265Decoder::Reset() {
   accelerator_->Reset();
 
   decoder_buffer_.reset();
-  secure_handle_ = 0;
 
   state_ = kAfterReset;
 }
@@ -204,29 +175,6 @@ H265Decoder::DecodeResult H265Decoder::Decode() {
   if (state_ == kError) {
     DVLOG(1) << "Decoder in error state";
     return kDecodeError;
-  }
-
-  if (decoder_buffer_has_been_changed_) {
-    // Calling H265Accelerator::SetStream() here instead of when the stream is
-    // originally set in case the accelerator needs to return kTryAgain.
-    H265Accelerator::Status result = accelerator_->SetStream(
-        *decoder_buffer_, current_decrypt_config_.get());
-    switch (result) {
-      case H265Accelerator::Status::kOk:  // fallthrough
-      case H265Accelerator::Status::kNotSupported:
-        // kNotSupported means the accelerator can't handle this stream,
-        // so everything will be done through the parser.
-        break;
-      case H265Accelerator::Status::kTryAgain:
-        DVLOG(1) << "SetStream() needs to try again";
-        return H265Decoder::kTryAgain;
-      case H265Accelerator::Status::kFail:
-        SET_ERROR_AND_RETURN();
-    }
-
-    // Reset the flag so that this is only called again next time SetStream()
-    // is called.
-    decoder_buffer_has_been_changed_ = false;
   }
 
   while (true) {
@@ -293,7 +241,7 @@ H265Decoder::DecodeResult H265Decoder::Decode() {
             CHECK_ACCELERATOR_RESULT(accelerator_->SubmitSlice(
                 sps, pps, curr_slice_hdr_.get(), empty, empty, empty, empty,
                 empty, curr_pic_.get(), curr_slice_hdr_->nalu_data,
-                curr_slice_hdr_->nalu_size, parser_.GetCurrentSubsamples()));
+                curr_slice_hdr_->nalu_size));
             last_slice_hdr_.swap(curr_slice_hdr_);
             curr_slice_hdr_.reset();
             break;
@@ -392,15 +340,9 @@ H265Decoder::DecodeResult H265Decoder::Decode() {
           } else {
             // New picture, try to start a new one or tell client we need more
             // surfaces.
-            if (secure_handle_) {
-              curr_pic_ = accelerator_->CreateH265PictureSecure(secure_handle_);
-            } else {
-              curr_pic_ = accelerator_->CreateH265Picture();
-            }
+            curr_pic_ = accelerator_->CreateH265Picture();
             if (!curr_pic_)
               return kRanOutOfSurfaces;
-            if (current_decrypt_config_)
-              curr_pic_->set_decrypt_config(current_decrypt_config_->Clone());
             if (!hdr_metadata_.IsEmpty()) {
               curr_pic_->set_hdr_metadata(hdr_metadata_);
             }
@@ -685,8 +627,7 @@ H265Decoder::H265Accelerator::Status H265Decoder::ProcessCurrentSlice() {
   return accelerator_->SubmitSlice(
       sps, pps, slice_hdr, ref_pic_list0_, ref_pic_list1_, ref_pic_set_lt_curr_,
       ref_pic_set_st_curr_after_, ref_pic_set_st_curr_before_, curr_pic_.get(),
-      slice_hdr->nalu_data, slice_hdr->nalu_size,
-      parser_.GetCurrentSubsamples());
+      slice_hdr->nalu_data, slice_hdr->nalu_size);
 }
 
 void H265Decoder::CalcPicOutputFlags(const H265SliceHeader* slice_hdr) {
@@ -1254,8 +1195,6 @@ bool H265Decoder::FinishPicture(scoped_refptr<H265Picture> pic,
   ref_pic_set_lt_curr_.clear();
   ref_pic_set_st_curr_after_.clear();
   ref_pic_set_st_curr_before_.clear();
-
-  secure_handle_ = 0;
 
   return true;
 }

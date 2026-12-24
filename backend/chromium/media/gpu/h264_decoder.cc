@@ -86,11 +86,6 @@ H264Decoder::H264Accelerator::H264Accelerator() = default;
 
 H264Decoder::H264Accelerator::~H264Accelerator() = default;
 
-scoped_refptr<H264Picture>
-H264Decoder::H264Accelerator::CreateH264PictureSecure(uint64_t secure_handle) {
-  return nullptr;
-}
-
 void H264Decoder::H264Accelerator::ProcessSPS(
     const H264SPS* sps,
     base::span<const uint8_t> sps_nalu_data) {}
@@ -98,21 +93,6 @@ void H264Decoder::H264Accelerator::ProcessSPS(
 void H264Decoder::H264Accelerator::ProcessPPS(
     const H264PPS* pps,
     base::span<const uint8_t> pps_nalu_data) {}
-
-H264Decoder::H264Accelerator::Status
-H264Decoder::H264Accelerator::ParseEncryptedSliceHeader(
-    const std::vector<base::span<const uint8_t>>& data,
-    const std::vector<SubsampleEntry>& subsamples,
-    uint64_t secure_handle,
-    H264SliceHeader* slice_header_out) {
-  return H264Decoder::H264Accelerator::Status::kNotSupported;
-}
-
-H264Decoder::H264Accelerator::Status H264Decoder::H264Accelerator::SetStream(
-    base::span<const uint8_t> stream,
-    const DecryptConfig* decrypt_config) {
-  return H264Decoder::H264Accelerator::Status::kNotSupported;
-}
 
 bool H264Decoder::H264Accelerator::RequiresRefLists() {
   return false;
@@ -163,14 +143,10 @@ void H264Decoder::Reset() {
   accelerator_->Reset();
   last_output_poc_ = std::numeric_limits<int>::min();
 
-  prior_cencv1_nalus_.clear();
-  prior_cencv1_subsamples_.clear();
-
   recovery_frame_num_.reset();
   recovery_frame_cnt_.reset();
 
   decoder_buffer_.reset();
-  secure_handle_ = 0;
 
   // If we are in kDecoding, we can resume without processing an SPS.
   // The state becomes kDecoding again, (1) at the first IDR slice or (2) at
@@ -1130,8 +1106,6 @@ bool H264Decoder::FinishPicture(scoped_refptr<H264Picture> pic) {
     dpb_.StorePic(std::move(pic));
   }
 
-  secure_handle_ = 0;
-
   return true;
 }
 
@@ -1368,33 +1342,6 @@ bool H264Decoder::HandleFrameNumGap(int frame_num) {
   return true;
 }
 
-H264Decoder::H264Accelerator::Status H264Decoder::ProcessEncryptedSliceHeader(
-    const std::vector<SubsampleEntry>& subsamples) {
-  DCHECK(curr_nalu_);
-  DCHECK(curr_slice_hdr_);
-  std::vector<base::span<const uint8_t>> spans(prior_cencv1_nalus_.begin(),
-                                               prior_cencv1_nalus_.end());
-  spans.emplace_back(curr_nalu_->data);
-  std::vector<SubsampleEntry> all_subsamples(prior_cencv1_subsamples_.begin(),
-                                             prior_cencv1_subsamples_.end());
-  all_subsamples.insert(all_subsamples.end(), subsamples.begin(),
-                        subsamples.end());
-  auto rv = accelerator_->ParseEncryptedSliceHeader(
-      spans, all_subsamples, secure_handle_, curr_slice_hdr_.get());
-  // Return now if this isn't fully processed and don't store the NALU info
-  // since we will get called again in the kTryAgain case, and on an error we
-  // want to exist.
-  if (rv != H264Accelerator::Status::kOk)
-    return rv;
-
-  // Insert this encrypted slice data as well in case this is a multi-slice
-  // picture.
-  prior_cencv1_nalus_.emplace_back(curr_nalu_->data);
-  prior_cencv1_subsamples_.insert(prior_cencv1_subsamples_.end(),
-                                  subsamples.begin(), subsamples.end());
-  return rv;
-}
-
 H264Decoder::H264Accelerator::Status H264Decoder::PreprocessCurrentSlice() {
   const H264SliceHeader* slice_hdr = curr_slice_hdr_.get();
   DCHECK(slice_hdr);
@@ -1442,10 +1389,7 @@ H264Decoder::H264Accelerator::Status H264Decoder::ProcessCurrentSlice() {
     max_pic_num_ = 2 * max_frame_num_;
 
   H264Picture::Vector ref_pic_list0, ref_pic_list1;
-  // If we are using full sample encryption then we do not have the information
-  // we need to update the ref pic lists here, but that's OK because the
-  // accelerator doesn't actually need to submit them in this case.
-  if (!slice_hdr->full_sample_encryption && requires_ref_lists_ &&
+  if (requires_ref_lists_ &&
       !ModifyReferencePicLists(slice_hdr, &ref_pic_list0, &ref_pic_list1)) {
     return H264Accelerator::Status::kFail;
   }
@@ -1456,8 +1400,7 @@ H264Decoder::H264Accelerator::Status H264Decoder::ProcessCurrentSlice() {
 
   return accelerator_->SubmitSlice(pps, slice_hdr, ref_pic_list0, ref_pic_list1,
                                    curr_pic_.get(), slice_hdr->nalu_data,
-                                   slice_hdr->nalu_size,
-                                   parser_.GetCurrentSubsamples());
+                                   slice_hdr->nalu_size);
 }
 
 #define SET_ERROR_AND_RETURN()         \
@@ -1467,75 +1410,33 @@ H264Decoder::H264Accelerator::Status H264Decoder::ProcessCurrentSlice() {
     return H264Decoder::kDecodeError;  \
   } while (0)
 
-#define CHECK_ACCELERATOR_RESULT(func)             \
-  do {                                             \
-    H264Accelerator::Status result = (func);       \
-    switch (result) {                              \
-      case H264Accelerator::Status::kOk:           \
-        break;                                     \
-      case H264Accelerator::Status::kTryAgain:     \
-        DVLOG(1) << #func " needs to try again";   \
-        return H264Decoder::kTryAgain;             \
-      case H264Accelerator::Status::kFail:         \
-      case H264Accelerator::Status::kNotSupported: \
-        SET_ERROR_AND_RETURN();                    \
-    }                                              \
+#define CHECK_ACCELERATOR_RESULT(func)            \
+  do {                                            \
+    if ((func) != H264Accelerator::Status::kOk) { \
+      SET_ERROR_AND_RETURN();                     \
+    }                                             \
   } while (0)
 
 void H264Decoder::SetStream(int32_t id,
                             scoped_refptr<DecoderBuffer> decoder_buffer) {
   CHECK(decoder_buffer);
-  prior_cencv1_nalus_.clear();
-  prior_cencv1_subsamples_.clear();
   decoder_buffer_ = std::move(decoder_buffer);
-  const DecryptConfig* decrypt_config = decoder_buffer_->decrypt_config();
 
   DVLOG(4) << "New input stream id: " << id
            << ", buffer: " << decoder_buffer_->AsHumanReadableString();
   stream_id_ = id;
-  decoder_buffer_has_been_changed_ = true;
-  if (decrypt_config) {
-    parser_.SetEncryptedStream(*decoder_buffer_, decrypt_config->subsamples());
-    current_decrypt_config_ = decrypt_config->Clone();
-  } else {
-    parser_.SetStream(*decoder_buffer_);
-    current_decrypt_config_ = nullptr;
+  if (decoder_buffer_->is_encrypted()) {
+    // Only software decodes encrypted streams, after the CDM decrypted them.
+    state_ = State::kError;
+    return;
   }
-  if (decoder_buffer_->side_data() &&
-      decoder_buffer_->side_data()->secure_handle) {
-    secure_handle_ = decoder_buffer_->side_data()->secure_handle;
-  } else {
-    secure_handle_ = 0;
-  }
+  parser_.SetStream(*decoder_buffer_);
 }
 
 H264Decoder::DecodeResult H264Decoder::Decode() {
   if (state_ == State::kError) {
     DVLOG(1) << "Decoder in error state";
     return kDecodeError;
-  }
-
-  if (decoder_buffer_has_been_changed_) {
-    // Calling H264Accelerator::SetStream() here instead of when the stream is
-    // originally set in case the accelerator needs to return kTryAgain.
-    H264Accelerator::Status result = accelerator_->SetStream(
-        *decoder_buffer_, current_decrypt_config_.get());
-    switch (result) {
-      case H264Accelerator::Status::kOk:
-      case H264Accelerator::Status::kNotSupported:
-        // kNotSupported means the accelerator can't handle this stream,
-        // so everything will be done through the parser.
-        break;
-      case H264Accelerator::Status::kTryAgain:
-        DVLOG(1) << "SetStream() needs to try again";
-        return H264Decoder::kTryAgain;
-      case H264Accelerator::Status::kFail:
-        SET_ERROR_AND_RETURN();
-    }
-
-    // Reset the flag so that this is only called again next time SetStream()
-    // is called.
-    decoder_buffer_has_been_changed_ = false;
   }
 
   while (true) {
@@ -1572,37 +1473,17 @@ H264Decoder::DecodeResult H264Decoder::Decode() {
           break;
         }
 
-        // If after reset or waiting for a key, we should be able to recover
-        // from an IDR. |state_|, |curr_slice_hdr_|, and |curr_pic_| are used
-        // to keep track of what has previously been attempted, so that after
-        // a retryable result is returned, subsequent calls to Decode() retry
-        // the call that failed previously. If it succeeds (it may not if no
-        // additional key has been provided, for example), then the remaining
-        // steps will be executed.
+        // If after reset, we should be able to recover from an IDR. |state_|,
+        // |curr_slice_hdr_|, and |curr_pic_| are used to keep track of what has
+        // previously been attempted, so that after running out of surfaces,
+        // subsequent calls to Decode() retry the call that failed previously.
+        // If it succeeds, then the remaining steps will be executed.
         if (!curr_slice_hdr_) {
           curr_slice_hdr_ = std::make_unique<H264SliceHeader>();
-          state_ = State::kParseSliceHeader;
-        }
-
-        if (state_ == State::kParseSliceHeader) {
-          // Check if the slice header is encrypted.
-          bool parsed_header = false;
-          if (current_decrypt_config_) {
-            const std::vector<SubsampleEntry>& subsamples =
-                parser_.GetCurrentSubsamples();
-            // There is only a single clear byte for the NALU information for
-            // full sample encryption, and the rest is encrypted.
-            if (!subsamples.empty() && subsamples[0].clear_bytes == 1) {
-              CHECK_ACCELERATOR_RESULT(ProcessEncryptedSliceHeader(subsamples));
-              parsed_header = true;
-              curr_slice_hdr_->pic_parameter_set_id = last_parsed_pps_id_;
-            }
-          }
-          if (!parsed_header) {
-            par_res =
-                parser_.ParseSliceHeader(*curr_nalu_, curr_slice_hdr_.get());
-            if (par_res != H264Parser::kOk)
-              SET_ERROR_AND_RETURN();
+          par_res =
+              parser_.ParseSliceHeader(*curr_nalu_, curr_slice_hdr_.get());
+          if (par_res != H264Parser::kOk) {
+            SET_ERROR_AND_RETURN();
           }
           state_ = State::kTryPreprocessCurrentSlice;
         }
@@ -1619,15 +1500,9 @@ H264Decoder::DecodeResult H264Decoder::Decode() {
           } else {
             // New picture/finished previous one, try to start a new one
             // or tell the client we need more surfaces.
-            if (secure_handle_) {
-              curr_pic_ = accelerator_->CreateH264PictureSecure(secure_handle_);
-            } else {
-              curr_pic_ = accelerator_->CreateH264Picture();
-            }
+            curr_pic_ = accelerator_->CreateH264Picture();
             if (!curr_pic_)
               return kRanOutOfSurfaces;
-            if (current_decrypt_config_)
-              curr_pic_->set_decrypt_config(current_decrypt_config_->Clone());
             if (!hdr_metadata_.IsEmpty()) {
               curr_pic_->set_hdr_metadata(hdr_metadata_);
             }
@@ -1680,12 +1555,13 @@ H264Decoder::DecodeResult H264Decoder::Decode() {
       }
 
       case H264NALU::kPPS: {
+        int pps_id;
+
         CHECK_ACCELERATOR_RESULT(FinishPrevFrameIfPresent());
-        par_res = parser_.ParsePPS(&last_parsed_pps_id_);
+        par_res = parser_.ParsePPS(&pps_id);
         if (par_res != H264Parser::kOk)
           SET_ERROR_AND_RETURN();
-        accelerator_->ProcessPPS(parser_.GetPPS(last_parsed_pps_id_),
-                                 curr_nalu_->data);
+        accelerator_->ProcessPPS(parser_.GetPPS(pps_id), curr_nalu_->data);
         break;
       }
 
@@ -1699,23 +1575,6 @@ H264Decoder::DecodeResult H264Decoder::Decode() {
         break;
 
       case H264NALU::kSEIMessage: {
-        if (current_decrypt_config_) {
-          // If there are encrypted SEI NALUs as part of CENCv1, then we also
-          // need to save those so we can send them into the accelerator so it
-          // can decrypt the sample properly (otherwise it would be starting
-          // partway into a block).
-          const std::vector<SubsampleEntry>& subsamples =
-              parser_.GetCurrentSubsamples();
-          if (!subsamples.empty()) {
-            prior_cencv1_nalus_.emplace_back(curr_nalu_->data);
-            DCHECK_EQ(1u, subsamples.size());
-            prior_cencv1_subsamples_.push_back(subsamples[0]);
-            // Since the SEI is encrypted, do not try to parse it below as it
-            // may fail or yield incorrect results.
-            DVLOG(3) << "Skipping parsing of encrypted SEI NALU";
-            break;
-          }
-        }
         H264SEI sei;
         if (parser_.ParseSEI(&sei) != H264Parser::kOk)
           break;
@@ -1886,11 +1745,9 @@ bool H264Decoder::IsNewPrimaryCodedPicture(const H264Picture* curr_pic,
         // but some encoders neglect changing idr_pic_id for two consecutive
         // IDRs. Work around this by checking if the next slice contains the
         // zeroth macroblock, i.e. data that belongs to the next picture.
-        // Do not perform this check for CENCv1 encrypted content as the
-        // first_mb_in_slice field is not correctly populated in that case.
-        (slice_hdr.first_mb_in_slice == 0 &&
-         !slice_hdr.full_sample_encryption))))
+        slice_hdr.first_mb_in_slice == 0))) {
     return true;
+  }
 
   if (!sps)
     return false;

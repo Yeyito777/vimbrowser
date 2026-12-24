@@ -55,8 +55,7 @@ class VaapiImageProcessorBackend : public ImageProcessorBackend {
 
   // Gets or creates a ScopedVASurface from |frame|; ScopedVASurfaces are stored
   // and owned in |allocated_va_surfaces_|.
-  const ScopedVASurface* GetOrCreateSurfaceForFrame(const FrameResource& frame,
-                                                    bool use_protected);
+  const ScopedVASurface* GetOrCreateSurfaceForFrame(const FrameResource& frame);
 
   scoped_refptr<VaapiWrapper> vaapi_wrapper_
       GUARDED_BY_CONTEXT(backend_sequence_checker_);

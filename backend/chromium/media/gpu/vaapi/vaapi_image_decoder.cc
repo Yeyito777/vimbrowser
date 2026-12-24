@@ -36,8 +36,7 @@ bool VaapiImageDecoder::Initialize(const ReportErrorToUMACB& error_uma_cb) {
     return true;
   }
   vaapi_wrapper_ =
-      VaapiWrapper::Create(VaapiWrapper::kDecode, va_profile_,
-                           EncryptionScheme::kUnencrypted, error_uma_cb)
+      VaapiWrapper::Create(VaapiWrapper::kDecode, va_profile_, error_uma_cb)
           .value_or(nullptr);
   return !!vaapi_wrapper_;
 }

@@ -20,7 +20,6 @@ ImageProcessorWithPool::Create(
     std::unique_ptr<ImageProcessor> image_processor,
     DmabufVideoFramePool* const frame_pool,
     size_t num_frames,
-    bool use_protected,
     const scoped_refptr<base::SequencedTaskRunner> task_runner) {
   const ImageProcessor::PortConfig& config = image_processor->output_config();
 
@@ -30,7 +29,7 @@ ImageProcessorWithPool::Create(
 
   CroStatus::Or<GpuBufferLayout> status_or_layout = frame_pool->Initialize(
       config.fourcc, coded_size, config.visible_rect, natural_size, num_frames,
-      use_protected, image_processor->needs_linear_output_buffers());
+      image_processor->needs_linear_output_buffers());
   if (!status_or_layout.has_value()) {
     VLOGF(1) << "Failed to initialize the pool.";
     return std::move(status_or_layout).error();

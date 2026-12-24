@@ -48,23 +48,12 @@ class MEDIA_GPU_EXPORT AV1Decoder : public AcceleratedVideoDecoder {
  public:
   class MEDIA_GPU_EXPORT AV1Accelerator {
    public:
-    // Methods may return kTryAgain if they need additional data (provided
-    // independently) in order to proceed. Examples are things like not having
-    // an appropriate key to decode encrypted content. This is not considered an
-    // unrecoverable error, but rather a pause to allow an application to
-    // independently provide the required data. When AV1Decoder::Decode()
-    // is called again, it will attempt to resume processing of the stream
-    // by calling the same method again.
     enum class Status {
       // Operation completed successfully.
       kOk,
 
       // Operation failed.
       kFail,
-
-      // Operation failed because some external data is missing. Retry the same
-      // operation later, once the data has been provided.
-      kTryAgain,
     };
     AV1Accelerator() = default;
     virtual ~AV1Accelerator() = default;
@@ -82,16 +71,6 @@ class MEDIA_GPU_EXPORT AV1Decoder : public AcceleratedVideoDecoder {
     // provide any new pictures at the given time. The decoder must handle this
     // case and treat it as normal, returning kRanOutOfSurfaces from Decode().
     virtual scoped_refptr<AV1Picture> CreateAV1Picture(bool apply_grain) = 0;
-
-    // |secure_handle| is a reference to the corresponding secure memory when
-    // doing secure decoding on ARM. This is invoked instead of CreateAV1Picture
-    // when doing secure decoding on ARM. Default implementation returns
-    // nullptr.
-    // TODO(jkardatzke): Remove this once we move to the V4L2 flat stateless
-    // decoder and add a field to media::CodecPicture instead.
-    virtual scoped_refptr<AV1Picture> CreateAV1PictureSecure(
-        bool apply_grain,
-        uint64_t secure_handle);
 
     // Submits |pic| to the driver for accelerated decoding. The following
     // parameters are also passed:
@@ -125,8 +104,7 @@ class MEDIA_GPU_EXPORT AV1Decoder : public AcceleratedVideoDecoder {
     // AV1Decoder::SetStream(). `data` spans passed to SubmitDecode() will be
     // contained in `stream` (in fact exactly the same span as `stream` in the
     // current implementation).
-    virtual Status SetStream(base::span<const uint8_t> stream,
-                             const DecryptConfig* decrypt_config);
+    virtual Status SetStream(base::span<const uint8_t> stream);
   };
 
   AV1Decoder(std::unique_ptr<AV1Accelerator> accelerator,
@@ -194,14 +172,6 @@ class MEDIA_GPU_EXPORT AV1Decoder : public AcceleratedVideoDecoder {
   gfx::HDRMetadata hdr_metadata_;
 
   int32_t stream_id_ = 0;
-  std::unique_ptr<DecryptConfig> decrypt_config_;
-
-  // Secure handle to pass through to the accelerator when doing secure playback
-  // on ARM.
-  uint64_t secure_handle_ = 0;
-
-  // Pending picture for decode when accelerator returns kTryAgain.
-  scoped_refptr<AV1Picture> pending_pic_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };

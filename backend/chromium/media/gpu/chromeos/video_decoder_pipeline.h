@@ -99,7 +99,6 @@ class MEDIA_GPU_EXPORT VideoDecoderMixin : public VideoDecoder {
         const gfx::Size& decoder_natural_size,
         std::optional<gfx::Size> output_size,
         size_t num_codec_reference_frames,
-        bool use_protected,
         bool need_aux_frame_pool,
         std::optional<DmabufVideoFramePool::CreateFrameCB> allocator) = 0;
   };
@@ -118,20 +117,6 @@ class MEDIA_GPU_EXPORT VideoDecoderMixin : public VideoDecoder {
   // from the constructor, this method is called when the pipeline flushes
   // pending frames.
   virtual void ApplyResolutionChange() = 0;
-
-  // For protected content implementations that require transcryption of the
-  // content before being sent into the HW decoders. (Currently used by AMD and
-  // ARM). Default implementation returns false.
-  virtual bool NeedsTranscryption();
-
-  // For protected content implementations that decrypt to a secure memory
-  // buffer (i.e. TrustZone on ARM), this is used to attach the appropriate
-  // handle for the secure buffer to the DecoderBuffer.
-  virtual CroStatus AttachSecureBuffer(scoped_refptr<DecoderBuffer>& buffer);
-  // Counterpart to AttachSecureBuffer, this should be invoked when the
-  // DecoderBuffer is no longer in use and the attached secure buffer can be
-  // released.
-  virtual void ReleaseSecureBuffer(uint64_t secure_handle);
 
   // Set the DMA coherency of the video decoder buffers. Only relevant for
   // V4L2.
@@ -242,7 +227,6 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
       const gfx::Size& decoder_natural_size,
       std::optional<gfx::Size> output_size,
       size_t num_codec_reference_frames,
-      bool use_protected,
       bool need_aux_frame_pool,
       std::optional<DmabufVideoFramePool::CreateFrameCB> allocator) override;
 

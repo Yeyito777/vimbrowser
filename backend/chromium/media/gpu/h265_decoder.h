@@ -15,8 +15,6 @@
 #include "base/containers/span.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
-#include "media/base/decrypt_config.h"
-#include "media/base/subsample_entry.h"
 #include "media/base/video_codecs.h"
 #include "media/gpu/accelerated_video_decoder.h"
 #include "media/gpu/h265_dpb.h"
@@ -42,28 +40,12 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
  public:
   class MEDIA_GPU_EXPORT H265Accelerator {
    public:
-    // Methods may return kTryAgain if they need additional data (provided
-    // independently) in order to proceed. Examples are things like not having
-    // an appropriate key to decode encrypted content, or needing to wait
-    // until hardware buffers are available. This is not considered an
-    // unrecoverable error, but rather a pause to allow an application to
-    // independently provide the required data. When H265Decoder::Decode()
-    // is called again, it will attempt to resume processing of the stream
-    // by calling the same method again.
     enum class Status {
       // Operation completed successfully.
       kOk,
 
       // Operation failed.
       kFail,
-
-      // Operation failed because some external data is missing. Retry the same
-      // operation later, once the data has been provided.
-      kTryAgain,
-
-      // Operation is not supported. Used by SetStream() to indicate that the
-      // Accelerator can not handle this operation.
-      kNotSupported,
     };
 
     H265Accelerator();
@@ -81,15 +63,6 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
     // any new pictures at given time. The decoder is expected to handle
     // this situation as normal and return from Decode() with kRanOutOfSurfaces.
     virtual scoped_refptr<H265Picture> CreateH265Picture() = 0;
-
-    // |secure_handle| is a reference to the corresponding secure memory when
-    // doing secure decoding on ARM. This is invoked instead of CreateAV1Picture
-    // when doing secure decoding on ARM. Default implementation returns
-    // nullptr.
-    // TODO(jkardatzke): Remove this once we move to the V4L2 flat stateless
-    // decoder and add a field to media::CodecPicture instead.
-    virtual scoped_refptr<H265Picture> CreateH265PictureSecure(
-        uint64_t secure_handle);
 
     // Provides the raw NALU data for a VPS. The |vps| passed to
     // SubmitFrameMetadata() is always the most recent VPS passed to
@@ -117,8 +90,6 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
     // Note that this does not run decode in the accelerator and the decoder
     // is expected to follow this call with one or more SubmitSlice() calls
     // before calling SubmitDecode().
-    // Returns kOk if successful, kFail if there are errors, or kTryAgain if
-    // the accelerator needs additional data before being able to proceed.
     virtual Status SubmitFrameMetadata(
         const H265SPS* sps,
         const H265PPS* pps,
@@ -134,11 +105,8 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
     // current slice in |slice_hdr|, the |ref_pic_listX| and |ref_pic_set_XX|,
     // as per H265 spec. |data| pointing to the full slice (including the
     // unparsed header) of |size| in bytes.
-    // |subsamples| specifies which part of the slice data is encrypted.
     // This must be called one or more times per frame, before SubmitDecode().
     // Note that |data| does not have to remain valid after this call returns.
-    // Returns kOk if successful, kFail if there are errors, or kTryAgain if
-    // the accelerator needs additional data before being able to proceed.
     virtual Status SubmitSlice(
         const H265SPS* sps,
         const H265PPS* pps,
@@ -150,14 +118,11 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
         const H265Picture::Vector& ref_pic_set_st_curr_before,
         scoped_refptr<H265Picture> pic,
         const uint8_t* data,
-        size_t size,
-        const std::vector<SubsampleEntry>& subsamples) = 0;
+        size_t size) = 0;
 
     // Execute the decode in hardware for |pic|, using all the slices and
     // metadata submitted via SubmitFrameMetadata() and SubmitSlice() since
     // the previous call to SubmitDecode().
-    // Returns kOk if successful, kFail if there are errors, or kTryAgain if
-    // the accelerator needs additional data before being able to proceed.
     virtual Status SubmitDecode(scoped_refptr<H265Picture> pic) = 0;
 
     // Schedule output (display) of |pic|. Note that returning from this
@@ -171,18 +136,6 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
     // Reset any current state that may be cached in the accelerator, dropping
     // any cached parameters/slices that have not been committed yet.
     virtual void Reset() = 0;
-
-    // Notifies the accelerator whenever there is a new stream to process.
-    // |stream| is the data in annex B format, which may include SPS and PPS
-    // NALUs when there is a configuration change. The first frame must contain
-    // the SPS and PPS NALUs. SPS and PPS NALUs may not be encrypted.
-    // |decrypt_config| is the config for decrypting the stream. The accelerator
-    // should use |decrypt_config| to keep track of the parts of |stream| that
-    // are encrypted. If kTryAgain is returned, the decoder will retry this call
-    // later. This method has a default implementation that returns
-    // kNotSupported.
-    virtual Status SetStream(base::span<const uint8_t> stream,
-                             const DecryptConfig* decrypt_config);
 
     // Indicates whether the accelerator supports bitstreams with
     // specific chroma subsampling format.
@@ -224,10 +177,9 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
     // After Reset(), need a resume point.
     kAfterReset,
     // The following keep track of what step is next in Decode() processing
-    // in order to resume properly after H265Decoder::kTryAgain (or another
-    // retryable error) is returned. The next time Decode() is called the call
-    // that previously failed will be retried and execution continues from
-    // there (if possible).
+    // in order to resume properly after kRanOutOfSurfaces is returned. The next
+    // time Decode() is called the call that previously failed will be retried
+    // and execution continues from there.
     kTryPreprocessCurrentSlice,
     kEnsurePicture,
     kTryNewFrame,
@@ -306,17 +258,6 @@ class MEDIA_GPU_EXPORT H265Decoder final : public AcceleratedVideoDecoder {
   // Parser in use.
   H265Parser parser_;
 
-
-  // Decrypting config for the most recent data passed to SetStream().
-  std::unique_ptr<DecryptConfig> current_decrypt_config_;
-
-  // Secure handle to pass through to the accelerator when doing secure playback
-  // on ARM.
-  uint64_t secure_handle_ = 0;
-
-  // Keep track of when SetStream() is called so that
-  // H265Accelerator::SetStream() can be called.
-  bool decoder_buffer_has_been_changed_ = false;
 
   // Most recent call to SetStream().
   scoped_refptr<media::DecoderBuffer> decoder_buffer_;

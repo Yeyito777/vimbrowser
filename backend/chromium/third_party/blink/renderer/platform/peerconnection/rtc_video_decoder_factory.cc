@@ -15,7 +15,6 @@
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "media/base/media_util.h"
-#include "media/base/platform_features.h"
 #include "media/base/video_codecs.h"
 #include "media/media_buildflags.h"
 #include "media/video/gpu_video_accelerator_factories.h"
@@ -365,17 +364,9 @@ RTCVideoDecoderFactory::QueryCodecSupport(const webrtc::SdpVideoFormat& format,
       WebRtcToMediaVideoCodec(webrtc::PayloadStringToCodecType(format.name));
 
   if (reference_scaling) {
-    // Check that the configuration is valid (e.g., H264 doesn't support SVC at
-    // all and VP8 doesn't support spatial layers).
-    if (codec != media::VideoCodec::kVP9 && codec != media::VideoCodec::kAV1) {
-      // Invalid reference_scaling, return unsupported.
-      return {false, false};
-    }
-    // Most HW decoders cannot handle reference scaling/spatial layers, so
-    // return false if the configuration requires reference scaling unless we
-    // explicitly know that the HW decoder can handle this.
-    if (codec == media::VideoCodec::kVP9 &&
-        !media::IsVp9kSVCHWDecodingEnabled()) {
+    // H264 doesn't support SVC at all, VP8 doesn't support spatial layers and
+    // HW decoders cannot handle VP9 reference scaling.
+    if (codec != media::VideoCodec::kAV1) {
       return {false, false};
     }
   }

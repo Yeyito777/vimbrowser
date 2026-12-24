@@ -1669,14 +1669,4 @@ H264Parser::Result H264Parser::ParseSEI(H264SEI* sei) {
   return kOk;
 }
 
-std::vector<SubsampleEntry> H264Parser::GetCurrentSubsamples() {
-  DCHECK_EQ(previous_nalu_range_.size(), 1u)
-      << "This should only be called after a "
-         "successful call to AdvanceToNextNalu()";
-
-  auto intersection = encrypted_ranges_.IntersectionWith(previous_nalu_range_);
-  return EncryptedRangesToSubsampleEntry(
-      previous_nalu_range_.start(0), previous_nalu_range_.end(0), intersection);
-}
-
 }  // namespace media
