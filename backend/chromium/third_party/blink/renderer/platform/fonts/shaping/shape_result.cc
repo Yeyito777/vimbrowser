@@ -2247,9 +2247,8 @@ bool ShapeResult::CreateCompactPositionData() const {
   }
   PositionData* data = PositionData::CreateCompact(num_characters_);
   const std::optional<InlineLayoutUnit> total_advance =
-      GlyphPositionIndex::ComputeCheckpoints(run.GetGlyphDataRange().Glyphs(),
-                                             num_characters_,
-                                             data->Checkpoints());
+      GlyphPositionIndex::ComputeCheckpoints(
+          base::span{run.glyph_data_}, num_characters_, data->Checkpoints());
   if (!total_advance) {
     return false;
   }
@@ -2259,7 +2258,8 @@ bool ShapeResult::CreateCompactPositionData() const {
 }
 
 GlyphPositionIndex ShapeResult::PositionIndex() const {
-  return GlyphPositionIndex(runs_.front()->GetGlyphDataRange().Glyphs(),
+  const ShapeResultRun& run = *runs_.front();
+  return GlyphPositionIndex(base::span{run.glyph_data_},
                             position_data_->Checkpoints(), num_characters_);
 }
 
