@@ -18,7 +18,6 @@ static_assert(
 #include "src/base/flags.h"
 #include "src/base/macros.h"
 #include "src/base/utils/random-number-generator.h"
-#include "src/heap/cppgc-js/cross-heap-remembered-set.h"
 #include "src/heap/cppgc/heap-base.h"
 #include "src/heap/cppgc/marker.h"
 #include "src/heap/cppgc/stats-collector.h"
@@ -34,7 +33,6 @@ namespace internal {
 
 class CppMarkingState;
 class EmbedderStackStateScope;
-class MinorGCHeapGrowing;
 
 // A C++ heap implementation used with V8 to implement unified heap.
 class V8_EXPORT_PRIVATE CppHeap final
@@ -51,7 +49,6 @@ class V8_EXPORT_PRIVATE CppHeap final
 
   using GarbageCollectionFlags = base::Flags<GarbageCollectionFlagValues>;
   using StackState = cppgc::internal::StackState;
-  using CollectionType = cppgc::internal::CollectionType;
 
   class MetricRecorderAdapter final : public cppgc::internal::MetricRecorder {
    public:
@@ -69,18 +66,14 @@ class V8_EXPORT_PRIVATE CppHeap final
     // The following methods are only used for reporting nested cpp events
     // through V8. Standalone events are reported directly.
     bool FullGCMetricsReportPending() const;
-    bool YoungGCMetricsReportPending() const;
 
     const std::optional<cppgc::internal::MetricRecorder::GCCycle>
     ExtractLastFullGcEvent();
-    const std::optional<cppgc::internal::MetricRecorder::GCCycle>
-    ExtractLastYoungGcEvent();
     const std::optional<
         cppgc::internal::MetricRecorder::MainThreadIncrementalMark>
     ExtractLastIncrementalMarkEvent();
 
     void ClearCachedEvents();
-    void ClearCachedYoungEvents();
 
    private:
     Isolate* GetIsolate() const;
@@ -93,8 +86,6 @@ class V8_EXPORT_PRIVATE CppHeap final
     v8::metrics::GarbageCollectionFullMainThreadBatchedIncrementalSweep
         incremental_sweep_batched_events_;
     std::optional<cppgc::internal::MetricRecorder::GCCycle> last_full_gc_event_;
-    std::optional<cppgc::internal::MetricRecorder::GCCycle>
-        last_young_gc_event_;
     std::optional<cppgc::internal::MetricRecorder::MainThreadIncrementalMark>
         last_incremental_mark_event_;
   };
@@ -134,7 +125,6 @@ class V8_EXPORT_PRIVATE CppHeap final
   void FinishSweepingIfOutOfWork();
 
   void InitializeMarking(
-      CollectionType,
       std::shared_ptr<::heap::base::IncrementalMarkingSchedule> schedule = {},
       GarbageCollectionFlags = GarbageCollectionFlagValues::kNoFlags);
   void StartMarking();
@@ -194,16 +184,9 @@ class V8_EXPORT_PRIVATE CppHeap final
   std::optional<int> UpdateAllocationTimeout() final;
 #endif  // V8_ENABLE_ALLOCATION_TIMEOUT
 
-  V8_INLINE void RememberCrossHeapReferenceIfNeeded(
-      v8::internal::Tagged<v8::internal::CppHeapPointerWrapperObjectT> host_obj,
-      void* value);
-  template <typename F>
-  inline void VisitCrossHeapRememberedSetIfNeeded(F f);
-  void ResetCrossHeapRememberedSet();
-
   // Testing-only APIs.
   void EnableDetachedGarbageCollectionsForTesting();
-  void CollectGarbageForTesting(CollectionType, StackState);
+  void CollectGarbageForTesting(StackState);
   void UpdateGCCapabilitiesFromFlagsForTesting();
 
   bool CurrentThreadIsHeapThread() const final;
@@ -228,7 +211,7 @@ class V8_EXPORT_PRIVATE CppHeap final
   MarkingType SelectMarkingType() const;
   SweepingType SelectSweepingType() const;
 
-  bool TracingInitialized() const { return collection_type_.has_value(); }
+  bool TracingInitialized() const { return tracing_initialized_; }
 
   bool IsGCAllowed() const override;
   bool IsDetachedGCAllowed() const;
@@ -238,12 +221,9 @@ class V8_EXPORT_PRIVATE CppHeap final
   Isolate* isolate_ = nullptr;
   Heap* heap_ = nullptr;
   bool marking_done_ = true;
-  // |collection_type_| is initialized when marking is in progress.
-  std::optional<CollectionType> collection_type_;
+  // Set from `InitializeMarking()` to the end of `CompactAndSweep()`.
+  bool tracing_initialized_ = false;
   GarbageCollectionFlags current_gc_flags_;
-
-  std::unique_ptr<MinorGCHeapGrowing> minor_gc_heap_growing_;
-  CrossHeapRememberedSet cross_heap_remembered_set_;
 
   std::unique_ptr<cppgc::internal::Sweeper::SweepingOnMutatorThreadObserver>
       sweeping_on_mutator_thread_observer_;
@@ -279,22 +259,6 @@ class V8_EXPORT_PRIVATE CppHeap final
 
   friend class MetricRecorderAdapter;
 };
-
-void CppHeap::RememberCrossHeapReferenceIfNeeded(
-    v8::internal::Tagged<v8::internal::CppHeapPointerWrapperObjectT> host_obj,
-    void* value) {
-  if (!generational_gc_supported()) return;
-  DCHECK(isolate_);
-  cross_heap_remembered_set_.RememberReferenceIfNeeded(*isolate_, host_obj,
-                                                       value);
-}
-
-template <typename F>
-void CppHeap::VisitCrossHeapRememberedSetIfNeeded(F f) {
-  if (!generational_gc_supported()) return;
-  DCHECK(isolate_);
-  cross_heap_remembered_set_.Visit(*isolate_, std::move(f));
-}
 
 DEFINE_OPERATORS_FOR_FLAGS(CppHeap::GarbageCollectionFlags)
 

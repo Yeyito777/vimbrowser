@@ -2372,14 +2372,6 @@ DEFINE_UINT(minor_gc_task_trigger, 80,
 DEFINE_BOOL(minor_gc_task_with_lower_priority, true,
             "schedules the minor GC task with kUserVisible priority.")
 DEFINE_BOOL(trace_parallel_scavenge, false, "trace parallel scavenge")
-DEFINE_EXPERIMENTAL_FEATURE(
-    cppgc_young_generation,
-    "run young generation garbage collections in Oilpan")
-// CppGC young generation (enables unified young heap) is based on Minor MS.
-DEFINE_IMPLICATION(cppgc_young_generation, minor_ms)
-// Unified young generation disables the unmodified wrapper reclamation
-// optimization.
-DEFINE_NEG_IMPLICATION(cppgc_young_generation, reclaim_unmodified_wrappers)
 DEFINE_BOOL(optimize_gc_for_battery, false, "optimize GC for battery")
 #if defined(V8_ATOMIC_OBJECT_FIELD_WRITES)
 DEFINE_BOOL(concurrent_marking, true, "use concurrent marking")
@@ -4046,7 +4038,6 @@ DEFINE_IMPLICATION(disallow_unsafe_flags, enable_sse3)
 DEFINE_IMPLICATION(disallow_unsafe_flags, enable_sse4_1)
 DEFINE_IMPLICATION(disallow_unsafe_flags, enable_sse4_2)
 // Features we don't currently want to fuzz.
-DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, cppgc_young_generation)
 DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, test_only_unsafe)
 
 #undef FLAG

@@ -332,8 +332,7 @@ class CompactionState final {
   Pages available_pages_;
 };
 
-void CompactPage(NormalPage* page, CompactionState& compaction_state,
-                 StickyBits sticky_bits) {
+void CompactPage(NormalPage* page, CompactionState& compaction_state) {
   compaction_state.AddPage(page);
 
   page->object_start_bitmap().Clear();
@@ -371,11 +370,7 @@ void CompactPage(NormalPage* page, CompactionState& compaction_state,
     }
 
     // Object is marked.
-#if defined(CPPGC_YOUNG_GENERATION)
-    if (sticky_bits == StickyBits::kDisabled) header->Unmark();
-#else   // !defined(CPPGC_YOUNG_GENERATION)
     header->Unmark();
-#endif  // !defined(CPPGC_YOUNG_GENERATION)
 
     // Potentially unpoison the live object as well as it is the source of
     // the copy.
@@ -387,8 +382,8 @@ void CompactPage(NormalPage* page, CompactionState& compaction_state,
   compaction_state.FinishCompactingPage(page);
 }
 
-void CompactSpace(NormalPageSpace* space, MovableReferences& movable_references,
-                  StickyBits sticky_bits) {
+void CompactSpace(NormalPageSpace* space,
+                  MovableReferences& movable_references) {
   using Pages = NormalPageSpace::Pages;
 
 #ifdef V8_USE_ADDRESS_SANITIZER
@@ -432,7 +427,7 @@ void CompactSpace(NormalPageSpace* space, MovableReferences& movable_references,
   for (BasePage* page : pages) {
     page->ResetMarkedBytes();
     // Large objects do not belong to this arena.
-    CompactPage(NormalPage::From(page), compaction_state, sticky_bits);
+    CompactPage(NormalPage::From(page), compaction_state);
   }
 
   compaction_state.FinishCompactingSpace();
@@ -518,10 +513,8 @@ Compactor::CompactableSpaceHandling Compactor::CompactSpacesIfEnabled() {
   }
   compaction_worklists_.reset();
 
-  const StickyBits sticky_bits = heap_.heap()->sticky_bits();
-
   for (NormalPageSpace* space : compactable_spaces_) {
-    CompactSpace(space, movable_references, sticky_bits);
+    CompactSpace(space, movable_references);
   }
 
   enable_for_next_gc_for_testing_ = false;

@@ -449,7 +449,7 @@ void MarkCompactCollector::StartMarking(
   // exchanging of worklists.
   if (auto* cpp_heap = CppHeap::From(heap_->cpp_heap())) {
     TRACE_GC(heap()->tracer(), GCTracer::Scope::MC_MARK_EMBEDDER_PROLOGUE);
-    cpp_heap->InitializeMarking(CppHeap::CollectionType::kMajor, schedule);
+    cpp_heap->InitializeMarking(schedule);
   }
 
   std::vector<Address> contexts =

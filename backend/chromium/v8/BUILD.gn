@@ -809,9 +809,6 @@ assert(!cppgc_enable_caged_heap || v8_current_cpu == "x64" ||
            v8_current_cpu == "riscv64",
        "CppGC caged heap requires 64bit platforms")
 
-assert(!cppgc_enable_young_generation || cppgc_enable_caged_heap,
-       "Young generation in CppGC requires caged heap")
-
 assert(!cppgc_enable_pointer_compression || cppgc_enable_caged_heap,
        "Pointer compression in CppGC requires caged heap")
 
@@ -1137,7 +1134,6 @@ external_cppgc_defines = [
   "CPPGC_POINTER_COMPRESSION",
   "CPPGC_SLIM_WRITE_BARRIER",
   "CPPGC_SUPPORTS_OBJECT_NAMES",
-  "CPPGC_YOUNG_GENERATION",
 ]
 
 enabled_external_cppgc_defines = []
@@ -1155,16 +1151,10 @@ if (cppgc_enable_object_names) {
 if (cppgc_enable_caged_heap) {
   enabled_external_cppgc_defines += [ "CPPGC_CAGED_HEAP" ]
 
-  # Always enable young generation compile time flag if caged heap is enabled.
-  cppgc_enable_young_generation = true
-
   # Pointer compression regresses binary size on Fuchsia by about 300K.
   # However, the change improves Oilpan memory by 15-20% (2-4% of PMF),
   # which is beneficial for memory-impoverished platforms.
   cppgc_enable_pointer_compression = true
-}
-if (cppgc_enable_young_generation) {
-  enabled_external_cppgc_defines += [ "CPPGC_YOUNG_GENERATION" ]
 }
 if (cppgc_enable_pointer_compression) {
   enabled_external_cppgc_defines += [ "CPPGC_POINTER_COMPRESSION" ]
@@ -4038,7 +4028,6 @@ v8_header_set("v8_internal_headers") {
     "src/heap/cppgc-js/cpp-marking-state-inl.h",
     "src/heap/cppgc-js/cpp-marking-state.h",
     "src/heap/cppgc-js/cpp-snapshot.h",
-    "src/heap/cppgc-js/cross-heap-remembered-set.h",
     "src/heap/cppgc-js/unified-heap-marking-state-inl.h",
     "src/heap/cppgc-js/unified-heap-marking-state.h",
     "src/heap/cppgc-js/unified-heap-marking-verifier.h",
@@ -5888,7 +5877,6 @@ v8_cluster_source_set("v8_base_without_compiler") {
     "src/heap/concurrent-marking.cc",
     "src/heap/cppgc-js/cpp-heap.cc",
     "src/heap/cppgc-js/cpp-snapshot.cc",
-    "src/heap/cppgc-js/cross-heap-remembered-set.cc",
     "src/heap/cppgc-js/unified-heap-marking-state.cc",
     "src/heap/cppgc-js/unified-heap-marking-verifier.cc",
     "src/heap/cppgc-js/unified-heap-marking-visitor.cc",
@@ -7440,7 +7428,6 @@ v8_header_set("cppgc_headers") {
   ]
 
   if (cppgc_enable_caged_heap) {
-    sources += [ "include/cppgc/internal/caged-heap-local-data.h" ]
     sources += [ "include/cppgc/internal/caged-heap.h" ]
   }
 
@@ -7534,8 +7521,6 @@ v8_cluster_source_set("cppgc_base") {
     "src/heap/cppgc/process-heap.h",
     "src/heap/cppgc/raw-heap.cc",
     "src/heap/cppgc/raw-heap.h",
-    "src/heap/cppgc/remembered-set.cc",
-    "src/heap/cppgc/remembered-set.h",
     "src/heap/cppgc/stats-collector.cc",
     "src/heap/cppgc/stats-collector.h",
     "src/heap/cppgc/sweeper.cc",
@@ -7562,7 +7547,6 @@ v8_cluster_source_set("cppgc_base") {
 
   if (cppgc_enable_caged_heap) {
     sources += [
-      "src/heap/cppgc/caged-heap-local-data.cc",
       "src/heap/cppgc/caged-heap.cc",
       "src/heap/cppgc/caged-heap.h",
     ]

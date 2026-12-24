@@ -436,13 +436,6 @@ void WriteBarrier::ForCppHeapPointer(Tagged<CppHeapPointerWrapperObjectT> host,
   // CppHeapPointerTable entry and the referenced object.
 
   if (V8_LIKELY(!IsMarking(host))) {
-#if defined(CPPGC_YOUNG_GENERATION)
-    // There is no young-gen CppHeapPointerTable space so we should not mark
-    // the table entry in this case.
-    if (value) {
-      GenerationalBarrierForCppHeapPointer(host, value);
-    }
-#endif
     return;
   }
   MarkingBarrier* marking_barrier = CurrentMarkingBarrier(host);
@@ -454,21 +447,6 @@ void WriteBarrier::ForCppHeapPointer(Tagged<CppHeapPointerWrapperObjectT> host,
   }
 
   MarkingSlowFromCppHeapWrappable(marking_barrier->heap(), host, slot, value);
-}
-
-// static
-void WriteBarrier::GenerationalBarrierForCppHeapPointer(
-    Tagged<CppHeapPointerWrapperObjectT> host, void* value) {
-  if (!value) {
-    return;
-  }
-  auto* memory_chunk = MemoryChunk::FromHeapObject(host);
-  if (V8_LIKELY(HeapLayout::InYoungGeneration(memory_chunk, host))) {
-    return;
-  }
-  auto* cpp_heap = memory_chunk->Metadata()->heap()->cpp_heap();
-  v8::internal::CppHeap::From(cpp_heap)->RememberCrossHeapReferenceIfNeeded(
-      host, value);
 }
 
 #ifdef V8_VERIFY_WRITE_BARRIERS

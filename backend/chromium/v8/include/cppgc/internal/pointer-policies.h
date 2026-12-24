@@ -48,7 +48,7 @@ struct DijkstraWriteBarrierPolicy {
     WriteBarrier::Params params;
     const WriteBarrier::Type type =
         WriteBarrier::GetWriteBarrierType(slot, value, params);
-    WriteBarrier(type, params, slot, value);
+    WriteBarrier(type, params, value);
 #endif  // !CPPGC_SLIM_WRITE_BARRIER
     }
 
@@ -64,7 +64,7 @@ struct DijkstraWriteBarrierPolicy {
     WriteBarrier::Params params;
     const WriteBarrier::Type type =
         WriteBarrier::GetWriteBarrierType(slot, storage, params);
-    WriteBarrier(type, params, slot, storage.Load());
+    WriteBarrier(type, params, storage.Load());
 #endif  // !CPPGC_SLIM_WRITE_BARRIER
   }
 
@@ -82,7 +82,7 @@ struct DijkstraWriteBarrierPolicy {
     WriteBarrier::Params params;
     const WriteBarrier::Type type =
         WriteBarrier::GetWriteBarrierType(slot, storage, params);
-    WriteBarrier(type, params, slot, storage.Load());
+    WriteBarrier(type, params, storage.Load());
 #endif  // !CPPGC_SLIM_WRITE_BARRIER
   }
 #endif  // defined(CPPGC_POINTER_COMPRESSION)
@@ -90,12 +90,8 @@ struct DijkstraWriteBarrierPolicy {
  private:
   V8_INLINE static void WriteBarrier(WriteBarrier::Type type,
                                      const WriteBarrier::Params& params,
-                                     const void* slot, const void* value) {
+                                     const void* value) {
     switch (type) {
-      case WriteBarrier::Type::kGenerational:
-        WriteBarrier::GenerationalBarrier<
-            WriteBarrier::GenerationalBarrierType::kPreciseSlot>(params, slot);
-        break;
       case WriteBarrier::Type::kMarking:
         WriteBarrier::DijkstraMarkingBarrier(params, value);
         break;

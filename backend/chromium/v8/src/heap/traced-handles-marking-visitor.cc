@@ -16,15 +16,11 @@ namespace internal {
 
 ConservativeTracedHandlesMarkingVisitor::
     ConservativeTracedHandlesMarkingVisitor(
-        Heap& heap, MarkingWorklists::Local& local_marking_worklist,
-        cppgc::internal::CollectionType collection_type)
+        Heap& heap, MarkingWorklists::Local& local_marking_worklist)
     : heap_(heap),
       marking_state_(*heap_.marking_state()),
       local_marking_worklist_(local_marking_worklist),
-      traced_node_bounds_(heap.isolate()->traced_handles()->GetNodeBounds()),
-      mark_mode_(collection_type == cppgc::internal::CollectionType::kMinor
-                     ? TracedHandles::MarkMode::kOnlyYoung
-                     : TracedHandles::MarkMode::kAll) {}
+      traced_node_bounds_(heap.isolate()->traced_handles()->GetNodeBounds()) {}
 
 void ConservativeTracedHandlesMarkingVisitor::VisitPointer(
     const void* address) {
@@ -38,8 +34,7 @@ void ConservativeTracedHandlesMarkingVisitor::VisitPointer(
   if (address < bounds->second) {
     auto object = TracedHandles::MarkConservatively(
         const_cast<Address*>(reinterpret_cast<const Address*>(address)),
-        const_cast<Address*>(reinterpret_cast<const Address*>(bounds->first)),
-        mark_mode_);
+        const_cast<Address*>(reinterpret_cast<const Address*>(bounds->first)));
     if (!IsHeapObject(object)) {
       // The embedder is not aware of whether numbers are materialized as heap
       // objects are just passed around as Smis. This branch also filters out

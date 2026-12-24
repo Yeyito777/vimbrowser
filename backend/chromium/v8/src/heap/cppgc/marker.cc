@@ -28,7 +28,6 @@
 #include "src/heap/cppgc/write-barrier.h"
 
 #if defined(CPPGC_CAGED_HEAP)
-#include "include/cppgc/internal/caged-heap-local-data.h"
 #endif
 
 namespace cppgc {
@@ -159,10 +158,7 @@ MarkerBase::MarkerBase(HeapBase& heap, cppgc::Platform* platform,
       foreground_task_runner_(platform_->GetForegroundTaskRunner()),
       incremental_marking_allocation_observer_(*this),
       mutator_marking_state_(heap, marking_worklists_,
-                             heap.compactor().compaction_worklists()) {
-  DCHECK_IMPLIES(config_.collection_type == CollectionType::kMinor,
-                 heap_.generational_gc_supported());
-}
+                             heap.compactor().compaction_worklists()) {}
 
 MarkerBase::~MarkerBase() {
   // The fixed point iteration may have found not-fully-constructed objects.
@@ -217,8 +213,8 @@ void MarkerBase::StartMarking() {
           ? StatsCollector::kAtomicMark
           : StatsCollector::kIncrementalMark);
 
-  heap().stats_collector()->NotifyMarkingStarted(
-      config_.collection_type, config_.marking_type, config_.is_forced_gc);
+  heap().stats_collector()->NotifyMarkingStarted(config_.marking_type,
+                                                 config_.is_forced_gc);
 
   is_marking_ = true;
   if (EnterIncrementalMarkingIfNeeded(config_, heap())) {
@@ -425,24 +421,6 @@ void MarkerBase::ProcessWeakness() {
   heap().GetWeakPersistentRegion().Iterate(root_marking_visitor);
 
   // Call weak callbacks on objects that may now be pointing to dead objects.
-#if defined(CPPGC_YOUNG_GENERATION)
-  if (heap().generational_gc_supported()) {
-    auto& remembered_set = heap().remembered_set();
-    if (config_.collection_type == CollectionType::kMinor) {
-      // Custom callbacks assume that untraced pointers point to not yet freed
-      // objects. They must make sure that upon callback completion no
-      // UntracedMember points to a freed object. This may not hold true if a
-      // custom callback for an old object operates with a reference to a young
-      // object that was freed on a minor collection cycle. To maintain the
-      // invariant that UntracedMembers always point to valid objects, execute
-      // custom callbacks for old objects on each minor collection cycle.
-      remembered_set.ExecuteCustomCallbacks(broker);
-    } else {
-      // For major GCs, just release all the remembered weak callbacks.
-      remembered_set.ReleaseCustomCallbacks();
-    }
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   {
     // First, process weak container callbacks.
@@ -465,10 +443,6 @@ void MarkerBase::ProcessWeakness() {
         mutator_marking_state_.weak_custom_callback_worklist();
     while (custom_callbacks.Pop(&item)) {
       item.callback(broker, item.parameter);
-#if defined(CPPGC_YOUNG_GENERATION)
-      if (heap().generational_gc_supported())
-        heap().remembered_set().AddWeakCallback(item);
-#endif  // defined(CPPGC_YOUNG_GENERATION)
     }
   }
 
@@ -510,14 +484,6 @@ void MarkerBase::VisitLocalRoots(StackState stack_state) {
     });
   }
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  if (config_.collection_type == CollectionType::kMinor) {
-    StatsCollector::EnabledScope inner_stats_scope(
-        heap().stats_collector(), StatsCollector::kMarkVisitRememberedSets);
-    heap().remembered_set().Visit(visitor(), conservative_visitor(),
-                                  mutator_marking_state_);
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 }
 
 void MarkerBase::VisitCrossThreadRoots() {

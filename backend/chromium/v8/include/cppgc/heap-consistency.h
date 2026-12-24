@@ -159,52 +159,6 @@ class HeapConsistency final {
     internal::WriteBarrier::SteeleMarkingBarrier(params, object);
   }
 
-  /**
-   * Generational barrier for maintaining consistency when running with multiple
-   * generations.
-   *
-   * \param params The parameters retrieved from `GetWriteBarrierType()`.
-   * \param slot Slot containing the pointer to the object. The slot itself
-   *   must reside in an object that has been allocated using
-   *   `MakeGarbageCollected()`.
-   */
-  static V8_INLINE void GenerationalBarrier(const WriteBarrierParams& params,
-                                            const void* slot) {
-    internal::WriteBarrier::GenerationalBarrier<
-        internal::WriteBarrier::GenerationalBarrierType::kPreciseSlot>(params,
-                                                                       slot);
-  }
-
-  /**
-   * Generational barrier for maintaining consistency when running with multiple
-   * generations. This version is used when slot contains uncompressed pointer.
-   *
-   * \param params The parameters retrieved from `GetWriteBarrierType()`.
-   * \param slot Uncompressed slot containing the direct pointer to the object.
-   * The slot itself must reside in an object that has been allocated using
-   *   `MakeGarbageCollected()`.
-   */
-  static V8_INLINE void GenerationalBarrierForUncompressedSlot(
-      const WriteBarrierParams& params, const void* uncompressed_slot) {
-    internal::WriteBarrier::GenerationalBarrier<
-        internal::WriteBarrier::GenerationalBarrierType::
-            kPreciseUncompressedSlot>(params, uncompressed_slot);
-  }
-
-  /**
-   * Generational barrier for source object that may contain outgoing pointers
-   * to objects in young generation.
-   *
-   * \param params The parameters retrieved from `GetWriteBarrierType()`.
-   * \param inner_pointer Pointer to the source object.
-   */
-  static V8_INLINE void GenerationalBarrierForSourceObject(
-      const WriteBarrierParams& params, const void* inner_pointer) {
-    internal::WriteBarrier::GenerationalBarrier<
-        internal::WriteBarrier::GenerationalBarrierType::kImpreciseSlot>(
-        params, inner_pointer);
-  }
-
  private:
   HeapConsistency() = delete;
 };

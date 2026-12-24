@@ -33,7 +33,6 @@ TracedNode::TracedNode(IndexType index, IndexType next_free_index)
   DCHECK(!is_in_young_list());
   DCHECK(!is_weak());
   DCHECK(!markbit());
-  DCHECK(!has_old_host());
   DCHECK(!is_droppable());
 }
 
@@ -233,15 +232,6 @@ void TracedHandles::Move(TracedNode& from_node, Address** from, Address** to) {
     // Write barrier needs to cover node as well as object.
     to_node->set_markbit();
     WriteBarrier::MarkingFromTracedHandle(to_node->object());
-  } else if (auto* cpp_heap = GetCppHeapIfUnifiedYoungGC(isolate_)) {
-    const bool object_is_young_and_not_yet_recorded =
-        !from_node.has_old_host() &&
-        HeapLayout::InYoungGeneration(from_node.object());
-    if (object_is_young_and_not_yet_recorded &&
-        IsCppGCHostOld(*cpp_heap, reinterpret_cast<Address>(to))) {
-      DCHECK(from_node.is_in_young_list());
-      from_node.set_has_old_host(true);
-    }
   }
   SetSlotThreadSafe(from, nullptr);
 }
@@ -271,9 +261,6 @@ const TracedHandles::NodeBounds TracedHandles::GetNodeBounds() const {
 }
 
 void TracedHandles::UpdateListOfYoungNodes() {
-  const bool needs_to_mark_as_old =
-      static_cast<bool>(GetCppHeapIfUnifiedYoungGC(isolate_));
-
   for (auto it = young_blocks_.begin(); it != young_blocks_.end();) {
     bool contains_young_node = false;
     TracedNodeBlock* const block = *it;
@@ -284,12 +271,8 @@ void TracedHandles::UpdateListOfYoungNodes() {
       DCHECK(node->is_in_use());
       if (HeapLayout::InYoungGeneration(node->object())) {
         contains_young_node = true;
-        // The node was discovered through a cppgc object, which will be
-        // immediately promoted. Remember the object.
-        if (needs_to_mark_as_old) node->set_has_old_host(true);
       } else {
         node->set_is_in_young_list(false);
-        node->set_has_old_host(false);
       }
     }
     if (contains_young_node) {
@@ -345,27 +328,6 @@ void TracedHandles::ResetDeadNodes(
   }
 
   CHECK(young_blocks_.empty());
-}
-
-void TracedHandles::ResetYoungDeadNodes(
-    WeakSlotCallbackWithHeap should_reset_handle) {
-  for (auto* block : young_blocks_) {
-    for (auto* node : *block) {
-      if (!node->is_in_young_list()) continue;
-      DCHECK(node->is_in_use());
-      DCHECK_IMPLIES(node->has_old_host(), node->markbit());
-
-      if (!node->markbit()) {
-        FreeNode(node, kTracedHandleMinorGCResetZapValue);
-        continue;
-      }
-
-      // Node was reachable. Clear the markbit for the next GC.
-      node->clear_markbit();
-      // TODO(v8:13141): Turn into a DCHECK after some time.
-      CHECK(!should_reset_handle(isolate_->heap(), node->location()));
-    }
-  }
 }
 
 bool TracedHandles::SupportsClearingWeakNonLiveWrappers() {
@@ -720,41 +682,6 @@ void TracedHandles::IterateYoungRoots(RootVisitor* visitor) {
   }
 }
 
-void TracedHandles::IterateAndMarkYoungRootsWithOldHosts(RootVisitor* visitor) {
-  DCHECK(!is_marking_);
-  for (auto* block : young_blocks_) {
-    for (auto* node : *block) {
-      if (!node->is_in_young_list()) continue;
-      DCHECK(node->is_in_use());
-      if (!node->has_old_host()) continue;
-
-      if (node->is_weak()) continue;
-
-      node->set_markbit();
-      CHECK(HeapLayout::InYoungGeneration(node->object()));
-      visitor->VisitRootPointer(Root::kTracedHandles, nullptr,
-                                node->location());
-    }
-  }
-}
-
-void TracedHandles::IterateYoungRootsWithOldHostsForTesting(
-    RootVisitor* visitor) {
-  DCHECK(!is_marking_);
-  for (auto* block : young_blocks_) {
-    for (auto* node : *block) {
-      if (!node->is_in_young_list()) continue;
-      DCHECK(node->is_in_use());
-      if (!node->has_old_host()) continue;
-
-      if (node->is_weak()) continue;
-
-      visitor->VisitRootPointer(Root::kTracedHandles, nullptr,
-                                node->location());
-    }
-  }
-}
-
 // static
 void TracedHandles::Destroy(Address* location) {
   if (!location) return;
@@ -791,24 +718,8 @@ void TracedHandles::Move(Address** from, Address** to) {
   traced_handles.Move(*from_node, from, to);
 }
 
-namespace {
-Tagged<Object> MarkObject(Tagged<Object> obj, TracedNode& node,
-                          TracedHandles::MarkMode mark_mode) {
-  if (mark_mode == TracedHandles::MarkMode::kOnlyYoung &&
-      !node.is_in_young_list())
-    return Smi::zero();
-  node.set_markbit();
-  // Being in the young list, the node may still point to an old object, in
-  // which case we want to keep the node marked, but not follow the reference.
-  if (mark_mode == TracedHandles::MarkMode::kOnlyYoung &&
-      !HeapLayout::InYoungGeneration(obj))
-    return Smi::zero();
-  return obj;
-}
-}  // namespace
-
 // static
-Tagged<Object> TracedHandles::Mark(Address* location, MarkMode mark_mode) {
+Tagged<Object> TracedHandles::Mark(Address* location) {
   // The load synchronizes internal bitfields that are also read atomically
   // from the concurrent marker. The counterpart is `TracedNode::Publish()`.
   Tagged<Object> object =
@@ -816,13 +727,13 @@ Tagged<Object> TracedHandles::Mark(Address* location, MarkMode mark_mode) {
           std::memory_order_acquire));
   auto* node = TracedNode::FromLocation(location);
   DCHECK(node->is_in_use());
-  return MarkObject(object, *node, mark_mode);
+  node->set_markbit();
+  return object;
 }
 
 // static
 Tagged<Object> TracedHandles::MarkConservatively(
-    Address* inner_location, Address* traced_node_block_base,
-    MarkMode mark_mode) {
+    Address* inner_location, Address* traced_node_block_base) {
   // Compute the `TracedNode` address based on its inner pointer.
   const ptrdiff_t delta = reinterpret_cast<uintptr_t>(inner_location) -
                           reinterpret_cast<uintptr_t>(traced_node_block_base);
@@ -830,7 +741,8 @@ Tagged<Object> TracedHandles::MarkConservatively(
   TracedNode& node =
       reinterpret_cast<TracedNode*>(traced_node_block_base)[index];
   if (!node.is_in_use()) return Smi::zero();
-  return MarkObject(node.object(), node, mark_mode);
+  node.set_markbit();
+  return node.object();
 }
 
 bool TracedHandles::IsValidInUseNode(const Address* location) {

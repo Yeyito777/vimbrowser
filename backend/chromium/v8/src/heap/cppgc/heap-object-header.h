@@ -98,9 +98,6 @@ class HeapObjectHeader {
   inline void MarkNonAtomic();
 
   template <AccessMode = AccessMode::kNonAtomic>
-  bool IsYoung() const;
-
-  template <AccessMode = AccessMode::kNonAtomic>
   bool IsFree() const;
 
   inline bool IsFinalizable() const;
@@ -235,12 +232,10 @@ size_t HeapObjectHeader::AllocatedSize() const {
 }
 
 void HeapObjectHeader::SetAllocatedSize(size_t size) {
-#if !defined(CPPGC_YOUNG_GENERATION)
   // With sticky bits, marked objects correspond to old objects.
   // TODO(bikineev:1029379): Consider disallowing old/marked objects to be
   // resized.
   DCHECK(!IsMarked());
-#endif
   // The object may be marked (i.e. old, in case young generation is enabled).
   // Make sure to not overwrite the mark bit.
   encoded_low_ &= ~SizeField::encode(SizeField::kMax);
@@ -294,11 +289,6 @@ bool HeapObjectHeader::TryMarkAtomic() {
 void HeapObjectHeader::MarkNonAtomic() {
   DCHECK(!IsMarked<AccessMode::kNonAtomic>());
   encoded_low_ |= MarkBitField::encode(true);
-}
-
-template <AccessMode mode>
-bool HeapObjectHeader::IsYoung() const {
-  return !IsMarked<mode>();
 }
 
 template <AccessMode mode>

@@ -54,45 +54,6 @@ class ObjectSizeCounter : private HeapVisitor<ObjectSizeCounter> {
   size_t accumulated_size_ = 0;
 };
 
-#if defined(CPPGC_YOUNG_GENERATION)
-class AgeTableResetter final : protected HeapVisitor<AgeTableResetter> {
-  friend class HeapVisitor<AgeTableResetter>;
-
- public:
-  AgeTableResetter() : age_table_(CagedHeapLocalData::Get().age_table) {}
-
-  void Run(RawHeap& raw_heap) { Traverse(raw_heap); }
-
- protected:
-  bool VisitPage(BasePage& page) {
-    if (!page.contains_young_objects()) {
-#if defined(DEBUG)
-      DCHECK_EQ(AgeTable::Age::kOld,
-                age_table_.GetAgeForRange(
-                    CagedHeap::OffsetFromAddress(page.PayloadStart()),
-                    CagedHeap::OffsetFromAddress(page.PayloadEnd())));
-#endif  // defined(DEBUG)
-      return true;
-    }
-
-    // Mark the entire page as old in the age-table.
-    // TODO(chromium:1029379): Consider decommitting pages once in a while.
-    age_table_.SetAgeForRange(CagedHeap::OffsetFromAddress(page.PayloadStart()),
-                              CagedHeap::OffsetFromAddress(page.PayloadEnd()),
-                              AgeTable::Age::kOld,
-                              AgeTable::AdjacentCardsPolicy::kIgnore);
-    // Promote page.
-    page.set_as_containing_young_objects(false);
-    return true;
-  }
-
-  bool VisitNormalPage(NormalPage& page) { return VisitPage(page); }
-  bool VisitLargePage(LargePage& page) { return VisitPage(page); }
-
- private:
-  AgeTable& age_table_;
-};
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
 }  // namespace
 
@@ -121,9 +82,6 @@ HeapBase::HeapBase(
       weak_persistent_region_(*this, *oom_handler_),
       strong_cross_thread_persistent_region_(*oom_handler_),
       weak_cross_thread_persistent_region_(*oom_handler_),
-#if defined(CPPGC_YOUNG_GENERATION)
-      remembered_set_(*this),
-#endif  // defined(CPPGC_YOUNG_GENERATION)
       stack_support_(stack_support),
       marking_support_(marking_support),
       sweeping_support_(sweeping_support) {
@@ -170,56 +128,6 @@ size_t HeapBase::ExecutePreFinalizers() {
   return prefinalizer_handler_->ExtractBytesAllocatedInPrefinalizers();
 }
 
-#if defined(CPPGC_YOUNG_GENERATION)
-void HeapBase::EnableGenerationalGC() {
-  DCHECK(in_atomic_pause());
-  if (HeapHandle::is_young_generation_enabled_) return;
-#if defined(CPPGC_CAGED_HEAP)
-  // Commit storage for the age table.
-  CagedHeap::CommitAgeTable(*(page_allocator()));
-#endif  // defined(CPPGC_CAGED_HEAP)
-  // Notify the global flag that the write barrier must always be enabled.
-  YoungGenerationEnabler::Enable();
-  // Enable young generation for the current heap.
-  HeapHandle::is_young_generation_enabled_ = true;
-  // Assume everything that has so far been allocated is young.
-  object_allocator_.MarkAllPagesAsYoung();
-}
-
-void HeapBase::ResetRememberedSet() {
-  DCHECK(in_atomic_pause());
-  class AllLABsAreEmpty final : protected HeapVisitor<AllLABsAreEmpty> {
-    friend class HeapVisitor<AllLABsAreEmpty>;
-
-   public:
-    explicit AllLABsAreEmpty(RawHeap& raw_heap) { Traverse(raw_heap); }
-
-    bool value() const { return !some_lab_is_set_; }
-
-   protected:
-    bool VisitNormalPageSpace(NormalPageSpace& space) {
-      some_lab_is_set_ |=
-          static_cast<bool>(space.linear_allocation_buffer().size());
-      return true;
-    }
-
-   private:
-    bool some_lab_is_set_ = false;
-  };
-  DCHECK(AllLABsAreEmpty(raw_heap()).value());
-
-  if (!generational_gc_supported()) {
-    DCHECK(remembered_set_.IsEmpty());
-    return;
-  }
-
-  AgeTableResetter age_table_resetter;
-  age_table_resetter.Run(raw_heap());
-
-  remembered_set_.Reset();
-}
-
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
 void HeapBase::Terminate() {
   CHECK(!IsMarking());
@@ -230,13 +138,6 @@ void HeapBase::Terminate() {
 
   sweeper().FinishIfRunning();
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  if (generational_gc_supported()) {
-    DCHECK(is_young_generation_enabled());
-    HeapHandle::is_young_generation_enabled_ = false;
-    YoungGenerationEnabler::Disable();
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   constexpr size_t kMaxTerminationGCs = 20;
   size_t gc_count = 0;
@@ -251,18 +152,8 @@ void HeapBase::Terminate() {
       weak_cross_thread_persistent_region_.ClearAllUsedNodes();
     }
 
-#if defined(CPPGC_YOUNG_GENERATION)
-    if (generational_gc_supported()) {
-      // Unmark the heap so that the sweeper destructs all objects.
-      // TODO(chromium:1029379): Merge two heap iterations (unmarking +
-      // sweeping) into forced finalization.
-      SequentialUnmarker unmarker(raw_heap());
-    }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
-
     in_atomic_pause_ = true;
-    stats_collector()->NotifyMarkingStarted(CollectionType::kMajor,
-                                            GCConfig::MarkingType::kAtomic,
+    stats_collector()->NotifyMarkingStarted(GCConfig::MarkingType::kAtomic,
                                             GCConfig::IsForcedGC::kForced);
     object_allocator().ResetLinearAllocationBuffers();
     stats_collector()->NotifyMarkingCompleted(0);

@@ -208,9 +208,6 @@ declare_args() {
   # Enable object names in cppgc for profiling purposes.
   cppgc_enable_object_names = is_chrome_for_testing
 
-  # Enable young generation in cppgc.
-  cppgc_enable_young_generation = false
-
   # Enables a slim write barrier that only performs a single check in the fast
   # path and delegates all further checks to a slow path call. This is fast
   # in a setting with few slow-path checks, i.e., with disabled young generation

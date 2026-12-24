@@ -361,8 +361,6 @@ class V8_EXPORT_PRIVATE GCTracer {
   void NotifyYoungSweepingCompleted();
 
   void NotifyFullCppGCCompleted();
-  void NotifyYoungCppGCRunning();
-  void NotifyYoungCppGCCompleted();
 
 #ifdef DEBUG
   bool IsInObservablePause() const;
@@ -631,12 +629,6 @@ class V8_EXPORT_PRIVATE GCTracer {
   bool full_cppgc_completed_during_minor_gc_ = false;
 
   bool notified_young_sweeping_completed_ = false;
-  // Similar to full GCs, a young GC cycle stops only when both v8 and cppgc GCs
-  // have finished sweeping.
-  bool notified_young_cppgc_completed_ = false;
-  // Keep track whether the young cppgc GC was scheduled (as opposed to full
-  // cycles, for young cycles cppgc is not always scheduled).
-  bool notified_young_cppgc_running_ = false;
 
   // When a full GC cycle is interrupted by a young generation GC cycle, the
   // |previous_| event is used as temporary storage for the |current_| event

@@ -2590,14 +2590,6 @@ void Heap::CompleteSweepingYoung(CompleteSweepingReason reason) {
 
   EnsureYoungSweepingCompleted();
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  // Always complete sweeping if young generation is enabled.
-  if (cpp_heap()) {
-    if (auto* iheap = CppHeap::From(cpp_heap());
-        iheap->generational_gc_supported())
-      iheap->FinishSweepingIfRunning();
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 }
 
 void Heap::EnsureSweepingCompletedForObject(Tagged<HeapObject> object) {

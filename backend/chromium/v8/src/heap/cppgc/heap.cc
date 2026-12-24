@@ -46,8 +46,7 @@ std::unique_ptr<Heap> Heap::Create(std::shared_ptr<cppgc::Platform> platform,
 void Heap::ForceGarbageCollectionSlow(const char* source, const char* reason,
                                       Heap::StackState stack_state) {
   internal::Heap::From(this)->CollectGarbage(
-      {internal::CollectionType::kMajor, stack_state, MarkingType::kAtomic,
-       SweepingType::kAtomic,
+      {stack_state, MarkingType::kAtomic, SweepingType::kAtomic,
        internal::GCConfig::FreeMemoryHandling::kReleaseMemory,
        internal::GCConfig::IsForcedGC::kForced});
 }
@@ -93,8 +92,8 @@ Heap::~Heap() {
   // Gracefully finish already running GC if any, but don't finalize live
   // objects.
   FinalizeIncrementalGarbageCollectionIfRunning(
-      {CollectionType::kMajor, StackState::kMayContainHeapPointers,
-       GCConfig::MarkingType::kAtomic, GCConfig::SweepingType::kAtomic});
+      {StackState::kMayContainHeapPointers, GCConfig::MarkingType::kAtomic,
+       GCConfig::SweepingType::kAtomic});
   {
     subtle::NoGarbageCollectionScope no_gc(*this);
     sweeper_.FinishIfRunning();
@@ -155,18 +154,8 @@ void Heap::StartGarbageCollection(GCConfig config) {
 
   epoch_++;
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  if (config.collection_type == CollectionType::kMajor &&
-      generational_gc_supported()) {
-    stats_collector()->NotifyUnmarkingStarted(config.collection_type);
-    cppgc::internal::StatsCollector::EnabledScope stats_scope(
-        stats_collector(), cppgc::internal::StatsCollector::kUnmark);
-    SequentialUnmarker unmarker(raw_heap());
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
-
-  const MarkingConfig marking_config{config.collection_type, config.stack_state,
-                                     config.marking_type, config.is_forced_gc};
+  const MarkingConfig marking_config{config.stack_state, config.marking_type,
+                                     config.is_forced_gc};
   marker_ = std::make_unique<Marker>(AsBase(), platform_.get(), marking_config);
   marker_->StartMarking();
 }
@@ -183,14 +172,6 @@ void Heap::FinalizeGarbageCollectionImpl(StackState stack_state) {
   config_.stack_state = stack_state;
   in_atomic_pause_ = true;
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  // Check if the young generation was enabled. We must enable young generation
-  // before calling the custom weak callbacks to make sure that the callbacks
-  // for old objects are registered in the remembered set.
-  if (generational_gc_enabled_) {
-    HeapBase::EnableGenerationalGC();
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
   {
     // This guards atomic pause marking, meaning that no internal method or
     // external callbacks are allowed to allocate new objects.
@@ -200,7 +181,7 @@ void Heap::FinalizeGarbageCollectionImpl(StackState stack_state) {
   marker_.reset();
   const size_t bytes_allocated_in_prefinalizers = ExecutePreFinalizers();
 #if CPPGC_VERIFY_HEAP
-  MarkingVerifier verifier(*this, config_.collection_type);
+  MarkingVerifier verifier(*this);
   verifier.Run(config_.stack_state,
                stats_collector()->marked_bytes_on_current_cycle() +
                    bytes_allocated_in_prefinalizers);
@@ -209,10 +190,6 @@ void Heap::FinalizeGarbageCollectionImpl(StackState stack_state) {
   DCHECK_EQ(0u, bytes_allocated_in_prefinalizers);
 #endif
   USE(bytes_allocated_in_prefinalizers);
-
-#if defined(CPPGC_YOUNG_GENERATION)
-  ResetRememberedSet();
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   subtle::NoGarbageCollectionScope no_gc(*this);
   const SweepingConfig sweeping_config{
@@ -223,12 +200,6 @@ void Heap::FinalizeGarbageCollectionImpl(StackState stack_state) {
     sweeper_.FinishIfRunning();
   }
   in_atomic_pause_ = false;
-}
-
-void Heap::EnableGenerationalGC() {
-  DCHECK(!IsMarking());
-  DCHECK(!generational_gc_enabled_);
-  generational_gc_enabled_ = true;
 }
 
 void Heap::DisableHeapGrowingForTesting() { growing_.DisableForTesting(); }
@@ -243,7 +214,7 @@ void Heap::FinalizeIncrementalGarbageCollectionIfNeeded(
 void Heap::StartIncrementalGarbageCollectionForTesting() {
   DCHECK(!IsMarking());
   DCHECK(!in_no_gc_scope());
-  StartGarbageCollection({CollectionType::kMajor, StackState::kNoHeapPointers,
+  StartGarbageCollection({StackState::kNoHeapPointers,
                           GCConfig::MarkingType::kIncrementalAndConcurrent,
                           GCConfig::SweepingType::kIncrementalAndConcurrent});
 }

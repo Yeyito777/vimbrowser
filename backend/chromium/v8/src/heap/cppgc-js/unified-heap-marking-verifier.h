@@ -19,8 +19,7 @@ class UnifiedHeapVerificationState : public cppgc::internal::VerificationState {
 class V8_EXPORT_PRIVATE UnifiedHeapMarkingVerifier final
     : public cppgc::internal::MarkingVerifierBase {
  public:
-  UnifiedHeapMarkingVerifier(cppgc::internal::HeapBase&,
-                             cppgc::internal::CollectionType);
+  explicit UnifiedHeapMarkingVerifier(cppgc::internal::HeapBase&);
   ~UnifiedHeapMarkingVerifier() final = default;
 
  private:

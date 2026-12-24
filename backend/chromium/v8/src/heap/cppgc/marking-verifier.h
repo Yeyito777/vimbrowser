@@ -45,7 +45,7 @@ class V8_EXPORT_PRIVATE MarkingVerifierBase
   void Run(StackState, std::optional<size_t>);
 
  protected:
-  MarkingVerifierBase(HeapBase&, CollectionType, VerificationState&,
+  MarkingVerifierBase(HeapBase&, VerificationState&,
                       std::unique_ptr<cppgc::Visitor>);
 
  private:
@@ -71,13 +71,12 @@ class V8_EXPORT_PRIVATE MarkingVerifierBase
       &in_construction_objects_heap_;
   size_t verifier_found_marked_bytes_ = 0;
   bool verifier_found_marked_bytes_are_exact_ = true;
-  CollectionType collection_type_;
   size_t verifier_found_marked_bytes_in_pages_ = 0;
 };
 
 class V8_EXPORT_PRIVATE MarkingVerifier final : public MarkingVerifierBase {
  public:
-  MarkingVerifier(HeapBase&, CollectionType);
+  explicit MarkingVerifier(HeapBase&);
   ~MarkingVerifier() final = default;
 
  private:

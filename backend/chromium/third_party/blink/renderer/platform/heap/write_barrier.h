@@ -23,20 +23,17 @@ namespace blink {
 // The barriers are inlined into every place that adds an element or replaces a
 // backing store. Like cppgc::Member they only check inline whether any heap
 // needs barriers at all. Everything else, i.e. finding the heap of the written
-// object, its marking state and the generational checks, is out of line and does
-// not depend on the element type.
+// object, and its marking state, is out of line and does not depend on the
+// element type.
 class PLATFORM_EXPORT WriteBarrier final {
   STATIC_ONLY(WriteBarrier);
 
   using HeapConsistency = cppgc::subtle::HeapConsistency;
 
  public:
-  using GenerationalCallback =
-      void (*)(const HeapConsistency::WriteBarrierParams&, void* element);
-
-  // Returns false if no heap in the process is incrementally marking or uses
-  // generations, in which case no write needs a barrier. May spuriously return
-  // true; the barriers below are exact.
+  // Returns false if no heap in the process is incrementally marking, in which
+  // case no write needs a barrier. May spuriously return true; the barriers
+  // below are exact.
   ALWAYS_INLINE static bool MayBeNeeded() {
     return cppgc::internal::WriteBarrier::IsEnabled();
   }
@@ -68,17 +65,15 @@ class PLATFORM_EXPORT WriteBarrier final {
   }
 
   // Barrier for `length` elements that were constructed inside of a backing
-  // store. `trace_callback` traces a single element. `generational_callback` is
-  // called for the first element.
+  // store. `trace_callback` traces a single element.
   ALWAYS_INLINE static void DispatchForElements(
       void* first_element,
       size_t element_size,
       size_t length,
-      cppgc::TraceCallback trace_callback,
-      GenerationalCallback generational_callback) {
+      cppgc::TraceCallback trace_callback) {
     if (MayBeNeeded()) [[unlikely]] {
       DispatchForElementsSlow(first_element, element_size, length,
-                              trace_callback, generational_callback);
+                              trace_callback);
     }
   }
 
@@ -97,8 +92,7 @@ class PLATFORM_EXPORT WriteBarrier final {
       void* first_element,
       size_t element_size,
       size_t length,
-      cppgc::TraceCallback trace_callback,
-      GenerationalCallback generational_callback);
+      cppgc::TraceCallback trace_callback);
   NOINLINE PRESERVE_MOST static void RetraceIfMarkedSlow(const void* object);
 };
 
