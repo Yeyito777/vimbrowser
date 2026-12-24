@@ -40,7 +40,6 @@
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_delta_serialization.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/metrics/user_metrics.h"
@@ -2331,13 +2330,6 @@ int RenderProcessHostImpl::GetNextRoutingID() {
 void RenderProcessHostImpl::BindReceiver(
     mojo::GenericPendingReceiver receiver) {
   child_process_->BindReceiver(std::move(receiver));
-}
-
-void RenderProcessHostImpl::RequestHistogramDeltas() {
-  if (IsInitializedAndNotDead() && child_process_.is_bound()) {
-    child_process_->GetHistogramDeltas(
-        base::BindOnce(&base::MergeHistogramDeltas));
-  }
 }
 
 const base::TimeTicks& RenderProcessHostImpl::GetLastInitTime() {

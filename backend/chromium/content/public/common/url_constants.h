@@ -29,7 +29,6 @@ inline constexpr char kGoogleChromeScheme[] = "googlechrome";
 inline constexpr char kChromeUIBlobInternalsHost[] = "blob-internals";
 inline constexpr char kChromeUIDinoHost[] = "dino";
 inline constexpr char kChromeUIGpuHost[] = "gpu";
-inline constexpr char kChromeUIHistogramHost[] = "histograms";
 inline constexpr char kChromeUIIndexedDBInternalsHost[] = "indexeddb-internals";
 inline constexpr char kChromeUIMediaInternalsHost[] = "media-internals";
 inline constexpr char kChromeUINetworkErrorHost[] = "network-error";

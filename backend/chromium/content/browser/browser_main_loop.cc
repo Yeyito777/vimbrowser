@@ -599,8 +599,6 @@ void BrowserMainLoop::PostCreateMainMessageLoop() {
     online_state_observer_ = std::make_unique<BrowserOnlineStateObserver>();
   }
 
-  { base::SetRecordActionTaskRunner(GetUIThreadTaskRunner({})); }
-
   // TODO(boliu): kSingleProcess check is a temporary workaround for
   // in-process Android WebView. crbug.com/503724 tracks proper fix.
   // Also check to see if a discardable memory manager was set (e.g. unit tests)

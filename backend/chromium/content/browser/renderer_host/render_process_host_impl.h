@@ -255,7 +255,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void EnableAudioDebugRecordings(const base::FilePath& file) override;
   void DisableAudioDebugRecordings() override;
   void BindReceiver(mojo::GenericPendingReceiver receiver) override;
-  void RequestHistogramDeltas() override;
   const base::TimeTicks& GetLastInitTime() override;
   base::Process::Priority GetPriority() const override;
   std::string GetKeepAliveDurations() const override;

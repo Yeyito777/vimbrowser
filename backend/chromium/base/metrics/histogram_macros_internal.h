@@ -43,6 +43,10 @@ struct EnumSizeTraits {
   }
 };
 
+// Takes the arguments of a histogram macro, which records nothing.
+template <typename... Args>
+void IgnoreSample(const Args&...) {}
+
 }  // namespace base::internal
 
 // TODO(rkaplow): Improve commenting of these methods.
