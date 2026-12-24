@@ -57,26 +57,13 @@ NetErrorHelperCore::NetErrorHelperCore(Delegate* delegate)
     : delegate_(delegate),
       last_probe_status_(error_page::DNS_PROBE_POSSIBLE),
       can_show_network_diagnostics_dialog_(false),
-      navigation_from_button_(NO_BUTTON)
-#if BUILDFLAG(IS_ANDROID)
-      ,
-      page_auto_fetcher_helper_(
-          std::make_unique<PageAutoFetcherHelper>(delegate->GetRenderFrame()))
-#endif
-{
-}
+      navigation_from_button_(NO_BUTTON) {}
 
 NetErrorHelperCore::~NetErrorHelperCore() = default;
 
 void NetErrorHelperCore::OnCommitLoad(FrameType frame_type, const GURL& url) {
   if (frame_type != MAIN_FRAME)
     return;
-
-#if BUILDFLAG(IS_ANDROID)
-  // Don't need this state. It will be refreshed if another error page is
-  // loaded.
-  page_auto_fetcher_helper_->OnCommitLoad();
-#endif
 
   // Track if an error occurred due to a page button press.
   // This isn't perfect; if (for instance), the server is slow responding
@@ -103,23 +90,8 @@ void NetErrorHelperCore::ErrorPageLoadedWithFinalErrorCode() {
   if (page_info->page_state.is_offline_error)
     RecordEvent(error_page::NETWORK_ERROR_PAGE_OFFLINE_ERROR_SHOWN);
 
-#if BUILDFLAG(IS_ANDROID)
-  // |TrySchedule()| shouldn't be called more than once per page.
-  if (page_info->page_state.auto_fetch_allowed) {
-    page_auto_fetcher_helper_->TrySchedule(
-        false, base::BindOnce(&Delegate::SetAutoFetchState,
-                              base::Unretained(delegate_)));
-  }
-#endif  // BUILDFLAG(IS_ANDROID)
-
-  if (page_info->page_state.download_button_shown)
-    RecordEvent(error_page::NETWORK_ERROR_PAGE_DOWNLOAD_BUTTON_SHOWN);
-
   if (page_info->page_state.reload_button_shown)
     RecordEvent(error_page::NETWORK_ERROR_PAGE_RELOAD_BUTTON_SHOWN);
-
-  delegate_->SetIsShowingDownloadButton(
-      page_info->page_state.download_button_shown);
 }
 
 void NetErrorHelperCore::OnFinishLoad(FrameType frame_type) {
@@ -132,9 +104,6 @@ void NetErrorHelperCore::OnFinishLoad(FrameType frame_type) {
   committed_error_page_info_->is_finished_loading = true;
 
   RecordEvent(error_page::NETWORK_ERROR_PAGE_SHOWN);
-
-  delegate_->SetIsShowingDownloadButton(
-      committed_error_page_info_->page_state.download_button_shown);
   delegate_->EnablePageHelperFunctions();
 
   DVLOG(1) << "Error page finished loading; sending saved status.";
@@ -146,24 +115,18 @@ void NetErrorHelperCore::OnFinishLoad(FrameType frame_type) {
   }
 }
 
-void NetErrorHelperCore::PrepareErrorPage(
-    FrameType frame_type,
-    const error_page::Error& error,
-    bool is_failed_post,
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_info,
-    std::string* error_html) {
+void NetErrorHelperCore::PrepareErrorPage(FrameType frame_type,
+                                          const error_page::Error& error,
+                                          bool is_failed_post,
+                                          std::string* error_html) {
   if (frame_type == MAIN_FRAME) {
     pending_error_page_info_ =
         std::make_unique<ErrorPageInfo>(error, is_failed_post);
-    PrepareErrorPageForMainFrame(pending_error_page_info_.get(),
-                                 std::move(alternative_error_page_info),
-                                 error_html);
+    PrepareErrorPageForMainFrame(pending_error_page_info_.get(), error_html);
   } else if (error_html) {
     delegate_->GenerateLocalizedErrorPage(
         error, is_failed_post,
-        false /* No diagnostics dialogs allowed for subframes. */,
-        std::move(alternative_error_page_info), error_html);
+        false /* No diagnostics dialogs allowed for subframes. */, error_html);
   }
 }
 
@@ -197,14 +160,11 @@ void NetErrorHelperCore::OnEasterEggHighScoreReceived(int high_score) {
 
 void NetErrorHelperCore::PrepareErrorPageForMainFrame(
     ErrorPageInfo* pending_error_page_info,
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_info,
     std::string* error_html) {
   std::string error_param;
   error_page::Error error = pending_error_page_info->error;
 
-  if (!alternative_error_page_info &&
-      IsNetDnsError(pending_error_page_info->error)) {
+  if (IsNetDnsError(pending_error_page_info->error)) {
     // The last probe status needs to be reset if this is a DNS error.  This
     // means that if a DNS error page is committed but has not yet finished
     // loading, a DNS probe status scheduled to be sent to it may be thrown
@@ -217,8 +177,7 @@ void NetErrorHelperCore::PrepareErrorPageForMainFrame(
   if (error_html) {
     pending_error_page_info->page_state = delegate_->GenerateLocalizedErrorPage(
         error, pending_error_page_info->was_failed_post,
-        can_show_network_diagnostics_dialog_,
-        std::move(alternative_error_page_info), error_html);
+        can_show_network_diagnostics_dialog_, error_html);
   }
 }
 
@@ -266,13 +225,6 @@ void NetErrorHelperCore::Reload() {
   delegate_->ReloadFrame();
 }
 
-#if BUILDFLAG(IS_ANDROID)
-void NetErrorHelperCore::SetPageAutoFetcherHelperForTesting(
-    std::unique_ptr<PageAutoFetcherHelper> page_auto_fetcher_helper) {
-  page_auto_fetcher_helper_ = std::move(page_auto_fetcher_helper);
-}
-#endif
-
 void NetErrorHelperCore::ExecuteButtonPress(Button button) {
   // If there's no committed error page, should not be invoked.
   DCHECK(committed_error_page_info_);
@@ -295,29 +247,7 @@ void NetErrorHelperCore::ExecuteButtonPress(Button button) {
       RecordEvent(error_page::NETWORK_ERROR_DIAGNOSE_BUTTON_CLICKED);
       delegate_->DiagnoseError(committed_error_page_info_->error.url());
       return;
-    case PORTAL_SIGNIN:
-      RecordEvent(error_page::NETWORK_ERROR_PORTAL_SIGNIN_BUTTON_CLICKED);
-      delegate_->PortalSignin();
-      return;
-    case DOWNLOAD_BUTTON:
-      RecordEvent(error_page::NETWORK_ERROR_PAGE_DOWNLOAD_BUTTON_CLICKED);
-      delegate_->DownloadPageLater();
-      return;
     case NO_BUTTON:
       NOTREACHED();
   }
-}
-
-void NetErrorHelperCore::SavePageForLater() {
-#if BUILDFLAG(IS_ANDROID)
-  page_auto_fetcher_helper_->TrySchedule(
-      /*user_requested=*/true, base::BindOnce(&Delegate::SetAutoFetchState,
-                                              base::Unretained(delegate_)));
-#endif
-}
-
-void NetErrorHelperCore::CancelSavePage() {
-#if BUILDFLAG(IS_ANDROID)
-  page_auto_fetcher_helper_->CancelSchedule();
-#endif
 }

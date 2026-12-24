@@ -38,10 +38,6 @@ class POLICY_EXPORT PolicyMap {
   // added here in order to appear in the policy table.
   enum class MessageType { kInfo, kWarning, kError };
 
-  // Types of conflicts that can be associated with policies. New conflict types
-  // must be added here in order to appear in the policy table.
-  enum class ConflictType { None, Override, Supersede };
-
   // Forward declare class so that it can be used in Entry.
   class EntryConflict;
 
@@ -131,11 +127,6 @@ class POLICY_EXPORT PolicyMap {
     void SetIsDefaultValue();
     bool IsDefaultValue() const;
 
-    // Callback used to look up a localized string given its l10n message ID. It
-    // should return a UTF-16 string.
-    typedef base::RepeatingCallback<std::u16string(int message_id)>
-        L10nLookupFunction;
-
     // Returns true if there is any message for |type|.
     bool HasMessage(MessageType type) const;
 
@@ -150,11 +141,11 @@ class POLICY_EXPORT PolicyMap {
         message_ids_;
   };
 
-  // Associates an Entry with a ConflictType.
+  // An Entry that lost against another one.
   class POLICY_EXPORT EntryConflict {
    public:
     EntryConflict();
-    EntryConflict(ConflictType type, Entry&& entry);
+    explicit EntryConflict(Entry&& entry);
     ~EntryConflict();
 
     EntryConflict(EntryConflict&&) noexcept;
@@ -164,7 +155,6 @@ class POLICY_EXPORT PolicyMap {
     const Entry& entry() const;
 
    private:
-    ConflictType conflict_type_;
     Entry entry_;
   };
 

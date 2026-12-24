@@ -307,12 +307,8 @@ void URLBlocklistManager::Update() {
   // The URLBlocklist is built in the background. Once it's ready, it is passed
   // to the URLBlocklistManager back on ui_task_runner_.
 
-  const BlocklistSource* current_source = override_blocklist_source_
-                                              ? override_blocklist_source_.get()
-                                              : default_blocklist_source_.get();
-
-  const base::ListValue* block = current_source->GetBlocklistSpec();
-  const base::ListValue* allow = current_source->GetAllowlistSpec();
+  const base::ListValue* block = default_blocklist_source_->GetBlocklistSpec();
+  const base::ListValue* allow = default_blocklist_source_->GetAllowlistSpec();
 
   background_task_runner_->PostTaskAndReplyWithResult(
       FROM_HERE,

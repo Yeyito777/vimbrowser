@@ -387,8 +387,6 @@ class Profile : public content::BrowserContext {
 
   virtual void SetCreationTimeForTesting(base::Time creation_time) = 0;
 
-  virtual void RecordPrimaryMainFrameNavigation() = 0;
-
   base::WeakPtr<Profile> GetWeakPtr();
 
   // Returns a debug information in std::string.

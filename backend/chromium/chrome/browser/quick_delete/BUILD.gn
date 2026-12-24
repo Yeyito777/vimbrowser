@@ -42,7 +42,6 @@ android_library("java") {
     "//components/browser_ui/widget/android:java",
     "//components/browsing_data/core:java",
     "//components/embedder_support/android:util_java",
-    "//components/feature_engagement/public:public_java",
     "//components/prefs/android:java",
     "//components/signin/public/android:java",
     "//components/sync/android:sync_java",

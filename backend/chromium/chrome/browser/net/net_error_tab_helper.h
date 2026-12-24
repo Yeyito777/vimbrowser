@@ -11,11 +11,9 @@
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
 #include "chrome/browser/net/dns_probe_service.h"
-#include "chrome/common/net/net_error_page_support.mojom.h"
 #include "chrome/common/network_diagnostics.mojom.h"
 #include "chrome/common/network_easter_egg.mojom.h"
 #include "components/error_page/common/net_error_info.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/prefs/pref_member.h"
 #include "content/public/browser/reload_type.h"
 #include "content/public/browser/render_frame_host_receiver_set.h"
@@ -34,7 +32,6 @@ namespace chrome_browser_net {
 class NetErrorTabHelper
     : public content::WebContentsObserver,
       public content::WebContentsUserData<NetErrorTabHelper>,
-      public chrome::mojom::NetErrorPageSupport,
       public chrome::mojom::NetworkDiagnostics,
       public chrome::mojom::NetworkEasterEgg {
  public:
@@ -52,10 +49,6 @@ class NetErrorTabHelper
 
   ~NetErrorTabHelper() override;
 
-  static void BindNetErrorPageSupport(
-      mojo::PendingAssociatedReceiver<chrome::mojom::NetErrorPageSupport>
-          receiver,
-      content::RenderFrameHost* rfh);
   static void BindNetworkDiagnostics(
       mojo::PendingAssociatedReceiver<chrome::mojom::NetworkDiagnostics>
           receiver,
@@ -76,23 +69,10 @@ class NetErrorTabHelper
     dns_probe_status_snoop_callback_ = dns_probe_status_snoop_callback;
   }
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  bool is_showing_download_button_in_error_page() const {
-    return is_showing_download_button_in_error_page_;
-  }
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-
   // content::WebContentsObserver implementation.
   void RenderFrameCreated(content::RenderFrameHost* render_frame_host) override;
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
-
-  // chrome::mojom::NetErrorPageSupport:
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  void DownloadPageLater() override;
-  void SetIsShowingDownloadButtonInErrorPage(
-      bool showing_download_button) override;
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
 
  protected:
   // |contents| is the WebContents of the tab this NetErrorTabHelper is
@@ -131,17 +111,10 @@ class NetErrorTabHelper
   // testing.
   virtual void RunNetworkDiagnosticsHelper(const std::string& sanitized_url);
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  // Virtual for testing.
-  virtual void DownloadPageLaterHelper(const GURL& url);
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-
   content::RenderFrameHostReceiverSet<chrome::mojom::NetworkDiagnostics>
       network_diagnostics_receivers_;
   content::RenderFrameHostReceiverSet<chrome::mojom::NetworkEasterEgg>
       network_easter_egg_receivers_;
-  content::RenderFrameHostReceiverSet<chrome::mojom::NetErrorPageSupport>
-      net_error_page_support_;
 
   // True if the last provisional load that started was for an error page.
   bool is_error_page_;
@@ -153,11 +126,6 @@ class NetErrorTabHelper
   // True if the helper has seen an error page commit while |dns_error_active_|
   // is true.  (This should never be true if |dns_error_active_| is false.)
   bool dns_error_page_committed_;
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  // True if download button is being shown when the error page commits.
-  bool is_showing_download_button_in_error_page_;
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
 
   // The status of a DNS probe that may or may not have started or finished.
   // Since the renderer can change out from under the helper (in cross-process

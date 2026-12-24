@@ -13,7 +13,6 @@ include_rules = [
   "+components/passage_embeddings/core/passage_embeddings_types.h",
   "+components/prefs",
   "+components/resources/android",
-  "+components/safety_check/safety_check.h",
   "+components/strings",
   "+components/sync_preferences",
   "+components/tabs",

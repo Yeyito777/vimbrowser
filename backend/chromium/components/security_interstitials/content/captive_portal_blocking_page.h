@@ -77,10 +77,6 @@ class CaptivePortalBlockingPage : public SSLBlockingPageBase {
   // used.
   const GURL login_url_;
   const net::SSLInfo ssl_info_;
-
-  bool is_wifi_info_overridden_for_testing_ = false;
-  bool is_wifi_connection_for_testing_ = false;
-  std::string wifi_ssid_for_testing_;
 };
 
 #endif  // COMPONENTS_SECURITY_INTERSTITIALS_CONTENT_CAPTIVE_PORTAL_BLOCKING_PAGE_H_

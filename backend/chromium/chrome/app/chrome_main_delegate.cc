@@ -67,7 +67,6 @@
 #include "components/devtools/devtools_pipe/devtools_pipe.h"
 #include "components/memory_system/initializer.h"
 #include "components/memory_system/parameters.h"
-#include "components/startup_metric_utils/common/startup_metric_utils.h"
 #include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
 #include "content/public/app/initialize_mojo_core.h"
@@ -385,34 +384,6 @@ void InitLogging(const std::string& process_type) {
 
 }
 
-void RecordMainStartupMetrics(const StartupTimestamps& timestamps) {
-  const base::TimeTicks now = base::TimeTicks::Now();
-
-
-  // On Android the main entry point time is the time when the Java code starts.
-  // This happens before the shared library containing this code is even loaded.
-  // The Java startup code has recorded that time, but the C++ code can't fetch
-  // it from the Java side until it has initialized the JNI. See
-  // ChromeMainDelegateAndroid.
-  // On all other platforms, `timestamps.exe_entry_point_ticks` contains the exe
-  // entry point time (on some platforms this is ChromeMain, on some it is
-  // before).
-  CHECK(!timestamps.exe_entry_point_ticks.is_null());
-  startup_metric_utils::GetCommon().RecordApplicationStartTime(
-      timestamps.exe_entry_point_ticks);
-
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  // Record the startup process creation time on supported platforms. On Android
-  // this is recorded in ChromeMainDelegateAndroid.
-  startup_metric_utils::GetCommon().RecordStartupProcessCreationTime(
-      base::Process::Current().CreationTime());
-#endif
-
-  startup_metric_utils::GetCommon().RecordChromeMainEntryTime(now);
-}
-
-
 bool IsCanaryDev() {
   const auto channel = chrome::GetChannel();
   return channel == version_info::Channel::CANARY ||
@@ -421,14 +392,7 @@ bool IsCanaryDev() {
 
 }  // namespace
 
-
-ChromeMainDelegate::ChromeMainDelegate(const StartupTimestamps& timestamps) {
-  // Record startup metrics in the browser process. For component builds, there
-  // is no way to know the type of process (process command line is not yet
-  // initialized), so the function below will also be called in renderers.
-  // This doesn't matter as it simply sets global variables.
-  RecordMainStartupMetrics(timestamps);
-}
+ChromeMainDelegate::ChromeMainDelegate() = default;
 
 ChromeMainDelegate::~ChromeMainDelegate() {
   std::string process_type =

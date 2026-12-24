@@ -21,7 +21,6 @@ include_rules = [
   "+components/lens",
   "+components/memory_pressure",
   "+components/metrics",
-  "+components/navigation_metrics",
   "+components/open_from_clipboard",
   "+components/optimization_guide",
   "+components/optimization_guide/core",

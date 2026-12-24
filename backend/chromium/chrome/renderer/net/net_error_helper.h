@@ -11,7 +11,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "chrome/common/net/net_error_page_support.mojom.h"
 #include "chrome/common/network_diagnostics.mojom.h"
 #include "chrome/common/network_easter_egg.mojom.h"
 #include "chrome/renderer/net/net_error_helper_core.h"
@@ -20,7 +19,6 @@
 #include "components/error_page/common/net_error_info.h"
 #include "components/security_interstitials/content/renderer/security_interstitial_page_controller.h"
 #include "components/security_interstitials/core/controller_client.h"
-#include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
 #include "content/public/renderer/render_frame_observer.h"
 #include "content/public/renderer/render_frame_observer_tracker.h"
 #include "mojo/public/cpp/bindings/associated_receiver_set.h"
@@ -52,8 +50,6 @@ class NetErrorHelper
 
   // NetErrorPageController::Delegate implementation
   void ButtonPressed(NetErrorHelperCore::Button button) override;
-  void SavePageForLater() override;
-  void CancelSavePage() override;
   void UpdateEasterEggHighScore(int high_score) override;
   void ResetEasterEggHighScore() override;
 
@@ -68,22 +64,17 @@ class NetErrorHelper
   // loaded immediately.
   void PrepareErrorPage(const error_page::Error& error,
                         bool is_failed_post,
-                        content::mojom::AlternativeErrorPageOverrideInfoPtr
-                            alternative_error_page_info,
                         std::string* error_html);
 
  private:
   chrome::mojom::NetworkDiagnostics* GetRemoteNetworkDiagnostics();
   chrome::mojom::NetworkEasterEgg* GetRemoteNetworkEasterEgg();
-  chrome::mojom::NetErrorPageSupport* GetRemoteNetErrorPageSupport();
 
   // NetErrorHelperCore::Delegate implementation:
   error_page::LocalizedError::PageState GenerateLocalizedErrorPage(
       const error_page::Error& error,
       bool is_failed_post,
       bool can_use_local_diagnostics_service,
-      content::mojom::AlternativeErrorPageOverrideInfoPtr
-          alternative_error_page_info,
       std::string* html) override;
 
   void EnablePageHelperFunctions() override;
@@ -95,15 +86,7 @@ class NetErrorHelper
   void RequestEasterEggHighScore() override;
   void ReloadFrame() override;
   void DiagnoseError(const GURL& page_url) override;
-  void PortalSignin() override;
-  void DownloadPageLater() override;
-  void SetIsShowingDownloadButton(bool show) override;
   content::RenderFrame* GetRenderFrame() override;
-
-#if BUILDFLAG(IS_ANDROID)
-  void SetAutoFetchState(
-      chrome::mojom::OfflinePageAutoFetcherScheduleResult state) override;
-#endif
 
   void OnNetworkDiagnosticsClientRequest(
       mojo::PendingAssociatedReceiver<chrome::mojom::NetworkDiagnosticsClient>
@@ -121,10 +104,6 @@ class NetErrorHelper
       remote_network_diagnostics_;
   mojo::AssociatedRemote<chrome::mojom::NetworkEasterEgg>
       remote_network_easter_egg_;
-  mojo::AssociatedRemote<chrome::mojom::NetErrorPageSupport>
-      remote_net_error_page_support_;
-
-  base::DictValue error_page_params_;
 
   // Weak factories for vending weak pointers to PageControllers. Weak
   // pointers are invalidated on each commit, to prevent getting messages from

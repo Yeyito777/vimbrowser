@@ -29,8 +29,6 @@
 #include "components/error_page/common/localized_error.h"
 #include "components/error_page/common/net_error_info.h"
 #include "components/grit/components_resources.h"
-#include "components/offline_pages/buildflags/buildflags.h"
-#include "components/offline_pages/core/offline_page_feature.h"
 #include "components/security_interstitials/content/renderer/security_interstitial_page_controller.h"
 #include "components/strings/grit/components_strings.h"
 #include "content/public/common/content_client.h"
@@ -81,10 +79,6 @@ bool IsExtensionExtendedErrorCode(int extended_error_code) {
          static_cast<int>(ChromeResourceRequestBlockedReason::kExtension);
 }
 
-bool IsAutoFetchFeatureEnabled() {
-  return false;
-}
-
 bool IsRunningInForcedAppMode() {
   return base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kForceAppMode);
@@ -112,14 +106,6 @@ void NetErrorHelper::ButtonPressed(NetErrorHelperCore::Button button) {
   core_->ExecuteButtonPress(button);
 }
 
-void NetErrorHelper::SavePageForLater() {
-  core_->SavePageForLater();
-}
-
-void NetErrorHelper::CancelSavePage() {
-  core_->CancelSavePage();
-}
-
 content::RenderFrame* NetErrorHelper::GetRenderFrame() {
   return render_frame();
 }
@@ -142,14 +128,11 @@ void NetErrorHelper::OnDestruct() {
   delete this;
 }
 
-void NetErrorHelper::PrepareErrorPage(
-    const error_page::Error& error,
-    bool is_failed_post,
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_info,
-    std::string* error_html) {
+void NetErrorHelper::PrepareErrorPage(const error_page::Error& error,
+                                      bool is_failed_post,
+                                      std::string* error_html) {
   core_->PrepareErrorPage(GetFrameType(render_frame()), error, is_failed_post,
-                          std::move(alternative_error_page_info), error_html);
+                          error_html);
 }
 
 chrome::mojom::NetworkDiagnostics*
@@ -169,58 +152,22 @@ chrome::mojom::NetworkEasterEgg* NetErrorHelper::GetRemoteNetworkEasterEgg() {
   return remote_network_easter_egg_.get();
 }
 
-chrome::mojom::NetErrorPageSupport*
-NetErrorHelper::GetRemoteNetErrorPageSupport() {
-  if (!remote_net_error_page_support_) {
-    render_frame()->GetRemoteAssociatedInterfaces()->GetInterface(
-        &remote_net_error_page_support_);
-  }
-  return remote_net_error_page_support_.get();
-}
-
 LocalizedError::PageState NetErrorHelper::GenerateLocalizedErrorPage(
     const error_page::Error& error,
     bool is_failed_post,
     bool can_show_network_diagnostics_dialog,
-    content::mojom::AlternativeErrorPageOverrideInfoPtr
-        alternative_error_page_info,
     std::string* error_html) {
   error_html->clear();
-  int resource_id = IDR_NET_ERROR_HTML;
-  LocalizedError::PageState page_state;
-  // If the user is viewing an offline web app then a default page is shown
-  // rather than the dino.
-
-  if (alternative_error_page_info &&
-      alternative_error_page_info->alternative_error_page_params
-          .FindBool(error_page::kOverrideErrorPage)
-          .value_or(false)) {
-    base::UmaHistogramSparse("Net.ErrorPageCounts.WebAppAlternativeErrorPage",
-                             -error.reason());
-    resource_id = alternative_error_page_info->resource_id;
-    page_state = LocalizedError::GetPageStateForOverriddenErrorPage(
-        std::move(alternative_error_page_info->alternative_error_page_params),
-        error.reason(), error.domain(), error.url(),
-        RenderThread::Get()->GetLocale());
-  } else {
-    if (alternative_error_page_info) {
-      error_page_params_ =
-          alternative_error_page_info->alternative_error_page_params.Clone();
-    } else {
-      error_page_params_.clear();
-    }
-    page_state = LocalizedError::GetPageState(
-        error.reason(), error.domain(), error.url(), is_failed_post,
-        error.resolve_error_info().is_secure_network_error,
-        error.stale_copy_in_cache(), can_show_network_diagnostics_dialog,
-        process_state::IsIncognitoProcess(), IsAutoFetchFeatureEnabled(),
-        IsRunningInForcedAppMode(), RenderThread::Get()->GetLocale(),
-        IsExtensionExtendedErrorCode(error.extended_reason()),
-        &error_page_params_);
-  }
+  LocalizedError::PageState page_state = LocalizedError::GetPageState(
+      error.reason(), error.domain(), error.url(), is_failed_post,
+      error.resolve_error_info().is_secure_network_error,
+      error.stale_copy_in_cache(), can_show_network_diagnostics_dialog,
+      process_state::IsIncognitoProcess(), IsRunningInForcedAppMode(),
+      RenderThread::Get()->GetLocale(),
+      IsExtensionExtendedErrorCode(error.extended_reason()));
   std::string template_html =
       ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
-          resource_id);
+          IDR_NET_ERROR_HTML);
   DCHECK(!template_html.empty()) << "unable to load template.";
   *error_html = webui::GetLocalizedHtml(template_html, page_state.strings);
   return page_state;
@@ -239,10 +186,9 @@ LocalizedError::PageState NetErrorHelper::UpdateErrorPage(
       error.reason(), error.domain(), error.url(), is_failed_post,
       error.resolve_error_info().is_secure_network_error,
       error.stale_copy_in_cache(), can_show_network_diagnostics_dialog,
-      process_state::IsIncognitoProcess(), IsAutoFetchFeatureEnabled(),
-      IsRunningInForcedAppMode(), RenderThread::Get()->GetLocale(),
-      IsExtensionExtendedErrorCode(error.extended_reason()),
-      &error_page_params_);
+      process_state::IsIncognitoProcess(), IsRunningInForcedAppMode(),
+      RenderThread::Get()->GetLocale(),
+      IsExtensionExtendedErrorCode(error.extended_reason()));
 
   std::string json = base::WriteJson(page_state.strings).value_or("");
 
@@ -293,22 +239,6 @@ void NetErrorHelper::ReloadFrame() {
 void NetErrorHelper::DiagnoseError(const GURL& page_url) {
   GetRemoteNetworkDiagnostics()->RunNetworkDiagnostics(page_url);
 }
-
-void NetErrorHelper::PortalSignin() {
-}
-
-void NetErrorHelper::DownloadPageLater() {
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  GetRemoteNetErrorPageSupport()->DownloadPageLater();
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-}
-
-void NetErrorHelper::SetIsShowingDownloadButton(bool show) {
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  GetRemoteNetErrorPageSupport()->SetIsShowingDownloadButtonInErrorPage(show);
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-}
-
 
 void NetErrorHelper::DNSProbeStatus(int32_t status_num) {
   DCHECK(status_num >= 0 && status_num < error_page::DNS_PROBE_MAX);

@@ -13,17 +13,6 @@
 
 namespace {
 
-// Escapes any special character such that the fragment can be added to a URL.
-std::string Escape(const std::string& str) {
-  std::string escaped = base::EscapeQueryParamValue(str, /*usePlus=*/false);
-
-  // Hyphens must also be escaped since they are used to indicate prefix/suffix
-  // components.
-  std::string final_string;
-  base::ReplaceChars(escaped, "-", "%2D", &final_string);
-  return final_string;
-}
-
 // Unescapes any special character from a fragment which may be coming from a
 // URL. Returns nullopt if the fragment can't be safely escaped (e.g., contains
 // non-UTF8 characters).

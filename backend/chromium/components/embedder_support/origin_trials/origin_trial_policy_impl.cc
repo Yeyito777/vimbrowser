@@ -70,11 +70,6 @@ OriginTrialPolicyImpl::GetPublicKeys() const {
 }
 
 bool OriginTrialPolicyImpl::IsFeatureDisabled(std::string_view feature) const {
-  if (allow_only_deprecation_trials_) {
-    if (!blink::origin_trials::IsDeprecationTrial(feature)) {
-      return true;
-    }
-  }
   return disabled_features_.count(std::string(feature)) > 0;
 }
 

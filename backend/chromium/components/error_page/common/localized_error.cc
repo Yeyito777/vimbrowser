@@ -28,7 +28,6 @@
 #include "components/error_page/common/error.h"
 #include "components/error_page/common/error_page_switches.h"
 #include "components/error_page/common/net_error_info.h"
-#include "components/offline_pages/core/offline_page_feature.h"
 #include "components/strings/grit/components_branded_strings.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/url_formatter/url_formatter.h"
@@ -66,7 +65,6 @@ enum NAV_SUGGESTIONS {
   SUGGEST_REPOST_RELOAD = 1 << 11,
   SUGGEST_NAVIGATE_TO_ORIGIN = 1 << 12,
   SUGGEST_SECURE_DNS_CONFIG = 1 << 13,
-  SUGGEST_CAPTIVE_PORTAL_SIGNIN = 1 << 14,
 };
 
 enum SHOW_BUTTONS {
@@ -90,48 +88,47 @@ const LocalizedErrorMap net_error_options[] = {
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_TIMED_OUT,
    SUGGEST_CHECK_CONNECTION | SUGGEST_FIREWALL_CONFIG | SUGGEST_PROXY_CONFIG |
-       SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+       SUGGEST_DIAGNOSE_TOOL,
    SHOW_BUTTON_RELOAD,
   },
   {net::ERR_CONNECTION_TIMED_OUT,
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_TIMED_OUT,
    SUGGEST_CHECK_CONNECTION | SUGGEST_FIREWALL_CONFIG | SUGGEST_PROXY_CONFIG |
-       SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+       SUGGEST_DIAGNOSE_TOOL,
    SHOW_BUTTON_RELOAD,
   },
   {net::ERR_CONNECTION_CLOSED,
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_CONNECTION_CLOSED,
    SUGGEST_CHECK_CONNECTION | SUGGEST_FIREWALL_CONFIG | SUGGEST_PROXY_CONFIG |
-       SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+       SUGGEST_DIAGNOSE_TOOL,
    SHOW_BUTTON_RELOAD,
   },
   {net::ERR_CONNECTION_RESET,
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_CONNECTION_RESET,
    SUGGEST_CHECK_CONNECTION | SUGGEST_FIREWALL_CONFIG | SUGGEST_PROXY_CONFIG |
-       SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+       SUGGEST_DIAGNOSE_TOOL,
    SHOW_BUTTON_RELOAD,
   },
   {net::ERR_CONNECTION_REFUSED,
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_CONNECTION_REFUSED,
-   SUGGEST_CHECK_CONNECTION | SUGGEST_FIREWALL_CONFIG | SUGGEST_PROXY_CONFIG |
-       SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+   SUGGEST_CHECK_CONNECTION | SUGGEST_FIREWALL_CONFIG | SUGGEST_PROXY_CONFIG,
    SHOW_BUTTON_RELOAD,
   },
   {net::ERR_CONNECTION_FAILED,
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_CONNECTION_FAILED,
-   SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+   SUGGEST_DIAGNOSE_TOOL,
    SHOW_BUTTON_RELOAD,
   },
   {net::ERR_NAME_NOT_RESOLVED,
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_NAME_NOT_RESOLVED,
    SUGGEST_CHECK_CONNECTION | SUGGEST_DNS_CONFIG | SUGGEST_FIREWALL_CONFIG |
-   SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN |
+   SUGGEST_DIAGNOSE_TOOL |
        SUGGEST_PROXY_CONFIG,
    SHOW_BUTTON_RELOAD,
   },
@@ -144,29 +141,27 @@ const LocalizedErrorMap net_error_options[] = {
   {net::ERR_ADDRESS_UNREACHABLE,
    IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
    IDS_ERRORPAGES_SUMMARY_ADDRESS_UNREACHABLE,
-   SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+   SUGGEST_DIAGNOSE_TOOL,
    SHOW_BUTTON_RELOAD,
   },
   {net::ERR_NETWORK_ACCESS_DENIED,
    IDS_ERRORPAGES_HEADING_NETWORK_ACCESS_DENIED,
    IDS_ERRORPAGES_SUMMARY_NETWORK_ACCESS_DENIED,
    SUGGEST_CHECK_CONNECTION | SUGGEST_FIREWALL_CONFIG |
-       SUGGEST_ANTIVIRUS_CONFIG | SUGGEST_DIAGNOSE_TOOL |
-       SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+       SUGGEST_ANTIVIRUS_CONFIG | SUGGEST_DIAGNOSE_TOOL,
    SHOW_NO_BUTTONS,
   },
   {net::ERR_PROXY_CONNECTION_FAILED,
    IDS_ERRORPAGES_HEADING_INTERNET_DISCONNECTED,
    IDS_ERRORPAGES_SUMMARY_PROXY_CONNECTION_FAILED,
    SUGGEST_PROXY_CONFIG | SUGGEST_CONTACT_ADMINISTRATOR |
-       SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+       SUGGEST_DIAGNOSE_TOOL,
    SHOW_NO_BUTTONS,
   },
   {net::ERR_INTERNET_DISCONNECTED,
    IDS_ERRORPAGES_HEADING_INTERNET_DISCONNECTED,
    IDS_ERRORPAGES_HEADING_INTERNET_DISCONNECTED,
-   SUGGEST_OFFLINE_CHECKS | SUGGEST_DIAGNOSE_TOOL |
-       SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+   SUGGEST_OFFLINE_CHECKS | SUGGEST_DIAGNOSE_TOOL,
    SHOW_NO_BUTTONS,
   },
   {net::ERR_FILE_NOT_FOUND,
@@ -494,7 +489,7 @@ const LocalizedErrorMap dns_probe_error_options[] = {
         error_page::DNS_PROBE_FINISHED_NXDOMAIN,
         IDS_ERRORPAGES_HEADING_NOT_AVAILABLE,
         IDS_ERRORPAGES_CHECK_TYPO_SUMMARY,
-        SUGGEST_DIAGNOSE_TOOL | SUGGEST_CAPTIVE_PORTAL_SIGNIN,
+        SUGGEST_DIAGNOSE_TOOL,
         SHOW_BUTTON_RELOAD,
     },
 };
@@ -636,18 +631,12 @@ void GetSuggestionsSummaryList(int error_code,
                                const std::string& locale,
                                base::ListValue& suggestions_summary_list,
                                bool can_show_network_diagnostics_dialog,
-                               const GURL& failed_url,
-                               const base::DictValue* error_page_params) {
+                               const GURL& failed_url) {
   // Remove the diagnostic tool suggestion if the platform doesn't support it
   // or the url isn't valid.
   if (!can_show_network_diagnostics_dialog || !failed_url.is_valid() ||
       !failed_url.SchemeIsHTTPOrHTTPS()) {
     suggestions &= ~SUGGEST_DIAGNOSE_TOOL;
-  }
-  // Remove the captive portal signin suggestion if not in a portal state.
-  if (!error_page_params ||
-      !error_page_params->FindBool(kIsPortalStateKey).value_or(false)) {
-    suggestions &= ~SUGGEST_CAPTIVE_PORTAL_SIGNIN;
   }
 
   if (suggestions == SUGGEST_NONE)
@@ -704,11 +693,6 @@ void GetSuggestionsSummaryList(int error_code,
   }
   if (IsSuggested(suggestions, SUGGEST_LEARNMORE)) {
     AddLinkedSuggestionToList(error_code, locale, suggestions_summary_list);
-  }
-
-  if (suggestions & SUGGEST_CAPTIVE_PORTAL_SIGNIN) {
-    suggestions_summary_list.Append(SingleEntryDictionary(
-        "summary", IDS_ERRORPAGES_SUGGESTION_CAPTIVE_PORTAL_SIGNIN));
   }
 
   if (suggestions & SUGGEST_DISABLE_EXTENSION) {
@@ -917,11 +901,9 @@ LocalizedError::PageState LocalizedError::GetPageState(
     bool stale_copy_in_cache,
     bool can_show_network_diagnostics_dialog,
     bool is_incognito,
-    bool auto_fetch_feature_enabled,
     bool is_kiosk_mode,
     const std::string& locale,
-    bool is_blocked_by_extension,
-    const base::DictValue* error_page_params) {
+    bool is_blocked_by_extension) {
   LocalizedError::PageState result;
   result.SetIsOfflineError(
       LocalizedError::IsOfflineError(error_domain, error_code));
@@ -1127,8 +1109,7 @@ LocalizedError::PageState LocalizedError::GetPageState(
   // Add default suggestions and any relevant supporting details.
   GetSuggestionsSummaryList(error_code, result.strings, options.suggestions,
                             locale, suggestions_summary_list,
-                            can_show_network_diagnostics_dialog, failed_url,
-                            error_page_params);
+                            can_show_network_diagnostics_dialog, failed_url);
   AddSuggestionsDetails(error_code, options.suggestions, suggestions_details);
 
 
@@ -1136,33 +1117,6 @@ LocalizedError::PageState LocalizedError::GetPageState(
                      base::Value(std::move(suggestions_summary_list)));
   result.strings.Set("suggestionsDetails",
                      base::Value(std::move(suggestions_details)));
-  return result;
-}
-
-LocalizedError::PageState LocalizedError::GetPageStateForOverriddenErrorPage(
-    base::DictValue string_dict,
-    int error_code,
-    const std::string& error_domain,
-    const GURL& failed_url,
-    const std::string& locale) {
-  LocalizedError::PageState result;
-
-  result.strings.Merge(std::move(string_dict));
-  webui::SetLoadTimeDataDefaults(locale, &result.strings);
-
-  if (failed_url.SchemeIsHTTPOrHTTPS()) {
-    result.strings.Set("title",
-                       url_formatter::IDNToUnicode(failed_url.GetHost()));
-  } else {
-    std::u16string failed_url_string(url_formatter::FormatUrl(
-        failed_url, url_formatter::kFormatUrlOmitNothing,
-        base::UnescapeRule::NORMAL, nullptr, nullptr, nullptr));
-    // URLs are always LTR.
-    if (base::i18n::IsRTL())
-      base::i18n::WrapStringWithLTRFormatting(&failed_url_string);
-    result.strings.Set("title", failed_url_string);
-  }
-
   return result;
 }
 

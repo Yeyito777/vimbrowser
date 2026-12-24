@@ -28,7 +28,6 @@ SecurityInterstitialPage::SecurityInterstitialPage(
     std::unique_ptr<SecurityInterstitialControllerClient> controller)
     : web_contents_(web_contents->GetWeakPtr()),
       request_url_(request_url),
-      create_view_(true),
       on_show_extended_reporting_pref_value_(false),
       controller_(std::move(controller)) {
   // Determine if any prefs need to be updated prior to showing the security

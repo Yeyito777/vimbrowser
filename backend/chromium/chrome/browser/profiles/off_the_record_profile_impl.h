@@ -94,7 +94,6 @@ class OffTheRecordProfileImpl : public Profile {
       override;
   content::FileSystemAccessPermissionContext*
   GetFileSystemAccessPermissionContext() override;
-  void RecordPrimaryMainFrameNavigation() override;
   content::FederatedIdentityPermissionContextDelegate*
   GetFederatedIdentityPermissionContext() override;
   content::FederatedIdentityApiPermissionContextDelegate*
@@ -133,9 +132,6 @@ class OffTheRecordProfileImpl : public Profile {
   std::unique_ptr<ProfileKey> key_;
 
   base::FilePath last_selected_directory_;
-
-  // Number of main frame navigations done by this profile.
-  unsigned int main_frame_navigations_ = 0;
 };
 
 #endif  // CHROME_BROWSER_PROFILES_OFF_THE_RECORD_PROFILE_IMPL_H_

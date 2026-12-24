@@ -137,10 +137,7 @@ void InitLogging(const base::CommandLine* command_line) {
 ChromeMainDelegateCef::ChromeMainDelegateCef(CefMainRunner* runner,
                                              CefSettings* settings,
                                              CefRefPtr<CefApp> application)
-    : ChromeMainDelegate({.exe_entry_point_ticks = base::TimeTicks::Now()}),
-      runner_(runner),
-      settings_(settings),
-      application_(application) {
+    : runner_(runner), settings_(settings), application_(application) {
 #if BUILDFLAG(IS_LINUX)
   resource_util::OverrideAssetPath();
 #endif

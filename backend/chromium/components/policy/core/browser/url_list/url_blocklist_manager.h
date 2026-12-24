@@ -133,7 +133,6 @@ class POLICY_EXPORT URLBlocklistManager {
 
  private:
   std::unique_ptr<BlocklistSource> default_blocklist_source_;
-  std::unique_ptr<BlocklistSource> override_blocklist_source_;
 
   // Used to post tasks to a background thread.
   scoped_refptr<base::SequencedTaskRunner> background_task_runner_;

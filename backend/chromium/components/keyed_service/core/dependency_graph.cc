@@ -16,30 +16,6 @@
 #include "base/containers/circular_deque.h"
 #include "base/memory/raw_ptr.h"
 
-namespace {
-
-// Escapes |id| to be a valid ID in the DOT format [1]. This is implemented as
-// enclosing the string in quotation marks, and escaping any quotation marks
-// found with backslashes.
-// [1] http://www.graphviz.org/content/dot-language
-std::string Escape(std::string_view id) {
-  std::string result = "\"";
-  result.reserve(id.size() + 2);  // +2 for the enclosing quotes.
-  size_t after_last_quot = 0;
-  size_t next_quot = id.find('"');
-  while (next_quot != std::string_view::npos) {
-    result.append(id.substr(after_last_quot, next_quot - after_last_quot));
-    result.append("\"");
-    after_last_quot = next_quot + 1;
-    next_quot = id.find('"', after_last_quot);
-  }
-  result.append(id.substr(after_last_quot, id.size() - after_last_quot));
-  result.append("\"");
-  return result;
-}
-
-}  // namespace
-
 DependencyGraph::DependencyGraph() = default;
 
 DependencyGraph::~DependencyGraph() = default;

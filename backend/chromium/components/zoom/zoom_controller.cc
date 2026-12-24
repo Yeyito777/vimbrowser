@@ -516,9 +516,6 @@ void ZoomController::UpdateState(const std::string& host) {
 
 bool ZoomController::PageScaleFactorIsOne() const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (page_scale_factor_is_one_for_testing_.has_value())
-    return page_scale_factor_is_one_for_testing_.value();
-
   return web_contents()->GetPrimaryPage().IsPageScaleFactorOne();
 }
 

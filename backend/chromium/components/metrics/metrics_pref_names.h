@@ -18,16 +18,6 @@ namespace prefs {
 // new prefs to do a one-time reset of the previous values.
 inline constexpr char kMetricsClientID[] = "user_experience_metrics.client_id2";
 
-// A machine ID used to detect when underlying hardware changes. It is only
-// stored locally and never transmitted in metrics reports.
-inline constexpr char kMetricsMachineId[] =
-    "user_experience_metrics.machine_id";
-
-// Boolean that indicates a cloned install has been detected and the metrics
-// client id and low entropy source should be reset.
-inline constexpr char kMetricsResetIds[] =
-    "user_experience_metrics.reset_metrics_ids";
-
 #if BUILDFLAG(IS_ANDROID)
 #endif  // BUILDFLAG(IS_ANDROID)
 
@@ -41,28 +31,6 @@ inline constexpr char kMetricsResetIds[] =
 // are sent over the network for analysis.
 inline constexpr char kMetricsReportingEnabled[] =
     "user_experience_metrics.reporting_enabled";
-
-// Preferences for cloned installs.
-
-// The number of times the client has been reset due to cloned install.
-inline constexpr char kClonedResetCount[] = "cloned_install.count";
-// The first timestamp when we reset a cloned client’s client id. This is only
-// set once. Attached to metrics reports forever thereafter.
-inline constexpr char kFirstClonedResetTimestamp[] =
-    "cloned_install.first_timestamp";
-// The last timestamp the client is reset due to cloned install. This will be
-// updated every time we reset the client due to cloned install.
-inline constexpr char kLastClonedResetTimestamp[] =
-    "cloned_install.last_timestamp";
-// The start of the latest session during which the install was detected as
-// cloned. Not to be mixed up with the metrics ID reset moment recorded in
-// `kLastClonedResetTimestamp`, which requires a restart after the clone
-// detection. This one is intended as a reference point to check whether some
-// other event happened on the original machine or on the clone. This will be
-// updated every time a cloned install is detected, and cleared alongside the
-// other `cloned_install` prefs on UMA opt-out.
-inline constexpr char kSessionStartTimestampForLastClonedDetection[] =
-    "cloned_install.session_start_last_detection_timestamp";
 
 // Preferences for recording stability logs.
 

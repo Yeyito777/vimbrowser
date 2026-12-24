@@ -26,7 +26,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/buildflags.h"
 #include "components/keep_alive_registry/keep_alive_state_observer.h"
-#include "components/metrics/cloned_install_detector.h"
 #include "components/prefs/persistent_pref_store.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/safe_browsing/buildflags.h"
@@ -119,9 +118,6 @@ class BrowserProcessImpl : public BrowserProcess,
   // BrowserProcess implementation.
   void EndSession() override;
   void FlushLocalStateAndReply(base::OnceClosure reply) override;
-  metrics::ClonedInstallDetector& cloned_install_detector() override {
-    return cloned_install_detector_;
-  }
   // TODO(qinmin): Remove this method as callers can retrieve the global
   // instance from SystemNetworkContextManager directly.
   SystemNetworkContextManager* system_network_context_manager() override;
@@ -198,8 +194,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   const std::unique_ptr<PrefService> local_state_;
   const variations::CountryCodes country_codes_;
-
-  metrics::ClonedInstallDetector cloned_install_detector_;
 
   std::unique_ptr<network::NetworkQualityTracker> network_quality_tracker_;
 

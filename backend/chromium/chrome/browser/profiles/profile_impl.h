@@ -120,7 +120,6 @@ class ProfileImpl : public Profile {
   bool IsNewProfile() const override;
 
   void SetCreationTimeForTesting(base::Time creation_time) override;
-  void RecordPrimaryMainFrameNavigation() override {}
 
  protected:
   // Profile implementation.

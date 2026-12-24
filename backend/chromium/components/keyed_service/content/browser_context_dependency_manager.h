@@ -25,9 +25,6 @@ class PrefRegistrySyncable;
 class KEYED_SERVICE_EXPORT BrowserContextDependencyManager
     : public DependencyManager {
  public:
-  using CreateServicesCallbackList =
-      base::RepeatingCallbackList<void(content::BrowserContext*)>;
-
   // Registers profile-specific preferences for all services via |registry|.
   // |context| should be the BrowserContext containing |registry| and is used as
   // a key to prevent multiple registrations on the same BrowserContext in
@@ -67,10 +64,6 @@ class KEYED_SERVICE_EXPORT BrowserContextDependencyManager
 
   BrowserContextDependencyManager();
   ~BrowserContextDependencyManager() override;
-
-  // A list of callbacks to call just before executing
-  // CreateBrowserContextServices() or CreateBrowserContextServicesForTest().
-  CreateServicesCallbackList create_services_callbacks_;
 };
 
 #endif  // COMPONENTS_KEYED_SERVICE_CONTENT_BROWSER_CONTEXT_DEPENDENCY_MANAGER_H_

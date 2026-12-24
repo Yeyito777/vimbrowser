@@ -10,7 +10,6 @@ import("//chrome/browser/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/captive_portal/core/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
-import("//components/offline_pages/buildflags/features.gni")
 import("//content/browser/devtools/features.gni")
 import("//crypto/features.gni")
 import("//pdf/features.gni")
@@ -158,8 +157,6 @@ static_library("ui") {
     "//chrome/browser/google",
     "//chrome/browser/gpu",
     "//chrome/browser/history",
-    "//chrome/browser/image_decoder",
-    "//chrome/browser/image_fetcher",
     "//chrome/browser/lookalikes",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/permissions",
@@ -207,7 +204,6 @@ static_library("ui") {
     "//chrome/common",
     "//chrome/common/net",
     "//chrome/installer/util:with_no_strings",
-    "//components/account_id",
     "//components/blocked_content",
     "//components/bookmarks/browser",
     "//components/bookmarks/managed",
@@ -237,15 +233,11 @@ static_library("ui") {
     "//components/favicon/content",
     "//components/favicon/core",
     "//components/favicon_base",
-    "//components/feature_engagement",
-    "//components/feature_engagement/public:feature_constants",
-    "//components/feed:feature_list",
     "//components/find_in_page",
     "//components/google/core/common",
     "//components/history/content/browser",
     "//components/history/core/browser",
     "//components/history/core/common",
-    "//components/image_fetcher/core",
     "//components/input",
     "//components/javascript_dialogs",
     "//components/keyed_service/content",
@@ -254,12 +246,10 @@ static_library("ui") {
     "//components/language/core/common",
     "//components/local_state",
     "//components/lookalikes/core",
-    "//components/navigation_metrics",
     "//components/net_log",
     "//components/no_state_prefetch/browser",
     "//components/ntp_tiles",
     "//components/ntp_tiles:pref_names",
-    "//components/offline_pages/buildflags",
     "//components/omnibox/browser",
     "//components/omnibox/browser:vector_icons",
     "//components/onc",
@@ -298,7 +288,6 @@ static_library("ui") {
     "//components/signin/public/identity_manager",
     "//components/site_engagement/content",
     "//components/site_engagement/core/mojom:mojo_bindings",
-    "//components/startup_metric_utils",
     "//components/strings",
     "//components/supervised_user/core/browser",
     "//components/sync/base",
@@ -317,7 +306,6 @@ static_library("ui") {
     "//components/vector_icons",
     "//components/viz/host",
     "//components/web_cache/browser",
-    "//components/web_resource",
     "//components/webapps/browser",
     "//components/webapps/common",
     "//components/webrtc_logging/browser",
@@ -519,7 +507,6 @@ static_library("ui") {
     "//components/page_load_metrics/browser",
     "//components/policy/core/common:common_constants",
     "//components/safe_browsing/core/common:safe_browsing_policy_handler",
-    "//components/safety_check",
     "//components/supervised_user/core/common",
     "//components/ui_metrics",
     "//components/url_formatter",
@@ -911,7 +898,6 @@ static_library("ui") {
       "//components/input",
       "//components/media_message_center",
       "//components/media_message_center/vector_icons",
-      "//components/offline_items_collection/core",
       "//components/payments/core:currency_formatter",
       "//components/power_bookmarks/core",
       "//components/prefs",
@@ -1120,13 +1106,6 @@ static_library("ui") {
 
   if (use_udev) {
     deps += [ "//device/udev_linux" ]
-  }
-
-  if (enable_offline_pages) {
-    deps += [
-      "//components/offline_pages/core",
-      "//components/offline_pages/core/background:background_offliner",
-    ]
   }
 
   if (enable_session_service) {

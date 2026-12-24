@@ -16,7 +16,6 @@ source_set("bookmarks") {
     "//chrome/browser/profiles",
     "//components/bookmarks/browser",
     "//components/keyed_service/core",
-    "//components/offline_pages/buildflags",
     "//components/power_bookmarks/core",
     "//url",
   ]

@@ -14,7 +14,6 @@
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_font_webkit_names.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
 #include "pdf/buildflags.h"
@@ -1525,59 +1524,6 @@ inline constexpr char kCryptAuthInstanceIdToken[] =
     "cryptauth.instance_id_token";
 
 inline constexpr char kAllowDinosaurEasterEgg[] = "allow_dinosaur_easter_egg";
-
-
-
-
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-
-// The following set of Prefs is used by OfflineMetricsCollectorImpl to
-// backup the current Chrome usage tracking state and accumulated counters
-// of days with specific Chrome usage.
-
-// The boolean flags indicating whether the specific activity was observed
-// in Chrome during the day that started at |kOfflineUsageTrackingDay|. These
-// are used to track usage of Chrome is used while offline and how various
-// offline features affect that.
-inline constexpr char kOfflineUsageStartObserved[] =
-    "offline_pages.start_observed";
-inline constexpr char kOfflineUsageOnlineObserved[] =
-    "offline_pages.online_observed";
-inline constexpr char kOfflineUsageOfflineObserved[] =
-    "offline_pages.offline_observed";
-// Boolean flags indicating state of a prefetch subsystem during a day.
-inline constexpr char kPrefetchUsageEnabledObserved[] =
-    "offline_pages.prefetch_enabled_observed";
-inline constexpr char kPrefetchUsageFetchObserved[] =
-    "offline_pages.prefetch_fetch_observed";
-inline constexpr char kPrefetchUsageOpenObserved[] =
-    "offline_pages.prefetch_open_observed";
-// A time corresponding to a midnight that starts the day for which
-// OfflineMetricsCollector tracks the Chrome usage. Once current time passes
-// 24hrs from this point, the further tracking is attributed to the next day.
-inline constexpr char kOfflineUsageTrackingDay[] = "offline_pages.tracking_day";
-// Accumulated counters of days with specified Chrome usage. When there is
-// likely a network connection, these counters are reported via UMA and reset.
-inline constexpr char kOfflineUsageUnusedCount[] = "offline_pages.unused_count";
-inline constexpr char kOfflineUsageStartedCount[] =
-    "offline_pages.started_count";
-inline constexpr char kOfflineUsageOfflineCount[] =
-    "offline_pages.offline_count";
-inline constexpr char kOfflineUsageOnlineCount[] = "offline_pages.online_count";
-inline constexpr char kOfflineUsageMixedCount[] = "offline_pages.mixed_count";
-// Accumulated counters of days with specified Prefetch usage. When there is
-// likely a network connection, these counters are reported via UMA and reset.
-inline constexpr char kPrefetchUsageEnabledCount[] =
-    "offline_pages.prefetch_enabled_count";
-inline constexpr char kPrefetchUsageFetchedCount[] =
-    "offline_pages.prefetch_fetched_count";
-inline constexpr char kPrefetchUsageOpenedCount[] =
-    "offline_pages.prefetch_opened_count";
-inline constexpr char kPrefetchUsageMixedCount[] =
-    "offline_pages.prefetch_mixed_count";
-
-#endif
 
 // Stores the Media Engagement Index schema version. If the stored value
 // is lower than the value in MediaEngagementService then the MEI data

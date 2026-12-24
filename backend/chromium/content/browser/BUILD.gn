@@ -89,8 +89,6 @@ source_set("browser") {
     "//components/language/core/common",
     "//components/link_header_util",
     "//components/network_session_configurator/browser",
-    "//components/offline_pages/buildflags",
-    "//components/offline_pages/core/request_header",
     "//components/payments/mojom",
     "//components/persistent_cache",
     "//components/power_monitor",

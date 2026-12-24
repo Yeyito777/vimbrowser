@@ -44,7 +44,6 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "content/public/browser/window_created_callback.h"
-#include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
 #include "content/public/common/page_visibility_state.h"
 #include "content/public/common/window_container_type.mojom-forward.h"
 #include "media/base/picture_in_picture_events_info.h"
@@ -2331,18 +2330,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // (e.g. in tests), an empty list will be used instead of waiting for the
   // embedder to call content::FirstPartySetsHandler::SetPublicFirstPartySets.
   virtual bool WillProvidePublicFirstPartySets();
-
-  // This returns a dictionary that an embedder can use to pass data from the
-  // browser to the renderer for error pages.
-  // The |error_code| is the network error as specified in
-  // `net/base/net_error_list.h`. Information is returned in a struct. Default
-  // implementation returns nullptr.
-  virtual mojom::AlternativeErrorPageOverrideInfoPtr
-  GetAlternativeErrorPageOverrideInfo(
-      const GURL& url,
-      content::RenderFrameHost* render_frame_host,
-      content::BrowserContext* browser_context,
-      int32_t error_code);
 
   // Whether the outermost origin should be sent to the renderer. This is
   // needed if the outermost origin is an extension, but for normal pages
