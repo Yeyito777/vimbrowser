@@ -3873,7 +3873,7 @@ void BrowserWindow::Layout() {
   }
 }
 
-static bool IsSidebarHeading(SidebarRowKind kind) {
+bool BrowserWindow::IsSidebarHeading(SidebarRowKind kind) {
   return kind == SidebarRowKind::kFolderHeader ||
          kind == SidebarRowKind::kSectionLabel;
 }

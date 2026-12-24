@@ -457,7 +457,7 @@ void BrowserWindow::ApplyActiveBrowserSelection() {
     // above this one.
     if (content_inner_panel_ &&
         std::any_of(tabs_.begin(), tabs_.end(), [&](const Tab& other) {
-          return other.view && other.id != tab.id && other.view->IsVisible();
+          return other.activity_applied && other.id != tab.id;
         })) {
       content_inner_panel_->ReorderChildView(tab.view, -1);
     }

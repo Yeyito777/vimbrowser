@@ -531,6 +531,7 @@ class BrowserWindow final : public CefWindowDelegate,
   bool MatchesSidebarSearch(const sidebar::Entry& entry,
                             const std::string& query) const;
   std::vector<SidebarDisplayRow> BuildSidebarDisplayRows() const;
+  static bool IsSidebarHeading(SidebarRowKind kind);
   void StyleSidebarRow(SidebarRowViews& views);
   void ColorSidebarRowText(SidebarRowViews& views);
   void EnsureSidebarSelection();
