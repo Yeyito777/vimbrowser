@@ -769,13 +769,11 @@ void InkDropImpl::AnimationStarted(InkDropState ink_drop_state) {
   DCHECK(ink_drop_ripple_);
 
   highlight_state_->AnimationStarted(ink_drop_state);
-  NotifyInkDropAnimationStarted();
 }
 
 void InkDropImpl::AnimationEnded(InkDropState ink_drop_state,
                                  InkDropAnimationEndedReason reason) {
   highlight_state_->AnimationEnded(ink_drop_state, reason);
-  NotifyInkDropRippleAnimationEnded(ink_drop_state);
   if (reason != InkDropAnimationEndedReason::SUCCESS) {
     return;
   }
@@ -797,9 +795,7 @@ void InkDropImpl::AnimationEnded(InkDropState ink_drop_state,
 // views::InkDropHighlightObserver:
 
 void InkDropImpl::AnimationStarted(
-    InkDropHighlight::AnimationType animation_type) {
-  NotifyInkDropAnimationStarted();
-}
+    InkDropHighlight::AnimationType animation_type) {}
 
 void InkDropImpl::AnimationEnded(InkDropHighlight::AnimationType animation_type,
                                  InkDropAnimationEndedReason reason) {

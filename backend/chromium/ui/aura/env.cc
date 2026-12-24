@@ -88,8 +88,6 @@ class EventObserverAdapter : public ui::EventHandler,
 // Env, public:
 
 Env::~Env() {
-  observers_.Notify(&EnvObserver::OnWillDestroyEnv);
-
   if (this == g_primary_instance)
     g_primary_instance = nullptr;
 }
@@ -227,7 +225,6 @@ void Env::NotifyHostInitialized(WindowTreeHost* host) {
 
 void Env::NotifyHostDestroyed(WindowTreeHost* host) {
   std::erase(window_tree_hosts_, host);
-  observers_.Notify(&EnvObserver::OnHostDestroyed, host);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

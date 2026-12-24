@@ -28,7 +28,6 @@ constexpr auto kNativeOSColorIds = base::MakeFixedFlatSet<ColorId>({
     kColorMenuItemForeground,
     kColorMenuSeparator,
     kColorTableBackgroundAlternate,
-    kColorTableGroupingIndicator,
     kColorTextfieldSelectionBackground
     // clang-format on
 });

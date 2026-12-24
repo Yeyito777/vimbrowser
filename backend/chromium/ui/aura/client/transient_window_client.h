@@ -16,8 +16,6 @@ class Window;
 
 namespace client {
 
-class TransientWindowClientObserver;
-
 // TransientWindowClient is used to add or remove transient windows. Transient
 // children get the following behavior:
 // . The transient parent destroys any transient children when it is
@@ -34,8 +32,6 @@ class AURA_EXPORT TransientWindowClient {
   virtual const Window* GetTransientParent(const Window* window) = 0;
   virtual std::vector<raw_ptr<Window, VectorExperimental>> GetTransientChildren(
       const Window* parent) = 0;
-  virtual void AddObserver(TransientWindowClientObserver* observer) = 0;
-  virtual void RemoveObserver(TransientWindowClientObserver* observer) = 0;
 
  protected:
   virtual ~TransientWindowClient() {}

@@ -3,10 +3,8 @@
 // found in the LICENSE file.
 
 #include "ui/wm/core/transient_window_controller.h"
-#include "base/memory/raw_ptr.h"
 
-#include "base/observer_list.h"
-#include "ui/aura/client/transient_window_client_observer.h"
+#include "base/memory/raw_ptr.h"
 #include "ui/wm/core/transient_window_manager.h"
 
 namespace wm {
@@ -54,16 +52,6 @@ TransientWindowController::GetTransientChildren(const aura::Window* parent) {
   if (!window_manager)
     return {};
   return window_manager->transient_children();
-}
-
-void TransientWindowController::AddObserver(
-    aura::client::TransientWindowClientObserver* observer) {
-  observers_.AddObserver(observer);
-}
-
-void TransientWindowController::RemoveObserver(
-    aura::client::TransientWindowClientObserver* observer) {
-  observers_.RemoveObserver(observer);
 }
 
 }  // namespace wm

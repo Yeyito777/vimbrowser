@@ -7,7 +7,6 @@
 
 #include "base/component_export.h"
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/aura/client/transient_window_client.h"
 
 namespace wm {
@@ -37,18 +36,11 @@ class COMPONENT_EXPORT(UI_WM) TransientWindowController
   const aura::Window* GetTransientParent(const aura::Window* window) override;
   std::vector<raw_ptr<aura::Window, VectorExperimental>> GetTransientChildren(
       const aura::Window* parent) override;
-  void AddObserver(
-      aura::client::TransientWindowClientObserver* observer) override;
-  void RemoveObserver(
-      aura::client::TransientWindowClientObserver* observer) override;
 
  private:
   friend class TransientWindowManager;
 
   static TransientWindowController* instance_;
-
-  base::ObserverList<aura::client::TransientWindowClientObserver>::Unchecked
-      observers_;
 };
 
 }  // namespace wm

@@ -47,7 +47,6 @@
 #include "ui/views/controls/focus_ring.h"
 #include "ui/views/controls/highlight_path_generator.h"
 #include "ui/views/controls/scroll_view.h"
-#include "ui/views/controls/table/table_grouper.h"
 #include "ui/views/controls/table/table_header.h"
 #include "ui/views/controls/table/table_utils.h"
 #include "ui/views/controls/table/table_view_observer.h"
@@ -61,27 +60,9 @@ namespace views {
 
 namespace {
 
-constexpr int kGroupingIndicatorSize = 6;
-
 // Returns result, unless ascending is false in which case -result is returned.
 int SwapCompareResult(int result, bool ascending) {
   return ascending ? result : -result;
-}
-
-// Populates |model_index_to_range_start| based on the |grouper|.
-void GetModelIndexToRangeStart(
-    TableGrouper* grouper,
-    size_t row_count,
-    std::map<size_t, size_t>* model_index_to_range_start) {
-  for (size_t model_index = 0; model_index < row_count;) {
-    GroupRange range;
-    grouper->GetGroupRange(model_index, &range);
-    DCHECK_GT(range.length, 0u);
-    for (size_t i = model_index; i < model_index + range.length; ++i) {
-      (*model_index_to_range_start)[i] = model_index;
-    }
-    model_index += range.length;
-  }
 }
 
 // Returns the color id for the background of selected text. |has_focus|
@@ -141,27 +122,6 @@ struct TableView::SortHelper {
   }
 
   raw_ptr<TableView> table;
-};
-
-// Used as the comparator to sort the contents of the table when a TableGrouper
-// is present. When groups are present we sort the groups based on the first row
-// in the group and within the groups we keep the same order as the model.
-struct TableView::GroupSortHelper {
-  explicit GroupSortHelper(TableView* table) : table(table) {}
-
-  bool operator()(size_t model_index1, size_t model_index2) {
-    const size_t range1 = model_index_to_range_start[model_index1];
-    const size_t range2 = model_index_to_range_start[model_index2];
-    if (range1 == range2) {
-      // The two rows are in the same group, sort so that items in the same
-      // group always appear in the same order.
-      return model_index1 < model_index2;
-    }
-    return table->CompareRows(range1, range2) < 0;
-  }
-
-  raw_ptr<TableView> table;
-  std::map<size_t, size_t> model_index_to_range_start;
 };
 
 TableView::VisibleColumn::VisibleColumn() = default;
@@ -559,7 +519,7 @@ void TableView::SetMouseHoveringEnabled(bool enabled) {
 
   hovering_enabled_ = enabled;
   if (!enabled) {
-    hovered_rows_ = std::nullopt;
+    highlight_hovered_row_ = false;
   }
   SchedulePaint();
 }
@@ -800,36 +760,24 @@ void TableView::SetHover(gfx::Point view_coordinates) {
   const bool out_of_bounds = row < 0 || row_as_sizet >= GetRowCount();
 
   if (out_of_bounds) {
-    hovered_rows_ = std::nullopt;
+    highlight_hovered_row_ = false;
     view_index_of_row_under_cursor_ = std::nullopt;
     UpdateHoverLayer();
     return;
   }
 
-  // Set the hovered rows, which will be the original row(s) (row(s) before
-  // sorting) under the mouse cursor. These rows are in terms of model
-  // indices.
-  hovered_rows_ = GetGroupRange(ViewToModel(row_as_sizet));
   view_index_of_row_under_cursor_ = row_as_sizet;
 
-  // If any hovered rows are selected indices, don't highlight them.
-  if (hovered_rows_.has_value()) {
-    const size_t start = hovered_rows_->start;
-    const size_t end = start + hovered_rows_->length;
-    for (size_t i = start; i < end; ++i) {
-      if (selection_model_.IsSelected(i)) {
-        hovered_rows_ = std::nullopt;
-        break;
-      }
-    }
-  }
+  // Don't highlight a selected row.
+  highlight_hovered_row_ =
+      !selection_model_.IsSelected(ViewToModel(row_as_sizet));
 
   // Flush changes to the layer.
   UpdateHoverLayer();
 }
 
 void TableView::ClearHover() {
-  hovered_rows_ = std::nullopt;
+  highlight_hovered_row_ = false;
   UpdateHoverLayer();
 }
 
@@ -846,30 +794,22 @@ void TableView::UpdateHoverLayer() {
     parent()->layer()->Add(&hover_layer_);
   }
 
-  if (!hovered_rows_.has_value() ||
-      !view_index_of_row_under_cursor_.has_value()) {
+  if (!highlight_hovered_row_ || !view_index_of_row_under_cursor_.has_value()) {
     hover_layer_.SetTransform(gfx::Transform());
     return;
   }
 
-  const GroupRange& range = hovered_rows_.value();
-  const size_t model_index =
-      ViewToModel(view_index_of_row_under_cursor_.value());
-  const size_t start =
-      view_index_of_row_under_cursor_.value() - (model_index - range.start);
-  const size_t end = start + range.length - 1;
+  const size_t row = view_index_of_row_under_cursor_.value();
 
-  // Otherwise, if the hovered rows are within bounds, set the hover transform.
-  if (end <= GetRowCount()) {
-    gfx::Rect row_start_bounds = GetRowBounds(start);
+  // Otherwise, if the hovered row is within bounds, set the hover transform.
+  if (row <= GetRowCount()) {
+    gfx::Rect row_bounds = GetRowBounds(row);
 
     hover_layer_.SetTransform(
         gfx::Transform(gfx::AxisTransform2d::FromScaleAndTranslation(
-            gfx::Vector2dF(
-                row_start_bounds.width(),
-                row_start_bounds.height() * static_cast<int>(range.length)),
-            gfx::Vector2dF(row_start_bounds.x() - scroll_offset_.x(),
-                           row_start_bounds.y() - scroll_offset_.y()))));
+            gfx::Vector2dF(row_bounds.width(), row_bounds.height()),
+            gfx::Vector2dF(row_bounds.x() - scroll_offset_.x(),
+                           row_bounds.y() - scroll_offset_.y()))));
   }
 }
 
@@ -1325,12 +1265,6 @@ void TableView::OnPaintImpl(gfx::Canvas* canvas) {
       gfx::Rect text_bounds = cell_bounds;
       text_bounds.Inset(gfx::Insets::VH(0, cell_margin));
 
-      // Provide space for the grouping indicator, but draw it separately.
-      if (j == 0 && grouper_ && grouper_visible_) {
-        text_bounds.Inset(gfx::Insets().set_left(kGroupingIndicatorSize +
-                                                 cell_element_spacing));
-      }
-
       // Always paint the icon in the first visible column.
       if (j == 0 && table_type_ == TableType::kIconAndText) {
         gfx::ImageSkia image =
@@ -1389,38 +1323,6 @@ void TableView::OnPaintImpl(gfx::Canvas* canvas) {
       }
     }
   }
-
-  if (!grouper_ || !grouper_visible_ || region.min_column > 0) {
-    return;
-  }
-
-  const SkColor grouping_color =
-      color_provider->GetColor(ui::kColorTableGroupingIndicator);
-  cc::PaintFlags grouping_flags;
-  grouping_flags.setColor(grouping_color);
-  grouping_flags.setStyle(cc::PaintFlags::kFill_Style);
-  grouping_flags.setStrokeWidth(kGroupingIndicatorSize);
-  grouping_flags.setStrokeCap(cc::PaintFlags::kRound_Cap);
-  grouping_flags.setAntiAlias(true);
-  const int group_indicator_x = GetMirroredXInView(
-      GetCellBounds(0, 0).x() + cell_margin + kGroupingIndicatorSize / 2);
-  for (size_t i = region.min_row; i < region.max_row;) {
-    const size_t model_index = ViewToModel(i);
-    GroupRange selected_range;
-    grouper_->GetGroupRange(model_index, &selected_range);
-    DCHECK_GT(selected_range.length, 0u);
-    // The order of rows in a group is consistent regardless of sort, so it's ok
-    // to do this calculation.
-    const size_t start = i - (model_index - selected_range.start);
-    const size_t last = start + selected_range.length - 1;
-    const gfx::RectF start_cell_bounds(GetCellBounds(start, 0));
-    const gfx::RectF last_cell_bounds(GetCellBounds(last, 0));
-    canvas->DrawLine(
-        gfx::PointF(group_indicator_x, start_cell_bounds.CenterPoint().y()),
-        gfx::PointF(group_indicator_x, last_cell_bounds.CenterPoint().y()),
-        grouping_flags);
-    i = last + 1;
-  }
 }
 
 int TableView::GetCellMargin() const {
@@ -1452,16 +1354,8 @@ void TableView::SortItemsAndUpdateMapping(bool schedule_paint) {
       view_to_model_[view_index] = view_index;
     }
 
-    if (grouper_) {
-      GroupSortHelper sort_helper(this);
-      GetModelIndexToRangeStart(grouper_, row_count,
-                                &sort_helper.model_index_to_range_start);
-      std::stable_sort(view_to_model_.begin(), view_to_model_.end(),
-                       sort_helper);
-    } else {
-      std::stable_sort(view_to_model_.begin(), view_to_model_.end(),
-                       SortHelper(this));
-    }
+    std::stable_sort(view_to_model_.begin(), view_to_model_.end(),
+                     SortHelper(this));
 
     for (size_t view_index = 0; view_index < row_count; ++view_index) {
       model_to_view_[view_to_model_[view_index]] = view_index;
@@ -1556,9 +1450,6 @@ void TableView::UpdateVisibleColumnSizes() {
   int first_column_padding = 0;
   if (table_type_ == TableType::kIconAndText && header_) {
     first_column_padding += ui::TableModel::kIconSize + cell_element_spacing;
-  }
-  if (grouper_) {
-    first_column_padding += kGroupingIndicatorSize + cell_element_spacing;
   }
 
   std::vector<int> sizes = views::CalculateTableColumnSizes(
@@ -1740,7 +1631,7 @@ void TableView::SelectByViewIndex(std::optional<size_t> view_index) {
   ui::ListSelectionModel new_selection;
   if (view_index.has_value()) {
     CHECK_LE(view_index.value(), GetRowCount());
-    SelectRowsInRangeFrom(view_index.value(), true, &new_selection);
+    SetRowSelected(view_index.value(), true, &new_selection);
     new_selection.set_anchor(ViewToModel(view_index.value()));
     new_selection.set_active(ViewToModel(view_index.value()));
   }
@@ -1757,15 +1648,13 @@ void TableView::SetSelectionModel(ui::ListSelectionModel new_selection) {
   selection_model_ = std::move(new_selection);
   SchedulePaintForSelection();
 
-  // Scroll the group for the active item to visible.
+  // Scroll the active row to visible.
   if (selection_model_.active().has_value()) {
     gfx::Rect vis_rect(GetMirroredRect(GetVisibleBounds()));
-    const GroupRange range(GetGroupRange(selection_model_.active().value()));
-    const int start_y = GetRowBounds(ModelToView(range.start)).y();
-    const int end_y =
-        GetRowBounds(ModelToView(range.start + range.length - 1)).bottom();
-    vis_rect.set_y(start_y);
-    vis_rect.set_height(end_y - start_y);
+    const gfx::Rect row_bounds =
+        GetRowBounds(ModelToView(selection_model_.active().value()));
+    vis_rect.set_y(row_bounds.y());
+    vis_rect.set_height(row_bounds.height());
     ScrollRectToVisible(vis_rect);
 
     if (!active_visible_column_index_.has_value()) {
@@ -1799,19 +1688,16 @@ void TableView::AdvanceSelection(AdvanceDirection direction) {
   }
   size_t active_index = selection_model_.active().value();
   size_t view_index = ModelToView(active_index);
-  const GroupRange range(GetGroupRange(active_index));
-  size_t view_range_start = ModelToView(range.start);
   if (direction == AdvanceDirection::kDecrement) {
     bool make_header_active = header_ && view_index == 0;
     header_row_is_active_ = make_header_active;
     SelectByViewIndex(
         make_header_active
             ? std::nullopt
-            : std::make_optional(std::max(size_t{1}, view_range_start) - 1));
+            : std::make_optional(std::max(size_t{1}, view_index) - 1));
   } else {
     header_row_is_active_ = false;
-    SelectByViewIndex(
-        std::min(GetRowCount() - 1, view_range_start + range.length));
+    SelectByViewIndex(std::min(GetRowCount() - 1, view_index + 1));
   }
 }
 
@@ -1825,7 +1711,7 @@ void TableView::ConfigureSelectionModelForEvent(
 
   if (!selection_model_.anchor().has_value() || single_selection_ ||
       (!IsCmdOrCtrl(event) && !event.IsShiftDown())) {
-    SelectRowsInRangeFrom(view_index, true, model);
+    SetRowSelected(view_index, true, model);
     model->set_anchor(ViewToModel(view_index));
     model->set_active(ViewToModel(view_index));
     return;
@@ -1844,7 +1730,7 @@ void TableView::ConfigureSelectionModelForEvent(
     const size_t anchor_index = ModelToView(model->anchor().value());
     const auto [min, max] = std::minmax(view_index, anchor_index);
     for (size_t i = min; i <= max; ++i) {
-      SelectRowsInRangeFrom(i, true, model);
+      SetRowSelected(i, true, model);
     }
     model->set_active(ViewToModel(view_index));
   } else {
@@ -1854,37 +1740,20 @@ void TableView::ConfigureSelectionModelForEvent(
     *model = selection_model_;
     model->set_anchor(ViewToModel(view_index));
     model->set_active(ViewToModel(view_index));
-    SelectRowsInRangeFrom(view_index,
-                          !model->IsSelected(ViewToModel(view_index)), model);
+    SetRowSelected(view_index, !model->IsSelected(ViewToModel(view_index)),
+                   model);
   }
 }
 
-void TableView::SelectRowsInRangeFrom(size_t view_index,
-                                      bool select,
-                                      ui::ListSelectionModel* model) const {
-  const GroupRange range(GetGroupRange(ViewToModel(view_index)));
-  for (size_t i = 0; i < range.length; ++i) {
-    if (select) {
-      model->AddIndexToSelection(range.start + i);
-      SetAccessibleSelectionForIndex(ModelToView(range.start + i),
-                                     /* selected */ true);
-    } else {
-      model->RemoveIndexFromSelection(range.start + i);
-      SetAccessibleSelectionForIndex(ModelToView(range.start + i),
-                                     /* selected */ false);
-    }
-  }
-}
-
-GroupRange TableView::GetGroupRange(size_t model_index) const {
-  GroupRange range;
-  if (grouper_) {
-    grouper_->GetGroupRange(model_index, &range);
+void TableView::SetRowSelected(size_t view_index,
+                               bool select,
+                               ui::ListSelectionModel* model) const {
+  if (select) {
+    model->AddIndexToSelection(ViewToModel(view_index));
   } else {
-    range.start = model_index;
-    range.length = 1;
+    model->RemoveIndexFromSelection(ViewToModel(view_index));
   }
-  return range;
+  SetAccessibleSelectionForIndex(view_index, select);
 }
 
 void TableView::RebuildVirtualAccessibilityChildren() {

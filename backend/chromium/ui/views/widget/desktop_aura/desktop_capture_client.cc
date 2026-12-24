@@ -6,8 +6,6 @@
 
 #include <set>
 
-#include "base/observer_list.h"
-#include "ui/aura/client/capture_client_observer.h"
 #include "ui/aura/env.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_event_dispatcher.h"
@@ -101,9 +99,6 @@ void DesktopCaptureClient::SetCapture(aura::Window* new_capture_window) {
       }
     }
   }  // else case is capture is remaining in our root, nothing to do.
-
-  observers_.Notify(&aura::client::CaptureClientObserver::OnCaptureChanged,
-                    old_capture_window, capture_window_);
 }
 
 void DesktopCaptureClient::ReleaseCapture(aura::Window* window) {
@@ -118,16 +113,6 @@ aura::Window* DesktopCaptureClient::GetCaptureWindow() {
 
 aura::Window* DesktopCaptureClient::GetGlobalCaptureWindow() {
   return GetCaptureWindowGlobal();
-}
-
-void DesktopCaptureClient::AddObserver(
-    aura::client::CaptureClientObserver* observer) {
-  observers_.AddObserver(observer);
-}
-
-void DesktopCaptureClient::RemoveObserver(
-    aura::client::CaptureClientObserver* observer) {
-  observers_.RemoveObserver(observer);
 }
 
 }  // namespace views

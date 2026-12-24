@@ -100,8 +100,6 @@ bool CursorManager::IsCursorVisible() const {
 
 void CursorManager::SetDisplay(const display::Display& display) {
   display_ = display;
-  observers_.Notify(&aura::client::CursorClientObserver::OnCursorDisplayChanged,
-                    display);
 
   delegate_->SetDisplay(display, this);
 }

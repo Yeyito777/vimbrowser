@@ -5,8 +5,6 @@
 #include "ui/wm/core/capture_controller.h"
 
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
-#include "ui/aura/client/capture_client_observer.h"
 #include "ui/aura/env.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_event_dispatcher.h"
@@ -115,9 +113,6 @@ void CaptureController::SetCapture(aura::Window* new_capture_window) {
     if (capture_delegate_)
       capture_delegate_->SetNativeCapture();
   }
-
-  observers_.Notify(&aura::client::CaptureClientObserver::OnCaptureChanged,
-                    old_capture_window, capture_window_);
 }
 
 void CaptureController::ReleaseCapture(aura::Window* window) {
@@ -132,16 +127,6 @@ aura::Window* CaptureController::GetCaptureWindow() {
 
 aura::Window* CaptureController::GetGlobalCaptureWindow() {
   return capture_window_;
-}
-
-void CaptureController::AddObserver(
-    aura::client::CaptureClientObserver* observer) {
-  observers_.AddObserver(observer);
-}
-
-void CaptureController::RemoveObserver(
-    aura::client::CaptureClientObserver* observer) {
-  observers_.RemoveObserver(observer);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
