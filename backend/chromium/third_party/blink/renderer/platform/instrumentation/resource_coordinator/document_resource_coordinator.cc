@@ -18,6 +18,10 @@ DocumentResourceCoordinator::MaybeCreate(
     const BrowserInterfaceBrokerProxy& interface_broker) {
   if (!RuntimeEnabledFeatures::PerformanceManagerInstrumentationEnabled())
     return nullptr;
+  if (&interface_broker == &GetEmptyBrowserInterfaceBroker()) {
+    // The document of an SVG image.
+    return nullptr;
+  }
 
   return base::WrapUnique(new DocumentResourceCoordinator(interface_broker));
 }
