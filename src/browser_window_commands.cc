@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "config.h"
+#include "include/base/cef_callback.h"
 #include "include/cef_browser.h"
 #include "include/cef_parser.h"
 #include "include/cef_task.h"

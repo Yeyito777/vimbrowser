@@ -22,11 +22,6 @@
 #include <unordered_set>
 #include <utility>
 
-#if defined(__linux__)
-
-#include <X11/Xlib.h>
-#endif
-
 #include "config.h"
 #include "include/base/cef_callback.h"
 #include "include/cef_app.h"
@@ -47,6 +42,11 @@
 #include "origin_text.h"
 #include "shortcuts.h"
 #include "theme.h"
+
+#if defined(__linux__)
+// Xlib defines Status as a macro. Parse CefURLRequest::Status first.
+#include <X11/Xlib.h>
+#endif
 
 namespace vimbrowser {
 

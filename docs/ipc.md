@@ -492,6 +492,13 @@ A camera, microphone or screen prompt takes `key y`, `key n` and `key escape` at
 once, but shows only while the requesting tab is active and neither the command
 line nor DevTools has focus.
 
+With a physical keyboard or mouse, pause for half a second after the prompt
+appears or the window regains focus. Each key press or button click restarts
+that interval. Held keys cannot answer the prompt. Escape still dismisses it
+immediately. If the origin is too long to fit, the prompt keeps the end of
+the host name and the port visible. Closing the tab or removing the requesting
+frame withdraws the prompt.
+
 An answer with `y` or `n`, like one given with the keyboard or mouse, is
 remembered. `escape` refuses once. A remembered answer:
 

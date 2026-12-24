@@ -1,6 +1,7 @@
-"""Isolated shell for engine checks. No default IPC path or live display.
+"""Isolated shell for engine checks. Every launch has its own profile and socket.
 
-Linux uses a private Xvfb. On macOS the window is never shown or activated.
+Linux starts a private Xvfb unless the caller specifies an X server.
+On macOS the window is never shown or activated.
 """
 
 import base64
@@ -224,13 +225,18 @@ class Browser:
 
 @contextmanager
 def launch(binary, *, state="", url=None, fixture=None, switches=(),
-           screen="1280x800x24", debugging=True, after_spawn=None, gpu=False):
+           screen="1280x800x24", debugging=True, after_spawn=None, gpu=False,
+           x11_display=None):
     binary = check_test_binary(binary)
     resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
     directory = (nullcontext(fixture) if fixture is not None else
                  tempfile.TemporaryDirectory(prefix="vb-engine-", dir="/tmp" if MAC else None,
                                              ignore_cleanup_errors=MAC))
-    with directory as tmp, isolated_display(screen) as display:
+    # Some graphics checks need a specific X server selected by the caller.
+    # On Mac, keep the staged window hidden in either mode.
+    display_context = (nullcontext(x11_display) if x11_display and not MAC
+                       else isolated_display(screen))
+    with directory as tmp, display_context as display:
         profile = Path(tmp)
         if state:
             (profile / "state").write_text(state)

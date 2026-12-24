@@ -64,6 +64,12 @@ download and signature checks still run. The Linux and Mac HTTP cache
 uses the simple backend by default. A cache written with the former
 experimental SQL backend may be rebuilt on first use.
 
+The certificate verifier keeps a copy of each revoked serial number.
+It stores the exact bytes and length in a binary string so short serials
+fit inside the string object. Embedded zeros are significant. The native
+`vimbrowser_crl_storage_check` test covers lengths from 0 through 255,
+truncation, issuer replacement and lookups after the input buffer is gone.
+
 ## Layout memory
 
 The first layout result stays on its box. Fragmented layout can allocate
@@ -90,6 +96,19 @@ The comparison includes the page shader's background inputs. Adding the
 first `::first-line` rule invalidates shared styles because line layout
 can depend on the ancestor's first line. Pass
 `--disable-features=VimbrowserStyleSharing` to isolate the effect.
+
+For a single eligible left-to-right text run, Blink indexes glyph
+positions in blocks of eight characters. Other runs, including right-to-left
+and mixed-font text, keep the full position table. Compare line breaks
+and the bounds of individual characters using
+`python3 tests/engine_text_breaking_test.py "$after" --control "$before"`
+with two browser executables.
+
+Workers skip the window and document templates when reading the V8
+snapshot. Main frames, iframes and isolated worlds still need them.
+`tests/engine_v8_test.py` exercises these contexts and reloads a page
+while its workers are busy. In release heap profiles, Blink's container
+allocator omits the C++ type names previously attached to allocations.
 
 ## Web compatibility
 
@@ -124,6 +143,10 @@ debugging, add `switchable: true` to its entry in
 `runtime_enabled_features.json5` and rebuild. Origin trials, experimental
 features and the WebGPU and WebGL developer switches remain configurable.
 
+Assistive technology still receives the language declared by the page.
+The experimental accessibility language detection switches, including
+dynamic detection, are gone.
+
 ## Test a macOS build
 
 Run the checks from the repository root after `make mac-build`. Use the
@@ -141,11 +164,20 @@ leases, screenshot capture, renderer changes, session restore, local network
 requests, worker feature settings and live histograms. The offscreen test
 also checks that drawing stops after the last lease ends.
 
+The PDF check uses the staged tab's own pixels at the display's backing
+scale. It compares each direction of scrolling with a full repaint and
+checks the links after zoom, rotation and a change to two-page view. To run
+it alone, use `python3 scripts/test-engine-pdf.py build-mac.noindex --viewer-only`.
+On Linux the same option runs at both 1× and 2× on a private display.
+
 Use `--bundle-only` to inspect the package without starting the browser.
 For a full run, `--upgrade-from /path/to/older/Release` seeds a disposable
 session with an older staged build. `--cli "$(command -v vimbrowser-cli)"`
 adds foreground focus checks for background commands and folder opening.
 `--crash` exercises recovery from a deliberate crash of a test renderer.
+`--graphics` requires a hardware adapter. It checks WebGPU readback in
+the page and a worker, then WebGL, video and canvas across a restart of
+the test browser's GPU process. Run this on an idle Mac.
 `--v8` adds JS and Wasm exceptions, number conversions, deep stacks, garbage
 collection, CPU profiles and repeated worker groups. To run only those on
 either system, pass the staged executable to `tests/engine_v8_test.py`.
@@ -181,11 +213,16 @@ VIMBROWSER_CLI="$(command -v vimbrowser-cli)" \
   scripts/test-engine-linux.sh build-source --backend
 ```
 
-The second command needs the matching Chromium output and CEF distribution.
+The default runs one check at a time. On a large machine, set
+`VIMBROWSER_TEST_JOBS=8` to run independent checks in parallel. The smoke
+test produces the PDF fixture first. All checks finish before the backend
+suite changes the build graph. `JOBS` separately controls Ninja.
+
+The `--backend` suite needs the matching Chromium output and CEF distribution.
 It builds temporary shells to exercise policy and font updates, checks CEF
-header dependencies and the generated Blink graph, runs native V8, Mojo and
-preference tests and restores the production GN root. Run it with exclusive
-access to that output. Set
+header dependencies and the generated Blink graph, runs native V8, Mojo,
+certificate storage and preference tests and restores the production GN
+root. Run it with exclusive access to that output. Set
 `CHROMIUM_BUILD_DIR` if using a directory other than `Release_GN_x64`.
 Set `VIMBROWSER_SYNC_REFERENCE` to an older `Release` directory containing
 `vimbrowser` and `vimbrowser-ipc` with periodic sync support to test upgrades.
@@ -195,9 +232,14 @@ background sync. To check sessions alone, pass `--upgrade-from "$old/Release"`
 to `tests/engine_session_test.py` after the new executable path.
 Setting `VIMBROWSER_CLI` runs the file chooser and trusted pointer tests on
 private X displays. Use a CLI with `pointer --element-bound` support.
-With the desktop `xenv` tool available, also run
-`scripts/vimbrowser-key-regression --binary build-source/Release/vimbrowser`
-to exercise native window focus, the sidebar, hints and shortcuts.
+
+To check keyboard focus, the sidebar, hints and shortcuts on a private
+display, install xdotool, xclip, OpenSSL and FFmpeg. Omit `--xvfb` to
+exercise the window manager through the desktop `xenv` tool.
+
+```sh
+scripts/vimbrowser-key-regression --xvfb --binary build-source/Release/vimbrowser
+```
 
 To compare web API exposure, set `VIMBROWSER_EXPOSURE_REFERENCE` to the
 previous executable in the Linux test run, or run the comparison alone
@@ -247,12 +289,26 @@ even if the archive predates the object files. Run
 `python3 tests/backend_build_test.py` to check these cases, a truncated
 archive and the screenshot decoder next to the IPC client.
 
+The Linux release shell omits unused members of its static CEF wrapper.
+The distribution still includes their source. If a new shell feature
+needs one of these bindings, remove the matching entry from the
+`wrapper_sources` exclusion list in `CMakeLists.txt`. Without a C++ compiler
+launcher the wrapper precompiles the CEF browser headers. With ccache it
+compiles each file normally so the cache can reuse individual objects.
+To check direct includes, configure a separate shell build with
+`-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON`.
+
 The GN root `//:vimbrowser` builds the desktop runtime and its required tools.
 Linux x64 uses precompiled headers for selected large targets. For edits to
 one of those headers, a separate output with
 `GN_DEFINES=vimbrowser_engine_pch=false` can reduce the cost of repeated
 small changes. Keep a build without the prefixes in the test rotation to
 catch missing direct includes.
+
+The release build uses `-Os` for selected Chrome, component and Views
+targets. The compositor, input, services, Blink and V8 keep their own
+optimization settings. Use `GN_DEFINES=vimbrowser_compact_ui=false` to
+compare against the ordinary compiler settings.
 
 For Linux x64, the build script uses packed relative relocations on
 hosts with [glibc 2.36 or later](https://sourceware.org/pipermail/glibc-cvs/2022q2/078146.html).

@@ -4,10 +4,15 @@
 Requires Xvfb, python3-xlib and Pillow. Uses disposable profiles, a loopback
 HTTP server and a private display. Exercises the real browser, viewer frame,
 PDFium renderer, form scripts, per-profile permissions and downloads.
+
+On a staged Mac or Linux build, --viewer-only checks PDF hints and scrolling
+using the tab's own pixels. No desktop capture or real profile is involved.
 """
+import argparse
 import base64
 import gzip
 import http.server
+import io
 import json
 import os
 from pathlib import Path
@@ -315,6 +320,146 @@ def wait(label, fn, timeout=15):
     raise AssertionError(f"{label}: last result {value!r}")
 
 
+def frame_js(ipc, tab, code, frame=None):
+    command = ("frame-js-base64", tab, frame) if frame else ("js-base64", tab)
+    encoded = base64.b64encode(code.encode()).decode()
+    reply = json.loads(ipc(*command, encoded))
+    if "result" not in reply:
+        raise ValueError(f"JavaScript failed: {json.dumps(reply)}\n{code}")
+    return reply["result"]
+
+
+def check_scrolled_pixels(js, fid, scale, grab):
+    """Scrolled pixels must match a full repaint at the same place."""
+    from PIL import ImageChops
+
+    def differing(a, b):
+        diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 * (v > 40))
+        return diff.histogram()[255]
+
+    def settled():
+        first = grab()
+        time.sleep(0.5)
+        return first if not differing(first, grab()) else None
+
+    place = "JSON.stringify(viewer.viewport_.position)"
+
+    def repaint(zoom, position):
+        # Zooming in and back keeps the position and repaints everything.
+        js(f"""viewer.viewport_.setZoom({zoom + 0.2}); viewer.viewport_.setZoom({zoom});
+            viewer.viewport_.setPosition({position}); 0""", fid)
+        assert js(place, fid) == position
+
+    # Start from pixels painted at the top left, then take that edge of
+    # the page out of view and back. Its rounding must not change on the
+    # way, so each zoom puts the edge at a fraction of a pixel. The pages
+    # are wider than the view at the second one.
+    for zoom, label, x, y in ((0.7, "down", 0, 7), (0.7, "up", 0, -8),
+                              (2.35, "right", 7, 0), (2.35, "left", -8, 0)):
+        if label in ("down", "right"):
+            js("viewer.viewport_.setPosition({x: 0, y: 0}); 0", fid)
+            repaint(zoom, '{"x":0,"y":0}')
+        # The plugin frees its paint buffer after two idle seconds.
+        time.sleep(2.5)
+        before = wait("page settled", settled)
+        js(f"""window.steps = 0;
+            window.tick = () => {{
+                viewer.viewport_.scrollBy({{x: {x}, y: {y}}});
+                if (++window.steps < 30) requestAnimationFrame(tick);
+            }};
+            tick(); 0""", fid)
+        wait("scroll steps", lambda: js("window.steps === 30", fid))
+        scrolled = wait(f"page settled after scrolling {label}", settled)
+        assert differing(before, scrolled) > 1000, "scrolling changed nothing"
+        position = js(place, fid)
+        assert (position == '{"x":0,"y":0}') == (label in ("up", "left")), position
+        repaint(zoom, position)
+        wait(f"scrolling {label} matches a full repaint at scale {scale}",
+             lambda: differing(scrolled, grab()) < 50)
+
+
+def check_links(ipc, tab, base, scale, grab):
+    def js(code, frame=None):
+        return frame_js(ipc, tab, code, frame)
+
+    def frames():
+        return json.loads(ipc("frame-tree", tab))["frames"]
+
+    name = f"at scale {scale}"
+    ipc("open", tab, base + "/links.pdf")
+    fid = wait(f"links PDF {name}", lambda: next((
+        f["id"] for f in frames() if f["url"] == VIEWER and
+        js("window.viewer?.loadProgress_ === 100 && viewer.viewport_.pageDimensions_"
+           ".length === 5", f["id"])), None))
+    assert abs(js("devicePixelRatio", fid) - scale) < 0.01
+
+    def placed(label, change, applied="true"):
+        js(change + "; 0", fid)
+
+        def matches():
+            if not js(applied, fid):
+                return False
+            seen = js(LINK_TARGETS, fid)
+            if not isinstance(seen, (int, float)) or seen < 1:
+                raise ValueError(seen)
+            return True
+        wait(f"link targets {label} {name}", matches)
+
+    placed("on load", "viewer.viewport_.setZoom(0.7)",
+           "Math.abs(viewer.viewport_.getZoom() - 0.7) < 0.01")
+    # Scrolling within the same pages moves the targets it already has.
+    js("""window.target = viewer.shadowRoot.querySelector(
+            '.vimbrowser-pdf-link-hint-target'); 0""", fid)
+    placed("after scrolling", "viewer.viewport_.scrollBy({x: 0, y: 10})",
+           "viewer.viewport_.position.y >= 9")
+    kept = js("window.target.isConnected", fid)
+    check_scrolled_pixels(js, fid, scale, grab)
+    placed("after zooming", "viewer.viewport_.setZoom(0.6)",
+           "Math.abs(viewer.viewport_.getZoom() - 0.6) < 0.01")
+    placed("on a later page", "viewer.viewport_.goToPage(3)",
+           "viewer.viewport_.getMostVisiblePage() === 3")
+    # Small enough that whole pages fit in the view, whichever way up.
+    placed("in two-page view", "viewer.viewport_.setZoom(0.3);"
+           "viewer.pluginController_.setTwoUpView(true)",
+           "viewer.viewport_.twoUpViewEnabled()")
+    for turns in (1, 2, 3):
+        placed(f"after {turns} turns", "viewer.pluginController_.rotateClockwise()",
+               f"viewer.viewport_.getClockwiseRotations() === {turns}")
+    assert kept, "scrolling rebuilt the link targets"
+    print("PASS scrolling keeps the link targets")
+    js("viewer.viewport_.goToPage(0); 0", fid)
+    placed("before following a link", "0",
+           "viewer.viewport_.getMostVisiblePage() < 2")
+    js("""viewer.shadowRoot.querySelector(
+            '.vimbrowser-pdf-link-hint-target').click(); 0""", fid)
+    wait("link target opens its link", lambda: js("location.pathname === '/linked-0'"))
+
+
+def exercise_viewer(release, base):
+    from PIL import Image
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+    from engine_harness import MAC, launch, release_binary
+
+    # Use the real backing scale on macOS. Linux exercises both pixel ratios.
+    for requested in ((None,) if MAC else (1, 2)):
+        switches = () if MAC else (f"--force-device-scale-factor={requested}",)
+        with launch(release_binary(release), url="about:blank", debugging=False,
+                    gpu=MAC, screen="1600x1000x24", switches=switches) as browser:
+            tab = browser.json("tabs")["active_tabid"]
+            # The Mac window stays hidden while the plugin draws.
+            browser.ipc("tab-activity", tab, 300000)
+            scale = wait("backing scale", lambda: browser.js(tab, "devicePixelRatio"))
+            if requested is not None:
+                assert abs(scale - requested) < 0.01, (scale, requested)
+
+            def grab():
+                data = base64.b64decode(browser.json("screenshot", tab)["data"], validate=True)
+                with Image.open(io.BytesIO(data)) as image:
+                    return image.convert("RGB")
+
+            check_links(browser.ipc, tab, base, scale, grab)
+
+
 def exercise(release, profile, base, server, disabled=False, scale=1):
     downloads = profile / "downloads"
     downloads.mkdir(parents=True)
@@ -350,12 +495,7 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
             return json.loads(ipc("frame-tree", tab))["frames"]
 
         def js(code, frame=None):
-            command = ("frame-js-base64", tab, frame) if frame else ("js-base64", tab)
-            encoded = base64.b64encode(code.encode()).decode()
-            reply = json.loads(ipc(*command, encoded))
-            if "result" not in reply:
-                raise ValueError(f"JavaScript failed: {json.dumps(reply)}\n{code}")
-            return reply["result"]
+            return frame_js(ipc, tab, code, frame)
 
         def viewers(count):
             tree = frames()
@@ -372,110 +512,13 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
                     found.append((f["id"], info))
             return found if len(found) == count else None
 
-        def check_scrolled_pixels(fid):
-            """Scrolled pixels must match a full repaint at the same place."""
-            from PIL import ImageChops, ImageGrab
-
-            def grab():
-                return ImageGrab.grab(xdisplay=env["DISPLAY"]).convert("RGB")
-
-            def differing(a, b):
-                diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 * (v > 40))
-                return diff.histogram()[255]
-
-            def settled():
-                first = grab()
-                time.sleep(0.5)
-                return first if not differing(first, grab()) else None
-
-            place = "JSON.stringify(viewer.viewport_.position)"
-
-            def repaint(zoom, position):
-                # Zooming in and back keeps the position and repaints everything.
-                js(f"""viewer.viewport_.setZoom({zoom + 0.2}); viewer.viewport_.setZoom({zoom});
-                    viewer.viewport_.setPosition({position}); 0""", fid)
-                assert js(place, fid) == position
-
-            # Start from pixels painted at the top left, then take that edge of
-            # the page out of view and back. Its rounding must not change on the
-            # way, so each zoom puts the edge at a fraction of a pixel. The pages
-            # are wider than the view at the second one.
-            for zoom, label, x, y in ((0.7, "down", 0, 7), (0.7, "up", 0, -8),
-                                      (2.35, "right", 7, 0), (2.35, "left", -8, 0)):
-                if label in ("down", "right"):
-                    js("viewer.viewport_.setPosition({x: 0, y: 0}); 0", fid)
-                    repaint(zoom, '{"x":0,"y":0}')
-                # The plugin frees its paint buffer after two idle seconds.
-                time.sleep(2.5)
-                before = wait("page settled", settled)
-                js(f"""window.steps = 0;
-                    window.tick = () => {{
-                        viewer.viewport_.scrollBy({{x: {x}, y: {y}}});
-                        if (++window.steps < 30) requestAnimationFrame(tick);
-                    }};
-                    tick(); 0""", fid)
-                wait("scroll steps", lambda: js("window.steps === 30", fid))
-                scrolled = wait(f"page settled after scrolling {label}", settled)
-                assert differing(before, scrolled) > 1000, "scrolling changed nothing"
-                position = js(place, fid)
-                assert (position == '{"x":0,"y":0}') == (label in ("up", "left")), position
-                repaint(zoom, position)
-                wait(f"scrolling {label} matches a full repaint at scale {scale}",
-                     lambda: differing(scrolled, grab()) < 50)
-
-        def check_links():
-            name = f"at scale {scale}"
-            ipc("open", tab, base + "/links.pdf")
-            fid = wait(f"links PDF {name}", lambda: next((
-                f["id"] for f in frames() if f["url"] == VIEWER and
-                js("window.viewer?.loadProgress_ === 100 && viewer.viewport_.pageDimensions_"
-                   ".length === 5", f["id"])), None))
-            assert abs(js("devicePixelRatio", fid) - scale) < 0.01
-
-            def placed(label, change, applied="true"):
-                js(change + "; 0", fid)
-
-                def matches():
-                    if not js(applied, fid):
-                        return False
-                    seen = js(LINK_TARGETS, fid)
-                    if not isinstance(seen, (int, float)) or seen < 1:
-                        raise ValueError(seen)
-                    return True
-                wait(f"link targets {label} {name}", matches)
-
-            placed("on load", "viewer.viewport_.setZoom(0.7)",
-                   "Math.abs(viewer.viewport_.getZoom() - 0.7) < 0.01")
-            # Scrolling within the same pages moves the targets it already has.
-            js("""window.target = viewer.shadowRoot.querySelector(
-                    '.vimbrowser-pdf-link-hint-target'); 0""", fid)
-            placed("after scrolling", "viewer.viewport_.scrollBy({x: 0, y: 10})",
-                   "viewer.viewport_.position.y >= 9")
-            kept = js("window.target.isConnected", fid)
-            check_scrolled_pixels(fid)
-            placed("after zooming", "viewer.viewport_.setZoom(0.6)",
-                   "Math.abs(viewer.viewport_.getZoom() - 0.6) < 0.01")
-            placed("on a later page", "viewer.viewport_.goToPage(3)",
-                   "viewer.viewport_.getMostVisiblePage() === 3")
-            # Small enough that whole pages fit in the view, whichever way up.
-            placed("in two-page view", "viewer.viewport_.setZoom(0.3);"
-                   "viewer.pluginController_.setTwoUpView(true)",
-                   "viewer.viewport_.twoUpViewEnabled()")
-            for turns in (1, 2, 3):
-                placed(f"after {turns} turns", "viewer.pluginController_.rotateClockwise()",
-                       f"viewer.viewport_.getClockwiseRotations() === {turns}")
-            assert kept, "scrolling rebuilt the link targets"
-            print("PASS scrolling keeps the link targets")
-            js("viewer.viewport_.goToPage(0); 0", fid)
-            placed("before following a link", "0",
-                   "viewer.viewport_.getMostVisiblePage() < 2")
-            js("""viewer.shadowRoot.querySelector(
-                    '.vimbrowser-pdf-link-hint-target').click(); 0""", fid)
-            wait("link target opens its link", lambda: js("location.pathname === '/linked-0'"))
+        def grab():
+            from PIL import ImageGrab
+            return ImageGrab.grab(xdisplay=env["DISPLAY"]).convert("RGB")
 
         tab = wait("startup", lambda: json.loads(ipc("tabs"))["tabs"][0]["id"])
         if scale != 1:
-            check_links()
+            check_links(ipc, tab, base, scale, grab)
             return
         if disabled:
             wait("disabled PDF embed page", lambda: js(
@@ -813,7 +856,7 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
              lambda: large.exists() and large.stat().st_size == len(LARGE_PDF))
         assert large.read_bytes() == LARGE_PDF
 
-        check_links()
+        check_links(ipc, tab, base, scale, grab)
 
         # The same bytes must honor the second profile's own JavaScript rule.
         # A rendered form edit proves that the viewer still works when only
@@ -858,7 +901,14 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
 
 
 if __name__ == "__main__":
-    build = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "build-source"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path, nargs="?",
+                        default=Path(__file__).resolve().parents[1] / "build-source")
+    parser.add_argument("--viewer-only", action="store_true",
+                        help="check links and scrolling using tab screenshots on Linux or macOS")
+    args = parser.parse_args()
+    if sys.platform != "linux" and not args.viewer_only:
+        parser.error("the full test needs Linux and Xvfb, use --viewer-only for macOS")
     with tempfile.TemporaryDirectory(prefix="vb-pdf-") as temp, \
             http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         server.finish_response = threading.Event()
@@ -866,12 +916,15 @@ if __name__ == "__main__":
         server.replace_denied = threading.Event()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            release = build.resolve() / "Release"
+            release = args.build.resolve() / "Release"
             base = f"http://127.0.0.1:{server.server_port}"
             server.links_pdf = links_pdf(base)
-            exercise(release, Path(temp) / "enabled", base, server)
-            exercise(release, Path(temp) / "disabled", base, server, disabled=True)
-            exercise(release, Path(temp) / "scaled", base, server, scale=2)
+            if args.viewer_only:
+                exercise_viewer(release, base)
+            else:
+                exercise(release, Path(temp) / "enabled", base, server)
+                exercise(release, Path(temp) / "disabled", base, server, disabled=True)
+                exercise(release, Path(temp) / "scaled", base, server, scale=2)
         finally:
             server.finish_response.set()
             server.shutdown()

@@ -12,7 +12,9 @@ Use --generated after building to check the generated bindings and IPC schemas.
 Without it, --out needs only GN generation. Use --require-gl on a display with a working GL driver. Otherwise the test
 checks the GL bindings and exercises any contexts the driver can create.
 WebGPU is required on macOS and forbidden on Linux. Pass --webgpu for a
-cross-platform Dawn build. No external site, saved profile or CDP required.
+cross-platform Dawn build. Linux uses DISPLAY if set, otherwise a private
+Xvfb. A staged Mac app runs in a hidden window. No external site, saved
+profile or CDP required.
 """
 import argparse
 import http.server
@@ -22,14 +24,14 @@ import os
 from pathlib import Path
 import queue
 import re
-import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import wave
 
-CHROMIUM = Path(__file__).resolve().parents[1] / "backend/chromium"
+ROOT = Path(__file__).resolve().parents[1]
+CHROMIUM = ROOT / "backend/chromium"
 
 
 def check_graph(out, dawn):
@@ -172,6 +174,9 @@ def decode_samples(root):
 
 
 def check_browser(binary, dawn, require_gl, software_gl, decode_history):
+    sys.path.insert(0, str(ROOT / "tests"))
+    from engine_harness import MAC, BrowserExited, launch, until
+
     result = queue.Queue()
     js = Path(__file__).with_suffix(".js").read_text()
     settings = json.dumps(dict(dawn=dawn, requireGL=require_gl or software_gl,
@@ -186,6 +191,9 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
 
     fixture = CHROMIUM / "third_party/catapult/telemetry/telemetry/internal/testing/vid.mp4"
     avc = fixture.read_bytes() if decode_history else None
+    # ffmpeg -f lavfi -i color=c=blue:s=360x240:r=30:d=7.5 -map_metadata -1 -an \
+    #   -bitexact -c:v libvpx -threads 1 -g 60 -b:v 500k -pix_fmt yuv420p tests/vp8-30fps.webm
+    vp8 = (ROOT / "tests/vp8-30fps.webm").read_bytes() if decode_history else None
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -198,8 +206,9 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
                 "/test.js": ("text/javascript", js.encode()),
                 "/sw.js": ("text/javascript", js.encode()),
             }
-            if avc:
+            if decode_history:
                 resources["/clip.mp4"] = ("video/mp4", avc)
+                resources["/clip.webm"] = ("video/webm", vp8)
             if self.path not in resources:
                 self.send_error(404)
                 return
@@ -236,37 +245,42 @@ def check_browser(binary, dawn, require_gl, software_gl, decode_history):
             self.end_headers()
             result.put(data)
 
-    binary = binary.resolve()
-    with tempfile.TemporaryDirectory(prefix="blink-test-") as root, \
-            http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+    with (tempfile.TemporaryDirectory(prefix="blink-test-", dir="/tmp" if MAC else None,
+                                      ignore_cleanup_errors=MAC) as root,
+          http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}/"
-        env = dict(os.environ, VIMBROWSER_PROFILE_DIR=root, VIMBROWSER_IPC=root + "/ipc",
-                   VIMBROWSER_STATE_PATH=root + "/state")
         # A hardware decoder can still be selected on a machine running Xvfb.
         # SwiftShader cannot import its native buffers. Keep the software
         # fixture self-contained and leave normal driver selection unchanged.
         gl = ["--use-gl=angle", "--use-angle=swiftshader",
               "--disable-accelerated-video-decode"] if software_gl else []
-        with subprocess.Popen([binary, *gl, f"--profile-dir={root}", url], cwd=binary.parent,
-                              env=env, start_new_session=True) as browser:
-            try:
-                report = result.get(timeout=65 if decode_history else 45)
-            except queue.Empty:
-                raise SystemExit(f"Timed out waiting for {url}, browser exit {browser.poll()}")
-            finally:
-                if browser.poll() is None:
-                    os.killpg(browser.pid, signal.SIGTERM)
+        try:
+            # Use the caller's X server on Linux. A hidden Mac window must
+            # draw before the page starts its video and GPU frame checks.
+            with launch(binary, fixture=root, url="about:blank", x11_display=os.getenv("DISPLAY"),
+                        debugging=False, gpu=True, switches=gl) as browser:
+                tab = browser.json("tabs")["active_tabid"]
+                browser.ipc("tab-activity", tab, 300000)
+                browser.ipc("open", tab, url)
+
+                def read_report():
+                    if (code := browser.process.poll()) is not None:
+                        raise BrowserExited(code, "Blink checks")
                     try:
-                        browser.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        os.killpg(browser.pid, signal.SIGKILL)
-                server.shutdown()
+                        return result.get_nowait()
+                    except queue.Empty:
+                        return None
+
+                report = until(read_report, f"Blink report from {url}", 65 if decode_history else 45)
+                browser.ipc("tab-activity", tab, 0)
+        finally:
+            server.shutdown()
         if decode_history and report.get("ok"):
             report["decodeHistory"] = decode_samples(Path(root))
-            if not report["decodeHistory"]:
+            if not any(key.endswith("|30") for key in report["decodeHistory"]):
                 report["ok"] = False
-                report["error"] = "No VP8 playback sample persisted in the disposable profile"
+                report["error"] = "No 30 fps VP8 playback sample persisted in the disposable profile"
     print(json.dumps(report, indent=2))
     if report.get("ok") is not True:
         raise SystemExit("Blink live capability check failed")

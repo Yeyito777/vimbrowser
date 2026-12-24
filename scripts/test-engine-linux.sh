@@ -22,8 +22,17 @@ build=$(realpath "$build")
 release=$build/Release
 binary=$release/vimbrowser
 [[ -x $binary ]] || { echo "Missing $binary" >&2; exit 2; }
+test_jobs=${VIMBROWSER_TEST_JOBS:-1}
+if [[ ! $test_jobs =~ ^[1-9][0-9]*$ ]]; then
+  echo "VIMBROWSER_TEST_JOBS must be a positive integer" >&2
+  exit 2
+fi
+parallel=0
+running=0
 artifacts=$(mktemp -d)
 cleanup() {
+  # On failure, let the other tests close their own profiles and displays.
+  wait || true
   if [[ $1 -eq 0 ]]; then
     rm -rf "$artifacts"
   else
@@ -32,16 +41,39 @@ cleanup() {
 }
 trap 'cleanup $?' EXIT
 
-run() {
-  printf '== %s\n' "$*"
-  local code
-  if timeout --kill-after=10 600 "$@" >"$artifacts/last.log" 2>&1; then
+check() {
+  local code log="$artifacts/check-$BASHPID.log"
+  if timeout --kill-after=10 600 "$@" >"$log" 2>&1; then
     return 0
   else
     code=$?
-    tail -n 45 "$artifacts/last.log" >&2
+    printf 'Failed (%s): %s\n' "$code" "$*" >&2
+    tail -n 45 "$log" >&2
     return "$code"
   fi
+}
+run() {
+  if (( !parallel || test_jobs == 1 )); then
+    printf '== %s\n' "$*"
+    check "$@"
+    return
+  fi
+  # Only checks run in the background. Reuse the first available slot
+  # and propagate every exit status, including the last batch below.
+  if (( running == test_jobs )); then
+    wait -n
+  else
+    running=$((running + 1))
+  fi
+  printf '== %s\n' "$*"
+  check "$@" &
+}
+finish_checks() {
+  while (( running )); do
+    wait -n
+    running=$((running - 1))
+  done
+  parallel=0
 }
 private_display() {
   run xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" "$@"
@@ -57,6 +89,13 @@ run python3 tests/runtime_sync_test.py
 run python3 tests/backend_build_test.py
 run python3 tests/mac_install_test.py
 private_display bash -c 'SMOKE_DISPLAY=$DISPLAY exec scripts/smoke-test.sh "$@"' _ "$build" "$artifacts"
+# The smoke test supplies smoke.pdf. Each following browser gets a private
+# display and profile, and each standalone compiler test has its own output.
+parallel=1
+if (( backend )); then
+  # Building the private policy shell is one of the longest checks.
+  run python3 scripts/test-engine-platform.py "$build" --check-policy --diagnostics --stress-policy 2
+fi
 shell_test subprocess
 shell_test command
 shell_test frames --require-bfcache
@@ -122,7 +161,7 @@ if (( backend )); then
     run python3 scripts/test-engine-v8-snapshots.py "$out" ${mode:+"$mode"}
   done
   run python3 scripts/test-engine-host-fonts.py "$build"
-  run python3 scripts/test-engine-platform.py "$build" --check-policy --diagnostics --stress-policy 2
+  finish_checks
   # Preserve the builder's exact compiler flags and restore the shipping graph.
   (
     export PATH="$PWD/backend/depot_tools:$PATH" DEPOT_TOOLS_UPDATE=0
@@ -137,5 +176,7 @@ if (( backend )); then
     run "$out/vimbrowser_mojo_check"
     run "$out/vimbrowser_prefs_check"
   )
+else
+  finish_checks
 fi
 echo "Engine checks passed."
