@@ -237,8 +237,6 @@ void CrossOriginOpenerPolicyReporter::QueueAccessReport(
 
   const std::string& endpoint = coop_.report_only_reporting_endpoint.value();
 
-  DCHECK(base::FeatureList::IsEnabled(
-      network::features::kCrossOriginOpenerPolicy));
 
   base::DictValue body;
   body.Set(kType, network::CoopAccessReportTypeToString(report_type));

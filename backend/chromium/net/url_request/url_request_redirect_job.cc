@@ -32,10 +32,7 @@ namespace net {
 namespace {
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerURLRequestRedirectJob.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 }  // namespace
 

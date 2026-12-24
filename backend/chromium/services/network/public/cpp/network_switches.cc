@@ -10,10 +10,6 @@ namespace network::switches {
 // connection type.
 const char kForceEffectiveConnectionType[] = "force-effective-connection-type";
 
-// If set, the unload event cannot be disabled by default by Permissions-Policy.
-const char kForcePermissionPolicyUnloadDefaultEnabled[] =
-    "force-permission-policy-unload-default-enabled";
-
 // These mappings only apply to the host resolver.
 const char kHostResolverRules[] = "host-resolver-rules";
 // Deprecated alias for backwards compatibility, now does the same thing as
@@ -59,8 +55,6 @@ const char kNetLogMaxSizeMb[] = "net-log-max-size-mb";
 // https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSS/Key_Log_Format
 // for the format.
 const char kSSLKeyLogFile[] = "ssl-key-log-file";
-
-const char kTestThirdPartyCookiePhaseout[] = "test-third-party-cookie-phaseout";
 
 // Treat given (insecure) origins as secure origins. Multiple origins can be
 // supplied as a comma-separated list. For the definition of secure contexts,

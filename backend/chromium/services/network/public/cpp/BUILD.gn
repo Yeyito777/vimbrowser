@@ -15,7 +15,6 @@ buildflag_header("buildflags") {
   flags = [
     "IS_CT_SUPPORTED=$is_ct_supported",
     "IS_P2P_ENABLED=$is_p2p_enabled",
-    "IS_DIRECTORY_TRANSFER_REQUIRED=$_is_directory_transfer_required",
   ]
 }
 
@@ -403,8 +402,6 @@ component("web_platform") {
     "permissions_policy/permissions_policy_features_bitset.cc",
     "permissions_policy/permissions_policy_features_bitset.h",
     "permissions_policy/permissions_policy_features_generated.h",
-    "permissions_policy/permissions_policy_features_internal.cc",
-    "permissions_policy/permissions_policy_features_internal.h",
     "permissions_policy/permissions_policy_mojom_traits.cc",
     "permissions_policy/permissions_policy_mojom_traits.h",
   ]

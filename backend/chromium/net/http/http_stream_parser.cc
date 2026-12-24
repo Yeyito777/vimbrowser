@@ -197,8 +197,7 @@ HttpStreamParser::HttpStreamParser(StreamSocket* stream_socket,
       stream_socket_(stream_socket),
       connection_is_reused_(connection_is_reused),
       net_log_(net_log),
-      truncate_to_content_length_enabled_(base::FeatureList::IsEnabled(
-          features::kTruncateBodyToContentLength)) {
+      truncate_to_content_length_enabled_(true) {
   io_callback_ = base::BindRepeating(&HttpStreamParser::OnIOComplete,
                                      weak_ptr_factory_.GetWeakPtr());
 }

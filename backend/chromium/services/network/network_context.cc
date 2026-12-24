@@ -665,19 +665,6 @@ NetworkContext::~NetworkContext() {
   }
 #endif  // BUILDFLAG(ENABLE_REPORTING)
 
-#if BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
-  if (!dismount_closures_.empty()) {
-    // Dismount all mounted directories after a generous delay, so that
-    // pending asynchronous IO tasks have a chance to complete before the
-    // directory is unmounted.
-    constexpr base::TimeDelta kDismountDelay = base::Minutes(5);
-
-    for (auto& dismount_closure : dismount_closures_) {
-      std::ignore = base::ThreadPool::PostDelayedTask(
-          FROM_HERE, std::move(dismount_closure), kDismountDelay);
-    }
-  }
-#endif  // BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
 
   // Clear `url_loader_factories_` before deleting the contents, as it can
   // result in re-entrant calls to DestroyURLLoaderFactory().
@@ -936,43 +923,6 @@ void NetworkContext::ClearHttpCache(base::Time start_time,
                                     base::Time end_time,
                                     mojom::ClearDataFilterPtr filter,
                                     ClearHttpCacheCallback callback) {
-  if (base::FeatureList::IsEnabled(net::features::kLogicalClearHttpCache)) {
-    net::HttpCache* cache =
-        url_request_context_->http_transaction_factory()->GetCache();
-    if (cache) {
-      // Step 1: Add a logical filter to the HttpCache. This is near-instant
-      // and ensures that subsequent requests won't see invalidated data.
-      net::HttpCache::InvalidationFilter invalidation_filter;
-      invalidation_filter.begin_time = start_time;
-      // Cap the end_time to Now() so we don't accidentally invalidate future
-      // cache entries if the caller passes Time::Max().
-      invalidation_filter.end_time = std::min(end_time, base::Time::Now());
-      if (filter) {
-        invalidation_filter.filter_type =
-            ConvertClearDataFilterType(filter->type);
-        invalidation_filter.origins = base::flat_set<url::Origin>(
-            filter->origins.begin(), filter->origins.end());
-        invalidation_filter.domains = base::flat_set<std::string>(
-            filter->domains.begin(), filter->domains.end());
-      } else {
-        invalidation_filter.filter_type = net::UrlFilterType::kFalseIfMatches;
-      }
-      cache->AddInvalidationFilter(std::move(invalidation_filter));
-    }
-
-    // Step 2: Trigger the slow physical cleanup in the background. We use a
-    // no-op callback because the logical invalidation already satisfies
-    // the consistency requirements of the caller.
-    http_cache_data_removers_.push_back(HttpCacheDataRemover::CreateAndStart(
-        url_request_context_, std::move(filter), start_time, end_time,
-        base::BindOnce(&NetworkContext::OnHttpCacheCleared,
-                       base::Unretained(this), base::DoNothing())));
-
-    // Step 3: Respond to the caller immediately.
-    std::move(callback).Run();
-    return;
-  }
-
   // It's safe to use Unretained below as the HttpCacheDataRemover is owned by
   // |this| and guarantees it won't call its callback if deleted.
   http_cache_data_removers_.push_back(HttpCacheDataRemover::CreateAndStart(
@@ -2003,7 +1953,8 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
         cache_params.no_vary_search_path =
             params_->file_paths->no_vary_search_directory->path();
       }
-      cache_params.type = network_session_configurator::ChooseCacheType();
+      cache_params.type =
+          net::URLRequestContextBuilder::HttpCacheParams::DISK_SIMPLE;
 
       if (params_->enable_encrypted_http_cache) {
 #if BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
@@ -2036,7 +1987,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
 #endif  // BUILDFLAG(ENTERPRISE_CACHE_ENCRYPTION)
       }
     }
-    cache_params.reset_cache = params_->reset_http_cache_backend;
 
     builder.EnableHttpCache(cache_params);
   }
@@ -2125,7 +2075,7 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
   builder.set_hsts_policy_bypass_list(params_->hsts_policy_bypass_list);
 
 #if BUILDFLAG(ENABLE_REPORTING)
-  bool reporting_enabled = base::FeatureList::IsEnabled(features::kReporting);
+  bool reporting_enabled = true;
   if (reporting_enabled) {
     auto reporting_policy = net::ReportingPolicy::Create();
     if (params_->reporting_delivery_interval) {
@@ -2140,7 +2090,7 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
   }
 
   bool nel_enabled =
-      base::FeatureList::IsEnabled(features::kNetworkErrorLogging);
+      true;
   builder.set_network_error_logging_enabled(nel_enabled);
 
   base::FilePath reporting_and_nel_store_database_name;
@@ -2437,13 +2387,6 @@ void NetworkContext::OnVerifyCertComplete(uint64_t cert_verify_id, int result) {
       .Run(result, *pending_cert_verify->result.get(), pkp_bypassed);
 }
 
-#if BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
-void NetworkContext::EnsureMounted(network::TransferableDirectory* directory) {
-  if (directory->NeedsMount()) {
-    dismount_closures_.push_back(directory->Mount());
-  }
-}
-#endif  // BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
 
 void NetworkContext::InitializeCorsParams() {
   for (const auto& pattern : params_->cors_origin_access_list) {

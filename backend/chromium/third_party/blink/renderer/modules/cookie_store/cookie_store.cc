@@ -296,15 +296,6 @@ const scoped_refptr<const SecurityOrigin> DefaultTopFrameOrigin(
       url::Origin::Create(net::SchemefulSite(key.GetTopLevelSite()).GetURL()));
 }
 
-bool IsAdTagged(ExecutionContext* context) {
-  if (auto* window = DynamicTo<LocalDOMWindow>(context)) {
-    if (auto* local_frame = window->GetFrame()) {
-      return local_frame->IsAdFrame();
-    }
-  }
-  return false;
-}
-
 }  // namespace
 
 CookieStore::CookieStore(
@@ -510,7 +501,6 @@ void CookieStore::DoRead(ScriptState* script_state,
     return;
   }
 
-  bool is_ad_tagged = IsAdTagged(context);
   bool should_apply_devtools_overrides = false;
   probe::ShouldApplyDevtoolsCookieSettingOverrides(
       GetExecutionContext(), &should_apply_devtools_overrides);
@@ -518,7 +508,7 @@ void CookieStore::DoRead(ScriptState* script_state,
   backend_->GetAllForUrl(
       cookie_url, default_site_for_cookies_, default_top_frame_origin_,
       context->GetStorageAccessApiStatus(), std::move(backend_options),
-      is_ad_tagged, should_apply_devtools_overrides,
+      should_apply_devtools_overrides,
       /*force_disable_third_party_cookies=*/false,
       std::move(backend_result_converter));
 }
@@ -593,7 +583,6 @@ ScriptPromise<IDLUndefined> CookieStore::DoWrite(
     return EmptyPromise();
   }
 
-  bool is_ad_tagged = IsAdTagged(context);
   bool should_apply_devtools_overrides = false;
   probe::ShouldApplyDevtoolsCookieSettingOverrides(
       GetExecutionContext(), &should_apply_devtools_overrides);
@@ -603,7 +592,7 @@ ScriptPromise<IDLUndefined> CookieStore::DoWrite(
   backend_->SetCanonicalCookie(
       std::move(cookie_params), default_cookie_url_, default_site_for_cookies_,
       default_top_frame_origin_, context->GetStorageAccessApiStatus(),
-      is_ad_tagged, should_apply_devtools_overrides,
+      should_apply_devtools_overrides,
       BindOnce(&CookieStore::OnSetCanonicalCookieResult,
                WrapPersistent(resolver)));
   return resolver->Promise();

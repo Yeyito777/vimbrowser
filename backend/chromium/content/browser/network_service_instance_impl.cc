@@ -271,10 +271,7 @@ void CreateInProcessNetworkService(
   TRACE_EVENT0("loading", "CreateInProcessNetworkService");
   scoped_refptr<base::SingleThreadTaskRunner> task_runner;
   base::Thread::Options options(base::MessagePumpType::IO, 0);
-  if (base::FeatureList::IsEnabled(
-          network::features::kNetworkServiceTaskScheduler)) {
-    network::ConfigureSequenceManager(options);
-  }
+  network::ConfigureSequenceManager(options);
   GetNetworkServiceDedicatedThread().StartWithOptions(std::move(options));
   task_runner = GetNetworkServiceDedicatedThread().task_runner();
   task_runner->PostTask(
@@ -315,9 +312,7 @@ network::mojom::NetworkServiceParamsPtr CreateNetworkServiceParams() {
       GetContentClient()->browser()->IsFirstPartySetsEnabled();
 
 #if BUILDFLAG(IS_LINUX)
-  if (base::FeatureList::IsEnabled(
-          net::features::kAddressTrackerLinuxIsProxied) &&
-      IsOutOfProcessNetworkService()) {
+  if (IsOutOfProcessNetworkService()) {
     auto [address_map, online_links] =
         net::NetworkChangeNotifier::GetAddressMapOwner()
             ->GetAddressTrackerLinux()

@@ -218,19 +218,6 @@ std::string GeneratedCodeCache::GetContextKey(
     key.append(net::SimplifyUrlForRequest(origin_lock).spec());
   }
 
-  if (net::HttpCache::IsSplitCacheEnabled() &&
-      base::FeatureList::IsEnabled(
-          net::features::kSplitCodeCacheByNetworkIsolationKey)) {
-    // TODO(crbug.com/40232395):  Transient NIKs return nullopt when
-    // their ToCacheKeyString() method is invoked, as they generally shouldn't
-    // be written to disk. This code is currently reached for transient NIKs,
-    // which needs to be fixed.
-    if (!nik.IsTransient()) {
-      key.append(kSeparator);
-      key.append(*nik.ToCacheKeyString());
-    }
-  }
-
   return key;
 }
 

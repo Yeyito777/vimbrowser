@@ -217,9 +217,7 @@ std::optional<std::string> NetworkAnonymizationKey::SerializeSiteWithNonce(
 // static
 bool NetworkAnonymizationKey::IsPartitioningEnabled() {
   g_partition_by_default_locked.store(true, std::memory_order_relaxed);
-  return g_partition_by_default ||
-         base::FeatureList::IsEnabled(
-             features::kPartitionConnectionsByNetworkIsolationKey);
+  return g_partition_by_default;
 }
 
 // static

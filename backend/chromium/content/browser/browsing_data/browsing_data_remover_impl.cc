@@ -665,15 +665,12 @@ void BrowsingDataRemoverImpl::RemoveImpl(
   //////////////////////////////////////////////////////////////////////////////
   // Shared Dictionaries.
   if ((remove_mask & DATA_TYPE_COOKIES) || (remove_mask & DATA_TYPE_CACHE)) {
-    if (base::FeatureList::IsEnabled(
-            network::features::kCompressionDictionaryTransport)) {
-      network::mojom::NetworkContext* network_context =
-          storage_partition->GetNetworkContext();
-      network_context->ClearSharedDictionaryCache(
-          delete_begin, delete_end, filter_builder->BuildNetworkServiceFilter(),
-          CreateTaskCompletionClosureForMojo(
-              TracingDataType::kSharedDictionary));
-    }
+    network::mojom::NetworkContext* network_context =
+        storage_partition->GetNetworkContext();
+    network_context->ClearSharedDictionaryCache(
+        delete_begin, delete_end, filter_builder->BuildNetworkServiceFilter(),
+        CreateTaskCompletionClosureForMojo(
+            TracingDataType::kSharedDictionary));
   }
 
   // Different types of BTM events are cleared for DATA_TYPE_HISTORY and

@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "net/base/features.h"
-#include "net/disk_cache/backend_experiment.h"
 #include "net/http/http_network_session.h"
 #include "net/quic/quic_context.h"
 #include "net/spdy/spdy_session_pool.h"
@@ -152,23 +151,6 @@ void ParseCommandLine(const base::CommandLine& command_line,
     params->testing_fixed_https_port =
         GetSwitchValueAsInt(command_line, switches::kTestingFixedHttpsPort);
   }
-}
-
-net::URLRequestContextBuilder::HttpCacheParams::Type ChooseCacheType() {
-  if (base::FeatureList::IsEnabled(
-          net::features::kDiskCacheBackendExperiment)) {
-    switch (net::features::kDiskCacheBackendParam.Get()) {
-      case net::features::DiskCacheBackend::kDefault:
-        break;
-      case net::features::DiskCacheBackend::kSimple:
-        return net::URLRequestContextBuilder::HttpCacheParams::DISK_SIMPLE;
-      case net::features::DiskCacheBackend::kBlockfile:
-        return net::URLRequestContextBuilder::HttpCacheParams::DISK_BLOCKFILE;
-    }
-  }
-  return disk_cache::IsSimpleBackendEnabledByDefaultPlatform()
-             ? net::URLRequestContextBuilder::HttpCacheParams::DISK_SIMPLE
-             : net::URLRequestContextBuilder::HttpCacheParams::DISK_BLOCKFILE;
 }
 
 }  // namespace network_session_configurator

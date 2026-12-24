@@ -34,36 +34,15 @@ enum class FeatureState {
 };
 
 FeatureState FeatureStateForContext(RequestContext request_context) {
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
-    switch (request_context) {
-      case RequestContext::kSubresource:
-        return FeatureState::kEnabled;
+  switch (request_context) {
+    case RequestContext::kSubresource:
+    case RequestContext::kWorker:
+    case RequestContext::kSubframeNavigation:
+    case RequestContext::kFencedFrameNavigation:
+      return FeatureState::kEnabled;
 
-      case RequestContext::kWorker:
-        return FeatureState::kEnabled;
-
-      case RequestContext::kSubframeNavigation:
-        return FeatureState::kEnabled;
-
-      case RequestContext::kFencedFrameNavigation:
-        return FeatureState::kEnabled;
-
-      case RequestContext::kMainFrameNavigation:
-        return FeatureState::kDisabled;
-    }
-  } else {
-    // TODO(crbug.com/394636065): clean this up once we remove the
-    // kLocalNetworkAccessChecks feature flag.
-    switch (request_context) {
-      case RequestContext::kSubresource:
-      case RequestContext::kWorker:
-        return FeatureState::kEnabled;
-      case RequestContext::kMainFrameNavigation:
-      case RequestContext::kSubframeNavigation:
-      case RequestContext::kFencedFrameNavigation:
-        return FeatureState::kDisabled;
-    }
+    case RequestContext::kMainFrameNavigation:
+      return FeatureState::kDisabled;
   }
 }
 
@@ -73,12 +52,6 @@ Policy DerivePolicyForNonSecureContext(
     AddressSpace ip_address_space,
     bool local_network_access_checks_enabled) {
   if (local_network_access_checks_enabled) {
-    // LNA blocks all local network access requests coming from non-secure
-    // contexts.
-    // See: https://wicg.github.io/local-network-access/
-    if (network::features::kLocalNetworkAccessChecksWarn.Get()) {
-      return Policy::kPermissionWarn;
-    }
     return Policy::kBlock;
   }
 
@@ -111,9 +84,7 @@ Policy DerivePolicyForSecureContext(AddressSpace ip_address_space,
                                     bool local_network_access_checks_enabled) {
   if (local_network_access_checks_enabled) {
     // See: https://wicg.github.io/local-network-access/
-    return network::features::kLocalNetworkAccessChecksWarn.Get()
-               ? Policy::kPermissionWarn
-               : Policy::kPermissionBlock;
+    return Policy::kPermissionBlock;
   }
 
   // The goal is to eliminate occurrences of this case as much as possible,
@@ -163,8 +134,7 @@ Policy DeriveLocalNetworkAccessRequestPolicy(
     return Policy::kAllow;
   }
 
-  bool local_network_access_checks_enabled = base::FeatureList::IsEnabled(
-      network::features::kLocalNetworkAccessChecks);
+  bool local_network_access_checks_enabled = true;
 
   FeatureState feature_state =
       FeatureStateForContext(private_network_request_context);

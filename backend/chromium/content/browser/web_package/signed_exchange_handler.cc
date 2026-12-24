@@ -742,7 +742,6 @@ void SignedExchangeHandler::CheckAbsenceOfCookies(base::OnceClosure callback) {
       envelope_->request_url().url, isolation_info.site_for_cookies(),
       *isolation_info.top_frame_origin(),
       net::StorageAccessApiStatus::kAccessViaAPI, std::move(match_options),
-      /*is_ad_tagged=*/false,
       /*apply_devtools_overrides=*/false,
       /*force_disable_third_party_cookies=*/false,
       base::BindOnce(&SignedExchangeHandler::OnGetCookies,

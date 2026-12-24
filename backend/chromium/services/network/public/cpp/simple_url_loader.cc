@@ -60,9 +60,6 @@ namespace network {
 constexpr size_t SimpleURLLoader::kMaxBoundedStringDownloadSize;
 constexpr size_t SimpleURLLoader::kMaxUploadStringSizeToCopy;
 
-BASE_FEATURE(kSimpleURLLoaderUseReadAndDiscardBodyOption,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 namespace {
 
 constexpr int64_t kReceivedBodySizeUnknown = -1;
@@ -1333,10 +1330,6 @@ void SimpleURLLoaderImpl::DownloadHeadersOnly(
   on_download_progress_callback_.Reset();
   body_handler_ = std::make_unique<HeadersOnlyBodyHandler>(
       this, std::move(headers_only_callback));
-  if (base::FeatureList::IsEnabled(
-          kSimpleURLLoaderUseReadAndDiscardBodyOption)) {
-    url_loader_factory_options_ |= mojom::kURLLoadOptionReadAndDiscardBody;
-  }
   Start(url_loader_factory);
 }
 

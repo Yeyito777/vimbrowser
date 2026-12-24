@@ -121,9 +121,6 @@ network::NetworkQualityTracker* ClientHints::GetNetworkQualityTracker() {
 void ClientHints::GetAllowedClientHintsFromSource(
     const url::Origin& origin,
     blink::EnabledClientHints* client_hints) {
-  if (network::features::ShouldBlockAcceptClientHintsFor(origin)) {
-    return;
-  }
   const GURL& url = origin.GetURL();
   if (!network::IsUrlPotentiallyTrustworthy(url)) {
     return;

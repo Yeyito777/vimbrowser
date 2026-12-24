@@ -16,18 +16,6 @@ bool ShouldAllowUnsafeHeaders(
     const OriginAccessList& origin_access_list,
     const std::optional<url::Origin>& request_initiator,
     const GURL& url) {
-  if (!base::FeatureList::IsEnabled(
-          features::kBypassRequestForbiddenHeadersCheck)) {
-    return false;
-  }
-  // Check the initiator origin. This covers standard extension contexts like
-  // background service workers or popup pages, where `request_initiator` is
-  // the extension's origin (e.g., `chrome-extension://<id>`).
-  if (origin_access_list.CheckAccessState(
-          request_initiator.value_or(url::Origin()), url) ==
-      OriginAccessList::AccessState::kAllowed) {
-    return true;
-  }
   return false;
 }
 

@@ -38,10 +38,6 @@ ContentSetting Manager::GetContentSetting(
 }
 
 ContentSettingsForOneType Manager::GetGrants() const {
-  if (!base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants)) {
-    return ContentSettingsForOneType();
-  }
-
   return ManagerBase::GetContentSettingForOneType(grants_);
 }
 

@@ -70,14 +70,11 @@ bool Parser::IsValidMetadata(const Metadata& metadata) {
       return false;
     }
 
-    if (base::FeatureList::IsEnabled(
-            net::features::kTpcdMetadataStageControl)) {
-      if (me.has_dtrp() && !IsValidDtrp(me.dtrp())) {
-        return false;
-      } else if (me.has_dtrp_override() &&
-                 (!me.has_dtrp() || !IsValidDtrp(me.dtrp_override()))) {
-        return false;
-      }
+    if (me.has_dtrp() && !IsValidDtrp(me.dtrp())) {
+      return false;
+    } else if (me.has_dtrp_override() &&
+               (!me.has_dtrp() || !IsValidDtrp(me.dtrp_override()))) {
+      return false;
     }
   }
 
@@ -109,24 +106,6 @@ void Parser::ParseMetadata(const std::string& raw_metadata) {
   CallOnMetadataReady();
 }
 
-MetadataEntries ParseMetadataFromFeatureParam(
-    const base::FieldTrialParams& params) {
-  Metadata metadata;
-
-  std::string raw_metadata;
-  CHECK(base::Base64Decode(
-      params.find(Parser::kMetadataFeatureParamName)->second, &raw_metadata));
-
-  std::string uncompressed;
-  CHECK(compression::GzipUncompress(raw_metadata, &uncompressed));
-
-  CHECK(metadata.ParseFromString(uncompressed));
-
-  CHECK(Parser::IsValidMetadata(metadata));
-
-  return ToMetadataEntries(metadata);
-}
-
 void Parser::AddObserver(Observer* observer) {
   observers_.AddObserver(observer);
 }
@@ -144,18 +123,6 @@ void Parser::CallOnMetadataReady() {
 MetadataEntries Parser::GetMetadata() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  base::FieldTrialParams params;
-  bool has_feature_params = base::GetFieldTrialParamsByFeature(
-      net::features::kTpcdMetadataGrants, &params);
-  if (has_feature_params &&
-      params.find(kMetadataFeatureParamName) != params.end()) {
-    metadata_source_ = MetadataSource::kFeatureParams;
-    return ParseMetadataFromFeatureParam(params);
-  }
-
-  metadata_source_ = MetadataSource::kServer;
-  // If no metadata are present within the Feature params, use the metadata
-  // provided by the Component Updater if present.
   return metadata_.value_or(MetadataEntries());
 }
 
@@ -172,10 +139,6 @@ void Parser::ResetStatesForTesting() {
   metadata_.reset();
 }
 
-MetadataEntries Parser::ParseMetadataFromFeatureParamForTesting(
-    const base::FieldTrialParams& params) {
-  return ParseMetadataFromFeatureParam(params);
-}
 // End Parser testing methods impl.
 
 namespace helpers {

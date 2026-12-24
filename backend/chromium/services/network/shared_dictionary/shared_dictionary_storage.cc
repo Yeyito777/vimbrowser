@@ -138,20 +138,6 @@ ParseDictionaryHeaderInfo(const std::string& use_as_dictionary_header) {
         return base::unexpected(
             mojom::SharedDictionaryError::kWriteErrorTooLongIdField);
       }
-    } else if (entry.first == shared_dictionary::kOptionNameTTL &&
-               base::FeatureList::IsEnabled(
-                   features::kCompressionDictionaryTTL)) {
-      if ((entry.second.member.size() != 1u) ||
-          !entry.second.member.front().item.is_integer()) {
-        return base::unexpected(
-            mojom::SharedDictionaryError::kWriteErrorNonIntegerTTLField);
-      }
-      int64_t ttl_seconds = entry.second.member.front().item.GetInteger();
-      if (ttl_seconds <= 0) {
-        return base::unexpected(
-            mojom::SharedDictionaryError::kWriteErrorInvalidTTLField);
-      }
-      ttl = base::Seconds(ttl_seconds);
     }
   }
   if (!match_value) {

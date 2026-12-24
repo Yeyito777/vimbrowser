@@ -76,7 +76,6 @@ void SplitCookiesIntoAllowedAndBlocked(
                                   first_party_url,
                                   {},
                                   /* blocked_by_policy=*/false,
-                                  cookie_details->is_ad_tagged,
                                   cookie_details->cookie_setting_overrides,
                                   cookie_details->site_for_cookies,
                                   source});
@@ -96,7 +95,6 @@ void SplitCookiesIntoAllowedAndBlocked(
                                   first_party_url,
                                   {},
                                   /* blocked_by_policy=*/true,
-                                  cookie_details->is_ad_tagged,
                                   cookie_details->cookie_setting_overrides,
                                   cookie_details->site_for_cookies,
                                   source});

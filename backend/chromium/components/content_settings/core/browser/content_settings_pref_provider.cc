@@ -489,11 +489,6 @@ void PrefProvider::MigrateLocalNetworkAccessExceptions() {
   if (off_the_record_) {
     return;
   }
-  // If LNA isn't turned on at all, don't try to migrate anything.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
-    return;
-  }
 
   // Migrate when the feature gets enabled the first time.
   // All exceptions get migrated to LOCAL_NETWORK, but only ALLOW exceptions get
@@ -528,9 +523,7 @@ void PrefProvider::MigrateLocalNetworkAccessExceptions() {
   // unclear in all cases of how to reconcile the differences. But make sure to
   // clear the new exceptions and unset the migration pref so that when the
   // feature gets turned back on we'll migrate again.
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      !base::FeatureList::IsEnabled(
+  if (!base::FeatureList::IsEnabled(
           network::features::kLocalNetworkAccessChecksSplitPermissions) &&
       prefs_->GetBoolean(kLocalNetworkAccessMigrateExceptionsPref)) {
     auto* local_pref = GetPref(ContentSettingsType::LOCAL_NETWORK);

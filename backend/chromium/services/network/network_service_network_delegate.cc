@@ -75,13 +75,6 @@ void NetworkServiceNetworkDelegate::MaybeTruncateReferrer(
     return;
   }
 
-  if (base::FeatureList::IsEnabled(
-          net::features::kCapReferrerToOriginOnCrossOrigin)) {
-    if (!url::IsSameOriginWith(effective_url, GURL(request->referrer()))) {
-      auto capped_referrer = url::Origin::Create(GURL(request->referrer()));
-      request->SetReferrer(capped_referrer.GetURL().spec());
-    }
-  }
 }
 
 int NetworkServiceNetworkDelegate::OnBeforeURLRequest(

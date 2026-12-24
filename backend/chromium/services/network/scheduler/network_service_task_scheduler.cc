@@ -125,14 +125,6 @@ void NetworkServiceTaskScheduler::OnTaskCompleted(
 void NetworkServiceTaskScheduler::SetUpNetTaskRunners() {
   net::internal::TaskRunnerGlobals& globals =
       net::internal::GetTaskRunnerGlobals();
-  if (base::FeatureList::IsEnabled(
-          features::kNetworkServicePerPriorityTaskQueues)) {
-    for (int i = 0; i < net::NUM_PRIORITIES; ++i) {
-      globals.task_runners[i] =
-          GetTaskRunner(static_cast<net::RequestPriority>(i));
-    }
-    return;
-  }
 
   // Unless the feature is enabled, we use two task queues, DEFAULT and
   // HIGHEST.

@@ -115,15 +115,9 @@ bool AlpsDecoder::AcceptChParser::OnFrameHeader(spdy::SpdyStreamId stream_id,
   // Ignore data after an error has occurred.
   if (error_ != Error::kNoError)
     return false;
-  // Stop all alps parsing if it's disabled.
-  if (!base::FeatureList::IsEnabled(features::kAlpsParsing))
-    return false;
   // Handle per-type parsing.
   switch (type) {
     case static_cast<uint8_t>(spdy::SpdyFrameType::ACCEPT_CH): {
-      // Stop alps client hint parsing if it's disabled.
-      if (!base::FeatureList::IsEnabled(features::kAlpsClientHintParsing))
-        return false;
       // Check for issues with the frame.
       if (stream_id != 0) {
         error_ = Error::kAcceptChInvalidStream;
@@ -152,16 +146,9 @@ void AlpsDecoder::AcceptChParser::OnFramePayload(const char* data, size_t len) {
     std::string_view value;
     if (!ReadUint16PrefixedStringPiece(&payload, &origin) ||
         !ReadUint16PrefixedStringPiece(&payload, &value)) {
-      if (base::FeatureList::IsEnabled(
-              features::kShouldKillSessionOnAcceptChMalformed)) {
-        // This causes a session termination.
-        error_ = Error::kAcceptChMalformed;
-        return;
-      } else {
-        // This logs that a session termination was bypassed.
-        error_bypass_ = Error::kAcceptChMalformed;
-        return;
-      }
+      // This logs that a session termination was bypassed.
+      error_bypass_ = Error::kAcceptChMalformed;
+      return;
     }
     accept_ch_.emplace_back(std::string(origin), std::string(value));
   }

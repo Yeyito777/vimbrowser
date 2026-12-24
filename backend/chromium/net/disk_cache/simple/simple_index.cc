@@ -56,6 +56,11 @@ constexpr uint32_t kBytesInMiB = 1024 * 1024;
 // treated the same.
 constexpr int kEstimatedEntryOverhead = 512;
 
+// The eviction order treats an entry with the high priority hint that was used
+// within this period as this many times younger than it is.
+constexpr uint64_t kCachingPrioritizationPeriodInSeconds = 24 * 60 * 60;
+constexpr uint64_t kCachingPrioritizationFactor = 10;
+
 // On the disk, the entry info is filled in like following:
 // (upper bits)
 // 26 bits: empty
@@ -246,16 +251,7 @@ SimpleIndex::SimpleIndex(
       delegate_(delegate),
       cache_type_(cache_type),
       index_file_(std::move(index_file)),
-      task_runner_(task_runner),
-      prioritized_caching_enabled_(base::FeatureList::IsEnabled(
-          net::features::kSimpleCachePrioritizedCaching)),
-      caching_prioritization_factor_(
-          net::features::kSimpleCachePrioritizedCachingPrioritizationFactor
-              .Get()),
-      caching_prioritization_period_in_seconds_(static_cast<uint64_t>(
-          net::features::kSimpleCachePrioritizedCachingPrioritizationPeriod
-              .Get()
-              .InSeconds())) {
+      task_runner_(task_runner) {
   // Creating the callback once so it is reused every time
   // write_to_disk_timer_.Start() is called.
   write_to_disk_cb_ = base::BindRepeating(&SimpleIndex::WriteToDisk,
@@ -485,14 +481,12 @@ void SimpleIndex::StartEvictionIfNeeded() {
     // them in a 64-bit variable.
     if (use_size_heuristic) {
       sort_value *= i->second.GetEntrySize() + kEstimatedEntryOverhead;
-      // When prioritized caching is enabled, we want to evict entries that are
-      // not prioritized before entries that are prioritized. So we divide the
-      // sort value by the `caching_prioritization_factor`.
-      if (prioritized_caching_enabled_ &&
-          time_since_last_used < caching_prioritization_period_in_seconds_ &&
+      // We want to evict entries that are not prioritized before entries that
+      // are prioritized. So we divide the sort value by a factor.
+      if (time_since_last_used < kCachingPrioritizationPeriodInSeconds &&
           (i->second.GetInMemoryData() & HINT_HIGH_PRIORITY) ==
               HINT_HIGH_PRIORITY) {
-        sort_value /= caching_prioritization_factor_;
+        sort_value /= kCachingPrioritizationFactor;
       }
     }
     // Subtract so we don't need a custom comparator.

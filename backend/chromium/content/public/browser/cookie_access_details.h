@@ -33,7 +33,6 @@ struct CONTENT_EXPORT CookieAccessDetails {
       const GURL& first_party_url,
       const net::CookieAccessResultList& cookie_access_result_list,
       bool blocked_by_policy = false,
-      bool is_ad_tagged = false,
       const net::CookieSettingOverrides& cookie_setting_overrides =
           net::CookieSettingOverrides(),
       const net::SiteForCookies& site_for_cookies = net::SiteForCookies(),
@@ -48,7 +47,6 @@ struct CONTENT_EXPORT CookieAccessDetails {
   GURL first_party_url;
   net::CookieAccessResultList cookie_access_result_list;
   bool blocked_by_policy;
-  bool is_ad_tagged = false;
   net::CookieSettingOverrides cookie_setting_overrides;
   // SiteForCookies is propagated to
   // PageSpecificContentSettings::OnCookiesAccessed which checks if cookies

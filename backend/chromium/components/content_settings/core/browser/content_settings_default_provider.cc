@@ -434,11 +434,6 @@ void DefaultProvider::MigrateLocalNetworkAccessDefaultValue() {
   if (is_off_the_record_) {
     return;
   }
-  // If LNA isn't turned on at all, don't try to migrate anything.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
-    return;
-  }
 
   // Migrate when the feature gets enabled the first time.
   // Only the default for LOCAL_NETWORK is changed, as the old prompt language

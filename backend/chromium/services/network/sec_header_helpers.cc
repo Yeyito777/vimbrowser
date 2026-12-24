@@ -10,7 +10,6 @@
 #include <string_view>
 
 #include "base/check.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/types/optional_ref.h"
 #include "net/base/isolation_info.h"
@@ -20,7 +19,6 @@
 #include "net/http/http_request_headers.h"
 #include "net/url_request/url_request.h"
 #include "services/network/public/cpp/cors/origin_access_list.h"
-#include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/initiator_lock_compatibility.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/request_destination.h"
@@ -38,8 +36,6 @@ constexpr std::string_view kSecFetchSite = "Sec-Fetch-Site";
 constexpr std::string_view kSecFetchUser = "Sec-Fetch-User";
 constexpr std::string_view kSecFetchDest = "Sec-Fetch-Dest";
 constexpr std::string_view kSecFetchStorageAccess = "Sec-Fetch-Storage-Access";
-constexpr std::string_view kSecFetchFrameTop = "Sec-Fetch-Frame-Top";
-constexpr std::string_view kSecFetchAncestors = "Sec-Fetch-Frame-Ancestors";
 
 std::string_view OriginRelationString(
     std::optional<net::OriginRelation> relation) {
@@ -77,28 +73,6 @@ net::OriginRelation GetRelationOfURLChainToOrigin(
                  net::GetOriginRelation(pending_redirect_url.value(), origin));
   }
   return origin_relation;
-}
-
-// Returns the relationship between a request (including its url and url_chain)
-// and the request's top_frame_origin in the form of a
-// net::OriginRelation.
-std::optional<net::OriginRelation> GetFrameTopRelation(
-    const net::URLRequest& request,
-    base::optional_ref<const GURL> pending_redirect_url) {
-  if (request.isolation_info().IsEmpty() ||
-      request.isolation_info().request_type() ==
-          net::IsolationInfo::RequestType::kMainFrame) {
-    return std::nullopt;
-  }
-
-  const url::Origin& top_frame_origin =
-      request.isolation_info().top_frame_origin().value();
-
-  // We only care about the current URL for the top frame relation, which for
-  // redirects is `pending_redirect_url`.
-  return net::GetOriginRelation(
-      pending_redirect_url ? pending_redirect_url.value() : request.url(),
-      top_frame_origin);
 }
 
 std::optional<net::OriginRelation> GetInitiatorRelation(
@@ -217,61 +191,6 @@ void SetSecFetchStorageAccessHeader(net::URLRequest& request,
       /*overwrite=*/true);
 }
 
-// Sec-Fetch-Frame-Top
-void SetSecFetchFrameTop(net::URLRequest& request,
-                         base::optional_ref<const GURL> pending_redirect_url) {
-  if (!base::FeatureList::IsEnabled(features::kFrameTopHeader)) {
-    return;
-  }
-
-  std::optional<net::OriginRelation> relation =
-      GetFrameTopRelation(request, pending_redirect_url);
-  if (!relation.has_value()) {
-    return;
-  }
-
-  request.SetExtraRequestHeaderByName(kSecFetchFrameTop,
-                                      OriginRelationString(relation),
-                                      /*overwrite=*/true);
-}
-
-// Sec-Fetch-Frame-Ancestors
-void SetSecFetchFrameAncestorsHeader(
-    net::URLRequest& request,
-    base::optional_ref<const GURL> pending_redirect_url) {
-  if (!base::FeatureList::IsEnabled(features::kFrameAncestorsHeader) ||
-      request.isolation_info().IsEmpty()) {
-    return;
-  }
-
-  std::optional<net::IsolationInfo::FrameAncestorRelation>
-      header_relation_value;
-
-  // We need to manually calculate the value for kMainFrame requests. This is
-  // because redirect requests will not yet have the updated IsolationInfo.
-  // Since kMainFrame requests are inherently same-origin, we can safely do
-  // this.
-  if (request.isolation_info().request_type() ==
-      net::IsolationInfo::RequestType::kMainFrame) {
-    header_relation_value =
-        net::IsolationInfo::FrameAncestorRelation::kSameOrigin;
-  } else {
-    header_relation_value = net::IsolationInfo::ComputeNewFrameAncestorRelation(
-        request.isolation_info().frame_ancestor_relation(),
-        url::Origin::Create(pending_redirect_url ? pending_redirect_url.value()
-                                                 : request.url()),
-        request.isolation_info().top_frame_origin().value());
-  }
-
-  if (header_relation_value) {
-    request.SetExtraRequestHeaderByName(
-        kSecFetchAncestors,
-        net::IsolationInfo::FrameAncestorRelationString(
-            header_relation_value.value()),
-        /*overwrite=*/true);
-  }
-}
-
 }  // namespace
 
 void SetFetchMetadataHeaders(
@@ -298,8 +217,6 @@ void SetFetchMetadataHeaders(
   SetSecFetchUserHeader(request, has_user_activation);
   SetSecFetchDestHeader(request, dest);
   SetSecFetchStorageAccessHeader(request, credentials_mode);
-  SetSecFetchFrameTop(request, pending_redirect_url);
-  SetSecFetchFrameAncestorsHeader(request, pending_redirect_url);
 }
 
 void MaybeRemoveSecHeaders(net::URLRequest& request,

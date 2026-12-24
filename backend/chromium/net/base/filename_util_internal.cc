@@ -88,9 +88,6 @@ void SanitizeGeneratedFileName(base::FilePath::StringType* filename,
     size_t pos = filename->find_last_not_of(FILE_PATH_LITERAL(" ."));
     filename->resize((pos == std::string::npos) ? 0 : (pos + 1));
     base::TrimWhitespaceASCII(*filename, base::TRIM_TRAILING, filename);
-#else
-#error Unsupported platform
-#endif
 
     if (filename->empty())
       return;
@@ -248,9 +245,6 @@ std::u16string GetSuggestedFilenameImpl(
   base::FilePath::StringType result_str, default_name_str;
   result_str = filename;
   default_name_str = default_name;
-#else
-#error Unsupported platform
-#endif
   SanitizeGeneratedFileName(&result_str, replace_trailing);
   if (result_str.find_last_not_of(FILE_PATH_LITERAL("-_")) ==
       base::FilePath::StringType::npos) {

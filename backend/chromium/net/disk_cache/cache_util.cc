@@ -131,10 +131,6 @@ namespace disk_cache {
 
 const int kDefaultCacheSize = 80 * 1024 * 1024;
 
-BASE_FEATURE(kChangeGeneratedCodeCacheSizeExperiment,
-             "ChangeGeneratedCodeCacheSize",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 void DeleteCache(const base::FilePath& path, bool remove_folder) {
   if (remove_folder) {
     if (!base::DeletePathRecursively(path))
@@ -183,14 +179,6 @@ int PreferredCacheSize(int64_t available, net::CacheType type) {
 // size varies by platform.
   if (type == net::DISK_CACHE) {
     percent_relative_size = 400;
-  }
-
-  if (base::FeatureList::IsEnabled(
-          disk_cache::kChangeGeneratedCodeCacheSizeExperiment) &&
-      type == net::GENERATED_BYTE_CODE_CACHE) {
-    percent_relative_size = base::GetFieldTrialParamByFeatureAsInt(
-        disk_cache::kChangeGeneratedCodeCacheSizeExperiment,
-        "percent_relative_size", 400 /* default value */);
   }
 
   // Cap scaling, as a safety check, to avoid overflow.

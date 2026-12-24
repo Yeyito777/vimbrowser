@@ -47,30 +47,7 @@
 
 namespace net {
 
-BASE_FEATURE(kNetworkQualityEstimatorAsyncNotifyStartTransaction,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kNetworkQualityEstimatorAsyncNotifyHeadersReceived,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 namespace {
-
-// If true, don't call NotifyStartTransaction asynchronously as a task but
-// defer it until the next step like NotifyHeadersReceived.
-BASE_FEATURE_PARAM(bool,
-                   kDeferUntilNextStep,
-                   &kNetworkQualityEstimatorAsyncNotifyStartTransaction,
-                   "defer_until_next_step",
-                   false);
-
-// If true, don't call NotifyHeadersReceived asynchronously as a task but defer
-// it until the next step like NotifyBytesRead.
-BASE_FEATURE_PARAM(bool,
-                   kDeferHeadersReceivedUntilNextStep,
-                   &kNetworkQualityEstimatorAsyncNotifyHeadersReceived,
-                   "defer_until_next_step",
-                   false);
-
 
 NetworkQualityObservationSource ProtocolSourceToObservationSource(
     SocketPerformanceWatcherFactory::Protocol protocol) {
@@ -117,19 +94,19 @@ base::TimeTicks GetStartTimeFromThreshold(int threshold) {
 }
 
 base::TimeTicks GetHTTPStartTime() {
-  static const int threshold = features::kRecentHTTPThresholdInSeconds.Get();
+  static const int threshold = -1;
   return GetStartTimeFromThreshold(threshold);
 }
 
 base::TimeTicks GetTransportStartTime() {
   static const int threshold =
-      features::kRecentTransportThresholdInSeconds.Get();
+      -1;
   return GetStartTimeFromThreshold(threshold);
 }
 
 base::TimeTicks GetEndToEndStartTime() {
   static const int threshold =
-      features::kRecentEndToEndThresholdInSeconds.Get();
+      -1;
   return GetStartTimeFromThreshold(threshold);
 }
 
@@ -173,7 +150,7 @@ NetworkQualityEstimator::NetworkQualityEstimator(
               params_->weight_multiplier_per_second(),
               1.0 /*params_->weight_multiplier_per_signal_strength_level()*/)},
       effective_connection_type_recomputation_interval_(
-          features::kEffectiveConnectionTypeRecomputationInterval.Get()),
+          base::Seconds(10)),
       net_log_(NetLogWithSource::Make(
           net_log,
           net::NetLogSourceType::NETWORK_QUALITY_ESTIMATOR)),
@@ -264,45 +241,7 @@ NetworkQualityEstimator::~NetworkQualityEstimator() {
 void NetworkQualityEstimator::NotifyStartTransaction(URLRequest& request) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   const base::TimeTicks now = tick_clock_->NowTicks();
-  if (base::FeatureList::IsEnabled(
-          kNetworkQualityEstimatorAsyncNotifyStartTransaction)) {
-    if (!kDeferUntilNextStep.Get()) {
-      base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-          FROM_HERE,
-          base::BindOnce(
-              &NetworkQualityEstimator::NotifyStartTransactionInternalAsync,
-              weak_ptr_factory_.GetWeakPtr(), request.GetWeakPtr()));
-    }
-    waiting_async_notify_start_transactions_[&request] = now;
-  } else {
-    NotifyStartTransactionInternal(request, now);
-  }
-}
-
-void NetworkQualityEstimator::NotifyStartTransactionInternalAsync(
-    base::WeakPtr<URLRequest> request) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!request) {
-    return;
-  }
-  WaitNotifyStartTransactionDone(*request);
-}
-
-void NetworkQualityEstimator::WaitNotifyStartTransactionDone(
-    const URLRequest& request) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(base::FeatureList::IsEnabled(
-      kNetworkQualityEstimatorAsyncNotifyStartTransaction));
-
-  auto request_it = waiting_async_notify_start_transactions_.find(&request);
-  if (request_it == waiting_async_notify_start_transactions_.end()) {
-    // Already called.
-    return;
-  }
-
-  base::TimeTicks time = request_it->second;
-  CHECK_EQ(waiting_async_notify_start_transactions_.erase(&request), 1u);
-  NotifyStartTransactionInternal(request, time);
+  NotifyStartTransactionInternal(request, now);
 }
 
 void NetworkQualityEstimator::NotifyStartTransactionInternal(
@@ -379,57 +318,7 @@ void NetworkQualityEstimator::NotifyHeadersReceived(URLRequest& request) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   const base::TimeTicks now = tick_clock_->NowTicks();
 
-  if (base::FeatureList::IsEnabled(
-          kNetworkQualityEstimatorAsyncNotifyHeadersReceived)) {
-    if (!kDeferHeadersReceivedUntilNextStep.Get()) {
-      base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-          FROM_HERE,
-          base::BindOnce(
-              &NetworkQualityEstimator::NotifyHeadersReceivedInternalAsync,
-              weak_ptr_factory_.GetWeakPtr(), request.GetWeakPtr()));
-    }
-    waiting_async_notify_headers_received_[&request] = now;
-  } else {
-    NotifyHeadersReceivedInternal(request, now);
-  }
-}
-
-void NetworkQualityEstimator::NotifyHeadersReceivedInternalAsync(
-    base::WeakPtr<URLRequest> request) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!request) {
-    return;
-  }
-  WaitNotifyHeadersReceivedDone(*request);
-}
-
-void NetworkQualityEstimator::WaitNotifyHeadersReceivedDone(
-    const URLRequest& request) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(base::FeatureList::IsEnabled(
-      kNetworkQualityEstimatorAsyncNotifyHeadersReceived));
-
-  auto request_it = waiting_async_notify_headers_received_.find(&request);
-  if (request_it == waiting_async_notify_headers_received_.end()) {
-    // Already called.
-    return;
-  }
-
-  base::TimeTicks time = request_it->second;
-  CHECK_EQ(waiting_async_notify_headers_received_.erase(&request), 1u);
-  NotifyHeadersReceivedInternal(request, time);
-}
-
-void NetworkQualityEstimator::WaitAsyncStepsDone(const URLRequest& request) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (base::FeatureList::IsEnabled(
-          kNetworkQualityEstimatorAsyncNotifyStartTransaction)) {
-    WaitNotifyStartTransactionDone(request);
-  }
-  if (base::FeatureList::IsEnabled(
-          kNetworkQualityEstimatorAsyncNotifyHeadersReceived)) {
-    WaitNotifyHeadersReceivedDone(request);
-  }
+  NotifyHeadersReceivedInternal(request, now);
 }
 
 void NetworkQualityEstimator::NotifyHeadersReceivedInternal(
@@ -439,11 +328,6 @@ void NetworkQualityEstimator::NotifyHeadersReceivedInternal(
               "NetworkQualityEstimator::NotifyHeadersReceived");
   SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyHeadersReceived");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (base::FeatureList::IsEnabled(
-          kNetworkQualityEstimatorAsyncNotifyStartTransaction)) {
-    WaitNotifyStartTransactionDone(request);
-  }
 
   if (!RequestSchemeIsHTTPOrHTTPS(request) ||
       !RequestProvidesRTTObservation(request)) {
@@ -508,7 +392,6 @@ void NetworkQualityEstimator::NotifyBytesRead(const URLRequest& request) {
   TRACE_EVENT(NetTracingCategory(), "NetworkQualityEstimator::NotifyBytesRead");
   SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyBytesRead");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  WaitAsyncStepsDone(request);
 
   throughput_analyzer_->NotifyBytesRead(request, tick_clock_->NowTicks());
 }
@@ -519,7 +402,6 @@ void NetworkQualityEstimator::NotifyRequestCompleted(
               "NetworkQualityEstimator::NotifyRequestCompleted");
   SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyRequestCompleted");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  WaitAsyncStepsDone(request);
 
   if (!RequestSchemeIsHTTPOrHTTPS(request))
     return;
@@ -533,7 +415,6 @@ void NetworkQualityEstimator::NotifyURLRequestDestroyed(
               "NetworkQualityEstimator::NotifyURLRequestDestroyed");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyURLRequestDestroyed");
-  WaitAsyncStepsDone(request);
 
   if (!RequestSchemeIsHTTPOrHTTPS(request))
     return;
@@ -676,7 +557,6 @@ void NetworkQualityEstimator::OnConnectionTypeChanged(
 
 void NetworkQualityEstimator::GatherEstimatesForNextConnectionType() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
 
   ContinueGatherEstimatesForNextConnectionType(GetCurrentNetworkID());
 }
@@ -1480,7 +1360,6 @@ void NetworkQualityEstimator::OnPrefsRead(
   }
   ReadCachedNetworkQualityEstimate();
 }
-
 
 std::optional<base::TimeDelta> NetworkQualityEstimator::GetHttpRTT() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
