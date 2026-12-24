@@ -98,17 +98,12 @@ class CONTENT_EXPORT CdmStorageDatabase {
 
   bool UpgradeDatabaseSchema(sql::MetaTable* meta_table);
 
-  void OnDatabaseError(int error, sql::Statement* stmt);
-
   bool in_memory() const { return path_.empty(); }
 
   SEQUENCE_CHECKER(sequence_checker_);
 
   // Empty if the database is in-memory.
   const base::FilePath path_;
-
-  // A descriptor of the last SQL statement that was executed, used for metrics.
-  std::optional<std::string> last_operation_;
 
   sql::Database db_ GUARDED_BY_CONTEXT(sequence_checker_);
 };

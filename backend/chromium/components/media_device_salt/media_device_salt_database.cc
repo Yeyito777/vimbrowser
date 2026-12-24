@@ -220,7 +220,6 @@ bool MediaDeviceSaltDatabase::EnsureOpen(bool is_retry) {
 void MediaDeviceSaltDatabase::OnDatabaseError(int error,
                                               sql::Statement* statement) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  sql::UmaHistogramSqliteResult("Media.MediaDevices.SaltDatabaseErrors", error);
   std::ignore = sql::Recovery::RecoverIfPossible(
       &db_, error, sql::Recovery::Strategy::kRecoverWithMetaVersionOrRaze);
 }

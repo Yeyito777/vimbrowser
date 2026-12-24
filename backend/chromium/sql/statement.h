@@ -287,9 +287,6 @@ class COMPONENT_EXPORT(SQL) Statement {
   // value from it.
   SqliteResultCode StepInternal();
 
-  // Retrieve and log the count of VM steps required to execute the query.
-  void ReportQueryExecutionMetrics() const;
-
   // Runs some basic sanity checks and frees memory previously associated with
   // `param_index`, if any. Should be called when a parameter is about to be
   // bound regardless of its type.
@@ -312,7 +309,8 @@ class COMPONENT_EXPORT(SQL) Statement {
   bool run_called_ GUARDED_BY_CONTEXT(sequence_checker_) = false;
 #endif  // DCHECK_IS_ON()
 
-  std::optional<base::TimeDelta> time_spent_stepping_ = std::nullopt;
+  // Whether the trace event of the current execution has begun.
+  bool trace_event_open_ = false;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };
