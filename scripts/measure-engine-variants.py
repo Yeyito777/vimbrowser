@@ -27,6 +27,7 @@ import math
 import multiprocessing
 import os
 from pathlib import Path
+import queue
 import random
 import signal
 import statistics
@@ -118,6 +119,14 @@ class Files(http.server.SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
+    def do_POST(self):
+        ANSWERS.put(self.rfile.read(int(self.headers["Content-Length"])))
+        self.send_response(204)
+        self.end_headers()
+
+
+ANSWERS = queue.SimpleQueue()
+
 
 class Server(http.server.ThreadingHTTPServer):
     request_queue_size = 128
@@ -161,19 +170,23 @@ def opened(binary, url, *switches, **options):
 
 
 def finish(browser, tab, start, timeout):
-    """Run a promise in the page and wait for what it gives."""
-    browser.js(tab, "window.vbDone=undefined;(async()=>{try{window.vbDone=JSON.stringify("
-               f"{{value:await({start})}})}}catch(e){{window.vbDone=JSON.stringify("
-               "{error:String(e&&e.stack||e)})}})();1")
+    """Run a promise in the page and wait for what it gives. The page sends it to the
+    server: a page that computes for a long time does not answer when asked."""
+    with contextlib.suppress(queue.Empty):
+        while True:
+            ANSWERS.get_nowait()
+    browser.js(tab, "(async()=>{let r;try{r={value:await(" + start + ")}}catch(e){"
+                    "r={error:String(e&&e.stack||e)}}"
+                    "fetch('/answer',{method:'POST',body:JSON.stringify(r)})})();1")
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        time.sleep(0.5)
-        done = browser.js(tab, "window.vbDone")
-        if done:
-            result = json.loads(done)
+        with contextlib.suppress(queue.Empty):
+            result = json.loads(ANSWERS.get(timeout=1))
             if "error" in result:
                 raise RuntimeError(result["error"])
             return result["value"]
+        if browser.process.poll() is not None:
+            raise RuntimeError("the browser has exited")
     raise TimeoutError(f"{start} took more than {timeout} s")
 
 

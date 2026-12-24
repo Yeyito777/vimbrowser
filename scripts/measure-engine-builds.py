@@ -161,7 +161,7 @@ def profile_match(out, count):
         if "-MF" in parts:
             cut = parts.index("-MF")
             del parts[cut:cut + 2]
-        done = subprocess.run(parts, cwd=out, capture_output=True, text=True)
+        done = subprocess.run(parts, cwd=out, capture_output=True, text=True, errors="replace")
         if done.returncode:
             return None
         errors = re.sub(r"\x1b\[[0-9;]*m", "", done.stderr)
@@ -213,7 +213,7 @@ def main():
                 row |= package(args.runtime, out, args.output / label)
                 if args.profile_match and "pgo" in name.split("+"):
                     row["profile"] = profile_match(out, args.profile_match)
-        except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
+        except (RuntimeError, OSError, ValueError, subprocess.CalledProcessError) as error:
             failed.append(name)
             print(f"{name}: {error}", file=sys.stderr, flush=True)
             continue
