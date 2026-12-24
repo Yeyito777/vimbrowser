@@ -78,7 +78,7 @@ shell_test loader --restart-network
 shell_test network --wrap
 shell_test storage_locks --require-bfcache
 for name in session frame_rate popup popup_race audio lifecycle workload \
-    style_sharing media rtc gl v8 resources permission download; do
+    style_sharing media rtc gl v8 resources permission dialog_keys download; do
   shell_test "$name"
 done
 if [[ -n ${VIMBROWSER_EXPOSURE_REFERENCE:-} ]]; then
