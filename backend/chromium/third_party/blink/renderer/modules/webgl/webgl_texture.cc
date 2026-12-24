@@ -39,13 +39,6 @@ WebGLTexture::WebGLTexture(WebGLContextObjectSupport* ctx)
   }
 }
 
-WebGLTexture::WebGLTexture(WebGLContextObjectSupport* ctx,
-                           GLuint texture,
-                           GLenum target)
-    : WebGLObject(ctx), target_(target) {
-  SetObject(texture);
-}
-
 WebGLTexture::~WebGLTexture() = default;
 
 void WebGLTexture::SetTarget(GLenum target) {

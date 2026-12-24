@@ -535,12 +535,6 @@ void WebGL2RenderingContextBase::framebufferTextureLayer(GLenum target,
                       "no framebuffer bound");
     return;
   }
-  // Don't allow modifications to opaque framebuffer attachements.
-  if (framebuffer_binding && framebuffer_binding->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "framebufferTextureLayer",
-                      "opaque framebuffer bound");
-    return;
-  }
   framebuffer_binding->SetAttachmentForBoundFramebuffer(
       target, attachment, textarget, texture, level, layer, 0);
   ApplyDepthAndStencilTest();
@@ -1130,8 +1124,9 @@ void WebGL2RenderingContextBase::texImage2D(GLenum target,
                                             int64_t offset) {
   if (isContextLost())
     return;
-  if (!ValidateTexture2DBinding("texImage2D", target, true))
+  if (!ValidateTexture2DBinding("texImage2D", target)) {
     return;
+  }
   if (!bound_pixel_unpack_buffer_) {
     SynthesizeGLError(GL_INVALID_OPERATION, "texImage2D",
                       "no bound PIXEL_UNPACK_BUFFER");
@@ -1824,23 +1819,6 @@ void WebGL2RenderingContextBase::texStorage2D(GLenum target,
   if (isContextLost())
     return;
 
-  WebGLTexture* tex = nullptr;
-  switch (target) {
-    case GL_TEXTURE_2D:
-      tex = texture_units_[active_texture_unit_].texture2d_binding_.Get();
-      break;
-    case GL_TEXTURE_CUBE_MAP:
-      tex =
-          texture_units_[active_texture_unit_].texture_cube_map_binding_.Get();
-      break;
-  }
-
-  if (tex && tex->IsOpaqueTexture()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "texStorage2D",
-                      "cannot invoke function with an opaque texture");
-    return;
-  }
-
   ContextGL()->TexStorage2DEXT(target, levels, internalformat, width, height);
 }
 
@@ -1852,22 +1830,6 @@ void WebGL2RenderingContextBase::texStorage3D(GLenum target,
                                               GLsizei depth) {
   if (isContextLost())
     return;
-
-  WebGLTexture* tex = nullptr;
-  switch (target) {
-    case GL_TEXTURE_3D:
-      tex = texture_units_[active_texture_unit_].texture3d_binding_.Get();
-      break;
-    case GL_TEXTURE_2D_ARRAY:
-      tex = texture_units_[active_texture_unit_].texture2d_array_binding_.Get();
-      break;
-  }
-
-  if (tex && tex->IsOpaqueTexture()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "texStorage3D",
-                      "cannot invoke function with an opaque texture");
-    return;
-  }
 
   ContextGL()->TexStorage3D(target, levels, internalformat, width, height,
                             depth);
@@ -1939,8 +1901,9 @@ void WebGL2RenderingContextBase::texImage3D(GLenum target,
                                             int64_t offset) {
   if (isContextLost())
     return;
-  if (!ValidateTexture3DBinding("texImage3D", target, true))
+  if (!ValidateTexture3DBinding("texImage3D", target)) {
     return;
+  }
   if (!bound_pixel_unpack_buffer_) {
     SynthesizeGLError(GL_INVALID_OPERATION, "texImage3D",
                       "no bound PIXEL_UNPACK_BUFFER");
@@ -2412,8 +2375,9 @@ void WebGL2RenderingContextBase::compressedTexImage2D(
                       "a buffer is bound to PIXEL_UNPACK_BUFFER");
     return;
   }
-  if (!ValidateTexture2DBinding("compressedTexImage2D", target, true))
+  if (!ValidateTexture2DBinding("compressedTexImage2D", target)) {
     return;
+  }
   if (!ValidateCompressedTexFormat("compressedTexImage2D", internalformat))
     return;
   GLuint data_length;
@@ -2570,8 +2534,9 @@ void WebGL2RenderingContextBase::compressedTexImage3D(
                       "a buffer is bound to PIXEL_UNPACK_BUFFER");
     return;
   }
-  if (!ValidateTexture3DBinding("compressedTexImage3D", target, true))
+  if (!ValidateTexture3DBinding("compressedTexImage3D", target)) {
     return;
+  }
   if (!ValidateCompressedTexFormat("compressedTexImage3D", internalformat))
     return;
   GLuint data_length;
@@ -2617,8 +2582,9 @@ void WebGL2RenderingContextBase::compressedTexImage3D(GLenum target,
                       "no bound PIXEL_UNPACK_BUFFER");
     return;
   }
-  if (!ValidateTexture3DBinding("compressedTexImage3D", target, true))
+  if (!ValidateTexture3DBinding("compressedTexImage3D", target)) {
     return;
+  }
   ContextGL()->CompressedTexImage3D(target, level, internalformat, width,
                                     height, depth, border, image_size,
                                     reinterpret_cast<uint8_t*>(offset));
@@ -3392,11 +3358,9 @@ WebGLTexture* WebGL2RenderingContextBase::ValidateTexImageBinding(
   const char* func_name = GetTexImageFunctionName(params.function_id);
   if (params.function_id == kTexImage3D ||
       params.function_id == kTexSubImage3D) {
-    return ValidateTexture3DBinding(func_name, params.target,
-                                    params.function_id != kTexSubImage3D);
+    return ValidateTexture3DBinding(func_name, params.target);
   }
-  return ValidateTexture2DBinding(func_name, params.target,
-                                  params.function_id != kTexSubImage2D);
+  return ValidateTexture2DBinding(func_name, params.target);
 }
 
 void WebGL2RenderingContextBase::clearBufferiv(GLenum buffer,
@@ -4734,12 +4698,6 @@ void WebGL2RenderingContextBase::bindFramebuffer(GLenum target,
 
 void WebGL2RenderingContextBase::deleteFramebuffer(
     WebGLFramebuffer* framebuffer) {
-  // Don't allow the application to delete an opaque framebuffer.
-  if (framebuffer && framebuffer->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "deleteFramebuffer",
-                      "cannot delete an opaque framebuffer");
-    return;
-  }
   if (!DeleteObject(framebuffer))
     return;
   GLenum target = 0;
@@ -5552,8 +5510,7 @@ void WebGL2RenderingContextBase::Trace(Visitor* visitor) const {
 
 WebGLTexture* WebGL2RenderingContextBase::ValidateTexture3DBinding(
     const char* function_name,
-    GLenum target,
-    bool validate_opaque_textures) {
+    GLenum target) {
   WebGLTexture* tex = nullptr;
   switch (target) {
     case GL_TEXTURE_2D_ARRAY:
@@ -5570,10 +5527,6 @@ WebGLTexture* WebGL2RenderingContextBase::ValidateTexture3DBinding(
   if (!tex) {
     SynthesizeGLError(GL_INVALID_OPERATION, function_name,
                       "no texture bound to target");
-  } else if (validate_opaque_textures && tex->IsOpaqueTexture()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, function_name,
-                      "cannot invoke function with an opaque texture");
-    return nullptr;
   }
   return tex;
 }

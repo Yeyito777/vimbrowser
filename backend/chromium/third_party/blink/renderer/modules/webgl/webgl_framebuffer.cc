@@ -34,10 +34,6 @@ namespace blink {
 
 namespace {
 
-const char kIncompleteOpaque[] =
-    "Cannot render to a XRWebGLLayer framebuffer outside of an XRSession "
-    "animation frame callback.";
-
 class WebGLRenderbufferAttachment final
     : public WebGLFramebuffer::WebGLAttachment {
  public:
@@ -198,21 +194,10 @@ void WebGLTextureAttachment::Unattach(gpu::gles2::GLES2Interface* gl,
 
 WebGLFramebuffer::WebGLAttachment::WebGLAttachment() = default;
 
-WebGLFramebuffer* WebGLFramebuffer::CreateOpaque(WebGLContextObjectSupport* ctx,
-                                                 bool has_depth,
-                                                 bool has_stencil) {
-  WebGLFramebuffer* const fb =
-      MakeGarbageCollected<WebGLFramebuffer>(ctx, true);
-  fb->SetOpaqueHasDepth(has_depth);
-  fb->SetOpaqueHasStencil(has_stencil);
-  return fb;
-}
-
-WebGLFramebuffer::WebGLFramebuffer(WebGLContextObjectSupport* ctx, bool opaque)
+WebGLFramebuffer::WebGLFramebuffer(WebGLContextObjectSupport* ctx)
     : WebGLObject(ctx),
       has_ever_been_bound_(false),
       web_gl1_depth_stencil_consistent_(true),
-      opaque_(opaque),
       read_buffer_(GL_COLOR_ATTACHMENT0) {
   if (!ctx->IsLost()) {
     GLuint fbo;
@@ -387,12 +372,6 @@ void WebGLFramebuffer::RemoveAttachmentFromBoundFramebuffer(
 GLenum WebGLFramebuffer::CheckDepthStencilStatus(const char** reason) const {
   // This function is called any time framebuffer completeness is checked, which
   // makes it the most convenient place to add this check.
-  if (opaque_) {
-    if (opaque_complete_)
-      return GL_FRAMEBUFFER_COMPLETE;
-    *reason = kIncompleteOpaque;
-    return GL_FRAMEBUFFER_UNSUPPORTED;
-  }
   if (Context()->IsWebGL2() || web_gl1_depth_stencil_consistent_)
     return GL_FRAMEBUFFER_COMPLETE;
   *reason = "conflicting DEPTH/STENCIL/DEPTH_STENCIL attachments";
@@ -400,26 +379,19 @@ GLenum WebGLFramebuffer::CheckDepthStencilStatus(const char** reason) const {
 }
 
 bool WebGLFramebuffer::HasDepthBuffer() const {
-  if (opaque_) {
-    return opaque_has_depth_;
-  } else {
-    WebGLAttachment* attachment = GetAttachment(GL_DEPTH_ATTACHMENT);
-    if (!attachment) {
-      attachment = GetAttachment(GL_DEPTH_STENCIL_ATTACHMENT);
-    }
-    return attachment && attachment->Valid();
+  WebGLAttachment* attachment = GetAttachment(GL_DEPTH_ATTACHMENT);
+  if (!attachment) {
+    attachment = GetAttachment(GL_DEPTH_STENCIL_ATTACHMENT);
   }
+  return attachment && attachment->Valid();
 }
 
 bool WebGLFramebuffer::HasStencilBuffer() const {
-  if (opaque_) {
-    return opaque_has_stencil_;
-  } else {
-    WebGLAttachment* attachment = GetAttachment(GL_STENCIL_ATTACHMENT);
-    if (!attachment)
-      attachment = GetAttachment(GL_DEPTH_STENCIL_ATTACHMENT);
-    return attachment && attachment->Valid();
+  WebGLAttachment* attachment = GetAttachment(GL_STENCIL_ATTACHMENT);
+  if (!attachment) {
+    attachment = GetAttachment(GL_DEPTH_STENCIL_ATTACHMENT);
   }
+  return attachment && attachment->Valid();
 }
 
 void WebGLFramebuffer::DeleteObjectImpl(gpu::gles2::GLES2Interface* gl) {

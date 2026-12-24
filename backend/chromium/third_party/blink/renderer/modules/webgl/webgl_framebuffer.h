@@ -62,15 +62,8 @@ class WebGLFramebuffer final : public WebGLObject {
     WebGLAttachment();
   };
 
-  explicit WebGLFramebuffer(WebGLContextObjectSupport*, bool opaque = false);
+  explicit WebGLFramebuffer(WebGLContextObjectSupport*);
   ~WebGLFramebuffer() override;
-
-  // An opaque framebuffer is one whose attachments are created and managed by
-  // the browser and not inspectable or alterable via Javascript. This is
-  // primarily used by the VRWebGLLayer interface.
-  static WebGLFramebuffer* CreateOpaque(WebGLContextObjectSupport*,
-                                        bool has_depth,
-                                        bool has_stencil);
 
   // For a non-multiview attachment, set the num_views parameter to 0. For a
   // multiview attachment, set the layer to the base view index.
@@ -100,14 +93,6 @@ class WebGLFramebuffer final : public WebGLObject {
 
   bool HasDepthBuffer() const;
   bool HasStencilBuffer() const;
-
-  void SetContentsChanged(bool changed) { contents_changed_ = changed; }
-
-  bool Opaque() const { return opaque_; }
-  void SetOpaqueHasDepth(bool has_depth) { opaque_has_depth_ = has_depth; }
-  void SetOpaqueHasStencil(bool has_stencil) {
-    opaque_has_stencil_ = has_stencil;
-  }
 
   // Wrapper for drawBuffersEXT/drawBuffersARB to work around a driver bug.
   void DrawBuffers(const Vector<GLenum>& bufs);
@@ -161,11 +146,6 @@ class WebGLFramebuffer final : public WebGLObject {
 
   bool has_ever_been_bound_;
   bool web_gl1_depth_stencil_consistent_;
-  bool contents_changed_ = false;
-  const bool opaque_;
-  bool opaque_has_depth_ = false;
-  bool opaque_has_stencil_ = false;
-  bool opaque_complete_ = false;
 
   Vector<GLenum> draw_buffers_;
   Vector<GLenum> filtered_draw_buffers_;

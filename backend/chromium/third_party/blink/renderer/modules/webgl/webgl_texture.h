@@ -30,7 +30,7 @@
 
 namespace blink {
 
-class WebGLTexture : public WebGLObject {
+class WebGLTexture final : public WebGLObject {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
@@ -45,15 +45,6 @@ class WebGLTexture : public WebGLObject {
   bool HasEverBeenBound() const { return Object() && target_; }
 
   static GLint ComputeLevelCount(GLsizei width, GLsizei height, GLsizei depth);
-
-  // See https://www.w3.org/TR/webxrlayers-1/#opaque-texture.
-  virtual bool IsOpaqueTexture() const { return false; }
-
- protected:
-  // Constructor for WebGLUnownedTexture.
-  explicit WebGLTexture(WebGLContextObjectSupport* ctx,
-                        GLuint texture,
-                        GLenum target);
 
  private:
   void DeleteObjectImpl(gpu::gles2::GLES2Interface*) override;
