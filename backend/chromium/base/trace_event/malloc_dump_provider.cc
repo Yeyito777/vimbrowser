@@ -11,7 +11,6 @@
 #include "base/allocator/buildflags.h"
 #include "base/compiler_specific.h"
 #include "base/debug/profiler.h"
-#include "base/feature_list.h"
 #include "base/format_macros.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
@@ -50,15 +49,6 @@ namespace base::trace_event {
 namespace {
 
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-// Whether to populate "discardable bytes" in "light" stats reported via
-// `MallocDumpProvider::OnMemoryDump`. This involves traversing the free list
-// which is expensive.
-BASE_FEATURE(kMallocDumpProviderPopulateDiscardableBytes,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-
-
-#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 void ReportPartitionAllocStats(ProcessMemoryDump* pmd,
                                MemoryDumpLevelOfDetail level_of_detail,
                                size_t* total_virtual_size,
@@ -72,9 +62,8 @@ void ReportPartitionAllocStats(ProcessMemoryDump* pmd,
                                                         level_of_detail);
   const bool is_light_dump =
       level_of_detail == MemoryDumpLevelOfDetail::kBackground;
-  const bool populate_discardable_bytes =
-      !is_light_dump ||
-      base::FeatureList::IsEnabled(kMallocDumpProviderPopulateDiscardableBytes);
+  // Populating "discardable bytes" involves traversing the free list.
+  constexpr bool populate_discardable_bytes = true;
 
   auto* allocator = allocator_shim::internal::PartitionAllocMalloc::Allocator();
   allocator->DumpStats("allocator", is_light_dump, populate_discardable_bytes,

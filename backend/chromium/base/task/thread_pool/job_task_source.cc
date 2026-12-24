@@ -9,13 +9,11 @@
 #include <utility>
 
 #include "base/check_op.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
 #include "base/notreached.h"
 #include "base/task/common/checked_lock.h"
-#include "base/task/task_features.h"
 #include "base/task/thread_pool/pooled_task_runner_delegate.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
@@ -25,10 +23,6 @@
 namespace base::internal {
 
 namespace {
-
-bool g_job_priority_boosting = false;
-
-BASE_FEATURE(kJobPriorityBoosting, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Capped to allow assigning task_ids from a bitfield.
 constexpr size_t kMaxWorkersPerJob = 32;
@@ -90,11 +84,6 @@ bool JobTaskSource::JoinFlag::ShouldWorkerSignal() {
   return value_.exchange(kNotWaiting, std::memory_order_relaxed) != kNotWaiting;
 }
 
-// static
-void JobTaskSource::InitializeFeatures() {
-  g_job_priority_boosting = FeatureList::IsEnabled(kJobPriorityBoosting);
-}
-
 JobTaskSource::JobTaskSource(const Location& from_here,
                              const TaskTraits& traits,
                              ThreadType originating_thread_type,
@@ -153,10 +142,6 @@ bool JobTaskSource::WillJoin() {
       state_before_add.worker_count() <
           GetMaxConcurrency(state_before_add.worker_count())) {
     return true;
-  }
-  for (auto& [_, worker_priority] : workers_priority_) {
-    worker_priority.BoostPriority(std::min(
-        PlatformThread::GetCurrentThreadType(), ThreadType::kAudioProcessing));
   }
   return WaitForParticipationOpportunity();
 }
@@ -259,14 +244,6 @@ TaskSource::RunStatus JobTaskSource::WillRunTask() {
   // Case B) or C):
   if (worker_count_before_add >= max_concurrency) {
     return RunStatus::kDisallowed;
-  }
-
-  if (g_job_priority_boosting) {
-    auto [_, inserted] = workers_priority_.emplace(
-        std::piecewise_construct,
-        std::forward_as_tuple(PlatformThread::CurrentId()),
-        std::forward_as_tuple());
-    CHECK(inserted);
   }
 
   DCHECK_LT(worker_count_before_add, max_concurrency);
@@ -392,10 +369,6 @@ bool JobTaskSource::DidProcessTask(TaskSource::Transaction* /*transaction*/) {
   // |worker_released_condition_|.
   CheckedAutoLock auto_lock(worker_lock_);
   const auto state_before_sub = state_.DecrementWorkerCount();
-
-  if (g_job_priority_boosting) {
-    workers_priority_.erase(PlatformThread::CurrentId());
-  }
 
   if (join_flag_.ShouldWorkerSignal()) {
     worker_released_condition_->Signal();

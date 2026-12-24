@@ -45,7 +45,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     AsyncTouchMoveThrottlingPolicy,
     kAsyncTouchMoveThrottlingPolicyParam);
 
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kLowerHighResolutionTimerThreshold);
 
 // Allows running DevTools main thread debugger even when a renderer process
 // hosts multiple main frames.

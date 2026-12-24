@@ -20,7 +20,6 @@
 #include "base/containers/span.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/features.h"
 #include "base/logging.h"
 #include "base/mac/code_signature.h"
 #include "base/mac/code_signature_spi.h"
@@ -569,16 +568,11 @@ bool ProcessRequirement::ValidateProcess(
 
 // static
 void ProcessRequirement::MaybeGatherMetrics() {
-  static BASE_FEATURE(kGatherProcessRequirementMetrics,
-                      "GatherProcessRequirementMetrics",
-                      base::FEATURE_ENABLED_BY_DEFAULT);
-  if (base::FeatureList::IsEnabled(kGatherProcessRequirementMetrics)) {
-    base::ThreadPool::PostTask(
-        FROM_HERE,
-        {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-         base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
-        base::BindOnce(&ProcessRequirement::GatherMetrics));
-  }
+  base::ThreadPool::PostTask(
+      FROM_HERE,
+      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
+       base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
+      base::BindOnce(&ProcessRequirement::GatherMetrics));
 }
 
 namespace {

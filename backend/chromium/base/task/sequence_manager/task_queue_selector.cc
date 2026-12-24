@@ -12,7 +12,6 @@
 #include "base/task/sequence_manager/associated_thread_id.h"
 #include "base/task/sequence_manager/task_queue_impl.h"
 #include "base/task/sequence_manager/work_queue.h"
-#include "base/task/task_features.h"
 #include "base/threading/thread_checker.h"
 #include "base/trace_event/trace_event.h"
 

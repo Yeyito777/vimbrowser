@@ -192,12 +192,9 @@ BrowserTaskQueues::BrowserTaskQueues(
   control_queue_->SetQueuePriority(BrowserTaskPriority::kControlPriority);
 
   // Run all pending queue
-  // Since this is used for control messages, it shouldn't be throttled by
-  // ScopedBestEffortExecutionFence.
-  run_all_pending_tasks_queue_ = sequence_manager->CreateTaskQueue(
-      base::sequence_manager::TaskQueue::Spec(
-          GetRunAllPendingTaskQueueName(thread_id))
-          .SetScopedExecutionFencesAllowed(false));
+  run_all_pending_tasks_queue_ =
+      sequence_manager->CreateTaskQueue(base::sequence_manager::TaskQueue::Spec(
+          GetRunAllPendingTaskQueueName(thread_id)));
   run_all_pending_tasks_queue_->SetQueuePriority(
       BrowserTaskPriority::kBestEffortPriority);
 

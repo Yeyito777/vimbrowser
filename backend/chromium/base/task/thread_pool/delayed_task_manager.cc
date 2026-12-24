@@ -67,7 +67,6 @@ void DelayedTaskManager::Start(
     CheckedAutoLock auto_lock(queue_lock_);
     DCHECK(!service_thread_task_runner_);
     service_thread_task_runner_ = std::move(service_thread_task_runner);
-    max_precise_delay = kMaxPreciseDelay.Get();
     std::tie(process_ripe_tasks_time, delay_policy) =
         GetTimeAndDelayPolicyToScheduleProcessRipeTasksLockRequired();
   }
@@ -93,7 +92,7 @@ void DelayedTaskManager::AddDelayedTask(
     CheckedAutoLock auto_lock(queue_lock_);
     task.delay_policy = subtle::MaybeOverrideDelayPolicy(
         task.delay_policy, task.delayed_run_time - task.queue_time,
-        max_precise_delay);
+        kMaxPreciseDelay);
 
     auto [old_process_ripe_tasks_time, old_delay_policy] =
         GetTimeAndDelayPolicyToScheduleProcessRipeTasksLockRequired();

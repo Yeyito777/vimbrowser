@@ -10,10 +10,8 @@
 
 #include "base/atomicops.h"
 #include "base/bits.h"
-#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/memory/discardable_memory.h"
-#include "base/memory/discardable_memory_internal.h"
 #include "base/memory/page_size.h"
 #include "base/memory/shared_memory_tracker.h"
 #include "base/numerics/safe_math.h"

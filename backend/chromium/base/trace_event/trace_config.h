@@ -136,9 +136,10 @@ class BASE_EXPORT TraceConfig {
   // |trace_options_string| is a comma-delimited list of trace options.
   // Possible options are: "record-until-full", "record-continuously" and
   // "record-as-much-as-possible".
-  // These are trace recoding modes and hence mutually exclusive. If more than one trace recording modes appear in the
-  // options_string, the last one takes precedence. If none of the trace
-  // recording mode is specified, recording mode is RECORD_UNTIL_FULL.
+  // These are trace recoding modes and hence mutually exclusive. If more than
+  // one trace recording modes appear in the options_string, the last one takes
+  // precedence. If none of the trace recording mode is specified, recording
+  // mode is RECORD_UNTIL_FULL.
   //
   // The trace option will first be reset to the default option
   // (record_mode set to RECORD_UNTIL_FULL) before options parsed from

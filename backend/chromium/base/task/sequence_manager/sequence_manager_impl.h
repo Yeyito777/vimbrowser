@@ -20,7 +20,6 @@
 #include "base/callback_list.h"
 #include "base/compiler_specific.h"
 #include "base/containers/circular_deque.h"
-#include "base/debug/crash_logging.h"
 #include "base/functional/callback_forward.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
@@ -106,9 +105,6 @@ class BASE_EXPORT SequenceManagerImpl
   SequenceManagerImpl& operator=(const SequenceManagerImpl&) = delete;
   ~SequenceManagerImpl() override;
 
-  // Initializes features for this class. See `base::features::Init()`.
-  static void InitializeFeatures();
-
   // SequenceManager implementation:
   void BindToCurrentThread() override;
   scoped_refptr<SequencedTaskRunner> GetTaskRunnerForCurrentTask() override;
@@ -125,7 +121,6 @@ class BASE_EXPORT SequenceManagerImpl
   void ReclaimMemory() override;
   bool GetAndClearSystemIsQuiescentBit() override;
   void SetWorkBatchSize(int work_batch_size) override;
-  void EnableCrashKeys(const char* async_stack_crash_key) override;
   size_t GetPendingTaskCountForTesting() const override;
   TaskQueue::Handle CreateTaskQueue(const TaskQueue::Spec& spec) override;
   std::string DescribeAllPendingTasks() const override;
@@ -133,7 +128,6 @@ class BASE_EXPORT SequenceManagerImpl
   void RemoveTaskObserver(TaskObserver* task_observer) override;
   std::optional<WakeUp> GetNextDelayedWakeUp() const override;
   TaskQueue::QueuePriority GetPriorityCount() const override;
-  std::vector<TaskQueue*> GetBestEffortTaskQueues() override;
 
   // SequencedTaskSource implementation:
   void SetRunTaskSynchronouslyAllowed(
@@ -308,13 +302,6 @@ class BASE_EXPORT SequenceManagerImpl
 
     int nesting_depth = 0;
     NonNestableTaskDeque non_nestable_task_queue;
-    // TODO(altimin): Switch to instruction pointer crash key when it's
-    // available.
-    raw_ptr<debug::CrashKeyString> file_name_crash_key = nullptr;
-    raw_ptr<debug::CrashKeyString> function_name_crash_key = nullptr;
-    raw_ptr<debug::CrashKeyString> async_stack_crash_key = nullptr;
-    std::array<char, static_cast<size_t>(debug::CrashKeySize::Size64)>
-        async_stack_buffer = {};
 
     internal::TaskQueueSelector selector;
     // RAW_PTR_EXCLUSION: Performance reasons(based on analysis of
@@ -440,10 +427,6 @@ class BASE_EXPORT SequenceManagerImpl
 
   TaskQueue::TaskTiming::TimeRecordingPolicy ShouldRecordTaskTiming(
       const internal::TaskQueueImpl* task_queue);
-
-  // Write the async stack trace onto a crash key as whitespace-delimited hex
-  // addresses.
-  void RecordCrashKeys(const PendingTask&);
 
   // Helper to terminate all scoped trace events to allow starting new ones
   // in SelectNextTask().

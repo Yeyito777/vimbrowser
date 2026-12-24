@@ -53,11 +53,6 @@ ThreadType PlatformThreadBase::GetCurrentThreadType() {
 }
 
 // static
-std::optional<TimeDelta> PlatformThreadBase::GetThreadLeewayOverride() {
-  return std::nullopt;
-}
-
-// static
 void PlatformThreadBase::SetNameCommon(const std::string& name) {
   ThreadIdNameManager::GetInstance()->SetName(name);
 }

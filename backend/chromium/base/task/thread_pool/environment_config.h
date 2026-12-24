@@ -21,8 +21,6 @@ namespace internal {
 enum EnvironmentType {
   FOREGROUND = 0,
   FOREGROUND_BLOCKING,
-  UTILITY,
-  UTILITY_BLOCKING,
   BACKGROUND,
   BACKGROUND_BLOCKING,
   ENVIRONMENT_COUNT  // Always last.
@@ -42,8 +40,6 @@ struct EnvironmentParams {
 constexpr auto kEnvironmentParams = std::to_array<EnvironmentParams>({
     {"Foreground", base::ThreadType::kDefault},
     {"ForegroundBlocking", base::ThreadType::kDefault},
-    {"Utility", base::ThreadType::kUtility},
-    {"UtilityBlocking", base::ThreadType::kUtility},
     {"Background", base::ThreadType::kBackground},
     {"BackgroundBlocking", base::ThreadType::kBackground},
 });

@@ -11,7 +11,6 @@
 
 #import <Foundation/Foundation.h>
 
-#include <atomic>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -22,7 +21,6 @@
 #include "base/apple/scoped_nsautorelease_pool.h"
 #include "base/auto_reset.h"
 #include "base/check_op.h"
-#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_policy.h"
@@ -30,7 +28,6 @@
 #include "base/metrics/histogram_samples.h"
 #include "base/notreached.h"
 #include "base/run_loop.h"
-#include "base/task/task_features.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
@@ -42,9 +39,6 @@
 namespace base {
 
 namespace {
-
-// Caches the state of the "TimerSlackMac" feature for efficiency.
-std::atomic_bool g_timer_slack = false;
 
 // Mask that determines which modes to use.
 enum { kCommonModeMask = 0b0000'0001, kAllModesMask = 0b0000'0111 };
@@ -188,21 +182,6 @@ void MessagePumpCFRunLoopBase::ScheduleDelayedWork(
     const Delegate::NextWorkInfo& next_work_info) {
   DCHECK(!next_work_info.is_immediate());
 
-  // The tolerance needs to be set before the fire date or it may be ignored.
-  if (GetAlignWakeUpsEnabled() &&
-      g_timer_slack.load(std::memory_order_relaxed) &&
-      !next_work_info.delayed_run_time.is_max() &&
-      delayed_work_leeway_ != next_work_info.leeway) {
-    if (!next_work_info.leeway.is_zero()) {
-      // Specify slack based on |next_work_info|.
-      CFRunLoopTimerSetTolerance(delayed_work_timer_.get(),
-                                 next_work_info.leeway.InSecondsF());
-    } else {
-      CFRunLoopTimerSetTolerance(delayed_work_timer_.get(), 0);
-    }
-    delayed_work_leeway_ = next_work_info.leeway;
-  }
-
   // No-op if the delayed run time hasn't changed.
   if (next_work_info.delayed_run_time != delayed_work_scheduled_at_) {
     if (next_work_info.delayed_run_time.is_max()) {
@@ -217,17 +196,6 @@ void MessagePumpCFRunLoopBase::ScheduleDelayedWork(
 
     delayed_work_scheduled_at_ = next_work_info.delayed_run_time;
   }
-}
-
-TimeTicks MessagePumpCFRunLoopBase::AdjustDelayedRunTime(
-    TimeTicks earliest_time,
-    TimeTicks run_time,
-    TimeTicks latest_time) {
-  if (g_timer_slack.load(std::memory_order_relaxed)) {
-    return earliest_time;
-  }
-  return MessagePump::AdjustDelayedRunTime(earliest_time, run_time,
-                                           latest_time);
 }
 
 #if BUILDFLAG(IS_IOS)
@@ -304,12 +272,6 @@ MessagePumpCFRunLoopBase::MessagePumpCFRunLoopBase(int initial_mode_mask) {
 // same number of run loops must be running when this object is destroyed.
 MessagePumpCFRunLoopBase::~MessagePumpCFRunLoopBase() {
   SetModeMask(0);
-}
-
-// static
-void MessagePumpCFRunLoopBase::InitializeFeatures() {
-  g_timer_slack.store(FeatureList::IsEnabled(kTimerSlackMac),
-                      std::memory_order_relaxed);
 }
 
 #if BUILDFLAG(IS_IOS)

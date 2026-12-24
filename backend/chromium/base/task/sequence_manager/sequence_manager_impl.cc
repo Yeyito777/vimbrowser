@@ -15,7 +15,6 @@
 #include "base/callback_list.h"
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
-#include "base/debug/crash_logging.h"
 #include "base/debug/stack_trace.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
@@ -26,7 +25,6 @@
 #include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/rand_util.h"
-#include "base/task/execution_fence.h"
 #include "base/task/sequence_manager/enqueue_order.h"
 #include "base/task/sequence_manager/task_queue_impl.h"
 #include "base/task/sequence_manager/task_time_observer.h"
@@ -46,11 +44,6 @@
 
 namespace base::sequence_manager {
 namespace {
-
-// Whether SequenceManagerImpl records crash keys. Enable via Finch when needed
-// for an investigation. Disabled by default to avoid unnecessary overhead.
-BASE_FEATURE(kRecordSequenceManagerCrashKeys,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 constinit thread_local internal::SequenceManagerImpl*
     thread_local_sequence_manager = nullptr;
@@ -124,25 +117,6 @@ void ReclaimMemoryFromQueue(internal::TaskQueueImpl* queue, LazyNow* lazy_now) {
   }
 }
 
-// Writes |address| in hexadecimal ("0x11223344") form starting from |output|
-// and moving backwards in memory. Returns a pointer to the first digit of the
-// result. Does *not* NUL-terminate the number.
-char* PrependHexAddress(char* output, const void* address) {
-  uintptr_t value = reinterpret_cast<uintptr_t>(address);
-  static const std::string_view kHexChars = "0123456789ABCDEF";
-  do {
-    *UNSAFE_TODO(output--) = kHexChars[value % 16];
-    value /= 16;
-  } while (value);
-  *UNSAFE_TODO(output--) = 'x';
-  *output = '0';
-  return output;
-}
-
-// Atomic to avoid TSAN flags when a test  tries to access the value before the
-// feature list is available.
-std::atomic_bool g_record_crash_keys = false;
-
 }  // namespace
 
 // static
@@ -173,20 +147,12 @@ SequenceManagerImpl::SequenceManagerImpl(
       main_thread_clock()->NowTicks() + kReclaimMemoryInterval;
 
   controller_->SetSequencedTaskSource(this);
-
-  if (settings_.should_block_on_scoped_fences && GetBestEffortPriority()) {
-    ScopedBestEffortExecutionFence::AddSequenceManager(this);
-  }
 }
 
 SequenceManagerImpl::~SequenceManagerImpl() {
   DCHECK_CALLED_ON_VALID_THREAD(associated_thread_->thread_checker);
   TRACE_EVENT_OBJECT_DELETED_WITH_ID(
       TRACE_DISABLED_BY_DEFAULT("sequence_manager"), "SequenceManager", this);
-
-  if (settings_.should_block_on_scoped_fences && GetBestEffortPriority()) {
-    ScopedBestEffortExecutionFence::RemoveSequenceManager(this);
-  }
 
 
   // Make sure no Task is running as given that RunLoop does not support the
@@ -267,17 +233,6 @@ std::unique_ptr<SequenceManagerImpl> SequenceManagerImpl::CreateUnbound(
       ThreadControllerWithMessagePumpImpl::CreateUnbound(settings);
   return WrapUnique(new SequenceManagerImpl(std::move(thread_controller),
                                             std::move(settings)));
-}
-
-// static
-void SequenceManagerImpl::InitializeFeatures() {
-  TaskQueueImpl::InitializeFeatures();
-  MessagePump::InitializeFeatures();
-  ThreadControllerWithMessagePumpImpl::InitializeFeatures();
-
-  g_record_crash_keys.store(
-      FeatureList::IsEnabled(kRecordSequenceManagerCrashKeys),
-      std::memory_order_relaxed);
 }
 
 void SequenceManagerImpl::BindToMessagePump(std::unique_ptr<MessagePump> pump) {
@@ -665,7 +620,7 @@ std::optional<WakeUp> SequenceManagerImpl::AdjustWakeUp(
 
 void SequenceManagerImpl::MaybeAddLeewayToTask(Task& task) const {
   if (!main_thread_only().time_domain) {
-    task.leeway = MessagePump::GetLeewayForCurrentThread();
+    task.leeway = kDefaultLeeway;
   }
 }
 
@@ -736,10 +691,6 @@ void SequenceManagerImpl::NotifyWillProcessTask(ExecutingTask* executing_task,
                                                 LazyNow* time_before_task) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("sequence_manager"),
                "SequenceManagerImpl::NotifyWillProcessTaskObservers");
-
-  if (g_record_crash_keys.load(std::memory_order_relaxed)) {
-    RecordCrashKeys(executing_task->pending_task);
-  }
 
   if (executing_task->task_queue->GetQuiescenceMonitored()) {
     main_thread_only().task_was_run_on_quiescence_monitored_queue = true;
@@ -1100,50 +1051,6 @@ bool SequenceManagerImpl::IsType(MessagePumpType type) const {
   return settings_.message_loop_type == type;
 }
 
-void SequenceManagerImpl::EnableCrashKeys(const char* async_stack_crash_key) {
-  DCHECK(!main_thread_only().async_stack_crash_key);
-  main_thread_only().async_stack_crash_key = debug::AllocateCrashKeyString(
-      async_stack_crash_key, debug::CrashKeySize::Size64);
-  static_assert(sizeof(main_thread_only().async_stack_buffer) ==
-                    static_cast<size_t>(debug::CrashKeySize::Size64),
-                "Async stack buffer size must match crash key size.");
-}
-
-void SequenceManagerImpl::RecordCrashKeys(const PendingTask& pending_task) {
-  // SetCrashKeyString is a no-op even if the crash key is null, but we'd still
-  // have construct the std::string_view that is passed in.
-  if (!main_thread_only().async_stack_crash_key) {
-    return;
-  }
-
-  // Write the async stack trace onto a crash key as whitespace-delimited hex
-  // addresses. These will be symbolized by the crash reporting system. With
-  // 63 characters we can fit the address of the task that posted the current
-  // task and its predecessor. Avoid HexEncode since it incurs a memory
-  // allocation and snprintf because it's about 3.5x slower on Android this
-  // this.
-  //
-  // See
-  // https://chromium.googlesource.com/chromium/src/+/main/docs/debugging_with_crash_keys.md
-  // for instructions for symbolizing these crash keys.
-  //
-  // TODO(skyostil): Find a way to extract the destination function address
-  // from the task.
-  size_t max_size = main_thread_only().async_stack_buffer.size();
-  char* const buffer = &main_thread_only().async_stack_buffer[0];
-  char* const buffer_end = &UNSAFE_TODO(buffer[max_size - 1]);
-  char* pos = buffer_end;
-  // Leave space for the NUL terminator.
-  pos = PrependHexAddress(UNSAFE_TODO(pos - 1), pending_task.task_backtrace[0]);
-  *(UNSAFE_TODO(--pos)) = ' ';
-  pos = PrependHexAddress(UNSAFE_TODO(pos - 1),
-                          pending_task.posted_from.program_counter());
-  DCHECK_GE(pos, buffer);
-  debug::SetCrashKeyString(
-      main_thread_only().async_stack_crash_key,
-      std::string_view(pos, static_cast<size_t>(buffer_end - pos)));
-}
-
 internal::TaskQueueImpl* SequenceManagerImpl::currently_executing_task_queue()
     const {
   if (main_thread_only().task_execution_stack.empty()) {
@@ -1154,20 +1061,6 @@ internal::TaskQueueImpl* SequenceManagerImpl::currently_executing_task_queue()
 
 TaskQueue::QueuePriority SequenceManagerImpl::GetPriorityCount() const {
   return settings().priority_settings.priority_count();
-}
-
-std::vector<TaskQueue*> SequenceManagerImpl::GetBestEffortTaskQueues() {
-  std::vector<TaskQueue*> queues;
-  if (std::optional<TaskQueue::QueuePriority> best_effort_priority =
-          GetBestEffortPriority()) {
-    for (internal::TaskQueueImpl* task_queue :
-         main_thread_only().active_queues) {
-      if (task_queue->GetQueuePriority() == *best_effort_priority) {
-        queues.push_back(task_queue);
-      }
-    }
-  }
-  return queues;
 }
 
 std::optional<TaskQueue::QueuePriority>

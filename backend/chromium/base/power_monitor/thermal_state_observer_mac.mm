@@ -16,8 +16,6 @@
 
 #include "base/apple/foundation_util.h"
 #include "base/apple/scoped_cftyperef.h"
-#include "base/feature_list.h"
-#include "base/features.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/power_monitor/power_monitor.h"
@@ -123,13 +121,7 @@ ThermalStateObserverMac::ThermalStateObserverMac(
                   usingBlock:on_state_change_block];
 
   auto on_speed_change_block = ^() {
-    if (FeatureList::IsEnabled(features::kReducePPMs)) {
-      PostTaskToGetSpeedLimit(speed_limit_update_callback);
-    } else {
-      int speed_limit = GetCurrentSpeedLimit();
-      DVLOG(1) << __func__ << ": " << speed_limit;
-      speed_limit_update_callback.Run(speed_limit);
-    }
+    PostTaskToGetSpeedLimit(speed_limit_update_callback);
   };
 
   uint32_t result = notify_register_dispatch(power_notification_key_,

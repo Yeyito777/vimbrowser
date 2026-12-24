@@ -28,7 +28,6 @@
 #include <limits>
 
 #include "base/check_deref.h"
-#include "base/message_loop/message_pump.h"
 #include "base/numerics/clamped_math.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -61,13 +60,7 @@ namespace {
 constexpr int kSpecCompliantMaxTimerNestingLevel = 6;
 constexpr base::TimeDelta kMinimumInterval = base::Milliseconds(4);
 
-base::TimeDelta GetMaxHighResolutionInterval() {
-  return base::MessagePump::GetAlignWakeUpsEnabled() &&
-                 base::FeatureList::IsEnabled(
-                     features::kLowerHighResolutionTimerThreshold)
-             ? base::Milliseconds(4)
-             : base::Milliseconds(32);
-}
+constexpr base::TimeDelta kMaxHighResolutionInterval = base::Milliseconds(32);
 
 // Maintains a set of DOMTimers for a given ExecutionContext. Assigns IDs to
 // timers; these IDs are the ones returned to web authors from setTimeout or
@@ -312,7 +305,7 @@ DOMTimer::DOMTimer(ExecutionContext& context,
   // may need to run on time to deliver the best user experience.
   // TODO(crbug.com/1153139): Remove IsAlignWakeUpsDisabledForProcess() in M121
   // once workaround is no longer needed by WebRTC apps.
-  bool precise = (timeout < GetMaxHighResolutionInterval()) ||
+  bool precise = (timeout < kMaxHighResolutionInterval) ||
                  scheduler::IsAlignWakeUpsDisabledForProcess();
 
   const int max_timer_nesting_level = kSpecCompliantMaxTimerNestingLevel;
