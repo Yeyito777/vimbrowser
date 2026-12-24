@@ -94,14 +94,6 @@ FileSystemAccessHandleBase::GetReadPermissionStatus() {
 FileSystemAccessHandleBase::PermissionStatus
 FileSystemAccessHandleBase::GetWritePermissionStatus() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessWriteMode)) {
-    // It is not currently possible to have write only handles, so no one should
-    // call this method. See also:
-    // http://wicg.github.io/file-system-access/#api-filesystemhandle-querypermission
-    mojo::ReportBadMessage("feature 'FileSystemAccessWriteMode' not enabled");
-    NOTREACHED();
-  }
   return handle_state_.write_grant->GetStatus();
 }
 
@@ -136,13 +128,6 @@ void FileSystemAccessHandleBase::DoRequestPermission(
     base::OnceCallback<void(blink::mojom::FileSystemAccessErrorPtr,
                             PermissionStatus)> callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessWriteMode) &&
-      mode == blink::mojom::FileSystemAccessPermissionMode::kWrite) {
-    // Rejects invalid mode at the very beginning.
-    mojo::ReportBadMessage("feature 'FileSystemAccessWriteMode' not enabled");
-    NOTREACHED();
-  }
 
   PermissionStatus current_status = GetPermissionStatusForMode(mode);
   // If we already have a valid permission status, just return that. Also just
@@ -181,63 +166,37 @@ void FileSystemAccessHandleBase::DoRequestPermission(
   // 3. Ask for both read and write permission at the same time, the permission
   // context should coalesce these into one prompt.
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessWriteMode)) {
-    // When the write mode feature is enabled, we need to check both read and
-    // write permission status.
-    if (GetReadPermissionStatus() == PermissionStatus::ASK &&
-        GetWritePermissionStatus() == PermissionStatus::ASK) {
-      handle_state_.read_grant->RequestPermission(
-          context().frame_id,
-          FileSystemAccessPermissionGrant::UserActivationState::kRequired,
-          base::DoNothing());
-      handle_state_.write_grant->RequestPermission(
-          context().frame_id,
-          FileSystemAccessPermissionGrant::UserActivationState::kRequired,
-          base::BindOnce(&FileSystemAccessHandleBase::DidRequestPermission,
-                         AsWeakPtr(), mode, std::move(callback)));
-      return;
-    }
-    if (GetReadPermissionStatus() == PermissionStatus::ASK) {
-      handle_state_.read_grant->RequestPermission(
-          context().frame_id,
-          FileSystemAccessPermissionGrant::UserActivationState::kRequired,
-          base::BindOnce(&FileSystemAccessHandleBase::DidRequestPermission,
-                         AsWeakPtr(), mode, std::move(callback)));
-      return;
-    }
-    if (GetWritePermissionStatus() == PermissionStatus::ASK) {
-      handle_state_.write_grant->RequestPermission(
-          context().frame_id,
-          FileSystemAccessPermissionGrant::UserActivationState::kRequired,
-          base::BindOnce(&FileSystemAccessHandleBase::DidRequestPermission,
-                         AsWeakPtr(), mode, std::move(callback)));
-      return;
-    }
-    NOTREACHED();
-  }
-
-  if (GetReadPermissionStatus() == PermissionStatus::ASK) {
-    // Ignore callback for the read permission request; if the request fails,
-    // the write permission request probably fails the same way. And we check
-    // the final permission status after the permission request completes
-    // anyway.
+  // Check both read and write permission status.
+  if (GetReadPermissionStatus() == PermissionStatus::ASK &&
+      GetWritePermissionStatus() == PermissionStatus::ASK) {
     handle_state_.read_grant->RequestPermission(
         context().frame_id,
         FileSystemAccessPermissionGrant::UserActivationState::kRequired,
         base::DoNothing());
+    handle_state_.write_grant->RequestPermission(
+        context().frame_id,
+        FileSystemAccessPermissionGrant::UserActivationState::kRequired,
+        base::BindOnce(&FileSystemAccessHandleBase::DidRequestPermission,
+                       AsWeakPtr(), mode, std::move(callback)));
+    return;
   }
-
-  // When the standalone write mode feature is disabled, we don't need to
-  // check the write permission status as it's always requested with read
-  // permission, i.e. only `GetReadWritePermissionStatus()` is valid here, and
-  // it must be ASK.
-  handle_state_.write_grant->RequestPermission(
-      context().frame_id,
-      FileSystemAccessPermissionGrant::UserActivationState::kRequired,
-      base::BindOnce(&FileSystemAccessHandleBase::DidRequestPermission,
-                     AsWeakPtr(), mode, std::move(callback)));
-  // Both read & write permission is either granted or denied at this point.
+  if (GetReadPermissionStatus() == PermissionStatus::ASK) {
+    handle_state_.read_grant->RequestPermission(
+        context().frame_id,
+        FileSystemAccessPermissionGrant::UserActivationState::kRequired,
+        base::BindOnce(&FileSystemAccessHandleBase::DidRequestPermission,
+                       AsWeakPtr(), mode, std::move(callback)));
+    return;
+  }
+  if (GetWritePermissionStatus() == PermissionStatus::ASK) {
+    handle_state_.write_grant->RequestPermission(
+        context().frame_id,
+        FileSystemAccessPermissionGrant::UserActivationState::kRequired,
+        base::BindOnce(&FileSystemAccessHandleBase::DidRequestPermission,
+                       AsWeakPtr(), mode, std::move(callback)));
+    return;
+  }
+  NOTREACHED();
 }
 
 void FileSystemAccessHandleBase::DidRequestPermission(
@@ -669,9 +628,7 @@ void FileSystemAccessHandleBase::DidRemove(
 
   // Update permission grants appropriately after removing the entry.
   // See crbug.com/421690393.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessRevokeReadOnRemove) &&
-      result == base::File::FILE_OK && manager()->permission_context() &&
+  if (result == base::File::FILE_OK && manager()->permission_context() &&
       ShouldTrackUsage(url_)) {
     manager()->permission_context()->NotifyEntryRemoved(
         context_.storage_key.origin(), PathInfo(url.path()));
@@ -730,9 +687,7 @@ void FileSystemAccessHandleBase::MaybeNotifyEntryModified(
     const storage::FileSystemURL& url) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessRevokeReadOnRemove) &&
-      manager()->permission_context() && ShouldTrackUsage(url)) {
+  if (manager()->permission_context() && ShouldTrackUsage(url)) {
     manager()->permission_context()->NotifyEntryModified(
         context().storage_key.origin(), PathInfo(url.path()));
   }

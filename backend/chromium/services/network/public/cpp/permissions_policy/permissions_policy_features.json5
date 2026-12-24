@@ -129,7 +129,6 @@
     {
       name: "CapturedSurfaceControl",
       permissions_policy_name: "captured-surface-control",
-      depends_on: ["CapturedSurfaceControl"],
     },
     {
       name: "ClientHintDPR",
@@ -189,7 +188,6 @@
       name: "ClientHintUAHighEntropyValues",
       permissions_policy_name: "ch-ua-high-entropy-values",
       feature_default: "EnableForAll",
-      depends_on: ["ClientHintUAHighEntropyValuesPermissionPolicy"],
     },
     {
       name: "ClientHintUAPlatform",
@@ -224,7 +222,6 @@
     {
       name: "ClientHintViewportHeight",
       permissions_policy_name: "ch-viewport-height",
-      depends_on: ["ViewportHeightClientHintHeader"],
     },
     {
       name: "ClientHintViewportWidth",
@@ -247,12 +244,10 @@
     {
       name: "ComputePressure",
       permissions_policy_name: "compute-pressure",
-      depends_on: ["ComputePressure"],
     },
     {
       name: "ControlledFrame",
       permissions_policy_name: "controlled-frame",
-      depends_on: ["ControlledFrame"],
       visibility: "IsolatedContext",
     },
     {
@@ -263,13 +258,11 @@
       name: "DeferredFetch",
       permissions_policy_name: "deferred-fetch",
       feature_default: "EnableForSelf",
-      depends_on: ["FetchLaterAPI"],
     },
     {
       name: "DeferredFetchMinimal",
       permissions_policy_name: "deferred-fetch-minimal",
       feature_default: "EnableForAll",
-      depends_on: ["FetchLaterAPI"],
     },
     {
       name: "DigitalCredentialsCreate",
@@ -279,18 +272,15 @@
     {
       name: "DigitalCredentialsGet",
       permissions_policy_name: "digital-credentials-get",
-      depends_on: ["WebIdentityDigitalCredentials"],
     },
     {
       name: "DirectSockets",
       permissions_policy_name: "direct-sockets",
-      depends_on: ["DirectSockets"],
       visibility: "IsolatedContext",
     },
     {
       name: "DirectSocketsPrivate",
       permissions_policy_name: "direct-sockets-private",
-      depends_on: ["DirectSockets"],
       visibility: "IsolatedContext",
     },
     {
@@ -352,7 +342,6 @@
     {
       name: "Hid",
       permissions_policy_name: "hid",
-      depends_on: ["WebHID"],
     },
     {
       name: "IdentityCredentialsGet",
@@ -385,7 +374,6 @@
     {
       name: "LocalFonts",
       permissions_policy_name: "local-fonts",
-      depends_on: ["FontAccess"],
     },
     {
       name: "LocalNetwork",
@@ -441,7 +429,6 @@
     {
       name: "MulticastInDirectSockets",
       permissions_policy_name: "direct-sockets-multicast",
-      depends_on: ["DirectSockets"],
       visibility: "IsolatedContext",
     },
     {
@@ -487,12 +474,10 @@
     {
       name: "ScreenWakeLock",
       permissions_policy_name: "screen-wake-lock",
-      depends_on: ["WakeLock"],
     },
     {
       name: "Serial",
       permissions_policy_name: "serial",
-      depends_on: ["Serial"],
       privacy_sensitive: true,
     },
     {
@@ -547,13 +532,11 @@
     {
       name: "Usb",
       permissions_policy_name: "usb",
-      depends_on: ["WebUSB"],
       privacy_sensitive: true,
     },
     {
       name: "UsbUnrestricted",
       permissions_policy_name: "usb-unrestricted",
-      depends_on: ["UnrestrictedUsb"],
       visibility: "IsolatedContext",
     },
     {

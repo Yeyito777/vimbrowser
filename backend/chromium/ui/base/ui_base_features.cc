@@ -22,9 +22,6 @@ BASE_FEATURE(kTouchTextEditingRedesign,
 // This feature enables drag and drop using touch input devices.
 BASE_FEATURE(kTouchDragAndDrop, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables forced colors mode for web content.
-BASE_FEATURE(kForcedColors, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enables the eye-dropper in the refresh color-picker for Windows, Mac
 // and Linux. This feature will be released for other platforms in later
 // milestones.
@@ -49,7 +46,5 @@ const char kPredictorNameEmpty[] = "empty";
 
 const char kFilterNameEmpty[] = "empty_filter";
 const char kFilterNameOneEuro[] = "one_euro_filter";
-
-BASE_FEATURE(kUseSystemDefaultAccentColors, base::FEATURE_ENABLED_BY_DEFAULT);
 
 }  // namespace features

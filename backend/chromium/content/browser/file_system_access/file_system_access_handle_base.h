@@ -5,7 +5,6 @@
 #ifndef CONTENT_BROWSER_FILE_SYSTEM_ACCESS_FILE_SYSTEM_ACCESS_HANDLE_BASE_H_
 #define CONTENT_BROWSER_FILE_SYSTEM_ACCESS_FILE_SYSTEM_ACCESS_HANDLE_BASE_H_
 
-#include "base/feature_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
@@ -18,7 +17,6 @@
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/file_system_access_permission_context.h"
 #include "storage/browser/file_system/file_system_url.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_permission_mode.mojom.h"
@@ -146,8 +144,7 @@ class CONTENT_EXPORT FileSystemAccessHandleBase {
   // rolled out.
   PermissionStatus GetEffectiveWritePermissionStatus();
 
-  // Calls NotifyEntryModified on the permission context for a given file, if
-  // the kFileSystemAccessRevokeReadOnRemove feature is enabled.
+  // Calls NotifyEntryModified on the permission context for a given file.
   // See crbug.com/421690393.
   void MaybeNotifyEntryModified(const storage::FileSystemURL& url);
 
@@ -240,19 +237,6 @@ void FileSystemAccessHandleBase::RunWithPermission(
                             CallbackArgType)> no_permission_callback,
     CallbackArgType callback_arg) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessWriteMode)) {
-    if (permission_to_request !=
-        blink::mojom::FileSystemAccessPermissionMode::kReadWrite) {
-      // Rejects invalid permission mode.
-      mojo::ReportBadMessage("feature 'FileSystemAccessWriteMode' not enabled");
-      std::move(no_permission_callback)
-          .Run(file_system_access_error::FromStatus(
-                   blink::mojom::FileSystemAccessStatus::kSecurityError),
-               std::move(callback_arg));
-      return;
-    }
-  }
 
   DoRequestPermission(
       permission_to_request,

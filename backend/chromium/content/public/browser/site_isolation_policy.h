@@ -72,8 +72,8 @@ class CONTENT_EXPORT SiteIsolationPolicy {
 
   // Returns whether defaulting to origin-keyed agent cluster (without
   // necessarily an origin-keyed process) is enabled.
-  // OriginAgentClusters are enabled by default if kOriginIsolationHeader and
-  // kOriginAgentClusterDefaultEnabled are enabled, and if there is no
+  // OriginAgentClusters are enabled by default if
+  // kOriginAgentClusterDefaultEnabled is enabled, and if there is no
   // enterprise policy forbidding it.
   static bool AreOriginAgentClustersEnabledByDefault(
       BrowserContext* browser_context);

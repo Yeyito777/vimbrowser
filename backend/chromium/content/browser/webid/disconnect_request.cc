@@ -75,9 +75,6 @@ void DisconnectRequest::SetCallbackAndStart(
 
   std::optional<DisconnectStatus> error_disconnect_status;
   switch (permission_status) {
-    case FederatedApiPermissionStatus::BLOCKED_VARIATIONS:
-      error_disconnect_status = DisconnectStatus::kDisabledInFlags;
-      break;
     case FederatedApiPermissionStatus::BLOCKED_SETTINGS:
       error_disconnect_status = DisconnectStatus::kDisabledInSettings;
       break;

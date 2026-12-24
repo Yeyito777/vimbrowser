@@ -1893,17 +1893,12 @@ void ChromeFileSystemAccessPermissionContext::NotifyEntryMoved(
     UpdateObjectPermission(origin, object->value, std::move(new_object));
   }
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessRevokeReadOnRemove)) {
-    MaybeRestoreReadPermission(origin, new_path.path);
-  }
+  MaybeRestoreReadPermission(origin, new_path.path);
 }
 
 void ChromeFileSystemAccessPermissionContext::NotifyEntryRemoved(
     const url::Origin& origin,
     const content::PathInfo& path) {
-  CHECK(base::FeatureList::IsEnabled(
-      blink::features::kFileSystemAccessRevokeReadOnRemove));
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (AncestorHasActivePermission(origin, path.path, GrantType::kRead)) {
@@ -1935,8 +1930,6 @@ void ChromeFileSystemAccessPermissionContext::NotifyEntryRemoved(
 void ChromeFileSystemAccessPermissionContext::NotifyEntryModified(
     const url::Origin& origin,
     const content::PathInfo& path) {
-  CHECK(base::FeatureList::IsEnabled(
-      blink::features::kFileSystemAccessRevokeReadOnRemove));
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   MaybeRestoreReadPermission(origin, path.path);

@@ -240,8 +240,8 @@ bool SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
 // static
 bool SiteIsolationPolicy::AreOriginAgentClustersEnabledByDefault(
     BrowserContext* browser_context) {
-  // OriginAgentClusters are enabled by default if OriginAgentCluster and
-  // kOriginAgentClusterDefaultEnabled are enabled, and if there is no
+  // OriginAgentClusters are enabled by default if
+  // kOriginAgentClusterDefaultEnabled is enabled, and if there is no
   // enterprise policy forbidding it.
   // This also returns true if kOriginKeyedProcessesByDefault is enabled,
   // because it depends on having OriginAgentClusters by default. This can be

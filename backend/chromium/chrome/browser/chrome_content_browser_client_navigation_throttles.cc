@@ -48,7 +48,6 @@
 #include "content/public/common/content_switches.h"
 #include "pdf/buildflags.h"
 #include "services/network/public/mojom/referrer_policy.mojom.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/gurl.h"
 
@@ -137,10 +136,6 @@ bool IsErrorPageAutoReloadEnabled() {
 // chrome/ code due to layering.
 void MaybeCreateAndAddVisitedLinkNavigationThrottle(
     content::NavigationThrottleRegistry& registry) {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks)) {
-    return;
-  }
   Profile* profile = Profile::FromBrowserContext(
       registry.GetNavigationHandle().GetWebContents()->GetBrowserContext());
   // Off-the-record profiles do not record history or visited links.

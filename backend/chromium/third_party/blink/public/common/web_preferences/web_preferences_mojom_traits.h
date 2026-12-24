@@ -530,13 +530,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.web_app_scope;
   }
 
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_FUCHSIA)
-  static bool disable_webauthn(const blink::web_pref::WebPreferences& r) {
-    return r.disable_webauthn;
-  }
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_FUCHSIA)
-
   static bool force_dark_mode_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.force_dark_mode_enabled;

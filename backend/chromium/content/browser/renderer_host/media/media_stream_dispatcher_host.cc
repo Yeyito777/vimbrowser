@@ -240,10 +240,6 @@ void MediaStreamDispatcherHost::OnZoomLevelChange(
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
   DCHECK(device.display_media_info);
 
-  if (!base::FeatureList::IsEnabled(blink::features::kCapturedSurfaceControl)) {
-    return;
-  }
-
   GetMediaStreamDeviceObserver()->OnZoomLevelChange(label, device, zoom_level);
 }
 
@@ -471,10 +467,6 @@ void MediaStreamDispatcherHost::SendWheel(
     blink::mojom::CapturedWheelActionPtr action) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-  if (!base::FeatureList::IsEnabled(blink::features::kCapturedSurfaceControl)) {
-    return;
-  }
-
   if (!action || action->relative_x < 0.0 || action->relative_x >= 1.0 ||
       action->relative_y < 0.0 || action->relative_y >= 1.0) {
     ReceivedBadMessage(render_frame_host_id_.child_id,
@@ -492,12 +484,6 @@ void MediaStreamDispatcherHost::UpdateZoomLevel(
     UpdateZoomLevelCallback callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-  if (!base::FeatureList::IsEnabled(blink::features::kCapturedSurfaceControl)) {
-    std::move(callback).Run(
-        blink::mojom::CapturedSurfaceControlResult::kUnknownError);
-    return;
-  }
-
   media_stream_manager_->UpdateZoomLevel(render_frame_host_id_, device_id,
                                          action, std::move(callback));
 }
@@ -506,12 +492,6 @@ void MediaStreamDispatcherHost::RequestCapturedSurfaceControlPermission(
     const base::UnguessableToken& session_id,
     RequestCapturedSurfaceControlPermissionCallback callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  if (!base::FeatureList::IsEnabled(blink::features::kCapturedSurfaceControl)) {
-    std::move(callback).Run(
-        blink::mojom::CapturedSurfaceControlResult::kUnknownError);
-    return;
-  }
 
   media_stream_manager_->RequestCapturedSurfaceControlPermission(
       render_frame_host_id_, session_id, std::move(callback));

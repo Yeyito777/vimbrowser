@@ -4003,9 +4003,7 @@ void WebContentsImpl::ShowCreatedWidget(int process_id,
   }
 
   RenderWidgetHostImpl* rwh = GetPrimaryMainFrame()->GetRenderWidgetHost();
-  if (base::FeatureList::IsEnabled(
-          blink::features::kBlockSelectPopupUnfocusedWindow) &&
-      !rwh->is_active()) {
+  if (!rwh->is_active()) {
     // If the OS window isn't focused, then don't open select element popups for
     // it: https://issues.chromium.org/issues/365089001
     widget_host_view->host()->ShutdownAndDestroyWidget(true);
@@ -7752,9 +7750,7 @@ void WebContentsImpl::RendererUnresponsive(
   base::UmaHistogramEnumeration(
       "ReportingAndNEL.UnresponsiveRenderer.CrashReportOutcome", outcome);
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kDocumentPolicyIncludeJSCallStacksInCrashReports) &&
-      this->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
+  if (this->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
     RenderProcessHost* rph = render_widget_host->GetProcess();
     if (rph) {
       RenderProcessHostImpl* process_host =

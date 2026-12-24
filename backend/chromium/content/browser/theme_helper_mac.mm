@@ -303,9 +303,6 @@ void ThemeHelperMac::LoadSystemColorsForCurrentAppearance(
       case blink::MacSystemColorID::kControlAccentColor:
         values[i] = NSColorToSkColor(NSColor.controlAccentColor);
         break;
-      case blink::MacSystemColorID::kKeyboardFocusIndicator:
-        values[i] = NSColorToSkColor(NSColor.keyboardFocusIndicatorColor);
-        break;
       case blink::MacSystemColorID::kSecondarySelectedControl:
         values[i] = NSColorToSkColor(
             NSColor.unemphasizedSelectedContentBackgroundColor);
