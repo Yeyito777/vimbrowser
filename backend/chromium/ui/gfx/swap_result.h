@@ -41,18 +41,6 @@ struct SwapTimings {
   // dicontinuities in associated UMA data.
   base::TimeTicks swap_end;
 
-  // When Display Compositor thread scheduled work to GPU Thread. For
-  // SkiaRenderer it's PostTask time for FinishPaintRenderPass or SwapBuffers
-  // whichever comes first.
-  base::TimeTicks viz_scheduled_draw;
-
-  // When GPU thread started draw submitted by Display Compositor thread. For
-  // SkiaRenderer it's FinishPaintRenderPass/SwapBuffers.
-  base::TimeTicks gpu_started_draw;
-
-  // When GPU scheduler removed the last required dependency.
-  base::TimeTicks gpu_task_ready;
-
   // When the GPU thread started scheduling overlays.
   base::TimeTicks gpu_started_overlay;
 

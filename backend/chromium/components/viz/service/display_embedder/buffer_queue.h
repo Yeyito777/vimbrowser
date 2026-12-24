@@ -179,12 +179,6 @@ class VIZ_SERVICE_EXPORT BufferQueue {
   // don't allocate buffers when you normally would. They will be recreated on
   // demand the next time GetNextBuffer() is called.
   bool buffers_destroyed_ = false;
-  // Started when DestroyBuffers() destroys all buffers, and reported the next
-  // time RecreateBuffersIfDestroyed() is called. The timer will be reset after
-  // reporting.
-  // Used to see how often we destroy buffers and recreate them very soon, which
-  // we want to be rare.
-  std::optional<base::ElapsedTimer> destroyed_timer_;
   // Whether or not to allocate these buffers as protected buffers.
   bool is_protected_ = false;
 };

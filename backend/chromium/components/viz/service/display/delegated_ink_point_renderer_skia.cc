@@ -4,7 +4,6 @@
 
 #include "components/viz/service/display/delegated_ink_point_renderer_skia.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "ui/gfx/delegated_ink_metadata.h"
@@ -64,20 +63,8 @@ gfx::Rect DelegatedInkPointRendererSkia::GetDamageRect() {
   return gfx::ToEnclosingRect(damage_rect_f);
 }
 
-base::TimeDelta GetImprovement(
-    const std::vector<gfx::DelegatedInkPoint>* points_to_draw,
-    const gfx::DelegatedInkMetadata* metadata) {
-  if (points_to_draw->size() == 0)
-    return base::Milliseconds(0);
-
-  return points_to_draw->back().timestamp() - metadata->timestamp();
-}
-
 std::vector<SkPoint> DelegatedInkPointRendererSkia::GetPointsToDraw() {
   std::vector<gfx::DelegatedInkPoint> ink_points_to_draw = FilterPoints();
-  UMA_HISTOGRAM_TIMES(
-      "Renderer.DelegatedInkTrail.LatencyImprovement.Skia.WithoutPrediction",
-      GetImprovement(&ink_points_to_draw, metadata_.get()));
 
   PredictPoints(&ink_points_to_draw);
 

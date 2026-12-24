@@ -50,9 +50,6 @@ struct COMPONENT_EXPORT(GFX) GpuFenceHandle {
   // Returns fd but the returned fd is not owned.
   int Peek() const;
 
-  // Returns global total number of clones since last call.
-  static uint32_t GetAndClearNumberOfClones();
-
  private:
   struct RefCountedScopedFence
       : public base::RefCountedThreadSafe<RefCountedScopedFence> {

@@ -55,7 +55,6 @@
 #include "media/gpu/chromeos/vulkan_overlay_adaptor.h"
 #endif
 
-
 namespace gfx {
 namespace mojom {
 class DelegatedInkPointRenderer;
@@ -166,9 +165,6 @@ class SkiaOutputSurfaceImplOnGpu
       base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb);
   void SwapBuffers(OutputSurfaceFrame frame);
 
-  void SetDependenciesResolvedTimings(base::TimeTicks task_ready);
-  void SetDrawTimings(base::TimeTicks task_ready);
-
   // Runs |deferred_framebuffer_draw_closure| when SwapBuffers() or CopyOutput()
   // will not.
   void SwapBuffersSkipped();
@@ -218,9 +214,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   void SetVSyncDisplayID(int64_t display_id);
 
-
   bool was_context_lost() { return context_state_->context_lost(); }
-
 
   // gpu::SharedContextState::ContextLostObserver implementation:
   void OnContextLost() override;
@@ -240,7 +234,6 @@ class SkiaOutputSurfaceImplOnGpu
   // Make context current for GL, and return false if the context is lost.
   // It will do nothing when Vulkan is used.
   bool MakeCurrent(bool need_framebuffer);
-
 
   void InitDelegatedInkPointRendererReceiver(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
@@ -264,7 +257,6 @@ class SkiaOutputSurfaceImplOnGpu
                                    const gfx::ColorSpace& color_space);
   void DestroySharedImage(gpu::Mailbox mailbox);
   void SetSharedImagePurgeable(const gpu::Mailbox& mailbox, bool purgeable);
-
 
   // Checks the relevant context for completed tasks and, indirectly, causes
   // associated completion callbacks to run.

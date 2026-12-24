@@ -231,9 +231,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   // dispatched to clients again.
   bool RequestCallbackOnGpuAvailable();
   virtual void OnGpuNoLongerBusy() = 0;
-#if BUILDFLAG(IS_MAC)
-  void RecordBeginFrameSourceAccuracy(base::TimeDelta delta);
-#endif
 
   // Notify the `InputClient` of the `BeginFrame`. This is to be called by
   // subclasses before notifying any observers.
@@ -248,7 +245,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   // The BeginFrameSource should not send the begin-frame messages to clients if
   // gpu is busy.
   bool is_gpu_busy_ = false;
-  base::TimeTicks gpu_busy_start_time_;
 
   // Keeps track of whether a begin-frame was paused, and whether
   // OnGpuNoLongerBusy() should be invoked when the gpu is no longer busy.
@@ -265,12 +261,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   GpuBusyThrottlingState gpu_busy_response_state_ =
       GpuBusyThrottlingState::kIdle;
 
-#if BUILDFLAG(IS_MAC)
-  base::TimeDelta total_delta_;
-  // The frame count since this histogram was recorded last time. It is recorded
-  // every 3600 frames, which is equivalent to every minute on a 60Hz monitors .
-  int frames_since_last_recording_ = 0;
-#endif
   raw_ptr<InputClient> input_client_ = nullptr;
 };
 
@@ -369,10 +359,6 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
 
   // DelayBasedTimeSourceClient implementation.
   void OnTimerTick() override;
-
-  const BeginFrameArgs& last_begin_frame_args() const {
-    return last_begin_frame_args_;
-  }
   const DelayBasedTimeSource* time_source() const { return time_source_.get(); }
 
  private:
@@ -390,7 +376,6 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers_;
   base::TimeDelta last_vsync_interval_;
   std::optional<base::TimeDelta> max_vrr_interval_ = std::nullopt;
-  int vrr_tick_count_ = 0;
   BeginFrameArgs last_begin_frame_args_;
   BeginFrameArgsGenerator begin_frame_args_generator_;
 };
@@ -430,10 +415,6 @@ class VIZ_COMMON_EXPORT ExternalBeginFrameSource : public BeginFrameSource {
   void OnSetBeginFrameSourcePaused(bool paused);
   void OnBeginFrame(const BeginFrameArgs& args);
 
-  const BeginFrameArgs& last_begin_frame_args() const {
-    return last_begin_frame_args_;
-  }
-
 #if BUILDFLAG(IS_ANDROID)
   // Notifies when the refresh rate of the display is updated. |refresh_rate| is
   // the rate in frames per second.
@@ -464,7 +445,6 @@ class VIZ_COMMON_EXPORT ExternalBeginFrameSource : public BeginFrameSource {
 
  private:
   BeginFrameArgs pending_begin_frame_args_;
-  base::MetricsSubSampler metrics_sub_sampler_;
 };
 
 }  // namespace viz
