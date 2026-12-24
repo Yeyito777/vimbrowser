@@ -239,13 +239,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
   virtual bool IsLiveRunningServiceWorker(
       int64_t service_worker_version_id) = 0;
 
-  // Returns the AssociatedInterfaceProvider for the worker specified by
-  // `service_worker_version_id`. The caller can use InterfaceProvider to bind
-  // interfaces exposed by the Service Worker. CHECKs if
-  // `IsLiveRunningServiceWorker()` returns false.
-  virtual blink::AssociatedInterfaceProvider& GetRemoteAssociatedInterfaces(
-      int64_t service_worker_version_id) = 0;
-
   // Adds `message` to a service worker's DevTools console.
   virtual void AddMessageToConsole(int64_t service_worker_version_id,
                                    blink::mojom::ConsoleMessageLevel level,

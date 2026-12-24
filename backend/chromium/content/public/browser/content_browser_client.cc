@@ -198,13 +198,6 @@ std::string ContentBrowserClient::GetSiteDisplayNameForCdmProcess(
   return site_url.spec();
 }
 
-void ContentBrowserClient::OverrideURLLoaderFactoryParams(
-    BrowserContext* browser_context,
-    const url::Origin& origin,
-    bool is_for_isolated_world,
-    bool is_for_service_worker,
-    network::mojom::URLLoaderFactoryParams* factory_params) {}
-
 bool ContentBrowserClient::ShouldBlockTrackers(RenderFrameHost* frame) {
   return false;
 }

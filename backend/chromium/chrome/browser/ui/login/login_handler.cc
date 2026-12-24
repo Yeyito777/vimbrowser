@@ -122,10 +122,6 @@ LoginHandler::LoginHandler(
   GetAllLoginHandlers().push_back(weak_factory_.GetWeakPtr());
 }
 
-void LoginHandler::NotifyAuthNeeded() {
-  // Only used by tests. This is being refactored. https://crbug.com/1371177.
-}
-
 void LoginHandler::NotifyAuthSupplied(std::u16string_view username,
                                       std::u16string_view password) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -263,9 +259,7 @@ void LoginHandler::BuildViewAndNotify(
     const std::u16string& authority,
     const std::u16string& explanation) {
   bool success = BuildViewImpl(authority, explanation);
-  if (success) {
-    NotifyAuthNeeded();
-  } else {
+  if (!success) {
     // CancelAuth results in synchronous destruction of `this`. As building the
     // view happens synchronously, we dispatch the cancellation to avoid
     // re-entrancy into the calling code.

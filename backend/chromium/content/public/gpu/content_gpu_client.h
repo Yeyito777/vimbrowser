@@ -45,9 +45,6 @@ class CONTENT_EXPORT ContentGpuClient {
       const gpu::GpuDriverBugWorkarounds& gpu_workarounds,
       mojo::BinderMap* binders) {}
 
-  // Called immediately after the sandbox is initialized on the main thread.
-  virtual void PostSandboxInitialized() {}
-
 #if BUILDFLAG(IS_ANDROID)
   // Allows client to supply these object instances instead of having content
   // internally create one.

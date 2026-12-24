@@ -26,9 +26,6 @@ namespace content {
 // given RenderWidgetHost. The renderer will notify this when sumitting a
 // CompositorFrame.
 //
-// When ReportAllFrameSubmissionsForTesting(true) is called, this will be
-// notified of all frame submissions.
-//
 // All RenderFrameMetadataProvider::Observer will be notified.
 class CONTENT_EXPORT RenderFrameMetadataProviderImpl
     : public RenderFrameMetadataProvider,
@@ -63,10 +60,6 @@ class CONTENT_EXPORT RenderFrameMetadataProviderImpl
       cc::mojom::RootScrollOffsetUpdateFrequency frequency);
 #endif
 
-  // Notifies the renderer to begin sending a notification on all frame
-  // submissions.
-  void ReportAllFrameSubmissionsForTesting(bool enabled);
-
   void DidProcessFrame(uint32_t frame_token, base::TimeTicks activation_time);
   void ResetFrameTokenMessageQueue();
 
@@ -84,13 +77,11 @@ class CONTENT_EXPORT RenderFrameMetadataProviderImpl
   void OnRenderFrameMetadataChangedAfterActivation(
       cc::RenderFrameMetadata metadata,
       base::TimeTicks activation_time);
-  void OnFrameTokenFrameSubmissionForTesting(base::TimeTicks activation_time);
 
   // cc::mojom::RenderFrameMetadataObserverClient:
   void OnRenderFrameMetadataChanged(
       uint32_t frame_token,
       const cc::RenderFrameMetadata& metadata) override;
-  void OnFrameSubmissionForTesting(uint32_t frame_token) override;
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
   void OnRootScrollOffsetChanged(
       const gfx::PointF& root_scroll_offset) override;
@@ -115,7 +106,6 @@ class CONTENT_EXPORT RenderFrameMetadataProviderImpl
   std::optional<cc::mojom::RootScrollOffsetUpdateFrequency>
       pending_root_scroll_offset_update_frequency_;
 #endif
-  std::optional<bool> pending_report_all_frame_submission_for_testing_;
 
   base::WeakPtrFactory<RenderFrameMetadataProviderImpl> weak_factory_{this};
 };

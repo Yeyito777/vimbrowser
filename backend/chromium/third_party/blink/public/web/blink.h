@@ -90,11 +90,6 @@ BLINK_EXPORT v8::Isolate* CreateMainThreadIsolate();
 BLINK_EXPORT void MemoryPressureNotificationToAllIsolates(
     v8::MemoryPressureLevel);
 
-// Send a request to the all isolates to prioritize energy efficiency
-// because the embedder is running in battery saver mode.
-BLINK_EXPORT void SetBatterySaverModeForAllIsolates(
-    bool battery_saver_mode_enabled);
-
 // Logs stats. Intended to be called during shutdown.
 BLINK_EXPORT void LogStatsDuringShutdown();
 

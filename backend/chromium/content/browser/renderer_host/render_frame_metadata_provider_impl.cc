@@ -51,11 +51,6 @@ void RenderFrameMetadataProviderImpl::Bind(
     pending_root_scroll_offset_update_frequency_.reset();
   }
 #endif
-  if (pending_report_all_frame_submission_for_testing_.has_value()) {
-    ReportAllFrameSubmissionsForTesting(
-        *pending_report_all_frame_submission_for_testing_);
-    pending_report_all_frame_submission_for_testing_.reset();
-  }
 }
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
@@ -71,17 +66,6 @@ void RenderFrameMetadataProviderImpl::UpdateRootScrollOffsetUpdateFrequency(
 }
 #endif
 
-void RenderFrameMetadataProviderImpl::ReportAllFrameSubmissionsForTesting(
-    bool enabled) {
-  if (!render_frame_metadata_observer_remote_) {
-    pending_report_all_frame_submission_for_testing_ = enabled;
-    return;
-  }
-
-  render_frame_metadata_observer_remote_->ReportAllFrameSubmissionsForTesting(
-      enabled);
-}
-
 const cc::RenderFrameMetadata&
 RenderFrameMetadataProviderImpl::LastRenderFrameMetadata() {
   return last_render_frame_metadata_;
@@ -94,12 +78,6 @@ void RenderFrameMetadataProviderImpl::
   last_render_frame_metadata_ = std::move(metadata);
   for (Observer& observer : observers_)
     observer.OnRenderFrameMetadataChangedAfterActivation(activation_time);
-}
-
-void RenderFrameMetadataProviderImpl::OnFrameTokenFrameSubmissionForTesting(
-    base::TimeTicks activation_time) {
-  for (Observer& observer : observers_)
-    observer.OnRenderFrameSubmission();
 }
 
 void RenderFrameMetadataProviderImpl::DidProcessFrame(
@@ -125,13 +103,6 @@ void RenderFrameMetadataProviderImpl::OnRenderFrameMetadataChanged(
   base::WeakPtr<RenderFrameMetadataProviderImpl> self =
       weak_factory_.GetWeakPtr();
 
-  for (Observer& observer : observers_) {
-    observer.OnRenderFrameMetadataChangedBeforeActivation(metadata);
-    if (!self) {
-      return;
-    }
-  }
-
   if (metadata.local_surface_id != last_local_surface_id_) {
     last_local_surface_id_ = metadata.local_surface_id;
     for (Observer& observer : observers_) {
@@ -153,14 +124,6 @@ void RenderFrameMetadataProviderImpl::OnRenderFrameMetadataChanged(
       base::BindOnce(&RenderFrameMetadataProviderImpl::
                          OnRenderFrameMetadataChangedAfterActivation,
                      weak_factory_.GetWeakPtr(), std::move(metadata)));
-}
-
-void RenderFrameMetadataProviderImpl::OnFrameSubmissionForTesting(
-    uint32_t frame_token) {
-  frame_token_message_queue_.EnqueueOrRunFrameTokenCallback(
-      frame_token, base::BindOnce(&RenderFrameMetadataProviderImpl::
-                                      OnFrameTokenFrameSubmissionForTesting,
-                                  weak_factory_.GetWeakPtr()));
 }
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)

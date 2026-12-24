@@ -318,11 +318,8 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
                                const viz::LocalSurfaceId& id) override {}
 
   // RenderFrameMetadataProvider::Observer implementation.
-  void OnRenderFrameMetadataChangedBeforeActivation(
-      const cc::RenderFrameMetadata& metadata) override {}
   void OnRenderFrameMetadataChangedAfterActivation(
       base::TimeTicks activation_time) override;
-  void OnRenderFrameSubmission() override {}
   void OnLocalSurfaceIdChanged(
       const cc::RenderFrameMetadata& metadata) override {}
 

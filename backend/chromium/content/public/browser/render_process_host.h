@@ -393,8 +393,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   //
   //   1. IO thread, |ChildProcessImpl::BindReceiver()| (child_thread_impl.cc)
   //   2. IO thread ,|ContentClient::BindChildProcessInterface()|
-  //   3. Main thread, |ChildThreadImpl::OnBindReceiver()| (virtual)
-  //   4. Possibly more steps, depending on the ChildThreadImpl subclass.
   virtual void BindReceiver(mojo::GenericPendingReceiver receiver) = 0;
 
   // Returns the time of the last call to Init that was completed successfully
@@ -653,13 +651,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // |callback| once this has completed.
   virtual void DumpProfilingData(base::OnceClosure callback) {}
 #endif
-
-
-  // Asks the renderer process to prioritize energy efficiency because the
-  // embedder is in battery saver mode. This signal is propagated to blink and
-  // v8. The default state is `false`, meaning the power/speed tuning is left up
-  // to the different components to figure out.
-  virtual void SetBatterySaverMode(bool battery_saver_mode_enabled) = 0;
 
   // Return the memory usage of this process. On Android this value is
   // provided by the renderer periodically. On other platforms this value is

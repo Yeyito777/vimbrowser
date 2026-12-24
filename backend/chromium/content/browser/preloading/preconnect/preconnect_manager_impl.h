@@ -125,7 +125,6 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
 
   void SetNetworkContextForTesting(
       network::mojom::NetworkContext* network_context) override;
-  void SetObserverForTesting(Observer* observer) override;
 
  private:
   using PreresolveJobMap = base::IDMap<std::unique_ptr<PreresolveJob>>;
@@ -169,7 +168,6 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
 
   // Only used in tests.
   raw_ptr<network::mojom::NetworkContext> network_context_ = nullptr;
-  raw_ptr<Observer> observer_ = nullptr;
 
   base::WeakPtrFactory<PreconnectManagerImpl> weak_factory_{this};
 };

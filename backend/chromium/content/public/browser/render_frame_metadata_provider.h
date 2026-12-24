@@ -15,26 +15,17 @@ namespace content {
 // Notifies all Observer of the submission of CompositorFrames which cause a
 // change in RenderFrameMetadata.
 //
-// When ReportAllFrameSubmissionsForTesting(true) is called, this will be
-// notified of all frame submissions.
-//
 // An Observer is provided, so that multiple sources can all observe the
 // metadata for a given RenderWidgetHost.
 class CONTENT_EXPORT RenderFrameMetadataProvider {
  public:
-  // Observer which is notified when RenderFrameMetadata has changed. This is
-  // also notified of all frame submissions if
-  // RenderFrameMetadataProvider::ReportAllFrameSubmissionsForTesting(true) has
-  // been called.
+  // Observer which is notified when RenderFrameMetadata has changed.
   class Observer {
    public:
     virtual ~Observer() {}
 
-    virtual void OnRenderFrameMetadataChangedBeforeActivation(
-        const cc::RenderFrameMetadata& metadata) = 0;
     virtual void OnRenderFrameMetadataChangedAfterActivation(
         base::TimeTicks activation_time) = 0;
-    virtual void OnRenderFrameSubmission() = 0;
 
     // Called to indicate that the viz::LocalSurfaceId within the
     // RenderFrameMetadata has changed. Note that this is called as

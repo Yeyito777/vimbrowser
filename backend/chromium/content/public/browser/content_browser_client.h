@@ -458,26 +458,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       BrowserContext* browser_context,
       const GURL& site_url);
 
-  // This method allows the //content embedder to override |factory_params| with
-  // |origin|-specific properties (e.g. with relaxed Cross-Origin Read Blocking
-  // enforcement as needed by some extensions, or with extension-specific CORS
-  // exclusions).
-  //
-  // This method may be called in the following cases:
-  // - The default factory to be used by a frame or worker.  In this case both
-  //   the |origin| and |request_initiator_origin_lock| are the origin of the
-  //   frame or worker (or the origin that is being committed in the frame).
-  // - An isolated-world-specific factory for origins covered via
-  //   RenderFrameHost::MarkIsolatedWorldAsRequiringSeparateURLLoaderFactory.
-  //   In this case |origin| is the origin of the isolated world and the
-  //   |request_initiator_origin_lock| is the origin committed in the frame.
-  virtual void OverrideURLLoaderFactoryParams(
-      BrowserContext* browser_context,
-      const url::Origin& origin,
-      bool is_for_isolated_world,
-      bool is_for_service_worker,
-      network::mojom::URLLoaderFactoryParams* factory_params);
-
   // Whether the network service should abort tracker requests made by `frame`
   // and its dedicated workers. Read whenever their URLLoaderFactories are
   // created.
@@ -1107,21 +1087,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // the actual requesting RenderFrameHost as its first argument at dispatch.
   virtual void RegisterBrowserInterfaceBindersForFrame(
       mojo::BinderMapWithContext<RenderFrameHost*>* map) {}
-
-  // Allows to register browser interfaces which are exposed to a service worker
-  // execution context.
-  virtual void RegisterBrowserInterfaceBindersForServiceWorker(
-      BrowserContext* browser_context,
-      const ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      mojo::BinderMapWithContext<const ServiceWorkerVersionBaseInfo&>* map) {}
-
-  // Allows the embedder to register browser channel-associated interfaces that
-  // are exposed through the ServiceWorker. `service_worker_version_info`
-  // contains the information to uniquely identify the service worker instance.
-  // `associated_registry` contains interfaces provided by the browser.
-  virtual void RegisterAssociatedInterfaceBindersForServiceWorker(
-      const ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      blink::AssociatedInterfaceRegistry& associated_registry) {}
 
   // Allows the embedder to register per-WebUI interface brokers that are used
   // for handling Mojo.bindInterface in WebUI JavaScript.

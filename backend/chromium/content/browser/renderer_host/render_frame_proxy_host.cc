@@ -55,8 +55,6 @@ namespace content {
 
 namespace {
 
-RenderFrameProxyHost::TestObserver* g_observer_for_testing = nullptr;
-
 // The (process id, routing id) pair that identifies one RenderFrameProxy.
 typedef std::pair<int32_t, int32_t> RenderFrameProxyHostID;
 using RoutingIDFrameProxyMap =
@@ -72,13 +70,6 @@ TokenFrameMap& GetTokenFrameProxyMap() {
 }
 
 }  // namespace
-
-// static
-void RenderFrameProxyHost::SetObserverForTesting(TestObserver* observer) {
-  // Prevent clobbering by previously set TestObserver.
-  DCHECK(!observer || (observer && !g_observer_for_testing));
-  g_observer_for_testing = observer;
-}
 
 // static
 RenderFrameProxyHost* RenderFrameProxyHost::FromID(int process_id,
@@ -150,15 +141,9 @@ RenderFrameProxyHost::RenderFrameProxyHost(
     cross_process_frame_connector_ =
         std::make_unique<CrossProcessFrameConnector>(this);
   }
-
-  if (g_observer_for_testing)
-    g_observer_for_testing->OnCreated(this);
 }
 
 RenderFrameProxyHost::~RenderFrameProxyHost() {
-  if (g_observer_for_testing)
-    g_observer_for_testing->OnDeleted(this);
-
   if (GetProcess()->IsInitializedAndNotDead()) {
     // TODO(nasko): For now, don't send this IPC for top-level frames, as
     // the top-level RenderFrame will delete the RenderFrameProxy.
@@ -781,9 +766,6 @@ void RenderFrameProxyHost::BindRemoteFrameInterfaces(
 
   remote_frame_.Bind(std::move(remote_frame));
   remote_frame_host_receiver_.Bind(std::move(remote_frame_host_receiver));
-
-  if (g_observer_for_testing)
-    g_observer_for_testing->OnRemoteFrameBound(this);
 }
 
 void RenderFrameProxyHost::BindRemoteMainFrameInterfaces(
@@ -797,9 +779,6 @@ void RenderFrameProxyHost::BindRemoteMainFrameInterfaces(
   remote_main_frame_.Bind(std::move(remote_main_frame));
   remote_main_frame_host_receiver_.Bind(
       std::move(remote_main_frame_host_receiver));
-
-  if (g_observer_for_testing)
-    g_observer_for_testing->OnRemoteMainFrameBound(this);
 }
 
 void RenderFrameProxyHost::TearDownMojoConnection() {

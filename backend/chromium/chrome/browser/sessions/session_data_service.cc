@@ -79,12 +79,8 @@ void SessionDataService::MaybeContinueDeletionFromLastSesssion(
   // Skip session cookie deletion as they already get cleared on startup.
   // (SQLitePersistentCookieStore::Backend::DeleteSessionCookiesOnStartup)
   deleter_->DeleteSessionOnlyData(
-      /*skip_session_cookies=*/true,
-      base::BindOnce(&SessionDataService::OnCleanupAtStartupFinished,
-                     weak_factory_.GetWeakPtr()));
+      /*skip_session_cookies=*/true, base::DoNothing());
 }
-
-void SessionDataService::OnCleanupAtStartupFinished() {}
 
 void SessionDataService::SetStatusPref(Status status) {
   profile_->GetPrefs()->SetInteger(kSessionDataStatusPref,

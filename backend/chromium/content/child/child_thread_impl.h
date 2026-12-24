@@ -101,15 +101,11 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
 
   virtual void BindServiceInterface(mojo::GenericPendingReceiver receiver);
 
-  virtual void OnBindReceiver(mojo::GenericPendingReceiver receiver);
-
  protected:
   friend class ChildProcess;
 
   // Called when the process refcount is 0.
   virtual void OnProcessFinalRelease();
-
-  virtual void SetBatterySaverMode(bool battery_saver_mode_enabled);
 
   // Must be called by subclasses during initialization if and only if they set
   // |Options::expose_interfaces_to_browser| to |true|. This makes |binders|

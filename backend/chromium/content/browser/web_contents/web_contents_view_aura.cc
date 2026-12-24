@@ -828,11 +828,6 @@ void WebContentsViewAura::SetPageTitle(const std::u16string& title) {
     child_window->SetTitle(title);
 }
 
-void WebContentsViewAura::RenderViewReady() {}
-
-void WebContentsViewAura::RenderViewHostChanged(RenderViewHost* old_host,
-                                                RenderViewHost* new_host) {}
-
 void WebContentsViewAura::UpdateLayerRetention() {
   // Background tabs keep their windows in the window tree. Their layers would
   // otherwise add to the cost of every frame of the browser window. A capture
@@ -850,8 +845,6 @@ void WebContentsViewAura::OnCapturerCountChanged() {
     video_capture_lock_.reset();
   }
 }
-
-void WebContentsViewAura::FullscreenStateChanged(bool is_fullscreen) {}
 
 ////////////////////////////////////////////////////////////////////////////////
 // WebContentsViewAura, RenderViewHostDelegateView implementation:

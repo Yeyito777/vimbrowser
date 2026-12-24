@@ -2066,11 +2066,6 @@ void RenderProcessHostImpl::CreateNotificationService(
 }
 
 
-void RenderProcessHostImpl::SetBatterySaverMode(
-    bool battery_saver_mode_enabled) {
-  child_process_->SetBatterySaverMode(battery_saver_mode_enabled);
-}
-
 
 base::ScopedClosureRunner RenderProcessHostImpl::DelayProcessShutdown(
     const base::TimeDelta& subframe_shutdown_timeout,
