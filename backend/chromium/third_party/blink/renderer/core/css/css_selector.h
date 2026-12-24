@@ -372,7 +372,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoPopoverOpen,
     kPseudoRelativeAnchor,
     kPseudoSlotted,
-    kPseudoSpatialNavigationFocus,
     kPseudoSpellingError,
     kPseudoTargetText,
 

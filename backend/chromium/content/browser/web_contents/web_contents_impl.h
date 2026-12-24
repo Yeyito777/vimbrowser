@@ -994,9 +994,6 @@ class CONTENT_EXPORT WebContentsImpl
   // a document currently in Picture-in-Picture mode.
   void SetHasPictureInPictureDocument(bool has_picture_in_picture_document);
 
-  // Sets the spatial navigation state.
-  void SetSpatialNavigationDisabled(bool disabled);
-
   // Called when a file selection is to be done.
   void RunFileChooser(
       base::WeakPtr<FileChooserImpl> file_chooser,
@@ -1755,8 +1752,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool showing_context_menu_;
 
   base::flat_map<MediaPlayerId, gfx::Size> cached_video_sizes_;
-
-  bool is_spatial_navigation_disabled_ = false;
 
   bool is_currently_audible_ = false;
   bool was_ever_audible_ = false;

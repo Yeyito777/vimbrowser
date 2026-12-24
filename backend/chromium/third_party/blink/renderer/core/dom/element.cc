@@ -233,7 +233,6 @@
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
@@ -7813,58 +7812,10 @@ void Element::blur() {
   }
 }
 
-bool Element::SupportsSpatialNavigationFocus() const {
-  // This function checks whether the element satisfies the extended criteria
-  // for the element to be focusable, introduced by spatial navigation feature,
-  // i.e. checks if click or keyboard event handler is specified.
-  // This is the way to make it possible to navigate to (focus) elements
-  // which web designer meant for being active (made them respond to click
-  // events).
-  if (!IsSpatialNavigationEnabled(GetDocument().GetFrame())) {
-    return false;
-  }
-
-  return HasSpatialNavigationFocusHeuristics();
-}
-
-bool Element::HasSpatialNavigationFocusHeuristics() const {
-  if (!GetLayoutObject()) {
-    return false;
-  }
-
-  if (HasJSBasedEventListeners(event_type_names::kClick) ||
-      HasJSBasedEventListeners(event_type_names::kKeydown) ||
-      HasJSBasedEventListeners(event_type_names::kKeypress) ||
-      HasJSBasedEventListeners(event_type_names::kKeyup) ||
-      HasJSBasedEventListeners(event_type_names::kMouseover) ||
-      HasJSBasedEventListeners(event_type_names::kMouseenter)) {
-    return true;
-  }
-
-  // Some web apps use click-handlers to react on clicks within rects that are
-  // styled with {cursor: pointer}. Such rects *look* clickable so they probably
-  // are. Here we make Hand-trees' tip, the first (biggest) node with {cursor:
-  // pointer}, navigable because users shouldn't need to navigate through every
-  // sub element that inherit this CSS.
-  if (GetComputedStyle()->Cursor() == ECursor::kPointer) {
-    if (!GetComputedStyle()->CursorIsInherited()) {
-      return true;
-    }
-  }
-
-  if (!IsSVGElement()) {
-    return false;
-  }
-  return (HasEventListeners(event_type_names::kFocus) ||
-          HasEventListeners(event_type_names::kBlur) ||
-          HasEventListeners(event_type_names::kFocusin) ||
-          HasEventListeners(event_type_names::kFocusout));
-}
-
 bool Element::CanBeKeyboardFocusableScroller(
     UpdateBehavior update_behavior) const {
   // A node is scrollable depending on its layout size. As such, it is important
-  // to have up to date style and layout before calling IsScrollableNode.
+  // to have up to date style and layout before asking its box.
   // However, some lifecycle stages don't allow update here so we use
   // UpdateBehavior to guard this behavior.
   switch (update_behavior) {
@@ -7886,7 +7837,8 @@ bool Element::CanBeKeyboardFocusableScroller(
   }
   DocumentLifecycle::DisallowTransitionScope disallow_transition(
       GetDocument().Lifecycle());
-  return IsScrollableNode(this);
+  auto* box = DynamicTo<LayoutBox>(GetLayoutObject());
+  return box && box->IsUserScrollable();
 }
 
 bool Element::ContainsKeyboardFocusableElementsSlow(
@@ -8033,7 +7985,7 @@ FocusableState Element::SupportsFocus(UpdateBehavior update_behavior) const {
   }
   if (HasElementFlag(ElementFlags::kTabIndexWasSetExplicitly) ||
       IsRootEditableElementWithCounting(*this) ||
-      IsScrollMarkerPseudoElement() || SupportsSpatialNavigationFocus()) {
+      IsScrollMarkerPseudoElement()) {
     return FocusableState::kFocusable;
   }
   if (CanBeKeyboardFocusableScroller(update_behavior)) {

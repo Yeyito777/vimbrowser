@@ -179,8 +179,6 @@ class CORE_EXPORT HTMLSelectElement final
   void OptGroupInsertedOrRemoved(HTMLOptGroupElement&);
   void HrInsertedOrRemoved(HTMLHRElement&);
 
-  HTMLOptionElement* SpatialNavigationFocusedOption();
-
   int ListIndexForOption(const HTMLOptionElement&);
 
   // Helper functions for popup menu implementations.

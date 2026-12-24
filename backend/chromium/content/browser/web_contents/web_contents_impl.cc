@@ -2256,13 +2256,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     prefs.viewport_meta_enabled = false;
   }
 
-  prefs.spatial_navigation_enabled =
-      command_line.HasSwitch(switches::kEnableSpatialNavigation);
-
-  if (is_spatial_navigation_disabled_) {
-    prefs.spatial_navigation_enabled = false;
-  }
-
   prefs.disable_reading_from_canvas =
       command_line.HasSwitch(switches::kDisableReadingFromCanvas);
 
@@ -7337,18 +7330,6 @@ void WebContentsImpl::NotifyFindReply(int request_id,
     delegate_->FindReply(this, request_id, number_of_matches, selection_rect,
                          active_match_ordinal, final_update);
   }
-}
-
-void WebContentsImpl::SetSpatialNavigationDisabled(bool disabled) {
-  OPTIONAL_TRACE_EVENT2(
-      "content", "WebContentsImpl::SetSpatialNavigationDisabled", "disabled",
-      disabled, "was_disabled", is_spatial_navigation_disabled_);
-  if (is_spatial_navigation_disabled_ == disabled) {
-    return;
-  }
-
-  is_spatial_navigation_disabled_ = disabled;
-  NotifyPreferencesChanged();
 }
 
 PictureInPictureResult WebContentsImpl::EnterPictureInPicture() {

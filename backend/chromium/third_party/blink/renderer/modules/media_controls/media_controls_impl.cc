@@ -61,7 +61,6 @@
 #include "third_party/blink/renderer/core/html/track/text_track_container.h"
 #include "third_party/blink/renderer/core/html/track/text_track_list.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer_entry.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_animated_arrow_container_element.h"
@@ -1413,8 +1412,7 @@ void MediaControlsImpl::DefaultEventHandler(Event& event) {
   }
 
   auto* keyboard_event = DynamicTo<KeyboardEvent>(event);
-  if (keyboard_event && !event.defaultPrevented() &&
-      !IsSpatialNavigationEnabled(GetDocument().GetFrame())) {
+  if (keyboard_event && !event.defaultPrevented()) {
     const AtomicString key(keyboard_event->key());
     if (key == keywords::kCapitalEnter || keyboard_event->keyCode() == ' ') {
       if (overlay_play_button_) {

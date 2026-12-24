@@ -47,7 +47,6 @@ const std::string Converter::kPseudoLookupTable[] = {
     "-internal-multi-select-focus",
     "-internal-popover-in-top-layer",
     "-internal-shadow-host-has-non-auto-appearance",
-    "-internal-spatial-navigation-focus",
     "-webkit-any-link",
     "-webkit-autofill",
     "-webkit-drag",

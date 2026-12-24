@@ -78,7 +78,6 @@
 #include "third_party/blink/renderer/core/page/scoped_page_pauser.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/top_document_root_scroller_controller.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
 #include "third_party/blink/renderer/core/page/validation_message_client_impl.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
@@ -497,14 +496,6 @@ bool Page::OpenedByDOM() const {
 
 void Page::SetOpenedByDOM() {
   opened_by_dom_ = true;
-}
-
-SpatialNavigationController& Page::GetSpatialNavigationController() {
-  if (!spatial_navigation_controller_) {
-    spatial_navigation_controller_ =
-        MakeGarbageCollected<SpatialNavigationController>(*this);
-  }
-  return *spatial_navigation_controller_;
 }
 
 SVGDocumentResourceTracker& Page::GetSVGDocumentResourceTracker() {
@@ -1192,7 +1183,6 @@ void Page::Trace(Visitor* visitor) const {
   visitor->Trace(global_root_scroller_controller_);
   visitor->Trace(visual_viewport_);
   visitor->Trace(link_highlight_);
-  visitor->Trace(spatial_navigation_controller_);
   visitor->Trace(svg_document_resource_tracker_);
   visitor->Trace(main_frame_);
   visitor->Trace(previous_main_frame_for_local_swap_);

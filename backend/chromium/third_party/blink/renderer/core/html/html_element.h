@@ -449,8 +449,6 @@ class CORE_EXPORT HTMLElement : public Element {
 
   TranslateAttributeMode GetTranslateAttributeMode() const;
 
-  void HandleKeypressEvent(KeyboardEvent&);
-
   void SetPopoverInvoker(Element* invoker);
 
   // Attempts to hide a popover stack.  Hiding (some) popovers may be prevented
