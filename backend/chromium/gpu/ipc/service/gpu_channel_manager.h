@@ -156,8 +156,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   // Make sure that delayed cleanup is happening now. Expensive.
   void PerformImmediateCleanup();
 
-  gl::GLShareGroup* share_group() const { return share_group_.get(); }
-
   SyncPointManager* sync_point_manager() const { return sync_point_manager_; }
 
   SharedImageManager* shared_image_manager() const {
@@ -165,10 +163,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   }
 
   Scheduler* scheduler() const { return scheduler_; }
-
-  bool use_passthrough_cmd_decoder() const {
-    return gpu_preferences_.use_passthrough_cmd_decoder;
-  }
 
   // Retrieve GPU Resource consumption statistics for the task manager
   void GetVideoMemoryUsageStats(
@@ -220,7 +214,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
 
   raw_ptr<GpuWatchdogThread> watchdog_;
 
-  scoped_refptr<gl::GLShareGroup> share_group_;
   std::unique_ptr<gles2::Outputter> outputter_;
   raw_ptr<Scheduler> scheduler_;
   // SyncPointManager guaranteed to outlive running MessageLoop.

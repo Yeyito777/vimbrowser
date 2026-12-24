@@ -119,21 +119,13 @@ std::vector<SkPixmap> SharedImageTestBase::GetSkPixmaps(
   return pixmaps;
 }
 
-SharedImageTestBase::SharedImageTestBase() {
-  gpu_preferences_.use_passthrough_cmd_decoder =
-      gles2::UsePassthroughCommandDecoder(
-          base::CommandLine::ForCurrentProcess());
-}
+SharedImageTestBase::SharedImageTestBase() = default;
 
 SharedImageTestBase::~SharedImageTestBase() {
   if (context_state_) {
     // |context_state_| must be destroyed while current.
     context_state_->MakeCurrent(gl_surface_.get(), /*needs_gl=*/true);
   }
-}
-
-bool SharedImageTestBase::use_passthrough() const {
-  return gpu_preferences_.use_passthrough_cmd_decoder;
 }
 
 GrDirectContext* SharedImageTestBase::gr_context() {
@@ -196,7 +188,7 @@ void SharedImageTestBase::InitializeContext(GrContextType context_type) {
 
   context_state_ = base::MakeRefCounted<SharedContextState>(
       base::MakeRefCounted<gl::GLShareGroup>(), gl_surface_, gl_context_,
-      /*use_virtualized_gl_contexts=*/false, base::DoNothing(), context_type
+      base::DoNothing(), context_type
 #if BUILDFLAG(ENABLE_VULKAN)
       ,
       vulkan_context_provider_.get()

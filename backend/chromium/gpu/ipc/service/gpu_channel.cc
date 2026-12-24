@@ -12,7 +12,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 
-
 #include <algorithm>
 #include <set>
 #include <vector>
@@ -68,7 +67,6 @@
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_utils.h"
-
 
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
@@ -469,7 +467,6 @@ GpuChannel::GpuChannel(
     const base::UnguessableToken& channel_token,
     Scheduler* scheduler,
     SyncPointManager* sync_point_manager,
-    scoped_refptr<gl::GLShareGroup> share_group,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
     int32_t client_id,
@@ -483,7 +480,6 @@ GpuChannel::GpuChannel(
       client_tracing_id_(client_tracing_id),
       task_runner_(task_runner),
       io_task_runner_(io_task_runner),
-      share_group_(share_group),
       is_gpu_host_(is_gpu_host),
       enable_extra_handles_validation_(enable_extra_handles_validation),
       filter_(base::MakeRefCounted<GpuChannelMessageFilter>(
@@ -501,7 +497,6 @@ GpuChannel::~GpuChannel() {
   // Clear stubs first because of dependencies.
   stubs_.clear();
 
-
   // Stop receiving messages, and scheduling tasks.
   filter_->Stop();
 
@@ -514,7 +509,6 @@ std::unique_ptr<GpuChannel> GpuChannel::Create(
     const base::UnguessableToken& channel_token,
     Scheduler* scheduler,
     SyncPointManager* sync_point_manager,
-    scoped_refptr<gl::GLShareGroup> share_group,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
     int32_t client_id,
@@ -523,9 +517,8 @@ std::unique_ptr<GpuChannel> GpuChannel::Create(
     bool enable_extra_handles_validation) {
   auto gpu_channel = base::WrapUnique(new GpuChannel(
       gpu_channel_manager, channel_token, scheduler, sync_point_manager,
-      std::move(share_group), std::move(task_runner), std::move(io_task_runner),
-      client_id, client_tracing_id, is_gpu_host,
-      enable_extra_handles_validation));
+      std::move(task_runner), std::move(io_task_runner), client_id,
+      client_tracing_id, is_gpu_host, enable_extra_handles_validation));
 
   if (!gpu_channel->CreateSharedImageStub()) {
     LOG(ERROR) << "GpuChannel: Failed to create SharedImageStub";
@@ -681,8 +674,6 @@ bool GpuChannel::CreateSharedImageStub() {
   return true;
 }
 
-
-
 // Helper to ensure CreateCommandBuffer below always invokes its response
 // callback.
 class ScopedCreateCommandBufferResponder {
@@ -813,8 +804,6 @@ void GpuChannel::DestroyCommandBuffer(int32_t route_id) {
 
   RemoveRoute(route_id);
 }
-
-
 
 std::optional<gpu::GpuDiskCacheHandle> GpuChannel::GetCacheHandleForType(
     gpu::GpuDiskCacheType type) {

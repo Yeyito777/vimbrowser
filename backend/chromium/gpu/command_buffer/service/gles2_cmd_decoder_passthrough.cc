@@ -43,7 +43,6 @@
 #include "ui/gl/progress_reporter.h"
 #include "ui/gl/scoped_make_current.h"
 
-
 namespace gpu {
 namespace gles2 {
 
@@ -879,8 +878,7 @@ gpu::ContextResult GLES2DecoderPassthroughImpl::Initialize(
   // Each context initializes its own feature info because some extensions may
   // be enabled dynamically.  Don't disallow any features, leave it up to ANGLE
   // to dynamically enable extensions.
-  feature_info_->Initialize(context_type, /*is_passthrough_cmd_decoder=*/true,
-                            DisallowedFeatures());
+  feature_info_->Initialize(context_type, DisallowedFeatures());
 
   // Check for required extensions
   // TODO(geofflang): verify
@@ -1275,7 +1273,6 @@ gpu::Capabilities GLES2DecoderPassthroughImpl::GetCapabilities() {
   caps.mesa_framebuffer_flip_y =
       feature_info_->feature_flags().mesa_framebuffer_flip_y;
 
-
   return caps;
 }
 
@@ -1296,53 +1293,6 @@ gpu::GLCapabilities GLES2DecoderPassthroughImpl::GetGLCapabilities() {
   caps.sync_query = feature_info_->feature_flags().chromium_sync_query;
 
   return caps;
-}
-
-void GLES2DecoderPassthroughImpl::RestoreState(const ContextState* prev_state) {
-}
-
-void GLES2DecoderPassthroughImpl::RestoreActiveTexture() const {}
-
-void GLES2DecoderPassthroughImpl::RestoreAllTextureUnitAndSamplerBindings(
-    const ContextState* prev_state) const {}
-
-void GLES2DecoderPassthroughImpl::RestoreActiveTextureUnitBinding(
-    unsigned int target) const {}
-
-void GLES2DecoderPassthroughImpl::RestoreBufferBinding(unsigned int target) {}
-
-void GLES2DecoderPassthroughImpl::RestoreBufferBindings() const {}
-
-void GLES2DecoderPassthroughImpl::RestoreFramebufferBindings() const {}
-
-void GLES2DecoderPassthroughImpl::RestoreRenderbufferBindings() {}
-
-void GLES2DecoderPassthroughImpl::RestoreGlobalState() const {}
-
-void GLES2DecoderPassthroughImpl::RestoreProgramBindings() const {}
-
-void GLES2DecoderPassthroughImpl::RestoreTextureState(unsigned service_id) {}
-
-void GLES2DecoderPassthroughImpl::RestoreTextureUnitBindings(
-    unsigned unit) const {}
-
-void GLES2DecoderPassthroughImpl::RestoreVertexAttribArray(unsigned index) {}
-
-void GLES2DecoderPassthroughImpl::RestoreAllExternalTextureBindingsIfNeeded() {}
-
-void GLES2DecoderPassthroughImpl::RestoreDeviceWindowRectangles() const {}
-
-void GLES2DecoderPassthroughImpl::ClearAllAttributes() const {}
-
-void GLES2DecoderPassthroughImpl::RestoreAllAttributes() const {}
-
-void GLES2DecoderPassthroughImpl::SetIgnoreCachedStateForTest(bool ignore) {}
-
-void GLES2DecoderPassthroughImpl::SetForceShaderNameHashingForTest(bool force) {
-}
-
-gpu::QueryManager* GLES2DecoderPassthroughImpl::GetQueryManager() {
-  return nullptr;
 }
 
 void GLES2DecoderPassthroughImpl::SetQueryCallback(unsigned int query_client_id,
@@ -1403,22 +1353,8 @@ bool GLES2DecoderPassthroughImpl::GetServiceTextureId(
                                                  service_texture_id);
 }
 
-TextureBase* GLES2DecoderPassthroughImpl::GetTextureBase(uint32_t client_id) {
-  scoped_refptr<TexturePassthrough> texture;
-  if (resources_->texture_object_map.GetServiceID(client_id, &texture)) {
-    return texture.get();
-  } else {
-    return nullptr;
-  }
-}
-
 gpu::gles2::ErrorState* GLES2DecoderPassthroughImpl::GetErrorState() {
   return nullptr;
-}
-
-void GLES2DecoderPassthroughImpl::BindFramebuffer(unsigned target,
-                                                  uint32_t service_id) const {
-  NOTREACHED();
 }
 
 void GLES2DecoderPassthroughImpl::WaitForReadPixels(
@@ -1458,7 +1394,6 @@ void GLES2DecoderPassthroughImpl::BeginDecoding() {
   gpu_trace_commands_ = gpu_tracer_->IsTracing() && *gpu_decoder_category_;
   gpu_debug_commands_ = log_commands() || debug() || gpu_trace_commands_;
 
-
   auto it = active_queries_.find(GL_COMMANDS_ISSUED_CHROMIUM);
   if (it != active_queries_.end()) {
     DCHECK_EQ(it->second.command_processing_start_time, base::TimeTicks());
@@ -1475,7 +1410,6 @@ void GLES2DecoderPassthroughImpl::EndDecoding() {
     api()->glFramebufferPixelLocalStorageInterruptANGLEFn();
   }
 
-
   gpu_tracer_->EndDecoding();
 
   auto it = active_queries_.find(GL_COMMANDS_ISSUED_CHROMIUM);
@@ -1485,10 +1419,6 @@ void GLES2DecoderPassthroughImpl::EndDecoding() {
         (base::TimeTicks::Now() - it->second.command_processing_start_time);
     it->second.command_processing_start_time = base::TimeTicks();
   }
-}
-
-const gpu::gles2::ContextState* GLES2DecoderPassthroughImpl::GetContextState() {
-  return nullptr;
 }
 
 void GLES2DecoderPassthroughImpl::OnDebugMessage(GLenum source,
@@ -1810,9 +1740,7 @@ bool GLES2DecoderPassthroughImpl::LazySharedContextState::Initialize() {
   // within Graphite.
   shared_context_state_ = base::MakeRefCounted<SharedContextState>(
       impl_->context_->share_group(), std::move(gl_surface),
-      std::move(gl_context),
-      /*use_virtualized_gl_contexts=*/false, base::DoNothing(),
-      GrContextType::kGL);
+      std::move(gl_context), base::DoNothing(), GrContextType::kGL);
   if (!shared_context_state_->InitializeGL(gpu_preferences, workarounds,
                                            group->gpu_feature_info())) {
     impl_->InsertError(GL_INVALID_OPERATION,

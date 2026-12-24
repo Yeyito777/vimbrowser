@@ -142,7 +142,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
       const gpu::GpuDiskCacheHandle& handle) override;
   void CloseChannel(int32_t client_id) override;
 
-
   void CreateVideoEncodeAcceleratorProvider(
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>
           vea_provider_receiver) override;
@@ -214,7 +213,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   void SetMjpegDecodeAcceleratorBeginFrameCB(
       std::optional<base::RepeatingClosure> cb);
 
-
   bool is_initialized() const { return !!gpu_host_; }
 
   media::MediaGpuChannelManager* media_gpu_channel_manager() {
@@ -227,10 +225,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
 
   gpu::SharedImageManager* shared_image_manager() {
     return gpu_channel_manager_->shared_image_manager();
-  }
-
-  gl::GLShareGroup* share_group() {
-    return gpu_channel_manager_->share_group();
   }
 
   gpu::raster::GrShaderCache* gr_shader_cache() {
@@ -282,7 +276,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   gpu::DawnContextProvider* dawn_context_provider() const { return nullptr; }
 #endif
 
-
   using PriorityChangedCallback =
       base::RepeatingCallback<void(base::Process::Priority /*priority*/)>;
   void SetPriorityChangedCallback(PriorityChangedCallback);
@@ -309,7 +302,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
       bool supports_overlays = false);
   gpu::Scheduler* CreateScheduler(gpu::SyncPointManager* sync_point_manager);
   base::WaitableEvent* CreateShutdownEvent();
-
 
   void OnBackgroundedOnMainThread();
   void OnForegroundedOnMainThread();
@@ -344,7 +336,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   scoped_refptr<base::SingleThreadTaskRunner> main_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> io_runner_;
 
-
   // Do not change the class member order here. watchdog_thread_ should be the
   // last one to be destroyed before main_runner_ and io_runner_.
   std::unique_ptr<gpu::GpuWatchdogThread> watchdog_thread_;
@@ -358,7 +349,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl
   const gpu::GpuFeatureInfo gpu_feature_info_;
 
   const gpu::GpuDriverBugWorkarounds gpu_driver_bug_workarounds_;
-
 
   // What we would have gotten if we haven't fallen back to SwiftShader or
   // pure software (in the viz case).

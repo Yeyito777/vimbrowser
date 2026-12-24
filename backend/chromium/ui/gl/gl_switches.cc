@@ -11,7 +11,6 @@
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_display_manager.h"
 
-
 #if BUILDFLAG(ENABLE_VULKAN) &&  (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || 0)
 #include <vulkan/vulkan_core.h>
 #include "third_party/angle/src/gpu_info_util/SystemInfo.h"  // nogncheck
@@ -50,10 +49,6 @@ const char kANGLEImplementationOpenGLESNULLName[] = "gles-null";
 const char kANGLEImplementationVulkanNULLName[] = "vulkan-null";
 const char kANGLEImplementationMetalNULLName[] = "metal-null";
 
-// The command decoder names that can be passed to --use-cmd-decoder.
-const char kCmdDecoderValidatingName[] = "validating";
-const char kCmdDecoderPassthroughName[] = "passthrough";
-
 // Swap chain formats for direct composition SDR video overlays.
 const char kSwapChainFormatNV12[] = "nv12";
 const char kSwapChainFormatYUY2[] = "yuy2";
@@ -83,12 +78,6 @@ const char kEnableGPUServiceLogging[]       = "enable-gpu-service-logging";
 //  gl: Desktop GL renderer, ES2 and ES3.
 //  gles: GLES renderer, ES2 and ES3.
 const char kUseANGLE[]                      = "use-angle";
-
-// Use the Pass-through command decoder, skipping all validation and state
-// tracking. Switch lives in ui/gl because it affects the GL binding
-// initialization on platforms that would otherwise not default to using
-// EGL bindings.
-const char kUseCmdDecoder[] = "use-cmd-decoder";
 
 // ANGLE features are defined per-backend in third_party/angle/include/platform
 // Enables specified comma separated ANGLE features if found.

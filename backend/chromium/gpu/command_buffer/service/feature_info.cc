@@ -219,54 +219,46 @@ void FeatureInfo::InitializeBasicState(const base::CommandLine* command_line) {
 }
 
 void FeatureInfo::Initialize(ContextType context_type,
-                             bool is_passthrough_cmd_decoder,
                              const DisallowedFeatures& disallowed_features) {
-  InitializeWithCompleteFramebufferForWorkarounds(
-      context_type, is_passthrough_cmd_decoder, disallowed_features, 0);
+  InitializeWithCompleteFramebufferForWorkarounds(context_type,
+                                                  disallowed_features, 0);
 }
 
 void FeatureInfo::InitializeWithCompleteFramebufferForWorkarounds(
     ContextType context_type,
-    bool is_passthrough_cmd_decoder,
     const DisallowedFeatures& disallowed_features,
     unsigned complete_fbo_for_workarounds) {
   if (initialized_) {
     DCHECK_EQ(context_type, context_type_);
-    DCHECK_EQ(is_passthrough_cmd_decoder, is_passthrough_cmd_decoder_);
     DCHECK(disallowed_features == disallowed_features_);
     return;
   }
 
   disallowed_features_ = disallowed_features;
   context_type_ = context_type;
-  is_passthrough_cmd_decoder_ = is_passthrough_cmd_decoder;
   InitializeFeatures(complete_fbo_for_workarounds);
   initialized_ = true;
 }
 
 void FeatureInfo::ForceReinitialize() {
   CHECK(initialized_);
-  CHECK(is_passthrough_cmd_decoder_);
   InitializeFeatures(0);
 }
 
 void FeatureInfo::InitializeForTesting(
     const DisallowedFeatures& disallowed_features) {
   initialized_ = false;
-  Initialize(CONTEXT_TYPE_OPENGLES2, false /* is_passthrough_cmd_decoder */,
-             disallowed_features);
+  Initialize(CONTEXT_TYPE_OPENGLES2, disallowed_features);
 }
 
 void FeatureInfo::InitializeForTesting() {
   initialized_ = false;
-  Initialize(CONTEXT_TYPE_OPENGLES2, false /* is_passthrough_cmd_decoder */,
-             DisallowedFeatures());
+  Initialize(CONTEXT_TYPE_OPENGLES2, DisallowedFeatures());
 }
 
 void FeatureInfo::InitializeForTesting(ContextType context_type) {
   initialized_ = false;
-  Initialize(context_type, false /* is_passthrough_cmd_decoder */,
-             DisallowedFeatures());
+  Initialize(context_type, DisallowedFeatures());
 }
 
 bool IsGL_REDSupportedOnFBOs(uint32_t complete_fbo_for_workarounds) {
@@ -275,7 +267,6 @@ bool IsGL_REDSupportedOnFBOs(uint32_t complete_fbo_for_workarounds) {
   // really needed to workaround a Mesa issue. See https://crbug.com/1158744.
   return true;
 #else
-
 
   DCHECK(glGetError() == GL_NO_ERROR);
   // Skia uses GL_RED with frame buffers, unfortunately, Mesa claims to support
@@ -450,8 +441,7 @@ void FeatureInfo::EnableANGLEInstancedArrayIfPossible(
 void FeatureInfo::EnableWEBGLMultiDrawIfPossible(
     const gfx::ExtensionSet& extensions) {
   if (!feature_flags_.webgl_multi_draw) {
-    if (!is_passthrough_cmd_decoder_ ||
-        gfx::HasExtension(extensions, "GL_ANGLE_multi_draw")) {
+    if (gfx::HasExtension(extensions, "GL_ANGLE_multi_draw")) {
       if (gfx::HasExtension(extensions, "GL_ANGLE_instanced_arrays") ||
           feature_flags_.angle_instanced_arrays || gl_version_info_->is_es3) {
         feature_flags_.webgl_multi_draw = true;
@@ -520,13 +510,9 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     feature_flags_.angle_translated_shader_source = true;
   }
 
-  // The validating command decoder always supports
-  // ANGLE_translated_shader_source regardless of the underlying context. But
-  // passthrough relies on the underlying ANGLE context which can't always
-  // support it (e.g. on Vulkan shaders are translated directly to binary
-  // SPIR-V).
-  if (!is_passthrough_cmd_decoder_ ||
-      feature_flags_.angle_translated_shader_source) {
+  // The underlying ANGLE context can't always support this (e.g. on Vulkan
+  // shaders are translated directly to binary SPIR-V).
+  if (feature_flags_.angle_translated_shader_source) {
     AddExtensionString("GL_ANGLE_translated_shader_source");
   }
 
@@ -770,9 +756,7 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     validators_.index_type.AddValue(GL_UNSIGNED_INT);
   }
 
-  // Note (crbug.com/1058744): not implemented for validating command decoder
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_OES_draw_buffers_indexed")) {
+  if (gfx::HasExtension(extensions, "GL_OES_draw_buffers_indexed")) {
     if (!disallowed_features_.oes_draw_buffers_indexed) {
       EnableOESDrawBuffersIndexed();
     }
@@ -1354,7 +1338,7 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
       IsWebGL2OrES3OrHigherContext() &&
       gfx::HasExtension(extensions, "GL_EXT_texture_norm16");
   const bool is_texture_norm16_supported_for_angle_es2 =
-      is_passthrough_cmd_decoder_ && context_type_ == CONTEXT_TYPE_OPENGLES2 &&
+      context_type_ == CONTEXT_TYPE_OPENGLES2 &&
       gfx::HasExtension(extensions, "GL_EXT_texture_norm16");
   if (is_texture_norm16_supported_for_webgl2_or_es3 ||
       is_texture_norm16_supported_for_angle_es2) {
@@ -1477,17 +1461,12 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     AddExtensionString("GL_MESA_framebuffer_flip_y");
   }
 
-  // Only supporting OVR_multiview in passthrough mode - not implemented in
-  // validating command decoder. The extension is only available in ANGLE and in
-  // that case Chromium should be using passthrough by default.
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_OVR_multiview2")) {
+  if (gfx::HasExtension(extensions, "GL_OVR_multiview2")) {
     AddExtensionString("GL_OVR_multiview2");
     feature_flags_.ovr_multiview2 = true;
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_KHR_parallel_shader_compile")) {
+  if (gfx::HasExtension(extensions, "GL_KHR_parallel_shader_compile")) {
     AddExtensionString("GL_KHR_parallel_shader_compile");
     feature_flags_.khr_parallel_shader_compile = true;
     validators_.g_l_state.AddValue(GL_MAX_SHADER_COMPILER_THREADS_KHR);
@@ -1506,29 +1485,7 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
 
   EnableWEBGLMultiDrawIfPossible(extensions);
 
-#if BUILDFLAG(IS_MAC)
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_ANGLE_base_vertex_base_instance")) {
-#else
-  if ((!is_passthrough_cmd_decoder_ &&
-       ((gl_version_info_->IsAtLeastGLES(3, 2) &&
-         gfx::HasExtension(extensions, "GL_EXT_base_instance")))) ||
-      gfx::HasExtension(extensions, "GL_ANGLE_base_vertex_base_instance")) {
-#endif
-    // TODO(shrekshao): change condition to the following after workaround for
-    // Mac AMD and non-native base instance support are implemented, or when
-    // angle is universally used.
-    //
-    // if ((!is_passthrough_cmd_decoder_ &&
-    //      ((gl_version_info_->IsAtLeastGLES(3, 2) ||
-    //        gfx::HasExtension(extensions,
-    //          "GL_OES_draw_elements_base_vertex_base_instance") ||
-    //        gfx::HasExtension(extensions,
-    //          "GL_EXT_draw_elements_base_vertex_base_instance")) ||
-    //       (gl_version_info_->is_desktop_core_profile &&
-    //        gl_version_info_->IsAtLeastGL(3, 2)))) ||
-    //     gfx::HasExtension(extensions, "GL_ANGLE_base_vertex_base_instance"))
-    //     {
+  if (gfx::HasExtension(extensions, "GL_ANGLE_base_vertex_base_instance")) {
     feature_flags_.webgl_draw_instanced_base_vertex_base_instance = true;
     AddExtensionString("GL_WEBGL_draw_instanced_base_vertex_base_instance");
     if (feature_flags_.webgl_multi_draw) {
@@ -1580,73 +1537,60 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     AddExtensionString("GL_ANGLE_polygon_mode");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_ANGLE_stencil_texturing")) {
+  if (gfx::HasExtension(extensions, "GL_ANGLE_stencil_texturing")) {
     AddExtensionString("GL_ANGLE_stencil_texturing");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_EXT_blend_func_extended")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_blend_func_extended")) {
     feature_flags_.ext_blend_func_extended = true;
     AddExtensionString("GL_EXT_blend_func_extended");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_EXT_clip_control")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_clip_control")) {
     feature_flags_.ext_clip_control = true;
     AddExtensionString("GL_EXT_clip_control");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_EXT_conservative_depth")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_conservative_depth")) {
     AddExtensionString("GL_EXT_conservative_depth");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_EXT_depth_clamp")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_depth_clamp")) {
     AddExtensionString("GL_EXT_depth_clamp");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_EXT_polygon_offset_clamp")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_polygon_offset_clamp")) {
     feature_flags_.ext_polygon_offset_clamp = true;
     AddExtensionString("GL_EXT_polygon_offset_clamp");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_EXT_render_snorm")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_render_snorm")) {
     AddExtensionString("GL_EXT_render_snorm");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_EXT_texture_mirror_clamp_to_edge")) {
+  if (gfx::HasExtension(extensions, "GL_EXT_texture_mirror_clamp_to_edge")) {
     AddExtensionString("GL_EXT_texture_mirror_clamp_to_edge");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions,
+  if (gfx::HasExtension(extensions,
                         "GL_NV_shader_noperspective_interpolation")) {
     AddExtensionString("GL_NV_shader_noperspective_interpolation");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_OES_sample_variables")) {
+  if (gfx::HasExtension(extensions, "GL_OES_sample_variables")) {
     AddExtensionString("GL_OES_sample_variables");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions,
+  if (gfx::HasExtension(extensions,
                         "GL_OES_shader_multisample_interpolation")) {
     AddExtensionString("GL_OES_shader_multisample_interpolation");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_QCOM_render_shared_exponent")) {
+  if (gfx::HasExtension(extensions, "GL_QCOM_render_shared_exponent")) {
     AddExtensionString("GL_QCOM_render_shared_exponent");
   }
 
-  if (is_passthrough_cmd_decoder_ &&
-      gfx::HasExtension(extensions, "GL_OES_required_internalformat")) {
+  if (gfx::HasExtension(extensions, "GL_OES_required_internalformat")) {
     AddExtensionString("GL_OES_required_internalformat");
   }
 }

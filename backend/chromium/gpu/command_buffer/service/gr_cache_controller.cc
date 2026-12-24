@@ -81,7 +81,6 @@ void GrCacheController::PerformDeferredCleanup() {
   // a long while even if it is under budget. Below we set a call back to
   // purge all possible GrContext resources if the context itself is not being
   // used.
-  context_state_->set_need_context_state_reset(true);
   context_state_->gr_context()->performDeferredCleanup(
       std::chrono::seconds(kOldResourceDelaySeconds));
 }
@@ -100,8 +99,6 @@ void GrCacheController::PurgeGrCache(uint64_t idle_id) {
     ScheduleGrContextCleanup();
     return;
   }
-
-  context_state_->set_need_context_state_reset(true);
 
   // Force Skia to check fences to determine what can be freed.
   context_state_->gr_context()->checkAsyncWorkCompletion();

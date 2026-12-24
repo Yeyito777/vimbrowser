@@ -132,7 +132,6 @@
 #include "third_party/skia/include/gpu/graphite/Surface.h"
 #endif
 
-
 namespace viz {
 
 namespace {
@@ -279,7 +278,6 @@ std::unique_ptr<SkiaOutputSurfaceImplOnGpu> SkiaOutputSurfaceImplOnGpu::Create(
     LOG(ERROR) << "Failed to make current during initialization.";
     return nullptr;
   }
-  context_state->set_need_context_state_reset(true);
 
   auto impl_on_gpu = std::make_unique<SkiaOutputSurfaceImplOnGpu>(
       base::PassKey<SkiaOutputSurfaceImplOnGpu>(), deps,
@@ -1918,7 +1916,6 @@ void SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID(int64_t display_id) {
   output_device_->SetVSyncDisplayID(display_id);
 }
 
-
 void SkiaOutputSurfaceImplOnGpu::SetCapabilitiesForTesting(
     const OutputSurface::Capabilities& capabilities) {
   // Check that we're using an offscreen surface.
@@ -2153,7 +2150,6 @@ bool SkiaOutputSurfaceImplOnGpu::MakeCurrent(bool need_framebuffer) {
     }
   }
 
-  context_state_->set_need_context_state_reset(true);
   return true;
 }
 
@@ -2301,7 +2297,6 @@ bool SkiaOutputSurfaceImplOnGpu::PresentFrame(OutputSurfaceFrame frame) {
 
   return true;
 }
-
 
 const gpu::gles2::FeatureInfo* SkiaOutputSurfaceImplOnGpu::GetFeatureInfo()
     const {
@@ -2570,7 +2565,6 @@ gpu::SkiaImageRepresentation* SkiaOutputSurfaceImplOnGpu::GetSkiaRepresentation(
   }
   return it->second.get();
 }
-
 
 void SkiaOutputSurfaceImplOnGpu::CheckAsyncWorkCompletion() {
 #if BUILDFLAG(SKIA_USE_DAWN)

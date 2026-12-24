@@ -17,13 +17,11 @@ CommandBufferTaskExecutor::CommandBufferTaskExecutor(
     const GpuPreferences& gpu_preferences,
     const GpuFeatureInfo& gpu_feature_info,
     SyncPointManager* sync_point_manager,
-    gl::GLSurfaceFormat share_group_surface_format,
     SharedImageManager* shared_image_manager,
     gles2::ProgramCache* program_cache)
     : gpu_preferences_(gpu_preferences),
       gpu_feature_info_(gpu_feature_info),
       sync_point_manager_(sync_point_manager),
-      share_group_surface_format_(share_group_surface_format),
       program_cache_(program_cache),
       shared_image_manager_(shared_image_manager) {
   DCHECK(shared_image_manager_);

@@ -244,7 +244,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
         prefs.enable_threaded_texture_mailboxes();
     out->gl_shader_interm_output = prefs.gl_shader_interm_output();
     out->enable_gpu_service_logging = prefs.enable_gpu_service_logging();
-    out->use_passthrough_cmd_decoder = prefs.use_passthrough_cmd_decoder();
 
     out->ignore_gpu_blocklist = prefs.ignore_gpu_blocklist();
     out->watchdog_starts_backgrounded = prefs.watchdog_starts_backgrounded();
@@ -385,9 +384,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   }
   static bool enable_gpu_service_logging(const gpu::GpuPreferences& prefs) {
     return prefs.enable_gpu_service_logging;
-  }
-  static bool use_passthrough_cmd_decoder(const gpu::GpuPreferences& prefs) {
-    return prefs.use_passthrough_cmd_decoder;
   }
   static bool ignore_gpu_blocklist(const gpu::GpuPreferences& prefs) {
     return prefs.ignore_gpu_blocklist;

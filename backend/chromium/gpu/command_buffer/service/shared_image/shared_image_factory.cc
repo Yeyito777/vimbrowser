@@ -69,12 +69,9 @@
 #include "gpu/command_buffer/service/shared_image/iosurface_image_backing_factory.h"
 #endif
 
-
-
 #if BUILDFLAG(USE_DAWN)
 #include "gpu/command_buffer/service/shared_image/dawn_image_backing_factory.h"
 #endif  // BUILDFLAG(USE_DAWN)
-
 
 #include "base/feature_list.h"
 
@@ -152,10 +149,9 @@ SharedImageFactory::SharedImageFactory(
   if (!feature_info) {
     // For some unit tests like SharedImageFactoryTest, |shared_context_state_|
     // could be nullptr.
-    bool use_passthrough = gpu_preferences.use_passthrough_cmd_decoder;
     feature_info = new gles2::FeatureInfo(workarounds_, gpu_feature_info);
     feature_info->Initialize(ContextType::CONTEXT_TYPE_OPENGLES2,
-                             use_passthrough, gles2::DisallowedFeatures());
+                             gles2::DisallowedFeatures());
   }
 
   // Skia specific factories can't be used without a Skia context.
@@ -177,7 +173,6 @@ SharedImageFactory::SharedImageFactory(
             context_state_->progress_reporter(), supports_cpu_upload);
     factories_.push_back(std::move(gl_texture_backing_factory));
   }
-
 
   // Create EGLImageBackingFactory if egl images are supported. Note that the
   // factory creation is kept here to preserve the current preference of factory
@@ -536,8 +531,6 @@ void SharedImageFactory::DestroyAllSharedImages(bool have_context) {
   shared_images_.clear();
 }
 
-
-
 bool SharedImageFactory::CopyToGpuMemoryBuffer(const Mailbox& mailbox) {
   auto* shared_image = GetFactoryRef(mailbox);
   if (!shared_image) {
@@ -569,7 +562,6 @@ bool SharedImageFactory::CopyNativeBufferToSharedMemoryAsync(
     base::UnsafeSharedMemoryRegion shared_memory) {
   return false;
 }
-
 
 bool SharedImageFactory::GetGpuMemoryBufferHandleInfo(
     const Mailbox& mailbox,
@@ -614,7 +606,6 @@ gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
   gpu::SharedImageCapabilities shared_image_caps;
   shared_image_caps.supports_scanout_shared_images =
       shared_image_manager_->SupportsScanoutImages();
-
 
   const bool is_angle_metal =
       gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE &&
@@ -665,7 +656,6 @@ gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
       texture_target_for_io_surfaces_;
 #endif
 
-
   return shared_image_caps;
 }
 
@@ -714,7 +704,6 @@ void SharedImageFactory::LogGetFactoryFailed(gpu::SharedImageUsageSet usage,
              << ", gmb_type: " << GmbTypeToString(gmb_type)
              << ", size: " << size.ToString()
              << ", debug_label: " << debug_label;
-
 
   std::string new_debug_label = debug_label;
   // Get the debug label with Process Id for filtering crash reports by label as

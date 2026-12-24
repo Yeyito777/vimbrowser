@@ -175,7 +175,6 @@ WrappedSkImageBacking::~WrappedSkImageBacking() {
     }
 
     if (!context_state->context_lost()) {
-      context_state->set_need_context_state_reset(true);
     }
   };
 
@@ -201,7 +200,6 @@ bool WrappedSkImageBacking::Initialize(const std::string& debug_label) {
   if (!context_state_->MakeCurrent(nullptr)) {
     return false;
   }
-  context_state_->set_need_context_state_reset(true);
 
   auto mipmap = usage().Has(SHARED_IMAGE_USAGE_MIPMAP) ? skgpu::Mipmapped::kYes
                                                        : skgpu::Mipmapped::kNo;
@@ -270,7 +268,6 @@ bool WrappedSkImageBacking::InitializeWithData(
   if (!context_state_->MakeCurrent(nullptr)) {
     return false;
   }
-  context_state_->set_need_context_state_reset(true);
 
   textures_.resize(1);
 

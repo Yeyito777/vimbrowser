@@ -118,64 +118,52 @@ gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
     const ContextGroup* context_group) {
   gl::GLContextAttribs attribs;
   attribs.gpu_preference = gpu_preference;
-  if (context_group->use_passthrough_cmd_decoder()) {
-    attribs.webgl_compatibility_context = IsWebGLContextType(context_type);
-    attribs.hardened_context = !attribs.webgl_compatibility_context;
+  attribs.webgl_compatibility_context = IsWebGLContextType(context_type);
+  attribs.hardened_context = !attribs.webgl_compatibility_context;
 
-    // Always use the global texture and semaphore share group for the
-    // passthrough command decoder
-    attribs.global_texture_share_group = true;
-    attribs.global_semaphore_share_group = true;
+  // Always use the global texture and semaphore share group for the
+  // passthrough command decoder
+  attribs.global_texture_share_group = true;
+  attribs.global_semaphore_share_group = true;
 
-    attribs.robust_resource_initialization = true;
-    attribs.robust_buffer_access = true;
-    attribs.allow_client_arrays = false;
+  attribs.robust_resource_initialization = true;
+  attribs.robust_buffer_access = true;
+  attribs.allow_client_arrays = false;
 
-    // Request a specific context version instead of always 3.0
-    if (IsWebGL2OrES3ContextType(context_type)) {
-      attribs.client_major_es_version = 3;
-      attribs.client_minor_es_version = 0;
-      attribs.allow_es_version_fallback = false;
-    } else {
-      DCHECK(IsWebGL1OrES2ContextType(context_type));
-      attribs.client_major_es_version = 2;
-      attribs.client_minor_es_version = 0;
-      attribs.allow_es_version_fallback = false;
-    }
-  } else {
+  // Request a specific context version instead of always 3.0
+  if (IsWebGL2OrES3ContextType(context_type)) {
     attribs.client_major_es_version = 3;
     attribs.client_minor_es_version = 0;
+    attribs.allow_es_version_fallback = false;
+  } else {
+    DCHECK(IsWebGL1OrES2ContextType(context_type));
+    attribs.client_major_es_version = 2;
+    attribs.client_minor_es_version = 0;
+    attribs.allow_es_version_fallback = false;
   }
 
   return attribs;
 }
 
-gl::GLContextAttribs GenerateGLContextAttribsForCompositor(
-    bool use_passthrough_cmd_decoder) {
+gl::GLContextAttribs GenerateGLContextAttribsForCompositor() {
   gl::GLContextAttribs attribs;
-  if (use_passthrough_cmd_decoder) {
-    // Always use the global texture and semaphore share group for the
-    // passthrough command decoder
-    attribs.global_texture_share_group = true;
-    attribs.global_semaphore_share_group = true;
+  // Always use the global texture and semaphore share group for the
+  // passthrough command decoder
+  attribs.global_texture_share_group = true;
+  attribs.global_semaphore_share_group = true;
 
-    attribs.passthrough_shaders = true;
+  attribs.passthrough_shaders = true;
 
-    // Disable resource initialization and buffer bounds checks for trusted
-    // contexts.
-    attribs.robust_resource_initialization = false;
-    attribs.robust_buffer_access = false;
-    attribs.allow_client_arrays = true;
-  }
+  // Disable resource initialization and buffer bounds checks for trusted
+  // contexts.
+  attribs.robust_resource_initialization = false;
+  attribs.robust_buffer_access = false;
+  attribs.allow_client_arrays = true;
 
   attribs.client_major_es_version = 3;
   attribs.client_minor_es_version = 0;
 
   return attribs;
-}
-
-bool UsePassthroughCommandDecoder(const base::CommandLine* command_line) {
-  return gl::UsePassthroughCommandDecoder(command_line);
 }
 
 GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
@@ -219,8 +207,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
       command_line->HasSwitch(switches::kGLShaderIntermOutput);
   gpu_preferences.enable_gpu_service_logging =
       command_line->HasSwitch(switches::kEnableGPUServiceLogging);
-  gpu_preferences.use_passthrough_cmd_decoder =
-      gpu::gles2::UsePassthroughCommandDecoder(command_line);
   gpu_preferences.ignore_gpu_blocklist =
       command_line->HasSwitch(switches::kIgnoreGpuBlocklist);
   gpu_preferences.enable_webgpu =

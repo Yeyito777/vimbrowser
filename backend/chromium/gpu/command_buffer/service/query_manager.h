@@ -52,10 +52,6 @@ class GPU_GLES2_EXPORT QueryManager {
       return query_state_ == kQueryState_Active;
     }
 
-    bool IsPaused() const {
-      return query_state_ == kQueryState_Paused;
-    }
-
     bool IsPending() const {
       return query_state_ == kQueryState_Pending;
     }
@@ -73,12 +69,6 @@ class GPU_GLES2_EXPORT QueryManager {
     virtual void QueryCounter(base::subtle::Atomic32 submit_count) = 0;
 
     virtual void Process(bool did_finish) = 0;
-
-    // Pauses active query to be resumed later.
-    virtual void Pause() = 0;
-
-    // Resume from a paused active query.
-    virtual void Resume() = 0;
 
     virtual void Destroy(bool have_context) = 0;
 
@@ -100,14 +90,8 @@ class GPU_GLES2_EXPORT QueryManager {
 
     void MarkAsActive() {
       DCHECK(query_state_ == kQueryState_Initialize ||
-             query_state_ == kQueryState_Paused ||
              query_state_ == kQueryState_Finished);
       query_state_ = kQueryState_Active;
-    }
-
-    void MarkAsPaused() {
-      DCHECK(query_state_ == kQueryState_Active);
-      query_state_ = kQueryState_Paused;
     }
 
     void MarkAsPending(base::subtle::Atomic32 submit_count) {
@@ -163,7 +147,6 @@ class GPU_GLES2_EXPORT QueryManager {
     enum QueryState {
       kQueryState_Initialize, // Has not been queried yet.
       kQueryState_Active, // Query began but has not ended.
-      kQueryState_Paused, // Query was active but is now paused.
       kQueryState_Pending, // Query ended, waiting for result.
       kQueryState_Finished, // Query received result.
     } query_state_;
@@ -211,9 +194,6 @@ class GPU_GLES2_EXPORT QueryManager {
 
   // Returns false if any query is pointing to invalid shared memory.
   void QueryCounter(Query* query, base::subtle::Atomic32 submit_count);
-
-  void PauseQueries();
-  void ResumeQueries();
 
   void BeginProcessingCommands();
   void EndProcessingCommands();

@@ -4056,12 +4056,6 @@ def main(argv):
   gen.WritePassthroughServiceImplementation(
     "gpu/command_buffer/service/" +
     "gles2_cmd_decoder_passthrough_handlers_autogen.cc")
-  gen.WriteServiceContextStateHeader(
-    "gpu/command_buffer/service/context_state_autogen.h")
-  gen.WriteServiceContextStateImpl(
-    "gpu/command_buffer/service/context_state_impl_autogen.h")
-  gen.WriteServiceContextStateTestHelpers(
-    "gpu/command_buffer/service/context_state_test_helpers_autogen.h")
   gen.WriteClientContextStateHeader(
     "gpu/command_buffer/client/client_context_state_autogen.h")
   gen.WriteClientContextStateImpl(

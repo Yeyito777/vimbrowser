@@ -46,7 +46,6 @@
 #include "ui/gl/gl_switches.h"
 #include "ui/gl/init/gl_factory.h"
 
-
 namespace gpu {
 
 struct WaitForCommandState {
@@ -125,7 +124,6 @@ CommandBufferStub::CommandBufferStub(
       active_url_(init_params.active_url),
       context_label_(init_params.label),
       initialized_(false),
-      use_virtualized_gl_context_(false),
       command_buffer_id_(command_buffer_id),
       sequence_id_(sequence_id),
       scheduler_task_runner_(
@@ -195,9 +193,6 @@ void CommandBufferStub::PollWork() {
 void CommandBufferStub::PerformWork() {
   TRACE_EVENT0("gpu", "CommandBufferStub::PerformWork");
   UpdateActiveUrl();
-  // TODO(sunnyps): Should this use ScopedCrashKey instead?
-  crash_keys::gpu_gl_context_is_virtual.Set(use_virtualized_gl_context_ ? "1"
-                                                                        : "0");
   if (decoder_context_.get() && !MakeCurrent())
     return;
   std::optional<gles2::ProgramCache::ScopedCacheUse> cache_use;
@@ -303,9 +298,6 @@ void CommandBufferStub::CreateCacheUse(
 
 void CommandBufferStub::Destroy() {
   UpdateActiveUrl();
-  // TODO(sunnyps): Should this use ScopedCrashKey instead?
-  crash_keys::gpu_gl_context_is_virtual.Set(use_virtualized_gl_context_ ? "1"
-                                                                        : "0");
   if (wait_for_token_) {
     std::move(wait_for_token_->callback).Run(gpu::CommandBuffer::State());
     wait_for_token_.reset();
@@ -337,8 +329,6 @@ void CommandBufferStub::Destroy() {
 
   for (auto& observer : destruction_observers_)
     observer.OnWillDestroyStub(have_context);
-
-  share_group_ = nullptr;
 
   // Remove this after crbug.com/248395 is sorted out.
   // Destroy the surface before the context, some surface destructors make GL
@@ -508,7 +498,6 @@ void CommandBufferStub::OnAsyncFlush(
 
   if (pre_state.get_offset != post_state.get_offset)
     ReportState();
-
 
   if (!HasUnprocessedCommands()) {
     TRACE_EVENT("gpu,toplevel.flow", "CommandBuffer::FlushComplete",

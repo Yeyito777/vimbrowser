@@ -21,8 +21,6 @@
 #include "build/build_config.h"
 #include "components/crash/core/common/crash_key.h"
 #include "gpu/command_buffer/common/shm_count.h"
-#include "gpu/command_buffer/service/context_state.h"
-#include "gpu/command_buffer/service/gl_context_virtual.h"
 #include "gpu/command_buffer/service/gr_cache_controller.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
 #include "gpu/command_buffer/service/service_transfer_cache.h"
@@ -98,6 +96,72 @@ std::unique_ptr<skgpu::graphite::Recorder> MakeGraphiteRecorder(
 
 base::AtomicSequenceNumber g_next_command_buffer_id;
 
+// Sets all the default state because some GL drivers get it wrong.
+void SetDefaultGLState(gl::GLApi* api, const gles2::FeatureInfo& feature_info) {
+  const bool is_es3 = feature_info.IsES3Capable();
+  const auto& flags = feature_info.feature_flags();
+
+  api->glDisableFn(GL_BLEND);
+  api->glDisableFn(GL_CULL_FACE);
+  api->glDisableFn(GL_DEPTH_TEST);
+  api->glEnableFn(GL_DITHER);
+  api->glDisableFn(GL_POLYGON_OFFSET_FILL);
+  api->glDisableFn(GL_SAMPLE_ALPHA_TO_COVERAGE);
+  api->glDisableFn(GL_SAMPLE_COVERAGE);
+  api->glDisableFn(GL_SCISSOR_TEST);
+  api->glDisableFn(GL_STENCIL_TEST);
+  if (flags.ext_multisample_compatibility) {
+    api->glEnableFn(GL_MULTISAMPLE_EXT);
+    api->glDisableFn(GL_SAMPLE_ALPHA_TO_ONE_EXT);
+  }
+  if (is_es3) {
+    api->glDisableFn(GL_RASTERIZER_DISCARD);
+    if (!flags.emulate_primitive_restart_fixed_index) {
+      api->glDisableFn(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+    }
+  }
+
+  api->glBlendColorFn(0.0f, 0.0f, 0.0f, 0.0f);
+  api->glBlendEquationSeparateFn(GL_FUNC_ADD, GL_FUNC_ADD);
+  api->glBlendFuncSeparateFn(GL_ONE, GL_ZERO, GL_ONE, GL_ZERO);
+  api->glClearColorFn(0.0f, 0.0f, 0.0f, 0.0f);
+  api->glClearDepthFn(1.0f);
+  api->glClearStencilFn(0);
+  api->glColorMaskFn(true, true, true, true);
+  api->glCullFaceFn(GL_BACK);
+  api->glDepthFuncFn(GL_LESS);
+  api->glDepthMaskFn(true);
+  api->glDepthRangeFn(0.0f, 1.0f);
+  api->glFrontFaceFn(GL_CCW);
+  api->glHintFn(GL_GENERATE_MIPMAP_HINT, GL_DONT_CARE);
+  if (flags.oes_standard_derivatives) {
+    api->glHintFn(GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES, GL_DONT_CARE);
+  }
+  api->glLineWidthFn(1.0f);
+  api->glPixelStoreiFn(GL_PACK_ALIGNMENT, 4);
+  api->glPixelStoreiFn(GL_UNPACK_ALIGNMENT, 4);
+  api->glPolygonOffsetFn(0.0f, 0.0f);
+  api->glSampleCoverageFn(1.0f, false);
+  api->glScissorFn(0, 0, 1, 1);
+  api->glStencilFuncSeparateFn(GL_FRONT, GL_ALWAYS, 0, 0xFFFFFFFFU);
+  api->glStencilFuncSeparateFn(GL_BACK, GL_ALWAYS, 0, 0xFFFFFFFFU);
+  api->glStencilMaskSeparateFn(GL_FRONT, 0xFFFFFFFFU);
+  api->glStencilMaskSeparateFn(GL_BACK, 0xFFFFFFFFU);
+  api->glStencilOpSeparateFn(GL_FRONT, GL_KEEP, GL_KEEP, GL_KEEP);
+  api->glStencilOpSeparateFn(GL_BACK, GL_KEEP, GL_KEEP, GL_KEEP);
+  api->glViewportFn(0, 0, 1, 1);
+
+  if (is_es3) {
+    api->glPixelStoreiFn(GL_PACK_ROW_LENGTH, 0);
+    api->glPixelStoreiFn(GL_UNPACK_ROW_LENGTH, 0);
+    api->glPixelStoreiFn(GL_UNPACK_IMAGE_HEIGHT, 0);
+  }
+  if (flags.ext_window_rectangles) {
+    // Window rectangles must not take effect on the backbuffer.
+    api->glWindowRectanglesEXTFn(GL_EXCLUSIVE_EXT, 0, nullptr);
+  }
+}
+
 }  // anonymous namespace
 
 void SharedContextState::compileError(const char* shader,
@@ -135,14 +199,12 @@ SharedContextState::SharedContextState(
     scoped_refptr<gl::GLShareGroup> share_group,
     scoped_refptr<gl::GLSurface> surface,
     scoped_refptr<gl::GLContext> context,
-    bool use_virtualized_gl_contexts,
     ContextLostCallback context_lost_callback,
     GrContextType gr_context_type,
     viz::VulkanContextProvider* vulkan_context_provider,
     DawnContextProvider* dawn_context_provider,
     const GrContextOptionsProvider* gr_context_options_provider)
-    : use_virtualized_gl_contexts_(use_virtualized_gl_contexts),
-      context_lost_callback_(std::move(context_lost_callback)),
+    : context_lost_callback_(std::move(context_lost_callback)),
       gr_context_type_(gr_context_type),
       memory_tracker_(base::MakeRefCounted<MemoryTracker>(
           /*command_buffer_id=*/gpu::CommandBufferId::FromUnsafeValue(
@@ -155,8 +217,7 @@ SharedContextState::SharedContextState(
       dawn_context_provider_(dawn_context_provider),
       gr_context_options_provider_(gr_context_options_provider),
       share_group_(std::move(share_group)),
-      context_(context),
-      real_context_(std::move(context)),
+      context_(std::move(context)),
       sk_surface_cache_(MaxNumSkSurface()) {
   if (gr_context_type_ == GrContextType::kVulkan
 #if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
@@ -169,10 +230,6 @@ SharedContextState::SharedContextState(
       external_semaphore_pool_ = std::make_unique<ExternalSemaphorePool>(this);
 #endif
     }
-  }
-
-  if (gr_context_type_ == GrContextType::kVulkan && vk_context_provider_) {
-    use_virtualized_gl_contexts_ = false;
   }
 
   DCHECK(context_ && surface && context_->default_surface());
@@ -493,14 +550,7 @@ bool SharedContextState::InitializeGL(
 
   DCHECK(context_->IsCurrent(nullptr));
 
-  bool use_passthrough_cmd_decoder =
-      gpu_preferences.use_passthrough_cmd_decoder;
-  // Virtualized contexts don't work with passthrough command decoder.
-  // See https://crbug.com/914976
-  DCHECK(!use_passthrough_cmd_decoder || !use_virtualized_gl_contexts_);
-
   feature_info->Initialize(feature_info->context_type(),
-                           use_passthrough_cmd_decoder,
                            gles2::DisallowedFeatures());
   return InitializeGLWithFeatureInfo(std::move(feature_info));
 }
@@ -533,47 +583,23 @@ bool SharedContextState::InitializeGLWithFeatureInfo(
     return false;
   }
 
-  context_state_ = std::make_unique<gles2::ContextState>(feature_info_.get());
-
-  context_state_->set_api(api);
+  gl_api_ = api;
 
   // Set all the default state because some GL drivers get it wrong.
   // TODO(backer): Not all of this state needs to be initialized. Reduce the set
   // if perf becomes a problem.
-  context_state_->InitCapabilities(nullptr);
-  context_state_->InitState(nullptr);
+  SetDefaultGLState(api, *feature_info_);
 
-  // ContextState uses the number of sampler units to reset them to ground state.
-  // TODO(penghuang): remove it when GrContext is created with ES 3.0.
-  context_state_->set_num_sampler_units(max_texture_units);
-
-  GLenum driver_status = real_context_->CheckStickyGraphicsResetStatus();
+  GLenum driver_status = context_->CheckStickyGraphicsResetStatus();
   if (driver_status != GL_NO_ERROR) {
     // If the context was lost at any point before or during initialization,
-    // the values queried from the driver could be bogus, and potentially
-    // inconsistent between various ContextStates on the same underlying real
-    // GL context. Make sure to report the failure early, to not allow
-    // virtualized context switches in that case.
+    // the values queried from the driver could be bogus. Make sure to report
+    // the failure early.
     LOG(ERROR) << "SharedContextState::InitializeGL failure driver error : "
                << driver_status;
     feature_info_ = nullptr;
-    context_state_ = nullptr;
+    gl_api_ = nullptr;
     return false;
-  }
-
-  if (use_virtualized_gl_contexts_) {
-    auto virtual_context = base::MakeRefCounted<GLContextVirtual>(
-        share_group_.get(), real_context_.get(),
-        weak_ptr_factory_.GetWeakPtr());
-    if (!virtual_context->Initialize(surface(), gl::GLContextAttribs())) {
-      LOG(ERROR) << "SharedContextState::InitializeGL failure Initialize "
-                    "virtual context failed";
-      feature_info_ = nullptr;
-      context_state_ = nullptr;
-      return false;
-    }
-    context_ = std::move(virtual_context);
-    MakeCurrent(nullptr);
   }
 
   bool gl_supports_memory_object =
@@ -954,90 +980,6 @@ gl::GLDisplay* SharedContextState::display() {
   return gl_surface->GetGLDisplay();
 }
 
-bool SharedContextState::initialized() const {
-  return true;
-}
-
-const gles2::ContextState* SharedContextState::GetContextState() {
-  if (need_context_state_reset_) {
-    // Returning nullptr to force full state restoration by the caller.  We do
-    // this because GrContext changes to GL state are untracked in our
-    // context_state_.
-    return nullptr;
-  }
-  return context_state_.get();
-}
-
-void SharedContextState::RestoreState(const gles2::ContextState* prev_state) {
-  PessimisticallyResetGrContext();
-  context_state_->RestoreState(prev_state);
-  need_context_state_reset_ = false;
-}
-
-void SharedContextState::RestoreGlobalState() const {
-  PessimisticallyResetGrContext();
-  context_state_->RestoreGlobalState(nullptr);
-}
-void SharedContextState::ClearAllAttributes() const {}
-
-void SharedContextState::RestoreActiveTexture() const {
-  PessimisticallyResetGrContext();
-}
-
-void SharedContextState::RestoreAllTextureUnitAndSamplerBindings(
-    const gles2::ContextState* prev_state) const {
-  PessimisticallyResetGrContext();
-}
-
-void SharedContextState::RestoreActiveTextureUnitBinding(
-    unsigned int target) const {
-  PessimisticallyResetGrContext();
-}
-
-void SharedContextState::RestoreBufferBinding(unsigned int target) {
-  PessimisticallyResetGrContext();
-  if (target == GL_PIXEL_PACK_BUFFER) {
-    context_state_->UpdatePackParameters();
-  } else if (target == GL_PIXEL_UNPACK_BUFFER) {
-    context_state_->UpdateUnpackParameters();
-  }
-  context_state_->api()->glBindBufferFn(target, 0);
-}
-
-void SharedContextState::RestoreBufferBindings() const {
-  PessimisticallyResetGrContext();
-  context_state_->RestoreBufferBindings();
-}
-
-void SharedContextState::RestoreFramebufferBindings() const {
-  PessimisticallyResetGrContext();
-}
-
-void SharedContextState::RestoreRenderbufferBindings() {
-  PessimisticallyResetGrContext();
-}
-
-void SharedContextState::RestoreProgramBindings() const {
-  PessimisticallyResetGrContext();
-  context_state_->RestoreProgramBindings();
-}
-
-void SharedContextState::RestoreTextureUnitBindings(unsigned unit) const {
-  PessimisticallyResetGrContext();
-}
-
-void SharedContextState::RestoreVertexAttribArray(unsigned index) {
-  NOTIMPLEMENTED_LOG_ONCE();
-}
-
-void SharedContextState::RestoreAllExternalTextureBindingsIfNeeded() {
-  PessimisticallyResetGrContext();
-}
-
-QueryManager* SharedContextState::GetQueryManager() {
-  return nullptr;
-}
-
 std::optional<error::ContextLostReason> SharedContextState::GetResetStatus(
     bool needs_gl) {
   DCHECK(!context_lost());
@@ -1068,11 +1010,12 @@ std::optional<error::ContextLostReason> SharedContextState::GetResetStatus(
   }
 
   // GL is not initialized.
-  if (!context_state_)
+  if (!gl_api_) {
     return std::nullopt;
+  }
 
   GLenum error;
-  while ((error = context_state_->api()->glGetErrorFn()) != GL_NO_ERROR) {
+  while ((error = gl_api_->glGetErrorFn()) != GL_NO_ERROR) {
     if (error == GL_OUT_OF_MEMORY) {
       LOG(ERROR) << "SharedContextState lost due to GL_OUT_OF_MEMORY";
       return error::kOutOfMemory;
@@ -1167,6 +1110,5 @@ int32_t SharedContextState::GetMaxTextureSize() {
   max_texture_size_ = max_texture_size;
   return max_texture_size;
 }
-
 
 }  // namespace gpu

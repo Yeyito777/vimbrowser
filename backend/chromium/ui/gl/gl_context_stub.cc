@@ -36,7 +36,7 @@ void GLContextStub::ReleaseCurrent(GLSurface* surface) {
 }
 
 bool GLContextStub::IsCurrent(GLSurface* surface) {
-  return GetRealCurrent() == this;
+  return GetCurrent() == this;
 }
 
 void* GLContextStub::GetHandle() {

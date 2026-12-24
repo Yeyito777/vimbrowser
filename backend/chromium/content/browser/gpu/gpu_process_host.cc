@@ -14,7 +14,6 @@
 
 #include "build/build_config.h"
 
-
 #include "base/base64.h"
 #include "base/base_switches.h"
 #include "base/command_line.h"
@@ -98,8 +97,6 @@
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_switches.h"
 #include "ui/latency/latency_info.h"
-
-
 
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/gpu_platform_support_host.h"
@@ -275,7 +272,6 @@ static const char* const kSwitchNames[] = {
     switches::kGpuBlocklistTestGroup,
     switches::kGpuDriverBugListTestGroup,
     switches::kGpuWatchdogTimeoutSeconds,
-    switches::kUseCmdDecoder,
     switches::kForceVideoOverlays,
     switches::kSkiaGraphiteDawnBackend,
 #if BUILDFLAG(USE_V4L2_CODEC)
@@ -338,7 +334,6 @@ class GpuSandboxedProcessLauncherDelegate
       : cmd_line_(cmd_line) {}
 
   ~GpuSandboxedProcessLauncherDelegate() override = default;
-
 
 #if BUILDFLAG(USE_ZYGOTE)
   ZygoteCommunication* GetZygote() override {
@@ -835,7 +830,6 @@ void GpuProcessHost::DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) {
   GpuDataManagerImpl::GetInstance()->UpdateGpuInfo(gpu_info, std::nullopt);
 }
 
-
 #if BUILDFLAG(USE_DAWN)
 std::string GpuProcessHost::GetIsolationKey(
     int32_t process_id,
@@ -1034,7 +1028,6 @@ bool GpuProcessHost::LaunchGpuProcess() {
 
   cmd_line->AppendSwitchASCII(switches::kProcessType, switches::kGpuProcess);
 
-
   if (kind_ == GPU_PROCESS_KIND_INFO_COLLECTION) {
     cmd_line->AppendSwitch(sandbox::policy::switches::kDisableGpuSandbox);
     cmd_line->AppendSwitchASCII(switches::kUseGL,
@@ -1168,7 +1161,6 @@ viz::mojom::GpuService* GpuProcessHost::gpu_service() {
   DCHECK(gpu_host_);
   return gpu_host_->gpu_service();
 }
-
 
 int GpuProcessHost::GetIDForTesting() const {
   return process_->GetData().id;

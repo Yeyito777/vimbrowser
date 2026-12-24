@@ -67,7 +67,6 @@
 #include "ui/gl/gl_context_egl.h"
 #include "ui/gl/gl_surface_egl.h"
 
-
 namespace gpu {
 namespace webgpu {
 
@@ -183,7 +182,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   base::WeakPtr<DecoderContext> AsWeakPtr() override {
     return weak_ptr_factory_.GetWeakPtr();
   }
-  const gles2::ContextState* GetContextState() override { NOTREACHED(); }
   void Destroy(bool have_context) override;
   bool MakeCurrent() override {
     if (gl_context_.get()) {
@@ -196,32 +194,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   const gles2::FeatureInfo* GetFeatureInfo() const override { NOTREACHED(); }
   Capabilities GetCapabilities() override { return {}; }
   GLCapabilities GetGLCapabilities() override { return {}; }
-  void RestoreGlobalState() const override { NOTREACHED(); }
-  void ClearAllAttributes() const override { NOTREACHED(); }
-  void RestoreAllAttributes() const override { NOTREACHED(); }
-  void RestoreState(const gles2::ContextState* prev_state) override {
-    NOTREACHED();
-  }
-  void RestoreActiveTexture() const override { NOTREACHED(); }
-  void RestoreAllTextureUnitAndSamplerBindings(
-      const gles2::ContextState* prev_state) const override {
-    NOTREACHED();
-  }
-  void RestoreActiveTextureUnitBinding(unsigned int target) const override {
-    NOTREACHED();
-  }
-  void RestoreBufferBinding(unsigned int target) override { NOTREACHED(); }
-  void RestoreBufferBindings() const override { NOTREACHED(); }
-  void RestoreFramebufferBindings() const override { NOTREACHED(); }
-  void RestoreRenderbufferBindings() override { NOTREACHED(); }
-  void RestoreProgramBindings() const override { NOTREACHED(); }
-  void RestoreTextureState(unsigned service_id) override { NOTREACHED(); }
-  void RestoreTextureUnitBindings(unsigned unit) const override {
-    NOTREACHED();
-  }
-  void RestoreVertexAttribArray(unsigned index) override { NOTREACHED(); }
-  void RestoreAllExternalTextureBindingsIfNeeded() override { NOTREACHED(); }
-  QueryManager* GetQueryManager() override { NOTREACHED(); }
   void SetQueryCallback(unsigned int query_client_id,
                         base::OnceClosure callback) override {
     NOTREACHED();
@@ -260,18 +232,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
     }
   }
 
-  TextureBase* GetTextureBase(uint32_t client_id) override { NOTREACHED(); }
-  void SetLevelInfo(uint32_t client_id,
-                    int level,
-                    unsigned internal_format,
-                    unsigned width,
-                    unsigned height,
-                    unsigned depth,
-                    unsigned format,
-                    unsigned type,
-                    const gfx::Rect& cleared_rect) override {
-    NOTREACHED();
-  }
   bool WasContextLost() const override {
     NOTIMPLEMENTED();
     return false;
@@ -291,9 +251,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
   std::string_view GetLogPrefix() override { return "WebGPUDecoderImpl"; }
   gles2::ContextGroup* GetContextGroup() override { return nullptr; }
   gles2::ErrorState* GetErrorState() override { NOTREACHED(); }
-  void BindFramebuffer(unsigned target, uint32_t service_id) const override {
-    NOTREACHED();
-  }
   bool initialized() const override { return true; }
   void SetLogCommands(bool log_commands) override { NOTIMPLEMENTED(); }
   gles2::Outputter* outputter() const override {
@@ -1364,7 +1321,6 @@ WGPUFuture WebGPUDecoderImpl::RequestDeviceImpl(
       wgpu::FeatureName::SharedTextureMemoryIOSurface,
       wgpu::FeatureName::SharedFenceMTLSharedEvent,
 
-
       wgpu::FeatureName::SharedTextureMemoryD3D11Texture2D,
       wgpu::FeatureName::SharedTextureMemoryDXGISharedHandle,
       wgpu::FeatureName::SharedFenceDXGISharedHandle,
@@ -1547,7 +1503,6 @@ wgpu::Adapter WebGPUDecoderImpl::CreatePreferredAdapter(
   dawn_adapter_toggles.disabledToggleCount =
       require_adapter_disabled_toggles.size();
   ChainStruct(adapter_options, &dawn_adapter_toggles);
-
 
 #if BUILDFLAG(USE_DAWN) && BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
   dawn::native::opengl::RequestAdapterOptionsGetGLProc
