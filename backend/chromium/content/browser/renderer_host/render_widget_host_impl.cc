@@ -3505,8 +3505,9 @@ void RenderWidgetHostImpl::OnSnapshotFromSurfaceReceived(
     int retry_count,
     const content::CopyFromSurfaceResult& result) {
   static constexpr int kMaxRetries = 5;
-  if (!result.has_value() && retry_count < kMaxRetries) {
-    GetView()->CopyFromSurface(
+  // The view is gone once the renderer has died. Do not wait for another one.
+  if (!result.has_value() && retry_count < kMaxRetries && view_) {
+    view_->CopyFromSurface(
         gfx::Rect(), gfx::Size(), base::TimeDelta(),
         base::BindOnce(&RenderWidgetHostImpl::OnSnapshotFromSurfaceReceived,
                        weak_factory_.GetWeakPtr(), snapshot_id,

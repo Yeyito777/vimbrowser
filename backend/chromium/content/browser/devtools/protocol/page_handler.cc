@@ -1700,8 +1700,10 @@ void PageHandler::ScreenshotCaptured(
     std::unique_ptr<PendingScreenshotRequest> request,
     const gfx::Image& image) {
   if (request->original_view_size.width()) {
-    RenderWidgetHostImpl* widget_host = host_->GetRenderWidgetHost();
-    widget_host->GetView()->SetSize(request->original_view_size);
+    // The renderer may have died during the capture and taken its view along.
+    if (auto* view = host_->GetRenderWidgetHost()->GetView()) {
+      view->SetSize(request->original_view_size);
+    }
     emulation_handler_->SetDeviceEmulationParams(
         request->original_emulation_params);
   }
