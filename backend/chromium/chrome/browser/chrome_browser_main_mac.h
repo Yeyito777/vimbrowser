@@ -12,10 +12,6 @@
 
 class PlatformAuthPolicyObserver;
 
-namespace mac_metrics {
-class Metrics;
-}
-
 class ChromeBrowserMainPartsMac : public ChromeBrowserMainPartsPosix {
  public:
   ChromeBrowserMainPartsMac();
@@ -38,10 +34,6 @@ class ChromeBrowserMainPartsMac : public ChromeBrowserMainPartsPosix {
   static void DidEndMainMessageLoop();
 
  private:
-  // Records mac related metrics. Some metrics are recorded on startup, some
-  // are recorded later in response to an events.
-  std::unique_ptr<mac_metrics::Metrics> metrics_;
-
   // Prevent code sign verification issues of the running instance of Chrome
   // when it has been updated on disk. CodeSignCloneManager does this by
   // creating a temporary clone of the on-disk app including a hard link of the

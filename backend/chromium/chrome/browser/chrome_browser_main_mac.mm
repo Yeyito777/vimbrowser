@@ -26,7 +26,6 @@
 #include "chrome/browser/enterprise/platform_auth/platform_auth_policy_observer.h"
 #include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/mac/install_from_dmg.h"
-#include "chrome/browser/mac/metrics.h"
 #include "chrome/browser/ui/cocoa/renderer_context_menu/chrome_swizzle_services_menu_updater.h"
 #include "chrome/browser/updater/updater.h"
 #include "chrome/common/channel_info.h"
@@ -122,9 +121,6 @@ void ChromeBrowserMainPartsMac::PreCreateMainMessageLoop() {
 
 
   ui::WarmScreenCapture();
-
-  metrics_ = std::make_unique<mac_metrics::Metrics>();
-  metrics_->RecordAppFileSystemType();
 
   PrefService* local_state = g_browser_process->local_state();
   DCHECK(local_state);
