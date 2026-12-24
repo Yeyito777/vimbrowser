@@ -36,13 +36,16 @@ namespace views {
 namespace {
 
 // Vimbrowser: a web-modal dialog is a child widget and shares the FocusManager,
-// and so the accelerators, of the window it covers. Plain Tab, Shift+Tab and
-// Space belong to the dialog while the focus is inside it.
+// and so the accelerators, of the window it covers. Plain Tab, Shift+Tab, Space
+// and Return belong to the dialog while the focus is inside it. Return above all
+// must reach a focused button first: as a window accelerator it would go on to
+// the dialog's default button, so Return on "Don't Allow" would press "Allow".
 bool IsWebModalDialogKey(const View* focused_view,
                          const Widget* window,
                          const ui::KeyEvent& event) {
   const bool is_tab = event.key_code() == ui::VKEY_TAB;
-  if ((!is_tab && event.key_code() != ui::VKEY_SPACE) ||
+  if ((!is_tab && event.key_code() != ui::VKEY_SPACE &&
+       event.key_code() != ui::VKEY_RETURN) ||
       event.IsControlDown() || event.IsAltDown() || event.IsCommandDown() ||
       event.IsAltGrDown() || (event.IsShiftDown() && !is_tab)) {
     return false;
@@ -171,7 +174,10 @@ bool FocusManager::OnKeyEvent(const ui::KeyEvent& event) {
   // Process keyboard accelerators.
   // If the key combination matches an accelerator, the accelerator is
   // triggered, otherwise the key event is processed as usual.
-  if (!is_dialog_key && ProcessAccelerator(accelerator)) {
+  // In a dialog, Return that the focused view doesn't take is for the default
+  // button.
+  if ((!is_dialog_key || key_code == ui::VKEY_RETURN) &&
+      ProcessAccelerator(accelerator)) {
     // If a shortcut was activated for this keydown message, do not propagate
     // the event further.
     return false;
