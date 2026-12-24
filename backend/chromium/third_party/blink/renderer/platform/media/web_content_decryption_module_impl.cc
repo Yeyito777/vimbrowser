@@ -8,6 +8,7 @@
 
 #include "base/check.h"
 #include "base/containers/to_vector.h"
+#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
