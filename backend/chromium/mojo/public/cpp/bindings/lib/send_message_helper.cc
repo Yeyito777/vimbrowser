@@ -5,8 +5,10 @@
 #include "mojo/public/cpp/bindings/lib/send_message_helper.h"
 
 #include <tuple>
+#include <utility>
 
 #include "base/trace_event/typed_macros.h"
+#include "mojo/public/cpp/bindings/lib/bindings_internal.h"
 #include "mojo/public/cpp/bindings/message.h"
 
 namespace mojo {
@@ -46,6 +48,31 @@ void SendMojoMessage(MessageReceiverWithResponder& receiver,
     TRACE_EVENT_INSTANT("toplevel.flow,mojom.flow", "Receive mojo sync reply",
                         perfetto::Flow::Global(flow_id));
   }
+}
+
+void SendMojoMessageWithoutParams(MessageReceiverWithResponder& receiver,
+                                  uint32_t name,
+                                  uint32_t flags,
+                                  uint32_t params_version,
+                                  std::unique_ptr<MessageReceiver> responder) {
+  Message message(name, flags, /*estimated_payload_size=*/0);
+  AllocateEmptyParams(message, params_version);
+  SendMojoMessage(receiver, message, std::move(responder));
+}
+
+void SendMojoMessageWithoutParams(MessageReceiver& receiver,
+                                  uint32_t name,
+                                  uint32_t flags,
+                                  uint32_t params_version) {
+  Message message(name, flags, /*estimated_payload_size=*/0);
+  AllocateEmptyParams(message, params_version);
+  SendMojoMessage(receiver, message);
+}
+
+void AllocateEmptyParams(Message& message, uint32_t params_version) {
+  auto* header = message.payload_buffer()->AllocateAndGet<StructHeader>();
+  header->num_bytes = sizeof(StructHeader);
+  header->version = params_version;
 }
 
 }  // namespace internal
