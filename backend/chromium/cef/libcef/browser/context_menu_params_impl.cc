@@ -105,38 +105,9 @@ CefString CefContextMenuParamsImpl::GetSelectionText() {
   return const_value().selection_text;
 }
 
-CefString CefContextMenuParamsImpl::GetMisspelledWord() {
-  CEF_VALUE_VERIFY_RETURN(false, CefString());
-  return const_value().misspelled_word;
-}
-
-bool CefContextMenuParamsImpl::GetDictionarySuggestions(
-    std::vector<CefString>& suggestions) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-
-  if (!suggestions.empty()) {
-    suggestions.clear();
-  }
-
-  if (const_value().dictionary_suggestions.empty()) {
-    return false;
-  }
-
-  for (const auto& suggestion : const_value().dictionary_suggestions) {
-    suggestions.push_back(suggestion);
-  }
-
-  return true;
-}
-
 bool CefContextMenuParamsImpl::IsEditable() {
   CEF_VALUE_VERIFY_RETURN(false, false);
   return const_value().is_editable;
-}
-
-bool CefContextMenuParamsImpl::IsSpellCheckEnabled() {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return const_value().spellcheck_enabled;
 }
 
 CefContextMenuParamsImpl::EditStateFlags

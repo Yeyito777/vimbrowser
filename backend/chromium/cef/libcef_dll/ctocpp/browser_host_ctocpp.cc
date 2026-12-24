@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=179647679cf020cca7c5674bdaecb7dd6070c8a4$
+// $hash=4e0c7c0554795e4116ebd8da10de33e2d88a32bf$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -338,48 +338,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefRegistration> CefBrowserHostCToCpp::AddDev
 
   // Return type: refptr_same
   return CefRegistrationCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::ReplaceMisspelling(const CefString& word) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->replace_misspelling) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: word; type: string_byref_const
-  DCHECK(!word.empty());
-  if (word.empty()) {
-    return;
-  }
-
-  // Execute
-  _struct->replace_misspelling(_struct,
-      word.GetStruct());
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::AddWordToDictionary(const CefString& word) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->add_word_to_dictionary) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: word; type: string_byref_const
-  DCHECK(!word.empty());
-  if (word.empty()) {
-    return;
-  }
-
-  // Execute
-  _struct->add_word_to_dictionary(_struct,
-      word.GetStruct());
 }
 
 NO_SANITIZE("cfi-icall") void CefBrowserHostCToCpp::SendKeyEvent(const CefKeyEvent& event) {

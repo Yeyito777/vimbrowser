@@ -63,8 +63,6 @@ UntrustworthyContextMenuParams ContextMenuParamsBuilder::Build(
   params.selection_start_offset = data.selection_start_offset;
   params.title_text = base::UTF8ToUTF16(data.title_text);
   params.alt_text = base::UTF8ToUTF16(data.alt_text);
-  params.misspelled_word = data.misspelled_word;
-  params.spellcheck_enabled = data.is_spell_checking_enabled;
   params.is_editable = data.is_editable;
   params.writing_direction_default = data.writing_direction_default;
   params.writing_direction_left_to_right = data.writing_direction_left_to_right;
@@ -76,9 +74,6 @@ UntrustworthyContextMenuParams ContextMenuParamsBuilder::Build(
   params.annotation_type = data.annotation_type;
   params.opened_from_interest_for = data.opened_from_interest_for;
   params.interest_for_node_id = data.interest_for_node_id;
-
-  for (const auto& suggestion : data.dictionary_suggestions)
-    params.dictionary_suggestions.push_back(suggestion);
 
   for (const auto& item : data.custom_items)
     params.custom_items.push_back(MenuItemBuild(item));

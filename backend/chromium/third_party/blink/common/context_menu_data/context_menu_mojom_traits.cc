@@ -24,8 +24,6 @@ bool StructTraits<blink::mojom::UntrustworthyContextMenuParamsDataView,
       !data.ReadTitleText(&out->title_text) ||
       !data.ReadAltText(&out->alt_text) ||
       !data.ReadSuggestedFilename(&out->suggested_filename) ||
-      !data.ReadMisspelledWord(&out->misspelled_word) ||
-      !data.ReadDictionarySuggestions(&out->dictionary_suggestions) ||
       !data.ReadFrameCharset(&out->frame_charset) ||
       !data.ReadReferrerPolicy(&out->referrer_policy) ||
       !data.ReadLinkFollowed(&out->link_followed) ||
@@ -40,7 +38,6 @@ bool StructTraits<blink::mojom::UntrustworthyContextMenuParamsDataView,
   out->has_image_contents = data.has_image_contents();
   out->is_image_media_plugin_document = data.is_image_media_plugin_document();
   out->media_flags = data.media_flags();
-  out->spellcheck_enabled = data.spellcheck_enabled();
   out->is_editable = data.is_editable();
   out->writing_direction_default = data.writing_direction_default();
   out->writing_direction_left_to_right = data.writing_direction_left_to_right();

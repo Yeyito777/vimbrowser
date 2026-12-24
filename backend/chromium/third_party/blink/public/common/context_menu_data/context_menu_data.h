@@ -114,17 +114,8 @@ struct ContextMenuData {
   // Alt attribute of the selection in context.
   std::string alt_text;
 
-  // Whether spell checking is enabled.
-  bool is_spell_checking_enabled;
-
   // Suggested filename for saving file.
   std::string suggested_filename;
-
-  // The editable (possibily) misspelled word.
-  std::u16string misspelled_word;
-
-  // If misspelledWord is not empty, holds suggestions from the dictionary.
-  std::vector<std::u16string> dictionary_suggestions;
 
   // Whether context is editable.
   bool is_editable;
@@ -178,7 +169,6 @@ struct ContextMenuData {
       : media_type(blink::mojom::ContextMenuDataMediaType::kNone),
         has_image_contents(false),
         media_flags(kMediaNone),
-        is_spell_checking_enabled(false),
         is_editable(false),
         writing_direction_default(kCheckableMenuItemDisabled),
         writing_direction_left_to_right(kCheckableMenuItemEnabled),

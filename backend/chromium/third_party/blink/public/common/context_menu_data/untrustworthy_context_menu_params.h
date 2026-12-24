@@ -91,20 +91,6 @@ struct BLINK_COMMON_EXPORT UntrustworthyContextMenuParams {
   // Link As" option of context menu.
   std::u16string suggested_filename;
 
-  // The misspelled word under the cursor, if any. Used to generate the
-  // |dictionary_suggestions| list.
-  std::u16string misspelled_word;
-
-  // Suggested replacements for a misspelled word under the cursor.
-  // This vector gets populated in the render process host
-  // by intercepting ViewHostMsg_ContextMenu in ResourceMessageFilter
-  // and populating dictionary_suggestions if the type is EDITABLE
-  // and the misspelled_word is not empty.
-  std::vector<std::u16string> dictionary_suggestions;
-
-  // If editable, flag for whether spell check is enabled or not.
-  bool spellcheck_enabled;
-
   // Whether context is editable.
   bool is_editable;
 

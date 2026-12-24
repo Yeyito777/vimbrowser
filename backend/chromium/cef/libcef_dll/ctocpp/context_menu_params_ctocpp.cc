@@ -9,12 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=934d97f136d3221fc57017f7624dba8c792faf94$
+// $hash=dd0050d49b5677a8c807e571bc86db493b57d878$
 //
 
 #include "libcef_dll/ctocpp/context_menu_params_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
-#include "libcef_dll/transfer_util.h"
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
@@ -254,57 +253,6 @@ NO_SANITIZE("cfi-icall") CefString CefContextMenuParamsCToCpp::GetSelectionText(
   return _retvalStr;
 }
 
-NO_SANITIZE("cfi-icall") CefString CefContextMenuParamsCToCpp::GetMisspelledWord() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_misspelled_word) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_misspelled_word(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") bool CefContextMenuParamsCToCpp::GetDictionarySuggestions(std::vector<CefString>& suggestions) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_dictionary_suggestions) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Translate param: suggestions; type: string_vec_byref
-  cef_string_list_t suggestionsList = cef_string_list_alloc();
-  DCHECK(suggestionsList);
-  if (suggestionsList) {
-    transfer_string_list_contents(suggestions, suggestionsList);
-  }
-
-  // Execute
-  int _retval = _struct->get_dictionary_suggestions(_struct,
-      suggestionsList);
-
-  // Restore param:suggestions; type: string_vec_byref
-  if (suggestionsList) {
-    suggestions.clear();
-    transfer_string_list_contents(suggestionsList, suggestions);
-    cef_string_list_free(suggestionsList);
-  }
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") bool CefContextMenuParamsCToCpp::IsEditable() {
   shutdown_checker::AssertNotShutdown();
 
@@ -317,23 +265,6 @@ NO_SANITIZE("cfi-icall") bool CefContextMenuParamsCToCpp::IsEditable() {
 
   // Execute
   int _retval = _struct->is_editable(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefContextMenuParamsCToCpp::IsSpellCheckEnabled() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_spell_check_enabled) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_spell_check_enabled(_struct);
 
   // Return type: bool
   return _retval?true:false;

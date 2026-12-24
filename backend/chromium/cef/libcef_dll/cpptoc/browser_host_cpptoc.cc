@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a52f6e76b0c44afbc72291884a0f7c42f28cf221$
+// $hash=8b54f5e6e2ca008a5b584d43614212cb95822043$
 //
 
 #include "libcef_dll/cpptoc/browser_host_cpptoc.h"
@@ -405,46 +405,6 @@ struct _cef_registration_t* CEF_CALLBACK browser_host_add_dev_tools_message_obse
   return CefRegistrationCppToC_Wrap(_retval);
 }
 
-void CEF_CALLBACK browser_host_replace_misspelling(struct _cef_browser_host_t* self, const cef_string_t* word) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: word; type: string_byref_const
-  DCHECK(word);
-  if (!word) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->ReplaceMisspelling(
-      CefString(word));
-}
-
-void CEF_CALLBACK browser_host_add_word_to_dictionary(struct _cef_browser_host_t* self, const cef_string_t* word) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: word; type: string_byref_const
-  DCHECK(word);
-  if (!word) {
-    return;
-  }
-
-  // Execute
-  CefBrowserHostCppToC::Get(self)->AddWordToDictionary(
-      CefString(word));
-}
-
 void CEF_CALLBACK browser_host_send_key_event(struct _cef_browser_host_t* self, const cef_key_event_t* event) {
   shutdown_checker::AssertNotShutdown();
 
@@ -527,8 +487,6 @@ CefBrowserHostCppToC::CefBrowserHostCppToC() {
   GetStruct()->send_dev_tools_message = browser_host_send_dev_tools_message;
   GetStruct()->execute_dev_tools_method = browser_host_execute_dev_tools_method;
   GetStruct()->add_dev_tools_message_observer = browser_host_add_dev_tools_message_observer;
-  GetStruct()->replace_misspelling = browser_host_replace_misspelling;
-  GetStruct()->add_word_to_dictionary = browser_host_add_word_to_dictionary;
   GetStruct()->send_key_event = browser_host_send_key_event;
   GetStruct()->send_mouse_wheel_event = browser_host_send_mouse_wheel_event;
   GetStruct()->get_visible_navigation_entry = browser_host_get_visible_navigation_entry;

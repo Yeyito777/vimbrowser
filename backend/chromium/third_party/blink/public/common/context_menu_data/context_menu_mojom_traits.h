@@ -87,21 +87,6 @@ struct BLINK_COMMON_EXPORT
     return r.suggested_filename;
   }
 
-  static const std::u16string& misspelled_word(
-      const blink::UntrustworthyContextMenuParams& r) {
-    return r.misspelled_word;
-  }
-
-  static const std::vector<std::u16string>& dictionary_suggestions(
-      const blink::UntrustworthyContextMenuParams& r) {
-    return r.dictionary_suggestions;
-  }
-
-  static bool spellcheck_enabled(
-      const blink::UntrustworthyContextMenuParams& r) {
-    return r.spellcheck_enabled;
-  }
-
   static bool is_editable(const blink::UntrustworthyContextMenuParams& r) {
     return r.is_editable;
   }

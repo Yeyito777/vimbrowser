@@ -17,7 +17,6 @@ UntrustworthyContextMenuParams::UntrustworthyContextMenuParams()
       has_image_contents(false),
       is_image_media_plugin_document(false),
       media_flags(0),
-      spellcheck_enabled(false),
       is_editable(false),
       writing_direction_default(
           blink::ContextMenuData::kCheckableMenuItemDisabled),
@@ -60,9 +59,6 @@ void UntrustworthyContextMenuParams::Assign(
   title_text = other.title_text;
   alt_text = other.alt_text;
   suggested_filename = other.suggested_filename;
-  misspelled_word = other.misspelled_word;
-  dictionary_suggestions = other.dictionary_suggestions;
-  spellcheck_enabled = other.spellcheck_enabled;
   is_editable = other.is_editable;
   writing_direction_default = other.writing_direction_default;
   writing_direction_left_to_right = other.writing_direction_left_to_right;

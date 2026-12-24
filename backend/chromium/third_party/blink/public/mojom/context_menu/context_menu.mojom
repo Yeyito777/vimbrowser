@@ -134,20 +134,6 @@ struct UntrustworthyContextMenuParams {
   // Link As" option of context menu.
   mojo_base.mojom.String16 suggested_filename;
 
-  // The misspelled word under the cursor, if any. Used to generate the
-  // |dictionary_suggestions| list.
-  mojo_base.mojom.String16 misspelled_word;
-
-  // Suggested replacements for a misspelled word under the cursor.
-  // This vector gets populated in the render process host
-  // by intercepting ViewHostMsg_ContextMenu in ResourceMessageFilter
-  // and populating dictionary_suggestions if the type is EDITABLE
-  // and the misspelled_word is not empty.
-  array<mojo_base.mojom.String16> dictionary_suggestions;
-
-  // If editable, flag for whether spell check is enabled or not.
-  bool spellcheck_enabled;
-
   // Whether context is editable.
   bool is_editable;
 
