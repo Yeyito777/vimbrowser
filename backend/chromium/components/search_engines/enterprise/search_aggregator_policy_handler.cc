@@ -28,8 +28,7 @@ bool IsPolicyEnabled() {
   // feature stack is fully initialized. The instance check ensures that the
   // final decision is delayed until all features are initialized, without any
   // other downstream effect.
-  return base::FeatureList::GetInstance() &&
-         base::FeatureList::IsEnabled(omnibox::kEnableSearchAggregatorPolicy);
+  return base::FeatureList::GetInstance();
 }
 
 bool UrlIsNotHttps(const std::string& policy_name,

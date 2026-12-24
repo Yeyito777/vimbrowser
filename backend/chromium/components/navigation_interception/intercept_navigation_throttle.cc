@@ -13,11 +13,6 @@
 
 namespace navigation_interception {
 
-// Note: this feature is a no-op on non-Android platforms.
-BASE_FEATURE(kAsyncCheck,
-             "AsyncNavigationIntercept",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 InterceptNavigationThrottle::InterceptNavigationThrottle(
     content::NavigationThrottleRegistry& registry,
     CheckCallback should_ignore_callback,
@@ -165,8 +160,7 @@ bool InterceptNavigationThrottle::ShouldCheckAsynchronously() const {
   return mode_ == SynchronyMode::kAsync &&
          navigation_handle()->IsInMainFrame() &&
          !navigation_handle()->IsPost() &&
-         navigation_handle()->GetURL().SchemeIsHTTPOrHTTPS() &&
-         base::FeatureList::IsEnabled(kAsyncCheck) && !deferring_;
+         navigation_handle()->GetURL().SchemeIsHTTPOrHTTPS() && !deferring_;
 }
 
 base::WeakPtr<InterceptNavigationThrottle>

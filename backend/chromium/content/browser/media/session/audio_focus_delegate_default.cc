@@ -13,7 +13,6 @@
 #include "content/public/browser/media_session_service.h"
 #include "media/base/media_switches.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "services/media_session/public/cpp/features.h"
 #include "services/media_session/public/mojom/audio_focus.mojom.h"
 
 namespace content {
@@ -97,12 +96,6 @@ AudioFocusDelegate::AudioFocusResult
 AudioFocusDelegateDefault::RequestAudioFocus(AudioFocusType audio_focus_type) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  if (!base::FeatureList::IsEnabled(
-          media_session::features::kMediaSessionService)) {
-    audio_focus_type_ = audio_focus_type;
-    return AudioFocusDelegate::AudioFocusResult::kSuccess;
-  }
-
   if (request_client_remote_.is_bound()) {
     // We have an existing request so we should request an updated focus type.
     request_client_remote_->RequestAudioFocus(
@@ -161,11 +154,6 @@ void AudioFocusDelegateDefault::MediaSessionInfoChanged(
 void AudioFocusDelegateDefault::ReleaseRequestId() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  if (!base::FeatureList::IsEnabled(
-          media_session::features::kMediaSessionService)) {
-    return;
-  }
-
   EnsureServiceConnection();
 
   audio_focus_->RequestIdReleased(request_id_);
@@ -182,11 +170,6 @@ void AudioFocusDelegateDefault::FinishAudioFocusRequest(AudioFocusType type,
 
 void AudioFocusDelegateDefault::EnsureServiceConnection() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!base::FeatureList::IsEnabled(
-          media_session::features::kMediaSessionService)) {
-    return;
-  }
 
   if (audio_focus_.is_bound() && audio_focus_.is_connected())
     return;

@@ -37,7 +37,6 @@
 #include "chrome/browser/net/profile_network_context_service_factory.h"
 #include "chrome/browser/notifications/notification_display_service_factory.h"
 #include "chrome/browser/notifications/platform_notification_service_factory.h"
-#include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/one_time_permissions_tracker_factory.h"
 #include "chrome/browser/permissions/origin_keyed_permission_action_service_factory.h"
 #include "chrome/browser/permissions/permission_actions_history_factory.h"
@@ -49,7 +48,6 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_link_manager_factory.h"
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/profiles/renderer_updater_factory.h"
-#include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/sessions/session_data_service_factory.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
@@ -68,7 +66,6 @@
 #include "components/enterprise/content/clipboard_restriction_service.h"
 #include "components/offline_pages/buildflags/buildflags.h"
 #include "components/optimization_guide/machine_learning_tflite_buildflags.h"
-#include "components/permissions/features.h"
 #include "components/policy/content/safe_search_service.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
 #include "components/safe_browsing/buildflags.h"
@@ -180,7 +177,6 @@ void RegisterVimbrowserProfileServices() {
 #endif
   OneTimePermissionsTrackerFactory::GetInstance();
   OriginKeyedPermissionActionServiceFactory::GetInstance();
-  OriginTrialsFactory::GetInstance();
   PermissionActionsHistoryFactory::GetInstance();
   PermissionDecisionAutoBlockerFactory::GetInstance();
   PersistentRendererPrefsManagerFactory::GetInstance();
@@ -193,7 +189,6 @@ void RegisterVimbrowserProfileServices() {
   prerender::NoStatePrefetchManagerFactory::GetInstance();
   ProfileNetworkContextServiceFactory::GetInstance();
   ProtocolHandlerRegistryFactory::GetInstance();
-  ReduceAcceptLanguageFactory::GetInstance();
   RendererUpdaterFactory::GetInstance();
   SafeSearchFactory::GetInstance();
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)

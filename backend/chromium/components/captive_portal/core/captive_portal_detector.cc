@@ -12,7 +12,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/strings/string_number_conversions.h"
-#include "components/captive_portal/core/features.h"
 #include "net/base/load_flags.h"
 #include "net/http/http_response_headers.h"
 #include "net/http/http_util.h"
@@ -21,7 +20,6 @@
 #include "url/gurl.h"
 
 namespace {
-constexpr char kLegacyURL[] = "http://www.gstatic.com/generate_204";
 constexpr char kDefaultURL[] =
     "http://connectivitycheck.gstatic.com/generate_204";
 }  // namespace
@@ -37,9 +35,7 @@ CaptivePortalDetector::~CaptivePortalDetector() {
 }
 
 const std::string_view CaptivePortalDetector::GetDefaultUrl() {
-  return base::FeatureList::IsEnabled(features::kCaptivePortalUpdatedOrigin)
-             ? kDefaultURL
-             : kLegacyURL;
+  return kDefaultURL;
 }
 
 void CaptivePortalDetector::DetectCaptivePortal(

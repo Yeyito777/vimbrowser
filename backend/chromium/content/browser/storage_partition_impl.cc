@@ -134,7 +134,6 @@
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom.h"
 #include "storage/browser/blob/blob_url_registry.h"
 #include "storage/browser/quota/quota_client_type.h"
-#include "storage/browser/quota/quota_features.h"
 #include "storage/browser/quota/quota_manager.h"
 #include "storage/browser/quota/quota_manager_impl.h"
 #include "storage/browser/quota/quota_settings.h"
@@ -1069,8 +1068,7 @@ void StoragePartitionImpl::Initialize(
       GetContentClient()
           ->browser()
           ->GetOverrideValueForStaticStorageQuota(browser_context_)
-          .value_or(base::FeatureList::IsEnabled(
-              storage::features::kStaticStorageQuota));
+          .value_or(false);
 
   quota_context_ = base::MakeRefCounted<QuotaContext>(
       is_in_memory(), partition_path_,

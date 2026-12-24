@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "components/performance_manager/graph/process_node_impl.h"
 #include "components/performance_manager/performance_manager_impl.h"
-#include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/render_process_host_id.h"
 #include "components/performance_manager/public/render_process_host_proxy.h"
 #include "content/public/browser/child_process_termination_info.h"
@@ -27,24 +26,13 @@ namespace {
 
 const void* const kRenderProcessUserDataKey = &kRenderProcessUserDataKey;
 
-base::Process::Priority GetInitialPriority(bool is_spare) {
-  // A spare is always initialized at a low priority.
-  if (is_spare) {
-    return base::Process::Priority::kMinValue;
-  }
-  return features::kNonSpareRendererHighInitialPriority.Get()
-             ? base::Process::Priority::kUserBlocking
-             : base::Process::Priority::kMinValue;
-}
-
 }  // namespace
 
 RenderProcessUserData::RenderProcessUserData(
     content::RenderProcessHost* render_process_host)
     : host_(render_process_host) {
   host_->AddObserver(this);
-  base::Process::Priority initial_priority =
-      GetInitialPriority(host_->IsSpare());
+  base::Process::Priority initial_priority = base::Process::Priority::kMinValue;
   process_node_ = PerformanceManagerImpl::CreateProcessNode(
       RenderProcessHostProxy(host_->GetID()), initial_priority);
 }

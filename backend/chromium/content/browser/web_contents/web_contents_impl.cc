@@ -54,7 +54,6 @@
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "components/download/public/common/download_stats.h"
 #include "components/input/cursor_manager.h"
-#include "components/input/features.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "components/input/switches.h"
 #include "components/url_formatter/url_formatter.h"
@@ -4263,8 +4262,7 @@ bool WebContentsImpl::IsJavaScriptDialogShowing() const {
 bool WebContentsImpl::ShouldIgnoreUnresponsiveRenderer() {
   // Suppress unresponsive renderers if the command line asks for it.
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          input::switches::kDisableHangMonitor) ||
-      !base::FeatureList::IsEnabled(input::features::kRendererHangWatcher)) {
+          input::switches::kDisableHangMonitor)) {
     return true;
   }
 

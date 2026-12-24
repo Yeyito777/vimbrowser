@@ -69,7 +69,6 @@
 #include "build/build_config.h"
 #include "cc/base/switches.h"
 #include "components/embedder_support/switches.h"
-#include "components/input/features.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
@@ -3410,27 +3409,6 @@ void RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken(
 }
 
 void RenderProcessHostImpl::InterruptJavaScriptIsolateAndCollectCallStack() {
-  blink::mojom::CallStackGenerator* js_interface =
-      GetJavaScriptCallStackGeneratorInterface();
-  js_interface->CollectJavaScriptCallStack(base::BindOnce(
-      &RenderProcessHostImpl::SetUnresponsiveDocumentJSCallStackAndToken,
-      instance_weak_factory_.GetWeakPtr()));
-  if (base::FeatureList::IsEnabled(
-          input::features::kUnresponsiveMultipleStackCollection)) {
-    for (size_t i = 1;
-         i < input::features::kUnresponsiveMultipleStackCollectionCount.Get();
-         i++) {
-      base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-          FROM_HERE,
-          base::BindOnce(
-              &RenderProcessHostImpl::CollectDelayedJavaScriptCallStack,
-              instance_weak_factory_.GetWeakPtr()),
-          input::features::kUnresponsiveMultipleStackCollectionDelay.Get() * i);
-    }
-  }
-}
-
-void RenderProcessHostImpl::CollectDelayedJavaScriptCallStack() {
   blink::mojom::CallStackGenerator* js_interface =
       GetJavaScriptCallStackGeneratorInterface();
   js_interface->CollectJavaScriptCallStack(base::BindOnce(

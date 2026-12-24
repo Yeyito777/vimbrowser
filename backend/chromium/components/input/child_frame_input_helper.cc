@@ -5,7 +5,6 @@
 #include "components/input/child_frame_input_helper.h"
 
 #include "base/trace_event/trace_event.h"
-#include "components/input/features.h"
 #include "components/input/render_input_router.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "third_party/blink/public/common/frame/frame_visual_properties.h"
@@ -283,8 +282,7 @@ void ChildFrameInputHelper::GestureEventAckHelper(
 
   // TODO(crbug.com/346629231): Remove flag guard once this lands. Prior to the
   // fix this section was always entered.
-  if (!event_filtered ||
-      !base::FeatureList::IsEnabled(input::features::kScrollBubblingFix)) {
+  if (!event_filtered) {
     if (event.GetType() == blink::WebInputEvent::Type::kGestureScrollBegin) {
       DCHECK(!is_scroll_sequence_bubbling_);
       is_scroll_sequence_bubbling_ =

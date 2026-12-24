@@ -55,8 +55,6 @@ enum class FontDataServiceIPC {
 // enough to fit a meaningful amount of fonts.
 constexpr int kMemoryMapCacheSize = 128;
 
-BASE_FEATURE(kDumpOnOOBFontDataServiceCache, base::FEATURE_DISABLED_BY_DEFAULT);
-
 base::SequencedTaskRunner* GetFontDataServiceTaskRunner() {
   static base::NoDestructor<scoped_refptr<base::SequencedTaskRunner>>
       task_runner{base::ThreadPool::CreateSequencedTaskRunner(
@@ -382,10 +380,6 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
             stream->getMemoryBase()) {
           UMA_HISTOGRAM_COUNTS_10000(
               "Chrome.FontDataService.MemoryMapCacheSize", assets_.size());
-          if (assets_.size() >= kMemoryMapCacheSize &&
-              base::FeatureList::IsEnabled(kDumpOnOOBFontDataServiceCache)) {
-            base::debug::DumpWithoutCrashing();
-          }
           const size_t asset_index = GetOrCreateAssetIndex(std::move(stream));
           base::ReadOnlySharedMemoryRegion region =
               assets_[asset_index]->shared_memory.region.Duplicate();

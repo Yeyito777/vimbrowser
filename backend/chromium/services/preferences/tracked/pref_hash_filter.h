@@ -234,7 +234,6 @@ class PrefHashFilter final : public InterceptablePrefFilter {
   // because the PrefService is guaranteed to outlive this filter.
   raw_ptr<PrefService> pref_service_ = nullptr;
 
-  const bool encrypted_hashing_enabled_;
   std::optional<os_crypt_async::Encryptor> encryptor_
       GUARDED_BY_CONTEXT(sequence_checker_);
 

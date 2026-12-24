@@ -61,7 +61,6 @@
 #include "components/power_monitor/make_power_monitor_device_source.h"
 #include "components/services/storage/dom_storage/storage_area_impl.h"
 #include "components/tracing/common/tracing_switches.h"
-#include "components/variations/fake_crash.h"
 #include "components/viz/host/compositing_mode_reporter_impl.h"
 #include "components/viz/host/gpu_host_impl.h"
 #include "components/viz/host/host_frame_sink_manager.h"
@@ -832,8 +831,6 @@ int BrowserMainLoop::PreMainMessageLoopRun() {
         FirstPartySetParser::ParseFromCommandLine(
             GetRelatedWebsiteSetSwitch()));
   }
-
-  variations::MaybeScheduleFakeCrash();
 
   // Unretained(this) is safe as the main message loop expected to run it is
   // stopped before ~BrowserMainLoop (in the event the message loop doesn't

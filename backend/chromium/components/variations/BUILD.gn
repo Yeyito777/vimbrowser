@@ -16,8 +16,6 @@ component("variations") {
   sources = [
     "active_field_trials.cc",
     "active_field_trials.h",
-    "fake_crash.cc",
-    "fake_crash.h",
     "hashing.cc",
     "hashing.h",
     "pref_names.h",

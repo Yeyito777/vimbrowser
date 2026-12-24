@@ -17,7 +17,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/trace_event.h"
 #include "components/input/cursor_manager.h"
-#include "components/input/features.h"
 #include "components/input/touch_emulator.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/hit_test/hit_test_data_provider.h"
@@ -1212,23 +1211,15 @@ bool RenderWidgetHostInputEventRouter::BubbleScrollEvent(
     // not proceed. This could cause confusion between independent
     // scrolls.
     bool bubbling_collision_detected;
-    if (base::FeatureList::IsEnabled(
-            features::kIgnoreBubblingCollisionIfSourceDevicesMismatch)) {
-      // Only consider the bubbling to have collided if it hits the same target
-      // as the bubbling event's type.
-      bubbling_collision_detected =
-          (target_view == touchscreen_gesture_target_.get() &&
-           event.SourceDevice() == blink::WebGestureDevice::kTouchscreen) ||
-          (target_view == touchpad_gesture_target_ &&
-           event.SourceDevice() == blink::WebGestureDevice::kTouchpad) ||
-          (target_view == touch_target_ &&
-           event.SourceDevice() == blink::WebGestureDevice::kTouchscreen);
-    } else {
-      bubbling_collision_detected =
-          target_view == touchscreen_gesture_target_.get() ||
-          target_view == touchpad_gesture_target_ ||
-          target_view == touch_target_;
-    }
+    // Only consider the bubbling to have collided if it hits the same target
+    // as the bubbling event's type.
+    bubbling_collision_detected =
+        (target_view == touchscreen_gesture_target_.get() &&
+         event.SourceDevice() == blink::WebGestureDevice::kTouchscreen) ||
+        (target_view == touchpad_gesture_target_ &&
+         event.SourceDevice() == blink::WebGestureDevice::kTouchpad) ||
+        (target_view == touch_target_ &&
+         event.SourceDevice() == blink::WebGestureDevice::kTouchscreen);
     if (bubbling_collision_detected) {
       TRACE_EVENT_INSTANT("input", "EarlyOut-GestureInProgress", "target_view",
                           static_cast<void*>(target_view),

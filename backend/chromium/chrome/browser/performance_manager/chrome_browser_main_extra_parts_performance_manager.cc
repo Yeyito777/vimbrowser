@@ -18,7 +18,6 @@
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/performance_manager/graph/policies/process_priority_policy.h"
 #include "components/performance_manager/public/decorators/page_load_tracker_decorator_helper.h"
-#include "components/performance_manager/public/features.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/prefs/pref_service.h"
 
@@ -31,11 +30,8 @@ ChromeBrowserMainExtraPartsPerformanceManager::
 // static
 void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
     performance_manager::Graph* graph) {
-  if (base::FeatureList::IsEnabled(
-          performance_manager::features::kPMProcessPriorityPolicy)) {
-    graph->PassToGraph(std::make_unique<
-                       performance_manager::policies::ProcessPriorityPolicy>());
-  }
+  graph->PassToGraph(
+      std::make_unique<performance_manager::policies::ProcessPriorityPolicy>());
 }
 
 void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {

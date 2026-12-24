@@ -43,7 +43,6 @@
 #include "components/favicon/core/favicon_types.h"
 #include "components/history/core/browser/download_constants.h"
 #include "components/history/core/browser/download_row.h"
-#include "components/history/core/browser/features.h"
 #include "components/history/core/browser/history_backend_client.h"
 #include "components/history/core/browser/history_constants.h"
 #include "components/history/core/browser/history_database.h"
@@ -843,12 +842,10 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
     std::optional<VisitID> originator_opener_visit,
     bool is_known_to_sync) {
   DCHECK(url.is_valid());
-  if (!base::FeatureList::IsEnabled(history::kVisitedLinksOn404)) {
-    // 404s should not be recorded in history unless the feature
-    // `history::kVisitedLinksOn404` is enabled. If 404s are reaching this point
-    // with the flag disabled, something is broken.
-    CHECK_NE(response_code_category, VisitResponseCodeCategory::k404);
-  }
+  // 404s should not be recorded in history unless the feature
+  // `history::kVisitedLinksOn404` is enabled. If 404s are reaching this point
+  // with the flag disabled, something is broken.
+  CHECK_NE(response_code_category, VisitResponseCodeCategory::k404);
   // See if this URL is already in the DB.
   URLRow url_info(url);
   URLID url_id = db_->GetRowForURL(url, &url_info);
@@ -887,32 +884,30 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
   }
 
   VisitedLinkRow visited_link_info;
-  if (base::FeatureList::IsEnabled(kPopulateVisitedLinkDatabase)) {
-    if (ShouldAddToVisitedLinkDatabase(top_level_url, frame_url,
-                                       visit_context_ephemerality)) {
-      // Determine if the visited link is already in the database.
-      VisitedLinkID existing_row_id = db_->GetRowForVisitedLink(
-          url_id, *top_level_url, *frame_url, visited_link_info);
-      // If the returned row id is valid, we update this existing row.
-      if (existing_row_id) {
-        if (!db_->UpdateVisitedLinkRowVisitCount(
-                existing_row_id, visited_link_info.visit_count + 1)) {
-          // If the update fails, log an error and return.
-          DLOG(ERROR) << "AddPageVisit: Updating VisitedLink failed: " << url
-                      << " " << *top_level_url << " " << *frame_url;
-          return std::make_pair(0, 0);
-        }
-      } else {  // otherwise, insert this new visited link.
-        VisitedLinkID new_row_id =
-            db_->AddVisitedLink(url_id, *top_level_url, *frame_url, 1);
-        if (!new_row_id) {
-          // If the insert fails, log an error and return.
-          DLOG(ERROR) << "AddPageVisit: Inserting VisitedLink failed: " << url
-                      << " " << *top_level_url << " " << *frame_url;
-          return std::make_pair(0, 0);
-        }
-        db_->GetVisitedLinkRow(new_row_id, visited_link_info);
+  if (ShouldAddToVisitedLinkDatabase(top_level_url, frame_url,
+                                     visit_context_ephemerality)) {
+    // Determine if the visited link is already in the database.
+    VisitedLinkID existing_row_id = db_->GetRowForVisitedLink(
+        url_id, *top_level_url, *frame_url, visited_link_info);
+    // If the returned row id is valid, we update this existing row.
+    if (existing_row_id) {
+      if (!db_->UpdateVisitedLinkRowVisitCount(
+              existing_row_id, visited_link_info.visit_count + 1)) {
+        // If the update fails, log an error and return.
+        DLOG(ERROR) << "AddPageVisit: Updating VisitedLink failed: " << url
+                    << " " << *top_level_url << " " << *frame_url;
+        return std::make_pair(0, 0);
       }
+    } else {  // otherwise, insert this new visited link.
+      VisitedLinkID new_row_id =
+          db_->AddVisitedLink(url_id, *top_level_url, *frame_url, 1);
+      if (!new_row_id) {
+        // If the insert fails, log an error and return.
+        DLOG(ERROR) << "AddPageVisit: Inserting VisitedLink failed: " << url
+                    << " " << *top_level_url << " " << *frame_url;
+        return std::make_pair(0, 0);
+      }
+      db_->GetVisitedLinkRow(new_row_id, visited_link_info);
     }
   }
 
@@ -1799,16 +1794,6 @@ bool HistoryBackend::ClearAllMainHistory(const URLRows& kept_urls) {
 std::vector<GURL> HistoryBackend::GetCachedRecentRedirectsForPage(
     const GURL& page_url) {
   return GetCachedRecentRedirects(page_url);
-}
-
-std::optional<GURL> HistoryBackend::GetMostRecentlyVisitedURLForOrigin(
-    const url::Origin& origin) {
-  HistoryLastVisitResult result =
-      GetLastVisitToOrigin(origin, base::Time(), base::Time::Now(),
-                           VisitQuery404sPolicy::kInclude404s);
-  return result.success && result.last_visited_url.is_valid()
-             ? std::make_optional(result.last_visited_url)
-             : std::nullopt;
 }
 
 bool HistoryBackend::ProcessSetFaviconsResult(

@@ -349,9 +349,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   void InterruptJavaScriptIsolateAndCollectCallStack();
 
-  // Helper method to safely collect JavaScript call stack on a delay.
-  void CollectDelayedJavaScriptCallStack();
-
   // Call this function when it is evident that the child process is actively
   // performing some operation, for example if we just received an IPC message.
   void mark_child_process_activity_time() {

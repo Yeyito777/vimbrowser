@@ -57,7 +57,6 @@
 #include "chrome/browser/file_system_access/chrome_file_system_access_permission_context.h"
 #include "chrome/browser/file_system_access/file_system_access_permission_context_factory.h"
 #include "chrome/browser/first_run/first_run.h"
-#include "chrome/browser/origin_trials/origin_trials_factory.h"
 #include "chrome/browser/permissions/permission_manager_factory.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -72,7 +71,6 @@
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/profiles/profile_selections.h"
-#include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/sessions/exit_type_service.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
@@ -119,7 +117,6 @@
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/supervised_user/core/common/pref_names.h"
 #include "components/supervised_user/core/common/supervised_user_constants.h"
-#include "components/sync/base/features.h"
 #include "components/url_formatter/url_fixer.h"
 #include "components/user_prefs/user_prefs.h"
 #include "components/version_info/channel.h"
@@ -390,17 +387,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
   NotifyProfileInitializationComplete();
 
   HttpsFirstModeServiceFactory::GetForProfile(this);
-
-  // Request an OriginTrialsControllerDelegate to ensure it is initialized.
-  // OriginTrialsControllerDelegate needs to be explicitly created here instead
-  // of using the common pattern for initializing with the profile (override
-  // OriginTrialsFactory::ServiceIsCreatedWithBrowserContext() to return true)
-  // as it depends on the default StoragePartition being initialized.
-  GetOriginTrialsControllerDelegate();
-
-  // third-party cookie deprecation must be created with the profile, but after
-  // the initialization of the OriginTrialsControllerDelegate, as it depends on
-  // it.
 }
 
 base::FilePath ProfileImpl::last_selected_directory() {
@@ -695,16 +681,6 @@ ProfileImpl::GetFederatedIdentityAutoReauthnPermissionContext() {
 content::FederatedIdentityPermissionContextDelegate*
 ProfileImpl::GetFederatedIdentityPermissionContext() {
   return FederatedIdentityPermissionContextFactory::GetForProfile(this);
-}
-
-content::ReduceAcceptLanguageControllerDelegate*
-ProfileImpl::GetReduceAcceptLanguageControllerDelegate() {
-  return ReduceAcceptLanguageFactory::GetForProfile(this);
-}
-
-content::OriginTrialsControllerDelegate*
-ProfileImpl::GetOriginTrialsControllerDelegate() {
-  return OriginTrialsFactory::GetForBrowserContext(this);
 }
 
 std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
