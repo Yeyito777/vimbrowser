@@ -44,10 +44,6 @@ struct FetchStatus {
   ParseStatus parse_status;
   int response_code;
   bool cors_error = false;
-  // Whether this fetch was fulfilled by the accounts pushed to the browser.
-  // Only set to true for accounts fetches in the FedCM API where lightweight
-  // FedCM is enabled.
-  bool from_accounts_push = false;
 };
 
 using ParseJsonCallback =

@@ -38,11 +38,8 @@
 #include "content/browser/webid/webid_utils.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/content_browser_client.h"
-#include "content/public/browser/navigation_controller.h"
-#include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/browser/webid/federated_embedder_login_request.h"
 #include "content/public/browser/webid/federated_identity_api_permission_context_delegate.h"
 #include "content/public/browser/webid/federated_identity_auto_reauthn_permission_context_delegate.h"
 #include "content/public/browser/webid/federated_identity_permission_context_delegate.h"
@@ -125,9 +122,7 @@ bool CanBypassPermissionStatusCheck(
   // Embargo or browser settings should not affect active mode. Since
   // conditional flow isn't intrusive which was the main reason we added such
   // controls, we can bypass the check for it as well.
-  return rp_mode == RpMode::kActive ||
-         (IsAutofillEnabled() &&
-          mediation_requirement == MediationRequirement::kConditional);
+  return rp_mode == RpMode::kActive;
 }
 
 }  // namespace
@@ -219,56 +214,9 @@ void RequestService::ResetAndDeleteThisForTesting() {
   DeleteForCurrentDocument(&render_frame_host());
 }
 
-std::vector<IdentityProviderRequestOptionsPtr>
-RequestService::MaybeAddRegisteredProviders(
-    std::vector<IdentityProviderRequestOptionsPtr>& providers) {
-  std::vector<IdentityProviderRequestOptionsPtr> result;
-
-  std::vector<GURL> registered_config_urls =
-      permission_delegate_->GetRegisteredIdPs();
-
-  // TODO(crbug.com/40252825): we insert the registered IdPs to
-  // the list of IdPs in a reverse chronological order:
-  // first IdPs to be registered goes first. It is not clear
-  // yet what's the right order, but this seems like a reasonable
-  // starting point.
-  std::ranges::reverse(registered_config_urls);
-
-  for (auto& provider : providers) {
-    if (!provider->config->from_idp_registration_api) {
-      result.emplace_back(provider->Clone());
-      continue;
-    }
-
-    for (auto& configURL : registered_config_urls) {
-      IdentityProviderRequestOptionsPtr idp = provider->Clone();
-      // Keep `from_idp_registration_api` so it is clear this is a registered
-      // provider.
-      idp->config->config_url = configURL;
-      result.emplace_back(std::move(idp));
-    }
-  }
-
-  // TODO(crbug.com/40252825): Consider removing duplicate
-  // IdPs in case they were present in the registry as well
-  // as added individually.
-
-  return result;
-}
-
 void RequestService::RequestToken(
     std::vector<IdentityProviderGetParametersPtr> idp_get_params_ptrs,
     MediationRequirement requirement,
-    RequestTokenCallback callback) {
-  // This call is coming from Mojo, so we have no navigation handle.
-  RequestToken(std::move(idp_get_params_ptrs), requirement,
-               /*navigation_handle=*/nullptr, std::move(callback));
-}
-
-void RequestService::RequestToken(
-    std::vector<IdentityProviderGetParametersPtr> idp_get_params_ptrs,
-    MediationRequirement requirement,
-    NavigationHandle* navigation_handle,
     RequestTokenCallback callback) {
   if (ShouldTerminateRequest(idp_get_params_ptrs, requirement)) {
     return;
@@ -281,32 +229,6 @@ void RequestService::RequestToken(
       (intercept && should_complete_request_immediately) ||
       api_permission_delegate_->ShouldCompleteRequestImmediately();
 
-  // Expand the providers list with registered providers.
-  if (IsIdPRegistrationEnabled()) {
-    for (auto& idp_get_params_ptr : idp_get_params_ptrs) {
-      std::vector<IdentityProviderRequestOptionsPtr> providers =
-          MaybeAddRegisteredProviders(idp_get_params_ptr->providers);
-      if (providers.empty()) {
-        render_frame_host().AddMessageToConsole(
-            blink::mojom::ConsoleMessageLevel::kError,
-            "No identity providers are registered.");
-        base::TimeDelta delay;
-        if (!should_complete_request_immediately) {
-          delay = GetRandomRejectionTime();
-        }
-        base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
-            FROM_HERE,
-            base::BindOnce(std::move(callback), RequestTokenStatus::kError,
-                           std::nullopt, std::nullopt,
-                           /*error=*/nullptr,
-                           /*is_auto_selected=*/false),
-            delay);
-        return;
-      }
-      idp_get_params_ptr->providers = std::move(providers);
-    }
-  }
-
   if (!render_frame_host().GetPage().IsPrimary()) {
     // This should not be possible but seems to be happening.
     std::move(callback).Run(RequestTokenStatus::kError, std::nullopt,
@@ -316,13 +238,7 @@ void RequestService::RequestToken(
     return;
   }
 
-  can_accept_redirect_to_ =
-      force_allow_redirect_to_for_testing_ ||
-      (IsNavigationInterceptionEnabled() && navigation_handle != nullptr);
-
   had_transient_user_activation_ =
-      (navigation_handle &&
-       DidNavigationHandleHaveActivation(navigation_handle)) ||
       render_frame_host().HasTransientUserActivation();
 
   // Store the previous `idp_order_` value from this class. Note that this is {}
@@ -546,8 +462,8 @@ void RequestService::ResolveTokenRequest(
     return;
   }
 
-  bool accepted = identity_registry_->NotifyResolve(
-      origin(), account_id, method, redirect_to, request_body, token);
+  bool accepted =
+      identity_registry_->NotifyResolve(origin(), account_id, token);
   std::move(callback).Run(accepted);
 }
 
@@ -570,102 +486,18 @@ void RequestService::SetIdpSigninStatus(
     return;
   }
 
-  if (!IsLightweightModeEnabled()) {
-    permission_delegate_->SetIdpSigninStatus(
-        idp_origin, status == blink::mojom::IdpSigninStatus::kSignedIn,
-        std::nullopt);
-  } else {
-    if (options.has_value()) {
-      std::vector<GURL> picture_urls;
-      for (const blink::common::webid::LoginStatusAccount& account :
-           options->accounts) {
-        if (account.picture.has_value() && account.picture->is_valid()) {
-          picture_urls.emplace_back(account.picture.value());
-        }
-      }
-      if (!network_manager_) {
-        network_manager_ = CreateNetworkManager();
-      }
-      network_manager_->CacheAccountPictures(idp_origin, picture_urls);
-    }
-    permission_delegate_->SetIdpSigninStatus(
-        idp_origin, status == blink::mojom::IdpSigninStatus::kSignedIn,
-        options);
-  }
+  permission_delegate_->SetIdpSigninStatus(
+      idp_origin, status == blink::mojom::IdpSigninStatus::kSignedIn);
 }
 
 void RequestService::RegisterIdP(const GURL& idp,
                                  RegisterIdPCallback callback) {
-  if (!IsIdPRegistrationEnabled()) {
-    std::move(callback).Run(RegisterIdpStatus::kErrorFeatureDisabled);
-    return;
-  }
-
-  if (!origin().IsSameOriginWith(url::Origin::Create(idp))) {
-    std::move(callback).Run(RegisterIdpStatus::kErrorCrossOriginConfig);
-    return;
-  }
-
-  if (!render_frame_host().HasTransientUserActivation()) {
-    std::move(callback).Run(RegisterIdpStatus::kErrorNoTransientActivation);
-    return;
-  }
-
-  if (!network_manager_) {
-    network_manager_ = CreateNetworkManager();
-  }
-
-  fedcm_idp_registration_handler_ = std::make_unique<IdpRegistrationHandler>(
-      render_frame_host(), network_manager_.get(), idp);
-  fedcm_idp_registration_handler_->FetchConfig(
-      base::BindOnce(&RequestService::OnIdpRegistrationConfigFetched,
-                     weak_ptr_factory_.GetWeakPtr(), std::move(callback), idp));
-}
-
-void RequestService::OnIdpRegistrationConfigFetched(
-    RegisterIdPCallback callback,
-    const GURL& idp,
-    std::vector<ConfigFetcher::FetchResult> fetch_results) {
-  CHECK_EQ(fetch_results.size(), 1u);
-  fedcm_idp_registration_handler_.reset();
-  if (fetch_results[0].error) {
-    std::move(callback).Run(RegisterIdpStatus::kErrorInvalidConfig);
-    return;
-  }
-
-  if (!request_dialog_controller_) {
-    request_dialog_controller_ = CreateDialogController();
-  }
-
-  request_dialog_controller_->RequestIdPRegistrationPermision(
-      origin(),
-      base::BindOnce(&RequestService::OnRegisterIdPPermissionResponse,
-                     weak_ptr_factory_.GetWeakPtr(), std::move(callback), idp));
-}
-
-void RequestService::OnRegisterIdPPermissionResponse(
-    RegisterIdPCallback callback,
-    const GURL& idp,
-    bool accepted) {
-  if (accepted) {
-    permission_delegate_->RegisterIdP(idp);
-  }
-  std::move(callback).Run(accepted ? RegisterIdpStatus::kSuccess
-                                   : RegisterIdpStatus::kErrorDeclined);
+  std::move(callback).Run(RegisterIdpStatus::kErrorFeatureDisabled);
 }
 
 void RequestService::UnregisterIdP(const GURL& idp,
                                    UnregisterIdPCallback callback) {
-  if (!IsIdPRegistrationEnabled()) {
-    std::move(callback).Run(false);
-    return;
-  }
-  if (!origin().IsSameOriginWith(url::Origin::Create(idp))) {
-    std::move(callback).Run(false);
-    return;
-  }
-  permission_delegate_->UnregisterIdP(idp);
-  std::move(callback).Run(true);
+  std::move(callback).Run(false);
 }
 
 void RequestService::OnIdpSigninStatusReceived(
@@ -879,26 +711,6 @@ void RequestService::OnFetchDataForIdpFailed(
   MaybeShowAccountsDialog();
 }
 
-const std::optional<std::vector<IdentityRequestAccountPtr>>
-RequestService::GetAutofillSuggestions() const {
-  // Requires conditional FedCM to be enabled.
-  if (!IsAutofillEnabled()) {
-    return std::nullopt;
-  }
-
-  // There isn't a request hanging.
-  if (!HasPendingRequest()) {
-    return std::nullopt;
-  }
-
-  // We only augment autofill when it is a conditional mediation request.
-  if (mediation_requirement_ != MediationRequirement::kConditional) {
-    return std::nullopt;
-  }
-
-  return GetAccounts();
-}
-
 void RequestService::MaybeShowAccountsDialog() {
   if (!fetch_data_.pending_idps.empty()) {
     return;
@@ -986,14 +798,6 @@ void RequestService::MaybeShowAccountsDialog() {
     }
   }
 
-  // Conditional mediation doesn't display the account chooser when called,
-  // it instead waits for another UI surface (say, autofill) to trigger the
-  // account chooser.
-  if (mediation_requirement_ == MediationRequirement::kConditional) {
-    request_dialog_controller_->NotifyAutofillSourceReadyForTesting();
-    return;
-  }
-
   // TODO(crbug.com/40246099): Handle auto_reauthn_ for multi IDP.
   // TODO(crbug.com/380367784): Handle auto_reauthn_ for delegated IdP.
   bool auto_reauthn_enabled =
@@ -1004,7 +808,6 @@ void RequestService::MaybeShowAccountsDialog() {
   bool is_auto_reauthn_setting_enabled = false;
   bool is_auto_reauthn_embargoed = false;
   bool is_auto_reauthn_blocked_by_embedder =
-      IsFedCmEmbedderCheckEnabled() &&
       auto_reauthn_permission_delegate_->IsAutoReauthnDisabledByEmbedder(
           WebContents::FromRenderFrameHost(&render_frame_host()));
 
@@ -1150,77 +953,6 @@ void RequestService::OnShouldShowAccountsPassiveDialogResult(
   FetchEndpointsForIdps(std::move(unique_idps));
 }
 
-void RequestService::NotifyAutofillSuggestionAccepted(
-    const GURL& idp,
-    const std::string& account_id,
-    bool show_modal,
-    OnFederatedTokenReceivedCallback callback) {
-  token_received_callback_for_autofill_ = std::move(callback);
-
-  // Currently the verified email flow opens a modal UI upon notification and
-  // the autofill dropdown UI gets dismissed immediately. i.e. it doesn't need a
-  // valid callback. However, if a user is presented a full federated account,
-  // upon the account selection we'd proceed with fetching tokens directly and
-  // update he autofill dropdown UI to a loading UI.
-  if (!show_modal) {
-    OnAccountSelected(idp, account_id, true);
-    return;
-  }
-  // TODO(crbug.com/380367784): The third argument of OnAccountSelected checks
-  // if this is a sign-in or a sign-up moment. In delegation, however, by
-  // design, the IdP doesn't get to learn about the presentations, so wouldn't
-  // know whether this is a sign-in or sign-up moment (e.g. wouldn't have a
-  // approved_clients array). We should figure out how to reconcile these two
-  // modes.
-  auto get_info_it = token_request_get_infos_.find(idp);
-
-  // TODO(crbug.com/412640661): Currently, in order to skip the account chooser
-  // and go straight to the disclosure UI, we have to call ShowLoadingDialog()
-  // before we can call ShowAccountsDialog() to create the internal state
-  // necessary in the dialog controller. We should probably be able to create
-  // the internal state on demand in case it isn't available.
-  if (!request_dialog_controller_->ShowLoadingDialog(
-          CreateRpData(/*client_metadata_received=*/true),
-          FormatOriginForDisplay(url::Origin::Create(idp)),
-          get_info_it->second.rp_context, blink::mojom::RpMode::kActive,
-          base::BindOnce(&RequestService::OnDialogDismissed,
-                         weak_ptr_factory_.GetWeakPtr()))) {
-    return;
-  }
-
-  std::vector<IdentityRequestAccountPtr> selected;
-
-  for (auto account : accounts_) {
-    if (account->identity_provider->idp_metadata.config_url == idp &&
-        account->id == account_id) {
-      selected.push_back(account);
-    }
-  }
-
-  // TODO(crbug.com/412640661): in order to skip the account chooser, we
-  // set the display priority to `kNew`. We should probably refactor the API to
-  // support this use case, rather than overload an unintended use.
-  for (const auto& account : selected) {
-    account->display_priority = IdentityRequestAccount::DisplayPriority::kNew;
-  }
-  if (!request_dialog_controller_->ShowAccountsDialog(
-          CreateRpData(/*client_metadata_received=*/true),
-          idp_data_for_display_, selected, filtered_accounts_,
-          blink::mojom::RpMode::kActive,
-          base::BindOnce(&RequestService::OnAccountSelected,
-                         weak_ptr_factory_.GetWeakPtr()),
-          base::BindRepeating(&RequestService::LoginToIdP,
-                              weak_ptr_factory_.GetWeakPtr(),
-                              /*can_append_hints=*/false),
-          base::BindOnce(&RequestService::OnDialogDismissed,
-                         weak_ptr_factory_.GetWeakPtr()),
-          base::BindOnce(&RequestService::OnAccountsDisplayed,
-                         weak_ptr_factory_.GetWeakPtr()))) {
-    return;
-  }
-  // TODO(crbug.com/435216589): Should we call DidShowFedCmDialog here?
-}
-
 void RequestService::OnAccountsDisplayed() {
   accounts_dialog_display_time_ = base::TimeTicks::Now();
 }
@@ -1348,12 +1080,6 @@ void RequestService::OnAccountSelected(const GURL& idp_config_url,
       &RequestService::OnContinueOnResponseReceived,
       weak_ptr_factory_.GetWeakPtr(), idp_info.provider->Clone());
 
-  IdpNetworkRequestManager::RedirectToCallback redirect_to;
-  if (IsNavigationInterceptionEnabled()) {
-    redirect_to = base::BindOnce(&RequestService::OnRedirectToResponseReceived,
-                                 weak_ptr_factory_.GetWeakPtr(),
-                                 idp_info.provider->Clone());
-  }
 
   std::vector<std::string> disclosure_shown_for;
   if (!is_sign_in) {
@@ -1376,7 +1102,7 @@ void RequestService::OnAccountSelected(const GURL& idp_config_url,
       base::BindOnce(&RequestService::OnTokenResponseReceived,
                      weak_ptr_factory_.GetWeakPtr(),
                      idp_info.provider->Clone()),
-      std::move(continue_on), std::move(redirect_to),
+      std::move(continue_on),
       base::BindOnce(&RequestService::OnErrorUrlType,
                      weak_ptr_factory_.GetWeakPtr()));
 }
@@ -1502,63 +1228,6 @@ void RequestService::OnContinueOnResponseReceived(
                   continue_on);
 }
 
-void RequestService::OnRedirectToResponseReceived(
-    IdentityProviderRequestOptionsPtr idp,
-    FetchStatus status,
-    blink::mojom::FedCmRedirectMethod method,
-    const GURL& redirect_to,
-    const std::string& request_body) {
-  RedirectTo(idp->config->config_url, method, redirect_to, request_body);
-}
-
-void RequestService::RedirectTo(const GURL& idp_config_url,
-                                blink::mojom::FedCmRedirectMethod method,
-                                const GURL& redirect_to,
-                                const std::string& request_body) {
-  // Navigate the top-level frame to the URL specified by the IdP.
-  //
-  // This is done here rather than in the callers of the RequestService because
-  // that allows us to have a consistent experience regardless of how the token
-  // was requested (e.g. via an interception or via the renderer process call).
-  if (!can_accept_redirect_to_ || !redirect_to.SchemeIsHTTPOrHTTPS()) {
-    CompleteRequestWithError(
-        FederatedAuthRequestResult::kIdTokenInvalidResponse,
-        /*should_delay_callback=*/false);
-    return;
-  }
-
-  // can_accept_redirect_to_ is only true for primary main frames.
-  DCHECK(render_frame_host().IsInPrimaryMainFrame());
-
-  content::WebContents* web_contents =
-      content::WebContents::FromRenderFrameHost(&render_frame_host());
-
-  if (!web_contents) {
-    CompleteRequestWithError(FederatedAuthRequestResult::kError,
-                             /*should_delay_callback=*/false);
-    return;
-  }
-
-  content::NavigationController::LoadURLParams params(redirect_to);
-  params.transition_type = ui::PAGE_TRANSITION_LINK;
-  if (method == blink::mojom::FedCmRedirectMethod::kPost) {
-    params.transition_type = ui::PAGE_TRANSITION_FORM_SUBMIT;
-    params.load_type = NavigationController::LOAD_TYPE_HTTP_POST;
-    params.post_data = network::ResourceRequestBody::CreateFromCopyOfBytes(
-        base::as_byte_span(request_body));
-    params.extra_headers =
-        "Content-Type: application/x-www-form-urlencoded\r\n";
-  }
-  web_contents->GetController().LoadURLWithParams(params);
-
-  // TODO(crbug.com/474120843): Introduce a more specific success enum value
-  // rather than kSuccessUsingTokenInHttpResponse.
-  CompleteRequest(FederatedAuthRequestResult::kSuccess,
-                  /*token_error=*/std::nullopt, idp_config_url,
-                  /*token_data=*/base::Value(),
-                  /*should_delay_callback=*/false);
-}
-
 void RequestService::ShowErrorDialog(const GURL& idp_config_url,
                                      FetchStatus status,
                                      std::optional<TokenError> token_error) {
@@ -1618,7 +1287,6 @@ void RequestService::OnTokenResponseReceived(
   base::TimeDelta fetch_time =
       id_assertion_response_time_ - select_account_time_;
   if (should_complete_request_immediately_ || rp_mode_ == RpMode::kActive ||
-      mediation_requirement_ == MediationRequirement::kConditional ||
       fetch_time >= kTokenRequestDelay) {
     std::move(complete_request_callback).Run();
     return;
@@ -1643,19 +1311,11 @@ void RequestService::MarkUserAsSignedIn(const GURL& idp_config_url,
   } else {
     // A sharing permission should only be granted after we explicitly ask for
     // user permission to sign in. It has a high bar because its extensive
-    // capability such as storage access auto-grant. If a login request is
-    // initiated by the embedder, a deemed sign-in user may have not granted
-    // such permission via a FedCM flow yet so we skip granting the sharing
-    // permission in this case.
+    // capability such as storage access auto-grant.
     CHECK_EQ(identity_selection_type_, kExplicit);
-    FederatedEmbedderLoginRequest* embedder_login_request =
-        FederatedEmbedderLoginRequest::Get(
-            WebContents::FromRenderFrameHost(&render_frame_host()));
-    if (!embedder_login_request) {
-      permission_delegate_->GrantSharingPermission(
-          origin(), GetEmbeddingOrigin(), url::Origin::Create(idp_config_url),
-          account_id);
-    }
+    permission_delegate_->GrantSharingPermission(
+        origin(), GetEmbeddingOrigin(), url::Origin::Create(idp_config_url),
+        account_id);
   }
 
   SetRequiresUserMediation(false, base::DoNothing());
@@ -1727,12 +1387,6 @@ void RequestService::CompleteRequest(
     // Report the result only the first time we complete the request, even if
     // the callback is delayed.
     ReportResult(result, selected_idp_config_url);
-    request_dialog_controller_->OnFlowCompleted(
-        FederatedAuthRequestResultToFederatedLoginResult(result));
-    if (token_received_callback_for_autofill_) {
-      std::move(token_received_callback_for_autofill_)
-          .Run(result == FederatedAuthRequestResult::kSuccess);
-    }
   }
 
   if (!should_delay_callback || should_complete_request_immediately_) {
@@ -1763,27 +1417,9 @@ void RequestService::ReportResult(
   if (result == FederatedAuthRequestResult::kSuccess) {
     CHECK(selected_idp_config_url);
     CHECK(fedcm_accounts_fetcher_);
-    if (IsMetricsEndpointEnabled()) {
-      fedcm_accounts_fetcher_->SendSuccessfulTokenRequestMetrics(
-          *selected_idp_config_url,
-          ready_to_display_accounts_dialog_time_ - start_time_,
-          select_account_time_ - accounts_dialog_display_time_,
-          id_assertion_response_time_ - select_account_time_,
-          id_assertion_response_time_ - start_time_ -
-              (accounts_dialog_display_time_ -
-               ready_to_display_accounts_dialog_time_),
-          request_dialog_controller_->DidShowUi());
-    }
   } else {
     AddDevToolsIssue(result);
     AddConsoleErrorMessage(result);
-
-    // fedcm_accounts_fetcher_ could be null if configs were not fetched, e.g.
-    // because of cooldown.
-    if (IsMetricsEndpointEnabled() && fedcm_accounts_fetcher_) {
-      fedcm_accounts_fetcher_->SendAllFailedTokenRequestMetrics(
-          result, request_dialog_controller_->DidShowUi());
-    }
   }
 
   if (ShouldNotifyDevtoolsForDialogType(dialog_type_)) {
@@ -1984,9 +1620,6 @@ void RequestService::OnClose() {
 
 bool RequestService::OnResolve(GURL idp_config_url,
                                const std::optional<std::string>& account_id,
-                               blink::mojom::FedCmRedirectMethod method,
-                               const std::optional<GURL>& redirect_to,
-                               const std::string& request_body,
                                const base::Value& token) {
   // Close the pop-up window post user permission.
   if (!request_dialog_controller_) {
@@ -2005,12 +1638,6 @@ bool RequestService::OnResolve(GURL idp_config_url,
   const IdentityProviderRequestOptionsPtr& provider =
       idp_infos_[idp_config_url]->provider;
   DCHECK(provider);
-
-  if (redirect_to && redirect_to->is_valid() &&
-      IsNavigationInterceptionEnabled()) {
-    RedirectTo(idp_config_url, method, *redirect_to, request_body);
-    return true;
-  }
 
   CompleteRequest(FederatedAuthRequestResult::kSuccess,
                   /*token_error=*/std::nullopt, idp_config_url, token.Clone(),
@@ -2194,7 +1821,6 @@ bool RequestService::ShouldFailBeforeFetchingAccounts(const GURL& config_url) {
   }
 
   bool is_auto_reauthn_blocked_by_embedder =
-      IsFedCmEmbedderCheckEnabled() &&
       auto_reauthn_permission_delegate_->IsAutoReauthnDisabledByEmbedder(
           WebContents::FromRenderFrameHost(&render_frame_host()));
   if (is_auto_reauthn_blocked_by_embedder) {
@@ -2386,8 +2012,7 @@ bool RequestService::ShouldTerminateRequest(
     }
   }
 
-  if (requirement == MediationRequirement::kConditional &&
-      !IsAutofillEnabled()) {
+  if (requirement == MediationRequirement::kConditional) {
     // The conditional mediation parameter can only be used when delegation
     // is enabled while it is under development.
     //

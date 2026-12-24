@@ -9,13 +9,9 @@
 
 #include "build/build_config.h"
 #include "chrome/browser/ui/webid/account_selection_view.h"
-#include "chrome/browser/webid/identity_provider_permission_request.h"
 #include "components/favicon/content/content_favicon_driver.h"
 #include "components/favicon/core/favicon_driver.h"
-#include "components/permissions/permission_request_manager.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/browser/webid/federated_embedder_login_request.h"
-#include "content/public/browser/webid/identity_credential_source.h"
 #include "content/public/common/url_constants.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-shared.h"
 
@@ -56,62 +52,6 @@ bool IdentityDialogController::ShowAccountsDialog(
   on_dismiss_ = std::move(dismiss_callback);
   on_accounts_displayed_ = std::move(accounts_displayed_callback);
   rp_mode_ = rp_mode;
-
-  // If there is an actor login request, we will not show the accounts
-  // dialog. Pretend that we did for the caller and automatically select the
-  // account.
-  content::webid::FederatedEmbedderLoginRequest* embedder_login_request =
-      content::webid::FederatedEmbedderLoginRequest::Get(rp_web_contents_);
-  if (embedder_login_request) {
-    url::Origin idp_origin = embedder_login_request->idp_origin();
-    std::string account_id = embedder_login_request->account_id();
-    for (const auto& account : accounts) {
-      if (account->id != account_id ||
-          url::Origin::Create(
-              account->identity_provider->idp_metadata.config_url) !=
-              idp_origin) {
-        continue;
-      }
-      bool is_sign_in = account->idp_claimed_login_state.value_or(
-                            account->browser_trusted_login_state) ==
-                        content::IdentityRequestAccount::LoginState::kSignIn;
-      if (is_sign_in) {
-        std::move(on_account_selection_)
-            .Run(account->identity_provider->idp_metadata.config_url,
-                 account_id, /*is_sign_in=*/true);
-        return true;
-      } else {
-        // It is possible that the account is a sign up even though the actor
-        // explicitly requested an account to be automatically selected. This
-        // could happen if the account was revoked between being shown to the
-        // user and the actor login request being sent.
-        embedder_login_request->OnFederatedResultReceived(
-            content::webid::FederatedLoginResult::kAccountIsSignUp);
-        return false;
-      }
-    }
-
-    // If the account is not available in the accounts list, check the
-    // filtered_accounts list. The current FedCM flow could have filtered out
-    // the account despite it being displayed in the initial account chooser
-    // from the actor.
-    for (const auto& account : filtered_accounts) {
-      if (account->id == account_id &&
-          url::Origin::Create(
-              account->identity_provider->idp_metadata.config_url) ==
-              idp_origin) {
-        embedder_login_request->OnFederatedResultReceived(
-            content::webid::FederatedLoginResult::kAccountNotAvailable);
-        return false;
-      }
-    }
-
-    // The selected account was not found in the list of accounts fetched from
-    // the IdP.
-    embedder_login_request->OnFederatedResultReceived(
-        content::webid::FederatedLoginResult::kAccountNotLoggedIn);
-    return false;
-  }
 
   if (!TrySetAccountView()) {
     return false;
@@ -154,27 +94,6 @@ bool IdentityDialogController::ShowFailureDialog(
   const GURL rp_url = rp_web_contents_->GetLastCommittedURL();
   on_dismiss_ = std::move(dismiss_callback);
   on_login_ = std::move(login_callback);
-
-  // If there is an actor login request, check if the account is filtered.
-  content::webid::FederatedEmbedderLoginRequest* embedder_login_request =
-      content::webid::FederatedEmbedderLoginRequest::Get(rp_web_contents_);
-  if (embedder_login_request) {
-    url::Origin idp_origin = embedder_login_request->idp_origin();
-    std::string account_id = embedder_login_request->account_id();
-    // There were no available accounts, but the selected account may have been
-    // filtered out, in which case we want to send the correct message to the
-    // actor.
-    for (const auto& account : filtered_accounts) {
-      if (account->id == account_id &&
-          url::Origin::Create(
-              account->identity_provider->idp_metadata.config_url) ==
-              idp_origin) {
-        embedder_login_request->OnFederatedResultReceived(
-            content::webid::FederatedLoginResult::kAccountNotAvailable);
-        return false;
-      }
-    }
-  }
 
   if (!TrySetAccountView()) {
     return false;
@@ -275,20 +194,6 @@ void IdentityDialogController::OnAccountsDisplayed() {
   std::move(on_accounts_displayed_).Run();
 }
 
-void IdentityDialogController::OnFlowCompleted(
-    content::webid::FederatedLoginResult result) {
-  // OnFlowCompleted() may be invoked while the WebContents is being destroyed,
-  // so be careful when trying to access the Page.
-  if (rp_web_contents_->IsBeingDestroyed()) {
-    return;
-  }
-  content::webid::FederatedEmbedderLoginRequest* embedder_login_request =
-      content::webid::FederatedEmbedderLoginRequest::Get(rp_web_contents_);
-  if (embedder_login_request) {
-    embedder_login_request->OnFederatedResultReceived(result);
-  }
-}
-
 void IdentityDialogController::OnAccountSelected(
     const GURL& idp_config_url,
     const std::string& account_id,
@@ -362,12 +267,6 @@ content::WebContents* IdentityDialogController::ShowModalDialog(
   }
 
   did_show_ui_ = true;
-  content::webid::FederatedEmbedderLoginRequest* embedder_login_request =
-      content::webid::FederatedEmbedderLoginRequest::Get(rp_web_contents_);
-  if (embedder_login_request) {
-    embedder_login_request->OnFederatedResultReceived(
-        content::webid::FederatedLoginResult::kContinuation);
-  }
   // Show the modal dialog even if FedCM UI is not being shown.
   return account_view_->ShowModalDialog(url, rp_mode);
 }
@@ -394,18 +293,6 @@ content::WebContents* IdentityDialogController::GetRpWebContents() {
 #endif  // BUILDFLAG(IS_ANDROID)
   CHECK(account_view_);
   return account_view_->GetRpWebContents();
-}
-
-void IdentityDialogController::RequestIdPRegistrationPermision(
-    const url::Origin& origin,
-    base::OnceCallback<void(bool accepted)> callback) {
-  permissions::PermissionRequestManager* permission_request_manager =
-      permissions::PermissionRequestManager::FromWebContents(rp_web_contents_);
-
-  permission_request_manager->AddRequest(
-      rp_web_contents_->GetPrimaryMainFrame(),
-      std::make_unique<IdentityProviderPermissionRequest>(origin,
-                                                          std::move(callback)));
 }
 
 bool IdentityDialogController::DidShowUi() const {

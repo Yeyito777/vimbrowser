@@ -191,22 +191,11 @@ void FakeIdentityRequestDialogController::CloseModalDialog() {
   }
 }
 
-void FakeIdentityRequestDialogController::OnFlowCompleted(
-    content::webid::FederatedLoginResult result) {}
-
 void FakeIdentityRequestDialogController::WebContentsDestroyed() {
   if (popup_dismiss_callback_) {
     std::move(popup_dismiss_callback_).Run(DismissReason::kOther);
   }
   popup_window_ = nullptr;
-}
-
-void FakeIdentityRequestDialogController::RequestIdPRegistrationPermision(
-    const url::Origin& origin,
-    base::OnceCallback<void(bool accepted)> callback) {
-  if (!is_interception_enabled_) {
-    PostTask(FROM_HERE, base::BindOnce(std::move(callback), false));
-  }
 }
 
 bool FakeIdentityRequestDialogController::DidShowUi() const {

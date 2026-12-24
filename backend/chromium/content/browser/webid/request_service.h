@@ -21,12 +21,10 @@
 #include "content/browser/webid/identity_registry.h"
 #include "content/browser/webid/identity_registry_delegate.h"
 #include "content/browser/webid/idp_network_request_manager.h"
-#include "content/browser/webid/idp_registration_handler.h"
 #include "content/browser/webid/url_computations.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/document_user_data.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/browser/webid/autofill_source.h"
 #include "content/public/browser/webid/federated_identity_api_permission_context_delegate.h"
 #include "content/public/browser/webid/federated_identity_permission_context_delegate.h"
 #include "content/public/browser/webid/identity_request_dialog_controller.h"
@@ -68,8 +66,7 @@ class CONTENT_EXPORT RequestService
       public blink::mojom::FederatedAuthRequest,
       public content::FederatedIdentityPermissionContextDelegate::
           IdpSigninStatusObserver,
-      public IdentityRegistryDelegate,
-      public webid::AutofillSource {
+      public IdentityRegistryDelegate {
  public:
   DOCUMENT_USER_DATA_KEY_DECL();
 
@@ -108,20 +105,6 @@ class CONTENT_EXPORT RequestService
   // TODO(crbug.com/459135671): Change tests to navigate instead and remove
   // this method.
   void ResetAndDeleteThisForTesting();
-
-  void SetForceAllowRedirectToForTesting(bool allow) {
-    force_allow_redirect_to_for_testing_ = allow;
-  }
-
-  // An overload of the mojo version of RequestToken. If |navigation_handle|
-  // is provided, that handle is checked to see if user activation is present.
-  // This is virtual so that it can be mocked.MockNavigationThrottleRegistry
-  virtual void RequestToken(
-      std::vector<blink::mojom::IdentityProviderGetParametersPtr>
-          idp_get_params_ptrs,
-      MediationRequirement requirement,
-      NavigationHandle* navigation_handle,
-      RequestTokenCallback);
 
   // blink::mojom::FederatedAuthRequest:
   void RequestToken(std::vector<blink::mojom::IdentityProviderGetParametersPtr>
@@ -163,22 +146,10 @@ class CONTENT_EXPORT RequestService
   void OnClose() override;
   bool OnResolve(GURL idp_config_url,
                  const std::optional<std::string>& account_id,
-                 blink::mojom::FedCmRedirectMethod method,
-                 const std::optional<GURL>& redirect_to,
-                 const std::string& request_body,
                  const base::Value& token) override;
   void OnOriginMismatch(Method method,
                         const url::Origin& expected,
                         const url::Origin& actual) override;
-
-  // content::webid::AutofillSource
-  const std::optional<std::vector<IdentityRequestAccountPtr>>
-  GetAutofillSuggestions() const override;
-  void NotifyAutofillSuggestionAccepted(
-      const GURL& idp,
-      const std::string& account_id,
-      bool show_modal,
-      OnFederatedTokenReceivedCallback callback) override;
 
   // To be called on the FederatedAuthRequest object corresponding to a
   // popup opened by ShowModalDialog, specifically for the case when
@@ -310,8 +281,6 @@ class CONTENT_EXPORT RequestService
 
  private:
   friend class RequestServiceTest;
-  friend class IdentityCredentialSourceImpl;  // for OnAccountSelected
-  friend class TestIdentityCredentialSourceImpl;
 
   struct FetchData {
     FetchData();
@@ -329,10 +298,6 @@ class CONTENT_EXPORT RequestService
   // Fetch well-known, config, accounts and client metadata endpoints for
   // passed-in IdPs. Uses parameters from `token_request_get_infos_`.
   void FetchEndpointsForIdps(const std::set<GURL>& idp_config_urls);
-
-  std::vector<blink::mojom::IdentityProviderRequestOptionsPtr>
-  MaybeAddRegisteredProviders(
-      std::vector<blink::mojom::IdentityProviderRequestOptionsPtr>& providers);
 
   void MaybeShowAccountsDialog();
   void OnShouldShowAccountsPassiveDialogResult(
@@ -377,17 +342,6 @@ class CONTENT_EXPORT RequestService
       blink::mojom::IdentityProviderRequestOptionsPtr idp,
       FetchStatus status,
       const GURL& url);
-
-  void OnRedirectToResponseReceived(
-      blink::mojom::IdentityProviderRequestOptionsPtr idp,
-      FetchStatus status,
-      blink::mojom::FedCmRedirectMethod method,
-      const GURL& redirect_to,
-      const std::string& request_body);
-  void RedirectTo(const GURL& idp_config_url,
-                  blink::mojom::FedCmRedirectMethod method,
-                  const GURL& redirect_to,
-                  const std::string& request_body);
 
   // Called after we get at token (either from the ID assertion endpoint or
   // from IdentityProvider.resolve) to update our various permissions.
@@ -468,14 +422,6 @@ class CONTENT_EXPORT RequestService
   void OnErrorUrlType(
       IdpNetworkRequestManager::FedCmErrorUrlType error_url_type);
 
-  void OnIdpRegistrationConfigFetched(
-      RegisterIdPCallback callback,
-      const GURL& idp,
-      std::vector<ConfigFetcher::FetchResult> fetch_results);
-  void OnRegisterIdPPermissionResponse(RegisterIdPCallback callback,
-                                       const GURL& idp,
-                                       bool accepted);
-
   bool IsNewlyLoggedIn(const IdentityRequestAccount& account);
 
   RpMode GetRpMode() const { return rp_mode_; }
@@ -550,12 +496,7 @@ class CONTENT_EXPORT RequestService
   // simultaneously.
   RequestTokenCallback auth_request_token_callback_;
 
-  OnFederatedTokenReceivedCallback token_received_callback_for_autofill_;
-
   std::unique_ptr<AccountsFetcher> fedcm_accounts_fetcher_;
-
-
-  std::unique_ptr<IdpRegistrationHandler> fedcm_idp_registration_handler_;
 
   // Set of pending user info requests.
   base::flat_set<std::unique_ptr<UserInfoRequest>> user_info_requests_;
@@ -613,15 +554,8 @@ class CONTENT_EXPORT RequestService
 
   perfetto::NamedTrack perfetto_track_;
 
-  // Whether this RequestService can make top level redirections, available
-  // currently only for interception-initiated requests.
-  bool can_accept_redirect_to_{false};
-
   // Whether the callback for the current request has been delayed.
   bool complete_request_delayed_{false};
-
-  // Can be set to true in tests.
-  bool force_allow_redirect_to_for_testing_{false};
 
   mojo::ReceiverSet<blink::mojom::FederatedAuthRequest> receivers_;
 
