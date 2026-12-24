@@ -156,8 +156,6 @@ ServiceFontManager::ServiceFontManager(Client* client)
 
 ServiceFontManager::~ServiceFontManager() {
   DCHECK(destroyed_);
-  DLOG_IF(ERROR, !discardable_handle_map_.empty())
-      << "discardable_handle_map_ is not empty.";
 }
 
 void ServiceFontManager::Destroy() {
@@ -166,6 +164,11 @@ void ServiceFontManager::Destroy() {
   client_ = nullptr;
   strike_client_.reset();
   destroyed_ = true;
+
+  // Skia's strike cache keeps this object alive for as long as it keeps one of
+  // the client's strikes, which can be until hundreds of tabs later. The
+  // handles would keep the client's shared memory open and mapped until then.
+  discardable_handle_map_.clear();
 }
 
 bool ServiceFontManager::Deserialize(
@@ -262,6 +265,11 @@ bool ServiceFontManager::Unlock(
 
 bool ServiceFontManager::DeleteHandle(SkDiscardableHandleId handle_id) {
   base::AutoLock hold(lock_);
+  // The client is gone, and nothing can lock its strikes again.
+  if (destroyed_) {
+    return true;
+  }
+
   // If this method returns true, the strike associated with the handle will be
   // deleted which deletes the memory for all glyphs cached by the strike. On
   // mac this is resulting in hangs during strike deserialization when a bunch
@@ -271,7 +279,7 @@ bool ServiceFontManager::DeleteHandle(SkDiscardableHandleId handle_id) {
   // where skia is used, except for single process webview where the renderer
   // and GPU run in the same process.
   const bool report_progress =
-      base::PlatformThread::CurrentId() == client_thread_id_ && !destroyed_;
+      base::PlatformThread::CurrentId() == client_thread_id_;
 
   auto it = discardable_handle_map_.find(handle_id);
   if (it == discardable_handle_map_.end()) {
@@ -284,11 +292,9 @@ bool ServiceFontManager::DeleteHandle(SkDiscardableHandleId handle_id) {
     return true;
   }
 
-  // If the renderer is destroyed, we just need check if the local ref count is
-  // 0.
-  bool deleted = destroyed_ ? it->second.ref_count() == 0 : it->second.Delete();
-  if (!deleted)
+  if (!it->second.Delete()) {
     return false;
+  }
 
   DCHECK_EQ(it->second.ref_count(), 0);
   discardable_handle_map_.erase(it);
