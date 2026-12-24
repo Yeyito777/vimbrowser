@@ -109,9 +109,15 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             self.send_header("Set-Cookie", "hop=set; Path=/; SameSite=Lax")
         if path == "/frame-hop-2":
             self.send_header("Set-Cookie", "strict=set; Path=/; SameSite=Strict")
+        if path == "/set-cookies":
+            for cookie in ("set-plain=1", "set-none=1; SameSite=None; Secure",
+                           "set-insecure=1; SameSite=None", "set-foreign=1; Domain=example.com"):
+                self.send_header("Set-Cookie", cookie)
+            self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Access-Control-Allow-Origin", self.headers["Origin"])
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", kind)
-        if path != "/private":
+        if path not in ("/private", "/set-cookies"):
             self.send_header("Access-Control-Allow-Origin", "*")
         if not (path == "/body" and how == "chunked"):
             self.send_header("Content-Length", str(len(data)))
@@ -626,6 +632,79 @@ def verify_devtools(b, url):
         assert "raw" in [c["cookie"]["name"] for c in sent["associatedCookies"]], sent
 
 
+def verify_cookie_reports(b, url, other):
+    """DevTools shows every cookie of a request, and why one was left out.
+    Its Issues panel depends on what the network service tells the browser,
+    which leaves out cookies that nothing is wrong with."""
+    lax = "SameSiteUnspecifiedTreatedAsLax"
+    kinds = {  # attributes, reasons to block it for a request from another site
+        "plain": ({}, [lax]),
+        "none": (dict(sameSite="None", secure=True), []),
+        "lax": (dict(sameSite="Lax"), ["SameSiteLax"]),
+        "strict": (dict(sameSite="Strict"), ["SameSiteStrict"]),
+        "path": (dict(path="/elsewhere"), ["NotOnPath", lax]),
+    }
+    names = [f"{kind}-{n}" for kind in kinds for n in range(3)]
+    kind_of = lambda name: name.split("-")[0]
+    with Pages(b) as pages:
+        page = pages.attach(url)
+        pages.call("Storage.clearCookies")
+        pages.call("Storage.setCookies", cookies=[
+            dict(url=site, name=name, value="1", **kinds[kind_of(name)][0])
+            for site in (url, other) for name in names])
+        # The Application panel's table.
+        for site in (url, other):
+            shown = pages.call("Network.getCookies", page,
+                               urls=[site, site.replace("/page", "/elsewhere")])
+            assert sorted(c["name"] for c in shown["cookies"]) == sorted(names), shown
+
+        pages.call("Audits.enable", page)
+        pages.call("Network.enable", page)
+        pages.send("Runtime.evaluate", page, expression=f"""
+            fetch('/headers?same').then(() =>
+                fetch('{other.replace("/page", "/set-cookies")}', {{credentials: 'include'}}))
+            .then(() => fetch('/headers?last')); 1""")
+        requests, issues, blocked = {}, {}, {}
+        while True:  # The socket has a timeout.
+            event = json.loads(pages.sock.recv())
+            method, params = event.get("method"), event.get("params", {})
+            if method == "Network.requestWillBeSentExtraInfo":
+                requests[params["requestId"]] = {
+                    c["cookie"]["name"]: sorted(c["blockedReasons"])
+                    for c in params["associatedCookies"]}
+            elif method == "Network.responseReceivedExtraInfo":
+                for cookie in params["blockedCookies"]:
+                    blocked[cookie["cookieLine"].split("=")[0]] = cookie["blockedReasons"]
+            elif method == "Audits.issueAdded":
+                issue = params["issue"]["details"].get("cookieIssueDetails")
+                if issue:
+                    assert issue["request"]["url"].endswith("/set-cookies"), issue
+                    issues.setdefault(issue["operation"], {})[issue["cookie"]["name"]] = (
+                        issue["cookieExclusionReasons"] + issue["cookieWarningReasons"])
+            if len(requests) == 3 and len(issues.get("SetCookie", {})) == 3 and blocked:
+                break
+
+    first, crossing, last = requests.values()
+    for seen in (first, last):
+        assert seen == {name: ["NotOnPath"] if kind_of(name) == "path" else []
+                        for name in names}, seen
+    assert crossing == {name: sorted(kinds[kind_of(name)][1]) for name in names}, crossing
+    assert blocked == {"set-plain": [lax], "set-insecure": ["SameSiteNoneInsecure"],
+                       "set-foreign": ["InvalidDomain"]}, blocked
+    warned = {
+        "plain": ["Exclude" + lax, "WarnSameSiteUnspecifiedCrossSiteContext"],
+        "none": ["WarnThirdPartyPhaseout"],
+        "lax": ["ExcludeSameSiteLax"],
+        "strict": ["ExcludeSameSiteStrict"],
+        "path": ["Exclude" + lax],
+    }
+    assert issues["ReadCookie"] == {name: warned[kind_of(name)] for name in names}, issues
+    assert issues["SetCookie"] == {
+        "set-plain": warned["plain"], "set-none": warned["none"],
+        "set-insecure": ["ExcludeSameSiteNoneInsecure", "WarnSameSiteNoneInsecure"],
+    }, issues
+
+
 def run(binary, wrap):
     with fixture() as server:
         root = f"http://127.0.0.1:{server.server_port}"
@@ -725,6 +804,7 @@ def run(binary, wrap):
             verify_lifecycle(b, tab, server, root)
             verify_written_cookies(b, tab, url)
             verify_devtools(b, url)
+            verify_cookie_reports(b, url, url.replace("127.0.0.1", "localhost"))
         with launch(binary, url=url, switches=(*flags, "--disable-vimbrowser-content-blocking",
                                                "--enable-vimbrowser-network-capture")) as b:
             tab = b.json("tabs")["active_tabid"]
