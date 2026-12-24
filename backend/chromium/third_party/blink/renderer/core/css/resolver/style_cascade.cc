@@ -655,9 +655,7 @@ void StyleCascade::ApplyViewportUnitAffecting(CascadeResolver& resolver) {
 
   // This should take care of any v* units on the root element for the remainder
   // of this style resolution.
-  if (RuntimeEnabledFeatures::SmallerViewportUnitsEnabled()) {
-    state_.SubtractScrollbarsFromViewportUnits(to_subtract);
-  }
+  state_.SubtractScrollbarsFromViewportUnits(to_subtract);
 
   state_.StyleBuilder().SetUnconditionalScrollbarSize(to_subtract);
 }
@@ -1668,8 +1666,7 @@ bool StyleCascade::ResolveTokensInto(CSSParserTokenStream& stream,
       success &= ResolveIfInto(stream, tree_scope, resolver, context,
                                function_context, out);
     } else if (token.GetType() == kFunctionToken &&
-               CSSVariableParser::IsValidVariableName(token.Value()) &&
-               RuntimeEnabledFeatures::CSSFunctionsEnabled()) {
+               CSSVariableParser::IsValidVariableName(token.Value())) {
       // User-defined CSS function.
       CSSParserTokenStream::BlockGuard guard(stream);
       success &= ResolveFunctionInto(token.Value(), tree_scope, stream,
@@ -2657,7 +2654,6 @@ KleeneValue StyleCascade::EvalIfStyleFeature(
   const MediaQueryExpBounds& bounds = feature.Bounds();
 
   if (bounds.IsRange()) {
-    DCHECK(RuntimeEnabledFeatures::CSSContainerStyleQueriesRangeEnabled());
     DCHECK(feature.HasStyleRange());
     KleeneValue result = KleeneValue::kTrue;
     const CSSValue* reference = CoerceIntoNumericValueInternal(

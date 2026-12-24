@@ -22,16 +22,6 @@
 
 namespace blink {
 
-namespace {
-
-// TODO(crbug.com/41464114): Remove this function when removing the
-// SvgFilterPaintsForHiddenContentEnabled() feature flag.
-bool HasReferenceFilterEffect(const ObjectPaintProperties& properties) {
-  return properties.Filter() && properties.Filter()->HasReferenceFilter();
-}
-
-}  // namespace
-
 bool SVGContainerPainter::CanUseCullRect() const {
   // LayoutSVGHiddenContainer's visual rect is always empty but we need to
   // paint its descendants so we cannot skip painting.
@@ -57,9 +47,7 @@ void SVGContainerPainter::Paint(const PaintInfo& paint_info) {
   }
 
   auto paint_behavior = ScopedSVGPaintState::ComputePaintBehavior(
-      layout_svg_container_, paint_info,
-      !RuntimeEnabledFeatures::SvgFilterPaintsForHiddenContentEnabled() ||
-          layout_svg_container_.FirstChild());
+      layout_svg_container_, paint_info, layout_svg_container_.FirstChild());
 
   if (paint_behavior.empty()) {
     return;
@@ -109,11 +97,6 @@ void SVGContainerPainter::Paint(const PaintInfo& paint_info) {
         layout_svg_container_, paint_info_before_filtering, paint_behavior);
     // When a filter applies to the container we need to make sure
     // that it is applied even if nothing is painted.
-    if (paint_info_before_filtering.phase == PaintPhase::kForeground &&
-        properties && HasReferenceFilterEffect(*properties) &&
-        !RuntimeEnabledFeatures::SvgFilterPaintsForHiddenContentEnabled()) {
-      paint_info_before_filtering.context.GetPaintController().EnsureChunk();
-    }
     if (paint_behavior.Has(ScopedSVGPaintState::PaintComponent::kContent)) {
       PaintInfo& child_paint_info = transform_state.ContentPaintInfo();
       std::optional<SvgContextPaints> child_context_paints;

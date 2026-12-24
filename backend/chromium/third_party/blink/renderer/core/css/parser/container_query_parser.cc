@@ -73,8 +73,7 @@ class StateFeatureSet : public MediaQueryParser::FeatureSet {
     return feature == media_feature_names::kStuckMediaFeature ||
            feature == media_feature_names::kSnappedMediaFeature ||
            feature == media_feature_names::kScrollableMediaFeature ||
-           (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled() &&
-            feature == media_feature_names::kScrolledMediaFeature);
+           (feature == media_feature_names::kScrolledMediaFeature);
   }
   bool IsAllowedWithoutValue(const AtomicString& feature,
                              const ExecutionContext*) const override {

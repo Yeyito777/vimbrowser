@@ -481,9 +481,7 @@ void LayoutSVGShape::UpdateNonScalingStrokeData() {
   DCHECK(HasNonScalingStroke());
 
   const NonScalingStrokeTransformMode mode =
-      RuntimeEnabledFeatures::SvgNonScalingStrokePrecisionFixEnabled()
-          ? NonScalingStrokeTransformMode::kPreserveTranslation
-          : NonScalingStrokeTransformMode::kClearTranslation;
+      NonScalingStrokeTransformMode::kPreserveTranslation;
 
   const AffineTransform transform = ComputeNonScalingStrokeTransform(mode);
   auto& rare_data = EnsureRareData();

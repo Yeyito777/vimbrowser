@@ -627,9 +627,8 @@ static bool NeedsPaintOffsetTranslation(
     // Don't let paint offset cross composited layer boundaries when possible,
     // to avoid unnecessary full layer paint/raster invalidation when paint
     // offset in ancestor transform node changes which should not affect the
-    // descendants of the composited layer. When
-    // PaintOffsetTranslationForBackdropFilterWithInlineElement is enabled,
-    // inline elements with backdrop-filter are also included to fix paint
+    // descendants of the composited layer. Inline
+    // elements with backdrop-filter are also included to fix paint
     // offset issue (see crbug.com/40716515). For now because of
     // crbug.com/40547515, this is limited to LayoutBlocks and LayoutReplaceds
     // that won't be escaped by floating objects and column spans when finding
@@ -640,8 +639,6 @@ static bool NeedsPaintOffsetTranslation(
       return true;
     }
     bool include_inline_for_backdrop_filter =
-        RuntimeEnabledFeatures::
-            PaintOffsetTranslationForBackdropFilterWithInlineElementEnabled() &&
         !object.StyleRef().BackdropFilter().IsEmpty() &&
         object.IsLayoutInline();
     if (box_model.IsLayoutBlock() || object.IsLayoutReplaced() ||
@@ -1886,9 +1883,7 @@ void FragmentPaintPropertyTreeBuilder::UpdateEffect() {
       // black image layer. See
       // https://drafts.fxtf.org/css-masking-1/#the-mask-image.
       // MaskBoundingBox() returns nullopt for all invalid mask image layers.
-      if (style.HasMask() && !style.BackdropFilter().IsEmpty() &&
-          RuntimeEnabledFeatures::
-              HandleInvalidMaskImageWithBackdropFilterEnabled()) {
+      if (style.HasMask() && !style.BackdropFilter().IsEmpty()) {
         // TODO(crbug.com/473987435): Consider waiting for all mask-image layers
         // to load before rendering, instead of rendering after the first one.
         if (style.MaskLayers().AllImagesAreInvalid()) {
@@ -1904,9 +1899,7 @@ void FragmentPaintPropertyTreeBuilder::UpdateEffect() {
       // backdrop in other cases.
       auto* transition =
           ViewTransitionUtils::TransitionForParticipantOrScope(object_);
-      if (!RuntimeEnabledFeatures::
-              ViewTransitionHoistBackdropFilterEffectEnabled() ||
-          !transition || !transition->IsCapturing() ||
+      if (!transition || !transition->IsCapturing() ||
           !context_.current_effect->Unalias()
                .ViewTransitionElementResourceId()
                .IsValid()) {
@@ -2095,9 +2088,7 @@ void FragmentPaintPropertyTreeBuilder::UpdateViewTransitionScopeRootEffect() {
         state.view_transition_element_resource_id =
             layer->ViewTransitionResourceId();
         // TODO(vmpstr): This may not be necessary for subframe layers.
-        if (RuntimeEnabledFeatures::
-                ViewTransitionHoistBackdropFilterEffectEnabled() &&
-            transition->IsCapturing()) {
+        if (transition->IsCapturing()) {
           PopulateBackdropFilterIfNeeded(
               state, /*mask_compositor_element_id=*/CompositorElementId());
         }
@@ -2156,9 +2147,7 @@ void FragmentPaintPropertyTreeBuilder::UpdateViewTransitionEffect() {
 
       CompositorFilterOperations operations;
       SkPath bounds;
-      if (RuntimeEnabledFeatures::
-              ViewTransitionHoistBackdropFilterEffectEnabled() &&
-          transition->IsCapturing()) {
+      if (transition->IsCapturing()) {
         PopulateBackdropFilterIfNeeded(
             state, /*mask_compositor_element_id=*/CompositorElementId());
       }
@@ -3151,23 +3140,17 @@ void FragmentPaintPropertyTreeBuilder::UpdateScrollNode() {
       box.OverflowClipRectForScrollNode(context_.current.paint_offset);
   state.container_rect = ToPixelSnappedRect(clip_rect);
 
-  if (RuntimeEnabledFeatures::ScrollbarGutterBugFixEnabled()) {
-    state.contents_rect = {
-        // Calculate the content offset relative to the container's border box,
-        // accounting for scroll origin shifts (e.g. vertical-rl, gutters).
-        box.ScrollableOverflowRect().PixelSnappedOffset() +
-            box.ScrollOrigin().OffsetFromOrigin(),
-        // PixelSnappedContentsSize does not cover inline-start gutter.
-        scrollable_area->PixelSnappedContentsSize(clip_rect.offset)};
+  state.contents_rect = {
+      // Calculate the content offset relative to the container's border box,
+      // accounting for scroll origin shifts (e.g. vertical-rl, gutters).
+      box.ScrollableOverflowRect().PixelSnappedOffset() +
+          box.ScrollOrigin().OffsetFromOrigin(),
+      // PixelSnappedContentsSize does not cover inline-start gutter.
+      scrollable_area->PixelSnappedContentsSize(clip_rect.offset)};
 
-    // Expand to cover the gutter to let negative inline margin content paint
-    // over the inline-start gutter.
-    state.contents_rect.Union(state.container_rect);
-  } else {
-    state.contents_rect = {
-        gfx::Point(),
-        scrollable_area->PixelSnappedContentsSize(clip_rect.offset)};
-  }
+  // Expand to cover the gutter to let negative inline margin content paint
+  // over the inline-start gutter.
+  state.contents_rect.Union(state.container_rect);
 
   state.overflow_clip_node = properties_->OverflowClip();
   state.user_scrollable_horizontal =

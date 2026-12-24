@@ -598,12 +598,6 @@ std::optional<Path> ClipPathClipper::PathBasedClipInternal(
   if (!resource_clipper) {
     return std::nullopt;
   }
-  if (!RuntimeEnabledFeatures::ClipPathNestedRasterOptimizationEnabled()) {
-    // If the current clip-path gets clipped itself, we fallback to masking.
-    if (resource_clipper->StyleRef().HasClipPath()) {
-      return std::nullopt;
-    }
-  }
   std::optional<Path> path = resource_clipper->AsPath();
   if (!path) {
     return path;
@@ -615,29 +609,26 @@ std::optional<Path> ClipPathClipper::PathBasedClipInternal(
   if (!clip_transform.IsIdentity()) {
     path = PathBuilder(*path).Transform(clip_transform).Finalize();
   }
-  if (RuntimeEnabledFeatures::ClipPathNestedRasterOptimizationEnabled()) {
-    if (resource_clipper->StyleRef().HasClipPath()) {
-      std::optional<Path> nested_clip = PathBasedClipInternal(
-          *resource_clipper, reference_box, reference_box_object, clip_offset);
-      if (!nested_clip) {
-        return std::nullopt;
-      }
-      // Avoid high-complexities since Skia Path ops can have O(N^2) behavior
-      // (skbug.com/350478860).
-      // TODO: Consider a different approach to avoid combining paths.
-      constexpr int kMaxVerbs = 500;
-      if (path->GetSkPath().countVerbs() +
-              nested_clip->GetSkPath().countVerbs() >
-          kMaxVerbs) {
-        return std::nullopt;
-      }
-      SkPath clipped_path;
-      if (!Op(path->GetSkPath(), nested_clip->GetSkPath(), kIntersect_SkPathOp,
-              &clipped_path)) {
-        return std::nullopt;
-      }
-      path = Path(clipped_path);
+  if (resource_clipper->StyleRef().HasClipPath()) {
+    std::optional<Path> nested_clip = PathBasedClipInternal(
+        *resource_clipper, reference_box, reference_box_object, clip_offset);
+    if (!nested_clip) {
+      return std::nullopt;
     }
+    // Avoid high-complexities since Skia Path ops can have O(N^2) behavior
+    // (skbug.com/350478860).
+    // TODO: Consider a different approach to avoid combining paths.
+    constexpr int kMaxVerbs = 500;
+    if (path->GetSkPath().countVerbs() + nested_clip->GetSkPath().countVerbs() >
+        kMaxVerbs) {
+      return std::nullopt;
+    }
+    SkPath clipped_path;
+    if (!Op(path->GetSkPath(), nested_clip->GetSkPath(), kIntersect_SkPathOp,
+            &clipped_path)) {
+      return std::nullopt;
+    }
+    path = Path(clipped_path);
   }
   return path;
 }

@@ -118,17 +118,14 @@ AnchorPositionScrollData::ComputeAdjustmentContainersData(
   AnchorPositionScrollData::AdjustmentData result;
 
   auto may_need_scroll_adjustment = [](const LayoutBox* box) -> bool {
-    if (RuntimeEnabledFeatures::
-            AnchorPositionAdjustmentWithoutOverflowEnabled()) {
-      if (box->IsLayoutView()) {
-        // We may need to adjust scroll for overscroll effects, even if there
-        // is no scrollable overflow.
-        if (box->GetDocument()
-                .GetPage()
-                ->GetVisualViewport()
-                .GetOverscrollType() == OverscrollType::kTransform) {
-          return true;
-        }
+    if (box->IsLayoutView()) {
+      // We may need to adjust scroll for overscroll effects, even if there
+      // is no scrollable overflow.
+      if (box->GetDocument()
+              .GetPage()
+              ->GetVisualViewport()
+              .GetOverscrollType() == OverscrollType::kTransform) {
+        return true;
       }
     }
     return box->HasScrollableOverflow();

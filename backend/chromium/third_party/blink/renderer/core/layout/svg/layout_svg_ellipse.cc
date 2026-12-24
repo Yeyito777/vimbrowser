@@ -46,8 +46,7 @@ bool TreatAsAuto(const Length& dimension, float resolved_value) {
   if (dimension.IsAuto()) {
     return true;
   }
-  if (resolved_value < 0 &&
-      RuntimeEnabledFeatures::SvgIgnoreNegativeEllipseRadiiEnabled()) {
+  if (resolved_value < 0) {
     return true;
   }
   return false;

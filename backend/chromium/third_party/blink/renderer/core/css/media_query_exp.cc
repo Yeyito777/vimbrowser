@@ -231,26 +231,24 @@ static inline bool FeatureWithValidIdent(const String& media_feature,
     }
   }
 
-  if (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled()) {
-    if (media_feature == media_feature_names::kScrolledMediaFeature) {
-      switch (ident) {
-        case CSSValueID::kNone:
-        case CSSValueID::kTop:
-        case CSSValueID::kLeft:
-        case CSSValueID::kBottom:
-        case CSSValueID::kRight:
-        case CSSValueID::kBlockStart:
-        case CSSValueID::kBlockEnd:
-        case CSSValueID::kInlineStart:
-        case CSSValueID::kInlineEnd:
-        case CSSValueID::kBlock:
-        case CSSValueID::kInline:
-        case CSSValueID::kX:
-        case CSSValueID::kY:
-          return true;
-        default:
-          return false;
-      }
+  if (media_feature == media_feature_names::kScrolledMediaFeature) {
+    switch (ident) {
+      case CSSValueID::kNone:
+      case CSSValueID::kTop:
+      case CSSValueID::kLeft:
+      case CSSValueID::kBottom:
+      case CSSValueID::kRight:
+      case CSSValueID::kBlockStart:
+      case CSSValueID::kBlockEnd:
+      case CSSValueID::kInlineStart:
+      case CSSValueID::kInlineEnd:
+      case CSSValueID::kBlock:
+      case CSSValueID::kInline:
+      case CSSValueID::kX:
+      case CSSValueID::kY:
+        return true;
+      default:
+        return false;
     }
   }
 
@@ -634,7 +632,6 @@ MediaQueryExp MediaQueryExp::Create(const AtomicString& custom_media) {
 
 MediaQueryExp MediaQueryExp::Create(const MediaQueryExpValue& reference_value,
                                     const MediaQueryExpBounds& bounds) {
-  DCHECK(RuntimeEnabledFeatures::CSSContainerStyleQueriesRangeEnabled());
   const CSSUnparsedDeclarationValue* value =
       DynamicTo<CSSUnparsedDeclarationValue>(reference_value.GetCSSValue());
   DCHECK(value);

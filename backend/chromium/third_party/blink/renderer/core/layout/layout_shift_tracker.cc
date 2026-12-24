@@ -596,28 +596,25 @@ LayoutShift::AttributionList LayoutShiftTracker::CreateAttributionList() const {
     gfx::RectF old_css_rect = att.old_visual_rect;
     gfx::RectF new_css_rect = att.new_visual_rect;
 
-    if (RuntimeEnabledFeatures::ReportLayoutShiftRectsInCssPixelsEnabled()) {
-      // Convert attribution rectangles from physical pixels to CSS pixels.
-      // Attribution rectangles are stored in root coordinate space, so we use
-      // the main frame's device scale factor.
-      LocalFrame& main_frame = frame_view_->GetFrame().LocalFrameRoot();
-      FrameWidget* widget = main_frame.GetWidgetForLocalRoot();
+    // Convert attribution rectangles from physical pixels to CSS pixels.
+    // Attribution rectangles are stored in root coordinate space, so we use
+    // the main frame's device scale factor.
+    LocalFrame& main_frame = frame_view_->GetFrame().LocalFrameRoot();
+    FrameWidget* widget = main_frame.GetWidgetForLocalRoot();
 
-      // Widget should always exist when Performance API is active (ordinary
-      // Pages). However, handle gracefully for robustness (e.g., during
-      // initialization).
-      if (widget) {
-        // Use BlinkSpaceToDIPs with RectF to preserve fractional values
-        old_css_rect = widget->BlinkSpaceToDIPs(old_css_rect);
-        new_css_rect = widget->BlinkSpaceToDIPs(new_css_rect);
-      } else {
-        // Widget is null in non-ordinary Pages or very early initialization.
-        // Return rects in physical pixels (feature effectively disabled).
-        // This matches PaintTimingDetector's fallback behavior.
-        VLOG(1)
-            << "LayoutShiftTracker: Widget null in CreateAttributionList(). "
-            << "Attribution rects will be in physical pixels.";
-      }
+    // Widget should always exist when Performance API is active (ordinary
+    // Pages). However, handle gracefully for robustness (e.g., during
+    // initialization).
+    if (widget) {
+      // Use BlinkSpaceToDIPs with RectF to preserve fractional values
+      old_css_rect = widget->BlinkSpaceToDIPs(old_css_rect);
+      new_css_rect = widget->BlinkSpaceToDIPs(new_css_rect);
+    } else {
+      // Widget is null in non-ordinary Pages or very early initialization.
+      // Return rects in physical pixels (feature effectively disabled).
+      // This matches PaintTimingDetector's fallback behavior.
+      VLOG(1) << "LayoutShiftTracker: Widget null in CreateAttributionList(). "
+              << "Attribution rects will be in physical pixels.";
     }
     list.push_back(LayoutShiftAttribution::Create(
         DOMNodeIds::NodeForId(att.node_id),
@@ -657,23 +654,21 @@ void LayoutShiftTracker::ReportShift(double score_delta,
     }
   }
 
-  if (RuntimeEnabledFeatures::SortedLayoutShiftSourcesByImpactAreaEnabled()) {
-    // Sort attributions by impact area in descending order (largest first).
-    // This benefits both the Performance API and tracing data.
-    // Using stable_sort to maintain insertion order for equal impact areas.
-    std::stable_sort(attributions_.begin(), attributions_.end(),
-                     [](const Attribution& a, const Attribution& b) {
-                       // Invalid attributions (kInvalidDOMNodeId) should sort
-                       // to the end.
-                       if (a.node_id == kInvalidDOMNodeId) {
-                         return false;
-                       }
-                       if (b.node_id == kInvalidDOMNodeId) {
-                         return true;
-                       }
-                       return a.MoreImpactfulThan(b);
-                     });
-  }
+  // Sort attributions by impact area in descending order (largest first).
+  // This benefits both the Performance API and tracing data.
+  // Using stable_sort to maintain insertion order for equal impact areas.
+  std::stable_sort(attributions_.begin(), attributions_.end(),
+                   [](const Attribution& a, const Attribution& b) {
+                     // Invalid attributions (kInvalidDOMNodeId) should sort
+                     // to the end.
+                     if (a.node_id == kInvalidDOMNodeId) {
+                       return false;
+                     }
+                     if (b.node_id == kInvalidDOMNodeId) {
+                       return true;
+                     }
+                     return a.MoreImpactfulThan(b);
+                   });
 
   SubmitPerformanceEntry(score_delta, had_recent_input);
 

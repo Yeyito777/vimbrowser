@@ -1197,8 +1197,7 @@ bool PaintLayerScrollableArea::IsApplyingScrollStart() const {
     if (element->HasBeenExplicitlyScrolled()) {
       return false;
     }
-    if (RuntimeEnabledFeatures::CSSScrollInitialTargetEnabled() &&
-        GetScrollInitialTarget()) {
+    if (GetScrollInitialTarget()) {
       return true;
     }
   }
@@ -3439,9 +3438,6 @@ void PaintLayerScrollableArea::SetScrollsnapchangingTargetIds(
 void PaintLayerScrollableArea::
     UpdateScrollSnapChangingTargetsAndEnqueueScrollSnapChanging(
         const cc::TargetSnapAreaElementIds& new_target_ids) {
-  if (!RuntimeEnabledFeatures::CSSScrollSnapChangingEventEnabled()) {
-    return;
-  }
   const cc::SnapContainerData* container_data = GetSnapContainerData();
   if (!container_data) {
     return;

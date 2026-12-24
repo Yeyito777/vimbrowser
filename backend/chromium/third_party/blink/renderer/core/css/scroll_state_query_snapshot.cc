@@ -71,10 +71,8 @@ bool ScrollStateQuerySnapshot::UpdateSnapshot() {
         scrollable_vertical |=
             static_cast<ContainerScrollableFlags>(ContainerScrollable::kEnd);
       }
-      if (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled()) {
-        scrolled_vertical = scrollable_area->LastScrolledVertical();
-        scrolled_horizontal = scrollable_area->LastScrolledHorizontal();
-      }
+      scrolled_vertical = scrollable_area->LastScrolledVertical();
+      scrolled_horizontal = scrollable_area->LastScrolledHorizontal();
     }
   }
   std::swap(stuck_horizontal_, stuck_horizontal);
@@ -82,18 +80,15 @@ bool ScrollStateQuerySnapshot::UpdateSnapshot() {
   std::swap(scrollable_horizontal_, scrollable_horizontal);
   std::swap(scrollable_vertical_, scrollable_vertical);
 
-  if (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled()) {
-    std::swap(scrolled_horizontal_, scrolled_horizontal);
-    std::swap(scrolled_vertical_, scrolled_vertical);
-  }
+  std::swap(scrolled_horizontal_, scrolled_horizontal);
+  std::swap(scrolled_vertical_, scrolled_vertical);
 
   if (stuck_horizontal_ != stuck_horizontal ||
       stuck_vertical_ != stuck_vertical ||
       scrollable_horizontal_ != scrollable_horizontal ||
       scrollable_vertical_ != scrollable_vertical ||
-      (RuntimeEnabledFeatures::CSSScrolledContainerQueriesEnabled() &&
-       (scrolled_horizontal_ != scrolled_horizontal ||
-        scrolled_vertical_ != scrolled_vertical))) {
+      (scrolled_horizontal_ != scrolled_horizontal ||
+       scrolled_vertical_ != scrolled_vertical)) {
     // TODO(crbug.com/40268059): The kLocalStyleChange is not necessary for the
     // container itself, but it is a way to reach reach ApplyScrollState() in
     // Element::RecalcOwnStyle() for the next lifecycle update.
