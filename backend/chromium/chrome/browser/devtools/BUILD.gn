@@ -105,7 +105,6 @@ static_library("devtools") {
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/ui:browser_navigator_params_headers",
     "//components/enterprise/buildflags",
-    "//components/paint_preview/buildflags",
     "//components/variations/service",
     "//components/vector_icons",
     "//components/webapps/common",
