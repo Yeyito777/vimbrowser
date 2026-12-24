@@ -26,7 +26,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/image/image_skia.h"
-#include "ui/touch_selection/touch_selection_magnifier_aura.h"
 #include "ui/touch_selection/touch_selection_metrics.h"
 #include "ui/touch_selection/vector_icons/vector_icons.h"
 #include "ui/views/view_utils.h"
@@ -237,11 +236,6 @@ class TouchSelectionControllerImpl::EditingHandleView : public View {
   void OnGestureEvent(ui::GestureEvent* event) override {
     event->SetHandled();
     switch (event->type()) {
-      case ui::EventType::kGestureTap:
-        if (is_cursor_handle_) {
-          controller_->ToggleQuickMenu();
-        }
-        break;
       case ui::EventType::kGestureScrollBegin: {
         // Can only drag one handle at a time.
         DCHECK(!controller_->GetDraggingHandle());
@@ -396,13 +390,10 @@ TouchSelectionControllerImpl::TouchSelectionControllerImpl(
       ui::EventType::kMousePressed, ui::EventType::kMouseMoved,
       ui::EventType::kKeyPressed, ui::EventType::kMousewheel};
   env->AddEventObserver(this, env, types);
-
-  toggle_menu_enabled_ = ::features::IsTouchTextEditingRedesignEnabled();
 }
 
 TouchSelectionControllerImpl::~TouchSelectionControllerImpl() {
   HideQuickMenu();
-  HideMagnifier();
   aura::Env::GetInstance()->RemoveEventObserver(this);
   if (client_widget_) {
     client_widget_->RemoveObserver(this);
@@ -445,26 +436,17 @@ void TouchSelectionControllerImpl::SelectionChanged() {
       ConvertToScreen(client_view_, anchor);
   gfx::SelectionBound screen_bound_focus_clipped =
       ConvertToScreen(client_view_, focus);
-  const bool is_client_selection_dragging = client_view_->IsSelectionDragging();
-  if (is_client_selection_dragging == is_client_selection_dragging_ &&
-      screen_bound_anchor_clipped == selection_bound_1_clipped_ &&
+  if (screen_bound_anchor_clipped == selection_bound_1_clipped_ &&
       screen_bound_focus_clipped == selection_bound_2_clipped_) {
     return;
   }
 
-  is_client_selection_dragging_ = is_client_selection_dragging;
   selection_bound_1_ = screen_bound_anchor;
   selection_bound_2_ = screen_bound_focus;
   selection_bound_1_clipped_ = screen_bound_anchor_clipped;
   selection_bound_2_clipped_ = screen_bound_focus_clipped;
 
-  if (is_client_selection_dragging) {
-    selection_handle_1->SetWidgetVisible(false);
-    selection_handle_2->SetWidgetVisible(false);
-    cursor_handle->SetWidgetVisible(false);
-    UpdateQuickMenu();
-    ShowMagnifier(screen_bound_focus);
-  } else if (EditingHandleView* dragging_handle = GetDraggingHandle()) {
+  if (EditingHandleView* dragging_handle = GetDraggingHandle()) {
     // We need to reposition only the selection handle that is being dragged.
     // The other handle stays the same. Also, the selection handle being dragged
     // will always be at the end of selection, while the other handle will be at
@@ -473,7 +455,6 @@ void TouchSelectionControllerImpl::SelectionChanged() {
     // should not get hidden, since it should still receive touch events.
     // Hence, we are not using |SetHandleBound()| method here.
     dragging_handle->SetBoundInScreen(screen_bound_focus_clipped, true);
-    ShowMagnifier(screen_bound_focus);
 
     if (dragging_handle != cursor_handle) {
       // The non-dragging-handle might have recently become visible.
@@ -496,7 +477,7 @@ void TouchSelectionControllerImpl::SelectionChanged() {
       selection_handle_1->SetWidgetVisible(false);
       selection_handle_2->SetWidgetVisible(false);
       SetHandleBound(cursor_handle, anchor, screen_bound_anchor_clipped);
-      quick_menu_requested_ = !toggle_menu_enabled_;
+      quick_menu_requested_ = true;
     } else {
       // Non-empty selection, show selection handles.
       cursor_handle->SetWidgetVisible(false);
@@ -504,14 +485,6 @@ void TouchSelectionControllerImpl::SelectionChanged() {
       SetHandleBound(selection_handle_2, focus, screen_bound_focus_clipped);
       quick_menu_requested_ = true;
     }
-    UpdateQuickMenu();
-    HideMagnifier();
-  }
-}
-
-void TouchSelectionControllerImpl::ToggleQuickMenu() {
-  if (toggle_menu_enabled_) {
-    quick_menu_requested_ = !quick_menu_requested_;
     UpdateQuickMenu();
   }
 }
@@ -568,7 +541,6 @@ void TouchSelectionControllerImpl::OnDragUpdate(EditingHandleView* handle,
 void TouchSelectionControllerImpl::OnDragEnd() {
   DCHECK(!GetDraggingHandle());
   UpdateQuickMenu();
-  HideMagnifier();
 }
 
 void TouchSelectionControllerImpl::ConvertPointToClientView(
@@ -692,8 +664,7 @@ void TouchSelectionControllerImpl::StartQuickMenuTimer() {
 
 void TouchSelectionControllerImpl::UpdateQuickMenu() {
   HideQuickMenu();
-  if (quick_menu_requested_ && GetDraggingHandle() == nullptr &&
-      !client_view_->IsSelectionDragging()) {
+  if (quick_menu_requested_ && GetDraggingHandle() == nullptr) {
     StartQuickMenuTimer();
   }
 }
@@ -736,32 +707,6 @@ gfx::Rect TouchSelectionControllerImpl::GetQuickMenuAnchorRect() const {
   menu_anchor.Outset(gfx::Outsets::VH(kSelectionHandleVerticalOffset, 0));
 
   return menu_anchor;
-}
-
-void TouchSelectionControllerImpl::ShowMagnifier(
-    const gfx::SelectionBound& focus_bound_in_screen) {
-  if (!::features::IsTouchTextEditingRedesignEnabled()) {
-    return;
-  }
-
-  aura::Window* root_window = client_view_->GetNativeView()->GetRootWindow();
-  DCHECK(root_window);
-  if (!touch_selection_magnifier_) {
-    touch_selection_magnifier_ =
-        std::make_unique<ui::TouchSelectionMagnifierAura>();
-  }
-
-  // Convert focus bound to root window coordinates.
-  gfx::Point focus_start = focus_bound_in_screen.edge_start_rounded();
-  gfx::Point focus_end = focus_bound_in_screen.edge_end_rounded();
-  wm::ConvertPointFromScreen(root_window, &focus_start);
-  wm::ConvertPointFromScreen(root_window, &focus_end);
-  touch_selection_magnifier_->ShowFocusBound(root_window->layer(), focus_start,
-                                             focus_end);
-}
-
-void TouchSelectionControllerImpl::HideMagnifier() {
-  touch_selection_magnifier_ = nullptr;
 }
 
 void TouchSelectionControllerImpl::CreateHandleWidgets() {

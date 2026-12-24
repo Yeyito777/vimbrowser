@@ -10,7 +10,6 @@
 #include "base/check_op.h"
 #include "base/metrics/user_metrics.h"
 #include "base/notreached.h"
-#include "build/build_config.h"
 #include "ui/touch_selection/touch_selection_metrics.h"
 
 namespace ui {
@@ -58,7 +57,6 @@ TouchSelectionController::TouchSelectionController(
       active_status_(ActiveStatus::kInactive),
       temporarily_hidden_(false),
       anchor_drag_to_selection_start_(false),
-      longpress_drag_selector_(this),
       selection_handle_dragged_(false),
       consume_touch_sequence_(false),
       show_touch_handles_(false) {
@@ -198,18 +196,13 @@ void TouchSelectionController::HandleTapEvent(const gfx::PointF& location,
 void TouchSelectionController::HandleLongPressEvent(
     base::TimeTicks event_time,
     const gfx::PointF& location) {
-  longpress_drag_selector_.OnLongPressEvent(event_time, location);
   response_pending_input_event_ = InputEventType::kLongPress;
-  drag_selector_initiating_gesture_ = DragSelectorInitiatingGesture::kLongPress;
 }
 
 void TouchSelectionController::HandleDoublePressEvent(
     base::TimeTicks event_time,
     const gfx::PointF& location) {
-  longpress_drag_selector_.OnDoublePressEvent(event_time, location);
   response_pending_input_event_ = InputEventType::kLongPress;
-  drag_selector_initiating_gesture_ =
-      DragSelectorInitiatingGesture::kDoublePress;
 }
 
 void TouchSelectionController::OnScrollBeginEvent() {
@@ -222,27 +215,8 @@ void TouchSelectionController::OnScrollBeginEvent() {
   // state of touch selection controller and long-press drag selector.
   // TODO(mohsen): Remove this workaround when we have enough information about
   // the cause of a selection change (see https://crbug.com/571897).
-  longpress_drag_selector_.OnScrollBeginEvent();
   response_pending_input_event_ = InputEventType::kNone;
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void TouchSelectionController::OnUpdateNativeViewTree(
-    gfx::NativeView parent_native_view,
-    cc::slim::Layer* parent_layer) {
-  if (insertion_handle_) {
-    insertion_handle_->OnUpdateNativeViewTree(parent_native_view, parent_layer);
-  }
-  if (start_selection_handle_) {
-    start_selection_handle_->OnUpdateNativeViewTree(parent_native_view,
-                                                    parent_layer);
-  }
-  if (end_selection_handle_) {
-    end_selection_handle_->OnUpdateNativeViewTree(parent_native_view,
-                                                  parent_layer);
-  }
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void TouchSelectionController::HideHandles() {
   response_pending_input_event_ = InputEventType::kNone;
@@ -381,10 +355,6 @@ const gfx::PointF& TouchSelectionController::GetEndPosition() const {
 bool TouchSelectionController::WillHandleTouchEventImpl(
     const MotionEvent& event) {
   show_touch_handles_ = true;
-  if (config_.enable_longpress_drag_selection &&
-      longpress_drag_selector_.WillHandleTouchEvent(event)) {
-    return true;
-  }
 
   if (active_status_ == ActiveStatus::kInsertionActive) {
     DCHECK(insertion_handle_);
@@ -411,20 +381,7 @@ bool TouchSelectionController::WillHandleTouchEventImpl(
   return false;
 }
 
-void TouchSelectionController::OnSwipeToMoveCursorBegin() {
-  if (config_.hide_active_handle) {
-    SetTemporarilyHidden(true);
-
-    // If the user has typed something, the insertion handle might be hidden.
-    // Prepare to show touch handles on end.
-    show_touch_handles_ = true;
-  }
-}
-
 void TouchSelectionController::OnSwipeToMoveCursorEnd() {
-  if (config_.hide_active_handle) {
-    SetTemporarilyHidden(false);
-  }
   RecordTouchSelectionDrag(TouchSelectionDragType::kCursorDrag);
 }
 
@@ -433,8 +390,6 @@ void TouchSelectionController::OnDragBegin(
     const gfx::PointF& drag_position) {
   if (&draggable == insertion_handle_.get()) {
     DCHECK_EQ(active_status_, ActiveStatus::kInsertionActive);
-    if (config_.hide_active_handle)
-      insertion_handle_->SetTransparent();
     client_->OnSelectionEvent(INSERTION_HANDLE_DRAG_STARTED);
     anchor_drag_to_selection_start_ = true;
     return;
@@ -444,21 +399,9 @@ void TouchSelectionController::OnDragBegin(
 
   if (&draggable == start_selection_handle_.get()) {
     anchor_drag_to_selection_start_ = true;
-  } else if (&draggable == end_selection_handle_.get()) {
-    anchor_drag_to_selection_start_ = false;
   } else {
-    DCHECK_EQ(&draggable, &longpress_drag_selector_);
-    anchor_drag_to_selection_start_ =
-        (drag_position - GetStartPosition()).LengthSquared() <
-        (drag_position - GetEndPosition()).LengthSquared();
-  }
-
-  if (config_.hide_active_handle) {
-    if (&draggable == start_selection_handle_.get()) {
-      start_selection_handle_->SetTransparent();
-    } else if (&draggable == end_selection_handle_.get()) {
-      end_selection_handle_->SetTransparent();
-    }
+    DCHECK_EQ(&draggable, end_selection_handle_.get());
+    anchor_drag_to_selection_start_ = false;
   }
 
   gfx::PointF base = GetStartPosition() + GetStartLineOffset();
@@ -493,19 +436,9 @@ void TouchSelectionController::OnDragUpdate(
 
   // We use the bound middle point to restrict the ability to move up and
   // down, but let user move it more freely in horizontal direction.
-  if (&draggable == &longpress_drag_selector_) {
-    // Show magnifier at the selection edge.
-    const gfx::SelectionBound* bound =
-        anchor_drag_to_selection_start_ ? &start_ : &end_;
-    const float x = bound->edge_start().x();
-    const float y = (bound->edge_start().y() + bound->edge_end().y()) / 2.f;
-    client_->OnDragUpdate(TouchSelectionDraggable::Type::kLongpress,
-                          gfx::PointF(x, y));
-  } else {
-    const float y = GetActiveHandleMiddleY();
-    client_->OnDragUpdate(TouchSelectionDraggable::Type::kTouchHandle,
-                          gfx::PointF(drag_position.x(), y));
-  }
+  const float y = GetActiveHandleMiddleY();
+  client_->OnDragUpdate(TouchSelectionDraggable::Type::kTouchHandle,
+                        gfx::PointF(drag_position.x(), y));
 }
 
 void TouchSelectionController::OnDragEnd(
@@ -516,7 +449,6 @@ void TouchSelectionController::OnDragEnd(
     client_->OnSelectionEvent(SELECTION_HANDLE_DRAG_STOPPED);
   }
   LogDragType(draggable);
-  drag_selector_initiating_gesture_ = DragSelectorInitiatingGesture::kNone;
 }
 
 bool TouchSelectionController::IsWithinTapSlop(
@@ -546,68 +478,6 @@ base::TimeDelta TouchSelectionController::GetMaxTapDuration() const {
 bool TouchSelectionController::IsAdaptiveHandleOrientationEnabled() const {
   return config_.enable_adaptive_handle_orientation;
 }
-
-void TouchSelectionController::OnLongPressDragActiveStateChanged() {
-  // The handles should remain hidden for the duration of a longpress drag,
-  // including the time between a longpress and the start of drag motion.
-  RefreshHandleVisibility();
-}
-
-gfx::PointF TouchSelectionController::GetSelectionStart() const {
-  return GetStartPosition();
-}
-
-gfx::PointF TouchSelectionController::GetSelectionEnd() const {
-  return GetEndPosition();
-}
-
-#if BUILDFLAG(IS_ANDROID)
-void TouchSelectionController::HandleSwipeToMoveCursorGestureAck(
-    ui::EventType type,
-    const gfx::PointF& point,
-    const std::optional<bool>& cursor_control,
-    bool is_in_root_view) {
-  switch (type) {
-    case ui::EventType::kGestureScrollBegin: {
-      DCHECK(cursor_control.has_value());
-      if (!*cursor_control) {
-        break;
-      }
-      swipe_to_move_cursor_activated_ = true;
-      OnSwipeToMoveCursorBegin();
-      client_->OnSelectionEvent(ui::INSERTION_HANDLE_DRAG_STARTED);
-      break;
-    }
-    case ui::EventType::kGestureScrollUpdate: {
-      if (!is_in_root_view) {
-        break;
-      }
-      if (!swipe_to_move_cursor_activated_) {
-        break;
-      }
-      gfx::RectF rect = GetRectBetweenBounds();
-      // Suppress this when the input is not focused, in which case rect will be
-      // 0x0.
-      if (rect.width() != 0.f || rect.height() != 0.f) {
-        client_->OnDragUpdate(ui::TouchSelectionDraggable::Type::kNone,
-                              gfx::PointF(point.x(), rect.right_center().y()));
-      }
-      break;
-    }
-    case ui::EventType::kGestureScrollEnd: {
-      if (!swipe_to_move_cursor_activated_) {
-        break;
-      }
-      swipe_to_move_cursor_activated_ = false;
-      OnSwipeToMoveCursorEnd();
-      client_->OnSelectionEvent(ui::INSERTION_HANDLE_DRAG_STOPPED);
-      break;
-    }
-    default:
-      break;
-  }
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void TouchSelectionController::OnInsertionChanged() {
   DeactivateSelection();
@@ -705,7 +575,6 @@ bool TouchSelectionController::ActivateSelectionIfNecessary() {
     active_status_ = ActiveStatus::kSelectionActive;
     selection_handle_dragged_ = false;
     response_pending_input_event_ = InputEventType::kNone;
-    longpress_drag_selector_.OnSelectionActivated();
     return true;
   }
   return false;
@@ -717,7 +586,6 @@ void TouchSelectionController::DeactivateSelection() {
   }
   DCHECK(start_selection_handle_);
   DCHECK(end_selection_handle_);
-  longpress_drag_selector_.OnSelectionDeactivated();
   start_selection_handle_->SetEnabled(false);
   end_selection_handle_->SetEnabled(false);
   active_status_ = ActiveStatus::kInactive;
@@ -762,14 +630,14 @@ bool TouchSelectionController::GetStartVisible() const {
   if (!start_.visible())
     return false;
 
-  return !temporarily_hidden_ && !longpress_drag_selector_.IsActive();
+  return !temporarily_hidden_;
 }
 
 bool TouchSelectionController::GetEndVisible() const {
   if (!end_.visible())
     return false;
 
-  return !temporarily_hidden_ && !longpress_drag_selector_.IsActive();
+  return !temporarily_hidden_;
 }
 
 TouchHandle::AnimationStyle TouchSelectionController::GetAnimationStyle(
@@ -783,15 +651,8 @@ void TouchSelectionController::LogDragType(
     const TouchSelectionDraggable& draggable) {
   if (&draggable == insertion_handle_.get()) {
     RecordTouchSelectionDrag(TouchSelectionDragType::kCursorHandleDrag);
-  } else if (&draggable == start_selection_handle_.get() ||
-             &draggable == end_selection_handle_.get()) {
+  } else {
     RecordTouchSelectionDrag(TouchSelectionDragType::kSelectionHandleDrag);
-  } else if (drag_selector_initiating_gesture_ ==
-             DragSelectorInitiatingGesture::kLongPress) {
-    RecordTouchSelectionDrag(TouchSelectionDragType::kLongPressDrag);
-  } else if (drag_selector_initiating_gesture_ ==
-             DragSelectorInitiatingGesture::kDoublePress) {
-    RecordTouchSelectionDrag(TouchSelectionDragType::kDoublePressDrag);
   }
 }
 

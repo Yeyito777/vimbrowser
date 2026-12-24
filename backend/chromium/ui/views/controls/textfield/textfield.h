@@ -36,7 +36,6 @@
 #include "ui/gfx/text_constants.h"
 #include "ui/menus/simple_menu_model.h"
 #include "ui/touch_selection/touch_editing_controller.h"
-#include "ui/touch_selection/touch_selection_metrics.h"
 #include "ui/views/buildflags.h"
 #include "ui/views/context_menu_controller.h"
 #include "ui/views/controls/textfield/textfield_model.h"
@@ -49,7 +48,7 @@
 #include "ui/views/view_observer.h"
 #include "ui/views/word_lookup_client.h"
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include <vector>
 #endif
 
@@ -418,7 +417,6 @@ class VIEWS_EXPORT Textfield : public View,
                              gfx::SelectionBound* focus) override;
   gfx::Rect GetBounds() override;
   gfx::NativeView GetNativeView() const override;
-  bool IsSelectionDragging() const override;
   void ConvertPointToScreen(gfx::Point* point) override;
   void ConvertPointFromScreen(gfx::Point* point) override;
   void OpenContextMenu(const gfx::Point& anchor) override;
@@ -474,7 +472,7 @@ class VIEWS_EXPORT Textfield : public View,
   // Set whether the text should be used to improve typing suggestions.
   void SetShouldDoLearning(bool value) { should_do_learning_ = value; }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   bool SetCompositionFromExistingText(
       const gfx::Range& range,
       const std::vector<ui::ImeTextSpan>& ui_ime_text_spans) override;
@@ -566,10 +564,6 @@ class VIEWS_EXPORT Textfield : public View,
 
   // Convenience method to call TextfieldController::OnAfterUserAction();
   void OnAfterUserAction();
-
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-  void UpdateAccessibleTextOffsetsIfNeeded();
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
 
  private:
   friend class TextfieldTestApi;
@@ -729,24 +723,7 @@ class VIEWS_EXPORT Textfield : public View,
   // Performs gesture scrolling.
   void GestureScroll(int drag_location_x);
 
-  // Performs gesture handling needed for touch selection dragging. Sets `event`
-  // as handled and returns true if the event should not be processed further.
-  bool HandleGestureForSelectionDragging(ui::GestureEvent* event);
-
-  // Determines whether touch selection dragging should start and updates the
-  // selection dragging state if needed. Returns true if selection dragging
-  // starts.
-  bool StartSelectionDragging(const ui::GestureEvent& event);
-
-  void StopSelectionDragging();
-
   void UpdateAccessibleDefaultActionVerb();
-
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-  // Calculate widths for each grapheme and word starts and ends. Used for
-  // accessibility. Currently only on Windows when UIA is enabled.
-  void RefreshAccessibleTextOffsets();
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
 
   void OnTextCommandExecuted(gfx::SelectionModel selection_model,
                              Textfield::EditCommandResult result);
@@ -841,58 +818,10 @@ class VIEWS_EXPORT Textfield : public View,
 
   SelectionController selection_controller_;
 
-  // Tracks the touch selection dragging state which is used when determining
-  // whether a dragging movement should be used for scrolling, cursor placement
-  // or adjusting the text selection.
-  enum class SelectionDraggingState {
-    // Default state, i.e. no selection dragging gestures being handled.
-    kNone,
-    // A gesture has used to select all text (e.g. triple press), but dragging
-    // has not started yet.
-    kSelectedAll,
-    // A gesture has used to select word (e.g. long press or double press), but
-    // dragging has not started yet.
-    kSelectedWord,
-    // Dragging gesture is being handled to move the cursor. This state is
-    // reached if a dragging gesture begins while the cursor is present (roughly
-    // corresponds to the case where no text was selected by a prior gesture).
-    kDraggingCursor,
-    // Dragging gesture is being handled to adjust the selection. This state is
-    // reached if a dragging gesture begins after a word was selected by a prior
-    // gesture.
-    kDraggingSelectionExtent
-  };
-  SelectionDraggingState selection_dragging_state_ =
-      SelectionDraggingState::kNone;
-
-  // Tracks the type of the current or pending selection drag gesture.
-  std::optional<ui::TouchSelectionDragType> selection_drag_type_;
-
-  // The offset applied to the touch drag location when determining selection
-  // updates.
-  gfx::Vector2d selection_dragging_offset_;
-
   // Used to track touch drag starting location and offset to enable touch
   // scrolling.
   int drag_start_location_x_;
   int drag_start_display_offset_ = 0;
-
-  // Tracks the selection extent, which is used to determine the logical end of
-  // the selection. Roughly, this corresponds to the last drag position of the
-  // touch handle or scroll gesture used to update the selection range.
-  gfx::Point selection_extent_;
-
-  // Specifies granularity of selection extent updates, i.e. the break type
-  // where we can place the end of the selection when the extent is moved. For
-  // "expand by word, shrink by character" behaviour, the break type is set to
-  // WORD_BREAK if the selection has expanded past the current word boundary and
-  // back to CHARACTER_BREAK if the selection is shrinking.
-  gfx::BreakType break_type_ = gfx::CHARACTER_BREAK;
-
-  // The horizontal offset applied to selection extent when adjusting the
-  // selection. We apply this offset to smoothen the movement of the end of the
-  // selection after switching between word and character granularity.
-  int extent_offset_x_ = 0;
 
   // Whether touch selection handles should be shown once the current scroll
   // sequence ends. Handles should be shown if touch editing handles were hidden
@@ -905,15 +834,6 @@ class VIEWS_EXPORT Textfield : public View,
 
   // Whether the text should be used to improve typing suggestions.
   std::optional<bool> should_do_learning_;
-
-#if BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
-  // The string used to compute the text offsets for accessibility. This is used
-  // to determine if the offsets need to be recomputed.
-  std::u16string ax_value_used_to_compute_offsets_;
-
-  // Whether the last computed text offsets are still valid.
-  bool needs_ax_text_offsets_update_;
-#endif  // BUILDFLAG(SUPPORTS_AX_TEXT_OFFSETS)
 
   // Context menu related members.
   std::unique_ptr<ui::SimpleMenuModel> context_menu_contents_;
