@@ -53,10 +53,12 @@ def main():
     parser.add_argument("--cli", type=Path, help="vimbrowser-cli for the two focus checks")
     parser.add_argument("--crash", action="store_true", help="test disposable renderer crash recovery")
     parser.add_argument("--v8", action="store_true", help="test JS, Wasm, profiles and worker groups")
+    parser.add_argument("--graphics", action="store_true",
+                        help="test WebGPU and WebGL hardware paths and restart the test GPU process")
     args = parser.parse_args()
     if not MAC:
         parser.error("This check needs macOS")
-    if args.bundle_only and (args.cli or args.upgrade_from or args.crash or args.v8):
+    if args.bundle_only and (args.cli or args.upgrade_from or args.crash or args.v8 or args.graphics):
         parser.error("--bundle-only excludes runtime checks")
     build = args.build.resolve(strict=True)
     release = build / "Release"
@@ -84,6 +86,9 @@ def main():
         run("ctest", "--test-dir", build, "--output-on-failure", "--no-tests=error")
         run(python, "tests/mac_install_test.py")
         run(python, "tests/engine_offscreen_test.py", binary)
+        if args.graphics:
+            run(python, "scripts/test-engine-blink.py", "--browser", binary, "--require-gl")
+            run(python, "tests/engine_gl_test.py", binary, "--mode", "hardware")
         run(python, "tests/engine_lifecycle_test.py", binary)
         run(python, "tests/engine_command_test.py", binary)
         run(python, "tests/engine_eval_test.py", binary, "--limit")

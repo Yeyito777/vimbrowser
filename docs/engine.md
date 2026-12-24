@@ -175,6 +175,9 @@ For a full run, `--upgrade-from /path/to/older/Release` seeds a disposable
 session with an older staged build. `--cli "$(command -v vimbrowser-cli)"`
 adds foreground focus checks for background commands and folder opening.
 `--crash` exercises recovery from a deliberate crash of a test renderer.
+`--graphics` requires a hardware adapter. It checks WebGPU readback in
+the page and a worker, then WebGL, video and canvas across a restart of
+the test browser's GPU process. Run this on an idle Mac.
 `--v8` adds JS and Wasm exceptions, number conversions, deep stacks, garbage
 collection, CPU profiles and repeated worker groups. To run only those on
 either system, pass the staged executable to `tests/engine_v8_test.py`.

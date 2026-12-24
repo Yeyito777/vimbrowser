@@ -86,10 +86,10 @@ is a single sample. Both fresh GCC builds at the same build timestamp
 produced byte-identical browser executables.
 
 The [Linux suite](engine.md#test-a-linux-build) ran the same 80 groups in
-11m 12s serially and 2m 18s with `VIMBROWSER_TEST_JOBS=8`. These times
-include upgrade tests, API exposure comparison, the external CLI and
-the backend checks.
-The build outputs were already present for both runs.
+11m 12s serially and 2m 19s with `VIMBROWSER_TEST_JOBS=8` at `8cb626db4d`.
+Both runs used existing build outputs and included upgrade tests, API
+exposure comparison, the external CLI and the backend checks. These timings
+predate the separate fixed-rate VP8 playback check.
 
 ## Desktop engine follow-up
 

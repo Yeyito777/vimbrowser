@@ -95,8 +95,7 @@ async function check({dawn, requireGL, decodeHistory}) {
            "canvas stream video frame");
     video.srcObject = null;
 
-    // Record our own fixture. A sustained stream lets the reporter stabilize
-    // its frame-rate estimate and save an actual MediaCapabilities sample.
+    // Exercise recording from a live canvas and playing its output back.
     const recorder = new MediaRecorder(stream, {mimeType: contentType});
     const data = new Promise((resolve, reject) => {
       recorder.ondataavailable = event => resolve(event.data);
@@ -137,7 +136,12 @@ async function check({dawn, requireGL, decodeHistory}) {
     await prediction();
     if (decodeHistory) {
       playbackQuality.mse = await checkMediaSource(video, recording, contentType);
-      playbackQuality.h264 = await checkAVC(video);
+      // A busy machine can produce variable-rate canvas recordings. The
+      // decode reporter needs five stable rate samples before it records.
+      playbackQuality.fixedRate = await checkClip(video, "/clip.webm", 360, 240, 0);
+      if (!MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"') ||
+          !video.canPlayType('audio/mp4; codecs="mp4a.40.2"')) throw Error("MSE AVC/AAC support");
+      playbackQuality.h264 = await checkClip(video, "/clip.mp4", 720, 1280, .2);
     }
     expect("getUserMedia" in navigator.mediaDevices, "media devices");
     // Drive real Web Audio and WebRTC track plumbing without opening a device.
@@ -343,17 +347,15 @@ async function checkMediaSource(video, recording, type) {
   return seekThroughEnd(video, buffer.buffered.end(buffer.buffered.length - 1) * .75);
 }
 
-async function checkAVC(video) {
-  if (!MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"') ||
-      !video.canPlayType('audio/mp4; codecs="mp4a.40.2"')) throw Error("MSE AVC/AAC support");
+async function checkClip(video, path, width, height, fraction) {
   const loaded = new Promise((resolve, reject) => {
     video.onloadedmetadata = resolve;
     video.onerror = () => reject(Error(video.error.message));
   });
-  video.src = URL.createObjectURL(await (await fetch("/clip.mp4")).blob());
+  video.src = URL.createObjectURL(await (await fetch(path)).blob());
   await loaded;
-  if (video.videoWidth !== 720 || video.videoHeight !== 1280) throw Error("H264 dimensions");
-  return seekThroughEnd(video, video.duration * .2);
+  if (video.videoWidth !== width || video.videoHeight !== height) throw Error(path + " dimensions");
+  return seekThroughEnd(video, video.duration * fraction);
 }
 
 async function checkLoopback(video, sender, canvas, context, dest) {
